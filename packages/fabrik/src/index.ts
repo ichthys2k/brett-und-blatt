@@ -9,6 +9,10 @@ export { KERNEL_VERSION, advanceSite, changeStock, giveToMachine, takeFromMachin
 export { isDrive } from './power';
 export { applyCommand, applyEdit, checkEdit } from './commands';
 export type { BuildingState, Command, CommandResult, Edit, PlacedBuilding, Plot, Refusal } from './commands';
+export { FOLD_WORKSHOPS, costOf, emptyFold, foldRecipe, needOf, restingGoods, validFold } from './fold';
+export type { Fold } from './fold';
+export { foldArea, planFold, unfoldArea, unfoldEdit } from './folding';
+export type { FoldArea, FoldPlan, FoldRefusal } from './folding';
 export { advanceFactory, advanceOne, applyFactoryCommand, createFactory, horizon, siteOf } from './factory';
 export type { Factory, FactoryCommand, FactoryResult } from './factory';
 export { siteFromImage, siteImage } from './image';

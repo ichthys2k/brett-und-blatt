@@ -5,13 +5,14 @@
  * sich nichts mehr ändert“ (`testing/oracle.ts`), denn ein Besuch ohne Anlass ändert nie etwas.
  * Jede Bahn nimmt je Takt höchstens eine Ware auf und gibt höchstens eine ab, deshalb endet jeder Takt.
  */
+import { durationOf, foldSteps, inputLimit, needOf, outputLimit, yieldOf } from './fold';
 import { pop, push, schedule, slotOf, wake } from './site';
 import type { BuildingNode, Loop, MachineStatus, Node, Site, Strand } from './site';
 import type { Tick } from './types';
 import { visitTraffic } from './traffic';
 
 /** Bei jeder Änderung der Rechenregeln erhöhen. */
-export const KERNEL_VERSION = 2;
+export const KERNEL_VERSION = 3;
 
 /** Rechnet den Ort allein bis einschließlich `to`. Ankünfte bis dahin müssen schon im `inbox` liegen. */
 export function advanceSite(site: Site, to: Tick): void {
@@ -192,7 +193,7 @@ function giveRound(site: Site, b: BuildingNode, next: () => number): boolean {
 /** Was die Werkstatt gerade tut. Hängt nur vom Zustand ab. */
 export function machineStatus(b: BuildingNode): MachineStatus {
   if (b.busyUntil >= 0) return 'worked';
-  return b.recipe!.inputs.every(([, n], i) => b.input[i]! >= n) ? 'blocked' : 'starved';
+  return b.recipe!.inputs.every((_, i) => b.input[i]! >= needOf(b, i)) ? 'blocked' : 'starved';
 }
 
 /** Schreibt die Zeit im bisherigen Zustand gut und wechselt in den aktuellen. */
@@ -208,15 +209,17 @@ function visitMachine(site: Site, b: BuildingNode): void {
   const recipe = b.recipe!;
   if (b.busyUntil >= 0 && b.busyUntil <= site.tick) {
     b.busyUntil = -1;
-    recipe.outputs.forEach(([ware, n], i) => {
+    recipe.outputs.forEach(([ware], i) => {
+      const n = yieldOf(b, i);
       b.output[i]! += n;
       b.total += n;
       site.produced[ware]! += n;
     });
+    if (b.fold) b.step = (b.step + 1) % foldSteps(recipe);
   }
   const accept = (ware: number): boolean => {
     const i = recipe.inputs.findIndex(([w]) => w === ware);
-    if (i < 0 || b.input[i]! >= 2 * recipe.inputs[i]![1]) return false;
+    if (i < 0 || b.input[i]! >= inputLimit(b, i)) return false;
     b.input[i]!++;
     return true;
   };
@@ -229,11 +232,12 @@ function visitMachine(site: Site, b: BuildingNode): void {
   for (;;) {
     let moved = takeRound(site, b, accept);
     if (b.busyUntil < 0 && canStart(b)) {
-      recipe.inputs.forEach(([ware, n], i) => {
+      recipe.inputs.forEach(([ware], i) => {
+        const n = needOf(b, i);
         b.input[i]! -= n;
         site.consumed[ware]! += n;
       });
-      b.busyUntil = site.tick + (b.powered ? recipe.ticks / 2 : recipe.ticks);
+      b.busyUntil = site.tick + durationOf(b);
       schedule(site, b, b.busyUntil);
       moved = true;
     }
@@ -246,7 +250,7 @@ function visitMachine(site: Site, b: BuildingNode): void {
 
 function canStart(b: BuildingNode): boolean {
   const { inputs, outputs } = b.recipe!;
-  return inputs.every(([, n], i) => b.input[i]! >= n) && outputs.every(([, n], i) => b.output[i]! <= n);
+  return inputs.every((_, i) => b.input[i]! >= needOf(b, i)) && outputs.every((_, i) => b.output[i]! + yieldOf(b, i) <= outputLimit(b, i));
 }
 
 function visitStore(site: Site, b: BuildingNode): void {
@@ -290,10 +294,10 @@ export function takeFromStore(site: Site, id: number, ware: number, n: number): 
  * Tragen von Hand (Echazwerk, erste Stufe): nimmt bis zu `n` fertige Waren aus einer Quelle oder Werkstatt.
  * Wie `takeFromStore` ein Eingriff zwischen zwei Takten, keine Rechenregel.
  */
-export function takeFromMachine(site: Site, id: number, n: number): { ware: number; n: number } | null {
+export function takeFromMachine(site: Site, id: number, n: number, ware = -1): { ware: number; n: number } | null {
   const b = site.buildings.get(id);
   if (!b || b.type.kind !== 'machine') return null;
-  const i = b.output.findIndex((have) => have > 0);
+  const i = b.output.findIndex((have, k) => have > 0 && (ware < 0 || b.recipe!.outputs[k]![0] === ware));
   const taken = i < 0 ? 0 : Math.min(n, b.output[i]!);
   if (taken <= 0) return null;
   b.output[i]! -= taken;
@@ -308,7 +312,7 @@ export function giveToMachine(site: Site, id: number, ware: number, n: number): 
   if (!b || b.type.kind !== 'machine') return 0;
   const i = b.recipe!.inputs.findIndex(([w]) => w === ware);
   if (i < 0) return 0;
-  const given = Math.max(0, Math.min(n, 2 * b.recipe!.inputs[i]![1] - b.input[i]!));
+  const given = Math.max(0, Math.min(n, inputLimit(b, i) - b.input[i]!));
   if (given === 0) return 0;
   b.input[i]! += given;
   updateStatus(site, b);

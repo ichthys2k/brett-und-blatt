@@ -23,9 +23,10 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A5 | Echazwerk: drei Speicherplätze, Nachholen nach Abwesenheit | gebaut 27.12.2026, unverlinkt; Rechenzeit auf echten Handys offen |
 | A6 | Echazwerk: Stufen 2 und 3 (Lager, Weiche, Esel, Sägebock, Wasserrad und Wellen) | gebaut 27.12.2026, unverlinkt; mit Kindern nicht erprobt |
 | A7 | Echazwerk: Stufe 4 „Zunftstadt“ (Färberei, Sortierweiche, fünf Zunftaufträge) und Stufe 5 „Reformationsstadt“ (Druck, Baupläne, Bauhelfer) | gebaut 27.12.2026; 500-Teile-Plan am Handy nicht gemessen, mit Kindern nicht erprobt |
+| A8 | Kern und Echazwerk: Falten, Auseinanderfalten, schnelle Bahn, Stufe 6 „Neuaufbau“ | gebaut 27.12.2026; Prüffabriken höchstens 0,5 Prozent daneben; Rechenzeit am Handy nicht gemessen, mit Kindern nicht erprobt |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
-Falten fehlt im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
+Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
 Seit 27.12.2026 steht das Echazwerk auf Cornelius’ Wunsch als Spiel in der Bibliothek, im Start-Regal „Welten & Abenteuer“ und unter „3D-Welten“ (führt nach `#/echazwerk?stufe=1`). „Unverlinkt“ in der Tabelle beschreibt den Stand beim Bau.
 
@@ -40,6 +41,7 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | `src/topology.ts` | Stränge, Anschlüsse und Kreise aus dem Bau ableiten |
 | `src/commands.ts` | Befehle, Prüfung, Rücknahme |
 | `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
+| `src/fold.ts`, `src/folding.ts` | Gefaltetes Haus: Rechenregeln; aus einem Rahmen ein Haus planen und zurück |
 | `src/catchup.ts` | Nachholen der Abwesenheit |
 | `src/image.ts`, `src/save.ts`, `src/hash.ts` | Abbild, Speicherformat, Fingerabdruck |
 | `src/timetable.ts` | Fahrplan für die offene Welt, ohne jeden Import |
@@ -67,6 +69,15 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - Wasserrad (2 × 2) und Welle (1 × 1) sind Gebäude ohne Rezept und ohne Kosten; `src/power.ts` leitet `BuildingNode.powered` allein aus dem Bau ab. Kraft geht vom Rad über Kante an Kante und springt über **genau ein** Bahnfeld hinweg. An Rad und Welle schließt keine Bahn an.
 - Angetriebene Werkstätten (mit Zutaten) brauchen die halbe Zeit, Quellen bleiben gleich. Regel in `step.ts`, `topology.ts` und `testing/oracle.ts`; `KERNEL_VERSION` 2, `CATALOG_VERSION` 2. Alte Stände laden unverändert; ältere App-Fassungen melden neue Stände als „neuer“ und lassen sie liegen.
 - Beim Nachholen zählen verbundene Häuser als ein Teil. Prüfung: `test/wasser.test.ts`.
+
+## Falten (A8)
+
+- `planFold(site, a, b)` macht aus einem Rahmen eine einzige Änderung (`Edit`): Werkstätten, Weichen, Lager und Bahnen darin verschwinden, ein Haus `folded` (2 × 2) steht an der Stelle einer Werkstatt, die Bahnen am Rand führen dorthin. `unfoldEdit` ist der Weg zurück. Quellen, Ziele und Werkhöfe bleiben draußen, Räder und Wellen stehen. Höchstens 40 Werkstätten, 4 Zutaten, 2 Produkte; ein gefaltetes Haus lässt sich nicht noch einmal falten.
+- **Das Rezept wird gerechnet:** Eine Kopie der Kette läuft mit reichlich Zutaten und freien Ausgängen, bis sich ihr Zustand genau wiederholt; das Ergebnis wird gekürzt. Lager, die noch volllaufen, werden dabei gefüllt. Erst wenn sich in zwei Spielstunden nichts wiederholt, zählt der Durchschnitt der letzten zehn Minuten.
+- **Rechenregel** (`fold.ts`, gespiegelt in `testing/oracle.ts`; `KERNEL_VERSION` 3, `CATALOG_VERSION` 3): Das Haus arbeitet in Schritten, je Stück des häufigeren Produkts einer. Zutaten werden je Schritt aufgerundet, Produkte abgerundet. Ist ein Produkt voll, wartet das ganze Haus. Liefen innen Werkstätten mit Wasserkraft, braucht das Haus Rad oder Welle daneben, sonst dauert alles doppelt so lange.
+- **Nichts geht verloren:** Waren aus dem Innern ruhen im Haus (`Fold.items`, `state`) und liegen nach dem Auseinanderfalten wieder auf ihrem Feld. Beim Abreißen kommen sie samt allen Brettern in den Bestand. Kopien kommen leer und kosten so viel wie die Werkstätten darin.
+- **Gemessen** (`test/falten.test.ts`, je 100 Zufallsketten, eine Stunde nach fünf Stunden Anlauf): Produkte höchstens 0,45 Prozent, Zutaten 0,44 Prozent neben dem offenen Bau; bei knappen Zutaten 0,45 Prozent. Kurz nach dem Falten kann der Unterschied größer sein, weil sich im offenen Bau Lager und Bahnen noch füllen.
+- Kommen zwei Produkte aus mehreren Bahnen heraus, bleiben diese Ausgänge offen (`FoldPlan.open`): Der Kern führt nicht gemischt hinaus, die Bahnen zieht der Mensch.
 
 ## Festgelegt beim Bau, im Plan noch offen
 
@@ -179,3 +190,15 @@ Derselbe Stand: „Weiter zu Stufe 5“ führt ihn fort (`test/fixtures/echazwer
 - **Abweichungen vom Plan:** Der Rahmen hat keine Eckgriffe; Verschieben, Abreißen und Falten per Rahmen fehlen; nicht drehbar. Die Ebenen (Bahnen, Antrieb, Engpässe) sind nicht gebaut. Das Ziel ist klein: Eine Druckerei schafft genau 15, die Anleitung führt zur zweiten per Bauplan.
 - **Gemessen** am 27.12.2026 am Rechner in der Cloud, **nicht am Handy**, Plan mit 500 Teilen (100 Quellen, 400 Bahnfelder): im Kern 2 ms; im Chromium ohne Grafikkarte bis zur Antwort des Arbeitsfadens 31 ms (Fenster 390 × 844) bzw. 85 ms (1280 × 800), bis zwei Bilder später 110 bzw. 275 ms (dort nur 11 Bilder je Sekunde). Die Forderung „am Handy unter 200 ms“ ist damit nicht belegt.
 - **Offen:** Probe mit Kindern (auch: 3 Sitzungen), echte Geräte, Controller nur im Test nachgebildet.
+
+## Echazwerk, Stufe 6 „Neuaufbau“ (A8)
+
+Derselbe Stand: „Weiter zu Stufe 6“ führt ihn fort (`test/fixtures/echazwerk-stufe5.json`). Ältere App-Fassungen melden neue Stände als „neuer“ und lassen sie liegen.
+
+- **Ziel:** 12 Häuser aus je 120 Ziegeln und 60 Brettern am Ziel, zusammen 1440 und 720; höchstens 200 Quellen und Werkstätten. Es zählt die Summe, nicht das Tempo. Was in der Abwesenheit ankam, zählt mit, und „Neu anfangen“ behält das Verbaute. Die Häuser wachsen als Straße am Nordrand der Baufläche.
+- **Falten:** Rahmen ziehen oder zwei Ecken wählen (Finger, Maus, A, Enter, Taste F); die Zeile oben zählt die Werkstätten mit oder sagt, warum es nicht geht. Ein gefaltetes Haus antippen klappt es auf. Beides ist ein Schritt für „Zurück“. Mit „Schauen“ nennt das Haus seine Leistung und ob es wartet.
+- **Schnelle Bahn** (Taste B): eine liegende Bahn antippen macht sie bis zum nächsten Gebäude schnell (240 statt 120 je Minute), noch einmal wieder einfach; oder eine neue ziehen.
+- **Ab 90 Prozent der Häusergrenze** rät eine ruhige Zeile zum Falten. Nötig ist es nie. In der freien Fabrik gibt es Falten und schnelle Bahn auch.
+- **Anleitung:** Ein gefaltetes Haus zählt als die Werkstätten, die darin stecken (`verknuepfungen`, `auftrag`).
+- **Abweichungen vom Plan:** Gemessen wird bis zu zwei Spielstunden statt 20 Minuten, sonst wären Ketten mit Lagern ungenau. Das Innenleben steht in der Zeile des Gebäudes, nicht unter einem eigenen Schlüssel `plan:`. Auseinanderfalten geht nicht, wenn dort inzwischen ein anderes Gebäude steht, die Häusergrenze erreicht ist oder das Innere über den Rand ragt; dann bleibt das Haus stehen, und die Zeile sagt, warum.
+- **Offen:** Probe mit Kindern (auch: 3 Sitzungen; die Lösung im Test braucht höchstens 20 Spielminuten), Rechenzeit am Handy, Controller nur im Test nachgebildet.

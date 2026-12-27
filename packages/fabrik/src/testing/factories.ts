@@ -1,11 +1,13 @@
 /** Prüffabriken: klein (40 Quellen und Werkstätten), groß (2.400) und wild (2.400, unregelmäßig), dazu Zufallsfabriken. */
 import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, WORK_SITES } from '../catalog';
 import type { BuildingKey } from '../catalog';
+import { costOf, restingGoods } from '../fold';
 import { applyCommand } from '../commands';
 import type { Command } from '../commands';
 import { applyFactoryCommand, createFactory } from '../factory';
 import type { Factory } from '../factory';
 import { beltPath, laneOf, laneValue } from '../grid';
+import { beltEdit, planBelt, plotAfter, shortestPath } from '../plan';
 import { createSite, emptyGoods } from '../site';
 import type { Site } from '../site';
 import type { BeltCell, Dir, SiteSpec, Tier } from '../types';
@@ -251,9 +253,10 @@ export function countGoods(factory: Factory): number[] {
     for (const s of site.strands.values()) for (let j = 0; j < s.count; j++) goods[s.ware[(s.head + j) % s.lanes.length]!]!++;
     for (const b of site.buildings.values()) {
       if (b.type.kind === 'store') b.input.forEach((n, ware) => (goods[ware]! += n));
-      RECIPES[b.recipe?.id ?? -1]?.inputs.forEach(([ware], i) => (goods[ware]! += b.input[i]!));
-      RECIPES[b.recipe?.id ?? -1]?.outputs.forEach(([ware], i) => (goods[ware]! += b.output[i]!));
-      if (site.spec.charged) for (const [ware, n] of b.type.cost) goods[ware]! += n;
+      b.recipe?.inputs.forEach(([ware], i) => (goods[ware]! += b.input[i]!));
+      b.recipe?.outputs.forEach(([ware], i) => (goods[ware]! += b.output[i]!));
+      if (site.spec.charged) for (const [ware, n] of costOf(b.type, b.fold)) goods[ware]! += n;
+      if (b.fold) for (const [ware, n] of restingGoods(b.fold)) goods[ware]! += n;
     }
     for (const train of [...site.waiting, ...site.inbox]) goods[train.ware]! += train.load;
   }
@@ -267,4 +270,75 @@ export function bookedGoods(factory: Factory): number[] {
     goods.forEach((_, w) => (goods[w]! += site.produced[w]! - site.consumed[w]! - site.delivered[w]!));
   }
   return goods;
+}
+
+/**
+ * Zufällige Kette zum Falten: ein bis vier Stufen Werkstätten mit Weichen, Lagern und Wasserrädern, Ziel rechts. Die Zutaten
+ * kommen links aus Werkhöfen, mit `scarce` aus je einer Quelle und damit oft zu knapp.
+ */
+export function randomChain(seed: number, scarce = false): { site: Site; from: number; to: number } | null {
+  const random = randomFrom(seed);
+  const width = 64;
+  const site = createSite(testSite(width, 48, { stockLimit: 1e9 }), Object.fromEntries(WARES.map((w) => [w.id, 1e8])));
+  const at = (x: number, y: number): number => y * width + x;
+  /** Felder der zuletzt gebauten Bahn. */
+  let laid: number[] = [];
+  const link = (from: number, to: number): boolean => {
+    const path = shortestPath(site, from, to);
+    const plan = path && planBelt(site, {
+      allowed: () => true,
+      build: (parts) => {
+        const after = plotAfter(site, beltEdit(site, parts));
+        return typeof after === 'string' ? null : after;
+      },
+    }, path);
+    if (!plan?.belt || plan.reason) return false;
+    laid = plan.belt.cells.filter((c) => !c.bridge).map((c) => c.at);
+    // Ein Teil der Ketten hat schnelle Bahnen.
+    return applyCommand(site, { kind: 'edit', edit: beltEdit(site, plan.belt, random(4) ? 1 : 2) }).ok;
+  };
+  /** Manchmal liegt ein Lager auf dem Weg. */
+  const through = (from: number, to: number, store: number): boolean => {
+    if (random(5) > 0 || !applyCommand(site, { kind: 'place', type: BUILDING.store, at: store }).ok) return link(from, to);
+    return link(from, store) && link(store, to);
+  };
+  const workshops = RECIPES.filter((r) => r.inputs.length > 0);
+  const rows = [0, 0, 0, 0];
+  /** Felder der Werkstätten, die `recipe` ausführen; weiter links steht, was sie versorgt. */
+  const wants: { ware: number; to: number }[] = [];
+  let ok = true;
+  const build = (recipe: (typeof RECIPES)[number], depth: number, count: number): number[] => {
+    const cells = Array.from({ length: count }, () => at(50 - depth * 9 + random(2), 2 + 6 * rows[depth]!++ + random(3)));
+    for (const cell of cells) ok &&= applyCommand(site, { kind: 'place', type: recipe.building, at: cell }).ok;
+    for (const [ware] of recipe.inputs) {
+      const maker = depth < 3 && random(4) > 0 ? workshops.find((r) => r.outputs.some(([w]) => w === ware)) : undefined;
+      if (!maker) wants.push(...cells.map((to) => ({ ware, to })));
+      else build(maker, depth + 1, 1 + random(2)).forEach((from, i, all) => {
+        for (let k = i; k < Math.max(cells.length, i + 1); k += all.length) ok &&= through(from, cells[k % cells.length]!, at(47 - depth * 9, 4 + random(36)));
+      });
+    }
+    return cells;
+  };
+  const last = build(workshops[random(workshops.length)]!, 0, 1 + random(2));
+  const target = at(60, 10);
+  ok &&= applyCommand(site, { kind: 'place', type: BUILDING.target, at: target }).ok;
+  for (const cell of last) ok &&= link(cell, target);
+  const wares = [...new Set(wants.map((w) => w.ware))];
+  if (!ok || wares.length > 4) return null;
+  const belts = new Map<number, number[]>();
+  wares.forEach((ware, i) => {
+    const source = scarce ? RECIPES.find((r) => r.inputs.length === 0 && r.outputs[0]![0] === ware) : undefined;
+    must(site, source ? { kind: 'place', type: source.building, at: at(2, 2 + 9 * i) } : { kind: 'place', type: BUILDING.yard, at: at(1, 2 + 9 * i), filter: ware });
+  });
+  for (const { ware, to } of wants) {
+    // Die zweite Werkstatt hängt an einer eigenen Bahn oder mit einer Weiche an der ersten.
+    const before = belts.get(ware)?.filter((cell) => cell % width > 8);
+    ok &&= link(before?.length && random(2) ? before[random(before.length)]! : at(3, 3 + 9 * wares.indexOf(ware)), to);
+    belts.set(ware, [...(belts.get(ware) ?? []), ...laid]);
+  }
+  for (const b of [...site.buildings.values()]) {
+    if (b.type.kind !== 'machine' || !b.recipe!.inputs.length || random(4) > 0) continue;
+    applyCommand(site, { kind: 'place', type: BUILDING['water-wheel'], at: b.at + (random(2) ? 2 : -2) * width });
+  }
+  return ok ? { site, from: at(6, 0), to: at(57, 47) } : null;
 }

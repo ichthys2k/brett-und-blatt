@@ -391,6 +391,31 @@ const WERKSTATT: Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>> = 
   },
 };
 
+/**
+ * Gefaltetes Haus: ein breites Fachwerkhaus mit einem riesigen, bunt gefalteten Fächer als Dach. Er lehnt sich zurück,
+ * damit man ihn auch von oben sieht.
+ */
+function gefaltet(k: Koerper, s: Stufe): void {
+  k.quader(0, 0, 0, 1.86, 0.95, 1.5, PUTZ, HOLZ);
+  const n = s === 2 ? 5 : 10;
+  const [y, r] = [0.95, 1.3];
+  const punkt = (i: number, laenge: number): Punkt => {
+    const w = Math.PI * (1 - i / n);
+    return [Math.cos(w) * laenge, y + 0.08 + Math.sin(w) * laenge * 0.8, 0.5 - Math.sin(w) * laenge * 0.75 + (i % 2 ? 0.12 : -0.12)];
+  };
+  for (let i = 0; i < n; i++) k.platte([0, y + 0.08, 0.5], punkt(i + 1, r), punkt(i, r), [0, y + 0.08, 0.5], i % 2 ? '#ffd23f' : '#8a4b7a');
+  if (s === 2) return;
+  k.rund(0, y, 0.52, 0.26, 0.2, 0.2, 8, '#f0b23c');
+  for (const x of [-0.93, -0.31, 0.31, 0.93]) k.quader(x * 0.97, 0, 0.76, 0.11, 0.95, 0.05, DUNKEL);
+  k.quader(0, 0.5, 0.77, 1.86, 0.09, 0.05, DUNKEL);
+  if (s !== 0) return;
+  k.quader(0, 0, 0.8, 0.36, 0.48, 0.05, HOLZ);
+  for (const x of [-0.62, 0.62]) {
+    k.quader(x, 0.62, 0.77, 0.3, 0.24, 0.05, WASSER);
+    k.latte([x - 0.25, 0.04, 0.78], [x + 0.25, 0.48, 0.78], 0.07, DUNKEL);
+  }
+}
+
 function werkstatt(k: Koerper, key: BuildingKey, type: number, stufe: Stufe): void {
   WERKSTATT[key]!(k, stufe);
   if (stufe !== 0) return;
@@ -584,7 +609,8 @@ export function hausGeometrie(type: number, stufe: Stufe): BufferGeometry {
   const art = BUILDINGS[type]!;
   const key = art.key as BuildingKey;
   const k = new Koerper();
-  if (art.kind !== 'machine') sonst(k, key, stufe);
+  if (key === 'folded') gefaltet(k, stufe);
+  else if (art.kind !== 'machine') sonst(k, key, stufe);
   else if (RECIPES[defaultRecipe(type)]!.inputs.length === 0) quelle(k, key, stufe);
   else werkstatt(k, key, type, stufe);
   return k.fertig();

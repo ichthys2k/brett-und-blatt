@@ -1,6 +1,7 @@
 /** Laufender Zustand eines Werkorts: ein Rechengebiet, das nur über Züge mit anderen verbunden ist. */
 import { WARES } from './catalog';
 import { Clock } from './clock';
+import type { Fold } from './fold';
 import type {
   BuildingType, Dir, LaneKey, Recipe, RouteSpec, SiteSpec, Tick, TrainMessage, WareId,
 } from './types';
@@ -50,6 +51,9 @@ export interface BuildingNode extends Node {
   since: Tick;
   /** An Wasserkraft angeschlossen: arbeitet doppelt so schnell. Abgeleitet, nie gespeichert. */
   powered: boolean;
+  /** Nur beim gefalteten Haus: sein Innenleben und der laufende oder nächste Schritt des Rezepts. */
+  fold: Fold | null;
+  step: number;
 }
 
 /** Bahn zwischen zwei Knoten, abgeleitet. Die Kennung ist das erste Feld. */

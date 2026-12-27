@@ -1,5 +1,5 @@
 /* Werkzeuge der Bauansicht: Leiste, Häuserauswahl und die Handlungen aus `bedienung.ts`. */
-import { BUILDINGS, RECIPES, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
 import { KnsDialog, topModal } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -72,7 +72,9 @@ export function useTue(bauer: Bauer, werk: Werk, zoome: (faktor: number) => void
       case 'zoom':
         return zoome(h.faktor);
       case 'kopieren':
-        return waehle('kopieren');
+      case 'falten':
+      case 'schnell':
+        return waehle(h.art);
       case 'werkzeug':
         return waehle(leiste[h.nummer]!.art);
     }
@@ -98,7 +100,7 @@ export interface BauleisteProps {
   werk: Werk;
   griff: RefObject<KameraGriff | null>;
   /** Spielstufen: eigene Werkzeuge und nur diese Häuser, `naechstes` ist hervorgehoben. */
-  stufe?: { bauten: readonly number[]; naechstes: number | null; esel: boolean; bauplaene: boolean };
+  stufe?: { bauten: readonly number[]; naechstes: number | null; esel: boolean; bauplaene: boolean; falten: boolean };
   children?: ReactNode;
 }
 
@@ -119,8 +121,9 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
   const zoome = useCallback((faktor: number) => griff.current?.zoome(faktor), [griff]);
   const leiste = stufe ? (stufe.esel ? LEISTE_ESEL : LEISTE_STUFE) : LEISTE;
   const bauplaene = stufe?.bauplaene ?? true;
+  const falten = stufe?.falten ?? true;
   const fuehre = useTue(bauer, werk, zoome, waehle, leiste);
-  const tue = useCallback<Tue>((h) => (h.art === 'kopieren' && !bauplaene ? undefined : fuehre(h)), [fuehre, bauplaene]);
+  const tue = useCallback<Tue>((h) => ((h.art === 'kopieren' && !bauplaene) || ((h.art === 'falten' || h.art === 'schnell') && !falten) ? undefined : fuehre(h)), [fuehre, bauplaene, falten]);
   const kosten = bauer.planKosten();
   useTasten(tue);
   useSteuerung(bauer, tue, griff);
@@ -153,11 +156,17 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
           </button>
         ))}
       </div>
-      <div className="ezw-reihe">
+      <div className="ezw-reihe ezw-reihe-umbruch">
         <button type="button" className="ezw-knopf" disabled={!puls?.zurueck} onClick={() => tue({ art: 'zurueck' })}>Zurück</button>
         <button type="button" className="ezw-knopf" disabled={!puls?.vor} onClick={() => tue({ art: 'vor' })}>Vor</button>
         {bauplaene && (
           <button type="button" className="ezw-knopf" data-testid="echazwerk-bauplan" aria-pressed={werkzeug.art === 'kopieren'} onClick={() => waehle('kopieren')}>Bauplan kopieren</button>
+        )}
+        {falten && (
+          <>
+            <button type="button" className="ezw-knopf" data-testid="echazwerk-falten" aria-pressed={werkzeug.art === 'falten'} onClick={() => waehle('falten')}>Falten</button>
+            <button type="button" className="ezw-knopf" data-testid="echazwerk-schnell" aria-pressed={werkzeug.art === 'schnell'} onClick={() => waehle('schnell')}>Schnelle Bahn</button>
+          </>
         )}
         {children}
       </div>
@@ -213,7 +222,7 @@ function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe'];
         : GRUPPEN.map((g) => (
           <section key={g.name}>
             <h3 className="ezw-gruppe">{g.name}</h3>
-            <div className="ezw-wahl">{(stufe?.bauten ?? BUILDINGS.map((b) => b.id)).filter(g.passt).map(haus)}</div>
+            <div className="ezw-wahl">{(stufe?.bauten ?? BUILDINGS.map((b) => b.id).filter((t) => t !== BUILDING.folded)).filter(g.passt).map(haus)}</div>
           </section>
         ))}
     </KnsDialog>
@@ -221,4 +230,4 @@ function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe'];
 }
 
 /** Name des Werkzeugs für die Statuszeile. */
-export const werkzeugName = (w: Werkzeug): string => (w.art === 'haus' ? hausName(w) : w.art === 'kopieren' ? 'Bauplan kopieren' : [...LEISTE, ...LEISTE_ESEL].find((l) => l.art === w.art)!.name);
+export const werkzeugName = (w: Werkzeug): string => (w.art === 'haus' ? hausName(w) : w.art === 'kopieren' ? 'Bauplan kopieren' : w.art === 'falten' ? 'Falten' : w.art === 'schnell' ? 'Schnelle Bahn' : [...LEISTE, ...LEISTE_ESEL].find((l) => l.art === w.art)!.name);

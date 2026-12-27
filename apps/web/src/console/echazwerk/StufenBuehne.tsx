@@ -9,6 +9,7 @@ import type { Group, Mesh, MeshLambertMaterial } from 'three';
 import { FLAECHE } from './flaeche';
 import type { HelferTeil } from './bauplan';
 import { WARENFARBE, hausGeometrie } from './haeuser';
+import { FALTEN_AB, epoche, fertigeHaeuser } from './stufe';
 import type { Werk } from './werk';
 import { BOCK, KANAL, SPEC } from './zug';
 
@@ -178,6 +179,33 @@ function Zahnraeder({ felder }: { felder: readonly number[] }) {
   );
 }
 
+const PUTZFARBEN = ['#efe2c6', '#e6d2ad', '#dfe3da'];
+/** Stufe 6: Die zwölf neuen Häuser am Nordrand. Das nächste wächst mit den Ziegeln, das Dach kommt aus den Brettern. */
+function NeueStrasse({ gebracht }: { gebracht: readonly number[] }) {
+  const { ziele, haeuser = 0 } = epoche(FALTEN_AB);
+  const fertig = fertigeHaeuser(gebracht);
+  return (
+    <group>
+      {Array.from({ length: haeuser }, (_, i) => {
+        if (i > fertig) return null;
+        const [wand, dach] = i < fertig ? [1, 1] : ziele.map(([, n], k) => Math.min(1, ((gebracht[k] ?? 0) - i * n) / n));
+        return (
+          <group key={i} position={[FLAECHE.x0 + 31 + i * 6, 0, FLAECHE.z0 - 5]}>
+            <Kasten at={[0, 0.1, 0]} size={[4.4, 0.2, 4.4]} farbe="#b9b2a4" />
+            {wand! > 0 && <Kasten at={[0, 0.2 + 1.5 * wand!, 0]} size={[4, 3 * wand!, 4]} farbe={PUTZFARBEN[i % 3]!} />}
+            {wand! >= 1 && dach! >= 1 && (
+              <mesh position={[0, 4.3, 0]} rotation={[0, Math.PI / 4, 0]}>
+                <coneGeometry args={[3.3, 2.2, 4]} />
+                <meshLambertMaterial color="#b5532f" />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 const KEINE: readonly HelferTeil[] = [];
 
 export function StufenBuehne({ werk }: { werk: Werk }) {
@@ -191,6 +219,7 @@ export function StufenBuehne({ werk }: { werk: Werk }) {
       <Faehnchen werk={werk} />
       <Helfer teile={stufe.helfer ?? KEINE} />
       <Esel werk={werk} />
+      {epoche(stufe.epoche).haeuser && <NeueStrasse gebracht={stufe.raten} />}
     </group>
   );
 }

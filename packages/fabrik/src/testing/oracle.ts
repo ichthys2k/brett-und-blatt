@@ -15,7 +15,26 @@ interface House {
   goods: Map<number, number>; made: Map<number, number>; left: number; turnIn: number; turnOut: number;
   total: number; time: { worked: number; starved: number; blocked: number };
   powered: boolean;
+  /** Gefaltetes Haus: Schritt seines Rezepts und ob es Wasserkraft braucht. */
+  step: number; folded: boolean; driven: boolean;
 }
+
+/** Zahl der Schritte im Rezept eines gefalteten Hauses. */
+const parts = (recipe: Recipe): number => {
+  let most = 1;
+  for (const [, n] of recipe.outputs) if (n > most) most = n;
+  while (most > 1 && most * 10 > recipe.ticks) most--;
+  return most;
+};
+/** Anteil des laufenden Schritts an `n`: Zutaten kommen zu früh (`early`), Produkte zu spät, nie umgekehrt. */
+const share = (house: House, n: number, early: boolean): number => {
+  if (!house.folded) return n;
+  const all = parts(house.recipe!);
+  const until = (step: number): number => (step * n - ((step * n) % all)) / all + (early && (step * n) % all ? 1 : 0);
+  return until(house.step + 1) - until(house.step);
+};
+/** Platz für eine Zutat oder ein Produkt. */
+const room = (house: House, n: number): number => (house.folded ? 2 * Math.ceil(n / parts(house.recipe!)) + 2 : 2 * n);
 
 const drives = (house: House): boolean => house.type.kind === 'wheel' || house.type.kind === 'shaft';
 
@@ -45,11 +64,13 @@ export class Oracle {
     const value = new Map(this.image.belts);
     const machines = new Map(this.image.machines.map((m) => [m[0], m]));
     const houseAt = new Map<number, Spot>();
-    for (const [id, type, at, recipe, filter] of this.image.buildings) {
-      const [, left, turnIn, turnOut, total, worked, starved, blocked, input, output] = machines.get(id)!;
+    for (const [id, type, at, recipe, filter, fold] of this.image.buildings) {
+      const [, left, turnIn, turnOut, total, worked, starved, blocked, input, output, step] = machines.get(id)!;
       const read = (list: number[]): Map<number, number> => new Map(list.flatMap((w, i) => (i % 2 ? [] : [[w, list[i + 1]!] as const])));
       const house: House = {
-        id, type: BUILDINGS[type]!, at, recipe: RECIPES[recipe] ?? null, filter, goods: read(input), made: read(output),
+        id, type: BUILDINGS[type]!, at, filter,
+        recipe: fold ? { id: -1, building: type, inputs: fold.inputs, outputs: fold.outputs, ticks: fold.ticks } : RECIPES[recipe] ?? null,
+        step: step ?? 0, folded: Boolean(fold), driven: Boolean(fold?.driven), goods: read(input), made: read(output),
         left, turnIn, turnOut, total, time: { worked, starved, blocked }, powered: false,
       };
       const spot: Spot = { order: id, ins: [], outs: [], house };
@@ -217,7 +238,7 @@ export class Oracle {
     if (house?.type.kind !== 'machine') return 0;
     const need = house.recipe!.inputs.find(([w]) => w === ware)?.[1];
     if (need === undefined) return 0;
-    const given = Math.max(0, Math.min(n, 2 * need - (house.goods.get(ware) ?? 0)));
+    const given = Math.max(0, Math.min(n, room(house, need) - (house.goods.get(ware) ?? 0)));
     if (given > 0) add(house.goods, ware, given);
     return given;
   }
@@ -229,11 +250,13 @@ export class Oracle {
     for (const { house } of this.spots) {
       if (!house || house.left < 0 || --house.left > 0) continue;
       house.left = -1;
-      for (const [ware, n] of house.recipe!.outputs) {
+      for (const [ware, whole] of house.recipe!.outputs) {
+        const n = share(house, whole, false);
         add(house.made, ware, n);
         house.total += n;
         this.image.produced[ware]! += n;
       }
+      if (house.folded && ++house.step === parts(house.recipe!)) house.step = 0;
     }
     for (let changed = true; changed; ) {
       changed = false;
@@ -244,7 +267,7 @@ export class Oracle {
 
   private status(house: House): 'worked' | 'starved' | 'blocked' {
     if (house.left >= 0) return 'worked';
-    return house.recipe!.inputs.every(([ware, n]) => (house.goods.get(ware) ?? 0) >= n) ? 'blocked' : 'starved';
+    return house.recipe!.inputs.every(([ware, n]) => (house.goods.get(ware) ?? 0) >= share(house, n, true)) ? 'blocked' : 'starved';
   }
 
   private front(belt: Belt): number {
@@ -287,12 +310,14 @@ export class Oracle {
       } else add(house.goods, ware, 1);
     }
     const { recipe } = house;
-    if (recipe && house.left < 0 && this.status(house) === 'blocked' && recipe.outputs.every(([w, n]) => (house.made.get(w) ?? 0) <= n)) {
-      for (const [ware, n] of recipe.inputs) {
+    if (recipe && house.left < 0 && this.status(house) === 'blocked' && recipe.outputs.every(([w, n]) => (house.made.get(w) ?? 0) + share(house, n, false) <= room(house, n))) {
+      for (const [ware, whole] of recipe.inputs) {
+        const n = share(house, whole, true);
         add(house.goods, ware, -n);
         this.image.consumed[ware]! += n;
       }
       house.left = house.powered ? recipe.ticks / 2 : recipe.ticks;
+      if (house.folded) house.left = share(house, recipe.ticks, false) * (house.driven && !house.powered ? 2 : 1);
       moved = true;
     }
     for (const belt of Oracle.turned(spot.outs, 'outPort', house.turnOut)) {
@@ -311,8 +336,8 @@ export class Oracle {
   private accepts(house: House, ware: number): boolean {
     switch (house.type.kind) {
       case 'machine': {
-        const need = house.recipe!.inputs.find(([w]) => w === ware)?.[1] ?? 0;
-        return (house.goods.get(ware) ?? 0) < 2 * need;
+        const need = house.recipe!.inputs.find(([w]) => w === ware)?.[1];
+        return need !== undefined && (house.goods.get(ware) ?? 0) < room(house, need);
       }
       case 'store': return sum(house.goods) < house.type.capacity! && (house.filter < 0 || house.filter === ware);
       case 'yard': return this.image.stock[ware]! < this.spec.stockLimit;
@@ -323,6 +348,7 @@ export class Oracle {
   private offer(house: House): number {
     if (house.type.kind === 'yard') return house.filter >= 0 && this.image.stock[house.filter]! > 0 ? house.filter : -1;
     const goods = house.type.kind === 'store' ? house.goods : house.made;
+    if (house.folded) return house.recipe!.outputs.find(([w]) => (goods.get(w) ?? 0) > 0)?.[0] ?? -1;
     return WARES.find((w) => (goods.get(w.id) ?? 0) > 0)?.id ?? -1;
   }
 
@@ -410,7 +436,8 @@ export class Oracle {
       machines: houses.map((h) => [
         h.id, h.left, h.turnIn, h.turnOut, h.total, h.time.worked, h.time.starved, h.time.blocked,
         pairs(h.goods, h.recipe?.inputs.map(([w]) => w) ?? everything), pairs(h.made, h.recipe?.outputs.map(([w]) => w) ?? []),
-      ]),
+        ...(h.folded ? [h.step] : []),
+      ] as SiteImage['machines'][number]),
     };
   }
 }

@@ -104,12 +104,12 @@ describe('Wasserkraft', () => {
     expect(factoryFingerprint(r.factory)).toBe(factoryFingerprint(genau));
   });
 
-  it('liest Fabriken der vorigen Kernfassung', () => {
+  it.each([1, 2])('liest Fabriken der Kernfassung %i', (version) => {
     const factory = createFactory([werk(false)]);
     advanceFactory(factory, 500);
     const saved = saveFactory(factory);
-    saved.kopf = saved.kopf!.replace('"kernel":2,"catalog":2', '"kernel":1,"catalog":1');
-    expect(saved.kopf).toContain('"kernel":1');
+    saved.kopf = saved.kopf!.replace(/"kernel":\d+,"catalog":\d+/, `"kernel":${version},"catalog":${version}`);
+    expect(saved.kopf).toContain(`"kernel":${version},`);
     expect(loadFactory([factory.sites[0]!.spec], saved).ok).toBe(true);
   });
 });

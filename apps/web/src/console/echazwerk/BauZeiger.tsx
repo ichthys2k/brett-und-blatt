@@ -78,10 +78,10 @@ export function BauZeiger({ bauer, werk, onLupe }: { bauer: Bauer; werk: Werk; o
       if (!o) return;
       bauer.ziehe(o.feld, o.x, o.y);
       // Rahmen und Plan sieht man ohne Lupe besser.
-      if (e.pointerType !== 'touch' || !bauer.zieht || bauer.werkzeug.art === 'kopieren') return;
+      if (e.pointerType !== 'touch' || !bauer.zieht || bauer.werkzeug.art === 'kopieren' || bauer.werkzeug.art === 'falten') return;
       const { entwurf, werkzeug } = bauer;
       const r = el.getBoundingClientRect();
-      onLupe({ x: e.clientX - r.left, y: e.clientY - r.top, feld: werkzeug.art === 'bahn' && entwurf ? entwurf[entwurf.length - 1]! : o.feld });
+      onLupe({ x: e.clientX - r.left, y: e.clientY - r.top, feld: (werkzeug.art === 'bahn' || werkzeug.art === 'schnell') && entwurf ? entwurf[entwurf.length - 1]! : o.feld });
     };
     const hoch = (e: PointerEvent): void => {
       finger.delete(e.pointerId);

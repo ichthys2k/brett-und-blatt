@@ -6,13 +6,14 @@
  */
 import { BUILDING, BUILDINGS, RECIPES } from './catalog';
 import { checkEdit } from './commands';
+import { foldRecipe } from './fold';
 import { isDrive } from './power';
 import type { Edit, Plot, Refusal } from './commands';
-import { laneDir, laneValue, neighbour, opposite } from './grid';
+import { laneDir, laneTier, laneValue, neighbour, opposite } from './grid';
 import type { BuildingNode } from './site';
 import { feeder, footprint, nextLane } from './topology';
 import type { Ground } from './topology';
-import type { CellKey, Dir, LaneKey } from './types';
+import type { CellKey, Dir, LaneKey, Tier } from './types';
 
 export type { Plot } from './commands';
 
@@ -264,8 +265,25 @@ const routerEdit = (plot: Plot, routers: readonly { at: number; part: 'splitter'
 });
 
 /** Bahn samt Weichen und Zusammenführungen als eine Änderung. */
-export const beltEdit = (plot: Plot, { cells, routers }: BeltParts): Edit =>
-  routerEdit(plot, routers, cells.map((c) => [c.at * 2 + (c.bridge ? 1 : 0), laneValue(c.dir, 1)]));
+export const beltEdit = (plot: Plot, { cells, routers }: BeltParts, tier: Tier = 1): Edit =>
+  routerEdit(plot, routers, cells.map((c) => [c.at * 2 + (c.bridge ? 1 : 0), laneValue(c.dir, tier)]));
+
+/** Die ganze Bahn durch dieses Feld, von Gebäude zu Gebäude; auf einer Kreuzung die obere. */
+export function beltRun(plot: Plot, cell: CellKey): LaneKey[] {
+  const start = plot.lanes[cell * 2 + 1] ? cell * 2 + 1 : cell * 2;
+  if (!plot.lanes[start]) return [];
+  const run = new Set<LaneKey>([start]);
+  for (let lane = nextLane(plot, start); lane >= 0 && !run.has(lane); lane = nextLane(plot, lane)) run.add(lane);
+  for (let { lane } = feeder(plot, start); lane >= 0 && !run.has(lane); { lane } = feeder(plot, lane)) run.add(lane);
+  return [...run];
+}
+
+/** Macht die Bahn durch `cell` schnell, eine schnelle wieder einfach. */
+export function tierEdit(plot: Plot, cell: CellKey): Edit {
+  const run = beltRun(plot, cell);
+  const tier: Tier = run.every((lane) => laneTier(plot.lanes[lane]!) === 2) ? 1 : 2;
+  return { lanes: run.map((lane) => [lane, laneValue(laneDir(plot.lanes[lane]!), tier)]) };
+}
 
 /**
  * Setzt ein Gebäude so, dass es `cell` bedeckt. Weichen ersetzen dabei ein Bahnfeld. Passt es
@@ -306,7 +324,7 @@ export function plotAfter(plot: Plot, edit: Edit): Plot | Refusal {
   for (const b of edit.addBuildings ?? []) {
     const type = BUILDINGS[b.type]!;
     for (const cell of footprint(plot, b.at, type)!) owner[cell] = b.id;
-    buildings.set(b.id, { id: b.id, type, at: b.at, recipe: RECIPES[b.recipe] ?? null });
+    buildings.set(b.id, { id: b.id, type, at: b.at, recipe: b.fold ? foldRecipe(b.fold) : (RECIPES[b.recipe] ?? null), fold: b.fold ?? null });
   }
   return { ...plot, lanes, owner, buildings };
 }
