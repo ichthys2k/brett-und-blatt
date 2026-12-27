@@ -2132,7 +2132,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const erledigt = anbindung.tat;
     const aktiv = auftragAktiv(bau, erledigt, lage);
     const zurueck = { label: daten.mechanik.art === 'huetten' ? 'Schaf stehen lassen' : 'Zurücklegen', bleibt: true, run: () => auftragTu(daten.id, { art: 'zuruecklegen' }) };
-    const traegt = lageHinweis(daten, lage);
+    const traegt = lageHinweis(daten, lage, erledigt ? new Set(erledigt) : undefined);
     // Auf der Karte stehen die Person oder, während der Tat, ihre Stellen; Gesuchtes nicht.
     const ziele = anbindung.zeichen ? [GEBER] : erledigt && daten.mechanik.art !== 'suchen' && daten.mechanik.art !== 'bestimmen' ? aktiv : [];
     return {
@@ -2598,7 +2598,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const betretenRef = useRef<(stelle: OrtStelle) => void>(() => {});
   betretenRef.current = ({ ort, station }) => {
     const art = auftraege.find((a) => a.anbindung.id === ort)?.bau.daten.mechanik.art;
-    if (art === 'trittsteine' || art === 'huetten') auftragTu(ort, { art: 'betreten', station });
+    if (art === 'trittsteine' || art === 'huetten' || art === 'weg') auftragTu(ort, { art: 'betreten', station });
   };
   useEffect(() => {
     if (ortStelle) betretenRef.current(ortStelle);
