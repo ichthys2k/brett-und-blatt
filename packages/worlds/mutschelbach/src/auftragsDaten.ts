@@ -197,6 +197,8 @@ export type AuftragsMechanik =
       ziel: AuftragsZiel;
       dinge: readonly AuftragsSack[];
       fuhren: readonly Fuhre[];
+      /** Wie ein Stück heißt, das fertig wird (Standard beim Holz: „Dammstück“). */
+      teilName?: string;
     }
   | { art: 'bestimmen'; funde: readonly AuftragsBestimmung[]; /** Teile, die ein anderes System meldet. */ extern?: readonly { teil: string; ausloeser: 'bahn' }[] }
   | { art: 'reihenfolge'; stationen: readonly (AuftragsZiel & { teil: string; text: string })[] }
@@ -728,4 +730,97 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
   },
 ];
 
-export const auftragMitId = (id: string): AuftragsDaten | undefined => AUFTRAEGE.find((a) => a.id === id);
+export const auftragMitId = (id: string): AuftragsDaten | undefined => [...AUFTRAEGE, ...FEST_AUFTRAEGE].find((a) => a.id === id);
+
+/*
+ * Die vier Vorbereitungen für „Das Fest“ (#2452) auf der Festwiese westlich vom Brunnen: dieselben Handgriffe wie bei den
+ * Aufträgen, aber alle vier gehören zu **einem** Kapitel (`fest`, je ein Tat-Schritt in `chapters/fest.ts`), deshalb stehen
+ * sie nicht in `AUFTRAEGE`. Die Kennung `fest` ist zugleich die Ankunft aus dem Quest-Buch.
+ */
+const balken = (id: string, achtel: number, schild: string, i: number): AuftragsSack => ({ id, name: `Stamm ${schild}`, schild, wert: achtel, platz: [-27 + i * 2.3, 12] });
+const festkiste = (id: string, wort: string, ziel: string, falsch: string, i: number): AuftragsKiste => kiste(id, wort, ziel, falsch, [-49 + i * 2.6, 40]);
+
+export const FEST_AUFTRAEGE: readonly AuftragsDaten[] = [
+  {
+    id: 'fest',
+    titel: 'Das Fest: Säckchenwerfen',
+    hinweis: 'Zu Bäckerin Gans auf die Festwiese westlich vom Brunnen',
+    ankunft: [-14, 26, 0],
+    geber: { name: 'Bäckerin Gans', figur: 'gans', platz: [-14, 23] },
+    mechanik: {
+      art: 'werfen',
+      linie: { id: 'linie', name: 'Wurflinie', platz: [-17.5, 22] },
+      runden: [
+        wurf(1, '0,4 + 0,35', [0.39, 0.75, 0.79], 0.75, 'Häng eine Null an: 0,40 + 0,35. Rechne Hundertstel zu Hundertsteln.'),
+        wurf(2, '1,5 − 0,65', [0.85, 0.9, 1.15], 0.85, 'Schreib 1,50 − 0,65 und rechne wie mit Geld.'),
+        wurf(3, '3 · 0,7', [0.21, 2.1, 3.7], 2.1, '7 Zehntel dreimal sind 21 Zehntel.'),
+        wurf(4, '4,8 : 6', [8, 0.8, 0.08], 0.8, '4,8 sind 48 Zehntel. Teile die Zehntel durch 6.'),
+      ].map((r, i) => ({ ...r, teil: `sack${i + 1}` })),
+    },
+  },
+  {
+    id: 'fest-biber',
+    titel: 'Das Fest: Tanzbühne',
+    hinweis: 'Zu Baumeister Biber auf die Festwiese westlich vom Brunnen',
+    ankunft: [-21, 15, 0],
+    geber: { name: 'Baumeister Biber', figur: 'biber', platz: [-25, 9] },
+    mechanik: {
+      art: 'laden',
+      look: 'stamm',
+      einheit: 'm8',
+      teilName: 'Bühnenteil',
+      ziel: { id: 'rahmen', name: 'Bühnenrahmen', platz: [-18, 9] },
+      dinge: [balken('achtel', 1, '1/8 m', 0), balken('viertel', 2, '1/4 m', 1), balken('dreiachtel', 3, '3/8 m', 2), balken('halb', 4, '1/2 m', 3), balken('fuenfachtel', 5, '5/8 m', 4), balken('dreiviertel', 6, '3/4 m', 5)],
+      fuhren: [
+        { teil: 'buehne1', wert: 9 },
+        { teil: 'buehne2', wert: 13, anzahl: 3 },
+      ],
+    },
+  },
+  {
+    id: 'fest-eule',
+    titel: 'Das Fest: Festglocken',
+    hinweis: 'Zu Küsterin Eule auf die Festwiese westlich vom Brunnen',
+    ankunft: [-34, 29, 0],
+    geber: { name: 'Küsterin Eule', figur: 'eule', platz: [-34, 25] },
+    mechanik: {
+      art: 'satz',
+      glocken: [
+        [-30, 25],
+        [-27, 25],
+        [-24, 25],
+        [-21, 25],
+      ],
+      runden: [
+        { teil: 'ruf1', aufgabe: 'Läute einen Aussagesatz, der mit der Zeitangabe beginnt.', woerter: ['die Gäste', 'heute Abend', 'tanzen', 'auf dem Platz'], anfang: [1, 2], hinweis: 'Erst die Zeitangabe („Wann?“), dann gleich das Verb: Es steht an zweiter Stelle.' },
+        { teil: 'ruf2', aufgabe: 'Läute eine Frage, auf die man mit Ja oder Nein antwortet.', woerter: ['zum Fest', 'die Glocke', 'läutet', 'laut'], anfang: [2], hinweis: 'Bei einer Ja-Nein-Frage steht das Verb ganz vorn.' },
+        { teil: 'ruf3', aufgabe: 'Läute einen Aussagesatz, der mit „Die Laternen“ beginnt.', woerter: ['trägt', 'zum Brunnen', 'die Laternen', 'Emmi'], anfang: [2, 0], hinweis: 'Nach „Die Laternen“ kommt sofort das Verb. Erst dann, wer trägt und wohin.' },
+      ],
+    },
+  },
+  {
+    id: 'fest-igel',
+    titel: 'Das Fest: Froschstand',
+    hinweis: 'Zu Herrn Igel ans südliche Ende der Festwiese',
+    ankunft: [-43, 43.5, 0],
+    geber: { name: 'Herr Igel', figur: 'igel', platz: [-48, 33] },
+    mechanik: {
+      art: 'sortieren',
+      look: 'kiste',
+      ziellook: 'stand',
+      ziele: [
+        { id: 'wasser', name: 'Stand „Im Wasser“', schild: 'IM WASSER', platz: [-47, 36] },
+        { id: 'wiese', name: 'Stand „In der Wiese“', schild: 'IN DER WIESE', platz: [-42, 36] },
+        { id: 'jaeger', name: 'Stand „Jagt Frösche“', schild: 'JAGT FRÖSCHE', platz: [-37, 36] },
+      ],
+      dinge: [
+        festkiste('jungfrosch', 'JUNGFROSCH', 'wiese', 'Junge Frösche sind gerade an Land gegangen und brauchen Verstecke.', 0),
+        festkiste('laich', 'FROSCHLAICH', 'wasser', 'Die Eier liegen im flachen, warmen Wasser.', 1),
+        festkiste('reiher', 'GRAUREIHER', 'jaeger', 'Dieser Vogel fängt Frösche.', 2),
+        festkiste('heuschrecke', 'HEUSCHRECKE', 'wiese', 'Sie frisst Gras und wird selbst vom Frosch gefressen.', 3),
+        festkiste('quappe', 'KAULQUAPPE', 'wasser', 'Sie atmet mit Kiemen.', 4),
+        festkiste('natter', 'RINGELNATTER', 'jaeger', 'Diese Schlange frisst Frösche.', 5),
+      ],
+    },
+  },
+];

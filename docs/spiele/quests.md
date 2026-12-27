@@ -185,6 +185,15 @@ Plätze: Die Wünsche liegen außerhalb der Stadtviertel, Portale und Orte (`ort
 
 **Einen Auftrag ergänzen (nur Daten):** 1. Kapitel in `chapters/auftraege.ts` (`kind: 'errand'`, Gespräch, genau ein `deed`-Schritt, Finale) in `ERRAND_CHAPTERS`. 2. Eintrag mit derselben Kennung in `auftragsDaten.ts` (Geber, Dinge, Ziele; `deed.parts` = Fuhren, Kisten bzw. Funde). 3. Kennung in `ZIELE` (`apps/web/test/news.test.ts`) und in `content/neuigkeiten/README.md`. `tests/quest-auftraege.test.ts` prüft Teile, freie Stellen und Durchspielbarkeit (seine Durchspiel-Schleife kennt alle Mechaniken; eigene Zahlen wie Gewichte dort mit nachrechnen). Eine neue Figur kommt in `ui/figurenKloetze.ts`.
 
+### Abschlusskapitel: „Das Fest“ (27.12.2026)
+
+- **Stoff:** Klasse 5/6, Wiederholung der Kapitel 1 bis 4 mit neuen Zahlen und Beispielen: Brüche und gemeinsame Vielfache, Dezimalzahlen und 25 %, Beobachtung und Relativsatz-Komma, Nahrungskette und fairer Vergleich. Chapter-id `fest`, Stempel „Feststempel“ (`packages/quests/src/chapters/fest.ts`), ohne Stufen.
+- **Voraussetzung:** keine. Jede Zeile und jeder Hinweis erklärt sich selbst; das steht auf der Karte im Quest-Buch.
+- **Ablauf:** Bäckerin Gans; dann in beliebiger Reihenfolge vier Taten mit je zwei Fragen (Biber: Bühne aus Stämmen mit Brüchen; Gans: Säckchenwerfen mit Dezimalzahlen; Eule: drei Sätze an den Glocken; Igel: sechs Kisten an drei Ständen); Wahl Laternen oder Blumenkränze; Finale mit zwei Aufgaben. 18 Teile der Taten, 10 Aufgaben.
+- **In der Welt:** vier Orte auf der Festwiese westlich vom Brunnen (`FEST_AUFTRAEGE` in `auftragsDaten.ts`, getrennt von `AUFTRAEGE`, weil alle zu einem Kapitel gehören), dieselben Handgriffe wie bei den Aufträgen; `apps/web/src/lib/festWelt.ts` verbindet Schritte und Orte. Sichtbare Folgen (`ui/FestSchmuck.tsx`, ein Netz): nach dem Bauen die Bühne, nach der Wahl der Schmuck, nach dem Finale Tisch und Gäste.
+- **Verbaut:** Die Bühne meldet Orte ohne Platz über `onOhneOrt` (gilt jetzt auch für die Aufträge); beim Fest zählt „Ohne die Stadt abschließen“ je Tat-Schritt.
+- **Offen:** VR weder im Nachbau gemessen noch auf der Brille.
+
 ## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
 
 Eigener Nachbau der Idee „digitale Schlösser für Escape-Räume“, kein fremder Code.

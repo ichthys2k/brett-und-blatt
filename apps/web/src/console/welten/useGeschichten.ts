@@ -8,6 +8,7 @@ import { GLOCKE_PLAN, glockePlaceInfo, glockeWorldState } from '../../lib/glocke
 import { MARKT_PLAN, marktPlaceInfo, marktWorldState } from '../../lib/marktWelt';
 import { MUEHLE_PLAN, millPlaceInfo, millWorldState } from '../../lib/muehleWelt';
 import { ohneOrtMerken } from '../../lib/auftragOrt';
+import { FEST_ORTE, FEST_PLAN, festBild, festStand } from '../../lib/festWelt';
 import { AUFTRAG_PLAENE, auftragStand } from '../../lib/auftragWelt';
 import { loadStory, reportStoryDeed, reportStoryWorldEvent, useStory } from '../../lib/questStory';
 import { useQuests } from '../../lib/questStore';
@@ -43,6 +44,7 @@ export function useGeschichten(enabled: boolean) {
     const glocke = glockeWorldState(state, Date.now());
     const auen = auenWorldState(state, Date.now());
     const auftraege = AUFTRAG_PLAENE.map((plan) => ({ plan, chapter: plan.chapter, id: plan.chapter.id, ...auftragStand(plan, state, Date.now()) }));
+    const fest = FEST_ORTE.map(([stelle, id]) => ({ stelle, id, ...festStand(state, stelle, Date.now()) }));
     // Nur eine Zeile: die Geschichte, an der zuletzt etwas geschah.
     const zuletzt = [
       { id: 'muehle', hinweis: muehleHinweis, chapter: MUEHLE_PLAN.chapter },
@@ -50,11 +52,28 @@ export function useGeschichten(enabled: boolean) {
       { id: 'glocke', hinweis: glocke.hinweis, chapter: GLOCKE_PLAN.chapter },
       { id: 'auen', hinweis: auen.hinweis, chapter: AUEN_PLAN.chapter },
       ...auftraege,
+      { id: 'fest', hinweis: fest[0]!.hinweis, chapter: FEST_PLAN.chapter },
     ]
       .filter((g) => g.hinweis !== undefined && !hidden)
       .sort((a, b) => zuletztGespielt(b.chapter, state) - zuletztGespielt(a.chapter, state))[0]?.id;
     return {
-      auftraege: auftraege.map(({ plan, id, tat, geber, zeichen, hinweis }) => ({
+      auftraege: [
+        ...fest.map(({ stelle, id, tat, geber, zeichen, hinweis }) => ({
+          id,
+          tat,
+          geber,
+          zeichen: !hidden && zeichen,
+          ...(hinweis && zuletzt === id ? { hinweis } : {}),
+          ...(stelle === 'gans' ? { fest: festBild(state) } : {}),
+          onGeber: () => oeffnen(FEST_PLAN, stelle),
+          onTeil: (teil: string) => reportStoryDeed(FEST_PLAN.chapter.id, teil),
+          // Je Tat-Schritt, damit nur die verbaute Vorbereitung ohne die Welt geht.
+          onOhneOrt: () => {
+            const step = offenerSchritt(FEST_PLAN, loadStory(), stelle, Date.now());
+            if (step?.deed) ohneOrtMerken(`${FEST_PLAN.chapter.id}:${step.id}`);
+          },
+        })),
+        ...auftraege.map(({ plan, id, tat, geber, zeichen, hinweis }) => ({
         id,
         tat,
         geber,
@@ -62,8 +81,9 @@ export function useGeschichten(enabled: boolean) {
         ...(hinweis && zuletzt === id ? { hinweis } : {}),
         onGeber: () => oeffnen(plan, 'geber'),
         onTeil: (teil: string) => reportStoryDeed(id, teil),
-        onOhneOrt: () => ohneOrtMerken(id),
-      })),
+          onOhneOrt: () => ohneOrtMerken(id),
+        })),
+      ],
       muehle: {
         ...welt,
         figuren: { biber: figur('biber'), gans: figur('gans') },

@@ -49,7 +49,7 @@ function reihen(knoepfe: readonly { id: string; label: string }[], n: number): T
   return out;
 }
 
-/** Tafel „Sagen und Gesten“. Kennungen: `reise`, `g:<Gruppe>`, `p:<Satznummer>`, `e:<Geste>`, `gesten`, `mehr`, `blase`, `ruhe`, `hilfe`, `zurueck`, `zu`. „VR verlassen“ steht im gemeinsamen VR-Menü (`XrHud`). */
+/** Tafel „Sagen und Gesten“. Kennungen: `reise`, `karte`, `buch`, `ziele`, `g:<Gruppe>`, `p:<Satznummer>`, `e:<Geste>`, `gesten`, `mehr`, `blase`, `ruhe`, `hilfe`, `zurueck`, `zu`. „VR verlassen“ steht im gemeinsamen VR-Menü (`XrHud`). */
 export function sagenTafel(ansicht: VrSagenAnsicht, schutz: { blase: boolean; ruhe: boolean }): TafelModel {
   if (ansicht === 'main') {
     return {
@@ -58,6 +58,7 @@ export function sagenTafel(ansicht: VrSagenAnsicht, schutz: { blase: boolean; ru
       rows: [
         ...reihen(PHRASE_GROUPS.map((g) => ({ id: `g:${g.id}`, label: g.label })), 4),
         ...reihen([{ id: 'gesten', label: 'Gesten' }, { id: 'mehr', label: 'Mehr Gesten' }, { id: 'reise', label: 'Schnellreise' }], 3),
+        ...reihen([{ id: 'karte', label: 'Karte' }, { id: 'buch', label: 'Stempelbuch' }, { id: 'ziele', label: 'Wohin?' }], 3),
         ...reihen(
           [
             { id: 'blase', label: schutz.blase ? 'Schutzblase: an' : 'Schutzblase: aus' },

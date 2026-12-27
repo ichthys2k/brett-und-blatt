@@ -251,9 +251,9 @@ export function handgriffTafel(m: Handgriff, erledigt: ReadonlySet<string>, lage
       const nr = gewaehlterKorb(lage);
       return {
         titel: `Säckchen: ${r.rechnung}`,
-        text: `Körbe: ${r.koerbe.join(', ')}. Gewählt ist der ${['linke', 'mittlere', 'rechte'][nr]} mit ${r.koerbe[nr]}.`,
+        text: `Körbe: ${r.koerbe.map(komma).join(' | ')}. Gewählt ist der ${['linke', 'mittlere', 'rechte'][nr]} mit ${komma(r.koerbe[nr]!)}.`,
         knoepfe: [
-          { label: `Auf Korb ${r.koerbe[nr]} werfen`, aktion: { art: 'werfen' } },
+          { label: `Auf Korb ${komma(r.koerbe[nr]!)} werfen`, aktion: { art: 'werfen' } },
           { label: 'Anderer Korb', aktion: { art: 'weiter' } },
         ],
       };
@@ -329,7 +329,7 @@ export function handgriffTun(m: Handgriff, erledigt: ReadonlySet<string>, lage: 
       const korb = gewaehlterKorb(lage);
       const treffer = korb === r.richtig;
       const neu: Lage = { ...lage, wurf: { teil: r.teil, korb, treffer, lauf: (lage.wurf?.lauf ?? 0) + 1 } };
-      return treffer ? { lage: { ...neu, wahl: 0 }, teil: r.teil, meldung: `Plumps: ${r.rechnung} = ${r.koerbe[korb]}.` } : { lage: neu, meldung: `Das Säckchen hüpft wieder heraus. ${r.hinweis}` };
+      return treffer ? { lage: { ...neu, wahl: 0 }, teil: r.teil, meldung: `Plumps: ${r.rechnung} = ${komma(r.koerbe[korb]!)}.` } : { lage: neu, meldung: `Das Säckchen hüpft wieder heraus. ${r.hinweis}` };
     }
     case 'angeln': {
       if (aktion.art === 'auswerfen') {

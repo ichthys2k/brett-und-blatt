@@ -143,7 +143,9 @@ function metzingen(b: Bau, o: Ortschaft): void {
   for (const [dx, f] of [[-20, 'red'], [-16, 'green'], [16, 'red'], [20, 'green']] as const) tuch(b, x + dx, z + 16, f);
   // Kelternturm als Wahrzeichen von weitem.
   b.from = 'metzingen-turm';
+  b.stoff = 'kalk';
   const top = turm(b, x + 37, z + 22, CELL * 1.6, 2);
+  delete b.stoff;
   b.put(CASTLE, 'flag', [x + 37, top, z + 22], 0, CELL);
 }
 
