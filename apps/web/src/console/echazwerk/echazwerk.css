@@ -221,6 +221,27 @@ html[data-input-mode='gamepad'] .ezw-unten {
   background: rgba(255, 244, 216, 0.16);
   font-size: 13px;
 }
+.ezw-rueckkehr {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 0 1 460px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4d8;
+  color: #2b1c08;
+  pointer-events: auto;
+}
+.ezw-rueckkehr p {
+  flex: 1;
+  margin: 0;
+}
+.ezw-rueckkehr .ezw-knopf {
+  color: #fff4d8;
+}
+.ezw-platz-satz {
+  margin: 0 0 12px;
+}
 .ezw-haus[data-naechstes] {
   border: 3px solid #c9502f;
 }

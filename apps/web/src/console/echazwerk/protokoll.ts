@@ -8,8 +8,26 @@ import type { Zug } from './zug';
 /** Kantenlänge eines Stücks in Feldern, wie im Speicherformat des Kerns. */
 export const STUECK = 16;
 
-/** `echazwerk`: die Vorführfabrik des Geräts. `stufe`: die erste Spielstufe, eigener Stand. `gross`: voller Werkort zum Messen, wird nie gesichert. */
-export type Platz = 'echazwerk' | 'stufe' | 'gross';
+/** `echazwerk`: Platz 1, die Vorführfabrik des Geräts. `platz2` und `platz3` beginnen mit leerer Wiese. `stufe`: die erste Spielstufe, eigener Stand. `gross`: voller Werkort zum Messen, wird nie gesichert. */
+export type Platz = 'echazwerk' | 'platz2' | 'platz3' | 'stufe' | 'gross';
+
+/** Die drei Speicherplätze der freien Fabrik. Platz 1 ist der Stand, den es vorher schon gab. */
+export const PLAETZE = ['echazwerk', 'platz2', 'platz3'] as const satisfies readonly Platz[];
+export type Speicherplatz = (typeof PLAETZE)[number];
+export const platzName = (platz: Speicherplatz): string => `Platz ${PLAETZE.indexOf(platz) + 1}`;
+
+/** Was in der Abwesenheit geschah. */
+export interface Rueckkehr {
+  /** So lange war niemand da, in Millisekunden. */
+  ms: number;
+  geliefert: number;
+  /** Lager, die jetzt voll sind. */
+  volleLager: number;
+  /** Mindestens ein Teil der Fabrik ist geschätzt. */
+  geschaetzt: boolean;
+  /** Nur in der Stufe: Das Ziel ist noch nicht erreicht. */
+  zielOffen: boolean;
+}
 
 /** Was man selbst trägt. */
 export interface Hand {
@@ -95,7 +113,7 @@ export type AnWerk =
   | { art: 'sichern' }
   /** Nur in der Stufe: auf diesem Feld etwas holen, bringen oder ablegen. */
   | { art: 'hand'; feld: number }
-  /** Nur in der Stufe: leer anfangen. */
+  /** Leer anfangen; räumt Platz oder Stufe ab. */
   | { art: 'neu' }
   | { art: 'ruhe'; an: boolean };
 
@@ -113,4 +131,5 @@ export type VomWerk =
   | { art: 'stufe'; stufe: StufenStand }
   /** Was beim Tragen geschah, für die Anzeige. */
   | { art: 'meldung'; text: string }
-  | { art: 'hinweis'; hinweis: Hinweis };
+  | { art: 'rueckkehr'; rueckkehr: Rueckkehr }
+  | { art: 'hinweis'; hinweis: Hinweis | null };

@@ -3,7 +3,7 @@ import type { WorldInputSample } from '@brett-und-blatt/welt3d/light';
 
 import { inward } from '../arena';
 import { ITEMS } from '../items';
-import { mayThaw } from '../modi';
+import { isOuter, mayThaw } from '../modi';
 import { sledInReach, sledOf } from '../schlitten';
 import { canReach, gliderFrom, launcherOf, noThrow, swapSlot } from '../sim';
 import type { Held, OneShot } from '../net';
@@ -87,6 +87,7 @@ export class Controller {
   private was: Figure['state'] | null = null;
   /** Durchgang im letzten Bild (Einfrieren und Auftauen). */
   private wasRound = 0;
+  private wasOuter = false;
 
   constructor(private readonly store: ClientStore) {
     this.manager = new WorldInputManager({
@@ -137,7 +138,9 @@ export class Controller {
     this.yaw = look ?? -input.lookYaw + this.turn;
     const self = this.mine;
     const durchgang = view.arena?.freeze?.round ?? 0;
-    if (self && view.arena && self.state === 'up' && (this.was !== 'up' || durchgang !== this.wasRound)) {
+    // Völkerball: Nach dem Wechsel zwischen Feld und Außenstreifen schaut man wieder zur Mitte.
+    const outer = view.mode === 'voelkerball' && self !== undefined && self !== null && isOuter(self.squad, self.z);
+    if (self && view.arena && self.state === 'up' && (this.was !== 'up' || durchgang !== this.wasRound || outer !== this.wasOuter)) {
       // Start und Rückkehr in der Arena: Blick zur Mitte statt in die Felswand.
       const off = inward(self) - this.yaw;
       this.turn += off;
@@ -146,6 +149,7 @@ export class Controller {
     this.was = self?.state ?? null;
     if (self?.state === 'snowed' || self?.state === 'out') this.manager.stopAutoRun();
     this.wasRound = durchgang;
+    this.wasOuter = outer;
     this.pitch = headset ? 0 : Math.max(LOOK_DOWN, Math.min(LOOK_UP, lookPitch));
     const [mx, mz] = input.move;
     const f = forwardOf(this.yaw);
@@ -307,6 +311,7 @@ export class Controller {
     if (this.packing) return void (this.packing = false);
     if (me?.state !== 'up' || this.store.driving()) return;
     // Sagen, warum sich nichts tut.
+    if (this.store.view?.mode === 'voelkerball') return this.store.hooks.note({ text: 'Beim Völkerball kommen die Bälle von selbst.', tone: 'info' });
     if (me.balls >= T.BAG_MAX) return this.store.hooks.note({ text: `Du hast schon ${T.BAG_MAX} Schneebälle, mehr passen nicht.`, tone: 'info' });
     if (this.move) return this.store.hooks.note({ text: 'Zum Formen kurz stehen bleiben.', tone: 'info' });
     this.packing = true;

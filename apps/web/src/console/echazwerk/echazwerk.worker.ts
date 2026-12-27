@@ -1,11 +1,13 @@
 /*
  * Arbeitsfaden des Echazwerks: rechnet die Fabrik in echtem Tempo, sichert sie auf dem Gerät und schickt der Bühne nur, was
- * sie gerade zeigt. Ruht, solange niemand zusieht; vergangene Zeit wird in dieser Probe nicht nachgeholt.
+ * sie gerade zeigt. Ruht, solange niemand zusieht, und holt die Zeit danach nach: nach dem Laden, nach dem Verstecken und nach dem
+ * Ruhezustand des Geräts, immer auf demselben Weg (`holeNach`).
  */
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
-import { Ort, neueFabrik } from './ort';
+import { MELDEN_AB_MS, gesicherteZeit, takteZwischen } from './abwesenheit';
+import { Ort, leereFabrik, neueFabrik } from './ort';
 import type { AnWerk, Platz, VomWerk } from './protokoll';
-import { DB_PROBE, DB_STUFE, ladeStand, schreibeStand } from './speicher';
+import { DATENBANK, ladeStand, schreibeStand } from './speicher';
 import { Stufe } from './stufe';
 
 const scope = self as unknown as {
@@ -14,7 +16,12 @@ const scope = self as unknown as {
 };
 
 const TAKT_MS = 50;
-const SICHERN_MS = 60_000;
+/** Etwas unter einer Minute: Mehr darf ein Abbruch nicht kosten. */
+const SICHERN_MS = 50_000;
+/** Rechenzeit fürs Nachholen. */
+const NACHHOLEN_MS = 2000;
+/** Eine Lücke ab dieser Länge zwischen zwei Runden wird nachgeholt; kürzere sind nur ein Stocken. */
+const LUECKE_MS = 5000;
 
 let ort: Ort | null = null;
 let platz: Platz = 'echazwerk';
@@ -24,6 +31,10 @@ let sicht: ReadonlySet<number> = new Set();
 let ruhe = false;
 /** Nur wer die Fabrik als Einziger offen hat, sichert sie. */
 let darfSichern = false;
+/** Der gesicherte Stand ist beschädigt. Nur wer den Platz ausdrücklich leert, überschreibt ihn. */
+let kaputt = false;
+/** Uhrzeit, bis zu der die Fabrik gerechnet ist. */
+let gerechnetBis = 0;
 let soll = 0;
 let zuletzt = 0;
 let runde = 0;
@@ -40,13 +51,12 @@ function alleinAmStand(name: string): Promise<boolean> {
   });
 }
 
-const dbName = (): string => (platz === 'stufe' ? DB_STUFE : DB_PROBE);
+const dbName = (): string => DATENBANK[platz === 'gross' ? 'echazwerk' : platz];
 
-function frisch(fassung = 0): Ort {
-  return new Ort(neueFabrik(platz), fassung);
-}
+const frisch = (): Ort => new Ort(neueFabrik(platz));
 
 async function hole(): Promise<Ort> {
+  gerechnetBis = Date.now();
   if (platz === 'stufe') stufe = new Stufe();
   if (platz === 'gross') return frisch();
   darfSichern = await alleinAmStand(dbName());
@@ -54,13 +64,15 @@ async function hole(): Promise<Ort> {
   try {
     const stand = await ladeStand(dbName());
     if (!stand) return frisch();
-    const { stufe: gemerkt, ...fabrik } = stand;
+    const { stufe: gemerkt, zeit, ...fabrik } = stand;
     const geladen = Ort.laden(fabrik);
     if (geladen instanceof Ort) {
       if (stufe) stufe = Stufe.laden(gemerkt, geladen.site);
+      gerechnetBis = gesicherteZeit(zeit, gerechnetBis);
       return geladen;
     }
     // Nie überschreiben, was sich nicht lesen ließ.
+    kaputt = darfSichern && geladen === 'kaputt';
     darfSichern = false;
     scope.postMessage({ art: 'hinweis', hinweis: geladen });
   } catch {
@@ -94,7 +106,7 @@ async function sichern(): Promise<void> {
   gesichertAm = performance.now();
   const takt = ort.site.tick;
   try {
-    await schreibeStand(dbName(), stufe ? { ...ort.sichern(), stufe: stufe.sichern() } : ort.sichern());
+    await schreibeStand(dbName(), { ...ort.sichern(), zeit: String(gerechnetBis), ...(stufe ? { stufe: stufe.sichern() } : {}) });
     scope.postMessage({ art: 'gesichert', takt });
   } catch {
     scope.postMessage({ art: 'hinweis', hinweis: 'speicher' });
@@ -109,11 +121,38 @@ function umgebaut(grund: string | null | undefined): void {
   void sichern();
 }
 
+/** Rechnet die Zeit seit der letzten Runde nach, wenn eine Lücke klafft. `true`, wenn etwas geschah. */
+function holeNach(): boolean {
+  const jetzt = Date.now();
+  const ms = jetzt - gerechnetBis;
+  const takte = takteZwischen(gerechnetBis, jetzt);
+  gerechnetBis = jetzt;
+  if (!ort || ms < LUECKE_MS || takte === 0) return false;
+  const start = performance.now();
+  try {
+    const geschehen = ort.nachholen(takte, () => (performance.now() - start) / NACHHOLEN_MS);
+    stufe?.ueberspringe(ort.site);
+    if (ms >= MELDEN_AB_MS && ort.site.buildings.size > 0) {
+      scope.postMessage({ art: 'rueckkehr', rueckkehr: { ms, ...geschehen, zielOffen: stufe !== null && !stufe.geschafft } });
+    }
+  } catch (fehler) {
+    // Der Stand ist noch der von vorher; es fehlt nur die Zeit.
+    console.warn('Echazwerk: Nachholen ging nicht', fehler);
+  }
+  soll = ort.site.tick;
+  zuletzt = performance.now();
+  return true;
+}
+
 function weiter(): void {
+  if (!ort || ruhe) return;
+  if (holeNach()) {
+    schickeBau();
+    void sichern();
+  }
   const jetzt = performance.now();
   const vergangen = jetzt - zuletzt;
   zuletzt = jetzt;
-  if (!ort || ruhe) return;
   // Kommt das Gerät nicht nach, läuft die Fabrik langsamer, statt sich aufzuschaukeln.
   soll = Math.min(soll + (vergangen / 1000) * TICKS_PER_SECOND, ort.site.tick + TICKS_PER_SECOND);
   ort.rechne(Math.floor(soll));
@@ -139,6 +178,7 @@ scope.onmessage = ({ data }) => {
         ort = geholt;
         soll = ort.site.tick;
         zuletzt = gesichertAm = performance.now();
+        if (!ruhe) holeNach();
         schickeBau();
         void sichern();
         setInterval(weiter, TAKT_MS);
@@ -162,9 +202,14 @@ scope.onmessage = ({ data }) => {
       return void sichern();
     }
     case 'neu':
-      if (!ort || !stufe) return;
-      stufe = new Stufe();
-      ort = frisch(ort.bau().fassung);
+      if (!ort) return;
+      if (stufe) stufe = new Stufe();
+      ort = new Ort(leereFabrik(), ort.bau().fassung);
+      if (kaputt) {
+        kaputt = false;
+        darfSichern = true;
+        scope.postMessage({ art: 'hinweis', hinweis: null });
+      }
       soll = 0;
       schickeBau();
       return void sichern();

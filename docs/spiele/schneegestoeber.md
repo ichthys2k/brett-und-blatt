@@ -1,6 +1,6 @@
 # Schneeball Royale (früher Schneegestöber)
 
-Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein), „Achalm“ und „Lichtenstein“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und sechs Spielarten** (seit 24.12.2026 mit „Arena“, seit 25.12.2026 mit „Einfrieren und Auftauen“ und „Schneeballvorrat“) in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
+Gewaltfreies Battle Royale mit Schneebällen als eigenes Spiel in der 3D-Welt (#2204). Stand: **S0 bis S2 und die Geländekarten „Uracher Kessel“ (S4/S5 in klein), „Achalm“ und „Lichtenstein“ mit begehbaren Orten, dazu Schlitten (S9, erster Teil) und sieben Spielarten** (seit 24.12.2026 mit „Arena“, seit 25.12.2026 mit „Einfrieren und Auftauen“ und „Schneeballvorrat“, seit 27.12.2026 mit „Völkerball“) in `packages/worlds/schneegestoeber`: in 3D spielbar unter `#/welt/schneegestoeber`, allein mit Bots oder online mit bis zu 32 Plätzen (Standard 16). Als Experiment markiert (`meta.experiment`), also nicht unter den vorgestellten Welten.
 
 ## Ziel
 
@@ -191,6 +191,29 @@ Seit 25.12.2026 zwei weitere Spielarten im Schneekessel (`frost`, `vorrat`, #254
 - **Netz:** Der Stand der Durchgänge reist im Rahmen (`view.arena.freeze`) und in der Übergabe der Raumleitung mit.
 
 Geprüft in `test/modi.test.ts`, auch ganze Runden nur mit Bots. **Offen:** Balance mit Menschen (Bots brauchen für „Einfrieren“ etwa 4 bis 8 Minuten), Abnahme mit echten Geräten und VR-Brille.
+
+### Völkerball
+
+Seit 27.12.2026 (`voelkerball`, #2705), Link `#/welt/schneegestoeber?spielart=voelkerball`. Zahlen und Zonen in `src/modi.ts`, Durchgänge wie bei „Einfrieren“ in `src/frost.ts`, Seitenwechsel und Linien in `src/sim.ts`, Bots in `src/modi-bot.ts`.
+
+| Thema | Regel |
+|---|---|
+| Feld | Wiese im Schneekessel (`voelkerwiese()` in `src/karten/arena.ts`: derselbe Kessel ohne Markt, großen Baum und Kleinteile in der Mitte). 18 m breit, ein Bach trennt zwei Hälften von je 11 m; dahinter je ein 4 m tiefer Außenstreifen |
+| Teams | zwei zu viert oder acht (8 oder 16 Plätze), Seiten fest |
+| Treffer | ein Ball genügt: Die Figur wechselt sofort in den Außenstreifen hinter dem Feld der anderen und ist 1,2 s geschützt. Niemand scheidet aus, niemand wird eingeschneit |
+| Zurück | wer von außen jemanden im Feld trifft, kommt sofort ins eigene Feld zurück. Figuren außen kann man nicht treffen |
+| Fangen | wie überall: kein Treffer, der Ball kommt in den Beutel |
+| Bälle | Start 1, alle 3 s einer von selbst, höchstens 3; wer hinausgeht, hat mindestens einen. So liegt nirgends ein Ball, an den jemand nicht herankommt; „Formen“ gibt es nicht |
+| Linien | Bach und Linien hält die Regel selbst ein (`keepInZone`), auch in der Vorhersage der Gäste |
+| Durchgang | Feld der anderen leer, sonst nach 150 s das Team mit mehr Figuren im Feld, bei Gleichstand keiner |
+| Sieg | drei gewonnene Durchgänge, spätestens nach sieben |
+
+- **Netz:** Ob jemand im Feld oder außen ist, folgt allein aus Team und Lage (`isOuter`); Spielstand und Rahmen haben keine neuen Felder. Nur ein fliegender Ball merkt sich, ob er von außen kam (`Ball.outer`).
+- **Bots:** bewerfen die nächste Figur im Feld (lieber eine, die wegschaut), gehen mit Ball nach vorn und ohne nach hinten, außen folgen sie ihrem Ziel an der Linie. Fangen und Ausweichen wie sonst.
+- **Gemessen** (27.12.2026, je 10 reine Bot-Runden je Stufe mit 8 und 16 Plätzen): 1 bis 4 Minuten je Spiel (Mitte gut 2), keiner der 187 Durchgänge lief in die Zeit, beide Seiten gewannen etwa gleich oft (29 : 31), rund zwei Drittel der Hinausgeworfenen kamen wieder zurück, niemand kam länger als 1,6 s nicht vom Fleck.
+- **VR:** dieselben Regeln und Anzeigen wie in den anderen Spielarten; nicht eigens geprüft.
+
+Geprüft in `test/modi.test.ts`. **Offen:** Balance und Spieldauer mit Menschen, Abnahme mit echten Geräten und VR-Brille.
 
 ### Schlitten
 

@@ -3,7 +3,7 @@
  * denselben, darum zeigen beide immer denselben Stand. Ohne Zuschauer und im Hintergrund sichert er und ruht.
  */
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
-import type { AnWerk, Bau, Hinweis, Lauf, Platz, Puls, StufenStand, VomWerk } from './protokoll';
+import type { AnWerk, Bau, Hinweis, Lauf, Platz, Puls, Rueckkehr, StufenStand, VomWerk } from './protokoll';
 import type { Zug } from './zug';
 
 /** So weit bleibt das Bild hinter der Rechnung, damit zwischen zwei Nachrichten nichts fehlt. */
@@ -17,6 +17,8 @@ export interface WerkStand {
   stufe: StufenStand | null;
   /** Warum der letzte Umbau nicht ging oder was beim Tragen geschah; je Meldung ein neues Ding. */
   abgelehnt: { grund: string } | null;
+  /** Was in der Abwesenheit geschah, bis die Meldung weggeklickt ist. */
+  rueckkehr: Rueckkehr | null;
   /** Takt der letzten Sicherung. */
   gesichert: number | null;
   /** Millisekunden vom letzten Umbau-Knopf bis zum neuen Bau. */
@@ -24,7 +26,7 @@ export interface WerkStand {
 }
 
 export class Werk {
-  stand: WerkStand = { bau: null, puls: null, hinweis: null, abgelehnt: null, gesichert: null, umbauMs: null, stufe: null };
+  stand: WerkStand = { bau: null, puls: null, hinweis: null, abgelehnt: null, gesichert: null, umbauMs: null, stufe: null, rueckkehr: null };
   lauf: Lauf | null = null;
   private readonly faden: Worker;
   private readonly hoerer = new Set<() => void>();
@@ -50,11 +52,13 @@ export class Werk {
     this.faden.postMessage(m);
   }
 
+  private setze(neu: Partial<WerkStand>): void {
+    this.stand = { ...this.stand, ...neu };
+    for (const h of this.hoerer) h();
+  }
+
   private empfange(m: VomWerk): void {
-    const setze = (neu: Partial<WerkStand>): void => {
-      this.stand = { ...this.stand, ...neu };
-      for (const h of this.hoerer) h();
-    };
+    const setze = (neu: Partial<WerkStand>): void => this.setze(neu);
     switch (m.art) {
       case 'bau':
         setze({ bau: m.bau, ...(this.umbauAb ? { umbauMs: performance.now() - this.umbauAb } : {}) });
@@ -76,6 +80,8 @@ export class Werk {
         return setze({ stufe: m.stufe });
       case 'gesichert':
         return setze({ gesichert: m.takt });
+      case 'rueckkehr':
+        return setze({ rueckkehr: m.rueckkehr });
       case 'hinweis':
         return setze({ hinweis: m.hinweis });
     }
@@ -122,7 +128,13 @@ export class Werk {
     this.sende({ art: 'hand', feld });
   }
 
+  /** Die Meldung nach der Rückkehr ist gelesen. */
+  begruesst(): void {
+    if (this.stand.rueckkehr) this.setze({ rueckkehr: null });
+  }
+
   neu(): void {
+    this.begruesst();
     this.sende({ art: 'neu' });
   }
 
