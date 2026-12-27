@@ -20,7 +20,8 @@ import {
   type Group,
 } from 'three';
 import { BREITE, flaeche, punktBei, weltOrt, type Bahn } from '../schlitten/bahn';
-import { START_S, zielS } from '../schlitten/fahrt';
+import { greifStation } from '../greifen';
+import { START_S, haltung, zielS } from '../schlitten/fahrt';
 import { BERG, TAL } from '../schlitten/gondel';
 import { sterne } from '../schlitten/rennen';
 import { schlittenOrt, type SchlittenLage } from './useSchlitten';
@@ -152,6 +153,8 @@ function Schmuck({ bahn, boden }: { bahn: Bahn; boden: (x: number, z: number) =>
       if (bahn.punkte.some((p) => Math.abs(p.x - x) < 11 && Math.abs(p.z - z) < 11)) continue;
       // Die Stationen der Seilbahn bleiben frei.
       if ([TAL, BERG].some((o) => Math.hypot(x - o[0], z - o[1]) < 22)) continue;
+      // Ringsum den Greifenhorst oben ist Platz zum Abheben.
+      if (greifStation('mutschelhorn')!.plaetze.some(([hx, hz]) => Math.hypot(x - hx, z - hz) < 8)) continue;
       const y = boden(x, z);
       const g = 0.7 + zufall(i + 0.4) * 0.9;
       stamm.push({ x, y: y + 0.5 * g, z, g });
@@ -231,7 +234,8 @@ function Mitfahrer({ bahn, lageRef, nr }: { bahn: Bahn; lageRef: RefObject<Schli
     const { f } = gegner;
     const o = schlittenOrt(bahn, f.s, f.d, f.y);
     g.position.set(...o.pos);
-    g.rotation.set(0, Math.atan2(o.vor[0], o.vor[1]) - f.quer / 40, f.luft ? 0 : Math.atan(flaeche(bahn, f.s, f.d).quer), 'YXZ');
+    const h = haltung(bahn, f);
+    g.rotation.set(h.nick, h.yaw, h.rolle, 'YXZ');
     jacke.current?.color.set(gegner.farbe);
   });
   return (
@@ -309,15 +313,15 @@ export function Schlittenbahn({ bahn, lageRef, boden }: { bahn: Bahn; lageRef: R
     if (eintrag) {
       const o = schlittenOrt(bahn, eintrag[0], eintrag[1], eintrag[2]);
       gk.position.set(...o.pos);
-      gk.rotation.set(0, Math.atan2(o.vor[0], o.vor[1]), 0);
+      const h = haltung(bahn, { s: eintrag[0], d: eintrag[1], quer: 0, v: 20, vy: 0, luft: false });
+      gk.rotation.set(h.nick, h.yaw, h.rolle, 'YXZ');
     }
     if (!l.aktiv) return;
     const f = l.f;
     const o = schlittenOrt(bahn, f.s, f.d, f.y);
     k.position.set(...o.pos);
-    const quer = flaeche(bahn, f.s, f.d).quer;
-    const laengs = (flaeche(bahn, f.s + 1, f.d).y - flaeche(bahn, f.s - 1, f.d).y) / 2;
-    k.rotation.set(f.luft ? -f.vy / 60 : -Math.atan(laengs), Math.atan2(o.vor[0], o.vor[1]) - f.quer / 40, f.luft ? 0 : Math.atan(quer), 'YXZ');
+    const h = haltung(bahn, f, l.lenkung.seite);
+    k.rotation.set(h.nick, h.yaw, h.rolle, 'YXZ');
     // Schnee spritzt beim Lenken, Bremsen und bei Tempo.
     const p = staub.g.getAttribute('position') as BufferAttribute;
     const menge = f.luft || l.wartet > 0 ? 0 : Math.round(Math.min(7, Math.abs(f.quer) * 0.8 + (l.lenkung.bremsen ? 6 : 0) + f.v / 14));

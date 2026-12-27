@@ -115,6 +115,8 @@ export interface AvatarRigRuntime {
   effekte: FigurEffekte;
   /** Höhe der Figur in Metern, Maß für den Raureif. */
   height: number;
+  /** Meldet der Nachrüstung nachgeladener Netze, dass die Figur abgebaut ist. */
+  verwerfen: () => void;
 }
 
 function measureFit(figure: Figure3d, scale: number): [number, number, number] {
@@ -191,7 +193,6 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   // Nach den Kopien: `clone` nimmt den Shader-Zusatz nicht mit.
   const effekte = figurEffekte();
   ruesteFigur(person.root, effekte);
-
   const personGroup = new Group();
   personGroup.name = 'welt3d-avatar-person';
   personGroup.position.set(initialPos[0], initialPos[1], initialPos[2]);
@@ -228,7 +229,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   const heldBlock = createHeldBlockAttachment();
   syncHeldBlockOnAvatar(heldBlock, person.root, options.heldBlockColor);
 
-  return {
+  const runtime: AvatarRigRuntime = {
     person,
     pet,
     personGroup,
@@ -242,7 +243,18 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
     heldBlock,
     effekte,
     height,
+    verwerfen: () => void (verworfen = true),
   };
+  // Kenney-Stil: Die Netze kommen erst später und teilen ihre Stoffe mit allen Figuren des Modells. Darum bekommt jede Figur
+  // dann einmal eigene Kopien, an denen Treffer, Frost, Deckkraft und Tönung nur sie betreffen.
+  let verworfen = false;
+  void person.ready?.then(() => {
+    if (verworfen) return;
+    clonedMaterials.push(...applyAppearanceOverride(person.root, opacity, tintColor, true));
+    ruesteFigur(person.root, effekte);
+    runtime.fade = undefined;
+  });
+  return runtime;
 }
 
 /** Schreitet die Posen von Mensch und Passtier imperativ um `dt` Sekunden fort (ohne React-State). */
@@ -337,6 +349,7 @@ export function setAvatarRigFade(runtime: AvatarRigRuntime, fade: number): void 
 }
 
 export function disposeAvatarRigRuntime(runtime: AvatarRigRuntime): void {
+  runtime.verwerfen();
   runtime.heldBlock.dispose();
   runtime.paraglider?.dispose();
   for (const mat of runtime.clonedMaterials) mat.dispose();

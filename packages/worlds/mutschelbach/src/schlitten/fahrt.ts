@@ -4,6 +4,8 @@ import { BREITE, flaeche, punktBei, type Bahn } from './bahn';
 export const TAKT = 1 / 60;
 const G = 9.81;
 export const START_S = 9;
+/** Mit so viel Schwung (m/s) schiebt man sich aus dem Start. */
+const START_V = 8;
 /** So viele Meter vor dem Ende steht das Ziel. */
 export const ZIEL_VOR_ENDE = 24;
 
@@ -40,7 +42,7 @@ export const startSchlitten = (bahn: Bahn, d = 0): Schlitten => ({
   s: START_S,
   d,
   y: flaeche(bahn, START_S, d).y,
-  v: 3,
+  v: START_V,
   quer: 0,
   vy: 0,
   luft: false,
@@ -122,4 +124,30 @@ export function schritt(bahn: Bahn, f: Schlitten, l: Lenkung): void {
     if (f.zwischen.length < 3 && f.s >= marke) f.zwischen.push(f.takte * dt);
     if (f.s >= ende) f.ziel = f.takte * dt;
   }
+}
+
+/** Lage von Schlitten und Fahrer (Euler-Winkel in der Reihenfolge YXZ, vorn ist +z, links +x). */
+export interface Haltung {
+  yaw: number;
+  nick: number;
+  rolle: number;
+}
+
+/**
+ * Die Kufen zeigen dorthin, wohin der Schlitten wirklich fährt, und liegen auf der Fläche; beim Lenken legt er sich
+ * in die Kurve. `seite` ist der Lenkeinschlag.
+ */
+export function haltung(bahn: Bahn, f: Pick<Schlitten, 's' | 'd' | 'quer' | 'v' | 'vy' | 'luft'>, seite = 0): Haltung {
+  const p = punktBei(bahn, f.s);
+  // Rechtsherum ist eine kleinere Drehung um die Hochachse.
+  const drift = Math.max(-0.7, Math.min(0.7, Math.atan2(f.quer, Math.max(6, f.v)) + seite * 0.12));
+  const yaw = Math.atan2(p.tx, p.tz) - drift;
+  const lehnen = seite * 0.2 + Math.max(-0.15, Math.min(0.15, f.quer * 0.012));
+  if (f.luft) return { yaw, nick: Math.max(-0.6, Math.min(0.6, -Math.atan2(f.vy, Math.max(8, f.v)))), rolle: lehnen };
+  const laengs = (flaeche(bahn, f.s + 1, f.d).y - flaeche(bahn, f.s - 1, f.d).y) / 2;
+  const quer = flaeche(bahn, f.s, f.d).quer;
+  // Steigung der Fläche nach vorn und nach rechts, so gedreht, wie der Schlitten steht.
+  const vorn = laengs * Math.cos(drift) + quer * Math.sin(drift);
+  const rechts = quer * Math.cos(drift) - laengs * Math.sin(drift);
+  return { yaw, nick: -Math.atan(vorn), rolle: -Math.atan(rechts) + lehnen };
 }

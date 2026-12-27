@@ -166,6 +166,7 @@ import {
   useServerClock,
   type LieferlaufView,
 } from './ErlebnisStreifen';
+import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './brezelbach-3d.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -1386,6 +1387,7 @@ export function Brezel3dStage({
         gl={{ ...FARBKURVE, antialias: quality === 'schoen', powerPreference: 'high-performance' }}
       >
         <GrafikRegler />
+        <Leuchten />
         <color attach="background" args={['#b8ddf0']} />
         <fog attach="fog" args={['#cfe8f5', 42, 115]} />
         <Himmel lies={tagesHimmel('#cfe8f5')} />

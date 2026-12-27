@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { FENCE_POSTS, HOLE_FIELDS, MEADOW, TRACK_LENGTH, hillField, holesOpen } from '@brett-und-blatt/game-turnip-patch';
 import { FUSS_R, HOEHE, KUPPE_R, MITTE, RUEBENACKER, TISCH, basisHoehe, feldXZ, hasenOrt, huegelNetz, huegelY, profil } from '../ruebenacker/huegel';
 import { FALL_MS, FARBEN, HUEPF_MS, type Partie } from '../ruebenacker/partie';
+import { ruesteSaum } from '@brett-und-blatt/figur3d/effekte';
 
 /*
  * Der Rübenhügel in der Welt: Alles Feste ist ein Netz mit Eckfarben, was sich bewegt oder öfter vorkommt, ist
@@ -211,6 +212,12 @@ export function Ruebenacker({ partie, hoehe, figur, vr, onNah, onWeg, onHase }: 
   }, [hoehe, basis]);
   useEffect(() => () => Object.values(formen).forEach((g) => g.dispose()), [formen]);
   const stoff = useMemo(() => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), []);
+  // Die Hasen bekommen den Kantensaum der Figuren, Platten und Zaun nicht.
+  const hasenStoff = useMemo(() => {
+    const s = stoff.clone();
+    ruesteSaum(s);
+    return s;
+  }, [stoff]);
   const name = useMemo(() => schild('Königsgarten'), []);
   const karte = partie?.stand.discard.at(-1);
   const bild = useMemo(() => (karte === undefined ? null : kartenBild(karte === 'turn' ? '↻' : karte === 'mole' ? 'M' : String(karte))), [karte]);
@@ -366,14 +373,14 @@ export function Ruebenacker({ partie, hoehe, figur, vr, onNah, onWeg, onHase }: 
           <instancedMesh ref={extra} args={[formen.kegel, stoff, 5]} frustumCulled={false} />
           <instancedMesh
             ref={fell}
-            args={[formen.fell, stoff, HASEN_MAX]}
+            args={[formen.fell, hasenStoff, HASEN_MAX]}
             frustumCulled={false}
             onClick={(e) => {
               const wer = e.instanceId === undefined ? null : (fell.current?.userData[e.instanceId] as { seat: number; hare: number } | undefined);
               if (wer && partie && wer.seat === partie.stand.turn) onHase?.(wer.hare);
             }}
           />
-          <instancedMesh ref={tuch} args={[formen.tuch, stoff, HASEN_MAX]} frustumCulled={false} />
+          <instancedMesh ref={tuch} args={[formen.tuch, hasenStoff, HASEN_MAX]} frustumCulled={false} />
           <mesh position={[TOR[0], hoehe(...TOR) + 3, TOR[1] + 0.25]}>
             <planeGeometry args={[4, 0.75]} />
             <meshBasicMaterial map={name} />

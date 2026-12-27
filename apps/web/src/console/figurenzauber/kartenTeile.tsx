@@ -185,3 +185,41 @@ export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { m
     </>
   );
 }
+
+/** Trittplatten an den Türen: grün, solange die Tür offen ist. */
+export function Platten({ map, view }: { map: FzMap; view: FzView }) {
+  return (
+    <>
+      {(map.doors ?? []).flatMap((d) =>
+        [d.plate, d.back].map((plate, i) =>
+          plate ? (
+            <mesh key={`${d.id}${i}`} position={[plate.pos[0], plate.pos[1] + 0.03, plate.pos[2]]}>
+              <cylinderGeometry args={[plate.radius, plate.radius, view.doors.includes(d.id) ? 0.03 : 0.07, 24]} />
+              <meshToonMaterial color={view.doors.includes(d.id) ? '#59c36a' : d.holdMs ? '#d9a441' : '#b0762f'} />
+            </mesh>
+          ) : null,
+        ),
+      )}
+    </>
+  );
+}
+
+/** Lose Dielen: verraten den Geheimweg nur dem, der genau hinsieht. */
+export function Dielen({ map }: { map: FzMap }) {
+  return (
+    <>
+      {(map.secrets ?? []).flatMap((s) =>
+        [s.a, s.b].map((p, i) => (
+          <group key={`${s.id}${i}`} position={[p[0], p[1] + 0.02, p[2]]}>
+            {[-0.24, 0, 0.24].map((x, n) => (
+              <mesh key={x} position={[x, 0, 0]} rotation-y={(n - 1) * 0.12}>
+                <boxGeometry args={[0.18, 0.02, 0.9]} />
+                <meshToonMaterial color="#8a6a45" />
+              </mesh>
+            ))}
+          </group>
+        )),
+      )}
+    </>
+  );
+}
