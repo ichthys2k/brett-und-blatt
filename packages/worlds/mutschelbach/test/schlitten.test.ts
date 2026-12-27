@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { buildRelief, schlittenBahn } from '../src/relief';
 import { BREITE, punktBei } from '../src/schlitten/bahn';
 import { TAKT, schritt, startSchlitten, zielS, type Lenkung } from '../src/schlitten/fahrt';
+import { GONDEL_TEMPO, KABINE_TIEF, amSeil, trasse } from '../src/schlitten/gondel';
+import { autopilot, platz, punkte, rennSchritt, startRennen } from '../src/schlitten/rennen';
 
 const relief = buildRelief();
+
 const bahn = schlittenBahn();
 
 /** Fährt mit einem einfachen Lenker, der die Mitte hält. */
@@ -47,5 +50,46 @@ describe('Schlittenbahn', () => {
       const p = punktBei(bahn, s);
       expect(p.y - relief.y(p.x, p.z), `bei ${s} m`).toBeGreaterThan(0.1);
     }
+  });
+});
+
+describe('Rennen und Punkte', () => {
+  const lauf = (mitGegnern: boolean, ducken = false) => {
+    const r = startRennen(bahn, mitGegnern);
+    for (let i = 0; i < 400 * 60 && [r.f, ...r.gegner.map((g) => g.f)].some((f) => f.ziel === null); i += 1) rennSchritt(bahn, r, { ...autopilot(bahn, r.f, 0), ducken });
+    return r;
+  };
+
+  it('bringt alle ins Ziel und verteilt die Plätze', () => {
+    const r = lauf(true);
+    for (const g of r.gegner) expect(g.f.ziel, g.name).not.toBeNull();
+    expect(platz(r)).toBeGreaterThanOrEqual(1);
+    expect(platz(r)).toBeLessThanOrEqual(4);
+  });
+
+  it('gibt Punkte für Sterne und Tempo', () => {
+    const r = lauf(false);
+    const p = punkte(r);
+    expect(r.geholt.size).toBeGreaterThan(0);
+    expect(p.sterne).toBe(r.geholt.size * 100);
+    expect(p.tempo).toBeGreaterThan(0);
+    expect(p.summe).toBe(p.sterne + p.sprung + p.tempo + p.sauber + p.platz);
+  });
+
+  it('ist für gleiche Eingaben gleich', () => {
+    expect(lauf(true).f.ziel).toBe(lauf(true).f.ziel);
+  });
+});
+
+describe('Gondel', () => {
+  const t = trasse(relief.y);
+
+  it('führt von der Talstation hinauf, die Kabine bleibt über dem Berg', () => {
+    for (let weg = 0; weg <= t.laenge; weg += 5) {
+      const o = amSeil(t, weg);
+      expect(o.y - KABINE_TIEF - relief.y(o.x, o.z), `bei ${weg} m`).toBeGreaterThan(0);
+    }
+    expect(amSeil(t, t.laenge).y - amSeil(t, 0).y).toBeGreaterThan(300);
+    expect(t.laenge / GONDEL_TEMPO).toBeLessThan(75);
   });
 });

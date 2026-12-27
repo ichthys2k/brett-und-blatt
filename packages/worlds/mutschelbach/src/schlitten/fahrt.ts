@@ -36,10 +36,10 @@ export interface Schlitten {
   stoesse: number;
 }
 
-export const startSchlitten = (bahn: Bahn): Schlitten => ({
+export const startSchlitten = (bahn: Bahn, d = 0): Schlitten => ({
   s: START_S,
-  d: 0,
-  y: flaeche(bahn, START_S, 0).y,
+  d,
+  y: flaeche(bahn, START_S, d).y,
   v: 3,
   quer: 0,
   vy: 0,
@@ -76,7 +76,8 @@ export function schritt(bahn: Bahn, f: Schlitten, l: Lenkung): void {
     a -= Math.abs(seite) * 0.012 * f.v;
     if (im) a = -9;
     f.v += a * dt;
-    const griff = Math.min(1, f.v / 9) * (l.ducken ? 0.8 : 1);
+    // Geduckt ist man schneller, lenkt aber schwerer.
+    const griff = Math.min(1, f.v / 9) * (l.ducken ? 0.65 : 1);
     f.quer += (seite * 17 * griff - f.v * f.v * p.k - G * unten.quer - 3.2 * f.quer) * dt;
     if (l.sprung && !im) {
       f.vy += 4.5;
