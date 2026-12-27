@@ -4,8 +4,8 @@ export { DX, DY, beltPath, laneCell, laneDir, laneOf, laneTier, laneValue, neigh
 export { createSite } from './site';
 export type { BuildingNode, Loop, MachineStatus, Node, Route, Site, Strand } from './site';
 export { KERNEL_VERSION, advanceSite, takeFromStore } from './step';
-export { applyCommand, applyEdit } from './commands';
-export type { BuildingState, Command, CommandResult, Edit, PlacedBuilding, Refusal } from './commands';
+export { applyCommand, applyEdit, checkEdit } from './commands';
+export type { BuildingState, Command, CommandResult, Edit, PlacedBuilding, Plot, Refusal } from './commands';
 export { advanceFactory, advanceOne, applyFactoryCommand, createFactory, horizon, siteOf } from './factory';
 export type { Factory, FactoryCommand, FactoryResult } from './factory';
 export { siteFromImage, siteImage } from './image';

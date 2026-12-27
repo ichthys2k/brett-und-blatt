@@ -59,6 +59,8 @@ const ConsoleFalten = lazy(() => import('./falten/ConsoleFalten').then((m) => ({
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
+const ConsoleEchazwerk = lazy(() => import('./echazwerk/ConsoleEchazwerk').then((m) => ({ default: m.ConsoleEchazwerk })));
+const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) => ({ default: m.EchazwerkWelt })));
 const ConsoleFabrikMeasure = lazy(() => import('./fabrikMessung/ConsoleFabrikMeasure').then((m) => ({ default: m.ConsoleFabrikMeasure })));
 const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
 const ConsoleFigurenzauber = lazy(() => import('./figurenzauber/ConsoleFigurenzauber').then((m) => ({ default: m.ConsoleFigurenzauber })));
@@ -97,6 +99,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <Gallery />;
     case 'fabrikMessung':
       return later(<ConsoleFabrikMeasure />);
+    case 'echazwerk':
+      return later(<ConsoleEchazwerk />);
     case 'backdrops':
       return later(<ConsoleBackdrops />);
     case 'backdropBuild':
@@ -128,6 +132,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'playground':
       return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'world':
+      if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
       return later(
         route.worldId === LOBBY_WORLD_ID && !route.code ? (
           <StadtEinstieg ziel={route.ziel} allein={route.allein === true} forceFallback={route.fallback === true}>

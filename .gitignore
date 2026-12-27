@@ -52,3 +52,4 @@ artifacts/
 
 .bildschirmfotos-bestand/
 scripts/vorleser/hoerprobe-bewerten.html
+scripts/vorleser/_speech-texte.mjs

@@ -35,12 +35,27 @@ export const EXTRA_GRUPPEN = {
   klassenspiele: ['klassenspiele'],
   physik: ['physik'],
   biologie: ['biologie'],
+  chemie: ['chemie'],
+  deutsch: ['deutsch'],
+  erdkunde: ['erdkunde'],
+  geschichte: ['geschichte'],
+  musik: ['musik'],
   'mathe-lose': ['mathe/begriffe.txt', 'mathe/fragen.txt', 'mathe/merkkaesten.txt', 'mathe/paare.txt', 'mathe/schaetzen.txt', 'mathe/aufgabenarten.txt'],
 };
 /** Dateien, die trotz Ordner nicht vorgelesen werden (andere Sprache). */
 export const NOT_SPOKEN = new Set(['content/paare/englisch.txt']);
 /** Standard: alle Mathe-Stufen und alle weiteren Lernstoffe. */
-export const ALL_STUFEN = [...MATHE_STUFEN, ...Object.keys(EXTRA_GRUPPEN)];
+/**
+ * Fremdsprachige Fächer: Die Texte enthalten englische, französische und lateinische Sätze. Sie stehen erst nach einer
+ * Sprachprobe in `ALL_STUFEN` (#1444). Einzeln erreichbar: `texte-sammeln.mjs fremd-englisch`.
+ */
+export const FREMD_GRUPPEN = {
+  'fremd-englisch': ['englisch'],
+  'fremd-franzoesisch': ['franzoesisch'],
+  'fremd-latein': ['latein'],
+};
+Object.assign(EXTRA_GRUPPEN, FREMD_GRUPPEN);
+export const ALL_STUFEN = [...MATHE_STUFEN, ...Object.keys(EXTRA_GRUPPEN).filter((k) => !(k in FREMD_GRUPPEN))];
 
 // Spalten, die vorgelesen werden (Frage/Antwort/Inhalt), keine Metadaten.
 export const SPEAKABLE = new Set([
@@ -130,8 +145,44 @@ function collectFiles(stufen) {
   return files.sort((a, b) => a.file.localeCompare(b.file));
 }
 
+/** Texte, die im Code stehen: die eingebauten Rätsel je Klassenstufe und „So wird gespielt“ jedes Spiels. */
+async function collectCodeTexts() {
+  const { build } = await import(path.join(root, 'node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js'));
+  const games = fs.readdirSync(path.join(root, 'packages/games')).filter((g) => fs.existsSync(path.join(root, 'packages/games', g, 'src/meta.ts'))).sort();
+  const outfile = path.join(root, 'scripts/vorleser/_speech-texte.mjs');
+  await build({
+    stdin: {
+      contents: [
+        "export { classRiddles } from './packages/engine/src/raetsel';",
+        ...games.map((g, i) => `import * as m${i} from './packages/games/${g}/src/meta';`),
+        `export const metas = [${games.map((g, i) => `['${g}', m${i}]`).join(', ')}];`,
+      ].join('\n'),
+      resolveDir: root,
+      sourcefile: 'texte-einstieg.ts',
+      loader: 'ts',
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    outfile,
+    logLevel: 'error',
+  });
+  const { classRiddles, metas } = await import(outfile);
+  const texts = [];
+  for (let level = 0; level <= 13; level++) {
+    for (const r of classRiddles(level)) for (const value of [r.question, r.correct, ...r.wrong]) texts.push({ value, stufe: 'raetsel', source: r.id });
+  }
+  for (const [game, meta] of metas) {
+    const info = Object.values(meta).find((v) => v?.howToPlay);
+    if (!info || info.draft) continue;
+    for (const value of info.howToPlay) texts.push({ value, stufe: 'anleitung', source: `packages/games/${game}/src/meta.ts#howToPlay` });
+  }
+  return texts;
+}
+
 /** Alle festen hörbaren Texte der gewählten Stufen, je Sprechtext-Hash einmal. */
 export async function collectEntries({ stufen = ALL_STUFEN } = {}) {
+  const extra = stufen.length === ALL_STUFEN.length ? await collectCodeTexts() : [];
   const { mathToSpeech, fieldText } = await loadSpeech();
   const speechText = (text) => mathToSpeech(fieldText(text)).replace(/\s+/g, ' ').trim();
 
@@ -164,6 +215,16 @@ export async function collectEntries({ stufen = ALL_STUFEN } = {}) {
         }
       }
     }
+  }
+
+  for (const { value, stufe, source } of extra) {
+    const spoken = speechText(value);
+    if (!spoken || !/\p{L}/u.test(spoken)) continue;
+    const hash = fnv1a64(`${VOICE}\n${spoken}`);
+    const entry = entries.get(hash) ?? { hash, text: spoken, stufen: new Set(), sources: [] };
+    entry.stufen.add(stufe);
+    if (entry.sources.length < 3) entry.sources.push(source);
+    entries.set(hash, entry);
   }
 
   for (const value of FIXED_TEXTS) {
