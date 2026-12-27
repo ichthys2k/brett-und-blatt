@@ -24,7 +24,7 @@ export const BOCK = 40 * WORK_SITES[0]!.width + 60;
 /** Ab Stufe 2 kosten Werkstätten Bretter, und die Zahl der Häuser ist begrenzt (Gesamtplan, Spielphasen). */
 export function stufenSpec(epoche: number): BauSpec {
   if (epoche < 2) return SPEC;
-  return { ...SPEC, charged: true, maxMachines: epoche === 2 ? 25 : 45, bock: BOCK, ...(epoche >= 3 ? { kanal: KANAL } : {}) };
+  return { ...SPEC, charged: true, maxMachines: epoche === 2 ? 25 : epoche === 3 ? 45 : 80, bock: BOCK, ...(epoche >= 3 ? { kanal: KANAL } : {}) };
 }
 
 /** Liegt das Feld auf dem Sägebock? */
@@ -122,7 +122,8 @@ export function bauplatz(bau: Bau, spec: SiteSpec, bretter = 0): Plot {
     const buildings = new Map(bau.gebaeude.map((b) => {
       const type = BUILDINGS[b.type]!;
       for (let y = 0; y < type.height; y++) owner.fill(b.id, b.at + y * bau.breite, b.at + y * bau.breite + type.width);
-      return [b.id, { id: b.id, type, at: b.at, recipe: RECIPES[defaultRecipe(b.type)] ?? null }] as const;
+      // `filter` braucht der Kern nicht, die Anzeige nennt damit die Ware der Sortierweiche.
+      return [b.id, { id: b.id, type, at: b.at, recipe: RECIPES[defaultRecipe(b.type)] ?? null, filter: b.filter }] as const;
     }));
     plot = {
       spec, id: spec.id, width: bau.breite, height: bau.hoehe, blocked: new Uint8Array(owner.length), lanes: bau.spuren, owner, buildings,

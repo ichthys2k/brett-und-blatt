@@ -159,11 +159,13 @@ export function Bauleiste({ bauer, werk, griff, stufe, children }: BauleisteProp
 function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe']; onWahl: (type: number, ware: number) => void; onZu: () => void }) {
   const [type, setType] = useState<number | null>(null);
   const frage = type === null ? undefined : WARE_FRAGE[BUILDINGS[type]!.kind];
+  // In den Spielstufen nur Waren, die man dort schon herstellen kann.
+  const waren = stufe ? WARES.filter((w) => stufe.bauten.some((t) => RECIPES[defaultRecipe(t)]?.outputs.some(([ware]) => ware === w.id))) : WARES;
   if (type !== null && frage) {
     return (
       <KnsDialog key="ware" title={frage} onClose={onZu}>
         <div className="ezw-wahl">
-          {WARES.map((w) => (
+          {waren.map((w) => (
             <button key={w.id} type="button" className="ezw-haus" onClick={() => onWahl(type, w.id)}>
               <i style={{ background: WARENFARBE[w.id] }} aria-hidden="true" />
               <b>{w.name}</b>
@@ -177,7 +179,7 @@ function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe'];
     const b = BUILDINGS[type]!;
     const naechstes = stufe?.naechstes === type;
     return (
-      <button key={b.id} type="button" className="ezw-haus" data-naechstes={naechstes || undefined} data-bub-autofocus={naechstes ? "" : undefined} onClick={() => (!stufe && WARE_FRAGE[b.kind] ? setType(b.id) : onWahl(b.id, -1))}>
+      <button key={b.id} type="button" className="ezw-haus" data-naechstes={naechstes || undefined} data-bub-autofocus={naechstes ? "" : undefined} onClick={() => (WARE_FRAGE[b.kind] && (!stufe || b.kind === 'sorter') ? setType(b.id) : onWahl(b.id, -1))}>
         <i style={{ background: WARENFARBE[RECIPES[defaultRecipe(b.id)]?.outputs[0]?.[0] ?? -1] ?? '#8b5e34' }} aria-hidden="true" />
         <b>{b.name}{naechstes ? ' – jetzt dran' : ''}</b>
         <small>{wasEsTut(b.id)}{stufe?.esel && b.cost.length > 0 ? ` · kostet ${b.cost.reduce((n, [, m]) => n + m, 0)} Bretter` : ''}</small>
@@ -186,12 +188,12 @@ function Haeuserwahl({ stufe, onWahl, onZu }: { stufe?: BauleisteProps['stufe'];
   };
   return (
     <KnsDialog key="haus" title="Was möchtest du bauen?" onClose={onZu} size="l">
-      {stufe
+      {stufe && stufe.bauten.length <= 16
         ? <div className="ezw-wahl">{stufe.bauten.map(haus)}</div>
         : GRUPPEN.map((g) => (
           <section key={g.name}>
             <h3 className="ezw-gruppe">{g.name}</h3>
-            <div className="ezw-wahl">{BUILDINGS.filter((b) => g.passt(b.id)).map((b) => haus(b.id))}</div>
+            <div className="ezw-wahl">{(stufe?.bauten ?? BUILDINGS.map((b) => b.id)).filter(g.passt).map(haus)}</div>
           </section>
         ))}
     </KnsDialog>

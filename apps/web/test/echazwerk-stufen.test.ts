@@ -1,10 +1,12 @@
-import { BUILDING, WARE, checkEdit, type BuildingKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, WARE, catchUp, checkEdit, createFactory, siteFingerprint, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
 import stufe1 from './fixtures/echazwerk-stufe1.json';
+// Gesichert von der Fassung vor Stufe 4 (drei Stufen, alle geschafft).
+import stufe3 from './fixtures/echazwerk-stufe3.json';
 import { auftrag } from '../src/console/echazwerk/auftrag';
 import { Bauer } from '../src/console/echazwerk/bauer';
 import { Ort, neueFabrik } from '../src/console/echazwerk/ort';
-import { ESEL_LAST, START_BRETTER, STAPEL_MAX, Stufe, bauten, verbindungen } from '../src/console/echazwerk/stufe';
+import { ESEL_LAST, START_BRETTER, STAPEL_MAX, Stufe, ZUENFTE, bauten, verbindungen } from '../src/console/echazwerk/stufe';
 import { BOCK, KANAL, SPEC, aenderungFuer, bauplatz, stufenSpec } from '../src/console/echazwerk/zug';
 
 const B = SPEC.width;
@@ -112,9 +114,84 @@ const drei = ({ s, haus, bahn, bauer, plot }: Spiel): void => {
   bauer.lasseLos(feld(80, 27));
 };
 
-/** Alle drei Stufen nacheinander in derselben Fabrik. */
+// Stufe 4: erst das rote Tuch, dann alle fünf Zünfte, eine Reihe je Zunft.
+const rot = ({ s, haus, bahn }: Spiel): void => {
+  for (let i = 0; i < 30; i++) s.stufe.saege(s.ort.site);
+  // Alles Tuch in den Färberkessel: die alte Bahn zum Ziel weg.
+  s.ort.baue({ art: 'abreissen', felder: [88, 89, 90, 91].map((x) => feld(x, 28)) });
+  haus('madder-garden', 86, 34);
+  haus('dye-works', 92, 34);
+  bahn([87, 29], [92, 34]);
+  bahn([87, 34], [92, 34]);
+  bahn([92, 34], [92, 29]);
+};
+const ZUNFTBAU: Record<string, (g: Spiel) => void> = {
+  baecker: ({ haus, bahn }) => {
+    haus('field', 40, 46);
+    haus('mill', 46, 46);
+    haus('kneading-room', 52, 46);
+    haus('well', 52, 52);
+    haus('oven', 58, 46);
+    haus('woodlot', 58, 52);
+    haus('target', 64, 46);
+    bahn([41, 46], [46, 46]);
+    bahn([47, 46], [52, 46]);
+    bahn([52, 52], [52, 47]);
+    bahn([53, 46], [58, 46]);
+    bahn([58, 52], [58, 47]);
+    bahn([59, 46], [64, 46]);
+  },
+  schreiner: ({ haus, bahn }) => {
+    haus('woodlot', 40, 60);
+    haus('sawmill', 46, 60);
+    haus('joinery', 52, 60);
+    haus('target', 58, 60);
+    bahn([41, 60], [46, 60]);
+    bahn([47, 60], [52, 60]);
+    bahn([53, 60], [58, 60]);
+  },
+  drechsler: ({ haus, bahn }) => {
+    haus('woodlot', 40, 66);
+    haus('sawmill', 46, 66);
+    haus('lathe', 52, 66);
+    haus('target', 58, 66);
+    bahn([41, 66], [46, 66]);
+    bahn([47, 66], [52, 66]);
+    bahn([53, 66], [58, 66]);
+  },
+  saeckler: ({ haus, bahn }) => {
+    haus('pasture', 40, 74);
+    haus('pasture', 40, 80);
+    haus('spinning-room', 46, 74);
+    haus('spinning-room', 46, 80);
+    haus('loom', 52, 76);
+    haus('sewing-room', 58, 76);
+    haus('target', 64, 76);
+    bahn([41, 74], [46, 74]);
+    bahn([41, 80], [46, 80]);
+    bahn([47, 74], [52, 76]);
+    bahn([47, 80], [52, 77]);
+    bahn([53, 76], [58, 76]);
+    bahn([59, 76], [64, 76]);
+  },
+  ziegler: ({ haus, bahn }) => {
+    haus('clay-pit', 40, 88);
+    haus('brickworks', 46, 88);
+    haus('woodlot', 46, 94);
+    haus('target', 52, 88);
+    bahn([41, 88], [46, 88]);
+    bahn([46, 94], [46, 89]);
+    bahn([47, 88], [52, 88]);
+  },
+};
+const vier = (g: Spiel): void => {
+  rot(g);
+  Object.values(ZUNFTBAU).forEach((baue) => baue(g));
+};
+
+/** Die Stufen nacheinander in derselben Fabrik. */
 const bis = (nummer: number, g: Spiel = spiel()): Spiel => {
-  [eins, zwei, drei].slice(0, nummer).forEach((baue, i) => {
+  [eins, zwei, drei, vier].slice(0, nummer).forEach((baue, i) => {
     if (i > 0) g.weiter();
     baue(g);
     expect(g.s.gruende).toEqual([]);
@@ -124,14 +201,118 @@ const bis = (nummer: number, g: Spiel = spiel()): Spiel => {
   return g;
 };
 
+describe('Echazwerk: Stufe 4', () => {
+  const stufe4 = (): Spiel => {
+    const g = bis(3);
+    g.weiter();
+    return g;
+  };
+  const stand = (g: Spiel) => g.s.stufe.stand(g.s.ort.site);
+
+  it('erreicht rotes Tuch und alle fünf Zünfte zugleich, weit unter der Häusergrenze', () => {
+    const g = bis(4);
+    expect(stand(g).zunft).toMatchObject({ rot: true, siegel: ZUENFTE.map((z) => z.key) });
+    expect(g.s.ort.site.machines).toBeLessThanOrEqual(stufenSpec(4).maxMachines);
+    expect(g.s.stufe.stand(g.s.ort.site).raten[0]).toBeGreaterThanOrEqual(6);
+    ZUENFTE.forEach((z, i) => expect(stand(g).zunft!.raten[i], z.name).toBeGreaterThanOrEqual(z.soll));
+    expect(g.s.stufe.weiter(g.s.ort.site)).toBe(false);
+    expect(g.jetzt().text).toMatch(/Deine Stadt läuft/);
+  });
+
+  it('braucht drei Siegel nach Wahl, und ein Siegel bleibt auch ohne die Kette', () => {
+    const g = stufe4();
+    rot(g);
+    g.warte(240);
+    expect(g.s.gruende).toEqual([]);
+    expect(stand(g)).toMatchObject({ geschafft: false, zunft: { rot: true, siegel: [] } });
+    for (const key of ['ziegler', 'schreiner']) ZUNFTBAU[key]!(g);
+    g.warte(200);
+    expect(stand(g)).toMatchObject({ geschafft: false, zunft: { siegel: ['schreiner', 'ziegler'] } });
+    // Abreißen für den nächsten Auftrag nimmt nichts weg.
+    g.s.ort.baue({ art: 'abreissen', felder: [feld(46, 88), feld(46, 60)] });
+    ZUNFTBAU.drechsler!(g);
+    g.s.gruende = [];
+    g.warte(200);
+    expect(stand(g)).toMatchObject({ geschafft: true, zunft: { siegel: ['schreiner', 'drechsler', 'ziegler'] } });
+  });
+
+  it('merkt sich Siegel und Wahl über Speichern und Laden', () => {
+    const g = stufe4();
+    for (let i = 0; i < 20; i++) g.s.stufe.saege(g.s.ort.site);
+    ZUNFTBAU.schreiner!(g);
+    expect(g.s.gruende).toEqual([]);
+    g.warte(200);
+    g.s.stufe.waehle('ziegler');
+    const ort = Ort.laden(g.s.ort.sichern(), stufenSpec(Stufe.epocheIn(g.s.stufe.sichern())));
+    if (!(ort instanceof Ort)) throw new Error(ort);
+    const stufe = Stufe.laden(g.s.stufe.sichern(), ort.site);
+    expect(stufe.stand(ort.site)).toMatchObject({ epoche: 4, zunft: { siegel: ['schreiner'], wahl: 'ziegler' } });
+    // Ein Auftrag mit Siegel lässt sich nicht noch einmal wählen.
+    stufe.waehle('schreiner');
+    expect(stufe.stand(ort.site).zunft!.wahl).toBeNull();
+  });
+
+  it('führt durch rotes Tuch, Sortierweiche und einen gewählten Zunftauftrag', () => {
+    const g = stufe4();
+    expect(g.jetzt()).toMatchObject({ nummer: 1, bau: BUILDING['madder-garden'] });
+    rot(g);
+    g.warte(240);
+    expect(g.jetzt().text).toMatch(/Sortierweiche/);
+    g.s.stufe.waehle('schreiner');
+    expect(g.jetzt()).toMatchObject({ bau: BUILDING.woodlot });
+    ZUNFTBAU.schreiner!(g);
+    g.warte(200);
+    expect(g.jetzt().text).toMatch(/Die Zünfte warten/);
+  });
+
+  it('trennt mit der Sortierweiche eine gemischte Bahn', () => {
+    const g = stufe4();
+    for (let i = 0; i < 30; i++) g.s.stufe.saege(g.s.ort.site);
+    g.haus('field', 40, 60);
+    g.haus('woodlot', 40, 66);
+    g.haus('mill', 56, 60);
+    g.haus('sawmill', 56, 66);
+    g.bahn([41, 60], [56, 60]);
+    // Das Holz mündet in die Kornbahn.
+    g.bahn([41, 66], [47, 60]);
+    const platz = feld(50, 60);
+    expect(g.s.ort.baue({ art: 'haus', type: BUILDING.sorter, feld: platz, ware: -1 })).toMatch(/Ware/);
+    expect(g.s.ort.baue({ art: 'haus', type: BUILDING.sorter, feld: platz, ware: WARE.grain })).toBeNull();
+    g.bahn([50, 60], [56, 66]);
+    expect(g.s.gruende).toEqual([]);
+    expect(stand(g).zunft!.gemischt).toBe(true);
+    expect(stand(g).verbunden).toEqual(expect.arrayContaining(['field>mill', 'woodlot>sawmill']));
+    expect(stand(g).verbunden).not.toContain('field>sawmill');
+    expect(stand(g).verbunden).not.toContain('woodlot>mill');
+    g.warte(60);
+    const haus = (x: number, y: number) => g.s.ort.site.buildings.get(g.s.ort.site.owner[feld(x, y)]!)!;
+    expect(haus(56, 60).total).toBeGreaterThan(0);
+    expect(haus(56, 66).total).toBeGreaterThan(0);
+  });
+
+  it('holt die Abwesenheit so nach wie die genaue Rechnung', () => {
+    const g = stufe4();
+    vier(g);
+    g.warte(5);
+    const sicher = g.s.ort.sichern();
+    const genau = Ort.laden(sicher, stufenSpec(4));
+    const schnell = Ort.laden(sicher, stufenSpec(4));
+    if (!(genau instanceof Ort) || !(schnell instanceof Ort)) throw new Error('laden');
+    const takte = 30 * 60 * 20;
+    genau.rechne(genau.site.tick + takte, Infinity);
+    const { factory, estimated } = catchUp(createFactory(schnell.factory.sites), takte);
+    expect(estimated).toBe(0);
+    expect(siteFingerprint(factory.sites[0]!)).toBe(siteFingerprint(genau.site));
+  });
+});
+
 describe('Echazwerk: Stufen 2 und 3', () => {
   it('spielt alle drei Stufen nacheinander in einer Fabrik durch, innerhalb der Häusergrenze', () => {
     const g = bis(3);
     expect(g.s.geschafft).toBe(3);
     expect(g.s.ort.site.machines).toBeLessThanOrEqual(stufenSpec(3).maxMachines);
     expect(g.s.stufe.stand(g.s.ort.site).angetrieben).toContain(feld(80, 28));
-    expect(g.s.stufe.weiter(g.s.ort.site)).toBe(false);
-    expect(g.jetzt().text).toMatch(/Deine Stadt läuft/);
+    expect(g.jetzt().text).toMatch(/Stufe 4/);
     // Geschafftes bleibt auch nach dem Speichern und Laden.
     const ort = Ort.laden(g.s.ort.sichern(), stufenSpec(3));
     if (!(ort instanceof Ort)) throw new Error(ort);
@@ -228,6 +409,26 @@ describe('Echazwerk: alte Stände der ersten Stufe', () => {
   });
 });
 
+describe('Echazwerk: alte Stände mit geschaffter Stufe 3', () => {
+  it('lädt unverändert und führt in Stufe 4 weiter', () => {
+    const ort = Ort.laden(stufe3.stand, stufenSpec(Stufe.epocheIn(stufe3.stand.stufe)));
+    if (!(ort instanceof Ort)) throw new Error(ort);
+    const stufe = Stufe.laden(stufe3.stand.stufe, ort.site);
+    expect(stufe.stand(ort.site)).toMatchObject({ epoche: 3, geschafft: true });
+    const haeuser = ort.site.buildings.size;
+    const bretter = ort.bretter;
+    const g = spiel(ort, stufe);
+    g.weiter();
+    expect(ort.site.buildings.size).toBe(haeuser);
+    expect(ort.bretter).toBe(bretter);
+    expect(stufe.stand(ort.site)).toMatchObject({ epoche: 4, geschafft: false, zunft: { rot: false, siegel: [], wahl: null } });
+    vier(g);
+    expect(g.s.gruende).toEqual([]);
+    g.warte(240);
+    expect(stufe.geschafft).toBe(true);
+  });
+});
+
 describe('Echazwerk: keine Sackgasse', () => {
   /** Baut wahllos: Häuser, Bahnen, Wellen, Abriss, Zurück, Esel, Tragen, Sägen. */
   const wuerfle = (g: Spiel, seed: number): void => {
@@ -259,7 +460,7 @@ describe('Echazwerk: keine Sackgasse', () => {
     g.s.gruende = [];
   };
 
-  for (const nummer of [1, 2, 3]) {
+  for (const nummer of [1, 2, 3, 4]) {
     it(`Stufe ${nummer}: Von jedem Zufallsstand aus lässt sich alles abreißen und das Ziel doch erreichen`, () => {
       for (let seed = 1; seed <= 4; seed++) {
         const g = spiel();
@@ -277,7 +478,7 @@ describe('Echazwerk: keine Sackgasse', () => {
         expect(g.s.ort.site.buildings.size).toBe(0);
         // Bretter gibt der Sägebock immer.
         while (g.s.stufe.epoche > 1 && g.s.ort.bretter < 100) g.s.stufe.saege(g.s.ort.site);
-        [eins, zwei, drei].slice(0, nummer).forEach((baue) => baue(g));
+        [eins, zwei, drei, vier].slice(0, nummer).forEach((baue) => baue(g));
         expect(g.s.gruende).toEqual([]);
         g.warte(240);
         expect(g.s.stufe.geschafft, `Saat ${seed}`).toBe(true);

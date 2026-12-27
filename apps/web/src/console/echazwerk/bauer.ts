@@ -200,7 +200,8 @@ export class Bauer {
       case 'schauen': {
         const b = plot.buildings.get(plot.owner[feld]!);
         const kraft = b && this.angetrieben.has(b.at) ? ' Läuft mit Wasserkraft, doppelt so schnell.' : '';
-        this.melde(b ? `${b.type.name}: ${wasEsTut(b.type.id)}.${kraft}` : amBock(plot.spec, feld) ? 'Der Sägebock: Mit „Tragen“ sägst du hier Bretter.' : null);
+        const { filter = -1 } = (b ?? {}) as { filter?: number };
+        this.melde(b ? `${hausName({ type: b.type.id, ware: filter })}: ${wasEsTut(b.type.id)}.${kraft}` : amBock(plot.spec, feld) ? 'Der Sägebock: Mit „Tragen“ sägst du hier Bretter.' : null);
         return b !== undefined;
       }
       case 'esel': {

@@ -22,6 +22,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A4 | Echazwerk: erste Spielstufe (tragen, Mutschelkette, 6 je Minute) | gebaut 27.12.2026, unverlinkt unter `#/echazwerk?stufe=1`; mit Kindern nicht erprobt |
 | A5 | Echazwerk: drei Speicherplätze, Nachholen nach Abwesenheit | gebaut 27.12.2026, unverlinkt; Rechenzeit auf echten Handys offen |
 | A6 | Echazwerk: Stufen 2 und 3 (Lager, Weiche, Esel, Sägebock, Wasserrad und Wellen) | gebaut 27.12.2026, unverlinkt; mit Kindern nicht erprobt |
+| A7 | Echazwerk: Stufe 4 „Zunftstadt“ (Färberei, Sortierweiche, fünf Zunftaufträge); Stufe 5 folgt | gebaut 27.12.2026, unverlinkt; mit Kindern nicht erprobt |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
 Falten fehlt im Kern noch. Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -152,3 +153,17 @@ Dieselbe Adresse und derselbe Stand wie Stufe 1: „Weiter zu Stufe 2/3“ führ
 - **Keine Sackgasse:** Quellen, Bahnen, Weichen, Lager, Rad und Wellen kosten nichts, Abreißen gibt alle Bretter zurück, der Sägebock (fester Platz, Knopf im Auftrag, +5, Stapel bis 200) geht immer. `apps/web/test/echazwerk-stufen.test.ts` baut wahllos, reißt alles ab und erreicht danach jedes Ziel.
 - **Abweichungen vom Plan:** Der Sägebock ist kein Gebäude des Kerns. Stufe 2 beginnt mit 40 Brettern. Das Tragetier ist **ein** Esel zwischen zwei Quellen oder Werkstätten (4 Waren), ein Eingriff zwischen zwei Takten; er ruht während der Abwesenheit. Die Weiche steht nicht in der Häuserauswahl. Wasserräder gehen in Stufe 3 nur in den Mühlkanal (Zeilen 10 und 11); in der freien Fabrik überall. Kanal und Sägebock sind gezeichnet, nicht Teil des Geländes; ein Haus aus Stufe 1 an dieser Stelle bleibt stehen.
 - **Offen:** Probe mit Kindern, echte Geräte, Controller und Bildschirmtastatur nur im Test nachgebildet.
+
+## Echazwerk, Stufe 4 „Zunftstadt“ (A7, erster Teil)
+
+Dieselbe Adresse und derselbe Stand: „Weiter zu Stufe 4“ führt die Fabrik fort, auch ein Stand mit geschaffter Stufe 3 (`test/fixtures/echazwerk-stufe3.json`). Keine neue Rechenregel und kein neuer Katalogeintrag, `KERNEL_VERSION` und `CATALOG_VERSION` bleiben 2.
+
+- **Ziel:** 6 rote Tücher je Minute und drei von fünf Zunftaufträgen nach Wahl; höchstens 80 Quellen und Werkstätten.
+- **Neu:** Krappgarten, Färberei, Sortierweiche, Schreinerei, Drechselbank, Näherei, Ziegelei. Die Sortierweiche fragt nach der Ware, die geradeaus fährt, und zeigt sie als Fähnchen.
+- **Zünfte** (`ZUENFTE` in `stufe.ts`): Bäcker 18 Mutscheln, Schreiner 6 Spielbretter, Drechsler 24 Spielfiguren, Säckler 12 Beutel, Ziegler 15 Ziegel, je Minute am Ziel. Sie sind als Sage gekennzeichnet.
+- **Was einmal gelang, bleibt:** Rotes Tuch und jedes Siegel werden gemerkt, sobald die Rate erreicht ist. Die Ketten müssen nicht gleichzeitig laufen. Die Wahl eines Auftrags steuert nur die Anleitung; ein Siegel gibt es auch ohne Wahl.
+- **Gemischte Bahnen:** `verknuepfungen` beachtet die Ware der Sortierweiche (geradeaus nur sie, zur Seite nur der Rest). Der Anleitungsschritt dazu entfällt, sobald ein Auftrag gewählt ist; das Ziel verlangt keine Sortierweiche.
+- **Abweichungen vom Plan:** Die einzelnen Zunftaufträge nennt der Plan nicht; sie sind hier festgelegt und nehmen Schreinerei, Drechselbank, Näherei und Ziegelei vorweg.
+- **Anzeige:** Der Auftragskasten lässt sich einklappen; Zunftaufträge stehen in einem eigenen Fenster.
+- **Offen:** Probe mit Kindern (auch: 2 bis 3 Sitzungen), echte Geräte, Controller nicht von Hand geprüft.
+

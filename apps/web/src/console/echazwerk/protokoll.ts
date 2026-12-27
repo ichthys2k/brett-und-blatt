@@ -66,6 +66,8 @@ export interface StufenStand {
   /** Felder der Werkstätten mit Wasserkraft. */
   angetrieben: number[];
   esel: Esel | null;
+  /** Ab Stufe 4. `raten` je Eintrag von `ZUENFTE`, `gemischt`: Eine Sortierweiche trennt zwei Waren. */
+  zunft?: { rot: boolean; siegel: string[]; wahl: string | null; raten: number[]; gemischt: boolean };
 }
 
 export interface GebaeudeBau {
@@ -137,6 +139,8 @@ export type AnWerk =
   | { art: 'saege' }
   | { art: 'esel'; von: number; nach: number }
   | { art: 'weiter' }
+  /** Ab Stufe 4: Diesem Zunftauftrag soll die Anleitung helfen. */
+  | { art: 'zunft'; key: string | null }
   /** Leer anfangen; räumt Platz oder Stufe ab. */
   | { art: 'neu' }
   | { art: 'ruhe'; an: boolean };

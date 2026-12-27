@@ -3,7 +3,7 @@
  */
 import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
 import type { StufenStand } from './protokoll';
-import { EPOCHEN, epoche } from './stufe';
+import { EPOCHEN, ZUENFTE, epoche } from './stufe';
 import { stufenSpec } from './zug';
 
 export interface Auftrag {
@@ -22,7 +22,8 @@ export interface Gebaut {
 
 /** „12 Mutscheln und 10 Krüge“ */
 export const zielText = (nummer: number): string => epoche(nummer).ziele.map(([key, n]) => `${n} ${mehrzahl(key)}`).join(' und ');
-export const mehrzahl = (key: string): string => (key === 'mutschel' ? 'Mutscheln' : key === 'jug' ? 'Krüge' : WARES[WARE[key as 'cloth']]!.name);
+const MEHRZAHL: Record<string, string> = { mutschel: 'Mutscheln', jug: 'Krüge', 'red-cloth': 'rote Tücher', 'game-board': 'Spielbretter', figure: 'Spielfiguren' };
+export const mehrzahl = (key: string): string => MEHRZAHL[key] ?? WARES[WARE[key as 'cloth']]!.name;
 
 export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftrag {
   const zahl = (key: BuildingKey): number => gebaeude.filter((b) => b.type === BUILDING[key]).length;
@@ -81,7 +82,7 @@ export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftra
       [bahn('kiln', 'store') || bahn('kiln', 'target'), 'Zieh eine Bahn vom Brennofen zum Lager.'],
       ziel('kiln', 'Zieh eine Bahn vom Lager zum Ziel.'),
     ];
-  } else {
+  } else if (stand.epoche === 3) {
     schritte = [
       baue('pasture', 'Jetzt wird gewebt. Baue eine Schafweide.'),
       baue('pasture', 'Baue eine zweite Schafweide, eine allein gibt zu wenig Wolle.', 2),
@@ -94,7 +95,63 @@ export function auftrag(stand: StufenStand, gebaeude: readonly Gebaut[]): Auftra
       [angetrieben('spinning-room') || zahl('spinning-room') >= 2, 'Zieh Wellen vom Rad zur Spinnstube. Sie laufen auch über eine Bahn hinweg und machen sie doppelt so schnell.', 'shaft'],
     ];
   }
-  schritte.push([stand.geschafft, `Alles läuft? Warte, bis in einer Minute ${zielText(stand.epoche)} ankommen. Fehlt etwas, tippe mit „Schauen“ nach.`]);
+  else {
+    const zunft = stand.zunft!;
+    /** Holz für die Säge: ein eigener Holzplatz neben dem am Ofen. */
+    const saege = (): Schritt[] => [
+      baue('woodlot', 'Baue noch einen Holzplatz, nur für die Säge.', 2),
+      baue('sawmill', 'Baue ein Sägewerk. Es macht aus Holz Bretter.'),
+      verbinde('woodlot', 'sawmill', 'Bring das Holz zum Sägewerk.'),
+    ];
+    const auftraege: Record<string, () => Schritt[]> = {
+      baecker: () => [
+        baue('field', 'Bäckerzunft: Für 18 Mutscheln brauchst du 3 Äcker.', 3),
+        baue('mill', 'Baue 3 Mühlen.', 3),
+        baue('kneading-room', 'Baue eine zweite Knetstube.', 2),
+        baue('oven', 'Baue einen zweiten Backofen und verbinde alle Neuen wie bei den ersten Mutscheln. Wellen vom Wasserrad helfen auch.', 2),
+      ],
+      schreiner: () => [
+        ...saege(),
+        baue('joinery', 'Schreinerzunft: Baue eine Schreinerei. Sie macht aus 3 Brettern ein Spielbrett.'),
+        verbinde('sawmill', 'joinery', 'Bring die Bretter zur Schreinerei.'),
+        ziel('joinery', 'Bring die Spielbretter zum Ziel.'),
+      ],
+      drechsler: () => [
+        ...saege(),
+        baue('lathe', 'Drechslerzunft: Baue eine Drechselbank. Sie macht aus einem Brett 2 Spielfiguren.'),
+        verbinde('sawmill', 'lathe', 'Bring die Bretter zur Drechselbank.'),
+        ziel('lathe', 'Bring die Spielfiguren zum Ziel.'),
+      ],
+      saeckler: () => [
+        baue('loom', 'Säcklerzunft: Für Beutel braucht es eigenes Tuch. Baue einen zweiten Webstuhl und bring ihm Garn (mehr Schafe und Spinnstuben helfen).', 2),
+        baue('sewing-room', 'Baue eine Näherei. Sie macht aus Tuch 2 Beutel.'),
+        verbinde('loom', 'sewing-room', 'Bring Tuch vom Webstuhl zur Näherei.'),
+        ziel('sewing-room', 'Bring die Beutel zum Ziel.'),
+      ],
+      ziegler: () => [
+        baue('clay-pit', 'Zieglerzunft: Baue eine Lehmgrube nur für Ziegel (die zweite, wenn die Töpferei schon eine hat).', 2),
+        baue('brickworks', 'Baue eine Ziegelei. Sie brennt aus Lehm und Holz Ziegel.'),
+        verbinde('clay-pit', 'brickworks', 'Bring den Lehm zur Ziegelei.'),
+        verbinde('woodlot', 'brickworks', 'Bring auch Holz zur Ziegelei.'),
+        ziel('brickworks', 'Bring die Ziegel zum Ziel.'),
+      ],
+    };
+    schritte = [
+      baue('madder-garden', 'Jetzt wird gefärbt! Baue einen Krappgarten. Krapp färbt Stoff rot.'),
+      baue('dye-works', 'Baue eine Färberei. Sie macht aus Tuch und Krapp rotes Tuch.'),
+      verbinde('madder-garden', 'dye-works', 'Bring den Krapp zur Färberei.'),
+      beides('loom', 'dye-works', 'Die Färberei braucht Tuch.', 'vom Webstuhl zur Färberei. Reiß dafür die alte Tuchbahn zum Ziel ab'),
+      ziel('dye-works', 'Bring das rote Tuch zum Ziel.'),
+      [zunft.gemischt || zunft.siegel.length > 0 || zunft.wahl !== null, 'Neu: gemischte Bahnen! Führe zwei Bahnen mit verschiedenen Waren zusammen und setze eine Sortierweiche darauf: Deine Ware fährt geradeaus, der Rest biegt ab. Oder nimm gleich einen Zunftauftrag.', 'sorter'],
+    ];
+    if (zunft.siegel.length < epoche(stand.epoche).zuenfte!) {
+      const wahl = ZUENFTE.find((z) => z.key === zunft.wahl);
+      schritte.push(...(wahl ? auftraege[wahl.key]!() : [[false, 'Die Zünfte warten! Tippe auf „Zunftaufträge“ und such dir einen aus.'] as Schritt]));
+      if (wahl) schritte.push([false, `${wahl.name}: Alles läuft? Warte, bis in einer Minute ${wahl.soll} ${mehrzahl(wahl.ware)} ankommen. Fehlt etwas, baue mehr davon.`]);
+    }
+  }
+  const und = stand.epoche === 4 ? ' und drei Zünfte ihr Siegel gegeben haben' : '';
+  schritte.push([stand.geschafft, `Alles läuft? Warte, bis in einer Minute ${zielText(stand.epoche)} ankommen${und}. Fehlt etwas, tippe mit „Schauen“ nach.`]);
 
   const offen = stand.geschafft ? -1 : schritte.findIndex(([fertig]) => !fertig);
   if (offen < 0) {
@@ -116,5 +173,6 @@ function hindernis(stand: StufenStand, gebaeude: readonly Gebaut[], bau: number)
     return `Mehr als ${maxMachines} Quellen und Werkstätten passen nicht. Reiß eine ab, du bekommst alle Bretter zurück. `;
   }
   const preis = art.cost.reduce((n, [, m]) => n + m, 0);
-  return preis > stand.bretter ? `Dafür brauchst du ${preis} Bretter: Drück auf „Bretter sägen“. ` : '';
+  const tipp = stand.epoche >= 4 ? ' (oder lass ein Sägewerk in einen Werkhof liefern)' : '';
+  return preis > stand.bretter ? `Dafür brauchst du ${preis} Bretter: Drück auf „Bretter sägen“${tipp}. ` : '';
 }

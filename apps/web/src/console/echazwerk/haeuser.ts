@@ -513,10 +513,20 @@ function quelle(k: Koerper, key: BuildingKey, stufe: Stufe): void {
 function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
   const nah = stufe === 0;
   switch (key) {
+    case 'sorter':
+      // Ein großes, schräges Rüttelsieb auf vier Beinen mit Trichter und zwei Pfeilschildern.
+      k.quader(0, 0, 0, 0.98, 0.14, 0.98, HOLZ, '#c8a878');
+      k.dreh(0, 0.45, 0, [[0.14, 0], [0.48, 0.55]], rundung(stufe, 12), '#8a5fb8', '#3d2a57');
+      if (stufe === 2) return;
+      for (const x of [-0.34, 0.34]) for (const z of [-0.34, 0.34]) k.latte([x, 0.14, z], [x * 0.55, 0.68, z * 0.55], 0.08, DUNKEL);
+      if (nah) for (let i = -2; i <= 2; i++) k.latte([i * 0.16, 1.02, -0.36], [i * 0.16, 1.02, 0.36], 0.04, STAHL);
+      k.platte([-0.05, 1.05, 0], [0.05, 1.05, 0], [0.05, 1.45, 0], [-0.05, 1.45, 0], DUNKEL);
+      k.dreieck([-0.3, 1.4, 0], [0.3, 1.4, 0], [0, 1.75, 0], '#ffd36b');
+      k.dreieck([0.3, 1.4, 0], [-0.3, 1.4, 0], [0, 1.75, 0], '#ffd36b');
+      return;
     case 'splitter':
-    case 'merger':
-    case 'sorter': {
-      const farbe = key === 'splitter' ? '#e0b437' : key === 'merger' ? '#5fa86a' : '#8a5fb8';
+    case 'merger': {
+      const farbe = key === 'splitter' ? '#e0b437' : '#5fa86a';
       k.quader(0, 0, 0, 0.98, 0.3, 0.98, HOLZ, '#c8a878');
       if (stufe === 2) return;
       k.rund(0, 0.3, 0, 0.34, 0.26, 0.3, nah ? 10 : 6, farbe);

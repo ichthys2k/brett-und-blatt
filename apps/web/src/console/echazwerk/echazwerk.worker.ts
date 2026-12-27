@@ -161,7 +161,7 @@ function weiter(): void {
   runde++;
   if (stufe?.eselSchritt(ort.site)) schickeStufe();
   if (stufe?.zaehle(ort.site)) {
-    // Gerade geschafft: sofort zeigen und merken.
+    // Ein Siegel oder geschafft: sofort zeigen und merken.
     schickeStufe();
     void sichern();
   }
@@ -212,6 +212,11 @@ scope.onmessage = ({ data }) => {
       schickeStufe();
       return void sichern();
     }
+    case 'zunft':
+      if (!ort || !stufe) return;
+      stufe.waehle(data.key);
+      schickeStufe();
+      return void sichern();
     case 'weiter':
       if (!ort || !stufe?.weiter(ort.site)) return;
       ort.setzeSpec(stufenSpec(stufe.epoche));

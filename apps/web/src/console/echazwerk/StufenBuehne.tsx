@@ -1,7 +1,8 @@
 /*
  * Was die Spielstufen in die Landschaft stellen: Sägebock (ab Stufe 2), Mühlkanal und Zahnräder an angetriebenen
- * Werkstätten (ab Stufe 3) und den Esel, der zwischen zwei Häusern hin und her trottet.
+ * Werkstätten (ab Stufe 3), Fähnchen an den Sortierweichen und den Esel, der zwischen zwei Häusern hin und her trottet.
  */
+import { BUILDING } from '@brett-und-blatt/fabrik';
 import { useFrame } from '@react-three/fiber';
 import { useRef, useSyncExternalStore } from 'react';
 import type { Group, Mesh, MeshLambertMaterial } from 'three';
@@ -107,6 +108,21 @@ function Esel({ werk }: { werk: Werk }) {
   );
 }
 
+/** Über jeder Sortierweiche steht ein Fähnchen in der Farbe der Ware, die geradeaus fährt. */
+function Faehnchen({ werk }: { werk: Werk }) {
+  const bau = useSyncExternalStore(werk.abonniere, () => werk.stand.bau);
+  return (
+    <group>
+      {bau?.gebaeude.filter((b) => b.type === BUILDING.sorter && b.filter >= 0).map((b) => (
+        <group key={b.id} position={[FLAECHE.x0 + (b.at % SPEC.width) + 0.5, 0, FLAECHE.z0 + Math.floor(b.at / SPEC.width) + 0.5]}>
+          <Kasten at={[-0.36, 0.85, -0.36]} size={[0.08, 1.7, 0.08]} farbe="#5a3d28" />
+          <Kasten at={[-0.06, 1.5, -0.36]} size={[0.56, 0.4, 0.08]} farbe={WARENFARBE[b.filter]!} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
 /** Über jeder angetriebenen Werkstatt dreht sich ein Zahnrad. */
 function Zahnraeder({ felder }: { felder: readonly number[] }) {
   const alle = useRef<Group>(null);
@@ -134,6 +150,7 @@ export function StufenBuehne({ werk }: { werk: Werk }) {
       <Saegebock />
       {stufe.epoche >= 3 && <Muehlkanal />}
       <Zahnraeder felder={stufe.angetrieben} />
+      <Faehnchen werk={werk} />
       <Esel werk={werk} />
     </group>
   );
