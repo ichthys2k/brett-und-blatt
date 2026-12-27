@@ -3,6 +3,7 @@
  * und Plausibilitätsprüfungen für `WorldNet` (#1611, W4 #1616).
  * Frei von three.js, React, Rapier, DOM und WebRTC.
  */
+import { WORLD_POSE_FLAG_DRAGON } from '@brett-und-blatt/online';
 import type { WorldPosePacket } from '../light/types';
 import {
   MAX_EVENT_MESSAGE_BYTES,
@@ -159,6 +160,8 @@ export interface WorldPlausibilityConfig {
   maxStepDistance: number;
   /** Erlaubter Teleport-Sprung (z. B. Respawn zum Checkpoint nach Lücke >= `teleportMinGapMs`). */
   teleportMinGapMs: number;
+  /** Höchsttempo (m/s) für Posen mit Drachen-Bits (`WORLD_POSE_FLAG_DRAGON`); ohne Wert gilt `maxSpeed`. */
+  dragonSpeed?: number;
 }
 
 export const DEFAULT_WORLD_PLAUSIBILITY: WorldPlausibilityConfig = {
@@ -182,7 +185,9 @@ export function validateWorldPose(
   config: Partial<WorldPlausibilityConfig> = {},
 ): PoseValidationResult {
   const bounds = config.bounds ?? DEFAULT_WORLD_PLAUSIBILITY.bounds;
-  const maxSpeed = config.maxSpeed ?? DEFAULT_WORLD_PLAUSIBILITY.maxSpeed;
+  const normalSpeed = config.maxSpeed ?? DEFAULT_WORLD_PLAUSIBILITY.maxSpeed;
+  const drache = config.dragonSpeed !== undefined && (packet.flags & WORLD_POSE_FLAG_DRAGON) === WORLD_POSE_FLAG_DRAGON;
+  const maxSpeed = drache ? Math.max(normalSpeed, config.dragonSpeed!) : normalSpeed;
   const maxStepDistance = config.maxStepDistance ?? DEFAULT_WORLD_PLAUSIBILITY.maxStepDistance;
   const teleportMinGapMs = config.teleportMinGapMs ?? DEFAULT_WORLD_PLAUSIBILITY.teleportMinGapMs;
 
