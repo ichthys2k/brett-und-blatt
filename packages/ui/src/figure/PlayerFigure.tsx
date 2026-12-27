@@ -283,7 +283,7 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip 
       viewBox={box}
       width={size}
       // Nahansichten (Kopf, Körper, Füße) zeigen nur ihren Ausschnitt; in den anderen darf ein Sprung hinausragen.
-      style={{ ...gazeStyle, transform: shown.facing < 0 ? 'scaleX(-1)' : undefined, aspectRatio: `${w} / ${h}`, height: 'auto', overflow: ['head', 'body', 'feet', 'petHead'].includes(view) ? 'hidden' : 'visible' }}
+      style={{ ...gazeStyle, transform: shown.facing < 0 ? 'scaleX(-1)' : undefined, aspectRatio: `${w} / ${h}`, height: 'auto', overflow: ['head', 'face', 'body', 'feet', 'petHead'].includes(view) ? 'hidden' : 'visible' }}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
