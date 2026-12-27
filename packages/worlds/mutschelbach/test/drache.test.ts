@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LADUNGEN, neuerDrache, RUHIG, schritt, TEMPO_MAX, type Drache, type Lenkung, type Umgebung } from '../src/drache/flug';
 
-const FLACH: Umgebung = { unter: () => 0, boden: () => 0, frei: () => true, grenze: 3000 };
+const FLACH: Umgebung = { unter: () => 0, boden: () => 0, frei: () => true, hang: () => 0, grenze: 3000 };
 const flieg = (d: Drache, sek: number, l: Partial<Lenkung> = {}, u: Umgebung = FLACH) => {
   const aus: string[] = [];
   for (let i = 0; i < sek * 60; i += 1) aus.push(...schritt(d, { ...RUHIG, ...(i === 0 ? l : { ...l, aufwind: false, schwung: false, wirbel: false, bremsen: false }) }, u, 1 / 60));
@@ -72,6 +72,32 @@ describe('Drachenflug', () => {
     flieg(d, 12, {}, wand);
     expect(Math.abs(d.z)).toBeLessThanOrEqual(100);
     expect(Math.abs(d.x)).toBeLessThanOrEqual(100);
+  });
+
+  it('hebt auch vom höchsten Gipfel und bergauf sicher ab', () => {
+    const gipfel: Umgebung = { ...FLACH, unter: () => 430, boden: () => 430 };
+    const d = neuerDrache(0, 430, 0, 0);
+    expect(flieg(d, 3, { aufwind: true }, gipfel)).not.toContain('gelandet');
+    expect(d.luft).toBe(true);
+    expect(d.y).toBeGreaterThan(435);
+    const hangBoden = (_: number, z: number) => Math.max(0, z);
+    const hang: Umgebung = { ...FLACH, unter: hangBoden, boden: hangBoden, hang: () => 1 };
+    const e = neuerDrache(0, 0, 0, 0);
+    expect(flieg(e, 4, { aufwind: true }, hang)).not.toContain('gelandet');
+    expect(e.luft).toBe(true);
+    expect(e.y - hang.boden(e.x, e.z)).toBeGreaterThan(8);
+  });
+
+  it('läuft keine steilen Berge hinauf, auch nicht schräg, aber sanfte', () => {
+    const berg = (steigung: number): Umgebung => ({ ...FLACH, unter: (_, z) => Math.max(0, z) * steigung, boden: (_, z) => Math.max(0, z) * steigung, hang: () => steigung });
+    for (const seite of [0, 0.9]) {
+      const steil = neuerDrache(0, 0, 0, 0);
+      flieg(steil, 3, { vor: 1, seite }, berg(1.2));
+      expect(steil.y).toBeLessThan(0.5);
+    }
+    const sanft = neuerDrache(0, 0, 0, 0);
+    flieg(sanft, 3, { vor: 1 }, berg(0.4));
+    expect(sanft.y).toBeGreaterThan(8);
   });
 
   it('läuft am Boden, aber nicht durch Mauern', () => {

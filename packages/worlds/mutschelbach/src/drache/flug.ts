@@ -14,8 +14,12 @@ export const TEMPO_MAX = 65;
 export const TEMPO_TRAGEN = 16;
 /** Ab diesem Tempo füllt sich die Kraft schneller (Himmelsrausch). */
 export const TEMPO_RAUSCH = 40;
-/** So hoch darf geflogen werden. */
-export const DECKE = 320;
+/** So hoch darf geflogen werden: deutlich über den höchsten Gipfel (Mutschelhorn, 430 m). */
+export const DECKE = 620;
+/** So lange nach dem Abheben wird nicht gleich wieder gelandet. */
+const STARTZEIT = 1.5;
+/** Steiler als so (Höhe je Meter, rund 40°) kommt der Drache zu Fuß nicht hinauf. */
+export const STEIGUNG_MAX = 0.84;
 /** Schwere längs der Flugbahn (m/s²): etwas sanfter als echt, damit Höhe und Tempo gut spielbar sind. */
 const SCHWERE = 20;
 /** Widerstand: fest plus quadratisch. */
@@ -68,6 +72,8 @@ export interface Drache {
   wirbel: number;
   /** Zeit seit dem letzten Flügelschlag-Manöver (für die Bewegung). */
   schlag: number;
+  /** Restzeit, in der nach dem Abheben nicht gelandet wird. */
+  start: number;
 }
 
 export interface Lenkung {
@@ -93,6 +99,8 @@ export interface Umgebung {
   boden: (x: number, z: number) => number;
   /** Darf hier gelandet bzw. gelaufen werden? (Nicht im Wasser oder in Mauern.) */
   frei: (x: number, z: number) => boolean;
+  /** Steigung des Geländes (Höhe je Meter) an dieser Stelle. */
+  hang: (x: number, z: number) => number;
   /** Begehbare Welt: |x| und |z| höchstens so groß. */
   grenze: number;
 }
@@ -100,7 +108,7 @@ export interface Umgebung {
 export type Ereignis = 'abgehoben' | 'gelandet' | 'aufwind' | 'schwung' | 'wirbel' | 'bremsen' | 'leer' | 'rempler';
 
 export function neuerDrache(x: number, y: number, z: number, yaw: number, luft = false): Drache {
-  return { x, y, z, yaw, neigung: 0, rolle: 0, zielYaw: yaw, zielNeigung: 0, tempo: luft ? 24 : 0, auftrieb: 0, luft, kraft: LADUNGEN, laden: 0, wirbelPause: 0, bremsPause: 0, bremst: 0, wirbel: 0, schlag: 10 };
+  return { x, y, z, yaw, neigung: 0, rolle: 0, zielYaw: yaw, zielNeigung: 0, tempo: luft ? 24 : 0, auftrieb: 0, luft, kraft: LADUNGEN, laden: 0, wirbelPause: 0, bremsPause: 0, bremst: 0, wirbel: 0, schlag: 10, start: 0 };
 }
 
 const klemm = (n: number, a: number, b: number): number => Math.max(a, Math.min(b, n));
@@ -108,10 +116,26 @@ const winkel = (n: number): number => Math.atan2(Math.sin(n), Math.cos(n));
 
 export const rausch = (d: Drache): boolean => d.luft && d.tempo >= TEMPO_RAUSCH;
 
-function abheben(d: Drache, aus: Ereignis[]): void {
+/** Wie steil das Gelände in diese Richtung über den Drachen hinaus ansteigt (höchstens 80 m voraus). */
+function anstieg(u: Umgebung, d: Drache, yaw: number): number {
+  return Math.max(...[10, 25, 50, 80].map((w) => (u.boden(d.x + Math.sin(yaw) * w, d.z + Math.cos(yaw) * w) - d.y) / w));
+}
+
+function abheben(d: Drache, u: Umgebung, aus: Ereignis[]): void {
+  // Vor einer Bergflanke stößt er sich talwärts ab, statt am Hang zu schrammen.
+  if (anstieg(u, d, d.yaw) > 0.25) {
+    for (const dreh of [0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+      if (anstieg(u, d, d.yaw + dreh) <= 0.25) {
+        d.yaw += dreh;
+        d.zielYaw = d.yaw;
+        break;
+      }
+    }
+  }
   d.luft = true;
-  d.tempo = Math.max(d.tempo, 20);
-  d.auftrieb = 15;
+  d.tempo = Math.max(d.tempo, 32);
+  d.auftrieb = 30;
+  d.start = STARTZEIT;
   d.zielNeigung = 0.25;
   d.neigung = 0.25;
   d.schlag = 0;
@@ -160,6 +184,15 @@ function lenke(d: Drache, l: Lenkung, dt: number): void {
   d.zielNeigung = klemm(d.zielNeigung + l.blickNeigung - l.vor * 1.4 * dt, NEIGUNG_AB, NEIGUNG_AUF);
 }
 
+/** Zu Fuß nicht hinauf: eine Stufe oder Wand voraus, oder ein Hang, der steiler ist als `STEIGUNG_MAX` (auch schräg nicht). */
+function zuSteil(u: Umgebung, d: Drache, x: number, z: number, richtung: number): boolean {
+  const hier = d.y;
+  if (u.boden(x + Math.sin(richtung) * 2, z + Math.cos(richtung) * 2) - hier > 2 * STEIGUNG_MAX) return true;
+  const ziel = u.boden(x, z);
+  if (ziel - hier > 1.2) return true;
+  return ziel > hier + 1e-3 && u.hang(x, z) > STEIGUNG_MAX;
+}
+
 function amBoden(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis[]): void {
   d.zielYaw += l.blickYaw;
   d.zielNeigung = 0;
@@ -173,13 +206,13 @@ function amBoden(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis[]
     d.tempo = LAUF * staerke;
     const x = klemm(d.x + Math.sin(richtung) * d.tempo * dt, -u.grenze, u.grenze);
     const z = klemm(d.z + Math.cos(richtung) * d.tempo * dt, -u.grenze, u.grenze);
-    if (u.frei(x, z) && u.boden(x, z) - d.y < 1.2) {
+    if (u.frei(x, z) && !zuSteil(u, d, x, z, richtung)) {
       d.x = x;
       d.z = z;
     } else d.tempo = 0;
   } else d.tempo = 0;
   d.y = u.boden(d.x, d.z);
-  if (l.aufwind) abheben(d, aus);
+  if (l.aufwind) abheben(d, u, aus);
 }
 
 function inDerLuft(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis[]): void {
@@ -225,7 +258,7 @@ function inDerLuft(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis
 
   const boden = u.boden(d.x, d.z);
   const sinkt = d.y < altY || d.neigung < 0;
-  if (sinkt && d.tempo < 26 && d.y <= boden + ABSTAND && u.frei(d.x, d.z)) {
+  if (d.start <= 0 && sinkt && d.tempo < 26 && d.y <= boden + ABSTAND && u.frei(d.x, d.z)) {
     d.luft = false;
     d.y = boden;
     d.tempo = 0;
@@ -266,6 +299,7 @@ export function schritt(d: Drache, l: Lenkung, u: Umgebung, dt: number): Ereigni
     d.wirbelPause = Math.max(0, d.wirbelPause - h);
     d.bremsPause = Math.max(0, d.bremsPause - h);
     d.bremst = Math.max(0, d.bremst - h);
+    d.start = Math.max(0, d.start - h);
     d.wirbel = Math.max(0, d.wirbel - h / 0.7);
     d.schlag += h;
     if (d.kraft < LADUNGEN) {

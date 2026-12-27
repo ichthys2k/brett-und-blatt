@@ -716,6 +716,12 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         const y = standHoehe(welt.relief, x, z);
         return y > WASSER_Y + 0.1 && !welt.kollision.blockedAt(x, z, 1.2, y) && dachHoehe(welt, x, z, 1.2) < y + 1.5;
       },
+      hang: (x, z) => {
+        const y = (px: number, pz: number) => welt.relief.y(px, pz);
+        // Auf Brücken und Stegen zählt das Deck, nicht das Ufer darunter.
+        if (standHoehe(welt.relief, x, z) > y(x, z) + 0.05) return 0;
+        return Math.hypot(y(x + 1.5, z) - y(x - 1.5, z), y(x, z + 1.5) - y(x, z - 1.5)) / 3;
+      },
       grenze: WELT_GRENZE,
     }),
     [welt],
@@ -3327,7 +3333,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         localMemberId: you,
         serverUrl: iceServerUrl ?? undefined,
         forceFallback: Boolean(forceFallback),
-        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: MUTSCHELBACH_SCENE_MAX_X, minY: -20, maxY: 400, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS }, dragonSpeed: WORLD_DRAGON_MAX_SPEED },
+        plausibility: { bounds: { minX: -WORLD_NET_RADIUS, maxX: MUTSCHELBACH_SCENE_MAX_X, minY: -20, maxY: 700, minZ: -WORLD_NET_RADIUS, maxZ: WORLD_NET_RADIUS }, dragonSpeed: WORLD_DRAGON_MAX_SPEED },
         travelTargets: MUTSCHELBACH_TRAVEL_TARGETS,
         flightPaths: MUTSCHELBACH_FLIGHT_PATHS,
         // Nur Emotes und Schnellsätze mit fester Kennung; der Absender kommt vom Transport und ist nicht fälschbar.
