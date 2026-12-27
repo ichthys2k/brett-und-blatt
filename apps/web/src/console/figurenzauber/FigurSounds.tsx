@@ -8,7 +8,7 @@ import { liftUp, type FzMap, type FzView, type Vec3 } from '@brett-und-blatt/wor
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { RoomConnection } from '../../lib/online';
 import { sound } from '../../lib/sound';
-import { FIGUR_SOUNDS, GLIDE_LOOP, SOUNDS, cueEvent, directionName, distanceName, effectEvent, hear, sector, timeEvent, viewEvents, walkEvent, type FigurEvent, type SoundKind, type Walker } from './sounds';
+import { FIGUR_SOUNDS, GLIDE_LOOP, SOUNDS, cueEvent, directionName, distanceName, effectEvent, hear, sector, timeEvent, timedOpen, viewEvents, walkEvent, type FigurEvent, type SoundKind, type Walker } from './sounds';
 
 const TICK_MS = 100;
 const HINT_MS = 2600;
@@ -74,7 +74,7 @@ export function useFigurSounds(props: FigurSoundsProps): Hint[] {
   useEffect(() => {
     const controller = new AbortController();
     abort.current = controller;
-    sound.preload(FIGUR_SOUNDS);
+    sound.preload([...FIGUR_SOUNDS, GLIDE_LOOP]);
     const off = connection.onFigur((m) => {
       if (m.result) {
         const { act, ok } = m.result;
@@ -112,6 +112,8 @@ export function useFigurSounds(props: FigurSoundsProps): Hint[] {
     const walkers = new Map<string, Walker>();
     let left: number | null = null;
     const lifts = new Map<string, boolean>();
+    const gates = new Map<string, boolean>();
+    let flew = false;
     const timer = window.setInterval(() => {
       const { view: v, remotes, poseRef, physicsRef, offsetRef } = latest.current;
       const now = Date.now();
@@ -130,8 +132,19 @@ export function useFigurSounds(props: FigurSoundsProps): Hint[] {
         lifts.set(l.id, up);
       }
 
+      // Das Fallgatter rasselt bei jeder Fahrt, hinauf wie hinunter.
+      for (const d of latest.current.map.doors ?? []) {
+        if (!d.timer) continue;
+        const open = timedOpen(d.timer, now + offsetRef.current);
+        if (gates.get(d.id) !== undefined && gates.get(d.id) !== open && v?.phase === 'play') play({ kind: 'portcullis', at: [d.box.x, d.box.y, d.box.z] });
+        gates.set(d.id, open);
+      }
+
       const glide = physicsRef.current?.glide;
       const flying = !document.hidden && glide?.mode === 'glide' && !(running && v.you.state !== 'alive');
+      // Der eigene Schirm knallt auf, ohne Hinweistext.
+      if (flying && !flew) sound.play('fz-gleitschirm', { volume: 0.6, signal: abort.current?.signal });
+      flew = flying;
       sound.setLoop(GLIDE_LOOP, flying ? 0.35 : 0);
 
       const alive = running ? new Set(v.players.filter((p) => p.state === 'alive').map((p) => p.id)) : null;

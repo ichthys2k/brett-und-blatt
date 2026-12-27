@@ -38,7 +38,7 @@ function Wahl<T extends string | number>({ titel, werte, wert, onWert }: { titel
   );
 }
 
-export function SeeWahlFenster({ wahl, onWahl, onStart, onClose, online, vr }: { wahl: SeeWahl; onWahl: (w: SeeWahl) => void; onStart: () => void; onClose: () => void; online?: TurmOnline | undefined; vr?: VrBruecke | undefined }) {
+export function SeeWahlFenster({ wahl, onWahl, onStart, onClose, online, vr, onFlach }: { wahl: SeeWahl; onWahl: (w: SeeWahl) => void; onStart: () => void; onClose: () => void; online?: TurmOnline | undefined; vr?: VrBruecke | undefined; onFlach?: (() => void) | undefined }) {
   const [zusammen, setZusammen] = useState(false);
   const [g, setG] = useState<TurmGemeinsamWahl>({ ...TURM_GEMEINSAM_STANDARD, art: 'lake', tempo: 'normal' });
   const [fehler, setFehler] = useState<string | null>(null);
@@ -125,6 +125,11 @@ export function SeeWahlFenster({ wahl, onWahl, onStart, onClose, online, vr }: {
       actions={
         <>
           <KnsButton onClick={onClose}>Zurück</KnsButton>
+          {onFlach && (
+            <KnsButton onClick={onFlach} data-action="see-2d">
+              In 2D spielen
+            </KnsButton>
+          )}
           {zusammen && online ? (
             <>
               <KnsButton disabled={laeuft} onClick={() => void tue(() => online.eroeffnen(aufgaben, g, false))} data-action="see-eroeffnen">

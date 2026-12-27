@@ -109,6 +109,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   };
   /** Mutschelbach, Ankunft: Ort-id, an der die Figur erscheint (`portal-<kennung>` nach einem Portal, `tisch-…` nach einer Partie). */
   arrival?: string | null;
+  /** Mutschelbach: am Stausee zurück zu Turmbau in 2D. */
+  onStauseeFlach?: (() => void) | undefined;
   /** Mutschelbach, Feldflur vor dem Südtor: die Beete des Hofs und ihre Knöpfe. */
   feld?: FeldflurBindung;
   /** Turmbau zu mehreren am Turmplatz (Mutschelbach, nur mit Spieleserver). */
