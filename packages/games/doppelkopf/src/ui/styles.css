@@ -19,3 +19,15 @@
   .doko-head { column-gap: 0.5rem; padding: 0.15rem 0.5rem; font-size: 0.75rem; }
   .doko-head > div { gap: 0.5rem; }
 }
+
+/*
+ * Handy quer beim Ansagen: Es liegt noch kein Stich, also macht die leere Tischmitte Platz,
+ * und die Frage rückt zusammen, damit die eigene Hand ganz zu sehen ist.
+ */
+@media (max-height: 520px) and (orientation: landscape) {
+  .doko-root:has(> .doko-ask) > .doko-trick { display: none; }
+  .doko-root > .doko-ask { padding: 0.35rem 0.75rem; }
+  .doko-root > .doko-ask h3 { display: none; }
+  .doko-root > .doko-ask p { margin-bottom: 0.35rem; }
+  .doko-root > .doko-hand { padding-bottom: 8px; }
+}

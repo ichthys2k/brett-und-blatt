@@ -141,7 +141,7 @@ export function DokoBoard({
     <>
       {/* Vorbehaltsphase */}
       {view.phase === 'reservations' && (
-        <div className="p-4 bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-300 dark:border-indigo-800 rounded-xl">
+        <div className="doko-ask p-4 bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-300 dark:border-indigo-800 rounded-xl">
           <h3 className="font-semibold text-indigo-900 dark:text-indigo-200 mb-1">Vorbehaltsabfrage</h3>
           <p className="text-sm mb-3 text-stone-700 dark:text-stone-300">
             {legalMoves.length > 0 ? (
@@ -193,7 +193,7 @@ export function DokoBoard({
 
       {/* Solo-Wahl */}
       {view.phase === 'chooseSolo' && legalMoves.length > 0 && (
-        <div className="p-4 bg-stone-50 dark:bg-stone-800/80 border border-stone-300 dark:border-stone-700 rounded-xl">
+        <div className="doko-ask p-4 bg-stone-50 dark:bg-stone-800/80 border border-stone-300 dark:border-stone-700 rounded-xl">
           <h3 className="font-semibold text-stone-900 dark:text-stone-100 mb-2">
             {owingSolo(view).includes(mySeat) ? 'Pflichtsolo wählen' : 'Vorbehalt festlegen'}
           </h3>

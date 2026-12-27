@@ -127,7 +127,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
     <>
       {/* Dabb */}
       {(view.phase === 'bidding' || view.phase === 'discard' || view.phase === 'declare') && (
-        <div className="flex items-center justify-center gap-2">
+        <div className="binokel-dabb flex items-center justify-center gap-2">
           <span className="text-xs text-muted">Dabb</span>
           {view.dabb.map((card, i) => (
             <div key={i} style={{ width: 44 }}>
@@ -139,7 +139,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
 
       {/* Reizen */}
       {view.phase === 'bidding' && myTurn && (
-        <div className={panel}>
+        <div className={`binokel-ask ${panel}`}>
           <p className="mb-2 text-sm">
             {view.bid === null ? `Mindestgebot ${view.minBid}.` : `Höchstes Gebot: ${view.bid}.`} Was bietest du?
           </p>
@@ -158,7 +158,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
 
       {/* Drücken */}
       {discarding && (
-        <div className={panel}>
+        <div className={`binokel-ask ${panel}`}>
           <p className="mb-2 text-sm">
             Du hast den Dabb aufgenommen. Wähle {discardCount} Karten zum Drücken ({selected.length}/{discardCount}). Gedrückte Augen zählen für dich.
           </p>
@@ -170,7 +170,7 @@ function BinokelBoard({ view, legalMoves, onMove, viewer, seatNames, hint, table
 
       {/* Trumpf ansagen */}
       {view.phase === 'declare' && myTurn && (
-        <div className={panel}>
+        <div className={`binokel-ask ${panel}`}>
           <p className="mb-2 text-sm">Sag Trumpf an. In Klammern stehen deine Meldepunkte mit dieser Farbe.</p>
           <div className="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {SUITS.map((suit) => (
