@@ -57,7 +57,9 @@ function vorDerKueste(seed: number, x: number, z: number): number {
   const halbinsel = (Math.hypot((x + 200) / 1500, (z - 1340) / 1450) - 1) * 1450 + rauschen;
   // Im Südosten füllt eine runde Ausbuchtung die Bucht: Land für die Steppe zwischen Wüste und Savanne.
   const steppe = Math.hypot(x - 1150, z - 1150) - 750 + rauschen;
-  return weich(weich(scheibe, halbinsel), steppe);
+  // Im Südwesten trägt ein zweiter Buckel die Hochalb.
+  const hochalb = Math.hypot(x + 1450, z - 1400) - 870 + rauschen;
+  return weich(weich(weich(scheibe, halbinsel), steppe), hochalb);
 }
 
 /** Zwei Küstenformen weich vereinigt, damit am Ansatz keine Ecke bleibt. */

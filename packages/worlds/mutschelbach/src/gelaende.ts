@@ -2,6 +2,7 @@ import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
 import { AUSSEN, GRUND_Y, INNEN, imStausee, seeLage } from './stausee/form';
 import { ALLE_BIOME, landschaftWelt } from './biome/index';
 import { flussDistance } from './geografie';
+import { hochwegDistance, inHochalb, kalkFrei, schneeAnteil } from './gebirge';
 import { kranzTon } from './kranz';
 import { BETT_Y, WASSER_Y, type Relief } from './relief';
 import { seedNumber, valueNoise } from './rng';
@@ -98,8 +99,11 @@ function grundFarbe(boden: Boden, x: number, z: number): readonly [number, numbe
 
 /** Bodenfarbe in sRGB wie im Gelände, für die Karte (`karte/boden.ts`); `bemalt` = vom Welt-Editor, ohne Tönung. */
 export function bodenFarbe(boden: Boden, x: number, z: number, bemalt: boolean, h: number): readonly [number, number, number] {
-  const [r, g, b] = bemalt ? FARBEN[boden] : grundFarbe(boden, x, z);
+  let [r, g, b] = bemalt ? FARBEN[boden] : boden === 'fels' && inHochalb(KRANZ_SEED, x, z) ? KALK : grundFarbe(boden, x, z);
+  const s = bemalt ? 0 : schneeAnteil(x, z, h) * (boden === 'fels' ? 0.6 : 1);
+  if (s > 0) [r, g, b] = [r + (238 - r) * s, g + (243 - g) * s, b + (251 - b) * s];
   const hoch = Math.min(1, Math.max(0, h / 60));
+  if (s > 0.3) return [r, g, b];
   if (boden === 'wiese') return [r + 30 * hoch, g + 5 * hoch, b];
   return boden === 'fels' ? [r + 30 * hoch, g + 30 * hoch, b + 30 * hoch] : [r, g, b];
 }
@@ -114,13 +118,24 @@ function farbe(boden: Boden, h: number, grund: readonly [number, number, number]
   return [linear(Math.min(255, mixR)), linear(Math.min(255, mixG)), linear(Math.min(255, mixB))];
 }
 
+const SCHNEE: readonly [number, number, number] = [linear(0xee), linear(0xf3), linear(0xfb)];
+
+/** Legt die Schneedecke der Hochalb über eine (lineare) Bodenfarbe. */
+function verschneit(f: [number, number, number], x: number, z: number, h: number, steil: number): [number, number, number] {
+  const s = schneeAnteil(x, z, h, steil);
+  return s > 0 ? [f[0] + (SCHNEE[0] - f[0]) * s, f[1] + (SCHNEE[1] - f[1]) * s, f[2] + (SCHNEE[2] - f[2]) * s] : f;
+}
+
 /** Farben von Sand und Weg (linear): sie ändern sich weder mit der Höhe noch mit der Landschaft. */
 export const SAND_FARBE: readonly [number, number, number] = farbe('sand', 0);
 export const WEG_FARBE: readonly [number, number, number] = farbe('weg', 0);
 
+/** Heller Kalkstein (Weißer Jura). */
+const KALK: readonly [number, number, number] = [0xdc, 0xd6, 0xc0];
+
 /** Probe „Albtrauf“: Waldboden an den Hängen, Kalk statt grauem Fels. */
 function albFarbe(boden: Boden, h: number, steil: number, grund: readonly [number, number, number]): readonly [number, number, number] {
-  if (boden === 'fels') return [0xdc, 0xd6, 0xc0];
+  if (boden === 'fels') return KALK;
   if (boden !== 'wiese') return grund;
   const wald = Math.min(1, Math.max(0, (h - 8) / 20)) * Math.min(1, Math.max(0, (steil - 0.18) / 0.25));
   return [grund[0] + (0x4a - grund[0]) * wald, grund[1] + (0x72 - grund[1]) * wald, grund[2] + (0x3a - grund[2]) * wald];
@@ -156,7 +171,9 @@ export function kulissenPunkt(relief: Relief, seed: number, x: number, z: number
   const alb = inDerAlb(x, z);
   if (alb) boden = steil > 1.15 && felsFrei(x) ? 'fels' : boden === 'fels' ? 'wiese' : boden;
   const grund = alb ? albFarbe(boden, h, steil, grundFarbe(boden, x, z)) : grundFarbe(boden, x, z);
-  return { y: h > WASSER_Y ? Math.max(0.2, h - 1.5) : h, farbe: farbe(boden, h, grund) };
+  const hoch = inHochalb(KRANZ_SEED, x, z);
+  if (hoch && kalkFrei(KRANZ_SEED, x, z, h, steil)) boden = 'fels';
+  return { y: h > WASSER_Y ? Math.max(0.2, h - 1.5) : h, farbe: verschneit(farbe(boden, h, hoch && boden === 'fels' ? KALK : grund), x, z, h, steil) };
 }
 
 /** Baut das Netz der Kachel `(cx, cz)` mit Gitterweite `step`. */
@@ -202,7 +219,17 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
       const alb = !bemalt && inDerAlb(x, z);
       const steil = Math.hypot(dx, dz);
       if (alb && f[3] < 0) f[2] = steil > 1.15 && felsFrei(x) ? 1 : -1;
-      const von = (art: Boden) => farbe(art, h, bemalt ? FARBEN[art] : alb ? albFarbe(art, h, steil, grundFarbe(art, x, z)) : grundFarbe(art, x, z));
+      // Hochalb: Fels an steilen Flanken, die Wege bleiben als Wege sichtbar.
+      const hochalb = !bemalt && inHochalb(KRANZ_SEED, x, z);
+      if (hochalb) {
+        f[2] = kalkFrei(KRANZ_SEED, x, z, h, steil) ? 1 : -1;
+        const weg = hochwegDistance(x, z);
+        if (weg < 3.5) f[3] = 3.5 - weg;
+      }
+      const von = (art: Boden) => {
+        const roh = farbe(art, h, bemalt ? FARBEN[art] : hochalb && art === 'fels' ? KALK : alb ? albFarbe(art, h, steil, grundFarbe(art, x, z)) : grundFarbe(art, x, z));
+        return bemalt ? roh : verschneit(roh, x, z, h, steil);
+      };
       const g = von('wiese');
       const a = von('acker');
       const s = von('fels');
