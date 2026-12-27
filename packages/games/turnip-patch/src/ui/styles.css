@@ -22,7 +22,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Ebene 1: Königsgarten mit Rübenhügel */
+/* Ebene 1: Königsgarten (gemaltes Bild, gezeichnet als Rückfall) */
 .rub-garden {
   fill: #7fae45;
 }
@@ -379,7 +379,65 @@
   .rub-mole-pop > g { animation-duration: 0.01s; }
 }
 
+/* Gemalte Karten (G9, #318); ohne Bild Zahl, Pfoten und gezeichneter Maulwurf. */
+.rub-card:has(.rub-card-img) {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border-color: #5b3a24;
+  background: #2b1d12;
+}
+.rub-card-img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rub-card:has(.rub-card-img) .rub-card-number {
+  position: absolute;
+  top: 0.1rem;
+  left: 0.3rem;
+  font-size: 1rem;
+  color: #fff7ed;
+  text-shadow: 0 1px 3px #000;
+}
+.rub-card:has(.rub-card-img) .rub-card-paws,
+.rub-card-mole:has(.rub-card-img) svg {
+  display: none;
+}
+.rub-card-mole:has(.rub-card-img) > span {
+  position: absolute;
+  bottom: 0.15rem;
+  color: #fff7ed;
+  text-shadow: 0 1px 3px #000;
+}
+
+/* Gemalte Teile im Feld (G9, #318): die gezeichneten Formen bleiben als Rückfall. */
+.rub-art ~ .rub-shape {
+  display: none;
+}
+
 /* Gemalte Ebenen des Bretts: Gibt es das Bild, tritt die Zeichnung daneben zurück. */
+g:has(> .rub-garden-art) > :not(.rub-art),
+g:has(> .rub-field-art) > .rub-field,
+g:has(> .rub-rim-art) > .rub-rim,
+.rub-disc:has(> image.rub-art) > .rub-disc-soil,
+g:has(> image.rub-art) > .rub-pit {
+  display: none;
+}
+.rub-board:has(.rub-garden-art) .rub-path {
+  stroke: #e6cc9e;
+  opacity: 0.55;
+}
+.rub-board:has(.rub-garden-art) .rub-path-edge {
+  stroke: #7c5a36;
+  opacity: 0.3;
+}
+.rub-board:has(.rub-garden-art) .rub-frame {
+  stroke: #3f6212;
+}
 .rub-turnip-spin,
 .rub-falling {
   transform-box: fill-box;

@@ -15,10 +15,14 @@ describe('Gemalte Spielteile (G9, #318)', () => {
     expect(dir('market-stalls/src/ui/waren')).toEqual(['apples', 'bread', 'cheese', 'fish'].map((n) => `bub-marktstaende-${n}.webp`));
   });
 
-  it('Rübenacker: fünf Karten und sechs Teile', () => {
+  it('Rübenacker: fünf Karten, acht Teile und die Ebenen des Bretts', () => {
     expect(dir('turnip-patch/src/ui/karten')).toEqual(['1', '2', '3', 'drehen', 'maulwurf'].map((n) => `bub-ruebenacker-karte-${n}.webp`));
+    expect(dir('turnip-patch/src/ui/brett')).toEqual(
+      ['acker', 'blumen', 'feld', 'giesskanne', 'kohlkopf', 'loch', 'lochrand', 'scheibe', 'schubkarre', 'vogelscheuche'].map((n) => `${n}.webp`),
+    );
+    // Die Hasen stehen als Sticker auf dem Feld; die gemalten in vier Farben nutzt Maulwurfsgänge.
     expect(dir('turnip-patch/src/ui/teile')).toEqual(
-      ['hase-blau', 'hase-gelb', 'hase-gruen', 'hase-rot', 'maulwurf', 'ruebe'].map((n) => `${n}.webp`),
+      ['erdhuegel', 'hase-blau', 'hase-gelb', 'hase-gruen', 'hase-rot', 'maulwurf', 'ruebe', 'zaunpfahl'].map((n) => `${n}.webp`),
     );
   });
 });

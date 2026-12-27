@@ -1028,6 +1028,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
     if (path.length === 1 && spotKey(path[0]!) === spotKey(spot)) return setPath([]);
     apply(select(spec.actions, path, spot, supplies, unordered));
   };
+  const canTake = (zoneId: string) => spec.actions.some((a) => a.kind === 'take' && a.path[0]?.zone === zoneId);
   const labelAt = (spot: Spot): string | undefined => {
     const r = select(spec.actions, path, spot, supplies, unordered);
     return r.kind === 'move' ? labels?.[r.action.move] : undefined;
@@ -1396,13 +1397,16 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         ];
       }
       case 'stock': {
-        if (z.count === 0) return [];
+        // Leerer Stapel, aber Ziehen erlaubt (die Ablage wird dabei neu gemischt): Eine Karte bleibt zum Antippen liegen.
+        if (z.count === 0 && !canTake(z.id)) return [];
         const h = Math.min(z.count, 40) * 0.0004;
         return [
-          <mesh key={`${z.id}-stapel`} position={[z.at[0], h / 2, z.at[1]]}>
-            <boxGeometry args={[0.062, h, CARD_H - 0.002]} />
-            <meshStandardMaterial map={deckEdgeTexture()} roughness={0.8} />
-          </mesh>,
+          h > 0 ? (
+            <mesh key={`${z.id}-stapel`} position={[z.at[0], h / 2, z.at[1]]}>
+              <boxGeometry args={[0.062, h, CARD_H - 0.002]} />
+              <meshStandardMaterial map={deckEdgeTexture()} roughness={0.8} />
+            </mesh>
+          ) : null,
           renderCard({ zone: z.id, at: 0 }, null, [z.at[0], h + 0.001, z.at[1]], [0, 0, 0], `${z.id}-oben`),
         ];
       }
@@ -1536,7 +1540,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
       {!passive &&
         zones.map((z) => {
           // Nachziehstapel beschriften; er leuchtet, wenn man ziehen darf oder muss.
-          if ((z.kind !== 'stock' && z.kind !== 'points') || !z.takeLabel || (z.kind === 'stock' && z.count === 0)) return null;
+          if ((z.kind !== 'stock' && z.kind !== 'points') || !z.takeLabel || (z.kind === 'stock' && z.count === 0 && !canTake(z.id))) return null;
           const at = z.kind === 'stock' ? z.at : z.points[0]!;
           const spot = { zone: z.id, at: 0 };
           const active = spec.actions.some((a) => a.kind === 'take' && spotKey(a.path[0]!) === spotKey(spot));
