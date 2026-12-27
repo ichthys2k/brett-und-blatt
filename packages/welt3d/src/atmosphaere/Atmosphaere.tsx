@@ -5,7 +5,7 @@
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
 import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, donnerAm, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
-import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
+import { BODEN_WETTER, KENNEY_WIND, WETTER_AB_STUFE } from '@brett-und-blatt/kenney3d';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -18,7 +18,6 @@ import {
   NeutralToneMapping,
   NormalBlending,
   PointsMaterial,
-  Vector2,
   type DirectionalLight,
   type Group,
   type HemisphereLight,
@@ -62,11 +61,8 @@ export const DUNST = { uDunst: { value: 0 } };
 /** Höchstens so viele Wirkungen mit Teilchen zugleich. */
 const SICHTBAR_MAX = 14;
 
-/**
- * Was das Wetter mit dem Boden macht (#2438), als Uniforms zum Einhängen in Bodenmaterialien: nass, verschneit und die
- * Stärke ziehender Wolkenschatten. `Atmosphaere` schreibt sie; ohne sie bleibt alles 0.
- */
-export const BODEN_WETTER = { uNass: { value: 0 }, uSchneeDecke: { value: 0 }, uWolkenSchatten: { value: 0 }, uWolkenZug: { value: new Vector2() }, uHimmelFarbe: { value: new Color() } };
+/** Was das Wetter mit dem Boden macht (#2438); die Werte selbst liegen beim Baukasten (`kenney3d`, `wetter.ts`). */
+export { BODEN_WETTER };
 
 let rund: CanvasTexture | null = null;
 /** Weicher runder Punkt für alle Teilchen. */
@@ -223,7 +219,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     return () => {
       scene.background = alteFarbe;
       scene.fog = alterNebel;
-      BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = 0;
+      BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = BODEN_WETTER.uWetterAn.value = 0;
       KENNEY_WIND.uWind.value.set(0, 0);
       DUNST.uDunst.value = 0;
     };
@@ -266,6 +262,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const nachziehen = (u: { value: number }, ziel: number, auf: number, ab: number) => {
       u.value += (ziel - u.value) * (erstes.current ? 1 : Math.min(1, dt * (ziel > u.value ? auf : ab)));
     };
+    BODEN_WETTER.uWetterAn.value = grafik.stufe >= WETTER_AB_STUFE && !gl.xr.isPresenting ? 1 : 0;
     nachziehen(BODEN_WETTER.uNass, Math.max(wetter.regen, land?.regen ?? 0), 0.25, 0.03);
     nachziehen(BODEN_WETTER.uSchneeDecke, Math.max(wetter.schnee, land?.schnee ?? 0), 0.08, 0.02);
     const bewoelkt = Math.max(wetter.wolken, land?.wolken ?? 0);

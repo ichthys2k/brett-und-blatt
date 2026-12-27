@@ -1,5 +1,5 @@
 import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from 'three';
-import { mitBodenDetail } from '@brett-und-blatt/kenney3d';
+import { mitBodenDetail, SPIEGELN_GLSL } from '@brett-und-blatt/kenney3d';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
 import { BODEN_KACHEL_GLSL, bodenKachel } from '@brett-und-blatt/welt3d/boden';
 import { SAND_FARBE, WEG_FARBE } from '../gelaende';
@@ -74,6 +74,10 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   }
 }`;
 
+/** Ab Grafikstufe 3 spiegelt Nasses ein wenig Himmel, auf Wegen etwas mehr. */
+const SPIEGEL = /* glsl */ `#include <emissivemap_fragment>
+totalEmissiveRadiance += uHimmelFarbe * uNass * uWetterAn * smoothstep(0.85, 0.97, vFlach) * (1.0 - uSchneeDecke) * (0.015 + 0.2 * wetterStreifen(vBodenOrt, vec3(0.0, 1.0, 0.0)));`;
+
 /** Halme, Schollen, Körner und Kiesel aus der gemeinsamen Kachel, je Bodenart gemischt; tritt an die Stelle von `mitBodenDetail`. */
 const KACHEL = /* glsl */ `
   vec4 fein = kachelFein(ort);
@@ -110,10 +114,11 @@ export function gelaendeStoff(detail: boolean, fein = false, saum = false): Mesh
     shader.vertexShader = VERTEX_KOPF + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWiese = aWiese;\nvAcker = aAcker;\nvFels = aFels;\nvFelder = aFelder;\nvFlach = normal.y;');
     // Vor der Bodenstruktur, die auf der gemischten Farbe Gras und Steine erkennt.
     shader.fragmentShader =
-      'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\nvarying float vFlach;\nuniform float uNass;\nuniform float uSchneeDecke;\nuniform float uWolkenSchatten;\nuniform vec2 uWolkenZug;\nuniform vec3 uHimmelFarbe;\n' +
+      'uniform vec3 uSand;\nuniform vec3 uWeg;\nvarying vec3 vWiese;\nvarying vec3 vAcker;\nvarying vec3 vFels;\nvarying vec4 vFelder;\nvarying float vFlach;\nuniform float uNass;\nuniform float uSchneeDecke;\nuniform float uWolkenSchatten;\nuniform vec2 uWolkenZug;\nuniform vec3 uHimmelFarbe;\nuniform float uWetterAn;\n' +
       (fein
         ? shader.fragmentShader.replace('#include <common>', `#include <common>\n${BODEN_KACHEL_GLSL}`).replace('#include <color_fragment>', MISCHUNG_FEIN)
         : shader.fragmentShader.replace('#include <color_fragment>', MISCHUNG));
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${SPIEGELN_GLSL}`).replace('#include <emissivemap_fragment>', SPIEGEL);
     if (saum) shader.fragmentShader = shader.fragmentShader.replace('  // Wetter: Regen', `${SAUM}  // Wetter: Regen`);
     if (fein) shader.uniforms.uKachel = { value: bodenKachel() };
   };
