@@ -4,7 +4,10 @@ import {
   SCHRITT_MIN_MS,
   SCHRITT_STRECKE,
   Schritte,
+  ABBAU_VARIANTEN,
+  ErzFolge,
   abbauKlangOf,
+  abbauStoffOf,
   schrittKlangOf,
   setzKlangOf,
   tuerKlangOf,
@@ -51,12 +54,27 @@ describe('Untergrund und Klangwahl', () => {
     expect(schrittKlangOf('wolle-rot')).toBe('schritt-gras');
   });
 
-  it('wählt den Abbauschlag; Holz bekommt den Holzschlag', () => {
-    expect(abbauKlangOf('stein')).toBe('abbauen-stein');
-    expect(abbauKlangOf('erz')).toBe('abbauen-stein');
-    for (const k of ['erde', 'gras', 'sand', 'schnee']) expect(abbauKlangOf(k), k).toBe('abbauen-erde');
-    for (const k of ['holz', 'planken', 'dunkelholz', 'halbstufe-planken']) expect(abbauKlangOf(k), k).toBe('kenney-abbauen-holz');
-    expect(abbauKlangOf('wolle-rot')).toBeNull();
+  it('wählt Schlag und Bruch nach Material', () => {
+    const stoffe: Record<string, string> = { stein: 'stein', pflaster: 'stein', erz: 'erz', holz: 'holz', planken: 'holz', erde: 'erde', gras: 'erde', sand: 'sand', schnee: 'sand', laub: 'laub', 'wolle-rot': 'laub', glas: 'glas', eis: 'glas' };
+    for (const [key, stoff] of Object.entries(stoffe)) expect(abbauStoffOf(key), key).toBe(stoff);
+    expect(abbauKlangOf('stein', 'schlag', () => 0)).toBe('abbau-schlag-stein-b');
+    expect(abbauKlangOf('erde', 'schlag', () => 0.99)).toBe('abbau-schlag-erde-a');
+    expect(abbauKlangOf('erz', 'bruch', () => 0.99)).toBe('abbau-bruch-erz-c');
+  });
+
+  it('kennt jede Abbau-Variante im Katalog', () => {
+    for (const art of ['schlag', 'bruch'] as const)
+      for (const [stoff, liste] of Object.entries(ABBAU_VARIANTEN[art]))
+        for (const n of liste) expect(Object.hasOwn(soundCatalog, `abbau-${art}-${stoff}-${n}`), `${art} ${stoff} ${n}`).toBe(true);
+  });
+
+  it('lässt Erz in Folge höher klingen', () => {
+    const f = new ErzFolge();
+    expect(f.bruch('erz', 0)).toBe(1);
+    expect(f.bruch('erz', 2000)).toBeCloseTo(1.07);
+    expect(f.bruch('stein', 2500)).toBe(1);
+    expect(f.bruch('erz', 4000)).toBeCloseTo(1.14);
+    expect(f.bruch('erz', 20000)).toBe(1);
   });
 
   it('setzt Stein hart und alles Weiche weich', () => {
@@ -71,7 +89,7 @@ describe('Untergrund und Klangwahl', () => {
   });
 
   it('kennt alle Namen im Katalog', () => {
-    const namen = ['schritt-gras', 'schritt-stein', 'schritt-holz', 'schritt-sand', 'schritt-schnee', 'abbauen-stein', 'abbauen-erde', 'block-setzen', 'basteln-fertig', 'tuer-auf', 'tuer-zu', 'kiste-zu', 'kiste-auf', 'tier-ziege', 'kenney-abbauen-holz'];
+    const namen = ['schritt-gras', 'schritt-stein', 'schritt-holz', 'schritt-sand', 'schritt-schnee', 'block-setzen', 'basteln-fertig', 'tuer-auf', 'tuer-zu', 'kiste-zu', 'kiste-auf', 'tier-ziege', 'kenney-abbauen-holz'];
     for (const n of namen) expect(Object.hasOwn(soundCatalog, n), n).toBe(true);
   });
 });
@@ -83,10 +101,9 @@ describe('Filter bei ausgeschaltetem Schalter', () => {
   });
   it('führt neue Namen auf stein-setzen zurück oder verwirft sie', () => {
     expect(weltKlangFilter('block-setzen', false)).toBe('stein-setzen');
-    expect(weltKlangFilter('abbauen-erde', false)).toBe('stein-setzen');
+    expect(weltKlangFilter('abbau-schlag-erde-a', false)).toBe('stein-setzen');
+    expect(weltKlangFilter('abbau-bruch-erz-b', false)).toBe('stein-fallen');
     expect(weltKlangFilter('tuer-zu', false)).toBe('stein-setzen');
-    expect(weltKlangFilter('kenney-abbauen-holz', false)).toBe('stein-setzen');
-    expect(weltKlangFilter('kenney-abbauen-holz', true)).toBe('kenney-abbauen-holz');
     expect(weltKlangFilter('schritt-holz', false)).toBeNull();
     expect(weltKlangFilter('kiste-zu', false)).toBeNull();
     expect(weltKlangFilter('kiste-auf', false)).toBeNull();

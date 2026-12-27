@@ -83,7 +83,7 @@ describe('Fall', () => {
 describe('Aufheben und Buchen', () => {
   it('hebt beim Darüberlaufen nur Eigenes in der Nähe auf; nach dem Flug geht genau eine Anfrage hinaus', () => {
     const v = new WorldItemsView(() => 0.5);
-    v.receive({ now: 1000, appear: [item({ id: 'near', pos: [1.5, 0.5, 0.5] }), item({ id: 'far', pos: [2.5, 0.5, 0.5] }), item({ id: 'fremd', ownerId: 'x', pos: [0.5, 0.5, 1.5] })] }, 1000);
+    v.receive({ now: 1000, appear: [item({ id: 'near', pos: [1.5, 0.5, 0.5] }), item({ id: 'far', pos: [4.5, 0.5, 0.5] }), item({ id: 'fremd', ownerId: 'x', pos: [0.5, 0.5, 1.5] })] }, 1000);
     run(v, 2000);
     expect(v.get('near')!.flight).not.toBeNull();
     expect(v.get('far')!.flight).toBeNull();
@@ -93,7 +93,7 @@ describe('Aufheben und Buchen', () => {
     expect(reqs).toHaveLength(1);
     expect(reqs[0]!.id).toBe('near');
     expect(run(v, 2000 + ITEM_FLIGHT_MS + 400)).toHaveLength(0);
-    expect(ITEM_WALK_RADIUS).toBe(1.25);
+    expect(ITEM_WALK_RADIUS).toBe(2.75);
   });
   it('frisch Erbeutetes sieht man erst fallen; was 4 Blöcke tiefer liegt, bleibt liegen', () => {
     const v = new WorldItemsView();
@@ -102,7 +102,7 @@ describe('Aufheben und Buchen', () => {
     expect(v.get('a1')!.flight).toBeNull();
     run(v, 1000 + ITEM_WALK_DELAY_MS, [0.5, 4, 0.5]);
     expect(v.get('a1')!.flight).toBeNull();
-    run(v, 1000 + ITEM_WALK_DELAY_MS);
+    run(v, 2000);
     expect(v.get('a1')!.flight).not.toBeNull();
   });
   it('gezielt: der nächste erlaubte Gegenstand im Blick bis 3 Blöcke, nicht durch Wände', () => {
