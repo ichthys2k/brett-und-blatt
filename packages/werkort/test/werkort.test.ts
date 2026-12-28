@@ -1,0 +1,149 @@
+import { advanceFactory, createFactory, createSite, saveFactory, WARE, WORK_SITES } from '@brett-und-blatt/fabrik';
+import { buildChain } from '@brett-und-blatt/fabrik/testing';
+import { MATERIAL_VERSION, TILE_CELLS, freezeGround, regionIndex, type Column, type Region } from '@brett-und-blatt/gelaende';
+import { describe, expect, it } from 'vitest';
+import {
+  EMPTY_BAG, adoptFactory, amountOf, changeMaterial, changeWare, changedEntries, createWorksite, loadWorksite, openPit, putDug, saveWorksite,
+  type SavedWorksite, type Worksite,
+} from '../src';
+
+const WORLD = { ground: 3, strata: 2 };
+const REGION: Region = { id: 'grube-1', layer: 'group', owner: 'mia', tx: -2, tz: 5, tw: 2, th: 1 };
+const ground = freezeGround(REGION, (x, z) => 40 + x / 7 - z / 11 + Math.sin(x) * 3);
+
+const at = (i: number, j: number): number => regionIndex(REGION, REGION.tx * TILE_CELLS + i, REGION.tz * TILE_CELLS + j);
+const column = (index: number, dug: number, ...loose: Column['loose'][number][]): [number, Column] => [index, { firm: ground.cm[index]! - dug, loose }];
+
+function factorySave(): Record<string, string> {
+  const site = createSite(WORK_SITES[0]!, { [WARE.board]: 200 });
+  buildChain(site, 0, 0);
+  const factory = createFactory([site]);
+  advanceFactory(factory, 3000);
+  return saveFactory(factory);
+}
+
+function example(): Worksite {
+  const pit = {
+    ...openPit(REGION, ground, WORLD),
+    // Je Kachel etwas, auch beiderseits der Naht.
+    columns: [column(at(4, 3), 120), column(at(31, 9), 7, [1, 20], [3, 5]), column(at(32, 9), 0, [4, 300])],
+    sliding: [at(32, 9), at(31, 9), at(33, 9)],
+  };
+  const bag = changeWare(putDug(EMPTY_BAG, [[1, 60], [4, 33], [1, 7]]), WARE.board, 4);
+  const plant = { saved: factorySave(), computedUntil: 1_798_000_000_000, anchors: [{ site: 1, i: -60, j: 170 }], origin: null };
+  return { ...createWorksite('mia'), revision: 8, tick: 900, nextSeq: 12, bag, pits: [pit], plant };
+}
+
+const load = (saved: SavedWorksite, world = WORLD) => loadWorksite(saved, world);
+const edited = (saved: SavedWorksite, key: string, change: (value: any) => void): SavedWorksite => {
+  const value = JSON.parse(saved[key]!) as unknown;
+  change(value);
+  return { ...saved, [key]: JSON.stringify(value) };
+};
+
+describe('Speichern und Laden', () => {
+  it('gibt denselben Stand zurück, auch einen leeren', () => {
+    for (const worksite of [createWorksite('mia'), example()]) expect(load(saveWorksite(worksite))).toEqual({ ok: true, worksite });
+  });
+
+  it('schreibt nach einem Spatenstich nur Kopf, Beutel und die eine Kachel', () => {
+    const before = example();
+    const pit = before.pits[0]!;
+    const after = { ...before, revision: 9, bag: changeMaterial(before.bag, 1, 3), pits: [{ ...pit, columns: [column(at(4, 3), 123), ...pit.columns.slice(1)] }] };
+    const { put, remove } = changedEntries(saveWorksite(before), saveWorksite(after));
+    expect(put.map(([key]) => key).sort()).toEqual(['beutel', 'gebiet:grube-1:saeulen:-2,5', 'kopf']);
+    expect(remove).toEqual([]);
+  });
+
+  it('entfernt eine Kachel, in der nichts mehr verändert ist', () => {
+    const before = example();
+    const pit = before.pits[0]!;
+    const after = { ...before, pits: [{ ...pit, columns: pit.columns.slice(0, 2) }] };
+    expect(changedEntries(saveWorksite(before), saveWorksite(after)).remove).toEqual(['gebiet:grube-1:saeulen:-1,5']);
+  });
+
+  it('liest Gebiete aus einer älteren Landschaft mit ihrer eigenen Abschrift und behält den Stempel', () => {
+    const saved = saveWorksite(example());
+    const r = load(saved, { ground: 9, strata: 9 });
+    expect(r.ok && r.worksite.pits[0]!.ground.cm).toEqual(ground.cm);
+    expect(r.ok && saveWorksite(r.worksite)).toEqual(saved);
+  });
+
+  it('meldet neuere Stände als neuer, nicht als kaputt', () => {
+    const saved = saveWorksite(example());
+    const newer = { ok: false, reason: 'newer' };
+    expect(load(edited(saved, 'kopf', (h) => (h.format = 2)))).toEqual(newer);
+    expect(load({ kopf: '{"format":2}' })).toEqual(newer);
+    expect(load(saved, { ground: 2, strata: 2 })).toEqual(newer);
+    expect(load(edited(saved, 'gebiet:grube-1:kopf', (p) => (p.stamp.material = MATERIAL_VERSION + 1)))).toEqual(newer);
+    expect(load(edited(saved, 'beutel', (b) => b.wares.push([9999, 1])))).toEqual(newer);
+  });
+
+  it('erkennt jeden fehlenden Eintrag', () => {
+    const saved = saveWorksite(example());
+    for (const key of Object.keys(saved)) {
+      const { [key]: _, ...rest } = saved;
+      expect(load(rest), key).toEqual({ ok: false, reason: 'broken' });
+    }
+  });
+
+  it('lehnt beschädigte Einträge ab', () => {
+    const saved = saveWorksite(example());
+    const tile = 'gebiet:grube-1:saeulen:-2,5';
+    const pit = 'gebiet:grube-1:kopf';
+    const cases: [string, (value: any) => void][] = [
+      ['beutel', (b) => (b.materials[0][1] = -5)],
+      ['beutel', (b) => b.materials.reverse()],
+      [tile, (rows) => (rows[0][0] = 1024)],
+      [tile, (rows) => (rows[0][1] = 29_000)],
+      [tile, (rows) => rows[0].push(1)],
+      [tile, (rows) => rows.push(rows[0])],
+      // Die äußerste Reihe eines Gebiets ist fest.
+      [tile, (rows) => (rows[0][0] = 3)],
+      ['gebiet:grube-1:grund:-1,5', (steps) => (steps[0] += 65_536)],
+      ['gebiet:grube-1:grund:-1,5', (steps) => steps.pop()],
+      [pit, (p) => (p.region.owner = 'lena')],
+      [pit, (p) => (p.region.tw = 1)],
+      [pit, (p) => p.sliding.push(p.sliding[0])],
+      ['kopf', (h) => h.pits.push('grube-1')],
+      ['kopf', (h) => (h.plant = null)],
+      ['kopf', (h) => (h.plant.anchors[0].i = 0.5)],
+      ['kopf', (h) => (h.tick = -1)],
+    ];
+    cases.forEach(([key, change], n) => expect(load(edited(saved, key, change)), `Fall ${n}: ${key}`).toEqual({ ok: false, reason: 'broken' }));
+    expect(load({ ...saved, beutel: '{' })).toEqual({ ok: false, reason: 'broken' });
+  });
+});
+
+describe('Beutel', () => {
+  it('zählt je Stoff genau und gibt nie mehr heraus, als da ist', () => {
+    const bag = putDug(EMPTY_BAG, [[4, 10], [1, 24], [4, 15]]);
+    expect(bag.materials).toEqual([[1, 24], [4, 25]]);
+    expect(changeMaterial(bag, 4, -25).materials).toEqual([[1, 24]]);
+    expect(() => changeMaterial(bag, 1, -25)).toThrow();
+    expect(() => changeMaterial(bag, 1, 0.5)).toThrow();
+    expect(() => changeWare(bag, 9999, 1)).toThrow();
+    expect(amountOf(bag.materials, 1)).toBe(24);
+  });
+});
+
+describe('Übernahme', () => {
+  it('kopiert Zeichen für Zeichen und lässt die Vorlage unberührt', () => {
+    const legacy = Object.freeze({ ...factorySave(), zeit: '1798000000000', stufe: '{"epoche":3}' });
+    const r = adoptFactory(createWorksite('mia'), 'stufe', legacy, WORK_SITES, 5);
+    if (!r.ok) throw new Error(r.reason);
+    const { zeit: _, stufe, ...factory } = legacy;
+    expect(r.worksite.plant).toEqual({ saved: factory, computedUntil: 1_798_000_000_000, anchors: [], origin: { source: 'stufe', adoptedAt: 5, level: stufe } });
+    expect(load(saveWorksite(r.worksite))).toEqual(r);
+    expect(adoptFactory(r.worksite, 'platz2', legacy, WORK_SITES, 6)).toEqual({ ok: false, reason: 'occupied' });
+  });
+
+  it('nimmt neuere und kaputte Stände nicht an, alte ohne Uhrzeit schon', () => {
+    const legacy = factorySave();
+    const adopt = (l: Record<string, string>) => adoptFactory(createWorksite('mia'), 'echazwerk', l, WORK_SITES, 5);
+    expect(adopt(edited(legacy, 'kopf', (h) => (h.kernel = 999)))).toEqual({ ok: false, reason: 'newer' });
+    expect(adopt({ ...legacy, kopf: '{' })).toEqual({ ok: false, reason: 'broken' });
+    const r = adopt(legacy);
+    expect(r.ok && r.worksite.plant).toMatchObject({ computedUntil: null, origin: { level: null } });
+  });
+});

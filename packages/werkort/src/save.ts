@@ -1,0 +1,185 @@
+/**
+ * Speicherformat: Schlüssel → JSON-Text, wie beim Fabrikkern. Kleine Stücke je Geländekachel, damit eine Sicherung nur schreibt,
+ * was sich geändert hat (`changedEntries`). Der Satz gilt nur ganz: `kopf` nennt die Zahl der Einträge, und wer ihn ablegt,
+ * schreibt alle Änderungen in einem Vorgang. So steht nie Erde im Beutel, die im Boden noch fehlt oder doppelt ist.
+ */
+import type { SavedFactory } from '@brett-und-blatt/fabrik';
+import {
+  TILE_CELLS, checkRegion, editable, locate, stampState, tileKey, validColumn, validGround,
+  type Column, type FrozenGround, type LayerStamp, type Region, type WorldVersions,
+} from '@brett-und-blatt/gelaende';
+import { checkBag, type Bag } from './bag';
+import type { Origin, Pit, Plant, SiteAnchor, Worksite } from './worksite';
+
+/** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. */
+export const WORKSITE_FORMAT = 1;
+
+export type SavedWorksite = Record<string, string>;
+
+interface Head extends Pick<Worksite, 'id' | 'revision' | 'tick' | 'nextSeq'> {
+  format: number;
+  /** Zahl aller Einträge samt diesem. */
+  entries: number;
+  pits: string[];
+  plant: { computedUntil: number | null; anchors: readonly SiteAnchor[]; origin: Origin | null } | null;
+}
+interface PitHead { region: Region; stamp: LayerStamp; sliding: readonly number[] }
+/** Nummer in der Kachel, Oberkante des Gewachsenen, dann je Lage Stoff und Dicke. */
+type ColumnRow = number[];
+
+const HEAD = 'kopf';
+const BAG = 'beutel';
+const PLANT = 'fabrik:';
+const pitKey = (id: string, part: string): string => `gebiet:${id}:${part}`;
+
+/** Der festgeschriebene Boden ändert sich nie, also wird er nur einmal in Text verwandelt. */
+const groundTexts = new WeakMap<FrozenGround, SavedWorksite>();
+
+/** Kachel und Nummer darin zu einer Nummer im Gebiet. */
+function tileOf(region: Region, index: number): { key: string; index: number } {
+  const width = region.tw * TILE_CELLS;
+  const at = locate(region.tx * TILE_CELLS + (index % width), region.tz * TILE_CELLS + Math.floor(index / width));
+  return { key: tileKey(at.tx, at.tz), index: at.index };
+}
+
+function* tilesOf(region: Region): Generator<{ key: string; first: number }> {
+  for (let b = 0; b < region.th; b++) {
+    for (let a = 0; a < region.tw; a++) {
+      yield { key: tileKey(region.tx + a, region.tz + b), first: (b * TILE_CELLS * region.tw + a) * TILE_CELLS };
+    }
+  }
+}
+
+/** Je Kachel die erste Höhe und danach die Unterschiede, Zeile für Zeile. */
+function groundEntries({ region, ground }: Pit): SavedWorksite {
+  let texts = groundTexts.get(ground);
+  if (!texts) {
+    texts = {};
+    for (const { key, first } of tilesOf(region)) {
+      let last = 0;
+      const steps = Array.from({ length: TILE_CELLS * TILE_CELLS }, (_, n) => {
+        const cm = ground.cm[first + Math.floor(n / TILE_CELLS) * ground.width + (n % TILE_CELLS)]!;
+        const step = cm - last;
+        last = cm;
+        return step;
+      });
+      texts[pitKey(region.id, `grund:${key}`)] = JSON.stringify(steps);
+    }
+    groundTexts.set(ground, texts);
+  }
+  return texts;
+}
+
+export function saveWorksite(worksite: Worksite): SavedWorksite {
+  const { id, revision, tick, nextSeq, bag, pits, plant } = worksite;
+  const saved: SavedWorksite = { [BAG]: JSON.stringify(bag) };
+  for (const pit of pits) {
+    const { region, stamp, sliding } = pit;
+    saved[pitKey(region.id, 'kopf')] = JSON.stringify({ region, stamp, sliding } satisfies PitHead);
+    Object.assign(saved, groundEntries(pit));
+    const tiles = new Map<string, ColumnRow[]>();
+    for (const [index, { firm, loose }] of pit.columns) {
+      const at = tileOf(region, index);
+      let rows = tiles.get(at.key);
+      if (!rows) tiles.set(at.key, (rows = []));
+      rows.push([at.index, firm, ...loose.flat()]);
+    }
+    for (const [key, rows] of tiles) saved[pitKey(region.id, `saeulen:${key}`)] = JSON.stringify(rows);
+  }
+  for (const [key, text] of Object.entries(plant?.saved ?? {})) saved[PLANT + key] = text;
+  saved[HEAD] = JSON.stringify({
+    format: WORKSITE_FORMAT, id, revision, tick, nextSeq,
+    entries: Object.keys(saved).length + 1,
+    pits: pits.map((p) => p.region.id),
+    plant: plant && { computedUntil: plant.computedUntil, anchors: plant.anchors, origin: plant.origin },
+  } satisfies Head);
+  return saved;
+}
+
+/** Was sich von `before` nach `after` ändert. */
+export function changedEntries(before: SavedWorksite, after: SavedWorksite): { put: [key: string, text: string][]; remove: string[] } {
+  return {
+    put: Object.entries(after).filter(([key, text]) => before[key] !== text),
+    remove: Object.keys(before).filter((key) => after[key] === undefined),
+  };
+}
+
+/** `newer`: von einer neueren App. `broken`: beschädigt. Beides bleibt liegen und wird nie überschrieben. */
+export type WorksiteResult = { ok: true; worksite: Worksite } | { ok: false; reason: 'newer' | 'broken' };
+
+const BROKEN: WorksiteResult = { ok: false, reason: 'broken' };
+const NEWER: WorksiteResult = { ok: false, reason: 'newer' };
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+
+export function loadWorksite(saved: SavedWorksite, world: WorldVersions): WorksiteResult {
+  try {
+    const head = JSON.parse(saved[HEAD]!) as Head;
+    if (!isCount(head.format)) return BROKEN;
+    // Vor allem anderen: Was eine neuere Fassung anders zählt, ist nicht beschädigt.
+    if (head.format > WORKSITE_FORMAT) return NEWER;
+    if (typeof head.id !== 'string' || head.id === '' || ![head.revision, head.tick, head.nextSeq].every(isCount)) return BROKEN;
+    if (head.entries !== Object.keys(saved).length) return BROKEN;
+    const pits: Pit[] = [];
+    for (const id of head.pits) {
+      const pit = JSON.parse(saved[pitKey(id, 'kopf')]!) as PitHead;
+      const state = stampState(pit.stamp, world);
+      if (state === 'newer') return NEWER;
+      const { region } = pit;
+      if (state === 'invalid' || region.id !== id || region.layer !== 'group' || region.owner !== head.id) return BROKEN;
+      if (checkRegion(pits.map((p) => p.region), region) !== null) return BROKEN;
+      const read = readPit(pit, saved);
+      if (!read) return BROKEN;
+      pits.push(read);
+    }
+    const plant = readPlant(head, saved);
+    const bag = JSON.parse(saved[BAG]!) as Bag;
+    if (plant === undefined) return BROKEN;
+    const state = checkBag(bag);
+    if (state !== 'ok') return state === 'unknown' ? NEWER : BROKEN;
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag, pits, plant } };
+  } catch {
+    return BROKEN;
+  }
+}
+
+function readPit({ region, stamp, sliding }: PitHead, saved: SavedWorksite): Pit | null {
+  const width = region.tw * TILE_CELLS;
+  const height = region.th * TILE_CELLS;
+  const heights = new Array<number>(width * height);
+  const columns: [number, Column][] = [];
+  for (const { key, first } of tilesOf(region)) {
+    const at = (n: number): number => first + Math.floor(n / TILE_CELLS) * width + (n % TILE_CELLS);
+    const steps = JSON.parse(saved[pitKey(region.id, `grund:${key}`)]!) as number[];
+    if (steps.length !== TILE_CELLS * TILE_CELLS || !steps.every(Number.isInteger)) return null;
+    let cm = 0;
+    steps.forEach((step, n) => (heights[at(n)] = cm += step));
+    const rows = JSON.parse(saved[pitKey(region.id, `saeulen:${key}`)] ?? '[]') as ColumnRow[];
+    for (const [n, firm, ...flat] of rows) {
+      if (!isCount(n) || n >= TILE_CELLS * TILE_CELLS || flat.length % 2 !== 0) return null;
+      const loose = Array.from({ length: flat.length / 2 }, (_, k) => [flat[2 * k]!, flat[2 * k + 1]!] as const);
+      const index = at(n);
+      const column = { firm: firm!, loose };
+      if (!validColumn(column, heights[index]!) || !editable(region, region.tx * TILE_CELLS + (index % width), region.tz * TILE_CELLS + Math.floor(index / width))) return null;
+      columns.push([index, column]);
+    }
+  }
+  const ground: FrozenGround = { width, height, cm: Int16Array.from(heights) };
+  // Erst prüfen, dann vertrauen: In `Int16Array` liefen zu große Zahlen still über.
+  if (!heights.every((cm, n) => cm === ground.cm[n]) || !validGround(region, ground)) return null;
+  columns.sort(([a], [b]) => a - b);
+  if (columns.some(([index], n) => n > 0 && columns[n - 1]![0] === index)) return null;
+  if (!sliding.every((n) => isCount(n) && n < width * height) || new Set(sliding).size !== sliding.length) return null;
+  return { region, stamp, ground, columns, sliding };
+}
+
+/** `undefined`: beschädigt. Den Inhalt der Fabrik prüft erst `loadFactory`. */
+function readPlant(head: Head, saved: SavedWorksite): Plant | null | undefined {
+  const entries: SavedFactory = {};
+  for (const [key, text] of Object.entries(saved)) if (key.startsWith(PLANT)) entries[key.slice(PLANT.length)] = text;
+  if (!head.plant) return Object.keys(entries).length === 0 ? null : undefined;
+  const { computedUntil, anchors, origin } = head.plant;
+  if (Object.keys(entries).length === 0 || (computedUntil !== null && !isCount(computedUntil))) return undefined;
+  if (!anchors.every((a) => isCount(a.site) && Number.isInteger(a.i) && Number.isInteger(a.j))) return undefined;
+  if (origin && (typeof origin.source !== 'string' || !isCount(origin.adoptedAt) || (origin.level !== null && typeof origin.level !== 'string'))) return undefined;
+  return { saved: entries, computedUntil, anchors, origin };
+}

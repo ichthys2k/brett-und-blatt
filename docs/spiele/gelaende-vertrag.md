@@ -31,5 +31,5 @@ Nummern von Stoffen werden nie neu vergeben. Quarzsand und Kupfererz fehlen mit 
 
 ## Noch offen
 
-- Rutschmodell (B1), Gestein der Heimat und Adern (D3), Speicherformat der Säulen (B5).
+- Rutschmodell (B1), Gestein der Heimat und Adern (D3).
 - Mutschelbach vergibt noch keine Fassung seiner Höhenfunktion. Sie kommt mit A5 bzw. C1, zusammen mit einem Test, der bei geänderten Höhen eine neue Fassung verlangt.
