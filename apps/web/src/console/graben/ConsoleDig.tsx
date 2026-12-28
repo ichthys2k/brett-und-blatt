@@ -1,6 +1,7 @@
+import { FARM_TOOLS, REFUSAL_TEXT, farmSummary, findFarms, type StrokeRefusal } from '@brett-und-blatt/farmen';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
-import type { MaterialId } from '@brett-und-blatt/gelaende';
-import { DIG_HOTBAR, DIG_HUD, DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
+import { MATERIALS, type MaterialId } from '@brett-und-blatt/gelaende';
+import { DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
 import {
   EventFeed, HudRoot, Hotbar, KeyLegend, StatusBars, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice, type HudPlacement, type WorldMenuSection,
 } from '@brett-und-blatt/hud';
@@ -13,7 +14,9 @@ import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { MEADOW, PROBE_ID } from './meadow';
+import { HOF_HUD, PROBE_HOTBAR, PROBE_HUD } from './probeHud';
 import { keyOf, useDigging } from './useDigging';
+import { FARM_AREA, useFarm } from './useFarm';
 import './graben.css';
 
 /*
@@ -28,7 +31,13 @@ const colorOf = (material: MaterialId): number => Number.parseInt(MATERIAL_COLOR
 export function ConsoleDig() {
   const figure = useFigure();
   const [webgl] = useState(() => canUseWebGL());
-  const { work, bag, chosen, warning, restart, dug, choose, step } = useDigging(MEADOW);
+  const { work, bag, chosen, warning, restart, dug, choose: chooseMaterial } = useDigging(MEADOW);
+  /** Gewähltes Hofwerkzeug in der Leiste, `null` = ein Stoff ist gewählt. */
+  const [tool, setTool] = useState<number | null>(null);
+  const farm = useFarm();
+  const piece = tool === null ? null : FARM_TOOLS[tool]!.piece;
+  const hud = piece ? HOF_HUD : PROBE_HUD;
+  const mode = DIG_MODE.id;
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -50,23 +59,40 @@ export function ConsoleDig() {
     }
   }, [dug, push]);
 
+  const slot = tool === null ? slotOf(chosen) : MATERIALS.length + tool;
+  const slotRef = useRef(slot);
+  slotRef.current = slot;
+  const choose = useCallback((index: number) => {
+    if (index < MATERIALS.length) chooseMaterial(index);
+    if (index < MATERIALS.length + FARM_TOOLS.length) setTool(index < MATERIALS.length ? null : index - MATERIALS.length);
+  }, [chooseMaterial]);
+  const step = useCallback((delta: -1 | 1) => {
+    const count = MATERIALS.length + FARM_TOOLS.length;
+    choose((slotRef.current + delta + count) % count);
+  }, [choose]);
+  const onRefusal = useCallback((refusal: StrokeRefusal | 'far') => push(refusal === 'far' ? 'Das ist zu weit weg. Geh näher heran.' : REFUSAL_TEXT[refusal], 'warning'), [push]);
+  const dry = useMemo(() => (work ? { field: work, waterCm: -5000 } : null), [work]);
+  const summary = useMemo(() => (dry ? farmSummary(findFarms(farm.cells, FARM_AREA, dry)) : null), [farm.cells, dry]);
+  useEffect(() => pin('hof', summary ? { text: summary, tone: 'info' } : null), [summary, pin]);
   const noAction = () => undefined;
-  useHudKeys({ spec: DIG_HUD, mode: DIG_MODE.id, onSlot: choose, onAction: noAction, enabled: !paused });
-  useHudPad({ spec: DIG_HUD, mode: DIG_MODE.id, onAction: noAction, enabled: !paused });
-  const slots = useMemo(() => resolveHotbar(DIG_HOTBAR, bag ? { beutel: bagContainer(bag, PROBE_ID) } : {}, DIG_ITEMS), [bag]);
+  useHudKeys({ spec: hud, mode, onSlot: choose, onAction: noAction, enabled: !paused });
+  useHudPad({ spec: hud, mode, onAction: noAction, enabled: !paused });
+  const slots = useMemo(() => resolveHotbar(PROBE_HOTBAR, bag ? { beutel: bagContainer(bag, PROBE_ID) } : {}, DIG_ITEMS, PROBE_HUD.actions), [bag]);
   const graphics = useGrafikMenue();
 
   const askRestart = async () => {
     setAsking(true);
-    const yes = await askConfirm({ title: 'Neu anfangen?', text: 'Grube und Beutel dieser Probe werden geleert.', action: 'Neu anfangen', danger: true });
+    const yes = await askConfirm({ title: 'Neu anfangen?', text: 'Grube, Beutel, Zäune und Äcker dieser Probe werden geleert.', action: 'Neu anfangen', danger: true });
     setAsking(false);
-    if (yes) restart();
+    if (!yes) return;
+    farm.change({});
+    restart();
   };
   const screen = immersionMenuItems(vm, 'Umsehen mit der Maus, Mausrad zoomt');
   const sections: WorldMenuSection[] = [
     ...(screen.length > 0 ? [{ id: 'bildschirm', items: screen }] : []),
     { id: 'world', title: 'Grafik', items: graphics },
-    { id: 'restart', items: [{ id: 'neu', label: 'Neu anfangen', hint: 'Leert Grube und Beutel', danger: true, onSelect: () => void askRestart() }] },
+    { id: 'restart', items: [{ id: 'neu', label: 'Neu anfangen', hint: 'Leert Grube, Beutel, Zäune und Äcker', danger: true, onSelect: () => void askRestart() }] },
   ];
 
   if (!webgl) {
@@ -88,6 +114,10 @@ export function ConsoleDig() {
               work={work}
               figure={figure}
               chosen={chosen}
+              piece={piece}
+              farm={farm.current}
+              onFarm={farm.change}
+              onRefusal={onRefusal}
               paused={paused}
               touch={touch}
               placement={placement}
@@ -98,16 +128,16 @@ export function ConsoleDig() {
           )}
         </Suspense>
         <HudRoot
-          spec={DIG_HUD}
-          mode={DIG_MODE.id}
+          spec={hud}
+          mode={mode}
           touch={touch}
           onPlaced={setPlacement}
           widgets={{
             menuButton: <WorldMenu title="Graben" onBack={() => navigate(worldReturnOr(paths.menu))} sections={sections} open={menuOpen} onOpenChange={setMenuOpen} />,
             status: bag && <StatusBars bars={[bagBar(bag)]} />,
-            hotbar: <Hotbar slots={slots} selected={slotOf(chosen)} onSelect={choose} label={DIG_HOTBAR.label} items={DIG_ITEMS} categories={DIG_HUD.categories} />,
+            hotbar: <Hotbar slots={slots} selected={slot} onSelect={choose} label={PROBE_HOTBAR.label} items={DIG_ITEMS} categories={PROBE_HUD.categories} />,
             feed: <EventFeed lines={lines} />,
-            keyLegend: <KeyLegend entries={legendEntries(DIG_HUD, DIG_MODE.id, device)} />,
+            keyLegend: <KeyLegend entries={legendEntries(hud, mode, device)} />,
           }}
         />
       </div>
