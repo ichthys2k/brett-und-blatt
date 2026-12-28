@@ -1,0 +1,15 @@
+{
+  "name": "@brett-und-blatt/werkort",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Stand eines Werkorts im Gelände: Gruben, Fabrik und Beutel als speicherbare Einträge, dazu die Übernahme alter Echazwerk-Stände (reine Logik)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/fabrik": "workspace:*",
+    "@brett-und-blatt/gelaende": "workspace:*"
+  }
+}

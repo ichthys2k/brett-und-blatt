@@ -46,5 +46,5 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 
 ## Noch offen
 
-- Gestein der Heimat und Adern (D3), Speicherformat der Säulen (B5).
+- Gestein der Heimat und Adern (D3).
 - Mutschelbach vergibt die Fassung `HEIGHT_VERSION`, sie ist noch nirgends an die Gebiete angeschlossen (A5).
