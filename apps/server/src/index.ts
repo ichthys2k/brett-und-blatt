@@ -55,6 +55,8 @@ import {
   BACKUP_DELETED,
   isBackupTombstone,
   WORLD_BOX_ID_PATTERN,
+  SHARED_WORLD_ID,
+  sharedWorldAlwaysAllowed,
   WORLD_BOX_TTL_MS,
   WORLD_SLOT_MAX_CHARS,
   WORLD_SLOTS_PER_CLASS,
@@ -283,11 +285,12 @@ import { officialLearnFor } from './lernpakete';
 import { GROUP_ID, GROUP_REQUEST_MAX_CHARS, groupActionAlwaysAllowed } from '@brett-und-blatt/werkort/group';
 import { BuildSite } from './baustelle';
 import { WorkGroup } from './gruppe';
+import { SharedWorld } from './weltGeteilt';
 import { isOperator } from './operator';
 import { cleanupClass, cleanupMailboxes, cleanupOrder, cleanupPublicRank, cleanupRings, isClassCleanup, runCleanup, type Cleanup, type CleanupResult } from './aufraeumen';
 import { BUILD_SITE_ID, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
 
-export { BuildSite, WorkGroup };
+export { BuildSite, SharedWorld, WorkGroup };
 import { allowLocalPush, makePushSender, pushConfigured } from './push';
 import {
   answerOffer,
@@ -359,6 +362,8 @@ import {
  *   (Narrenhof-Fortschritt). Der Server sieht nur Kennung und Datensalat.
  * - `POST /welten/<Kennung>` (#1850, Schalter `welten-speichern`): Welt-Plätze eines Passes anlegen, laden, überschreiben,
  *   löschen; Klassenwelten über `POST /klassen/<Code>` mit denselben Aktionen (`packages/online/src/worldSlots.ts`).
+ * - `POST /welten-geteilt` gibt eine Welt frei, `POST /welten-geteilt/<Kennung>` führt eine Aktion darin aus (#1850, Schalter
+ *   `welten-teilen`; `packages/online/src/sharedWorld.ts`).
  * - `POST /gruppen` legt eine Gruppe des Aufbauspiels an, `POST /gruppen/<Kennung>` führt eine Aktion darin aus (#2577, Schalter
  *   `aufbau-gruppen`; Rechte und Ablauf in `packages/werkort/src/group.ts`).
  *
@@ -423,6 +428,8 @@ interface Env {
   BUILD_SITE: DurableObjectNamespace<BuildSite>;
   /** Gruppenstand des Aufbauspiels (#2577), Schalter `aufbau-gruppen`. */
   WORK_GROUPS: DurableObjectNamespace<WorkGroup>;
+  /** Freigegebene Welt-Plätze (#1850), Schalter `welten-teilen`. */
+  SHARED_WORLDS: DurableObjectNamespace<SharedWorld>;
   /** Betreiber-Schlüssel (`wrangler secret put OPERATOR_KEY`): löscht per `DELETE /betreiber/…` Turniere und Klassen. Fehlt er, gibt es die Endpunkte nicht. */
   OPERATOR_KEY?: string;
   /** Eigener Schlüssel nur zum Lesen der Fehlerzähler (`/betreiber/fehler`); darf sonst nichts. */
@@ -551,6 +558,11 @@ function backupStub(env: Env, id: string): DurableObjectStub<BackupVault> {
 
 function worldVaultStub(env: Env, id: string): DurableObjectStub<WorldVault> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.WORLD_VAULTS : env.WORLD_VAULTS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName(id));
+}
+
+function sharedWorldStub(env: Env, id: string): DurableObjectStub<SharedWorld> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.SHARED_WORLDS : env.SHARED_WORLDS.jurisdiction('eu');
   return namespace.get(namespace.idFromName(id));
 }
 
@@ -1948,6 +1960,32 @@ export default {
         if (braked) return braked;
       }
       const done = await vault.act(JSON.stringify(body));
+      return json(JSON.parse(done.body) as Record<string, unknown>, done.status, noStore);
+    }
+
+    // Freigegebene Welten (#1850). Ohne Schalter `welten-teilen` wird nichts gespeichert und nichts gezeigt (403); Verlassen und
+    // Beenden gehen immer.
+    const sharedWorld = /^\/welten-geteilt(?:\/([^/]+))?$/.exec(url.pathname);
+    if (sharedWorld) {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      const id = sharedWorld[1];
+      if (id !== undefined && !SHARED_WORLD_ID.test(id)) return json({ error: 'missing' }, 404, noStore);
+      const on = featureOn(env, 'welten-teilen');
+      const body = await readJson(request, on ? WORLD_SLOT_MAX_CHARS : 4000);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      if (!on && !(id && sharedWorldAlwaysAllowed(body.action))) return featureOff('welten-teilen', noStore);
+      if (!id) {
+        const braked = await brakeTake(env, request, 'worldBox', noStore);
+        if (braked) return braked;
+        const fresh = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        const made = await sharedWorldStub(env, fresh).create(JSON.stringify(body));
+        if (made === 'taken') return json({ error: 'taken' }, 409, noStore);
+        const value = JSON.parse(made.body) as Record<string, unknown>;
+        return json(made.status === 201 ? { ...value, id: fresh } : value, made.status, noStore);
+      }
+      const done = await sharedWorldStub(env, id).act(JSON.stringify(body));
       return json(JSON.parse(done.body) as Record<string, unknown>, done.status, noStore);
     }
 
