@@ -8,7 +8,7 @@ export { canClimb, heightOf, heightsFrom, isLevel, levelOf, steepCell } from './
 export type { Heights, Relief } from './heights';
 export { amountAt, changeDeposit, depositTrouble, putDeposit, removeDeposit } from './deposits';
 export type { Deposit, DepositSpec } from './deposits';
-export { DEPOSIT_PLAN, REST_EVERY, depositSpecOf } from './depositPlan';
+export { REST_EVERY, depositSpecOf } from './depositPlan';
 export type { DepositStage, PlannedDeposit } from './depositPlan';
 export { createSite } from './site';
 export type { BuildingNode, Loop, MachineStatus, Node, PowerNet, Route, Site, Strand } from './site';

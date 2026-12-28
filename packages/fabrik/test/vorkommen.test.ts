@@ -3,7 +3,7 @@ import type { Region, Strata } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import {
   TICKS_PER_MINUTE, WARE, advanceFactory, advanceSite, amountAt, applyCommand, catchUp, changeDeposit, createFactory, createSite,
-  DEPOSIT_PLAN, REST_EVERY, SOURCES, depositSpecOf, depositTrouble, factoryFingerprint, loadFactory, putDeposit, removeDeposit, saveFactory, siteFingerprint, siteImage,
+  REST_EVERY, depositSpecOf, depositTrouble, factoryFingerprint, loadFactory, putDeposit, removeDeposit, saveFactory, siteFingerprint, siteImage,
 } from '../src';
 import type { DepositSpec, Factory, Site, SiteSpec } from '../src';
 import { bookedGoods, buildChain, builder, countGoods, must, randomFrom, randomSite, testSite, withDeposits } from '../src/testing';
@@ -198,16 +198,12 @@ describe('Restader', () => {
 });
 
 describe('Vorkommen der Landschaft', () => {
-  it('legt jede Ware des Startgebiets auch größer weiter draußen an, in ihrer Gegend, ohne Quarzsand', () => {
-    expect(new Set(DEPOSIT_PLAN.map((d) => d.key)).size).toBe(DEPOSIT_PLAN.length);
-    for (const d of DEPOSIT_PLAN) {
-      expect(d.area, d.key).toBe(SOURCES[d.ware]!.area);
-      expect(d.ware).not.toBe('quartz-sand');
-      expect(putDeposit(pit({}), depositSpecOf(d, 2, [0])), d.key).toBe(true);
-    }
-    for (const start of DEPOSIT_PLAN.filter((d) => d.stage === 1)) {
-      expect(DEPOSIT_PLAN.some((d) => d.ware === start.ware && d.stage > 1 && d.amount > 3 * start.amount), start.key).toBe(true);
-    }
+  it('lässt nur den Wald nachwachsen, alles andere geht aus und hat einen Restader', () => {
+    const wood = depositSpecOf({ ware: 'wood', stage: 'start', amount: 500 }, 1, [0]);
+    expect([wood.grow, wood.rest]).toEqual([60, undefined]);
+    const clay = depositSpecOf({ ware: 'clay', stage: 'gross', amount: 60_000 }, 2, [0]);
+    expect([clay.grow, clay.rest, clay.amount, clay.limit]).toEqual([0, REST_EVERY, 60_000, 60_000]);
+    expect(putDeposit(pit({}), clay)).toBe(true);
   });
 });
 

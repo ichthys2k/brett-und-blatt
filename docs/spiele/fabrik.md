@@ -52,7 +52,7 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | `src/water.ts`, `src/power.ts` | Wasser in Gräben, Antriebe und Kraftnetze, alles aus dem Bau abgeleitet |
 | `src/commands.ts` | Befehle, Prüfung, Rücknahme |
 | `src/deposits.ts` | Vorkommen: Mengen im Gelände, Nachwachsen, Restader, Schnittstelle zur Geländeschicht |
-| `src/depositPlan.ts` | Liste der Vorkommen der Landschaft: Ware, Gegend, Menge, Stufe, Nachschub |
+| `src/depositPlan.ts` | Nachschubregel der Vorkommen der Landschaft (Restader oder Nachwachsen) |
 | `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
 | `src/fold.ts`, `src/folding.ts` | Gefaltetes Haus: Rechenregeln; aus einem Rahmen ein Haus planen und zurück |
 | `src/catchup.ts` | Nachholen der Abwesenheit |
@@ -173,22 +173,12 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 
 ## Vorkommen der Landschaft (V1a)
 
-`DEPOSIT_PLAN` in `src/depositPlan.ts` sagt, welche Vorkommen die Landschaft bekommt; `depositSpecOf(eintrag, id, felder)` macht daraus die Angaben für `putDeposit`. Der Kern liest die Liste nicht selbst, und kein Ort benutzt sie bisher: Lage und Felder kommen mit V1b. **Alle Mengen und Takte sind erste Schätzungen**, V4 misst sie mit dem Testspieler ein.
-
-| Ware | Startgebiet | Umland | weit draußen |
-|---|---|---|---|
-| Holz (wächst nach) | 500, 20 je Minute | 3.000, 30 je Minute | |
-| Lehm | 4.000 | 20.000 | 60.000 |
-| Flusssand | 2.000 | 15.000 | 60.000 |
-| Kalkstein | 3.000 | 30.000 | 200.000 |
-| Bohnerz | | 8.000 | 80.000 |
-| Ölschiefer | | | 40.000 |
-| Kupfererz | | | 20.000 |
+Wo welches Lager liegt, wie viel darin ist und welche Stufe es hat (`start`, `mittel`, `gross`), sagt nur die Welt (`mutschelbach/src/vorkommen.ts`, V1b). Der Kern kennt die Welt nicht: `depositSpecOf({ ware, stage, amount }, id, felder)` in `src/depositPlan.ts` gibt nur die Nachschubregel dazu und macht daraus die Angaben für `putDeposit`. Die Takte sind erste Schätzungen.
 
 - **Ausgehen:** Alles außer Holz geht aus. Der Restader gibt dann 1 Ware je Minute und Vorkommen, egal wie viele Quellen daran stehen.
-- **Maßstab:** Der Testspieler braucht bis Ende Kapitel 2 rund 3.800 Lehm, 1.900 Kalkstein und 1.500 Flusssand, über alle Kapitel 56.000 Lehm, 156.000 Kalkstein, 38.000 Flusssand und 63.000 Bohnerz. Das Startgebiet reicht also etwa bis ins dritte Kapitel.
-- **Gemeinsame Berge:** Die vier Berge stehen nicht in der Liste, sie wachsen wie bisher nach (`grow`).
-- **Quarzsand** hat kein Vorkommen und steht in keinem `mined`: Er ist in der Wüste unbegrenzt. Dafür gibt es die **Sandgrube** (`sand-pit`, Kapitel 5, 10 Bretter und 10 Kalkstein, 20 je Minute); der Weg dorthin braucht die Brücke. Das Rezept des Handelspostens für Quarzsand ist entfallen, bleibt aber an seiner Nummer (`retired`), damit alte Stände weiterrechnen. Glas bleibt Kapitel 5.
+- **Wald:** wächst nach, im Startgebiet 20, sonst 30 je Minute.
+- **Maßstab für die Mengen:** Der Testspieler braucht bis Ende Kapitel 2 rund 3.800 Lehm, 1.900 Kalkstein und 1.500 Flusssand, über alle Kapitel 56.000 Lehm, 156.000 Kalkstein, 38.000 Flusssand und 63.000 Bohnerz.
+- **Gemeinsame Berge:** Die vier Berge wachsen wie bisher nach (`grow`).
 
 Offen: Wald fällen und pflanzen (C6) kann das gleichmäßige Nachwachsen ersetzen. Was der Restader liefert, liegt nicht im Boden: Die Geländeschicht darf dafür nichts abtragen (V1b). Ob Gruben in der Wüste wieder zuwehen, ist nicht bestätigt und nicht gebaut.
 
