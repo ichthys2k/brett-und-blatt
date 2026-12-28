@@ -9,6 +9,7 @@ import type { Umgebung as DracheUmgebung } from '../../../drache/flug';
 import type { parkLage } from '../../../golf/park';
 import type { sichtBloecke } from '../../../golf/deko';
 import type { GolfApi } from '../../../golf/spiel';
+import type { Vorbild } from '../../../folgen';
 import type { Flug } from '../../../greifen';
 import type { Kollision } from '../../../kollision';
 import type { baueNebenTore } from '../../../nebenwelt/tore';
@@ -93,8 +94,10 @@ export interface FrameEnv
     | 'welt' | 'transportRef' | 'remotes' | 'poseRefs' | 'onNear' | 'onDistrict' | 'onMusikOrt' | 'onWasser' | 'onUnterWasser'
     | 'overlayRef' | 'useKey' | 'zoomRef' | 'onSound' | 'manager' | 'sozial' | 'onMap' | 'vr' | 'onBank' | 'sitzRef'
     | 'onAufstehen' | 'blickRef' | 'onBlickEnde' | 'onMeldung' | 'onAuenOrt' | 'onTor' | 'greif' | 'mitmachen' | 'golf'
-    | 'turm' | 'see' | 'schlitten' | 'drache' | 'feld' | 'graben'
+    | 'turm' | 'see' | 'schlitten' | 'drache' | 'feld' | 'folgen' | 'graben'
   > {
+  /** Versetzt die Figur wie eine Schnellreise. */
+  warp: SceneProps['warpRef'];
   orte: SceneProps['geschichten']['orte'];
   onStelle: SceneProps['geschichten']['onStelle'];
   golfLage: ReturnType<typeof parkLage>;
@@ -138,6 +141,8 @@ export interface Frame {
   steuer: GolfApi['steuer'] | null;
   sprint: boolean;
   gleitet: boolean;
+  // Aus `followLeader`: gesetzt, wenn der eigene Drache gerade selbst hinterherfliegt.
+  folgt: Vorbild | null;
   // Aus `moveFigure`, `settlePose` darf sie noch ändern.
   phys: CharacterMotionState | null;
   hier: Nebenwelt | null;

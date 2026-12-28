@@ -31,6 +31,8 @@ export interface PeopleBandProps {
   onReportConfirmed?: (id: string) => void;
   /** „In meine Party einladen“ (nur, wo die App es anbietet). */
   onInvite?: (id: string) => void;
+  /** Folgen ein- und ausschalten; nur für Personen mit `canFollow` bzw. `following`. */
+  onFollow?: (id: string) => void;
   /** Weitere Einträge in der Liste (z. B. „Party öffnen“, „Sagen und Leute“). */
   actions?: readonly PeopleBandAction[];
   /** Bedienelemente im Band selbst (z. B. der Sprachknopf eines Raums). */
@@ -94,7 +96,7 @@ function Face({ person, avatarOf }: { person: PeoplePerson; avatarOf?: (person: 
   );
 }
 
-export function PeopleBand({ people, avatarOf, onMute, onHide, onReport, onReportConfirmed, onInvite, actions = [], tools, env, maxFaces = 4, fixed = false, className = '' }: PeopleBandProps) {
+export function PeopleBand({ people, avatarOf, onMute, onHide, onReport, onReportConfirmed, onInvite, onFollow, actions = [], tools, env, maxFaces = 4, fixed = false, className = '' }: PeopleBandProps) {
   // VR-Menü (`XrHud`): dieselben Personen und Rückrufe.
   const calls = useRef({ onMute, onHide, onReportConfirmed });
   calls.current = { onMute, onHide, onReportConfirmed };
@@ -150,6 +152,19 @@ export function PeopleBand({ people, avatarOf, onMute, onHide, onReport, onRepor
                         </span>
                         {!p.you && (
                           <span className="hud-people-actions">
+                            {(p.canFollow || p.following) && onFollow && (
+                              <KnsButton
+                                variant="quiet"
+                                data-hud-follow=""
+                                onClick={() => {
+                                  setOpen(false);
+                                  onFollow(p.id);
+                                }}
+                                aria-label={p.following ? `${p.name} nicht mehr folgen` : `${p.name} folgen`}
+                              >
+                                {p.following ? 'Nicht mehr folgen' : 'Folgen'}
+                              </KnsButton>
+                            )}
                             {p.canInvite && onInvite && (
                               <KnsButton
                                 variant="quiet"
