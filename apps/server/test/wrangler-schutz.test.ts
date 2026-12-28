@@ -33,6 +33,7 @@ const KNOWN_OBJECTS: Record<string, string> = {
   BUILD_SITE: 'BuildSite',
   WORK_GROUPS: 'WorkGroup',
   SHARED_MINES: 'MineSite',
+  SHARED_WORLDS: 'SharedWorld',
 };
 /** Bekannte R2-Buckets: Binding → Bucket und Rechtsraum. */
 const KNOWN_BUCKETS: Record<string, string> = {
@@ -128,7 +129,7 @@ describe('wrangler.jsonc: Schutz der gespeicherten Daten', () => {
 
   it('lehnt das Entfernen von Klasse, Binding und Bucket ab und nennt den Ausweg', () => {
     expect(changed((c) => c.durable_objects.bindings.shift())).toMatch(/ROOMS.*wrangler-schutz\.test\.ts/s);
-    expect(changed((c) => c.migrations.pop())).toContain('MineSite');
+    expect(changed((c) => c.migrations.pop())).toContain('SharedWorld');
     expect(changed((c) => c.r2_buckets.shift())).toContain('PACKAGES');
     expect(changed((c) => (c.r2_buckets[0]!.bucket_name = 'anders'))).toContain('PACKAGES');
   });

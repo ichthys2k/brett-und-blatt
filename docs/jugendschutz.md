@@ -251,3 +251,11 @@ Einladung zu einem Rennen im privaten Welt-Raum (Code, Klassenstadt) oder unter 
 - [x] Melden, Ausblenden, Hilfe? **Wie in der Welt** (Menschenband, Weltmenü).
 - [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 10 Welt-Ereignisse je Sekunde und Person am Server; gesendet werden 5.
 - [x] Wird etwas Personenbezogenes gespeichert? **Nein.** Zeiten und Plätze stehen nur auf der Ergebniskarte.
+
+## Geprüft: Geteilte Welten (#1850, 28.12.2026)
+Wer eine Einladung annimmt, baut an derselben Klötzchenland-Welt, meist zeitversetzt. Schalter `welten-teilen` (freigegeben am 28.12.2026).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nur Eingeladene** (höchstens 8, Einladungslink 24 Stunden gültig). Kein Chat, keine Sprache. Mit Blöcken lässt sich aber etwas legen, und ein weitergegebener Link lässt auch Unbekannte hinein, bis er abläuft.
+- [x] Abschaltbar? Die Besitzerin oder der Besitzer nimmt heraus oder beendet die Freigabe, jedes Mitglied kann gehen.
+- [ ] Melden, Ausblenden, Hilfe? **Kein eigener Melde-Knopf**; es bleiben Herausnehmen, Verlassen und Beenden.
+- [x] Ratenbegrenzung? Beim Freigeben; Beitreten braucht den zufälligen Einladungsschlüssel. Kein Umkreis (nicht gleichzeitig).
+- [x] Personenbezogenes? Selbst gewählter Name und Prüfwert des Schlüssels je Mitglied; Datenschutztext in `LegalTexts.tsx`, Löschen nach 400 Tagen oder beim Beenden.

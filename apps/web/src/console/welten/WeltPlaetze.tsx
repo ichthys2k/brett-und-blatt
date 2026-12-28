@@ -21,6 +21,9 @@ import { pullWorldKeys } from '../../lib/worldKeysSync';
 import { passSyncSoon } from '../../lib/playerPass';
 import { loadWorldLink, localWorldSafe, markWorldSeen, newWorldOnSlot, playElsewhere, playSlot } from '../../lib/worldSync';
 import { inWorldQueue, runWorldSync, worldSyncPass } from './useWorldSync';
+import { GeteilteWelten } from './GeteilteWelten';
+import { askSharedName } from './askSharedName';
+import { activeShared, createShared, playShared, syncShared } from '../../lib/sharedWorlds';
 
 /*
  * Welt-Plätze in Klötzchenland (WA-I2, #1850): „Welt auf dem Server sichern / laden / löschen“ – nur mit Schalter
@@ -50,11 +53,13 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
   const [max, setMax] = useState(10);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sharedRound, setSharedRound] = useState(0);
   // Weitere Welt-Kisten desselben Passes (zwei Geräte haben getrennt gesichert): ansehen, laden, löschen.
   const [more, setMore] = useState<{ secret: string; slots: WorldSlotMeta[] }[]>([]);
   const applies = WORLDS_WITH_SLOTS.has(worldId) && !code && Boolean(GAME_SERVER);
   const auto = applies && passOn && !classCode && worldSyncPass() !== null;
   const current = auto ? loadWorldLink()?.slot ?? null : null;
+  const shareOn = useFeature('welten-teilen') && auto;
 
   const refresh = useCallback(async () => {
     if (!on) return;
@@ -114,6 +119,12 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
 
   /** Vor einem Wechsel muss die Welt des Geräts sicher auf dem Server liegen. */
   const secureCurrent = async (): Promise<boolean> => {
+    if (activeShared()) {
+      const shared = await inWorldQueue(() => syncShared(() => false));
+      if (shared.safe) return true;
+      setNote('Was du in der geteilten Welt gebaut hast, ließ sich noch nicht sichern. Deshalb wird nicht gewechselt.');
+      return false;
+    }
     const synced = await runWorldSync(() => false);
     if (synced && !synced.offline && localWorldSafe()) return true;
     setNote(synced?.note ?? 'Deine jetzige Welt ließ sich noch nicht sichern. Deshalb wird nicht gewechselt.');
@@ -149,6 +160,32 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
       await inWorldQueue(async () => newWorldOnSlot(loadWorldKeys().keys[0] ?? '', slot, seen()));
       switched(`Neue Welt auf Platz ${slot + 1}.`);
     });
+
+  const share = (slot: number) =>
+    run(async () => {
+      if (!(await askConfirm({ title: `Platz ${slot + 1} freigeben?`, text: 'Es entsteht eine geteilte Kopie dieser Welt. Wen du einladest, kann darin bauen, auch wenn du nicht da bist. Der Platz bleibt, wie er ist.' }))) return;
+      await runWorldSync(() => false);
+      const reply = await worldSlotRequest(target, { action: 'worldLoad', slot, maxGen: 3 });
+      const world = reply?.ok ? (reply.value.world as WorldSlotData | undefined) : undefined;
+      if (!world) return void setNote(String(reply?.value.error ?? 'Freigeben hat nicht geklappt.'));
+      const name = await askSharedName();
+      if (!name) return;
+      const made = await createShared(world, name);
+      setNote('error' in made ? made.error : 'Freigegeben. Unten bei „Mit anderen bauen“ kannst du sie spielen und einladen.');
+      setSharedRound((n) => n + 1);
+    });
+
+  const playTogether = async (id: string) => {
+    if (!(await secureCurrent())) return;
+    let played = false;
+    try {
+      played = await inWorldQueue(() => playShared(id));
+    } catch {
+      return void setNote('Diese Welt passt nicht in den Speicher dieses Geräts.');
+    }
+    if (!played) return void setNote('Die geteilte Welt ließ sich nicht laden.');
+    switched('Du baust jetzt in der geteilten Welt.');
+  };
 
   const loadFrom = (slot: number, from: WorldSlotTarget = target, mark: number | string = slot) =>
     run(async () => {
@@ -247,6 +284,11 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
                         Laden
                       </KnsButton>
                     )}
+                    {meta && shareOn && (
+                      <KnsButton size="m" disabled={busy} onClick={() => void share(slot)}>
+                        Freigeben
+                      </KnsButton>
+                    )}
                     {meta && (
                       <KnsButton size="m" disabled={busy} onClick={() => void remove(slot)}>
                         Löschen
@@ -279,6 +321,7 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
               </ul>
             </>
           )}
+          {shareOn && <GeteilteWelten key={sharedRound} busy={busy} run={run} onPlay={playTogether} onNote={setNote} />}
           {!classCode && hasWorldSecret() && (
             <KnsButton size="m" disabled={busy} onClick={() => void removeAll()}>
               Alle meine Server-Welten löschen

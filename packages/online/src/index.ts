@@ -162,3 +162,4 @@ export {
   type PartyView,
 } from './party';
 export * from './partyInvite';
+export * from './sharedWorld';
