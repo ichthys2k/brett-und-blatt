@@ -7,6 +7,7 @@ import { useBestTime } from '@brett-und-blatt/hud';
 import { schlittenBahn } from '../relief';
 import { flaeche, punktBei, weltOrt, type Bahn } from '../schlitten/bahn';
 import { TAKT, zielS, type Lenkung, type Schlitten } from '../schlitten/fahrt';
+import { dazwischen, sicht, type Sicht } from '../schlitten/kamera';
 import { GONDEL_TEMPO, KABINE_TIEF, amSeil, trasse, type Trasse } from '../schlitten/gondel';
 import { platz, punkte, rennSchritt, startFreundeRennen, startRennen, type Punkte, type Rennen } from '../schlitten/rennen';
 import { STAND_TAKTE, type SchlittenNachricht } from '../schlitten/gemeinsam';
@@ -15,7 +16,7 @@ const GEIST_SPEICHER = 'brett-und-blatt:schlitten-geist';
 const BEST_KEY = 'mutschelbach:schlitten';
 const COUNTDOWN = 3;
 /** Alle so viele Schritte wird der Geist aufgezeichnet. */
-const GEIST_TAKTE = 6;
+export const GEIST_TAKTE = 6;
 
 export type Spur = readonly (readonly [s: number, d: number, y: number])[];
 
@@ -32,8 +33,17 @@ export interface SchlittenLage {
   /** Sekunden bis zum Start. */
   wartet: number;
   f: Schlitten;
-  /** Stand des vorigen Schritts, zum weichen Zeichnen. */
+  /** Zeit seit dem letzten Physikschritt. */
   rest: number;
+  /** Stand je Schlitten vor dem letzten Schritt: zuerst der eigene, dann die Gegner. */
+  alt: Sicht[];
+  /** Was die Bühne zeichnet, zwischen zwei Schritten gemittelt, in derselben Reihenfolge. */
+  zeig: Sicht[];
+  /** Das eigene Bild davor: Die Schlitten sind beim nächsten Bild erst so weit, wenn die Kamera schaut. */
+  vorig: Sicht;
+  /** Zeit, die in `vorig` und in `zeig` zuletzt vergangen ist: Die Kamera rechnet mit der ersten. */
+  vorigDt: number;
+  zeigDt: number;
   lenkung: Lenkung;
   spur: [number, number, number][];
   geist: Spur;
@@ -96,7 +106,7 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
   const [leer] = useState(() => startRennen(bahn, false));
   const [station, setStation] = useState<Station>(null);
   const [inGondel, setInGondel] = useState(false);
-  const lageRef = useRef<SchlittenLage>({ aktiv: false, art: 'zeit', r: leer, gondel: null, wartet: 0, f: leer.f, rest: 0, lenkung: { seite: 0, ducken: false, bremsen: false, sprung: false }, spur: [], geist: [], flug: 0, landungen: 0 });
+  const lageRef = useRef<SchlittenLage>({ aktiv: false, art: 'zeit', r: leer, gondel: null, wartet: 0, f: leer.f, rest: 0, alt: [], zeig: [], vorig: sicht(leer.f), vorigDt: 0, zeigDt: 0, lenkung: { seite: 0, ducken: false, bremsen: false, sprung: false }, spur: [], geist: [], flug: 0, landungen: 0 });
   const [stand, setStand] = useState<SchlittenStand>(AUS);
   const [ergebnis, setErgebnis] = useState<SchlittenErgebnis | null>(null);
   const { best, record } = useBestTime(BEST_KEY);
@@ -122,7 +132,7 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
   const beginne = useCallback((art: Fahrart, r: Rennen) => {
     const l = lageRef.current;
     if (l.aktiv && l.art === 'freunde') funkRef.current({ k: 'raus' });
-    Object.assign(l, { aktiv: true, art, r, gondel: null, wartet: COUNTDOWN, f: r.f, rest: 0, spur: [], geist: art === 'zeit' ? geistLaden() : [], flug: 0, landungen: 0 });
+    Object.assign(l, { aktiv: true, art, r, gondel: null, wartet: COUNTDOWN, f: r.f, rest: 0, alt: [], zeig: [], vorig: sicht(r.f), vorigDt: 0, zeigDt: 0, spur: [], geist: art === 'zeit' ? geistLaden() : [], flug: 0, landungen: 0 });
     setInGondel(false);
     l.lenkung = { seite: 0, ducken: false, bremsen: false, sprung: false };
     setErgebnis(null);
@@ -148,7 +158,11 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
         g.f.v = 0;
         setErgebnis((e) => (e ? { ...e, ...auswertung(l.r, l.art) } : e));
       } else if (n.k === 'raus') {
-        if (g.f.ziel === null) l.r.gegner = l.r.gegner.filter((x) => x !== g);
+        if (g.f.ziel === null) {
+          l.r.gegner = l.r.gegner.filter((x) => x !== g);
+          l.alt = [];
+          l.zeig = [];
+        }
         else g.fern.weg = true;
         zeigeMitfahrer();
       }
@@ -208,6 +222,7 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
         while (l.rest >= TAKT) {
           l.rest -= TAKT;
           const vorher = l.f.ziel;
+          l.alt = [l.f, ...l.r.gegner.map((g) => g.f)].map(sicht);
           rennSchritt(bahn, l.r, l.lenkung);
           l.lenkung.sprung = false;
           if (l.f.luft) l.flug += 1;
@@ -236,6 +251,11 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
           }
         }
       }
+      const t = l.rest / TAKT;
+      l.vorig = l.zeig[0] ?? sicht(l.f);
+      l.vorigDt = l.zeigDt;
+      l.zeigDt = dt;
+      l.zeig = [l.f, ...l.r.gegner.map((g) => g.f)].map((f, i) => dazwischen(l.alt[i] ?? sicht(f), sicht(f), t));
       const neu: SchlittenStand = {
         aktiv: true,
         wartet: Math.ceil(l.wartet),

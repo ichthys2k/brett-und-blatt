@@ -24,11 +24,11 @@ import {
 } from 'three';
 import { BREITE, flaeche, punktBei, weltOrt, type Bahn } from '../schlitten/bahn';
 import { greifStation } from '../greifen';
-import { START_S, haltung, zielS } from '../schlitten/fahrt';
+import { TAKT, START_S, haltung, zielS } from '../schlitten/fahrt';
 import { BERG, TAL } from '../schlitten/gondel';
 import { sterne } from '../schlitten/rennen';
 import { schlichterStoff, schneeAus, schneeStoff } from './schneeStoff';
-import { schlittenOrt, type SchlittenLage } from './useSchlitten';
+import { GEIST_TAKTE, schlittenOrt, type SchlittenLage } from './useSchlitten';
 import { FAHRER_MAX } from '../schlitten/gemeinsam';
 
 const QUER = [-9, -8, -7, -6, -4.5, -2.5, -0.8, 0.8, 2.5, 4.5, 6, 7, 8, 9];
@@ -262,7 +262,7 @@ function Mitfahrer({ bahn, lageRef, nr, fleck }: { bahn: Bahn; lageRef: RefObjec
     g.visible = gegner !== undefined && !gegner.fern?.weg;
     if (schatten.current) schatten.current.visible = g.visible;
     if (!gegner || !g.visible) return;
-    const { f } = gegner;
+    const f = l.zeig[nr + 1] ?? gegner.f;
     const o = schlittenOrt(bahn, f.s, f.d, f.y);
     g.position.set(...o.pos);
     const h = haltung(bahn, f);
@@ -357,7 +357,11 @@ export function Schlittenbahn({ bahn, lageRef, boden, vr = false }: { bahn: Bahn
     if (!k || !gk || !fk) return;
     k.visible = fk.visible = l.aktiv;
     if (schatten.current) schatten.current.visible = l.aktiv;
-    const eintrag = l.aktiv ? l.geist[Math.floor(l.f.takte / 6)] : undefined;
+    // Der Geist ist nur alle paar Schritte aufgezeichnet: dazwischen mitteln, sonst springt er.
+    const bei = Math.max(0, l.f.takte + l.rest / TAKT - 7) / GEIST_TAKTE;
+    const [a, b] = [l.geist[Math.floor(bei)], l.geist[Math.floor(bei) + 1]];
+    const t = bei % 1;
+    const eintrag = !l.aktiv || !a ? undefined : b ? ([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] as const) : a;
     gk.visible = eintrag !== undefined;
     if (eintrag) {
       const o = schlittenOrt(bahn, eintrag[0], eintrag[1], eintrag[2]);
@@ -368,7 +372,7 @@ export function Schlittenbahn({ bahn, lageRef, boden, vr = false }: { bahn: Bahn
     }
     if (geistSchatten.current) geistSchatten.current.visible = gk.visible;
     if (!l.aktiv) return;
-    const f = l.f;
+    const f = l.zeig[0] ?? l.f;
     const o = schlittenOrt(bahn, f.s, f.d, f.y);
     k.position.set(...o.pos);
     const h = haltung(bahn, f, l.lenkung.seite);
