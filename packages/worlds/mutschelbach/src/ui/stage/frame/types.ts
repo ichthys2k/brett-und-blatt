@@ -1,8 +1,8 @@
+import type { Kamera as RennKamera } from '../../../schlitten/kamera';
 import type { CharacterMotionState, CharacterMoveInput } from '@brett-und-blatt/physik3d';
 import type { AvatarPoseRefState, ReitSitz, WorldVrWalkApi } from '@brett-und-blatt/welt3d';
 import type { RootState } from '@react-three/fiber';
 import type { RefObject } from 'react';
-import type { Vector3 } from 'three';
 import type { AuenOrtId, auenOrte } from '../../../auenOrte';
 import type { Fahrt } from '../../../boot';
 import type { Umgebung as DracheUmgebung } from '../../../drache/flug';
@@ -78,6 +78,7 @@ export interface SceneRefs {
   warSchlitten: RefObject<boolean>;
   stationNah: RefObject<'tal' | 'berg' | null>;
   warFov: RefObject<boolean>;
+  rennRef: RefObject<RennKamera | null>;
   /** Richtung und Abstand der Drachenkamera, weich nachgeführt. */
   dracheSicht: RefObject<{ d: object; kurs: number; nick: number; weit: number } | null>;
   vorigesPhys: RefObject<CharacterMotionState | null>;
@@ -105,7 +106,6 @@ export interface FrameEnv
   plaetze: ReturnType<typeof auenOrte>;
   werkKollision: Kollision | null;
   baenke: ReturnType<typeof sitzplaetze>;
-  kameraZiel: Vector3;
   wechsle: (nach: Nebenwelt | null) => void;
   setFern: (fern: Readonly<Record<string, number>>) => void;
   camera: RootState['camera'];

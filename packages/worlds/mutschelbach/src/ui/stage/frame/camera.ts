@@ -3,8 +3,7 @@ import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, orbitCamera } from '@bret
 import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
 import { PerspectiveCamera } from 'three';
 import { BECKEN } from '../../../parcours';
-import { flaeche as bahnFlaeche } from '../../../schlitten/bahn';
-import { schlittenOrt } from '../../useSchlitten';
+import { rennKamera } from '../../../schlitten/kamera';
 import { huegelY } from '../../../ruebenacker/huegel';
 import { imPark, imTor } from '../../../golf/park';
 import { TURM_ORT } from '../../../turm/platz';
@@ -22,8 +21,8 @@ import type { Frame, FrameEnv, SceneRefs } from './types';
 
 /** Führt die Kamera am Bildschirm nach und meldet, ob sie unter Wasser ist. */
 export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
-  const { welt, onUnterWasser, zoomRef, blickRef, mitmachen, turm, see, schlitten, drache, golfVerstellt, ackerGrund, dracheUmgebung, nebenKollision, werkKollision, kameraZiel, camera, ichAnsicht, setIchAnsicht } = env;
-  const { flugSicht, weitwinkel, wasser, abstand, pose, warInVr, warFov, dracheSicht } = refs;
+  const { welt, onUnterWasser, zoomRef, blickRef, mitmachen, turm, see, schlitten, drache, golfVerstellt, ackerGrund, dracheUmgebung, nebenKollision, werkKollision, camera, ichAnsicht, setIchAnsicht } = env;
+  const { flugSicht, weitwinkel, wasser, abstand, pose, warInVr, warFov, dracheSicht, rennRef } = refs;
   const { dt, s, xrSession, flug, fahrt, amBall, phys, dort } = frame;
   if (xrSession === null) {
     // Die Brille hat den Bildwinkel der Kamera überschrieben: nach der Sitzung wieder wie vorher.
@@ -101,18 +100,14 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       }
     }
     const reiter = drache.ref.current.d;
+    if (!schlitten.lageRef.current.aktiv) rennRef.current = null;
     if (schlitten.lageRef.current.aktiv) {
-      // Rennkamera: tief hinter dem Schlitten, mit wachsendem Tempo weiter Blickwinkel.
-      const f = schlitten.lageRef.current.f;
-      const hinten = schlittenOrt(schlitten.bahn, Math.max(0, f.s - 7), f.d * 0.55, 0);
-      const bodenHinten = bahnFlaeche(schlitten.bahn, f.s - 7, f.d * 0.55).y;
-      const ziel: [number, number, number] = [hinten.pos[0], Math.max(bodenHinten + 1.6, f.y + 2.6), hinten.pos[2]];
-      const [vx0, vz0] = hinten.vor;
-      if (f.s < 12) ziel[0] -= vx0 * 6, (ziel[2] -= vz0 * 6);
-      const nah = camera.position.distanceToSquared(kameraZiel.set(...ziel)) < 900;
-      camera.position.lerp(kameraZiel, nah ? 1 - Math.exp(-dt * 9) : 1);
-      const vorn = schlittenOrt(schlitten.bahn, f.s + 9, f.d * 0.4, 0);
-      camera.lookAt(vorn.pos[0], f.y + 0.2 + (bahnFlaeche(schlitten.bahn, f.s + 9, f.d * 0.4).y - bahnFlaeche(schlitten.bahn, f.s, f.d).y) * 0.7, vorn.pos[2]);
+      // Rennkamera (`schlitten/kamera.ts`): mit demselben Stand, den Schlitten und Figur in diesem Bild zeigen.
+      const f = schlitten.lageRef.current.vorig;
+      const blick = rennKamera(schlitten.bahn, rennRef.current, f, schlitten.lageRef.current.vorigDt);
+      rennRef.current = blick.kamera;
+      camera.position.set(...blick.pos);
+      camera.lookAt(...blick.ziel);
       if (camera instanceof PerspectiveCamera) {
         const fov = KAMERA_FOV + (prefersReducedMotion() ? 0 : Math.min(22, Math.max(0, f.v - 8) * 0.9));
         camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 4));

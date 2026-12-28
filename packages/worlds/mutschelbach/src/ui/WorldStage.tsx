@@ -64,6 +64,7 @@ import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
+import type { Kamera as RennKamera } from '../schlitten/kamera';
 import { TAL as GONDEL_TAL } from '../schlitten/gondel';
 import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
@@ -528,7 +529,8 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   const warFov = useRef(false);
   /** Richtung und Abstand der Drachenkamera, weich nachgeführt. */
   const dracheSicht = useRef<{ d: object; kurs: number; nick: number; weit: number } | null>(null);
-  const kameraZiel = useMemo(() => new Vector3(), []);
+  /** Die Rennkamera des Schlittens, weich nachgeführt. */
+  const rennRef = useRef<RennKamera | null>(null);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
 
   // Szenenwechsel: Der Stand der alten Physik gilt nicht mehr, bis die neue läuft.
@@ -611,8 +613,8 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   /** Wo die getragene Figur im letzten Bild war (VR). */
   const getragenVon = useRef<(readonly [number, number, number])[]>([]);
 
-  const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, dracheSicht, vorigesPhys, getragenVon };
-  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, nebenKollision, plaetze, werkKollision, baenke, kameraZiel, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
+  const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
+  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
   useFrame((_, dtRaw, xrFrame) => {
     const frame = readInput(env, refs, dtRaw, xrFrame);

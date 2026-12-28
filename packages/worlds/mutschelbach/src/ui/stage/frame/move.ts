@@ -120,7 +120,7 @@ function moveSled(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
     sprung: smp.input.jumpHeld && !sprungGehalten.current,
   });
   sprungGehalten.current = smp.input.jumpHeld;
-  const f = schlitten.lageRef.current.f;
+  const f = schlitten.lageRef.current.zeig[0] ?? schlitten.lageRef.current.f;
   const o = schlittenOrt(schlitten.bahn, f.s, f.d, f.y);
   s.pos = o.pos;
   pose.current.motion = undefined;
