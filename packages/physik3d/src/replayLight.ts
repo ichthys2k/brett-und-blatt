@@ -21,6 +21,8 @@ import type { Vec3 } from './colliders';
 /** Eingabe eines einzelnen festen Schritts. */
 export type ReplayInput = Pick<CharacterMoveInput, 'moveX' | 'moveZ' | 'jumpHeld' | 'jumpPressed'> & {
   sprintHeld?: boolean;
+  /** Tempofaktor auf festen Wegen. */
+  speedScale?: number;
   /** Aktionsflanke (Hecht, Loslassen; #1762). */
   actionPressed?: boolean;
   /** Senkrechte Leitersteuerung (#1762). */
