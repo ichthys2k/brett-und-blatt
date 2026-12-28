@@ -54,8 +54,12 @@ export function advanceFactory(factory: Factory, to: Tick): void {
 export function applyFactoryCommand(factory: Factory, { site: id, command }: FactoryCommand): FactoryResult {
   const site = siteOf(factory, id);
   if (!site) return { ok: false, reason: 'unknown' };
-  const routes = command.kind === 'route' ? [command.route] : command.kind === 'edit' ? (command.edit.addRoutes ?? []) : [];
+  const routes = command.kind === 'route' || command.kind === 'reroute' ? [command.route] : command.kind === 'edit' ? (command.edit.addRoutes ?? []) : [];
   if (routes.some((route) => !siteOf(factory, route.to))) return { ok: false, reason: 'route' };
+  // Ein neues Ziel muss ein Lager sein. Die Rücknahme stellt auch Linien wieder her, deren Halteplatz inzwischen fehlt.
+  if (command.kind !== 'edit' && routes.some((route) => route.stop !== undefined && siteOf(factory, route.to)!.buildings.get(route.stop)?.type.kind !== 'store')) {
+    return { ok: false, reason: 'route' };
+  }
   const result = applyCommand(site, command);
   if (!result.ok) return result;
   const edit: Edit = result.undo;
