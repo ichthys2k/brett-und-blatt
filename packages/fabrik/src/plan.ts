@@ -9,9 +9,10 @@ import { checkEdit } from './commands';
 import { foldRecipe } from './fold';
 import { isDrive } from './power';
 import type { Edit, Plot, Refusal } from './commands';
+import { canClimb, heightOf, levelOf, withHeights } from './heights';
 import { laneDir, laneTier, laneValue, neighbour, opposite } from './grid';
 import type { BuildingNode } from './site';
-import { feeder, footprint, nextLane } from './topology';
+import { buildingAhead, feeder, footprint, nextLane } from './topology';
 import type { Ground } from './topology';
 import type { CellKey, Dir, LaneKey, Tier } from './types';
 
@@ -64,10 +65,19 @@ export function feedOf(site: Ground, lane: LaneKey): { lane: LaneKey; building: 
 
 /** Gebäude, in das die Spur führt, oder 0. */
 function leadsInto(site: Ground, lane: LaneKey): number {
-  if (nextLane(site, lane) >= 0) return 0;
-  const ahead = neighbour(lane >> 1, laneDir(site.lanes[lane]!), site.width, site.height);
-  return ahead < 0 ? 0 : site.owner[ahead]!;
+  return nextLane(site, lane) >= 0 ? 0 : buildingAhead(site, lane);
 }
+
+/** Ist es von einem Feld des Wegs zum nächsten zu steil? Am Gebäude zählt die Höhe, auf der es steht. */
+function tooSteep(site: Ground, from: number, to: number): boolean {
+  if (!site.heights) return false;
+  const level = (cell: number): number => {
+    const b = site.buildings.get(site.owner[cell]!);
+    return b ? levelOf(site, b.at, b.type) : heightOf(site, cell);
+  };
+  return !canClimb(level(from), level(to));
+}
+const STEEP = 'Hier ist es zu steil für eine Bahn. Geh in Bögen oder ebne den Hang.';
 
 /** Führt die Spur ins Leere? */
 const isLooseEnd = (site: Ground, lane: LaneKey): boolean => nextLane(site, lane) < 0 && !leadsInto(site, lane);
@@ -129,6 +139,7 @@ function planWhole(site: PlanGround, rules: PlanRules, path: readonly number[]):
     const cell = path[i]!;
     const dir = between(path[i - 1]!, cell);
     if (dir === -1) return fail(i, 'Hier geht es nicht weiter.');
+    if (tooSteep(site, path[i - 1]!, cell)) return fail(i, STEEP);
     const onward = i + 1 < path.length ? between(cell, path[i + 1]!) : dir;
     const building = ownerOf(site, cell);
     if (building) {
@@ -247,6 +258,7 @@ export function shortestPath(site: PlanGround, from: number, to: number): number
         if (cell < 0 || same(cell, from) || (step.dir >= 0 && dir === opposite(step.dir)) || (overBridge && dir !== step.dir)) continue;
         const free = !site.owner[cell] && !site.blocked[cell] && !site.lanes[cell * 2] && !site.lanes[cell * 2 + 1];
         if (!free && !same(cell, to) && !canBridge(site, cell, dir)) continue;
+        if (tooSteep(site, step.cell, cell)) continue;
         // Eine Überquerung belegt kein neues Feld, kostet hier aber etwas, damit sie nicht grundlos entsteht.
         const next = cost + 10 + (step.dir >= 0 && dir !== step.dir ? 1 : 0) + (free ? 0 : 3);
         (open[next] ??= []).push({ cell, dir, back: step });
@@ -321,10 +333,11 @@ export function plotAfter(plot: Plot, edit: Edit): Plot | Refusal {
     buildings.delete(id);
   }
   for (const [lane, value] of edit.lanes ?? []) lanes[lane] = value;
+  const heights = edit.heights?.length ? withHeights(plot, edit.heights) : plot.heights;
   for (const b of edit.addBuildings ?? []) {
     const type = BUILDINGS[b.type]!;
     for (const cell of footprint(plot, b.at, type)!) owner[cell] = b.id;
     buildings.set(b.id, { id: b.id, type, at: b.at, recipe: b.fold ? foldRecipe(b.fold) : (RECIPES[b.recipe] ?? null), fold: b.fold ?? null });
   }
-  return { ...plot, lanes, owner, buildings };
+  return { ...plot, heights, lanes, owner, buildings };
 }

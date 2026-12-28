@@ -7,6 +7,8 @@ import type { Command } from '../commands';
 import { applyFactoryCommand, createFactory } from '../factory';
 import type { Factory } from '../factory';
 import { beltPath, laneOf, laneValue } from '../grid';
+import { heightOf, heightsFrom } from '../heights';
+import type { Heights } from '../heights';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '../plan';
 import { createSite, emptyGoods } from '../site';
 import type { Site } from '../site';
@@ -188,6 +190,12 @@ export function randomCommand(site: Site, random: (below: number) => number, rol
   const x = random(site.width);
   const y = random(site.height);
   const at = y * site.width + x;
+  // Im Gelände wird auch gegraben und geebnet.
+  if (site.heights && random(5) === 0) {
+    const cells = [at, at + 1, at + site.width, at + site.width + 1].filter((cell) => cell < site.lanes.length);
+    const cm = heightOf(site, at) + [0, 0, -20, 45, -90][random(5)]!;
+    return { kind: 'edit', edit: { heights: cells.map((cell) => [cell, cm]) } };
+  }
   if (roll < 6) return connect(site, random) ?? { kind: 'belt', cells: [{ at, dir: random(4) as Dir, tier: 1 }] };
   if (roll < 9) {
     const cells: BeltCell[] = [];
@@ -218,30 +226,49 @@ export function randomCommand(site: Site, random: (below: number) => number, rol
   return { kind: 'configure', id: ids[random(ids.length)] ?? 0, filter: random(3) ? random(WARES.length) : null };
 }
 
-/** Kleine Zufallsfabrik auf 14 × 14 Feldern. */
-export function randomSite(seed: number, commands = 60): { site: Site; random: (below: number) => number } {
+/** Zufälliger Hang: Ebenen, sanfte und gerade noch erlaubte Steigungen und Kanten, die keine Bahn schafft. */
+export function randomHeights(seed: number, width: number, height: number): Heights {
+  const random = randomFrom(seed ^ 0x5eed);
+  const slope = (): number[] => {
+    const list = [random(3000)];
+    while (list.length < 40) list.push(list.at(-1)! + [0, 0, 0, 0, 0, 0, 8, -8, 40, -40, 100, -100, 160, -300][random(14)]!);
+    return list;
+  };
+  const [east, south] = [slope(), slope()];
+  return heightsFrom({ cm: (i, j) => east[i]! + south[j]! }, 0, 0, width, height);
+}
+
+/** Kleine Zufallsfabrik auf 14 × 14 Feldern, mit `hilly` am Hang. Eben bleibt sie bei gleichem Startwert immer dieselbe. */
+export function randomSite(seed: number, commands = 60, hilly = false): { site: Site; random: (below: number) => number } {
   const random = randomFrom(seed);
-  const site = createSite(testSite(14, 14, { stockLimit: 20 + random(60) }), { [WARE.grain]: random(200), [WARE.wood]: random(200) });
+  const site = createSite(
+    testSite(14, 14, { stockLimit: 20 + random(60) }), { [WARE.grain]: random(200), [WARE.wood]: random(200) }, 0,
+    hilly ? randomHeights(seed, 14, 14) : null,
+  );
+  // Am Hang passt nicht alles, was in der Ebene geht.
+  const build = (command: Command): void => (hilly ? void applyCommand(site, command) : must(site, command));
   if (random(2)) {
     // Ringbahn mit Weichen darin, sonst entstünden Kreise nur selten.
     const [x, y, right, low] = [3 + random(2), 3 + random(2), 7 + random(4), 7 + random(4)];
     const ring = beltPath(site.width, [[x, y], [right, y], [right, low], [x, low], [x, y + 1]], undefined, random(2) ? 1 : 2);
-    must(site, { kind: 'belt', cells: ring });
+    build({ kind: 'belt', cells: ring });
     // Der Werkhof füllt ihn an einer Zusammenführung auf der linken Seite.
     const row = y + 2 + random(low - y - 2);
-    must(site, { kind: 'remove', cells: [row * site.width + x] });
-    must(site, { kind: 'place', type: BUILDING.merger, at: row * site.width + x });
-    must(site, { kind: 'place', type: BUILDING.yard, at: 0, filter: random(3) ? WARE.grain : WARE.wood });
-    must(site, { kind: 'belt', cells: beltPath(site.width, row > 3 ? [[1, 3], [1, row], [x - 1, row]] : [[1, 3], [x - 1, 3]]) });
+    build({ kind: 'remove', cells: [row * site.width + x] });
+    build({ kind: 'place', type: BUILDING.merger, at: row * site.width + x });
+    build({ kind: 'place', type: BUILDING.yard, at: 0, filter: random(3) ? WARE.grain : WARE.wood });
+    build({ kind: 'belt', cells: beltPath(site.width, row > 3 ? [[1, 3], [1, row], [x - 1, row]] : [[1, 3], [x - 1, 3]]) });
     for (let i = random(4); i > 0; i--) {
       const { at } = ring[random(ring.length)]!;
       applyCommand(site, { kind: 'remove', cells: [at] });
       const type = [BUILDING.merger, BUILDING.splitter, BUILDING.sorter][random(3)]!;
-      must(site, { kind: 'place', type, at, ...(type === BUILDING.sorter ? { filter: [WARE.grain, WARE.wood][random(2)]! } : {}) });
+      build({ kind: 'place', type, at, ...(type === BUILDING.sorter ? { filter: [WARE.grain, WARE.wood][random(2)]! } : {}) });
     }
   }
   // Erst Gebäude, dann Bahnen dazwischen, dann Unfug. Sonst bewegt sich kaum etwas.
-  for (let i = 0; i < commands; i++) applyCommand(site, randomCommand(site, random, i < 20 ? 11 : i < 40 ? 0 : undefined));
+  // Am Hang ist vieles zu uneben, da braucht es mehr Versuche.
+  const [houses, links] = hilly ? [60, 110] : [20, 40];
+  for (let i = 0; i < commands; i++) applyCommand(site, randomCommand(site, random, i < houses ? 11 : i < links ? 0 : undefined));
   return { site, random };
 }
 
