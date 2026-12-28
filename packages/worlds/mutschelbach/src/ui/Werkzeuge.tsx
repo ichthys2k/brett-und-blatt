@@ -1,43 +1,38 @@
-import { FOREST_ITEMS, TOOL_POWER, UPGRADES, toolRecipes, upgradeBlocker, upgradeOf, waresOf } from '@brett-und-blatt/graben';
-import { RecipeBook } from '@brett-und-blatt/hud';
-import { KnsButton, KnsDialog } from '@brett-und-blatt/ui';
+import { TOOL_POWER, UPGRADES, openUpgrades, upgradeBlocker, waresOf } from '@brett-und-blatt/graben';
+import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow } from '@brett-und-blatt/ui';
 import type { Bag, Gear } from '@brett-und-blatt/werkort';
-import { useMemo } from 'react';
 
-const BARE = { axe: 'Bäume fällst du noch mit den Händen.', hoe: 'Du gräbst noch mit den Händen.' } as const;
+const WORK = { axe: 'Bäume fällen', hoe: 'Graben' } as const;
+/** So viel Holz legt ein Druck auf den Knopf ab. */
+const DROP = 5;
 
 /** Fenster „Werkzeuge“: was man hat, was man bauen kann und was dafür noch fehlt. */
 export function WerkzeugFenster({ bag, gear, onCraft, onDropWood, onClose }: { bag: Bag; gear: Gear; onCraft: (id: string) => void; onDropWood: (wares: number) => void; onClose: () => void }) {
-  const recipes = useMemo(() => toolRecipes(bag, gear), [bag, gear]);
-  const have = waresOf(bag, 'wood');
-  const drop = Math.min(5, have);
+  const wood = waresOf(bag, 'wood');
   return (
-    <KnsDialog title="Werkzeuge" size="l" onClose={onClose} actions={<KnsButton onClick={onClose}>Zurück</KnsButton>}>
-      <p className="hud-recipe-detail-text" data-werkzeuge={`${gear.tools.axe}${gear.tools.hoe}`}>
+    <KnsDialog title="Werkzeuge" onClose={onClose} actions={<KnsButton onClick={onClose}>Zurück</KnsButton>}>
+      <div data-werkzeuge="">
+        {openUpgrades(gear).map((u) => {
+          const blocker = upgradeBlocker(u, bag);
+          return (
+            <KnsActionRow
+              key={u.id}
+              label={u.name}
+              hint={`${u.text} ${blocker ?? `Kostet ${u.needs.map((n) => `${n.count} ${n.name}`).join(' und ')}.`}`}
+              action="Bauen"
+              variant={blocker ? 'secondary' : 'primary'}
+              disabled={blocker !== null}
+              onAction={() => onCraft(u.id)}
+            />
+          );
+        })}
         {(['axe', 'hoe'] as const).map((tool) => {
           const tier = gear.tools[tool];
           const best = UPGRADES.find((u) => u.tool === tool && u.tier === tier);
-          return best ? `${best.name}: ${TOOL_POWER[tool][tier] / TOOL_POWER[tool][0]}-mal so schnell wie von Hand.` : BARE[tool];
-        }).join(' ')}
-      </p>
-      {recipes.length > 0 && (
-        <RecipeBook
-          title="Bauen"
-          recipes={recipes}
-          items={FOREST_ITEMS}
-          have={(item) => waresOf(bag, item)}
-          blockerOf={(r) => {
-            const upgrade = upgradeOf(r.id);
-            return upgrade && upgradeBlocker(upgrade, bag);
-          }}
-          onCraft={(r) => onCraft(r.id)}
-        />
-      )}
-      {have > 0 && (
-        <p>
-          <KnsButton onClick={() => onDropWood(drop)}>{drop} Holz ablegen</KnsButton> Du trägst {have} Holz. Abgelegtes Holz ist weg, dafür wird im Beutel Platz.
-        </p>
-      )}
+          return <KnsInfoRow key={tool} label={WORK[tool]} hint={best ? `${TOOL_POWER[tool][tier] / TOOL_POWER[tool][0]}-mal so schnell wie von Hand` : 'Noch ohne Werkzeug'} value={best?.name ?? 'Hände'} />;
+        })}
+        {wood > 0 && <KnsActionRow label={`Holz im Beutel: ${wood}`} hint="Abgelegtes Holz ist weg, dafür wird im Beutel Platz." action={`${Math.min(DROP, wood)} ablegen`} onAction={() => onDropWood(DROP)} />}
+      </div>
     </KnsDialog>
   );
 }

@@ -130,8 +130,8 @@ export interface DigBinding {
 const OTHER_MODES = MUTSCHEL_HUD.modes.map((m) => m.id);
 
 /**
- * Handy quer: der Beutelbalken neben der Minikarte statt an ihrem Platz, die Meldungen rechts daneben. Am Handy kommt das Ziel
- * zuletzt und nimmt nur, was übrig bleibt.
+ * Handy quer: der Beutelbalken neben der Minikarte statt an ihrem Platz, das Ziel darunter, die Meldungen rechts daneben. Am Handy
+ * kommt das Ziel zuletzt und nimmt nur, was übrig bleibt.
  */
 const LAYOUTS = (['phone-portrait', 'phone-landscape'] as const).map((form): HudLayout => {
   const layout = MUTSCHEL_HUD.layouts?.find((l) => l.form === form) ?? DEFAULT_LAYOUTS[form]!;
@@ -143,10 +143,10 @@ const LAYOUTS = (['phone-portrait', 'phone-landscape'] as const).map((form): Hud
     places: [
       ...places.flatMap((place): HudPlacement[] => {
         if (place.widget === 'status' && !place.dy) return [{ ...place, dx: 0.34, dy: 0.16 }];
-        if (place.widget === 'feed' && place.anchor === 'top-left') return [{ widget: 'feed', anchor: 'top', dx: 0.2, dy: 0.16 }, place];
+        if (place.widget === 'feed' && place.anchor === 'top-left') return [{ widget: 'feed', anchor: 'top', dx: 0.24, dy: 0.16 }, place];
         return [place];
       }),
-      ...goal,
+      { widget: 'goal', anchor: 'top-left', dx: 0.34, dy: 0.32 },
     ],
   };
 });

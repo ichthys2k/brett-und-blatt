@@ -13,8 +13,8 @@ export interface TreeSpot extends Spot {
   r: number;
 }
 
-/** So nah am Weg des Schlags muss der Stamm stehen (Meter). */
-const TRUNK_M = 1.3;
+/** So nah am Weg des Schlags muss der Stamm stehen (Meter). Etwa so weit sperrt ein Baum auch das Graben. */
+const TRUNK_M = 2.1;
 
 type Vec = readonly [number, number, number];
 

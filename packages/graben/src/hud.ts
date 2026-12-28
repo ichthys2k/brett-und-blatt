@@ -6,11 +6,11 @@
  * oder der zweite Daumenknopf schütten den gewählten Stoff. Gewählt wird mit 1 bis 6, LB/RB oder durch Antippen.
  */
 import { MATERIALS, toWares } from '@brett-und-blatt/gelaende';
-import type { ActionDef, Container, ContainerDef, Hotbar, HudMode, HudSpec, ItemDef, RecipeDef } from '@brett-und-blatt/hud/light';
+import type { ActionDef, Container, ContainerDef, Hotbar, HudMode, HudSpec, ItemDef } from '@brett-und-blatt/hud/light';
 import type { Bag, Gear } from '@brett-und-blatt/werkort';
 import { BAG_WARES, carriedUnits } from './carry';
 import type { Deed } from './deeds';
-import { UPGRADES, nextUpgrade, upgradeState, waresOf, type Upgrade } from './tools';
+import { UPGRADES, nextUpgrade, waresOf, type Upgrade } from './tools';
 import type { Choice } from './work';
 
 export const BAG_CONTAINER = 'beutel';
@@ -90,38 +90,31 @@ const SAPLING_SLOT = MATERIALS.length;
 export const choiceAt = (slot: number, forest: boolean): Choice | null => MATERIALS[slot]?.id ?? (forest && slot === SAPLING_SLOT ? 'sapling' : null);
 export const slotOf = (choice: Choice): number => (choice === 'sapling' ? SAPLING_SLOT : MATERIALS.findIndex((m) => m.id === choice));
 
-// Mit Wald: Setzlinge in der Leiste, Holz im Beutel, Werkzeuge zum Bauen.
+// Mit Wald: Setzlinge in der Leiste, Werkzeuge zum Bauen.
 
 const SAPLING = 'setzling';
-const TOOL_ICONS = { axe: 'axt', hoe: 'spitzhacke' } as const;
 
 export const FOREST_ITEMS: readonly ItemDef[] = [
   ...DIG_ITEMS,
   { id: SAPLING, name: 'Setzling', plural: 'Setzlinge', text: 'Daraus wächst ein neuer Baum.', category: 'wald', icon: { kind: 'glyph', name: 'keimling' }, maxStack: 999 },
-  { id: 'wood', name: 'Holz', text: 'Vom gefällten Baum.', category: 'wald', icon: { kind: 'item', name: 'holz' }, maxStack: BAG_WARES },
-  { id: 'iron', name: 'Eisen', text: 'Entsteht im Ofen aus Bohnerz.', category: 'wald', icon: { kind: 'item', name: 'barren' }, maxStack: BAG_WARES },
-  ...UPGRADES.map(({ id, name, text, tool }): ItemDef => ({ id, name, text, category: 'werkzeug', icon: { kind: 'item', name: TOOL_ICONS[tool] }, maxStack: 1 })),
 ];
 
-export const FOREST_CATEGORIES = [{ id: 'stoffe', label: 'Stoffe' }, { id: 'wald', label: 'Wald' }, { id: 'werkzeug', label: 'Werkzeuge' }] as const;
+export const FOREST_CATEGORIES = [{ id: 'stoffe', label: 'Stoffe' }, { id: 'wald', label: 'Wald' }] as const;
 
 export const FOREST_HOTBAR: Hotbar = { ...DIG_HOTBAR, slots: [...DIG_HOTBAR.slots, { kind: 'item', item: SAPLING }] };
 
 /** Knopf und Taste für das Fenster „Werkzeuge“. */
 export const TOOLS_ACTION: ActionDef = { id: 'bag', label: 'Werkzeuge', verb: 'Werkzeuge', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'inventory' };
 
-/** Beutel samt Holz und Setzlingen für die Leiste. */
+/** Beutel samt Setzlingen für die Leiste. */
 export const forestContainer = (bag: Bag, gear: Gear, owner: string): Container => {
   const base = bagContainer(bag, owner);
   const saplings = gear.saplings.reduce((sum, [, n]) => sum + n, 0);
   return { ...base, slots: [...base.slots, ...(saplings > 0 ? [{ item: SAPLING, count: saplings }] : [])] };
 };
 
-/** Die Werkzeuge als Rezepte fürs Rezeptbuch. Eine Stufe erscheint erst, wenn die davor gebaut ist. */
-export const toolRecipes = (bag: Bag, gear: Gear): RecipeDef[] =>
-  UPGRADES.filter((u) => !['before', 'owned'].includes(upgradeState(u, bag, gear))).map(({ id, name, needs }) => ({
-    id, name, needs: needs.map(({ key, count }) => ({ item: key, count })), makes: [{ item: id, count: 1 }],
-  }));
+/** Was man als Nächstes bauen könnte; eine Stufe erscheint erst, wenn die davor gebaut ist. */
+export const openUpgrades = (gear: Gear): Upgrade[] => UPGRADES.filter((u) => gear.tools[u.tool] === u.tier - 1);
 
 export const upgradeOf = (id: string): Upgrade | null => UPGRADES.find((u) => u.id === id) ?? null;
 
@@ -143,8 +136,6 @@ export function toolGoal(bag: Bag, gear: Gear): { title: string; lines: { label:
     : 'Öffne „Werkzeuge“';
   return { title: `Baue eine ${next.name}`, lines, note };
 }
-
-export const woodOf = (bag: Bag): number => waresOf(bag, 'wood');
 
 /** Hinweis im Ereignisband, `null` = nichts zu sagen. */
 export function deedHint(deed: Deed): string | null {

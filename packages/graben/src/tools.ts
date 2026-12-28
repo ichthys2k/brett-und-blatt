@@ -20,7 +20,6 @@ export interface Need {
 }
 
 export interface Upgrade {
-  /** Zugleich Kennung des fertigen Werkzeugs in der Anzeige. */
   id: `${'stone' | 'iron'}-${ToolId}`;
   name: string;
   tool: ToolId;

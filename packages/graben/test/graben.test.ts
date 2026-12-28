@@ -8,7 +8,7 @@ import { WARE } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
 import {
   BAG_UNITS, BAG_WARES, DIG_HUD, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
-  UPGRADES, nextSapling, tappedTree, toolGoal, toolRecipes, treeOnWay, upgradeBlocker, upgradeOf, waresOf,
+  UPGRADES, nextSapling, tappedTree, openUpgrades, toolGoal, treeOnWay, upgradeBlocker, upgradeOf, waresOf,
   type Deed, type WorkInput,
 } from '../src';
 
@@ -247,8 +247,8 @@ describe('Werkzeuge', () => {
     expect(upgradeBlocker(upgradeOf('stone-axe')!, bag)).toBe('Es fehlen 2 Holz und 2 Kalkstein.');
     expect(upgradeBlocker(upgradeOf('stone-axe')!, loaded(2, 1)(createWorksite('ich')).bag)).toBe('Es fehlt 1 Kalkstein.');
     expect(upgradeBlocker(upgradeOf('iron-axe')!, bag)).toMatch(/Ofen\.$/);
-    expect(toolRecipes(bag, gear).map((r) => r.id)).toEqual(['stone-axe', 'stone-hoe']);
-    expect(toolRecipes(bag, setTool(gear, 'axe', 1)).map((r) => r.id)).toEqual(['stone-hoe', 'iron-axe']);
+    expect(openUpgrades(gear).map((r) => r.id)).toEqual(['stone-axe', 'stone-hoe']);
+    expect(openUpgrades(setTool(gear, 'axe', 1)).map((r) => r.id)).toEqual(['stone-hoe', 'iron-axe']);
   });
 
   it('führt mit einem Ziel zu den beiden Steinwerkzeugen', () => {
