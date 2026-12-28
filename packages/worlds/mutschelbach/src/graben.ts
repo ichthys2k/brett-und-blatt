@@ -1,7 +1,7 @@
 import type { MaterialId, Region, WorldVersions } from '@brett-und-blatt/gelaende';
 import { TILE_M, freezeGround } from '@brett-und-blatt/gelaende';
 import { DIG_ACTIONS, DIG_BAG, DIG_HOTBAR, DIG_ITEMS, DIG_MODE, type Deed, type DigWork, type WorkPlace } from '@brett-und-blatt/graben';
-import type { HudSpec } from '@brett-und-blatt/hud/light';
+import type { HudLayout, HudPlacement, HudSpec } from '@brett-und-blatt/hud/light';
 import { createWorksite, openPit, type Bag, type Worksite } from '@brett-und-blatt/werkort';
 import { HOME_STRATA, digRefusal, groundField } from './abbau';
 import { baueBiome } from './biome'
@@ -59,6 +59,16 @@ export interface DigBinding {
 
 const OTHER_MODES = MUTSCHEL_HUD.modes.map((m) => m.id);
 
+/** Handy quer: der Beutelbalken neben der Minikarte statt an ihrem Platz, die Meldungen rechts daneben. */
+const LAYOUTS = MUTSCHEL_HUD.layouts?.map((layout): HudLayout => layout.form !== 'phone-landscape' ? layout : {
+  ...layout,
+  places: layout.places.flatMap((place): HudPlacement[] => {
+    if (place.widget === 'status' && !place.dy) return [{ ...place, dx: 0.34, dy: 0.16 }];
+    if (place.widget === 'feed' && place.anchor === 'top-left') return [{ widget: 'feed', anchor: 'top', dx: 0.2, dy: 0.16 }, place];
+    return [place];
+  }),
+});
+
 /**
  * HUD im Grabungsgebiet, die Bühne nimmt es nur dort: Leiste und Beutelbalken statt der Laufleiste der Spiele. LT und R schütten
  * hier, statt zu benutzen.
@@ -75,4 +85,5 @@ export const MUTSCHEL_DIG_HUD: HudSpec = {
   widgets: [...MUTSCHEL_HUD.widgets.filter((w) => w !== 'run' && w !== 'result'), 'hotbar', 'status'],
   // Auf flachen Handys mit großem HUD fehlt der Platz für den Balken; die Leiste zählt weiter, und „Beutel voll“ kommt als Meldung.
   softWidgets: ['status'],
+  ...(LAYOUTS ? { layouts: LAYOUTS } : {}),
 };
