@@ -13,12 +13,13 @@ import type { Edit, PlacedBuilding, Plot } from './commands';
 import { FOLD_INPUTS, FOLD_OUTPUTS, FOLD_WORKSHOPS } from './fold';
 import type { Fold } from './fold';
 import { laneCell, laneDir, laneTier, laneValue, neighbour, opposite } from './grid';
+import { canClimb, heightOf, levelOf, reaches } from './heights';
 import { siteImage } from './image';
 import { isDrive } from './power';
 import { createSite, wake } from './site';
 import type { BuildingNode, Site, Strand } from './site';
 import { advanceSite } from './step';
-import { feeder, footprint, nextLane, rebuild, strandItems } from './topology';
+import { buildingAhead, feeder, footprint, nextLane, rebuild, strandItems } from './topology';
 import type { LaneItem } from './topology';
 import { TICKS_PER_MINUTE } from './types';
 import type { Amount, BuildingType, CellKey, Dir, LaneKey, Tick, WareId } from './types';
@@ -146,8 +147,8 @@ function gatesOf(site: Site, area: FoldArea): { ins: Gate[]; outs: Gate[] } | Fo
   const wares = possibleWares(site);
   const waresOn = (lane: LaneKey): WareId[] => [...wares.get(site.laneStrand[lane]!)!];
   const ahead = (lane: LaneKey): CellKey => neighbour(laneCell(lane), laneDir(site.lanes[lane]!), site.width, site.height);
-  const buildingAhead = (lane: LaneKey): number => {
-    const id = ahead(lane) < 0 ? 0 : site.owner[ahead(lane)]!;
+  const houseAhead = (lane: LaneKey): number => {
+    const id = buildingAhead(site, lane);
     return id && !isDrive(site.buildings.get(id)!.type.kind) ? id : 0;
   };
   const ins: Gate[] = [];
@@ -170,12 +171,12 @@ function gatesOf(site: Site, area: FoldArea): { ins: Gate[]; outs: Gate[] } | Fo
       if (from.building && !inner.has(from.building)) {
         enter({ inner: cell, outer: neighbour(cell, opposite(from.side), site.width, site.height), dir: from.side as Dir, lane: -1, tier }, lane);
       }
-      if (next >= 0 ? !inside(laneCell(next)) : buildingAhead(lane) && !inner.has(buildingAhead(lane))) {
+      if (next >= 0 ? !inside(laneCell(next)) : houseAhead(lane) && !inner.has(houseAhead(lane))) {
         outs.push({ inner: cell, outer: ahead(lane), dir, lane: next, tier, ware: -1 });
       }
       continue;
     }
-    if (next >= 0 ? inside(laneCell(next)) : inner.has(buildingAhead(lane))) enter({ inner: ahead(lane), outer: cell, dir, lane, tier }, lane);
+    if (next >= 0 ? inside(laneCell(next)) : inner.has(houseAhead(lane))) enter({ inner: ahead(lane), outer: cell, dir, lane, tier }, lane);
     if (from.building && inner.has(from.building)) {
       outs.push({ inner: neighbour(cell, opposite(from.side), site.width, site.height), outer: cell, dir: from.side as Dir, lane, tier, ware: -1 });
     }
@@ -198,6 +199,21 @@ function trialSite(site: Site, area: FoldArea, ins: readonly Gate[], outs: reado
       for (const layer of [0, 1]) copy.lanes[cellOf(cell) * 2 + layer] = site.lanes[cell * 2 + layer]!;
     }
   }
+  if (site.heights) {
+    copy.heights = new Int16Array(width * height);
+    for (let y = 0; y < area.height; y++) {
+      for (let x = 0; x < area.width; x++) {
+        const cell = (area.y + y) * site.width + area.x + x;
+        copy.heights[cellOf(cell)] = heightOf(site, cell);
+      }
+    }
+  }
+  /** Was außen am Eingang oder Ausgang steht, steht in der Kopie so hoch wie dort. */
+  const lift = (cell: CellKey, outer: CellKey): void => {
+    if (!copy.heights) return;
+    const b = site.buildings.get(site.owner[outer]!);
+    copy.heights[cell] = b ? levelOf(site, b.at, b.type) : heightOf(site, outer);
+  };
   let next = Math.max(...area.buildings) + 1;
   const set = (b: BuildingNode): void => {
     for (const cell of footprint(copy, b.at, b.type)!) copy.owner[cell] = b.id;
@@ -216,17 +232,23 @@ function trialSite(site: Site, area: FoldArea, ins: readonly Gate[], outs: reado
   }
   for (const g of ins) {
     const outer = cellOf(g.outer);
+    lift(outer, g.outer);
     if (g.lane < 0) edge('yard', outer, g.ware);
     else {
       copy.lanes[outer * 2 + (g.lane & 1)] = site.lanes[g.lane]!;
-      edge('yard', neighbour(outer, opposite(g.dir), width, height), g.ware);
+      const behind = neighbour(outer, opposite(g.dir), width, height);
+      lift(behind, g.outer);
+      edge('yard', behind, g.ware);
     }
   }
   for (const g of outs) {
     const outer = cellOf(g.outer);
+    lift(outer, g.outer);
     if (site.owner[g.inner]) {
       copy.lanes[outer * 2] = laneValue(g.dir, g.tier);
-      edge('target', neighbour(outer, g.dir, width, height), -1);
+      const beyond = neighbour(outer, g.dir, width, height);
+      lift(beyond, g.outer);
+      edge('target', beyond, -1);
     } else edge('target', outer, -1);
   }
   rebuild(copy, copy.owner.keys(), new Set(), []);
@@ -376,6 +398,10 @@ function connect(site: Site, area: FoldArea, at: CellKey, ins: readonly Gate[], 
     if (cell < 0 || x < 0 || y < 0 || x >= area.width || y >= area.height || taken.has(cell) || house.has(cell) || site.blocked[cell]) return false;
     return !site.owner[cell] || removed.has(site.owner[cell]!);
   };
+  /** Schafft eine Bahn den Schritt vom einen Feld zum anderen? */
+  const climbs = (from: CellKey, to: CellKey): boolean => canClimb(heightOf(site, from), heightOf(site, to));
+  const door = (cell: CellKey): number =>
+    (reaches(site, cell, { at, type: BUILDINGS[BUILDING.folded]! }) ? [0, 1, 2, 3].findIndex((dir) => house.has(near(cell, dir))) : -1);
   const gates = [...ins.map((g) => ({ g, out: false })), ...outs.map((g) => ({ g, out: true }))];
   const ends = new Set(gates.map(({ g }) => g.inner));
   let done = 0;
@@ -385,21 +411,21 @@ function connect(site: Site, area: FoldArea, at: CellKey, ins: readonly Gate[], 
       if (g.lane >= 0) done++;
       continue;
     }
-    if (!free(g.inner)) continue;
+    if (!free(g.inner) || (g.lane >= 0 && !climbs(g.inner, g.outer))) continue;
     // Breitensuche vom Rand bis neben das Haus.
     const back = new Map<CellKey, CellKey>([[g.inner, -1]]);
     const queue = [g.inner];
     let end = -1;
-    let door = 0;
+    let side = 0;
     for (const cell of queue) {
-      door = [0, 1, 2, 3].findIndex((dir) => house.has(near(cell, dir)));
-      if (door >= 0) {
+      side = door(cell);
+      if (side >= 0) {
         end = cell;
         break;
       }
       for (const dir of [0, 1, 2, 3]) {
         const next = near(cell, dir);
-        if (back.has(next) || !free(next) || ends.has(next)) continue;
+        if (back.has(next) || !free(next) || ends.has(next) || !climbs(cell, next)) continue;
         back.set(next, cell);
         queue.push(next);
       }
@@ -410,7 +436,7 @@ function connect(site: Site, area: FoldArea, at: CellKey, ins: readonly Gate[], 
     // `path` führt vom Haus zum Rand, hinaus also schon in Fahrtrichtung.
     if (!out) path.reverse();
     path.forEach((cell, i) => {
-      const dir = i + 1 < path.length ? [0, 1, 2, 3].find((d) => near(cell, d) === path[i + 1])! : out ? g.dir : door;
+      const dir = i + 1 < path.length ? [0, 1, 2, 3].find((d) => near(cell, d) === path[i + 1])! : out ? g.dir : side;
       taken.add(cell);
       lanes.push([cell * 2, laneValue(dir as Dir, g.tier)]);
     });

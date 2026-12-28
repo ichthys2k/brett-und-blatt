@@ -322,5 +322,11 @@
   "gondel-glocke": { "file": "gondel_glocke.mp3", "gain": 0.7 },
   "gondel-tuer": { "file": "gondel_tuer.mp3", "gain": 0.7 },
   "gondel-rollen": { "file": "gondel_rollen.mp3", "gain": 0.6 },
-  "gondel-ankunft": { "file": "gondel_ankunft.mp3", "gain": 0.8 }
+  "gondel-ankunft": { "file": "gondel_ankunft.mp3", "gain": 0.8 },
+  "drache-ruf": { "file": "drache_ruf.mp3", "gain": 0.9 },
+  "drache-ueberflug": { "file": "drache_ueberflug.mp3", "gain": 0.9 },
+  "drache-landung": { "file": "drache_landung.mp3", "gain": 0.9 },
+  "drache-feuer": { "file": "drache_feuer.mp3", "gain": 0.9 },
+  "drache-aufsprung": { "file": "drache_aufsprung.mp3", "gain": 0.8 },
+  "drache-fluegel": { "file": "drache_fluegel.mp3", "gain": 0.5 }
 }

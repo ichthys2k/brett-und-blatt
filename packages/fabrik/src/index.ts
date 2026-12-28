@@ -3,6 +3,8 @@ export * from './catalog';
 export { catchUp } from './catchup';
 export type { CatchUpOptions, CatchUpResult } from './catchup';
 export { DX, DY, beltPath, laneCell, laneDir, laneOf, laneTier, laneValue, neighbour, opposite } from './grid';
+export { canClimb, heightOf, heightsFrom, isLevel, levelOf, steepCell } from './heights';
+export type { Heights, Relief } from './heights';
 export { createSite } from './site';
 export type { BuildingNode, Loop, MachineStatus, Node, Route, Site, Strand } from './site';
 export { KERNEL_VERSION, advanceSite, changeStock, giveToMachine, takeFromMachine, takeFromStore } from './step';

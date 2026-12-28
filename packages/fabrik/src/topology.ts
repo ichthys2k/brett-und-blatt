@@ -4,6 +4,7 @@
  * berührten Bahnen neu gebildet, jede Ware behält dabei ihr Feld.
  */
 import { laneCell, laneDir, neighbour, opposite, ticksPerCell } from './grid';
+import { canClimb, heightOf, reaches } from './heights';
 import { isDrive } from './power';
 import { JOINT_BASE, slotOf, wake } from './site';
 import type { BuildingNode, Loop, Node, Site, Strand } from './site';
@@ -21,13 +22,13 @@ export interface LaneItem {
 // ---------------------------------------------------------------- Nachbarschaft
 
 /** Nur was gebaut ist. Mehr braucht die Nachbarschaft nicht. */
-export type Ground = Pick<Site, 'width' | 'height' | 'lanes' | 'owner'> & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'type'>> };
+export type Ground = Pick<Site, 'width' | 'height' | 'heights' | 'lanes' | 'owner'> & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'type' | 'at'>> };
 
 /** Spur, auf die das Ende dieser Spur zeigt, oder -1. */
 function pointsTo(site: Ground, lane: LaneKey): LaneKey {
   const dir = laneDir(site.lanes[lane]!);
   const cell = neighbour(laneCell(lane), dir, site.width, site.height);
-  if (cell < 0) return -1;
+  if (cell < 0 || (site.heights && !canClimb(heightOf(site, laneCell(lane)), heightOf(site, cell)))) return -1;
   const bridge = site.lanes[cell * 2 + 1]!;
   if (bridge && laneDir(bridge) === dir) return cell * 2 + 1;
   const ground = site.lanes[cell * 2]!;
@@ -54,8 +55,9 @@ export function feeder(site: Ground, lane: LaneKey): { building: number; side: n
   }
   for (const [i, side] of sides.entries()) {
     const building = behind[i]! < 0 ? 0 : site.owner[behind[i]!]!;
-    const kind = building ? site.buildings.get(building)!.type.kind : 'target';
-    if (kind !== 'target' && !isDrive(kind)) return { building, side, lane: -1 };
+    if (!building) continue;
+    const b = site.buildings.get(building)!;
+    if (b.type.kind !== 'target' && !isDrive(b.type.kind) && reaches(site, cell, b)) return { building, side, lane: -1 };
   }
   return { building: 0, side: 0, lane: -1 };
 }
@@ -73,6 +75,13 @@ export const nextLane = (site: Ground, lane: LaneKey): LaneKey => {
   const target = pointsTo(site, lane);
   return target >= 0 && feeder(site, target).lane === lane ? target : -1;
 };
+
+/** Kennung des Gebäudes, auf das die Spur zeigt und an das sie heranreicht, oder 0. Auch Rad und Welle. */
+export function buildingAhead(site: Ground, lane: LaneKey): number {
+  const ahead = neighbour(laneCell(lane), laneDir(site.lanes[lane]!), site.width, site.height);
+  const id = ahead < 0 ? 0 : site.owner[ahead]!;
+  return id && reaches(site, laneCell(lane), site.buildings.get(id)!) ? id : 0;
+}
 
 /** Anschlussstelle: Seite des Gebäudes mal 8 plus Versatz, 0 = Osten oben. */
 function portOf(site: Site, b: BuildingNode, cell: number, side: number): number {
@@ -261,8 +270,7 @@ function attach(site: Site, s: Strand, links: Map<LaneKey, LaneKey>): void {
     return;
   }
   const cell = laneCell(last);
-  const ahead = neighbour(cell, s.endDir, site.width, site.height);
-  const b = ahead < 0 ? undefined : site.buildings.get(site.owner[ahead]!);
+  const b = site.buildings.get(buildingAhead(site, last));
   if (!b || isDrive(b.type.kind)) return;
   s.to = b;
   s.toPort = portOf(site, b, cell, opposite(s.endDir));
