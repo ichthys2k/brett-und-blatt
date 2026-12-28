@@ -32,6 +32,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | V1a | Kern: Vorkommen der Landschaft als Liste, Restader, Quarzsand als Quelle in der Wüste | gebaut 28.12.2026, nur Rechenkern und Daten; im Gelände erst mit V1b und V2 |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; ganz mit Controller und Tastatur bedienbar, mit Steinmetz und Brecher; Bildraten auf echten Geräten offen |
+| Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet, nichts gespeichert |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
 Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -203,7 +204,7 @@ Offen, jeweils mit dem einfachsten änderbaren Wert:
 
 ## Linien und Halteplätze (Verkehr, T1)
 
-Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Nichts davon ist im Spiel zu sehen; Bedienung und Bild kommen mit T3 und T4. Echazwerk und Tüftelwerkstatt nutzen weiter die einfache Verbindung (ein Wagen, Bestand zu Bestand, nur voll) und rechnen wie zuvor.
+Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Zu sehen und zu bedienen ist es bisher nur auf der Probe `#/fabrik-gelaende` (T3, Abschnitt „Stapelplatz, Lagerhaus und Linien“); fahrende Wagen kommen mit T4. Echazwerk und Tüftelwerkstatt nutzen weiter die einfache Verbindung (ein Wagen, Bestand zu Bestand, nur voll) und rechnen wie zuvor.
 
 - **Linie** (`lines.ts`, `traffic.ts`): eine Verbindung mit weiteren Angaben, alle freiwillig. `vehicles` (1 bis 32), `backTicks` (Rückfahrt, etwa bergab), `partial` („was da ist“), `from` und `stop` (Lager, aus dem geladen und in das entladen wird), `vehicle` (nur fürs Bild).
 - **Durchsatz:** Fahrzeuge × Ladung ÷ Umlauf (`perMinute`). Damit die Wagen nicht im Pulk fahren, liegt zwischen zwei Abfahrten mindestens Umlauf ÷ Fahrzeuge. Jede Richtung dauert mindestens 800 Takte (40 s).
@@ -404,11 +405,22 @@ Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabri
 - **Steinbruch:** nur am Rand des Vorkommens. Jede geförderte Ware gräbt 25 Einheiten aus der Grube, einmal je Sekunde nachgezogen. Unter Häusern und Bahnen bleibt der Fels stehen.
 - **Messen:** `?fabrik=gross` baut 348 Häuser und 4.071 Bahnfelder, `?technik=1` zeigt Bilder je Sekunde, Rechenzeit, Zeichenaufrufe und Dreiecke; unter 30 Bildern wird das Feld rot. In der Prüfumgebung (390 × 844, ohne Grafikkarte) höchstens 40 Aufrufe, rund 50.000 Dreiecke und 0,2 ms Rechnen je Bild. Ob ein Handy über 30 Bilder kommt, muss ein Gerät zeigen.
 
-- **Controller und Tastatur:** wie im Echazwerk, über dessen `useSteuerung` (`echazwerk/steuerung.ts`, hier mit eigener Flächenbreite und eigenem A). Steuerkreuz bzw. Pfeiltasten schieben den Zeiger (blauer Pfeil), die Kamera folgt; A bzw. Enter tut, was das Werkzeug tut. B bzw. Esc verwirft das Angefangene. In die Werkzeugleiste führen B (ohne Angefangenes), ein A ins Leere (beim Ansehen sofort, sonst beim zweiten Mal) oder Tab; wer „Haus“ wählt, landet in der Häuserliste. X oder Entf reißt ab, LB oder Strg+Z nimmt zurück, RB oder Strg+Y holt wieder, LT/RT oder + und − zoomen, der rechte Stick schiebt, die Ziffern 1 bis 5 wählen ein Werkzeug.
+- **Controller und Tastatur:** wie im Echazwerk, über dessen `useSteuerung` (`echazwerk/steuerung.ts`, hier mit eigener Flächenbreite und eigenem A). Steuerkreuz bzw. Pfeiltasten schieben den Zeiger (blauer Pfeil), die Kamera folgt; A bzw. Enter tut, was das Werkzeug tut. B bzw. Esc verwirft das Angefangene. In die Werkzeugleiste führen B (ohne Angefangenes), ein A ins Leere (beim Ansehen sofort, sonst beim zweiten Mal) oder Tab; wer „Haus“ wählt, landet in der Häuserliste. X oder Entf reißt ab, LB oder Strg+Z nimmt zurück, RB oder Strg+Y holt wieder, LT/RT oder + und − zoomen, der rechte Stick schiebt, die Ziffern 1 bis 5 wählen ein Werkzeug, 6 öffnet die Linien.
 - **Steinmetz und Brecher** (2 Kalkstein → 1 Quader, 1 Kalkstein → 1 Schotter) mit eigener Gestalt in `echazwerk/haeuser.ts`: Quaderstapel mit Holzklöpfel unter einem Pultdach, Trichter auf Beinen mit zwei Zahnwalzen und Schotterhaufen.
 - **Böden** aus `aufbau.json`: Gras legt seine Zeichnung über die Landschaftsfarbe, freigelegter Kalkstein und geebnete Erde bekommen Kalk bzw. Lehm, die Plätze unter den Häusern Schotter. Handys und „Sparsam“ behalten den schlichten Boden (`useSchlichterBoden`).
 
 Offen: Einbau in die offene Welt samt Speichern, Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
+
+## Stapelplatz, Lagerhaus und Linien (Verkehr, T3)
+
+Auf der Probe `#/fabrik-gelaende`, ohne Speichern und ohne Kosten für den Betrieb.
+
+- **Zwei Plätze** (`hill.ts`): Der Kern lässt Linien nur zwischen zwei Orten zu. Deshalb gibt es unter dem Hang einen zweiten Bauplatz, den „Talplatz“, als eigenen Ort mit eigenem Grundriss. `works.ts` hält beide in einer Fabrik zusammen; „Zurück“ und „Vor“ gelten in der Reihenfolge der Schritte über beide Plätze. Der Knopf „Talplatz“ bzw. „Hang“ wechselt.
+- **Stapelplatz und Lagerhaus** stehen in der Häuserliste, mit eigener Gestalt (Bretterboden mit Kisten und Wimpel; hohes Haus mit rotem Dach und Kranbalken). Beim Setzen und nach dem Antippen zeigt ein gelber Rahmen, wie weit ihr Träger hilft; bediente Werkstätten sind markiert. Auf der Karte des Lagers steht, was drin ist, und „Nimmt an“ sortiert auf eine Ware.
+- **Linien:** von Lager zu Lager, mit Ware, Fahrzeug (Träger, Esel, Ochsenwagen), Anzahl (1 bis 12) und „Was da ist“. Anlegen aus der Karte eines Lagers oder über „Linien“ (Taste 6), dort auch ändern und entfernen. Die Liste zeigt höchstens mögliche Waren je Minute und in Worten, wo es eng ist.
+- **Fahrzeit:** aus den Höhen entlang der geraden Strecke (`travelTicks`, alle 2 m ein Messpunkt). Der Träger hat in `packages/bahn` keinen eigenen Eintrag; er braucht ein Viertel länger als der Esel.
+- **Verlauf:** Pfeile am Boden. Fahrzeuge werden erst mit T4 gezeichnet.
+- **Offen:** Wege und Straßen, die der Linie folgen; Speichern; Probe mit echtem Gerät und Controller.
 
 ## Bedienung am Handy (27.12.2026)
 

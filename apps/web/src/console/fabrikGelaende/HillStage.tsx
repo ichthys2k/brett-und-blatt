@@ -1,5 +1,5 @@
 /* Bühne der Fabrik im Gelände: Kamera, Zeiger auf dem Hang, Geisterbild und Messwerte. */
-import { BUILDING, BUILDINGS, heightOf } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, heightOf, type BuildingNode } from '@brett-und-blatt/fabrik';
 import { BODEN_GRAS_URL, BODEN_KALK_URL, BODEN_LEHM_URL, BODEN_SCHOTTER_URL, HOLZTRICHTER_URL, TRETRADKRAN_URL } from '@brett-und-blatt/fabrik/modelle';
 import { heightAt } from '@brett-und-blatt/gelaende';
 import { KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
@@ -17,30 +17,40 @@ import type { Bauer } from '../echazwerk/bauer';
 import { ZEIGER } from '../echazwerk/bedienung';
 import { SecondMeter, type Second } from '../abbauProbe/measure';
 import { BED_Y } from './belts';
-import { CORNER, SIDE } from './hill';
+import { HANG, TAL, type Area } from './hill';
 import type { Runner } from './runner';
-import { HillScene } from './scene';
+import { AreaScene, GroundScene } from './scene';
+import { reachOf, type StoreRef } from './works';
 
 /** Ein Finger, der sich weniger bewegt, tippt. */
 const TAP_PX = 10;
 const START = { x: 52, y: 50 } as const;
 
+/** Kamera wie im Echazwerk, dazu der Sprung zum anderen Bauplatz. */
+export type HillGrip = KameraGriff & { gehe: (area: number) => void };
+
 export interface StageProps {
   runner: Runner;
   welt: Welt;
-  bauer: Bauer;
+  /** Je Bauplatz eine Hand; `active` ist der Platz, an dem gerade gearbeitet wird. */
+  bauers: readonly Bauer[];
+  active: number;
+  onArea: (area: number) => void;
   /** Ebnen in der Hand: Antippen macht Platz statt nachzusehen. */
   levelling: boolean;
-  onLevel: (cell: number) => void;
+  onLevel: (area: number, cell: number) => void;
+  /** Antippen beim Ansehen. */
+  onTap: (area: number, cell: number) => void;
+  selected: StoreRef | null;
   /** Controller und Tastatur greifen darüber auf die Kamera. */
-  griff: RefObject<KameraGriff | null>;
+  griff: RefObject<HillGrip | null>;
   /** Mit Controller oder Tasten zeigt ein Pfeil, wo der Zeiger steht. */
   marker: boolean;
-  onMeasure?: ((second: Second & { counts: HillScene['counts'] }) => void) | undefined;
+  onMeasure?: ((second: Second & { counts: AreaScene['counts'] }) => void) | undefined;
 }
 
 export function HillStage(props: StageProps) {
-  const { runner, welt, bauer, onMeasure } = props;
+  const { runner, welt, bauers, onMeasure } = props;
   const [crane, hopper] = useLoader(GLTFLoader, [TRETRADKRAN_URL, HOLZTRICHTER_URL]);
   const { sparsam } = useGrafik();
   const plain = useSchlichterBoden();
@@ -57,39 +67,56 @@ export function HillStage(props: StageProps) {
   const phone = useMemo(() => matchMedia('(pointer: coarse)').matches, []);
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
-  const [scene, setScene] = useState<HillScene | null>(null);
+  const [scene, setScene] = useState<{ ground: GroundScene; areas: AreaScene[] } | null>(null);
   const size = useThree((s) => s.size);
   useEffect(() => {
-    const made = new HillScene(runner.hill, welt, { crane: crane!.scene, hopper: hopper!.scene }, plain ? undefined : textures);
+    const look = plain ? undefined : textures;
+    const made = {
+      ground: new GroundScene(runner.works, welt, look),
+      areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look)),
+    };
     setScene(made);
     return () => {
       setScene(null);
-      made.dispose();
+      made.ground.dispose();
+      for (const area of made.areas) area.dispose();
     };
   }, [runner, welt, crane, hopper, plain, textures]);
 
-  const building = props.levelling || !SCHIEBT.has(bauer.werkzeug.art);
-  useEffect(() => scene?.showGrid(building), [scene, building]);
+  const building = props.levelling || !SCHIEBT.has(bauers[props.active]!.werkzeug.art);
+  useEffect(() => scene?.ground.showGrid(building), [scene, building]);
+
+  // Der Verlauf ändert sich nur beim Umbau einer Linie oder eines Lagers.
+  const { works } = runner;
+  const courses = works.lines().flatMap((l) => (l.from && l.to ? [{ key: `${l.draft.from.area}:${l.from.at}>${l.draft.to.area}:${l.to.at}:${l.route.ware}`, line: l }] : []));
+  const coursesKey = courses.map((c) => c.key).join('|');
+  useEffect(() => {
+    scene?.ground.setLines(courses.map(({ line }) => ({ points: works.course(line.draft.from, line.draft.to).samples.map((p) => ({ x: p.x / 100, z: p.z / 100 })), ware: line.route.ware })));
+  }, [scene, coursesKey]);
 
   const meter = useMemo(() => new SecondMeter(), []);
   useFrame(({ camera, gl }, dt) => {
     if (!scene) return;
     // Die Zahlen von `gl.info` gelten noch dem vorigen Bild.
     const { calls, triangles } = gl.info.render;
-    const tick = runner.frame(dt, scene.near);
+    const tick = runner.frame(dt, scene.areas.map((a) => a.near));
     const start = performance.now();
-    scene.setBuild(runner.hill.bau);
+    scene.ground.update();
     camera.updateMatrixWorld();
-    scene.show(camera as PerspectiveCamera, size.height, tick, runner.run, runner.pulse, most, still);
+    scene.areas.forEach((area, i) => {
+      area.setBuild(runner.works.hills[i]!.bau);
+      area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i]!, runner.pulses[i]!, most / 2, still);
+    });
     const second = meter.add(dt * 1000, runner.compute + performance.now() - start, triangles, calls);
-    if (second) onMeasure?.({ ...second, counts: scene.counts });
+    if (second) onMeasure?.({ ...second, counts: { ...scene.areas[0]!.counts, goods: scene.areas.reduce((n, a) => n + a.counts.goods, 0) } });
   });
 
   return (
     <>
-      <HillCamera runner={runner} building={building} griff={props.griff} />
+      <HillCamera runner={runner} active={props.active} building={building} griff={props.griff} />
       <Pointer {...props} />
-      {scene && <primitive object={scene.root} />}
+      {scene && <primitive object={scene.ground.root} />}
+      {scene?.areas.map((area, i) => <primitive key={i} object={area.root} />)}
       <Rocks runner={runner} />
     </>
   );
@@ -98,29 +125,32 @@ export function HillStage(props: StageProps) {
 /** Felsbrocken am Rand des Vorkommens, damit man es von weitem findet. */
 function Rocks({ runner }: { runner: Runner }) {
   const placements = useMemo(() => {
-    const { field } = runner.hill;
+    const { field } = runner.works.hills[0]!;
     return [[37.5, 21, 4.6], [39, 25.5, 3.2], [63.5, 22, 4.2], [64.5, 27, 5], [48, 19.4, 3.6], [57, 18.8, 4.8]].map(([x, y, scale], i): KenneyPlacement => ({
-      kit: 'survival-kit', model: 'resource-stone-large', pos: [CORNER.x + x!, heightAt(field, CORNER.x + x!, CORNER.z + y!) - 0.1, CORNER.z + y!], rotY: i * 73, scale: scale!,
+      kit: 'survival-kit', model: 'resource-stone-large', pos: [HANG.corner.x + x!, heightAt(field, HANG.corner.x + x!, HANG.corner.z + y!) - 0.1, HANG.corner.z + y!], rotY: i * 73, scale: scale!,
     }));
   }, [runner]);
   return <KenneyParts placements={placements} />;
 }
 
 /** Schiebt, dreht und zoomt wie im Echazwerk; der Blickpunkt liegt immer auf dem Hang. */
-function HillCamera({ runner, building, griff }: { runner: Runner; building: boolean; griff: StageProps['griff'] }) {
+function HillCamera({ runner, active, building, griff }: { runner: Runner; active: number; building: boolean; griff: StageProps['griff'] }) {
   const { camera, gl } = useThree();
   const controls = useRef<MapControls | null>(null);
   /** Punkt, der im Bild bleiben soll, und Ausschlag des rechten Sticks. */
   const followed = useRef<Vector3 | null>(null);
   const stick = useRef({ x: 0, y: 0 });
-  const { field } = runner.hill;
+  const { field } = runner.works;
+  /** Der Bauplatz, in dessen Feldern Zeiger und Kamera rechnen. */
+  const area = useRef<Area>(HANG);
+  area.current = runner.works.hills[active]!.area;
   useEffect(() => {
     const cam = camera as PerspectiveCamera;
     const tall = cam.aspect < 1;
     const c = new MapControls(cam, gl.domElement);
     const look = (x: number, y: number, away: number, tilt: number, turn: number): void => {
       const [t, r] = [MathUtils.degToRad(tilt), MathUtils.degToRad(turn)];
-      c.target.set(CORNER.x + x, heightAt(field, CORNER.x + x, CORNER.z + y), CORNER.z + y);
+      c.target.set(HANG.corner.x + x, heightAt(field, HANG.corner.x + x, HANG.corner.z + y), HANG.corner.z + y);
       cam.position.set(Math.sin(r) * Math.cos(t), Math.sin(t), Math.cos(r) * Math.cos(t)).multiplyScalar(away).add(c.target);
       c.update();
     };
@@ -131,6 +161,7 @@ function HillCamera({ runner, building, griff }: { runner: Runner; building: boo
     c.minPolarAngle = MathUtils.degToRad(12);
     c.maxPolarAngle = MathUtils.degToRad(74);
     look(START.x, START.y, tall ? 58 : 46, tall ? 44 : 36, -28);
+    const [away, tilt] = [tall ? 58 : 46, tall ? 44 : 36];
     controls.current = c;
     // Wer selbst schiebt, dem folgt die Kamera nicht mehr.
     const own = (): void => void (followed.current = null);
@@ -142,9 +173,17 @@ function HillCamera({ runner, building, griff }: { runner: Runner; building: boo
       },
       // Am Hang gibt es keinen Bahnhof.
       bahnhof: () => {},
-      mitte: () => [c.target.x - CORNER.x, c.target.z - CORNER.z],
+      mitte: () => [c.target.x - area.current.corner.x, c.target.z - area.current.corner.z],
       viertel: () => Math.round(c.getAzimuthalAngle() / (Math.PI / 2)),
-      folge: (x, y) => void (followed.current = new Vector3(CORNER.x + x, heightAt(field, CORNER.x + x, CORNER.z + y), CORNER.z + y)),
+      folge: (x, y) => {
+        const { corner } = area.current;
+        followed.current = new Vector3(corner.x + x, heightAt(field, corner.x + x, corner.z + y), corner.z + y);
+      },
+      gehe: (to) => {
+        followed.current = null;
+        const goal = to === 0 ? { x: HANG.corner.x + START.x, z: HANG.corner.z + START.y } : { x: TAL.corner.x + TAL.side / 2, z: TAL.corner.z + TAL.side / 2 };
+        look(goal.x - HANG.corner.x, goal.z - HANG.corner.z, away, tilt, -28);
+      },
       schiebe: (x, y) => {
         stick.current = { x, y };
         if (x || y) followed.current = null;
@@ -192,8 +231,9 @@ function HillCamera({ runner, building, griff }: { runner: Runner; building: boo
       }
     }
     c.update();
-    const [x, z] = [MathUtils.clamp(c.target.x, CORNER.x, CORNER.x + SIDE), MathUtils.clamp(c.target.z, CORNER.z, CORNER.z + SIDE)];
-    const by = new Vector3(x, heightAt(field, x, z), z).sub(c.target);
+    const [x, z] = (['x', 'z'] as const).map((k) =>
+      MathUtils.clamp(c.target[k], Math.min(HANG.corner[k], TAL.corner[k]), Math.max(HANG.corner[k] + HANG.side, TAL.corner[k] + TAL.side)));
+    const by = new Vector3(x!, heightAt(field, x!, z!), z!).sub(c.target);
     c.target.add(by);
     camera.position.add(by);
     // Nie durch einen Hang hindurch.
@@ -229,11 +269,12 @@ export function hitGround(field: Parameters<typeof heightAt>[0], from: Vector3, 
 }
 
 /** Finger und Maus auf dem Hang, dazu das Geisterbild. */
-function Pointer({ runner, bauer, levelling, onLevel, marker }: StageProps) {
+function Pointer(props: StageProps) {
+  const { runner, bauers, active, marker, selected } = props;
   const { camera, gl } = useThree();
   const ghost = useRef<InstancedMesh>(null);
-  const latest = useRef({ levelling, onLevel });
-  latest.current = { levelling, onLevel };
+  const latest = useRef(props);
+  latest.current = props;
   useEffect(() => {
     const el = gl.domElement;
     const ray = new Raycaster();
@@ -241,62 +282,93 @@ function Pointer({ runner, bauer, levelling, onLevel, marker }: StageProps) {
     let leads: number | null = null;
     let from: [number, number] = [0, 0];
     let moved = false;
-    const spot = (e: PointerEvent, inside = false): { x: number; y: number; cell: number } | null => {
+    /** Die Hand, mit der gerade gearbeitet wird; beim Drücken auf den anderen Platz wechselt sie. */
+    let at = latest.current.active;
+    const hand = (): Bauer => latest.current.bauers[at]!;
+    const go = (area: number): void => {
+      if (area === at) return;
+      at = area;
+      latest.current.onArea(area);
+    };
+    const hitAt = (e: PointerEvent): Vector3 | null => {
       const r = el.getBoundingClientRect();
       ray.setFromCamera(new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
-      const hit = hitGround(runner.hill.field, ray.ray.origin, ray.ray.direction);
-      if (!hit) return null;
-      let [x, y] = [hit.x - CORNER.x, hit.z - CORNER.z];
-      if (!inside && (x < 0 || y < 0 || x >= SIDE || y >= SIDE)) return null;
-      [x, y] = [MathUtils.clamp(x, 0, SIDE - 0.01), MathUtils.clamp(y, 0, SIDE - 0.01)];
-      return { x, y, cell: Math.floor(y) * SIDE + Math.floor(x) };
+      return hitGround(runner.works.field, ray.ray.origin, ray.ray.direction);
     };
-    const pans = (): boolean => latest.current.levelling || SCHIEBT.has(bauer.werkzeug.art);
+    /** Feld unter dem Finger. Ohne `inside` auf irgendeinem Platz, sonst auf den jetzigen begrenzt. */
+    const spot = (e: PointerEvent, inside = false): { area: number; x: number; y: number; cell: number } | null => {
+      const hit = hitAt(e);
+      if (!hit) return null;
+      for (const [area, { area: { corner, side } }] of runner.works.hills.entries()) {
+        if (inside && area !== at) continue;
+        let [x, y] = [hit.x - corner.x, hit.z - corner.z];
+        if (!inside && (x < 0 || y < 0 || x >= side || y >= side)) continue;
+        [x, y] = [MathUtils.clamp(x, 0, side - 0.01), MathUtils.clamp(y, 0, side - 0.01)];
+        return { area, x, y, cell: Math.floor(y) * side + Math.floor(x) };
+      }
+      return null;
+    };
+    const pans = (): boolean => latest.current.levelling || SCHIEBT.has(hand().werkzeug.art);
     const tap = (cell: number): void => {
-      if (latest.current.levelling) latest.current.onLevel(cell);
-      else bauer.melde(runner.hill.explain(cell));
+      if (latest.current.levelling) latest.current.onLevel(at, cell);
+      else latest.current.onTap(at, cell);
     };
     const down = (e: PointerEvent): void => {
       if (e.pointerType === 'touch') fingers.add(e.pointerId);
       if (fingers.size > 1) {
-        bauer.merkeZweiFinger();
-        if (leads !== null) bauer.brich();
+        hand().merkeZweiFinger();
+        if (leads !== null) hand().brich();
         leads = null;
         return;
       }
+      at = latest.current.active;
       const s = e.button === 0 ? spot(e) : null;
       if (!s) return;
+      // Beim Ansehen wechselt erst das Antippen den Platz, nicht schon das Schieben.
+      if (!pans()) go(s.area);
       leads = e.pointerId;
       from = [e.clientX, e.clientY];
       moved = false;
-      if (!pans()) bauer.druecke(s.cell);
+      if (!pans()) hand().druecke(s.cell);
     };
     const move = (e: PointerEvent): void => {
       if (leads === null) {
-        if (e.pointerType === 'mouse' && e.buttons === 0 && e.target === el) bauer.setzeZeiger(spot(e)?.cell ?? null);
+        if (e.pointerType === 'mouse' && e.buttons === 0 && e.target === el) {
+          at = latest.current.active;
+          const s = spot(e);
+          if (s && !pans()) go(s.area);
+          hand().setzeZeiger(s && s.area === at ? s.cell : null);
+        }
         return;
       }
       if (e.pointerId !== leads) return;
       if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) > TAP_PX) moved = true;
       if (!moved || pans()) return;
       const s = spot(e, true);
-      if (s) bauer.ziehe(s.cell, s.x, s.y);
+      if (s) hand().ziehe(s.cell, s.x, s.y);
     };
     const up = (e: PointerEvent): void => {
       fingers.delete(e.pointerId);
       if (e.pointerId !== leads) return;
       leads = null;
+      if (pans()) {
+        const s = moved ? null : spot(e);
+        if (s) {
+          go(s.area);
+          tap(s.cell);
+        }
+        return;
+      }
       const s = spot(e, true);
-      if (!s) return void bauer.brich();
-      if (!pans()) bauer.lasseLos(s.cell);
-      else if (!moved) tap(s.cell);
-      if (e.pointerType === 'touch') bauer.setzeZeiger(null);
+      if (!s) return void hand().brich();
+      hand().lasseLos(s.cell);
+      if (e.pointerType === 'touch') hand().setzeZeiger(null);
     };
     const cancel = (e: PointerEvent): void => {
       fingers.delete(e.pointerId);
       if (e.pointerId !== leads) return;
       leads = null;
-      bauer.brich();
+      hand().brich();
     };
     el.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
@@ -308,14 +380,14 @@ function Pointer({ runner, bauer, levelling, onLevel, marker }: StageProps) {
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
     };
-  }, [camera, gl, bauer, runner]);
+  }, [camera, gl, runner]);
 
-  const [form, stuff] = useMemo(() => [new BoxGeometry(0.92, 1, 0.92).translate(0, 0.5, 0), new MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false })], []);
+  const [form, stuff] = useMemo(() => [new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false })], []);
   useEffect(() => () => {
     form.dispose();
     stuff.dispose();
   }, [form, stuff]);
-  const drawn = useRef(-1);
+  const drawn = useRef('');
   const pin = useMemo(() => {
     const made = new Mesh(new ConeGeometry(0.45, 1.1, 4).rotateX(Math.PI), new MeshBasicMaterial({ color: '#21d4fd' }));
     made.visible = false;
@@ -326,37 +398,69 @@ function Pointer({ runner, bauer, levelling, onLevel, marker }: StageProps) {
     pin.material.dispose();
   }, [pin]);
   useFrame(() => {
+    const bauer = bauers[active]!;
+    const hill = runner.works.hills[active]!;
     const at = bauer.zeiger;
     pin.visible = marker && at !== null;
     // Über den Häusern, damit man ihn auch dahinter sieht.
-    if (at !== null) pin.position.set(CORNER.x + (at % SIDE) + 0.5, heightOf(runner.hill.site, at) / 100 + 4, CORNER.z + Math.floor(at / SIDE) + 0.5);
+    if (at !== null) {
+      const { corner, side } = hill.area;
+      pin.position.set(corner.x + (at % side) + 0.5, heightOf(hill.site, at) / 100 + 4, corner.z + Math.floor(at / side) + 0.5);
+    }
     const mesh = ghost.current;
-    if (!mesh || drawn.current === bauer.stand) return;
-    drawn.current = bauer.stand;
-    const { hill } = runner;
+    // `runner.version` steigt auch mit jedem Puls; so wandern die Marken über den bedienten Häusern mit.
+    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}`;
+    if (!mesh || drawn.current === key) return;
+    drawn.current = key;
     const m = new Matrix4();
     let n = 0;
-    const box = (cell: number, bottom: number, tall: number, color: string): void => {
+    /** Ein Kästchen über dem Feld (x, y) eines Platzes, `dx` und `dz` verschieben es im Feld. */
+    const box = (area: number, cell: number, bottom: number, tall: number, color: string, wide = 0.92, deep = 0.92, dx = 0, dz = 0): void => {
       if (n >= MAX_GHOST) return;
-      mesh.setMatrixAt(n, m.makeScale(1, tall, 1).setPosition((cell % SIDE) + 0.5, bottom, Math.floor(cell / SIDE) + 0.5));
+      const { corner, side } = runner.works.hills[area]!.area;
+      mesh.setMatrixAt(n, m.makeScale(wide, tall, deep).setPosition(corner.x + (cell % side) + 0.5 + dx, bottom, corner.z + Math.floor(cell / side) + 0.5 + dz));
       mesh.setColorAt(n++, new Color(color));
     };
+    const ground = (area: number, cell: number): number => heightOf(runner.works.hills[area]!.site, cell) / 100 + BED_Y;
+    /** So weit reicht der Träger: ein Rahmen am Boden, dazu eine Marke über jeder bedienten Werkstatt. */
+    const reach = (area: number, cellAt: number, width: number, height: number, far: number, served: readonly BuildingNode[]): void => {
+      const { side } = runner.works.hills[area]!.area;
+      const [x, y] = [cellAt % side, Math.floor(cellAt / side)];
+      const [x0, y0, x1, y1] = [Math.max(0, x - far - 1), Math.max(0, y - far - 1), Math.min(side - 1, x + width + far), Math.min(side - 1, y + height + far)];
+      const edge = (cx: number, cy: number, w: number, d: number, dx: number, dz: number): void => box(area, cy * side + cx, ground(area, cy * side + cx), 0.14, '#ffe14d', w, d, dx, dz);
+      for (let cx = x0; cx <= x1; cx++) {
+        edge(cx, y0, 1, 0.24, 0, -0.38);
+        edge(cx, y1, 1, 0.24, 0, 0.38);
+      }
+      for (let cy = y0; cy <= y1; cy++) {
+        edge(x0, cy, 0.24, 1, -0.38, 0);
+        edge(x1, cy, 0.24, 1, 0.38, 0);
+      }
+      for (const b of served) box(area, b.at, ground(area, b.at) + 2.6, 0.45, '#ffe14d', 0.6, 0.6, (b.type.width - 1) / 2, (b.type.height - 1) / 2);
+    };
     const { bahn, haeuser, falsch, weg, anfang, zeiger } = bauer.vorschau;
-    const on = (cell: number): number => heightOf(hill.site, cell) / 100 + BED_Y;
-    for (const c of bahn) box(c.at, on(c.at) + (c.bridge ? 0.5 : 0), 0.18, '#35d07f');
-    for (const cell of falsch) box(cell, on(cell), 0.2, '#ff4b3a');
-    for (const cell of weg) box(cell, on(cell), 0.3, '#ff9a2e');
-    if (anfang !== null) box(anfang, on(anfang), 0.35, '#ffe14d');
+    for (const c of bahn) box(active, c.at, ground(active, c.at) + (c.bridge ? 0.5 : 0), 0.18, '#35d07f');
+    for (const cell of falsch) box(active, cell, ground(active, cell), 0.2, '#ff4b3a');
+    for (const cell of weg) box(active, cell, ground(active, cell), 0.3, '#ff9a2e');
+    if (anfang !== null) box(active, anfang, ground(active, anfang), 0.35, '#ffe14d');
+    const { side } = hill.area;
     for (const h of haeuser) {
       const place = h.geht && zeiger !== null && bauer.werkzeug.art === 'haus' ? hill.foresee(h.type, zeiger, bauer.werkzeug.ware) : null;
       const good = h.geht && typeof place !== 'string';
       const { width, height } = BUILDINGS[h.type]!;
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-        const cell = h.at + y * SIDE + x;
-        box(cell, place && typeof place !== 'string' ? place.level / 100 : on(cell), h.type === BUILDING.quarry ? 2.4 : 1.5, good ? '#35d07f' : '#ff4b3a');
+        const cell = h.at + y * side + x;
+        box(active, cell, place && typeof place !== 'string' ? place.level / 100 : ground(active, cell), h.type === BUILDING.quarry || h.type === BUILDING.warehouse ? 2.4 : h.type === BUILDING['stack-yard'] ? 0.8 : 1.5, good ? '#35d07f' : '#ff4b3a');
+      }
+      const far = reachOf(h.type);
+      if (far !== undefined && h.at % side <= side - width) {
+        const near = [...hill.site.buildings.values()].filter((b) => b.type.kind === 'machine' && gap(b.at, b.type, h.at, BUILDINGS[h.type]!, side) <= far);
+        reach(active, h.at, width, height, far, near);
       }
     }
-    if (zeiger !== null && haeuser.length === 0) box(zeiger, on(zeiger), 0.08, '#ffe14d');
+    const store = selected ? runner.works.store(selected) : null;
+    if (selected && store?.type.reach !== undefined) reach(selected.area, store.at, store.type.width, store.type.height, store.type.reach, store.near);
+    if (zeiger !== null && haeuser.length === 0) box(active, zeiger, ground(active, zeiger), 0.08, '#ffe14d');
     mesh.count = n;
     mesh.visible = n > 0;
     mesh.instanceMatrix.needsUpdate = true;
@@ -364,10 +468,16 @@ function Pointer({ runner, bauer, levelling, onLevel, marker }: StageProps) {
   });
   return (
     <>
-      <instancedMesh ref={ghost} args={[form, stuff, MAX_GHOST]} position={[CORNER.x, 0, CORNER.z]} frustumCulled={false} visible={false} />
+      <instancedMesh ref={ghost} args={[form, stuff, MAX_GHOST]} frustumCulled={false} visible={false} />
       <primitive object={pin} />
     </>
   );
 }
 
-const MAX_GHOST = 600;
+/** Freie Felder zwischen zwei Häusern, wie der Kern sie für den Träger zählt. */
+function gap(a: number, sizeA: { width: number; height: number }, b: number, sizeB: { width: number; height: number }, side: number): number {
+  const one = (from: number, size: number, other: number, width: number): number => Math.max(other - (from + size), from - (other + width), 0);
+  return Math.max(one(a % side, sizeA.width, b % side, sizeB.width), one(Math.floor(a / side), sizeA.height, Math.floor(b / side), sizeB.height));
+}
+
+const MAX_GHOST = 900;
