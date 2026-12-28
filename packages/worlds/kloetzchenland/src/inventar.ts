@@ -1,3 +1,4 @@
+import { initialSlots, parseSlots, type SlotLayout } from '@brett-und-blatt/hud/light';
 import { inventoryWritable, loadWorldInventory, onInventoryBookChange, saveWorldInventory } from '@brett-und-blatt/hud/store';
 import { KLOETZCHEN_HUD, isSurvivalItem, isSword } from './hud';
 import { VITALS_KEY, freshVitals, parseVitals, serializeVitals, type Vitals } from './mut';
@@ -158,5 +159,32 @@ export function saveVitals(v: Vitals): void {
     window.localStorage.setItem(VITALS_KEY, serializeVitals(v));
   } catch {
     // Speicher gesperrt: gilt bis zum Neuladen
+  }
+}
+
+/**
+ * Aufteilung des Beutels auf echte Plätze (Leiste und Beutel, Stapel wie in Minecraft), je Gerät. Der Bestand bleibt im
+ * Inventarbuch des Passes; fehlt diese Aufteilung, entsteht sie neu aus der alten Leistenbelegung (die bleibt liegen, damit
+ * eine ältere Fassung weiterläuft).
+ */
+export const PLAETZE_KEY = 'brett-und-blatt:kloetzchenland:plaetze';
+
+export function loadPlaetze(beutel: Beutel, ueberleben = false): SlotLayout {
+  try {
+    const stored = parseSlots(window.localStorage.getItem(PLAETZE_KEY), KLOETZCHEN_HUD.items);
+    if (stored) return stored;
+  } catch {
+    // Speicher gesperrt: neu aufteilen
+  }
+  return initialSlots(loadLeiste(ueberleben), beutel, KLOETZCHEN_HUD.items);
+}
+
+export function savePlaetze(slots: SlotLayout): void {
+  // Ein Gast zeichnet nichts auf (#558).
+  if (!inventoryWritable()) return;
+  try {
+    window.localStorage.setItem(PLAETZE_KEY, JSON.stringify(slots));
+  } catch {
+    // Speicher gesperrt: die Aufteilung gilt bis zum Neuladen
   }
 }

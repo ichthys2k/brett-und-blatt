@@ -10,10 +10,11 @@ import { durationOf, foldSteps, inputLimit, needOf, outputLimit, yieldOf } from 
 import { pop, push, schedule, slotOf, wake } from './site';
 import type { BuildingNode, Loop, MachineStatus, Node, Site, Strand } from './site';
 import type { Tick } from './types';
+import { usedByLine } from './lines';
 import { visitTraffic } from './traffic';
 
 /** Bei jeder Änderung der Rechenregeln erhöhen. */
-export const KERNEL_VERSION = 6;
+export const KERNEL_VERSION = 7;
 
 /** Rechnet den Ort allein bis einschließlich `to`. Ankünfte bis dahin müssen schon im `inbox` liegen. */
 export function advanceSite(site: Site, to: Tick): void {
@@ -248,6 +249,8 @@ function visitMachine(site: Site, b: BuildingNode): void {
   }
   updateStatus(site, b);
   if (b.output.some((n) => n > 0)) scheduleOuts(site, b);
+  // Ein Halteplatz in der Nähe hat vielleicht etwas zu tragen.
+  if (b.near.length > 0) wake(site, site.traffic);
 }
 
 function canStart(b: BuildingNode): boolean {
@@ -277,6 +280,7 @@ function visitStore(site: Site, b: BuildingNode): void {
     if (!giveRound(site, b, next) && !taken) break;
   }
   if (content > 0) scheduleOuts(site, b);
+  if (b.type.reach !== undefined || usedByLine(site, b.id)) wake(site, site.traffic);
 }
 
 /**

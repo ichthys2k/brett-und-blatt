@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 6;
+export const CATALOG_VERSION = 7;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -104,6 +104,10 @@ const BUILDING_LIST = [
   ['sleeper-works', 'Schwellenwerk', 'machine', amounts({ brick: 30, beam: 10, 'iron-gear': 4 })],
   ['scaffold-works', 'Gerüstbau', 'machine', amounts({ brick: 30, beam: 10, 'iron-gear': 2 })],
   ['belt-maker', 'Riemenmacher', 'machine', amounts({ brick: 30, beam: 10, 'iron-gear': 4 })],
+  // Halteplätze der Linien (T1): Lager, deren Träger die Werkstätten in der Nähe bedienen.
+  ['stack-yard', 'Stapelplatz', 'store', amounts({ board: 10, limestone: 10 })],
+  ['warehouse', 'Lagerhaus', 'store', amounts({ board: 20, ashlar: 10 })],
+  ['landing', 'Anleger', 'store', amounts({ board: 20, ashlar: 10 })],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
@@ -124,12 +128,19 @@ const TERRAIN: readonly BuildingKind[] = ['drive', 'rod', 'channel', 'pond'];
 /** Ab diesem Eintrag gehört alles zum Gelände (Techbaum). Neues für die Stufen ohne Gelände braucht eine eigene Regel. */
 const FIRST_TREE_BUILDING = BUILDING_LIST.findIndex(([key]) => key === 'quarry');
 
+/** Lagergröße, Reichweite in Feldern und Takte je Trägergang. Startwerte. */
+const STOPS: Partial<Record<BuildingKey, { capacity: number; reach: number; period: number }>> = {
+  'stack-yard': { capacity: 100, reach: 3, period: 20 },
+  warehouse: { capacity: 400, reach: 5, period: 10 },
+  landing: { capacity: 200, reach: 3, period: 10 },
+};
+
 export const BUILDINGS: readonly BuildingType[] = BUILDING_LIST.map((entry, id) => {
   const [key, name, kind] = entry;
   const { size = SIZES[kind], ...drive } = DRIVES[key] ?? {};
   return {
     id, key, name, kind, width: size, height: size, cost: entry[3] ?? [],
-    ...(kind === 'store' ? { capacity: 100 } : {}),
+    ...(kind === 'store' ? (STOPS[key] ?? { capacity: 100 }) : {}),
     // Der Werkhof reicht Waren ohne Bahn weiter. Mehr davon würden das Bahnenlegen aushebeln.
     ...(kind === 'yard' ? { maxPerSite: 4 } : {}),
     ...('source' in drive ? { drive } : {}),

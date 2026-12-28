@@ -237,14 +237,17 @@ export function timetableOf(factory: Factory): Timetable {
   for (const site of factory.sites) {
     for (const route of site.routes.values()) {
       const mine = (m: TrainMessage): boolean => m.owner === site.id && m.route === route.id;
-      const out = factory.sites.flatMap((s) => s.inbox).find((m) => mine(m));
-      const unloading = factory.sites.flatMap((s) => s.waiting).find((m) => mine(m));
-      const phase = out ? (out.kind === 'cargo' ? 'out' : 'back') : unloading ? 'unload' : 'dock';
-      entries.push({
+      const travelling = factory.sites.flatMap((s) => s.inbox).filter(mine);
+      const unloading = factory.sites.flatMap((s) => s.waiting).filter(mine);
+      const back = route.backTicks ?? route.travelTicks;
+      const add = (phase: TimetableEntry['phase'], since: number, load: number): void => void entries.push({
         from: site.id, to: route.to, ware: WARES[route.ware]!.name, capacity: route.capacity, travel: route.travelTicks,
-        round: route.round || 2 * route.travelTicks, phase,
-        since: out?.depart ?? unloading?.arrive ?? site.tick, load: out?.load ?? unloading?.load ?? 0,
+        ...(back !== route.travelTicks ? { back } : {}), round: route.round || route.travelTicks + back, phase, since, load,
       });
+      // Ein Eintrag je Fahrzeug: erst die fahrenden, dann die beim Entladen, dann die zu Hause.
+      for (const m of travelling) add(m.kind === 'cargo' ? 'out' : 'back', m.depart, m.load);
+      for (const m of unloading) add('unload', m.arrive, m.load);
+      for (let i = 0; i < route.docked; i++) add('dock', site.tick, 0);
     }
   }
   return { format: 1, ticksPerSecond: TICKS_PER_SECOND, tick: Math.min(...factory.sites.map((s) => s.tick)), entries };

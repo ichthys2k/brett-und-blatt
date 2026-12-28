@@ -86,6 +86,10 @@ export interface BuildingType {
   cost: readonly Amount[];
   /** Nur Lager: Zahl der Waren, die hineinpassen. */
   capacity?: number;
+  /** Nur Halteplätze: So viele freie Felder dürfen zwischen ihm und einer Werkstatt liegen, die er bedient (`stops.ts`). */
+  reach?: number;
+  /** Nur Halteplätze: Alle so viele Takte trägt der Träger eine Ware. Teiler von 20. */
+  period?: Tick;
   maxPerSite?: number;
   /** Nur Antriebe. */
   drive?: DriveSpec;
@@ -134,7 +138,10 @@ export interface SiteSpec {
   charged: boolean;
 }
 
-/** Verbindung von einem Ort zu einem anderen, mit genau einem Wagen, Zug oder Boot. */
+/**
+ * Linie von einem Ort zu einem anderen (`lines.ts`). Ohne die Angaben ab `vehicles` ist es eine einfache Verbindung:
+ * ein Wagen, vom Bestand zum Bestand, hin so lang wie zurück, Abfahrt nur voll.
+ */
 export interface RouteSpec {
   to: SiteId;
   ware: WareId;
@@ -142,6 +149,18 @@ export interface RouteSpec {
   capacity: number;
   /** Einfache Fahrt, mindestens `MIN_TRAVEL_TICKS`. */
   travelTicks: number;
+  /** Fahrzeuge der Linie, 1 bis `MAX_VEHICLES`. Sie fahren gleichmäßig verteilt ab. */
+  vehicles?: number;
+  /** Rückfahrt, ohne Angabe wie die Hinfahrt. Mindestens `MIN_TRAVEL_TICKS`. */
+  backTicks?: number;
+  /** „Was da ist“: Abfahrt schon ab einer Ware. */
+  partial?: true;
+  /** Halteplatz oder Lager am eigenen Ort, aus dem geladen wird, statt aus dem Bestand. */
+  from?: number;
+  /** Halteplatz oder Lager am Zielort, in das entladen wird, statt in den Bestand. */
+  stop?: number;
+  /** Nur fürs Bild: welches Fahrzeug fährt (`VEHICLE_LOADS`). */
+  vehicle?: number;
 }
 
 /** Alles, was zwischen zwei Orten geschieht. `cargo` fährt hin, `return` leer zurück. */
@@ -156,4 +175,8 @@ export interface TrainMessage {
   load: number;
   depart: Tick;
   arrive: Tick;
+  /** Rückfahrt, wenn sie nicht so lang ist wie die Hinfahrt. */
+  back?: Tick;
+  /** Lager am Zielort, in das entladen wird. */
+  stop?: number;
 }

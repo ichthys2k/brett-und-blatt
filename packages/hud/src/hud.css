@@ -700,6 +700,65 @@
   }
 }
 
+/* Echte Plätze (Beutel und Leiste wie in Minecraft): neun Spalten, die Lage bleibt. */
+.hud-grid.hud-grid-slots {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 3px;
+  margin-inline: auto;
+  width: 100%;
+  /* Flache Bildschirme (Handy quer): vier Reihen müssen übereinander passen. */
+  max-width: min(34em, max(420px, calc((100dvh - 170px) * 2.1)));
+}
+
+/* Schmal (Handy hoch): sechs statt neun Spalten, damit jeder Platz mindestens 44 px misst. */
+@media (max-width: 520px) {
+  .hud-grid.hud-grid-slots {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Mit echten Plätzen braucht der Beutel die Breite: Basteln daneben erst auf breiten Bildschirmen, sonst als eigene Seite. */
+
+@media (min-width: 720px) and (max-width: 1099px) {
+  .hud-window-slots.hud-window-craft .hud-pages {
+    display: flex;
+  }
+
+  .hud-window-slots.hud-window-craft .hud-columns,
+  .hud-window-slots.hud-window-craft .hud-columns[data-hud-page] {
+    display: flex;
+  }
+
+  .hud-window-slots.hud-window-craft .hud-columns[data-hud-page='main'] .hud-column-side,
+  .hud-window-slots.hud-window-craft .hud-columns[data-hud-page='side'] .hud-column-main {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .hud-window-slots.hud-window-craft .hud-columns,
+  .hud-window-slots.hud-window-craft .hud-columns[data-hud-page] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+
+.hud-grid-slots .hud-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 2px;
+}
+
+.hud-grid-slots .hud-cell-dim {
+  opacity: 0.3;
+}
+
+.hud-grid-slots .hud-cell-selected {
+  outline: 3px solid currentColor;
+  outline-offset: -3px;
+}
+
 .hud-grid-empty {
   padding: var(--kns-u, 8px) 0;
 }
