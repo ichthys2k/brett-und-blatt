@@ -83,12 +83,16 @@ export function isLeisteItem(item: string, ueberleben = false): item is ItemKey 
 /** Grundbelegung aus der HudSpec (`KLOETZCHEN_HUD.hotbars[0]`). */
 export const DEFAULT_LEISTE: readonly ItemKey[] = (KLOETZCHEN_HUD.hotbars[0]?.slots ?? []).flatMap((s) => (s?.kind === 'item' && isLeisteItem(s.item) ? [s.item] : []));
 
+/** Belegung der neun Plätze; `null` ist ein leerer Platz. */
+export type Leiste = readonly (ItemKey | null)[];
+
 /** Liest eine gespeicherte Belegung; Unbekanntes, Doppeltes und falsche Längen fallen auf die Grundbelegung zurück. */
-export function parseLeiste(raw: string | null, ueberleben = false): ItemKey[] {
+export function parseLeiste(raw: string | null, ueberleben = false): (ItemKey | null)[] {
   try {
     const list = raw ? (JSON.parse(raw) as unknown) : null;
-    if (Array.isArray(list) && list.length === DEFAULT_LEISTE.length && list.every((x) => typeof x === 'string' && isLeisteItem(x, ueberleben)) && new Set(list).size === list.length) {
-      return list as ItemKey[];
+    if (Array.isArray(list) && list.length === DEFAULT_LEISTE.length && list.every((x) => x === null || (typeof x === 'string' && isLeisteItem(x, ueberleben)))) {
+      const filled = list.filter((x) => x !== null);
+      if (new Set(filled).size === filled.length) return list as (ItemKey | null)[];
     }
   } catch {
     // kaputter Stand: Grundbelegung
@@ -97,7 +101,7 @@ export function parseLeiste(raw: string | null, ueberleben = false): ItemKey[] {
 }
 
 /** Legt `item` auf Platz `index`; liegt es schon woanders, tauschen die beiden Plätze (nichts doppelt, nichts geht verloren). */
-export function assignLeiste(leiste: readonly ItemKey[], index: number, item: ItemKey): ItemKey[] {
+export function assignLeiste(leiste: Leiste, index: number, item: ItemKey): (ItemKey | null)[] {
   const next = [...leiste];
   if (index < 0 || index >= next.length) return next;
   const old = next.indexOf(item);
@@ -106,10 +110,23 @@ export function assignLeiste(leiste: readonly ItemKey[], index: number, item: It
   return next;
 }
 
+/** Tauscht zwei Plätze, auch mit einem leeren. */
+export function swapLeiste(leiste: Leiste, a: number, b: number): (ItemKey | null)[] {
+  const next = [...leiste];
+  if (a < 0 || b < 0 || a >= next.length || b >= next.length) return next;
+  [next[a], next[b]] = [next[b]!, next[a]!];
+  return next;
+}
+
+/** Leert einen Platz; der Gegenstand bleibt im Beutel. */
+export function clearLeiste(leiste: Leiste, index: number): (ItemKey | null)[] {
+  return leiste.map((item, i) => (i === index ? null : item));
+}
+
 /** Im Überlebensmodus eine eigene Belegung, damit die gewohnte (nur Blöcke) unberührt bleibt; anfangs gleicht sie ihr. */
 export const LEISTE_KEY_UEBERLEBEN = `${LEISTE_KEY}-ueberleben`;
 
-export function loadLeiste(ueberleben = false): ItemKey[] {
+export function loadLeiste(ueberleben = false): (ItemKey | null)[] {
   try {
     const own = ueberleben ? window.localStorage.getItem(LEISTE_KEY_UEBERLEBEN) : null;
     return own ? parseLeiste(own, true) : parseLeiste(window.localStorage.getItem(LEISTE_KEY));
@@ -118,7 +135,7 @@ export function loadLeiste(ueberleben = false): ItemKey[] {
   }
 }
 
-export function saveLeiste(leiste: readonly ItemKey[], ueberleben = false): void {
+export function saveLeiste(leiste: Leiste, ueberleben = false): void {
   try {
     window.localStorage.setItem(ueberleben ? LEISTE_KEY_UEBERLEBEN : LEISTE_KEY, JSON.stringify(leiste));
   } catch {

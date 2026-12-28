@@ -25,6 +25,16 @@ Brett & Blatt hat eine zweite Oberfläche für Controller, Handhelds und Fernseh
 5. In den Eigenschaften unter **Controller** für diesen Eintrag die Vorlage **„Gamepad“** wählen. Sonst schickt das Deck Maus- und Tastatureingaben statt Controller-Tasten, und die Konsole erkennt keinen Controller.
 6. Zurück in den Spielmodus wechseln und den Eintrag starten.
 
+### Im Desktop-Modus bleiben
+
+Der Desktop-Modus schickt von sich aus **keine Controller-Tasten**: Steam ahmt dort Maus und Tastatur nach (rechtes Touchpad = Maus, Steuerkreuz = Pfeiltasten, A = Enter, B = Esc). Deshalb springt in 3D-Welten die Maus heraus (B = Esc gibt sie frei), und A springt nicht, sondern baut ab. Abhilfe:
+
+1. Den Browser wie oben als Nicht-Steam-Spiel eintragen, Controller-Vorlage „Gamepad“ wählen und **aus der Steam-Bibliothek starten**, nicht über das KDE-Menü.
+2. Prüfen unter **Einstellungen → Bedienung → Controller-Test**: Dort muss ein Controller stehen, und bei einem Tastendruck „Letzte Controller-Taste“ wechseln, nicht „Letzte Tastatur-Taste“.
+3. Klappt das im Desktop-Modus nicht, denselben Eintrag im Spielmodus starten.
+
+Wer bei Maus und Tastatur bleibt: Nach B (Esc) fängt A (Enter) oder R2 (Klick ins Spiel) die Maus wieder.
+
 ## 4. Tastenbelegung
 
 | Taste | In der Konsole | Im Spiel |
@@ -37,7 +47,9 @@ Brett & Blatt hat eine zweite Oberfläche für Controller, Handhelds und Fernseh
 | **LB / RB** | Reiter wechseln | Bereich wechseln (Spielfeld ↔ Menü) |
 | **Start ☰** | Schnellzugriff (Lautstärke, Musik, Pass, Weiterspielen) | Menü der Partie öffnen und schließen |
 | rechter Stick, LT / RT | Seite rollen | Spielfeld rollen |
-| R3 | Zeiger ein/aus (Notlösung; bis HUD H2 #1805 L3/Select, in den Welten ist L3 Sprinten) | Zeiger ein/aus |
+| R3 | Zeiger ein/aus | Zeiger ein/aus |
+
+**Zeiger für den Controller:** R3 (rechten Stick drücken) oder in den 3D-Welten „Zeiger für den Controller“ unten im Menü (Start). Er erreicht alles, was man sonst anklickt, auch Knöpfe im Bild einer Welt (Leute, Chat, Abstimmungen, Turniertafel). Linker Stick oder Steuerkreuz bewegen, A klickt (gehalten: ziehen, z. B. auf der Karte), rechter Stick rollt, B beendet ihn. Solange er an ist, steht die Figur.
 
 Eine Partie verlässt man über das Menü (Start) und den Knopf „Zum Menü“. In der Bibliothek zeigt ein Abzeichen auf jeder Kachel, wie gut das Spiel mit dem Controller geht: 🎮 direkt, 🎮↔ über die Zugliste (Optionen → Bedienmodus „Erlaubte Züge“), 🖱️ nur mit Zeiger.
 
@@ -45,7 +57,7 @@ Eine Partie verlässt man über das Menü (Start) und den Knopf „Zum Menü“.
 
 - **Texteingaben** (Kategorien-Sprint, Schätzmeister, Wort-Spiele, Namen) laufen über die Bildschirmtastatur: A auf dem Feld öffnet sie, ✓ übernimmt, B schließt. Das ist langsamer als mit einer echten Tastatur.
 - **Echtzeitspiele** wie Fix gefunden!, Ligretto, Speed und die Enten-Rallye sind mit dem Steuerkreuz im Nachteil.
-- Die Messwerte je Spiel stehen in [`spiele/konsole-eignung.md`](spiele/konsole-eignung.md). Wo etwas fehlt, hilft der Zeiger (R3, rechten Stick drücken).
+- Die Messwerte je Spiel stehen in [`spiele/konsole-eignung.md`](spiele/konsole-eignung.md). Wo etwas fehlt, hilft der Zeiger (R3).
 
 ## 6. Fernseher und andere Handhelds
 

@@ -236,10 +236,12 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     };
     // Finger und Stift zählen dem Browser erst beim Loslassen als Nutzergeste, die Maus schon beim Drücken.
     const onUp = (e: Event) => {
-      if ((e as PointerEvent).pointerType !== 'mouse') void ersteGeste();
+      if (e.isTrusted !== false && (e as PointerEvent).pointerType !== 'mouse') void ersteGeste();
     };
     // Klick aufs Spielfeld nach Verlust fängt neu und zählt nicht als Abbauen/Setzen.
     const onDown = (e: Event) => {
+      // Der Controller-Zeiger klickt ohne Nutzergeste: weder Maus fangen noch Vollbild.
+      if (e.isTrusted === false) return;
       const c = canvas();
       const zeiger = (e as PointerEvent).pointerType;
       // Wer am Gerät mit Maus und Touchscreen zum Finger wechselt, bekommt die Maus zurück.
@@ -250,6 +252,11 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     // Der angeklickte Knopf behält den Fokus: Leertaste (Springen) würde ihn sonst „drücken“ und die Maus wieder freigeben.
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code !== 'Escape') void ersteGeste();
+      // Steam Deck im Desktop-Modus (A sendet Enter, B sendet Esc und löst damit die Maus): Enter fängt sie wieder.
+      if (e.code === 'Enter' && e.isTrusted !== false && erlaubtRef.current && !fensterOffen() && fang.zustand === 'bereit') {
+        const f = document.activeElement;
+        if (!f || f === document.body || f === canvas()) fang.fangen();
+      }
       if (e.code !== 'Space' && e.code !== 'Enter') return;
       if (fang.zustand !== 'gefangen' && fang.zustand !== 'angefragt') return;
       const a = document.activeElement as HTMLElement | null;

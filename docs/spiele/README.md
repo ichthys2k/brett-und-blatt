@@ -12,6 +12,8 @@ Battle Royale: [Schneeball Royale](schneegestoeber.md) (früher Schneegestöber)
 
 Fabrik: [Tüftelwerkstatt und Echazwerk](fabrik.md), bisher nur der gemeinsame Rechenkern `packages/fabrik` (K1 bis K3, #2577), noch nicht spielbar. Abbaubares Gelände: [Höhenvertrag](gelaende-vertrag.md), Paket `packages/gelaende`. Stand auf dem Gerät: [Werkort](werkort.md), Paket `packages/werkort`. [Graben und Tragen von Hand](graben.md), Paket `packages/graben`, Probe `#/graben`. Wege und Bahnen trassieren: [Bahnplanung](bahnplanung.md), Paket `packages/bahn`.
 
+Zäune, Gehege und Felder: [Farmen](farmen.md), Paket `packages/farmen`.
+
 Verdeckte Rollen in 3D: [Figurenzauber](figurenzauber.md) mit der Karte „Burg Lichtenstein“ (nur per Direktlink, noch nicht in der Bibliothek).
 
 Gemeinsam im Aufbauspiel bauen: [Gruppenstand](gruppenstand.md) auf dem Server (Schalter `aufbau-gruppen`, in Produktion aus).
