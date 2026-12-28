@@ -390,8 +390,8 @@ describe('Werkbank und Ofen', () => {
     expect(title({ tools: [1, 0] })).toBe('Werkbank: fälle einen Baum');
     expect(title({ tools: [1, 0], bag: loaded(4, 0)(createWorksite('ich')).bag })).toBe('Werkbank: öffne „Werkstatt“');
     expect(title({ tools: [1, 0], stations: [bench], bag: loaded(3, 2)(createWorksite('ich')).bag })).toBe('Steinhacke: geh zur Werkbank');
-    expect(title({ tools: [1, 1], stations: [bench] })).toBe('Lehmofen: grabe an der Erzader');
-    expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)] })).toBe('Eisenaxt: grabe an der Erzader');
+    expect(title({ tools: [1, 1], stations: [bench] })).toBe('Lehmofen: grabe nach Lehm');
+    expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)] })).toBe('Eisenaxt: grabe nach Bohnerz');
     expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)], bag: fuel })).toBe('Eisenaxt: fülle den Ofen');
     expect(title({ tools: [1, 1], stations: [bench, oven(2, 95_000)] })).toBe('Eisenaxt: der Ofen schmilzt');
     expect(title({ tools: [1, 1], stations: [bench, oven(2, 0)] })).toBe('Eisenaxt: leere den Ofen');

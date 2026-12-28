@@ -169,12 +169,6 @@ function vorland(ground: Cm, kalk: boolean): FirmBand[] {
   ];
 }
 
-/** Bohnerztasche unter dünnem Gras: rostroter Lehm, darunter Erz, darunter wieder das gewöhnliche Gestein. */
-export function orePocket(ground: Cm, below: readonly FirmBand[]): FirmBand[] {
-  const ore = ground - 260;
-  return [{ material: 1, bottom: ground - 10 }, { material: 2, bottom: ground - 60 }, { material: 6, bottom: ore }, ...below.filter((b) => b.bottom < ore)];
-}
-
 /** Warum hier nicht gegraben werden darf. */
 export type DigRefusal = 'building' | 'path' | 'water';
 

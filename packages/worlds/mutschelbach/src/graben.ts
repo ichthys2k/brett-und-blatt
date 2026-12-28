@@ -1,31 +1,25 @@
-import type { FrozenForest, Region, SpeciesId, Strata, WorldVersions } from '@brett-und-blatt/gelaende';
-import { CELL_M, SLOT_CELLS, TILE_M, freezeForest, freezeGround, nearestSlot, regionIndex } from '@brett-und-blatt/gelaende';
+import type { Region, Tree, WorldVersions } from '@brett-und-blatt/gelaende';
+import { CELL_M, SLOT_CELLS, freezeForest, freezeGround, nearestSlot, regionIndex } from '@brett-und-blatt/gelaende';
 import { DIG_ACTIONS, DIG_BAG, DIG_MODE, FOREST_CATEGORIES, FOREST_HOTBAR, FOREST_ITEMS, TOOLS_ACTION, centreOf, type Choice, type Deed, type DigWork, type Spot, type TreeSpot, type WorkPlace } from '@brett-und-blatt/graben';
 import { DEFAULT_LAYOUTS, type HudLayout, type HudPlacement, type HudSpec } from '@brett-und-blatt/hud/light';
 import { createWorksite, openGrove, openPit, type Bag, type Gear, type Station, type Worksite } from '@brett-und-blatt/werkort';
-import { HOME_STRATA, digRefusal, groundField, orePocket } from './abbau';
+import { HOME_STRATA, digRefusal, groundField } from './abbau';
 import { baueBiome } from './biome'
 import { BIOME } from './biome/index';
 import { treePlace } from './forst';
 import { HEIGHT_VERSION } from './geo/hoehe';
+import { DEPOSITS, areaOf, type Boulder, type DigArea } from './grabgebiete';
 import { MUTSCHEL_HUD } from './hud';
 import { Kollision } from './kollision';
-import { hash2 } from './rng';
 import type { Welt } from './welt';
 import type { HeldToolSpec } from '@brett-und-blatt/welt3d';
 
 /*
- * Graben und Fällen von Hand in Mutschelbach (#2577, Teilprojekte D1 und D2): das Probegebiet am Hang mit Wäldchen und Felsen, sein
- * Grundgelände und das HUD dazu. Nur die
- * Web-App reicht die Anbindung herein (`#/welt/mutschelbach?graben=1`); ohne sie bleibt die Welt, wie sie ist.
+ * Graben und Fällen von Hand in Mutschelbach (#2577, Teilprojekte D1 bis D3): Werkort, Einstieg und HUD; wo gegraben wird, steht in
+ * `grabgebiete.ts`. Nur die Web-App reicht die Anbindung herein
+ * (`#/welt/mutschelbach?graben=1`); ohne sie bleibt die Welt, wie sie ist.
  */
 
-/** Freie Kachel am Hang, rund 17 m über dem Tal: Tiefer unten liefe jede Grube nach 1 bis 2 m voll Wasser. */
-const TILE = { tx: 1, tz: -9, tw: 1, th: 1 } as const;
-const MID = [(TILE.tx + 0.5) * TILE_M, (TILE.tz + 0.5) * TILE_M] as const;
-
-/** Mitten im Gebiet, Blick nach Norden. */
-export const DIG_START = { x: MID[0], z: MID[1] + 8, yaw: 0 } as const;
 /** Wo die Probe an den gemeinsamen Bergen beginnt: am Fuß, Blick zum Berg. */
 export const MINE_STARTS: Readonly<Record<string, { x: number; z: number; yaw: number }>> = {
   schieferberg: { x: -660, z: -76, yaw: Math.PI / 2 },
@@ -35,54 +29,11 @@ export const MINE_STARTS: Readonly<Record<string, { x: number; z: number; yaw: n
 };
 export const DIG_VERSIONS: WorldVersions = { ground: HEIGHT_VERSION, strata: HOME_STRATA.version };
 
-/** So weit außerhalb des Gebiets bleibt der Modus an (Meter): Von dort reicht der Arm noch hinein. */
-const AROUND_M = 3;
-
-export const nearDigSite = (x: number, z: number): boolean =>
-  Math.abs(x - MID[0]) < TILE_M / 2 + AROUND_M && Math.abs(z - MID[1]) < TILE_M / 2 + AROUND_M;
-
-/** Felsige Ecke im Osten (Rasterpunkte): Im Tal gäbe es sonst nur Ölschiefer und damit keinen Stein fürs erste Werkzeug. */
-const ROCKS = { i0: 53, i1: 61, j0: -278, j1: -268 } as const;
-const rocky = (i: number, j: number): boolean => i >= ROCKS.i0 && i <= ROCKS.i1 && j >= ROCKS.j0 && j <= ROCKS.j1;
-
-/** Erzader vor der Startstelle (Rasterpunkte): eine Tasche mit Lehm und Bohnerz. */
-const VEIN = { i: 49, j: -281, r: 2.6 } as const;
-const onVein = (i: number, j: number): boolean => Math.hypot(i - VEIN.i, j - VEIN.j) <= VEIN.r;
-
-/** Rostrote Brocken als Zeichen der Erzader; wer dort gräbt, räumt sie weg. */
-export const ORE_ROCKS: readonly Boulder[] = [[0, 0], [-2, 1], [2, 0], [1, 2], [-1, -2]].map(([a, b]) => ({ i: VEIN.i + a!, j: VEIN.j + b!, r: 0.9 + hash2(4206, a!, b!) * 0.4, turn: hash2(4207, a!, b!) * Math.PI * 2 }));
-
-/** Unter der felsigen Ecke steht Kalkstein gleich unter dem Gras an, an der Erzader Bohnerz, sonst gilt das Gestein der Heimat. */
-const SITE_STRATA: Strata = {
-  version: HOME_STRATA.version,
-  bands: (i, j, ground) => (rocky(i, j) ? [{ material: 1, bottom: ground - 10 }, { material: 4, bottom: ground - 600 }, { material: 5, bottom: -5_000 }] : onVein(i, j) ? orePocket(ground, HOME_STRATA.bands(i, j, ground)) : HOME_STRATA.bands(i, j, ground)),
-};
-
-export interface Boulder {
-  i: number;
-  j: number;
-  /** Halbmesser (Meter). */
-  r: number;
-  turn: number;
-}
-
-/** Felsbrocken als Zeichen, wo Stein zu holen ist. Wer dort gräbt, räumt sie weg. */
-export const BOULDERS: readonly Boulder[] = Array.from({ length: (ROCKS.i1 - ROCKS.i0 + 1) * (ROCKS.j1 - ROCKS.j0 + 1) }, (_, n) => {
-  const i = ROCKS.i0 + (n % (ROCKS.i1 - ROCKS.i0 + 1));
-  const j = ROCKS.j0 + Math.floor(n / (ROCKS.i1 - ROCKS.i0 + 1));
-  return { i, j, r: 0.45 + hash2(4202, i, j) * 0.75, turn: hash2(4203, i, j) * Math.PI * 2 };
-}).filter(({ i, j }) => hash2(4201, i, j) < 0.24);
-
-/** Das Wäldchen im Westen: rund drei Dutzend Buchen und Fichten, der Rest ist Wiese. */
-const groveTree = (i: number, j: number): SpeciesId | null =>
-  i <= 42 && hash2(4204, i, j) < 0.55 ? (hash2(4205, i, j) < 0.6 ? 1 : 2) : null;
-
-/** Auf sichtbaren Felsen steht keine Werkbank. */
-const onRock = (i: number, j: number): boolean => [...BOULDERS, ...ORE_ROCKS].some((r) => r.i === i && r.j === j);
-
 /** Gelände und Regeln fürs Graben; `welt` ist die gespielte Welt noch ohne Abbau. */
-export function digPlace(welt: Welt): WorkPlace {
+export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
   const refusal = digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]);
+  // Auf sichtbaren Felsen steht keine Werkbank.
+  const cluttered = (i: number, j: number) => [...area.boulders, ...area.oreRocks].some((r) => r.i === i && r.j === j);
   // Das Rutschen fragt bei jedem Schritt, und die Welt darunter steht fest: jeden Punkt nur einmal rechnen.
   const gemerkt = new Map<string, boolean>();
   const mayChange = (i: number, j: number): boolean => {
@@ -91,23 +42,26 @@ export function digPlace(welt: Welt): WorkPlace {
     if (frei === undefined) gemerkt.set(key, (frei = refusal(i, j) === null));
     return frei;
   };
-  return { base: groundField(welt.relief), strata: SITE_STRATA, mayChange, cluttered: onRock };
+  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered };
 }
 
-/** Neuer Werkort mit dem unberührten Probegebiet. */
-export function freshDigSite(welt: Welt, id: string): Worksite {
-  const region: Region = { id: 'hang', layer: 'group', owner: id, ...TILE };
-  return withGrove(welt, { ...createWorksite(id), pits: [openPit(region, freezeGround(region, welt.relief.y), DIG_VERSIONS)] });
+/** Neuer Werkort mit den unberührten Gebieten und dem Wäldchen. */
+export function freshDigSite(welt: Welt, id: string, area: DigArea = DEPOSITS): Worksite {
+  const pits = area.sites.map(({ id: site, ...at }) => {
+    const region: Region = { id: site, layer: 'group', owner: id, ...at };
+    return openPit(region, freezeGround(region, welt.relief.y), DIG_VERSIONS);
+  });
+  return withGrove(welt, { ...createWorksite(id), pits }, area);
 }
 
-/** Pflanzt das Wäldchen in einen Stand, der noch keines hat; wo schon gegraben wurde, bleibt es kahl. */
-export function withGrove(welt: Welt, worksite: Worksite): Worksite {
-  const pit = worksite.pits[0];
+/** Pflanzt das Wäldchen in einen Stand, der noch keines hat (die ersten Proben am Hang); wo schon gegraben wurde, bleibt es kahl. */
+export function withGrove(welt: Welt, worksite: Worksite, area: DigArea): Worksite {
+  const pit = worksite.pits.find((p) => p.region.id === area.sites[0]!.id);
   if (!pit || worksite.groves.length > 0) return worksite;
-  const { mayChange } = digPlace(welt);
+  const { mayChange } = digPlace(welt, area);
   const dug = new Set(pit.columns.map(([index]) => index));
   const free = (i: number, j: number) => [-1, 0, 1].every((a) => [-1, 0, 1].every((b) => !dug.has(regionIndex(pit.region, i + a, j + b))));
-  const natural: FrozenForest = freezeForest(pit.region, (i, j) => (mayChange!(i, j) && free(i, j) ? groveTree(i, j) : null));
+  const natural = freezeForest(pit.region, (i, j) => (mayChange!(i, j) && free(i, j) ? area.tree(i, j) : null));
   return { ...worksite, groves: [openGrove(pit.region, natural, Date.now())] };
 }
 
@@ -135,16 +89,29 @@ export function treesAround(work: DigWork, height: (x: number, z: number) => num
 const near = <T extends Spot>(from: Spot, spots: readonly T[]): T | null =>
   spots.reduce<T | null>((best, s) => (best && Math.hypot(best.x - from.x, best.z - from.z) <= Math.hypot(s.x - from.x, s.z - from.z) ? best : s), null);
 
-/** Wohin der Einstieg bei diesem Handgriff zeigt: der nächste Baum, Felsen oder Erzbrocken, die Werkbank, der Ofen. */
+/** Wohin der Einstieg bei diesem Handgriff zeigt: der nächste Baum, Felsen oder Erzbrocken, der Lehm, die Werkbank, der Ofen. */
 export function guideTarget(step: string, work: DigWork, feet: Spot): Spot | null {
+  const area = areaOf(work);
   const [, what] = step.split(':');
-  const rocks = (list: readonly Boulder[]) => near(feet, list.filter((r) => work.surface(r.i, r.j) === null).map((r) => ({ x: r.i * CELL_M, z: r.j * CELL_M })));
+  // Sind alle Zeichen weggegraben, bleibt die erste Stelle: Das Lager reicht viel tiefer.
+  const dig = (list: readonly Pick<Boulder, 'i' | 'j'>[]) => {
+    const fresh = list.filter((r) => work.surface(r.i, r.j) === null);
+    return near(feet, (fresh.length > 0 ? fresh : list.slice(0, 1)).map((r) => ({ x: r.i * CELL_M, z: r.j * CELL_M })));
+  };
   const station = (kind: Station['kind']) => near(feet, work.stations.filter((s) => s.kind === kind).map(centreOf));
-  if (what === 'wood') return near(feet, work.forest?.trees(TILE.tx, TILE.tz, work.forestNow).filter((t) => t.stage === 3).map((t) => treePlace(t)) ?? []);
-  if (what === 'limestone') return rocks(BOULDERS);
-  if (what === 'clay' || what === 'bog-iron') return rocks(ORE_ROCKS) ?? { x: VEIN.i * CELL_M, z: VEIN.j * CELL_M };
+  if (what === 'wood') return near(feet, treesOf(work).filter((t) => t.stage === 3).map((t) => treePlace(t)));
+  if (what === 'limestone') return dig(area.boulders);
+  if (what === 'clay') return dig(area.claySpots);
+  if (what === 'bog-iron') return dig(area.oreRocks);
   if (step === 'hoe:make' || step === 'iron:make') return station('bench');
   return step === 'iron:stoke' || step === 'iron:take' ? station('oven') : null;
+}
+
+/** Alle Bäume des Wäldchens, auch gepflanzte. */
+export function treesOf({ forest, forestNow }: DigWork): Tree[] {
+  if (!forest) return [];
+  const { tx, tz, tw, th } = forest.region;
+  return Array.from({ length: tw * th }, (_, n) => forest.trees(tx + (n % tw), tz + Math.floor(n / tw), forestNow)).flat();
 }
 
 /** Was die Web-App hereinreicht: Grube und Wald, Beutel, Werkzeug und was man ausschüttet oder pflanzt. */
@@ -163,6 +130,8 @@ export interface DigBinding {
   onDeeds(deeds: readonly Deed[]): void;
   /** Stellt Gelände, Wald, Beutel und Werkzeug auf Anfang, nach einer Rückfrage. */
   onRestart(): void;
+  /** Der andere Stand dieser Probe, wenn es einen gibt: Eintrag im Weltmenü. */
+  other?: { label: string; hint: string; onSelect(): void } | undefined;
   /** Gilt hier die Bedienung zum Graben? Ohne Angabe nur am Probegebiet. Wird einmal je Bild gefragt. */
   near?(x: number, z: number): boolean;
   /** Der Einstieg: Bild der Figur und ihre Stimme. `onSay` bekommt jeden neuen Satz, `onRepeat` fehlt, wenn nicht vorgelesen wird. */

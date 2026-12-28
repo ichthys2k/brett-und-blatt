@@ -39,6 +39,12 @@ function lockAlone(id: string, gone: AbortSignal): Promise<boolean> {
   });
 }
 
+/** Liegt unter dieser Kennung ein Stand, der sich öffnen lässt? */
+export async function hasWorksite(id: string, world: WorldVersions): Promise<boolean> {
+  const read = await new WorksiteStore(id, { save: saveWorksite, load: (saved) => loadWorksite(saved, world), changes: changedEntries }).load();
+  return read.ok && read.worksite !== null;
+}
+
 /** `null`: Das Gelände wird noch gebaut. */
 export function useDigSave(source: DigSource | null): { work: DigWork | null; state: SaveState; restart: () => void } {
   const [work, setWork] = useState<DigWork | null>(null);

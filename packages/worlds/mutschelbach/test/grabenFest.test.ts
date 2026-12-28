@@ -6,12 +6,14 @@ import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TerrainSource, withTerrain } from '../src/abbau';
 import { treePlace } from '../src/forst';
-import { BOULDERS, DIG_START, digPlace, freshDigSite } from '../src/graben';
+import { digPlace, freshDigSite, treesOf } from '../src/graben';
+import { DEPOSITS } from '../src/grabgebiete';
 import { digSolids } from '../src/grabenFest';
 import { ABSCHNITT, weltAbschnitte } from '../src/physik';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
+const { start: DIG_START, boulders: BOULDERS } = DEPOSITS;
 const DT = 1 / 60;
 
 let work: DigWork;
@@ -31,7 +33,7 @@ beforeEach(() => {
   sections = weltAbschnitte({ relief, blocker: [] }, undefined, undefined, [], digSolids(() => work, () => feet, relief.y, ABSCHNITT));
 });
 
-const grown = () => work.forest!.trees(1, -9, work.forestNow).find((t) => t.stage === 3)!;
+const grown = () => treesOf(work).find((t) => t.stage === 3)!;
 
 /** Läuft von einer Stelle geradeaus auf ein Ziel zu und meldet den kleinsten Abstand dorthin. */
 async function walk(from: Spot, to: Spot, seconds: number, during?: (t: number) => void) {
