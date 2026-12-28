@@ -33,6 +33,14 @@ describe('Klötzchen 2.0', () => {
     expect(figureBlocks(spec, 'person').blocks.map((b) => b.id)).not.toContain('tunika.guertel');
   });
 
+  it('macht aus Schirmmütze und Latzhose Filzhut und Lederschürze', () => {
+    const spec = { ...DEFAULT_FIGURE, hat: { ...DEFAULT_FIGURE.hat, form: 'kappe' as const }, bottom: { ...DEFAULT_FIGURE.bottom, form: 'latz' as const } };
+    const ids = figureBlocks(spec, 'person', { fine: true }).blocks.map((b) => b.id);
+    expect(ids).toEqual(expect.arrayContaining(['hut.krempe', 'hut.feder', 'schuerze']));
+    expect(ids).not.toContain('hut.schirm');
+    expect(figureBlocks(spec, 'person').blocks.map((b) => b.id)).toContain('hut.schirm');
+  });
+
   it('fasst zusammen: höchstens 20 sichtbare Netze samt Tier, mit Tuschekontur, in beiden Qualitäten', () => {
     for (const quality of ['einfach', 'schoen'] as const) {
       for (const spec of specs) {

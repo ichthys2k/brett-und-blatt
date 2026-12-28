@@ -162,6 +162,16 @@ const front = (b: HeadBox) => b.cz + b.d / 2;
 
 // ---------------------------------------------------------------- Hüte und Brillen (Kind und Tier)
 
+/** Im feinen Stil statt der Schirmmütze: Filzhut mit Krempe, Band und Feder. */
+function feltHat(o: Builder, part: FigurePart<string>, b: HeadBox): void {
+  const c = cloth(part);
+  const T = top(b);
+  o.add('hut.krempe', b.bone, [b.w + 2.4, 0.7, b.d + 2.4], [b.cx, T + 0.1, b.cz], { color: shade(c, -0.15) });
+  o.add('hut.kopf', b.bone, [b.w - 0.4, 2.6, b.d - 0.4], [b.cx, T + 1.7, b.cz], { color: c });
+  o.add('hut.band', b.bone, [b.w - 0.1, 0.7, b.d - 0.1], [b.cx, T + 0.8, b.cz], { color: shade(c, -0.4) });
+  o.add('hut.feder', b.bone, [0.5, 3.4, 1.1], [b.cx + b.w / 2, T + 2.8, b.cz - 1.2], { color: CREAM }, [-28, 0, -10]);
+}
+
 function hatBlocks(o: Builder, part: FigurePart<string>, b: HeadBox, prefix: string): void {
   const c = cloth(part);
   const s = second(part);
@@ -467,7 +477,14 @@ function personModel(spec: FigureSpec, options: FigureBlockOptions): FigureBlock
   }
   if (options.fine && shoe.form === 'stiefel') o.pair('schuh.stulpe', shin, [4.9, 1.1, 5.3], [2, 4.5, 0.3], { color: shade(sc, 0.22) });
   if (bottom.form === 'rock' && !robe) o.add('rock', 'body', [tw + 1, 4, td + 1], [0, hipY - 1, 0], { color: bc });
-  if (bottom.form === 'latz') {
+  if (options.fine && bottom.form === 'latz') {
+    // Statt der Latzhose: Lederschürze mit Latz und Nackenband über der Hose, in der gewählten Farbe als Band.
+    const leder = '#9a6b42';
+    o.add('schuerze.latz', 'body', [tw - 2.4, 4, 0.5], [0, hipY + 3.6, td / 2 + 0.45], { color: leder });
+    o.add('schuerze', 'body', [tw - 0.6, 5.4, 0.5], [0, hipY - 1.2, td / 2 + 0.65], { color: leder });
+    o.add('schuerze.band', 'body', [tw + 0.9, 0.9, td + 0.9], [0, hipY + 1.4, 0], { color: bc });
+    o.pair('schuerze.traeger', () => 'body', [0.6, dims.torso - 5, 0.4], [1.9, chestY + 1.8, td / 2 + 0.45], { color: shade(leder, -0.3) });
+  } else if (bottom.form === 'latz') {
     o.add('latz', 'body', [tw - 2.4, 4, 0.5], [0, hipY + 3.6, td / 2 + 0.25], { color: bc });
     o.pair('latz.traeger', () => 'body', [1, dims.torso - 4, 0.4], [2.6, chestY + 1.6, td / 2 + 0.2], { color: bc });
   }
@@ -497,7 +514,8 @@ function personModel(spec: FigureSpec, options: FigureBlockOptions): FigureBlock
     hairBlocks(o, spec.hair.form, hair, head, spec.hat.form !== 'keine');
   }
   glassesBlocks(o, spec.glasses, head, eyeX, eyeY, 'brille');
-  hatBlocks(o, spec.hat, head, 'hut');
+  if (options.fine && spec.hat.form === 'kappe') feltHat(o, spec.hat, head);
+  else hatBlocks(o, spec.hat, head, 'hut');
 
   // Extras
   const ec = cloth(spec.extra);
