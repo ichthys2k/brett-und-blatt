@@ -264,7 +264,7 @@ try {
     await pressWorld(4);
     if ((await until(tab, (v) => v === tab0)) !== tab0) throw new Error('Welt: LB sollte zum vorigen Reiter zurück');
     if (!(await inWorld())) throw new Error('Welt: LB/RB im Beutel hat die Welt verlassen');
-    // A nimmt auf, LT verringert die Menge, Y legt schnell auf die Leiste.
+    // A nimmt auf, LT verringert die Menge, Y verschiebt schnell (wie in Minecraft zwischen Leiste und Beutel).
     await page.evaluate(() => document.querySelector('[data-hud-window] [data-item="fachwerk"]')?.focus());
     await pressWorld(0);
     await page.waitForSelector('.hud-held', { timeout: 3000 });
@@ -276,8 +276,9 @@ try {
     if (!/5 Stück/.test(await until(heldText, (v) => /5 Stück/.test(v)))) throw new Error(`Welt: RT sollte die Menge erhöhen (${await heldText()})`);
     await pressWorld(3); // Y
     if (await until(() => page.locator('.hud-held').count(), (n) => n === 0)) throw new Error('Welt: Y sollte schnell verschieben und die Hand leeren');
-    const slotItem = await page.evaluate(() => document.querySelector('.hud-root [data-hud-slot][aria-pressed="true"]')?.getAttribute('aria-label'));
-    if (!/Fachwerk/.test(slotItem ?? '')) throw new Error(`Welt: Fachwerk sollte auf dem gewählten Platz liegen (${slotItem})`);
+    // Fachwerk lag nach der ersten Aufteilung in der Leiste (Plätze 0–8), Y räumt es in den Beutel.
+    const fachwerk = () => page.evaluate(() => Number(document.querySelector('[data-hud-window] [data-item="fachwerk"]')?.getAttribute('data-hud-cell') ?? -1));
+    if ((await until(fachwerk, (v) => v >= 9)) < 9) throw new Error(`Welt: Y sollte Fachwerk aus der Leiste in den Beutel legen (Platz ${await fachwerk()})`);
     // Ziele ab 44 px und Namen im Fenster
     const windowProblems = await page.evaluate(() =>
       [...document.querySelectorAll('[data-hud-window] button, [data-hud-window] input')]

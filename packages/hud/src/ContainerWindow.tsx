@@ -505,6 +505,10 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
     }
   };
 
+  // Startziel für Steuerkreuz und Tastatur: der zuletzt benutzte Platz; ist im Beutel nichts, die Leiste.
+  const last = lastSlot.get(bagId);
+  const startInBar = Boolean(slotted) && (last !== undefined ? last < HOTBAR_SIZE : !slotted!.layout.slice(HOTBAR_SIZE).some(Boolean));
+
   /** Doppelklick auf echte Plätze: gleiche Stapel auf diesen sammeln. */
   const collect = (ref: SlotRef) => {
     if (!slotted || !stackAt(containers, ref)) return;
@@ -592,7 +596,7 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
           >
             {two && <h3 className="hud-window-part-title">{label}</h3>}
             {slotted && part === 0 ? (
-              <InventoryGrid {...slotGrid(HOTBAR_SIZE, slotted.layout.length)} label={label} autoFocus={lastSlot.get(container.id) ?? true} />
+              <InventoryGrid {...slotGrid(HOTBAR_SIZE, slotted.layout.length)} label={label} autoFocus={startInBar ? false : (lastSlot.get(container.id) ?? true)} />
             ) : (
             <InventoryGrid
               container={container}
@@ -676,7 +680,7 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
       </div>
       {slotted && (
         <div className="hud-window-hotbar">
-          <InventoryGrid {...slotGrid(0, HOTBAR_SIZE)} label="Leiste" keys selected={slotted.selected} />
+          <InventoryGrid {...slotGrid(0, HOTBAR_SIZE)} label="Leiste" keys selected={slotted.selected} autoFocus={startInBar ? (lastSlot.get(bagId) ?? true) : false} />
         </div>
       )}
       {hotbar && (
