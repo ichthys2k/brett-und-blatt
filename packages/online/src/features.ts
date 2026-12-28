@@ -56,7 +56,7 @@ export const FEATURES = {
   },
   'welten-teilen': {
     label: 'Welt-Plätze zum gemeinsamen Bauen freigeben',
-    detail: 'Bis zu acht Personen bauen auf Einladung an einer Klötzchenland-Welt, auch wenn die Besitzerin oder der Besitzer nicht da ist. Der Server speichert die Welt, je Person den selbst gewählten Namen und einen Prüfwert des Schlüssels; sehen können das nur Eingeladene. Verlassen und Beenden gehen jederzeit, nach 400 Tagen ohne Zugriff wird gelöscht. Beschreibung in `docs/datenschutz-welten-teilen.md`: Freigabe ausstehend.',
+    detail: 'Bis zu acht Personen bauen auf Einladung an einer Klötzchenland-Welt, auch wenn die Besitzerin oder der Besitzer nicht da ist. Der Server speichert die Welt, je Person den selbst gewählten Namen und einen Prüfwert des Schlüssels; sehen können das nur Eingeladene. Verlassen und Beenden gehen jederzeit, nach 400 Tagen ohne Zugriff wird gelöscht. Beschreibung in `docs/datenschutz-welten-teilen.md`, freigegeben von Cornelius am 28.12.2026.',
     issues: [1850],
   },
   'welten-tausch': {

@@ -1,9 +1,9 @@
 # Datenschutz: Geteilte Welten (Schalter `welten-teilen`)
 
-Entwurf, **Freigabe ausstehend** (#1850). Der Schalter bleibt in Produktion aus, bis Cornelius ihn freigibt. Der Absatz unten kommt
-dann in den Abschnitt „3D-Welten“ von `apps/web/src/console/legal/LegalTexts.tsx`.
+**Freigegeben von Cornelius am 28.12.2026** (#1850). Der Absatz steht im Abschnitt „3D-Welten“ von
+`apps/web/src/components/LegalTexts.tsx`.
 
-## Vorgeschlagener Absatz
+## Absatz
 
 > **Gemeinsame Welten.** Du kannst eine Klötzchenland-Welt freigeben und andere mit einem Link einladen. Wer den Link annimmt,
 > kann darin bauen, auch wenn du nicht da bist. Dafür speichern wir auf unserem Server die Welt, den Namen, den jede Person selbst
