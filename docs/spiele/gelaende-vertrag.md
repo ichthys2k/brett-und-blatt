@@ -44,6 +44,18 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 - **Grabkraft:** `unitsFor` rechnet die Kraft eines Werkzeugs in Einheiten um; wer führt, setzt daraus den Befehl.
 - **Stand speichern:** Die Warteschlange gehört dazu, sonst läuft ein geladener Stand anders weiter.
 
+## Wald (C6, `src/forest.ts`)
+
+`Forest` hält die Bäume eines Gebiets: `apply` fällt und pflanzt, `trees` liefert, was in einer Kachel steht, `revision` sagt, wann neu gezeichnet werden muss.
+
+- **Plätze:** höchstens ein Baum je 4 × 4 m, auf geraden Rasterpunkten. Der ursprüngliche Wald wird beim Erschließen festgeschrieben (`freezeForest`); gespeichert wird nur, was davon abweicht.
+- **Fällen:** Schlagkraft sammelt sich am Baum. Fällt er, gibt er Holz nach seiner Größe und lässt einen Stumpf.
+- **Wachsen ohne Rechnen:** Die Größe folgt allein aus dem Takt des Pflanzens, auch nach Wochen ohne Spiel.
+- **Nie endgültig kahl:** Ein Stumpf treibt nach 24 Stunden von selbst aus. Nachpflanzen geht viel schneller (Fichte 2, Buche 3 Stunden bis ausgewachsen).
+- **Graben:** Bäume sperren es (`blocksDigging`). Stümpfe und Setzlinge gehen mit der Erde weg (`uproot`) und kommen dort nicht von selbst wieder.
+- Ausbeute, Schlagkraft und Zeiten sind Startwerte für B3. Artnummern nie umsortieren.
+- **Noch offen:** die Bäume von Mutschelbach (Trauf, Bühnenwald, Landschaften) in offenen Gebieten aus `Forest` zeichnen, Hindernisse mitziehen, ferne Kulisse und Karte. Bedienung und Werkzeuge folgen mit D2.
+
 ## Anschluss an Bühne und Physik
 
 `packages/worlds/mutschelbach/src/abbau.ts` verbindet die Welt mit einem `LiveField`: `terrainSource.set(feld)` legt es unter die Welt, `set(null)` nimmt es weg. Die Bühne liest es nur in den Kacheln, die `covers` nennt. Ohne Feld ist die Welt bitgleich zu vorher.
