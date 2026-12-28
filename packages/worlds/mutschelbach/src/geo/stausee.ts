@@ -3,11 +3,16 @@
  * Geländes. Der Umriss stammt aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL, Weg 24469374), waagrecht im Maßstab
  * 1:3, die Höhe von Damm und Wasser ungefähr wie in Wirklichkeit. Der Damm steht als flacher Hügel im Tal
  * (Krone auf 20 m), damit Achalm und Oststraße frei bleiben. Rein, ohne three und DOM; über `relief.ts` rechnet auch der Spieleserver damit.
+ * In der neuen Landschaft liegt das Oberbecken wie in Wirklichkeit oben auf der Alb, am alten Platz das Unterbecken.
  */
+import { linienAbstand } from '../linie';
+import { NEUE_LANDSCHAFT } from './landschaft';
 
-export const SEE = { x: 615, z: -212 } as const;
+/** Unterbecken im Tal (neue Landschaft); vorher stand hier das Oberbecken. */
+export const UNTERBECKEN = { x: 615, z: -212, r: 34 } as const;
+export const SEE: { readonly x: number; readonly z: number } = NEUE_LANDSCHAFT ? { x: 870, z: 20 } : UNTERBECKEN;
 /** Höhe der Dammkrone und des Beckengrunds in Metern. */
-export const KRONE_Y = 20;
+export const KRONE_Y = NEUE_LANDSCHAFT ? 82 : 20;
 export const DAMM_HOEHE = 19.2;
 export const GRUND_Y = KRONE_Y - DAMM_HOEHE;
 
@@ -64,9 +69,19 @@ export function rampenY(grad: number): number | null {
   return GRUND_Y + (DAMM_HOEHE * (grad - RAMPE.von)) / (RAMPE.bis - RAMPE.von);
 }
 
+/** Mulde des Unterbeckens: Sie reicht unter den Wasserspiegel und füllt sich so von selbst. */
+function unterbeckenHoehe(x: number, z: number, h: number): number {
+  const d = Math.hypot(x - UNTERBECKEN.x, z - UNTERBECKEN.z) - UNTERBECKEN.r;
+  if (d >= 30) return h;
+  return Math.min(h, Math.max(-2.4, -0.3 + d * 0.35)) * (1 - ebenAb(d)) + h * ebenAb(d);
+}
+
+/** 0 am Becken, 1 ab 30 m davor. */
+const ebenAb = (d: number): number => Math.min(1, Math.max(0, (d - 4) / 26));
+
 /** Höhe mit dem Stausee aus der Höhe `h` davor; weit weg genau `h`. */
 export function stauseeHoehe(x: number, z: number, h: number): number {
-  if (Math.abs(x - SEE.x) > 190 || Math.abs(z - SEE.z) > 180) return h;
+  if (Math.abs(x - SEE.x) > 190 || Math.abs(z - SEE.z) > 180) return NEUE_LANDSCHAFT ? unterbeckenHoehe(x, z, h) : h;
   const { d, grad } = seeLage(x, z);
   if (d >= AUSSEN) return Math.min(KRONE_Y + (d - AUSSEN) * EINSCHNITT, Math.max(KRONE_Y - (d - AUSSEN) * BOESCHUNG, h));
   if (d >= INNEN) return KRONE_Y;
@@ -81,18 +96,12 @@ export function stauseeHoehe(x: number, z: number, h: number): number {
 /** Liegt `(x, z)` im Becken oder auf dem Damm (samt `rand` Metern davor)? Dort wächst nichts. */
 export const imStausee = (x: number, z: number, rand = 30): boolean => Math.abs(x - SEE.x) < 200 && Math.abs(z - SEE.z) < 190 && seeLage(x, z).d < AUSSEN + rand;
 
-/** Wanderweg vom Fuß der Achalm hinauf zur Infotafel an der Nordseite (Meter); nur Farbe, das Gelände bleibt. */
-export const SEEWEG: readonly (readonly [number, number])[] = [[484, -20], [524, -90], [545, -180], [555, -262], [590, -272], [617, -262]];
+/** Wanderweg zur Infotafel an der Nordseite (Meter), vom Fuß der Achalm bzw. von Glems die Steige hinauf; nur Farbe, das Gelände bleibt. */
+export const SEEWEG: readonly (readonly [number, number])[] = NEUE_LANDSCHAFT
+  ? [[742, -170], [760, -105], [775, -37], [800, -28], [838, -44], [872, -38]]
+  : [[484, -20], [524, -90], [545, -180], [555, -262], [590, -272], [617, -262]];
 
 export function seewegAbstand(x: number, z: number): number {
-  if (x < 450 || x > 650 || z < -310 || z > 0) return Infinity;
-  let best = Infinity;
-  for (let i = 0; i + 1 < SEEWEG.length; i += 1) {
-    const [ax, az] = SEEWEG[i]!;
-    const [bx, bz] = SEEWEG[i + 1]!;
-    const [dx, dz] = [bx - ax, bz - az];
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-    best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
-  }
-  return best;
+  if (NEUE_LANDSCHAFT ? x < 700 || x > 910 || z < -210 || z > 10 : x < 450 || x > 650 || z < -310 || z > 0) return Infinity;
+  return linienAbstand(x, z, SEEWEG);
 }

@@ -30,7 +30,7 @@ beforeAll(async () => {
 
 describe('Neue Landschaft', () => {
   it('hat eine eigene Höhenfassung', () => {
-    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 3]);
+    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 4]);
   });
 
   it('legt im Süden und Osten eine breite Hochfläche an', () => {
@@ -120,5 +120,27 @@ describe('Neue Landschaft', () => {
       expect(Math.max(...d.indices)).toBeLessThan(d.krone.length);
       for (let i = 0; i < d.positions.length; i += 3) expect(Math.abs(d.positions[i + 1]! - y(d.positions[i]!, d.positions[i + 2]!))).toBeLessThan(25);
     }
+  });
+
+  it('hebt den Stausee auf die Alb, das Unterbecken bleibt im Tal', () => {
+    const { SEE, SEEWEG, KRONE_Y, GRUND_Y, UNTERBECKEN, imStausee, seewegAbstand, WASSER_Y } = neu.geo;
+    const { y } = neu.welt.relief;
+    for (let grad = 0; grad < 360; grad += 15) {
+      const w = (grad * Math.PI) / 180;
+      expect(neu.geo.kantenAbstand(SEE.x + Math.cos(w) * 70, SEE.z + Math.sin(w) * 70), `${grad}`).toBeGreaterThan(5);
+    }
+    expect(y(SEE.x, SEE.z)).toBeCloseTo(GRUND_Y);
+    expect(y(UNTERBECKEN.x, UNTERBECKEN.z)).toBeLessThan(WASSER_Y - 1);
+    // Von Glems die Steige hinauf bis an die Krone, ohne Bäume im Weg.
+    for (let i = 0; i + 1 < SEEWEG.length; i += 1) {
+      const [[ax, az], [bx, bz]] = [SEEWEG[i]!, SEEWEG[i + 1]!];
+      const lang = Math.hypot(bx - ax, bz - az);
+      for (let s = 0; s + 2 <= lang; s += 2) {
+        const h = (t: number): number => y(ax + ((bx - ax) * t) / lang, az + ((bz - az) * t) / lang);
+        expect(Math.abs(h(s + 2) - h(s)), `Seeweg ${i} ${s}`).toBeLessThan(1.8);
+      }
+    }
+    expect(y(...SEEWEG.at(-1)!)).toBeGreaterThan(KRONE_Y - 9);
+    for (const k of neu.trauf.traufWald()) expect(seewegAbstand(k.x, k.z) < 7 || imStausee(k.x, k.z, 4), `${k.x}/${k.z}`).toBe(false);
   });
 });

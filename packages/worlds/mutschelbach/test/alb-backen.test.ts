@@ -5,7 +5,7 @@ import { ALBWEG } from '../src/geo/ferne';
 import { WEGE as HOCHWEGE } from '../src/geo/hochalb';
 import { LAND_WEGE } from '../src/geo/kranz';
 import { BAUFLAECHEN, ORTSCHAFTEN } from '../src/geo/ortschaften';
-import { SEE } from '../src/geo/stausee';
+import { UNTERBECKEN } from '../src/geo/stausee';
 import { TRASSEN } from '../src/geo/trassen';
 import { TOR_PLAETZE } from '../src/nebenwelt/tore';
 import { linienAbstand } from '../src/linie';
@@ -48,7 +48,7 @@ const TAELER: readonly ((x: number, z: number) => number)[] = [
   // Schlösschen Lichtenstein mit Felswand, Aufstieg und Zahnstange.
   (x, z) => rechteck({ x0: 150, z0: 900, x1: 380, z1: 1095 }, x, z) - 55,
   (x, z) => Math.hypot(x - ACHALM.x, z - ACHALM.z) - 150 - 40,
-  (x, z) => Math.hypot(x - SEE.x, z - SEE.z) - 90 - 60,
+  (x, z) => Math.hypot(x - UNTERBECKEN.x, z - UNTERBECKEN.z) - 90 - 60,
   (x, z) => Math.hypot(x - BERGE[0].x, z - BERGE[0].z) - BERGE[0].r - 60,
   // Die Tore zu den Albhöhlen stehen am Fuß der Alb.
   ...TOR_PLAETZE.hoehlen.map(([tx, tz]) => (x: number, z: number) => Math.hypot(x - tx, z - tz) - 105),

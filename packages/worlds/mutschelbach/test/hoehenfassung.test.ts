@@ -10,6 +10,7 @@ const SOLL: Readonly<Record<number, string>> = {
   1: '96c3cada',
   2: 'a96ab541',
   3: '18672a8d',
+  4: '7cbf6317',
 };
 
 /** Je Raster: Ecke im Nordwesten, Ecke im Südosten und Punktabstand in Metern. */

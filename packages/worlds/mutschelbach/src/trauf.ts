@@ -8,6 +8,7 @@ import { landwegDistance } from './geo/kranz';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { inOrtschaft } from './geo/ortschaften';
 import { flussDistance } from './geo/heimat';
+import { imStausee, seewegAbstand } from './geo/stausee';
 import { hochwegDistance } from './geo/hochalb';
 import { albSteige, felsFrei, kanteAb, kantenAbstand, steigAnteil, traufAnteil, traufKante } from './geo/trauf';
 import { valueNoise } from './rng';
@@ -107,7 +108,7 @@ export function traufWald(raster = 6.2): Krone[] {
 const ALB_FELD = { x0: NEU_AB, z0: -270, x1: 1260, z1: 1130 } as const;
 
 /** Bleibt hier an der neuen Alb alles frei: Orte, Wege, Flüsse, Lichtungen? */
-const amWeg = (x: number, z: number): boolean => belegt(x, z) || inOrtschaft(x, z, 5) || albwegDistance(x, z) < 9 || landwegDistance(x, z) < 9 || hochwegDistance(x, z) < 9 || flussDistance(x, z) < 14;
+const amWeg = (x: number, z: number): boolean => belegt(x, z) || inOrtschaft(x, z, 5) || albwegDistance(x, z) < 9 || landwegDistance(x, z) < 9 || hochwegDistance(x, z) < 9 || seewegAbstand(x, z) < 7 || imStausee(x, z, 4) || flussDistance(x, z) < 14;
 
 /** Hangwald der neuen Alb und ein Saum oben an der Kante, eine Krone je Rasterfeld. */
 function albWald(raster: number): Krone[] {
