@@ -178,6 +178,7 @@ function moveDragon(env: FrameEnv, refs: SceneRefs, frame: Frame, ritt: NonNulla
   const { dt, s, smp } = frame;
   // Der eigene Drache: Er rechnet seinen Flug selbst, die Figur sitzt im Sattel.
   const ruht = overlayRef.current;
+  const feuer = drache.feuerSchritt(!ruht && smp.input.secondaryPressed === true && performance.now() - fangAm.current > 350, dt);
   const lenkung = drache.lenkung({
     blickYaw: ruht ? 0 : smp.input.lookDelta[0],
     blickNeigung: ruht ? 0 : smp.input.lookDelta[1],
@@ -201,7 +202,7 @@ function moveDragon(env: FrameEnv, refs: SceneRefs, frame: Frame, ritt: NonNulla
   frame.clip = 'sitzen';
   pose.current.motion = undefined;
   pose.current.yaw = ritt.yaw;
-  drachen.current.set('ich', { x: ritt.x, y: ritt.y, z: ritt.z, yaw: ritt.yaw, neigung: ritt.neigung, rolle: ritt.rolle, luft: ritt.luft, tempo: ritt.tempo, wirbel: ritt.wirbel, schlag: ritt.schlag });
+  drachen.current.set('ich', { x: ritt.x, y: ritt.y, z: ritt.z, yaw: ritt.yaw, neigung: ritt.neigung, rolle: ritt.rolle, luft: ritt.luft, tempo: ritt.tempo, wirbel: ritt.wirbel, schlag: ritt.schlag, feuer });
   // Die Kamera folgt der Lenkung; am Boden schaut man frei um.
   s.yaw = ritt.zielYaw + Math.PI;
   if (!ritt.luft) s.pitch = clampElevation(s.pitch - lenkung.blickNeigung);
@@ -222,28 +223,29 @@ function moveArrival(env: FrameEnv, refs: SceneRefs, frame: Frame, a: Ankunft): 
   for (const e of augenblicke) {
     if (e === 'vorbei') {
       // Der Windstoß beim Überflug wirbelt Staub auf.
+      drache.klang.current('drache-ueberflug');
       vorrat.stoss(0.12, 0.5);
       ruettle('stoss');
       vorrat.staub([a.start[0], a.start[1] + 0.1, a.start[2]], { staerke: 4, groesse: 0.3 });
     } else if (e === 'aufgesetzt') {
+      drache.klang.current('drache-landung');
       vorrat.stoss(0.25, 0.8);
       ruettle('wumms');
       for (let i = 0; i < 14; i += 1) {
         const w = (i / 14) * Math.PI * 2;
         vorrat.staub([zx + Math.cos(w) * 3.5, zy + 0.2, zz + Math.sin(w) * 3.5], { staerke: 1.6, groesse: 0.6 });
       }
+    } else if (e === 'aufsteigen') {
+      drache.klang.current('drache-aufsprung');
     } else if (e === 'bruellen') {
+      drache.klang.current('drache-feuer');
       vorrat.stoss(0.1, 0.6);
       ruettle('jubel');
     }
   }
-  // Glut: im Anflug hinter ihm her, beim Brüllen als Feuerstoß nach oben.
+  // Glut im Anflug hinter ihm her; beim Brüllen speit er Feuer.
   if (lage.luft && Math.random() < dt * 40) vorrat.funken([lage.x, lage.y + 1, lage.z], { staerke: 0.5, weg: [0, 0.2, 0], groesse: 0.16 });
-  if (lage.schlag < 0.7) {
-    const vorn: [number, number, number] = [lage.x + Math.sin(lage.yaw) * 4, lage.y + 3.2, lage.z + Math.cos(lage.yaw) * 4];
-    for (let i = 0; i < 3; i += 1) vorrat.funken(vorn, { staerke: 1.6, weg: [Math.sin(lage.yaw) * 4, 1, Math.cos(lage.yaw) * 4], farbe: i ? 0xff7a1a : 0xffd15c, groesse: 0.3 });
-  }
-  drachen.current.set('ich', lage);
+  drachen.current.set('ich', { ...lage, feuer: lage.schlag < 0.7 ? 0.7 - lage.schlag : 0 });
   s.pos = figurOrt(a);
   [frame.vx, frame.vy, frame.vz] = [0, 0, 0];
   frame.grounded = a.t < SPRUNG_AB && !a.luft;
@@ -260,6 +262,8 @@ function moveArrival(env: FrameEnv, refs: SceneRefs, frame: Frame, a: Ankunft): 
   const weiter = !overlayRef.current && a.t > 0.5 && (smp.input.jumpPressed || smp.input.actionPressed === true || (smp.input.primaryPressed === true && performance.now() - fangAm.current > 350));
   if (angekommen(a) || weiter) {
     const [x, y, z] = a.luft ? a.start : a.ziel;
+    // Wer überspringt, hört den Aufsprung trotzdem.
+    if (!angekommen(a)) drache.klang.current('drache-aufsprung');
     drache.rufen(x, y, z, a.yaw, a.luft);
     drachen.current.delete('ich');
     if (!a.luft) s.pos = [x, y, z];

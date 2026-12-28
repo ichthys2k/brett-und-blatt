@@ -109,6 +109,7 @@ import { type GreifLage } from './Greifen';
 import { type Umgebung as DracheUmgebung } from '../drache/flug';
 import { type DracheLage } from './Drache';
 import { DracheHud } from './DracheHud';
+import { useDracheKlang } from './useDracheKlang';
 import { useDrache } from './useDrache';
 import { neueAnkunft } from '../drache/ankunft';
 import { Greifenkarte } from './Greifenkarte';
@@ -1239,6 +1240,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const freundeApi = useRef(freunde.empfang);
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
+  useDracheKlang(drache, onSound, onSoundLoop, onSoundPreload);
   // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
   // Umschreiben auf den Raumcode verloren.
   const schlittenStart = schlitten.start;

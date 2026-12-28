@@ -6,9 +6,13 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { EffektVorrat } from '@brett-und-blatt/welt3d/effekte/light';
 import type { Ankunft } from '../drache/ankunft';
+import type { DracheKlang } from './useDracheKlang';
 import { BREMS_PAUSE, neuerDrache, rausch, WIRBEL_PAUSE, type Drache, type Lenkung } from '../drache/flug';
 
-export type DracheKnopf = 'aufwind' | 'schwung' | 'wirbel' | 'bremsen';
+export type DracheKnopf = 'aufwind' | 'schwung' | 'wirbel' | 'bremsen' | 'feuer';
+
+/** So lange dauert ein Feuerstoß in Sekunden. */
+export const FEUER_DAUER = 1.8;
 
 export interface DracheStand {
   luft: boolean;
@@ -28,14 +32,16 @@ export interface DracheLauf {
   d: Drache | null;
   /** Von den Knöpfen gedrückt, im nächsten Bild verbraucht. */
   gedrueckt: Record<DracheKnopf, boolean>;
+  /** Restliche Sekunden des Feuerstoßes (nur zum Ansehen, ohne Wirkung im Spiel). */
+  feuer: number;
   /** Für die Flanken von Sprung, Rennen und Ducken. */
   vorher: { sprung: boolean; rennen: boolean; ducken: boolean };
 }
 
-const NICHTS = (): Record<DracheKnopf, boolean> => ({ aufwind: false, schwung: false, wirbel: false, bremsen: false });
+const NICHTS = (): Record<DracheKnopf, boolean> => ({ aufwind: false, schwung: false, wirbel: false, bremsen: false, feuer: false });
 
 export function useDrache() {
-  const ref = useRef<DracheLauf>({ d: null, gedrueckt: NICHTS(), vorher: { sprung: false, rennen: false, ducken: false } });
+  const ref = useRef<DracheLauf>({ d: null, gedrueckt: NICHTS(), feuer: 0, vorher: { sprung: false, rennen: false, ducken: false } });
   const [stand, setStand] = useState<DracheStand | null>(null);
   const gemeldet = useRef('');
   /** Wo die Figur gerade steht und wohin sie schaut (setzt die Bühne je Bild). */
@@ -57,6 +63,7 @@ export function useDrache() {
     ref.current.gedrueckt = NICHTS();
     // Eine noch gedrückte Taste (etwa vom Überspringen) zählt erst nach dem Loslassen wieder.
     ref.current.vorher = { sprung: true, rennen: true, ducken: true };
+    ref.current.feuer = 0;
     gemeldet.current = '';
     ankunftRef.current = null;
     setKommt(false);
@@ -72,6 +79,20 @@ export function useDrache() {
 
   const druecke = useCallback((knopf: DracheKnopf) => {
     ref.current.gedrueckt[knopf] = true;
+  }, []);
+
+  /** Klänge (setzt `useDracheKlang`); ohne Empfänger bleibt es still. */
+  const klang = useRef<(name: DracheKlang) => void>(() => {});
+
+  /** Zählt den Feuerstoß herunter und startet auf Wunsch einen neuen; muss vor `lenkung` laufen. */
+  const feuerSchritt = useCallback((taste: boolean, dt: number): number => {
+    const l = ref.current;
+    l.feuer = Math.max(0, l.feuer - dt);
+    if ((taste || l.gedrueckt.feuer) && l.feuer === 0) {
+      l.feuer = FEUER_DAUER;
+      klang.current('drache-feuer');
+    }
+    return l.feuer;
   }, []);
 
   /** Verbindet Eingaben und Knöpfe zu einer Lenkung. */
@@ -114,7 +135,7 @@ export function useDrache() {
     }
   }, []);
 
-  return useMemo(() => ({ ref, ortRef, ankunftRef, kommt, vorrat, stand, ankuendigen, rufen, ende, druecke, lenkung, melde }), [kommt, vorrat, stand, ankuendigen, rufen, ende, druecke, lenkung, melde]);
+  return useMemo(() => ({ ref, ortRef, ankunftRef, kommt, vorrat, klang, feuerSchritt, stand, ankuendigen, rufen, ende, druecke, lenkung, melde }), [kommt, vorrat, feuerSchritt, stand, ankuendigen, rufen, ende, druecke, lenkung, melde]);
 }
 
 export type DracheSzene = ReturnType<typeof useDrache>;
