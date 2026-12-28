@@ -29,6 +29,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | B2, Schritt 2 | Kern: Wassergräben, Antriebe und Kraftpunkte | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | B2, Schritt 3 | Kern: Vorkommen, die leer werden oder nachwachsen, auch beim Nachholen | gebaut 28.12.2026, nur Rechenkern; kein Ort benutzt sie |
 | B2, Schritt 4 | Kern: Waren, Rezepte, Gebäude und Baukosten des Techbaums | gebaut 28.12.2026, nur Rechenkern und Daten; im Spiel nirgends angeboten |
+| V1a | Kern: Vorkommen der Landschaft als Liste, Restader, Quarzsand als Quelle in der Wüste | gebaut 28.12.2026, nur Rechenkern und Daten; im Gelände erst mit V1b und V2 |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; Bildraten auf echten Geräten offen |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
@@ -50,7 +51,8 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | `src/heights.ts` | Höhe der Felder: Abschrift vom Gelände, ebener Grund, Steigung |
 | `src/water.ts`, `src/power.ts` | Wasser in Gräben, Antriebe und Kraftnetze, alles aus dem Bau abgeleitet |
 | `src/commands.ts` | Befehle, Prüfung, Rücknahme |
-| `src/deposits.ts` | Vorkommen: Mengen im Gelände, Nachwachsen, Schnittstelle zur Geländeschicht |
+| `src/deposits.ts` | Vorkommen: Mengen im Gelände, Nachwachsen, Restader, Schnittstelle zur Geländeschicht |
+| `src/depositPlan.ts` | Liste der Vorkommen der Landschaft: Ware, Gegend, Menge, Stufe, Nachschub |
 | `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
 | `src/fold.ts`, `src/folding.ts` | Gefaltetes Haus: Rechenregeln; aus einem Rahmen ein Haus planen und zurück |
 | `src/catchup.ts` | Nachholen der Abwesenheit |
@@ -145,10 +147,11 @@ Ein Vorkommen ist eine Menge **einer** Ware auf Feldern des Orts, etwa die Lehms
 
 - **Der Ort sagt, was endlich ist:** `SiteSpec.mined` nennt die Waren, die es dort nur aus Vorkommen gibt. Alle anderen Quellen bleiben unbegrenzt, auch wenn ein Vorkommen daneben liegt.
 - **Zuordnung:** Eine Quelle schöpft aus dem Vorkommen ihrer Ware, das unter ihr liegt oder an einer Kante an sie grenzt (nicht über Eck). Bei mehreren gilt nur das mit der kleinsten Kennung, auch wenn es leer ist. Mehrere Quellen dürfen sich ein Vorkommen teilen. Die Höhe spielt keine Rolle.
-- **Abbau:** Am Anfang ihrer Arbeit nimmt die Quelle, was sie danach abgibt. Reicht es nicht, steht sie (`starved`), und `depositTrouble` nennt den Grund: `missing` (nichts da), `empty` (leer), `regrowing` (leer, wächst nach). Wird sie mitten in der Arbeit abgerissen, geht der Block ins Vorkommen zurück; die Rücknahme stellt alles wieder her.
+- **Abbau:** Am Anfang ihrer Arbeit nimmt die Quelle, was sie danach abgibt. Reicht es nicht, steht sie (`starved`), und `depositTrouble` nennt den Grund: `missing` (nichts da), `empty` (leer), `regrowing` (leer, wächst nach), `rest` (leer bis auf den Restader). Wird sie mitten in der Arbeit abgerissen, geht der Block ins Vorkommen zurück; die Rücknahme stellt alles wieder her.
 - **Nachwachsen:** `grow` nennt den Abstand in Takten, nur ganze Sekunden, 0 = nie. In jedem Takt, der durch `grow` teilbar ist, kommt zuerst eine Ware dazu, höchstens bis `limit`. Das wird erst beim Nachsehen gerechnet (`amountAt`) und kostet keine Zeit. Ein Berg mit 360.000 Waren und `grow` 60 wächst in 12,5 Tagen nach, mit 80 in 16,7 Tagen.
+- **Restader** (V1a): `rest` nennt wie `grow` einen Abstand in Takten, geht aber nur mit `grow` 0. In jedem Takt, der durch `rest` teilbar ist, kommt eine Ware dazu, **wenn nichts mehr da ist**. So gibt ein leeres Vorkommen ganz langsam weiter und sammelt nichts an. Ohne `rest` (alle bisherigen Vorkommen) wird es wie zuvor leer und bleibt leer.
 - **Schnittstelle zum Gelände**, alles Eingriffe zwischen zwei Takten und ohne Rücknahme:
-  - `putDeposit(site, { id, ware, cells, amount, limit, grow })` legt an oder ersetzt, `removeDeposit` löscht.
+  - `putDeposit(site, { id, ware, cells, amount, limit, grow, rest })` legt an oder ersetzt, `removeDeposit` löscht.
   - `changeDeposit(site, id, by)` für Graben von Hand oder nachrutschende Erde; es bleibt zwischen 0 und `limit`.
   - `Deposit.mined` zählt, was Gebäude abgebaut haben. Die Geländeschicht trägt den Unterschied seit dem letzten Mal ab (`UNITS_PER_WARE` je Ware). Der Zähler kann um eine Ware sinken, wenn jemand eine arbeitende Quelle abreißt.
   - `cells` sind Baufelder, `amount` sind Waren. Wie beides aus Säulen und Gestein entsteht, entscheidet die Geländeschicht; ein Beispiel mit `DigSite` steht in `test/vorkommen.test.ts`.
@@ -157,6 +160,7 @@ Ein Vorkommen ist eine Menge **einer** Ware auf Feldern des Orts, etwa die Lehms
 - **Speichern:** Zeilen `deposits` im Eintrag `ort:<id>:kopf`, nur wo es welche gibt. `KERNEL_VERSION` 6, `CATALOG_VERSION` bleibt 5. Ältere Stände laden unverändert, ältere App-Fassungen melden neue Stände als „neuer“.
 - **Prüfen:** `test/vorkommen.test.ts` (300 Zufallsfabriken gegen die Vergleichsrechnung, 400 beim Nachholen, 40 Ketten mit leer werdenden Vorkommen, 200 Schätzungen, ein Monat je Art).
 - **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: vier volle Orte fünf Spielminuten 133 zu 122 ms, ein voller Ort acht Stunden nachholen 313 zu 254 ms, wilde Fabrik zwei Stunden 1.447 zu 1.448 ms; Unterschiede nach unten sind Messrauschen. Voller Ort mit 300 Vorkommen, acht Stunden: 265 ms, wenn sie reichen, 501 ms, wenn alle zu verschiedenen Zeiten leer werden (voll gerechnet 1.494 ms). Wachsen alle 300 nur alle 61 Sekunden nach, dauert es 460 ms, länger als die volle Rechnung (181 ms), weil sich lange nichts wiederholt. Geschätzt lag die Lieferung dabei 1 bis 6 Prozent daneben.
+- **V1a:** `KERNEL_VERSION` 9. Die Zeile eines Vorkommens hat nur mit Restader einen achten Eintrag, alte Stände laden und rechnen unverändert.
 - **Für Schritt 4:** Der Steinbruch braucht nur Ware, Gebäude und Rezept ohne Zutaten mit **einem** Produkt; die Orte im Gelände müssen Kalkstein in `mined` nennen.
 
 Offen, jeweils mit der einfachsten Lösung gebaut:
@@ -167,6 +171,27 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 - Wie schnell wachsen Wald und Berg nach? Offen; der Kern gibt nur den gleichmäßigen Takt vor. Nachwachsen nach Baumzahl (viele Bäume, mehr Nachwuchs) gibt es nicht.
 - Sollen Acker, Brunnen und Weide endlich sein? Gewählt: Das entscheidet jeder Ort über `mined`, vorgesehen ist es nicht.
 
+## Vorkommen der Landschaft (V1a)
+
+`DEPOSIT_PLAN` in `src/depositPlan.ts` sagt, welche Vorkommen die Landschaft bekommt; `depositSpecOf(eintrag, id, felder)` macht daraus die Angaben für `putDeposit`. Der Kern liest die Liste nicht selbst, und kein Ort benutzt sie bisher: Lage und Felder kommen mit V1b. **Alle Mengen und Takte sind erste Schätzungen**, V4 misst sie mit dem Testspieler ein.
+
+| Ware | Startgebiet | Umland | weit draußen |
+|---|---|---|---|
+| Holz (wächst nach) | 500, 20 je Minute | 3.000, 30 je Minute | |
+| Lehm | 4.000 | 20.000 | 60.000 |
+| Flusssand | 2.000 | 15.000 | 60.000 |
+| Kalkstein | 3.000 | 30.000 | 200.000 |
+| Bohnerz | | 8.000 | 80.000 |
+| Ölschiefer | | | 40.000 |
+| Kupfererz | | | 20.000 |
+
+- **Ausgehen:** Alles außer Holz geht aus. Der Restader gibt dann 1 Ware je Minute und Vorkommen, egal wie viele Quellen daran stehen.
+- **Maßstab:** Der Testspieler braucht bis Ende Kapitel 2 rund 3.800 Lehm, 1.900 Kalkstein und 1.500 Flusssand, über alle Kapitel 56.000 Lehm, 156.000 Kalkstein, 38.000 Flusssand und 63.000 Bohnerz. Das Startgebiet reicht also etwa bis ins dritte Kapitel.
+- **Gemeinsame Berge:** Die vier Berge stehen nicht in der Liste, sie wachsen wie bisher nach (`grow`).
+- **Quarzsand** hat kein Vorkommen und steht in keinem `mined`: Er ist in der Wüste unbegrenzt. Dafür gibt es die **Sandgrube** (`sand-pit`, Kapitel 5, 10 Bretter und 10 Kalkstein, 20 je Minute); der Weg dorthin braucht die Brücke. Das Rezept des Handelspostens für Quarzsand ist entfallen, bleibt aber an seiner Nummer (`retired`), damit alte Stände weiterrechnen. Glas bleibt Kapitel 5.
+
+Offen: Wald fällen und pflanzen (C6) kann das gleichmäßige Nachwachsen ersetzen. Was der Restader liefert, liegt nicht im Boden: Die Geländeschicht darf dafür nichts abtragen (V1b). Ob Gruben in der Wüste wieder zuwehen, ist nicht bestätigt und nicht gebaut.
+
 ## Waren des Techbaums (B2, Schritt 4)
 
 Der Katalog kennt jetzt alle Waren, Rezepte und Gebäude des Techbaums (`CATALOG_VERSION` 6, `KERNEL_VERSION` bleibt 6): 59 Waren (35 neu), 61 Rezepte (36 neu), 33 neue Quellen und Werkstätten. Kennungen sind die des Techbaums. Alles ist hinten angehängt; alte Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
@@ -174,7 +199,7 @@ Der Katalog kennt jetzt alle Waren, Rezepte und Gebäude des Techbaums (`CATALOG
 - **Im Spiel unsichtbar:** Die neuen Gebäude tragen `terrain: true`. Häuserauswahl und Warenwahl der freien Fabrik und die Stufen bieten weder sie noch ihre Waren an. Sie haben noch keine eigene Gestalt und keine Warenfarbe (`haeuser.ts`); beides braucht es, bevor D4 sie anbietet.
 - **Flugblatt:** neues Rezept der Druckerei (4 Papier + 1 Tinte = 4 Flugblatt, 16 s). Das alte ohne Tinte bleibt und ist weiter die Vorgabe (`defaultRecipe`); im Gelände muss B3 das neue wählen. Die „Buchdruckerei“ (`book-press`) ist ein neues Gebäude.
 - **Preise:** Neue Gebäude kosten, was der Techbaum sagt. Für schon vorhandene bleiben die Preise der Stufen im Katalog; die abweichenden Geländepreise stehen als `TERRAIN_COSTS` in `techbaum.ts`. Der Kern rechnet damit noch nicht: B3 muss festlegen, wie ein Werkort im Gelände sie nimmt.
-- **Handelsposten:** ein Gebäude mit fünf Rezepten ohne Zutaten, eins je Fernware. Solange Bezahlung, Kurs und Durchsatz offen sind (`TRADE.payment: null`), ist er im Kern eine kostenlose Quelle.
+- **Handelsposten:** ein Gebäude mit vier Rezepten ohne Zutaten, eins je Fernware (Quarzsand seit V1a nicht mehr). Bezahlung (`TRADE.payment`, eine Mutschel je Stück) rechnet nur der Testspieler, im Kern ist er eine kostenlose Quelle.
 - **Prüfen:** `test/techbaum.test.ts` (jede Ware hergestellt und gebraucht, nichts aus einem späteren Kapitel, keine Fernware bis Kapitel 4, Großwerke in zehn Abschnitten, Stufenpreise unverändert, jedes neue Rezept gegen die Vergleichsrechnung). Die Zufallsfabriken in `testing/factories.ts` bleiben bei den alten Waren und Rezepten.
 - **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Katalog im Wechsel, Median aus fünf Läufen: volle Fabrik fünf Spielminuten 204 zu 202 ms, acht Stunden nachholen 1,13 zu 1,17 s, speichern und laden 136 zu 130 ms, wilde Fabrik fünf Minuten 326 zu 338 ms. Ein voller Stand wächst von 525.547 auf 526.667 Zeichen.
 
@@ -406,6 +431,6 @@ Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunf
 - **Im Kern:** Gebäude, Rezepte, Zeiten und Puffer. **Nur gerechnet:** Tragen statt Bahnen (alle 4 s), Großwerk, Baukosten, Handel, Brücke, Werkzeug, Abbau von Hand. Nicht dabei: Kraft, Wasser, Vorkommen, Platz, Laufwege, Graben, Abwesenheit.
 - **Spielweise:** je Kapitel so viele Gebäude, wie die Lieferraten verlangen (aufgerundet, ohne Reserve), eines je Minute; ein Gebäude ruht, wenn von seiner Ware genug da ist (Vorrat 100, Lager 500).
 - **Geprüft:** die zehn Zusicherungen aus der Übergabe (Zeit und Lagerspitzen nur gemeldet).
-- **Stand 28.12.2026:** 75 statt 130 Stunden. Je Kapitel (1 bis 8) 0,2 · 3,4 · 6,6 · 12,7 · 11,8 · 12,1 · 12,2 · 15,6 h. Das Liefern allein dauert etwa so lange wie im Modell vorgesehen (halbe Kapitelzeit, 0 bis 30 % darüber, Kapitel 1 weit darunter, seit das Ziel dort nur noch 60 statt 240 Kalkstein verlangt); die andere Hälfte füllt im Testspieler nichts.
-- **Vorläufige Werte (änderbare Daten):** Fernware kostet 1 Mutschel je Stück, Probe 15 Minuten; Brücke 60 Quader, 40 Ziegel, 40 Nägel; von Hand 15 s je Stück, mit Steinwerkzeug (5 Holz, 5 Kalkstein) 10 s, mit Eisenwerkzeug (1 Werkzeug) 6 s. Ein Gebäude hat im Kern ein Rezept, darum steht je Fernware ein eigener Handelsposten.
+- **Stand 28.12.2026:** 74 statt 130 Stunden (mit V1a; davor 75). Je Kapitel (1 bis 8) 0,2 · 3,4 · 6,6 · 12,7 · 11,8 · 11,5 · 12,2 · 15,6 h. Das Liefern allein dauert etwa so lange wie im Modell vorgesehen (halbe Kapitelzeit, 0 bis 30 % darüber, Kapitel 1 weit darunter, seit das Ziel dort nur noch 60 statt 240 Kalkstein verlangt); die andere Hälfte füllt im Testspieler nichts.
+- **Vorläufige Werte (änderbare Daten):** Fernware kostet 1 Mutschel je Stück, Probe 15 Minuten; Brücke 60 Quader, 40 Ziegel, 40 Nägel; von Hand 15 s je Stück, mit Steinwerkzeug (5 Holz, 5 Kalkstein) 10 s, mit Eisenwerkzeug (1 Werkzeug) 6 s. Ein Gebäude hat im Kern ein Rezept, darum steht je Fernware ein eigener Handelsposten. Quarzsand holt der Testspieler seit V1a ohne Handel und Probe aus der Sandgrube, sobald die Brücke steht.
 - **Offen:** Spieltempo (Raten oder Rechnungen anheben oder die zweite Hälfte mit Tätigkeiten füllen), Handelskurs, ob ein Posten alle Fernwaren liefern soll, 65 Stück Kalkstein von Hand am Kind prüfen.

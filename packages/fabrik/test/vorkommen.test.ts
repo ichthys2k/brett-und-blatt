@@ -3,7 +3,7 @@ import type { Region, Strata } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import {
   TICKS_PER_MINUTE, WARE, advanceFactory, advanceSite, amountAt, applyCommand, catchUp, changeDeposit, createFactory, createSite,
-  depositTrouble, factoryFingerprint, loadFactory, putDeposit, removeDeposit, saveFactory, siteFingerprint, siteImage,
+  DEPOSIT_PLAN, REST_EVERY, SOURCES, depositSpecOf, depositTrouble, factoryFingerprint, loadFactory, putDeposit, removeDeposit, saveFactory, siteFingerprint, siteImage,
 } from '../src';
 import type { DepositSpec, Factory, Site, SiteSpec } from '../src';
 import { bookedGoods, buildChain, builder, countGoods, must, randomFrom, randomSite, testSite, withDeposits } from '../src/testing';
@@ -148,6 +148,69 @@ describe('Vorkommen', () => {
   });
 });
 
+describe('Restader', () => {
+  it('gibt leer noch ganz langsam weiter, eine Ware je Takt des Restaders', () => {
+    const site = pit({ rest: 1200 });
+    advanceSite(site, TICKS_PER_MINUTE - 1);
+    expect([site.deposits.get(1)!.mined, depositTrouble(site, only(site, 'clay-pit'))]).toEqual([10, 'rest']);
+    // Eine Stunde: die 10 im Vorkommen und je Minute eine, die letzte noch unterwegs.
+    advanceSite(site, HOUR + 200);
+    expect([left(site, 1), site.deposits.get(1)!.mined, site.delivered[WARE.clay]]).toEqual([0, 70, 70]);
+    minedGoods(createFactory([site]));
+  });
+
+  it('füllt nicht auf, solange noch etwas da ist, und sammelt nichts an', () => {
+    const site = pit({ amount: 3, rest: 100 });
+    must(site, { kind: 'remove', cells: [2 * 14 + 2] });
+    advanceSite(site, 1000);
+    expect(left(site, 1)).toBe(3);
+    changeDeposit(site, 1, -3);
+    advanceSite(site, 5000);
+    expect(left(site, 1)).toBe(1);
+  });
+
+  it('steht im Abbild nur, wo es einen gibt, und verträgt sich nicht mit Nachwachsen', () => {
+    expect(siteImage(pit({})).deposits![0]).toHaveLength(7);
+    expect(siteImage(pit({ rest: 200 })).deposits![0]![7]).toBe(200);
+    expect(reload(createFactory([pit({ rest: 200 })])).sites[0]!.deposits.get(1)!.rest).toBe(200);
+    const spec: DepositSpec = { id: 2, ware: WARE.clay, cells: [0], amount: 1, limit: 2, grow: 0 };
+    expect([{ ...spec, rest: 30 }, { ...spec, grow: 200, rest: 200 }].map((bad) => putDeposit(pit({}), bad))).toEqual([false, false]);
+  });
+
+  it('wird beim Nachholen über einen Monat genau und schnell getroffen', () => {
+    for (const amount of [0, 500, 30_000]) {
+      const ticks = 30 * 24 * HOUR;
+      const began = performance.now();
+      const { factory, estimated } = catchUp(createFactory([pit({ amount, limit: 30_000, rest: REST_EVERY })]), ticks);
+      expect(performance.now() - began).toBeLessThan(3000);
+      expect(estimated).toBe(0);
+      // Solange noch Vorrat da ist (3 s je Stück), läuft kein Restader.
+      const most = amount + Math.floor((ticks - amount * 60) / REST_EVERY);
+      expect(Math.abs(factory.sites[0]!.deposits.get(1)!.mined - most)).toBeLessThan(3);
+      minedGoods(factory);
+      // Geschätzt nie mehr, als da war und nachkam.
+      const guess = catchUp(createFactory([pit({ amount, limit: 30_000, rest: REST_EVERY })]), ticks, { spent: () => 0.6 }).factory;
+      expect(guess.sites[0]!.deposits.get(1)!.mined).toBeLessThanOrEqual(most + 3);
+      expect(guess.sites[0]!.deposits.get(1)!.mined).toBeGreaterThan(0.9 * most);
+      minedGoods(guess);
+    }
+  });
+});
+
+describe('Vorkommen der Landschaft', () => {
+  it('legt jede Ware des Startgebiets auch größer weiter draußen an, in ihrer Gegend, ohne Quarzsand', () => {
+    expect(new Set(DEPOSIT_PLAN.map((d) => d.key)).size).toBe(DEPOSIT_PLAN.length);
+    for (const d of DEPOSIT_PLAN) {
+      expect(d.area, d.key).toBe(SOURCES[d.ware]!.area);
+      expect(d.ware).not.toBe('quartz-sand');
+      expect(putDeposit(pit({}), depositSpecOf(d, 2, [0])), d.key).toBe(true);
+    }
+    for (const start of DEPOSIT_PLAN.filter((d) => d.stage === 1)) {
+      expect(DEPOSIT_PLAN.some((d) => d.ware === start.ware && d.stage > 1 && d.amount > 3 * start.amount), start.key).toBe(true);
+    }
+  });
+});
+
 describe('Vorkommen gegen die Vergleichsrechnung', () => {
   it('stimmt in 300 Zufallsfabriken, auch nach Speichern und mitten im Umbau', () => {
     let [empty, dug] = [0, 0];
@@ -267,7 +330,9 @@ describe('Vorkommen und Nachholen', () => {
           const row = before!.find(([id]) => id === d.id)!;
           expect(d.amount).toBeGreaterThanOrEqual(0);
           expect(d.amount).toBeLessThanOrEqual(d.limit);
-          if (!d.grow) expect(d.amount + d.mined).toBe(row[2] + row[5]);
+          if (!d.grow && !d.rest) expect(d.amount + d.mined).toBe(row[2] + row[5]);
+          // Mit Restader nie mehr, als da war und seither nachkam.
+          if (d.rest) expect(d.amount + d.mined).toBeLessThanOrEqual(row[2] + row[5] + Math.ceil((5 * HOUR) / d.rest));
           if (spent() === 1) continue;
           all++;
           const want = exact.sites[0]!.deposits.get(d.id)!.mined;

@@ -441,6 +441,7 @@ export function withWater(site: Site, seed: number, parts = 90): Site {
 /** Setzt Vorkommen unter und neben die Quellen, viele davon klein. Ein Teil der Waren bleibt unbegrenzt. */
 export function withDeposits(site: Site, seed: number): Site {
   const random = randomFrom(seed ^ 0xade5);
+  const trickle = randomFrom(seed ^ 0x7e57);
   const mined = [WARE.grain, WARE.wood, WARE.water].filter(() => random(5) > 0);
   const loaded = siteFromImage({ ...site.spec, mined }, siteImage(site));
   if (!loaded || loaded.runLost) throw new Error('Vorkommen passen nicht');
@@ -456,7 +457,9 @@ export function withDeposits(site: Site, seed: number): Site {
     }
     const limit = 1 + random([4, 60, 900, 20_000][random(4)]!);
     const grow = random(2) ? 20 * (1 + random([4, 12, 90][random(3)]!)) : 0;
-    putDeposit(rich, { id, ware: random(9) ? b.recipe!.outputs[0]![0] : WARE.clay, cells, amount: random(3) ? limit : random(limit + 1), limit, grow });
+    // Aus eigenem Zufall, damit Lage und Mengen bleiben, wie sie ohne Restader waren.
+    const rest = !grow && trickle(2) ? 20 * (1 + trickle([4, 60, 120][trickle(3)]!)) : 0;
+    putDeposit(rich, { id, ware: random(9) ? b.recipe!.outputs[0]![0] : WARE.clay, cells, amount: random(3) ? limit : random(limit + 1), limit, grow, rest });
     id += 1 + random(3);
   }
   return rich;

@@ -3,6 +3,7 @@
  * ändert. Keine Uhr, kein Wecken, eigene Ableitung der Bahnen. Sie teilt mit dem Kern nur den
  * Katalog, das Abbild und die Grenzwerte und ist absichtlich einfach statt schnell.
  */
+import type { DepositRow } from '../deposits';
 import { BUILDINGS, RECIPES, WARES, WORKSHOP_LOAD } from '../catalog';
 import type { SiteImage } from '../image';
 import {
@@ -424,8 +425,14 @@ export class Oracle {
   step(): void {
     for (const { house } of this.spots) if (house?.recipe) house.time[this.status(house)]++;
     this.tick++;
-    if (this.image.deposits) this.image.deposits = this.image.deposits.map(([id, ware, n, limit, grow, mined, cells]) =>
-      [id, ware, grow > 0 && this.tick % grow === 0 && n < limit ? n + 1 : n, limit, grow, mined, cells]);
+    if (this.image.deposits) this.image.deposits = this.image.deposits.map((row) => {
+      const [, , n, limit, grow, , , rest] = row;
+      const grows = grow > 0 && this.tick % grow === 0 && n < limit;
+      const trickles = rest !== undefined && this.tick % rest === 0 && n === 0 && limit > 0;
+      const next: DepositRow = [...row];
+      next[2] = grows || trickles ? n + 1 : n;
+      return next;
+    });
     for (const { house } of this.spots) {
       if (!house || house.left < 0 || --house.left > 0) continue;
       house.left = -1;
@@ -505,9 +512,11 @@ export class Oracle {
     // Eine Farm ohne Tiere oder Felder gilt nie als versorgt (`status`), fängt also nichts an.
     if (recipe && house.left < 0 && (house.share || !house.type.heavy) && this.supplied(house) && Oracle.space(house)) {
       if (house.vein !== null) {
-        const [id, ware, amount, limit, grow, mined, cells] = this.image.deposits![house.vein]!;
+        const vein: DepositRow = [...this.image.deposits![house.vein]!];
         const n = recipe.outputs[0]![1];
-        this.image.deposits![house.vein] = [id, ware, amount - n, limit, grow, mined + n, cells];
+        vein[2] -= n;
+        vein[5] += n;
+        this.image.deposits![house.vein] = vein;
       }
       for (const [ware, whole] of recipe.inputs) {
         const n = share(house, whole, true);
