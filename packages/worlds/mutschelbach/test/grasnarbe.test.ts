@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { schimmerAn } from '../src/durchschimmern';
 import { belegteFlaechen, GRASFELD, grasImFeld } from '../src/grasnarbe';
 import { FUSS_R, MITTE } from '../src/ruebenacker/huegel';
 import { buildRelief, WASSER_Y } from '../src/relief';
@@ -21,7 +22,8 @@ describe('Grasnarbe', () => {
   });
 
   it('nur auf grünem Boden', () => {
-    for (const h of alle) expect(h.farbe[1]).toBeGreaterThan(h.farbe[0]);
+    // Über einem Lager nimmt das Gras mit Absicht dessen Ton an.
+    for (const h of alle.filter((h) => !schimmerAn(h.x, h.z))) expect(h.farbe[1]).toBeGreaterThan(h.farbe[0]);
   });
 
   it('spart Bausteine und den Rübenacker aus', () => {

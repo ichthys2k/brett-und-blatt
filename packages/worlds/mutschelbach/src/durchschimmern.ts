@@ -22,7 +22,7 @@ export const ZEICHEN: Readonly<Record<MaterialId, { farbe: readonly [number, num
 };
 
 /** Deckkraft der Tönung, wo das Lager am deutlichsten durchscheint. */
-const DECKKRAFT = 0.75;
+const DECKKRAFT = 0.65;
 /** Grobe Schranke um jedes Lager (der Rand wellt sich um 16 %): Fast überall ist damit nichts weiter zu rechnen. */
 let schranken: { v: Vorkommen; r: number }[] | undefined;
 const SEED = seedNumber(WELT_SEED);
