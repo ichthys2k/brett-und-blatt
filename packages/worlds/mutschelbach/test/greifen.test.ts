@@ -112,8 +112,9 @@ describe('Greifenreisen (#2409): Stationen und Netz', () => {
   });
 
   it('die Verbindungen stehen wortgleich beim Raum', () => {
-    expect(greifLinien()).toEqual(MUTSCHELBACH_FLIGHT_PATHS);
-    expect(GREIF_VERBINDUNGEN.length).toBe(MUTSCHELBACH_FLIGHT_PATHS.length);
+    // Der Raum kennt die Linien beider Landschaften, die Welt nur ihre eigenen.
+    expect(GREIF_VERBINDUNGEN.length).toBe(22);
+    for (const linie of greifLinien()) expect(MUTSCHELBACH_FLIGHT_PATHS).toContainEqual(linie);
     expect(WORLD_POSE_FLAG_FLIGHT).toBe(WORLD_POSE_FLAG_RIDE);
   });
 });

@@ -26,7 +26,7 @@ import { stauseeHoehe } from './stausee';
  * Fassung der Höhenfunktion. Jede Änderung an einer Höhe erhöht sie (`test/hoehenfassung.test.ts` passt darauf auf), weil
  * das Abbaugelände beim Erschließen Höhen festschreibt (`docs/spiele/gelaende-vertrag.md`).
  */
-export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 4 : 1;
+export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 5 : 1;
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
