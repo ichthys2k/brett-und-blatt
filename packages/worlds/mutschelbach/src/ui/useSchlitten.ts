@@ -37,6 +37,10 @@ export interface SchlittenLage {
   lenkung: Lenkung;
   spur: [number, number, number][];
   geist: Spur;
+  /** Schritte im laufenden Sprung. */
+  flug: number;
+  /** Landungen seit dem Start (für den Klang). */
+  landungen: number;
 }
 
 export interface SchlittenStand {
@@ -49,6 +53,8 @@ export interface SchlittenStand {
   platz: number;
   teilnehmer: number;
   sterne: number;
+  luft: boolean;
+  landungen: number;
 }
 
 export interface SchlittenErgebnis {
@@ -62,7 +68,7 @@ export interface SchlittenErgebnis {
   liste: { name: string; ms: number; ich?: true }[];
 }
 
-const AUS: SchlittenStand = { aktiv: false, wartet: 0, zeitMs: 0, zwischen: 0, kmh: 0, art: 'zeit', platz: 1, teilnehmer: 1, sterne: 0 };
+const AUS: SchlittenStand = { aktiv: false, wartet: 0, zeitMs: 0, zwischen: 0, kmh: 0, art: 'zeit', platz: 1, teilnehmer: 1, sterne: 0, luft: false, landungen: 0 };
 
 function geistLaden(): Spur {
   try {
@@ -90,7 +96,7 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
   const [leer] = useState(() => startRennen(bahn, false));
   const [station, setStation] = useState<Station>(null);
   const [inGondel, setInGondel] = useState(false);
-  const lageRef = useRef<SchlittenLage>({ aktiv: false, art: 'zeit', r: leer, gondel: null, wartet: 0, f: leer.f, rest: 0, lenkung: { seite: 0, ducken: false, bremsen: false, sprung: false }, spur: [], geist: [] });
+  const lageRef = useRef<SchlittenLage>({ aktiv: false, art: 'zeit', r: leer, gondel: null, wartet: 0, f: leer.f, rest: 0, lenkung: { seite: 0, ducken: false, bremsen: false, sprung: false }, spur: [], geist: [], flug: 0, landungen: 0 });
   const [stand, setStand] = useState<SchlittenStand>(AUS);
   const [ergebnis, setErgebnis] = useState<SchlittenErgebnis | null>(null);
   const { best, record } = useBestTime(BEST_KEY);
@@ -116,7 +122,7 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
   const beginne = useCallback((art: Fahrart, r: Rennen) => {
     const l = lageRef.current;
     if (l.aktiv && l.art === 'freunde') funkRef.current({ k: 'raus' });
-    Object.assign(l, { aktiv: true, art, r, gondel: null, wartet: COUNTDOWN, f: r.f, rest: 0, spur: [], geist: art === 'zeit' ? geistLaden() : [] });
+    Object.assign(l, { aktiv: true, art, r, gondel: null, wartet: COUNTDOWN, f: r.f, rest: 0, spur: [], geist: art === 'zeit' ? geistLaden() : [], flug: 0, landungen: 0 });
     setInGondel(false);
     l.lenkung = { seite: 0, ducken: false, bremsen: false, sprung: false };
     setErgebnis(null);
@@ -204,6 +210,12 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
           const vorher = l.f.ziel;
           rennSchritt(bahn, l.r, l.lenkung);
           l.lenkung.sprung = false;
+          if (l.f.luft) l.flug += 1;
+          else {
+            // Kleine Hüpfer auf Buckeln bleiben stumm.
+            if (l.flug >= 15) l.landungen += 1;
+            l.flug = 0;
+          }
           if (l.art === 'freunde' && l.f.ziel === null && l.f.takte % STAND_TAKTE === 0) {
             funkRef.current({ k: 'stand', s: +l.f.s.toFixed(1), d: +l.f.d.toFixed(2), y: +l.f.y.toFixed(1), v: +l.f.v.toFixed(1) });
           }
@@ -234,8 +246,10 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
         platz: platz(l.r),
         teilnehmer: l.r.gegner.length + 1,
         sterne: l.r.geholt.size,
+        luft: l.f.luft,
+        landungen: l.landungen,
       };
-      const key = `${neu.wartet}|${neu.zeitMs}|${neu.zwischen}|${neu.kmh}|${neu.platz}|${neu.teilnehmer}|${neu.sterne}`;
+      const key = `${neu.wartet}|${neu.zeitMs}|${neu.zwischen}|${neu.kmh}|${neu.platz}|${neu.teilnehmer}|${neu.sterne}|${neu.luft}|${neu.landungen}`;
       if (key !== gemeldet.current) {
         gemeldet.current = key;
         setStand(neu);

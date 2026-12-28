@@ -311,5 +311,12 @@
   "kulisse-bach": { "file": "kulisse_bach.mp3" },
   "kulisse-wind": { "file": "kulisse_wind.mp3" },
   "kulisse-lagerfeuer": { "file": "kulisse_lagerfeuer.mp3" },
-  "kulisse-glocke": { "file": "kulisse_glocke.mp3" }
+  "kulisse-glocke": { "file": "kulisse_glocke.mp3" },
+  "schlitten-kufen": { "file": "schlitten_kufen.mp3" },
+  "schlitten-wind": { "file": "schlitten_wind.mp3" },
+  "schlitten-start": { "file": "schlitten_start.mp3", "gain": 0.7 },
+  "schlitten-landung": { "file": "schlitten_landung.mp3", "gain": 0.8 },
+  "schlitten-stern": { "file": "schlitten_stern.mp3", "gain": 0.6 },
+  "schlitten-ziel": { "file": "schlitten_ziel.mp3", "gain": 0.8 },
+  "schlitten-gondel": { "file": "schlitten_gondel.mp3", "gain": 0.6 }
 }
