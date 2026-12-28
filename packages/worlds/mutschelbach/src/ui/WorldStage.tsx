@@ -1,6 +1,6 @@
-import { DEFAULT_FIGURE, FIGURE_COLORS, FIGURE_SKIN, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
-import { KenneyMerged, kenneyImBau, type KenneyOutline } from '@brett-und-blatt/kenney3d';
-import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import { FIGURE_COLORS, FIGURE_SKIN } from '@brett-und-blatt/engine';
+import { KenneyMerged, kenneyImBau } from '@brett-und-blatt/kenney3d';
+import type { RoomMessage } from '@brett-und-blatt/online';
 import {
   EventFeed,
   HudActionButton,
@@ -23,8 +23,6 @@ import {
   useHudPad,
   useInputDevice,
   type HudPlacement,
-  type PeopleBandProps,
-  type WorldMenuItem,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { formatRunClock, legendEntries, starsForTime, type ActionDef } from '@brett-und-blatt/hud/light';
@@ -61,7 +59,7 @@ import {
   type WorldVrStore,
   type WorldVrWalkApi,
 } from '@brett-und-blatt/welt3d';
-import { vrArmLook, vrLocomotionToggles, type WorldCameraTarget } from '@brett-und-blatt/welt3d/light';
+import { vrArmLook, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, ORBIT_EYE, ORBIT_EYE_CROUCHED, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
 import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
@@ -74,14 +72,14 @@ import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeige
 import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
-import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { BECKEN, BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
 import { flaeche as bahnFlaeche } from '../schlitten/bahn';
 import { haltung } from '../schlitten/fahrt';
 import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../schlitten/gondel';
 import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
-import { schlittenOrt, useSchlitten, type SchlittenSzene } from './useSchlitten';
+import { schlittenOrt, useSchlitten } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
@@ -95,22 +93,20 @@ import { parkDeko, sichtBloecke } from '../golf/deko';
 import { PARK_START, abschlagPlatz, bahnAn, imPark, imTor, parkColliders, parkLage } from '../golf/park';
 import { abschlagen, bestwertLesen, bestwertMerken, ergebnisWort, naechsteBahn, neueRunde, parText, rundeFertig, summe, type Ausgang, type KartenZeile, type Runde } from '../golf/runde';
 import { golfAnzeige, golfKartenTafel } from '../golf/vr';
-import type { Schlag } from '../golf/schlag';
-import { neueGolfApi, type GolfApi, type GolfKlang, type GolfStand } from '../golf/spiel';
+import { neueGolfApi, type GolfApi, type GolfStand } from '../golf/spiel';
 import { BLOCK_H, SOCKEL, SOCKEL_H, TURM_ORT, TURM_START, amTurmplatz, anTafel, sockelVon, turmColliders } from '../turm/platz';
 import { TURM_STANDARD, type TurmWahl } from '../turm/lauf';
 import { ortschaftAn } from '../ortschaften';
 import { GRUND_Y, imStausee } from '../stausee/form';
-import { EINLAUF, SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel } from '../stausee/platz';
+import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
 import { FlussWasser } from './FlussWasser';
 import { Stausee, neueSeeLage, type SeeLage } from './Stausee';
 import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './StauseeFenster';
 import { OBEN, Turm, mitteOben, neueTurmLage, type TurmLage } from './Turm';
 import { TurmGemeinsamSpiel, TurmSpiel, TurmWahlFenster, TurmWarteraum, type TurmStand } from './TurmFenster';
-import type { TurmOnline } from '../turm/gemeinsam';
 import type { VrBruecke, VrRundenTafel } from '../vrTurm';
-import { usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
+import { usePromptItems } from '@brett-und-blatt/ui';
 import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
 import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, linkAnkunft, type BlattId } from '../schnellreise';
@@ -127,14 +123,14 @@ import { Fahrtwind, Greife, REITHOEHE, type GreifLage } from './Greifen';
 import { rausch as dracheImRausch, schritt as dracheSchritt, type Umgebung as DracheUmgebung } from '../drache/flug';
 import { Drachen, type DracheLage } from './Drache';
 import { DracheHud } from './DracheHud';
-import { useDrache, type DracheSzene } from './useDrache';
+import { useDrache } from './useDrache';
 import { Greifenkarte } from './Greifenkarte';
 import { SICHT_FLUG, SICHT_FUSS, ladeErkundung, merkeErkundung } from '../karte/erkundet';
 import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
 import type { SchlittenNachricht } from '../schlitten/gemeinsam';
 import { useSchlittenFreunde } from './useSchlittenFreunde';
-import { useSchlittenKlang, type SchlittenKlang, type SchlittenSchleife } from './useSchlittenKlang';
+import { useSchlittenKlang } from './useSchlittenKlang';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
@@ -147,8 +143,7 @@ import { baueBiome } from '../biome';
 import { mitFelsen } from '../felsen';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
-import { LAGEN, toWelt } from '../lage';
-import { REGEN_WELT, bambusWegWelt, haengeTeileWelt, haengeWelt, urwaldDeckWelt, urwaldTeileWelt, urwaldWegWelt, wuestenWegWelt } from '../lande';
+import { REGEN_WELT, bambusWegWelt, haengeWelt, urwaldDeckWelt, urwaldWegWelt, wuestenWegWelt } from '../lande';
 import { SCHAUER_WIRKUNG, schauerAktiv } from '../regenwald';
 import { begrenze, WELT_GRENZE } from '../ferne';
 import { Flugsand } from './Flugsand';
@@ -158,10 +153,10 @@ import { Bodennebel } from './Bodennebel';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
-import { BOOT_AUGE, BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type BootsRunde, type Fahrt } from '../boot';
+import { BOOT_AUGE, BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type Fahrt } from '../boot';
 import { imRathausSaal, RATHAUS_DECKE, rathausDeckeCollider } from '../rathaus';
 import { RathausInnen } from './RathausInnen';
-import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, gasthofAn, type Gasthof, type GastForm } from '../gasthof';
+import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, gasthofAn, type GastForm } from '../gasthof';
 import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelAn, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
 import { Boote, Gaeste, Konfetti, Stempelstellen, type BootLage } from './Rundgang';
 import { Tiere } from './Tiere';
@@ -172,11 +167,11 @@ import { FIGUR_REICHWEITE, figurUnter, type FigurAufSchirm } from './figurWahl';
 import { AuskunftFigur, Lotse } from './Lotse';
 import { panelLage } from './panelLage';
 import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
-import { FELDFLUR, PARZELLEN, feldCodes, feldNah, feldSatz, freieParzellen, imFeld, nachbarNah, parzellenVerteilung, type FeldNah, type FeldflurBindung, type Nachbarfeld, type Parzelle } from '../feldflur';
+import { FELDFLUR, PARZELLEN, feldCodes, feldNah, feldSatz, freieParzellen, imFeld, nachbarNah, parzellenVerteilung, type FeldNah, type Nachbarfeld } from '../feldflur';
 import { Feldflur } from './Feldflur';
-import { ORTE, ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
+import { ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
 import { TISCH_HOEHE } from '../tischSitze';
-import { TischGaeste, type TischRunde } from './TischGaeste';
+import { TischGaeste } from './TischGaeste';
 import { ZielMarke } from './ZielMarke';
 import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from '../auskunft';
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
@@ -189,26 +184,24 @@ import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '
 import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
-import type { Blocker } from '../spec';
 import { nebenAnkunft, nebenOrtName, nebenweltAn, nebenwelten } from '../nebenwelt/index';
 import { TOR_PLAETZE, TOR_REICHWEITE, baueNebenTore, torFront } from '../nebenwelt/tore';
 import type { Nebenwelt, NebenweltId } from '../nebenwelt/typen';
 import { NebenweltZeichnung, TorOeffnung } from './Nebenwelt';
-import { schrittKlangAt, type SchrittKlangName } from '../untergrund';
+import { schrittKlangAt } from '../untergrund';
 import { SPAWN, WELT_ID } from '../spec';
-import { MUEHLE_ANKUNFT, MUEHLE_NAMEN, muehle as baueMuehle, muehleStationAn, type Muehle, type MuehleStation } from '../muehle';
+import { MUEHLE_ANKUNFT, MUEHLE_NAMEN, muehle as baueMuehle, muehleStationAn } from '../muehle';
 import { MuehleZeichnung } from './Muehle';
-import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktStationAn, type Markt, type MarktStation } from '../markt';
+import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktStationAn } from '../markt';
 import { MarktZeichnung } from './Markt';
-import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt, type GlockeStation, type GlockenOrt } from '../glocke';
+import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt } from '../glocke';
 import { GlockeZeichnung } from './Glocke';
-import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn, type FroschOrt, type FroschStation } from '../froschort';
+import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn } from '../froschort';
 import { FroschZeichnung } from './Froschort';
 import { AuftragZeichnung, auftragAktiv } from './Auftraege';
-import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type AuftragsBau, type Lage } from '../auftraege';
+import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type Lage } from '../auftraege';
 import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
-import { FestSchmuck, type FestBild } from './FestSchmuck';
-import type { Stelle } from '../geschichtsort';
+import { FestSchmuck } from './FestSchmuck';
 import { Gelaende } from './Gelaende';
 import { Trauf } from './Trauf';
 import { Grasnarbe } from './Grasnarbe';
@@ -217,37 +210,18 @@ import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from 
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, ORTS_ZELLE, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
-import { GrafikRegler, FARBKURVE, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
-import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile, type VrSagenAnsicht } from '../vr';
+import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile } from '../vr';
 import { FLUG_VR_TEMPO, REIT_AUGE, flugDrehen, flugVignette } from '../greifVr';
 import { announce } from '@brett-und-blatt/ui/announcer';
+import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, KAMERA_UNTER_DECKE, remoteSpec, seedOf, TISCH_NAH, TISCH_NAH_WEG, HAENGE_TEILE, URWALD_TEILE, FELS_HAENGE, FELS_URWALD, SCHAUER, TISCH_FERN, TISCH_FERN_MAX, TISCHE, FREMDE_FIGUREN_MAX, FREMDE_BEGLEITER_MAX, FREMDE_REICHWEITE, SPRUNG_MELDEN_MS, NIEMAND_REF, WEIT_WEG, ABSTURZ_Y, imSeeBau, imBaustein, flugWeite, KEINE_HINWEISE, SCHRITT_STRECKE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
+import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelRueckrufe, PanelModell } from './stage/types';
+
+export type { AuftragAnbindung, FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte, OrtGeschichte, MutschelbachWorldViewProps } from './stage/types';
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen. */
 const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
-const KAMERA_FOV = 55;
-const KEINE_WESEN: readonly never[] = [];
-const KEIN_ZIEL: RefObject<WorldCameraTarget | null> = { current: null };
-const FLACH = () => 0;
-/** Kontur im Aussehen „Sticker“: alles außer Straßen- und Bodenkacheln. */
-const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && p.kit !== 'felsen' && !/road|floor|ground|planks|grass|flower/.test(p.model) };
-
-/** Höhe des Bodens: in den Nebenwelten (#2258) eben, sonst das Relief. */
-const hoeheBei = (welt: Welt, x: number, z: number): number => (nebenweltAn(x, z) ? 0 : welt.relief.y(x, z));
-
-/** Freie Höhe unter den Tropfsteinen: Höher steigt die Kamera in der Höhle nicht. */
-const KAMERA_UNTER_DECKE = 2.4;
-
-/** Ein Tor in Reichweite: wohin „Benutzen“ führt. */
-interface TorNah {
-  welt: NebenweltId;
-  drinnen: boolean;
-  /** Ziel: x, z und Kamerawinkel. */
-  ziel: readonly [number, number, number];
-  /** Statt eines Tors: ein Ding, das in ein eigenes Spiel führt (#2259). */
-  spiel?: Nebenwelt['spiel'];
-}
-
 /*
  * Bühne von „Mutschelbach in Kenney-Optik“ (#2101, P5): eigenes, schlankes Welt-Modul ohne Voxel. Die Welt kommt als Daten aus
  * `buildWelt` und wird von zwei `KenneyMerged`-Schichten gezeichnet (Kacheln weit in großen Zellen, alles andere nah in kleinen).
@@ -257,429 +231,7 @@ interface TorNah {
  * Dorf (`../sozial.ts`). Kein Speichern.
  */
 
-interface RoomStateLike {
-  you: string | null;
-  room: RoomMessage | null;
-}
 
-interface ConnectionLike {
-  send(message: ClientMessage): void;
-  subscribe(listener: () => void): () => void;
-  getState(): { room: RoomMessage | null };
-  onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
-  onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
-  onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
-}
-
-/** Eine Geschichte an Stellen in der Stadt (#2452), von der Web-App: Die Welt kennt kein Quest-Paket. */
-export interface OrtGeschichte<S extends string = string> {
-  /** Die nächsten Ziele (Zeichen in der Welt und Punkte auf der Karte). */
-  ziele: readonly S[];
-  /** Kurzer Satz zum nächsten Ziel für die Ortsanzeige. */
-  hinweis?: string;
-  /** Was an einer Stelle zu lesen und zu tun ist; ohne `knopf` nur der Text. */
-  auskunft(station: S): { text: string; knopf?: string };
-  onStation(station: S): void;
-}
-
-export interface MuehleGeschichte extends OrtGeschichte<MuehleStation> {
-  figuren: { biber: FigureSpec; gans: FigureSpec };
-  /** Nach dem Finale: Rad dreht sich, Schieber offen. */
-  offen: boolean;
-  /** Bäckerin Gans steht an der Mühle. */
-  gans: boolean;
-}
-
-export type MarktGeschichte = OrtGeschichte<MarktStation>;
-
-export interface GlockeGeschichte extends OrtGeschichte<GlockeStation> {
-  /** Die Geschichte führt zu Bibers Werkschuppen. */
-  schuppen: boolean;
-  /** Nach dem Finale: Die Glocke steht ohne Tuch da. */
-  gefunden: boolean;
-}
-
-export type FroschGeschichte = OrtGeschichte<FroschStation>;
-
-/** Ein Auftrag in der Stadt, von der Web-App: Geschichte und Stand. Die Dinge und Mechaniken kennt die Welt selbst. */
-export interface AuftragAnbindung {
-  /** Kennung aus `AUFTRAEGE`. */
-  id: string;
-  /** Erledigte Teile, solange die Tat der offene Schritt ist; sonst `null`. */
-  tat: readonly string[] | null;
-  /** Was die Person sagt; ohne `knopf` nur der Text. */
-  geber: { text: string; knopf?: string };
-  /** Zeichen über der Person (ausgeblendetes Quest-Buch: nie). */
-  zeichen: boolean;
-  hinweis?: string;
-  onGeber(): void;
-  onTeil(teil: string): void;
-  /** Rundum ist alles verbaut: Der Auftrag braucht einen Weg ohne die Welt. */
-  onOhneOrt(): void;
-  /** Nur beim Fest: was auf der Festwiese zu sehen ist. */
-  fest?: FestBild;
-}
-
-/** Ein Ort mit Geschichte, so wie die Bühne ihn braucht: Stellen, Tafel, Karte und Schnellreise. */
-interface GeschichtsOrt {
-  id: string;
-  /** Eigene Tafel statt der Auskunft der Geschichte (Aufträge: mehrere Knöpfe). */
-  tafel?: (station: string) => PanelModell | null;
-  label: string;
-  hint: string;
-  ankunft: readonly [number, number, number];
-  stationen: Readonly<Record<string, Stelle>>;
-  namen: Readonly<Record<string, string>>;
-  story: OrtGeschichte;
-  stationAn(x: number, z: number): string | null;
-}
-
-/** Die Stelle in Reichweite, an der gerade etwas zu tun sein kann. */
-interface OrtStelle {
-  ort: GeschichtsOrt['id'];
-  station: string;
-}
-
-export interface MutschelbachWorldViewProps {
-  playerFigure: FigureSpec;
-  muehle?: MuehleGeschichte;
-  /** Der Markttag (#2452). */
-  markt?: MarktGeschichte;
-  /** Die verschwundene Glocke (#2452). */
-  glocke?: GlockeGeschichte;
-  /** Die Frösche der Echaz-Auen (#2452). */
-  auen?: FroschGeschichte;
-  /** Aufträge in der Stadt (#2452). */
-  auftraege?: readonly AuftragAnbindung[];
-  /** Ort für die Ambiente-Musik (`stadt`, Kennung der Landschaft) oder `null`. */
-  onPlaceMusic?: (ort: string | null) => void;
-  roomState?: RoomStateLike | null;
-  connection?: ConnectionLike | null;
-  iceServerUrl?: string | null;
-  forceFallback?: boolean;
-  /** Für den Ladebildschirm: `bauen`, sobald die Bühne steht; `fertig`, sobald die Stadt gezeichnet ist. */
-  onLadeschritt?: (schritt: 'bauen' | 'fertig') => void;
-  /** Meldet, ob gerade ein Spiel in der Stadt läuft (Schlitten, Golf, Glockenlauf, Turm, Stausee, Rübenhügel). */
-  onMinispiel?: (laeuft: boolean) => void;
-  onBack: () => void;
-  /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang, opts?: { volume?: number }) => void;
-  /** Dauerklänge (Kufen, Fahrtwind, Gondel): Lautstärke 0 beendet. */
-  onSoundLoop?: (name: SchlittenSchleife, volume: number) => void;
-  /** Klänge vorab laden, damit der erste nicht zu spät kommt. */
-  onSoundPreload?: (names: (SchlittenKlang | SchlittenSchleife)[]) => void;
-  /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
-  /** Turmbau zu mehreren (nur mit Spieleserver); ohne gibt es am Turmplatz nur die Runde gegen Bots. */
-  turmOnline?: TurmOnline | undefined;
-  onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
-  /** Portale: Kennung und Anzeige (Name, Symbol, Text); fehlt ein Portal, ist es „noch verschlossen“. `onUsePortal` geht hindurch. */
-  portals?: readonly { id: string; name: string; symbol: string; text: string }[];
-  onUsePortal?: (portalId: string) => void;
-  /** Zustand eines Tischs zu einem Spiel (Platz nehmen, Tisch eröffnen, Zuschauen) und die Aktion dazu. */
-  tableStatus?: (gameId: string, ortId?: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
-  onSitAtTable?: (gameId: string, ortId?: string) => void;
-  /** Zuschauen am Tisch (#2161): welche Runde an welchem Tisch liegt und wie der nächste Tisch aussieht. */
-  tables?: {
-    /** Spiel der Runde an diesem Tisch (sie behält ihr Spiel, auch wenn der Tisch täglich wechselt). */
-    game: (ortId: string) => string | null;
-    /** Besetzte Plätze je Tisch mit Runde. */
-    counts: Readonly<Record<string, number>>;
-    watched: TischRunde | null;
-    /** Der nächste Tisch in Sichtweite (null: keiner); nur ihn verbindet die Web-App. */
-    onNear: (ortId: string | null) => void;
-    /** Offene Runde desselben Spiels in einer anderen Stadt, wenn dieser Tisch frei ist. */
-    elsewhere?: (gameId: string, ortId: string) => { label: string; run: () => void } | null;
-  };
-  /** Auskunft und Knöpfe zu Rathaus, Turniertafel, Schwarzem Brett, Spiegel und Laden. */
-  placeInfo?: (placeId: string) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
-  onPlaceAction?: (placeId: string, actionId: string) => void;
-  /** Die eigenen Beete in der Feldflur vor dem Südtor (der Stand des Hofs); ohne sie gibt es dort nur die Pflöcke. */
-  feld?: FeldflurBindung;
-  /** Zutat der Web-App, die in Weltmaßen in der Stadt steht, und wo die Figur dafür beginnt (Echazwerk, #2577). */
-  werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[] };
-  /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
-  arrival?: string | null;
-  /** Am Stausee zurück zu Turmbau in 2D (Spielseite). */
-  onStauseeFlach?: (() => void) | undefined;
-  /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
-  overlayOpen?: boolean;
-  /** Leuteband (Party, Raum, Stumm/Ausblenden/Melden) aus der Web-App. */
-  people?: PeopleBandProps;
-  /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
-  menuExtra?: WorldMenuItem[];
-  /** Öffnet den Stadt-Editor an der Stelle (Stadt-Koordinaten); nur auf dem Desktop gesetzt. */
-  onEditCity?: (x: number, z: number) => void;
-  /** Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
-  chatSlot?: ReactNode;
-  /** Eine fremde Figur wurde angetippt bzw. angeklickt (die Web-App setzt das nur in privaten Räumen). */
-  onPickFigure?: (memberId: string) => void;
-  onJoinRoom?: () => void;
-  onCreateRoom?: () => void;
-  onCopyRoom?: () => void;
-  onLeaveRoom?: () => void;
-  roomBusy?: boolean;
-  copied?: boolean;
-}
-
-interface Remote {
-  id: string;
-  spec: FigureSpec;
-}
-
-function remoteSpec(figure: string | undefined, name: string, id: string): FigureSpec {
-  if (figure) {
-    const parsed = parsePlayerFigure(figure);
-    if (parsed) return parsed;
-  }
-  return figureFromSeed(name || id) ?? DEFAULT_FIGURE;
-}
-
-function seedOf(id: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i += 1) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
-  return h >>> 0;
-}
-
-/**
- * Sicherheitsgrenze für volle Instanzen (64 Plätze): eine Klötzchen-Figur ist dank Haut-Netz nur noch etwa 4 (mit Begleiter
- * etwa 8) Zeichenaufrufe; gezeichnet werden trotzdem höchstens die nächsten `FREMDE_FIGUREN_MAX` im Umkreis `FREMDE_REICHWEITE`,
- * Begleiter nur bei den nächsten `FREMDE_BEGLEITER_MAX`. Die Auswahl wird zweimal je Sekunde neu getroffen.
- */
-/** Bis hierher (Meter) wird der nächste Tisch verbunden und in 3D gezeigt; erst weiter weg wieder getrennt. */
-const TISCH_NAH = 8;
-const TISCH_NAH_WEG = 10;
-const HAENGE_TEILE = haengeTeileWelt();
-const URWALD_TEILE = urwaldTeileWelt();
-const FELS_HAENGE = mitFelsen(HAENGE_TEILE);
-const FELS_URWALD = mitFelsen(URWALD_TEILE);
-const [SCHAUER_X, SCHAUER_Z] = toWelt(LAGEN.regen, SCHAUER_WIRKUNG.p[0], SCHAUER_WIRKUNG.p[2]);
-const SCHAUER = { ...SCHAUER_WIRKUNG, p: [SCHAUER_X, SCHAUER_WIRKUNG.p[1], SCHAUER_Z] as [number, number, number] };
-/** Bis hierher sieht man an anderen Tischen Sitzende und eine flache Spielfläche (höchstens `TISCH_FERN_MAX` Tische). */
-const TISCH_FERN = 25;
-const TISCH_FERN_MAX = 3;
-const TISCHE: readonly Ort[] = ORTE.filter((o) => o.art === 'tisch');
-const FREMDE_FIGUREN_MAX = 40;
-const FREMDE_BEGLEITER_MAX = 24;
-const FREMDE_REICHWEITE = 120;
-/**
- * So lange tragen Posen nach einem Sprung (und nach dem Betreten) das Sprung-Merkmal (#2251): länger als der Mindestabstand
- * zweier Sprünge (2 s) und als der Takt, in dem Ferne Posen bekommen (2 s).
- */
-const SPRUNG_MELDEN_MS = 2500;
-const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
-
-interface SceneProps {
-  onLadeschritt?: MutschelbachWorldViewProps['onLadeschritt'];
-  werkInhalt?: ReactNode;
-  werkBlocker?: readonly Blocker[] | undefined;
-  /** Selbst gewähltes Ziel und was beim Ankommen geschieht. */
-  marke: Marke | null;
-  onDa: (name: string) => void;
-  /** Der Begleiter läuft voraus zum Ziel; der eigene bleibt so lange weg. */
-  fuehrt: boolean;
-  /** Antippen fremder Figuren: die Szene legt hier die Wahl ab (sie kennt Kamera und Lagen). */
-  waehlRef: { current: FigurWahl | null };
-  /** Zeile fürs Ereignisband (Aufträge). */
-  onMeldung: (text: string) => void;
-  welt: Welt;
-  spec: FigureSpec;
-  transportRef: RefObject<MeshHostTransport<unknown, unknown> | null>;
-  remotes: readonly Remote[];
-  poseRefs: RefObject<Map<string, RefObject<AvatarPoseRefState>>>;
-  onNear: (ort: Ort | null) => void;
-  /** Freier Bankplatz in Reichweite (nur ohne Ort in der Nähe und im Stehen). */
-  onBank: (platz: Sitzplatz | null) => void;
-  /** Der Platz, auf dem die Figur sitzt. */
-  sitzRef: RefObject<Sitzplatz | null>;
-  onAufstehen: () => void;
-  onDistrict: (name: string) => void;
-  onMusikOrt: (ort: string | null) => void;
-  /** Die Figur schwimmt oder taucht (mit kurzem Nachlauf nach dem Herausspringen). */
-  onWasser: (imWasser: boolean) => void;
-  /** Die Kamera ist unter dem Wasserspiegel (blauer Schleier). */
-  onUnterWasser: (unter: boolean) => void;
-  overlayRef: RefObject<boolean>;
-  start: { x: number; z: number; yaw: number };
-  useKey: RefObject<(() => void) | null>;
-  /** Gewünschter Kameraabstand (0 = Ich-Ansicht), von Rad, Fingern und Modus-Taste gesetzt. */
-  zoomRef: RefObject<number>;
-  onSound?: MutschelbachWorldViewProps['onSound'];
-  manager: WorldInputManager;
-  sozial: SozialLaufzeit;
-  warpRef: RefObject<((x: number, z: number, yaw?: number, hoehe?: number) => void) | null>;
-  onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[], yaw: number) => void;
-  /** VR-Sitzung (#2161): läuft sie, mit den Bausteinen zum Laufen aller Welten. */
-  vr: VrSzene;
-  tables?: MutschelbachWorldViewProps['tables'];
-  /** Blick auf den Tisch: die Kamera kreist über diesem Tisch statt hinter der Figur. */
-  blickRef: RefObject<string | null>;
-  onBlickEnde: () => void;
-  /** Ort in den Echaz-Auen in Reichweite (#2254). */
-  onAuenOrt: (id: AuenOrtId | null) => void;
-  dammStufe: number;
-  /** Glockenlauf: Parcours im Kirchviertel. */
-  parcours: ParcoursSzene;
-  /** Minigolf-Park vor dem Nordtor. */
-  golf: GolfSzene;
-  /** Rübenhügel östlich davon. */
-  acker: ReturnType<typeof useRuebenacker>;
-  /** Turmplatz vor dem Gartentor. */
-  turm: TurmSzene;
-  /** Stausee auf der Alb. */
-  see: SeeSzene;
-  /** Probefahrt auf der Schlittenbahn. */
-  schlitten: SchlittenSzene;
-  /** Der eigene Drache. */
-  drache: DracheSzene;
-  /** Ein Tor zu einer Nebenwelt (oder zurück) ist in Reichweite. */
-  onTor: (tor: TorNah | null) => void;
-  /** Greifenreisen (#2409): die Horste, der laufende Flug und was die Szene davon meldet. */
-  greif: GreifSzene;
-  /** Gasthof, Boot und Stempelrundgang (#2426). */
-  mitmachen: MitmachSzene;
-  /** Die Mühle an der Echaz (#2452), ihre Geschichte und die Stelle in Reichweite. */
-  muehle: { bau: Muehle | null; story: MuehleGeschichte | undefined };
-  /** Der Markttag (#2452). */
-  markt: { bau: Markt | null; story: MarktGeschichte | undefined };
-  glocke: { bau: GlockenOrt | null; story: GlockeGeschichte | undefined };
-  frosch: { bau: FroschOrt | null; story: FroschGeschichte | undefined };
-  auftraege: { bau: AuftragsBau; anbindung: AuftragAnbindung; lage: Lage }[];
-  /** Alle Geschichtsorte dieser Welt und die Stelle in Reichweite. */
-  geschichten: { orte: readonly GeschichtsOrt[]; onStelle: (stelle: OrtStelle | null) => void };
-  feld: { parzellen: readonly Parzelle[]; eigene: Parzelle | null; beete: FeldflurBindung['beete']; nachbarn: readonly Nachbarfeld[]; onNah: (nah: FeldNah) => void; onNachbar: (id: string | null) => void };
-  /** Die Figur hat die Szene gewechselt (`null`: Stadt). */
-  onNeben: (id: NebenweltId | null) => void;
-}
-
-interface GolfSzene {
-  /** Am Ball: Der Begleiter wartet, sonst säße er vor dem Ball. */
-  spielt: boolean;
-  apiRef: RefObject<GolfApi>;
-  /** Abschlag in Reichweite (oder der eigene liegende Ball). */
-  onNah: (nr: number | null) => void;
-  /** Eine Reise hat das Spiel am Ball beendet. */
-  onAbbruch: () => void;
-  onStand: (s: GolfStand) => void;
-  onSchlag: (s: Schlag) => void;
-  onAusgang: (nr: number, ausgang: Ausgang, runde: Runde) => void;
-}
-
-interface SeeSzene {
-  lageRef: RefObject<SeeLage>;
-  aktiv: boolean;
-  onNah: (nah: boolean) => void;
-  onAbbruch: () => void;
-}
-
-interface TurmSzene {
-  lageRef: RefObject<TurmLage>;
-  /** Läuft eine Runde? Solange ruht die Physik. */
-  aktiv: boolean;
-  /** Die eigene Figur steht an der Tafel. */
-  onNah: (da: boolean) => void;
-  /** Eine Reise hat die Runde beendet. */
-  onAbbruch: () => void;
-}
-
-interface GreifSzene {
-  horste: readonly Horst[];
-  flugRef: RefObject<Flug | null>;
-  /** Läuft ein Flug? Solange ruht die Physik. */
-  fliegt: boolean;
-  /** Ein Horst ist in Reichweite. */
-  onHorst: (horst: Horst | null) => void;
-  /** Der Flug ist vorbei: gelandet oder durch eine Reise abgebrochen. */
-  onEnde: (ziel: string | null) => void;
-}
-
-interface MitmachSzene {
-  gasthof: Gasthof | null;
-  stellen: readonly Stempelstelle[];
-  gesammelt: ReadonlySet<string>;
-  runde: BootsRunde | null;
-  fahrtRef: RefObject<Fahrt | null>;
-  /** Läuft eine Bootsfahrt? Solange ruht die Physik. */
-  faehrt: boolean;
-  /** Läuft das Fest am Gasthof? */
-  fest: boolean;
-  onStempel: (stelle: Stempelstelle | null) => void;
-  onGast: (was: 'tafel' | GastForm | null) => void;
-  onAmBoot: (da: boolean) => void;
-  /** Die Fahrt ist vorbei: angelegt (`true`) oder durch eine Reise abgebrochen. */
-  onFahrtEnde: (angelegt: boolean) => void;
-}
-
-/** Auftrags-Ziele zählen im Flug nicht: Die Figur ist dafür „weit weg“. */
-const WEIT_WEG: readonly [number, number, number] = [0, -10_000, 0];
-
-/** Was die große VR-Tafel zeigt. */
-type VrTafelAnsicht = VrSagenAnsicht | 'ort' | 'greif' | 'reise' | 'reise-land' | 'karte' | 'buch' | 'ziele';
-
-interface VrSzene {
-  presenting: boolean;
-  walk: WorldVrWalkApi;
-  turn: 'snap' | 'smooth';
-  vignette: boolean;
-  comfort: RefObject<number | null>;
-  /** Ein VR-Fenster ging auf oder zu: der Abzug zählt erst wieder, wenn er losgelassen war. */
-  triggerSperre: RefObject<boolean>;
-  /** Geflogener Weg und Drehung: daran hängen die VR-Tafeln im Greifenflug. */
-  traeger: RefObject<[number, number, number, number]>;
-}
-
-/** Zustand der sozialen Funktionen, den die Szene je Bild liest (Refs, kein React-Zustand). */
-/** Welche fremde Figur liegt an diesem Punkt (Bildschirmkoordinaten)? */
-type FigurWahl = (clientX: number, clientY: number) => string | null;
-
-interface SozialLaufzeit {
-  blase: RefObject<boolean>;
-  ruhe: RefObject<boolean>;
-  remoteEmotes: RemoteEmotes;
-  ownEmote: RefObject<{ action: string; until: number } | null>;
-  fade: (id: string) => RefObject<number>;
-  bubbles: PhraseBubbles;
-  marks: PointMarks;
-  bubbleOverlay: RefObject<HTMLDivElement | null>;
-  /** Kennungen (im Raum) der anderen aus der eigenen Party (Stadtplan). */
-  partyRef: RefObject<ReadonlySet<string>>;
-  /** Eigene Lage als `{ pos }`, für die Reichweite der Namensschilder. */
-  ownPoseRef: RefObject<{ pos: readonly number[] }>;
-  namesRef: RefObject<ReadonlyMap<string, string>>;
-  namenHoehe: RefObject<number>;
-  ownId: string | null;
-  poseOf: (id: string) => readonly [number, number, number] | null;
-  /** Eigene Lage und Blickrichtung der Figur, von der Szene je Bild gesetzt. */
-  ownPos: { current: readonly [number, number, number] };
-  ownYaw: { current: number };
-}
-
-/** Tiefer fällt niemand: darunter geht es zurück zum Startplatz. */
-const ABSTURZ_Y = -20;
-/** Fest verbaute Teile des Parcours, gegen die auch die Kamera stößt. */
-/** Einlaufturm des Stausees: Auch die Kamera bleibt außerhalb des Betons. */
-const imSeeBau = (x: number, z: number, y: number): boolean => y < EINLAUF.oben + 0.2 && Math.hypot(x - EINLAUF.x, z - EINLAUF.z) < EINLAUF.r + 0.3;
-const imBaustein = (x: number, z: number, y: number): boolean => PARCOURS_BOXEN.some((b) => x > b.x0 - 0.2 && x < b.x1 + 0.2 && z > b.z0 - 0.2 && z < b.z1 + 0.2 && y > b.y0 && y < b.y1 + 0.2);
-
-interface ParcoursSzene {
-  apiRef: RefObject<ParcoursApi | null>;
-  gefunden: ReadonlySet<string>;
-  onMutschel(id: string): void;
-  onStand(stand: ParcoursStand): void;
-  onEreignis(e: LaufEreignis, spur: readonly (readonly [number, number, number])[]): void;
-}
-
-
-/** Im Hochformat steht die Flugkamera weiter weg, damit die Flügel ins Bild passen. */
-const flugWeite = (c: unknown): number => (c instanceof PerspectiveCamera && c.aspect < 1 ? Math.min(1.5, 1 / Math.sqrt(c.aspect)) : 1);
-
-const KEINE_HINWEISE: readonly PromptItem[] = [];
-
-/** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
-const SCHRITT_STRECKE = 1.7;
-/** So viel Platz braucht unten die Leiste der Controller-Hinweise, damit sie keine Knöpfe der Tafel verdeckt. */
-const HINWEISLEISTE = 68;
-
-const FARBEN_GL = { antialias: true, ...FARBKURVE };
 
 function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
@@ -2045,26 +1597,6 @@ function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fe
     onLadeschritt('fertig');
   });
   return null;
-}
-
-interface PanelRueckrufe {
-  portals?: MutschelbachWorldViewProps['portals'];
-  onUsePortal?: MutschelbachWorldViewProps['onUsePortal'];
-  tableStatus?: MutschelbachWorldViewProps['tableStatus'];
-  onSitAtTable?: MutschelbachWorldViewProps['onSitAtTable'];
-  tables?: MutschelbachWorldViewProps['tables'];
-  onBlick?: (ortId: string) => void;
-  placeInfo?: MutschelbachWorldViewProps['placeInfo'];
-  onPlaceAction?: MutschelbachWorldViewProps['onPlaceAction'];
-  onOpenGame?: MutschelbachWorldViewProps['onOpenGame'];
-}
-
-interface PanelModell {
-  titel: string;
-  untertitel?: string;
-  text?: string;
-  /** `bleibt`: die Aktion bleibt in der Welt. */
-  buttons: { label: string; run: () => void; bleibt?: boolean }[];
 }
 
 const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Tisch eröffnen', watch: 'Zuschauen' } as const;
