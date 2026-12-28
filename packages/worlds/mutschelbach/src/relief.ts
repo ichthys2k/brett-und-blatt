@@ -21,6 +21,12 @@ import { stauseeHoehe } from './stausee/form';
  * verrauschte Küste. Außerhalb der Heimat liegen die fernen Länder und die Grate dazwischen (`ferne.ts`, `kranz.ts`).
  */
 
+/**
+ * Fassung der Höhenfunktion. Jede Änderung an einer Höhe erhöht sie (`test/hoehenfassung.test.ts` passt darauf auf), weil
+ * das Abbaugelände beim Erschließen Höhen festschreibt (`docs/spiele/gelaende-vertrag.md`).
+ */
+export const HEIGHT_VERSION = 1;
+
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
 /** Halbe Breite der Kuppe, Radius des ganzen Kegels. */
