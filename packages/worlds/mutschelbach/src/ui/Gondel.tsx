@@ -1,109 +1,84 @@
-/* Zeichnet die Seilbahn: Stationen, Stützen, Seil und die umlaufenden Kabinen samt der, in der man sitzt. */
+/* Zeichnet die Seilbahn: Stützen und Stationen, die umlaufenden Gondeln und die, in der man sitzt. */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { BoxGeometry, CylinderGeometry, MeshStandardMaterial, Vector3, type Group } from 'three';
-import { GONDEL_TEMPO, KABINE_TIEF, amSeil, type Trasse } from '../schlitten/gondel';
+import { MeshBasicMaterial, MeshStandardMaterial, type Group } from 'three';
+import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
+import { GONDEL_TEMPO, imUmlauf, kabineZu, umlaufLaenge, type Lage, type Trasse } from '../schlitten/gondel';
+import { bahnForm, kabinenForm, laternenForm } from './gondelModell';
 import type { SchlittenLage } from './useSchlitten';
 
-const KABINEN = 6;
-/** Abstand der beiden Seile (auf- und abwärts) von der Mitte. */
-const SPUR = 2.6;
+const KABINEN = 8;
+/** So viele Gondeln für sitzende Mitspieler gleichzeitig. */
+const MITFAHRER = 4;
 
-export function Gondelbahn({ seil, lageRef }: { seil: Trasse; lageRef: RefObject<SchlittenLage> }) {
+export function Gondelbahn({ seil, boden, lageRef, poseRefs }: { seil: Trasse; boden: (x: number, z: number) => number; lageRef: RefObject<SchlittenLage>; poseRefs?: RefObject<Map<string, RefObject<AvatarPoseRefState>>> }) {
   const teile = useMemo(
     () => ({
-      box: new BoxGeometry(1, 1, 1),
-      rund: new CylinderGeometry(1, 1, 1, 8),
-      stahl: new MeshStandardMaterial({ color: '#8b95a3', roughness: 0.4, metalness: 0.6 }),
-      holz: new MeshStandardMaterial({ color: '#7a5434', roughness: 0.9 }),
-      rot: new MeshStandardMaterial({ color: '#c8372d', roughness: 0.5 }),
-      dunkel: new MeshStandardMaterial({ color: '#30363f', roughness: 0.6 }),
+      bahn: bahnForm(seil, boden),
+      kabine: kabinenForm(),
+      laterne: laternenForm(),
+      stoff: new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1 }),
+      licht: new MeshBasicMaterial({ color: '#ffd27a' }),
     }),
-    [],
+    // Der Boden ändert sich mit derselben Welt wie die Trasse.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [seil],
   );
   useEffect(() => () => Object.values(teile).forEach((t) => t.dispose()), [teile]);
-  const dreh = useMemo(() => {
-    const [a, b] = [seil.punkte[0]!, seil.punkte[seil.punkte.length - 1]!];
-    return Math.atan2(b.x - a.x, b.z - a.z);
-  }, [seil]);
-  const quer: [number, number] = [Math.cos(dreh) * SPUR, -Math.sin(dreh) * SPUR];
-  const seile = useMemo(
-    () =>
-      seil.punkte.slice(1).flatMap((b, i) => {
-        const a = seil.punkte[i]!;
-        const v = new Vector3(b.x - a.x, b.seil - a.seil, b.z - a.z);
-        const lang = v.length();
-        return [-1, 1].map((seite) => ({
-          key: `${i}:${seite}`,
-          mitte: [(a.x + b.x) / 2 + Math.cos(dreh) * SPUR * seite, (a.seil + b.seil) / 2, (a.z + b.z) / 2 - Math.sin(dreh) * SPUR * seite] as const,
-          lang,
-          // Erst kippen (um die Querachse), dann in die Richtung drehen.
-          neigung: Math.acos(v.y / lang),
-        }));
-      }),
-    [seil, dreh],
-  );
-  const kabinen = useRef<(Group | null)[]>([]);
+  const umlaufend = useRef<(Group | null)[]>([]);
+  const fremde = useRef<(Group | null)[]>([]);
   const eigene = useRef<Group>(null);
+  const setze = (g: Group, k: Lage, wiege = 0) => {
+    g.visible = true;
+    g.position.set(k.x, k.y, k.z);
+    g.rotation.set(0, k.dreh, wiege, 'YXZ');
+  };
   useFrame(({ clock }) => {
-    const umlauf = seil.laenge * 2;
-    kabinen.current.forEach((k, i) => {
-      if (!k) return;
-      const weg = (clock.elapsedTime * GONDEL_TEMPO * 0.35 + (i * umlauf) / KABINEN) % umlauf;
-      const auf = weg < seil.laenge;
-      const o = amSeil(seil, auf ? weg : umlauf - weg);
-      const seite = auf ? 1 : -1;
-      k.position.set(o.x + quer[0] * seite, o.y, o.z + quer[1] * seite);
-    });
-    const e = eigene.current;
+    // Die eigene Gondel wartet unten in der Station, solange man nicht fährt.
     const sitzt = lageRef.current.gondel;
-    if (!e) return;
-    e.visible = sitzt !== null;
-    if (sitzt === null) return;
-    const o = amSeil(seil, sitzt);
-    e.position.set(o.x, o.y, o.z);
+    const e = eigene.current;
+    const meine = imUmlauf(seil, sitzt === null ? 0 : Math.min(sitzt, seil.laenge - 0.01));
+    if (e) setze(e, meine);
+    const umlauf = umlaufLaenge(seil);
+    umlaufend.current.forEach((g, i) => {
+      if (!g) return;
+      const k = imUmlauf(seil, clock.elapsedTime * GONDEL_TEMPO * 0.35 + (i * umlauf) / KABINEN);
+      setze(g, k, Math.sin(clock.elapsedTime * 1.3 + i * 2) * 0.035);
+      // Nie durch die eigene hindurch.
+      if (Math.hypot(k.x - meine.x, k.y - meine.y, k.z - meine.z) < 4) g.visible = false;
+    });
+    let n = 0;
+    for (const ref of poseRefs?.current?.values() ?? []) {
+      if (n >= MITFAHRER) break;
+      const p = ref.current;
+      const k = p && p.clip === 'sitzen' ? kabineZu(seil, p.pos) : null;
+      const g = fremde.current[n];
+      if (!k || !g || Math.hypot(k.x - meine.x, k.y - meine.y, k.z - meine.z) < 2) continue;
+      setze(g, k);
+      n += 1;
+    }
+    for (; n < MITFAHRER; n += 1) if (fremde.current[n]) fremde.current[n]!.visible = false;
   });
-  // Offene Kabine: Boden, halbhohe Wände und Dach; die Figur bleibt zu sehen.
-  const kabine = (
+  const gondel = (
     <>
-      <mesh geometry={teile.box} material={teile.dunkel} position={[0, -0.25, 0]} scale={[0.12, 0.9, 0.12]} />
-      <mesh geometry={teile.box} material={teile.rot} position={[0, -0.75, 0]} scale={[1.8, 0.16, 1.8]} />
-      <mesh geometry={teile.box} material={teile.rot} position={[0, -KABINE_TIEF - 0.06, 0]} scale={[1.7, 0.12, 1.7]} />
-      {[-0.8, 0.8].flatMap((x) => [-0.8, 0.8].map((z) => <mesh key={`${x}:${z}`} geometry={teile.box} material={teile.stahl} position={[x, -(KABINE_TIEF + 0.75) / 2, z]} scale={[0.07, KABINE_TIEF - 0.75, 0.07]} />))}
-      {[-0.82, 0.82].map((x) => (
-        <mesh key={x} geometry={teile.box} material={teile.rot} position={[x, -KABINE_TIEF + 0.3, 0]} scale={[0.07, 0.6, 1.7]} />
-      ))}
+      <mesh geometry={teile.kabine} material={teile.stoff} />
+      <mesh geometry={teile.laterne} material={teile.licht} />
     </>
   );
-  const [tal, berg] = [seil.punkte[0]!, seil.punkte[seil.punkte.length - 1]!];
   return (
     <>
-      {[tal, berg].map((p, i) => (
-        <group key={i} position={[p.x, p.boden, p.z]} rotation={[0, dreh, 0]}>
-          {[-4.6, 4.6].flatMap((x) => [-3, 3].map((z) => <mesh key={`${x}:${z}`} geometry={teile.box} material={teile.holz} position={[x, 3.2, z]} scale={[0.45, 6.4, 0.45]} />))}
-          <mesh geometry={teile.box} material={teile.rot} position={[0, 6.6, 0]} scale={[11, 0.4, 8]} />
-          <mesh geometry={teile.rund} material={teile.stahl} position={[0, 5.1, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.6, SPUR * 2 + 0.6, 0.6]} />
-        </group>
-      ))}
-      {seil.punkte.slice(1, -1).map((p, i) => (
-        <group key={i} position={[p.x, p.boden, p.z]} rotation={[0, dreh, 0]}>
-          <mesh geometry={teile.rund} material={teile.stahl} position={[0, (p.seil - p.boden) / 2 - 1, 0]} scale={[0.45, p.seil - p.boden + 2, 0.45]} />
-          <mesh geometry={teile.box} material={teile.stahl} position={[0, p.seil - p.boden + 0.25, 0]} scale={[SPUR * 2 + 1, 0.3, 0.5]} />
-        </group>
-      ))}
-      {seile.map((t) => (
-        <group key={t.key} position={t.mitte} rotation={[0, dreh, 0]}>
-          <mesh geometry={teile.rund} material={teile.dunkel} rotation={[t.neigung, 0, 0]} scale={[0.07, t.lang, 0.07]} />
-        </group>
-      ))}
+      <mesh geometry={teile.bahn} material={teile.stoff} />
       {Array.from({ length: KABINEN }, (_, i) => (
-        <group key={i} ref={(g) => void (kabinen.current[i] = g)}>
-          {kabine}
+        <group key={i} ref={(g) => void (umlaufend.current[i] = g)}>
+          {gondel}
         </group>
       ))}
-      <group ref={eigene} visible={false}>
-        {kabine}
-      </group>
+      {Array.from({ length: MITFAHRER }, (_, i) => (
+        <group key={i} ref={(g) => void (fremde.current[i] = g)} visible={false}>
+          {gondel}
+        </group>
+      ))}
+      <group ref={eigene}>{gondel}</group>
     </>
   );
 }
