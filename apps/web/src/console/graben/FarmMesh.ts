@@ -1,5 +1,5 @@
-/** Zäune, Tore, Äcker, Weideflächen und offene Zaunenden als ein Netz; neu gebaut nur, wenn sich Zäune oder Boden ändern. */
-import { isBarrier, cellKey, type CellKey, type FarmCells, type Farms } from '@brett-und-blatt/farmen';
+/** Zäune, Tore, Äcker, Saat, Weideflächen und offene Zaunenden als ein Netz; neu gebaut nur, wenn sich etwas ändert oder wächst. */
+import { isBarrier, cellKey, cropStage, type CellKey, type CropKind, type FarmCells, type Farms, type Plot } from '@brett-und-blatt/farmen';
 import { heightAt, type HeightField } from '@brett-und-blatt/gelaende';
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshLambertMaterial, Object3D, PlaneGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -12,6 +12,10 @@ const EARTH = new Color('#6b4a2f');
 const FURROW = new Color('#4f3420');
 const PASTURE = new Color('#a9cf5e');
 const OPEN = new Color('#d9563f');
+const SPROUT = new Color('#6fae3b');
+const RIPE: Record<CropKind, Color> = { grain: new Color('#e0b84a'), flax: new Color('#7f9fd8'), madder: new Color('#b5432f') };
+/** Höhe und Dicke der Halme je Wuchsstufe (Meter). */
+const STALKS = [[0.14, 0.06], [0.3, 0.07], [0.5, 0.1]] as const;
 
 function paint(geometry: BufferGeometry, color: Color): BufferGeometry {
   const count = geometry.getAttribute('position').count;
@@ -41,7 +45,7 @@ function patch(ground: Ground, x: number, z: number, lift: number, color: Color)
 
 const foot = (ground: Ground, x: number, z: number, up: number): Vector3 => new Vector3(x + 0.5, heightAt(ground, x + 0.5, z + 0.5) + up, z + 0.5);
 
-export function farmGeometry(cells: FarmCells, farms: Farms, ground: Ground): BufferGeometry | null {
+export function farmGeometry(cells: FarmCells, farms: Farms, ground: Ground, plot: Plot, now: number): BufferGeometry | null {
   const parts: BufferGeometry[] = [];
   const barrier = (x: number, z: number): boolean => isBarrier(cells[cellKey(x, z)]);
   const xz = (key: CellKey) => key.split(',').map(Number) as [number, number];
@@ -62,6 +66,18 @@ export function farmGeometry(cells: FarmCells, farms: Farms, ground: Ground): Bu
       if (!barrier(x + dx, z + dz) || (dx && dz && (barrier(x + dx, z) || barrier(x, z + dz)))) continue;
       const gate = piece === 'gate' || cells[cellKey(x + dx, z + dz)] === 'gate';
       for (const up of gate ? [0.3, 0.55, 0.8] : [0.45, 0.85]) parts.push(beam(foot(ground, x, z, up), foot(ground, x + dx, z + dz, up), 0.08, gate ? GATE : WOOD));
+    }
+  }
+  for (const [key, crop] of Object.entries(plot.crops)) {
+    const [x, z] = xz(key as CellKey);
+    const stage = cropStage(crop, now);
+    const [height, width] = STALKS[stage];
+    const color = stage === 2 ? RIPE[crop.kind] : SPROUT;
+    for (const dx of [0.2, 0.5, 0.8]) {
+      for (const dz of [0.2, 0.5, 0.8]) {
+        const y = heightAt(ground, x + dx, z + dz) + 0.08;
+        parts.push(paint(new BoxGeometry(width, height, width), color).translate(x + dx, y + height / 2, z + dz));
+      }
     }
   }
   for (const pen of farms.pens) {
