@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const { createServer } = await import(createRequire(import.meta.url).resolve('vite', { paths: [`${root}apps/web`] }));
 const vite = await createServer({ root, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
-const { RemoteMine, MINE_UNITS } = await vite.ssrLoadModule('/packages/abbauberg/src/index.ts');
+const { RemoteMine, mineRegion } = await vite.ssrLoadModule('/packages/abbauberg/src/index.ts');
 const { createWorksite, creditDug } = await vite.ssrLoadModule('/packages/werkort/src/index.ts');
 const { sharedMine } = await vite.ssrLoadModule('/packages/worlds/mutschelbach/src/abbauberge.ts');
 await vite.close();
@@ -20,6 +20,7 @@ const base = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://1
 const ORIGIN = 'http://localhost:5173';
 const ID = 'schieferberg';
 const spec = sharedMine(ID);
+const area = mineRegion(spec);
 const url = `${base}/abbauberge/${ID}`;
 let failed = 0;
 const check = (what, ok, extra = '') => {
@@ -108,9 +109,9 @@ check('Unbekannter Berg', (await fetch(`${base}/abbauberge/achalm`, { headers: {
 const devices = Array.from({ length: 6 }, () => new Device());
 await Promise.all(devices.map((d) => d.connect()));
 const before = devices[0].mine.left;
-check('Alle sehen denselben Berg', devices.every((d) => d.mine.left === before && before <= MINE_UNITS), devices.map((d) => d.mine.left));
+check('Alle sehen denselben Berg', devices.every((d) => d.mine.left === before && before <= d.mine.full), devices.map((d) => d.mine.left));
 
-const mid = { i: (spec.tx + 1.5) * 32, j: (spec.tz + 1.5) * 32 };
+const mid = { i: (area.tx + area.tw / 2) * 32, j: (area.tz + area.th / 2) * 32 };
 await Promise.all(devices.map(async (d, n) => {
   for (let k = 0; k < 40; k++) {
     const sent = d.dig(mid.i + ((n + k) % 7) * 2, mid.j + (k % 5) * 2);
@@ -141,7 +142,7 @@ const late = new Device();
 await late.connect();
 const heights = (d) => {
   const all = [];
-  for (let j = spec.tz * 32; j < (spec.tz + 3) * 32; j++) for (let i = spec.tx * 32; i < (spec.tx + 3) * 32; i++) all.push(d.mine.cm(i, j));
+  for (let j = area.tz * 32; j < (area.tz + area.th) * 32; j++) for (let i = area.tx * 32; i < (area.tx + area.tw) * 32; i++) all.push(d.mine.cm(i, j));
   return all.join();
 };
 check('Mitgelaufene und neue Geräte sehen dieselben Höhen', [...devices, fresh].every((d) => heights(d) === heights(late)));
@@ -180,10 +181,10 @@ const manage = (action, key = operator) => post(`/betreiber/abbauberge/${ID}`, {
 if (operator) {
   check('Falscher Betreiberschlüssel', (await manage('zuruecksetzen', 'falsch')).status === 401);
   const state = await manage('stand');
-  check('Betreiber sieht den Stand', state.status === 200 && state.body.uebrig < MINE_UNITS && state.body.konten >= 6, state);
+  check('Betreiber sieht den Stand', state.status === 200 && state.body.uebrig < a.mine.full && state.body.konten >= 6, state);
   const bag = total(a);
-  check('Betreiber setzt zurück', (await manage('zuruecksetzen')).body.uebrig === MINE_UNITS);
-  check('Alle sehen den vollen Berg, die Beutel bleiben', (await until(() => devices.every((d) => d.mine.left === MINE_UNITS))) && total(a) === bag);
+  check('Betreiber setzt zurück', (await manage('zuruecksetzen')).body.uebrig === a.mine.full);
+  check('Alle sehen den vollen Berg, die Beutel bleiben', (await until(() => devices.every((d) => d.mine.left === d.mine.full))) && total(a) === bag);
   a.dig(mid.i, mid.j);
   await until(() => !a.mine.waiting);
   check('Danach wird weiter gutgeschrieben', total(a) > bag);

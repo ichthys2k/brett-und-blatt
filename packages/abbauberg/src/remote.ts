@@ -23,7 +23,9 @@ export class RemoteMine implements LiveField {
   private readonly revisions = new Map<TileKey, number>();
   private seq = 0;
   private open: Stroke | null = null;
-  /** Vom Hügel noch übrig, in Einheiten. */
+  /** Einheiten des unberührten Bergs; mit `left` ergibt das den Füllstand. */
+  full = 0;
+  /** Noch übrig, in Einheiten. */
   left = 0;
   /** Seit wann der Berg nachwächst (Uhrzeit des Servers) oder `null`. */
   growing: number | null = null;
@@ -64,6 +66,7 @@ export class RemoteMine implements LiveField {
       const { tx, tz, tw, th } = this.region;
       for (let b = -1; b <= th; b++) for (let a = -1; a <= tw; a++) this.touch(tx + a, tz + b);
       this.change(m.rows);
+      this.full = m.full;
       this.left = m.left;
       this.growing = m.growing;
     } else if (this.open?.seq !== m.seq) return { account: this.account(m.account), refused: null, send: null };
