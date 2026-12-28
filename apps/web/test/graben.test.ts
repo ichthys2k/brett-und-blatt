@@ -2,6 +2,7 @@ import { heightAt, toCm, type HeightField } from '@brett-und-blatt/gelaende';
 import { DigWork } from '@brett-und-blatt/graben';
 import { loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
+import { parseRoute } from '../src/lib/router';
 import { PROBE_WORLD, START, meadow, meadowStrata, newProbe, walk, type Walker } from '../src/console/graben/meadow';
 
 const slope = (rise: number): HeightField => ({ cm: (i) => toCm(Math.max(0, i * 2 * rise)), surface: () => null, revision: () => 0 });
@@ -40,5 +41,13 @@ describe('Probewiese fürs Graben', () => {
     const again = new DigWork(read.worksite, { base: meadow, strata: meadowStrata });
     expect(again.bag).toEqual(work.bag);
     expect(heightAt(again, START.x, START.z - 3)).toBe(heightAt(work, START.x, START.z - 3));
+  });
+});
+
+describe('Graben in der offenen Welt', () => {
+  it('gibt es nur mit dem Schalter und nie in einem Raum', () => {
+    expect(parseRoute('#/welt/mutschelbach?graben=1')).toMatchObject({ name: 'world', worldId: 'mutschelbach', graben: true });
+    expect(parseRoute('#/welt/mutschelbach')).not.toHaveProperty('graben');
+    expect(parseRoute('#/welt/mutschelbach/ABCD?graben=1')).not.toHaveProperty('graben');
   });
 });

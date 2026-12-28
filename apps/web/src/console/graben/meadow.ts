@@ -40,6 +40,8 @@ export const meadowStrata: Strata = {
 
 export const newProbe = (): Worksite => ({ ...createWorksite(PROBE_ID), pits: [openPit(REGION, freezeGround(REGION, meadowHeight), PROBE_WORLD)] });
 
+export const MEADOW = { id: PROBE_ID, world: PROBE_WORLD, place: { base: meadow, strata: meadowStrata }, fresh: newProbe } as const;
+
 export interface Walker {
   x: number;
   y: number;

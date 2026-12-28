@@ -43,6 +43,7 @@ export class DigSite implements HeightField {
   private readonly queue: Int32Array;
   private readonly queued: Uint8Array;
   private head = 0;
+  private moved = 0;
   private count = 0;
   /** 1 = darf sich ändern; einmal ausgerechnet, weil das Rutschen je Punkt acht Nachbarn fragt. */
   private readonly free: Uint8Array;
@@ -64,6 +65,11 @@ export class DigSite implements HeightField {
       this.tops[index] = columnTop(column);
     }
     for (const index of state?.sliding ?? []) this.enqueue(index);
+  }
+
+  /** Einheiten, die seit dem Laden gerutscht sind; nur für Klang und Anzeige, nicht Teil des Stands. */
+  get slid(): number {
+    return this.moved;
   }
 
   state(): SiteState {
@@ -189,6 +195,7 @@ export class DigSite implements HeightField {
     const amount = Math.min(available, SLIDE_STEP, (excess + 1) >> 1);
     if (amount <= 0) return;
     const { column: rest } = layer ? takeLoose(column, amount) : takeFirm(column, bands, amount);
+    this.moved += amount;
     this.set(i, j, rest);
     this.set(target[0], target[1], addLoose(this.column(target[0], target[1]), material, amount));
   }
