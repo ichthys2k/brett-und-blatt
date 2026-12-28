@@ -5,9 +5,12 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, Vector3 } from 'three';
+import { AdditiveBlending, BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three';
 import type { ReitSitz } from '@brett-und-blatt/welt3d';
+import { LANDUNG } from '../drache/ankunft';
 import { TEMPO_RAUSCH } from '../drache/flug';
+import type { DracheSzene } from './useDrache';
+import { DracheFeuer } from './dracheFeuer';
 import { baueDrache, DRACHE_SITZ, DRACHE_TIERSITZ, RUMPF_Y, type DracheKoerper } from './dracheModell';
 
 export interface DracheLage {
@@ -23,6 +26,8 @@ export interface DracheLage {
   wirbel: number;
   /** Sekunden seit dem letzten Manöver: kurz danach schlägt er kräftig. */
   schlag: number;
+  /** Restliche Sekunden des Feuerstoßes. */
+  feuer?: number;
 }
 
 interface Tier {
@@ -68,8 +73,9 @@ function bewege(t: Tier, l: DracheLage, dt: number): void {
     h.rotation.x = l.luft ? 0.22 - t.sturz * 0.05 + Math.sin(t.phase - i * 0.5) * 0.04 * (1 + t.kraft) : -0.14 + Math.sin(t.phase * 0.5 - i) * 0.03;
     h.rotation.y = -l.rolle * 0.16;
   });
-  k.kopf.rotation.x = l.luft ? -0.5 + t.sturz * 0.2 : 0.3;
-  k.kiefer.rotation.x = l.schlag < 0.7 ? 0.45 * Math.sin((l.schlag / 0.7) * Math.PI) : 0.04;
+  const speit = (l.feuer ?? 0) > 0;
+  k.kopf.rotation.x = l.luft ? (speit ? -0.25 : -0.5 + t.sturz * 0.2) : speit ? 0.12 : 0.3;
+  k.kiefer.rotation.x = speit ? 0.62 + Math.sin(t.phase * 9) * 0.05 : l.schlag < 0.7 ? 0.45 * Math.sin((l.schlag / 0.7) * Math.PI) : 0.04;
   k.schweif.forEach((g, i) => {
     g.rotation.x = Math.sin(t.phase - 1 - i * 0.55) * (l.luft ? 0.04 + 0.07 * t.kraft : 0.02) + (l.luft ? 0 : i < 3 ? -0.14 : 0.1);
     g.rotation.y = l.rolle * 0.14 + Math.sin(t.phase * 0.45 - i * 0.7) * 0.05;
@@ -79,6 +85,56 @@ function bewege(t: Tier, l: DracheLage, dt: number): void {
     b.rotation.x = l.luft ? (i < 2 ? -0.9 : 1.15) : gang > 0.001 ? schritt : 0;
     b.scale.y = l.luft ? 0.8 : 1;
   });
+}
+
+/** Lichtsäule und Ringe dort, wo der gerufene Drache aufsetzen wird. */
+export function Rufzeichen({ drache }: { drache: DracheSzene }) {
+  const gruppe = useRef<Group>(null);
+  const teile = useMemo(() => {
+    const stoff = (farbe: string) => new MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, toneMapped: false });
+    const saeule = new Mesh(new CylinderGeometry(0.5, 1.3, 90, 16, 1, true), stoff('#7fe3ff'));
+    saeule.position.y = 45;
+    const ringe = [0, 1, 2].map(() => {
+      const ring = new Mesh(new RingGeometry(0.88, 1, 48), stoff('#ffd76a'));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.15;
+      return ring;
+    });
+    return { saeule, ringe };
+  }, []);
+  useEffect(
+    () => () => {
+      for (const m of [teile.saeule, ...teile.ringe]) {
+        m.geometry.dispose();
+        (m.material as MeshBasicMaterial).dispose();
+      }
+    },
+    [teile],
+  );
+  useFrame(() => {
+    const g = gruppe.current;
+    if (!g) return;
+    const a = drache.ankunftRef.current;
+    g.visible = a !== null && !a.luft && a.t < LANDUNG + 0.8;
+    if (!a || !g.visible) return;
+    g.position.set(...a.ziel);
+    const da = Math.min(1, a.t * 4) * Math.min(1, Math.max(0, (LANDUNG + 0.8 - a.t) / 0.8));
+    (teile.saeule.material as MeshBasicMaterial).opacity = 0.35 * da * (0.8 + 0.2 * Math.sin(a.t * 11));
+    teile.saeule.scale.set(1 + 0.15 * Math.sin(a.t * 7), 1, 1 + 0.15 * Math.sin(a.t * 7));
+    teile.ringe.forEach((ring, i) => {
+      const k = (a.t * 0.9 + i / 3) % 1;
+      ring.scale.setScalar(0.5 + 6 * k);
+      (ring.material as MeshBasicMaterial).opacity = da * (1 - k);
+    });
+  });
+  return (
+    <group ref={gruppe} visible={false}>
+      <primitive object={teile.saeule} />
+      {teile.ringe.map((r, i) => (
+        <primitive key={i} object={r} />
+      ))}
+    </group>
+  );
 }
 
 export function Drachen({
@@ -93,6 +149,9 @@ export function Drachen({
   const gruppe = useRef<Group>(null);
   const tiere = useRef(new Map<string, Tier>());
   const hilf = useMemo(() => new Vector3(), []);
+  const maul = useMemo(() => [new Vector3(), new Vector3(), new Vector3()] as const, []);
+  const feuer = useMemo(() => new DracheFeuer(schlicht), [schlicht]);
+  useEffect(() => () => feuer.entsorgen(), [feuer]);
   const spuren = useMemo(
     () =>
       [0, 1].map(() => {
@@ -147,7 +206,16 @@ export function Drachen({
       sitz.yaw = l.yaw;
       sitz.neigung = -l.neigung;
       sitz.rolle = l.rolle + roll;
+      if ((l.feuer ?? 0) > 0) {
+        const [ort, dir, mit] = maul;
+        t.k.kopf.localToWorld(ort.set(0, -0.12, 1.1));
+        t.k.kopf.localToWorld(dir.set(0, -0.12, 2.1)).sub(ort).normalize();
+        const v = l.luft ? l.tempo : 0;
+        mit.set(Math.sin(l.yaw) * Math.cos(l.neigung), Math.sin(l.neigung), Math.cos(l.yaw) * Math.cos(l.neigung)).multiplyScalar(v);
+        feuer.speie(ort, dir, mit, dt);
+      }
     }
+    feuer.schritt(dt);
     // Luftschweife nur am eigenen Drachen.
     const ich = da.get('ich');
     const tier = tiere.current.get('ich');
@@ -173,6 +241,7 @@ export function Drachen({
   return (
     <>
       <group ref={gruppe} />
+      <primitive object={feuer.netz} />
       {spuren.map((s, i) => (
         <primitive key={i} object={s} />
       ))}
