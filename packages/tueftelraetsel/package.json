@@ -1,0 +1,14 @@
+{
+  "name": "@brett-und-blatt/tueftelraetsel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Tüftelrätsel der offenen Welt: Anlagen als Daten (Ausgangslage, Ziel, Hilfen, Musterlösungen), gerechnet und geprüft mit dem Fabrikkern (reine Logik)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/fabrik": "workspace:*"
+  }
+}

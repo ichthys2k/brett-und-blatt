@@ -2293,6 +2293,12 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  packages/tueftelraetsel:
+    dependencies:
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../fabrik
+
   packages/ui:
     dependencies:
       '@brett-und-blatt/engine':
