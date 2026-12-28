@@ -402,10 +402,10 @@ export function PrivacyText() {
       {/* Geteilte Welten (#1850, Schalter `welten-teilen`) – freigegeben von Cornelius am 28.12.2026. */}
       <p>
         <strong>Gemeinsame Welten:</strong> Du kannst eine Klötzchenland-Welt freigeben und andere mit einem Link einladen. Wer den Link annimmt, kann darin
-        bauen, auch wenn du nicht da bist. Dafür speichern wir auf unserem Server in der EU die Welt, den Namen, den jede Person selbst gewählt hat, und
+        bauen, auch wenn du nicht da bist. Dafür speichern wir auf unserem Server die Welt, den Namen, den jede Person selbst gewählt hat, und
         einen Prüfwert ihres Schlüssels. Die Namen und die Welt sehen nur die Eingeladenen. Wir speichern nicht, wer welchen Block gebaut hat, und es gibt
         keinen Chat. Nur du lädst ein und kannst jemanden herausnehmen; was gebaut wurde, bleibt. Du kannst jederzeit gehen. Beendest du die Freigabe, wird
-        die gemeinsame Welt gelöscht. Nach 400 Tagen ohne Zugriff löschen wir sie selbst. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+        die gemeinsame Welt gelöscht. Nach 400 Tagen ohne Zugriff löschen wir sie selbst.
       </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
