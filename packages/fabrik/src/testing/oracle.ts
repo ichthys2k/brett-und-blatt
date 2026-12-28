@@ -667,7 +667,7 @@ export class Oracle {
 
   receive(message: TrainMessage): void {
     this.image.inbox.push(message);
-    const rank = (m: TrainMessage): number[] => [m.arrive, m.kind === 'cargo' ? 0 : 1, m.owner, m.route];
+    const rank = (m: TrainMessage): number[] => [m.arrive, m.kind === 'cargo' ? 0 : 1, m.owner, m.route, m.depart];
     this.image.inbox.sort((a, b) => rank(a).map((n, i) => n - rank(b)[i]!).find((d) => d !== 0) ?? 0);
   }
 

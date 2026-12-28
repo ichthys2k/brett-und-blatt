@@ -12,7 +12,7 @@ import type { RouteSpec, TrainMessage } from './types';
 
 /** Feste Ordnung der Ankünfte, auch bei gleichem Takt. */
 const compare = (a: TrainMessage, b: TrainMessage): number =>
-  a.arrive - b.arrive || (a.kind === b.kind ? 0 : a.kind === 'cargo' ? -1 : 1) || a.owner - b.owner || a.route - b.route;
+  a.arrive - b.arrive || (a.kind === b.kind ? 0 : a.kind === 'cargo' ? -1 : 1) || a.owner - b.owner || a.route - b.route || a.depart - b.depart;
 
 /** Übergibt dem Ort einen Zug, der später ankommt. */
 export function receive(site: Site, message: TrainMessage): void {

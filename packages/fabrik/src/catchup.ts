@@ -173,7 +173,9 @@ class Part {
       const from = this.tick;
       // Kommen Züge im Takt, wird über ganze Umläufe gemessen, sonst schwankt der Bestand um eine Ladung.
       const round = Math.max(0, ...this.factory.sites.flatMap((s) => [...s.routes.values()].map((r) => r.round || r.travelTicks + (r.backTicks ?? r.travelTicks))));
-      const until = Math.min(end, from + (round > 0 ? Math.ceil(MEASURE / round) * round : MEASURE));
+      // Linien liefern in groben Ladungen, da braucht es eine längere Messung.
+      const measure = hasLines(before) ? 4 * MEASURE : MEASURE;
+      const until = Math.min(end, from + (round > 0 ? Math.ceil(measure / round) * round : measure));
       while (this.tick < until && !over()) advanceFactory(this.factory, Math.min(until, this.tick + 10 * STEP));
       const measured = this.tick - from;
       const rest = end - this.tick;
@@ -343,12 +345,21 @@ class Part {
    */
   private jump(before: readonly SiteImage[], images: SiteImage[], ticks: Tick, scale: (delta: number) => number): void {
     const jumped = images.map((image, i) => shifted(this.source[i]!.spec, before[i]!, image, ticks, scale));
-    settle(images, jumped, new Set(this.source.flatMap(({ spec }) => spec.mined ?? [])));
+    settle(images, jumped, new Set(this.source.flatMap(({ spec }) => spec.mined ?? [])), hasLines(images));
     this.factory = load(jumped.map(({ image }, i) => ({ spec: this.source[i]!.spec, image })));
   }
 }
 
 const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0);
+/** Gibt es Linien mit eigenen Angaben oder Halteplätze? Ohne sie bleibt die Schätzung, wie sie vor den Linien war. */
+const hasLines = (images: readonly SiteImage[]): boolean =>
+  images.some((image) => image.routes.some((r) => r.length > 9) || image.buildings.some((b) => BUILDINGS[b[1]]!.reach !== undefined));
+/** So weit füllt der Träger eines unsortierten Halteplatzes eine Ware, sonst gilt nur die Lagergröße. */
+const wareLimit = (image: SiteImage, i: number): number => {
+  const [, type, , , filter] = image.buildings[i]!;
+  const { reach, capacity } = BUILDINGS[type]!;
+  return reach !== undefined && filter < 0 ? capacity! >> 1 : capacity!;
+};
 /** Höchstens so viele Waren tragen diese Bahnen zwischen zwei Proben. */
 const flow = (strands: readonly Strand[]): number => strands.reduce((n, s) => n + STEP / s.ticksPerCell, 0);
 /** Gebäude und Laufzustände stehen im Abbild in derselben Reihenfolge. */
@@ -366,8 +377,8 @@ function stateOf(images: readonly SiteImage[]): string {
       const gap = Math.floor((travel + (line[1] || travel)) / line[0]);
       return [id, closed, docked, lastDepart ? Math.min(gap, image.tick - lastDepart) : gap];
     }),
-    image.waiting.map((m) => [m.owner, m.route, m.load, m.arrive - m.depart, m.back ?? 0, m.stop ?? 0]),
-    image.inbox.map((m) => [m.kind, m.owner, m.route, m.load, m.arrive - m.depart, m.arrive - image.tick, m.back ?? 0, m.stop ?? 0]),
+    image.waiting.map((m) => [m.owner, m.route, m.load, m.arrive - m.depart, m.back ?? 0, m.stop ?? 0, m.ware]),
+    image.inbox.map((m) => [m.kind, m.owner, m.route, m.load, m.arrive - m.depart, m.arrive - image.tick, m.back ?? 0, m.stop ?? 0, m.ware]),
   ]));
 }
 
@@ -390,8 +401,11 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
       // Erst was abfließt, dann füllt der Rest den freien Platz.
       const next = is.map((n, w) => Math.max(0, n + Math.min(0, scale(n - was[w]!))));
       let room = capacityOf(now, i) - sum(next);
+      // Was eine Linie bringt, darf über die Grenze des Trägers hinaus.
+      const delivered = now.routes.length > 0 || now.waiting.length > 0 || now.inbox.length > 0;
+      const limit = delivered ? capacityOf(now, i) : wareLimit(now, i);
       is.forEach((n, w) => {
-        const more = Math.min(room, Math.max(0, scale(n - was[w]!)));
+        const more = Math.min(room, Math.max(0, limit - next[w]!), Math.max(0, scale(n - was[w]!)));
         next[w]! += more;
         room -= more;
         gained[w]! += next[w]! - n;
@@ -431,7 +445,10 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
       return row;
     }),
     // Ein Wagen, der die ganze Messung lang auf Platz gewartet hat, wartet weiter seit damals.
-    waiting: now.waiting.map((m) => (before.waiting.some((o) => o.owner === m.owner && o.route === m.route && o.depart === m.depart) ? m : move(m))),
+    waiting: now.waiting.map((m, i) => {
+      const o = before.waiting[i];
+      return o && o.owner === m.owner && o.route === m.route && o.depart === m.depart ? m : move(m);
+    }),
     inbox: now.inbox.map(move),
   };
   return { image, gained };
@@ -443,7 +460,7 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
  * Bei Waren aus Vorkommen (`mined`) wird dafür nichts dazuerfunden, sondern der Zuwachs der Lager gekürzt; was zu viel abgebaut
  * wurde, kommt ins Vorkommen zurück.
  */
-function settle(before: readonly SiteImage[], jumped: readonly { image: SiteImage; gained: number[] }[], mined: ReadonlySet<WareId>): void {
+function settle(before: readonly SiteImage[], jumped: readonly { image: SiteImage; gained: number[] }[], mined: ReadonlySet<WareId>, lines: boolean): void {
   for (let w = 0; w < WARES.length; w++) {
     let missing = 0;
     jumped.forEach(({ image, gained }, i) => {
@@ -459,6 +476,8 @@ function settle(before: readonly SiteImage[], jumped: readonly { image: SiteImag
     };
     lower('delivered', 1);
     lower('consumed', 1);
+    // Mit Linien ist der gemessene Abfluss grob: Dann wird nichts dazuerfunden, sondern der Zuwachs der Lager gekürzt.
+    if (lines && !mined.has(w)) jumped.forEach(({ image }, i) => (missing = missing > 0 ? shed(before[i]!, image, w, missing) : missing));
     if (mined.has(w)) jumped.forEach(({ image }, i) => (missing = missing > 0 ? shed(before[i]!, image, w, missing) : -giveBack(before[i]!, image, w, -missing)));
     lower('produced', -1);
     if (missing > 0) jumped[0]!.image.produced[w]! += missing;
@@ -522,6 +541,11 @@ function untilBound(source: readonly PlacedImage[], before: readonly SiteImage[]
       const [was, is] = [amountsOf(old.machines[i]![8]), amountsOf(row[8])];
       reach(capacityOf(image, i) - sum(is), sum(is) - sum(was));
       is.forEach((n, w) => reach(n, was[w]! - n));
+      if (BUILDINGS[image.buildings[i]![1]]!.reach !== undefined) is.forEach((n, w) => reach(wareLimit(image, i) - n, n - was[w]!));
+      // Eine Linie, die aus diesem Lager lädt, fährt ab, sobald die Ladung reicht.
+      for (const [, , ware, capacity, , closed, , , , line] of image.routes) {
+        if (!closed && line?.[3] === row[0]) reach(capacity - is[ware]!, is[ware]! - was[ware]!);
+      }
     });
     image.stock.forEach((n, w) => {
       reach(source[s]!.spec.stockLimit - n, n - old.stock[w]!);

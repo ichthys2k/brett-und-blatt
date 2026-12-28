@@ -236,13 +236,17 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
     const b = site.buildings.get(c.id);
     if (!b || removed.has(c.id) || !validSetup(b.type, c.recipe, c.filter, b.fold)) return 'unknown';
   }
+  if (new Set(edit.removeRoutes).size !== (edit.removeRoutes?.length ?? 0)) return 'unknown';
   for (const id of edit.removeRoutes ?? []) {
     const route = site.routes.get(id);
     if (!route || route.closed) return 'unknown';
   }
   const closing = new Set(edit.removeRoutes);
+  const added = new Set<number>();
   for (const route of edit.addRoutes ?? []) {
     const known = site.routes.get(route.id);
+    if (!Number.isInteger(route.id) || route.id < 1 || route.id > MAX_ID || added.has(route.id)) return 'route';
+    added.add(route.id);
     if (!validRoute(site, route) || (known && !known.closed && !closing.has(route.id))) return 'route';
   }
   return null;
@@ -355,7 +359,7 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
     // Züge der abgerissenen Verbindung sind noch unterwegs: Sie zählen zur neuen.
     if (known) {
       const fresh = openRoute(spec.id, spec);
-      site.routes.set(spec.id, { ...fresh, docked: known.docked + vehiclesOf(fresh) - vehiclesOf(known), lastDepart: known.lastDepart, round: known.round });
+      site.routes.set(spec.id, { ...fresh, docked: known.docked + vehiclesOf(fresh) - vehiclesOf(known), lastDepart: known.lastDepart, round: sameRide(fresh, known) ? known.round : 0 });
     } else site.routes.set(spec.id, openRoute(spec.id, spec));
     site.nextRoute = Math.max(site.nextRoute, spec.id + 1);
     undo.removeRoutes.push(spec.id);
@@ -366,6 +370,10 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
   const filled = Object.fromEntries(Object.entries(undo).filter(([, list]) => list.length > 0)) as Edit;
   return Object.keys(filled).length > 0 ? { ok: true, undo: filled } : fail('nothing');
 }
+
+/** Die Dauer des letzten Umlaufs gilt nur, solange sich an der Fahrt nichts ändert. */
+const sameRide = (a: RouteSpec, b: RouteSpec): boolean =>
+  vehiclesOf(a) === 1 && vehiclesOf(b) === 1 && a.travelTicks === b.travelTicks && a.backTicks === b.backTicks;
 
 export const describe = (b: BuildingNode): PlacedBuilding =>
   ({ id: b.id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter, ...(b.fold ? { fold: b.fold } : {}) });

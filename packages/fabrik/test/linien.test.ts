@@ -113,6 +113,39 @@ describe('Linien', () => {
     expect(lineOf(back)).toMatchObject({ closed: false, vehicles: 4, docked: 2 });
   });
 
+  it('erfindet beim Schätzen einer Linie ab Lager keine Produktion', () => {
+    const build = (): Factory => {
+      const factory = twoSites();
+      const from = builder(factory.sites[0]!);
+      from.place('woodlot', 0, 0);
+      from.place('warehouse', 4, 0);
+      const to = builder(factory.sites[1]!);
+      to.place('yard', 0, 0, WARE.wood);
+      to.place('target', 8, 0);
+      to.belt([[3, 0], [7, 0]]);
+      run(factory, 1, { kind: 'route', route: route({ ware: WARE.wood, from: 2, capacity: 150, vehicles: 2 }) });
+      return factory;
+    };
+    const exact = build();
+    advanceFactory(exact, 8 * HOUR);
+    const guess = catchUp(build(), 8 * HOUR, { spent: () => 0.6 }).factory;
+    const made = (factory: Factory): number => factory.sites[0]!.produced[WARE.wood]!;
+    // Höchstens eine Ladung mehr, weil die Schätzung nicht auf den Takt genau abfährt.
+    expect(made(guess)).toBeLessThanOrEqual(made(exact) + 150);
+    expect(made(guess)).toBeGreaterThan(made(exact) * 0.6);
+  });
+
+  it('nimmt keine doppelten oder krummen Nummern und kappt beschädigte Zahlen beim Laden', () => {
+    const factory = twoSites(50);
+    for (const addRoutes of [[{ ...route(), id: 5 }, { ...route(), id: 5 }], [{ ...route(), id: 1.5 }]]) {
+      expect(applyFactoryCommand(factory, { site: 1, command: { kind: 'edit', edit: { addRoutes } } }).ok).toBe(false);
+    }
+    run(factory, 1, { kind: 'route', route: route({ vehicles: 2 }) });
+    expect(applyFactoryCommand(factory, { site: 1, command: { kind: 'edit', edit: { removeRoutes: [1, 1] } } }).ok).toBe(false);
+    Object.assign(lineOf(factory), { docked: 3_000_000, lastDepart: 1e9 });
+    expect(lineOf(copy(factory))).toMatchObject({ docked: 2, lastDepart: 0 });
+  });
+
   it('lehnt ab, was nicht fahren kann', () => {
     const factory = stopFactory();
     for (const bad of [{ vehicles: 0 }, { vehicles: 33 }, { backTicks: 100 }, { from: 99 }, { stop: 99 }, { from: 3, capacity: 101 }]) {

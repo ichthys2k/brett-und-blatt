@@ -14,7 +14,7 @@ import type { Route, Site, Strand } from './site';
 import { armStrand, machineStatus } from './step';
 import { footprint, rebuild } from './topology';
 import { updatePower } from './power';
-import { armLines, specOf, validRoute } from './lines';
+import { MAX_VEHICLES, armLines, specOf, validRoute, vehiclesOf } from './lines';
 import { linkStops } from './stops';
 import { openRoute, receive } from './traffic';
 import type { RouteSpec, SiteSpec, TrainMessage } from './types';
@@ -186,8 +186,12 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
   for (const row of image.routes) {
     const [id, , , , , closed, docked, lastDepart, round] = row;
     const route = openRoute(id, specFromRow(row));
-    if (!validRoute(site, route) || !Number.isInteger(docked)) return null;
-    site.routes.set(id, { ...route, closed: closed === 1, docked, lastDepart, round });
+    if (!validRoute(site, route) || ![docked, lastDepart, round].every(Number.isInteger)) return null;
+    // Beschädigte Zahlen werden auf das Mögliche gekappt: Sonst gäbe es zusätzliche oder ewig stehende Wagen.
+    site.routes.set(id, {
+      ...route, closed: closed === 1, docked: Math.min(vehiclesOf(route), Math.max(-MAX_VEHICLES, docked)),
+      lastDepart: Math.min(site.tick, Math.max(0, lastDepart)), round: Math.max(0, round),
+    });
   }
   site.waiting = image.waiting.map((m) => ({ ...m }));
   for (const message of image.inbox) {
