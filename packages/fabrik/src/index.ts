@@ -14,7 +14,7 @@ export { KERNEL_VERSION, advanceSite, changeStock, giveToMachine, takeFromMachin
 export { conducts, isDrive } from './power';
 export { MAX_VEHICLES, VEHICLE_LOADS, gapOf, lineSpec, lineState, perMinute, specOf, vehiclesOf } from './lines';
 export type { LineState, VehicleLoad } from './lines';
-export { applyCommand, applyEdit, checkEdit } from './commands';
+export { applyCommand, applyEdit, checkEdit, validHerd } from './commands';
 export type { BuildingState, Command, CommandResult, Edit, PlacedBuilding, Plot, Refusal } from './commands';
 export { FOLD_WORKSHOPS, costOf, emptyFold, foldRecipe, loadOf, needOf, restingGoods, validFold } from './fold';
 export type { Fold } from './fold';

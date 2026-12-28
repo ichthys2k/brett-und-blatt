@@ -11,9 +11,11 @@
     "./ui": "./src/ui/index.tsx",
     "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
+    "./abbauberge": "./src/abbauberge.ts",
     "./bausperren": "./src/bausperren.ts"
   },
   "dependencies": {
+    "@brett-und-blatt/abbauberg": "workspace:*",
     "@brett-und-blatt/engine": "workspace:*",
     "@brett-und-blatt/fabrik": "workspace:*",
     "@brett-und-blatt/figur3d": "workspace:*",

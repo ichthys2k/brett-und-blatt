@@ -285,12 +285,15 @@ import { officialLearnFor } from './lernpakete';
 import { GROUP_ID, GROUP_REQUEST_MAX_CHARS, groupActionAlwaysAllowed } from '@brett-und-blatt/werkort/group';
 import { BuildSite } from './baustelle';
 import { WorkGroup } from './gruppe';
+import { MineSite } from './abbauberg';
+import { MINE_KEY } from '@brett-und-blatt/abbauberg';
+import { sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
 import { SharedWorld } from './weltGeteilt';
 import { isOperator } from './operator';
 import { cleanupClass, cleanupMailboxes, cleanupOrder, cleanupPublicRank, cleanupRings, isClassCleanup, runCleanup, type Cleanup, type CleanupResult } from './aufraeumen';
-import { BUILD_SITE_ID, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
+import { BUILD_SITE_ID, REWIND_KINDS, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
 
-export { BuildSite, SharedWorld, WorkGroup };
+export { BuildSite, MineSite, SharedWorld, WorkGroup };
 import { allowLocalPush, makePushSender, pushConfigured } from './push';
 import {
   answerOffer,
@@ -366,6 +369,8 @@ import {
  *   `welten-teilen`; `packages/online/src/sharedWorld.ts`).
  * - `POST /gruppen` legt eine Gruppe des Aufbauspiels an, `POST /gruppen/<Kennung>` führt eine Aktion darin aus (#2577, Schalter
  *   `aufbau-gruppen`; Rechte und Ablauf in `packages/werkort/src/group.ts`).
+ * - `GET /abbauberge/<Kennung>` (WebSocket) gräbt an einem gemeinsamen Abbauberg, `POST` mit `{ action: 'forget', key }` löscht das
+ *   eigene Konto dort (#2577, Schalter `abbauberge`; `packages/abbauberg`).
  *
  * Jeder Raum ist ein eigenes Durable Object (ein kleiner Server mit Speicher),
  * angelegt in der EU.
@@ -428,6 +433,8 @@ interface Env {
   BUILD_SITE: DurableObjectNamespace<BuildSite>;
   /** Gruppenstand des Aufbauspiels (#2577), Schalter `aufbau-gruppen`. */
   WORK_GROUPS: DurableObjectNamespace<WorkGroup>;
+  /** Gemeinsame Abbauberge (#2577), Schalter `abbauberge`. */
+  SHARED_MINES: DurableObjectNamespace<MineSite>;
   /** Freigegebene Welt-Plätze (#1850), Schalter `welten-teilen`. */
   SHARED_WORLDS: DurableObjectNamespace<SharedWorld>;
   /** Betreiber-Schlüssel (`wrangler secret put OPERATOR_KEY`): löscht per `DELETE /betreiber/…` Turniere und Klassen. Fehlt er, gibt es die Endpunkte nicht. */
@@ -558,6 +565,11 @@ function backupStub(env: Env, id: string): DurableObjectStub<BackupVault> {
 
 function worldVaultStub(env: Env, id: string): DurableObjectStub<WorldVault> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.WORLD_VAULTS : env.WORLD_VAULTS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName(id));
+}
+
+function mineStub(env: Env, id: string): DurableObjectStub<MineSite> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.SHARED_MINES : env.SHARED_MINES.jurisdiction('eu');
   return namespace.get(namespace.idFromName(id));
 }
 
@@ -946,6 +958,8 @@ function rewindStub(env: Env, kind: RewindKind, target: string): Rewindable {
       return buildSiteStub(env);
     case 'gruppe':
       return workGroupStub(env, target);
+    case 'abbauberg':
+      return mineStub(env, target);
   }
 }
 
@@ -1588,8 +1602,8 @@ export default {
     }
 
     // Zurückspulen eines einzelnen Objekts (docs/betreiber.md, „Wiederherstellen“): Lesezeichen ansehen oder das Objekt zurücksetzen.
-    const rewind = /^\/betreiber\/(zeitpunkt|zuruecksetzen)\/(klasse|org|sicherung|welt|baustelle)\/([^/]+)$/.exec(url.pathname);
-    if (rewind) {
+    const rewind = /^\/betreiber\/(zeitpunkt|zuruecksetzen)\/([a-z]+)\/([^/]+)$/.exec(url.pathname);
+    if (rewind && (REWIND_KINDS as readonly string[]).includes(rewind[2]!)) {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
       if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, noStore);
       const reset = rewind[1] === 'zuruecksetzen';
@@ -1961,6 +1975,40 @@ export default {
       }
       const done = await vault.act(JSON.stringify(body));
       return json(JSON.parse(done.body) as Record<string, unknown>, done.status, noStore);
+    }
+
+    // Gemeinsame Abbauberge (#2577): graben nur mit Schalter `abbauberge`, das eigene Konto löschen geht immer.
+    const mineRoute = /^\/(betreiber\/)?abbauberge\/([^/]+)$/.exec(url.pathname);
+    if (mineRoute) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      const id = mineRoute[2]!;
+      if (mineRoute[1]) {
+        if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+        if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, noStore);
+        const limiter = attemptStub(env, request);
+        const blockedFor = await limiter.wait();
+        if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) });
+        if (!(await isOperator(request, env.OPERATOR_KEY))) {
+          await limiter.miss();
+          return json({ error: 'nicht erlaubt' }, 401, noStore);
+        }
+        if (!sharedMine(id)) return json({ error: 'missing' }, 404, noStore);
+        const body = await readJson(request, 2048);
+        if (!body) return json({ error: 'body' }, 400, noStore);
+        const done = await mineStub(env, id).manage(id, body.action);
+        if (body.action !== 'stand') console.log(JSON.stringify({ betreiber: 'abbauberg', ziel: id, aktion: body.action, am: new Date().toISOString(), status: done.status }));
+        return json(done.body, done.status, noStore);
+      }
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (!sharedMine(id)) return json({ error: 'missing' }, 404, noStore);
+      if (request.method === 'POST') {
+        const body = await readJson(request, 2048);
+        if (body?.action !== 'forget' || typeof body.key !== 'string' || !MINE_KEY.test(body.key)) return json({ error: 'body' }, 400, noStore);
+        await mineStub(env, id).forget(body.key);
+        return json({ ok: true }, 200, noStore);
+      }
+      if (!featureOn(env, 'abbauberge')) return featureOff('abbauberge', noStore);
+      return mineStub(env, id).fetch(request);
     }
 
     // Freigegebene Welten (#1850). Ohne Schalter `welten-teilen` wird nichts gespeichert und nichts gezeigt (403); Verlassen und

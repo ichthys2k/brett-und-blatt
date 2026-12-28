@@ -61,7 +61,7 @@ node apps/server/scripts/betreiber.mjs $S zuruecksetzen klasse <Code> 2026-12-24
 node apps/server/scripts/betreiber.mjs $S zuruecksetzen klasse <Code> <lesezeichenDavor> # rückgängig
 ```
 
-- **Arten:** `klasse` und `org` (sechs Emoji), `sicherung` und `welt` (32 Zeichen, die Kennung aus der Adresse `/sicherung/…` bzw. `/welten/…`; die App zeigt sie nicht an, sie steht nur in den Entwicklerwerkzeugen des Browsers der betroffenen Person unter „Netzwerk“), `baustelle mutschelbach`.
+- **Arten:** `klasse` und `org` (sechs Emoji), `sicherung` und `welt` (32 Zeichen, die Kennung aus der Adresse `/sicherung/…` bzw. `/welten/…`; die App zeigt sie nicht an, sie steht nur in den Entwicklerwerkzeugen des Browsers der betroffenen Person unter „Netzwerk“), `baustelle mutschelbach`, `gruppe` (32 Zeichen, Gruppe im Aufbauspiel), `abbauberg` (Kennung des Bergs, siehe „Abbauberg“).
 - **Zeit:** ohne Zeitzone gilt die Uhr des eigenen Rechners. Lieber etwas zu früh als zu spät wählen.
 - **Antwort:** `lesezeichenDavor` **sofort notieren**, es ist der einzige Rückweg (es steht auch im Protokoll des Workers: `"betreiber":"zuruecksetzen"`). `vorhanden: false` heißt: Zu dem Zeitpunkt gab es das Objekt noch nicht oder nicht mehr; dann mit `lesezeichenDavor` zurück und eine andere Zeit nehmen.
 - **Routen:** `GET /betreiber/zeitpunkt/<Art>/<Kennung>?zeit=<ISO mit Zeitzone>` und `POST /betreiber/zuruecksetzen/<Art>/<Kennung>` mit `{"zeit":"…","bestaetigt":"<Kennung>"}` (oder `lesezeichen` statt `zeit`); Code in `apps/server/src/rewind.ts`.
@@ -98,6 +98,7 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 | `mitleitung` | Mitleitung in Schulklassen und geteilte Klassenausweise (#743); **in Produktion an** |
 | `stadtbau` | Gemeinsame Baustelle in Mutschelbach (#2116); **in Produktion an** |
 | `aufbau-gruppen` | Gruppenstand des Aufbauspiels (#2577): `POST /gruppen`, `POST /gruppen/<Kennung>`, Durable Object `WorkGroup`. Verlassen und Löschen gehen immer. Vor dem Einschalten: [`spiele/gruppenstand.md`](spiele/gruppenstand.md), [`datenschutz-aufbau-gruppen.md`](datenschutz-aufbau-gruppen.md) |
+| `abbauberge` | Gemeinsame Abbauberge (#2577): `GET /abbauberge/<Kennung>` (WebSocket), Durable Object `MineSite`. Das eigene Konto löschen geht immer. Vor dem Einschalten: [`spiele/abbauberge.md`](spiele/abbauberge.md) |
 | `grosser-preis-freitext` | „Der große Preis“: Die Leitung darf getippte Kinder-Antworten ohne Namen an die Wand freigeben (#2297). Aus: nur Leitung und das Kind selbst sehen den Text; Schätzzahlen gehen weiterhin |
 | `schulzuordnung` | Klasse einer Schule zuordnen, Schulsicht, Klassenliste für Schulgeräte (#740–#744); Lösen und Ablehnen gehen immer |
 | `briefkasten-pass` | Passbild, Dorfstand und Lob über den Backzeit-Briefkasten (#1575–#1578); **in Produktion an** |
@@ -142,6 +143,7 @@ Ein Schalter in `FREIGABEN` sperrt nur den Zugriff. Was die Funktion bis dahin g
 | `tafelrunde-rangliste-offen` | Name, Partien, Siege, Punkte | Verzeichnis | nach einem Jahr | Austreten in der App |
 | `schulzuordnung` | Schule bzw. Antrag der Klasse | Klasse und Schule | mit der Klasse | in der App lösen oder ablehnen (kein Werkzeug: beide Seiten müssen zusammenpassen) |
 | `welten-speichern`, `stadtbau`, `aufbau-gruppen` | Bauten der Kinder | Weltspeicher, Klasse, Baustelle, Gruppe | Weltspeicher und Gruppe nach 400 Tagen ohne Zugriff | in der App (**bewusst kein Werkzeug**) |
+| `abbauberge` | Boden der vier Berge, Mengen je zufälligem Schlüssel | `MineSite` | Konten 90 Tage nach dem letzten Stich | keins nötig, verfällt von selbst |
 | `bibliothek` | eingereichte Pakete | Bibliothek | nein | über `/betreiber/bibliothek` |
 
 Alle übrigen Schalter speichern beim Server nichts auf Dauer; Räume halten ihren Stand nur, solange sie bestehen.
@@ -162,6 +164,10 @@ Aus Versehen gelöscht: Eine Klasse lässt sich 30 Tage lang zurückspulen (sieh
 ## Gemeinsame Baustelle in Mutschelbach (#2116)
 
 Schalter `stadtbau` in `FREIGABEN` (`apps/server/wrangler.jsonc`, seit 22.12.2026 an; Datenschutztext am selben Tag freigegeben, `apps/web/src/components/LegalTexts.tsx`); solange er fehlt, sehen alle den veröffentlichten Stand wie bisher. Ist er an, beginnt die Baustelle mit der veröffentlichten Standardstadt und ist ab dann die Stadt, die alle sehen. „Für alle veröffentlichen“ ersetzt dann auch den Stand der Baustelle durch den veröffentlichten (`POST /betreiber/baustelle`, `uebernehmen`; vorher wird gesichert); „Veröffentlichung zurückziehen“ lässt die Baustelle, wie sie ist. Geleitet wird sie im Welt-Editor unter Menü → „Baustelle leiten“ mit dem Betreiber-Schlüssel (`OPERATOR_KEY`): Person einladen (Link wird nur einmal angezeigt), Link sperren oder die Einladung löschen, Baustopp, alles einer Person aus einem Zeitraum zurücknehmen (mit Vorschau, widerrufbar) und Sicherungen wiederherstellen. Sicherungen entstehen höchstens alle 10 Minuten vor einer Änderung und vor jedem Eingriff, bleiben 14 Tage; der Verlauf je Einladung bleibt 30 Tage.
+
+## Abbauberg
+
+Die vier Berge heißen `schieferberg`, `kalkberg`, `steinberg` und `erzberg` ([Regeln](spiele/abbauberge.md)). `… betreiber.mjs $S abbauberg <Kennung> stand` zeigt, was noch da ist, `… abbauberg <Kennung> zuruecksetzen` macht den Berg sofort wieder voll. Beutel und Konten bleiben, eine Rückfrage gibt es nicht. Rückgängig geht es über das Zurückspulen (Art `abbauberg`).
 
 ## Anmeldung mit Google und Microsoft (#154)
 

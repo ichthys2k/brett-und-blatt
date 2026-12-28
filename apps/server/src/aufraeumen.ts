@@ -29,6 +29,7 @@ export const NO_CLEANUP: Record<Exclude<Feature, Cleanup>, string> = {
   'welten-speichern': BUILDINGS,
   stadtbau: BUILDINGS,
   'aufbau-gruppen': BUILDINGS,
+  abbauberge: 'Die Konten enthalten nur Mengen ohne Namen und verfallen 90 Tage nach dem letzten Stich von selbst.',
   'welten-teilen': BUILDINGS,
   schulzuordnung: 'Die Zuordnung steht bei Klasse und Schule zugleich; sie wird in der App gelöst, damit beide Seiten zusammenpassen.',
   bibliothek: 'Eingereichte Pakete verwaltet der Betreiber einzeln in der Bibliothek.',

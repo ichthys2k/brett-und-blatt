@@ -124,6 +124,11 @@ export const FEATURES = {
     detail: 'Zwei bis acht Personen bauen auf Einladung gemeinsam im Gelände. Der Server speichert je Gruppe den selbst gewählten Namen und einen Prüfwert des Schlüssels jeder Person, Zeitpunkte und was sie gebaut, abgebaut und eingesammelt haben; sehen können das nur Mitglieder. Löschen beim Verlassen, 30 Tage nach dem Herausnehmen und nach 400 Tagen ohne Zugriff. Beschreibung in `docs/datenschutz-aufbau-gruppen.md`: Freigabe ausstehend.',
     issues: [2577],
   },
+  abbauberge: {
+    label: 'Gemeinsame Abbauberge im Aufbauspiel',
+    detail: 'Alle in der Stadt graben an denselben vier Bergen. Der Server speichert den Boden und je zufälligem Schlüssel eines Geräts, wie viel von welchem Stoff insgesamt gegraben wurde, und den Zeitpunkt des letzten Stichs, ohne Namen und ohne Verlauf. Löschen auf Knopfdruck und 90 Tage nach dem letzten Stich. Beschreibung in `docs/datenschutz-aufbau-gruppen.md`: Freigabe ausstehend.',
+    issues: [2577],
+  },
   'push-hinweise': {
     label: 'Hinweise aufs Gerät (Turnier, Fernpartie, Brett)',
     detail: 'Die übrigen Web-Push-Hinweise (#242) zu Turnieren, Fernpartien und dem Schwarzen Brett. Von den Push-Schlüsseln getrennt, damit sich die Mitteilung bei Freundes-Einladungen allein erproben lässt. Datenschutzabschnitt freigegeben am 12.11.2026.',

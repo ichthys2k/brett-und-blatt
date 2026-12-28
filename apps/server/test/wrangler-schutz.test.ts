@@ -32,6 +32,7 @@ const KNOWN_OBJECTS: Record<string, string> = {
   WORLD_VAULTS: 'WorldVault',
   BUILD_SITE: 'BuildSite',
   WORK_GROUPS: 'WorkGroup',
+  SHARED_MINES: 'MineSite',
   SHARED_WORLDS: 'SharedWorld',
 };
 /** Bekannte R2-Buckets: Binding → Bucket und Rechtsraum. */

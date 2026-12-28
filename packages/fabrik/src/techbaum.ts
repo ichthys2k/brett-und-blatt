@@ -3,7 +3,9 @@
  * der Rohstoffe und die Preise, die von den Stufen abweichen. Der Kern liest davon noch nichts, der Testspieler (`testing/player.ts`) spielt danach.
  * Stand 28.12.2026. Alle Zahlen sind Startwerte für den Testspieler.
  */
+import { WARES } from './catalog';
 import type { BuildingKey, WareKey } from './catalog';
+import type { Recipe } from './types';
 
 export type Goods = Partial<Record<WareKey, number>>;
 
@@ -199,6 +201,7 @@ export const WARE_CHAPTER: Readonly<Record<WareKey, number>> = {
   gravel: 8, rail: 8, sleeper: 8, salt: 5, 'raw-jug': 2, jug: 2,
   madder: 5, 'red-cloth': 5, 'game-board': 5, figure: 5, pouch: 5, 'game-box': 5,
   leaflet: 6, bamboo: 7, scaffold: 7, rubber: 8, 'drive-belt': 8,
+  eggs: 2, milk: 2, meat: 5,
 };
 
 export interface Source {
@@ -230,6 +233,9 @@ export const SOURCES: Readonly<Partial<Record<WareKey, Source>>> = {
   madder: { area: 'Heimat', farLand: false },
   bamboo: { area: 'Bambusberge', farLand: true },
   rubber: { area: 'Regenwald', farLand: true },
+  eggs: { area: 'Heimat', farLand: false },
+  milk: { area: 'Heimat', farLand: false },
+  meat: { area: 'Heimat', farLand: false },
 };
 
 /** Ab diesem Kapitel darf man ein Gebäude bauen. Antriebe stehen nur dort, wo der Techbaum eine Technik dafür nennt. */
@@ -247,6 +253,7 @@ export const BUILDING_CHAPTER: Readonly<Partial<Record<BuildingKey, number>>> = 
   'sewing-room': 5, 'game-packer': 5, 'print-shop': 6, 'scaffold-works': 7, 'belt-maker': 8,
   'horse-gin': 2, 'undershot-wheel': 3, 'overshot-wheel': 3, channel: 3, flatrod: 5,
   'mill-pond': 7, 'stack-yard': 2, warehouse: 3, landing: 4,
+  'farm-field': 2, 'hen-run': 2, 'sheep-pen': 3, 'goat-pen': 2, 'cow-pen': 2,
 };
 
 /**
@@ -326,12 +333,17 @@ export const HAND_WARES: Readonly<Partial<Record<WareKey, ToolKey>>> = {
   wood: 'hand', limestone: 'hand', clay: 'hand', 'river-sand': 'hand', 'bog-iron': 'stone',
 };
 
+/** Waren, die es nur auf Farmen gibt. Sie sind ein Nebenweg: Kein Kapitel verlangt sie. */
+export const FARM_WARES: readonly WareKey[] = ['eggs', 'milk', 'meat'];
+
 /**
- * Gehört das Rezept zum Techbaum? Nicht dazu gehören die Albweide der Stufe 7 und das alte Flugblatt ohne Tinte: Die Druckerei
- * im Gelände nimmt das Rezept mit Papier und Tinte.
+ * Gehört das Rezept zum Techbaum? Nicht dazu gehören die Albweide der Stufe 7, das alte Flugblatt ohne Tinte (die Druckerei
+ * im Gelände nimmt das Rezept mit Papier und Tinte) und alles rund um die Farmen: ihre Quellen und die Rezepte mit Eiern
+ * oder Milch. Sie sind ein zweiter Weg neben dem, den die Kapitel rechnen.
  */
-export const inTree = (building: BuildingKey, inputs: number): boolean =>
-  building !== 'hill-pasture' && !(building === 'print-shop' && inputs === 1);
+export const inTree = (building: BuildingKey, recipe: Recipe): boolean =>
+  building !== 'hill-pasture' && !(building === 'print-shop' && recipe.inputs.length === 1)
+  && !recipe.herd && !recipe.inputs.some(([ware]) => FARM_WARES.includes(WARES[ware]!.key as WareKey));
 
 export interface Technique { name: string; chapter: number; wares: readonly WareKey[]; requires: readonly string[]; solves: string }
 
