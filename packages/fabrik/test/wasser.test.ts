@@ -104,7 +104,7 @@ describe('Wasserkraft', () => {
     expect(factoryFingerprint(r.factory)).toBe(factoryFingerprint(genau));
   });
 
-  it.each([1, 2])('liest Fabriken der Kernfassung %i', (version) => {
+  it.each([1, 2, 3, 4])('liest Fabriken der Kernfassung %i', (version) => {
     const factory = createFactory([werk(false)]);
     advanceFactory(factory, 500);
     const saved = saveFactory(factory);

@@ -5,6 +5,8 @@
  */
 import { BUILDINGS, WARES } from './catalog';
 import { captureState, createBuilding, describe, fits, register, validSetup, validStep } from './commands';
+import { depositRows, putDeposit } from './deposits';
+import type { DepositRow } from './deposits';
 import type { Fold } from './fold';
 import { validHeight } from './heights';
 import { createSite, slotOf, wake } from './site';
@@ -58,6 +60,8 @@ export interface SiteImage extends BuildImage, RunImage, TrafficImage {
   delivered: number[];
   produced: number[];
   consumed: number[];
+  /** Fehlt an Orten ohne Vorkommen. */
+  deposits?: DepositRow[];
 }
 
 function beltRows(site: Site): [number, number][] {
@@ -74,6 +78,7 @@ export function siteImage(site: Site, belts = beltRows(site)): SiteImage {
     stock: [...site.stock], delivered: [...site.delivered], produced: [...site.produced], consumed: [...site.consumed],
     belts,
     ...(site.heights ? { heights: site.heights } : {}),
+    ...(site.deposits.size > 0 ? { deposits: depositRows(site) } : {}),
     buildings: buildings.map((b) => {
       const { id, type, at, recipe, filter, fold } = describe(b);
       return fold ? [id, type, at, recipe, filter, fold] : [id, type, at, recipe, filter];
@@ -128,6 +133,9 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
   site.delivered = fill(image.delivered);
   site.produced = fill(image.produced);
   site.consumed = fill(image.consumed);
+  for (const [id, ware, amount, limit, grow, mined, area] of image.deposits ?? []) {
+    if (site.deposits.has(id) || !putDeposit(site, { id, ware, amount, limit, grow, cells: area }, mined)) return null;
+  }
   const cells = new Set<number>();
   const built = new Set<number>();
   for (const [lane, value] of image.belts) {
