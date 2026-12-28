@@ -66,7 +66,7 @@ import {
   type HudPlacement,
 } from '@brett-und-blatt/hud';
 import { beutelToContainer, bulkIntents, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type Container, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
-import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
+import { askConfirm, KnsButton, type SoundName, padPointerActive } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   type HeldToolSpec,
@@ -235,7 +235,7 @@ import { KreisKistePanel } from './KreisKistePanel';
 import { TauschClient, containerOfTausch, localStorageTradeLog, tauschStepOf, type TradeMessage } from '../tausch';
 import { TauschEdit, TauschLobby, TauschReview } from './TauschPanel';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
-import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, loadVitals, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste, saveVitals, storedBeutel } from '../inventar';
+import { assignLeiste, clearLeiste, swapLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, loadVitals, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste, saveVitals, storedBeutel } from '../inventar';
 import { MiningFx } from './miningFx';
 import { AbbauRing, abbauRuetteln, kameraStoss } from './abbauWirkung';
 import { freiliegendesErz } from './erzFunkeln';
@@ -498,7 +498,7 @@ const USE_REACH = 4;
 function gamepadSouthDown(): boolean {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return false;
   const pad = [...navigator.getGamepads()].find((p) => p && p.connected);
-  const a = pad?.buttons[0];
+  const a = padPointerActive() ? undefined : pad?.buttons[0];
   return Boolean(a && (a.pressed || a.value > 0.5));
 }
 
@@ -3293,6 +3293,8 @@ export function KloetzchenStage({
         onGameEvent?.('placed');
         return;
       }
+      // Leerer Platz der Leiste: nichts in der Hand, also wird nichts gesetzt.
+      if (!placeRef.current.item) return;
       const chosenId = facingBlock(placeRef.current.blockId, yaw);
       const itemKey = kreislauf ? placeRef.current.item : null;
       if (itemKey && ITEM_BLOCK[itemKey] === undefined) {
@@ -4786,7 +4788,7 @@ export function KloetzchenWorldView({
   const [dioramaSpin, setDioramaSpin] = useState(0);
   // Schnellleiste und Beutel über das HUD (H1 #1804): neun Plätze aus `hud.ts`, Belegung je Gerät.
   const [selectedSlot, setSelectedSlotRaw] = useState(0);
-  const [leiste, setLeiste] = useState<ItemKey[]>(() => loadLeiste(survivalActive));
+  const [leiste, setLeiste] = useState<(ItemKey | null)[]>(() => loadLeiste(survivalActive));
   // Mut und Hunger (#2230, Etappe 2): gerechnet wird in der Bühne, hier stehen nur die Zahlen für die Anzeige.
   const nightRun = useMemo(() => (survivalActive ? new NightRun(loadVitals()) : null), [survivalActive]);
   const [vitals, setVitals] = useState<{ mut: number; satt: number } | null>(null);
@@ -5416,7 +5418,7 @@ export function KloetzchenWorldView({
   // --- HUD (H1 #1804): Leiste, Beutel, Modus, Ziel, Fadenkreuz und Ereignisband aus `@brett-und-blatt/hud` ---
   const placeItem: ItemKey | null = leiste[selectedSlot] ?? null;
   const placeBlockId = (placeItem ? ITEM_BLOCK[placeItem] : undefined) ?? PLACEABLE_VOXEL_BLOCKS[0]!.id;
-  const hotbarDef = useMemo(() => (HOTBAR ? { ...HOTBAR, slots: leiste.map((item) => ({ kind: 'item' as const, item })) } : null), [HOTBAR, leiste]);
+  const hotbarDef = useMemo(() => (HOTBAR ? { ...HOTBAR, slots: leiste.map((item) => (item ? { kind: 'item' as const, item } : null)) } : null), [HOTBAR, leiste]);
   const beutelContainer = useMemo(() => beutelToContainer(kreislaufState.beutel, KLOETZCHEN_ITEMS, { id: BEUTEL_ID }), [kreislaufState.beutel]);
   const hotbarSlots = useMemo(() => (hotbarDef ? resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, hudSpec.items, hudSpec.actions) : []), [hotbarDef, beutelContainer, hudSpec.items, hudSpec.actions]);
   // Werkzeug in der Hand mit Abnutzungsbalken (G4 #1969): das zuletzt benutzte Werkzeug, solange es im Beutel liegt. Die Schläge zählt die
@@ -5469,6 +5471,13 @@ export function KloetzchenWorldView({
       setSelectedSlot(index);
     },
     [leiste, setSelectedSlot, showNotice, survivalActive],
+  );
+  const changeLeiste = useCallback(
+    (next: (ItemKey | null)[]) => {
+      setLeiste(next);
+      saveLeiste(next, survivalActive);
+    },
+    [survivalActive],
   );
 
   // Werkbank in der Nähe (#1841): beim offenen Beutel regelmäßig nachsehen, damit „Du brauchst: …“ stimmt.
@@ -5539,7 +5548,7 @@ export function KloetzchenWorldView({
       // Neue Ausrüstung und Gebäck kommen gleich auf einen Leistenplatz, dessen Block gerade fehlt; sonst wählt man selbst einen.
       const made = recipe.makes.item;
       if (isHandGear(made) && isLeisteItem(made, survivalActive) && !leiste.includes(made)) {
-        const free = leiste.findIndex((i) => countOf(next.beutel, i) < 1);
+        const free = leiste.findIndex((i) => !i || countOf(next.beutel, i) < 1);
         if (free >= 0) {
           const row = assignLeiste(leiste, free, made);
           setLeiste(row);
@@ -6008,6 +6017,10 @@ export function KloetzchenWorldView({
       if (!bau) return;
       const yaw = bau.aim()?.yaw ?? 0;
       // Gewählter Block der Leiste, ausgerichtet wie beim Setzen (Förderband, Treppe …); kostenfrei wie die Vorlagen.
+      if (!placeItem) {
+        showNotice('Wähle zuerst einen Block in der Leiste.', 'warning');
+        return;
+      }
       const block = facingBlock(placeBlockId, yaw);
       const r = bauSitzung.plane({ read: bau.read, block, meta: placementMeta(shapeOf(block), yaw), inRoom, schutz: bauSchutz(bau.hasContent), ziel });
       if (!r.ok) showNotice(r.reason, 'warning');
@@ -6015,7 +6028,7 @@ export function KloetzchenWorldView({
       else showNotice(`${r.vorhaben.text} Noch einmal „Ausführen“ zum Bauen.`);
       bauChanged();
     },
-    [bauChanged, bauSitzung, inRoom, placeBlockId, showNotice],
+    [bauChanged, bauSitzung, inRoom, placeBlockId, placeItem, showNotice],
   );
   const bauSecondary = useCallback(() => {
     const bau = actionTriggerRef.current?.bau;
@@ -6188,6 +6201,20 @@ export function KloetzchenWorldView({
     onAction: onHudAction,
     enabled: !windowOpen,
   });
+  // `Q` legt wie in Minecraft eins aus der Hand ab, nur wo Ablegen erlaubt ist (geschlossener Raum).
+  useEffect(() => {
+    if (windowOpen || !dropSpec || !placeItem) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== 'KeyQ' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if ((event.target as HTMLElement | null)?.closest?.('input, textarea, select') || document.querySelector('[aria-modal="true"]')) return;
+      const index = beutelContainer.slots.findIndex((s) => s?.item === placeItem);
+      if (index < 0) return;
+      event.preventDefault();
+      dropSpec.run({ container: BEUTEL_ID, index }, 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [windowOpen, dropSpec, placeItem, beutelContainer]);
   // Controller: Y Beutel, Steuerkreuz Modus/Reaktionen/Drehen/Tisch; B, A und LB/RB bleiben in der Welt (H2 #1805).
   useHudPad({ spec: hudSpec, mode: hudMode, onAction: onHudAction, enabled: !windowOpen });
 
@@ -7291,18 +7318,7 @@ export function KloetzchenWorldView({
                 // Der Balken erscheint erst, wenn man den Gebrauch sieht.
                 return stage > 0 ? wearMeter(stage, WEAR_LABELS) : null;
               }}
-              hotbar={{ slots: hotbarSlots, label: HOTBAR?.label ?? '', selected: selectedSlot, onSelect: setSelectedSlot, onAssign: assignSlot, hideCounts: !kreislaufBridge }}
-              {...(kisteView
-                ? {}
-                : {
-                    quick: {
-                      label: `Auf Platz ${selectedSlot + 1} legen`,
-                      run: (ref: SlotRef) => {
-                        const stack = (kreislaufBridge ? beutelContainer : BAUKASTEN).slots[ref.index];
-                        if (stack) assignSlot(selectedSlot, stack.item);
-                      },
-                    },
-                  })}
+              hotbar={{ slots: hotbarSlots, label: HOTBAR?.label ?? '', selected: selectedSlot, onSelect: setSelectedSlot, onAssign: assignSlot, onSwap: (a, b) => changeLeiste(swapLeiste(leiste, a, b)), onClear: (i) => changeLeiste(clearLeiste(leiste, i)), hideCounts: !kreislaufBridge }}
               {...(kreislaufBridge
                 ? {
                     side: {

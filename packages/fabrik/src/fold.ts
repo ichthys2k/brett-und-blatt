@@ -6,11 +6,11 @@
  * gibt am Ende seinen Anteil der Produkte (abgerundet). So kommen die Waren gleichmäßig über die Dauer heraus, und nie
  * mehr, als hineinging. Fehlt eine Zutat oder ist für ein Produkt kein Platz, wartet das ganze Haus.
  */
-import { BUILDING, BUILDINGS, RECIPES, WARES } from './catalog';
+import { BUILDING, BUILDINGS, RECIPES, WARES, WORKSHOP_LOAD } from './catalog';
 import type { PlacedBuilding } from './commands';
 import type { BuildingNode } from './site';
 import type { LaneItem } from './topology';
-import type { Amount, BuildingType, Recipe } from './types';
+import type { Amount, BuildingType, Recipe, Tick } from './types';
 
 /** So viel darf in ein Haus: Werkstätten, Zutaten, Produkte. */
 export const FOLD_WORKSHOPS = 40;
@@ -66,10 +66,26 @@ export function yieldOf(b: BuildingNode, i: number): number {
 
 export function durationOf(b: BuildingNode): number {
   const { ticks } = b.recipe!;
-  if (!b.fold) return b.powered ? ticks / 2 : ticks;
+  if (!b.fold) return b.powered ? withPower(b, ticks) : ticks;
   const steps = foldSteps(b.recipe!);
   const time = Math.floor(((b.step + 1) * ticks) / steps) - Math.floor((b.step * ticks) / steps);
-  return b.fold.driven && !b.powered ? 2 * time : time;
+  if (!b.fold.driven) return time;
+  return b.powered ? withPower(b, 2 * time) : 2 * time;
+}
+
+/**
+ * Dauer mit Antrieb; `slow` ist sie ohne. Reicht die Kraft des Netzes, dauert alles halb so lange. Sonst bekommt jeder den
+ * gleichen Anteil und wird um diesen Anteil schneller, ein großes Gerät dagegen um den fehlenden Teil langsamer.
+ */
+function withPower({ net, type }: BuildingNode, slow: Tick): Tick {
+  if (!net || net.free || net.supply >= net.demand) return slow / 2;
+  return Math.ceil((slow * net.demand) / (type.heavy ? 2 * net.supply : net.supply + net.demand));
+}
+
+/** Kraftbedarf in Punkten. Ein gefaltetes Haus braucht so viel wie die Werkstätten darin. */
+export function loadOf({ type, recipe, fold }: Pick<BuildingNode, 'type' | 'recipe' | 'fold'>): number {
+  if (fold) return fold.driven ? fold.buildings.reduce((n, b) => n + loadOf({ type: BUILDINGS[b.type]!, recipe: RECIPES[b.recipe] ?? null, fold: null }), 0) : 0;
+  return type.load ?? (recipe && recipe.inputs.length > 0 ? WORKSHOP_LOAD : 0);
 }
 
 const roomFor = (n: number, steps: number): number => 2 * Math.ceil(n / steps) + 2;
@@ -136,7 +152,7 @@ export function validFold(fold: Fold | undefined | null): fold is Fold {
 
 /** Was in ein Haus darf: Werkstätten, Weichen und Lager. Quellen, Ziel und Werkhof bleiben draußen. */
 function isFoldable(type: BuildingType | undefined, recipe: number): boolean {
-  if (!type || type.id === BUILDING.folded) return false;
+  if (!type || type.id === BUILDING.folded || type.heavy) return false;
   if (type.kind === 'machine') return RECIPES[recipe]?.building === type.id && RECIPES[recipe]!.inputs.length > 0;
   return recipe === -1 && (type.kind === 'router' || type.kind === 'sorter' || type.kind === 'store');
 }

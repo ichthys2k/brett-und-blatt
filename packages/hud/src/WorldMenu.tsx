@@ -1,4 +1,4 @@
-import { Icon, KnsDialog, KnsSection, useInputIntent, useWorldIntentGuard } from '@brett-und-blatt/ui';
+import { Icon, KnsDialog, KnsSection, useInputContext, useInputIntent, useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LayoutPicker } from './LayoutPicker';
@@ -209,6 +209,7 @@ export interface WorldMenuDialogProps {
 /** Das Fenster des Weltmenüs (auch allein für die Schauseite). */
 export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück', sections, layout = true, onClose, onSettings }: WorldMenuDialogProps) {
   const { Quick } = useContext(WorldMenuApp);
+  const input = useInputContext();
   const [prefs, setPrefs] = useHudPrefs();
   const { spec, mode } = useHud();
   // Seite „Tasten“ (#1964): die Controller-Belegung der Welt, aus der HudSpec erzeugt (nur in Welten mit `HudRoot`).
@@ -257,6 +258,24 @@ export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück'
           </div>
         </KnsSection>
       ))}
+      {input && input.connectedGamepads > 0 && (
+        <KnsSection data-hud-menu-section="pointer">
+          <button
+            type="button"
+            className="kns-row kns-row-button hud-menu-row"
+            data-hud-menu-item="pointer"
+            onClick={() => {
+              onClose();
+              input.setCursorActive(true);
+            }}
+          >
+            <RowText label="Zeiger für den Controller" hint="Für Knöpfe im Bild. Auch mit R3, B beendet ihn." />
+            <span className="kns-row-control" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        </KnsSection>
+      )}
       {Quick && <Quick />}
       {onSettings && (
         <KnsSection data-hud-menu-section="settings">

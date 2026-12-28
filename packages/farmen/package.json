@@ -1,0 +1,14 @@
+{
+  "name": "@brett-und-blatt/farmen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Farmen im abbaubaren Gelände: Zäune, Gehege und Felder von Hand setzen und erkennen (reine Logik)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/gelaende": "workspace:*"
+  }
+}

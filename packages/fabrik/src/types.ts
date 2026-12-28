@@ -31,6 +31,17 @@ export const MAX_STRAND_CELLS = 64;
 export const MAX_RISE = 50;
 /** So viele Zentimeter dürfen die Felder unter einem Gebäude auseinanderliegen. */
 export const MAX_UNEVEN = 10;
+/** Über mehr Zentimeter Unterschied gibt eine Welle keine Kraft weiter. Über Geländestufen führt nur das Gestänge. */
+export const MAX_SHAFT_STEP = 10;
+/** So viele Felder weit reicht das Gestänge von einem Bock zum nächsten. */
+export const ROD_REACH = 8;
+/** So viel Wasser gibt ein Stauweiher dazu, wenn er gespeist wird. */
+export const POND_WATER = 4;
+/** So viele Zentimeter muss der Boden rund um einen Stauweiher höher liegen. */
+export const POND_DEPTH = 100;
+/** Eine Kuppe überragt das Land in dieser Entfernung (Felder) um so viele Zentimeter. */
+export const HILLTOP_RADIUS = 12;
+export const HILLTOP_RISE = 200;
 
 export interface BeltCell {
   at: CellKey;
@@ -47,9 +58,22 @@ export type Amount = readonly [ware: WareId, count: number];
  * `machine`: Quelle oder Werkstatt mit Rezept. `router`: Weiche und Zusammenführung.
  * `sorter`: Sortierweiche. `store`: Lager in der Bahn mit eigenem Inhalt.
  * `yard`: Werkhof, die Tür zum Bestand des Orts. `target`: Ziel, das Waren verbraucht.
- * `wheel`: Wasserrad. `shaft`: Welle, gibt die Kraft weiter (`power.ts`).
+ * `wheel`: Wasserrad der Stufen ohne Gelände, treibt alles an. `shaft`: Welle, gibt die Kraft weiter (`power.ts`).
+ * `drive`: Antrieb mit Kraftpunkten. `rod`: Bock der Stangenkunst. `channel`: Wassergraben oder Rinne.
+ * `pond`: Stauweiher (`water.ts`).
  */
-export type BuildingKind = 'machine' | 'router' | 'sorter' | 'store' | 'yard' | 'target' | 'wheel' | 'shaft';
+export type BuildingKind = 'machine' | 'router' | 'sorter' | 'store' | 'yard' | 'target' | 'wheel' | 'shaft' | 'drive' | 'rod' | 'channel' | 'pond';
+
+/** Woher ein Antrieb seine Kraft nimmt und wie viele Kraftpunkte er höchstens liefert. */
+export type DriveSpec =
+  /** Mensch oder Tier, immer gleich viel. */
+  | { source: 'steady'; points: number }
+  /** Dreht sich nur auf der Alb und auf Kuppen. */
+  | { source: 'wind'; points: number }
+  /** Hängt neben Bach oder Graben im Wasser. Volle Kraft ab `water`, sonst anteilig. */
+  | { source: 'stream'; points: number; water: number }
+  /** Wasser fällt von oben darauf: 1 Wasser, das 1 m fällt, gibt 1 Kraftpunkt. Mehr als `fall` Zentimeter nutzt es nicht. */
+  | { source: 'fall'; points: number; fall: number };
 
 export interface BuildingType {
   id: number;
@@ -63,6 +87,14 @@ export interface BuildingType {
   /** Nur Lager: Zahl der Waren, die hineinpassen. */
   capacity?: number;
   maxPerSite?: number;
+  /** Nur Antriebe. */
+  drive?: DriveSpec;
+  /** Kraftbedarf in Punkten. Ohne Angabe: Werkstätten `WORKSHOP_LOAD`, Quellen nichts. */
+  load?: number;
+  /** Großes Gerät: steht ohne Kraft still, statt nur langsam zu arbeiten. */
+  heavy?: true;
+  /** Gehört zum Bauen im Gelände. Die Stufen ohne Gelände bieten es nicht an. */
+  terrain?: true;
 }
 
 export interface Recipe {
@@ -84,6 +116,15 @@ export interface SiteSpec {
   height: number;
   /** Wasser, Felsen und Wege. */
   blocked?: readonly CellKey[];
+  /**
+   * Bäche: Felder, auf denen nichts gebaut wird, und das Wasser, das alle Gräben zusammen daraus nehmen können. Der
+   * Wasserspiegel liegt so hoch wie das Feld.
+   */
+  streams?: readonly { cells: readonly CellKey[]; flow: number }[];
+  /** Liegt auf der Alb: überall genug Wind. */
+  windy?: true;
+  /** Waren, die es hier nur aus Vorkommen gibt (`deposits.ts`). Alle übrigen Quellen sind unbegrenzt. */
+  mined?: readonly WareId[];
   /** Höchstzahl der Quellen und Werkstätten. */
   maxMachines: number;
   maxBelts: number;

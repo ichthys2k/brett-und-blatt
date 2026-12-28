@@ -7,6 +7,7 @@
 import { CATALOG_VERSION, WARES } from './catalog';
 import { createFactory } from './factory';
 import type { Factory } from './factory';
+import type { DepositRow } from './deposits';
 import type { Fold } from './fold';
 import { laneDir, neighbour } from './grid';
 import { heightOf, validHeight } from './heights';
@@ -29,6 +30,8 @@ interface Head { format: number; kernel: number; catalog: number; sites: number[
 interface SiteHead extends Pick<SiteImage, 'tick' | 'nextBuilding' | 'nextRoute' | 'stock' | 'delivered' | 'produced' | 'consumed'> {
   /** Stücke mit Laufzustand, damit ein fehlendes auffällt. */
   running: string[];
+  /** Fehlt an Orten ohne Vorkommen. */
+  deposits?: DepositRow[];
   /** Stücke mit Höhen. Fehlt auf ebenem Grund. */
   heights?: string[];
 }
@@ -83,6 +86,7 @@ export function saveFactory(factory: Factory): SavedFactory {
     const heights = heightChunks(site);
     put(`ort:${site.id}:kopf`, {
       tick, nextBuilding, nextRoute, stock, delivered, produced, consumed, running: [...run.keys()],
+      ...(image.deposits ? { deposits: image.deposits } : {}),
       ...(heights.size > 0 ? { heights: [...heights.keys()] } : {}),
     } satisfies SiteHead);
     for (const [key, chunk] of heights) put(`ort:${site.id}:hoehe:${key}`, chunk);
