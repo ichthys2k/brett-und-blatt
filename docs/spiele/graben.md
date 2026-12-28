@@ -76,6 +76,6 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 - Die gewählten Bodenbilder. Die Kiepe zeigt immer Steine, auch wenn der Beutel leer ist (das Modell ist ein Stück).
 - Ob Kinder in 10 Minuten ohne Hilfe ein Werkzeug bauen (Abnahme von D2; mit Mats noch nicht getestet). Alle Kosten, Kräfte und Zeiten sind Startwerte; sie stehen als Zahlen oben in `tools.ts` und `stations.ts`, die Hinweise in `goal.ts` und `hud.ts`.
 - Echte Erzadern auf der Albhochfläche kommen mit der neuen Landschaft in `HOME_STRATA`.
-- Auf der Probewiese haben Bäume, Felsen, Werkbank und Ofen keine Kollision, in der Welt schon. Für die Axt gibt es noch kein eigenes Symbol.
+- Auf der Probewiese haben Bäume, Felsen, Werkbank und Ofen keine Kollision, in der Welt schon.
 - In der VR-Brille und in Räumen mit anderen wird nicht gegraben.
 - Rechenzeit und Bedienung auf echten Handys und mit echtem Controller.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DigSite, freezeGround, type Region } from '@brett-und-blatt/gelaende';
 import { DIG_HUD } from '@brett-und-blatt/graben';
 import { hudContractChecks } from '@brett-und-blatt/hud/light';
-import { animalRoom, cellGround, cellKey, farmSummary, findFarms, nextStageAt, place, plotSummary, prunePlot, remove, stroke, tend, validFarm, validPlot, withFarm, EMPTY_PLOT, GROW_MS, type Plot, type FarmArea, type FarmCells, type FarmGround, type Piece } from '../src';
+import { animalRoom, cellGround, cellKey, farmSummary, findFarms, nextStageAt, place, plotSummary, prunePlot, remove, stroke, tend, validFarm, validPlot, withFarm, EMPTY_PLOT, GROW_MS, type Plot, EMPTY_HERD, WILD_MS, BREED_MS, alongTrail, feed, herdSummary, settle, towards, trace, validHerd, type Beast, type Herd, type Point, type FarmArea, type FarmCells, type FarmGround, type Piece } from '../src';
 
 const ground = (cm: (i: number, j: number) => number = () => 1000, material?: number): FarmGround =>
   ({ field: { cm, surface: () => (material ? { material, loose: false } : null) }, waterCm: -45 });
@@ -180,5 +180,61 @@ describe('Saat und Ernte', () => {
     for (const bad of [null, {}, { crops: { '99,0': { kind: 'grain', since: 0 } }, stack: {} }, { crops: { '2,2': { kind: 'gold', since: 0 } }, stack: {} }, { crops: {}, stack: { grain: -1 } }]) {
       expect(validPlot(bad, area)).toBe(false);
     }
+  });
+});
+
+describe('Tiere', () => {
+  // Innen 6 × 6 = 36 m².
+  const cells = draw(['########', ...Array.from({ length: 6 }, (_, i) => (i === 2 ? '#......T' : '#......#')), '########']);
+  const farms = findFarms(cells, area, ground());
+  const wild = [{ kind: 'chicken' as const, x: 20, z: 20 }];
+  const inside = (x: number, born = 0): Beast => ({ kind: 'chicken', x, z: 4.5, home: true, born });
+  const herd = (...animals: Beast[]): Herd => ({ animals, away: {} });
+  const grain = (n: number): Plot => ({ crops: {}, stack: { grain: n } });
+  const give = (h: Herd, aim: { x: number; z: number }, plot = grain(9), now = 1_000_000) => feed({ herd: h, plot, farms, wild, aim, now });
+
+  it('lockt nur mit Korn, und die Stelle braucht danach eine Weile', () => {
+    expect(give(EMPTY_HERD, { x: 1, z: 1 }).done).toBe('nothing');
+    expect(give(EMPTY_HERD, wild[0]!, grain(0))).toMatchObject({ done: 'refused', refusal: 'food' });
+    const fed = give(EMPTY_HERD, wild[0]!);
+    if (fed.done !== 'lured') throw new Error(fed.done);
+    expect(fed.plot.stack.grain).toBe(8);
+    expect(fed.herd.animals).toEqual([{ kind: 'chicken', x: 20, z: 20, home: false, born: 0 }]);
+    expect(give(fed.herd, wild[0]!).done).toBe('nothing');
+    expect(give(fed.herd, wild[0]!, grain(9), 1_000_000 + WILD_MS).done).toBe('lured');
+  });
+
+  it('bleibt im Gehege, sobald es drin ist', () => {
+    const walking: Beast = { kind: 'chicken', x: 20, z: 20, home: false, born: 0 };
+    expect(settle(herd(walking), farms)).toEqual(herd(walking));
+    expect(settle(herd({ ...walking, x: 4.5, z: 4.5 }), farms).animals[0]!.home).toBe(true);
+  });
+
+  it('bekommt Junge nur zu zweit, nicht zu oft und nur mit Platz', () => {
+    expect(give(herd(inside(4.5)), { x: 4.5, z: 4.5 })).toMatchObject({ refusal: 'alone' });
+    const two = herd(inside(3.5), inside(6.5));
+    const born = give(two, { x: 3.5, z: 4.5 });
+    if (born.done !== 'born') throw new Error(born.done);
+    expect(born.herd.animals).toHaveLength(3);
+    expect(give(born.herd, { x: 6.5, z: 4.5 })).toMatchObject({ refusal: 'wait' });
+    expect(give(born.herd, { x: 6.5, z: 4.5 }, grain(9), 1_000_000 + BREED_MS).done).toBe('born');
+    // 36 m² tragen höchstens 18 Hühner.
+    const full = herd(...Array.from({ length: 18 }, () => inside(3.5)));
+    expect(give(full, { x: 3.5, z: 4.5 })).toMatchObject({ refusal: 'full' });
+    expect(herdSummary(full)).toBe('Tiere: 18 Hühner.');
+  });
+
+  it('prüft fremde Daten', () => {
+    expect(validHerd(EMPTY_HERD)).toBe(true);
+    expect(validHerd(herd(inside(3)))).toBe(true);
+    for (const bad of [null, {}, { animals: [{ kind: 'pig' }], away: {} }, { animals: [], away: { chicken: 'x' } }]) expect(validHerd(bad)).toBe(false);
+  });
+
+  it('folgt der Spur der Figur', () => {
+    const trail: Point[] = [];
+    for (let x = 0; x <= 5; x += 0.5) trace(trail, { x, z: 0 });
+    for (let z = 0.5; z <= 2; z += 0.5) trace(trail, { x: 5, z });
+    expect(alongTrail(trail, 3)).toEqual({ x: 4, z: 0 });
+    expect(towards({ x: 0, z: 0 }, { x: 3, z: 4 }, 1)).toEqual({ x: 0.6, z: 0.8 });
   });
 });
