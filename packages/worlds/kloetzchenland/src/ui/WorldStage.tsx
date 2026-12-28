@@ -66,7 +66,7 @@ import {
   type HudPlacement,
 } from '@brett-und-blatt/hud';
 import { beutelToContainer, bulkIntents, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type Container, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
-import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
+import { askConfirm, KnsButton, type SoundName, padPointerActive } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   type HeldToolSpec,
@@ -498,7 +498,7 @@ const USE_REACH = 4;
 function gamepadSouthDown(): boolean {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return false;
   const pad = [...navigator.getGamepads()].find((p) => p && p.connected);
-  const a = pad?.buttons[0];
+  const a = padPointerActive() ? undefined : pad?.buttons[0];
   return Boolean(a && (a.pressed || a.value > 0.5));
 }
 
