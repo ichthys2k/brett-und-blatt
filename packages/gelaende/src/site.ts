@@ -50,7 +50,8 @@ export class DigSite implements HeightField {
   /** Fassung je Kachel, mit einem Ring aus Nachbarkacheln: Deren Naht hängt an unserem Rand. */
   private readonly revisions: Int32Array;
 
-  constructor(readonly region: Region, private readonly ground: FrozenGround, private readonly strata: Strata, state?: SiteState) {
+  /** `holds`: Diese Punkte bleiben beim Rutschen, wie sie sind (unter Bauten und Wegen). Muss überall dasselbe antworten. */
+  constructor(readonly region: Region, private readonly ground: FrozenGround, private readonly strata: Strata, state?: SiteState, private readonly holds?: (i: number, j: number) => boolean) {
     this.width = ground.width;
     this.tops = Int16Array.from(ground.cm);
     this.queue = new Int32Array(ground.cm.length);
@@ -172,6 +173,7 @@ export class DigSite implements HeightField {
 
   private slidePoint(index: number): void {
     const { i, j } = this.point(index);
+    if (this.holds?.(i, j)) return;
     const column = this.at(index);
     const top = this.tops[index]!;
     const layer = column.loose[column.loose.length - 1];
@@ -189,7 +191,7 @@ export class DigSite implements HeightField {
       const holds = k < 4 ? step : diagonalStep(step);
       const limit = loose ? holds : Math.max(holds, this.ground.cm[index]! - this.ground.cm[other]! + ROOT_HOLD);
       const over = top - this.tops[other]! - limit;
-      if (over > excess) {
+      if (over > excess && !this.holds?.(i + di, j + dj)) {
         excess = over;
         target = [i + di, j + dj];
       }

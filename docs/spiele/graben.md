@@ -65,7 +65,7 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 ## Anschluss an die offene Welt
 
 - Bühne und Physik lesen `DigWork` als Höhenfeld; `covers(tx, tz)` sagt, welche Kacheln aus einer Grube kommen, `revision` steigt bei Änderungen.
-- Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt nur Graben und Schütten, nicht das Rutschen: Gebiete liegen vorerst dort, wo nichts gebaut ist.
+- Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt Graben, Schütten und Rutschen: Neben einem Haus bleibt eine steile Kante stehen, das Haus verliert seinen Boden nicht. Dasselbe gilt für Werkbank und Ofen.
 - `step(dt, …)` läuft einmal je Bild nach dem Lesen der Eingaben und vor der Bewegung der Figur.
 - Das Probegebiet ist die Kachel (1, −9), frei von Bauten und Wegen und rund 17 m über dem Tal: Weiter unten liefe jede Grube nach 1 bis 2 m voll Wasser. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
 - Im Westen des Gebiets steht ein Wäldchen, im Osten liegen Felsbrocken über Kalkstein (im Tal gäbe es sonst nur Ölschiefer), nördlich der Startstelle eine Erzader mit Lehm und Bohnerz unter rostroten Brocken. Alles gehört nur zur Probe. Ältere Stände bekommen das Wäldchen beim Laden (`withGrove`), aber nicht über schon gegrabenen Stellen.
