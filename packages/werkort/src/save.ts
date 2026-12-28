@@ -127,6 +127,7 @@ const BROKEN: WorksiteResult = { ok: false, reason: 'broken' };
 const NEWER: WorksiteResult = { ok: false, reason: 'newer' };
 const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 
+/** Unbekannte Felder kommen nie in den Stand. */
 export function loadWorksite(saved: SavedWorksite, world: WorldVersions): WorksiteResult {
   try {
     const head = JSON.parse(saved[HEAD]!) as Head;
@@ -160,17 +161,22 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     const gear = head.format < 2 ? EMPTY_GEAR : (JSON.parse(saved[GEAR]!) as Gear);
     if (!validGear(gear)) return BROKEN;
     const plants = head.plants.map((plant) => readPlant(plant, saved));
-    const bag = JSON.parse(saved[BAG]!) as Bag;
+    const bag = JSON.parse(saved[BAG]!) as Bag | null;
     if (!plants.every((plant) => plant !== null) || new Set(plants.map((plant) => plant.id)).size !== plants.length) return BROKEN;
     const state = checkBag(bag);
     if (state !== 'ok') return state === 'unknown' ? NEWER : BROKEN;
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag, gear, pits, groves, plants } };
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: { materials: bag!.materials, wares: bag!.wares }, gear: { tools: { hoe: gear.tools.hoe, axe: gear.tools.axe }, saplings: gear.saplings }, pits, groves, plants } };
   } catch {
     return BROKEN;
   }
 }
 
-function readPit({ region, stamp, sliding }: PitHead, saved: SavedWorksite): Pit | null {
+function readPit(head: PitHead, saved: SavedWorksite): Pit | null {
+  const { sliding } = head;
+  const { id, layer, owner, tx, tz, tw, th } = head.region;
+  const region: Region = { id, layer, owner, tx, tz, tw, th };
+  const { format, ground: groundVersion, strata, material, revision } = head.stamp;
+  const stamp: LayerStamp = { format, ground: groundVersion, strata, material, revision };
   const width = region.tw * TILE_CELLS;
   const height = region.th * TILE_CELLS;
   const heights = new Array<number>(width * height);
@@ -201,7 +207,10 @@ function readPit({ region, stamp, sliding }: PitHead, saved: SavedWorksite): Pit
 }
 
 function readGrove(id: string, owner: string, saved: SavedWorksite): Grove | null {
-  const { region, openedAt, tick } = JSON.parse(saved[groveKey(id, 'kopf')]!) as GroveHead;
+  const head = JSON.parse(saved[groveKey(id, 'kopf')]!) as GroveHead;
+  const { openedAt, tick } = head;
+  const { layer, tx, tz, tw, th } = head.region;
+  const region: Region = { id: head.region.id, layer, owner: head.region.owner, tx, tz, tw, th };
   if (!PART_ID.test(id) || region.id !== id || region.layer !== 'group' || region.owner !== owner || !isCount(openedAt) || !isCount(tick)) return null;
   const digits = JSON.parse(saved[groveKey(id, 'baeume')]!) as string;
   const state = JSON.parse(saved[groveKey(id, 'stand')]!) as ForestState;
@@ -219,5 +228,9 @@ function readPlant({ id, computedUntil, anchors, origin }: Head['plants'][number
   if (Object.keys(entries).length === 0 || (computedUntil !== null && !isCount(computedUntil))) return null;
   if (!anchors.every((a) => isCount(a.site) && Number.isInteger(a.i) && Number.isInteger(a.j))) return null;
   if (origin !== null && (!isCount(origin.adoptedAt) || (origin.level !== null && typeof origin.level !== 'string'))) return null;
-  return { id, saved: entries, computedUntil, anchors, origin };
+  return {
+    id, saved: entries, computedUntil,
+    anchors: anchors.map(({ site, i, j }) => ({ site, i, j })),
+    origin: origin && { adoptedAt: origin.adoptedAt, level: origin.level },
+  };
 }

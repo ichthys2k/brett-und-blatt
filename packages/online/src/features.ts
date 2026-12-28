@@ -114,6 +114,11 @@ export const FEATURES = {
     detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext freigegeben am 22.12.2026.',
     issues: [2116],
   },
+  'aufbau-gruppen': {
+    label: 'Gruppenstand im Aufbauspiel',
+    detail: 'Zwei bis acht Personen bauen auf Einladung gemeinsam im Gelände. Der Server speichert je Gruppe den selbst gewählten Namen und einen Prüfwert des Schlüssels jeder Person, Zeitpunkte und was sie gebaut, abgebaut und eingesammelt haben; sehen können das nur Mitglieder. Löschen beim Verlassen, 30 Tage nach dem Herausnehmen und nach 400 Tagen ohne Zugriff. Beschreibung in `docs/datenschutz-aufbau-gruppen.md`: Freigabe ausstehend.',
+    issues: [2577],
+  },
   'push-hinweise': {
     label: 'Hinweise aufs Gerät (Turnier, Fernpartie, Brett)',
     detail: 'Die übrigen Web-Push-Hinweise (#242) zu Turnieren, Fernpartien und dem Schwarzen Brett. Von den Push-Schlüsseln getrennt, damit sich die Mitteilung bei Freundes-Einladungen allein erproben lässt. Datenschutzabschnitt freigegeben am 12.11.2026.',
