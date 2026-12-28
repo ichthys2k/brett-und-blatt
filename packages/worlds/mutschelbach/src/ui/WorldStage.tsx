@@ -173,6 +173,7 @@ import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftr
 import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
 import { belegteFlaechen } from '../grasnarbe';
 import { groundField, terrainSource, withTerrain } from '../abbau';
+import { forestSource, openForest } from '../forst';
 import { abonniereWelt, freierPlatz, holeSpielWelt, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
@@ -602,7 +603,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     w.__mutschelWarp = warp;
     (w as { __mutschelPos?: () => number[] }).__mutschelPos = () => [...state.current.pos];
     // Für Proben ohne Spiel: ein eigenes Feld unter die Welt legen.
-    (w as { __mutschelGelaende?: object }).__mutschelGelaende = { source: terrainSource, ground: groundField(welt.relief.abbau?.grund ?? welt.relief), hoehe: welt.relief.y };
+    (w as { __mutschelGelaende?: object }).__mutschelGelaende = { source: terrainSource, ground: groundField(welt.relief.abbau?.grund ?? welt.relief), hoehe: welt.relief.y, forest: forestSource, openForest };
     warpRef.current = warp;
     return () => {
       delete w.__mutschelWarp;
