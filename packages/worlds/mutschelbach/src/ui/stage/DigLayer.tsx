@@ -7,7 +7,8 @@ import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { DoubleSide, Vector3, type Group, type Mesh, type MeshBasicMaterial } from 'three';
 import { terrainSource } from '../../abbau';
 import { forestSource, treePlace } from '../../forst';
-import { nearDigSite, treesAround, type DigBinding } from '../../graben';
+import { treesAround, type DigBinding } from '../../graben';
+import { areaOf, digSiteAt } from '../../grabgebiete';
 import type { Welt } from '../../welt';
 import { Boulders } from './Boulders';
 import { FallingTrees } from './FallingTrees';
@@ -70,7 +71,11 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
     falling.current = trees;
     return () => trees.dispose();
   }, [welt, effects]);
-  useEffect(() => () => onNear(false), [onNear]);
+  useEffect(() => () => {
+    // Damit das nächste Bild „am Gebiet“ neu meldet, falls die Ebene stehen bleibt.
+    near.current = false;
+    onNear(false);
+  }, [onNear]);
   const works = active && !paused;
   useEffect(() => {
     if (!works) return undefined;
@@ -84,7 +89,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
   };
 
   stepRef.current = ({ s, smp, dt, xrSession, flug, fahrt, rodelt, gondelt, ritt, offen }) => {
-    const here = (binding.near ?? nearDigSite)(s.pos[0], s.pos[2]) && !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
+    const here = (binding.near ? binding.near(s.pos[0], s.pos[2]) : digSiteAt(areaOf(work), s.pos[0], s.pos[2]) !== null) && !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
     if (here !== near.current) {
       near.current = here;
       onNear(here);
