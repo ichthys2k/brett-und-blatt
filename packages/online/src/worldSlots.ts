@@ -6,14 +6,15 @@
  * Gespeichert wird nur, was die Welt ausmacht: Welt-Art, Startwert, Generator-Version, Chunk-Abbilder aus WA-I1
  * (`worldChunks.ts`) und Kisteninhalt. Unbekannte Felder werden nie übernommen – also keine Namen, keine Chat-Texte, kein
  * Verlauf und kein „wer hat was gebaut“. Plätze haben keine Namen (nur „Platz 1“ bis „Platz 3“), damit kein Freitext entsteht.
- * Löschen geht immer, auch wenn der Schalter aus ist.
+ * Löschen geht immer, auch wenn der Schalter aus ist. Ein Platz ist an Nummer und Stand (`at`) erkennbar; das Freigeben eines
+ * Platzes (eigener Schritt) kann darauf aufsetzen.
  */
 import type { ClassState } from './classroom';
 import { parseOefen, parseWerkbaenke, type Oefen, type Werkbaenke } from './worldOfen';
 import { WORLD_CHUNKS_MAX, decodeWorldChunk, parseWorldChunkKey } from './worldChunks';
 
 /** Welt-Plätze je Pass bzw. Klassenwelten je Klasse. */
-export const WORLD_SLOTS_PER_PASS = 3;
+export const WORLD_SLOTS_PER_PASS = 10;
 export const WORLD_SLOTS_PER_CLASS = 3;
 /** Kennung einer Welt-Kiste eines Passes: 128 Bit als Hexadezimalzahl (abgeleitet aus dem Geheimnis des Passes). */
 export const WORLD_BOX_ID_PATTERN = /^[0-9a-f]{32}$/;
@@ -220,6 +221,11 @@ export async function worldSlotAct(storage: WorldSlotStorage, body: Record<strin
     case 'worldSave': {
       const data = parseWorldSlotData(body);
       if ('error' in data) return { status: 400, value: { error: data.error } };
+      // Automatischer Abgleich: `base` ist der Stand, auf dem gebaut wurde (`null`: leerer Platz). Passt er nicht, wird nichts
+      // überschrieben. Ohne `base` (Sichern von Hand) gilt wie bisher: Platz ersetzen.
+      if (body.base !== undefined && ((await storage.get<WorldSlotMeta>(worldSlotMetaKey(slot)))?.at ?? null) !== body.base) {
+        return { status: 409, value: { error: 'Auf diesem Platz liegt inzwischen ein anderer Stand.', conflict: true } };
+      }
       return { status: 200, value: { saved: await saveWorldSlot(storage, slot, data, now, minBau > 1 && bau >= minBau ? bau : undefined) } };
     }
     case 'worldDelete':

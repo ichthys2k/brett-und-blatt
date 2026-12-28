@@ -65,6 +65,7 @@ import { ConsoleFrame, WORLD_RETURN_KEY, worldReturnOr } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useWeltPlaetze } from './WeltPlaetze';
+import { useWorldSync } from './useWorldSync';
 import { party } from '../../lib/party';
 import { inviteFor, rememberInvite, rememberInviteFromText, withInvite } from '../../lib/roomInvite';
 import { QUIET_TEXT, klasseDerStadt, klassenFuerStadt } from '../../lib/klassenstadt';
@@ -191,6 +192,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   // Welt-Plätze auf dem Server (#1850, Schalter `welten-speichern`): nach dem Laden die Welt neu aufbauen.
   const [worldGeneration, setWorldGeneration] = useState(0);
   const weltPlaetze = useWeltPlaetze(worldId, code, () => setWorldGeneration((n) => n + 1));
+  // Automatischer Abgleich mit den zehn Welt-Plätzen (#1850): vor dem Aufbau der Bühne und danach beim Spielen.
+  const worldSync = useWorldSync(worldId, code, () => setWorldGeneration((n) => n + 1));
 
   const profile = useMemo<Profile | null>(() => {
     if (!code) return null;
@@ -729,7 +732,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const ladebild =
     worldId === LOBBY_WORLD_ID ? <StadtLadebild stufe={!WorldUi ? 0 : ladeschritt === 'fertig' ? 3 : ladeschritt === 'bauen' ? 2 : 1} /> : null;
 
-  if (!WorldUi) {
+  // Erst bauen, wenn der Stand vom Server da ist (oder die Wartezeit um ist): Die Bühne liest den Speicher beim Aufbau.
+  if (!WorldUi || !worldSync.ready) {
     return (
       <>
         <ConsoleFrame tab={null}>
@@ -785,7 +789,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           {...(stadt || weltPlaetze || dorfMenuItems.length > 0 || klassenstadtItems.length > 0
             ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Ab und zu leise Stücke, auf dem Greif immer', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
             : {})}
-          {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : {})}
+          {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : worldSync.note ? { worldNote: worldSync.note } : {})}
           onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
           {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
           onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}

@@ -73,7 +73,7 @@ describe('Welt-Plätze: Speicher', () => {
     expect(world.kisten).toEqual({ '3,9,4': [{ item: 'holz', count: 5 }, null, { item: 'stein', count: 2 }] });
     expect(world.seed).toBe('kloetzchenland-1');
     const list = await worldSlotAct(storage, { action: 'worldList' }, WORLD_SLOTS_PER_PASS, 3000);
-    expect(list.value).toEqual({ slots: [{ slot: 1, world: 'kloetzchenland', seed: 'kloetzchenland-1', gen: 2, at: 1000, chunks: 2 }], max: 3 });
+    expect(list.value).toEqual({ slots: [{ slot: 1, world: 'kloetzchenland', seed: 'kloetzchenland-1', gen: 2, at: 1000, chunks: 2 }], max: 10 });
   });
 
   it('überschreibt einen Platz ganz (alte Chunks bleiben nicht liegen)', async () => {
