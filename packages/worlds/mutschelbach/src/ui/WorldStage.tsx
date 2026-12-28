@@ -27,14 +27,9 @@ import {
 } from '@brett-und-blatt/hud';
 import { formatRunClock, legendEntries, starsForTime, type ActionDef } from '@brett-und-blatt/hud/light';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
-import { WORLD_DRAGON_MAX_SPEED, WORLD_POSE_FLAG_DRAGON } from '@brett-und-blatt/online';
+import { WORLD_DRAGON_MAX_SPEED } from '@brett-und-blatt/online';
 import {
   MeshHostTransport,
-  WORLD_POSE_FLAG_GROUNDED,
-  WORLD_POSE_FLAG_RIDE,
-  WORLD_POSE_FLAG_SIT,
-  WORLD_POSE_FLAG_SPRINT,
-  WORLD_POSE_FLAG_TELEPORT,
   WorldCameraRig,
   WorldInputManager,
   WorldTouchControls,
@@ -42,10 +37,8 @@ import {
   WorldVrReturn,
   suspendWorldVr,
   WorldVrWalkScene,
-  clipForMotion,
   createWorldVrStore,
   exitWorldVr,
-  prefersReducedMotion,
   useVrLocomotionSettings,
   useWorldVrPresenting,
   useWorldVrSupported,
@@ -59,8 +52,7 @@ import {
 } from '@brett-und-blatt/welt3d';
 import { vrArmLook, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
-import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, ORBIT_EYE, ORBIT_EYE_CROUCHED, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
+import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, cycleOrbit, zoomOrbit } from '@brett-und-blatt/welt3d/light';
 import type { PushEvent } from '@brett-und-blatt/physik3d/push';
 import { WorldPhysics, type CharacterMotionState, type CharacterMoveInput, type WorldPhysicsOptions } from '@brett-und-blatt/physik3d';
 import { emoteById, emoteDuration, emoteReady, emoteText, RemoteEmotes } from '@brett-und-blatt/welt3d/sozial/emotes';
@@ -69,37 +61,33 @@ import { bubbleDistance, getBubblePref, setBubblePref, subscribeBubblePref } fro
 import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
 import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { BECKEN, BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
-import { flaeche as bahnFlaeche } from '../schlitten/bahn';
-import { haltung } from '../schlitten/fahrt';
-import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../schlitten/gondel';
+import { BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
+import { TAL as GONDEL_TAL } from '../schlitten/gondel';
 import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
-import { schlittenOrt, useSchlitten } from './useSchlitten';
+import { useSchlitten } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
 import { GolfKarte, GolfLeiste } from './GolfHud';
 import { useRuebenacker } from './useRuebenacker';
-import { ACKER_ANKUNFT, basisHoehe as ackerBasis, huegelColliders, huegelY, imAcker } from '../ruebenacker/huegel';
+import { ACKER_ANKUNFT, basisHoehe as ackerBasis, huegelColliders } from '../ruebenacker/huegel';
 import { bahn as golfBahn } from '../golf/bahnen';
 import { parkDeko, sichtBloecke } from '../golf/deko';
-import { PARK_START, abschlagPlatz, bahnAn, imPark, imTor, parkColliders, parkLage } from '../golf/park';
+import { PARK_START, abschlagPlatz, parkColliders, parkLage } from '../golf/park';
 import { abschlagen, bestwertLesen, bestwertMerken, ergebnisWort, naechsteBahn, neueRunde, parText, rundeFertig, summe, type Ausgang, type KartenZeile, type Runde } from '../golf/runde';
 import { golfAnzeige, golfKartenTafel } from '../golf/vr';
 import { neueGolfApi, type GolfApi, type GolfStand } from '../golf/spiel';
-import { BLOCK_H, SOCKEL, SOCKEL_H, TURM_ORT, TURM_START, amTurmplatz, anTafel, sockelVon, turmColliders } from '../turm/platz';
+import { SOCKEL, TURM_START, sockelVon, turmColliders } from '../turm/platz';
 import { TURM_STANDARD, type TurmWahl } from '../turm/lauf';
-import { ortschaftAn } from '../ortschaften';
-import { GRUND_Y, imStausee } from '../stausee/form';
-import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel } from '../stausee/platz';
+import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
 import { FlussWasser } from './FlussWasser';
 import { neueSeeLage, type SeeLage } from './Stausee';
 import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './StauseeFenster';
-import { OBEN, mitteOben, neueTurmLage, type TurmLage } from './Turm';
+import { neueTurmLage, type TurmLage } from './Turm';
 import { TurmGemeinsamSpiel, TurmSpiel, TurmWahlFenster, TurmWarteraum, type TurmStand } from './TurmFenster';
 import type { VrBruecke, VrRundenTafel } from '../vrTurm';
 import { usePromptItems } from '@brett-und-blatt/ui';
@@ -114,15 +102,15 @@ import { kartenEintraege } from '../karte/namen';
 import { STIL_GEMALT } from '../karte/stil';
 import { stempelBild } from '../stempelBilder';
 import { karteTafel, stempelTafel, vrSichtNach, vrStartSicht, zieleTafel, type VrSicht } from '../vrKarte';
-import { GREIF_STATIONEN, absteigen, flugLage, flugSchritt, flugTempo, flugStart, dachHoehe, greifHorste, greifStation, horstAn, naechsterHalt, type Flug, type Horst } from '../greifen';
-import { REITHOEHE, type GreifLage } from './Greifen';
-import { schritt as dracheSchritt, type Umgebung as DracheUmgebung } from '../drache/flug';
+import { GREIF_STATIONEN, absteigen, flugStart, dachHoehe, greifHorste, greifStation, naechsterHalt, type Flug, type Horst } from '../greifen';
+import { type GreifLage } from './Greifen';
+import { type Umgebung as DracheUmgebung } from '../drache/flug';
 import { type DracheLage } from './Drache';
 import { DracheHud } from './DracheHud';
 import { useDrache } from './useDrache';
 import { Greifenkarte } from './Greifenkarte';
 import { SICHT_FLUG, SICHT_FUSS, ladeErkundung, merkeErkundung } from '../karte/erkundet';
-import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
+import { sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
 import type { SchlittenNachricht } from '../schlitten/gemeinsam';
 import { useSchlittenFreunde } from './useSchlittenFreunde';
@@ -132,23 +120,23 @@ import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { STIMMUNG_TAG, WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
 import { echazAuen } from '../auen';
-import { DAMM_STUFEN, auenOrtAn, auenOrte, dammTeile, rutscht, type AuenOrtId } from '../auenOrte';
+import { DAMM_STUFEN, auenOrte, dammTeile, type AuenOrtId } from '../auenOrte';
 import { Rutschbahn } from './Rutschbahn';
-import { landschaftAn, landschaftenFuer, STADT_WETTER } from '../landschaften';
+import { landschaftenFuer, STADT_WETTER } from '../landschaften';
 import { baueBiome } from '../biome';
 import { mitFelsen } from '../felsen';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
-import { REGEN_WELT, bambusWegWelt, haengeWelt, urwaldDeckWelt, urwaldWegWelt, wuestenWegWelt } from '../lande';
+import { REGEN_WELT } from '../lande';
 import { SCHAUER_WIRKUNG, schauerAktiv } from '../regenwald';
-import { begrenze, WELT_GRENZE } from '../ferne';
+import { WELT_GRENZE } from '../ferne';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
-import { BOOT_AUGE, BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type Fahrt } from '../boot';
-import { imRathausSaal, RATHAUS_DECKE, rathausDeckeCollider } from '../rathaus';
-import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, gasthofAn, type GastForm } from '../gasthof';
-import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelAn, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
+import { bootsRunde, type Fahrt } from '../boot';
+import { rathausDeckeCollider } from '../rathaus';
+import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, type GastForm } from '../gasthof';
+import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
 import { type BootLage } from './Rundgang';
 import { Tiere } from './Tiere';
 import type { KlangRuf } from '@brett-und-blatt/weltbau';
@@ -156,24 +144,21 @@ import { useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder
 import { HilfeFenster, SozialMenue, SprechblasenBehaelter, type SozialAnsicht } from './Sozial';
 import { FIGUR_REICHWEITE, figurUnter, type FigurAufSchirm } from './figurWahl';
 import { panelLage } from './panelLage';
-import { FELDFLUR, PARZELLEN, feldCodes, feldNah, feldSatz, freieParzellen, imFeld, nachbarNah, parzellenVerteilung, type FeldNah, type Nachbarfeld } from '../feldflur';
+import { FELDFLUR, PARZELLEN, feldCodes, feldSatz, freieParzellen, parzellenVerteilung, type FeldNah, type Nachbarfeld } from '../feldflur';
 import { Feldflur } from './Feldflur';
-import { ankunftVon, naechsterOrt, ortMitId, type Ort } from '../orte';
-import { TISCH_HOEHE } from '../tischSitze';
+import { ankunftVon, ortMitId, type Ort } from '../orte';
 import { TischGaeste } from './TischGaeste';
 import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from '../auskunft';
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
-import { stadtteilAt } from '../stadtteile';
 import { WASSER_Y } from '../relief';
-import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
+import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
-import { nebenAnkunft, nebenOrtName, nebenweltAn, nebenwelten } from '../nebenwelt/index';
-import { TOR_PLAETZE, TOR_REICHWEITE, baueNebenTore, torFront } from '../nebenwelt/tore';
+import { nebenAnkunft, nebenweltAn } from '../nebenwelt/index';
+import { baueNebenTore } from '../nebenwelt/tore';
 import type { Nebenwelt, NebenweltId } from '../nebenwelt/typen';
 import { NebenweltZeichnung, TorOeffnung } from './Nebenwelt';
-import { schrittKlangAt } from '../untergrund';
 import { SPAWN, WELT_ID } from '../spec';
 import { MUEHLE_ANKUNFT, MUEHLE_NAMEN, muehle as baueMuehle, muehleStationAn } from '../muehle';
 import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktStationAn } from '../markt';
@@ -190,14 +175,21 @@ import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../graf
 import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile } from '../vr';
-import { FLUG_VR_TEMPO, REIT_AUGE, flugDrehen, flugVignette } from '../greifVr';
 import { announce } from '@brett-und-blatt/ui/announcer';
 import { auenPanelFor, panelFor, torPanelFor } from './stage/panels';
+import { placeCamera } from './stage/frame/camera';
+import { readInput } from './stage/frame/input';
+import { moveFigure } from './stage/frame/move';
+import { updateNearby } from './stage/frame/nearby';
+import { syncPoses, updateProximity } from './stage/frame/net';
+import { settlePose } from './stage/frame/pose';
+import type { FrameEnv, SceneRefs } from './stage/frame/types';
+import { placeVrRig } from './stage/frame/vr';
 import { MountsLayer } from './stage/MountsLayer';
 import { PeopleLayer } from './stage/PeopleLayer';
 import { GameSitesLayer, StoryPlacesLayer } from './stage/PlacesLayer';
 import { GroundLayer, TownLayer } from './stage/TerrainLayer';
-import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, KAMERA_UNTER_DECKE, remoteSpec, TISCH_NAH, TISCH_NAH_WEG, HAENGE_TEILE, URWALD_TEILE, SCHAUER, TISCH_FERN, TISCH_FERN_MAX, TISCHE, FREMDE_FIGUREN_MAX, FREMDE_BEGLEITER_MAX, FREMDE_REICHWEITE, SPRUNG_MELDEN_MS, WEIT_WEG, ABSTURZ_Y, imSeeBau, imBaustein, flugWeite, KEINE_HINWEISE, SCHRITT_STRECKE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
+import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, remoteSpec, HAENGE_TEILE, URWALD_TEILE, SCHAUER, TISCHE, SPRUNG_MELDEN_MS, WEIT_WEG, KEINE_HINWEISE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
 import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelModell } from './stage/types';
 
 export type { AuftragAnbindung, FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte, OrtGeschichte, MutschelbachWorldViewProps } from './stage/types';
@@ -619,770 +611,18 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   /** Wo die getragene Figur im letzten Bild war (VR). */
   const getragenVon = useRef<(readonly [number, number, number])[]>([]);
 
-  useFrame((_, dtRaw, xrFrame) => {
-    const dt = Math.min(dtRaw, 0.05);
-    const s = state.current;
-    // Touch-Sticks, Wischfeld, Tastatur, Maus und Controller (einheitliche Belegung #1964) kommen über den Eingabeverwalter:
-    // linker Stick geht, rechter Stick dreht und neigt die Kamera, A springt, B duckt, X Hecht, RT benutzt, L3 rennt.
-    // In VR braucht der Verwalter die Sitzung: linker Stick geht, rechter dreht in Schritten, A springt, Griff = Hecht, Abzug benutzt.
-    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
-    const smp = manager.sample(dt, xrSession as never);
-    const flug = greif.flugRef.current;
-    const fahrt = mitmachen.fahrtRef.current;
-    // Auf dem Greifen und im Boot lenkt die Eingabe nicht die Figur: danach steht sie wieder.
-    if (flug || fahrt) manager.stopAutoRun();
-    const rodelt = schlitten.lageRef.current.aktiv;
-    const gondelt = schlitten.lageRef.current.gondel !== null;
-    const ritt = drache.ref.current.d;
-    if (ritt) manager.stopAutoRun();
-    const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt || gondelt || ritt !== null;
-    // Minigolf: Am Ball zielen und schlagen die Eingaben, die Figur geht von selbst mit.
-    const golfApi = golf.apiRef.current;
-    const amBall = golfApi.aktiv && !flug && !fahrt;
-    golfApi.eingabe =
-      amBall && !offen
-        ? {
-            // In der Brille zählt der Abzug erst, wenn er nach „Abschlagen“ einmal losgelassen war.
-            schlag: !vr.triggerSperre.current && (smp.edge.primaryHeld || smp.input.jumpHeld),
-            abbruch: smp.input.crouchHeld === true || smp.edge.secondaryHeld || smp.input.secondaryPressed,
-            seite: smp.input.move[0],
-            fein: smp.input.sprintHeld,
-            schauen: Math.abs(smp.input.lookDelta[0]) + Math.abs(smp.input.lookDelta[1]) > 1e-4,
-          }
-        : { schlag: false, abbruch: offen, seite: 0, fein: false, schauen: false };
-    // Sprung- und Hecht-Flanken gelten, bis die Physik einen neuen Stand liefert: über 60 Bildern pro Sekunde
-    // hat nicht jedes Bild einen festen Physikschritt.
-    const neu = physikRef.current;
-    if (neu !== vorigesPhys.current) {
-      vorigesPhys.current = neu;
-      sprungLatch.current = false;
-      aktionLatch.current = false;
-    }
-    if (!offen && !amBall && smp.input.jumpPressed) sprungLatch.current = true;
-    if (!offen && !amBall && smp.input.actionPressed) aktionLatch.current = true;
-    // VR: Der Abzug, der eben noch eine Tafel bedient hat, reicht nicht in die Welt durch.
-    const abzug = [...(xrSession?.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[0]?.pressed);
-    if (vr.triggerSperre.current) vr.triggerSperre.current = abzug;
-    else if (!overlayRef.current && !amBall && !ritt && smp.input.primaryPressed && !((flug || fahrt) && xrSession !== null) && !((flug || fahrt) && document.pointerLockElement) && (xrSession !== null || performance.now() - fangAm.current > 350)) useKey.current?.();
-    s.yaw += smp.input.lookDelta[0];
-    s.pitch = clampElevation(s.pitch - smp.input.lookDelta[1]);
-    // VR: „vorwärts“ folgt dem Kopf; die Lage des Kopfes über den Füßen setzt `vr.walk.end` nach der Bewegung.
-    const gang = vr.walk.begin({
-      active: true,
-      session: xrSession !== null,
-      xrFrame: xrFrame as XRFrame | undefined,
-      settings: { move: 'smooth', turn: vr.turn, vignette: vr.vignette },
-      dt,
-      sample: { lookYaw: s.yaw, lookDeltaX: smp.input.lookDelta[0], comfortVignette: smp.comfortVignette, teleportAiming: false },
-      feet: s.pos,
-      canTeleport: false,
-      reducedMotion: xrSession !== null && prefersReducedMotion(),
-    });
-    vr.comfort.current = gang.comfort ?? 0;
-    const blick = gang.inEgo ? gang.viewYaw : s.yaw;
-    const mx = offen || amBall ? 0 : smp.input.move[0];
-    const mz = offen || amBall ? 0 : -smp.input.move[1];
-    const len = Math.hypot(mx, mz);
-    const steuer = amBall ? golfApi.steuer : null;
-    const sprint = steuer ? steuer.rennen : !offen && !amBall && smp.input.sprintHeld;
-    // Bewegung relativ zur Kamera: s.yaw zeigt von der Figur zur Kamera, vorwärts läuft von ihr weg.
-    const wx = len > 0.05 ? (mx * Math.cos(blick) + mz * Math.sin(blick)) / Math.max(1, len) : 0;
-    const wz = len > 0.05 ? (-mx * Math.sin(blick) + mz * Math.cos(blick)) / Math.max(1, len) : 0;
-    // VR hat keine Duck-Taste im Eingabeverwalter: Getaucht wird mit B am rechten Controller oder Stick zurück.
-    const vrTaucht =
-      xrSession !== null &&
-      physikRef.current !== null &&
-      isInWater(physikRef.current) &&
-      (smp.input.move[1] < -0.6 || [...(xrSession.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[5]?.pressed === true));
-    // Im Glockenlauf duckt man sich in der Brille mit B am rechten Controller.
-    const vrGeduckt = xrSession !== null && physikRef.current !== null && imGebiet(physikRef.current.pos[0], physikRef.current.pos[2]) && [...(xrSession.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[5]?.pressed === true);
-    const duckt = !offen && !amBall && (smp.input.crouchHeld === true || vrTaucht || vrGeduckt);
-    // Auf der Otterrutsche geht es von selbst bergab.
-    const gleitet = rutscht(plaetze.rutsche, s.pos);
-    eingabeRef.current = {
-      moveX: steuer ? steuer.x : gleitet ? 0 : wx,
-      moveZ: steuer ? steuer.z : gleitet ? 1 : wz,
-      jumpHeld: !offen && !amBall && smp.input.jumpHeld,
-      jumpPressed: sprungLatch.current,
-      sprintHeld: sprint || gleitet,
-      crouchHeld: duckt,
-      actionPressed: aktionLatch.current,
-      // Im Wasser taucht nur die Duck-Taste; Stick oder Taste zurück schwimmt einfach rückwärts.
-      climbAxis: offen || amBall ? 0 : physikRef.current && isInWater(physikRef.current) ? (duckt ? -1 : 0) : smp.input.move[1],
-    };
-    const phys = physikRef.current;
-    let clip = 'stehen';
-    let vx = 0;
-    let vz = 0;
-    let vy = 0;
-    let grounded = true;
-    // Sicherung: Wer doch aus der Welt fällt, landet wieder am Startplatz.
-    const hier = nebenRef.current;
-    if (!flug && !fahrt && phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
-      const [x, z] = hier ? [hier.ankunft[0], hier.ankunft[1]] : SPAWN;
-      const y = hier ? 0 : standHoehe(welt.relief, x, z);
-      s.pos = [x, y, z];
-      teleportRef.current = [x, y + 0.05, z];
-      teleportBis.current = performance.now() + 250;
-      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
-    }
-    let gelandet = false;
-    if (flug) {
-      // Der Greif trägt: die Bahn gibt Lage und Richtung vor, die Physik ruht.
-      gelandet = flugSchritt(flug, xrSession !== null ? dt * FLUG_VR_TEMPO : dt);
-      const lage = flugLage(flug);
-      s.pos = [lage.pos[0], lage.pos[1], lage.pos[2]];
-      [vx, vy, vz] = lage.vel;
-      grounded = false;
-      clip = 'sitzen';
-      pose.current.motion = undefined;
-      pose.current.yaw = lage.yaw;
-      flieger.current.set('ich', { x: s.pos[0], y: s.pos[1], z: s.pos[2], yaw: lage.yaw, neigung: Math.atan2(vy, Math.hypot(vx, vz) || 1) * 0.6, fliegt: true });
-      if (xrSession !== null) {
-        // In der Brille: beim ersten Bild nach vorn ausrichten, danach ruhig mitdrehen; Umsehen bleibt dem Kopf.
-        if (flugKurs.current === null) {
-          s.yaw = lage.yaw + Math.PI - (gang.viewYaw - gang.rigYaw);
-          flugKurs.current = lage.yaw;
-        }
-        const kurs = flugDrehen(flugKurs.current, lage.yaw, dt);
-        s.yaw += kurs - flugKurs.current;
-        flugDreh.current += kurs - flugKurs.current;
-        const rate = (kurs - flugKurs.current) / Math.max(dt, 1e-3);
-        flugKurs.current = kurs;
-        if (vr.vignette && !prefersReducedMotion()) vr.comfort.current = Math.max(vr.comfort.current ?? 0, flugVignette(flugTempo(flug.s, flug.ende), rate));
-      } else if (Math.abs(smp.input.lookDelta[0]) + Math.abs(smp.input.lookDelta[1]) > 1e-4) blickZeit.current = performance.now();
-      else if (performance.now() - blickZeit.current > 2500) {
-        const hinten = lage.yaw + Math.PI;
-        s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 2.5));
-      }
-      if (gelandet) {
-        greif.flugRef.current = null;
-        flieger.current.delete('ich');
-        sitze.current.delete('ich');
-        // Neben dem Greif absteigen.
-        const [ax, az] = freierPlatz(welt, s.pos[0] + Math.cos(lage.yaw) * 2.2, s.pos[2] - Math.sin(lage.yaw) * 2.2);
-        const y = standHoehe(welt.relief, ax, az);
-        s.pos = [ax, y, az];
-        teleportRef.current = [ax, y + 0.05, az];
-        // Der Stand der ruhenden Physik ist der vom Abflug.
-        physikRef.current = null;
-        teleportBis.current = performance.now() + 250;
-        clip = 'stehen';
-        grounded = true;
-        vx = vy = vz = 0;
-        greif.onEnde(flug.ziel);
-      }
-    } else if (fahrt) {
-      // Die Rundfahrt: das Boot gibt Lage und Richtung vor, die Physik ruht.
-      const fertig = bootsSchritt(fahrt, dt);
-      const lage = bootsLage(fahrt);
-      s.pos = [lage.x, BOOT_SITZ_Y, lage.z];
-      [vx, vy, vz] = [lage.vx, 0, lage.vz];
-      clip = 'sitzen';
-      pose.current.motion = undefined;
-      pose.current.yaw = lage.yaw;
-      boote.current.set('ich', { x: lage.x, z: lage.z, yaw: lage.yaw });
-      if (Math.abs(smp.input.lookDelta[0]) + Math.abs(smp.input.lookDelta[1]) > 1e-4) blickZeit.current = performance.now();
-      else if (performance.now() - blickZeit.current > 2500) {
-        const hinten = lage.yaw + Math.PI;
-        s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 1.2));
-      }
-      if (fertig) {
-        const [ax, ay, az] = fahrt.runde.steg;
-        mitmachen.fahrtRef.current = null;
-        boote.current.delete('ich');
-        s.pos = [ax, ay, az];
-        teleportRef.current = [ax, ay + 0.05, az];
-        physikRef.current = null;
-        teleportBis.current = performance.now() + 250;
-        meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
-        clip = 'stehen';
-        vx = vz = 0;
-        mitmachen.onFahrtEnde(true);
-      }
-    } else if (rodelt) {
-      // Schlittenbahn: Die Fahrt rechnet für sich, die Figur sitzt auf dem Schlitten.
-      manager.stopAutoRun();
-      // Schlitten oder Drache, nie beides.
-      if (ritt) drache.ende();
-      schlitten.bild(dt, {
-        seite: overlayRef.current ? 0 : smp.input.move[0],
-        ducken: smp.input.crouchHeld === true || smp.input.move[1] > 0.5,
-        bremsen: smp.input.move[1] < -0.5,
-        sprung: smp.input.jumpHeld && !sprungGehalten.current,
-      });
-      sprungGehalten.current = smp.input.jumpHeld;
-      const f = schlitten.lageRef.current.f;
-      const o = schlittenOrt(schlitten.bahn, f.s, f.d, f.y);
-      s.pos = o.pos;
-      pose.current.motion = undefined;
-      // Die Figur neigt und dreht sich mit dem Schlitten; die Kamera bleibt an der Bahn.
-      const h = haltung(schlitten.bahn, f, schlitten.lageRef.current.lenkung.seite);
-      sitze.current.set('ich', { pos: o.pos, tier: [o.pos[0] + o.vor[0] * 0.55, o.pos[1] + 0.3, o.pos[2] + o.vor[1] * 0.55], yaw: h.yaw, neigung: h.nick, rolle: h.rolle });
-      pose.current.yaw = h.yaw;
-      s.yaw = Math.atan2(o.vor[0], o.vor[1]) - Math.PI;
-      clip = 'sitzen';
-      grounded = !f.luft;
-      physikRef.current = null;
-      teleportBis.current = performance.now() + 250;
-      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
-      warSchlitten.current = true;
-    } else if (gondelt) {
-      // Seilbahn: Die Figur steht in der Kabine, die Physik ruht.
-      manager.stopAutoRun();
-      const g = schlitten.gondelBild(dt);
-      s.pos = g.oben ? [GONDEL_BERG[0] - 6, welt.relief.y(GONDEL_BERG[0] - 6, GONDEL_BERG[1] - 6), GONDEL_BERG[1] - 6] : g.pos;
-      pose.current.motion = undefined;
-      pose.current.yaw = g.dreh;
-      clip = 'stehen';
-      physikRef.current = null;
-      if (g.oben) teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
-      teleportBis.current = performance.now() + 250;
-      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
-    } else if (warSchlitten.current) {
-      // Fahrt beendet: neben die Gondel im Tal.
-      warSchlitten.current = false;
-      s.pos = [GONDEL_TAL[0] - 7, welt.relief.y(GONDEL_TAL[0] - 7, GONDEL_TAL[1] - 5), GONDEL_TAL[1] - 5];
-      teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
-      physikRef.current = null;
-      teleportBis.current = performance.now() + 250;
-      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
-    } else if (ritt) {
-      // Der eigene Drache: Er rechnet seinen Flug selbst, die Figur sitzt im Sattel.
-      const ruht = overlayRef.current;
-      const lenkung = drache.lenkung({
-        blickYaw: ruht ? 0 : smp.input.lookDelta[0],
-        blickNeigung: ruht ? 0 : smp.input.lookDelta[1],
-        seite: ruht ? 0 : smp.input.move[0],
-        vor: ruht ? 0 : smp.input.move[1],
-        sprung: !ruht && smp.input.jumpHeld,
-        rennen: !ruht && smp.input.sprintHeld,
-        ducken: !ruht && smp.input.crouchHeld === true,
-        // Der Klick, der eben erst die Maus gefangen hat, zählt nicht.
-        klick: !ruht && smp.input.primaryPressed === true && performance.now() - fangAm.current > 350,
-        aktion: !ruht && smp.input.actionPressed === true,
-      });
-      for (const e of dracheSchritt(ritt, lenkung, dracheUmgebung, dt)) {
-        if (e === 'leer') onMeldung('Der Drache braucht eine Verschnaufpause: keine Kraft mehr.');
-      }
-      drache.melde(dracheUmgebung.boden(ritt.x, ritt.z));
-      s.pos = [ritt.x, ritt.y, ritt.z];
-      const flach = Math.cos(ritt.neigung) * ritt.tempo;
-      [vx, vy, vz] = [Math.sin(ritt.yaw) * flach, Math.sin(ritt.neigung) * ritt.tempo, Math.cos(ritt.yaw) * flach];
-      grounded = !ritt.luft;
-      clip = 'sitzen';
-      pose.current.motion = undefined;
-      pose.current.yaw = ritt.yaw;
-      drachen.current.set('ich', { x: ritt.x, y: ritt.y, z: ritt.z, yaw: ritt.yaw, neigung: ritt.neigung, rolle: ritt.rolle, luft: ritt.luft, tempo: ritt.tempo, wirbel: ritt.wirbel, schlag: ritt.schlag });
-      // Die Kamera folgt der Lenkung; am Boden schaut man frei um.
-      s.yaw = ritt.zielYaw + Math.PI;
-      if (!ritt.luft) s.pitch = clampElevation(s.pitch - lenkung.blickNeigung);
-      physikRef.current = null;
-      teleportBis.current = performance.now() + 250;
-      meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
-    } else if (see.lageRef.current.reitet) {
-      // Stausee: Die Figur steht oben auf ihrem Turm, die Physik ruht.
-      const platz = see.lageRef.current.ich ?? 0;
-      const [x, z] = SEE_SOCKEL[platz]!;
-      s.pos = [x, GRUND_Y + (see.lageRef.current.ist[platz] ?? 0) * STOCK_H, z];
-      pose.current.motion = undefined;
-      pose.current.yaw = Math.PI;
-      clip = 'stehen';
-    } else if (turm.lageRef.current.aktiv && turm.lageRef.current.ich !== null) {
-      // Turmbau: Die Figur steht oben auf ihrem Turm (im Hochwasser dem gemeinsamen in der Mitte), die Physik ruht.
-      const lage = turm.lageRef.current;
-      if (lage.flut) {
-        const [dx, dz] = OBEN[0]!;
-        s.pos = [TURM_ORT.x + dx, welt.relief.y(TURM_ORT.x, TURM_ORT.z) + mitteOben(lage.flut.istTurm), TURM_ORT.z + dz];
-      } else {
-        const [x, z] = sockelVon(lage.ich!);
-        s.pos = [x, welt.relief.y(x, z) + SOCKEL_H + (lage.ist[lage.ich!] ?? 0) * BLOCK_H, z];
-      }
-      pose.current.motion = undefined;
-      pose.current.yaw = -Math.PI / 2;
-      clip = 'stehen';
-    } else if (phys && performance.now() > teleportBis.current) {
-      const vorher: [number, number] = [s.pos[0], s.pos[2]];
-      const fuss = viewPosRef.current ?? phys.pos;
-      const [px, pz] = begrenze(fuss[0], fuss[2]);
-      s.pos[0] = px;
-      s.pos[1] = fuss[1];
-      s.pos[2] = pz;
-      [vx, vy, vz] = phys.vel;
-      grounded = phys.grounded;
-      const speed = Math.hypot(vx, vz);
-      pose.current.motion = phys;
-      clip = clipForMotion(phys, { steering: len > 0.05 || (steuer !== null && Math.hypot(steuer.x, steuer.z) > 0.05) }) ?? (speed > 0.3 ? (sprint || speed > 7 ? 'laufen' : 'gehen') : 'stehen');
-      if (speed > 0.4) pose.current.yaw = Math.atan2(vx, vz);
-      else if (amBall && golfApi.blick !== null) pose.current.yaw = golfApi.blick;
-      // Schritte nach zurückgelegter Strecke, je Untergrund; nur am Boden, nicht nach Sprüngen (Teleport) und höchstens alle 220 ms.
-      const gegangen = Math.hypot(s.pos[0] - vorher[0], s.pos[2] - vorher[1]);
-      if (onSound && grounded && gegangen < 3) {
-        schritt.current.strecke += gegangen;
-        const jetzt = performance.now();
-        if (schritt.current.strecke >= SCHRITT_STRECKE && jetzt - schritt.current.letzterMs > 220) {
-          schritt.current.strecke = 0;
-          schritt.current.letzterMs = jetzt;
-          const name = hier ? (hier.id === 'hoehlen' ? 'schritt-stein' : 'schritt-gras') : schrittKlangAt(welt.relief, s.pos[0], s.pos[2]);
-          if (name) onSound(name, { volume: sprint ? 0.5 : 0.4 });
-        }
-      }
-    }
-    const nass = phys ? isInWater(phys) : false;
-    const nun = performance.now();
-    if (nass) {
-      // Platschen beim Hineinfallen oder -laufen, nicht bei jedem Hüpfer.
-      if (!wasser.current.drin && nun - wasser.current.platsch > 1500) {
-        wasser.current.platsch = nun;
-        onSound?.('wasser-platschen', { volume: 0.4 });
-      }
-      wasser.current.zuletzt = nun;
-    }
-    // Ein Hüpfer im Wasser beendet den Schwimm-Modus nicht sofort.
-    const drin = nass || (wasser.current.drin && !grounded && nun - wasser.current.zuletzt < 1200);
-    if (drin !== wasser.current.drin) {
-      wasser.current.drin = drin;
-      onWasser(drin);
-    }
-    // Sitzen: Die Physikfigur bleibt neben der Bank stehen, gezeigt wird die Figur auf dem Platz. Loslaufen oder Springen steht auf.
-    if (sitzRef.current && (flug || fahrt || ritt || len > 0.2 || sprungLatch.current)) onAufstehen();
-    if (blickRef.current && (len > 0.2 || sprungLatch.current)) onBlickEnde();
-    const sitz = sitzRef.current;
-    if (sitz) {
-      s.pos = [sitz.x, welt.relief.y(sitz.x, sitz.z) + SITZ_HOEHE, sitz.z];
-      pose.current.yaw = sitz.yaw;
-      pose.current.motion = undefined;
-      clip = 'sitzen';
-      vx = vy = vz = 0;
-      grounded = true;
-    }
-    if (gleitet) clip = 'sitzen';
-    pose.current.pos = [s.pos[0], s.pos[1] + ((flug && !gelandet) || ritt ? REITHOEHE : 0), s.pos[2]];
-    pose.current.sitz = (flug && !gelandet) || ritt || schlitten.lageRef.current.aktiv ? (sitze.current.get('ich') ?? null) : null;
-    drache.ortRef.current = [s.pos[0], s.pos[1], s.pos[2], pose.current.yaw];
-    sozial.ownPos.current = pose.current.pos;
-    sozial.ownYaw.current = pose.current.yaw;
-    pose.current.vel = [vx, vy, vz];
-    pose.current.grounded = grounded;
-    pose.current.clip = clip;
-    const eigenEmote = sozial.ownEmote.current;
-    pose.current.action = (flug && !gelandet) || mitmachen.fahrtRef.current ? 'sitzen' : eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : sitz || gleitet ? 'sitzen' : null;
-    const dort = nebenweltAn(s.pos[0], s.pos[2]);
-    wechsle(dort);
-    if (!dort) {
-      // Im Flug blickt die Welt voraus, damit Kacheln und Gelände da sind, bevor man sie erreicht.
-      const [fx, fy, fz] = flug && !gelandet ? flugLage(flug, flug.s + 90).pos : s.pos;
-      stadtFokus.current.pos[0] = fx;
-      stadtFokus.current.pos[1] = fy;
-      stadtFokus.current.pos[2] = fz;
-    }
-    const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : imAcker(s.pos[0], s.pos[2]) ? 'Königsgarten' : amTurmplatz(s.pos[0], s.pos[2]) ? 'Turmplatz' : imStausee(s.pos[0], s.pos[2], 0) ? 'Stausee Glems' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? ortschaftAn(s.pos[0], s.pos[2])?.name ?? (imFeld(s.pos[0], s.pos[2]) ? 'Feldflur' : undefined) ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
-    let tor: TorNah | null = null;
-    if (flug || fahrt) {
-      // Unterwegs ist nichts in Reichweite.
-    } else if (dort) {
-      if (Math.hypot(dort.ausgang[0] - s.pos[0], dort.ausgang[1] - s.pos[2]) <= TOR_REICHWEITE) {
-        const draussen = tore.tore.find((t) => t.welt === dort.id);
-        const [fx, fz] = draussen?.front ?? torFront(TOR_PLAETZE[dort.id][0]!);
-        const [tx, tz] = draussen ? [draussen.x, draussen.z] : TOR_PLAETZE[dort.id][0]!;
-        tor = { welt: dort.id, drinnen: true, ziel: [fx, fz, Math.atan2(fx - tx, fz - tz)] };
-      } else if (dort.spiel && Math.hypot(dort.spiel.x - s.pos[0], dort.spiel.z - s.pos[2]) <= dort.spiel.r) {
-        tor = { welt: dort.id, drinnen: true, ziel: dort.ankunft, spiel: dort.spiel };
-      }
-    } else {
-      const t = tore.tore.find((e) => Math.hypot(e.x - s.pos[0], e.z - s.pos[2]) <= TOR_REICHWEITE);
-      if (t) tor = { welt: t.welt, drinnen: false, ziel: nebenwelten()[t.welt].ankunft };
-    }
-    const torJetzt = tor ? `${tor.welt}:${tor.drinnen}:${tor.spiel?.id ?? ''}` : '';
-    if (torJetzt !== torKennung.current) {
-      torKennung.current = torJetzt;
-      onTor(tor);
-    }
-    // Ort für die Ambiente-Musik: die Stadt samt Turmplatz oder die Landschaft, sonst keiner (auch nicht beim Minigolf).
-    const klangOrt = dort || imPark(s.pos[0], s.pos[2]) ? null : amTurmplatz(s.pos[0], s.pos[2]) || stadtteilAt(s.pos[0], s.pos[2]) ? 'stadt' : landschaftAn(s.pos[0], s.pos[2])?.id ?? null;
-    if (klangOrt !== klangOrtId.current) {
-      klangOrtId.current = klangOrt;
-      onMusikOrt(klangOrt);
-    }
-    if (teil !== districtId.current) {
-      districtId.current = teil;
-      onDistrict(teil);
-    }
-    const near = flug || fahrt ? null : naechsterOrt(s.pos[0], s.pos[2]);
-    if ((near?.id ?? null) !== nearId.current) {
-      nearId.current = near?.id ?? null;
-      onNear(near);
-    }
-    // Abschlag in Reichweite, oder der eigene Ball, der noch auf der Bahn liegt.
-    let abschlag = flug || fahrt || dort || amBall ? null : bahnAn(s.pos[0], s.pos[2]);
-    const liegt = golfApi.runde;
-    if (abschlag === null && !flug && !fahrt && !dort && !amBall && liegt.bahn !== null && liegt.schlaege > 0) {
-      const o = golfLage.bahnen[liegt.bahn - 1]!;
-      if (Math.hypot(o[0] + liegt.ball[0] / 1024 - s.pos[0], o[2] + liegt.ball[2] / 1024 - s.pos[2]) < 2.3) abschlag = liegt.bahn;
-    }
-    const bei = (o: readonly [number, number]): boolean => Math.hypot(s.pos[0] - o[0], s.pos[2] - o[1]) < 14;
-    const station = flug || fahrt || dort || rodelt || gondelt ? null : bei(GONDEL_TAL) ? 'tal' : bei(GONDEL_BERG) ? 'berg' : null;
-    if (station !== stationNah.current) {
-      stationNah.current = station;
-      schlitten.setStation(station);
-    }
-    const amSee = !flug && !fahrt && !dort && !see.lageRef.current.aktiv && anSeeTafel(s.pos[0], s.pos[2]);
-    if (amSee !== seeNah.current) {
-      seeNah.current = amSee;
-      see.onNah(amSee);
-    }
-    const tafel = !flug && !fahrt && !dort && !turm.lageRef.current.aktiv && anTafel(s.pos[0], s.pos[2]);
-    if (tafel !== turmNah.current) {
-      turmNah.current = tafel;
-      turm.onNah(tafel);
-    }
-    if (abschlag !== golfNah.current) {
-      golfNah.current = abschlag;
-      golf.onNah(abschlag);
-    }
-    const amOrt = flug || fahrt ? null : auenOrtAn(plaetze.orte, s.pos[0], s.pos[2]);
-    if (amOrt !== auenOrtRef.current) {
-      auenOrtRef.current = amOrt;
-      onAuenOrt(amOrt);
-    }
-    if (tablesRef.current && performance.now() - tischAt.current > 400) {
-      tischAt.current = performance.now();
-      const nach = TISCHE.map((o) => ({ id: o.id, d: Math.hypot(o.x - s.pos[0], o.z - s.pos[2]) })).sort((a, b) => a.d - b.d);
-      const bisher = nach.find((t) => t.id === tischNah.current);
-      const erster = nach[0];
-      const nahId = xrSession !== null ? null : bisher && bisher.d < TISCH_NAH_WEG && !(erster && erster.d < bisher.d - 1.5) ? bisher.id : erster && erster.d < TISCH_NAH ? erster.id : null;
-      if (nahId !== tischNah.current) {
-        tischNah.current = nahId;
-        tablesRef.current.onNear(nahId);
-      }
-      const weit: Record<string, number> = {};
-      if (xrSession === null) {
-        for (const t of nach.filter((e) => e.d < TISCH_FERN && (tablesRef.current?.counts[e.id] ?? 0) > 0).slice(0, TISCH_FERN_MAX)) weit[t.id] = tablesRef.current.counts[t.id]!;
-      }
-      const kennung = JSON.stringify(weit);
-      if (kennung !== fernKennung.current) {
-        fernKennung.current = kennung;
-        setFern(weit);
-      }
-    }
-    const frei = !flug && !fahrt && !dort;
-    const amFeld = frei && feld.eigene ? feldNah(feld.eigene, feld.beete.length, s.pos[0], s.pos[2]) : null;
-    const feldJetzt = amFeld ? (amFeld.art === 'beet' ? `beet-${amFeld.index}` : 'schild') : '';
-    if (feldJetzt !== feldKennung.current) {
-      feldKennung.current = feldJetzt;
-      feld.onNah(amFeld);
-    }
-    const beimNachbarn = frei ? nachbarNah(feld.nachbarn, s.pos[0], s.pos[2]) : null;
-    if (beimNachbarn !== nachbarKennung.current) {
-      nachbarKennung.current = beimNachbarn;
-      feld.onNachbar(beimNachbarn);
-    }
-    const stelle = frei ? stempelAn(mitmachen.stellen, s.pos[0], s.pos[2]) : null;
-    const gast = frei ? gasthofAn(mitmachen.gasthof, s.pos[0], s.pos[2]) : null;
-    const boot = frei && amBoot(mitmachen.runde, s.pos[0], s.pos[2]);
-    const mit = `${stelle?.id ?? ''}|${gast ?? ''}|${boot}`;
-    if (mit !== mitKennung.current) {
-      mitKennung.current = mit;
-      mitmachen.onStempel(stelle);
-      mitmachen.onGast(gast);
-      mitmachen.onAmBoot(boot);
-    }
-    let stelleDort: OrtStelle | null = null;
-    if (frei) {
-      for (const ort of orte) {
-        const station = ort.stationAn(s.pos[0], s.pos[2]);
-        if (station) stelleDort = { ort: ort.id, station };
-      }
-    }
-    const stelleKennung = stelleDort ? `${stelleDort.ort}-${stelleDort.station}` : '';
-    if (stelleKennung !== stelleRef.current) {
-      stelleRef.current = stelleKennung;
-      onStelle(stelleDort);
-    }
-    const horst = flug || fahrt || ritt || dort ? null : horstAn(greif.horste, s.pos[0], s.pos[2]);
-    if ((horst?.id ?? '') !== horstKennung.current) {
-      horstKennung.current = horst?.id ?? '';
-      greif.onHorst(horst);
-    }
-    if (performance.now() - bankAt.current > 200) {
-      bankAt.current = performance.now();
-      let platz: Sitzplatz | null = null;
-      if (!near && !sitz && !flug && !fahrt && !ritt) {
-        const besetzt: [number, number][] = [];
-        for (const r of remotes) {
-          const p = poseRefs.current.get(r.id)?.current.pos;
-          if (p) besetzt.push([p[0], p[2]]);
-        }
-        platz = freierSitz(baenke, s.pos[0], s.pos[2], besetzt);
-      }
-      const kennung = platz ? `${platz.x.toFixed(2)}:${platz.z.toFixed(2)}:${platz.yaw.toFixed(2)}` : '';
-      if (kennung !== bankId.current) {
-        bankId.current = kennung;
-        onBank(platz);
-      }
-    }
-    const reitet = greif.flugRef.current !== null && xrSession !== null;
-    // Im Flug wird der Sitz erst nach dem Zeichnen versetzt (`addAfterEffect`): So liegen Blick, Hände und Tafeln im laufenden Bild
-    // im selben Bezugsraum, sonst verfehlt der Zeigestrahl in voller Fahrt die Tafeln. Darum um ein Bild vorausschauen.
-    if (reitet) {
-      const vor = gelandet ? 0 : dt * FLUG_VR_TEMPO;
-      const [davor, jetzt] = flugSitz.current;
-      // Die VR-Tafeln rücken um den Weg und die Drehung nach, die seit dem letzten Bild gelten.
-      if (davor && jetzt) for (const i of [0, 1, 2, 3] as const) vr.traeger.current[i] += jetzt[i] - davor[i];
-      const sitzen = [s.pos[0] + vx * vor, s.pos[1] + vy * vor, s.pos[2] + vz * vor, flugDreh.current] as const;
-      flugSitz.current = [...flugSitz.current, sitzen].slice(-2);
-      spaeter.current = { active: true, session: true, feet: [sitzen[0], sitzen[1], sitzen[2]], rigYaw: s.yaw, eyeY: sitzen[1] + REIT_AUGE, xrFrame: xrFrame as XRFrame | undefined };
-    } else {
-      flugKurs.current = null;
-      flugSitz.current = [];
-      spaeter.current = null;
-      // Turm, Stausee und Boot tragen die Figur: Die VR-Tafeln fahren mit, beim Heben und Sinken dunkeln die Ränder ab.
-      const getragen = xrSession !== null && (turm.lageRef.current.aktiv || see.lageRef.current.aktiv || mitmachen.fahrtRef.current !== null);
-      const [davor, jetzt] = getragenVon.current;
-      // Der neue Sitz gilt erst im nächsten Bild: Die Tafeln rücken um den Weg des letzten Bildes nach (wie im Flug).
-      if (getragen && davor && jetzt) {
-        for (const i of [0, 1, 2] as const) vr.traeger.current[i] += jetzt[i] - davor[i];
-        const hub = Math.abs(jetzt[1] - davor[1]);
-        // Sprünge (Reisen) sind keine Fahrt.
-        if (vr.vignette && !prefersReducedMotion() && hub < 1 && dt > 0 && hub / dt > 0.6) vr.comfort.current = Math.max(vr.comfort.current ?? 0, Math.min(0.7, (hub / dt) * 0.15));
-      }
-      getragenVon.current = getragen ? [...getragenVon.current, [s.pos[0], s.pos[1], s.pos[2]] as const].slice(-2) : [];
-      vr.walk.end({
-        active: true,
-        session: xrSession !== null,
-        feet: s.pos,
-        rigYaw: gang.rigYaw,
-        xrFrame: xrFrame as XRFrame | undefined,
-        // Im Boot sitzt man, egal ob man wirklich sitzt oder steht.
-        ...(mitmachen.fahrtRef.current ? { eyeY: BOOT_SITZ_Y + BOOT_AUGE } : {}),
-      });
-    }
-    if (xrSession === null) {
-      // Die Brille hat den Bildwinkel der Kamera überschrieben: nach der Sitzung wieder wie vorher.
-      if (warInVr.current && camera instanceof PerspectiveCamera) {
-        camera.fov = KAMERA_FOV;
-        camera.updateProjectionMatrix();
-      }
-      // Kamera wie bei Roblox: Abstand gleitet zum Ziel, ganz nah ist die Ich-Ansicht; Wände schieben sie heran.
-      abstand.current += (zoomRef.current - abstand.current) * (1 - Math.exp(-dt * 14));
-      if (Math.abs(zoomRef.current - abstand.current) < 0.05) abstand.current = zoomRef.current;
-      const taucht = phys !== null && isInWater(phys) && phys.swim?.mode === 'dive';
-      const schwimmt = !flug && !fahrt && phys !== null && isInWater(phys);
-      flugSicht.current += ((flug ? 1 : 0) - flugSicht.current) * (1 - Math.exp(-dt * 2.5));
-      const hoch = flug ? flugSicht.current : 0;
-      const kamera = orbitCamera({
-        feet: flug ? [s.pos[0], s.pos[1] + REITHOEHE * hoch, s.pos[2]] : s.pos,
-        yaw: s.yaw,
-        elevation: s.pitch,
-        // Im Flug weiter weg, damit der Greif ganz im Bild ist.
-        distance: flug ? abstand.current + (Math.max(10, abstand.current) * flugWeite(camera) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : abstand.current,
-        eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
-        blocked: (x, z, y) =>
-          dort
-            ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
-            : (imRathausSaal(s.pos[0], s.pos[2]) && y > RATHAUS_DECKE - 0.4) || welt.kollision.blockedAt(x, z, 0.2, y) || Boolean(werkKollision?.blockedAt(x, z, 0.2, y)) || imBaustein(x, z, y) || imTor(x, z, y) || imSeeBau(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
-        // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
-        ground: (x, z) => {
-          if (dort) return 0;
-          // Unter Hängebrücken, Stegen und Plattformen zählt der Boden, nicht das Deck darüber.
-          const deck = haengeWelt(x, z) ?? urwaldDeckWelt(x, z);
-          if (taucht || schwimmt || (deck !== null && s.pos[1] < deck - 2)) return Math.max(welt.relief.y(x, z), taucht ? -Infinity : WASSER_Y);
-          return Math.max(standHoehe(welt.relief, x, z), huegelY(ackerGrund, x, z), WASSER_Y);
-        },
-      });
-      // Beim Tauchen und beim Schwimmen nahe der Brücke geht die Kamera tief mit, sonst verdeckt Wasser oder Steg die Figur.
-      // In der Ich-Ansicht bleibt die Kamera am Auge (sonst blickte sie senkrecht nach unten).
-      // Im Becken des Parcours bleibt die Kamera oben: Es liegt über dem Boden, nicht im Fluss.
-      const imBecken = s.pos[0] > BECKEN.x0 && s.pos[0] < BECKEN.x1 && s.pos[2] > BECKEN.z0 && s.pos[2] < BECKEN.z1;
-      const tief = !flug && schwimmt && !imBecken && !kamera.hideFigure ? kameraHoehe(taucht, s.pos[0], s.pos[2]) : null;
-      if (tief !== null) {
-        const figur: [number, number, number] = [s.pos[0], s.pos[1] + 0.7, s.pos[2]];
-        camera.position.set(...tiefeKamera(welt.relief, kamera.position, figur, tief));
-        camera.lookAt(...figur);
-      } else {
-        camera.position.set(...kamera.position);
-        // Das Ziel liegt 1 m vor der Kamera, 0,22 m tiefer sind gut 12 Grad.
-        // Beim Turmbau unter die Figur schauen: Sie rückt nach oben, ihr Turm bleibt über der Fragetafel sichtbar.
-        const [zx, zy, zz] = kamera.target;
-        const lage = turm.lageRef.current;
-        // Wer nur leitet oder zuschaut, schaut zum gemeinsamen Turm statt zur eigenen Figur.
-        if (lage.aktiv && lage.ich === null && lage.flut) camera.lookAt(TURM_ORT.x, welt.relief.y(TURM_ORT.x, TURM_ORT.z) + mitteOben(lage.flut.istTurm) * 0.7, TURM_ORT.z);
-        else camera.lookAt(zx, ((lage.aktiv && lage.ich !== null) || see.lageRef.current.reitet) && !kamera.hideFigure ? zy - 0.22 : zy, zz);
-      }
-      const tisch = blickRef.current && !dort ? ortMitId(blickRef.current) : null;
-      if (tisch) {
-        // Blick auf den Tisch: Umsehen dreht um das Brett, das Mausrad holt näher heran.
-        const hoch = Math.min(1.45, Math.max(0.55, s.pitch + 0.75));
-        // Im Hochformat weiter weg, sonst ragt das Brett seitlich aus dem Bild.
-        const schmal = camera instanceof PerspectiveCamera ? Math.max(1, 1 / camera.aspect) : 1;
-        const weg = (1.3 + Math.min(8, zoomRef.current) * 0.16) * schmal;
-        const oben = welt.relief.y(tisch.x, tisch.z) + TISCH_HOEHE;
-        camera.position.set(tisch.x + Math.sin(s.yaw) * Math.cos(hoch) * weg, oben + Math.sin(hoch) * weg, tisch.z + Math.cos(s.yaw) * Math.cos(hoch) * weg);
-        camera.lookAt(tisch.x, oben, tisch.z);
-      }
-      // Im schnellen Flug weitet sich das Blickfeld ein wenig (nicht in VR und nicht bei „weniger Bewegung“).
-      if (camera instanceof PerspectiveCamera && xrSession === null) {
-        const tempo = flug ? Math.max(0, Math.min(1, (flugTempo(flug.s, flug.ende) - 6) / 24)) : 0;
-        const ziel = prefersReducedMotion() ? 0 : tempo * 10;
-        const neu = weitwinkel.current + (ziel - weitwinkel.current) * (1 - Math.exp(-dt * 3));
-        const wert = neu < 0.02 && ziel === 0 ? 0 : neu;
-        if (wert !== weitwinkel.current) {
-          camera.fov += wert - weitwinkel.current;
-          weitwinkel.current = wert;
-          camera.updateProjectionMatrix();
-        }
-      }
-      const reiter = drache.ref.current.d;
-      if (schlitten.lageRef.current.aktiv) {
-        // Rennkamera: tief hinter dem Schlitten, mit wachsendem Tempo weiter Blickwinkel.
-        const f = schlitten.lageRef.current.f;
-        const hinten = schlittenOrt(schlitten.bahn, Math.max(0, f.s - 7), f.d * 0.55, 0);
-        const bodenHinten = bahnFlaeche(schlitten.bahn, f.s - 7, f.d * 0.55).y;
-        const ziel: [number, number, number] = [hinten.pos[0], Math.max(bodenHinten + 1.6, f.y + 2.6), hinten.pos[2]];
-        const [vx0, vz0] = hinten.vor;
-        if (f.s < 12) ziel[0] -= vx0 * 6, (ziel[2] -= vz0 * 6);
-        const nah = camera.position.distanceToSquared(kameraZiel.set(...ziel)) < 900;
-        camera.position.lerp(kameraZiel, nah ? 1 - Math.exp(-dt * 9) : 1);
-        const vorn = schlittenOrt(schlitten.bahn, f.s + 9, f.d * 0.4, 0);
-        camera.lookAt(vorn.pos[0], f.y + 0.2 + (bahnFlaeche(schlitten.bahn, f.s + 9, f.d * 0.4).y - bahnFlaeche(schlitten.bahn, f.s, f.d).y) * 0.7, vorn.pos[2]);
-        if (camera instanceof PerspectiveCamera) {
-          const fov = KAMERA_FOV + (prefersReducedMotion() ? 0 : Math.min(22, Math.max(0, f.v - 8) * 0.9));
-          camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 4));
-          camera.updateProjectionMatrix();
-        }
-        warFov.current = true;
-      } else if (!reiter && warFov.current && camera instanceof PerspectiveCamera) {
-        warFov.current = false;
-        camera.fov = KAMERA_FOV;
-        camera.updateProjectionMatrix();
-      }
-      if (reiter) {
-        // Drachenkamera: hinter dem Drachen, mit dem Tempo weiter weg und mit weiterem Blickwinkel.
-        const schnell = reiter.luft ? Math.max(0, Math.min(1, (reiter.tempo - 18) / 40)) : 0;
-        const weitZiel = (reiter.luft ? 12 + schnell * 5 : 11) * flugWeite(camera) + Math.max(0, abstand.current - ORBIT_DEFAULT);
-        const nickZiel = reiter.luft ? Math.max(-1, Math.min(0.8, reiter.neigung * 0.75 + (reiter.zielNeigung - reiter.neigung) * 0.4)) - 0.22 : -s.pitch * 0.6 - 0.25;
-        // In der Kurve bleibt die Kamera hinter dem Drachen und schaut nur ein Stück voraus.
-        const kursZiel = reiter.luft ? reiter.yaw + Math.atan2(Math.sin(reiter.zielYaw - reiter.yaw), Math.cos(reiter.zielYaw - reiter.yaw)) * 0.3 : s.yaw - Math.PI;
-        // Geglättet werden Richtung und Abstand, nicht der Ort: So fällt die Kamera auch bei hohem Tempo nicht zurück.
-        let sicht = dracheSicht.current;
-        if (sicht?.d !== reiter) sicht = dracheSicht.current = { d: reiter, kurs: kursZiel, nick: nickZiel, weit: weitZiel };
-        sicht.kurs += Math.atan2(Math.sin(kursZiel - sicht.kurs), Math.cos(kursZiel - sicht.kurs)) * (1 - Math.exp(-dt * 7));
-        sicht.nick += (nickZiel - sicht.nick) * (1 - Math.exp(-dt * 6));
-        sicht.weit += (weitZiel - sicht.weit) * (1 - Math.exp(-dt * 3));
-        const { kurs, nick, weit } = sicht;
-        const [kx, kz] = [Math.sin(kurs), Math.cos(kurs)];
-        const hx = reiter.x - kx * Math.cos(nick) * weit;
-        const hz = reiter.z - kz * Math.cos(nick) * weit;
-        camera.position.set(hx, Math.max(reiter.y + 3.4 - Math.sin(nick) * weit, dracheUmgebung.unter(hx, hz) + 1), hz);
-        camera.lookAt(reiter.x + kx * 6, reiter.y + 2.4 + Math.sin(nick) * 6, reiter.z + kz * 6);
-        if (camera instanceof PerspectiveCamera) {
-          const fov = KAMERA_FOV + (prefersReducedMotion() ? 0 : schnell * 24);
-          camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3));
-          camera.updateProjectionMatrix();
-        }
-        warFov.current = true;
-      }
-      // Die eigene Figur steht dann nicht im Bild.
-      const verdeckt = !amBall && !reiter && !schlitten.lageRef.current.aktiv && (kamera.hideFigure || Boolean(tisch));
-      if (verdeckt !== ichAnsicht) setIchAnsicht(verdeckt);
-      // In der Ich-Ansicht blickt die Figur dorthin, wohin man schaut.
-      if (zoomRef.current === 0 && !flug && !amBall && !reiter && !schlitten.lageRef.current.aktiv) pose.current.yaw = s.yaw + Math.PI;
-    }
-    warInVr.current = xrSession !== null;
-    const unter = !dort && xrSession === null && camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y;
-    if (unter !== wasser.current.unter) {
-      wasser.current.unter = unter;
-      onUnterWasser(unter);
-    }
+  const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, dracheSicht, vorigesPhys, getragenVon };
+  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, nebenKollision, plaetze, werkKollision, baenke, kameraZiel, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
-    const transport = transportRef.current;
-    if (transport) {
-      const now = performance.now();
-      // Neu verbunden (Betreten, Neuladen): Die Figur steht am Start, der Raum kennt vielleicht noch eine ferne Lage.
-      if (gemeldetFuer.current !== transport) {
-        gemeldetFuer.current = transport;
-        meldeSprungBis.current = now + SPRUNG_MELDEN_MS;
-      }
-      if (clip !== lastClip.current || ((clip !== 'stehen' || !grounded) && now - lastSent.current > 100) || now - lastSent.current > 250) {
-        lastSent.current = now;
-        lastClip.current = clip;
-        const flags = (mitmachen.fahrtRef.current ? WORLD_POSE_FLAG_SIT : 0) | (flug && !gelandet ? WORLD_POSE_FLAG_RIDE | WORLD_POSE_FLAG_SIT : 0) | (ritt ? WORLD_POSE_FLAG_DRAGON | WORLD_POSE_FLAG_SIT : 0) | (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < meldeSprungBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
-        // Am Turm sehen die anderen keinen Turm: Für sie bleibt die Figur unten auf dem Sockel.
-        const amTurm = turm.lageRef.current.aktiv ? turm.lageRef.current.ich : null;
-        const sockel = amTurm === null ? null : sockelVon(amTurm);
-        const gesendet: AvatarPoseRefState['pos'] = sockel ? [sockel[0], welt.relief.y(sockel[0], sockel[1]) + SOCKEL_H, sockel[1]] : see.lageRef.current.reitet ? [pose.current.pos[0], GRUND_Y, pose.current.pos[2]] : pose.current.pos;
-        transport.sendPose({ seat: 0, pos: gesendet, vel: pose.current.vel, yaw: pose.current.yaw, clip, flags, seq: 0 });
-      }
-      for (const [id, remote] of transport.sampleRemotePoses(Date.now())) {
-        let ref = poseRefs.current.get(id);
-        if (!ref) {
-          ref = { current: { pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
-          poseRefs.current.set(id, ref);
-        }
-        // Schutz (Dorf-Regeln): in der Schutzblase durchsichtig, ihre Emotes entfallen; Ruhemodus nimmt Emotes aller Fremden.
-        const darstellung = fremdeDarstellung({ distance: bubbleDistance(remote.pos, s.pos), blase: sozial.blase.current === true, ruhe: sozial.ruhe.current === true, versteckt: false });
-        sozial.fade(id).current = darstellung.opacity;
-        const emote = darstellung.emotes ? sozial.remoteEmotes.actionFor(id, Date.now()) : null;
-        // Wer mit Flug-Merkmal kommt, sitzt auf einem Greif.
-        const aufDrache = (remote.flags & WORLD_POSE_FLAG_DRAGON) === WORLD_POSE_FLAG_DRAGON;
-        if (aufDrache) {
-          const eben = Math.hypot(remote.vel[0], remote.vel[2]);
-          const luft = !remote.grounded;
-          const vorher = drachen.current.get(id);
-          const dreh = vorher ? Math.atan2(Math.sin(remote.yaw - vorher.yaw), Math.cos(remote.yaw - vorher.yaw)) : 0;
-          drachen.current.set(id, {
-            x: remote.pos[0],
-            y: remote.pos[1] - REITHOEHE,
-            z: remote.pos[2],
-            yaw: remote.yaw,
-            neigung: luft ? Math.atan2(remote.vel[1], eben || 1) : 0,
-            rolle: luft ? (vorher?.rolle ?? 0) * 0.9 - Math.max(-0.1, Math.min(0.1, dreh * 2)) : 0,
-            luft,
-            tempo: Math.hypot(eben, remote.vel[1]),
-            wirbel: 0,
-            schlag: 10,
-          });
-        } else if (drachen.current.delete(id)) sitze.current.delete(id);
-        if (!aufDrache && (remote.flags & WORLD_POSE_FLAG_RIDE) !== 0) {
-          flieger.current.set(id, { x: remote.pos[0], y: remote.pos[1] - REITHOEHE, z: remote.pos[2], yaw: remote.yaw, neigung: Math.atan2(remote.vel[1], Math.hypot(remote.vel[0], remote.vel[2]) || 1) * 0.6, fliegt: true });
-        } else {
-          flieger.current.delete(id);
-          if (!aufDrache) sitze.current.delete(id);
-        }
-        // Wer sitzend (ohne Flug) auf der Bootsrunde ist, sitzt in einem Boot.
-        if (imBoot(remote.pos, (remote.flags & WORLD_POSE_FLAG_SIT) !== 0 && (remote.flags & WORLD_POSE_FLAG_RIDE) === 0)) boote.current.set(id, { x: remote.pos[0], z: remote.pos[2], yaw: remote.yaw });
-        else boote.current.delete(id);
-        ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: emote ?? remote.action, clip: remote.clip, sitz: sitze.current.get(id) ?? null };
-      }
-    }
-    // Nahbereich: welche fremden Figuren (und Begleiter) gezeichnet werden.
-    const jetzt = performance.now();
-    if (jetzt - naeheAt.current > 500) {
-      naeheAt.current = jetzt;
-      // Gegangene nehmen ihren Greif mit.
-      for (const map of [flieger.current, drachen.current, boote.current, sitze.current]) for (const id of map.keys()) if (id !== 'ich' && !remotes.some((r) => r.id === id)) map.delete(id);
-      const nahe = remotes
-        .map((r) => {
-          const p = poseRefs.current.get(r.id)?.current.pos;
-          return { id: r.id, d: p ? Math.hypot(p[0] - s.pos[0], p[2] - s.pos[2]) : Infinity };
-        })
-        .filter((e) => e.d <= FREMDE_REICHWEITE)
-        .sort((a, b) => a.d - b.d)
-        .slice(0, FREMDE_FIGUREN_MAX);
-      const ids = nahe.map((e) => e.id).sort().join('|') + '#' + nahe.slice(0, FREMDE_BEGLEITER_MAX).map((e) => e.id).sort().join('|');
-      if (ids !== naehe.ids) setNaehe({ ids, fig: new Set(nahe.map((e) => e.id)), pet: new Set(nahe.slice(0, FREMDE_BEGLEITER_MAX).map((e) => e.id)) });
-    }
-    // Minikarte: höchstens viermal je Sekunde neue Punkte.
-    if (jetzt - mapAt.current > 250) {
-      mapAt.current = jetzt;
-      const andere: [number, number][] = [];
-      const party: [number, number][] = [];
-      for (const r of remotes) {
-        const p = poseRefs.current.get(r.id)?.current.pos;
-        if (p) (sozial.partyRef.current.has(r.id) ? party : andere).push([p[0], p[2]]);
-      }
-      onMap([s.pos[0], s.pos[2]], andere, party, s.yaw);
-    }
+  useFrame((_, dtRaw, xrFrame) => {
+    const frame = readInput(env, refs, dtRaw, xrFrame);
+    moveFigure(env, refs, frame);
+    settlePose(env, refs, frame);
+    updateNearby(env, refs, frame);
+    placeVrRig(env, refs, frame);
+    placeCamera(env, refs, frame);
+    syncPoses(env, refs, frame);
+    updateProximity(env, refs, frame);
     // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.
   }, -1);
 

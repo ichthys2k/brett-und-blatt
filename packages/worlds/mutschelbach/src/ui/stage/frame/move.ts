@@ -1,0 +1,313 @@
+import { clipForMotion, prefersReducedMotion } from '@brett-und-blatt/welt3d';
+import { clampElevation } from '@brett-und-blatt/welt3d/light';
+import { haltung } from '../../../schlitten/fahrt';
+import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../../../schlitten/gondel';
+import { schlittenOrt } from '../../useSchlitten';
+import { BLOCK_H, SOCKEL_H, TURM_ORT, sockelVon } from '../../../turm/platz';
+import { GRUND_Y } from '../../../stausee/form';
+import { SEE_SOCKEL, STOCK_H } from '../../../stausee/platz';
+import { OBEN, mitteOben } from '../../Turm';
+import { flugLage, flugSchritt, flugTempo, type Flug } from '../../../greifen';
+import { schritt as dracheSchritt } from '../../../drache/flug';
+import { begrenze } from '../../../ferne';
+import { BOOT_SITZ_Y, bootsLage, bootsSchritt, type Fahrt } from '../../../boot';
+import { standHoehe } from '../../../bruecke';
+import { schrittKlangAt } from '../../../untergrund';
+import { SPAWN } from '../../../spec';
+import { freierPlatz } from '../../../welt';
+import { FLUG_VR_TEMPO, flugDrehen, flugVignette } from '../../../greifVr';
+import { SPRUNG_MELDEN_MS, ABSTURZ_Y, SCHRITT_STRECKE } from '../constants';
+import type { Frame, FrameEnv, SceneRefs } from './types';
+
+/** Greifenflug: Die Bahn gibt Lage und Richtung vor. */
+function moveFlight(env: FrameEnv, refs: SceneRefs, frame: Frame, flug: Flug): void {
+  const { welt, vr, greif } = env;
+  const { flieger, sitze, flugKurs, flugDreh, blickZeit, pose, physikRef, teleportRef, teleportBis } = refs;
+  const { dt, s, smp, xrSession, gang } = frame;
+  // Der Greif trägt: die Bahn gibt Lage und Richtung vor, die Physik ruht.
+  frame.gelandet = flugSchritt(flug, xrSession !== null ? dt * FLUG_VR_TEMPO : dt);
+  const lage = flugLage(flug);
+  s.pos = [lage.pos[0], lage.pos[1], lage.pos[2]];
+  [frame.vx, frame.vy, frame.vz] = lage.vel;
+  frame.grounded = false;
+  frame.clip = 'sitzen';
+  pose.current.motion = undefined;
+  pose.current.yaw = lage.yaw;
+  flieger.current.set('ich', { x: s.pos[0], y: s.pos[1], z: s.pos[2], yaw: lage.yaw, neigung: Math.atan2(frame.vy, Math.hypot(frame.vx, frame.vz) || 1) * 0.6, fliegt: true });
+  if (xrSession !== null) {
+    // In der Brille: beim ersten Bild nach vorn ausrichten, danach ruhig mitdrehen; Umsehen bleibt dem Kopf.
+    if (flugKurs.current === null) {
+      s.yaw = lage.yaw + Math.PI - (gang.viewYaw - gang.rigYaw);
+      flugKurs.current = lage.yaw;
+    }
+    const kurs = flugDrehen(flugKurs.current, lage.yaw, dt);
+    s.yaw += kurs - flugKurs.current;
+    flugDreh.current += kurs - flugKurs.current;
+    const rate = (kurs - flugKurs.current) / Math.max(dt, 1e-3);
+    flugKurs.current = kurs;
+    if (vr.vignette && !prefersReducedMotion()) vr.comfort.current = Math.max(vr.comfort.current ?? 0, flugVignette(flugTempo(flug.s, flug.ende), rate));
+  } else if (Math.abs(smp.input.lookDelta[0]) + Math.abs(smp.input.lookDelta[1]) > 1e-4) blickZeit.current = performance.now();
+  else if (performance.now() - blickZeit.current > 2500) {
+    const hinten = lage.yaw + Math.PI;
+    s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 2.5));
+  }
+  if (frame.gelandet) {
+    greif.flugRef.current = null;
+    flieger.current.delete('ich');
+    sitze.current.delete('ich');
+    // Neben dem Greif absteigen.
+    const [ax, az] = freierPlatz(welt, s.pos[0] + Math.cos(lage.yaw) * 2.2, s.pos[2] - Math.sin(lage.yaw) * 2.2);
+    const y = standHoehe(welt.relief, ax, az);
+    s.pos = [ax, y, az];
+    teleportRef.current = [ax, y + 0.05, az];
+    // Der Stand der ruhenden Physik ist der vom Abflug.
+    physikRef.current = null;
+    teleportBis.current = performance.now() + 250;
+    frame.clip = 'stehen';
+    frame.grounded = true;
+    frame.vx = frame.vy = frame.vz = 0;
+    greif.onEnde(flug.ziel);
+  }
+}
+
+/** Bootsrunde auf der Echaz. */
+function moveBoat(env: FrameEnv, refs: SceneRefs, frame: Frame, fahrt: Fahrt): void {
+  const { mitmachen } = env;
+  const { boote, blickZeit, pose, physikRef, teleportRef, teleportBis, meldeSprungBis } = refs;
+  const { dt, s, smp } = frame;
+  // Die Rundfahrt: das Boot gibt Lage und Richtung vor, die Physik ruht.
+  const fertig = bootsSchritt(fahrt, dt);
+  const lage = bootsLage(fahrt);
+  s.pos = [lage.x, BOOT_SITZ_Y, lage.z];
+  [frame.vx, frame.vy, frame.vz] = [lage.vx, 0, lage.vz];
+  frame.clip = 'sitzen';
+  pose.current.motion = undefined;
+  pose.current.yaw = lage.yaw;
+  boote.current.set('ich', { x: lage.x, z: lage.z, yaw: lage.yaw });
+  if (Math.abs(smp.input.lookDelta[0]) + Math.abs(smp.input.lookDelta[1]) > 1e-4) blickZeit.current = performance.now();
+  else if (performance.now() - blickZeit.current > 2500) {
+    const hinten = lage.yaw + Math.PI;
+    s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 1.2));
+  }
+  if (fertig) {
+    const [ax, ay, az] = fahrt.runde.steg;
+    mitmachen.fahrtRef.current = null;
+    boote.current.delete('ich');
+    s.pos = [ax, ay, az];
+    teleportRef.current = [ax, ay + 0.05, az];
+    physikRef.current = null;
+    teleportBis.current = performance.now() + 250;
+    meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+    frame.clip = 'stehen';
+    frame.vx = frame.vz = 0;
+    mitmachen.onFahrtEnde(true);
+  }
+}
+
+/** Fahrt auf der Schlittenbahn. */
+function moveSled(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
+  const { overlayRef, manager, schlitten, drache } = env;
+  const { sitze, pose, physikRef, teleportBis, meldeSprungBis, sprungGehalten, warSchlitten } = refs;
+  const { dt, s, smp, ritt } = frame;
+  // Schlittenbahn: Die Fahrt rechnet für sich, die Figur sitzt auf dem Schlitten.
+  manager.stopAutoRun();
+  // Schlitten oder Drache, nie beides.
+  if (ritt) drache.ende();
+  schlitten.bild(dt, {
+    seite: overlayRef.current ? 0 : smp.input.move[0],
+    ducken: smp.input.crouchHeld === true || smp.input.move[1] > 0.5,
+    bremsen: smp.input.move[1] < -0.5,
+    sprung: smp.input.jumpHeld && !sprungGehalten.current,
+  });
+  sprungGehalten.current = smp.input.jumpHeld;
+  const f = schlitten.lageRef.current.f;
+  const o = schlittenOrt(schlitten.bahn, f.s, f.d, f.y);
+  s.pos = o.pos;
+  pose.current.motion = undefined;
+  // Die Figur neigt und dreht sich mit dem Schlitten; die Kamera bleibt an der Bahn.
+  const h = haltung(schlitten.bahn, f, schlitten.lageRef.current.lenkung.seite);
+  sitze.current.set('ich', { pos: o.pos, tier: [o.pos[0] + o.vor[0] * 0.55, o.pos[1] + 0.3, o.pos[2] + o.vor[1] * 0.55], yaw: h.yaw, neigung: h.nick, rolle: h.rolle });
+  pose.current.yaw = h.yaw;
+  s.yaw = Math.atan2(o.vor[0], o.vor[1]) - Math.PI;
+  frame.clip = 'sitzen';
+  frame.grounded = !f.luft;
+  physikRef.current = null;
+  teleportBis.current = performance.now() + 250;
+  meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+  warSchlitten.current = true;
+}
+
+/** Fahrt mit der Seilbahn. */
+function moveGondola(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
+  const { welt, manager, schlitten } = env;
+  const { pose, physikRef, teleportRef, teleportBis, meldeSprungBis } = refs;
+  const { dt, s } = frame;
+  // Seilbahn: Die Figur steht in der Kabine, die Physik ruht.
+  manager.stopAutoRun();
+  const g = schlitten.gondelBild(dt);
+  s.pos = g.oben ? [GONDEL_BERG[0] - 6, welt.relief.y(GONDEL_BERG[0] - 6, GONDEL_BERG[1] - 6), GONDEL_BERG[1] - 6] : g.pos;
+  pose.current.motion = undefined;
+  pose.current.yaw = g.dreh;
+  frame.clip = 'stehen';
+  physikRef.current = null;
+  if (g.oben) teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
+  teleportBis.current = performance.now() + 250;
+  meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+}
+
+/** Nach der Schlittenfahrt. */
+function leaveSled(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
+  const { welt } = env;
+  const { physikRef, teleportRef, teleportBis, meldeSprungBis, warSchlitten } = refs;
+  const { s } = frame;
+  // Fahrt beendet: neben die Gondel im Tal.
+  warSchlitten.current = false;
+  s.pos = [GONDEL_TAL[0] - 7, welt.relief.y(GONDEL_TAL[0] - 7, GONDEL_TAL[1] - 5), GONDEL_TAL[1] - 5];
+  teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
+  physikRef.current = null;
+  teleportBis.current = performance.now() + 250;
+  meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+}
+
+/** Ritt auf dem eigenen Drachen. */
+function moveDragon(env: FrameEnv, refs: SceneRefs, frame: Frame, ritt: NonNullable<Frame['ritt']>): void {
+  const { overlayRef, onMeldung, drache, dracheUmgebung } = env;
+  const { drachen, pose, fangAm, physikRef, teleportBis, meldeSprungBis } = refs;
+  const { dt, s, smp } = frame;
+  // Der eigene Drache: Er rechnet seinen Flug selbst, die Figur sitzt im Sattel.
+  const ruht = overlayRef.current;
+  const lenkung = drache.lenkung({
+    blickYaw: ruht ? 0 : smp.input.lookDelta[0],
+    blickNeigung: ruht ? 0 : smp.input.lookDelta[1],
+    seite: ruht ? 0 : smp.input.move[0],
+    vor: ruht ? 0 : smp.input.move[1],
+    sprung: !ruht && smp.input.jumpHeld,
+    rennen: !ruht && smp.input.sprintHeld,
+    ducken: !ruht && smp.input.crouchHeld === true,
+    // Der Klick, der eben erst die Maus gefangen hat, zählt nicht.
+    klick: !ruht && smp.input.primaryPressed === true && performance.now() - fangAm.current > 350,
+    aktion: !ruht && smp.input.actionPressed === true,
+  });
+  for (const e of dracheSchritt(ritt, lenkung, dracheUmgebung, dt)) {
+    if (e === 'leer') onMeldung('Der Drache braucht eine Verschnaufpause: keine Kraft mehr.');
+  }
+  drache.melde(dracheUmgebung.boden(ritt.x, ritt.z));
+  s.pos = [ritt.x, ritt.y, ritt.z];
+  const flach = Math.cos(ritt.neigung) * ritt.tempo;
+  [frame.vx, frame.vy, frame.vz] = [Math.sin(ritt.yaw) * flach, Math.sin(ritt.neigung) * ritt.tempo, Math.cos(ritt.yaw) * flach];
+  frame.grounded = !ritt.luft;
+  frame.clip = 'sitzen';
+  pose.current.motion = undefined;
+  pose.current.yaw = ritt.yaw;
+  drachen.current.set('ich', { x: ritt.x, y: ritt.y, z: ritt.z, yaw: ritt.yaw, neigung: ritt.neigung, rolle: ritt.rolle, luft: ritt.luft, tempo: ritt.tempo, wirbel: ritt.wirbel, schlag: ritt.schlag });
+  // Die Kamera folgt der Lenkung; am Boden schaut man frei um.
+  s.yaw = ritt.zielYaw + Math.PI;
+  if (!ritt.luft) s.pitch = clampElevation(s.pitch - lenkung.blickNeigung);
+  physikRef.current = null;
+  teleportBis.current = performance.now() + 250;
+  meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+}
+
+/** Auf dem Turm im Stausee. */
+function standOnLakeTower(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
+  const { see } = env;
+  const { pose } = refs;
+  const { s } = frame;
+  // Stausee: Die Figur steht oben auf ihrem Turm, die Physik ruht.
+  const platz = see.lageRef.current.ich ?? 0;
+  const [x, z] = SEE_SOCKEL[platz]!;
+  s.pos = [x, GRUND_Y + (see.lageRef.current.ist[platz] ?? 0) * STOCK_H, z];
+  pose.current.motion = undefined;
+  pose.current.yaw = Math.PI;
+  frame.clip = 'stehen';
+}
+
+/** Auf dem Turm am Turmplatz. */
+function standOnTower(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
+  const { welt, turm } = env;
+  const { pose } = refs;
+  const { s } = frame;
+  // Turmbau: Die Figur steht oben auf ihrem Turm (im Hochwasser dem gemeinsamen in der Mitte), die Physik ruht.
+  const lage = turm.lageRef.current;
+  if (lage.flut) {
+    const [dx, dz] = OBEN[0]!;
+    s.pos = [TURM_ORT.x + dx, welt.relief.y(TURM_ORT.x, TURM_ORT.z) + mitteOben(lage.flut.istTurm), TURM_ORT.z + dz];
+  } else {
+    const [x, z] = sockelVon(lage.ich!);
+    s.pos = [x, welt.relief.y(x, z) + SOCKEL_H + (lage.ist[lage.ich!] ?? 0) * BLOCK_H, z];
+  }
+  pose.current.motion = undefined;
+  pose.current.yaw = -Math.PI / 2;
+  frame.clip = 'stehen';
+}
+
+/** Zu Fuß: Die Figur folgt der Physik. */
+function followPhysics(env: FrameEnv, refs: SceneRefs, frame: Frame, phys: NonNullable<Frame['phys']>): void {
+  const { welt, onSound } = env;
+  const { schritt, pose, viewPosRef } = refs;
+  const { s, golfApi, amBall, len, steuer, sprint, hier } = frame;
+  const vorher: [number, number] = [s.pos[0], s.pos[2]];
+  const fuss = viewPosRef.current ?? phys.pos;
+  const [px, pz] = begrenze(fuss[0], fuss[2]);
+  s.pos[0] = px;
+  s.pos[1] = fuss[1];
+  s.pos[2] = pz;
+  [frame.vx, frame.vy, frame.vz] = phys.vel;
+  frame.grounded = phys.grounded;
+  const speed = Math.hypot(frame.vx, frame.vz);
+  pose.current.motion = phys;
+  frame.clip = clipForMotion(phys, { steering: len > 0.05 || (steuer !== null && Math.hypot(steuer.x, steuer.z) > 0.05) }) ?? (speed > 0.3 ? (sprint || speed > 7 ? 'laufen' : 'gehen') : 'stehen');
+  if (speed > 0.4) pose.current.yaw = Math.atan2(frame.vx, frame.vz);
+  else if (amBall && golfApi.blick !== null) pose.current.yaw = golfApi.blick;
+  // Schritte nach zurückgelegter Strecke, je Untergrund; nur am Boden, nicht nach Sprüngen (Teleport) und höchstens alle 220 ms.
+  const gegangen = Math.hypot(s.pos[0] - vorher[0], s.pos[2] - vorher[1]);
+  if (onSound && frame.grounded && gegangen < 3) {
+    schritt.current.strecke += gegangen;
+    const jetzt = performance.now();
+    if (schritt.current.strecke >= SCHRITT_STRECKE && jetzt - schritt.current.letzterMs > 220) {
+      schritt.current.strecke = 0;
+      schritt.current.letzterMs = jetzt;
+      const name = hier ? (hier.id === 'hoehlen' ? 'schritt-stein' : 'schritt-gras') : schrittKlangAt(welt.relief, s.pos[0], s.pos[2]);
+      if (name) onSound(name, { volume: sprint ? 0.5 : 0.4 });
+    }
+  }
+}
+
+/** Bewegt die Figur: Flug, Fahrten, Türme oder zu Fuß mit der Physik. */
+export function moveFigure(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
+  const { welt, turm, see } = env;
+  const { nebenRef, physikRef, teleportRef, teleportBis, meldeSprungBis, warSchlitten } = refs;
+  const { s, flug, fahrt, rodelt, gondelt, ritt } = frame;
+  frame.phys = physikRef.current;
+  const phys = frame.phys;
+  // Sicherung: Wer doch aus der Welt fällt, landet wieder am Startplatz.
+  frame.hier = nebenRef.current;
+  const hier = frame.hier;
+  if (!flug && !fahrt && phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
+    const [x, z] = hier ? [hier.ankunft[0], hier.ankunft[1]] : SPAWN;
+    const y = hier ? 0 : standHoehe(welt.relief, x, z);
+    s.pos = [x, y, z];
+    teleportRef.current = [x, y + 0.05, z];
+    teleportBis.current = performance.now() + 250;
+    meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+  }
+  if (flug) {
+    moveFlight(env, refs, frame, flug);
+  } else if (fahrt) {
+    moveBoat(env, refs, frame, fahrt);
+  } else if (rodelt) {
+    moveSled(env, refs, frame);
+  } else if (gondelt) {
+    moveGondola(env, refs, frame);
+  } else if (warSchlitten.current) {
+    leaveSled(env, refs, frame);
+  } else if (ritt) {
+    moveDragon(env, refs, frame, ritt);
+  } else if (see.lageRef.current.reitet) {
+    standOnLakeTower(env, refs, frame);
+  } else if (turm.lageRef.current.aktiv && turm.lageRef.current.ich !== null) {
+    standOnTower(env, refs, frame);
+  } else if (phys && performance.now() > teleportBis.current) {
+    followPhysics(env, refs, frame, phys);
+  }
+}
