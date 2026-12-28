@@ -5,7 +5,9 @@ import {
   EventFeed,
   HudActionButton,
   HudRoot,
+  Hotbar,
   ResultCard,
+  StatusBars,
   RunTrack,
   useBestTime,
   KeyLegend,
@@ -25,7 +27,7 @@ import {
   type HudPlacement,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
-import { formatRunClock, legendEntries, starsForTime, type ActionDef } from '@brett-und-blatt/hud/light';
+import { formatRunClock, legendEntries, resolveHotbar, starsForTime, type ActionDef } from '@brett-und-blatt/hud/light';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import { WORLD_DRAGON_MAX_SPEED } from '@brett-und-blatt/online';
 import {
@@ -72,6 +74,7 @@ import { Schlittenbahn } from './Schlitten';
 import { useSchlitten } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
+import { MUTSCHEL_DIG_HUD } from '../graben';
 import { MUTSCHEL_HUD } from '../hud';
 import { GolfKarte, GolfLeiste } from './GolfHud';
 import { useRuebenacker } from './useRuebenacker';
@@ -191,10 +194,12 @@ import { settlePose } from './stage/frame/pose';
 import type { FrameEnv, SceneRefs } from './stage/frame/types';
 import { placeVrRig } from './stage/frame/vr';
 import { MountsLayer } from './stage/MountsLayer';
+import { DigLayer, type DigStep } from './stage/DigLayer';
 import { PeopleLayer } from './stage/PeopleLayer';
 import { GameSitesLayer, StoryPlacesLayer } from './stage/PlacesLayer';
 import { GroundLayer, TownLayer } from './stage/TerrainLayer';
 import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, remoteSpec, HAENGE_TEILE, URWALD_TEILE, SCHAUER, TISCHE, SPRUNG_MELDEN_MS, WEIT_WEG, KEINE_HINWEISE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
+import { BAG_CONTAINER, DIG_HOTBAR, DIG_ITEMS, DIG_MODE, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
 import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelModell } from './stage/types';
 
 export type { AuftragAnbindung, FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte, OrtGeschichte, MutschelbachWorldViewProps } from './stage/types';
@@ -213,7 +218,7 @@ const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ de
 
 
 
-function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -620,11 +625,13 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   /** Wo die getragene Figur im letzten Bild war (VR). */
   const getragenVon = useRef<(readonly [number, number, number])[]>([]);
 
+  const digStep = useRef<DigStep | null>(null);
   const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
-  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
+  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
   useFrame((_, dtRaw, xrFrame) => {
     const frame = readInput(env, refs, dtRaw, xrFrame);
+    digStep.current?.(frame);
     moveFigure(env, refs, frame);
     settlePose(env, refs, frame);
     updateNearby(env, refs, frame);
@@ -700,6 +707,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       </MountsLayer>
       <WorldPhysics paused={drache.stand !== null || drache.kommt || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
+      {graben && <DigLayer {...graben} welt={welt} pose={pose} stepRef={digStep} />}
       {neben && (
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
@@ -710,7 +718,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         </>
       )}
       <Suspense fallback={null}>
-        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} kontur={kontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} />
+        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} kontur={kontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} schaufel={graben?.active ?? false} />
       </Suspense>
     </>
   );
@@ -732,7 +740,7 @@ function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fe
   return null;
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach, onMinispiel }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, graben, onLadeschritt, onStauseeFlach, onMinispiel }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -748,7 +756,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [golfSpielt, setGolfSpielt] = useState(false);
   // Im Glockenlauf zeigt das HUD „Ducken“.
   const [imParcours, setImParcours] = useState(false);
-  const modus = golfSpielt ? 'golf' : imWasser ? 'schwimmen' : imParcours ? 'parcours' : 'laufen';
+  // Am Grabungsgebiet gilt ein eigenes HUD mit Leiste und Beutel; ohne `graben` ist `amGraben` immer falsch.
+  const [amGraben, setAmGraben] = useState(false);
+  const hud = amGraben ? MUTSCHEL_DIG_HUD : MUTSCHEL_HUD;
+  const grabenRef = useRef(graben);
+  grabenRef.current = graben;
+  const modus = golfSpielt ? 'golf' : amGraben ? DIG_MODE.id : imWasser ? 'schwimmen' : imParcours ? 'parcours' : 'laufen';
   const overlayRef = useRef(false);
   overlayRef.current = Boolean(overlayOpen);
   const werkStart = werk?.start;
@@ -1714,7 +1727,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     () =>
       new WorldInputManager({
         padLayout: { hud: true, dpad: 'hud' },
-        padContext: () => nearIdRef.current !== null,
+        // Am Grabungsgebiet schüttet LT.
+        padContext: () => nearIdRef.current !== null && !amGrabenRef.current,
+        onToolStep: (delta) => {
+          if (amGrabenRef.current) grabenRef.current?.onStep(delta);
+        },
         // `C` schaltet hier die Ansicht (Modus-Taste), der Hecht bleibt auf `X`.
         hechtKeys: ['KeyX'],
         crouchKeys: ['KeyZ', 'KeyY'],
@@ -1725,6 +1742,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     [],
   );
   const nearIdRef = useRef<string | null>(null);
+  const amGrabenRef = useRef(false);
+  amGrabenRef.current = amGraben;
   nearIdRef.current = drache.stand && !drache.stand.luft ? 'drache' : golfSpielt || golfFertig || golfNah !== null ? 'golf' : acker.panel ? 'ruebenacker' : turmNah ? 'turm' : gondelPanel ? 'gondel' : seeNahDran ? 'stausee' : near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : ortStelle ? `${ortStelle.ort}-${ortStelle.station}` : feldAn ? `feld-${feldAn.art === 'beet' ? feldAn.index : 'schild'}` : null);
   useEffect(() => {
     // In der Brille halten nur offene Tafeln an; in der Runde selbst bleibt das Drehen frei.
@@ -2088,15 +2107,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     manager.setTouchButton('crouch', false);
     manager.setTouchButton('sprint', false);
     manager.setTouchButton('primary', false);
-  }, [manager, imWasser, golfSpielt, imParcours]);
+    manager.setTouchButton('secondary', false);
+  }, [manager, imWasser, golfSpielt, imParcours, amGraben]);
   const wasserHinweis = useRef(false);
   useEffect(() => {
     if (!imWasser || wasserHinweis.current) return;
     wasserHinweis.current = true;
     push('Du schwimmst. Mit Tauchen geht es hinunter, mit Springen wieder hinauf.', 'info');
   }, [imWasser, push]);
-  useHudKeys({ spec: MUTSCHEL_HUD, mode: modus, onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
-  useHudPad({ spec: MUTSCHEL_HUD, mode: modus, onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
+  useHudKeys({ spec: hud, mode: modus, ...(amGraben && graben ? { onSlot: graben.onChoose } : {}), onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
+  useHudPad({ spec: hud, mode: modus, onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
   const legende = useMemo(
     () =>
       // Im Glockenlauf zählt das Ducken: Die Leiste nennt es, sonst fiele es hinten herunter.
@@ -2105,15 +2125,30 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           ? [{ key: 'A', verb: 'Springen', action: 'jump' }, { key: 'B', verb: 'Ducken', action: 'ducken' }, { key: 'L3', verb: 'Rennen', action: 'sprint' }, { key: 'Start', verb: 'Menü', action: null }]
           : [{ key: 'WASD', verb: 'Laufen', action: null }, { key: 'Leertaste', verb: 'Springen', action: 'jump' }, { key: 'Z', verb: 'Ducken', action: 'ducken' }, { key: 'Umschalt', verb: 'Rennen', action: 'sprint' }, { key: 'C', verb: 'Ansicht', action: 'mode' }]
         : modus !== 'golf' || device === 'touch'
-        ? legendEntries(MUTSCHEL_HUD, modus, device)
+        ? legendEntries(hud, modus, device)
         : device === 'gamepad'
           ? [{ key: 'R-Stick', verb: 'Zielen', action: null }, { key: 'RT', verb: 'Schlagen', action: 'schlag' }, { key: 'LT', verb: 'Aufhören', action: 'benutzen' }]
           : [{ key: 'A D', verb: 'Zielen', action: null }, { key: 'Leertaste', verb: 'Schlagen', action: 'schlag' }, { key: 'E', verb: 'Aufhören', action: 'benutzen' }],
-    [modus, device],
+    [hud, modus, device],
   );
+  const grabenBeutel = graben?.bag;
+  const grabenLeiste = useMemo(() => resolveHotbar(DIG_HOTBAR, grabenBeutel ? { [BAG_CONTAINER]: bagContainer(grabenBeutel, 'ich') } : {}, DIG_ITEMS), [grabenBeutel]);
+  const gegraben = useCallback(
+    (deeds: Deed[]) => {
+      grabenRef.current?.onDeeds(deeds);
+      for (const deed of deeds) {
+        const hinweis = deedHint(deed);
+        if (hinweis) push(hinweis, 'warning');
+      }
+    },
+    [push],
+  );
+  const { pin } = feed;
+  const grabenWarnung = graben?.warning;
+  useEffect(() => pin('graben', grabenWarnung ? { text: grabenWarnung, tone: 'warning' } : null), [pin, grabenWarnung]);
   const thumbs = useMemo(
-    () => (MUTSCHEL_HUD.modes.find((m) => m.id === modus)!.touchActions ?? []).map((id) => MUTSCHEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
-    [modus],
+    () => (hud.modes.find((m) => m.id === modus)!.touchActions ?? []).map((id) => hud.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
+    [hud, modus],
   );
   const pressThumb = useCallback(
     (action: ActionDef, down: boolean) => {
@@ -2188,6 +2223,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         namenItem,
         { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
         { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
+        ...(graben ? [{ id: 'graben-neu', label: 'Neu anfangen', hint: 'Leert Grube und Beutel', danger: true, onSelect: graben.onRestart }] : []),
         // Nur mit VR-fähigem Browser, wie in den anderen Welten; sonst ändert sich das Menü nicht.
         ...(vrSupported
           ? [
@@ -2454,6 +2490,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           zoomRef={zoomRef}
           onSound={onSound}
           manager={manager}
+          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen), onNear: setAmGraben, onDeeds: gegraben } : null}
           waehlRef={waehlRef}
           warpRef={warpRef}
           parcours={parcours}
@@ -2518,7 +2555,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       {unterWasser && <div aria-hidden className="mutschelbach-unterwasser" />}
       <SprechblasenBehaelter overlayRef={bubbleOverlay} plaetze={BUBBLE_MAX} />
       <HudRoot
-        spec={MUTSCHEL_HUD}
+        spec={hud}
         mode={modus}
         touch={touchShown}
         onPlaced={setPlacement}
@@ -2533,8 +2570,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             <LandMinikarte welt={welt} lage={kartenLage} ruht={karteOffen} onOpen={() => setKarteOffen(true)} />
           ),
           feed: <EventFeed lines={feed.lines} />,
-          radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
-          modeButton: <HudActionButton spec={MUTSCHEL_HUD} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
+          ...(amGraben && graben
+            ? {
+                status: <StatusBars bars={[bagBar(graben.bag)]} />,
+                hotbar: <Hotbar slots={grabenLeiste} selected={slotOf(graben.chosen)} onSelect={graben.onChoose} label={DIG_HOTBAR.label} items={DIG_ITEMS} categories={MUTSCHEL_DIG_HUD.categories} />,
+              }
+            : {}),
+          radialButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
+          modeButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
           keyLegend: drache.stand ? null : <KeyLegend entries={legende} />,
           run: schlitten.stand.aktiv ? (
             <RunTrack
@@ -2646,7 +2689,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         {chatSlot}
       </HudRoot>
       {drache.stand && <DracheHud stand={drache.stand} geraet={device === 'touch' || touchShown ? 'touch' : device === 'gamepad' ? 'gamepad' : 'tastatur'} onKnopf={drache.druecke} onAbsteigen={absteigenVomDrachen} />}
-      {!drache.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {!amGraben && !drache.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf" data-drache="rufen" onClick={rufeDrachen}>
           Drache rufen{device === 'touch' || device === 'gamepad' ? '' : ' (V)'}
         </button>
@@ -2655,6 +2698,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         manager={manager}
         showLookStick={false}
         swipeLook
+        swipeHold={amGraben}
         actions={
           drache.stand
             ? []

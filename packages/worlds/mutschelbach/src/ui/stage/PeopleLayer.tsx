@@ -33,14 +33,18 @@ export interface PeopleLayerProps {
   boden: (x: number, z: number) => number;
   onDa: SceneProps['onDa'];
   neben: Nebenwelt | null;
+  /** Die eigene Figur hält eine Schaufel. */
+  schaufel: boolean;
 }
 
+const SCHAUFEL = { kind: 'schaufel', headColor: '#aeb4bb' } as const;
+
 /** Die eigene Figur, die Mitspieler, Begleiter, Marken, Sprechblasen und Namen. */
-export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAnsicht, amAbschlag, kontur, remotes, naehe, schlitten, poseRefs, sozial, welt, state, boden, onDa, neben }: PeopleLayerProps) {
+export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAnsicht, amAbschlag, kontur, remotes, naehe, schlitten, poseRefs, sozial, welt, state, boden, onDa, neben, schaufel }: PeopleLayerProps) {
   return (
     <>
       {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-      {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
+      {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} heldTool={schaufel ? SCHAUFEL : null} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
       {remotes.filter((r) => naehe.fig.has(r.id) && !schlitten.mitfahrer.includes(r.id)).map((r) => {
         let ref = poseRefs.current.get(r.id);
         if (!ref) {

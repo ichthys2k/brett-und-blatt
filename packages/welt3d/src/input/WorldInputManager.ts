@@ -266,7 +266,8 @@ export class WorldInputManager {
       this.pointerState.dragDistance = 0;
       if (e.button === 2) {
         this.pointerState.draggingRight = true;
-        element.setPointerCapture?.(e.pointerId);
+        // Bei gefangener Maus wirft der Browser hier einen Fehler, und nötig ist es dann nicht.
+        if (!mausGefangen()) element.setPointerCapture?.(e.pointerId);
       }
     };
 
