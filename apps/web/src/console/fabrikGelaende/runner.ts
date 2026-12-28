@@ -22,11 +22,14 @@ export class Runner {
   version = 0;
   /** Rechenzeit des letzten Bilds in ms: Kern, Graben und Packen. */
   compute = 0;
+  /** Zählt gelungene Umbauten; ohne einen wird nie zum ersten Mal gesichert. */
+  changes = 0;
   private time: number;
   private near: readonly ReadonlySet<number>[] = [];
   private readonly listeners = new Set<() => void>();
 
-  constructor(readonly works: Works) {
+  /** `locked`: Warum hier nicht gebaut werden kann; die Fabrik läuft trotzdem. */
+  constructor(readonly works: Works, public locked: string | null = null) {
     this.time = works.hills[0]!.site.tick;
     this.runs = works.hills.map(() => null);
     this.pulses = works.hills.map((hill) => hill.ort.puls());
@@ -69,35 +72,46 @@ export class Runner {
   }
 
   build(area: number, zug: Zug): boolean {
-    return this.did(this.works.build(area, zug));
+    return this.change(() => this.works.build(area, zug));
   }
 
   level(area: number, cell: number): boolean {
-    return this.did(this.works.hills[area]!.level(cell));
+    return this.change(() => this.works.hills[area]!.level(cell));
   }
 
   undo(): boolean {
-    return this.did(this.works.undo());
+    return this.change(() => this.works.undo());
   }
 
   redo(): boolean {
-    return this.did(this.works.redo());
+    return this.change(() => this.works.redo());
   }
 
   sort(store: StoreRef, ware: number): boolean {
-    return this.did(this.works.sort(store, ware));
+    return this.change(() => this.works.sort(store, ware));
   }
 
   saveLine(draft: Draft, old?: { area: number; id: number }): boolean {
-    return this.did(this.works.saveLine(draft, old));
+    return this.change(() => this.works.saveLine(draft, old));
   }
 
   removeLine(line: { area: number; id: number }): void {
-    this.works.removeLine(line);
-    this.did(null);
+    this.change(() => {
+      this.works.removeLine(line);
+      return null;
+    });
   }
 
-  private did(reason: string | null): boolean {
+  lock(reason: string): void {
+    this.locked = reason;
+    this.message = { text: reason };
+    this.changed();
+  }
+
+  /** Führt einen Umbau aus, wenn hier gebaut werden darf; `act` gibt `null` oder den Grund zurück. */
+  private change(act: () => string | null): boolean {
+    const reason = this.locked ?? act();
+    if (reason === null) this.changes++;
     this.message = reason ? { text: reason } : null;
     this.beat();
     return reason === null;

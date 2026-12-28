@@ -32,7 +32,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | V1a | Kern: Vorkommen der Landschaft als Liste, Restader, Quarzsand als Quelle in der Wüste | gebaut 28.12.2026, nur Rechenkern und Daten; im Gelände erst mit V1b und V2 |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; ganz mit Controller und Tastatur bedienbar, mit Steinmetz und Brecher; Bildraten auf echten Geräten offen |
-| Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet, nichts gespeichert |
+| Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet; Stand bleibt auf dem Gerät |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
 Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -396,31 +396,32 @@ Derselbe Stand: „Weiter zu Stufe 7“ führt ihn fort (`apps/web/test/fixtures
 
 ## Fabrik im Gelände (D4, erster Teil)
 
-Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabrikGelaende/`. Sie zeigt eine eigene Bühne mit den echten Mutschelbacher Höhen (Kalkhang über dem Echaztal, Kacheln 8 bis 9 / 18 bis 19, Baufläche 120 × 120 m), noch nicht die offene Welt. Nichts wird gespeichert.
+Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabrikGelaende/`. Sie zeigt eine eigene Bühne mit den echten Mutschelbacher Höhen (Hang: Kalkhang, 2 × 2 Kacheln ab 11,15, Baufläche 120 × 120 m; Talplatz: eine Kachel 11,13), noch nicht die offene Welt. Der Stand bleibt auf dem Gerät.
 
 - **Kern und Gelände** (`hill.ts`): `DigSite` hält den Boden in Punkten zu 2 m, der Kern seine Abschrift in Feldern zu 1 m. Nach jeder Änderung schreibt `copyHeights` sie nach; ändern darf sich nur, was nicht unter Gebautem liegt.
 - **Häuser auf jeder Höhe:** Beim Setzen wird der Grund auf seine mittlere Höhe geebnet (höchstens 2 m Abtrag oder Auftrag je Punkt), ringsum mit einer Böschung von 40 cm je Meter, die eine Bahn noch schafft. Steht direkt daneben schon etwas, gibt das die Höhe vor. Das Werkzeug „Ebnen“ macht 4 × 4 Felder flach. „Zurück“ nimmt das Haus weg, der Platz bleibt eben.
 - **Bahnen am Hang** (`belts.ts`): Jedes Band liegt in der Feldmitte auf der Höhe des Kerns und trifft das nächste an der gemeinsamen Kante; Höhen kommen je Exemplar in den Shader. Das gewählte Modell `lederband.glb` hat 856 Dreiecke und wird deshalb nicht je Feld gezeichnet, nur seine Farben gelten.
 - **Stauanzeige:** Stehende Bahnen werden rot mit Querstreifen. Über Häusern steht ein rotes Zeichen (Ware kommt nicht weg), ein graues (kein Kalkstein mehr) oder ein gelbes (wartet auf Zutaten). Antippen nennt den Grund.
 - **Steinbruch:** nur am Rand des Vorkommens. Jede geförderte Ware gräbt 25 Einheiten aus der Grube, einmal je Sekunde nachgezogen. Unter Häusern und Bahnen bleibt der Fels stehen.
+- **Speichern** (`save.ts`, `persist.ts`, `useFactorySave.ts`): beide Plätze als Gebiete `fabrik-hang` und `fabrik-tal` und die Fabrik `albtrauf` in einem eigenen Werkort `fabrik-probe-welt` (Ablage des Werkorts, nur dieses Gerät, getrennt von den Grabständen, nicht je Pass). Ein Stand entsteht erst nach dem ersten gelungenen Umbau; gesichert wird gleich danach (bei mehreren Umbauten höchstens alle 2 s), alle 30 s und beim Verlassen, nie im Hintergrund. Wer innerhalb dieser 2 s die Seite neu lädt oder schließt, kann den letzten Umbau verlieren, weil ein Schreiben beim Entladen nicht sicher fertig wird. Beim Laden und nach mehr als einer Minute im Hintergrund rechnet `catchUp` die Zeit nach (höchstens 30 Tage, festes Rechenbudget), die Grube folgt. „Zurück“ wird nicht gesichert. Nur ein Fenster schreibt (Web Lock); ein neuerer, unlesbarer oder anderswo offener Stand bleibt unberührt, dann ist Bauen gesperrt. `?fabrik=gross` liest und schreibt nie. „Neu anfangen“ gibt es noch nicht.
 - **Messen:** `?fabrik=gross` baut 348 Häuser und 4.071 Bahnfelder, `?technik=1` zeigt Bilder je Sekunde, Rechenzeit, Zeichenaufrufe und Dreiecke; unter 30 Bildern wird das Feld rot. In der Prüfumgebung (390 × 844, ohne Grafikkarte) höchstens 40 Aufrufe, rund 50.000 Dreiecke und 0,2 ms Rechnen je Bild. Ob ein Handy über 30 Bilder kommt, muss ein Gerät zeigen.
 
 - **Controller und Tastatur:** wie im Echazwerk, über dessen `useSteuerung` (`echazwerk/steuerung.ts`, hier mit eigener Flächenbreite und eigenem A). Steuerkreuz bzw. Pfeiltasten schieben den Zeiger (blauer Pfeil), die Kamera folgt; A bzw. Enter tut, was das Werkzeug tut. B bzw. Esc verwirft das Angefangene. In die Werkzeugleiste führen B (ohne Angefangenes), ein A ins Leere (beim Ansehen sofort, sonst beim zweiten Mal) oder Tab; wer „Haus“ wählt, landet in der Häuserliste. X oder Entf reißt ab, LB oder Strg+Z nimmt zurück, RB oder Strg+Y holt wieder, LT/RT oder + und − zoomen, der rechte Stick schiebt, die Ziffern 1 bis 5 wählen ein Werkzeug, 6 öffnet die Linien.
 - **Steinmetz und Brecher** (2 Kalkstein → 1 Quader, 1 Kalkstein → 1 Schotter) mit eigener Gestalt in `echazwerk/haeuser.ts`: Quaderstapel mit Holzklöpfel unter einem Pultdach, Trichter auf Beinen mit zwei Zahnwalzen und Schotterhaufen.
 - **Böden** aus `aufbau.json`: Gras legt seine Zeichnung über die Landschaftsfarbe, freigelegter Kalkstein und geebnete Erde bekommen Kalk bzw. Lehm, die Plätze unter den Häusern Schotter. Handys und „Sparsam“ behalten den schlichten Boden (`useSchlichterBoden`).
 
-Offen: Einbau in die offene Welt samt Speichern, Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
+Offen: Einbau in die offene Welt, Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
 
 ## Stapelplatz, Lagerhaus und Linien (Verkehr, T3)
 
-Auf der Probe `#/fabrik-gelaende`, ohne Speichern und ohne Kosten für den Betrieb.
+Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 
 - **Zwei Plätze** (`hill.ts`): Der Kern lässt Linien nur zwischen zwei Orten zu. Deshalb gibt es unter dem Hang einen zweiten Bauplatz, den „Talplatz“, als eigenen Ort mit eigenem Grundriss. `works.ts` hält beide in einer Fabrik zusammen; „Zurück“ und „Vor“ gelten in der Reihenfolge der Schritte über beide Plätze. Der Knopf „Talplatz“ bzw. „Hang“ wechselt.
 - **Stapelplatz und Lagerhaus** stehen in der Häuserliste, mit eigener Gestalt (Bretterboden mit Kisten und Wimpel; hohes Haus mit rotem Dach und Kranbalken). Beim Setzen und nach dem Antippen zeigt ein gelber Rahmen, wie weit ihr Träger hilft; bediente Werkstätten sind markiert. Auf der Karte des Lagers steht, was drin ist, und „Nimmt an“ sortiert auf eine Ware.
 - **Linien:** von Lager zu Lager, mit Ware, Fahrzeug (Träger, Esel, Ochsenwagen), Anzahl (1 bis 12) und „Was da ist“. Anlegen aus der Karte eines Lagers oder über „Linien“ (Taste 6), dort auch ändern und entfernen. Die Liste zeigt höchstens mögliche Waren je Minute und in Worten, wo es eng ist.
 - **Fahrzeit:** aus den Höhen entlang der geraden Strecke (`travelTicks`, alle 2 m ein Messpunkt). Der Träger hat in `packages/bahn` keinen eigenen Eintrag; er braucht ein Viertel länger als der Esel.
 - **Verlauf:** Pfeile am Boden. Fahrzeuge werden erst mit T4 gezeichnet.
-- **Offen:** Wege und Straßen, die der Linie folgen; Speichern; Probe mit echtem Gerät und Controller.
+- **Offen:** Wege und Straßen, die der Linie folgen; Probe mit echtem Gerät und Controller.
 
 ## Bedienung am Handy (27.12.2026)
 
