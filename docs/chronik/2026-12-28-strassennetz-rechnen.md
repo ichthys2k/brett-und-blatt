@@ -1,0 +1,1 @@
+**28.12.2026 – Straßennetz: Rechenteil (Refs #2577).** `packages/bahn` kennt Tempo je Belag (Wiese, Erdweg, Schotterweg, Pflasterstraße) und sucht mit `RoadNet` (`src/route.ts`) den schnellsten Weg nach Reisezeit; jede Route wird nur einmal je Netz gerechnet. Ohne Anzeige, ohne Speichern, noch nirgends angeschlossen. Plan `docs/spiele/bahnplanung.md`.

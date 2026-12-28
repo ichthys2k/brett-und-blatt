@@ -351,8 +351,8 @@ describe('Fahrzeiten', () => {
   const times = (t: Track, kind: keyof typeof VEHICLES) => travelTicks(line(t), t.kind, kind);
 
   it('rechnet in der Ebene Strecke durch Tempo, in ganzen Takten', () => {
-    expect(times(track([p(0, 0), p(100, 0)], 'road'), 'coach')).toEqual({ there: 400, back: 400 });
-    expect(times(track([p(0, 0), p(100, 0)], 'path'), 'coach')).toEqual({ there: 667, back: 667 });
+    expect(times(track([p(0, 0), p(100, 0)], 'road'), 'coach')).toEqual({ there: 241, back: 241 });
+    expect(times(track([p(0, 0), p(100, 0)], 'path'), 'coach')).toEqual({ there: 360, back: 360 });
   });
 
   it('macht bergauf langsamer als bergab, den Wagen stärker als den Esel', () => {
