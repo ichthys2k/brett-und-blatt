@@ -2,13 +2,14 @@
  * Die Fabrik am Hang in 3D: Boden aus dem Geländefeld, Bänder, Häuser, Waren und Hinweise als wenige instanzierte Netze. Häuser und
  * Hilfen kommen aus dem Echazwerk; die flachen Teile seiner Szene (Fernbild, Schatten, Zaun) passen nicht an einen Hang.
  */
-import { BUILDING, BUILDINGS, WARE, laneDir, laneTier, levelOf, type BuildingNode } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, laneDir, laneTier, levelOf, type BuildingNode } from '@brett-und-blatt/fabrik';
+import { CELL_M } from '@brett-und-blatt/gelaende';
 import { TerrainSource, KACHEL, WELT_SEED, baueKachel, seedNumber, withTerrain, zieheAbbauNach, type KachelNetz, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import {
   BatchedMesh, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, Frustum, Group, InstancedBufferAttribute, InstancedMesh,
-  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera,
+  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Texture,
 } from 'three';
-import { WARENFARBE, hausGeometrie } from '../echazwerk/haeuser';
+import { hausGeometrie, warenfarbe } from '../echazwerk/haeuser';
 import { STAU, STUECK, type Bau, type Lauf, type Puls } from '../echazwerk/protokoll';
 import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
 import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
@@ -21,18 +22,51 @@ const FINE = 90;
 const MAX_GOODS = 3000;
 const COLUMNS = Math.ceil(SIDE / STUECK);
 
-const TREE_WARES: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf' };
-const goodsColor = (ware: number): Color => new Color(WARENFARBE[ware] ?? TREE_WARES[ware] ?? '#ffffff');
-const COLORS = Array.from({ length: 128 }, (_, ware) => goodsColor(ware));
+const COLORS = Array.from({ length: 128 }, (_, ware) => new Color(warenfarbe(ware)));
+
+/** Die Böden aus `aufbau.json`. Ohne sie (Handy, „Sparsam“) bleibt der Boden schlicht. */
+export interface GroundTextures {
+  gras: Texture;
+  kalk: Texture;
+  lehm: Texture;
+  schotter: Texture;
+}
+
+/** So viele Meter deckt eine Kachel der Böden. */
+const GROUND_M = 4;
+const LIMESTONE = 4;
+
+/** Anteil Kalk und Lehm je Eckpunkt: was beim Graben und Ebnen freigelegt ist. Alles andere ist Gras. */
+export function groundWeights(positions: ArrayLike<number>, surface: (i: number, j: number) => { material: number } | null): Float32Array {
+  const weights = new Float32Array((positions.length / 3) * 2);
+  for (let p = 0; p * 3 < positions.length; p++) {
+    const top = surface(Math.round(positions[p * 3]! / CELL_M), Math.round(positions[p * 3 + 2]! / CELL_M));
+    if (top) weights[p * 2 + (top.material === LIMESTONE ? 0 : 1)] = 1;
+  }
+  return weights;
+}
 
 /**
  * Boden mit Höhenlinien (je Meter eine feine, alle fünf eine kräftige) und leichten Flecken, damit man den Hang lesen kann. Beim Bauen
  * kommt das Raster der Baufelder dazu. Ohne Textur, damit es am Handy nichts kostet.
  */
-function groundMaterial(grid: { value: number }): MeshLambertMaterial {
+function groundMaterial(grid: { value: number }, textures?: GroundTextures): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
+  material.customProgramCacheKey = () => (textures ? 'hill-textured' : 'hill-plain');
   material.onBeforeCompile = (s) => {
     s.uniforms.uGrid = grid;
+    if (textures) {
+      // Gras legt nur seine Zeichnung über die Farbe der Landschaft (Wege und Äcker bleiben), Kalk und Lehm bringen ihre Farbe mit.
+      Object.assign(s.uniforms, { uGras: { value: textures.gras }, uKalk: { value: textures.kalk }, uLehm: { value: textures.lehm } });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGround;\nvarying vec2 vGround;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = aGround;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vGround;\nuniform sampler2D uGras, uKalk, uLehm;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec2 tile = vSpot.xz / ${GROUND_M.toFixed(1)};
+          diffuseColor.rgb *= mix(1.0, dot(texture2D(uGras, tile).rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.32, 0.6 * clamp(1.0 - vGround.x - vGround.y, 0.0, 1.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uKalk, tile).rgb * 0.82, 0.8 * vGround.x);
+          diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uLehm, tile).rgb * 0.8, 0.55 * vGround.y);`);
+    }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -172,7 +206,7 @@ export class HillScene {
   private readonly sphere = new Sphere(new Vector3(), (STUECK * Math.SQRT2) / 2 + 4);
   private readonly at: [number, number, number] = [0, 0, 0];
 
-  constructor(private readonly hill: Hill, welt: Welt, models: Models) {
+  constructor(private readonly hill: Hill, welt: Welt, models: Models, private readonly textures?: GroundTextures) {
     const source = new TerrainSource();
     source.set(hill.field);
     this.relief = withTerrain(welt.relief, source);
@@ -180,7 +214,7 @@ export class HillScene {
     this.plot.position.set(CORNER.x, 0, CORNER.z);
     this.root.add(this.plot);
 
-    this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial({ color: '#b9ad93' })), 600);
+    this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial(textures ? { map: textures.schotter } : { color: '#b9ad93' })), 600);
     this.goods = this.instances(this.keep(new CylinderGeometry(0.15, 0.22, 0.28, 5).translate(0, 0.14, 0)), this.keep(new MeshLambertMaterial({ flatShading: true })), MAX_GOODS);
     this.goods.instanceMatrix.setUsage(DynamicDrawUsage);
     this.goods.setColorAt(0, COLORS[0]!);
@@ -211,7 +245,7 @@ export class HillScene {
   // ---------------------------------------------------------------- Boden
 
   private buildGround(welt: Welt): void {
-    const stuff = this.keep(groundMaterial(this.grid));
+    const stuff = this.keep(groundMaterial(this.grid, this.textures));
     const [x0, z0, x1, z1] = [REGION.tx * KACHEL, REGION.tz * KACHEL, (REGION.tx + REGION.tw) * KACHEL, (REGION.tz + REGION.th) * KACHEL];
     for (let cx = Math.floor((x0 - VIEW) / KACHEL); cx * KACHEL < x1 + VIEW; cx++) for (let cz = Math.floor((z0 - VIEW) / KACHEL); cz * KACHEL < z1 + VIEW; cz++) {
       const [mx, mz] = [(cx + 0.5) * KACHEL, (cz + 0.5) * KACHEL];
@@ -220,9 +254,14 @@ export class HillScene {
       const inside = this.hill.field.covers(cx, cz);
       const net = baueKachel(this.relief, SEED, cx, cz, inside ? 2 : away < FINE ? 8 : 16);
       const geometry = this.keep(netGeometry(net));
+      if (this.textures) geometry.setAttribute('aGround', new BufferAttribute(inside ? this.weights(net) : new Float32Array((net.positions.length / 3) * 2), 2));
       this.root.add(new Mesh(geometry, stuff));
       if (inside) this.ground.push({ tx: cx, tz: cz, net, geometry, base: baueKachel(welt.relief, SEED, cx, cz, 2), drawn: this.hill.dig.revision(cx, cz) });
     }
+  }
+
+  private weights(net: KachelNetz): Float32Array {
+    return groundWeights(net.positions, (i, j) => this.hill.field.surface(i, j));
   }
 
   /** Zeigt das Raster der Baufelder, solange ein Werkzeug in der Hand ist. */
@@ -238,6 +277,11 @@ export class HillScene {
       tile.drawn = now;
       zieheAbbauNach(tile.net, tile.base, this.relief, tile.tx, tile.tz, 2);
       for (const name of ['position', 'normal', 'color']) tile.geometry.getAttribute(name).needsUpdate = true;
+      if (this.textures) {
+        const ground = tile.geometry.getAttribute('aGround') as BufferAttribute;
+        ground.array.set(this.weights(tile.net));
+        ground.needsUpdate = true;
+      }
       return;
     }
   }

@@ -1,16 +1,18 @@
 /* Bühne der Fabrik im Gelände: Kamera, Zeiger auf dem Hang, Geisterbild und Messwerte. */
 import { BUILDING, BUILDINGS, heightOf } from '@brett-und-blatt/fabrik';
-import { HOLZTRICHTER_URL, TRETRADKRAN_URL } from '@brett-und-blatt/fabrik/modelle';
+import { BODEN_GRAS_URL, BODEN_KALK_URL, BODEN_LEHM_URL, BODEN_SCHOTTER_URL, HOLZTRICHTER_URL, TRETRADKRAN_URL } from '@brett-und-blatt/fabrik/modelle';
 import { heightAt } from '@brett-und-blatt/gelaende';
 import { KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
+import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import type { Welt } from '@brett-und-blatt/world-mutschelbach';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { BoxGeometry, Color, InstancedMesh, MathUtils, Matrix4, MeshBasicMaterial, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { BoxGeometry, Color, ConeGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Raycaster, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { SCHIEBT } from '../echazwerk/BauZeiger';
+import type { KameraGriff } from '../echazwerk/steuerung';
 import type { Bauer } from '../echazwerk/bauer';
 import { ZEIGER } from '../echazwerk/bedienung';
 import { SecondMeter, type Second } from '../abbauProbe/measure';
@@ -30,6 +32,10 @@ export interface StageProps {
   /** Ebnen in der Hand: Antippen macht Platz statt nachzusehen. */
   levelling: boolean;
   onLevel: (cell: number) => void;
+  /** Controller und Tastatur greifen darüber auf die Kamera. */
+  griff: RefObject<KameraGriff | null>;
+  /** Mit Controller oder Tasten zeigt ein Pfeil, wo der Zeiger steht. */
+  marker: boolean;
   onMeasure?: ((second: Second & { counts: HillScene['counts'] }) => void) | undefined;
 }
 
@@ -37,19 +43,30 @@ export function HillStage(props: StageProps) {
   const { runner, welt, bauer, onMeasure } = props;
   const [crane, hopper] = useLoader(GLTFLoader, [TRETRADKRAN_URL, HOLZTRICHTER_URL]);
   const { sparsam } = useGrafik();
+  const plain = useSchlichterBoden();
+  const [gras, kalk, lehm, schotter] = useLoader(TextureLoader, [BODEN_GRAS_URL, BODEN_KALK_URL, BODEN_LEHM_URL, BODEN_SCHOTTER_URL]);
+  const textures = useMemo(() => {
+    for (const texture of [gras!, kalk!, lehm!, schotter!]) {
+      texture.wrapS = texture.wrapT = RepeatWrapping;
+      texture.colorSpace = SRGBColorSpace;
+      texture.anisotropy = 4;
+      texture.needsUpdate = true;
+    }
+    return { gras: gras!, kalk: kalk!, lehm: lehm!, schotter: schotter! };
+  }, [gras, kalk, lehm, schotter]);
   const phone = useMemo(() => matchMedia('(pointer: coarse)').matches, []);
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
   const [scene, setScene] = useState<HillScene | null>(null);
   const size = useThree((s) => s.size);
   useEffect(() => {
-    const made = new HillScene(runner.hill, welt, { crane: crane!.scene, hopper: hopper!.scene });
+    const made = new HillScene(runner.hill, welt, { crane: crane!.scene, hopper: hopper!.scene }, plain ? undefined : textures);
     setScene(made);
     return () => {
       setScene(null);
       made.dispose();
     };
-  }, [runner, welt, crane, hopper]);
+  }, [runner, welt, crane, hopper, plain, textures]);
 
   const building = props.levelling || !SCHIEBT.has(bauer.werkzeug.art);
   useEffect(() => scene?.showGrid(building), [scene, building]);
@@ -70,7 +87,7 @@ export function HillStage(props: StageProps) {
 
   return (
     <>
-      <HillCamera runner={runner} building={building} />
+      <HillCamera runner={runner} building={building} griff={props.griff} />
       <Pointer {...props} />
       {scene && <primitive object={scene.root} />}
       <Rocks runner={runner} />
@@ -90,9 +107,12 @@ function Rocks({ runner }: { runner: Runner }) {
 }
 
 /** Schiebt, dreht und zoomt wie im Echazwerk; der Blickpunkt liegt immer auf dem Hang. */
-function HillCamera({ runner, building }: { runner: Runner; building: boolean }) {
+function HillCamera({ runner, building, griff }: { runner: Runner; building: boolean; griff: StageProps['griff'] }) {
   const { camera, gl } = useThree();
   const controls = useRef<MapControls | null>(null);
+  /** Punkt, der im Bild bleiben soll, und Ausschlag des rechten Sticks. */
+  const followed = useRef<Vector3 | null>(null);
+  const stick = useRef({ x: 0, y: 0 });
   const { field } = runner.hill;
   useEffect(() => {
     const cam = camera as PerspectiveCamera;
@@ -112,6 +132,24 @@ function HillCamera({ runner, building }: { runner: Runner; building: boolean })
     c.maxPolarAngle = MathUtils.degToRad(74);
     look(START.x, START.y, tall ? 58 : 46, tall ? 44 : 36, -28);
     controls.current = c;
+    // Wer selbst schiebt, dem folgt die Kamera nicht mehr.
+    const own = (): void => void (followed.current = null);
+    c.addEventListener('start', own);
+    griff.current = {
+      zoome: (factor) => {
+        const away = cam.position.clone().sub(c.target);
+        cam.position.copy(c.target).add(away.setLength(MathUtils.clamp(away.length() * factor, c.minDistance, c.maxDistance)));
+      },
+      // Am Hang gibt es keinen Bahnhof.
+      bahnhof: () => {},
+      mitte: () => [c.target.x - CORNER.x, c.target.z - CORNER.z],
+      viertel: () => Math.round(c.getAzimuthalAngle() / (Math.PI / 2)),
+      folge: (x, y) => void (followed.current = new Vector3(CORNER.x + x, heightAt(field, CORNER.x + x, CORNER.z + y), CORNER.z + y)),
+      schiebe: (x, y) => {
+        stick.current = { x, y };
+        if (x || y) followed.current = null;
+      },
+    };
     // Prüfhaken für Bilder und Messungen: Ziel in Feldern, Abstand, Neigung und Drehung in Grad.
     const w = window as unknown as { __hillLook?: typeof look };
     w.__hillLook = look;
@@ -119,8 +157,9 @@ function HillCamera({ runner, building }: { runner: Runner; building: boolean })
       delete w.__hillLook;
       c.dispose();
       controls.current = null;
+      griff.current = null;
     };
-  }, [camera, gl, field]);
+  }, [camera, gl, field, griff]);
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
@@ -128,9 +167,30 @@ function HillCamera({ runner, building }: { runner: Runner; building: boolean })
     c.mouseButtons = { ...mouseButtons };
     c.touches = { ...touches };
   }, [building, camera, gl]);
-  useFrame(() => {
+  useFrame((_, dt) => {
     const c = controls.current;
     if (!c) return;
+    const shift = (dx: number, dz: number): void => {
+      c.target.x += dx;
+      c.target.z += dz;
+      camera.position.x += dx;
+      camera.position.z += dz;
+    };
+    // Rechter Stick: in Blickrichtung schieben, aus der Ferne schneller.
+    const { x: sx, y: sy } = stick.current;
+    if (sx || sy) {
+      const turn = c.getAzimuthalAngle();
+      const far = c.getDistance() * Math.min(dt, 0.1);
+      shift((sx * Math.cos(turn) + sy * Math.sin(turn)) * far, (sy * Math.cos(turn) - sx * Math.sin(turn)) * far);
+    }
+    // Der Zeiger bleibt im mittleren Teil des Bilds, über der Werkzeugleiste.
+    if (followed.current) {
+      const seen = followed.current.clone().project(camera);
+      if (Math.abs(seen.x) > 0.55 || seen.y > 0.4 || seen.y < -0.2) {
+        const part = Math.min(1, dt * 5);
+        shift((followed.current.x - c.target.x) * part, (followed.current.z - c.target.z) * part);
+      }
+    }
     c.update();
     const [x, z] = [MathUtils.clamp(c.target.x, CORNER.x, CORNER.x + SIDE), MathUtils.clamp(c.target.z, CORNER.z, CORNER.z + SIDE)];
     const by = new Vector3(x, heightAt(field, x, z), z).sub(c.target);
@@ -169,7 +229,7 @@ export function hitGround(field: Parameters<typeof heightAt>[0], from: Vector3, 
 }
 
 /** Finger und Maus auf dem Hang, dazu das Geisterbild. */
-function Pointer({ runner, bauer, levelling, onLevel }: StageProps) {
+function Pointer({ runner, bauer, levelling, onLevel, marker }: StageProps) {
   const { camera, gl } = useThree();
   const ghost = useRef<InstancedMesh>(null);
   const latest = useRef({ levelling, onLevel });
@@ -256,7 +316,20 @@ function Pointer({ runner, bauer, levelling, onLevel }: StageProps) {
     stuff.dispose();
   }, [form, stuff]);
   const drawn = useRef(-1);
+  const pin = useMemo(() => {
+    const made = new Mesh(new ConeGeometry(0.45, 1.1, 4).rotateX(Math.PI), new MeshBasicMaterial({ color: '#21d4fd' }));
+    made.visible = false;
+    return made;
+  }, []);
+  useEffect(() => () => {
+    pin.geometry.dispose();
+    pin.material.dispose();
+  }, [pin]);
   useFrame(() => {
+    const at = bauer.zeiger;
+    pin.visible = marker && at !== null;
+    // Über den Häusern, damit man ihn auch dahinter sieht.
+    if (at !== null) pin.position.set(CORNER.x + (at % SIDE) + 0.5, heightOf(runner.hill.site, at) / 100 + 4, CORNER.z + Math.floor(at / SIDE) + 0.5);
     const mesh = ghost.current;
     if (!mesh || drawn.current === bauer.stand) return;
     drawn.current = bauer.stand;
@@ -289,7 +362,12 @@ function Pointer({ runner, bauer, levelling, onLevel }: StageProps) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
-  return <instancedMesh ref={ghost} args={[form, stuff, MAX_GHOST]} position={[CORNER.x, 0, CORNER.z]} frustumCulled={false} visible={false} />;
+  return (
+    <>
+      <instancedMesh ref={ghost} args={[form, stuff, MAX_GHOST]} position={[CORNER.x, 0, CORNER.z]} frustumCulled={false} visible={false} />
+      <primitive object={pin} />
+    </>
+  );
 }
 
 const MAX_GHOST = 600;
