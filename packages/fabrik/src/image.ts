@@ -6,6 +6,7 @@
 import { BUILDINGS, WARES } from './catalog';
 import { captureState, createBuilding, describe, fits, register, validSetup, validStep } from './commands';
 import type { Fold } from './fold';
+import { validHeight } from './heights';
 import { createSite, slotOf, wake } from './site';
 import type { Site, Strand } from './site';
 import { armStrand, machineStatus } from './step';
@@ -36,6 +37,8 @@ export interface BuildImage {
   /** Spur und Wert, nach Spur geordnet. */
   belts: [lane: number, value: number][];
   buildings: BuildingRow[];
+  /** Höhe je Feld in Zentimetern. Fehlt auf ebenem Grund. */
+  heights?: Int16Array;
 }
 /** Der laufende Zustand auf der Fläche. */
 export interface RunImage {
@@ -70,6 +73,7 @@ export function siteImage(site: Site, belts = beltRows(site)): SiteImage {
     tick: site.tick, nextBuilding: site.nextBuilding, nextRoute: site.nextRoute,
     stock: [...site.stock], delivered: [...site.delivered], produced: [...site.produced], consumed: [...site.consumed],
     belts,
+    ...(site.heights ? { heights: site.heights } : {}),
     buildings: buildings.map((b) => {
       const { id, type, at, recipe, filter, fold } = describe(b);
       return fold ? [id, type, at, recipe, filter, fold] : [id, type, at, recipe, filter];
@@ -115,7 +119,9 @@ const isCount = (n: unknown): n is number => Number.isInteger(n) && (n as number
 function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
   const goods = [image.stock, image.delivered, image.produced, image.consumed];
   if (!isCount(image.tick) || goods.some((list) => !Array.isArray(list) || !list.every(Number.isInteger))) return null;
-  const site = createSite(spec, {}, image.tick);
+  const { heights = null } = image;
+  if (heights && (heights.length !== spec.width * spec.height || !heights.every(validHeight))) return null;
+  const site = createSite(spec, {}, image.tick, heights);
   // Neue Waren im Katalog kommen hinten dazu.
   const fill = (list: number[]): number[] => WARES.map((_, i) => list[i] ?? 0);
   site.stock = fill(image.stock);

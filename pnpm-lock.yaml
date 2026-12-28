@@ -976,7 +976,11 @@ importers:
         specifier: 6.0.1
         version: 6.0.1
 
-  packages/fabrik: {}
+  packages/fabrik:
+    dependencies:
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
 
   packages/figur3d:
     dependencies:
