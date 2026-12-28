@@ -2,7 +2,8 @@ import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-import { BODEN_KACHEL_GLSL, bodenKachel, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
+import { BODEN_KACHEL_GLSL, bodenKachel, useDetailStufe, useSchlichterBoden, type DetailStufe } from '@brett-und-blatt/welt3d/boden';
+import { GLSL_SCHNEE, mitSchattenKarte, type SchattenKarte } from '@brett-und-blatt/welt3d/stoffe';
 import { BODEN_TOENE, GRID, SICHT, TILE_SIZES, TILE_VERTICES, buildTile, chooseTiles, rootTiles, tileIndex, tileName, tileOutline, woodAround, type TileKey, type TileMesh } from '../gelaende';
 import { heightAt, type MapSpec, type Tree } from '../map';
 import type { ClientStore } from './store';
@@ -26,6 +27,46 @@ const TEXELS = 2;
 const ROW = TILE_VERTICES * TEXELS * 4;
 
 const tone = (c: readonly number[]): THREE.Color => new THREE.Color().setRGB(c[0]!, c[1]!, c[2]!, THREE.SRGBColorSpace);
+
+/** Was zum Schnee dazukommt: Glitzern und Buckel je nach Gerät, in der Arena die Schattenkarte. */
+export interface Schneeschmuck {
+  stufe: DetailStufe;
+  karte?: SchattenKarte | null;
+}
+
+/** Nur auf hellem Schnee, nicht auf Fels, Wald und Weg. */
+const AUF_SCHNEE = 'smoothstep(0.45, 0.68, diffuseColor.r)';
+
+/** Glitzerkristalle aus dem geteilten Schnee-Baustein (`welt3d/stoffe`), am Rechner zwei Lagen. */
+const funken = (lagen: number): string => `#include <emissivemap_fragment>
+{
+  float fuss = length(fwidth(sngOrt.xz));
+  vec3 auge = normalize(cameraPosition - sngOrt);
+  float f = sFunkeln(sngOrt.xz, 9.0, 0.0, auge, fuss)${lagen > 1 ? ' + sFunkeln(sngOrt.xz, 4.5, 37.0, auge, fuss)' : ''};
+  totalEmissiveRadiance += vec3(1.2, 1.35, 1.7) * f * ${AUF_SCHNEE};
+}`;
+
+/** Am Rechner: verwehte Buckel und Körner als verbogene Normale. */
+const BUCKEL = `#include <normal_fragment_maps>
+{
+  float fuss = length(fwidth(sngOrt.xz));
+  float h = (sRausch(sngOrt.xz * vec2(0.55, 1.1)) - 0.5) * 0.12 * sDa(fuss, 1.1) + (sRausch(sngOrt.xz * 3.5) - 0.5) * 0.025 * sDa(fuss, 3.5);
+  normal = sBuckel(normal, -vViewPosition, h * ${AUF_SCHNEE});
+}`;
+
+function schmuecke(material: THREE.MeshLambertMaterial, sharp: boolean, { stufe, karte }: Schneeschmuck): void {
+  if (stufe !== 'schlicht') {
+    const vorher = material.onBeforeCompile;
+    const schluessel = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+      vorher.call(material, shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>\n${GLSL_SCHNEE}`).replace('#include <emissivemap_fragment>', funken(stufe === 'voll' ? 2 : 1));
+      if (stufe === 'voll' && sharp) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', BUCKEL);
+    };
+    material.customProgramCacheKey = () => `${schluessel}+funken-${stufe}`;
+  }
+  if (karte) mitSchattenKarte(material, karte);
+}
 
 const SHARP_HEAD = /* glsl */ `#include <common>
 varying vec3 sngOrt;
@@ -101,7 +142,7 @@ export class TileSheet {
   private readonly spots = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS * 4), 4);
   private readonly free = Array.from({ length: SLOTS }, (_, i) => SLOTS - 1 - i);
 
-  constructor(private readonly sharp = false) {
+  constructor(private readonly sharp = false, schmuck?: Schneeschmuck) {
     this.texture = new THREE.DataTexture(new Float32Array(ROW * SLOTS), TILE_VERTICES * TEXELS, SLOTS, THREE.RGBAFormat, THREE.FloatType);
     this.texture.needsUpdate = true;
     const g = new THREE.InstancedBufferGeometry();
@@ -151,6 +192,7 @@ float sngN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(sngTile.x + position.x * sngTile.z, sngGround.x, sngTile.y + position.z * sngTile.z); sngOrt = transformed;');
     };
     material.customProgramCacheKey = () => (sharp ? 'sng-boden-scharf' : 'sng-boden');
+    if (schmuck) schmuecke(material, sharp, schmuck);
     this.mesh = new THREE.Mesh(g, material);
     // Ausgewählt wird je Kachel (`show`), nicht das Netz als Ganzes.
     this.mesh.frustumCulled = false;
@@ -212,16 +254,17 @@ const VR_KEEP = 60;
 const frustum = new THREE.Frustum();
 const seen = new THREE.Matrix4();
 
-export const Terrain = memo(function Terrain({ map, store, vr = false }: { map: MapSpec; store: ClientStore; vr?: boolean }) {
+export const Terrain = memo(function Terrain({ map, store, vr = false, karte = null, schmuck = true }: { map: MapSpec; store: ClientStore; vr?: boolean; karte?: SchattenKarte | null; schmuck?: boolean }) {
   const group = useRef<THREE.Group>(null);
   const roots = useMemo(() => rootTiles(map), [map]);
   const tiles = useRef(new Map<string, Tile>());
   const sheet = useRef<TileSheet | null>(null);
   const sharp = !useSchlichterBoden(vr);
+  const stufe = useDetailStufe(vr);
 
   // Im Effekt statt in `useMemo`: Beim doppelten Einhängen im Entwicklungsmodus entsteht so ein frischer Satz.
   useEffect(() => {
-    const own = new TileSheet(sharp);
+    const own = new TileSheet(sharp, schmuck ? { stufe, karte } : undefined);
     sheet.current = own;
     group.current!.add(own.mesh);
     return () => {
@@ -230,7 +273,7 @@ export const Terrain = memo(function Terrain({ map, store, vr = false }: { map: 
       sheet.current = null;
       tiles.current.clear();
     };
-  }, [map, sharp]);
+  }, [map, sharp, stufe, karte, schmuck]);
 
   useFrame(({ camera, gl }) => {
     const [all, own] = [tiles.current, sheet.current];

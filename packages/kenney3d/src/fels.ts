@@ -15,6 +15,7 @@ vFels = aFels;
 vFelsOrt = (modelMatrix * vec4(position, 1.0)).xyz;`;
 
 const FRAGMENT_KOPF = /* glsl */ `#include <common>
+#define ST_FELS
 varying float vFels;
 varying vec3 vFelsOrt;
 float felsZufall(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -27,7 +28,8 @@ float felsRauschen(vec3 x) {
 
 /** Sehr helles Gestein (Weißer Jura, Vertex-Farbe um und über 1) leuchtet etwas selbst, damit es im Schatten kalkweiß bleibt. */
 const LEUCHTEN = /* glsl */ `#include <emissivemap_fragment>
-if (vFels > 1.5) totalEmissiveRadiance += diffuseColor.rgb * 0.12;
+if (vFels > 2.5) {}
+else if (vFels > 1.5) totalEmissiveRadiance += diffuseColor.rgb * 0.12;
 else if (vFels > 0.5) totalEmissiveRadiance += diffuseColor.rgb * 0.3 * smoothstep(0.9, 1.05, vColor.r);`;
 
 /*
@@ -99,7 +101,32 @@ vec3 mauerFarbe(vec3 p) {
   return pow(c, vec3(2.2));
 }`;
 
-const FRAGMENT = /* glsl */ `if (vFels > 1.5) {
+/*
+ * Golffilz (`aFels` = 3): Schnittstreifen und Flor aus der Weltposition. Jedes Detail blendet aus, bevor es kleiner als ein
+ * Bildpunkt würde.
+ */
+const FILZ_KOPF = /* glsl */ `
+vec3 filzFarbe(vec3 p, vec3 grund) {
+  float px = max(length(fwidth(p.xz)) * 0.7, 0.0005);
+  // Kräftiges Rasengrün statt des blassen Palettentons.
+  vec3 c = grund * vec3(0.78, 1.0, 0.62);
+  // Schnittstreifen schräg zu den Kacheln, mit einer Kante von einem Bildpunkt.
+  float lauf = (p.x * 0.8 + p.z * 0.6) / 0.42;
+  float kante = clamp(px / 0.42, 0.01, 0.5);
+  float streifen = smoothstep(-kante, kante, abs(fract(lauf * 0.5) - 0.5) - 0.25);
+  c *= mix(1.0, mix(0.84, 1.14, streifen), mauerDetail(px, 0.3));
+  float fleck = felsRauschen(vec3(p.x * 2.3, 0.0, p.z * 2.3));
+  c *= mix(1.0, 0.86 + 0.28 * fleck, mauerDetail(px, 0.2));
+  float d = mauerDetail(px, 0.035);
+  if (d > 0.0) c *= 1.0 + d * (felsRauschen(vec3(p.x * 34.0, p.y * 34.0, p.z * 34.0)) - 0.5) * 0.5;
+  float fein = mauerDetail(px, 0.012);
+  if (fein > 0.0) c += fein * smoothstep(0.72, 0.95, felsRauschen(vec3(p.x * 90.0, p.y, p.z * 90.0))) * vec3(0.03, 0.07, 0.02);
+  return c;
+}`;
+
+const FRAGMENT = /* glsl */ `if (vFels > 2.5) {
+  diffuseColor.rgb = filzFarbe(vFelsOrt, diffuseColor.rgb);
+} else if (vFels > 1.5) {
   diffuseColor.rgb = mauerFarbe(vFelsOrt);
 } else if (vFels > 0.5) {
   vec3 p = vFelsOrt;
@@ -123,7 +150,7 @@ export function mitFels<M extends MeshStandardMaterial>(material: M): M {
   material.onBeforeCompile = (shader, renderer) => {
     vorher(shader, renderer);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', VERTEX_KOPF).replace('#include <project_vertex>', VERTEX);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAGMENT_KOPF + MAUER_KOPF).replace('#include <normal_fragment_begin>', FRAGMENT).replace('#include <emissivemap_fragment>', LEUCHTEN);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAGMENT_KOPF + MAUER_KOPF + FILZ_KOPF).replace('#include <normal_fragment_begin>', FRAGMENT).replace('#include <emissivemap_fragment>', LEUCHTEN);
   };
   material.customProgramCacheKey = () => `${schluessel()}|fels`;
   return material;

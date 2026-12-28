@@ -25,6 +25,7 @@ import {
 } from '../packages/quests/src';
 import { AUFTRAG_REICHWEITE, GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, aktiveStellen, abrechnung, externerTeil, fuhre, messung, meterText, peilung, type AuftragsAktion, type Lage } from '../packages/worlds/mutschelbach/src/auftraege';
 import { GEWICHTE, gatterFuer, strahl } from '../packages/worlds/mutschelbach/src/handgriffe';
+import { THERMO_START } from '../packages/worlds/mutschelbach/src/handgriffe3';
 import { feldName, felder, glockenId, laufend, PFLEGE, steinId, UHR_WAHL } from '../packages/worlds/mutschelbach/src/handgriffe2';
 import { AUFTRAEGE, auftragMitId } from '../packages/worlds/mutschelbach/src/auftragsDaten';
 import { ECHAZ } from '../packages/worlds/mutschelbach/src/geografie';
@@ -53,7 +54,7 @@ describe('Aufträge in der Stadt', () => {
       expect(c.steps.length).toBeGreaterThanOrEqual(3);
       expect(c.steps.length).toBeLessThanOrEqual(5);
     }
-    expect(ERRAND_CHAPTERS).toHaveLength(24);
+    expect(ERRAND_CHAPTERS).toHaveLength(30);
   });
 
   it('die Gewichte der Säcke stimmen und beide Fuhren sind möglich', () => {
@@ -289,6 +290,36 @@ describe('Aufträge in der Stadt', () => {
         expect(nein.meldung).toBeTruthy();
         while ((lage.wahl ?? 0) % PFLEGE.length !== t.mittel) tu({ art: 'weiter' });
         expect(tu({ art: 'pflegen', topf: t.teil }).teil).toBe(t.teil);
+      }
+    } else if (m.art === 'stapeln') {
+      for (const r of m.runden) {
+        // Zu früh: Hinweis, nichts liegt.
+        const kleinster = r.steine.map((x) => x.mm).indexOf(Math.min(...r.steine.map((x) => x.mm)));
+        expect(tu({ art: 'stapeln', stein: kleinster }).meldung).toContain('breiterer');
+        expect(lage.gestapelt ?? []).toEqual([]);
+        const folge = r.steine.map((_, i) => i).sort((a, b) => r.steine[b]!.mm - r.steine[a]!.mm);
+        let teil: string | undefined;
+        for (const stein of folge) teil = tu({ art: 'stapeln', stein }).teil;
+        expect(teil).toBe(r.teil);
+      }
+    } else if (m.art === 'peilen') {
+      for (const r of m.runden) {
+        while ((lage.wahl ?? 0) % 8 === r.richtung) tu({ art: 'weiter' });
+        const nein = tu({ art: 'peilen' });
+        expect(nein.teil).toBeUndefined();
+        expect(nein.meldung).toBe(r.hinweis);
+        while ((lage.wahl ?? 0) % 8 !== r.richtung) tu({ art: 'weiter' });
+        expect(tu({ art: 'peilen' }).teil).toBe(r.teil);
+      }
+    } else if (m.art === 'thermo') {
+      for (const p of m.posten) {
+        const nimm = (nr: number) => {
+          while ((lage.wahl ?? 0) % 3 !== nr) tu({ art: 'weiter' });
+          return tu({ art: 'temperieren', posten: p.teil });
+        };
+        expect(nimm(2).meldung).toMatch(/Noch zu (warm|kalt)/);
+        for (let i = 0; i < 40 && (lage.grad ?? THERMO_START) !== p.grad; i += 1) nimm((lage.grad ?? THERMO_START) < p.grad ? 0 : 1);
+        expect(nimm(2).teil).toBe(p.teil);
       }
     } else if (m.art === 'satz') {
       for (const r of m.runden) {

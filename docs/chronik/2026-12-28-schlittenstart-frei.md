@@ -1,0 +1,1 @@
+**28.12.2026 – Schlittenstart ohne Schneewall.** Am Start deckten die Schneewälle der Bahn Figur und Kamera zu. Die Wälle bauen sich jetzt erst ab 18 m hinter dem Start auf (`wallAnteil` in `packages/worlds/mutschelbach/src/schlitten/bahn.ts`), und der Boden liegt dort und auf dem Platz dahinter bündig unter der Fahrfläche (`graber`). Test in `test/schlittenfreunde.test.ts`.
