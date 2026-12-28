@@ -1,32 +1,47 @@
-/** Zäune und Äcker der Probe: eigener Eintrag auf dem Gerät, ohne Bezug zum Pass oder zum Werkort. */
-import { validFarm, type FarmArea, type FarmCells } from '@brett-und-blatt/farmen';
+/** Zäune, Äcker und Saat der Probe: eigene Einträge auf dem Gerät, ohne Bezug zum Pass oder zum Werkort. */
+import { EMPTY_PLOT, prunePlot, validFarm, validPlot, type FarmArea, type FarmCells, type Plot } from '@brett-und-blatt/farmen';
 import { useCallback, useRef, useState } from 'react';
 
 const KEY = 'brett-und-blatt:graben-farm';
+const PLOT_KEY = 'brett-und-blatt:graben-saat';
 /** Die Grube der Probewiese (2 × 2 Kacheln um den Ursprung). */
 export const FARM_AREA: FarmArea = { x: -64, z: -64, w: 128, d: 128 };
 
-function load(): FarmCells {
+function load<T>(key: string, valid: (v: unknown, area: FarmArea) => v is T, fallback: T): T {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return validFarm(value, FARM_AREA) ? value : {};
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return valid(value, FARM_AREA) ? value : fallback;
   } catch {
-    return {};
+    return fallback;
   }
 }
 
-export function useFarm(): { cells: FarmCells; current: { current: FarmCells }; change: (next: FarmCells) => void } {
-  const [cells, setCells] = useState(load);
-  const current = useRef(cells);
-  const change = useCallback((next: FarmCells) => {
+function useStored<T>(key: string, initial: () => T): [T, { current: T }, (next: T) => void] {
+  const [value, setValue] = useState(initial);
+  const current = useRef(value);
+  const change = useCallback((next: T) => {
     if (next === current.current) return;
     current.current = next;
-    setCells(next);
+    setValue(next);
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.setItem(key, JSON.stringify(next));
     } catch {
-      // Ohne Speicher bleibt der Zaun bis zum Neuladen; die Grube meldet das schon.
+      // Ohne Speicher bleibt es bis zum Neuladen; die Grube meldet das schon.
     }
-  }, []);
-  return { cells, current, change };
+  }, [key]);
+  return [value, current, change];
+}
+
+export function useFarm() {
+  const [cells, current, changeCells] = useStored<FarmCells>(KEY, () => load(KEY, validFarm, {}));
+  const [plot, currentPlot, changePlot] = useStored<Plot>(PLOT_KEY, () => prunePlot(load(PLOT_KEY, validPlot, EMPTY_PLOT), current.current));
+  const change = useCallback((next: FarmCells) => {
+    changeCells(next);
+    changePlot(prunePlot(currentPlot.current, next));
+  }, [changeCells, changePlot, currentPlot]);
+  const restart = useCallback(() => {
+    changeCells({});
+    changePlot(EMPTY_PLOT);
+  }, [changeCells, changePlot]);
+  return { cells, current, change, plot, currentPlot, changePlot, restart };
 }
