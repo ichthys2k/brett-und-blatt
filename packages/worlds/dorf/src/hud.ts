@@ -1,4 +1,4 @@
-import { DEFAULT_LAYOUTS, type HudLayout, type HudSpec } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, minimapAtEdge, type HudLayout, type HudSpec } from '@brett-und-blatt/hud/light';
 
 /*
  * HUD des Dorfs Brezelbach als Daten (HUD-Vorhaben #1964, G2 #1967; Spezifikation docs/spiele/hud-inventar.md, Abschnitt 10,
@@ -37,9 +37,10 @@ export const DORF_HUD: HudSpec = {
   layouts: [
     {
       form: 'phone-landscape',
-      places: DEFAULT_LAYOUTS['phone-landscape']!.places.flatMap((place) => {
+      places: minimapAtEdge(DEFAULT_LAYOUTS['phone-landscape']!.places).flatMap((place) => {
         if (place.widget === 'world') return [{ ...place, dx: 0.37, dy: 0 }, place];
-        if (place.widget === 'goal') return [{ ...place, dx: 0.22 }, place];
+        if (place.widget === 'goal') return [{ ...place, dx: 0.2 }, place];
+        if (place.widget === 'feed' && place.anchor === 'top-left') return [{ ...place, dx: 0.27 }, place];
         return [place];
       }),
     } satisfies HudLayout,

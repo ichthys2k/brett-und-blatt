@@ -60,7 +60,9 @@ const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools')
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
 const ConsoleEchazwerk = lazy(() => import('./echazwerk/ConsoleEchazwerk').then((m) => ({ default: m.ConsoleEchazwerk })));
+const DigWorld = lazy(() => import('./graben/DigWorld').then((m) => ({ default: m.DigWorld })));
 const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) => ({ default: m.EchazwerkWelt })));
+const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
 const ConsoleAbbauProbe = lazy(() => import('./abbauProbe/ConsoleAbbauProbe').then((m) => ({ default: m.ConsoleAbbauProbe })));
 const ConsoleFabrikMeasure = lazy(() => import('./fabrikMessung/ConsoleFabrikMeasure').then((m) => ({ default: m.ConsoleFabrikMeasure })));
 const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
@@ -104,6 +106,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <Gallery />;
     case 'abbauProbe':
       return later(<ConsoleAbbauProbe />);
+    case 'dig':
+      return later(<ConsoleDig />);
     case 'fabrikMessung':
       return later(<ConsoleFabrikMeasure />);
     case 'echazwerk':
@@ -141,6 +145,7 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'world':
       if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
+      if (route.graben && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld />);
       return later(
         route.worldId === LOBBY_WORLD_ID && !route.code ? (
           <StadtEinstieg ziel={route.ziel} allein={route.allein === true} forceFallback={route.fallback === true}>

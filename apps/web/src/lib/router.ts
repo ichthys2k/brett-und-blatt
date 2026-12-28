@@ -83,6 +83,8 @@ export type Route =
   | { name: 'fabrikMessung' }
   /** Handy-Probe zum Abbauen (#2577, A1 des Masterplans), unverlinkt über #/abbau-probe. */
   | { name: 'abbauProbe' }
+  /** Graben von Hand auf der Probewiese (#2577, D1), unverlinkt über #/graben. */
+  | { name: 'dig' }
   /** Echazwerk (#2577): freie Fabrik unter #/echazwerk, die gelisteten Spielstufen unter `?stufe=1`. */
   | { name: 'echazwerk'; /** Erste Spielstufe (`?stufe=1`) statt der Vorführfabrik. */ stufe?: true }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
@@ -114,7 +116,7 @@ export type Route =
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Echazwerk zu Fuß (`?echazwerk=1`, #2577), nur in der Stadt allein. */ echazwerk?: true; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Echazwerk zu Fuß (`?echazwerk=1`, #2577), nur in der Stadt allein. */ echazwerk?: true; /** Graben am Probegebiet (`?graben=1`, #2577), nur in der Stadt allein. */ graben?: true; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -224,6 +226,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'fabrik-messung') return { name: 'fabrikMessung' };
   if (parts[0] === 'abbau-probe') return { name: 'abbauProbe' };
+  if (parts[0] === 'graben') return { name: 'dig' };
   if (parts[0] === 'echazwerk') return { name: 'echazwerk', ...(params.stufe === '1' ? { stufe: true as const } : {}) };
   if (parts[0] === 'kulissen') return { name: parts[1] === 'bauen' ? 'backdropBuild' : 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
@@ -276,6 +279,7 @@ export function parseRoute(hash: string): Route {
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
       ...(params.allein === '1' ? { allein: true as const } : {}),
       ...(params.echazwerk === '1' && !parts[2] ? { echazwerk: true as const } : {}),
+      ...(params.graben === '1' && !parts[2] ? { graben: true as const } : {}),
       ...(params.spielart ? { mode: params.spielart.slice(0, 40) } : {}),
       ...(params.karte && /^[a-z0-9-]{1,40}$/.test(params.karte) ? { karte: params.karte } : {}),
       ...(params.ziel && /^[a-z0-9-]{1,40}$/.test(params.ziel) ? { ziel: params.ziel } : {}),
@@ -393,6 +397,7 @@ export const paths = {
   fabrikMeasure: '#/fabrik-messung',
   /** Handy-Probe zum Abbauen (#2577). */
   abbauProbe: '#/abbau-probe',
+  dig: '#/graben',
   /** Echazwerk (#2577, A1): Bauansicht und der Weg zu Fuß durch die Stadt, allein und nur mit diesem Link. */
   echazwerk: '#/echazwerk',
   echazwerkStufe: '#/echazwerk?stufe=1',

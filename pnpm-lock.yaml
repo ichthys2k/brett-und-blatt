@@ -531,6 +531,12 @@ importers:
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../packages/figur3d
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../../packages/gelaende
+      '@brett-und-blatt/graben':
+        specifier: workspace:*
+        version: link:../../packages/graben
       '@brett-und-blatt/hof':
         specifier: workspace:*
         version: link:../../packages/hof
@@ -977,6 +983,12 @@ importers:
         version: 6.0.1
 
   packages/fabrik:
+    dependencies:
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
+
+  packages/farmen:
     dependencies:
       '@brett-und-blatt/gelaende':
         specifier: workspace:*
@@ -2093,6 +2105,18 @@ importers:
 
   packages/gelaende: {}
 
+  packages/graben:
+    dependencies:
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
+      '@brett-und-blatt/hud':
+        specifier: workspace:*
+        version: link:../hud
+      '@brett-und-blatt/werkort':
+        specifier: workspace:*
+        version: link:../werkort
+
   packages/hof: {}
 
   packages/hud:
@@ -2567,6 +2591,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../../fabrik
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../figur3d
@@ -2576,6 +2603,12 @@ importers:
       '@brett-und-blatt/game-turnip-patch':
         specifier: workspace:*
         version: link:../../games/turnip-patch
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../../gelaende
+      '@brett-und-blatt/graben':
+        specifier: workspace:*
+        version: link:../../graben
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
@@ -2597,6 +2630,9 @@ importers:
       '@brett-und-blatt/weltbau':
         specifier: workspace:*
         version: link:../../weltbau
+      '@brett-und-blatt/werkort':
+        specifier: workspace:*
+        version: link:../../werkort
       '@brett-und-blatt/world-dorf':
         specifier: workspace:*
         version: link:../dorf

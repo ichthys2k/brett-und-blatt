@@ -219,6 +219,7 @@ export { ModalFocusManager, topModal } from './input/ModalFocus';
 export { isCloseLabel, pickModalEntry } from './input/modalFocus';
 export { VirtualKeyboard } from './input/VirtualKeyboard';
 export { SoftCursor } from './input/SoftCursor';
+export { PAD_POINTER_ATTR, padPointerActive } from './input/padPointer';
 export { MoveCarouselBar, type MoveCarouselBarProps } from './input/MoveCarouselBar';
 
 export * from './konsole';

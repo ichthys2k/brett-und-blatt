@@ -252,6 +252,8 @@
   "abbau-schlag-sand-c": { "file": "abbau_schlag_sand_3.mp3", "gain": 0.65 },
   "abbau-schlag-stein-b": { "file": "abbau_schlag_stein_2.mp3", "gain": 0.65 },
   "abbau-schlag-stein-c": { "file": "abbau_schlag_stein_3.mp3", "gain": 0.65 },
+  "aufbau-graben": { "file": "aufbau_graben.mp3", "end": 1.04, "gain": 0.8 },
+  "aufbau-rutschen": { "file": "aufbau_rutschen.mp3", "end": 2.04, "gain": 0.8 },
   "block-setzen": { "file": "block_setzen.mp3", "end": 0.8, "gain": 0.8 },
   "basteln-fertig": { "file": "basteln_fertig.mp3", "end": 1.5, "gain": 0.8 },
   "tuer-auf": { "file": "tuer_auf.mp3", "end": 1.2, "gain": 0.8 },
@@ -318,5 +320,15 @@
   "schlitten-landung": { "file": "schlitten_landung.mp3", "gain": 0.8 },
   "schlitten-stern": { "file": "schlitten_stern.mp3", "gain": 0.6 },
   "schlitten-ziel": { "file": "schlitten_ziel.mp3", "gain": 0.8 },
-  "schlitten-gondel": { "file": "schlitten_gondel.mp3", "gain": 0.6 }
+  "schlitten-gondel": { "file": "schlitten_gondel.mp3", "gain": 0.6 },
+  "gondel-glocke": { "file": "gondel_glocke.mp3", "gain": 0.7 },
+  "gondel-tuer": { "file": "gondel_tuer.mp3", "gain": 0.7 },
+  "gondel-rollen": { "file": "gondel_rollen.mp3", "gain": 0.6 },
+  "gondel-ankunft": { "file": "gondel_ankunft.mp3", "gain": 0.8 },
+  "drache-ruf": { "file": "drache_ruf.mp3", "gain": 0.9 },
+  "drache-ueberflug": { "file": "drache_ueberflug.mp3", "gain": 0.9 },
+  "drache-landung": { "file": "drache_landung.mp3", "gain": 0.9 },
+  "drache-feuer": { "file": "drache_feuer.mp3", "gain": 0.9 },
+  "drache-aufsprung": { "file": "drache_aufsprung.mp3", "gain": 0.8 },
+  "drache-fluegel": { "file": "drache_fluegel.mp3", "gain": 0.5 }
 }

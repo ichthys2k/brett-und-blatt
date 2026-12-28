@@ -7,7 +7,7 @@ import type { Frame, FrameEnv, SceneRefs } from './types';
 
 /** Liest die Eingaben, dreht Blick und VR-Lage und legt die Eingabe für die Physik fest. */
 export function readInput(env: FrameEnv, refs: SceneRefs, dtRaw: number, xrFrame: unknown): Frame {
-  const { overlayRef, useKey, manager, vr, greif, mitmachen, golf, schlitten, drache, plaetze, gl } = env;
+  const { overlayRef, useKey, manager, vr, greif, mitmachen, golf, schlitten, drache, plaetze, graben, gl } = env;
   const { state, fangAm, physikRef, eingabeRef, sprungLatch, aktionLatch, vorigesPhys } = refs;
   const dt = Math.min(dtRaw, 0.05);
   const s = state.current;
@@ -23,8 +23,9 @@ export function readInput(env: FrameEnv, refs: SceneRefs, dtRaw: number, xrFrame
   const rodelt = schlitten.lageRef.current.aktiv;
   const gondelt = schlitten.lageRef.current.gondel !== null;
   const ritt = drache.ref.current.d;
-  if (ritt) manager.stopAutoRun();
-  const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt || gondelt || ritt !== null;
+  const ankunft = drache.ankunftRef.current;
+  if (ritt || ankunft) manager.stopAutoRun();
+  const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt || gondelt || ritt !== null || ankunft !== null;
   // Minigolf: Am Ball zielen und schlagen die Eingaben, die Figur geht von selbst mit.
   const golfApi = golf.apiRef.current;
   const amBall = golfApi.aktiv && !flug && !fahrt;
@@ -52,7 +53,7 @@ export function readInput(env: FrameEnv, refs: SceneRefs, dtRaw: number, xrFrame
   // VR: Der Abzug, der eben noch eine Tafel bedient hat, reicht nicht in die Welt durch.
   const abzug = [...(xrSession?.inputSources ?? [])].some((q) => q.handedness === 'right' && q.gamepad?.buttons[0]?.pressed);
   if (vr.triggerSperre.current) vr.triggerSperre.current = abzug;
-  else if (!overlayRef.current && !amBall && !ritt && smp.input.primaryPressed && !((flug || fahrt) && xrSession !== null) && !((flug || fahrt) && document.pointerLockElement) && (xrSession !== null || performance.now() - fangAm.current > 350)) useKey.current?.();
+  else if (!overlayRef.current && !amBall && !ritt && !ankunft && !graben?.active && smp.input.primaryPressed && !((flug || fahrt) && xrSession !== null) && !((flug || fahrt) && document.pointerLockElement) && (xrSession !== null || performance.now() - fangAm.current > 350)) useKey.current?.();
   s.yaw += smp.input.lookDelta[0];
   s.pitch = clampElevation(s.pitch - smp.input.lookDelta[1]);
   // VR: „vorwärts“ folgt dem Kopf; die Lage des Kopfes über den Füßen setzt `vr.walk.end` nach der Bewegung.
@@ -100,7 +101,7 @@ export function readInput(env: FrameEnv, refs: SceneRefs, dtRaw: number, xrFrame
     climbAxis: offen || amBall ? 0 : physikRef.current && isInWater(physikRef.current) ? (duckt ? -1 : 0) : smp.input.move[1],
   };
   return {
-    dt, xrFrame: xrFrame as XRFrame | undefined, s, smp, xrSession, flug, fahrt, rodelt, gondelt, ritt, offen, golfApi, amBall, gang, len, steuer, sprint, gleitet,
+    dt, xrFrame: xrFrame as XRFrame | undefined, s, smp, xrSession, flug, fahrt, rodelt, gondelt, ritt, ankunft, offen, golfApi, amBall, gang, len, steuer, sprint, gleitet,
     phys: null, hier: null, gelandet: false, clip: 'stehen', vx: 0, vy: 0, vz: 0, grounded: true, sitz: null, dort: null,
   };
 }

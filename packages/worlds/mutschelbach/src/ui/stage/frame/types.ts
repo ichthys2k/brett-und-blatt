@@ -93,7 +93,7 @@ export interface FrameEnv
     | 'welt' | 'transportRef' | 'remotes' | 'poseRefs' | 'onNear' | 'onDistrict' | 'onMusikOrt' | 'onWasser' | 'onUnterWasser'
     | 'overlayRef' | 'useKey' | 'zoomRef' | 'onSound' | 'manager' | 'sozial' | 'onMap' | 'vr' | 'onBank' | 'sitzRef'
     | 'onAufstehen' | 'blickRef' | 'onBlickEnde' | 'onMeldung' | 'onAuenOrt' | 'onTor' | 'greif' | 'mitmachen' | 'golf'
-    | 'turm' | 'see' | 'schlitten' | 'drache' | 'feld'
+    | 'turm' | 'see' | 'schlitten' | 'drache' | 'feld' | 'graben'
   > {
   orte: SceneProps['geschichten']['orte'];
   onStelle: SceneProps['geschichten']['onStelle'];
@@ -129,6 +129,7 @@ export interface Frame {
   rodelt: boolean;
   gondelt: boolean;
   ritt: SceneProps['drache']['ref']['current']['d'];
+  ankunft: SceneProps['drache']['ankunftRef']['current'];
   offen: boolean;
   golfApi: GolfApi;
   amBall: boolean;

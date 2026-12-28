@@ -20,6 +20,7 @@ import type { Marke } from '../../karte/ansicht';
 import type { Flug, Horst } from '../../greifen';
 import type { DracheSzene } from '../useDrache';
 import type { Sitzplatz } from '../../sitzen';
+import type { DracheKlang } from '../useDracheKlang';
 import type { SchlittenKlang, SchlittenSchleife } from '../useSchlittenKlang';
 import type { AuenOrtId } from '../../auenOrte';
 import type { BootsRunde, Fahrt } from '../../boot';
@@ -40,6 +41,8 @@ import type { AuftragsBau, Lage } from '../../auftraege';
 import type { FestBild } from '../FestSchmuck';
 import type { Stelle } from '../../geschichtsort';
 import type { Welt } from '../../welt';
+import type { DigBinding } from '../../graben';
+import type { DigSceneProps } from './DigLayer';
 import type { VrSagenAnsicht } from '../../vr';
 
 /** Ein Tor in Reichweite: wohin „Benutzen“ führt. */
@@ -158,11 +161,11 @@ export interface MutschelbachWorldViewProps {
   onMinispiel?: (laeuft: boolean) => void;
   onBack: () => void;
   /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang, opts?: { volume?: number }) => void;
+  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang | DracheKlang, opts?: { volume?: number }) => void;
   /** Dauerklänge (Kufen, Fahrtwind, Gondel): Lautstärke 0 beendet. */
-  onSoundLoop?: (name: SchlittenSchleife, volume: number) => void;
+  onSoundLoop?: (name: SchlittenSchleife | 'drache-fluegel', volume: number) => void;
   /** Klänge vorab laden, damit der erste nicht zu spät kommt. */
-  onSoundPreload?: (names: (SchlittenKlang | SchlittenSchleife)[]) => void;
+  onSoundPreload?: (names: (SchlittenKlang | SchlittenSchleife | DracheKlang | 'drache-fluegel')[]) => void;
   /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   /** Turmbau zu mehreren (nur mit Spieleserver); ohne gibt es am Turmplatz nur die Runde gegen Bots. */
   turmOnline?: TurmOnline | undefined;
@@ -198,6 +201,8 @@ export interface MutschelbachWorldViewProps {
   onStauseeFlach?: (() => void) | undefined;
   /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
   overlayOpen?: boolean;
+  /** Graben am Probegebiet (#2577, D1); fehlt es, ist nirgends etwas zu graben. */
+  graben?: DigBinding;
   /** Leuteband (Party, Raum, Stumm/Ausblenden/Melden) aus der Web-App. */
   people?: PeopleBandProps;
   /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
@@ -240,6 +245,7 @@ export interface FigureState {
 }
 
 export interface SceneProps {
+  graben: DigSceneProps | null;
   onLadeschritt?: MutschelbachWorldViewProps['onLadeschritt'];
   werkInhalt?: ReactNode;
   werkBlocker?: readonly Blocker[] | undefined;

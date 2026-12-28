@@ -150,6 +150,8 @@ export function InputProvider({
     if (typeof window === 'undefined') return;
 
     const onPointer = (e: PointerEvent) => {
+      // Klicks des Controller-Zeigers sind keine Maus: sonst beendete er sich beim ersten A selbst.
+      if (e.isTrusted === false) return;
       if ((e.target as HTMLElement | null)?.closest?.('.bub-prompt-bar')) {
         return;
       }
@@ -226,7 +228,7 @@ export function InputProvider({
         }
 
         // Direkte Listener für Echtzeitspiele (C8)
-        if (directListenersRef.current.size > 0) {
+        if (directListenersRef.current.size > 0 && !cursorActiveRef.current) {
           const sample: DirectGamepadSample = {
             padIndex: pad.index,
             leftStick: raw.leftStick,
@@ -246,7 +248,7 @@ export function InputProvider({
         }
         const fired = tracker.step(raw.activeIntents, now);
         for (const intent of fired) {
-          if (cursorActiveRef.current && intent !== 'toggleCursor' && intent !== 'cancel') continue;
+          if (cursorActiveRef.current && intent !== 'toggleCursor' && intent !== 'cancel' && intent !== 'menu') continue;
           emitIntent(intent, 'gamepad');
         }
       }

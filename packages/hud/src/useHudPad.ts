@@ -1,4 +1,4 @@
-import { useWorldIntentGuard } from '@brett-und-blatt/ui';
+import { useWorldIntentGuard, padPointerActive } from '@brett-und-blatt/ui';
 import { useEffect, useRef } from 'react';
 import { PAD_INPUTS, bindingsFor, type ActionId, type HudSpec } from './light';
 
@@ -46,7 +46,7 @@ export function useHudPad({ spec, mode, onAction, enabled = true }: HudPadOption
         return Boolean(b && (b.pressed || b.value > 0.5));
       });
       const cur = latest.current;
-      if (cur.enabled && !modalOpen()) {
+      if (cur.enabled && !modalOpen() && !padPointerActive()) {
         const actions = new Map(cur.spec.actions.map((a) => [a.id, a]));
         const bindings = bindingsFor(cur.spec, cur.mode, 'gamepad');
         now.forEach((down, i) => {

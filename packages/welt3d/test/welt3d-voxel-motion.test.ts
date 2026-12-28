@@ -16,6 +16,7 @@ import {
   type VoxelBlockQuery,
   stepVoxelMotion,
   stepVoxelMotionFrame,
+  stepLiftOffset,
   type VoxelCharacterState,
   type VoxelMotionInput,
 } from '@brett-und-blatt/welt3d/light';
@@ -197,6 +198,36 @@ describe('Voxel-Bewegung mit festem Schritt (Welten M7)', () => {
     expect(s.pos[2]).toBeLessThan(0.95);
   });
 
+  const mauer = world((x, y, z) => (z === 0 && y >= 1 && y <= 2 ? BLOCK_STONE : BLOCK_AIR));
+  const forward: VoxelMotionInput = { ...idle, move: [0, 1] };
+
+  it('Kante: ohne Sprung wird nie gegriffen, auch nicht beim Fallen an der Wand', () => {
+    const { trace } = run(createVoxelCharacterState([3.5, 2.6, 1.3]), 90, () => forward, mauer);
+    expect(trace.some((t) => t.motion?.ledge?.mode === 'hang')).toBe(false);
+  });
+
+  it('Kante: ohne weiter zur Wand zu steuern bleibt die Figur hängen', () => {
+    let hung = false;
+    const { s } = run(
+      settle([3.5, 1, 1.3], mauer),
+      200,
+      (i, state) => {
+        hung ||= state.motion?.ledge?.mode === 'hang';
+        return { ...idle, move: hung ? [0, 0] : [0, 1], jumpPressed: i === 0, jumpHeld: i < 25 };
+      },
+      mauer,
+    );
+    expect(s.motion?.ledge?.mode).toBe('hang');
+  });
+
+  it('Kante: ein einzelner Block wird nicht gegriffen', () => {
+    const block = world((x, y, z) => (z === 0 && y === 1 ? BLOCK_STONE : BLOCK_AIR));
+    for (const z of [1.3, 1.6, 2, 2.6]) {
+      const { trace } = run(settle([3.5, 1, z], block), 90, (i) => ({ ...forward, jumpPressed: i === 0, jumpHeld: i < 25 }), block);
+      expect(trace.some((t) => (t.motion?.ledge?.mode ?? 'none') !== 'none')).toBe(false);
+    }
+  });
+
   it('Wandsprung: an einer hohen Wand springt die Figur ab, Wand zählt als Kontakt', () => {
     const gb = world((x, y) => (x === 4 && y >= 1 && y <= 12 ? BLOCK_STONE : BLOCK_AIR));
     let s = settle([3.7, 1, 0.5], gb);
@@ -350,6 +381,21 @@ describe('Stufensteigen (Wunsch Cornelius 18.12.2026)', () => {
     const start = settle([0.5, 1, 0.5], gb);
     const { s } = run(start, 120, () => east, gb);
     expect(s.pos[0]).toBeLessThan(3);
+  });
+
+  it('die Darstellung steigt gleitend: kein Höhensprung zwischen zwei Schritten', () => {
+    const gb = world(step);
+    let prev = settle([0.5, 1, 0.5], gb);
+    let lift = 0;
+    const shown = [prev.pos[1]];
+    for (let i = 0; i < 120; i += 1) {
+      const next = stepVoxelMotion(prev, east, 0, DT, gb).state;
+      lift = stepLiftOffset(lift, prev, next, DT);
+      shown.push(next.pos[1] + lift);
+      prev = next;
+    }
+    expect(Math.max(...shown.slice(1).map((y, i) => y - shown[i]!))).toBeLessThan(0.15);
+    expect(shown.at(-1)).toBeCloseTo(2, 2);
   });
 
   it('stepUp: 0 schaltet es ab', () => {
