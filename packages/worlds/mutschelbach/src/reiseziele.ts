@@ -1,6 +1,6 @@
-import { amBerg } from './geografie';
+import { LANDSCHAFTSORTE, type LandschaftsOrt } from './geo/reiseziele';
 import { standHoehe } from './bruecke';
-import { LAGEN, toWelt, type LandId } from './lage';
+import { LAGEN, toWelt } from './lage';
 import { LANDSCHAFTEN } from './landschaften';
 import { ORTSCHAFTEN } from './ortschaften';
 import { baueNebenTore, nebenweltAn, type NebenTor, type NebenweltId } from './nebenwelt/index';
@@ -42,8 +42,9 @@ const FARBEN: Record<string, string> = {
   wueste: '#e09a55',
 };
 
-const landschaft = (id: string, blatt: ZielBlatt, blick: readonly [number, number], plaetze: Landziel['plaetze'], land?: LandId): Landziel => {
+const landschaft = (id: keyof typeof LANDSCHAFTSORTE, blatt: ZielBlatt): Landziel => {
   // Angaben eines fernen Landes sind lokal (`lage.ts`).
+  const { blick, plaetze, land }: LandschaftsOrt = LANDSCHAFTSORTE[id];
   const welt = (p: readonly [number, number]) => (land ? toWelt(LAGEN[land], p[0], p[1]) : p);
   return { id, name: LANDSCHAFTEN.find((l) => l.id === id)!.name, farbe: FARBEN[id]!, blatt, plaetze: plaetze.map(welt), blick: welt(blick) };
 };
@@ -62,24 +63,24 @@ const ORTSZIELE: readonly Landziel[] = ORTSCHAFTEN.map((o) => ({
 export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   ...ORTSZIELE,
   // Beim Brückenhaus.
-  landschaft('echaz-auen', 'umland', [-18, 250], [[-10, 236], [10, 240], [-30, 224]]),
+  landschaft('echaz-auen', 'umland'),
   // Bei der alten Buche.
-  landschaft('buchenwald', 'umland', [-232, -176], [[-222, -170], [-240, -164], [-196, -146]]),
+  landschaft('buchenwald', 'umland'),
   // Vor der warmen Platte.
-  landschaft('sonnensteine', 'umland', [-232, 128], [[-224, 136], [-214, 130], [-236, 142]]),
+  landschaft('sonnensteine', 'umland'),
   // Beim Vesperplatz.
-  landschaft('streuobstwiese', 'umland', [140, 76], [[132, 80], [112, 84], [148, 72]]),
+  landschaft('streuobstwiese', 'umland'),
   // Am Fuß des Bergs beim Schild.
-  landschaft('achalm', 'umland', amBerg(0, 0), [amBerg(-40, -128), amBerg(-18, -124), amBerg(-56, -124)]),
+  landschaft('achalm', 'umland'),
   // Ferne: ein Platz je Land.
-  landschaft('albpass', 'fern', [-200, 1780], [[-192, 1612]], 'savanne'),
-  landschaft('savanne', 'fern', [-168, 2112], [[-178, 2118]], 'savanne'),
+  landschaft('albpass', 'fern'),
+  landschaft('savanne', 'fern'),
   // Beim Rastplatz oberhalb der Westschlucht, Blick in die Berge.
-  landschaft('bambusberge', 'bambus', [-920, 2370], [[-852, 2420]], 'bambus'),
+  landschaft('bambusberge', 'bambus'),
   // Am Forscherlager, Blick zur ersten Hängebrücke.
-  landschaft('regenwald', 'regenwald', [616, 2420], [[524, 2416]], 'regen'),
+  landschaft('regenwald', 'regenwald'),
   // Vor dem Westtor der Karawanserei, Blick in den Hof.
-  landschaft('wueste', 'wueste', [1482, 2500], [[1448, 2498]], 'wueste'),
+  landschaft('wueste', 'wueste'),
 ];
 
 const TORE: Record<NebenweltId, { name: string; farbe: string }> = {
