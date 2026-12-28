@@ -37,12 +37,13 @@ export interface QuestDeed {
   count: number;
 }
 
-/** `dug` und `dumped` zählen jeden Stoff, `dug:clay` nur diesen; ebenso `felled:spruce`, `planted:beech` `crafted:stone-axe`, `built:oven` und
- * `smelted:iron`. */
+/** Je Tat nur der genaue Name wie `dug:clay`, `felled:spruce`, `crafted:stone-axe`, `built:oven` oder `smelted:iron`: ein Quest-Ziel `dug`
+ * passt schon auf `dug:clay` (`goalMatches`), der kurze Name daneben zählte doppelt. */
 export function questDeeds(deeds: readonly Deed[]): QuestDeed[] {
   const counts = new Map<string, number>();
   const add = (kind: string, detail: string, count: number) => {
-    if (count > 0) for (const name of [kind, `${kind}:${detail}`]) counts.set(name, (counts.get(name) ?? 0) + count);
+    const name = `${kind}:${detail}`;
+    if (count > 0) counts.set(name, (counts.get(name) ?? 0) + count);
   };
   for (const deed of deeds) {
     if (deed.kind === 'dug' || deed.kind === 'dumped') add(deed.kind, materialOf(deed.material).key, deed.wares);

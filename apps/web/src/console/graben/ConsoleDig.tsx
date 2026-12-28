@@ -1,4 +1,4 @@
-import { FARM_TOOLS, REFUSAL_TEXT, farmSummary, findFarms, type StrokeRefusal } from '@brett-und-blatt/farmen';
+import { CROPS, FARM_TOOLS, REFUSAL_TEXT, TEND_TEXT, farmSummary, findFarms, nextStageAt, plotSummary, type CropKind, type StrokeRefusal, type TendRefusal } from '@brett-und-blatt/farmen';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { MATERIALS, type MaterialId } from '@brett-und-blatt/gelaende';
 import { DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
@@ -14,7 +14,7 @@ import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
 import { MEADOW, PROBE_ID } from './meadow';
-import { HOF_HUD, PROBE_HOTBAR, PROBE_HUD } from './probeHud';
+import { HOF_HUDS, PROBE_HOTBAR, PROBE_HUD } from './probeHud';
 import { keyOf, useDigging } from './useDigging';
 import { FARM_AREA, useFarm } from './useFarm';
 import './graben.css';
@@ -25,6 +25,10 @@ import './graben.css';
  */
 
 const DigStage = lazy(() => import('./DigStage'));
+/** Die Hacke liegt auf dem letzten Platz. */
+const HOE_SLOT = MATERIALS.length + FARM_TOOLS.findIndex((t) => t.piece === 'field');
+const SEEDS = Object.keys(CROPS) as CropKind[];
+const nextSeed = (now: CropKind, delta: -1 | 1): CropKind => SEEDS[(SEEDS.indexOf(now) + delta + SEEDS.length) % SEEDS.length]!;
 
 const colorOf = (material: MaterialId): number => Number.parseInt(MATERIAL_COLORS[keyOf(material)]!.slice(1), 16);
 
@@ -36,7 +40,10 @@ export function ConsoleDig() {
   const [tool, setTool] = useState<number | null>(null);
   const farm = useFarm();
   const piece = tool === null ? null : FARM_TOOLS[tool]!.piece;
-  const hud = piece ? HOF_HUD : PROBE_HUD;
+  const [seed, setSeed] = useState<CropKind>('grain');
+  const seedRef = useRef(seed);
+  seedRef.current = seed;
+  const hud = piece ? HOF_HUDS[seed] : PROBE_HUD;
   const mode = DIG_MODE.id;
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -62,37 +69,62 @@ export function ConsoleDig() {
   const slot = tool === null ? slotOf(chosen) : MATERIALS.length + tool;
   const slotRef = useRef(slot);
   slotRef.current = slot;
-  const choose = useCallback((index: number) => {
+  const select = useCallback((index: number) => {
     if (index < MATERIALS.length) chooseMaterial(index);
-    if (index < MATERIALS.length + FARM_TOOLS.length) setTool(index < MATERIALS.length ? null : index - MATERIALS.length);
+    setTool(index < MATERIALS.length ? null : index - MATERIALS.length);
   }, [chooseMaterial]);
+  /** Ziffer oder Antippen: Die schon gewählte Hacke wechselt die Saat. */
+  const choose = useCallback((index: number) => {
+    if (index >= MATERIALS.length + FARM_TOOLS.length) return;
+    if (index === HOE_SLOT && slotRef.current === HOE_SLOT) setSeed(nextSeed(seedRef.current, 1));
+    else select(index);
+  }, [select]);
+  /** LB/RB läuft durch alle Plätze und bei der Hacke durch jede Saat. */
   const step = useCallback((delta: -1 | 1) => {
     const count = MATERIALS.length + FARM_TOOLS.length;
-    choose((slotRef.current + delta + count) % count);
-  }, [choose]);
-  const onRefusal = useCallback((refusal: StrokeRefusal | 'far') => push(refusal === 'far' ? 'Das ist zu weit weg. Geh näher heran.' : REFUSAL_TEXT[refusal], 'warning'), [push]);
+    const slot = slotRef.current;
+    const end = delta > 0 ? SEEDS.length - 1 : 0;
+    if (slot === HOE_SLOT && SEEDS.indexOf(seedRef.current) !== end) return setSeed(nextSeed(seedRef.current, delta));
+    const next = (slot + delta + count) % count;
+    if (next === HOE_SLOT) setSeed(SEEDS[delta > 0 ? 0 : SEEDS.length - 1]!);
+    select(next);
+  }, [select]);
+  const onRefusal = useCallback((refusal: StrokeRefusal | TendRefusal | 'far') => push(
+    refusal === 'far' ? 'Das ist zu weit weg. Geh näher heran.' : refusal === 'unusable' ? TEND_TEXT[refusal] : REFUSAL_TEXT[refusal], 'warning'), [push]);
   const dry = useMemo(() => (work ? { field: work, waterCm: -5000 } : null), [work]);
   const summary = useMemo(() => (dry ? farmSummary(findFarms(farm.cells, FARM_AREA, dry)) : null), [farm.cells, dry]);
   useEffect(() => pin('hof', summary ? { text: summary, tone: 'info' } : null), [summary, pin]);
+  /** Steht weiter, sobald etwas gewachsen ist. */
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    const at = nextStageAt(farm.plot, Date.now());
+    if (at === null) return undefined;
+    const timer = window.setTimeout(() => setClock(Date.now()), at - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [farm.plot, clock]);
+  const harvest = plotSummary(farm.plot, Math.max(clock, Date.now()));
+  useEffect(() => pin('ernte', harvest ? { text: harvest, tone: 'info' } : null), [harvest, pin]);
+  const sowing = piece === 'field';
+  useEffect(() => pin('saat', sowing ? { text: `Hacke sät ${CROPS[seed]}. Noch einmal wählen: ${CROPS[nextSeed(seed, 1)]}.`, tone: 'info' } : null), [sowing, seed, pin]);
   const noAction = () => undefined;
   useHudKeys({ spec: hud, mode, onSlot: choose, onAction: noAction, enabled: !paused });
   useHudPad({ spec: hud, mode, onAction: noAction, enabled: !paused });
-  const slots = useMemo(() => resolveHotbar(PROBE_HOTBAR, bag ? { beutel: bagContainer(bag, PROBE_ID) } : {}, DIG_ITEMS, PROBE_HUD.actions), [bag]);
+  const slots = useMemo(() => resolveHotbar(PROBE_HOTBAR, bag ? { beutel: bagContainer(bag, PROBE_ID) } : {}, DIG_ITEMS, HOF_HUDS[seed].actions), [bag, seed]);
   const graphics = useGrafikMenue();
 
   const askRestart = async () => {
     setAsking(true);
-    const yes = await askConfirm({ title: 'Neu anfangen?', text: 'Grube, Beutel, Zäune und Äcker dieser Probe werden geleert.', action: 'Neu anfangen', danger: true });
+    const yes = await askConfirm({ title: 'Neu anfangen?', text: 'Grube, Beutel, Zäune, Äcker und Hofstapel dieser Probe werden geleert.', action: 'Neu anfangen', danger: true });
     setAsking(false);
     if (!yes) return;
-    farm.change({});
+    farm.restart();
     restart();
   };
   const screen = immersionMenuItems(vm, 'Umsehen mit der Maus, Mausrad zoomt');
   const sections: WorldMenuSection[] = [
     ...(screen.length > 0 ? [{ id: 'bildschirm', items: screen }] : []),
     { id: 'world', title: 'Grafik', items: graphics },
-    { id: 'restart', items: [{ id: 'neu', label: 'Neu anfangen', hint: 'Leert Grube, Beutel, Zäune und Äcker', danger: true, onSelect: () => void askRestart() }] },
+    { id: 'restart', items: [{ id: 'neu', label: 'Neu anfangen', hint: 'Leert Grube, Beutel, Zäune, Äcker und Hofstapel', danger: true, onSelect: () => void askRestart() }] },
   ];
 
   if (!webgl) {
@@ -115,8 +147,11 @@ export function ConsoleDig() {
               figure={figure}
               chosen={chosen}
               piece={piece}
+              seed={seed}
               farm={farm.current}
               onFarm={farm.change}
+              plot={farm.currentPlot}
+              onPlot={farm.changePlot}
               onRefusal={onRefusal}
               paused={paused}
               touch={touch}

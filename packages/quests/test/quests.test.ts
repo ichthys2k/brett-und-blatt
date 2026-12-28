@@ -90,6 +90,15 @@ describe('goalMatches', () => {
 });
 
 describe('applyQuestEvent', () => {
+  it('zählt mehrere gleiche Taten einer Welt auf einmal, höchstens bis zum Ziel', () => {
+    const defs = [quest({ id: 'q', goals: [{ id: 'g', match: { kind: 'worldEvent', worldId: 'w', name: 'dug' }, target: 10, text: 'Grabe 10' }] })];
+    const dug = (count?: number): QuestEvent => ({ kind: 'worldEvent', at: T, worldId: 'w', name: 'dug:clay', ...(count === undefined ? {} : { count }) });
+    let s = applyQuestEvent(emptyQuestState(), defs, dug(4)).state;
+    for (const odd of [undefined, 0, -3, 1.5, Number.NaN]) s = applyQuestEvent(s, defs, dug(odd)).state;
+    expect(s.progress.q?.g?.n).toBe(9);
+    expect(applyQuestEvent(s, defs, dug(50)).completed).toEqual(['q']);
+  });
+
   it('zählt, schließt ab, und der Abschluss bleibt', () => {
     const defs = [quest({ id: 'q' })];
     let s = emptyQuestState();

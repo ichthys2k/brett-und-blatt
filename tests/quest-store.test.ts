@@ -19,7 +19,7 @@ vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined
 vi.mock('../apps/web/src/lib/chronikStore', () => ({ rememberReplay: () => undefined }));
 
 const { rowsFor, saveRows } = await import('../apps/web/src/lib/passRecorder');
-const { QUESTS_KEY, countWorldEvent, loadQuests, setQuestsHidden, takeCompletedQuests } = await import('../apps/web/src/lib/questStore');
+const { QUESTS_KEY, countWorldEvent, countWorldEvents, loadQuests, setQuestsHidden, takeCompletedQuests } = await import('../apps/web/src/lib/questStore');
 const { registerQuestSource, activeQuestDefs } = await import('../apps/web/src/lib/questCatalog');
 const { createPassBook, SCOPED_KEYS } = await import('../apps/web/src/lib/passes');
 const { sanitizeQuestState } = await import('../packages/quests/src');
@@ -40,6 +40,8 @@ const anyGame: QuestDef = {
   goals: [{ id: 'g1', text: 'Spiele 1 Partie', match: { kind: 'gameFinished' }, target: 1 }],
 };
 registerQuestSource(() => [winThree, anyGame]);
+let digging: QuestDef[] = [];
+registerQuestSource(() => digging);
 
 // Die eingebauten Quests (Q2.1) zählen mit; diese Tests prüfen nur die eigenen Test-Quests.
 const ownCompleted = () => takeCompletedQuests().filter((id) => id.startsWith('test:'));
@@ -54,6 +56,20 @@ describe('Quest-Stand je Pass (#1650)', () => {
   beforeEach(() => {
     data.clear();
     takeCompletedQuests();
+  });
+
+  it('Welten melden viele Taten auf einmal: nur wenn eine Quest darauf wartet, und nichts doppelt', () => {
+    const deeds = [{ name: 'dug:clay', count: 3 }, { name: 'dug:soil', count: 2 }];
+    expect(countWorldEvents('mutschelbach', deeds)).toEqual([]);
+    expect(data.has(QUESTS_KEY)).toBe(false);
+    const goal = (id: string, name: string, target: number) => ({ id, text: 'Grabe', match: { kind: 'worldEvent' as const, worldId: 'mutschelbach', name }, target });
+    digging = [{ id: 'test:graben', title: 'Graben', text: 'Grabe.', source: 'builtin', goals: [goal('alles', 'dug', 6), goal('lehm', 'dug:clay', 4)] }];
+    countWorldEvents('kloetzchenland', deeds);
+    expect(data.has(QUESTS_KEY)).toBe(false);
+    countWorldEvents('mutschelbach', deeds);
+    expect(loadQuests().progress['test:graben']).toMatchObject({ alles: { n: 5 }, lehm: { n: 3 } });
+    expect(countWorldEvents('mutschelbach', deeds)).toEqual(['test:graben']);
+    digging = [];
   });
 
   it('Katalog: angemeldete Quellen zählen, doppelte IDs nur einmal, kaputte Quellen stören nicht', () => {

@@ -4,11 +4,13 @@
  */
 import { askConfirm } from '@brett-und-blatt/ui';
 import { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt, withGrove, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
-import { useEffect, useMemo, useState } from 'react';
+import type { Deed, DigWork } from '@brett-und-blatt/graben';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import type { DigSource } from './useDigSave';
 import { useDigging } from './useDigging';
+import { useDigQuests } from './useDigQuests';
 
 /** Eigene Kennung in der Ablage: Bis die Landschaft umgestellt ist, berührt die Probe nie den Werkort eines Passes. */
 const PROBE_ID = 'graben-probe-welt';
@@ -27,9 +29,19 @@ export function DigWorld() {
     return () => window.clearTimeout(timer);
   }, []);
   const { work, bag, gear, make, dropWood, chosen, warning, restart, dug, choose, step } = useDigging(source);
+  const countDeeds = useDigQuests(LOBBY_WORLD_ID);
+  const onDeeds = useCallback((deeds: readonly Deed[]) => {
+    dug(deeds);
+    countDeeds(deeds);
+  }, [dug, countDeeds]);
+  const onMake = useCallback((how: (work: DigWork) => Deed | null) => {
+    const deed = make(how);
+    if (deed) countDeeds([deed]);
+    return deed;
+  }, [make, countDeeds]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, bag, gear, chosen, onMake: make, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds: dug, onRestart: () => void askRestart(restart) } : undefined),
-    [work, bag, gear, make, dropWood, chosen, warning, choose, step, dug, restart],
+    () => (work && bag && gear ? { work, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(restart) } : undefined),
+    [work, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, restart],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={START} graben={graben} />;
 }
