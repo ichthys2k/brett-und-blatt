@@ -81,6 +81,8 @@ export type Route =
   | { name: 'gallery' }
   /** Messseite der Fabrik (#2577, K4), unverlinkt über #/fabrik-messung. */
   | { name: 'fabrikMessung' }
+  /** Handy-Probe zum Abbauen (#2577, A1 des Masterplans), unverlinkt über #/abbau-probe. */
+  | { name: 'abbauProbe' }
   /** Echazwerk (#2577): freie Fabrik unter #/echazwerk, die gelisteten Spielstufen unter `?stufe=1`. */
   | { name: 'echazwerk'; /** Erste Spielstufe (`?stufe=1`) statt der Vorführfabrik. */ stufe?: true }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
@@ -221,6 +223,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'neuigkeiten') return { name: 'news' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'fabrik-messung') return { name: 'fabrikMessung' };
+  if (parts[0] === 'abbau-probe') return { name: 'abbauProbe' };
   if (parts[0] === 'echazwerk') return { name: 'echazwerk', ...(params.stufe === '1' ? { stufe: true as const } : {}) };
   if (parts[0] === 'kulissen') return { name: parts[1] === 'bauen' ? 'backdropBuild' : 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
@@ -388,6 +391,8 @@ export const paths = {
   gallery: '#/bausteine',
   /** Messseite der Fabrik (#2577). */
   fabrikMeasure: '#/fabrik-messung',
+  /** Handy-Probe zum Abbauen (#2577). */
+  abbauProbe: '#/abbau-probe',
   /** Echazwerk (#2577, A1): Bauansicht und der Weg zu Fuß durch die Stadt, allein und nur mit diesem Link. */
   echazwerk: '#/echazwerk',
   echazwerkStufe: '#/echazwerk?stufe=1',
