@@ -74,6 +74,34 @@ export const BODY_HEIGHT = 1.65;
 
 /** Stufenhöhe ohne Sprung: eine Blockhöhe (Klötzchenland, wie in Minecraft). */
 export const VOXEL_STEP_UP = 1;
+
+/** Wasser verlassen mit gehaltener Sprungtaste: jede Kante darf gegriffen werden (ans Ufer ziehen). */
+const FROM_WATER = -1e9;
+
+/**
+ * Greift die Figur diese Kante? Nur nach einem Sprung (`jumpFromY` ist die Absprunghöhe), nur wenn zur Wand hin gesteuert
+ * wird, und nicht an einem einzelnen Block (den läuft oder springt man hinauf). Auf Absprunghöhe greift sie auch: ein zu
+ * kurzer Sprung über eine Lücke.
+ */
+function grabsLedge(ledge: LedgeContact, jumpFromY: number | null, dirX: number, dirZ: number): boolean {
+  if (jumpFromY === null || -(dirX * ledge.normal[0] + dirZ * ledge.normal[2]) < 0.3) return false;
+  const rise = ledge.top - jumpFromY;
+  return rise > VOXEL_STEP_UP + 0.05 || Math.abs(rise) <= 0.05;
+}
+
+/**
+ * Stufen weich hinauf: Die Physik setzt die Figur sofort auf die Stufe, Figur und Kamera holen die Höhe erst nach.
+ * Liefert den neuen Höhenversatz (≤ 0), den die Darstellung zur Fußhöhe addiert. Sprünge, Kanten und Fallen bleiben unberührt.
+ */
+export function stepLiftOffset(lift: number, prev: VoxelCharacterState, next: VoxelCharacterState, dt: number): number {
+  const rise = next.pos[1] - prev.pos[1];
+  if (!next.grounded) return 0;
+  const stepped = prev.grounded && rise > 0.05 && rise <= VOXEL_STEP_UP + 0.05;
+  const start = Math.max(-(VOXEL_STEP_UP + 0.1), stepped ? lift - rise : lift);
+  // mindestens so schnell wie die Figur läuft, damit sie auf langen Treppen nicht zurückfällt
+  const speed = Math.max(4, Math.hypot(next.vel[0], next.vel[2]));
+  return Math.min(0, start + speed * Math.max(0, dt));
+}
 const WALL_PROBE = 0.07;
 const DIRS: readonly (readonly [number, number])[] = [
   [1, 0],
@@ -304,8 +332,9 @@ function motionOf(prev: VoxelCharacterState): CharacterMotionState {
   return { ...base, pos: [prev.pos[0], prev.pos[1], prev.pos[2]], vel: [prev.vel[0], prev.vel[1], prev.vel[2]], grounded: prev.grounded };
 }
 
-function withMotion(motion: CharacterMotionState, inWater: boolean): VoxelCharacterState {
+function withMotion(motion: CharacterMotionState, inWater: boolean, jumpFromY: number | null = null): VoxelCharacterState {
   return {
+    jumpFromY,
     pos: [motion.pos[0], motion.pos[1], motion.pos[2]],
     vel: [motion.vel[0], motion.vel[1], motion.vel[2]],
     grounded: motion.grounded,
@@ -356,7 +385,7 @@ export function stepVoxelMotion(
       ladder: createLadderMotion(),
       ledge: motion.ledge ? { ...motion.ledge, mode: 'none' } : motion.ledge,
     };
-    return { state: withMotion(next, true), ...none };
+    return { state: withMotion(next, true, input.jumpHeld || input.jumpPressed ? FROM_WATER : null), ...none };
   }
 
   const rawX = Number.isFinite(input.move[0]) ? Math.max(-1, Math.min(1, input.move[0])) : 0;
@@ -375,13 +404,19 @@ export function stepVoxelMotion(
   const airborne = !motion.grounded;
   const wall = airborne ? voxelWallContact(motion.pos, radius, [dirX, dirZ], getBlock) : null;
   const ledgeFree = airborne && !isOnLedge(motion) && (motion.ledge?.cooldownMs ?? 0) <= 0 && !motion.ladder?.active && motion.vel[1] <= cfg.ledgeMaxRiseSpeed;
+  const jumpFromY = prev.jumpFromY ?? null;
+  const contact = ledgeFree ? voxelLedgeContact(motion.pos, radius, wall, getBlock, cfg.ledgeMinReach, cfg.ledgeMaxReach) : null;
   const env: CharacterEnvironment = {
     surface: motion.grounded ? voxelSurfaceUnder(motion.pos, radius, getBlock) : null,
     wall,
-    ledge: ledgeFree ? voxelLedgeContact(motion.pos, radius, wall, getBlock, cfg.ledgeMinReach, cfg.ledgeMaxReach) : null,
+    ledge: contact && grabsLedge(contact, jumpFromY, dirX, dirZ) ? contact : null,
     paraglider: options.paraglider && input.jumpHeld && !motion.grounded ? voxelHeightBelow(motion.pos, radius, cfg.paragliderMinHeight, getBlock) : null,
     ladder: isOnLedge(motion) ? null : voxelLadderContact(motion.pos, radius, getBlock, motion.ladder?.active ? motion.ladder.normal : undefined),
   };
+
+  // An der Kante zieht sich die Figur nur hoch, wenn weiter zur Wand gesteuert wird (oder mit Sprung), nie von selbst.
+  const hangNormal = motion.ledge?.mode === 'hang' ? motion.ledge.normal : null;
+  const climbOn = !hangNormal || -(dirX * hangNormal[0] + dirZ * hangNormal[2]) > 0.5;
 
   const velStep = stepCharacterVelocity(
     motion,
@@ -395,7 +430,7 @@ export function stepVoxelMotion(
       climbAxis: rawZ,
     },
     safeDt,
-    cfg,
+    climbOn ? cfg : { ...cfg, ledgeAutoSteps: Number.MAX_SAFE_INTEGER },
     env,
   );
   const launched = velStep.jumped || velStep.dived;
@@ -428,7 +463,12 @@ export function stepVoxelMotion(
       bounced = result.bounced;
     }
   }
-  return { state: withMotion(next, false), jumped: velStep.jumped, dived: velStep.dived, wallJumped: velStep.wallJumped, bounced };
+  // Absprunghöhe merken: nur wer gesprungen ist, darf eine Kante greifen.
+  let from = jumpFromY;
+  if (velStep.jumped && (motion.grounded || from === null)) from = motion.pos[1];
+  if (bounced) from = next.pos[1];
+  else if (next.grounded || next.ladder?.active) from = null;
+  return { state: withMotion(next, false, from), jumped: velStep.jumped, dived: velStep.dived, wallJumped: velStep.wallJumped, bounced };
 }
 
 export interface VoxelFixedResult {

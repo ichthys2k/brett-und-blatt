@@ -120,6 +120,7 @@ import {
   metaOpen,
   BLOCK_KISTE,
   stepVoxelMotionFrame,
+  stepLiftOffset,
   useBlockAtlasTexture,
   setTexturPaket,
   useTexturPaket,
@@ -1007,6 +1008,7 @@ function KloetzchenSceneController({
   const vignettePulseRef = useRef(0);
   const fpsAccRef = useRef({ frames: 0, sec: 0, fps: 60 });
   const stepAccRef = useRef(0);
+  const stepLiftRef = useRef(0);
   const lastAngelPhaseRef = useRef<AngelPhase | null>(null);
   const parcoursLetzterTrefferRef = useRef(-Infinity);
   // `C` gehört im HUD dem Moduswechsel (Laufen/Bauen); der Hecht läuft hier nur über `X`, Touch und Gamepad.
@@ -1217,10 +1219,13 @@ function KloetzchenSceneController({
       if (!bubbleBlocksPush(bubbleRef.current)) for (const push of hits.events) transportNow.sendEventTo(push.toId, encodePushPayload(push) as unknown as KloetzchenNetEvent);
     }
     charStateRef.current = nextChar;
+    // Stufen weich: Figur, Kamera und Reittier holen die Höhe nach, die Physik steht schon oben.
+    stepLiftRef.current = sitting || walk.teleportTo ? 0 : stepLiftOffset(stepLiftRef.current, charNow, nextChar, dt);
+    const shownY = nextChar.pos[1] + stepLiftRef.current;
     onStream?.(nextChar.pos[0], nextChar.pos[2]);
 
     const pose = playerPoseRef.current;
-    pose.pos = [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]];
+    pose.pos = [nextChar.pos[0], shownY, nextChar.pos[2]];
     pose.vel = [nextChar.vel[0], nextChar.vel[1], nextChar.vel[2]];
     pose.grounded = nextChar.grounded || nextChar.inWater;
     pose.motion = nextChar.motion;
@@ -1364,8 +1369,8 @@ function KloetzchenSceneController({
     // Reiten: Figur sitzt auf dem Rücken, das Tier steht unter ihr und schaut mit ihr in dieselbe Richtung.
     if (riding && life) {
       pose.action = 'sitzen';
-      life.herd.place(riding.animal, nextChar.pos[0], nextChar.pos[1], nextChar.pos[2], pose.yaw);
-      pose.pos = riderPosition(riding.kind, [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]]);
+      life.herd.place(riding.animal, nextChar.pos[0], shownY, nextChar.pos[2], pose.yaw);
+      pose.pos = riderPosition(riding.kind, [nextChar.pos[0], shownY, nextChar.pos[2]]);
     }
 
     const dioramaYaw = cameraMode === 'vrDiorama' && !vrEgoComfort ? dioramaSpin * (Math.PI / 2) + 0.45 : viewYaw;
@@ -1643,7 +1648,7 @@ function KloetzchenSceneController({
     }
 
     // Ich-Ansicht in VR (#1974): Kopf über die Füße der Figur, Welt um den Kopf gedreht; wirkt ab dem nächsten Bild.
-    vrWalk.end({ active: vrActive, session: xrSession !== null, feet: [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]], rigYaw, xrFrame: xrFrame as XRFrame | undefined });
+    vrWalk.end({ active: vrActive, session: xrSession !== null, feet: [nextChar.pos[0], shownY, nextChar.pos[2]], rigYaw, xrFrame: xrFrame as XRFrame | undefined });
 
     onRequestRenderFrame();
     void selectedSlotRef.current;
