@@ -9,6 +9,7 @@ const TASTEN: Record<DracheKnopf, Record<Geraet, string>> = {
   schwung: { touch: '', gamepad: 'RT', tastatur: 'Klick · Umschalt' },
   wirbel: { touch: '', gamepad: 'X', tastatur: 'X' },
   bremsen: { touch: '', gamepad: 'B', tastatur: 'Z' },
+  feuer: { touch: '', gamepad: 'LT', tastatur: 'R · Rechtsklick' },
 };
 
 export function DracheHud({ stand, geraet, onKnopf, onAbsteigen }: { stand: DracheStand; geraet: Geraet; onKnopf: (k: DracheKnopf) => void; onAbsteigen: () => void }) {
@@ -51,10 +52,12 @@ export function DracheHud({ stand, geraet, onKnopf, onAbsteigen }: { stand: Drac
             {knopf('schwung', 'Schwung', 0, leer)}
             {knopf('wirbel', 'Wirbel', stand.wirbel)}
             {knopf('bremsen', 'Bremsen', stand.bremsen)}
+            {knopf('feuer', 'Feuer')}
           </>
         ) : (
           <>
             {knopf('aufwind', 'Abheben')}
+            {knopf('feuer', 'Feuer')}
             <button type="button" data-drache="absteigen" className="mutschelbach-drache-knopf" onClick={onAbsteigen}>
               <strong>Absteigen</strong>
               <small>{geraet === 'gamepad' ? 'LT' : geraet === 'tastatur' ? 'E' : ''}</small>

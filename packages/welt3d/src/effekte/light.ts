@@ -65,8 +65,8 @@ export class EffektVorrat {
   }
 
   /** Funken an einer Bande; `weg` zeigt von der Wand weg. */
-  funken(p: EffektPunkt, { staerke = 1, weg = [0, 1, 0], farbe = 0xffd15c }: { staerke?: number; weg?: EffektPunkt; farbe?: number } = {}): void {
-    this.streue(Math.ceil((this.ruhig ? 3 : 9) * Math.min(1.6, staerke)), (w) => ({ x: p[0], y: p[1], z: p[2], vx: weg[0] * 1.6 + w() * 1.7, vy: 1.2 + w() * 0.9, vz: weg[2] * 1.6 + w() * 1.7, g: 7, bremse: 1.2, groesse: 0.028, flach: 0.5, farbe, dauer: 0.4 }));
+  funken(p: EffektPunkt, { staerke = 1, weg = [0, 1, 0], farbe = 0xffd15c, groesse = 0.028 }: { staerke?: number; weg?: EffektPunkt; farbe?: number; groesse?: number } = {}): void {
+    this.streue(Math.ceil((this.ruhig ? 3 : 9) * Math.min(1.6, staerke)), (w) => ({ x: p[0], y: p[1], z: p[2], vx: weg[0] * 1.6 + w() * 1.7, vy: 1.2 + w() * 0.9, vz: weg[2] * 1.6 + w() * 1.7, g: 7, bremse: 1.2, groesse, flach: 0.5, farbe, dauer: 0.4 }));
   }
 
   /** Spritzer beim Sturz ins Wasser. */
