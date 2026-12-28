@@ -129,6 +129,7 @@ export interface Frame {
   rodelt: boolean;
   gondelt: boolean;
   ritt: SceneProps['drache']['ref']['current']['d'];
+  ankunft: SceneProps['drache']['ankunftRef']['current'];
   offen: boolean;
   golfApi: GolfApi;
   amBall: boolean;
