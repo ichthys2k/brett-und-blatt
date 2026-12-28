@@ -1,17 +1,19 @@
 import { TOOL_POWER } from '@brett-und-blatt/graben';
-import { UNITS_PER_WARE, type HeightField, type LooseLayer } from '@brett-und-blatt/gelaende';
+import { UNITS_PER_WARE, regionIndex, type HeightField, type LooseLayer } from '@brett-und-blatt/gelaende';
 import { createWorksite, creditDug, loadWorksite, saveWorksite, type Tally } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
 import {
-  GROW_STEPS, GROW_STEP_MS, HILL, MINE_MAX_POWER, MINE_POWER_PER_SECOND, MINE_UNITS, MINE_WARES, RemoteMine, SharedMine, accountExpired, ACCOUNT_TTL_MS,
-  mineMessage, readToMine, type FromMine, type MineAccount, type MineSpec, type StrokeRefusal, type ToMine,
+  GROW_STEPS, GROW_STEP_MS, MINE_MAX_POWER, MINE_POWER_PER_SECOND, RemoteMine, SharedMine, accountExpired, ACCOUNT_TTL_MS,
+  mineDepths, mineMessage, mineRegion, readToMine, type FromMine, type MineAccount, type MineSpec, type StrokeRefusal, type ToMine,
 } from '../src';
 
-const SPEC: MineSpec = { id: 'berg', name: 'Berg', tx: -2, tz: 1, rock: 4 };
+const SPEC: MineSpec = { id: 'berg', name: 'Berg', rock: 4, sole: 500, outline: [[-126, 160], [-60, 70], [40, 80], [62, 150], [20, 250], [-90, 240]] };
+const AREA = mineRegion(SPEC);
 const WORLD = { ground: 1 };
 const groundM = (x: number, z: number): number => 20 + x / 50 + Math.sin(z / 30);
-const MID = { i: (SPEC.tx + 1.5) * 32, j: (SPEC.tz + 1.5) * 32 };
+const MID = { i: (AREA.tx + 1.5) * 32, j: (AREA.tz + 1.5) * 32 };
 const fresh = () => SharedMine.fresh(SPEC, WORLD, groundM);
+const MINE_UNITS = fresh().full;
 const sum = (tally: Tally | readonly LooseLayer[]): number => tally.reduce((n, [, units]) => n + units, 0);
 const stroke = (seq: number, more = {}) => ({ seq, ...MID, power: 40, room: 500, ...more });
 const ok = (r: MineAccount | StrokeRefusal): MineAccount => {
@@ -34,10 +36,17 @@ function clear(mine: SharedMine, keep: number, start: number): MineAccount {
 }
 
 describe('Abbauberg', () => {
-  it('fasst rund 360.000 Waren und endet am Rand auf dem Grundgelände', () => {
-    expect(Math.abs(MINE_WARES - 360_000)).toBeLessThan(3_000);
-    expect(HILL.filter((h, n) => h > 0 && (n < 96 || n >= 96 * 95 || n % 96 === 0 || n % 96 === 95))).toEqual([]);
-    expect(fresh().left).toBe(MINE_UNITS);
+  it('ist ein Stück Gelände: am Umriss läuft er aus, tiefer als bis zur Sohle geht es nie', () => {
+    const mine = fresh();
+    expect(AREA).toMatchObject({ tx: -2, tz: 1, tw: 3, th: 3 });
+    const depths = mineDepths(SPEC, mine.ground);
+    const at = (x: number, z: number): number => regionIndex(AREA, x / 2, z / 2);
+    expect(mine.ground.cm[at(0, 150)]).toBe(Math.round(groundM(0, 150) * 100));
+    expect(depths[at(0, 150)]).toBe(mine.ground.cm[at(0, 150)]! - SPEC.sole);
+    expect(depths[at(-122, 70)]).toBe(0);
+    expect(depths[at(-122, 160)]).toBeGreaterThan(0);
+    expect(depths[at(-122, 160)]).toBeLessThan(700);
+    expect(mine.left).toBe(depths.reduce((n, d) => n + d, 0));
   });
 
   it('schreibt dem Konto genau das gut, was dem Berg fehlt', () => {
@@ -89,8 +98,8 @@ describe('Abbauberg', () => {
   it('gräbt nicht außerhalb, nicht am Rand und nicht unter das Grundgelände', () => {
     const mine = fresh();
     expect(mine.dig('k', null, stroke(1, { i: MID.i + 500 }), 0, () => 's')).toBe('bounds');
-    expect(mine.dig('k', null, stroke(1, { i: SPEC.tx * 32 }), 0, () => 's')).toBe('bounds');
-    expect(mine.dig('k', null, stroke(1, { i: SPEC.tx * 32 + 1, j: SPEC.tz * 32 + 1 }), 0, () => 's')).toBe('ground');
+    expect(mine.dig('k', null, stroke(1, { i: AREA.tx * 32 }), 0, () => 's')).toBe('bounds');
+    expect(mine.dig('k', null, stroke(1, { i: AREA.tx * 32 + 1, j: AREA.tz * 32 + 1 }), 0, () => 's')).toBe('ground');
     expect(mine.left).toBe(MINE_UNITS);
   });
 
@@ -130,7 +139,7 @@ describe('Abbauberg', () => {
     const saved = fresh().entries();
     expect(SharedMine.load(SPEC, WORLD, saved)).toBeInstanceOf(SharedMine);
     expect(SharedMine.load(SPEC, { ground: 2 }, saved)).toBe('outdated');
-    expect(SharedMine.load({ ...SPEC, tx: 5 }, WORLD, saved)).toBe('outdated');
+    expect(SharedMine.load({ ...SPEC, outline: SPEC.outline.map(([x, z]) => [x + 64, z] as const) }, WORLD, saved)).toBe('outdated');
     expect(SharedMine.load(SPEC, { ground: 0 }, saved)).toBe('newer');
     expect(SharedMine.load(SPEC, WORLD, { ...saved, berg: '{}' })).toBe('broken');
     expect(SharedMine.load(SPEC, WORLD, {})).toBe('broken');
@@ -172,11 +181,11 @@ describe('Gerät am Abbauberg', () => {
   it('zeigt überall dieselben Höhen wie der Server und meldet nur geänderte Kacheln', () => {
     const { mine, hello, handle, ground } = table();
     const remote = new RemoteMine(SPEC, flat);
-    expect(remote.covers(SPEC.tx, SPEC.tz)).toBe(false);
+    expect(remote.covers(AREA.tx, AREA.tz)).toBe(false);
     expect(remote.cm(MID.i, MID.j)).toBe(7);
     remote.receive(hello());
-    const before = remote.revision(SPEC.tx + 1, SPEC.tz + 1);
-    const corner = remote.revision(SPEC.tx, SPEC.tz);
+    const before = remote.revision(AREA.tx + 1, AREA.tz + 1);
+    const corner = remote.revision(AREA.tx, AREA.tz);
     for (let n = 0; n < 60; n++) remote.receive(handle(remote.dig({ ...MID, power: 40, room: 500 })!));
     while (mine.sliding > 0) mine.tend(0);
     remote.receive(ground());
@@ -186,8 +195,8 @@ describe('Gerät am Abbauberg', () => {
       expect(remote.cm(i, j)).toBe(twin.cm(i, j));
       expect(remote.surface(i, j)).toEqual(twin.surface(i, j));
     }
-    expect(remote.revision(SPEC.tx + 1, SPEC.tz + 1)).toBeGreaterThan(before);
-    expect(remote.revision(SPEC.tx, SPEC.tz)).toBe(corner);
+    expect(remote.revision(AREA.tx + 1, AREA.tz + 1)).toBeGreaterThan(before);
+    expect(remote.revision(AREA.tx, AREA.tz)).toBe(corner);
     expect(remote.cm(200, 200)).toBe(7);
   });
 
