@@ -8,6 +8,8 @@ export type Deed =
   /** `wares`: So viele ganze Waren kamen durch diesen Stich im Beutel zusammen. */
   | { kind: 'dug'; i: number; j: number; material: MaterialId; units: number; wares: number }
   | { kind: 'dumped'; i: number; j: number; material: MaterialId; units: number; wares: number }
+  /** Es rutscht deutlich nach; höchstens alle zwei Sekunden, solange es anhält. */
+  | { kind: 'slid'; units: number }
   /** Beides einmal je Drücken, nicht je Stich. */
   | { kind: 'bagFull' }
   | { kind: 'refused'; reason: Refusal };
