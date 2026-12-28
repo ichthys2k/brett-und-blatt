@@ -60,8 +60,18 @@ export const MUTSCHEL_HUD: HudSpec = {
   ],
   widgets: ['feed', 'minimap', 'touchMove', 'touchActions', 'menuButton', 'world', 'modeButton', 'radialButton', 'keyLegend', 'people', 'run', 'result'],
   menu: { sections: ['back', 'view', 'touch', 'layout', 'room', 'world'] },
-  // Handy quer: Minikarte am linken Rand statt neben der Bildmitte.
-  layouts: [{ form: 'phone-landscape', places: minimapAtEdge(DEFAULT_LAYOUTS['phone-landscape']!.places) }],
+  // Handy quer: Ortsanzeige in der Kopfreihe neben dem Menüknopf, darunter am linken Rand die Minikarte statt neben der Bildmitte.
+  // Die Landkarte ist mindestens 96 px groß (`LandMinikarte`), deshalb bekommt sie hier auch so viel Platz.
+  layouts: [
+    {
+      form: 'phone-landscape',
+      places: minimapAtEdge(DEFAULT_LAYOUTS['phone-landscape']!.places).map((place) => {
+        if (place.widget === 'world') return { ...place, dx: 0.37, dy: 0 };
+        if (place.widget === 'minimap') return { ...place, scale: 96 / 72 };
+        return place;
+      }),
+    },
+  ],
   // Ducken liegt auf Z, am Controller auf B (#1831); im Wasser heißt es Tauchen.
   crouch: true,
   transfer: [],
