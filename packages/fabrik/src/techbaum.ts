@@ -3,7 +3,9 @@
  * der Rohstoffe und die Preise, die von den Stufen abweichen. Der Kern liest davon noch nichts, der Testspieler (`testing/player.ts`) spielt danach.
  * Stand 28.12.2026. Alle Zahlen sind Startwerte für den Testspieler.
  */
+import { WARES } from './catalog';
 import type { BuildingKey, WareKey } from './catalog';
+import type { Recipe } from './types';
 
 export type Goods = Partial<Record<WareKey, number>>;
 
@@ -331,12 +333,17 @@ export const HAND_WARES: Readonly<Partial<Record<WareKey, ToolKey>>> = {
   wood: 'hand', limestone: 'hand', clay: 'hand', 'river-sand': 'hand', 'bog-iron': 'stone',
 };
 
+/** Waren, die es nur auf Farmen gibt. Sie sind ein Nebenweg: Kein Kapitel verlangt sie. */
+export const FARM_WARES: readonly WareKey[] = ['eggs', 'milk', 'meat'];
+
 /**
- * Gehört das Rezept zum Techbaum? Nicht dazu gehören die Albweide der Stufe 7 und das alte Flugblatt ohne Tinte: Die Druckerei
- * im Gelände nimmt das Rezept mit Papier und Tinte.
+ * Gehört das Rezept zum Techbaum? Nicht dazu gehören die Albweide der Stufe 7, das alte Flugblatt ohne Tinte (die Druckerei
+ * im Gelände nimmt das Rezept mit Papier und Tinte) und alles rund um die Farmen: ihre Quellen und die Rezepte mit Eiern
+ * oder Milch. Sie sind ein zweiter Weg neben dem, den die Kapitel rechnen.
  */
-export const inTree = (building: BuildingKey, inputs: number): boolean =>
-  building !== 'hill-pasture' && !(building === 'print-shop' && inputs === 1);
+export const inTree = (building: BuildingKey, recipe: Recipe): boolean =>
+  building !== 'hill-pasture' && !(building === 'print-shop' && recipe.inputs.length === 1)
+  && !recipe.herd && !recipe.inputs.some(([ware]) => FARM_WARES.includes(WARES[ware]!.key as WareKey));
 
 export interface Technique { name: string; chapter: number; wares: readonly WareKey[]; requires: readonly string[]; solves: string }
 

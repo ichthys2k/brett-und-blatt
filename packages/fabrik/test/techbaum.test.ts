@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING, BUILDINGS, BUILDING_CHAPTER, CHAPTERS, RECIPES, SOURCES, TECH, TERRAIN_COSTS, TRADE, WARE, WARES, WARE_CHAPTER,
+  BUILDING, BUILDINGS, BUILDING_CHAPTER, CHAPTERS, FARM_WARES, RECIPES, SOURCES, TECH, TERRAIN_COSTS, TRADE, WARE, WARES, WARE_CHAPTER,
   applyCommand, createFactory, createSite, defaultRecipe, foldArea, inTree, validFold,
 } from '../src';
 import type { BuildingKey, Fold, Recipe, WareKey } from '../src';
@@ -17,23 +17,20 @@ const price = (building: number): WareKey[] => {
   return terrain ? (Object.keys(terrain) as WareKey[]) : b.cost.map(([ware]) => key(ware));
 };
 const chapterOf = (building: number): number => BUILDING_CHAPTER[BUILDINGS[building]!.key as BuildingKey]!;
-/** Rezepte, die der Techbaum meint: alle außer dem alten Flugblatt ohne Tinte und der Albweide der Stufe 7. */
-const tree = RECIPES.filter((r) => inTree(BUILDINGS[r.building]!.key as BuildingKey, r.inputs.length));
+/** Rezepte, die der Techbaum meint: alle außer dem alten Flugblatt ohne Tinte, der Albweide der Stufe 7 und den Farmen. */
+const tree = RECIPES.filter((r) => inTree(BUILDINGS[r.building]!.key as BuildingKey, r));
 const great = CHAPTERS.flatMap((c) => Object.keys(c.greatWork.bill) as WareKey[]);
 const priced = BUILDINGS.flatMap((b) => price(b.id));
-
-/** Wird hergestellt, aber nirgends gebraucht, mit Grund. */
-const UNUSED: Partial<Record<WareKey, string>> = {
-  meat: 'Liegt vorerst im Lager; die Verwendung kommt mit den Aufträgen der Leute (Z4).',
-};
 
 describe('Techbaum', () => {
   it('stellt jede Ware her und braucht jede irgendwo', () => {
     const made = new Set(tree.flatMap((r) => r.outputs.map(([ware]) => key(ware))));
     const used = new Set<WareKey>([...tree.flatMap((r) => r.inputs.map(([ware]) => key(ware))), ...great, ...priced]);
     for (const ware of WARES) {
+      // Farmwaren sind ein Nebenweg außerhalb des Techbaums (farmen.test.ts).
+      if (FARM_WARES.includes(ware.key as WareKey)) continue;
       expect(made.has(ware.key as WareKey), `${ware.key} wird nicht hergestellt`).toBe(true);
-      expect(used.has(ware.key as WareKey) || ware.key in UNUSED, `${ware.key} wird nicht gebraucht`).toBe(true);
+      expect(used.has(ware.key as WareKey), `${ware.key} wird nicht gebraucht`).toBe(true);
     }
   });
 
@@ -69,7 +66,7 @@ describe('Techbaum', () => {
       if (chapterOf(r.building) <= WARE_CHAPTER[ware]) for (const cost of price(r.building)) closure(cost, seen);
       return seen;
     };
-    const early = WARES.map((w) => w.key as WareKey).filter((ware) => WARE_CHAPTER[ware] <= 4);
+    const early = WARES.map((w) => w.key as WareKey).filter((ware) => WARE_CHAPTER[ware] <= 4 && !FARM_WARES.includes(ware));
     for (const ware of early) expect([...closure(ware, new Set())].filter((w) => far.includes(w)), ware).toEqual([]);
   });
 

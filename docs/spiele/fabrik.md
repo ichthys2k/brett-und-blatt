@@ -227,6 +227,7 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 
 **Nachholen.** Die genaue Rechnung bleibt genau. Reicht das Rechenbudget nicht und es wird geschätzt, misst die Schätzung bei Farmen mindestens acht Umläufe der langsamsten und bricht diese Messung nie ab. Bei ungeraden Zahlen (etwa 7, 9 und 11 Feldern zugleich) findet die genaue Rechnung oft keine Wiederholung und läuft dann Takt für Takt, mit richtigem Ergebnis, aber langsamer.
 
+**Nebenweg.** Farmen und die Rezepte mit Eiern oder Milch stehen nicht im Techbaum (`inTree`, `FARM_WARES`): Kein Kapitel verlangt sie, und der Testspieler baut sie nicht.
 
 ## Falten (A8)
 
