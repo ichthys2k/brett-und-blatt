@@ -1,4 +1,5 @@
 import { modalOpen, useHudPad } from '@brett-und-blatt/hud';
+import { padPointerActive } from '@brett-und-blatt/ui';
 import { useEffect, useRef, type RefObject } from 'react';
 import type { HudSpec } from '@brett-und-blatt/hud/light';
 import type { StratInputActions } from './InputLayer';
@@ -185,7 +186,7 @@ export function PadControls({ spec, ids: A, mode, circle, selector, actions, roo
       last = now;
       const pad = [...navigator.getGamepads()].find((p) => p?.connected);
       const cur = latest.current;
-      if (!pad || !cur.enabled || modalOpen()) return;
+      if (!pad || !cur.enabled || modalOpen() || padPointerActive()) return;
       const api = cur.actions.s.api.current;
       if (!api) return;
       const lt = (pad.buttons[6]?.value ?? 0) > 0.4;

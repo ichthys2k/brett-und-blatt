@@ -26,6 +26,9 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A8 | Kern und Echazwerk: Falten, Auseinanderfalten, schnelle Bahn, Stufe 6 „Neuaufbau“ | gebaut 27.12.2026; Prüffabriken höchstens 0,5 Prozent daneben; Rechenzeit am Handy nicht gemessen, mit Kindern nicht erprobt |
 | A9 | Echazwerk: Stufe 7 „Fabrikstadt“ mit Güterbahn und Eningen als zweitem Werkort | kleiner Zuschnitt gebaut 27.12.2026, nicht veröffentlicht; ohne Windräder, Fuhrleute und Verkehr in der Welt, mit Kindern nicht erprobt |
 | B2, Schritt 1 | Kern: Höhe und Bänder am Hang (Echazwerk im Gelände) | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeschlossen |
+| B2, Schritt 2 | Kern: Wassergräben, Antriebe und Kraftpunkte | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
+| B2, Schritt 3 | Kern: Vorkommen, die leer werden oder nachwachsen, auch beim Nachholen | gebaut 28.12.2026, nur Rechenkern; kein Ort benutzt sie |
+| B2, Schritt 4 | Kern: Waren, Rezepte, Gebäude und Baukosten des Techbaums | gebaut 28.12.2026, nur Rechenkern und Daten; im Spiel nirgends angeboten |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -40,10 +43,13 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | Datei | Inhalt |
 |---|---|
 | `src/catalog.ts` | Waren, Gebäude, Rezepte, Werkorte als Daten |
+| `src/techbaum.ts` | Kapitel, Großwerke, Herkunft, Handelsposten, Geländepreise und Technikbaum als Daten, noch ohne Regeln |
 | `src/step.ts`, `src/clock.ts`, `src/site.ts` | Rechenregeln, Uhr, Zustand eines Orts |
 | `src/topology.ts` | Stränge, Anschlüsse und Kreise aus dem Bau ableiten |
 | `src/heights.ts` | Höhe der Felder: Abschrift vom Gelände, ebener Grund, Steigung |
+| `src/water.ts`, `src/power.ts` | Wasser in Gräben, Antriebe und Kraftnetze, alles aus dem Bau abgeleitet |
 | `src/commands.ts` | Befehle, Prüfung, Rücknahme |
+| `src/deposits.ts` | Vorkommen: Mengen im Gelände, Nachwachsen, Schnittstelle zur Geländeschicht |
 | `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
 | `src/fold.ts`, `src/folding.ts` | Gefaltetes Haus: Rechenregeln; aus einem Rahmen ein Haus planen und zurück |
 | `src/catchup.ts` | Nachholen der Abwesenheit |
@@ -85,7 +91,6 @@ Grundlage für die Fabrik im Gelände, passend zum [Höhenvertrag](gelaende-vert
 - **Boden ändern:** `Edit.heights` setzt einzelne Felder, mit Rücknahme. Unter Gebäuden und Bahnen ist der Boden fest (`occupied`), außer sie werden im selben Zug abgerissen. So reißt Graben nie eine Verbindung ab. Ebnen und Bauen geht in einem Zug.
 - **Regel in** `topology.ts`, gespiegelt in `testing/oracle.ts`; `KERNEL_VERSION` 4, `CATALOG_VERSION` bleibt 4. Ältere Stände laden unverändert, ältere App-Fassungen melden neue Stände als „neuer“ und lassen sie liegen.
 - **Speichern:** ein Eintrag `ort:<id>:hoehe:<x>,<y>` je Stück, nur wo es Höhen gibt. Fehlt einer, ist der Stand beschädigt; er wird nie stillschweigend eingeebnet.
-- **Für Schritt 2 (Rinnen und Kraft):** `heightOf` und `levelOf` geben das Gefälle zwischen Feldern und Gebäuden als ganze Zahl. Rinnen lassen sich wie Bahnen allein aus Bau und Höhe ableiten.
 - **Prüfen:** `test/hoehe.test.ts` (400 Zufallsfabriken und 60 laufende Ketten am Hang gegen die Vergleichsrechnung, Umbau, Nachholen, Falten, Speichern) und `apps/web/test/echazwerk-kern.test.ts` (gesicherte Stände der Stufen 1 bis 7 rechnen zehn Minuten wie auf Kernfassung 3).
 - **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: volle Fabrik fünf Spielminuten 154 zu 153 ms (am Hang 151 ms), acht Stunden nachholen 1,04 zu 1,02 s (am Hang 1,11 s). Ein voller Stand mit vier Orten wächst am Hang von 526 auf 762 Tausend Zeichen.
 
@@ -95,7 +100,90 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 - Wie eben muss der Grund sein? Gewählt: 10 cm, damit kleine Reste vom Graben nicht stören.
 - Bekommen Bahnen Stützen oder Gerüste über Senken? Das Konzept nennt Holz für „Stützen am Hang“, aber keine Regel. Gewählt: nein. Eine Brücke zählt so hoch wie die Bahn darunter.
 - Was geschieht, wenn Erde an Gebautes rutscht? Der Kern lehnt die Änderung ab; das Rutschmodell (B1) muss Punkte neben Gebautem festhalten.
-- Darf eine Welle Kraft über eine Geländestufe geben? Heute ja, die Höhe zählt dort noch nicht (Schritt 2).
+
+## Wasser und Kraft im Gelände (B2, Schritt 2)
+
+Neben der alten Wasserkraft (A6), die unverändert gilt: Das Wasserrad der Stufen ohne Gelände (`water-wheel`) treibt weiter alles an, was daran hängt, ohne Wasser und ohne zu zählen. Alles Neue steht im Katalog mit `terrain: true`; die Häuserauswahl blendet es aus.
+
+- **Nur abgeleitet:** Wasser, Kraftpunkte und Netze folgen allein aus Bau, Höhe und Daten des Orts (`updatePower` nach jeder Änderung), nie aus der Zeit, und werden nie gespeichert. Nachholen und Fingerabdruck bleiben dadurch genau.
+- **Bach:** `SiteSpec.streams` nennt Felder und Wassermenge. Darauf wird nicht gebaut; der Wasserspiegel liegt so hoch wie das Feld.
+- **Wassergraben** (`channel`, 1 × 1, liegt auf dem Boden) steht für Graben und Rinne. Er nimmt Wasser aus einem Bach daneben, der nicht tiefer liegt. Es fließt auf gleicher Höhe und bergab, nie bergauf, auch über ein einzelnes Bahnfeld hinweg, wenn die Bahn nicht höher liegt. Gräben, die sich berühren, sind verbunden.
+- **Teilen:** Gräben gleicher Höhe sind ein Becken. Sein Wasser teilt sich gleichmäßig auf alles, was tiefer daran grenzt, der Rest geht an das vorderste Feld. Alle Einlässe eines Bachs teilen sich dessen Menge. Am Ende eines Grabens versickert das Wasser.
+- **Antriebe** (Werte in `catalog.ts`, Startwerte für den Testspieler B3):
+
+| Antrieb | Felder | Kraftpunkte | Bedingung |
+|---|---|---|---|
+| Tretrad | 2 × 2 | 2 | keine |
+| Göpel | 4 × 4 | 4 | Platz |
+| Unterschlächtiges Wasserrad | 2 × 2 | bis 8, voll ab 4 Wasser | an Bach oder Graben, höchstens 50 cm Unterschied; verbraucht nichts |
+| Oberschlächtiges Wasserrad | 2 × 2 | Wasser × Gefälle in Metern, bis 24 | Graben oder Bach darüber; nutzt höchstens 4 m und gibt das Wasser unten weiter |
+| Windrad | 3 × 3 | 8 | Ort mit `windy` (Alb) oder Kuppe: ringsum in 12 Feldern Abstand mindestens 2 m tiefer |
+
+- **Stauweiher** (4 × 4) gibt 4 Wasser dazu, wenn er gespeist wird und in einer Mulde liegt (Boden ringsum 1 m höher, außer an Zu- und Abfluss). Er füllt und leert sich nicht.
+- **Kraftnetz:** Was über Wellen, Gestänge und gemeinsame Werkstätten zusammenhängt, teilt sich eine Summe (`BuildingNode.net`: `supply`, `demand`). Eine Werkstatt braucht 2 Punkte (`WORKSHOP_LOAD`, je Art änderbar mit `load`), Quellen keine. Reicht die Kraft, dauert alles halb so lange; sonst bekommt jede denselben Anteil: Dauer = Takte × Bedarf ÷ (Bedarf + Kraft), aufgerundet. Ohne Kraft läuft eine Werkstatt im alten Tempo.
+- **Große Geräte** (`heavy: true`, noch keines im Katalog) stehen ohne Kraft still und werden bei wenig Kraft im selben Verhältnis langsamer.
+- **Welle und Geländestufe:** Eine Welle gibt Kraft nur weiter, wenn der Unterschied höchstens 10 cm beträgt (`MAX_SHAFT_STEP`), auch von und zu Antrieb und Werkstatt. Darüber führt die **Stangenkunst** (`flatrod`, 1 × 1): von Bock zu Bock in gerader Linie bis 8 Felder weit, jeden Hang hinauf und über alles hinweg.
+- **Falten:** Ein gefaltetes Haus braucht so viel Kraft wie seine Werkstätten. Gemessen wird mit voller Kraft.
+- **Für die Anzeige:** `BuildingNode.flow` (Wasser), `points` (Kraft eines Antriebs), `net`, `powered`; `loadOf` gibt den Bedarf.
+- **Regel in** `water.ts`, `power.ts` und `fold.ts` (`durationOf`), gespiegelt in `testing/oracle.ts`; `KERNEL_VERSION` 5, `CATALOG_VERSION` 5 (nur neue Gebäude, keine neuen Waren). Ältere Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
+- **Prüfen:** `test/kraft.test.ts` (Zufallshänge, Zufallsfabriken und Ketten gegen die Vergleichsrechnung, Baureihenfolge, Nachholen, Rücknahme, Speichern).
+- **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: volle Fabrik fünf Spielminuten 171 zu 171 ms, acht Stunden nachholen 1,05 zu 1,06 s. Eine Änderung an einem Ort mit 4.000 Wassergräben dauert 10 ms.
+- **Große Geräte und Falten:** `foldArea` lehnt sie ab (`heavy`, seit Schritt 4). Die Preise der Antriebe stehen seit Schritt 4 im Katalog.
+
+Offen, jeweils mit der einfachsten Lösung gebaut:
+
+- Speichert der Stauweiher wirklich Kraft (füllt und leert sich)? Gewählt: nein, er gibt dauerhaft mehr Wasser. Echtes Speichern bräuchte Zustand und einen Grund, etwa trockene Zeiten.
+- Braucht das Tretrad die eigene Figur? Das Konzept sagt „zu Beginn“. Gewählt: Es läuft von selbst.
+- Dürfen beliebig viele unterschlächtige Räder an einem Graben stehen? Gewählt: ja, begrenzt nur durch den Platz.
+- Versorgt ein Graben Werkstätten mit der Ware Wasser? Gewählt: nein, sie kommt weiter aus dem Brunnen über die Bahn.
+- Nicht gebaut: Schöpfrad, Entwässern von Gruben, Wässerwiesen, Rinnen auf Stützen.
+
+## Vorkommen und Nachholen (B2, Schritt 3)
+
+Ein Vorkommen ist eine Menge **einer** Ware auf Feldern des Orts, etwa die Lehmschicht vor einer Grube oder ein Waldstück. Alle heutigen Werkorte und die Tüftelwerkstatt haben keine und rechnen genau wie vorher.
+
+- **Der Ort sagt, was endlich ist:** `SiteSpec.mined` nennt die Waren, die es dort nur aus Vorkommen gibt. Alle anderen Quellen bleiben unbegrenzt, auch wenn ein Vorkommen daneben liegt.
+- **Zuordnung:** Eine Quelle schöpft aus dem Vorkommen ihrer Ware, das unter ihr liegt oder an einer Kante an sie grenzt (nicht über Eck). Bei mehreren gilt nur das mit der kleinsten Kennung, auch wenn es leer ist. Mehrere Quellen dürfen sich ein Vorkommen teilen. Die Höhe spielt keine Rolle.
+- **Abbau:** Am Anfang ihrer Arbeit nimmt die Quelle, was sie danach abgibt. Reicht es nicht, steht sie (`starved`), und `depositTrouble` nennt den Grund: `missing` (nichts da), `empty` (leer), `regrowing` (leer, wächst nach). Wird sie mitten in der Arbeit abgerissen, geht der Block ins Vorkommen zurück; die Rücknahme stellt alles wieder her.
+- **Nachwachsen:** `grow` nennt den Abstand in Takten, nur ganze Sekunden, 0 = nie. In jedem Takt, der durch `grow` teilbar ist, kommt zuerst eine Ware dazu, höchstens bis `limit`. Das wird erst beim Nachsehen gerechnet (`amountAt`) und kostet keine Zeit. Ein Berg mit 360.000 Waren und `grow` 60 wächst in 12,5 Tagen nach, mit 80 in 16,7 Tagen.
+- **Schnittstelle zum Gelände**, alles Eingriffe zwischen zwei Takten und ohne Rücknahme:
+  - `putDeposit(site, { id, ware, cells, amount, limit, grow })` legt an oder ersetzt, `removeDeposit` löscht.
+  - `changeDeposit(site, id, by)` für Graben von Hand oder nachrutschende Erde; es bleibt zwischen 0 und `limit`.
+  - `Deposit.mined` zählt, was Gebäude abgebaut haben. Die Geländeschicht trägt den Unterschied seit dem letzten Mal ab (`UNITS_PER_WARE` je Ware). Der Zähler kann um eine Ware sinken, wenn jemand eine arbeitende Quelle abreißt.
+  - `cells` sind Baufelder, `amount` sind Waren. Wie beides aus Säulen und Gestein entsteht, entscheidet die Geländeschicht; ein Beispiel mit `DigSite` steht in `test/vorkommen.test.ts`.
+- **Nachholen, genau:** Zur Wiederholung zählt das Vorkommen wie ein Lager. Ein Teil überspringt so viele Umläufe, bis das erste Vorkommen knapp oder voll würde, rechnet den Übergang Takt für Takt und springt dann weiter. Das Ergebnis gleicht der vollen Rechnung bis auf die letzte Ware.
+- **Nachholen, geschätzt:** Ein Sprung endet, wo ein Vorkommen leer wird; danach wird neu gemessen, ohne dass der Halt als einer der acht Sprünge zählt. Es kommt nie mehr heraus, als da war: Abgebaut und hergestellt bleiben gleich.
+- **Speichern:** Zeilen `deposits` im Eintrag `ort:<id>:kopf`, nur wo es welche gibt. `KERNEL_VERSION` 6, `CATALOG_VERSION` bleibt 5. Ältere Stände laden unverändert, ältere App-Fassungen melden neue Stände als „neuer“.
+- **Prüfen:** `test/vorkommen.test.ts` (300 Zufallsfabriken gegen die Vergleichsrechnung, 400 beim Nachholen, 40 Ketten mit leer werdenden Vorkommen, 200 Schätzungen, ein Monat je Art).
+- **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: vier volle Orte fünf Spielminuten 133 zu 122 ms, ein voller Ort acht Stunden nachholen 313 zu 254 ms, wilde Fabrik zwei Stunden 1.447 zu 1.448 ms; Unterschiede nach unten sind Messrauschen. Voller Ort mit 300 Vorkommen, acht Stunden: 265 ms, wenn sie reichen, 501 ms, wenn alle zu verschiedenen Zeiten leer werden (voll gerechnet 1.494 ms). Wachsen alle 300 nur alle 61 Sekunden nach, dauert es 460 ms, länger als die volle Rechnung (181 ms), weil sich lange nichts wiederholt. Geschätzt lag die Lieferung dabei 1 bis 6 Prozent daneben.
+- **Für Schritt 4:** Der Steinbruch braucht nur Ware, Gebäude und Rezept ohne Zutaten mit **einem** Produkt; die Orte im Gelände müssen Kalkstein in `mined` nennen.
+
+Offen, jeweils mit der einfachsten Lösung gebaut:
+
+- Gibt ein Steinbruch mehrere Stoffe, etwa erst Erde, dann Kalk? Gewählt: nein, ein Vorkommen ist eine Ware. Abraum gehört zu D6.
+- Soll eine Quelle von selbst zum nächsten Vorkommen wechseln, wenn ihres leer ist? Gewählt: nein. Die Geländeschicht kann ein leeres entfernen, dann gilt das nächste.
+- Wie weit reicht ein Steinbruch? Gewählt: bis zu dem Vorkommen, das ihn berührt, dann aber bis zu dessen letztem Feld. Das gemalte Abbaugebiet wird also **ein** Vorkommen.
+- Wie schnell wachsen Wald und Berg nach? Offen; der Kern gibt nur den gleichmäßigen Takt vor. Nachwachsen nach Baumzahl (viele Bäume, mehr Nachwuchs) gibt es nicht.
+- Sollen Acker, Brunnen und Weide endlich sein? Gewählt: Das entscheidet jeder Ort über `mined`, vorgesehen ist es nicht.
+
+## Waren des Techbaums (B2, Schritt 4)
+
+Der Katalog kennt jetzt alle Waren, Rezepte und Gebäude des Techbaums (`CATALOG_VERSION` 6, `KERNEL_VERSION` bleibt 6): 59 Waren (35 neu), 61 Rezepte (36 neu), 33 neue Quellen und Werkstätten. Kennungen sind die des Techbaums. Alles ist hinten angehängt; alte Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
+
+- **Im Spiel unsichtbar:** Die neuen Gebäude tragen `terrain: true`. Häuserauswahl und Warenwahl der freien Fabrik und die Stufen bieten weder sie noch ihre Waren an. Sie haben noch keine eigene Gestalt und keine Warenfarbe (`haeuser.ts`); beides braucht es, bevor D4 sie anbietet.
+- **Flugblatt:** neues Rezept der Druckerei (4 Papier + 1 Tinte = 4 Flugblatt, 16 s). Das alte ohne Tinte bleibt und ist weiter die Vorgabe (`defaultRecipe`); im Gelände muss B3 das neue wählen. Die „Buchdruckerei“ (`book-press`) ist ein neues Gebäude.
+- **Preise:** Neue Gebäude kosten, was der Techbaum sagt. Für schon vorhandene bleiben die Preise der Stufen im Katalog; die abweichenden Geländepreise stehen als `TERRAIN_COSTS` in `techbaum.ts`. Der Kern rechnet damit noch nicht: B3 muss festlegen, wie ein Werkort im Gelände sie nimmt.
+- **Handelsposten:** ein Gebäude mit fünf Rezepten ohne Zutaten, eins je Fernware. Solange Bezahlung, Kurs und Durchsatz offen sind (`TRADE.payment: null`), ist er im Kern eine kostenlose Quelle.
+- **Prüfen:** `test/techbaum.test.ts` (jede Ware hergestellt und gebraucht, nichts aus einem späteren Kapitel, keine Fernware bis Kapitel 4, Großwerke in zehn Abschnitten, Stufenpreise unverändert, jedes neue Rezept gegen die Vergleichsrechnung). Die Zufallsfabriken in `testing/factories.ts` bleiben bei den alten Waren und Rezepten.
+- **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Katalog im Wechsel, Median aus fünf Läufen: volle Fabrik fünf Spielminuten 204 zu 202 ms, acht Stunden nachholen 1,13 zu 1,17 s, speichern und laden 136 zu 130 ms, wilde Fabrik fünf Minuten 326 zu 338 ms. Ein voller Stand wächst von 525.547 auf 526.667 Zeichen.
+
+Offen, jeweils mit dem einfachsten änderbaren Wert:
+
+- Preise der Antriebe: Der Techbaum nennt je Technik nur Waren, keine Mengen. Gewählt: Göpel 10 Bretter; unterschlächtiges Rad 10 Bretter und 4 Holzzahnräder; oberschlächtiges 20 und 4; Stangenkunst 2 Bretter und 1 Eisen je Bock; Stauweiher 20 Quader und 20 Mörtel. Tretrad, Windrad und Wassergraben nennt er nicht, sie kosten nichts.
+- Handelsposten: Bezahlung, Kurs und Durchsatz.
+- Kupfer: Die Lieferrate 1 je Minute deckt die Glocke nicht, zusammen wären es 1,4.
+- Brücke, Fähre und Steinwerkzeug stehen noch nicht im Baum (B3).
+- Kalkstein in Kapitel 1 ist Handabbau; der Kern kennt dafür nichts, er würde den Steinbruch auch früher bauen.
 
 ## Falten (A8)
 

@@ -1,3 +1,4 @@
+import type { DigBinding } from '@brett-und-blatt/world-mutschelbach';
 import type { FeldflurBindung, TurmOnline } from '@brett-und-blatt/world-mutschelbach';
 import type { ComponentType, ReactNode } from 'react';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
@@ -56,6 +57,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onBack: () => void;
   /** Mutschelbach: Zutat der Web-App in der Stadt und Startpunkt dazu (Echazwerk, #2577). */
   werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; blocker?: readonly { x0: number; z0: number; x1: number; z1: number; y1?: number; from: string }[] };
+  /** Mutschelbach: Graben am Probegebiet (#2577, D1). */
+  graben?: DigBinding | undefined;
   /** Mutschelbach: Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */
   chatSlot?: ReactNode;
   /** Mutschelbach: eine fremde Figur wurde angetippt (nur in privaten Räumen gesetzt, Einladung in die Party). */

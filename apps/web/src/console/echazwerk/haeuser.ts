@@ -616,7 +616,8 @@ export function hausGeometrie(type: number, stufe: Stufe): BufferGeometry {
   const key = art.key as BuildingKey;
   const k = new Koerper();
   if (key === 'folded') gefaltet(k, stufe);
-  else if (art.kind !== 'machine') sonst(k, key, stufe);
+  // Gebäude fürs Gelände haben noch keine eigene Gestalt und werden nirgends angeboten.
+  else if (art.kind !== 'machine' || art.terrain) sonst(k, key, stufe);
   else if (RECIPES[defaultRecipe(type)]!.inputs.length === 0) quelle(k, key, stufe);
   else werkstatt(k, key, type, stufe);
   return k.fertig();

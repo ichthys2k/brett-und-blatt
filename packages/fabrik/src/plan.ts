@@ -77,6 +77,8 @@ function tooSteep(site: Ground, from: number, to: number): boolean {
   };
   return !canClimb(level(from), level(to));
 }
+const noBelt = (kind: string): string =>
+  (kind === 'channel' || kind === 'pond' ? 'Am Wasser schließt keine Bahn an.' : 'An Rad und Welle schließt keine Bahn an.');
 const STEEP = 'Hier ist es zu steil für eine Bahn. Geh in Bögen oder ebne den Hang.';
 
 /** Führt die Spur ins Leere? */
@@ -122,7 +124,7 @@ function planWhole(site: PlanGround, rules: PlanRules, path: readonly number[]):
   const startLane = site.lanes[start * 2]!;
   if (site.blocked[start]) return fail(0, 'Hier kann nichts gebaut werden.');
   if (startBuilding?.type.kind === 'target') return fail(0, 'Ein Ziel gibt nichts ab. Fang bei einer Quelle oder Werkstatt an.');
-  if (startBuilding && isDrive(startBuilding.type.kind)) return fail(0, 'An Rad und Welle schließt keine Bahn an.');
+  if (startBuilding && isDrive(startBuilding.type.kind)) return fail(0, noBelt(startBuilding.type.kind));
   if (site.lanes[start * 2 + 1]) return fail(0, 'Auf einer Brücke kann keine Bahn anfangen.');
   if (startLane && !isLooseEnd(site, start * 2)) {
     if (!rules.allowed('splitter')) return fail(0, 'Mitten auf einer Bahn geht es nur mit einer Weiche weiter. Die gibt es hier nicht.');
@@ -143,7 +145,7 @@ function planWhole(site: PlanGround, rules: PlanRules, path: readonly number[]):
     const onward = i + 1 < path.length ? between(cell, path[i + 1]!) : dir;
     const building = ownerOf(site, cell);
     if (building) {
-      if (isDrive(building.type.kind)) return fail(i, 'An Rad und Welle schließt keine Bahn an.');
+      if (isDrive(building.type.kind)) return fail(i, noBelt(building.type.kind));
       if (building === startBuilding) return fail(i, 'Die Bahn endet da, wo sie anfängt.');
       if (building.type.kind === 'machine' && building.recipe!.inputs.length === 0) return fail(i, 'Eine Quelle nimmt nichts an.');
       const leaves = path.findIndex((other, j) => j > i && site.owner[other] !== building.id);
