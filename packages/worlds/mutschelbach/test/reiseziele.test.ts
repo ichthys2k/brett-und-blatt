@@ -5,6 +5,15 @@ import { baueBiome } from '../src/biome';
 import { ALLE_BIOME } from '../src/biome/index';
 import { Kollision } from '../src/kollision';
 import { baueNebenTore } from '../src/nebenwelt';
+import * as auftraege from '../src/auftragsDaten';
+import { muehle } from '../src/muehle';
+import { ACKER_ANKUNFT } from '../src/ruebenacker/huegel';
+import { TAL } from '../src/schlitten/gondel';
+import { SEE_GERETTET, SEE_SOCKEL, SEE_START } from '../src/stausee/platz';
+import { SOCKEL, TURM_START } from '../src/turm/platz';
+import { TerrainSource, groundField, withTerrain } from '../src/abbau';
+import { tileKey, type LiveField, type MaterialId } from '@brett-und-blatt/gelaende';
+import { WASSER_Y } from '../src/relief';
 
 const welt = buildWelt();
 // Alles, was die Bühne zusätzlich an Körpern aufstellt: Pflanzen, Felsen und Orte der Landschaften und die Tore.
@@ -62,6 +71,52 @@ describe('Schnellreise ins Land (#2366)', () => {
       expect(raumNimmt(daneben.x, daneben.z), z.id).toBe(true);
       // Alles großflächig verbaut: kein Ziel statt eines unsicheren.
       expect(landzielAnkunft(verbaut(z.plaetze, 30), z.id), z.id).toBeNull();
+    }
+  });
+
+  it('der Raum kennt auch die Spielplätze und Aufträge aus dem Weltmenü', () => {
+    const orte: [string, number, number][] = [
+      ['stausee', SEE_START.x, SEE_START.z],
+      ['gerettet', SEE_GERETTET.x, SEE_GERETTET.z],
+      ['turmplatz', TURM_START.x, TURM_START.z],
+      ['ruebenacker', ACKER_ANKUNFT.x, ACKER_ANKUNFT.z],
+      ['gondel', TAL[0] - 6, TAL[1] - 4],
+      ...SEE_SOCKEL.map(([x, z], i): [string, number, number] => [`seesockel ${i}`, x, z]),
+      ...SOCKEL.map(([x, z], i): [string, number, number] => [`turmsockel ${i}`, x, z]),
+    ];
+    const m = muehle(welt)!.ankunft;
+    orte.push(['muehle', m[0], m[1]]);
+    for (const liste of Object.values(auftraege)) {
+      if (!Array.isArray(liste)) continue;
+      for (const a of liste as { id?: string; ankunft?: readonly number[] }[]) if (a?.ankunft) orte.push([`auftrag ${a.id}`, a.ankunft[0]!, a.ankunft[1]!]);
+    }
+    expect(orte.length).toBeGreaterThan(60);
+    for (const [name, x, z] of orte) expect(raumNimmt(x, z), name).toBe(true);
+  });
+
+  it('meidet Gruben: keine Ankunft im Wasser, am Steilhang oder tief unten', () => {
+    const [px, pz] = LANDSCHAFTSZIELE.find((z) => z.id === 'streuobstwiese')!.plaetze[0]!;
+    const grund = groundField(welt.relief);
+    const mitGrube = (tiefe: number, r: number) => {
+      const loch = (i: number, j: number) => Math.hypot(i * 2 - px, j * 2 - pz) <= r;
+      const feld: LiveField = {
+        covers: (tx, tz) => tileKey(tx, tz) === tileKey(Math.floor(px / 64), Math.floor(pz / 64)),
+        cm: (i, j) => grund.cm(i, j) - (loch(i, j) ? tiefe : 0),
+        surface: (i, j) => (loch(i, j) ? { material: 2 as MaterialId, loose: false } : null),
+        revision: () => 1,
+      };
+      const source = new TerrainSource();
+      source.set(feld);
+      return { ...welt, relief: withTerrain(welt.relief, source) };
+    };
+    // Flach abgetragen: Der gewohnte Platz bleibt.
+    expect(landzielAnkunft(mitGrube(40, 12), 'streuobstwiese')).toMatchObject({ x: px, z: pz });
+    for (const tiefe of [600, 2000]) {
+      const w = mitGrube(tiefe, 12);
+      const a = landzielAnkunft(w, 'streuobstwiese')!;
+      expect(Math.hypot(a.x - px, a.z - pz)).toBeGreaterThan(5);
+      expect(w.relief.y(a.x, a.z)).toBeGreaterThan(WASSER_Y);
+      expect(raumNimmt(a.x, a.z)).toBe(true);
     }
   });
 

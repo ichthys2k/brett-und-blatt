@@ -193,7 +193,7 @@ describe('Welt-Raum: unplausible Posen', () => {
     const ben = env.client('ben');
     anna.send({ type: 'worldPose', packet: pose(0, 1, 0) });
     env.advance(100);
-    anna.send({ type: 'worldPose', packet: pose(80, 1, 0, WORLD_POSE_FLAG_TELEPORT, 2) });
+    anna.send({ type: 'worldPose', packet: pose(300, 1, 0, WORLD_POSE_FLAG_TELEPORT, 2) });
     expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(1); // unbekanntes Ziel: verworfen
     env.advance(100);
     anna.send({ type: 'worldPose', packet: pose(0.5, 1, 0, WORLD_POSE_FLAG_TELEPORT, 3) });
