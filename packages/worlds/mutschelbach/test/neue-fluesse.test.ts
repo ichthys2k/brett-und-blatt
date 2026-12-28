@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 /*
- * Flüsse als Grenzen der Heimat hinter dem Schalter `landschaft=neu` (Masterplan C3): Neckar im Norden und Westen, Erms im
+ * Flüsse als Grenzen der Heimat (Masterplan C3): Neckar im Norden und Westen, Erms im
  * Osten, Wiesaz im Südwesten, dazu Brücken und Furten.
  */
 

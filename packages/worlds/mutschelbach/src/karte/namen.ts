@@ -71,7 +71,8 @@ export function laenderNamen(): KartenEintrag[] {
   return [
     land('stadt', 'Mutschelbach', 0, -STADT_R * 1.6),
     ...LANDSCHAFTEN.map((l) => land(l.id, l.name, (l.gebiet.x0 + l.gebiet.x1) / 2, (l.gebiet.z0 + l.gebiet.z1) / 2)),
-    land('albtrauf', 'Albtrauf', ACHALM.x, traufZ(ACHALM.x) + 40),
+    // In der neuen Landschaft reicht die Hochfläche vom Trauf bis über die Savanne.
+    NEUE_LANDSCHAFT ? land('alb', 'Schwäbische Alb', 330, 1130) : land('albtrauf', 'Albtrauf', ACHALM.x, traufZ(ACHALM.x) + 40),
   ];
 }
 

@@ -6,6 +6,7 @@
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Ort, OrtTeil } from '../biome';
 import { felsKante } from '../albtrauf';
+import { LAGEN } from '../lage';
 import { TRAUF_STELLEN } from '../trauf';
 
 /** Feste Plätze je Land (Welt), so gewählt, dass nichts anderes dort steht: x, z, Höhe, Turm (1) oder Block (0). */
@@ -30,7 +31,9 @@ const PLAETZE: readonly (readonly [land: string, x: number, z: number, hoch: num
   ['regenwald', -191, -1376, 11, 0],
 ];
 
-export const MASSIVE: readonly Ort[] = PLAETZE.map(([land, x, z, h, turm], i): Ort => {
+export const MASSIVE: readonly Ort[] = PLAETZE.map(([land, x, z0, h, turm], i): Ort => {
+  // Die Plätze der Savanne ziehen mit ihr nach Süden (`lage.ts`).
+  const z = land === 'savanne' ? z0 + 400 + LAGEN.savanne.dz : z0;
   const b = turm ? Math.min(12, h * 0.6) : Math.min(13, h * 1.1);
   const dreh = ((i * 97) % 360) as KenneyRotY;
   const basis = [x, z] as const;

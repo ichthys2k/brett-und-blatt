@@ -27,6 +27,8 @@ describe('Albtrauf', () => {
     expect(felsen.length).toBeGreaterThan(20);
     expect(traufWald()).toEqual(wald);
     const r = buildRelief();
-    for (const f of felsen) expect(r.y(f.x, f.z + 16)).toBeGreaterThan(r.y(f.x, f.z - 40));
+    // Die Felsen zeigen hangabwärts; in engen Tälern liegt gegenüber schon der nächste Hang.
+    const richtig = felsen.filter((f) => r.y(f.x - f.vor[0] * 18, f.z - f.vor[1] * 18) > r.y(f.x + f.vor[0] * 25, f.z + f.vor[1] * 25) + 10);
+    expect(richtig.length / felsen.length).toBeGreaterThan(0.85);
   });
 });

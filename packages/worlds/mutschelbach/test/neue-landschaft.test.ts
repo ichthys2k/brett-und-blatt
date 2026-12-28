@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 /*
- * Die neue Landschaft hinter dem Schalter `landschaft=neu` (Masterplan C2): Albhochfläche statt Grat. Geladen werden beide
+ * Die neue Landschaft, seit dem 28.12.2026 für alle; die frühere zeigt `landschaft=alt` (Masterplan C2): Albhochfläche statt Grat. Geladen werden beide
  * Fassungen nebeneinander, damit sich zeigt, was sich ändert und was im Tal bleiben muss.
  */
 
@@ -15,6 +15,7 @@ async function lade(fassung: 'alt' | 'neu') {
     tore: await import('../src/nebenwelt/tore'),
     fern: await import('../src/fernKacheln'),
     orte: await import('../src/felsen/landmarken'),
+    abbau: await import('../src/abbau'),
   };
 }
 
@@ -30,7 +31,7 @@ beforeAll(async () => {
 
 describe('Neue Landschaft', () => {
   it('hat eine eigene Höhenfassung', () => {
-    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 4]);
+    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 5]);
   });
 
   it('legt im Süden und Osten eine breite Hochfläche an', () => {
@@ -46,6 +47,39 @@ describe('Neue Landschaft', () => {
     }
     // Mindestens 50 Hektar.
     expect((flaeche * 400) / 10_000).toBeGreaterThan(50);
+  });
+
+  it('reicht im Süden bis zur Linie von Cornelius, erst darunter beginnt die Savanne', () => {
+    const { y } = neu.welt.relief;
+    const { suedKante, albwegDistance, hochwegDistance, LAGEN, toWelt } = neu.geo;
+    for (let x = -600; x <= 700; x += 20) {
+      for (let z = 1100; z < suedKante(x) - 40; z += 20) {
+        // Am Lichtenstein bleibt das Gelände, wie es war.
+        if (neu.geo.albGilt(x, z) < 1 || albwegDistance(x, z) < 30 || hochwegDistance(x, z) < 30) continue;
+        expect(y(x, z), `${x}/${z}`).toBeGreaterThan(55);
+      }
+      if (x < 300) expect(y(x, suedKante(x) + 130), `unter dem Hang ${x}`).toBeLessThan(25);
+      expect(suedKante(x), `Kante ${x}`).toBeGreaterThan(1500);
+    }
+    expect(toWelt(LAGEN.savanne, -178, 2118)[1]).toBeGreaterThan(suedKante(-178) + 200);
+  });
+
+  it('legt unter die Hochalb Erz statt Kalk, in der heutigen Landschaft bleibt es beim Alten', () => {
+    const unten = (f: Fassung, x: number, z: number): number[] => f.abbau.HOME_STRATA.bands(x / 2, z / 2, Math.round(f.welt.relief.y(x, z) * 100)).map((b) => b.material);
+    expect(unten(neu, -1540, 1300)).toEqual([1, 2, 6]);
+    expect(unten(alt, -1540, 1300)).toEqual([1, 2, 4, 5]);
+    // Die Alb ist vom Tal bis zur Hochfläche durchgehend Kalk, im Tal davor bleibt Ölschiefer.
+    let hang = 0;
+    for (let x = -600; x <= 700; x += 50) {
+      for (let z = 300; z <= 1300; z += 10) {
+        const d = neu.geo.kantenAbstand(x, z);
+        if (d > -neu.geo.ALB_FUSS) expect(unten(neu, x, z), `${x}/${z}`).toEqual([1, 2, 4]);
+        if (d > -neu.geo.ALB_FUSS && neu.welt.relief.y(x, z) < 30) hang += 1;
+      }
+    }
+    expect(hang).toBeGreaterThan(20);
+    expect(unten(neu, 0, 200)).toEqual([1, 2, 5]);
+    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 3]);
   });
 
   it('lässt Bauten, Orte, Tore und Flüsse auf ihrer Höhe', () => {

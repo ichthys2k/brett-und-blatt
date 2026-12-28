@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { baueBiome } from '../src/biome';
 import { FERNE_BIOME, UEBERGANG } from '../src/biome/index';
 import { wasserSensoren } from '../src/bruecke';
+import { NEUE_LANDSCHAFT } from '../src/geo/landschaft';
 import { HEIM_R } from '../src/kranz';
 import { FERN_GEBIETE } from '../src/lande';
 import { ALBWEG, FERN_AB, FERN_GEBIET, WELT_GRENZE, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
@@ -52,8 +53,10 @@ describe('Weg, Pass und Savanne', () => {
       }
     }
     // Der Sattel liegt tiefer als die Gipfel daneben, die Savanne tief im Kessel.
-    expect(relief.y(-304, 1192)).toBeGreaterThan(relief.y(-200, 1192) + 35);
-    expect(relief.y(-200, 1700)).toBeLessThan(10);
+    // In der neuen Landschaft ist der Pass ein Einschnitt im Südrand der Alb.
+    const [passZ, talZ] = NEUE_LANDSCHAFT ? [1690, 1800] : [1192, 1700];
+    expect(relief.y(-304, passZ)).toBeGreaterThan(relief.y(-200, passZ) + 35);
+    expect(relief.y(-200, talZ)).toBeLessThan(10);
     expect(relief.y(...toWelt(LAGEN.savanne, WASSERLOCH.x, WASSERLOCH.z))).toBeLessThan(WASSER_Y - 0.8);
   });
 
@@ -69,7 +72,7 @@ describe('Weg, Pass und Savanne', () => {
   });
 
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {
-    expect(landschaftAn(-200, 1200)?.name).toBe('Albpass');
+    expect(landschaftAn(-200, NEUE_LANDSCHAFT ? 1620 : 1200)?.name).toBe('Albpass');
     expect(landschaftAn(-200, 2000)?.name).toBe('Savanne');
     expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albhütte', 'Albpass', 'Alte Säulen', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Farnschlucht', 'Felsentor', 'Flussschlucht', 'Flussschlucht', 'Karawanserei', 'Lehmdorf', 'Nebelschlucht', 'Nebelschlucht', 'Palmenoase', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sichelbogen', 'Sprungfelsen', 'Stille Quelle', 'Tafelfels', 'Teehaus', 'Tigerlichtung', 'Wasserloch', 'Wüste', 'Wüste', 'Wüste']);
     expect(blattFuer(0, 0)).toBe(STADTPLAN);

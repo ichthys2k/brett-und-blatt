@@ -73,7 +73,7 @@ export interface TierRevier {
 }
 
 /** Landschaften, deren Reviere in den Koordinaten eines fernen Landes stehen (`lage.ts`). */
-const LAND_DER: Readonly<Record<string, LandId>> = { albpass: 'savanne', savanne: 'savanne', bambusberge: 'bambus', regenwald: 'regen', wueste: 'wueste' };
+const LAND_DER: Readonly<Record<string, LandId>> = { albpass: 'albpass', savanne: 'savanne', bambusberge: 'bambus', regenwald: 'regen', wueste: 'wueste' };
 
 const revier = (land: string, form: TierForm, x: number, z: number, r: number, n: number, nr = 1): TierRevier => {
   const l = LAND_DER[land];

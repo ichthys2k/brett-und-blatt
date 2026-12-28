@@ -1,6 +1,6 @@
 /* Gewählte Grafikstufe (je Gerät), die Stufe der Automatik und die Bildraten-Anzeige. */
 import { useSyncExternalStore } from 'react';
-import { GRAFIK_WAHLEN, STUFEN, dprFuer, liesWahl, naechsteWahl, neuerRegler, zielFuer, type Geraet, type GrafikWahl, type Regler, type Stufe, type Ziel } from './stufen';
+import { GRAFIK_WAHLEN, STUFEN, dprFuer, istSparGeraet, liesWahl, naechsteWahl, neuerRegler, taktFuer, zielFuer, type Geraet, type GrafikWahl, type Regler, type Stufe, type Ziel } from './stufen';
 
 const SCHLUESSEL = 'brett-und-blatt:grafik';
 const STUFE_SCHLUESSEL = 'brett-und-blatt:grafik-stufe';
@@ -32,13 +32,20 @@ function geraet(): Geraet {
   return {
     handy: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,
     schwach: (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4,
+    sparen: istSparGeraet(nav.userAgent, nav.deviceMemory),
   };
 }
 
 /** Ferngesteuerte Browser (Proben, Bildschirmfotos) rechnen ohne Grafikkarte: dort bleibt „Automatisch“ fest auf Stufe 2. */
 const ferngesteuert = (): boolean => ausAdresse() !== 'auto' && typeof navigator !== 'undefined' && Boolean(navigator.webdriver);
 
-export const ZIEL: Ziel = zielFuer(geraet());
+const GERAET = geraet();
+export const ZIEL: Ziel = zielFuer(GERAET);
+
+/** `?takt=30` oder `?takt=frei` übersteuert die Grenze der Bildrate (Vergleich auf echten Geräten). */
+const TAKT_ADRESSE = /[?&]takt=(\d{1,3}|frei)\b/.exec(adresse())?.[1];
+const taktGilt = (wahl: GrafikWahl): number =>
+  TAKT_ADRESSE !== undefined ? (TAKT_ADRESSE === 'frei' ? 0 : Number(TAKT_ADRESSE)) : ferngesteuert() ? 0 : taktFuer(wahl, GERAET, ZIEL, regler.gedrosselt);
 
 function ersterRegler(): Regler {
   const gemerkt = Number(lies(STUFE_SCHLUESSEL) ?? NaN);
@@ -54,13 +61,15 @@ export interface GrafikStand {
   wahl: GrafikWahl;
   /** Stufe, die gerade gilt. */
   stufe: Stufe;
+  /** Höchste Bildrate, die gerade gilt (0 = keine Grenze). */
+  takt: number;
   anzeige: boolean;
 }
 
 const gilt = (wahl: GrafikWahl): Stufe => (wahl === 'sparsam' ? 0 : wahl === 'voll' ? ZIEL.max : regler.stufe);
 
 const ersteWahl = liesWahl(ausAdresse() ?? lies(SCHLUESSEL));
-let stand: GrafikStand = { wahl: ersteWahl, stufe: gilt(ersteWahl), anzeige: /[?&]fps=1\b/.test(adresse()) || lies(ANZEIGE_SCHLUESSEL) === '1' };
+let stand: GrafikStand = { wahl: ersteWahl, stufe: gilt(ersteWahl), takt: taktGilt(ersteWahl), anzeige: /[?&]fps=1\b/.test(adresse()) || lies(ANZEIGE_SCHLUESSEL) === '1' };
 const horcher = new Set<() => void>();
 
 function setze(neu: Partial<GrafikStand>): void {
@@ -72,7 +81,7 @@ export const grafikStand = (): GrafikStand => stand;
 
 export function setzeGrafikWahl(wahl: GrafikWahl): void {
   merke(SCHLUESSEL, wahl);
-  setze({ wahl, stufe: gilt(wahl) });
+  setze({ wahl, stufe: gilt(wahl), takt: taktGilt(wahl) });
 }
 
 export function setzeAnzeige(anzeige: boolean): void {
@@ -80,10 +89,10 @@ export function setzeAnzeige(anzeige: boolean): void {
   setze({ anzeige });
 }
 
-/** Die Automatik hat die Stufe geändert. */
+/** Die Automatik hat die Stufe oder die Drosselung geändert. */
 export function meldeStufe(): void {
   merke(STUFE_SCHLUESSEL, String(regler.stufe));
-  if (stand.wahl === 'auto') setze({ stufe: regler.stufe });
+  if (stand.wahl === 'auto') setze({ stufe: regler.stufe, takt: taktGilt('auto') });
 }
 
 export function useGrafik(): GrafikStand & { sparsam: boolean; weite: number } {
@@ -106,16 +115,18 @@ const NAMEN: Record<GrafikWahl, string> = { auto: 'Automatisch', sparsam: 'Spars
 
 /** Die zwei Einträge fürs Weltmenü (Abschnitt „Ansicht“). */
 export function useGrafikMenue() {
-  const { wahl, stufe, anzeige } = useGrafik();
+  const { wahl, stufe, takt, anzeige } = useGrafik();
   return [
     {
       id: 'grafik',
       label: `Grafik: ${NAMEN[wahl]}`,
       hint:
         wahl === 'auto'
-          ? `Passt die Details ans Gerät an (gerade Stufe ${stufe + 1} von ${ZIEL.max + 1})`
+          ? `Passt die Details ans Gerät an (gerade Stufe ${stufe + 1} von ${ZIEL.max + 1}${takt ? `, höchstens ${takt} Bilder je Sekunde` : ''})`
           : wahl === 'sparsam'
-            ? 'Kürzere Sicht und weniger Bildpunkte, für einfache Geräte'
+            ? takt
+            ? 'Kürzere Sicht, weniger Bildpunkte und höchstens 30 Bilder je Sekunde, damit das Gerät kühl bleibt'
+            : 'Kürzere Sicht und weniger Bildpunkte, für einfache Geräte'
             : 'Höchste Details, auch wenn es ruckelt',
       onSelect: () => setzeGrafikWahl(naechsteWahl(wahl)),
       stay: true,

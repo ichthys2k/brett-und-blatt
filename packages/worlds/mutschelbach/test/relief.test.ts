@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { massiv } from '../src/gebirge';
 import { gratHoehe } from '../src/kranz';
 import { seedNumber } from '../src/rng';
+import { ALB_FUSS, imStausee, kantenAbstand } from '../src/geo';
 import { ACHALM, echazDistance, traufZ } from '../src/geografie';
 import { ACHALM_KUPPE, BETT_Y, MAX_STEIGUNG, WASSER_Y, buildRelief } from '../src/relief';
 import { STADT_R, WELT_R, WELT_SEED } from '../src/spec';
@@ -50,6 +51,11 @@ describe('Relief (Gelände, glatt)', () => {
         if (gratHoehe(seedNumber(WELT_SEED), x, z, Infinity) > 0) continue;
         // Und die Hochalb: ein Gebirge, durch das Wege führen (`gebirge.test.ts`).
         if (massiv(seedNumber(WELT_SEED), x, z) > 0) continue;
+        // Und die Hänge der Alb: Oben steht Fels, hinauf führen Steigen (`neue-landschaft.test.ts`).
+        const kante = kantenAbstand(x, z);
+        if (kante > -ALB_FUSS && kante < 20) continue;
+        // Und der Damm des Stausees.
+        if (imStausee(x, z, 12)) continue;
         // Ebenso die Felswand unter dem Schlösschen Lichtenstein.
         if (aufAlbtrauf(x, z) || aufstiegAbstand(x, z) < 12) continue;
         n += 1;

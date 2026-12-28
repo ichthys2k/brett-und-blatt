@@ -75,6 +75,9 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [364, 9, -159],
   [-192, 96.6, 1212],
   [-178, 3.5, 1718],
+  // Dieselben beiden in der neuen Landschaft; die alten bleiben für Geräte mit älterem Stand.
+  [-192, 90.8, 1610],
+  [-178, 3.4, 1948],
   // Bambusberge (#2385) im Westen: beim Rastplatz oberhalb der Westschlucht.
   [-1272, 39.9, -240],
   // Regenwald (#2392) im Norden: am Forscherlager hinter dem Eingang.
@@ -162,7 +165,7 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [94, 0.3, 0],
   [193.5, 1.7, 189.6],
   [109, 0.2, 278.6],
-  // Stausee Glems: Infotafel, Platz der Geretteten und Boden; erst die heutige Lage im Tal, dann die auf der Alb (`landschaft=neu`).
+  // Stausee Glems: Infotafel, Platz der Geretteten und Boden; erst die frühere Lage im Tal, dann die auf der Alb.
   [613.4, 20, -258.1],
   [559.8, 20, -235.4],
   ...stauseeBoden(615, 0.8, -212),
@@ -227,6 +230,11 @@ export const MUTSCHELBACH_FLIGHT_PATHS: readonly (readonly (readonly [number, nu
   [[-1270, -230], [-1360, 150], [-1370, 550], [-1340, 900], [-1450, 1150], [-1529, 1347]],
   [[-166, 1724], [-500, 1690], [-900, 1600], [-1350, 1500], [-1529, 1347]],
   [[14, 230.5], [75, 170], [124.5, 92]],
+  // Neue Landschaft: Die Savanne liegt weiter südlich, unter dem Rand der Alb.
+  [[14, 230.5], [-60, 420], [-150, 640], [-200, 860], [-234, 1070], [-200, 1190], [-200, 1480], [-166, 1954]],
+  [[1419, -149], [1450, 200], [1410, 600], [1310, 940], [1174, 1174], [950, 1380], [600, 1550], [200, 1660], [-166, 1954]],
+  [[-166, 1954], [-500, 1690], [-800, 1560], [-1030, 1350], [-1174, 1174], [-1300, 900], [-1370, 550], [-1360, 150], [-1270, -230]],
+  [[-166, 1954], [-500, 1690], [-900, 1600], [-1350, 1500], [-1529, 1347]],
 ];
 
 /**
