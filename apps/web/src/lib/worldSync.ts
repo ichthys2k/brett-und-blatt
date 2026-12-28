@@ -30,6 +30,8 @@ export interface WorldLink {
   print: string | null;
   /** Jüngster Stand aller Plätze, den dieses Gerät gesehen hat: Nur Jüngeres lässt es anderswo weiterspielen. */
   seen: number;
+  /** Statt eines Platzes wird eine geteilte Welt gespielt (`sharedWorlds.ts`). */
+  shared?: string;
 }
 
 export interface WorldSyncServer {
@@ -91,7 +93,7 @@ export function loadWorldLink(): WorldLink | null {
   try {
     const v = JSON.parse(store().getItem(WORLD_LINK_KEY) ?? 'null') as Partial<WorldLink> | null;
     if (!v || typeof v.box !== 'string') return null;
-    return { box: v.box, slot: Number.isInteger(v.slot) ? v.slot! : null, at: typeof v.at === 'number' ? v.at : null, print: typeof v.print === 'string' ? v.print : null, seen: typeof v.seen === 'number' ? v.seen : 0 };
+    return { box: v.box, slot: Number.isInteger(v.slot) ? v.slot! : null, at: typeof v.at === 'number' ? v.at : null, print: typeof v.print === 'string' ? v.print : null, seen: typeof v.seen === 'number' ? v.seen : 0, ...(typeof v.shared === 'string' ? { shared: v.shared } : {}) };
   } catch {
     return null;
   }
@@ -180,6 +182,8 @@ export async function syncWorld(server: WorldSyncServer, options: WorldSyncOptio
 
   const now = local();
   if (now.broken) return result(NOTE_TOO_BIG);
+  // Eine geteilte Welt gehört auf keinen Platz; sie gleicht `syncShared` ab.
+  if (loadWorldLink()?.shared) return result();
   const box = server.box();
   const stored = loadWorldLink();
   let link = stored && stored.box === box ? stored : null;
@@ -345,8 +349,18 @@ export function newWorldOnSlot(box: string, slot: number, seen: number): void {
 }
 
 /** Eine Welt von außerhalb (Klassenwelt, zweite Kiste): Sie belegt erst nach eigenem Bauen einen Platz. */
-export function playElsewhere(data: WorldSlotData, box: string): void {
-  const text = swapIn(data, box, null);
+export function playElsewhere(data: WorldSlotData, box: string, shared?: string): void {
+  const link = loadWorldLink();
+  // Dieselbe geteilte Welt neu laden: Tiere und Geländekarte bleiben; sonst wie ein Wechsel.
+  const same = shared !== undefined && link?.shared === shared;
+  const animals = animalsIn(readLocalWorldText());
+  if (!same && link?.shared && animals) store().setItem(`${WORLD_ANIMALS_KEY}geteilt:${link.shared}`, JSON.stringify(animals));
+  let text = swapIn(data, box, null);
+  const kept = same ? animals : shared ? (JSON.parse(store().getItem(`${WORLD_ANIMALS_KEY}geteilt:${shared}`) ?? 'null') as unknown) : undefined;
+  if (kept) {
+    text = JSON.stringify({ ...(JSON.parse(text) as object), tiere: kept });
+    writeLocalWorldText(text, data.gen);
+  }
   const written = slotDataFromDocText(text);
-  saveLink({ box, slot: null, at: null, print: written && !('error' in written) ? worldPrint(written) : null, seen: 0 });
+  saveLink({ box, slot: null, at: null, print: written && !('error' in written) ? worldPrint(written) : null, seen: 0, ...(shared ? { shared } : {}) });
 }
