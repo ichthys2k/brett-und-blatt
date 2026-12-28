@@ -339,7 +339,7 @@ export function plotAfter(plot: Plot, edit: Edit): Plot | Refusal {
   for (const b of edit.addBuildings ?? []) {
     const type = BUILDINGS[b.type]!;
     for (const cell of footprint(plot, b.at, type)!) owner[cell] = b.id;
-    buildings.set(b.id, { id: b.id, type, at: b.at, recipe: b.fold ? foldRecipe(b.fold) : (RECIPES[b.recipe] ?? null), fold: b.fold ?? null });
+    buildings.set(b.id, { id: b.id, type, at: b.at, recipe: b.fold ? foldRecipe(b.fold) : (RECIPES[b.recipe] ?? null), fold: b.fold ?? null, herd: b.herd ?? 0 });
   }
   return { ...plot, heights, lanes, owner, buildings };
 }

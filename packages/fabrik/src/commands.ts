@@ -112,7 +112,7 @@ export function applyCommand(site: Site, command: Command): CommandResult {
     case 'place': {
       const { type, at } = command;
       return applyEdit(site, {
-        addBuildings: [{ id: site.nextBuilding, type, at, recipe: command.recipe ?? defaultRecipe(type), filter: command.filter ?? -1, ...(command.herd ? { herd: command.herd } : {}) }],
+        addBuildings: [{ id: site.nextBuilding, type, at, recipe: command.recipe ?? defaultRecipe(type), filter: command.filter ?? -1, ...(command.herd !== undefined ? { herd: command.herd } : {}) }],
       });
     }
     case 'remove': {
@@ -131,7 +131,7 @@ export function applyCommand(site: Site, command: Command): CommandResult {
       // Bei einem Wechsel des Rezepts bleibt die Zahl, soweit sie passt.
       const herd = command.herd ?? Math.min(b.herd, RECIPES[recipe]?.herd ?? 0);
       return applyEdit(site, {
-        configure: [{ id: b.id, recipe, filter: command.filter === null ? -1 : (command.filter ?? b.filter), ...(herd ? { herd } : {}) }],
+        configure: [{ id: b.id, recipe, filter: command.filter === null ? -1 : (command.filter ?? b.filter), ...(herd !== 0 ? { herd } : {}) }],
       });
     }
     case 'route':
@@ -158,7 +158,7 @@ export const validSetup = (type: BuildingType, recipe: number, filter: number, f
 
 /** Was die Prüfung vom Ort braucht: der Bau und seine Grenzen, ohne Stränge und Waren. */
 export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'heights' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>
-  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'> & { fold?: Fold | null }> };
+  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'> & { fold?: Fold | null; herd?: number }> };
 
 /** Warum sich die Änderung nicht anwenden lässt, `null`, wenn sie passt. */
 export function checkEdit(site: Plot, edit: Edit): Refusal | null {

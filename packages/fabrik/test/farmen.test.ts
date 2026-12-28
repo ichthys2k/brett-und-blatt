@@ -81,6 +81,24 @@ describe('Farmen', () => {
     expect(KERNEL_VERSION).toBeGreaterThanOrEqual(8);
   });
 
+  it('schätzt langsame Farmen auch ohne Rechenbudget nah am genauen Ergebnis', () => {
+    for (const [ware, herd] of [['grain', 1], ['flax', 1], ['madder', 1], ['madder', 3]] as const) {
+      const build = (): Factory => createFactory([farm('farm-field', ware, herd)]);
+      const exact = build();
+      advanceSite(exact.sites[0]!, 3 * 60 * TICKS_PER_MINUTE);
+      const want = house(exact.sites[0]!).total;
+      const got = house(catchUp(build(), 3 * 60 * TICKS_PER_MINUTE, { spent: () => 1 }).factory.sites[0]!).total;
+      expect(Math.abs(got - want), `${ware} ${herd}: ${got} statt ${want}`).toBeLessThanOrEqual(Math.ceil(want / 8));
+    }
+  });
+
+  it('weist eine unsinnige Zahl zurück, statt sie als null zu lesen', () => {
+    const site = farm('hen-run', 'eggs', 4);
+    expect(applyCommand(site, { kind: 'configure', id: 1, herd: Number.NaN }).ok).toBe(false);
+    expect(applyCommand(site, { kind: 'place', type: BUILDING['hen-run'], at: at(site, 1, 4), herd: Number.NaN }).ok).toBe(false);
+    expect(house(site).herd).toBe(4);
+  });
+
   it('rechnet im Kern wie in der Vergleichsrechnung, auch wenn die Zahl sich ändert', () => {
     const farms = RECIPES.filter((r) => r.herd);
     for (let seed = 1; seed <= 60; seed++) {
