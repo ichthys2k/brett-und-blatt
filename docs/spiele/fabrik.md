@@ -26,6 +26,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A8 | Kern und Echazwerk: Falten, Auseinanderfalten, schnelle Bahn, Stufe 6 „Neuaufbau“ | gebaut 27.12.2026; Prüffabriken höchstens 0,5 Prozent daneben; Rechenzeit am Handy nicht gemessen, mit Kindern nicht erprobt |
 | A9 | Echazwerk: Stufe 7 „Fabrikstadt“ mit Güterbahn und Eningen als zweitem Werkort | kleiner Zuschnitt gebaut 27.12.2026, nicht veröffentlicht; ohne Windräder, Fuhrleute und Verkehr in der Welt, mit Kindern nicht erprobt |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
+| Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
 Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
 
