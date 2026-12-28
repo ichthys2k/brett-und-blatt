@@ -4,8 +4,10 @@
  */
 import { askConfirm } from '@brett-und-blatt/ui';
 import { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt, withGrove, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
-import type { Deed, DigWork } from '@brett-und-blatt/graben';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { GUIDE_SPEAKER, type Deed, type DigWork } from '@brett-und-blatt/graben';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { QUEST_FIGURES } from '../../lib/questFigures';
+import { useQuestVoice } from '../../lib/questVoice';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import type { DigSource } from './useDigSave';
@@ -39,9 +41,15 @@ export function DigWorld() {
     if (deed) countDeeds([deed]);
     return deed;
   }, [make, countDeeds]);
+  const [line, setLine] = useState<string | null>(null);
+  const items = useMemo(() => (line ? [{ speaker: GUIDE_SPEAKER, text: line }] : []), [line]);
+  const { speaks, say } = useQuestVoice(items);
+  const sayRef = useRef(() => undefined as void);
+  sayRef.current = () => say(items);
+  const guide = useMemo(() => ({ portrait: QUEST_FIGURES[GUIDE_SPEAKER]!.portrait!, onSay: setLine, onRepeat: speaks ? () => sayRef.current() : undefined }), [speaks]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(restart) } : undefined),
-    [work, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, restart],
+    () => (work && bag && gear ? { work, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, guide, onRestart: () => void askRestart(restart) } : undefined),
+    [work, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, guide, restart],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={START} graben={graben} />;
 }

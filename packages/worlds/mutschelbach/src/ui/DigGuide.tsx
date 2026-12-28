@@ -1,0 +1,99 @@
+/** Der Einstieg am Hang: Mats' Satz zu jedem Handgriff und eine Fahne am Ziel. */
+import { GUIDE_LINES, GUIDE_SPEAKER, guideStep, type Spot } from '@brett-und-blatt/graben';
+import { useEffect, useRef, useState } from 'react';
+import { DIG_START, guideTarget, type DigBinding } from '../graben';
+import type { Marke } from '../karte/ansicht';
+
+/** So lange steht ein Satz da; das Ziel oben bleibt. */
+const LINE_MS = 14_000;
+
+/** Kommt man so lange nicht weiter, steht der Satz noch einmal da. */
+const REMIND_MS = 45_000;
+/** Kurz über den Rand treten zählt nicht als Weglaufen. */
+const AWAY_MS = 1_500;
+/** Weiter weg ist jemand mit Absicht woanders. */
+const AWAY_M = 200;
+
+export interface DigGuide {
+  /** Mats' Satz zum Handgriff, für den Platz des Ziels. */
+  line: string | null;
+  mark: Marke | null;
+  /** Gebaut wird jetzt in der Werkstatt: Ihr Knopf leuchtet. */
+  workshop: boolean;
+}
+
+/** `here`: im Gebiet. `feet`: wo die Figur zu Fuß steht, sonst `null`. `say`: Satz neben dem Gebiet, wo es keinen Platz fürs Ziel gibt. */
+export function useDigGuide(graben: DigBinding | undefined, here: boolean, feet: Spot | null, say: (line: string) => void): DigGuide {
+  const step = graben ? guideStep(graben.bag, graben.gear, graben.work.stations, graben.work.now) : null;
+  const said = useRef(new Set<string>());
+  /** Der Handgriff von eben; ein doppelt laufender Effekt (Strict Mode) sagt ihn trotzdem. */
+  const current = useRef<string | null>(null);
+  const [line, setLine] = useState<string | null>(null);
+  const [mark, setMark] = useState<Marke | null>(null);
+  const latest = useRef({ graben, feet, say });
+  latest.current = { graben, feet, say };
+  // „Neu anfangen“ bringt einen neuen Stand: Dann erklärt Mats alles noch einmal.
+  const work = graben?.work;
+  useEffect(() => said.current.clear(), [work]);
+
+  useEffect(() => {
+    setLine(null);
+    // Beim Schmelzen gibt es nichts zu sagen; wer schon mit Eisen kommt, braucht keinen Einstieg mehr.
+    if (!here || step === null || step === 'iron:wait' || (step === 'done' && said.current.size === 0)) {
+      current.current = null;
+      return undefined;
+    }
+    const text = GUIDE_LINES[step]!;
+    const show = () => {
+      setLine(text);
+      timers.push(window.setTimeout(() => setLine(null), LINE_MS));
+    };
+    const timers: number[] = [];
+    if (!said.current.has(step) || current.current === step) {
+      said.current.add(step);
+      show();
+      latest.current.graben!.guide?.onSay(text);
+    }
+    current.current = step;
+    const again = step === 'done' ? 0 : window.setInterval(show, REMIND_MS);
+    return () => {
+      window.clearInterval(again);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [step, work, here]);
+
+  const away = !here && step !== null && step !== 'done' && said.current.size > 0 && feet !== null && Math.hypot(feet.x - DIG_START.x, feet.z - DIG_START.z) < AWAY_M;
+  useEffect(() => {
+    if (!away) return undefined;
+    const timer = window.setTimeout(() => {
+      latest.current.say(GUIDE_LINES.away!);
+      latest.current.graben?.guide?.onSay(GUIDE_LINES.away!);
+    }, AWAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [away]);
+
+  // Nach jedem Stich neu, damit die Fahne nicht am gefällten Baum stehen bleibt.
+  const bag = graben?.bag;
+  useEffect(() => {
+    const { graben: now, feet: at } = latest.current;
+    const target = away ? DIG_START : here && now && step ? guideTarget(step, now.work, at ?? DIG_START) : null;
+    setMark((old) => (old?.x === target?.x && old?.z === target?.z ? old : target && { x: target.x, z: target.z, name: GUIDE_SPEAKER }));
+  }, [away, here, step, bag]);
+
+  return { line, mark, workshop: here && (step === 'axe:make' || step === 'bench:make' || step === 'oven:make') };
+}
+
+/** Mats' Satz; er steht kurz an der Stelle des Ziels, auf Druck liest er ihn noch einmal vor. */
+export function GuideCard({ line, guide }: { line: string; guide: DigBinding['guide'] }) {
+  const inside = (
+    <>
+      {guide && <img src={guide.portrait} alt="" width={44} height={44} />}
+      <span>{line}</span>
+    </>
+  );
+  return guide?.onRepeat ? (
+    <button type="button" className="mutschelbach-mats" data-mats="" aria-label={`${GUIDE_SPEAKER}: ${line} Noch einmal vorlesen`} onClick={guide.onRepeat}>{inside}</button>
+  ) : (
+    <div className="mutschelbach-mats" data-mats="" role="status">{inside}</div>
+  );
+}

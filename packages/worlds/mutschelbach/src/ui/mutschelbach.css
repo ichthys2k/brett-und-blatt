@@ -494,3 +494,43 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
 .mutschelbach-folgen small {
   text-decoration: underline;
 }
+
+/* Der Satz des Einstiegs am Hang: Bild und höchstens drei Zeilen, mittig an der Stelle des Ziels. */
+.mutschelbach-mats {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: min(290px, 72vw);
+  min-height: 52px;
+  padding: 4px 10px 4px 4px;
+  border: 2px solid #2b2233;
+  border-radius: 14px;
+  background: #fffdf7;
+  color: #2b2233;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.mutschelbach-mats img {
+  flex: none;
+  object-fit: contain;
+}
+
+/* Der Knopf „Werkstatt“, wenn genau er dran ist. */
+.mutschelbach-mats-knopf {
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px #f4c76c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mutschelbach-mats-knopf {
+    animation: mutschelbach-mats-knopf 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes mutschelbach-mats-knopf {
+  to { box-shadow: 0 0 0 9px rgba(244, 199, 108, 0.55); }
+}
