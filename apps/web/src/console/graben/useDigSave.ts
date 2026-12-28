@@ -20,7 +20,7 @@ function lockAlone(gone: AbortSignal): Promise<boolean> {
   if (!navigator.locks) return Promise.resolve(true);
   return new Promise((resolve) => {
     navigator.locks
-      .request(`brett-und-blatt:${PROBE_ID}`, { signal: AbortSignal.any([gone, AbortSignal.timeout(LOCK_WAIT_MS)]) }, () => {
+      .request(`brett-und-blatt:graben:${PROBE_ID}`, { signal: AbortSignal.any([gone, AbortSignal.timeout(LOCK_WAIT_MS)]) }, () => {
         resolve(true);
         return new Promise<void>((free) => {
           if (gone.aborted) free();
