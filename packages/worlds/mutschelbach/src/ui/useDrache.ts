@@ -3,6 +3,9 @@
  * Anzeige. Die Flugrechnung liegt in `../drache/flug.ts`; die Bühne ruft sie je Bild. Nichts wird gespeichert.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
+import { EffektVorrat } from '@brett-und-blatt/welt3d/effekte/light';
+import type { Ankunft } from '../drache/ankunft';
 import { BREMS_PAUSE, neuerDrache, rausch, WIRBEL_PAUSE, type Drache, type Lenkung } from '../drache/flug';
 
 export type DracheKnopf = 'aufwind' | 'schwung' | 'wirbel' | 'bremsen';
@@ -38,14 +41,31 @@ export function useDrache() {
   /** Wo die Figur gerade steht und wohin sie schaut (setzt die Bühne je Bild). */
   const ortRef = useRef<[number, number, number, number]>([0, 0, 0, 0]);
 
+  /** Der gerufene Drache, solange er noch unterwegs ist. */
+  const ankunftRef = useRef<Ankunft | null>(null);
+  const [kommt, setKommt] = useState(false);
+  /** Staub, Glut und Kamerastoß der Ankunft. */
+  const vorrat = useMemo(() => new EffektVorrat({ ruhig: prefersReducedMotion() }), []);
+
+  const ankuendigen = useCallback((a: Ankunft) => {
+    ankunftRef.current = a;
+    setKommt(true);
+  }, []);
+
   const rufen = useCallback((x: number, y: number, z: number, yaw: number, luft: boolean) => {
     ref.current.d = neuerDrache(x, y, z, yaw, luft);
     ref.current.gedrueckt = NICHTS();
+    // Eine noch gedrückte Taste (etwa vom Überspringen) zählt erst nach dem Loslassen wieder.
+    ref.current.vorher = { sprung: true, rennen: true, ducken: true };
     gemeldet.current = '';
+    ankunftRef.current = null;
+    setKommt(false);
   }, []);
 
   const ende = useCallback(() => {
     ref.current.d = null;
+    ankunftRef.current = null;
+    setKommt(false);
     gemeldet.current = '';
     setStand(null);
   }, []);
@@ -94,7 +114,7 @@ export function useDrache() {
     }
   }, []);
 
-  return useMemo(() => ({ ref, ortRef, stand, rufen, ende, druecke, lenkung, melde }), [stand, rufen, ende, druecke, lenkung, melde]);
+  return useMemo(() => ({ ref, ortRef, ankunftRef, kommt, vorrat, stand, ankuendigen, rufen, ende, druecke, lenkung, melde }), [kommt, vorrat, stand, ankuendigen, rufen, ende, druecke, lenkung, melde]);
 }
 
 export type DracheSzene = ReturnType<typeof useDrache>;

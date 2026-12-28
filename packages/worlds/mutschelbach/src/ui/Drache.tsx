@@ -5,9 +5,11 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, Vector3 } from 'three';
+import { AdditiveBlending, BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three';
 import type { ReitSitz } from '@brett-und-blatt/welt3d';
+import { LANDUNG } from '../drache/ankunft';
 import { TEMPO_RAUSCH } from '../drache/flug';
+import type { DracheSzene } from './useDrache';
 import { baueDrache, DRACHE_SITZ, DRACHE_TIERSITZ, RUMPF_Y, type DracheKoerper } from './dracheModell';
 
 export interface DracheLage {
@@ -79,6 +81,56 @@ function bewege(t: Tier, l: DracheLage, dt: number): void {
     b.rotation.x = l.luft ? (i < 2 ? -0.9 : 1.15) : gang > 0.001 ? schritt : 0;
     b.scale.y = l.luft ? 0.8 : 1;
   });
+}
+
+/** Lichtsäule und Ringe dort, wo der gerufene Drache aufsetzen wird. */
+export function Rufzeichen({ drache }: { drache: DracheSzene }) {
+  const gruppe = useRef<Group>(null);
+  const teile = useMemo(() => {
+    const stoff = (farbe: string) => new MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, toneMapped: false });
+    const saeule = new Mesh(new CylinderGeometry(0.5, 1.3, 90, 16, 1, true), stoff('#7fe3ff'));
+    saeule.position.y = 45;
+    const ringe = [0, 1, 2].map(() => {
+      const ring = new Mesh(new RingGeometry(0.88, 1, 48), stoff('#ffd76a'));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.15;
+      return ring;
+    });
+    return { saeule, ringe };
+  }, []);
+  useEffect(
+    () => () => {
+      for (const m of [teile.saeule, ...teile.ringe]) {
+        m.geometry.dispose();
+        (m.material as MeshBasicMaterial).dispose();
+      }
+    },
+    [teile],
+  );
+  useFrame(() => {
+    const g = gruppe.current;
+    if (!g) return;
+    const a = drache.ankunftRef.current;
+    g.visible = a !== null && !a.luft && a.t < LANDUNG + 0.8;
+    if (!a || !g.visible) return;
+    g.position.set(...a.ziel);
+    const da = Math.min(1, a.t * 4) * Math.min(1, Math.max(0, (LANDUNG + 0.8 - a.t) / 0.8));
+    (teile.saeule.material as MeshBasicMaterial).opacity = 0.35 * da * (0.8 + 0.2 * Math.sin(a.t * 11));
+    teile.saeule.scale.set(1 + 0.15 * Math.sin(a.t * 7), 1, 1 + 0.15 * Math.sin(a.t * 7));
+    teile.ringe.forEach((ring, i) => {
+      const k = (a.t * 0.9 + i / 3) % 1;
+      ring.scale.setScalar(0.5 + 6 * k);
+      (ring.material as MeshBasicMaterial).opacity = da * (1 - k);
+    });
+  });
+  return (
+    <group ref={gruppe} visible={false}>
+      <primitive object={teile.saeule} />
+      {teile.ringe.map((r, i) => (
+        <primitive key={i} object={r} />
+      ))}
+    </group>
+  );
 }
 
 export function Drachen({
