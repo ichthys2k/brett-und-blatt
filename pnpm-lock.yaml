@@ -942,6 +942,12 @@ importers:
         specifier: workspace:*
         version: link:../engine
 
+  packages/bahn:
+    dependencies:
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
+
   packages/brezelbach: {}
 
   packages/buehne2d:

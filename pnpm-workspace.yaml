@@ -18,6 +18,7 @@ packages:
   - packages/gelaende
   - packages/graben
   - packages/werkort
+  - packages/bahn
   - packages/kenney3d
   - packages/weltbau
   - packages/physik3d

@@ -51,6 +51,8 @@
     "packages/graben/test",
     "packages/werkort/src",
     "packages/werkort/test",
+    "packages/bahn/src",
+    "packages/bahn/test",
     "packages/kenney3d/src",
     "packages/kenney3d/test",
     "packages/strategie/src",
