@@ -58,10 +58,9 @@ const quer = (b: BrueckenOrt, x: number, z: number): number => Math.abs(b.achse 
 const laengs = (b: BrueckenOrt, x: number, z: number): number => (b.achse === 'z' ? z : x);
 const mitte = (b: BrueckenOrt): number => (b.achse === 'z' ? b.z : b.x);
 
-/** Oberkante einer Brücke bei `(x, z)` oder `null`; `ohneHaupt`: Dort steht noch die alte Brücke. */
-export function brueckenHoehe(x: number, z: number, ohneHaupt = false): number | null {
+/** Oberkante einer Brücke bei `(x, z)` oder `null`. */
+export function brueckenHoehe(x: number, z: number): number | null {
   for (const b of BRUECKEN) {
-    if (ohneHaupt && b === HAUPT) continue;
     const l = laengs(b, x, z);
     if (quer(b, x, z) > BRUECKE_HALB || Math.abs(l - mitte(b)) > halbeLaenge(b)) continue;
     return brueckenStuecke(b).find((s) => Math.abs(l - s.z) <= s.lang / 2)?.oben ?? null;
@@ -70,9 +69,9 @@ export function brueckenHoehe(x: number, z: number, ohneHaupt = false): number |
 }
 
 /** Höhe, auf der man beim einfachen Gehen (ohne Physik) steht: Gelände oder Brücke. */
-export function standHoehe(relief: Pick<Relief, 'y' | 'ohneBruecke'>, x: number, z: number): number {
+export function standHoehe(relief: Pick<Relief, 'y'>, x: number, z: number): number {
   const boden = relief.y(x, z);
-  const oben = brueckenHoehe(x, z, relief.ohneBruecke) ?? haengeWelt(x, z) ?? urwaldDeckWelt(x, z);
+  const oben = brueckenHoehe(x, z) ?? haengeWelt(x, z) ?? urwaldDeckWelt(x, z);
   return oben === null ? boden : Math.max(boden, oben);
 }
 

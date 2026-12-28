@@ -899,9 +899,9 @@ function publicLibraryStub(env: Env): DurableObjectStub<PublicLibrary> {
   return namespace.get(namespace.idFromName('bibliothek'));
 }
 
-/** Ablageschlüssel und Höchstgröße der Standardstadt von Mutschelbach (#2116). */
-const WELT_STANDARD_KEY = 'welt-standard/mutschelbach.json';
-const WELT_STANDARD_MAX_CHARS = LIMITS.zeichen + LIMITS.altZeichen;
+/** Ablageschlüssel und Höchstgröße der Standardstadt von Mutschelbach (#2116). `-2` seit dem Neustart der Stadt am 28.12.2026. */
+const WELT_STANDARD_KEY = 'welt-standard/mutschelbach-2.json';
+const WELT_STANDARD_MAX_CHARS = LIMITS.zeichen;
 
 function buildSiteStub(env: Env): DurableObjectStub<BuildSite> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.BUILD_SITE : env.BUILD_SITE.jurisdiction('eu');

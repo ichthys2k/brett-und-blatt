@@ -20,7 +20,7 @@ export const STADT_R = STADT_HALB * CELL;
 export const HEX_W = 40;
 /** Halbe Seite der begehbaren und gezeichneten Welt um die Stadtmitte; die Küste davor ist verrauscht (`kranz.ts`). */
 export const WELT_R = 3000;
-/** Radius der früheren Welt (auch die Reichweite des Bauens): Danach richten sich `altesRelief` und der Bauboden. */
+/** Radius der früheren Welt (auch die Reichweite des Bauens): Danach richtet sich der Bauboden. */
 export const WELT_ALT = 1400;
 
 /** Ab hier (nach Osten) liegen die Nebenwelten (#2258); Stadt und fernes Land enden weit davor. */
@@ -34,10 +34,6 @@ export const SPAWN: readonly [number, number] = [0, 5.4];
 export interface WeltTeil extends KenneyPlacement {
   from: string;
   solid?: boolean;
-  /** Höhe, aus der die Kennung im Welt-Editor entsteht, falls sie nicht `pos[1]` ist (Bäume, `grund.ts`). */
-  kennungY?: number;
-  /** Erzeugt, aber hier unter Wasser: wird nicht gezeichnet, die Kennung bleibt bekannt. */
-  versunken?: boolean;
 }
 
 /** Achsparalleler Block auf dem Boden in Metern (Kollision der Figur im Grundriss). */

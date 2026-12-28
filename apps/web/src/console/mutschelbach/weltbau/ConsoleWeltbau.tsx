@@ -1,7 +1,7 @@
 import { bauSperren } from '@brett-und-blatt/world-mutschelbach/bausperren';
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { askConfirm, askText, useWorldIntentGuard } from '@brett-und-blatt/ui';
-import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt, weltAufGrund, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
+import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
 import {
   HAUS_STANDARD,
   BODEN_ARTEN,
@@ -243,18 +243,15 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   // Ein lebendes Höhenfeld: die Fläche malt hinein; Rückgängig, Import und Laden bringen es auf den Stand des Dokuments.
   const [hoehenFeld] = useState(() => GelaendeFeld.ausDoc(doc.gelaende));
   const feldStand = useRef(doc.gelaende);
-  // Boden mit Bestandsschutz für älteres Gebautes (#2249); ändert sich nur, wenn sich `doc.alt` ändert.
-  const altKey = JSON.stringify([doc.alt ?? [], doc.altKranz ?? []]);
-  const auf = useMemo(() => weltAufGrund(welt, doc.alt, doc.altKranz), [welt, altKey]);
-  const relief = useMemo(() => reliefMitFeld(auf.relief, hoehenFeld), [auf, hoehenFeld]);
+  const relief = useMemo(() => reliefMitFeld(welt.relief, hoehenFeld), [welt, hoehenFeld]);
   const angew = useMemo(() => {
     if (doc.gelaende !== feldStand.current) {
       feldStand.current = doc.gelaende;
       hoehenFeld.lade(doc.gelaende);
     }
-    const r = anwenden(auf.teile, auf.blocker, doc, relief.y);
+    const r = anwenden(welt.teile, welt.blocker, doc, relief.y);
     return { ...r, teile: folgeGelaende(r.teile, hoehenFeld, folgtDemGelaende(doc.bewegt)) };
-  }, [auf, doc, hoehenFeld, relief]);
+  }, [welt, doc, hoehenFeld, relief]);
   const boxen = useMemo(() => angew.teile.map((t) => (hasKenneyModel(t) ? placementBox(t) : null)), [angew]);
   const karte = useMemo(() => {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -323,7 +320,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   }, [angew, auswahl]);
 
   const zustand = useRef<EditorZustand>(null as unknown as EditorZustand);
-  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, wirk, leben, auftrag, feld: hoehenFeld, basis: auf.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
+  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, wirk, leben, auftrag, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
   const punkte = useMemo<MinimapPoint[]>(() => {
     const gewaehlt = new Set(auswahl);
     const out: MinimapPoint[] = [];

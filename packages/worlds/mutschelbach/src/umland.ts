@@ -5,7 +5,7 @@ import { imStausee, seewegAbstand } from './stausee/form';
 import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { HEIM_R, landwegDistance } from './kranz';
 import { inOrtschaft, ortsPflaster } from './ortschaften';
-import { altesRelief } from './relief';
+import { buildRelief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
 
@@ -103,11 +103,11 @@ export interface Umland {
 }
 
 /**
- * Baut Bäume und Brücke innerhalb `radius`. Die Stadtfläche bleibt frei. Wo Bäume stehen, bestimmt der alte Boden
- * (`altesRelief`), damit der Welt-Editor sie wiedererkennt; `grund.ts` setzt sie auf den heutigen.
+ * Baut Bäume und Brücke innerhalb `radius`. Die Stadtfläche bleibt frei. Wo Bäume stehen, bestimmt der Boden
+ * (`relief.ts`): nicht im Wasser und nicht am Steilhang.
  */
 export function buildUmland(seedText: string, radius = WELT_R): Umland {
-  const relief = altesRelief(seedText);
+  const relief = buildRelief(seedText);
   const seed = seedNumber(seedText);
   const teile: WeltTeil[] = [];
   const blocker: Blocker[] = [];
