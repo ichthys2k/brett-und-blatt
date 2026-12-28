@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SchlittenErgebnis, SchlittenStand } from './useSchlitten';
 
-export type SchlittenKlang = 'schlitten-start' | 'schlitten-landung' | 'schlitten-stern' | 'schlitten-ziel';
+export type SchlittenKlang = 'schlitten-start' | 'schlitten-landung' | 'schlitten-stern' | 'schlitten-ziel' | 'gondel-glocke' | 'gondel-tuer' | 'gondel-rollen' | 'gondel-ankunft';
 export type SchlittenSchleife = 'schlitten-kufen' | 'schlitten-wind' | 'schlitten-gondel';
 
-const ALLE: (SchlittenKlang | SchlittenSchleife)[] = ['schlitten-start', 'schlitten-landung', 'schlitten-stern', 'schlitten-ziel', 'schlitten-kufen', 'schlitten-wind', 'schlitten-gondel'];
+const ALLE: (SchlittenKlang | SchlittenSchleife)[] = ['schlitten-start', 'schlitten-landung', 'schlitten-stern', 'schlitten-ziel', 'schlitten-kufen', 'schlitten-wind', 'schlitten-gondel', 'gondel-glocke', 'gondel-tuer', 'gondel-rollen', 'gondel-ankunft'];
 
 const anteil = (x: number): number => Math.max(0, Math.min(1, x));
 
@@ -20,12 +20,12 @@ export function schleifen(stand: Pick<SchlittenStand, 'aktiv' | 'wartet' | 'kmh'
 }
 
 export function useSchlittenKlang(
-  schlitten: { stand: SchlittenStand; ergebnis: SchlittenErgebnis | null; inGondel: boolean; station: unknown },
+  schlitten: { stand: SchlittenStand; ergebnis: SchlittenErgebnis | null; inGondel: boolean; masten: number; ankunft: number; station: unknown },
   onSound: ((name: SchlittenKlang, opts?: { volume?: number }) => void) | undefined,
   onSoundLoop: ((name: SchlittenSchleife, volume: number) => void) | undefined,
   onSoundPreload: ((names: (SchlittenKlang | SchlittenSchleife)[]) => void) | undefined,
 ): void {
-  const { stand, ergebnis, inGondel, station } = schlitten;
+  const { stand, ergebnis, inGondel, masten, ankunft, station } = schlitten;
   const sound = useRef(onSound);
   sound.current = onSound;
   const loop = useRef(onSoundLoop);
@@ -48,6 +48,20 @@ export function useSchlittenKlang(
     if (ergebnis && !v.fertig) sound.current?.('schlitten-ziel');
     vorher.current = { wartet: stand.aktiv ? stand.wartet : 0, sterne: stand.sterne, landungen: stand.landungen, fertig: ergebnis !== null };
   }, [stand, ergebnis]);
+
+  // Seilbahn: erst die Abfahrtsglocke, dann fällt die Tür zu.
+  useEffect(() => {
+    if (!inGondel) return undefined;
+    sound.current?.('gondel-glocke');
+    const tuer = setTimeout(() => sound.current?.('gondel-tuer'), 900);
+    return () => clearTimeout(tuer);
+  }, [inGondel]);
+  useEffect(() => {
+    if (masten > 0) sound.current?.('gondel-rollen');
+  }, [masten]);
+  useEffect(() => {
+    if (ankunft > 0) sound.current?.('gondel-ankunft');
+  }, [ankunft]);
 
   // Im verborgenen Reiter steht das Spiel: dann auch die Schleifen still.
   const [sichtbar, setSichtbar] = useState(true);
