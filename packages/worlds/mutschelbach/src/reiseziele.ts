@@ -1,5 +1,7 @@
 import { LANDSCHAFTSORTE, type LandschaftsOrt } from './geo/reiseziele';
+import { TILE_M } from '@brett-und-blatt/gelaende';
 import { standHoehe } from './bruecke';
+import { WASSER_Y } from './geo/hoehe';
 import { LAGEN, toWelt } from './lage';
 import { LANDSCHAFTEN } from './landschaften';
 import { ORTSCHAFTEN } from './ortschaften';
@@ -112,8 +114,14 @@ export interface Ankunft {
 /** So weit weicht die Ankunft um einen Platz aus; bleibt im Umkreis, den der Raum um das Reiseziel annimmt (6 m). */
 const AUSWEICHEN = [0, 1.5, 3, 4] as const;
 
+/** In einer Grube kommt nur an, wer trocken und eben steht und höchstens so weit (Meter) vom alten Boden entfernt ist. */
+const GRUBE_TIEFE = 3;
+const GRUBE_STEIGUNG = 0.6;
+
 function frei(welt: Welt, x: number, z: number): boolean {
   const y = standHoehe(welt.relief, x, z);
+  const abbau = welt.relief.abbau;
+  if (abbau?.offen(Math.floor(x / TILE_M), Math.floor(z / TILE_M)) && (y < WASSER_Y + 0.2 || Math.abs(y - abbau.grund.y(x, z)) > GRUBE_TIEFE || welt.relief.steigung(x, z) > GRUBE_STEIGUNG)) return false;
   return !welt.kollision.blockedAt(x, z, 0.6, y) && !welt.relief.boden?.(x, z) && !welt.relief.bearbeitet?.(x - 1, z - 1, x + 1, z + 1);
 }
 

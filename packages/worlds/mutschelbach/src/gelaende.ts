@@ -169,7 +169,7 @@ export function kulissenPunkt(relief: Relief, seed: number, x: number, z: number
   const art = artAus(bodenFelder(seed, x, z, h, steil, KULISSE.schritt / 4));
   let boden: Boden = art === 'weg' || art === 'sand' ? 'wiese' : art;
   const alb = inDerAlb(x, z);
-  if (alb) boden = steil > 1.15 && felsFrei(x) ? 'fels' : boden === 'fels' ? 'wiese' : boden;
+  if (alb) boden = steil > 1.15 && felsFrei(x, z) ? 'fels' : boden === 'fels' ? 'wiese' : boden;
   const grund = alb ? albFarbe(boden, h, steil, grundFarbe(boden, x, z)) : grundFarbe(boden, x, z);
   const hoch = inHochalb(KRANZ_SEED, x, z);
   if (hoch && kalkFrei(KRANZ_SEED, x, z, h, steil)) boden = 'fels';
@@ -289,7 +289,7 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
       // Alb: Fels nur an wirklich steilen Stellen (heller Kalk), die Hänge darunter tragen dunklen Waldboden.
       const alb = !bemalt && inDerAlb(x, z);
       const steil = Math.hypot(dx, dz);
-      if (alb && f[3] < 0) f[2] = steil > 1.15 && felsFrei(x) ? 1 : -1;
+      if (alb && f[3] < 0) f[2] = steil > 1.15 && felsFrei(x, z) ? 1 : -1;
       // Hochalb: Fels an steilen Flanken, die Wege bleiben als Wege sichtbar.
       const hochalb = !bemalt && inHochalb(KRANZ_SEED, x, z);
       if (hochalb) {

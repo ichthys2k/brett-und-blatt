@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, Mesh, MeshLambertMaterial, RedFormat, Vector3 } from 'three';
 import { KULISSE, kulissenPunkt } from '../gelaende';
-import { ECHAZ, NECKAR, NECKAR_BREITER } from '../geografie';
+import { ECHAZ, ERMS, NECKAR, NECKAR_BREITER, WIESAZ } from '../geografie';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { WASSER_Y, type Relief } from '../relief';
 import { mitFernDunst } from './fernDunst';
 import { FLUSS_FARBE } from './FlussWasser';
@@ -45,6 +46,7 @@ function flussMaske(): DataTexture {
   };
   male(ECHAZ, FLUSS_HALB);
   male(NECKAR, FLUSS_HALB + NECKAR_BREITER);
+  if (NEUE_LANDSCHAFT) for (const fluss of [ERMS, WIESAZ]) male(fluss, FLUSS_HALB);
   const textur = new DataTexture(daten, MASKE, MASKE, RedFormat);
   textur.magFilter = textur.minFilter = LinearFilter;
   textur.needsUpdate = true;

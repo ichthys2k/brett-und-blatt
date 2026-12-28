@@ -1,9 +1,11 @@
+import { NEUE_LANDSCHAFT } from './landschaft';
+
 /** Wo die Brücken stehen (rein, ohne weitere Abhängigkeiten: auch das Relief liest sie für die Zufahrten). */
 export interface BrueckenOrt {
-  id: 'echaz' | 'neckar' | 'west' | 'betzingen' | 'bahn-echaz' | 'bahn-goenningen' | 'bahn-neckaralb' | 'bahn-oferdingen' | 'bahn-altenburg';
+  id: 'echaz' | 'neckar' | 'west' | 'betzingen' | 'bahn-echaz' | 'bahn-goenningen' | 'bahn-neckaralb' | 'bahn-oferdingen' | 'bahn-altenburg' | 'neckar-west' | 'erms';
   /** Bahnbrücke auf einem freigehaltenen Streifen (`trassen.ts`): ganz eben auf Höhe 0, ohne Stufen und ohne Gleise. */
   eben?: boolean;
-  fluss: 'echaz' | 'neckar';
+  fluss: 'echaz' | 'neckar' | 'erms';
   /** Mitte. */
   x: number;
   z: number;
@@ -30,4 +32,11 @@ export const BRUECKEN: readonly BrueckenOrt[] = [
   { id: 'bahn-neckaralb', fluss: 'echaz', x: -372, z: -116, achse: 'x', mitteHalb: 22, zufahrt: 0, eben: true },
   { id: 'bahn-oferdingen', fluss: 'neckar', x: -75, z: -690, achse: 'z', mitteHalb: 23, zufahrt: 0, eben: true },
   { id: 'bahn-altenburg', fluss: 'neckar', x: -200, z: -690, achse: 'z', mitteHalb: 23, zufahrt: 0, eben: true },
+  // Neue Landschaft: Statt der Pässe führen Brücken zu den Bambusbergen und in die Wüste.
+  ...(NEUE_LANDSCHAFT
+    ? [
+        { id: 'neckar-west', fluss: 'neckar', x: -1026, z: -237, achse: 'x', mitteHalb: 12, zufahrt: 50 } as const,
+        { id: 'erms', fluss: 'erms', x: 1090, z: -240, achse: 'x', mitteHalb: 9, zufahrt: 80 } as const,
+      ]
+    : []),
 ];

@@ -5,6 +5,8 @@
 import { valueNoise } from '../rng';
 import { albwegDistance } from './ferne';
 import { BERGE, traufZ } from './heimat';
+import { albAbstandAusKarte } from './hochflaeche';
+import { NEUE_LANDSCHAFT } from './landschaft';
 
 /** Höhe der Hochfläche. */
 export const TRAUF_H = 90;
@@ -52,10 +54,76 @@ function wand(d: number): number {
 }
 
 /** Zeigt die Wand hier nackten Fels? Sonst reicht der Wald bis zur Kante. */
-export const felsFrei = (x: number): boolean => valueNoise(72, x, 0, 75) > 0.5 && steigAnteil(x) < 0.3;
+export const felsFrei = (x: number, z: number): boolean =>
+  NEUE_LANDSCHAFT && x > -745 ? valueNoise(72, x, z, 75) > 0.42 && albSteige(x, z) < 0.3 : valueNoise(72, x, 0, 75) > 0.5 && steigAnteil(x) < 0.3;
+
+/*
+ * Neue Landschaft (`landschaft.ts`): Die Kante folgt der echten Alb (`hochflaeche.ts`) mit Buchten und Tälern, dahinter
+ * liegt eine Hochfläche statt der schmalen Kette. Nach Westen geht sie in die Hochalb über, im Osten fällt sie zur Wüste ab.
+ */
+
+/** Höhe der Hochfläche an der Kante im Norden und Osten; nach Süden steigt sie sanft bis `TRAUF_H`. */
+export const ALB_H = 70;
+/** So weit vor der Kante beginnt der Hang. */
+export const ALB_FUSS = 90;
+/** Ende der Hochfläche im Osten (Abstand von der Stadt). */
+const ALB_OSTRAND = 1240;
+
+/** Steigen der neuen Alb: Mitte auf der Kante; hier führt eine Rampe ohne Wand hinauf. */
+export const ALB_STEIGEN: readonly (readonly [x: number, z: number])[] = [
+  // Von Glems, von Eningen und vom Echaztal hinauf; dazu steigt der Albweg in seinem Tal.
+  [775, -37],
+  [610, 363],
+  [455, 709],
+];
+
+/** Lage der Kante (z) bei `x`: von `vonZ` nach Süden die erste Stelle, an der die Hochfläche beginnt. */
+export function kanteAb(x: number, vonZ: number): number {
+  let z = vonZ;
+  while (z < 1200 && kantenAbstand(x, z) < 0) z += 1;
+  return z;
+}
+
+/** Abstand hinter der Traufkante (negativ: davor, im Vorland), in beiden Landschaften. */
+export function kantenAbstand(x: number, z: number): number {
+  if (!NEUE_LANDSCHAFT) return z - traufKante(x);
+  return Math.min(albAbstandAusKarte(x, z), ALB_OSTRAND - Math.hypot(x, z) + 560 * smooth(200, 1200, z));
+}
+
+/** Wie weit bei `(x, z)` die neue Alb gilt; im Westen und am Schlösschen Lichtenstein bleibt das Gelände, wie es ist. */
+export function albGilt(x: number, z: number): number {
+  const schloss = Math.hypot(Math.max(150 - x, 0, x - 375), Math.max(930 - z, 0, z - 1090));
+  return smooth(-800, -690, x) * smooth(0, 70, schloss);
+}
+
+/** Wie sehr hier eine Steige statt der Wand hinaufführt. */
+export function albSteige(x: number, z: number): number {
+  let w = 1 - smooth(14, 44, albwegDistance(x, z));
+  for (const [sx, sz] of ALB_STEIGEN) w = Math.max(w, 1 - smooth(34, 90, Math.hypot(x - sx, z - sz)));
+  return w;
+}
+
+/** Höhe der neuen Alb über dem Vorland im Abstand `d` hinter der Kante. */
+export function albProfil(x: number, z: number, d: number): number {
+  if (d <= -ALB_FUSS) return 0;
+  const hoch = ALB_H + (TRAUF_H - ALB_H) * smooth(860, 1120, z);
+  const w = d < 72 ? albSteige(x, z) : 0;
+  const rampe = hoch * Math.min(1, (d + ALB_FUSS) / (ALB_FUSS + 72));
+  // Nach Osten läuft die Hochfläche ohne Wand aus.
+  const ost = smooth(1060, 1120, Math.hypot(x, z));
+  const weich = Math.max(w, ost);
+  return hoch * albWand(d) * (1 - weich) + rampe * weich;
+}
+
+function albWand(d: number): number {
+  if (d < -14) return 0.7 * ((d + ALB_FUSS) / (ALB_FUSS - 14)) ** 1.6;
+  if (d < -5) return 0.7 + 0.25 * ((d + 14) / 9);
+  return 0.95 + 0.05 * Math.min(1, (d + 5) / 16);
+}
 
 /** Gehört `(x, z)` zur Alb (Stufe oder Einzelberg davor)? Dort gelten ihre Farben. */
 export function inDerAlb(x: number, z: number): boolean {
+  if (NEUE_LANDSCHAFT && x > -745) return z < 1420 && (kantenAbstand(x, z) > -ALB_FUSS || Math.hypot(x - BERGE[0].x, z - BERGE[0].z) < BERGE[0].r);
   if (Math.abs(x) > 1100 || z > 1420) return false;
   return z > traufKante(x) - 160 || BERGE.some((b) => Math.hypot(x - b.x, z - b.z) < b.r);
 }
