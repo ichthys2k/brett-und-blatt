@@ -55,7 +55,7 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 
 ## Noch offen
 
-- Gestein der Heimat und Adern (D3), Speicherformat der Säulen (B5).
+- Gestein der Heimat und Adern (D3).
 - Wer ein Gebiet anlegt, trägt `HEIGHT_VERSION` und `HOME_STRATA.version` in dessen Stempel ein (D1).
 - Gebäude, Bäume und Personen in offenen Kacheln sinken nicht mit; Gebiete liegen vorerst auf freiem Gelände.
 - Karte und ferne Kulisse zeigen den Abbau nicht. Die Bildrate mit offener Grube ist auf echten Geräten noch nicht gemessen.
