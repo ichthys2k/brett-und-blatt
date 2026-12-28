@@ -1969,7 +1969,6 @@ export default {
     const mineRoute = /^\/(betreiber\/)?abbauberge\/([^/]+)$/.exec(url.pathname);
     if (mineRoute) {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       const id = mineRoute[2]!;
       if (mineRoute[1]) {
         if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
@@ -1988,6 +1987,7 @@ export default {
         if (body.action !== 'stand') console.log(JSON.stringify({ betreiber: 'abbauberg', ziel: id, aktion: body.action, am: new Date().toISOString(), status: done.status }));
         return json(done.body, done.status, noStore);
       }
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       if (!sharedMine(id)) return json({ error: 'missing' }, 404, noStore);
       if (request.method === 'POST') {
         const body = await readJson(request, 2048);
