@@ -49,6 +49,8 @@
     "packages/gelaende/test",
     "packages/bahn/src",
     "packages/bahn/test",
+    "packages/farmen/src",
+    "packages/farmen/test",
     "packages/kenney3d/src",
     "packages/kenney3d/test",
     "packages/strategie/src",

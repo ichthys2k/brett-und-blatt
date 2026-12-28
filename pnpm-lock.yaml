@@ -972,6 +972,12 @@ importers:
 
   packages/fabrik: {}
 
+  packages/farmen:
+    dependencies:
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
+
   packages/figur3d:
     dependencies:
       '@brett-und-blatt/engine':
