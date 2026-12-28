@@ -425,7 +425,7 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 2. **Verschieben in zwei Schritten:** Platz wählen (er „liegt in der Hand“: Rahmen pulsiert, Vorleser „Holz, 12 Stück, aufgenommen“), dann Zielplatz wählen. Ziehen mit Maus oder Finger ist nur eine Abkürzung für dieselben zwei Schritte.
 3. **Teilen über die Mengenleiste:** Liegt ein Stapel mit mehr als einem Stück in der Hand, erscheint am Fensterrand „1 · Hälfte · Alle“ mit − und + (Stepper). Das ist auf jedem Gerät derselbe Weg; es gibt keine geheime Geste fürs Teilen.
 4. **Schnellverschieben:** ein eigener Kurzbefehl je Gerät und immer ein sichtbarer Knopf „Rüberlegen“ am aufgenommenen Stapel. Wohin, bestimmt `HudSpec.transfer`.
-5. **Großansicht** bleibt Plattformregel (`CardInspect`): Schweben 300 ms, Rechtsklick, `i`, langes Drücken 450 ms, Controller X. Deshalb ist Rechtsklick **nicht** „Stapel teilen“. **Ausnahme seit 28.12.2026** (Cornelius: Handhabung wie in Minecraft und Hytale): Im Beutelfenster **mit zweitem Behälter** nimmt der Rechtsklick bzw. X die Hälfte oder legt eins ab; `i` und Schweben zeigen weiter die Großansicht.
+5. **Großansicht** bleibt Plattformregel (`CardInspect`): Schweben 300 ms, Rechtsklick, `i`, langes Drücken 450 ms, Controller X. Deshalb ist Rechtsklick **nicht** „Stapel teilen“.
 6. **Wegwerfen** gibt es nur bei `allowDrop`: der Gegenstand wird in die Welt gelegt (aufhebbar), nie gelöscht. Mit `keep` gesperrt.
 7. **Abbrechen** (Esc, B, Tippen daneben) legt die Auswahl ab; es ist nichts unterwegs.
 
