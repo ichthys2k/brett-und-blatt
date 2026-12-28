@@ -342,7 +342,7 @@ const packstueck = (id: string, wort: string, ziel: string, i: number): Auftrags
 const fossil = (bild: 'ammonit' | 'belemnit' | 'seelilie', x: number, z: number, text: string, richtig: string, lob: string, falsch: Record<string, string>): AuftragsBestimmung => ({
   id: bild,
   teil: bild,
-  name: 'Ein Fund im Kalk',
+  name: 'Ein Fund im Gestein',
   bild,
   platz: [x, z],
   text,

@@ -69,7 +69,7 @@ export function kalkfels(id: string, x: number, z: number, breit: number, hoch: 
 
 /** x des Albwegs auf der Höhe `z`, beides lokal wie der Albpass (`lage.ts`; `ALBWEG` steht in Weltkoordinaten). */
 function wegX(z: number): number {
-  const weg = ALBWEG.map(([x, wz]) => toLokal(LAGEN.savanne, x, wz));
+  const weg = ALBWEG.map(([x, wz]) => toLokal(LAGEN.albpass, x, wz));
   for (let i = 1; i < weg.length; i += 1) {
     const [ax, az] = weg[i - 1]!;
     const [bx, bz] = weg[i]!;

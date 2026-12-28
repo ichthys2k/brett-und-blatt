@@ -2,6 +2,7 @@ import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from 'three';
 import { mitBodenDetail, SPIEGELN_GLSL } from '@brett-und-blatt/kenney3d';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
 import { BODEN_KACHEL_GLSL, bodenKachel } from '@brett-und-blatt/welt3d/boden';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { SAND_FARBE, WEG_FARBE } from '../gelaende';
 import { WASSER_Y } from '../relief';
 import { mitFernDunst } from './fernDunst';
@@ -11,6 +12,9 @@ import { mitFernDunst } from './fernDunst';
  * verschiebt ihre Grenzen mit Rauschen, dazu große, sanfte Farbflecken; darauf liegt die Bodenstruktur aus `mitBodenDetail`.
  * Ohne `detail` (VR) bleibt es bei den weich verlaufenden Punktfarben.
  */
+
+/** So weit nach Süden zeigt die Alb ihre Felsbänke. */
+const ALB_BIS = NEUE_LANDSCHAFT ? '1900.0' : '1420.0';
 
 /** Schmaler heller Saum, wo das Gelände den Wasserspiegel schneidet; beleuchtet wie der Boden, leuchtet also nachts nicht. */
 const SAUM = /* glsl */ `  {
@@ -49,7 +53,7 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   float flecken = bodenRauschen(ort * 0.045) * 0.6 + bodenRauschen(ort * 0.013 + 3.0) * 0.4 - 0.5;
   diffuseColor.rgb = c * (1.0 + flecken * 0.28);
   // Kalkbänke: waagrechte Schichten mit dunklen Fugen, senkrechte Klüfte und Wasserstreifen (nur hoch oben).
-  float kalk = anteil.z * smoothstep(20.0, 34.0, vBodenOrt.y) * max(step(700.0, vBodenOrt.z) * step(vBodenOrt.z, 1420.0), step(vBodenOrt.x, -700.0) * step(300.0, vBodenOrt.z) * step(vBodenOrt.z, 2250.0));
+  float kalk = anteil.z * smoothstep(20.0, 34.0, vBodenOrt.y) * max(step(700.0, vBodenOrt.z) * step(vBodenOrt.z, ${ALB_BIS}), step(vBodenOrt.x, -700.0) * step(300.0, vBodenOrt.z) * step(vBodenOrt.z, 2250.0));
   if (kalk > 0.0) {
     // In der Hochalb sind die Wände hoch: mächtigere, ruhigere Bänke.
     float hoch = step(vBodenOrt.x, -700.0) * step(1420.0 - 1120.0, vBodenOrt.z);

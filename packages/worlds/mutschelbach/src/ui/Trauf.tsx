@@ -277,10 +277,10 @@ export function Trauf({ relief }: { relief: Relief }) {
       // In der Ferne genügt eine grobe Form für alle.
       if (sicht && fernForm) felsNetze(fernForm, teile, { ...sicht, fern: true });
     }
-    // Hochalb: Kalkzinnen an den Flanken, in denselben Formen.
+    // Hochalb: Felszinnen an den Flanken, in denselben Formen.
     const aufPiste = bahnNaehe(schlittenBahn(), 26);
     const zinnen = hochalbZinnen(seedNumber(WELT_SEED), relief.y, schlicht ? 90 : 66).filter((f) => !aufPiste(f.x, f.z));
-    const zinnenStoff = mitNaheSicht(mitFernDunst(mitAlbblau(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, emissive: '#7a7564' }))), 520);
+    const zinnenStoff = mitNaheSicht(mitFernDunst(mitAlbblau(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, ...(NEUE_LANDSCHAFT ? { color: '#a8694a', emissive: '#3c2519' } : { emissive: '#7a7564' }) }))), 520);
     for (let v = 0; v < 4; v += 1) {
       const teile = zinnen.filter((f) => f.variante === v);
       const m = new InstancedMesh(formen[v]!.clone(), zinnenStoff, teile.length);

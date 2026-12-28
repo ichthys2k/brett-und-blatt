@@ -11,6 +11,7 @@ const SOLL: Readonly<Record<number, string>> = {
   2: 'a96ab541',
   3: '18672a8d',
   4: '7cbf6317',
+  5: 'a632ce31',
 };
 
 /** Je Raster: Ecke im Nordwesten, Ecke im Südosten und Punktabstand in Metern. */
@@ -40,7 +41,7 @@ function pruefsumme(y: (x: number, z: number) => number): string {
 }
 
 describe('Höhenfassung von Mutschelbach', () => {
-  it.each(['heute', 'neu'])('die Höhen passen zur Fassung (Landschaft „%s“)', async (landschaft) => {
+  it.each(['alt', 'neu'])('die Höhen passen zur Fassung (Landschaft „%s“)', async (landschaft) => {
     vi.stubEnv('MUTSCHEL_LANDSCHAFT', landschaft);
     vi.resetModules();
     const { HEIGHT_VERSION, buildRelief } = await import('../src/relief');

@@ -5,7 +5,10 @@
  * wenigen Modellen je Gegend, damit eine Ansicht nicht mehr kostet als dort.
  */
 import type { Biom, Pflanze } from '../biome';
-import { hochwegDistance, massiv, PLAETZE } from '../gebirge';
+import { HOCHALB_FELS, hochwegDistance, massiv, PLAETZE } from '../gebirge';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
+import { suedAbstand } from '../geo/suedkante';
+import { albGilt, kantenAbstand } from '../geo/trauf';
 import { HEIM_R, richtung, type Richtung } from '../kranz';
 import { valueNoise } from '../rng';
 import { ALBPASS } from './albpass';
@@ -48,6 +51,11 @@ export function gegend(x: number, z: number): Gegend {
   const berg = massiv(seed, x, z) + (valueNoise(80, x, z, 60) - 0.5) * 30;
   if (berg > 25) return berg < 140 ? 'bergwald' : berg < 215 ? 'baumgrenze' : 'gipfel';
   const r = richtung(seed, x, z);
+  if (NEUE_LANDSCHAFT) {
+    // Die ganze Hochfläche ist Hochland, bis zum Fuß ihrer Hänge.
+    if ((albGilt(x, z) > 0.5 && kantenAbstand(x, z) > -40) || (r === 'sued' && suedAbstand(x, z) > -40)) return 'hochland';
+    return r;
+  }
   return r === 'sued' && z < SAVANNE_AB + 120 * (valueNoise(78, x, z, 130) - 0.5) ? 'hochland' : r;
 }
 
@@ -73,7 +81,8 @@ const GOLD = [222, 188, 96] as const;
 const KAKTUS = [96, 138, 78] as const;
 const SANDSTEIN = [206, 160, 112] as const;
 const GRAU = [150, 144, 132] as const;
-const KALKGRAU = [214, 208, 190] as const;
+/** Steine der Hochalb. */
+const HOCHFELS = NEUE_LANDSCHAFT ? HOCHALB_FELS : ([214, 208, 190] as const);
 
 /** Bäume und Felsen: Anteile am Raster von 22 m. */
 const GROSS: Readonly<Record<Gegend, Liste>> = {
@@ -91,8 +100,8 @@ const GROSS: Readonly<Record<Gegend, Liste>> = {
   }], [0.2, fels('rock_largeC', 4.5)]],
   hochland: [[0.14, baum('tree_pineRoundA', 4.5)], [0.2, baum('tree_fat', 5, 0.7)], [0.23, fels('rock_largeB', 4)]],
   bergwald: [[0.34, baum('tree_pineTallA', 6.5)], [0.46, baum('tree_pineRoundA', 5)]],
-  baumgrenze: [[0.16, baum('tree_pineRoundA', 3.5)], [0.22, fels('rock_largeA', 5, KALKGRAU)]],
-  gipfel: [[0.1, fels('rock_tallA', 5, KALKGRAU)]],
+  baumgrenze: [[0.16, baum('tree_pineRoundA', 3.5)], [0.22, fels('rock_largeA', 5, HOCHFELS)]],
+  gipfel: [[0.1, fels('rock_tallA', 5, HOCHFELS)]],
   // Seenhügel.
   suedwest: [[0.2, baum('tree_oak', 7, 0.6)], [0.32, baum('tree_default', 6)]],
   west: [[0.2, (w) => {
@@ -110,9 +119,9 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
   suedost: [[0.32, kraut('grass_large', 3.5, DUERR)], [0.36, kraut('plant_bushSmall', 3, DUERR)]],
   sued: [[0.32, kraut('grass_large', 4, GOLD)], [0.36, kraut('plant_bushSmall', 3.5)]],
   hochland: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_purpleA', 3)], [0.31, kraut('stone_smallFlatA', 3)]],
-  bergwald: [[0.2, kraut('grass_leafs', 3.5)], [0.25, kraut('stone_smallFlatA', 3.5, KALKGRAU)]],
-  baumgrenze: [[0.08, kraut('stone_smallFlatA', 4, KALKGRAU)]],
-  gipfel: [[0.06, kraut('stone_smallFlatA', 4, KALKGRAU)]],
+  bergwald: [[0.2, kraut('grass_leafs', 3.5)], [0.25, kraut('stone_smallFlatA', 3.5, HOCHFELS)]],
+  baumgrenze: [[0.08, kraut('stone_smallFlatA', 4, HOCHFELS)]],
+  gipfel: [[0.06, kraut('stone_smallFlatA', 4, HOCHFELS)]],
   suedwest: [[0.2, kraut('grass_leafs', 3.5)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_purpleA', 3)]],
   west: [[0.22, kraut('grass_leafs', 3.5)], [0.28, kraut('crops_bambooStageB', 5, [124, 170, 72])]],
 };

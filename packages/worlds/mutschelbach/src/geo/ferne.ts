@@ -1,6 +1,8 @@
 import { BAMBUS_GEBIET, bambusHoehe, bambusWegDistance } from './bambus';
 import { flussDistance } from './heimat';
 import { HEIM_R, gratHoehe, landwegDistance } from './kranz';
+import { NEUE_LANDSCHAFT } from './landschaft';
+import { suedAbstand } from './suedkante';
 import { LAGEN, rectWelt, toLokal, toWelt, type Lage } from './lage';
 import { REGEN_GEBIET, urwaldHoehe, urwaldWegDistance } from './regenwald';
 import { valueNoise } from '../rng';
@@ -30,7 +32,7 @@ export const ALT_GRENZE = WELT_ALT - 20;
 /** Begehbare Grenze der Welt (Quadrat). */
 export const WELT_GRENZE = WELT_R - 20;
 /** Alb, Pass und Savanne. */
-export const FERN_GEBIET: Rechteck = rectWelt(LAGEN.savanne, { x0: -740, z0: ALT_GRENZE, x1: 340, z1: 2940 });
+export const FERN_GEBIET: Rechteck = { ...rectWelt(LAGEN.savanne, { x0: -740, z0: ALT_GRENZE, x1: 340, z1: 2940 }), z0: ALT_GRENZE - 400 };
 const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, rectWelt(LAGEN.bambus, BAMBUS_GEBIET), rectWelt(LAGEN.regen, REGEN_GEBIET), rectWelt(LAGEN.wueste, WUESTE_GEBIET)];
 /** So weit über das Gebiet hinaus wird Gelände gezeichnet. */
 export const FERN_SAUM = 400;
@@ -81,12 +83,17 @@ export const ALBWEG: readonly (readonly [number, number])[] = [
   [-234, 1020],
   [-234, 1076],
   [-208, 1112],
-  ...ALBWEG_LAND.map(([x, z]) => toWelt(LAGEN.savanne, x, z)),
+  ...(NEUE_LANDSCHAFT
+    ? // Über die Hochfläche zum Pass am Südrand und den Hang hinunter.
+      ([[-190, 1300], [-206, 1440], ...[[-200, 1550], [-200, 1590], [-200, 1690]].map(([x, z]) => toWelt(LAGEN.albpass, x!, z!)), ...ALBWEG_LAND.slice(5).map(([x, z]) => toWelt(LAGEN.savanne, x, z))] as const)
+    : ALBWEG_LAND.map(([x, z]) => toWelt(LAGEN.savanne, x, z))),
 ];
+
+const ALBWEG_ENDE = NEUE_LANDSCHAFT ? 2070 : 1840;
 
 /** Abstand zum Albweg in Metern; weit weg nur `Infinity`. */
 export function albwegDistance(x: number, z: number): number {
-  if (x < -290 || x > 30 || z < 280 || z > 1840) return Infinity;
+  if (x < -290 || x > 30 || z < 280 || z > ALBWEG_ENDE) return Infinity;
   let best = Infinity;
   for (let i = 0; i + 1 < ALBWEG.length; i += 1) {
     const [ax, az] = ALBWEG[i]!;
@@ -162,12 +169,17 @@ function teiche(seed: number, x: number, z: number, h: number): number {
   return h;
 }
 
+/** Wie weit `(x, z)` den Südhang der Alb hinunter liegt: 0 oben, 1 am Fuß (neue Landschaft). */
+const unterDerAlb = (x: number, z: number): number => smooth(20, 110, -suedAbstand(x, z));
+
 /**
  * Albhochland: Hinter dem Grat des Albtraufs senkt sich die Alb zu sanften Hügeln, auf denen die Savanne liegt. Trägt nur ab
  * (Küste und Täler bleiben); die Heimat beginnt weit davor.
  */
 function albAbstieg(seed: number, x: number, z: number, h: number): number {
-  const w = smooth(1190, 1660, z + (valueNoise(seed + 55, x, z, 300) - 0.5) * 180);
+  let w = smooth(1190, 1660, z + (valueNoise(seed + 55, x, z, 300) - 0.5) * 180);
+  // Neue Landschaft: Die Alb bleibt bis zu ihrem Südrand oben; im Westen geht das in den Fuß der Hochalb über.
+  if (NEUE_LANDSCHAFT) w += (unterDerAlb(x, z) - w) * smooth(-1100, -930, x);
   if (w <= 0) return h;
   const tal = 6 + 14 * smooth(0.35, 0.85, valueNoise(seed + 56, x, z, 240)) + (valueNoise(seed + 57, x, z, 80) - 0.5) * 3;
   return h > tal ? h + (tal - h) * w : h;
@@ -180,7 +192,7 @@ function savannenHoehe(seed: number, x: number, z: number, h: number): number {
   const dz = z < KERN.z0 ? (KERN.z0 - z) * 0.4 : Math.max(0, z - KERN.z1);
   let d = Math.hypot(dx, dz);
   let y = h;
-  if (z < 1740) {
+  if (!NEUE_LANDSCHAFT && z < 1740) {
     for (const g of GIPFEL) {
       const a = 1 - smooth(0, g.r, Math.hypot(x - g.x, z - g.z));
       if (a > 0) y += a * g.h * (0.85 + 0.3 * valueNoise(seed + 51, x, z, 34));
@@ -199,5 +211,6 @@ function savannenHoehe(seed: number, x: number, z: number, h: number): number {
     boden += (0.5 - boden) * (1 - smooth(34, 90, wl));
     boden += (-1.7 - boden) * (1 - smooth(WASSERLOCH.r * 0.45, WASSERLOCH.r + 6, wl));
   }
-  return y + (boden - y) * kessel;
+  // In der neuen Landschaft beginnt der Kessel erst unter dem Südhang der Alb.
+  return y + (boden - y) * kessel * (NEUE_LANDSCHAFT ? unterDerAlb(x + LAGEN.savanne.dx, z + LAGEN.savanne.dz) : 1);
 }
