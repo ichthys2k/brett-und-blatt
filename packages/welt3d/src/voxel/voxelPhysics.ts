@@ -38,6 +38,8 @@ export interface VoxelCharacterState {
   inWater: boolean;
   coyoteTimer: number;
   jumpBufferTimer: number;
+  /** Höhe, von der der laufende Sprung ausging; `null`/fehlt: nicht gesprungen (keine Kante greifen). */
+  jumpFromY?: number | null;
   /** Zustand der erweiterten Bewegung (`stepVoxelMotion`: Hecht, Wand, Kante, Leiter, Stolpern); fehlt in älteren Ständen. */
   motion?: import('@brett-und-blatt/physik3d/character').CharacterMotionState;
 }
