@@ -16,6 +16,8 @@ packages:
   - packages/buehne2d
   - packages/fabrik
   - packages/gelaende
+  - packages/graben
+  - packages/werkort
   - packages/kenney3d
   - packages/weltbau
   - packages/physik3d
