@@ -8,9 +8,9 @@ import { loadWorldKeys, mergeWorldKeys, sameWorldKeys, sanitizeWorldKeys, saveWo
  * Gleicht nur die Welt-Schlüssel sofort ab (vor dem Ansehen oder Löschen der Plätze), damit auch die eines anderen Geräts
  * dabei sind. Ohne Pass, als Gast oder ohne Netz bleibt es bei denen dieses Geräts.
  */
-export async function pullWorldKeys(): Promise<void> {
+export async function pullWorldKeys(): Promise<boolean> {
   const passKey = storage.loadPassKey();
-  if (!passKey || !passServer() || passBook.activeIsGuest()) return;
+  if (!passKey || !passServer() || passBook.activeIsGuest()) return false;
   const active = passBook.activeId();
   try {
     await addToPassBlock<WorldKeys>(
@@ -28,7 +28,9 @@ export async function pullWorldKeys(): Promise<void> {
       },
       passServer,
     );
+    return true;
   } catch {
     // Der nächste Abgleich versucht es wieder.
+    return false;
   }
 }
