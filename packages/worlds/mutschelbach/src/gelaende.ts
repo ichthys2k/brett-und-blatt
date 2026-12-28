@@ -4,6 +4,7 @@ import { ALLE_BIOME, landschaftWelt } from './biome/index';
 import { flussDistance } from './geografie';
 import { HOCHALB_FELS, hochwegDistance, inHochalb, kalkFrei, schneeAnteil } from './gebirge';
 import { kranzTon, richtung } from './kranz';
+import { toeneLinear } from './durchschimmern';
 import { BETT_Y, WASSER_Y, type Relief } from './relief';
 import { seedNumber, valueNoise } from './rng';
 import { felsFrei, inDerAlb } from './trauf';
@@ -314,9 +315,10 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
         const roh = farbe(art, h, bemalt ? FARBEN[art] : hochalb && art === 'fels' ? HOCHALB_FELS : alb ? albFarbe(art, h, steil, grundFarbe(art, x, z)) : grundFarbe(art, x, z));
         return bemalt ? roh : verschneit(roh, x, z, h, steil);
       };
-      const g = von('wiese');
-      const a = von('acker');
-      const s = von('fels');
+      // Über einem Lager schimmert sein Rohstoff durch.
+      const g = bemalt ? von('wiese') : toeneLinear(von('wiese'), x, z);
+      const a = bemalt ? von('acker') : toeneLinear(von('acker'), x, z);
+      const s = bemalt ? von('fels') : toeneLinear(von('fels'), x, z);
       const art = artAus(f);
       wiese.set(g, p * 3);
       acker.set(a, p * 3);

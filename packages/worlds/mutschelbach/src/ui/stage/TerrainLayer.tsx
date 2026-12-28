@@ -12,6 +12,7 @@ import { Gelaende } from '../Gelaende';
 import { Forst } from '../Forst';
 import { Trauf } from '../Trauf';
 import { Grasnarbe } from '../Grasnarbe';
+import { Brocken } from '../Brocken';
 import type { Welt } from '../../welt';
 import { HANDY_FERN, HANDY_SICHT, ORTS_ZELLE } from '../../sicht';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
@@ -41,6 +42,8 @@ export function GroundLayer({ welt, stadtFokus, gelaendeWeite, vr, zierat, grasB
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
       {!vr.presenting && <Trauf relief={welt.relief} />}
       {!vr.presenting && <Forst relief={welt.relief} />}
+      {/* Lose Brocken über den Lagern: das zweite Zeichen neben der Farbe, deshalb auch ohne Zierat. */}
+      {!vr.presenting && <Brocken relief={welt.relief} focusRef={stadtFokus} belegt={grasBelegt} weite={grafik.stufe >= 4 ? 56 : grafik.stufe >= 2 ? 44 : 34} />}
       {zierat && <Grasnarbe relief={welt.relief} focusRef={stadtFokus} belegt={grasBelegt} weite={grafik.stufe >= 4 ? 48 : 34} />}
     </>
   );
