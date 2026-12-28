@@ -27,7 +27,7 @@ Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/ge
 - **Befehle statt Höhen:** Graben und Schütten sind Befehle mit Takt und laufender Nummer. Wer führt, ordnet sie und rechnet.
 - **Lesen nur über `HeightField`:** Bühne, Physik, Fabrik und Bahnplanung kennen die Schichten nicht. `heightAt` trifft genau die Dreiecke des Geländenetzes.
 
-Nummern von Stoffen werden nie neu vergeben. Quarzsand und Kupfererz fehlen mit Absicht, Fernwaren werden nicht abgebaut. Böschungen und Grabkraft sind Startwerte.
+Nummern von Stoffen werden nie neu vergeben. Quarzsand, Kupfererz und Salz kamen mit den Vorkommen dazu (`MATERIAL_VERSION` 2). Böschungen und Grabkraft sind Startwerte.
 
 ## Wo die Geografie steht
 
@@ -63,7 +63,7 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 
 - **Netz:** Steigt `revision` einer Kachel, zieht `zieheAbbauNach` nur Höhen, Normalen und Farben nach (etwa 1 ms statt rund 20 ms für einen Neubau). Auf Freigelegtem wächst kein Gras.
 - **Physik:** Offene Kacheln haben ein eigenes Höhenfeld im 2-m-Raster und werden einzeln getauscht (`WorldColliderSections.live`). Steigt der Boden über die Füße der Figur, wird sie angehoben.
-- **Für die Spielregeln:** `groundField` (Grundgelände in ganzen Zentimetern), `HOME_STRATA` (Gestein der Heimat, seit Fassung 3 die Alb vom Fuß des Traufs an ganz aus Kalk und die Hochalb ganz aus Erz), `digRefusal` (Bauten, Wege und Wasser sind gesperrt). Gegraben wird im Bild zwischen `readInput` und `moveFigure`.
+- **Für die Spielregeln:** `groundField` (Grundgelände in ganzen Zentimetern), `HOME_STRATA` (Gestein der Heimat, seit Fassung 4 die Alb ganz aus Kalk, die Hochalb ganz aus Erz, die Wüste ganz aus Quarzsand, dazu die Lager aus `vorkommen.ts`; `bodenschatzAn(x, z)` sagt, welcher Rohstoff unter einer Stelle liegt), `digRefusal` (Bauten, Wege und Wasser sind gesperrt). Gegraben wird im Bild zwischen `readInput` und `moveFigure`.
 - **Grundwasser:** Die Wasserfläche der Welt liegt überall bei −0,45 m. Eine Grube, die tiefer reicht, steht unter Wasser; im Tal passiert das schon nach ein bis zwei Metern. Schwimmen kann man dort noch nicht. Erste Gebiete gehören deshalb an den Hang.
 
 ## Noch offen

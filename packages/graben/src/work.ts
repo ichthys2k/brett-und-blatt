@@ -32,7 +32,7 @@ const SLIDE_QUIET_TICKS = 40;
 /** Höchstens so viele Takte je Bild, sonst schaukelt sich ein langsames Gerät auf. */
 const MAX_TICKS = 4;
 
-const ORE = MATERIALS.find((m) => m.key === 'bog-iron')!.id;
+const ORES = new Set(MATERIALS.filter((m) => m.key === 'bog-iron' || m.key === 'copper-ore').map((m) => m.id));
 
 /** Gezielter Punkt und seine vier geraden Nachbarn. */
 const AROUND = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const;
@@ -416,7 +416,7 @@ export class DigWork implements LiveField {
       const [i, j] = [centre.i + di, centre.j + dj];
       if (shared.above(i, j) <= 0) continue;
       const top = shared.top(i, j);
-      if (this.gearNow.tools.hoe < ORE_TIER && top.material === ORE && !top.loose) refusal = 'hard';
+      if (this.gearNow.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose) refusal = 'hard';
       else if (!best || shared.cm(i, j) > shared.cm(best.i, best.j)) best = { i, j };
     }
     if (!best) return tell({ kind: 'refused', reason: refusal });
@@ -497,7 +497,7 @@ export class DigWork implements LiveField {
         continue;
       }
       const top = entry.site.top(i, j);
-      if (digs && this.gearNow.tools.hoe < ORE_TIER && top.material === ORE && !top.loose) {
+      if (digs && this.gearNow.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose) {
         refusal = 'hard';
         continue;
       }

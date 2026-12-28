@@ -44,6 +44,7 @@ describe('Stoffe', () => {
     // Nie umsortieren: Gespeicherte Lagen tragen diese Nummern.
     expect(MATERIALS.map((m) => [m.id, m.key])).toEqual([
       [1, 'soil'], [2, 'clay'], [3, 'river-sand'], [4, 'limestone'], [5, 'oil-shale'], [6, 'bog-iron'],
+      [7, 'quartz-sand'], [8, 'copper-ore'], [9, 'salt'],
     ]);
     expect(() => materialOf(0)).toThrow();
   });

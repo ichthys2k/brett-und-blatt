@@ -5,9 +5,9 @@
  * Gehalten wird überall gleich: Linksklick, F, RT, Daumenknopf oder ein ruhender Finger auf dem Boden graben; Rechtsklick, R, LT
  * oder der zweite Daumenknopf schütten den gewählten Stoff. Gewählt wird mit 1 bis 6, LB/RB oder durch Antippen.
  */
-import { MATERIALS, toWares } from '@brett-und-blatt/gelaende';
+import { MATERIALS, toWares, type MaterialId } from '@brett-und-blatt/gelaende';
 import type { ActionDef, Container, ContainerDef, Hotbar, HudMode, HudSpec, ItemDef } from '@brett-und-blatt/hud/light';
-import type { Bag, Gear } from '@brett-und-blatt/werkort';
+import { amountOf, type Bag, type Gear } from '@brett-und-blatt/werkort';
 import { BAG_WARES, carriedUnits } from './carry';
 import type { Deed } from './deeds';
 import { lackText } from './recipes';
@@ -19,10 +19,9 @@ export const BAG_CONTAINER = 'beutel';
 
 /** Farbe je Stoff (`Material.key`) für Leiste, Brocken und Boden ohne Bildtextur. */
 export const MATERIAL_COLORS: Readonly<Record<string, string>> = {
-  soil: '#7b5a3a', clay: '#b0683f', 'river-sand': '#e2c27c', limestone: '#d3ccb6', 'oil-shale': '#4f5257', 'bog-iron': '#8c4a2c',
+  soil: '#7b5a3a', clay: '#b0683f', 'river-sand': '#e2c27c', limestone: '#d3ccb6', 'oil-shale': '#4f5257', 'bog-iron': '#8c4a2c', 'quartz-sand': '#f0dcae', 'copper-ore': '#3f8a72', salt: '#e8dde0',
 };
 
-/** Ein Platz je Stoff in fester Reihenfolge, damit Ziffern und Finger ihn immer am selben Ort finden. */
 export const DIG_ITEMS: readonly ItemDef[] = MATERIALS.map(({ key, name, ware }) => ({
   id: key,
   name,
@@ -31,6 +30,12 @@ export const DIG_ITEMS: readonly ItemDef[] = MATERIALS.map(({ key, name, ware })
   icon: { kind: 'swatch', color: MATERIAL_COLORS[key]! },
   maxStack: BAG_WARES,
 }));
+
+/**
+ * Die Stoffe der Heimat haben je einen festen Platz, damit Ziffern und Finger sie immer am selben Ort finden. Quarzsand,
+ * Kupfererz und Salz teilen sich dahinter einen Platz, der erst erscheint, wenn man etwas davon trägt.
+ */
+export const BAR_MATERIALS = MATERIALS.filter((m) => m.id <= 6);
 
 export const DIG_ACTIONS: readonly ActionDef[] = [
   { id: 'use', label: 'Graben', verb: 'Graben', icon: { kind: 'item', name: 'spitzhacke' }, group: 'use', worldInput: 'primary', hold: true },
@@ -42,7 +47,7 @@ export const DIG_BAG: ContainerDef = { id: BAG_CONTAINER, label: 'Beutel', form:
 export const DIG_HOTBAR: Hotbar = {
   id: 'stoffe',
   label: 'Was du ausschüttest',
-  slots: MATERIALS.map(({ key }) => ({ kind: 'item', item: key })),
+  slots: BAR_MATERIALS.map(({ key }) => ({ kind: 'item', item: key })),
   counts: [BAG_CONTAINER],
   editable: false,
   wrap: true,
@@ -87,11 +92,32 @@ export const bagContainer = (bag: Bag, owner: string): Container => ({
 export const bagBar = (bag: Bag): { id: string; label: string; value: number; max: number } =>
   ({ id: BAG_CONTAINER, label: 'Beutel', value: Math.min(BAG_WARES, toWares(carriedUnits(bag)).wares), max: BAG_WARES });
 
-/** Letzter Platz der Leiste, wo es Wald gibt. */
-const SAPLING_SLOT = MATERIALS.length;
+/** Hinter den Stoffen der Heimat, wo es Wald gibt; danach der geteilte Platz der fernen Stoffe. */
+const SAPLING_SLOT = BAR_MATERIALS.length;
+const FAR_SLOT = SAPLING_SLOT + 1;
 
-export const choiceAt = (slot: number, forest: boolean): Choice | null => MATERIALS[slot]?.id ?? (forest && slot === SAPLING_SLOT ? 'sapling' : null);
-export const slotOf = (choice: Choice): number => (choice === 'sapling' ? SAPLING_SLOT : MATERIALS.findIndex((m) => m.id === choice));
+const isFar = (choice: Choice): choice is MaterialId => choice !== 'sapling' && !BAR_MATERIALS.some((m) => m.id === choice);
+/** Ferne Stoffe im Beutel; der gewählte bleibt dabei, auch wenn er gerade ausging. */
+const farMaterials = (bag: Bag, chosen: Choice): MaterialId[] =>
+  MATERIALS.filter((m) => isFar(m.id) && (m.id === chosen || amountOf(bag.materials, m.id) > 0)).map((m) => m.id);
+
+/** Was auf diesem Platz liegt. Wer den Platz der fernen Stoffe noch einmal wählt, bekommt den nächsten davon. */
+export function choiceAt(slot: number, forest: boolean, bag: Bag, chosen: Choice): Choice | null {
+  if (slot === FAR_SLOT) {
+    const far = farMaterials(bag, chosen);
+    return far[(far.indexOf(chosen as MaterialId) + 1) % far.length] ?? null;
+  }
+  return BAR_MATERIALS[slot]?.id ?? (forest && slot === SAPLING_SLOT ? 'sapling' : null);
+}
+
+export const slotOf = (choice: Choice): number =>
+  (choice === 'sapling' ? SAPLING_SLOT : isFar(choice) ? FAR_SLOT : BAR_MATERIALS.findIndex((m) => m.id === choice));
+
+/** LB/RB läuft durch alles, was sich ausschütten oder pflanzen lässt. */
+export function stepChoice(chosen: Choice, delta: -1 | 1, forest: boolean, bag: Bag): Choice {
+  const all: Choice[] = [...BAR_MATERIALS.map((m) => m.id), ...(forest ? ['sapling' as const] : []), ...farMaterials(bag, chosen)];
+  return all[(all.indexOf(chosen) + delta + all.length) % all.length]!;
+}
 
 // Mit Wald: Setzlinge in der Leiste, Werkzeuge zum Bauen.
 
@@ -105,6 +131,13 @@ export const FOREST_ITEMS: readonly ItemDef[] = [
 export const FOREST_CATEGORIES = [{ id: 'stoffe', label: 'Stoffe' }, { id: 'wald', label: 'Wald' }] as const;
 
 export const FOREST_HOTBAR: Hotbar = { ...DIG_HOTBAR, slots: [...DIG_HOTBAR.slots, { kind: 'item', item: SAPLING }] };
+
+/** Die Leiste mit Wald, dazu der ferne Stoff, den man gewählt hat oder trägt. */
+export function forestHotbar(bag: Bag, chosen: Choice): Hotbar {
+  const far = isFar(chosen) ? chosen : farMaterials(bag, chosen)[0];
+  if (far === undefined) return FOREST_HOTBAR;
+  return { ...FOREST_HOTBAR, slots: [...FOREST_HOTBAR.slots, { kind: 'item', item: MATERIALS.find((m) => m.id === far)!.key }] };
+}
 
 /** Knopf und Taste für das Fenster „Werkstatt“. */
 export const TOOLS_ACTION: ActionDef = { id: 'bag', label: 'Werkstatt', verb: 'Werkstatt', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'inventory' };
@@ -147,7 +180,7 @@ export function deedHint(deed: Deed): string | null {
     case 'empty': return 'Davon hast du nichts im Beutel.';
     case 'bounds': return 'Hier endet die Grube.';
     case 'tree': return 'Hier steht ein Baum. Fälle ihn zuerst.';
-    case 'hard': return 'Bohnerz ist zu hart für die Hände. Baue erst eine Steinhacke.';
+    case 'hard': return 'Dieses Erz ist zu hart für die Hände. Baue erst eine Steinhacke.';
     case 'station': return 'Hier steht schon etwas. Wegräumen kannst du es in der Werkstatt.';
     case 'floor': return 'Hier geht es nicht tiefer.';
     case 'shared': return 'An diesem Berg graben alle. Schütten kannst du nur am eigenen Hang.';

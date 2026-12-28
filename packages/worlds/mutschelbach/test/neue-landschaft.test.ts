@@ -16,6 +16,7 @@ async function lade(fassung: 'alt' | 'neu') {
     fern: await import('../src/fernKacheln'),
     orte: await import('../src/felsen/landmarken'),
     abbau: await import('../src/abbau'),
+    vorkommen: await import('../src/vorkommen'),
   };
 }
 
@@ -73,13 +74,14 @@ describe('Neue Landschaft', () => {
     for (let x = -600; x <= 700; x += 50) {
       for (let z = 300; z <= 1300; z += 10) {
         const d = neu.geo.kantenAbstand(x, z);
-        if (d > -neu.geo.ALB_FUSS) expect(unten(neu, x, z), `${x}/${z}`).toEqual([1, 2, 4]);
+        // Wo ein Lager liegt, prüft `vorkommen.test.ts`.
+        if (d > -neu.geo.ALB_FUSS && !neu.vorkommen.bodenschatzAn(x, z)) expect(unten(neu, x, z), `${x}/${z}`).toEqual([1, 2, 4]);
         if (d > -neu.geo.ALB_FUSS && neu.welt.relief.y(x, z) < 30) hang += 1;
       }
     }
     expect(hang).toBeGreaterThan(20);
     expect(unten(neu, 0, 200)).toEqual([1, 2, 5]);
-    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 3]);
+    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 4]);
   });
 
   it('lässt Bauten, Orte, Tore und Flüsse auf ihrer Höhe', () => {

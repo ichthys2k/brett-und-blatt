@@ -38,7 +38,7 @@ export function firmMaterial(bands: readonly FirmBand[], at: Cm): MaterialId {
 }
 
 /** Mehr Lagen gibt es nie. Weil es nicht mehr Stoffe als Lagen gibt, kommt in einer Lage zu viel immer ein Stoff doppelt vor. */
-export const MAX_LOOSE_LAYERS = 8;
+export const MAX_LOOSE_LAYERS = 12;
 
 export const columnTop = (c: Column): Cm => c.loose.reduce((h, [, thickness]) => h + thickness, c.firm);
 
