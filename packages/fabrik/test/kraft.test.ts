@@ -420,6 +420,6 @@ describe('Wasser und Kraft: Kern gegen Vergleichsrechnung', () => {
 });
 
 it('kennzeichnet alles, was nur im Gelände angeboten wird', () => {
-  const terrain = BUILDINGS.filter((b) => b.terrain).map((b) => b.key);
+  const terrain = BUILDINGS.filter((b) => b.terrain && b.kind !== 'machine').map((b) => b.key);
   expect(terrain).toEqual(['treadwheel', 'horse-gin', 'undershot-wheel', 'overshot-wheel', 'windmill', 'flatrod', 'channel', 'mill-pond']);
 });

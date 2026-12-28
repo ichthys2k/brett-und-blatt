@@ -28,6 +28,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | B2, Schritt 1 | Kern: Höhe und Bänder am Hang (Echazwerk im Gelände) | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeschlossen |
 | B2, Schritt 2 | Kern: Wassergräben, Antriebe und Kraftpunkte | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | B2, Schritt 3 | Kern: Vorkommen, die leer werden oder nachwachsen, auch beim Nachholen | gebaut 28.12.2026, nur Rechenkern; kein Ort benutzt sie |
+| B2, Schritt 4 | Kern: Waren, Rezepte, Gebäude und Baukosten des Techbaums | gebaut 28.12.2026, nur Rechenkern und Daten; im Spiel nirgends angeboten |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -42,6 +43,7 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | Datei | Inhalt |
 |---|---|
 | `src/catalog.ts` | Waren, Gebäude, Rezepte, Werkorte als Daten |
+| `src/techbaum.ts` | Kapitel, Großwerke, Herkunft, Handelsposten, Geländepreise und Technikbaum als Daten, noch ohne Regeln |
 | `src/step.ts`, `src/clock.ts`, `src/site.ts` | Rechenregeln, Uhr, Zustand eines Orts |
 | `src/topology.ts` | Stränge, Anschlüsse und Kreise aus dem Bau ableiten |
 | `src/heights.ts` | Höhe der Felder: Abschrift vom Gelände, ebener Grund, Steigung |
@@ -126,7 +128,7 @@ Neben der alten Wasserkraft (A6), die unverändert gilt: Das Wasserrad der Stufe
 - **Regel in** `water.ts`, `power.ts` und `fold.ts` (`durationOf`), gespiegelt in `testing/oracle.ts`; `KERNEL_VERSION` 5, `CATALOG_VERSION` 5 (nur neue Gebäude, keine neuen Waren). Ältere Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
 - **Prüfen:** `test/kraft.test.ts` (Zufallshänge, Zufallsfabriken und Ketten gegen die Vergleichsrechnung, Baureihenfolge, Nachholen, Rücknahme, Speichern).
 - **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: volle Fabrik fünf Spielminuten 171 zu 171 ms, acht Stunden nachholen 1,05 zu 1,06 s. Eine Änderung an einem Ort mit 4.000 Wassergräben dauert 10 ms.
-- **Für Schritt 3 und 4:** Das Falten kennt große Geräte noch nicht; mit dem ersten muss `foldArea` sie ablehnen. Preise der neuen Gebäude fehlen.
+- **Große Geräte und Falten:** `foldArea` lehnt sie ab (`heavy`, seit Schritt 4). Die Preise der Antriebe stehen seit Schritt 4 im Katalog.
 
 Offen, jeweils mit der einfachsten Lösung gebaut:
 
@@ -163,6 +165,25 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 - Wie weit reicht ein Steinbruch? Gewählt: bis zu dem Vorkommen, das ihn berührt, dann aber bis zu dessen letztem Feld. Das gemalte Abbaugebiet wird also **ein** Vorkommen.
 - Wie schnell wachsen Wald und Berg nach? Offen; der Kern gibt nur den gleichmäßigen Takt vor. Nachwachsen nach Baumzahl (viele Bäume, mehr Nachwuchs) gibt es nicht.
 - Sollen Acker, Brunnen und Weide endlich sein? Gewählt: Das entscheidet jeder Ort über `mined`, vorgesehen ist es nicht.
+
+## Waren des Techbaums (B2, Schritt 4)
+
+Der Katalog kennt jetzt alle Waren, Rezepte und Gebäude des Techbaums (`CATALOG_VERSION` 6, `KERNEL_VERSION` bleibt 6): 59 Waren (35 neu), 61 Rezepte (36 neu), 33 neue Quellen und Werkstätten. Kennungen sind die des Techbaums. Alles ist hinten angehängt; alte Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
+
+- **Im Spiel unsichtbar:** Die neuen Gebäude tragen `terrain: true`. Häuserauswahl und Warenwahl der freien Fabrik und die Stufen bieten weder sie noch ihre Waren an. Sie haben noch keine eigene Gestalt und keine Warenfarbe (`haeuser.ts`); beides braucht es, bevor D4 sie anbietet.
+- **Flugblatt:** neues Rezept der Druckerei (4 Papier + 1 Tinte = 4 Flugblatt, 16 s). Das alte ohne Tinte bleibt und ist weiter die Vorgabe (`defaultRecipe`); im Gelände muss B3 das neue wählen. Die „Buchdruckerei“ (`book-press`) ist ein neues Gebäude.
+- **Preise:** Neue Gebäude kosten, was der Techbaum sagt. Für schon vorhandene bleiben die Preise der Stufen im Katalog; die abweichenden Geländepreise stehen als `TERRAIN_COSTS` in `techbaum.ts`. Der Kern rechnet damit noch nicht: B3 muss festlegen, wie ein Werkort im Gelände sie nimmt.
+- **Handelsposten:** ein Gebäude mit fünf Rezepten ohne Zutaten, eins je Fernware. Solange Bezahlung, Kurs und Durchsatz offen sind (`TRADE.payment: null`), ist er im Kern eine kostenlose Quelle.
+- **Prüfen:** `test/techbaum.test.ts` (jede Ware hergestellt und gebraucht, nichts aus einem späteren Kapitel, keine Fernware bis Kapitel 4, Großwerke in zehn Abschnitten, Stufenpreise unverändert, jedes neue Rezept gegen die Vergleichsrechnung). Die Zufallsfabriken in `testing/factories.ts` bleiben bei den alten Waren und Rezepten.
+- **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Katalog im Wechsel, Median aus fünf Läufen: volle Fabrik fünf Spielminuten 204 zu 202 ms, acht Stunden nachholen 1,13 zu 1,17 s, speichern und laden 136 zu 130 ms, wilde Fabrik fünf Minuten 326 zu 338 ms. Ein voller Stand wächst von 525.547 auf 526.667 Zeichen.
+
+Offen, jeweils mit dem einfachsten änderbaren Wert:
+
+- Preise der Antriebe: Der Techbaum nennt je Technik nur Waren, keine Mengen. Gewählt: Göpel 10 Bretter; unterschlächtiges Rad 10 Bretter und 4 Holzzahnräder; oberschlächtiges 20 und 4; Stangenkunst 2 Bretter und 1 Eisen je Bock; Stauweiher 20 Quader und 20 Mörtel. Tretrad, Windrad und Wassergraben nennt er nicht, sie kosten nichts.
+- Handelsposten: Bezahlung, Kurs und Durchsatz.
+- Kupfer: Die Lieferrate 1 je Minute deckt die Glocke nicht, zusammen wären es 1,4.
+- Brücke, Fähre und Steinwerkzeug stehen noch nicht im Baum (B3).
+- Kalkstein in Kapitel 1 ist Handabbau; der Kern kennt dafür nichts, er würde den Steinbruch auch früher bauen.
 
 ## Falten (A8)
 

@@ -44,6 +44,9 @@ const GRUPPEN: readonly { name: string; passt: (type: number) => boolean }[] = [
   { name: 'Werkstätten', passt: (t) => BUILDINGS[t]!.kind === 'machine' && RECIPES[defaultRecipe(t)]!.inputs.length > 0 },
   { name: 'Bahnteile, Lager und Ziel', passt: (t) => BUILDINGS[t]!.kind !== 'machine' },
 ];
+/** Waren der freien Fabrik: alles, was ein Haus ohne Gelände herstellt. */
+const FREIE_WAREN = WARES.filter((w) => RECIPES.some((r) => !BUILDINGS[r.building]!.terrain && r.outputs.some(([ware]) => ware === w.id)));
+
 /** Bei diesen Häusern fragt die Auswahl nach einer Ware. */
 const WARE_FRAGE: Partial<Record<string, string>> = { sorter: 'Welche Ware fährt geradeaus?', yard: 'Welche Ware soll der Werkhof ausgeben?' };
 
@@ -241,7 +244,7 @@ function Haeuserwahl({ stufe, stehen, onWahl, onZu }: { stufe?: BauleisteProps['
   const [type, setType] = useState<number | null>(null);
   const frage = type === null ? undefined : WARE_FRAGE[BUILDINGS[type]!.kind];
   // In den Spielstufen nur Waren, die man dort schon herstellen kann.
-  const moeglich = stufe ? WARES.filter((w) => stufe.bauten.some((t) => RECIPES[defaultRecipe(t)]?.outputs.some(([ware]) => ware === w.id))) : WARES;
+  const moeglich = stufe ? WARES.filter((w) => stufe.bauten.some((t) => RECIPES[defaultRecipe(t)]?.outputs.some(([ware]) => ware === w.id))) : FREIE_WAREN;
   // Zuerst nur, was die stehenden Häuser herstellen: Mehr kann gerade auf keiner Bahn fahren.
   const [alle, setAlle] = useState(false);
   const da = new Set(stehen.flatMap((b) => (b.fold ? b.fold.buildings.map((t) => t.type) : [b.type])).flatMap((t) => RECIPES[defaultRecipe(t)]?.outputs.map(([ware]) => ware) ?? []));

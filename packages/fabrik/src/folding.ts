@@ -32,6 +32,8 @@ export type FoldRefusal =
   | 'outside'
   /** Ein gefaltetes Haus lässt sich nicht noch einmal falten. */
   | 'folded'
+  /** Ein großes Gerät kommt in kein Haus: Es steht ohne Kraft still, das Haus kann das nicht. */
+  | 'heavy'
   /** Weniger als zwei oder mehr als 40 Werkstätten. */
   | 'few' | 'many'
   /** Auf einer Bahn kommen verschiedene Waren herein. */
@@ -83,6 +85,7 @@ export function foldArea(plot: Plot, a: CellKey, b: CellKey): FoldArea | FoldRef
       if (isDrive(type.kind)) continue;
       const [bx, by] = [at % w, Math.floor(at / w)];
       if (type.id === BUILDING.folded) return 'folded';
+      if (type.heavy) return 'heavy';
       if (type.kind === 'yard' || type.kind === 'target' || (type.kind === 'machine' && recipe!.inputs.length === 0)) return 'outside';
       if (bx < x0 || by < y0 || bx + type.width - 1 > x1 || by + type.height - 1 > y1) return 'half';
       found.add(id);

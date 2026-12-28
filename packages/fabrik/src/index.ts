@@ -1,5 +1,6 @@
 export * from './types';
 export * from './catalog';
+export * from './techbaum';
 export { catchUp } from './catchup';
 export type { CatchUpOptions, CatchUpResult } from './catchup';
 export { DX, DY, beltPath, laneCell, laneDir, laneOf, laneTier, laneValue, neighbour, opposite } from './grid';

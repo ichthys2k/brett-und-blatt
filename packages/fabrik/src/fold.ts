@@ -152,7 +152,7 @@ export function validFold(fold: Fold | undefined | null): fold is Fold {
 
 /** Was in ein Haus darf: Werkstätten, Weichen und Lager. Quellen, Ziel und Werkhof bleiben draußen. */
 function isFoldable(type: BuildingType | undefined, recipe: number): boolean {
-  if (!type || type.id === BUILDING.folded) return false;
+  if (!type || type.id === BUILDING.folded || type.heavy) return false;
   if (type.kind === 'machine') return RECIPES[recipe]?.building === type.id && RECIPES[recipe]!.inputs.length > 0;
   return recipe === -1 && (type.kind === 'router' || type.kind === 'sorter' || type.kind === 'store');
 }

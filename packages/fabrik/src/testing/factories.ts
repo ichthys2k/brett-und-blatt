@@ -108,6 +108,10 @@ function fillSite(site: Site, tiles: number, build: (x: number, y: number, i: nu
   for (let i = 0; i < tiles; i++) build((i % perRow) * CHAIN_WIDTH, Math.floor(i / perRow) * CHAIN_HEIGHT, i);
 }
 
+/** Waren und Rezepte vor dem Techbaum. Die Zufallsfabriken bleiben dabei, damit jeder Startwert dieselbe Fabrik baut. */
+const CLASSIC_WARES = WARE['game-box'] + 1;
+const CLASSIC_RECIPES = 25;
+
 const freeSites = (): SiteSpec[] => WORK_SITES.map((spec) => ({ ...spec, charged: false }));
 
 export function smallFactory(): Factory {
@@ -225,7 +229,7 @@ export function randomCommand(site: Site, random: (below: number) => number, rol
   }
   if (roll < 19) return { kind: 'remove', cells: [at, at + 1].filter((cell) => cell < site.width * site.height) };
   const ids = [...site.buildings.keys()];
-  return { kind: 'configure', id: ids[random(ids.length)] ?? 0, filter: random(3) ? random(WARES.length) : null };
+  return { kind: 'configure', id: ids[random(ids.length)] ?? 0, filter: random(3) ? random(CLASSIC_WARES) : null };
 }
 
 /** Zufälliger Hang: Ebenen, sanfte und gerade noch erlaubte Steigungen und Kanten, die keine Bahn schafft. */
@@ -338,7 +342,7 @@ export function randomChain(seed: number, scarce = false): { site: Site; from: n
     if (random(5) > 0 || !applyCommand(site, { kind: 'place', type: BUILDING.store, at: store }).ok) return link(from, to);
     return link(from, store) && link(store, to);
   };
-  const workshops = RECIPES.filter((r) => r.inputs.length > 0);
+  const workshops = RECIPES.filter((r) => r.inputs.length > 0 && r.id < CLASSIC_RECIPES);
   const rows = [0, 0, 0, 0];
   /** Felder der Werkstätten, die `recipe` ausführen; weiter links steht, was sie versorgt. */
   const wants: { ware: number; to: number }[] = [];
