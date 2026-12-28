@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FocusZone } from './FocusZone';
 import { useInputContext, useInputIntent } from './InputContext';
+import { OPEN_KEYBOARD_EVENT } from './padPointer';
 
 /** Nur Felder für Text und Zahlen öffnen die Bildschirmtastatur; Datei, Farbe, Datum u. a. behalten ihren eigenen Dialog (#619). */
 const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(['text', 'search', 'number', 'tel', 'email', 'url', 'password']);
@@ -44,6 +45,17 @@ export function VirtualKeyboard() {
     }
     return false;
   }, 25);
+
+  // Der Controller-Zeiger hat ein Textfeld angeklickt.
+  useEffect(() => {
+    const open = (event: Event) => {
+      const el = (event as CustomEvent).detail as HTMLInputElement | HTMLTextAreaElement;
+      setPreview(el.value);
+      setTargetInput(el);
+    };
+    window.addEventListener(OPEN_KEYBOARD_EVENT, open);
+    return () => window.removeEventListener(OPEN_KEYBOARD_EVENT, open);
+  }, []);
 
   useEffect(() => {
     if (!targetInput) return;

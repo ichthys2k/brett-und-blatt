@@ -2672,6 +2672,23 @@ body:has(.bub-dragging) .bub-inspect-float {
   min-width: 160px;
 }
 
+.bub-soft-cursor-help {
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  max-width: calc(100vw - 16px);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 1000;
+}
+
 .bub-soft-cursor {
   position: fixed;
   top: 0;
@@ -2684,7 +2701,7 @@ body:has(.bub-dragging) .bub-inspect-float {
   background: rgba(15, 23, 42, 0.55);
   box-shadow: 0 0 0 2px #f8fafc;
   pointer-events: none;
-  z-index: 120;
+  z-index: 1000;
 }
 
 

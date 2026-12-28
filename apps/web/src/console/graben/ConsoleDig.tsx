@@ -1,20 +1,19 @@
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
-import { MATERIALS, type MaterialId } from '@brett-und-blatt/gelaende';
-import { DIG_HOTBAR, DIG_HUD, DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, materialAt, nextChoice, slotOf, type Deed } from '@brett-und-blatt/graben';
+import type { MaterialId } from '@brett-und-blatt/gelaende';
+import { DIG_HOTBAR, DIG_HUD, DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
 import {
   EventFeed, HudRoot, Hotbar, KeyLegend, StatusBars, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice, type HudPlacement, type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { legendEntries, resolveHotbar } from '@brett-und-blatt/hud/light';
-import { KnsEmpty, KnsPage, askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import { KnsEmpty, KnsPage, askConfirm } from '@brett-und-blatt/ui';
 import { useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
-import { sound } from '../../lib/sound';
 import { ConsoleFrame, worldReturnOr } from '../ConsoleFrame';
-import { PROBE_ID } from './meadow';
-import { useDigSave, type SaveState } from './useDigSave';
+import { MEADOW, PROBE_ID } from './meadow';
+import { keyOf, useDigging } from './useDigging';
 import './graben.css';
 
 /*
@@ -24,36 +23,12 @@ import './graben.css';
 
 const DigStage = lazy(() => import('./DigStage'));
 
-const SAVE_NOTES: Partial<Record<SaveState, string>> = {
-  foreign: 'Die Grube ist in einem anderen Fenster offen. Hier wird nichts gespeichert.',
-  unreadable: 'Der gespeicherte Stand lässt sich nicht lesen. Er bleibt liegen, hier wird nichts gespeichert.',
-  blocked: 'Dieser Browser speichert nichts. Beim Neuladen ist die Grube weg.',
-  full: 'Der Speicher ist voll. Die letzten Änderungen sind nicht gesichert.',
-};
-
-const SOUNDS: Readonly<Record<string, readonly SoundName[]>> = {
-  soil: ['abbau-schlag-erde-a'],
-  clay: ['abbau-schlag-erde-a'],
-  'river-sand': ['abbau-schlag-sand-a', 'abbau-schlag-sand-b', 'abbau-schlag-sand-c'],
-};
-const STONE: readonly SoundName[] = ['abbau-schlag-stein-b', 'abbau-schlag-stein-c'];
-
-const keyOf = (material: MaterialId): string => MATERIALS.find((m) => m.id === material)!.key;
 const colorOf = (material: MaterialId): number => Number.parseInt(MATERIAL_COLORS[keyOf(material)]!.slice(1), 16);
-
-function play(deed: Deed): void {
-  if (deed.kind === 'dug') {
-    const names = SOUNDS[keyOf(deed.material)] ?? STONE;
-    sound.play(names[Math.floor(Math.random() * names.length)]!, { rate: 0.94 + Math.random() * 0.12 });
-  } else sound.play(deed.kind === 'dumped' ? 'kenney-aufprall-weich' : 'kenney-hud-geht-nicht', { volume: 0.6 });
-}
 
 export function ConsoleDig() {
   const figure = useFigure();
   const [webgl] = useState(() => canUseWebGL());
-  const { work, state, restart } = useDigSave();
-  const [bag, setBag] = useState(work?.bag ?? null);
-  const [chosen, setChosen] = useState<MaterialId>(MATERIALS[0]!.id);
+  const { work, bag, chosen, warning, restart, dug, choose, step } = useDigging(MEADOW);
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -65,26 +40,16 @@ export function ConsoleDig() {
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const touch = coarse || device === 'touch';
 
-  useEffect(() => setBag(work?.bag ?? null), [work]);
-  useEffect(() => {
-    const text = SAVE_NOTES[state];
-    pin('ablage', text ? { text, tone: 'warning' } : null);
-  }, [state, pin]);
+  useEffect(() => pin('ablage', warning ? { text: warning, tone: 'warning' } : null), [warning, pin]);
 
   const onDeeds = useCallback((deeds: Deed[]) => {
-    if (!work) return;
-    setBag(work.bag);
+    dug(deeds);
     for (const deed of deeds) {
-      play(deed);
       const hint = deedHint(deed);
       if (hint) push(hint, 'warning');
-      if (deed.kind === 'dug') setChosen((now) => nextChoice(work.bag, now, deed.material));
     }
-  }, [work, push]);
+  }, [dug, push]);
 
-  const slot = slotOf(chosen);
-  const choose = (index: number) => setChosen((now) => materialAt(index) ?? now);
-  const stepSlot = useCallback((delta: -1 | 1) => setChosen((now) => MATERIALS[(slotOf(now) + delta + MATERIALS.length) % MATERIALS.length]!.id), []);
   const noAction = () => undefined;
   useHudKeys({ spec: DIG_HUD, mode: DIG_MODE.id, onSlot: choose, onAction: noAction, enabled: !paused });
   useHudPad({ spec: DIG_HUD, mode: DIG_MODE.id, onAction: noAction, enabled: !paused });
@@ -126,7 +91,7 @@ export function ConsoleDig() {
               paused={paused}
               touch={touch}
               placement={placement}
-              onSlotStep={stepSlot}
+              onSlotStep={step}
               onDeeds={onDeeds}
               colorOf={colorOf}
             />
@@ -140,7 +105,7 @@ export function ConsoleDig() {
           widgets={{
             menuButton: <WorldMenu title="Graben" onBack={() => navigate(worldReturnOr(paths.menu))} sections={sections} open={menuOpen} onOpenChange={setMenuOpen} />,
             status: bag && <StatusBars bars={[bagBar(bag)]} />,
-            hotbar: <Hotbar slots={slots} selected={slot} onSelect={choose} label={DIG_HOTBAR.label} items={DIG_ITEMS} categories={DIG_HUD.categories} />,
+            hotbar: <Hotbar slots={slots} selected={slotOf(chosen)} onSelect={choose} label={DIG_HOTBAR.label} items={DIG_ITEMS} categories={DIG_HUD.categories} />,
             feed: <EventFeed lines={lines} />,
             keyLegend: <KeyLegend entries={legendEntries(DIG_HUD, DIG_MODE.id, device)} />,
           }}

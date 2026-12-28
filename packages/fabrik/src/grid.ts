@@ -1,4 +1,5 @@
 /** Felder, Richtungen und Spuren. */
+import type { Site } from './site';
 import type { BeltCell, CellKey, Dir, LaneKey, Tier } from './types';
 
 export const DX = [1, 0, -1, 0] as const;
@@ -10,6 +11,13 @@ export function neighbour(cell: CellKey, dir: number, width: number, height: num
   const x = (cell % width) + DX[dir]!;
   const y = Math.floor(cell / width) + DY[dir]!;
   return x < 0 || y < 0 || x >= width || y >= height ? -1 : y * width + x;
+}
+
+/** Nachbarfeld oder, wenn dort nur eine Bahn liegt, das Feld dahinter. `over` ist das überquerte Bahnfeld oder -1. */
+export function beyond(site: Pick<Site, 'width' | 'height' | 'owner' | 'lanes'>, cell: CellKey, dir: number): { near: CellKey; over: CellKey } {
+  const near = neighbour(cell, dir, site.width, site.height);
+  if (near < 0 || site.owner[near] || !(site.lanes[near * 2] || site.lanes[near * 2 + 1])) return { near, over: -1 };
+  return { near: neighbour(near, dir, site.width, site.height), over: near };
 }
 
 /** Wert einer Spur: 0 leer, sonst 1 + Richtung, bei schneller Bahn 5 + Richtung. */

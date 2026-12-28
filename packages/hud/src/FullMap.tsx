@@ -1,4 +1,4 @@
-import { KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
+import { KnsButton, KnsDialog, useInputIntent, padPointerActive } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { LayerControl, LayerPanel, layerName, type LayerState } from './LayerControl';
 import { surfaceSheet, type MapSheet } from './mapSheet';
@@ -514,7 +514,7 @@ export function TerrainFullMap({ title, book, blockColor, getView, markers, wayp
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const pad = held();
-      if (!pad) return;
+      if (!pad || padPointerActive()) return;
       const pressed = Boolean(pad.buttons[8]?.pressed);
       if (pressed && !select) latest.current.onClose();
       select = pressed;
