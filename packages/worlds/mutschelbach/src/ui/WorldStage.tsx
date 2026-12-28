@@ -134,6 +134,7 @@ import { SITZ_HOEHE, freierSitz, sitzplaetze, type Sitzplatz } from '../sitzen';
 import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
 import type { SchlittenNachricht } from '../schlitten/gemeinsam';
 import { useSchlittenFreunde } from './useSchlittenFreunde';
+import { useSchlittenKlang, type SchlittenKlang, type SchlittenSchleife } from './useSchlittenKlang';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
@@ -362,7 +363,11 @@ export interface MutschelbachWorldViewProps {
   onMinispiel?: (laeuft: boolean) => void;
   onBack: () => void;
   /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit', opts?: { volume?: number }) => void;
+  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang, opts?: { volume?: number }) => void;
+  /** Dauerklänge (Kufen, Fahrtwind, Gondel): Lautstärke 0 beendet. */
+  onSoundLoop?: (name: SchlittenSchleife, volume: number) => void;
+  /** Klänge vorab laden, damit der erste nicht zu spät kommt. */
+  onSoundPreload?: (names: (SchlittenKlang | SchlittenSchleife)[]) => void;
   /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   /** Turmbau zu mehreren (nur mit Spieleserver); ohne gibt es am Turmplatz nur die Runde gegen Bots. */
   turmOnline?: TurmOnline | undefined;
@@ -2158,7 +2163,7 @@ export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell 
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach, onMinispiel }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach, onMinispiel }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -2639,6 +2644,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // --- Stausee: Wahl, Runde gegen Bots, Wasserstand und Turmhöhen; nichts wird gespeichert. ---
   const namesRef = useRef(new Map<string, string>());
   const schlitten = useSchlitten(welt.relief.y);
+  useSchlittenKlang(schlitten, onSound, onSoundLoop, onSoundPreload);
   // Rennen mit Freunden: nur in privaten Räumen (Code, Klassenstadt) oder mit Leuten aus der eigenen Party.
   const freundePrivat = roomState?.room ? !roomState.room.dorf && roomState.room.voiceOff !== 'public' : false;
   const freundeParty = new Set((people?.people ?? []).filter((p) => p.party).map((p) => p.name));

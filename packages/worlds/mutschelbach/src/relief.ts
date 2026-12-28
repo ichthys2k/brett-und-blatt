@@ -1,5 +1,4 @@
 import { mitAlbtrauf } from './albtrauf';
-import { ALT_ACHALM, altEchazDistance } from './altGeografie';
 import { BRUECKEN } from './brueckenOrte';
 import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './geografie';
 import { fernHoehe } from './ferne';
@@ -8,7 +7,7 @@ import { baueBahn, bettHoehe, graber, type Bahn } from './schlitten/bahn';
 import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from './rng';
 import { mitKueste } from './kranz';
-import { STADT_R, WELT_ALT, WELT_SEED } from './spec';
+import { STADT_R, WELT_SEED } from './spec';
 import { traufAnteil, traufKante, traufProfil } from './trauf';
 import { stauseeHoehe } from './stausee/form';
 
@@ -27,8 +26,6 @@ export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
 /** Halbe Breite der Kuppe, Radius des ganzen Kegels. */
 const KUPPE_R = 24;
 const KEGEL_R = 150;
-/** Radius des früheren Kegels (Bestandsschutz). */
-const ALT_KEGEL_R = 170;
 /** Größte begehbare Steigung (Höhe je Meter Weg, 1 = 45°). */
 export const MAX_STEIGUNG = 1;
 /** Wasserspiegel der Echaz. */
@@ -56,10 +53,6 @@ export interface Relief {
   version?: number;
   /** Stand der jüngsten Änderung im Rechteck; damit baut die Bühne nur betroffene Kacheln neu. */
   stand?(x0: number, z0: number, x1: number, z1: number): number;
-  /** Liegt `(x, z)` bei Gebautem, für das der Boden von vor dem Klimakranz bleibt (`grund.ts`)? Dort wächst nichts Neues. */
-  geschuetzt?(x: number, z: number): boolean;
-  /** Hier steht noch die alte Brücke (`grund.ts`): kein Steg, keine Collider der neuen. */
-  ohneBruecke?: boolean;
 }
 
 /** Sanfte Hügel samt Albtrauf, noch ohne Einzelberge. */
@@ -98,33 +91,9 @@ function huegel(seed: number, x: number, z: number): number {
   return kegel(h, Math.hypot(x - ACHALM.x, z - ACHALM.z), KUPPE_R, KEGEL_R, ACHALM_KUPPE);
 }
 
-/** Wie `huegel` vor dem Umbau der Geografie (Bestandsschutz, nicht ändern). */
-function altHuegel(seed: number, x: number, z: number): number {
-  return kegel(grundHuegel(seed, x, z), Math.hypot(x - ALT_ACHALM.x, z - ALT_ACHALM.z), KUPPE_R, ALT_KEGEL_R, ACHALM_KUPPE);
-}
-
-/** `rand`: wie stark der Boden am Rand der früheren Welt absinkt (1 wie früher, heute 0: Das Land geht weiter bis zur Küste). */
-function randUndStadt(x: number, z: number, h0: number, rand = 1): number {
+function planiereStadt(x: number, z: number, h: number): number {
   // Stadt: Planierung auf Höhe 0 innerhalb der Mauer, weicher Rand.
-  const rStadt = Math.max(Math.abs(x), Math.abs(z));
-  const h = h0 * smooth(STADT_R + 8, STADT_R + 90, rStadt);
-  return h - 7 * rand * smooth(WELT_ALT - 150, WELT_ALT + 60, Math.hypot(x, z));
-}
-
-/**
- * Höhe des Bodens, wie er vor der schwimmbaren Echaz (#2249) war: flacher Einschnitt mit Damm bei x = 0. Gebraucht,
- * damit Gebautes aus dem Welt-Editor nicht verrutscht (`grund.ts`) und die Bäume ihre Kennungen behalten. Nicht ändern.
- */
-export function altesRelief(seedText: string = WELT_SEED): Pick<Relief, 'y' | 'steigung'> {
-  const seed = seedNumber(seedText);
-  const y = (x: number, z: number): number => {
-    let h = altHuegel(seed, x, z);
-    const d = altEchazDistance(x, z);
-    h = UFER_Y + (h - UFER_Y) * smooth(3, 15, d);
-    h *= 1 - (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
-    return randUndStadt(x, z, h);
-  };
-  return { y, steigung: (x, z) => steigungVon(y, x, z) };
+  return h * smooth(STADT_R + 8, STADT_R + 90, Math.max(Math.abs(x), Math.abs(z)));
 }
 
 function steigungVon(y: (x: number, z: number) => number, x: number, z: number): number {
@@ -139,14 +108,6 @@ function flussbett(h0: number, d: number): number {
   h -= (UFER_Y - BETT_Y) * (1 - smooth(3.5, 8.5, d));
   // Wo Hügel an den Fluss stoßen, bleibt ein begehbarer Hang (rund 35°), damit man überall wieder an Land kommt.
   return Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
-}
-
-/** Die frühere Fassung mit alter Echaz und Damm bei x = 0 (Bestandsschutz, nicht ändern). */
-function altMitEchaz(seed: number, x: number, z: number): number {
-  let h = altHuegel(seed, x, z);
-  const d = altEchazDistance(x, z);
-  h *= 1 - (1 - smooth(14, 26, Math.abs(x))) * (1 - smooth(14, 24, d));
-  return flussbett(h, d);
 }
 
 /** Hügel samt Zufahrten und Flüssen, noch ohne Stadt, Rand, Küste und Länder. */
@@ -164,17 +125,6 @@ function mitFluessen(seed: number, x: number, z: number): number {
   return mitMuehlkanal(x, z, flussbett(mitAlbtrauf(x, z, ebneOrtschaften(x, z, h)), flussDistance(x, z)));
 }
 
-/**
- * Höhe des Bodens, wie er vor dem Klimakranz war (Stand der veröffentlichten Welt): mit abfallendem Weltrand, ohne Grate,
- * Küste und verschobene Länder. Gilt für `z` bis 1488 (südlich davon begann das ferne Land), also überall, wo man bauen
- * kann. Gebraucht für den Bestandsschutz (`grund.ts`); durch `test/kranzGrund.test.ts` festgehalten. Nicht ändern.
- */
-export function reliefVorKranz(seedText: string = WELT_SEED): Pick<Relief, 'y' | 'steigung'> {
-  const seed = seedNumber(seedText);
-  const y = (x: number, z: number): number => randUndStadt(x, z, altMitEchaz(seed, x, z));
-  return { y, steigung: (x, z) => steigungVon(y, x, z) };
-}
-
 interface MitBahn {
   bahn: Bahn;
   davor: (x: number, z: number) => number;
@@ -187,7 +137,7 @@ const bahnen = new Map<number, MitBahn>();
 function mitBahn(seed: number): MitBahn {
   let b = bahnen.get(seed);
   if (!b) {
-    const vorland = (x: number, z: number): number => fernHoehe(seed, x, z, mitKueste(seed, x, z, randUndStadt(x, z, mitFluessen(seed, x, z), 0)));
+    const vorland = (x: number, z: number): number => fernHoehe(seed, x, z, mitKueste(seed, x, z, planiereStadt(x, z, mitFluessen(seed, x, z))));
     const bahn = baueBahn((x, z) => bergHoehe(seed, x, z, vorland));
     const kreuzt = bettHoehe(bahn);
     bahnen.set(seed, (b = { bahn, davor: (x, z) => gebirgsHoehe(seed, x, z, vorland, kreuzt), graben: graber(bahn) }));
