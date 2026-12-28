@@ -534,6 +534,9 @@ importers:
       '@brett-und-blatt/fabrik':
         specifier: workspace:*
         version: link:../../packages/fabrik
+      '@brett-und-blatt/farmen':
+        specifier: workspace:*
+        version: link:../../packages/farmen
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../packages/figur3d
@@ -1012,6 +1015,13 @@ importers:
       '@brett-und-blatt/gelaende':
         specifier: workspace:*
         version: link:../gelaende
+      '@brett-und-blatt/hud':
+        specifier: workspace:*
+        version: link:../hud
+    devDependencies:
+      '@brett-und-blatt/graben':
+        specifier: workspace:*
+        version: link:../graben
 
   packages/figur3d:
     dependencies:

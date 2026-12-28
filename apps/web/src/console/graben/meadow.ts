@@ -60,10 +60,21 @@ const CLIMB = 1.2;
 const SNAP_M = 0.35;
 
 /** Ein Schritt zu Fuß; `vx`, `vz` in Metern je Sekunde. Steigt der Boden (Schütten, Rutschen), steigt die Figur mit. */
-export function walk(w: Walker, ground: Pick<HeightField, 'cm'>, vx: number, vz: number, jump: boolean, dt: number): Walker {
+export function walk(
+  w: Walker, ground: Pick<HeightField, 'cm'>, vx: number, vz: number, jump: boolean, dt: number,
+  /** Zaun auf diesem 1-m-Feld? Er hält auch im Sprung. */
+  fenced: (x: number, z: number) => boolean = () => false,
+): Walker {
   const clamp = (v: number) => Math.max(-WALK_LIMIT, Math.min(WALK_LIMIT, v));
   const start = Math.max(w.y, heightAt(ground, w.x, w.z));
-  const free = (x: number, z: number): boolean => heightAt(ground, x, z) - start <= Math.hypot(x - w.x, z - w.z) * CLIMB + 1e-6;
+  const [ox, oz] = [Math.floor(w.x), Math.floor(w.z)];
+  const shut = (x: number, z: number): boolean => {
+    const [nx, nz] = [Math.floor(x), Math.floor(z)];
+    if (nx === ox && nz === oz) return false;
+    // Schräg zwischen zwei Pfosten hindurch geht es so wenig wie für die Tiere.
+    return fenced(nx, nz) || (nx !== ox && nz !== oz && fenced(nx, oz) && fenced(ox, nz));
+  };
+  const free = (x: number, z: number): boolean => !shut(x, z) && heightAt(ground, x, z) - start <= Math.hypot(x - w.x, z - w.z) * CLIMB + 1e-6;
   let x = clamp(w.x + vx * dt);
   let z = clamp(w.z + vz * dt);
   // An einer Wand entlanggleiten statt hängen bleiben.
