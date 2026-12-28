@@ -1,0 +1,1 @@
+**28.12.2026 – Schlittenbahn zu Fuß.** Die Rennwahl erschien nur an der Bergstation der Gondel, 25 m neben dem Start; jetzt auch am Starttor (`amBahnstart` in `packages/worlds/mutschelbach/src/schlitten/fahrt.ts`).
