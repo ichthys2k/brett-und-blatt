@@ -5,7 +5,7 @@
  */
 import {
   CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint,
-  type Cm, type HeightField, type MaterialId, type Strata, type TerrainCommand,
+  type Cm, type HeightField, type LiveField, type MaterialId, type Strata, type TerrainCommand,
 } from '@brett-und-blatt/gelaende';
 import { amountOf, changeMaterial, putDug, type Bag, type Pit, type Worksite } from '@brett-und-blatt/werkort';
 import { inReach, type Spot } from './aim';
@@ -47,7 +47,7 @@ interface OpenPit {
   changes: number;
 }
 
-export class DigWork implements HeightField {
+export class DigWork implements LiveField {
   private readonly pits: OpenPit[] = [];
   private bagNow: Bag;
   private tick: number;

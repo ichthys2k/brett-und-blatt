@@ -1,6 +1,1 @@
-# 28.12.2026 – Graben am Hang von Mutschelbach (Probe)
-
-- Unter `#/welt/mutschelbach?graben=1` (unverlinkt, allein) lässt sich auf einer Kachel am Hang graben, tragen und schütten (#2577, D1). Ohne den Link ändert sich nichts.
-- Welt: `packages/worlds/mutschelbach/src/graben.ts` (Gebiet, Regeln, HUD), `ui/stage/DigLayer.tsx` (Eingaben, Ring, Brocken), Schritt in `WorldStage.tsx` zwischen Eingaben und Bewegung.
-- Web-App: `apps/web/src/console/graben/DigWorld.tsx`; Sichern (`useDigSave.ts`) und Beutel samt Klängen (`useDigging.ts`) teilt sie mit der Probewiese. Eigener Stand `graben-probe-welt`, der Werkort des Passes bleibt unberührt.
-- `WorldInputManager`: Rechtsklick bei gefangener Maus wirft keinen Fehler mehr.
+**28.12.2026 – Graben am Hang von Mutschelbach, Probe (Refs #2577).** Masterplan D1, Einbau: Unter `#/welt/mutschelbach?graben=1` (unverlinkt, allein) lässt sich auf einer Kachel am Hang graben, tragen und schütten; ohne den Link ändert sich nichts. Gebiet, Regeln und HUD stehen in `packages/worlds/mutschelbach/src/graben.ts`, Eingaben, Zielring und Brocken in `ui/stage/DigLayer.tsx`. Die Web-App reicht Grube und Beutel über `apps/web/src/console/graben/DigWorld.tsx` herein; Sichern (`useDigSave.ts`) und Beutel samt Klängen (`useDigging.ts`) teilt sie mit der Probewiese. Der Stand liegt unter `graben-probe-welt`, der Werkort des Passes bleibt unberührt. Nebenbei wirft ein Rechtsklick bei gefangener Maus in `WorldInputManager` keinen Fehler mehr.
