@@ -114,6 +114,8 @@ import { type DracheLage } from './Drache';
 import { DracheHud } from './DracheHud';
 import { useDracheKlang } from './useDracheKlang';
 import { useDrache } from './useDrache';
+import { useFolgen } from './useFolgen';
+import { followLeader } from './stage/frame/folgen';
 import { neueAnkunft } from '../drache/ankunft';
 import { Greifenkarte } from './Greifenkarte';
 import { SICHT_FLUG, SICHT_FUSS, ladeErkundung, merkeErkundung } from '../karte/erkundet';
@@ -176,6 +178,7 @@ import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftr
 import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
 import { belegteFlaechen } from '../grasnarbe';
 import { groundField, terrainSource, withTerrain } from '../abbau';
+import { forestSource, openForest } from '../forst';
 import { abonniereWelt, freierPlatz, holeSpielWelt, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
@@ -218,7 +221,7 @@ const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ de
 
 
 
-function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -558,6 +561,8 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
   useEffect(() => {
     const w = window as unknown as { __mutschelWarp?: (x: number, z: number, yaw?: number, hoehe?: number) => void };
     const warp = (x: number, z: number, yaw?: number, hoehe?: number) => {
+      // Wer selbst woanders hin reist, folgt nicht mehr.
+      if (!folgen.ref.current.eigenerSprung) folgen.ende();
       const nach = nebenweltAn(x, z);
       const y = hoehe ?? (nach ? 0 : standHoehe(welt.relief, x, z));
       // Jede Reise während eines Flugs bricht ihn sauber ab.
@@ -607,7 +612,7 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
     w.__mutschelWarp = warp;
     (w as { __mutschelPos?: () => number[] }).__mutschelPos = () => [...state.current.pos];
     // Für Proben ohne Spiel: ein eigenes Feld unter die Welt legen.
-    (w as { __mutschelGelaende?: object }).__mutschelGelaende = { source: terrainSource, ground: groundField(welt.relief.abbau?.grund ?? welt.relief), hoehe: welt.relief.y };
+    (w as { __mutschelGelaende?: object }).__mutschelGelaende = { source: terrainSource, ground: groundField(welt.relief.abbau?.grund ?? welt.relief), hoehe: welt.relief.y, forest: forestSource, openForest };
     warpRef.current = warp;
     return () => {
       delete w.__mutschelWarp;
@@ -615,7 +620,7 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
       delete (w as { __mutschelPos?: () => number[] }).__mutschelPos;
       warpRef.current = null;
     };
-  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, golf.apiRef, golf.onAbbruch, mitmachen.fahrtRef, mitmachen.onFahrtEnde, turm.lageRef, turm.onAbbruch, see.lageRef, see.onAbbruch, schlitten.lageRef, schlitten.ende, drache.ref, drache.ende]);
+  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, golf.apiRef, golf.onAbbruch, mitmachen.fahrtRef, mitmachen.onFahrtEnde, turm.lageRef, turm.onAbbruch, see.lageRef, see.onAbbruch, schlitten.lageRef, schlitten.ende, drache.ref, drache.ende, folgen.ref, folgen.ende]);
 
   // In VR gleitet man mit dem linken Stick (kein Teleport: die Stadt hat kein Blockraster zum Zielen).
   useEffect(() => {
@@ -627,11 +632,12 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
 
   const digStep = useRef<DigStep | null>(null);
   const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
-  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
+  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
   useFrame((_, dtRaw, xrFrame) => {
     const frame = readInput(env, refs, dtRaw, xrFrame);
     digStep.current?.(frame);
+    followLeader(env, refs, frame);
     moveFigure(env, refs, frame);
     settlePose(env, refs, frame);
     updateNearby(env, refs, frame);
@@ -1261,6 +1267,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const freundeApi = useRef(freunde.empfang);
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
+  const folgen = useFolgen((text) => pushRef.current(text, 'info'));
   useDracheKlang(drache, onSound, onSoundLoop, onSoundPreload);
   // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
   // Umschreiben auf den Raumcode verloren.
@@ -1904,6 +1911,34 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const partyRef = useRef<ReadonlySet<string>>(new Set());
   const partyNamen = new Set((people?.people ?? []).filter((p) => p.party).map((p) => p.name));
   partyRef.current = new Set(remotes.flatMap((r) => (partyNamen.has(namesRef.current.get(r.id) ?? '') ? [r.id] : [])));
+  // Folgen: nur unter sich (privater Raum) oder mit Leuten aus der eigenen Party. In der Party-Liste gilt der Name als Brücke.
+  const folgbar = (p: { id: string; name: string; you?: boolean; hidden?: boolean; reported?: boolean }): string | null => {
+    if (p.you || p.hidden || p.reported || vrPresenting || !(freundePrivat || freundeParty.has(p.name))) return null;
+    if (p.id.startsWith('room:')) return remotes.some((r) => r.id === p.id.slice(5)) ? p.id.slice(5) : null;
+    const gleiche = remotes.filter((r) => namesRef.current.get(r.id) === p.name);
+    return gleiche.length === 1 ? gleiche[0]!.id : null;
+  };
+  const leute = (people?.people ?? []).map((p) => {
+    const id = folgbar(p);
+    return id === null ? p : { ...p, canFollow: true, following: id === folgen.wem?.id };
+  });
+  const folge = (personId: string) => {
+    const person = leute.find((p) => p.id === personId);
+    const id = person ? folgbar(person) : null;
+    if (!person || id === null) return;
+    if (id === folgen.wem?.id) return folgen.ende();
+    if (rundeLaeuft || turmLaeuft || golfSpielt || schlitten.lageRef.current.aktiv || schlitten.lageRef.current.gondel !== null || fahrtRef.current || flugRef.current) return push('Gerade geht das nicht. Erst die Runde oder Fahrt beenden.', 'warning');
+    setMenuOffen(false);
+    aufstehen();
+    setBlick(null);
+    folgen.start(id, person.name);
+  };
+  // Wird die Person ausgeblendet oder gemeldet, endet das Folgen.
+  const wem = folgen.wem?.id;
+  const nichtMehr = wem !== undefined && (people?.people ?? []).some((p) => p.id === `room:${wem}` && (p.hidden || p.reported));
+  useEffect(() => {
+    if (nichtMehr) folgen.ende();
+  }, [nichtMehr, folgen.ende]);
   const fades = useRef(new Map<string, RefObject<number>>());
   const fade = useCallback((id: string): RefObject<number> => {
     let ref = fades.current.get(id);
@@ -2516,6 +2551,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           turm={{ lageRef: turmLage, aktiv: turmLaeuft, onNah: setTurmNah, onAbbruch: turmAbbruch }}
           schlitten={schlitten}
           drache={drache}
+          folgen={folgen}
           see={{ lageRef: seeLage, aktiv: seeLaeuft, onNah: setSeeNah, onAbbruch: seeAbbruch }}
           greif={{ horste, flugRef, fliegt: flug !== null, onHorst: setHorst, onEnde: flugEnde }}
           feld={{ parzellen, eigene: eigeneParzelle, beete: feld?.beete ?? [], nachbarn, onNah: setFeldAn, onNachbar: setBeiNachbar }}
@@ -2561,7 +2597,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         onPlaced={setPlacement}
         widgets={{
           menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} open={menuOffen} onOpenChange={setMenuOffen} />,
-          people: <PeopleBand {...(people ?? { people: [] })} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
+          people: <PeopleBand {...(people ?? { people: [] })} people={leute} onFollow={folge} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
           // In der Runde am Turm oder im Stausee steht dort der Stand bzw. der Pegel: Ortsanzeige und Minikarte weichen.
           world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
           minimap: rundeLaeuft ? null : nebenHier ? (
@@ -2688,8 +2724,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
         {chatSlot}
       </HudRoot>
+      {folgen.wem && !vrPresenting && !overlayOpen && !fensterOffen && (
+        <button type="button" className="mutschelbach-drache-ruf mutschelbach-folgen" data-folgen={folgen.wem.id} aria-label={`Du folgst ${folgen.wem.name}. Folgen beenden`} onClick={() => folgen.ende()}>
+          <span>Du folgst {folgen.wem.name}</span>
+          <small>Beenden</small>
+        </button>
+      )}
       {drache.stand && <DracheHud stand={drache.stand} geraet={device === 'touch' || touchShown ? 'touch' : device === 'gamepad' ? 'gamepad' : 'tastatur'} onKnopf={drache.druecke} onAbsteigen={absteigenVomDrachen} />}
-      {!amGraben && !drache.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {!amGraben && !drache.stand && !drache.kommt && !folgen.wem && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf" data-drache="rufen" onClick={rufeDrachen}>
           Drache rufen{device === 'touch' || device === 'gamepad' ? '' : ' (V)'}
         </button>

@@ -154,5 +154,6 @@ export function validFold(fold: Fold | undefined | null): fold is Fold {
 function isFoldable(type: BuildingType | undefined, recipe: number): boolean {
   if (!type || type.id === BUILDING.folded || type.heavy) return false;
   if (type.kind === 'machine') return RECIPES[recipe]?.building === type.id && RECIPES[recipe]!.inputs.length > 0;
-  return recipe === -1 && (type.kind === 'router' || type.kind === 'sorter' || type.kind === 'store');
+  // Halteplätze bedienen ihre Umgebung, die endet nicht am Rahmen.
+  return recipe === -1 && !type.reach && (type.kind === 'router' || type.kind === 'sorter' || type.kind === 'store');
 }

@@ -5,6 +5,7 @@ import { felsNetz } from '../felsen/form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useDetailStufe, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { forestSource } from '../forst';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { schlittenBahn, type Relief } from '../relief';
 import { bahnNaehe } from '../schlitten/bahn';
@@ -21,7 +22,7 @@ import { mitFernDunst } from './fernDunst';
 const STREIFEN = 200;
 /** Neue Landschaft: Der Wald steht in kleineren Feldern; jenseits der Weite für Bäume steht nur sein Dach (`waldDach`). */
 const BAUM_FELD = 90;
-const BAUM_WEITE = { schlicht: 140, handy: 170, voll: 230 } as const;
+export const BAUM_WEITE = { schlicht: 140, handy: 170, voll: 230 } as const;
 /** Neue Landschaft: Felsen in ganzer Feinheit und Schutt nur in den Feldern bis zu dieser Weite (Meter). */
 const FELS_FELD = 160;
 const FELS_WEITE = { schlicht: 70, handy: 110, voll: 260 } as const;
@@ -49,6 +50,30 @@ function inFeldern<T extends { x: number; z: number }>(teile: readonly T[]): { s
   return [...felder.values()];
 }
 const NADEL = new Color('#1f3d2a');
+
+/** Form und Stoff der Bäume, auch für den Wald zum Fällen (`Forst.tsx`). */
+export const buchenForm = (): BufferGeometry => baum(new IcosahedronGeometry(1, 0), 1.7);
+export const fichtenForm = (): BufferGeometry => baum(new ConeGeometry(0.75, 2.6, 6, 1, true), 1.6);
+export const baumStoff = (): MeshStandardMaterial => mitFernDunst(mitAlbblau(mitFreierSicht(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' }))));
+
+export interface Laub {
+  farben: readonly Color[];
+  dicht: number;
+}
+export const laubJetzt = (): Laub => {
+  const { farben, dicht } = laubNachMonat(new Date().getMonth());
+  return { farben: farben.map((c) => new Color(c)), dicht };
+};
+export const kronenFarbe = (k: Pick<Krone, 'nadel' | 'farbe'>, { farben }: Laub): Color => (k.nadel ? NADEL : farben[Math.min(farben.length - 1, Math.floor(k.farbe * farben.length))]!);
+
+/** Stellt `o` auf eine Krone vom Halbmesser `k.r`; `boden` ist die Höhe am Stamm. */
+export function stelleKrone(o: Object3D, k: Pick<Krone, 'x' | 'z' | 'r' | 'nadel'>, boden: number, dreh: number, laub: Laub): void {
+  o.position.set(k.x, boden + k.r * (k.nadel ? 1.6 : 1.25), k.z);
+  o.rotation.set(0, dreh, 0);
+  const r = k.nadel ? k.r : k.r * laub.dicht;
+  o.scale.set(r, r * (k.nadel ? 1.15 : 0.95), r);
+  o.updateMatrix();
+}
 const STAMM = [0.34, 0.2, 0.12] as const;
 
 /** Krone samt Stamm (in Kronen-Halbmessern, Mitte der Krone im Ursprung); der Stamm ist dunkler eingefärbt. */
@@ -112,6 +137,24 @@ function mitDachWeite(m: MeshStandardMaterial, weite: { value: number }): MeshSt
   return m;
 }
 
+/** Blendet die Kronen im offenen Wald aus und alle übrigen wieder ein. */
+function verdecke(netze: readonly Mesh[], relief: Relief): void {
+  const laub = laubJetzt();
+  const o = new Object3D();
+  for (const m of netze) {
+    const kronen = m.userData.kronen as Krone[] | undefined;
+    if (!kronen || !(m instanceof InstancedMesh)) continue;
+    const weg = kronen.map((k) => forestSource.covers(k.x, k.z));
+    if (!weg.includes(true) && !m.userData.verdeckt) continue;
+    m.userData.verdeckt = weg.includes(true);
+    kronen.forEach((k, i) => {
+      stelleKrone(o, weg[i] ? { ...k, r: 0 } : k, relief.y(k.x, k.z), i * 2.4, laub);
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  }
+}
+
 export function Trauf({ relief }: { relief: Relief }) {
   const detail = useDetailStufe();
   const { weite } = useGrafik();
@@ -122,13 +165,11 @@ export function Trauf({ relief }: { relief: Relief }) {
   const schlicht = useSchlichterBoden();
   const netze = useMemo(() => {
     const out: Mesh[] = [];
-    const laub = laubNachMonat(new Date().getMonth());
-    const farben = laub.farben.map((c) => new Color(c));
-    const stoff = mitFernDunst(mitAlbblau(mitFreierSicht(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' }))));
-    const buche = baum(new IcosahedronGeometry(1, 0), 1.7);
-    const fichte = baum(new ConeGeometry(0.75, 2.6, 6, 1, true), 1.6);
+    const laub = laubJetzt();
+    const stoff = baumStoff();
+    const buche = buchenForm();
+    const fichte = fichtenForm();
     const o = new Object3D();
-    const kronenFarbe = (k: Krone): Color => (k.nadel ? NADEL : farben[Math.min(farben.length - 1, Math.floor(k.farbe * farben.length))]!);
     const streifen = new Map<string, Krone[]>();
     const wald = traufWald(schlicht ? 8.2 : 6.2);
     for (const k of wald) {
@@ -139,14 +180,11 @@ export function Trauf({ relief }: { relief: Relief }) {
       const nadel = key.endsWith(',1');
       const m = new InstancedMesh(nadel ? fichte : buche, stoff, kronen.length);
       kronen.forEach((k, i) => {
-        o.position.set(k.x, relief.y(k.x, k.z) + k.r * (nadel ? 1.6 : 1.25), k.z);
-        o.rotation.set(0, i * 2.4, 0);
-        const r = nadel ? k.r : k.r * laub.dicht;
-        o.scale.set(r, r * (nadel ? 1.15 : 0.95), r);
-        o.updateMatrix();
+        stelleKrone(o, k, relief.y(k.x, k.z), i * 2.4, laub);
         m.setMatrixAt(i, o.matrix);
-        m.setColorAt(i, kronenFarbe(k));
+        m.setColorAt(i, kronenFarbe(k, laub));
       });
+      m.userData.kronen = kronen;
       if (NEUE_LANDSCHAFT) {
         const [i, j] = key.split(',').map(Number) as [number, number];
         m.userData.sicht = { x: (i + 0.5) * BAUM_FELD, z: (j + 0.5) * BAUM_FELD, r: BAUM_FELD * 0.71, art: 'baum', fern: false } satisfies FeldSicht;
@@ -158,7 +196,7 @@ export function Trauf({ relief }: { relief: Relief }) {
       for (const d of waldDach(wald, relief.y)) {
         const g = new BufferGeometry();
         g.setAttribute('position', new BufferAttribute(d.positions, 3));
-        g.setAttribute('color', new BufferAttribute(Float32Array.from([...d.krone].flatMap((n) => kronenFarbe(wald[n]!).toArray())), 3));
+        g.setAttribute('color', new BufferAttribute(Float32Array.from([...d.krone].flatMap((n) => kronenFarbe(wald[n]!, laub).toArray())), 3));
         g.setIndex(new BufferAttribute(d.indices, 1));
         g.computeVertexNormals();
         out.push(new Mesh(g, dachStoff));
@@ -254,9 +292,17 @@ export function Trauf({ relief }: { relief: Relief }) {
 
   // Bäume, feine Felsen und Schutt nur in der Nähe zeichnen, geprüft alle paar Bilder.
   const takt = useRef(0);
+  const forst = useRef({ netze, epoch: 0 });
   useFrame(({ camera }) => {
     takt.current = (takt.current + 1) % 8;
-    if (!NEUE_LANDSCHAFT || takt.current !== 1) return;
+    if (takt.current !== 1) return;
+    // Wo der Wald zum Fällen offen ist, zeigt `Forst.tsx` die Bäume.
+    if (forst.current.netze !== netze) forst.current = { netze, epoch: 0 };
+    if (forst.current.epoch !== forestSource.epoch) {
+      forst.current.epoch = forestSource.epoch;
+      verdecke(netze, relief);
+    }
+    if (!NEUE_LANDSCHAFT) return;
     for (const m of netze) {
       const sicht = m.userData.sicht as FeldSicht | undefined;
       if (!sicht) continue;

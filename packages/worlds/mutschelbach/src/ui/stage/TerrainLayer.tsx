@@ -9,6 +9,7 @@ import { Silhouetten } from '../Silhouetten';
 import { FERNSICHT } from '../fernDunst';
 import type { Nebenwelt } from '../../nebenwelt/typen';
 import { Gelaende } from '../Gelaende';
+import { Forst } from '../Forst';
 import { Trauf } from '../Trauf';
 import { Grasnarbe } from '../Grasnarbe';
 import type { Welt } from '../../welt';
@@ -39,6 +40,7 @@ export function GroundLayer({ welt, stadtFokus, gelaendeWeite, vr, zierat, grasB
     <>
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
       {!vr.presenting && <Trauf relief={welt.relief} />}
+      {!vr.presenting && <Forst relief={welt.relief} />}
       {zierat && <Grasnarbe relief={welt.relief} focusRef={stadtFokus} belegt={grasBelegt} weite={grafik.stufe >= 4 ? 48 : 34} />}
     </>
   );

@@ -491,6 +491,9 @@ importers:
       '@brett-und-blatt/weltbau':
         specifier: workspace:*
         version: link:../../packages/weltbau
+      '@brett-und-blatt/werkort':
+        specifier: workspace:*
+        version: link:../../packages/werkort
       '@brett-und-blatt/world-mutschelbach':
         specifier: workspace:*
         version: link:../../packages/worlds/mutschelbach

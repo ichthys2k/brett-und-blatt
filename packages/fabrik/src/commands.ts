@@ -16,7 +16,9 @@ import type { BuildingNode, Site } from './site';
 import { footprint, rebuild } from './topology';
 import type { LaneItem } from './topology';
 import { updatePower } from './power';
-import { openRoute, validRoute } from './traffic';
+import { armLines, loadable, specOf, validRoute, vehiclesOf } from './lines';
+import { linkStops } from './stops';
+import { openRoute } from './traffic';
 import type { Amount, BeltCell, BuildingType, CellKey, LaneKey, RouteSpec, WareId } from './types';
 
 export type Command =
@@ -28,6 +30,8 @@ export type Command =
   | { kind: 'configure'; id: number; recipe?: number; filter?: WareId | null }
   | { kind: 'route'; route: RouteSpec }
   | { kind: 'unroute'; id: number }
+  /** Stellt eine Linie um (Fahrzeug, Anzahl, Laden). Was unterwegs ist, fährt zu Ende. */
+  | { kind: 'reroute'; id: number; route: RouteSpec }
   /** Rücknahme oder Wiederholung. */
   | { kind: 'edit'; edit: Edit };
 
@@ -129,7 +133,11 @@ export function applyCommand(site: Site, command: Command): CommandResult {
       });
     }
     case 'route':
+      if (!loadable(site, command.route)) return fail('route');
       return applyEdit(site, { addRoutes: [{ ...command.route, id: site.nextRoute }] });
+    case 'reroute':
+      if (!loadable(site, command.route)) return fail('route');
+      return applyEdit(site, { removeRoutes: [command.id], addRoutes: [{ ...command.route, id: command.id }] });
     case 'unroute':
       return applyEdit(site, { removeRoutes: [command.id] });
     case 'edit':
@@ -228,13 +236,18 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
     const b = site.buildings.get(c.id);
     if (!b || removed.has(c.id) || !validSetup(b.type, c.recipe, c.filter, b.fold)) return 'unknown';
   }
+  if (new Set(edit.removeRoutes).size !== (edit.removeRoutes?.length ?? 0)) return 'unknown';
   for (const id of edit.removeRoutes ?? []) {
     const route = site.routes.get(id);
     if (!route || route.closed) return 'unknown';
   }
+  const closing = new Set(edit.removeRoutes);
+  const added = new Set<number>();
   for (const route of edit.addRoutes ?? []) {
     const known = site.routes.get(route.id);
-    if (!validRoute(site, route) || (known && !known.closed)) return 'route';
+    if (!Number.isInteger(route.id) || route.id < 1 || route.id > MAX_ID || added.has(route.id)) return 'route';
+    added.add(route.id);
+    if (!validRoute(site, route) || (known && !known.closed && !closing.has(route.id))) return 'route';
   }
   return null;
 }
@@ -307,6 +320,8 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
   }
   // Auch ein Hügel in der Nähe kann einem Windrad den Wind nehmen.
   if (dirty.size > 0 || undo.heights.length > 0) updatePower(site);
+  // Vor dem Wiederherstellen, damit neue Nachbarn die Halteplätze kennen.
+  if ((edit.removeBuildings?.length ?? 0) > 0 || (edit.addBuildings?.length ?? 0) > 0) linkStops(site);
   for (const placed of edit.addBuildings ?? []) {
     const b = site.buildings.get(placed.id)!;
     if (b.fold) claimResting(site, b);
@@ -335,24 +350,30 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
 
   for (const id of edit.removeRoutes ?? []) {
     const route = site.routes.get(id)!;
-    undo.addRoutes.push({ id, to: route.to, ware: route.ware, capacity: route.capacity, travelTicks: route.travelTicks });
-    if (route.docked) site.routes.delete(id);
+    undo.addRoutes.push({ id, ...specOf(route) });
+    if (route.docked === vehiclesOf(route)) site.routes.delete(id);
     else route.closed = true;
   }
   for (const spec of edit.addRoutes ?? []) {
     const known = site.routes.get(spec.id);
-    // Der Zug der abgerissenen Verbindung ist noch unterwegs und fährt einfach weiter.
-    if (known) known.closed = false;
-    else site.routes.set(spec.id, openRoute(spec.id, spec));
+    // Züge der abgerissenen Verbindung sind noch unterwegs: Sie zählen zur neuen.
+    if (known) {
+      const fresh = openRoute(spec.id, spec);
+      site.routes.set(spec.id, { ...fresh, docked: known.docked + vehiclesOf(fresh) - vehiclesOf(known), lastDepart: known.lastDepart, round: sameRide(fresh, known) ? known.round : 0 });
+    } else site.routes.set(spec.id, openRoute(spec.id, spec));
     site.nextRoute = Math.max(site.nextRoute, spec.id + 1);
     undo.removeRoutes.push(spec.id);
     site.routes = new Map([...site.routes].sort(([a], [b]) => a - b));
   }
-  wake(site, site.traffic);
+  armLines(site);
 
   const filled = Object.fromEntries(Object.entries(undo).filter(([, list]) => list.length > 0)) as Edit;
   return Object.keys(filled).length > 0 ? { ok: true, undo: filled } : fail('nothing');
 }
+
+/** Die Dauer des letzten Umlaufs gilt nur, solange sich an der Fahrt nichts ändert. */
+const sameRide = (a: RouteSpec, b: RouteSpec): boolean =>
+  vehiclesOf(a) === 1 && vehiclesOf(b) === 1 && a.travelTicks === b.travelTicks && a.backTicks === b.backTicks;
 
 export const describe = (b: BuildingNode): PlacedBuilding =>
   ({ id: b.id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter, ...(b.fold ? { fold: b.fold } : {}) });
@@ -363,7 +384,7 @@ export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode
     key: placed.id, id: placed.id, kind: 'building', type: BUILDINGS[placed.type]!, at: placed.at, recipe: null,
     filter: placed.filter, ins: [], outs: [], queued: false, round: 0, dead: false,
     input: [], output: [], busyUntil: -1, turnIn: 0, turnOut: 0,
-    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, net: null, points: 0, flow: 0, mines: false, deposit: null, fold: placed.fold ?? null, step: 0,
+    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, net: null, points: 0, flow: 0, mines: false, deposit: null, fold: placed.fold ?? null, step: 0, near: [], went: -1, alarm: -1,
   };
   setRecipe(b, placed.recipe);
   if (b.recipe) b.status = machineStatus(b);
@@ -390,6 +411,7 @@ export function register(site: Site, b: BuildingNode, by: 1 | -1): void {
   } else {
     site.buildings.delete(b.id);
     site.yards = site.yards.filter((other) => other !== b);
+    site.stops = site.stops.filter((other) => other !== b);
   }
 }
 
@@ -429,7 +451,7 @@ export function captureState(site: Site, b: BuildingNode): BuildingState {
     input: amounts(b.input, b.recipe?.inputs), output: amounts(b.output, b.recipe?.outputs),
     remaining: b.busyUntil < 0 ? -1 : b.busyUntil - site.tick, turnIn: b.turnIn, turnOut: b.turnOut,
     counters: [b.total, now('worked'), now('starved'), now('blocked')],
-    ...(b.fold ? { step: b.step } : {}),
+    ...(b.fold || b.type.reach ? { step: b.step } : {}),
   };
 }
 
@@ -438,7 +460,7 @@ function restoreState(site: Site, b: BuildingNode, state: BuildingState): void {
   [b.total, b.worked, b.starved, b.blocked] = state.counters;
   b.turnIn = state.turnIn;
   b.turnOut = state.turnOut;
-  if (b.fold && validStep(b, state.step)) b.step = state.step!;
+  if (validStep(b, state.step)) b.step = state.step!;
   const pick = (list: readonly Amount[], wares: readonly Amount[]): number[] =>
     wares.map(([ware]) => list.find(([w]) => w === ware)?.[1] ?? 0);
   const input = pick(state.input, b.type.kind === 'store' ? WARES.map((w) => [w.id, 0] as const) : (b.recipe?.inputs ?? []));
@@ -459,9 +481,9 @@ function restoreState(site: Site, b: BuildingNode, state: BuildingState): void {
   wake(site, b);
 }
 
-/** Gibt es diesen Schritt im Rezept des gefalteten Hauses? */
+/** Gibt es diesen Schritt im Rezept des gefalteten Hauses, oder ist es der Merker eines Halteplatzes? */
 export const validStep = (b: BuildingNode, step: unknown): boolean =>
-  Number.isInteger(step) && (step as number) >= 0 && (step as number) < foldSteps(b.recipe!);
+  Number.isInteger(step) && (step as number) >= 0 && (b.fold ? (step as number) < foldSteps(b.recipe!) : b.type.reach !== undefined);
 
 /** Hält der Zustand die Grenzen des Gebäudes ein? */
 export function fits(b: BuildingNode, input: readonly number[], output: readonly number[], remaining: number): boolean {
