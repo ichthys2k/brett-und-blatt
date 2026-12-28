@@ -238,6 +238,13 @@ html[data-input-mode='gamepad'] .ezw-unten {
   align-items: center;
   justify-content: space-between;
 }
+.ezw-fahrten {
+  font-size: 13px;
+  font-weight: 400;
+}
+.ezw-fahrten span {
+  flex: 1 1 100%;
+}
 .ezw-balken {
   height: 12px;
   overflow: hidden;

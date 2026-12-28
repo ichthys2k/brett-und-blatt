@@ -4,7 +4,7 @@
 import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe, type BuildingKey, type Fold } from '@brett-und-blatt/fabrik';
 import type { StufenStand } from './protokoll';
 import { EPOCHEN, FALTEN_AB, HAEUSER, ZUENFTE, epoche } from './stufe';
-import { stufenSpec } from './zug';
+import { ENINGEN, PFULLINGEN, ortName, stufenSpec } from './zug';
 
 export interface Auftrag {
   nummer: number;
@@ -14,7 +14,7 @@ export interface Auftrag {
   bau: number | null;
 }
 
-type Schritt = [fertig: boolean, text: string, bau?: BuildingKey];
+type Schritt = [fertig: boolean, text: string, bau?: BuildingKey, ort?: number];
 export interface Gebaut {
   type: number;
   at: number;
@@ -98,6 +98,7 @@ export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag 
       [angetrieben('spinning-room') || zahl('spinning-room') >= 2, 'Zieh Wellen vom Rad zur Spinnstube. Sie laufen auch über eine Bahn hinweg und machen sie doppelt so schnell.', 'shaft'],
     ];
   }
+  else if (stand.epoche === 7) schritte = fabrikstadt(stand);
   else if (stand.epoche === 5) {
     schritte = [
       baue('rag-collector', 'Jetzt wird gedruckt! Aus alten Lumpen wird Papier. Baue einen Lumpensammler.'),
@@ -190,24 +191,60 @@ export function auftrag(stand: StufenStand, stehen: readonly Gebaut[]): Auftrag 
     }
   }
   const und = stand.epoche === 4 ? ' und drei Zünfte ihr Siegel gegeben haben' : '';
-  if (!epoche(stand.epoche).haeuser) schritte.push([stand.geschafft, `Alles läuft? Warte, bis in einer Minute ${zielText(stand.epoche)} ankommen${und}. Fehlt etwas, tippe mit „Schauen“ nach.`]);
+  if (!epoche(stand.epoche).haeuser && stand.epoche !== 7) schritte.push([stand.geschafft, `Alles läuft? Warte, bis in einer Minute ${zielText(stand.epoche)} ankommen${und}. Fehlt etwas, tippe mit „Schauen“ nach.`]);
 
   const offen = stand.geschafft ? -1 : schritte.findIndex(([fertig]) => !fertig);
   if (offen < 0) {
-    const text = stand.epoche < EPOCHEN.length ? `Geschafft! Weiter geht es mit Stufe ${stand.epoche + 1}, oder du baust hier noch weiter.` : 'Geschafft! Alle Häuser stehen, deine Stadt läuft. Bau weiter, wie es dir gefällt.';
+    const haeuser = epoche(stand.epoche).haeuser ? 'Alle Häuser stehen. ' : '';
+    const text = stand.epoche < EPOCHEN.length
+      ? `Geschafft! ${haeuser}Weiter geht es mit Stufe ${stand.epoche + 1}, oder du baust hier noch weiter.`
+      : 'Geschafft! Deine Fabrikstadt läuft an zwei Orten. Bau weiter, wie es dir gefällt.';
     return { nummer: schritte.length, von: schritte.length, text, bau: null };
   }
   const [, text, key] = schritte[offen]!;
+  const ortVon = (s: Schritt): number => s[3] ?? PFULLINGEN;
   // Wellen setzt man viele, sie bleiben hervorgehoben.
   const bau = key && (key === 'shaft' || !schritte[offen]![0]) ? BUILDING[key] : null;
+  // Wer am falschen Ort steht, baut dort nicht das Verlangte.
+  const falsch = bau !== null && stand.stadt && ortVon(schritte[offen]!) !== stand.ort;
+  if (falsch) return { nummer: offen + 1, von: schritte.length, text: `Tippe auf „Nach ${ortName(ortVon(schritte[offen]!))}“. ${text}`, bau: null };
   return { nummer: offen + 1, von: schritte.length, text: bau === null ? text : hindernis(stand, stehen, bau) + text, bau };
+}
+
+/**
+ * Fabrikstadt: erst die Wolle in Eningen, dann die Güterbahn, dann Tuch in Pfullingen. Wer anders plant (etwa schon in
+ * Eningen webt), bleibt nicht hängen: Sobald genug angekommen ist, sind die Schritte dorthin erledigt.
+ */
+function fabrikstadt(stand: StufenStand): Schritt[] {
+  const stadt = stand.stadt!;
+  const ort = (id: number) => stadt.orte.find((o) => o.ort === id)!;
+  const [tal, alb] = [ort(PFULLINGEN), ort(ENINGEN)];
+  const anzahl = (o: typeof tal, key: BuildingKey): number => o.typen.filter((t) => t === BUILDING[key]).length;
+  const bahn = (o: typeof tal, von: BuildingKey, nach: BuildingKey): boolean => o.verbunden.includes(`${von}>${nach}`);
+  const fracht = epoche(stand.epoche).fracht!;
+  const angekommen = stadt.fracht >= fracht || stand.geschafft;
+  const faehrt = angekommen || stadt.fracht > 0 || [WARE.wool, WARE.yarn, WARE.cloth].includes(alb.ware as never);
+  const liefert = angekommen || tal.hoefe.length > 0;
+  return [
+    [anzahl(alb, 'hill-pasture') >= 1 || angekommen || stand.ort === ENINGEN, `Die Fabrikstadt braucht zwei Orte: ${zielText(stand.epoche)} je Minute. Tippe auf „Nach Eningen“, dort an der Alb wächst die beste Wolle.`],
+    [anzahl(alb, 'hill-pasture') >= 1 || angekommen, 'Baue eine Albweide. Sie gibt dreimal so viel Wolle wie die Weide im Tal.', 'hill-pasture', ENINGEN],
+    [anzahl(alb, 'hill-pasture') >= 2 || angekommen, 'Baue eine zweite Albweide.', 'hill-pasture', ENINGEN],
+    [anzahl(alb, 'yard') >= 1 || angekommen, 'Baue einen Werkhof, wähle „Nur annehmen“. Was hineinfährt, liegt dann im Vorrat von Eningen. Bretter gibt es auch hier am Sägebock.', 'yard', ENINGEN],
+    [(alb.getrennt['hill-pasture>yard']?.[0] ?? 0) >= 2 || angekommen, 'Zieh in Eningen eine Bahn von jeder Albweide zum Werkhof.'],
+    [faehrt, 'Jetzt die Güterbahn! Tippe auf „Güterbahn“ und lass Wolle nach Pfullingen fahren. Der Zug fährt los, sobald 100 beisammen sind.'],
+    [liefert, 'Zurück nach Pfullingen: Baue dort einen Werkhof und wähle Wolle. Er holt sie aus dem Vorrat, sobald der Zug da ist.', 'yard'],
+    [liefert && (bahn(tal, 'yard', 'spinning-room') || angekommen), 'Zieh eine Bahn vom Werkhof zur Spinnstube.'],
+    [anzahl(tal, 'spinning-room') >= 5 || stand.geschafft, 'Für so viel Tuch braucht es 5 Spinnstuben (mit Wellen am Wasserrad reichen 3). Bring jeder Wolle.', 'spinning-room'],
+    [anzahl(tal, 'loom') >= 4 || stand.geschafft, 'Und 4 Webstühle (mit Wellen reichen 2). Bring ihnen das Garn.', 'loom'],
+    [stand.geschafft, `Bring alles Tuch zum Ziel, ohne Färberei. Warte dann, bis in einer Minute ${zielText(stand.epoche)} ankommen und die Güterbahn ${fracht} Waren gebracht hat.`],
+  ];
 }
 
 /** Was vor dem Bauen noch fehlt: Platz unter der Grenze oder Bretter. */
 function hindernis(stand: StufenStand, gebaeude: readonly Gebaut[], bau: number): string {
   if (stand.epoche < 2) return '';
   const art = BUILDINGS[bau]!;
-  const { maxMachines } = stufenSpec(stand.epoche);
+  const { maxMachines } = stufenSpec(stand.epoche, stand.ort);
   if (art.kind === 'machine' && gebaeude.filter((b) => BUILDINGS[b.type]!.kind === 'machine').length >= maxMachines) {
     return `Mehr als ${maxMachines} Quellen und Werkstätten passen nicht. ${stand.epoche >= FALTEN_AB ? 'Falte eine Kette' : 'Reiß eine ab, du bekommst alle Bretter zurück'}. `;
   }

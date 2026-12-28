@@ -3,7 +3,7 @@
  * Häuser mit ihrer Wahl und Bahnfelder. Gesetzt wird in einem Zug; was die Bretter nicht hergeben, merkt sich der Bauhelfer.
  */
 import { BUILDING, BUILDINGS, WARE, costOf, emptyFold, validFold, type Edit, type Fold, type Plot } from '@brett-und-blatt/fabrik';
-import type { BauSpec } from './zug';
+import { gesperrtGrund, type BauSpec } from './zug';
 
 /** So viele Häuser und Bahnstücke passen in einen Plan (Gesamtplan: ein Befehl, eine Nachricht). */
 export const MAX_TEILE = 500;
@@ -155,6 +155,8 @@ export function lage(plot: Plot, plan: Bauplan, x: number, y: number, rest: read
   if (yards && yards + [...plot.buildings.values()].filter((b) => b.type.id === BUILDING.yard).length > BUILDINGS[BUILDING.yard]!.maxPerSite!) {
     return { grund: 'Mehr Werkhöfe passen nicht.', haeuser, falsch };
   }
+  const fremd = plan.haeuser.find((h) => (plot.spec as BauSpec).gesperrt?.includes(h.type));
+  if (fremd) return { grund: gesperrtGrund(fremd.type), haeuser: plan.haeuser.map((h) => h !== fremd), falsch };
   if (plot.belts + plan.bahnen.length > plot.spec.maxBelts) return { grund: 'Mehr Bahnen passen nicht auf diese Baufläche.', haeuser, falsch };
   return { grund: null, haeuser, falsch };
 }
@@ -209,9 +211,9 @@ export function helferSchritt(plot: Plot, rest: readonly HelferTeil[]): { edit: 
 }
 
 /** Die gemerkten Häuser aus dem gesicherten Text der Stufe. */
-export function helferAus(text: string | undefined): HelferTeil[] {
+export function helferAus(text: string | undefined, schluessel: 'helfer' | 'helfer2' = 'helfer'): HelferTeil[] {
   try {
-    const liste = (JSON.parse(text ?? '') as { helfer?: unknown }).helfer;
+    const liste = (JSON.parse(text ?? '') as Record<string, unknown>)[schluessel];
     if (!Array.isArray(liste)) return [];
     const ganz = (n: unknown): boolean => Number.isInteger(n);
     return (liste as HelferTeil[])

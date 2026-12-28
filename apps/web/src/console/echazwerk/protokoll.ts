@@ -75,6 +75,31 @@ export interface StufenStand {
   /** Häuser, die der Bauhelfer noch bauen will. */
   helfer?: HelferTeil[];
   zunft?: { rot: boolean; siegel: string[]; wahl: string | null; raten: number[]; gemischt: boolean };
+  /** Der angezeigte Werkort. `bretter`, `angetrieben` und `helfer` gelten für ihn. */
+  ort: number;
+  /** Ab Stufe 7: beide Werkorte und die Güterbahn. */
+  stadt?: StadtStand;
+}
+
+export interface OrtStand {
+  ort: number;
+  /** Verbindungen und Häuser wie oben, je Ort. */
+  verbunden: string[];
+  getrennt: Record<string, [number, number]>;
+  typen: number[];
+  /** Waren, die Werkhöfe hier ausgeben. */
+  hoefe: number[];
+  bestand: number[];
+  /** Was die Güterbahn von hier zum anderen Ort bringt, -1: nichts. */
+  ware: number;
+}
+
+export interface StadtStand {
+  /** Aus Eningen angekommen (Wolle, Garn, Tuch). */
+  fracht: number;
+  orte: OrtStand[];
+  /** Fahrende Züge, `leer` auf dem Rückweg. `ab` und `an` in Takten. */
+  zuege: { von: number; nach: number; ware: number; load: number; leer: boolean; wartet: boolean; ab: number; an: number }[];
 }
 
 export interface GebaeudeBau {
@@ -98,6 +123,8 @@ export interface StrangBau {
 /** Alles, was steht. Die Stränge zählen in fester Reihenfolge; `Lauf` und `Puls` nennen nur ihre Nummer. */
 export interface Bau {
   fassung: number;
+  /** Kennung des Werkorts. */
+  ort: number;
   breite: number;
   hoehe: number;
   /** Je Spur 0 oder der Wert aus dem Kern (Richtung und Bahnart). */
@@ -150,6 +177,9 @@ export type AnWerk =
   | { art: 'saege' }
   | { art: 'esel'; von: number; nach: number }
   | { art: 'weiter' }
+  /** Ab Stufe 7: an den anderen Werkort, und was die Güterbahn von hier mitnimmt (-1: nichts). */
+  | { art: 'ort'; ort: number }
+  | { art: 'gueter'; ware: number }
   /** Ab Stufe 4: Diesem Zunftauftrag soll die Anleitung helfen. */
   | { art: 'zunft'; key: string | null }
   /** Der Bauhelfer soll nicht weiter warten. */

@@ -2,7 +2,7 @@
  * Der Werkort Pfullingen im Arbeitsfaden: rechnet in kleinen Blöcken und packt, was die Bühne zeichnet. Ohne Worker- und
  * DOM-Aufrufe, damit die Tests denselben Weg gehen.
  */
-import { advanceFactory, applyCommand, WARE, catchUp, changeStock, createFactory, createSite, emptyFold, laneTier, loadFactory, planFold, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type SiteSpec, type Strand } from '@brett-und-blatt/fabrik';
+import { advanceFactory, applyCommand, applyFactoryCommand, siteOf, WARE, catchUp, changeStock, createFactory, createSite, emptyFold, laneTier, loadFactory, planFold, saveFactory, type Edit, type Factory, type SavedFactory, type Site, type SiteSpec, type Strand } from '@brett-und-blatt/fabrik';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain, buildRing } from '@brett-und-blatt/fabrik/testing';
 import { helferSchritt, setzePlan, type HelferTeil } from './bauplan';
 import { NACHLAUF, STAU, STUECK, type Bau, type Lauf, type Platz, type Puls } from './protokoll';
@@ -43,18 +43,24 @@ export function neueFabrik(platz: Platz): Factory {
 
 const summe = (liste: readonly number[]): number => liste.reduce((a, b) => a + b, 0);
 
+/** Was je Werkort für „Zurück“, „Vor“ und den Bauhelfer gemerkt wird. */
+interface Gedaechtnis {
+  /** Gegenänderungen, jüngste zuletzt. Gelten nur bis zum Neuladen. */
+  zurueck: Schritt[];
+  vor: Schritt[];
+  /** Häuser aus Bauplänen, für die noch Bretter fehlen. */
+  rest: HelferTeil[];
+}
+
 export class Ort {
   factory: Factory;
-  site: Site;
+  /** Der Werkort, den man gerade ansieht und umbaut. Gerechnet werden immer alle. */
+  private aktiv: number;
+  private readonly merker = new Map<number, Gedaechtnis>();
   private fassung = 0;
   private straenge: Strand[] = [];
   /** Stücke, die ein Strang berührt. */
   private beruehrt: number[][] = [];
-  /** Gegenänderungen, jüngste zuletzt. Gelten nur bis zum Neuladen. */
-  private zurueck: Schritt[] = [];
-  private vor: Schritt[] = [];
-  /** Häuser aus Bauplänen, für die noch Bretter fehlen. */
-  rest: HelferTeil[] = [];
   /** Was der letzte gelungene Umbau zu sagen hat, etwa die Leistung eines gefalteten Hauses. */
   satz: string | null = null;
   private gerechnet = { ms: 0, takte: 0, laengster: 0 };
@@ -63,20 +69,68 @@ export class Ort {
   constructor(factory: Factory, fassung = 0) {
     this.factory = factory;
     this.fassung = fassung;
-    this.site = factory.sites[0]!;
+    this.aktiv = factory.sites[0]!.id;
     this.ordne();
   }
 
-  static laden(saved: SavedFactory, spec: SiteSpec = SPEC): Ort | 'neuer' | 'kaputt' {
-    const r = loadFactory([spec], saved);
+  static laden(saved: SavedFactory, ...specs: SiteSpec[]): Ort | 'neuer' | 'kaputt' {
+    const r = loadFactory(specs.length > 0 ? specs : [SPEC], saved);
     return r.ok ? new Ort(r.factory) : r.reason === 'newer' ? 'neuer' : 'kaputt';
   }
 
+  get site(): Site {
+    return siteOf(this.factory, this.aktiv)!;
+  }
+
+  private get gemerkt(): Gedaechtnis {
+    let m = this.merker.get(this.aktiv);
+    if (!m) this.merker.set(this.aktiv, (m = { zurueck: [], vor: [], rest: [] }));
+    return m;
+  }
+  private get zurueck(): Schritt[] { return this.gemerkt.zurueck; }
+  private set zurueck(liste: Schritt[]) { this.gemerkt.zurueck = liste; }
+  private get vor(): Schritt[] { return this.gemerkt.vor; }
+  private set vor(liste: Schritt[]) { this.gemerkt.vor = liste; }
+  get rest(): HelferTeil[] { return this.gemerkt.rest; }
+  set rest(liste: HelferTeil[]) { this.gemerkt.rest = liste; }
+
+  /** Worauf der Bauhelfer an einem Ort wartet, ohne dorthin zu wechseln. */
+  restVon(ort: number): HelferTeil[] {
+    return this.merker.get(ort)?.rest ?? [];
+  }
+
+  /** Sieht sich den anderen Werkort an. */
+  wechsle(ort: number): void {
+    if (ort === this.aktiv || !siteOf(this.factory, ort)) return;
+    this.aktiv = ort;
+    this.satz = null;
+    this.ordne();
+  }
+
+  /** Stufe 7: Ein neuer Werkort kommt dazu, im selben Takt wie die anderen, mit ein paar Brettern für den Anfang. */
+  eroeffne(spec: SiteSpec, bretter: number): void {
+    if (siteOf(this.factory, spec.id)) return;
+    this.factory = createFactory([...this.factory.sites, createSite(spec, { [WARE.board]: bretter }, this.factory.sites[0]!.tick)]);
+  }
+
+  /** Die Güterbahn vom angesehenen Ort: Sie bringt `ware` nach `nach`, -1 stellt sie ein. */
+  gueter(nach: number, ware: number, ladung: number, fahrt: number): boolean {
+    const alt = [...this.site.routes.values()].filter((r) => !r.closed);
+    if (alt.length === 1 && alt[0]!.ware === ware && alt[0]!.to === nach) return false;
+    const edit: Edit = {
+      ...(alt.length > 0 ? { removeRoutes: alt.map((r) => r.id) } : {}),
+      ...(ware >= 0 ? { addRoutes: [{ id: this.site.nextRoute, to: nach, ware, capacity: ladung, travelTicks: fahrt }] } : {}),
+    };
+    return applyFactoryCommand(this.factory, { site: this.aktiv, command: { kind: 'edit', edit } }).ok;
+  }
+
   /** Neue Stufe: andere Regeln, die Fabrik bleibt. Zurücknehmen reicht nicht über die Grenze. */
-  setzeSpec(spec: SiteSpec): void {
-    this.site.spec = spec;
-    this.zurueck = [];
-    this.vor = [];
+  setzeSpec(spec: (ort: number) => SiteSpec): void {
+    for (const site of this.factory.sites) site.spec = spec(site.id);
+    for (const m of this.merker.values()) {
+      m.zurueck = [];
+      m.vor = [];
+    }
     this.ordne();
   }
 
@@ -117,14 +171,14 @@ export class Ort {
 
   /** Holt vergangene Zeit nach. `verbraucht`: Anteil des Rechenbudgets, siehe `catchUp`. */
   nachholen(takte: number, verbraucht?: () => number): { geliefert: number; volleLager: number; geschaetzt: boolean } {
-    const vorher = summe(this.site.delivered);
+    const geliefert = (): number => this.factory.sites.reduce((n, s) => n + summe(s.delivered), 0);
+    const vorher = geliefert();
     const { factory, estimated } = catchUp(this.factory, takte, { spent: verbraucht });
     this.factory = factory;
-    this.site = factory.sites[0]!;
     this.ordne();
-    const lager = [...this.site.buildings.values()].filter((b) => b.type.kind === 'store');
+    const lager = factory.sites.flatMap((s) => [...s.buildings.values()]).filter((b) => b.type.kind === 'store');
     return {
-      geliefert: summe(this.site.delivered) - vorher,
+      geliefert: geliefert() - vorher,
       volleLager: lager.filter((b) => summe(b.input) >= b.type.capacity!).length,
       geschaetzt: estimated > 0,
     };
@@ -134,6 +188,7 @@ export class Ort {
     const { site } = this;
     return {
       fassung: this.fassung,
+      ort: this.aktiv,
       breite: site.width,
       hoehe: site.height,
       spuren: site.lanes.slice(),
@@ -236,8 +291,23 @@ export class Ort {
     this.vor = [];
   }
 
-  /** Der Bauhelfer baut, was inzwischen geht. Zurück kommt, wie viele Häuser dazukamen und wie viele er auslässt. */
+  /** Der Bauhelfer baut, was inzwischen geht, an jedem Ort. Zurück kommt, wie viele Häuser dazukamen und wie viele er auslässt. */
   helfe(): { gebaut: number; weg: number } {
+    const hier = this.aktiv;
+    const summen = { gebaut: 0, weg: 0 };
+    for (const { id } of this.factory.sites) {
+      this.aktiv = id;
+      const { gebaut, weg } = this.helfeHier();
+      summen.gebaut += gebaut;
+      summen.weg += weg;
+    }
+    this.aktiv = hier;
+    // Nur wenn sich etwas getan hat, ändert sich das Bild.
+    if (summen.gebaut > 0) this.ordne();
+    return summen;
+  }
+
+  private helfeHier(): { gebaut: number; weg: number } {
     const nichts = { gebaut: 0, weg: 0 };
     if (this.rest.length === 0) return nichts;
     const { edit, gebaut, weg } = helferSchritt(this.site, this.rest);
@@ -257,7 +327,6 @@ export class Ort {
         if (schritt) schritt.edit = { ...schritt.edit, removeBuildings: [...(schritt.edit?.removeBuildings ?? []), ...ids] };
         else this.zurueck = [...this.zurueck.slice(1 - MERKEN), { edit: { removeBuildings: ids }, nr }];
       }
-      this.ordne();
     }
     return { gebaut: gebaut.length, weg: weg.length };
   }
