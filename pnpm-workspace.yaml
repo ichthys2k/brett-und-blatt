@@ -15,6 +15,7 @@ packages:
   - packages/abenteuer
   - packages/buehne2d
   - packages/fabrik
+  - packages/gelaende
   - packages/kenney3d
   - packages/weltbau
   - packages/physik3d

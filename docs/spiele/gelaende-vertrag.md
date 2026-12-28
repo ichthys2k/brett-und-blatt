@@ -1,0 +1,35 @@
+# Höhenvertrag: abbaubares Gelände
+
+Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet noch kein Rutschen, zeichnet nichts und ist im Spiel nirgends angeschlossen.
+
+## Maße
+
+| Größe | Wert |
+|---|---|
+| Rasterpunkt | alle 2 m bei `(2·i, 2·j)`, auf den Eckpunkten des Geländenetzes; steht für eine Säule von 2 × 2 m |
+| Kachel | 32 × 32 Punkte = 64 m, wie `KACHEL` in Mutschelbach |
+| Höhe | ganze Zentimeter, −50 bis 300 m |
+| Menge | 1 Einheit = 1 cm einer Säule; 25 Einheiten = 1 Ware = 1 m³ |
+| Baufeld der Fabrik | 1 m, also 2 × 2 Felder zwischen vier Punkten |
+| Takt | 1/20 Sekunde wie im Fabrikkern |
+
+Ob 2 m am Handy tragen, entscheidet die Abbau-Probe. Der Wert steht nur in `grid.ts`.
+
+## Regeln
+
+- **Drei Schichten:** Grundgelände für alle, gemeinsame Abbauberge (`shared`), Gruppenstand (`group`). Verändert wird nur in Gebieten aus ganzen Kacheln. Gruppengebiete dürfen Abbauberge nicht berühren (`checkRegion`).
+- **Höhen festschreiben:** Beim Erschließen schreibt ein Gerät oder der Server die Höhen einmal ganzzahlig auf (`freezeGround`). Danach gilt nur die Abschrift. Niemand rechnet sie aus der Höhenfunktion nach, deren Kommazahlen je Gerät abweichen können.
+- **Fassungen:** Jedes Gebiet trägt einen Stempel (`LayerStamp`). Ältere Stände bleiben lesbar, neuere bleiben liegen und werden nie überschrieben (`stampState`). Wer Stoffe oder Böschungen ändert, erhöht `MATERIAL_VERSION`; wer Gestein ändert, `Strata.version`; wer die Landschaft ändert, deren Fassung.
+- **Säule:** gewachsener Boden bis `firm`, darauf lockere Lagen. Das Gestein wird aus dem Ort berechnet und nie gespeichert. Festes wird beim Lösen nicht mehr und nicht weniger.
+- **Nichts geht verloren:** `addLoose`, `takeLoose` und `takeFirm` erhalten die Menge je Stoff genau. Reste unter einer Ware bleiben als Einheiten stehen.
+- **Rand:** Die äußerste Punktreihe eines Gebiets ist fest (`editable`), sonst risse das Netz zum Grundgelände auf.
+- **Begehbar:** Lockeres hält höchstens 141 cm Unterschied je 2 m. So bleibt jedes Dreieck unter 45°. Geprüft werden beim Rutschen alle acht Nachbarn (`diagonalStep`).
+- **Befehle statt Höhen:** Graben und Schütten sind Befehle mit Takt und laufender Nummer. Wer führt, ordnet sie und rechnet.
+- **Lesen nur über `HeightField`:** Bühne, Physik, Fabrik und Bahnplanung kennen die Schichten nicht. `heightAt` trifft genau die Dreiecke des Geländenetzes.
+
+Nummern von Stoffen werden nie neu vergeben. Quarzsand und Kupfererz fehlen mit Absicht, Fernwaren werden nicht abgebaut. Böschungen und Grabkraft sind Startwerte.
+
+## Noch offen
+
+- Rutschmodell (B1), Gestein der Heimat und Adern (D3), Speicherformat der Säulen (B5).
+- Mutschelbach vergibt noch keine Fassung seiner Höhenfunktion. Sie kommt mit A5 bzw. C1, zusammen mit einem Test, der bei geänderten Höhen eine neue Fassung verlangt.
