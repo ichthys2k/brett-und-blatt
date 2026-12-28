@@ -47,6 +47,8 @@
     "packages/fabrik/test",
     "packages/gelaende/src",
     "packages/gelaende/test",
+    "packages/abbauberg/src",
+    "packages/abbauberg/test",
     "packages/graben/src",
     "packages/graben/test",
     "packages/werkort/src",
