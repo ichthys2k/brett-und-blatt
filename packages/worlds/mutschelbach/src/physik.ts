@@ -4,6 +4,7 @@ import { brueckenColliders } from './bruecke';
 import type { Rechteck } from './ferne';
 import { FERN_GEBIETE, landColliders } from './lande';
 import { seeColliders, unterDemBecken } from './stausee/netz';
+import type { LiveSolids } from './grabenFest';
 import type { Welt } from './welt';
 import { CELL_M } from '@brett-und-blatt/gelaende';
 import { KACHEL } from './gelaende';
@@ -115,9 +116,10 @@ export const ABSCHNITT = 128;
  * Boden und Blöcke abschnittsweise: Das Höhenfeld eines Abschnitts entsteht erst beim Laden, die Blöcke sind vorab
  * einsortiert (ein Block über eine Grenze steht in beiden Abschnitten). `fern` liefert die Blöcke des fernen Landes, die
  * ebenfalls erst beim Laden entstehen (`fernKacheln.ts`); die Kacheln entscheiden selbst, wo etwas wächst (auch in den
- * Übergängen zwischen den Ländern). `weitere` sind fertige Körper wie Dächer (`festigkeit.ts`).
+ * Übergängen zwischen den Ländern). `weitere` sind fertige Körper wie Dächer (`festigkeit.ts`), `solids` die Hindernisse im
+ * Grabungsgebiet, die sich beim Spielen ändern.
  */
-export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[], weitere: readonly WorldStaticColliderSpec[] = []): WorldColliderSections {
+export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[], weitere: readonly WorldStaticColliderSpec[] = [], solids?: LiveSolids): WorldColliderSections {
   const bloecke = new Map<string, WorldStaticColliderSpec[]>();
   for (const c of [...blockColliders(welt), ...weitere]) {
     const [x0, z0, x1, z1] = grundriss(c);
@@ -149,7 +151,12 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
       return !imAbbau && hatBoden(ix, iz) ? [boden(ix, iz), ...fest] : fest;
     },
     ...(imAbbau
-      ? { live: { revision: imAbbau.revision, at: (ix: number, iz: number) => (!hatBoden(ix, iz) ? [] : imAbbau.offen(ix, iz) ? imAbbau.at(ix, iz) : [boden(ix, iz)]) } }
+      ? {
+          live: {
+            revision: (ix: number, iz: number) => imAbbau.revision(ix, iz) + (solids?.revision(ix, iz) ?? 0),
+            at: (ix: number, iz: number) => [...(!hatBoden(ix, iz) ? [] : imAbbau.offen(ix, iz) ? imAbbau.at(ix, iz) : [boden(ix, iz)]), ...(solids?.at(ix, iz) ?? [])],
+          },
+        }
       : {}),
   };
 }

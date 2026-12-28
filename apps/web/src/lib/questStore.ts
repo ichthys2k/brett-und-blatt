@@ -1,4 +1,4 @@
-import { applyQuestEvent, emptyQuestState, sanitizeQuestState, type QuestEvent, type QuestState } from '@brett-und-blatt/quests';
+import { applyQuestEvent, emptyQuestState, goalMatches, sanitizeQuestState, type QuestEvent, type QuestState } from '@brett-und-blatt/quests';
 import { useSyncExternalStore } from 'react';
 import { activeQuestDefs, EXTERNAL_SOURCES } from './questCatalog';
 import './questTimed'; // meldet die Tages-, Wochen- und Festquests an (Q7)
@@ -116,6 +116,18 @@ export function countWorldEvent(worldId: string, name: string, at = Date.now()):
   if (passBook.activeIsGuest()) return [];
   try {
     return countQuestEvent(null, { kind: 'worldEvent', at, worldId, name });
+  } catch {
+    return [];
+  }
+}
+
+/** Wie `countWorldEvent` für viele kleine Taten auf einmal; schreibt nur, wenn gerade eine Quest darauf wartet. */
+export function countWorldEvents(worldId: string, deeds: readonly { name: string; count: number }[], at = Date.now()): string[] {
+  if (passBook.activeIsGuest() || deeds.length === 0) return [];
+  try {
+    const events = deeds.map(({ name, count }): QuestEvent => ({ kind: 'worldEvent', at, worldId, name, count }));
+    const wanted = questDefsNow(at).some((def) => def.goals.some(({ match }) => events.some((event) => goalMatches(match, event))));
+    return wanted ? countQuestEvents(null, events) : [];
   } catch {
     return [];
   }
