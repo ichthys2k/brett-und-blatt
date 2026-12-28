@@ -5,16 +5,21 @@
  */
 import { HEIGHT_MAX, HEIGHT_MIN, type Cm } from '@brett-und-blatt/gelaende';
 
-export type TrackKind = 'path' | 'wood' | 'rail';
+/** Wegarten vom Trampelpfad bis zur Eisenbahn; `path` ist der Feldweg. */
+export type TrackKind = 'trail' | 'path' | 'road' | 'wood' | 'rail';
+export const TRACK_KINDS: readonly TrackKind[] = ['trail', 'path', 'road', 'wood', 'rail'];
 
-/** `earth`: Damm und Einschnitt mit Böschung. `wall`: Stützmauern statt Böschung. `bridge`: die Erde bleibt, wie sie ist. */
-export type LegBuild = 'earth' | 'wall' | 'bridge';
+/**
+ * `earth`: Damm und Einschnitt mit Böschung. `wall`: Stützmauern statt Böschung. `bridge`: die Erde bleibt, wie sie ist.
+ * `ground`: kein Bau, der Weg folgt dem Gelände (nur Trampelpfad).
+ */
+export type LegBuild = 'earth' | 'wall' | 'bridge' | 'ground';
 
 export interface TrackPoint {
   /** Lage in ganzen Zentimetern (x nach Osten, z nach Süden). Bei einem Bogen der Knick der Geraden, nicht ein Punkt am Gleis. */
   x: number;
   z: number;
-  /** Höhe des Gleises; gilt in der Bogenmitte, sonst am Punkt. Dazwischen steigt es gleichmäßig. */
+  /** Höhe des Gleises; gilt in der Bogenmitte, sonst am Punkt. Dazwischen steigt es gleichmäßig (außer bei `ground`). */
   y: Cm;
   /** Bogenhalbmesser in Zentimetern. Am ersten und letzten Punkt ohne Wirkung. */
   radius?: number;
@@ -43,7 +48,7 @@ const isInt = (v: unknown, lo: number, hi: number): boolean => typeof v === 'num
 export function validTrack(v: unknown): v is Track {
   if (typeof v !== 'object' || v === null) return false;
   const t = v as Record<string, unknown>;
-  if (t.format !== TRACK_FORMAT || (t.kind !== 'path' && t.kind !== 'wood' && t.kind !== 'rail')) return false;
+  if (t.format !== TRACK_FORMAT || !TRACK_KINDS.includes(t.kind as TrackKind)) return false;
   if (!Array.isArray(t.points) || t.points.length > MAX_POINTS) return false;
   // `Array.from` macht aus Löchern `undefined`; `every` allein überspränge sie.
   return Array.from(t.points as unknown[]).every((p) => {
@@ -51,7 +56,7 @@ export function validTrack(v: unknown): v is Track {
     const q = p as Record<string, unknown>;
     return isInt(q.x, -MAX_COORD_CM, MAX_COORD_CM) && isInt(q.z, -MAX_COORD_CM, MAX_COORD_CM) && isInt(q.y, HEIGHT_MIN, HEIGHT_MAX)
       && (q.radius === undefined || isInt(q.radius, 1, MAX_TRACK_CM))
-      && (q.build === undefined || q.build === 'earth' || q.build === 'wall' || q.build === 'bridge')
+      && (q.build === undefined || q.build === 'earth' || q.build === 'wall' || q.build === 'bridge' || q.build === 'ground')
       && (q.rack === undefined || typeof q.rack === 'boolean');
   });
 }
