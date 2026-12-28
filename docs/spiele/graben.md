@@ -1,20 +1,24 @@
-# Graben, Fällen und Werkzeuge
+# Graben, Fällen, Werkbank und Ofen
 
-Masterplan D1 und D2 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt am Hang unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
+Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt am Hang unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
 
 | Datei | Inhalt |
 |---|---|
 | `packages/graben/src/work.ts` | `DigWork`: Stiche, Schütten, Rutschen, Fällen, Pflanzen, Beutel und Werkzeug; zugleich das Höhenfeld der Welt |
 | `packages/graben/src/carry.ts` | Größe des Beutels, Wahl des Stoffs |
 | `packages/graben/src/aim.ts`, `pointer.ts` | Zielen, Halten mit Maus und Finger |
-| `packages/graben/src/tools.ts` | Werkzeugleiter: Kraft, Kosten, was als Nächstes dran ist |
+| `packages/graben/src/recipes.ts` | Rechnen mit Kosten und die Texte dazu |
+| `packages/graben/src/tools.ts` | Werkzeugleiter: Kraft, Kosten, was an der Werkbank entsteht |
+| `packages/graben/src/stations.ts` | Werkbank und Lehmofen: Kosten, Schmelzen, Platz vor der Figur |
+| `packages/graben/src/goal.ts` | Zielanzeige: Reihenfolge und Texte von der Steinaxt bis zur Eisenhacke |
 | `packages/graben/src/trees.ts` | Welchen Baum die Figur meint |
 | `packages/graben/src/deeds.ts` | Taten und ihre Namen für Quests |
 | `packages/graben/src/hud.ts` | Leiste, Balken, Hinweise und Belegung als Daten für `packages/hud` |
 | `apps/web/src/console/graben/` | Probewiese (`ConsoleDig`), Probe in der Welt (`DigWorld`), gemeinsam Sichern und Klänge |
-| `packages/worlds/mutschelbach/src/graben.ts` | Probegebiet mit Wäldchen und Felsen, Grabregeln und HUD in Mutschelbach (`MUTSCHEL_DIG_HUD`) |
+| `packages/worlds/mutschelbach/src/graben.ts` | Probegebiet mit Wäldchen, Felsen und Erzader, Grabregeln und HUD in Mutschelbach (`MUTSCHEL_DIG_HUD`) |
 | `packages/worlds/mutschelbach/src/ui/stage/DigLayer.tsx` | Eingaben, Zielring, Brocken; legt Grube und Wald unter die Bühne |
-| `packages/worlds/mutschelbach/src/ui/Werkzeuge.tsx` | Fenster „Werkzeuge“ |
+| `packages/worlds/mutschelbach/src/ui/stage/Stations.tsx` | Werkbank, Ofen mit Rauch und Erzbrocken |
+| `packages/worlds/mutschelbach/src/ui/Werkstatt.tsx` | Fenster „Werkstatt“ |
 
 ## Regeln
 
@@ -31,10 +35,13 @@ Masterplan D1 und D2 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 | Stein | 20 | 3 Holz, 2 Kalkstein | 10 | 2 Holz, 2 Kalkstein |
 | Eisen | 40 | 3 Holz, 2 Eisen | 20 | 2 Holz, 2 Eisen |
 
-  Eisen gibt es erst mit dem Ofen (D3); bis dahin steht das am gesperrten Knopf. Bis beide Steinwerkzeuge da sind, sagt die Zielanzeige, was als Nächstes zu tun ist.
+  Die Steinaxt baut man von Hand, alles andere höchstens 5 m neben der Werkbank. Die Zielanzeige sagt bis zur Eisenhacke, was als Nächstes zu tun ist.
+- **Bohnerz** löst erst die Steinhacke (`ORE_TIER`), von Hand kommt ein Hinweis.
+- **Werkbank** (4 Holz) und **Lehmofen** (6 Lehm, 3 Kalkstein) stehen nach dem Knopf „Aufstellen“ sofort vor der Figur auf dem besten freien Feld; der Boden darf dort höchstens 70 cm schief sein. Einen Modus zum Platzieren gibt es nicht. Auf ihrem Feld wird nicht gegraben, geschüttet oder gepflanzt. Wegräumen gibt alles zurück, auch den Inhalt des Ofens. Es steht je eine da.
+- **Schmelzen:** 3 Bohnerz und 2 Holz geben in 10 Sekunden 1 Eisen, höchstens 5 zugleich. Der Ofen rechnet nach der Uhrzeit weiter, auch ohne Spiel. Er ist nur fürs eigene Werkzeug da; der große Schmelzofen der Fabrik bleibt in Kapitel 4.
 - **Beutel:** 20 Waren (500 Einheiten), Stoffe und Holz zusammen. Ist er voll, wird nicht weitergegraben; verloren geht nichts. Alle Zahlen sind Startwerte und nicht mit Kindern erprobt.
 - **Boden und Beutel** ändern sich im selben Takt und werden in einem Vorgang gesichert.
-- **Quests:** `questDeeds` macht aus den Taten Namen wie `dug`, `dug:clay`, `felled:spruce`, `planted` und `crafted:stone-axe` für `worldEvent`. Angeschlossen sind sie noch nicht.
+- **Quests:** `questDeeds` macht aus den Taten Namen wie `dug`, `dug:clay`, `felled:spruce`, `planted`, `crafted:stone-axe`, `built:oven` und `smelted:iron` für `worldEvent`. Angeschlossen sind sie noch nicht.
 
 ## Anschluss an die offene Welt
 
@@ -42,13 +49,14 @@ Masterplan D1 und D2 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 - Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt nur Graben und Schütten, nicht das Rutschen: Gebiete liegen vorerst dort, wo nichts gebaut ist.
 - `step(dt, …)` läuft einmal je Bild nach dem Lesen der Eingaben und vor der Bewegung der Figur.
 - Das Probegebiet ist die Kachel (1, −9), frei von Bauten und Wegen und rund 17 m über dem Tal: Weiter unten liefe jede Grube nach 1 bis 2 m voll Wasser. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
-- Im Westen des Gebiets steht ein Wäldchen, im Osten liegen Felsbrocken über Kalkstein (im Tal gäbe es sonst nur Ölschiefer). Beides gehört nur zur Probe. Ältere Stände bekommen das Wäldchen beim Laden (`withGrove`), aber nicht über schon gegrabenen Stellen.
+- Im Westen des Gebiets steht ein Wäldchen, im Osten liegen Felsbrocken über Kalkstein (im Tal gäbe es sonst nur Ölschiefer), nördlich der Startstelle eine Erzader mit Lehm und Bohnerz unter rostroten Brocken. Alles gehört nur zur Probe. Ältere Stände bekommen das Wäldchen beim Laden (`withGrove`), aber nicht über schon gegrabenen Stellen.
 - Beide Proben sichern unter eigener Kennung (`graben-probe`, `graben-probe-welt`) und berühren den Werkort des Passes nicht. Dorthin zieht das Graben erst nach dem Umstellen der Landschaft um. Gesichert wird beim Loslassen, beim Graben jede Sekunde und beim Verlassen. Wer mitten im Graben neu lädt, verliert höchstens die letzte Sekunde, Boden und Beutel zusammen.
 
 ## Noch offen
 
 - Die gewählten Bodenbilder. Die Kiepe zeigt immer Steine, auch wenn der Beutel leer ist (das Modell ist ein Stück).
-- Ob Kinder in 10 Minuten ohne Hilfe ein Werkzeug bauen (Abnahme von D2). Alle Kosten und Kräfte sind Startwerte.
-- Bäume und Felsbrocken haben keine Kollision. Für die Axt gibt es noch kein eigenes Symbol, die Questnamen sind nicht angeschlossen.
+- Ob Kinder in 10 Minuten ohne Hilfe ein Werkzeug bauen (Abnahme von D2). Alle Kosten, Kräfte und Zeiten sind Startwerte; sie stehen als Zahlen oben in `tools.ts` und `stations.ts`, die Hinweise in `goal.ts` und `hud.ts`.
+- Echte Erzadern auf der Albhochfläche kommen mit der neuen Landschaft in `HOME_STRATA`.
+- Bäume, Felsbrocken, Werkbank und Ofen haben keine Kollision. Für die Axt gibt es noch kein eigenes Symbol, die Questnamen sind nicht angeschlossen.
 - In der VR-Brille und in Räumen mit anderen wird nicht gegraben.
 - Rechenzeit und Bedienung auf echten Handys und mit echtem Controller.
