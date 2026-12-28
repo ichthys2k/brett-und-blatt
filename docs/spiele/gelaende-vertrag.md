@@ -1,6 +1,6 @@
 # Höhenvertrag: abbaubares Gelände
 
-Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet noch kein Rutschen, zeichnet nichts und ist im Spiel nirgends angeschlossen.
+Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet auch das Rutschen (`DigSite`), zeichnet nichts und ist im Spiel nirgends angeschlossen.
 
 ## Maße
 
@@ -13,7 +13,7 @@ Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/ge
 | Baufeld der Fabrik | 1 m, also 2 × 2 Felder zwischen vier Punkten |
 | Takt | 1/20 Sekunde wie im Fabrikkern |
 
-Ob 2 m am Handy tragen, entscheidet die Abbau-Probe. Der Wert steht nur in `grid.ts`.
+2 m tragen auf schwachen Geräten: Die Abbau-Probe hielt am 28.12.2026 auf einem Kindle Fire zehn Minuten lang im Mittel 54,8 Bilder je Sekunde (schwächste zehn Sekunden 50,5; 199.196 Dreiecke; 1,4 ms Rechenzeit je Bild, höchstens 36,8 ms), noch ohne Schatten, Figur, Physik und Stadt. Der Wert steht nur in `grid.ts`.
 
 ## Regeln
 
@@ -29,7 +29,18 @@ Ob 2 m am Handy tragen, entscheidet die Abbau-Probe. Der Wert steht nur in `grid
 
 Nummern von Stoffen werden nie neu vergeben. Quarzsand und Kupfererz fehlen mit Absicht, Fernwaren werden nicht abgebaut. Böschungen und Grabkraft sind Startwerte.
 
+## Rutschen (B1, `src/site.ts`)
+
+`DigSite` hält ein Gebiet: `apply` führt Befehle aus und gibt die bewegten Mengen zurück, `slide` rechnet einen Takt, `settle` bis alles still liegt, `state` liefert den Stand samt Warteschlange.
+
+- **Nur wo sich etwas ändert:** Warteschlange in fester Reihenfolge, höchstens 600 geprüfte Punkte je Takt, höchstens 40 cm je Schritt. Das Budget ändert nur das Tempo, nie den Endstand.
+- **Hört sicher auf:** Es wandert höchstens der halbe Überschuss, die Lage sinkt also bei jedem Schritt.
+- **Nur der oberste Stoff rutscht.** Rutscht gewachsener Boden, wird er locker.
+- **Unberührte Hänge halten:** Gewachsener Boden trägt 50 cm mehr als seine natürliche Steigung (`ROOT_HOLD`). Beim Roden (C6) kann dieser Wert sinken.
+- **Grabkraft:** `unitsFor` rechnet die Kraft eines Werkzeugs in Einheiten um; wer führt, setzt daraus den Befehl.
+- **Stand speichern:** Die Warteschlange gehört dazu, sonst läuft ein geladener Stand anders weiter.
+
 ## Noch offen
 
-- Rutschmodell (B1), Gestein der Heimat und Adern (D3).
+- Gestein der Heimat und Adern (D3).
 - Mutschelbach vergibt noch keine Fassung seiner Höhenfunktion. Sie kommt mit A5 bzw. C1, zusammen mit einem Test, der bei geänderten Höhen eine neue Fassung verlangt.

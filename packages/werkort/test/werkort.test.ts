@@ -1,10 +1,10 @@
 import { advanceFactory, createFactory, createSite, saveFactory, WARE, WORK_SITES } from '@brett-und-blatt/fabrik';
 import { buildChain } from '@brett-und-blatt/fabrik/testing';
-import { MATERIAL_VERSION, TILE_CELLS, freezeGround, regionIndex, type Column, type Region } from '@brett-und-blatt/gelaende';
+import { DigSite, HEIGHT_MIN, MATERIAL_VERSION, TILE_CELLS, freezeGround, regionIndex, type Column, type Region } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_BAG, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeWare, changedEntries, createWorksite, loadWorksite, openPit, putDug, saveWorksite,
-  type SavedWorksite, type Worksite,
+  type Pit, type SavedWorksite, type Worksite,
 } from '../src';
 
 const WORLD = { ground: 3, strata: 2 };
@@ -48,6 +48,26 @@ const edited = (saved: SavedWorksite, key: string, change: (value: any) => void)
 describe('Speichern und Laden', () => {
   it('gibt denselben Stand zurück, auch einen leeren', () => {
     for (const worksite of [createWorksite('mia'), example()]) expect(load(saveWorksite(worksite))).toEqual({ ok: true, worksite });
+  });
+
+  it('lässt eine mitten im Rutschen gesicherte Halde nach dem Laden genauso weiterlaufen', () => {
+    const strata = { version: 1, bands: () => [{ material: 4 as const, bottom: HEIGHT_MIN }] };
+    const site = new DigSite(REGION, ground, strata);
+    const [i, j] = [REGION.tx * TILE_CELLS + 32, REGION.tz * TILE_CELLS + 16];
+    for (let seq = 0; seq < 6; seq++) site.apply({ kind: 'dump', tick: 0, seq, region: REGION.id, i, j, units: 1000, material: 3 });
+    for (let tick = 0; tick < 3; tick++) site.slide();
+    expect(site.waiting).toBeGreaterThan(1);
+
+    const pit: Pit = { ...openPit(REGION, ground, WORLD), ...site.state() };
+    const read = load(saveWorksite({ ...createWorksite('mia'), pits: [pit] }));
+    if (!read.ok) throw new Error(read.reason);
+    const again = new DigSite(REGION, read.worksite.pits[0]!.ground, strata, read.worksite.pits[0]!);
+    while (site.waiting > 0) {
+      expect(again.state()).toEqual(site.state());
+      site.slide();
+      again.slide();
+    }
+    expect(again.state()).toEqual(site.state());
   });
 
   it('schreibt nach einem Spatenstich nur Kopf, Beutel und die eine Kachel', () => {
