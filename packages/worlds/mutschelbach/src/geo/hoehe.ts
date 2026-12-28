@@ -1,6 +1,6 @@
 import { mitAlbtrauf } from './albtrauf';
 import { BRUECKEN } from './bruecken';
-import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './heimat';
+import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, ermsDistance, flussDistance, FURTEN, neckarDistance, traufZ } from './heimat';
 import { fernHoehe } from './ferne';
 import { bergHoehe, gebirgsHoehe } from './hochalb';
 import { baueBahn, bettHoehe, graber, type Bahn } from './schlittenbahn';
@@ -26,7 +26,7 @@ import { stauseeHoehe } from './stausee';
  * Fassung der Höhenfunktion. Jede Änderung an einer Höhe erhöht sie (`test/hoehenfassung.test.ts` passt darauf auf), weil
  * das Abbaugelände beim Erschließen Höhen festschreibt (`docs/spiele/gelaende-vertrag.md`).
  */
-export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 2 : 1;
+export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 3 : 1;
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
@@ -148,6 +148,20 @@ function flussbett(h0: number, d: number): number {
   return Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
 }
 
+/** Sohle der Furten: knietiefes Wasser. */
+const FURT_Y = WASSER_Y - 0.35;
+
+/** Hebt die Sohle an den Furten so weit, dass man hindurchwaten kann. */
+function mitFurten(x: number, z: number, h: number): number {
+  if (h >= FURT_Y) return h;
+  for (const f of FURTEN) {
+    if (Math.abs(x - f.x) > 30 || Math.abs(z - f.z) > 30) continue;
+    const laengs = Math.abs((x - f.x) * f.laengs[0] + (z - f.z) * f.laengs[1]);
+    return h + (FURT_Y - h) * (1 - smooth(5, 12, laengs));
+  }
+  return h;
+}
+
 /** Hügel samt Zufahrten und Flüssen, noch ohne Stadt, Rand, Küste und Länder. */
 function mitFluessen(seed: number, x: number, z: number): number {
   let h = huegel(seed, x, z);
@@ -157,10 +171,10 @@ function mitFluessen(seed: number, x: number, z: number): number {
     if (b.eben) continue;
     const quer = Math.abs(b.achse === 'z' ? x - b.x : z - b.z);
     if (quer >= 26) continue;
-    const d = b.fluss === 'echaz' ? echazDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;
+    const d = b.fluss === 'echaz' ? echazDistance(x, z) : b.fluss === 'erms' ? ermsDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;
     h *= 1 - (1 - smooth(14, 26, quer)) * (1 - smooth(14, b.zufahrt, d));
   }
-  return mitMuehlkanal(x, z, flussbett(mitAlbtrauf(x, z, ebneOrtschaften(x, z, h)), flussDistance(x, z)));
+  return mitMuehlkanal(x, z, mitFurten(x, z, flussbett(mitAlbtrauf(x, z, ebneOrtschaften(x, z, h)), flussDistance(x, z))));
 }
 
 interface MitBahn {

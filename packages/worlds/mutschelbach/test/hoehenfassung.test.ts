@@ -9,6 +9,7 @@ import { WELT_SEED } from '../src/spec';
 const SOLL: Readonly<Record<number, string>> = {
   1: '96c3cada',
   2: 'a96ab541',
+  3: '18672a8d',
 };
 
 /** Je Raster: Ecke im Nordwesten, Ecke im Südosten und Punktabstand in Metern. */

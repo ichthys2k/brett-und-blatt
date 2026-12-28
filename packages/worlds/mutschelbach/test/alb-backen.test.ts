@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ACHALM, BERGE, BRUECKENWEG, BURGWEG, ECHAZ } from '../src/geo/heimat';
+import { ACHALM, BERGE, BRUECKENWEG, BURGWEG, ECHAZ, ERMS, WIESAZ } from '../src/geo/heimat';
 import { ALBWEG } from '../src/geo/ferne';
 import { WEGE as HOCHWEGE } from '../src/geo/hochalb';
 import { LAND_WEGE } from '../src/geo/kranz';
@@ -38,6 +38,8 @@ const TAELER: readonly ((x: number, z: number) => number)[] = [
   ...TRASSEN.map((t) => linie(t.punkte, 75)),
   ...Object.values(LAND_WEGE).map((w) => linie(w, 70)),
   linie(ECHAZ, 80),
+  linie(ERMS, 75),
+  linie(WIESAZ, 60),
   linie(BURGWEG, 70),
   linie(BRUECKENWEG, 70),
   // Der Albweg steigt in seinem Tal bis auf die Hochfläche.

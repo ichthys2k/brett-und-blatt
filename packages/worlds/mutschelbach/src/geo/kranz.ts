@@ -90,7 +90,8 @@ export function gratHoehe(seed: number, x: number, z: number, pass: number): num
   const r = Math.hypot(x, z);
   if (r <= HEIM_R || pass <= 16) return 0;
   let p = 0;
-  if (z < 850 && r < 1220) {
+  // In der neuen Landschaft begrenzen Neckar, Erms und Alb die Heimat statt eines Gratrings.
+  if (!NEUE_LANDSCHAFT && z < 850 && r < 1220) {
     const ring = 1085 + 90 * (valueNoise(seed + 113, x, z, 260) - 0.5);
     p = (1 - smooth(8, 90, Math.abs(r - ring))) * (1 - smooth(600, 850, z));
   }
