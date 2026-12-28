@@ -2406,6 +2406,11 @@ div.hud-terrain {
   filter: grayscale(0.7);
 }
 
+/* Hinweise und Wissen stehen ganz da, auch am schmalen Handy. */
+:root[data-shell='console'] .hud-collection-list .kns-list-meta {
+  white-space: normal;
+}
+
 .hud-collection-missing .kns-list-title {
   opacity: 0.8;
 }
