@@ -1,4 +1,4 @@
-import type { HudSpec } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, minimapAtEdge, type HudSpec } from '@brett-und-blatt/hud/light';
 
 /*
  * HUD von Mutschelbach als Daten (Lobby-Umbau #2161, nach dem Muster des Dorfs, HUD-Vorhaben #1964): ein Treffpunkt ohne Beutel,
@@ -60,6 +60,8 @@ export const MUTSCHEL_HUD: HudSpec = {
   ],
   widgets: ['feed', 'minimap', 'touchMove', 'touchActions', 'menuButton', 'world', 'modeButton', 'radialButton', 'keyLegend', 'people', 'run', 'result'],
   menu: { sections: ['back', 'view', 'touch', 'layout', 'room', 'world'] },
+  // Handy quer: Minikarte am linken Rand statt neben der Bildmitte.
+  layouts: [{ form: 'phone-landscape', places: minimapAtEdge(DEFAULT_LAYOUTS['phone-landscape']!.places) }],
   // Ducken liegt auf Z, am Controller auf B (#1831); im Wasser heißt es Tauchen.
   crouch: true,
   transfer: [],
