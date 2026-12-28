@@ -292,7 +292,7 @@ function Haeuserwahl({ stufe, stehen, onWahl, onZu }: { stufe?: BauleisteProps['
         : GRUPPEN.map((g) => (
           <section key={g.name}>
             <h3 className="ezw-gruppe">{g.name}</h3>
-            <div className="ezw-wahl">{(stufe?.bauten ?? BUILDINGS.map((b) => b.id).filter((t) => t !== BUILDING.folded && t !== BUILDING['hill-pasture'])).filter(g.passt).map(haus)}</div>
+            <div className="ezw-wahl">{(stufe?.bauten ?? BUILDINGS.filter((b) => !b.terrain).map((b) => b.id).filter((t) => t !== BUILDING.folded && t !== BUILDING['hill-pasture'])).filter(g.passt).map(haus)}</div>
           </section>
         ))}
     </KnsDialog>

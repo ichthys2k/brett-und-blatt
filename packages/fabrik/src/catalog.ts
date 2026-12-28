@@ -3,10 +3,10 @@
  * Neues kommt nur hinten an, Entfallenes bleibt für alte Fabriken stehen.
  * Alle Zahlen sind Startwerte für den Prüfstand.
  */
-import type { Amount, BuildingKind, BuildingType, Recipe, SiteSpec, WareId } from './types';
+import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 4;
+export const CATALOG_VERSION = 5;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -33,7 +33,7 @@ const WORKSHOP_COST = amounts({ board: 10 });
  * Mit 2 × 2 passt die Mutschelkette noch auf das Brett der Tüftelwerkstatt (8 × 10), und ein voller
  * Werkort ist zu rund 63 Prozent bebaut.
  */
-const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1 };
+const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1, drive: 2, rod: 1, channel: 1, pond: 4 };
 
 const BUILDING_LIST = [
   ['field', 'Acker', 'machine'], ['well', 'Brunnen', 'machine'], ['woodlot', 'Holzplatz', 'machine'],
@@ -56,17 +56,39 @@ const BUILDING_LIST = [
   ['folded', 'Gefaltetes Haus', 'machine'],
   // Eningen (Stufe 7): Die Weide an der Alb gibt dreimal so viel Wolle wie die Schafweide im Tal.
   ['hill-pasture', 'Albweide', 'machine'],
+  // Wasser und Kraft im Gelände (B2, Schritt 2). Noch ohne Preis, nirgends angeboten.
+  ['treadwheel', 'Tretrad', 'drive'], ['horse-gin', 'Göpel', 'drive'],
+  ['undershot-wheel', 'Unterschlächtiges Wasserrad', 'drive'], ['overshot-wheel', 'Oberschlächtiges Wasserrad', 'drive'],
+  ['windmill', 'Windrad', 'drive'], ['flatrod', 'Stangenkunst', 'rod'],
+  ['channel', 'Wassergraben', 'channel'], ['mill-pond', 'Stauweiher', 'pond'],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
 
+/** Kraftbedarf einer Werkstatt ohne eigene Angabe. */
+export const WORKSHOP_LOAD = 2;
+
+/** Antriebe und ihre Kraft: klein (ein bis zwei Werkstätten), mittel (vier), groß (bis zu zwölf). Startwerte für den Testspieler. */
+const DRIVES: Partial<Record<BuildingKey, DriveSpec & { size?: number }>> = {
+  treadwheel: { source: 'steady', points: 2 },
+  // Der Esel läuft im Kreis, das braucht Platz.
+  'horse-gin': { source: 'steady', points: 4, size: 4 },
+  'undershot-wheel': { source: 'stream', points: 8, water: 4 },
+  'overshot-wheel': { source: 'fall', points: 24, fall: 400 },
+  windmill: { source: 'wind', points: 8, size: 3 },
+};
+const TERRAIN: readonly BuildingKind[] = ['drive', 'rod', 'channel', 'pond'];
+
 export const BUILDINGS: readonly BuildingType[] = BUILDING_LIST.map((entry, id) => {
   const [key, name, kind] = entry;
+  const { size = SIZES[kind], ...drive } = DRIVES[key] ?? {};
   return {
-    id, key, name, kind, width: SIZES[kind], height: SIZES[kind], cost: entry[3] ?? [],
+    id, key, name, kind, width: size, height: size, cost: entry[3] ?? [],
     ...(kind === 'store' ? { capacity: 100 } : {}),
     // Der Werkhof reicht Waren ohne Bahn weiter. Mehr davon würden das Bahnenlegen aushebeln.
     ...(kind === 'yard' ? { maxPerSite: 4 } : {}),
+    ...('source' in drive ? { drive } : {}),
+    ...(TERRAIN.includes(kind) ? { terrain: true as const } : {}),
   };
 });
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.key, b.id])) as Record<BuildingKey, number>;

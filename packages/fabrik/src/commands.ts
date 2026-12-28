@@ -304,7 +304,8 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
     undo.items = rebuild(site, dirty, cleared, inject);
     for (const item of undo.items) changeStock(site, item.ware, 1);
   }
-  if (dirty.size > 0) updatePower(site);
+  // Auch ein Hügel in der Nähe kann einem Windrad den Wind nehmen.
+  if (dirty.size > 0 || undo.heights.length > 0) updatePower(site);
   for (const placed of edit.addBuildings ?? []) {
     const b = site.buildings.get(placed.id)!;
     if (b.fold) claimResting(site, b);
@@ -360,7 +361,7 @@ export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode
     key: placed.id, id: placed.id, kind: 'building', type: BUILDINGS[placed.type]!, at: placed.at, recipe: null,
     filter: placed.filter, ins: [], outs: [], queued: false, round: 0, dead: false,
     input: [], output: [], busyUntil: -1, turnIn: 0, turnOut: 0,
-    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, fold: placed.fold ?? null, step: 0,
+    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, net: null, points: 0, flow: 0, fold: placed.fold ?? null, step: 0,
   };
   setRecipe(b, placed.recipe);
   if (b.recipe) b.status = machineStatus(b);
@@ -462,6 +463,7 @@ export function fits(b: BuildingNode, input: readonly number[], output: readonly
   if (![...input, ...output].every((n) => Number.isInteger(n) && n >= 0) || !Number.isInteger(remaining)) return false;
   if (b.type.kind === 'store') return input.reduce((sum, n) => sum + n, 0) <= b.type.capacity!;
   if (!b.recipe) return input.length === 0 && output.length === 0;
-  return remaining <= (b.fold ? 2 : 1) * b.recipe.ticks
+  // Ein großes Gerät arbeitet bei wenig Kraft beliebig langsam.
+  return (b.type.heavy || remaining <= (b.fold ? 2 : 1) * b.recipe.ticks)
     && b.recipe.inputs.every((_, i) => input[i]! <= inputLimit(b, i)) && b.recipe.outputs.every((_, i) => output[i]! <= outputLimit(b, i));
 }

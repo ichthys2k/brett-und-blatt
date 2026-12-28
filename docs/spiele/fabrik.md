@@ -26,6 +26,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A8 | Kern und Echazwerk: Falten, Auseinanderfalten, schnelle Bahn, Stufe 6 „Neuaufbau“ | gebaut 27.12.2026; Prüffabriken höchstens 0,5 Prozent daneben; Rechenzeit am Handy nicht gemessen, mit Kindern nicht erprobt |
 | A9 | Echazwerk: Stufe 7 „Fabrikstadt“ mit Güterbahn und Eningen als zweitem Werkort | kleiner Zuschnitt gebaut 27.12.2026, nicht veröffentlicht; ohne Windräder, Fuhrleute und Verkehr in der Welt, mit Kindern nicht erprobt |
 | B2, Schritt 1 | Kern: Höhe und Bänder am Hang (Echazwerk im Gelände) | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeschlossen |
+| B2, Schritt 2 | Kern: Wassergräben, Antriebe und Kraftpunkte | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
 Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -42,6 +43,7 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | `src/step.ts`, `src/clock.ts`, `src/site.ts` | Rechenregeln, Uhr, Zustand eines Orts |
 | `src/topology.ts` | Stränge, Anschlüsse und Kreise aus dem Bau ableiten |
 | `src/heights.ts` | Höhe der Felder: Abschrift vom Gelände, ebener Grund, Steigung |
+| `src/water.ts`, `src/power.ts` | Wasser in Gräben, Antriebe und Kraftnetze, alles aus dem Bau abgeleitet |
 | `src/commands.ts` | Befehle, Prüfung, Rücknahme |
 | `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
 | `src/fold.ts`, `src/folding.ts` | Gefaltetes Haus: Rechenregeln; aus einem Rahmen ein Haus planen und zurück |
@@ -84,7 +86,6 @@ Grundlage für die Fabrik im Gelände, passend zum [Höhenvertrag](gelaende-vert
 - **Boden ändern:** `Edit.heights` setzt einzelne Felder, mit Rücknahme. Unter Gebäuden und Bahnen ist der Boden fest (`occupied`), außer sie werden im selben Zug abgerissen. So reißt Graben nie eine Verbindung ab. Ebnen und Bauen geht in einem Zug.
 - **Regel in** `topology.ts`, gespiegelt in `testing/oracle.ts`; `KERNEL_VERSION` 4, `CATALOG_VERSION` bleibt 4. Ältere Stände laden unverändert, ältere App-Fassungen melden neue Stände als „neuer“ und lassen sie liegen.
 - **Speichern:** ein Eintrag `ort:<id>:hoehe:<x>,<y>` je Stück, nur wo es Höhen gibt. Fehlt einer, ist der Stand beschädigt; er wird nie stillschweigend eingeebnet.
-- **Für Schritt 2 (Rinnen und Kraft):** `heightOf` und `levelOf` geben das Gefälle zwischen Feldern und Gebäuden als ganze Zahl. Rinnen lassen sich wie Bahnen allein aus Bau und Höhe ableiten.
 - **Prüfen:** `test/hoehe.test.ts` (400 Zufallsfabriken und 60 laufende Ketten am Hang gegen die Vergleichsrechnung, Umbau, Nachholen, Falten, Speichern) und `apps/web/test/echazwerk-kern.test.ts` (gesicherte Stände der Stufen 1 bis 7 rechnen zehn Minuten wie auf Kernfassung 3).
 - **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: volle Fabrik fünf Spielminuten 154 zu 153 ms (am Hang 151 ms), acht Stunden nachholen 1,04 zu 1,02 s (am Hang 1,11 s). Ein voller Stand mit vier Orten wächst am Hang von 526 auf 762 Tausend Zeichen.
 
@@ -94,7 +95,43 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 - Wie eben muss der Grund sein? Gewählt: 10 cm, damit kleine Reste vom Graben nicht stören.
 - Bekommen Bahnen Stützen oder Gerüste über Senken? Das Konzept nennt Holz für „Stützen am Hang“, aber keine Regel. Gewählt: nein. Eine Brücke zählt so hoch wie die Bahn darunter.
 - Was geschieht, wenn Erde an Gebautes rutscht? Der Kern lehnt die Änderung ab; das Rutschmodell (B1) muss Punkte neben Gebautem festhalten.
-- Darf eine Welle Kraft über eine Geländestufe geben? Heute ja, die Höhe zählt dort noch nicht (Schritt 2).
+
+## Wasser und Kraft im Gelände (B2, Schritt 2)
+
+Neben der alten Wasserkraft (A6), die unverändert gilt: Das Wasserrad der Stufen ohne Gelände (`water-wheel`) treibt weiter alles an, was daran hängt, ohne Wasser und ohne zu zählen. Alles Neue steht im Katalog mit `terrain: true`; die Häuserauswahl blendet es aus.
+
+- **Nur abgeleitet:** Wasser, Kraftpunkte und Netze folgen allein aus Bau, Höhe und Daten des Orts (`updatePower` nach jeder Änderung), nie aus der Zeit, und werden nie gespeichert. Nachholen und Fingerabdruck bleiben dadurch genau.
+- **Bach:** `SiteSpec.streams` nennt Felder und Wassermenge. Darauf wird nicht gebaut; der Wasserspiegel liegt so hoch wie das Feld.
+- **Wassergraben** (`channel`, 1 × 1, liegt auf dem Boden) steht für Graben und Rinne. Er nimmt Wasser aus einem Bach daneben, der nicht tiefer liegt. Es fließt auf gleicher Höhe und bergab, nie bergauf, auch über ein einzelnes Bahnfeld hinweg, wenn die Bahn nicht höher liegt. Gräben, die sich berühren, sind verbunden.
+- **Teilen:** Gräben gleicher Höhe sind ein Becken. Sein Wasser teilt sich gleichmäßig auf alles, was tiefer daran grenzt, der Rest geht an das vorderste Feld. Alle Einlässe eines Bachs teilen sich dessen Menge. Am Ende eines Grabens versickert das Wasser.
+- **Antriebe** (Werte in `catalog.ts`, Startwerte für den Testspieler B3):
+
+| Antrieb | Felder | Kraftpunkte | Bedingung |
+|---|---|---|---|
+| Tretrad | 2 × 2 | 2 | keine |
+| Göpel | 4 × 4 | 4 | Platz |
+| Unterschlächtiges Wasserrad | 2 × 2 | bis 8, voll ab 4 Wasser | an Bach oder Graben, höchstens 50 cm Unterschied; verbraucht nichts |
+| Oberschlächtiges Wasserrad | 2 × 2 | Wasser × Gefälle in Metern, bis 24 | Graben oder Bach darüber; nutzt höchstens 4 m und gibt das Wasser unten weiter |
+| Windrad | 3 × 3 | 8 | Ort mit `windy` (Alb) oder Kuppe: ringsum in 12 Feldern Abstand mindestens 2 m tiefer |
+
+- **Stauweiher** (4 × 4) gibt 4 Wasser dazu, wenn er gespeist wird und in einer Mulde liegt (Boden ringsum 1 m höher, außer an Zu- und Abfluss). Er füllt und leert sich nicht.
+- **Kraftnetz:** Was über Wellen, Gestänge und gemeinsame Werkstätten zusammenhängt, teilt sich eine Summe (`BuildingNode.net`: `supply`, `demand`). Eine Werkstatt braucht 2 Punkte (`WORKSHOP_LOAD`, je Art änderbar mit `load`), Quellen keine. Reicht die Kraft, dauert alles halb so lange; sonst bekommt jede denselben Anteil: Dauer = Takte × Bedarf ÷ (Bedarf + Kraft), aufgerundet. Ohne Kraft läuft eine Werkstatt im alten Tempo.
+- **Große Geräte** (`heavy: true`, noch keines im Katalog) stehen ohne Kraft still und werden bei wenig Kraft im selben Verhältnis langsamer.
+- **Welle und Geländestufe:** Eine Welle gibt Kraft nur weiter, wenn der Unterschied höchstens 10 cm beträgt (`MAX_SHAFT_STEP`), auch von und zu Antrieb und Werkstatt. Darüber führt die **Stangenkunst** (`flatrod`, 1 × 1): von Bock zu Bock in gerader Linie bis 8 Felder weit, jeden Hang hinauf und über alles hinweg.
+- **Falten:** Ein gefaltetes Haus braucht so viel Kraft wie seine Werkstätten. Gemessen wird mit voller Kraft.
+- **Für die Anzeige:** `BuildingNode.flow` (Wasser), `points` (Kraft eines Antriebs), `net`, `powered`; `loadOf` gibt den Bedarf.
+- **Regel in** `water.ts`, `power.ts` und `fold.ts` (`durationOf`), gespiegelt in `testing/oracle.ts`; `KERNEL_VERSION` 5, `CATALOG_VERSION` 5 (nur neue Gebäude, keine neuen Waren). Ältere Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
+- **Prüfen:** `test/kraft.test.ts` (Zufallshänge, Zufallsfabriken und Ketten gegen die Vergleichsrechnung, Baureihenfolge, Nachholen, Rücknahme, Speichern).
+- **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: volle Fabrik fünf Spielminuten 171 zu 171 ms, acht Stunden nachholen 1,05 zu 1,06 s. Eine Änderung an einem Ort mit 4.000 Wassergräben dauert 10 ms.
+- **Für Schritt 3 und 4:** Das Falten kennt große Geräte noch nicht; mit dem ersten muss `foldArea` sie ablehnen. Preise der neuen Gebäude fehlen.
+
+Offen, jeweils mit der einfachsten Lösung gebaut:
+
+- Speichert der Stauweiher wirklich Kraft (füllt und leert sich)? Gewählt: nein, er gibt dauerhaft mehr Wasser. Echtes Speichern bräuchte Zustand und einen Grund, etwa trockene Zeiten.
+- Braucht das Tretrad die eigene Figur? Das Konzept sagt „zu Beginn“. Gewählt: Es läuft von selbst.
+- Dürfen beliebig viele unterschlächtige Räder an einem Graben stehen? Gewählt: ja, begrenzt nur durch den Platz.
+- Versorgt ein Graben Werkstätten mit der Ware Wasser? Gewählt: nein, sie kommt weiter aus dem Brunnen über die Bahn.
+- Nicht gebaut: Schöpfrad, Entwässern von Gruben, Wässerwiesen, Rinnen auf Stützen.
 
 ## Falten (A8)
 

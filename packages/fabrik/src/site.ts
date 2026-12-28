@@ -50,11 +50,27 @@ export interface BuildingNode extends Node {
   blocked: number;
   status: MachineStatus;
   since: Tick;
-  /** An Wasserkraft angeschlossen: arbeitet doppelt so schnell. Abgeleitet, nie gespeichert. */
+  /** Bekommt Kraft. Mit genug Kraft arbeitet eine Werkstatt doppelt so schnell. Abgeleitet, nie gespeichert. */
   powered: boolean;
+  /** Kraftnetz, an dem die Werkstatt hängt. Abgeleitet. */
+  net: PowerNet | null;
+  /** Kraftpunkte, die ein Antrieb gerade liefert. Abgeleitet. */
+  points: number;
+  /** Wasser, das durch Graben, Weiher oder Rad fließt. Abgeleitet. */
+  flow: number;
   /** Nur beim gefalteten Haus: sein Innenleben und der laufende oder nächste Schritt des Rezepts. */
   fold: Fold | null;
   step: number;
+}
+
+/** Alles, was über Wellen, Gestänge und gemeinsame Werkstätten zusammenhängt, teilt sich eine Summe Kraft. */
+export interface PowerNet {
+  /** Kraftpunkte aller Antriebe. */
+  supply: number;
+  /** Bedarf aller Werkstätten. */
+  demand: number;
+  /** Ein Wasserrad der Stufen ohne Gelände treibt an, was daran hängt, ohne zu zählen. */
+  free: boolean;
 }
 
 /** Bahn zwischen zwei Knoten, abgeleitet. Die Kennung ist das erste Feld. */
@@ -154,6 +170,7 @@ export function createSite(spec: SiteSpec, stock: Partial<Record<WareId, number>
   if (heights && heights.length !== cells) throw new Error('Höhen passen nicht zur Baufläche');
   const blocked = new Uint8Array(cells);
   for (const cell of spec.blocked ?? []) blocked[cell] = 1;
+  for (const { cells: bed } of spec.streams ?? []) for (const cell of bed) blocked[cell] = 1;
   const goods = emptyGoods();
   for (const [ware, n] of Object.entries(stock)) goods[Number(ware)] = n ?? 0;
   return {

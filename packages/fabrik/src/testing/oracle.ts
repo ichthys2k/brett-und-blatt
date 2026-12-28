@@ -1,11 +1,13 @@
 /**
  * Schlichte Vergleichsrechnung: jeden Takt alle Knoten der Reihe nach besuchen, bis sich nichts mehr
  * ändert. Keine Uhr, kein Wecken, eigene Ableitung der Bahnen. Sie teilt mit dem Kern nur den
- * Katalog, das Abbild und zwei Grenzwerte und ist absichtlich einfach statt schnell.
+ * Katalog, das Abbild und die Grenzwerte und ist absichtlich einfach statt schnell.
  */
-import { BUILDINGS, RECIPES, WARES } from '../catalog';
+import { BUILDINGS, RECIPES, WARES, WORKSHOP_LOAD } from '../catalog';
 import type { SiteImage } from '../image';
-import { MAX_RISE, MAX_STRAND_CELLS } from '../types';
+import {
+  HILLTOP_RADIUS, HILLTOP_RISE, MAX_RISE, MAX_SHAFT_STEP, MAX_STRAND_CELLS, POND_DEPTH, POND_WATER, ROD_REACH,
+} from '../types';
 import type { BuildingType, Recipe, SiteSpec, TrainMessage } from '../types';
 
 interface Belt { lanes: number[]; speed: number; items: { ware: number; since: number }[]; lastOut: number; dir: number; from: Spot | null; to: Spot | null; inPort: number; outPort: number }
@@ -14,7 +16,8 @@ interface House {
   id: number; type: BuildingType; at: number; recipe: Recipe | null; filter: number;
   goods: Map<number, number>; made: Map<number, number>; left: number; turnIn: number; turnOut: number;
   total: number; time: { worked: number; starved: number; blocked: number };
-  powered: boolean;
+  /** Kraft: was das Haus bekommt und was es braucht. `null` ohne Anschluss. */
+  share: [gets: number, needs: number] | null;
   /** Gefaltetes Haus: Schritt seines Rezepts und ob es Wasserkraft braucht. */
   step: number; folded: boolean; driven: boolean;
 }
@@ -36,7 +39,7 @@ const share = (house: House, n: number, early: boolean): number => {
 /** Platz für eine Zutat oder ein Produkt. */
 const room = (house: House, n: number): number => (house.folded ? 2 * Math.ceil(n / parts(house.recipe!)) + 2 : 2 * n);
 
-const drives = (house: House): boolean => house.type.kind === 'wheel' || house.type.kind === 'shaft';
+const drives = (house: House): boolean => ['wheel', 'shaft', 'drive', 'rod', 'channel', 'pond'].includes(house.type.kind);
 
 const STEP = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 const add = (map: Map<number, number>, key: number, n: number): void => void map.set(key, (map.get(key) ?? 0) + n);
@@ -50,6 +53,8 @@ export class Oracle {
   private readonly belts: Belt[] = [];
   private readonly inner = new Map<Belt, Set<Belt>>();
   readonly outbox: TrainMessage[] = [];
+  /** Kraftpunkte und Wasser je Antrieb, Graben und Weiher. */
+  readonly forces = new Map<number, { points: number; flow: number }>();
 
   constructor(private readonly spec: SiteSpec, image: SiteImage) {
     this.image = structuredClone(image);
@@ -71,7 +76,7 @@ export class Oracle {
         id, type: BUILDINGS[type]!, at, filter,
         recipe: fold ? { id: -1, building: type, inputs: fold.inputs, outputs: fold.outputs, ticks: fold.ticks } : RECIPES[recipe] ?? null,
         step: step ?? 0, folded: Boolean(fold), driven: Boolean(fold?.driven), goods: read(input), made: read(output),
-        left, turnIn, turnOut, total, time: { worked, starved, blocked }, powered: false,
+        left, turnIn, turnOut, total, time: { worked, starved, blocked }, share: null,
       };
       const spot: Spot = { order: id, ins: [], outs: [], house };
       this.spots.push(spot);
@@ -84,33 +89,12 @@ export class Oracle {
       const y = Math.floor(cell / width) + STEP[dir]![1];
       return x < 0 || x >= width || y < 0 || y >= height ? -1 : x + y * width;
     };
-    // Wasserkraft: so lange weiterreichen, bis sich nichts mehr ändert.
-    const live = new Set(this.spots.filter((s) => s.house!.type.kind === 'wheel'));
-    for (let grew = true; grew; ) {
-      grew = false;
-      for (const [cell, spot] of houseAt) {
-        if (!live.has(spot)) continue;
-        for (let dir = 0; dir < 4; dir++) {
-          let near = beside(cell, dir);
-          if (near >= 0 && !houseAt.has(near) && (value.has(near * 2) || value.has(near * 2 + 1))) near = beside(near, dir);
-          const other = near < 0 ? undefined : houseAt.get(near);
-          if (!other || other === spot) continue;
-          const house = other.house!;
-          if (house.recipe && house.recipe.inputs.length > 0) house.powered = true;
-          if (drives(house) && !live.has(other)) {
-            live.add(other);
-            grew = true;
-          }
-        }
-      }
-    }
     // Höhe: Ein Haus steht auf seinem höchsten Feld, eine Bahn am Boden. Was zu hoch oder zu tief liegt, ist nicht verbunden.
     const cm = this.image.heights;
-    const top = (cell: number): number => {
-      const spot = houseAt.get(cell);
-      const under = spot ? [...houseAt].filter(([, other]) => other === spot).map(([own]) => own) : [cell];
-      return Math.max(...under.map((own) => cm?.[own] ?? 0));
-    };
+    const tops = new Map<Spot, number>();
+    for (const [cell, spot] of houseAt) tops.set(spot, Math.max(tops.get(spot) ?? -Infinity, cm?.[cell] ?? 0));
+    const top = (cell: number): number => tops.get(houseAt.get(cell)!) ?? cm?.[cell] ?? 0;
+    this.power(houseAt, tops, (cell) => value.has(cell * 2) || value.has(cell * 2 + 1), beside);
     const joins = (lane: number, cell: number): boolean => {
       if (!cm) return true;
       const step = top(Math.floor(lane / 2)) - top(cell);
@@ -220,6 +204,168 @@ export class Oracle {
     }
   }
 
+  // ------------------------------------------------------------ Wasser und Kraft
+
+  private power(houseAt: Map<number, Spot>, tops: Map<Spot, number>, hasBelt: (cell: number) => boolean, beside: (cell: number, dir: number) => number): void {
+    const { width, streams = [], windy } = this.spec;
+    const ground = (cell: number): number => this.image.heights?.[cell] ?? 0;
+    const cellsOf = (spot: Spot): number[] => [...houseAt].filter(([, other]) => other === spot).map(([cell]) => cell);
+    /** Nachbarn eines Felds: das Feld daneben oder das hinter einer einzelnen Bahn. */
+    const around = (cell: number): { to: number; hump: number }[] => [0, 1, 2, 3].flatMap((dir) => {
+      const near = beside(cell, dir);
+      if (near < 0) return [];
+      if (houseAt.has(near) || !hasBelt(near)) return [{ to: near, hump: -Infinity }];
+      const far = beside(near, dir);
+      return far < 0 ? [] : [{ to: far, hump: ground(near) }];
+    });
+
+    // Wasser: Jedes Feld kennt sein Gewässer. Gräben gleicher Höhe tauschen so lange das kleinste Feld aus, bis alle gleich heißen.
+    const drops = (spot: Spot | undefined): boolean => spot?.house!.type.drive?.source === 'fall';
+    const holds = (spot: Spot | undefined): boolean => spot !== undefined && ['channel', 'pond'].includes(spot.house!.type.kind);
+    const name = new Map<number, string>();
+    streams.forEach(({ cells }, i) => cells.forEach((cell) => name.set(cell, `bach ${i}`)));
+    const pad = (cell: number): string => String(cell).padStart(6, '0');
+    for (const [cell, spot] of houseAt) if (drops(spot) || holds(spot)) name.set(cell, pad(spot.house!.at));
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (const [cell, spot] of houseAt) {
+        if (!holds(spot)) continue;
+        const same = [...cellsOf(spot), ...around(cell).filter(({ to, hump }) => holds(houseAt.get(to)) && tops.get(houseAt.get(to)!) === tops.get(spot) && hump <= tops.get(spot)!).map(({ to }) => to)];
+        const least = same.map((c) => name.get(c)!).sort()[0]!;
+        for (const c of same) if (name.get(c) !== least) {
+          name.set(c, least);
+          changed = true;
+        }
+      }
+    }
+    const isStream = (water: string): boolean => water.startsWith('bach');
+    const surface = (cell: number): number => (houseAt.has(cell) ? tops.get(houseAt.get(cell)!)! : ground(cell));
+    /** Abflüsse je Gewässer: Name und Höhe, von der das Wasser kommt. */
+    const drains = new Map<string, Map<string, number>>();
+    for (const [cell, water] of name) {
+      const list = drains.get(water) ?? new Map<string, number>();
+      drains.set(water, list);
+      const [here, wheel] = [surface(cell), drops(houseAt.get(cell))];
+      for (const { to, hump } of around(cell)) {
+        const other = name.get(to);
+        if (other === undefined || other === water || isStream(other) || hump > here) continue;
+        const [there, lands] = [surface(to), drops(houseAt.get(to))];
+        const level = (wheel || isStream(water)) && !lands;
+        if (wheel && lands) continue;
+        if (there < here || (there === here && level)) list.set(other, Math.max(here, list.get(other) ?? -Infinity));
+      }
+    }
+    const known = new Map<string, number>();
+    /** Wasser in einem Gewässer: rückwärts zusammengesucht, was von oben hineinläuft. */
+    const amount = (water: string): number => {
+      if (isStream(water)) return streams[Number(water.slice(5))]!.flow;
+      if (known.has(water)) return known.get(water)!;
+      let n = [...drains.keys()].reduce((sum, from) => sum + part(from, water), 0);
+      if (n > 0) for (const { house } of this.spots) {
+        if (house!.type.kind !== 'pond' || name.get(house!.at) !== water) continue;
+        const spot = houseAt.get(house!.at)!;
+        const dug = cellsOf(spot).every((cell) => [0, 1, 2, 3].every((dir) => {
+          const near = beside(cell, dir);
+          return near >= 0 && (name.has(near) || ground(near) >= tops.get(spot)! + POND_DEPTH);
+        }));
+        if (dug) n += POND_WATER;
+      }
+      known.set(water, n);
+      return n;
+    };
+    const part = (from: string, to: string): number => {
+      const list = [...drains.get(from)!.keys()].sort();
+      const place = list.indexOf(to);
+      if (place < 0) return 0;
+      const all = amount(from);
+      return (all - (all % list.length)) / list.length + (place < all % list.length ? 1 : 0);
+    };
+
+    /** Meistes Wasser neben einem unterschlächtigen Rad. */
+    const washing = (spot: Spot): number => Math.max(0, ...cellsOf(spot).flatMap(around)
+      .filter(({ to }) => name.has(to) && !drops(houseAt.get(to)) && Math.abs(ground(to) - tops.get(spot)!) <= MAX_RISE).map(({ to }) => amount(name.get(to)!)));
+
+    // Antriebe
+    const gives = new Map<Spot, number>();
+    for (const spot of this.spots) {
+      const { type, at } = spot.house!;
+      const { drive } = type;
+      if (type.kind === 'wheel') gives.set(spot, Infinity);
+      if (!drive) continue;
+      let n = drive.points;
+      if (drive.source === 'wind') {
+        const ring = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [(at % width) + dx * HILLTOP_RADIUS, Math.floor(at / width) + dy * HILLTOP_RADIUS] as const))
+          .filter(([x, y]) => x >= 0 && y >= 0 && x < width && y < this.spec.height && y * width + x !== at);
+        if (!windy && (ring.length < 3 || ring.some(([x, y]) => tops.get(spot)! - ground(y * width + x) < HILLTOP_RISE))) n = 0;
+      } else if (drive.source === 'stream') {
+        n = Math.floor((n * Math.min(drive.water, washing(spot))) / drive.water);
+      } else if (drive.source === 'fall') {
+        const own = name.get(at)!;
+        const work = [...drains].reduce((sum, [from, list]) => sum + (list.has(own) ? part(from, own) * Math.min(drive.fall, list.get(own)! - tops.get(spot)!) : 0), 0);
+        n = Math.min(n, Math.floor(work / 100));
+      }
+      if (n > 0) gives.set(spot, n);
+      const flow = drive.source === 'fall' ? amount(name.get(at)!)
+        : drive.source === 'stream' ? washing(spot) : 0;
+      this.forces.set(spot.house!.id, { points: n, flow });
+    }
+    for (const spot of this.spots) if (holds(spot)) this.forces.set(spot.house!.id, { points: 0, flow: amount(name.get(spot.house!.at)!) });
+
+    // Netze: von jedem Antrieb aus weiterreichen, bis sich nichts mehr ändert, dann überlappende Netze verschmelzen.
+    const passes = (spot: Spot): boolean => ['wheel', 'shaft', 'drive', 'rod'].includes(spot.house!.type.kind);
+    const reach = (from: Spot): Spot[] => {
+      const list = cellsOf(from).flatMap(around).flatMap(({ to }) => houseAt.get(to) ?? []).filter((to) => to !== from && Math.abs(tops.get(to)! - tops.get(from)!) <= MAX_SHAFT_STEP);
+      if (from.house!.type.kind === 'rod') for (let dir = 0; dir < 4; dir++) {
+        for (let cell = beside(from.house!.at, dir), i = 1; cell >= 0 && i <= ROD_REACH; cell = beside(cell, dir), i++) {
+          const to = houseAt.get(cell);
+          if (to?.house!.type.kind !== 'rod') continue;
+          list.push(to);
+          break;
+        }
+      }
+      return list;
+    };
+    let nets = [...gives.keys()].map((spot) => {
+      const net = new Set([spot]);
+      for (const from of net) if (passes(from)) for (const to of reach(from)) if (passes(to) || to.house!.type.load || to.house!.recipe?.inputs.length) net.add(to);
+      return net;
+    });
+    for (let i = 0; i < nets.length; i++) {
+      for (let k = i + 1; k < nets.length; k++) {
+        if (![...nets[k]!].some((spot) => nets[i]!.has(spot))) continue;
+        for (const spot of nets[k]!) nets[i]!.add(spot);
+        nets = nets.filter((_, j) => j !== k);
+        k = i;
+      }
+    }
+    const folds = new Map(this.image.buildings.map((row) => [row[0], row[5]]));
+    const need = (spot: Spot): number => {
+      const { id, folded, driven, type } = spot.house!;
+      if (passes(spot)) return 0;
+      if (!folded) return type.load ?? WORKSHOP_LOAD;
+      return driven ? folds.get(id)!.buildings.reduce((n, b) => n + (BUILDINGS[b.type]!.kind === 'machine' ? BUILDINGS[b.type]!.load ?? WORKSHOP_LOAD : 0), 0) : 0;
+    };
+    for (const net of nets) {
+      let [supply, demand] = [0, 0];
+      for (const spot of net) {
+        supply += gives.get(spot) ?? 0;
+        demand += need(spot);
+      }
+      for (const spot of net) if (!passes(spot)) spot.house!.share = [Math.min(supply, demand), demand];
+    }
+  }
+
+  /** Dauer mit dem Anteil `[bekommt, braucht]` der Kraft: ohne Kraft `slow`, mit voller Kraft die Hälfte. */
+  private static duration(house: House, slow: number): number {
+    if (!house.share) return slow;
+    const [gets, needs] = house.share;
+    if (gets === needs) return slow / 2;
+    const over = house.type.heavy ? 2 * gets : needs + gets;
+    let ticks = 0;
+    while (ticks * over < slow * needs) ticks++;
+    return ticks;
+  }
+
   // ------------------------------------------------------------ Rechnen
 
   /** Wie `takeFromStore` im Kern. */
@@ -323,14 +469,17 @@ export class Oracle {
       } else add(house.goods, ware, 1);
     }
     const { recipe } = house;
-    if (recipe && house.left < 0 && this.status(house) === 'blocked' && recipe.outputs.every(([w, n]) => (house.made.get(w) ?? 0) + share(house, n, false) <= room(house, n))) {
+    if (recipe && house.left < 0 && (house.share || !house.type.heavy) && this.status(house) === 'blocked' && recipe.outputs.every(([w, n]) => (house.made.get(w) ?? 0) + share(house, n, false) <= room(house, n))) {
       for (const [ware, whole] of recipe.inputs) {
         const n = share(house, whole, true);
         add(house.goods, ware, -n);
         this.image.consumed[ware]! += n;
       }
-      house.left = house.powered ? recipe.ticks / 2 : recipe.ticks;
-      if (house.folded) house.left = share(house, recipe.ticks, false) * (house.driven && !house.powered ? 2 : 1);
+      house.left = Oracle.duration(house, recipe.ticks);
+      if (house.folded) {
+        const time = share(house, recipe.ticks, false);
+        house.left = house.driven ? Oracle.duration(house, 2 * time) : time;
+      }
       moved = true;
     }
     for (const belt of Oracle.turned(spot.outs, 'outPort', house.turnOut)) {

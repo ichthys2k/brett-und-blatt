@@ -6,12 +6,12 @@ export { DX, DY, beltPath, laneCell, laneDir, laneOf, laneTier, laneValue, neigh
 export { canClimb, heightOf, heightsFrom, isLevel, levelOf, steepCell } from './heights';
 export type { Heights, Relief } from './heights';
 export { createSite } from './site';
-export type { BuildingNode, Loop, MachineStatus, Node, Route, Site, Strand } from './site';
+export type { BuildingNode, Loop, MachineStatus, Node, PowerNet, Route, Site, Strand } from './site';
 export { KERNEL_VERSION, advanceSite, changeStock, giveToMachine, takeFromMachine, takeFromStore } from './step';
-export { isDrive } from './power';
+export { conducts, isDrive } from './power';
 export { applyCommand, applyEdit, checkEdit } from './commands';
 export type { BuildingState, Command, CommandResult, Edit, PlacedBuilding, Plot, Refusal } from './commands';
-export { FOLD_WORKSHOPS, costOf, emptyFold, foldRecipe, needOf, restingGoods, validFold } from './fold';
+export { FOLD_WORKSHOPS, costOf, emptyFold, foldRecipe, loadOf, needOf, restingGoods, validFold } from './fold';
 export type { Fold } from './fold';
 export { foldArea, planFold, unfoldArea, unfoldEdit } from './folding';
 export type { FoldArea, FoldPlan, FoldRefusal } from './folding';

@@ -16,6 +16,7 @@ import { laneCell, neighbour } from './grid';
 import { siteFromImage, siteImage } from './image';
 import type { MachineRow, RouteRow, SiteImage } from './image';
 import { walkPower } from './power';
+import { walkWater } from './water';
 import { emptyGoods } from './site';
 import type { BuildingNode, Strand } from './site';
 import { TICKS_PER_MINUTE } from './types';
@@ -425,10 +426,13 @@ function split(factory: Factory, whole: readonly PlacedImage[]): Part[] {
       if (cell >= 0) join(s, site.laneStrand[cell * 2 + 1]!);
     }
     // Wasserkraft wirkt über Bahnen hinweg: Fehlte ein Stück davon im Teil, liefe dort etwas langsamer.
-    walkPower(site, (from, to, over) => {
+    // Ebenso teilen sich alle Gräben und Räder an einem Bach sein Wasser.
+    const bind = (from: BuildingNode, to: BuildingNode, over: number): void => {
       join(from, to);
       if (over >= 0) for (const lane of [over * 2, over * 2 + 1]) join(from, site.laneStrand[lane] ?? null);
-    });
+    };
+    walkPower(site, bind);
+    walkWater(site, bind);
     // Der Bestand verbindet die Werkhöfe, Züge verbinden die Orte.
     for (const yard of site.yards) join(yard, site);
     for (const route of site.routes.values()) join(site, factory.sites.find((s) => s.id === route.to) ?? null);
