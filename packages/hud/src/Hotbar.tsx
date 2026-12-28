@@ -26,10 +26,6 @@ export interface HotbarProps {
   inWindow?: boolean;
   /** Ein Gegenstand liegt in der Hand: Plätze nehmen ihn auf (nur mit `inWindow`). */
   dropTarget?: boolean;
-  /** Platz, dessen Gegenstand gerade in der Hand liegt (nur im Fenster). */
-  lifted?: number | null;
-  /** Umschalt-Klick auf einen Platz (nur im Fenster). */
-  onShift?: (index: number) => void;
   /** Für die Großansicht. */
   items?: readonly ItemDef[];
   categories?: HudSpec['categories'];
@@ -50,7 +46,7 @@ export interface HotbarHeld {
   meter: SlotMeter;
 }
 
-export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, inWindow = false, dropTarget = false, lifted = null, onShift, items = [], categories, hideCounts = false, held = null, note = null }: HotbarProps) {
+export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, inWindow = false, dropTarget = false, items = [], categories, hideCounts = false, held = null, note = null }: HotbarProps) {
   const hud = useHud();
   const inspect = useInspect();
   const track = useRef<HTMLDivElement>(null);
@@ -136,7 +132,7 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
           const def = slot.item ? defOf(items, slot.item) : undefined;
           const speech = hideCounts && slot.kind === 'item' ? `Platz ${slot.index + 1}: ${slot.label}` : slot.speech;
           const props = inspect.props(() => itemInspect(def, hideCounts ? null : slot.count, categories), {
-            className: `hud-slot${slot.index === selected ? ' hud-slot-selected' : ''}${slot.disabled && !hideCounts ? ' hud-slot-empty' : ''}${slot.index === lifted ? ' hud-slot-lifted' : ''}`,
+            className: `hud-slot${slot.index === selected ? ' hud-slot-selected' : ''}${slot.disabled && !hideCounts ? ' hud-slot-empty' : ''}`,
           });
           return (
             <button
@@ -144,13 +140,12 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
               type="button"
               {...props}
               data-hud-slot={String(slot.index + 1)}
-              data-item={inWindow ? slot.item : undefined}
               aria-pressed={slot.index === selected}
               aria-label={dropTarget ? `${speech}, hier ablegen` : speech}
               tabIndex={inWindow ? 0 : -1}
               // Im Spiel bleibt der Fokus bei der Welt.
               onMouseDown={inWindow ? undefined : (event) => event.preventDefault()}
-              onClick={(event) => (event.shiftKey && onShift ? onShift(slot.index) : onSelect(slot.index))}
+              onClick={() => onSelect(slot.index)}
             >
               {keys && slot.index < 9 && (
                 <span className="hud-slot-key" aria-hidden="true">
