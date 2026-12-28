@@ -4,6 +4,7 @@
 import type { SavedFactory } from '@brett-und-blatt/fabrik';
 import { newStamp, type Column, type ForestState, type FrozenForest, type FrozenGround, type LayerStamp, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
 import { EMPTY_BAG, type Bag } from './bag';
+import type { Credit } from './credit';
 import { EMPTY_GEAR, type Gear } from './gear';
 
 /** Kennungen von Gebieten und Fabriken; sie stehen in Schlüsseln und enthalten deshalb keinen Doppelpunkt. */
@@ -77,13 +78,15 @@ export interface Worksite {
   nextSeq: number;
   bag: Bag;
   gear: Gear;
+  /** Was aus gemeinsamen Abbaubergen schon im Beutel ist; ändert sich immer zusammen mit ihm (`creditDug`). */
+  credits: readonly Credit[];
   pits: readonly Pit[];
   groves: readonly Grove[];
   /** Mit verschiedenen Kennungen. */
   plants: readonly Plant[];
 }
 
-export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, pits: [], groves: [], plants: [] });
+export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], plants: [] });
 
 export const openGrove = (region: Region, natural: FrozenForest, now: number): Grove => {
   if (!PART_ID.test(region.id)) throw new Error(`Ungültige Kennung ${region.id}`);

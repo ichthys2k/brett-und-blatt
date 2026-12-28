@@ -21,7 +21,7 @@ interface House {
   /** Halteplatz: Takt des letzten Trägergangs. */
   went: number;
   /** Gefaltetes Haus: Schritt seines Rezepts und ob es Wasserkraft braucht. */
-  step: number; folded: boolean; driven: boolean;
+  step: number; folded: boolean; driven: boolean; herd: number;
   /** Quelle, die nur aus Vorkommen schöpft: Nummer des Vorkommens in der Liste, -1 ohne. Sonst `null`. */
   vein: number | null;
 }
@@ -73,13 +73,14 @@ export class Oracle {
     const value = new Map(this.image.belts);
     const machines = new Map(this.image.machines.map((m) => [m[0], m]));
     const houseAt = new Map<number, Spot>();
-    for (const [id, type, at, recipe, filter, fold] of this.image.buildings) {
+    for (const [id, type, at, recipe, filter, extra] of this.image.buildings) {
+      const fold = typeof extra === 'object' ? extra : undefined;
       const [, left, turnIn, turnOut, total, worked, starved, blocked, input, output, step] = machines.get(id)!;
       const read = (list: number[]): Map<number, number> => new Map(list.flatMap((w, i) => (i % 2 ? [] : [[w, list[i + 1]!] as const])));
       const house: House = {
         id, type: BUILDINGS[type]!, at, filter,
         recipe: fold ? { id: -1, building: type, inputs: fold.inputs, outputs: fold.outputs, ticks: fold.ticks } : RECIPES[recipe] ?? null,
-        step: step ?? 0, folded: Boolean(fold), driven: Boolean(fold?.driven), goods: read(input), made: read(output),
+        step: step ?? 0, folded: Boolean(fold), driven: Boolean(fold?.driven), herd: typeof extra === 'number' ? extra : 0, goods: read(input), made: read(output),
         went: -1,
         left, turnIn, turnOut, total, time: { worked, starved, blocked }, share: null, vein: null,
       };
@@ -355,7 +356,7 @@ export class Oracle {
         k = i;
       }
     }
-    const folds = new Map(this.image.buildings.map((row) => [row[0], row[5]]));
+    const folds = new Map(this.image.buildings.map((row) => [row[0], typeof row[5] === 'object' ? row[5] : undefined]));
     const need = (spot: Spot): number => {
       const { id, folded, driven, type } = spot.house!;
       if (passes(spot)) return 0;
@@ -445,6 +446,7 @@ export class Oracle {
 
   private status(house: House): 'worked' | 'starved' | 'blocked' {
     if (house.left >= 0) return 'worked';
+    if (house.recipe!.herd && house.herd === 0) return 'starved';
     if (house.vein !== null) return Oracle.space(house) ? 'starved' : 'blocked';
     return house.recipe!.inputs.every(([ware, n]) => (house.goods.get(ware) ?? 0) >= share(house, n, true)) ? 'blocked' : 'starved';
   }
@@ -500,6 +502,7 @@ export class Oracle {
       } else add(house.goods, ware, 1);
     }
     const { recipe } = house;
+    // Eine Farm ohne Tiere oder Felder gilt nie als versorgt (`status`), fängt also nichts an.
     if (recipe && house.left < 0 && (house.share || !house.type.heavy) && this.supplied(house) && Oracle.space(house)) {
       if (house.vein !== null) {
         const [id, ware, amount, limit, grow, mined, cells] = this.image.deposits![house.vein]!;
@@ -512,6 +515,12 @@ export class Oracle {
         this.image.consumed[ware]! += n;
       }
       house.left = Oracle.duration(house, recipe.ticks);
+      if (recipe.herd) {
+        // Bewusst gezählt statt geteilt: die kleinste Zahl von Takten, in der alle zusammen ein Stück schaffen.
+        let ticks = 0;
+        while (ticks * house.herd < recipe.ticks) ticks++;
+        house.left = ticks;
+      }
       if (house.folded) {
         const time = share(house, recipe.ticks, false);
         house.left = house.driven ? Oracle.duration(house, 2 * time) : time;

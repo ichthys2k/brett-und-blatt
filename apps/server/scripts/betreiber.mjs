@@ -2,13 +2,14 @@
 // Aufruf:  OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier <Code>
 //          OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> klasse <Code mit sechs Emoji>
 // Pass löschen:  OPERATOR_KEY=… SPIELERCODE=… RETTUNGSCODE=… node apps/server/scripts/betreiber.mjs <Server-Adresse> pass   (ein Code genügt)
-// Zurückspulen (docs/betreiber.md, „Wiederherstellen“), Art = klasse|org|sicherung|welt|baustelle|gruppe:
+// Zurückspulen (docs/betreiber.md, „Wiederherstellen“), Art = klasse|org|sicherung|welt|baustelle|gruppe|abbauberg:
 //          … betreiber.mjs <Server-Adresse> zeitpunkt <Art> <Kennung> <Zeit>                    nur ansehen
 //          … betreiber.mjs <Server-Adresse> zuruecksetzen <Art> <Kennung> <Zeit|Lesezeichen>     mit Rückfrage
 // Zeit: 2026-12-24T10:00 (Ortszeit dieses Rechners) oder mit Zeitzone (…Z, …+01:00).
 // Daten eines ausgeschalteten Schalters löschen (docs/betreiber.md, „Daten ausgeschalteter Funktionen löschen“), immer erst Probelauf, dann Rückfrage:
 //          … betreiber.mjs <Server-Adresse> aufraeumen <Schalter>                    alles (bei Klassen-Schaltern mit CLOUDFLARE_API_TOKEN, nur Leserecht)
 //          … betreiber.mjs <Server-Adresse> aufraeumen <Schalter> <Klassencode>      nur diese Klasse
+// Gemeinsamer Abbauberg (docs/betreiber.md, „Abbauberg“): … betreiber.mjs <Server-Adresse> abbauberg <Kennung> stand|zuruecksetzen
 // Der Schlüssel steht nur in der Umgebungsvariable, nie in der Befehlszeile, im Repo oder im Chat.
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
@@ -17,6 +18,16 @@ import { deletePass, parsePlayerCode, parseRescueCode } from './pass-loeschen.mj
 const [server, kind, target] = process.argv.slice(2);
 const key = process.env.OPERATOR_KEY;
 if (server && key && (kind === 'zeitpunkt' || kind === 'zuruecksetzen')) await rewind(...process.argv.slice(4));
+
+if (server && key && kind === 'abbauberg' && ['stand', 'zuruecksetzen'].includes(process.argv[5])) {
+  const response = await fetch(`${server.replace(/\/$/, '')}/betreiber/abbauberge/${encodeURIComponent(target)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: process.argv[5] }),
+  });
+  console.log(response.status, await response.text());
+  process.exit(response.ok ? 0 : 1);
+}
 
 if (server && key && kind === 'aufraeumen') await cleanup(target, process.argv[5]);
 
@@ -143,8 +154,8 @@ async function removePass() {
 
 /** Zeigt ein Lesezeichen oder setzt ein Objekt zurück; beendet das Programm. */
 async function rewind(art, id, when) {
-  if (!['klasse', 'org', 'sicherung', 'welt', 'baustelle', 'gruppe'].includes(art) || !id || !when) {
-    console.error(`Aufruf: … ${kind} klasse|org|sicherung|welt|baustelle|gruppe <Kennung> <Zeit${kind === 'zuruecksetzen' ? '|Lesezeichen' : ''}>`);
+  if (!['klasse', 'org', 'sicherung', 'welt', 'baustelle', 'gruppe', 'abbauberg'].includes(art) || !id || !when) {
+    console.error(`Aufruf: … ${kind} klasse|org|sicherung|welt|baustelle|gruppe|abbauberg <Kennung> <Zeit${kind === 'zuruecksetzen' ? '|Lesezeichen' : ''}>`);
     process.exit(2);
   }
   const isTime = /^\d{4}-\d{2}-\d{2}T/.test(when);
@@ -174,7 +185,7 @@ async function rewind(art, id, when) {
 }
 
 if (!server || !['turnier', 'klasse', 'serie', 'org'].includes(kind) || !target || !key) {
-  console.error('Aufruf: OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier|klasse|serie|org <Code>\n   oder: SPIELERCODE=… RETTUNGSCODE=… … <Server-Adresse> pass\n   oder: … <Server-Adresse> zeitpunkt|zuruecksetzen klasse|org|sicherung|welt|baustelle|gruppe <Kennung> <Zeit>\n   oder: … <Server-Adresse> aufraeumen <Schalter> [Klassencode]');
+  console.error('Aufruf: OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier|klasse|serie|org <Code>\n   oder: SPIELERCODE=… RETTUNGSCODE=… … <Server-Adresse> pass\n   oder: … <Server-Adresse> zeitpunkt|zuruecksetzen klasse|org|sicherung|welt|baustelle|gruppe|abbauberg <Kennung> <Zeit>\n   oder: … <Server-Adresse> aufraeumen <Schalter> [Klassencode]\n   oder: … <Server-Adresse> abbauberg <Kennung> stand|zuruecksetzen');
   process.exit(2);
 }
 const response = await fetch(`${server.replace(/\/$/, '')}/betreiber/${kind}/${encodeURIComponent(target)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${key}` } });

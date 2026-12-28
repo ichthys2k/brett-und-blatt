@@ -2,7 +2,7 @@
  * Baupläne (Stufe 5): einen Rahmen kopieren und woanders wieder setzen. Rein. Ein Plan kennt nur, was ganz im Rahmen steht:
  * Häuser mit ihrer Wahl und Bahnfelder. Gesetzt wird in einem Zug; was die Bretter nicht hergeben, merkt sich der Bauhelfer.
  */
-import { BUILDING, BUILDINGS, WARE, costOf, emptyFold, validFold, type Edit, type Fold, type Plot } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, WARE, costOf, emptyFold, validFold, validHerd, type Edit, type Fold, type Plot } from '@brett-und-blatt/fabrik';
 import { gesperrtGrund, type BauSpec } from './zug';
 
 /** So viele Häuser und Bahnstücke passen in einen Plan (Gesamtplan: ein Befehl, eine Nachricht). */
@@ -16,6 +16,8 @@ export interface PlanHaus {
   filter: number;
   /** Nur bei gefalteten Häusern. Eine Kopie kommt ohne ruhende Waren. */
   fold?: Fold;
+  /** Tiere oder Ackerfelder einer Farm. */
+  herd?: number;
 }
 export interface PlanBahn {
   x: number;
@@ -39,6 +41,7 @@ export interface HelferTeil {
   recipe: number;
   filter: number;
   fold?: Fold;
+  herd?: number;
 }
 
 export const teileVon = (plan: Bauplan): number => plan.haeuser.length + plan.bahnen.length;
@@ -70,7 +73,7 @@ export function kopiere(plot: Plot, a: number, b: number): { plan: Bauplan; halb
       const h = plot.buildings.get(id)!;
       const [hx, hy] = [h.at % w, Math.floor(h.at / w)];
       if (hx < x0 || hy < y0 || hx + h.type.width - 1 > x1 || hy + h.type.height - 1 > y1) halb++;
-      else haeuser.push({ type: h.type.id, x: hx, y: hy, recipe: h.recipe?.id ?? -1, filter: (h as { filter?: number }).filter ?? -1, ...(h.fold ? { fold: emptyFold(h.fold) } : {}) });
+      else haeuser.push({ type: h.type.id, x: hx, y: hy, recipe: h.recipe?.id ?? -1, filter: (h as { filter?: number }).filter ?? -1, ...(h.fold ? { fold: emptyFold(h.fold) } : {}), ...(h.herd ? { herd: h.herd } : {}) });
     }
   }
   const teile = [...haeuser.map((h) => [h.x, h.y, h.x + BUILDINGS[h.type]!.width, h.y + BUILDINGS[h.type]!.height]), ...bahnen.map((s) => [s.x, s.y, s.x + 1, s.y + 1])];
@@ -161,7 +164,7 @@ export function lage(plot: Plot, plan: Bauplan, x: number, y: number, rest: read
   return { grund: null, haeuser, falsch };
 }
 
-const haus = (plot: Plot, t: Omit<HelferTeil, 'nr'>, i: number) => ({ id: plot.nextBuilding + i, type: t.type, at: t.at, recipe: t.recipe, filter: t.filter, ...(t.fold ? { fold: t.fold } : {}) });
+const haus = (plot: Plot, t: Omit<HelferTeil, 'nr'>, i: number) => ({ id: plot.nextBuilding + i, type: t.type, at: t.at, recipe: t.recipe, filter: t.filter, ...(t.fold ? { fold: t.fold } : {}), ...(t.herd ? { herd: t.herd } : {}) });
 
 /**
  * Setzt den Plan: Bahnen und alles Kostenlose sofort, Werkstätten der Reihe nach, solange die Bretter reichen. Der Rest
@@ -175,7 +178,7 @@ export function setzePlan(plot: Plot, plan: Bauplan, x: number, y: number, rest:
   const jetzt: Omit<HelferTeil, 'nr'>[] = [];
   const spaeter: Omit<HelferTeil, 'nr'>[] = [];
   for (const h of plan.haeuser) {
-    const t = { type: h.type, at: (y + h.y) * w + x + h.x, recipe: h.recipe, filter: h.filter, ...(h.fold ? { fold: h.fold } : {}) };
+    const t = { type: h.type, at: (y + h.y) * w + x + h.x, recipe: h.recipe, filter: h.filter, ...(h.fold ? { fold: h.fold } : {}), ...(h.herd ? { herd: h.herd } : {}) };
     const kostet = plot.spec.charged ? preis(h.type, h.fold) : 0;
     if (kostet <= bretter) {
       bretter -= kostet;
@@ -217,9 +220,9 @@ export function helferAus(text: string | undefined, schluessel: 'helfer' | 'helf
     if (!Array.isArray(liste)) return [];
     const ganz = (n: unknown): boolean => Number.isInteger(n);
     return (liste as HelferTeil[])
-      .filter((t) => t && [t.nr, t.type, t.at, t.recipe, t.filter].every(ganz) && BUILDINGS[t.type] !== undefined && t.at >= 0 && (t.type === BUILDING.folded ? validFold(t.fold) : !t.fold))
+      .filter((t) => t && [t.nr, t.type, t.at, t.recipe, t.filter].every(ganz) && BUILDINGS[t.type] !== undefined && t.at >= 0 && (t.type === BUILDING.folded ? validFold(t.fold) : !t.fold) && validHerd(t.recipe, t.herd ?? 0))
       .slice(0, MAX_TEILE)
-      .map(({ nr, type, at, recipe, filter, fold }) => ({ nr, type, at, recipe, filter, ...(fold ? { fold } : {}) }));
+      .map(({ nr, type, at, recipe, filter, fold, herd }) => ({ nr, type, at, recipe, filter, ...(fold ? { fold } : {}), ...(herd ? { herd } : {}) }));
   } catch {
     return [];
   }

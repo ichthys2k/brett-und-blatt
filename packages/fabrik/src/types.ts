@@ -107,8 +107,13 @@ export interface Recipe {
   building: number;
   inputs: readonly Amount[];
   outputs: readonly Amount[];
-  /** Durch 2 teilbar, damit Wasserkraft das Tempo ohne Rundung verdoppeln kann. */
+  /** Durch 2 teilbar, damit Wasserkraft das Tempo ohne Rundung verdoppeln kann. Bei Farmen gilt die Zahl je Tier oder Feld. */
   ticks: number;
+  /**
+   * Nur Farmen: Höchstzahl der Tiere oder Ackerfelder je Gebäude. Der Takt teilt sich durch die Zahl, die das Gebäude hat
+   * (aufgerundet). Ohne Tiere steht es still, verloren geht nichts.
+   */
+  herd?: number;
 }
 
 /** Ein Werkort, wie ihn die Daten beschreiben. */
