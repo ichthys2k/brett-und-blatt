@@ -1,6 +1,8 @@
 import { CELL_M, HEIGHT_MIN, UNITS_PER_WARE, firmMaterial, toCm } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import { HOME_STRATA } from '../src/abbau';
+import { SHARED_MINES } from '../src/abbauberge';
+import { bauSperren } from '../src/bausperren';
 import { digPlace } from '../src/graben';
 import { STADT_R } from '../src/spec';
 import { VORKOMMEN, bodenschatzAn, inWueste, vorkommenRadius } from '../src/vorkommen';
@@ -45,6 +47,8 @@ describe('Vorkommen', () => {
       const r = vorkommenRadius(v);
       expect(Math.hypot(v.x, v.z) - r, v.id).toBeGreaterThan(STADT_R);
       for (const o of VORKOMMEN) if (o !== v) expect(Math.hypot(o.x - v.x, o.z - v.z), `${v.id} ${o.id}`).toBeGreaterThan((r + vorkommenRadius(o)) * 1.16);
+      for (const p of bauSperren()) if (p.ganz) expect(Math.hypot(Math.max(p.x0 - v.x, 0, v.x - p.x1), Math.max(p.z0 - v.z, 0, v.z - p.z1)), `${v.id} ${p.name}`).toBeGreaterThan(r);
+      for (const mine of SHARED_MINES) for (const [x, z] of mine.outline) expect(Math.hypot(x - v.x, z - v.z), `${v.id} ${mine.id}`).toBeGreaterThan(r);
       let frei = 0;
       let alle = 0;
       for (let a = -r; a <= r; a += r / 8) {
