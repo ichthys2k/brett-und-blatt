@@ -7,14 +7,15 @@ import {
   CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot,
   type Cm, type HeightField, type LiveField, type MaterialId, type SpeciesId, type Strata, type TerrainCommand,
 } from '@brett-und-blatt/gelaende';
-import { amountOf, changeMaterial, changeSaplings, changeWare, putDug, saplingsOf, setTool, MAX_STATIONS, cornersOf,
-  type Bag, type Gear, type Grove, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
+import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, cornersOf,
+  type Account, type Bag, type Credit, type Gear, type Grove, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
 import { WARE } from '@brett-und-blatt/fabrik';
 import { REACH_M, inReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
 import { canPay, give, pay, sizeOf, type Need } from './recipes';
 import { BUILDINGS, OVEN_MAX, SMELT, STATION_REACH_M, STATION_SLOPE_CM, centreOf, fieldsAhead, smelted, standsOn, turnTo } from './stations';
+import type { SharedPit } from './shared';
 import { ORE_TIER, TOOL_POWER, payFor, upgradeState, type Upgrade } from './tools';
 
 export const TICKS_PER_SECOND = 20;
@@ -78,6 +79,12 @@ export class DigWork implements LiveField {
   readonly forest: Forest | null;
   private bagNow: Bag;
   private gearNow: Gear;
+  private creditsNow: readonly Credit[];
+  private shared: SharedPit | null = null;
+  /** Wohin der Stich ging, der gerade unterwegs ist. */
+  private sent: { i: number; j: number } | null = null;
+  /** Taten aus Antworten des Servers; der nächste Schritt meldet sie, jede einmal. */
+  private arrived: Deed[] = [];
   private stationsNow: readonly Station[];
   private tick: number;
   private forestTick: number;
@@ -100,6 +107,7 @@ export class DigWork implements LiveField {
   constructor(private readonly worksite: Worksite, private readonly place: WorkPlace) {
     this.bagNow = worksite.bag;
     this.gearNow = worksite.gear;
+    this.creditsNow = worksite.credits;
     this.stationsNow = worksite.stations;
     const mayGrow = place.mayChange ?? (() => true);
     this.grove = worksite.groves[0] ?? null;
@@ -108,6 +116,42 @@ export class DigWork implements LiveField {
     this.tick = worksite.tick;
     this.nextSeq = worksite.nextSeq;
     for (const pit of worksite.pits) this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, place.strata, pit, this.holds), changes: 0 });
+  }
+
+  /** Zufällige Kennung des Werkorts. */
+  get id(): string {
+    return this.worksite.id;
+  }
+
+  /** Öffnet einen gemeinsamen Berg oder schließt ihn wieder. */
+  share(pit: SharedPit | null): void {
+    this.shared = pit;
+    this.sent = null;
+  }
+
+  /** Bucht, was der Server gutgeschrieben hat; derselbe Kontostand zählt nur einmal. */
+  credit(account: Account): void {
+    const before = this.bagNow;
+    const next = creditDug({ ...this.worksite, bag: before, credits: this.creditsNow }, account);
+    if (next.bag === before) return;
+    this.bagNow = next.bag;
+    this.creditsNow = next.credits;
+    this.count++;
+    // Nach einem Neuladen kommt an, was zuletzt nicht mehr gesichert wurde: Das ist keine neue Tat.
+    if (!this.sent) return;
+    for (const [material, now] of next.bag.materials) {
+      const units = now - amountOf(before.materials, material);
+      if (units > 0) this.arrived.push({ kind: 'dug', ...this.sent, material, units, wares: wholeWares(next.bag, material) - wholeWares(before, material) });
+    }
+    this.sent = null;
+    this.told = false;
+  }
+
+  /** Der Server hat den Stich abgelehnt. */
+  refused(reason: Refusal): void {
+    this.sent = null;
+    if (!this.told) this.arrived.push({ kind: 'refused', reason });
+    this.told = true;
   }
 
   get bag(): Bag {
@@ -253,6 +297,7 @@ export class DigWork implements LiveField {
       tick: this.tick,
       nextSeq: this.nextSeq,
       bag: this.bagNow,
+      credits: this.creditsNow,
       gear: this.gearNow,
       stations: this.stationsNow,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
@@ -261,25 +306,26 @@ export class DigWork implements LiveField {
   }
 
   cm(i: number, j: number): Cm {
-    return (this.siteAt(i, j) ?? this.place.base).cm(i, j);
+    return (this.siteAt(i, j) ?? this.sharedAt(i, j) ?? this.place.base).cm(i, j);
   }
 
   surface(i: number, j: number): { material: MaterialId; loose: boolean } | null {
-    return (this.siteAt(i, j) ?? this.place.base).surface(i, j);
+    return (this.siteAt(i, j) ?? this.sharedAt(i, j) ?? this.place.base).surface(i, j);
   }
 
   revision(tx: number, tz: number): number {
-    return this.pits.reduce((sum, { site }) => sum + site.revision(tx, tz), this.place.base.revision(tx, tz));
+    return this.pits.reduce((sum, { site }) => sum + site.revision(tx, tz), (this.shared ?? this.place.base).revision(tx, tz));
   }
 
-  /** Kommen die Höhen dieser Kachel aus einer Grube? Gilt ab dem Öffnen, auch bei Fassung 0. */
+  /** Kommen die Höhen dieser Kachel aus einer Grube oder dem gemeinsamen Berg? Gilt ab dem Öffnen, auch bei Fassung 0. */
   covers(tx: number, tz: number): boolean {
-    return this.siteAt(tx * TILE_CELLS, tz * TILE_CELLS) !== null;
+    return (this.siteAt(tx * TILE_CELLS, tz * TILE_CELLS) ?? this.sharedAt(tx * TILE_CELLS, tz * TILE_CELLS)) !== null;
   }
 
   /** Einmal je Bild; `dt` in Sekunden. */
   step(dt: number, input: WorkInput): Deed[] {
-    const deeds: Deed[] = [];
+    const deeds = this.arrived;
+    this.arrived = [];
     this.rest = Math.min(MAX_TICKS, this.rest + Math.max(0, dt) * TICKS_PER_SECOND);
     const held = input.dig || input.dump !== null;
     if (!held) {
@@ -328,6 +374,7 @@ export class DigWork implements LiveField {
     if (digs && input.tree) return this.chop(input.tree, feet, tell, deeds);
     if (!aim || !inReach(feet, aim)) return refuse('far');
     if (!digs && dump === 'sapling') return this.plant(aim, tell, deeds);
+    if (this.shared && this.atShared(aim)) return digs ? this.digShared(this.shared, aim, tell) : refuse('shared');
     const have = typeof dump !== 'number' ? 0 : amountOf(this.bagNow.materials, dump);
     if (digs && freeUnits(this.bagNow) === 0) return tell({ kind: 'bagFull' });
     if (!digs && have === 0) return refuse('empty');
@@ -349,6 +396,35 @@ export class DigWork implements LiveField {
       const wares = Math.abs(wholeWares(this.bagNow, material) - wholeWares(before, material));
       deeds.push({ kind: digs ? 'dug' : 'dumped', i, j, material, units: n, wares });
     }
+  }
+
+  private atShared({ x, z }: Spot): boolean {
+    const { i, j } = nearestPoint(x, z);
+    return this.sharedAt(i, j) !== null;
+  }
+
+  /** Gräbt am höchsten der fünf Punkte, an dem noch etwas liegt. In den Beutel kommt es erst mit der Antwort (`credit`). */
+  private digShared(shared: SharedPit, aim: Spot, tell: (deed: Deed) => void): void {
+    if (shared.waiting) {
+      // Gleich im nächsten Takt wieder, sonst kostete jede Antwort einen ganzen Stich.
+      this.strokeAt = this.tick + 1;
+      return;
+    }
+    const room = freeUnits(this.bagNow);
+    if (room === 0) return tell({ kind: 'bagFull' });
+    const centre = nearestPoint(aim.x, aim.z);
+    let best: { i: number; j: number } | null = null;
+    let refusal: Refusal = 'floor';
+    for (const [di, dj] of AROUND) {
+      const [i, j] = [centre.i + di, centre.j + dj];
+      if (shared.above(i, j) <= 0) continue;
+      const top = shared.top(i, j);
+      if (this.gearNow.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose) refusal = 'hard';
+      else if (!best || shared.cm(i, j) > shared.cm(best.i, best.j)) best = { i, j };
+    }
+    if (!best) return tell({ kind: 'refused', reason: refusal });
+    if (shared.dig({ ...best, power: TOOL_POWER.hoe[this.gearNow.tools.hoe], room })) this.sent = best;
+    else tell({ kind: 'refused', reason: 'offline' });
   }
 
   private chop({ i, j }: { i: number; j: number }, feet: Spot, tell: (deed: Deed) => void, deeds: Deed[]): void {
@@ -441,6 +517,10 @@ export class DigWork implements LiveField {
   private changed(entry: { changes: number }): void {
     entry.changes++;
     this.count++;
+  }
+
+  private sharedAt(i: number, j: number): SharedPit | null {
+    return this.shared?.covers(Math.floor(i / TILE_CELLS), Math.floor(j / TILE_CELLS)) ? this.shared : null;
   }
 
   private siteAt(i: number, j: number): DigSite | null {
