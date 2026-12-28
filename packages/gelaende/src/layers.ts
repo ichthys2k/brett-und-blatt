@@ -75,7 +75,8 @@ export function editable(r: Region, i: number, j: number): boolean {
   return i > r.tx * TILE_CELLS && i < (r.tx + r.tw) * TILE_CELLS - 1 && j > r.tz * TILE_CELLS && j < (r.tz + r.th) * TILE_CELLS - 1;
 }
 
-const overlap = (a: Region, b: Region): boolean => a.tx < b.tx + b.tw && b.tx < a.tx + a.tw && a.tz < b.tz + b.th && b.tz < a.tz + a.th;
+/** Haben zwei Gebiete eine Kachel gemeinsam? */
+export const overlap = (a: Region, b: Region): boolean => a.tx < b.tx + b.tw && b.tx < a.tx + a.tw && a.tz < b.tz + b.th && b.tz < a.tz + a.th;
 
 export type RegionRefusal = 'shape' | 'owner' | 'size' | 'id' | 'shared' | 'overlap';
 
