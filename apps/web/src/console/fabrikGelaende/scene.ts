@@ -13,14 +13,14 @@ import { hausGeometrie, warenfarbe } from '../echazwerk/haeuser';
 import { STAU, STUECK, type Bau, type Lauf, type Puls } from '../echazwerk/protokoll';
 import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
 import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
-import { CORNER, REGION, SIDE, type Hill, type Trouble } from './hill';
+import { HANG, TAL, type Hill, type Trouble } from './hill';
+import type { Works } from './works';
 
 const SEED = seedNumber(WELT_SEED);
 /** So weit reicht die Landschaft rund um das Gebiet (Meter). */
 export const VIEW = 380;
 const FINE = 90;
 const MAX_GOODS = 3000;
-const COLUMNS = Math.ceil(SIDE / STUECK);
 
 const COLORS = Array.from({ length: 128 }, (_, ware) => new Color(warenfarbe(ware)));
 
@@ -80,10 +80,11 @@ function groundMaterial(grid: { value: number }, textures?: GroundTextures): Mes
         }
         float ruled(float v, float width) { float w = fwidth(v); return (1.0 - smoothstep(width * w, (width + 1.0) * w, abs(fract(v - 0.5) - 0.5))) * clamp(1.6 - w * 5.0, 0.0, 1.0); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 spot = vSpot.xz - vec2(${CORNER.x.toFixed(1)}, ${CORNER.z.toFixed(1)});
-        diffuseColor.rgb *= 0.86 + 0.2 * spotNoise(spot * 0.35) + 0.12 * spotNoise(spot * 1.9);
+        diffuseColor.rgb *= 0.86 + 0.2 * spotNoise(vSpot.xz * 0.35) + 0.12 * spotNoise(vSpot.xz * 1.9);
         diffuseColor.rgb *= 1.0 - 0.16 * ruled(vSpot.y, 0.4) - 0.2 * ruled(vSpot.y / 5.0, 0.9);
-        if (spot.x > -0.02 && spot.y > -0.02 && spot.x < ${SIDE.toFixed(1)} && spot.y < ${SIDE.toFixed(1)}) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.75), uGrid * 0.22 * max(ruled(spot.x, 0.2), ruled(spot.y, 0.2)));`);
+        vec2 spot;
+        ${[HANG, TAL].map(({ corner, side }) => `spot = vSpot.xz - vec2(${corner.x.toFixed(1)}, ${corner.z.toFixed(1)});
+        if (spot.x > -0.02 && spot.y > -0.02 && spot.x < ${side.toFixed(1)} && spot.y < ${side.toFixed(1)}) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.75), uGrid * 0.22 * max(ruled(spot.x, 0.2), ruled(spot.y, 0.2)));`).join('\n        ')}`);
   };
   return material;
 }
@@ -172,7 +173,118 @@ const SIGNS: Record<Trouble, { shape: 0 | 1; color: string }> = {
   starved: { shape: 1, color: '#f5b81f' },
 };
 
-export class HillScene {
+/** Ein Stück Linie am Boden: Punkte in Metern der Welt. */
+export interface Course {
+  points: readonly { x: number; z: number }[];
+  ware: number;
+}
+
+const MAX_DASHES = 900;
+
+/** Die Landschaft um beide Plätze samt Gegrabenem, darauf der Verlauf der Linien. */
+export class GroundScene {
+  readonly root = new Group();
+  private readonly trash: { dispose(): void }[] = [];
+  private readonly ground: GroundTile[] = [];
+  private readonly relief;
+  private readonly grid = { value: 0 };
+  private readonly dashes: InstancedMesh;
+
+  constructor(private readonly works: Works, welt: Welt, private readonly textures?: GroundTextures) {
+    const source = new TerrainSource();
+    source.set(works.field);
+    this.relief = withTerrain(welt.relief, source);
+    this.buildGround(welt);
+    // Ein flacher Pfeil nach +x, damit man die Richtung der Fahrt sieht.
+    const arrow = new ConeGeometry(0.55, 1.4, 3).rotateZ(-Math.PI / 2).scale(1, 0.3, 1);
+    this.dashes = this.keep(new InstancedMesh(this.keep(arrow), this.keep(new MeshBasicMaterial()), MAX_DASHES));
+    this.dashes.frustumCulled = false;
+    this.dashes.count = 0;
+    this.dashes.setColorAt(0, COLORS[0]!);
+    this.root.add(this.dashes);
+  }
+
+  private keep<T extends { dispose(): void }>(thing: T): T {
+    this.trash.push(thing);
+    return thing;
+  }
+
+  // ---------------------------------------------------------------- Boden
+
+  private buildGround(welt: Welt): void {
+    const stuff = this.keep(groundMaterial(this.grid, this.textures));
+    const [x0, z0, x1, z1] = [HANG.region.tx * KACHEL, HANG.region.tz * KACHEL, (TAL.region.tx + TAL.region.tw) * KACHEL, (TAL.region.tz + TAL.region.th) * KACHEL];
+    for (let cx = Math.floor((x0 - VIEW) / KACHEL); cx * KACHEL < x1 + VIEW; cx++) for (let cz = Math.floor((z0 - VIEW) / KACHEL); cz * KACHEL < z1 + VIEW; cz++) {
+      const [mx, mz] = [(cx + 0.5) * KACHEL, (cz + 0.5) * KACHEL];
+      const away = Math.hypot(Math.max(x0 - mx, 0, mx - x1), Math.max(z0 - mz, 0, mz - z1));
+      if (away > VIEW) continue;
+      const inside = this.works.field.covers(cx, cz);
+      // Zwischen den Plätzen feiner, sonst verschwänden die Linien im groben Boden.
+      const between = cx * KACHEL >= x0 && cx * KACHEL < x1 && cz * KACHEL >= z0 && cz * KACHEL < z1;
+      const net = baueKachel(this.relief, SEED, cx, cz, inside || between ? 2 : away < FINE ? 8 : 16);
+      const geometry = this.keep(netGeometry(net));
+      if (this.textures) geometry.setAttribute('aGround', new BufferAttribute(inside ? this.weights(net) : new Float32Array((net.positions.length / 3) * 2), 2));
+      this.root.add(new Mesh(geometry, stuff));
+      if (inside) this.ground.push({ tx: cx, tz: cz, net, geometry, base: baueKachel(welt.relief, SEED, cx, cz, 2), drawn: this.works.field.revision(cx, cz) });
+    }
+  }
+
+  private weights(net: KachelNetz): Float32Array {
+    return groundWeights(net.positions, (i, j) => this.works.field.surface(i, j));
+  }
+
+  /** Zeigt das Raster der Baufelder, solange ein Werkzeug in der Hand ist. */
+  showGrid(on: boolean): void {
+    this.grid.value = on ? 1 : 0;
+  }
+
+  /** Zieht höchstens eine geänderte Kachel je Bild nach. */
+  update(): void {
+    for (const tile of this.ground) {
+      const now = this.works.field.revision(tile.tx, tile.tz);
+      if (now === tile.drawn) continue;
+      tile.drawn = now;
+      zieheAbbauNach(tile.net, tile.base, this.relief, tile.tx, tile.tz, 2);
+      for (const name of ['position', 'normal', 'color']) tile.geometry.getAttribute(name).needsUpdate = true;
+      if (this.textures) {
+        const ground = tile.geometry.getAttribute('aGround') as BufferAttribute;
+        ground.array.set(this.weights(tile.net));
+        ground.needsUpdate = true;
+      }
+      return;
+    }
+  }
+
+  /** Die Linien als Kette kleiner Pfeile in der Farbe ihrer Ware. Mehrere liegen nebeneinander. */
+  setLines(courses: readonly Course[]): void {
+    const { dashes, works } = this;
+    const [m, turn, at, size] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3(1, 1, 1)];
+    const up = new Vector3(0, 1, 0);
+    let n = 0;
+    courses.forEach(({ points, ware }, line) => {
+      const side = (line % 4) * 1.1;
+      // An den Enden stehen die Lager, dort bleibt ein Stück frei.
+      for (let i = 2; i < points.length - 1 && n < MAX_DASHES; i++) {
+        const [a, b] = [points[i - 1]!, points[i]!];
+        const angle = Math.atan2(-(b.z - a.z), b.x - a.x);
+        const [x, z] = [(a.x + b.x) / 2 + Math.sin(angle) * side, (a.z + b.z) / 2 + Math.cos(angle) * side];
+        dashes.setMatrixAt(n, m.compose(at.set(x, works.heightAt(x, z) + 0.45, z), turn.setFromAxisAngle(up, angle), size));
+        dashes.setColorAt(n++, COLORS[ware]!);
+      }
+    });
+    dashes.count = n;
+    dashes.visible = n > 0;
+    dashes.instanceMatrix.needsUpdate = true;
+    dashes.instanceColor!.needsUpdate = true;
+  }
+
+  dispose(): void {
+    for (const thing of this.trash) thing.dispose();
+  }
+}
+
+/** Was auf einem Bauplatz steht und fährt. */
+export class AreaScene {
   readonly root = new Group();
   /** Stücke, deren Waren einzeln zu sehen sind. */
   near: ReadonlySet<number> = new Set();
@@ -181,10 +293,9 @@ export class HillScene {
   private readonly trash: { dispose(): void }[] = [];
   /** Baufläche: Ursprung ist ihre Ecke, die Höhen sind die der Welt. */
   private readonly plot = new Group();
-  private readonly ground: GroundTile[] = [];
-  private readonly relief;
   private readonly clock = { value: 0 };
-  private readonly grid = { value: 0 };
+  private readonly side: number;
+  private readonly columns: number;
   private readonly beltStuff = this.keep(beltMaterial(this.clock));
   private readonly houseStuff = this.keep(new MeshLambertMaterial({ vertexColors: true }));
   private belts: BeltSet[] = [];
@@ -206,12 +317,10 @@ export class HillScene {
   private readonly sphere = new Sphere(new Vector3(), (STUECK * Math.SQRT2) / 2 + 4);
   private readonly at: [number, number, number] = [0, 0, 0];
 
-  constructor(private readonly hill: Hill, welt: Welt, models: Models, private readonly textures?: GroundTextures) {
-    const source = new TerrainSource();
-    source.set(hill.field);
-    this.relief = withTerrain(welt.relief, source);
-    this.buildGround(welt);
-    this.plot.position.set(CORNER.x, 0, CORNER.z);
+  constructor(private readonly hill: Hill, models: Models, textures?: GroundTextures) {
+    this.side = hill.area.side;
+    this.columns = Math.ceil(this.side / STUECK);
+    this.plot.position.set(hill.area.corner.x, 0, hill.area.corner.z);
     this.root.add(this.plot);
 
     this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial(textures ? { map: textures.schotter } : { color: '#b9ad93' })), 600);
@@ -242,50 +351,6 @@ export class HillScene {
     return mesh;
   }
 
-  // ---------------------------------------------------------------- Boden
-
-  private buildGround(welt: Welt): void {
-    const stuff = this.keep(groundMaterial(this.grid, this.textures));
-    const [x0, z0, x1, z1] = [REGION.tx * KACHEL, REGION.tz * KACHEL, (REGION.tx + REGION.tw) * KACHEL, (REGION.tz + REGION.th) * KACHEL];
-    for (let cx = Math.floor((x0 - VIEW) / KACHEL); cx * KACHEL < x1 + VIEW; cx++) for (let cz = Math.floor((z0 - VIEW) / KACHEL); cz * KACHEL < z1 + VIEW; cz++) {
-      const [mx, mz] = [(cx + 0.5) * KACHEL, (cz + 0.5) * KACHEL];
-      const away = Math.hypot(Math.max(x0 - mx, 0, mx - x1), Math.max(z0 - mz, 0, mz - z1));
-      if (away > VIEW) continue;
-      const inside = this.hill.field.covers(cx, cz);
-      const net = baueKachel(this.relief, SEED, cx, cz, inside ? 2 : away < FINE ? 8 : 16);
-      const geometry = this.keep(netGeometry(net));
-      if (this.textures) geometry.setAttribute('aGround', new BufferAttribute(inside ? this.weights(net) : new Float32Array((net.positions.length / 3) * 2), 2));
-      this.root.add(new Mesh(geometry, stuff));
-      if (inside) this.ground.push({ tx: cx, tz: cz, net, geometry, base: baueKachel(welt.relief, SEED, cx, cz, 2), drawn: this.hill.dig.revision(cx, cz) });
-    }
-  }
-
-  private weights(net: KachelNetz): Float32Array {
-    return groundWeights(net.positions, (i, j) => this.hill.field.surface(i, j));
-  }
-
-  /** Zeigt das Raster der Baufelder, solange ein Werkzeug in der Hand ist. */
-  showGrid(on: boolean): void {
-    this.grid.value = on ? 1 : 0;
-  }
-
-  /** Zieht höchstens eine geänderte Kachel je Bild nach. */
-  private updateGround(): void {
-    for (const tile of this.ground) {
-      const now = this.hill.dig.revision(tile.tx, tile.tz);
-      if (now === tile.drawn) continue;
-      tile.drawn = now;
-      zieheAbbauNach(tile.net, tile.base, this.relief, tile.tx, tile.tz, 2);
-      for (const name of ['position', 'normal', 'color']) tile.geometry.getAttribute(name).needsUpdate = true;
-      if (this.textures) {
-        const ground = tile.geometry.getAttribute('aGround') as BufferAttribute;
-        ground.array.set(this.weights(tile.net));
-        ground.needsUpdate = true;
-      }
-      return;
-    }
-  }
-
   // ---------------------------------------------------------------- Bau
 
   setBuild(bau: Bau): void {
@@ -293,7 +358,7 @@ export class HillScene {
     this.bau = bau;
     this.pulse = null;
     const { site } = this.hill;
-    const chunkOf = (cell: number): number => Math.floor(Math.floor(cell / SIDE) / STUECK) * COLUMNS + Math.floor((cell % SIDE) / STUECK);
+    const chunkOf = (cell: number): number => Math.floor(Math.floor(cell / this.side) / STUECK) * this.columns + Math.floor((cell % this.side) / STUECK);
     this.ramps = bau.straenge.map((s) => rampsOf(site, s, bau.spuren));
     this.tiles = [];
     bau.straenge.forEach((s, strand) => {
@@ -305,7 +370,7 @@ export class HillScene {
         const r = this.ramps[strand]!;
         this.tiles.push({
           chunk: chunkOf(cell), strand, bend: bendOf(into, out), ramp: [r[i * 3]!, r[i * 3 + 1]!, r[i * 3 + 2]!], speed: laneTier(value) === 2 ? 0.2 : 0.1,
-          matrix: new Matrix4().makeRotationY((-out * Math.PI) / 2).setPosition((cell % SIDE) + 0.5, 0, Math.floor(cell / SIDE) + 0.5),
+          matrix: new Matrix4().makeRotationY((-out * Math.PI) / 2).setPosition((cell % this.side) + 0.5, 0, Math.floor(cell / this.side) + 0.5),
         });
         into = out;
       });
@@ -317,7 +382,7 @@ export class HillScene {
     this.belts = [true, false].flatMap((near) => ([-1, 0, 1] as const).map((bend) => new BeltSet(bend, near, this.beltStuff, Math.max(1, this.tiles.filter((t) => t.bend === bend).length))));
     this.plot.add(...this.belts.map((b) => b.mesh));
     this.buildHouses(bau, chunkOf);
-    this.levels = new Array<Stufe | null>(COLUMNS * COLUMNS).fill(null);
+    this.levels = new Array<Stufe | null>(this.columns * this.columns).fill(null);
   }
 
   private buildHouses(bau: Bau, chunkOf: (cell: number) => number): void {
@@ -342,7 +407,7 @@ export class HillScene {
     }
     for (const b of bau.gebaeude) {
       const type = BUILDINGS[b.type]!;
-      const [x, z] = [(b.at % SIDE) + type.width / 2, Math.floor(b.at / SIDE) + type.height / 2];
+      const [x, z] = [(b.at % this.side) + type.width / 2, Math.floor(b.at / this.side) + type.height / 2];
       const y = levelOf(this.hill.site, b.at, type) / 100 + 0.06;
       this.bases.setMatrixAt(this.bases.count++, this.matrix.makeScale(type.width - 0.02, 1, type.height - 0.02).setPosition(x, y, z));
       if (b.type === BUILDING.quarry) this.placeQuarry(b.at, x, y, z);
@@ -360,7 +425,7 @@ export class HillScene {
     const { area } = this.hill.site.deposits.get(1)!;
     let [px, pz, n] = [0, 0, 0];
     for (const cell of area) {
-      const [dx, dz] = [(cell % SIDE) + 0.5 - x, Math.floor(cell / SIDE) + 0.5 - z];
+      const [dx, dz] = [(cell % this.side) + 0.5 - x, Math.floor(cell / this.side) + 0.5 - z];
       if (Math.hypot(dx, dz) > 6) continue;
       [px, pz, n] = [px + dx, pz + dz, n + 1];
     }
@@ -378,7 +443,6 @@ export class HillScene {
 
   /** Einmal je Bild. `tick` mit Nachkommastellen, `still` hält die Muster an. */
   show(camera: PerspectiveCamera, pixels: number, tick: number, run: Lauf | null, pulse: Puls | null, most: number, still: boolean): void {
-    this.updateGround();
     if (!this.bau) return;
     // Beide Bandarten wiederholen sich nach 10 Takten; so bleibt die Zahl im Shader klein.
     this.clock.value = still ? 0 : tick % 10;
@@ -398,9 +462,9 @@ export class HillScene {
     const shown: number[] = [];
     let changed = false;
     this.levels.forEach((before, i) => {
-      const [x, z] = [((i % COLUMNS) + 0.5) * STUECK, (Math.floor(i / COLUMNS) + 0.5) * STUECK];
-      const cell = Math.min(SIDE - 1, Math.floor(z)) * SIDE + Math.min(SIDE - 1, Math.floor(x));
-      this.sphere.center.set(CORNER.x + x, (this.hill.site.heights?.[cell] ?? 0) / 100, CORNER.z + z);
+      const [x, z] = [((i % this.columns) + 0.5) * STUECK, (Math.floor(i / this.columns) + 0.5) * STUECK];
+      const cell = Math.min(this.side - 1, Math.floor(z)) * this.side + Math.min(this.side - 1, Math.floor(x));
+      this.sphere.center.set(this.hill.area.corner.x + x, (this.hill.site.heights?.[cell] ?? 0) / 100, this.hill.area.corner.z + z);
       const away = Math.hypot(
         Math.max(0, Math.abs(camera.position.x - this.sphere.center.x) - STUECK / 2), camera.position.y - this.sphere.center.y,
         Math.max(0, Math.abs(camera.position.z - this.sphere.center.z) - STUECK / 2),
@@ -455,7 +519,7 @@ export class HillScene {
       const { shape, color } = SIGNS[trouble];
       const mesh = this.signs[shape]!;
       const top = b.type.id === BUILDING.quarry ? 3.6 : 3;
-      mesh.setMatrixAt(mesh.count, this.matrix.makeTranslation((b.at % SIDE) + b.type.width / 2, levelOf(this.hill.site, b.at, b.type) / 100 + top, Math.floor(b.at / SIDE) + b.type.height / 2));
+      mesh.setMatrixAt(mesh.count, this.matrix.makeTranslation((b.at % this.side) + b.type.width / 2, levelOf(this.hill.site, b.at, b.type) / 100 + top, Math.floor(b.at / this.side) + b.type.height / 2));
       mesh.setColorAt(mesh.count++, new Color(color));
     }
     for (const mesh of this.signs) {
@@ -481,9 +545,9 @@ export class HillScene {
         for (let j = 0; j < count && n < limit; j++) {
           const value = zeilen[i + j]!;
           const way = wegDerWare(s.spuren.length, s.taktJeFeld, j, Math.floor(value / 256) + since, left);
-          punktAufStrang(s, bau.spuren, SIDE, way, at);
+          punktAufStrang(s, bau.spuren, this.side, way, at);
           // Ein langer Strang reicht in Stücke hinein, die Punkte statt Waren zeigen.
-          if (!this.near.has(Math.floor(at[2] / STUECK) * COLUMNS + Math.floor(at[0] / STUECK))) continue;
+          if (!this.near.has(Math.floor(at[2] / STUECK) * this.columns + Math.floor(at[0] / STUECK))) continue;
           goods.setMatrixAt(n, matrix.makeTranslation(at[0], heightOn(this.ramps[strand]!, way), at[2]));
           goods.setColorAt(n, COLORS[value % 256]!);
           n++;

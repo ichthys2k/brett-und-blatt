@@ -239,7 +239,10 @@ export function wasEsTut(type: number, fold?: Fold | null): string {
   if (rezept) return rezept.inputs.length > 0 ? `${mengen(rezept.inputs)} → ${mengen(rezept.outputs)}` : `gibt ${WARES[rezept.outputs[0]![0]]!.name}`;
   if (kind === 'router') return key === 'merger' ? 'macht aus zwei Bahnen eine' : 'macht aus einer Bahn zwei';
   if (kind === 'sorter') return 'eine Ware fährt geradeaus, der Rest biegt ab';
-  if (kind === 'store') return 'bewahrt 100 Waren auf';
+  if (kind === 'store') {
+    const { capacity, reach } = BUILDINGS[type]!;
+    return `bewahrt ${capacity} Waren auf${reach === undefined ? '' : `, sein Träger hilft Werkstätten bis ${reach} Felder weit`}`;
+  }
   if (kind === 'wheel') return 'dreht sich im Mühlkanal und treibt die Wellen an';
   if (kind === 'shaft') return 'bringt die Kraft vom Rad zu den Werkstätten';
   return kind === 'yard' ? 'nimmt alles an, gibt eine Ware aus' : 'nimmt alles an und zählt';

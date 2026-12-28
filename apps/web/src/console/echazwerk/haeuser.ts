@@ -615,6 +615,33 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       if (nah) k.quader(0, 0.6, 0, 0.5, 0.07, 0.12, DUNKEL);
       return;
     }
+    case 'stack-yard':
+      // Offener Platz: flaches Bretterpodest, gestapelte Kisten und ein hoher Mast mit Wimpel.
+      k.quader(0, 0, 0, 1.92, 0.14, 1.92, HOLZ, '#c8a878');
+      k.quader(-0.4, 0.14, -0.35, 0.85, 0.5, 0.85, '#9b7148', '#c9a26a');
+      k.latte([0.72, 0.14, -0.72], [0.72, 2.05, -0.72], 0.1, DUNKEL);
+      k.platte([0.72, 2.05, -0.72], [0.02, 1.85, -0.72], [0.02, 1.83, -0.72], [0.72, 1.62, -0.72], '#e0662f');
+      if (stufe === 2) return;
+      k.quader(-0.4, 0.64, -0.35, 0.5, 0.42, 0.5, '#b98a57', '#dcb67c');
+      for (const x of [0.15, 0.55]) k.latte([x, 0.3, 0.05], [x, 0.3, 0.85], 0.3, '#8a5a2b');
+      k.latte([0.35, 0.56, 0.05], [0.35, 0.56, 0.85], 0.3, '#a9744a');
+      if (nah) for (const [x, z] of [[-0.62, 0.55], [-0.22, 0.66]] as const) k.rund(x, 0.14, z, 0.2, 0.16, 0.36, 8, '#9b7148', DUNKEL);
+      return;
+    case 'warehouse':
+      // Hohes Haus mit steilem Dach und Kranbalken über dem Tor.
+      k.quader(0, 0, -0.12, 1.8, 1.45, 1.55, PUTZ);
+      k.dach(0, 1.45, -0.12, 1.95, 0.95, 1.75, '#8f3b2a', PUTZ);
+      k.latte([0, 1.72, 0.4], [0, 1.72, 1.12], 0.14, DUNKEL);
+      k.quader(0, 0.72, 1.02, 0.36, 0.34, 0.36, HOLZ, '#c9a26a');
+      if (stufe === 2) return;
+      k.latte([0, 1.06, 1.02], [0, 1.72, 1.02], 0.04, DUNKEL);
+      k.quader(0, 0, 0.66, 0.78, 0.82, 0.06, DUNKEL);
+      for (const x of [-0.62, 0.62]) k.quader(x, 0.72, 0.66, 0.26, 0.34, 0.05, '#35618f');
+      if (nah) {
+        for (const y of [0.52, 1.02]) k.quader(0, y, -0.12, 1.84, 0.08, 1.59, HOLZ);
+        k.quader(-0.7, 0, 0.82, 0.34, 0.34, 0.34, HOLZ, '#c9a26a');
+      }
+      return;
     case 'store':
       k.quader(0, 0, 0, 1.75, 0.8, 1.6, HOLZ);
       k.dach(0, 0.8, 0, 1.95, 0.6, 1.85, '#6b5a45', HOLZ);
