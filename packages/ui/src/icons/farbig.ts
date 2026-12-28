@@ -62,6 +62,7 @@ export const ITEM_ICONS = {
   // Werkzeuge
   hammer: 'Hammer',
   spitzhacke: 'Spitzhacke',
+  axt: 'Axt',
   schaufel: 'Schaufel',
   saege: 'Säge',
   giesskanne: 'Gießkanne',
