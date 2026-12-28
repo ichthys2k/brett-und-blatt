@@ -1,0 +1,548 @@
+{
+  "beschreibung": "Von Cornelius am 28.12.2026 gewählte Modelle, Böden und Klänge für die Etappen D1 bis D4.",
+  "auswahlseite": "https://claude.ai/artifact/U6pxW6zgyaGpBT8QGwbgr9",
+  "quellen": {
+    "kenney": "https://kenney.nl (CC0-1.0); Dateien im Repo brett-und-blatt-kenney, Manifest packages/kenney3d/src/kits.json",
+    "eigeneModelle": "CC BY-SA 4.0, erzeugt mit node scripts/3d/fabrik-modelle.mjs (Brett & Blatt, 28.12.2026)",
+    "neueBoeden": "CC BY-SA 4.0, FLUX.1 [schnell] über Cloudflare Workers AI (28.12.2026); Lehm und Gras nachbearbeitet (Kanten); Originale 320 px im Repo brett-und-blatt-grafik",
+    "klaenge": "Dateien in brett-und-blatt-klaenge/effekte/ (privat). Einträge mit imKatalog=false trägt die Etappe in packages/ui/src/audio/catalog.json ein."
+  },
+  "modelle": [
+    {
+      "etappen": [
+        "D1",
+        "D2"
+      ],
+      "name": "werkzeug-grund",
+      "modelle": [
+        {
+          "kit": "survival-kit",
+          "modell": "tool-shovel"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "tool-axe"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "tool-pickaxe"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "tool-hammer"
+        }
+      ],
+      "hinweis": "Holz- und Steinstufe: beim Einbau umfärben."
+    },
+    {
+      "etappen": [
+        "D2",
+        "D3"
+      ],
+      "name": "werkzeug-eisen",
+      "modelle": [
+        {
+          "kit": "survival-kit",
+          "modell": "tool-shovel-upgraded"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "tool-axe-upgraded"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "tool-pickaxe-upgraded"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "tool-hammer-upgraded"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D1"
+      ],
+      "name": "beutel",
+      "modelle": [
+        {
+          "datei": "packages/fabrik/assets/modelle/kiepe.glb"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D2"
+      ],
+      "name": "baeume",
+      "modelle": [
+        {
+          "kit": "fantasy-town-kit",
+          "modell": "tree"
+        },
+        {
+          "kit": "fantasy-town-kit",
+          "modell": "tree-high"
+        },
+        {
+          "kit": "fantasy-town-kit",
+          "modell": "tree-high-round"
+        },
+        {
+          "kit": "fantasy-town-kit",
+          "modell": "tree-crooked"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D2"
+      ],
+      "name": "baum-gefaellt",
+      "modelle": [
+        {
+          "kit": "castle-kit",
+          "modell": "tree-trunk"
+        },
+        {
+          "kit": "castle-kit",
+          "modell": "tree-log"
+        }
+      ],
+      "hinweis": "Ergänzt: Die gewählten Bäume haben keinen Stumpf und keinen Stamm."
+    },
+    {
+      "etappen": [
+        "D1",
+        "D2"
+      ],
+      "name": "rohstoffhaufen",
+      "modelle": [
+        {
+          "kit": "survival-kit",
+          "modell": "resource-wood"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "resource-planks"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "resource-stone"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "resource-stone-large"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D3"
+      ],
+      "name": "werkbank",
+      "modelle": [
+        {
+          "kit": "survival-kit",
+          "modell": "workbench"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D3"
+      ],
+      "name": "ofen",
+      "modelle": [
+        {
+          "datei": "packages/fabrik/assets/modelle/lehmofen.glb"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D3"
+      ],
+      "name": "erzader",
+      "modelle": [
+        {
+          "datei": "packages/fabrik/assets/modelle/erzader-bohnerz.glb"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "name": "steinbruch",
+      "modelle": [
+        {
+          "datei": "packages/fabrik/assets/modelle/tretradkran.glb"
+        },
+        {
+          "datei": "packages/fabrik/assets/modelle/holztrichter.glb"
+        },
+        {
+          "kit": "survival-kit",
+          "modell": "resource-stone-large"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "name": "bagger-tretradkran",
+      "modelle": [
+        {
+          "datei": "packages/fabrik/assets/modelle/tretradkran.glb"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "name": "bagger-ochsenschuerfe",
+      "modelle": [
+        {
+          "datei": "packages/fabrik/assets/modelle/ochsenschuerfe.glb"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "name": "foerderband",
+      "modelle": [
+        {
+          "datei": "packages/fabrik/assets/modelle/lederband.glb"
+        }
+      ]
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "name": "wasserrad",
+      "modelle": [
+        {
+          "kit": "fantasy-town-kit",
+          "modell": "wheel"
+        }
+      ],
+      "hinweis": "Das gezeigte „Kenney-Mühlrad“."
+    }
+  ],
+  "boeden": [
+    {
+      "etappen": [
+        "D1",
+        "D3",
+        "D4"
+      ],
+      "material": "lehm",
+      "datei": "packages/fabrik/assets/boeden/lehm.webp",
+      "herkunft": "eigen",
+      "lizenz": "CC-BY-SA-4.0",
+      "variante": 1
+    },
+    {
+      "etappen": [
+        "D1",
+        "D3",
+        "D4"
+      ],
+      "material": "gras",
+      "datei": "packages/fabrik/assets/boeden/gras.webp",
+      "herkunft": "eigen",
+      "lizenz": "CC-BY-SA-4.0",
+      "variante": 1
+    },
+    {
+      "etappen": [
+        "D1",
+        "D3",
+        "D4"
+      ],
+      "material": "kalk",
+      "datei": "packages/fabrik/assets/boeden/kalk.webp",
+      "herkunft": "eigen",
+      "lizenz": "CC-BY-SA-4.0",
+      "variante": 3
+    },
+    {
+      "etappen": [
+        "D1",
+        "D3",
+        "D4"
+      ],
+      "material": "schotter",
+      "datei": "packages/fabrik/assets/boeden/schotter.webp",
+      "herkunft": "eigen",
+      "lizenz": "CC-BY-SA-4.0",
+      "variante": 3
+    },
+    {
+      "etappen": [
+        "D1",
+        "D3",
+        "D4"
+      ],
+      "material": "bohnerz",
+      "datei": "packages/fabrik/assets/boeden/bohnerz.webp",
+      "herkunft": "eigen",
+      "lizenz": "CC-BY-SA-4.0",
+      "variante": 2
+    },
+    {
+      "etappen": [
+        "D1",
+        "D3",
+        "D4"
+      ],
+      "material": "abraum",
+      "datei": "packages/fabrik/assets/boeden/abraum.webp",
+      "herkunft": "eigen",
+      "lizenz": "CC-BY-SA-4.0",
+      "variante": 2
+    },
+    {
+      "etappen": [
+        "D1"
+      ],
+      "material": "erde",
+      "datei": "packages/welt3d/src/voxel/kacheln/erde.webp",
+      "herkunft": "vorhanden",
+      "lizenz": "CC-BY-SA-4.0"
+    },
+    {
+      "etappen": [
+        "D1"
+      ],
+      "material": "stein",
+      "datei": "packages/welt3d/src/voxel/kacheln/stein.webp",
+      "herkunft": "vorhanden",
+      "lizenz": "CC-BY-SA-4.0"
+    },
+    {
+      "etappen": [
+        "D1"
+      ],
+      "material": "sand",
+      "datei": "packages/welt3d/src/voxel/kacheln/sand.webp",
+      "herkunft": "vorhanden",
+      "lizenz": "CC-BY-SA-4.0"
+    }
+  ],
+  "klaenge": [
+    {
+      "etappen": [
+        "D1"
+      ],
+      "anlass": "graben",
+      "name": "aufbau-graben",
+      "katalog": {
+        "file": "aufbau_graben.mp3",
+        "end": 1.04,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D1"
+      ],
+      "anlass": "geröll rutscht",
+      "name": "aufbau-rutschen",
+      "katalog": {
+        "file": "aufbau_rutschen.mp3",
+        "end": 2.04,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D1"
+      ],
+      "anlass": "brocken einsammeln",
+      "name": "kenney-aufprall-weich",
+      "katalog": {
+        "file": "kenney_aufprall_weich.mp3",
+        "gain": 0.85
+      },
+      "herkunft": "Kenney CC0",
+      "imKatalog": true
+    },
+    {
+      "etappen": [
+        "D1"
+      ],
+      "anlass": "beutel voll",
+      "name": "kenney-hud-geht-nicht",
+      "katalog": {
+        "file": "kenney_hud_geht_nicht.mp3",
+        "gain": 0.6
+      },
+      "herkunft": "Kenney CC0",
+      "imKatalog": true
+    },
+    {
+      "etappen": [
+        "D2"
+      ],
+      "anlass": "axtschlag",
+      "name": "abbau-schlag-holz-a",
+      "katalog": {
+        "file": "abbau_schlag_holz_1.mp3",
+        "gain": 0.65
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": true
+    },
+    {
+      "etappen": [
+        "D2"
+      ],
+      "anlass": "baum fällt",
+      "name": "aufbau-baum",
+      "katalog": {
+        "file": "aufbau_baum.mp3",
+        "end": 2.51,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D2"
+      ],
+      "anlass": "baum pflanzen",
+      "name": "aufbau-pflanzen",
+      "katalog": {
+        "file": "leaves_rustling.mp3",
+        "end": 6,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D2"
+      ],
+      "anlass": "werkzeug fertig",
+      "name": "basteln-fertig",
+      "katalog": {
+        "file": "basteln_fertig.mp3",
+        "end": 1.5,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": true
+    },
+    {
+      "etappen": [
+        "D3"
+      ],
+      "anlass": "werkbank",
+      "name": "aufbau-werkbank",
+      "katalog": {
+        "file": "wood_impact.mp3",
+        "end": 1.04,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D3"
+      ],
+      "anlass": "ofen brennt",
+      "name": "aufbau-ofen",
+      "katalog": {
+        "file": "campfire_crackling.mp3",
+        "end": 2.04,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D3"
+      ],
+      "anlass": "erzader gefunden",
+      "name": "aufbau-erz",
+      "katalog": {
+        "file": "gem_collect.mp3",
+        "end": 2.04,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "anlass": "förderband (Schleife)",
+      "name": "aufbau-band",
+      "katalog": {
+        "file": "aufbau_band.mp3",
+        "end": 3.03,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "anlass": "wasserrad (Schleife)",
+      "name": "aufbau-wasserrad",
+      "katalog": {
+        "file": "aufbau_wasserrad.mp3",
+        "end": 4.05,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "anlass": "steinbruch",
+      "name": "aufbau-steinbruch",
+      "katalog": {
+        "file": "stone_grind.mp3",
+        "end": 1.04,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    },
+    {
+      "etappen": [
+        "D4"
+      ],
+      "anlass": "bagger",
+      "name": "aufbau-bagger",
+      "katalog": {
+        "file": "aufbau_bagger.mp3",
+        "end": 3.53,
+        "gain": 0.8
+      },
+      "herkunft": "ElevenLabs",
+      "imKatalog": false
+    }
+  ]
+}
