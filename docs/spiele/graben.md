@@ -43,6 +43,15 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 - **Boden und Beutel** ändern sich im selben Takt und werden in einem Vorgang gesichert.
 - **Quests:** `questDeeds` macht aus den Taten Namen wie `dug`, `dug:clay`, `felled:spruce`, `planted`, `crafted:stone-axe`, `built:oven` und `smelted:iron` für `worldEvent`. Angeschlossen sind sie noch nicht.
 
+## Sammelbuch
+
+Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in acht Abschnitten (Gesteine und Böden, Bäume, Kräuter, ferne Pflanzen, Orte, ferne Orte, Versuche am Boden, Versuche mit Holz). Daten und Fundregeln stehen in `packages/worlds/mutschelbach/src/aufbaubuch.ts`, geführt wird es von `ui/useAufbaubuch.ts`.
+
+- Ein Fund ist entweder eine Tat (`Deed`), ein Modell der Welt, neben dem man zu Fuß steht (5 m), oder ein Ort. Im Flug und auf Fahrten zählt nichts.
+- Offen steht da, wo man sucht; gefunden kommt ein Satz Wissen dazu.
+- Gemerkt werden nur Kennungen, je Gerät, unter `brett-und-blatt:sammelbuch` (Welt `aufbau`). „Neu anfangen“ lässt das Buch stehen.
+- Neue Taten (etwa Ofen und Erz) bekommen hier ihren Eintrag. Kennungen nie umbenennen, sonst ist der Fund weg.
+
 ## Anschluss an die offene Welt
 
 - Bühne und Physik lesen `DigWork` als Höhenfeld; `covers(tx, tz)` sagt, welche Kacheln aus einer Grube kommen, `revision` steigt bei Änderungen.
