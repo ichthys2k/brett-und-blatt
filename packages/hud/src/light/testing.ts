@@ -506,6 +506,7 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
               const result = placeWidgets(layoutFor(spec, probe.form), probe.width, probe.height, probe.safe, fontScale, {
                 widgets: spec.widgets,
                 hotbarSlots: slots,
+                hotbarWrap: spec.hotbars.some((h) => h.wrap),
                 touch: probe.touch,
                 prefs,
                 touchButtons,

@@ -57,6 +57,8 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
   const shown = Math.max(1, Math.min(slots.length, visible ?? hud.rects.hotbar?.slots ?? slots.length));
   const keys = showKeys ?? (hud.device === 'keyboard' || hud.device === 'mouse');
   const current = slots[selected];
+  // Umgebrochen (`Hotbar.wrap`): alle Plätze als Raster, nichts zu wischen.
+  const columns = !inWindow && visible === undefined ? hud.rects.hotbar?.columns : undefined;
   const shoulders = !inWindow && hud.form === 'tv' && hud.device === 'gamepad';
 
   // Gewählten Platz in den sichtbaren Bereich schieben (ohne die Seite zu rollen).
@@ -131,7 +133,7 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
           LB
         </kbd>
       )}
-      <div ref={track} className="hud-hotbar-track" style={{ '--hud-visible': shown } as CSSProperties} data-hud-visible={shown}>
+      <div ref={track} className={`hud-hotbar-track${columns ? ' hud-hotbar-wrap' : ''}`} style={{ '--hud-visible': shown, ...(columns ? { '--hud-columns': columns } : {}) } as CSSProperties} data-hud-visible={shown}>
         {slots.map((slot) => {
           const def = slot.item ? defOf(items, slot.item) : undefined;
           const speech = hideCounts && slot.kind === 'item' ? `Platz ${slot.index + 1}: ${slot.label}` : slot.speech;

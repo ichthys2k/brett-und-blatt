@@ -488,6 +488,22 @@ describe('Aufstellung (Abschnitt 2.7, placeWidgets)', () => {
     expect(lines).toBeLessThan(3);
   });
 
+  it('eine Leiste mit `wrap` bricht am Handy hochkant um und zeigt alle Plätze frei von den Daumenknöpfen', () => {
+    for (const [width, height] of [[390, 844], [360, 640]] as const) {
+      const widgets = ['hotbar', 'touchMove', 'touchActions'] as const;
+      const result = placeWidgets(layoutFor(undefined, 'phone-portrait'), width, height, {}, 1, { widgets: [...widgets], hotbarSlots: 9, hotbarWrap: true, touch: true });
+      const bar = result.rects.find((r) => r.widget === 'hotbar')!;
+      expect([bar.slots, bar.columns]).toEqual([9, 6]);
+      expect(bar.width).toBeLessThanOrEqual(width);
+      expect(layoutProblems(result, width, height, {}, [...widgets])).toEqual([]);
+    }
+    // Passt eine Reihe, oder steht das Handy quer, bleibt alles beim Alten.
+    for (const [form, width, height, slots] of [['phone-portrait', 390, 844, 5], ['phone-landscape', 844, 390, 9]] as const) {
+      const result = placeWidgets(layoutFor(undefined, form), width, height, {}, 1, { widgets: ['hotbar'], hotbarSlots: slots, hotbarWrap: true, touch: true });
+      expect(result.rects[0]!.columns).toBeUndefined();
+    }
+  });
+
   it('ohne Touch entfallen die Daumenzonen; zu kleine Fläche meldet fehlende Bausteine', () => {
     const desk = placeWidgets(layoutFor(undefined, 'desktop'), 1280, 800, {}, 1, { widgets: ['hotbar', 'touchMove'] });
     expect(desk.rects.map((r) => r.widget)).toEqual(['hotbar']);

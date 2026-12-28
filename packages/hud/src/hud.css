@@ -193,6 +193,14 @@
   display: none;
 }
 
+/* Umgebrochene Leiste am Handy hochkant: alle Plätze in zwei oder mehr Reihen. */
+.hud-hotbar-track.hud-hotbar-wrap {
+  display: grid;
+  grid-template-columns: repeat(var(--hud-columns), var(--hud-slot, 56px));
+  max-width: none;
+  overflow: visible;
+}
+
 .hud-slot {
   position: relative;
   display: grid;
