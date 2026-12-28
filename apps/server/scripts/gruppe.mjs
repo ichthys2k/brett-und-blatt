@@ -17,7 +17,7 @@ const { TILE_CELLS, freezeGround } = await vite.ssrLoadModule('/packages/gelaend
 await vite.close();
 
 const base = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:8787';
-const WORLD = { ground: 5, strata: 3 };
+const WORLD = { ground: 5, strata: 4 };
 let failed = 0;
 const check = (what, ok, extra = '') => {
   console.log(`${ok ? '✓' : '✗'} ${what}${ok ? '' : ` ${JSON.stringify(extra)}`}`);

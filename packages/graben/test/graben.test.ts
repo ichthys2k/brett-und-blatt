@@ -6,7 +6,7 @@ import { hudContractChecks } from '@brett-und-blatt/hud/light';
 import { amountOf, changeMaterial, changeSaplings, changeWare, createWorksite, loadWorksite, openGrove, openPit, saplingsOf, saveWorksite, setTool, cornersOf, type Station, type Worksite } from '@brett-und-blatt/werkort';
 import { WARE } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
-import {
+import { choiceAt, forestHotbar, slotOf, stepChoice,
   BAG_UNITS, BAG_WARES, DIG_HUD, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
   UPGRADES, nextSapling, tappedTree, openUpgrades, treeInWay, treeOnWay, upgradeBlocker, upgradeOf, upgradeState, waresOf,
   GUIDE_LINES, SMELT, centreOf, guideStep, nextGoal, secondsLeft, smelted,
@@ -494,4 +494,29 @@ it('holt ein zu weites Ziel in Reichweite', () => {
   expect(inReach(FEET, far)).toBe(true);
   expect(far.x - FEET.x).toBeCloseTo((REACH_M - 0.01) * 0.6);
   expect(withinReach(FEET, AIM)).toBe(AIM);
+});
+
+describe('Leiste mit fernen Stoffen', () => {
+  const bag = (...ids: number[]) => ({ materials: ids.map((id) => [id, UNITS_PER_WARE] as [number, number]), wares: [] });
+
+  it('zeigt den geteilten Platz erst, wenn man etwas davon trägt', () => {
+    expect(forestHotbar(bag(1, 4), 1).slots).toHaveLength(7);
+    expect(forestHotbar(bag(1, 9), 1).slots[7]).toEqual({ kind: 'item', item: 'salt' });
+    expect(choiceAt(7, true, bag(1), 1)).toBeNull();
+  });
+
+  it('wechselt dort bei jedem Wählen zum nächsten Stoff', () => {
+    const b = bag(7, 9);
+    expect(choiceAt(7, true, b, 1)).toBe(7);
+    expect(choiceAt(7, true, b, 7)).toBe(9);
+    expect(choiceAt(7, true, b, 9)).toBe(7);
+    expect([slotOf(9), slotOf('sapling'), slotOf(6)]).toEqual([7, 6, 5]);
+  });
+
+  it('läuft mit LB/RB einmal durch alles', () => {
+    const b = bag(8);
+    expect(stepChoice('sapling', 1, true, b)).toBe(8);
+    expect(stepChoice(8, 1, true, b)).toBe(1);
+    expect(stepChoice(1, -1, false, bag(1))).toBe(6);
+  });
 });

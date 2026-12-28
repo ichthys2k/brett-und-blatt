@@ -11,17 +11,22 @@ export interface Vehicle {
   name: string;
   /** Befahrbare Wege mit der Geschwindigkeit in der Ebene (cm je Sekunde). Fehlt eine Wegart, kommt es dort nicht durch. */
   speed: Readonly<Partial<Record<TrackKind, number>>>;
+  /** Geschwindigkeit quer über die Wiese; fehlt sie, braucht es einen Weg. */
+  meadow?: number;
   /** Bei dieser Steigung in Promille braucht es bergauf doppelt so lang; bergab bremst die halbe Strafe. */
   climb: number;
   /** Geschwindigkeit auf der Zahnstange (nur die Bahn). */
   rackSpeed?: number;
 }
 
-/** Startwerte, noch von niemandem erspielt. */
+/**
+ * Startwerte, noch von niemandem erspielt. Zu Fuß mit dem Esel: Wiese 5, Erdweg 10, Kalkschotter 20, Pflaster 30 km/h
+ * (139, 278, 556, 833 cm/s); Wagen und Kutschen brauchen einen befestigten Weg.
+ */
 export const VEHICLES: Readonly<Record<VehicleKind, Vehicle>> = {
-  donkey: { name: 'Esel', speed: { trail: 150, path: 200, road: 220 }, climb: 200 },
-  'ox-cart': { name: 'Ochsenwagen', speed: { path: 150, road: 200 }, climb: 60 },
-  coach: { name: 'Pferdekutsche', speed: { path: 300, road: 500 }, climb: 50 },
+  donkey: { name: 'Esel', speed: { trail: 278, path: 556, road: 833 }, meadow: 139, climb: 200 },
+  'ox-cart': { name: 'Ochsenwagen', speed: { path: 417, road: 556 }, climb: 60 },
+  coach: { name: 'Pferdekutsche', speed: { path: 556, road: 833 }, climb: 50 },
   lorry: { name: 'Loren', speed: { wood: 400 }, climb: 30 },
   train: { name: 'Zug', speed: { rail: 1_200 }, climb: 40, rackSpeed: 300 },
 };
