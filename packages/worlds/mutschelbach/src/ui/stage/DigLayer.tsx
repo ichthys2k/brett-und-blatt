@@ -3,7 +3,7 @@ import { DigPointer, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, ta
 import { prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { EffektSchicht, EffektVorrat } from '@brett-und-blatt/welt3d/effekte';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { DoubleSide, Vector3, type Group, type Mesh, type MeshBasicMaterial } from 'three';
 import { terrainSource } from '../../abbau';
 import { forestSource, treePlace } from '../../forst';
@@ -11,6 +11,7 @@ import { nearDigSite, treesAround, type DigBinding } from '../../graben';
 import type { Welt } from '../../welt';
 import { Boulders } from './Boulders';
 import { FallingTrees } from './FallingTrees';
+import { OreRocks, Stations } from './Stations';
 import type { Frame } from './frame/types';
 
 /** Ein Bild lang graben: nach den Eingaben, vor der Bewegung der Figur. */
@@ -160,6 +161,10 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
       <EffektSchicht vorrat={effects} />
       <group ref={fallingIn} />
       <Boulders work={work} welt={welt} />
+      <Suspense fallback={null}>
+        <Stations work={work} effects={effects} />
+        <OreRocks work={work} welt={welt} />
+      </Suspense>
       <mesh ref={ring} name="grabziel" rotation-x={-Math.PI / 2} renderOrder={2} visible={false}>
         <ringGeometry args={[0.8, 1, 32]} />
         <meshBasicMaterial transparent opacity={0.85} depthTest={false} side={DoubleSide} />

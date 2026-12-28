@@ -3,7 +3,7 @@ import { CELL_M, SLOT_CELLS, TILE_M, freezeForest, freezeGround, nearestSlot, re
 import { DIG_ACTIONS, DIG_BAG, DIG_MODE, FOREST_CATEGORIES, FOREST_HOTBAR, FOREST_ITEMS, TOOLS_ACTION, type Choice, type Deed, type DigWork, type Spot, type TreeSpot, type WorkPlace } from '@brett-und-blatt/graben';
 import { DEFAULT_LAYOUTS, type HudLayout, type HudPlacement, type HudSpec } from '@brett-und-blatt/hud/light';
 import { createWorksite, openGrove, openPit, type Bag, type Gear, type Worksite } from '@brett-und-blatt/werkort';
-import { HOME_STRATA, digRefusal, groundField } from './abbau';
+import { HOME_STRATA, digRefusal, groundField, orePocket } from './abbau';
 import { baueBiome } from './biome'
 import { BIOME } from './biome/index';
 import { treePlace } from './forst';
@@ -38,10 +38,17 @@ export const nearDigSite = (x: number, z: number): boolean =>
 const ROCKS = { i0: 53, i1: 61, j0: -278, j1: -268 } as const;
 const rocky = (i: number, j: number): boolean => i >= ROCKS.i0 && i <= ROCKS.i1 && j >= ROCKS.j0 && j <= ROCKS.j1;
 
-/** Unter der felsigen Ecke steht Kalkstein gleich unter dem Gras an, sonst gilt das Gestein der Heimat. */
+/** Erzader vor der Startstelle (Rasterpunkte): eine Tasche mit Lehm und Bohnerz. */
+const VEIN = { i: 49, j: -281, r: 2.6 } as const;
+const onVein = (i: number, j: number): boolean => Math.hypot(i - VEIN.i, j - VEIN.j) <= VEIN.r;
+
+/** Rostrote Brocken als Zeichen der Erzader; wer dort gräbt, räumt sie weg. */
+export const ORE_ROCKS: readonly Boulder[] = [[0, 0], [-2, 1], [2, 0], [1, 2], [-1, -2]].map(([a, b]) => ({ i: VEIN.i + a!, j: VEIN.j + b!, r: 0.9 + hash2(4206, a!, b!) * 0.4, turn: hash2(4207, a!, b!) * Math.PI * 2 }));
+
+/** Unter der felsigen Ecke steht Kalkstein gleich unter dem Gras an, an der Erzader Bohnerz, sonst gilt das Gestein der Heimat. */
 const SITE_STRATA: Strata = {
   version: HOME_STRATA.version,
-  bands: (i, j, ground) => (rocky(i, j) ? [{ material: 1, bottom: ground - 10 }, { material: 4, bottom: ground - 600 }, { material: 5, bottom: -5_000 }] : HOME_STRATA.bands(i, j, ground)),
+  bands: (i, j, ground) => (rocky(i, j) ? [{ material: 1, bottom: ground - 10 }, { material: 4, bottom: ground - 600 }, { material: 5, bottom: -5_000 }] : onVein(i, j) ? orePocket(ground, HOME_STRATA.bands(i, j, ground)) : HOME_STRATA.bands(i, j, ground)),
 };
 
 export interface Boulder {
@@ -63,10 +70,13 @@ export const BOULDERS: readonly Boulder[] = Array.from({ length: (ROCKS.i1 - ROC
 const groveTree = (i: number, j: number): SpeciesId | null =>
   i <= 42 && hash2(4204, i, j) < 0.55 ? (hash2(4205, i, j) < 0.6 ? 1 : 2) : null;
 
+/** Auf sichtbaren Felsen steht keine Werkbank. */
+const onRock = (i: number, j: number): boolean => [...BOULDERS, ...ORE_ROCKS].some((r) => r.i === i && r.j === j);
+
 /** Gelände und Regeln fürs Graben; `welt` ist die gespielte Welt noch ohne Abbau. */
 export function digPlace(welt: Welt): WorkPlace {
   const refusal = digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]);
-  return { base: groundField(welt.relief), strata: SITE_STRATA, mayChange: (i, j) => refusal(i, j) === null };
+  return { base: groundField(welt.relief), strata: SITE_STRATA, mayChange: (i, j) => refusal(i, j) === null, cluttered: onRock };
 }
 
 /** Neuer Werkort mit dem unberührten Probegebiet. */
@@ -113,8 +123,8 @@ export interface DigBinding {
   bag: Bag;
   gear: Gear;
   chosen: Choice;
-  /** Baut ein Werkzeug (`Upgrade.id`). */
-  onCraft(id: string): Deed | null;
+  /** Baut, was `make` am Werkort tut, und meldet es mit Klang; `null` = es ging nicht. */
+  onMake(make: (work: DigWork) => Deed | null): Deed | null;
   /** Legt so viel Holz ab, damit im Beutel Platz wird. */
   onDropWood(wares: number): void;
   /** Platz der Leiste wählen. */

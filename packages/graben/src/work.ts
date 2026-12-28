@@ -4,15 +4,18 @@
  * sich immer im selben Schritt.
  */
 import {
-  CELL_M, DigSite, Forest, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot,
+  CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot,
   type Cm, type HeightField, type LiveField, type MaterialId, type SpeciesId, type Strata, type TerrainCommand,
 } from '@brett-und-blatt/gelaende';
-import { amountOf, changeMaterial, changeSaplings, changeWare, putDug, saplingsOf, setTool, type Bag, type Gear, type Grove, type Pit, type Worksite } from '@brett-und-blatt/werkort';
+import { amountOf, changeMaterial, changeSaplings, changeWare, putDug, saplingsOf, setTool, MAX_STATIONS, cornersOf,
+  type Bag, type Gear, type Grove, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
 import { WARE } from '@brett-und-blatt/fabrik';
 import { REACH_M, inReach, type Spot } from './aim';
 import { freeUnits } from './carry';
-import type { Deed, Refusal } from './deeds';
-import { TOOL_POWER, payFor, upgradeState, type Upgrade } from './tools';
+import type { BuildRefusal, Deed, Refusal } from './deeds';
+import { canPay, give, pay, sizeOf, type Need } from './recipes';
+import { BUILDINGS, OVEN_MAX, SMELT, STATION_REACH_M, STATION_SLOPE_CM, centreOf, fieldsAhead, smelted, standsOn, turnTo } from './stations';
+import { ORE_TIER, TOOL_POWER, payFor, upgradeState, type Upgrade } from './tools';
 
 export const TICKS_PER_SECOND = 20;
 /** Alle so viele Takte ein Stich, also vier je Sekunde; der erste sofort beim Drücken. */
@@ -27,6 +30,8 @@ const SLIDE_UNITS = 30;
 const SLIDE_QUIET_TICKS = 40;
 /** Höchstens so viele Takte je Bild, sonst schaukelt sich ein langsames Gerät auf. */
 const MAX_TICKS = 4;
+
+const ORE = MATERIALS.find((m) => m.key === 'bog-iron')!.id;
 
 /** Gezielter Punkt und seine vier geraden Nachbarn. */
 const AROUND = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const;
@@ -51,6 +56,8 @@ export interface WorkPlace {
   strata: Strata;
   /** Darf sich dieser Punkt ändern? Nein bei Gebäuden, Wegen, Wasser. Fehlt die Abfrage, ist alles im Gebiet frei. */
   mayChange?: (i: number, j: number) => boolean;
+  /** Liegt hier sichtbar etwas im Weg, wo sich zwar graben, aber nichts aufstellen lässt (Felsen)? */
+  cluttered?: (i: number, j: number) => boolean;
   /** Uhrzeit in Millisekunden für den Wald, der auch ohne Spiel wächst. */
   clock?: () => number;
 }
@@ -71,6 +78,7 @@ export class DigWork implements LiveField {
   readonly forest: Forest | null;
   private bagNow: Bag;
   private gearNow: Gear;
+  private stationsNow: readonly Station[];
   private tick: number;
   private forestTick: number;
   private nextSeq: number;
@@ -89,6 +97,7 @@ export class DigWork implements LiveField {
   constructor(private readonly worksite: Worksite, private readonly place: WorkPlace) {
     this.bagNow = worksite.bag;
     this.gearNow = worksite.gear;
+    this.stationsNow = worksite.stations;
     const mayGrow = place.mayChange ?? (() => true);
     this.grove = worksite.groves[0] ?? null;
     this.forest = this.grove && new Forest(this.grove.region, this.grove.natural, mayGrow, this.grove.state);
@@ -113,12 +122,99 @@ export class DigWork implements LiveField {
   }
 
   /** Baut ein Werkzeug aus dem, was im Beutel ist; `null` = geht gerade nicht. */
-  craft(upgrade: Upgrade): Deed | null {
-    if (upgradeState(upgrade, this.bagNow, this.gearNow) !== 'ready') return null;
+  craft(upgrade: Upgrade, feet: Spot): Deed | null {
+    if (upgradeState(upgrade, this.bagNow, this.gearNow, this.near('bench', feet) !== null) !== 'ready') return null;
     this.bagNow = payFor(upgrade, this.bagNow);
     this.gearNow = setTool(this.gearNow, upgrade.tool, upgrade.tier);
     this.count++;
     return { kind: 'crafted', upgrade };
+  }
+
+  get stations(): readonly Station[] {
+    return this.stationsNow;
+  }
+
+  /** Uhrzeit, nach der der Ofen rechnet. */
+  get now(): number {
+    return (this.place.clock ?? Date.now)();
+  }
+
+  /** Die nächste Werkbank oder der nächste Ofen in Reichweite. */
+  near(kind: StationKind, feet: Spot): Station | null {
+    const far = (s: Station): number => Math.hypot(centreOf(s).x - feet.x, centreOf(s).z - feet.z);
+    return this.stationsNow.filter((s) => s.kind === kind && far(s) <= STATION_REACH_M).sort((a, b) => far(a) - far(b))[0] ?? null;
+  }
+
+  /** Stellt etwas auf das beste freie Feld vor der Figur; `null` = im Beutel fehlt etwas. */
+  build(kind: StationKind, feet: Spot, yaw: number): Deed | null {
+    const { needs } = BUILDINGS[kind];
+    if (!canPay(needs, this.bagNow) || this.stationsNow.length >= MAX_STATIONS) return null;
+    let reason: BuildRefusal = 'blocked';
+    for (const field of fieldsAhead(feet, yaw)) {
+      const corners = cornersOf(field);
+      if (!this.free(field, corners)) continue;
+      const heights = corners.map(([i, j]) => this.cm(i, j));
+      if (Math.max(...heights) - Math.min(...heights) > STATION_SLOPE_CM) {
+        reason = 'steep';
+        continue;
+      }
+      this.bagNow = pay(needs, this.bagNow);
+      this.stationsNow = [...this.stationsNow, { kind, ...field, turn: turnTo(field, feet), load: 0, since: 0 }];
+      this.count++;
+      return { kind: 'built', station: kind };
+    }
+    return { kind: 'noRoom', reason };
+  }
+
+  private free({ i, j }: { i: number; j: number }, corners: readonly (readonly [number, number])[]): boolean {
+    if (!this.pits.some(({ pit }) => corners.every(([a, b]) => editable(pit.region, a, b)))) return false;
+    if (corners.some(([a, b]) => this.place.mayChange?.(a, b) === false || this.place.cluttered?.(a, b) === true)) return false;
+    if (this.stationsNow.some((s) => Math.abs(s.i - i) < 2 && Math.abs(s.j - j) < 2)) return false;
+    // Auch kein Setzling, der später hineinwüchse.
+    const now = this.forestNow;
+    for (let b = j - 1; b <= j + 2; b++) for (let a = i - 1; a <= i + 2; a++) if (this.forest?.at(a, b, now)) return false;
+    return true;
+  }
+
+  /** Räumt etwas weg und gibt alles zurück, auch den Inhalt des Ofens. */
+  clear(station: Station): Deed | null {
+    if (!this.stationsNow.includes(station)) return null;
+    const done = smelted(station, this.now);
+    const back = [...BUILDINGS[station.kind].needs, ...(done > 0 ? [{ ...SMELT.gives, count: done }] : []), ...times(SMELT.needs, station.load - done)];
+    if (freeUnits(this.bagNow) < sizeOf(back)) return { kind: 'bagFull' };
+    this.bagNow = give(back, this.bagNow);
+    this.stationsNow = this.stationsNow.filter((s) => s !== station);
+    this.count++;
+    return { kind: 'cleared', station: station.kind };
+  }
+
+  /** Füllt den Ofen mit allem, was der Beutel hergibt und hineinpasst. */
+  stoke(oven: Station): Deed | null {
+    let n = 0;
+    while (oven.load + n < OVEN_MAX && canPay(times(SMELT.needs, n + 1), this.bagNow)) n++;
+    if (n === 0 || !this.stationsNow.includes(oven)) return null;
+    this.bagNow = pay(times(SMELT.needs, n), this.bagNow);
+    // War alles fertig, fängt das Neue erst jetzt an.
+    const { now } = this;
+    const idle = smelted(oven, now) === oven.load;
+    this.swap(oven, { ...oven, load: oven.load + n, since: idle ? now - oven.load * SMELT.ms : oven.since });
+    return { kind: 'stoked', iron: n };
+  }
+
+  /** Nimmt fertiges Eisen heraus, so viel in den Beutel passt. */
+  unload(oven: Station): Deed | null {
+    const done = smelted(oven, this.now);
+    if (done === 0 || !this.stationsNow.includes(oven)) return null;
+    const n = Math.min(done, Math.floor(freeUnits(this.bagNow) / UNITS_PER_WARE));
+    if (n === 0) return { kind: 'bagFull' };
+    this.bagNow = give([{ ...SMELT.gives, count: n }], this.bagNow);
+    this.swap(oven, { ...oven, load: oven.load - n, since: oven.load === n ? 0 : oven.since + n * SMELT.ms });
+    return { kind: 'smelted', iron: n };
+  }
+
+  private swap(from: Station, to: Station): void {
+    this.stationsNow = this.stationsNow.map((s) => (s === from ? to : s));
+    this.count++;
   }
 
   /** Wirft Holz weg, damit der Beutel nie verstopft. */
@@ -155,6 +251,7 @@ export class DigWork implements LiveField {
       nextSeq: this.nextSeq,
       bag: this.bagNow,
       gear: this.gearNow,
+      stations: this.stationsNow,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
       pits: this.pits.map(({ pit, site, changes }) => ({ ...pit, ...site.state(), stamp: { ...pit.stamp, revision: pit.stamp.revision + changes } })),
     };
@@ -276,6 +373,7 @@ export class DigWork implements LiveField {
     const species = nextSapling(this.gearNow);
     if (!forest || species === null) return tell({ kind: 'refused', reason: 'empty' });
     const { i, j } = nearestSlot(aim.x, aim.z);
+    for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const) if (standsOn(this.stationsNow, i + a, j + b)) return tell({ kind: 'refused', reason: 'station' });
     const refusal = forest.plantRefusal(i, j, now);
     if (refusal) return tell({ kind: 'refused', reason: refusal === 'edge' ? 'bounds' : refusal === 'taken' ? 'taken' : 'kept' });
     forest.apply({ kind: 'plant', tick: now, seq: this.nextSeq++, region: forest.region.id, i, j, species });
@@ -318,6 +416,15 @@ export class DigWork implements LiveField {
         refusal = 'kept';
         continue;
       }
+      if (standsOn(this.stationsNow, i, j)) {
+        refusal = 'station';
+        continue;
+      }
+      const top = entry.site.top(i, j);
+      if (digs && this.gearNow.tools.hoe < ORE_TIER && top.material === ORE && !top.loose) {
+        refusal = 'hard';
+        continue;
+      }
       if (digs && this.forest?.blocksDigging(i, j, this.forestNow)) {
         refusal = 'tree';
         continue;
@@ -338,6 +445,9 @@ export class DigWork implements LiveField {
     return null;
   }
 }
+
+/** Dieselbe Liste, `n`-mal so viel. */
+const times = (needs: readonly Need[], n: number): Need[] => needs.map((need) => ({ ...need, count: need.count * n })).filter(({ count }) => count > 0);
 
 /** Gepflanzt wird die Art, von der man mehr hat; `null` = keine Setzlinge. */
 export const nextSapling = (gear: Gear): SpeciesId | null =>
