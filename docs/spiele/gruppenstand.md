@@ -31,7 +31,7 @@ Masterplan B6 (#2577). Zwei bis acht Personen teilen auf Einladung einen Stand a
 - **Doppelt gesendet** zählt einmal: Kennt der Server `save` schon, antwortet er `repeated` und schreibt nichts.
 - **Gleichzeitig gesichert:** Passt `base` nicht, antwortet er 409. Das Gerät lädt neu und führt seine Taten noch einmal aus.
 - Der Server liest jeden Stand vor dem Schreiben mit `loadWorksite` und weist Beschädigtes und Neueres ab. Unbekannte Felder wirft er weg. Den Inhalt der Fabrik prüft er noch nicht (B8).
-- Jede Geländekachel gibt es in der Gruppe nur einmal (`overlap`).
+- Jede Geländekachel gibt es in der Gruppe nur einmal (`overlap`), Gruben und Waldgebiete zusammengezählt.
 - Übernommene Echazwerk-Fabriken kommen nicht hinein (`adopted`).
 - Der Werkort in der Gruppe bekommt eine neue Kennung; die des Geräts verlässt das Gerät nicht.
 - `WORLD` in `apps/server/src/gruppe.ts` nennt die Fassungen von Landschaft und Gestein. Steigt eine in der App, muss sie dort mitsteigen.

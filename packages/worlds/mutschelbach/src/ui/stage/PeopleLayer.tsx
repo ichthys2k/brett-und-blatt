@@ -1,4 +1,4 @@
-import { AvatarRig3D, XrBubbles, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
+import { AvatarRig3D, XrBubbles, type AvatarPoseRefState, type HeldToolSpec } from '@brett-und-blatt/welt3d';
 import { Suspense, useRef, type RefObject } from 'react';
 import type { Object3D } from 'three';
 import { MitspielerNamen } from '@brett-und-blatt/welt3d/sozial/namensschilder';
@@ -35,19 +35,19 @@ export interface PeopleLayerProps {
   boden: (x: number, z: number) => number;
   onDa: SceneProps['onDa'];
   neben: Nebenwelt | null;
-  /** Die eigene Figur hält eine Schaufel und trägt die Kiepe. */
+  /** Die eigene Figur trägt die Kiepe. */
   graebt: boolean;
+  /** Was sie dabei in der Hand hält. */
+  werkzeug: HeldToolSpec | null;
 }
 
-const SCHAUFEL = { kind: 'schaufel', headColor: '#aeb4bb' } as const;
-
 /** Die eigene Figur, die Mitspieler, Begleiter, Marken, Sprechblasen und Namen. */
-export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAnsicht, amAbschlag, kontur, remotes, naehe, schlitten, poseRefs, sozial, welt, state, boden, onDa, neben, graebt }: PeopleLayerProps) {
+export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAnsicht, amAbschlag, kontur, remotes, naehe, schlitten, poseRefs, sozial, welt, state, boden, onDa, neben, graebt, werkzeug }: PeopleLayerProps) {
   const hand = useRef<Object3D | null>(null);
   return (
     <>
       {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-      {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} heldTool={graebt ? SCHAUFEL : null} handBoneRef={hand} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
+      {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} heldTool={werkzeug} handBoneRef={hand} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
       {graebt && !vr.presenting && (
         <Suspense fallback={null}>
           <Kiepe spec={spec} bone={hand} />

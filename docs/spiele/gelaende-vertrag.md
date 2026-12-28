@@ -55,7 +55,7 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 - **Graben:** Bäume sperren es (`blocksDigging`). Stümpfe und Setzlinge gehen mit der Erde weg (`uproot`) und kommen dort nicht von selbst wieder.
 - Ausbeute, Schlagkraft und Zeiten sind Startwerte für B3. Artnummern nie umsortieren.
 - **Anschluss in Mutschelbach (`src/forst.ts`, `ui/Forst.tsx`):** `openForest` schreibt den Hangwald am Albtrauf in einem Gebiet fest, `forestSource.set(wald, uhr)` zeigt ihn. Dort blendet `Trauf.tsx` seine Bäume aus. Eine Kachel entsteht nur neu, wenn sich `revision` oder der Boden ändert. Zum Ausprobieren: `window.__mutschelGelaende.openForest` und `.forest`.
-- **Noch offen:** Nur der Hangwald ist angeschlossen; die Bäume rund um Stadt und Orte und die der Landschaften bleiben feste Hindernisse. Das Walddach in der Ferne, die Karte und die VR-Ansicht zeigen gefällte Flächen nicht. Bedienung, Werkzeuge und das Umfallen folgen mit D2.
+- **Noch offen:** Nur der Hangwald ist angeschlossen; die Bäume rund um Stadt und Orte und die der Landschaften bleiben feste Hindernisse. Das Walddach in der Ferne, die Karte und die VR-Ansicht zeigen gefällte Flächen nicht. Bedienung, Werkzeuge und das Umfallen: `graben.md`.
 
 ## Anschluss an Bühne und Physik
 

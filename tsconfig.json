@@ -55,6 +55,8 @@
     "packages/bahn/test",
     "packages/farmen/src",
     "packages/farmen/test",
+    "packages/tueftelraetsel/src",
+    "packages/tueftelraetsel/test",
     "packages/kenney3d/src",
     "packages/kenney3d/test",
     "packages/strategie/src",
