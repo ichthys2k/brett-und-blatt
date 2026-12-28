@@ -87,7 +87,10 @@ function countGoal(goal: QuestGoal, event: QuestEvent, prev: { n: number; seen?:
     if (seen.includes(event.topic) || seen.length >= MAX_SEEN) return null;
     return { n: prev.n + 1, seen: [...seen, event.topic] };
   }
-  return prev.seen ? { n: prev.n + 1, seen: prev.seen } : { n: prev.n + 1 };
+  // Welten melden mehrere gleiche Taten auf einmal.
+  const count = event.kind === 'worldEvent' && Number.isSafeInteger(event.count) && event.count! > 0 ? event.count! : 1;
+  const n = Math.min(goal.target, prev.n + count);
+  return prev.seen ? { n, seen: prev.seen } : { n };
 }
 
 /**

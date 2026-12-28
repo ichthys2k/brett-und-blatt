@@ -41,7 +41,8 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 - **Schmelzen:** 3 Bohnerz und 2 Holz geben in 10 Sekunden 1 Eisen, höchstens 5 zugleich. Der Ofen rechnet nach der Uhrzeit weiter, auch ohne Spiel. Er ist nur fürs eigene Werkzeug da; der große Schmelzofen der Fabrik bleibt in Kapitel 4.
 - **Beutel:** 20 Waren (500 Einheiten), Stoffe und Holz zusammen. Ist er voll, wird nicht weitergegraben; verloren geht nichts. Alle Zahlen sind Startwerte und nicht mit Kindern erprobt.
 - **Boden und Beutel** ändern sich im selben Takt und werden in einem Vorgang gesichert.
-- **Quests:** `questDeeds` macht aus den Taten Namen wie `dug`, `dug:clay`, `felled:spruce`, `planted`, `crafted:stone-axe`, `built:oven` und `smelted:iron` für `worldEvent`. Angeschlossen sind sie noch nicht.
+- **Quests:** `questDeeds` macht aus den Taten Namen wie `dug:clay`, `felled:spruce`, `planted:beech`, `crafted:stone-axe`, `built:oven` und `smelted:iron`. Die Welt-Probe sammelt sie und meldet sie höchstens alle zwei Sekunden als `worldEvent` der Welt `mutschelbach` (`useDigQuests`, `countWorldEvents`), und nur, wenn eine Quest darauf wartet. Ein Ziel `dug` zählt jeden Stoff, `dug:clay` nur Lehm. Eine Quest dazu gibt es noch nicht, weil die Probe nicht verlinkt ist.
+- **Feste Dinge:** Ausgewachsene und halb große Bäume, Felsen, Werkbank und Ofen halten die Figur auf (`packages/worlds/mutschelbach/src/grabenFest.ts`). Was an der Figur neu entsteht, etwa ein Baum, der groß wird, wird erst fest, wenn sie weggeht. Wer sich einbaut, kommt also immer heraus. Setzlinge halten niemanden auf.
 
 ## Sammelbuch
 
@@ -66,6 +67,6 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 - Die gewählten Bodenbilder. Die Kiepe zeigt immer Steine, auch wenn der Beutel leer ist (das Modell ist ein Stück).
 - Ob Kinder in 10 Minuten ohne Hilfe ein Werkzeug bauen (Abnahme von D2). Alle Kosten, Kräfte und Zeiten sind Startwerte; sie stehen als Zahlen oben in `tools.ts` und `stations.ts`, die Hinweise in `goal.ts` und `hud.ts`.
 - Echte Erzadern auf der Albhochfläche kommen mit der neuen Landschaft in `HOME_STRATA`.
-- Bäume, Felsbrocken, Werkbank und Ofen haben keine Kollision. Für die Axt gibt es noch kein eigenes Symbol, die Questnamen sind nicht angeschlossen.
+- Auf der Probewiese haben Bäume, Felsen, Werkbank und Ofen keine Kollision, in der Welt schon. Für die Axt gibt es noch kein eigenes Symbol.
 - In der VR-Brille und in Räumen mit anderen wird nicht gegraben.
 - Rechenzeit und Bedienung auf echten Handys und mit echtem Controller.
