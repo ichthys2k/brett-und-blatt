@@ -1,3 +1,4 @@
+import { loadSharedList, mergeSharedLists, sameSharedLists, sanitizeSharedList, saveSharedList, type SharedList } from './sharedWorlds';
 import { onPassSyncRequest, registerPassBlock } from '@brett-und-blatt/ui/sync';
 import { onFavoritesChanged } from './favorites';
 import { publishNow, registerFriendsPassBlock } from './friends';
@@ -399,6 +400,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeWorldKeys,
     merge: mergeWorldKeys,
     same: sameWorldKeys,
+  });
+  // Mitgliedschaften in geteilten Welten (#1850): Vermerke „verlassen“ gewinnen.
+  registerPassBlock<SharedList>({
+    name: 'welten-geteilt',
+    read: () => loadSharedList(),
+    write: saveSharedList,
+    sanitize: sanitizeSharedList,
+    merge: mergeSharedLists,
+    same: sameSharedLists,
   });
   // Inventar der Welten (HUD H0, #1803): je Bereich und Gerät nur wachsende Zähler, je Zähler gilt das Maximum; nichts geht verloren.
   // Bleibt beim Pass (verschlüsselt), geht weder an Lehrkraft noch an Familie.

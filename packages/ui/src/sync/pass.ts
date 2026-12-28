@@ -70,7 +70,7 @@ export const ALL_PASS_BLOCK_NAMES: readonly string[] = [
   'album', 'arbeitsblaetter', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
   'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien',
-  'welten',
+  'welten', 'welten-geteilt',
 ];
 
 /** Blöcke, die in Teile wachsen dürfen (`PassBlock.parts`): Beim Löschen des Passes gehören ihre Teile dazu. Geprüft wie oben. */
