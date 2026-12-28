@@ -5,6 +5,7 @@
  * von dort zurück auf die Bahn, soweit es noch da ist.
  */
 import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe, emptyAmounts } from './catalog';
+import { dig, linkDeposit, putBack } from './deposits';
 import { costOf, emptyFold, foldRecipe, foldSteps, inputLimit, needOf, outputLimit, restingGoods, validFold } from './fold';
 import type { Fold } from './fold';
 import { laneCell, laneDir, laneOf, laneValue } from './grid';
@@ -324,6 +325,7 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
       b[b.status] += site.tick - b.since;
       b.since = site.tick;
       setRecipe(b, change.recipe);
+      linkDeposit(site, b);
       if (change.state) restoreState(site, b, change.state);
       else b.status = machineStatus(b);
     }
@@ -361,7 +363,7 @@ export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode
     key: placed.id, id: placed.id, kind: 'building', type: BUILDINGS[placed.type]!, at: placed.at, recipe: null,
     filter: placed.filter, ins: [], outs: [], queued: false, round: 0, dead: false,
     input: [], output: [], busyUntil: -1, turnIn: 0, turnOut: 0,
-    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, net: null, points: 0, flow: 0, fold: placed.fold ?? null, step: 0,
+    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, net: null, points: 0, flow: 0, mines: false, deposit: null, fold: placed.fold ?? null, step: 0,
   };
   setRecipe(b, placed.recipe);
   if (b.recipe) b.status = machineStatus(b);
@@ -382,6 +384,8 @@ export function register(site: Site, b: BuildingNode, by: 1 | -1): void {
     site.buildings.set(b.id, b);
     site.nextBuilding = Math.max(site.nextBuilding, b.id + 1);
     if (b.type.kind === 'yard') site.yards.push(b);
+    linkDeposit(site, b);
+    if (b.mines) b.status = machineStatus(b);
     wake(site, b);
   } else {
     site.buildings.delete(b.id);
@@ -405,6 +409,7 @@ function goodsIn(b: BuildingNode, input: readonly number[], output: readonly num
 function dropGoods(site: Site, b: BuildingNode): void {
   goodsIn(b, b.input, b.output, b.busyUntil >= 0).forEach((n, ware) => n > 0 && changeStock(site, ware, n));
   if (b.busyUntil >= 0) b.recipe!.inputs.forEach(([ware], i) => (site.consumed[ware]! -= needOf(b, i)));
+  if (b.busyUntil >= 0) putBack(site, b);
   if (b.fold) for (const [ware, n] of restingGoods(b.fold)) changeStock(site, ware, n);
 }
 
@@ -440,7 +445,7 @@ function restoreState(site: Site, b: BuildingNode, state: BuildingState): void {
   const output = pick(state.output, b.recipe?.outputs ?? []);
   const busy = b.recipe !== null && state.remaining > 0;
   const goods = goodsIn(b, input, output, busy);
-  if (goods.every((n, ware) => n >= 0 && n <= Math.max(0, site.stock[ware]!)) && fits(b, input, output, state.remaining)) {
+  if (goods.every((n, ware) => n >= 0 && n <= Math.max(0, site.stock[ware]!)) && fits(b, input, output, state.remaining) && (!busy || dig(site, b))) {
     goods.forEach((n, ware) => n > 0 && changeStock(site, ware, -n));
     b.input = input;
     b.output = output;

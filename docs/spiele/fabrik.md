@@ -27,6 +27,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A9 | Echazwerk: Stufe 7 „Fabrikstadt“ mit Güterbahn und Eningen als zweitem Werkort | kleiner Zuschnitt gebaut 27.12.2026, nicht veröffentlicht; ohne Windräder, Fuhrleute und Verkehr in der Welt, mit Kindern nicht erprobt |
 | B2, Schritt 1 | Kern: Höhe und Bänder am Hang (Echazwerk im Gelände) | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeschlossen |
 | B2, Schritt 2 | Kern: Wassergräben, Antriebe und Kraftpunkte | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
+| B2, Schritt 3 | Kern: Vorkommen, die leer werden oder nachwachsen, auch beim Nachholen | gebaut 28.12.2026, nur Rechenkern; kein Ort benutzt sie |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -46,6 +47,7 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | `src/heights.ts` | Höhe der Felder: Abschrift vom Gelände, ebener Grund, Steigung |
 | `src/water.ts`, `src/power.ts` | Wasser in Gräben, Antriebe und Kraftnetze, alles aus dem Bau abgeleitet |
 | `src/commands.ts` | Befehle, Prüfung, Rücknahme |
+| `src/deposits.ts` | Vorkommen: Mengen im Gelände, Nachwachsen, Schnittstelle zur Geländeschicht |
 | `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
 | `src/fold.ts`, `src/folding.ts` | Gefaltetes Haus: Rechenregeln; aus einem Rahmen ein Haus planen und zurück |
 | `src/catchup.ts` | Nachholen der Abwesenheit |
@@ -133,6 +135,34 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 - Dürfen beliebig viele unterschlächtige Räder an einem Graben stehen? Gewählt: ja, begrenzt nur durch den Platz.
 - Versorgt ein Graben Werkstätten mit der Ware Wasser? Gewählt: nein, sie kommt weiter aus dem Brunnen über die Bahn.
 - Nicht gebaut: Schöpfrad, Entwässern von Gruben, Wässerwiesen, Rinnen auf Stützen.
+
+## Vorkommen und Nachholen (B2, Schritt 3)
+
+Ein Vorkommen ist eine Menge **einer** Ware auf Feldern des Orts, etwa die Lehmschicht vor einer Grube oder ein Waldstück. Alle heutigen Werkorte und die Tüftelwerkstatt haben keine und rechnen genau wie vorher.
+
+- **Der Ort sagt, was endlich ist:** `SiteSpec.mined` nennt die Waren, die es dort nur aus Vorkommen gibt. Alle anderen Quellen bleiben unbegrenzt, auch wenn ein Vorkommen daneben liegt.
+- **Zuordnung:** Eine Quelle schöpft aus dem Vorkommen ihrer Ware, das unter ihr liegt oder an einer Kante an sie grenzt (nicht über Eck). Bei mehreren gilt nur das mit der kleinsten Kennung, auch wenn es leer ist. Mehrere Quellen dürfen sich ein Vorkommen teilen. Die Höhe spielt keine Rolle.
+- **Abbau:** Am Anfang ihrer Arbeit nimmt die Quelle, was sie danach abgibt. Reicht es nicht, steht sie (`starved`), und `depositTrouble` nennt den Grund: `missing` (nichts da), `empty` (leer), `regrowing` (leer, wächst nach). Wird sie mitten in der Arbeit abgerissen, geht der Block ins Vorkommen zurück; die Rücknahme stellt alles wieder her.
+- **Nachwachsen:** `grow` nennt den Abstand in Takten, nur ganze Sekunden, 0 = nie. In jedem Takt, der durch `grow` teilbar ist, kommt zuerst eine Ware dazu, höchstens bis `limit`. Das wird erst beim Nachsehen gerechnet (`amountAt`) und kostet keine Zeit. Ein Berg mit 360.000 Waren und `grow` 60 wächst in 12,5 Tagen nach, mit 80 in 16,7 Tagen.
+- **Schnittstelle zum Gelände**, alles Eingriffe zwischen zwei Takten und ohne Rücknahme:
+  - `putDeposit(site, { id, ware, cells, amount, limit, grow })` legt an oder ersetzt, `removeDeposit` löscht.
+  - `changeDeposit(site, id, by)` für Graben von Hand oder nachrutschende Erde; es bleibt zwischen 0 und `limit`.
+  - `Deposit.mined` zählt, was Gebäude abgebaut haben. Die Geländeschicht trägt den Unterschied seit dem letzten Mal ab (`UNITS_PER_WARE` je Ware). Der Zähler kann um eine Ware sinken, wenn jemand eine arbeitende Quelle abreißt.
+  - `cells` sind Baufelder, `amount` sind Waren. Wie beides aus Säulen und Gestein entsteht, entscheidet die Geländeschicht; ein Beispiel mit `DigSite` steht in `test/vorkommen.test.ts`.
+- **Nachholen, genau:** Zur Wiederholung zählt das Vorkommen wie ein Lager. Ein Teil überspringt so viele Umläufe, bis das erste Vorkommen knapp oder voll würde, rechnet den Übergang Takt für Takt und springt dann weiter. Das Ergebnis gleicht der vollen Rechnung bis auf die letzte Ware.
+- **Nachholen, geschätzt:** Ein Sprung endet, wo ein Vorkommen leer wird; danach wird neu gemessen, ohne dass der Halt als einer der acht Sprünge zählt. Es kommt nie mehr heraus, als da war: Abgebaut und hergestellt bleiben gleich.
+- **Speichern:** Zeilen `deposits` im Eintrag `ort:<id>:kopf`, nur wo es welche gibt. `KERNEL_VERSION` 6, `CATALOG_VERSION` bleibt 5. Ältere Stände laden unverändert, ältere App-Fassungen melden neue Stände als „neuer“.
+- **Prüfen:** `test/vorkommen.test.ts` (300 Zufallsfabriken gegen die Vergleichsrechnung, 400 beim Nachholen, 40 Ketten mit leer werdenden Vorkommen, 200 Schätzungen, ein Monat je Art).
+- **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: vier volle Orte fünf Spielminuten 133 zu 122 ms, ein voller Ort acht Stunden nachholen 313 zu 254 ms, wilde Fabrik zwei Stunden 1.447 zu 1.448 ms; Unterschiede nach unten sind Messrauschen. Voller Ort mit 300 Vorkommen, acht Stunden: 265 ms, wenn sie reichen, 501 ms, wenn alle zu verschiedenen Zeiten leer werden (voll gerechnet 1.494 ms). Wachsen alle 300 nur alle 61 Sekunden nach, dauert es 460 ms, länger als die volle Rechnung (181 ms), weil sich lange nichts wiederholt. Geschätzt lag die Lieferung dabei 1 bis 6 Prozent daneben.
+- **Für Schritt 4:** Der Steinbruch braucht nur Ware, Gebäude und Rezept ohne Zutaten mit **einem** Produkt; die Orte im Gelände müssen Kalkstein in `mined` nennen.
+
+Offen, jeweils mit der einfachsten Lösung gebaut:
+
+- Gibt ein Steinbruch mehrere Stoffe, etwa erst Erde, dann Kalk? Gewählt: nein, ein Vorkommen ist eine Ware. Abraum gehört zu D6.
+- Soll eine Quelle von selbst zum nächsten Vorkommen wechseln, wenn ihres leer ist? Gewählt: nein. Die Geländeschicht kann ein leeres entfernen, dann gilt das nächste.
+- Wie weit reicht ein Steinbruch? Gewählt: bis zu dem Vorkommen, das ihn berührt, dann aber bis zu dessen letztem Feld. Das gemalte Abbaugebiet wird also **ein** Vorkommen.
+- Wie schnell wachsen Wald und Berg nach? Offen; der Kern gibt nur den gleichmäßigen Takt vor. Nachwachsen nach Baumzahl (viele Bäume, mehr Nachwuchs) gibt es nicht.
+- Sollen Acker, Brunnen und Weide endlich sein? Gewählt: Das entscheidet jeder Ort über `mined`, vorgesehen ist es nicht.
 
 ## Falten (A8)
 

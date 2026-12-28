@@ -5,6 +5,7 @@
  * sich nichts mehr ändert“ (`testing/oracle.ts`), denn ein Besuch ohne Anlass ändert nie etwas.
  * Jede Bahn nimmt je Takt höchstens eine Ware auf und gibt höchstens eine ab, deshalb endet jeder Takt.
  */
+import { dig } from './deposits';
 import { durationOf, foldSteps, inputLimit, needOf, outputLimit, yieldOf } from './fold';
 import { pop, push, schedule, slotOf, wake } from './site';
 import type { BuildingNode, Loop, MachineStatus, Node, Site, Strand } from './site';
@@ -12,7 +13,7 @@ import type { Tick } from './types';
 import { visitTraffic } from './traffic';
 
 /** Bei jeder Änderung der Rechenregeln erhöhen. */
-export const KERNEL_VERSION = 5;
+export const KERNEL_VERSION = 6;
 
 /** Rechnet den Ort allein bis einschließlich `to`. Ankünfte bis dahin müssen schon im `inbox` liegen. */
 export function advanceSite(site: Site, to: Tick): void {
@@ -192,6 +193,8 @@ function giveRound(site: Site, b: BuildingNode, next: () => number): boolean {
 /** Was die Werkstatt gerade tut. Hängt nur vom Zustand ab. */
 export function machineStatus(b: BuildingNode): MachineStatus {
   if (b.busyUntil >= 0) return 'worked';
+  // Hat eine Quelle mit Vorkommen Platz und arbeitet trotzdem nicht, fehlt ihr der Rohstoff.
+  if (b.mines) return hasRoom(b) ? 'starved' : 'blocked';
   return b.recipe!.inputs.every((_, i) => b.input[i]! >= needOf(b, i)) ? 'blocked' : 'starved';
 }
 
@@ -230,7 +233,7 @@ function visitMachine(site: Site, b: BuildingNode): void {
   };
   for (;;) {
     let moved = takeRound(site, b, accept);
-    if (b.busyUntil < 0 && canStart(b)) {
+    if (b.busyUntil < 0 && canStart(b) && dig(site, b)) {
       recipe.inputs.forEach(([ware], i) => {
         const n = needOf(b, i);
         b.input[i]! -= n;
@@ -248,10 +251,11 @@ function visitMachine(site: Site, b: BuildingNode): void {
 }
 
 function canStart(b: BuildingNode): boolean {
-  const { inputs, outputs } = b.recipe!;
   if (b.type.heavy && !b.powered) return false;
-  return inputs.every((_, i) => b.input[i]! >= needOf(b, i)) && outputs.every((_, i) => b.output[i]! + yieldOf(b, i) <= outputLimit(b, i));
+  return b.recipe!.inputs.every((_, i) => b.input[i]! >= needOf(b, i)) && hasRoom(b);
 }
+
+const hasRoom = (b: BuildingNode): boolean => b.recipe!.outputs.every((_, i) => b.output[i]! + yieldOf(b, i) <= outputLimit(b, i));
 
 function visitStore(site: Site, b: BuildingNode): void {
   let content = b.input.reduce((sum, n) => sum + n, 0);

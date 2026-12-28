@@ -123,6 +123,8 @@ export interface SiteSpec {
   streams?: readonly { cells: readonly CellKey[]; flow: number }[];
   /** Liegt auf der Alb: überall genug Wind. */
   windy?: true;
+  /** Waren, die es hier nur aus Vorkommen gibt (`deposits.ts`). Alle übrigen Quellen sind unbegrenzt. */
+  mined?: readonly WareId[];
   /** Höchstzahl der Quellen und Werkstätten. */
   maxMachines: number;
   maxBelts: number;

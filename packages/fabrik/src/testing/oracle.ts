@@ -20,6 +20,8 @@ interface House {
   share: [gets: number, needs: number] | null;
   /** Gefaltetes Haus: Schritt seines Rezepts und ob es Wasserkraft braucht. */
   step: number; folded: boolean; driven: boolean;
+  /** Quelle, die nur aus Vorkommen schöpft: Nummer des Vorkommens in der Liste, -1 ohne. Sonst `null`. */
+  vein: number | null;
 }
 
 /** Zahl der Schritte im Rezept eines gefalteten Hauses. */
@@ -76,8 +78,9 @@ export class Oracle {
         id, type: BUILDINGS[type]!, at, filter,
         recipe: fold ? { id: -1, building: type, inputs: fold.inputs, outputs: fold.outputs, ticks: fold.ticks } : RECIPES[recipe] ?? null,
         step: step ?? 0, folded: Boolean(fold), driven: Boolean(fold?.driven), goods: read(input), made: read(output),
-        left, turnIn, turnOut, total, time: { worked, starved, blocked }, share: null,
+        left, turnIn, turnOut, total, time: { worked, starved, blocked }, share: null, vein: null,
       };
+      house.vein = this.veinOf(house);
       const spot: Spot = { order: id, ins: [], outs: [], house };
       this.spots.push(spot);
       for (let y = 0; y < house.type.height; y++) for (let x = 0; x < house.type.width; x++) houseAt.set(at + y * width + x, spot);
@@ -202,6 +205,17 @@ export class Oracle {
     for (const belt of this.belts) {
       this.inner.set(belt, new Set([...reach.get(belt)!].filter((other) => reach.get(other)!.has(belt))));
     }
+  }
+
+  // ------------------------------------------------------------ Vorkommen
+
+  /** Erstes Vorkommen der Ware mit einem Feld, das vom Haus höchstens einen geraden Schritt entfernt ist. */
+  private veinOf({ recipe, at, type }: House): number | null {
+    if (!recipe || recipe.inputs.length > 0 || !this.spec.mined?.includes(recipe.outputs[0]![0])) return null;
+    const { width } = this.spec;
+    const away = (n: number, from: number, size: number): number => Math.max(from - n, 0, n - (from + size - 1));
+    return (this.image.deposits ?? []).findIndex(([, ware, , , , , cells]) => ware === recipe.outputs[0]![0] && cells.some((cell) =>
+      away(cell % width, at % width, type.width) + away(Math.floor(cell / width), Math.floor(at / width), type.height) <= 1));
   }
 
   // ------------------------------------------------------------ Wasser und Kraft
@@ -406,6 +420,8 @@ export class Oracle {
   step(): void {
     for (const { house } of this.spots) if (house?.recipe) house.time[this.status(house)]++;
     this.tick++;
+    if (this.image.deposits) this.image.deposits = this.image.deposits.map(([id, ware, n, limit, grow, mined, cells]) =>
+      [id, ware, grow > 0 && this.tick % grow === 0 && n < limit ? n + 1 : n, limit, grow, mined, cells]);
     for (const { house } of this.spots) {
       if (!house || house.left < 0 || --house.left > 0) continue;
       house.left = -1;
@@ -426,7 +442,19 @@ export class Oracle {
 
   private status(house: House): 'worked' | 'starved' | 'blocked' {
     if (house.left >= 0) return 'worked';
+    if (house.vein !== null) return Oracle.space(house) ? 'starved' : 'blocked';
     return house.recipe!.inputs.every(([ware, n]) => (house.goods.get(ware) ?? 0) >= share(house, n, true)) ? 'blocked' : 'starved';
+  }
+
+  private static space(house: House): boolean {
+    return house.recipe!.outputs.every(([w, n]) => (house.made.get(w) ?? 0) + share(house, n, false) <= room(house, n));
+  }
+
+  /** Hat das Haus alles, um anzufangen? */
+  private supplied(house: House): boolean {
+    if (house.vein === null) return this.status(house) === 'blocked';
+    const vein = this.image.deposits?.[house.vein];
+    return vein !== undefined && vein[2] >= house.recipe!.outputs[0]![1];
   }
 
   private front(belt: Belt): number {
@@ -469,7 +497,12 @@ export class Oracle {
       } else add(house.goods, ware, 1);
     }
     const { recipe } = house;
-    if (recipe && house.left < 0 && (house.share || !house.type.heavy) && this.status(house) === 'blocked' && recipe.outputs.every(([w, n]) => (house.made.get(w) ?? 0) + share(house, n, false) <= room(house, n))) {
+    if (recipe && house.left < 0 && (house.share || !house.type.heavy) && this.supplied(house) && Oracle.space(house)) {
+      if (house.vein !== null) {
+        const [id, ware, amount, limit, grow, mined, cells] = this.image.deposits![house.vein]!;
+        const n = recipe.outputs[0]![1];
+        this.image.deposits![house.vein] = [id, ware, amount - n, limit, grow, mined + n, cells];
+      }
       for (const [ware, whole] of recipe.inputs) {
         const n = share(house, whole, true);
         add(house.goods, ware, -n);

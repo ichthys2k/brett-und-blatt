@@ -1,6 +1,7 @@
 /** Laufender Zustand eines Werkorts: ein Rechengebiet, das nur über Züge mit anderen verbunden ist. */
 import { WARES } from './catalog';
 import { Clock } from './clock';
+import type { Deposit } from './deposits';
 import type { Fold } from './fold';
 import type { Heights } from './heights';
 import type {
@@ -58,6 +59,9 @@ export interface BuildingNode extends Node {
   points: number;
   /** Wasser, das durch Graben, Weiher oder Rad fließt. Abgeleitet. */
   flow: number;
+  /** Quelle, die nur mit Vorkommen arbeitet, und ihr Vorkommen. Abgeleitet. */
+  mines: boolean;
+  deposit: Deposit | null;
   /** Nur beim gefalteten Haus: sein Innenleben und der laufende oder nächste Schritt des Rezepts. */
   fold: Fold | null;
   step: number;
@@ -142,6 +146,7 @@ export interface Site {
   belts: number;
   machines: number;
   yards: BuildingNode[];
+  deposits: Map<number, Deposit>;
 
   routes: Map<number, Route>;
   nextRoute: number;
@@ -178,7 +183,7 @@ export function createSite(spec: SiteSpec, stock: Partial<Record<WareId, number>
     stock: goods, delivered: emptyGoods(), produced: emptyGoods(), consumed: emptyGoods(),
     lanes: new Uint8Array(cells * 2), owner: new Int32Array(cells),
     laneStrand: new Array<Strand | null>(cells * 2).fill(null),
-    strands: new Map(), joints: new Map(), buildings: new Map(), nextBuilding: 1, belts: 0, machines: 0, yards: [],
+    strands: new Map(), joints: new Map(), buildings: new Map(), nextBuilding: 1, belts: 0, machines: 0, yards: [], deposits: new Map(),
     routes: new Map(), nextRoute: 1, waiting: [], inbox: [], outbox: [],
     traffic: { key: TRAFFIC_KEY, kind: 'traffic', ins: [], outs: [], queued: false, round: 0, dead: false },
     clock: new Clock(), queue: [], running: false, currentKey: -1, currentRound: 0, visits: 0,

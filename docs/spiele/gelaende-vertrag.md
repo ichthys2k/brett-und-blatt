@@ -1,6 +1,6 @@
 # Höhenvertrag: abbaubares Gelände
 
-Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet auch das Rutschen (`DigSite`), zeichnet nichts und ist im Spiel nirgends angeschlossen. Der Fabrikkern kann Höhen davon abschreiben (`heightsFrom`, [Fabrik](fabrik.md), Abschnitt Höhe).
+Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet auch das Rutschen (`DigSite`), zeichnet nichts und ist im Spiel nirgends angeschlossen. Der Fabrikkern kann Höhen davon abschreiben (`heightsFrom`, [Fabrik](fabrik.md), Abschnitt Höhe) und Mengen zum Abbauen bekommen (`putDeposit`, Abschnitt Vorkommen).
 
 ## Maße
 

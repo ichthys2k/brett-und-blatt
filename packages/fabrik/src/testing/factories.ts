@@ -13,6 +13,7 @@ import { siteFromImage, siteImage } from '../image';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '../plan';
 import { createSite, emptyGoods } from '../site';
 import type { Site } from '../site';
+import { putDeposit } from '../deposits';
 import type { BeltCell, Dir, SiteSpec, Tier } from '../types';
 
 /** Zufall aus einem Startwert, nur für Tests. */
@@ -431,4 +432,28 @@ export function withWater(site: Site, seed: number, parts = 90): Site {
     }
   }
   return wet;
+}
+
+/** Setzt Vorkommen unter und neben die Quellen, viele davon klein. Ein Teil der Waren bleibt unbegrenzt. */
+export function withDeposits(site: Site, seed: number): Site {
+  const random = randomFrom(seed ^ 0xade5);
+  const mined = [WARE.grain, WARE.wood, WARE.water].filter(() => random(5) > 0);
+  const loaded = siteFromImage({ ...site.spec, mined }, siteImage(site));
+  if (!loaded || loaded.runLost) throw new Error('Vorkommen passen nicht');
+  const { site: rich } = loaded;
+  const sources = [...rich.buildings.values()].filter((b) => b.mines);
+  let id = 1 + random(3);
+  for (const b of sources) {
+    if (random(8) === 0) continue;
+    const [x, y] = [(b.at % site.width) + random(5) - 2, Math.floor(b.at / site.width) + random(5) - 2];
+    const cells: number[] = [];
+    for (let dy = 0; dy <= random(4); dy++) for (let dx = 0; dx < 3; dx++) {
+      if (x + dx >= 0 && y + dy >= 0 && x + dx < site.width && y + dy < site.height) cells.push((y + dy) * site.width + x + dx);
+    }
+    const limit = 1 + random([4, 60, 900, 20_000][random(4)]!);
+    const grow = random(2) ? 20 * (1 + random([4, 12, 90][random(3)]!)) : 0;
+    putDeposit(rich, { id, ware: random(9) ? b.recipe!.outputs[0]![0] : WARE.clay, cells, amount: random(3) ? limit : random(limit + 1), limit, grow });
+    id += 1 + random(3);
+  }
+  return rich;
 }
