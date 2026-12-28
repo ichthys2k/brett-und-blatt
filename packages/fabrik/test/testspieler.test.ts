@@ -34,7 +34,9 @@ describe('Testspieler', () => {
       if (c.chapter <= 4) expect(got, `Kapitel ${c.chapter}`).toEqual([]);
       for (const ware of got) expect(TRADE.wares).toContain(ware);
     }
-    expect(Object.keys(played().chapters[4]!.far).sort()).toEqual(['copper-ore', 'quartz-sand']);
+    expect(Object.keys(played().chapters[4]!.far)).toEqual(['copper-ore']);
+    // Der Sand der Wüste kommt aus der Sandgrube, nicht über den Handel.
+    expect(played().made['quartz-sand']).toBeGreaterThan(0);
   });
 
   it('stellt jede Ware her und verbraucht jede', () => {

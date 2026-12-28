@@ -5,7 +5,7 @@
  * Jeder Teil rechnet genau, Takt für Takt wie sonst auch. Kommt er dabei in denselben Zustand zurück und haben sich nur die
  * Füllstände geändert, wiederholt sich alles; dann überspringt er ganze Umläufe. Das ist keine Schätzung: Das Ergebnis
  * gleicht der vollen Rechnung bis auf die letzte Ware. Ein Umlauf endet vor jedem Lager, das voll oder leer würde, und vor
- * jedem Vorkommen, das zur Neige geht.
+ * jedem Vorkommen, das zur Neige geht. Lebt ein Vorkommen nur noch vom Restader, wiederholt es sich in dessen Takt.
  *
  * Reicht das Budget dafür nicht, wird geschätzt: fünf Spielminuten messen, bis zum nächsten vollen oder leeren Lager
  * springen, höchstens achtmal. Jedes Vorkommen, das unterwegs leer wird, unterbricht den Sprung zusätzlich.
@@ -336,9 +336,12 @@ class Part {
         const d = site.deposits.get(id)!;
         settleDeposit(site, d);
         const taken = d.mined - mined;
-        if (d.amount === amount && (!grow || passed % grow === 0)) continue;
+        // War er leer, kam der Restader dran: Dann zählt sein Takt wie beim Nachwachsen, und nur eine genaue Wiederholung.
+        const dry = d.rest > 0 && d.low === 0;
+        const beat = dry ? d.rest : grow;
+        if (d.amount === amount && (!beat || passed % beat === 0)) continue;
         const spare = d.low - (need.get(d) ?? 0);
-        if (spare < 0) rounds = 0;
+        if (dry || spare < 0) rounds = 0;
         else if (taken === 0) continue;
         else if (!grow) rounds = Math.min(rounds, Math.floor(spare / taken));
         else {
@@ -437,14 +440,20 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
   });
   const dug = emptyGoods();
   const deposits = now.deposits?.map((row, i): DepositRow => {
-    const [id, ware, amount, limit, grow, mined, cells] = row;
+    const [id, ware, amount, limit, grow, mined, cells, rest] = row;
     const [, , was, , , minedBefore] = before.deposits![i]!;
-    const there = amount + growthBetween(grow, now.tick, now.tick + ticks);
+    // Leer bis auf den Restader: Bis zum Ende des Sprungs kommt nur, was er hergibt, und nie mehr als ein Stück bleibt liegen.
+    const dry = rest !== undefined && amount <= 1;
+    const beat = dry ? rest : grow;
+    const there = amount + growthBetween(beat, now.tick, now.tick + ticks);
     const taken = Math.max(0, Math.min(there, scale(mined - minedBefore)));
     dug[ware]! += taken;
     // Wiederholt sich auch das Vorkommen, steht es nach jedem Umlauf gleich, selbst wenn es zwischendurch voll war.
-    const same = amount === was && (!grow || (now.tick - before.tick) % grow === 0);
-    return [id, ware, same ? amount : Math.min(limit, there - taken), limit, grow, mined + taken, cells];
+    const same = amount === was && (!beat || (now.tick - before.tick) % beat === 0);
+    const next: DepositRow = [...row];
+    next[2] = same ? amount : Math.min(dry ? Math.min(limit, 1) : limit, there - taken);
+    next[5] = mined + taken;
+    return next;
   });
   const each = (key: 'delivered' | 'consumed' | 'produced'): number[] => now[key].map((n, w) => grow(n, before[key][w]!));
   const move = (m: TrainMessage): TrainMessage => ({ ...m, depart: m.depart + ticks, arrive: m.arrive + ticks });
@@ -524,12 +533,15 @@ function shed(before: SiteImage, image: SiteImage, ware: WareId, most: number): 
 /** Legt bis zu `most` im Sprung abgebaute Waren zurück ins Vorkommen und gibt, was noch zu viel ist. */
 function giveBack(before: SiteImage, image: SiteImage, ware: WareId, most: number): number {
   image.deposits = image.deposits?.map((row, i): DepositRow => {
-    const [id, kind, amount, limit, grow, mined, cells] = row;
+    const [, kind, amount, limit, , mined] = row;
     const n = kind === ware ? Math.min(most, mined - before.deposits![i]![5]) : 0;
     if (n <= 0) return row;
     most -= n;
     image.produced[ware]! -= n;
-    return [id, kind, Math.min(limit, amount + n), limit, grow, mined - n, cells];
+    const next: DepositRow = [...row];
+    next[2] = Math.min(limit, amount + n);
+    next[5] = mined - n;
+    return next;
   });
   return most;
 }
@@ -537,8 +549,10 @@ function giveBack(before: SiteImage, image: SiteImage, ware: WareId, most: numbe
 /** Takte, die das knappste Vorkommen bei gleichem Tempo noch reicht. Wo etwas nachwächst, zählt ein Schwanken um eine Ware nicht. */
 function untilDry(before: readonly SiteImage[], now: readonly SiteImage[], measured: Tick): Tick {
   let first = Infinity;
-  now.forEach((image, s) => image.deposits?.forEach(([, , amount, , grow], i) => {
+  now.forEach((image, s) => image.deposits?.forEach(([, , amount, , grow, , , rest], i) => {
     const loss = before[s]!.deposits![i]![2] - amount;
+    // Was nur noch vom Restader lebt, ändert sein Tempo nicht mehr.
+    if (rest !== undefined && amount <= 1) return;
     if (loss > (grow ? 1 : 0)) first = Math.min(first, Math.floor((amount * measured) / loss));
   }));
   return first;

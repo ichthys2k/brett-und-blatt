@@ -200,7 +200,7 @@ export const MUTSCHEL_DIG_HUD: HudSpec = {
 const VARIANTS = [false, true].map((tree) => [false, true].map((plant): HudSpec => ({
   ...MUTSCHEL_DIG_HUD,
   actions: MUTSCHEL_DIG_HUD.actions.map((a) => {
-    if (a.id === 'use' && tree) return { ...a, label: 'Fällen', verb: 'Fällen' };
+    if (a.id === 'use' && tree) return { ...a, label: 'Fällen', verb: 'Fällen', icon: { kind: 'item', name: 'axt' } };
     if (a.id === 'secondary' && plant) return { ...a, label: 'Pflanzen', verb: 'Pflanzen' };
     return a;
   }),

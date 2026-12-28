@@ -3,7 +3,9 @@
  * Stelle, an der später auch die offene Welt gräbt: nach den Eingaben, vor der Bewegung der Figur.
  */
 import type { FigureSpec } from '@brett-und-blatt/engine';
-import { findFarms, nextStageAt, stroke, tend, type CropKind, type FarmCells, type FarmGround, type Piece, type Plot, type StrokeRefusal, type TendRefusal } from '@brett-und-blatt/farmen';
+import {
+  alongTrail, feed, findFarms, nextStageAt, settle, stroke, tend, towards, trace, type CropKind, type Beast, type FarmCells, type FarmGround, type Farms, type Fed, type Herd, type Piece, type Plot, type Point, type StrokeRefusal, type TendRefusal,
+} from '@brett-und-blatt/farmen';
 import { heightAt, type MaterialId } from '@brett-und-blatt/gelaende';
 import { DigPointer, hitGround, inReach, spotAhead, withinReach, type Choice, type Deed, type DigWork, type Spot } from '@brett-und-blatt/graben';
 import { TouchCluster, type HudPlacement } from '@brett-und-blatt/hud';
@@ -16,11 +18,12 @@ import { Sonne } from '@brett-und-blatt/welt3d/sonne';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { DoubleSide, Vector3, type Mesh, type MeshBasicMaterial, type PerspectiveCamera } from 'three';
+import { AnimalMesh } from './AnimalMesh';
 import { FarmMesh, farmGeometry } from './FarmMesh';
 import { GroundMesh } from './GroundMesh';
 import { START, TILES_OUT, walk } from './meadow';
 import { HOF_HUDS, PROBE_HUD } from './probeHud';
-import { FARM_AREA } from './useFarm';
+import { FARM_AREA, WILD } from './useFarm';
 
 export interface DigStageProps {
   work: DigWork;
@@ -34,6 +37,10 @@ export interface DigStageProps {
   onFarm: (cells: FarmCells) => void;
   plot: { current: Plot };
   onPlot: (plot: Plot) => void;
+  herd: { current: Herd };
+  onHerd: (herd: Herd) => void;
+  /** Gefüttert: gelockt, Nachwuchs oder warum nicht. */
+  onFed: (fed: Exclude<Fed, { done: 'nothing' }>) => void;
   onRefusal: (refusal: StrokeRefusal | TendRefusal | 'far') => void;
   /** Ein Fenster oder Menü liegt über der Welt. */
   paused: boolean;
@@ -58,7 +65,7 @@ const SHOVEL = { kind: 'schaufel', headColor: '#aeb4bb' } as const;
 const HOE = { kind: 'spitzhacke', headColor: '#aeb4bb' } as const;
 const HAMMER = { kind: 'schlaegel', headColor: '#8a8f96' } as const;
 
-function Scene({ manager, pointer, work, figure, chosen, piece, seed, farm, onFarm, plot, onPlot, onRefusal, paused, onDeeds, colorOf, zoom }: DigStageProps & {
+function Scene({ manager, pointer, work, figure, chosen, piece, seed, farm, onFarm, plot, onPlot, herd, onHerd, onFed, onRefusal, paused, onDeeds, colorOf, zoom }: DigStageProps & {
   manager: WorldInputManager;
   pointer: DigPointer;
   zoom: { current: number };
@@ -78,6 +85,14 @@ function Scene({ manager, pointer, work, figure, chosen, piece, seed, farm, onFa
   const drawn = useRef<{ cells: FarmCells; plot: Plot; until: number; changes: number; work: DigWork } | null>(null);
   /** Beim laufenden Drücken schon gemeldet. */
   const told = useRef(false);
+  const beasts = useMemo(() => new AnimalMesh(), []);
+  useEffect(() => () => beasts.dispose(), [beasts]);
+  const farms = useRef<Farms>({ pens: [], fields: [], openEnds: [] });
+  const trail = useRef<Point[]>([]);
+  /** Wo die folgenden Tiere gerade laufen; gesichert wird erst, wenn sie bleiben. */
+  const walking = useRef(new Map<Beast, { x: number; z: number; yaw: number }>());
+  /** Dieses Drücken galt einem Tier oder dem Boden; `null` = Taste ist los. */
+  const press = useRef<'animal' | 'ground' | null>(null);
   useEffect(() => () => {
     hof.dispose();
     drawn.current = null;
@@ -120,10 +135,28 @@ function Scene({ manager, pointer, work, figure, chosen, piece, seed, farm, onFa
     const digs = !paused && (held?.kind === 'dig' || sample.edge.primaryHeld);
     const dumps = !paused && !digs && (held?.kind === 'dump' || sample.edge.secondaryHeld);
 
-    const deeds = work.step(delta, { dig: digs && !piece, dump: dumps && !piece ? chosen : null, aim, feet });
     const clockNow = Date.now();
+    if (!(digs || dumps)) press.current = null;
+    else if (press.current === null) {
+      press.current = 'ground';
+      if (digs && aim && inReach(feet, aim)) {
+        const fed = feed({ herd: herd.current, plot: plot.current, farms: farms.current, wild: WILD, aim, now: clockNow });
+        if (fed.done !== 'nothing') {
+          press.current = 'animal';
+          swingUntil.current = now + 320;
+          if (fed.done !== 'refused') {
+            onHerd(fed.herd);
+            onPlot(fed.plot);
+          }
+          onFed(fed);
+        }
+      }
+    }
+    // Wer füttert, gräbt und baut dabei nicht.
+    const onGround = press.current !== 'animal';
+    const deeds = work.step(delta, { dig: digs && !piece && onGround, dump: dumps && !piece && onGround ? chosen : null, aim, feet });
     if (!(digs || dumps)) told.current = false;
-    else if (piece && aim) {
+    else if (piece && aim && onGround) {
       let refusal: StrokeRefusal | TendRefusal | 'far' | null = inReach(feet, aim) ? null : 'far';
       if (!refusal) {
         const before = { cells: farm.current, plot: plot.current };
@@ -146,8 +179,27 @@ function Scene({ manager, pointer, work, figure, chosen, piece, seed, farm, onFa
     const last = drawn.current;
     if (!last || last.cells !== farm.current || last.plot !== plot.current || clockNow >= last.until || last.changes !== work.changes || last.work !== work) {
       drawn.current = { cells: farm.current, plot: plot.current, until: nextStageAt(plot.current, clockNow) ?? Infinity, changes: work.changes, work };
-      hof.show(farmGeometry(farm.current, findFarms(farm.current, FARM_AREA, farmGround), work, plot.current, clockNow));
+      farms.current = findFarms(farm.current, FARM_AREA, farmGround);
+      hof.show(farmGeometry(farm.current, farms.current, work, plot.current, clockNow));
     }
+    // Folgende Tiere laufen der Figur nach und bleiben, wo sie in ein Gehege mit Platz kommen.
+    trace(trail.current, feet);
+    let rank = 0;
+    let moved = herd.current;
+    herd.current.animals.forEach((beast, index) => {
+      if (beast.home) return;
+      const from = walking.current.get(beast) ?? { x: beast.x, z: beast.z, yaw: 0 };
+      const to = alongTrail(trail.current, 1.5 + 1.1 * rank++) ?? from;
+      const next = towards(from, to, RUN * dt);
+      const yaw = Math.hypot(next.x - from.x, next.z - from.z) > 0.005 ? Math.atan2(next.x - from.x, next.z - from.z) : from.yaw;
+      const spot = { ...next, yaw };
+      walking.current.set(beast, spot);
+      const there = { ...beast, x: spot.x, z: spot.z };
+      const stay = settle({ animals: moved.animals.map((b, k) => (k === index ? there : b)), away: moved.away }, farms.current);
+      if (stay.animals[index]!.home) moved = stay;
+    });
+    if (moved !== herd.current) onHerd(moved);
+    beasts.show(herd.current, WILD, (beast) => walking.current.get(beast) ?? { x: beast.x, z: beast.z, yaw: (beast.x * 7 + beast.z * 3) % 6.28 }, work, clockNow, clock.elapsedTime);
     for (const deed of deeds) {
       if (deed.kind !== 'dug' && deed.kind !== 'dumped') continue;
       const at = [deed.i * 2, work.cm(deed.i, deed.j) / 100 + 0.15, deed.j * 2] as const;
@@ -195,6 +247,7 @@ function Scene({ manager, pointer, work, figure, chosen, piece, seed, farm, onFa
     <>
       <primitive object={ground.root} />
       <primitive object={hof.root} />
+      <primitive object={beasts.root} />
       <AvatarRig3D spec={figure} poseRef={pose} heldTool={piece === 'field' ? HOE : piece ? HAMMER : SHOVEL} />
       <EffektSchicht vorrat={effects} />
       <mesh ref={ring} name="ziel" rotation-x={-Math.PI / 2} renderOrder={2}>

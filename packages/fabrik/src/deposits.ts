@@ -8,6 +8,9 @@
  * Nachwachsen folgt dem Takt: In jedem Takt, der durch `grow` teilbar ist, kommt vor allem anderen eine Ware dazu, bis `limit`.
  * Gerechnet wird das erst, wenn jemand nachsieht (`amountAt`), ein Wald kostet also keine Rechenzeit.
  *
+ * Restader: Ein Vorkommen, das nicht nachwächst, gibt mit `rest` auch leer noch ganz langsam weiter. In jedem Takt, der durch
+ * `rest` teilbar ist, kommt vor allem anderen eine Ware dazu, aber nur, wenn nichts mehr da ist.
+ *
  * Die Mengen liefert die Geländeschicht (`putDeposit`, `changeDeposit`); was Gebäude abgebaut haben, liest sie an `mined` ab.
  */
 import { WARES } from './catalog';
@@ -26,9 +29,12 @@ export interface DepositSpec {
   limit: number;
   /** Alle so viele Takte wächst eine Ware nach, in ganzen Sekunden (durch 20 teilbar). 0 = nie. */
   grow: Tick;
+  /** Restader: Ist es leer, kommt alle so viele Takte eine Ware, in ganzen Sekunden. Ohne Angabe oder 0 = nie. Nur mit `grow` 0. */
+  rest?: Tick;
 }
 
 export interface Deposit extends DepositSpec {
+  rest: Tick;
   /** So viele Waren haben Gebäude insgesamt abgebaut. Sinkt nur, wenn jemand ein Gebäude mitten in der Arbeit abreißt. */
   mined: number;
   area: ReadonlySet<CellKey>;
@@ -39,21 +45,26 @@ export interface Deposit extends DepositSpec {
   high: number;
 }
 
-/** `[Kennung, Ware, Menge, Grenze, Nachwachsen, abgebaut, Felder]`. */
-export type DepositRow = [id: number, ware: number, amount: number, limit: number, grow: number, mined: number, cells: readonly number[]];
+/** `[Kennung, Ware, Menge, Grenze, Nachwachsen, abgebaut, Felder, Restader]`. Ohne Restader fehlt der letzte Eintrag. */
+export type DepositRow = [id: number, ware: number, amount: number, limit: number, grow: number, mined: number, cells: readonly number[], rest?: number];
 
 const isCount = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 2 ** 31;
 
 const validDeposit = (site: Pick<Site, 'width' | 'height'>, d: DepositSpec): boolean =>
   isCount(d.id) && d.id > 0 && WARES[d.ware] !== undefined && isCount(d.limit) && isCount(d.amount) && d.amount <= d.limit
   && isCount(d.grow) && d.grow % TICKS_PER_SECOND === 0
+  && (d.rest === undefined || (isCount(d.rest) && d.rest % TICKS_PER_SECOND === 0 && (d.rest === 0 || d.grow === 0)))
   && Array.isArray(d.cells) && d.cells.length > 0 && d.cells.every((cell) => isCount(cell) && cell < site.width * site.height);
 
 /** So oft ist etwas nachgewachsen, vom Takt nach `from` bis einschließlich `to`. */
 export const growthBetween = (grow: Tick, from: Tick, to: Tick): number => (grow ? Math.floor(to / grow) - Math.floor(from / grow) : 0);
 
 /** Menge zu diesem Takt, ohne etwas zu ändern. */
-export const amountAt = (d: Deposit, tick: Tick): number => Math.min(d.limit, d.amount + growthBetween(d.grow, d.at, tick));
+export const amountAt = (d: Deposit, tick: Tick): number =>
+  d.rest && d.amount === 0 && growthBetween(d.rest, d.at, tick) > 0 ? Math.min(d.limit, 1) : Math.min(d.limit, d.amount + growthBetween(d.grow, d.at, tick));
+
+/** Der Takt, in dem von selbst wieder genug für einen Arbeitsgang da sein kann, sonst 0. */
+const refill = (d: Deposit, n: number): Tick => (d.grow && d.limit >= n ? d.grow : d.rest && n <= Math.min(d.limit, 1) ? d.rest : 0);
 
 /** Schreibt das Nachwachsen bis zum Takt des Orts fest. */
 export function settleDeposit(site: Site, d: Deposit): void {
@@ -107,7 +118,8 @@ export function dig(site: Site, b: BuildingNode): boolean {
   const n = bite(b);
   settleDeposit(site, d);
   if (d.amount < n) {
-    if (d.grow && d.limit >= n) schedule(site, b, (Math.floor(site.tick / d.grow) + 1) * d.grow);
+    const every = refill(d, n);
+    if (every) schedule(site, b, (Math.floor(site.tick / every) + 1) * every);
     return false;
   }
   change(site, d, -n);
@@ -129,15 +141,16 @@ function wakeMiners(site: Site, d: Deposit): void {
 }
 
 /**
- * Warum eine Quelle nicht abbaut: `missing` kein Vorkommen ihrer Ware daneben, `empty` leer, `regrowing` leer, aber es wächst nach.
- * `null`, wenn es daran nicht liegt.
+ * Warum eine Quelle nicht abbaut: `missing` kein Vorkommen ihrer Ware daneben, `empty` leer, `regrowing` leer, aber es wächst nach,
+ * `rest` leer bis auf den Restader, sie wartet auf sein nächstes Stück. `null`, wenn es daran nicht liegt.
  */
-export function depositTrouble(site: Site, b: BuildingNode): 'missing' | 'empty' | 'regrowing' | null {
+export function depositTrouble(site: Site, b: BuildingNode): 'missing' | 'empty' | 'regrowing' | 'rest' | null {
   if (!b.mines || b.busyUntil >= 0) return null;
   const d = b.deposit;
   if (!d) return 'missing';
   if (amountAt(d, site.tick) >= bite(b)) return null;
-  return d.grow && d.limit >= bite(b) ? 'regrowing' : 'empty';
+  const every = refill(d, bite(b));
+  return every === 0 ? 'empty' : every === d.grow ? 'regrowing' : 'rest';
 }
 
 // ---------------------------------------------------------------- Schnittstelle zum Gelände: Eingriffe zwischen zwei Takten
@@ -145,10 +158,10 @@ export function depositTrouble(site: Site, b: BuildingNode): 'missing' | 'empty'
 /** Legt ein Vorkommen an oder ersetzt es; `mined` zählt dabei weiter. `false`, wenn die Angaben nicht passen. */
 export function putDeposit(site: Site, spec: DepositSpec, mined = site.deposits.get(spec.id)?.mined ?? 0): boolean {
   if (!validDeposit(site, spec) || !isCount(mined)) return false;
-  const { id, ware, amount, limit, grow } = spec;
+  const { id, ware, amount, limit, grow, rest = 0 } = spec;
   const cells = [...spec.cells];
   const old = site.deposits.get(id);
-  const d: Deposit = { id, ware, cells, amount, limit, grow, mined, area: new Set(cells), at: site.tick, low: amount, high: amount };
+  const d: Deposit = { id, ware, cells, amount, limit, grow, rest, mined, area: new Set(cells), at: site.tick, low: amount, high: amount };
   site.deposits.set(id, d);
   for (const b of site.buildings.values()) {
     if (!b.mines || !((old && b.deposit === old) || touches(site, d, b))) continue;
@@ -182,4 +195,8 @@ export function changeDeposit(site: Site, id: number, by: number): number {
 }
 
 export const depositRows = (site: Site): DepositRow[] => [...site.deposits.values()].sort((a, b) => a.id - b.id)
-  .map((d) => [d.id, d.ware, amountAt(d, site.tick), d.limit, d.grow, d.mined, d.cells]);
+  .map((d) => {
+    const row: DepositRow = [d.id, d.ware, amountAt(d, site.tick), d.limit, d.grow, d.mined, d.cells];
+    if (d.rest) row.push(d.rest);
+    return row;
+  });

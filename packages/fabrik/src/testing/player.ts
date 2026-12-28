@@ -254,16 +254,17 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
       const count = Math.max(target[ware] ?? 0, planned[ware] ? 0 : 1) - (planned[ware] ?? 0);
       for (const [input] of r.inputs) produce(keyOf(input));
       if (count > 0) need(priceOf(key));
-      if (isFar(ware) && !sampled.has(ware)) {
-        for (const [paidWare] of entries(TRADE.payment[ware]!)) produce(paidWare);
-        if (!crossing) {
-          const { cost } = CROSSINGS.find((o) => o.key === TRADE.crossing)!;
-          need(cost);
-          jobs.push({ kind: 'crossing', cost });
-          crossing = true;
-        }
-        jobs.push({ kind: 'sample', ware, cost: {} });
+      const sample = isFar(ware) && !sampled.has(ware);
+      if (sample) for (const [paidWare] of entries(TRADE.payment[ware]!)) produce(paidWare);
+      // Handelsposten und Wüstensand liegen über dem Fluss.
+      const over = sample ? TRADE.crossing : SOURCES[ware]?.crossing;
+      if (over && !crossing) {
+        const { cost } = CROSSINGS.find((o) => o.key === over)!;
+        need(cost);
+        jobs.push({ kind: 'crossing', cost });
+        crossing = true;
       }
+      if (sample) jobs.push({ kind: 'sample', ware, cost: {} });
       for (let i = 0; i < count; i++) jobs.push({ kind: 'building', ware, cost: priceOf(key) });
       planned[ware] = (planned[ware] ?? 0) + Math.max(0, count);
       visiting.delete(ware);
@@ -300,6 +301,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
       if (BUILDING_CHAPTER[key]! > c || WARE_CHAPTER[job.ware] > c) faults.add(`Kapitel ${c}: ${key} für ${job.ware} zu früh`);
       for (const [ware] of r.inputs) if (WARE_CHAPTER[keyOf(ware)] > c) faults.add(`Kapitel ${c}: Rezept braucht ${keyOf(ware)}`);
       if (key === TRADE.building && (!bridged || !sampled.has(job.ware))) faults.add(`Kapitel ${c}: Handel mit ${job.ware} ohne Brücke oder Probe`);
+      if (SOURCES[job.ware]?.crossing && !bridged) faults.add(`Kapitel ${c}: ${job.ware} ohne Brücke`);
       place(r);
       add(park, job.ware, 1);
     }

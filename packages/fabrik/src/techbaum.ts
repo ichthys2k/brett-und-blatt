@@ -210,6 +210,8 @@ export interface Source {
   farLand: boolean;
   /** Bis einschließlich dieses Kapitels nur Abbau von Hand, das Gebäude kommt danach. */
   handUntilChapter?: number;
+  /** Erst mit diesem Übergang über den Fluss lässt sich die Ware heimholen. */
+  crossing?: CrossingKey;
 }
 
 /** Woher die Rohstoffe kommen. */
@@ -224,7 +226,8 @@ export const SOURCES: Readonly<Partial<Record<WareKey, Source>>> = {
   flax: { area: 'Albtrauf und Vorland', farLand: false },
   'bog-iron': { area: 'Albhochfläche', farLand: false },
   hides: { area: 'Heimat', farLand: false },
-  'quartz-sand': { area: 'Wüste', farLand: true },
+  // Der ganze Sand der Wüste ist Quarzsand, unbegrenzt. Die Hürde ist nur der Weg über den Fluss.
+  'quartz-sand': { area: 'Wüste', farLand: false, crossing: 'bridge' },
   'copper-ore': { area: 'Bambusberge', farLand: true },
   rags: { area: 'Heimat', farLand: false },
   'oil-shale': { area: 'Albtrauf und Vorland', farLand: false },
@@ -242,7 +245,7 @@ export const SOURCES: Readonly<Partial<Record<WareKey, Source>>> = {
 export const BUILDING_CHAPTER: Readonly<Partial<Record<BuildingKey, number>>> = {
   woodlot: 1, quarry: 2, 'clay-pit': 1, well: 1, field: 1,
   'gravel-bank': 2, pasture: 3, 'flax-field': 3, 'ore-mine': 4, ranch: 5,
-  'trading-post': 5, 'rag-collector': 6, 'shale-quarry': 6, sawmill: 1, mill: 2,
+  'trading-post': 5, 'sand-pit': 5, 'rag-collector': 6, 'shale-quarry': 6, sawmill: 1, mill: 2,
   'kneading-room': 2, oven: 2, 'charcoal-pile': 2, 'lime-kiln': 2, 'mortar-hut': 2,
   brickworks: 2, stonemason: 3, 'spinning-room': 3, loom: 3, ropery: 3,
   wheelwright: 3, furnace: 4, 'nail-forge': 4, smithy: 4, 'ash-house': 5,
@@ -300,10 +303,10 @@ export const TRADE: {
   sample: { amount: number; minutes: number };
   crossing: CrossingKey;
 } = {
-  building: 'trading-post', wares: ['quartz-sand', 'copper-ore', 'resin', 'bamboo', 'rubber'],
+  building: 'trading-post', wares: ['copper-ore', 'resin', 'bamboo', 'rubber'],
   // Startwert: alles kostet eine Mutschel je Stück.
   payment: {
-    'quartz-sand': { mutschel: 1 }, 'copper-ore': { mutschel: 1 }, resin: { mutschel: 1 }, bamboo: { mutschel: 1 }, rubber: { mutschel: 1 },
+    'copper-ore': { mutschel: 1 }, resin: { mutschel: 1 }, bamboo: { mutschel: 1 }, rubber: { mutschel: 1 },
   },
   sample: { amount: 1, minutes: 15 },
   crossing: 'bridge',
@@ -337,12 +340,12 @@ export const HAND_WARES: Readonly<Partial<Record<WareKey, ToolKey>>> = {
 export const FARM_WARES: readonly WareKey[] = ['eggs', 'milk', 'meat'];
 
 /**
- * Gehört das Rezept zum Techbaum? Nicht dazu gehören die Albweide der Stufe 7, das alte Flugblatt ohne Tinte (die Druckerei
+ * Gehört das Rezept zum Techbaum? Nicht dazu gehören entfallene Rezepte, die Albweide der Stufe 7, das alte Flugblatt ohne Tinte (die Druckerei
  * im Gelände nimmt das Rezept mit Papier und Tinte) und alles rund um die Farmen: ihre Quellen und die Rezepte mit Eiern
  * oder Milch. Sie sind ein zweiter Weg neben dem, den die Kapitel rechnen.
  */
 export const inTree = (building: BuildingKey, recipe: Recipe): boolean =>
-  building !== 'hill-pasture' && !(building === 'print-shop' && recipe.inputs.length === 1)
+  !recipe.retired && building !== 'hill-pasture' && !(building === 'print-shop' && recipe.inputs.length === 1)
   && !recipe.herd && !recipe.inputs.some(([ware]) => FARM_WARES.includes(WARES[ware]!.key as WareKey));
 
 export interface Technique { name: string; chapter: number; wares: readonly WareKey[]; requires: readonly string[]; solves: string }

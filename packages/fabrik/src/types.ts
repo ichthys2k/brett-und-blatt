@@ -114,6 +114,8 @@ export interface Recipe {
    * (aufgerundet). Ohne Tiere steht es still, verloren geht nichts.
    */
   herd?: number;
+  /** Entfallen: Bestehende Fabriken rechnen damit weiter, angeboten wird es nicht mehr. */
+  retired?: true;
 }
 
 /** Ein Werkort, wie ihn die Daten beschreiben. */

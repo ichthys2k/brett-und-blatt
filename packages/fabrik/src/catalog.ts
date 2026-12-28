@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 8;
+export const CATALOG_VERSION = 9;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -116,6 +116,8 @@ const BUILDING_LIST = [
   ['sheep-pen', 'Schafgehege', 'machine', amounts({ board: 10 })],
   ['goat-pen', 'Ziegengehege', 'machine', amounts({ wood: 10 })],
   ['cow-pen', 'Kuhgehege', 'machine', amounts({ board: 10 })],
+  // Der Sand der Wüste ist Quarzsand (V1a): eine gewöhnliche Quelle dort, ohne Vorkommen, also unbegrenzt.
+  ['sand-pit', 'Sandgrube', 'machine', amounts({ board: 10, limestone: 10 })],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
@@ -158,7 +160,9 @@ export const BUILDINGS: readonly BuildingType[] = BUILDING_LIST.map((entry, id) 
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.key, b.id])) as Record<BuildingKey, number>;
 
 type Goods = Partial<Record<WareKey, number>>;
-const RECIPE_LIST: readonly (readonly [BuildingKey, Goods, Goods, seconds: number])[] = [
+/** `retired`: entfallen. Bestehende Fabriken rechnen damit weiter, angeboten wird es nicht mehr. */
+type RecipeRow = readonly [BuildingKey, Goods, Goods, seconds: number, retired?: 'retired'];
+const RECIPE_LIST: readonly RecipeRow[] = [
   ['field', {}, { grain: 1 }, 2],
   ['well', {}, { water: 1 }, 2],
   ['woodlot', {}, { wood: 1 }, 4],
@@ -191,7 +195,8 @@ const RECIPE_LIST: readonly (readonly [BuildingKey, Goods, Goods, seconds: numbe
   ['flax-field', {}, { flax: 1 }, 4],
   ['ore-mine', {}, { 'bog-iron': 1 }, 4],
   ['ranch', {}, { hides: 1 }, 8],
-  ['trading-post', {}, { 'quartz-sand': 1 }, 3],
+  // Entfallen mit V1a: Quarzsand kommt aus der Sandgrube in der Wüste.
+  ['trading-post', {}, { 'quartz-sand': 1 }, 3, 'retired'],
   ['trading-post', {}, { 'copper-ore': 1 }, 4],
   ['shale-quarry', {}, { 'oil-shale': 1 }, 3],
   ['trading-post', {}, { resin: 1 }, 6],
@@ -243,16 +248,24 @@ const HERD_LIST: readonly (readonly [BuildingKey, Goods, seconds: number, most: 
   ['ranch', { hides: 1, meat: 1 }, 240, 12],
 ];
 
+/** Seit die Rezepte der Farmen feste Nummern haben, kommt Neues hierher: Die Nummer ist der Platz in der ganzen Reihe. */
+const LATER_LIST: readonly RecipeRow[] = [
+  ['sand-pit', {}, { 'quartz-sand': 1 }, 3],
+];
+const plain = ([building, inputs, outputs, seconds, retired]: RecipeRow) => ({ building, inputs, outputs, seconds, herd: 0, retired });
+
 export const RECIPES: readonly Recipe[] = [
-  ...RECIPE_LIST.map(([building, inputs, outputs, seconds]) => ({ building, inputs, outputs, seconds, herd: 0 })),
-  ...HERD_LIST.map(([building, outputs, seconds, herd]) => ({ building, inputs: {}, outputs, seconds, herd })),
-].map(({ building, inputs, outputs, seconds, herd }, id) => ({
+  ...RECIPE_LIST.map(plain),
+  ...HERD_LIST.map(([building, outputs, seconds, herd]) => ({ building, inputs: {}, outputs, seconds, herd, retired: undefined })),
+  ...LATER_LIST.map(plain),
+].map(({ building, inputs, outputs, seconds, herd, retired }, id) => ({
   id, building: BUILDING[building], inputs: amounts(inputs), outputs: amounts(outputs), ticks: seconds * 20,
   ...(herd ? { herd } : {}),
+  ...(retired ? { retired: true as const } : {}),
 }));
 
 /** Rezept, das ein Gebäude ohne eigene Wahl bekommt. */
-export const defaultRecipe = (type: number): number => RECIPES.findIndex((r) => r.building === type);
+export const defaultRecipe = (type: number): number => RECIPES.findIndex((r) => r.building === type && !r.retired);
 
 const workSite = (id: number, key: string, name: string): SiteSpec => ({
   id, key, name, width: 128, height: 128, maxMachines: 600, maxBelts: 8000, stockLimit: 500, charged: true,
