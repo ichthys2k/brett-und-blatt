@@ -5,7 +5,7 @@
  */
 import { HEIGHT_MAX, HEIGHT_MIN, type Cm } from '@brett-und-blatt/gelaende';
 
-/** Wegarten vom Trampelpfad bis zur Eisenbahn; `path` ist der Feldweg. */
+/** Wegarten vom Trampelpfad bis zur Eisenbahn; `trail` ist der Erdweg, `path` der Schotterweg, `road` die Pflasterstraße. */
 export type TrackKind = 'trail' | 'path' | 'road' | 'wood' | 'rail';
 export const TRACK_KINDS: readonly TrackKind[] = ['trail', 'path', 'road', 'wood', 'rail'];
 

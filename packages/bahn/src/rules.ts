@@ -32,15 +32,15 @@ export interface TrackRules {
 
 export const TRACK_RULES: Readonly<Record<TrackKind, TrackRules>> = {
   trail: {
-    name: 'Trampelpfad', grade: 250, rackGrade: null, radius: 200, ground: true, bridgeHeight: 600,
+    name: 'Erdweg', grade: 250, rackGrade: null, radius: 200, ground: true, bridgeHeight: 600,
     way: {}, rack: {}, deck: { board: 10 }, pier: { wood: 2 }, wall: { limestone: 8 },
   },
   path: {
-    name: 'Feldweg', grade: 120, rackGrade: null, radius: 600, ground: false, bridgeHeight: 1_200,
+    name: 'Schotterweg', grade: 120, rackGrade: null, radius: 600, ground: false, bridgeHeight: 1_200,
     way: { limestone: 2 }, rack: {}, deck: { board: 30 }, pier: { wood: 4 }, wall: { limestone: 8 },
   },
   road: {
-    name: 'Steinstraße', grade: 100, rackGrade: null, radius: 800, ground: false, bridgeHeight: 2_000,
+    name: 'Pflasterstraße', grade: 100, rackGrade: null, radius: 800, ground: false, bridgeHeight: 2_000,
     way: { limestone: 6, gravel: 8 }, rack: {}, deck: { ashlar: 30 }, pier: { ashlar: 4 }, wall: { limestone: 8 },
   },
   wood: {

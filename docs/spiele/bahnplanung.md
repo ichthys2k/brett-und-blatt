@@ -1,6 +1,6 @@
 # Wege und Bahnen selbst abstecken
 
-Teil des Echazwerks im Gelände (Masterplan B4 und T2). Das Paket `packages/bahn` rechnet aus selbst gesetzten Punkten den Verlauf, die Erdmengen, den Preis und die Fahrzeiten einer Strecke. Es ist im Spiel noch nirgends angeschlossen; Abstecken, Vorschau und Bauen kommen mit den Etappen im Spiel (Bahn: D7).
+Teil des Echazwerks im Gelände (Masterplan B4, T2 und Straßennetz). Das Paket `packages/bahn` rechnet aus selbst gesetzten Punkten den Verlauf, die Erdmengen, den Preis und die Fahrzeiten einer Strecke. Es ist im Spiel noch nirgends angeschlossen; Abstecken, Vorschau und Bauen kommen mit den Etappen im Spiel (Bahn: D7).
 
 ## Was man wählt
 
@@ -19,17 +19,37 @@ Stößt eine Mauer an Damm oder Brücke, wird die Stirnseite als Flügelmauer mi
 
 | Art | Steigung | kleinster Bogen | höchste Brücke | Fahrzeuge |
 |---|---|---|---|---|
-| Trampelpfad (`trail`) | 25 % | 2 m | 6 m (Steg) | Esel |
-| Feldweg (`path`) | 12 % | 6 m | 12 m | Esel, Ochsenwagen, Kutsche |
-| Steinstraße (`road`) | 10 % | 8 m | 20 m | Esel, Ochsenwagen, Kutsche |
+| Erdweg (`trail`) | 25 % | 2 m | 6 m (Steg) | Esel |
+| Schotterweg aus Kalkstein (`path`) | 12 % | 6 m | 12 m | Esel, Ochsenwagen, Kutsche |
+| Pflasterstraße mit Kopfstein (`road`) | 10 % | 8 m | 20 m | Esel, Ochsenwagen, Kutsche |
 | Holzgleis (`wood`) | 6 % | 12 m | 15 m | Loren |
 | Eisenbahn (`rail`) | 4 %, mit Zahnstange 15 % | 40 m | 30 m | Zug |
 
-Ein Knick bis etwa 5° braucht keinen Bogen, mehr als 150° geht nicht. Tunnel gibt es nicht. Bliebe eine Wand stehen, die nicht hält (etwa zwei Arme einer Kehre in verschiedener Höhe), kommt die Meldung `slide`. Damm und Einschnitt sind höchstens 15 m hoch. Wo ein Pfad auf dem Gelände an Erdbau, Mauer oder Brücke anschließt, darf die Stufe höchstens 50 cm sein (`step`). Über Wasser führt jede Wegart nur mit einer Brücke. Alle Zahlen und Preise in `src/rules.ts` sind Startwerte, noch nicht erspielt. Der Trampelpfad kostet nichts, außer Steg und Mauer.
+Ein Knick bis etwa 5° braucht keinen Bogen, mehr als 150° geht nicht. Tunnel gibt es nicht. Bliebe eine Wand stehen, die nicht hält (etwa zwei Arme einer Kehre in verschiedener Höhe), kommt die Meldung `slide`. Damm und Einschnitt sind höchstens 15 m hoch. Wo ein Pfad auf dem Gelände an Erdbau, Mauer oder Brücke anschließt, darf die Stufe höchstens 50 cm sein (`step`). Über Wasser führt jede Wegart nur mit einer Brücke. Alle Zahlen und Preise in `src/rules.ts` sind Startwerte, noch nicht erspielt. Der Erdweg kostet nichts, außer Steg und Mauer.
 
 ## Fahrzeiten
 
 `travelTicks(line, kind, vehicle)` (mit `Survey.line`) gibt die Fahrzeit hin und zurück in Takten (20 je Sekunde), `null` heißt: fährt dort nicht. Höhe zählt als zusätzlicher Weg, bergauf doppelt so stark wie bergab; wie empfindlich ein Fahrzeug ist, steht in `VEHICLES` (`src/travel.ts`). Ladung, Halte und Durchsatz rechnen die Linien (T1). Holzrutsche, Floß und Kahn (T5) und die Greifenpost gibt es hier nicht.
+
+## Tempo und Wegwahl
+
+Startwerte, noch nicht erspielt und von Cornelius noch nicht bestätigt. Kinder laufen auf der Wiese so schnell wie bisher; gebremst werden nur Lieferanten und Fahrzeuge.
+
+| km/h | Wiese | Erdweg | Schotterweg | Pflasterstraße |
+|---|---|---|---|---|
+| Esel | 5 | 10 | 20 | 30 |
+| Ochsenwagen | – | – | 15 | 20 |
+| Pferdekutsche | – | – | 20 | 30 |
+
+`new RoadNet(strecken, offen).route(von, nach, fahrzeug)` (`src/route.ts`) sucht den schnellsten Weg nach Reisezeit:
+
+- Strecken lassen sich alle 10 m betreten und verlassen. Sie sind verbunden, wo sie sich bis auf 3 m nahekommen und höchstens 1,5 m Höhenunterschied haben.
+- Der Esel darf von überall geradeaus über die Wiese, auch zwischen zwei Wegen, aber nicht mitten von einer Brücke. Ob dort Wasser oder ein Gebäude im Weg ist, sagt `offen(a, b)`. Um ein Hindernis herum wird nicht gesucht.
+- Wagen und Kutschen laden höchstens 8 m neben dem Weg.
+- Jede Route wird je Netz einmal gerechnet und gemerkt. Nach einer Änderung an einer Strecke baut man ein neues Netz.
+- Gemessen am Rechner der Cloud: 10 km Straßen mit Kreuzungen (1.020 Haltepunkte) in 12 ms gebaut, zwei Routen in 80 ms. Auf Handy und Tablet ist das nicht gemessen; dort im Arbeitsfaden rechnen.
+
+Pfade, die von selbst durch häufiges Laufen entstehen, sind nur ein Vorschlag und nicht gebaut.
 
 ## Rechnen
 
