@@ -94,7 +94,7 @@ export interface FrameEnv
     | 'welt' | 'transportRef' | 'remotes' | 'poseRefs' | 'onNear' | 'onDistrict' | 'onMusikOrt' | 'onWasser' | 'onUnterWasser'
     | 'overlayRef' | 'useKey' | 'zoomRef' | 'onSound' | 'manager' | 'sozial' | 'onMap' | 'vr' | 'onBank' | 'sitzRef'
     | 'onAufstehen' | 'blickRef' | 'onBlickEnde' | 'onMeldung' | 'onAuenOrt' | 'onTor' | 'greif' | 'mitmachen' | 'golf'
-    | 'turm' | 'see' | 'schlitten' | 'drache' | 'feld' | 'folgen'
+    | 'turm' | 'see' | 'schlitten' | 'drache' | 'feld' | 'folgen' | 'graben'
   > {
   /** Versetzt die Figur wie eine Schnellreise. */
   warp: SceneProps['warpRef'];

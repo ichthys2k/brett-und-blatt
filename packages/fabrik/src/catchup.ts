@@ -4,22 +4,26 @@
  * Zuerst zerfällt die Fabrik in Teile, die nichts miteinander zu tun haben (nur Bahnen, Bestand und Züge verbinden).
  * Jeder Teil rechnet genau, Takt für Takt wie sonst auch. Kommt er dabei in denselben Zustand zurück und haben sich nur die
  * Füllstände geändert, wiederholt sich alles; dann überspringt er ganze Umläufe. Das ist keine Schätzung: Das Ergebnis
- * gleicht der vollen Rechnung bis auf die letzte Ware. Ein Umlauf endet vor jedem Lager, das voll oder leer würde.
+ * gleicht der vollen Rechnung bis auf die letzte Ware. Ein Umlauf endet vor jedem Lager, das voll oder leer würde, und vor
+ * jedem Vorkommen, das zur Neige geht.
  *
  * Reicht das Budget dafür nicht, wird geschätzt: fünf Spielminuten messen, bis zum nächsten vollen oder leeren Lager
- * springen, höchstens achtmal.
+ * springen, höchstens achtmal. Jedes Vorkommen, das unterwegs leer wird, unterbricht den Sprung zusätzlich.
  */
 import { BUILDINGS, WARES } from './catalog';
+import { bite, growthBetween, settleDeposit } from './deposits';
+import type { DepositRow } from './deposits';
 import { advanceFactory, createFactory } from './factory';
 import type { Factory } from './factory';
 import { laneCell, neighbour } from './grid';
 import { siteFromImage, siteImage } from './image';
 import type { MachineRow, RouteRow, SiteImage } from './image';
 import { walkPower } from './power';
+import { walkWater } from './water';
 import { emptyGoods } from './site';
 import type { BuildingNode, Strand } from './site';
 import { TICKS_PER_MINUTE } from './types';
-import type { SiteSpec, Tick, TrainMessage } from './types';
+import type { SiteSpec, Tick, TrainMessage, WareId } from './types';
 
 /** So oft (in Takten) wird nach einer Wiederholung gesucht. */
 const STEP = 20;
@@ -141,7 +145,7 @@ class Part {
       advanceFactory(this.factory, Math.min(end, this.tick + STEP));
       this.track(anchor.levels);
       const passed = this.tick - anchor.tick;
-      if (this.pulse() === anchor.pulse) {
+      if (this.pulse() === anchor.pulse && this.depositRounds(anchor) > 0) {
         const images = this.read();
         if (stateOf(images) === anchor.state) {
           const rounds = this.rounds(anchor, end);
@@ -176,8 +180,14 @@ class Part {
       const images = this.read();
       const left = MAX_JUMPS - i;
       // Gleich lange Sprünge verteilen die Messungen: Was sich nur während einer einzigen geändert hat, zählt nicht für die ganze Zeit.
-      const ticks = left <= 1 || over() ? rest : Math.min(Math.ceil(rest / left), untilBound(this.source, before, images, measured));
-      this.jump(before, images, ticks, (delta) => (measured === 0 ? 0 : Math.trunc((delta * ticks) / measured)));
+      let ticks = left <= 1 || over() ? rest : Math.min(Math.ceil(rest / left), untilBound(this.source, before, images, measured));
+      const dry = over() ? Infinity : untilDry(before, images, measured);
+      if (dry < ticks) {
+        // Danach ändert sich das Tempo, also neu messen. Der Halt zählt nicht als Sprung; jede Runde misst weiter, also endet es.
+        ticks = dry;
+        i--;
+      }
+      if (ticks > 0) this.jump(before, images, ticks, (delta) => (measured === 0 ? 0 : Math.trunc((delta * ticks) / measured)));
     }
   }
 
@@ -186,6 +196,10 @@ class Part {
   private anchor(): Anchor {
     const images = this.read();
     const now = this.levels();
+    for (const site of this.factory.sites) for (const d of site.deposits.values()) {
+      settleDeposit(site, d);
+      d.low = d.high = d.amount;
+    }
     return {
       tick: this.tick, pulse: this.pulse(), state: stateOf(images), images,
       levels: { now, low: now.map((l) => [...l]), high: now.map((l) => [...l]), full: now.map(sum) },
@@ -240,7 +254,7 @@ class Part {
   private rounds(anchor: Anchor, end: Tick): number {
     const { now: before, low, high, full } = anchor.levels;
     const now = this.levels();
-    let rounds = Math.floor((end - this.tick) / (this.tick - anchor.tick));
+    let rounds = Math.min(this.depositRounds(anchor), Math.floor((end - this.tick) / (this.tick - anchor.tick)));
     /** Der Bereich `[lo, hi]` darf beim Verschieben um `delta` je Umlauf nie über die Grenze zwischen `at - 1` und `at`. */
     const keep = (lo: number, hi: number, delta: number, at: number): void => {
       if (delta === 0) return;
@@ -270,6 +284,38 @@ class Part {
     return rounds;
   }
 
+  /**
+   * So viele Umläufe lang bekommt jede Quelle aus ihrem Vorkommen dasselbe wie im letzten. Entweder ist auch das Vorkommen wieder,
+   * wie es war (dann für immer), oder es reicht für alle und ist nicht voll: Dann sinkt oder steigt es nur gleichmäßig weiter.
+   */
+  private depositRounds(anchor: Anchor): number {
+    let rounds = Infinity;
+    const passed = this.tick - anchor.tick;
+    this.factory.sites.forEach((site, i) => {
+      if (site.deposits.size === 0) return;
+      const need = new Map<object, number>();
+      for (const b of site.buildings.values()) if (b.deposit) need.set(b.deposit, Math.max(need.get(b.deposit) ?? 0, bite(b)));
+      for (const [id, , amount, limit, grow, mined] of anchor.images[i]!.deposits!) {
+        const d = site.deposits.get(id)!;
+        settleDeposit(site, d);
+        const taken = d.mined - mined;
+        if (d.amount === amount && (!grow || passed % grow === 0)) continue;
+        const spare = d.low - (need.get(d) ?? 0);
+        if (spare < 0) rounds = 0;
+        else if (taken === 0) continue;
+        else if (!grow) rounds = Math.min(rounds, Math.floor(spare / taken));
+        else {
+          // In `k` Umläufen wächst `k * passed / grow` nach, auf eine Ware genau.
+          const loss = taken * grow - passed;
+          const room = loss > 0 ? spare - 1 : limit - d.high - 1;
+          if (spare < 1 || d.high >= limit) rounds = 0;
+          else if (loss !== 0) rounds = Math.min(rounds, Math.floor((room * grow) / Math.abs(loss)));
+        }
+      }
+    });
+    return Math.max(0, rounds);
+  }
+
   // ------------------------------------------------------------ Sprung
 
   /**
@@ -278,7 +324,7 @@ class Part {
    */
   private jump(before: readonly SiteImage[], images: SiteImage[], ticks: Tick, scale: (delta: number) => number): void {
     const jumped = images.map((image, i) => shifted(this.source[i]!.spec, before[i]!, image, ticks, scale));
-    settle(images, jumped);
+    settle(images, jumped, new Set(this.source.flatMap(({ spec }) => spec.mined ?? [])));
     this.factory = load(jumped.map(({ image }, i) => ({ spec: this.source[i]!.spec, image })));
   }
 }
@@ -335,10 +381,24 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
     gained[w]! += next - n;
     return next;
   });
+  const dug = emptyGoods();
+  const deposits = now.deposits?.map((row, i): DepositRow => {
+    const [id, ware, amount, limit, grow, mined, cells] = row;
+    const [, , was, , , minedBefore] = before.deposits![i]!;
+    const there = amount + growthBetween(grow, now.tick, now.tick + ticks);
+    const taken = Math.max(0, Math.min(there, scale(mined - minedBefore)));
+    dug[ware]! += taken;
+    // Wiederholt sich auch das Vorkommen, steht es nach jedem Umlauf gleich, selbst wenn es zwischendurch voll war.
+    const same = amount === was && (!grow || (now.tick - before.tick) % grow === 0);
+    return [id, ware, same ? amount : Math.min(limit, there - taken), limit, grow, mined + taken, cells];
+  });
   const each = (key: 'delivered' | 'consumed' | 'produced'): number[] => now[key].map((n, w) => grow(n, before[key][w]!));
   const move = (m: TrainMessage): TrainMessage => ({ ...m, depart: m.depart + ticks, arrive: m.arrive + ticks });
   const image: SiteImage = {
-    ...now, tick: now.tick + ticks, machines, stock, delivered: each('delivered'), consumed: each('consumed'), produced: each('produced'),
+    ...now, tick: now.tick + ticks, machines, stock, delivered: each('delivered'), consumed: each('consumed'),
+    // Aus Vorkommen kommt genau so viel, wie dort fehlt.
+    produced: each('produced').map((n, w) => (spec.mined?.includes(w) ? now.produced[w]! + dug[w]! : n)),
+    ...(deposits ? { deposits } : {}),
     // Ein Zug, der in der Messung nicht abfuhr, tat es auch im Sprung nicht.
     routes: now.routes.map((r): RouteRow => {
       const [id, to, ware, capacity, travelTicks, closed, docked, lastDepart, round] = r;
@@ -353,8 +413,10 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
 /**
  * Hält die Buchführung nach einer Schätzung glatt: Was in Lagern dazukam, muss hergestellt und weder verbraucht noch geliefert
  * sein. Passt es nicht, war zu viel gerechnet, wo ein Lager schon voll oder leer war. Nach einer Wiederholung stimmt es immer.
+ * Bei Waren aus Vorkommen (`mined`) wird dafür nichts dazuerfunden, sondern der Zuwachs der Lager gekürzt; was zu viel abgebaut
+ * wurde, kommt ins Vorkommen zurück.
  */
-function settle(before: readonly SiteImage[], jumped: readonly { image: SiteImage; gained: number[] }[]): void {
+function settle(before: readonly SiteImage[], jumped: readonly { image: SiteImage; gained: number[] }[], mined: ReadonlySet<WareId>): void {
   for (let w = 0; w < WARES.length; w++) {
     let missing = 0;
     jumped.forEach(({ image, gained }, i) => {
@@ -370,10 +432,54 @@ function settle(before: readonly SiteImage[], jumped: readonly { image: SiteImag
     };
     lower('delivered', 1);
     lower('consumed', 1);
+    if (mined.has(w)) jumped.forEach(({ image }, i) => (missing = missing > 0 ? shed(before[i]!, image, w, missing) : -giveBack(before[i]!, image, w, -missing)));
     lower('produced', -1);
     if (missing > 0) jumped[0]!.image.produced[w]! += missing;
     if (missing < 0) jumped[0]!.image.consumed[w]! -= missing;
   }
+}
+
+/** Nimmt bis zu `most` Waren aus dem Zuwachs von Bestand und Lagern zurück und gibt, was noch fehlt. */
+function shed(before: SiteImage, image: SiteImage, ware: WareId, most: number): number {
+  const less = (n: number, old: number): number => Math.max(0, Math.min(most, n - old));
+  const fromStock = less(image.stock[ware]!, before.stock[ware]!);
+  image.stock[ware]! -= fromStock;
+  most -= fromStock;
+  image.machines = image.machines.map((row, i) => {
+    if (most <= 0 || !isStore(image, i)) return row;
+    const goods = amountsOf(row[8]);
+    const n = less(goods[ware]!, amountsOf(before.machines[i]![8])[ware]!);
+    if (n === 0) return row;
+    goods[ware]! -= n;
+    most -= n;
+    const next = [...row] as MachineRow;
+    next[8] = goods.flatMap((count, w) => (count > 0 ? [w, count] : []));
+    return next;
+  });
+  return most;
+}
+
+/** Legt bis zu `most` im Sprung abgebaute Waren zurück ins Vorkommen und gibt, was noch zu viel ist. */
+function giveBack(before: SiteImage, image: SiteImage, ware: WareId, most: number): number {
+  image.deposits = image.deposits?.map((row, i): DepositRow => {
+    const [id, kind, amount, limit, grow, mined, cells] = row;
+    const n = kind === ware ? Math.min(most, mined - before.deposits![i]![5]) : 0;
+    if (n <= 0) return row;
+    most -= n;
+    image.produced[ware]! -= n;
+    return [id, kind, Math.min(limit, amount + n), limit, grow, mined - n, cells];
+  });
+  return most;
+}
+
+/** Takte, die das knappste Vorkommen bei gleichem Tempo noch reicht. Wo etwas nachwächst, zählt ein Schwanken um eine Ware nicht. */
+function untilDry(before: readonly SiteImage[], now: readonly SiteImage[], measured: Tick): Tick {
+  let first = Infinity;
+  now.forEach((image, s) => image.deposits?.forEach(([, , amount, , grow], i) => {
+    const loss = before[s]!.deposits![i]![2] - amount;
+    if (loss > (grow ? 1 : 0)) first = Math.min(first, Math.floor((amount * measured) / loss));
+  }));
+  return first;
 }
 
 /** Takte, bis bei gleichem Tempo das nächste Lager voll oder leer ist, mindestens noch einmal die Messstrecke. */
@@ -425,10 +531,15 @@ function split(factory: Factory, whole: readonly PlacedImage[]): Part[] {
       if (cell >= 0) join(s, site.laneStrand[cell * 2 + 1]!);
     }
     // Wasserkraft wirkt über Bahnen hinweg: Fehlte ein Stück davon im Teil, liefe dort etwas langsamer.
-    walkPower(site, (from, to, over) => {
+    // Ebenso teilen sich alle Gräben und Räder an einem Bach sein Wasser.
+    const bind = (from: BuildingNode, to: BuildingNode, over: number): void => {
       join(from, to);
       if (over >= 0) for (const lane of [over * 2, over * 2 + 1]) join(from, site.laneStrand[lane] ?? null);
-    });
+    };
+    // Quellen am selben Vorkommen nehmen einander etwas weg.
+    for (const b of site.buildings.values()) join(b, b.deposit);
+    walkPower(site, bind);
+    walkWater(site, bind);
     // Der Bestand verbindet die Werkhöfe, Züge verbinden die Orte.
     for (const yard of site.yards) join(yard, site);
     for (const route of site.routes.values()) join(site, factory.sites.find((s) => s.id === route.to) ?? null);
@@ -446,7 +557,7 @@ function split(factory: Factory, whole: readonly PlacedImage[]): Part[] {
       let own = mine.get(part);
       if (!own) {
         const zero = emptyGoods();
-        own = { ...image, stock: zero, delivered: zero, produced: zero, consumed: zero, belts: [], buildings: [], strands: [], machines: [], routes: [], waiting: [], inbox: [] };
+        own = { ...image, stock: zero, delivered: zero, produced: zero, consumed: zero, belts: [], buildings: [], strands: [], machines: [], routes: [], waiting: [], inbox: [], ...(image.deposits ? { deposits: [] } : {}) };
         mine.set(part, own);
       }
       return own;
@@ -460,6 +571,7 @@ function split(factory: Factory, whole: readonly PlacedImage[]): Part[] {
       own.buildings.push(row);
       own.machines.push(image.machines[n]!);
     });
+    for (const row of image.deposits ?? []) at(partOf(site.deposits.get(row[0]))).deposits!.push(row);
     for (const [part, own] of mine) parts.set(part, [...(parts.get(part) ?? []), { spec, image: own }]);
   });
   return [...parts.values()].map((list) => new Part(list));
@@ -476,6 +588,7 @@ function merge(whole: readonly PlacedImage[], parts: readonly Part[]): Factory {
         stock: image.stock.map((_, w) => sum(mine.map((m) => m.stock[w]!))),
         strands: mine.flatMap((m) => m.strands).sort((a, b) => a[0]! - b[0]!),
         machines: mine.flatMap((m) => m.machines).sort((a, b) => a[0] - b[0]),
+        ...(image.deposits ? { deposits: mine.flatMap((m) => m.deposits ?? []).sort((a, b) => a[0] - b[0]) } : {}),
         routes: mine.flatMap((m) => m.routes), waiting: mine.flatMap((m) => m.waiting), inbox: mine.flatMap((m) => m.inbox),
       },
     };

@@ -97,6 +97,8 @@ export interface ConsoleWorldProps {
   einstieg?: WeltEinstieg;
   /** Zutat für die Bühne der Stadt samt Startpunkt (Echazwerk, #2577). */
   werk?: NonNullable<WorldUiComponentProps['werk']> | undefined;
+  /** Graben am Probegebiet der Stadt (#2577, D1). */
+  graben?: WorldUiComponentProps['graben'];
 }
 
 /** Nur eigener Lernstoff (Sammlung, importierte Pakete); ohne ihn fragen die Welten nach der Klassenstufe. */
@@ -120,7 +122,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk, graben }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}), ...(karte ? { karte } : {}) }), [forceFallback, mode, karte]);
   useHudSounds();
@@ -812,6 +814,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, auftraege: geschichten.auftraege, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
           {...(stadt ? { feld } : {})}
           {...(stadt && werk ? { werk } : {})}
+          {...(stadt && graben ? { graben } : {})}
           {...(stadt && turmOnline ? { turmOnline } : {})}
           {...(stadt
             ? {

@@ -229,6 +229,11 @@
   border-color: var(--hud-line);
 }
 
+/* Gegenstand dieses Platzes liegt in der Hand (Beutelfenster). */
+.hud-slot-lifted {
+  outline: 3px dashed currentColor;
+  outline-offset: -5px;
+}
 .hud-slot-empty.hud-slot-selected {
   border-color: var(--hud-accent);
 }
@@ -3598,3 +3603,8 @@ div.hud-terrain {
 /* Kurze Leiste am Finger steht mittig; der Sprung-Sticker zeigt von sich aus nach oben. */
 .hud-root[data-hud-touch] .hud-zone-hotbar :is(.hud-hotbar, .hud-hotbar-row) { align-items: center; justify-content: center; }
 .hud-thumb[data-hud-thumb='jump'] .hud-symbol-sticker { transform: none; }
+
+/* Ortsanzeige ohne Knopf „Zurück an meinen Platz“: rechts Luft, der Ortsname klebt nicht am Rand. */
+.hud-chip-text:last-child {
+  padding-right: 8px;
+}

@@ -3,10 +3,10 @@
  * Neues kommt nur hinten an, Entfallenes bleibt für alte Fabriken stehen.
  * Alle Zahlen sind Startwerte für den Prüfstand.
  */
-import type { Amount, BuildingKind, BuildingType, Recipe, SiteSpec, WareId } from './types';
+import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 4;
+export const CATALOG_VERSION = 6;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -15,6 +15,16 @@ const WARE_LIST = [
   ['jug', 'Krug'], ['yarn', 'Garn'], ['cloth', 'Tuch'], ['red-cloth', 'rotes Tuch'],
   ['paper', 'Papier'], ['leaflet', 'Flugblatt'], ['brick', 'Ziegel'], ['board', 'Brett'],
   ['game-board', 'Spielbrett'], ['figure', 'Spielfigur'], ['pouch', 'Beutel'], ['game-box', 'Spielekiste'],
+  // Techbaum für das Gelände (B2, Schritt 4), nirgends angeboten. Kapitel und Herkunft stehen in `techbaum.ts`.
+  ['limestone', 'Kalkstein'], ['river-sand', 'Flusssand'], ['flax', 'Flachs'], ['bog-iron', 'Bohnerz'],
+  ['hides', 'Häute'], ['quartz-sand', 'Quarzsand'], ['copper-ore', 'Kupfererz'], ['oil-shale', 'Ölschiefer'],
+  ['resin', 'Harz'], ['charcoal', 'Holzkohle'], ['quicklime', 'Branntkalk'], ['mortar', 'Mörtel'],
+  ['ashlar', 'Quader'], ['rope', 'Seil'], ['wooden-gear', 'Zahnrad (Holz)'], ['iron', 'Eisen'],
+  ['nails', 'Nägel'], ['tool', 'Werkzeug'], ['potash', 'Pottasche'], ['glass', 'Glas'],
+  ['copper', 'Kupfer'], ['leather', 'Leder'], ['iron-gear', 'Zahnrad (Eisen)'], ['bell', 'Glocke'],
+  ['oil', 'Öl'], ['ink', 'Tinte'], ['book', 'Buch'], ['beam', 'Balken'],
+  ['gravel', 'Schotter'], ['rail', 'Schiene'], ['sleeper', 'Schwelle'], ['bamboo', 'Bambus'],
+  ['scaffold', 'Gerüst'], ['rubber', 'Kautschuk'], ['drive-belt', 'Riemen'],
 ] as const;
 
 export type WareKey = (typeof WARE_LIST)[number][0];
@@ -25,7 +35,7 @@ export const WARE = Object.fromEntries(WARES.map((w) => [w.key, w.id])) as Recor
 const amounts = (list: Partial<Record<WareKey, number>>): Amount[] =>
   (Object.entries(list) as [WareKey, number][]).map(([key, n]) => [WARE[key], n] as const);
 
-/** Werkstätten kosten Bretter. Quellen, Bahnen und Weichen sind kostenlos. */
+/** Werkstätten der Stufen kosten Bretter. Ihre Quellen, Bahnen und Weichen sind kostenlos. Die Preise des Techbaums stehen in `techbaum.ts`. */
 const WORKSHOP_COST = amounts({ board: 10 });
 
 /**
@@ -33,7 +43,7 @@ const WORKSHOP_COST = amounts({ board: 10 });
  * Mit 2 × 2 passt die Mutschelkette noch auf das Brett der Tüftelwerkstatt (8 × 10), und ein voller
  * Werkort ist zu rund 63 Prozent bebaut.
  */
-const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1 };
+const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1, drive: 2, rod: 1, channel: 1, pond: 4 };
 
 const BUILDING_LIST = [
   ['field', 'Acker', 'machine'], ['well', 'Brunnen', 'machine'], ['woodlot', 'Holzplatz', 'machine'],
@@ -56,17 +66,74 @@ const BUILDING_LIST = [
   ['folded', 'Gefaltetes Haus', 'machine'],
   // Eningen (Stufe 7): Die Weide an der Alb gibt dreimal so viel Wolle wie die Schafweide im Tal.
   ['hill-pasture', 'Albweide', 'machine'],
+  // Wasser und Kraft im Gelände (B2, Schritt 2), nirgends angeboten. Der Techbaum nennt je Technik nur die Waren, keine Mengen:
+  // Die Mengen sind Vorschläge. Tretrad, Windrad und Wassergraben nennt er nicht, sie kosten nichts.
+  ['treadwheel', 'Tretrad', 'drive'], ['horse-gin', 'Göpel', 'drive', amounts({ board: 10 })],
+  ['undershot-wheel', 'Unterschlächtiges Wasserrad', 'drive', amounts({ board: 10, 'wooden-gear': 4 })], ['overshot-wheel', 'Oberschlächtiges Wasserrad', 'drive', amounts({ board: 20, 'wooden-gear': 4 })],
+  ['windmill', 'Windrad', 'drive'], ['flatrod', 'Stangenkunst', 'rod', amounts({ board: 2, iron: 1 })],
+  ['channel', 'Wassergraben', 'channel'], ['mill-pond', 'Stauweiher', 'pond', amounts({ ashlar: 20, mortar: 20 })],
+  // Quellen und Werkstätten des Techbaums (B2, Schritt 4) mit seinen Baukosten.
+  ['quarry', 'Steinbruch', 'machine', amounts({ wood: 20 })],
+  ['gravel-bank', 'Kiesbank', 'machine', amounts({ board: 10, limestone: 10 })],
+  ['flax-field', 'Flachsfeld', 'machine', amounts({ board: 10, ashlar: 8 })],
+  ['ore-mine', 'Erzgrube', 'machine', amounts({ board: 20, rope: 4 })],
+  ['ranch', 'Weidehof', 'machine', amounts({ ashlar: 10, brick: 20, nails: 16, tool: 2 })],
+  ['trading-post', 'Handelsposten', 'machine', amounts({ ashlar: 10, brick: 20, nails: 16, tool: 2 })],
+  ['shale-quarry', 'Schieferbruch', 'machine', amounts({ brick: 30, nails: 16, glass: 6 })],
+  ['charcoal-pile', 'Meiler', 'machine', amounts({ board: 10, limestone: 10 })],
+  ['lime-kiln', 'Kalkofen', 'machine', amounts({ board: 10, limestone: 10 })],
+  ['mortar-hut', 'Mischhütte', 'machine', amounts({ board: 10, limestone: 10 })],
+  ['stonemason', 'Steinmetz', 'machine', amounts({ board: 10, limestone: 20 })],
+  ['ropery', 'Seilerei', 'machine', amounts({ board: 10, ashlar: 8 })],
+  ['wheelwright', 'Stellmacher', 'machine', amounts({ board: 10, ashlar: 8 })],
+  ['furnace', 'Schmelzofen', 'machine', amounts({ ashlar: 30, brick: 60 })],
+  ['nail-forge', 'Nagelschmiede', 'machine', amounts({ brick: 20, iron: 5 })],
+  ['smithy', 'Schmiede', 'machine', amounts({ brick: 20, iron: 10 })],
+  ['ash-house', 'Aschehaus', 'machine', amounts({ ashlar: 10, brick: 20, nails: 16, tool: 2 })],
+  ['glassworks', 'Glashütte', 'machine', amounts({ ashlar: 10, brick: 20, nails: 16, tool: 2 })],
+  ['copper-works', 'Kupferhütte', 'machine', amounts({ ashlar: 10, brick: 20, nails: 16, tool: 2 })],
+  ['tannery', 'Gerberei', 'machine', amounts({ ashlar: 10, brick: 20, nails: 16, tool: 2 })],
+  ['gear-forge', 'Zahnschmiede', 'machine', amounts({ brick: 20, iron: 10 })],
+  ['foundry', 'Gießhaus', 'machine', amounts({ ashlar: 10, brick: 20, nails: 16, tool: 2 })],
+  ['retort', 'Schwelofen', 'machine', amounts({ brick: 30, nails: 16, glass: 6 })],
+  ['ink-kitchen', 'Tintenküche', 'machine', amounts({ brick: 30, nails: 16, glass: 6 })],
+  ['book-press', 'Buchdruckerei', 'machine', amounts({ brick: 30, nails: 16, glass: 6 })],
+  ['carpentry', 'Zimmerei', 'machine', amounts({ brick: 20, nails: 20 })],
+  ['crusher', 'Brecher', 'machine', amounts({ brick: 30, beam: 10, 'iron-gear': 4 })],
+  ['rolling-mill', 'Walzwerk', 'machine', amounts({ brick: 30, beam: 10, 'iron-gear': 4 })],
+  ['sleeper-works', 'Schwellenwerk', 'machine', amounts({ brick: 30, beam: 10, 'iron-gear': 4 })],
+  ['scaffold-works', 'Gerüstbau', 'machine', amounts({ brick: 30, beam: 10, 'iron-gear': 2 })],
+  ['belt-maker', 'Riemenmacher', 'machine', amounts({ brick: 30, beam: 10, 'iron-gear': 4 })],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
 
+/** Kraftbedarf einer Werkstatt ohne eigene Angabe. */
+export const WORKSHOP_LOAD = 2;
+
+/** Antriebe und ihre Kraft: klein (ein bis zwei Werkstätten), mittel (vier), groß (bis zu zwölf). Startwerte für den Testspieler. */
+const DRIVES: Partial<Record<BuildingKey, DriveSpec & { size?: number }>> = {
+  treadwheel: { source: 'steady', points: 2 },
+  // Der Esel läuft im Kreis, das braucht Platz.
+  'horse-gin': { source: 'steady', points: 4, size: 4 },
+  'undershot-wheel': { source: 'stream', points: 8, water: 4 },
+  'overshot-wheel': { source: 'fall', points: 24, fall: 400 },
+  windmill: { source: 'wind', points: 8, size: 3 },
+};
+const TERRAIN: readonly BuildingKind[] = ['drive', 'rod', 'channel', 'pond'];
+/** Ab diesem Eintrag gehört alles zum Gelände (Techbaum). Neues für die Stufen ohne Gelände braucht eine eigene Regel. */
+const FIRST_TREE_BUILDING = BUILDING_LIST.findIndex(([key]) => key === 'quarry');
+
 export const BUILDINGS: readonly BuildingType[] = BUILDING_LIST.map((entry, id) => {
   const [key, name, kind] = entry;
+  const { size = SIZES[kind], ...drive } = DRIVES[key] ?? {};
   return {
-    id, key, name, kind, width: SIZES[kind], height: SIZES[kind], cost: entry[3] ?? [],
+    id, key, name, kind, width: size, height: size, cost: entry[3] ?? [],
     ...(kind === 'store' ? { capacity: 100 } : {}),
     // Der Werkhof reicht Waren ohne Bahn weiter. Mehr davon würden das Bahnenlegen aushebeln.
     ...(kind === 'yard' ? { maxPerSite: 4 } : {}),
+    ...('source' in drive ? { drive } : {}),
+    ...(TERRAIN.includes(kind) || id >= FIRST_TREE_BUILDING ? { terrain: true as const } : {}),
   };
 });
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.key, b.id])) as Record<BuildingKey, number>;
@@ -99,6 +166,44 @@ const RECIPE_LIST: readonly (readonly [BuildingKey, Goods, Goods, seconds: numbe
   ['sewing-room', { cloth: 1 }, { pouch: 2 }, 4],
   ['game-packer', { 'game-board': 1, figure: 4, pouch: 1 }, { 'game-box': 1 }, 12],
   ['hill-pasture', {}, { wool: 1 }, 2],
+  // Techbaum (B2, Schritt 4).
+  ['quarry', {}, { limestone: 1 }, 2],
+  ['gravel-bank', {}, { 'river-sand': 1 }, 3],
+  ['flax-field', {}, { flax: 1 }, 4],
+  ['ore-mine', {}, { 'bog-iron': 1 }, 4],
+  ['ranch', {}, { hides: 1 }, 8],
+  ['trading-post', {}, { 'quartz-sand': 1 }, 3],
+  ['trading-post', {}, { 'copper-ore': 1 }, 4],
+  ['shale-quarry', {}, { 'oil-shale': 1 }, 3],
+  ['trading-post', {}, { resin: 1 }, 6],
+  ['charcoal-pile', { wood: 3 }, { charcoal: 2 }, 12],
+  ['lime-kiln', { limestone: 2, wood: 1 }, { quicklime: 1 }, 8],
+  ['mortar-hut', { quicklime: 1, 'river-sand': 2, water: 1 }, { mortar: 3 }, 6],
+  ['stonemason', { limestone: 2 }, { ashlar: 1 }, 6],
+  ['ropery', { flax: 3 }, { rope: 1 }, 8],
+  ['wheelwright', { board: 3 }, { 'wooden-gear': 1 }, 8],
+  ['furnace', { 'bog-iron': 3, charcoal: 2, limestone: 1 }, { iron: 1 }, 12],
+  ['nail-forge', { iron: 1 }, { nails: 8 }, 6],
+  ['smithy', { iron: 1, wood: 1 }, { tool: 1 }, 10],
+  ['ash-house', { wood: 4 }, { potash: 1 }, 10],
+  ['glassworks', { 'quartz-sand': 1, 'river-sand': 2, potash: 1, charcoal: 2 }, { glass: 3 }, 15],
+  ['copper-works', { 'copper-ore': 3, charcoal: 2 }, { copper: 1 }, 12],
+  ['tannery', { hides: 1, salt: 1, wood: 1, water: 1 }, { leather: 1 }, 30],
+  ['gear-forge', { iron: 2 }, { 'iron-gear': 1 }, 10],
+  ['foundry', { copper: 20, charcoal: 10, clay: 10 }, { bell: 1 }, 300],
+  ['retort', { 'oil-shale': 4, wood: 1 }, { oil: 1 }, 8],
+  ['ink-kitchen', { oil: 1, resin: 1 }, { ink: 2 }, 8],
+  ['book-press', { paper: 4, ink: 1, leather: 1 }, { book: 1 }, 20],
+  ['carpentry', { wood: 3, nails: 2 }, { beam: 1 }, 8],
+  ['crusher', { limestone: 1 }, { gravel: 1 }, 2],
+  ['rolling-mill', { iron: 2 }, { rail: 1 }, 10],
+  ['sleeper-works', { wood: 2, oil: 1 }, { sleeper: 2 }, 10],
+  ['trading-post', {}, { bamboo: 1 }, 4],
+  ['scaffold-works', { bamboo: 3, rope: 1 }, { scaffold: 1 }, 8],
+  ['trading-post', {}, { rubber: 1 }, 6],
+  ['belt-maker', { rubber: 2, cloth: 1 }, { 'drive-belt': 1 }, 10],
+  // Flugblatt aus Papier und Tinte (Techbaum). Das alte Rezept ohne Tinte bleibt für bestehende Fabriken und ist die Vorgabe.
+  ['print-shop', { paper: 4, ink: 1 }, { leaflet: 4 }, 16],
 ];
 export const RECIPES: readonly Recipe[] = RECIPE_LIST.map(([building, inputs, outputs, seconds], id) => ({
   id, building: BUILDING[building], inputs: amounts(inputs), outputs: amounts(outputs), ticks: seconds * 20,
