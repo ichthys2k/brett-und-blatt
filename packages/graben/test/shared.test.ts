@@ -20,7 +20,7 @@ function berg(material = LIMESTONE, depth = 500) {
   let online = true;
   let total = 0;
   const pit: SharedPit = {
-    region: { id: 'berg', layer: 'world', owner: '', tx: 0, tz: 0, tw: 1, th: 1 },
+    region: { id: 'berg', layer: 'shared', owner: '', tx: 0, tz: 0, tw: 1, th: 1 },
     get waiting() {
       return open !== null;
     },

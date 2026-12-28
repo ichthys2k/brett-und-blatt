@@ -30,8 +30,8 @@ export const DIG_START = { x: MID[0], z: MID[1] + 8, yaw: 0 } as const;
 export const MINE_STARTS: Readonly<Record<string, { x: number; z: number; yaw: number }>> = {
   schieferberg: { x: -660, z: -76, yaw: Math.PI / 2 },
   kalkberg: { x: 440, z: 356, yaw: Math.PI },
-  steinberg: { x: 940, z: -888, yaw: Math.PI / 4 },
-  erzberg: { x: -1348, z: 780, yaw: Math.PI / 2 },
+  steinberg: { x: 928, z: -876, yaw: Math.PI / 4 },
+  erzberg: { x: -1352, z: 772, yaw: Math.PI / 2 },
 };
 export const DIG_VERSIONS: WorldVersions = { ground: HEIGHT_VERSION, strata: HOME_STRATA.version };
 

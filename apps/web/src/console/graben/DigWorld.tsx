@@ -64,13 +64,13 @@ export function DigWorld({ mine }: { mine?: string | undefined }) {
   sayRef.current = () => say(items);
   const guide = useMemo(() => ({ portrait: QUEST_FIGURES[GUIDE_SPEAKER]!.portrait!, onSay: setLine, onRepeat: speaks ? () => sayRef.current() : undefined }), [speaks]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, bag, gear, chosen, onMake, onDropWood: dropWood, warning: warning ?? note, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(again), ...(mines ? { near } : { guide }) } : undefined),
+    () => (work && bag && gear ? { work, bag, gear, chosen, onMake, onDropWood: dropWood, warning: warning ?? note, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(again, mines), ...(mines ? { near } : { guide }) } : undefined),
     [work, bag, gear, onMake, dropWood, chosen, warning, note, choose, step, onDeeds, guide, again, mines, near],
   );
   const werk = useMemo(() => (mines ? { start: MINE_STARTS[mine]!, inhalt: null } : START), [mines, mine]);
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} graben={graben} />;
 }
 
-async function askRestart(restart: () => void): Promise<void> {
-  if (await askConfirm({ title: 'Neu anfangen?', text: 'Gelände, Wald, Beutel, Werkzeug und Werkstatt dieser Probe stehen dann wieder am Anfang.', action: 'Neu anfangen', danger: true })) restart();
+async function askRestart(restart: () => void, mines: boolean): Promise<void> {
+  if (await askConfirm({ title: 'Neu anfangen?', text: `Gelände, Wald, Beutel, Werkzeug und Werkstatt dieser Probe stehen dann wieder am Anfang.${mines ? ' Auch dein Eintrag an den gemeinsamen Bergen wird gelöscht; die Berge selbst bleiben, wie sie sind.' : ''}`, action: 'Neu anfangen', danger: true })) restart();
 }

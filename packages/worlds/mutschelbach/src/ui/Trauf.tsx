@@ -142,7 +142,6 @@ function mitDachWeite(m: MeshStandardMaterial, weite: { value: number }): MeshSt
 
 /** Blendet die Kronen im offenen Wald aus und alle übrigen wieder ein. */
 function verdecke(netze: readonly Mesh[], relief: Relief): void {
-  for (const m of netze) m.userData.geraeumt = undefined;
   const laub = laubJetzt();
   const o = new Object3D();
   for (const m of netze) {
@@ -151,6 +150,8 @@ function verdecke(netze: readonly Mesh[], relief: Relief): void {
     const weg = kronen.map((k) => forestSource.covers(k.x, k.z));
     if (!weg.includes(true) && !m.userData.verdeckt) continue;
     m.userData.verdeckt = weg.includes(true);
+    // Danach stehen alle neu, auch die geräumten.
+    m.userData.beete = undefined;
     kronen.forEach((k, i) => {
       stelleKrone(o, weg[i] ? { ...k, r: 0 } : k, relief.y(k.x, k.z), i * 2.4, laub);
       m.setMatrixAt(i, o.matrix);
@@ -161,33 +162,50 @@ function verdecke(netze: readonly Mesh[], relief: Relief): void {
 
 const LEER = new Matrix4().makeScale(0, 0, 0);
 
+/** Was auf einer Kachel steht, und bei welchem Stand des Bodens zuletzt nachgesehen wurde. */
+interface Beet {
+  tx: number;
+  tz: number;
+  stellen: { n: number; i: number; j: number; weg: Matrix4 | null }[];
+  stand: number;
+}
+
+function beete(orte: readonly { x: number; z: number }[]): Beet[] {
+  const out = new Map<string, Beet>();
+  orte.forEach(({ x, z }, n) => {
+    const [tx, tz] = [Math.floor(x / TILE_M), Math.floor(z / TILE_M)];
+    const key = `${tx},${tz}`;
+    const beet = out.get(key) ?? { tx, tz, stellen: [], stand: 0 };
+    beet.stellen.push({ n, ...nearestPoint(x, z), weg: null });
+    out.set(key, beet);
+  });
+  return [...out.values()];
+}
+
 /** Räumt Bäume, Felsen und Schutt weg, wo der Boden darunter abgebaut ist, und stellt sie wieder hin, wenn er nachgewachsen ist. */
-function raeume(netze: readonly Mesh[]): void {
+function raeume(netze: readonly Mesh[], relief: Relief): void {
   const { field } = terrainSource;
-  const m4 = new Matrix4();
   for (const m of netze) {
-    if (!(m instanceof InstancedMesh)) continue;
     const orte = (m.userData.kronen ?? m.userData.orte) as readonly { x: number; z: number }[] | undefined;
-    if (!orte) continue;
-    const alt = m.userData.geraeumt as Map<number, Matrix4> | undefined;
-    if (!field && !alt?.size) continue;
-    const jetzt = alt ?? new Map<number, Matrix4>();
+    if (!(m instanceof InstancedMesh) || !orte) continue;
     let neu = false;
-    orte.forEach(({ x, z }, i) => {
-      const { i: a, j: b } = nearestPoint(x, z);
-      const weg = field !== null && field.covers(Math.floor(x / TILE_M), Math.floor(z / TILE_M)) && field.surface(a, b) !== null;
-      if (weg === jetzt.has(i)) return;
-      if (weg) {
-        m.getMatrixAt(i, m4);
-        jetzt.set(i, m4.clone());
-        m.setMatrixAt(i, LEER);
-      } else {
-        m.setMatrixAt(i, jetzt.get(i)!);
-        jetzt.delete(i);
+    for (const beet of (m.userData.beete ??= beete(orte)) as Beet[]) {
+      const stand = relief.abbau?.stand(beet.tx, beet.tz) ?? 0;
+      if (stand === beet.stand) continue;
+      beet.stand = stand;
+      for (const s of beet.stellen) {
+        const weg = field !== null && field.covers(beet.tx, beet.tz) && field.surface(s.i, s.j) !== null;
+        if (weg === (s.weg !== null)) continue;
+        if (weg) {
+          m.getMatrixAt(s.n, (s.weg = new Matrix4()));
+          m.setMatrixAt(s.n, LEER);
+        } else {
+          m.setMatrixAt(s.n, s.weg!);
+          s.weg = null;
+        }
+        neu = true;
       }
-      neu = true;
-    });
-    m.userData.geraeumt = jetzt;
+    }
     if (neu) m.instanceMatrix.needsUpdate = true;
   }
 }
@@ -291,6 +309,7 @@ export function Trauf({ relief }: { relief: Relief }) {
         o.updateMatrix();
         m.setMatrixAt(i, o.matrix);
       });
+      m.userData.orte = teile;
       zinnenNetze.push(m);
     }
     out.push(...zinnenNetze);
@@ -338,7 +357,7 @@ export function Trauf({ relief }: { relief: Relief }) {
   const forst = useRef({ netze, epoch: 0 });
   useFrame(({ camera }) => {
     raeumTakt.current = (raeumTakt.current + 1) % RAEUM_TAKT;
-    if (raeumTakt.current === 0) raeume(netze);
+    if (raeumTakt.current === 0) raeume(netze, relief);
     takt.current = (takt.current + 1) % 8;
     if (takt.current !== 1) return;
     // Wo der Wald zum Fällen offen ist, zeigt `Forst.tsx` die Bäume.
