@@ -1,6 +1,6 @@
 # Graben und Tragen von Hand
 
-Masterplan D1 (#2577). Vorbereitet auf einer Probewiese unter `#/graben` (unverlinkt). Der Einbau in die offene Welt folgt, sobald deren Gelände aus dem [Höhenvertrag](gelaende-vertrag.md) liest (A5).
+Masterplan D1 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt am Hang unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
 
 | Datei | Inhalt |
 |---|---|
@@ -9,7 +9,9 @@ Masterplan D1 (#2577). Vorbereitet auf einer Probewiese unter `#/graben` (unverl
 | `packages/graben/src/aim.ts`, `pointer.ts` | Zielen, Halten mit Maus und Finger |
 | `packages/graben/src/deeds.ts` | Taten und ihre Namen für Quests |
 | `packages/graben/src/hud.ts` | Leiste, Balken, Hinweise und Belegung als Daten für `packages/hud` |
-| `apps/web/src/console/graben/` | Probewiese: Bühne, Laufen, Sichern |
+| `apps/web/src/console/graben/` | Probewiese (`ConsoleDig`), Probe in der Welt (`DigWorld`), gemeinsam Sichern und Klänge |
+| `packages/worlds/mutschelbach/src/graben.ts` | Probegebiet, Grabregeln und HUD in Mutschelbach (`MUTSCHEL_DIG_HUD`) |
+| `packages/worlds/mutschelbach/src/ui/stage/DigLayer.tsx` | Eingaben, Zielring, Brocken; legt die Grube unter Bühne und Physik |
 
 ## Regeln
 
@@ -24,9 +26,11 @@ Masterplan D1 (#2577). Vorbereitet auf einer Probewiese unter `#/graben` (unverl
 - Bühne und Physik lesen `DigWork` als Höhenfeld; `covers(tx, tz)` sagt, welche Kacheln aus einer Grube kommen, `revision` steigt bei Änderungen.
 - Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt nur Graben und Schütten, nicht das Rutschen: Gebiete liegen vorerst dort, wo nichts gebaut ist.
 - `step(dt, …)` läuft einmal je Bild nach dem Lesen der Eingaben und vor der Bewegung der Figur.
-- Die Probe sichert unter eigener Kennung (`graben-probe`) und berührt den Werkort des Passes nicht. Gesichert wird beim Loslassen, beim Graben jede Sekunde und beim Verlassen. Wer mitten im Graben neu lädt, verliert höchstens die letzte Sekunde, Boden und Beutel zusammen.
+- Das Probegebiet ist die Kachel (1, −9), frei von Bauten und Wegen und rund 17 m über dem Tal: Weiter unten liefe jede Grube nach 1 bis 2 m voll Wasser. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
+- Beide Proben sichern unter eigener Kennung (`graben-probe`, `graben-probe-welt`) und berühren den Werkort des Passes nicht. Dorthin zieht das Graben erst nach dem Umstellen der Landschaft um. Gesichert wird beim Loslassen, beim Graben jede Sekunde und beim Verlassen. Wer mitten im Graben neu lädt, verliert höchstens die letzte Sekunde, Boden und Beutel zusammen.
 
 ## Noch offen
 
-- Einbau in Mutschelbach (nach A5), dort mit den gewählten Klängen, Böden und der Kiepe auf dem Rücken.
+- Die gewählten Klänge und Böden und die Kiepe auf dem Rücken.
+- In der VR-Brille und in Räumen mit anderen wird nicht gegraben.
 - Rechenzeit und Bedienung auf echten Handys und mit echtem Controller.
