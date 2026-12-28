@@ -4,12 +4,13 @@ Teil des Echazwerks im Gelände (Masterplan L1 bis L5, #2577). Felder und Zäune
 
 ## Stand
 
-L1: Logik in `packages/farmen`, Bedienung auf der unverlinkten Probewiese `#/graben` ([`graben.md`](graben.md)). In der offenen Welt noch nicht.
+L1 (Zäune, Gehege, Äcker), L2 (Ertrag im Rechenkern, [`fabrik.md`](fabrik.md)) und von L3 das Säen und Ernten: Logik in `packages/farmen`, Bedienung auf der unverlinkten Probewiese `#/graben` ([`graben.md`](graben.md)). In der offenen Welt noch nicht.
 
 | Datei | Inhalt |
 |---|---|
 | `src/cells.ts` | Zaun, Tor und Acker je 1-m-Baufeld setzen und wegnehmen, Ablehnungsgründe, Prüfung gespeicherter Stände |
 | `src/ground.ts` | Höhe, Nässe und Boden eines Baufelds aus dem [Höhenvertrag](gelaende-vertrag.md) |
+| `src/crops.ts` | Saat, Wachstum, Ernte und Hofstapel, gerechnet aus der Uhrzeit |
 | `src/find.ts` | Gehege, Felder und offene Zaunenden erkennen, Platz für Tiere |
 | `src/stroke.ts`, `src/hud.ts` | Handgriff, Meldungen und Werkzeuge in der Leiste |
 | `apps/web/src/console/graben/FarmMesh.ts`, `useFarm.ts` | Bild und Ablage der Probe |
@@ -22,14 +23,16 @@ L1: Logik in `packages/farmen`, Bedienung auf der unverlinkten Probewiese `#/gra
 - **Graben danach:** Zäune bleiben stehen; Acker und Weide zählen nur, was noch passt. Nichts wird von selbst entfernt.
 - **Platz je Tier** (kleinste Weide): Huhn 2 m² (4), Schaf und Ziege 6 m² (12), Kuh 12 m² (24), höchstens 24 Tiere je Gehege.
 
+- **Säen und ernten:** Die Hacke lockert den Boden und sät gleich (Korn, Flachs oder Krapp). Nach 90 Sekunden ist das Feld reif; wer mit der Hacke darübergeht, erntet 1 Ware auf den Hofstapel, und die Pflanze wächst wieder. Nichts verwelkt. Mit dem Acker verschwindet die Saat.
+
 Alle Zahlen sind Startwerte und nicht mit Kindern erprobt.
 
 ## Bedienung (Probewiese)
 
-Zaun, Tor und Hacke liegen auf Platz 7 bis 9 neben den Stoffen (Ziffer, LB/RB, Antippen). Haupthandlung (Linksklick, F, RT, Daumenknopf, ruhender Finger) setzt, die zweite (Rechtsklick, R, LT) nimmt weg; gehalten und weitergegangen entsteht eine Reihe. Zäune halten die Figur auf, durch das Tor geht man. Rote Klötze zeigen offene Zaunenden, fertige Gehege werden hellgrün, eine Zeile nennt Platz und Ackerfläche. Die Probe sichert unter `brett-und-blatt:graben-farm` und berührt keinen Werkort.
+Zaun, Tor und Hacke liegen auf Platz 7 bis 9 neben den Stoffen (Ziffer, LB/RB, Antippen). Die Saat wechselt, wer die gewählte Hacke noch einmal antippt (Ziffer 9) oder mit LB/RB weiterblättert; mehr als neun Plätze hat keine Leiste. Haupthandlung (Linksklick, F, RT, Daumenknopf, ruhender Finger) setzt, die zweite (Rechtsklick, R, LT) nimmt weg; gehalten und weitergegangen entsteht eine Reihe. Zäune halten die Figur auf, durch das Tor geht man. Rote Klötze zeigen offene Zaunenden, fertige Gehege werden hellgrün, Zeilen nennen Platz, Ackerfläche, reife Felder und den Hofstapel. Die Probe sichert unter `brett-und-blatt:graben-farm` und `…:graben-saat` und berührt keinen Werkort.
 
 ## Offen
 
 - Einbau in Mutschelbach, sobald das Graben dort drin ist (nach A5).
 - Wer führt, speichert `FarmCells` im Werkort (B5/B6); Zaunstücke aus Holz als Kosten erst mit D2/D3.
-- L2: Farmen als Quellen im Rechenkern. L3 bis L5: säen und ernten, Tiere, Dung, Wasser, Bienen.
+- Hofstapel und Rechenkern sind noch nicht verbunden (mit dem Werkort). L4 und L5: Tiere, Dung, Wasser, Bienen.
