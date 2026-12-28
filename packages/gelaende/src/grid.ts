@@ -6,7 +6,7 @@
  * 2 × 2 Baufelder der Fabrik (je 1 m): Wer eine Fläche ebnet, ebnet alle Punkte in ihr und an ihrem Rand.
  */
 
-/** Abstand der Rasterpunkte in Metern. Ob das am Handy trägt, zeigt die Abbau-Probe; bei einer Änderung `TILE_CELLS` mitziehen. */
+/** Abstand der Rasterpunkte in Metern. Trägt laut Abbau-Probe auch auf schwachen Geräten; bei einer Änderung `TILE_CELLS` mitziehen. */
 export const CELL_M = 2;
 /** Punkte je Kante einer Kachel; 32 · 2 m = 64 m wie die Kacheln des Geländenetzes. */
 export const TILE_CELLS = 32;
