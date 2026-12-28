@@ -88,7 +88,7 @@ export function priceOf(building: BuildingKey): Goods {
 
 /** Das Rezept des Techbaums je Ware. */
 export const TREE: ReadonlyMap<WareKey, Recipe> = new Map(
-  RECIPES.filter((r) => inTree(buildingKey(r), r.inputs.length)).map((r) => [keyOf(r.outputs[0]![0]), r]),
+  RECIPES.filter((r) => inTree(buildingKey(r), r)).map((r) => [keyOf(r.outputs[0]![0]), r]),
 );
 
 /** Wird weiterverarbeitet, verbaut oder an den Handel bezahlt. */

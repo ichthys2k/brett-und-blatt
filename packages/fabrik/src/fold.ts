@@ -65,7 +65,9 @@ export function yieldOf(b: BuildingNode, i: number): number {
 }
 
 export function durationOf(b: BuildingNode): number {
-  const { ticks } = b.recipe!;
+  const { ticks, herd } = b.recipe!;
+  // Farmen sind Quellen und bekommen nie Kraft.
+  if (herd) return Math.ceil(ticks / b.herd);
   if (!b.fold) return b.powered ? withPower(b, ticks) : ticks;
   const steps = foldSteps(b.recipe!);
   const time = Math.floor(((b.step + 1) * ticks) / steps) - Math.floor((b.step * ticks) / steps);

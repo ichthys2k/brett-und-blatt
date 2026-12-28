@@ -62,6 +62,8 @@ export interface BuildingNode extends Node {
   /** Quelle, die nur mit Vorkommen arbeitet, und ihr Vorkommen. Abgeleitet. */
   mines: boolean;
   deposit: Deposit | null;
+  /** Nur Farmen: Zahl der Tiere oder Ackerfelder. */
+  herd: number;
   /** Nur beim gefalteten Haus: sein Innenleben und der laufende oder nächste Schritt des Rezepts. */
   fold: Fold | null;
   /** Beim gefalteten Haus der Schritt, beim Halteplatz die Nummer der zuletzt bedienten Werkstatt. */
