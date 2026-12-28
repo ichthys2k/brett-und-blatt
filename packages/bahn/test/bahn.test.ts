@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { diagonalStep, materialOf, type HeightField } from '@brett-und-blatt/gelaende';
-import { TRACK_FORMAT, TRACK_RULES, alignment, surveyTrack, validTrack, type Site, type Track, type TrackKind, type TrackPoint } from '../src';
+import { TRACK_FORMAT, TRACK_KINDS, TRACK_RULES, VEHICLES, alignment, surveyTrack, travelTicks, validTrack, type Site, type Track, type TrackKind, type TrackPoint } from '../src';
 
 const field = (cm: (i: number, j: number) => number, material = 1, loose = false): Pick<HeightField, 'cm' | 'surface'> =>
   ({ cm, surface: () => ({ material, loose }) });
@@ -225,7 +225,7 @@ describe('Brücken, Sperren, Preis', () => {
   it('berechnet den Preis je 10 m Strecke und rundet erst am Ende auf', () => {
     const s = surveyTrack(track([p(0, 0), p(105, 0)]), flat);
     expect(Object.fromEntries(s.cost.map((c) => [c.ware, c.count]))).toEqual({ rail: 21, sleeper: 53, gravel: 84 });
-    expect(Object.keys(TRACK_RULES)).toEqual(['path', 'wood', 'rail']);
+    expect(Object.keys(TRACK_RULES)).toEqual([...TRACK_KINDS]);
   });
 
   it('liefert bei gleicher Eingabe dasselbe und nur ganze Zahlen', () => {
@@ -256,5 +256,125 @@ describe('Planum und Laufzeit', () => {
     const s = surveyTrack(track(points), flat);
     expect(s.issues).toEqual([]);
     expect(s.targets.length).toBeGreaterThan(10_000);
+  });
+});
+
+describe('Wegarten', () => {
+  const ground = { build: 'ground' } as const;
+  // Hang: je 2 m nach Osten 40 cm höher (20 %), darüber eben.
+  const hillside: Site = { field: field((i) => 1000 + Math.min(Math.max(i, 0), 40) * 40) };
+
+  it('lässt den Trampelpfad dem Gelände folgen, ohne zu graben und ohne Preis', () => {
+    const s = surveyTrack(track([p(0, 0, 1000, ground), p(80, 0, 2600)], 'trail'), hillside);
+    expect(s.issues).toEqual([]);
+    expect(s.targets).toEqual([]);
+    expect(s.cost).toEqual([]);
+    expect(s.line!.samples.map((x) => x.y)).toEqual(s.ground);
+    expect(s.line!.legs[0]!.grade).toBe(200);
+  });
+
+  it('misst die Steigung des Pfads am Gelände, nicht an den Punkten', () => {
+    const cliff: Site = { field: field((i) => (i < 20 ? 1000 : 1400)) };
+    expect(kinds(track([p(0, 0, 1000, ground), p(80, 0, 1400)], 'trail'), cliff)).toEqual(['grade']);
+    const bump: Site = { field: field((i) => (i === 20 ? 1060 : 1000)) };
+    expect(kinds(track([p(0, 0, 1000, ground), p(80, 0)], 'trail'), bump)).toEqual([]);
+  });
+
+  it('lässt sich durch kurze Abschnitte und krumme Längen nicht täuschen', () => {
+    const steep: Site = { field: field((i) => 1000 + i * 160) };
+    const points = Array.from({ length: 6 }, (_, n) => p(n * 3, n % 2 ? 3 : 0, 1000, { radius: 200, ...ground }));
+    expect(kinds(track(points, 'trail'), steep)).toContain('grade');
+    const ditch: Site = { field: field((i) => (i === 10 ? 0 : 1000)) };
+    expect(kinds(track([p(0, 0, 1000, ground), p(18, 0, 1000, ground), p(22, 0, 1000, ground), p(40, 0)], 'trail'), ditch)).toContain('grade');
+    const cliff: Site = { field: field((i) => (i < 20 ? 1000 : 1140)) };
+    for (const end of [79, 80]) expect(kinds(track([p(0, 0, 1000, ground), p(end, 0, 1140)], 'trail'), cliff)).toEqual(['grade']);
+  });
+
+  it('schlüpft nicht zwischen schrägen Wasserpunkten durch', () => {
+    const river: Site = { field: flat.field, blocked: (i, j) => (i === -j ? 'water' : null) };
+    for (let off = 0; off < 200; off += 7) {
+      const t = track([{ x: -1400 + off, z: -1600, y: 1000, build: 'ground' }, { x: 1600 + off, z: 1400, y: 1000 }], 'trail');
+      expect(kinds(t, river)).toContain('water');
+    }
+  });
+
+  it('meldet die Stufe unter einer Mauer und jede Stufe einzeln', () => {
+    const wall = track([p(0, 0, 1090, { build: 'wall' }), p(40, 0, 1090, ground), p(120, 0)], 'trail');
+    expect(kinds(wall)).toContain('step');
+    const both = surveyTrack(track([p(0, 0, 1000, ground), p(40, 0, 1200, { build: 'bridge' }), p(60, 0, 1090, ground), p(100, 0)], 'trail'), flat);
+    expect(both.issues.filter((i) => i.kind === 'step')).toHaveLength(2);
+  });
+
+  it('lässt Kehren eines Pfads eng nebeneinander zu', () => {
+    const r = { radius: 200, ...ground };
+    expect(kinds(track([p(0, 0, 1000, ground), p(40, 0, 1000, r), p(40, 4, 1000, r), p(0, 4)], 'trail'))).toEqual([]);
+  });
+
+  it('erlaubt das Folgen nur beim Trampelpfad', () => {
+    expect(kinds(track([p(0, 0, 1000, ground), p(80, 0)], 'path'))).toEqual(['build']);
+  });
+
+  it('meldet Wasser und Tabuorte unter dem Pfad', () => {
+    const river: Site = { field: flat.field, blocked: (i) => (i === 20 ? 'water' : null) };
+    expect(kinds(track([p(0, 0, 1000, ground), p(80, 0)], 'trail'), river)).toEqual(['water']);
+  });
+
+  it('führt den Pfad mit einem Steg über den Graben und meldet Stufen am Anschluss', () => {
+    const valley: Site = { field: field((i) => (i > 20 && i < 30 ? 600 : 1000)), blocked: (i) => (i >= 24 && i <= 26 ? 'water' : null) };
+    const steg = (y: number): Track => track([p(0, 0, y, ground), p(40, 0, y, { build: 'bridge' }), p(60, 0, y, ground), p(100, 0, y)], 'trail');
+    const s = surveyTrack(steg(1000), valley);
+    expect(s.issues).toEqual([]);
+    expect(s.targets).toEqual([]);
+    expect(s.bridgeLength).toBeGreaterThanOrEqual(1900);
+    expect(s.cost.map((c) => c.ware).sort()).toEqual(['board', 'wood']);
+    expect(kinds(steg(1200), valley)).toEqual(['step', 'step']);
+  });
+
+  it('baut Damm und Pfad lückenlos aneinander', () => {
+    const s = surveyTrack(track([p(0, 0, 1000, ground), p(40, 0), p(80, 0, 1200)], 'trail'), flat);
+    expect(s.issues).toEqual([]);
+    expect(s.targets.find((t) => t.i === 30 && t.j === 0)!.cm).toBeGreaterThan(1090);
+  });
+
+  it('begrenzt die Brückenhöhe je Wegart', () => {
+    const high = (kind: TrackKind): string[] => kinds(track([p(0, 0, 1900, { build: 'bridge' }), p(100, 0, 1900)], kind));
+    expect(high('trail')).toEqual(['bridge-high']);
+    expect(high('road')).toEqual([]);
+  });
+
+  it('nimmt die neuen Wegarten in fremden Daten an', () => {
+    for (const kind of TRACK_KINDS) expect(validTrack(track([p(0, 0), p(10, 0, 1000, ground)], kind))).toBe(true);
+  });
+});
+
+describe('Fahrzeiten', () => {
+  const times = (t: Track, kind: keyof typeof VEHICLES) => travelTicks(line(t), t.kind, kind);
+
+  it('rechnet in der Ebene Strecke durch Tempo, in ganzen Takten', () => {
+    expect(times(track([p(0, 0), p(100, 0)], 'road'), 'coach')).toEqual({ there: 400, back: 400 });
+    expect(times(track([p(0, 0), p(100, 0)], 'path'), 'coach')).toEqual({ there: 667, back: 667 });
+  });
+
+  it('macht bergauf langsamer als bergab, den Wagen stärker als den Esel', () => {
+    const up = track([p(0, 0), p(100, 0, 2000)], 'road');
+    const flatRoad = track([p(0, 0), p(100, 0)], 'road');
+    for (const v of ['donkey', 'coach'] as const) {
+      const t = times(up, v)!;
+      expect(t.there).toBeGreaterThan(t.back);
+      expect(t.back).toBeGreaterThan(times(flatRoad, v)!.there);
+    }
+    expect(times(up, 'coach')!.there / times(flatRoad, 'coach')!.there).toBeGreaterThan(times(up, 'donkey')!.there / times(flatRoad, 'donkey')!.there);
+  });
+
+  it('lässt jedes Fahrzeug nur auf seine Wege', () => {
+    const trail = track([p(0, 0), p(100, 0)], 'trail');
+    expect(times(trail, 'donkey')).not.toBeNull();
+    expect(times(trail, 'ox-cart')).toBeNull();
+    for (const kind of TRACK_KINDS) expect(Object.values(VEHICLES).some((v) => v.speed[kind])).toBe(true);
+  });
+
+  it('fährt auf der Zahnstange langsamer', () => {
+    const climb = (rack: boolean) => times(track([p(0, 0, 1000, { rack }), p(200, 0, 1600)]), 'train')!.there;
+    expect(climb(true)).toBeGreaterThan(climb(false) * 3);
   });
 });
