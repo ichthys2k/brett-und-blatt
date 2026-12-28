@@ -341,3 +341,13 @@ Derselbe Stand: „Weiter zu Stufe 7“ führt ihn fort (`apps/web/test/fixtures
 - Nur am Touchscreen, mit Bahn oder Häuser in der Hand: „Karte schieben: mit zwei Fingern“, bis einmal ein zweiter Finger da war. Die Bahn-Hilfe der Kopfzeile endet, sobald eine Bahn liegt.
 - Stufe 6: Die Anleitung verlangt für die zweite Ziegelei eine eigene Lehmgrube (Ziel und Kosten unverändert); nach Falten, schneller Bahn oder Erfolg nicht mehr.
 
+## Techbaum und Testspieler (B3)
+
+Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunft, Handel, Brücke, Werkzeugleiter), Testspieler in `src/testing/player.ts`, Test `test/testspieler.test.ts` (etwa 3 s). Bericht: `node packages/fabrik/scripts/testspieler.mjs`. Nichts davon ist im Spiel zu sehen; Rechenregeln und Katalog sind unverändert.
+
+- **Im Kern:** Gebäude, Rezepte, Zeiten und Puffer. **Nur gerechnet:** Tragen statt Bahnen (alle 4 s), Großwerk, Baukosten, Handel, Brücke, Werkzeug, Abbau von Hand. Nicht dabei: Kraft, Wasser, Vorkommen, Platz, Laufwege, Graben, Abwesenheit.
+- **Spielweise:** je Kapitel so viele Gebäude, wie die Lieferraten verlangen (aufgerundet, ohne Reserve), eines je Minute; ein Gebäude ruht, wenn von seiner Ware genug da ist (Vorrat 100, Lager 500).
+- **Geprüft:** die zehn Zusicherungen aus der Übergabe (Zeit und Lagerspitzen nur gemeldet).
+- **Stand 28.12.2026:** 75 statt 130 Stunden. Je Kapitel (1 bis 8) 0,7 · 3,4 · 6,6 · 12,7 · 11,8 · 12,1 · 12,2 · 15,6 h. Das Liefern allein dauert etwa so lange wie im Modell vorgesehen (halbe Kapitelzeit, 0 bis 30 % darüber, Kapitel 1 darunter); die andere Hälfte füllt im Testspieler nichts.
+- **Vorläufige Werte (änderbare Daten):** Fernware kostet 1 Mutschel je Stück, Probe 15 Minuten; Brücke 60 Quader, 40 Ziegel, 40 Nägel; von Hand 15 s je Stück, mit Steinwerkzeug (5 Holz, 5 Kalkstein) 10 s, mit Eisenwerkzeug (1 Werkzeug) 6 s. Ein Gebäude hat im Kern ein Rezept, darum steht je Fernware ein eigener Handelsposten.
+- **Offen:** Spieltempo (Raten oder Rechnungen anheben oder die zweite Hälfte mit Tätigkeiten füllen), Handelskurs, ob ein Posten alle Fernwaren liefern soll, 245 Stück Kalkstein von Hand am Kind prüfen.
