@@ -6,10 +6,11 @@
  * bis er auf das Gelände trifft. Die neue Höhe eines Punkts ist die alte, eingeklemmt zwischen Dammfläche und Einschnittfläche;
  * geändert wird nur, was lückenlos mit dem Planum zusammenhängt. Wo der nächste Teil der Strecke eine Stützmauer hat, gibt es
  * keine Böschung; unter einer Brücke kein Planum, wohl aber die Böschung eines anschließenden Damms oder Einschnitts.
+ * Ein Abschnitt auf dem Gelände (`ground`) gräbt nichts; seine Höhen und seine Steigung werden am fertigen Gelände gemessen.
  */
 import { CELL_M, HEIGHT_MAX, HEIGHT_MIN, MATERIALS, UNITS_PER_WARE, diagonalStep, heightAt, materialOf, type Cm, type HeightField } from '@brett-und-blatt/gelaende';
 import { SAMPLE_CM, alignment, type Alignment, type GeometryIssue, type Leg, type Sample } from './geometry';
-import { FILL_MATERIAL, HALF_WIDTH, MAX_BRIDGE, MAX_EARTH, ROCK_STEP, TRACK_RULES, type Price } from './rules';
+import { FILL_MATERIAL, GRADE_SPAN, HALF_WIDTH, MAX_EARTH, MAX_STEP, ROCK_STEP, TRACK_RULES, type Price } from './rules';
 import type { Track } from './track';
 
 /** Warum ein Punkt tabu ist. */
@@ -33,6 +34,10 @@ export type TrackIssue =
   /** Ein Gleis unter Gelände oder höher als die höchste Brücke. */
   | { kind: 'bridge-low' | 'bridge-high'; leg: number; cm: Cm }
   | { kind: 'water' | 'protected'; leg: number }
+  /** Diese Wegart braucht hier einen Bau; dem Gelände folgt nur der Trampelpfad. */
+  | { kind: 'build'; leg: number }
+  /** Am Punkt `point` bliebe eine Stufe zwischen dem Weg auf dem Gelände und dem Gebauten. */
+  | { kind: 'step'; point: number; cm: Cm }
   /** Die Strecke kommt sich selbst zu nahe. */
   | { kind: 'crossing'; leg: number };
 
@@ -81,6 +86,14 @@ const REACH = 3_200;
 /** Ab diesem Abstand entlang der Strecke sind zwei nahe Stellen eine Kreuzung und kein Stück desselben Gleises. */
 const SELF_GAP = 3_000;
 const SLACK = 2;
+/**
+ * Ein Weg auf dem Gelände berührt jeden Rasterpunkt in diesem Abstand. Etwas mehr als die halbe Diagonale eines Felds (141 cm),
+ * damit er auch zwischen zwei schräg liegenden Punkten nicht durchschlüpft.
+ */
+const GROUND_REACH = 145;
+const GROUND_STEP = 25;
+/** So nah dürfen sich zwei Stücke eines Wegs auf dem Gelände kommen; er hat kein Planum. */
+const GROUND_GAP = 200;
 /** Flachster Anschnitt, den ein Stoff haben kann (Flusssand). */
 const MIN_CUT_STEP = Math.min(...MATERIALS.map((m) => m.looseStep)) - SLACK;
 
@@ -107,10 +120,14 @@ export function surveyTrack(track: Track, site: Site): Survey {
   const rules = TRACK_RULES[track.kind];
   const issues = new Issues();
   legs.forEach((leg, n) => {
+    if (leg.build === 'ground') {
+      if (!rules.ground) issues.add({ kind: 'build', leg: n });
+      return;
+    }
     const max = leg.rack ? rules.rackGrade! : rules.grade;
     if (Math.abs(leg.rise) * 1000 > max * leg.length) issues.add({ kind: 'grade', leg: n, grade: Math.ceil((Math.abs(leg.rise) * 1000) / leg.length), max });
   });
-  crossings(samples, issues);
+  crossings(samples, legs, issues);
 
   const groundAt = (s: Sample): Cm => Math.round(heightAt(site.field, s.x / 100, s.z / 100) * 100) + 0;
   const ground = samples.map(groundAt);
@@ -125,7 +142,7 @@ export function surveyTrack(track: Track, site: Site): Survey {
     const near = { ...samples[p.near]!, leg: legAt[p.near]! };
     const build = legs[near.leg]!.build;
     const g = site.field.cm(p.i, p.j);
-    const core = build !== 'bridge' && p.d2 <= HALF_WIDTH * HALF_WIDTH;
+    const core = build !== 'bridge' && build !== 'ground' && p.d2 <= HALF_WIDTH * HALF_WIDTH;
     let to = g;
     if (core) to = p.y;
     else if (build !== 'wall' && p.fill > -Infinity) to = Math.max(Math.min(p.fill, p.cut), Math.min(g, Math.max(p.fill, p.cut)));
@@ -135,11 +152,11 @@ export function surveyTrack(track: Track, site: Site): Survey {
   if (site.blocked) {
     // Unter der Brücke bleibt der Boden, aber über Wahrzeichen und fremde Bauten führt trotzdem keine.
     for (const p of points.values()) {
-      const near = { leg: legAt[p.near]! };
-      if (legs[near.leg]!.build === 'bridge' && p.d2 <= HALF_WIDTH * HALF_WIDTH && site.blocked(p.i, p.j) === 'protected') {
-        issues.add({ kind: 'protected', leg: near.leg });
-      }
+      const leg = legAt[p.near]!;
+      const build = legs[leg]!.build;
+      if (build === 'bridge' && p.d2 <= HALF_WIDTH * HALF_WIDTH && site.blocked(p.i, p.j) === 'protected') issues.add({ kind: 'protected', leg });
     }
+    groundTabu(line, site.blocked, issues);
   }
 
   const targets: Target[] = [];
@@ -213,6 +230,7 @@ export function surveyTrack(track: Track, site: Site): Survey {
     }
   }
   const built = { cm: after };
+  followGround(track, line, site.field, built, issues);
 
   // Brücken und Mauern entlang des Gleises.
   let bridgeLength = 0;
@@ -225,7 +243,8 @@ export function surveyTrack(track: Track, site: Site): Survey {
     const over = s.y - Math.round(heightAt(built, s.x / 100, s.z / 100) * 100);
     // An den Enden liegt das Planum noch eben, während das Gleis auf der Brücke schon steigt oder fällt.
     const leg = legs[legAt[k]!]!;
-    const atEnd = s.s - leg.from <= 2 * SAMPLE_CM || leg.to - s.s <= 2 * SAMPLE_CM;
+    const platform = (n: number): boolean => legs[n]?.build === 'earth' || legs[n]?.build === 'wall';
+    const atEnd = (s.s - leg.from <= 2 * SAMPLE_CM && platform(legAt[k]! - 1)) || (leg.to - s.s <= 2 * SAMPLE_CM && platform(legAt[k]! + 1));
     const slack = 20 + (atEnd && leg.length > 0 ? Math.ceil((Math.abs(leg.rise) * HALF_WIDTH) / leg.length) : 0);
     if (over < -slack) issues.worst('bridge-low', s.leg, -over);
   });
@@ -239,7 +258,7 @@ export function surveyTrack(track: Track, site: Site): Survey {
       const over = b.y - ground[k]!;
       bridgeLength += step;
       pierArea += step * Math.max(0, over);
-      if (over > MAX_BRIDGE) issues.worst('bridge-high', b.leg, over);
+      if (over > rules.bridgeHeight) issues.worst('bridge-high', b.leg, over);
     } else if (leg.build === 'wall' && step > 0) {
       // Beide Seiten des Planums: so hoch, wie dort das Gelände vom Gleis abweicht.
       const dx = ((b.x - a.x) * HALF_WIDTH) / step;
@@ -329,8 +348,8 @@ function stamp(samples: readonly Sample[], legs: readonly Leg[], legAt: readonly
     p.y = a.y;
     for (const k of [p.near - 1, p.near + 1]) {
       const b = samples[k];
-      // Zur Brücke hin bleibt das Planum eben: Dort beginnt das Widerlager.
-      if (!b || legs[legAt[k]!]!.build === 'bridge') continue;
+      // Zur Brücke hin bleibt das Planum eben: Dort beginnt das Widerlager. Ebenso zum Weg auf dem Gelände.
+      if (!b || legs[legAt[k]!]!.build === 'bridge' || legs[legAt[k]!]!.build === 'ground') continue;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const l2 = dx * dx + dz * dz;
@@ -385,8 +404,65 @@ function levelCuts(points: ReadonlyMap<number, Point>, cutStep: (i: number, j: n
 function effectiveLegs(samples: readonly Sample[], legs: readonly Leg[]): number[] {
   return samples.map((s, k) => {
     const next = samples[k + 1];
-    return next && next.leg !== s.leg && legs[s.leg]!.build === 'bridge' ? next.leg : s.leg;
+    if (!next || next.leg === s.leg) return s.leg;
+    const build = legs[s.leg]!.build;
+    // Am Übergang zählt der Bau, der dort Boden braucht.
+    return build === 'bridge' || (build === 'ground' && legs[next.leg]!.build !== 'bridge') ? next.leg : s.leg;
   });
+}
+
+/** Setzt die Höhen der Abschnitte ohne Bau aufs fertige Gelände und prüft Steigung und Stufen. */
+function followGround(track: Track, line: Alignment, natural: Pick<HeightField, 'cm'>, finished: Pick<HeightField, 'cm'>, issues: Issues): void {
+  const { samples, legs } = line;
+  const isGround = (leg: number): boolean => legs[leg]!.build === 'ground';
+  if (!legs.some((_, n) => isGround(n))) return;
+  const rules = TRACK_RULES[track.kind];
+  const heightOf = (field: Pick<HeightField, 'cm'>, x: number, z: number): Cm => Math.round(heightAt(field, x / 100, z / 100) * 100) + 0;
+  // Stufen an den Übergängen; bei einem Bogen liegt der Anschluss in der Bogenmitte. Gemessen auch am gewachsenen Gelände:
+  // Unter einer Mauer ist das Planum schon angehoben, die Kante läge erst ein paar Meter weiter.
+  for (let n = 1; n < legs.length; n++) {
+    if (isGround(n - 1) === isGround(n)) continue;
+    const at = samples.find((s) => s.s === legs[n]!.from)!;
+    const y = track.points[n]!.y;
+    const cm = Math.max(Math.abs(y - heightOf(natural, at.x, at.z)), Math.abs(y - heightOf(finished, at.x, at.z)));
+    if (cm > MAX_STEP) issues.add({ kind: 'step', point: n, cm });
+  }
+  for (const s of samples) if (isGround(s.leg)) s.y = heightOf(finished, s.x, s.z);
+  for (const leg of legs) {
+    if (leg.build !== 'ground') continue;
+    const own = samples.filter((s) => s.s >= leg.from && s.s <= leg.to);
+    leg.rise = heightOf(finished, own[own.length - 1]!.x, own[own.length - 1]!.z) - heightOf(finished, own[0]!.x, own[0]!.z);
+    leg.grade = 0;
+  }
+  // Gemessen wird über zusammenhängende Abschnitte: Kurze Stücke dürfen keine Kante verstecken.
+  for (let n = 0; n < legs.length; n++) {
+    if (!isGround(n)) continue;
+    let last = n;
+    while (last + 1 < legs.length && isGround(last + 1)) last++;
+    const run = samples.filter((s) => s.s >= legs[n]!.from && s.s <= legs[last]!.to);
+    const ys = run.map((s) => heightOf(finished, s.x, s.z));
+    const span = Math.max(1, Math.min(GRADE_SPAN, run[run.length - 1]!.s - run[0]!.s));
+    for (let k = 1, j = 0; k < run.length; k++) {
+      const from = run[k]!.s - span;
+      while (run[j]!.s < from) j++;
+      let rise = 0;
+      for (let m = j; m < k; m++) rise = Math.max(rise, Math.abs(ys[k]! - ys[m]!));
+      // Dazu die Höhe genau `span` zurück, zwischen zwei Stützpunkten.
+      const a = run[j - 1];
+      if (a && from >= run[0]!.s) {
+        const b = run[j]!;
+        const t = (from - a.s) / (b.s - a.s);
+        rise = Math.max(rise, Math.abs(ys[k]! - heightOf(finished, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)));
+      }
+      const grade = Math.ceil((rise * 1000) / span);
+      const at = Math.max(n, Math.min(last, run[k]!.leg));
+      legs[at]!.grade = Math.max(legs[at]!.grade, grade);
+      if (grade <= rules.grade) continue;
+      const issue = issues.add({ kind: 'grade', leg: at, grade, max: rules.grade }) as { grade: number };
+      issue.grade = Math.max(issue.grade, grade);
+    }
+    n = last;
+  }
 }
 
 /**
@@ -422,7 +498,29 @@ function haulWork(carried: readonly number[], ways: readonly number[], balance: 
   return work;
 }
 
-function crossings(samples: readonly Sample[], issues: Issues): void {
+/** Wasser und Tabuorte unter einem Weg auf dem Gelände, unabhängig davon, welcher Teil der Strecke dort sonst am nächsten liegt. */
+function groundTabu(line: Alignment, blocked: NonNullable<Site['blocked']>, issues: Issues): void {
+  const { samples, legs } = line;
+  for (let k = 1; k < samples.length; k++) {
+    const a = samples[k - 1]!;
+    const b = samples[k]!;
+    if (legs[b.leg]!.build !== 'ground') continue;
+    const n = Math.max(1, Math.ceil((b.s - a.s) / GROUND_STEP));
+    for (let t = 0; t <= n; t++) {
+      const x = a.x + ((b.x - a.x) * t) / n;
+      const z = a.z + ((b.z - a.z) * t) / n;
+      for (let j = Math.ceil((z - GROUND_REACH) / CELL_CM); j <= Math.floor((z + GROUND_REACH) / CELL_CM); j++) {
+        for (let i = Math.ceil((x - GROUND_REACH) / CELL_CM); i <= Math.floor((x + GROUND_REACH) / CELL_CM); i++) {
+          if ((i * CELL_CM - x) ** 2 + (j * CELL_CM - z) ** 2 > GROUND_REACH * GROUND_REACH) continue;
+          const tabu = blocked(i + 0, j + 0);
+          if (tabu) issues.add({ kind: tabu, leg: b.leg });
+        }
+      }
+    }
+  }
+}
+
+function crossings(samples: readonly Sample[], legs: readonly Leg[], issues: Issues): void {
   const size = 2 * HALF_WIDTH;
   const cells = new Map<number, Sample[]>();
   for (const s of samples) {
@@ -431,7 +529,8 @@ function crossings(samples: readonly Sample[], issues: Issues): void {
     for (let j = cj - 1; j <= cj + 1; j++) {
       for (let i = ci - 1; i <= ci + 1; i++) {
         for (const o of cells.get(key(i, j)) ?? []) {
-          if (s.s - o.s > SELF_GAP && (s.x - o.x) ** 2 + (s.z - o.z) ** 2 < size * size) issues.add({ kind: 'crossing', leg: s.leg });
+          const near = legs[s.leg]!.build === 'ground' && legs[o.leg]!.build === 'ground' ? GROUND_GAP : size;
+          if (s.s - o.s > SELF_GAP && (s.x - o.x) ** 2 + (s.z - o.z) ** 2 < near * near) issues.add({ kind: 'crossing', leg: s.leg });
         }
       }
     }
@@ -448,7 +547,7 @@ class Issues {
   private readonly seen = new Map<string, TrackIssue>();
 
   add(issue: TrackIssue): TrackIssue {
-    const id = `${issue.kind}:${'leg' in issue ? issue.leg : ''}`;
+    const id = `${issue.kind}:${'leg' in issue ? issue.leg : 'point' in issue ? issue.point : ''}`;
     const old = this.seen.get(id);
     if (old) return old;
     this.seen.set(id, issue);
