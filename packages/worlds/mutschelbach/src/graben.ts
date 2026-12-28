@@ -1,18 +1,22 @@
-import type { MaterialId, Region, WorldVersions } from '@brett-und-blatt/gelaende';
-import { TILE_M, freezeGround } from '@brett-und-blatt/gelaende';
-import { DIG_ACTIONS, DIG_BAG, DIG_HOTBAR, DIG_ITEMS, DIG_MODE, type Deed, type DigWork, type WorkPlace } from '@brett-und-blatt/graben';
-import type { HudLayout, HudPlacement, HudSpec } from '@brett-und-blatt/hud/light';
-import { createWorksite, openPit, type Bag, type Worksite } from '@brett-und-blatt/werkort';
+import type { FrozenForest, Region, SpeciesId, Strata, WorldVersions } from '@brett-und-blatt/gelaende';
+import { CELL_M, SLOT_CELLS, TILE_M, freezeForest, freezeGround, nearestSlot, regionIndex } from '@brett-und-blatt/gelaende';
+import { DIG_ACTIONS, DIG_BAG, DIG_MODE, FOREST_CATEGORIES, FOREST_HOTBAR, FOREST_ITEMS, TOOLS_ACTION, type Choice, type Deed, type DigWork, type Spot, type TreeSpot, type WorkPlace } from '@brett-und-blatt/graben';
+import { DEFAULT_LAYOUTS, type HudLayout, type HudPlacement, type HudSpec } from '@brett-und-blatt/hud/light';
+import { createWorksite, openGrove, openPit, type Bag, type Gear, type Worksite } from '@brett-und-blatt/werkort';
 import { HOME_STRATA, digRefusal, groundField } from './abbau';
 import { baueBiome } from './biome'
 import { BIOME } from './biome/index';
+import { treePlace } from './forst';
 import { HEIGHT_VERSION } from './geo/hoehe';
 import { MUTSCHEL_HUD } from './hud';
 import { Kollision } from './kollision';
+import { hash2 } from './rng';
 import type { Welt } from './welt';
+import type { HeldToolSpec } from '@brett-und-blatt/welt3d';
 
 /*
- * Graben von Hand in Mutschelbach (#2577, Teilprojekt D1): das Probegebiet am Hang, sein Grundgelände und das HUD dazu. Nur die
+ * Graben und Fällen von Hand in Mutschelbach (#2577, Teilprojekte D1 und D2): das Probegebiet am Hang mit Wäldchen und Felsen, sein
+ * Grundgelände und das HUD dazu. Nur die
  * Web-App reicht die Anbindung herein (`#/welt/mutschelbach?graben=1`); ohne sie bleibt die Welt, wie sie ist.
  */
 
@@ -30,28 +34,94 @@ const AROUND_M = 3;
 export const nearDigSite = (x: number, z: number): boolean =>
   Math.abs(x - MID[0]) < TILE_M / 2 + AROUND_M && Math.abs(z - MID[1]) < TILE_M / 2 + AROUND_M;
 
+/** Felsige Ecke im Osten (Rasterpunkte): Im Tal gäbe es sonst nur Ölschiefer und damit keinen Stein fürs erste Werkzeug. */
+const ROCKS = { i0: 53, i1: 61, j0: -278, j1: -268 } as const;
+const rocky = (i: number, j: number): boolean => i >= ROCKS.i0 && i <= ROCKS.i1 && j >= ROCKS.j0 && j <= ROCKS.j1;
+
+/** Unter der felsigen Ecke steht Kalkstein gleich unter dem Gras an, sonst gilt das Gestein der Heimat. */
+const SITE_STRATA: Strata = {
+  version: HOME_STRATA.version,
+  bands: (i, j, ground) => (rocky(i, j) ? [{ material: 1, bottom: ground - 10 }, { material: 4, bottom: ground - 600 }, { material: 5, bottom: -5_000 }] : HOME_STRATA.bands(i, j, ground)),
+};
+
+export interface Boulder {
+  i: number;
+  j: number;
+  /** Halbmesser (Meter). */
+  r: number;
+  turn: number;
+}
+
+/** Felsbrocken als Zeichen, wo Stein zu holen ist. Wer dort gräbt, räumt sie weg. */
+export const BOULDERS: readonly Boulder[] = Array.from({ length: (ROCKS.i1 - ROCKS.i0 + 1) * (ROCKS.j1 - ROCKS.j0 + 1) }, (_, n) => {
+  const i = ROCKS.i0 + (n % (ROCKS.i1 - ROCKS.i0 + 1));
+  const j = ROCKS.j0 + Math.floor(n / (ROCKS.i1 - ROCKS.i0 + 1));
+  return { i, j, r: 0.45 + hash2(4202, i, j) * 0.75, turn: hash2(4203, i, j) * Math.PI * 2 };
+}).filter(({ i, j }) => hash2(4201, i, j) < 0.24);
+
+/** Das Wäldchen im Westen: rund drei Dutzend Buchen und Fichten, der Rest ist Wiese. */
+const groveTree = (i: number, j: number): SpeciesId | null =>
+  i <= 42 && hash2(4204, i, j) < 0.55 ? (hash2(4205, i, j) < 0.6 ? 1 : 2) : null;
+
 /** Gelände und Regeln fürs Graben; `welt` ist die gespielte Welt noch ohne Abbau. */
 export function digPlace(welt: Welt): WorkPlace {
   const refusal = digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]);
-  return { base: groundField(welt.relief), strata: HOME_STRATA, mayChange: (i, j) => refusal(i, j) === null };
+  return { base: groundField(welt.relief), strata: SITE_STRATA, mayChange: (i, j) => refusal(i, j) === null };
 }
 
 /** Neuer Werkort mit dem unberührten Probegebiet. */
 export function freshDigSite(welt: Welt, id: string): Worksite {
   const region: Region = { id: 'hang', layer: 'group', owner: id, ...TILE };
-  return { ...createWorksite(id), pits: [openPit(region, freezeGround(region, welt.relief.y), DIG_VERSIONS)] };
+  return withGrove(welt, { ...createWorksite(id), pits: [openPit(region, freezeGround(region, welt.relief.y), DIG_VERSIONS)] });
 }
 
-/** Was die Web-App hereinreicht: Grube, Beutel und der Stoff zum Schütten. */
+/** Pflanzt das Wäldchen in einen Stand, der noch keines hat; wo schon gegraben wurde, bleibt es kahl. */
+export function withGrove(welt: Welt, worksite: Worksite): Worksite {
+  const pit = worksite.pits[0];
+  if (!pit || worksite.groves.length > 0) return worksite;
+  const { mayChange } = digPlace(welt);
+  const dug = new Set(pit.columns.map(([index]) => index));
+  const free = (i: number, j: number) => [-1, 0, 1].every((a) => [-1, 0, 1].every((b) => !dug.has(regionIndex(pit.region, i + a, j + b))));
+  const natural: FrozenForest = freezeForest(pit.region, (i, j) => (mayChange!(i, j) && free(i, j) ? groveTree(i, j) : null));
+  return { ...worksite, groves: [openGrove(pit.region, natural, Date.now())] };
+}
+
+/** Fällbare Bäume um die Figur, so wie sie gezeichnet werden. */
+export function treesAround(work: DigWork, height: (x: number, z: number) => number, feet: Spot, reach: number): TreeSpot[] {
+  const { forest } = work;
+  if (!forest) return [];
+  const now = work.forestNow;
+  const mid = nearestSlot(feet.x, feet.z);
+  const n = Math.ceil(reach / (CELL_M * SLOT_CELLS)) + 1;
+  const out: TreeSpot[] = [];
+  for (let b = -n; b <= n; b += 1) {
+    for (let a = -n; a <= n; a += 1) {
+      const tree = forest.at(mid.i + a * SLOT_CELLS, mid.j + b * SLOT_CELLS, now);
+      if (!tree || tree.stage < 2) continue;
+      const { x, z, r } = treePlace(tree);
+      if (Math.hypot(x - feet.x, z - feet.z) > reach) continue;
+      const y = height(x, z);
+      out.push({ i: tree.i, j: tree.j, x, z, y, r, crown: y + r * (tree.species === 2 ? 1.6 : 1.25) });
+    }
+  }
+  return out;
+}
+
+/** Was die Web-App hereinreicht: Grube und Wald, Beutel, Werkzeug und was man ausschüttet oder pflanzt. */
 export interface DigBinding {
   work: DigWork;
   bag: Bag;
-  chosen: MaterialId;
+  gear: Gear;
+  chosen: Choice;
+  /** Baut ein Werkzeug (`Upgrade.id`). */
+  onCraft(id: string): Deed | null;
+  /** Legt so viel Holz ab, damit im Beutel Platz wird. */
+  onDropWood(wares: number): void;
   /** Platz der Leiste wählen. */
   onChoose(slot: number): void;
   onStep(delta: -1 | 1): void;
   onDeeds(deeds: readonly Deed[]): void;
-  /** Leert Grube und Beutel, nach einer Rückfrage. */
+  /** Stellt Gelände, Wald, Beutel und Werkzeug auf Anfang, nach einer Rückfrage. */
   onRestart(): void;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
@@ -59,14 +129,26 @@ export interface DigBinding {
 
 const OTHER_MODES = MUTSCHEL_HUD.modes.map((m) => m.id);
 
-/** Handy quer: der Beutelbalken neben der Minikarte statt an ihrem Platz, die Meldungen rechts daneben. */
-const LAYOUTS = MUTSCHEL_HUD.layouts?.map((layout): HudLayout => layout.form !== 'phone-landscape' ? layout : {
-  ...layout,
-  places: layout.places.flatMap((place): HudPlacement[] => {
-    if (place.widget === 'status' && !place.dy) return [{ ...place, dx: 0.34, dy: 0.16 }];
-    if (place.widget === 'feed' && place.anchor === 'top-left') return [{ widget: 'feed', anchor: 'top', dx: 0.2, dy: 0.16 }, place];
-    return [place];
-  }),
+/**
+ * Handy quer: der Beutelbalken neben der Minikarte statt an ihrem Platz, die Meldungen rechts daneben. Am Handy kommt das Ziel
+ * zuletzt und nimmt nur, was übrig bleibt.
+ */
+const LAYOUTS = (['phone-portrait', 'phone-landscape'] as const).map((form): HudLayout => {
+  const layout = MUTSCHEL_HUD.layouts?.find((l) => l.form === form) ?? DEFAULT_LAYOUTS[form]!;
+  const goal: HudPlacement[] = layout.places.filter((place) => place.widget === 'goal');
+  const places = layout.places.filter((place) => place.widget !== 'goal');
+  if (form === 'phone-portrait') return { ...layout, places: [...places, ...goal] };
+  return {
+    ...layout,
+    places: [
+      ...places.flatMap((place): HudPlacement[] => {
+        if (place.widget === 'status' && !place.dy) return [{ ...place, dx: 0.34, dy: 0.16 }];
+        if (place.widget === 'feed' && place.anchor === 'top-left') return [{ widget: 'feed', anchor: 'top', dx: 0.2, dy: 0.16 }, place];
+        return [place];
+      }),
+      ...goal,
+    ],
+  };
 });
 
 /**
@@ -75,15 +157,36 @@ const LAYOUTS = MUTSCHEL_HUD.layouts?.map((layout): HudLayout => layout.form !==
  */
 export const MUTSCHEL_DIG_HUD: HudSpec = {
   ...MUTSCHEL_HUD,
-  items: DIG_ITEMS,
-  categories: [{ id: 'stoffe', label: 'Stoffe' }],
+  items: FOREST_ITEMS,
+  categories: FOREST_CATEGORIES,
   containers: [DIG_BAG],
-  hotbars: [DIG_HOTBAR],
-  actions: [...MUTSCHEL_HUD.actions, ...DIG_ACTIONS],
+  hotbars: [FOREST_HOTBAR],
+  actions: [...MUTSCHEL_HUD.actions, ...DIG_ACTIONS, TOOLS_ACTION],
   bindings: MUTSCHEL_HUD.bindings.map((b) => (b.action === 'wahl' ? { ...b, modes: OTHER_MODES } : b)),
   modes: [...MUTSCHEL_HUD.modes, { ...DIG_MODE, noContext: true }],
-  widgets: [...MUTSCHEL_HUD.widgets.filter((w) => w !== 'run' && w !== 'result'), 'hotbar', 'status'],
+  widgets: [...MUTSCHEL_HUD.widgets.filter((w) => w !== 'run' && w !== 'result'), 'hotbar', 'status', 'goal', 'bagButton'],
   // Auf flachen Handys mit großem HUD fehlt der Platz für den Balken; die Leiste zählt weiter, und „Beutel voll“ kommt als Meldung.
-  softWidgets: ['status'],
-  ...(LAYOUTS ? { layouts: LAYOUTS } : {}),
+  softWidgets: ['status', 'goal'],
+  layouts: LAYOUTS,
 };
+
+const VARIANTS = [false, true].map((tree) => [false, true].map((plant): HudSpec => ({
+  ...MUTSCHEL_DIG_HUD,
+  actions: MUTSCHEL_DIG_HUD.actions.map((a) => {
+    if (a.id === 'use' && tree) return { ...a, label: 'Fällen', verb: 'Fällen' };
+    if (a.id === 'secondary' && plant) return { ...a, label: 'Pflanzen', verb: 'Pflanzen' };
+    return a;
+  }),
+})));
+
+/** Dasselbe HUD, aber die Knöpfe sagen, was sie gerade tun; immer dasselbe Objekt je Lage. */
+export const digHud = (tree: boolean, plant: boolean): HudSpec => VARIANTS[Number(tree)]![Number(plant)]!;
+
+/** Von Hand bleibt die Hand leer. */
+const HEADS = [null, '#8f8d84', '#cfd6dd'] as const;
+
+/** Was die Figur in der Hand hält: am Baum die Axt, sonst die Hacke. */
+export function toolInHand(gear: Gear, tree: boolean): HeldToolSpec | null {
+  const headColor = HEADS[gear.tools[tree ? 'axe' : 'hoe']];
+  return headColor && { kind: tree ? 'axt' : 'spitzhacke', headColor };
+}

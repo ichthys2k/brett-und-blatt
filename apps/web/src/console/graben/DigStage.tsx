@@ -4,7 +4,7 @@
  */
 import type { FigureSpec } from '@brett-und-blatt/engine';
 import { heightAt, type MaterialId } from '@brett-und-blatt/gelaende';
-import { DIG_HUD, DigPointer, hitGround, inReach, spotAhead, withinReach, type Deed, type DigWork, type Spot } from '@brett-und-blatt/graben';
+import { DIG_HUD, DigPointer, hitGround, inReach, spotAhead, withinReach, type Choice, type Deed, type DigWork, type Spot } from '@brett-und-blatt/graben';
 import { TouchCluster, type HudPlacement } from '@brett-und-blatt/hud';
 import type { ActionDef } from '@brett-und-blatt/hud/light';
 import { AvatarRig3D, WorldInputManager, WorldTouchControls, prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
@@ -21,7 +21,7 @@ import { START, TILES_OUT, walk } from './meadow';
 export interface DigStageProps {
   work: DigWork;
   figure: FigureSpec;
-  chosen: MaterialId;
+  chosen: Choice;
   /** Ein Fenster oder Menü liegt über der Welt. */
   paused: boolean;
   touch: boolean;

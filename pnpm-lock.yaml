@@ -2101,6 +2101,9 @@ importers:
 
   packages/graben:
     dependencies:
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../fabrik
       '@brett-und-blatt/gelaende':
         specifier: workspace:*
         version: link:../gelaende

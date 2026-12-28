@@ -15,7 +15,8 @@ describe('HUD von Mutschelbach beim Graben', () => {
       const { missing } = placeWidgets(layoutFor(MUTSCHEL_DIG_HUD, 'phone-landscape'), width, height, {}, 1, {
         widgets: MUTSCHEL_DIG_HUD.widgets, hotbarSlots: MUTSCHEL_DIG_HUD.hotbars[0]!.slots.length, touch: true, touchButtons: 3, lookStick: false,
       });
-      expect(missing.filter((w) => w !== 'people'), `${width} × ${height}`).toEqual([]);
+      // Ohne Platz schwebt das Ziel schmal unter der Kopfreihe (`HudRoot`).
+      expect(missing.filter((w) => w !== 'people' && w !== 'goal'), `${width} × ${height}`).toEqual([]);
     }
   });
 });

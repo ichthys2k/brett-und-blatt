@@ -416,7 +416,7 @@
         "gain": 0.8
       },
       "herkunft": "ElevenLabs",
-      "imKatalog": false
+      "imKatalog": true
     },
     {
       "etappen": [
@@ -430,7 +430,7 @@
         "gain": 0.8
       },
       "herkunft": "ElevenLabs",
-      "imKatalog": false
+      "imKatalog": true
     },
     {
       "etappen": [

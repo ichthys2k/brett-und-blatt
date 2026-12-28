@@ -5,14 +5,15 @@
  */
 import type { SavedFactory } from '@brett-und-blatt/fabrik';
 import {
-  TILE_CELLS, checkRegion, editable, locate, stampState, tileKey, validColumn, validGround,
-  type Column, type FrozenGround, type LayerStamp, type Region, type WorldVersions,
+  TILE_CELLS, TILE_SLOTS, checkRegion, editable, locate, stampState, tileKey, validColumn, validForest, validForestState, validGround,
+  type Column, type ForestState, type FrozenForest, type FrozenGround, type LayerStamp, type Region, type WorldVersions,
 } from '@brett-und-blatt/gelaende';
 import { checkBag, type Bag } from './bag';
-import { PART_ID, type Pit, type Plant, type Worksite } from './worksite';
+import { EMPTY_GEAR, validGear, type Gear } from './gear';
+import { PART_ID, type Grove, type Pit, type Plant, type Worksite } from './worksite';
 
-/** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. */
-export const WORKSITE_FORMAT = 1;
+/** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. 2 = Werkzeuge und Wald. */
+export const WORKSITE_FORMAT = 2;
 
 export type SavedWorksite = Record<string, string>;
 
@@ -21,16 +22,22 @@ interface Head extends Pick<Worksite, 'id' | 'revision' | 'tick' | 'nextSeq'> {
   /** Zahl aller Einträge samt diesem. */
   entries: number;
   pits: string[];
+  /** Fehlt vor Fassung 2. */
+  groves?: string[];
   plants: Omit<Plant, 'saved'>[];
 }
 interface PitHead { region: Region; stamp: LayerStamp; sliding: readonly number[] }
+type GroveHead = Pick<Grove, 'region' | 'openedAt' | 'tick'>;
 /** Nummer in der Kachel, Oberkante des Gewachsenen, dann je Lage Stoff und Dicke. */
 type ColumnRow = number[];
 
 const HEAD = 'kopf';
 const BAG = 'beutel';
+const GEAR = 'werkzeug';
 const plantKey = (id: string): string => `fabrik:${id}:`;
 const pitKey = (id: string, part: string): string => `gebiet:${id}:${part}`;
+
+const groveKey = (id: string, part: string): string => `wald:${id}:${part}`;
 
 /** Der festgeschriebene Boden ändert sich nie, also wird er nur einmal in Text verwandelt. */
 const groundTexts = new WeakMap<FrozenGround, SavedWorksite>();
@@ -71,8 +78,8 @@ function groundEntries({ region, ground }: Pit): SavedWorksite {
 }
 
 export function saveWorksite(worksite: Worksite): SavedWorksite {
-  const { id, revision, tick, nextSeq, bag, pits, plants } = worksite;
-  const saved: SavedWorksite = { [BAG]: JSON.stringify(bag) };
+  const { id, revision, tick, nextSeq, bag, gear, pits, groves, plants } = worksite;
+  const saved: SavedWorksite = { [BAG]: JSON.stringify(bag), [GEAR]: JSON.stringify(gear) };
   for (const pit of pits) {
     const { region, stamp, sliding } = pit;
     saved[pitKey(region.id, 'kopf')] = JSON.stringify({ region, stamp, sliding } satisfies PitHead);
@@ -86,6 +93,12 @@ export function saveWorksite(worksite: Worksite): SavedWorksite {
     }
     for (const [key, rows] of tiles) saved[pitKey(region.id, `saeulen:${key}`)] = JSON.stringify(rows);
   }
+  for (const { region, natural, state, openedAt, tick: grown } of groves) {
+    saved[groveKey(region.id, 'kopf')] = JSON.stringify({ region, openedAt, tick: grown } satisfies GroveHead);
+    // Je Platz eine Ziffer, Zeile für Zeile.
+    saved[groveKey(region.id, 'baeume')] = JSON.stringify(natural.species.join(''));
+    saved[groveKey(region.id, 'stand')] = JSON.stringify(state);
+  }
   for (const plant of plants) {
     for (const [key, text] of Object.entries(plant.saved)) saved[plantKey(plant.id) + key] = text;
   }
@@ -93,6 +106,7 @@ export function saveWorksite(worksite: Worksite): SavedWorksite {
     format: WORKSITE_FORMAT, id, revision, tick, nextSeq,
     entries: Object.keys(saved).length + 1,
     pits: pits.map((p) => p.region.id),
+    groves: groves.map((g) => g.region.id),
     plants: plants.map(({ saved: _, ...rest }) => rest),
   } satisfies Head);
   return saved;
@@ -122,8 +136,9 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     if (typeof head.id !== 'string' || head.id === '' || ![head.revision, head.tick, head.nextSeq].every(isCount)) return BROKEN;
     if (head.entries !== Object.keys(saved).length) return BROKEN;
     // Auch was der Kopf nicht nennt, wäre verloren.
-    const known = [...head.pits.map((id) => pitKey(id, '')), ...head.plants.map(({ id }) => plantKey(id))];
-    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
+    const groveIds = head.groves ?? [];
+    const known = [...head.pits.map((id) => pitKey(id, '')), ...groveIds.map((id) => groveKey(id, '')), ...head.plants.map(({ id }) => plantKey(id))];
+    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === GEAR && head.format >= 2) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
     const pits: Pit[] = [];
     for (const id of head.pits) {
       const pit = JSON.parse(saved[pitKey(id, 'kopf')]!) as PitHead;
@@ -136,12 +151,20 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
       if (!read) return BROKEN;
       pits.push(read);
     }
+    const groves: Grove[] = [];
+    for (const id of groveIds) {
+      const grove = readGrove(id, head.id, saved);
+      if (!grove || checkRegion(groves.map((g) => g.region), grove.region) !== null) return BROKEN;
+      groves.push(grove);
+    }
+    const gear = head.format < 2 ? EMPTY_GEAR : (JSON.parse(saved[GEAR]!) as Gear);
+    if (!validGear(gear)) return BROKEN;
     const plants = head.plants.map((plant) => readPlant(plant, saved));
     const bag = JSON.parse(saved[BAG]!) as Bag;
     if (!plants.every((plant) => plant !== null) || new Set(plants.map((plant) => plant.id)).size !== plants.length) return BROKEN;
     const state = checkBag(bag);
     if (state !== 'ok') return state === 'unknown' ? NEWER : BROKEN;
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag, pits, plants } };
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag, gear, pits, groves, plants } };
   } catch {
     return BROKEN;
   }
@@ -175,6 +198,16 @@ function readPit({ region, stamp, sliding }: PitHead, saved: SavedWorksite): Pit
   if (columns.some(([index], n) => n > 0 && columns[n - 1]![0] === index)) return null;
   if (!sliding.every((n) => isCount(n) && n < width * height) || new Set(sliding).size !== sliding.length) return null;
   return { region, stamp, ground, columns, sliding };
+}
+
+function readGrove(id: string, owner: string, saved: SavedWorksite): Grove | null {
+  const { region, openedAt, tick } = JSON.parse(saved[groveKey(id, 'kopf')]!) as GroveHead;
+  if (!PART_ID.test(id) || region.id !== id || region.layer !== 'group' || region.owner !== owner || !isCount(openedAt) || !isCount(tick)) return null;
+  const digits = JSON.parse(saved[groveKey(id, 'baeume')]!) as string;
+  const state = JSON.parse(saved[groveKey(id, 'stand')]!) as ForestState;
+  if (typeof digits !== 'string' || !/^\d*$/.test(digits)) return null;
+  const natural: FrozenForest = { width: region.tw * TILE_SLOTS, height: region.th * TILE_SLOTS, species: Uint8Array.from(digits, Number) };
+  return validForest(region, natural) && validForestState(region, state) ? { region, natural, state, openedAt, tick } : null;
 }
 
 /** Den Inhalt der Fabrik prüft erst `loadFactory`. */

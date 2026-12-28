@@ -1,9 +1,10 @@
 import { advanceFactory, createFactory, createSite, saveFactory, WARE, WORK_SITES } from '@brett-und-blatt/fabrik';
 import { buildChain } from '@brett-und-blatt/fabrik/testing';
-import { DigSite, HEIGHT_MIN, MATERIAL_VERSION, TILE_CELLS, freezeGround, regionIndex, type Column, type Region } from '@brett-und-blatt/gelaende';
+import { DigSite, HEIGHT_MIN, MATERIAL_VERSION, TILE_CELLS, freezeForest, freezeGround, regionIndex, type Column, type Region } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY_BAG, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeWare, changedEntries, createWorksite, loadWorksite, openPit, putDug, saveWorksite,
+  EMPTY_BAG, EMPTY_GEAR, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeSaplings, changeWare, changedEntries, createWorksite, loadWorksite,
+  openGrove, openPit, putDug, saveWorksite, setTool,
   type Pit, type SavedWorksite, type Worksite,
 } from '../src';
 
@@ -35,7 +36,10 @@ function example(): Worksite {
     { id: HOME_PLANT, saved, computedUntil: 1_798_000_000_000, anchors: [{ site: 1, i: -60, j: 170 }], origin: null },
     { id: 'stufe', saved: { ...saved, zusatz: '1' }, computedUntil: null, anchors: [], origin: { adoptedAt: 4, level: '{"epoche":3}' } },
   ];
-  return { ...createWorksite('mia'), revision: 8, tick: 900, nextSeq: 12, bag, pits: [pit], plants };
+  const wood = { ...REGION, id: 'wald-1' };
+  const grove = { ...openGrove(wood, freezeForest(wood, (i, j) => (i % 4 === 0 ? 1 : j % 8 === 0 ? 2 : null)), 1_798_000_000_000), state: [[33, 1, 1, 500, 0], [40, 2, 0, 700, 12]] as const, tick: 800 };
+  const gear = changeSaplings(setTool(EMPTY_GEAR, 'axe', 1), 2, 3);
+  return { ...createWorksite('mia'), revision: 8, tick: 900, nextSeq: 12, bag, gear, pits: [pit], groves: [grove], plants };
 }
 
 const load = (saved: SavedWorksite, world = WORLD) => loadWorksite(saved, world);
@@ -93,11 +97,24 @@ describe('Speichern und Laden', () => {
     expect(r.ok && saveWorksite(r.worksite)).toEqual(saved);
   });
 
+  it('liest Stände ohne Werkzeuge und Wald (Fassung 1) und schreibt sie in der neuen', () => {
+    const { werkzeug: _, ...old } = saveWorksite({ ...example(), gear: EMPTY_GEAR, groves: [] });
+    const first = edited(old, 'kopf', (h) => {
+      h.format = 1;
+      h.entries--;
+      delete h.groves;
+    });
+    const read = load(first);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.worksite).toEqual({ ...example(), gear: EMPTY_GEAR, groves: [] });
+    expect(load(saveWorksite(read.worksite))).toEqual(read);
+  });
+
   it('meldet neuere Stände als neuer, nicht als kaputt', () => {
     const saved = saveWorksite(example());
     const newer = { ok: false, reason: 'newer' };
-    expect(load(edited(saved, 'kopf', (h) => (h.format = 2)))).toEqual(newer);
-    expect(load({ kopf: '{"format":2}' })).toEqual(newer);
+    expect(load(edited(saved, 'kopf', (h) => (h.format = 3)))).toEqual(newer);
+    expect(load({ kopf: '{"format":3}' })).toEqual(newer);
     expect(load(saved, { ground: 2, strata: 2 })).toEqual(newer);
     expect(load(edited(saved, 'gebiet:grube-1:kopf', (p) => (p.stamp.material = MATERIAL_VERSION + 1)))).toEqual(newer);
     expect(load(edited(saved, 'beutel', (b) => b.wares.push([9999, 1])))).toEqual(newer);
@@ -129,6 +146,12 @@ describe('Speichern und Laden', () => {
       [pit, (p) => (p.region.owner = 'lena')],
       [pit, (p) => (p.region.tw = 1)],
       [pit, (p) => p.sliding.push(p.sliding[0])],
+      ['wald:wald-1:kopf', (w) => (w.region.owner = 'lena')],
+      ['wald:wald-1:kopf', (w) => (w.tick = -1)],
+      ['wald:wald-1:stand', (rows) => rows.reverse()],
+      ['werkzeug', (g) => (g.tools.axe = 3)],
+      ['werkzeug', (g) => (g.saplings[0][0] = 9)],
+      ['kopf', (h) => h.groves.pop()],
       ['kopf', (h) => h.pits.push('grube-1')],
       ['kopf', (h) => h.pits.pop()],
       ['kopf', (h) => h.plants.pop()],

@@ -14,6 +14,8 @@ import { BAUM_WEITE, baumStoff, buchenForm, fichtenForm, kronenFarbe, laubJetzt,
 
 const RINDE = [0.34, 0.2, 0.12] as const;
 const SCHNITT = [0.86, 0.7, 0.46] as const;
+/** Hier fällt man die Bäume, also bleiben sie auch aus der Nähe stehen; nur direkt vor der Kamera weichen sie. */
+export const FORST_NAH = [2, 5] as const;
 const WEISS = new Color('#ffffff');
 
 /** Stumpf: Rinde außen, helle Schnittfläche oben. */
@@ -28,7 +30,7 @@ function stumpfForm(): BufferGeometry {
 export function Forst({ relief }: { relief: Relief }) {
   const weite = BAUM_WEITE[useDetailStufe()];
   const gruppe = useRef<Group>(null);
-  const bau = useMemo(() => ({ formen: [stumpfForm(), buchenForm(), fichtenForm()] as const, stoff: baumStoff(), laub: laubJetzt(), kacheln: new Map<string, { stand: string; netze: InstancedMesh[] }>() }), []);
+  const bau = useMemo(() => ({ formen: [stumpfForm(), buchenForm(), fichtenForm()] as const, stoff: baumStoff(FORST_NAH), laub: laubJetzt(), kacheln: new Map<string, { stand: string; netze: InstancedMesh[] }>() }), []);
 
   const raeume = (key: string): void => {
     for (const m of bau.kacheln.get(key)?.netze ?? []) {
