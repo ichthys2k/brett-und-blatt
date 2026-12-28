@@ -6,12 +6,14 @@ import { applyCommand } from '../commands';
 import type { Command } from '../commands';
 import { applyFactoryCommand, createFactory } from '../factory';
 import type { Factory } from '../factory';
-import { beltPath, laneOf, laneValue } from '../grid';
+import { beltPath, laneOf, laneValue, neighbour } from '../grid';
 import { heightOf, heightsFrom } from '../heights';
 import type { Heights } from '../heights';
+import { siteFromImage, siteImage } from '../image';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '../plan';
 import { createSite, emptyGoods } from '../site';
 import type { Site } from '../site';
+import { putDeposit } from '../deposits';
 import type { BeltCell, Dir, SiteSpec, Tier } from '../types';
 
 /** Zufall aus einem Startwert, nur für Tests. */
@@ -105,6 +107,10 @@ function fillSite(site: Site, tiles: number, build: (x: number, y: number, i: nu
   const perRow = Math.floor(site.width / CHAIN_WIDTH);
   for (let i = 0; i < tiles; i++) build((i % perRow) * CHAIN_WIDTH, Math.floor(i / perRow) * CHAIN_HEIGHT, i);
 }
+
+/** Waren und Rezepte vor dem Techbaum. Die Zufallsfabriken bleiben dabei, damit jeder Startwert dieselbe Fabrik baut. */
+const CLASSIC_WARES = WARE['game-box'] + 1;
+const CLASSIC_RECIPES = 25;
 
 const freeSites = (): SiteSpec[] => WORK_SITES.map((spec) => ({ ...spec, charged: false }));
 
@@ -223,7 +229,7 @@ export function randomCommand(site: Site, random: (below: number) => number, rol
   }
   if (roll < 19) return { kind: 'remove', cells: [at, at + 1].filter((cell) => cell < site.width * site.height) };
   const ids = [...site.buildings.keys()];
-  return { kind: 'configure', id: ids[random(ids.length)] ?? 0, filter: random(3) ? random(WARES.length) : null };
+  return { kind: 'configure', id: ids[random(ids.length)] ?? 0, filter: random(3) ? random(CLASSIC_WARES) : null };
 }
 
 /** Zufälliger Hang: Ebenen, sanfte und gerade noch erlaubte Steigungen und Kanten, die keine Bahn schafft. */
@@ -236,6 +242,13 @@ export function randomHeights(seed: number, width: number, height: number): Heig
   };
   const [east, south] = [slope(), slope()];
   return heightsFrom({ cm: (i, j) => east[i]! + south[j]! }, 0, 0, width, height);
+}
+
+/** Terrassen aus ebenen Stücken zu 5 × 5 Feldern: viel Platz für Räder und Gefälle zwischen den Stufen. */
+export function randomTerraces(seed: number, width: number, height: number): Heights {
+  const random = randomFrom(seed ^ 0x7e55);
+  const steps = Array.from({ length: Math.ceil(width / 5) * Math.ceil(height / 5) }, () => 1000 + 60 * random(8));
+  return Int16Array.from({ length: width * height }, (_, i) => steps[Math.floor(Math.floor(i / width) / 5) * Math.ceil(width / 5) + Math.floor((i % width) / 5)]!);
 }
 
 /** Kleine Zufallsfabrik auf 14 × 14 Feldern, mit `hilly` am Hang. Eben bleibt sie bei gleichem Startwert immer dieselbe. */
@@ -329,7 +342,7 @@ export function randomChain(seed: number, scarce = false): { site: Site; from: n
     if (random(5) > 0 || !applyCommand(site, { kind: 'place', type: BUILDING.store, at: store }).ok) return link(from, to);
     return link(from, store) && link(store, to);
   };
-  const workshops = RECIPES.filter((r) => r.inputs.length > 0);
+  const workshops = RECIPES.filter((r) => r.inputs.length > 0 && r.id < CLASSIC_RECIPES);
   const rows = [0, 0, 0, 0];
   /** Felder der Werkstätten, die `recipe` ausführen; weiter links steht, was sie versorgt. */
   const wants: { ware: number; to: number }[] = [];
@@ -368,4 +381,83 @@ export function randomChain(seed: number, scarce = false): { site: Site; from: n
     applyCommand(site, { kind: 'place', type: BUILDING['water-wheel'], at: b.at + (random(2) ? 2 : -2) * width });
   }
   return ok ? { site, from: at(6, 0), to: at(57, 47) } : null;
+}
+
+/**
+ * Setzt in eine Fabrik einen Bach und danach wahllos Gräben, Weiher, Antriebe, Wellen und Gestänge. Gräben laufen meist vom Bach
+ * aus bergab, Räder stehen meist am Wasser und Wellen meist an einem Antrieb, sonst käme selten Kraft an.
+ */
+export function withWater(site: Site, seed: number, parts = 90): Site {
+  const random = randomFrom(seed ^ 0xbac4);
+  const { width, height } = site;
+  const free = (cell: number): boolean => cell >= 0 && !site.owner[cell] && !site.lanes[cell * 2] && !site.lanes[cell * 2 + 1];
+  const row = random(height);
+  const cells = Array.from({ length: width }, (_, x) => row * width + x).filter(free);
+  const spec: SiteSpec = { ...site.spec, streams: [{ cells, flow: 1 + random(14) }], ...(random(4) === 0 ? { windy: true } : {}) };
+  const loaded = siteFromImage(spec, siteImage(site));
+  if (!loaded || loaded.runLost) throw new Error('Bach passt nicht');
+  const wet = loaded.site;
+  const put = (key: BuildingKey, at: number): boolean => at >= 0 && applyCommand(wet, { kind: 'place', type: BUILDING[key], at }).ok;
+  const ditches = [...cells];
+  const drives: number[] = [];
+  const shops = [...wet.buildings.values()].filter((b) => b.recipe?.inputs.length).map((b) => b.at);
+  const pick = (list: number[]): number => list[random(list.length)] ?? random(width * height);
+  /** Wo ein Gebäude dieser Größe an das Feld grenzt. */
+  const by = (cell: number, size: number): number => {
+    const [dx, dy] = [[1, 0], [0, 1], [-size, 0], [0, -size]][random(4)]!;
+    const [x, y] = [(cell % width) + dx!, Math.floor(cell / width) + dy!];
+    return x < 0 || y < 0 || x >= width || y >= height ? -1 : y * width + x;
+  };
+  for (let i = 0; i < parts; i++) {
+    const roll = random(10);
+    if (roll < 4) {
+      let cell = by(pick(ditches), 1);
+      for (let n = 1 + random(8); n > 0 && put('channel', cell); n--) {
+        ditches.push(cell);
+        cell = pick([0, 1, 2, 3].map((dir) => neighbour(cell, dir, width, height)).filter((next) => next >= 0 && heightOf(wet, next) <= heightOf(wet, cell)));
+      }
+    } else if (roll < 7) {
+      const key = (['undershot-wheel', 'overshot-wheel', 'overshot-wheel', 'treadwheel', 'horse-gin', 'windmill', 'mill-pond', 'water-wheel'] as const)[random(8)]!;
+      if (key === 'water-wheel' && random(4) > 0) continue;
+      // Das meiste passt auf Anhieb nicht: zu uneben, schon bebaut oder kein Gefälle.
+      for (let tries = 30; tries > 0; tries--) {
+        const size = BUILDINGS[BUILDING[key]]!.width;
+        const beside = pick(shops.length > 0 && random(3) === 0 ? shops : ditches);
+        const at = by(beside, size);
+        if (key === 'overshot-wheel' && tries > 5 && (at < 0 || heightOf(wet, at) >= heightOf(wet, beside))) continue;
+        if (!put(key, at)) continue;
+        if (key === 'overshot-wheel' || key === 'mill-pond') ditches.push(at, at + 1, at + width);
+        if (key !== 'mill-pond') drives.push(at);
+        break;
+      }
+    } else {
+      const at = by(pick(drives), random(2) ? 1 : 2);
+      if (put(random(3) ? 'shaft' : 'flatrod', at)) drives.push(at);
+    }
+  }
+  return wet;
+}
+
+/** Setzt Vorkommen unter und neben die Quellen, viele davon klein. Ein Teil der Waren bleibt unbegrenzt. */
+export function withDeposits(site: Site, seed: number): Site {
+  const random = randomFrom(seed ^ 0xade5);
+  const mined = [WARE.grain, WARE.wood, WARE.water].filter(() => random(5) > 0);
+  const loaded = siteFromImage({ ...site.spec, mined }, siteImage(site));
+  if (!loaded || loaded.runLost) throw new Error('Vorkommen passen nicht');
+  const { site: rich } = loaded;
+  const sources = [...rich.buildings.values()].filter((b) => b.mines);
+  let id = 1 + random(3);
+  for (const b of sources) {
+    if (random(8) === 0) continue;
+    const [x, y] = [(b.at % site.width) + random(5) - 2, Math.floor(b.at / site.width) + random(5) - 2];
+    const cells: number[] = [];
+    for (let dy = 0; dy <= random(4); dy++) for (let dx = 0; dx < 3; dx++) {
+      if (x + dx >= 0 && y + dy >= 0 && x + dx < site.width && y + dy < site.height) cells.push((y + dy) * site.width + x + dx);
+    }
+    const limit = 1 + random([4, 60, 900, 20_000][random(4)]!);
+    const grow = random(2) ? 20 * (1 + random([4, 12, 90][random(3)]!)) : 0;
+    putDeposit(rich, { id, ware: random(9) ? b.recipe!.outputs[0]![0] : WARE.clay, cells, amount: random(3) ? limit : random(limit + 1), limit, grow });
+    id += 1 + random(3);
+  }
+  return rich;
 }

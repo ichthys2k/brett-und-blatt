@@ -91,6 +91,7 @@ export const FALT_GRUENDE: Record<FoldRefusal, string> = {
   half: 'Ein Haus steht nur halb im Rahmen. Zieh ihn etwas größer.',
   outside: 'Quellen, Ziele und Werkhöfe bleiben draußen. Zieh den Rahmen nur um Werkstätten.',
   folded: 'Darin steht schon ein gefaltetes Haus. Lass es draußen.',
+  heavy: 'Ein großes Gerät lässt sich nicht einfalten.',
   few: 'Zieh den Rahmen um mindestens zwei Werkstätten.',
   many: `Mehr als ${FOLD_WORKSHOPS} Werkstätten passen nicht in ein Haus.`,
   mixed: 'Auf einer Bahn kommen verschiedene Waren herein. Trenn sie vorher.',

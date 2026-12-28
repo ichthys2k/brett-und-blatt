@@ -8,6 +8,8 @@ import { playHudSound, type SlotRef } from './light';
  */
 
 export type DragTarget = { kind: 'slot'; ref: SlotRef } | { kind: 'hotbar'; index: number };
+/** Woher der Stapel kommt: ein Platz eines Behälters oder ein Platz der Leiste. */
+export type DragSource = DragTarget;
 
 /** So weit (px) muss die Maus gehen, damit aus einem Klick ein Ziehen wird. */
 const MOUSE_SLOP = 6;
@@ -29,9 +31,10 @@ function targetAt(root: HTMLElement, x: number, y: number): { el: HTMLElement; t
 }
 
 /**
- * Lauscht auf dem Fenster (`root`). `onDrop` gibt `false` zurück, wenn das Ziel den Stapel nicht nimmt.
+ * Lauscht auf dem Fenster (`root`). `onDrop` gibt `false` zurück, wenn das Ziel den Stapel nicht nimmt. Wird ein Platz der
+ * Leiste irgendwohin gezogen, wo kein Ziel ist (auch außerhalb des Fensters), heißt das Ziel `null`: aus der Leiste nehmen.
  */
-export function useDragItems(root: RefObject<HTMLElement | null>, onDrop: (from: SlotRef, to: DragTarget) => boolean): void {
+export function useDragItems(root: RefObject<HTMLElement | null>, onDrop: (from: DragSource, to: DragTarget | null) => boolean): void {
   const drop = useRef(onDrop);
   drop.current = onDrop;
   useEffect(() => {
@@ -62,7 +65,7 @@ export function useDragItems(root: RefObject<HTMLElement | null>, onDrop: (from:
       ghost.setAttribute('aria-hidden', 'true');
       const icon = source.querySelector('.hud-icon');
       if (icon) ghost.append(icon.cloneNode(true));
-      const count = source.querySelector('.hud-cell-count');
+      const count = source.querySelector('.hud-cell-count, .hud-slot-count');
       if (count) ghost.append(count.cloneNode(true));
       el.append(ghost);
       source.setAttribute('data-hud-lifted', '');
@@ -83,7 +86,7 @@ export function useDragItems(root: RefObject<HTMLElement | null>, onDrop: (from:
 
     const down = (event: PointerEvent) => {
       if (event.button !== 0 || source) return;
-      const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-hud-cell][data-item]');
+      const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-hud-cell][data-item], [data-hud-slot][data-item]');
       if (!cell) return;
       source = cell;
       pointer = event.pointerId;
@@ -111,10 +114,12 @@ export function useDragItems(root: RefObject<HTMLElement | null>, onDrop: (from:
       if (!source || event.pointerId !== pointer) return;
       const moved = lifted && Math.hypot(event.clientX - start.x, event.clientY - start.y) >= MOUSE_SLOP;
       if (moved) {
-        const from = { container: source.dataset.hudContainer!, index: Number(source.dataset.hudCell) };
+        const from: DragSource = source.dataset.hudSlot
+          ? { kind: 'hotbar', index: Number(source.dataset.hudSlot) - 1 }
+          : { kind: 'slot', ref: { container: source.dataset.hudContainer!, index: Number(source.dataset.hudCell) } };
         const hit = targetAt(el, event.clientX, event.clientY);
-        if (hit && hit.el !== source) {
-          if (!drop.current(from, hit.target)) {
+        if (hit?.el !== source && (hit || from.kind === 'hotbar')) {
+          if (!drop.current(from, hit?.target ?? null)) {
             const bad = source;
             bad.setAttribute('data-hud-shake', '');
             window.setTimeout(() => bad.removeAttribute('data-hud-shake'), 400);

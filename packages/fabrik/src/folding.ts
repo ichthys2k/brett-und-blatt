@@ -15,7 +15,7 @@ import type { Fold } from './fold';
 import { laneCell, laneDir, laneTier, laneValue, neighbour, opposite } from './grid';
 import { canClimb, heightOf, levelOf, reaches } from './heights';
 import { siteImage } from './image';
-import { isDrive } from './power';
+import { conducts, isDrive } from './power';
 import { createSite, wake } from './site';
 import type { BuildingNode, Site, Strand } from './site';
 import { advanceSite } from './step';
@@ -32,6 +32,8 @@ export type FoldRefusal =
   | 'outside'
   /** Ein gefaltetes Haus lässt sich nicht noch einmal falten. */
   | 'folded'
+  /** Ein großes Gerät kommt in kein Haus: Es steht ohne Kraft still, das Haus kann das nicht. */
+  | 'heavy'
   /** Weniger als zwei oder mehr als 40 Werkstätten. */
   | 'few' | 'many'
   /** Auf einer Bahn kommen verschiedene Waren herein. */
@@ -83,6 +85,7 @@ export function foldArea(plot: Plot, a: CellKey, b: CellKey): FoldArea | FoldRef
       if (isDrive(type.kind)) continue;
       const [bx, by] = [at % w, Math.floor(at / w)];
       if (type.id === BUILDING.folded) return 'folded';
+      if (type.heavy) return 'heavy';
       if (type.kind === 'yard' || type.kind === 'target' || (type.kind === 'machine' && recipe!.inputs.length === 0)) return 'outside';
       if (bx < x0 || by < y0 || bx + type.width - 1 > x1 || by + type.height - 1 > y1) return 'half';
       found.add(id);
@@ -191,7 +194,7 @@ const small = (kind: 'yard' | 'target'): BuildingType => ({ ...BUILDINGS[BUILDIN
 /** Die Kette allein auf einer kleinen Fläche: hinter jedem Eingang ein voller Werkhof, hinter jedem Ausgang ein Ziel. */
 function trialSite(site: Site, area: FoldArea, ins: readonly Gate[], outs: readonly Gate[]): Site {
   const [width, height] = [area.width + 4, area.height + 4];
-  const copy = createSite({ ...site.spec, blocked: [], width, height, stockLimit: 1 }, Object.fromEntries(ins.map((g) => [g.ware, AMPLE])));
+  const copy = createSite({ ...site.spec, blocked: [], streams: [], width, height, stockLimit: 1 }, Object.fromEntries(ins.map((g) => [g.ware, AMPLE])));
   const cellOf = (cell: CellKey): CellKey => ((Math.floor(cell / site.width) - area.y + 2) * width) + (cell % site.width) - area.x + 2;
   for (let y = 0; y < area.height; y++) {
     for (let x = 0; x < area.width; x++) {
@@ -227,6 +230,7 @@ function trialSite(site: Site, area: FoldArea, ins: readonly Gate[], outs: reado
   for (const id of area.buildings) {
     const b = site.buildings.get(id)!;
     const twin = createBuilding(copy, { id, type: b.type.id, at: cellOf(b.at), recipe: b.recipe?.id ?? -1, filter: b.filter });
+    // Gemessen wird mit voller Kraft. Reicht sie nicht, wird später das ganze Haus langsamer.
     twin.powered = b.powered;
     set(twin);
   }
@@ -382,7 +386,7 @@ function touchesDrive(site: Site, b: BuildingNode): boolean {
   return b.powered && footprint(site, b.at, b.type)!.some((cell) => [0, 1, 2, 3].some((dir) => {
     const near = neighbour(cell, dir, site.width, site.height);
     const other = near < 0 ? undefined : site.buildings.get(site.owner[near]!);
-    return other !== undefined && isDrive(other.type.kind);
+    return other !== undefined && conducts(other.type.kind);
   }));
 }
 

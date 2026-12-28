@@ -41,6 +41,8 @@ import type { AuftragsBau, Lage } from '../../auftraege';
 import type { FestBild } from '../FestSchmuck';
 import type { Stelle } from '../../geschichtsort';
 import type { Welt } from '../../welt';
+import type { DigBinding } from '../../graben';
+import type { DigSceneProps } from './DigLayer';
 import type { VrSagenAnsicht } from '../../vr';
 
 /** Ein Tor in Reichweite: wohin „Benutzen“ führt. */
@@ -199,6 +201,8 @@ export interface MutschelbachWorldViewProps {
   onStauseeFlach?: (() => void) | undefined;
   /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
   overlayOpen?: boolean;
+  /** Graben am Probegebiet (#2577, D1); fehlt es, ist nirgends etwas zu graben. */
+  graben?: DigBinding;
   /** Leuteband (Party, Raum, Stumm/Ausblenden/Melden) aus der Web-App. */
   people?: PeopleBandProps;
   /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
@@ -241,6 +245,7 @@ export interface FigureState {
 }
 
 export interface SceneProps {
+  graben: DigSceneProps | null;
   onLadeschritt?: MutschelbachWorldViewProps['onLadeschritt'];
   werkInhalt?: ReactNode;
   werkBlocker?: readonly Blocker[] | undefined;

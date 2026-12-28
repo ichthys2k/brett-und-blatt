@@ -1,6 +1,7 @@
 /** Laufender Zustand eines Werkorts: ein Rechengebiet, das nur über Züge mit anderen verbunden ist. */
 import { WARES } from './catalog';
 import { Clock } from './clock';
+import type { Deposit } from './deposits';
 import type { Fold } from './fold';
 import type { Heights } from './heights';
 import type {
@@ -50,11 +51,30 @@ export interface BuildingNode extends Node {
   blocked: number;
   status: MachineStatus;
   since: Tick;
-  /** An Wasserkraft angeschlossen: arbeitet doppelt so schnell. Abgeleitet, nie gespeichert. */
+  /** Bekommt Kraft. Mit genug Kraft arbeitet eine Werkstatt doppelt so schnell. Abgeleitet, nie gespeichert. */
   powered: boolean;
+  /** Kraftnetz, an dem die Werkstatt hängt. Abgeleitet. */
+  net: PowerNet | null;
+  /** Kraftpunkte, die ein Antrieb gerade liefert. Abgeleitet. */
+  points: number;
+  /** Wasser, das durch Graben, Weiher oder Rad fließt. Abgeleitet. */
+  flow: number;
+  /** Quelle, die nur mit Vorkommen arbeitet, und ihr Vorkommen. Abgeleitet. */
+  mines: boolean;
+  deposit: Deposit | null;
   /** Nur beim gefalteten Haus: sein Innenleben und der laufende oder nächste Schritt des Rezepts. */
   fold: Fold | null;
   step: number;
+}
+
+/** Alles, was über Wellen, Gestänge und gemeinsame Werkstätten zusammenhängt, teilt sich eine Summe Kraft. */
+export interface PowerNet {
+  /** Kraftpunkte aller Antriebe. */
+  supply: number;
+  /** Bedarf aller Werkstätten. */
+  demand: number;
+  /** Ein Wasserrad der Stufen ohne Gelände treibt an, was daran hängt, ohne zu zählen. */
+  free: boolean;
 }
 
 /** Bahn zwischen zwei Knoten, abgeleitet. Die Kennung ist das erste Feld. */
@@ -126,6 +146,7 @@ export interface Site {
   belts: number;
   machines: number;
   yards: BuildingNode[];
+  deposits: Map<number, Deposit>;
 
   routes: Map<number, Route>;
   nextRoute: number;
@@ -154,6 +175,7 @@ export function createSite(spec: SiteSpec, stock: Partial<Record<WareId, number>
   if (heights && heights.length !== cells) throw new Error('Höhen passen nicht zur Baufläche');
   const blocked = new Uint8Array(cells);
   for (const cell of spec.blocked ?? []) blocked[cell] = 1;
+  for (const { cells: bed } of spec.streams ?? []) for (const cell of bed) blocked[cell] = 1;
   const goods = emptyGoods();
   for (const [ware, n] of Object.entries(stock)) goods[Number(ware)] = n ?? 0;
   return {
@@ -161,7 +183,7 @@ export function createSite(spec: SiteSpec, stock: Partial<Record<WareId, number>
     stock: goods, delivered: emptyGoods(), produced: emptyGoods(), consumed: emptyGoods(),
     lanes: new Uint8Array(cells * 2), owner: new Int32Array(cells),
     laneStrand: new Array<Strand | null>(cells * 2).fill(null),
-    strands: new Map(), joints: new Map(), buildings: new Map(), nextBuilding: 1, belts: 0, machines: 0, yards: [],
+    strands: new Map(), joints: new Map(), buildings: new Map(), nextBuilding: 1, belts: 0, machines: 0, yards: [], deposits: new Map(),
     routes: new Map(), nextRoute: 1, waiting: [], inbox: [], outbox: [],
     traffic: { key: TRAFFIC_KEY, kind: 'traffic', ins: [], outs: [], queued: false, round: 0, dead: false },
     clock: new Clock(), queue: [], running: false, currentKey: -1, currentRound: 0, visits: 0,

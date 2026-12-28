@@ -29,6 +29,7 @@ import { ITEM_ICON_SETS, itemIconUrl, useItemIconSet, type ItemIconSet } from '@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BoardStyleRow } from './ConsolePieceSets';
 import { ConsolePush } from './ConsolePush';
+import { ControllerTest } from './ControllerTest';
 import { t } from '../i18n';
 import { autoMoveSetting, premoveSetting } from '../lib/autoMoves';
 import { saveConfirmMoves, useConfirmMoves } from '../lib/moveConfirm';
@@ -473,7 +474,12 @@ function SettingsView({ section, open, table }: { section: OptionSection | null;
       {section === 'music' && <MusicCategory />}
       {section === 'look' && <LookCategory />}
       {section === 'play' && <PlayCategory />}
-      {section === 'input' && <InputCategory />}
+      {section === 'input' && (
+        <>
+          <InputCategory />
+          <ControllerTest />
+        </>
+      )}
       {section === 'push' && <PushCategory />}
       {section === 'app' && <AppCategory />}
     </div>

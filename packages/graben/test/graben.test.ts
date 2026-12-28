@@ -110,6 +110,15 @@ describe('Graben und Tragen', () => {
     expect(again.snapshot()).toEqual(work.snapshot());
   });
 
+  it('meldet, wenn es deutlich nachrutscht, aber nicht in einem fort', () => {
+    const work = start((w) => ({ ...w, bag: changeMaterial(w.bag, SOIL, 60 * UNITS_PER_WARE) }));
+    const slides = (deeds: Deed[]) => deeds.filter((d) => d.kind === 'slid').length;
+    expect(slides(run(work, idle, 1))).toBe(0);
+    const told = slides(run(work, { ...idle, aim: AIM, dump: SOIL }, 14));
+    expect(told).toBeGreaterThan(0);
+    expect(told).toBeLessThanOrEqual(7);
+  });
+
   it('ist das Höhenfeld der Welt: Grube innen, Grundgelände außen, neue Fassung nur nach Änderungen', () => {
     const work = start();
     expect([work.covers(0, 0), work.covers(1, 0), work.covers(0, -1)]).toEqual([true, false, false]);
