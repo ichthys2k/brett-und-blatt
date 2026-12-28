@@ -656,7 +656,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
       <FlussWasser schlicht={vr.presenting || sparsam} />
-      <Gondelbahn seil={schlitten.seil} lageRef={schlitten.lageRef} />
+      <Gondelbahn seil={schlitten.seil} boden={welt.relief.y} lageRef={schlitten.lageRef} poseRefs={poseRefs} />
       <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} vr={vr.presenting} />
       <Parcours
         physikRef={physikRef}
