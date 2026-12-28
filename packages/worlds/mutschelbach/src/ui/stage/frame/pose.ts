@@ -41,7 +41,7 @@ export function settlePose(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   }
   if (gleitet) frame.clip = 'sitzen';
   pose.current.pos = [s.pos[0], s.pos[1] + ((flug && !frame.gelandet) || ritt ? REITHOEHE : 0), s.pos[2]];
-  pose.current.sitz = (flug && !frame.gelandet) || ritt || schlitten.lageRef.current.aktiv ? (sitze.current.get('ich') ?? null) : null;
+  pose.current.sitz = (flug && !frame.gelandet) || ritt || schlitten.lageRef.current.aktiv || schlitten.lageRef.current.gondel !== null ? (sitze.current.get('ich') ?? null) : null;
   drache.ortRef.current = [s.pos[0], s.pos[1], s.pos[2], pose.current.yaw];
   sozial.ownPos.current = pose.current.pos;
   sozial.ownYaw.current = pose.current.yaw;
