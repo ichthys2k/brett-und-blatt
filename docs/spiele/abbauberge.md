@@ -16,7 +16,8 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 ## Regeln
 
 - **Berg:** ein Hügel von 192 × 192 m mit rund 360.000 Waren, 60 cm Oberboden über einem Gestein. Er sitzt als Aufsatz auf der Landschaft; `HEIGHT_VERSION` bleibt gleich. Gegraben wird nur im Hügel, nie unter das Gelände darunter.
-- **Lage, Namen und Gestein** sind Vorschläge und bis zum Einschalten frei änderbar. Verlegt oder umgeformt (`MINE_VERSION`) oder mit neuer Landschaft (`HEIGHT_VERSION`) legt der Server den Berg neu und voll an; die Konten bleiben.
+- **Lage:** Schieferberg westlich von Ohmenhausen, Kalkberg auf der Alb nordöstlich von Lichtenstein, Steinberg auf dem Felsrücken nördlich des Neckars, Erzberg am Osthang der Hochalb (die letzten beiden von Cornelius, 28.12.2026).
+- **Lage, Namen und Gestein** sind bis zum Einschalten frei änderbar. Verlegt oder umgeformt (`MINE_VERSION`) oder mit neuer Landschaft (`HEIGHT_VERSION`) legt der Server den Berg neu und voll an; die Konten bleiben.
 - **Grabelimit:** nur das Tempo des besten Werkzeugs (`MINE_MAX_POWER`, 4 Stiche je Sekunde, 2 Sekunden Vorrat). Kein Tagesmaß.
 - **Abraum** nimmt man mit. Am Berg wird nichts geschüttet. Loses rutscht nach wie in der eigenen Grube.
 - **Nachwachsen:** Ist nur noch ein Zwanzigstel da, wächst der Berg in stündlichen Schritten binnen zwei Wochen wieder voll.
@@ -39,4 +40,4 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 
 - [ ] Freigabe durch Cornelius ([Beschreibung](../datenschutz-aufbau-gruppen.md#gemeinsame-abbauberge)), danach Text in `LegalTexts.tsx`
 - [ ] Oberfläche: Hügel in Bühne und Karte, Graben, Schlüssel je Werkort sichern und mit dem Pass löschen
-- [ ] Lage der Berge in der Welt ansehen, Namen und Gestein bestätigen
+- [ ] Lage der Berge in der Welt ansehen; Kalkberg, Schieferberg und alle Namen bestätigen
