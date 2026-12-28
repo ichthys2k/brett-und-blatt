@@ -213,7 +213,9 @@ export class GroundScene {
 
   private buildGround(welt: Welt): void {
     const stuff = this.keep(groundMaterial(this.grid, this.textures));
-    const [x0, z0, x1, z1] = [HANG.region.tx * KACHEL, HANG.region.tz * KACHEL, (TAL.region.tx + TAL.region.tw) * KACHEL, (TAL.region.tz + TAL.region.th) * KACHEL];
+    const [a, b] = [HANG.region, TAL.region];
+    const [x0, z0] = [Math.min(a.tx, b.tx) * KACHEL, Math.min(a.tz, b.tz) * KACHEL];
+    const [x1, z1] = [Math.max(a.tx + a.tw, b.tx + b.tw) * KACHEL, Math.max(a.tz + a.th, b.tz + b.th) * KACHEL];
     for (let cx = Math.floor((x0 - VIEW) / KACHEL); cx * KACHEL < x1 + VIEW; cx++) for (let cz = Math.floor((z0 - VIEW) / KACHEL); cz * KACHEL < z1 + VIEW; cz++) {
       const [mx, mz] = [(cx + 0.5) * KACHEL, (cz + 0.5) * KACHEL];
       const away = Math.hypot(Math.max(x0 - mx, 0, mx - x1), Math.max(z0 - mz, 0, mz - z1));

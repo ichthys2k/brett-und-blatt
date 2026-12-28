@@ -29,7 +29,7 @@ export const SPEC: BauSpec = {
 };
 
 /** Der kleine zweite Bauplatz weiter unten am Hang, eine Kachel (64 m) groß. Linien verbinden ihn mit dem Hang. */
-export const TAL_REGION: Region = { id: 'fabrik-gelaende-tal', layer: 'group', owner: 'probe', tx: 10, tz: 20, tw: 1, th: 1 };
+export const TAL_REGION: Region = { id: 'fabrik-gelaende-tal', layer: 'group', owner: 'probe', tx: 11, tz: 13, tw: 1, th: 1 };
 export const TAL_SPEC: BauSpec = { ...SPEC, id: 90, key: 'fabrik-gelaende-tal', name: 'Talplatz', width: 56, height: 56, maxMachines: 100 };
 
 /** Ein Bauplatz: ein Werkort des Kerns auf seinem Stück Gelände. */

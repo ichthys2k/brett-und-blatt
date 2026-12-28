@@ -231,8 +231,9 @@ function HillCamera({ runner, active, building, griff }: { runner: Runner; activ
       }
     }
     c.update();
-    const [x, z] = [MathUtils.clamp(c.target.x, HANG.corner.x, TAL.corner.x + TAL.side), MathUtils.clamp(c.target.z, HANG.corner.z, TAL.corner.z + TAL.side)];
-    const by = new Vector3(x, heightAt(field, x, z), z).sub(c.target);
+    const [x, z] = (['x', 'z'] as const).map((k) =>
+      MathUtils.clamp(c.target[k], Math.min(HANG.corner[k], TAL.corner[k]), Math.max(HANG.corner[k] + HANG.side, TAL.corner[k] + TAL.side)));
+    const by = new Vector3(x!, heightAt(field, x!, z!), z!).sub(c.target);
     c.target.add(by);
     camera.position.add(by);
     // Nie durch einen Hang hindurch.
