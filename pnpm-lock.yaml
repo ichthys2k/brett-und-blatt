@@ -2597,6 +2597,9 @@ importers:
       '@brett-und-blatt/game-turnip-patch':
         specifier: workspace:*
         version: link:../../games/turnip-patch
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../../gelaende
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud

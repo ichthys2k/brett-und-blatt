@@ -7,7 +7,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, MeshLambertMaterial, Object3D, OctahedronGeometry, Vector2 } from 'three';
 import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
-import { GRASFELD, grasImFeld, type Belegung } from '../grasnarbe';
+import { KACHEL } from '../gelaende';
+import { GRASFELD, feldPruefzahl, grasImFeld, type Belegung } from '../grasnarbe';
 import type { Relief } from '../relief';
 
 /**
@@ -71,6 +72,8 @@ transformed *= 1.0 - smoothstep(${(weite * 0.7).toFixed(1)}, ${weite.toFixed(1)}
 export function Grasnarbe({ relief, focusRef, belegt, weite }: { relief: Relief; focusRef: { current: { pos: readonly number[] } }; belegt: Belegung; weite: number }) {
   const gruppe = useRef<Group>(null);
   const felder = useRef(new Map<string, InstancedMesh[]>());
+  // Nur in offenen Abbaugebieten: Stand der Kachel und Prüfzahl des Felds beim Säen.
+  const gesaet = useRef(new Map<string, { stand: number; pruefzahl: number }>());
   const [halme, bluete] = useMemo(() => [bueschel(), bluetenKopf()], []);
   const mitte = useMemo(() => ({ value: new Vector2() }), []);
   const material = useMemo(() => stoff(weite, mitte), [weite, mitte]);
@@ -81,6 +84,7 @@ export function Grasnarbe({ relief, focusRef, belegt, weite }: { relief: Relief;
       netz.dispose();
     }
     felder.current.delete(key);
+    gesaet.current.delete(key);
   };
 
   // Neue Bausteine oder anderes Gelände: alles neu säen.
@@ -106,6 +110,14 @@ export function Grasnarbe({ relief, focusRef, belegt, weite }: { relief: Relief;
     for (const key of felder.current.keys()) {
       const [cx, cz] = key.split(',').map(Number) as [number, number];
       if (Math.hypot((cx + 0.5) * GRASFELD - fx, (cz + 0.5) * GRASFELD - fz) > rad + GRASFELD) raeume(key);
+      else if (relief.abbau) {
+        const stand = relief.abbau.stand(Math.floor((cx * GRASFELD) / KACHEL), Math.floor((cz * GRASFELD) / KACHEL));
+        const alt = gesaet.current.get(key);
+        if (stand === (alt?.stand ?? 0)) continue;
+        const pruefzahl = feldPruefzahl(relief, cx, cz);
+        if (pruefzahl === alt?.pruefzahl) alt.stand = stand;
+        else raeume(key);
+      }
     }
     let bester: [number, number] | null = null;
     let nah = rad;
@@ -141,6 +153,8 @@ export function Grasnarbe({ relief, focusRef, belegt, weite }: { relief: Relief;
       g.add(netz);
     }
     felder.current.set(`${cx},${cz}`, netze);
+    const stand = relief.abbau?.stand(Math.floor((cx * GRASFELD) / KACHEL), Math.floor((cz * GRASFELD) / KACHEL)) ?? 0;
+    if (stand !== 0) gesaet.current.set(`${cx},${cz}`, { stand, pruefzahl: feldPruefzahl(relief, cx, cz) });
   });
 
   return <group ref={gruppe} />;
