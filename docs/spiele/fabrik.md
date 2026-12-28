@@ -25,6 +25,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | A7 | Echazwerk: Stufe 4 „Zunftstadt“ (Färberei, Sortierweiche, fünf Zunftaufträge) und Stufe 5 „Reformationsstadt“ (Druck, Baupläne, Bauhelfer) | gebaut 27.12.2026; 500-Teile-Plan am Handy nicht gemessen, mit Kindern nicht erprobt |
 | A8 | Kern und Echazwerk: Falten, Auseinanderfalten, schnelle Bahn, Stufe 6 „Neuaufbau“ | gebaut 27.12.2026; Prüffabriken höchstens 0,5 Prozent daneben; Rechenzeit am Handy nicht gemessen, mit Kindern nicht erprobt |
 | A9 | Echazwerk: Stufe 7 „Fabrikstadt“ mit Güterbahn und Eningen als zweitem Werkort | kleiner Zuschnitt gebaut 27.12.2026, nicht veröffentlicht; ohne Windräder, Fuhrleute und Verkehr in der Welt, mit Kindern nicht erprobt |
+| B2, Schritt 1 | Kern: Höhe und Bänder am Hang (Echazwerk im Gelände) | gebaut 28.12.2026, nur Rechenkern; im Spiel nirgends angeschlossen |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 
 Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -40,6 +41,7 @@ Reine Logik ohne React, three, DOM, Netz und Fremdbibliotheken.
 | `src/catalog.ts` | Waren, Gebäude, Rezepte, Werkorte als Daten |
 | `src/step.ts`, `src/clock.ts`, `src/site.ts` | Rechenregeln, Uhr, Zustand eines Orts |
 | `src/topology.ts` | Stränge, Anschlüsse und Kreise aus dem Bau ableiten |
+| `src/heights.ts` | Höhe der Felder: Abschrift vom Gelände, ebener Grund, Steigung |
 | `src/commands.ts` | Befehle, Prüfung, Rücknahme |
 | `src/traffic.ts`, `src/factory.ts` | Züge zwischen Orten, mehrere Orte rechnen |
 | `src/fold.ts`, `src/folding.ts` | Gefaltetes Haus: Rechenregeln; aus einem Rahmen ein Haus planen und zurück |
@@ -70,6 +72,29 @@ Prüfen: `corepack pnpm exec vitest run packages/fabrik --disable-console-interc
 - Wasserrad (2 × 2) und Welle (1 × 1) sind Gebäude ohne Rezept und ohne Kosten; `src/power.ts` leitet `BuildingNode.powered` allein aus dem Bau ab. Kraft geht vom Rad über Kante an Kante und springt über **genau ein** Bahnfeld hinweg. An Rad und Welle schließt keine Bahn an.
 - Angetriebene Werkstätten (mit Zutaten) brauchen die halbe Zeit, Quellen bleiben gleich. Regel in `step.ts`, `topology.ts` und `testing/oracle.ts`; `KERNEL_VERSION` 2, `CATALOG_VERSION` 2. Alte Stände laden unverändert; ältere App-Fassungen melden neue Stände als „neuer“ und lassen sie liegen.
 - Beim Nachholen zählen verbundene Häuser als ein Teil. Prüfung: `test/wasser.test.ts`.
+
+## Höhe (B2, Schritt 1)
+
+Grundlage für die Fabrik im Gelände, passend zum [Höhenvertrag](gelaende-vertrag.md). Reine Rechnung: Alle heutigen Werkorte und die Tüftelwerkstatt haben keine Höhen (`heights: null`, überall 0) und rechnen genau wie vorher.
+
+- **Höhe je Feld:** `Site.heights` hält ganze Zentimeter, gemessen in der Feldmitte, absolut wie im Vertrag. `heightsFrom(feld, i, j, breite, höhe)` schreibt sie einmal vom Gelände ab, `(i, j)` ist der Geländepunkt an der Ecke der Baufläche. Danach führt der Kern seine eigene Abschrift und sichert sie mit.
+- **Höhe ist eine Bauregel.** Tempo und Reihenfolge der Waren ändert sie nicht. Sie sagt nur, wo gebaut werden darf und was verbunden ist.
+- **Gebäude** brauchen ebenen Grund: höchstens 10 cm Unterschied (`MAX_UNEVEN`), sonst `uneven`. Sie stehen eben auf dem höchsten ihrer Felder (`levelOf`). Ein einzelnes Feld ist immer eben, Weichen und Wellen gehen also auch am Hang.
+- **Bahnen** liegen auf dem Boden und schaffen 50 cm je Feld (`MAX_RISE`), hinauf wie hinab, auch zu einem Gebäude. Was weiter auseinanderliegt, gilt als nicht verbunden, als läge dort nichts. Der Befehl `belt` lehnt eine Bahn über eine zu steile Stelle ab (`steep`), `planBelt` baut bis dorthin und nennt den Grund, `shortestPath` führt außen herum. Eine Änderung (`Edit`) prüft das nicht, damit jede Rücknahme gelingt; wer Bahnen ohne `planBelt` setzt (Bauplan), sieht mit `steepCell` nach.
+- **Boden ändern:** `Edit.heights` setzt einzelne Felder, mit Rücknahme. Unter Gebäuden und Bahnen ist der Boden fest (`occupied`), außer sie werden im selben Zug abgerissen. So reißt Graben nie eine Verbindung ab. Ebnen und Bauen geht in einem Zug.
+- **Regel in** `topology.ts`, gespiegelt in `testing/oracle.ts`; `KERNEL_VERSION` 4, `CATALOG_VERSION` bleibt 4. Ältere Stände laden unverändert, ältere App-Fassungen melden neue Stände als „neuer“ und lassen sie liegen.
+- **Speichern:** ein Eintrag `ort:<id>:hoehe:<x>,<y>` je Stück, nur wo es Höhen gibt. Fehlt einer, ist der Stand beschädigt; er wird nie stillschweigend eingeebnet.
+- **Für Schritt 2 (Rinnen und Kraft):** `heightOf` und `levelOf` geben das Gefälle zwischen Feldern und Gebäuden als ganze Zahl. Rinnen lassen sich wie Bahnen allein aus Bau und Höhe ableiten.
+- **Prüfen:** `test/hoehe.test.ts` (400 Zufallsfabriken und 60 laufende Ketten am Hang gegen die Vergleichsrechnung, Umbau, Nachholen, Falten, Speichern) und `apps/web/test/echazwerk-kern.test.ts` (gesicherte Stände der Stufen 1 bis 7 rechnen zehn Minuten wie auf Kernfassung 3).
+- **Gemessen** am 28.12.2026 in der Cloud, alter gegen neuen Kern im Wechsel: volle Fabrik fünf Spielminuten 154 zu 153 ms (am Hang 151 ms), acht Stunden nachholen 1,04 zu 1,02 s (am Hang 1,11 s). Ein voller Stand mit vier Orten wächst am Hang von 526 auf 762 Tausend Zeichen.
+
+Offen, jeweils mit der einfachsten Lösung gebaut:
+
+- Wie steil darf eine Bahn sein? Das Konzept nennt nur „eine Höchststeigung“. Gewählt: 50 cm je Meter, und bergauf so schnell wie bergab.
+- Wie eben muss der Grund sein? Gewählt: 10 cm, damit kleine Reste vom Graben nicht stören.
+- Bekommen Bahnen Stützen oder Gerüste über Senken? Das Konzept nennt Holz für „Stützen am Hang“, aber keine Regel. Gewählt: nein. Eine Brücke zählt so hoch wie die Bahn darunter.
+- Was geschieht, wenn Erde an Gebautes rutscht? Der Kern lehnt die Änderung ab; das Rutschmodell (B1) muss Punkte neben Gebautem festhalten.
+- Darf eine Welle Kraft über eine Geländestufe geben? Heute ja, die Höhe zählt dort noch nicht (Schritt 2).
 
 ## Falten (A8)
 

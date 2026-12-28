@@ -9,8 +9,10 @@ import { createFactory } from './factory';
 import type { Factory } from './factory';
 import type { Fold } from './fold';
 import { laneDir, neighbour } from './grid';
+import { heightOf, validHeight } from './heights';
 import { siteFromImage, siteImage } from './image';
 import type { BuildingRow, MachineRow, RouteRow, SiteImage } from './image';
+import type { Site } from './site';
 import { KERNEL_VERSION } from './step';
 import type { Timetable, TimetableEntry } from './timetable';
 import { TICKS_PER_SECOND } from './types';
@@ -27,11 +29,15 @@ interface Head { format: number; kernel: number; catalog: number; sites: number[
 interface SiteHead extends Pick<SiteImage, 'tick' | 'nextBuilding' | 'nextRoute' | 'stock' | 'delivered' | 'produced' | 'consumed'> {
   /** Stücke mit Laufzustand, damit ein fehlendes auffällt. */
   running: string[];
+  /** Stücke mit Höhen. Fehlt auf ebenem Grund. */
+  heights?: string[];
 }
 /** `x` und `y` im Stück, Ebene 1 = Brücke; `length` Felder in Laufrichtung. */
 type BeltRun = [x: number, y: number, layer: number, value: number, length: number];
 type SavedBuilding = [id: number, type: number, x: number, y: number, recipe: number, filter: number, fold?: Fold];
 interface BuildChunk { belts: BeltRun[]; buildings: SavedBuilding[] }
+/** Höhen Zeile für Zeile, jede als Unterschied zum Feld davor; ist das Stück eben, nur eine Zahl. */
+type HeightChunk = number | number[];
 interface RunChunk { strands: number[][]; machines: MachineRow[] }
 interface SavedTraffic { site: number; routes: RouteRow[]; waiting: TrainMessage[]; inbox: TrainMessage[] }
 
@@ -74,7 +80,12 @@ export function saveFactory(factory: Factory): SavedFactory {
     }
     for (const row of image.machines) runAt(home.get(row[0])!).machines.push(row);
     const { tick, nextBuilding, nextRoute, stock, delivered, produced, consumed } = image;
-    put(`ort:${site.id}:kopf`, { tick, nextBuilding, nextRoute, stock, delivered, produced, consumed, running: [...run.keys()] } satisfies SiteHead);
+    const heights = heightChunks(site);
+    put(`ort:${site.id}:kopf`, {
+      tick, nextBuilding, nextRoute, stock, delivered, produced, consumed, running: [...run.keys()],
+      ...(heights.size > 0 ? { heights: [...heights.keys()] } : {}),
+    } satisfies SiteHead);
+    for (const [key, chunk] of heights) put(`ort:${site.id}:hoehe:${key}`, chunk);
     for (const [key, chunk] of build) put(`ort:${site.id}:bau:${key}`, chunk);
     for (const [key, chunk] of run) put(`ort:${site.id}:lauf:${key}`, chunk);
   }
@@ -82,6 +93,46 @@ export function saveFactory(factory: Factory): SavedFactory {
     ({ site: site.id, routes: image.routes, waiting: image.waiting, inbox: image.inbox }) satisfies SavedTraffic));
   put('fahrplan', timetableOf(factory));
   return saved;
+}
+
+function heightChunks(site: Site): Map<string, HeightChunk> {
+  const chunks = new Map<string, HeightChunk>();
+  if (!site.heights) return chunks;
+  for (let cy = 0; cy * CHUNK < site.height; cy++) {
+    for (let cx = 0; cx * CHUNK < site.width; cx++) {
+      const list: number[] = [];
+      let before = 0;
+      for (let y = cy * CHUNK; y < Math.min(site.height, (cy + 1) * CHUNK); y++) {
+        for (let x = cx * CHUNK; x < Math.min(site.width, (cx + 1) * CHUNK); x++) {
+          const cm = heightOf(site, y * site.width + x);
+          list.push(cm - before);
+          before = cm;
+        }
+      }
+      if (list.some((n, i) => i > 0 && n !== 0)) chunks.set(`${cx},${cy}`, list);
+      else if (before !== 0) chunks.set(`${cx},${cy}`, before);
+    }
+  }
+  return chunks;
+}
+
+/** Höhen der Fläche. Fehlt ein Stück, ist der Stand beschädigt: Ohne Höhe wären Bahnen falsch verbunden. */
+function readHeights(spec: SiteSpec, saved: SavedFactory, expected: readonly string[]): Int16Array {
+  const heights = new Int16Array(spec.width * spec.height);
+  for (const key of expected) {
+    const [cx, cy] = key.split(',').map(Number);
+    const chunk = JSON.parse(saved[`ort:${spec.id}:hoehe:${key}`]!) as HeightChunk;
+    let cm = typeof chunk === 'number' ? chunk : 0;
+    let i = 0;
+    for (let y = cy! * CHUNK; y < Math.min(spec.height, (cy! + 1) * CHUNK); y++) {
+      for (let x = cx! * CHUNK; x < Math.min(spec.width, (cx! + 1) * CHUNK); x++) {
+        if (typeof chunk !== 'number') cm += chunk[i++]!;
+        if (!validHeight(cm)) throw new Error('Höhe außerhalb der Grenzen');
+        heights[y * spec.width + x] = cm;
+      }
+    }
+  }
+  return heights;
 }
 
 function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
@@ -108,7 +159,11 @@ export function loadFactory(specs: readonly SiteSpec[], saved: SavedFactory): Lo
       const lanes = traffic.find((t) => t.site === id);
       if (!spec || !lanes) return { ok: false, reason: 'broken' };
       const siteHead = JSON.parse(saved[`ort:${id}:kopf`]!) as SiteHead;
-      const image: SiteImage = { ...siteHead, ...readBuild(spec, saved), ...lanes, strands: [], machines: [] };
+      const { heights: heightKeys, ...counts } = siteHead;
+      const image: SiteImage = {
+        ...counts, ...readBuild(spec, saved), ...lanes, strands: [], machines: [],
+        ...(heightKeys ? { heights: readHeights(spec, saved, heightKeys) } : {}),
+      };
       const run = readRun(spec, saved, siteHead.running);
       const loaded = image.belts && siteFromImage(spec, { ...image, ...run });
       if (!loaded) return { ok: false, reason: 'size' };

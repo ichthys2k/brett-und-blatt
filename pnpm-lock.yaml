@@ -964,7 +964,11 @@ importers:
         specifier: 6.0.1
         version: 6.0.1
 
-  packages/fabrik: {}
+  packages/fabrik:
+    dependencies:
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
 
   packages/figur3d:
     dependencies:
@@ -2074,6 +2078,8 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@18.19.130)(vite@8.4.6(@types/node@18.19.130)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
+
+  packages/gelaende: {}
 
   packages/hof: {}
 
