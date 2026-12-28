@@ -54,7 +54,8 @@ const NADEL = new Color('#1f3d2a');
 /** Form und Stoff der Bäume, auch für den Wald zum Fällen (`Forst.tsx`). */
 export const buchenForm = (): BufferGeometry => baum(new IcosahedronGeometry(1, 0), 1.7);
 export const fichtenForm = (): BufferGeometry => baum(new ConeGeometry(0.75, 2.6, 6, 1, true), 1.6);
-export const baumStoff = (): MeshStandardMaterial => mitFernDunst(mitAlbblau(mitFreierSicht(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' }))));
+/** `nah`: Zwischen diesen Abständen (Meter) schrumpfen Bäume weg, damit sie der Kamera nicht im Weg stehen. */
+export const baumStoff = (nah: readonly [number, number] = [8, 24]): MeshStandardMaterial => mitFernDunst(mitAlbblau(mitFreierSicht(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' }), nah)));
 
 export interface Laub {
   farben: readonly Color[];
@@ -104,11 +105,11 @@ function mitAlbblau<M extends MeshStandardMaterial>(m: M): M {
 }
 
 /** Kronen dicht vor der Kamera verschwinden, damit man im Wald noch etwas sieht. */
-function mitFreierSicht(m: MeshStandardMaterial): MeshStandardMaterial {
+function mitFreierSicht(m: MeshStandardMaterial, [von, bis]: readonly [number, number]): MeshStandardMaterial {
   m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(8.0, 24.0, distance(cameraPosition.xz, instanceMatrix[3].xz));');
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed *= smoothstep(${von.toFixed(1)}, ${bis.toFixed(1)}, distance(cameraPosition.xz, instanceMatrix[3].xz));`);
   };
-  m.customProgramCacheKey = () => 'trauf-wald';
+  m.customProgramCacheKey = () => `trauf-wald${von}`;
   return m;
 }
 

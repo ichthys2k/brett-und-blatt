@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "Graben, Tragen und Schütten in der offenen Welt: Zielen, Beutelgröße, Taten und Bedienung (ohne React und three)",
+  "description": "Graben, Tragen, Fällen und Werkzeuge in der offenen Welt: Zielen, Beutelgröße, Taten und Bedienung (ohne React und three)",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@brett-und-blatt/fabrik": "workspace:*",
     "@brett-und-blatt/gelaende": "workspace:*",
     "@brett-und-blatt/hud": "workspace:*",
     "@brett-und-blatt/werkort": "workspace:*"

@@ -389,14 +389,15 @@ export function PrivacyText() {
         <strong>Echtzeit-3D-Welten (Gipfelhüpfer, Mutschelland 3D, Klötzchenland):</strong> Alle 3D-Welten laufen im Browser auf deinem Gerät; eigene Dörfer,
         Bauwerke und Bestzeiten werden standardmäßig ausschließlich lokal im Browser gespeichert (localStorage). Spielst du gemeinsam in einem Online-Raum,
         werden Positionen, Figuren und Bau-Änderungen während der laufenden Runde direkt zwischen den Mitspielern (WebRTC) oder als Ausweichweg über den
-        Spieleserver ausgetauscht und nach Ende des Raums nicht dauerhaft auf dem Server gespeichert. Nur wenn du eine Welt ausdrücklich auf einem Welt-Platz sicherst, legt der Spieleserver in der EU
-        den Weltstand ab, damit du ihn auf anderen Geräten wieder öffnen kannst: bis zu drei Plätze je Pass oder eine Klassenwelt deiner Klasse.
+        Spieleserver ausgetauscht und nach Ende des Raums nicht dauerhaft auf dem Server gespeichert. Hat dein Pass einen Geräte-Abgleich, legt der Spieleserver in der EU
+        den Stand deiner Klötzchenland-Welt beim Spielen von selbst auf einem Welt-Platz ab, damit du sie auf anderen Geräten wieder öffnen kannst: bis zu zehn
+        Plätze je Pass. Ohne Geräte-Abgleich und für die bis zu drei Klassenwelten deiner Klasse wird nur gesichert, wenn du das ausdrücklich tust.
         Gespeichert werden nur, welche Welt es ist, ihr Startwert, die geänderten Blöcke und der Inhalt der Kisten, dazu der Zeitpunkt des Sicherns –
         keine Namen, keine Chat-Nachrichten, kein Verlauf und nicht, wer was gebaut hat. Deine Plätze findet der Server nur über eine Kennung, die dein
         Browser aus einem zufälligen Geheimnis deines Passes berechnet; Klassenwelten sehen und laden nur Mitglieder der Klasse; überschreiben oder löschen kann sie nur die Leitung der Klasse. Es gibt keine öffentliche
         Liste fremder Welten. Du kannst einen Platz oder alle deine Server-Welten jederzeit löschen, die Leitung einer Klasse ihre Klassenwelten; wird
         eine Klasse aufgelöst, sind ihre Welten mit gelöscht. Plätze, die 400 Tage lang niemand öffnet oder sichert, löscht der Server von selbst.
-        Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (das gewünschte Sichern).
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (das Sichern und Mitnehmen deiner Welt).
       </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und

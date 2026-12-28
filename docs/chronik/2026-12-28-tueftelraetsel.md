@@ -1,0 +1,1 @@
+**28.12.2026 – Tüftelrätsel für die offene Welt (Refs #2577).** Masterplan B10 und Z2: neues Paket `packages/tueftelraetsel` mit 31 Rätseln als Daten über alle acht Kapitel, je mit zwei Hilfen und zwei Musterlösungen; `checkRiddle` rechnet jedes im Fabrikkern nach. In der Welt noch nicht zu sehen. Plan: `docs/spiele/tueftelraetsel.md`.
