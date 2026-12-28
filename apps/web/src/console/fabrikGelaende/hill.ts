@@ -5,8 +5,8 @@
  * Rein, ohne three und DOM. Gespeichert wird nichts.
  */
 import {
-  BUILDING, BUILDINGS, MAX_RISE, MAX_UNEVEN, WARE, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, depositTrouble, heightsFrom,
-  laneDir, levelOf, neighbour, putDeposit, type BuildingNode, type Plot, type Site,
+  BUILDING, BUILDINGS, MAX_RISE, MAX_UNEVEN, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, depositTrouble, heightsFrom,
+  laneDir, levelOf, neighbour, putDeposit, siteOf, type BuildingNode, type Factory, type Plot, type Site,
 } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain } from '@brett-und-blatt/fabrik/testing';
@@ -26,6 +26,31 @@ export const CORNER = { x: ORIGIN.i * CELL_M, z: ORIGIN.j * CELL_M } as const;
 export const SPEC: BauSpec = {
   ...WORK_SITES[0]!, key: 'fabrik-gelaende', name: 'Fabrik im Gelände', width: SIDE, height: SIDE, blocked: [], charged: false, maxMachines: 400,
   mined: [WARE.limestone], gesperrt: [BUILDING['hill-pasture']],
+};
+
+/** Der kleine zweite Bauplatz weiter unten am Hang, eine Kachel (64 m) groß. Linien verbinden ihn mit dem Hang. */
+export const TAL_REGION: Region = { id: 'fabrik-gelaende-tal', layer: 'group', owner: 'probe', tx: 11, tz: 13, tw: 1, th: 1 };
+export const TAL_SPEC: BauSpec = { ...SPEC, id: 90, key: 'fabrik-gelaende-tal', name: 'Talplatz', width: 56, height: 56, maxMachines: 100 };
+
+/** Ein Bauplatz: ein Werkort des Kerns auf seinem Stück Gelände. */
+export interface Area {
+  name: string;
+  region: Region;
+  /** Erster Geländepunkt der Baufläche. */
+  origin: { i: number; j: number };
+  /** Kantenlänge in Baufeldern. */
+  side: number;
+  /** Ecke der Baufläche in Metern der Welt. */
+  corner: { x: number; z: number };
+  spec: BauSpec;
+  /** Liegt hier das Kalkstein-Vorkommen? */
+  pit: boolean;
+}
+
+export const HANG: Area = { name: 'Hang', region: REGION, origin: ORIGIN, side: SIDE, corner: CORNER, spec: SPEC, pit: true };
+const talOrigin = { i: TAL_REGION.tx * TILE_CELLS + 2, j: TAL_REGION.tz * TILE_CELLS + 2 };
+export const TAL: Area = {
+  name: 'Talplatz', region: TAL_REGION, origin: talOrigin, side: TAL_SPEC.width, corner: { x: talOrigin.i * CELL_M, z: talOrigin.j * CELL_M }, spec: TAL_SPEC, pit: false,
 };
 
 /** Das Vorkommen in Punkten der Baufläche: Hier liegt der Kalk schon frei. */
@@ -56,9 +81,6 @@ interface Grade {
   points: Map<number, Cm>;
 }
 
-const WIDE = SIDE / CELL_M + 1;
-const pointOf = (a: number, b: number): number => b * WIDE + a;
-
 export type Trouble = 'blocked' | 'starved' | 'missing' | 'empty';
 
 export class Hill {
@@ -76,25 +98,39 @@ export class Hill {
   /** Merkt sich `keptPoints` bis zum nächsten Umbau. */
   private kept: Uint8Array | null = null;
 
-  constructor(ground: Ground) {
-    this.dig = new DigSite(REGION, freezeGround(REGION, (x, z) => ground.base.cm(x / CELL_M, z / CELL_M) / 100), ground.strata);
+  /** Punkte je Zeile der Baufläche. */
+  private readonly wide: number;
+
+  /** Mit `factory` kommt der Platz als weiterer Werkort dazu; dann rechnet eine Fabrik beide. */
+  constructor(ground: Ground, readonly area: Area = HANG, factory?: Factory) {
+    const { region } = area;
+    this.wide = area.side / CELL_M + 1;
+    this.dig = new DigSite(region, freezeGround(region, (x, z) => ground.base.cm(x / CELL_M, z / CELL_M) / 100), ground.strata);
     const { dig } = this;
     this.field = {
-      cm: (i, j) => (inRegion(REGION, i, j) ? dig.cm(i, j) : ground.base.cm(i, j)),
-      surface: (i, j) => (inRegion(REGION, i, j) ? dig.surface(i, j) : null),
+      cm: (i, j) => (inRegion(region, i, j) ? dig.cm(i, j) : ground.base.cm(i, j)),
+      surface: (i, j) => (inRegion(region, i, j) ? dig.surface(i, j) : null),
       revision: (tx, tz) => dig.revision(tx, tz),
-      covers: (tx, tz) => tx >= REGION.tx && tx < REGION.tx + REGION.tw && tz >= REGION.tz && tz < REGION.tz + REGION.th,
+      covers: (tx, tz) => tx >= region.tx && tx < region.tx + region.tw && tz >= region.tz && tz < region.tz + region.th,
     };
-    this.openPit();
-    const site = createSite(SPEC);
+    if (area.pit) this.openPit();
+    const site = createSite(area.spec);
     site.heights = this.readHeights();
-    this.ort = new Ort(createFactory([site]));
-    const cells = this.order.flatMap((p) => this.cellsAt(p));
-    putDeposit(site, { id: PIT_ID, ware: WARE.limestone, cells: [...new Set(cells)].sort((a, b) => a - b), amount: this.left(), limit: 100_000, grow: 0 });
+    if (factory) factory.sites = createFactory([...factory.sites, site]).sites;
+    this.ort = new Ort(factory ?? createFactory([site]));
+    this.ort.wechsle(area.spec.id);
+    if (area.pit) {
+      const cells = this.order.flatMap((p) => this.cellsAt(p));
+      putDeposit(site, { id: PIT_ID, ware: WARE.limestone, cells: [...new Set(cells)].sort((a, b) => a - b), amount: this.left(), limit: 100_000, grow: 0 });
+    }
   }
 
   get site(): Site {
-    return this.ort.site;
+    return siteOf(this.ort.factory, this.area.spec.id)!;
+  }
+
+  private pointOf(a: number, b: number): number {
+    return b * this.wide + a;
   }
 
   /** Der Bau für die Bühne; dasselbe Ding, bis umgebaut wird. */
@@ -104,35 +140,37 @@ export class Hill {
 
   /** Kalkstein, der noch zu holen ist, in Waren. */
   get stock(): number {
-    return this.site.deposits.get(PIT_ID)!.amount;
+    return this.site.deposits.get(PIT_ID)?.amount ?? 0;
   }
 
   cm(a: number, b: number): Cm {
-    return this.dig.cm(ORIGIN.i + a, ORIGIN.j + b);
+    return this.dig.cm(this.area.origin.i + a, this.area.origin.j + b);
   }
 
   // ---------------------------------------------------------------- Boden
 
   private readHeights(): Int16Array | null {
-    return heightsFrom(this.dig, ORIGIN.i, ORIGIN.j, SIDE, SIDE);
+    const { origin, side } = this.area;
+    return heightsFrom(this.dig, origin.i, origin.j, side, side);
   }
 
   /** Baufelder, die ein Punkt berührt. */
   private cellsAt(p: number): number[] {
-    const [x, y] = [(p % WIDE) * CELL_M, Math.floor(p / WIDE) * CELL_M];
+    const { side } = this.area;
+    const [x, y] = [(p % this.wide) * CELL_M, Math.floor(p / this.wide) * CELL_M];
     const cells: number[] = [];
     for (let dy = -2; dy < 2; dy++) for (let dx = -2; dx < 2; dx++) {
-      if (x + dx >= 0 && y + dy >= 0 && x + dx < SIDE && y + dy < SIDE) cells.push((y + dy) * SIDE + x + dx);
+      if (x + dx >= 0 && y + dy >= 0 && x + dx < side && y + dy < side) cells.push((y + dy) * side + x + dx);
     }
     return cells;
   }
 
   /** Setzt einen Punkt auf eine Höhe: abgraben oder mit Erde auffüllen. */
   private setPoint(p: number, cm: Cm): void {
-    const [i, j] = [ORIGIN.i + (p % WIDE), ORIGIN.j + Math.floor(p / WIDE)];
+    const [i, j] = [this.area.origin.i + (p % this.wide), this.area.origin.j + Math.floor(p / this.wide)];
     const by = cm - this.dig.cm(i, j);
     if (by === 0) return;
-    const command = { tick: 0, seq: this.seq++, region: REGION.id, i, j, units: Math.abs(by) };
+    const command = { tick: 0, seq: this.seq++, region: this.area.region.id, i, j, units: Math.abs(by) };
     this.dig.apply(by < 0 ? { kind: 'dig', ...command } : { kind: 'dump', material: SOIL, ...command });
   }
 
@@ -158,11 +196,12 @@ export class Hill {
   private keptPoints(): Uint8Array {
     const { site } = this;
     if (this.kept) return this.kept;
-    const kept = new Uint8Array(WIDE * WIDE);
-    for (let cell = 0; cell < SIDE * SIDE; cell++) {
+    const { side } = this.area;
+    const kept = new Uint8Array(this.wide * this.wide);
+    for (let cell = 0; cell < side * side; cell++) {
       if (!site.owner[cell] && !site.lanes[cell * 2] && !site.lanes[cell * 2 + 1]) continue;
-      const [a, b] = [Math.floor((cell % SIDE) / CELL_M), Math.floor(Math.floor(cell / SIDE) / CELL_M)];
-      kept[pointOf(a, b)] = kept[pointOf(a + 1, b)] = kept[pointOf(a, b + 1)] = kept[pointOf(a + 1, b + 1)] = 1;
+      const [a, b] = [Math.floor((cell % side) / CELL_M), Math.floor(Math.floor(cell / side) / CELL_M)];
+      kept[this.pointOf(a, b)] = kept[this.pointOf(a + 1, b)] = kept[this.pointOf(a, b + 1)] = kept[this.pointOf(a + 1, b + 1)] = 1;
     }
     return (this.kept = kept);
   }
@@ -170,7 +209,7 @@ export class Hill {
   /** Plant einen ebenen Platz über den Feldern samt Böschung ringsum. Zurück kommt der Grund, wenn er nicht geht. */
   private gradeFor(at: number, width: number, height: number, most = MAX_CUT, fixed?: ReadonlySet<number>): Grade | string {
     const kept = this.keptPoints();
-    const [x, y] = [at % SIDE, Math.floor(at / SIDE)];
+    const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
     const [a0, b0] = [Math.floor(x / CELL_M), Math.floor(y / CELL_M)];
     const [a1, b1] = [Math.ceil((x + width) / CELL_M), Math.ceil((y + height) / CELL_M)];
     let [sum, n, low, high] = [0, 0, Infinity, -Infinity];
@@ -178,15 +217,15 @@ export class Hill {
       const cm = this.cm(a, b);
       sum += cm;
       n++;
-      if (kept[pointOf(a, b)]) [low, high] = [Math.min(low, cm), Math.max(high, cm)];
+      if (kept[this.pointOf(a, b)]) [low, high] = [Math.min(low, cm), Math.max(high, cm)];
     }
     // Was daneben schon steht, gibt die Höhe vor.
     if (high - low > MAX_UNEVEN) return 'Direkt daneben steht schon etwas am Hang. Geh ein Feld weiter weg.';
     const level = high >= low ? high : Math.round(sum / n);
     const points = new Map<number, Cm>();
-    for (let b = Math.max(0, b0 - RAMP_POINTS); b <= Math.min(WIDE - 1, b1 + RAMP_POINTS); b++) {
-      for (let a = Math.max(0, a0 - RAMP_POINTS); a <= Math.min(WIDE - 1, a1 + RAMP_POINTS); a++) {
-        const p = pointOf(a, b);
+    for (let b = Math.max(0, b0 - RAMP_POINTS); b <= Math.min(this.wide - 1, b1 + RAMP_POINTS); b++) {
+      for (let a = Math.max(0, a0 - RAMP_POINTS); a <= Math.min(this.wide - 1, a1 + RAMP_POINTS); a++) {
+        const p = this.pointOf(a, b);
         const away = Math.max(a0 - a, a - a1, b0 - b, b - b1, 0);
         // Die Böschung lässt die Grube in Ruhe.
         if (kept[p] || fixed?.has(p) || (away > 0 && this.floor.has(p))) continue;
@@ -217,16 +256,19 @@ export class Hill {
     if (!edit) return grund;
     const { at } = edit.addBuildings![0]!;
     const { width, height } = BUILDINGS[type]!;
-    if (type === BUILDING.quarry && !this.reachesPit(at, width, height)) return 'Ein Steinbruch braucht Kalkstein. Stell ihn an den Rand der hellen Fläche.';
+    if (type === BUILDING.quarry && !this.reachesPit(at, width, height)) {
+      return this.area.pit ? 'Ein Steinbruch braucht Kalkstein. Stell ihn an den Rand der hellen Fläche.' : 'Hier unten gibt es keinen Kalkstein. Brich ihn oben am Hang und bring ihn mit einer Linie her.';
+    }
     const grade = this.gradeFor(at, width, height);
     return typeof grade === 'string' ? grade : { at, level: grade.level };
   }
 
   private reachesPit(at: number, width: number, height: number): boolean {
-    const { area } = this.site.deposits.get(PIT_ID)!;
+    const area = this.site.deposits.get(PIT_ID)?.area;
+    if (!area) return false;
     for (let y = -1; y <= height; y++) for (let x = -1; x <= width; x++) {
       if ((x < 0 || x === width) && (y < 0 || y === height)) continue;
-      if (area.has(at + y * SIDE + x)) return true;
+      if (area.has(at + y * this.area.side + x)) return true;
     }
     return false;
   }
@@ -247,9 +289,9 @@ export class Hill {
 
   /** Liegt ein Punkt der Grube unter den Feldern oder an ihrem Rand? */
   private touchesPit(at: number, width: number, height: number): boolean {
-    const [x, y] = [at % SIDE, Math.floor(at / SIDE)];
+    const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
     return this.order.some((p) => {
-      const [px, py] = [(p % WIDE) * CELL_M, Math.floor(p / WIDE) * CELL_M];
+      const [px, py] = [(p % this.wide) * CELL_M, Math.floor(p / this.wide) * CELL_M];
       return px >= x - 1 && px <= x + width + 1 && py >= y - 1 && py <= y + height + 1;
     });
   }
@@ -258,11 +300,12 @@ export class Hill {
   terraces(count: number): number {
     const fixed = new Set<number>();
     const spots: [number, number][] = [];
-    for (let y = 0; y + CHAIN_HEIGHT <= SIDE; y += CHAIN_HEIGHT + 2) for (let x = 0; x + CHAIN_WIDTH <= SIDE && spots.length < count; x += CHAIN_WIDTH + 4) {
-      const at = y * SIDE + x;
+    const { side } = this.area;
+    for (let y = 0; y + CHAIN_HEIGHT <= side; y += CHAIN_HEIGHT + 2) for (let x = 0; x + CHAIN_WIDTH <= side && spots.length < count; x += CHAIN_WIDTH + 4) {
+      const at = y * side + x;
       const kept = this.keptPoints();
       const points: number[] = [];
-      for (let b = y / CELL_M; b <= (y + CHAIN_HEIGHT) / CELL_M; b++) for (let a = x / CELL_M; a <= (x + CHAIN_WIDTH) / CELL_M; a++) points.push(pointOf(a, b));
+      for (let b = y / CELL_M; b <= (y + CHAIN_HEIGHT) / CELL_M; b++) for (let a = x / CELL_M; a <= (x + CHAIN_WIDTH) / CELL_M; a++) points.push(this.pointOf(a, b));
       if (points.some((p) => kept[p]) || this.touchesPit(at, CHAIN_WIDTH, CHAIN_HEIGHT)) continue;
       const grade = this.gradeFor(at, CHAIN_WIDTH, CHAIN_HEIGHT, 600, fixed);
       if (typeof grade === 'string') continue;
@@ -273,6 +316,7 @@ export class Hill {
     for (const [x, y] of spots) buildChain(this.site, x, y);
     // An `Ort` vorbei gebaut: Ein neuer sieht den ganzen Bau.
     this.ort = new Ort(this.ort.factory, 1000);
+    this.ort.wechsle(this.area.spec.id);
     this.rebuilt();
     return spots.length;
   }
@@ -291,8 +335,9 @@ export class Hill {
 
   /** Ebnet 4 × 4 Felder um das angetippte auf dessen Höhe, damit eine Bahn hinüberkommt. */
   level(cell: number): string | null {
-    const [x, y] = [cell % SIDE, Math.floor(cell / SIDE)];
-    const at = Math.min(SIDE - 4, Math.max(0, x - 1 - ((x + 1) % 2))) + Math.min(SIDE - 4, Math.max(0, y - 1 - ((y + 1) % 2))) * SIDE;
+    const { side } = this.area;
+    const [x, y] = [cell % side, Math.floor(cell / side)];
+    const at = Math.min(side - 4, Math.max(0, x - 1 - ((x + 1) % 2))) + Math.min(side - 4, Math.max(0, y - 1 - ((y + 1) % 2))) * side;
     if (this.touchesPit(at, 4, 4)) return 'Hier wird Kalkstein gebrochen. Ebne daneben.';
     const grade = this.gradeFor(at, 4, 4);
     if (typeof grade === 'string') return grade;
@@ -323,7 +368,7 @@ export class Hill {
   private openPit(): void {
     const points: number[] = [];
     for (let b = 0; b < PIT.h; b++) for (let a = 0; a < PIT.w; a++) {
-      const p = pointOf(PIT.a + a, PIT.b + b);
+      const p = this.pointOf(PIT.a + a, PIT.b + b);
       const inside = Math.min(a, b, PIT.w - 1 - a, PIT.h - 1 - b);
       const ground = this.cm(PIT.a + a, PIT.b + b);
       this.setPoint(p, ground - COVER);
@@ -341,7 +386,7 @@ export class Hill {
   }
 
   private depthLeft(p: number): Cm {
-    return Math.max(0, this.cm(p % WIDE, Math.floor(p / WIDE)) - this.floor.get(p)!);
+    return Math.max(0, this.cm(p % this.wide, Math.floor(p / this.wide)) - this.floor.get(p)!);
   }
 
   /** Waren, die noch in den freien Punkten stecken, ohne die schon geförderten. */
@@ -359,11 +404,12 @@ export class Hill {
   private rebuilt(): void {
     this.kept = null;
     this.drawn = null;
-    changeDeposit(this.site, PIT_ID, this.left() - this.stock);
+    if (this.area.pit) changeDeposit(this.site, PIT_ID, this.left() - this.stock);
   }
 
   /** Gräbt ab, was die Steinbrüche gefördert haben, immer am höchsten freien Stück der Grube. */
   private digPit(): void {
+    if (!this.area.pit) return;
     let owed = this.owed();
     if (owed <= 0) return;
     const points = this.openPoints();
@@ -376,7 +422,7 @@ export class Hill {
         if (bench > most) [best, most] = [p, bench];
       }
       if (best < 0) break;
-      const [a, b] = [best % WIDE, Math.floor(best / WIDE)];
+      const [a, b] = [best % this.wide, Math.floor(best / this.wide)];
       const units = Math.min(owed, this.depthLeft(best) - (most - 1) * (BENCH / 2));
       this.setPoint(best, this.cm(a, b) - units);
       this.dug += units;
@@ -414,6 +460,7 @@ export class Hill {
   /** Was die Hand beim Nachsehen liest. */
   explain(cell: number): string | null {
     const b = this.site.buildings.get(this.site.owner[cell]!);
+    if (b?.type.kind === 'store') return `${b.type.name}: ${contentText(b)}.`;
     if (b) {
       const what = `${b.type.name} auf ${metres(levelOf(this.site, b.at, b.type))}: `;
       switch (this.trouble(b)) {
@@ -425,14 +472,21 @@ export class Hill {
       }
     }
     if (this.site.lanes[cell * 2]) return `Bahn auf ${metres(this.site.heights?.[cell] ?? 0)}. ${slopeText(this.site, cell)}`;
-    return this.site.deposits.get(PIT_ID)!.area.has(cell) ? `Kalkstein, noch ${this.stock} zu holen. Ein Steinbruch am Rand baut ihn ab.` : null;
+    return this.site.deposits.get(PIT_ID)?.area.has(cell) ? `Kalkstein, noch ${this.stock} zu holen. Ein Steinbruch am Rand baut ihn ab.` : null;
   }
+}
+
+/** Was in einem Lager liegt, etwa „12 Kalkstein, 3 Holz (15 von 100)“. */
+export function contentText(store: BuildingNode): string {
+  const parts = store.input.flatMap((n, ware) => (n > 0 ? [`${n} ${WARES[ware]!.name}`] : []));
+  const sum = store.input.reduce((a, b) => a + b, 0);
+  return parts.length === 0 ? `noch leer (Platz für ${store.type.capacity})` : `${parts.join(', ')} (${sum} von ${store.type.capacity})`;
 }
 
 const metres = (cm: Cm): string => `${(cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m Höhe`;
 
 function slopeText(site: Site, cell: number): string {
-  const next = neighbour(cell, laneDir(site.lanes[cell * 2]!), SIDE, SIDE);
+  const next = neighbour(cell, laneDir(site.lanes[cell * 2]!), site.width, site.height);
   const rise = next < 0 || !site.heights ? 0 : site.heights[next]! - site.heights[cell]!;
   if (next >= 0 && !canClimb(rise, 0)) return `Zum nächsten Feld ist es zu steil (höchstens ${MAX_RISE} cm).`;
   return Math.abs(rise) < 5 ? 'Sie läuft eben.' : `Sie ${rise > 0 ? 'steigt' : 'fällt'} ${Math.abs(rise)} cm auf dem nächsten Meter.`;
