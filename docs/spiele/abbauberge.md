@@ -1,6 +1,6 @@
 # Gemeinsame Abbauberge
 
-Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen graben. Der Server führt den Boden. Der Schalter `abbauberge` ist in Produktion aus. Ansehen und graben geht unverlinkt unter `#/welt/mutschelbach?abbauberg=<Kennung>` (`schieferberg`, `kalkberg`, `steinberg`, `erzberg`) mit eigenem Stand; ohne Schalter steht dort nur ein Hinweis.
+Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen graben. Der Server führt den Boden. Der Schalter `abbauberge` ist seit 28.12.2026 freigegeben. Ansehen und graben geht unverlinkt unter `#/welt/mutschelbach?abbauberg=<Kennung>` (`schieferberg`, `kalkberg`, `steinberg`, `erzberg`) mit eigenem Stand; ohne Schalter steht dort nur ein Hinweis.
 
 | Datei | Inhalt |
 |---|---|
@@ -49,9 +49,9 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 
 `GET /abbauberge/<Kennung>` öffnet einen WebSocket. Stiche werden alle 250 ms gesammelt gerechnet und einmal geschrieben. Gemessen am lokalen Server mit sechs grabenden Geräten: Antwort nach rund 250 ms. Beim Ankommen schickt der Server den ganzen Berg: unberührt 51 bis 141 KB, halb umgegraben 97 bis 261 KB. Eine Runde rechnet dann 10 bis 20 ms. Auf dem echten Server ist das nicht gemessen.
 
-## Vor dem Einschalten
+## Stand und Offenes
 
-- [ ] Freigabe durch Cornelius ([Beschreibung](../datenschutz-aufbau-gruppen.md#gemeinsame-abbauberge)), danach Text in `LegalTexts.tsx`
+- [x] Freigabe durch Cornelius (28.12.2026, [Beschreibung](../datenschutz-aufbau-gruppen.md#gemeinsame-abbauberge)), Text in `LegalTexts.tsx`
 - [x] Graben am Berg, Bäume und Felsen verschwinden, wo der Boden weg ist
 - [ ] Berge auf der Karte zeigen und ohne besondere Adresse erreichen (D5); beim Löschen eines Passes auch seine Konten löschen (`forgetMines`)
 - [ ] Bildrate am Berg auf einem schwachen Gerät messen
