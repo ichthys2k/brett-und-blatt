@@ -20,6 +20,7 @@ import type { Marke } from '../../karte/ansicht';
 import type { Flug, Horst } from '../../greifen';
 import type { DracheSzene } from '../useDrache';
 import type { Sitzplatz } from '../../sitzen';
+import type { DracheKlang } from '../useDracheKlang';
 import type { SchlittenKlang, SchlittenSchleife } from '../useSchlittenKlang';
 import type { AuenOrtId } from '../../auenOrte';
 import type { BootsRunde, Fahrt } from '../../boot';
@@ -158,11 +159,11 @@ export interface MutschelbachWorldViewProps {
   onMinispiel?: (laeuft: boolean) => void;
   onBack: () => void;
   /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang, opts?: { volume?: number }) => void;
+  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang | DracheKlang, opts?: { volume?: number }) => void;
   /** Dauerklänge (Kufen, Fahrtwind, Gondel): Lautstärke 0 beendet. */
-  onSoundLoop?: (name: SchlittenSchleife, volume: number) => void;
+  onSoundLoop?: (name: SchlittenSchleife | 'drache-fluegel', volume: number) => void;
   /** Klänge vorab laden, damit der erste nicht zu spät kommt. */
-  onSoundPreload?: (names: (SchlittenKlang | SchlittenSchleife)[]) => void;
+  onSoundPreload?: (names: (SchlittenKlang | SchlittenSchleife | DracheKlang | 'drache-fluegel')[]) => void;
   /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   /** Turmbau zu mehreren (nur mit Spieleserver); ohne gibt es am Turmplatz nur die Runde gegen Bots. */
   turmOnline?: TurmOnline | undefined;

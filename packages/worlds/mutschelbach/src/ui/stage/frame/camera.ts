@@ -1,3 +1,4 @@
+import { figurOrt } from '../../../drache/ankunft';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, orbitCamera } from '@brett-und-blatt/welt3d/light';
 import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
@@ -22,7 +23,7 @@ import type { Frame, FrameEnv, SceneRefs } from './types';
 /** Führt die Kamera am Bildschirm nach und meldet, ob sie unter Wasser ist. */
 export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { welt, onUnterWasser, zoomRef, blickRef, mitmachen, turm, see, schlitten, drache, golfVerstellt, ackerGrund, dracheUmgebung, nebenKollision, werkKollision, camera, ichAnsicht, setIchAnsicht } = env;
-  const { flugSicht, weitwinkel, wasser, abstand, pose, warInVr, warFov, dracheSicht, rennRef } = refs;
+  const { flugSicht, weitwinkel, wasser, abstand, pose, warInVr, warFov, dracheSicht, rennRef, drachen } = refs;
   const { dt, s, xrSession, flug, fahrt, amBall, phys, dort } = frame;
   if (xrSession === null) {
     // Die Brille hat den Bildwinkel der Kamera überschrieben: nach der Sitzung wieder wie vorher.
@@ -100,6 +101,7 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       }
     }
     const reiter = drache.ref.current.d;
+    const ankunft = drache.ankunftRef.current;
     if (!schlitten.lageRef.current.aktiv) rennRef.current = null;
     if (schlitten.lageRef.current.aktiv) {
       // Rennkamera (`schlitten/kamera.ts`): mit demselben Stand, den Schlitten und Figur in diesem Bild zeigen.
@@ -114,10 +116,41 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
         camera.updateProjectionMatrix();
       }
       warFov.current = true;
-    } else if (!reiter && warFov.current && camera instanceof PerspectiveCamera) {
+    } else if (!reiter && !ankunft && warFov.current && camera instanceof PerspectiveCamera) {
       warFov.current = false;
       camera.fov = KAMERA_FOV;
       camera.updateProjectionMatrix();
+    }
+    if (ankunft && !reiter) {
+      // Ankunftskamera: hinter der Figur, der Blick folgt dem Drachen, ohne sich nach hinten umzudrehen.
+      const [ax, ay, az] = figurOrt(ankunft);
+      const [vx, vz] = [Math.sin(ankunft.yaw), Math.cos(ankunft.yaw)];
+      const da = drachen.current.get('ich');
+      let dreh = 0;
+      let hoch = 0;
+      if (da) {
+        const vor = (da.x - ax) * vx + (da.z - az) * vz;
+        const quer = (da.x - ax) * vz - (da.z - az) * vx;
+        // Was hinter der Figur ist, zieht den Blick erst, wenn es nach vorn kommt.
+        const sichtbar = Math.max(0, Math.min(1, (vor + 4) / 14));
+        dreh = Math.max(-0.7, Math.min(0.7, Math.atan2(quer, Math.max(6, vor)))) * sichtbar;
+        hoch = Math.max(-0.1, Math.min(0.55, Math.atan2(da.y + 1.5 - ay - 2, Math.max(8, vor)))) * sichtbar;
+      }
+      let sicht = dracheSicht.current;
+      if (sicht?.d !== ankunft) sicht = dracheSicht.current = { d: ankunft, kurs: 0, nick: 0, weit: abstand.current };
+      sicht.kurs += (dreh - sicht.kurs) * (1 - Math.exp(-dt * 4));
+      sicht.nick += (hoch - sicht.nick) * (1 - Math.exp(-dt * 4));
+      sicht.weit += (11 * flugWeite(camera) - sicht.weit) * (1 - Math.exp(-dt * 2.5));
+      const cx = ax - vx * sicht.weit;
+      const cz = az - vz * sicht.weit;
+      camera.position.set(cx, Math.max((ankunft.luft ? ankunft.start[1] : ankunft.ziel[1]) + 3.6, dracheUmgebung.unter(cx, cz) + 1.5), cz);
+      const blickKurs = ankunft.yaw + sicht.kurs;
+      camera.lookAt(cx + Math.sin(blickKurs) * 20, camera.position.y - 1.6 + Math.tan(sicht.nick) * 20, cz + Math.cos(blickKurs) * 20);
+      if (camera instanceof PerspectiveCamera) {
+        camera.fov += (KAMERA_FOV + (prefersReducedMotion() ? 0 : 5) - camera.fov) * (1 - Math.exp(-dt * 3));
+        camera.updateProjectionMatrix();
+      }
+      warFov.current = true;
     }
     if (reiter) {
       // Drachenkamera: hinter dem Drachen, mit dem Tempo weiter weg und mit weiterem Blickwinkel.
@@ -145,8 +178,13 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       }
       warFov.current = true;
     }
+    if (reiter || ankunft) {
+      const [dx, dy] = drache.vorrat.kameraVersatz(performance.now() / 1000);
+      camera.position.x += dx;
+      camera.position.y += dy;
+    }
     // Die eigene Figur steht dann nicht im Bild.
-    const verdeckt = !amBall && !reiter && !schlitten.lageRef.current.aktiv && (kamera.hideFigure || Boolean(tisch));
+    const verdeckt = !amBall && !reiter && !ankunft && !schlitten.lageRef.current.aktiv && (kamera.hideFigure || Boolean(tisch));
     if (verdeckt !== ichAnsicht) setIchAnsicht(verdeckt);
     // In der Ich-Ansicht blickt die Figur dorthin, wohin man schaut.
     if (zoomRef.current === 0 && !flug && !amBall && !reiter && !schlitten.lageRef.current.aktiv) pose.current.yaw = s.yaw + Math.PI;

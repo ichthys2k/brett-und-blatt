@@ -61,6 +61,7 @@ const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
 const ConsoleEchazwerk = lazy(() => import('./echazwerk/ConsoleEchazwerk').then((m) => ({ default: m.ConsoleEchazwerk })));
 const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) => ({ default: m.EchazwerkWelt })));
+const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
 const ConsoleAbbauProbe = lazy(() => import('./abbauProbe/ConsoleAbbauProbe').then((m) => ({ default: m.ConsoleAbbauProbe })));
 const ConsoleFabrikMeasure = lazy(() => import('./fabrikMessung/ConsoleFabrikMeasure').then((m) => ({ default: m.ConsoleFabrikMeasure })));
 const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
@@ -104,6 +105,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <Gallery />;
     case 'abbauProbe':
       return later(<ConsoleAbbauProbe />);
+    case 'dig':
+      return later(<ConsoleDig />);
     case 'fabrikMessung':
       return later(<ConsoleFabrikMeasure />);
     case 'echazwerk':
