@@ -1,4 +1,4 @@
-/** Farbige Mini-Icons, Variante A (#1910): alle 68 Motive aus #1909, sauberes SVG im 32er-Raster, klein genug. */
+/** Farbige Mini-Icons, Variante A (#1910): die 68 Motive aus #1909 und die Axt (#2577), sauberes SVG im 32er-Raster, klein genug. */
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ITEM_ICON_SET, ITEM_ICONS, getItemIconSet, hasItemIcon, isItemIconSet, itemIconLabel, itemIconTier, itemIconUrl } from '../packages/ui/src/icons/farbig';
 
@@ -11,7 +11,7 @@ const MOTIVE = [
   'holz', 'stein', 'erde', 'lehm', 'sand', 'wasser', 'eis', 'kristall', 'erz', 'kupfer', 'gold', 'kohle', 'wolle', 'faser', 'samen', 'blume', 'blatt', 'pilz',
   'brezel', 'brezel-gold', 'brot', 'apfel', 'beere', 'weizen', 'mehl', 'milch', 'ei', 'honig', 'karotte',
   'planken', 'backstein', 'fachwerk', 'dach', 'glas', 'seil', 'nagel', 'zahnrad', 'barren', 'leiter', 'foerderband', 'sprungpilz', 'rasen',
-  'hammer', 'spitzhacke', 'schaufel', 'saege', 'giesskanne', 'pinsel', 'laterne', 'kompass',
+  'hammer', 'spitzhacke', 'axt', 'schaufel', 'saege', 'giesskanne', 'pinsel', 'laterne', 'kompass',
   'beutel', 'korb', 'kiste', 'truhe', 'fass',
   'muenze', 'herz', 'energie', 'ausdauer', 'stern',
   'befehl-sammeln', 'befehl-bringen', 'befehl-hingehen', 'befehl-warten', 'befehl-folgen', 'befehl-bauen', 'befehl-abreissen', 'befehl-sammelpunkt',
@@ -20,8 +20,8 @@ const MOTIVE = [
 describe('farbige Mini-Icons (#1910)', () => {
   const files = readdirSync(DIR).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)).sort();
 
-  it('Katalog, Dateien und Motivliste stimmen überein (68 Motive)', () => {
-    expect(MOTIVE).toHaveLength(68);
+  it('Katalog, Dateien und Motivliste stimmen überein (69 Motive)', () => {
+    expect(MOTIVE).toHaveLength(69);
     expect(Object.keys(ITEM_ICONS)).toEqual(MOTIVE);
     expect(files).toEqual([...MOTIVE].sort());
   });
@@ -67,7 +67,7 @@ describe('Symbolsätze (#1909)', () => {
     expect(itemIconUrl('gibt-es-nicht', 32, 'b-comic')).toBeUndefined();
   });
 
-  it('Satz B: je Stufe genau die 68 Motive, jede Datei klein', () => {
+  it('Satz B: je Stufe genau die 69 Motive, jede Datei klein', () => {
     for (const stufe of STUFEN) {
       const dir = new URL(`${stufe}/`, BILDER);
       const dateien = readdirSync(dir).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)).sort();

@@ -25,7 +25,8 @@ export interface DigGuide {
 
 /** `here`: im Gebiet. `feet`: wo die Figur zu Fuß steht, sonst `null`. `say`: Satz neben dem Gebiet, wo es keinen Platz fürs Ziel gibt. */
 export function useDigGuide(graben: DigBinding | undefined, here: boolean, feet: Spot | null, say: (line: string) => void): DigGuide {
-  const step = graben ? guideStep(graben.bag, graben.gear, graben.work.stations, graben.work.now) : null;
+  // Wo es keinen Einstieg gibt (ohne `guide`), schweigt Mats.
+  const step = graben?.guide ? guideStep(graben.bag, graben.gear, graben.work.stations, graben.work.now) : null;
   const said = useRef(new Set<string>());
   /** Der Handgriff von eben; ein doppelt laufender Effekt (Strict Mode) sagt ihn trotzdem. */
   const current = useRef<string | null>(null);
