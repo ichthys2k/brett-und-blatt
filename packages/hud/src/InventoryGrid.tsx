@@ -17,6 +17,16 @@ export interface InventoryGridProps {
   container: Container;
   items: readonly ItemDef[];
   categories?: HudSpec['categories'];
+  /** Nur diese Plätze zeigen (von, bis ausschließlich): Beutel und Leiste eines Behälters mit echten Plätzen. */
+  range?: readonly [number, number];
+  /** Echte Plätze in neun Spalten: Reiter und Suche dämpfen nur, die Lage bleibt. */
+  slotted?: boolean;
+  /** Ziffern auf den ersten neun Plätzen (Leiste). */
+  keys?: boolean;
+  /** Gewählter Platz der Leiste. */
+  selected?: number;
+  /** Doppelklick bzw. Doppeltippen (gleiche Stapel sammeln); geht dem Schnellverschieben vor. */
+  onDouble?: (ref: SlotRef) => void;
   /** Vorleser-Name ('Beutel'). */
   label: string;
   /** Aufgenommener Platz (liegt „in der Hand“). */
@@ -40,7 +50,8 @@ export interface InventoryGridProps {
 
 /** Nächster Platz in Pfeilrichtung nach Lage auf dem Bildschirm (räumliche Navigation). */
 export function neighbour(from: HTMLElement, key: string, selector = '.hud-cell'): HTMLElement | null {
-  const list = from.parentElement ? [...from.parentElement.querySelectorAll<HTMLElement>(selector)] : [];
+  const root = from.closest('.hud-window-body') ?? from.parentElement;
+  const list = root ? [...root.querySelectorAll<HTMLElement>(selector)] : [];
   const a = from.getBoundingClientRect();
   const ax = a.left + a.width / 2;
   const ay = a.top + a.height / 2;
@@ -62,14 +73,15 @@ export function neighbour(from: HTMLElement, key: string, selector = '.hud-cell'
   return best;
 }
 
-export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, onAlt, filter, emptyText = 'Hier liegt nichts.', hideCounts = false, meterOf, autoFocus = false }: InventoryGridProps) {
+export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, onAlt, filter, emptyText = 'Hier liegt nichts.', hideCounts = false, meterOf, autoFocus = false, range, slotted = false, keys = false, selected, onDouble }: InventoryGridProps) {
   const inspect = useInspect();
   const lastTap = useRef<{ index: number; at: number } | null>(null);
   const lastPointer = useRef('');
   const cells = container.slots
     .map((stack, index) => ({ stack, index }))
     .filter(({ stack }) => (container.form === 'pouch' ? stack !== null : true))
-    .filter(({ stack }) => !stack || !filter || filter(stack, defOf(items, stack.item)));
+    .filter(({ index }) => !range || (index >= range[0] && index < range[1]))
+    .filter(({ stack }) => slotted || !stack || !filter || filter(stack, defOf(items, stack.item)));
 
   if (cells.length === 0 || (container.form === 'pouch' && cells.every((c) => !c.stack))) {
     return <KnsEmpty className="hud-grid-empty" title={emptyText} />;
@@ -88,7 +100,7 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
   };
 
   return (
-    <div className="hud-grid" role="group" aria-label={label}>
+    <div className={`hud-grid${slotted ? ' hud-grid-slots' : ''}`} role="group" aria-label={label}>
       {cells.map(({ stack, index }) => {
         const ref: SlotRef = { container: container.id, index };
         const def = stack ? defOf(items, stack.item) : undefined;
@@ -101,7 +113,14 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
           const pointer = (event.nativeEvent as PointerEvent).pointerType;
           const tap = lastTap.current;
           lastTap.current = { index, at: now };
-          if (onQuick && stack && (event.shiftKey || (pointer === 'touch' && tap?.index === index && now - tap.at < HUD_DOUBLE_TAP_MS))) {
+          const double = tap?.index === index && now - tap.at < HUD_DOUBLE_TAP_MS;
+          // Controller und Tastatur drücken schnell hintereinander, das ist kein Doppelklick.
+          if (onDouble && double && !event.shiftKey && (pointer === 'mouse' || pointer === 'touch')) {
+            lastTap.current = null;
+            onDouble(ref);
+            return;
+          }
+          if (onQuick && stack && (event.shiftKey || (pointer === 'touch' && double))) {
             lastTap.current = null;
             onQuick(ref);
             return;
@@ -109,7 +128,7 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
           onSlot(ref);
         };
         const props = inspect.props(stack ? () => itemInspect(def, hideCounts ? null : stack.count, categories) : undefined, {
-          className: `hud-cell${isHeld ? ' hud-cell-held' : ''}${stack ? '' : ' hud-cell-free'}`,
+          className: `hud-cell${isHeld ? ' hud-cell-held' : ''}${stack ? '' : ' hud-cell-free'}${selected === index ? ' hud-cell-selected' : ''}${slotted && stack && filter && !filter(stack, def) ? ' hud-cell-dim' : ''}`,
           onKeyDown: keyDown,
           // Wie in Minecraft wirkt die rechte Taste schon beim Drücken (dann zählt auch das Mausrad bei gehaltener Taste).
           onPointerDown: (event) => {
@@ -135,8 +154,13 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
             aria-pressed={isHeld}
             onClick={click}
           >
-            <HudIconView icon={def?.icon} />
-            {stack && <span className="hud-cell-name">{name}</span>}
+            {keys && index < 9 && (
+              <span className="hud-slot-key" aria-hidden="true">
+                {index + 1}
+              </span>
+            )}
+            {stack && <HudIconView icon={def?.icon} />}
+            {stack && !slotted && <span className="hud-cell-name">{name}</span>}
             {meter && (
               <span className="hud-slot-meter" data-hud-meter={meter.kind} aria-hidden="true">
                 {Array.from({ length: meter.segments }, (_, i) => (

@@ -5,7 +5,7 @@ import { Hotbar } from './Hotbar';
 import { useHud } from './HudRoot';
 import { InventoryGrid, type InventoryGridProps } from './InventoryGrid';
 import { useDragItems, type DragSource, type DragTarget } from './useDragItems';
-import { BULK_LABELS, bindingsFor, bulkIntents, defOf, half, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound, type BulkAction } from './light';
+import { BULK_LABELS, bindingsFor, bulkIntents, defOf, half, collectSlot, moveSlot, shiftSlot, slotContainer, HOTBAR_SIZE, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound, type BulkAction, type SlotLayout, type SlotPrefer } from './light';
 
 /*
  * Behälterfenster (Abschnitt 5, `ContainerWindow`): ein oder zwei Behälter mit Reitern (Kategorien) und Suche, darunter die
@@ -37,6 +37,18 @@ export interface ContainerWindowHotbar {
   hideCounts?: boolean;
 }
 
+/**
+ * Echte Plätze mit Stapeln für den ersten Behälter (einen Zählbeutel): Das Fenster zeigt Beutel und Leiste als Plätze. Züge
+ * im Beutel ändern nur die Aufteilung; Züge nach draußen gehen wie bisher als Züge auf den Zählbeutel an die Welt.
+ */
+export interface ContainerWindowSlots {
+  layout: SlotLayout;
+  onChange: (layout: SlotLayout) => void;
+  /** Vor einem Zug nach draußen oder herein: von welchem Platz genommen, wohin gelegt wird. */
+  onPrefer: (prefer: SlotPrefer) => void;
+  selected: number;
+}
+
 export interface ContainerWindowProps {
   title: string;
   spec: Pick<HudSpec, 'items' | 'categories' | 'transfer'>;
@@ -44,6 +56,7 @@ export interface ContainerWindowProps {
   onIntent: (intent: HudIntent) => void;
   onClose: () => void;
   hotbar?: ContainerWindowHotbar;
+  slots?: ContainerWindowSlots;
   /** Eigenes Schnellverschieben (z. B. „in die Leiste“), sonst nach `spec.transfer`. */
   quick?: { label: string; run: (ref: SlotRef, count: number) => void };
   /**
@@ -89,9 +102,37 @@ function stackAt(containers: ContainerWindowProps['containers'], ref: SlotRef): 
   return containers.find((c) => c.container.id === ref.container)?.container.slots[ref.index] ?? null;
 }
 
-export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, bulk, announce, meterOf, side, children }: ContainerWindowProps) {
+export function ContainerWindow({ title, spec, containers: counted, onIntent: send, onClose, slots: slotted, hotbar: links, quick, drop, bulk, announce, meterOf, side, children }: ContainerWindowProps) {
   const hud = useHud();
   const say = announce ?? hud.announce;
+  const bagId = counted[0]!.container.id;
+  // Mit echten Plätzen zeigt der erste Behälter die Aufteilung statt des Zählbeutels; die Leiste ist Teil davon.
+  const containers = useMemo(() => (slotted ? counted.map((c, i) => (i === 0 ? { ...c, container: slotContainer(c.container.id, slotted.layout) } : c)) : counted), [counted, slotted]);
+  const hotbar = slotted ? undefined : links;
+  /** Platz im Zählbeutel und Menge zu einem Platz der Aufteilung. */
+  const counterOf = (ref: SlotRef, count?: number): { ref: SlotRef; count: number } | null => {
+    const stack = slotted?.layout[ref.index];
+    if (!stack) return null;
+    const index = counted[0]!.container.slots.findIndex((s) => s?.item === stack.item);
+    return index < 0 ? null : { ref: { container: bagId, index }, count: Math.min(count ?? stack.count, stack.count) };
+  };
+  const onIntent = (intent: HudIntent) => {
+    if (!slotted || (intent.type !== 'move' && intent.type !== 'quick')) return send(intent);
+    if (intent.from.container === bagId) {
+      if (intent.type === 'move' && intent.to.container === bagId) {
+        const next = moveSlot(slotted.layout, spec.items, intent.from.index, intent.to.index, intent.count);
+        if (next) slotted.onChange(next);
+        return;
+      }
+      const out = counterOf(intent.from, intent.count);
+      if (!out) return;
+      slotted.onPrefer({ take: intent.from.index });
+      send({ ...intent, from: out.ref, count: out.count });
+      return;
+    }
+    if (intent.type === 'move' && intent.to.container === bagId) slotted.onPrefer({ put: intent.to.index });
+    send(intent);
+  };
   const [tab, setTab] = useState<string>(ALL);
   const [search, setSearch] = useState('');
   const [searching, setSearching] = useState(false);
@@ -119,7 +160,11 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
   const nameOf = (item: ItemId) => defOf(spec.items, item)?.name ?? item;
   // Ohne zweiten Behälter geht Schnellverschieben in die Leiste (Minecraft: Umschalt-Klick).
   const toHotbar = !quick && containers.length === 1 && Boolean(hotbar?.onAssign);
-  const canQuick = (ref: SlotRef) => Boolean(quick) || toHotbar || Boolean(transferTargets(spec, ref.container));
+  const within = Boolean(slotted) && containers.length === 1;
+  const two = containers.length > 1;
+  // Zählen Mengen (zweiter Behälter oder echte Plätze), wirken Rechtsklick und X wie in Minecraft.
+  const amounts = two || Boolean(slotted);
+  const canQuick = (ref: SlotRef) => Boolean(quick) || toHotbar || within || Boolean(transferTargets(spec, ref.container));
   const slotItem = (index: number): ItemId | undefined => hotbar?.slots[index]?.item;
 
   const assign = (index: number, item: ItemId) => {
@@ -158,7 +203,8 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     if (!stack) return;
     const n = count ?? stack.count;
     setHeldSlot(null);
-    if (quick) quick.run(ref, n);
+    if (within) slotted!.onChange(shiftSlot(slotted!.layout, spec.items, ref.index));
+    else if (quick) quick.run(ref, n);
     else if (toHotbar) stow(stack.item);
     else onIntent(n >= stack.count ? { type: 'quick', from: ref } : { type: 'quick', from: ref, count: n });
     setHeld(null);
@@ -204,8 +250,19 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     setHeld(null);
   };
 
-  const bulkBag = bulk ? containers.find((c) => c.container.id === bulk.bag)?.container : undefined;
-  const bulkChest = bulk ? containers.find((c) => c.container.id === bulk.chest)?.container : undefined;
+  /** Ablegen in die Welt: mit echten Plätzen über den Zählbeutel. */
+  const dropStack = (ref: SlotRef, count: number) => {
+    if (!drop) return;
+    if (!slotted || ref.container !== bagId) return drop.run(ref, count);
+    const out = counterOf(ref, count);
+    if (!out) return;
+    slotted.onPrefer({ take: ref.index });
+    drop.run(out.ref, out.count);
+  };
+
+  // Sammelknöpfe rechnen mit dem Zählbeutel (ihre Züge gehen unverändert an die Welt).
+  const bulkBag = bulk ? counted.find((c) => c.container.id === bulk.bag)?.container : undefined;
+  const bulkChest = bulk ? counted.find((c) => c.container.id === bulk.chest)?.container : undefined;
   const bulkButtons =
     bulk && bulkBag && bulkChest
       ? (bulk.actions ?? (['takeAll', 'deposit', 'sort'] as const)).map((action) => ({ action, intents: bulkIntents(action, bulkBag, bulkChest, spec.items, bulk.limit) }))
@@ -216,7 +273,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
       say(`${BULK_LABELS[action]}: gerade nichts zu tun`);
       return;
     }
-    for (const intent of intents) onIntent(intent);
+    for (const intent of intents) send(intent);
     say(BULK_LABELS[action]);
   };
 
@@ -347,7 +404,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
 
   // X wie in Minecraft Bedrock: Hälfte nehmen bzw. eins ablegen. Vor der Großansicht (18), sonst bliebe sie auf X.
   useInputIntent((intent, source) => {
-    if (intent !== 'inspect' || source !== 'gamepad' || containers.length < 2) return false;
+    if (intent !== 'inspect' || source !== 'gamepad' || !amounts) return false;
     const ref = focusedSlot();
     if (!ref || (!held && !stackAt(containers, ref))) return false;
     onAlt(ref);
@@ -394,13 +451,22 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
       const stack = stackAt(containers, atRef);
       if (!stack) return;
       event.preventDefault();
-      drop.run(atRef, event.ctrlKey || event.shiftKey ? stack.count : 1);
+      dropStack(atRef, event.ctrlKey || event.shiftKey ? stack.count : 1);
       setHeld(null);
       say(`${nameOf(stack.item)} abgelegt`);
       return;
     }
     if (event.ctrlKey) return;
     const digit = /^Digit([1-9])$/.exec(event.code);
+    if (digit && slotted && atRef) {
+      const bar: SlotRef = { container: bagId, index: Number(digit[1]) - 1 };
+      event.preventDefault();
+      // Leerer Platz unter dem Zeiger: Der Stapel kommt von der Leiste hierher.
+      if (stackAt(containers, atRef)) onIntent({ type: 'move', from: atRef, to: bar });
+      else if (stackAt(containers, bar)) onIntent({ type: 'move', from: bar, to: atRef });
+      setHeld(null);
+      return;
+    }
     if (digit && hotbar) {
       const index = Number(digit[1]) - 1;
       if (index >= hotbar.slots.length) return;
@@ -437,9 +503,31 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     }
   };
 
-  const two = containers.length > 1;
+  /** Doppelklick auf echte Plätze: gleiche Stapel auf diesen sammeln. */
+  const collect = (ref: SlotRef) => {
+    if (!slotted || !stackAt(containers, ref)) return;
+    slotted.onChange(collectSlot(slotted.layout, spec.items, ref.index));
+    setHeld(null);
+  };
+  /** Eigenschaften der Plätze des ersten Behälters mit echten Plätzen (Beutel und Leiste). */
+  const slotGrid = (from: number, to: number) => ({
+    container: containers[0]!.container,
+    items: spec.items,
+    categories: spec.categories,
+    held: held?.ref ?? null,
+    onSlot,
+    onQuick: (ref: SlotRef) => runQuick(ref),
+    onAlt,
+    onDouble: collect,
+    filter,
+    slotted: true,
+    range: [from, to] as const,
+    hideCounts: false,
+    ...(meterOf ? { meterOf } : {}),
+  });
+
   return (
-    <KnsDialog title={title} onClose={onClose} size={two || side ? 'l' : 'm'} className={`hud-window bub-game-panel${side ? ' hud-window-craft' : ''}`} layerClassName="hud-window-layer" onKeyDown={keyDown} data-hud-window="">
+    <KnsDialog title={title} onClose={onClose} size={two || side ? 'l' : 'm'} className={`hud-window bub-game-panel${side ? ' hud-window-craft' : ''}${slotted ? ' hud-window-slots' : ''}`} layerClassName="hud-window-layer" onKeyDown={keyDown} data-hud-window="">
       <div ref={body} className="hud-window-body" onPointerOver={point} onFocus={point}>
       {side && (
         <div className="hud-pages" role="group" aria-label="Ansicht">
@@ -501,6 +589,9 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
             }}
           >
             {two && <h3 className="hud-window-part-title">{label}</h3>}
+            {slotted && part === 0 ? (
+              <InventoryGrid {...slotGrid(HOTBAR_SIZE, slotted.layout.length)} label={label} autoFocus={lastSlot.get(container.id) ?? true} />
+            ) : (
             <InventoryGrid
               container={container}
               items={spec.items}
@@ -509,13 +600,14 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
               held={held?.ref ?? null}
               onSlot={onSlot}
               {...(canQuick({ container: container.id, index: 0 }) ? { onQuick: (ref: SlotRef) => runQuick(ref) } : {})}
-              {...(two ? { onAlt } : {})}
+              {...(amounts ? { onAlt } : {})}
               filter={filter}
               hideCounts={hideCounts ?? false}
               {...(meterOf ? { meterOf } : {})}
               autoFocus={part === 0 ? (lastSlot.get(container.id) ?? true) : false}
               emptyText={needle || tab !== ALL ? 'Nichts gefunden.' : (emptyText ?? 'Hier liegt nichts.')}
             />
+            )}
           </section>
         ))}
       </div>
@@ -528,14 +620,14 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
           <div className="hud-held-actions">
             {canQuick(held.ref) && (
               <KnsButton variant="primary" data-hud-quick="" onClick={() => runQuick(held.ref, held.count)}>
-                {quick?.label ?? (toHotbar ? 'In die Leiste' : 'Rüberlegen')}
+                {quick?.label ?? (toHotbar ? 'In die Leiste' : within ? (held.ref.index < HOTBAR_SIZE ? 'In den Beutel' : 'In die Leiste') : 'Rüberlegen')}
               </KnsButton>
             )}
             {drop && drop.allowed(held.ref) && (
               <KnsButton
                 data-hud-drop=""
                 onClick={() => {
-                  drop.run(held.ref, held.count);
+                  dropStack(held.ref, held.count);
                   setHeld(null);
                   say(`${nameOf(heldStack.item)} abgelegt`);
                 }}
@@ -580,6 +672,11 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
       </div>
       {side && <div className="hud-column hud-column-side">{side.node}</div>}
       </div>
+      {slotted && (
+        <div className="hud-window-hotbar">
+          <InventoryGrid {...slotGrid(0, HOTBAR_SIZE)} label="Leiste" keys selected={slotted.selected} />
+        </div>
+      )}
       {hotbar && (
         <div className="hud-window-hotbar">
           <Hotbar
@@ -605,7 +702,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
             ['A', held || heldSlot !== null ? 'Ablegen' : 'Aufnehmen'],
             ['Y', 'Schnell'],
             ['LB/RB', 'Reiter'],
-            ['X', two ? (held ? 'Eins ablegen' : 'Hälfte') : 'Ansehen'],
+            ['X', amounts ? (held ? 'Eins ablegen' : 'Hälfte') : 'Ansehen'],
             ...(held ? [['LT/RT', 'Menge']] : []),
             ['B', 'Schließen'],
           ].map(([key, verb]) => (
