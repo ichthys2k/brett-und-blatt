@@ -14,6 +14,8 @@ import { FLAECHE } from './flaeche';
 export interface KameraGriff {
   /** Kleiner als 1 geht näher heran. */
   zoome: (faktor: number) => void;
+  /** Fliegt zum Bahnhof (`true`) oder zurück zu dem, was man vorher sah. */
+  bahnhof: (hin: boolean) => void;
   mitte: () => [number, number];
   /** Drehung der Ansicht in Vierteln. */
   viertel: () => number;

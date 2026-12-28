@@ -18,7 +18,9 @@ import { Bauleiste } from './Bauleiste';
 import { Bauer } from './bauer';
 import { HINWEISE_CONTROLLER, ZEIGER } from './bedienung';
 import { FabrikInWelt } from './FabrikInWelt';
-import { FLAECHE } from './flaeche';
+import { BAHNHOF_X } from './bahnform';
+import { BAUFLAECHEN } from '@brett-und-blatt/world-mutschelbach';
+import { FLAECHE, GLEIS_Z_AB } from './flaeche';
 import { Lupe } from './Lupe';
 import { ENG_AB, StufenAnzeige, frageNeu } from './StufenAnzeige';
 import { StufenBuehne } from './StufenBuehne';
@@ -33,7 +35,7 @@ import type { FabrikSzene } from './szene';
 import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
 import type { KameraGriff } from './steuerung';
 import { holeWerk, type Werk } from './werk';
-import { SPEC, bauplatz, stufenSpec, type BauSpec } from './zug';
+import { BAHNSTUFE, ENINGEN, PFULLINGEN, SPEC, bauplatz, ortName, stufenSpec, type BauSpec } from './zug';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './echazwerk.css';
 
@@ -57,12 +59,15 @@ function parameter(): URLSearchParams {
 }
 
 /** Schiebt, dreht und zoomt; mit einem Werkzeug in der Hand gehören Finger und linke Maustaste dem Bauen (`ZEIGER`). */
-function BauKamera({ bauen, stufe, griff }: { bauen: boolean; stufe: boolean; griff: React.RefObject<KameraGriff | null> }) {
+function BauKamera({ bauen, stufe, nord, griff, onSelbst }: { bauen: boolean; stufe: boolean; nord: number; griff: React.RefObject<KameraGriff | null>; onSelbst: () => void }) {
   const { camera, gl } = useThree();
   const steuer = useRef<MapControls | null>(null);
   /** Punkt, der im Bild bleiben soll, und Ausschlag des rechten Sticks. */
   const folgt = useRef<Vector3 | null>(null);
   const stick = useRef({ x: 0, y: 0 });
+  /** Flug zum Bahnhof und zurück: Blickpunkt und Lage der Kamera dazu; `vorher` merkt sich den Bauplatz. */
+  const flug = useRef<{ ziel: Vector3; weg: Vector3 } | null>(null);
+  const vorher = useRef<{ ziel: Vector3; weg: Vector3 } | null>(null);
   useEffect(() => {
     const cam = camera as PerspectiveCamera;
     const hoch = cam.aspect < 1;
@@ -81,11 +86,27 @@ function BauKamera({ bauen, stufe, griff }: { bauen: boolean; stufe: boolean; gr
     c.minPolarAngle = MathUtils.degToRad(12);
     c.maxPolarAngle = MathUtils.degToRad(72);
     c.update();
+    // Wer selbst schiebt oder dreht, bricht den Flug ab.
+    const selbst = (): void => {
+      flug.current = null;
+      onSelbst();
+    };
+    c.addEventListener('start', selbst);
     steuer.current = c;
     griff.current = {
       zoome: (faktor) => {
         const weg = cam.position.clone().sub(c.target);
         cam.position.copy(c.target).add(weg.setLength(MathUtils.clamp(weg.length() * faktor, c.minDistance, c.maxDistance)));
+      },
+      bahnhof: (hin) => {
+        folgt.current = null;
+        const hoch = cam.aspect < 1;
+        const lage = (grad: number, abstand: number): Vector3 => new Vector3(0, Math.sin(MathUtils.degToRad(grad)), Math.cos(MathUtils.degToRad(grad))).multiplyScalar(abstand);
+        if (hin) {
+          vorher.current = { ziel: c.target.clone(), weg: cam.position.clone().sub(c.target) };
+          // Flacher als beim Bauen, damit man hinter dem Bahnhof das Dorf und die Berge sieht.
+          flug.current = { ziel: new Vector3(FLAECHE.x0 + BAHNHOF_X, 0, FLAECHE.z0 + GLEIS_Z_AB - 3), weg: lage(36, hoch ? 56 : 36) };
+        } else flug.current = vorher.current ?? { ziel: BLICK_STUFE.clone(), weg: lage(48, NAH_STUFE[hoch ? 0 : 1]) };
       },
       mitte: () => [c.target.x - FLAECHE.x0, c.target.z - FLAECHE.z0],
       viertel: () => Math.round(c.getAzimuthalAngle() / (Math.PI / 2)),
@@ -109,7 +130,7 @@ function BauKamera({ bauen, stufe, griff }: { bauen: boolean; stufe: boolean; gr
       steuer.current = null;
       griff.current = null;
     };
-  }, [camera, gl, griff, stufe]);
+  }, [camera, gl, griff, stufe, onSelbst]);
   useEffect(() => {
     const c = steuer.current;
     if (!c) return;
@@ -141,9 +162,17 @@ function BauKamera({ bauen, stufe, griff }: { bauen: boolean; stufe: boolean; gr
         camera.position.z += dz;
       }
     }
+    const f = flug.current;
+    if (f) {
+      const anteil = Math.min(1, dt * 4);
+      const weg = camera.position.clone().sub(c.target).lerp(f.weg, anteil);
+      c.target.lerp(f.ziel, anteil);
+      camera.position.copy(c.target).add(weg);
+      if (c.target.distanceTo(f.ziel) < 0.1 && weg.distanceTo(f.weg) < 0.1) flug.current = null;
+    }
     c.update();
-    // Die Ansicht bleibt über der Fläche; die Kamera wandert um dasselbe Stück mit.
-    const [x, z] = [MathUtils.clamp(c.target.x, FLAECHE.x0, FLAECHE.x1), MathUtils.clamp(c.target.z, FLAECHE.z0, FLAECHE.z1)];
+    // Die Ansicht bleibt über der Fläche (nach Norden bis zum Gleis); die Kamera wandert um dasselbe Stück mit.
+    const [x, z] = [MathUtils.clamp(c.target.x, FLAECHE.x0, FLAECHE.x1), MathUtils.clamp(c.target.z, FLAECHE.z0 - nord, FLAECHE.z1)];
     camera.position.x += x - c.target.x;
     camera.position.z += z - c.target.z;
     c.target.set(x, 0, z);
@@ -203,7 +232,9 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
   /** Wohin die Figur in der Stufe läuft, in Feldern. */
   const ziel = useRef<{ x: number; z: number }>({ x: 64, z: 34 });
   const nummer = stand.stufe?.epoche ?? 1;
-  const spec: BauSpec = useMemo(() => (stufe ? stufenSpec(nummer) : SPEC), [stufe, nummer]);
+  /** Der Werkort, dessen Bau gerade da ist. */
+  const ort = stand.bau?.ort ?? PFULLINGEN;
+  const spec: BauSpec = useMemo(() => (stufe ? stufenSpec(nummer, ort) : SPEC), [stufe, nummer, ort]);
   const bretter = stand.stufe?.bretter ?? 0;
   const bauer = useMemo(() => {
     /** Vor das Haus, damit die Figur und was sie trägt nicht darin verschwinden. */
@@ -251,14 +282,36 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
     // Erst die Fabrik zeigen, dann die Landschaft bauen.
     let gebaut: Umgebung | null = null;
     const id = window.setTimeout(() => {
-      gebaut = baueUmgebung();
+      gebaut = baueUmgebung(ort === ENINGEN ? BAUFLAECHEN.eningen : FLAECHE);
       setUmgebung(gebaut);
     }, 30);
     return () => {
       window.clearTimeout(id);
+      setUmgebung(null);
       gebaut?.dispose();
     };
+  }, [ort]);
+  // Angefangenes gehört zum alten Werkort.
+  useEffect(() => void bauer.verwirf(), [bauer, ort]);
+  const [amBahnhof, setAmBahnhof] = useState(false);
+  const vomBahnhof = useCallback(() => setAmBahnhof(false), []);
+  const fliege = useCallback((hin: boolean) => {
+    griff.current?.bahnhof(hin);
+    setAmBahnhof(hin);
   }, []);
+  // Am neuen Ort geht es auf dem Bauplatz weiter.
+  const ortVorher = useRef(ort);
+  useEffect(() => {
+    if (ortVorher.current === ort) return;
+    ortVorher.current = ort;
+    if (amBahnhof) fliege(false);
+  }, [ort, amBahnhof, fliege]);
+  // Beginnt Stufe 7, zeigt die Ansicht zuerst den neuen Bahnhof.
+  const nummerVorher = useRef(nummer);
+  useEffect(() => {
+    if (nummerVorher.current === BAHNSTUFE - 1 && nummer === BAHNSTUFE) fliege(true);
+    nummerVorher.current = nummer;
+  }, [nummer, fliege]);
 
   return (
     <ConsoleFrame tab={null} prompts={HINWEISE_CONTROLLER}>
@@ -270,7 +323,7 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
           <fog attach="fog" args={[HIMMEL, WEIT * 0.6, WEIT * 1.15]} />
           <hemisphereLight args={['#ffffff', '#7d8a5c', 2]} />
           <directionalLight position={[-60, 90, 40]} intensity={2.1} color="#fff1d6" />
-          <BauKamera bauen={!SCHIEBT.has(bauer.werkzeug.art)} stufe={stufe} griff={griff} />
+          <BauKamera bauen={!SCHIEBT.has(bauer.werkzeug.art)} stufe={stufe} nord={stand.stufe?.stadt ? 2 - GLEIS_Z_AB : 0} griff={griff} onSelbst={vomBahnhof} />
           {stufe && <Traeger ziel={ziel} werk={werk} />}
           {stufe && <StufenBuehne werk={werk} />}
           {umgebung && <primitive object={umgebung.root} />}
@@ -282,15 +335,16 @@ export function ConsoleEchazwerk({ stufe = false }: { stufe?: boolean }) {
           <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
           {freierPlatz && <button type="button" className="ezw-knopf" aria-haspopup="dialog" onClick={() => setPlatzwahl(true)}>{platzName(freierPlatz)}</button>}
           <span className="ezw-schild" role="status">
-            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : stufe ? `Stufe ${nummer}: ${epoche(nummer).name}` : belegt >= spec.maxMachines * ENG_AB ? `Es wird voll: ${belegt} von ${spec.maxMachines} Quellen und Werkstätten. Mit „Mehr“ und „Falten“ wird wieder Platz.` : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
+            {!stand.bau ? 'Die Fabrik wird geladen …' : bauer.text ?? (stand.hinweis ? HINWEISE[stand.hinweis] : stufe ? `Stufe ${nummer}: ${epoche(nummer).name}${nummer >= BAHNSTUFE ? `, ${ortName(ort)}` : ''}` : belegt >= spec.maxMachines * ENG_AB ? `Es wird voll: ${belegt} von ${spec.maxMachines} Quellen und Werkstätten. Mit „Mehr“ und „Falten“ wird wieder Platz.` : `Echazwerk Pfullingen, ${stand.puls?.geliefert ?? 0} Waren geliefert`)}
           </span>
           {anleitung && <StufenAnzeige werk={werk} stufe={stand.stufe!} auftrag={anleitung} belegt={belegt} grenze={spec.maxMachines} />}
           {stand.rueckkehr && <Rueckkehrer rueckkehr={stand.rueckkehr} onZu={begruesst} />}
         </div>
         {technik && <pre ref={feld} className="ezw-technik" data-testid="echazwerk-technik" />}
         {lupe && stand.bau && <Lupe ort={lupe} bau={stand.bau} vorschau={bauer.vorschau} breite={window.innerWidth} />}
-        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: bauten(nummer), naechstes: anleitung?.bau ?? null, esel: nummer >= 2, bauplaene: Boolean(epoche(nummer).bauplaene), falten: nummer >= FALTEN_AB, neu: () => void (stand.stufe && frageNeu(stand.stufe, werk)) } : undefined}>
+        <Bauleiste bauer={bauer} werk={werk} griff={griff} stufe={stufe ? { bauten: bauten(nummer, ort), ankommend: stand.stufe?.stadt?.orte.filter((o) => o.ort !== ort && o.ware >= 0).map((o) => o.ware), naechstes: anleitung?.bau ?? null, esel: nummer >= 2 && ort === PFULLINGEN, bauplaene: Boolean(epoche(nummer).bauplaene), falten: nummer >= FALTEN_AB, neu: () => void (stand.stufe && frageNeu(stand.stufe, werk)) } : undefined}>
           {freierPlatz && <button type="button" className="ezw-knopf" data-haupt="" onClick={() => navigate(paths.echazwerkZuFuss)}>Zu Fuß</button>}
+          {stand.stufe?.stadt && <button type="button" className="ezw-knopf" data-haupt="" data-testid="echazwerk-bahnhof" onClick={() => fliege(!amBahnhof)}>{amBahnhof ? 'Bauplatz' : 'Bahnhof'}</button>}
         </Bauleiste>
         {platzwahl && freierPlatz && createPortal(
           <Platzwahl
