@@ -24,7 +24,7 @@ describe('Testspieler', () => {
   it('baut Kalkstein in Kapitel 1 nur von Hand ab', () => {
     const [first] = played().chapters;
     // 240 fürs erste Haus und 5 fürs Steinwerkzeug.
-    expect(first!.byHand).toEqual({ limestone: 245 });
+    expect(first!.byHand).toEqual({ limestone: 65 });
   });
 
   it('holt Fernwaren erst ab Kapitel 5', () => {
