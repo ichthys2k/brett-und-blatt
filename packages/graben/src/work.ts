@@ -416,7 +416,7 @@ export class DigWork implements LiveField {
       const [i, j] = [centre.i + di, centre.j + dj];
       if (shared.above(i, j) <= 0) continue;
       const top = shared.top(i, j);
-      if (this.gearNow.tools.hoe < ORE_TIER && top.material === ORE && !top.loose) refusal = 'hard';
+      if (this.gearNow.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose) refusal = 'hard';
       else if (!best || shared.cm(i, j) > shared.cm(best.i, best.j)) best = { i, j };
     }
     if (!best) return tell({ kind: 'refused', reason: refusal });

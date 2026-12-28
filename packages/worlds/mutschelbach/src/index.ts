@@ -31,7 +31,7 @@ export * from './markt';
 export * from './muehle';
 export * from './sozial';
 export { MUTSCHEL_HUD } from './hud';
-export { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, nearDigSite, withGrove, MINE_STARTS, type DigBinding } from './graben';
+export { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, nearDigSite, MINE_STARTS, type DigBinding } from './graben';
 export { TerrainSource, withTerrain } from './abbau';
 export { VORKOMMEN, bodenschatzAn, vorkommenRadius, type Bodenschatz, type Vorkommen } from './vorkommen';
 export * from './landschaften';

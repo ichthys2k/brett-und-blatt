@@ -1,12 +1,12 @@
-import { CELL_M, locate } from '@brett-und-blatt/gelaende';
+import { CELL_M } from '@brett-und-blatt/gelaende';
 import type { DigWork } from '@brett-und-blatt/graben';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { IcosahedronGeometry, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
-import { BOULDERS } from '../../graben';
+import { BOULDERS, rockRevision } from '../../graben';
 import type { Welt } from '../../welt';
 
-/** Kalksteinbrocken in der felsigen Ecke; sie stehen auf dem Boden und verschwinden, wo man gräbt. */
+/** Kalksteinbrocken auf dem Kalklager; sie stehen auf dem Boden und verschwinden, wo man gräbt. */
 export function Boulders({ work, welt }: { work: DigWork; welt: Welt }) {
   const mesh = useMemo(() => {
     const m = new InstancedMesh(new IcosahedronGeometry(1, 0), new MeshStandardMaterial({ color: '#cfc8b2', roughness: 1, flatShading: true }), BOULDERS.length);
@@ -22,8 +22,7 @@ export function Boulders({ work, welt }: { work: DigWork; welt: Welt }) {
   const epoch = useRef<{ work: DigWork; n: number }>({ work, n: 0 });
   if (epoch.current.work !== work) epoch.current = { work, n: epoch.current.n + 1 };
   useFrame(() => {
-    const { tx, tz } = locate(BOULDERS[0]!.i, BOULDERS[0]!.j);
-    const now = `${epoch.current.n}:${work.revision(tx, tz)}`;
+    const now = `${epoch.current.n}:${rockRevision(work)}`;
     if (now === seen.current) return;
     seen.current = now;
     const o = new Object3D();

@@ -6,11 +6,15 @@
  * alle, die gerade da sind. Der Hang ist derselbe, für Werkbank und Holz.
  */
 import { askConfirm } from '@brett-und-blatt/ui';
-import { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt, nearDigSite, withGrove, MINE_STARTS, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
+import { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt, nearDigSite, MINE_STARTS, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
 import { GUIDE_SPEAKER, type Deed, type DigWork } from '@brett-und-blatt/graben';
+import { SHARED_MINES } from '@brett-und-blatt/world-mutschelbach/abbauberge';
+import { changedEntries, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { useQuestVoice } from '../../lib/questVoice';
+import { forgetMines } from '../../lib/mineLink';
+import { WorksiteStore } from '../../lib/worksiteStore';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import type { DigSource } from './useDigSave';
@@ -19,16 +23,24 @@ import { useMines } from './useMines';
 import { useDigQuests } from './useDigQuests';
 
 /** Eigene Kennung in der Ablage: Bis die Landschaft umgestellt ist, berührt die Probe nie den Werkort eines Passes. */
-const PROBE_ID = 'graben-probe-welt';
+const PROBE_ID = 'graben-probe-lager';
 const START = { start: DIG_START, inhalt: null };
 
-const MINES_ID = 'abbauberg-probe';
+const MINES_ID = 'abbauberg-lager';
+/** Ablage der Berg-Probe, bevor die Grabgebiete auf die Lager zogen (28.12.2026). Der Stand bleibt liegen. */
+const EARLIER_MINES_ID = 'abbauberg-probe';
+
+/** Löscht auch die Konten des früheren Stands: An sie käme man sonst nicht mehr heran. */
+async function forgetEarlier(): Promise<void> {
+  const read = await new WorksiteStore(EARLIER_MINES_ID, { save: saveWorksite, load: (saved) => loadWorksite(saved, DIG_VERSIONS), changes: changedEntries }).load();
+  if (read.ok && read.worksite) await forgetMines(read.worksite.id, SHARED_MINES.map((m) => m.id));
+}
 
 function openSource(mines: boolean): DigSource {
   const welt = holeSpielWelt();
   // Am Konto des Bergs hängt die Kennung des Werkorts, deshalb ist sie hier jedes Mal neu und zufällig.
   if (mines) return { id: MINES_ID, world: DIG_VERSIONS, place: digPlace(welt), fresh: () => freshDigSite(welt, crypto.randomUUID()) };
-  return { id: PROBE_ID, world: DIG_VERSIONS, place: digPlace(welt), fresh: () => freshDigSite(welt, PROBE_ID), upgrade: (saved) => withGrove(welt, saved) };
+  return { id: PROBE_ID, world: DIG_VERSIONS, place: digPlace(welt), fresh: () => freshDigSite(welt, PROBE_ID) };
 }
 
 /** `mine`: Kennung des Bergs, an dem es losgeht. */
@@ -44,7 +56,10 @@ export function DigWorld({ mine }: { mine?: string | undefined }) {
   const { near: nearMine, note, forget } = useMines(mines, work, source?.place ?? null, saves, refresh);
   const near = useCallback((x: number, z: number) => nearMine(x, z) || nearDigSite(x, z), [nearMine]);
   const again = useCallback(() => {
-    if (mines) forget();
+    if (mines) {
+      forget();
+      void forgetEarlier();
+    }
     restart();
   }, [mines, forget, restart]);
   const countDeeds = useDigQuests(LOBBY_WORLD_ID);
