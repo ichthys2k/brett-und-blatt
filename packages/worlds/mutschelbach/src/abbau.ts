@@ -1,4 +1,4 @@
-import { CELL_M, TILE_CELLS, TILE_M, heightAt, locate, nearestPoint, tileKey, toCm, type Cm, type HeightField, type LiveField, type MaterialId, type Strata } from '@brett-und-blatt/gelaende';
+import { CELL_M, TILE_CELLS, TILE_M, heightAt, locate, nearestPoint, tileKey, toCm, type Cm, type FirmBand, type HeightField, type LiveField, type MaterialId, type Strata } from '@brett-und-blatt/gelaende';
 import type { Relief } from './relief';
 import { bodenAt } from './umland';
 import { seedNumber } from './rng';
@@ -137,6 +137,12 @@ export const HOME_STRATA: Strata = {
     ];
   },
 };
+
+/** Bohnerztasche unter dünnem Gras: rostroter Lehm, darunter Erz, darunter wieder das gewöhnliche Gestein. */
+export function orePocket(ground: Cm, below: readonly FirmBand[]): FirmBand[] {
+  const ore = ground - 260;
+  return [{ material: 1, bottom: ground - 10 }, { material: 2, bottom: ground - 60 }, { material: 6, bottom: ore }, ...below.filter((b) => b.bottom < ore)];
+}
 
 /** Warum hier nicht gegraben werden darf. */
 export type DigRefusal = 'building' | 'path' | 'water';

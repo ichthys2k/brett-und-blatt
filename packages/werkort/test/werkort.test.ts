@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EMPTY_BAG, EMPTY_GEAR, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeSaplings, changeWare, changedEntries, createWorksite, loadWorksite,
   openGrove, openPit, putDug, saveWorksite, setTool,
-  type Pit, type SavedWorksite, type Worksite,
+  type Pit, type SavedWorksite, type Worksite, type Station,
 } from '../src';
 import FIRST from './fassung-1.json';
 
@@ -39,8 +39,9 @@ function example(): Worksite {
   ];
   const wood = { ...REGION, id: 'wald-1' };
   const grove = { ...openGrove(wood, freezeForest(wood, (i, j) => (i % 4 === 0 ? 1 : j % 8 === 0 ? 2 : null)), 1_798_000_000_000), state: [[33, 1, 1, 500, 0], [40, 2, 0, 700, 12]] as const, tick: 800 };
+  const stations: Station[] = [{ kind: 'bench', i: REGION.tx * TILE_CELLS + 4, j: REGION.tz * TILE_CELLS + 4, turn: 1, load: 0, since: 0 }, { kind: 'oven', i: REGION.tx * TILE_CELLS + 8, j: REGION.tz * TILE_CELLS + 4, turn: 3, load: 2, since: 1_798_000_000_000 }];
   const gear = changeSaplings(setTool(EMPTY_GEAR, 'axe', 1), 2, 3);
-  return { ...createWorksite('mia'), revision: 8, tick: 900, nextSeq: 12, bag, gear, pits: [pit], groves: [grove], plants };
+  return { ...createWorksite('mia'), revision: 8, tick: 900, nextSeq: 12, bag, gear, pits: [pit], groves: [grove], stations, plants };
 }
 
 const load = (saved: SavedWorksite, world = WORLD) => loadWorksite(saved, world);
@@ -99,16 +100,30 @@ describe('Speichern und Laden', () => {
   });
 
   it('liest Stände ohne Werkzeuge und Wald (Fassung 1) und schreibt sie in der neuen', () => {
-    const { werkzeug: _, ...old } = saveWorksite({ ...example(), gear: EMPTY_GEAR, groves: [] });
+    const { werkzeug: _, werkplaetze: __, ...old } = saveWorksite({ ...example(), gear: EMPTY_GEAR, groves: [], stations: [] });
     const first = edited(old, 'kopf', (h) => {
       h.format = 1;
-      h.entries--;
+      h.entries -= 2;
       delete h.groves;
     });
     const read = load(first);
     if (!read.ok) throw new Error(read.reason);
-    expect(read.worksite).toEqual({ ...example(), gear: EMPTY_GEAR, groves: [] });
+    expect(read.worksite).toEqual({ ...example(), gear: EMPTY_GEAR, groves: [], stations: [] });
     expect(load(saveWorksite(read.worksite))).toEqual(read);
+  });
+
+  it('liest Stände ohne Werkbank und Ofen (Fassung 2 und 3)', () => {
+    const { werkplaetze: _, ...old } = saveWorksite({ ...example(), stations: [] });
+    for (const format of [2, 3]) expect(load(edited(old, 'kopf', (h) => Object.assign(h, { format, entries: h.entries - 1 })))).toEqual({ ok: true, worksite: { ...example(), stations: [] } });
+  });
+
+  it('nimmt keine beschädigten Werkplätze an', () => {
+    const saved = saveWorksite(example());
+    const broken = (change: (rows: any[][]) => void) => load(edited(saved, 'werkplaetze', change));
+    for (const change of [
+      (r: any[][]) => (r[0]![0] = 'kiosk'), (r: any[][]) => (r[0]![1] = 9999), (r: any[][]) => (r[0]![3] = 4), (r: any[][]) => (r[0]![4] = 1),
+      (r: any[][]) => (r[1]![4] = -1), (r: any[][]) => (r[1]![1] = r[0]![1]), (r: any[][]) => r[0]!.push('Hallo'),
+    ]) expect(broken(change)).toEqual({ ok: false, reason: 'broken' });
   });
 
   it('liest einen echten Stand der Fassung 1 vollständig', () => {
@@ -116,7 +131,7 @@ describe('Speichern und Laden', () => {
     const read = loadWorksite(FIRST, { ground: 2, strata: 1 });
     if (!read.ok) throw new Error(read.reason);
     const { pits: [pit], ...rest } = read.worksite;
-    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, groves: [], plants: [] });
+    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, groves: [], stations: [], plants: [] });
     expect([...pit!.columns]).toEqual([[70, { firm: 1650, loose: [[2, 20]] }]]);
     expect(new Set(pit!.ground.cm)).toEqual(new Set([1700]));
   });
@@ -124,8 +139,8 @@ describe('Speichern und Laden', () => {
   it('meldet neuere Stände als neuer, nicht als kaputt', () => {
     const saved = saveWorksite(example());
     const newer = { ok: false, reason: 'newer' };
-    expect(load(edited(saved, 'kopf', (h) => (h.format = 3)))).toEqual(newer);
-    expect(load({ kopf: '{"format":3}' })).toEqual(newer);
+    expect(load(edited(saved, 'kopf', (h) => (h.format = 5)))).toEqual(newer);
+    expect(load({ kopf: '{"format":5}' })).toEqual(newer);
     expect(load(saved, { ground: 2, strata: 2 })).toEqual(newer);
     expect(load(edited(saved, 'gebiet:grube-1:kopf', (p) => (p.stamp.material = MATERIAL_VERSION + 1)))).toEqual(newer);
     expect(load(edited(saved, 'beutel', (b) => b.wares.push([9999, 1])))).toEqual(newer);

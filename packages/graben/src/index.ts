@@ -4,5 +4,8 @@ export * from './deeds';
 export * from './work';
 export * from './hud';
 export * from './pointer';
+export * from './recipes';
+export * from './stations';
+export * from './goal';
 export * from './tools';
 export * from './trees';

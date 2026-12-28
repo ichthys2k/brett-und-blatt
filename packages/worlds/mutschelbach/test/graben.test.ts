@@ -1,10 +1,10 @@
 import { heightAt } from '@brett-und-blatt/gelaende';
-import { DigWork, waresOf } from '@brett-und-blatt/graben';
+import { DigWork, UPGRADES, nextGoal, upgradeState, waresOf } from '@brett-und-blatt/graben';
 import { loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
 import { TerrainSource, withTerrain } from '../src/abbau';
 import { WASSER_Y } from '../src/geo/hoehe';
-import { BOULDERS, DIG_START, DIG_VERSIONS, digPlace, freshDigSite, nearDigSite, treesAround, withGrove } from '../src/graben';
+import { BOULDERS, DIG_START, DIG_VERSIONS, ORE_ROCKS, digPlace, freshDigSite, nearDigSite, treesAround, withGrove } from '../src/graben';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
@@ -68,6 +68,46 @@ describe('Grabungsgebiet am Hang', () => {
     const rock = { x: i * 2, z: j * 2 };
     for (let k = 0; k < 40; k += 1) work.step(0.25, { dig: true, dump: null, aim: rock, feet: { x: rock.x - 4, z: rock.z } });
     expect(waresOf(work.bag, 'limestone')).toBeGreaterThanOrEqual(2);
+  });
+
+  it('trägt an der Startstelle vom ersten Baum bis zur Eisenhacke, ohne dass je etwas feststeckt', () => {
+    let now = 1_800_000_000_000;
+    const work = new DigWork(freshDigSite(welt, 'test'), { ...place, clock: () => now });
+    const HOW: [RegExp, () => void][] = [
+      [/fälle einen Baum/, () => {
+        const tree = work.forest!.trees(1, -9, work.forestNow).find((t) => t.stage === 3)!;
+        const at = { x: tree.i * 2, z: tree.j * 2 };
+        for (let k = 0; k < 16; k += 1) work.step(0.25, { dig: true, dump: null, aim: at, feet: { x: at.x + 3, z: at.z }, tree });
+      }],
+      [/an den Felsen/, () => digAt(BOULDERS.find((b) => place.mayChange!(b.i, b.j))!)],
+      [/an der Erzader/, () => digAt(ORE_ROCKS[0]!)],
+      [/Werkstatt/, () => {
+        const deed = work.gear.tools.axe === 0 ? work.craft(UPGRADES[0]!, feet) : work.build(work.stations.length === 0 ? 'bench' : 'oven', feet, work.stations.length === 0 ? 0.6 : -0.6);
+        expect(deed!.kind).toMatch(/crafted|built/);
+      }],
+      [/zur Werkbank/, () => {
+        const next = UPGRADES.find((u) => work.gear.tools[u.tool] < u.tier && upgradeState(u, work.bag, work.gear, true) === 'ready')!;
+        expect(work.craft(next, feet)).toMatchObject({ kind: 'crafted' });
+      }],
+      [/fülle den Ofen/, () => expect(work.stoke(work.near('oven', feet)!)).toMatchObject({ kind: 'stoked' })],
+      [/der Ofen schmilzt/, () => (now += 10_000)],
+      [/hol das Eisen/, () => expect(work.unload(work.near('oven', feet)!)).toMatchObject({ kind: 'smelted' })],
+    ];
+    const digAt = ({ i, j }: { i: number; j: number }) => {
+      const at = { x: i * 2, z: j * 2 };
+      for (let k = 0; k < 8; k += 1) work.step(0.25, { dig: true, dump: null, aim: at, feet: { x: at.x, z: at.z + 4 } });
+      // Erde und Schiefer braucht man nicht, sie machen nur den Beutel voll.
+      for (const id of [1, 5]) for (let k = 0; k < 20; k += 1) work.step(0.25, { dig: false, dump: id, aim: { x: at.x + 10, z: at.z + 14 }, feet: { x: at.x + 6, z: at.z + 14 } });
+    };
+    const seen: string[] = [];
+    for (let k = 0; k < 120; k += 1) {
+      const goal = nextGoal(work.bag, work.gear, work.stations, work.now);
+      if (!goal) break;
+      if (seen.at(-1) !== goal.title) seen.push(goal.title);
+      HOW.find(([pattern]) => pattern.test(goal.title))![1]();
+      work.step(0.05, { dig: false, dump: null, aim: null, feet });
+    }
+    expect(work.gear.tools, seen.join(' → ')).toEqual({ axe: 2, hoe: 2 });
   });
 
   it('ergänzt einem Stand ohne Wald das Wäldchen, aber nicht über Gruben', () => {

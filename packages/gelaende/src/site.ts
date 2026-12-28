@@ -98,6 +98,11 @@ export class DigSite implements HeightField {
     return column ? topMaterial(column, this.bands(i, j)) : null;
   }
 
+  /** Oberster Stoff, auch wo noch niemand gegraben hat. */
+  top(i: number, j: number): { material: MaterialId; loose: boolean } {
+    return topMaterial(this.column(i, j), this.bands(i, j));
+  }
+
   revision(tx: number, tz: number): number {
     const { region } = this;
     const a = tx - region.tx + 1;

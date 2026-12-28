@@ -10,7 +10,9 @@ import type { ActionDef, Container, ContainerDef, Hotbar, HudMode, HudSpec, Item
 import type { Bag, Gear } from '@brett-und-blatt/werkort';
 import { BAG_WARES, carriedUnits } from './carry';
 import type { Deed } from './deeds';
-import { UPGRADES, nextUpgrade, waresOf, type Upgrade } from './tools';
+import { lackText } from './recipes';
+import { BUILDINGS } from './stations';
+import { UPGRADES, type Upgrade, type UpgradeState } from './tools';
 import type { Choice } from './work';
 
 export const BAG_CONTAINER = 'beutel';
@@ -103,8 +105,8 @@ export const FOREST_CATEGORIES = [{ id: 'stoffe', label: 'Stoffe' }, { id: 'wald
 
 export const FOREST_HOTBAR: Hotbar = { ...DIG_HOTBAR, slots: [...DIG_HOTBAR.slots, { kind: 'item', item: SAPLING }] };
 
-/** Knopf und Taste für das Fenster „Werkzeuge“. */
-export const TOOLS_ACTION: ActionDef = { id: 'bag', label: 'Werkzeuge', verb: 'Werkzeuge', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'inventory' };
+/** Knopf und Taste für das Fenster „Werkstatt“. */
+export const TOOLS_ACTION: ActionDef = { id: 'bag', label: 'Werkstatt', verb: 'Werkstatt', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'inventory' };
 
 /** Beutel samt Setzlingen für die Leiste. */
 export const forestContainer = (bag: Bag, gear: Gear, owner: string): Container => {
@@ -119,28 +121,24 @@ export const openUpgrades = (gear: Gear): Upgrade[] => UPGRADES.filter((u) => ge
 export const upgradeOf = (id: string): Upgrade | null => UPGRADES.find((u) => u.id === id) ?? null;
 
 /** Warum es noch nicht geht, in Worten; `null` = es geht. */
-export function upgradeBlocker(upgrade: Upgrade, bag: Bag): string | null {
-  const missing = upgrade.needs.map(({ key, name, count }) => ({ key, name, lack: count - waresOf(bag, key) })).filter(({ lack }) => lack > 0);
-  if (missing.length === 0) return null;
-  const list = `Es ${missing.length === 1 && missing[0]!.lack === 1 ? 'fehlt' : 'fehlen'} ${missing.map(({ name, lack }) => `${lack} ${name}`).join(' und ')}.`;
-  return missing.some(({ key }) => key === 'iron') ? `${list} Eisen gibt es erst mit dem Ofen.` : list;
+export function upgradeBlocker(upgrade: Upgrade, state: UpgradeState, bag: Bag): string | null {
+  if (state === 'bench') return 'Geh dafür zur Werkbank.';
+  const lack = lackText(upgrade.needs, bag);
+  return lack && upgrade.bench ? `${lack} Gebaut wird an der Werkbank.` : lack;
 }
 
-/** Ein Ziel nach dem anderen, bis beide Steinwerkzeuge da sind; danach `null`. Der Titel sagt, was jetzt zu tun ist. */
-export function toolGoal(bag: Bag, gear: Gear): { title: string; lines: { label: string; have: number; need: number }[] } | null {
-  const next = nextUpgrade(gear);
-  if (!next) return null;
-  const lines = next.needs.map(({ key, name, count }) => ({ label: name, have: waresOf(bag, key), need: count }));
-  const open = next.needs.find((_, k) => lines[k]!.have < lines[k]!.need);
-  const now = !open ? 'öffne „Werkzeuge“' : open.key === 'wood' ? 'fälle einen Baum' : 'grabe an den Felsen';
-  return { title: `${next.name}: ${now}`, lines };
-}
+/** Gute Nachrichten, alles andere sind Hinweise. */
+export const isGood = (deed: Deed): boolean => ['felled', 'crafted', 'built', 'stoked', 'smelted'].includes(deed.kind);
 
 /** Hinweis im Ereignisband, `null` = nichts zu sagen. */
 export function deedHint(deed: Deed): string | null {
   if (deed.kind === 'bagFull') return 'Dein Beutel ist zu voll. Schütte etwas aus.';
   if (deed.kind === 'felled') return `${deed.wood} Holz${deed.saplings > 0 ? ` und ${deed.saplings} ${deed.saplings === 1 ? 'Setzling' : 'Setzlinge'}` : ''} im Beutel.`;
   if (deed.kind === 'crafted') return `${deed.upgrade.name} fertig! ${deed.upgrade.text}`;
+  if (deed.kind === 'built') return `${BUILDINGS[deed.station].name} steht! ${BUILDINGS[deed.station].text}`;
+  if (deed.kind === 'noRoom') return deed.reason === 'steep' ? 'Hier ist es zu schief. Grabe den Boden erst eben.' : 'Vor dir ist kein Platz. Dreh dich um oder geh ein Stück weiter.';
+  if (deed.kind === 'stoked') return `Der Ofen brennt und schmilzt ${deed.iron} Eisen.`;
+  if (deed.kind === 'smelted') return `${deed.iron} Eisen im Beutel.`;
   if (deed.kind !== 'refused') return null;
   switch (deed.reason) {
     case 'far': return 'Das ist zu weit weg. Geh näher heran.';
@@ -148,6 +146,8 @@ export function deedHint(deed: Deed): string | null {
     case 'empty': return 'Davon hast du nichts im Beutel.';
     case 'bounds': return 'Hier endet die Grube.';
     case 'tree': return 'Hier steht ein Baum. Fälle ihn zuerst.';
+    case 'hard': return 'Bohnerz ist zu hart für die Hände. Baue erst eine Steinhacke.';
+    case 'station': return 'Hier steht schon etwas. Wegräumen kannst du es in der Werkstatt.';
     case 'taken': return 'Hier wächst schon etwas.';
   }
 }
