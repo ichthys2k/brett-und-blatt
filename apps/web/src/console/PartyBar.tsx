@@ -20,7 +20,7 @@ import { PartyMitkommen } from './stadt/PartyMitkommen';
  */
 
 /** Bildschirme für Fernseher und Beamer, Einbettungen und Schauseiten: dort stört die Leiste. */
-const HIDDEN_ON = new Set(['display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'demo', 'gallery', 'abbauProbe']);
+const HIDDEN_ON = new Set(['display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'demo', 'gallery', 'abbauProbe', 'dig']);
 
 /**
  * 3D-Welten (G1 #1966): Dort zeigt das Leuteband oben rechts die Party; die Pille unten links lag über dem Bewegen-Stick

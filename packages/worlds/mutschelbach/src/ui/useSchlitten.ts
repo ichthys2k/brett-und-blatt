@@ -8,7 +8,7 @@ import { schlittenBahn } from '../relief';
 import { flaeche, punktBei, weltOrt, type Bahn } from '../schlitten/bahn';
 import { TAKT, zielS, type Lenkung, type Schlitten } from '../schlitten/fahrt';
 import { dazwischen, sicht, type Sicht } from '../schlitten/kamera';
-import { GONDEL_TEMPO, KABINE_TIEF, amSeil, trasse, type Trasse } from '../schlitten/gondel';
+import { GONDEL_TEMPO, SITZ_FIGUR, SITZ_TIER, imUmlauf, inKabine, stuetzenBis, trasse, type Trasse } from '../schlitten/gondel';
 import { platz, punkte, rennSchritt, startFreundeRennen, startRennen, type Punkte, type Rennen } from '../schlitten/rennen';
 import { STAND_TAKTE, type SchlittenNachricht } from '../schlitten/gemeinsam';
 
@@ -106,6 +106,10 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
   const [leer] = useState(() => startRennen(bahn, false));
   const [station, setStation] = useState<Station>(null);
   const [inGondel, setInGondel] = useState(false);
+  /** Zähler für die Klänge: überfahrene Stützen und Ankünfte oben. */
+  const [masten, setMasten] = useState(0);
+  const [ankunft, setAnkunft] = useState(0);
+  const mastenRef = useRef(0);
   const lageRef = useRef<SchlittenLage>({ aktiv: false, art: 'zeit', r: leer, gondel: null, wartet: 0, f: leer.f, rest: 0, alt: [], zeig: [], vorig: sicht(leer.f), vorigDt: 0, zeigDt: 0, lenkung: { seite: 0, ducken: false, bremsen: false, sprung: false }, spur: [], geist: [], flug: 0, landungen: 0 });
   const [stand, setStand] = useState<SchlittenStand>(AUS);
   const [ergebnis, setErgebnis] = useState<SchlittenErgebnis | null>(null);
@@ -184,21 +188,29 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
 
   const einsteigen = useCallback(() => {
     lageRef.current.gondel = 0;
+    mastenRef.current = 0;
+    setMasten(0);
     setInGondel(true);
   }, []);
 
-  /** Ein Bild in der Gondel: Ort des Kabinenbodens und ob man oben ist. */
+  /** Ein Bild in der Gondel: Sitzplätze von Figur und Begleiter und ob man oben ist. */
   const gondelBild = useCallback(
-    (dt: number): { pos: [number, number, number]; dreh: number; oben: boolean } => {
+    (dt: number): { pos: [number, number, number]; tier: [number, number, number]; dreh: number; oben: boolean } => {
       const l = lageRef.current;
       l.gondel = Math.min(seil.laenge, (l.gondel ?? 0) + Math.min(dt, 0.2) * GONDEL_TEMPO);
-      const o = amSeil(seil, l.gondel);
+      const k = imUmlauf(seil, Math.min(l.gondel, seil.laenge - 0.01));
       const oben = l.gondel >= seil.laenge;
+      const vorbei = stuetzenBis(seil, l.gondel);
+      if (vorbei !== mastenRef.current) {
+        mastenRef.current = vorbei;
+        setMasten(vorbei);
+      }
       if (oben) {
         l.gondel = null;
         setInGondel(false);
+        setAnkunft((n) => n + 1);
       }
-      return { pos: [o.x, o.y - KABINE_TIEF, o.z], dreh: o.dreh, oben };
+      return { pos: inKabine(k, SITZ_FIGUR), tier: inKabine(k, SITZ_TIER), dreh: k.dreh, oben };
     },
     [seil],
   );
@@ -280,7 +292,7 @@ export function useSchlitten(boden: (x: number, z: number) => number) {
     [bahn, record, zeigeMitfahrer],
   );
 
-  return { bahn, seil, lageRef, stand, ergebnis, bestMs: best?.ms ?? null, start, startFreunde, empfang, funkRef, mitfahrer, ende, bild, station, setStation, inGondel, einsteigen, gondelBild };
+  return { bahn, seil, lageRef, masten, ankunft, stand, ergebnis, bestMs: best?.ms ?? null, start, startFreunde, empfang, funkRef, mitfahrer, ende, bild, station, setStation, inGondel, einsteigen, gondelBild };
 }
 
 export type SchlittenSzene = ReturnType<typeof useSchlitten>;
