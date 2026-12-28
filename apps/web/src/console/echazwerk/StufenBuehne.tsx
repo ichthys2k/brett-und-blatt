@@ -6,7 +6,8 @@ import { BUILDING, BUILDINGS } from '@brett-und-blatt/fabrik';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Group, Mesh, MeshLambertMaterial } from 'three';
-import { FLAECHE, GLEIS_Z_AB } from './flaeche';
+import { FLAECHE } from './flaeche';
+import { Gueterbahn } from './Gueterbahn';
 import type { HelferTeil } from './bauplan';
 import { WARENFARBE, hausGeometrie } from './haeuser';
 import { FALTEN_AB, epoche, fertigeHaeuser } from './stufe';
@@ -105,65 +106,6 @@ function Esel({ werk }: { werk: Werk }) {
           <boxGeometry args={[0.3, 0.32, 0.22]} />
           <meshLambertMaterial />
         </mesh>
-      ))}
-    </group>
-  );
-}
-
-/** Die Güterbahn liegt am Nordrand, hinter der Straße mit den neuen Häusern. */
-const GLEIS_Z = FLAECHE.z0 + GLEIS_Z_AB;
-const BAHNHOF_X = FLAECHE.x0 + BREITE / 2;
-/** So weit fährt der Zug aus dem Bild. */
-const STRECKE = 90;
-
-/**
- * Der Zug des angesehenen Orts: steht am Bahnhof, fährt nach Osten (Eningen liegt von Pfullingen aus dort) oder kommt von
- * dort an. Ein Zug je Richtung.
- */
-function Gueterbahn({ werk, hier }: { werk: Werk; hier: number }) {
-  const zuege = useRef<(Group | null)[]>([]);
-  const fracht = useRef<(Mesh | null)[]>([]);
-  const osten = hier === PFULLINGEN ? 1 : -1;
-  useFrame(() => {
-    const stadt = werk.stand.stufe?.stadt;
-    const eigene = stadt?.orte.find((o) => o.ort === hier);
-    const jetzt = werk.bildTakt();
-    zuege.current.forEach((g, fremd) => {
-      if (!g) return;
-      // 0: der Zug dieses Orts, 1: der vom anderen.
-      const zug = stadt?.zuege.find((z) => ((z.leer ? z.nach : z.von) === hier) === (fremd === 0));
-      const anteil = zug ? Math.max(0, Math.min(1, (jetzt - zug.ab) / Math.max(1, zug.an - zug.ab))) : 0;
-      const weg = !zug ? 0 : zug.nach === hier ? 1 - anteil : anteil;
-      g.visible = zug ? weg * STRECKE * 2 < STRECKE * 1.5 : fremd === 0 && (eigene?.ware ?? -1) >= 0;
-      g.position.x = BAHNHOF_X + osten * weg * STRECKE * 2;
-      const ware = zug ? (zug.leer ? -1 : zug.ware) : -1;
-      for (let i = 0; i < 3; i++) {
-        const w = fracht.current[fremd * 3 + i];
-        if (!w) continue;
-        w.visible = ware >= 0;
-        if (ware >= 0) (w.material as MeshLambertMaterial).color.set(WARENFARBE[ware]!);
-      }
-    });
-  });
-  return (
-    <group>
-      {[-0.6, 0.6].map((d) => <Kasten key={d} at={[BAHNHOF_X, 0.5, GLEIS_Z + d]} size={[STRECKE * 3, 0.14, 0.18]} farbe="#6d6a66" />)}
-      {Array.from({ length: 90 }, (_, i) => <Kasten key={i} at={[BAHNHOF_X - STRECKE * 1.5 + i * 3, 0.38, GLEIS_Z]} size={[0.6, 0.12, 1.9]} farbe="#6b4424" />)}
-      <Kasten at={[BAHNHOF_X, 0.18, GLEIS_Z + 2.1]} size={[16, 0.36, 2]} farbe="#b9b2a4" />
-      {[0, 1].map((fremd) => (
-        <group key={fremd} ref={(g) => void (zuege.current[fremd] = g)} position={[BAHNHOF_X, 0, GLEIS_Z]} visible={false}>
-          <Kasten at={[5.4, 1.2, 0]} size={[2.6, 1.6, 1.5]} farbe={fremd ? '#2f5d8a' : '#c9502f'} />
-          <Kasten at={[6.2, 2.4, 0]} size={[0.5, 0.9, 0.5]} farbe="#3a342e" />
-          {[0, 1, 2].map((i) => (
-            <group key={i} position={[2.2 - i * 3.2, 0, 0]}>
-              <Kasten at={[0, 0.75, 0]} size={[2.7, 0.5, 1.5]} farbe="#8a5a32" />
-              <mesh ref={(m) => void (fracht.current[fremd * 3 + i] = m)} position={[0, 1.4, 0]} visible={false}>
-                <boxGeometry args={[2.1, 0.8, 1.1]} />
-                <meshLambertMaterial />
-              </mesh>
-            </group>
-          ))}
-        </group>
       ))}
     </group>
   );
@@ -276,7 +218,7 @@ export function StufenBuehne({ werk }: { werk: Werk }) {
     <group>
       <Saegebock />
       {stufe.epoche >= 3 && stufe.ort === PFULLINGEN && <Muehlkanal />}
-      {stufe.stadt && <Gueterbahn werk={werk} hier={stufe.ort} />}
+      {stufe.stadt && <Gueterbahn key={stufe.ort} werk={werk} hier={stufe.ort} />}
       <Zahnraeder felder={stufe.angetrieben} />
       <Faehnchen werk={werk} />
       <Helfer teile={stufe.helfer ?? KEINE} />

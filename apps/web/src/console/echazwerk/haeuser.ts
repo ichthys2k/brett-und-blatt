@@ -14,7 +14,7 @@ export const WARENFARBE: readonly string[] = [
   '#fffdf4', '#f7e58a', '#b5452f', '#c99a5b', '#7fae5a', '#e58fb0', '#8d6fc0', '#f0a93b',
 ];
 
-class Koerper {
+export class Koerper {
   private readonly p: number[] = [];
   private readonly f: number[] = [];
   private readonly farbe = new Color();

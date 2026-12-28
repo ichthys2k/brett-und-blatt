@@ -210,10 +210,14 @@ Derselbe Stand: „Weiter zu Stufe 7“ führt ihn fort (`apps/web/test/fixtures
 
 - **Ziel:** 24 Tuch in einer Minute am Ziel und 300 Waren (Wolle, Garn, Tuch), die die Güterbahn in den anderen Ort gebracht hat.
 - **Eningen:** zweiter Werkort mit eigenem Vorrat, Sägebock, „Zurück“ und Bauhelfer; Werkstätten kosten dort nur Bretter, höchstens 120. Kein Fluss: Brunnen, Wasserrad, Wellen und die Talweide gibt es nicht. Die Albweide gibt es nur dort. Der Knopf „Nach Eningen“ bzw. „Nach Pfullingen“ wechselt den Ort; beide rechnen immer mit. Was man in der Hand trägt, bleibt am alten Ort im Vorrat.
-- **Güterbahn:** je Richtung ein Zug mit einer Ware, 100 Stück aus dem Vorrat, 54 Sekunden Fahrt, leer zurück. Ist am Ziel der Vorrat voll, wartet er. Gezeichnet ist sie mit Gleis und Bahnsteig nördlich der Baufläche; die Ansicht lässt sich dafür bis dorthin schieben.
+- **Güterbahn:** je Richtung ein Zug mit einer Ware, 100 Stück aus dem Vorrat, 54 Sekunden Fahrt, leer zurück. Ist am Ziel der Vorrat voll, wartet er.
+- **Bild** (`bahnform.ts`, `Gueterbahn.tsx`, alles eigene Körper): Tenderlok mit Speichenrädern und Dampf, drei offene Wagen mit Ladung je Ware, zwei Gleise 14 m nördlich der Fläche, die nach Osten (Pfullingen) bzw. Westen (Eningen) aus dem Bild laufen, an beiden Orten Bahnhof, Güterschuppen und Verladerampe. Um Eningen Dorf mit Kirche, Streuobst, Schafe, Achalm und Albtrauf (nur in der Stufe, die Lage ist sinngemäß, nicht vermessen).
+- **Zum Bahnhof:** Beim Übergang in Stufe 7 fliegt die Ansicht dorthin; unten in der zweiten Reihe steht „Bahnhof“ bzw. „Bauplatz“.
+- **Zu Fuß** (`#/welt/mutschelbach?echazwerk=1`, gehört zur freien Fabrik) stehen Bahnhof und Gleis in Pfullingen; der Zug pendelt dort nur zum Ansehen, ohne Bezug zum Stand der Stufe.
 - **Abwesenheit:** Beide Orte holen nach. Fracht zählt nur beim Zuschauen (der Zug, der gerade fährt, noch mit).
 - **Abweichungen vom Plan:** Eningen hat keine Windräder und keine Fuhrleute, Wasser muss für das Ziel nicht geholt werden, die Güterbahn folgt nicht der historischen Lokalbahn, man fährt nicht mit, der Esel bleibt in Pfullingen. Verkehr in der offenen Welt (W1) ist nicht gebaut.
-- **Offen:** Probe mit Kindern und auf echten Geräten; Abnahme A9 (getrennt und gemeinsam gerechnet gleich) deckt der Kern ab, die Anzeigezeiten eines wartenden Zugs verschieben sich beim Nachholen; der Zug ist am Handy nur zu sehen, wenn man nach Norden schiebt, zu Fuß noch nicht.
+- **Gemessen** (390 × 844, `technik=1`): höchstens 33 Zeichenaufrufe und 41 600 Dreiecke je Bild an beiden Orten; Bildzeiten nur im Software-Renderer, also ohne Aussage.
+- **Offen:** Probe mit Kindern und auf echten Geräten; Abnahme A9 (getrennt und gemeinsam gerechnet gleich) deckt der Kern ab, die Anzeigezeiten eines wartenden Zugs verschieben sich beim Nachholen; der Zug verlässt das Bild der Bahnhofsansicht nach wenigen Sekunden Fahrt; die zwölf Häuser aus Stufe 6 sind schlichter als der neue Bahnhof.
 
 ## Bedienung am Handy (27.12.2026)
 

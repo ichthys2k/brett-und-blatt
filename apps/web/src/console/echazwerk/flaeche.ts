@@ -6,5 +6,5 @@ export const FLAECHE = BAUFLAECHEN.pfullingen;
 /** Ankunft zu Fuß: am Nordrand vor der Beispielfabrik, Blick nach Süden über die Fläche. */
 export const ZU_FUSS = { x: FLAECHE.x0 + 64, z: FLAECHE.z0 - 3, yaw: Math.PI } as const;
 
-/** So weit nördlich der Fläche liegt das Gleis der Güterbahn (Stufe 7); so weit reicht dort auch die Ansicht. */
-export const GLEIS_Z_AB = -11;
+/** So weit nördlich der Fläche liegt das Gleis der Güterbahn (Stufe 7), hinter der Straße mit den neuen Häusern. */
+export const GLEIS_Z_AB = -14;
