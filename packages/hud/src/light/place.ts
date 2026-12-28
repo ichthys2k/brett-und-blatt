@@ -34,6 +34,8 @@ export interface PlacedWidget extends HudRect {
   /** Leiste: sichtbare Plätze (der Rest wird gewischt) und Kantenlänge eines Platzes. */
   slots?: number;
   slotSize?: number;
+  /** Umgebrochene Leiste (`Hotbar.wrap`): Plätze je Reihe. */
+  columns?: number;
   /** Sichtbare Zeilen (Feed). */
   lines?: number;
 }
@@ -43,6 +45,8 @@ export interface PlaceOptions {
   widgets?: readonly HudWidgetKind[];
   /** Plätze der Leiste im aktuellen Modus (Standard 9). */
   hotbarSlots?: number;
+  /** Die Leiste darf am Handy hochkant umbrechen (`Hotbar.wrap`). */
+  hotbarWrap?: boolean;
   /** Daumenzonen reservieren (Touch-Steuerung sichtbar). */
   touch?: boolean;
   /** Zeilen in den Statusleisten (Standard 1). */
@@ -389,6 +393,26 @@ function hotbarSize(form: HudForm, slots: number, text: number): Size {
   };
 }
 
+/** So weit (Anteil der Höhe) rückt eine umgebrochene Leiste höchstens nach oben, um den Daumenknöpfen auszuweichen. */
+const WRAP_REACH = 0.4;
+
+/** Alle Plätze, bei Bedarf in mehreren Reihen und so weit oben wie nötig; `null`, wenn nirgends Platz ist. */
+function placeWrapped(place: HudPlacement, form: HudForm, width: number, height: number, m: HudInsets, fs: number, slots: number, free: (r: HudRect) => boolean): PlacedWidget | null {
+  const slot = HUD_SLOT_SIZE[form];
+  const perRow = Math.max(1, Math.floor((width - m.left - m.right - 2 * SLOT_PAD + SLOT_GAP) / (slot + SLOT_GAP)));
+  // Volle Reihen: beim Graben stehen so die sechs Stoffe oben und die Werkzeuge darunter.
+  const rows = Math.ceil(slots / perRow);
+  const columns = Math.min(perRow, slots);
+  const row = hotbarSize(form, columns, 16 * fs);
+  const size = { width: row.width, height: row.height + (rows - 1) * (slot + SLOT_GAP) };
+  const scale = Math.min(1.4, Math.max(1, place.scale ?? 1));
+  for (let shift = 0; shift <= height * WRAP_REACH; shift += STEP) {
+    const r = anchored(place, { width: size.width * scale, height: size.height * scale }, width, height, m, shift);
+    if (free(r)) return { widget: 'hotbar', ...r, target: true, targetSize: Math.round(slot * scale), slots, slotSize: slot, columns };
+  }
+  return null;
+}
+
 function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, fontScale: number, options: PlaceOptions, slots: number): Size {
   const phone = form === 'phone-portrait' || form === 'phone-landscape';
   const f = hudSizeFactor(options.prefs?.size);
@@ -520,6 +544,14 @@ export function safeMargins(safe: Partial<HudInsets> = {}): HudInsets {
  * Am Fernseher gilt rundum mindestens der Rand `HUD_TV_SAFE`.
  */
 export function placeWidgets(layout: HudLayout, width: number, height: number, safe: Partial<HudInsets> = {}, fontScale = 1, options: PlaceOptions = {}): PlaceResult {
+  const result = placeAll(layout, width, height, safe, fontScale, options);
+  if (result.missing.length === 0 || !result.rects.some((r) => r.widget === 'hotbar' && r.columns)) return result;
+  // Die umgebrochene Leiste darf nichts anderes verdrängen: Dann lieber eine Reihe zum Wischen.
+  const single = placeAll(layout, width, height, safe, fontScale, { ...options, hotbarWrap: false });
+  return single.missing.length < result.missing.length ? single : result;
+}
+
+function placeAll(layout: HudLayout, width: number, height: number, safe: Partial<HudInsets> = {}, fontScale = 1, options: PlaceOptions = {}): PlaceResult {
   const prefs = options.prefs ?? DEFAULT_HUD_PREFS;
   const tv = layout.form === 'tv';
   const m = safeMargins(tv ? { top: Math.max(HUD_TV_SAFE, safe.top ?? 0), right: Math.max(HUD_TV_SAFE, safe.right ?? 0), bottom: Math.max(HUD_TV_SAFE, safe.bottom ?? 0), left: Math.max(HUD_TV_SAFE, safe.left ?? 0) } : safe);
@@ -565,6 +597,10 @@ function placeOne(place: HudPlacement, form: HudForm, width: number, height: num
       : place.widget === 'feed'
         ? Array.from({ length: maxLines }, (_, i) => maxLines - i)
         : [allSlots];
+  if (place.widget === 'hotbar' && options.hotbarWrap && form === 'phone-portrait') {
+    const wrapped = placeWrapped(place, form, width, height, m, fs, allSlots, free);
+    if (wrapped) return wrapped;
+  }
   // Erst ohne Ausweichen mit weniger Plätzen versuchen (Leiste), dann ausweichen.
   for (let shift = 0; !found && shift <= height; shift += STEP) {
     for (const slots of tries) {

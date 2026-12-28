@@ -23,6 +23,8 @@ export interface Hotbar {
   counts?: readonly ContainerId[];
   /** Darf das Kind Plätze selbst belegen? */
   editable: boolean;
+  /** Am Handy hochkant in mehrere Reihen brechen, wenn nicht alle Plätze nebeneinander passen, statt zu wischen. */
+  wrap?: boolean;
 }
 
 export interface ActionDef {
