@@ -3,6 +3,7 @@
  * ebene Plätze für Stationen und Quests, Wege mit begrenzter Steigung, Schneegrenze. Rein, ohne three und DOM.
  */
 import { HOCHALB_GEBIET, PLAETZE, STUFE_H, ausserhalb, hochwegDistance, massiv } from './geo/hochalb';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { valueNoise } from './rng';
 
 /* Gipfel, Plätze, Wege und Höhen stehen in `geo/hochalb.ts`. */
@@ -13,7 +14,13 @@ function smooth(a: number, b: number, v: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Kalkfels schaut heraus: an steilen Flanken und als Bänder rund um die Berge. */
+/**
+ * Fels der Hochalb (sRGB): in der neuen Landschaft rostbrauner Eisenstein, der ganz aus Erz besteht (Vorbild: Brauner Jura),
+ * sonst heller Kalk. Die Schichten darunter stehen in `abbau.ts`.
+ */
+export const HOCHALB_FELS: readonly [number, number, number] = NEUE_LANDSCHAFT ? [0x9a, 0x62, 0x46] : [0xdc, 0xd6, 0xc0];
+
+/** Fels schaut heraus: an steilen Flanken und als Bänder rund um die Berge. */
 export function kalkFrei(seed: number, x: number, z: number, h: number, steil: number): boolean {
   if (steil > 0.85) return true;
   if (steil < 0.45 || h < 45) return false;
@@ -30,7 +37,7 @@ export interface Zinne {
   variante: number;
 }
 
-/** Freistehende Kalkfelsen an den Flanken, mit Abstand zu Wegen und Plätzen; `hoehe` ist die Geländehöhe des Spiels. */
+/** Freistehende Felsen an den Flanken, mit Abstand zu Wegen und Plätzen; `hoehe` ist die Geländehöhe des Spiels. */
 export function hochalbZinnen(seed: number, hoehe: (x: number, z: number) => number, raster = 70): Zinne[] {
   const out: Zinne[] = [];
   const { x0, z0, x1, z1 } = HOCHALB_GEBIET;

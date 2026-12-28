@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, SRGBColorSpace, Vector3, type Group, type Mesh } from 'three';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { aktiveStellen, fuhre, GEBER, ladung, mengeText, type AuftragsBau, type Lage } from '../auftraege';
 import type { AuftragsBestimmung, AuftragsSack } from '../auftragsDaten';
 import { RASTPLAETZE } from '../parcours';
@@ -70,7 +71,7 @@ function spurTeile(bild: AuftragsBestimmung['bild'], p: Stelle): Teil[] {
   const dunkel = '#3a2a1a';
   const fleck = (x: number, z: number, w: number, d: number) => teile.push(kiste(w, 0.04, d, dunkel, p.x + x, p.y + 0.08, p.z + z));
   const oval = (x: number, z: number, rx: number, rz: number) => teile.push([new CylinderGeometry(1, 1, 0.04, 10), dunkel, [p.x + x, p.y + 0.08, p.z + z], undefined, [rx, 1, rz]]);
-  // Versteinerungen liegen auf hellem Kalk statt auf Sand.
+  // Versteinerungen liegen auf Stein statt auf Sand.
   if (bild === 'ammonit' || bild === 'belemnit' || bild === 'seelilie') return fossilTeile(bild, p);
   // Vorne ist −z (die Spur läuft vom Weg weg).
   if (bild === 'reh' || bild === 'sau') {
@@ -100,9 +101,9 @@ function spurTeile(bild: AuftragsBestimmung['bild'], p: Stelle): Teil[] {
   return teile;
 }
 
-/** Ein großes Schaustück einer Versteinerung auf einer Kalkplatte. */
+/** Ein großes Schaustück einer Versteinerung auf einer Steinplatte. */
 function fossilTeile(bild: 'ammonit' | 'belemnit' | 'seelilie', p: Stelle): Teil[] {
-  const teile: Teil[] = [kiste(1.9, 0.14, 1.9, '#d8d2c0', p.x, p.y + 0.07, p.z)];
+  const teile: Teil[] = [kiste(1.9, 0.14, 1.9, NEUE_LANDSCHAFT ? '#b98a6a' : '#d8d2c0', p.x, p.y + 0.07, p.z)];
   const stein = '#6b5a48';
   const oben = p.y + 0.18;
   if (bild === 'ammonit') {

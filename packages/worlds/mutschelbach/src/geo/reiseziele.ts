@@ -4,6 +4,7 @@
  * und die Ankunft selbst stehen in `../reiseziele.ts`. Rein, ohne three und DOM.
  */
 import { amBerg } from './heimat';
+import { NEUE_LANDSCHAFT } from './landschaft';
 import type { LandId } from './lage';
 
 export interface LandschaftsOrt {
@@ -24,7 +25,7 @@ export const LANDSCHAFTSORTE = {
   // Am Fuß des Bergs beim Schild.
   'achalm': { blick: amBerg(0, 0), plaetze: [amBerg(-40, -128), amBerg(-18, -124), amBerg(-56, -124)] },
   // Ferne: ein Platz je Land.
-  'albpass': { blick: [-200, 1780], plaetze: [[-192, 1612]], land: 'savanne' },
+  'albpass': { blick: [-200, 1780], plaetze: [[-192, NEUE_LANDSCHAFT ? 1580 : 1612]], land: 'albpass' },
   'savanne': { blick: [-168, 2112], plaetze: [[-178, 2118]], land: 'savanne' },
   // Beim Rastplatz oberhalb der Westschlucht, Blick in die Berge.
   'bambusberge': { blick: [-920, 2370], plaetze: [[-852, 2420]], land: 'bambus' },

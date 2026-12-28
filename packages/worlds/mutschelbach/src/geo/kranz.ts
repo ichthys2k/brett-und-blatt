@@ -56,7 +56,9 @@ function vorDerKueste(seed: number, x: number, z: number): number {
   const [u, v] = [(x / r) * 2000, (z / r) * 2000];
   const scheibe = r - (2330 + 420 * (valueNoise(seed + 111, u, v, 520) - 0.5) + 160 * (valueNoise(seed + 112, u, v, 170) - 0.5));
   const rauschen = 240 * (valueNoise(seed + 118, x, z, 280) - 0.5) + 100 * (valueNoise(seed + 119, x, z, 110) - 0.5);
-  const halbinsel = (Math.hypot((x + 200) / 1500, (z - 1340) / 1450) - 1) * 1450 + rauschen;
+  // Die neue Landschaft braucht im Süden mehr Platz, weil die Savanne hinter der breiteren Alb liegt.
+  const [mitte, tief] = NEUE_LANDSCHAFT ? [1400, 1530] : [1340, 1450];
+  const halbinsel = (Math.hypot((x + 200) / 1500, (z - mitte) / tief) - 1) * tief + rauschen;
   // Im Südosten füllt eine runde Ausbuchtung die Bucht: Land für die Steppe zwischen Wüste und Savanne.
   const steppe = Math.hypot(x - 1150, z - 1150) - 750 + rauschen;
   // Im Südwesten trägt ein zweiter Buckel die Hochalb.

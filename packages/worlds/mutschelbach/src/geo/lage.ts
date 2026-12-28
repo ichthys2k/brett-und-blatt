@@ -3,6 +3,7 @@
  * entstanden ist) und steht in der Welt um Vierteldrehungen gedreht und verschoben. Höhen, Wege, Orte, Pflanzen und Tiere
  * gehen über `toWelt` und `toLokal`. Rein, ohne three und DOM.
  */
+import { NEUE_LANDSCHAFT } from './landschaft';
 
 /** Verschiebung in Metern und Vierteldrehungen (Drehsinn wie `rotY` der Teile: eine Drehung macht aus Westen Süden). */
 export interface Lage {
@@ -11,14 +12,16 @@ export interface Lage {
   q: 0 | 1 | 2 | 3;
 }
 
-/** Die vier fernen Länder; der Albpass gehört zur Savanne. */
-export type LandId = 'savanne' | 'bambus' | 'regen' | 'wueste';
+/** Die vier fernen Länder und der Albpass am Weg zur Savanne. */
+export type LandId = 'savanne' | 'albpass' | 'bambus' | 'regen' | 'wueste';
 
 export const HIER: Lage = { dx: 0, dz: 0, q: 0 };
 
 export const LAGEN: Readonly<Record<LandId, Lage>> = {
   // Die Savanne rückt im Süden an die Stadt heran, gleich hinter den Albpass; die Bambusberge liegen im Westen, die Wüste im Osten.
-  savanne: { dx: 0, dz: -400, q: 0 },
+  // In der neuen Landschaft reicht die Alb weiter nach Süden: Der Pass liegt an ihrem Südrand, die Savanne darunter.
+  savanne: { dx: 0, dz: NEUE_LANDSCHAFT ? -170 : -400, q: 0 },
+  albpass: { dx: 0, dz: NEUE_LANDSCHAFT ? 30 : -400, q: 0 },
   bambus: { dx: -420, dz: -2660, q: 0 },
   // Eine Vierteldrehung: Der Westeingang zeigt nach Süden zur Stadt.
   regen: { dx: -2380, dz: -820, q: 1 },

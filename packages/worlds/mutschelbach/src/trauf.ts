@@ -11,6 +11,7 @@ import { flussDistance } from './geo/heimat';
 import { imStausee, seewegAbstand } from './geo/stausee';
 import { hochwegDistance } from './geo/hochalb';
 import { albSteige, felsFrei, kanteAb, kantenAbstand, steigAnteil, traufAnteil, traufKante } from './geo/trauf';
+import { suedAbstand } from './geo/suedkante';
 import { valueNoise } from './rng';
 
 /* Die Höhen der Stufe stehen in `geo/trauf.ts`. */
@@ -105,7 +106,7 @@ export function traufWald(raster = 6.2): Krone[] {
 }
 
 /** Feld, in dem die Kante der neuen Alb liegt. */
-const ALB_FELD = { x0: NEU_AB, z0: -270, x1: 1260, z1: 1130 } as const;
+const ALB_FELD = { x0: NEU_AB, z0: -270, x1: 1260, z1: 1780 } as const;
 
 /** Bleibt hier an der neuen Alb alles frei: Orte, Wege, Flüsse, Lichtungen? */
 const amWeg = (x: number, z: number): boolean => belegt(x, z) || inOrtschaft(x, z, 5) || albwegDistance(x, z) < 9 || landwegDistance(x, z) < 9 || hochwegDistance(x, z) < 9 || seewegAbstand(x, z) < 7 || imStausee(x, z, 4) || flussDistance(x, z) < 14;
@@ -120,6 +121,8 @@ function albWald(raster: number): Krone[] {
       const [x, z] = [x0 + (i + w(91) - 0.5) * raster, z0 + (j + w(92) - 0.5) * raster];
       const d = kantenAbstand(x, z);
       // Am Osthang zur Wüste hin wächst kein Buchenwald.
+      // Der Südhang zur Savanne ist trocken: nur oben an der Kante stehen Bäume, in lockeren Gruppen.
+      if (suedAbstand(x, z) < d + 1 && (d < -30 || valueNoise(100, x, z, 70) < 0.5)) continue;
       if (d < -84 || d > 34 || Math.hypot(x, z) > 1130 + 400 * Math.max(0, z / 1000)) continue;
       // Die Felswand bleibt frei, die Steigen auch.
       if ((d > -19 && d < 2 && felsFrei(x, z)) || albSteige(x, z) > 0.85) continue;

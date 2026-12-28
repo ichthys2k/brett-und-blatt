@@ -3,6 +3,9 @@
  * Wege von der Stadt und die verrauschte Küste. Innerhalb von `HEIM_R` ändert sich nichts. Alles in Weltkoordinaten, rein,
  * ohne three und DOM; über `grund.ts` landet dieses Modul auch im Spieleserver.
  */
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
+import { albGilt, kantenAbstand } from './geo/trauf';
+import { suedAbstand } from './geo/suedkante';
 import { richtung, type Richtung } from './geo/kranz';
 
 /* Küste, Grate, Wege und Himmelsrichtungen stehen in `geo/kranz.ts`. */
@@ -25,6 +28,14 @@ const TOENE: Readonly<Record<Richtung, { farbe: readonly [number, number, number
   nordwest: { farbe: [96, 132, 104], staerke: 0.8 },
 };
 
+/** Neue Landschaft: Auf der ganzen Alb bleibt es grün, die Farbe der Länder beginnt an ihren Hängen. */
+function neuerRand(x: number, z: number): number {
+  const alb = albGilt(x, z) * smooth(-95, -35, kantenAbstand(x, z));
+  // Westlich der Alb gilt wie bisher der Übergang nach Süden hin.
+  const sued = z > Math.abs(x) ? smooth(0, 90, -suedAbstand(x, z)) : 1;
+  return Math.min(sued, 1 - alb);
+}
+
 /**
  * Tönung des Bodens zwischen Heimat und Küste: Jede Richtung nimmt die Farbe ihres Landes an, mit verrauschten Grenzen.
  * `null` in und um die Heimat.
@@ -32,7 +43,7 @@ const TOENE: Readonly<Record<Richtung, { farbe: readonly [number, number, number
 export function kranzTon(seed: number, x: number, z: number): { farbe: readonly [number, number, number]; staerke: number } | null {
   const r = Math.hypot(x, z);
   // Nach Süden bleibt das Albhochland grün; golden wird es erst zur Savanne hin.
-  const staerke = smooth(1040, 1350, r) * (z > Math.abs(x) ? smooth(1260, 1720, z) : 1);
+  const staerke = smooth(1040, 1350, r) * (NEUE_LANDSCHAFT ? neuerRand(x, z) : z > Math.abs(x) ? smooth(1260, 1720, z) : 1);
   if (staerke <= 0) return null;
   const ton = TOENE[richtung(seed, x, z)];
   return { farbe: ton.farbe, staerke: staerke * ton.staerke };
