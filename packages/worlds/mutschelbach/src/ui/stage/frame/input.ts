@@ -3,6 +3,7 @@ import { clampElevation } from '@brett-und-blatt/welt3d/light';
 import { isInWater } from '@brett-und-blatt/physik3d/light';
 import { imGebiet } from '../../../parcours';
 import { rutscht } from '../../../auenOrte';
+import { WEG_TEMPO, aufWeg } from '../../../wege';
 import type { Frame, FrameEnv, SceneRefs } from './types';
 
 /** Liest die Eingaben, dreht Blick und VR-Lage und legt die Eingabe für die Physik fest. */
@@ -97,6 +98,8 @@ export function readInput(env: FrameEnv, refs: SceneRefs, dtRaw: number, xrFrame
     jumpHeld: !offen && !amBall && smp.input.jumpHeld,
     jumpPressed: sprungLatch.current,
     sprintHeld: sprint || gleitet,
+    // Auf festen Wegen geht und rennt es sich etwas flotter; in den Nebenwelten gibt es keine.
+    speedScale: !refs.nebenRef.current && aufWeg(env.welt.relief, s.pos[0], s.pos[2]) ? WEG_TEMPO : 1,
     crouchHeld: duckt,
     actionPressed: aktionLatch.current,
     // Im Wasser taucht nur die Duck-Taste; Stick oder Taste zurück schwimmt einfach rückwärts.
