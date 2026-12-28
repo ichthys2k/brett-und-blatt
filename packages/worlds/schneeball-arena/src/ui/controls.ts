@@ -1,4 +1,5 @@
 import { modalOpen, useHudPad } from '@brett-und-blatt/hud';
+import { padPointerActive } from '@brett-und-blatt/ui';
 import { useEffect, useRef } from 'react';
 
 import { ARENA_ACTIONS as A, ARENA_HUD } from '../hud';
@@ -176,7 +177,7 @@ export function useArenaPad(session: ArenaSession, keys: ArenaKeys, enabled: boo
       raf = requestAnimationFrame(run);
       const pad = [...navigator.getGamepads()].find((p) => p?.connected);
       if (!pad) return;
-      const on = latest.current.enabled && !modalOpen();
+      const on = latest.current.enabled && !modalOpen() && !padPointerActive();
       const axis = (i: number) => (Math.abs(pad.axes[i] ?? 0) < DEAD ? 0 : (pad.axes[i] ?? 0));
       const now = pad.buttons.map((b) => b.pressed || b.value > 0.5);
       if (on && !latest.current.keys.phrasesOpen()) {

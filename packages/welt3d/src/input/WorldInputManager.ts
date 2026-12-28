@@ -508,9 +508,13 @@ export class WorldInputManager {
       : this.options.gamepadProvider
         ? this.options.gamepadProvider()
         : pollFirstGamepad(this.options.deadzone, this.options.padContext && this.options.padContext() ? { ...this.options.padLayout, ltContext: true } : this.options.padLayout, this.options.gamepadActionButton);
-    if (this.padLatch) {
-      const anyHeld = pad.jumpHeld || pad.primaryHeld || pad.secondaryHeld || pad.actionHeld || pad.prevToolHeld || pad.nextToolHeld;
-      if (anyHeld) pad = { ...pad, jumpHeld: false, primaryHeld: false, secondaryHeld: false, actionHeld: false, prevToolHeld: false, nextToolHeld: false };
+    // Controller-Zeiger der Konsole (`ui/input/padPointer`): Sticks und Tasten gehören ihm, die Figur steht.
+    if (typeof document !== 'undefined' && document.documentElement?.hasAttribute('data-pad-zeiger')) {
+      pad = EMPTY_GAMEPAD_READING;
+      this.padLatch = true;
+    } else if (this.padLatch) {
+      const anyHeld = pad.crouchHeld || pad.jumpHeld || pad.primaryHeld || pad.secondaryHeld || pad.actionHeld || pad.prevToolHeld || pad.nextToolHeld;
+      if (anyHeld) pad = { ...pad, crouchHeld: false, jumpHeld: false, primaryHeld: false, secondaryHeld: false, actionHeld: false, prevToolHeld: false, nextToolHeld: false };
       else this.padLatch = false;
     }
 
