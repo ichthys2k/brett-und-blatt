@@ -16,6 +16,8 @@ export function readInput(env: FrameEnv, refs: SceneRefs, dtRaw: number, xrFrame
   // In VR braucht der Verwalter die Sitzung: linker Stick geht, rechter dreht in Schritten, A springt, Griff = Hecht, Abzug benutzt.
   const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
   const smp = manager.sample(dt, xrSession as never);
+  // Mutschelbach führt die Neigung selbst (Kamera, Drache) und begrenzt sie dort.
+  manager.recenterPitch();
   const flug = greif.flugRef.current;
   const fahrt = mitmachen.fahrtRef.current;
   // Auf dem Greifen und im Boot lenkt die Eingabe nicht die Figur: danach steht sie wieder.

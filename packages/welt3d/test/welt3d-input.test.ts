@@ -258,6 +258,24 @@ describe('welt3d W1: GamepadSource & WorldInputManager', () => {
     elEmitter.emit('pointermove', { button: 0, pointerId: 1, clientX: 0, clientY: 0, movementX: 10, movementY: 0 });
     expect(manager.sample(1 / 60).input.lookDelta[0]).not.toBe(0);
   });
+
+  it('recenterPitch: nach dem Anschlag nach oben lässt sich weiter nach oben lenken', () => {
+    const win = new FakeEmitter();
+    const el = new FakeEmitter();
+    const doc: { pointerLockElement: unknown; defaultView: FakeEmitter } = { pointerLockElement: null, defaultView: win };
+    const ziel = { addEventListener: el.addEventListener.bind(el), removeEventListener: el.removeEventListener.bind(el), ownerDocument: doc } as unknown as PointerElementLike;
+    doc.pointerLockElement = ziel;
+    const manager = new WorldInputManager({});
+    manager.attach(ziel, win);
+    const hoch = () => {
+      el.emit('pointermove', { button: 0, pointerId: 1, clientX: 0, clientY: 0, movementX: 0, movementY: -200 });
+      return manager.sample(1 / 60).input.lookDelta[1];
+    };
+    for (let i = 0; i < 20; i += 1) hoch();
+    expect(hoch()).toBe(0);
+    manager.recenterPitch();
+    expect(hoch()).toBeGreaterThan(0);
+  });
 });
 
 describe('welt3d: gefangene Maus auf der Zeichenfläche in der Bühne', () => {
