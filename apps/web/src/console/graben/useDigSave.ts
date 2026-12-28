@@ -16,6 +16,8 @@ export interface DigSource {
   world: WorldVersions;
   place: WorkPlace;
   fresh(): Worksite;
+  /** Ergänzt einem älteren Stand, was es inzwischen gibt. */
+  upgrade?(saved: Worksite): Worksite;
 }
 
 /** So lange darf die Seite davor noch aufräumen (Neuladen), bevor sie als zweites Fenster gilt. */
@@ -74,7 +76,7 @@ export function useDigSave(source: DigSource | null): { work: DigWork | null; st
       if (gone.signal.aborted) return;
       if (!read.ok) return begin(source.fresh(), read.reason === 'blocked' ? 'blocked' : 'unreadable');
       if (alone) store.current = opened;
-      begin(read.worksite ?? source.fresh(), alone ? 'ok' : 'foreign');
+      begin(read.worksite ? (source.upgrade?.(read.worksite) ?? read.worksite) : source.fresh(), alone ? 'ok' : 'foreign');
     })();
     const timer = window.setInterval(() => void save(), SAVE_MS);
     const now = () => void save();

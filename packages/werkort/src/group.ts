@@ -313,7 +313,8 @@ async function saveSite(storage: GroupStorage, g: GroupRecord, you: Member, body
   if (record && (worksite.revision !== record.revision + 1 || worksite.id !== record.worksite)) return refuse(400, 'broken');
   // Übernommene Fabriken stehen außerhalb der Kapitel und bleiben auf dem Gerät.
   if (worksite.plants.some((plant) => plant.origin !== null)) return refuse(400, 'adopted');
-  const regions = worksite.pits.map((pit) => pit.region);
+  // Grube und Wald eines Werkorts dürfen übereinanderliegen, die von zweien nicht.
+  const regions = [...worksite.pits, ...worksite.groves].map((part) => part.region);
   for (const [name, neighbour] of Object.entries(g.sites)) {
     if (name === site) continue;
     if (neighbour.worksite === worksite.id) return refuse(409, 'twin');

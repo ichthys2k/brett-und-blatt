@@ -5,7 +5,7 @@
 import type { FigureSpec } from '@brett-und-blatt/engine';
 import { findFarms, stroke, type FarmCells, type FarmGround, type Piece, type StrokeRefusal } from '@brett-und-blatt/farmen';
 import { heightAt, type MaterialId } from '@brett-und-blatt/gelaende';
-import { DigPointer, hitGround, inReach, spotAhead, withinReach, type Deed, type DigWork, type Spot } from '@brett-und-blatt/graben';
+import { DigPointer, hitGround, inReach, spotAhead, withinReach, type Choice, type Deed, type DigWork, type Spot } from '@brett-und-blatt/graben';
 import { TouchCluster, type HudPlacement } from '@brett-und-blatt/hud';
 import type { ActionDef } from '@brett-und-blatt/hud/light';
 import { AvatarRig3D, WorldInputManager, WorldTouchControls, prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
@@ -25,7 +25,7 @@ import { FARM_AREA } from './useFarm';
 export interface DigStageProps {
   work: DigWork;
   figure: FigureSpec;
-  chosen: MaterialId;
+  chosen: Choice;
   /** Gewähltes Hofwerkzeug; `null` = graben und schütten. */
   piece: Piece | null;
   farm: { current: FarmCells };

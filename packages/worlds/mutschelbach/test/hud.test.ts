@@ -10,12 +10,13 @@ describe('HUD von Mutschelbach', () => {
 describe('HUD von Mutschelbach beim Graben', () => {
   for (const check of hudContractChecks(MUTSCHEL_DIG_HUD, { world: 'mutschelbach' })) it(check.name, check.run);
 
-  it('zeigt am Handy quer Karte, Beutelbalken und Meldungen zugleich', () => {
+  it('zeigt am Handy quer Karte, Beutelbalken, Ziel und Meldungen zugleich', () => {
     for (const [width, height] of [[844, 390], [844, 300], [815, 312]] as const) {
       const { missing } = placeWidgets(layoutFor(MUTSCHEL_DIG_HUD, 'phone-landscape'), width, height, {}, 1, {
         widgets: MUTSCHEL_DIG_HUD.widgets, hotbarSlots: MUTSCHEL_DIG_HUD.hotbars[0]!.slots.length, touch: true, touchButtons: 3, lookStick: false,
       });
-      expect(missing.filter((w) => w !== 'people'), `${width} × ${height}`).toEqual([]);
+      // Bei 300 px Höhe schwebt das Ziel ohne eigenen Platz unter der Kopfreihe (`HudRoot`).
+      expect(missing.filter((w) => w !== 'people'), `${width} × ${height}`).toEqual(height === 300 ? ['goal'] : []);
     }
   });
 });

@@ -19,7 +19,8 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 - **Beutel:** Stoffe zählen in Einheiten (25 = 1 Ware), Waren nach der Nummer im Fabrikkatalog. Wie viel hineinpasst, regelt D1.
 - **Gruben:** Je Geländekachel ein Eintrag für den festgeschriebenen Boden und einer für veränderte Säulen, dazu die Warteschlange des Rutschens. Der Stempel bleibt der vom Erschließen; wer weitergräbt, erhöht nur `revision`. Gemeinsame Abbauberge gehören nicht in den Werkort.
 - **Fabrik:** Die Einträge aus `saveFactory` liegen unverändert unter `fabrik:<kennung>:`. `heimat` ist die Fabrik der Kapitel, daneben stehen übernommene mit eigenem Bestand. Format und Fassungen gehören dem Rechenkern, gelesen wird nur über `loadFactory`. Der Rechenkern darf darin eine Abschrift der Höhen ablegen; maßgeblich bleibt immer das Gelände aus `gebiet:`. `anchors` sagt, wo die Ecke einer Baufläche liegt; ohne Eintrag hat der Ort noch keinen Platz.
-- **Format:** Änderungen erhöhen `WORKSITE_FORMAT`, ältere Stände bleiben lesbar.
+- **Werkzeug und Wald (Fassung 2):** `werkzeug` hält die Stufen und Setzlinge. Je Waldgebiet gibt es `wald:<kennung>:kopf`, `:baeume` (der Wald beim Erschließen) und `:stand` (was davon abweicht).
+- **Format:** Änderungen erhöhen `WORKSITE_FORMAT`, ältere Stände bleiben lesbar. Fassung 1 kennt kein Werkzeug und keinen Wald und wird ohne beides gelesen.
 
 ## Alte Echazwerk-Stände
 

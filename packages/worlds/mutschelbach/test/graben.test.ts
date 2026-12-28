@@ -1,10 +1,10 @@
 import { heightAt } from '@brett-und-blatt/gelaende';
-import { DigWork } from '@brett-und-blatt/graben';
+import { DigWork, waresOf } from '@brett-und-blatt/graben';
 import { loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
 import { TerrainSource, withTerrain } from '../src/abbau';
 import { WASSER_Y } from '../src/geo/hoehe';
-import { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, nearDigSite } from '../src/graben';
+import { BOULDERS, DIG_START, DIG_VERSIONS, digPlace, freshDigSite, nearDigSite, treesAround, withGrove } from '../src/graben';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
@@ -54,5 +54,31 @@ describe('Grabungsgebiet am Hang', () => {
     expect(again.bag.materials.length).toBeGreaterThan(0);
     expect(again.bag).toEqual(work.bag);
     for (let x = aim.x - 6; x <= aim.x + 6; x += 2) expect(heightAt(again, x, aim.z)).toBe(heightAt(work, x, aim.z));
+  });
+
+  it('hat ein Wäldchen im Westen und Kalkstein in der felsigen Ecke, die Startstelle bleibt frei', () => {
+    const work = start();
+    const trees = work.forest!.trees(1, -9, 0);
+    expect(trees.length).toBeGreaterThan(20);
+    expect(trees.length).toBeLessThan(60);
+    expect(new Set(trees.map((t) => t.species))).toEqual(new Set([1, 2]));
+    expect(treesAround(work, welt.relief.y, feet, 7)).toEqual([]);
+    expect(BOULDERS.filter(({ i, j }) => place.mayChange!(i, j)).length).toBeGreaterThan(10);
+    const { i, j } = BOULDERS.find((b) => place.mayChange!(b.i, b.j))!;
+    const rock = { x: i * 2, z: j * 2 };
+    for (let k = 0; k < 40; k += 1) work.step(0.25, { dig: true, dump: null, aim: rock, feet: { x: rock.x - 4, z: rock.z } });
+    expect(waresOf(work.bag, 'limestone')).toBeGreaterThanOrEqual(2);
+  });
+
+  it('ergänzt einem Stand ohne Wald das Wäldchen, aber nicht über Gruben', () => {
+    const fresh = freshDigSite(welt, 'test');
+    const tree = new DigWork(fresh, place).forest!.trees(1, -9, 0)[0]!;
+    const work = new DigWork({ ...fresh, groves: [] }, place);
+    const at = { x: tree.i * 2, z: tree.j * 2 };
+    for (let k = 0; k < 4; k += 1) work.step(0.25, { dig: true, dump: null, aim: at, feet: { x: at.x + 4, z: at.z } });
+    const again = new DigWork(withGrove(welt, work.snapshot()), place);
+    expect(again.forest!.at(tree.i, tree.j, 0)).toBeNull();
+    expect(again.forest!.trees(1, -9, 0).length).toBeGreaterThan(15);
+    expect(again.bag).toEqual(work.bag);
   });
 });

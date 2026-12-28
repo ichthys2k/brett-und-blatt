@@ -1,8 +1,8 @@
 /** Was beide Graben-Proben teilen: Stand, Beutel, gewählter Stoff, Klänge und der Satz zur Sicherung. */
 import { MATERIALS, type MaterialId } from '@brett-und-blatt/gelaende';
-import { materialAt, nextChoice, slotOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
+import { choiceAt, nextChoice, slotOf, upgradeOf, type Choice, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import type { SoundName } from '@brett-und-blatt/ui';
-import type { Bag } from '@brett-und-blatt/werkort';
+import { amountOf, type Bag, type Gear } from '@brett-und-blatt/werkort';
 import { useCallback, useEffect, useState } from 'react';
 import { sound } from '../../lib/sound';
 import { useDigSave, type DigSource, type SaveState } from './useDigSave';
@@ -26,6 +26,10 @@ export const keyOf = (material: MaterialId): string => MATERIALS.find((m) => m.i
 function play(deed: Deed): void {
   const rate = 0.94 + Math.random() * 0.12;
   if (deed.kind === 'slid') sound.play('aufbau-rutschen');
+  else if (deed.kind === 'chopped') sound.play('abbau-schlag-holz-a', { rate });
+  else if (deed.kind === 'felled') sound.play('aufbau-baum');
+  else if (deed.kind === 'planted') sound.play('aufbau-pflanzen');
+  else if (deed.kind === 'crafted') sound.play('basteln-fertig');
   else if (deed.kind === 'dug' && SOFT.has(keyOf(deed.material))) {
     const now = performance.now();
     if (now - shovelAt < SHOVEL_GAP_MS) return;
@@ -38,11 +42,14 @@ function play(deed: Deed): void {
 export interface Digging {
   work: DigWork | null;
   bag: Bag | null;
-  chosen: MaterialId;
+  gear: Gear | null;
+  chosen: Choice;
   warning: string | undefined;
   restart(): void;
   /** Nach jedem Bild mit Ereignissen: Klang, Beutel, Wahl. */
   dug(deeds: readonly Deed[]): void;
+  craft(id: string): Deed | null;
+  dropWood(wares: number): void;
   choose(slot: number): void;
   step(delta: -1 | 1): void;
 }
@@ -50,18 +57,40 @@ export interface Digging {
 export function useDigging(source: DigSource | null): Digging {
   const { work, state, restart } = useDigSave(source);
   const [bag, setBag] = useState<Bag | null>(null);
-  const [chosen, setChosen] = useState<MaterialId>(MATERIALS[0]!.id);
-  useEffect(() => setBag(work?.bag ?? null), [work]);
+  const [chosen, setChosen] = useState<Choice>(MATERIALS[0]!.id);
+  const [gear, setGear] = useState<Gear | null>(null);
+  const show = useCallback(() => {
+    setBag(work?.bag ?? null);
+    setGear(work?.gear ?? null);
+  }, [work]);
+  useEffect(show, [show]);
+  const forest = Boolean(work?.forest);
 
   const dug = useCallback((deeds: readonly Deed[]) => {
     if (!work) return;
-    setBag(work.bag);
+    show();
     for (const deed of deeds) {
       play(deed);
       if (deed.kind === 'dug') setChosen((now) => nextChoice(work.bag, now, deed.material));
+      // Wer nichts zum Schütten hat, kann gleich nachpflanzen.
+      if (deed.kind === 'felled' && deed.saplings > 0) setChosen((now) => (now === 'sapling' || amountOf(work.bag.materials, now) > 0 ? now : 'sapling'));
     }
-  }, [work]);
-  const choose = useCallback((slot: number) => setChosen((now) => materialAt(slot) ?? now), []);
-  const step = useCallback((delta: -1 | 1) => setChosen((now) => MATERIALS[(slotOf(now) + delta + MATERIALS.length) % MATERIALS.length]!.id), []);
-  return { work, bag, chosen, warning: SAVE_NOTES[state], restart, dug, choose, step };
+  }, [work, show]);
+  const craft = useCallback((id: string) => {
+    const upgrade = upgradeOf(id);
+    const deed = upgrade && work ? work.craft(upgrade) : null;
+    if (deed) play(deed);
+    show();
+    return deed;
+  }, [work, show]);
+  const dropWood = useCallback((wares: number) => {
+    work?.discardWood(wares);
+    show();
+  }, [work, show]);
+  const choose = useCallback((slot: number) => setChosen((now) => choiceAt(slot, forest) ?? now), [forest]);
+  const step = useCallback((delta: -1 | 1) => {
+    const count = MATERIALS.length + (forest ? 1 : 0);
+    setChosen((now) => choiceAt((slotOf(now) + delta + count) % count, forest)!);
+  }, [forest]);
+  return { work, bag, gear, craft, dropWood, chosen, warning: SAVE_NOTES[state], restart, dug, choose, step };
 }
