@@ -49,7 +49,7 @@ import {
   type PushNeighbor,
   type PushSenderState,
 } from './pushLight';
-import { planSections, type WorldColliderSections } from './sectionsLight';
+import { heightfieldY, planSections, type WorldColliderSections } from './sectionsLight';
 
 export type { WorldColliderSections } from './sectionsLight';
 
@@ -90,6 +90,9 @@ interface PlatformRuntime {
   colliderHandle: number;
   pos: Vec3;
 }
+
+/** So tief (m) darf die Figur im alten Boden stehen und wird trotzdem angehoben, wenn er unter ihr wächst. */
+const LIFT_TOLERANCE = 0.3;
 
 const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -158,6 +161,8 @@ export class WorldPhysicsSimulation {
   /** Nachladen (#2250): geladene Abschnitte mit ihren Collider-Kennungen, je Kennung die Zahl der Abschnitte. */
   private readonly sections: WorldColliderSections | null;
   private readonly loadedSections = new Map<string, string[]>();
+  /** Veränderlicher Boden je geladenem Abschnitt (`WorldColliderSections.live`). */
+  private readonly liveSections = new Map<string, { revision: number; parts: Map<string, { spec: WorldStaticColliderSpec; collider: RAPIER.Collider }> }>();
   private readonly sectionColliders = new Map<string, { collider: RAPIER.Collider; users: number }>();
   /** Oberflächen (Eis, Band, Trampolin, Rutsche) je Collider-Handle (#1760 M1). */
   private readonly surfaceByHandle = new Map<number, SurfaceProps>();
@@ -306,6 +311,7 @@ export class WorldPhysicsSimulation {
         ids.push(spec.id!);
       }
       this.loadedSections.set(key, ids);
+      this.refreshLive(key, ix, iz);
     }
     for (const key of plan.unload) {
       for (const id of this.loadedSections.get(key)!) {
@@ -319,7 +325,64 @@ export class WorldPhysicsSimulation {
         this.world.removeCollider(entry.collider, false);
       }
       this.loadedSections.delete(key);
+      for (const id of this.liveSections.get(key)?.parts.keys() ?? []) this.removeLive(key, id);
+      this.liveSections.delete(key);
     }
+    if (!this.sections.live) return;
+    // Geänderter Boden gilt sofort, sonst fiele die Figur einen Schritt lang durch.
+    let changed = false;
+    for (const key of this.loadedSections.keys()) {
+      const [ix, iz] = key.split(',').map(Number) as [number, number];
+      if (this.liveSections.get(key)?.revision !== this.sections.live.revision(ix, iz)) changed = this.refreshLive(key, ix, iz) || changed;
+    }
+    if (changed && !all) this.world.step();
+  }
+
+  /** Gleicht den veränderlichen Boden eines Abschnitts ab; steigt er über die Füße der Figur, hebt er sie an. */
+  private refreshLive(key: string, ix: number, iz: number): boolean {
+    const live = this.sections?.live;
+    if (!live) return false;
+    let section = this.liveSections.get(key);
+    if (!section) {
+      section = { revision: 0, parts: new Map() };
+      this.liveSections.set(key, section);
+    }
+    section.revision = live.revision(ix, iz);
+    const [x, y, z] = this.state.pos;
+    const groundAt = () => Math.max(-Infinity, ...[...section.parts.values()].map((p) => heightfieldY(p.spec, x, z) ?? -Infinity));
+    const before = groundAt();
+    const next = live.at(ix, iz);
+    const ids = new Set(next.map((s) => s.id!));
+    let changed = false;
+    for (const [id, part] of section.parts) {
+      if (ids.has(id) && next.includes(part.spec)) continue;
+      this.removeLive(key, id);
+      changed = true;
+    }
+    for (const spec of next) {
+      if (section.parts.has(spec.id!)) continue;
+      const collider = this.addCollider(spec);
+      if (collider) section.parts.set(spec.id!, { spec, collider });
+      changed = true;
+    }
+    const after = groundAt();
+    // Nur wer auf oder über dem alten Boden war; wer unter einer Decke steht, bleibt.
+    if (after > y && y >= before - LIFT_TOLERANCE && before > -Infinity) {
+      this.state = { ...this.state, pos: [x, after, z], vel: [this.state.vel[0], Math.max(0, this.state.vel[1]), this.state.vel[2]] };
+      this.charBody.setTranslation({ x, y: after + this.centerOffsetY, z }, true);
+    }
+    return changed;
+  }
+
+  private removeLive(key: string, id: string): void {
+    const parts = this.liveSections.get(key)?.parts;
+    const part = parts?.get(id);
+    if (!parts || !part) return;
+    parts.delete(id);
+    this.surfaceByHandle.delete(part.collider.handle);
+    this.wallTagsByHandle.delete(part.collider.handle);
+    this.staticColliderById.delete(id);
+    this.world.removeCollider(part.collider, false);
   }
 
   /** Zahl der geladenen Abschnitte und ihrer Collider (für Tests und Messungen). */
@@ -818,6 +881,7 @@ export class WorldPhysicsSimulation {
     this.zoneKindById.clear();
     this.staticColliderById.clear();
     this.loadedSections.clear();
+    this.liveSections.clear();
     this.sectionColliders.clear();
     this.activeSensors.clear();
   }

@@ -59,6 +59,20 @@ export interface Relief {
   version?: number;
   /** Stand der jüngsten Änderung im Rechteck; damit baut die Bühne nur betroffene Kacheln neu. */
   stand?(x0: number, z0: number, x1: number, z1: number): number;
+  /** Abbaugelände (`../abbau.ts`): Nur in offenen Gebieten weicht `y` vom Grundgelände ab. */
+  abbau?: Abbau;
+}
+
+/** Was Bühne und Physik über offene Abbaugebiete wissen müssen; Kacheln haben 64 m wie das Geländenetz. */
+export interface Abbau {
+  /** Das Gelände ohne Abbau. Bodenarten und Farben unberührter Stellen kommen immer von hier. */
+  grund: Relief;
+  /** Liegt die Kachel in einem offenen Gebiet? */
+  offen(tx: number, tz: number): boolean;
+  /** Ändert sich mit jeder Änderung in der Kachel; 0 außerhalb der Gebiete. */
+  stand(tx: number, tz: number): number;
+  /** Freigelegter oder geschütteter Stoff am nächsten Rasterpunkt, `null` = unberührt. `hart`: gewachsener Fels statt Erde. */
+  stoff(x: number, z: number): { farbe: readonly [number, number, number]; hart: boolean } | null;
 }
 
 /** Sanfte Hügel samt Albtrauf, noch ohne Einzelberge. */

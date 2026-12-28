@@ -15,6 +15,15 @@ export interface HeightField {
 }
 
 /**
+ * Höhenfeld mit Abbaugebieten. `cm` gilt überall (außerhalb der Gebiete das Grundgelände), Bühne und Physik lesen es aber nur in
+ * den Kacheln, die `covers` nennt; ringsum zeigen sie die Welt aus ihrer eigenen, feineren Höhenfunktion.
+ */
+export interface LiveField extends HeightField {
+  /** Kommen die Höhen dieser Kachel aus dem Feld? Gilt, sobald ein Gebiet offen ist, auch wenn dort noch nichts gegraben wurde. */
+  covers(tx: number, tz: number): boolean;
+}
+
+/**
  * Höhe in Metern an beliebiger Stelle, genau auf den Dreiecken des Geländenetzes (Teilung von (i + 1, j) nach (i, j + 1)).
  * Nur fürs Bild und die Figuren, das Ergebnis fließt nie in gespeicherte Zahlen zurück.
  */
