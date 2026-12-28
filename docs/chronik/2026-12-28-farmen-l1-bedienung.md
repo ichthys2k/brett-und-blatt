@@ -1,0 +1,1 @@
+**28.12.2026 – Farmen: Zäune setzen und Felder hacken auf der Probewiese (Refs #2577).** Unter `#/graben` liegen Zaun, Tor und Hacke in der Leiste (`packages/farmen/src/stroke.ts`, `hud.ts`; `apps/web/src/console/graben/FarmMesh.ts`, `useFarm.ts`, `probeHud.ts`): Gehege werden hervorgehoben, offene Zaunenden markiert, Zäune halten die Figur auf. In der offenen Welt noch nicht.

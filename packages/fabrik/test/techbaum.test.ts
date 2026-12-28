@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILDING, BUILDINGS, BUILDING_CHAPTER, CHAPTERS, RECIPES, SOURCES, TECH, TERRAIN_COSTS, TRADE, WARE, WARES, WARE_CHAPTER,
-  applyCommand, createFactory, createSite, defaultRecipe, foldArea, validFold,
+  applyCommand, createFactory, createSite, defaultRecipe, foldArea, inTree, validFold,
 } from '../src';
 import type { BuildingKey, Fold, Recipe, WareKey } from '../src';
 import { FOLD_INPUTS } from '../src/fold';
@@ -18,7 +18,7 @@ const price = (building: number): WareKey[] => {
 };
 const chapterOf = (building: number): number => BUILDING_CHAPTER[BUILDINGS[building]!.key as BuildingKey]!;
 /** Rezepte, die der Techbaum meint: alle außer dem alten Flugblatt ohne Tinte und der Albweide der Stufe 7. */
-const tree = RECIPES.filter((r) => r.building !== BUILDING['hill-pasture'] && !(r.building === BUILDING['print-shop'] && r.inputs.length === 1));
+const tree = RECIPES.filter((r) => inTree(BUILDINGS[r.building]!.key as BuildingKey, r.inputs.length));
 const great = CHAPTERS.flatMap((c) => Object.keys(c.greatWork.bill) as WareKey[]);
 const priced = BUILDINGS.flatMap((b) => price(b.id));
 

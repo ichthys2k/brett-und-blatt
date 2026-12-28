@@ -4,13 +4,15 @@ Teil des Echazwerks im Gelände (Masterplan L1 bis L5, #2577). Felder und Zäune
 
 ## Stand
 
-L1 als reine Logik in `packages/farmen`, noch nirgends angeschlossen.
+L1: Logik in `packages/farmen`, Bedienung auf der unverlinkten Probewiese `#/graben` ([`graben.md`](graben.md)). In der offenen Welt noch nicht.
 
 | Datei | Inhalt |
 |---|---|
 | `src/cells.ts` | Zaun, Tor und Acker je 1-m-Baufeld setzen und wegnehmen, Ablehnungsgründe, Prüfung gespeicherter Stände |
 | `src/ground.ts` | Höhe, Nässe und Boden eines Baufelds aus dem [Höhenvertrag](gelaende-vertrag.md) |
 | `src/find.ts` | Gehege, Felder und offene Zaunenden erkennen, Platz für Tiere |
+| `src/stroke.ts`, `src/hud.ts` | Handgriff, Meldungen und Werkzeuge in der Leiste |
+| `apps/web/src/console/graben/FarmMesh.ts`, `useFarm.ts` | Bild und Ablage der Probe |
 
 ## Regeln
 
@@ -22,8 +24,12 @@ L1 als reine Logik in `packages/farmen`, noch nirgends angeschlossen.
 
 Alle Zahlen sind Startwerte und nicht mit Kindern erprobt.
 
+## Bedienung (Probewiese)
+
+Zaun, Tor und Hacke liegen auf Platz 7 bis 9 neben den Stoffen (Ziffer, LB/RB, Antippen). Haupthandlung (Linksklick, F, RT, Daumenknopf, ruhender Finger) setzt, die zweite (Rechtsklick, R, LT) nimmt weg; gehalten und weitergegangen entsteht eine Reihe. Zäune halten die Figur auf, durch das Tor geht man. Rote Klötze zeigen offene Zaunenden, fertige Gehege werden hellgrün, eine Zeile nennt Platz und Ackerfläche. Die Probe sichert unter `brett-und-blatt:graben-farm` und berührt keinen Werkort.
+
 ## Offen
 
-- Bedienung in der Welt (nach D1): setzen, Zaunbild mit Verbindungen (schräg mit Querbalken), Hinweis auf offene Enden.
+- Einbau in Mutschelbach, sobald das Graben dort drin ist (nach A5).
 - Wer führt, speichert `FarmCells` im Werkort (B5/B6); Zaunstücke aus Holz als Kosten erst mit D2/D3.
 - L2: Farmen als Quellen im Rechenkern. L3 bis L5: säen und ernten, Tiere, Dung, Wasser, Bienen.
