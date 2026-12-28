@@ -525,6 +525,9 @@ importers:
       '@brett-und-blatt/abbauberg':
         specifier: workspace:*
         version: link:../../packages/abbauberg
+      '@brett-und-blatt/bahn':
+        specifier: workspace:*
+        version: link:../../packages/bahn
       '@brett-und-blatt/brezelbach':
         specifier: workspace:*
         version: link:../../packages/brezelbach
