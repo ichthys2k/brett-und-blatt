@@ -36,7 +36,9 @@
       // Gruppenstand des Aufbauspiels (#2577): nur mit Schalter `aufbau-gruppen` (FREIGABEN), sonst bleibt er leer.
       { "name": "WORK_GROUPS", "class_name": "WorkGroup" },
       // Gemeinsame Abbauberge (#2577): nur mit Schalter `abbauberge` (FREIGABEN), sonst bleibt er leer.
-      { "name": "SHARED_MINES", "class_name": "MineSite" }
+      { "name": "SHARED_MINES", "class_name": "MineSite" },
+      // Freigegebene Welt-Plätze (#1850): nur mit Schalter `welten-teilen` (FREIGABEN), sonst bleibt er leer.
+      { "name": "SHARED_WORLDS", "class_name": "SharedWorld" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -72,7 +74,8 @@
     { "tag": "v19", "new_sqlite_classes": ["WorldVault"] },
     { "tag": "v20", "new_sqlite_classes": ["BuildSite"] },
     { "tag": "v21", "new_sqlite_classes": ["WorkGroup"] },
-    { "tag": "v22", "new_sqlite_classes": ["MineSite"] }
+    { "tag": "v22", "new_sqlite_classes": ["MineSite"] },
+    { "tag": "v23", "new_sqlite_classes": ["SharedWorld"] }
   ],
   // Dauerhafte Protokolle des Workers (Fehler und eigene Meldungen, `console.*`), damit Serverfehler nicht unbemerkt bleiben.
   // Ohne Aufruf-Protokolle: Adressen und Kopfzeilen einzelner Anfragen werden nicht mitgeschrieben. Siehe docs/betreiber.md.
@@ -96,7 +99,7 @@
     // freigegebene Schalter an, alles Übrige aus, bis die Datenschutz-Freigabe da ist. Einschalten nur hier (Namen durch Komma,
     // z. B. "auswertung,fotos", oder "alle") und per Deploy – Variablen aus dem Dashboard überschreibt jeder Deploy. Der lokale
     // Server (`dev`) setzt "alle".
-    "FREIGABEN": "briefkasten-pass,stillarbeit-mikrofon,welten-speichern,stillarbeit-klassentiere,mitleitung,stadtbau,klassenstadt-sprache,freunde-mitteilung"
+    "FREIGABEN": "briefkasten-pass,stillarbeit-mikrofon,welten-speichern,stillarbeit-klassentiere,mitleitung,stadtbau,klassenstadt-sprache,freunde-mitteilung,welten-teilen"
     // Web Push (#242): VAPID_PUBLIC_KEY und VAPID_SUBJECT setzt die CI aus den GitHub-Variablen gleichen Namens, der private
     // Schlüssel VAPID_PRIVATE_KEY ist ein Wrangler-Secret. Fehlt einer, ignoriert der Server Abos. Siehe docs/spiele/web-push.md.
   }

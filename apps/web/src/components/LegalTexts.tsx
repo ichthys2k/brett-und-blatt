@@ -399,6 +399,14 @@ export function PrivacyText() {
         eine Klasse aufgelöst, sind ihre Welten mit gelöscht. Plätze, die 400 Tage lang niemand öffnet oder sichert, löscht der Server von selbst.
         Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (das Sichern und Mitnehmen deiner Welt).
       </p>
+      {/* Geteilte Welten (#1850, Schalter `welten-teilen`) – freigegeben von Cornelius am 28.12.2026. */}
+      <p>
+        <strong>Gemeinsame Welten:</strong> Du kannst eine Klötzchenland-Welt freigeben und andere mit einem Link einladen. Wer den Link annimmt, kann darin
+        bauen, auch wenn du nicht da bist. Dafür speichern wir auf unserem Server die Welt, den Namen, den jede Person selbst gewählt hat, und
+        einen Prüfwert ihres Schlüssels. Die Namen und die Welt sehen nur die Eingeladenen. Wir speichern nicht, wer welchen Block gebaut hat, und es gibt
+        keinen Chat. Nur du lädst ein und kannst jemanden herausnehmen; was gebaut wurde, bleibt. Du kannst jederzeit gehen. Beendest du die Freigabe, wird
+        die gemeinsame Welt gelöscht. Nach 400 Tagen ohne Zugriff löschen wir sie selbst.
+      </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem

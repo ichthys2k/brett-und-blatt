@@ -2,7 +2,7 @@
  * Aufräumen nach dem Ausschalten (docs/betreiber.md, „Daten ausgeschalteter Funktionen löschen“): Schaltet der Betreiber eine
  * freigabepflichtige Funktion aus, bleibt liegen, was sie gespeichert hat. Hier steht, was zu welchem Schalter gehört, und nur das wird
  * gezählt oder gelöscht. Den Betreiber-Schlüssel prüft die Route; ist der Schalter an (auch über die Testliste), geschieht nichts.
- * Bauten der Kinder (`welten-speichern`, `stadtbau`, `aufbau-gruppen`) löscht das Werkzeug bewusst nicht. Ohne Durable Object testbar.
+ * Bauten der Kinder (`welten-speichern`, `stadtbau`, `aufbau-gruppen`, `welten-teilen`) löscht das Werkzeug bewusst nicht. Ohne Durable Object testbar.
  */
 import { clearSeen, isFeature, type ClassState, type Feature, type MailboxState, type PublicRankState, type RankBoardState } from '@brett-und-blatt/online';
 
@@ -30,6 +30,7 @@ export const NO_CLEANUP: Record<Exclude<Feature, Cleanup>, string> = {
   stadtbau: BUILDINGS,
   'aufbau-gruppen': BUILDINGS,
   abbauberge: 'Die Konten enthalten nur Mengen ohne Namen und verfallen 90 Tage nach dem letzten Stich von selbst.',
+  'welten-teilen': BUILDINGS,
   schulzuordnung: 'Die Zuordnung steht bei Klasse und Schule zugleich; sie wird in der App gelöst, damit beide Seiten zusammenpassen.',
   bibliothek: 'Eingereichte Pakete verwaltet der Betreiber einzeln in der Bibliothek.',
   'ki-lehrkraefte': NOTHING_STORED,
