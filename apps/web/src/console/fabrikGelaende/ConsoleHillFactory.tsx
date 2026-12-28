@@ -1,15 +1,15 @@
 /*
  * Fabrik im Gelände (#2577, Etappe D4, erster Teil), unverlinkt unter `#/fabrik-gelaende`: der Rechenkern auf einem echten Kalkhang
  * der Mutschelbacher Landschaft. Weiter unten liegt ein zweiter, kleiner Bauplatz; Linien bringen Waren zwischen den Lagern hin
- * und her. Eine eigene Bühne, noch nicht die offene Welt, und nichts wird gespeichert. Prüf-Parameter:
- * `fabrik=gross` (volle Fabrik), `technik=1` (Bildrate, Zeichenaufrufe, Dreiecke, Rechenzeit).
+ * und her. Eine eigene Bühne, noch nicht die offene Welt; der Stand bleibt auf dem Gerät (`useFactorySave.ts`). Prüf-Parameter:
+ * `fabrik=gross` (volle Fabrik, liest und schreibt nie), `technik=1` (Bildrate, Zeichenaufrufe, Dreiecke, Rechenzeit).
  */
 import { BUILDING, BUILDINGS } from '@brett-und-blatt/fabrik';
 import { KnsEmpty, KnsPage, useInputSource, type PromptItem } from '@brett-und-blatt/ui';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
-import { digPlace, holeSpielWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import type { Welt } from '@brett-und-blatt/world-mutschelbach';
 import { Canvas } from '@react-three/fiber';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { navigate, paths } from '../../lib/router';
@@ -23,8 +23,8 @@ import '../echazwerk/echazwerk.css';
 import { HillStage, type HillGrip } from './HillStage';
 import './hillFactory.css';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
-import { COMMON_WARES, exampleWorks, fullWorks, type Draft, type StoreRef } from './works';
-import { Runner } from './runner';
+import { useFactorySave, type Loaded } from './useFactorySave';
+import { COMMON_WARES, type Draft, type StoreRef } from './works';
 import { VIEW, type AreaScene } from './scene';
 
 const SKY = '#cfe6ee';
@@ -50,27 +50,13 @@ const PROMPTS: readonly PromptItem[] = [
 ];
 const LEVEL_HINT = { pointer: 'Tippe auf den Hang: Dort entsteht ein ebener Platz.', gamepad: 'A ebnet hier einen Platz.', keyboard: 'Enter ebnet hier einen Platz.' } as const;
 
-interface Loaded { welt: Welt; runner: Runner }
-
-function load(full: boolean): Loaded {
-  const welt = holeSpielWelt();
-  const ground = digPlace(welt);
-  return { welt, runner: new Runner(full ? fullWorks(ground) : exampleWorks(ground)) };
-}
-
 export function ConsoleHillFactory() {
   const [full, technical] = useMemo(() => {
     const p = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
     return [p.get('fabrik') === 'gross', p.get('technik') === '1'];
   }, []);
   const [webgl] = useState(() => canUseWebGL());
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  // Erst nach dem ersten Bild, sonst bliebe die Seite leer, solange die Landschaft entsteht.
-  useEffect(() => {
-    if (!webgl) return;
-    const timer = window.setTimeout(() => setLoaded(load(full)), 30);
-    return () => window.clearTimeout(timer);
-  }, [full, webgl]);
+  const { loaded, note } = useFactorySave(webgl, full);
   if (!webgl) {
     return (
       <ConsoleFrame tab={null}>
@@ -83,7 +69,7 @@ export function ConsoleHillFactory() {
   return (
     <ConsoleFrame tab={null} prompts={PROMPTS}>
       <div className="ezw" data-hill={loaded ? 'laeuft' : 'laedt'}>
-        {loaded ? <Factory {...loaded} technical={technical} /> : (
+        {loaded ? <Factory key={loaded.generation} {...loaded} note={note} technical={technical} /> : (
           <div className="ezw-oben">
             <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
             <span className="ezw-schild" role="status">Der Hang wird geladen …</span>
@@ -94,7 +80,7 @@ export function ConsoleHillFactory() {
   );
 }
 
-function Factory({ welt, runner, technical }: Loaded & { technical: boolean }) {
+function Factory({ welt, runner, note, technical }: { welt: Welt; runner: Loaded['runner']; note: string; technical: boolean }) {
   const { works } = runner;
   const dpr = useGrafikDpr();
   const [tool, setTool] = useState<Tool>('schauen');
@@ -134,6 +120,10 @@ function Factory({ welt, runner, technical }: Loaded & { technical: boolean }) {
     next === 'haus' ? { art: 'haus', type, ware: BUILDINGS[type]!.kind === 'store' ? ware : -1 } : next === 'ebnen' ? { art: 'schauen' } : { art: next }
   ), []);
   const choose = useCallback((next: Tool, type = house, ware = sorted) => {
+    if (runner.locked && next !== 'schauen') {
+      bauers[activeRef.current]!.melde(runner.locked);
+      return;
+    }
     // Nach der Wahl geht es auf dem Feld weiter; wer mit Tasten oder Controller „Haus“ wählt, kommt erst in die Häuserliste.
     (document.activeElement as HTMLElement | null)?.blur();
     if (next === 'haus' && tool !== 'haus' && inputSource !== 'pointer') setTimeout(() => document.querySelector<HTMLElement>('.hfa-liste [aria-pressed="true"]')?.focus());
@@ -144,7 +134,7 @@ function Factory({ welt, runner, technical }: Loaded & { technical: boolean }) {
       setSorted(ware);
     }
     for (const b of bauers) b.nimm(handFor(next, type, ware));
-  }, [bauers, house, sorted, tool, inputSource, handFor]);
+  }, [runner, bauers, house, sorted, tool, inputSource, handFor]);
   /** Zum anderen Bauplatz wechseln; Angefangenes bleibt nicht liegen. */
   const enter = useCallback((area: number) => {
     const before = bauers[activeRef.current]!;
@@ -270,7 +260,7 @@ function Factory({ welt, runner, technical }: Loaded & { technical: boolean }) {
       </Canvas>
       <div className="ezw-oben">
         <button type="button" className="ezw-knopf" onClick={() => navigate(paths.menu)}>← Menü</button>
-        <span className="ezw-schild" role="status">{text ?? 'Fabrik im Gelände, eine Probe: Beim Neuladen beginnt sie von vorn.'}</span>
+        <span className="ezw-schild" role="status">{text ?? runner.locked ?? note}</span>
         <span className="ezw-schild hfa-stand" data-testid="hill-stand">
           {hill.area.name} · {stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'} · Kalkstein im Berg: {num(hang.stock)}
         </span>
@@ -297,7 +287,7 @@ function Factory({ welt, runner, technical }: Loaded & { technical: boolean }) {
         )}
         <div className="ezw-reihe ezw-reihe-umbruch" role="group" aria-label="Werkzeuge">
           {TOOLS.map(({ id, label, icon }) => (
-            <button key={id} type="button" className="ezw-knopf ezw-werkzeug" aria-pressed={tool === id} onClick={() => choose(id)}>
+            <button key={id} type="button" className="ezw-knopf ezw-werkzeug" aria-pressed={tool === id} disabled={runner.locked !== null && id !== 'schauen'} onClick={() => choose(id)}>
               <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
               {label}
             </button>

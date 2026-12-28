@@ -3,7 +3,10 @@ import { freezeGround, type Region } from '@brett-und-blatt/gelaende';
 import { createWorksite, loadWorksite, openPit, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
+import type { SaveOutcome } from '../src/lib/worksiteStore';
 import { HANG, TAL, type Ground } from '../src/console/fabrikGelaende/hill';
+import { FactorySaver, SAVE_ID, advanceWorks, locks, openSession, type Trouble } from '../src/console/fabrikGelaende/persist';
+import { Runner } from '../src/console/fabrikGelaende/runner';
 import { restoreWorks, storeWorks } from '../src/console/fabrikGelaende/save';
 import { exampleWorks, type Works } from '../src/console/fabrikGelaende/works';
 
@@ -136,5 +139,97 @@ describe('Spielstand der Fabrik im Gelände', () => {
       expect(JSON.stringify(broken)).toBe(text);
     }
     expect(restoreWorks(createWorksite('mia'), ground, DIG_VERSIONS)).toEqual({ ok: false, reason: 'none' });
+  });
+});
+
+describe('Laden und Sichern der Fabrik im Gelände', () => {
+  const ticks = (seconds: number) => seconds * 20;
+
+  it('holt beim Laden die Zeit seit dem Sichern nach und gräbt das Geförderte ab', () => {
+    const [control, saved] = [running(), running()];
+    const worksite = reloaded(stored(createWorksite(SAVE_ID), saved));
+    const before = control.hills[0]!.site.deposits.get(1)!.mined;
+    control.skip(ticks(90));
+    control.hills[0]!.pitState();
+    const r = restoreWorks(worksite, ground, DIG_VERSIONS, NOW + 90_000);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.works.hills[0]!.site.deposits.get(1)!.mined).toBeGreaterThan(before);
+    same(control, r.works);
+    // Der übergebene Werkort bleibt, wie er war, und eine zurückgestellte Uhr holt nichts nach.
+    same(running(), restored(worksite));
+    const back = restoreWorks(worksite, ground, DIG_VERSIONS, NOW - 90_000);
+    expect(back.ok && factoryFingerprint(back.works.factory)).toEqual(factoryFingerprint(running().factory));
+  });
+
+  it('holt auch 30 Tage in kurzer Zeit nach und lässt sich danach wieder laden', () => {
+    const worksite = stored(createWorksite(SAVE_ID), running());
+    const start = performance.now();
+    const r = restoreWorks(worksite, ground, DIG_VERSIONS, NOW + 40 * 24 * 3600_000);
+    if (!r.ok) throw new Error(r.reason);
+    expect(performance.now() - start).toBeLessThan(5000);
+    same(r.works, restored(reloaded(stored(worksite, r.works))));
+  });
+
+  it('holt eine Pause im Hintergrund nach', () => {
+    const [control, works] = [running(), running()];
+    control.skip(ticks(120));
+    control.hills[0]!.pitState();
+    same(control, advanceWorks(works, ground, NOW, NOW + 120_000)!);
+  });
+
+  it('öffnet leer, gespeichert, fremd und unlesbar richtig', () => {
+    const worksite = stored(createWorksite(SAVE_ID), running());
+    expect(openSession({ ok: true, worksite: null }, true, ground, NOW)).toMatchObject({ stored: false, trouble: null });
+    expect(openSession({ ok: true, worksite }, true, ground, NOW + 90_000)).toMatchObject({ stored: true, trouble: null, awayMs: 90_000 });
+    expect(openSession({ ok: true, worksite }, false, ground, NOW)).toMatchObject({ stored: true, trouble: 'foreign' });
+    for (const reason of ['newer', 'broken', 'blocked'] as const) {
+      expect(openSession({ ok: false, reason }, true, ground, NOW)).toMatchObject({ stored: false, trouble: reason });
+    }
+    expect(openSession({ ok: true, worksite: { ...worksite, pits: [] } }, true, ground, NOW).trouble).toBe('broken');
+    expect(['newer', 'broken', 'foreign', 'blocked', 'full'].map((t) => locks(t as Trouble))).toEqual([true, true, true, false, false]);
+  });
+
+  it('legt vor dem ersten Umbau keinen Stand an', async () => {
+    const writes: Worksite[] = [];
+    const save = async (w: Worksite) => (writes.push(w), 'saved' as const);
+    const saver = new FactorySaver({ save }, createWorksite(SAVE_ID), false, () => undefined);
+    const works = running();
+    await saver.save(works, 0, NOW);
+    expect(writes).toHaveLength(0);
+    await saver.save(works, 1, NOW + 1);
+    // Danach wird auch ohne neuen Umbau weiter gesichert.
+    await saver.save(works, 0, NOW + 2);
+    expect(writes.map((w) => w.plants[0]!.computedUntil)).toEqual([NOW + 1, NOW + 2]);
+  });
+
+  it('ist erst fertig, wenn alle Schreibvorgänge fertig sind, und hört nach einem fremden auf', async () => {
+    const pending: ((outcome: SaveOutcome) => void)[] = [];
+    const seen: (Trouble | null)[] = [];
+    const saver = new FactorySaver({ save: () => new Promise<SaveOutcome>((done) => pending.push(done)) }, createWorksite(SAVE_ID), true, (t) => seen.push(t));
+    const works = running();
+    void saver.save(works, 0, NOW);
+    void saver.save(works, 0, NOW + 1);
+    let done = false;
+    void saver.settled().then(() => (done = true));
+    pending[1]!('saved');
+    await new Promise((r) => setTimeout(r));
+    expect(done).toBe(false);
+    pending[0]!('foreign');
+    await saver.settled();
+    await new Promise((r) => setTimeout(r));
+    expect(done).toBe(true);
+    void saver.save(works, 1, NOW + 2);
+    expect(pending).toHaveLength(2);
+    expect(seen).toEqual([null, 'foreign']);
+  });
+
+  it('baut nicht, solange die Fabrik gesperrt ist', () => {
+    const works = running();
+    const runner = new Runner(works, 'gesperrt');
+    const before = factoryFingerprint(works.factory);
+    expect(runner.build(0, { art: 'haus', type: BUILDING.store, feld: 90 * HANG.side + 46, ware: -1 })).toBe(false);
+    expect(runner.undo()).toBe(false);
+    expect([runner.changes, runner.message?.text]).toEqual([0, 'gesperrt']);
+    expect(factoryFingerprint(works.factory)).toEqual(before);
   });
 });

@@ -2,7 +2,7 @@
  * Die Fabrik im Gelände (#2577, Etappe D4, erster Teil): ein Werkort des Rechenkerns auf einem Stück echter Mutschelbacher Höhen.
  * Ebnet beim Bauen den Boden, hält beides gleich (Gelände in Punkten zu 2 m, Baufelder zu 1 m) und gräbt ab, was Steinbrüche
  * fördern. Rutschen lässt sie nichts: Neben Gebautem bliebe es ohnehin aus (Schutzstreifen), und freies Graben gibt es hier noch nicht.
- * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`; abgelegt wird noch nichts.
+ * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
 import {
   BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, depositTrouble, heightsFrom,
@@ -60,7 +60,7 @@ export const TAL: Area = {
 
 /** Das Vorkommen in Punkten der Baufläche: Hier liegt der Kalk schon frei. */
 const PIT = { a: 20, b: 11, w: 11, h: 9 } as const;
-const PIT_ID = 1;
+export const PIT_ID = 1;
 const LIMESTONE: MaterialId = 4;
 const SOIL: MaterialId = 1;
 /** Oberboden und Lehm über dem Kalk. */
@@ -84,6 +84,8 @@ export interface Ground {
 export interface PitState {
   ground: FrozenGround;
   columns: SiteState['columns'];
+  /** Nur beim Wiederherstellen: so viele Waren sind davon schon abgegraben, falls die Fabrik inzwischen weiter gefördert hat. */
+  mined?: number;
 }
 
 /** Was mit dem Boden geschähe: neue Höhe je Punkt. */
@@ -135,7 +137,7 @@ export class Hill {
       this.ort = new Ort(factory!);
       this.ort.wechsle(area.spec.id);
       // Gesichert wird erst nach `digPit`, also ist alles Geförderte abgegraben.
-      this.dug = (this.site.deposits.get(PIT_ID)?.mined ?? 0) * UNITS_PER_WARE;
+      this.dug = (saved.mined ?? this.site.deposits.get(PIT_ID)?.mined ?? 0) * UNITS_PER_WARE;
       return;
     }
     const site = createSite(area.spec);
