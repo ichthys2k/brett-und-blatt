@@ -4,6 +4,7 @@
  * und nicht, wo ein Baustein, der Golfpark, ein Acker oder der Stausee liegt.
  */
 import { placementBox, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+import { schimmerAn, toene } from './durchschimmern';
 import { FELDFLUR, PARZELLEN } from './feldflur';
 import { bodenFarbe } from './gelaende';
 import { imPark } from './golf/park';
@@ -56,7 +57,7 @@ export function belegteFlaechen(...listen: readonly (readonly KenneyPlacement[])
   };
 }
 
-function freieAnlage(x: number, z: number): boolean {
+export function freieAnlage(x: number, z: number): boolean {
   if (imPark(x, z, 1) || imStausee(x, z, 1)) return false;
   // Rübenhügel: nur der Hügel selbst und sein Tisch, ringsum wächst Gras.
   if (Math.hypot(x - MITTE.x, z - MITTE.z) < FUSS_R + 1 || Math.hypot(x - TISCH.x, z - TISCH.z) < 3) return false;
@@ -98,8 +99,12 @@ export function grasImFeld(relief: Relief, belegung: Belegung, cx: number, cz: n
       if (steil > 0.5) continue;
       const bemalt = relief.boden?.(x, z);
       if ((bemalt ?? bodenAt(seed, x, z, h, steil)) !== 'wiese') continue;
-      const [r, g, blau] = bodenFarbe('wiese', x, z, Boolean(bemalt), h);
-      if (g < r * 1.08 || g < blau * 1.08) continue;
+      const gras = bodenFarbe('wiese', x, z, Boolean(bemalt), h);
+      if (gras[1] < gras[0] * 1.08 || gras[1] < gras[2] * 1.08) continue;
+      // Über einem Lager lichtet sich das Gras und nimmt dessen Ton an.
+      const lager = bemalt ? null : schimmerAn(x, z);
+      if (lager && zufall(i, j, 7) < lager.staerke * 0.7) continue;
+      const [r, g, blau] = lager ? toene(gras, x, z) : gras;
       const hell = 0.9 + zufall(i, j, 3) * 0.28;
       aus.push({ x, y: h, z, drehung: zufall(i, j, 4) * Math.PI * 2, groesse: 0.7 + zufall(i, j, 5) * 0.7, farbe: [Math.min(255, r * hell), Math.min(255, g * hell), Math.min(255, blau * hell)], bluete: zufall(i, j, 6) < BLUETEN });
     }
