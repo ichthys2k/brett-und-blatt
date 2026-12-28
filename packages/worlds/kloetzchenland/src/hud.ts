@@ -1,4 +1,4 @@
-import { DEFAULT_LAYOUTS, type HudLayout, type HudSpec, type ItemDef, type RecipeDef, TERRAIN_CAPTION_HEIGHT } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, minimapAtEdge, type HudLayout, type HudSpec, type ItemDef, type RecipeDef, TERRAIN_CAPTION_HEIGHT } from '@brett-und-blatt/hud/light';
 import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
 import { GEAR_KINDS, STATION_WERKBANK, STATION_WERKBANK_2, STATION_WERKBANK_3, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, gearName, toolName, type GearKey, type GearKind, type ToolKey, type ToolKind, type ToolTier } from './werkzeug';
 
@@ -421,13 +421,13 @@ export const KLOETZCHEN_HUD: HudSpec = {
       }),
     } satisfies HudLayout,
     {
-      // Handy quer: Ortsanzeige und Ziel stehen in der Kopfreihe neben dem Menüknopf, damit unter dem Menü das Ereignisband Platz behält.
+      // Handy quer: Ortsanzeige und Ziel stehen in der Kopfreihe neben dem Menüknopf; darunter am linken Rand die Minikarte,
+      // das Ereignisband rechts daneben.
       form: 'phone-landscape',
-      places: DEFAULT_LAYOUTS['phone-landscape']!.places.flatMap((place) => {
+      places: minimapAtEdge(DEFAULT_LAYOUTS['phone-landscape']!.places).flatMap((place) => {
         if (place.widget === 'world') return [{ ...place, dx: 0.37, dy: 0 }, place];
-        if (place.widget === 'goal') return [{ ...place, dx: 0.22 }, place];
-        // Ausweichplatz der Minikarte neben dem Ereignisband (große Schrift, Blick-Stick).
-        if (place.widget === 'minimap' && place.anchor === 'top-right') return [place, { widget: 'minimap', anchor: 'top', dx: -0.413, dy: 0.21 }];
+        if (place.widget === 'goal') return [{ ...place, dx: 0.2 }, place];
+        if (place.widget === 'feed' && place.anchor === 'top-left') return [{ ...place, dx: 0.27 }, { widget: 'feed', anchor: 'top', dx: -0.445, dy: 0.16 }, place];
         return [place];
       }),
     } satisfies HudLayout,
