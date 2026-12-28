@@ -19,6 +19,7 @@ packages:
   - packages/graben
   - packages/werkort
   - packages/bahn
+  - packages/farmen
   - packages/kenney3d
   - packages/weltbau
   - packages/physik3d

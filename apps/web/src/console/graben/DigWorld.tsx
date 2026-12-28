@@ -1,0 +1,39 @@
+/*
+ * Graben in der offenen Welt, allein und nur über `#/welt/mutschelbach?graben=1` (#2577, D1). Ohne diesen Link ist in der Stadt
+ * nirgends etwas zu graben, und nichts davon geht ins Netz.
+ */
+import { askConfirm } from '@brett-und-blatt/ui';
+import { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
+import { useEffect, useMemo, useState } from 'react';
+import { LOBBY_WORLD_ID } from '../../lib/worlds';
+import { ConsoleWorld } from '../welten/ConsoleWorld';
+import type { DigSource } from './useDigSave';
+import { useDigging } from './useDigging';
+
+/** Eigene Kennung in der Ablage: Bis die Landschaft umgestellt ist, berührt die Probe nie den Werkort eines Passes. */
+const PROBE_ID = 'graben-probe-welt';
+const START = { start: DIG_START, inhalt: null };
+
+function openSource(): DigSource {
+  const welt = holeSpielWelt();
+  return { id: PROBE_ID, world: DIG_VERSIONS, place: digPlace(welt), fresh: () => freshDigSite(welt, PROBE_ID) };
+}
+
+export function DigWorld() {
+  const [source, setSource] = useState<DigSource | null>(null);
+  // Erst nach dem ersten Bild, sonst bliebe der Ladebildschirm aus, solange die Welt entsteht.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSource(openSource()));
+    return () => window.clearTimeout(timer);
+  }, []);
+  const { work, bag, chosen, warning, restart, dug, choose, step } = useDigging(source);
+  const graben = useMemo<DigBinding | undefined>(
+    () => (work && bag ? { work, bag, chosen, warning, onChoose: choose, onStep: step, onDeeds: dug, onRestart: () => void askRestart(restart) } : undefined),
+    [work, bag, chosen, warning, choose, step, dug, restart],
+  );
+  return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={START} graben={graben} />;
+}
+
+async function askRestart(restart: () => void): Promise<void> {
+  if (await askConfirm({ title: 'Neu anfangen?', text: 'Grube und Beutel dieser Probe werden geleert.', action: 'Neu anfangen', danger: true })) restart();
+}

@@ -47,7 +47,7 @@ export interface PlaceOptions {
   touch?: boolean;
   /** Zeilen in den Statusleisten (Standard 1). */
   statusBars?: number;
-  /** Höhe der Zeile unter der Minikarte (`HudSpec.minimapCaption`). Auf dem Handy steht sie ohne eigenen Platz darunter. */
+  /** Höhe der Zeile unter der Minikarte (`HudSpec.minimapCaption`). Auf dem Handy hoch steht sie ohne eigenen Platz darunter. */
   minimapCaption?: number;
   /** Größe und Linkshänder (Standard: mittel, rechts). */
   prefs?: HudPrefs;
@@ -340,6 +340,16 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
   },
 };
 
+/**
+ * Handy quer für die Erkundungswelten: die Minikarte am linken Rand unter dem Menüknopf statt neben dem Fadenkreuz, ist dort
+ * kein Platz (Ortsanzeige), rechts neben der Ortsanzeige. Sie kommt vor dem Ereignisband; die übrigen Plätze bleiben Ausweichplätze.
+ */
+export function minimapAtEdge(places: readonly HudPlacement[]): HudPlacement[] {
+  const edge = [p('minimap', 'top-left', 0, 0.16), p('minimap', 'top', -0.4, 0.16)];
+  const at = places.findIndex((place) => place.widget === 'feed');
+  return at < 0 ? [...places, ...edge] : [...places.slice(0, at), ...edge, ...places.slice(at)];
+}
+
 /** Wirksame Aufstellung einer Form: eigene der Welt, sonst die Grundaufstellung. */
 export function layoutFor(spec: Pick<HudSpec, 'layouts'> | undefined, form: HudForm): HudLayout {
   const own = spec?.layouts?.find((l) => l.form === form);
@@ -427,7 +437,8 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       return { width: Math.min(form === 'tv' ? 420 : 380, Math.round(inner * 0.32)), height: 2 * line + 8, target: 0 };
     }
     case 'goal':
-      return { width: Math.min(phone ? 320 : 560, inner - 2 * (button + GAP)), height: Math.round(text * 1.3 * 2 + 12), target: 0 };
+      // Quer schmaler: so passt das Ziel in die Kopfreihe neben Ortsanzeige und Knopfreihe, statt zur Mitte zu rücken.
+      return { width: Math.min(form === 'phone-landscape' ? 240 : phone ? 320 : 560, inner - 2 * (button + GAP)), height: Math.round(text * 1.3 * 2 + 12), target: 0 };
     case 'status':
       // Quer etwas schmaler, damit die Leisten auf niedriger Bühne zwischen Bewegen-Stick und Befehlskarte passen (G1 #1966).
       return { width: Math.min(form === 'phone-landscape' ? 176 : phone ? 200 : 260, inner), height: Math.round((options.statusBars ?? 1) * (text * 1.3 + 10) + 8), target: 0 };
@@ -444,7 +455,8 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       return { width: 32, height: 32, target: 0 };
     case 'minimap': {
       const size = phone ? 72 : 160;
-      return { width: size, height: size + (phone ? 0 : (options.minimapCaption ?? 0)), target: size };
+      // Quer steht die Minikarte am Rand: die Zeile darunter bekommt Platz, damit nichts darüber liegt.
+      return { width: size, height: size + (form === 'phone-portrait' ? 0 : (options.minimapCaption ?? 0)), target: size };
     }
     case 'touchMove':
     case 'touchLook': {

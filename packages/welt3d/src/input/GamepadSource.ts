@@ -122,6 +122,8 @@ export function pollFirstGamepad(deadzone = DEFAULT_STICK_DEADZONE, layout: Game
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
     return EMPTY_GAMEPAD_READING;
   }
+  // Der Controller-Zeiger der Konsole ist an: Sticks und Tasten gehören ihm (`ui/input/padPointer`).
+  if (typeof document !== 'undefined' && document.documentElement?.hasAttribute('data-pad-zeiger')) return EMPTY_GAMEPAD_READING;
   const pads = navigator.getGamepads();
   if (!pads) return EMPTY_GAMEPAD_READING;
   for (const pad of pads) {
