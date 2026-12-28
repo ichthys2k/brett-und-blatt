@@ -207,7 +207,7 @@ import { PeopleLayer } from './stage/PeopleLayer';
 import { GameSitesLayer, StoryPlacesLayer } from './stage/PlacesLayer';
 import { GroundLayer, TownLayer } from './stage/TerrainLayer';
 import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, remoteSpec, HAENGE_TEILE, URWALD_TEILE, SCHAUER, TISCHE, SPRUNG_MELDEN_MS, WEIT_WEG, KEINE_HINWEISE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
-import { BAG_CONTAINER, DIG_MODE, FOREST_HOTBAR, FOREST_ITEMS, bagBar, deedHint, forestContainer, isGood, nextGoal, slotOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
+import { BAG_CONTAINER, DIG_MODE, FOREST_HOTBAR, FOREST_ITEMS, bagBar, deedHint, forestContainer, forestHotbar, isGood, nextGoal, slotOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelModell } from './stage/types';
 
 export type { AuftragAnbindung, FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte, OrtGeschichte, MutschelbachWorldViewProps } from './stage/types';
@@ -2179,7 +2179,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   );
   const { bag: grabenBeutel, gear: grabenWerkzeug } = graben ?? {};
   const grabenZiel = graben && nextGoal(graben.bag, graben.gear, graben.work.stations, graben.work.now);
-  const grabenLeiste = useMemo(() => resolveHotbar(FOREST_HOTBAR, grabenBeutel && grabenWerkzeug ? { [BAG_CONTAINER]: forestContainer(grabenBeutel, grabenWerkzeug, 'ich') } : {}, FOREST_ITEMS), [grabenBeutel, grabenWerkzeug]);
+  const grabenWahl = graben?.chosen;
+  const grabenLeiste = useMemo(() => resolveHotbar(grabenBeutel && grabenWahl ? forestHotbar(grabenBeutel, grabenWahl) : FOREST_HOTBAR, grabenBeutel && grabenWerkzeug ? { [BAG_CONTAINER]: forestContainer(grabenBeutel, grabenWerkzeug, 'ich') } : {}, FOREST_ITEMS), [grabenBeutel, grabenWerkzeug, grabenWahl]);
   const meldeTaten = useCallback(
     (deeds: readonly Deed[]) => {
       for (const deed of deeds) {

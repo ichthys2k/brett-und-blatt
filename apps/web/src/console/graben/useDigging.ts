@@ -1,6 +1,6 @@
 /** Was beide Graben-Proben teilen: Stand, Beutel, gewählter Stoff, Klänge und der Satz zur Sicherung. */
 import { MATERIALS, type MaterialId } from '@brett-und-blatt/gelaende';
-import { choiceAt, nextChoice, slotOf, type Choice, type Deed, type DigWork } from '@brett-und-blatt/graben';
+import { choiceAt, nextChoice, stepChoice, type Choice, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import type { SoundName } from '@brett-und-blatt/ui';
 import { amountOf, type Bag, type Gear } from '@brett-und-blatt/werkort';
 import { useCallback, useEffect, useState } from 'react';
@@ -89,10 +89,7 @@ export function useDigging(source: DigSource | null): Digging {
     work?.discardWood(wares);
     show();
   }, [work, show]);
-  const choose = useCallback((slot: number) => setChosen((now) => choiceAt(slot, forest) ?? now), [forest]);
-  const step = useCallback((delta: -1 | 1) => {
-    const count = MATERIALS.length + (forest ? 1 : 0);
-    setChosen((now) => choiceAt((slotOf(now) + delta + count) % count, forest)!);
-  }, [forest]);
+  const choose = useCallback((slot: number) => setChosen((now) => (work && choiceAt(slot, forest, work.bag, now)) ?? now), [work, forest]);
+  const step = useCallback((delta: -1 | 1) => setChosen((now) => (work ? stepChoice(now, delta, forest, work.bag) : now)), [work, forest]);
   return { work, bag, gear, make, dropWood, chosen, warning: SAVE_NOTES[state], restart, dug, choose, step };
 }
