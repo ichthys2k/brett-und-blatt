@@ -154,8 +154,8 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
   site.delivered = fill(image.delivered);
   site.produced = fill(image.produced);
   site.consumed = fill(image.consumed);
-  for (const [id, ware, amount, limit, grow, mined, area] of image.deposits ?? []) {
-    if (site.deposits.has(id) || !putDeposit(site, { id, ware, amount, limit, grow, cells: area }, mined)) return null;
+  for (const [id, ware, amount, limit, grow, mined, area, rest] of image.deposits ?? []) {
+    if (site.deposits.has(id) || !putDeposit(site, { id, ware, amount, limit, grow, rest, cells: area }, mined)) return null;
   }
   const cells = new Set<number>();
   const built = new Set<number>();
