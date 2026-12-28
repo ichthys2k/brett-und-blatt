@@ -1,6 +1,6 @@
 /**
  * Der Techbaum fürs Gelände als reine Daten: was der Katalog selbst nicht sagt. Kapitel, Großwerke, Handelsposten, Herkunft
- * der Rohstoffe und die Preise, die von den Stufen abweichen. Noch liest das nichts im Kern, die Regeln dazu baut B3.
+ * der Rohstoffe und die Preise, die von den Stufen abweichen. Der Kern liest davon noch nichts, der Testspieler (`testing/player.ts`) spielt danach.
  * Stand 28.12.2026. Alle Zahlen sind Startwerte für den Testspieler.
  */
 import type { BuildingKey, WareKey } from './catalog';
@@ -29,19 +29,19 @@ export const CHAPTERS: readonly Chapter[] = [
     chapter: 1, name: 'Siedlung', hours: 2,
     greatWork: {
       name: 'Erstes Haus', deliveryShare: 0.5,
-      ratePerMinute: { board: 4, limestone: 4 },
-      bill: { board: 240, limestone: 240 },
+      ratePerMinute: { board: 4, limestone: 1 },
+      bill: { board: 240, limestone: 60 },
       sections: [
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
-        { board: 24, limestone: 24 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
+        { board: 24, limestone: 6 },
       ],
     },
   },
@@ -281,10 +281,57 @@ export const TERRAIN_COSTS: Readonly<Partial<Record<BuildingKey, Goods>>> = {
   'print-shop': { brick: 30, nails: 16, glass: 6 },
 };
 
-/** Handelsposten: je Fernware ein Rezept. Was er dafür nimmt, zu welchem Kurs und wie schnell, ist offen. */
-export const TRADE: { building: BuildingKey; wares: readonly WareKey[]; payment: Goods | null } = {
-  building: 'trading-post', wares: ['quartz-sand', 'copper-ore', 'resin', 'bamboo', 'rubber'], payment: null,
+/**
+ * Handelsposten: je Fernware ein Rezept, also im Kern je Fernware ein Gebäude. Bezahlt wird je gelieferter Ware mit Heimatware,
+ * Durchsatz ist die Zeit des Rezepts. Vor dem ersten Posten einer Ware sammelt man selbst eine Probe, und Karren brauchen die
+ * Brücke. Der Kern kennt die Bezahlung noch nicht, bisher rechnet sie nur der Testspieler.
+ */
+export const TRADE: {
+  building: BuildingKey;
+  wares: readonly WareKey[];
+  payment: Readonly<Partial<Record<WareKey, Goods>>>;
+  sample: { amount: number; minutes: number };
+  crossing: CrossingKey;
+} = {
+  building: 'trading-post', wares: ['quartz-sand', 'copper-ore', 'resin', 'bamboo', 'rubber'],
+  // Startwert: alles kostet eine Mutschel je Stück.
+  payment: {
+    'quartz-sand': { mutschel: 1 }, 'copper-ore': { mutschel: 1 }, resin: { mutschel: 1 }, bamboo: { mutschel: 1 }, rubber: { mutschel: 1 },
+  },
+  sample: { amount: 1, minutes: 15 },
+  crossing: 'bridge',
 };
+
+export type CrossingKey = 'ferry' | 'bridge';
+export interface Crossing { key: CrossingKey; name: string; chapter: number; carries: readonly ('foot' | 'cart' | 'rail')[]; cost: Goods }
+
+/** Über die Flüsse: die Fähre nur zu Fuß, Karren und Bahn brauchen die Brücke (ab Kapitel 5 mit der Wüste). */
+export const CROSSINGS: readonly Crossing[] = [
+  { key: 'ferry', name: 'Fähre', chapter: 1, carries: ['foot'], cost: {} },
+  { key: 'bridge', name: 'Brücke', chapter: 5, carries: ['foot', 'cart', 'rail'], cost: { ashlar: 60, brick: 40, nails: 40 } },
+];
+
+export type ToolKey = 'hand' | 'stone' | 'iron';
+export interface Tool { key: ToolKey; name: string; chapter: number; secondsPerWare: number; cost: Goods }
+
+/** Werkzeugleiter für den Abbau von Hand. 15 Sekunden je Stück sind die 4 Kalkstein je Minute aus dem Modell. */
+export const TOOLS: readonly Tool[] = [
+  { key: 'hand', name: 'bloße Hand', chapter: 1, secondsPerWare: 15, cost: {} },
+  { key: 'stone', name: 'Steinwerkzeug', chapter: 1, secondsPerWare: 10, cost: { wood: 5, limestone: 5 } },
+  { key: 'iron', name: 'Eisenwerkzeug', chapter: 4, secondsPerWare: 6, cost: { tool: 1 } },
+];
+
+/** Was sich von Hand abbauen lässt, mit dem kleinsten Werkzeug dafür. */
+export const HAND_WARES: Readonly<Partial<Record<WareKey, ToolKey>>> = {
+  wood: 'hand', limestone: 'hand', clay: 'hand', 'river-sand': 'hand', 'bog-iron': 'stone',
+};
+
+/**
+ * Gehört das Rezept zum Techbaum? Nicht dazu gehören die Albweide der Stufe 7 und das alte Flugblatt ohne Tinte: Die Druckerei
+ * im Gelände nimmt das Rezept mit Papier und Tinte.
+ */
+export const inTree = (building: BuildingKey, inputs: number): boolean =>
+  building !== 'hill-pasture' && !(building === 'print-shop' && inputs === 1);
 
 export interface Technique { name: string; chapter: number; wares: readonly WareKey[]; requires: readonly string[]; solves: string }
 
@@ -292,6 +339,7 @@ export interface Technique { name: string; chapter: number; wares: readonly Ware
 export const TECH: readonly Technique[] = [
   { name: 'Handarbeit', chapter: 1, wares: [], requires: [], solves: 'Holz, Stein, Lehm selbst holen' },
   { name: 'Werkbank', chapter: 1, wares: ['wood'], requires: ['Handarbeit'], solves: 'erste Teile und Werkzeug' },
+  { name: 'Steinwerkzeug', chapter: 1, wares: ['wood', 'limestone'], requires: ['Werkbank'], solves: 'schneller abbauen, auch Bohnerz' },
   { name: 'Sägewerk', chapter: 1, wares: ['wood'], requires: ['Werkbank'], solves: 'Bretter von selbst' },
   { name: 'Förderband (Holz)', chapter: 1, wares: ['board'], requires: ['Sägewerk'], solves: 'Tragen entfällt' },
   { name: 'Kalkofen', chapter: 2, wares: ['limestone', 'wood'], requires: ['Werkbank'], solves: 'Mörtel für feste Bauten' },
@@ -303,6 +351,7 @@ export const TECH: readonly Technique[] = [
   { name: 'Holzgleis und Karren', chapter: 3, wares: ['board', 'rope'], requires: ['Förderband (Holz)'], solves: 'ferne Stoffe holen' },
   { name: 'Schmelzofen', chapter: 4, wares: ['ashlar', 'brick', 'charcoal'], requires: ['Meiler', 'Kalkofen', 'Holzgleis und Karren'], solves: 'Eisen' },
   { name: 'Bagger', chapter: 4, wares: ['iron', 'wooden-gear', 'rope'], requires: ['Schmelzofen', 'Wasserrad und Graben'], solves: 'große Erdmengen' },
+  { name: 'Brücke', chapter: 5, wares: ['ashlar', 'brick', 'nails'], requires: ['Holzgleis und Karren'], solves: 'Karren über den Fluss' },
   { name: 'Glashütte', chapter: 5, wares: ['ashlar', 'nails'], requires: ['Schmelzofen', 'Holzgleis und Karren'], solves: 'Fenster' },
   { name: 'Stangenkunst', chapter: 5, wares: ['iron', 'board'], requires: ['Wasserrad und Graben', 'Schmelzofen'], solves: 'Kraft den Hang hinauf' },
   { name: 'Buchdruckerei', chapter: 6, wares: ['brick', 'glass', 'nails'], requires: ['Glashütte'], solves: 'Baupläne und Falten' },

@@ -3,9 +3,10 @@
  * SQLite-Speicher jedes Objekts 30 Tage Verlauf vor; ein „Lesezeichen“ steht für einen Zeitpunkt darin. Es entsteht keine zweite Kopie:
  * Das Objekt selbst springt zurück, alles danach Geschriebene ist weg, bis man mit dem Lesezeichen davor wieder vorspult.
  */
+import { GROUP_ID } from '@brett-und-blatt/werkort/group';
 import { BACKUP_ID_PATTERN, WORLD_BOX_ID_PATTERN, logCode, parseClassCode, parseOrgCode } from '@brett-und-blatt/online';
 
-export const REWIND_KINDS = ['klasse', 'org', 'sicherung', 'welt', 'baustelle'] as const;
+export const REWIND_KINDS = ['klasse', 'org', 'sicherung', 'welt', 'baustelle', 'gruppe'] as const;
 export type RewindKind = (typeof REWIND_KINDS)[number];
 
 /** So weit reicht der Verlauf von Cloudflare zurück. */
@@ -26,6 +27,8 @@ export function rewindTarget(kind: RewindKind, raw: string): string | null {
       return WORLD_BOX_ID_PATTERN.test(raw) ? raw : null;
     case 'baustelle':
       return raw === BUILD_SITE_ID ? raw : null;
+    case 'gruppe':
+      return GROUP_ID.test(raw) ? raw : null;
   }
 }
 

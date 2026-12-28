@@ -6,7 +6,8 @@
   "license": "AGPL-3.0-or-later",
   "description": "Stand eines Werkorts im Gelände: Gruben, Fabrik und Beutel als speicherbare Einträge, dazu die Übernahme alter Echazwerk-Stände (reine Logik)",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./group": "./src/group.ts"
   },
   "dependencies": {
     "@brett-und-blatt/fabrik": "workspace:*",

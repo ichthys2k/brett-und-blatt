@@ -3,8 +3,9 @@
  * Stelle, an der später auch die offene Welt gräbt: nach den Eingaben, vor der Bewegung der Figur.
  */
 import type { FigureSpec } from '@brett-und-blatt/engine';
+import { findFarms, stroke, type FarmCells, type FarmGround, type Piece, type StrokeRefusal } from '@brett-und-blatt/farmen';
 import { heightAt, type MaterialId } from '@brett-und-blatt/gelaende';
-import { DIG_HUD, DigPointer, hitGround, inReach, spotAhead, withinReach, type Deed, type DigWork, type Spot } from '@brett-und-blatt/graben';
+import { DigPointer, hitGround, inReach, spotAhead, withinReach, type Deed, type DigWork, type Spot } from '@brett-und-blatt/graben';
 import { TouchCluster, type HudPlacement } from '@brett-und-blatt/hud';
 import type { ActionDef } from '@brett-und-blatt/hud/light';
 import { AvatarRig3D, WorldInputManager, WorldTouchControls, prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
@@ -15,13 +16,21 @@ import { Sonne } from '@brett-und-blatt/welt3d/sonne';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { DoubleSide, Vector3, type Mesh, type MeshBasicMaterial, type PerspectiveCamera } from 'three';
+import { FarmMesh, farmGeometry } from './FarmMesh';
 import { GroundMesh } from './GroundMesh';
 import { START, TILES_OUT, walk } from './meadow';
+import { HOF_HUD, PROBE_HUD } from './probeHud';
+import { FARM_AREA } from './useFarm';
 
 export interface DigStageProps {
   work: DigWork;
   figure: FigureSpec;
   chosen: MaterialId;
+  /** Gewähltes Hofwerkzeug; `null` = graben und schütten. */
+  piece: Piece | null;
+  farm: { current: FarmCells };
+  onFarm: (cells: FarmCells) => void;
+  onRefusal: (refusal: StrokeRefusal | 'far') => void;
   /** Ein Fenster oder Menü liegt über der Welt. */
   paused: boolean;
   touch: boolean;
@@ -38,10 +47,14 @@ const RUN = 7;
 const RAY_M = 60;
 const SKY = '#bfe0ee';
 const SUN = [0.55, 0.75, 0.35] as const;
-const THUMBS = DIG_HUD.modes[0]!.touchActions!.map((id) => DIG_HUD.actions.find((a) => a.id === id)!);
+const thumbs = (hud: typeof PROBE_HUD) => hud.modes[0]!.touchActions.map((id) => hud.actions.find((a) => a.id === id)!);
+/** Der Wasserspiegel liegt weit unter der Probewiese. */
+const DRY_CM = -5000;
 const SHOVEL = { kind: 'schaufel', headColor: '#aeb4bb' } as const;
+const HOE = { kind: 'spitzhacke', headColor: '#aeb4bb' } as const;
+const HAMMER = { kind: 'schlaegel', headColor: '#8a8f96' } as const;
 
-function Scene({ manager, pointer, work, figure, chosen, paused, onDeeds, colorOf, zoom }: DigStageProps & {
+function Scene({ manager, pointer, work, figure, chosen, piece, farm, onFarm, onRefusal, paused, onDeeds, colorOf, zoom }: DigStageProps & {
   manager: WorldInputManager;
   pointer: DigPointer;
   zoom: { current: number };
@@ -55,6 +68,16 @@ function Scene({ manager, pointer, work, figure, chosen, paused, onDeeds, colorO
   const ring = useRef<Mesh>(null);
   const ray = useMemo(() => new Vector3(), []);
   const swingUntil = useRef(0);
+  const hof = useMemo(() => new FarmMesh(), []);
+  const farmGround: FarmGround = useMemo(() => ({ field: work, waterCm: DRY_CM }), [work]);
+  /** Stand, aus dem das Netz gebaut ist. */
+  const drawn = useRef<{ cells: FarmCells; changes: number; work: DigWork } | null>(null);
+  /** Beim laufenden Drücken schon gemeldet. */
+  const told = useRef(false);
+  useEffect(() => () => {
+    hof.dispose();
+    drawn.current = null;
+  }, [hof]);
 
   useEffect(() => {
     ground.use(work);
@@ -93,7 +116,26 @@ function Scene({ manager, pointer, work, figure, chosen, paused, onDeeds, colorO
     const digs = !paused && (held?.kind === 'dig' || sample.edge.primaryHeld);
     const dumps = !paused && !digs && (held?.kind === 'dump' || sample.edge.secondaryHeld);
 
-    const deeds = work.step(delta, { dig: digs, dump: dumps ? chosen : null, aim, feet });
+    const deeds = work.step(delta, { dig: digs && !piece, dump: dumps && !piece ? chosen : null, aim, feet });
+    if (!(digs || dumps)) told.current = false;
+    else if (piece && aim) {
+      const done = inReach(feet, aim)
+        ? stroke({ cells: farm.current, area: FARM_AREA, ground: farmGround, piece, take: dumps, aim, feet })
+        : { cells: farm.current, refusal: 'far' as const };
+      if (done.refusal && !told.current) {
+        told.current = true;
+        onRefusal(done.refusal);
+      }
+      if (done.cells !== farm.current) {
+        swingUntil.current = now + 320;
+        onFarm(done.cells);
+      }
+    }
+    const last = drawn.current;
+    if (!last || last.cells !== farm.current || last.changes !== work.changes || last.work !== work) {
+      drawn.current = { cells: farm.current, changes: work.changes, work };
+      hof.show(farmGeometry(farm.current, findFarms(farm.current, FARM_AREA, farmGround), work));
+    }
     for (const deed of deeds) {
       if (deed.kind !== 'dug' && deed.kind !== 'dumped') continue;
       const at = [deed.i * 2, work.cm(deed.i, deed.j) / 100 + 0.15, deed.j * 2] as const;
@@ -107,7 +149,7 @@ function Scene({ manager, pointer, work, figure, chosen, paused, onDeeds, colorO
     const speed = (sample.input.sprintHeld ? RUN : WALK) / Math.max(1, Math.hypot(mx, mz));
     const vx = (mx * Math.cos(s.yaw) - mz * Math.sin(s.yaw)) * speed;
     const vz = (-mx * Math.sin(s.yaw) - mz * Math.cos(s.yaw)) * speed;
-    const next = walk(s, work, vx, vz, !paused && sample.input.jumpHeld, dt);
+    const next = walk(s, work, vx, vz, !paused && sample.input.jumpHeld, dt, (x, z) => farm.current[`${x},${z}`] === 'fence');
     const p = pose.current;
     p.vel = [(next.x - s.x) / Math.max(dt, 0.001), next.vy, (next.z - s.z) / Math.max(dt, 0.001)];
     p.pos = [next.x, next.y, next.z];
@@ -140,7 +182,8 @@ function Scene({ manager, pointer, work, figure, chosen, paused, onDeeds, colorO
   return (
     <>
       <primitive object={ground.root} />
-      <AvatarRig3D spec={figure} poseRef={pose} heldTool={SHOVEL} />
+      <primitive object={hof.root} />
+      <AvatarRig3D spec={figure} poseRef={pose} heldTool={piece === 'field' ? HOE : piece ? HAMMER : SHOVEL} />
       <EffektSchicht vorrat={effects} />
       <mesh ref={ring} name="ziel" rotation-x={-Math.PI / 2} renderOrder={2}>
         <ringGeometry args={[0.8, 1, 32]} />
@@ -192,7 +235,7 @@ export default function DigStage(props: DigStageProps) {
           mirrored={placement.mirrored}
           swipeLook
           swipeHold
-          cluster={<TouchCluster actions={THUMBS} onPress={press} mirrored={placement.mirrored} factor={placement.factor} />}
+          cluster={<TouchCluster actions={thumbs(props.piece ? HOF_HUD : PROBE_HUD)} onPress={press} mirrored={placement.mirrored} factor={placement.factor} />}
         />
       )}
     </div>
