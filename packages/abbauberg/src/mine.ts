@@ -2,9 +2,9 @@
  * Ein Abbauberg, wie ihn der Server führt: Boden, Konten und Nachwachsen. Ohne Bindung an einen Anbieter; wer ihn hält, reicht die
  * Uhr herein und legt ab, was `entries` und die Konten liefern. Boden und Konten müssen dabei in einem Vorgang geschrieben werden.
  */
-import { DigSite, TILE_CELLS, editable, newStamp, regionIndex, type Column, type FrozenGround, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
+import { DigSite, TILE_CELLS, columnTop, editable, newStamp, regionIndex, type Column, type FrozenGround, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
 import { addTally, loadPit, pitEntries, type Pit, type SavedWorksite, type Tally } from '@brett-und-blatt/werkort';
-import { HILL, MINE_UNITS, MINE_VERSION, freezeMine, mineRegion, mineStrata, type MineSpec } from './hill';
+import { MINE_VERSION, freezeMine, mineDepths, mineRegion, mineStrata, type MineSpec } from './hill';
 
 /** Grabkraft je Stich des besten Werkzeugs (Eisen). Mehr nimmt der Server nicht an; wer weniger hat, schickt weniger. */
 export const MINE_MAX_POWER = 40;
@@ -73,10 +73,16 @@ export class SharedMine {
   private site!: DigSite;
   /** Säulen beim letzten `changes`. */
   private told = new Map<number, Column>();
+  /** Je Punkt, wie viel sich dort abtragen lässt. */
+  private readonly depths: Int16Array;
+  /** Einheiten des unberührten Bergs. */
+  readonly full: number;
   private readonly budgets = new Map<string, { left: number; at: number }>();
 
   private constructor(private readonly spec: MineSpec, private pit: Pit, private head: Head) {
     this.region = pit.region;
+    this.depths = mineDepths(spec, pit.ground);
+    this.full = this.depths.reduce((sum, d) => sum + d, 0);
     this.open(pit);
     this.told = new Map(pit.columns);
   }
@@ -128,9 +134,9 @@ export class SharedMine {
     return this.site.waiting;
   }
 
-  /** Einheiten, die vom Hügel noch da sind. */
+  /** Einheiten, die noch da sind. Was nur verrutscht ist, zählt weiter mit, auch neben dem Umriss. */
   get left(): number {
-    return this.pit.ground.cm.reduce((sum, _, index) => sum + Math.max(0, this.top(index) - this.floor(index)), 0);
+    return this.site.state().columns.reduce((sum, [index, column]) => sum + columnTop(column) - this.pit.ground.cm[index]!, this.full);
   }
 
   rows(): ColumnRow[] {
@@ -164,7 +170,7 @@ export class SharedMine {
       this.changed();
       changed = true;
     }
-    if (this.head.growing === null && this.left * EMPTY_SHARE <= MINE_UNITS) {
+    if (this.head.growing === null && this.left * EMPTY_SHARE <= this.full) {
       this.head = { growing: now, grown: 0 };
       changed = true;
     }
@@ -204,7 +210,7 @@ export class SharedMine {
     const done = steps === GROW_STEPS;
     this.head = done ? { growing: null, grown: 0 } : { ...this.head, grown: steps };
     this.reopen(done ? [] : this.site.state().columns.flatMap(([index, column]): [number, Column][] => {
-      const target = this.floor(index) + Math.floor((HILL[index]! * steps) / GROW_STEPS);
+      const target = this.floor(index) + Math.floor((this.depths[index]! * steps) / GROW_STEPS);
       return [[index, this.top(index) < target ? { firm: target, loose: [] } : column]];
     }));
   }
@@ -227,9 +233,9 @@ export class SharedMine {
     return this.site.cm(this.region.tx * TILE_CELLS + (index % width), this.region.tz * TILE_CELLS + Math.floor(index / width));
   }
 
-  /** Grundgelände unter dem Hügel. */
+  /** Tiefer wird hier nicht gegraben. */
   private floor(index: number): number {
-    return this.pit.ground.cm[index]! - HILL[index]!;
+    return this.pit.ground.cm[index]! - this.depths[index]!;
   }
 
   /** Tempogrenze je Schlüssel. Nur im Speicher: Nach einer Pause ist sie ohnehin wieder voll. */

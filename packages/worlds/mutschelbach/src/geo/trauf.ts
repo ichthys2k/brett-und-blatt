@@ -7,6 +7,7 @@ import { albwegDistance } from './ferne';
 import { BERGE, traufZ } from './heimat';
 import { albAbstandAusKarte } from './hochflaeche';
 import { NEUE_LANDSCHAFT } from './landschaft';
+import { suedAbstand, suedKante } from './suedkante';
 
 /** Höhe der Hochfläche. */
 export const TRAUF_H = 90;
@@ -75,6 +76,9 @@ export const ALB_STEIGEN: readonly (readonly [x: number, z: number])[] = [
   [775, -37],
   [610, 363],
   [455, 709],
+  // Von der Savanne hinauf, westlich und östlich vom Albweg.
+  [-560, Math.round(suedKante(-560))],
+  [420, Math.round(suedKante(420))],
 ];
 
 /** Lage der Kante (z) bei `x`: von `vonZ` nach Süden die erste Stelle, an der die Hochfläche beginnt. */
@@ -87,13 +91,19 @@ export function kanteAb(x: number, vonZ: number): number {
 /** Abstand hinter der Traufkante (negativ: davor, im Vorland), in beiden Landschaften. */
 export function kantenAbstand(x: number, z: number): number {
   if (!NEUE_LANDSCHAFT) return z - traufKante(x);
-  return Math.min(albAbstandAusKarte(x, z), ALB_OSTRAND - Math.hypot(x, z) + 560 * smooth(200, 1200, z));
+  // Im Südwesten reicht die Hochfläche weiter nach Westen als die Karte, bis an die Hochalb.
+  // Und hinter dem Schlösschen Lichtenstein bleibt keine Mulde zurück.
+  const karte = albAbstandAusKarte(x, z) + (x < -600 ? 127 * smooth(1180, 1300, z) : 0) + 70 * smooth(1075, 1125, z) * smooth(20, 80, x) * (1 - smooth(480, 560, x));
+  return Math.min(karte, ALB_OSTRAND - Math.hypot(x, z) + 560 * smooth(200, 1200, z), suedAbstand(x, z));
 }
+
+/** So viel weiter westlich endet die neue Alb im Süden. */
+const westlicher = (z: number): number => 130 * smooth(1180, 1300, z);
 
 /** Wie weit bei `(x, z)` die neue Alb gilt; im Westen und am Schlösschen Lichtenstein bleibt das Gelände, wie es ist. */
 export function albGilt(x: number, z: number): number {
   const schloss = Math.hypot(Math.max(150 - x, 0, x - 375), Math.max(930 - z, 0, z - 1090));
-  return smooth(-800, -690, x) * smooth(0, 70, schloss);
+  return smooth(-800, -690, x + westlicher(z)) * smooth(0, 70, schloss);
 }
 
 /** Wie sehr hier eine Steige statt der Wand hinaufführt. */
@@ -110,7 +120,7 @@ export function albProfil(x: number, z: number, d: number): number {
   const w = d < 72 ? albSteige(x, z) : 0;
   const rampe = hoch * Math.min(1, (d + ALB_FUSS) / (ALB_FUSS + 72));
   // Nach Osten läuft die Hochfläche ohne Wand aus.
-  const ost = smooth(1060, 1120, Math.hypot(x, z));
+  const ost = smooth(1060, 1120, Math.hypot(x, z)) * (1 - smooth(1300, 1420, z));
   const weich = Math.max(w, ost);
   return hoch * albWand(d) * (1 - weich) + rampe * weich;
 }
@@ -123,7 +133,7 @@ function albWand(d: number): number {
 
 /** Gehört `(x, z)` zur Alb (Stufe oder Einzelberg davor)? Dort gelten ihre Farben. */
 export function inDerAlb(x: number, z: number): boolean {
-  if (NEUE_LANDSCHAFT && x > -745) return z < 1420 && (kantenAbstand(x, z) > -ALB_FUSS || Math.hypot(x - BERGE[0].x, z - BERGE[0].z) < BERGE[0].r);
+  if (NEUE_LANDSCHAFT && x > -745 - westlicher(z)) return kantenAbstand(x, z) > -ALB_FUSS || Math.hypot(x - BERGE[0].x, z - BERGE[0].z) < BERGE[0].r;
   if (Math.abs(x) > 1100 || z > 1420) return false;
   return z > traufKante(x) - 160 || BERGE.some((b) => Math.hypot(x - b.x, z - b.z) < b.r);
 }

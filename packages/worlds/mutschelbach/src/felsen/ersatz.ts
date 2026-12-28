@@ -1,17 +1,23 @@
 /*
  * Ersetzt beim Zeichnen die Kenney-Felsen der Welt durch die Felsen aus `form.ts`, mit dem Gestein der Landschaft:
  * Weißer Jura an der Alb, Sandstein in der Wüste, Granit in der Savanne, Karst in den Bambusbergen, moosiger Fels im
- * Regenwald. Nur das Aussehen ändert sich: Der neue Fels füllt genau den Kasten des alten, Kollision und gespeicherte
+ * Regenwald, in der neuen Landschaft Eisenstein auf der Hochalb. Nur das Aussehen ändert sich: Der neue Fels füllt genau den Kasten des alten, Kollision und gespeicherte
  * Bauten bleiben unberührt. Von Spielenden gesetzte Teile (`from: 'bau'`) behalten ihr Modell. Rein, ohne three.
  */
 import { hasKenneyModel, kenneyModelBox, kenneyScale, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { ALLE_BIOME, landschaftWelt } from '../biome/index';
 import { aufAlbtrauf } from '../albtrauf';
+import { HOCHALB_FELS, inHochalb } from '../gebirge';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
+import { seedNumber } from '../rng';
+import { WELT_SEED } from '../spec';
 import type { FelsForm } from './form';
 
 export const FELS_KIT = 'felsen';
 
-export type Gestein = 'alb' | 'sandstein' | 'granit' | 'karst' | 'moosfels' | 'kalk';
+const SEED = seedNumber(WELT_SEED);
+
+export type Gestein = 'alb' | 'sandstein' | 'granit' | 'karst' | 'moosfels' | 'kalk' | 'eisenstein';
 
 /** Grundfarbe und Moos je Gestein. */
 export const GESTEINE: Readonly<Record<Gestein, { farbe: readonly [number, number, number]; moos: number }>> = {
@@ -22,11 +28,13 @@ export const GESTEINE: Readonly<Record<Gestein, { farbe: readonly [number, numbe
   karst: { farbe: [142, 148, 138], moos: 0.75 },
   moosfels: { farbe: [108, 110, 98], moos: 0.95 },
   kalk: { farbe: [170, 162, 146], moos: 0.45 },
+  eisenstein: { farbe: HOCHALB_FELS, moos: 0.12 },
 };
 
 const JE_LAND: Readonly<Record<string, Gestein>> = { achalm: 'alb', albpass: 'alb', savanne: 'granit', bambusberge: 'karst', regenwald: 'moosfels', wueste: 'sandstein' };
 
 export function gesteinAn(x: number, z: number): Gestein {
+  if (NEUE_LANDSCHAFT && inHochalb(SEED, x, z)) return 'eisenstein';
   if (aufAlbtrauf(x, z) || (x > 200 && x < 420 && z > 960 && z < 1100)) return 'alb';
   for (const b of ALLE_BIOME) {
     const g = landschaftWelt(b).gebiet;

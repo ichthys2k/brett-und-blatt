@@ -15,8 +15,8 @@ import { Ort } from '../echazwerk/ort';
 import type { Bau } from '../echazwerk/protokoll';
 import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from '../echazwerk/zug';
 
-/** Kalkhang über dem Echaztal, 2 × 2 Kacheln, ohne Wege und Häuser: 75 bis 90 m hoch, höchstens 44 cm Steigung je Meter. */
-export const REGION: Region = { id: 'fabrik-gelaende', layer: 'group', owner: 'probe', tx: 8, tz: 18, tw: 2, th: 2 };
+/** Kalkhang auf der Alb, 2 × 2 Kacheln, ohne Wege und Häuser: 76 bis 99 m hoch, höchstens 41 cm Höhe je 2 m. Der frühere Hang ist in der neuen Landschaft Hochfläche. */
+export const REGION: Region = { id: 'fabrik-gelaende', layer: 'group', owner: 'probe', tx: 11, tz: 15, tw: 2, th: 2 };
 /** Erster Geländepunkt der Baufläche. Die äußersten Punkte des Gebiets sind fest, darum bleibt ringsum ein Streifen frei. */
 export const ORIGIN = { i: REGION.tx * TILE_CELLS + 2, j: REGION.tz * TILE_CELLS + 2 } as const;
 export const SIDE = 120;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { istPowerVr } from '../src/grafik/schatten';
-import { ANLAUF_S, FENSTER_S, dprFuer, liesWahl, naechsteWahl, neuerRegler, zaehleBild, zielFuer, type Regler } from '../src/grafik/stufen';
+import { ANLAUF_S, FENSTER_S, dprFuer, istSparGeraet, liesWahl, naechsteWahl, naechsterTakt, neuerRegler, taktFuer, zaehleBild, zielFuer, type Regler } from '../src/grafik/stufen';
 
 const rechner = zielFuer({ handy: false, schwach: false });
 const handy = zielFuer({ handy: true, schwach: false });
@@ -31,9 +31,50 @@ describe('Grafikstufen', () => {
     expect(r.stufe).toBe(rechner.max);
   });
 
-  it('hält am Handy 30 Bilder, ohne umzuschalten', () => {
+  it('behält am Handy bei 32 Bildern die Stufe und begrenzt einmal auf 30', () => {
     const r = neuerRegler(handy);
-    expect(lauf(r, handy, 120, 32)).toBe(0);
+    expect(lauf(r, handy, 120, 32)).toBe(1);
+    expect(r.stufe).toBe(handy.start);
+    expect(taktFuer('auto', { handy: true, schwach: false }, handy, r.gedrosselt)).toBe(30);
+  });
+
+  it('lässt flüssige Handys und den Rechner ohne Grenze', () => {
+    const r = neuerRegler(handy);
+    lauf(r, handy, 120, 60);
+    expect(r.gedrosselt).toBe(false);
+    const p = neuerRegler(rechner);
+    lauf(p, rechner, 120, 30);
+    expect(p.gedrosselt).toBe(false);
+  });
+
+  it('hält ein Fire-Tablet bei 30 Bildern und niedriger Stufe, auch nach gemerkter hoher', () => {
+    const silk = 'Mozilla/5.0 (Linux; Android 11; KFTRWI) AppleWebKit/537.36 (KHTML, like Gecko) Silk/128.3 like Chrome/128.0 Safari/537.36';
+    expect(istSparGeraet(silk, undefined)).toBe(true);
+    expect(istSparGeraet('Mozilla/5.0 (Linux; Android 16; Pixel 10 Pro XL)', 8)).toBe(false);
+    expect(istSparGeraet('Mozilla/5.0 (iPhone)', undefined)).toBe(false);
+    const geraet = { handy: true, schwach: true, sparen: true };
+    const ziel = zielFuer(geraet);
+    const r = neuerRegler(ziel, 3);
+    lauf(r, ziel, 120, 60);
+    expect(r.stufe).toBe(1);
+    expect(taktFuer('auto', geraet, ziel, false)).toBe(30);
+    expect(taktFuer('voll', geraet, ziel, false)).toBe(0);
+    expect(taktFuer('sparsam', { handy: false, schwach: true }, rechner, false)).toBe(0);
+  });
+
+  it('gibt Bilder gleichmäßig im Takt frei', () => {
+    for (const hz of [60, 90, 120]) {
+      let faellig = 0;
+      let bilder = 0;
+      for (let i = 0; i < hz * 10; i += 1) {
+        const naechste = naechsterTakt(faellig, 1000 + (i * 1000) / hz, 30);
+        if (naechste === null) continue;
+        faellig = naechste;
+        bilder += 1;
+      }
+      expect(bilder).toBeGreaterThanOrEqual(298);
+      expect(bilder).toBeLessThanOrEqual(302);
+    }
   });
 
   it('geht bei Ruckeln zurück, aber nicht im Anlauf, und danach nicht wieder hinauf', () => {

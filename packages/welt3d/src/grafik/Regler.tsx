@@ -1,13 +1,13 @@
 /*
- * Gehört in jeden Welt-`<Canvas>`: misst die Bildrate für „Automatisch“, schärft die Texturen passend zur Stufe und zeigt
- * auf Wunsch Bilder je Sekunde an.
+ * Gehört in jeden Welt-`<Canvas>`: misst die Bildrate für „Automatisch“, begrenzt sie auf sparsamen Geräten, schärft die
+ * Texturen passend zur Stufe und zeigt auf Wunsch Bilder je Sekunde an.
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { LinearMipmapLinearFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, NearestMipmapNearestFilter, Texture, type Material, type Mesh, type MinificationTextureFilter } from 'three';
 import { setzeBodenWeite } from '@brett-und-blatt/kenney3d';
 import { ZIEL, darfSelbstSchalten, meldeStufe, regler, useGrafik } from './store';
-import { STUFEN, zaehleBild } from './stufen';
+import { STUFEN, naechsterTakt, zaehleBild } from './stufen';
 
 const MIT_MIPMAPS = new Set<MinificationTextureFilter>([LinearMipmapLinearFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, NearestMipmapNearestFilter]);
 /** So oft werden neu geladene Texturen nachgezogen. */
@@ -23,7 +23,10 @@ function texturenVon(material: Material): Texture[] {
 export function GrafikRegler() {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
-  const { wahl, stufe, anzeige } = useGrafik();
+  const clock = useThree((s) => s.clock);
+  const invalidate = useThree((s) => s.invalidate);
+  const setFrameloop = useThree((s) => s.setFrameloop);
+  const { wahl, stufe, takt, anzeige } = useGrafik();
   const schaerfenIn = useRef(0);
   const zaehler = useRef({ zeit: 0, bilder: 0 });
   const feld = useRef<HTMLDivElement | null>(null);
@@ -32,6 +35,33 @@ export function GrafikRegler() {
     setzeBodenWeite(STUFEN[stufe]!.weite);
     schaerfenIn.current = 0;
   }, [stufe]);
+
+  // Begrenzte Bildrate: r3f zeichnet nur noch auf Zuruf, und den gibt es im gewünschten Takt.
+  useEffect(() => {
+    if (!takt) return;
+    const schalte = (art: 'always' | 'demand') => {
+      // r3f stellt beim Umschalten die Uhr auf null; Bewegungen, die an ihr hängen, sollen nicht springen.
+      const zeit = clock.elapsedTime;
+      setFrameloop(art);
+      clock.elapsedTime = zeit;
+      invalidate();
+    };
+    schalte('demand');
+    let bild = 0;
+    let faellig = 0;
+    const lauf = (jetzt: number) => {
+      bild = requestAnimationFrame(lauf);
+      const naechste = naechsterTakt(faellig, jetzt, takt);
+      if (naechste === null) return;
+      faellig = naechste;
+      invalidate();
+    };
+    bild = requestAnimationFrame(lauf);
+    return () => {
+      cancelAnimationFrame(bild);
+      schalte('always');
+    };
+  }, [takt, clock, invalidate, setFrameloop]);
 
   useEffect(() => {
     if (!anzeige) return;
@@ -55,7 +85,7 @@ export function GrafikRegler() {
       z.zeit += dt;
       z.bilder += 1;
       if (z.zeit >= 0.5) {
-        feld.current.textContent = `${Math.round(z.bilder / z.zeit)} Bilder/s · Stufe ${stufe + 1} · ${gl.getPixelRatio().toFixed(2)}×`;
+        feld.current.textContent = `${Math.round(z.bilder / z.zeit)} Bilder/s · Stufe ${stufe + 1} · ${gl.getPixelRatio().toFixed(2)}×${takt ? ` · Takt ${takt}` : ''}`;
         z.zeit = 0;
         z.bilder = 0;
       }

@@ -21,7 +21,7 @@ export interface AccountView {
 
 export type FromMine =
   /** Der ganze Berg. Kommt nach `hallo` und wenn er zurückgesetzt wurde. */
-  | { t: 'berg'; mine: string; stamp: LayerStamp; ground: number[]; rows: ColumnRow[]; left: number; growing: number | null; account: AccountView | null }
+  | { t: 'berg'; mine: string; stamp: LayerStamp; ground: number[]; rows: ColumnRow[]; full: number; left: number; growing: number | null; account: AccountView | null }
   | { t: 'boden'; rows: ColumnRow[]; left: number; growing: number | null }
   /** Antwort auf den Stich `seq`. Das Konto steht auch bei einer Ablehnung dabei, damit nie eine Gutschrift hängen bleibt. */
   | { t: 'stich'; seq: number; refused: StrokeRefusal | null; account: AccountView | null };
@@ -51,5 +51,5 @@ export function unpackGround(steps: readonly number[]): Int16Array {
 }
 
 export function mineMessage(id: string, mine: SharedMine, account: AccountView | null): FromMine {
-  return { t: 'berg', mine: id, stamp: mine.stamp, ground: packGround(mine.ground.cm), rows: mine.rows(), left: mine.left, growing: mine.growing, account };
+  return { t: 'berg', mine: id, stamp: mine.stamp, ground: packGround(mine.ground.cm), rows: mine.rows(), full: mine.full, left: mine.left, growing: mine.growing, account };
 }

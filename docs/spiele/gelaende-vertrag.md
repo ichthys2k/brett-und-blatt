@@ -31,7 +31,7 @@ Nummern von Stoffen werden nie neu vergeben. Quarzsand und Kupfererz fehlen mit 
 
 ## Wo die Geografie steht
 
-Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` (Einstieg `index.ts`, dort steht, was in welche Datei gehört): Berge, Flüsse, Wege, Gebiete, Orte, Bodenart und Wald, die Koordinaten der Reiseziele in den Landschaften und die Höhenfunktion (`hoehe.ts`). Sie ist rein, ohne three und DOM. Zeichnen, Bauen und Kollision bleiben in `src/`; die früheren Module dort reichen die Namen weiter. Jede geänderte Höhe erhöht `HEIGHT_VERSION` in `geo/hoehe.ts`: `test/hoehenfassung.test.ts` vergleicht die Höhen auf festen Rastern, auf ganze Zentimeter gerundet, mit der Prüfsumme der Fassung. Geprüft werden nur diese Punkte, nicht jede Stelle der Welt. Lage und Gebiet der Pflanzen- und Tierlandschaften (`biome/`, `auen.ts`), die Stadtviertel und die Stadt selbst stehen weiterhin in `src/`.
+Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` (Einstieg `index.ts`, dort steht, was in welche Datei gehört): Berge, Flüsse, Wege, Gebiete, Orte, Bodenart und Wald, die Koordinaten der Reiseziele in den Landschaften und die Höhenfunktion (`hoehe.ts`). Sie ist rein, ohne three und DOM. Zeichnen, Bauen und Kollision bleiben in `src/`; die früheren Module dort reichen die Namen weiter. Jede geänderte Höhe erhöht `HEIGHT_VERSION` in `geo/hoehe.ts`: `test/hoehenfassung.test.ts` vergleicht die Höhen auf festen Rastern, auf ganze Zentimeter gerundet, mit der Prüfsumme der Fassung. Geprüft werden nur diese Punkte, nicht jede Stelle der Welt. Lage und Gebiet der Pflanzen- und Tierlandschaften (`biome/`, `auen.ts`), die Stadtviertel und die Stadt selbst stehen weiterhin in `src/`. Seit dem 28.12.2026 gilt die neue Landschaft für alle, `landschaft=alt` zeigt die frühere. Steigen `HEIGHT_VERSION` oder `HOME_STRATA.version`, steigt `WORLD` in `apps/server/src/gruppe.ts` mit.
 
 ## Rutschen (B1, `src/site.ts`)
 
@@ -63,7 +63,7 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 
 - **Netz:** Steigt `revision` einer Kachel, zieht `zieheAbbauNach` nur Höhen, Normalen und Farben nach (etwa 1 ms statt rund 20 ms für einen Neubau). Auf Freigelegtem wächst kein Gras.
 - **Physik:** Offene Kacheln haben ein eigenes Höhenfeld im 2-m-Raster und werden einzeln getauscht (`WorldColliderSections.live`). Steigt der Boden über die Füße der Figur, wird sie angehoben.
-- **Für die Spielregeln:** `groundField` (Grundgelände in ganzen Zentimetern), `HOME_STRATA` (einfaches Gestein, Fassung 1), `digRefusal` (Bauten, Wege und Wasser sind gesperrt). Gegraben wird im Bild zwischen `readInput` und `moveFigure`.
+- **Für die Spielregeln:** `groundField` (Grundgelände in ganzen Zentimetern), `HOME_STRATA` (Gestein der Heimat, seit Fassung 3 die Alb vom Fuß des Traufs an ganz aus Kalk und die Hochalb ganz aus Erz), `digRefusal` (Bauten, Wege und Wasser sind gesperrt). Gegraben wird im Bild zwischen `readInput` und `moveFigure`.
 - **Grundwasser:** Die Wasserfläche der Welt liegt überall bei −0,45 m. Eine Grube, die tiefer reicht, steht unter Wasser; im Tal passiert das schon nach ein bis zwei Metern. Schwimmen kann man dort noch nicht. Erste Gebiete gehören deshalb an den Hang.
 
 ## Noch offen

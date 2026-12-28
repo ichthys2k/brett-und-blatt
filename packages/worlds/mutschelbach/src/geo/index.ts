@@ -5,7 +5,7 @@
  * - `hoehe.ts`: die fertige Höhenfunktion (`buildRelief`) und ihre Fassung `HEIGHT_VERSION`
  * - `heimat.ts`: Achalm, Georgenberg, Roßberg, Echaz, Neckar, Albtrauf-Linie, Landstraßen, Burgweg
  * - `trauf.ts`, `albtrauf.ts`: Schichtstufe der Alb, Hochfläche beim Schlösschen Lichtenstein
- * - `landschaft.ts`, `hochflaeche.ts`: Schalter für die neue Landschaft und der gebackene Umriss ihrer Albhochfläche
+ * - `landschaft.ts`, `hochflaeche.ts`, `suedkante.ts`: Schalter für die neue Landschaft, gebackener Umriss und Südrand ihrer Albhochfläche
  * - `hochalb.ts`: Gipfel, Grate, Plätze und Wege des Hochgebirges
  * - `ortschaften.ts`, `trassen.ts`, `bruecken.ts`: Orte, Bauflächen, Mühlkanal, Bahntrassen, Brückenstellen
  * - `stausee.ts`, `schlittenbahn.ts`: Stausee Glems, Verlauf der Schlittenbahn
@@ -36,6 +36,7 @@ export * from './regenwald';
 export * from './reiseziele';
 export * from './schlittenbahn';
 export * from './stausee';
+export * from './suedkante';
 export * from './trassen';
 export * from './trauf';
 export * from './umriss';

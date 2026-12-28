@@ -7,6 +7,7 @@ import { GOLFPARK } from './golf/sperre';
 import { RUEBENACKER } from './ruebenacker/sperre';
 import { FARNSCHLUCHT, FLUSS, REGENBRUECKEN, URWALDWEGE, farnX, flussX } from './regenwald';
 import { AFFENFELSEN, ALBWEG, FERN_GEBIET, WASSERLOCH, inFerne } from './ferne';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { LAGEN, rectWelt, toWelt, type Lage } from './lage';
 import { BAMBUS_WELT, REGEN_WELT, WUESTE_WELT } from './lande';
 import { LANDSCHAFTEN } from './landschaften';
@@ -114,6 +115,10 @@ function schluchtStuecke(l: Lage, s: { kante: number; z0: number; z1: number }, 
 const BLATT = FERN_GEBIET.z1 - FERN_GEBIET.z0;
 const BLATT_X = (FERN_GEBIET.x0 + FERN_GEBIET.x1 - BLATT) / 2;
 
+/** Hier beginnt auf dem Blatt die Savanne. */
+const SAVANNE_AB = NEUE_LANDSCHAFT ? 1740 : 1400;
+const PASS = toWelt(LAGEN.albpass, -200, 1590);
+
 /** Karte des fernen Landes (#2257): Pass, Weg, Savanne und ihre Orte. */
 export const FERNPLAN: KartenBlatt = {
   id: 'fern',
@@ -122,8 +127,8 @@ export const FERNPLAN: KartenBlatt = {
   hinweis: 'Grau: Albpass, gelb: Savanne, blau: Wasserloch, braun: Albweg. Kreuz: Pass, Wasserloch und Affenfelsen, Stern: deine Party.',
   grenzen: { minX: BLATT_X, maxX: BLATT_X + BLATT, minZ: FERN_GEBIET.z0, maxZ: FERN_GEBIET.z1 },
   gebiete: [
-    { x0: FERN_GEBIET.x0, z0: FERN_GEBIET.z0, x1: FERN_GEBIET.x1, z1: 1800 + LAGEN.savanne.dz, color: '#8f968c', name: 'Albpass' },
-    { x0: FERN_GEBIET.x0, z0: 1800 + LAGEN.savanne.dz, x1: FERN_GEBIET.x1, z1: FERN_GEBIET.z1, color: '#d9b462', name: 'Savanne' },
+    { x0: FERN_GEBIET.x0, z0: FERN_GEBIET.z0, x1: FERN_GEBIET.x1, z1: SAVANNE_AB, color: '#8f968c', name: 'Albpass' },
+    { x0: FERN_GEBIET.x0, z0: SAVANNE_AB, x1: FERN_GEBIET.x1, z1: FERN_GEBIET.z1, color: '#d9b462', name: 'Savanne' },
     { ...rectWelt(LAGEN.savanne, { x0: WASSERLOCH.x - 32, z0: WASSERLOCH.z - 32, x1: WASSERLOCH.x + 32, z1: WASSERLOCH.z + 32 }), color: '#4fa8d6', name: 'Wasserloch' },
     ...ALBWEG.slice(1).flatMap(([x, z], i) => {
       const [vx, vz] = ALBWEG[i]!;
@@ -131,7 +136,7 @@ export const FERNPLAN: KartenBlatt = {
     }),
   ],
   orte: [
-    punktSavanne('fern-pass', { x: -200, z: 1590 }),
+    { id: 'fern-pass', kind: 'target' as const, x: PASS[0], z: PASS[1] },
     punktSavanne('fern-wasserloch', WASSERLOCH),
     punktSavanne('fern-affenfelsen', AFFENFELSEN),
   ],
