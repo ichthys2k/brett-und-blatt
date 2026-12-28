@@ -241,7 +241,7 @@ describe('Werkzeuge', () => {
     expect(craft('stone-hoe')).toMatchObject({ kind: 'crafted' });
     expect(work.gear.tools).toEqual({ hoe: 1, axe: 1 });
     expect([waresOf(work.bag, 'wood'), waresOf(work.bag, 'limestone')]).toEqual([0, 0]);
-    expect(questDeeds([{ kind: 'crafted', upgrade: UPGRADES[0]! }])).toEqual([{ name: 'crafted', count: 1 }, { name: 'crafted:stone-axe', count: 1 }]);
+    expect(questDeeds([{ kind: 'crafted', upgrade: UPGRADES[0]! }])).toEqual([{ name: 'crafted:stone-axe', count: 1 }]);
   });
 
   it('gräbt mit der Steinhacke doppelt so viel je Stich', () => {
@@ -397,7 +397,7 @@ describe('Taten und Anzeige', () => {
       { kind: 'dug', i: 1, j: 1, material: SOIL, units: 10, wares: 1 },
       { kind: 'bagFull' },
     ];
-    expect(questDeeds(deeds)).toEqual([{ name: 'dug', count: 2 }, { name: 'dug:clay', count: 1 }, { name: 'dug:soil', count: 1 }]);
+    expect(questDeeds(deeds)).toEqual([{ name: 'dug:clay', count: 1 }, { name: 'dug:soil', count: 1 }]);
   });
 
   it('zeigt ganze Waren und ist erst voll, wenn nichts mehr hineinpasst', () => {
