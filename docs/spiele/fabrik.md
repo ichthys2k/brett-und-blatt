@@ -30,7 +30,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | B2, Schritt 3 | Kern: Vorkommen, die leer werden oder nachwachsen, auch beim Nachholen | gebaut 28.12.2026, nur Rechenkern; kein Ort benutzt sie |
 | B2, Schritt 4 | Kern: Waren, Rezepte, Gebäude und Baukosten des Techbaums | gebaut 28.12.2026, nur Rechenkern und Daten; im Spiel nirgends angeboten |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
-| D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; Bildraten auf echten Geräten offen |
+| D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; ganz mit Controller und Tastatur bedienbar, mit Steinmetz und Brecher; Bildraten auf echten Geräten offen |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
 Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -389,7 +389,11 @@ Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabri
 - **Steinbruch:** nur am Rand des Vorkommens. Jede geförderte Ware gräbt 25 Einheiten aus der Grube, einmal je Sekunde nachgezogen. Unter Häusern und Bahnen bleibt der Fels stehen.
 - **Messen:** `?fabrik=gross` baut 348 Häuser und 4.071 Bahnfelder, `?technik=1` zeigt Bilder je Sekunde, Rechenzeit, Zeichenaufrufe und Dreiecke; unter 30 Bildern wird das Feld rot. In der Prüfumgebung (390 × 844, ohne Grafikkarte) höchstens 40 Aufrufe, rund 50.000 Dreiecke und 0,2 ms Rechnen je Bild. Ob ein Handy über 30 Bilder kommt, muss ein Gerät zeigen.
 
-Offen: Einbau in die offene Welt samt Speichern, Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Steuerkreuz und Controller, eigene Gestalt für Steinmetz und Brecher.
+- **Controller und Tastatur:** wie im Echazwerk, über dessen `useSteuerung` (`echazwerk/steuerung.ts`, hier mit eigener Flächenbreite und eigenem A). Steuerkreuz bzw. Pfeiltasten schieben den Zeiger (blauer Pfeil), die Kamera folgt; A bzw. Enter tut, was das Werkzeug tut. B bzw. Esc verwirft das Angefangene. In die Werkzeugleiste führen B (ohne Angefangenes), ein A ins Leere (beim Ansehen sofort, sonst beim zweiten Mal) oder Tab; wer „Haus“ wählt, landet in der Häuserliste. X oder Entf reißt ab, LB oder Strg+Z nimmt zurück, RB oder Strg+Y holt wieder, LT/RT oder + und − zoomen, der rechte Stick schiebt, die Ziffern 1 bis 5 wählen ein Werkzeug.
+- **Steinmetz und Brecher** (2 Kalkstein → 1 Quader, 1 Kalkstein → 1 Schotter) mit eigener Gestalt in `echazwerk/haeuser.ts`: Quaderstapel mit Holzklöpfel unter einem Pultdach, Trichter auf Beinen mit zwei Zahnwalzen und Schotterhaufen.
+- **Böden** aus `aufbau.json`: Gras legt seine Zeichnung über die Landschaftsfarbe, freigelegter Kalkstein und geebnete Erde bekommen Kalk bzw. Lehm, die Plätze unter den Häusern Schotter. Handys und „Sparsam“ behalten den schlichten Boden (`useSchlichterBoden`).
+
+Offen: Einbau in die offene Welt samt Speichern, Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
 
 ## Bedienung am Handy (27.12.2026)
 

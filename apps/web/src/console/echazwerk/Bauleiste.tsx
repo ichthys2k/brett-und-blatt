@@ -4,8 +4,8 @@ import { KnsDialog, topModal, useInputSource } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { hausName, type Bauer, type Werkzeug } from './bauer';
-import { TASTEN, type Handlung } from './bedienung';
-import { useSteuerung, type KameraGriff } from './steuerung';
+import type { Handlung } from './bedienung';
+import { useSteuerung, useTasten, type KameraGriff } from './steuerung';
 import type { Gebaut } from './auftrag';
 import type { Werk } from './werk';
 import { WARENFARBE } from './haeuser';
@@ -90,20 +90,6 @@ export function useTue(bauer: Bauer, werk: Werk, zoome: (faktor: number) => void
         return waehle(leiste[h.nummer]!.art);
     }
   }, [bauer, werk, zoome, waehle, leiste]);
-}
-
-function useTasten(tue: Tue): void {
-  useEffect(() => {
-    const taste = (e: KeyboardEvent): void => {
-      if (topModal() || e.altKey) return;
-      const t = TASTEN.find((x) => x.taste.toLowerCase() === e.key.toLowerCase() && Boolean(x.strg) === (e.ctrlKey || e.metaKey));
-      if (!t) return;
-      e.preventDefault();
-      tue(t.handlung);
-    };
-    window.addEventListener('keydown', taste);
-    return () => window.removeEventListener('keydown', taste);
-  }, [tue]);
 }
 
 export interface BauleisteProps {

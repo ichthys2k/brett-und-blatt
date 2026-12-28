@@ -4,22 +4,24 @@
  * `fabrik=gross` (volle Fabrik), `technik=1` (Bildrate, Zeichenaufrufe, Dreiecke, Rechenzeit).
  */
 import { BUILDING, BUILDINGS } from '@brett-und-blatt/fabrik';
-import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
+import { KnsEmpty, KnsPage, useInputSource, type PromptItem } from '@brett-und-blatt/ui';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import { digPlace, holeSpielWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { navigate, paths } from '../../lib/router';
 import { sound } from '../../lib/sound';
 import { num, type Second } from '../abbauProbe/measure';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { Bauer, type Werkzeug } from '../echazwerk/bauer';
+import type { Handlung } from '../echazwerk/bedienung';
+import { useSteuerung, useTasten, type KameraGriff } from '../echazwerk/steuerung';
 import '../echazwerk/echazwerk.css';
 import { HillStage } from './HillStage';
 import './hillFactory.css';
-import { exampleHill, fullHill } from './hill';
+import { SIDE, exampleHill, fullHill } from './hill';
 import { Runner } from './runner';
 import { VIEW, type HillScene } from './scene';
 
@@ -33,7 +35,17 @@ const TOOLS: readonly { id: Tool; label: string; icon: string }[] = [
   { id: 'abreissen', label: 'Weg', icon: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13' },
 ];
 /** Was es hier zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
-const HOUSES = (['quarry', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven'] as const).map((key) => BUILDING[key]);
+const HOUSES = (['quarry', 'stonemason', 'crusher', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven'] as const).map((key) => BUILDING[key]);
+
+/** Tastenleiste, solange ein Controller benutzt wird. Belegung wie im Echazwerk, ohne Drehen. */
+const PROMPTS: readonly PromptItem[] = [
+  { key: 'A', label: 'Benutzen' },
+  { key: 'B', label: 'Werkzeuge' },
+  { key: 'X', label: 'Abreißen' },
+  { key: 'LB/RB', label: 'Zurück/Vor' },
+  { key: 'LT/RT', label: 'Zoom' },
+];
+const LEVEL_HINT = { pointer: 'Tippe auf den Hang: Dort entsteht ein ebener Platz.', gamepad: 'A ebnet hier einen Platz.', keyboard: 'Enter ebnet hier einen Platz.' } as const;
 
 interface Loaded { welt: Welt; runner: Runner }
 
@@ -66,7 +78,7 @@ export function ConsoleHillFactory() {
     );
   }
   return (
-    <ConsoleFrame tab={null}>
+    <ConsoleFrame tab={null} prompts={PROMPTS}>
       <div className="ezw" data-hill={loaded ? 'laeuft' : 'laedt'}>
         {loaded ? <Factory {...loaded} technical={technical} /> : (
           <div className="ezw-oben">
@@ -101,19 +113,84 @@ function Factory({ welt, runner, technical }: Loaded & { technical: boolean }) {
     if (runner.message) bauer.melde(runner.message.text);
   }, [bauer, runner.message]);
 
+  const griff = useRef<KameraGriff | null>(null);
+  const { inputSource } = useInputSource();
+
   const choose = useCallback((next: Tool, type = house) => {
+    // Nach der Wahl geht es auf dem Feld weiter; wer mit Tasten oder Controller „Haus“ wählt, kommt erst in die Häuserliste.
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (next === 'haus' && tool !== 'haus' && inputSource !== 'pointer') setTimeout(() => document.querySelector<HTMLElement>('.hfa-liste [aria-pressed="true"]')?.focus());
     setTool(next);
     if (next === 'haus') setHouse(type);
     const hand: Werkzeug = next === 'haus' ? { art: 'haus', type, ware: -1 } : next === 'ebnen' ? { art: 'schauen' } : { art: next };
     bauer.nimm(hand);
-  }, [bauer, house]);
+  }, [bauer, house, tool, inputSource]);
   const level = useCallback((cell: number) => {
-    if (runner.level(cell)) sound.play('aufbau-graben');
+    const done = runner.level(cell);
+    if (done) sound.play('aufbau-graben');
+    return done;
   }, [runner]);
+
+  /** A bzw. Enter auf dem Feld; `false`, wenn nichts daraus wurde. */
+  const use = (cell: number): boolean => {
+    if (tool === 'ebnen') return level(cell);
+    if (tool === 'schauen') {
+      const found = hill.explain(cell);
+      bauer.melde(found);
+      return found !== null;
+    }
+    // Was nur das Gelände verbietet (Steinbruch ohne Kalk, zu steil), weiß die Hand nicht.
+    const reason = tool === 'haus' ? hill.foresee(house, cell) : null;
+    if (typeof reason === 'string') {
+      bauer.melde(reason);
+      return false;
+    }
+    return bauer.tippe(cell);
+  };
+
+  const undo = (): void => {
+    bauer.verwirf();
+    runner.undo();
+  };
+  const act = useCallback((action: Handlung) => {
+    switch (action.art) {
+      case 'abbrechen':
+        if (!bauer.verwirf()) choose('schauen');
+        return;
+      case 'abreissen': {
+        const at = bauer.zeiger;
+        if (at === null) return;
+        const before = bauer.werkzeug;
+        bauer.nimm({ art: 'abreissen' });
+        const reason = bauer.tippe(at) ? null : bauer.text;
+        bauer.nimm(before);
+        if (reason) bauer.melde(reason);
+        return;
+      }
+      case 'zurueck':
+        bauer.verwirf();
+        runner.undo();
+        return;
+      case 'vor':
+        bauer.verwirf();
+        runner.redo();
+        return;
+      case 'zoom':
+        griff.current?.zoome(action.faktor);
+        return;
+      case 'werkzeug': {
+        const next = TOOLS[action.nummer];
+        if (next) choose(next.id);
+        return;
+      }
+    }
+  }, [bauer, runner, choose]);
+  useTasten(act);
+  useSteuerung(bauer, act, griff, { breite: SIDE, tippe: use, schaut: () => tool === 'schauen' });
 
   const stuck = runner.pulse?.straenge.reduce((n, v) => n + (v & 128 ? 1 : 0), 0) ?? 0;
   const place = tool === 'haus' && bauer.zeiger !== null ? hill.foresee(house, bauer.zeiger) : null;
-  const text = (typeof place === 'string' ? place : null) ?? bauer.text ?? (tool === 'ebnen' ? 'Tippe auf den Hang: Dort entsteht ein ebener Platz.' : null);
+  const text = (typeof place === 'string' ? place : null) ?? bauer.text ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : null);
 
   return (
     <>
@@ -125,7 +202,7 @@ function Factory({ welt, runner, technical }: Loaded & { technical: boolean }) {
         <hemisphereLight args={['#ffffff', '#7d8a5c', 1.35]} />
         <directionalLight position={[-70, 46, 38]} intensity={2.9} color="#fff1d6" />
         <Suspense fallback={null}>
-          <HillStage runner={runner} welt={welt} bauer={bauer} levelling={tool === 'ebnen'} onLevel={level} onMeasure={technical ? setSecond : undefined} />
+          <HillStage runner={runner} welt={welt} bauer={bauer} levelling={tool === 'ebnen'} onLevel={level} griff={griff} marker={inputSource !== 'pointer'} onMeasure={technical ? setSecond : undefined} />
         </Suspense>
       </Canvas>
       <div className="ezw-oben">
@@ -156,10 +233,7 @@ function Factory({ welt, runner, technical }: Loaded & { technical: boolean }) {
               {label}
             </button>
           ))}
-          <button type="button" className="ezw-knopf ezw-werkzeug" disabled={!runner.pulse?.zurueck} onClick={() => {
-            bauer.verwirf();
-            runner.undo();
-          }}>
+          <button type="button" className="ezw-knopf ezw-werkzeug" disabled={!runner.pulse?.zurueck} onClick={undo}>
             <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10" /></svg>
             Zurück
           </button>
