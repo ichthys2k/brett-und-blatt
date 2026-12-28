@@ -38,11 +38,15 @@ export function figure3dQuality(): Figure3dQuality {
  * (`kenneyFigureFor`), damit jeder überall gleich aussieht. Der Stil gilt je Gerät (Adresse `?figurstil=kenney` vor
  * dem gespeicherten Wert unter `brett-und-blatt:figurstil`) und wird nur von der Web-App über `initFigureStyle`
  * eingeschaltet; die VR-App und alle anderen Nutzer von `buildFigure3d` bleiben bei den Klötzchen.
+ *
+ * „Klötzchen 2.0“ (`kloetzchen2`, von Cornelius am 28.12.2026 gewählt) ist zunächst nur über die Adresse
+ * `?figurstil=kloetzchen2` zu sehen: derselbe Bauplan und dieselbe gespeicherte Figur, feiner gezeichnet (Tuschekontur,
+ * Gesicht mit 32 × 32 Bildpunkten) und mittelalterlich gekleidet.
  */
-export type FigureStyle = 'kloetzchen' | 'kenney';
+export type FigureStyle = 'kloetzchen' | 'kloetzchen2' | 'kenney';
 
 export const FIGURE_STYLE_KEY = 'brett-und-blatt:figurstil';
-export const FIGURE_STYLES: readonly FigureStyle[] = ['kloetzchen', 'kenney'];
+export const FIGURE_STYLES: readonly FigureStyle[] = ['kloetzchen', 'kloetzchen2', 'kenney'];
 
 /** Die 16 Modelle des Pakets `mini-characters` (Reihenfolge fest: sie bestimmt die Zuordnung aus dem Figurtext). */
 export const KENNEY_FIGURE_IDS = [
@@ -65,11 +69,12 @@ export const KENNEY_FIGURE_IDS = [
 ] as const;
 export type KenneyFigureId = (typeof KENNEY_FIGURE_IDS)[number];
 
-/** Liest einen Stilwert (`kenney`, `kloetzchen`; auch ohne Umlaut-Schreibweise); sonst `null`. */
+/** Liest einen Stilwert (`kenney`, `kloetzchen`, `kloetzchen2`; auch ohne Umlaut-Schreibweise); sonst `null`. */
 export function parseFigureStyle(value: unknown): FigureStyle | null {
   if (typeof value !== 'string') return null;
   const v = value.trim().toLowerCase();
   if (v === 'kenney') return 'kenney';
+  if (v === 'kloetzchen2' || v === 'klötzchen2') return 'kloetzchen2';
   if (v === 'kloetzchen' || v === 'klotzchen' || v === 'klötzchen' || v === 'kloetzchenfigur') return 'kloetzchen';
   return null;
 }
@@ -112,8 +117,8 @@ export function initFigureStyle(): FigureStyle {
 export function saveFigureStyle(style: FigureStyle): void {
   currentStyle = style;
   try {
-    if (style === 'kenney') localStorage.setItem(FIGURE_STYLE_KEY, 'kenney');
-    else localStorage.removeItem(FIGURE_STYLE_KEY);
+    if (style === 'kloetzchen') localStorage.removeItem(FIGURE_STYLE_KEY);
+    else localStorage.setItem(FIGURE_STYLE_KEY, style);
   } catch {
     // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
   }

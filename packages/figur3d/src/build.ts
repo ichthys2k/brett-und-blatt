@@ -1,11 +1,12 @@
 import {
-  FACE_SIZE,
   PET_FUR,
   PET_OFFSET_X,
   figureBlocks,
   figureClipFor,
   figureFacePixels,
+  figureFacePixelsFine,
   petFacePixels,
+  petFacePixelsFine,
   sampleFigureClip,
   blendFigurePoses,
   mixFigurePoses,
@@ -30,6 +31,10 @@ import { PATTERN_SIZE, patternPixels } from './patterns';
  * je Klötzchen ein Würfel (hart) bzw. ein abgerundeter Würfel (rund) mit Toon-Licht und holzbraunem Umriss
  * (Stilbibel: nie Schwarz). Clips der 2D-Figur laufen unverändert: Drehung in der Bildebene um z, Versatz in
  * Bildpunkten mal `unitsPerPixel`. Effekte und Gegenstände sind versteckte Klötzchen, die der Clip einblendet.
+ *
+ * „Klötzchen 2.0“ (Stil `kloetzchen2`) nutzt denselben Bauplan mit `fine`: Tuschekontur als ein Haut-Netz, immer
+ * zusammengefasst (#2111), hellere Lichtstufen, Gesicht mit 32 × 32 Bildpunkten und in der Stufe „schön“ nur leicht
+ * gefaste Kanten statt runder.
  */
 
 const OUTLINE = '#3f2a18';
@@ -108,8 +113,8 @@ function pixelTexture(data: Uint8ClampedArray, size: number): DataTexture {
 }
 
 /** Drei Lichtstufen für den Toon-Stil. */
-function toonGradient(): DataTexture {
-  const texture = new DataTexture(new Uint8Array([110, 190, 255]), 3, 1, RedFormat);
+function toonGradient(steps: readonly number[] = [110, 190, 255]): DataTexture {
+  const texture = new DataTexture(new Uint8Array(steps), steps.length, 1, RedFormat);
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestFilter;
   texture.needsUpdate = true;
@@ -120,10 +125,14 @@ class Resources {
   readonly geometries: BufferGeometry[] = [];
   readonly materials = new Map<string, Material>();
   readonly textures: Texture[] = [];
-  readonly gradient = toonGradient();
+  readonly gradient: DataTexture;
   readonly outline: MeshBasicMaterial;
 
-  constructor(ink: string = OUTLINE) {
+  constructor(
+    ink: string = OUTLINE,
+    readonly fine = false,
+  ) {
+    this.gradient = toonGradient(fine ? [150, 215, 255] : undefined);
     this.outline = new MeshBasicMaterial({ color: ink, side: BackSide });
   }
 
@@ -165,9 +174,11 @@ class Resources {
     return texture;
   }
 
-  geometry(size: readonly [number, number, number], quality: Figure3dQuality): BufferGeometry {
+  /** `sharp`: immer der harte Würfel (Gesichtsklotz von Klötzchen 2.0, damit nur die Vorderseite ein eigenes Netz ist). */
+  geometry(size: readonly [number, number, number], quality: Figure3dQuality, sharp = false): BufferGeometry {
     const [w, h, d] = size;
-    const geometry = quality === 'schoen' && Math.min(w, h, d) >= 0.6 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.22) : new BoxGeometry(w, h, d);
+    const round = !sharp && quality === 'schoen' && Math.min(w, h, d) >= 0.6;
+    const geometry = round ? new RoundedBoxGeometry(w, h, d, this.fine ? 1 : 2, Math.min(w, h, d) * (this.fine ? 0.1 : 0.22)) : new BoxGeometry(w, h, d);
     this.geometries.push(geometry);
     return geometry;
   }
@@ -227,7 +238,7 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
 
   const shows: Part3d['shows'] = [];
   let face: Part3d['face'] = null;
-  const thickness = quality === 'schoen' ? 0.32 : 0.38;
+  const thickness = res.fine ? 0.28 : quality === 'schoen' ? 0.32 : 0.38;
   // Zusammenfassen (#2111): feste, einfarbige Klötzchen je Gelenk und Farbe in einem Netz sammeln.
   const lumps = new Map<string, { bone: string; material: Material; geos: BufferGeometry[]; id: string }>();
   const toMatrix = new Matrix4();
@@ -238,7 +249,7 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
   const skinGeos: BufferGeometry[] = [];
   const paintColor = new Color();
   for (const block of model.blocks) {
-    const geometry = res.geometry(block.size, quality);
+    const geometry = res.geometry(block.size, quality, res.fine && !!block.paint.face);
     if (netz && skinned && !block.shows && block.paint.alpha === undefined) {
       toEuler.set((block.rot?.[0] ?? 0) * DEG, (block.rot?.[1] ?? 0) * DEG, (block.rot?.[2] ?? 0) * DEG);
       const grow = new Vector3(...(block.size.map((s) => (s + thickness * 2) / s) as [number, number, number]));
@@ -283,10 +294,10 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
     if (block.paint.face) {
       const make =
         block.paint.face === 'person'
-          ? (clipFace: FigureFace | null) => figureFacePixels(spec, { face: clipFace, ...(head && head !== 'mensch' ? { background: PET_FUR[head] } : {}) })
-          : (clipFace: FigureFace | null) => petFacePixels(block.paint.color, { face: clipFace, ...(block.paint.mask ? { mask: block.paint.mask, patch: block.paint.accent ?? '#2b2622' } : {}) });
+          ? (clipFace: FigureFace | null) => (res.fine ? figureFacePixelsFine : figureFacePixels)(spec, { face: clipFace, ...(head && head !== 'mensch' ? { background: PET_FUR[head] } : {}) })
+          : (clipFace: FigureFace | null) => (res.fine ? petFacePixelsFine : petFacePixels)(block.paint.color, { face: clipFace, ...(block.paint.mask ? { mask: block.paint.mask, patch: block.paint.accent ?? '#2b2622' } : {}) });
       const normal = make(null);
-      const faceMaterial = new MeshToonMaterial({ map: res.texture(normal.data, FACE_SIZE), gradientMap: res.gradient });
+      const faceMaterial = new MeshToonMaterial({ map: res.texture(normal.data, normal.size), gradientMap: res.gradient });
       res.materials.set(`gesicht.${who}`, faceMaterial);
       face = { material: faceMaterial, textures: new Map([['normal', faceMaterial.map!]]), current: 'normal', make };
       const plain = res.material({ color: block.paint.color });
@@ -405,17 +416,20 @@ function posePart(part: Part3d, pose: FigurePose, ms: number): boolean {
 /** Baut Kind und Tier als three.js-Gruppe; das Tier steht wie im 2D-Bild rechts neben dem Kind. */
 export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): Figure3d {
   const who = options.who ?? 'both';
-  if (who !== 'pet' && (options.style ?? figureStyle()) === 'kenney') return buildKenneyFigure(spec, options);
+  const style = options.style ?? figureStyle();
+  if (who !== 'pet' && style === 'kenney') return buildKenneyFigure(spec, options);
+  const fine = style === 'kloetzchen2';
   const quality = options.quality ?? 'einfach';
-  const netz = options.tusche ?? false;
+  const netz = options.tusche ?? (fine && (options.outline ?? true));
   const outline = netz || (options.outline ?? true);
-  const res = new Resources(netz ? TUSCHE : OUTLINE);
+  const merge = fine || (options.merge ?? false);
+  const res = new Resources(netz ? TUSCHE : OUTLINE, fine);
   const root = new Group();
   root.name = 'spielfigur';
-  const blockOptions = { ...(options.head ? { head: options.head } : {}), ...(options.bot ? { bot: true } : {}) };
-  const person = who === 'pet' ? null : buildPart(figureBlocks(spec, 'person', blockOptions), 'person', spec, res, quality, outline, options.head, options.merge, netz);
+  const blockOptions = { ...(options.head ? { head: options.head } : {}), ...(options.bot ? { bot: true } : {}), ...(fine ? { fine: true } : {}) };
+  const person = who === 'pet' ? null : buildPart(figureBlocks(spec, 'person', blockOptions), 'person', spec, res, quality, outline, options.head, merge, netz);
   const petModel = who === 'person' ? null : figureBlocks(spec, 'pet');
-  const pet = petModel ? buildPart(petModel, 'pet', spec, res, quality, outline, undefined, options.merge, netz) : null;
+  const pet = petModel ? buildPart(petModel, 'pet', spec, res, quality, outline, undefined, merge, netz) : null;
   if (person) root.add(person.group);
   if (pet) {
     pet.group.position.x = person ? PET_OFFSET_X : 0;

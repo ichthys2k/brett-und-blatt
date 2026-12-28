@@ -95,6 +95,12 @@ export interface FigureBlockOptions {
   head?: FigureHead;
   /** Uhrwerk-Bot: Aufziehschlüssel auf dem Rücken (Stilbibel, #1586). */
   bot?: boolean;
+  /**
+   * „Klötzchen 2.0“: dieselbe Figur mittelalterlich gezeichnet. Hemd, Pulli und Ringelpulli werden zur Tunika mit
+   * langen Ärmeln und Gürtel, der Turnschuh zum Bundschuh; dazu Daumen, Bündchen und Stiefelstulpen. Die gespeicherte
+   * Beschreibung bleibt unverändert, Gelenke und Clips auch.
+   */
+  fine?: boolean;
 }
 
 // ---------------------------------------------------------------- Farben und Helfer
@@ -380,7 +386,13 @@ function personModel(spec: FigureSpec, options: FigureBlockOptions): FigureBlock
   const shoe = spec.shoes;
   const sc = cloth(shoe);
   const shin = (s: 'L' | 'R') => `shin${s}`;
-  switch (shoe.form) {
+  switch (options.fine && shoe.form === 'turnschuh' ? 'bundschuh' : shoe.form) {
+    case 'bundschuh':
+      o.pair('schuh', shin, [4.4, 2, 5.2], [2, 1, 0.6], { color: sc });
+      o.pair('schuh.sohle', shin, [4.6, 0.6, 5.4], [2, 0.3, 0.6], { color: INK });
+      o.pair('schuh.knoechel', shin, [4.6, 1.2, 4.6], [2, 2.5, 0], { color: shade(sc, -0.2) });
+      o.pair('schuh.riemen', shin, [4.7, 0.5, 4.7], [2, 3.7, 0], { color: LEATHER });
+      break;
     case 'turnschuh':
       o.pair('schuh', shin, [4.4, 2, 5.4], [2, 1, 0.7], { color: sc, accent: WHITE, pattern: 'sohle' });
       break;
@@ -441,6 +453,19 @@ function personModel(spec: FigureSpec, options: FigureBlockOptions): FigureBlock
     default:
       break;
   }
+  // Klötzchen 2.0: Alltagshemd wird zur Tunika mit Schoß, Gürtel und geschnürtem Halsausschnitt.
+  const tunic = !!options.fine && (top_ === 'tshirt' || top_ === 'pulli' || top_ === 'ringel');
+  if (tunic) {
+    if (bottom.form !== 'rock' && bottom.form !== 'latz') o.add('tunika.schoss', 'body', [tw + 0.7, 3.4, td + 0.7], [0, hipY - 0.5, 0], chestPaint);
+    if (bottom.form !== 'latz') {
+      o.add('tunika.guertel', 'body', [tw + 1, 1, td + 1], [0, hipY + 1.6, 0], { color: LEATHER });
+      o.add('tunika.schnalle', 'body', [1.5, 1.4, 0.4], [0, hipY + 1.6, td / 2 + 0.7], { color: GOLD });
+      o.add('tunika.ausschnitt', 'body', [1.8, 2.6, 0.2], [0, neckY - 1.3, td / 2 + 0.1], { color: CREAM });
+      for (const [n, y] of [[1, neckY - 0.9], [2, neckY - 1.9]] as const) o.add(`tunika.schnur${n}`, 'body', [2.2, 0.3, 0.2], [0, y, td / 2 + 0.25], { color: LEATHER });
+      o.add('tunika.kragen', 'body', [tw - 1.6, 0.7, td + 0.3], [0, neckY - 0.25, 0], { color: shade(tc, -0.2) });
+    }
+  }
+  if (options.fine && shoe.form === 'stiefel') o.pair('schuh.stulpe', shin, [4.9, 1.1, 5.3], [2, 4.5, 0.3], { color: shade(sc, 0.22) });
   if (bottom.form === 'rock' && !robe) o.add('rock', 'body', [tw + 1, 4, td + 1], [0, hipY - 1, 0], { color: bc });
   if (bottom.form === 'latz') {
     o.add('latz', 'body', [tw - 2.4, 4, 0.5], [0, hipY + 3.6, td / 2 + 0.25], { color: bc });
@@ -450,10 +475,14 @@ function personModel(spec: FigureSpec, options: FigureBlockOptions): FigureBlock
   // Arme: Ärmel nach Oberteil, Hände in Haut
   const sleeve = (s: 'L' | 'R'): BlockPaint => (top_ === 'narrenwams' ? { color: s === 'L' ? tc : ts } : top_ === 'wappenrock' || top_ === 'ruestung' ? { color: STEEL } : top_ === 'lederwams' ? { color: CREAM } : chestPaint.pattern === 'ringel' ? chestPaint : { color: tc });
   o.pair('arm.ober', (s) => `arm${s}`, [3, dims.arm / 2, 3], [armX, neckY - dims.arm / 4, 0], sleeve);
-  const longSleeve = LONG_SLEEVES.has(top_) || top_ === 'lederwams';
+  const longSleeve = LONG_SLEEVES.has(top_) || top_ === 'lederwams' || tunic;
   const wide = top_ === 'magierrobe' ? 0.8 : 0;
   o.pair('arm.unter', (s) => `foreArm${s}`, [3 + wide, fore, 3 + wide], [armX, elbowY - fore / 2, 0], (s) => (longSleeve ? sleeve(s) : { color: skin }));
   o.pair('hand', (s) => `foreArm${s}`, [2.8, 2, 2.8], [armX, handY, 0], { color: fable ? PET_FUR[fable] : skin });
+  if (options.fine) {
+    o.pair('hand.daumen', (s) => `foreArm${s}`, [0.9, 1.3, 1.1], [armX - 1.6, handY + 0.1, 0.8], { color: fable ? PET_FUR[fable] : skin });
+    if (longSleeve) o.pair('arm.buendchen', (s) => `foreArm${s}`, [3.5 + wide, 0.8, 3.5 + wide], [armX, elbowY - fore + 0.4, 0], { color: shade(tc, -0.25) });
+  }
   if (top_ === 'ruestung') o.pair('ruestung.schulter', (s) => `arm${s}`, [3.8, 1.6, 3.8], [armX, neckY - 0.4, 0], { color: GOLD });
 
   // Kopf
