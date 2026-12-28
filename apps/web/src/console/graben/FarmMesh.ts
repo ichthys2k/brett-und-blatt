@@ -17,7 +17,7 @@ const RIPE: Record<CropKind, Color> = { grain: new Color('#e0b84a'), flax: new C
 /** Höhe und Dicke der Halme je Wuchsstufe (Meter). */
 const STALKS = [[0.14, 0.06], [0.3, 0.07], [0.5, 0.1]] as const;
 
-function paint(geometry: BufferGeometry, color: Color): BufferGeometry {
+export function paint(geometry: BufferGeometry, color: Color): BufferGeometry {
   const count = geometry.getAttribute('position').count;
   const colors = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) color.toArray(colors, i * 3);

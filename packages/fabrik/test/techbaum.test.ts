@@ -70,6 +70,20 @@ describe('Techbaum', () => {
     for (const ware of early) expect([...closure(ware, new Set())].filter((w) => far.includes(w)), ware).toEqual([]);
   });
 
+  it('holt Quarzsand aus der Sandgrube; das alte Rezept des Handelspostens bleibt an seinem Platz', () => {
+    const old = RECIPES.findIndex((r) => r.building === BUILDING['trading-post'] && r.outputs[0]![0] === WARE['quartz-sand']);
+    expect([old, RECIPES[old]!.retired, RECIPES[old]!.ticks]).toEqual([30, true, 60]);
+    expect(RECIPES[defaultRecipe(BUILDING['trading-post'])]!.outputs).toEqual([[WARE['copper-ore'], 1]]);
+    expect(tree.filter((r) => r.outputs[0]![0] === WARE['quartz-sand']).map((r) => r.building)).toEqual([BUILDING['sand-pit']]);
+    expect(SOURCES['quartz-sand']!.farLand).toBe(false);
+    // Die Nummern der Rezepte davor und dahinter haben sich nicht verschoben: Stände speichern sie.
+    expect([25, 63, 70, 71].map((i) => RECIPES[i]!.building)).toEqual([BUILDING.quarry, BUILDING['farm-field'], BUILDING.ranch, BUILDING['sand-pit']]);
+    // Eine alte Fabrik mit dem Posten rechnet weiter.
+    const site = createSite(testSite(12, 6));
+    must(site, { kind: 'place', type: BUILDING['trading-post'], at: 2 * 12 + 2, recipe: old });
+    expect(compareWithOracle(createFactory([site]), 600, 20)).toBeNull();
+  });
+
   it('teilt jedes Großwerk in zehn Abschnitte, die zusammen die Rechnung ergeben', () => {
     expect(CHAPTERS.map((c) => c.chapter)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (const { greatWork } of CHAPTERS) {

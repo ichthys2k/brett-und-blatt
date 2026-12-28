@@ -306,6 +306,6 @@ describe('A8: Grenzen und Preis', () => {
     expect(ms).toBeLessThan(2000);
     must(site, { kind: 'remove', cells: [10 * 128 + 6] });
     expect(planFold(site, 5, 39 * 128 + 127)).toBe('many');
-    expect(RECIPES).toHaveLength(71);
+    expect(RECIPES).toHaveLength(72);
   });
 });
