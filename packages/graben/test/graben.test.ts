@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BAG_UNITS, BAG_WARES, DIG_HUD, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
   UPGRADES, nextSapling, tappedTree, openUpgrades, treeInWay, treeOnWay, upgradeBlocker, upgradeOf, upgradeState, waresOf,
-  SMELT, centreOf, nextGoal, secondsLeft, smelted,
+  GUIDE_LINES, SMELT, centreOf, guideStep, nextGoal, secondsLeft, smelted,
   type Deed, type WorkInput,
 } from '../src';
 
@@ -241,7 +241,7 @@ describe('Werkzeuge', () => {
     expect(craft('stone-hoe')).toMatchObject({ kind: 'crafted' });
     expect(work.gear.tools).toEqual({ hoe: 1, axe: 1 });
     expect([waresOf(work.bag, 'wood'), waresOf(work.bag, 'limestone')]).toEqual([0, 0]);
-    expect(questDeeds([{ kind: 'crafted', upgrade: UPGRADES[0]! }])).toEqual([{ name: 'crafted', count: 1 }, { name: 'crafted:stone-axe', count: 1 }]);
+    expect(questDeeds([{ kind: 'crafted', upgrade: UPGRADES[0]! }])).toEqual([{ name: 'crafted:stone-axe', count: 1 }]);
   });
 
   it('gräbt mit der Steinhacke doppelt so viel je Stich', () => {
@@ -376,6 +376,22 @@ describe('Werkbank und Ofen', () => {
   });
 });
 
+describe('Einstieg mit Mats', () => {
+  it('sagt kurze Sätze ohne Tasten und überspringt, was man schon hat', () => {
+    for (const [step, line] of Object.entries(GUIDE_LINES)) {
+      expect(line.length, step).toBeLessThanOrEqual(90);
+      expect(line, step).not.toMatch(/klick|taste|tipp|knopf|schnell,|beeil/i);
+    }
+    const { bag, gear } = createWorksite('ich');
+    const step = (axe: 0 | 1 | 2, hoe: 0 | 1 | 2, b = bag) => guideStep(b, { ...gear, tools: { axe, hoe } }, [], 0);
+    expect(step(0, 0)).toBe('dig');
+    expect(step(0, 0, changeMaterial(bag, SOIL, 25))).toBe('axe:wood');
+    expect(step(0, 0, loaded(2, 2)(createWorksite('ich')).bag)).toBe('axe:make');
+    expect(step(1, 0)).toBe('bench:wood');
+    expect(step(2, 1)).toBe('done');
+  });
+});
+
 describe('Zielen', () => {
   it('findet den Boden unter dem Strahl', () => {
     const spot = hitGround(base, [30, 18, 40], [0, -Math.SQRT1_2, -Math.SQRT1_2], 30)!;
@@ -397,7 +413,7 @@ describe('Taten und Anzeige', () => {
       { kind: 'dug', i: 1, j: 1, material: SOIL, units: 10, wares: 1 },
       { kind: 'bagFull' },
     ];
-    expect(questDeeds(deeds)).toEqual([{ name: 'dug', count: 2 }, { name: 'dug:clay', count: 1 }, { name: 'dug:soil', count: 1 }]);
+    expect(questDeeds(deeds)).toEqual([{ name: 'dug:clay', count: 1 }, { name: 'dug:soil', count: 1 }]);
   });
 
   it('zeigt ganze Waren und ist erst voll, wenn nichts mehr hineinpasst', () => {

@@ -41,7 +41,17 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 - **Schmelzen:** 3 Bohnerz und 2 Holz geben in 10 Sekunden 1 Eisen, höchstens 5 zugleich. Der Ofen rechnet nach der Uhrzeit weiter, auch ohne Spiel. Er ist nur fürs eigene Werkzeug da; der große Schmelzofen der Fabrik bleibt in Kapitel 4.
 - **Beutel:** 20 Waren (500 Einheiten), Stoffe und Holz zusammen. Ist er voll, wird nicht weitergegraben; verloren geht nichts. Alle Zahlen sind Startwerte und nicht mit Kindern erprobt.
 - **Boden und Beutel** ändern sich im selben Takt und werden in einem Vorgang gesichert.
-- **Quests:** `questDeeds` macht aus den Taten Namen wie `dug`, `dug:clay`, `felled:spruce`, `planted`, `crafted:stone-axe`, `built:oven` und `smelted:iron` für `worldEvent`. Angeschlossen sind sie noch nicht.
+- **Quests:** `questDeeds` macht aus den Taten Namen wie `dug:clay`, `felled:spruce`, `planted:beech`, `crafted:stone-axe`, `built:oven` und `smelted:iron`. Die Welt-Probe sammelt sie und meldet sie höchstens alle zwei Sekunden als `worldEvent` der Welt `mutschelbach` (`useDigQuests`, `countWorldEvents`), und nur, wenn eine Quest darauf wartet. Ein Ziel `dug` zählt jeden Stoff, `dug:clay` nur Lehm. Eine Quest dazu gibt es noch nicht, weil die Probe nicht verlinkt ist.
+- **Feste Dinge:** Ausgewachsene und halb große Bäume, Felsen, Werkbank und Ofen halten die Figur auf (`packages/worlds/mutschelbach/src/grabenFest.ts`). Was an der Figur neu entsteht, etwa ein Baum, der groß wird, wird erst fest, wenn sie weggeht. Wer sich einbaut, kommt also immer heraus. Setzlinge halten niemanden auf.
+
+## Einstieg mit Maulwurf Mats
+
+- Zu jedem Handgriff sagt Mats einen Satz, vom ersten Loch bis zum ersten Werkzeug aus Eisen (`packages/graben/src/guide.ts`, Vorgabe aus dem Konzept: je Schritt ein Handgriff, ein gesprochener Satz, ein Fingerzeig). Er steht 14 Sekunden an der Stelle des Ziels und kommt nach 45 Sekunden ohne Fortschritt wieder.
+- Eine Fahne zeigt zum nächsten Baum, Felsen oder Erzbrocken, zur Werkbank oder zum Ofen (`guideTarget`, gezeichnet von `ZielMarke`). Ein selbst gesetztes Ziel geht vor. Ist die Werkstatt dran, leuchtet ihr Knopf.
+- Wer das Gebiet verlässt, wird zurückgerufen und sieht die Fahne zum Start (bis 200 m weit).
+- Wo man ist, ergibt sich nur aus Beutel, Werkzeug und Werkstatt. Es wird nichts gespeichert, und wer etwas schon hat, überspringt den Satz. Deshalb nutzt der Einstieg die gezählten Quest-Namen nicht: Ein Zähler bliebe bei allen hängen, die ihre Axt schon haben. Sie sind für die späteren Quests im Quest-Buch da.
+- Die Sätze spricht Mats mit seiner Stimme aus dem Klang-Repo (`quests/mats-<Schlüssel>.mp3`, `useQuestVoice`), von selbst nur bei „automatisch vorlesen“, sonst nach Antippen. Ein geänderter Satz bleibt bis zur neuen Aufnahme stumm.
+- **Kindertest am 28.12.2026** (drei Kinder, 7 bis 9 Jahre, noch ohne Mats): Steinaxt nach 7 Minuten mit Hilfe (Handy), gar nicht (Kindle, heiß und ruckelig), nach 4 Minuten (PC, hatte schon zugesehen). Nicht bestanden. Das Ziel oben wurde übersehen, ein Kind lief immer wieder weg, die Zahlen in der Leiste waren am Touchscreen weiß auf hellem Grund.
 
 ## Sammelbuch
 
@@ -64,8 +74,8 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 ## Noch offen
 
 - Die gewählten Bodenbilder. Die Kiepe zeigt immer Steine, auch wenn der Beutel leer ist (das Modell ist ein Stück).
-- Ob Kinder in 10 Minuten ohne Hilfe ein Werkzeug bauen (Abnahme von D2). Alle Kosten, Kräfte und Zeiten sind Startwerte; sie stehen als Zahlen oben in `tools.ts` und `stations.ts`, die Hinweise in `goal.ts` und `hud.ts`.
+- Ob Kinder in 10 Minuten ohne Hilfe ein Werkzeug bauen (Abnahme von D2; mit Mats noch nicht getestet). Alle Kosten, Kräfte und Zeiten sind Startwerte; sie stehen als Zahlen oben in `tools.ts` und `stations.ts`, die Hinweise in `goal.ts` und `hud.ts`.
 - Echte Erzadern auf der Albhochfläche kommen mit der neuen Landschaft in `HOME_STRATA`.
-- Bäume, Felsbrocken, Werkbank und Ofen haben keine Kollision. Für die Axt gibt es noch kein eigenes Symbol, die Questnamen sind nicht angeschlossen.
+- Auf der Probewiese haben Bäume, Felsen, Werkbank und Ofen keine Kollision, in der Welt schon. Für die Axt gibt es noch kein eigenes Symbol.
 - In der VR-Brille und in Räumen mit anderen wird nicht gegraben.
 - Rechenzeit und Bedienung auf echten Handys und mit echtem Controller.
