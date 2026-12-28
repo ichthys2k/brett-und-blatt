@@ -1,6 +1,6 @@
 # Höhenvertrag: abbaubares Gelände
 
-Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet auch das Rutschen (`DigSite`), zeichnet nichts und ist im Spiel nirgends angeschlossen.
+Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet auch das Rutschen (`DigSite`), zeichnet nichts und ist im Spiel nirgends angeschlossen. Der Fabrikkern kann Höhen davon abschreiben (`heightsFrom`, [Fabrik](fabrik.md), Abschnitt Höhe).
 
 ## Maße
 
@@ -46,5 +46,5 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 
 ## Noch offen
 
-- Gestein der Heimat und Adern (D3), Speicherformat der Säulen (B5).
+- Gestein der Heimat und Adern (D3).
 - Mutschelbach vergibt die Fassung `HEIGHT_VERSION`, sie ist noch nirgends an die Gebiete angeschlossen (A5).

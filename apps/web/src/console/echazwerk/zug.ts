@@ -78,6 +78,8 @@ export const GRUENDE: Record<Refusal, string> = {
   ground: 'Hier endet die Baufläche.',
   occupied: 'Hier ist kein Platz, da steht schon etwas.',
   bridge: 'Eine Brücke geht nur quer über eine gerade Bahn.',
+  uneven: 'Hier ist der Boden nicht eben genug für ein Haus.',
+  steep: 'Hier ist es zu steil für eine Bahn.',
   limit: 'Mehr davon passt nicht auf diese Baufläche.',
   material: 'Dafür fehlen Bretter. Säg welche am Sägebock.',
   route: 'Diese Verbindung geht nicht.',
@@ -202,7 +204,7 @@ export function bauplatz(bau: Bau, spec: SiteSpec, bretter = 0): Plot {
       return [b.id, { id: b.id, type, at: b.at, recipe: b.fold ? foldRecipe(b.fold) : RECIPES[defaultRecipe(b.type)] ?? null, filter: b.filter, ...(b.fold ? { fold: b.fold } : {}) }] as const;
     }));
     plot = {
-      spec, id: spec.id, width: bau.breite, height: bau.hoehe, blocked: new Uint8Array(owner.length), lanes: bau.spuren, owner, buildings,
+      spec, id: spec.id, width: bau.breite, height: bau.hoehe, blocked: new Uint8Array(owner.length), heights: null, lanes: bau.spuren, owner, buildings,
       belts: bau.spuren.reduce((n, v) => n + (v ? 1 : 0), 0), machines: bau.gebaeude.filter((b) => BUILDINGS[b.type]!.kind === 'machine').length,
       stock: WARES.map(() => 0), nextBuilding: Math.max(0, ...buildings.keys()) + 1, routes: new Map(),
     };

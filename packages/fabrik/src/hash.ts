@@ -18,9 +18,9 @@ export function hashNumbers(value: unknown): string {
       mix(v | 0);
       mix(Math.floor(v / 2 ** 32));
     } else if (typeof v === 'string') for (let i = 0; i < v.length; i++) mix(v.charCodeAt(i));
-    else if (Array.isArray(v)) {
+    else if (Array.isArray(v) || v instanceof Int16Array) {
       mix(v.length);
-      v.forEach(walk);
+      for (const entry of v) walk(entry);
     } else if (v && typeof v === 'object') Object.keys(v).sort().forEach((key) => walk((v as Record<string, unknown>)[key]));
   };
   walk(value);

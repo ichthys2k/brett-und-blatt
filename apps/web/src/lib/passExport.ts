@@ -22,6 +22,7 @@ import { GAME_SERVER } from './server';
 import { storage } from './storage';
 import { publicRank } from './tafelRankServer';
 import { fetchTournamentView } from './tournament';
+import { WORKSITE_DB, WORKSITE_KEY, WORKSITE_STORE } from './worksiteStore';
 import { listWorldSlotsOf, worldSlotRequest } from './worldSlots';
 import { fetchSharedWorksheet, sharedSheetIds, sharedSheetKey } from './worksheetShare';
 
@@ -72,9 +73,10 @@ async function readBook<T>(db: string, store: string, range: IDBKeyRange): Promi
   });
 }
 
-async function localFiles(): Promise<{ media: unknown[]; map: unknown }> {
+async function localFiles(): Promise<{ media: unknown[]; map: unknown; worksite: unknown }> {
   const media: unknown[] = [];
   let map: unknown = null;
+  let worksite: unknown = null;
   try {
     const prize = bookId(MEDIA_BOOK_KEY);
     if (prize) {
@@ -88,10 +90,15 @@ async function localFiles(): Promise<{ media: unknown[]; map: unknown }> {
       const caves = await readBook<{ world: string }>('brett-und-blatt-karte-hoehlen', 'abschnitte', range);
       map = { erkundeteKacheln: tiles.length, hoehlenabschnitte: caves.length, welten: [...new Set([...tiles, ...caves].map((t) => t.world.slice(terrain.length + 1)))] };
     }
+    const site = bookId(WORKSITE_KEY);
+    if (site) {
+      const entries = await readBook<string>(WORKSITE_DB, WORKSITE_STORE, IDBKeyRange.bound([site], [site, []]));
+      if (entries.length > 0) worksite = { eintraege: entries.length, zeichen: entries.reduce((sum, text) => sum + text.length, 0) };
+    }
   } catch {
     media.push({ hinweis: 'Ein Teil der Dateien ließ sich nicht lesen.' });
   }
-  return { media, map };
+  return { media, map, worksite };
 }
 
 async function learnPacks(media: unknown[]): Promise<unknown[]> {

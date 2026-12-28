@@ -1,11 +1,11 @@
 /**
  * Schlichte Vergleichsrechnung: jeden Takt alle Knoten der Reihe nach besuchen, bis sich nichts mehr
  * ändert. Keine Uhr, kein Wecken, eigene Ableitung der Bahnen. Sie teilt mit dem Kern nur den
- * Katalog und das Abbild und ist absichtlich einfach statt schnell.
+ * Katalog, das Abbild und zwei Grenzwerte und ist absichtlich einfach statt schnell.
  */
 import { BUILDINGS, RECIPES, WARES } from '../catalog';
 import type { SiteImage } from '../image';
-import { MAX_STRAND_CELLS } from '../types';
+import { MAX_RISE, MAX_STRAND_CELLS } from '../types';
 import type { BuildingType, Recipe, SiteSpec, TrainMessage } from '../types';
 
 interface Belt { lanes: number[]; speed: number; items: { ware: number; since: number }[]; lastOut: number; dir: number; from: Spot | null; to: Spot | null; inPort: number; outPort: number }
@@ -104,11 +104,23 @@ export class Oracle {
         }
       }
     }
+    // Höhe: Ein Haus steht auf seinem höchsten Feld, eine Bahn am Boden. Was zu hoch oder zu tief liegt, ist nicht verbunden.
+    const cm = this.image.heights;
+    const top = (cell: number): number => {
+      const spot = houseAt.get(cell);
+      const under = spot ? [...houseAt].filter(([, other]) => other === spot).map(([own]) => own) : [cell];
+      return Math.max(...under.map((own) => cm?.[own] ?? 0));
+    };
+    const joins = (lane: number, cell: number): boolean => {
+      if (!cm) return true;
+      const step = top(Math.floor(lane / 2)) - top(cell);
+      return step <= MAX_RISE && -step <= MAX_RISE;
+    };
     // Auf welche Spur zeigt eine Bahn?
     const aim = (lane: number): number => {
       const dir = dirOf(lane);
       const cell = beside(Math.floor(lane / 2), dir);
-      if (cell < 0) return -1;
+      if (cell < 0 || !joins(lane, cell)) return -1;
       const [low, high] = [cell * 2, cell * 2 + 1];
       if (value.has(high) && dirOf(high) === dir) return high;
       if (!value.has(low) || (dirOf(low) + 2) % 4 === dir) return -1;
@@ -128,8 +140,9 @@ export class Oracle {
       const best = (wanted.get(lane) ?? []).sort((a, b) => rank(a) - rank(b))[0];
       if (best === undefined) {
         for (const side of lane % 2 ? [dir] : [dir, 0, 1, 2, 3]) {
-          const spot = houseAt.get(beside(Math.floor(lane / 2), (side + 2) % 4));
-          if (!spot || spot.house!.type.kind === 'target' || drives(spot.house!) || source.has(lane) || (side + 2) % 4 === dir) continue;
+          const behind = beside(Math.floor(lane / 2), (side + 2) % 4);
+          const spot = houseAt.get(behind);
+          if (!spot || !joins(lane, behind) || spot.house!.type.kind === 'target' || drives(spot.house!) || source.has(lane) || (side + 2) % 4 === dir) continue;
           source.set(lane, { spot, side });
         }
         continue;
@@ -172,7 +185,7 @@ export class Oracle {
       } else if (previous.has(first)) belt.from = joint(first);
       const ahead = beside(Math.floor(last / 2), belt.dir);
       if (next.has(last)) belt.to = joint(next.get(last)!);
-      else if (houseAt.has(ahead) && !drives(houseAt.get(ahead)!.house!)) {
+      else if (houseAt.has(ahead) && joins(last, ahead) && !drives(houseAt.get(ahead)!.house!)) {
         belt.to = houseAt.get(ahead)!;
         belt.inPort = port(belt.to.house!, ahead, (belt.dir + 2) % 4);
       }
