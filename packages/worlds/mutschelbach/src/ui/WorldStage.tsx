@@ -2734,7 +2734,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         )}
         {werkstattOffen && graben && (
           <WerkstattFenster
-            work={graben.work} bag={graben.bag} gear={graben.gear} feet={{ x: drache.ortRef.current[0], z: drache.ortRef.current[2] }} yaw={drache.ortRef.current[3]}
+            work={graben.work} bag={graben.bag} gear={graben.gear} feet={{ x: drache.ortRef.current[0], z: drache.ortRef.current[2] }} yaw={drache.ortRef.current[3] + Math.PI}
             onMake={baue} onDropWood={graben.onDropWood} onClose={() => setWerkstattOffen(false)}
           />
         )}

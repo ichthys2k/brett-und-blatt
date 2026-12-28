@@ -56,6 +56,8 @@ export interface WorkPlace {
   strata: Strata;
   /** Darf sich dieser Punkt ändern? Nein bei Gebäuden, Wegen, Wasser. Fehlt die Abfrage, ist alles im Gebiet frei. */
   mayChange?: (i: number, j: number) => boolean;
+  /** Liegt hier sichtbar etwas im Weg, wo sich zwar graben, aber nichts aufstellen lässt (Felsen)? */
+  cluttered?: (i: number, j: number) => boolean;
   /** Uhrzeit in Millisekunden für den Wald, der auch ohne Spiel wächst. */
   clock?: () => number;
 }
@@ -166,7 +168,7 @@ export class DigWork implements LiveField {
 
   private free({ i, j }: { i: number; j: number }, corners: readonly (readonly [number, number])[]): boolean {
     if (!this.pits.some(({ pit }) => corners.every(([a, b]) => editable(pit.region, a, b)))) return false;
-    if (corners.some(([a, b]) => this.place.mayChange?.(a, b) === false)) return false;
+    if (corners.some(([a, b]) => this.place.mayChange?.(a, b) === false || this.place.cluttered?.(a, b) === true)) return false;
     if (this.stationsNow.some((s) => Math.abs(s.i - i) < 2 && Math.abs(s.j - j) < 2)) return false;
     // Auch kein Setzling, der später hineinwüchse.
     const now = this.forestNow;

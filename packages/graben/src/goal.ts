@@ -12,7 +12,7 @@ export interface Goal {
 
 /** Wo man etwas herbekommt; `null` = nicht aus dem Boden oder Wald. */
 const HOW: Readonly<Record<string, string>> = {
-  wood: 'fälle einen Baum', limestone: 'grabe an den Felsen', clay: 'grabe Lehm an der Erzader', 'bog-iron': 'grabe Bohnerz an der Erzader',
+  wood: 'fälle einen Baum', limestone: 'grabe an den Felsen', clay: 'grabe an der Erzader', 'bog-iron': 'grabe an der Erzader',
 };
 
 function collect(name: string, needs: readonly Need[], bag: Bag, ready: string): Goal {
@@ -32,11 +32,12 @@ export function nextGoal(bag: Bag, gear: Gear, stations: readonly Station[], now
   if (!has('oven')) return collect(BUILDINGS.oven.name, BUILDINGS.oven.needs, bag, 'öffne „Werkstatt“');
 
   const next = UPGRADES.find((u) => u.tier === 2 && gear.tools[u.tool] < 2)!;
-  const lack = next.needs.find((n) => n.key === 'iron')!.count - waresOf(bag, 'iron');
+  const need = next.needs.find((n) => n.key === 'iron')!.count;
+  const lack = need - waresOf(bag, 'iron');
   if (lack <= 0) return collect(next.name, next.needs, bag, 'geh zur Werkbank');
   const ovens = stations.filter((s) => s.kind === 'oven');
   const loaded = ovens.reduce((sum, s) => sum + s.load, 0);
   const done = ovens.reduce((sum, s) => sum + smelted(s, now), 0);
-  if (loaded >= lack) return { title: `${next.name}: ${done >= lack ? 'hol das Eisen aus dem Ofen' : 'der Ofen schmilzt'}`, lines: [{ label: 'Eisen', have: done, need: loaded }] };
+  if (loaded >= lack) return { title: `${next.name}: ${done >= lack ? 'leere den Ofen' : 'der Ofen schmilzt'}`, lines: [{ label: 'Eisen', have: Math.min(need, waresOf(bag, 'iron') + done), need }] };
   return collect(next.name, SMELT.needs.map((n) => ({ ...n, count: n.count * (lack - loaded) })), bag, 'fülle den Ofen');
 }

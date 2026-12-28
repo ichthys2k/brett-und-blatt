@@ -91,7 +91,7 @@ describe('Grabungsgebiet am Hang', () => {
       }],
       [/fülle den Ofen/, () => expect(work.stoke(work.near('oven', feet)!)).toMatchObject({ kind: 'stoked' })],
       [/der Ofen schmilzt/, () => (now += 10_000)],
-      [/hol das Eisen/, () => expect(work.unload(work.near('oven', feet)!)).toMatchObject({ kind: 'smelted' })],
+      [/leere den Ofen/, () => expect(work.unload(work.near('oven', feet)!)).toMatchObject({ kind: 'smelted' })],
     ];
     const digAt = ({ i, j }: { i: number; j: number }) => {
       const at = { x: i * 2, z: j * 2 };

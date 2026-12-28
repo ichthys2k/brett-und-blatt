@@ -70,10 +70,13 @@ export const BOULDERS: readonly Boulder[] = Array.from({ length: (ROCKS.i1 - ROC
 const groveTree = (i: number, j: number): SpeciesId | null =>
   i <= 42 && hash2(4204, i, j) < 0.55 ? (hash2(4205, i, j) < 0.6 ? 1 : 2) : null;
 
+/** Auf sichtbaren Felsen steht keine Werkbank. */
+const onRock = (i: number, j: number): boolean => [...BOULDERS, ...ORE_ROCKS].some((r) => r.i === i && r.j === j);
+
 /** Gelände und Regeln fürs Graben; `welt` ist die gespielte Welt noch ohne Abbau. */
 export function digPlace(welt: Welt): WorkPlace {
   const refusal = digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]);
-  return { base: groundField(welt.relief), strata: SITE_STRATA, mayChange: (i, j) => refusal(i, j) === null };
+  return { base: groundField(welt.relief), strata: SITE_STRATA, mayChange: (i, j) => refusal(i, j) === null, cluttered: onRock };
 }
 
 /** Neuer Werkort mit dem unberührten Probegebiet. */

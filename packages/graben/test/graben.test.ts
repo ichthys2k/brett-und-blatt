@@ -301,6 +301,8 @@ describe('Werkbank und Ofen', () => {
     expect(start(all, () => false).build('bench', FEET, 0)).toEqual({ kind: 'noRoom', reason: 'blocked' });
     expect(start(all).build('bench', { x: -40, z: 30 }, 0)).toEqual({ kind: 'noRoom', reason: 'blocked' });
     expect(start().build('bench', FEET, 0)).toBeNull();
+    const rocky = new DigWork({ ...all(createWorksite('ich')), pits: [openPit(region, freezeGround(region, hill), WORLD)] }, { base, strata, cluttered: () => true });
+    expect(rocky.build('bench', FEET, 0)).toEqual({ kind: 'noRoom', reason: 'blocked' });
     for (const reason of ['steep', 'blocked'] as const) expect(deedHint({ kind: 'noRoom', reason })).toMatch(/\.$/);
   });
 
@@ -364,11 +366,11 @@ describe('Werkbank und Ofen', () => {
     expect(title({ tools: [1, 0] })).toBe('Werkbank: fälle einen Baum');
     expect(title({ tools: [1, 0], bag: loaded(4, 0)(createWorksite('ich')).bag })).toBe('Werkbank: öffne „Werkstatt“');
     expect(title({ tools: [1, 0], stations: [bench], bag: loaded(3, 2)(createWorksite('ich')).bag })).toBe('Steinhacke: geh zur Werkbank');
-    expect(title({ tools: [1, 1], stations: [bench] })).toBe('Lehmofen: grabe Lehm an der Erzader');
-    expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)] })).toBe('Eisenaxt: grabe Bohnerz an der Erzader');
+    expect(title({ tools: [1, 1], stations: [bench] })).toBe('Lehmofen: grabe an der Erzader');
+    expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)] })).toBe('Eisenaxt: grabe an der Erzader');
     expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)], bag: fuel })).toBe('Eisenaxt: fülle den Ofen');
     expect(title({ tools: [1, 1], stations: [bench, oven(2, 95_000)] })).toBe('Eisenaxt: der Ofen schmilzt');
-    expect(title({ tools: [1, 1], stations: [bench, oven(2, 0)] })).toBe('Eisenaxt: hol das Eisen aus dem Ofen');
+    expect(title({ tools: [1, 1], stations: [bench, oven(2, 0)] })).toBe('Eisenaxt: leere den Ofen');
     expect(title({ tools: [2, 1], stations: [bench, oven(0, 0)] })).toMatch(/^Eisenhacke/);
     expect(title({ tools: [2, 2], stations: [bench, oven(0, 0)] })).toBeUndefined();
   });
