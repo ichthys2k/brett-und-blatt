@@ -1,10 +1,10 @@
 import { heightAt } from '@brett-und-blatt/gelaende';
-import { DigWork, UPGRADES, nextGoal, upgradeState, waresOf } from '@brett-und-blatt/graben';
+import { DigWork, GUIDE_LINES, UPGRADES, guideStep, nextGoal, upgradeState, waresOf } from '@brett-und-blatt/graben';
 import { loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
 import { TerrainSource, withTerrain } from '../src/abbau';
 import { WASSER_Y } from '../src/geo/hoehe';
-import { BOULDERS, DIG_START, DIG_VERSIONS, ORE_ROCKS, digPlace, freshDigSite, nearDigSite, treesAround, withGrove } from '../src/graben';
+import { BOULDERS, DIG_START, DIG_VERSIONS, ORE_ROCKS, digPlace, freshDigSite, guideTarget, nearDigSite, treesAround, withGrove } from '../src/graben';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
@@ -100,14 +100,27 @@ describe('Grabungsgebiet am Hang', () => {
       for (const id of [1, 5]) for (let k = 0; k < 20; k += 1) work.step(0.25, { dig: false, dump: id, aim: { x: at.x + 10, z: at.z + 14 }, feet: { x: at.x + 6, z: at.z + 14 } });
     };
     const seen: string[] = [];
+    const steps: string[] = [];
     for (let k = 0; k < 120; k += 1) {
       const goal = nextGoal(work.bag, work.gear, work.stations, work.now);
       if (!goal) break;
+      const step = guideStep(work.bag, work.gear, work.stations, work.now);
+      if (!steps.includes(step)) {
+        steps.push(step);
+        const target = guideTarget(step, work, feet);
+        // Zum Sammeln, zur Werkbank und zum Ofen zeigt eine Fahne, sonst liegt es an der Figur selbst.
+        expect(target !== null, step).toBe(/:(wood|limestone|clay|bog-iron|stoke|take)$|^(hoe|iron):make$/.test(step));
+        if (target) expect(nearDigSite(target.x, target.z), step).toBe(true);
+      }
       if (seen.at(-1) !== goal.title) seen.push(goal.title);
       HOW.find(([pattern]) => pattern.test(goal.title))![1]();
       work.step(0.05, { dig: false, dump: null, aim: null, feet });
     }
     expect(work.gear.tools, seen.join(' → ')).toEqual({ axe: 2, hoe: 2 });
+    // Mats hat zu jedem Handgriff etwas zu sagen, außer beim Warten.
+    expect(steps[0]).toBe('dig');
+    expect(steps.at(-1)).toBe('done');
+    expect(steps.filter((s) => !GUIDE_LINES[s])).toEqual(['iron:wait']);
   });
 
   it('ergänzt einem Stand ohne Wald das Wäldchen, aber nicht über Gruben', () => {

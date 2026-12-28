@@ -166,6 +166,7 @@ import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { WASSER_Y } from '../relief';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { digSolids } from '../grabenFest';
+import { GuideCard, useDigGuide } from './DigGuide';
 import { ABSCHNITT, blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
@@ -225,6 +226,9 @@ const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ de
  */
 
 
+
+/** Am Ziel des Einstiegs meldet nichts eine Ankunft. */
+const KEINE_ANKUNFT = () => undefined;
 
 function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
@@ -2221,6 +2225,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const { pin } = feed;
   const grabenWarnung = graben?.warning;
   useEffect(() => pin('graben', grabenWarnung ? { text: grabenWarnung, tone: 'warning' } : null), [pin, grabenWarnung]);
+  const mats = useDigGuide(graben, amGraben, zuFuss && figuren?.eigen ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, (satz) => push(satz, 'info', 10_000));
   const thumbs = useMemo(
     () => (hud.modes.find((m) => m.id === modus)!.touchActions ?? []).map((id) => hud.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
     [hud, modus],
@@ -2543,8 +2548,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           {...(onLadeschritt ? { onLadeschritt } : {})}
           werkInhalt={werk?.inhalt}
           werkBlocker={werk?.blocker}
-          marke={marke}
-          onDa={zielErreicht}
+          marke={marke ?? mats.mark}
+          onDa={marke ? zielErreicht : KEINE_ANKUNFT}
           fuehrt={fuehrt}
           onMeldung={push}
           welt={welt}
@@ -2651,8 +2656,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             ? {
                 status: <StatusBars bars={[bagBar(graben.bag)]} />,
                 hotbar: <Hotbar slots={grabenLeiste} selected={slotOf(graben.chosen)} onSelect={graben.onChoose} label={FOREST_HOTBAR.label} items={FOREST_ITEMS} categories={hud.categories} />,
-                goal: grabenZiel && <GoalChip {...grabenZiel} />,
-                bagButton: <HudActionButton spec={hud} mode={modus} action={hud.actions.find((a) => a.id === 'bag')} pressed={werkstattOffen} onPress={() => setWerkstattOffen(true)} />,
+                goal: mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
+                bagButton: (
+                  <div className={mats.workshop ? 'mutschelbach-mats-knopf' : undefined}>
+                    <HudActionButton spec={hud} mode={modus} action={hud.actions.find((a) => a.id === 'bag')} pressed={werkstattOffen} onPress={() => setWerkstattOffen(true)} />
+                  </div>
+                ),
               }
             : {}),
           radialButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,

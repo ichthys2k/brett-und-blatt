@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { choiceAt, forestHotbar, slotOf, stepChoice,
   BAG_UNITS, BAG_WARES, DIG_HUD, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
   UPGRADES, nextSapling, tappedTree, openUpgrades, treeInWay, treeOnWay, upgradeBlocker, upgradeOf, upgradeState, waresOf,
-  SMELT, centreOf, nextGoal, secondsLeft, smelted,
+  GUIDE_LINES, SMELT, centreOf, guideStep, nextGoal, secondsLeft, smelted,
   type Deed, type WorkInput,
 } from '../src';
 
@@ -373,6 +373,22 @@ describe('Werkbank und Ofen', () => {
     expect(title({ tools: [1, 1], stations: [bench, oven(2, 0)] })).toBe('Eisenaxt: leere den Ofen');
     expect(title({ tools: [2, 1], stations: [bench, oven(0, 0)] })).toMatch(/^Eisenhacke/);
     expect(title({ tools: [2, 2], stations: [bench, oven(0, 0)] })).toBeUndefined();
+  });
+});
+
+describe('Einstieg mit Mats', () => {
+  it('sagt kurze Sätze ohne Tasten und überspringt, was man schon hat', () => {
+    for (const [step, line] of Object.entries(GUIDE_LINES)) {
+      expect(line.length, step).toBeLessThanOrEqual(90);
+      expect(line, step).not.toMatch(/klick|taste|tipp|knopf|schnell,|beeil/i);
+    }
+    const { bag, gear } = createWorksite('ich');
+    const step = (axe: 0 | 1 | 2, hoe: 0 | 1 | 2, b = bag) => guideStep(b, { ...gear, tools: { axe, hoe } }, [], 0);
+    expect(step(0, 0)).toBe('dig');
+    expect(step(0, 0, changeMaterial(bag, SOIL, 25))).toBe('axe:wood');
+    expect(step(0, 0, loaded(2, 2)(createWorksite('ich')).bag)).toBe('axe:make');
+    expect(step(1, 0)).toBe('bench:wood');
+    expect(step(2, 1)).toBe('done');
   });
 });
 

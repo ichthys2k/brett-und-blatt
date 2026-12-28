@@ -1,8 +1,8 @@
 import type { FrozenForest, Region, SpeciesId, Strata, WorldVersions } from '@brett-und-blatt/gelaende';
 import { CELL_M, SLOT_CELLS, TILE_M, freezeForest, freezeGround, nearestSlot, regionIndex } from '@brett-und-blatt/gelaende';
-import { DIG_ACTIONS, DIG_BAG, DIG_MODE, FOREST_CATEGORIES, FOREST_HOTBAR, FOREST_ITEMS, TOOLS_ACTION, type Choice, type Deed, type DigWork, type Spot, type TreeSpot, type WorkPlace } from '@brett-und-blatt/graben';
+import { DIG_ACTIONS, DIG_BAG, DIG_MODE, FOREST_CATEGORIES, FOREST_HOTBAR, FOREST_ITEMS, TOOLS_ACTION, centreOf, type Choice, type Deed, type DigWork, type Spot, type TreeSpot, type WorkPlace } from '@brett-und-blatt/graben';
 import { DEFAULT_LAYOUTS, type HudLayout, type HudPlacement, type HudSpec } from '@brett-und-blatt/hud/light';
-import { createWorksite, openGrove, openPit, type Bag, type Gear, type Worksite } from '@brett-und-blatt/werkort';
+import { createWorksite, openGrove, openPit, type Bag, type Gear, type Station, type Worksite } from '@brett-und-blatt/werkort';
 import { HOME_STRATA, digRefusal, groundField, orePocket } from './abbau';
 import { baueBiome } from './biome'
 import { BIOME } from './biome/index';
@@ -117,6 +117,21 @@ export function treesAround(work: DigWork, height: (x: number, z: number) => num
   return out;
 }
 
+const near = <T extends Spot>(from: Spot, spots: readonly T[]): T | null =>
+  spots.reduce<T | null>((best, s) => (best && Math.hypot(best.x - from.x, best.z - from.z) <= Math.hypot(s.x - from.x, s.z - from.z) ? best : s), null);
+
+/** Wohin der Einstieg bei diesem Handgriff zeigt: der nächste Baum, Felsen oder Erzbrocken, die Werkbank, der Ofen. */
+export function guideTarget(step: string, work: DigWork, feet: Spot): Spot | null {
+  const [, what] = step.split(':');
+  const rocks = (list: readonly Boulder[]) => near(feet, list.filter((r) => work.surface(r.i, r.j) === null).map((r) => ({ x: r.i * CELL_M, z: r.j * CELL_M })));
+  const station = (kind: Station['kind']) => near(feet, work.stations.filter((s) => s.kind === kind).map(centreOf));
+  if (what === 'wood') return near(feet, work.forest?.trees(TILE.tx, TILE.tz, work.forestNow).filter((t) => t.stage === 3).map((t) => treePlace(t)) ?? []);
+  if (what === 'limestone') return rocks(BOULDERS);
+  if (what === 'clay' || what === 'bog-iron') return rocks(ORE_ROCKS) ?? { x: VEIN.i * CELL_M, z: VEIN.j * CELL_M };
+  if (step === 'hoe:make' || step === 'iron:make') return station('bench');
+  return step === 'iron:stoke' || step === 'iron:take' ? station('oven') : null;
+}
+
 /** Was die Web-App hereinreicht: Grube und Wald, Beutel, Werkzeug und was man ausschüttet oder pflanzt. */
 export interface DigBinding {
   work: DigWork;
@@ -133,6 +148,8 @@ export interface DigBinding {
   onDeeds(deeds: readonly Deed[]): void;
   /** Stellt Gelände, Wald, Beutel und Werkzeug auf Anfang, nach einer Rückfrage. */
   onRestart(): void;
+  /** Der Einstieg: Bild der Figur und ihre Stimme. `onSay` bekommt jeden neuen Satz, `onRepeat` fehlt, wenn nicht vorgelesen wird. */
+  guide?: { portrait: string; onSay(line: string): void; onRepeat?: (() => void) | undefined } | undefined;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
 }
