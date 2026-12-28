@@ -52,13 +52,13 @@ export interface GelaendeProps {
 
 const BAU_BUDGET_MS = 5;
 
-/** `rang` 0: die Kachel fehlt ganz, 1: sie wird nur verfeinert oder erneuert. */
+/** `rang` 0: hier wurde gegraben (nah), 1: die Kachel fehlt ganz, 2: sie wird nur verfeinert oder erneuert. */
 interface Auftrag {
   cx: number;
   cz: number;
   stufe: Stufe;
   dist: number;
-  rang: 0 | 1;
+  rang: 0 | 1 | 2;
 }
 
 /** Stand der Kachel: ändert er sich, ist sie veraltet. */
@@ -123,7 +123,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
           if (alt?.stufe !== stufe || (alt.version !== standVon(relief, cx, cz) && !zieheNach(alt, relief, cx, cz))) {
             // Fehlende ferne Kacheln zuerst grob (schnell gebaut), damit kein Loch klafft; verfeinert wird danach.
             const grob = !alt && dist >= STUFEN_BIS[0]!;
-            queue.push({ cx, cz, stufe: grob ? 16 : stufe, dist, rang: alt ? 1 : 0 });
+            queue.push({ cx, cz, stufe: grob ? 16 : stufe, dist, rang: !alt ? 1 : dist < STUFEN_BIS[0]! && relief.abbau?.offen(cx, cz) ? 0 : 2 });
           }
         }
       }
@@ -139,7 +139,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
     const start = performance.now();
     const queue = warteschlange.current;
     // Bis hierher liegen Kacheln; dahinter (und in noch offene Stellen) scheint die Kulisse.
-    const offen = queue[0]?.rang === 0 ? queue[0].dist : radius.current;
+    const offen = queue.find((k) => k.rang === 1)?.dist ?? radius.current;
     kulisse.zeige(fx, fz, Math.max(0, offen - KACHEL));
     while (queue.length > 0 && performance.now() - start < BAU_BUDGET_MS) {
       const { cx, cz, stufe } = queue.shift()!;

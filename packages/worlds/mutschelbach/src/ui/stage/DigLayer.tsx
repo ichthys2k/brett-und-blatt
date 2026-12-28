@@ -84,7 +84,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
   };
 
   stepRef.current = ({ s, smp, dt, xrSession, flug, fahrt, rodelt, gondelt, ritt, offen }) => {
-    const here = nearDigSite(s.pos[0], s.pos[2]) && !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
+    const here = (binding.near ?? nearDigSite)(s.pos[0], s.pos[2]) && !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
     if (here !== near.current) {
       near.current = here;
       onNear(here);

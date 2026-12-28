@@ -85,7 +85,7 @@ node apps/server/scripts/betreiber.mjs $S zuruecksetzen klasse <Code> <lesezeich
 
 ## Freigabepflichtige Schulfunktionen (#1359)
 
-Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180), sind fertig gebaut, in Produktion aber **aus**, bis Cornelius sie freigibt. Derzeit an: `briefkasten-pass` (Freigabe am 14.12.2026, Merge #1715), `stillarbeit-mikrofon` (Freigabe am 19.12.2026, #1771), `welten-speichern` (Freigabe am 19.12.2026, #1850), `stillarbeit-klassentiere` (Freigabe am 19.12.2026, #1771) `mitleitung` (Freigabe am 22.12.2026, #743) und `stadtbau` (Freigabe am 22.12.2026, #2116), außerdem `welten-teilen` (Freigabe am 28.12.2026, #1850). Die Liste mit Text und Issue je Schalter steht in `packages/online/src/features.ts`:
+Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180), sind fertig gebaut, in Produktion aber **aus**, bis Cornelius sie freigibt. Derzeit an: `briefkasten-pass` (Freigabe am 14.12.2026, Merge #1715), `stillarbeit-mikrofon` (Freigabe am 19.12.2026, #1771), `welten-speichern` (Freigabe am 19.12.2026, #1850), `stillarbeit-klassentiere` (Freigabe am 19.12.2026, #1771) `mitleitung` (Freigabe am 22.12.2026, #743) und `stadtbau` (Freigabe am 22.12.2026, #2116), außerdem `welten-teilen` (Freigabe am 28.12.2026, #1850) und `abbauberge` (Freigabe am 28.12.2026, #2577). Die Liste mit Text und Issue je Schalter steht in `packages/online/src/features.ts`:
 
 | Schalter | Funktion |
 |---|---|
@@ -98,7 +98,7 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 | `mitleitung` | Mitleitung in Schulklassen und geteilte Klassenausweise (#743); **in Produktion an** |
 | `stadtbau` | Gemeinsame Baustelle in Mutschelbach (#2116); **in Produktion an** |
 | `aufbau-gruppen` | Gruppenstand des Aufbauspiels (#2577): `POST /gruppen`, `POST /gruppen/<Kennung>`, Durable Object `WorkGroup`. Verlassen und Löschen gehen immer. Vor dem Einschalten: [`spiele/gruppenstand.md`](spiele/gruppenstand.md), [`datenschutz-aufbau-gruppen.md`](datenschutz-aufbau-gruppen.md) |
-| `abbauberge` | Gemeinsame Abbauberge (#2577): `GET /abbauberge/<Kennung>` (WebSocket), Durable Object `MineSite`. Das eigene Konto löschen geht immer. Vor dem Einschalten: [`spiele/abbauberge.md`](spiele/abbauberge.md) |
+| `abbauberge` | Gemeinsame Abbauberge (#2577): `GET /abbauberge/<Kennung>` (WebSocket), Durable Object `MineSite`. Das eigene Konto löschen geht immer. Regeln: [`spiele/abbauberge.md`](spiele/abbauberge.md) |
 | `grosser-preis-freitext` | „Der große Preis“: Die Leitung darf getippte Kinder-Antworten ohne Namen an die Wand freigeben (#2297). Aus: nur Leitung und das Kind selbst sehen den Text; Schätzzahlen gehen weiterhin |
 | `schulzuordnung` | Klasse einer Schule zuordnen, Schulsicht, Klassenliste für Schulgeräte (#740–#744); Lösen und Ablehnen gehen immer |
 | `briefkasten-pass` | Passbild, Dorfstand und Lob über den Backzeit-Briefkasten (#1575–#1578); **in Produktion an** |

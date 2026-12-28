@@ -182,6 +182,9 @@ export function deedHint(deed: Deed): string | null {
     case 'tree': return 'Hier steht ein Baum. Fälle ihn zuerst.';
     case 'hard': return 'Dieses Erz ist zu hart für die Hände. Baue erst eine Steinhacke.';
     case 'station': return 'Hier steht schon etwas. Wegräumen kannst du es in der Werkstatt.';
+    case 'floor': return 'Hier geht es nicht tiefer.';
+    case 'shared': return 'An diesem Berg graben alle. Schütten kannst du nur am eigenen Hang.';
+    case 'offline': return 'Der Berg ist gerade nicht erreichbar.';
     case 'taken': return 'Hier wächst schon etwas.';
   }
 }
