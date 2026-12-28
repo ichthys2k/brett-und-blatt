@@ -140,15 +140,19 @@ function moveSled(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
 /** Fahrt mit der Seilbahn. */
 function moveGondola(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { welt, manager, schlitten } = env;
-  const { pose, physikRef, teleportRef, teleportBis, meldeSprungBis } = refs;
+  const { sitze, pose, physikRef, teleportRef, teleportBis, meldeSprungBis } = refs;
   const { dt, s } = frame;
-  // Seilbahn: Die Figur steht in der Kabine, die Physik ruht.
+  // Seilbahn: Die Figur sitzt auf der Bank, der Begleiter daneben; die Physik ruht.
   manager.stopAutoRun();
+  const einstieg = schlitten.lageRef.current.gondel === 0;
   const g = schlitten.gondelBild(dt);
+  // Beim Einsteigen schaut die Kamera schräg bergauf (nicht am Seil entlang); danach darf man sich frei umsehen.
+  if (einstieg) s.yaw = g.dreh - Math.PI + 0.5;
   s.pos = g.oben ? [GONDEL_BERG[0] - 6, welt.relief.y(GONDEL_BERG[0] - 6, GONDEL_BERG[1] - 6), GONDEL_BERG[1] - 6] : g.pos;
+  sitze.current.set('ich', { pos: g.pos, tier: g.tier, yaw: g.dreh, neigung: 0, rolle: 0 });
   pose.current.motion = undefined;
   pose.current.yaw = g.dreh;
-  frame.clip = 'stehen';
+  frame.clip = g.oben ? 'stehen' : 'sitzen';
   physikRef.current = null;
   if (g.oben) teleportRef.current = [s.pos[0], s.pos[1] + 0.05, s.pos[2]];
   teleportBis.current = performance.now() + 250;

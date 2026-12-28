@@ -318,5 +318,9 @@
   "schlitten-landung": { "file": "schlitten_landung.mp3", "gain": 0.8 },
   "schlitten-stern": { "file": "schlitten_stern.mp3", "gain": 0.6 },
   "schlitten-ziel": { "file": "schlitten_ziel.mp3", "gain": 0.8 },
-  "schlitten-gondel": { "file": "schlitten_gondel.mp3", "gain": 0.6 }
+  "schlitten-gondel": { "file": "schlitten_gondel.mp3", "gain": 0.6 },
+  "gondel-glocke": { "file": "gondel_glocke.mp3", "gain": 0.7 },
+  "gondel-tuer": { "file": "gondel_tuer.mp3", "gain": 0.7 },
+  "gondel-rollen": { "file": "gondel_rollen.mp3", "gain": 0.6 },
+  "gondel-ankunft": { "file": "gondel_ankunft.mp3", "gain": 0.8 }
 }
