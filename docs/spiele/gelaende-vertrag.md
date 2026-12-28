@@ -29,7 +29,11 @@ Ob 2 m am Handy tragen, entscheidet die Abbau-Probe. Der Wert steht nur in `grid
 
 Nummern von Stoffen werden nie neu vergeben. Quarzsand und Kupfererz fehlen mit Absicht, Fernwaren werden nicht abgebaut. Böschungen und Grabkraft sind Startwerte.
 
+## Wo die Geografie steht
+
+Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` (Einstieg `index.ts`, dort steht, was in welche Datei gehört): Berge, Flüsse, Wege, Gebiete, Orte, Bodenart und Wald, die Koordinaten der Reiseziele in den Landschaften und die Höhenfunktion (`hoehe.ts`). Sie ist rein, ohne three und DOM. Zeichnen, Bauen und Kollision bleiben in `src/`; die früheren Module dort reichen die Namen weiter. Jede geänderte Höhe erhöht `HEIGHT_VERSION` in `geo/hoehe.ts`: `test/hoehenfassung.test.ts` vergleicht die Höhen auf festen Rastern, auf ganze Zentimeter gerundet, mit der Prüfsumme der Fassung. Geprüft werden nur diese Punkte, nicht jede Stelle der Welt. Lage und Gebiet der Pflanzen- und Tierlandschaften (`biome/`, `auen.ts`), die Stadtviertel und die Stadt selbst stehen weiterhin in `src/`.
+
 ## Noch offen
 
 - Rutschmodell (B1), Gestein der Heimat und Adern (D3), Speicherformat der Säulen (B5).
-- Mutschelbach vergibt noch keine Fassung seiner Höhenfunktion. Sie kommt mit A5 bzw. C1, zusammen mit einem Test, der bei geänderten Höhen eine neue Fassung verlangt.
+- Mutschelbach vergibt die Fassung `HEIGHT_VERSION`, sie ist noch nirgends an die Gebiete angeschlossen (A5).
