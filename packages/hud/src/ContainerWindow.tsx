@@ -4,8 +4,8 @@ import { AmountBar } from './AmountBar';
 import { Hotbar } from './Hotbar';
 import { useHud } from './HudRoot';
 import { InventoryGrid, type InventoryGridProps } from './InventoryGrid';
-import { useDragItems, type DragTarget } from './useDragItems';
-import { BULK_LABELS, bindingsFor, bulkIntents, defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound, type BulkAction } from './light';
+import { useDragItems, type DragSource, type DragTarget } from './useDragItems';
+import { BULK_LABELS, bindingsFor, bulkIntents, defOf, half, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound, type BulkAction } from './light';
 
 /*
  * Behälterfenster (Abschnitt 5, `ContainerWindow`): ein oder zwei Behälter mit Reitern (Kategorien) und Suche, darunter die
@@ -16,6 +16,11 @@ import { BULK_LABELS, bindingsFor, bulkIntents, defOf, transferTargets, type Con
  * Controller (H2 #1805): Steuerkreuz bewegt den Fokus über die Plätze, A nimmt auf und legt ab, LB/RB wechseln die Reiter,
  * LT/RT ändern die Menge in der Hand, Y verschiebt schnell, X zeigt die Großansicht, B schließt. Der Fokus startet auf dem
  * zuletzt benutzten Platz (sonst dem ersten belegten); eine Tastenzeile unten nennt die Belegung.
+ *
+ * Handhabung wie in Minecraft und Hytale: Plätze der Leiste lassen sich aufnehmen, tauschen und herausziehen; Ziffer 1–9
+ * über einem Gegenstand legt ihn auf diesen Platz (oder tauscht); Umschalt-Klick legt in die Leiste bzw. nimmt heraus;
+ * `Q` legt eins ab (`Strg`/Umschalt: den Stapel), wo Ablegen erlaubt ist. Mit zweitem Behälter nimmt der Rechtsklick (X am
+ * Controller) die Hälfte oder legt eins ab, das Mausrad bei gehaltener rechter Taste ändert die Menge.
  */
 
 export interface ContainerWindowHotbar {
@@ -25,6 +30,10 @@ export interface ContainerWindowHotbar {
   onSelect: (index: number) => void;
   /** Ein aufgenommener Gegenstand wird auf einen Platz gelegt (nur bei `Hotbar.editable`). */
   onAssign?: (index: number, item: ItemId) => void;
+  /** Zwei Plätze tauschen (auch mit einem leeren Platz). */
+  onSwap?: (from: number, to: number) => void;
+  /** Gegenstand aus der Leiste nehmen; er bleibt im Beutel. */
+  onClear?: (index: number) => void;
   hideCounts?: boolean;
 }
 
@@ -88,6 +97,8 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
   const [searching, setSearching] = useState(false);
   const [page, setPage] = useState<'main' | 'side'>(side?.start ? 'side' : 'main');
   const [held, setHeld] = useState<Held | null>(null);
+  // Platz der Leiste, dessen Gegenstand in der Hand liegt (nie zugleich mit `held`).
+  const [heldSlot, setHeldSlot] = useState<number | null>(null);
 
   // Klang beim Öffnen und Schließen des Fensters (Beutel bzw. Kiste).
   useEffect(() => {
@@ -106,13 +117,49 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
   const filter = (stack: ItemStack, def: ItemDef | undefined) => (tab === ALL || def?.category === tab) && (!needle || (def?.name ?? stack.item).toLowerCase().includes(needle));
 
   const nameOf = (item: ItemId) => defOf(spec.items, item)?.name ?? item;
-  const canQuick = (ref: SlotRef) => Boolean(quick) || Boolean(transferTargets(spec, ref.container));
+  // Ohne zweiten Behälter geht Schnellverschieben in die Leiste (Minecraft: Umschalt-Klick).
+  const toHotbar = !quick && containers.length === 1 && Boolean(hotbar?.onAssign);
+  const canQuick = (ref: SlotRef) => Boolean(quick) || toHotbar || Boolean(transferTargets(spec, ref.container));
+  const slotItem = (index: number): ItemId | undefined => hotbar?.slots[index]?.item;
+
+  const assign = (index: number, item: ItemId) => {
+    hotbar?.onAssign?.(index, item);
+    say(`${nameOf(item)} liegt jetzt auf Platz ${index + 1}`);
+  };
+  const swapSlots = (from: number, to: number) => {
+    if (!hotbar?.onSwap || from === to) return false;
+    hotbar.onSwap(from, to);
+    say(`Platz ${from + 1} und ${to + 1} getauscht`);
+    return true;
+  };
+  const clearSlot = (index: number) => {
+    const item = slotItem(index);
+    setHeldSlot(null);
+    if (!hotbar?.onClear || !item) return false;
+    hotbar.onClear(index);
+    say(`${nameOf(item)} aus der Leiste genommen`);
+    return true;
+  };
+  /** Freier Platz, sonst ein leergebrauchter, sonst der gewählte; liegt der Gegenstand schon dort, bleibt er. */
+  const stow = (item: ItemId) => {
+    if (!hotbar) return;
+    const at = hotbar.slots.findIndex((s) => s.item === item);
+    if (at >= 0) {
+      say(`${nameOf(item)} liegt schon auf Platz ${at + 1}`);
+      return;
+    }
+    const free = hotbar.slots.findIndex((s) => s.kind === 'empty');
+    const spent = hotbar.slots.findIndex((s) => s.count === 0);
+    assign(free >= 0 ? free : spent >= 0 ? spent : hotbar.selected, item);
+  };
 
   const runQuick = (ref: SlotRef, count?: number) => {
     const stack = stackAt(containers, ref);
     if (!stack) return;
     const n = count ?? stack.count;
+    setHeldSlot(null);
     if (quick) quick.run(ref, n);
+    else if (toHotbar) stow(stack.item);
     else onIntent(n >= stack.count ? { type: 'quick', from: ref } : { type: 'quick', from: ref, count: n });
     setHeld(null);
   };
@@ -121,6 +168,13 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     lastSlot.set(ref.container, ref.index);
     const stack = stackAt(containers, ref);
     const form = containers.find((c) => c.container.id === ref.container)?.container.form;
+    if (heldSlot !== null) {
+      // Gegenstand aus der Leiste in der Hand: auf einen anderen legen tauscht ihn hinein, sonst wandert er zurück.
+      if (stack && stack.item !== slotItem(heldSlot)) assign(heldSlot, stack.item);
+      else clearSlot(heldSlot);
+      setHeldSlot(null);
+      return;
+    }
     if (!held) {
       if (!stack) return;
       setHeld({ ref, count: stack.count });
@@ -170,23 +224,73 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     if (!hotbar) return;
     const stack = held ? stackAt(containers, held.ref) : null;
     if (stack && hotbar.onAssign) {
-      hotbar.onAssign(index, stack.item);
-      say(`${nameOf(stack.item)} liegt jetzt auf Platz ${index + 1}`);
+      assign(index, stack.item);
       setHeld(null);
       return;
     }
+    if (heldSlot !== null) {
+      if (!swapSlots(heldSlot, index)) say('Zurückgelegt');
+      setHeldSlot(null);
+      return;
+    }
     hotbar.onSelect(index);
+    const item = slotItem(index);
+    if (item && (hotbar.onSwap || hotbar.onClear)) {
+      setHeldSlot(index);
+      say(`${nameOf(item)} aus Platz ${index + 1} aufgenommen`);
+    }
+  };
+
+  /** Rechtsklick bzw. X wie in Minecraft, nur mit zweitem Behälter (dort zählen Mengen). */
+  const onAlt = (ref: SlotRef) => {
+    const stack = stackAt(containers, ref);
+    if (heldSlot !== null) {
+      onSlot(ref);
+      return;
+    }
+    if (!held) {
+      if (!stack) return;
+      const count = half(stack.count);
+      setHeld({ ref, count });
+      say(`${nameOf(stack.item)}, ${count} Stück, aufgenommen`);
+      return;
+    }
+    const from = stackAt(containers, held.ref);
+    if (!from) return;
+    const form = containers.find((c) => c.container.id === ref.container)?.container.form;
+    if (ref.container === held.ref.container && (ref.index === held.ref.index || form === 'pouch')) {
+      setHeld(null);
+      say('Zurückgelegt');
+      return;
+    }
+    onIntent({ type: 'move', from: held.ref, to: ref, count: 1 });
+    say(`Ein ${nameOf(from.item)} abgelegt`);
+    setHeld(held.count > 1 ? { ...held, count: held.count - 1 } : null);
   };
 
   // Ziehen (Etappe 2): dieselben Zugvorschläge wie Aufnehmen und Ablegen, immer mit dem ganzen Stapel.
   const body = useRef<HTMLDivElement>(null);
-  useDragItems(body, (from: SlotRef, to: DragTarget) => {
+  useDragItems(body, (source: DragSource, to: DragTarget | null) => {
+    setHeldSlot(null);
+    if (source.kind === 'hotbar') {
+      if (to?.kind === 'hotbar') {
+        if (!swapSlots(source.index, to.index)) return false;
+      } else {
+        // Auf einen Gegenstand im Beutel gezogen: tauschen; irgendwo anders hin: aus der Leiste nehmen.
+        const other = to && to.ref.index >= 0 ? stackAt(containers, to.ref) : null;
+        if (other && other.item !== slotItem(source.index) && hotbar?.onAssign) assign(source.index, other.item);
+        else if (!clearSlot(source.index)) return false;
+      }
+      playHudSound('move');
+      setHeld(null);
+      return true;
+    }
+    const from = source.ref;
     const stack = stackAt(containers, from);
-    if (!stack) return false;
+    if (!stack || !to) return false;
     if (to.kind === 'hotbar') {
       if (!hotbar?.onAssign) return false;
-      hotbar.onAssign(to.index, stack.item);
-      say(`${nameOf(stack.item)} liegt jetzt auf Platz ${to.index + 1}`);
+      assign(to.index, stack.item);
       playHudSound('move');
       setHeld(null);
       return true;
@@ -208,6 +312,27 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     return true;
   });
 
+  /** Platz unter Zeiger oder Fokus, je nachdem, was zuletzt berührt wurde (Ziffern und `Q`). */
+  const pointed = useRef<HTMLElement | null>(null);
+  const point = (event: { target: EventTarget }) => {
+    pointed.current = (event.target as HTMLElement).closest<HTMLElement>('[data-hud-cell], [data-hud-slot]');
+  };
+
+  // Mausrad bei gehaltener rechter Taste ändert die Menge in der Hand (Hytale).
+  const wheel = useRef<(event: WheelEvent) => void>(() => undefined);
+  wheel.current = (event) => {
+    if (!(event.buttons & 2) || !held || !heldStack || event.deltaY === 0) return;
+    event.preventDefault();
+    const step = (event.deltaY < 0 ? 1 : -1) * (event.shiftKey ? 5 : 1);
+    setHeld({ ...held, count: Math.max(1, Math.min(heldStack.count, held.count + step)) });
+  };
+  useEffect(() => {
+    const el = body.current;
+    const onWheel = (event: WheelEvent) => wheel.current(event);
+    el?.addEventListener('wheel', onWheel, { passive: false });
+    return () => el?.removeEventListener('wheel', onWheel);
+  }, []);
+
   const stepTab = (step: number) => {
     const i = tabs.findIndex((t) => t.id === tab);
     setTab(tabs[(i + step + tabs.length) % tabs.length]!.id);
@@ -220,7 +345,16 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     });
   };
 
-  // Controller im Fenster: Reiter, Menge und Schnellverschieben (Fokus, A, X und B macht die Plattform).
+  // X wie in Minecraft Bedrock: Hälfte nehmen bzw. eins ablegen. Vor der Großansicht (18), sonst bliebe sie auf X.
+  useInputIntent((intent, source) => {
+    if (intent !== 'inspect' || source !== 'gamepad' || containers.length < 2) return false;
+    const ref = focusedSlot();
+    if (!ref || (!held && !stackAt(containers, ref))) return false;
+    onAlt(ref);
+    return true;
+  }, 19);
+
+  // Controller im Fenster: Reiter, Menge und Schnellverschieben (Fokus, A und B macht die Plattform).
   useInputIntent((intent, source) => {
     if (source !== 'gamepad') return false;
     if (intent === 'zonePrev' || intent === 'zoneNext') {
@@ -234,6 +368,12 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
       return true;
     }
     if (intent === 'secondary') {
+      // Y auf einem Platz der Leiste nimmt ihn heraus.
+      const slot = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[data-hud-slot]') : null;
+      if (slot) {
+        clearSlot(Number(slot.dataset.hudSlot) - 1);
+        return true;
+      }
       const ref = focusedSlot() ?? held?.ref ?? null;
       if (!ref || !stackAt(containers, ref) || !canQuick(ref)) return true;
       runQuick(ref, held && held.ref.container === ref.container && held.ref.index === ref.index ? held.count : undefined);
@@ -246,7 +386,39 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-    if (inField || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (inField || event.metaKey || event.altKey) return;
+    const at = pointed.current?.isConnected ? pointed.current : null;
+    const atSlot = at?.dataset.hudSlot ? Number(at.dataset.hudSlot) - 1 : null;
+    const atRef: SlotRef | null = at?.dataset.hudContainer ? { container: at.dataset.hudContainer, index: Number(at.dataset.hudCell) } : null;
+    if (event.code === 'KeyQ' && drop && atRef && drop.allowed(atRef)) {
+      const stack = stackAt(containers, atRef);
+      if (!stack) return;
+      event.preventDefault();
+      drop.run(atRef, event.ctrlKey || event.shiftKey ? stack.count : 1);
+      setHeld(null);
+      say(`${nameOf(stack.item)} abgelegt`);
+      return;
+    }
+    if (event.ctrlKey) return;
+    const digit = /^Digit([1-9])$/.exec(event.code);
+    if (digit && hotbar) {
+      const index = Number(digit[1]) - 1;
+      if (index >= hotbar.slots.length) return;
+      if (atSlot !== null) {
+        event.preventDefault();
+        swapSlots(atSlot, index);
+        setHeldSlot(null);
+        return;
+      }
+      const stack = atRef ? stackAt(containers, atRef) : null;
+      if (!stack || !atRef || !hotbar.onAssign) return;
+      event.preventDefault();
+      // Aus der Kiste: erst in den Beutel, dann auf den Platz.
+      if (containers.length > 1 && atRef.container !== containers[0]!.container.id) runQuick(atRef);
+      assign(index, stack.item);
+      setHeld(null);
+      return;
+    }
     // Dieselbe Taste, die den Beutel öffnet, schließt ihn (je Welt, sonst `B`).
     if (bagKeys.includes(event.code)) {
       event.preventDefault();
@@ -268,7 +440,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
   const two = containers.length > 1;
   return (
     <KnsDialog title={title} onClose={onClose} size={two || side ? 'l' : 'm'} className={`hud-window bub-game-panel${side ? ' hud-window-craft' : ''}`} layerClassName="hud-window-layer" onKeyDown={keyDown} data-hud-window="">
-      <div ref={body} className="hud-window-body">
+      <div ref={body} className="hud-window-body" onPointerOver={point} onFocus={point}>
       {side && (
         <div className="hud-pages" role="group" aria-label="Ansicht">
           <button type="button" className="hud-tab" aria-pressed={page === 'main'} onClick={() => setPage('main')}>
@@ -318,7 +490,16 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
       )}
       <div className={`hud-window-grids${two ? ' hud-window-two' : ''}`}>
         {containers.map(({ container, label, emptyText, hideCounts }, part) => (
-          <section key={container.id} className="hud-window-part" aria-label={label} data-hud-part={container.id}>
+          <section
+            key={container.id}
+            className="hud-window-part"
+            aria-label={label}
+            data-hud-part={container.id}
+            // Freie Fläche: nimmt den Gegenstand aus der Leiste zurück.
+            onClick={(event) => {
+              if (heldSlot !== null && !(event.target as HTMLElement).closest('[data-hud-cell]')) clearSlot(heldSlot);
+            }}
+          >
             {two && <h3 className="hud-window-part-title">{label}</h3>}
             <InventoryGrid
               container={container}
@@ -328,6 +509,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
               held={held?.ref ?? null}
               onSlot={onSlot}
               {...(canQuick({ container: container.id, index: 0 }) ? { onQuick: (ref: SlotRef) => runQuick(ref) } : {})}
+              {...(two ? { onAlt } : {})}
               filter={filter}
               hideCounts={hideCounts ?? false}
               {...(meterOf ? { meterOf } : {})}
@@ -346,7 +528,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
           <div className="hud-held-actions">
             {canQuick(held.ref) && (
               <KnsButton variant="primary" data-hud-quick="" onClick={() => runQuick(held.ref, held.count)}>
-                {quick?.label ?? 'Rüberlegen'}
+                {quick?.label ?? (toHotbar ? 'In die Leiste' : 'Rüberlegen')}
               </KnsButton>
             )}
             {drop && drop.allowed(held.ref) && (
@@ -372,6 +554,28 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
           </div>
         </div>
       )}
+      {heldSlot !== null && slotItem(heldSlot) && (
+        <div className="hud-held" role="group" aria-label="In der Hand">
+          <p className="hud-held-text">
+            In der Hand: {nameOf(slotItem(heldSlot)!)} (Platz {heldSlot + 1})
+          </p>
+          <div className="hud-held-actions">
+            {hotbar?.onClear && (
+              <KnsButton variant="primary" data-hud-clear="" onClick={() => clearSlot(heldSlot)}>
+                Aus der Leiste nehmen
+              </KnsButton>
+            )}
+            <KnsButton
+              onClick={() => {
+                setHeldSlot(null);
+                say('Zurückgelegt');
+              }}
+            >
+              Zurücklegen
+            </KnsButton>
+          </div>
+        </div>
+      )}
       {children}
       </div>
       {side && <div className="hud-column hud-column-side">{side.node}</div>}
@@ -385,7 +589,9 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
             label={hotbar.label}
             visible={hotbar.slots.length}
             inWindow
-            dropTarget={Boolean(held && hotbar.onAssign)}
+            dropTarget={Boolean(held && hotbar.onAssign) || heldSlot !== null}
+            lifted={heldSlot}
+            {...(hotbar.onClear ? { onShift: clearSlot } : {})}
             items={spec.items}
             categories={spec.categories}
             hideCounts={hotbar.hideCounts ?? false}
@@ -396,10 +602,11 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
       {hud.device === 'gamepad' && (
         <p className="hud-window-legend" aria-hidden="true">
           {[
-            ['A', held ? 'Ablegen' : 'Aufnehmen'],
+            ['A', held || heldSlot !== null ? 'Ablegen' : 'Aufnehmen'],
             ['Y', 'Schnell'],
             ['LB/RB', 'Reiter'],
-            ...(held ? [['LT/RT', 'Menge']] : [['X', 'Ansehen']]),
+            ['X', two ? (held ? 'Eins ablegen' : 'Hälfte') : 'Ansehen'],
+            ...(held ? [['LT/RT', 'Menge']] : []),
             ['B', 'Schließen'],
           ].map(([key, verb]) => (
             <span key={key} className="hud-legend-item">
