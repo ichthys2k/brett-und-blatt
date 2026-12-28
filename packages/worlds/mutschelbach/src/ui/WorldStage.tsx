@@ -76,8 +76,8 @@ import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { BECKEN, BESTZEIT_KEY, BOXEN as PARCOURS_BOXEN, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, imGebiet, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders, type LaufEreignis } from '../parcours';
-import { flaeche as bahnFlaeche } from '../schlitten/bahn';
 import { amBahnstart, haltung } from '../schlitten/fahrt';
+import { rennKamera, type Kamera as RennKamera } from '../schlitten/kamera';
 import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../schlitten/gondel';
 import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
@@ -1001,7 +1001,6 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   const warFov = useRef(false);
   /** Richtung und Abstand der Drachenkamera, weich nachgeführt. */
   const dracheSicht = useRef<{ d: object; kurs: number; nick: number; weit: number } | null>(null);
-  const kameraZiel = useMemo(() => new Vector3(), []);
   const vorigesPhys = useRef<CharacterMotionState | null>(null);
 
   // Szenenwechsel: Der Stand der alten Physik gilt nicht mehr, bis die neue läuft.
@@ -1082,6 +1081,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
   }, [manager, vr.turn]);
 
   /** Wo die getragene Figur im letzten Bild war (VR). */
+  const rennRef = useRef<RennKamera | null>(null);
   const getragenVon = useRef<(readonly [number, number, number])[]>([]);
 
   useFrame((_, dtRaw, xrFrame) => {
@@ -1277,7 +1277,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         sprung: smp.input.jumpHeld && !sprungGehalten.current,
       });
       sprungGehalten.current = smp.input.jumpHeld;
-      const f = schlitten.lageRef.current.f;
+      const f = schlitten.lageRef.current.zeig[0] ?? schlitten.lageRef.current.f;
       const o = schlittenOrt(schlitten.bahn, f.s, f.d, f.y);
       s.pos = o.pos;
       pose.current.motion = undefined;
@@ -1698,18 +1698,14 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         }
       }
       const reiter = drache.ref.current.d;
+      if (!schlitten.lageRef.current.aktiv) rennRef.current = null;
       if (schlitten.lageRef.current.aktiv) {
-        // Rennkamera: tief hinter dem Schlitten, mit wachsendem Tempo weiter Blickwinkel.
-        const f = schlitten.lageRef.current.f;
-        const hinten = schlittenOrt(schlitten.bahn, Math.max(0, f.s - 7), f.d * 0.55, 0);
-        const bodenHinten = bahnFlaeche(schlitten.bahn, f.s - 7, f.d * 0.55).y;
-        const ziel: [number, number, number] = [hinten.pos[0], Math.max(bodenHinten + 1.6, f.y + 2.6), hinten.pos[2]];
-        const [vx0, vz0] = hinten.vor;
-        if (f.s < 12) ziel[0] -= vx0 * 6, (ziel[2] -= vz0 * 6);
-        const nah = camera.position.distanceToSquared(kameraZiel.set(...ziel)) < 900;
-        camera.position.lerp(kameraZiel, nah ? 1 - Math.exp(-dt * 9) : 1);
-        const vorn = schlittenOrt(schlitten.bahn, f.s + 9, f.d * 0.4, 0);
-        camera.lookAt(vorn.pos[0], f.y + 0.2 + (bahnFlaeche(schlitten.bahn, f.s + 9, f.d * 0.4).y - bahnFlaeche(schlitten.bahn, f.s, f.d).y) * 0.7, vorn.pos[2]);
+        // Rennkamera (`../schlitten/kamera.ts`): mit demselben Stand, den Schlitten und Figur in diesem Bild zeigen.
+        const f = schlitten.lageRef.current.vorig;
+        const blick = rennKamera(schlitten.bahn, rennRef.current, f, schlitten.lageRef.current.vorigDt);
+        rennRef.current = blick.kamera;
+        camera.position.set(...blick.pos);
+        camera.lookAt(...blick.ziel);
         if (camera instanceof PerspectiveCamera) {
           const fov = KAMERA_FOV + (prefersReducedMotion() ? 0 : Math.min(22, Math.max(0, f.v - 8) * 0.9));
           camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 4));
