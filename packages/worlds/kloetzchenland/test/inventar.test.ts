@@ -2,7 +2,7 @@ import { INVENTORY_KEY, loadInventoryBook, setInventoryWritable } from '@brett-u
 import { inventoryBalance } from '@brett-und-blatt/hud/light';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { collectDrops, KREISLAUF_STORAGE_KEY, parseKreislauf } from '../src/kreislauf';
-import { DEFAULT_LEISTE, LEISTE_ITEMS, assignLeiste, loadKreislaufWithInventory, onBeutelChange, parseLeiste, saveKreislaufWithInventory } from '../src/inventar';
+import { DEFAULT_LEISTE, LEISTE_ITEMS, assignLeiste, clearLeiste, swapLeiste, loadKreislaufWithInventory, onBeutelChange, parseLeiste, saveKreislaufWithInventory } from '../src/inventar';
 
 /** Kleines Fenster mit Speicher und Ereignissen, damit der Browser-Speicher in Node läuft. */
 function fakeWindow() {
@@ -87,6 +87,17 @@ describe('Schnellleiste (#1804 H1)', () => {
     expect(parseLeiste(JSON.stringify(DEFAULT_LEISTE.slice(1)))).toEqual([...DEFAULT_LEISTE]);
     expect(parseLeiste(JSON.stringify([...DEFAULT_LEISTE.slice(1), DEFAULT_LEISTE[1]]))).toEqual([...DEFAULT_LEISTE]);
     expect(parseLeiste(JSON.stringify([...DEFAULT_LEISTE.slice(1), 'drache']))).toEqual([...DEFAULT_LEISTE]);
+  });
+
+  it('swapLeiste und clearLeiste: tauschen, leeren, leere Plätze bleiben gespeichert', () => {
+    const cleared = clearLeiste(DEFAULT_LEISTE, 1);
+    expect(cleared[1]).toBeNull();
+    expect(cleared).toHaveLength(DEFAULT_LEISTE.length);
+    expect(parseLeiste(JSON.stringify(clearLeiste(cleared, 2)))).toEqual(clearLeiste(cleared, 2));
+    const moved = swapLeiste(cleared, 0, 1);
+    expect(moved[0]).toBeNull();
+    expect(moved[1]).toBe(DEFAULT_LEISTE[0]);
+    expect(swapLeiste(DEFAULT_LEISTE, 0, 9)).toEqual([...DEFAULT_LEISTE]);
   });
 
   it('assignLeiste tauscht statt zu verdoppeln und ignoriert ungültige Plätze', () => {

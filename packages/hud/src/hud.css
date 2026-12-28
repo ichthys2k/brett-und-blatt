@@ -229,6 +229,11 @@
   border-color: var(--hud-line);
 }
 
+/* Gegenstand dieses Platzes liegt in der Hand (Beutelfenster). */
+.hud-slot-lifted {
+  outline: 3px dashed currentColor;
+  outline-offset: -5px;
+}
 .hud-slot-empty.hud-slot-selected {
   border-color: var(--hud-accent);
 }
