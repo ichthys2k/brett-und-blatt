@@ -468,3 +468,29 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
   color: #fff;
   font: 700 14px system-ui;
 }
+
+/* „Du folgst …“: oben zwischen den Menüknöpfen und der Minikarte, dort liegen keine Daumenknöpfe. */
+.mutschelbach-folgen {
+  right: auto;
+  left: 188px;
+  top: max(10px, env(safe-area-inset-top));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 190px;
+}
+@media (orientation: portrait) {
+  .mutschelbach-folgen {
+    left: 10px;
+    top: 150px;
+  }
+}
+.mutschelbach-folgen span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mutschelbach-folgen small {
+  text-decoration: underline;
+}

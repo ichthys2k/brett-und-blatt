@@ -19,6 +19,7 @@ import type { TurmOnline } from '../../turm/gemeinsam';
 import type { Marke } from '../../karte/ansicht';
 import type { Flug, Horst } from '../../greifen';
 import type { DracheSzene } from '../useDrache';
+import type { FolgenSzene } from '../useFolgen';
 import type { Sitzplatz } from '../../sitzen';
 import type { DracheKlang } from '../useDracheKlang';
 import type { SchlittenKlang, SchlittenSchleife } from '../useSchlittenKlang';
@@ -303,6 +304,7 @@ export interface SceneProps {
   schlitten: SchlittenSzene;
   /** Der eigene Drache. */
   drache: DracheSzene;
+  folgen: FolgenSzene;
   /** Ein Tor zu einer Nebenwelt (oder zurück) ist in Reichweite. */
   onTor: (tor: TorNah | null) => void;
   /** Greifenreisen (#2409): die Horste, der laufende Flug und was die Szene davon meldet. */

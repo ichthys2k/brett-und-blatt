@@ -102,6 +102,6 @@ export function readInput(env: FrameEnv, refs: SceneRefs, dtRaw: number, xrFrame
   };
   return {
     dt, xrFrame: xrFrame as XRFrame | undefined, s, smp, xrSession, flug, fahrt, rodelt, gondelt, ritt, ankunft, offen, golfApi, amBall, gang, len, steuer, sprint, gleitet,
-    phys: null, hier: null, gelandet: false, clip: 'stehen', vx: 0, vy: 0, vz: 0, grounded: true, sitz: null, dort: null,
+    folgt: null, phys: null, hier: null, gelandet: false, clip: 'stehen', vx: 0, vy: 0, vz: 0, grounded: true, sitz: null, dort: null,
   };
 }

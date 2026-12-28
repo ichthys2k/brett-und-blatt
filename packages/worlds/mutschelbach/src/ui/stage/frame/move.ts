@@ -9,6 +9,7 @@ import { SEE_SOCKEL, STOCK_H } from '../../../stausee/platz';
 import { OBEN, mitteOben } from '../../Turm';
 import { flugLage, flugSchritt, flugTempo, type Flug } from '../../../greifen';
 import { schritt as dracheSchritt } from '../../../drache/flug';
+import { fliege } from '../../../folgen';
 import { ankunftLage, ankunftSchritt, fertig as angekommen, figurOrt, SPRUNG_AB, type Ankunft } from '../../../drache/ankunft';
 import { ruettle } from '@brett-und-blatt/welt3d/effekte/light';
 import { begrenze } from '../../../ferne';
@@ -191,8 +192,13 @@ function moveDragon(env: FrameEnv, refs: SceneRefs, frame: Frame, ritt: NonNulla
     klick: !ruht && smp.input.primaryPressed === true && performance.now() - fangAm.current > 350,
     aktion: !ruht && smp.input.actionPressed === true,
   });
-  for (const e of dracheSchritt(ritt, lenkung, dracheUmgebung, dt)) {
-    if (e === 'leer') onMeldung('Der Drache braucht eine Verschnaufpause: keine Kraft mehr.');
+  if (frame.folgt) {
+    // Beim Folgen fliegt er von selbst hinter dem Vorbild her.
+    if (fliege(env.folgen.ref.current.spur, ritt, frame.folgt, dracheUmgebung, dt)) env.drache.klang.current('drache-landung');
+  } else {
+    for (const e of dracheSchritt(ritt, lenkung, dracheUmgebung, dt)) {
+      if (e === 'leer') onMeldung('Der Drache braucht eine Verschnaufpause: keine Kraft mehr.');
+    }
   }
   drache.melde(dracheUmgebung.boden(ritt.x, ritt.z));
   s.pos = [ritt.x, ritt.y, ritt.z];
@@ -204,7 +210,11 @@ function moveDragon(env: FrameEnv, refs: SceneRefs, frame: Frame, ritt: NonNulla
   pose.current.yaw = ritt.yaw;
   drachen.current.set('ich', { x: ritt.x, y: ritt.y, z: ritt.z, yaw: ritt.yaw, neigung: ritt.neigung, rolle: ritt.rolle, luft: ritt.luft, tempo: ritt.tempo, wirbel: ritt.wirbel, schlag: ritt.schlag, feuer });
   // Die Kamera folgt der Lenkung; am Boden schaut man frei um.
-  s.yaw = ritt.zielYaw + Math.PI;
+  if (!frame.folgt) s.yaw = ritt.zielYaw + Math.PI;
+  else if (Math.abs(smp.input.lookDelta[0]) + Math.abs(smp.input.lookDelta[1]) <= 1e-4) {
+    const hinten = ritt.yaw + Math.PI;
+    s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 2.5));
+  }
   if (!ritt.luft) s.pitch = clampElevation(s.pitch - lenkung.blickNeigung);
   physikRef.current = null;
   teleportBis.current = performance.now() + 250;

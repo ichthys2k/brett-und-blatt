@@ -82,6 +82,10 @@ export interface PeoplePerson {
   canReport?: boolean;
   /** Kann in die eigene Party eingeladen werden. */
   canInvite?: boolean;
+  /** Die eigene Figur kann von selbst hinterherlaufen. */
+  canFollow?: boolean;
+  /** Ihr wird gerade gefolgt. */
+  following?: boolean;
 }
 
 /** Höchstens 4 Aktualisierungen je Sekunde (Leitplanke 8). */
