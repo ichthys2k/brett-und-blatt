@@ -28,10 +28,10 @@ const MID = [(TILE.tx + 0.5) * TILE_M, (TILE.tz + 0.5) * TILE_M] as const;
 export const DIG_START = { x: MID[0], z: MID[1] + 8, yaw: 0 } as const;
 /** Wo die Probe an den gemeinsamen Bergen beginnt: am Fuß, Blick zum Berg. */
 export const MINE_STARTS: Readonly<Record<string, { x: number; z: number; yaw: number }>> = {
-  schieferberg: { x: -664, z: 0, yaw: Math.PI / 2 },
-  kalkberg: { x: 440, z: 350, yaw: Math.PI },
-  steinberg: { x: 960, z: -945, yaw: 0 },
-  erzberg: { x: -1362, z: 800, yaw: Math.PI / 2 },
+  schieferberg: { x: -660, z: -76, yaw: Math.PI / 2 },
+  kalkberg: { x: 440, z: 356, yaw: Math.PI },
+  steinberg: { x: 940, z: -888, yaw: Math.PI / 4 },
+  erzberg: { x: -1348, z: 780, yaw: Math.PI / 2 },
 };
 export const DIG_VERSIONS: WorldVersions = { ground: HEIGHT_VERSION, strata: HOME_STRATA.version };
 
