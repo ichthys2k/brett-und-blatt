@@ -45,7 +45,8 @@ export function validTrack(v: unknown): v is Track {
   const t = v as Record<string, unknown>;
   if (t.format !== TRACK_FORMAT || (t.kind !== 'path' && t.kind !== 'wood' && t.kind !== 'rail')) return false;
   if (!Array.isArray(t.points) || t.points.length > MAX_POINTS) return false;
-  return (t.points as unknown[]).every((p) => {
+  // `Array.from` macht aus Löchern `undefined`; `every` allein überspränge sie.
+  return Array.from(t.points as unknown[]).every((p) => {
     if (typeof p !== 'object' || p === null) return false;
     const q = p as Record<string, unknown>;
     return isInt(q.x, -MAX_COORD_CM, MAX_COORD_CM) && isInt(q.z, -MAX_COORD_CM, MAX_COORD_CM) && isInt(q.y, HEIGHT_MIN, HEIGHT_MAX)

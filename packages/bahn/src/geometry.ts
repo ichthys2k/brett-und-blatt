@@ -126,7 +126,7 @@ export function alignment(track: Track): { ok: true; value: Alignment } | { ok: 
   }
   const crowded = new Set<number>();
   for (let i = 0; i + 1 < p.length; i++) {
-    if (corners[i]!.tangent + corners[i + 1]!.tangent > lengths[i]!) crowded.add(corners[i]!.tangent > corners[i + 1]!.tangent ? i : i + 1);
+    if (corners[i]!.tangent + corners[i + 1]!.tangent > lengths[i]! + 0.5) crowded.add(corners[i]!.tangent > corners[i + 1]!.tangent ? i : i + 1);
   }
   for (const point of crowded) issues.push({ kind: 'fit', point });
   if (issues.length) return { ok: false, issues };
@@ -159,8 +159,13 @@ export function alignment(track: Track): { ok: true; value: Alignment } | { ok: 
   }
 
   // Strecke in ganzen Zentimetern aufaddieren, dann die Höhen zwischen den Marken gleichmäßig verteilen.
+  // Gerundet wird nur die laufende Summe: Stückweises Runden verfälschte Länge und Steigung.
   const s = [0];
-  for (let k = 1; k < path.length; k++) s.push(s[k - 1]! + Math.round(len(sub(path[k]!, path[k - 1]!))));
+  let run = 0;
+  for (let k = 1; k < path.length; k++) {
+    run += len(sub(path[k]!, path[k - 1]!));
+    s.push(Math.round(run));
+  }
   const samples: Sample[] = [];
   const legs: Leg[] = [];
   for (let leg = 0; leg + 1 < p.length; leg++) {

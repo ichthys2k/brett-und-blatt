@@ -7,7 +7,7 @@
  * geändert wird nur, was lückenlos mit dem Planum zusammenhängt. Wo der nächste Teil der Strecke eine Stützmauer hat, gibt es
  * keine Böschung; unter einer Brücke kein Planum, wohl aber die Böschung eines anschließenden Damms oder Einschnitts.
  */
-import { CELL_M, HEIGHT_MAX, HEIGHT_MIN, UNITS_PER_WARE, heightAt, materialOf, type Cm, type HeightField } from '@brett-und-blatt/gelaende';
+import { CELL_M, HEIGHT_MAX, HEIGHT_MIN, MATERIALS, UNITS_PER_WARE, diagonalStep, heightAt, materialOf, type Cm, type HeightField } from '@brett-und-blatt/gelaende';
 import { alignment, type Alignment, type GeometryIssue, type Leg, type Sample } from './geometry';
 import { FILL_MATERIAL, HALF_WIDTH, MAX_BRIDGE, MAX_EARTH, ROCK_STEP, TRACK_RULES, type Price } from './rules';
 import type { Track } from './track';
@@ -28,6 +28,8 @@ export type TrackIssue =
   | { kind: 'too-high' | 'too-deep'; leg: number; cm: Cm }
   /** Die Böschung trifft nicht auf das Gelände; hier hilft eine Stützmauer oder eine andere Linie. */
   | { kind: 'endless-slope'; leg: number }
+  /** Hier bliebe eine Wand stehen, die nicht hält: zwei Gleise zu nah in verschiedener Höhe oder ein Stoffwechsel. */
+  | { kind: 'slide'; leg: number }
   /** Ein Gleis unter Gelände oder höher als die höchste Brücke. */
   | { kind: 'bridge-low' | 'bridge-high'; leg: number; cm: Cm }
   | { kind: 'water' | 'protected'; leg: number }
@@ -64,6 +66,8 @@ export interface Survey {
   /** Gelände unter jedem Stützpunkt, für das Höhenprofil. */
   ground: Cm[];
   targets: Target[];
+  /** Punkte, die eine Stützmauer hält; dort darf später nichts nachrutschen. */
+  walled: { i: number; j: number }[];
   earth: Earth;
   bridgeLength: number;
   /** Mauerfläche in m². */
@@ -76,6 +80,9 @@ const CELL_CM = CELL_M * 100;
 const REACH = 3_200;
 /** Ab diesem Abstand entlang der Strecke sind zwei nahe Stellen eine Kreuzung und kein Stück desselben Gleises. */
 const SELF_GAP = 3_000;
+const SLACK = 2;
+/** Flachster Anschnitt, den ein Stoff haben kann (Flusssand). */
+const MIN_CUT_STEP = Math.min(...MATERIALS.map((m) => m.looseStep)) - SLACK;
 
 interface Point {
   i: number;
@@ -83,6 +90,8 @@ interface Point {
   /** Quadrat des Abstands zum nächsten Stützpunkt, in cm². */
   d2: number;
   near: number;
+  /** Gleishöhe über dem Lotpunkt, für das Planum. */
+  y: Cm;
   fill: number;
   cut: number;
 }
@@ -90,7 +99,7 @@ interface Point {
 const key = (i: number, j: number): number => (i + 1_000_000) * 2_000_001 + (j + 1_000_000);
 
 export function surveyTrack(track: Track, site: Site): Survey {
-  const empty: Survey = { issues: [], line: null, ground: [], targets: [], earth: { cut: 0, fill: 0, balance: 0, haul: 0 }, bridgeLength: 0, wallArea: 0, cost: [] };
+  const empty: Survey = { issues: [], line: null, ground: [], targets: [], walled: [], earth: { cut: 0, fill: 0, balance: 0, haul: 0 }, bridgeLength: 0, wallArea: 0, cost: [] };
   const made = alignment(track);
   if (!made.ok) return { ...empty, issues: made.issues };
   const line = made.value;
@@ -103,18 +112,22 @@ export function surveyTrack(track: Track, site: Site): Survey {
   });
   crossings(samples, issues);
 
-  const groundAt = (s: Sample): Cm => Math.round(heightAt(site.field, s.x / 100, s.z / 100) * 100);
+  const groundAt = (s: Sample): Cm => Math.round(heightAt(site.field, s.x / 100, s.z / 100) * 100) + 0;
   const ground = samples.map(groundAt);
-  const points = stamp(samples, legs, site);
+  const slopeAt = cutSteps(site);
+  const points = stamp(samples, legs, slopeAt);
+  levelCuts(points, slopeAt);
+  /** Abschnitt, der an einem Stützpunkt gilt: Am Ende einer Brücke schon der folgende, sonst fehlte dort der Boden. */
+  const legAt = effectiveLegs(samples, legs);
 
   /** Höhe, die der Punkt bekäme; `core` = Planum unter dem Gleis. */
   const plan = (p: Point): { to: Cm; g: Cm; core: boolean; near: Sample } => {
-    const near = samples[p.near]!;
+    const near = { ...samples[p.near]!, leg: legAt[p.near]! };
     const build = legs[near.leg]!.build;
     const g = site.field.cm(p.i, p.j);
     const core = build !== 'bridge' && p.d2 <= HALF_WIDTH * HALF_WIDTH;
     let to = g;
-    if (core) to = near.y;
+    if (core) to = p.y;
     else if (build !== 'wall' && p.fill > -Infinity) to = Math.max(Math.min(p.fill, p.cut), Math.min(g, Math.max(p.fill, p.cut)));
     return { to: Math.min(HEIGHT_MAX, Math.max(HEIGHT_MIN, to)), g, core, near };
   };
@@ -122,7 +135,7 @@ export function surveyTrack(track: Track, site: Site): Survey {
   if (site.blocked) {
     // Unter der Brücke bleibt der Boden, aber über Wahrzeichen und fremde Bauten führt trotzdem keine.
     for (const p of points.values()) {
-      const near = samples[p.near]!;
+      const near = { leg: legAt[p.near]! };
       if (legs[near.leg]!.build === 'bridge' && p.d2 <= HALF_WIDTH * HALF_WIDTH && site.blocked(p.i, p.j) === 'protected') {
         issues.add({ kind: 'protected', leg: near.leg });
       }
@@ -166,11 +179,52 @@ export function surveyTrack(track: Track, site: Site): Survey {
   }
   targets.sort((a, b) => a.j - b.j || a.i - b.i);
 
+  // Fertiges Gelände: Wo bleiben Wände stehen, und was liegt jetzt unter den Brücken?
+  const changed = new Map(targets.map((t) => [key(t.i, t.j), t.cm]));
+  const after = (i: number, j: number): Cm => changed.get(key(i, j)) ?? site.field.cm(i, j);
+  const held = (i: number, j: number): boolean => {
+    const p = points.get(key(i, j));
+    return !!p && legs[legAt[p.near]!]!.build === 'wall';
+  };
+  const walled: { i: number; j: number }[] = [];
+  const fillStep = materialOf(FILL_MATERIAL).looseStep;
+  /** Stirnflächen dort, wo eine Mauer an Böschung oder Brücke stößt (Flügelmauern), in cm². */
+  let wingArea = 0;
+  for (const t of targets) {
+    const g = site.field.cm(t.i, t.j);
+    const wall = held(t.i, t.j);
+    if (wall) walled.push({ i: t.i, j: t.j });
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const i = t.i + di;
+        const j = t.j + dj;
+        const other = after(i, j);
+        const limit = (step: Cm): Cm => (di && dj ? diagonalStep(step) : step);
+        // Geschüttetes darf nicht über dem Nachbarn stehen, ein Anschnitt nicht unter einem, den derselbe Bau verändert.
+        const over = t.cm > g ? t.cm - other > limit(fillStep) : false;
+        const under = t.cm < g && changed.has(key(i, j)) && other - t.cm > limit(slopeAt(i, j) + SLACK);
+        if (!over && !under) continue;
+        if (wall !== held(i, j)) {
+          // Eine Kante zählt einmal: aus Sicht der Mauer, oder von außen, wenn die Mauerseite unverändert blieb.
+          if (!(di && dj) && (wall || !changed.has(key(i, j)))) wingArea += CELL_CM * Math.abs(t.cm - other);
+        } else if (!wall) issues.add({ kind: 'slide', leg: legAt[points.get(key(t.i, t.j))!.near]! });
+      }
+    }
+  }
+  const built = { cm: after };
+
   // Brücken und Mauern entlang des Gleises.
   let bridgeLength = 0;
   let pierArea = 0; // cm²
-  let wallArea = 0; // cm²
+  let wallArea = wingArea; // cm²
   let rackLength = 0;
+  samples.forEach((s, k) => {
+    if (legs[legAt[k]!]!.build !== 'bridge') return;
+    // Gemessen am fertigen Gelände: Ein Damm nebenan darf die Brücke nicht zuschütten.
+    const over = s.y - Math.round(heightAt(built, s.x / 100, s.z / 100) * 100);
+    if (over < -20) issues.worst('bridge-low', s.leg, -over);
+  });
   for (let k = 1; k < samples.length; k++) {
     const a = samples[k - 1]!;
     const b = samples[k]!;
@@ -181,7 +235,6 @@ export function surveyTrack(track: Track, site: Site): Survey {
       const over = b.y - ground[k]!;
       bridgeLength += step;
       pierArea += step * Math.max(0, over);
-      if (over < -20) issues.worst('bridge-low', b.leg, -over);
       if (over > MAX_BRIDGE) issues.worst('bridge-high', b.leg, over);
     } else if (leg.build === 'wall' && step > 0) {
       // Beide Seiten des Planums: so hoch, wie dort das Gelände vom Gleis abweicht.
@@ -194,12 +247,14 @@ export function surveyTrack(track: Track, site: Site): Survey {
     }
   }
 
-  let carried = 0;
-  let haul = 0; // Einheiten × cm
-  for (let k = 1; k < samples.length; k++) {
-    carried += cutAt[k - 1]!;
-    haul += Math.abs(carried) * (samples[k]!.s - samples[k - 1]!.s);
+  const carried: number[] = [];
+  const ways: number[] = [];
+  for (let k = 1, sum = 0; k < samples.length; k++) {
+    sum += cutAt[k - 1]!;
+    carried.push(sum);
+    ways.push(samples[k]!.s - samples[k - 1]!.s);
   }
+  const haul = haulWork(carried, ways, cut - fill); // Einheiten × cm
 
   const cost = new Map<string, number>();
   const charge = (price: Price, amount: number, per: number): void => {
@@ -217,6 +272,7 @@ export function surveyTrack(track: Track, site: Site): Survey {
     line,
     ground,
     targets,
+    walled,
     earth: { cut, fill, balance: cut - fill, haul: Math.round(haul / 100 / UNITS_PER_WARE) },
     bridgeLength,
     wallArea: Math.round(wallArea / 10_000),
@@ -224,20 +280,25 @@ export function surveyTrack(track: Track, site: Site): Survey {
   };
 }
 
-/**
- * Trägt um jeden Stützpunkt die Kegel der Böschungen ein. Alle Kegel haben dieselbe Neigung wie der Stoff, ihre Hüllfläche ist
- * deshalb nirgends steiler; es rutscht also nichts nach, auch wenn das Gleis selbst steigt.
- */
-function stamp(samples: readonly Sample[], legs: readonly Leg[], site: Site): Map<number, Point> {
-  const points = new Map<number, Point>();
-  const slopes = new Map<number, { cut: number; fill: number }>();
-  // 2 cm unter der Grenze des Stoffs, damit Runden nie etwas ins Rutschen bringt.
-  const fillStep = materialOf(FILL_MATERIAL).looseStep - 2;
-  const cutStep = (i: number, j: number): number => {
-    const top = site.field.surface(i, j);
-    const m = materialOf(top?.material ?? FILL_MATERIAL);
-    return (top && !top.loose ? m.firmStep ?? ROCK_STEP : m.looseStep) - 2;
+/** Böschungsschritt im Anschnitt je Punkt, `SLACK` unter der Grenze des Stoffs, damit Runden nie etwas ins Rutschen bringt. */
+function cutSteps(site: Site): (i: number, j: number) => Cm {
+  const known = new Map<number, Cm>();
+  return (i, j) => {
+    const at = key(i, j);
+    let step = known.get(at);
+    if (step === undefined) {
+      const top = site.field.surface(i, j);
+      const m = materialOf(top?.material ?? FILL_MATERIAL);
+      known.set(at, (step = (top && !top.loose ? m.firmStep ?? ROCK_STEP : m.looseStep) - SLACK));
+    }
+    return step;
   };
+}
+
+/** Trägt um jeden Stützpunkt die Kegel der Böschungen ein und merkt je Rasterpunkt den nächsten Teil der Strecke. */
+function stamp(samples: readonly Sample[], legs: readonly Leg[], cutStep: (i: number, j: number) => Cm): Map<number, Point> {
+  const points = new Map<number, Point>();
+  const fillStep = materialOf(FILL_MATERIAL).looseStep - SLACK;
   samples.forEach((s, k) => {
     const earth = legs[s.leg]!.build === 'earth';
     // Auch Mauer und Brücke zählen weit: Sie entscheiden, welcher Teil der Strecke einem Punkt am nächsten liegt.
@@ -247,18 +308,112 @@ function stamp(samples: readonly Sample[], legs: readonly Leg[], site: Site): Ma
         if (d2 > REACH * REACH) continue;
         const at = key(i, j);
         let p = points.get(at);
-        if (!p) points.set(at, (p = { i: i + 0, j: j + 0, d2, near: k, fill: -Infinity, cut: Infinity }));
+        if (!p) points.set(at, (p = { i: i + 0, j: j + 0, d2, near: k, y: s.y, fill: -Infinity, cut: Infinity }));
         else if (d2 < p.d2) { p.d2 = d2; p.near = k; }
         if (!earth) continue;
-        let slope = slopes.get(at);
-        if (!slope) slopes.set(at, (slope = { cut: cutStep(i, j), fill: fillStep }));
         const off = Math.max(0, Math.round(Math.sqrt(d2)) - HALF_WIDTH);
-        p.fill = Math.max(p.fill, s.y - Math.floor((off * slope.fill) / CELL_CM));
-        p.cut = Math.min(p.cut, s.y + Math.floor((off * slope.cut) / CELL_CM));
+        p.fill = Math.max(p.fill, s.y - Math.floor((off * fillStep) / CELL_CM));
+        // Ohne Stoff nachzuschlagen, solange dieser Kegel den Anschnitt auch bei steilster Wand nicht senken kann.
+        if (s.y + Math.floor((off * MIN_CUT_STEP) / CELL_CM) < p.cut) p.cut = Math.min(p.cut, s.y + Math.floor((off * cutStep(i, j)) / CELL_CM));
       }
     }
   });
+  // Planum auf der Höhe des Lotpunkts statt des nächsten Stützpunkts, sonst stünde das Gleis in Steigung über oder unter Grund.
+  for (const p of points.values()) {
+    if (p.d2 > HALF_WIDTH * HALF_WIDTH) continue;
+    const a = samples[p.near]!;
+    p.y = a.y;
+    for (const b of [samples[p.near - 1], samples[p.near + 1]]) {
+      if (!b) continue;
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const l2 = dx * dx + dz * dz;
+      const t = l2 > 0 ? ((p.i * CELL_CM - a.x) * dx + (p.j * CELL_CM - a.z) * dz) / l2 : 0;
+      if (t > 0) p.y = a.y + Math.round((b.y - a.y) * Math.min(1, t));
+    }
+  }
   return points;
+}
+
+/**
+ * Jeder Kegel rechnet mit dem Stoff des Zielpunkts; wechselt der Stoff, entstünden Stufen. Deshalb wird der Anschnitt von unten
+ * nach oben nachgezogen, bis kein Punkt höher über seinem Nachbarn steht, als sein eigener Stoff hält.
+ */
+function levelCuts(points: ReadonlyMap<number, Point>, cutStep: (i: number, j: number) => Cm): void {
+  const buckets = new Map<Cm, Point[]>();
+  const heights: Cm[] = [];
+  const push = (p: Point): void => {
+    const list = buckets.get(p.cut);
+    if (list) list.push(p);
+    else { buckets.set(p.cut, [p]); heights.push(p.cut); }
+  };
+  for (const p of points.values()) if (p.cut < Infinity) push(p);
+  heights.sort((a, b) => a - b);
+  for (let n = 0; n < heights.length; n++) {
+    const h = heights[n]!;
+    for (const p of buckets.get(h)!) {
+      if (p.cut !== h) continue;
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          const next = points.get(key(p.i + di, p.j + dj));
+          if (!next || next.cut === Infinity || next.cut <= h) continue;
+          const step = cutStep(next.i, next.j);
+          const limit = h + (di && dj ? diagonalStep(step) : step);
+          if (next.cut <= limit) continue;
+          next.cut = limit;
+          const list = buckets.get(limit);
+          if (list) list.push(next);
+          else {
+            buckets.set(limit, [next]);
+            // Neue Höhe in die noch offene Folge einsortieren.
+            let at = n + 1;
+            while (at < heights.length && heights[at]! < limit) at++;
+            heights.splice(at, 0, limit);
+          }
+        }
+      }
+    }
+  }
+}
+
+function effectiveLegs(samples: readonly Sample[], legs: readonly Leg[]): number[] {
+  return samples.map((s, k) => {
+    const next = samples[k + 1];
+    return next && next.leg !== s.leg && legs[s.leg]!.build === 'bridge' ? next.leg : s.leg;
+  });
+}
+
+/**
+ * Förderarbeit: `carried` ist der Überschuss hinter jeder Stelle. Was am Ende übrig bleibt oder fehlt, wird dort abgelegt bzw.
+ * geholt, wo es am wenigsten Weg kostet (`balance` monoton von 0 bis zum Rest, kleinste gewichtete Abweichung). So zählt nur,
+ * was wirklich vom Einschnitt in den Damm fährt, unabhängig davon, von welchem Ende man abgesteckt hat.
+ */
+function haulWork(carried: readonly number[], ways: readonly number[], balance: number): number {
+  const sign = balance < 0 ? -1 : 1;
+  const total = balance * sign;
+  interface Block { items: [value: number, weight: number][]; median: number; count: number }
+  const median = (items: [number, number][]): number => {
+    let half = items.reduce((n, [, w]) => n + w, 0) / 2;
+    for (const [v, w] of items) if ((half -= w) <= 0) return v;
+    return 0;
+  };
+  const blocks: Block[] = [];
+  carried.forEach((c, k) => {
+    let block: Block = { items: [[c * sign, ways[k]!]], median: c * sign, count: 1 };
+    while (blocks.length && blocks[blocks.length - 1]!.median > block.median) {
+      const below = blocks.pop()!;
+      const items = [...below.items, ...block.items].sort((a, b) => a[0] - b[0]);
+      block = { items, median: median(items), count: below.count + block.count };
+    }
+    blocks.push(block);
+  });
+  let work = 0;
+  let k = 0;
+  for (const block of blocks) {
+    const level = Math.min(total, Math.max(0, block.median));
+    for (let n = 0; n < block.count; n++, k++) work += Math.abs(carried[k]! * sign - level) * ways[k]!;
+  }
+  return work;
 }
 
 function crossings(samples: readonly Sample[], issues: Issues): void {

@@ -134,6 +134,52 @@ describe('Erdbau', () => {
   });
 });
 
+describe('Nahtstellen und Kehren', () => {
+  const hairpin = (w: number, lower: Partial<TrackPoint> = {}): Track =>
+    track([p(0, 0, 1000, lower), p(60, 0, 1500, { radius: 600 }), p(60, w, 1600, { radius: 600 }), p(0, w, 2250)], 'path');
+
+  it('meldet Kehren, deren Arme zu nah in verschiedener Höhe liegen', () => {
+    expect(kinds(hairpin(12))).toContain('slide');
+    expect(kinds(hairpin(20))).toContain('slide');
+  });
+
+  it('meldet eine zugeschüttete Brücke, auch wenn das alte Gelände darunter lag', () => {
+    expect(kinds(hairpin(14, { build: 'bridge' }), { field: field(() => 900) })).toContain('bridge-low');
+  });
+
+  it('rechnet die Stirnmauer, wo Stützmauer und Damm aneinanderstoßen', () => {
+    const s = surveyTrack(track([p(0, 0, 1600), p(50, 0, 1600, { build: 'wall' }), p(100, 0, 1600)]), flat);
+    expect(s.issues).toEqual([]);
+    expect(s.wallArea).toBeGreaterThan(630);
+    expect(s.walled.length).toBeGreaterThan(50);
+  });
+
+  it('lässt hinter einer Brücke vor einer Mauer keine Lücke unter dem Gleis', () => {
+    const s = surveyTrack(track([p(0, 0, 1600, { build: 'bridge' }), p(50, 0, 1600, { build: 'wall' }), p(100, 0, 1600)]), flat);
+    expect(s.targets.find((t) => t.i === 25 && t.j === 0)?.cm).toBe(1600);
+  });
+
+  it('hält auch dort, wo im Einschnitt der Stoff wechselt', () => {
+    const mixed: Site = { field: { cm: () => 2300, surface: (_, j) => ({ material: j >= 5 ? 3 : 1, loose: j >= 5 }) } };
+    const s = surveyTrack(track([p(0, 0), p(100, 0)]), mixed);
+    expect(s.issues.filter((i) => i.kind === 'slide')).toEqual([]);
+  });
+
+  it('zählt als Förderweg nur, was vom Einschnitt in den Damm fährt, egal aus welcher Richtung', () => {
+    const hill: Site = { field: field((i) => (i < 20 ? 1400 : 1000)) };
+    expect(surveyTrack(track([p(0, 0), p(1000, 0)]), hill).earth.haul).toBeLessThan(1000);
+    const slope: Site = { field: field((i) => 500 + i * 20, 1, true) };
+    const there = surveyTrack(track([p(0, 0), p(100, 0)]), slope).earth.haul;
+    const back = surveyTrack(track([p(100, 0), p(0, 0)]), slope).earth.haul;
+    expect(Math.abs(there - back)).toBeLessThan(there / 20);
+  });
+
+  it('nimmt genau 4 % an, auch über viele Stützpunkte', () => {
+    expect(kinds(track([p(0, 0, 1000), p(101, 0, 1404)]))).toEqual([]);
+    expect(validTrack({ format: 1, kind: 'path', points: new Array(3) })).toBe(false);
+  });
+});
+
 describe('Brücken, Sperren, Preis', () => {
   const valley: Site = {
     field: field((i) => (i > 20 && i < 30 ? 200 : 1000)),
@@ -184,5 +230,19 @@ describe('Brücken, Sperren, Preis', () => {
     expect(validTrack({ format: 2, kind: 'rail', points: [] })).toBe(false);
     expect(validTrack({ format: 1, kind: 'maglev', points: [] })).toBe(false);
     expect(validTrack({ format: 1, kind: 'path', points: [{ x: 0, z: 0, y: 0, build: 'tunnel' }] })).toBe(false);
+  });
+});
+
+describe('Planum und Laufzeit', () => {
+  it('legt das Planum auch in Steigung auf die Höhe des Gleises', () => {
+    const s = surveyTrack(track([p(0, 0, 1000), p(100, 0, 2200)], 'path'), flat);
+    for (const t of s.targets.filter((q) => q.j === 0 && q.i <= 50)) expect(Math.abs(t.cm - (1000 + t.i * 24))).toBeLessThanOrEqual(3);
+  });
+
+  it('rechnet auch die längste Strecke mit vielen Bogen in vertretbarer Zeit', () => {
+    const points = Array.from({ length: 64 }, (_, n) => p(n * 90, n % 2 ? 30 : 0, 1600, { radius: 4000 }));
+    const s = surveyTrack(track(points), flat);
+    expect(s.issues).toEqual([]);
+    expect(s.targets.length).toBeGreaterThan(10_000);
   });
 });
