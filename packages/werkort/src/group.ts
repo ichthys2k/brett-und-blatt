@@ -6,7 +6,9 @@
  * passenden hat, erfährt nicht einmal, ob es die Gruppe gibt.
  */
 import { overlap, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
+import { ABSENCE_FROM_MS, catchUpWorksite, type PlantSites } from './absence';
 import { changedEntries, loadWorksite, saveWorksite, type SavedWorksite } from './save';
+import type { Worksite } from './worksite';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const GROUP_MAX_MEMBERS = 8;
@@ -50,7 +52,11 @@ interface SiteRecord {
   revision: number;
   /** Kennung der letzten Sicherung: Kommt sie doppelt an, zählt sie einmal. */
   save: string;
+  /** Revision, die diese Sicherung ergab; das Nachholen zählt danach weiter. */
+  saved: number;
   at: number;
+  /** Bis wann jede Fabrik gerechnet ist. */
+  clocks: Record<string, number>;
   /** Dürfen die anderen mitbauen? */
   open: boolean;
   regions: Region[];
@@ -87,6 +93,7 @@ export interface GroupDeps {
   random(bytes: number): string;
   cleanName(raw: string): string | null;
   world: WorldVersions;
+  plantSites: PlantSites;
 }
 
 export interface GroupReply {
@@ -245,6 +252,9 @@ export async function groupAct(storage: GroupStorage, body: Record<string, unkno
       if (gone && site !== you.id) return DENIED;
       const record = Object.hasOwn(g.sites, site) ? g.sites[site]! : null;
       if (!record) return refuse(404, 'site');
+      // Ohne Nachholen: für Herausgenommene (ihr Werkort ruht) und als Ausweg, falls das Rechnen einmal scheitert.
+      const caughtUp = gone || body.catchUp === false ? null : await catchUpSite(storage, g, site, record, deps);
+      if (caughtUp) return ok(caughtUp);
       if (body.revision === record.revision) return ok({ revision: record.revision, unchanged: true });
       return ok({ revision: record.revision, entries: await storage.site(site) });
     }
@@ -275,6 +285,39 @@ async function join(storage: GroupStorage, g: GroupRecord, known: Member | undef
   return ok({ group: view(g, member, now) });
 }
 
+/**
+ * Lässt die Fabriken eines Werkorts beim Laden nachholen, was sie seit dem letzten Stand geschafft haben, und sichert das Ergebnis.
+ * Nur beim Laden, nie im Wecker: So kostet eine Gruppe, die niemand besucht, nichts. Antwort: `null`, wenn sich nichts ändert.
+ */
+async function catchUpSite(storage: GroupStorage, g: GroupRecord, site: string, record: SiteRecord, deps: GroupDeps): Promise<Record<string, unknown> | null> {
+  const now = deps.now();
+  if (!Object.entries(record.clocks).some(([plant, at]) => now - at >= ABSENCE_FROM_MS && deps.plantSites(plant))) return null;
+  const before = await storage.site(site);
+  const read = loadWorksite(before, deps.world);
+  const done = read.ok ? catchUpWorksite(read.worksite, now, deps.plantSites) : null;
+  if (!done) return null;
+  const worksite = { ...done.worksite, revision: record.revision + 1 };
+  const entries = saveWorksite(worksite);
+  g.sites[site] = { ...record, revision: worksite.revision, clocks: clocks(worksite) };
+  await storage.write({ record: g, site, ...changedEntries(before, entries) });
+  return { revision: worksite.revision, entries, absence: done.absence };
+}
+
+/**
+ * Die Uhr der Fabriken führt der Server: nie voraus und nie zurück hinter den gespeicherten Stand, sonst zählte dieselbe Zeit
+ * zweimal. Eine Fabrik ohne Uhrzeit rechnet ab jetzt.
+ */
+function serverTime(worksite: Worksite, before: Record<string, number>, deps: GroupDeps): Worksite {
+  const now = deps.now();
+  const known = new Map(Object.entries(before));
+  return {
+    ...worksite,
+    plants: worksite.plants.map((plant) => ({ ...plant, computedUntil: Math.max(Math.min(plant.computedUntil ?? now, now), known.get(plant.id) ?? 0) })),
+  };
+}
+
+const clocks = (worksite: Worksite): Record<string, number> => Object.fromEntries(worksite.plants.flatMap(({ id, computedUntil }) => (computedUntil === null ? [] : [[id, computedUntil]])));
+
 /** Liest `put` und `remove` einer Sicherung; `null` bei falscher Form. */
 function parseChanges(body: Record<string, unknown>): { put: [string, string][]; remove: string[] } | null {
   const { put, remove } = body;
@@ -295,7 +338,7 @@ async function saveSite(storage: GroupStorage, g: GroupRecord, you: Member, body
   if (typeof site !== 'string' || typeof save !== 'string' || !TOKEN.test(save)) return refuse(400, 'body');
   if (!mayBuild(g, you, site)) return DENIED;
   const record = Object.hasOwn(g.sites, site) ? g.sites[site]! : null;
-  if (record?.save === save) return ok({ revision: record.revision, repeated: true });
+  if (record?.save === save) return ok({ revision: record.saved, repeated: true });
   if (base !== (record?.revision ?? null)) return refuse(409, 'revision', { revision: record?.revision ?? null });
   const changes = parseChanges(body);
   if (!changes) return refuse(400, 'body');
@@ -309,7 +352,7 @@ async function saveSite(storage: GroupStorage, g: GroupRecord, you: Member, body
 
   const read = loadWorksite(after, deps.world);
   if (!read.ok) return refuse(read.reason === 'newer' ? 409 : 400, read.reason);
-  const { worksite } = read;
+  const worksite = serverTime(read.worksite, record?.clocks ?? {}, deps);
   if (record && (worksite.revision !== record.revision + 1 || worksite.id !== record.worksite)) return refuse(400, 'broken');
   // Übernommene Fabriken stehen außerhalb der Kapitel und bleiben auf dem Gerät.
   if (worksite.plants.some((plant) => plant.origin !== null)) return refuse(400, 'adopted');
@@ -321,7 +364,7 @@ async function saveSite(storage: GroupStorage, g: GroupRecord, you: Member, body
     // Alle in der Gruppe sehen dasselbe Gelände, also gibt es jede Kachel nur einmal.
     if (neighbour.regions.some((a) => regions.some((b) => overlap(a, b)))) return refuse(409, 'overlap', { site: name });
   }
-  g.sites[site] = { worksite: worksite.id, revision: worksite.revision, save, at: deps.now(), open: record?.open ?? false, regions };
+  g.sites[site] = { worksite: worksite.id, revision: worksite.revision, save, saved: worksite.revision, at: deps.now(), clocks: clocks(worksite), open: record?.open ?? false, regions };
   // Neu geschrieben statt durchgereicht: Felder, die das Format nicht kennt, landen so nicht auf dem Server.
   const { put, remove } = changedEntries(before, saveWorksite(worksite));
   await storage.write({ record: g, site, put, remove });
