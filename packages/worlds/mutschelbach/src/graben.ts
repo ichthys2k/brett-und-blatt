@@ -48,7 +48,7 @@ export function freshDigSite(welt: Welt, id: string, area: DigArea = DEPOSITS): 
 
 /** Pflanzt das Wäldchen in einen Stand, der noch keines hat (die ersten Proben am Hang); wo schon gegraben wurde, bleibt es kahl. */
 export function withGrove(welt: Welt, worksite: Worksite, area: DigArea): Worksite {
-  const pit = worksite.pits[0];
+  const pit = worksite.pits.find((p) => p.region.id === area.sites[0]!.id);
   if (!pit || worksite.groves.length > 0) return worksite;
   const { mayChange } = digPlace(welt, area);
   const dug = new Set(pit.columns.map(([index]) => index));
