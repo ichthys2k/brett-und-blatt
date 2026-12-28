@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DigSite, freezeGround, type Region } from '@brett-und-blatt/gelaende';
 import { DIG_HUD } from '@brett-und-blatt/graben';
 import { hudContractChecks } from '@brett-und-blatt/hud/light';
-import { animalRoom, cellGround, cellKey, farmSummary, findFarms, place, remove, stroke, validFarm, withFarm, type FarmArea, type FarmCells, type FarmGround, type Piece } from '../src';
+import { animalRoom, cellGround, cellKey, farmSummary, findFarms, nextStageAt, place, plotSummary, prunePlot, remove, stroke, tend, validFarm, validPlot, withFarm, EMPTY_PLOT, GROW_MS, type Plot, type FarmArea, type FarmCells, type FarmGround, type Piece } from '../src';
 
 const ground = (cm: (i: number, j: number) => number = () => 1000, material?: number): FarmGround =>
   ({ field: { cm, surface: () => (material ? { material, loose: false } : null) }, waterCm: -45 });
@@ -141,6 +141,44 @@ describe('Handgriff', () => {
 
 describe('HUD-Vertrag', () => {
   for (const holding of [false, true]) {
-    for (const check of hudContractChecks(withFarm(DIG_HUD, holding), { world: 'graben' })) it(`${check.name}${holding ? ' (mit Werkzeug)' : ''}`, check.run);
+    for (const check of hudContractChecks(withFarm(DIG_HUD, holding, 'madder'), { world: 'graben' })) it(`${check.name}${holding ? ' (mit Werkzeug)' : ''}`, check.run);
   }
+});
+
+describe('Saat und Ernte', () => {
+  const cells = draw(['aa']);
+  const at = (x: number, z = 2) => ({ x: x + 0.5, z: z + 0.5 });
+  const hand = (plot: Plot, x: number, now: number, seed: 'grain' | 'flax' = 'grain') => tend({ cells, plot, area, ground: ground(), seed, aim: at(x), now });
+
+  it('sät nur auf Äcker', () => {
+    expect(hand(EMPTY_PLOT, 9, 0).plot).toBe(EMPTY_PLOT);
+    expect(hand(EMPTY_PLOT, 2, 0).plot.crops['2,2']).toEqual({ kind: 'grain', since: 0 });
+  });
+
+  it('erntet Reifes auf den Hofstapel und lässt es nachwachsen, auch nach langer Zeit', () => {
+    const sown = hand(EMPTY_PLOT, 2, 0).plot;
+    expect(hand(sown, 2, GROW_MS - 1, 'flax').plot).toBe(sown);
+    const once = hand(sown, 2, GROW_MS * 1000, 'flax').plot;
+    expect(once.stack).toEqual({ grain: 1 });
+    expect(once.crops['2,2']).toEqual({ kind: 'grain', since: GROW_MS * 1000 });
+    expect(hand(once, 2, GROW_MS * 1001, 'flax').plot.stack).toEqual({ grain: 2 });
+    expect(nextStageAt(once, GROW_MS * 1000)).toBe(GROW_MS * 1000 + GROW_MS / 3);
+    expect(nextStageAt(once, GROW_MS * 1001)).toBeNull();
+    expect(plotSummary(once, GROW_MS * 1001)).toBe('1 Feld ist reif. Hofstapel: 1 Korn.');
+  });
+
+  it('mit dem Acker verschwindet die Saat', () => {
+    const sown = hand(hand(EMPTY_PLOT, 2, 0).plot, 3, 0, 'flax').plot;
+    expect(Object.keys(prunePlot(sown, draw(['a'])).crops)).toEqual(['2,2']);
+    expect(prunePlot(sown, cells)).toBe(sown);
+  });
+
+  it('lehnt nassen Boden ab und prüft fremde Daten', () => {
+    expect(tend({ cells, plot: EMPTY_PLOT, area, ground: ground(() => -100), seed: 'grain', aim: at(2), now: 0 }).refusal).toBe('unusable');
+    expect(validPlot(EMPTY_PLOT, area)).toBe(true);
+    expect(validPlot({ crops: { '2,2': { kind: 'grain', since: 5 } }, stack: { flax: 2 } }, area)).toBe(true);
+    for (const bad of [null, {}, { crops: { '99,0': { kind: 'grain', since: 0 } }, stack: {} }, { crops: { '2,2': { kind: 'gold', since: 0 } }, stack: {} }, { crops: {}, stack: { grain: -1 } }]) {
+      expect(validPlot(bad, area)).toBe(false);
+    }
+  });
 });
