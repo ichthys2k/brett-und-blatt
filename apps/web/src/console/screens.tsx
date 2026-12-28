@@ -61,6 +61,7 @@ const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
 const ConsoleEchazwerk = lazy(() => import('./echazwerk/ConsoleEchazwerk').then((m) => ({ default: m.ConsoleEchazwerk })));
 const DigWorld = lazy(() => import('./graben/DigWorld').then((m) => ({ default: m.DigWorld })));
+const FactoryWorld = lazy(() => import('./fabrikGelaende/FactoryWorld').then((m) => ({ default: m.FactoryWorld })));
 const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) => ({ default: m.EchazwerkWelt })));
 const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
 const ConsoleHillFactory = lazy(() => import('./fabrikGelaende/ConsoleHillFactory').then((m) => ({ default: m.ConsoleHillFactory })));
@@ -148,6 +149,7 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'world':
       if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
+      if (route.fabrik && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld />);
       if ((route.graben || route.abbauberg) && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld mine={route.abbauberg} />);
       return later(
         route.worldId === LOBBY_WORLD_ID && !route.code ? (

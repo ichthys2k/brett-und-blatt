@@ -32,6 +32,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | V1a | Kern: Vorkommen der Landschaft als Liste, Restader, Quarzsand als Quelle in der Wüste | gebaut 28.12.2026, nur Rechenkern und Daten; im Gelände erst mit V1b und V2 |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; ganz mit Controller und Tastatur bedienbar, mit Steinmetz und Brecher; Bildraten auf echten Geräten offen |
+| D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026, unverlinkt, nur ansehen; Häuser sind fest; echte Geräte offen |
 | Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet; Stand bleibt auf dem Gerät |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -410,7 +411,7 @@ Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabri
 - **Steinmetz und Brecher** (2 Kalkstein → 1 Quader, 1 Kalkstein → 1 Schotter) mit eigener Gestalt in `echazwerk/haeuser.ts`: Quaderstapel mit Holzklöpfel unter einem Pultdach, Trichter auf Beinen mit zwei Zahnwalzen und Schotterhaufen.
 - **Böden** aus `aufbau.json`: Gras legt seine Zeichnung über die Landschaftsfarbe, freigelegter Kalkstein und geebnete Erde bekommen Kalk bzw. Lehm, die Plätze unter den Häusern Schotter. Handys und „Sparsam“ behalten den schlichten Boden (`useSchlichterBoden`).
 
-Offen: Einbau in die offene Welt, Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
+Offen: Bauen in der offenen Welt, Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
 
 ## Stapelplatz, Lagerhaus und Linien (Verkehr, T3)
 
@@ -422,6 +423,18 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 - **Fahrzeit:** aus den Höhen entlang der geraden Strecke (`travelTicks`, alle 2 m ein Messpunkt). Der Träger hat in `packages/bahn` keinen eigenen Eintrag; er braucht ein Viertel länger als der Esel.
 - **Verlauf:** Pfeile am Boden. Fahrzeuge werden erst mit T4 gezeichnet.
 - **Offen:** Wege und Straßen, die der Linie folgen; Probe mit echtem Gerät und Controller.
+
+## Fabrik in der offenen Welt (D4, zweiter Teil)
+
+Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein. Dort steht und läuft, was in der Probe gebaut und gespeichert wurde (ohne Stand die Beispielfabrik); gebaut wird weiter nur in der Probe.
+
+- **Zeichnung** (`FactoryInWorld.tsx`): nur `AreaScene` (Häuser, Bänder, Waren, Zeichen) und `LineMarks` (Linien). Den Boden zeichnet die Welt: Die Fabrik setzt ihre Höhen als `terrainSource` und beim Verlassen wieder die alten. Ab 250 m Abstand ist sie ausgeblendet und rechnet nur noch, ohne Waren zu packen; in VR ist sie nie zu sehen.
+- **Fest** (`worldSolids.ts`): Häuser sind Quader, die die Physik nachlädt; wo die Figur gerade steht, wartet ein Haus, bis sie weg ist. Über Bänder geht man hinweg. Die Kamera kann durch Häuser blicken.
+- **Stand:** dieselbe `useFactorySave` wie in der Probe, also derselbe Werkort und dieselbe Sperre; ein zweites Fenster sieht nur zu.
+- **Bauplätze frei:** Fernes Pflanzenkleid wächst dort nicht (`werk.frei`).
+- **Bedienung:** Start südlich der Beispielfabrik. In der Nähe stehen die Meldung zum Stand und „Bauansicht“ (führt zur Probe).
+- **Einsprung in der Welt** (`werk`): `solids` und `frei` neben `inhalt` und `start`; ohne Parameter lädt die Stadt nichts davon.
+- **Offen:** Bauen in der Welt; Bildraten auf echten Geräten; Gras der Nahsicht kann an Böden durchscheinen (nicht geprüft).
 
 ## Bedienung am Handy (27.12.2026)
 

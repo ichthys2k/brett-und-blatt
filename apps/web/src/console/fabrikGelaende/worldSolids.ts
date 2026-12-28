@@ -1,0 +1,67 @@
+/*
+ * Die Häuser der Fabrik als feste Körper für die Figur in der offenen Welt (#2577). Sie kommen erst nach dem Laden dazu; wo die
+ * Figur gerade steht, wartet ein Haus, bis sie weg ist (wie `grabenFest.ts`). Bänder sind flach, über sie geht man hinweg.
+ * Rein, ohne three und DOM.
+ */
+import { BUILDING, levelOf } from '@brett-und-blatt/fabrik';
+import type { LiveSolids } from '@brett-und-blatt/world-mutschelbach';
+import type { Works } from './works';
+
+/** So weit steckt ein Körper im Boden. */
+const ROOT_M = 0.8;
+/** Halbmesser der Figur mit etwas Luft. */
+const BODY_M = 0.5;
+
+const heightOfType = (type: number): number => (type === BUILDING.quarry || type === BUILDING.warehouse ? 2.4 : type === BUILDING['stack-yard'] ? 0.8 : 1.5);
+
+type Cuboid = ReturnType<LiveSolids['at']>[number] & { kind: 'cuboid' };
+
+function cuboidsOf(works: Works): Cuboid[] {
+  return works.hills.flatMap((hill, area) => [...hill.site.buildings.values()].map((b): Cuboid => {
+    const { corner, side } = hill.area;
+    const [w, d] = [b.type.width / 2, b.type.height / 2];
+    const floor = levelOf(hill.site, b.at, b.type) / 100;
+    const tall = (heightOfType(b.type.id) + ROOT_M) / 2;
+    return { kind: 'cuboid', id: `fabrik-${area}-${b.id}`, position: [corner.x + (b.at % side) + w, floor - ROOT_M + tall, corner.z + Math.floor(b.at / side) + d], half: [w - 0.05, tall, d - 0.05] };
+  }));
+}
+
+/** `works`: die laufende Fabrik oder noch nichts. `feet`: wo die eigene Figur steht. `size`: Kante eines Abschnitts der Physik. */
+export function factorySolids(works: () => Works | null, feet: () => { x: number; z: number }, size: number): LiveSolids {
+  let seen: Works | null = null;
+  let count = 0;
+  let placed: Cuboid[] = [];
+  let waiting: Cuboid[] = [];
+  const sections = new Set<string>();
+  const covers = ({ position: [x, , z], half }: Cuboid): boolean => {
+    const at = feet();
+    return Math.abs(at.x - x) < half[0] + BODY_M && Math.abs(at.z - z) < half[2] + BODY_M;
+  };
+
+  function refresh(): void {
+    const now = works();
+    if (now !== seen) {
+      seen = now;
+      count++;
+      placed = [];
+      waiting = now ? cuboidsOf(now) : [];
+    }
+    const free = waiting.filter((c) => !covers(c));
+    if (free.length === 0) return;
+    count++;
+    waiting = waiting.filter((c) => !free.includes(c));
+    placed = [...placed, ...free];
+    for (const { position: [x, , z] } of free) sections.add(`${Math.floor(x / size)},${Math.floor(z / size)}`);
+  }
+
+  return {
+    revision(ix, iz) {
+      refresh();
+      return sections.has(`${ix},${iz}`) ? count : 0;
+    },
+    at(ix, iz) {
+      refresh();
+      return placed.filter(({ position: [x, , z] }) => Math.floor(x / size) === ix && Math.floor(z / size) === iz);
+    },
+  };
+}
