@@ -145,7 +145,9 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     if (!hotbar) return;
     const at = hotbar.slots.findIndex((s) => s.item === item);
     if (at >= 0) {
-      say(`${nameOf(item)} liegt schon auf Platz ${at + 1}`);
+      // Schon in der Leiste: Platz wählen, dann liegt es in der Hand.
+      hotbar.onSelect(at);
+      say(`${nameOf(item)} liegt auf Platz ${at + 1}`);
       return;
     }
     const free = hotbar.slots.findIndex((s) => s.kind === 'empty');
