@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "Bahnplanung im abbaubaren Gelände: selbst abgesteckte Strecken, Steigung, Bogen, Erdmengen und Kosten (reine Logik)",
+  "description": "Wege und Bahnen im abbaubaren Gelände: selbst abgesteckte Strecken, Steigung, Bogen, Erdmengen, Kosten und Fahrzeiten (reine Logik)",
   "exports": {
     ".": "./src/index.ts"
   },
