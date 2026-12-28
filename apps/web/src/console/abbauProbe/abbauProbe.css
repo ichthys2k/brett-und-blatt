@@ -1,0 +1,212 @@
+.abp {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: #bfdcea;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.35;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.abp-stage {
+  position: absolute;
+  inset: 0;
+}
+.abp-stage canvas {
+  touch-action: none;
+}
+.abp-failed {
+  padding: 40vh 1rem 0;
+  text-align: center;
+  color: #1c2a33;
+}
+.abp-top,
+.abp-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem max(0.5rem, env(safe-area-inset-right)) 0.5rem max(0.5rem, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.abp-top {
+  top: env(safe-area-inset-top);
+  align-items: flex-start;
+}
+.abp-bottom {
+  bottom: env(safe-area-inset-bottom);
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+.abp-values,
+.abp-hint,
+.abp-dug {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.6rem;
+  background: rgb(22 32 40 / 82%);
+}
+.abp-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.abp-values div {
+  display: flex;
+  flex-direction: column;
+}
+.abp-values dt {
+  font-size: 0.75rem;
+  color: #cfdbe2;
+}
+.abp-values dd {
+  margin: 0;
+  font-weight: 700;
+}
+.abp-values[data-low='true'] .abp-fps dd {
+  color: #ffb3a1;
+}
+.abp-hint {
+  max-width: 34rem;
+  text-align: center;
+}
+.abp-dug {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.abp-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.abp-button {
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 2px solid transparent;
+  border-radius: 0.7rem;
+  background: #16202b;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.abp-button[aria-pressed='true'],
+.abp-button[data-primary] {
+  background: #ffb02e;
+  color: #241800;
+}
+.abp-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.abp-panel {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: min(30rem, calc(100% - 1rem));
+  height: fit-content;
+  max-height: calc(100% - 1rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #16202b;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.abp-panel h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.abp-panel p {
+  margin: 0;
+}
+.abp-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.abp-panel th,
+.abp-panel td {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid rgb(255 255 255 / 18%);
+  text-align: left;
+  font-weight: 500;
+}
+.abp-panel td {
+  text-align: right;
+  font-weight: 700;
+}
+.abp-field {
+  display: grid;
+  gap: 0.25rem;
+}
+.abp-field input,
+.abp-panel textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #6c8291;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #16202b;
+  font: inherit;
+}
+.abp-panel textarea {
+  font-family: monospace;
+  font-size: 0.8rem;
+}
+.abp-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+.abp-check input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.abp-panel .abp-button {
+  background: #2c3d4c;
+}
+.abp-panel .abp-button[data-primary] {
+  background: #ffb02e;
+}
+/* Die Knöpfe bleiben auch im niedrigen Querformat sichtbar. */
+.abp-actions {
+  position: sticky;
+  bottom: -1rem;
+  margin: 0 -1rem -1rem;
+  padding: 0.5rem 1rem 0.75rem;
+  background: #16202b;
+}
+@media (max-height: 420px) {
+  .abp-dug {
+    display: none;
+  }
+  .abp-bottom {
+    flex-flow: row wrap;
+    justify-content: center;
+  }
+  .abp-hint {
+    flex-basis: 100%;
+    max-width: none;
+    padding-block: 0.15rem;
+    font-size: 0.85rem;
+  }
+}
