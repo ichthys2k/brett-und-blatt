@@ -198,6 +198,33 @@ Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Nichts davon ist im S
 - **Anzeige:** `lineState` nennt, wo es eng ist: es fehlt Ware, alle Wagen sind unterwegs, oder am Ziel ist kein Platz.
 - **Offen:** Linien innerhalb eines Orts (dort sind Bänder da), Umschlag nur über das Lagerhaus (T5), alle Zahlen ohne Probespiel.
 
+## Farmen (L2)
+
+Felder und Gehege legt man von Hand an (`packages/farmen`). Im Kern ist eine Farm eine **Quelle**, deren Takt sich durch die Zahl der Tiere oder Ackerfelder teilt. Nichts davon ist im Spiel zu sehen oder angeschlossen.
+
+- **Zahl je Gebäude** (`herd`): `place` und `configure` setzen sie, mit Rücknahme. Takt = Takte je Tier oder Feld ÷ Zahl, aufgerundet. Ohne Tiere steht die Farm still (`starved`), nichts verhungert oder verdirbt. Eine neue Zahl gilt ab dem nächsten Arbeitsgang.
+- **Woher die Zahl kommt**, entscheidet später die Bedienung (L3 Felder, L4 Tiere): Der Kern prüft nur die Höchstzahl, nicht Zaun, Fläche oder Tiere.
+
+| Gebäude | liefert | je Tier oder Feld | höchstens |
+|---|---|---|---|
+| Bestellter Acker | Korn, Flachs oder Krapp (Rezept) | 1, 0,5 oder 0,33 je Minute | 64 Felder |
+| Hühnerhof | Eier | 0,5 je Minute | 24 |
+| Schafgehege | Wolle | 1 je Minute | 12 |
+| Ziegengehege | Milch | 0,5 je Minute | 12 |
+| Kuhgehege | Milch | 1 je Minute | 12 |
+| Weidehof | Häute und Fleisch | je 0,25 je Minute | 12 |
+
+- **Neu:** Eier, Milch, Fleisch. Fünf Gebäude (`terrain`), zehn Rezepte hinten angehängt; `CATALOG_VERSION` 8, `KERNEL_VERSION` 8. Alte Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
+- **Verwendung:** Eier im Backofen (3 statt 2 Mutscheln aus 2 Teig), Milch statt Wasser in der Knetstube (doppelt so viel Teig). Die alten Rezepte bleiben die Vorgabe. Der Weidehof ohne Herde liefert wie bisher nur Häute.
+- **Speichern:** Die Zahl steht in der Zeile des Gebäudes an der Stelle, an der beim gefalteten Haus das Innenleben liegt.
+- **Prüfen:** `test/farmen.test.ts`.
+
+Offen, jeweils mit der einfachsten Lösung gebaut:
+
+- Wofür ist Fleisch? Gewählt: vorerst nur ins Lager, die Aufträge der Leute (Z4) sollen es abnehmen.
+- Bienen, Honig und Wachs kommen mit L5.
+- Alle Raten und Höchstzahlen sind ohne Probespiel gewählt.
+
 ## Falten (A8)
 
 - `planFold(site, a, b)` macht aus einem Rahmen eine einzige Änderung (`Edit`): Werkstätten, Weichen, Lager und Bahnen darin verschwinden, ein Haus `folded` (2 × 2) steht an der Stelle einer Werkstatt, die Bahnen am Rand führen dorthin. `unfoldEdit` ist der Weg zurück. Quellen, Ziele und Werkhöfe bleiben draußen, Räder und Wellen stehen. Höchstens 40 Werkstätten, 4 Zutaten, 2 Produkte; ein gefaltetes Haus lässt sich nicht noch einmal falten.

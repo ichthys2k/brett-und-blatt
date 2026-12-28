@@ -199,6 +199,7 @@ export const WARE_CHAPTER: Readonly<Record<WareKey, number>> = {
   gravel: 8, rail: 8, sleeper: 8, salt: 5, 'raw-jug': 2, jug: 2,
   madder: 5, 'red-cloth': 5, 'game-board': 5, figure: 5, pouch: 5, 'game-box': 5,
   leaflet: 6, bamboo: 7, scaffold: 7, rubber: 8, 'drive-belt': 8,
+  eggs: 2, milk: 2, meat: 5,
 };
 
 export interface Source {
@@ -230,6 +231,9 @@ export const SOURCES: Readonly<Partial<Record<WareKey, Source>>> = {
   madder: { area: 'Heimat', farLand: false },
   bamboo: { area: 'Bambusberge', farLand: true },
   rubber: { area: 'Regenwald', farLand: true },
+  eggs: { area: 'Heimat', farLand: false },
+  milk: { area: 'Heimat', farLand: false },
+  meat: { area: 'Heimat', farLand: false },
 };
 
 /** Ab diesem Kapitel darf man ein Gebäude bauen. Antriebe stehen nur dort, wo der Techbaum eine Technik dafür nennt. */
@@ -247,6 +251,7 @@ export const BUILDING_CHAPTER: Readonly<Partial<Record<BuildingKey, number>>> = 
   'sewing-room': 5, 'game-packer': 5, 'print-shop': 6, 'scaffold-works': 7, 'belt-maker': 8,
   'horse-gin': 2, 'undershot-wheel': 3, 'overshot-wheel': 3, channel: 3, flatrod: 5,
   'mill-pond': 7, 'stack-yard': 2, warehouse: 3, landing: 4,
+  'farm-field': 2, 'hen-run': 2, 'sheep-pen': 3, 'goat-pen': 2, 'cow-pen': 2,
 };
 
 /**

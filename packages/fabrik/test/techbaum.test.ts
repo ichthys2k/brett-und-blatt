@@ -23,7 +23,9 @@ const great = CHAPTERS.flatMap((c) => Object.keys(c.greatWork.bill) as WareKey[]
 const priced = BUILDINGS.flatMap((b) => price(b.id));
 
 /** Wird hergestellt, aber nirgends gebraucht, mit Grund. */
-const UNUSED: Partial<Record<WareKey, string>> = {};
+const UNUSED: Partial<Record<WareKey, string>> = {
+  meat: 'Liegt vorerst im Lager; die Verwendung kommt mit den Aufträgen der Leute (Z4).',
+};
 
 describe('Techbaum', () => {
   it('stellt jede Ware her und braucht jede irgendwo', () => {
