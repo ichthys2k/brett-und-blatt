@@ -34,6 +34,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Früherer Schlüssel, wird beim Start gelöscht': ['oberflaeche', 'oberflaeche-hinweis'],
   'Kein Speicherschlüssel, sondern Vorspann einer Unterschrift': ['backzeit:', 'lob:', 'quest:', 'wertmarke:', 'sitzung:'],
   'Kein Speicherschlüssel, sondern Sperre (Web Lock), damit nur ein Fenster die Grube sichert': ['graben:*'],
+  'Unverlinkte Probewiese `#/graben`: Zäune und Äcker zum Ausprobieren, ohne Bezug zu einem Pass': ['graben-farm'],
 };
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
