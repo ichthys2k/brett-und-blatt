@@ -176,8 +176,79 @@ export function kulissenPunkt(relief: Relief, seed: number, x: number, z: number
   return { y: h > WASSER_Y ? Math.max(0.2, h - 1.5) : h, farbe: verschneit(farbe(boden, h, hoch && boden === 'fels' ? KALK : grund), x, z, h, steil) };
 }
 
-/** Baut das Netz der Kachel `(cx, cz)` mit Gitterweite `step`. */
+/** Zieht die unteren Punkte des Röckchens den Randpunkten nach. */
+function zieheRoeckchen(netz: Omit<KachelNetz, 'indices' | 'dreiecke'>, n: number, step: number): void {
+  const w = n + 1;
+  const skirt = step * 0.9 + 0.6;
+  RAND_PUNKTE.forEach((oben, seite) => {
+    for (let i = 0; i <= n; i += 1) {
+      const von = oben(i, n);
+      const nach = w * w + seite * w + i;
+      for (const feld of [netz.positions, netz.normals, netz.colors, netz.wiese, netz.acker, netz.fels]) feld.copyWithin(nach * 3, von * 3, von * 3 + 3);
+      netz.felder.copyWithin(nach * 4, von * 4, von * 4 + 4);
+      netz.positions[nach * 3 + 1]! -= skirt;
+    }
+  });
+}
+
+/** Die `i`-ten Randpunkte der vier Seiten einer Kachel mit `n` Zellen je Kante. */
+const RAND_PUNKTE: readonly ((i: number, n: number) => number)[] = [(i) => i, (i, n) => n * (n + 1) + i, (i, n) => i * (n + 1), (i, n) => i * (n + 1) + n];
+
+/** Kopie eines Netzes, die `zieheAbbauNach` überschreiben darf. */
+export function kopiereKachel(netz: KachelNetz): KachelNetz {
+  const { positions, normals, colors, wiese, acker, fels, felder } = netz;
+  return { ...netz, positions: positions.slice(), normals: normals.slice(), colors: colors.slice(), wiese: wiese.slice(), acker: acker.slice(), fels: fels.slice(), felder: felder.slice() };
+}
+
+/**
+ * Überträgt den Abbau in ein Netz, das `kopiereKachel` aus `basis` (dem Grundgelände) gemacht hat: Höhen und Normalen aus dem Feld,
+ * die Farbe des freigelegten Stoffs, sonst die des Grundgeländes. Um ein Vielfaches schneller als `baueKachel`, denn die Bodenarten
+ * werden nicht neu gerechnet. Am Rand zu geschlossenen Kacheln bleibt die Normale des Grundgeländes, sonst sähe man die Naht.
+ */
+export function zieheAbbauNach(netz: KachelNetz, basis: KachelNetz, relief: Relief, cx: number, cz: number, step: Stufe): void {
+  const abbau = relief.abbau;
+  if (!abbau) return;
+  const n = KACHEL / step;
+  const w = n + 1;
+  const b = n + 3;
+  const [x0, z0] = [cx * KACHEL, cz * KACHEL];
+  for (const feld of ['normals', 'colors', 'acker', 'fels', 'felder'] as const) netz[feld].set(basis[feld]);
+  const [west, ost, nord, sued] = [abbau.offen(cx - 1, cz), abbau.offen(cx + 1, cz), abbau.offen(cx, cz - 1), abbau.offen(cx, cz + 1)];
+  const hoehe = new Float32Array(b * b);
+  for (let j = nord ? -1 : 0; j <= (sued ? n + 1 : n); j += 1) {
+    for (let i = west ? -1 : 0; i <= (ost ? n + 1 : n); i += 1) hoehe[(j + 1) * b + i + 1] = gitterHoehe(relief, x0 + i * step, z0 + j * step, step);
+  }
+  for (let j = 0; j <= n; j += 1) {
+    for (let i = 0; i <= n; i += 1) {
+      const p = j * w + i;
+      const q = (j + 1) * b + i + 1;
+      netz.positions[p * 3 + 1] = hoehe[q]!;
+      if ((i > 0 || west) && (i < n || ost) && (j > 0 || nord) && (j < n || sued)) {
+        const dx = (hoehe[q + 1]! - hoehe[q - 1]!) / (2 * step);
+        const dz = (hoehe[q + b]! - hoehe[q - b]!) / (2 * step);
+        const len = Math.hypot(dx, 1, dz);
+        netz.normals.set([-dx / len, 1 / len, -dz / len], p * 3);
+      }
+      const stoff = abbau.stoff(x0 + i * step, z0 + j * step);
+      if (!stoff) continue;
+      const f = stoff.farbe.map(linear);
+      netz.colors.set(f, p * 3);
+      (stoff.hart ? netz.fels : netz.acker).set(f, p * 3);
+      netz.felder.set(bemaltFelder(stoff.hart ? 'fels' : 'acker'), p * 4);
+    }
+  }
+  zieheRoeckchen(netz, n, step);
+}
+
+/** Baut das Netz der Kachel `(cx, cz)` mit Gitterweite `step`; in offenen Abbaugebieten samt Abbau. */
 export function baueKachel(relief: Relief, seed: number, cx: number, cz: number, step: Stufe): KachelNetz {
+  if (relief.abbau) {
+    const basis = baueKachel(relief.abbau.grund, seed, cx, cz, step);
+    if (!relief.abbau.offen(cx, cz)) return basis;
+    const netz = kopiereKachel(basis);
+    zieheAbbauNach(netz, basis, relief, cx, cz, step);
+    return netz;
+  }
   const n = KACHEL / step;
   const x0 = cx * KACHEL;
   const z0 = cz * KACHEL;
@@ -256,21 +327,13 @@ export function baueKachel(relief: Relief, seed: number, cx: number, cz: number,
     }
   }
   // Röckchen an den vier Rändern: senkrechte Streifen mit Farbe und Licht des Randes, sonst blitzt an der Naht ein Strich.
-  const skirt = step * 0.9 + 0.6;
-  const seiten: ((i: number) => number)[] = [(i) => i, (i) => n * w + i, (i) => i * w, (i) => i * w + n];
-  seiten.forEach((oben, seite) => {
+  RAND_PUNKTE.forEach((oben, seite) => {
     const unten = w * w + seite * w;
-    for (let i = 0; i <= n; i += 1) {
-      const von = oben(i);
-      const nach = unten + i;
-      for (const feld of [positions, normals, colors, wiese, acker, fels]) feld.copyWithin(nach * 3, von * 3, von * 3 + 3);
-      felder.copyWithin(nach * 4, von * 4, von * 4 + 4);
-      positions[nach * 3 + 1]! -= skirt;
-    }
     for (let i = 0; i < n; i += 1) {
-      tri(oben(i), oben(i + 1), unten + i);
-      tri(oben(i + 1), unten + i + 1, unten + i);
+      tri(oben(i, n), oben(i + 1, n), unten + i);
+      tri(oben(i + 1, n), unten + i + 1, unten + i);
     }
   });
+  zieheRoeckchen({ positions, normals, colors, wiese, acker, fels, felder }, n, step);
   return { positions, normals, colors, wiese, acker, fels, felder, indices, dreiecke: o };
 }
