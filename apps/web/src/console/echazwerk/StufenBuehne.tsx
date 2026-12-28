@@ -7,11 +7,12 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Group, Mesh, MeshLambertMaterial } from 'three';
 import { FLAECHE } from './flaeche';
+import { Gueterbahn } from './Gueterbahn';
 import type { HelferTeil } from './bauplan';
 import { WARENFARBE, hausGeometrie } from './haeuser';
 import { FALTEN_AB, epoche, fertigeHaeuser } from './stufe';
 import type { Werk } from './werk';
-import { BOCK, KANAL, SPEC } from './zug';
+import { BOCK, KANAL, PFULLINGEN, SPEC } from './zug';
 
 const BREITE = FLAECHE.x1 - FLAECHE.x0;
 
@@ -207,6 +208,8 @@ function NeueStrasse({ gebracht }: { gebracht: readonly number[] }) {
 }
 
 const KEINE: readonly HelferTeil[] = [];
+/** Genug für alle zwölf Häuser. */
+const FERTIG = epoche(FALTEN_AB).ziele.map(([, n]) => n * epoche(FALTEN_AB).haeuser!);
 
 export function StufenBuehne({ werk }: { werk: Werk }) {
   const stufe = useSyncExternalStore(werk.abonniere, () => werk.stand.stufe);
@@ -214,12 +217,15 @@ export function StufenBuehne({ werk }: { werk: Werk }) {
   return (
     <group>
       <Saegebock />
-      {stufe.epoche >= 3 && <Muehlkanal />}
+      {stufe.epoche >= 3 && stufe.ort === PFULLINGEN && <Muehlkanal />}
+      {stufe.stadt && <Gueterbahn key={stufe.ort} werk={werk} hier={stufe.ort} />}
       <Zahnraeder felder={stufe.angetrieben} />
       <Faehnchen werk={werk} />
       <Helfer teile={stufe.helfer ?? KEINE} />
       <Esel werk={werk} />
       {epoche(stufe.epoche).haeuser && <NeueStrasse gebracht={stufe.raten} />}
+      {/* Die Straße aus Stufe 6 bleibt stehen. */}
+      {stufe.epoche > FALTEN_AB && stufe.ort === PFULLINGEN && <NeueStrasse gebracht={FERTIG} />}
     </group>
   );
 }

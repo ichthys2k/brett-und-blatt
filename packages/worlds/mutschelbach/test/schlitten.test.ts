@@ -112,3 +112,16 @@ describe('Haltung', () => {
     expect(rechts.yaw).toBeLessThan(geradeaus.yaw - 0.3);
   });
 });
+
+describe('Zu Fuß an den Start', () => {
+  it('bietet die Fahrt am Starttor und am Ende des Bergwegs an, aber nicht beim Greifen oder beim Bergführer', async () => {
+    const { amBahnstart } = await import('../src/schlitten/fahrt');
+    const { schlittenBahn } = await import('../src/relief');
+    const { WEGE } = await import('../src/gebirge');
+    const bahn = schlittenBahn();
+    const gipfel = WEGE[2]!.at(-1)!;
+    expect(amBahnstart(bahn, gipfel[0], gipfel[1])).toBe(true);
+    expect(amBahnstart(bahn, -1540, 1368)).toBe(true);
+    for (const [x, z] of [[-1529, 1347], [-1550, 1344], [-1554.5, 1356]] as const) expect(amBahnstart(bahn, x, z)).toBe(false);
+  });
+});
