@@ -5,6 +5,8 @@
  */
 import { valueNoise } from '../rng';
 import { flussDistance } from './heimat';
+import { NEUE_LANDSCHAFT } from './landschaft';
+import { albGilt, kantenAbstand } from './trauf';
 
 /** Radius der Heimat: Darin bleiben Höhe und Inhalt, wie sie waren. */
 export const HEIM_R = 960;
@@ -88,7 +90,8 @@ export function gratHoehe(seed: number, x: number, z: number, pass: number): num
   const r = Math.hypot(x, z);
   if (r <= HEIM_R || pass <= 16) return 0;
   let p = 0;
-  if (z < 850 && r < 1220) {
+  // In der neuen Landschaft begrenzen Neckar, Erms und Alb die Heimat statt eines Gratrings.
+  if (!NEUE_LANDSCHAFT && z < 850 && r < 1220) {
     const ring = 1085 + 90 * (valueNoise(seed + 113, x, z, 260) - 0.5);
     p = (1 - smooth(8, 90, Math.abs(r - ring))) * (1 - smooth(600, 850, z));
   }
@@ -101,6 +104,8 @@ export function gratHoehe(seed: number, x: number, z: number, pass: number): num
       p = Math.max(p, (1 - smooth(8, 90, Math.abs(x * dz - z * dx + zacken))) * smooth(1040, 1150, laengs) * smooth(30, 120, Math.abs(laengs - SATTEL)));
     }
   }
+  // Wo die Albhochfläche liegt, begrenzt sie die Heimat statt des Grats.
+  if (NEUE_LANDSCHAFT && p > 0) p *= 1 - albGilt(x, z) * smooth(-125, -50, kantenAbstand(x, z));
   if (p <= 0) return 0;
   const hoch = 58 + 30 * valueNoise(seed + 115, x, z, 70);
   return p * hoch * smooth(HEIM_R, HEIM_R + 50, r) * smooth(16, 75, pass) * smooth(12, 80, flussDistance(x, z)) * (1 - smooth(-200, 0, vorDerKueste(seed, x, z)));

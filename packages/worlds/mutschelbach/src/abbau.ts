@@ -4,7 +4,8 @@ import { bodenAt } from './umland';
 import { seedNumber } from './rng';
 import { WELT_SEED } from './spec';
 import { WASSER_Y } from './geo/hoehe';
-import { traufAnteil } from './geo/trauf';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
+import { inDerAlb, traufAnteil } from './geo/trauf';
 import type { Kollision } from './kollision';
 
 /*
@@ -124,9 +125,9 @@ const SCHIEFER_BIS: Cm = 3_000;
  * (Bohnerz) und Flusssand kommen mit D3. Jede Änderung erhöht `version`.
  */
 export const HOME_STRATA: Strata = {
-  version: 1,
+  version: NEUE_LANDSCHAFT ? 2 : 1,
   bands(i, j, ground) {
-    const alb = ground > SCHIEFER_BIS || traufAnteil(i * CELL_M, j * CELL_M) >= 1;
+    const alb = ground > SCHIEFER_BIS || (NEUE_LANDSCHAFT ? inDerAlb(i * CELL_M, j * CELL_M) : traufAnteil(i * CELL_M, j * CELL_M) >= 1);
     const soil = ground - OBERBODEN;
     return [
       { material: 1, bottom: soil },

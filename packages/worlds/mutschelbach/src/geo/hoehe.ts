@@ -1,6 +1,6 @@
 import { mitAlbtrauf } from './albtrauf';
 import { BRUECKEN } from './bruecken';
-import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, flussDistance, neckarDistance, traufZ } from './heimat';
+import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, ermsDistance, flussDistance, FURTEN, neckarDistance, traufZ } from './heimat';
 import { fernHoehe } from './ferne';
 import { bergHoehe, gebirgsHoehe } from './hochalb';
 import { baueBahn, bettHoehe, graber, type Bahn } from './schlittenbahn';
@@ -8,7 +8,8 @@ import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from '../rng';
 import { mitKueste } from './kranz';
 import { STADT_R, WELT_SEED } from '../spec';
-import { traufAnteil, traufKante, traufProfil } from './trauf';
+import { NEUE_LANDSCHAFT } from './landschaft';
+import { ALB_FUSS, albGilt, albProfil, kantenAbstand, traufAnteil, traufKante, traufProfil } from './trauf';
 import { stauseeHoehe } from './stausee';
 
 /*
@@ -25,7 +26,7 @@ import { stauseeHoehe } from './stausee';
  * Fassung der Höhenfunktion. Jede Änderung an einer Höhe erhöht sie (`test/hoehenfassung.test.ts` passt darauf auf), weil
  * das Abbaugelände beim Erschließen Höhen festschreibt (`docs/spiele/gelaende-vertrag.md`).
  */
-export const HEIGHT_VERSION = 1;
+export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 4 : 1;
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
@@ -75,10 +76,12 @@ export interface Abbau {
   stoff(x: number, z: number): { farbe: readonly [number, number, number]; hart: boolean } | null;
 }
 
+/** Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Flüsse). */
+const vorland = (seed: number, x: number, z: number): number => 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 2 + 0.9;
+
 /** Sanfte Hügel samt Albtrauf, noch ohne Einzelberge. */
 function grundHuegel(seed: number, x: number, z: number): number {
-  // Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Flüsse).
-  let h = 18 * smooth(0.45, 0.85, valueNoise(seed + 21, x, z, 260)) + (valueNoise(seed + 22, x, z, 70) - 0.5) * 2 + 0.9;
+  let h = vorland(seed, x, z);
   // Albtrauf: Anstieg nach Süden mit rauer Kante.
   const t = traufZ(x);
   const s = smooth(t - 120, t + 100, z);
@@ -98,14 +101,29 @@ function mitStufe(seed: number, x: number, z: number, h: number): number {
   if (a <= 0) return h;
   const d = z - traufKante(x);
   // Die sanften Hügel davor laufen zur Stufe hin aus, oben ist die Alb fast eben.
-  const vorland = h - smooth(traufZ(x) - 120, traufZ(x) + 100, z) * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
-  const stufe = vorland * (1 - smooth(-150, -10, d)) + traufProfil(x, d) + smooth(-10, 40, d) * (valueNoise(seed + 23, x, z, 60) - 0.5) * 7;
+  const davor = h - smooth(traufZ(x) - 120, traufZ(x) + 100, z) * (90 + (valueNoise(seed + 23, x, z, 60) - 0.5) * 24);
+  const stufe = davor * (1 - smooth(-150, -10, d)) + traufProfil(x, d) + smooth(-10, 40, d) * (valueNoise(seed + 23, x, z, 60) - 0.5) * 7;
   return h + (stufe - h) * a;
+}
+
+/** Vorland und Albhochfläche der neuen Landschaft statt der Kette im Süden (im Westen geht sie in die alte Form über). */
+function mitHochflaeche(seed: number, x: number, z: number): number {
+  const w = albGilt(x, z);
+  const alt = w < 1 ? mitStufe(seed, x, z, grundHuegel(seed, x, z)) : 0;
+  if (w <= 0) return alt;
+  const d = kantenAbstand(x, z);
+  let h = vorland(seed, x, z);
+  if (d > -ALB_FUSS) {
+    // Oben ist die Alb fast eben, mit flachen Kuppen.
+    const kuppen = 9 * smooth(0.45, 0.85, valueNoise(seed + 24, x, z, 170)) + (valueNoise(seed + 23, x, z, 60) - 0.5) * 4;
+    h = h * (1 - smooth(-ALB_FUSS, -10, d)) + albProfil(x, z, d) + smooth(-5, 60, d) * kuppen;
+  }
+  return alt + (h - alt) * w;
 }
 
 /** Hügel, Albtrauf und Berge, noch ohne Flüsse, Stadt und Rand. */
 function huegel(seed: number, x: number, z: number): number {
-  let h = mitStufe(seed, x, z, grundHuegel(seed, x, z));
+  let h = NEUE_LANDSCHAFT ? mitHochflaeche(seed, x, z) : mitStufe(seed, x, z, grundHuegel(seed, x, z));
   // Georgenberg und Roßberg heben nur an (am Albtrauf kann der Boden schon höher sein).
   for (const b of BERGE) h = Math.max(h, kegel(h, Math.hypot(x - b.x, z - b.z), b.kuppe, b.r, b.hoehe));
   return kegel(h, Math.hypot(x - ACHALM.x, z - ACHALM.z), KUPPE_R, KEGEL_R, ACHALM_KUPPE);
@@ -130,6 +148,20 @@ function flussbett(h0: number, d: number): number {
   return Math.min(h, Math.max(BETT_Y, 0.2 + 0.7 * (d - 9)));
 }
 
+/** Sohle der Furten: knietiefes Wasser. */
+const FURT_Y = WASSER_Y - 0.35;
+
+/** Hebt die Sohle an den Furten so weit, dass man hindurchwaten kann. */
+function mitFurten(x: number, z: number, h: number): number {
+  if (h >= FURT_Y) return h;
+  for (const f of FURTEN) {
+    if (Math.abs(x - f.x) > 30 || Math.abs(z - f.z) > 30) continue;
+    const laengs = Math.abs((x - f.x) * f.laengs[0] + (z - f.z) * f.laengs[1]);
+    return h + (FURT_Y - h) * (1 - smooth(5, 12, laengs));
+  }
+  return h;
+}
+
 /** Hügel samt Zufahrten und Flüssen, noch ohne Stadt, Rand, Küste und Länder. */
 function mitFluessen(seed: number, x: number, z: number): number {
   let h = huegel(seed, x, z);
@@ -139,10 +171,10 @@ function mitFluessen(seed: number, x: number, z: number): number {
     if (b.eben) continue;
     const quer = Math.abs(b.achse === 'z' ? x - b.x : z - b.z);
     if (quer >= 26) continue;
-    const d = b.fluss === 'echaz' ? echazDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;
+    const d = b.fluss === 'echaz' ? echazDistance(x, z) : b.fluss === 'erms' ? ermsDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;
     h *= 1 - (1 - smooth(14, 26, quer)) * (1 - smooth(14, b.zufahrt, d));
   }
-  return mitMuehlkanal(x, z, flussbett(mitAlbtrauf(x, z, ebneOrtschaften(x, z, h)), flussDistance(x, z)));
+  return mitMuehlkanal(x, z, mitFurten(x, z, flussbett(mitAlbtrauf(x, z, ebneOrtschaften(x, z, h)), flussDistance(x, z))));
 }
 
 interface MitBahn {
@@ -157,10 +189,10 @@ const bahnen = new Map<number, MitBahn>();
 function mitBahn(seed: number): MitBahn {
   let b = bahnen.get(seed);
   if (!b) {
-    const vorland = (x: number, z: number): number => fernHoehe(seed, x, z, mitKueste(seed, x, z, planiereStadt(x, z, mitFluessen(seed, x, z))));
-    const bahn = baueBahn((x, z) => bergHoehe(seed, x, z, vorland));
+    const land = (x: number, z: number): number => fernHoehe(seed, x, z, mitKueste(seed, x, z, planiereStadt(x, z, mitFluessen(seed, x, z))));
+    const bahn = baueBahn((x, z) => bergHoehe(seed, x, z, land));
     const kreuzt = bettHoehe(bahn);
-    bahnen.set(seed, (b = { bahn, davor: (x, z) => gebirgsHoehe(seed, x, z, vorland, kreuzt), graben: graber(bahn) }));
+    bahnen.set(seed, (b = { bahn, davor: (x, z) => gebirgsHoehe(seed, x, z, land, kreuzt), graben: graber(bahn) }));
   }
   return b;
 }

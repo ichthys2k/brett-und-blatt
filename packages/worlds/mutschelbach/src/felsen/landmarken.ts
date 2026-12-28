@@ -6,7 +6,7 @@
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Ort, OrtTeil } from '../biome';
 import { felsKante } from '../albtrauf';
-import { traufKante } from '../trauf';
+import { TRAUF_STELLEN } from '../trauf';
 
 /** Feste Plätze je Land (Welt), so gewählt, dass nichts anderes dort steht: x, z, Höhe, Turm (1) oder Block (0). */
 const PLAETZE: readonly (readonly [land: string, x: number, z: number, hoch: number, turm: 0 | 1])[] = [
@@ -129,8 +129,7 @@ function obstwiese(x: number, z: number): Ort {
 }
 
 /** Aussichtsfels: ein freistehender Kalkklotz vor der Wand, oben auf der Kante eine Bank und ein Steinmännchen. */
-function aussicht(id: string, x: number): Ort {
-  const kante = Math.round(traufKante(x));
+function aussicht(id: string, { x, kante }: { x: number; kante: number }): Ort {
   const fuss = [x, kante - 19] as const;
   const teile: OrtTeil[] = [
     { model: 'cliff_block_rock', x, z: kante - 19, dy: -2, scale: [8, 29, 7], farbe: KALK, kern: [3.6, 27, 3.1] },
@@ -161,8 +160,7 @@ function quader(x: number, z: number): Ort {
 }
 
 /** Steintreppe im Steig auf die Alb: flache Stufen im Gelände, man läuft einfach darüber. */
-function treppe(x: number): Ort[] {
-  const kante = Math.round(traufKante(x));
+function treppe({ x, kante }: { x: number; kante: number }): Ort[] {
   return Array.from({ length: 12 }, (_, abschnitt): Ort => {
     const z0 = kante - 112 + abschnitt * 9;
     const teile: OrtTeil[] = Array.from({ length: 8 }, (_, i): OrtTeil => {
@@ -173,4 +171,15 @@ function treppe(x: number): Ort[] {
   });
 }
 
-export const TRAUF_ORTE: readonly Ort[] = [quader(-492, 884), ...treppe(-430), aussicht('aussicht-west', -510), aussicht('aussicht-ost', 540), spalt(-360, 828), steinbruch(-460, 898), mauer('mauer-a', -626, 744, 14), mauer('mauer-b', -606, 757, 11), obstwiese(-668, 764)];
+const S = TRAUF_STELLEN;
+export const TRAUF_ORTE: readonly Ort[] = [
+  quader(...S.quader),
+  ...treppe(S.treppe),
+  aussicht('aussicht-west', S.aussichtWest),
+  aussicht('aussicht-ost', S.aussichtOst),
+  spalt(...S.spalt),
+  steinbruch(...S.steinbruch),
+  mauer('mauer-a', ...S.mauerA, 14),
+  mauer('mauer-b', ...S.mauerB, 11),
+  obstwiese(...S.obst),
+];
