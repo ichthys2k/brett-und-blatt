@@ -66,7 +66,7 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 ## Anschluss an die offene Welt
 
 - Bühne und Physik lesen `DigWork` als Höhenfeld; `covers(tx, tz)` sagt, welche Kacheln aus einer Grube kommen, `revision` steigt bei Änderungen.
-- Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt nur Graben und Schütten, nicht das Rutschen: Gebiete liegen vorerst dort, wo nichts gebaut ist.
+- Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt Graben, Schütten und Rutschen: Neben einem Haus bleibt eine steile Kante stehen, das Haus verliert seinen Boden nicht. Dasselbe gilt für Werkbank und Ofen.
 - `step(dt, …)` läuft einmal je Bild nach dem Lesen der Eingaben und vor der Bewegung der Figur.
 - Gegraben wird an zwei Stellen auf den echten Lagern aus `vorkommen.ts` (`DEPOSITS` in `packages/worlds/mutschelbach/src/grabgebiete.ts`): `kalk-lehm` am Ostrand der Stadt (4 × 4 Kacheln mit dem ganzen Kalk- und dem ganzen Lehmlager) und `erz` auf der Kuppe dahinter (2 Kacheln, Bohnerz). Dazwischen sind es rund 250 m über freie Wiesen; ein Weg hin genügt, der Beutel fasst das Erz für zwei Eisen. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
 - Man beginnt zwischen einem Wäldchen und Felsbrocken, die auf dem Kalk liegen; das Bohnerz zeigen rostrote Brocken. Das Gestein kommt ganz aus `HOME_STRATA`. Nur unter den Brocken und an den Lehmstellen der Fahne reicht das Lager bis 10 statt 40 cm unter das Gras (`outcrop`): Sonst brächte das erste Werkzeug sieben Waren Erde in den Beutel statt einer.

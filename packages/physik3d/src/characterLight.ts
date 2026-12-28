@@ -451,6 +451,8 @@ export interface CharacterMoveInput {
   jumpHeld: boolean;
   jumpPressed: boolean;
   sprintHeld?: boolean;
+  /** Faktor auf Geh- und Renntempo, etwa auf festen Wegen; fehlt er, gilt 1. Ducken, Hecht und Schwimmen bleiben. */
+  speedScale?: number;
   /** Flanke des Aktionsknopfes (#1762): Hecht, an der Kante/Leiter Loslassen. */
   actionPressed?: boolean;
   /** Senkrechte Steuerung für Leitern (-1 = zurück/ab, 1 = vor/auf), unabhängig von der Kamera (Stick vor/zurück). */
@@ -1100,7 +1102,8 @@ export function stepCharacterVelocity(
   }
   const recovering = dive.activeMs <= 0 && dive.recoverMs > 0;
 
-  const maxSpeed = crouchStep?.ducking && !rolling ? cfg.crouchSpeed : input.sprintHeld && !staggered ? cfg.sprintSpeed : cfg.walkSpeed;
+  const speedScale = Number.isFinite(input.speedScale) ? Math.max(0.5, Math.min(1.5, input.speedScale!)) : 1;
+  const maxSpeed = crouchStep?.ducking && !rolling ? cfg.crouchSpeed : (input.sprintHeld && !staggered ? cfg.sprintSpeed : cfg.walkSpeed) * speedScale;
   const hasMove = moveLen > 0.01;
   if (hasMove) {
     const f = normalize2(mx, mz);

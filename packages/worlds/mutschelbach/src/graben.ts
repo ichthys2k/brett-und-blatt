@@ -34,7 +34,15 @@ export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
   const refusal = digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]);
   // Auf sichtbaren Felsen steht keine Werkbank.
   const cluttered = (i: number, j: number) => [...area.boulders, ...area.oreRocks].some((r) => r.i === i && r.j === j);
-  return { base: groundField(welt.relief), strata: area.strata, mayChange: (i, j) => refusal(i, j) === null, cluttered };
+  // Das Rutschen fragt bei jedem Schritt, und die Welt darunter steht fest: jeden Punkt nur einmal rechnen.
+  const gemerkt = new Map<string, boolean>();
+  const mayChange = (i: number, j: number): boolean => {
+    const key = `${i},${j}`;
+    let frei = gemerkt.get(key);
+    if (frei === undefined) gemerkt.set(key, (frei = refusal(i, j) === null));
+    return frei;
+  };
+  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered };
 }
 
 /** Neuer Werkort mit den unberührten Gebieten und dem Wäldchen. */
