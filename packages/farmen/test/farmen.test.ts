@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DigSite, freezeGround, type Region } from '@brett-und-blatt/gelaende';
-import { animalRoom, cellGround, cellKey, findFarms, place, remove, validFarm, type FarmArea, type FarmCells, type FarmGround, type Piece } from '../src';
+import { DIG_HUD } from '@brett-und-blatt/graben';
+import { hudContractChecks } from '@brett-und-blatt/hud/light';
+import { animalRoom, cellGround, cellKey, farmSummary, findFarms, place, remove, stroke, validFarm, withFarm, type FarmArea, type FarmCells, type FarmGround, type Piece } from '../src';
 
 const ground = (cm: (i: number, j: number) => number = () => 1000, material?: number): FarmGround =>
   ({ field: { cm, surface: () => (material ? { material, loose: false } : null) }, waterCm: -45 });
@@ -110,4 +112,35 @@ describe('auf dem Höhenvertrag', () => {
     expect(cellGround(g, 8, 8)).toEqual({ rise: 80, wet: false, soil: false });
     expect(cellGround(g, 12, 12).soil).toBe(true);
   });
+});
+
+describe('Handgriff', () => {
+  const at = (cells: FarmCells, aim: { x: number; z: number }, piece: Piece = 'fence', take = false) =>
+    stroke({ cells, area, ground: ground(), piece, take, aim, feet: { x: 9.5, z: 9.5 } });
+
+  it('setzt und nimmt auf dem gezielten Feld, Wiederholen ändert nichts', () => {
+    const set = at({}, { x: 4.7, z: 5.2 });
+    expect(set).toEqual({ cells: { '4,5': 'fence' }, refusal: null });
+    expect(at(set.cells, { x: 4.1, z: 5.9 }).cells).toBe(set.cells);
+    expect(at(set.cells, { x: 4.5, z: 5.5 }, 'fence', true).cells).toEqual({});
+  });
+
+  it('zäunt niemanden auf dem eigenen Feld ein', () => {
+    expect(at({}, { x: 9.2, z: 9.8 }).refusal).toBe('feet');
+    expect(at({}, { x: 9.2, z: 9.8 }, 'field').refusal).toBeNull();
+  });
+
+  it('fasst den Stand in Worten zusammen', () => {
+    const summary = (rows: string[]) => farmSummary(findFarms(draw(rows), area, ground()));
+    expect(summary([])).toBeNull();
+    expect(summary(ring)).toBe('1 Gehege: Platz für 4 Hühner oder 0 Schafe.');
+    expect(summary(['###', '#.#', '###'])).toBe('Einem Gehege fehlt das Tor.');
+    expect(summary(['##', '', 'aa'])).toBe('Der Zaun ist noch offen. Acker: 2 m².');
+  });
+});
+
+describe('HUD-Vertrag', () => {
+  for (const holding of [false, true]) {
+    for (const check of hudContractChecks(withFarm(DIG_HUD, holding), { world: 'graben' })) it(`${check.name}${holding ? ' (mit Werkzeug)' : ''}`, check.run);
+  }
 });

@@ -20,6 +20,7 @@
     "@brett-und-blatt/figur3d": "workspace:*",
     "@brett-und-blatt/gelaende": "workspace:*",
     "@brett-und-blatt/graben": "workspace:*",
+    "@brett-und-blatt/farmen": "workspace:*",
     "@brett-und-blatt/hof": "workspace:*",
     "@brett-und-blatt/hud": "workspace:*",
     "@brett-und-blatt/kenney3d": "workspace:*",
