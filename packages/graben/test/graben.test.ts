@@ -3,12 +3,13 @@ import {
   type FirmBand, type HeightField, type Region, type Strata,
 } from '@brett-und-blatt/gelaende';
 import { hudContractChecks } from '@brett-und-blatt/hud/light';
-import { amountOf, changeMaterial, changeSaplings, changeWare, createWorksite, loadWorksite, openGrove, openPit, saplingsOf, saveWorksite, setTool, type Worksite } from '@brett-und-blatt/werkort';
+import { amountOf, changeMaterial, changeSaplings, changeWare, createWorksite, loadWorksite, openGrove, openPit, saplingsOf, saveWorksite, setTool, cornersOf, type Station, type Worksite } from '@brett-und-blatt/werkort';
 import { WARE } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
 import {
   BAG_UNITS, BAG_WARES, DIG_HUD, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
-  UPGRADES, nextSapling, tappedTree, openUpgrades, toolGoal, treeInWay, treeOnWay, upgradeBlocker, upgradeOf, waresOf,
+  UPGRADES, nextSapling, tappedTree, openUpgrades, treeInWay, treeOnWay, upgradeBlocker, upgradeOf, upgradeState, waresOf,
+  SMELT, centreOf, nextGoal, secondsLeft, smelted,
   type Deed, type WorkInput,
 } from '../src';
 
@@ -226,15 +227,18 @@ describe('Fällen und Pflanzen', () => {
   });
 });
 
-describe('Werkzeuge', () => {
-  const loaded = (wood: number, stone: number) => (w: Worksite): Worksite => ({ ...w, bag: changeMaterial(changeWare(w.bag, WARE.wood, wood), LIMESTONE, stone * UNITS_PER_WARE) });
+const loaded = (wood: number, stone: number) => (w: Worksite): Worksite => ({ ...w, bag: changeMaterial(changeWare(w.bag, WARE.wood, wood), LIMESTONE, stone * UNITS_PER_WARE) });
 
-  it('baut nur mit allem Nötigen, eine Stufe nach der anderen', () => {
-    const work = start(loaded(5, 4));
-    expect(work.craft(upgradeOf('iron-hoe')!)).toBeNull();
-    expect(work.craft(upgradeOf('stone-axe')!)).toMatchObject({ kind: 'crafted' });
-    expect(work.craft(upgradeOf('stone-axe')!)).toBeNull();
-    expect(work.craft(upgradeOf('stone-hoe')!)).toMatchObject({ kind: 'crafted' });
+describe('Werkzeuge', () => {
+  it('baut nur mit allem Nötigen, eine Stufe nach der anderen, die Hacke nur an der Werkbank', () => {
+    const work = start(loaded(9, 4));
+    const craft = (id: string) => work.craft(upgradeOf(id)!, FEET);
+    expect(craft('iron-hoe')).toBeNull();
+    expect(craft('stone-axe')).toMatchObject({ kind: 'crafted' });
+    expect(craft('stone-axe')).toBeNull();
+    expect(craft('stone-hoe')).toBeNull();
+    expect(work.build('bench', FEET, 0)).toEqual({ kind: 'built', station: 'bench' });
+    expect(craft('stone-hoe')).toMatchObject({ kind: 'crafted' });
     expect(work.gear.tools).toEqual({ hoe: 1, axe: 1 });
     expect([waresOf(work.bag, 'wood'), waresOf(work.bag, 'limestone')]).toEqual([0, 0]);
     expect(questDeeds([{ kind: 'crafted', upgrade: UPGRADES[0]! }])).toEqual([{ name: 'crafted', count: 1 }, { name: 'crafted:stone-axe', count: 1 }]);
@@ -244,21 +248,131 @@ describe('Werkzeuge', () => {
     expect(start((w) => ({ ...w, gear: setTool(w.gear, 'hoe', 1) })).step(0.05, dig)[0]).toMatchObject({ units: 20 });
   });
 
-  it('nennt in Worten, was fehlt, und bei Eisen, woher es kommt', () => {
+  it('nennt in Worten, was fehlt und wo gebaut wird', () => {
     const { bag, gear } = createWorksite('ich');
-    expect(upgradeBlocker(upgradeOf('stone-axe')!, bag)).toBe('Es fehlen 2 Holz und 2 Kalkstein.');
-    expect(upgradeBlocker(upgradeOf('stone-axe')!, loaded(2, 1)(createWorksite('ich')).bag)).toBe('Es fehlt 1 Kalkstein.');
-    expect(upgradeBlocker(upgradeOf('iron-axe')!, bag)).toMatch(/Ofen\.$/);
+    const blocker = (id: string, have = bag, atBench = false) => upgradeBlocker(upgradeOf(id)!, upgradeState(upgradeOf(id)!, have, gear, atBench), have);
+    expect(blocker('stone-axe')).toBe('Es fehlen 2 Holz und 2 Kalkstein.');
+    expect(blocker('stone-axe', loaded(2, 1)(createWorksite('ich')).bag)).toBe('Es fehlt 1 Kalkstein.');
+    expect(blocker('stone-hoe')).toMatch(/fehlen.*Werkbank\.$/);
+    expect(blocker('stone-hoe', loaded(3, 2)(createWorksite('ich')).bag)).toBe('Geh dafür zur Werkbank.');
+    expect(blocker('stone-hoe', loaded(3, 2)(createWorksite('ich')).bag, true)).toBeNull();
     expect(openUpgrades(gear).map((r) => r.id)).toEqual(['stone-axe', 'stone-hoe']);
     expect(openUpgrades(setTool(gear, 'axe', 1)).map((r) => r.id)).toEqual(['stone-hoe', 'iron-axe']);
   });
+});
 
-  it('führt mit einem Ziel zu den beiden Steinwerkzeugen', () => {
+describe('Werkbank und Ofen', () => {
+  const ORE = MATERIALS.find((m) => m.key === 'bog-iron')!.id;
+  const all = (w: Worksite): Worksite => ({ ...w, bag: { materials: [[CLAY, 6 * UNITS_PER_WARE], [LIMESTONE, 3 * UNITS_PER_WARE]], wares: [[WARE.wood, 4]] } });
+  const fuel = { materials: [[ORE, 6 * UNITS_PER_WARE]], wares: [[WARE.wood, 5]] } as const;
+  /** Werkort mit gefülltem Beutel und einem Ofen vor der Figur; die Uhr stellt der Test. */
+  function smithy() {
+    const clock = { now: 1_000_000 };
+    const pits = [openPit(region, freezeGround(region, hill), WORLD)];
+    const place = { base, strata, clock: () => clock.now };
+    const first = new DigWork({ ...all(createWorksite('ich')), pits }, place);
+    expect(first.build('oven', FEET, 0)).toMatchObject({ kind: 'built' });
+    const work = new DigWork({ ...first.snapshot(), bag: fuel }, place);
+    return { work, clock, oven: () => work.near('oven', FEET)!, reload: () => {
+      const read = loadWorksite(saveWorksite(work.snapshot()), WORLD);
+      if (!read.ok) throw new Error(read.reason);
+      return new DigWork(read.worksite, place);
+    } };
+  }
+
+  it('stellt vor die Figur, mit der Vorderseite zu ihr, und sperrt dort Graben, Schütten und Pflanzen', () => {
+    const work = start(all);
+    work.build('bench', FEET, 0);
+    const [bench] = work.stations;
+    const { x, z } = centreOf(bench!);
+    expect(z).toBeLessThan(FEET.z);
+    expect(Math.abs(x - FEET.x)).toBeLessThan(2);
+    expect(bench!.turn).toBe(0);
+    const before = cornersOf(bench!).map(([i, j]) => work.cm(i, j));
+    run(work, { ...dig, aim: { x, z } }, 3);
+    run(work, { ...idle, dump: CLAY, aim: { x, z } }, 3);
+    expect(cornersOf(bench!).map(([i, j]) => work.cm(i, j))).toEqual(before);
+    expect(waresOf(work.bag, 'wood')).toBe(0);
+  });
+
+  it('stellt nichts auf schiefen, verbauten oder fremden Boden und sagt, warum', () => {
+    const steep = new DigWork({ ...all(createWorksite('ich')), pits: [openPit(region, freezeGround(region, (x) => 10 + x * 0.5), WORLD)] }, { base, strata });
+    expect(steep.build('bench', FEET, 0)).toEqual({ kind: 'noRoom', reason: 'steep' });
+    expect(start(all, () => false).build('bench', FEET, 0)).toEqual({ kind: 'noRoom', reason: 'blocked' });
+    expect(start(all).build('bench', { x: -40, z: 30 }, 0)).toEqual({ kind: 'noRoom', reason: 'blocked' });
+    expect(start().build('bench', FEET, 0)).toBeNull();
+    const rocky = new DigWork({ ...all(createWorksite('ich')), pits: [openPit(region, freezeGround(region, hill), WORLD)] }, { base, strata, cluttered: () => true });
+    expect(rocky.build('bench', FEET, 0)).toEqual({ kind: 'noRoom', reason: 'blocked' });
+    for (const reason of ['steep', 'blocked'] as const) expect(deedHint({ kind: 'noRoom', reason })).toMatch(/\.$/);
+  });
+
+  it('gibt beim Wegräumen alles zurück, auch den Inhalt des Ofens', () => {
+    const { work, clock, oven } = smithy();
+    work.stoke(oven());
+    clock.now += SMELT.ms;
+    expect(work.clear(oven())).toEqual({ kind: 'cleared', station: 'oven' });
+    expect(work.stations).toEqual([]);
+    expect(['clay', 'limestone', 'iron', 'bog-iron', 'wood'].map((key) => waresOf(work.bag, key))).toEqual([6, 3, 1, 3, 3]);
+  });
+
+  it('schmilzt nach der Uhr, auch ohne Spiel, und verliert beim Neuladen nichts', () => {
+    const { work, clock, oven, reload } = smithy();
+    expect(work.stoke(oven())).toEqual({ kind: 'stoked', iron: 2 });
+    expect([waresOf(work.bag, 'bog-iron'), waresOf(work.bag, 'wood')]).toEqual([0, 1]);
+    expect(work.unload(oven())).toBeNull();
+    clock.now += SMELT.ms + 100;
+    expect(secondsLeft(oven(), clock.now)).toBeCloseTo(SMELT.ms / 1000 - 0.1);
+    expect(work.unload(oven())).toEqual({ kind: 'smelted', iron: 1 });
+    const later = reload();
+    clock.now += SMELT.ms;
+    expect(later.unload(later.near('oven', FEET)!)).toEqual({ kind: 'smelted', iron: 1 });
+    expect(waresOf(later.bag, 'iron')).toBe(2);
+    expect(later.unload(later.near('oven', FEET)!)).toBeNull();
+  });
+
+  it('gibt mit einer zurückgestellten Uhr weder etwas doppelt noch wartet es länger als eine Schmelze', () => {
+    const { work, clock, oven } = smithy();
+    work.stoke(oven());
+    clock.now -= 500_000;
+    expect(work.unload(oven())).toBeNull();
+    expect(secondsLeft(oven(), clock.now)).toBeLessThanOrEqual(SMELT.ms / 1000);
+  });
+
+  it('fängt Nachgelegtes erst an, wenn es im Ofen ist', () => {
+    const { work, clock, oven } = smithy();
+    work.stoke(oven());
+    clock.now += 60 * SMELT.ms;
+    const again = new DigWork({ ...work.snapshot(), bag: fuel }, { base, strata, clock: () => clock.now });
+    again.stoke(again.near('oven', FEET)!);
+    expect(smelted(again.near('oven', FEET)!, clock.now)).toBe(2);
+    expect(again.near('oven', FEET)!.load).toBe(4);
+  });
+
+  it('löst Bohnerz erst mit der Steinhacke', () => {
+    const ore: Strata = { version: 1, bands: () => [{ material: ORE, bottom: -5000 }] };
+    const site = (tier: 0 | 1) => new DigWork({ ...createWorksite('ich'), gear: setTool(createWorksite('ich').gear, 'hoe', tier), pits: [openPit(region, freezeGround(region, hill), WORLD)] }, { base, strata: ore });
+    expect(run(site(0), dig, 1)).toEqual([{ kind: 'refused', reason: 'hard' }]);
+    expect(run(site(1), dig, 0.1)[0]).toMatchObject({ kind: 'dug', material: ORE, units: 5 });
+  });
+
+  it('führt mit einem Ziel nach dem anderen bis zur Eisenhacke', () => {
     const { bag, gear } = createWorksite('ich');
-    expect(toolGoal(bag, gear)).toMatchObject({ title: 'Steinaxt: fälle einen Baum', lines: [{ label: 'Holz', have: 0, need: 2 }, { label: 'Kalkstein', have: 0, need: 2 }] });
-    expect(toolGoal(loaded(2, 0)(createWorksite('ich')).bag, gear)!.title).toBe('Steinaxt: grabe an den Felsen');
-    expect(toolGoal(loaded(2, 2)(createWorksite('ich')).bag, gear)!.title).toMatch(/Werkzeuge/);
-    expect(toolGoal(bag, setTool(setTool(gear, 'axe', 1), 'hoe', 1))).toBeNull();
+    const title = (over: { bag?: Worksite['bag']; tools?: [0 | 1 | 2, 0 | 1 | 2]; stations?: Station[] }) => nextGoal(over.bag ?? bag, over.tools ? { ...gear, tools: { axe: over.tools[0], hoe: over.tools[1] } } : gear, over.stations ?? [], 100_000)?.title;
+    const bench: Station = { kind: 'bench', i: 1, j: 1, turn: 0, load: 0, since: 0 };
+    const oven = (load: number, since: number): Station => ({ kind: 'oven', i: 5, j: 1, turn: 0, load, since });
+    expect(title({})).toBe('Steinaxt: fälle einen Baum');
+    expect(title({ bag: loaded(2, 0)(createWorksite('ich')).bag })).toBe('Steinaxt: grabe an den Felsen');
+    expect(title({ bag: loaded(2, 2)(createWorksite('ich')).bag })).toBe('Steinaxt: öffne „Werkstatt“');
+    expect(title({ tools: [1, 0] })).toBe('Werkbank: fälle einen Baum');
+    expect(title({ tools: [1, 0], bag: loaded(4, 0)(createWorksite('ich')).bag })).toBe('Werkbank: öffne „Werkstatt“');
+    expect(title({ tools: [1, 0], stations: [bench], bag: loaded(3, 2)(createWorksite('ich')).bag })).toBe('Steinhacke: geh zur Werkbank');
+    expect(title({ tools: [1, 1], stations: [bench] })).toBe('Lehmofen: grabe an der Erzader');
+    expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)] })).toBe('Eisenaxt: grabe an der Erzader');
+    expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)], bag: fuel })).toBe('Eisenaxt: fülle den Ofen');
+    expect(title({ tools: [1, 1], stations: [bench, oven(2, 95_000)] })).toBe('Eisenaxt: der Ofen schmilzt');
+    expect(title({ tools: [1, 1], stations: [bench, oven(2, 0)] })).toBe('Eisenaxt: leere den Ofen');
+    expect(title({ tools: [2, 1], stations: [bench, oven(0, 0)] })).toMatch(/^Eisenhacke/);
+    expect(title({ tools: [2, 2], stations: [bench, oven(0, 0)] })).toBeUndefined();
   });
 });
 
@@ -300,7 +414,7 @@ describe('Taten und Anzeige', () => {
   });
 
   it('erklärt jede Ablehnung in Worten', () => {
-    for (const reason of ['bounds', 'kept', 'far', 'empty'] as const) expect(deedHint({ kind: 'refused', reason })).toMatch(/\.$/);
+    for (const reason of ['bounds', 'kept', 'far', 'empty', 'hard', 'station'] as const) expect(deedHint({ kind: 'refused', reason })).toMatch(/\.$/);
   });
 });
 

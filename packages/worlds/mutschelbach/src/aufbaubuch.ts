@@ -61,6 +61,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'lehm', name: 'Lehm', hinweis: 'Grab tiefer als die Erde', wissen: 'Feucht lässt er sich formen. Gebrannt wird daraus ein Ziegel.', farbe: '#b0683f', tat: gegraben(2) },
     { id: 'kalkstein', name: 'Kalkstein', hinweis: 'Grab bei den Felsbrocken am Hang', wissen: 'Aus Resten von Meerestieren entstanden: Hier war einmal Meer.', farbe: '#d3ccb6', tat: gegraben(4) },
     { id: 'oelschiefer', name: 'Ölschiefer', hinweis: 'Sehr tief unter dem Lehm: Grab eine breite Grube', wissen: 'Dunkles Gestein in dünnen Blättern, in dem oft Versteinerungen liegen.', farbe: '#4f5257', tat: gegraben(5) },
+    { id: 'bohnerz', name: 'Bohnerz', hinweis: 'Grab mit der Steinhacke bei den rostroten Brocken', wissen: 'Runde Körner wie Bohnen, in denen Eisen steckt. Auf der Alb wurde es früher gesammelt.', farbe: '#8e3f28', tat: gegraben(6) },
     { id: 'kiesel', name: 'Kleine Steine', hinweis: 'Such Steine am Boden, zum Beispiel bei den Sonnensteinen', wissen: 'Wasser und Frost brechen sie von größeren Felsen ab.', modell: /^stone_small/ },
     { id: 'brocken', name: 'Felsblock', hinweis: 'Such große runde Felsen', wissen: 'So ein Brocken wiegt schnell mehr als ein Auto.', modell: /^rock_large/ },
     { id: 'felsnadel', name: 'Felsnadel', hinweis: 'Such hohe, schmale Felsen', wissen: 'Bleibt stehen, wenn rundherum das weichere Gestein verwittert.', modell: /^rock_tall/ },
@@ -140,8 +141,13 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'jung', name: 'Junger Baum gefällt', hinweis: 'Fäll einen kleineren Baum', wissen: 'Junge Bäume geben weniger Holz. Warten lohnt sich.', tat: (d) => d.kind === 'felled' && d.stage === 2 },
     { id: 'gross', name: 'Großer Baum gefällt', hinweis: 'Fäll einen ausgewachsenen Baum', wissen: 'Er gibt zwei Setzlinge zurück.', tat: (d) => d.kind === 'felled' && d.stage === 3 },
     { id: 'setzling', name: 'Aufgeforstet', hinweis: 'Pflanz einen Setzling', wissen: 'Der Baum wächst weiter, auch wenn du nicht da bist.', tat: (d) => d.kind === 'planted' },
-    { id: 'steinaxt', name: 'Steinaxt', hinweis: 'Bau sie im Fenster „Werkzeuge“', wissen: 'Stein und Stiel: eines der ältesten Werkzeuge.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'stone-axe' },
-    { id: 'steinhacke', name: 'Steinhacke', hinweis: 'Bau sie im Fenster „Werkzeuge“', wissen: 'Damit gräbst du doppelt so schnell.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'stone-hoe' },
+    { id: 'steinaxt', name: 'Steinaxt', hinweis: 'Bau sie im Fenster „Werkstatt“', wissen: 'Stein und Stiel: eines der ältesten Werkzeuge.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'stone-axe' },
+    { id: 'steinhacke', name: 'Steinhacke', hinweis: 'Bau sie an der Werkbank', wissen: 'Damit gräbst du doppelt so schnell.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'stone-hoe' },
+    { id: 'werkbank', name: 'Werkbank', hinweis: 'Stell sie im Fenster „Werkstatt“ auf', wissen: 'Ein fester Platz zum Arbeiten macht bessere Werkzeuge möglich.', tat: (d) => d.kind === 'built' && d.station === 'bench' },
+    { id: 'lehmofen', name: 'Lehmofen', hinweis: 'Bau ihn aus Lehm und Kalkstein', wissen: 'Lehm hält große Hitze aus und wird dabei hart.', tat: (d) => d.kind === 'built' && d.station === 'oven' },
+    { id: 'eisen', name: 'Das erste Eisen', hinweis: 'Schmilz Bohnerz im Lehmofen', wissen: 'Aus dem Erz löst sich in der Glut das Eisen.', tat: (d) => d.kind === 'smelted' },
+    { id: 'eisenaxt', name: 'Eisenaxt', hinweis: 'Bau sie an der Werkbank', wissen: 'Eisen lässt sich schärfen und bleibt lange scharf.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'iron-axe' },
+    { id: 'eisenhacke', name: 'Eisenhacke', hinweis: 'Bau sie an der Werkbank', wissen: 'Damit gräbst du viermal so schnell wie mit der Hand.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'iron-hoe' },
   ]),
 ];
 

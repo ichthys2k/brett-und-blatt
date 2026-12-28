@@ -26,14 +26,14 @@ export function DigWorld() {
     const timer = window.setTimeout(() => setSource(openSource()));
     return () => window.clearTimeout(timer);
   }, []);
-  const { work, bag, gear, craft, dropWood, chosen, warning, restart, dug, choose, step } = useDigging(source);
+  const { work, bag, gear, make, dropWood, chosen, warning, restart, dug, choose, step } = useDigging(source);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, bag, gear, chosen, onCraft: craft, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds: dug, onRestart: () => void askRestart(restart) } : undefined),
-    [work, bag, gear, craft, dropWood, chosen, warning, choose, step, dug, restart],
+    () => (work && bag && gear ? { work, bag, gear, chosen, onMake: make, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds: dug, onRestart: () => void askRestart(restart) } : undefined),
+    [work, bag, gear, make, dropWood, chosen, warning, choose, step, dug, restart],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={START} graben={graben} />;
 }
 
 async function askRestart(restart: () => void): Promise<void> {
-  if (await askConfirm({ title: 'Neu anfangen?', text: 'Gelände, Wald, Beutel und Werkzeug dieser Probe stehen dann wieder am Anfang.', action: 'Neu anfangen', danger: true })) restart();
+  if (await askConfirm({ title: 'Neu anfangen?', text: 'Gelände, Wald, Beutel, Werkzeug und Werkstatt dieser Probe stehen dann wieder am Anfang.', action: 'Neu anfangen', danger: true })) restart();
 }

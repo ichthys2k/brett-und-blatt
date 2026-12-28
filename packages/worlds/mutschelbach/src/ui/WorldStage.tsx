@@ -76,7 +76,7 @@ import { useSchlitten } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { digHud, toolInHand } from '../graben';
-import { WerkzeugFenster } from './Werkzeuge';
+import { WerkstattFenster } from './Werkstatt';
 import { MUTSCHEL_HUD } from '../hud';
 import { GolfKarte, GolfLeiste } from './GolfHud';
 import { useRuebenacker } from './useRuebenacker';
@@ -206,7 +206,7 @@ import { PeopleLayer } from './stage/PeopleLayer';
 import { GameSitesLayer, StoryPlacesLayer } from './stage/PlacesLayer';
 import { GroundLayer, TownLayer } from './stage/TerrainLayer';
 import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, remoteSpec, HAENGE_TEILE, URWALD_TEILE, SCHAUER, TISCHE, SPRUNG_MELDEN_MS, WEIT_WEG, KEINE_HINWEISE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
-import { BAG_CONTAINER, DIG_MODE, FOREST_HOTBAR, FOREST_ITEMS, bagBar, deedHint, forestContainer, slotOf, toolGoal, type Deed } from '@brett-und-blatt/graben';
+import { BAG_CONTAINER, DIG_MODE, FOREST_HOTBAR, FOREST_ITEMS, bagBar, deedHint, forestContainer, isGood, nextGoal, slotOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelModell } from './stage/types';
 
 export type { AuftragAnbindung, FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte, OrtGeschichte, MutschelbachWorldViewProps } from './stage/types';
@@ -769,7 +769,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // Am Grabungsgebiet gilt ein eigenes HUD mit Leiste und Beutel; ohne `graben` ist `amGraben` immer falsch.
   const [amGraben, setAmGraben] = useState(false);
   const [amBaum, setAmBaum] = useState(false);
-  const [werkzeugeOffen, setWerkzeugeOffen] = useState(false);
+  const [werkstattOffen, setWerkstattOffen] = useState(false);
   const hud = amGraben ? digHud(amBaum, graben?.chosen === 'sapling') : MUTSCHEL_HUD;
   const grabenRef = useRef(graben);
   grabenRef.current = graben;
@@ -1733,7 +1733,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const imSpiel =
     schlitten.stand.aktiv || schlitten.ergebnis !== null || golfSpielt || golfFertig !== null || golfKarteOffen || laufStand.lauf.phase === 'running' || ergebnis !== null || turmLaeuft || seeLaeuft || gemeinsam?.status === 'spiel' || acker.partie !== null;
   useEffect(() => onMinispiel?.(imSpiel), [imSpiel, onMinispiel]);
-  const fensterOffen = werkzeugeOffen || sammelOffen || buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
+  const fensterOffen = werkstattOffen || sammelOffen || buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
   // Ohne offenes Fenster keine Leiste mit Menü-Tasten („A Auswählen“): In der Welt springt A, und die Leiste verdeckte Knöpfe
   // wie „Am nächsten Halt absteigen“. Die Welt nennt ihre Tasten selbst.
   usePromptItems(fensterOffen || overlayOpen ? null : KEINE_HINWEISE);
@@ -2137,7 +2137,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       else if (id === 'wahl') zweiterKnopf.current?.();
       else if (id === 'mode') zoomRef.current = cycleOrbit(zoomRef.current);
       else if (id === 'radial') setAnsicht((a) => (a === null ? 'main' : null));
-      else if (id === 'bag') setWerkzeugeOffen(true);
+      else if (id === 'bag') setWerkstattOffen(true);
       else if (id === 'map') {
         if (vrKarteUmschalten.current) vrKarteUmschalten.current();
         else setKarteOffen((o) => !o);
@@ -2175,13 +2175,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     [hud, modus, device],
   );
   const { bag: grabenBeutel, gear: grabenWerkzeug } = graben ?? {};
-  const grabenZiel = grabenBeutel && grabenWerkzeug ? toolGoal(grabenBeutel, grabenWerkzeug) : null;
+  const grabenZiel = graben && nextGoal(graben.bag, graben.gear, graben.work.stations, graben.work.now);
   const grabenLeiste = useMemo(() => resolveHotbar(FOREST_HOTBAR, grabenBeutel && grabenWerkzeug ? { [BAG_CONTAINER]: forestContainer(grabenBeutel, grabenWerkzeug, 'ich') } : {}, FOREST_ITEMS), [grabenBeutel, grabenWerkzeug]);
   const meldeTaten = useCallback(
     (deeds: readonly Deed[]) => {
       for (const deed of deeds) {
         const hinweis = deedHint(deed);
-        if (hinweis) push(hinweis, deed.kind === 'felled' || deed.kind === 'crafted' ? 'success' : 'warning');
+        if (hinweis) push(hinweis, isGood(deed) ? 'success' : 'warning');
       }
     },
     [push],
@@ -2199,13 +2199,21 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     [meldeTaten, sammleTaten],
   );
-  const baueWerkzeug = (id: string) => {
-    const deed = graben?.onCraft(id);
+  const baue = (make: (work: DigWork) => Deed | null, bleibt = false) => {
+    const deed = graben?.onMake(make);
     if (!deed) return;
     meldeTaten([deed]);
     sammleTaten([deed]);
-    setWerkzeugeOffen(false);
+    if (!bleibt) setWerkstattOffen(false);
   };
+  // Der Ofen schmilzt nach der Uhr: Das Ziel sieht darum nach, auch wenn sonst nichts geschieht.
+  const [, sieheNach] = useState(0);
+  const ofenBrennt = amGraben && (graben?.work.stations.some((s) => s.load > 0) ?? false);
+  useEffect(() => {
+    if (!ofenBrennt) return undefined;
+    const timer = window.setInterval(() => sieheNach((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [ofenBrennt]);
   const { pin } = feed;
   const grabenWarnung = graben?.warning;
   useEffect(() => pin('graben', grabenWarnung ? { text: grabenWarnung, tone: 'warning' } : null), [pin, grabenWarnung]);
@@ -2640,7 +2648,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                 status: <StatusBars bars={[bagBar(graben.bag)]} />,
                 hotbar: <Hotbar slots={grabenLeiste} selected={slotOf(graben.chosen)} onSelect={graben.onChoose} label={FOREST_HOTBAR.label} items={FOREST_ITEMS} categories={hud.categories} />,
                 goal: grabenZiel && <GoalChip {...grabenZiel} />,
-                bagButton: <HudActionButton spec={hud} mode={modus} action={hud.actions.find((a) => a.id === 'bag')} pressed={werkzeugeOffen} onPress={() => setWerkzeugeOffen(true)} />,
+                bagButton: <HudActionButton spec={hud} mode={modus} action={hud.actions.find((a) => a.id === 'bag')} pressed={werkstattOffen} onPress={() => setWerkstattOffen(true)} />,
               }
             : {}),
           radialButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
@@ -2735,7 +2743,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             />
           </MinimapWindow>
         )}
-        {werkzeugeOffen && graben && <WerkzeugFenster bag={graben.bag} gear={graben.gear} onCraft={baueWerkzeug} onDropWood={graben.onDropWood} onClose={() => setWerkzeugeOffen(false)} />}
+        {werkstattOffen && graben && (
+          <WerkstattFenster
+            work={graben.work} bag={graben.bag} gear={graben.gear} feet={{ x: drache.ortRef.current[0], z: drache.ortRef.current[2] }} yaw={drache.ortRef.current[3] + Math.PI}
+            onMake={baue} onDropWood={graben.onDropWood} onClose={() => setWerkstattOffen(false)}
+          />
+        )}
         {buchOffen && <CollectionBook book={stempelBuch(gesammelt)} onClose={() => setBuchOffen(false)} />}
         {sammelOffen && <CollectionBook book={sammeln.buch()} onClose={() => setSammelOffen(false)} />}
         {flugkarte && <Greifenkarte welt={welt} lage={kartenLage} hier={flugkarte} horste={horste} onClose={() => setFlugkarte(null)} onFlug={fliege} />}

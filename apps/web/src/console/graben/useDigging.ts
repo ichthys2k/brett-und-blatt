@@ -1,6 +1,6 @@
 /** Was beide Graben-Proben teilen: Stand, Beutel, gewählter Stoff, Klänge und der Satz zur Sicherung. */
 import { MATERIALS, type MaterialId } from '@brett-und-blatt/gelaende';
-import { choiceAt, nextChoice, slotOf, upgradeOf, type Choice, type Deed, type DigWork } from '@brett-und-blatt/graben';
+import { choiceAt, nextChoice, slotOf, type Choice, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import type { SoundName } from '@brett-und-blatt/ui';
 import { amountOf, type Bag, type Gear } from '@brett-und-blatt/werkort';
 import { useCallback, useEffect, useState } from 'react';
@@ -30,6 +30,9 @@ function play(deed: Deed): void {
   else if (deed.kind === 'felled') sound.play('aufbau-baum');
   else if (deed.kind === 'planted') sound.play('aufbau-pflanzen');
   else if (deed.kind === 'crafted') sound.play('basteln-fertig');
+  else if (deed.kind === 'built' || deed.kind === 'cleared') sound.play('aufbau-werkbank');
+  else if (deed.kind === 'stoked') sound.play('aufbau-ofen');
+  else if (deed.kind === 'smelted' || (deed.kind === 'dug' && deed.wares > 0 && keyOf(deed.material) === 'bog-iron')) sound.play('aufbau-erz');
   else if (deed.kind === 'dug' && SOFT.has(keyOf(deed.material))) {
     const now = performance.now();
     if (now - shovelAt < SHOVEL_GAP_MS) return;
@@ -48,7 +51,7 @@ export interface Digging {
   restart(): void;
   /** Nach jedem Bild mit Ereignissen: Klang, Beutel, Wahl. */
   dug(deeds: readonly Deed[]): void;
-  craft(id: string): Deed | null;
+  make(make: (work: DigWork) => Deed | null): Deed | null;
   dropWood(wares: number): void;
   choose(slot: number): void;
   step(delta: -1 | 1): void;
@@ -76,9 +79,8 @@ export function useDigging(source: DigSource | null): Digging {
       if (deed.kind === 'felled' && deed.saplings > 0) setChosen((now) => (now === 'sapling' || amountOf(work.bag.materials, now) > 0 ? now : 'sapling'));
     }
   }, [work, show]);
-  const craft = useCallback((id: string) => {
-    const upgrade = upgradeOf(id);
-    const deed = upgrade && work ? work.craft(upgrade) : null;
+  const make = useCallback((how: (work: DigWork) => Deed | null) => {
+    const deed = work && how(work);
     if (deed) play(deed);
     show();
     return deed;
@@ -92,5 +94,5 @@ export function useDigging(source: DigSource | null): Digging {
     const count = MATERIALS.length + (forest ? 1 : 0);
     setChosen((now) => choiceAt((slotOf(now) + delta + count) % count, forest)!);
   }, [forest]);
-  return { work, bag, gear, craft, dropWood, chosen, warning: SAVE_NOTES[state], restart, dug, choose, step };
+  return { work, bag, gear, make, dropWood, chosen, warning: SAVE_NOTES[state], restart, dug, choose, step };
 }
