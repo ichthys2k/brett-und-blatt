@@ -1,0 +1,1 @@
+**28.12.2026 – Klänge beim Schlittenrennen.** Sieben von Cornelius ausgewählte Klänge (Startsignal, Kufen, Fahrtwind, Landung, Stern, Ziel, Gondel) aus dem Klang-Repo; Auslöser in `packages/worlds/mutschelbach/src/ui/useSchlittenKlang.ts`, Landungen zählt `useSchlitten.ts`.
