@@ -230,3 +230,59 @@ export function traufSchotter(): Schutt[] {
   streue(160, () => [treppe.x + (w(1) < 0.5 ? -1 : 1) * (1.6 + w(2) * 2.6), kante - 112 + w(5) * 108]);
   return out;
 }
+
+/** Ein Stück Walddach: So groß ist ein Feld und so weit liegen seine Punkte auseinander (Meter). */
+export const DACH_FELD = 400;
+const DACH_RASTER = 13;
+
+export interface Walddach {
+  positions: Float32Array;
+  /** Je Punkt die Krone, deren Farbe er trägt (Stelle in der übergebenen Liste). */
+  krone: Uint32Array;
+  indices: Uint32Array;
+}
+
+/**
+ * Der Wald aus der Ferne: statt einzelner Bäume eine buckelige Fläche in Höhe der Kronen, je Feld ein Netz. Wo kein Baum
+ * steht, taucht sie in den Boden. Etwa ein Dreißigstel der Dreiecke der Bäume.
+ */
+export function waldDach(kronen: readonly Krone[], y: (x: number, z: number) => number): Walddach[] {
+  const s = DACH_RASTER;
+  // Je Rasterpunkt die höchste Krone in seiner Umgebung.
+  const punkte = new Map<string, number>();
+  kronen.forEach((k, n) => {
+    const key = `${Math.round(k.x / s)},${Math.round(k.z / s)}`;
+    const da = punkte.get(key);
+    if (da === undefined || kronen[da]!.r < k.r) punkte.set(key, n);
+  });
+  const felder = new Map<string, { ecken: Map<string, number>; pos: number[]; krone: number[]; indices: number[] }>();
+  const gesehen = new Set<string>();
+  for (const key of punkte.keys()) {
+    const [i, j] = key.split(',').map(Number) as [number, number];
+    // Alle vier Vierecke um den Punkt, jedes einmal.
+    for (const [a, b] of [[i, j], [i - 1, j], [i, j - 1], [i - 1, j - 1]] as const) {
+      const viereck = `${a},${b}`;
+      if (gesehen.has(viereck)) continue;
+      gesehen.add(viereck);
+      const feldKey = `${Math.floor((a * s) / DACH_FELD)},${Math.floor((b * s) / DACH_FELD)}`;
+      let feld = felder.get(feldKey);
+      if (!feld) felder.set(feldKey, (feld = { ecken: new Map(), pos: [], krone: [], indices: [] }));
+      const { ecken, pos, krone, indices } = feld;
+      const ecke = (u: number, v: number): number => {
+        const e = `${u},${v}`;
+        const da = ecken.get(e);
+        if (da !== undefined) return da;
+        const n = punkte.get(e);
+        const k = n === undefined ? null : kronen[n]!;
+        const [x, z] = [k ? (k.x + u * s) / 2 : u * s, k ? (k.z + v * s) / 2 : v * s];
+        pos.push(x, y(x, z) + (k ? k.r * (k.nadel ? 2.6 : 1.9) : -1.5), z);
+        krone.push(n ?? punkte.get(key)!);
+        ecken.set(e, krone.length - 1);
+        return krone.length - 1;
+      };
+      const [p, q, r, t] = [ecke(a, b), ecke(a + 1, b), ecke(a, b + 1), ecke(a + 1, b + 1)];
+      indices.push(p, r, q, q, r, t);
+    }
+  }
+  return [...felder.values()].map((f) => ({ positions: Float32Array.from(f.pos), krone: Uint32Array.from(f.krone), indices: Uint32Array.from(f.indices) }));
+}

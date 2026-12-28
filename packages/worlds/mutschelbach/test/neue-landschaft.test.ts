@@ -107,4 +107,18 @@ describe('Neue Landschaft', () => {
     const ids = neu.fern.fernOrte(neu.welt).gross.map((t) => t.id);
     for (const ort of neu.orte.TRAUF_ORTE) expect(ids.some((id) => id.startsWith(`biom-albweg-${ort.id}-`)), ort.id).toBe(true);
   });
+
+  it('zeigt den Wald aus der Ferne als einfaches Dach mit wenigen Dreiecken', () => {
+    const wald = neu.trauf.traufWald();
+    const { y } = neu.welt.relief;
+    const dach = neu.trauf.waldDach(wald, y);
+    const dreiecke = dach.reduce((n, d) => n + d.indices.length / 3, 0);
+    // Ein Baum hat 32 Dreiecke.
+    expect(dreiecke).toBeLessThan((wald.length * 32) / 12);
+    expect(dach.length).toBeLessThan(40);
+    for (const d of dach) {
+      expect(Math.max(...d.indices)).toBeLessThan(d.krone.length);
+      for (let i = 0; i < d.positions.length; i += 3) expect(Math.abs(d.positions[i + 1]! - y(d.positions[i]!, d.positions[i + 2]!))).toBeLessThan(25);
+    }
+  });
 });
