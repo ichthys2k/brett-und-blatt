@@ -564,6 +564,9 @@ importers:
       '@brett-und-blatt/weltbau':
         specifier: workspace:*
         version: link:../../packages/weltbau
+      '@brett-und-blatt/werkort':
+        specifier: workspace:*
+        version: link:../../packages/werkort
       '@brett-und-blatt/world-figurenzauber':
         specifier: workspace:*
         version: link:../../packages/worlds/figurenzauber
@@ -628,6 +631,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.4.0
         version: 6.4.0(vite@8.4.6(@types/node@18.19.130)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
+      fake-indexeddb:
+        specifier: 6.2.8
+        version: 6.2.8
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -970,7 +976,11 @@ importers:
         specifier: 6.0.1
         version: 6.0.1
 
-  packages/fabrik: {}
+  packages/fabrik:
+    dependencies:
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
 
   packages/farmen:
     dependencies:
@@ -2335,6 +2345,15 @@ importers:
       '@brett-und-blatt/world-mutschelbach':
         specifier: workspace:*
         version: link:../worlds/mutschelbach
+
+  packages/werkort:
+    dependencies:
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../fabrik
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
 
   packages/worlds/ameisenbau:
     dependencies:
@@ -4792,6 +4811,10 @@ packages:
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
+
+  fake-indexeddb@6.2.8:
+    resolution: {integrity: sha512-mpVW/HLUqwKXJ6F/s0hMgdK1eQfM4ncTHDioNGHWL0WKV3VcZCoZq1NKgboBbAge07aRCO7L48yziKssL59XEQ==}
+    engines: {node: '>=18'}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -8003,6 +8026,8 @@ snapshots:
   eta@4.6.0: {}
 
   expect-type@1.4.0: {}
+
+  fake-indexeddb@6.2.8: {}
 
   fast-deep-equal@3.1.3: {}
 

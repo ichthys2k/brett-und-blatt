@@ -47,6 +47,8 @@
     "packages/fabrik/test",
     "packages/gelaende/src",
     "packages/gelaende/test",
+    "packages/werkort/src",
+    "packages/werkort/test",
     "packages/bahn/src",
     "packages/bahn/test",
     "packages/farmen/src",

@@ -27,6 +27,10 @@ export const TICKS_PER_MINUTE = 1200;
 export const MIN_TRAVEL_TICKS = 800;
 /** Nach so vielen Feldern wird ein Strang geteilt. */
 export const MAX_STRAND_CELLS = 64;
+/** Höchststeigung: So viele Zentimeter darf eine Bahn von einem Feld (1 m) zum nächsten steigen oder fallen. */
+export const MAX_RISE = 50;
+/** So viele Zentimeter dürfen die Felder unter einem Gebäude auseinanderliegen. */
+export const MAX_UNEVEN = 10;
 
 export interface BeltCell {
   at: CellKey;

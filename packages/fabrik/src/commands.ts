@@ -8,6 +8,7 @@ import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe, emptyAmounts } from
 import { costOf, emptyFold, foldRecipe, foldSteps, inputLimit, needOf, outputLimit, restingGoods, validFold } from './fold';
 import type { Fold } from './fold';
 import { laneCell, laneDir, laneOf, laneValue } from './grid';
+import { heightOf, isLevel, steepCell, validHeight, withHeights } from './heights';
 import { changeStock, machineStatus, updateStatus } from './step';
 import { emptyGoods, wake } from './site';
 import type { BuildingNode, Site } from './site';
@@ -35,6 +36,10 @@ export type Refusal =
   | 'occupied'
   /** Eine Brücke muss die untere Bahn quer überspannen. */
   | 'bridge'
+  /** Der Grund unter einem Gebäude ist nicht eben genug. */
+  | 'uneven'
+  /** Die Bahn ist von einem Feld zum nächsten zu steil. */
+  | 'steep'
   | 'unknown'
   /** Zu wenig Baumaterial. */
   | 'material'
@@ -73,6 +78,8 @@ export interface PlacedBuilding {
 /** Änderung am Bau. Reines JSON. */
 export interface Edit {
   lanes?: [lane: LaneKey, value: number][];
+  /** Neue Höhe einzelner Felder in Zentimetern. Geht nur, wo danach nichts Altes mehr steht. */
+  heights?: [cell: CellKey, cm: number][];
   items?: LaneItem[];
   removeBuildings?: number[];
   addBuildings?: PlacedBuilding[];
@@ -89,8 +96,12 @@ const isWare = (ware: number): boolean => WARES[ware] !== undefined;
 
 export function applyCommand(site: Site, command: Command): CommandResult {
   switch (command.kind) {
-    case 'belt':
-      return applyEdit(site, { lanes: command.cells.map((c) => [laneOf(c), laneValue(c.dir, c.tier)]) });
+    case 'belt': {
+      const edit: Edit = { lanes: command.cells.map((c) => [laneOf(c), laneValue(c.dir, c.tier)]) };
+      // Nur beim Legen: Eine Rücknahme (`edit`) stellt auch zwei Bahnen wieder her, die absichtlich getrennt an einer Kante enden.
+      if (steepCell(site, command.cells) >= 0) return fail(checkEdit(site, edit) ?? 'steep');
+      return applyEdit(site, edit);
+    }
     case 'place': {
       const { type, at } = command;
       return applyEdit(site, {
@@ -132,7 +143,7 @@ export const validSetup = (type: BuildingType, recipe: number, filter: number, f
   && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router'));
 
 /** Was die Prüfung vom Ort braucht: der Bau und seine Grenzen, ohne Stränge und Waren. */
-export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>
+export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'heights' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>
   & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'> & { fold?: Fold | null }> };
 
 /** Warum sich die Änderung nicht anwenden lässt, `null`, wenn sie passt. */
@@ -152,6 +163,16 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
   }
   if (belts > site.belts && belts > site.spec.maxBelts) return 'limit';
   const laneAt = (lane: LaneKey): number => lanes.get(lane) ?? site.lanes[lane]!;
+
+  const changes = edit.heights ?? [];
+  for (const [cell, cm] of changes) {
+    if (!Number.isInteger(cell) || cell < 0 || cell >= cellCount || !validHeight(cm)) return 'ground';
+    // Gebautes hält den Boden fest: Wer darunter graben will, reißt es im selben Zug ab.
+    const owner = site.owner[cell]!;
+    if (owner && !removed.has(owner)) return 'occupied';
+    for (const lane of [cell * 2, cell * 2 + 1]) if (site.lanes[lane] && laneAt(lane)) return 'occupied';
+  }
+  const relief = changes.length > 0 ? { width: site.width, height: site.height, heights: withHeights(site, changes) } : site;
 
   // Gebäude
   const cost = emptyGoods();
@@ -178,6 +199,7 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
       if ((owner && !removed.has(owner)) || taken.has(cell) || laneAt(cell * 2) || laneAt(cell * 2 + 1)) return 'occupied';
       taken.add(cell);
     }
+    if (!isLevel(relief, b.at, type)) return 'uneven';
     if (type.kind === 'machine') machines++;
     perType.set(type.id, (perType.get(type.id) ?? 0) + 1);
     if (site.spec.charged) for (const [ware, n] of costOf(type, b.fold)) cost[ware]! += n;
@@ -224,7 +246,7 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
   if (reason) return fail(reason);
 
   const undo: Required<Edit> = {
-    lanes: [], items: [], removeBuildings: [], addBuildings: [], configure: [], addRoutes: [], removeRoutes: [],
+    lanes: [], heights: [], items: [], removeBuildings: [], addBuildings: [], configure: [], addRoutes: [], removeRoutes: [],
   };
   const dirty = new Set<CellKey>();
 
@@ -253,6 +275,11 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
   }
   // Spuren stehen in umgekehrter Reihenfolge, falls eine doppelt vorkam.
   undo.lanes.reverse();
+
+  const lowered = new Map(edit.heights);
+  for (const [cell, cm] of lowered) if (heightOf(site, cell) !== cm) undo.heights.push([cell, heightOf(site, cell)]);
+  // Unter bestehenden Bahnen und Gebäuden ändert sich nichts, neu Gebautes steht ohnehin in `dirty`.
+  if (undo.heights.length > 0) site.heights = withHeights(site, [...lowered]);
 
   for (const placed of edit.addBuildings ?? []) {
     const type = BUILDINGS[placed.type]!;

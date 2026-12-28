@@ -2,6 +2,7 @@
 import { WARES } from './catalog';
 import { Clock } from './clock';
 import type { Fold } from './fold';
+import type { Heights } from './heights';
 import type {
   BuildingType, Dir, LaneKey, Recipe, RouteSpec, SiteSpec, Tick, TrainMessage, WareId,
 } from './types';
@@ -104,6 +105,8 @@ export interface Site {
   width: number;
   height: number;
   blocked: Uint8Array;
+  /** Höhe je Feld in Zentimetern, `null` = überall 0. Wird bei einer Änderung ersetzt, nie beschrieben. */
+  heights: Heights;
   /** Bis einschließlich hierher ist gerechnet. */
   tick: Tick;
   stock: number[];
@@ -146,14 +149,15 @@ export interface Site {
 
 export const emptyGoods = (): number[] => new Array<number>(WARES.length).fill(0);
 
-export function createSite(spec: SiteSpec, stock: Partial<Record<WareId, number>> = {}, tick: Tick = 0): Site {
+export function createSite(spec: SiteSpec, stock: Partial<Record<WareId, number>> = {}, tick: Tick = 0, heights: Heights = null): Site {
   const cells = spec.width * spec.height;
+  if (heights && heights.length !== cells) throw new Error('Höhen passen nicht zur Baufläche');
   const blocked = new Uint8Array(cells);
   for (const cell of spec.blocked ?? []) blocked[cell] = 1;
   const goods = emptyGoods();
   for (const [ware, n] of Object.entries(stock)) goods[Number(ware)] = n ?? 0;
   return {
-    spec, id: spec.id, width: spec.width, height: spec.height, blocked, tick,
+    spec, id: spec.id, width: spec.width, height: spec.height, blocked, heights, tick,
     stock: goods, delivered: emptyGoods(), produced: emptyGoods(), consumed: emptyGoods(),
     lanes: new Uint8Array(cells * 2), owner: new Int32Array(cells),
     laneStrand: new Array<Strand | null>(cells * 2).fill(null),
