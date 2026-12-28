@@ -18,6 +18,7 @@ import type { Factory } from './factory';
 import { laneCell, neighbour } from './grid';
 import { siteFromImage, siteImage } from './image';
 import type { MachineRow, RouteRow, SiteImage } from './image';
+import { durationOf } from './fold';
 import { walkPower } from './power';
 import { carryLimit } from './stops';
 import { walkWater } from './water';
@@ -31,6 +32,8 @@ const STEP = 20;
 /** Messstrecke der Schätzung. */
 const MEASURE = 5 * TICKS_PER_MINUTE;
 const MAX_JUMPS = 8;
+/** So viele Umläufe der langsamsten Farm misst die Schätzung mindestens. */
+const FARM_ROUNDS = 8;
 /** Anteil des Budgets für die genaue Rechnung, der Rest bleibt der Schätzung. */
 const EXACT_SHARE = 0.6;
 
@@ -174,9 +177,11 @@ class Part {
       // Kommen Züge im Takt, wird über ganze Umläufe gemessen, sonst schwankt der Bestand um eine Ladung.
       const round = Math.max(0, ...this.factory.sites.flatMap((s) => [...s.routes.values()].map((r) => r.round || r.travelTicks + (r.backTicks ?? r.travelTicks))));
       // Linien liefern in groben Ladungen, da braucht es eine längere Messung.
-      const measure = hasLines(before) ? 4 * MEASURE : MEASURE;
+      // Farmen mit wenigen Tieren brauchen für ein Stück viele Minuten: Ihre Messung wird nie abgebrochen, auch ohne Budget.
+      const farm = Math.max(0, ...this.factory.sites.flatMap((s) => [...s.buildings.values()].map((b) => (b.recipe?.herd && b.herd ? durationOf(b) : 0))));
+      const measure = Math.max(hasLines(before) ? 4 * MEASURE : MEASURE, FARM_ROUNDS * farm);
       const until = Math.min(end, from + (round > 0 ? Math.ceil(measure / round) * round : measure));
-      while (this.tick < until && !over()) advanceFactory(this.factory, Math.min(until, this.tick + 10 * STEP));
+      while (this.tick < until && (farm > 0 || !over())) advanceFactory(this.factory, Math.min(until, this.tick + 10 * STEP));
       const measured = this.tick - from;
       const rest = end - this.tick;
       if (rest === 0) return;

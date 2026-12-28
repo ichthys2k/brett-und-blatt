@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 7;
+export const CATALOG_VERSION = 8;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -25,6 +25,8 @@ const WARE_LIST = [
   ['oil', 'Öl'], ['ink', 'Tinte'], ['book', 'Buch'], ['beam', 'Balken'],
   ['gravel', 'Schotter'], ['rail', 'Schiene'], ['sleeper', 'Schwelle'], ['bamboo', 'Bambus'],
   ['scaffold', 'Gerüst'], ['rubber', 'Kautschuk'], ['drive-belt', 'Riemen'],
+  // Farmen (L2), nirgends angeboten.
+  ['eggs', 'Eier'], ['milk', 'Milch'], ['meat', 'Fleisch'],
 ] as const;
 
 export type WareKey = (typeof WARE_LIST)[number][0];
@@ -108,6 +110,12 @@ const BUILDING_LIST = [
   ['stack-yard', 'Stapelplatz', 'store', amounts({ board: 10, limestone: 10 })],
   ['warehouse', 'Lagerhaus', 'store', amounts({ board: 20, ashlar: 10 })],
   ['landing', 'Anleger', 'store', amounts({ board: 20, ashlar: 10 })],
+  // Farmen (L2): Zäune und Äcker legt man von Hand an (`packages/farmen`). Hier steht nur, was daraus liefert.
+  ['farm-field', 'Bestellter Acker', 'machine', amounts({ wood: 10 })],
+  ['hen-run', 'Hühnerhof', 'machine', amounts({ wood: 10 })],
+  ['sheep-pen', 'Schafgehege', 'machine', amounts({ board: 10 })],
+  ['goat-pen', 'Ziegengehege', 'machine', amounts({ wood: 10 })],
+  ['cow-pen', 'Kuhgehege', 'machine', amounts({ board: 10 })],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
@@ -215,9 +223,32 @@ const RECIPE_LIST: readonly (readonly [BuildingKey, Goods, Goods, seconds: numbe
   ['belt-maker', { rubber: 2, cloth: 1 }, { 'drive-belt': 1 }, 10],
   // Flugblatt aus Papier und Tinte (Techbaum). Das alte Rezept ohne Tinte bleibt für bestehende Fabriken und ist die Vorgabe.
   ['print-shop', { paper: 4, ink: 1 }, { leaflet: 4 }, 16],
+  // Verwendungen für Eier und Milch (L2). Die alten Rezepte bleiben die Vorgabe.
+  ['oven', { dough: 2, eggs: 1, wood: 1 }, { mutschel: 3 }, 10],
+  ['kneading-room', { flour: 2, milk: 1 }, { dough: 2 }, 4],
 ];
-export const RECIPES: readonly Recipe[] = RECIPE_LIST.map(([building, inputs, outputs, seconds], id) => ({
+/**
+ * Farmen (L2): Quellen, deren Takt sich durch die Zahl der Tiere oder Ackerfelder teilt. `seconds` gilt für eines, `most`
+ * ist die Höchstzahl je Gebäude. Alle Zahlen sind Startwerte.
+ */
+const HERD_LIST: readonly (readonly [BuildingKey, Goods, seconds: number, most: number])[] = [
+  ['farm-field', { grain: 1 }, 60, 64],
+  ['farm-field', { flax: 1 }, 120, 64],
+  ['farm-field', { madder: 1 }, 180, 64],
+  ['hen-run', { eggs: 1 }, 120, 24],
+  ['sheep-pen', { wool: 1 }, 60, 12],
+  ['goat-pen', { milk: 1 }, 120, 12],
+  ['cow-pen', { milk: 1 }, 60, 12],
+  // Weidehof mit Herde: Häute und Fleisch als Ware. Ohne Herde bleibt sein altes Rezept die Vorgabe.
+  ['ranch', { hides: 1, meat: 1 }, 240, 12],
+];
+
+export const RECIPES: readonly Recipe[] = [
+  ...RECIPE_LIST.map(([building, inputs, outputs, seconds]) => ({ building, inputs, outputs, seconds, herd: 0 })),
+  ...HERD_LIST.map(([building, outputs, seconds, herd]) => ({ building, inputs: {}, outputs, seconds, herd })),
+].map(({ building, inputs, outputs, seconds, herd }, id) => ({
   id, building: BUILDING[building], inputs: amounts(inputs), outputs: amounts(outputs), ticks: seconds * 20,
+  ...(herd ? { herd } : {}),
 }));
 
 /** Rezept, das ein Gebäude ohne eigene Wahl bekommt. */

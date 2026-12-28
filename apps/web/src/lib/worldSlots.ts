@@ -126,9 +126,9 @@ export async function deleteAllPassWorlds(): Promise<WorldSlotReply | null> {
 /** Liste der belegten Plätze. */
 export async function listWorldSlotsOf(target: WorldSlotTarget): Promise<{ slots: WorldSlotMeta[]; max: number } | { error: string }> {
   const reply = await worldSlotRequest(target, { action: 'worldList' });
-  if (!reply) return { slots: [], max: 3 };
+  if (!reply) return { slots: [], max: 10 };
   if (!reply.ok) return { error: typeof reply.value.error === 'string' ? reply.value.error : 'Die Plätze sind gerade nicht erreichbar.' };
-  return { slots: Array.isArray(reply.value.slots) ? (reply.value.slots as WorldSlotMeta[]) : [], max: int(reply.value.max) ? reply.value.max : 3 };
+  return { slots: Array.isArray(reply.value.slots) ? (reply.value.slots as WorldSlotMeta[]) : [], max: int(reply.value.max) ? reply.value.max : 10 };
 }
 
 /**

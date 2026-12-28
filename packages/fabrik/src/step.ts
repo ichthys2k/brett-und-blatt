@@ -14,7 +14,7 @@ import { usedByLine } from './lines';
 import { visitTraffic } from './traffic';
 
 /** Bei jeder Änderung der Rechenregeln erhöhen. */
-export const KERNEL_VERSION = 7;
+export const KERNEL_VERSION = 8;
 
 /** Rechnet den Ort allein bis einschließlich `to`. Ankünfte bis dahin müssen schon im `inbox` liegen. */
 export function advanceSite(site: Site, to: Tick): void {
@@ -194,6 +194,7 @@ function giveRound(site: Site, b: BuildingNode, next: () => number): boolean {
 /** Was die Werkstatt gerade tut. Hängt nur vom Zustand ab. */
 export function machineStatus(b: BuildingNode): MachineStatus {
   if (b.busyUntil >= 0) return 'worked';
+  if (b.recipe!.herd && b.herd === 0) return 'starved';
   // Hat eine Quelle mit Vorkommen Platz und arbeitet trotzdem nicht, fehlt ihr der Rohstoff.
   if (b.mines) return hasRoom(b) ? 'starved' : 'blocked';
   return b.recipe!.inputs.every((_, i) => b.input[i]! >= needOf(b, i)) ? 'blocked' : 'starved';
@@ -255,6 +256,7 @@ function visitMachine(site: Site, b: BuildingNode): void {
 
 function canStart(b: BuildingNode): boolean {
   if (b.type.heavy && !b.powered) return false;
+  if (b.recipe!.herd && b.herd === 0) return false;
   return b.recipe!.inputs.every((_, i) => b.input[i]! >= needOf(b, i)) && hasRoom(b);
 }
 

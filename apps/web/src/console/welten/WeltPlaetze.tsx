@@ -19,16 +19,22 @@ import {
 import { loadWorldKeys } from '../../lib/worldKeys';
 import { pullWorldKeys } from '../../lib/worldKeysSync';
 import { passSyncSoon } from '../../lib/playerPass';
+import { loadWorldLink, localWorldSafe, markWorldSeen, newWorldOnSlot, playElsewhere, playSlot } from '../../lib/worldSync';
+import { inWorldQueue, runWorldSync, worldSyncPass } from './useWorldSync';
 
 /*
  * Welt-Plätze in Klötzchenland (WA-I2, #1850): „Welt auf dem Server sichern / laden / löschen“ – nur mit Schalter
  * `welten-speichern`, nur allein (nicht im Raum) und nur mit Spieleserver. Plätze haben keine Namen, nur Nummer, Datum und
  * Größe. Ist der Schalter aus, aber der Pass hat früher gesichert, bleibt „Alle meine Server-Welten löschen“ erreichbar.
+ *
+ * Mit Pass gleichen sich die eigenen Plätze von selbst ab (`lib/worldSync.ts`): Dann wählt man hier nur, auf welchem Platz
+ * gespielt wird. Ohne Pass (und für die Klassenwelt) wird wie bisher von Hand gesichert und geladen.
  */
 
 const WORLDS_WITH_SLOTS = new Set(['kloetzchenland']);
 const PASS_TARGET = 'pass';
 
+const areas = (n: number) => (n === 1 ? '1 Gegend' : `${n} Gegenden`);
 const when = (at: number) => new Date(at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function useWeltPlaetze(worldId: string, code: string | null | undefined, onLoaded: () => void): ReactNode {
@@ -41,16 +47,23 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
   const target = useMemo<WorldSlotTarget>(() => (classCode ? { kind: 'class', code: classCode } : { kind: 'pass' }), [classCode]);
   const [open, setOpen] = useState(false);
   const [slots, setSlots] = useState<WorldSlotMeta[]>([]);
-  const [max, setMax] = useState(3);
+  const [max, setMax] = useState(10);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   // Weitere Welt-Kisten desselben Passes (zwei Geräte haben getrennt gesichert): ansehen, laden, löschen.
   const [more, setMore] = useState<{ secret: string; slots: WorldSlotMeta[] }[]>([]);
   const applies = WORLDS_WITH_SLOTS.has(worldId) && !code && Boolean(GAME_SERVER);
+  const auto = applies && passOn && !classCode && worldSyncPass() !== null;
+  const current = auto ? loadWorldLink()?.slot ?? null : null;
 
   const refresh = useCallback(async () => {
     if (!on) return;
     if (target.kind === 'pass') await pullWorldKeys();
+    // Erst den Stand dieses Geräts sichern, damit die Liste ihn zeigt.
+    if (auto) {
+      const synced = await runWorldSync(() => false);
+      if (synced?.note) setNote(synced.note);
+    }
     const list = await listWorldSlotsOf(target);
     if ('error' in list) {
       setSlots([]);
@@ -58,7 +71,6 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
     } else {
       setSlots(list.slots);
       setMax(list.max);
-      setNote('');
     }
     const others: { secret: string; slots: WorldSlotMeta[] }[] = [];
     if (target.kind === 'pass') {
@@ -69,7 +81,7 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
       }
     }
     setMore(others);
-  }, [on, target]);
+  }, [on, target, auto]);
 
   useEffect(() => {
     if (open) void refresh();
@@ -91,9 +103,51 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
       if (!data) return void setNote('Hier gibt es noch keine gebaute Welt zum Sichern.');
       if ('error' in data) return void setNote(data.error);
       const reply = await worldSlotRequest(target, { action: 'worldSave', slot, world: worldId, ...data });
-      if (reply?.ok && target.kind === 'pass') passSyncSoon(0);
+      if (reply?.ok && target.kind === 'pass') {
+        passSyncSoon(0);
+        const saved = reply.value.saved as { at?: number } | undefined;
+        if (auto && typeof saved?.at === 'number') markWorldSeen(saved.at);
+      }
       setNote(reply?.ok ? `Auf Platz ${slot + 1} gesichert.` : String(reply?.value.error ?? 'Sichern hat nicht geklappt.'));
       await refresh();
+    });
+
+  /** Vor einem Wechsel muss die Welt des Geräts sicher auf dem Server liegen. */
+  const secureCurrent = async (): Promise<boolean> => {
+    const synced = await runWorldSync(() => false);
+    if (synced && !synced.offline && localWorldSafe()) return true;
+    setNote(synced?.note ?? 'Deine jetzige Welt ließ sich noch nicht sichern. Deshalb wird nicht gewechselt.');
+    return false;
+  };
+
+  const switched = (text: string) => {
+    setNote(text);
+    setOpen(false);
+    onLoaded();
+  };
+
+  const seen = () => slots.reduce((max, s) => Math.max(max, s.at), 0);
+
+  const play = (slot: number) =>
+    run(async () => {
+      if (!(await secureCurrent())) return;
+      const reply = await worldSlotRequest(target, { action: 'worldLoad', slot, maxGen: 3 });
+      const world = reply?.ok ? (reply.value.world as (WorldSlotData & { at: number }) | undefined) : undefined;
+      if (!world) return void setNote(String(reply?.value.error ?? 'Laden hat nicht geklappt.'));
+      try {
+        await inWorldQueue(async () => playSlot(world, loadWorldKeys().keys[0] ?? '', slot, seen()));
+      } catch {
+        return void setNote('Diese Welt passt nicht in den Speicher dieses Geräts.');
+      }
+      switched(`Du spielst jetzt auf Platz ${slot + 1}.`);
+    });
+
+  const startNew = (slot: number) =>
+    run(async () => {
+      if (!(await askConfirm({ title: `Neue Welt auf Platz ${slot + 1}?`, text: 'Deine jetzige Welt bleibt auf ihrem Platz.' }))) return;
+      if (!(await secureCurrent())) return;
+      await inWorldQueue(async () => newWorldOnSlot(loadWorldKeys().keys[0] ?? '', slot, seen()));
+      switched(`Neue Welt auf Platz ${slot + 1}.`);
     });
 
   const loadFrom = (slot: number, from: WorldSlotTarget = target, mark: number | string = slot) =>
@@ -103,13 +157,14 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
       const world = reply?.ok ? (reply.value.world as WorldSlotData | undefined) : undefined;
       if (!world) return void setNote(String(reply?.value.error ?? 'Laden hat nicht geklappt.'));
       try {
-        writeLocalWorldText(docTextFromSlotData(world, localAllowGuestsBuild(readLocalWorldText())), world.gen, mark);
+        if (worldSyncPass() !== null && passOn) {
+          if (!(await secureCurrent())) return;
+          await inWorldQueue(async () => playElsewhere(world, loadWorldKeys().keys[0] ?? ''));
+        } else writeLocalWorldText(docTextFromSlotData(world, localAllowGuestsBuild(readLocalWorldText())), world.gen, mark);
       } catch {
         return void setNote('Diese Welt passt nicht in den Speicher dieses Geräts.');
       }
-      setNote('Die Welt ist geladen.');
-      setOpen(false);
-      onLoaded();
+      switched('Die Welt ist geladen.');
     });
 
   const remove = (slot: number, from: WorldSlotTarget = target) =>
@@ -151,7 +206,10 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
         Welt-Plätze
       </KnsButton>
       {open && (
-        <KnsSection title="Welt auf dem Server" hint="Sichern, laden oder löschen. Gespeichert werden nur die Blöcke und Kisten.">
+        <KnsSection
+          title="Welt auf dem Server"
+          hint={auto ? 'Deine Welt wird von selbst gesichert und geht mit deinem Pass auf andere Geräte. Gespeichert werden nur die Blöcke und Kisten.' : 'Sichern, laden oder löschen. Gespeichert werden nur die Blöcke und Kisten.'}
+        >
           {classes.length > 0 && (
             <select aria-label="Wohin" value={targetKey} onChange={(e) => setTargetKey(e.target.value)}>
               <option value={PASS_TARGET}>Meine Plätze</option>
@@ -171,12 +229,20 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
                 return (
                   <li key={slot}>
                     <span>
-                      Platz {slot + 1}: {meta ? `${when(meta.at)}, ${meta.chunks} Gegenden` : 'leer'}
+                      Platz {slot + 1}: {meta ? `${when(meta.at)}, ${areas(meta.chunks)}` : 'leer'}
+                      {current === slot ? ' · hier spielst du' : ''}
                     </span>
-                    <KnsButton size="m" disabled={busy} onClick={() => void saveTo(slot, Boolean(meta))}>
-                      Sichern
-                    </KnsButton>
-                    {meta && (
+                    {auto && current !== slot && (
+                      <KnsButton size="m" disabled={busy} onClick={() => void (meta ? play(slot) : startNew(slot))}>
+                        {meta ? 'Spielen' : 'Neue Welt'}
+                      </KnsButton>
+                    )}
+                    {(!auto || (!meta && current !== slot)) && (
+                      <KnsButton size="m" disabled={busy} onClick={() => void saveTo(slot, Boolean(meta))}>
+                        {auto ? 'Kopie hierher' : 'Sichern'}
+                      </KnsButton>
+                    )}
+                    {!auto && meta && (
                       <KnsButton size="m" disabled={busy} onClick={() => void loadFrom(slot)}>
                         Laden
                       </KnsButton>
@@ -199,7 +265,7 @@ export function useWeltPlaetze(worldId: string, code: string | null | undefined,
                   box.slots.map((meta) => (
                     <li key={`${box.secret}-${meta.slot}`}>
                       <span>
-                        {when(meta.at)}, {meta.chunks} Gegenden
+                        {when(meta.at)}, {areas(meta.chunks)}
                       </span>
                       <KnsButton size="m" disabled={busy} onClick={() => void loadFrom(meta.slot, { kind: 'pass', secret: box.secret }, `${meta.slot}-${box.secret.slice(0, 6)}`)}>
                         Laden

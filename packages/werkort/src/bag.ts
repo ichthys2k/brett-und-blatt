@@ -24,9 +24,11 @@ export function change(tally: Tally, id: number, by: number): Tally {
   return amount === 0 ? rest : [...rest, [id, amount] as const].sort(([a], [b]) => a - b);
 }
 
+/** Zählt Mengen dazu, etwa die Ausbeute eines Stichs. */
+export const addTally = (tally: Tally, more: readonly LooseLayer[]): Tally => more.reduce((sum, [id, amount]) => change(sum, id, amount), tally);
+
 /** Legt hinein, was `DigSite.apply` beim Graben zurückgibt. */
-export const putDug = (bag: Bag, dug: readonly LooseLayer[]): Bag =>
-  ({ ...bag, materials: dug.reduce((tally, [material, units]) => change(tally, material, units), bag.materials) });
+export const putDug = (bag: Bag, dug: readonly LooseLayer[]): Bag => ({ ...bag, materials: addTally(bag.materials, dug) });
 
 /** Ändert einen Stoff um `units` Einheiten; mehr herausnehmen, als da ist, geht nicht. */
 export function changeMaterial(bag: Bag, material: MaterialId, units: number): Bag {

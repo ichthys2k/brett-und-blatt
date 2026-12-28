@@ -23,11 +23,11 @@ import type { Amount, BeltCell, BuildingType, CellKey, LaneKey, RouteSpec, WareI
 
 export type Command =
   | { kind: 'belt'; cells: readonly BeltCell[] }
-  | { kind: 'place'; type: number; at: CellKey; recipe?: number; filter?: WareId }
+  | { kind: 'place'; type: number; at: CellKey; recipe?: number; filter?: WareId; herd?: number }
   /** Räumt die Felder: Bahnen beider Ebenen und jedes berührte Gebäude. */
   | { kind: 'remove'; cells: readonly CellKey[] }
   /** `filter: null` hebt die Wahl auf. */
-  | { kind: 'configure'; id: number; recipe?: number; filter?: WareId | null }
+  | { kind: 'configure'; id: number; recipe?: number; filter?: WareId | null; herd?: number }
   | { kind: 'route'; route: RouteSpec }
   | { kind: 'unroute'; id: number }
   /** Stellt eine Linie um (Fahrzeug, Anzahl, Laden). Was unterwegs ist, fährt zu Ende. */
@@ -75,6 +75,8 @@ export interface PlacedBuilding {
   at: CellKey;
   recipe: number;
   filter: number;
+  /** Nur Farmen: Zahl der Tiere oder Ackerfelder. */
+  herd?: number;
   state?: BuildingState;
   /** Nur beim gefalteten Haus: sein Innenleben. */
   fold?: Fold;
@@ -88,7 +90,7 @@ export interface Edit {
   items?: LaneItem[];
   removeBuildings?: number[];
   addBuildings?: PlacedBuilding[];
-  configure?: { id: number; recipe: number; filter: number; state?: BuildingState }[];
+  configure?: { id: number; recipe: number; filter: number; herd?: number; state?: BuildingState }[];
   addRoutes?: (RouteSpec & { id: number })[];
   removeRoutes?: number[];
 }
@@ -110,7 +112,7 @@ export function applyCommand(site: Site, command: Command): CommandResult {
     case 'place': {
       const { type, at } = command;
       return applyEdit(site, {
-        addBuildings: [{ id: site.nextBuilding, type, at, recipe: command.recipe ?? defaultRecipe(type), filter: command.filter ?? -1 }],
+        addBuildings: [{ id: site.nextBuilding, type, at, recipe: command.recipe ?? defaultRecipe(type), filter: command.filter ?? -1, ...(command.herd !== undefined ? { herd: command.herd } : {}) }],
       });
     }
     case 'remove': {
@@ -125,11 +127,11 @@ export function applyCommand(site: Site, command: Command): CommandResult {
     case 'configure': {
       const b = site.buildings.get(command.id);
       if (!b) return fail('unknown');
+      const recipe = command.recipe ?? b.recipe?.id ?? -1;
+      // Bei einem Wechsel des Rezepts bleibt die Zahl, soweit sie passt.
+      const herd = command.herd ?? Math.min(b.herd, RECIPES[recipe]?.herd ?? 0);
       return applyEdit(site, {
-        configure: [{
-          id: b.id, recipe: command.recipe ?? b.recipe?.id ?? -1,
-          filter: command.filter === null ? -1 : (command.filter ?? b.filter),
-        }],
+        configure: [{ id: b.id, recipe, filter: command.filter === null ? -1 : (command.filter ?? b.filter), ...(herd !== 0 ? { herd } : {}) }],
       });
     }
     case 'route':
@@ -147,13 +149,16 @@ export function applyCommand(site: Site, command: Command): CommandResult {
 
 // ---------------------------------------------------------------- Prüfen
 
+export const validHerd = (recipe: number, herd: number): boolean =>
+  Number.isInteger(herd) && herd >= 0 && herd <= (RECIPES[recipe]?.herd ?? 0);
+
 export const validSetup = (type: BuildingType, recipe: number, filter: number, fold?: Fold | null): boolean =>
   (type.id === BUILDING.folded ? recipe === -1 && validFold(fold) : !fold && (type.kind === 'machine' ? RECIPES[recipe]?.building === type.id : recipe === -1))
   && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router'));
 
 /** Was die Prüfung vom Ort braucht: der Bau und seine Grenzen, ohne Stränge und Waren. */
 export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'heights' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>
-  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'> & { fold?: Fold | null }> };
+  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'> & { fold?: Fold | null; herd?: number }> };
 
 /** Warum sich die Änderung nicht anwenden lässt, `null`, wenn sie passt. */
 export function checkEdit(site: Plot, edit: Edit): Refusal | null {
@@ -198,7 +203,7 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
   const ids = new Set<number>();
   for (const b of edit.addBuildings ?? []) {
     const type = BUILDINGS[b.type];
-    if (!type || !validSetup(type, b.recipe, b.filter, b.fold) || !Number.isInteger(b.at) || !Number.isInteger(b.id) || b.id < 1 || b.id > MAX_ID) return 'unknown';
+    if (!type || !validSetup(type, b.recipe, b.filter, b.fold) || !validHerd(b.recipe, b.herd ?? 0) || !Number.isInteger(b.at) || !Number.isInteger(b.id) || b.id < 1 || b.id > MAX_ID) return 'unknown';
     if ((site.buildings.has(b.id) && !removed.has(b.id)) || ids.has(b.id)) return 'occupied';
     ids.add(b.id);
     const cells = footprint(site, b.at, type);
@@ -234,7 +239,7 @@ export function checkEdit(site: Plot, edit: Edit): Refusal | null {
 
   for (const c of edit.configure ?? []) {
     const b = site.buildings.get(c.id);
-    if (!b || removed.has(c.id) || !validSetup(b.type, c.recipe, c.filter, b.fold)) return 'unknown';
+    if (!b || removed.has(c.id) || !validSetup(b.type, c.recipe, c.filter, b.fold) || !validHerd(c.recipe, c.herd ?? 0)) return 'unknown';
   }
   if (new Set(edit.removeRoutes).size !== (edit.removeRoutes?.length ?? 0)) return 'unknown';
   for (const id of edit.removeRoutes ?? []) {
@@ -331,8 +336,9 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
   for (const change of edit.configure ?? []) {
     const b = site.buildings.get(change.id)!;
     const recipe = b.recipe?.id ?? -1;
-    if (recipe === change.recipe && b.filter === change.filter) continue;
-    const old = { id: b.id, recipe, filter: b.filter };
+    const herd = change.herd ?? 0;
+    if (recipe === change.recipe && b.filter === change.filter && b.herd === herd) continue;
+    const old = { id: b.id, recipe, filter: b.filter, ...(b.herd ? { herd: b.herd } : {}) };
     if (recipe === change.recipe) undo.configure.push(old);
     else {
       undo.configure.push({ ...old, state: captureState(site, b) });
@@ -340,11 +346,17 @@ export function applyEdit(site: Site, edit: Edit): CommandResult {
       b[b.status] += site.tick - b.since;
       b.since = site.tick;
       setRecipe(b, change.recipe);
+      b.herd = herd;
       linkDeposit(site, b);
       if (change.state) restoreState(site, b, change.state);
       else b.status = machineStatus(b);
     }
     b.filter = change.filter;
+    if (b.herd !== herd) {
+      // Die laufende Arbeit geht im alten Takt zu Ende.
+      b.herd = herd;
+      updateStatus(site, b);
+    }
     wake(site, b);
   }
 
@@ -376,7 +388,7 @@ const sameRide = (a: RouteSpec, b: RouteSpec): boolean =>
   vehiclesOf(a) === 1 && vehiclesOf(b) === 1 && a.travelTicks === b.travelTicks && a.backTicks === b.backTicks;
 
 export const describe = (b: BuildingNode): PlacedBuilding =>
-  ({ id: b.id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter, ...(b.fold ? { fold: b.fold } : {}) });
+  ({ id: b.id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter, ...(b.herd ? { herd: b.herd } : {}), ...(b.fold ? { fold: b.fold } : {}) });
 
 /** Legt das Gebäude an, noch ohne es auf die Fläche zu setzen. */
 export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode {
@@ -384,7 +396,7 @@ export function createBuilding(site: Site, placed: PlacedBuilding): BuildingNode
     key: placed.id, id: placed.id, kind: 'building', type: BUILDINGS[placed.type]!, at: placed.at, recipe: null,
     filter: placed.filter, ins: [], outs: [], queued: false, round: 0, dead: false,
     input: [], output: [], busyUntil: -1, turnIn: 0, turnOut: 0,
-    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, net: null, points: 0, flow: 0, mines: false, deposit: null, fold: placed.fold ?? null, step: 0, near: [], went: -1, alarm: -1,
+    total: 0, worked: 0, starved: 0, blocked: 0, status: 'starved', since: site.tick, powered: false, net: null, points: 0, flow: 0, mines: false, deposit: null, herd: placed.herd ?? 0, fold: placed.fold ?? null, step: 0, near: [], went: -1, alarm: -1,
   };
   setRecipe(b, placed.recipe);
   if (b.recipe) b.status = machineStatus(b);
