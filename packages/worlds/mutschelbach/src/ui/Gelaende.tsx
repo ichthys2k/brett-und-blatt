@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
-import { KACHEL, STUFEN_BIS, baueKachel, kachelStufe, type Stufe } from '../gelaende';
+import { KACHEL, STUFEN_BIS, baueKachel, kachelStufe, kopiereKachel, zieheAbbauNach, type KachelNetz, type Stufe } from '../gelaende';
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
 import { gelaendeStoff } from './gelaendeStoff';
@@ -21,6 +21,24 @@ interface Eintrag {
   stufe: Stufe;
   mesh: Mesh;
   version: number;
+  /** Nur in offenen Abbaugebieten: das Netz des Grundgeländes, sein Stand und das gezeigte Netz, damit Graben schnell nachgezogen wird. */
+  abbau?: { basis: KachelNetz; grundStand: number; netz: KachelNetz };
+}
+
+const NETZ_FELDER = ['position', 'normal', 'color', 'aWiese', 'aAcker', 'aFels', 'aFelder'] as const;
+
+/** Zieht eine schon gezeichnete Kachel dem Abbau nach (weit unter 1 ms); `false`, wenn sie ganz neu gebaut werden muss. */
+function zieheNach(e: Eintrag, relief: Relief, cx: number, cz: number): boolean {
+  if (!e.abbau || !relief.abbau?.offen(cx, cz) || standVon(relief.abbau.grund, cx, cz) !== e.abbau.grundStand) return false;
+  zieheAbbauNach(e.abbau.netz, e.abbau.basis, relief, cx, cz, e.stufe);
+  const geo = e.mesh.geometry;
+  for (const name of NETZ_FELDER) {
+    const feld = geo.getAttribute(name);
+    if (feld) feld.needsUpdate = true;
+  }
+  geo.computeBoundingSphere();
+  e.version = standVon(relief, cx, cz);
+  return true;
 }
 
 export interface GelaendeProps {
@@ -102,7 +120,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
           gebraucht.add(key);
           const stufe = kachelStufe(relief, cx, cz, dist);
           const alt = kacheln.current.get(key);
-          if (alt?.stufe !== stufe || alt.version !== standVon(relief, cx, cz)) {
+          if (alt?.stufe !== stufe || (alt.version !== standVon(relief, cx, cz) && !zieheNach(alt, relief, cx, cz))) {
             // Fehlende ferne Kacheln zuerst grob (schnell gebaut), damit kein Loch klafft; verfeinert wird danach.
             const grob = !alt && dist >= STUFEN_BIS[0]!;
             queue.push({ cx, cz, stufe: grob ? 16 : stufe, dist, rang: alt ? 1 : 0 });
@@ -125,7 +143,10 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
     kulisse.zeige(fx, fz, Math.max(0, offen - KACHEL));
     while (queue.length > 0 && performance.now() - start < BAU_BUDGET_MS) {
       const { cx, cz, stufe } = queue.shift()!;
-      const netz = baueKachel(relief, seed, cx, cz, stufe);
+      const offenesGebiet = relief.abbau?.offen(cx, cz);
+      const basis = baueKachel(relief.abbau?.grund ?? relief, seed, cx, cz, stufe);
+      const netz = offenesGebiet ? kopiereKachel(basis) : basis;
+      if (offenesGebiet) zieheAbbauNach(netz, basis, relief, cx, cz, stufe);
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(netz.positions, 3));
       geo.setAttribute('normal', new BufferAttribute(netz.normals, 3));
@@ -150,7 +171,12 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
       mesh.userData.keinSchattenwurf = true;
       mesh.updateMatrix();
       g.add(mesh);
-      kacheln.current.set(key, { stufe, mesh, version: standVon(relief, cx, cz) });
+      kacheln.current.set(key, {
+        stufe,
+        mesh,
+        version: standVon(relief, cx, cz),
+        ...(offenesGebiet && relief.abbau ? { abbau: { basis, grundStand: standVon(relief.abbau.grund, cx, cz), netz } } : {}),
+      });
     }
   });
 
