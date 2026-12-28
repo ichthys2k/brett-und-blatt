@@ -1,4 +1,4 @@
-import { CROPS, FARM_TOOLS, REFUSAL_TEXT, TEND_TEXT, farmSummary, findFarms, nextStageAt, plotSummary, type CropKind, type StrokeRefusal, type TendRefusal } from '@brett-und-blatt/farmen';
+import { CROPS, FARM_TOOLS, REFUSAL_TEXT, TEND_TEXT, farmSummary, feedText, findFarms, herdSummary, nextStageAt, plotSummary, type CropKind, type Fed, type StrokeRefusal, type TendRefusal } from '@brett-und-blatt/farmen';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { MATERIALS, type MaterialId } from '@brett-und-blatt/gelaende';
 import { DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
@@ -104,6 +104,9 @@ export function ConsoleDig() {
   }, [farm.plot, clock]);
   const harvest = plotSummary(farm.plot, Math.max(clock, Date.now()));
   useEffect(() => pin('ernte', harvest ? { text: harvest, tone: 'info' } : null), [harvest, pin]);
+  const animals = herdSummary(farm.herd);
+  useEffect(() => pin('tiere', animals ? { text: animals, tone: 'info' } : null), [animals, pin]);
+  const onFed = useCallback((fed: Exclude<Fed, { done: 'nothing' }>) => push(feedText(fed), fed.done === 'refused' ? 'warning' : 'info'), [push]);
   const sowing = piece === 'field';
   useEffect(() => pin('saat', sowing ? { text: `Hacke sät ${CROPS[seed]}. Noch einmal wählen: ${CROPS[nextSeed(seed, 1)]}.`, tone: 'info' } : null), [sowing, seed, pin]);
   const noAction = () => undefined;
@@ -114,7 +117,7 @@ export function ConsoleDig() {
 
   const askRestart = async () => {
     setAsking(true);
-    const yes = await askConfirm({ title: 'Neu anfangen?', text: 'Grube, Beutel, Zäune, Äcker und Hofstapel dieser Probe werden geleert.', action: 'Neu anfangen', danger: true });
+    const yes = await askConfirm({ title: 'Neu anfangen?', text: 'Grube, Beutel, Zäune, Äcker, Tiere und Hofstapel dieser Probe werden geleert.', action: 'Neu anfangen', danger: true });
     setAsking(false);
     if (!yes) return;
     farm.restart();
@@ -124,7 +127,7 @@ export function ConsoleDig() {
   const sections: WorldMenuSection[] = [
     ...(screen.length > 0 ? [{ id: 'bildschirm', items: screen }] : []),
     { id: 'world', title: 'Grafik', items: graphics },
-    { id: 'restart', items: [{ id: 'neu', label: 'Neu anfangen', hint: 'Leert Grube, Beutel, Zäune, Äcker und Hofstapel', danger: true, onSelect: () => void askRestart() }] },
+    { id: 'restart', items: [{ id: 'neu', label: 'Neu anfangen', hint: 'Leert Grube, Beutel, Zäune, Äcker, Tiere und Hofstapel', danger: true, onSelect: () => void askRestart() }] },
   ];
 
   if (!webgl) {
@@ -152,6 +155,9 @@ export function ConsoleDig() {
               onFarm={farm.change}
               plot={farm.currentPlot}
               onPlot={farm.changePlot}
+              herd={farm.currentHerd}
+              onHerd={farm.changeHerd}
+              onFed={onFed}
               onRefusal={onRefusal}
               paused={paused}
               touch={touch}
