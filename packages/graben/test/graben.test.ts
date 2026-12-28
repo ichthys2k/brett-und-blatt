@@ -1,12 +1,14 @@
 import {
-  MATERIALS, TILE_CELLS, UNITS_PER_WARE, columnTop, freezeGround, heightAt, toCm,
+  MATERIALS, SPECIES, TILE_CELLS, UNITS_PER_WARE, columnTop, freezeForest, freezeGround, heightAt, toCm,
   type FirmBand, type HeightField, type Region, type Strata,
 } from '@brett-und-blatt/gelaende';
 import { hudContractChecks } from '@brett-und-blatt/hud/light';
-import { changeMaterial, createWorksite, loadWorksite, openPit, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { amountOf, changeMaterial, changeSaplings, changeWare, createWorksite, loadWorksite, openGrove, openPit, saplingsOf, saveWorksite, setTool, type Worksite } from '@brett-und-blatt/werkort';
+import { WARE } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
 import {
   BAG_UNITS, BAG_WARES, DIG_HUD, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
+  UPGRADES, nextSapling, tappedTree, openUpgrades, toolGoal, treeInWay, treeOnWay, upgradeBlocker, upgradeOf, waresOf,
   type Deed, type WorkInput,
 } from '../src';
 
@@ -140,6 +142,123 @@ describe('Graben und Tragen', () => {
     expect(work.open(pit({ ...region, id: 'zwei' }))).toBe(false);
     expect(work.open(pit({ ...region, id: 'zwei', tx: 3, owner: 'du' }))).toBe(false);
     expect(work.open(pit({ ...region, id: 'zwei', tx: 3 }))).toBe(true);
+  });
+});
+
+describe('Fällen und Pflanzen', () => {
+  const SLOT = { i: 18, j: 16 };
+  const HOUR = 3_600_000;
+  /** Buche auf (18, 16), Fichte daneben; die Uhr stellt der Test. */
+  function woods(change: (w: Worksite) => Worksite = (w) => w) {
+    const clock = { now: 1000 };
+    const natural = freezeForest(region, (i, j) => (i === SLOT.i && j === SLOT.j ? 1 : i === 26 && j === 16 ? 2 : null));
+    const worksite = change({ ...createWorksite('ich'), pits: [openPit(region, freezeGround(region, hill), WORLD)], groves: [openGrove(region, natural, clock.now)] });
+    const work = new DigWork(worksite, { base, strata, clock: () => clock.now });
+    return { work, clock };
+  }
+  const chop: WorkInput = { dig: true, dump: null, aim: { x: 36, z: 32 }, feet: { x: 33, z: 32 }, tree: SLOT };
+  const plant: WorkInput = { ...chop, dig: false, dump: 'sapling', tree: null };
+
+  it('fällt mit bloßen Händen in unter vier Sekunden, gibt Holz und Setzlinge und gräbt beim Weiterhalten nicht', () => {
+    const { work } = woods();
+    const deeds = run(work, chop, 6);
+    expect(deeds.at(-1)).toEqual({ kind: 'felled', ...SLOT, species: 1, stage: 3, wood: SPECIES[1].wood, saplings: 2 });
+    expect(deeds).toHaveLength(15);
+    expect(amountOf(work.bag.wares, WARE.wood)).toBe(6);
+    expect(nextSapling(work.gear)).toBe(1);
+    expect(work.forest!.at(SLOT.i, SLOT.j, work.forestNow)!.stage).toBe(0);
+  });
+
+  it('fällt mit der Axt schneller', () => {
+    const strokes = [0, 1, 2].map((tier) => run(woods((w) => ({ ...w, gear: setTool(w.gear, 'axe', tier as 0 | 1 | 2) })).work, chop, 6).length);
+    expect(strokes).toEqual([15, 6, 3]);
+  });
+
+  it('fängt nicht an, wenn das Holz nicht in den Beutel passt', () => {
+    const { work } = woods((w) => ({ ...w, bag: changeWare(w.bag, WARE.wood, BAG_WARES - 5) }));
+    expect(run(work, chop, 2)).toEqual([{ kind: 'bagFull' }]);
+    work.discardWood(1);
+    expect(run(work, idle, 0.1)).toEqual([]);
+    expect(run(work, chop, 5).at(-1)).toMatchObject({ kind: 'felled' });
+  });
+
+  it('pflanzt einen Setzling je Drücken, und der wächst auch ohne Spiel', () => {
+    const { work, clock } = woods((w) => ({ ...w, gear: changeSaplings(w.gear, 2, 2) }));
+    const spot = { ...plant, aim: { x: 29, z: 25 }, feet: { x: 30, z: 30 } };
+    expect(run(work, spot, 1)).toEqual([{ kind: 'planted', i: 14, j: 12, species: 2 }]);
+    expect(saplingsOf(work.gear, 2)).toBe(1);
+    run(work, idle, 0.1);
+    expect(run(work, spot, 1)).toEqual([{ kind: 'refused', reason: 'taken' }]);
+    const read = loadWorksite(saveWorksite(work.snapshot()), WORLD);
+    if (!read.ok) throw new Error(read.reason);
+    clock.now += 2 * HOUR;
+    const later = new DigWork(read.worksite, { base, strata, clock: () => clock.now });
+    expect(later.forest!.at(14, 12, later.forestNow)!.stage).toBe(3);
+    // Eine zurückgestellte Uhr lässt nichts schrumpfen.
+    clock.now = 0;
+    expect(later.forest!.at(14, 12, later.forestNow)!.stage).toBe(3);
+  });
+
+  it('gräbt nicht unter Bäumen, aber Stümpfe und Setzlinge gehen mit der Erde weg', () => {
+    const { work } = woods();
+    const under = { ...chop, tree: null };
+    expect(run(work, { ...under, aim: { x: 36, z: 32 } }, 1)[0]).toMatchObject({ kind: 'refused', reason: 'tree' });
+    run(work, idle, 0.1);
+    run(work, chop, 5);
+    run(work, idle, 0.1);
+    run(work, plant, 0.3);
+    run(work, idle, 0.1);
+    expect(saplingsOf(work.gear, 1)).toBe(1);
+    expect(run(work, under, 1)[0]).toMatchObject({ kind: 'dug' });
+    expect(saplingsOf(work.gear, 1)).toBe(2);
+    expect(work.forest!.at(SLOT.i, SLOT.j, work.forestNow)).toBeNull();
+  });
+
+  it('meint den angetippten Baum, sonst den auf dem Weg vor den Füßen', () => {
+    const tree = (x: number, z: number) => ({ i: x / 2, j: z / 2, x, z, y: 10, crown: 14, r: 3 });
+    const [near, far, aside] = [tree(0, -3), tree(0, -5), tree(4, -3)];
+    expect(treeOnWay([far, near, aside], { x: 0, z: 0 }, { x: 0, z: -6 })).toBe(near);
+    expect(treeOnWay([tree(0, 1)], { x: 0, z: 0 }, { x: 0, z: -3 })).toBeNull();
+    expect(treeInWay([aside], { x: 6, z: -4 })).toBe(aside);
+    expect(treeInWay([aside], { x: 8, z: -4 })).toBeNull();
+    expect(tappedTree([far, near], [0, 14, 10], [0, 0, -1])).toBe(near);
+    expect(tappedTree([aside], [-9, 11, 10], [0, 0, -1])).toBeNull();
+  });
+});
+
+describe('Werkzeuge', () => {
+  const loaded = (wood: number, stone: number) => (w: Worksite): Worksite => ({ ...w, bag: changeMaterial(changeWare(w.bag, WARE.wood, wood), LIMESTONE, stone * UNITS_PER_WARE) });
+
+  it('baut nur mit allem Nötigen, eine Stufe nach der anderen', () => {
+    const work = start(loaded(5, 4));
+    expect(work.craft(upgradeOf('iron-hoe')!)).toBeNull();
+    expect(work.craft(upgradeOf('stone-axe')!)).toMatchObject({ kind: 'crafted' });
+    expect(work.craft(upgradeOf('stone-axe')!)).toBeNull();
+    expect(work.craft(upgradeOf('stone-hoe')!)).toMatchObject({ kind: 'crafted' });
+    expect(work.gear.tools).toEqual({ hoe: 1, axe: 1 });
+    expect([waresOf(work.bag, 'wood'), waresOf(work.bag, 'limestone')]).toEqual([0, 0]);
+    expect(questDeeds([{ kind: 'crafted', upgrade: UPGRADES[0]! }])).toEqual([{ name: 'crafted', count: 1 }, { name: 'crafted:stone-axe', count: 1 }]);
+  });
+
+  it('gräbt mit der Steinhacke doppelt so viel je Stich', () => {
+    expect(start((w) => ({ ...w, gear: setTool(w.gear, 'hoe', 1) })).step(0.05, dig)[0]).toMatchObject({ units: 20 });
+  });
+
+  it('nennt in Worten, was fehlt, und bei Eisen, woher es kommt', () => {
+    const { bag, gear } = createWorksite('ich');
+    expect(upgradeBlocker(upgradeOf('stone-axe')!, bag)).toBe('Es fehlen 2 Holz und 2 Kalkstein.');
+    expect(upgradeBlocker(upgradeOf('stone-axe')!, loaded(2, 1)(createWorksite('ich')).bag)).toBe('Es fehlt 1 Kalkstein.');
+    expect(upgradeBlocker(upgradeOf('iron-axe')!, bag)).toMatch(/Ofen\.$/);
+    expect(openUpgrades(gear).map((r) => r.id)).toEqual(['stone-axe', 'stone-hoe']);
+    expect(openUpgrades(setTool(gear, 'axe', 1)).map((r) => r.id)).toEqual(['stone-hoe', 'iron-axe']);
+  });
+
+  it('führt mit einem Ziel zu den beiden Steinwerkzeugen', () => {
+    const { bag, gear } = createWorksite('ich');
+    expect(toolGoal(bag, gear)).toMatchObject({ title: 'Steinaxt: fälle einen Baum', lines: [{ label: 'Holz', have: 0, need: 2 }, { label: 'Kalkstein', have: 0, need: 2 }] });
+    expect(toolGoal(loaded(2, 0)(createWorksite('ich')).bag, gear)!.title).toBe('Steinaxt: grabe an den Felsen');
+    expect(toolGoal(loaded(2, 2)(createWorksite('ich')).bag, gear)!.title).toMatch(/Werkzeuge/);
+    expect(toolGoal(bag, setTool(setTool(gear, 'axe', 1), 'hoe', 1))).toBeNull();
   });
 });
 

@@ -11,5 +11,8 @@
   "dependencies": {
     "@brett-und-blatt/gelaende": "workspace:*",
     "@brett-und-blatt/werkort": "workspace:*"
+  },
+  "devDependencies": {
+    "@brett-und-blatt/graben": "workspace:*"
   }
 }

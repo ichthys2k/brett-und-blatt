@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { TILE_CELLS, freezeGround, type Region } from '@brett-und-blatt/gelaende';
+import { TILE_CELLS, freezeForest, freezeGround, type Region } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
-import { EMPTY_BAG, changedEntries, createWorksite, loadWorksite, openPit, putDug, saveWorksite, type Worksite } from '../src';
+import { EMPTY_BAG, changedEntries, createWorksite, loadWorksite, openGrove, openPit, putDug, saveWorksite, type Worksite } from '../src';
 import {
   GROUP_GONE_MS, GROUP_INVITE_MS, GROUP_MAX_MEMBERS, GROUP_TTL_MS, SHARED_SITE, groupAct, groupCreate, groupDue, groupTidy,
   type GroupDeps, type GroupRecord, type GroupStorage, type GroupView,
@@ -62,6 +62,11 @@ function worksite(id: string, tx: number): Worksite {
   const ground = freezeGround(region, () => 40);
   const index = 5 * TILE_CELLS + 5;
   return { ...createWorksite(id), revision: 7, pits: [{ ...openPit(region, ground, WORLD), columns: [[index, { firm: 3900, loose: [] }]], sliding: [index, index + 1] }] };
+}
+/** Ein Werkort, dessen Wald auf Kachel `forest` steht, mit oder ohne Grube auf Kachel `pit`. */
+function wooded(id: string, forest: number, pit?: number): Worksite {
+  const region: Region = { id: 'wald', layer: 'group', owner: id, tx: forest, tz: 0, tw: 1, th: 1 };
+  return { ...(pit === undefined ? { ...createWorksite(id), revision: 7 } : worksite(id, pit)), groves: [openGrove(region, freezeForest(region, () => 1), 1000)] };
 }
 const next = (w: Worksite): Worksite => ({ ...w, revision: w.revision + 1, bag: putDug(EMPTY_BAG, [[1, 100]]) });
 
@@ -195,6 +200,19 @@ describe('Werkorte', () => {
     expect((await t.save(2, second!, null, worksite('b', 1))).status).toBe(200);
   });
 
+  it('zählt Waldgebiete dabei mit', async () => {
+    const t = setup();
+    const [first, second] = await t.group(2);
+    // Im eigenen Werkort liegen Grube und Wald auf derselben Kachel.
+    expect((await t.save(1, first!, null, wooded('a', 0, 0))).status).toBe(200);
+    expect((await t.save(1, first!, wooded('a', 0, 0), next(wooded('a', 1, 0)))).status).toBe(200);
+    const taken = { status: 409, value: { error: 'overlap', site: first } };
+    expect(await t.save(2, second!, null, worksite('b', 1))).toMatchObject(taken);
+    expect(await t.save(2, second!, null, wooded('b', 0))).toMatchObject(taken);
+    expect(await t.save(2, second!, null, wooded('b', 1))).toMatchObject(taken);
+    expect((await t.save(2, second!, null, wooded('b', 2, 3))).status).toBe(200);
+  });
+
   it('nimmt nichts Beschädigtes, Neueres, Übersprungenes oder Unbekanntes an', async () => {
     const t = setup();
     const [first] = await t.group(1);
@@ -223,11 +241,11 @@ describe('Werkorte', () => {
   it('wirft Felder weg, die das Format nicht kennt', async () => {
     const t = setup();
     const [first] = await t.group(1);
-    const start = worksite('a', 0);
+    const start = wooded('a', 0, 0);
     const put = Object.fromEntries(Object.entries(saveWorksite(start)).map(([key, text]) => {
-      const value = JSON.parse(text) as { stamp?: object; region?: object } | unknown[];
-      if (Array.isArray(value)) return [key, text];
-      for (const part of [value, value.stamp, value.region]) if (part) Object.assign(part, { notiz: 'geheim' });
+      const value = JSON.parse(text) as { stamp?: object; region?: object; tools?: object } | string | unknown[];
+      if (typeof value === 'string' || Array.isArray(value)) return [key, text];
+      for (const part of [value, value.stamp, value.region, value.tools]) if (part) Object.assign(part, { notiz: 'geheim' });
       return [key, JSON.stringify(value)];
     }));
     expect((await t.save(1, first!, null, start, { put })).status).toBe(200);

@@ -1,3 +1,4 @@
+import { TOOL_POWER } from '@brett-und-blatt/graben';
 import { UNITS_PER_WARE, type HeightField, type LooseLayer } from '@brett-und-blatt/gelaende';
 import { createWorksite, creditDug, loadWorksite, saveWorksite, type Tally } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
@@ -61,6 +62,10 @@ describe('Abbauberg', () => {
 
   it('gibt nicht mehr heraus, als in den Beutel passt', () => {
     expect(sum(ok(fresh().dig('k', null, stroke(1, { room: 3 }), 0, () => 's')).total)).toBe(3);
+  });
+
+  it('kennt das beste Grabewerkzeug', () => {
+    expect(MINE_MAX_POWER).toBe(Math.max(...TOOL_POWER.hoe));
   });
 
   it('begrenzt nur das Tempo, und zwar je Konto', () => {

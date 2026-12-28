@@ -4,7 +4,7 @@
  * davon schon im Beutel ist, und sichert beides in einem Vorgang. Gutgeschrieben wird immer nur der Unterschied.
  */
 import { isMaterial } from '@brett-und-blatt/gelaende';
-import { amountOf, isTally, putDug, type Tally } from './bag';
+import { amountOf, putDug, tally, type Tally } from './bag';
 import type { Worksite } from './worksite';
 
 /** Stand eines Kontos beim Abbauberg. `total` zählt nur aufwärts. */
@@ -41,7 +41,7 @@ export function checkCredits(v: unknown): 'ok' | 'unknown' | 'broken' {
   for (const row of v as unknown[]) {
     if (typeof row !== 'object' || row === null) return 'broken';
     const { mine, serial, taken } = row as Partial<Credit>;
-    if (typeof mine !== 'string' || typeof serial !== 'string' || !isTally(taken) || seen.has(`${mine}:${serial}`)) return 'broken';
+    if (typeof mine !== 'string' || typeof serial !== 'string' || !tally(taken) || seen.has(`${mine}:${serial}`)) return 'broken';
     seen.add(`${mine}:${serial}`);
     if (!taken.every(([id]) => isMaterial(id))) state = 'unknown';
   }

@@ -17,7 +17,7 @@ export const EMPTY_BAG: Bag = { materials: [], wares: [] };
 
 export const amountOf = (tally: Tally, id: number): number => tally.find(([n]) => n === id)?.[1] ?? 0;
 
-function change(tally: Tally, id: number, by: number): Tally {
+export function change(tally: Tally, id: number, by: number): Tally {
   const amount = amountOf(tally, id) + by;
   if (!Number.isSafeInteger(by) || !Number.isSafeInteger(amount) || amount < 0) throw new Error('Ungültige Menge im Beutel');
   const rest = tally.filter(([n]) => n !== id);
@@ -41,7 +41,8 @@ export function changeWare(bag: Bag, ware: WareId, n: number): Bag {
   return { ...bag, wares: change(bag.wares, ware, n) };
 }
 
-export function isTally(v: unknown): v is Tally {
+/** Prüft nur die Form; welche Nummern gelten, weiß der Aufrufer. */
+export function tally(v: unknown): v is Tally {
   return Array.isArray(v) && v.every((row: unknown, n) => Array.isArray(row) && row.length === 2 && row.every(Number.isSafeInteger)
     && row[0] >= 0 && row[1] >= 1 && (n === 0 || (v as Tally)[n - 1]![0] < row[0]));
 }
@@ -50,6 +51,6 @@ export function isTally(v: unknown): v is Tally {
 export function checkBag(v: unknown): 'ok' | 'unknown' | 'broken' {
   if (typeof v !== 'object' || v === null) return 'broken';
   const { materials, wares } = v as Partial<Bag>;
-  if (!isTally(materials) || !isTally(wares)) return 'broken';
+  if (!tally(materials) || !tally(wares)) return 'broken';
   return materials.every(([id]) => isMaterial(id)) && wares.every(([id]) => WARES[id]) ? 'ok' : 'unknown';
 }
