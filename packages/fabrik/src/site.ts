@@ -64,7 +64,13 @@ export interface BuildingNode extends Node {
   deposit: Deposit | null;
   /** Nur beim gefalteten Haus: sein Innenleben und der laufende oder nächste Schritt des Rezepts. */
   fold: Fold | null;
+  /** Beim gefalteten Haus der Schritt, beim Halteplatz die Nummer der zuletzt bedienten Werkstatt. */
   step: number;
+  /** Halteplatz: Werkstätten in Reichweite, nach Nummer. Werkstatt: Halteplätze, die sie bedienen. Abgeleitet. */
+  near: BuildingNode[];
+  /** Halteplatz: letzter Trägergang und gestellter Wecker. Nie gespeichert. */
+  went: Tick;
+  alarm: Tick;
 }
 
 /** Alles, was über Wellen, Gestänge und gemeinsame Werkstätten zusammenhängt, teilt sich eine Summe Kraft. */
@@ -112,9 +118,9 @@ export interface Route extends RouteSpec {
   id: number;
   /** Abgerissen, der Zug fährt noch zu Ende. */
   closed: boolean;
-  /** Der Zug steht am eigenen Werkhof. */
-  docked: boolean;
-  /** Letzte Abfahrt und Dauer des letzten Umlaufs, 0 = noch unbekannt. Nur für den Fahrplan. */
+  /** Fahrzeuge zu Hause. Nach einer Verkleinerung kann die Zahl unter 0 liegen, bis die überzähligen zurück sind. */
+  docked: number;
+  /** Letzte Abfahrt (0 = noch keine) und Dauer des letzten Umlaufs (nur bei einem Fahrzeug, sonst 0). */
   lastDepart: Tick;
   round: number;
 }
@@ -146,6 +152,8 @@ export interface Site {
   belts: number;
   machines: number;
   yards: BuildingNode[];
+  /** Halteplätze nach Nummer, abgeleitet. */
+  stops: BuildingNode[];
   deposits: Map<number, Deposit>;
 
   routes: Map<number, Route>;
@@ -183,7 +191,7 @@ export function createSite(spec: SiteSpec, stock: Partial<Record<WareId, number>
     stock: goods, delivered: emptyGoods(), produced: emptyGoods(), consumed: emptyGoods(),
     lanes: new Uint8Array(cells * 2), owner: new Int32Array(cells),
     laneStrand: new Array<Strand | null>(cells * 2).fill(null),
-    strands: new Map(), joints: new Map(), buildings: new Map(), nextBuilding: 1, belts: 0, machines: 0, yards: [], deposits: new Map(),
+    strands: new Map(), joints: new Map(), buildings: new Map(), nextBuilding: 1, belts: 0, machines: 0, yards: [], stops: [], deposits: new Map(),
     routes: new Map(), nextRoute: 1, waiting: [], inbox: [], outbox: [],
     traffic: { key: TRAFFIC_KEY, kind: 'traffic', ins: [], outs: [], queued: false, round: 0, dead: false },
     clock: new Clock(), queue: [], running: false, currentKey: -1, currentRound: 0, visits: 0,
