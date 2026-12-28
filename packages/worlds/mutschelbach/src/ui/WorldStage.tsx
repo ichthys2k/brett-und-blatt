@@ -2304,6 +2304,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         namenItem,
         { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
         { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
+        ...(graben?.other ? [{ id: 'graben-anderer', ...graben.other }] : []),
         ...(graben ? [{ id: 'graben-neu', label: 'Neu anfangen', hint: 'Stellt Grube, Wald, Beutel und Werkzeug auf Anfang', danger: true, onSelect: graben.onRestart }] : []),
         // Nur mit VR-fähigem Browser, wie in den anderen Welten; sonst ändert sich das Menü nicht.
         ...(vrSupported

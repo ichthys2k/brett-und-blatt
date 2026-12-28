@@ -5,12 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { TerrainSource, withTerrain } from '../src/abbau';
 import { SHARED_MINE_REGIONS } from '../src/abbauberge';
 import { WASSER_Y } from '../src/geo/hoehe';
-import { BOULDERS, DIG_START, DIG_VERSIONS, ORE_ROCKS, digPlace, digSiteAt, freshDigSite, guideSite, guideTarget, nearDigSite, treesAround, treesOf } from '../src/graben';
+import { DIG_VERSIONS, digPlace, freshDigSite, guideTarget, treesAround, treesOf, withGrove } from '../src/graben';
+import { DEPOSITS, SLOPE, areaOf, digSiteAt, guideSite } from '../src/grabgebiete';
 import { VORKOMMEN, bodenschatzAn, vorkommenRadius } from '../src/vorkommen';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
 const place = digPlace(welt);
+const { start: DIG_START, boulders: BOULDERS, oreRocks: ORE_ROCKS } = DEPOSITS;
 const start = () => new DigWork(freshDigSite(welt, 'test'), place);
 const feet = { x: DIG_START.x, z: DIG_START.z };
 const aim = { x: feet.x, z: feet.z - 3 };
@@ -22,18 +24,18 @@ function dig(work: DigWork, strokes: number): void {
 describe('Grabgebiete auf den Lagern', () => {
   it('ist an der Startstelle frei, der Modus endet kurz hinter dem Rand', () => {
     expect(place.mayChange!(Math.round(aim.x / 2), Math.round(aim.z / 2))).toBe(true);
-    expect(nearDigSite(feet.x, feet.z)).toBe(true);
-    expect(digSiteAt(feet.x, feet.z)).toBe('kalk-lehm');
-    expect(digSiteAt(494, 226)).toBe('erz');
-    expect(nearDigSite(330, feet.z)).toBe(false);
-    expect(nearDigSite(0, 0)).toBe(false);
+    expect(areaOf(start())).toBe(DEPOSITS);
+    expect(digSiteAt(DEPOSITS, feet.x, feet.z)).toBe('kalk-lehm');
+    expect(digSiteAt(DEPOSITS, 494, 226)).toBe('erz');
+    expect(digSiteAt(DEPOSITS, 330, feet.z)).toBeNull();
+    expect(digSiteAt(DEPOSITS, 0, 0)).toBeNull();
   });
 
   it('umfassen die ganzen Lager und lassen gemeinsame Berge frei', () => {
     for (const id of ['kalk-start', 'lehm-start', 'erz-start']) {
       const v = VORKOMMEN.find((l) => l.id === id)!;
       const r = vorkommenRadius(v);
-      for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) expect(digSiteAt(v.x + a!, v.z + b!), id).toBe(id === 'erz-start' ? 'erz' : 'kalk-lehm');
+      for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) expect(digSiteAt(DEPOSITS, v.x + a!, v.z + b!), id).toBe(id === 'erz-start' ? 'erz' : 'kalk-lehm');
     }
     const [home, ore] = freshDigSite(welt, 'test').pits;
     expect(checkRegion(SHARED_MINE_REGIONS, home!.region)).toBeNull();
@@ -88,9 +90,11 @@ describe('Grabgebiete auf den Lagern', () => {
     expect(waresOf(work.bag, 'limestone')).toBeGreaterThanOrEqual(2);
   });
 
-  it('trägt an der Startstelle vom ersten Baum bis zur Eisenhacke, ohne dass je etwas feststeckt', () => {
+  it.each([['auf den Lagern', DEPOSITS], ['im früheren Gebiet am Hang', SLOPE]])('trägt %s vom ersten Baum bis zur Eisenhacke, ohne dass je etwas feststeckt', (_, area) => {
+    const feet = area.start;
     let now = 1_800_000_000_000;
-    const work = new DigWork(freshDigSite(welt, 'test'), { ...place, clock: () => now });
+    const work = new DigWork(freshDigSite(welt, 'test', area), { ...digPlace(welt, area), clock: () => now });
+    expect(areaOf(work)).toBe(area);
     const HOW: [RegExp, () => void][] = [
       [/fälle einen Baum/, () => {
         const tree = treesOf(work).find((t) => t.stage === 3)!;
@@ -112,8 +116,8 @@ describe('Grabgebiete auf den Lagern', () => {
     ];
     const digAt = (at: { x: number; z: number }) => {
       for (let k = 0; k < 8; k += 1) work.step(0.25, { dig: true, dump: null, aim: at, feet: { x: at.x, z: at.z + 4 } });
-      // Erde und Schiefer braucht man nicht, sie machen nur den Beutel voll.
-      for (const id of [1, 5]) for (let k = 0; k < 20; k += 1) work.step(0.25, { dig: false, dump: id, aim: { x: at.x + 10, z: at.z + 14 }, feet: { x: at.x + 6, z: at.z + 14 } });
+      // Erde und Schiefer braucht man nicht, nach dem Ofen auch keinen Lehm; sie machen nur den Beutel voll.
+      for (const id of work.stations.some((s) => s.kind === 'oven') ? [1, 2, 5] : [1, 5]) for (let k = 0; k < 20; k += 1) work.step(0.25, { dig: false, dump: id, aim: { x: at.x + 10, z: at.z + 14 }, feet: { x: at.x + 6, z: at.z + 14 } });
     };
     const seen: string[] = [];
     const steps: string[] = [];
@@ -126,7 +130,7 @@ describe('Grabgebiete auf den Lagern', () => {
         const target = guideTarget(step, work, feet);
         // Zum Sammeln, zur Werkbank und zum Ofen zeigt eine Fahne, sonst liegt es an der Figur selbst.
         expect(target !== null, step).toBe(/:(wood|limestone|clay|bog-iron|stoke|take)$|^(hoe|iron):make$/.test(step));
-        if (target) expect(digSiteAt(target.x, target.z), step).toBe(guideSite(step));
+        if (target) expect(digSiteAt(area, target.x, target.z), step).toBe(guideSite(area, step));
       }
       if (seen.at(-1) !== goal.title) seen.push(goal.title);
       HOW.find(([pattern]) => pattern.test(goal.title))![1]();
@@ -138,5 +142,40 @@ describe('Grabgebiete auf den Lagern', () => {
     expect(steps.at(-1)).toBe('done');
     expect(steps.filter((s) => !GUIDE_LINES[s])).toEqual(['iron:wait']);
     expect(steps).toContain('iron:bog-iron');
+  });
+
+  it('lässt einen Stand der ersten Probe, wie er war, und gräbt dort weiter', () => {
+    const slope = digPlace(welt, SLOPE);
+    const work = new DigWork(freshDigSite(welt, 'graben-probe-welt', SLOPE), slope);
+    const spot = { x: SLOPE.oreRocks[0]!.i * 2, z: SLOPE.oreRocks[0]!.j * 2 };
+    const strokes = (at: DigWork, n: number) => {
+      for (let k = 0; k < n; k += 1) at.step(0.25, { dig: true, dump: null, aim: spot, feet: { x: spot.x, z: spot.z + 4 } });
+    };
+    strokes(work, 20);
+    // So lag er vor der neuen Landschaft auf dem Gerät: mit früheren Fassungen von Höhen und Gestein.
+    const saved = Object.fromEntries(Object.entries(saveWorksite(work.snapshot())).map(([key, text]) => [key, key.endsWith('kopf') ? text.replace(/"ground":\d+,"strata":\d+/, '"ground":4,"strata":2') : text]));
+    expect(JSON.stringify(saved)).toContain('\\"strata\\":2');
+    const read = loadWorksite(saved, DIG_VERSIONS);
+    if (!read.ok) throw new Error(read.reason);
+    expect(withGrove(welt, read.worksite, SLOPE)).toBe(read.worksite);
+    const again = new DigWork(read.worksite, slope);
+    expect(areaOf(again)).toBe(SLOPE);
+    expect(again.bag).toEqual(work.bag);
+    expect(heightAt(again, spot.x, spot.z)).toBe(heightAt(work, spot.x, spot.z));
+    strokes(again, 8);
+    expect(heightAt(again, spot.x, spot.z)).toBeLessThan(heightAt(work, spot.x, spot.z));
+  });
+
+  it('ergänzt den ersten Ständen ohne Wald das Wäldchen, aber nicht über Gruben', () => {
+    const slope = digPlace(welt, SLOPE);
+    const fresh = freshDigSite(welt, 'test', SLOPE);
+    const tree = treesOf(new DigWork(fresh, slope))[0]!;
+    const work = new DigWork({ ...fresh, groves: [] }, slope);
+    const at = { x: tree.i * 2, z: tree.j * 2 };
+    for (let k = 0; k < 4; k += 1) work.step(0.25, { dig: true, dump: null, aim: at, feet: { x: at.x + 4, z: at.z } });
+    const again = new DigWork(withGrove(welt, work.snapshot(), SLOPE), slope);
+    expect(again.forest!.at(tree.i, tree.j, 0)).toBeNull();
+    expect(treesOf(again).length).toBeGreaterThan(15);
+    expect(again.bag).toEqual(work.bag);
   });
 });

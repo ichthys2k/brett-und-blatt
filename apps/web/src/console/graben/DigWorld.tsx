@@ -6,60 +6,76 @@
  * alle, die gerade da sind. Der Hang ist derselbe, für Werkbank und Holz.
  */
 import { askConfirm } from '@brett-und-blatt/ui';
-import { DIG_START, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt, nearDigSite, MINE_STARTS, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
+import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, withGrove, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
 import { GUIDE_SPEAKER, type Deed, type DigWork } from '@brett-und-blatt/graben';
-import { SHARED_MINES } from '@brett-und-blatt/world-mutschelbach/abbauberge';
-import { changedEntries, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { useQuestVoice } from '../../lib/questVoice';
-import { forgetMines } from '../../lib/mineLink';
-import { WorksiteStore } from '../../lib/worksiteStore';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
-import type { DigSource } from './useDigSave';
+import { hasWorksite, type DigSource } from './useDigSave';
 import { useDigging } from './useDigging';
 import { useMines } from './useMines';
 import { useDigQuests } from './useDigQuests';
 
-/** Eigene Kennung in der Ablage: Bis die Landschaft umgestellt ist, berührt die Probe nie den Werkort eines Passes. */
-const PROBE_ID = 'graben-probe-lager';
-const START = { start: DIG_START, inhalt: null };
+/** Eigene Kennungen in der Ablage: Die Probe berührt nie den Werkort eines Passes. `slope`: der Stand der ersten Probe am Hang. */
+const PROBE_IDS = { deposits: 'graben-probe-lager', slope: 'graben-probe-welt', mines: 'abbauberg-probe' } as const;
+type Place = keyof typeof PROBE_IDS;
 
-const MINES_ID = 'abbauberg-lager';
-/** Ablage der Berg-Probe, bevor die Grabgebiete auf die Lager zogen (28.12.2026). Der Stand bleibt liegen. */
-const EARLIER_MINES_ID = 'abbauberg-probe';
-
-/** Löscht auch die Konten des früheren Stands: An sie käme man sonst nicht mehr heran. */
-async function forgetEarlier(): Promise<void> {
-  const read = await new WorksiteStore(EARLIER_MINES_ID, { save: saveWorksite, load: (saved) => loadWorksite(saved, DIG_VERSIONS), changes: changedEntries }).load();
-  if (read.ok && read.worksite) await forgetMines(read.worksite.id, SHARED_MINES.map((m) => m.id));
-}
-
-function openSource(mines: boolean): DigSource {
+function openSource(at: Place): DigSource {
   const welt = holeSpielWelt();
-  // Am Konto des Bergs hängt die Kennung des Werkorts, deshalb ist sie hier jedes Mal neu und zufällig.
-  if (mines) return { id: MINES_ID, world: DIG_VERSIONS, place: digPlace(welt), fresh: () => freshDigSite(welt, crypto.randomUUID()) };
-  return { id: PROBE_ID, world: DIG_VERSIONS, place: digPlace(welt), fresh: () => freshDigSite(welt, PROBE_ID) };
+  const id = PROBE_IDS[at];
+  const area = at === 'deposits' ? DEPOSITS : SLOPE;
+  // Am Konto des Bergs hängt die Kennung des Werkorts, deshalb ist sie dort jedes Mal neu und zufällig.
+  const fresh = () => freshDigSite(welt, at === 'mines' ? crypto.randomUUID() : id, area);
+  return { id, world: DIG_VERSIONS, place: digPlace(welt, area), fresh, upgrade: (saved) => withGrove(welt, saved, area) };
 }
 
 /** `mine`: Kennung des Bergs, an dem es losgeht. */
 export function DigWorld({ mine }: { mine?: string | undefined }) {
   const mines = mine !== undefined && MINE_STARTS[mine] !== undefined;
+  const [at, setAt] = useState<Place | null>(mines ? 'mines' : null);
+  /** Gibt es einen Stand der ersten Probe? */
+  const [earlier, setEarlier] = useState(false);
+  useEffect(() => {
+    if (mines) return undefined;
+    let gone = false;
+    void (async () => {
+      const [slope, deposits] = await Promise.all([hasWorksite(PROBE_IDS.slope, DIG_VERSIONS), hasWorksite(PROBE_IDS.deposits, DIG_VERSIONS)]);
+      if (gone) return;
+      setEarlier(slope);
+      const stay = slope && !deposits && (await askConfirm({
+        title: 'Alten Stand weiterspielen?',
+        text: 'Im neuen Gebiet fängst du von vorne an. Wechseln geht jederzeit im Menü.',
+        action: 'Alten Stand weiterspielen',
+        cancel: 'Neues Gebiet',
+      }));
+      if (!gone) setAt(stay ? 'slope' : 'deposits');
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [mines]);
+  if (!at) return null;
+  const other = at === 'slope'
+    ? { label: 'Zum neuen Gebiet', hint: 'Kalk, Lehm und Bohnerz am Rand der Stadt; dein Stand hier bleibt', onSelect: () => setAt('deposits') }
+    : at === 'deposits' && earlier ? { label: 'Zum alten Stand am Hang', hint: 'Dort weiterspielen, wo du früher gegraben hast; dein Stand hier bleibt', onSelect: () => setAt('slope') } : undefined;
+  return <DigPlay key={at} at={at} mine={mine} other={other} />;
+}
+
+function DigPlay({ at, mine, other }: { at: Place; mine: string | undefined; other: DigBinding['other'] }) {
+  const mines = at === 'mines';
   const [source, setSource] = useState<DigSource | null>(null);
   // Erst nach dem ersten Bild, sonst bliebe der Ladebildschirm aus, solange die Welt entsteht.
   useEffect(() => {
-    const timer = window.setTimeout(() => setSource(openSource(mines)));
+    const timer = window.setTimeout(() => setSource(openSource(at)));
     return () => window.clearTimeout(timer);
-  }, [mines]);
+  }, [at]);
   const { work, bag, gear, make, dropWood, chosen, warning, saves, refresh, restart, dug, choose, step } = useDigging(source);
   const { near: nearMine, note, forget } = useMines(mines, work, source?.place ?? null, saves, refresh);
-  const near = useCallback((x: number, z: number) => nearMine(x, z) || nearDigSite(x, z), [nearMine]);
+  const near = useCallback((x: number, z: number) => nearMine(x, z) || digSiteAt(SLOPE, x, z) !== null, [nearMine]);
   const again = useCallback(() => {
-    if (mines) {
-      forget();
-      void forgetEarlier();
-    }
+    if (mines) forget();
     restart();
   }, [mines, forget, restart]);
   const countDeeds = useDigQuests(LOBBY_WORLD_ID);
@@ -78,11 +94,13 @@ export function DigWorld({ mine }: { mine?: string | undefined }) {
   const sayRef = useRef(() => undefined as void);
   sayRef.current = () => say(items);
   const guide = useMemo(() => ({ portrait: QUEST_FIGURES[GUIDE_SPEAKER]!.portrait!, onSay: setLine, onRepeat: speaks ? () => sayRef.current() : undefined }), [speaks]);
+  const otherRef = useRef(other);
+  otherRef.current = other;
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, bag, gear, chosen, onMake, onDropWood: dropWood, warning: warning ?? note, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(again, mines), ...(mines ? { near } : { guide }) } : undefined),
+    () => (work && bag && gear ? { work, bag, gear, chosen, onMake, onDropWood: dropWood, warning: warning ?? note, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(again, mines), ...(mines ? { near } : { guide, other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } }) } : undefined),
     [work, bag, gear, onMake, dropWood, chosen, warning, note, choose, step, onDeeds, guide, again, mines, near],
   );
-  const werk = useMemo(() => (mines ? { start: MINE_STARTS[mine]!, inhalt: null } : START), [mines, mine]);
+  const werk = useMemo(() => ({ start: mines ? MINE_STARTS[mine!]! : at === 'slope' ? SLOPE.start : DEPOSITS.start, inhalt: null }), [mines, mine, at]);
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} graben={graben} />;
 }
 

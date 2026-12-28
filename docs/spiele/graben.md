@@ -15,7 +15,8 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 | `packages/graben/src/deeds.ts` | Taten und ihre Namen für Quests |
 | `packages/graben/src/hud.ts` | Leiste, Balken, Hinweise und Belegung als Daten für `packages/hud` |
 | `apps/web/src/console/graben/` | Probewiese (`ConsoleDig`), Probe in der Welt (`DigWorld`), gemeinsam Sichern und Klänge |
-| `packages/worlds/mutschelbach/src/graben.ts` | Grabgebiete mit Wäldchen, Felsen und Erzbrocken, Grabregeln und HUD in Mutschelbach (`MUTSCHEL_DIG_HUD`) |
+| `packages/worlds/mutschelbach/src/grabgebiete.ts` | Wo gegraben wird: Gebiete, Wäldchen, Felsen und Erzbrocken |
+| `packages/worlds/mutschelbach/src/graben.ts` | Werkort der Probe, Einstieg, Grabregeln und HUD in Mutschelbach (`MUTSCHEL_DIG_HUD`) |
 | `packages/worlds/mutschelbach/src/ui/stage/DigLayer.tsx` | Eingaben, Zielring, Brocken; legt Grube und Wald unter die Bühne |
 | `packages/worlds/mutschelbach/src/ui/stage/Stations.tsx` | Werkbank, Ofen mit Rauch und Erzbrocken |
 | `packages/worlds/mutschelbach/src/ui/Werkstatt.tsx` | Fenster „Werkstatt“ |
@@ -67,9 +68,11 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 - Bühne und Physik lesen `DigWork` als Höhenfeld; `covers(tx, tz)` sagt, welche Kacheln aus einer Grube kommen, `revision` steigt bei Änderungen.
 - Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt nur Graben und Schütten, nicht das Rutschen: Gebiete liegen vorerst dort, wo nichts gebaut ist.
 - `step(dt, …)` läuft einmal je Bild nach dem Lesen der Eingaben und vor der Bewegung der Figur.
-- Gegraben wird an zwei Stellen auf den echten Lagern aus `vorkommen.ts` (`SITES`): `kalk-lehm` am Ostrand der Stadt (4 × 4 Kacheln mit dem ganzen Kalk- und dem ganzen Lehmlager) und `erz` auf der Kuppe dahinter (2 Kacheln, Bohnerz). Dazwischen sind es rund 250 m über freie Wiesen; ein Weg hin genügt, der Beutel fasst das Erz für zwei Eisen. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
-- Man beginnt zwischen einem Wäldchen und Felsbrocken, die auf dem Kalk liegen; das Bohnerz zeigen rostrote Brocken. Das Gestein kommt ganz aus `HOME_STRATA`. Nur unter den Brocken und an den Lehmstellen der Fahne reicht das Lager bis 10 statt 40 cm unter das Gras (`OUTCROP`): Sonst brächte das erste Werkzeug sieben Waren Erde in den Beutel statt einer.
-- Beide Proben sichern unter eigener Kennung (`graben-probe`, `graben-probe-lager`, am Berg `abbauberg-lager`) und berühren den Werkort des Passes nicht. Stände der früheren Proben am Hang (`graben-probe-welt`, `abbauberg-probe`) bleiben unverändert auf dem Gerät liegen, werden aber nicht mehr geöffnet; „Neu anfangen“ am Berg löscht auch die Konten des früheren Stands. Gesichert wird beim Loslassen, beim Graben jede Sekunde und beim Verlassen. Wer mitten im Graben neu lädt, verliert höchstens die letzte Sekunde, Boden und Beutel zusammen.
+- Gegraben wird an zwei Stellen auf den echten Lagern aus `vorkommen.ts` (`DEPOSITS` in `packages/worlds/mutschelbach/src/grabgebiete.ts`): `kalk-lehm` am Ostrand der Stadt (4 × 4 Kacheln mit dem ganzen Kalk- und dem ganzen Lehmlager) und `erz` auf der Kuppe dahinter (2 Kacheln, Bohnerz). Dazwischen sind es rund 250 m über freie Wiesen; ein Weg hin genügt, der Beutel fasst das Erz für zwei Eisen. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
+- Man beginnt zwischen einem Wäldchen und Felsbrocken, die auf dem Kalk liegen; das Bohnerz zeigen rostrote Brocken. Das Gestein kommt ganz aus `HOME_STRATA`. Nur unter den Brocken und an den Lehmstellen der Fahne reicht das Lager bis 10 statt 40 cm unter das Gras (`outcrop`): Sonst brächte das erste Werkzeug sieben Waren Erde in den Beutel statt einer.
+- Die Proben sichern unter eigener Kennung (`graben-probe`, `graben-probe-lager`, am Berg `abbauberg-probe`) und berühren den Werkort des Passes nicht.
+- **Frühere Stände am Hang** (`graben-probe-welt`, 28.12.2026) lassen sich unverändert weiterspielen: Wer einen hat, wird beim ersten Mal gefragt und kann danach im Weltmenü wechseln. Dort gilt weiter die alte Kachel (1, −9) mit erfundenem Kalk und erfundener Erzader (`SLOPE` in `grabgebiete.ts`, nicht ändern); auch die Probe an den gemeinsamen Bergen nutzt sie noch für Werkbank und Holz. Welches Gebiet gilt, folgt aus dem Stand (`areaOf`).
+- Gesichert wird beim Loslassen, beim Graben jede Sekunde und beim Verlassen. Wer mitten im Graben neu lädt, verliert höchstens die letzte Sekunde, Boden und Beutel zusammen.
 
 ## Noch offen
 

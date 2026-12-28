@@ -6,12 +6,14 @@ import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TerrainSource, withTerrain } from '../src/abbau';
 import { treePlace } from '../src/forst';
-import { BOULDERS, DIG_START, digPlace, freshDigSite, treesOf } from '../src/graben';
+import { digPlace, freshDigSite, treesOf } from '../src/graben';
+import { DEPOSITS } from '../src/grabgebiete';
 import { digSolids } from '../src/grabenFest';
 import { ABSCHNITT, weltAbschnitte } from '../src/physik';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
+const { start: DIG_START, boulders: BOULDERS } = DEPOSITS;
 const DT = 1 / 60;
 
 let work: DigWork;

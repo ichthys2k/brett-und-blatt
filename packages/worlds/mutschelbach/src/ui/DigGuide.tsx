@@ -2,7 +2,8 @@
 import { Icon } from '@brett-und-blatt/ui';
 import { GUIDE_LINES, GUIDE_SPEAKER, guideStep, type Spot } from '@brett-und-blatt/graben';
 import { useEffect, useRef, useState } from 'react';
-import { DIG_START, digSiteAt, guideSite, guideTarget, siteDistance, type DigBinding, type DigSiteId } from '../graben';
+import { guideTarget, type DigBinding } from '../graben';
+import { DEPOSITS, areaOf, digSiteAt, guideSite, siteDistance } from '../grabgebiete';
 import type { Marke } from '../karte/ansicht';
 
 /** So lange steht ein Satz da; das Ziel oben bleibt. */
@@ -29,10 +30,11 @@ export interface DigGuide {
 export function useDigGuide(graben: DigBinding | undefined, here: boolean, feet: Spot | null, say: (line: string) => void): DigGuide {
   // Wo es keinen Einstieg gibt (ohne `guide`), schweigt Mats.
   const step = graben?.guide ? guideStep(graben.bag, graben.gear, graben.work.stations, graben.work.now) : null;
-  const site = feet && digSiteAt(feet.x, feet.z);
+  const area = graben ? areaOf(graben.work) : DEPOSITS;
+  const site = feet && digSiteAt(area, feet.x, feet.z);
   /** Beim Bohnerz gilt ein anderer Satz als auf dem Weg dorthin. */
-  const key = step === 'iron:bog-iron' && site !== 'erz' ? 'iron:way' : step;
-  const last = useRef<DigSiteId>('kalk-lehm');
+  const key = step === 'iron:bog-iron' && site !== area.oreSite ? 'iron:way' : step;
+  const last = useRef<string | null>(null);
   if (site) last.current = site;
   const said = useRef(new Set<string>());
   /** Der Handgriff von eben; ein doppelt laufender Effekt (Strict Mode) sagt ihn trotzdem. */
@@ -71,11 +73,11 @@ export function useDigGuide(graben: DigBinding | undefined, here: boolean, feet:
     };
   }, [key, work, here]);
 
-  const goal = step === null ? null : guideSite(step);
+  const goal = step === null ? null : guideSite(area, step);
   const outside = !here && goal !== null && step !== 'done' && said.current.size > 0 && feet !== null;
   /** Unterwegs zum anderen Gebiet, weil der nächste Handgriff dort ist. */
-  const travels = outside && goal !== last.current && siteDistance(goal, feet.x, feet.z) < WAY_M;
-  const away = outside && goal === last.current && siteDistance(goal, feet.x, feet.z) < AWAY_M;
+  const travels = outside && goal !== (last.current ?? goal) && siteDistance(area, goal, feet.x, feet.z) < WAY_M;
+  const away = outside && goal === (last.current ?? goal) && siteDistance(area, goal, feet.x, feet.z) < AWAY_M;
   useEffect(() => {
     if (!away) return undefined;
     const timer = window.setTimeout(() => {
@@ -89,9 +91,9 @@ export function useDigGuide(graben: DigBinding | undefined, here: boolean, feet:
   const bag = graben?.bag;
   useEffect(() => {
     const { graben: now, feet: at } = latest.current;
-    const target = (here || travels || away) && now && step ? (guideTarget(step, now.work, at ?? DIG_START) ?? (away ? DIG_START : null)) : null;
+    const target = (here || travels || away) && now && step ? (guideTarget(step, now.work, at ?? area.start) ?? (away ? area.start : null)) : null;
     setMark((old) => (old?.x === target?.x && old?.z === target?.z ? old : target && { x: target.x, z: target.z, name: GUIDE_SPEAKER }));
-  }, [away, travels, here, step, bag]);
+  }, [area, away, travels, here, step, bag]);
 
   return { line, mark, workshop: here && (step === 'axe:make' || step === 'bench:make' || step === 'oven:make') };
 }

@@ -6,7 +6,8 @@ import { CELL_M } from '@brett-und-blatt/gelaende';
 import { centreOf, type DigWork, type Spot } from '@brett-und-blatt/graben';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { treePlace } from './forst';
-import { BOULDERS, ORE_ROCKS, rockRevision, treesOf, type Boulder } from './graben';
+import { treesOf } from './graben';
+import { areaOf, rockRevision, type Boulder } from './grabgebiete';
 
 type Cuboid = Extract<WorldStaticColliderSpec, { kind: 'cuboid' }>;
 
@@ -34,8 +35,9 @@ function* solidsOf(work: DigWork): Generator<Solid> {
     yield { id: `baum-${tree.i},${tree.j}`, x, z, half: r * 0.1, height: r * 1.5 };
   }
   // Wo gegraben ist, sind die Brocken weg.
-  for (const r of BOULDERS) if (work.surface(r.i, r.j) === null) yield rock('fels', r);
-  for (const r of ORE_ROCKS) if (work.surface(r.i, r.j) === null) yield rock('erz', r);
+  const { boulders, oreRocks } = areaOf(work);
+  for (const r of boulders) if (work.surface(r.i, r.j) === null) yield rock('fels', r);
+  for (const r of oreRocks) if (work.surface(r.i, r.j) === null) yield rock('erz', r);
   for (const s of work.stations) yield { id: `${s.kind}-${s.i},${s.j}`, ...centreOf(s), half: s.kind === 'oven' ? 0.85 : 0.65, height: s.kind === 'oven' ? 1.3 : 1.05 };
 }
 
