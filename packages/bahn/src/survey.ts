@@ -8,7 +8,7 @@
  * keine Böschung; unter einer Brücke kein Planum, wohl aber die Böschung eines anschließenden Damms oder Einschnitts.
  */
 import { CELL_M, HEIGHT_MAX, HEIGHT_MIN, MATERIALS, UNITS_PER_WARE, diagonalStep, heightAt, materialOf, type Cm, type HeightField } from '@brett-und-blatt/gelaende';
-import { alignment, type Alignment, type GeometryIssue, type Leg, type Sample } from './geometry';
+import { SAMPLE_CM, alignment, type Alignment, type GeometryIssue, type Leg, type Sample } from './geometry';
 import { FILL_MATERIAL, HALF_WIDTH, MAX_BRIDGE, MAX_EARTH, ROCK_STEP, TRACK_RULES, type Price } from './rules';
 import type { Track } from './track';
 
@@ -115,10 +115,10 @@ export function surveyTrack(track: Track, site: Site): Survey {
   const groundAt = (s: Sample): Cm => Math.round(heightAt(site.field, s.x / 100, s.z / 100) * 100) + 0;
   const ground = samples.map(groundAt);
   const slopeAt = cutSteps(site);
-  const points = stamp(samples, legs, slopeAt);
-  levelCuts(points, slopeAt);
   /** Abschnitt, der an einem Stützpunkt gilt: Am Ende einer Brücke schon der folgende, sonst fehlte dort der Boden. */
   const legAt = effectiveLegs(samples, legs);
+  const points = stamp(samples, legs, legAt, slopeAt);
+  levelCuts(points, slopeAt);
 
   /** Höhe, die der Punkt bekäme; `core` = Planum unter dem Gleis. */
   const plan = (p: Point): { to: Cm; g: Cm; core: boolean; near: Sample } => {
@@ -203,7 +203,7 @@ export function surveyTrack(track: Track, site: Site): Survey {
         const limit = (step: Cm): Cm => (di && dj ? diagonalStep(step) : step);
         // Geschüttetes darf nicht über dem Nachbarn stehen, ein Anschnitt nicht unter einem, den derselbe Bau verändert.
         const over = t.cm > g ? t.cm - other > limit(fillStep) : false;
-        const under = t.cm < g && changed.has(key(i, j)) && other - t.cm > limit(slopeAt(i, j) + SLACK);
+        const under = t.cm < g && (changed.has(key(i, j)) || held(i, j) !== wall) && other - t.cm > limit(slopeAt(i, j) + SLACK);
         if (!over && !under) continue;
         if (wall !== held(i, j)) {
           // Eine Kante zählt einmal: aus Sicht der Mauer, oder von außen, wenn die Mauerseite unverändert blieb.
@@ -223,7 +223,11 @@ export function surveyTrack(track: Track, site: Site): Survey {
     if (legs[legAt[k]!]!.build !== 'bridge') return;
     // Gemessen am fertigen Gelände: Ein Damm nebenan darf die Brücke nicht zuschütten.
     const over = s.y - Math.round(heightAt(built, s.x / 100, s.z / 100) * 100);
-    if (over < -20) issues.worst('bridge-low', s.leg, -over);
+    // An den Enden liegt das Planum noch eben, während das Gleis auf der Brücke schon steigt oder fällt.
+    const leg = legs[legAt[k]!]!;
+    const atEnd = s.s - leg.from <= 2 * SAMPLE_CM || leg.to - s.s <= 2 * SAMPLE_CM;
+    const slack = 20 + (atEnd && leg.length > 0 ? Math.ceil((Math.abs(leg.rise) * HALF_WIDTH) / leg.length) : 0);
+    if (over < -slack) issues.worst('bridge-low', s.leg, -over);
   });
   for (let k = 1; k < samples.length; k++) {
     const a = samples[k - 1]!;
@@ -296,11 +300,11 @@ function cutSteps(site: Site): (i: number, j: number) => Cm {
 }
 
 /** Trägt um jeden Stützpunkt die Kegel der Böschungen ein und merkt je Rasterpunkt den nächsten Teil der Strecke. */
-function stamp(samples: readonly Sample[], legs: readonly Leg[], cutStep: (i: number, j: number) => Cm): Map<number, Point> {
+function stamp(samples: readonly Sample[], legs: readonly Leg[], legAt: readonly number[], cutStep: (i: number, j: number) => Cm): Map<number, Point> {
   const points = new Map<number, Point>();
   const fillStep = materialOf(FILL_MATERIAL).looseStep - SLACK;
   samples.forEach((s, k) => {
-    const earth = legs[s.leg]!.build === 'earth';
+    const earth = legs[legAt[k]!]!.build === 'earth';
     // Auch Mauer und Brücke zählen weit: Sie entscheiden, welcher Teil der Strecke einem Punkt am nächsten liegt.
     for (let j = Math.ceil((s.z - REACH) / CELL_CM); j <= Math.floor((s.z + REACH) / CELL_CM); j++) {
       for (let i = Math.ceil((s.x - REACH) / CELL_CM); i <= Math.floor((s.x + REACH) / CELL_CM); i++) {
@@ -323,8 +327,10 @@ function stamp(samples: readonly Sample[], legs: readonly Leg[], cutStep: (i: nu
     if (p.d2 > HALF_WIDTH * HALF_WIDTH) continue;
     const a = samples[p.near]!;
     p.y = a.y;
-    for (const b of [samples[p.near - 1], samples[p.near + 1]]) {
-      if (!b) continue;
+    for (const k of [p.near - 1, p.near + 1]) {
+      const b = samples[k];
+      // Zur Brücke hin bleibt das Planum eben: Dort beginnt das Widerlager.
+      if (!b || legs[legAt[k]!]!.build === 'bridge') continue;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const l2 = dx * dx + dz * dz;

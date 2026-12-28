@@ -165,6 +165,18 @@ describe('Nahtstellen und Kehren', () => {
     expect(s.issues.filter((i) => i.kind === 'slide')).toEqual([]);
   });
 
+  it('meldet an einem gewöhnlichen Brückenende nichts, auch in Steigung', () => {
+    expect(kinds(track([p(0, 1, 1600, { build: 'bridge' }), p(50, 1, 1600), p(100, 1, 1600)]))).toEqual([]);
+    expect(kinds(track([p(0, 0, 2000), p(40, 0, 2000, { build: 'bridge' }), p(80, 0, 1520)], 'path'))).toEqual([]);
+  });
+
+  it('rechnet die Stirnmauer auch im Einschnitt', () => {
+    // 6 m tiefer Einschnitt, 2 × 50 m Mauer = 600 m², dazu die Stirn, soweit die Erde sie nicht selbst hält.
+    const s = surveyTrack(track([p(0, 0, 400), p(50, 0, 400, { build: 'wall' }), p(100, 0, 400)]), flat);
+    expect(s.issues).toEqual([]);
+    expect(s.wallArea).toBeGreaterThan(605);
+  });
+
   it('zählt als Förderweg nur, was vom Einschnitt in den Damm fährt, egal aus welcher Richtung', () => {
     const hill: Site = { field: field((i) => (i < 20 ? 1400 : 1000)) };
     expect(surveyTrack(track([p(0, 0), p(1000, 0)]), hill).earth.haul).toBeLessThan(1000);
