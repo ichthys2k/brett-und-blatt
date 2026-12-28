@@ -14,7 +14,7 @@ export const WARENFARBE: readonly string[] = [
   '#fffdf4', '#f7e58a', '#b5452f', '#c99a5b', '#7fae5a', '#e58fb0', '#8d6fc0', '#f0a93b',
 ];
 
-class Koerper {
+export class Koerper {
   private readonly p: number[] = [];
   private readonly f: number[] = [];
   private readonly farbe = new Color();
@@ -486,7 +486,13 @@ function quelle(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       if (stufe < 2) for (let i = 0; i < (nah ? 5 : 2); i++) k.quader(-0.35, 0.08 + (i > 2 ? 0.16 : 0), 0.3 + (i % 3) * 0.2 + (i > 2 ? 0.1 : 0), 0.9, 0.15, 0.17, WARENFARBE[2]!);
       return;
     case 'pasture':
-      boden('#7fb25c');
+    case 'hill-pasture':
+      boden(key === 'pasture' ? '#7fb25c' : '#9db98a');
+      // Die Albweide erkennt man an der Herde mehr und am Felsen.
+      if (key === 'hill-pasture' && stufe < 2) {
+        k.rund(-0.55, 0.08, 0.5, 0.34, 0.12, 0.9, nah ? 7 : 4, '#c9c5b8');
+        k.quader(-0.05, 0.24, 0.05, 0.44, 0.28, 0.28, WARENFARBE[5]!);
+      }
       for (const [x, z] of [[-0.45, -0.3], [0.4, 0.35], [0.35, -0.5]] as const) {
         k.quader(x, 0.24, z, 0.44, 0.28, 0.28, WARENFARBE[5]!);
         if (!nah) continue;

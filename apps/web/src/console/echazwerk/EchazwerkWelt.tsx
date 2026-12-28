@@ -7,10 +7,13 @@ import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { FabrikInWelt } from './FabrikInWelt';
-import { ZU_FUSS } from './flaeche';
+import { Gueterbahn } from './Gueterbahn';
+import { bahnhofKoerper } from './bahnform';
+import { FLAECHE, ZU_FUSS } from './flaeche';
 import { koerperVon } from './koerper';
 import { gemerkterPlatz } from './platzMerker';
 import { holeWerk } from './werk';
+import { PFULLINGEN } from './zug';
 import './echazwerk.css';
 
 export function EchazwerkWelt() {
@@ -18,7 +21,7 @@ export function EchazwerkWelt() {
   const fabrik = useMemo(() => holeWerk(gemerkterPlatz()), []);
   // Zu Fuß baut niemand; der Bau kommt also einmal, sobald der Arbeitsfaden ihn hat.
   const { bau } = useSyncExternalStore(fabrik.abonniere, () => fabrik.stand);
-  const werk = useMemo(() => ({ start: ZU_FUSS, inhalt: <FabrikInWelt werk={fabrik} onNah={setNah} />, ...(bau ? { blocker: koerperVon(bau) } : {}) }), [fabrik, bau]);
+  const werk = useMemo(() => ({ start: ZU_FUSS, inhalt: <><FabrikInWelt werk={fabrik} onNah={setNah} /><Gueterbahn werk={fabrik} hier={PFULLINGEN} schau /></>, blocker: [...(bau ? koerperVon(bau) : []), ...bahnhofKoerper(FLAECHE.x0, FLAECHE.z0)] }), [fabrik, bau]);
   return (
     <>
       <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} />

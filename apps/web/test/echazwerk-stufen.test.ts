@@ -1,18 +1,20 @@
-import { BUILDING, TICKS_PER_MINUTE, WARE, defaultRecipe, laneValue, catchUp, checkEdit, createFactory, siteFingerprint, type BuildingKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, TICKS_PER_MINUTE, WARE, defaultRecipe, factoryFingerprint, siteImage, laneValue, catchUp, checkEdit, createFactory, siteFingerprint, siteOf, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
 import stufe1 from './fixtures/echazwerk-stufe1.json';
 // Gesichert von der Fassung vor Stufe 4 (drei Stufen, alle geschafft).
 import stufe3 from './fixtures/echazwerk-stufe3.json';
 // Gesichert von der Fassung vor Stufe 5 (vier Stufen, alle geschafft, alle Siegel).
 import stufe4alt from './fixtures/echazwerk-stufe4.json';
+// Gesichert von der Fassung vor Stufe 7 (sechs Stufen, alle geschafft, Katalog 3).
+import stufe6alt from './fixtures/echazwerk-stufe6.json';
 // Gesichert von der Fassung vor Stufe 6 (fünf Stufen, alle geschafft).
 import stufe5alt from './fixtures/echazwerk-stufe5.json';
 import { MAX_TEILE, helferAus, kopiere, planPreis, teileVon, type Bauplan } from '../src/console/echazwerk/bauplan';
 import { auftrag } from '../src/console/echazwerk/auftrag';
 import { Bauer } from '../src/console/echazwerk/bauer';
 import { Ort, neueFabrik } from '../src/console/echazwerk/ort';
-import { ESEL_LAST, HAEUSER, START_BRETTER, STAPEL_MAX, Stufe, ZUENFTE, bauten, fertigeHaeuser, verbindungen } from '../src/console/echazwerk/stufe';
-import { BOCK, KANAL, SPEC, aenderungFuer, bauplatz, bretterZahl, stufenSpec } from '../src/console/echazwerk/zug';
+import { FAHRT_TAKTE, ZUG_LADUNG, ESEL_LAST, HAEUSER, START_BRETTER, STAPEL_MAX, Stufe, ZUENFTE, bauten, fertigeHaeuser, verbindungen } from '../src/console/echazwerk/stufe';
+import { BAHNSTUFE, BOCK, ENINGEN, KANAL, PFULLINGEN, SPEC, aenderungFuer, bauplatz, bretterZahl, stufenSpec } from '../src/console/echazwerk/zug';
 
 const B = SPEC.width;
 const feld = (x: number, y: number): number => y * B + x;
@@ -21,7 +23,8 @@ type P = [number, number];
 /** Arbeitsfaden und Hand im Kleinen, mit den Regeln der jeweiligen Stufe. */
 const spiel = (ort: Ort = new Ort(neueFabrik('stufe')), stufe: Stufe = new Stufe()) => {
   const s = { ort, stufe, satz: '', gruende: [] as string[], geschafft: 0 };
-  const spec = () => stufenSpec(s.stufe.epoche);
+  const spec = () => stufenSpec(s.stufe.epoche, s.ort.site.id);
+  const tal = () => siteOf(s.ort.factory, PFULLINGEN)!;
   const plot = () => bauplatz(s.ort.bau(), spec(), s.ort.bretter);
   const neu = (): void => bauer.setzePlot(plot());
   const bauer: Bauer = new Bauer(
@@ -41,10 +44,10 @@ const spiel = (ort: Ort = new Ort(neueFabrik('stufe')), stufe: Stufe = new Stufe
     for (let i = 0; i < sekunden * 2; i++) {
       for (let t = 0; t < 10; t++) {
         s.ort.rechne(s.ort.site.tick + 1, Infinity);
-        s.stufe.eselSchritt(s.ort.site);
+        s.stufe.eselSchritt(tal());
       }
       s.ort.helfe();
-      if (s.stufe.zaehle(s.ort.site)) s.geschafft++;
+      if (s.stufe.zaehle(tal())) s.geschafft++;
     }
   };
   const haus = (key: BuildingKey, x: number, y: number): void => {
@@ -61,11 +64,19 @@ const spiel = (ort: Ort = new Ort(neueFabrik('stufe')), stufe: Stufe = new Stufe
     bauer.tippe(feld(...nach));
   };
   const weiter = (): void => {
-    expect(s.stufe.weiter(s.ort.site)).toBe(true);
-    s.ort.setzeSpec(spec());
+    expect(s.stufe.weiter(tal())).toBe(true);
+    const nummer = s.stufe.epoche;
+    s.ort.setzeSpec((id) => stufenSpec(nummer, id));
+    if (nummer >= BAHNSTUFE) s.ort.eroeffne(stufenSpec(nummer, ENINGEN), START_BRETTER);
   };
-  const jetzt = () => auftrag(s.stufe.stand(s.ort.site), s.ort.bau().gebaeude);
-  return { s, bauer, plot, warte, haus, bahn, weiter, jetzt };
+  const jetzt = () => auftrag(s.stufe.stand(s.ort.site, s.ort.factory.sites), s.ort.bau().gebaeude);
+  /** Wie der Knopf „Nach Eningen“. */
+  const reise = (ort: number): void => {
+    s.stufe.reise(s.ort.site, ort);
+    s.ort.wechsle(ort);
+    neu();
+  };
+  return { s, bauer, plot, warte, haus, bahn, weiter, jetzt, reise, tal };
 };
 type Spiel = ReturnType<typeof spiel>;
 
@@ -988,5 +999,157 @@ describe('Echazwerk: alte Stände mit geschaffter Stufe 5', () => {
     expect(g.s.gruende).toEqual([]);
     g.warte(1200);
     expect(stufe.geschafft).toBe(true);
+  });
+});
+
+// Stufe 7: Wolle aus Eningen, gewebt wird in Pfullingen, links von allem, was schon steht.
+const albHof = (g: Spiel): void => {
+  g.reise(ENINGEN);
+  g.haus('hill-pasture', 40, 20);
+  g.haus('hill-pasture', 40, 28);
+  g.haus('yard', 50, 23);
+  g.bahn([41, 20], [50, 23]);
+  g.bahn([41, 28], [50, 25]);
+};
+const sende = (g: Spiel): void => void expect(g.s.ort.gueter(PFULLINGEN, WARE.wool, ZUG_LADUNG, FAHRT_TAKTE)).toBe(true);
+const weberei = (g: Spiel): void => {
+  g.reise(PFULLINGEN);
+  const { s } = g;
+  for (let i = 0; i < 40; i++) s.stufe.saege(s.ort.site);
+  const hof = (x: number, y: number, ware: number): void => expect(s.ort.baue({ art: 'haus', type: BUILDING.yard, feld: feld(x, y), ware })).toBeNull();
+  hof(2, 62, WARE.wool);
+  for (let i = 0; i < 5; i++) g.haus('spinning-room', 10, 56 + i * 3);
+  hof(18, 62, WARE.yarn);
+  for (let i = 0; i < 4; i++) g.haus('loom', 26, 58 + i * 3);
+  g.haus('target', 33, 62);
+  for (const [von, nach] of [
+    [[4, 62], [10, 56]], [[4, 63], [10, 59]], [[4, 64], [10, 62]], [[3, 64], [10, 65]], [[2, 64], [10, 68]],
+    [[11, 56], [18, 62]], [[11, 59], [18, 63]], [[11, 62], [18, 64]], [[11, 65], [19, 64]], [[11, 68], [20, 64]],
+    [[20, 62], [26, 58]], [[20, 63], [26, 61]], [[20, 64], [26, 64]], [[19, 64], [26, 67]],
+    [[27, 58], [33, 62]], [[27, 61], [33, 63]], [[27, 64], [34, 63]], [[27, 67], [34, 63]],
+  ] as [P, P][]) g.bahn(von, nach);
+};
+
+const alt6 = (): Spiel => {
+  const ort = Ort.laden(stufe6alt.stand, stufenSpec(Stufe.epocheIn(stufe6alt.stand.stufe)), stufenSpec(6, ENINGEN));
+  if (!(ort instanceof Ort)) throw new Error(ort);
+  return spiel(ort, Stufe.laden(stufe6alt.stand.stufe, ort.site));
+};
+
+describe('Echazwerk: Stufe 7', () => {
+  it('lädt einen Stand mit geschaffter Stufe 6 unverändert und führt ihn bis zum Ziel der Fabrikstadt', () => {
+    const g = alt6();
+    expect(stufe6alt.stand.kopf).toContain('"catalog":3');
+    expect(g.s.stufe.stand(g.s.ort.site)).toMatchObject({ epoche: 6, geschafft: true, ort: PFULLINGEN });
+    const haeuser = g.s.ort.site.buildings.size;
+    const bretter = g.s.ort.bretter;
+    g.weiter();
+    expect(g.s.ort.site.buildings.size).toBe(haeuser);
+    expect(g.s.ort.bretter).toBe(bretter);
+    expect(siteOf(g.s.ort.factory, ENINGEN)!.tick).toBe(g.s.ort.site.tick);
+    expect(siteOf(g.s.ort.factory, ENINGEN)!.stock[WARE.board]).toBe(START_BRETTER);
+    expect(g.jetzt()).toMatchObject({ nummer: 1 });
+    albHof(g);
+    expect(g.s.gruende).toEqual([]);
+    expect(g.jetzt().text).toMatch(/Güterbahn/);
+    sende(g);
+    weberei(g);
+    expect(g.s.gruende).toEqual([]);
+    g.warte(700);
+    const stand = g.s.stufe.stand(g.s.ort.site, g.s.ort.factory.sites);
+    expect(stand.stadt!.fracht).toBeGreaterThanOrEqual(300);
+    expect(stand.raten[0]).toBeGreaterThanOrEqual(24);
+    expect(g.s.stufe.geschafft).toBe(true);
+    expect(g.s.ort.factory.sites.reduce((n, s) => n + s.machines, 0)).toBeLessThanOrEqual(400);
+  });
+
+  it('gilt nicht ohne Güterbahn, und die Ladung zählt erst bei der Ankunft', () => {
+    const g = alt6();
+    g.weiter();
+    albHof(g);
+    g.warte(120);
+    sende(g);
+    g.warte(30);
+    const fracht = (): number => g.s.stufe.stand(g.s.ort.site, g.s.ort.factory.sites).stadt!.fracht;
+    expect(fracht()).toBe(0);
+    g.warte(30);
+    expect(fracht()).toBe(ZUG_LADUNG);
+    expect(g.s.stufe.geschafft).toBe(false);
+    expect(siteOf(g.s.ort.factory, PFULLINGEN)!.stock[WARE.wool]).toBe(ZUG_LADUNG);
+  });
+
+  it('speichert beide Orte, den Zug unterwegs und die Fracht und rechnet gleich weiter', () => {
+    const g = alt6();
+    g.weiter();
+    albHof(g);
+    sende(g);
+    g.warte(150);
+    const text = g.s.stufe.sichern(g.s.ort.restVon(PFULLINGEN), g.s.ort.restVon(ENINGEN));
+    const geladen = Ort.laden(JSON.parse(JSON.stringify(g.s.ort.sichern())), stufenSpec(7), stufenSpec(7, ENINGEN));
+    if (!(geladen instanceof Ort)) throw new Error(geladen);
+    expect(factoryFingerprint(geladen.factory)).toBe(factoryFingerprint(g.s.ort.factory));
+    const stufe = Stufe.laden(text, siteOf(geladen.factory, PFULLINGEN)!);
+    expect(stufe.ort).toBe(ENINGEN);
+    geladen.wechsle(stufe.ort);
+    expect(stufe.stand(geladen.site, geladen.factory.sites)).toEqual(g.s.stufe.stand(g.s.ort.site, g.s.ort.factory.sites));
+    // Abwesenheit mit zwei Orten: dasselbe wie genau gerechnet.
+    geladen.nachholen(20 * TICKS_PER_MINUTE);
+    g.s.ort.rechne(g.s.ort.site.tick + 20 * TICKS_PER_MINUTE, Infinity);
+    // Einzige erlaubte Abweichung: Nachholen schiebt die Zeitstempel eines wartenden Zugs mit, seine Fahrzeit bleibt.
+    const bild = (ort: Ort) => ort.factory.sites.map((site) => {
+      const image = siteImage(site);
+      return { ...image, waiting: image.waiting.map(({ depart, arrive, ...zug }) => ({ ...zug, fahrt: arrive - depart })) };
+    });
+    expect(bild(geladen)).toEqual(bild(g.s.ort));
+  });
+
+  it('hält in Eningen fern, was einen Fluss braucht, und die Albweide aus Pfullingen', () => {
+    const g = alt6();
+    g.weiter();
+    g.reise(ENINGEN);
+    expect(bauten(7, ENINGEN)).toContain(BUILDING['hill-pasture']);
+    for (const key of ['well', 'water-wheel', 'shaft', 'pasture'] as const) {
+      expect(bauten(7, ENINGEN)).not.toContain(BUILDING[key]);
+      expect(g.s.ort.baue({ art: 'haus', type: BUILDING[key], feld: feld(30, 30), ware: -1 })).toMatch(/kein Fluss/);
+    }
+    g.haus('hill-pasture', 40, 20);
+    const plan = kopiere(g.plot(), feld(40, 20), feld(41, 21));
+    if (!('plan' in plan)) throw new Error(plan.grund);
+    g.reise(PFULLINGEN);
+    expect(bauten(7)).not.toContain(BUILDING['hill-pasture']);
+    expect(g.s.ort.baue({ art: 'bauplan', plan: plan.plan, x: 2, y: 2 })).toMatch(/nur in Eningen/);
+    expect(g.s.ort.baue({ art: 'haus', type: BUILDING['hill-pasture'], feld: feld(2, 2), ware: -1 })).toMatch(/nur in Eningen/);
+  });
+
+  it('trennt Zurücknehmen, Bretter und Getragenes je Werkort', () => {
+    const g = alt6();
+    g.weiter();
+    const bretter = g.s.ort.bretter;
+    g.reise(ENINGEN);
+    g.haus('spinning-room', 40, 20);
+    expect(g.s.ort.bretter).toBe(START_BRETTER - 10);
+    g.reise(PFULLINGEN);
+    expect(g.s.ort.bretter).toBe(bretter);
+    expect(g.s.ort.nimmZurueck()).toMatch(/nichts zurückzunehmen/);
+    g.reise(ENINGEN);
+    expect(g.s.ort.nimmZurueck()).toBeNull();
+    expect(g.s.ort.site.buildings.size).toBe(0);
+  });
+
+  it('stellt die Güterbahn um und ab, ohne Waren zu verlieren', () => {
+    const g = alt6();
+    g.weiter();
+    albHof(g);
+    g.warte(120);
+    const wolle = (): number => g.s.ort.factory.sites.reduce((n, s) => n + s.stock[WARE.wool]! + [...s.inbox, ...s.waiting].reduce((m, t) => m + (t.kind === 'cargo' && t.ware === WARE.wool ? t.load : 0), 0), 0);
+    g.s.ort.baue({ art: 'abreissen', felder: [feld(40, 20), feld(40, 28)] });
+    g.warte(30);
+    const da = wolle();
+    sende(g);
+    g.warte(5);
+    expect(g.s.ort.gueter(PFULLINGEN, -1, ZUG_LADUNG, FAHRT_TAKTE)).toBe(true);
+    g.warte(130);
+    expect(wolle()).toBe(da);
+    expect(g.s.ort.site.routes.size).toBe(0);
   });
 });
