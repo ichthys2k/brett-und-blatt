@@ -147,6 +147,8 @@ import { tierRaum } from '../tiere';
 import { bootsRunde, type Fahrt } from '../boot';
 import { rathausDeckeCollider } from '../rathaus';
 import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, type GastForm } from '../gasthof';
+import { AUFBAUBUCH } from '../aufbaubuch';
+import { useAufbaubuch } from './useAufbaubuch';
 import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
 import { type BootLage } from './Rundgang';
 import { Tiere } from './Tiere';
@@ -1068,6 +1070,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [faehrt, setFaehrt] = useState(false);
   const [fest, setFest] = useState(false);
   const [buchOffen, setBuchOffen] = useState(false);
+  const [sammelOffen, setSammelOffen] = useState(false);
   // --- Feldflur: die eigene Parzelle ist in Etappe 1 die erste freie am Tor. ---
   const [feldAn, setFeldAn] = useState<FeldNah>(null);
   const fahrtEnde = useCallback((angelegt: boolean) => {
@@ -1730,7 +1733,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const imSpiel =
     schlitten.stand.aktiv || schlitten.ergebnis !== null || golfSpielt || golfFertig !== null || golfKarteOffen || laufStand.lauf.phase === 'running' || ergebnis !== null || turmLaeuft || seeLaeuft || gemeinsam?.status === 'spiel' || acker.partie !== null;
   useEffect(() => onMinispiel?.(imSpiel), [imSpiel, onMinispiel]);
-  const fensterOffen = werkzeugeOffen || buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
+  const fensterOffen = werkzeugeOffen || sammelOffen || buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
   // Ohne offenes Fenster keine Leiste mit Menü-Tasten („A Auswählen“): In der Welt springt A, und die Leiste verdeckte Knöpfe
   // wie „Am nächsten Halt absteigen“. Die Welt nennt ihre Tasten selbst.
   usePromptItems(fensterOffen || overlayOpen ? null : KEINE_HINWEISE);
@@ -2183,17 +2186,24 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     [push],
   );
+  // Vor der ersten Meldung der Bühne steht in `figuren` nur ein Platzhalter.
+  const figurenStart = useRef(figuren);
+  const zuFuss = figuren !== figurenStart.current && !flug && !faehrt && !drache.stand?.luft;
+  const sammeln = useAufbaubuch({ welt, an: Boolean(graben), hier: zuFuss ? (figuren?.eigen ?? null) : null, melde: (text) => push(text, 'success') });
+  const { taten: sammleTaten } = sammeln;
   const gegraben = useCallback(
     (deeds: Deed[]) => {
       grabenRef.current?.onDeeds(deeds);
       meldeTaten(deeds);
+      sammleTaten(deeds);
     },
-    [meldeTaten],
+    [meldeTaten, sammleTaten],
   );
   const baueWerkzeug = (id: string) => {
     const deed = graben?.onCraft(id);
     if (!deed) return;
     meldeTaten([deed]);
+    sammleTaten([deed]);
     setWerkzeugeOffen(false);
   };
   const { pin } = feed;
@@ -2273,6 +2283,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
         { id: 'karte', label: 'Karte', hint: 'Mit Schnellreise; Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
         { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
+        ...(graben ? [{ id: 'sammelbuch', label: `Sammelbuch (${sammeln.zahl} von ${AUFBAUBUCH.length})`, hint: 'Gesteine, Pflanzen, Orte und Versuche', onSelect: () => setSammelOffen(true), attrs: { 'data-action': 'sammelbuch' } }] : []),
         namenItem,
         { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
         { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
@@ -2726,6 +2737,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         )}
         {werkzeugeOffen && graben && <WerkzeugFenster bag={graben.bag} gear={graben.gear} onCraft={baueWerkzeug} onDropWood={graben.onDropWood} onClose={() => setWerkzeugeOffen(false)} />}
         {buchOffen && <CollectionBook book={stempelBuch(gesammelt)} onClose={() => setBuchOffen(false)} />}
+        {sammelOffen && <CollectionBook book={sammeln.buch()} onClose={() => setSammelOffen(false)} />}
         {flugkarte && <Greifenkarte welt={welt} lage={kartenLage} hier={flugkarte} horste={horste} onClose={() => setFlugkarte(null)} onFlug={fliege} />}
         {golfKarteOffen && (
           <GolfKarte
