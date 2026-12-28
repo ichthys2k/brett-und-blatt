@@ -9,6 +9,8 @@ export interface TimetableEntry {
   capacity: number;
   /** Einfache Fahrt in Takten. */
   travel: number;
+  /** Rückfahrt, wenn sie anders lang ist. */
+  back?: number;
   /** Geschätzte Dauer eines Umlaufs samt Laden und Entladen. */
   round: number;
   /** `out` fährt hin, `unload` entlädt, `back` fährt zurück, `dock` lädt. */
@@ -40,14 +42,15 @@ export function wagonAt(entry: TimetableEntry, tick: number): WagonPosition {
   // Ein stehender Wagen bleibt stehen, bis der Kern wieder rechnet: Ob er voll wird, weiß nur der.
   if (phase === 'dock') return { phase, along: 0, loaded: false };
   if (phase === 'unload') return { phase, along: 1, loaded: true };
-  if (phase === 'back' && elapsed < travel) return { phase, along: 1 - elapsed / travel, loaded: false };
-  const round = Math.max(entry.round, 2 * travel);
-  const wait = round - 2 * travel;
-  const offset = phase === 'out' ? elapsed : elapsed - travel - wait;
+  const back = entry.back ?? travel;
+  if (phase === 'back' && elapsed < back) return { phase, along: 1 - elapsed / back, loaded: false };
+  const round = Math.max(entry.round, travel + back);
+  const wait = round - travel - back;
+  const offset = phase === 'out' ? elapsed : elapsed - back - wait;
   if (offset < 0) return { phase: 'dock', along: 0, loaded: false };
   const at = offset % round;
   if (at < travel) return { phase: 'out', along: at / travel, loaded: true };
-  if (at < 2 * travel) return { phase: 'back', along: 2 - at / travel, loaded: false };
+  if (at < travel + back) return { phase: 'back', along: 1 - (at - travel) / back, loaded: false };
   return { phase: 'dock', along: 0, loaded: false };
 }
 

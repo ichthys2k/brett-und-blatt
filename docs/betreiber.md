@@ -97,6 +97,7 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 | `push-hinweise` | Web-Push-Hinweise zu Turnier, Fernpartie und Schwarzem Brett (#242). Aus: auch mit VAPID-Schlüsseln werden keine solchen Abos angenommen, nichts verschickt und kein Schalter gezeigt; die Freundes-Mitteilung hat ihren eigenen Schalter. **In Produktion aus** |
 | `mitleitung` | Mitleitung in Schulklassen und geteilte Klassenausweise (#743); **in Produktion an** |
 | `stadtbau` | Gemeinsame Baustelle in Mutschelbach (#2116); **in Produktion an** |
+| `aufbau-gruppen` | Gruppenstand des Aufbauspiels (#2577): `POST /gruppen`, `POST /gruppen/<Kennung>`, Durable Object `WorkGroup`. Verlassen und Löschen gehen immer. Vor dem Einschalten: [`spiele/gruppenstand.md`](spiele/gruppenstand.md), [`datenschutz-aufbau-gruppen.md`](datenschutz-aufbau-gruppen.md) |
 | `grosser-preis-freitext` | „Der große Preis“: Die Leitung darf getippte Kinder-Antworten ohne Namen an die Wand freigeben (#2297). Aus: nur Leitung und das Kind selbst sehen den Text; Schätzzahlen gehen weiterhin |
 | `schulzuordnung` | Klasse einer Schule zuordnen, Schulsicht, Klassenliste für Schulgeräte (#740–#744); Lösen und Ablehnen gehen immer |
 | `briefkasten-pass` | Passbild, Dorfstand und Lob über den Backzeit-Briefkasten (#1575–#1578); **in Produktion an** |
@@ -139,7 +140,7 @@ Ein Schalter in `FREIGABEN` sperrt nur den Zugriff. Was die Funktion bis dahin g
 | `push-hinweise` | Push-Abos des Schwarzen Bretts; die Abos in Räumen und Turnieren liegen dort und verschwinden mit ihnen | Verzeichnis, Räume | mit Raum bzw. Turnier | am Gerät ausschalten |
 | `tafelrunde-rangliste-offen` | Name, Partien, Siege, Punkte | Verzeichnis | nach einem Jahr | Austreten in der App |
 | `schulzuordnung` | Schule bzw. Antrag der Klasse | Klasse und Schule | mit der Klasse | in der App lösen oder ablehnen (kein Werkzeug: beide Seiten müssen zusammenpassen) |
-| `welten-speichern`, `stadtbau` | Bauten der Kinder | Weltspeicher, Klasse, Baustelle | Weltspeicher nach 400 Tagen ohne Zugriff | in der App (**bewusst kein Werkzeug**) |
+| `welten-speichern`, `stadtbau`, `aufbau-gruppen` | Bauten der Kinder | Weltspeicher, Klasse, Baustelle, Gruppe | Weltspeicher und Gruppe nach 400 Tagen ohne Zugriff | in der App (**bewusst kein Werkzeug**) |
 | `bibliothek` | eingereichte Pakete | Bibliothek | nein | über `/betreiber/bibliothek` |
 
 Alle übrigen Schalter speichern beim Server nichts auf Dauer; Räume halten ihren Stand nur, solange sie bestehen.

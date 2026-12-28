@@ -185,6 +185,19 @@ Offen, jeweils mit dem einfachsten änderbaren Wert:
 - Brücke, Fähre und Steinwerkzeug stehen noch nicht im Baum (B3).
 - Kalkstein in Kapitel 1 ist Handabbau; der Kern kennt dafür nichts, er würde den Steinbruch auch früher bauen.
 
+## Linien und Halteplätze (Verkehr, T1)
+
+Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Nichts davon ist im Spiel zu sehen; Bedienung und Bild kommen mit T3 und T4. Echazwerk und Tüftelwerkstatt nutzen weiter die einfache Verbindung (ein Wagen, Bestand zu Bestand, nur voll) und rechnen wie zuvor.
+
+- **Linie** (`lines.ts`, `traffic.ts`): eine Verbindung mit weiteren Angaben, alle freiwillig. `vehicles` (1 bis 32), `backTicks` (Rückfahrt, etwa bergab), `partial` („was da ist“), `from` und `stop` (Lager, aus dem geladen und in das entladen wird), `vehicle` (nur fürs Bild).
+- **Durchsatz:** Fahrzeuge × Ladung ÷ Umlauf (`perMinute`). Damit die Wagen nicht im Pulk fahren, liegt zwischen zwei Abfahrten mindestens Umlauf ÷ Fahrzeuge. Jede Richtung dauert mindestens 800 Takte (40 s).
+- **Fahrzeuge** (`VEHICLE_LOADS`, Startwerte): Träger 5, Esel 10, Ochsenwagen 30, Kutsche 15, Loren 40, Kahn 80, Zug 100. `lineSpec` baut daraus und aus der Fahrzeit (`travelTicks` in `packages/bahn`) die Angaben.
+- **Umstellen:** `reroute` behält die Nummer. Was unterwegs ist, fährt zu Ende und zählt zur neuen Flotte; nach einer Verkleinerung bleiben die überzähligen Wagen zu Hause weg, bis die Zahl stimmt.
+- **Halteplätze** (`stops.ts`): Stapelplatz (100 Waren, 3 Felder weit, eine Ware je Sekunde), Lagerhaus (400, 5 Felder, zwei je Sekunde), Anleger (200, 3 Felder, zwei je Sekunde). Ihr Träger bringt Zutaten in Werkstätten in Reichweite und holt Fertiges ab, reihum. Bahnen holen zuerst. Ohne Sortierung füllt er das Lager mit einer Ware höchstens zur Hälfte.
+- **Abriss:** Ohne Start-Halt wartet die Linie, ohne Ziel-Halt entlädt sie in den Bestand. Halteplätze lassen sich nicht in ein gefaltetes Haus nehmen.
+- **Anzeige:** `lineState` nennt, wo es eng ist: es fehlt Ware, alle Wagen sind unterwegs, oder am Ziel ist kein Platz.
+- **Offen:** Linien innerhalb eines Orts (dort sind Bänder da), Umschlag nur über das Lagerhaus (T5), alle Zahlen ohne Probespiel.
+
 ## Falten (A8)
 
 - `planFold(site, a, b)` macht aus einem Rahmen eine einzige Änderung (`Edit`): Werkstätten, Weichen, Lager und Bahnen darin verschwinden, ein Haus `folded` (2 × 2) steht an der Stelle einer Werkstatt, die Bahnen am Rand führen dorthin. `unfoldEdit` ist der Weg zurück. Quellen, Ziele und Werkhöfe bleiben draußen, Räder und Wellen stehen. Höchstens 40 Werkstätten, 4 Zutaten, 2 Produkte; ein gefaltetes Haus lässt sich nicht noch einmal falten.

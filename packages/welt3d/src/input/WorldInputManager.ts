@@ -462,6 +462,14 @@ export class WorldInputManager {
     this.edge = createInputEdgeState(yaw, pitch);
   }
 
+  /**
+   * Vergisst die aufgelaufene Neigung des Blicks. Sie begrenzt `lookDelta[1]`; Welten, die die Neigung selbst führen
+   * (eigene Kamera, fliegbarer Drache), rufen das nach jedem `sample`, sonst bleibt die Maus am Anschlag hängen.
+   */
+  recenterPitch(): void {
+    this.edge = { ...this.edge, lookPitch: 0 };
+  }
+
   setConfig(patch: Partial<WorldInputManagerOptions>): void {
     this.options = { ...this.options, ...patch };
   }

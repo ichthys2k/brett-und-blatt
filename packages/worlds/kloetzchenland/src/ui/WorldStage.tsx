@@ -65,7 +65,7 @@ import {
   type FeedTone,
   type HudPlacement,
 } from '@brett-und-blatt/hud';
-import { beutelToContainer, bulkIntents, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type Container, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
+import { bringToSlot, reconcileSlots, slotContainer, type SlotLayout, type SlotPrefer, beutelToContainer, bulkIntents, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type Container, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
 import { askConfirm, KnsButton, type SoundName, padPointerActive } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -235,7 +235,7 @@ import { KreisKistePanel } from './KreisKistePanel';
 import { TauschClient, containerOfTausch, localStorageTradeLog, tauschStepOf, type TradeMessage } from '../tausch';
 import { TauschEdit, TauschLobby, TauschReview } from './TauschPanel';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
-import { assignLeiste, clearLeiste, swapLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, loadVitals, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste, saveVitals, storedBeutel } from '../inventar';
+import { assignLeiste, clearLeiste, swapLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, loadPlaetze, savePlaetze, loadVitals, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste, saveVitals, storedBeutel } from '../inventar';
 import { MiningFx } from './miningFx';
 import { AbbauRing, abbauRuetteln, kameraStoss } from './abbauWirkung';
 import { freiliegendesErz } from './erzFunkeln';
@@ -5424,11 +5424,56 @@ export function KloetzchenWorldView({
   }, [bauOn, handleDocumentChanged, isHost, leaderless, showNotice, variant.lobby, youId]);
 
   // --- HUD (H1 #1804): Leiste, Beutel, Modus, Ziel, Fadenkreuz und Ereignisband aus `@brett-und-blatt/hud` ---
-  const placeItem: ItemKey | null = leiste[selectedSlot] ?? null;
+  // Echte Plätze mit Stapeln (nur mit Vorrat; der Baukasten behält die Leiste aus Verknüpfungen): Die Aufteilung wird bei jedem
+  // neuen Beutel abgeglichen; Verbrauch nimmt zuerst vom gewählten bzw. angefassten Platz.
+  const hasBag = Boolean(kreislaufBridge);
+  const [arrangement, setArrangement] = useState<SlotLayout | null>(() => (kreislaufBridge ? loadPlaetze(kreislaufState.beutel, survivalActive) : null));
+  const preferRef = useRef<SlotPrefer>({});
+  const selectedRef = useRef(selectedSlot);
+  selectedRef.current = selectedSlot;
+  const plaetze = useMemo(() => {
+    if (!hasBag) return null;
+    const take = preferRef.current.take ?? selectedRef.current;
+    return reconcileSlots(arrangement ?? [], kreislaufState.beutel, KLOETZCHEN_ITEMS, { ...preferRef.current, take, refill: take === selectedRef.current });
+  }, [hasBag, arrangement, kreislaufState.beutel]);
+  const beutelRef = useRef(kreislaufState.beutel);
+  useEffect(() => {
+    if (!plaetze) return;
+    // Der Wunsch gilt, bis sich der Bestand wirklich geändert hat (im Raum antwortet erst die Raumleitung).
+    if (beutelRef.current !== kreislaufState.beutel) preferRef.current = {};
+    beutelRef.current = kreislaufState.beutel;
+    if (JSON.stringify(plaetze) === JSON.stringify(arrangement)) return;
+    setArrangement(plaetze);
+    savePlaetze(plaetze);
+  }, [plaetze, arrangement, kreislaufState.beutel]);
+  const changePlaetze = useCallback((next: SlotLayout) => {
+    setArrangement(next);
+    savePlaetze(next);
+  }, []);
+  const windowSlots = useMemo(
+    () =>
+      plaetze
+        ? {
+            layout: plaetze,
+            onChange: changePlaetze,
+            onPrefer: (prefer: SlotPrefer) => {
+              preferRef.current = prefer;
+            },
+            selected: selectedSlot,
+          }
+        : null,
+    [plaetze, changePlaetze, selectedSlot],
+  );
+  const placeItem: ItemKey | null = plaetze ? ((plaetze[selectedSlot]?.item as ItemKey | undefined) ?? null) : (leiste[selectedSlot] ?? null);
   const placeBlockId = (placeItem ? ITEM_BLOCK[placeItem] : undefined) ?? PLACEABLE_VOXEL_BLOCKS[0]!.id;
   const hotbarDef = useMemo(() => (HOTBAR ? { ...HOTBAR, slots: leiste.map((item) => (item ? { kind: 'item' as const, item } : null)) } : null), [HOTBAR, leiste]);
   const beutelContainer = useMemo(() => beutelToContainer(kreislaufState.beutel, KLOETZCHEN_ITEMS, { id: BEUTEL_ID }), [kreislaufState.beutel]);
-  const hotbarSlots = useMemo(() => (hotbarDef ? resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, hudSpec.items, hudSpec.actions) : []), [hotbarDef, beutelContainer, hudSpec.items, hudSpec.actions]);
+  const hotbarSlots = useMemo(() => {
+    if (!hotbarDef) return [];
+    if (!plaetze) return resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, hudSpec.items, hudSpec.actions);
+    const slots = hotbarDef.slots.map((_, index) => (plaetze[index] ? { kind: 'real' as const, ref: { container: 'plaetze', index } } : null));
+    return resolveHotbar({ ...hotbarDef, slots }, { plaetze: slotContainer('plaetze', plaetze) }, hudSpec.items, hudSpec.actions);
+  }, [hotbarDef, plaetze, beutelContainer, hudSpec.items, hudSpec.actions]);
   // Werkzeug in der Hand mit Abnutzungsbalken (G4 #1969): das zuletzt benutzte Werkzeug, solange es im Beutel liegt. Die Schläge zählt die
   // Bühne im Bild, deshalb liest eine gedrosselte Abfrage die Stufe (nur bei Wechsel der Stufe oder des Werkzeugs neu zeichnen).
   const lastToolRef = useRef<WearKey | null>(null);
@@ -5469,6 +5514,12 @@ export function KloetzchenWorldView({
 
   const assignSlot = useCallback(
     (index: number, item: string) => {
+      // Mit echten Plätzen darf alles in die Leiste; der erste Stapel dieser Art rückt auf den Platz.
+      if (plaetze) {
+        changePlaetze(bringToSlot(plaetze, KLOETZCHEN_ITEMS, item, index));
+        setSelectedSlot(index);
+        return;
+      }
       if (!isLeisteItem(item, survivalActive)) {
         showNotice(`${ITEM_NAMES[item as ItemKey] ?? item} kann man nicht setzen – daraus wird gebastelt.`, 'warning');
         return;
@@ -5478,7 +5529,7 @@ export function KloetzchenWorldView({
       saveLeiste(next, survivalActive);
       setSelectedSlot(index);
     },
-    [leiste, setSelectedSlot, showNotice, survivalActive],
+    [leiste, plaetze, changePlaetze, setSelectedSlot, showNotice, survivalActive],
   );
   const changeLeiste = useCallback(
     (next: (ItemKey | null)[]) => {
@@ -5553,18 +5604,8 @@ export function KloetzchenWorldView({
       showNotice(`Gebastelt: ${recipe.makes.count * times}× ${recipe.name}${result.changed.length > 0 ? ' (mit Zutaten aus der Kiste)' : ''}`, 'success');
       onSound?.('basteln-fertig');
       onGameEvent?.(gameEventName('crafted', recipe.id));
-      // Neue Ausrüstung und Gebäck kommen gleich auf einen Leistenplatz, dessen Block gerade fehlt; sonst wählt man selbst einen.
-      const made = recipe.makes.item;
-      if (isHandGear(made) && isLeisteItem(made, survivalActive) && !leiste.includes(made)) {
-        const free = leiste.findIndex((i) => !i || countOf(next.beutel, i) < 1);
-        if (free >= 0) {
-          const row = assignLeiste(leiste, free, made);
-          setLeiste(row);
-          saveLeiste(row, survivalActive);
-        }
-      }
     },
-    [kreislaufBridge, leiste, onGameEvent, onSound, showNotice, survivalActive, chestSources, saveChestSources],
+    [kreislaufBridge, onGameEvent, onSound, showNotice, survivalActive, chestSources, saveChestSources],
   );
 
   /** Pflege an der Werkbank: alle Werkzeuge ohne Kosten wieder wie neu. */
@@ -6437,7 +6478,7 @@ export function KloetzchenWorldView({
           ...bagSource.slots.flatMap((stack) => {
           if (!stack) return [];
           const def = hudSpec.items.find((i) => i.id === stack.item);
-          return [{ id: stack.item, image: def?.icon.kind === 'image' ? def.icon.src : null, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' || def?.icon.kind === 'image' ? (def.icon.color ?? null) : null, active: leiste[selectedSlot] === stack.item }];
+          return [{ id: stack.item, image: def?.icon.kind === 'image' ? def.icon.src : null, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' || def?.icon.kind === 'image' ? (def.icon.color ?? null) : null, active: placeItem === stack.item }];
           }),
         ],
         onPick: (item) => {
@@ -7216,6 +7257,7 @@ export function KloetzchenWorldView({
           )}
           {kisteOpenKey && kisteBlockView && kreislaufBridge && (
             <ContainerWindow
+              {...(windowSlots ? { slots: windowSlots } : {})}
               title="Kiste"
               spec={hudSpec}
               containers={[
@@ -7254,6 +7296,7 @@ export function KloetzchenWorldView({
             }
             return (
               <ContainerWindow
+                {...(windowSlots ? { slots: windowSlots } : {})}
                 title={`Tauschen mit ${t.partner.name}`}
                 spec={hudSpec}
                 containers={[
@@ -7269,6 +7312,7 @@ export function KloetzchenWorldView({
           })()}
           {kreisOpen && kreislaufBridge && kreisView && (
             <ContainerWindow
+              {...(windowSlots ? { slots: windowSlots } : {})}
               title="Kreiskiste"
               spec={hudSpec}
               containers={[
@@ -7292,6 +7336,7 @@ export function KloetzchenWorldView({
           )}
           {eigeneOpen && kreislaufBridge && (
             <ContainerWindow
+              {...(windowSlots ? { slots: windowSlots } : {})}
               title="Eigene Kiste"
               spec={hudSpec}
               containers={[
@@ -7307,6 +7352,7 @@ export function KloetzchenWorldView({
           {sammelbuch && <CollectionBook book={sammelbuch} onClose={() => setBookOpen(false)} />}
           {bagOpen && (
             <ContainerWindow
+              {...(windowSlots ? { slots: windowSlots } : {})}
               title={kreislaufBridge ? 'Beutel' : 'Baukasten'}
               spec={hudSpec}
               containers={[

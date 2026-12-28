@@ -32,7 +32,9 @@
       // Welt-Plätze eines Passes (#1850): nur mit Schalter `welten-speichern` (FREIGABEN), sonst bleibt er leer.
       { "name": "WORLD_VAULTS", "class_name": "WorldVault" },
       // Gemeinsame Baustelle in Mutschelbach (#2116): Schalter `stadtbau`.
-      { "name": "BUILD_SITE", "class_name": "BuildSite" }
+      { "name": "BUILD_SITE", "class_name": "BuildSite" },
+      // Gruppenstand des Aufbauspiels (#2577): nur mit Schalter `aufbau-gruppen` (FREIGABEN), sonst bleibt er leer.
+      { "name": "WORK_GROUPS", "class_name": "WorkGroup" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -66,7 +68,8 @@
     { "tag": "v17", "new_sqlite_classes": ["RedeemLedger"] },
     { "tag": "v18", "new_sqlite_classes": ["PartyRoom"] },
     { "tag": "v19", "new_sqlite_classes": ["WorldVault"] },
-    { "tag": "v20", "new_sqlite_classes": ["BuildSite"] }
+    { "tag": "v20", "new_sqlite_classes": ["BuildSite"] },
+    { "tag": "v21", "new_sqlite_classes": ["WorkGroup"] }
   ],
   // Dauerhafte Protokolle des Workers (Fehler und eigene Meldungen, `console.*`), damit Serverfehler nicht unbemerkt bleiben.
   // Ohne Aufruf-Protokolle: Adressen und Kopfzeilen einzelner Anfragen werden nicht mitgeschrieben. Siehe docs/betreiber.md.

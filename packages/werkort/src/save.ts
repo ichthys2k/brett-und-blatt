@@ -113,6 +113,7 @@ const BROKEN: WorksiteResult = { ok: false, reason: 'broken' };
 const NEWER: WorksiteResult = { ok: false, reason: 'newer' };
 const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 
+/** Unbekannte Felder kommen nie in den Stand. */
 export function loadWorksite(saved: SavedWorksite, world: WorldVersions): WorksiteResult {
   try {
     const head = JSON.parse(saved[HEAD]!) as Head;
@@ -137,17 +138,22 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
       pits.push(read);
     }
     const plants = head.plants.map((plant) => readPlant(plant, saved));
-    const bag = JSON.parse(saved[BAG]!) as Bag;
+    const bag = JSON.parse(saved[BAG]!) as Bag | null;
     if (!plants.every((plant) => plant !== null) || new Set(plants.map((plant) => plant.id)).size !== plants.length) return BROKEN;
     const state = checkBag(bag);
     if (state !== 'ok') return state === 'unknown' ? NEWER : BROKEN;
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag, pits, plants } };
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: { materials: bag!.materials, wares: bag!.wares }, pits, plants } };
   } catch {
     return BROKEN;
   }
 }
 
-function readPit({ region, stamp, sliding }: PitHead, saved: SavedWorksite): Pit | null {
+function readPit(head: PitHead, saved: SavedWorksite): Pit | null {
+  const { sliding } = head;
+  const { id, layer, owner, tx, tz, tw, th } = head.region;
+  const region: Region = { id, layer, owner, tx, tz, tw, th };
+  const { format, ground: groundVersion, strata, material, revision } = head.stamp;
+  const stamp: LayerStamp = { format, ground: groundVersion, strata, material, revision };
   const width = region.tw * TILE_CELLS;
   const height = region.th * TILE_CELLS;
   const heights = new Array<number>(width * height);
@@ -186,5 +192,9 @@ function readPlant({ id, computedUntil, anchors, origin }: Head['plants'][number
   if (Object.keys(entries).length === 0 || (computedUntil !== null && !isCount(computedUntil))) return null;
   if (!anchors.every((a) => isCount(a.site) && Number.isInteger(a.i) && Number.isInteger(a.j))) return null;
   if (origin !== null && (!isCount(origin.adoptedAt) || (origin.level !== null && typeof origin.level !== 'string'))) return null;
-  return { id, saved: entries, computedUntil, anchors, origin };
+  return {
+    id, saved: entries, computedUntil,
+    anchors: anchors.map(({ site, i, j }) => ({ site, i, j })),
+    origin: origin && { adoptedAt: origin.adoptedAt, level: origin.level },
+  };
 }
