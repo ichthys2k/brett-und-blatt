@@ -172,7 +172,8 @@ import { auftragAktiv } from './Auftraege';
 import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type Lage } from '../auftraege';
 import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
 import { belegteFlaechen } from '../grasnarbe';
-import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
+import { groundField, terrainSource, withTerrain } from '../abbau';
+import { abonniereWelt, freierPlatz, holeSpielWelt, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -600,9 +601,12 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
     };
     w.__mutschelWarp = warp;
     (w as { __mutschelPos?: () => number[] }).__mutschelPos = () => [...state.current.pos];
+    // Für Proben ohne Spiel: ein eigenes Feld unter die Welt legen.
+    (w as { __mutschelGelaende?: object }).__mutschelGelaende = { source: terrainSource, ground: groundField(welt.relief.abbau?.grund ?? welt.relief), hoehe: welt.relief.y };
     warpRef.current = warp;
     return () => {
       delete w.__mutschelWarp;
+      delete (w as { __mutschelGelaende?: object }).__mutschelGelaende;
       delete (w as { __mutschelPos?: () => number[] }).__mutschelPos;
       warpRef.current = null;
     };
@@ -864,8 +868,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, []);
   // Die Stadt ändert sich, während man in ihr ist (gemeinsame Baustelle, #2116).
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const welt = useMemo(() => holeSpielWelt(), [stadtStand]);
+  const welt = useMemo(() => {
+    const w = holeSpielWelt();
+    // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
+    return mitRelief(w, withTerrain(w.relief));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stadtStand]);
   const weltRef = useRef(welt);
   weltRef.current = welt;
   const gastAus = useMemo(() => baueGasthof(welt), [welt]);

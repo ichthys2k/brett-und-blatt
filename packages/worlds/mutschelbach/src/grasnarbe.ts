@@ -90,6 +90,8 @@ export function grasImFeld(relief: Relief, belegung: Belegung, cx: number, cz: n
       const j = cz * n + b;
       const x = (i + zufall(i, j, 1)) * RASTER;
       const z = (j + zufall(i, j, 2)) * RASTER;
+      // Auf Freigelegtem und Geschüttetem wächst nichts.
+      if (relief.abbau?.stoff(x, z)) continue;
       const h = relief.y(x, z);
       if (h < WASSER_Y + 0.5 || !freieAnlage(x, z) || belegung.belegt(x, z)) continue;
       const steil = Math.hypot(relief.y(x + 1, z) - relief.y(x - 1, z), relief.y(x, z + 1) - relief.y(x, z - 1)) / 2;
@@ -103,4 +105,13 @@ export function grasImFeld(relief: Relief, belegung: Belegung, cx: number, cz: n
     }
   }
   return aus;
+}
+
+/** Prüfzahl der Höhen und Stoffe eines Felds: ändert sie sich, wird es neu gesät (`Relief.stand` gilt nur je Kachel von 64 m). */
+export function feldPruefzahl(relief: Relief, cx: number, cz: number): number {
+  let n = 0;
+  for (let x = cx * GRASFELD; x <= (cx + 1) * GRASFELD; x += 2) {
+    for (let z = cz * GRASFELD; z <= (cz + 1) * GRASFELD; z += 2) n = (Math.imul(n, 31) + Math.round(relief.y(x, z) * 100) * 2 + (relief.abbau?.stoff(x, z) ? 1 : 0)) | 0;
+  }
+  return n;
 }

@@ -16,7 +16,7 @@ export const meta: WorldInfo = {
   howToPlay: [
     'Laufe mit WASD oder den Pfeiltasten über Hügel, springe mit Leertaste und schwimme im blauen Wasser.',
     'Wähle mit den Tasten 1–9 oder über die Bauliste unten einen Blocktyp aus Gras, Erde, Stein, Holz, Pflaster, Fachwerk, Ziegel, Wasser, Laub, Sand, Schnee, Planken, Backstein, Glas oder Erz (dazu Eis, Sprungpilz, Förderband und Leiterblock).',
-    'Springen mit Leertaste: kurz antippen hüpft klein, gehalten springt höher; kurz nach einer Kante geht der Sprung noch. X (am Handy der Knopf „Hecht“ im Modus Laufen, am Gamepad X) wirft dich nach vorn in einen Hecht. An einer Wand rutschst du langsamer, mit Sprung stößt du dich ab; fallend greifst du eine Kante und ziehst dich hoch.',
+    'Springen mit Leertaste: kurz antippen hüpft klein, gehalten springt höher; kurz nach einer Kante geht der Sprung noch. X (am Handy der Knopf „Hecht“ im Modus Laufen, am Gamepad X) wirft dich nach vorn in einen Hecht. An einer Wand rutschst du langsamer, mit Sprung stößt du dich ab; Einen einzelnen Block läufst du einfach hinauf. Ist eine Wand höher, spring dagegen: Du greifst die Kante und kletterst hoch, solange du weiter nach vorn steuerst.',
     'Fällst du von Bergen oder Türmen, halte die Sprungtaste: Dein Gleitschirm öffnet sich, loslassen klappt ihn ein.',
     'Im Spielplatz östlich vom Dorf gibt es Eis (rutschig), Sprungpilze (federn hoch, mit gedrückter Sprungtaste noch höher), Förderbänder und einen Leiterturm: vor einen Leiterblock stellen und nach vorn steuern, dann kletterst du; Sprung springt ab, X lässt los. Diese Blöcke kannst du auch selbst basteln.',
     'Wenn du im Hecht oder im Lauf in eine andere Figur stößt, stolpert sie kurz – ohne Schaden, nur ein kleines Stolpern.',
