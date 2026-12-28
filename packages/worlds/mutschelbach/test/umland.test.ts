@@ -2,7 +2,7 @@ import { hasKenneyModel } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
 import { BRUECKEN } from '../src/brueckenOrte';
 import { WELT_R, WELT_SEED } from '../src/spec';
-import { altesRelief, buildRelief } from '../src/relief';
+import { buildRelief } from '../src/relief';
 import { bodenAt, buildUmland } from '../src/umland';
 import { seedNumber } from '../src/rng';
 
@@ -29,7 +29,7 @@ describe('Umland (Bäume und Brücke auf dem Gelände)', () => {
     const baeume = u.teile.filter((p) => p.from === 'wald');
     expect(baeume.length).toBeGreaterThan(200);
     // Die Bäume stehen hier noch auf dem alten Boden (Kennungen); `grund.ts` setzt sie auf den heutigen.
-    for (const t of baeume) expect(t.pos[1]).toBeCloseTo(altesRelief(WELT_SEED).y(t.pos[0], t.pos[2]), 6);
+    for (const t of baeume) expect(t.pos[1]).toBeCloseTo(buildRelief(WELT_SEED).y(t.pos[0], t.pos[2]), 6);
     const bruecke = u.teile.filter((p) => p.model === 'planks');
     expect(bruecke.length).toBeGreaterThan(0);
     // Jede Bohle gehört zu einer der Brücken über Echaz und Neckar.

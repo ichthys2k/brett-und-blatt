@@ -35,7 +35,7 @@ export function dachColliders(teile: readonly Teil[], kennung = 'dach'): WorldSt
   const out: WorldStaticColliderSpec[] = [];
   teile.forEach((t, n) => {
     const h = HUELLEN[`${t.kit}/${t.model}`];
-    if (!h || (t as { versunken?: boolean }).versunken) return;
+    if (!h) return;
     const s = typeof t.scale === 'number' ? [t.scale, t.scale, t.scale] : (t.scale ?? [1, 1, 1]);
     const r = ((t.rotY ?? 0) * Math.PI) / 180;
     const cos = Math.cos(r);
@@ -54,11 +54,11 @@ export function dachColliders(teile: readonly Teil[], kennung = 'dach'): WorldSt
 }
 
 /** Quader für Teile ohne eigenen Block (`blocker` sagt, was schon fest ist). */
-export function dingColliders(teile: readonly (Teil & { from?: string; solid?: boolean; versunken?: boolean })[], blocker: readonly Blocker[], kennung = 'ding'): WorldStaticColliderSpec[] {
+export function dingColliders(teile: readonly (Teil & { from?: string; solid?: boolean })[], blocker: readonly Blocker[], kennung = 'ding'): WorldStaticColliderSpec[] {
   const raster = new Kollision(blocker);
   const out: WorldStaticColliderSpec[] = [];
   teile.forEach((t, n) => {
-    if (t.solid || t.versunken || EIGENE_WAENDE.test(t.from ?? '')) return;
+    if (t.solid || EIGENE_WAENDE.test(t.from ?? '')) return;
     const pfosten = PFOSTEN.test(t.model);
     const stamm = STAMM.test(t.model);
     if (!pfosten && !stamm && (!VOLL.test(t.model) || OFFEN.test(t.model))) return;

@@ -66,35 +66,15 @@ describe('Baustelle auf dem Server', () => {
     expect(b.alles().map(([k]) => k)).toEqual(['t:a-n1']);
   });
 
-  it('schützt beim Übernehmen den alten Boden am Fluss und behält vorhandenen Schutz', async () => {
+  it('beginnt nach dem Neustart leer, behält Einladungen und lässt den alten Stand liegen', async () => {
     const ablage = speicher();
-    let stadt = { ...setzen({ ...leeresBau('mutschelbach', 'x'), praefix: 'p' }, [teil(2)]).doc, alt: [[1, 2]] as [number, number][] };
-    const mit = { ...umgebung, saat: async () => stadt };
-    const b = new Baustelle(ablage, mit);
-    await b.uebernimmVeroeffentlichtes();
-    stadt = { ...stadt, alt: [[3, 4]] };
-    await b.uebernimmVeroeffentlichtes();
-    const neu = new Baustelle(ablage, mit);
-    await neu.laden();
-    expect(neu.alles().map(([k]) => k).filter((k) => k.startsWith('h:')).sort()).toEqual(['h:1,2', 'h:3,4']);
-  });
-
-  it('holt eine schon veröffentlichte Stadt einmalig nach', async () => {
-    const ablage = speicher();
-    const alt = new Baustelle(ablage, umgebung);
-    const id = (await alt.einladen('A'))!.id;
-    await alt.baue(id, baut('a', teil(1)));
-    await ablage.put({ meta: { stopp: false, zaehler: 1, letzteSicherung: 0 } }); // Stand vor der Reparatur
-    let stadt = setzen({ ...leeresBau('mutschelbach', 'x'), praefix: 'p' }, [teil(2)]).doc;
-    const mit = { ...umgebung, saat: async () => stadt };
-    const neu = new Baustelle(ablage, mit);
-    await neu.laden();
-    expect(neu.alles().map(([k]) => k)).toEqual(['t:p-n1']);
-    expect(await neu.sicherungen()).not.toHaveLength(0);
-    stadt = setzen({ ...leeresBau('mutschelbach', 'x'), praefix: 'q' }, [teil(3)]).doc;
-    const nochmal = new Baustelle(ablage, mit);
-    await nochmal.laden();
-    expect(nochmal.alles().map(([k]) => k)).toEqual(['t:p-n1']);
+    const alt = { id: 'h:x', kit: 'town', model: 'wall', pos: [0, 0, 0], rotY: 0 };
+    await ablage.put({ meta: { zaehler: 3 }, einladungen: [{ id: 'e1', kuerzel: 'Alex', hash: 'h-alter-einladungslink', gesperrt: false, angelegt: 0 }], 'e:t:e1-1-n1': alt });
+    const site = new Baustelle(ablage, umgebung);
+    await site.laden();
+    expect(site.alles()).toEqual([]);
+    expect((await site.einladungFuer('alter-einladungslink'))?.id).toBe('e1');
+    expect(await ablage.get('e:t:e1-1-n1')).toEqual(alt);
   });
 
   it('bringt zwei Bauende auf denselben Stand, mit eigenem Rückgängig', async () => {

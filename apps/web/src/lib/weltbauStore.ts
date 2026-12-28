@@ -1,4 +1,4 @@
-import { WELT_ID, WELT_SEED, mitBlockern, mitRelief, weltAufGrund, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { WELT_ID, WELT_SEED, mitBlockern, mitRelief, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { GelaendeFeld, anwenden, istLeer, folgeGelaende, folgtDemGelaende, reliefMitFeld, lesenAusText, schreiben, leeresBau, type Vorlage, type WeltBau } from '@brett-und-blatt/weltbau';
 
 /*
@@ -6,7 +6,8 @@ import { GelaendeFeld, anwenden, istLeer, folgeGelaende, folgtDemGelaende, relie
  * geht an einen Server; Teilen läuft über Export und Import einer Datei.
  */
 
-const KEY = `brett-und-blatt:weltbau:${WELT_ID}`;
+/* `2:` seit dem Neustart der Stadt am 28.12.2026: Ein älterer Entwurf bleibt unter dem früheren Schlüssel liegen. */
+const KEY = `brett-und-blatt:weltbau:2:${WELT_ID}`;
 const VORLAGEN_KEY = `brett-und-blatt:weltbau:vorlagen`;
 
 function lokal(): Storage | null {
@@ -72,13 +73,11 @@ function gelaendeVon(welt: Welt, doc: WeltBau): { feld: GelaendeFeld; relief: We
 
 /** Die Welt mit den gespeicherten Änderungen (Teile, Blocker und Kollision neu gerechnet). */
 export function bearbeiteteWelt(welt: Welt, doc: WeltBau): Welt {
-  if (istLeer(doc) && !doc.alt?.length && !doc.altKranz?.length) return welt;
-  // Zuerst der Boden mit Bestandsschutz (#2249), darauf Gelände und Teile des Dokuments.
-  const auf = weltAufGrund(welt, doc.alt, doc.altKranz);
-  const { feld, relief } = gelaendeVon(auf, doc);
-  const r = anwenden(auf.teile, auf.blocker, doc, relief.y);
+  if (istLeer(doc)) return welt;
+  const { feld, relief } = gelaendeVon(welt, doc);
+  const r = anwenden(welt.teile, welt.blocker, doc, relief.y);
   // Bäume wachsen mit dem Gelände; Stadt, Bauten und eigene Teile bleiben, wo sie sind.
   const teile = folgeGelaende(r.teile, feld, folgtDemGelaende(doc.bewegt));
-  const mitB = mitBlockern(auf, r.blocker);
+  const mitB = mitBlockern(welt, r.blocker);
   return { ...(feld.leer() ? mitB : mitRelief(mitB, relief)), teile, ...(doc.stimmung ? { stimmung: doc.stimmung } : {}), ...(doc.wirkungen ? { wirkungen: doc.wirkungen } : {}), ...(doc.wesen ? { wesen: doc.wesen } : {}), ...(doc.auftraege ? { auftraege: doc.auftraege } : {}) };
 }
