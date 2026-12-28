@@ -522,6 +522,9 @@ importers:
       '@bokuweb/zstd-wasm':
         specifier: 0.0.28
         version: 0.0.28
+      '@brett-und-blatt/bahn':
+        specifier: workspace:*
+        version: link:../../packages/bahn
       '@brett-und-blatt/brezelbach':
         specifier: workspace:*
         version: link:../../packages/brezelbach
