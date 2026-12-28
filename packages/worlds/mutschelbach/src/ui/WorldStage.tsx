@@ -1,5 +1,5 @@
 import { FIGURE_COLORS, FIGURE_SKIN } from '@brett-und-blatt/engine';
-import { KenneyMerged, kenneyImBau } from '@brett-und-blatt/kenney3d';
+import { kenneyImBau } from '@brett-und-blatt/kenney3d';
 import type { RoomMessage } from '@brett-und-blatt/online';
 import {
   EventFeed,
@@ -29,7 +29,6 @@ import { formatRunClock, legendEntries, starsForTime, type ActionDef } from '@br
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import { WORLD_DRAGON_MAX_SPEED, WORLD_POSE_FLAG_DRAGON } from '@brett-und-blatt/online';
 import {
-  AvatarRig3D,
   MeshHostTransport,
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_RIDE,
@@ -46,7 +45,6 @@ import {
   clipForMotion,
   createWorldVrStore,
   exitWorldVr,
-  XrBubbles,
   prefersReducedMotion,
   useVrLocomotionSettings,
   useWorldVrPresenting,
@@ -83,9 +81,7 @@ import { schlittenOrt, useSchlitten } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_HUD } from '../hud';
-import { Golf } from './Golf';
 import { GolfKarte, GolfLeiste } from './GolfHud';
-import { Ruebenacker } from './Ruebenacker';
 import { useRuebenacker } from './useRuebenacker';
 import { ACKER_ANKUNFT, basisHoehe as ackerBasis, huegelColliders, huegelY, imAcker } from '../ruebenacker/huegel';
 import { bahn as golfBahn } from '../golf/bahnen';
@@ -101,9 +97,9 @@ import { GRUND_Y, imStausee } from '../stausee/form';
 import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, STOCK_H, anSeeTafel } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
 import { FlussWasser } from './FlussWasser';
-import { Stausee, neueSeeLage, type SeeLage } from './Stausee';
+import { neueSeeLage, type SeeLage } from './Stausee';
 import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './StauseeFenster';
-import { OBEN, Turm, mitteOben, neueTurmLage, type TurmLage } from './Turm';
+import { OBEN, mitteOben, neueTurmLage, type TurmLage } from './Turm';
 import { TurmGemeinsamSpiel, TurmSpiel, TurmWahlFenster, TurmWarteraum, type TurmStand } from './TurmFenster';
 import type { VrBruecke, VrRundenTafel } from '../vrTurm';
 import { usePromptItems } from '@brett-und-blatt/ui';
@@ -119,9 +115,9 @@ import { STIL_GEMALT } from '../karte/stil';
 import { stempelBild } from '../stempelBilder';
 import { karteTafel, stempelTafel, vrSichtNach, vrStartSicht, zieleTafel, type VrSicht } from '../vrKarte';
 import { GREIF_STATIONEN, absteigen, flugLage, flugSchritt, flugTempo, flugStart, dachHoehe, greifHorste, greifStation, horstAn, naechsterHalt, type Flug, type Horst } from '../greifen';
-import { Fahrtwind, Greife, REITHOEHE, type GreifLage } from './Greifen';
-import { rausch as dracheImRausch, schritt as dracheSchritt, type Umgebung as DracheUmgebung } from '../drache/flug';
-import { Drachen, type DracheLage } from './Drache';
+import { REITHOEHE, type GreifLage } from './Greifen';
+import { schritt as dracheSchritt, type Umgebung as DracheUmgebung } from '../drache/flug';
+import { type DracheLage } from './Drache';
 import { DracheHud } from './DracheHud';
 import { useDrache } from './useDrache';
 import { Greifenkarte } from './Greifenkarte';
@@ -146,38 +142,28 @@ import { FernKacheln, fernOrte } from '../fernKacheln';
 import { REGEN_WELT, bambusWegWelt, haengeWelt, urwaldDeckWelt, urwaldWegWelt, wuestenWegWelt } from '../lande';
 import { SCHAUER_WIRKUNG, schauerAktiv } from '../regenwald';
 import { begrenze, WELT_GRENZE } from '../ferne';
-import { Flugsand } from './Flugsand';
-import { FernLand } from './FernLand';
-import { Nebelschwaden } from './Nebelschwaden';
-import { Bodennebel } from './Bodennebel';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
 import { BOOT_AUGE, BOOT_SITZ_Y, amBoot, bootsLage, bootsRunde, bootsSchritt, imBoot, type Fahrt } from '../boot';
 import { imRathausSaal, RATHAUS_DECKE, rathausDeckeCollider } from '../rathaus';
-import { RathausInnen } from './RathausInnen';
 import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, gasthofAn, type GastForm } from '../gasthof';
 import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelAn, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
-import { Boote, Gaeste, Konfetti, Stempelstellen, type BootLage } from './Rundgang';
+import { type BootLage } from './Rundgang';
 import { Tiere } from './Tiere';
 import type { KlangRuf } from '@brett-und-blatt/weltbau';
-import { MitspielerNamen, useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
-import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
+import { useNamensschilder } from '@brett-und-blatt/welt3d/sozial/namensschilder';
+import { HilfeFenster, SozialMenue, SprechblasenBehaelter, type SozialAnsicht } from './Sozial';
 import { FIGUR_REICHWEITE, figurUnter, type FigurAufSchirm } from './figurWahl';
-import { AuskunftFigur, Lotse } from './Lotse';
 import { panelLage } from './panelLage';
 import { FELDFLUR, PARZELLEN, feldCodes, feldNah, feldSatz, freieParzellen, imFeld, nachbarNah, parzellenVerteilung, type FeldNah, type Nachbarfeld } from '../feldflur';
 import { Feldflur } from './Feldflur';
 import { ankunftVon, naechsterOrt, ortMitId, type Ort } from '../orte';
 import { TISCH_HOEHE } from '../tischSitze';
 import { TischGaeste } from './TischGaeste';
-import { ZielMarke } from './ZielMarke';
 import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from '../auskunft';
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { stadtteilAt } from '../stadtteile';
-import { OrteZeichnung } from './Orte';
-import { Silhouetten } from './Silhouetten';
-import { FERNSICHT } from './fernDunst';
 import { WASSER_Y } from '../relief';
 import { istFerne, kameraHoehe, standHoehe, tiefeKamera, wasserSensoren } from '../bruecke';
 import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
@@ -190,24 +176,16 @@ import { NebenweltZeichnung, TorOeffnung } from './Nebenwelt';
 import { schrittKlangAt } from '../untergrund';
 import { SPAWN, WELT_ID } from '../spec';
 import { MUEHLE_ANKUNFT, MUEHLE_NAMEN, muehle as baueMuehle, muehleStationAn } from '../muehle';
-import { MuehleZeichnung } from './Muehle';
 import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktStationAn } from '../markt';
-import { MarktZeichnung } from './Markt';
 import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt } from '../glocke';
-import { GlockeZeichnung } from './Glocke';
 import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn } from '../froschort';
-import { FroschZeichnung } from './Froschort';
-import { AuftragZeichnung, auftragAktiv } from './Auftraege';
+import { auftragAktiv } from './Auftraege';
 import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type Lage } from '../auftraege';
 import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
-import { FestSchmuck } from './FestSchmuck';
-import { Gelaende } from './Gelaende';
-import { Trauf } from './Trauf';
-import { Grasnarbe } from './Grasnarbe';
 import { belegteFlaechen } from '../grasnarbe';
 import { abonniereWelt, freierPlatz, holeSpielWelt, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
-import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, ORTS_ZELLE, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
+import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
 import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
@@ -215,7 +193,11 @@ import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeil
 import { FLUG_VR_TEMPO, REIT_AUGE, flugDrehen, flugVignette } from '../greifVr';
 import { announce } from '@brett-und-blatt/ui/announcer';
 import { auenPanelFor, panelFor, torPanelFor } from './stage/panels';
-import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, KAMERA_UNTER_DECKE, remoteSpec, seedOf, TISCH_NAH, TISCH_NAH_WEG, HAENGE_TEILE, URWALD_TEILE, FELS_HAENGE, FELS_URWALD, SCHAUER, TISCH_FERN, TISCH_FERN_MAX, TISCHE, FREMDE_FIGUREN_MAX, FREMDE_BEGLEITER_MAX, FREMDE_REICHWEITE, SPRUNG_MELDEN_MS, NIEMAND_REF, WEIT_WEG, ABSTURZ_Y, imSeeBau, imBaustein, flugWeite, KEINE_HINWEISE, SCHRITT_STRECKE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
+import { MountsLayer } from './stage/MountsLayer';
+import { PeopleLayer } from './stage/PeopleLayer';
+import { GameSitesLayer, StoryPlacesLayer } from './stage/PlacesLayer';
+import { GroundLayer, TownLayer } from './stage/TerrainLayer';
+import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, KAMERA_UNTER_DECKE, remoteSpec, TISCH_NAH, TISCH_NAH_WEG, HAENGE_TEILE, URWALD_TEILE, SCHAUER, TISCH_FERN, TISCH_FERN_MAX, TISCHE, FREMDE_FIGUREN_MAX, FREMDE_BEGLEITER_MAX, FREMDE_REICHWEITE, SPRUNG_MELDEN_MS, WEIT_WEG, ABSTURZ_Y, imSeeBau, imBaustein, flugWeite, KEINE_HINWEISE, SCHRITT_STRECKE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
 import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelModell } from './stage/types';
 
 export type { AuftragAnbindung, FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte, OrtGeschichte, MutschelbachWorldViewProps } from './stage/types';
@@ -1442,86 +1424,11 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
           parcours.onEreignis(e, spur);
         }}
       />
+      <GameSitesLayer golf={golf} acker={acker} turm={turm} see={see} sozial={sozial} vr={vr} spec={spec} zoomRef={zoomRef} warpRef={warpRef} onSound={onSound} golfLage={golfLage} golfDeko={golfDeko} welt={welt} state={state} golfSprung={golfSprung} kontur={kontur} specOf={specOf} onAmAbschlag={onAmAbschlag} sicht={sicht} sparsam={sparsam} />
+      <GroundLayer welt={welt} stadtFokus={stadtFokus} gelaendeWeite={gelaendeWeite} vr={vr} zierat={zierat} grasBelegt={grasBelegt} grafik={grafik} />
       <Suspense fallback={null}>
-        <Golf
-          apiRef={golf.apiRef}
-          lage={golfLage}
-          deko={golfDeko}
-          hoehe={welt.relief.y}
-          figur={state}
-          zoomRef={zoomRef}
-          warp={(x, z, yaw, y) => {
-            golfSprung.current = true;
-            warpRef.current?.(x, z, yaw, y);
-            golfSprung.current = false;
-          }}
-          poseOf={sozial.poseOf}
-          vr={vr.presenting}
-          spec={spec}
-          outline={Boolean(kontur)}
-          specOf={specOf}
-          onSteht={onAmAbschlag}
-          {...(onSound ? { onSound } : {})}
-          onStand={golf.onStand}
-          onSchlag={golf.onSchlag}
-          onAusgang={golf.onAusgang}
-        />
-      </Suspense>
-      <Ruebenacker partie={acker.partie} hoehe={welt.relief.y} figur={state} vr={vr.presenting} onNah={acker.setNah} onWeg={acker.ende} onHase={acker.zieh ? (hare) => acker.zieh?.({ type: 'hop', hare }) : undefined} />
-      <Turm y={welt.relief.y} lageRef={turm.lageRef} />
-      <Stausee y={welt.relief.y} lageRef={see.lageRef} nebelEnde={sicht.nebel[1]} schlicht={vr.presenting || sparsam} />
-      <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
-      {!vr.presenting && <Trauf relief={welt.relief} />}
-      {zierat && <Grasnarbe relief={welt.relief} focusRef={stadtFokus} belegt={grasBelegt} weite={grafik.stufe >= 4 ? 48 : 34} />}
-      <Suspense fallback={null}>
-        <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />
-        <RathausInnen vr={vr.presenting} focusRef={stadtFokus} />
-        {mitmachen.gasthof && (
-          <>
-            <KenneyMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />
-            <Gaeste gasthof={mitmachen.gasthof} fest={mitmachen.fest} weit={vr.presenting ? 22 : undefined} />
-            {mitmachen.fest && <Konfetti x={mitmachen.gasthof.x + 6} y={mitmachen.gasthof.y} z={mitmachen.gasthof.z} />}
-          </>
-        )}
-        {muehlenBau && story && (
-          <>
-            {!vr.presenting && <KenneyMerged placements={muehlenBau.teile} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
-            <MuehleZeichnung muehle={muehlenBau} offen={story.offen} gans={story.gans} figuren={story.figuren} ziele={story.ziele} vr={vr.presenting} />
-          </>
-        )}
-        {marktBau && marktStory && <MarktZeichnung markt={marktBau} ziele={marktStory.ziele} vr={vr.presenting} />}
-        {glockenBau && glockeStory && <GlockeZeichnung ort={glockenBau} ziele={glockeStory.ziele} schuppen={glockeStory.schuppen} gefunden={glockeStory.gefunden} vr={vr.presenting} />}
-        {auftraege.map((a) => (
-          <AuftragZeichnung key={a.bau.daten.id} bau={a.bau} erledigt={a.anbindung.tat} lage={a.lage} zeichen={a.anbindung.zeichen} figur={state} vr={vr.presenting} />
-        ))}
-        {auftraege.map((a) => a.anbindung.fest && <FestSchmuck key="fest-schmuck" welt={welt} bild={a.anbindung.fest} />)}
-        {froschBau && froschStory && <FroschZeichnung ort={froschBau} hoehe={welt.relief.y} ziele={froschStory.ziele} vr={vr.presenting} />}
-        {tore.tore.map((t) => (
-          <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />
-        ))}
-        <KenneyMerged placements={felsFerne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-        <KenneyMerged placements={felsRest} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} />
-        {!vr.presenting && <KenneyMerged placements={felsOrte} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail blenden={FERNSICHT} />}
-        {FERNSICHT && !vr.presenting && <Silhouetten schichten={fernSchichten} focusRef={stadtFokus} stimmung={welt.stimmung} />}
-        {handy && (
-          <>
-            <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={klein.klein} />
-            <KenneyMerged placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={stadtFokus} maxDistance={klein.baum} />
-            <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} />
-          </>
-        )}
-        <KenneyMerged placements={felsAue} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
-        {!handy && <KenneyMerged placements={felsGross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
-        {/* Eigene Grenze: Lädt hier ein neues Modell, blinkt die Stadt nicht weg. */}
-        <Suspense fallback={null}>
-          <FernLand kacheln={fernKacheln} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={wenig ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={wenig} />
-        </Suspense>
-        <KenneyMerged placements={FELS_HAENGE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
-        <KenneyMerged placements={FELS_URWALD} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
-        <Nebelschwaden />
-        {!neben && !vr.presenting && !sparsam && <Bodennebel relief={welt.relief} fokus={atmoFokus} schwaden={amHandy ? 9 : 28} />}
-        <Flugsand fokus={atmoFokus} anzahl={wenig ? 60 : 160} />
-        {damm.length > 0 && <KenneyMerged placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
+        <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
+        <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} />
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         {onLadeschritt && <StadtFertig onLadeschritt={onLadeschritt} />}
@@ -1540,13 +1447,9 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         grundWetter={neben ? undefined : STADT_WETTER}
         onKlang={onKlang}
       />
-      <Drachen drachen={drachen} sitze={sitze} schlicht={vr.presenting || wenig} />
-      {!wenig && <Fahrtwind flieger={drachen} farbe={() => (drache.ref.current.d && dracheImRausch(drache.ref.current.d) ? '#8fd8ff' : '#ffffff')} />}
-      {!neben && <Greife horste={greif.horste} flieger={flieger} sitze={sitze} boden={(x, z) => standHoehe(welt.relief, x, z)} spieler={() => state.current.pos} schlicht={vr.presenting || wenig} brille={vr.presenting} />}
-      {!neben && !vr.presenting && !prefersReducedMotion() && <Fahrtwind flieger={flieger} />}
-      {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
-      {!neben && <Boote runde={mitmachen.runde} boote={boote} />}
-      {!neben && <Stempelstellen stellen={mitmachen.stellen} gesammelt={mitmachen.gesammelt} weit={vr.presenting ? 22 : undefined} />}
+      <MountsLayer drachen={drachen} sitze={sitze} flieger={flieger} vr={vr} wenig={wenig} drache={drache} neben={neben} greif={greif} welt={welt} state={state} boote={boote} mitmachen={mitmachen}>
+        {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
+      </MountsLayer>
       <WorldPhysics paused={drache.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
       {neben && (
         <>
@@ -1558,27 +1461,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         </>
       )}
       <Suspense fallback={null}>
-        {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-        {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
-        {remotes.filter((r) => naehe.fig.has(r.id) && !schlitten.mitfahrer.includes(r.id)).map((r) => {
-          let ref = poseRefs.current.get(r.id);
-          if (!ref) {
-            ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
-            poseRefs.current.set(r.id, ref);
-          }
-          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} hidePerson={amAbschlag.has(r.id)} outline={Boolean(kontur)} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
-        })}
-        <ZeigeMarken marks={sozial.marks} />
-        <ZielMarke welt={welt} marke={marke} figur={state} hoehe={boden} onDa={onDa} />
-        {!neben && <AuskunftFigur welt={welt} figur={state} />}
-        {fuehrt && marke && <Lotse welt={welt} spec={spec} marke={marke} figur={state} outline={Boolean(kontur)} />}
-        <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
-        <XrBubbles bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} />
-        <MitspielerNamen
-          members={remotes.map((r) => ({ id: r.id, name: sozial.namesRef.current.get(r.id) ?? '' }))}
-          getPoseRef={(id) => poseRefs.current.get(id) ?? { current: null }}
-          selfPoseRef={sozial.ownPoseRef}
-        />
+        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} kontur={kontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} />
       </Suspense>
     </>
   );

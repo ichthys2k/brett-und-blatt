@@ -220,6 +220,25 @@ export interface Remote {
   id: string;
   spec: FigureSpec;
 }
+/** Sichtweiten und Zellgrößen der Stadt (`SICHT`, `SPARSAM_SICHT`). */
+export interface StageSight {
+  fern: number;
+  nah: number;
+  gelaende: number;
+  aue: number;
+  nebel: readonly [number, number];
+  zelleFern: number;
+  zelleNah: number;
+  zelleAue: number;
+}
+
+/** Lage der eigenen Figur in der Szene. */
+export interface FigureState {
+  pos: [number, number, number];
+  yaw: number;
+  pitch: number;
+}
+
 export interface SceneProps {
   onLadeschritt?: MutschelbachWorldViewProps['onLadeschritt'];
   werkInhalt?: ReactNode;
