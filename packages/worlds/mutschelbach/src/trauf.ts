@@ -20,7 +20,7 @@ function smooth(a: number, b: number, v: number): number {
 }
 
 /**
- * Wie weit bei `(x, z)` die neue Stufe gilt (0 = bisherige Form). Unberührt bleiben der Umkreis der Stadt (Bestandsschutz),
+ * Wie weit bei `(x, z)` die neue Stufe gilt (0 = bisherige Form). Unberührt bleiben der Umkreis der Stadt,
  * das Schlösschen Lichtenstein samt Aufstieg und Bahn, der Albweg über den Pass und das Land hinter der Kante.
  */
 export function traufAnteil(x: number, z: number): number {
