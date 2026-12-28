@@ -26,6 +26,13 @@ const MID = [(TILE.tx + 0.5) * TILE_M, (TILE.tz + 0.5) * TILE_M] as const;
 
 /** Mitten im Gebiet, Blick nach Norden. */
 export const DIG_START = { x: MID[0], z: MID[1] + 8, yaw: 0 } as const;
+/** Wo die Probe an den gemeinsamen Bergen beginnt: am Fuß, Blick zum Berg. */
+export const MINE_STARTS: Readonly<Record<string, { x: number; z: number; yaw: number }>> = {
+  schieferberg: { x: -664, z: 0, yaw: Math.PI / 2 },
+  kalkberg: { x: 440, z: 350, yaw: Math.PI },
+  steinberg: { x: 960, z: -945, yaw: 0 },
+  erzberg: { x: -1362, z: 800, yaw: Math.PI / 2 },
+};
 export const DIG_VERSIONS: WorldVersions = { ground: HEIGHT_VERSION, strata: HOME_STRATA.version };
 
 /** So weit außerhalb des Gebiets bleibt der Modus an (Meter): Von dort reicht der Arm noch hinein. */
@@ -148,6 +155,8 @@ export interface DigBinding {
   onDeeds(deeds: readonly Deed[]): void;
   /** Stellt Gelände, Wald, Beutel und Werkzeug auf Anfang, nach einer Rückfrage. */
   onRestart(): void;
+  /** Gilt hier die Bedienung zum Graben? Ohne Angabe nur am Probegebiet. Wird einmal je Bild gefragt. */
+  near?(x: number, z: number): boolean;
   /** Der Einstieg: Bild der Figur und ihre Stimme. `onSay` bekommt jeden neuen Satz, `onRepeat` fehlt, wenn nicht vorgelesen wird. */
   guide?: { portrait: string; onSay(line: string): void; onRepeat?: (() => void) | undefined } | undefined;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */

@@ -5,8 +5,9 @@ import { SPECIES, materialOf, type MaterialId, type SpeciesId, type Stage } from
 
 /** `bounds`: Rand oder außerhalb jedes Gebiets. `kept`: hier steht oder liegt etwas. `far`: zu weit weg. `empty`: nichts davon
  * im Beutel. `tree`: Ein Baum steht im Weg. `taken`: Hier wächst schon etwas. `hard`: zu hart für bloße
- * Hände. `station`: Hier steht Werkbank oder Ofen. */
-export type Refusal = 'bounds' | 'kept' | 'far' | 'empty' | 'tree' | 'taken' | 'hard' | 'station';
+ * Hände. `station`: Hier steht Werkbank oder Ofen.
+ * Am gemeinsamen Berg: `floor`: Sohle oder Rand erreicht. `shared`: Hier wird nur gegraben. `offline`: keine Verbindung. */
+export type Refusal = 'bounds' | 'kept' | 'far' | 'empty' | 'tree' | 'taken' | 'hard' | 'station' | 'floor' | 'shared' | 'offline';
 /** Warum vor der Figur nichts stehen kann. */
 export type BuildRefusal = 'steep' | 'blocked';
 

@@ -1,10 +1,12 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Object3D } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { felsNetz } from '../felsen/form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useDetailStufe, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { TILE_M, nearestPoint } from '@brett-und-blatt/gelaende';
+import { terrainSource } from '../abbau';
 import { forestSource } from '../forst';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { schlittenBahn, type Relief } from '../relief';
@@ -140,6 +142,7 @@ function mitDachWeite(m: MeshStandardMaterial, weite: { value: number }): MeshSt
 
 /** Blendet die Kronen im offenen Wald aus und alle übrigen wieder ein. */
 function verdecke(netze: readonly Mesh[], relief: Relief): void {
+  for (const m of netze) m.userData.geraeumt = undefined;
   const laub = laubJetzt();
   const o = new Object3D();
   for (const m of netze) {
@@ -155,6 +158,42 @@ function verdecke(netze: readonly Mesh[], relief: Relief): void {
     m.instanceMatrix.needsUpdate = true;
   }
 }
+
+const LEER = new Matrix4().makeScale(0, 0, 0);
+
+/** Räumt Bäume, Felsen und Schutt weg, wo der Boden darunter abgebaut ist, und stellt sie wieder hin, wenn er nachgewachsen ist. */
+function raeume(netze: readonly Mesh[]): void {
+  const { field } = terrainSource;
+  const m4 = new Matrix4();
+  for (const m of netze) {
+    if (!(m instanceof InstancedMesh)) continue;
+    const orte = (m.userData.kronen ?? m.userData.orte) as readonly { x: number; z: number }[] | undefined;
+    if (!orte) continue;
+    const alt = m.userData.geraeumt as Map<number, Matrix4> | undefined;
+    if (!field && !alt?.size) continue;
+    const jetzt = alt ?? new Map<number, Matrix4>();
+    let neu = false;
+    orte.forEach(({ x, z }, i) => {
+      const { i: a, j: b } = nearestPoint(x, z);
+      const weg = field !== null && field.covers(Math.floor(x / TILE_M), Math.floor(z / TILE_M)) && field.surface(a, b) !== null;
+      if (weg === jetzt.has(i)) return;
+      if (weg) {
+        m.getMatrixAt(i, m4);
+        jetzt.set(i, m4.clone());
+        m.setMatrixAt(i, LEER);
+      } else {
+        m.setMatrixAt(i, jetzt.get(i)!);
+        jetzt.delete(i);
+      }
+      neu = true;
+    });
+    m.userData.geraeumt = jetzt;
+    if (neu) m.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** So viele Bilder liegen zwischen zwei Prüfungen, ob abgebaut wurde. */
+const RAEUM_TAKT = 48;
 
 export function Trauf({ relief }: { relief: Relief }) {
   const detail = useDetailStufe();
@@ -224,6 +263,7 @@ export function Trauf({ relief }: { relief: Relief }) {
         o.updateMatrix();
         m.setMatrixAt(i, o.matrix);
       });
+      m.userData.orte = teile;
       if (sicht) m.userData.sicht = sicht;
       out.push(m);
     };
@@ -267,6 +307,7 @@ export function Trauf({ relief }: { relief: Relief }) {
         o.updateMatrix();
         halde.setMatrixAt(i, o.matrix);
       });
+      halde.userData.orte = teile;
       if (sicht) halde.userData.sicht = sicht;
       out.push(halde);
     }
@@ -293,8 +334,11 @@ export function Trauf({ relief }: { relief: Relief }) {
 
   // Bäume, feine Felsen und Schutt nur in der Nähe zeichnen, geprüft alle paar Bilder.
   const takt = useRef(0);
+  const raeumTakt = useRef(0);
   const forst = useRef({ netze, epoch: 0 });
   useFrame(({ camera }) => {
+    raeumTakt.current = (raeumTakt.current + 1) % RAEUM_TAKT;
+    if (raeumTakt.current === 0) raeume(netze);
     takt.current = (takt.current + 1) % 8;
     if (takt.current !== 1) return;
     // Wo der Wald zum Fällen offen ist, zeigt `Forst.tsx` die Bäume.
