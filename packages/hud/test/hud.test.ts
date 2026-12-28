@@ -497,11 +497,12 @@ describe('Aufstellung (Abschnitt 2.7, placeWidgets)', () => {
       expect(bar.width).toBeLessThanOrEqual(width);
       expect(layoutProblems(result, width, height, {}, [...widgets])).toEqual([]);
     }
-    // Passt eine Reihe, oder steht das Handy quer, bleibt alles beim Alten.
-    for (const [form, width, height, slots] of [['phone-portrait', 390, 844, 5], ['phone-landscape', 844, 390, 9]] as const) {
-      const result = placeWidgets(layoutFor(undefined, form), width, height, {}, 1, { widgets: ['hotbar'], hotbarSlots: slots, hotbarWrap: true, touch: true });
-      expect(result.rects[0]!.columns).toBeUndefined();
-    }
+    // Passt eine Reihe nur über den Daumenknöpfen, rückt sie ganz dorthin, statt Plätze abzugeben.
+    const wide = placeWidgets(layoutFor(undefined, 'phone-portrait'), 412, 915, {}, 1, { widgets: ['hotbar', 'touchMove', 'touchActions'], hotbarSlots: 7, hotbarWrap: true, touch: true });
+    expect(wide.rects.find((r) => r.widget === 'hotbar')!.slots).toBe(7);
+    // Quer bleibt alles beim Alten.
+    const low = placeWidgets(layoutFor(undefined, 'phone-landscape'), 844, 390, {}, 1, { widgets: ['hotbar'], hotbarSlots: 9, hotbarWrap: true, touch: true });
+    expect(low.rects[0]!.columns).toBeUndefined();
   });
 
   it('ohne Touch entfallen die Daumenzonen; zu kleine Fläche meldet fehlende Bausteine', () => {
