@@ -166,10 +166,9 @@ import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, 
 import { FIGUR_REICHWEITE, figurUnter, type FigurAufSchirm } from './figurWahl';
 import { AuskunftFigur, Lotse } from './Lotse';
 import { panelLage } from './panelLage';
-import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
 import { FELDFLUR, PARZELLEN, feldCodes, feldNah, feldSatz, freieParzellen, imFeld, nachbarNah, parzellenVerteilung, type FeldNah, type Nachbarfeld } from '../feldflur';
 import { Feldflur } from './Feldflur';
-import { ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
+import { ankunftVon, naechsterOrt, ortMitId, type Ort } from '../orte';
 import { TISCH_HOEHE } from '../tischSitze';
 import { TischGaeste } from './TischGaeste';
 import { ZielMarke } from './ZielMarke';
@@ -215,10 +214,12 @@ import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile } from '../vr';
 import { FLUG_VR_TEMPO, REIT_AUGE, flugDrehen, flugVignette } from '../greifVr';
 import { announce } from '@brett-und-blatt/ui/announcer';
+import { auenPanelFor, panelFor, torPanelFor } from './stage/panels';
 import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, KAMERA_UNTER_DECKE, remoteSpec, seedOf, TISCH_NAH, TISCH_NAH_WEG, HAENGE_TEILE, URWALD_TEILE, FELS_HAENGE, FELS_URWALD, SCHAUER, TISCH_FERN, TISCH_FERN_MAX, TISCHE, FREMDE_FIGUREN_MAX, FREMDE_BEGLEITER_MAX, FREMDE_REICHWEITE, SPRUNG_MELDEN_MS, NIEMAND_REF, WEIT_WEG, ABSTURZ_Y, imSeeBau, imBaustein, flugWeite, KEINE_HINWEISE, SCHRITT_STRECKE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z } from './stage/constants';
-import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelRueckrufe, PanelModell } from './stage/types';
+import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelModell } from './stage/types';
 
 export type { AuftragAnbindung, FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte, OrtGeschichte, MutschelbachWorldViewProps } from './stage/types';
+export { auenPanelFor, panelFor, torPanelFor };
 
 /** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen. */
 const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
@@ -1597,102 +1598,6 @@ function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fe
     onLadeschritt('fertig');
   });
   return null;
-}
-
-const TISCH_KNOPF = { join: 'Platz nehmen', new: 'Tisch eröffnen', watch: 'Zuschauen' } as const;
-
-/** Was das Panel in der Nähe eines Ortes zeigt: Name, Text und Knöpfe; der erste Knopf gehört zu E und Controller A. */
-export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
-  if (o.art === 'tisch') {
-    const gameId = r.tables?.game(o.id) ?? tischSpiel(o);
-    const spiel = TISCH_SPIELE.find((s) => s.id === gameId);
-    const titel = spiel?.name ?? o.name;
-    const untertitel = `${o.name}${spiel ? ` (${spiel.min === spiel.max ? `${spiel.min} Spieler` : `${spiel.min}–${spiel.max} Spieler`})` : ''}`;
-    const status = r.tableStatus?.(gameId, o.id) ?? null;
-    if (!r.tableStatus || !status) {
-      return { titel, untertitel, buttons: r.onOpenGame ? [{ label: 'Spielen', run: () => r.onOpenGame?.(gameId, 'local') }] : [] };
-    }
-    const sitzen = { label: TISCH_KNOPF[status.action], run: () => r.onSitAtTable?.(gameId, o.id) };
-    const schauen = r.tables?.watched?.ortId === o.id ? [{ label: 'Auf den Tisch schauen', run: () => r.onBlick?.(o.id), bleibt: true }] : [];
-    const anderswo = status.action === 'new' ? r.tables?.elsewhere?.(gameId, o.id) : null;
-    return {
-      titel,
-      untertitel,
-      text: status.text,
-      // Läuft eine Partie, kommt zuerst der Blick aufs Brett (E, Controller A), dann der Weg zur Partie.
-      buttons: status.action === 'watch' ? [...schauen, { ...sitzen, label: schauen.length > 0 ? 'Zur Partie' : sitzen.label }] : [sitzen, ...schauen, ...(anderswo ? [anderswo] : [])],
-    };
-  }
-  if (o.art === 'portal') {
-    const p = r.portals?.find((x) => x.id === o.ziel);
-    if (!p) return { titel: o.name, text: 'Dieses Portal ist noch verschlossen.', buttons: [] };
-    return { titel: `${p.symbol} ${p.name}`.trim(), text: p.text, buttons: [{ label: 'Hindurchgehen', run: () => r.onUsePortal?.(o.ziel), ...(o.ziel === 'minigolf' ? { bleibt: true } : {}) }] };
-  }
-  const info = r.placeInfo?.(o.ort) ?? null;
-  return {
-    titel: o.name,
-    text: info?.text,
-    buttons: (info?.actions ?? []).map((a) => ({ label: a.label, run: () => r.onPlaceAction?.(o.ort, a.id) })),
-  };
-}
-
-const TOR_PANEL: Record<NebenweltId, { hinein: [titel: string, text: string, knopf: string]; zurueck: [string, string, string] }> = {
-  hoehlen: {
-    hinein: ['Albhöhlen', 'Hinter dem Felsentor liegt eine Tropfsteinhöhle mit Fledermäusen, Kristallen und einem See.', 'Hineingehen'],
-    zurueck: ['Höhlenausgang', 'Hier geht es zurück ans Tageslicht.', 'Hinausgehen'],
-  },
-  miniatur: {
-    hinein: ['Schrumpftor', 'Wer hindurchgeht, wird so klein wie ein Käfer. Zurück geht es durch dasselbe Tor.', 'Schrumpfen'],
-    zurueck: ['Wachstumstor', 'Hier wirst du wieder so groß wie vorher.', 'Wieder groß werden'],
-  },
-};
-
-/** Fenster an den Toren der Nebenwelten (#2258). */
-export function torPanelFor(tor: Pick<TorNah, 'welt' | 'drinnen'>, run: () => void): PanelModell {
-  const [titel, text, label] = TOR_PANEL[tor.welt][tor.drinnen ? 'zurueck' : 'hinein'];
-  return { titel, text, buttons: [{ label, run, bleibt: true }] };
-}
-
-interface AuenPanelRueckrufe {
-  holz: boolean;
-  stufe: number;
-  onOpenGame?: MutschelbachWorldViewProps['onOpenGame'];
-  nimmHolz: () => void;
-  legeHolz: () => void;
-}
-
-/** Fenster an den Orten der Echaz-Auen (#2254). */
-export function auenPanelFor(id: AuenOrtId, r: AuenPanelRueckrufe): PanelModell {
-  const voll = r.stufe >= DAMM_STUFEN;
-  if (id === 'brueckenhaus') {
-    return {
-      titel: 'Brückenhaus',
-      text: 'Willkommen in den Echaz-Auen. Westlich der Brücke: Seerosen, Otterrutsche und ganz hinten der Biberdamm. Östlich: der Entensteg mit dem Boot. Nach Süden führt der Albweg über den Pass bis in die Savanne.',
-      buttons: [],
-    };
-  }
-  if (id === 'otterrutsche') return { titel: 'Otterrutsche', text: 'Lauf auf die Bahn und rutsch ins tiefe Wasser.', buttons: [] };
-  if (id === 'seerosen') return { titel: 'Seerosen', text: 'Spring von Blatt zu Blatt bis ans andere Ufer. Wer hineinfällt, schwimmt einfach.', buttons: [] };
-  if (id === 'entensteg') {
-    return {
-      titel: 'Entensteg',
-      text: 'Am Tisch auf dem Steg treffen sich die Enten.',
-      buttons: r.onOpenGame ? [{ label: 'Enten-Rallye spielen', run: () => r.onOpenGame?.('duck-rally', 'local') }] : [],
-    };
-  }
-  const stand = `Damm: ${r.stufe} von ${DAMM_STUFEN} Stämmen.`;
-  if (id === 'holzstapel') {
-    return {
-      titel: 'Holzstapel',
-      text: voll ? 'Der Damm ist fertig.' : r.holz ? 'Du trägst schon einen Stamm. Bring ihn flussabwärts zum Damm.' : stand,
-      buttons: voll || r.holz ? [] : [{ label: 'Stamm nehmen', run: r.nimmHolz, bleibt: true }],
-    };
-  }
-  return {
-    titel: 'Biberdamm',
-    text: voll ? 'Fertig! Danke fürs Helfen.' : `${stand} ${r.holz ? '' : 'Holz liegt am Stapel oben am Ufer.'}`.trim(),
-    buttons: !voll && r.holz ? [{ label: 'Stamm einbauen', run: r.legeHolz, bleibt: true }] : [],
-  };
 }
 
 export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, onLadeschritt, onStauseeFlach, onMinispiel }: MutschelbachWorldViewProps) {

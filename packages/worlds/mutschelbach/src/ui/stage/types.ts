@@ -1,7 +1,7 @@
 import type { FigureSpec } from '@brett-und-blatt/engine';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
-import type { MeshHostTransport, WorldInputManager, type AvatarPoseRefState, type WorldVrWalkApi } from '@brett-und-blatt/welt3d';
+import type { MeshHostTransport, WorldInputManager, AvatarPoseRefState, WorldVrWalkApi } from '@brett-und-blatt/welt3d';
 import type { RemoteEmotes } from '@brett-und-blatt/welt3d/sozial/emotes';
 import type { PhraseBubbles } from '@brett-und-blatt/welt3d/sozial/phrasen';
 import type { PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
