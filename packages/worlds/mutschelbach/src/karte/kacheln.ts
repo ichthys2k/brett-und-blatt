@@ -12,6 +12,8 @@ export const STUFEN_MPP = [16, 8, 4, 2, 1, 0.5, 0.25] as const;
 export const KACHEL_PUNKTE = 128;
 /** Gemerkte Kacheln; die gröbste Stufe bleibt immer. */
 const HOECHSTENS = 420;
+/** So oft (ms) wird geprüft, ob sich unter den gezeigten Kacheln der Boden geändert hat (Gruben); öfter entsteht keine neu. */
+const PRUEFEN_MS = 2000;
 
 /** Die gröbste Stufe, die bei `mpp` Metern je Punkt noch scharf genug ist. */
 export function stufeZu(mpp: number): number {
@@ -40,7 +42,12 @@ export class KartenKacheln {
   private readonly horcher = new Set<() => void>();
   private objekte: KartenObjekte | null = null;
   private zeitgeber = 0;
-  private arbeit: { key: string; canvas: HTMLCanvasElement; schritte: Generator<void, void> } | null = null;
+  private pruefer = 0;
+  private arbeit: { key: string; canvas: HTMLCanvasElement; schritte: Generator<void, void>; stand: number } | null = null;
+  /** Bodenstand, mit dem eine Kachel gezeichnet wurde, die zuletzt gezeigten Kacheln und jene mit überholtem Boden. */
+  private readonly staende = new Map<string, number>();
+  private readonly gezeigt = new Map<string, Wunsch>();
+  private readonly veraltet = new Set<string>();
 
   constructor(
     private readonly welt: Welt,
@@ -50,15 +57,33 @@ export class KartenKacheln {
   /** Ruft `fn`, sobald eine neue Kachel fertig ist. */
   abonniere(fn: () => void): () => void {
     this.horcher.add(fn);
+    if (!this.pruefer && this.welt.relief.stand) this.pruefer = window.setInterval(() => this.pruefeBoden(), PRUEFEN_MS);
     return () => {
       this.horcher.delete(fn);
       if (this.horcher.size === 0) {
         clearTimeout(this.zeitgeber);
-        this.zeitgeber = 0;
+        clearInterval(this.pruefer);
+        this.zeitgeber = this.pruefer = 0;
         this.wartend.clear();
         this.arbeit = null;
       }
     };
+  }
+
+  private bodenStand({ stufe, ix, iz }: Wunsch): number {
+    const kante = KACHEL_PUNKTE * STUFEN_MPP[stufe]!;
+    return this.welt.relief.stand?.(ix * kante, iz * kante, (ix + 1) * kante, (iz + 1) * kante) ?? 0;
+  }
+
+  /** Merkt gezeigte Kacheln vor, unter denen inzwischen gegraben wurde; bis zum neuen Bild bleibt das alte stehen. */
+  private pruefeBoden(): void {
+    let neu = false;
+    for (const [key, w] of this.gezeigt) {
+      if (this.veraltet.has(key) || !this.kacheln.has(key) || this.staende.get(key) === this.bodenStand(w)) continue;
+      this.veraltet.add(key);
+      neu = true;
+    }
+    if (neu) for (const fn of this.horcher) fn();
   }
 
   private beginne(key: string, { stufe, ix, iz }: Wunsch): NonNullable<KartenKacheln['arbeit']> {
@@ -67,7 +92,7 @@ export class KartenKacheln {
     const canvas = document.createElement('canvas');
     this.objekte ??= new KartenObjekte(this.welt);
     const schritte = kachelSchritte(canvas, this.welt.relief, this.objekte, { x0: ix * kante, z0: iz * kante, mpp, breite: KACHEL_PUNKTE, hoehe: KACHEL_PUNKTE }, this.stil);
-    return { key, canvas, schritte };
+    return { key, canvas, schritte, stand: this.bodenStand({ stufe, ix, iz }) };
   }
 
   private plane(): void {
@@ -86,13 +111,18 @@ export class KartenKacheln {
         }
         if (this.arbeit.schritte.next().done) {
           this.kacheln.set(this.arbeit.key, this.arbeit.canvas);
+          this.staende.set(this.arbeit.key, this.arbeit.stand);
+          this.veraltet.delete(this.arbeit.key);
           this.arbeit = null;
           fertig = true;
         }
       } while (performance.now() - start < 8);
       for (const alt of this.kacheln.keys()) {
         if (this.kacheln.size <= HOECHSTENS) break;
-        if (!alt.startsWith('0:')) this.kacheln.delete(alt);
+        if (alt.startsWith('0:')) continue;
+        this.kacheln.delete(alt);
+        this.staende.delete(alt);
+        this.veraltet.delete(alt);
       }
       if (fertig) for (const fn of this.horcher) fn();
       this.plane();
@@ -118,17 +148,20 @@ export class KartenKacheln {
     ctx.fillStyle = `rgb(${this.stil.papier.join(' ')})`;
     ctx.fillRect(0, 0, s.breite, s.hoehe);
     const fehlt: (Wunsch & { d: number })[] = [];
+    this.gezeigt.clear();
     for (let ix = Math.floor(links / kante); ix * kante < links + s.breite * s.mpp; ix += 1) {
       for (let iz = Math.floor(oben / kante); iz * kante < oben + s.hoehe * s.mpp; iz += 1) {
         const px = (ix * kante - links) / s.mpp;
         const py = (iz * kante - oben) / s.mpp;
         const g = kante / s.mpp;
-        const da = this.hole(`${stufe}:${ix}:${iz}`);
+        const key = `${stufe}:${ix}:${iz}`;
+        const da = this.hole(key);
+        this.gezeigt.set(key, { stufe, ix, iz });
+        if (!da || this.veraltet.has(key)) fehlt.push({ stufe, ix, iz, d: Math.hypot((ix + 0.5) * kante - s.x, (iz + 0.5) * kante - s.z) });
         if (da) {
           ctx.drawImage(da, px, py, g + 0.6, g + 0.6);
           continue;
         }
-        fehlt.push({ stufe, ix, iz, d: Math.hypot((ix + 0.5) * kante - s.x, (iz + 0.5) * kante - s.z) });
         // Ersatz: Ausschnitt der nächstgröberen vorhandenen Kachel.
         for (let grob = stufe - 1; grob >= 0; grob -= 1) {
           const teil = STUFEN_MPP[stufe]! / STUFEN_MPP[grob]!;

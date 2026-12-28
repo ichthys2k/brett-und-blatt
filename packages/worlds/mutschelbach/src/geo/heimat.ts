@@ -3,6 +3,7 @@
  * Daraus formt `hoehe.ts` das begehbare Gelände.
  */
 import { linienAbstand } from '../linie';
+import { NEUE_LANDSCHAFT } from './landschaft';
 
 /** Mittelpunkt des Achalm-Kegels (östlich der Stadt, wie in Reutlingen) und Radius der Kachelringe. */
 export const ACHALM = { x: 420, z: -35, ringe: 3 } as const;
@@ -33,7 +34,8 @@ export const LICHTUNGEN: readonly (readonly [x0: number, z0: number, x1: number,
 /** Weitere Berge: Mitte, halbe Breite der Kuppe, Radius des Kegels und Höhe in Metern. */
 export const BERGE = [
   { id: 'georgenberg', x: -80, z: 450, kuppe: 12, r: 95, hoehe: 38 },
-  { id: 'rossberg', x: -470, z: 890, kuppe: 14, r: 100, hoehe: 48 },
+  // Auf der Albhochfläche der neuen Landschaft ragt er über sie hinaus.
+  { id: 'rossberg', x: -470, z: 890, kuppe: 14, r: NEUE_LANDSCHAFT ? 90 : 100, hoehe: NEUE_LANDSCHAFT ? 100 : 48 },
 ] as const;
 
 /**
@@ -57,8 +59,29 @@ export const ECHAZ: readonly (readonly [number, number])[] = [
   [-590, -540],
 ];
 
+/**
+ * Neue Landschaft: Der Neckar begrenzt die Heimat auch im Westen. Er kommt aus dem See der Seenhügel (`TEICHE`), fließt
+ * an den Bambusbergen vorbei und im Nordosten zwischen Regenwald und Wüste ins Meer.
+ */
+const NECKAR_OBERLAUF: readonly (readonly [number, number])[] = [
+  [-1190, 890],
+  [-1172, 760],
+  [-1165, 650],
+  [-1125, 430],
+  [-1065, 120],
+  [-1030, -150],
+  [-1022, -330],
+];
+const NECKAR_MUENDUNG: readonly (readonly [number, number])[] = [
+  [1200, -860],
+  [1500, -1000],
+  [1800, -1250],
+  [2100, -1640],
+];
+
 /** Linie des Neckars im Norden (von Westen nach Osten). */
 export const NECKAR: readonly (readonly [number, number])[] = [
+  ...(NEUE_LANDSCHAFT ? NECKAR_OBERLAUF : []),
   [-960, -420],
   [-590, -540],
   [-420, -640],
@@ -69,7 +92,46 @@ export const NECKAR: readonly (readonly [number, number])[] = [
   [380, -900],
   [620, -830],
   [960, -800],
+  ...(NEUE_LANDSCHAFT ? NECKAR_MUENDUNG : []),
 ];
+
+/** Neue Landschaft: Die Erms entspringt in ihrem Albtal, trennt Heimat und Wüste und mündet hinter Metzingen in den Neckar. */
+export const ERMS: readonly (readonly [number, number])[] = [
+  [1112, -60],
+  [1090, -140],
+  [1090, -390],
+  [1040, -475],
+  [938, -497],
+  [780, -486],
+  [722, -530],
+  [698, -630],
+  [610, -740],
+  [505, -864],
+];
+
+/** Neue Landschaft: Die Wiesaz läuft von Gönningen an Bronnweiler vorbei nach Westen in den Neckar. */
+export const WIESAZ: readonly (readonly [number, number])[] = [
+  [-600, 760],
+  [-640, 650],
+  [-692, 560],
+  [-722, 470],
+  [-840, 440],
+  [-940, 460],
+  [-1030, 440],
+  [-1120, 400],
+];
+
+/** Furten: flache Stellen, durch die man zu Fuß ans andere Ufer kommt (Mitte und Richtung des Flusses). */
+export const FURTEN: readonly { x: number; z: number; laengs: readonly [number, number] }[] = NEUE_LANDSCHAFT
+  ? [
+      // Erms bei Metzingen.
+      { x: 710, z: -580, laengs: [0.233, 0.972] },
+      // Wiesaz bei Bronnweiler.
+      { x: -707, z: 515, laengs: [0.316, 0.949] },
+      // Neckar vor den Seenhügeln.
+      { x: -1145, z: 540, laengs: [0.179, 0.984] },
+    ]
+  : [];
 
 /** So viel breiter als die Echaz ist der Neckar auf jeder Seite (Meter). */
 export const NECKAR_BREITER = 3;
@@ -83,8 +145,15 @@ export function traufZ(x: number): number {
 export const echazDistance = (x: number, z: number): number => linienAbstand(x, z, ECHAZ);
 /** Abstand zum Neckar in Metern. */
 export const neckarDistance = (x: number, z: number): number => linienAbstand(x, z, NECKAR);
+/** So viel schmaler als die Echaz ist die Wiesaz auf jeder Seite (Meter). */
+const WIESAZ_SCHMALER = 2;
+/** Abstand zur Erms in Metern (nur in der neuen Landschaft). */
+export const ermsDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT ? linienAbstand(x, z, ERMS) : Infinity);
 /** Abstand zum nächsten Fluss, als wäre er so schmal wie die Echaz; danach richten sich Bett und Ufer. */
-export const flussDistance = (x: number, z: number): number => Math.min(echazDistance(x, z), neckarDistance(x, z) - NECKAR_BREITER);
+export function flussDistance(x: number, z: number): number {
+  const alt = Math.min(echazDistance(x, z), neckarDistance(x, z) - NECKAR_BREITER);
+  return NEUE_LANDSCHAFT ? Math.min(alt, ermsDistance(x, z), linienAbstand(x, z, WIESAZ) + WIESAZ_SCHMALER) : alt;
+}
 
 /** Weg von der Stadt nach Süden zur Brücke über die Echaz (x = 0). */
 export const BRUECKENWEG: readonly (readonly [number, number])[] = [

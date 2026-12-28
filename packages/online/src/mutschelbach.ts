@@ -18,6 +18,13 @@ import { isTavernCode } from './tavern';
 export const MUTSCHELBACH_PUBLIC = true;
 
 /**
+ * Der Boden des Stausees als Raster: Wer mit anderen Türme baut, springt vom Rand auf seinen Sockel (`SEE_SOCKEL`). 8 m Abstand,
+ * also liegt jeder Sockel höchstens 5,7 m neben einem Punkt.
+ */
+const stauseeBoden = (x: number, y: number, z: number): (readonly [number, number, number])[] =>
+  [-32, -24, -16, -8, 0, 8, 16, 24, 32].flatMap((dx) => [-24, -16, -8, 0, 8, 16, 24].map((dz) => [x + dx, y, z + dz] as const));
+
+/**
  * Feste Reiseziele der Stadt (#2251): Schnellreise je Stadtteil (der Markt ist auch der Start). Raum und Empfänger lassen
  * Sprünge dorthin zu, sonst blieben Reisende für die anderen unsichtbar. Muss zu `SCHNELLREISE` und `LANDZIELE` der Welt
  * passen (Tests dort); neue Fernreisen (Ballon, ferne Länder) kommen hier dazu.
@@ -144,6 +151,52 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [-1556, 401, 1360],
   [-1370, 110, 1772],
   [-1852, 185, 1176],
+  // Seilbahn auf das Mutschelhorn, Turmplatz (Tafel und Sockel), Königsgarten und Mühle an der Echaz.
+  [-974, 13.7, 962],
+  [73.5, 0, 3],
+  [83, 0.1, 0],
+  [85, 0.1, -5.5],
+  [85, 0.1, 5.5],
+  [90.5, 0.2, -8],
+  [90.5, 0.2, 8],
+  [94, 0.3, 0],
+  [193.5, 1.7, 189.6],
+  [109, 0.2, 278.6],
+  // Stausee Glems: Infotafel, Platz der Geretteten und Boden; erst die heutige Lage im Tal, dann die auf der Alb (`landschaft=neu`).
+  [613.4, 20, -258.1],
+  [559.8, 20, -235.4],
+  ...stauseeBoden(615, 0.8, -212),
+  [868.4, 82, -26.1],
+  [814.8, 82, -3.4],
+  ...stauseeBoden(870, 62.8, 20),
+  // Aufträge in und um die Stadt (`auftragsDaten.ts`).
+  [110, 0.5, 257],
+  [-15, 0, -10],
+  [50, 3.8, 263],
+  [-9, 0, 6],
+  [-70, 3.6, 236],
+  [36, 5.7, 262],
+  [128, 0.4, 66],
+  [-10, 6.9, 244],
+  // Etwas neben dem Auftrag „Spuren“, weil dort der Greifenhorst steht.
+  [-226.5, 0.7, -162],
+  [114, 0.3, 62],
+  [68, 0, 30],
+  [-20, 4.6, 260],
+  [-68, 0, -14],
+  [70, 0, 38],
+  [64, 0, -52],
+  [-72, 0, 8],
+  [-68, 0, 44],
+  [-69, 0, -27],
+  [13, 0, -68],
+  [66, 0, -5],
+  [-62, 0, -11],
+  [76, 0, 1],
+  [-14, 0, 26],
+  [-21, 0, 15],
+  [-34, 0, 29],
+  [-43, 0, 43.5],
 ];
 
 /**

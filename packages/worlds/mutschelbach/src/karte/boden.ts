@@ -133,9 +133,12 @@ export function* bodenSchritte(relief: Relief, a: Ausschnitt, stil: KartenStil, 
         // Heller Saum am Ufer.
         if (WASSER_Y - y < 0.18 * Math.max(1, mpp)) farbe = [farbe[0] + 40, farbe[1] + 40, farbe[2] + 30];
       } else {
-        const bemalt = relief.boden?.(x, z);
+        // Offene Grube: gewachsenes Gestein und lockere Erde in ihren eigenen Farben.
+        const stoff = relief.abbau?.stoff(x, z);
+        const bemalt = stoff ? (stoff.hart ? 'fels' : 'sand') : relief.boden?.(x, z);
         art = bemalt ?? artAus(bodenFelder(seed, x, z, y, Math.hypot(dx, dz), mpp));
-        if (art === 'weg') farbe = stil.weg;
+        if (stoff) farbe = stoff.farbe;
+        else if (art === 'weg') farbe = stil.weg;
         else if (!farben || bemalt) farbe = bodenFarbe(art, x, z, Boolean(bemalt), y);
         else {
           const key = `${art}${i >> 2}:${j >> 2}`;

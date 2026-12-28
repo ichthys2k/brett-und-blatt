@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import type { LiveField, MaterialId } from '@brett-und-blatt/gelaende';
+import { describe, expect, it, vi } from 'vitest';
+import { TerrainSource, groundField, withTerrain } from '../src/abbau';
 import { begrenzeMpp, begrenzeSicht, entfernung, mppGanz, ortsName, WELT_KARTE } from '../src/karte/ansicht';
 import { bodenBild } from '../src/karte/boden';
-import { STUFEN_MPP, stufeZu } from '../src/karte/kacheln';
+import { KartenKacheln, STUFEN_MPP, stufeZu } from '../src/karte/kacheln';
 import { kartenEintraege, sichtbareEintraege } from '../src/karte/namen';
 import { KartenObjekte } from '../src/karte/objekte';
 import { STIL_GEMALT } from '../src/karte/stil';
@@ -78,5 +80,59 @@ describe('Karte von Mutschelbach', () => {
     const beiDerMuehle = new KartenObjekte(welt).in({ x0: muehlhaus.x - 5, z0: muehlhaus.z - 5, x1: muehlhaus.x + 5, z1: muehlhaus.z + 5 });
     expect(beiDerMuehle.some((d) => d.art === 'dach')).toBe(true);
     expect([entfernung(42), entfernung(1300)]).toEqual(['40 m', '1,3 km']);
+  });
+
+  it('zeigt eine Grube in den Farben des Bodens und zeichnet nur ihre Kachel neu', () => {
+    // Wiese nordöstlich der Stadt, Kachel (5, −6).
+    const [x, z] = [352, -352];
+    const grund = groundField(welt.relief);
+    let tiefe = 0;
+    let stand = 1;
+    const loch = (i: number, j: number) => tiefe > 0 && Math.hypot(i * 2 - x, j * 2 - z) <= 14;
+    const feld: LiveField = {
+      covers: (tx, tz) => tx === 5 && tz === -6,
+      cm: (i, j) => grund.cm(i, j) - (loch(i, j) ? tiefe : 0),
+      surface: (i, j) => (loch(i, j) ? { material: 2 as MaterialId, loose: false } : null),
+      revision: () => stand,
+    };
+    const source = new TerrainSource();
+    const relief = withTerrain(welt.relief, source);
+    const punkt = () => [...bodenBild(relief, { x0: x, z0: z, mpp: 1, breite: 1, hoehe: 1 }, STIL_GEMALT)];
+    const wiese = punkt();
+    source.set(feld);
+    expect(punkt()).toEqual(wiese);
+
+    vi.useFakeTimers();
+    const gemalt: string[] = [];
+    const flaeche = { putImageData: () => undefined, fillRect: () => undefined, drawImage: () => undefined };
+    const leer = new Proxy(flaeche, { get: (o, k) => (o as Record<PropertyKey, unknown>)[k] ?? (() => undefined), set: () => true });
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('ImageData', class {});
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => (gemalt.push('kachel'), leer) }) });
+    try {
+      const karte = new KartenKacheln({ ...welt, relief }, STIL_GEMALT);
+      // 256 × 256 m bei 1 m je Punkt: mehrere Kacheln, nur eine enthält die Grube.
+      const male = () => karte.maleSicht(leer as unknown as CanvasRenderingContext2D, { x: 384, z: -384, mpp: 1, breite: 250, hoehe: 250 });
+      const ab = karte.abonniere(male);
+      male();
+      vi.advanceTimersByTime(20_000);
+      const anfangs = gemalt.length;
+      expect(anfangs).toBeGreaterThan(3);
+      vi.advanceTimersByTime(10_000);
+      expect(gemalt.length).toBe(anfangs);
+      tiefe = 100;
+      stand += 1;
+      vi.advanceTimersByTime(10_000);
+      expect(gemalt.length).toBe(anfangs + 1);
+      ab();
+      stand += 1;
+      vi.advanceTimersByTime(10_000);
+      expect(gemalt.length).toBe(anfangs + 1);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+    const grube = punkt();
+    expect(grube[0]! - grube[1]!).toBeGreaterThan(wiese[0]! - wiese[1]!);
   });
 });
