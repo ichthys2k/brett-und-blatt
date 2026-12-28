@@ -1872,45 +1872,6 @@
         }
       }
     },
-    "factory-kit": {
-      "name": "Factory Kit",
-      "version": "3.0",
-      "source": "https://kenney.nl/assets/factory-kit",
-      "license": "CC0-1.0",
-      "author": "Kenney (www.kenney.nl)",
-      "retrieved": "2026-12-28",
-      "textures": [
-        "Textures/colormap.png"
-      ],
-      "models": {
-        "crane": {
-          "min": [
-            -0.963,
-            0,
-            -2.9901
-          ],
-          "max": [
-            0.963,
-            3.5533,
-            0.6901
-          ],
-          "bytes": 53396
-        },
-        "hopper-square": {
-          "min": [
-            -0.5586,
-            0,
-            -0.5586
-          ],
-          "max": [
-            0.5586,
-            1,
-            0.5586
-          ],
-          "bytes": 10092
-        }
-      }
-    },
     "fantasy-town-kit": {
       "name": "Fantasy Town Kit",
       "version": "2.0",

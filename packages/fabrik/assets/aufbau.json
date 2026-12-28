@@ -177,19 +177,16 @@
       "name": "steinbruch",
       "modelle": [
         {
-          "kit": "factory-kit",
-          "modell": "crane"
+          "datei": "packages/fabrik/assets/modelle/tretradkran.glb"
         },
         {
-          "kit": "factory-kit",
-          "modell": "hopper-square"
+          "datei": "packages/fabrik/assets/modelle/holztrichter.glb"
         },
         {
           "kit": "survival-kit",
           "modell": "resource-stone-large"
         }
-      ],
-      "hinweis": "Kran und Trichter sehen modern aus. Vor D4 klären, ob sie zum Mittelalter passen; Ersatz wäre der Tretradkran."
+      ]
     },
     {
       "etappen": [
@@ -541,12 +538,11 @@
       "name": "aufbau-bagger",
       "katalog": {
         "file": "aufbau_bagger.mp3",
-        "end": 2.51,
+        "end": 3.53,
         "gain": 0.8
       },
       "herkunft": "ElevenLabs",
-      "imKatalog": false,
-      "hinweis": "Als hydraulischer Bagger erzeugt, vor der Wahl mittelalterlicher Maschinen. Vor D4 noch einmal anhören."
+      "imKatalog": false
     }
   ]
 }

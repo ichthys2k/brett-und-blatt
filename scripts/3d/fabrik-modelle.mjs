@@ -50,6 +50,10 @@ const MODELS = {
   for(const z of[-.24,.24])wheel(g,-.2,.85,z,.68,.1,8);for(let i=0;i<14;i++){const a=i/14*6.283;box(g,.1,.06,.52,H2,-.2+Math.cos(a)*.66,.85+Math.sin(a)*.66,0).rotation.z=a+1.571}
   beam(g,[-.5,1.7,0],[1.45,2.35,0],.12,HO);beam(g,[-.15,2.1,0],[1.45,2.35,0],.03,R);beam(g,[1.45,2.35,0],[1.45,.75,0],.025,R);
   for(const s of[-1,1]){const m=box(g,.3,.34,.4,I,1.45+s*.14,.55,0);m.rotation.z=s*.35;for(let i=0;i<3;i++)box(g,.05,.12,.05,0xbbbbbb,1.45+s*.07,.34,-.12+i*.12)}heap(g,1.45,0,.9)},
+  holztrichter(g){const h=1;for(const sx of[-1,1])for(const sz of[-1,1])beam(g,[sx*.55,0,sz*.55],[sx*.42,h,sz*.42],.11,D);for(const sx of[-1,1])beam(g,[sx*.53,.2,-.53],[sx*.47,h*.7,.47],.05,D);
+  const f=cyl(g,.85,.3,.7,HO,0,h+.3,0,4);f.rotation.y=Math.PI/4;for(const [y,r] of[[h-.02,.34],[h+.63,.85]]){const t=add(g,new T.TorusGeometry(r,.045,4,4),I,0,y,0);t.rotation.set(Math.PI/2,0,Math.PI/4)}
+  for(let i=0;i<14;i++)ico(g,.13+rnd()*.07,S,(rnd()-.5)*.8,h+.66+rnd()*.1,(rnd()-.5)*.8);
+  const c=new T.Group();g.add(c);box(c,.34,.05,.9,H2,0,0,0);for(const s of[-1,1])box(c,.05,.16,.9,HO,s*.19,.06,0);for(let i=0;i<4;i++)ico(c,.08,S,(rnd()-.5)*.15,.08,-.3+i*.2);c.position.set(0,h*.62,.62);c.rotation.x=.55;heap(g,0,1.2,.9,S)},
   ochsenschuerfe(g){const ox=(z)=>{box(g,.7,.42,.34,0x9a6b45,.75,.62,z);box(g,.28,.3,.28,0x8a5c38,1.2,.78,z);for(const s of[-1,1]){const h=cyl(g,.01,.04,.22,0xe8e0c8,1.24,.99,z+s*.14,5);h.rotation.x=s*.7}for(const x of[.5,1.0])for(const s of[-1,1])box(g,.1,.42,.1,0x6b4a2c,x,.21,z+s*.11)};ox(-.28);ox(.28);
   box(g,.12,.09,.9,D,1.02,.92,0);beam(g,[1.02,.9,0],[-.35,.35,0],.07,HO);
   box(g,.75,.1,.8,H2,-.75,.16,0);for(const s of[-1,1])box(g,.75,.34,.08,HO,-.75,.32,s*.42);box(g,.08,.34,.8,HO,-1.12,.32,0);box(g,.09,.05,.86,I,-.36,.1,0);
@@ -66,6 +70,7 @@ const BUILD = {
   'erzader-bohnerz': ['ader', [0, 0x9a4a2a], 1.1],
   tretradkran: ['tretradkran', [], 4],
   ochsenschuerfe: ['ochsenschuerfe', [], 1.5],
+  holztrichter: ['holztrichter', [], 2],
   lederband: ['lederband', [], 0.9],
 };
 

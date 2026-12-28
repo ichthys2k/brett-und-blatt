@@ -10,7 +10,7 @@ describe('Modelle, Böden und Klänge fürs Aufbauspiel', () => {
   it('jedes Kenney-Modell steht im Manifest, jede eigene Datei liegt im Repo', () => {
     for (const eintrag of aufbau.modelle) {
       for (const modell of eintrag.modelle) {
-        if ('datei' in modell) expect(existsSync(new URL(modell.datei, root)), modell.datei).toBe(true);
+        if ('datei' in modell) expect(existsSync(new URL(String(modell.datei), root)), modell.datei).toBe(true);
         else expect(kits[modell.kit]?.models[modell.modell], `${modell.kit}/${modell.modell}`).toBeDefined();
       }
     }
