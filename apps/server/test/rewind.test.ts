@@ -17,6 +17,8 @@ describe('Zurückspulen: Prüfung', () => {
     }
     expect(rewindTarget('baustelle', 'mutschelbach')).toBe('mutschelbach');
     expect(rewindTarget('baustelle', 'andere')).toBeNull();
+    expect(rewindTarget('gruppe', 'ab'.repeat(16))).toBe('ab'.repeat(16));
+    expect(rewindTarget('gruppe', 'ab')).toBeNull();
   });
 
   it('verlangt eine Zeit mit Zeitzone innerhalb der letzten 30 Tage', () => {
