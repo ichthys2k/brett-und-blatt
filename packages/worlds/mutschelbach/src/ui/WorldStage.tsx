@@ -49,6 +49,7 @@ import {
   type WorldRoomBridge,
   type WorldVrStore,
   type WorldVrWalkApi,
+  prefersReducedMotion,
 } from '@brett-und-blatt/welt3d';
 import { vrArmLook, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
@@ -108,7 +109,9 @@ import { type GreifLage } from './Greifen';
 import { type Umgebung as DracheUmgebung } from '../drache/flug';
 import { type DracheLage } from './Drache';
 import { DracheHud } from './DracheHud';
+import { useDracheKlang } from './useDracheKlang';
 import { useDrache } from './useDrache';
+import { neueAnkunft } from '../drache/ankunft';
 import { Greifenkarte } from './Greifenkarte';
 import { SICHT_FLUG, SICHT_FUSS, ladeErkundung, merkeErkundung } from '../karte/erkundet';
 import { sitzplaetze, type Sitzplatz } from '../sitzen';
@@ -558,7 +561,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
         flieger.current.delete('ich');
         greif.onEnde(null);
       }
-      if (drache.ref.current.d) {
+      if (drache.ref.current.d || drache.ankunftRef.current) {
         drache.ende();
         drachen.current.delete('ich');
         sitze.current.delete('ich');
@@ -649,7 +652,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
       <FlussWasser schlicht={vr.presenting || sparsam} />
-      <Gondelbahn seil={schlitten.seil} lageRef={schlitten.lageRef} />
+      <Gondelbahn seil={schlitten.seil} boden={welt.relief.y} lageRef={schlitten.lageRef} poseRefs={poseRefs} />
       <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} vr={vr.presenting} />
       <Parcours
         physikRef={physikRef}
@@ -692,7 +695,7 @@ function Szene({ werkInhalt, werkBlocker, welt, spec, transportRef, remotes, pos
       <MountsLayer drachen={drachen} sitze={sitze} flieger={flieger} vr={vr} wenig={wenig} drache={drache} neben={neben} greif={greif} welt={welt} state={state} boote={boote} mitmachen={mitmachen}>
         {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       </MountsLayer>
-      <WorldPhysics paused={drache.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
+      <WorldPhysics paused={drache.stand !== null || drache.kommt || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
       {neben && (
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
@@ -1237,6 +1240,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const freundeApi = useRef(freunde.empfang);
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
+  useDracheKlang(drache, onSound, onSoundLoop, onSoundPreload);
   // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
   // Umschreiben auf den Raumcode verloren.
   const schlittenStart = schlitten.start;
@@ -2114,7 +2118,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   );
 
   const rufeDrachen = () => {
-    if (drache.ref.current.d || flugRef.current || nebenHier || vrPresenting || schlitten.lageRef.current.aktiv || schlitten.lageRef.current.gondel !== null || rundeLaeuft || turmLaeuft || golfSpielt || fahrtRef.current) return;
+    if (drache.ref.current.d || drache.ankunftRef.current || flugRef.current || nebenHier || vrPresenting || schlitten.lageRef.current.aktiv || schlitten.lageRef.current.gondel !== null || rundeLaeuft || turmLaeuft || golfSpielt || fahrtRef.current) return;
     const [x, y, z, yaw] = drache.ortRef.current;
     parcoursApi.current?.abbrechen();
     aufstehen();
@@ -2122,8 +2126,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     setMenuOffen(false);
     manager.stopAutoRun();
     // Wer hoch in der Luft ist (Gleitschirm, Sturz), steigt im Flug auf.
-    drache.rufen(x, y, z, yaw, y - standHoehe(welt.relief, x, z) > 5);
-    push('Dein Drache ist da. Springen hebt ab, Klick oder Umschalt gibt Schwung.', 'info');
+    const luft = y - standHoehe(welt.relief, x, z) > 5;
+    // Bei „weniger Bewegung“ ist er gleich da.
+    if (prefersReducedMotion()) drache.rufen(x, y, z, yaw, luft);
+    else drache.ankuendigen(neueAnkunft(x, y, z, yaw, luft));
+    push('Dein Drache kommt! Die Sprungtaste holt ihn sofort her.', 'info');
   };
   const absteigenVomDrachen = () => {
     const d = drache.ref.current.d;
@@ -2221,7 +2228,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       title: 'Schnellreise',
       hint: 'Setzt dich an den Eingang des Stadtteils',
       items: [
-        ...(drache.stand || nebenHier ? [] : [{ id: 'drache', label: 'Drache rufen', hint: 'Selbst fliegen: gleiten, stürzen, steigen', onSelect: rufeDrachen, attrs: { 'data-option': 'drache' } }]),
+        ...(drache.stand || drache.kommt || nebenHier ? [] : [{ id: 'drache', label: 'Drache rufen', hint: 'Selbst fliegen: gleiten, stürzen, steigen', onSelect: rufeDrachen, attrs: { 'data-option': 'drache' } }]),
         ...(drache.stand && !drache.stand.luft ? [{ id: 'drache-ab', label: 'Vom Drachen absteigen', onSelect: absteigenVomDrachen, attrs: { 'data-option': 'drache-ab' } }] : []),
         ...SCHNELLREISE.map((z) => ({ id: `reise-${z.id}`, label: z.name, onSelect: () => reisen(z.id), attrs: { 'data-schnellreise': z.id } })),
         ...orte.map((o) => ({ id: o.id, label: o.label, hint: o.hint, onSelect: () => warpRef.current?.(...o.ankunft), attrs: { 'data-schnellreise': o.id } })),
@@ -2631,7 +2638,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         {chatSlot}
       </HudRoot>
       {drache.stand && <DracheHud stand={drache.stand} geraet={device === 'touch' || touchShown ? 'touch' : device === 'gamepad' ? 'gamepad' : 'tastatur'} onKnopf={drache.druecke} onAbsteigen={absteigenVomDrachen} />}
-      {!drache.stand && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {!drache.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf" data-drache="rufen" onClick={rufeDrachen}>
           Drache rufen{device === 'touch' || device === 'gamepad' ? '' : ' (V)'}
         </button>

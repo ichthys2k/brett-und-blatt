@@ -2,7 +2,8 @@ import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import type { RefObject } from 'react';
 import { Fahrtwind, Greife } from '../Greifen';
 import { rausch as dracheImRausch } from '../../drache/flug';
-import { Drachen } from '../Drache';
+import { Drachen, Rufzeichen } from '../Drache';
+import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
 import { Boote, Stempelstellen } from '../Rundgang';
 import { standHoehe } from '../../bruecke';
 import type { Nebenwelt } from '../../nebenwelt/typen';
@@ -34,6 +35,8 @@ export function MountsLayer({ drachen, sitze, flieger, vr, wenig, drache, neben,
   return (
     <>
       <Drachen drachen={drachen} sitze={sitze} schlicht={vr.presenting || wenig} />
+      <Rufzeichen drache={drache} />
+      <EffektSchicht vorrat={drache.vorrat} />
       {!wenig && <Fahrtwind flieger={drachen} farbe={() => (drache.ref.current.d && dracheImRausch(drache.ref.current.d) ? '#8fd8ff' : '#ffffff')} />}
       {!neben && <Greife horste={greif.horste} flieger={flieger} sitze={sitze} boden={(x, z) => standHoehe(welt.relief, x, z)} spieler={() => state.current.pos} schlicht={vr.presenting || wenig} brille={vr.presenting} />}
       {!neben && !vr.presenting && !prefersReducedMotion() && <Fahrtwind flieger={flieger} />}
