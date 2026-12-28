@@ -1,7 +1,7 @@
 import { CROPS, FARM_TOOLS, REFUSAL_TEXT, TEND_TEXT, farmSummary, feedText, findFarms, herdSummary, nextStageAt, plotSummary, type CropKind, type Fed, type StrokeRefusal, type TendRefusal } from '@brett-und-blatt/farmen';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
-import { MATERIALS, type MaterialId } from '@brett-und-blatt/gelaende';
-import { DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
+import type { MaterialId } from '@brett-und-blatt/gelaende';
+import { BAR_MATERIALS, DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
 import {
   EventFeed, HudRoot, Hotbar, KeyLegend, StatusBars, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice, type HudPlacement, type WorldMenuSection,
 } from '@brett-und-blatt/hud';
@@ -26,7 +26,7 @@ import './graben.css';
 
 const DigStage = lazy(() => import('./DigStage'));
 /** Die Hacke liegt auf dem letzten Platz. */
-const HOE_SLOT = MATERIALS.length + FARM_TOOLS.findIndex((t) => t.piece === 'field');
+const HOE_SLOT = BAR_MATERIALS.length + FARM_TOOLS.findIndex((t) => t.piece === 'field');
 const SEEDS = Object.keys(CROPS) as CropKind[];
 const nextSeed = (now: CropKind, delta: -1 | 1): CropKind => SEEDS[(SEEDS.indexOf(now) + delta + SEEDS.length) % SEEDS.length]!;
 
@@ -66,22 +66,22 @@ export function ConsoleDig() {
     }
   }, [dug, push]);
 
-  const slot = tool === null ? slotOf(chosen) : MATERIALS.length + tool;
+  const slot = tool === null ? slotOf(chosen) : BAR_MATERIALS.length + tool;
   const slotRef = useRef(slot);
   slotRef.current = slot;
   const select = useCallback((index: number) => {
-    if (index < MATERIALS.length) chooseMaterial(index);
-    setTool(index < MATERIALS.length ? null : index - MATERIALS.length);
+    if (index < BAR_MATERIALS.length) chooseMaterial(index);
+    setTool(index < BAR_MATERIALS.length ? null : index - BAR_MATERIALS.length);
   }, [chooseMaterial]);
   /** Ziffer oder Antippen: Die schon gewählte Hacke wechselt die Saat. */
   const choose = useCallback((index: number) => {
-    if (index >= MATERIALS.length + FARM_TOOLS.length) return;
+    if (index >= BAR_MATERIALS.length + FARM_TOOLS.length) return;
     if (index === HOE_SLOT && slotRef.current === HOE_SLOT) setSeed(nextSeed(seedRef.current, 1));
     else select(index);
   }, [select]);
   /** LB/RB läuft durch alle Plätze und bei der Hacke durch jede Saat. */
   const step = useCallback((delta: -1 | 1) => {
-    const count = MATERIALS.length + FARM_TOOLS.length;
+    const count = BAR_MATERIALS.length + FARM_TOOLS.length;
     const slot = slotRef.current;
     const end = delta > 0 ? SEEDS.length - 1 : 0;
     if (slot === HOE_SLOT && SEEDS.indexOf(seedRef.current) !== end) return setSeed(nextSeed(seedRef.current, delta));

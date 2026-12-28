@@ -3,7 +3,7 @@ import { AUSSEN, GRUND_Y, INNEN, imStausee, seeLage } from './stausee/form';
 import { ALLE_BIOME, landschaftWelt } from './biome/index';
 import { flussDistance } from './geografie';
 import { HOCHALB_FELS, hochwegDistance, inHochalb, kalkFrei, schneeAnteil } from './gebirge';
-import { kranzTon } from './kranz';
+import { kranzTon, richtung } from './kranz';
 import { BETT_Y, WASSER_Y, type Relief } from './relief';
 import { seedNumber, valueNoise } from './rng';
 import { felsFrei, inDerAlb } from './trauf';
@@ -75,6 +75,23 @@ function linear(c: number): number {
 
 const KRANZ_SEED = seedNumber(WELT_SEED);
 
+/** Wie sehr der Boden bei `(x, z)` zu diesem Land gehört. Ferne Länder fransen verrauscht aus, statt am Rechteck zu enden. */
+function landAnteil(biom: (typeof ALLE_BIOME)[number], x: number, z: number): number {
+  const [wx, wz] = biom.land
+    ? [x + (valueNoise(4711, x, z, 110) - 0.5) * 130 + (valueNoise(4713, x, z, 290) - 0.5) * 260, z + (valueNoise(4712, x, z, 110) - 0.5) * 130 + (valueNoise(4714, x, z, 290) - 0.5) * 260]
+    : [x, z];
+  return landschaftsAnteil(landschaftWelt(biom), wx, wz);
+}
+
+const WUESTE = ALLE_BIOME.find((b) => b.land === 'wueste')!;
+
+/** Wie sandig der Boden der Wüste hier aussieht, 0 bis 1: das Land selbst und der Keil davor. */
+export function wuestenAnteil(x: number, z: number): number {
+  if (x < 700) return 0;
+  const keil = richtung(KRANZ_SEED, x, z) === 'ost' ? (kranzTon(KRANZ_SEED, x, z)?.staerke ?? 0) : 0;
+  return Math.max(keil, landAnteil(WUESTE, x, z));
+}
+
 /** Bodenfarbe mit der Tönung der Landschaften (#2256): Wiese, Acker und Fels, Wege und Sand bleiben. */
 function grundFarbe(boden: Boden, x: number, z: number): readonly [number, number, number] {
   let f = FARBEN[boden];
@@ -86,11 +103,7 @@ function grundFarbe(boden: Boden, x: number, z: number): readonly [number, numbe
     const t = biom.boden;
     // Steile Wände bleiben Fels, wo die Landschaft das will (Nebelschlucht).
     if (boden === 'fels' && t.felsBleibt) continue;
-    // Die Tönung der fernen Länder franst verrauscht aus, statt am Rechteck zu enden.
-    const [wx, wz] = biom.land
-      ? [x + (valueNoise(4711, x, z, 110) - 0.5) * 130 + (valueNoise(4713, x, z, 290) - 0.5) * 260, z + (valueNoise(4712, x, z, 110) - 0.5) * 130 + (valueNoise(4714, x, z, 290) - 0.5) * 260]
-      : [x, z];
-    const a = landschaftsAnteil(landschaftWelt(biom), wx, wz) * t.staerke;
+    const a = landAnteil(biom, x, z) * t.staerke;
     const zu = boden === 'fels' && t.fels ? t.fels : t.farbe;
     if (a > 0) f = [f[0] + (zu[0] - f[0]) * a, f[1] + (zu[1] - f[1]) * a, f[2] + (zu[2] - f[2]) * a];
   }

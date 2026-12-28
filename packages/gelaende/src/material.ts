@@ -1,13 +1,12 @@
 /**
  * Stoffe des Geländes. Nummern werden nie neu vergeben oder umsortiert, Neues kommt hinten an; 0 heißt „nichts“.
- * Fernwaren (Quarzsand, Kupfererz) fehlen mit Absicht: Sie werden gesammelt und gehandelt, nicht abgebaut.
  */
 import type { Cm } from './grid';
 
 export type MaterialId = number;
 
 /** Bei jeder Änderung an Stoffen oder Böschungen erhöhen. */
-export const MATERIAL_VERSION = 1;
+export const MATERIAL_VERSION = 2;
 
 export interface Material {
   id: MaterialId;
@@ -37,6 +36,9 @@ export const MATERIALS: readonly Material[] = [
   { id: 4, key: 'limestone', name: 'Kalkstein', ware: 'limestone', looseStep: 135, firmStep: null, hardness: 4 },
   { id: 5, key: 'oil-shale', name: 'Ölschiefer', ware: 'oil-shale', looseStep: 130, firmStep: null, hardness: 3 },
   { id: 6, key: 'bog-iron', name: 'Bohnerz', ware: 'bog-iron', looseStep: 130, firmStep: null, hardness: 4 },
+  { id: 7, key: 'quartz-sand', name: 'Quarzsand', ware: 'quartz-sand', looseStep: 110, firmStep: 110, hardness: 1 },
+  { id: 8, key: 'copper-ore', name: 'Kupfererz', ware: 'copper-ore', looseStep: 130, firmStep: null, hardness: 4 },
+  { id: 9, key: 'salt', name: 'Salz', ware: 'salt', looseStep: 130, firmStep: null, hardness: 3 },
 ];
 
 const BY_ID = new Map(MATERIALS.map((m) => [m.id, m]));

@@ -8,6 +8,7 @@ import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { inHochalb } from './geo/hochalb';
 import { inDerAlb, traufAnteil } from './geo/trauf';
 import type { Kollision } from './kollision';
+import { inWueste, mitVorkommen } from './vorkommen';
 
 /*
  * Anschluss des abbaubaren Geländes (`packages/gelaende`) an Mutschelbach: das Grundgelände als Höhenfeld, das Gestein der Heimat,
@@ -49,9 +50,12 @@ const STOFF_FARBEN: Readonly<Record<MaterialId, readonly [number, number, number
   4: [0xdc, 0xd6, 0xc0],
   5: [0x4a, 0x4a, 0x50],
   6: [0x8a, 0x45, 0x2c],
+  7: [0xf0, 0xdc, 0xae],
+  8: [0x3f, 0x8a, 0x72],
+  9: [0xe8, 0xdd, 0xe0],
 };
-/** Kalkstein und Ölschiefer stehen als Fels an, in der neuen Landschaft auch Erz (Hochalb); alles andere als Erde. */
-const HART: ReadonlySet<MaterialId> = new Set(NEUE_LANDSCHAFT ? [4, 5, 6] : [4, 5]);
+/** Kalkstein und Ölschiefer stehen als Fels an, in der neuen Landschaft auch Erze und Salz; alles andere als Erde. */
+const HART: ReadonlySet<MaterialId> = new Set(NEUE_LANDSCHAFT ? [4, 5, 6, 8, 9] : [4, 5]);
 const LOCKER_FARBEN = Object.fromEntries(Object.entries(STOFF_FARBEN).map(([id, f]) => [id, f.map((v) => Math.round(v + (255 - v) * 0.14))])) as unknown as typeof STOFF_FARBEN;
 
 /** Das Relief, das in den offenen Gebieten von `source` deren Höhen zeigt und sonst genau `grund` ist. */
@@ -125,28 +129,36 @@ const SCHIEFER_BIS: Cm = 3_000;
 
 /**
  * Gestein der Heimat, einfach geschichtet: Oberboden, Lehm, darunter Kalk auf Alb und Zeugenbergen, im Tal Ölschiefer. In der
- * neuen Landschaft (Fassung 3) ist die Alb vom Fuß des Traufs an durchgehend Kalk und die Hochalb ganz aus Erz. Flusssand fehlt noch. Jede Änderung erhöht `version`.
+ * neuen Landschaft (Fassung 4) ist die Alb vom Fuß des Traufs an durchgehend Kalk, die Hochalb ganz aus Erz und die Wüste ganz
+ * aus Quarzsand; dazu kommen die einzelnen Lager aus `vorkommen.ts`. Jede Änderung erhöht `version`.
  */
 export const HOME_STRATA: Strata = {
-  version: NEUE_LANDSCHAFT ? 3 : 1,
-  bands(i, j, ground) {
-    if (NEUE_LANDSCHAFT && inHochalb(SEED, i * CELL_M, j * CELL_M)) {
-      return [{ material: 1, bottom: ground - OBERBODEN }, { material: 2, bottom: ground - OBERBODEN - LEHM_ALB }, { material: 6, bottom: -5_000 }];
-    }
-    const soil = ground - OBERBODEN;
-    // Der Albtrauf ist vom Fuß im Tal bis zur Hochfläche ganz aus Kalk.
-    if (NEUE_LANDSCHAFT && inDerAlb(i * CELL_M, j * CELL_M)) {
-      return [{ material: 1, bottom: soil }, { material: 2, bottom: soil - LEHM_ALB }, { material: 4, bottom: -5_000 }];
-    }
-    const alb = ground > SCHIEFER_BIS || (!NEUE_LANDSCHAFT && traufAnteil(i * CELL_M, j * CELL_M) >= 1);
-    return [
-      { material: 1, bottom: soil },
-      { material: 2, bottom: soil - (alb ? LEHM_ALB : LEHM_TAL) },
-      ...(alb ? [{ material: 4 as const, bottom: Math.min(SCHIEFER_BIS, soil - LEHM_ALB - 1) }] : []),
-      { material: 5, bottom: -5_000 },
-    ];
-  },
+  version: NEUE_LANDSCHAFT ? 4 : 1,
+  bands: (i, j, ground) => (NEUE_LANDSCHAFT ? mitVorkommen(i, j, ground, gestein(i * CELL_M, j * CELL_M, ground)) : fruehere(i * CELL_M, j * CELL_M, ground)),
 };
+
+/** Das Gestein der neuen Landschaft ohne die einzelnen Lager. */
+function gestein(x: number, z: number, ground: Cm): FirmBand[] {
+  const soil = ground - OBERBODEN;
+  // Die Wüste ist Quarzsand von oben bis unten.
+  if (inWueste(x, z)) return [{ material: 7, bottom: -5_000 }];
+  // Der Albtrauf ist vom Fuß im Tal bis zur Hochfläche ganz aus Kalk, die Hochalb ganz aus Erz.
+  const fels = inHochalb(SEED, x, z) ? 6 : inDerAlb(x, z) ? 4 : null;
+  if (fels) return [{ material: 1, bottom: soil }, { material: 2, bottom: soil - LEHM_ALB }, { material: fels, bottom: -5_000 }];
+  return vorland(ground, ground > SCHIEFER_BIS);
+}
+
+const fruehere = (x: number, z: number, ground: Cm): FirmBand[] => vorland(ground, ground > SCHIEFER_BIS || traufAnteil(x, z) >= 1);
+
+function vorland(ground: Cm, kalk: boolean): FirmBand[] {
+  const soil = ground - OBERBODEN;
+  return [
+    { material: 1, bottom: soil },
+    { material: 2, bottom: soil - (kalk ? LEHM_ALB : LEHM_TAL) },
+    ...(kalk ? [{ material: 4 as const, bottom: Math.min(SCHIEFER_BIS, soil - LEHM_ALB - 1) }] : []),
+    { material: 5, bottom: -5_000 },
+  ];
+}
 
 /** Bohnerztasche unter dünnem Gras: rostroter Lehm, darunter Erz, darunter wieder das gewöhnliche Gestein. */
 export function orePocket(ground: Cm, below: readonly FirmBand[]): FirmBand[] {
