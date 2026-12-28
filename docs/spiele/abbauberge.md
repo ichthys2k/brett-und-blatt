@@ -4,23 +4,32 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 
 | Datei | Inhalt |
 |---|---|
-| `packages/abbauberg/src/hill.ts` | Form und Schichten des Hügels |
+| `packages/abbauberg/src/hill.ts` | Umriss, Sohle und Schichten: was sich wo abtragen lässt |
 | `packages/abbauberg/src/mine.ts` | `SharedMine`: Graben, Tempo, Nachwachsen, Zurücksetzen, Speichern (Server) |
 | `packages/abbauberg/src/remote.ts` | `RemoteMine`: der Berg auf dem Gerät als Höhenfeld für Bühne und Physik |
 | `packages/abbauberg/src/wire.ts` | Nachrichten |
 | `packages/werkort/src/credit.ts` | `creditDug`: Gutschrift in den Beutel |
-| `packages/worlds/mutschelbach/src/abbauberge.ts` | Lage, Name und Gestein der vier Berge |
+| `packages/worlds/mutschelbach/src/abbauberge.ts` | Umriss, Name, Sohle und Gestein der vier Berge |
 | `apps/server/src/abbauberg.ts` | Durable Object `MineSite`, eines je Berg |
 | `apps/server/scripts/abbauberg.mjs` | Probe mit mehreren Geräten gegen einen laufenden Server |
 
 ## Regeln
 
-- **Berg:** ein Hügel von 192 × 192 m mit rund 360.000 Waren, 60 cm Oberboden über einem Gestein. Er sitzt als Aufsatz auf der Landschaft; `HEIGHT_VERSION` bleibt gleich. Gegraben wird nur im Hügel, nie unter das Gelände darunter.
-- **Lage:** Schieferberg westlich von Ohmenhausen, Kalkberg auf der Alb nordöstlich von Lichtenstein, Steinberg auf dem Felsrücken nördlich des Neckars, Erzberg am Osthang der Hochalb (die letzten beiden von Cornelius, 28.12.2026).
-- **Lage, Namen und Gestein** sind bis zum Einschalten frei änderbar. Verlegt oder umgeformt (`MINE_VERSION`) oder mit neuer Landschaft (`HEIGHT_VERSION`) legt der Server den Berg neu und voll an; die Konten bleiben.
+- **Berg:** ein Stück der Landschaft, kein eigener Hügel. Ein Umriss legt die Fläche fest, die Sohle die tiefste Höhe. Vom Umriss fällt die leere Grube mit 1,5 m je Meter ab, damit am Rand keine Wand stehen bleibt. Unter 60 cm Oberboden liegt bis zur Sohle ein einziges Gestein.
+
+| Berg | Stelle | Gestein | Waren |
+|---|---|---|---|
+| Schieferberg | Kante der Terrasse westlich von Ohmenhausen | Ölschiefer | 0,8 Mio. |
+| Kalkberg | Sporn des Albtraufs südöstlich von Pfullingen, vom Tal bis auf die Hochebene | Kalkstein | 2,7 Mio. |
+| Steinberg | der ganze Felsrücken nördlich des Neckars | Kalkstein | 2,8 Mio. |
+| Erzberg | Osthang der Hochalb zwischen Hochalbweg und Schlittenbahn | Bohnerz | 0,8 Mio. |
+
+- **Neue Landschaft:** Die Umrisse gelten für `NEUE_LANDSCHAFT`. In der alten gibt es den Albtrauf am Kalkberg nicht, dort ist er leer.
+- **Gruppen:** Kein Gebiet einer Gruppe darf eine Kachel eines Abbaubergs berühren (`checkRegion`, `SHARED_MINE_REGIONS`).
+- **Form und Gestein** sind bis zum Einschalten frei änderbar. Umgeformt oder verlegt (`MINE_VERSION`) oder mit neuer Landschaft (`HEIGHT_VERSION`) legt der Server den Berg neu und voll an; die Konten bleiben.
 - **Grabelimit:** nur das Tempo des besten Werkzeugs (`MINE_MAX_POWER`, 4 Stiche je Sekunde, 2 Sekunden Vorrat). Kein Tagesmaß.
 - **Abraum** nimmt man mit. Am Berg wird nichts geschüttet. Loses rutscht nach wie in der eigenen Grube.
-- **Nachwachsen:** Ist nur noch ein Zwanzigstel da, wächst der Berg in stündlichen Schritten binnen zwei Wochen wieder voll.
+- **Nachwachsen:** Ist nur noch ein Zwanzigstel da, wächst der Berg in stündlichen Schritten binnen zwei Wochen wieder voll. Bei dieser Größe kommt das selten vor: Gruben bleiben lange sichtbar.
 - **Zurücksetzen:** `betreiber.md`, „Abbauberg“. Beutel bleiben, wie sie sind.
 
 ## Sichere Gutschrift
@@ -34,10 +43,11 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 
 ## Ablauf am Server
 
-`GET /abbauberge/<Kennung>` öffnet einen WebSocket. Stiche werden alle 250 ms gesammelt gerechnet und einmal geschrieben. Gemessen am lokalen Server mit sechs grabenden Geräten: Antwort nach rund 260 ms, 32 KB beim Ankommen.
+`GET /abbauberge/<Kennung>` öffnet einen WebSocket. Stiche werden alle 250 ms gesammelt gerechnet und einmal geschrieben. Gemessen am lokalen Server mit sechs grabenden Geräten: Antwort nach rund 250 ms. Beim Ankommen schickt der Server den ganzen Berg: unberührt 51 bis 141 KB, halb umgegraben 97 bis 261 KB. Eine Runde rechnet dann 10 bis 20 ms. Auf dem echten Server ist das nicht gemessen.
 
 ## Vor dem Einschalten
 
 - [ ] Freigabe durch Cornelius ([Beschreibung](../datenschutz-aufbau-gruppen.md#gemeinsame-abbauberge)), danach Text in `LegalTexts.tsx`
-- [ ] Oberfläche: Hügel in Bühne und Karte, Graben, Schlüssel je Werkort sichern und mit dem Pass löschen
-- [ ] Lage der Berge in der Welt ansehen; Kalkberg, Schieferberg und alle Namen bestätigen
+- [ ] Oberfläche: Berge in Bühne und Karte, Graben, Schlüssel je Werkort sichern und mit dem Pass löschen; Bäume am Kalkberg müssen verschwinden, wo gegraben wird
+- [ ] Bildrate am Berg auf einem schwachen Gerät messen
+- [x] Lage und Namen bestätigt (Cornelius, 28.12.2026)
