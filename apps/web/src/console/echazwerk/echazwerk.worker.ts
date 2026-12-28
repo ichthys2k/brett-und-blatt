@@ -3,14 +3,14 @@
  * sie gerade zeigt. Ruht, solange niemand zusieht, und holt die Zeit danach nach: nach dem Laden, nach dem Verstecken und nach dem
  * Ruhezustand des Geräts, immer auf demselben Weg (`holeNach`).
  */
-import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
+import { TICKS_PER_SECOND, siteOf, type Site } from '@brett-und-blatt/fabrik';
 import { helferAus } from './bauplan';
 import { MELDEN_AB_MS, gesicherteZeit, takteZwischen } from './abwesenheit';
 import { Ort, leereFabrik, neueFabrik } from './ort';
-import { SPEC, stufenSpec } from './zug';
+import { BAHNSTUFE, ENINGEN, PFULLINGEN, SPEC, stufenSpec } from './zug';
 import type { AnWerk, Platz, VomWerk } from './protokoll';
 import { DATENBANK, ladeStand, schreibeStand } from './speicher';
-import { HAEUSER, START_BRETTER, Stufe } from './stufe';
+import { FAHRT_TAKTE, HAEUSER, START_BRETTER, Stufe, ZUG_LADUNG } from './stufe';
 
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<AnWerk>) => void) | null;
@@ -57,6 +57,11 @@ const dbName = (): string => DATENBANK[platz === 'gross' ? 'echazwerk' : platz];
 
 const frisch = (): Ort => new Ort(neueFabrik(platz));
 
+/** In Pfullingen stehen das Ziel und der Esel; dort wird gezählt. */
+const pfullingen = (): Site => siteOf(ort!.factory, PFULLINGEN)!;
+/** So viele Bretter liegen in Eningen bereit. */
+const eroeffneEningen = (): void => ort?.eroeffne(stufenSpec(BAHNSTUFE, ENINGEN), START_BRETTER);
+
 async function hole(): Promise<Ort> {
   gerechnetBis = Date.now();
   if (platz === 'stufe') stufe = new Stufe();
@@ -68,11 +73,18 @@ async function hole(): Promise<Ort> {
     if (!stand) return frisch();
     const { stufe: gemerkt, zeit, ...fabrik } = stand;
     // Die Regeln der Fabrik hängen an der gemerkten Stufe.
-    const geladen = Ort.laden(fabrik, stufe ? stufenSpec(Stufe.epocheIn(gemerkt)) : SPEC);
+    const nummer = Stufe.epocheIn(gemerkt);
+    const geladen = stufe ? Ort.laden(fabrik, stufenSpec(nummer), stufenSpec(nummer, ENINGEN)) : Ort.laden(fabrik, SPEC);
     if (geladen instanceof Ort) {
       if (stufe) {
         stufe = Stufe.laden(gemerkt, geladen.site);
         geladen.rest = helferAus(gemerkt);
+        if (stufe.epoche >= BAHNSTUFE) {
+          geladen.eroeffne(stufenSpec(nummer, ENINGEN), START_BRETTER);
+          geladen.wechsle(ENINGEN);
+          geladen.rest = helferAus(gemerkt, 'helfer2');
+          geladen.wechsle(stufe.ort);
+        }
       }
       gerechnetBis = gesicherteZeit(zeit, gerechnetBis);
       return geladen;
@@ -89,7 +101,7 @@ async function hole(): Promise<Ort> {
 }
 
 function schickeStufe(): void {
-  if (ort && stufe) scope.postMessage({ art: 'stufe', stufe: { ...stufe.stand(ort.site), helfer: [...ort.rest] } });
+  if (ort && stufe) scope.postMessage({ art: 'stufe', stufe: { ...stufe.stand(ort.site, ort.factory.sites), helfer: [...ort.rest] } });
 }
 
 function schickeBau(): void {
@@ -112,7 +124,7 @@ async function sichern(): Promise<void> {
   gesichertAm = performance.now();
   const takt = ort.site.tick;
   try {
-    await schreibeStand(dbName(), { ...ort.sichern(), zeit: String(gerechnetBis), ...(stufe ? { stufe: stufe.sichern(ort.rest) } : {}) });
+    await schreibeStand(dbName(), { ...ort.sichern(), zeit: String(gerechnetBis), ...(stufe ? { stufe: stufe.sichern(ort.restVon(PFULLINGEN), ort.restVon(ENINGEN)) } : {}) });
     scope.postMessage({ art: 'gesichert', takt });
   } catch {
     scope.postMessage({ art: 'hinweis', hinweis: 'speicher' });
@@ -144,7 +156,7 @@ function holeNach(): boolean {
   const start = performance.now();
   try {
     const geschehen = ort.nachholen(takte, () => (performance.now() - start) / NACHHOLEN_MS);
-    stufe?.ueberspringe(ort.site);
+    stufe?.ueberspringe(pfullingen());
     if (ms >= MELDEN_AB_MS && ort.site.buildings.size > 0) {
       scope.postMessage({ art: 'rueckkehr', rueckkehr: { ms, ...geschehen, zielOffen: stufe !== null && !stufe.geschafft } });
     }
@@ -183,8 +195,8 @@ function weiter(): void {
   ort.rechne(Math.floor(soll));
   runde++;
   if (runde % 10 === 0) helfe();
-  if (stufe?.eselSchritt(ort.site)) schickeStufe();
-  if (stufe?.zaehle(ort.site)) {
+  if (stufe?.eselSchritt(pfullingen())) schickeStufe();
+  if (stufe?.zaehle(pfullingen())) {
     if (stufe.neuesHaus) scope.postMessage({ art: 'meldung', text: `Haus ${stufe.neuesHaus} von ${HAEUSER} ist fertig!` });
     // Ein Siegel oder geschafft: sofort zeigen und merken.
     schickeStufe();
@@ -232,7 +244,8 @@ scope.onmessage = ({ data }) => {
     case 'saege':
     case 'esel': {
       if (!ort || !stufe || stufe.epoche < 2) return;
-      const text = data.art === 'saege' ? stufe.saege(ort.site) : stufe.eselWeg(ort.site, data.von, data.nach);
+      const text = data.art === 'saege' ? stufe.saege(ort.site)
+        : ort.site.id === PFULLINGEN ? stufe.eselWeg(ort.site, data.von, data.nach) : 'Der Esel bleibt in Pfullingen.';
       scope.postMessage({ art: 'meldung', text });
       schickeStufe();
       return void sichern();
@@ -248,16 +261,36 @@ scope.onmessage = ({ data }) => {
       schickeStufe();
       return void sichern();
     case 'weiter':
-      if (!ort || !stufe?.weiter(ort.site)) return;
-      ort.setzeSpec(stufenSpec(stufe.epoche));
+      if (!ort || !stufe?.weiter(pfullingen())) return;
+      const nummer = stufe.epoche;
+      ort.setzeSpec((id) => stufenSpec(nummer, id));
+      if (nummer >= BAHNSTUFE) eroeffneEningen();
       schickeBau();
       return void sichern();
+    case 'ort': {
+      if (!ort || !stufe || stufe.epoche < BAHNSTUFE || !siteOf(ort.factory, data.ort)) return;
+      stufe.reise(ort.site, data.ort);
+      ort.wechsle(data.ort);
+      schickeBau();
+      return void sichern();
+    }
+    case 'gueter': {
+      if (!ort || !stufe || stufe.epoche < BAHNSTUFE) return;
+      const nach = ort.site.id === PFULLINGEN ? ENINGEN : PFULLINGEN;
+      if (!ort.gueter(nach, data.ware, ZUG_LADUNG, FAHRT_TAKTE)) return;
+      schickeStufe();
+      return void sichern();
+    }
     case 'neu': {
       if (!ort) return;
       // Neu anfangen räumt ab, die erreichte Stufe bleibt.
       const nummer = stufe?.epoche ?? 1;
       if (stufe) stufe = stufe.vonVorn();
       ort = new Ort(stufe ? leereFabrik(stufenSpec(nummer), nummer >= 2 ? START_BRETTER : 0) : leereFabrik(), ort.bau().fassung);
+      if (stufe && nummer >= BAHNSTUFE) {
+        eroeffneEningen();
+        ort.wechsle(stufe.ort);
+      }
       if (kaputt) {
         kaputt = false;
         darfSichern = true;

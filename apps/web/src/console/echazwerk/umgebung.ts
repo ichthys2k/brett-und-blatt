@@ -12,8 +12,6 @@ export const WEIT = 420;
 const FEIN = 60;
 const SEED = seedNumber(WELT_SEED);
 
-const vomRand = (x: number, z: number): number => Math.hypot(Math.max(FLAECHE.x0 - x, 0, x - FLAECHE.x1), Math.max(FLAECHE.z0 - z, 0, z - FLAECHE.z1));
-
 function verschmelze(netze: readonly KachelNetz[]): BufferGeometry {
   const summe = (f: (n: KachelNetz) => number): number => netze.reduce((s, n) => s + f(n), 0);
   const position = new Float32Array(summe((n) => n.positions.length));
@@ -52,7 +50,12 @@ export interface Umgebung {
   dispose(): void;
 }
 
-export function baueUmgebung(): Umgebung {
+/**
+ * `flaeche`: wessen Landschaft. Die Bauansicht rechnet immer in den Metern der Fläche in Pfullingen, darum wird die
+ * Landschaft eines anderen Orts dorthin geschoben.
+ */
+export function baueUmgebung(flaeche: typeof FLAECHE = FLAECHE): Umgebung {
+  const vomRand = (x: number, z: number): number => Math.hypot(Math.max(flaeche.x0 - x, 0, x - flaeche.x1), Math.max(flaeche.z0 - z, 0, z - flaeche.z1));
   const welt = buildWelt(WELT_SEED);
   const root = new Group();
   const weg: { dispose(): void }[] = [];
@@ -62,15 +65,15 @@ export function baueUmgebung(): Umgebung {
   };
 
   const netze: KachelNetz[] = [];
-  for (let cx = Math.floor((FLAECHE.x0 - WEIT) / KACHEL); cx * KACHEL < FLAECHE.x1 + WEIT; cx++) {
-    for (let cz = Math.floor((FLAECHE.z0 - WEIT) / KACHEL); cz * KACHEL < FLAECHE.z1 + WEIT; cz++) {
+  for (let cx = Math.floor((flaeche.x0 - WEIT) / KACHEL); cx * KACHEL < flaeche.x1 + WEIT; cx++) {
+    for (let cz = Math.floor((flaeche.z0 - WEIT) / KACHEL); cz * KACHEL < flaeche.z1 + WEIT; cz++) {
       const d = vomRand((cx + 0.5) * KACHEL, (cz + 0.5) * KACHEL);
       if (d < WEIT) netze.push(baueKachel(welt.relief, SEED, cx, cz, d < FEIN ? 8 : 16));
     }
   }
   root.add(new Mesh(halte(verschmelze(netze)), halte(new MeshLambertMaterial({ vertexColors: true }))));
   const wasser = new Mesh(halte(new PlaneGeometry(WEIT * 4, WEIT * 4).rotateX(-Math.PI / 2)), halte(new MeshLambertMaterial({ color: '#4fa8d6' })));
-  wasser.position.set((FLAECHE.x0 + FLAECHE.x1) / 2, WASSER_Y, (FLAECHE.z0 + FLAECHE.z1) / 2);
+  wasser.position.set((flaeche.x0 + flaeche.x1) / 2, WASSER_Y, (flaeche.z0 + flaeche.z1) / 2);
   root.add(wasser);
 
   // Alles mit derselben Herkunft (`pfullingen-haus-3`) ist ein Haus.
@@ -114,6 +117,8 @@ export function baueUmgebung(): Umgebung {
   });
   // Ohne Grenzen würde three nur die Form selbst prüfen und die ganze Schar ausblenden.
   for (const netz of [kasten, dach, kegel]) if (netz.count > 0) netz.computeBoundingSphere();
+
+  root.position.set(FLAECHE.x0 - flaeche.x0, 0, FLAECHE.z0 - flaeche.z0);
 
   const dreiecke = netze.reduce((s, n) => s + n.dreiecke, 0) + 2 + haeuser.size * 18 + baeume.length * 10;
   return { root, dreiecke, dispose: () => weg.forEach((d) => d.dispose()) };

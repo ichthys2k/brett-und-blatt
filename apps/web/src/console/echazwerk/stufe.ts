@@ -5,8 +5,8 @@
  * Oberfläche, was als Nächstes dran ist. Eine Fabrik für alle Stufen: Weiter geht es mit dem, was steht.
  */
 import { BUILDING, BUILDINGS, RECIPES, TICKS_PER_MINUTE, WARE, WARES, changeStock, giveToMachine, laneTier, needOf, takeFromMachine, type BuildingKey, type BuildingNode, type Node, type Site, type Strand, type WareKey } from '@brett-und-blatt/fabrik';
-import type { Esel, Hand, StufenStand } from './protokoll';
-import { amBock, bretterZahl, stufenSpec } from './zug';
+import type { Esel, Hand, StadtStand, StufenStand } from './protokoll';
+import { BAHNSTUFE, ENINGEN, OHNE_FLUSS, PFULLINGEN, amBock, bretterZahl, stufenSpec } from './zug';
 
 export interface Epoche {
   name: string;
@@ -20,6 +20,8 @@ export interface Epoche {
   haeuser?: number;
   /** So viele Zunftaufträge (`ZUENFTE`) nach Wahl gehören dazu. */
   zuenfte?: number;
+  /** Fabrikstadt: So viel Wolle, Garn oder Tuch muss die Güterbahn aus Eningen gebracht haben. */
+  fracht?: number;
 }
 
 /** Ein Zunftauftrag: einmal in einer Spielminute so viel ans Ziel liefern, dann gibt es das Siegel. */
@@ -47,7 +49,14 @@ export const EPOCHEN: readonly Epoche[] = [
   { name: 'Zunftstadt', ziele: [['red-cloth', 6]], neu: ['madder-garden', 'dye-works', 'sorter', 'joinery', 'lathe', 'sewing-room', 'brickworks'], zuenfte: 3 },
   { name: 'Reformationsstadt', ziele: [['leaflet', 15]], neu: ['rag-collector', 'paper-mill', 'print-shop'], bauplaene: true },
   { name: 'Neuaufbau', ziele: [['brick', 120], ['board', 60]], neu: [], bauplaene: true, haeuser: 12 },
+  { name: 'Fabrikstadt', ziele: [['cloth', 24]], neu: [], bauplaene: true, fracht: 300 },
 ];
+
+/** So viel nimmt ein Zug mit, und so lange fährt er: 430 m bei 8 m je Sekunde. */
+export const ZUG_LADUNG = 100;
+export const FAHRT_TAKTE = 54 * 20;
+/** Diese Waren zählen für das Ziel der Fabrikstadt. */
+const FRACHT: readonly number[] = [WARE.wool, WARE.yarn, WARE.cloth];
 
 /** So viele Häuser baut die Stadt in Stufe 6. */
 export const HAEUSER = 12;
@@ -56,8 +65,11 @@ export const FALTEN_AB = 6;
 
 export const epoche = (nummer: number): Epoche => EPOCHEN[nummer - 1]!;
 
-/** Die Häuser, die es in dieser Stufe gibt: Frühere bleiben. */
-export const bauten = (nummer: number): readonly number[] => EPOCHEN.slice(0, nummer).flatMap((e) => e.neu).map((key) => BUILDING[key]);
+/** Die Häuser, die es in dieser Stufe gibt: Frühere bleiben. In Eningen steht die Albweide statt allem, was einen Fluss braucht. */
+export const bauten = (nummer: number, ort = PFULLINGEN): readonly number[] => {
+  const alle = EPOCHEN.slice(0, nummer).flatMap((e) => e.neu).map((key) => BUILDING[key]);
+  return ort === ENINGEN ? [BUILDING['hill-pasture'], ...alle.filter((t) => !OHNE_FLUSS.includes(t))] : alle;
+};
 export const BAUTEN = bauten(1);
 
 /** Mehr passt nicht in die Arme. */
@@ -97,6 +109,12 @@ interface Gemerkt {
   gebracht: number[];
   gefaltet: boolean;
   schnell: boolean;
+  /** Fabrikstadt: der Ort, den man gerade ansieht. */
+  ort: number;
+  /** Mit der Güterbahn angekommen, die Abfahrt des letzten gezählten Zugs und was noch fährt. */
+  fracht: number;
+  zugBis: number;
+  unterwegs: [an: number, n: number][];
 }
 
 const zunft = (key: unknown): Zunft | undefined => ZUENFTE.find((z) => z.key === key);
@@ -110,13 +128,14 @@ export class Stufe {
   neuesHaus = 0;
 
   constructor(nummer = 1) {
-    this.g = { epoche: nummer, hand: null, korn: 0, mehl: 0, geschafft: false, verlauf: [], gezaehlt: [], esel: null, rot: false, siegel: [], wahl: null, gebracht: [], gefaltet: false, schnell: false };
+    this.g = { epoche: nummer, hand: null, korn: 0, mehl: 0, geschafft: false, verlauf: [], gezaehlt: [], esel: null, rot: false, siegel: [], wahl: null, gebracht: [], gefaltet: false, schnell: false, ort: PFULLINGEN, fracht: 0, zugBis: 0, unterwegs: [] };
   }
 
   /** Leere Fläche in derselben Stufe. Was die Stadt schon verbaut hat, bleibt, solange das Ziel offen ist. */
   vonVorn(): Stufe {
     const neu = new Stufe(this.g.epoche);
-    if (!this.g.geschafft) neu.g.gebracht = [...this.g.gebracht];
+    if (!this.g.geschafft) Object.assign(neu.g, { gebracht: [...this.g.gebracht], fracht: this.g.fracht });
+    neu.g.ort = this.g.ort;
     return neu;
   }
 
@@ -149,16 +168,33 @@ export class Stufe {
         : null;
       const siegel = ZUENFTE.map((z) => z.key).filter((key) => Array.isArray(g.siegel) && g.siegel.includes(key));
       const wahl = zunft(g.wahl) && !siegel.includes(g.wahl as string) ? (g.wahl as string) : null;
-      stufe.g = { epoche: stufe.g.epoche, hand, korn: zahl(g.korn), mehl: zahl(g.mehl), geschafft: g.geschafft === true, verlauf, gezaehlt, esel, rot: g.rot === true, siegel, wahl, gebracht: Array.isArray(g.gebracht) ? g.gebracht.map(zahl) : [], gefaltet: g.gefaltet === true, schnell: g.schnell === true };
+      stufe.g = { epoche: stufe.g.epoche, hand, korn: zahl(g.korn), mehl: zahl(g.mehl), geschafft: g.geschafft === true, verlauf, gezaehlt, esel, rot: g.rot === true, siegel, wahl, gebracht: Array.isArray(g.gebracht) ? g.gebracht.map(zahl) : [], gefaltet: g.gefaltet === true, schnell: g.schnell === true,
+        ort: stufe.g.epoche >= BAHNSTUFE && g.ort === ENINGEN ? ENINGEN : PFULLINGEN, fracht: zahl(g.fracht), zugBis: zahl(g.zugBis),
+        unterwegs: (Array.isArray(g.unterwegs) ? (g.unterwegs as unknown[]) : []).filter(Array.isArray).map((e): [number, number] => [zahl((e as number[])[0]), Math.min(zahl((e as number[])[1]), ZUG_LADUNG)]) };
     } catch {
       stufe.g.gezaehlt = [...site.delivered];
     }
     return stufe;
   }
 
-  /** `helfer`: Häuser, auf die der Bauhelfer wartet (`bauplan.ts`); beim Laden liest sie `helferAus`. */
-  sichern(helfer: readonly unknown[] = []): string {
-    return JSON.stringify({ ...this.g, ...(helfer.length > 0 ? { helfer } : {}) });
+  /**
+   * `helfer`: Häuser, auf die der Bauhelfer wartet (`bauplan.ts`), in Pfullingen und in Eningen; beim Laden liest sie
+   * `helferAus`.
+   */
+  sichern(helfer: readonly unknown[] = [], helfer2: readonly unknown[] = []): string {
+    return JSON.stringify({ ...this.g, ...(helfer.length > 0 ? { helfer } : {}), ...(helfer2.length > 0 ? { helfer2 } : {}) });
+  }
+
+  get ort(): number {
+    return this.g.ort;
+  }
+
+  /** Geht an den anderen Werkort. Was man trägt, bleibt im Vorrat des Orts, den man verlässt. */
+  reise(von: Site, ort: number): void {
+    if (this.g.epoche < BAHNSTUFE || ort === this.g.ort) return;
+    if (this.g.hand) changeStock(von, this.g.hand.ware, this.g.hand.n);
+    this.g.hand = null;
+    this.g.ort = ort;
   }
 
   get epoche(): number {
@@ -182,8 +218,9 @@ export class Stufe {
 
   /** Zählt, was neu am Ziel ankam. `true` genau in dem Moment, in dem ein Siegel dazukommt oder die Stufe geschafft ist. */
   zaehle(site: Site): boolean {
-    const { ziele, zuenfte, haeuser } = epoche(this.g.epoche);
+    const { ziele, zuenfte, haeuser, fracht } = epoche(this.g.epoche);
     this.neuesHaus = 0;
+    if (fracht) this.zaehleFracht(site);
     if (haeuser) return this.zaehleHaeuser(site, haeuser);
     for (const key of [...ziele.map(([ware]) => ware), ...(zuenfte ? ZUENFTE.map((z) => z.ware) : [])]) {
       const w = WARE[key];
@@ -193,7 +230,7 @@ export class Stufe {
       this.g.gezaehlt[w] = jetzt;
     }
     const raten = this.raten(site.tick);
-    const erreicht = ziele.every(([, soll], i) => raten[i]! >= soll);
+    const erreicht = ziele.every(([, soll], i) => raten[i]! >= soll) && this.g.fracht >= (fracht ?? 0);
     let neu = false;
     if (zuenfte) {
       // Was einmal gelang, bleibt: So darf man für den nächsten Auftrag umbauen.
@@ -210,6 +247,21 @@ export class Stufe {
     if (this.g.geschafft || !(zuenfte ? this.g.rot && this.g.siegel.length >= zuenfte : erreicht)) return neu;
     this.g.geschafft = true;
     return true;
+  }
+
+  /** Merkt sich jeden Zug, der aus Eningen losfährt, und zählt seine Ladung, sobald er da ist. */
+  private zaehleFracht(site: Site): void {
+    const { g } = this;
+    const kommen = [...site.inbox, ...site.waiting].filter((m) => m.kind === 'cargo' && m.owner !== site.id && m.depart > g.zugBis).sort((a, b) => a.depart - b.depart);
+    for (const m of kommen) {
+      if (FRACHT.includes(m.ware)) g.unterwegs.push([m.arrive, m.load]);
+      g.zugBis = m.depart;
+    }
+    g.unterwegs = g.unterwegs.filter(([an, n]) => {
+      if (an > site.tick) return true;
+      g.fracht += n;
+      return false;
+    });
   }
 
   /** Neuaufbau: Jedes Stück bleibt verbaut. `true`, wenn ein Haus fertig wurde. */
@@ -238,6 +290,8 @@ export class Stufe {
    */
   ueberspringe(site: Site): void {
     if (epoche(this.g.epoche).haeuser) return;
+    // Ein wartender Zug trägt nach dem Nachholen neue Zeitstempel; er zählt nicht ein zweites Mal.
+    for (const m of site.waiting) this.g.zugBis = Math.max(this.g.zugBis, m.depart);
     this.g.verlauf = [];
     this.g.gezaehlt = [...site.delivered];
   }
@@ -253,7 +307,8 @@ export class Stufe {
     return true;
   }
 
-  stand(site: Site): StufenStand {
+  /** `site`: der Ort, den man ansieht. `orte`: alle, in der Fabrikstadt zwei. */
+  stand(site: Site, orte: readonly Site[] = [site]): StufenStand {
     const { epoche: nummer, hand, korn, mehl, geschafft, esel } = this.g;
     const { verbunden, getrennt, gemischt } = verknuepfungen(site);
     const raten = this.raten(site.tick);
@@ -265,8 +320,10 @@ export class Stufe {
       ...(epoche(nummer).zuenfte ? { zunft: { rot, siegel: [...siegel], wahl, raten: ZUENFTE.map((z) => this.rate(z.ware)), gemischt } } : {}),
       epoche: nummer, hand: hand && { ...hand }, korn, mehl, geschafft, raten, gefaltet: this.g.gefaltet, schnell: this.g.schnell, verbunden, getrennt,
       bretter: site.stock[WARE.board]!,
+      ort: site.id,
       angetrieben: [...site.buildings.values()].filter((b) => b.powered).map((b) => b.at),
-      esel: esel && this.eselBild(site, esel),
+      esel: esel && site.id === PFULLINGEN ? this.eselBild(site, esel) : null,
+      ...(nummer >= BAHNSTUFE ? { stadt: stadtStand(orte, this.g.fracht) } : {}),
     };
   }
 
@@ -387,6 +444,27 @@ export class Stufe {
     g.hand = { ware: geholt.ware, n: (g.hand?.n ?? 0) + geholt.n };
     return `Du trägst ${g.hand.n} ${name(geholt.ware)}.`;
   }
+}
+
+/** Was in der Fabrikstadt an beiden Orten steht und welche Züge gerade unterwegs sind. */
+function stadtStand(orte: readonly Site[], fracht: number): StadtStand {
+  return {
+    fracht,
+    orte: orte.map((s) => {
+      const haeuser = [...s.buildings.values()];
+      const { verbunden, getrennt } = verknuepfungen(s);
+      const route = [...s.routes.values()].find((r) => !r.closed);
+      return {
+        ort: s.id, verbunden, getrennt,
+        typen: haeuser.flatMap((b) => (b.fold ? b.fold.buildings.map((t) => t.type) : [b.type.id])),
+        hoefe: haeuser.filter((b) => b.type.key === 'yard' && b.filter >= 0).map((b) => b.filter),
+        bestand: [...s.stock],
+        ware: route?.ware ?? -1,
+      };
+    }),
+    zuege: orte.flatMap((s) => [...s.inbox.map((m) => ({ m, wartet: false })), ...s.waiting.map((m) => ({ m, wartet: true }))])
+      .map(({ m, wartet }) => ({ von: m.owner, nach: m.to, ware: m.ware, load: m.kind === 'cargo' ? m.load : 0, leer: m.kind === 'return', wartet, ab: m.depart, an: m.arrive })),
+  };
 }
 
 /** So viele Häuser stehen mit dem, was ankam. */

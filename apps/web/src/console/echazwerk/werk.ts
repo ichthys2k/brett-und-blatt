@@ -140,6 +140,15 @@ export class Werk {
     this.sende({ art: 'weiter' });
   }
 
+  /** Ab Stufe 7: den anderen Werkort ansehen; das Werkzeug in der Hand bleibt. */
+  wechsle(ort: number): void {
+    this.sende({ art: 'ort', ort });
+  }
+
+  gueter(ware: number): void {
+    this.sende({ art: 'gueter', ware });
+  }
+
   zunft(key: string | null): void {
     this.sende({ art: 'zunft', key });
   }

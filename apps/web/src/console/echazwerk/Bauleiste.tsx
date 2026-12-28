@@ -108,7 +108,7 @@ export interface BauleisteProps {
   werk: Werk;
   griff: RefObject<KameraGriff | null>;
   /** Spielstufen: eigene Werkzeuge und nur diese Häuser, `naechstes` ist hervorgehoben. */
-  stufe?: { bauten: readonly number[]; naechstes: number | null; esel: boolean; bauplaene: boolean; falten: boolean; neu: () => void };
+  stufe?: { bauten: readonly number[]; ankommend?: readonly number[]; naechstes: number | null; esel: boolean; bauplaene: boolean; falten: boolean; neu: () => void };
   children?: ReactNode;
 }
 
@@ -245,7 +245,10 @@ function Haeuserwahl({ stufe, stehen, onWahl, onZu }: { stufe?: BauleisteProps['
   // Zuerst nur, was die stehenden Häuser herstellen: Mehr kann gerade auf keiner Bahn fahren.
   const [alle, setAlle] = useState(false);
   const da = new Set(stehen.flatMap((b) => (b.fold ? b.fold.buildings.map((t) => t.type) : [b.type])).flatMap((t) => RECIPES[defaultRecipe(t)]?.outputs.map(([ware]) => ware) ?? []));
+  // Was die Güterbahn bringt, kann ein Werkhof hier ausgeben, auch ohne Haus dafür.
+  for (const ware of stufe?.ankommend ?? []) da.add(ware);
   const hier = moeglich.filter((w) => da.has(w.id));
+  const fracht = stufe?.ankommend !== undefined && type !== null && BUILDINGS[type]!.kind === 'yard';
   const waren = alle || hier.length === 0 ? moeglich : hier;
   if (type !== null && frage) {
     return (
@@ -257,6 +260,11 @@ function Haeuserwahl({ stufe, stehen, onWahl, onZu }: { stufe?: BauleisteProps['
               <b>{w.name}</b>
             </button>
           ))}
+          {fracht && (
+            <button type="button" className="ezw-haus ezw-mehr" data-testid="echazwerk-nur-annehmen" onClick={() => onWahl(type, -1)}>
+              <b>Nur annehmen</b>
+            </button>
+          )}
           {waren.length < moeglich.length && (
             <button type="button" className="ezw-haus ezw-mehr" onClick={() => setAlle(true)}>
               <b>Alle Waren …</b>
@@ -270,7 +278,7 @@ function Haeuserwahl({ stufe, stehen, onWahl, onZu }: { stufe?: BauleisteProps['
     const b = BUILDINGS[type]!;
     const naechstes = stufe?.naechstes === type;
     return (
-      <button key={b.id} type="button" className="ezw-haus" data-naechstes={naechstes || undefined} data-bub-autofocus={naechstes ? "" : undefined} onClick={() => (WARE_FRAGE[b.kind] && (!stufe || b.kind === 'sorter') ? setType(b.id) : onWahl(b.id, -1))}>
+      <button key={b.id} type="button" className="ezw-haus" data-naechstes={naechstes || undefined} data-bub-autofocus={naechstes ? "" : undefined} onClick={() => (WARE_FRAGE[b.kind] && (!stufe || b.kind === 'sorter' || (b.kind === 'yard' && stufe.ankommend !== undefined)) ? setType(b.id) : onWahl(b.id, -1))}>
         <i style={{ background: WARENFARBE[RECIPES[defaultRecipe(b.id)]?.outputs[0]?.[0] ?? -1] ?? '#8b5e34' }} aria-hidden="true" />
         <b>{b.name}{naechstes ? ' – jetzt dran' : ''}</b>
         <small>{wasEsTut(b.id)}{stufe?.esel && b.cost.length > 0 ? ` · kostet ${b.cost.reduce((n, [, m]) => n + m, 0)} Bretter` : ''}</small>
@@ -284,7 +292,7 @@ function Haeuserwahl({ stufe, stehen, onWahl, onZu }: { stufe?: BauleisteProps['
         : GRUPPEN.map((g) => (
           <section key={g.name}>
             <h3 className="ezw-gruppe">{g.name}</h3>
-            <div className="ezw-wahl">{(stufe?.bauten ?? BUILDINGS.map((b) => b.id).filter((t) => t !== BUILDING.folded)).filter(g.passt).map(haus)}</div>
+            <div className="ezw-wahl">{(stufe?.bauten ?? BUILDINGS.map((b) => b.id).filter((t) => t !== BUILDING.folded && t !== BUILDING['hill-pasture'])).filter(g.passt).map(haus)}</div>
           </section>
         ))}
     </KnsDialog>
