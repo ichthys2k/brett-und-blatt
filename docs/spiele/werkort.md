@@ -4,7 +4,7 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 
 | Datei | Inhalt |
 |---|---|
-| `packages/werkort/src/worksite.ts` | Aufbau: `Worksite` mit `pits`, `plant`, `bag` |
+| `packages/werkort/src/worksite.ts` | Aufbau: `Worksite` mit `pits`, `plants`, `bag` |
 | `packages/werkort/src/bag.ts` | Beutel |
 | `packages/werkort/src/save.ts` | Speicherformat |
 | `packages/werkort/src/adopt.ts` | Übernahme einer alten Fabrik, reine Logik |
@@ -18,12 +18,13 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 - **Nie überschreiben, was man nicht kennt:** Gesichert wird nur, wenn der gespeicherte Kopf noch der zuletzt gelesene ist. Ein zweites Fenster bekommt `foreign`, neuere und beschädigte Stände bleiben liegen. Wer den Werkort spielt, sollte ihn zusätzlich mit einer Fenstersperre halten wie das Echazwerk (`alleinAmStand`), sonst merkt das zweite Fenster es erst beim Sichern.
 - **Beutel:** Stoffe zählen in Einheiten (25 = 1 Ware), Waren nach der Nummer im Fabrikkatalog. Wie viel hineinpasst, regelt D1.
 - **Gruben:** Je Geländekachel ein Eintrag für den festgeschriebenen Boden und einer für veränderte Säulen, dazu die Warteschlange des Rutschens. Der Stempel bleibt der vom Erschließen; wer weitergräbt, erhöht nur `revision`. Gemeinsame Abbauberge gehören nicht in den Werkort.
-- **Fabrik:** Die Einträge aus `saveFactory` liegen unverändert unter `fabrik:`. Format und Fassungen gehören dem Rechenkern, gelesen wird nur über `loadFactory`. Geländehöhen stehen nie im Fabrikstand. `anchors` sagt, wo die Ecke einer Baufläche liegt; ohne Eintrag hat der Ort noch keinen Platz.
+- **Fabrik:** Die Einträge aus `saveFactory` liegen unverändert unter `fabrik:<kennung>:`. `heimat` ist die Fabrik der Kapitel, daneben stehen übernommene mit eigenem Bestand. Format und Fassungen gehören dem Rechenkern, gelesen wird nur über `loadFactory`. Geländehöhen stehen nie im Fabrikstand. `anchors` sagt, wo die Ecke einer Baufläche liegt; ohne Eintrag hat der Ort noch keinen Platz.
 - **Format:** Änderungen erhöhen `WORKSITE_FORMAT`, ältere Stände bleiben lesbar.
 
 ## Alte Echazwerk-Stände
 
 - Platz 1 bis 3 und die Spielstufen werden nur gelesen. Die Übernahme legt eine Kopie an; der alte Platz bleibt, wie er ist, und läuft für sich weiter.
-- Übernommen wird nur auf Wunsch und nur in einen Werkort ohne Fabrik, sonst ließen sich Waren vervielfachen.
-- `origin` merkt sich den alten Platz und den Eintrag `stufe` im Wortlaut. Ob eine übernommene Fabrik Kapitel überspringt, entscheidet D4.
+- Übernommen wird nur auf Wunsch, jeder Platz einmal.
+- **Außerhalb der Kapitel** (Planungsentscheidung, nicht von Cornelius bestätigt): Waren, Bestand und Stufe einer übernommenen Fabrik zählen weder für Kapitel noch für Großwerke und wandern nicht in Beutel, Gruppenstand oder andere Fabriken.
+- `id` nennt den alten Platz, `origin.level` den Eintrag `stufe` im Wortlaut.
 - Die Stände der Stufen 1, 3, 4, 5 und 6 aus `apps/web/test/fixtures/` prüft `apps/web/test/worksiteStore.test.ts`.

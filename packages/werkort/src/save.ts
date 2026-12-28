@@ -9,7 +9,7 @@ import {
   type Column, type FrozenGround, type LayerStamp, type Region, type WorldVersions,
 } from '@brett-und-blatt/gelaende';
 import { checkBag, type Bag } from './bag';
-import type { Origin, Pit, Plant, SiteAnchor, Worksite } from './worksite';
+import { PART_ID, type Pit, type Plant, type Worksite } from './worksite';
 
 /** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. */
 export const WORKSITE_FORMAT = 1;
@@ -21,7 +21,7 @@ interface Head extends Pick<Worksite, 'id' | 'revision' | 'tick' | 'nextSeq'> {
   /** Zahl aller Einträge samt diesem. */
   entries: number;
   pits: string[];
-  plant: { computedUntil: number | null; anchors: readonly SiteAnchor[]; origin: Origin | null } | null;
+  plants: Omit<Plant, 'saved'>[];
 }
 interface PitHead { region: Region; stamp: LayerStamp; sliding: readonly number[] }
 /** Nummer in der Kachel, Oberkante des Gewachsenen, dann je Lage Stoff und Dicke. */
@@ -29,7 +29,7 @@ type ColumnRow = number[];
 
 const HEAD = 'kopf';
 const BAG = 'beutel';
-const PLANT = 'fabrik:';
+const plantKey = (id: string): string => `fabrik:${id}:`;
 const pitKey = (id: string, part: string): string => `gebiet:${id}:${part}`;
 
 /** Der festgeschriebene Boden ändert sich nie, also wird er nur einmal in Text verwandelt. */
@@ -71,7 +71,7 @@ function groundEntries({ region, ground }: Pit): SavedWorksite {
 }
 
 export function saveWorksite(worksite: Worksite): SavedWorksite {
-  const { id, revision, tick, nextSeq, bag, pits, plant } = worksite;
+  const { id, revision, tick, nextSeq, bag, pits, plants } = worksite;
   const saved: SavedWorksite = { [BAG]: JSON.stringify(bag) };
   for (const pit of pits) {
     const { region, stamp, sliding } = pit;
@@ -86,12 +86,14 @@ export function saveWorksite(worksite: Worksite): SavedWorksite {
     }
     for (const [key, rows] of tiles) saved[pitKey(region.id, `saeulen:${key}`)] = JSON.stringify(rows);
   }
-  for (const [key, text] of Object.entries(plant?.saved ?? {})) saved[PLANT + key] = text;
+  for (const plant of plants) {
+    for (const [key, text] of Object.entries(plant.saved)) saved[plantKey(plant.id) + key] = text;
+  }
   saved[HEAD] = JSON.stringify({
     format: WORKSITE_FORMAT, id, revision, tick, nextSeq,
     entries: Object.keys(saved).length + 1,
     pits: pits.map((p) => p.region.id),
-    plant: plant && { computedUntil: plant.computedUntil, anchors: plant.anchors, origin: plant.origin },
+    plants: plants.map(({ saved: _, ...rest }) => rest),
   } satisfies Head);
   return saved;
 }
@@ -119,24 +121,27 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     if (head.format > WORKSITE_FORMAT) return NEWER;
     if (typeof head.id !== 'string' || head.id === '' || ![head.revision, head.tick, head.nextSeq].every(isCount)) return BROKEN;
     if (head.entries !== Object.keys(saved).length) return BROKEN;
+    // Auch was der Kopf nicht nennt, wäre verloren.
+    const known = [...head.pits.map((id) => pitKey(id, '')), ...head.plants.map(({ id }) => plantKey(id))];
+    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
     const pits: Pit[] = [];
     for (const id of head.pits) {
       const pit = JSON.parse(saved[pitKey(id, 'kopf')]!) as PitHead;
       const state = stampState(pit.stamp, world);
       if (state === 'newer') return NEWER;
       const { region } = pit;
-      if (state === 'invalid' || region.id !== id || region.layer !== 'group' || region.owner !== head.id) return BROKEN;
+      if (state === 'invalid' || !PART_ID.test(id) || region.id !== id || region.layer !== 'group' || region.owner !== head.id) return BROKEN;
       if (checkRegion(pits.map((p) => p.region), region) !== null) return BROKEN;
       const read = readPit(pit, saved);
       if (!read) return BROKEN;
       pits.push(read);
     }
-    const plant = readPlant(head, saved);
+    const plants = head.plants.map((plant) => readPlant(plant, saved));
     const bag = JSON.parse(saved[BAG]!) as Bag;
-    if (plant === undefined) return BROKEN;
+    if (!plants.every((plant) => plant !== null) || new Set(plants.map((plant) => plant.id)).size !== plants.length) return BROKEN;
     const state = checkBag(bag);
     if (state !== 'ok') return state === 'unknown' ? NEWER : BROKEN;
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag, pits, plant } };
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag, pits, plants } };
   } catch {
     return BROKEN;
   }
@@ -172,14 +177,14 @@ function readPit({ region, stamp, sliding }: PitHead, saved: SavedWorksite): Pit
   return { region, stamp, ground, columns, sliding };
 }
 
-/** `undefined`: beschädigt. Den Inhalt der Fabrik prüft erst `loadFactory`. */
-function readPlant(head: Head, saved: SavedWorksite): Plant | null | undefined {
+/** Den Inhalt der Fabrik prüft erst `loadFactory`. */
+function readPlant({ id, computedUntil, anchors, origin }: Head['plants'][number], saved: SavedWorksite): Plant | null {
+  if (typeof id !== 'string' || !PART_ID.test(id)) return null;
+  const prefix = plantKey(id);
   const entries: SavedFactory = {};
-  for (const [key, text] of Object.entries(saved)) if (key.startsWith(PLANT)) entries[key.slice(PLANT.length)] = text;
-  if (!head.plant) return Object.keys(entries).length === 0 ? null : undefined;
-  const { computedUntil, anchors, origin } = head.plant;
-  if (Object.keys(entries).length === 0 || (computedUntil !== null && !isCount(computedUntil))) return undefined;
-  if (!anchors.every((a) => isCount(a.site) && Number.isInteger(a.i) && Number.isInteger(a.j))) return undefined;
-  if (origin && (typeof origin.source !== 'string' || !isCount(origin.adoptedAt) || (origin.level !== null && typeof origin.level !== 'string'))) return undefined;
-  return { saved: entries, computedUntil, anchors, origin };
+  for (const [key, text] of Object.entries(saved)) if (key.startsWith(prefix)) entries[key.slice(prefix.length)] = text;
+  if (Object.keys(entries).length === 0 || (computedUntil !== null && !isCount(computedUntil))) return null;
+  if (!anchors.every((a) => isCount(a.site) && Number.isInteger(a.i) && Number.isInteger(a.j))) return null;
+  if (origin !== null && (!isCount(origin.adoptedAt) || (origin.level !== null && typeof origin.level !== 'string'))) return null;
+  return { id, saved: entries, computedUntil, anchors, origin };
 }

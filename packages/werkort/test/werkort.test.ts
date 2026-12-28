@@ -3,7 +3,7 @@ import { buildChain } from '@brett-und-blatt/fabrik/testing';
 import { MATERIAL_VERSION, TILE_CELLS, freezeGround, regionIndex, type Column, type Region } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY_BAG, adoptFactory, amountOf, changeMaterial, changeWare, changedEntries, createWorksite, loadWorksite, openPit, putDug, saveWorksite,
+  EMPTY_BAG, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeWare, changedEntries, createWorksite, loadWorksite, openPit, putDug, saveWorksite,
   type SavedWorksite, type Worksite,
 } from '../src';
 
@@ -30,8 +30,12 @@ function example(): Worksite {
     sliding: [at(32, 9), at(31, 9), at(33, 9)],
   };
   const bag = changeWare(putDug(EMPTY_BAG, [[1, 60], [4, 33], [1, 7]]), WARE.board, 4);
-  const plant = { saved: factorySave(), computedUntil: 1_798_000_000_000, anchors: [{ site: 1, i: -60, j: 170 }], origin: null };
-  return { ...createWorksite('mia'), revision: 8, tick: 900, nextSeq: 12, bag, pits: [pit], plant };
+  const saved = factorySave();
+  const plants = [
+    { id: HOME_PLANT, saved, computedUntil: 1_798_000_000_000, anchors: [{ site: 1, i: -60, j: 170 }], origin: null },
+    { id: 'stufe', saved: { ...saved, zusatz: '1' }, computedUntil: null, anchors: [], origin: { adoptedAt: 4, level: '{"epoche":3}' } },
+  ];
+  return { ...createWorksite('mia'), revision: 8, tick: 900, nextSeq: 12, bag, pits: [pit], plants };
 }
 
 const load = (saved: SavedWorksite, world = WORLD) => loadWorksite(saved, world);
@@ -106,8 +110,10 @@ describe('Speichern und Laden', () => {
       [pit, (p) => (p.region.tw = 1)],
       [pit, (p) => p.sliding.push(p.sliding[0])],
       ['kopf', (h) => h.pits.push('grube-1')],
-      ['kopf', (h) => (h.plant = null)],
-      ['kopf', (h) => (h.plant.anchors[0].i = 0.5)],
+      ['kopf', (h) => h.pits.pop()],
+      ['kopf', (h) => h.plants.pop()],
+      ['kopf', (h) => h.plants.push(h.plants[0])],
+      ['kopf', (h) => (h.plants[0].anchors[0].i = 0.5)],
       ['kopf', (h) => (h.tick = -1)],
     ];
     cases.forEach(([key, change], n) => expect(load(edited(saved, key, change)), `Fall ${n}: ${key}`).toEqual({ ok: false, reason: 'broken' }));
@@ -133,9 +139,12 @@ describe('Übernahme', () => {
     const r = adoptFactory(createWorksite('mia'), 'stufe', legacy, WORK_SITES, 5);
     if (!r.ok) throw new Error(r.reason);
     const { zeit: _, stufe, ...factory } = legacy;
-    expect(r.worksite.plant).toEqual({ saved: factory, computedUntil: 1_798_000_000_000, anchors: [], origin: { source: 'stufe', adoptedAt: 5, level: stufe } });
+    expect(r.worksite.plants).toEqual([{ id: 'stufe', saved: factory, computedUntil: 1_798_000_000_000, anchors: [], origin: { adoptedAt: 5, level: stufe } }]);
     expect(load(saveWorksite(r.worksite))).toEqual(r);
-    expect(adoptFactory(r.worksite, 'platz2', legacy, WORK_SITES, 6)).toEqual({ ok: false, reason: 'occupied' });
+    expect(adoptFactory(r.worksite, 'stufe', legacy, WORK_SITES, 6)).toEqual({ ok: false, reason: 'taken' });
+    const second = adoptFactory(r.worksite, 'platz2', legacy, WORK_SITES, 6);
+    expect(second.ok && second.worksite.plants.map((plant) => plant.id)).toEqual(['stufe', 'platz2']);
+    expect(second.ok && second.worksite.plants[0]).toBe(r.worksite.plants[0]);
   });
 
   it('nimmt neuere und kaputte Stände nicht an, alte ohne Uhrzeit schon', () => {
@@ -144,6 +153,6 @@ describe('Übernahme', () => {
     expect(adopt(edited(legacy, 'kopf', (h) => (h.kernel = 999)))).toEqual({ ok: false, reason: 'newer' });
     expect(adopt({ ...legacy, kopf: '{' })).toEqual({ ok: false, reason: 'broken' });
     const r = adopt(legacy);
-    expect(r.ok && r.worksite.plant).toMatchObject({ computedUntil: null, origin: { level: null } });
+    expect(r.ok && r.worksite.plants[0]).toMatchObject({ computedUntil: null, origin: { level: null } });
   });
 });

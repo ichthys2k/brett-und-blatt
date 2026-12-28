@@ -144,8 +144,8 @@ describe('Alte Echazwerk-Stände übernehmen', () => {
     expect(await store.save(r.worksite)).toBe('saved');
     expect(await ladeStand(DATENBANK.stufe)).toEqual(before);
     const loaded = await new WorksiteStore(`s${n}`, codec).load();
-    const plant = loaded.ok ? loaded.worksite!.plant! : null;
-    expect(plant!.origin).toEqual({ source: 'stufe', adoptedAt: 7, level: before!.stufe });
+    const plant = loaded.ok ? loaded.worksite!.plants[0]! : null;
+    expect(plant!.origin).toEqual({ adoptedAt: 7, level: before!.stufe });
     expect({ ...plant!.saved, stufe: plant!.origin!.level, zeit: String(plant!.computedUntil) }).toEqual(before);
     expect(loadFactory(regelnFuer('stufe', plant!.origin!.level!), plant!.saved)).toMatchObject({ ok: true, emptied: [] });
   });

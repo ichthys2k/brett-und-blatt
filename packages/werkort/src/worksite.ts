@@ -5,6 +5,9 @@ import type { SavedFactory } from '@brett-und-blatt/fabrik';
 import { newStamp, type Column, type FrozenGround, type LayerStamp, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
 import { EMPTY_BAG, type Bag } from './bag';
 
+/** Kennungen von Gebieten und Fabriken; sie stehen in Schlüsseln und enthalten deshalb keinen Doppelpunkt. */
+export const PART_ID = /^[a-z0-9-]{1,40}$/;
+
 /** Ein erschlossenes Gebiet. `columns` und `sliding` haben die Form von `SiteState` des Rutschmodells. */
 export interface Pit {
   region: Region;
@@ -24,17 +27,24 @@ export interface SiteAnchor {
   j: number;
 }
 
-/** Woher eine übernommene Fabrik stammt. */
+/** Herkunft einer übernommenen Fabrik. */
 export interface Origin {
-  /** Kennung des alten Platzes, z. B. `stufe`. */
-  source: string;
   /** Uhrzeit der Übernahme in Millisekunden. */
   adoptedAt: number;
   /** Der Eintrag `stufe` des alten Stands, Zeichen für Zeichen; `null` in der freien Fabrik. */
   level: string | null;
 }
 
+/** Die Fabrik im Gelände, die zu den Kapiteln gehört. */
+export const HOME_PLANT = 'heimat';
+
+/**
+ * Eine Fabrik. Übernommene stehen außerhalb der Kapitel: Ihre Waren und ihre Stufe zählen dort nicht und wandern nicht in den
+ * Beutel oder in andere Fabriken. Jede hat ihren eigenen Bestand.
+ */
 export interface Plant {
+  /** `HOME_PLANT`, bei übernommenen die Kennung des alten Platzes. */
+  id: string;
   /** Einträge aus `saveFactory`. Hier ungelesen: Format und Fassungen gehören dem Rechenkern. */
   saved: SavedFactory;
   /** Uhrzeit in Millisekunden, bis zu der die Fabrik gerechnet ist; `null` = unbekannt, dann wird nichts nachgeholt. */
@@ -54,10 +64,13 @@ export interface Worksite {
   nextSeq: number;
   bag: Bag;
   pits: readonly Pit[];
-  plant: Plant | null;
+  /** Mit verschiedenen Kennungen. */
+  plants: readonly Plant[];
 }
 
-export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, pits: [], plant: null });
+export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, pits: [], plants: [] });
 
-export const openPit = (region: Region, ground: FrozenGround, world: WorldVersions): Pit =>
-  ({ region, stamp: newStamp(world), ground, columns: [], sliding: [] });
+export function openPit(region: Region, ground: FrozenGround, world: WorldVersions): Pit {
+  if (!PART_ID.test(region.id)) throw new Error(`Ungültige Kennung ${region.id}`);
+  return { region, stamp: newStamp(world), ground, columns: [], sliding: [] };
+}
