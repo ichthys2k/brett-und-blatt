@@ -18,6 +18,29 @@ export interface WorldColliderSections {
    * derselben `id` in jedem berührten Abschnitt und wird nur einmal angelegt.
    */
   at(ix: number, iz: number): readonly WorldStaticColliderSpec[];
+  /**
+   * Boden, der sich ändern kann (Graben, Aufschütten): Steigt `revision` eines geladenen Abschnitts, tauscht die Simulation genau die
+   * Körper, deren Beschreibung ein anderes Objekt ist. Die `id`s gehören zu einem Abschnitt und kommen in `at` nicht vor.
+   */
+  live?: {
+    revision(ix: number, iz: number): number;
+    at(ix: number, iz: number): readonly WorldStaticColliderSpec[];
+  };
+}
+
+/** Höhe eines Höhenfelds bei `(x, z)`, geteilt wie in Rapier (von (i + 1, j) nach (i, j + 1)); `null` außerhalb. */
+export function heightfieldY(c: WorldStaticColliderSpec, x: number, z: number): number | null {
+  if (c.kind !== 'heightfield') return null;
+  const [gx, gz] = [(x - c.x0) / c.step, (z - c.z0) / c.step];
+  if (!(gx >= 0 && gz >= 0 && gx <= c.nx && gz <= c.nz)) return null;
+  const i = Math.min(c.nx - 1, Math.floor(gx));
+  const j = Math.min(c.nz - 1, Math.floor(gz));
+  const [u, v] = [gx - i, gz - j];
+  const h = (a: number, b: number) => c.heights[a + b * (c.nx + 1)]!;
+  const [b, d] = [h(i + 1, j), h(i, j + 1)];
+  if (u + v <= 1) return h(i, j) + (b - h(i, j)) * u + (d - h(i, j)) * v;
+  const e = h(i + 1, j + 1);
+  return e + (d - e) * (1 - u) + (b - e) * (1 - v);
 }
 
 export interface SectionPlan {

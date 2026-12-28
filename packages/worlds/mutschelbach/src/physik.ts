@@ -5,11 +5,14 @@ import type { Rechteck } from './ferne';
 import { FERN_GEBIETE, landColliders } from './lande';
 import { seeColliders, unterDemBecken } from './stausee/netz';
 import type { Welt } from './welt';
+import { CELL_M } from '@brett-und-blatt/gelaende';
+import { KACHEL } from './gelaende';
+import type { Abbau, Relief } from './relief';
 import { WELT_ALT, WELT_R, type Blocker } from './spec';
 
 /*
  * Boden und feste Körper von Mutschelbach für die Rapier-Physik der Welten (Springen, Ducken, Klettern, Kantengriff).
- * Der Boden ist ein Höhenfeld aus dem Relief (alle 4 m ein Messpunkt), jeder feste Block aus `Bau` und jeder Baum ein
+ * Der Boden ist ein Höhenfeld aus dem Relief (alle 4 m ein Messpunkt, in offenen Abbaugebieten alle 2 m), jeder feste Block aus `Bau` und jeder Baum ein
  * Quader mit seiner Höhe. In der Bühne laden Boden und Blöcke in Abschnitten von 128 m rund um die Figur
  * (`weltAbschnitte`, #2250). Reine Daten ohne three und Rapier; die Physik baut daraus ihre Collider.
  */
@@ -68,6 +71,43 @@ function grundriss(c: WorldStaticColliderSpec): [number, number, number, number]
   return r;
 }
 
+/** Höhenfeld einer Kante von `kante` Metern ab `(x0, z0)` mit Messpunkten alle `schritt` Meter. */
+function bodenStueck(relief: Pick<Relief, 'y'>, id: string, x0: number, z0: number, kante: number, schritt: number): WorldStaticColliderSpec {
+  const n = kante / schritt;
+  const heights = new Float32Array((n + 1) * (n + 1));
+  for (let j = 0; j <= n; j += 1) {
+    for (let i = 0; i <= n; i += 1) {
+      const [x, z] = [x0 + i * schritt, z0 + j * schritt];
+      heights[i + j * (n + 1)] = unterDemBecken(x, z, relief.y(x, z));
+    }
+  }
+  return { kind: 'heightfield', id, nx: n, nz: n, step: schritt, x0, z0, heights };
+}
+
+/**
+ * Boden eines Abschnitts mit offenen Abbaugebieten: je Kachel ein eigenes Höhenfeld, in den Gebieten auf dem Abbauraster (2 m), damit
+ * die Figur genau auf dem gezeichneten Gelände steht. Unveränderte Kacheln behalten dieselbe Beschreibung und werden nicht getauscht.
+ */
+function abbauBoden(relief: Relief, abbau: Abbau): NonNullable<WorldColliderSections['live']> & { offen(ix: number, iz: number): boolean } {
+  const je = ABSCHNITT / KACHEL;
+  const kacheln = (ix: number, iz: number) => Array.from({ length: je * je }, (_, k) => [ix * je + (k % je), iz * je + Math.floor(k / je)] as const);
+  const gemerkt = new Map<string, { stand: number; spec: WorldStaticColliderSpec }>();
+  return {
+    offen: (ix, iz) => kacheln(ix, iz).some(([tx, tz]) => abbau.offen(tx, tz)),
+    revision: (ix, iz) => kacheln(ix, iz).reduce((n, [tx, tz]) => n + abbau.stand(tx, tz), 0),
+    at: (ix, iz) =>
+      kacheln(ix, iz).map(([tx, tz]) => {
+        const id = `boden-kachel-${tx},${tz}`;
+        const stand = abbau.stand(tx, tz);
+        const alt = gemerkt.get(id);
+        if (alt?.stand === stand) return alt.spec;
+        const spec = bodenStueck(relief, id, tx * KACHEL, tz * KACHEL, KACHEL, abbau.offen(tx, tz) ? CELL_M : BODEN_SCHRITT);
+        gemerkt.set(id, { stand, spec });
+        return spec;
+      }),
+  };
+}
+
 /** Kantenlänge eines Abschnitts in Metern (Vielfaches von `BODEN_SCHRITT`, damit die Ränder dieselben Messpunkte haben). */
 export const ABSCHNITT = 128;
 
@@ -90,10 +130,12 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
       }
     }
   }
-  const n = ABSCHNITT / BODEN_SCHRITT;
+  const imAbbau = welt.relief.abbau && abbauBoden(welt.relief, welt.relief.abbau);
   // Boden nur dort, wo er die Welt berührt.
   const inWelt = (i: number) => i * ABSCHNITT < radius && (i + 1) * ABSCHNITT > -radius;
   const schneidet = (r: Rechteck, ix: number, iz: number) => ix * ABSCHNITT < r.x1 + 20 && (ix + 1) * ABSCHNITT > r.x0 - 20 && iz * ABSCHNITT < r.z1 + 20 && (iz + 1) * ABSCHNITT > r.z0;
+  const hatBoden = (ix: number, iz: number) => FERN_GEBIETE.some((r) => schneidet(r, ix, iz)) || (inWelt(ix) && inWelt(iz));
+  const boden = (ix: number, iz: number) => bodenStueck(welt.relief, `boden-${ix},${iz}`, ix * ABSCHNITT, iz * ABSCHNITT, ABSCHNITT, BODEN_SCHRITT);
   return {
     size: ABSCHNITT,
     radius: 96,
@@ -101,21 +143,14 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
     keep: 160,
     at(ix, iz) {
       const nah = bloecke.get(`${ix},${iz}`) ?? [];
-      const ferne = FERN_GEBIETE.some((r) => schneidet(r, ix, iz));
       const weit = fern?.(ix, iz);
       const fest = weit?.length ? [...nah, ...blockColliders({ relief: welt.relief, blocker: weit }, `fern-${ix},${iz}`)] : nah;
-      if (!ferne && (!inWelt(ix) || !inWelt(iz))) return fest;
-      const x0 = ix * ABSCHNITT;
-      const z0 = iz * ABSCHNITT;
-      const heights = new Float32Array((n + 1) * (n + 1));
-      for (let j = 0; j <= n; j += 1) {
-        for (let i = 0; i <= n; i += 1) {
-          const [x, z] = [x0 + i * BODEN_SCHRITT, z0 + j * BODEN_SCHRITT];
-          heights[i + j * (n + 1)] = unterDemBecken(x, z, welt.relief.y(x, z));
-        }
-      }
-      return [{ kind: 'heightfield', id: `boden-${ix},${iz}`, nx: n, nz: n, step: BODEN_SCHRITT, x0, z0, heights }, ...fest];
+      // Mit Abbaugebieten kommt der Boden aus `live`, weil er sich ändern kann.
+      return !imAbbau && hatBoden(ix, iz) ? [boden(ix, iz), ...fest] : fest;
     },
+    ...(imAbbau
+      ? { live: { revision: imAbbau.revision, at: (ix: number, iz: number) => (!hatBoden(ix, iz) ? [] : imAbbau.offen(ix, iz) ? imAbbau.at(ix, iz) : [boden(ix, iz)]) } }
+      : {}),
   };
 }
 

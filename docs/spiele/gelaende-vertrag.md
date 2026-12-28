@@ -1,6 +1,6 @@
 # Höhenvertrag: abbaubares Gelände
 
-Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet auch das Rutschen (`DigSite`), zeichnet nichts und ist im Spiel nirgends angeschlossen.
+Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/gelaende` legt fest, wie Höhe, Raster, Stoffe und Schichten in ganzen Zahlen beschrieben werden. Es rechnet auch das Rutschen (`DigSite`), zeichnet aber nichts. Bühne und Physik von Mutschelbach lesen es (siehe unten), im Spiel ist noch kein Abbaugebiet offen.
 
 ## Maße
 
@@ -44,7 +44,18 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 - **Grabkraft:** `unitsFor` rechnet die Kraft eines Werkzeugs in Einheiten um; wer führt, setzt daraus den Befehl.
 - **Stand speichern:** Die Warteschlange gehört dazu, sonst läuft ein geladener Stand anders weiter.
 
+## Anschluss an Bühne und Physik
+
+`packages/worlds/mutschelbach/src/abbau.ts` verbindet die Welt mit einem `LiveField`: `terrainSource.set(feld)` legt es unter die Welt, `set(null)` nimmt es weg. Die Bühne liest es nur in den Kacheln, die `covers` nennt. Ohne Feld ist die Welt bitgleich zu vorher.
+
+- **Netz:** Steigt `revision` einer Kachel, zieht `zieheAbbauNach` nur Höhen, Normalen und Farben nach (etwa 1 ms statt rund 20 ms für einen Neubau). Auf Freigelegtem wächst kein Gras.
+- **Physik:** Offene Kacheln haben ein eigenes Höhenfeld im 2-m-Raster und werden einzeln getauscht (`WorldColliderSections.live`). Steigt der Boden über die Füße der Figur, wird sie angehoben.
+- **Für die Spielregeln:** `groundField` (Grundgelände in ganzen Zentimetern), `HOME_STRATA` (einfaches Gestein, Fassung 1), `digRefusal` (Bauten, Wege und Wasser sind gesperrt). Gegraben wird im Bild zwischen `readInput` und `moveFigure`.
+- **Grundwasser:** Die Wasserfläche der Welt liegt überall bei −0,45 m. Eine Grube, die tiefer reicht, steht unter Wasser; im Tal passiert das schon nach ein bis zwei Metern. Schwimmen kann man dort noch nicht. Erste Gebiete gehören deshalb an den Hang.
+
 ## Noch offen
 
 - Gestein der Heimat und Adern (D3), Speicherformat der Säulen (B5).
-- Mutschelbach vergibt die Fassung `HEIGHT_VERSION`, sie ist noch nirgends an die Gebiete angeschlossen (A5).
+- Wer ein Gebiet anlegt, trägt `HEIGHT_VERSION` und `HOME_STRATA.version` in dessen Stempel ein (D1).
+- Gebäude, Bäume und Personen in offenen Kacheln sinken nicht mit; Gebiete liegen vorerst auf freiem Gelände.
+- Karte und ferne Kulisse zeigen den Abbau nicht. Die Bildrate mit offener Grube ist auf echten Geräten noch nicht gemessen.
