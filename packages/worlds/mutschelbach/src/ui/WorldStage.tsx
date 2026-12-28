@@ -718,7 +718,7 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
         </>
       )}
       <Suspense fallback={null}>
-        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} kontur={kontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} schaufel={graben?.active ?? false} />
+        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} kontur={kontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} graebt={graben?.active ?? false} />
       </Suspense>
     </>
   );

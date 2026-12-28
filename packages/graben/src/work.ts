@@ -17,6 +17,10 @@ export const TICKS_PER_SECOND = 20;
 export const STROKE_TICKS = 5;
 /** Grabkraft der bloßen Hände je Stich: Erde 10 cm, Lehm 5, Kalkstein 2. Werkzeuge (D2) geben mehr. */
 export const HAND_POWER = 10;
+/** Gemeldet wird Rutschen erst, wenn in einer halben Sekunde so viel nachkommt, dann zwei Sekunden lang nicht mehr. */
+const SLIDE_WINDOW_TICKS = 10;
+const SLIDE_UNITS = 30;
+const SLIDE_QUIET_TICKS = 40;
 /** Höchstens so viele Takte je Bild, sonst schaukelt sich ein langsames Gerät auf. */
 const MAX_TICKS = 4;
 
@@ -58,6 +62,9 @@ export class DigWork implements LiveField {
   /** Beim laufenden Drücken schon gemeldet. */
   private told = false;
   private count = 0;
+  private slidUnits = 0;
+  /** Takt, ab dem das laufende Messfenster zählt. */
+  private slideFrom = 0;
 
   constructor(private readonly worksite: Worksite, private readonly place: WorkPlace) {
     this.bagNow = worksite.bag;
@@ -132,12 +139,27 @@ export class DigWork implements LiveField {
       }
       for (const entry of this.pits) {
         if (entry.site.waiting === 0) continue;
+        const before = entry.site.slid;
         entry.site.slide();
+        this.slidUnits += entry.site.slid - before;
         this.changed(entry);
       }
       this.tick++;
+      this.tellSlide(deeds);
     }
     return deeds;
+  }
+
+  private tellSlide(deeds: Deed[]): void {
+    if (this.tick < this.slideFrom) this.slidUnits = 0;
+    else if (this.slidUnits >= SLIDE_UNITS) {
+      deeds.push({ kind: 'slid', units: this.slidUnits });
+      this.slideFrom = this.tick + SLIDE_QUIET_TICKS;
+      this.slidUnits = 0;
+    } else if (this.tick - this.slideFrom >= SLIDE_WINDOW_TICKS) {
+      this.slideFrom = this.tick;
+      this.slidUnits = 0;
+    }
   }
 
   private stroke(input: WorkInput, deeds: Deed[]): void {

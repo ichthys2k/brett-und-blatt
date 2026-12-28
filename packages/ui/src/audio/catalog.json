@@ -252,6 +252,8 @@
   "abbau-schlag-sand-c": { "file": "abbau_schlag_sand_3.mp3", "gain": 0.65 },
   "abbau-schlag-stein-b": { "file": "abbau_schlag_stein_2.mp3", "gain": 0.65 },
   "abbau-schlag-stein-c": { "file": "abbau_schlag_stein_3.mp3", "gain": 0.65 },
+  "aufbau-graben": { "file": "aufbau_graben.mp3", "end": 1.04, "gain": 0.8 },
+  "aufbau-rutschen": { "file": "aufbau_rutschen.mp3", "end": 2.04, "gain": 0.8 },
   "block-setzen": { "file": "block_setzen.mp3", "end": 0.8, "gain": 0.8 },
   "basteln-fertig": { "file": "basteln_fertig.mp3", "end": 1.5, "gain": 0.8 },
   "tuer-auf": { "file": "tuer_auf.mp3", "end": 1.2, "gain": 0.8 },

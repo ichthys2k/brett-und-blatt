@@ -14,20 +14,25 @@ const SAVE_NOTES: Partial<Record<SaveState, string>> = {
   full: 'Der Speicher ist voll. Die letzten Änderungen sind nicht gesichert.',
 };
 
-const SOUNDS: Readonly<Record<string, readonly SoundName[]>> = {
-  soil: ['abbau-schlag-erde-a'],
-  clay: ['abbau-schlag-erde-a'],
-  'river-sand': ['abbau-schlag-sand-a', 'abbau-schlag-sand-b', 'abbau-schlag-sand-c'],
-};
+/** Hier klingt die Schaufel, alles andere ist Stein. */
+const SOFT = new Set(['soil', 'clay', 'river-sand']);
+/** Der Schaufelklang dauert eine Sekunde, gestochen wird viermal je Sekunde: nur jeder zweite Stich klingt. */
+const SHOVEL_GAP_MS = 450;
+let shovelAt = -SHOVEL_GAP_MS;
 const STONE: readonly SoundName[] = ['abbau-schlag-stein-b', 'abbau-schlag-stein-c'];
 
 export const keyOf = (material: MaterialId): string => MATERIALS.find((m) => m.id === material)!.key;
 
 function play(deed: Deed): void {
-  if (deed.kind === 'dug') {
-    const names = SOUNDS[keyOf(deed.material)] ?? STONE;
-    sound.play(names[Math.floor(Math.random() * names.length)]!, { rate: 0.94 + Math.random() * 0.12 });
-  } else sound.play(deed.kind === 'dumped' ? 'kenney-aufprall-weich' : 'kenney-hud-geht-nicht', { volume: 0.6 });
+  const rate = 0.94 + Math.random() * 0.12;
+  if (deed.kind === 'slid') sound.play('aufbau-rutschen');
+  else if (deed.kind === 'dug' && SOFT.has(keyOf(deed.material))) {
+    const now = performance.now();
+    if (now - shovelAt < SHOVEL_GAP_MS) return;
+    shovelAt = now;
+    sound.play('aufbau-graben', { rate });
+  } else if (deed.kind === 'dug') sound.play(STONE[Math.floor(Math.random() * STONE.length)]!, { rate });
+  else sound.play(deed.kind === 'dumped' ? 'kenney-aufprall-weich' : 'kenney-hud-geht-nicht', { volume: 0.6 });
 }
 
 export interface Digging {

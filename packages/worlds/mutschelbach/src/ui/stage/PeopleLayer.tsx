@@ -1,5 +1,6 @@
 import { AvatarRig3D, XrBubbles, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
-import type { RefObject } from 'react';
+import { Suspense, useRef, type RefObject } from 'react';
+import type { Object3D } from 'three';
 import { MitspielerNamen } from '@brett-und-blatt/welt3d/sozial/namensschilder';
 import { SprechblasenSchicht, ZeigeMarken } from '../Sozial';
 import { AuskunftFigur, Lotse } from '../Lotse';
@@ -7,6 +8,7 @@ import { ZielMarke } from '../ZielMarke';
 import type { Nebenwelt } from '../../nebenwelt/typen';
 import { SPAWN } from '../../spec';
 import type { Welt } from '../../welt';
+import { Kiepe } from './Kiepe';
 import { seedOf, NIEMAND_REF } from './constants';
 import type { SceneProps, FigureState } from './types';
 import type { KenneyOutline } from '@brett-und-blatt/kenney3d';
@@ -33,18 +35,24 @@ export interface PeopleLayerProps {
   boden: (x: number, z: number) => number;
   onDa: SceneProps['onDa'];
   neben: Nebenwelt | null;
-  /** Die eigene Figur hält eine Schaufel. */
-  schaufel: boolean;
+  /** Die eigene Figur hält eine Schaufel und trägt die Kiepe. */
+  graebt: boolean;
 }
 
 const SCHAUFEL = { kind: 'schaufel', headColor: '#aeb4bb' } as const;
 
 /** Die eigene Figur, die Mitspieler, Begleiter, Marken, Sprechblasen und Namen. */
-export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAnsicht, amAbschlag, kontur, remotes, naehe, schlitten, poseRefs, sozial, welt, state, boden, onDa, neben, schaufel }: PeopleLayerProps) {
+export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAnsicht, amAbschlag, kontur, remotes, naehe, schlitten, poseRefs, sozial, welt, state, boden, onDa, neben, graebt }: PeopleLayerProps) {
+  const hand = useRef<Object3D | null>(null);
   return (
     <>
       {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-      {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} heldTool={schaufel ? SCHAUFEL : null} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
+      {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} heldTool={graebt ? SCHAUFEL : null} handBoneRef={hand} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
+      {graebt && !vr.presenting && (
+        <Suspense fallback={null}>
+          <Kiepe spec={spec} bone={hand} />
+        </Suspense>
+      )}
       {remotes.filter((r) => naehe.fig.has(r.id) && !schlitten.mitfahrer.includes(r.id)).map((r) => {
         let ref = poseRefs.current.get(r.id);
         if (!ref) {

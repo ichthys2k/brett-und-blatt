@@ -31,6 +31,6 @@ Masterplan D1 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt am Han
 
 ## Noch offen
 
-- Die gewählten Klänge und Böden und die Kiepe auf dem Rücken.
+- Die gewählten Bodenbilder. Die Kiepe zeigt immer Steine, auch wenn der Beutel leer ist (das Modell ist ein Stück).
 - In der VR-Brille und in Räumen mit anderen wird nicht gegraben.
 - Rechenzeit und Bedienung auf echten Handys und mit echtem Controller.

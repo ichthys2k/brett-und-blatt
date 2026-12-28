@@ -2585,6 +2585,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../../fabrik
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../figur3d
