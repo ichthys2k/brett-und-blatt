@@ -31,7 +31,7 @@ export const DIG_ITEMS: readonly ItemDef[] = MATERIALS.map(({ key, name, ware })
 }));
 
 export const DIG_ACTIONS: readonly ActionDef[] = [
-  { id: 'use', label: 'Graben', verb: 'Graben', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'use', worldInput: 'primary', hold: true },
+  { id: 'use', label: 'Graben', verb: 'Graben', icon: { kind: 'item', name: 'spitzhacke' }, group: 'use', worldInput: 'primary', hold: true },
   { id: 'secondary', label: 'Schütten', verb: 'Schütten', icon: { kind: 'glyph', name: 'pfeil-runter' }, group: 'build', worldInput: 'secondary', hold: true },
 ];
 
@@ -126,15 +126,14 @@ export function upgradeBlocker(upgrade: Upgrade, bag: Bag): string | null {
   return missing.some(({ key }) => key === 'iron') ? `${list} Eisen gibt es erst mit dem Ofen.` : list;
 }
 
-/** Ein Ziel nach dem anderen, bis beide Steinwerkzeuge da sind; danach `null`. */
-export function toolGoal(bag: Bag, gear: Gear): { title: string; lines: { label: string; have: number; need: number }[]; note: string } | null {
+/** Ein Ziel nach dem anderen, bis beide Steinwerkzeuge da sind; danach `null`. Der Titel sagt, was jetzt zu tun ist. */
+export function toolGoal(bag: Bag, gear: Gear): { title: string; lines: { label: string; have: number; need: number }[] } | null {
   const next = nextUpgrade(gear);
   if (!next) return null;
   const lines = next.needs.map(({ key, name, count }) => ({ label: name, have: waresOf(bag, key), need: count }));
-  const note = !lines.every((l) => l.have >= l.need)
-    ? lines[0]!.have < lines[0]!.need ? 'Fälle einen Baum' : 'Grabe an den Felsen'
-    : 'Öffne „Werkzeuge“';
-  return { title: `Baue eine ${next.name}`, lines, note };
+  const open = next.needs.find((_, k) => lines[k]!.have < lines[k]!.need);
+  const now = !open ? 'öffne „Werkzeuge“' : open.key === 'wood' ? 'fälle einen Baum' : 'grabe an den Felsen';
+  return { title: `${next.name}: ${now}`, lines };
 }
 
 /** Hinweis im Ereignisband, `null` = nichts zu sagen. */

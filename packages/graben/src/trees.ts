@@ -1,4 +1,5 @@
 /** Welchen Baum die Figur meint: den angetippten, sonst den nächsten in Blickrichtung oder an der Zielstelle. */
+import { nearestPoint } from '@brett-und-blatt/gelaende';
 import type { Spot } from './aim';
 
 /** Ein fällbarer Baum, wie er gezeichnet wird. */
@@ -13,8 +14,8 @@ export interface TreeSpot extends Spot {
   r: number;
 }
 
-/** So nah am Weg des Schlags muss der Stamm stehen (Meter). Etwa so weit sperrt ein Baum auch das Graben. */
-const TRUNK_M = 2.1;
+/** So nah am Weg des Schlags muss der Stamm stehen (Meter). */
+const TRUNK_M = 1.6;
 
 type Vec = readonly [number, number, number];
 
@@ -36,6 +37,12 @@ export function tappedTree(trees: readonly TreeSpot[], origin: Vec, direction: V
     if (along !== null && (!best || along < best.along)) best = { tree, along };
   }
   return best?.tree ?? null;
+}
+
+/** Der Baum, der an der Zielstelle das Graben sperrt (`Forest.blocksDigging`): Wer dort gräbt, meint ihn. */
+export function treeInWay(trees: readonly TreeSpot[], aim: Spot): TreeSpot | null {
+  const { i, j } = nearestPoint(aim.x, aim.z);
+  return trees.find((t) => Math.abs(t.i - i) <= 1 && Math.abs(t.j - j) <= 1) ?? null;
 }
 
 /** Der Baum, der auf dem Weg von den Füßen zur Zielstelle steht; bei mehreren der nächste an den Füßen. */

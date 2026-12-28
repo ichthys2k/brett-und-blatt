@@ -1,5 +1,5 @@
 import { MATERIALS } from '@brett-und-blatt/gelaende';
-import { DigPointer, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeOnWay, withinReach, type Deed, type Spot, type TreeSpot } from '@brett-und-blatt/graben';
+import { DigPointer, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeInWay, treeOnWay, withinReach, type Deed, type Spot, type TreeSpot } from '@brett-und-blatt/graben';
 import { prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { EffektSchicht, EffektVorrat } from '@brett-und-blatt/welt3d/effekte';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -105,6 +105,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
       if (document.pointerLockElement) aim = withinReach(feet, hitGround(work, ...through(0, 0), RAY_M) ?? ahead);
       if (aim) tree = treeOnWay(trees, feet, aim);
     }
+    if (aim) tree ??= treeInWay(trees, aim);
     const digs = free && (held?.kind === 'dig' || smp.edge.primaryHeld);
     const dumps = free && !digs && (held?.kind === 'dump' || smp.edge.secondaryHeld);
     // Wer schüttet oder pflanzt, meint den Boden.

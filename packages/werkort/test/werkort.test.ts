@@ -7,6 +7,7 @@ import {
   openGrove, openPit, putDug, saveWorksite, setTool,
   type Pit, type SavedWorksite, type Worksite,
 } from '../src';
+import FIRST from './fassung-1.json';
 
 const WORLD = { ground: 3, strata: 2 };
 const REGION: Region = { id: 'grube-1', layer: 'group', owner: 'mia', tx: -2, tz: 5, tw: 2, th: 1 };
@@ -108,6 +109,16 @@ describe('Speichern und Laden', () => {
     if (!read.ok) throw new Error(read.reason);
     expect(read.worksite).toEqual({ ...example(), gear: EMPTY_GEAR, groves: [] });
     expect(load(saveWorksite(read.worksite))).toEqual(read);
+  });
+
+  it('liest einen echten Stand der Fassung 1 vollständig', () => {
+    // Mit `saveWorksite` vom 28.12.2026 geschrieben, vor Werkzeug und Wald.
+    const read = loadWorksite(FIRST, { ground: 2, strata: 1 });
+    if (!read.ok) throw new Error(read.reason);
+    const { pits: [pit], ...rest } = read.worksite;
+    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, groves: [], plants: [] });
+    expect([...pit!.columns]).toEqual([[70, { firm: 1650, loose: [[2, 20]] }]]);
+    expect(new Set(pit!.ground.cm)).toEqual(new Set([1700]));
   });
 
   it('meldet neuere Stände als neuer, nicht als kaputt', () => {

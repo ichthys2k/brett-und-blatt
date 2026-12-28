@@ -8,7 +8,7 @@ import { WARE } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
 import {
   BAG_UNITS, BAG_WARES, DIG_HUD, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
-  UPGRADES, nextSapling, tappedTree, openUpgrades, toolGoal, treeOnWay, upgradeBlocker, upgradeOf, waresOf,
+  UPGRADES, nextSapling, tappedTree, openUpgrades, toolGoal, treeInWay, treeOnWay, upgradeBlocker, upgradeOf, waresOf,
   type Deed, type WorkInput,
 } from '../src';
 
@@ -219,6 +219,8 @@ describe('Fällen und Pflanzen', () => {
     const [near, far, aside] = [tree(0, -3), tree(0, -5), tree(4, -3)];
     expect(treeOnWay([far, near, aside], { x: 0, z: 0 }, { x: 0, z: -6 })).toBe(near);
     expect(treeOnWay([tree(0, 1)], { x: 0, z: 0 }, { x: 0, z: -3 })).toBeNull();
+    expect(treeInWay([aside], { x: 6, z: -4 })).toBe(aside);
+    expect(treeInWay([aside], { x: 8, z: -4 })).toBeNull();
     expect(tappedTree([far, near], [0, 14, 10], [0, 0, -1])).toBe(near);
     expect(tappedTree([aside], [-9, 11, 10], [0, 0, -1])).toBeNull();
   });
@@ -253,9 +255,9 @@ describe('Werkzeuge', () => {
 
   it('führt mit einem Ziel zu den beiden Steinwerkzeugen', () => {
     const { bag, gear } = createWorksite('ich');
-    expect(toolGoal(bag, gear)).toMatchObject({ title: 'Baue eine Steinaxt', note: 'Fälle einen Baum' });
-    expect(toolGoal(loaded(2, 0)(createWorksite('ich')).bag, gear)!.note).toBe('Grabe an den Felsen');
-    expect(toolGoal(loaded(2, 2)(createWorksite('ich')).bag, gear)!.note).toMatch(/Werkzeuge/);
+    expect(toolGoal(bag, gear)).toMatchObject({ title: 'Steinaxt: fälle einen Baum', lines: [{ label: 'Holz', have: 0, need: 2 }, { label: 'Kalkstein', have: 0, need: 2 }] });
+    expect(toolGoal(loaded(2, 0)(createWorksite('ich')).bag, gear)!.title).toBe('Steinaxt: grabe an den Felsen');
+    expect(toolGoal(loaded(2, 2)(createWorksite('ich')).bag, gear)!.title).toMatch(/Werkzeuge/);
     expect(toolGoal(bag, setTool(setTool(gear, 'axe', 1), 'hoe', 1))).toBeNull();
   });
 });

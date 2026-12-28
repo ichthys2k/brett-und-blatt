@@ -412,7 +412,7 @@
       "name": "aufbau-baum",
       "katalog": {
         "file": "aufbau_baum.mp3",
-        "end": 2.51,
+        "end": 2.5,
         "gain": 0.8
       },
       "herkunft": "ElevenLabs",
@@ -426,7 +426,7 @@
       "name": "aufbau-pflanzen",
       "katalog": {
         "file": "leaves_rustling.mp3",
-        "end": 6,
+        "end": 2.5,
         "gain": 0.8
       },
       "herkunft": "ElevenLabs",
