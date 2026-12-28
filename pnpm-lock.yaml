@@ -534,6 +534,12 @@ importers:
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../packages/figur3d
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../../packages/gelaende
+      '@brett-und-blatt/graben':
+        specifier: workspace:*
+        version: link:../../packages/graben
       '@brett-und-blatt/hof':
         specifier: workspace:*
         version: link:../../packages/hof
@@ -2095,6 +2101,18 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@18.19.130)(vite@8.4.6(@types/node@18.19.130)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
 
   packages/gelaende: {}
+
+  packages/graben:
+    dependencies:
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
+      '@brett-und-blatt/hud':
+        specifier: workspace:*
+        version: link:../hud
+      '@brett-und-blatt/werkort':
+        specifier: workspace:*
+        version: link:../werkort
 
   packages/hof: {}
 
