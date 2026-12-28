@@ -10,5 +10,8 @@
     "./plan": "./src/plan.ts",
     "./timetable": "./src/timetable.ts",
     "./testing": "./src/testing/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/gelaende": "workspace:*"
   }
 }
