@@ -1,6 +1,6 @@
 /**
  * Rauchtest gegen den laufenden Spieleserver: Gruppenstand des Aufbauspiels (#2577) mit zwei nachgebauten Geräten.
- * Anlegen, einladen, sichern, doppelt senden, gleichzeitig sichern, herausnehmen, verlassen; dazu die Zeiten für einen großen Stand.
+ * Anlegen, einladen, sichern, doppelt senden, gleichzeitig sichern, herausnehmen, verlassen, Fabriken nachholen; dazu die Zeiten für große Stände.
  * Aufruf: node apps/server/scripts/gruppe.mjs [Adresse] [--aus]
  * `--aus`: Der Server läuft ohne den Schalter `aufbau-gruppen` (`wrangler dev --var FREIGABEN:`); dann muss alles gesperrt sein.
  */
@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const { createServer } = await import(createRequire(import.meta.url).resolve('vite', { paths: [`${root}apps/web`] }));
 const vite = await createServer({ root, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
-const { createWorksite, changedEntries, loadWorksite, openPit, saveWorksite } = await vite.ssrLoadModule('/packages/werkort/src/index.ts');
+const { HOME_PLANT, createWorksite, changedEntries, loadWorksite, openPit, saveWorksite } = await vite.ssrLoadModule('/packages/werkort/src/index.ts');
+const { WORK_SITES, advanceFactory, catchUp, createFactory, loadFactory, saveFactory } = await vite.ssrLoadModule('/packages/fabrik/src/index.ts');
+const { largeFactory, wildFactory } = await vite.ssrLoadModule('/packages/fabrik/src/testing/index.ts');
 const { TILE_CELLS, freezeGround } = await vite.ssrLoadModule('/packages/gelaende/src/index.ts');
 await vite.close();
 
@@ -86,6 +88,38 @@ const shared = createWorksite('zusammen');
 await act(A, 'siteSave', { site: 'gemeinsam', base: null, save: token(), put: saveWorksite(shared), remove: [] });
 const race = await Promise.all([A, B, A, B].map((key) => act(key, 'siteSave', { site: 'gemeinsam', base: 0, save: token(), put: { kopf: saveWorksite({ ...shared, revision: 1 }).kopf }, remove: [] })));
 check('Von vier gleichzeitigen Sicherungen gewinnt eine', race.map((r) => r.status).sort().join() === '200,409,409,409', race);
+
+// Nachholen: Die Fabrik war acht Stunden allein. Der Server muss dasselbe herausbekommen wie eine Rechnung hier.
+await act(A, 'siteDelete');
+const HOURS = 8;
+for (const [name, factory] of [
+  ['ein voller Ort', createFactory([largeFactory().sites[0]])],
+  ['vier volle Orte', largeFactory()],
+  ['wilde Fabrik, vier Orte', wildFactory(1).factory],
+]) {
+  advanceFactory(factory, 36_000);
+  const plant = { id: HOME_PLANT, saved: saveFactory(factory), computedUntil: Date.now() - HOURS * 3_600_000, anchors: [], origin: null };
+  const site = { ...createWorksite(`fabrik-${token()}`), plants: [plant] };
+  const entries = saveWorksite(site);
+  const put = await act(A, 'siteSave', { site: me, base: null, save: token(), put: entries, remove: [] });
+  t = performance.now();
+  await act(B, 'siteLoad', { site: me, catchUp: false });
+  const plain = performance.now() - t;
+  t = performance.now();
+  const back = (await act(B, 'siteLoad', { site: me })).body;
+  const time = performance.now() - t;
+  const got = back.absence && loadWorksite(back.entries, WORLD);
+  console.log(`  ${name}: ${Math.round(JSON.stringify(entries).length / 1024)} KB, Laden ${Math.round(plain)} ms, mit Nachholen ${Math.round(time)} ms, ${back.absence?.estimated ? 'teils geschätzt' : 'genau'}, ${back.entries ? changedEntries(entries, back.entries).put.length : 0} Einträge geschrieben`);
+  let same = false;
+  if (got?.ok) {
+    const again = loadFactory(WORK_SITES, plant.saved).factory;
+    const { factory: here } = catchUp(again, (back.absence.until - back.absence.from) / 50, { spent: (work) => work / 10_000_000 });
+    same = JSON.stringify(saveFactory(here)) === JSON.stringify(got.worksite.plants[0].saved);
+  }
+  check(`Nachgeholt wie hier gerechnet (${name})`, put.status === 200 && back.revision === 1 && same, { put, revision: back.revision, absence: back.absence });
+  check('Zweites Laden rechnet nicht noch einmal', (await act(A, 'siteLoad', { site: me, revision: 1 })).body.unchanged === true);
+  await act(A, 'siteDelete');
+}
 
 check('Herausnehmen', (await act(A, 'remove', { member: other })).body.group.members.length === 1);
 check('Herausgenommen: keine Einsicht mehr', (await act(B, 'siteLoad', { site: me })).status === 403);

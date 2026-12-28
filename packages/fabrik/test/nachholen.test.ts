@@ -4,7 +4,7 @@ import {
   loadFactory, saveFactory, siteOf,
 } from '../src';
 import type { Factory } from '../src';
-import { bookedGoods, buildChain, buildRing, builder, countGoods, randomSite, testSite, wildFactory } from '../src/testing';
+import { bookedGoods, buildChain, buildRing, builder, countGoods, largeFactory, randomSite, testSite, wildFactory } from '../src/testing';
 import { compareWithOracle } from './helfer';
 
 const HOUR = 60 * TICKS_PER_MINUTE;
@@ -179,6 +179,21 @@ describe('Nachholen, wenn das Budget nicht reicht', () => {
     console.log(`Schätzung: ${bad(all)} von ${all.length} (Zufall) und ${bad(wild)} von ${wild.length} (wild) Füllständen über 5 Prozent`);
     expect(bad(wild) / wild.length).toBeLessThan(0.01);
     expect(bad(all) / all.length).toBeLessThan(0.01);
+  });
+
+  it('kommt mit einem Budget nach Arbeit statt nach der Uhr immer zum selben Ergebnis', () => {
+    const run = (limit: number) => {
+      let work = 0;
+      const result = catchUp(largeFactory(), 8 * HOUR, { spent: (done) => (work = done) / limit });
+      return { work, estimated: result.estimated, saved: saveFactory(result.factory) };
+    };
+    const tight = run(200_000);
+    expect(tight.estimated).toBeGreaterThan(0);
+    expect(run(200_000)).toEqual(tight);
+    const wide = run(1e9);
+    expect(wide).toMatchObject({ estimated: 0 });
+    expect(wide.work).toBeGreaterThan(tight.work);
+    expect(wide.saved).toEqual(saveFactory(catchUp(largeFactory(), 8 * HOUR).factory));
   });
 
   it('endet mit jedem Budget in einem gültigen Zustand zur richtigen Zeit', () => {

@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
+import { WORK_SITES, advanceFactory, createFactory, loadFactory, saveFactory, type Factory } from '@brett-und-blatt/fabrik';
+import { largeFactory } from '@brett-und-blatt/fabrik/testing';
 import { TILE_CELLS, freezeForest, freezeGround, type Region } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
-import { EMPTY_BAG, changedEntries, createWorksite, loadWorksite, openGrove, openPit, putDug, saveWorksite, type Worksite } from '../src';
+import { ABSENCE_FROM_MS, ABSENCE_MAX_MS } from '../src/absence';
+import { EMPTY_BAG, HOME_PLANT, changedEntries, createWorksite, loadWorksite, openGrove, openPit, putDug, saveWorksite, type Worksite } from '../src';
 import {
   GROUP_GONE_MS, GROUP_INVITE_MS, GROUP_MAX_MEMBERS, GROUP_TTL_MS, SHARED_SITE, groupAct, groupCreate, groupDue, groupTidy,
   type GroupDeps, type GroupRecord, type GroupStorage, type GroupView,
@@ -32,6 +35,7 @@ function setup() {
     random: (bytes) => (++count).toString(16).padStart(bytes * 2, '0'),
     cleanName: (raw) => (raw.trim() === '' || raw === 'Mist' ? null : raw.trim()),
     world: WORLD,
+    plantSites: (plant) => (plant === HOME_PLANT ? WORK_SITES : null),
   };
   const act = async (who: number, action: string, more: Record<string, unknown> = {}) => {
     const reply = await groupAct(storage, { key: key(who), action, ...more }, deps);
@@ -250,5 +254,120 @@ describe('Werkorte', () => {
     }));
     expect((await t.save(1, first!, null, start, { put })).status).toBe(200);
     expect(JSON.stringify([...t.map])).not.toContain('geheim');
+  });
+});
+
+describe('Nachholen', () => {
+  const HOUR = 60 * 60 * 1000;
+  const START = 1_000_000;
+  const read = (saved: Record<string, string>): Factory => {
+    const loaded = loadFactory(WORK_SITES, saved);
+    if (!loaded.ok) throw new Error(loaded.reason);
+    return loaded.factory;
+  };
+  /** Ein voller Ort, eine halbe Stunde eingelaufen. */
+  const running = (() => {
+    let saved: Record<string, string> | undefined;
+    return () => {
+      if (!saved) {
+        const factory = createFactory([largeFactory().sites[0]!]);
+        advanceFactory(factory, 36_000);
+        saved = saveFactory(factory);
+      }
+      return saved;
+    };
+  })();
+  const plant = (more: Partial<Worksite['plants'][number]> = {}) => ({ id: HOME_PLANT, saved: running(), computedUntil: START, anchors: [], origin: null, ...more });
+  const factorySite = (more = {}): Worksite => ({ ...createWorksite('a'), revision: 7, plants: [plant(more)] });
+  const loadedSite = (entries: unknown): Worksite => {
+    const result = loadWorksite(entries as Record<string, string>, WORLD);
+    if (!result.ok) throw new Error(result.reason);
+    return result.worksite;
+  };
+
+  it('rechnet beim Laden genau das, was die Fabrik durchgehend geschafft hätte, und nur einmal', async () => {
+    const t = setup();
+    const [first] = await t.group(2);
+    await t.save(1, first!, null, factorySite());
+    t.pass(HOUR);
+    const { value } = await t.act(2, 'siteLoad', { site: first, revision: 7 });
+    expect(value).toMatchObject({ revision: 8, absence: { from: START, until: START + HOUR, estimated: false } });
+    const [after] = loadedSite(value.entries).plants;
+    const whole = read(running());
+    advanceFactory(whole, whole.sites[0]!.tick + 72_000);
+    expect(after).toEqual(plant({ saved: saveFactory(whole), computedUntil: START + HOUR }));
+    const before = [...t.map];
+    expect((await t.act(1, 'siteLoad', { site: first })).value).toEqual({ revision: 8, entries: value.entries });
+    expect([...t.map]).toEqual(before);
+  });
+
+  it('lässt kurze Lücken dem Gerät, damit Zuschauen niemandem die Sicherung verdirbt', async () => {
+    const t = setup();
+    const [first] = await t.group(2);
+    const start = factorySite();
+    await t.save(1, first!, null, start);
+    t.pass(ABSENCE_FROM_MS - 1);
+    expect((await t.act(2, 'siteLoad', { site: first, revision: 7 })).value).toEqual({ revision: 7, unchanged: true });
+    expect((await t.save(1, first!, start, next(start))).status).toBe(200);
+  });
+
+  it('holt höchstens 30 Tage nach, der Rest verfällt', async () => {
+    const t = setup();
+    const [first] = await t.group(1);
+    await t.save(1, first!, null, factorySite());
+    t.pass(ABSENCE_MAX_MS + 9 * HOUR);
+    const { value } = await t.act(1, 'siteLoad', { site: first });
+    const [after] = loadedSite(value.entries).plants;
+    expect(after!.computedUntil).toBe(t.deps.now());
+    expect(read(after!.saved).sites[0]!.tick - read(running()).sites[0]!.tick).toBe(ABSENCE_MAX_MS / 50);
+  });
+
+  it('führt die Uhr selbst: nie voraus, nie zurück, ohne Angabe ab jetzt', async () => {
+    const t = setup();
+    const [first] = await t.group(1);
+    const clock = async () => loadedSite((await t.act(1, 'siteLoad', { site: first })).value.entries).plants[0]!.computedUntil;
+    const start = factorySite({ computedUntil: null });
+    await t.save(1, first!, null, start);
+    expect(await clock()).toBe(START);
+    t.pass(1000);
+    const ahead = { ...start, revision: 8, plants: [plant({ computedUntil: START + HOUR })] };
+    await t.save(1, first!, start, ahead);
+    expect(await clock()).toBe(START + 1000);
+    await t.save(1, first!, ahead, { ...ahead, revision: 9, plants: [plant({ computedUntil: 5 })] });
+    expect(await clock()).toBe(START + 1000);
+  });
+
+  it('verwirft eine Sicherung, die auf dem Stand vor dem Nachholen beruht', async () => {
+    const t = setup();
+    const [first] = await t.group(1);
+    const start = factorySite();
+    const twice = { save: key(77) };
+    await t.save(1, first!, null, start, twice);
+    t.pass(HOUR);
+    await t.act(1, 'siteLoad', { site: first });
+    // Kam nur die Antwort nicht an, erfährt das Gerät die Revision seiner Sicherung und nicht die spätere.
+    expect((await t.save(1, first!, null, start, twice)).value).toEqual({ revision: 7, repeated: true });
+    expect(await t.save(1, first!, start, next(start))).toMatchObject({ status: 409, value: { revision: 8 } });
+  });
+
+  it('lässt unlesbare und unbekannte Fabriken sowie den Werkort Herausgenommener in Ruhe', async () => {
+    const t = setup();
+    const [first, second] = await t.group(2);
+    await t.save(1, first!, null, { ...factorySite({ saved: { kopf: '{}' } }), plants: [plant({ saved: { kopf: '{}' } }), plant({ id: 'andere' })] });
+    await t.save(2, second!, null, { ...factorySite(), id: 'b' });
+    await t.act(1, 'remove', { member: second });
+    t.pass(HOUR);
+    const before = [...t.map];
+    expect((await t.act(1, 'siteLoad', { site: first })).value.revision).toBe(7);
+    expect((await t.act(2, 'siteLoad', { site: second })).value.revision).toBe(7);
+    expect([...t.map]).toEqual(before);
+  });
+
+  it('gibt den Stand auf Wunsch auch ohne Nachholen heraus', async () => {
+    const t = setup();
+    const [first] = await t.group(1);
+    await t.save(1, first!, null, factorySite());
+    t.pass(HOUR);
+    expect((await t.act(1, 'siteLoad', { site: first, catchUp: false })).value.revision).toBe(7);
   });
 });

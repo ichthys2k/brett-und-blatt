@@ -1,0 +1,23 @@
+.hfa-stand { font-size: 13px; }
+.hfa-technik {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  top: 172px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(20, 14, 8, 0.82);
+  color: #fff4d8;
+  font: 600 12px/1.45 ui-monospace, monospace;
+  pointer-events: none;
+}
+.hfa-technik[data-gut='nein'] { background: rgba(120, 24, 12, 0.88); }
+.hfa-liste { pointer-events: auto; flex-wrap: wrap; }
+.hfa-liste .ezw-knopf { min-height: 44px; padding: 0 12px; font-size: 14px; }
+.ezw .hfa-liste .ezw-knopf[aria-pressed='true'] { background: #ffd36b; color: #2b1c08; }
+@media (max-height: 420px) {
+  /* Eine Zeile zum Wischen, sonst verdeckt die Liste den Hang. */
+  .hfa-liste { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .hfa-liste .ezw-knopf { flex: none; }
+  .hfa-technik { top: 62px; }
+}

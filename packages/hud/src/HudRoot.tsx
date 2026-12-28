@@ -166,10 +166,12 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
     return () => observer.disconnect();
   }, []);
 
-  const hotbarSlots = useMemo(() => {
+  const hotbar = useMemo(() => {
     const id = spec.modes.find((m) => m.id === mode)?.hotbar;
-    return spec.hotbars.find((h) => h.id === id)?.slots.length ?? 9;
+    return spec.hotbars.find((h) => h.id === id);
   }, [spec, mode]);
+  const hotbarSlots = hotbar?.slots.length ?? 9;
+  const hotbarWrap = hotbar?.wrap ?? false;
   // Befehlskarte des Modus (H4): Befehle der vollsten Seite und Seitenzahl bestimmen ihre Größe.
   const card = useMemo(() => {
     const id = spec.modes.find((m) => m.id === mode)?.commandCard;
@@ -187,6 +189,7 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
     return placeWidgets(layoutFor(spec, form), size.width, size.height, safe ?? {}, size.fontScale, {
       widgets: shownWidgets,
       hotbarSlots,
+      hotbarWrap,
       touch,
       prefs,
       touchButtons: buttons,
@@ -194,7 +197,7 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
       ...(spec.minimapCaption ? { minimapCaption: spec.minimapCaption } : {}),
       ...(card ? { commandSlots: card.slots, commandPages: card.pages } : {}),
     });
-  }, [spec, form, size, safe, hotbarSlots, touch, shownWidgets, prefs, buttons, card]);
+  }, [spec, form, size, safe, hotbarSlots, hotbarWrap, touch, shownWidgets, prefs, buttons, card]);
 
   const rects = useMemo(() => {
     const out: Partial<Record<HudWidgetKind, PlacedWidget>> = {};

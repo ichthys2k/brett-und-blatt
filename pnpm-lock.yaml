@@ -263,6 +263,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../../packages/fabrik
       '@brett-und-blatt/game-battleship':
         specifier: workspace:*
         version: link:../../packages/games/battleship
