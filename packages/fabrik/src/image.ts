@@ -10,12 +10,14 @@ import type { DepositRow } from './deposits';
 import type { Fold } from './fold';
 import { validHeight } from './heights';
 import { createSite, slotOf, wake } from './site';
-import type { Site, Strand } from './site';
+import type { Route, Site, Strand } from './site';
 import { armStrand, machineStatus } from './step';
 import { footprint, rebuild } from './topology';
 import { updatePower } from './power';
-import { openRoute, receive, validRoute } from './traffic';
-import type { SiteSpec, TrainMessage } from './types';
+import { armLines, specOf, validRoute } from './lines';
+import { linkStops } from './stops';
+import { openRoute, receive } from './traffic';
+import type { RouteSpec, SiteSpec, TrainMessage } from './types';
 
 /** `[Kennung, Art, Feld, Rezept, Ware]`, -1 = ohne. Beim gefalteten Haus folgt sein Innenleben. */
 export type BuildingRow = [id: number, type: number, at: number, recipe: number, filter: number, fold?: Fold];
@@ -26,13 +28,17 @@ export type MachineRow = [
   total: number, worked: number, starved: number, blocked: number,
   /** Abwechselnd Ware und Menge. */
   input: number[], output: number[],
-  /** Nur beim gefalteten Haus: Schritt des Rezepts. */
+  /** Beim gefalteten Haus der Schritt des Rezepts, beim Halteplatz die zuletzt bediente Werkstatt. */
   step?: number,
 ];
 export type RouteRow = [
   id: number, to: number, ware: number, capacity: number, travelTicks: number,
   closed: number, docked: number, lastDepart: number, round: number,
+  /** Nur bei Linien mit Angaben, die eine einfache Verbindung nicht hat. */
+  line?: LineRow,
 ];
+/** `[Fahrzeuge, Rückfahrt, „was da ist“, Start-Lager, Ziel-Lager, Fahrzeugart]`, 0 = ohne, Lager und Art um eins erhöht bzw. ab 1. */
+export type LineRow = [vehicles: number, back: number, partial: number, from: number, stop: number, vehicle: number];
 
 /** Was gebaut wurde. */
 export interface BuildImage {
@@ -87,15 +93,29 @@ export function siteImage(site: Site, belts = beltRows(site)): SiteImage {
       .filter((row) => row.length > 2 || row[1]! >= 0),
     machines: buildings.map((b) => {
       const s = captureState(site, b);
-      return [b.id, s.remaining, s.turnIn, s.turnOut, ...s.counters, s.input.flat(), s.output.flat(), ...(b.fold ? [b.step] : [])] as MachineRow;
+      return [b.id, s.remaining, s.turnIn, s.turnOut, ...s.counters, s.input.flat(), s.output.flat(), ...(b.fold || b.type.reach ? [b.step] : [])] as MachineRow;
     }),
-    routes: [...site.routes.values()].map((r) => [
-      r.id, r.to, r.ware, r.capacity, r.travelTicks, Number(r.closed), Number(r.docked), r.lastDepart, r.round,
-    ]),
+    routes: [...site.routes.values()].map(routeRow),
     waiting: site.waiting.map((m) => ({ ...m })),
     inbox: site.inbox.map((m) => ({ ...m })),
   };
 }
+
+function routeRow(r: Route): RouteRow {
+  const row: RouteRow = [r.id, r.to, r.ware, r.capacity, r.travelTicks, Number(r.closed), r.docked, r.lastDepart, r.round];
+  const line: LineRow = [r.vehicles ?? 0, r.backTicks ?? 0, Number(r.partial ?? false), r.from ?? 0, r.stop ?? 0, r.vehicle ?? 0];
+  if (line.some((n) => n !== 0)) row.push(line);
+  return row;
+}
+
+const specFromRow = ([, to, ware, capacity, travelTicks, , , , , line]: RouteRow): RouteSpec => {
+  const [vehicles, backTicks, partial, from, stop, vehicle] = line ?? [0, 0, 0, 0, 0, 0];
+  return specOf({
+    to, ware, capacity, travelTicks,
+    ...(vehicles ? { vehicles } : {}), ...(backTicks ? { backTicks } : {}), ...(partial ? { partial: true as const } : {}),
+    ...(from ? { from } : {}), ...(stop ? { stop } : {}), ...(vehicle ? { vehicle } : {}),
+  });
+};
 
 function strandRow(site: Site, s: Strand): StrandRow {
   const rested = site.tick - s.lastOut;
@@ -162,17 +182,19 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
   rebuild(site, cells, new Set(), []);
   updatePower(site);
   site.nextRoute = Math.max(1, image.nextRoute);
-  for (const [id, to, ware, capacity, travelTicks, closed, docked, lastDepart, round] of image.routes) {
-    const route = openRoute(id, { to, ware, capacity, travelTicks });
-    if (!validRoute(site, route)) return null;
-    site.routes.set(id, { ...route, closed: closed === 1, docked: docked === 1, lastDepart, round });
+  linkStops(site);
+  for (const row of image.routes) {
+    const [id, , , , , closed, docked, lastDepart, round] = row;
+    const route = openRoute(id, specFromRow(row));
+    if (!validRoute(site, route) || !Number.isInteger(docked)) return null;
+    site.routes.set(id, { ...route, closed: closed === 1, docked, lastDepart, round });
   }
   site.waiting = image.waiting.map((m) => ({ ...m }));
   for (const message of image.inbox) {
     if (message.arrive <= site.tick) return null;
     receive(site, { ...message });
   }
-  wake(site, site.traffic);
+  armLines(site);
   return site;
 }
 
@@ -210,7 +232,7 @@ function fillRun(site: Site, image: RunImage): boolean {
     };
     if (!fill(input, b.recipe?.inputs ?? null, b.input) || !fill(output, b.recipe?.outputs ?? null, b.output)) return false;
     if (!fits(b, b.input, b.output, remaining)) return false;
-    if (b.fold) {
+    if (b.fold || b.type.reach) {
       if (!validStep(b, step)) return false;
       b.step = step!;
     }

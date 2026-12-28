@@ -18,6 +18,8 @@ interface House {
   total: number; time: { worked: number; starved: number; blocked: number };
   /** Kraft: was das Haus bekommt und was es braucht. `null` ohne Anschluss. */
   share: [gets: number, needs: number] | null;
+  /** Halteplatz: Takt des letzten Trägergangs. */
+  went: number;
   /** Gefaltetes Haus: Schritt seines Rezepts und ob es Wasserkraft braucht. */
   step: number; folded: boolean; driven: boolean;
   /** Quelle, die nur aus Vorkommen schöpft: Nummer des Vorkommens in der Liste, -1 ohne. Sonst `null`. */
@@ -78,6 +80,7 @@ export class Oracle {
         id, type: BUILDINGS[type]!, at, filter,
         recipe: fold ? { id: -1, building: type, inputs: fold.inputs, outputs: fold.outputs, ticks: fold.ticks } : RECIPES[recipe] ?? null,
         step: step ?? 0, folded: Boolean(fold), driven: Boolean(fold?.driven), goods: read(input), made: read(output),
+        went: -1,
         left, turnIn, turnOut, total, time: { worked, starved, blocked }, share: null, vein: null,
       };
       house.vein = this.veinOf(house);
@@ -528,6 +531,35 @@ export class Oracle {
     return moved;
   }
 
+  /** Trägergang: eine Ware, wenn der Takt durch die Pause teilbar ist. */
+  private carry(stop: House): boolean {
+    if (this.tick % stop.type.period! !== 0 || stop.went === this.tick) return false;
+    const { width } = this.spec;
+    const apart = (a: House, b: House): boolean => {
+      const free = (p: number, n: number, q: number, m: number): number => (p + n <= q ? q - p - n : q + m <= p ? p - q - m : 0);
+      return free(a.at % width, a.type.width, b.at % width, b.type.width) > stop.type.reach!
+        || free(Math.floor(a.at / width), a.type.height, Math.floor(b.at / width), b.type.height) > stop.type.reach!;
+    };
+    const near = this.spots.flatMap((s) => (s.house?.type.kind === 'machine' && !apart(stop, s.house) ? [s.house] : [])).sort((a, b) => a.id - b.id);
+    const order = [...near.filter((h) => h.id > stop.step), ...near.filter((h) => h.id <= stop.step)];
+    const limit = stop.filter >= 0 ? stop.type.capacity! : Math.floor(stop.type.capacity! / 2);
+    const move = (from: Map<number, number>, to: Map<number, number>, ware: number, house: House): boolean => {
+      add(from, ware, -1);
+      add(to, ware, 1);
+      stop.went = this.tick;
+      stop.step = house.id;
+      return true;
+    };
+    for (const house of order) {
+      const input = house.recipe!.inputs.find(([w, n]) => (stop.goods.get(w) ?? 0) > 0 && (house.goods.get(w) ?? 0) < room(house, n));
+      if (input) return move(stop.goods, house.goods, input[0], house);
+      if (sum(stop.goods) >= stop.type.capacity!) continue;
+      const output = house.recipe!.outputs.find(([w]) => (house.made.get(w) ?? 0) > 0 && (stop.filter < 0 || stop.filter === w) && (stop.goods.get(w) ?? 0) < limit);
+      if (output) return move(house.made, stop.goods, output[0], house);
+    }
+    return false;
+  }
+
   private accepts(house: House, ware: number): boolean {
     switch (house.type.kind) {
       case 'machine': {
@@ -575,6 +607,10 @@ export class Oracle {
     return false;
   }
 
+  private house(id: number): House | undefined {
+    return this.spots.find((s) => s.house?.id === id)?.house ?? undefined;
+  }
+
   private traffic(): boolean {
     const { image, spec, tick } = this;
     let moved = false;
@@ -583,31 +619,49 @@ export class Oracle {
       if (train.kind === 'cargo') image.waiting.push(train);
       else {
         const route = image.routes.find((r) => r[0] === train.route)!;
-        if (route[5]) image.routes = image.routes.filter((r) => r !== route);
-        else route[6] = 1;
+        route[6]++;
+        if (route[5] && route[6] === (route[9]?.[0] || 1)) image.routes = image.routes.filter((r) => r !== route);
       }
       moved = true;
     }
     for (const train of [...image.waiting]) {
-      while (train.load > 0 && image.stock[train.ware]! < spec.stockLimit) {
+      const house = train.stop === undefined ? undefined : this.house(train.stop);
+      const store = house?.type.kind === 'store' ? house : undefined;
+      const free = (): boolean => (store
+        ? (store.filter < 0 || store.filter === train.ware) && sum(store.goods) < store.type.capacity!
+        : image.stock[train.ware]! < spec.stockLimit);
+      while (train.load > 0 && free()) {
         train.load--;
-        image.stock[train.ware]!++;
+        if (store) add(store.goods, train.ware, 1);
+        else image.stock[train.ware]!++;
         moved = true;
       }
       if (train.load > 0) continue;
       image.waiting = image.waiting.filter((m) => m !== train);
-      this.outbox.push({ ...train, kind: 'return', to: train.owner, depart: tick, arrive: tick + train.arrive - train.depart });
+      this.outbox.push({ ...train, kind: 'return', to: train.owner, depart: tick, arrive: tick + (train.back ?? train.arrive - train.depart) });
     }
     for (const route of image.routes) {
-      const [id, to, ware, capacity, travel, , docked, lastDepart] = route;
-      if (!docked || image.stock[ware]! < capacity) continue;
-      image.stock[ware]! -= capacity;
-      route[6] = 0;
-      if (lastDepart) route[8] = tick - lastDepart;
+      const [id, to, ware, capacity, travel, closed, docked, lastDepart, , line] = route;
+      const [vehicles, back, partial, from, stop] = line ?? [0, 0, 0, 0, 0, 0];
+      if (closed || docked < 1) continue;
+      if (vehicles > 1 && lastDepart && tick - lastDepart < Math.floor((travel + (back || travel)) / vehicles)) continue;
+      const house = from ? this.house(from) : undefined;
+      if (from && house?.type.kind !== 'store') continue;
+      const have = house ? (house.goods.get(ware) ?? 0) : image.stock[ware]!;
+      if (have < (partial ? 1 : capacity)) continue;
+      const load = Math.min(have, capacity);
+      if (house) add(house.goods, ware, -load);
+      else image.stock[ware]! -= load;
+      route[6]--;
+      if (lastDepart && vehicles <= 1) route[8] = tick - lastDepart;
       route[7] = tick;
-      this.outbox.push({ kind: 'cargo', owner: spec.id, route: id, to, ware, load: capacity, depart: tick, arrive: tick + travel });
+      this.outbox.push({
+        kind: 'cargo', owner: spec.id, route: id, to, ware, load, depart: tick, arrive: tick + travel,
+        ...(back ? { back } : {}), ...(stop ? { stop } : {}),
+      });
       moved = true;
     }
+    for (const { house } of this.spots) if (house?.type.reach !== undefined && this.carry(house)) moved = true;
     return moved;
   }
 
@@ -631,7 +685,7 @@ export class Oracle {
       machines: houses.map((h) => [
         h.id, h.left, h.turnIn, h.turnOut, h.total, h.time.worked, h.time.starved, h.time.blocked,
         pairs(h.goods, h.recipe?.inputs.map(([w]) => w) ?? everything), pairs(h.made, h.recipe?.outputs.map(([w]) => w) ?? []),
-        ...(h.folded ? [h.step] : []),
+        ...(h.folded || h.type.reach !== undefined ? [h.step] : []),
       ] as SiteImage['machines'][number]),
     };
   }

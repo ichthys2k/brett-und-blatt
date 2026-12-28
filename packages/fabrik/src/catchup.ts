@@ -19,6 +19,7 @@ import { laneCell, neighbour } from './grid';
 import { siteFromImage, siteImage } from './image';
 import type { MachineRow, RouteRow, SiteImage } from './image';
 import { walkPower } from './power';
+import { carryLimit } from './stops';
 import { walkWater } from './water';
 import { emptyGoods } from './site';
 import type { BuildingNode, Strand } from './site';
@@ -171,7 +172,7 @@ class Part {
       const before = this.read();
       const from = this.tick;
       // Kommen Züge im Takt, wird über ganze Umläufe gemessen, sonst schwankt der Bestand um eine Ladung.
-      const round = Math.max(0, ...this.factory.sites.flatMap((s) => [...s.routes.values()].map((r) => r.round || 2 * r.travelTicks)));
+      const round = Math.max(0, ...this.factory.sites.flatMap((s) => [...s.routes.values()].map((r) => r.round || r.travelTicks + (r.backTicks ?? r.travelTicks))));
       const until = Math.min(end, from + (round > 0 ? Math.ceil(MEASURE / round) * round : MEASURE));
       while (this.tick < until && !over()) advanceFactory(this.factory, Math.min(until, this.tick + 10 * STEP));
       const measured = this.tick - from;
@@ -206,6 +207,7 @@ class Part {
     };
   }
 
+  /** Lager in derselben Reihenfolge wie beim Messen: je Ort nach Gebäude. */
   private *stores(): Generator<BuildingNode> {
     for (const site of this.factory.sites) for (const b of site.buildings.values()) if (b.type.kind === 'store') yield b;
   }
@@ -263,11 +265,27 @@ class Part {
       else if (delta < 0 && lo >= at) rounds = Math.min(rounds, Math.floor((lo - at) / -delta));
     };
     let i = 0;
-    for (const b of this.stores()) {
-      // Zwischen zwei Proben schwankt der Inhalt höchstens um das, was die Bahnen tragen.
-      const [more, less] = [flow(b.ins), flow(b.outs)];
+    const lines = this.factory.sites.flatMap((site) => [...site.routes.values()].map((route) => ({ site, route })));
+    for (const site of this.factory.sites) for (const b of site.buildings.values()) {
+      if (b.type.kind !== 'store') continue;
+      const out = lines.filter((l) => l.site === site && l.route.from === b.id).map((l) => l.route);
+      const into = lines.filter((l) => l.route.to === site.id && l.route.stop === b.id).map((l) => l.route);
+      // Zwischen zwei Proben schwankt der Inhalt höchstens um das, was Bahnen, Träger und je eine Fahrt jeder Linie bewegen.
+      const carried = b.type.period ? Math.ceil(STEP / b.type.period) : 0;
+      const [more, less] = [flow(b.ins) + carried + sum(into.map((r) => r.capacity)), flow(b.outs) + carried + sum(out.map((r) => r.capacity))];
       keep(0, full[i]! + more, sum(now[i]!) - sum(before[i]!), b.type.capacity!);
-      for (const [w, n] of now[i]!.entries()) keep(low[i]![w]! - less, high[i]![w]! + more, n - before[i]![w]!, 1);
+      for (const [w, n] of now[i]!.entries()) {
+        const delta = n - before[i]![w]!;
+        const [lo, hi] = [low[i]![w]! - less, high[i]![w]! + more];
+        keep(lo, hi, delta, 1);
+        if (b.type.reach !== undefined) keep(lo, hi, delta, carryLimit(b));
+        for (const route of out) {
+          if (route.ware !== w) continue;
+          // „Was da ist“ lädt unter einer vollen Ladung jedes Mal etwas anderes, sobald sich der Stand ändert.
+          if (route.partial && delta !== 0 && lo < route.capacity) rounds = 0;
+          keep(lo, hi, delta, route.capacity);
+        }
+      }
       i++;
     }
     for (const site of this.factory.sites) {
@@ -275,9 +293,10 @@ class Part {
       for (const [w, n] of now[i]!.entries()) {
         const delta = n - before[i]![w]!;
         if (delta === 0) continue;
-        const loads = this.factory.sites.flatMap((s) => [...s.routes.values()].filter((r) => r.ware === w).map((r) => r.capacity));
+        const loads = lines.filter((l) => l.route.ware === w).map((l) => l.route.capacity);
         const [lo, hi] = [low[i]![w]! - outs - sum(loads), high[i]![w]! + ins + sum(loads)];
         for (const at of [1, site.spec.stockLimit, ...loads]) keep(lo, hi, delta, at);
+        if (lines.some((l) => l.site === site && l.route.from === undefined && l.route.ware === w && l.route.partial && lo < l.route.capacity)) rounds = 0;
       }
       i++;
     }
@@ -341,9 +360,14 @@ function stateOf(images: readonly SiteImage[]): string {
   return JSON.stringify(images.map((image) => [
     image.strands,
     image.machines.map(([id, remaining, turnIn, turnOut, , , , , input, output, step], i) => [id, remaining, turnIn, turnOut, isStore(image, i) ? 0 : input, output, step ?? 0]),
-    image.routes.map(([id, , , , , closed, docked]) => [id, closed, docked]),
-    image.waiting.map((m) => [m.owner, m.route, m.load, m.arrive - m.depart]),
-    image.inbox.map((m) => [m.kind, m.owner, m.route, m.load, m.arrive - m.depart, m.arrive - image.tick]),
+    // Bei mehreren Fahrzeugen zählt auch, wie lange die letzte Abfahrt her ist.
+    image.routes.map(([id, , , , travel, closed, docked, lastDepart, , line]) => {
+      if (!line || line[0] < 2) return [id, closed, docked];
+      const gap = Math.floor((travel + (line[1] || travel)) / line[0]);
+      return [id, closed, docked, lastDepart ? Math.min(gap, image.tick - lastDepart) : gap];
+    }),
+    image.waiting.map((m) => [m.owner, m.route, m.load, m.arrive - m.depart, m.back ?? 0, m.stop ?? 0]),
+    image.inbox.map((m) => [m.kind, m.owner, m.route, m.load, m.arrive - m.depart, m.arrive - image.tick, m.back ?? 0, m.stop ?? 0]),
   ]));
 }
 
@@ -401,11 +425,14 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
     ...(deposits ? { deposits } : {}),
     // Ein Zug, der in der Messung nicht abfuhr, tat es auch im Sprung nicht.
     routes: now.routes.map((r): RouteRow => {
-      const [id, to, ware, capacity, travelTicks, closed, docked, lastDepart, round] = r;
-      const old = before.routes.find((o) => o[0] === id);
-      return [id, to, ware, capacity, travelTicks, closed, docked, old && old[7] !== lastDepart ? lastDepart + ticks : lastDepart, round];
+      const old = before.routes.find((o) => o[0] === r[0]);
+      const row = [...r] as RouteRow;
+      if (old && old[7] !== r[7]) row[7] = r[7] + ticks;
+      return row;
     }),
-    waiting: now.waiting.map(move), inbox: now.inbox.map(move),
+    // Ein Wagen, der die ganze Messung lang auf Platz gewartet hat, wartet weiter seit damals.
+    waiting: now.waiting.map((m) => (before.waiting.some((o) => o.owner === m.owner && o.route === m.route && o.depart === m.depart) ? m : move(m))),
+    inbox: now.inbox.map(move),
   };
   return { image, gained };
 }
@@ -500,7 +527,9 @@ function untilBound(source: readonly PlacedImage[], before: readonly SiteImage[]
       reach(source[s]!.spec.stockLimit - n, n - old.stock[w]!);
       reach(n, old.stock[w]! - n);
     });
-    for (const [, , ware, capacity, , , docked] of image.routes) if (docked) reach(capacity - image.stock[ware]!, image.stock[ware]! - old.stock[ware]!);
+    for (const [, , ware, capacity, , closed, docked, , , line] of image.routes) {
+      if (!closed && docked > 0 && !line?.[3]) reach(capacity - image.stock[ware]!, image.stock[ware]! - old.stock[ware]!);
+    }
   });
   return Math.max(first, measured);
 }
@@ -542,10 +571,25 @@ function split(factory: Factory, whole: readonly PlacedImage[]): Part[] {
     walkWater(site, bind);
     // Der Bestand verbindet die Werkhöfe, Züge verbinden die Orte.
     for (const yard of site.yards) join(yard, site);
-    for (const route of site.routes.values()) join(site, factory.sites.find((s) => s.id === route.to) ?? null);
-    for (const m of [...site.waiting, ...site.inbox]) join(site, factory.sites.find((s) => s.id === m.owner) ?? null);
+    const siteById = (id: number) => factory.sites.find((s) => s.id === id);
+    for (const route of site.routes.values()) {
+      join(site, siteById(route.to) ?? null);
+      // Halteplätze gehören zum selben Teil wie die Züge.
+      if (route.from !== undefined) join(site, site.buildings.get(route.from) ?? null);
+      const target = siteById(route.to);
+      if (target && route.stop !== undefined) join(target, target.buildings.get(route.stop) ?? null);
+    }
+    for (const m of [...site.waiting, ...site.inbox]) {
+      join(site, siteById(m.owner) ?? null);
+      if (m.stop !== undefined && m.kind === 'cargo') join(site, site.buildings.get(m.stop) ?? null);
+    }
+    for (const b of site.buildings.values()) if (b.type.reach !== undefined) for (const machine of b.near) join(b, machine);
   }
   const busy = new Set<object>(factory.sites.map(root));
+  // Ein Ort mit Linie an einem Halteplatz rechnet immer, auch ohne eine einzige Werkstatt.
+  for (const site of factory.sites) for (const route of site.routes.values()) {
+    if (route.from !== undefined || route.stop !== undefined) busy.add(root(site));
+  }
   for (const site of factory.sites) for (const b of site.buildings.values()) if (b.type.kind !== 'store' && b.type.kind !== 'target') busy.add(root(b));
   const partOf = (x: object | null | undefined): object => (x && busy.has(root(x)) ? root(x) : rest);
 
