@@ -48,6 +48,10 @@ export interface Digging {
   gear: Gear | null;
   chosen: Choice;
   warning: string | undefined;
+  /** Dieses Fenster sichert den Stand. */
+  saves: boolean;
+  /** Zeigt Beutel und Werkzeug neu an. */
+  refresh(): void;
   restart(): void;
   /** Nach jedem Bild mit Ereignissen: Klang, Beutel, Wahl. */
   dug(deeds: readonly Deed[]): void;
@@ -91,5 +95,5 @@ export function useDigging(source: DigSource | null): Digging {
   }, [work, show]);
   const choose = useCallback((slot: number) => setChosen((now) => (work && choiceAt(slot, forest, work.bag, now)) ?? now), [work, forest]);
   const step = useCallback((delta: -1 | 1) => setChosen((now) => (work ? stepChoice(now, delta, forest, work.bag) : now)), [work, forest]);
-  return { work, bag, gear, make, dropWood, chosen, warning: SAVE_NOTES[state], restart, dug, choose, step };
+  return { work, bag, gear, make, dropWood, chosen, warning: SAVE_NOTES[state], saves: state === 'ok', refresh: show, restart, dug, choose, step };
 }

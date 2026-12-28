@@ -12,6 +12,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@bokuweb/zstd-wasm": "0.0.28",
+    "@brett-und-blatt/abbauberg": "workspace:*",
     "@brett-und-blatt/brezelbach": "workspace:*",
     "@brett-und-blatt/buehne2d": "workspace:*",
     "@brett-und-blatt/dice3d": "workspace:*",

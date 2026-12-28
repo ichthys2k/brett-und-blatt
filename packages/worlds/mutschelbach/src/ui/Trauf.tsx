@@ -1,10 +1,12 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Object3D } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { felsNetz } from '../felsen/form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useDetailStufe, useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { TILE_M, nearestPoint } from '@brett-und-blatt/gelaende';
+import { terrainSource } from '../abbau';
 import { forestSource } from '../forst';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { schlittenBahn, type Relief } from '../relief';
@@ -148,6 +150,8 @@ function verdecke(netze: readonly Mesh[], relief: Relief): void {
     const weg = kronen.map((k) => forestSource.covers(k.x, k.z));
     if (!weg.includes(true) && !m.userData.verdeckt) continue;
     m.userData.verdeckt = weg.includes(true);
+    // Danach stehen alle neu, auch die geräumten.
+    m.userData.beete = undefined;
     kronen.forEach((k, i) => {
       stelleKrone(o, weg[i] ? { ...k, r: 0 } : k, relief.y(k.x, k.z), i * 2.4, laub);
       m.setMatrixAt(i, o.matrix);
@@ -155,6 +159,59 @@ function verdecke(netze: readonly Mesh[], relief: Relief): void {
     m.instanceMatrix.needsUpdate = true;
   }
 }
+
+const LEER = new Matrix4().makeScale(0, 0, 0);
+
+/** Was auf einer Kachel steht, und bei welchem Stand des Bodens zuletzt nachgesehen wurde. */
+interface Beet {
+  tx: number;
+  tz: number;
+  stellen: { n: number; i: number; j: number; weg: Matrix4 | null }[];
+  stand: number;
+}
+
+function beete(orte: readonly { x: number; z: number }[]): Beet[] {
+  const out = new Map<string, Beet>();
+  orte.forEach(({ x, z }, n) => {
+    const [tx, tz] = [Math.floor(x / TILE_M), Math.floor(z / TILE_M)];
+    const key = `${tx},${tz}`;
+    const beet = out.get(key) ?? { tx, tz, stellen: [], stand: 0 };
+    beet.stellen.push({ n, ...nearestPoint(x, z), weg: null });
+    out.set(key, beet);
+  });
+  return [...out.values()];
+}
+
+/** Räumt Bäume, Felsen und Schutt weg, wo der Boden darunter abgebaut ist, und stellt sie wieder hin, wenn er nachgewachsen ist. */
+function raeume(netze: readonly Mesh[], relief: Relief): void {
+  const { field } = terrainSource;
+  for (const m of netze) {
+    const orte = (m.userData.kronen ?? m.userData.orte) as readonly { x: number; z: number }[] | undefined;
+    if (!(m instanceof InstancedMesh) || !orte) continue;
+    let neu = false;
+    for (const beet of (m.userData.beete ??= beete(orte)) as Beet[]) {
+      const stand = relief.abbau?.stand(beet.tx, beet.tz) ?? 0;
+      if (stand === beet.stand) continue;
+      beet.stand = stand;
+      for (const s of beet.stellen) {
+        const weg = field !== null && field.covers(beet.tx, beet.tz) && field.surface(s.i, s.j) !== null;
+        if (weg === (s.weg !== null)) continue;
+        if (weg) {
+          m.getMatrixAt(s.n, (s.weg = new Matrix4()));
+          m.setMatrixAt(s.n, LEER);
+        } else {
+          m.setMatrixAt(s.n, s.weg!);
+          s.weg = null;
+        }
+        neu = true;
+      }
+    }
+    if (neu) m.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** So viele Bilder liegen zwischen zwei Prüfungen, ob abgebaut wurde. */
+const RAEUM_TAKT = 48;
 
 export function Trauf({ relief }: { relief: Relief }) {
   const detail = useDetailStufe();
@@ -224,6 +281,7 @@ export function Trauf({ relief }: { relief: Relief }) {
         o.updateMatrix();
         m.setMatrixAt(i, o.matrix);
       });
+      m.userData.orte = teile;
       if (sicht) m.userData.sicht = sicht;
       out.push(m);
     };
@@ -251,6 +309,7 @@ export function Trauf({ relief }: { relief: Relief }) {
         o.updateMatrix();
         m.setMatrixAt(i, o.matrix);
       });
+      m.userData.orte = teile;
       zinnenNetze.push(m);
     }
     out.push(...zinnenNetze);
@@ -267,6 +326,7 @@ export function Trauf({ relief }: { relief: Relief }) {
         o.updateMatrix();
         halde.setMatrixAt(i, o.matrix);
       });
+      halde.userData.orte = teile;
       if (sicht) halde.userData.sicht = sicht;
       out.push(halde);
     }
@@ -293,8 +353,11 @@ export function Trauf({ relief }: { relief: Relief }) {
 
   // Bäume, feine Felsen und Schutt nur in der Nähe zeichnen, geprüft alle paar Bilder.
   const takt = useRef(0);
+  const raeumTakt = useRef(0);
   const forst = useRef({ netze, epoch: 0 });
   useFrame(({ camera }) => {
+    raeumTakt.current = (raeumTakt.current + 1) % RAEUM_TAKT;
+    if (raeumTakt.current === 0) raeume(netze, relief);
     takt.current = (takt.current + 1) % 8;
     if (takt.current !== 1) return;
     // Wo der Wald zum Fällen offen ist, zeigt `Forst.tsx` die Bäume.

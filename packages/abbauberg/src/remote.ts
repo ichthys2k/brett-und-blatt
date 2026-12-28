@@ -2,9 +2,9 @@
  * Der Abbauberg auf dem Gerät: zeigt, was der Server schickt, und ist damit das Höhenfeld für Bühne und Physik. Schickt Stiche und
  * wiederholt nach einem Abbruch den einen, dessen Antwort fehlt.
  */
-import { TILE_CELLS, columnTop, inRegion, regionIndex, tileKey, topMaterial, type Cm, type Column, type HeightField, type LiveField, type TileKey, type MaterialId, type Strata } from '@brett-und-blatt/gelaende';
+import { TILE_CELLS, columnTop, inRegion, regionIndex, tileKey, topMaterial, type Cm, type Column, type HeightField, type LiveField, type TileKey, type MaterialId, type Region, type Strata } from '@brett-und-blatt/gelaende';
 import type { Account } from '@brett-und-blatt/werkort';
-import { mineRegion, mineStrata, type MineSpec } from './hill';
+import { mineDepths, mineRegion, mineStrata, type MineSpec } from './hill';
 import type { ColumnRow, Stroke, StrokeRefusal } from './mine';
 import { unpackGround, type AccountView, type FromMine, type ToMine } from './wire';
 
@@ -15,9 +15,10 @@ export interface MineNews {
 }
 
 export class RemoteMine implements LiveField {
-  private readonly region;
+  readonly region: Region;
   private readonly strata: Strata;
   private ground: Int16Array = new Int16Array(0);
+  private depths: Int16Array = new Int16Array(0);
   private readonly columns = new Map<number, Column>();
   /** Zählt je Kachel; die Naht und ihre Neigung hängen auch an Punkten der Nachbarkacheln. */
   private readonly revisions = new Map<TileKey, number>();
@@ -62,6 +63,7 @@ export class RemoteMine implements LiveField {
     }
     if (m.t === 'berg') {
       this.ground = unpackGround(m.ground);
+      this.depths = mineDepths(this.spec, { width: this.region.tw * TILE_CELLS, height: this.region.th * TILE_CELLS, cm: this.ground });
       this.columns.clear();
       const { tx, tz, tw, th } = this.region;
       for (let b = -1; b <= th; b++) for (let a = -1; a <= tw; a++) this.touch(tx + a, tz + b);
@@ -90,6 +92,20 @@ export class RemoteMine implements LiveField {
     const index = regionIndex(this.region, i, j);
     const column = this.columns.get(index);
     return column ? topMaterial(column, this.strata.bands(i, j, this.ground[index]!)) : null;
+  }
+
+  /** Einheiten bis zur Sohle, wie sie auch der Server rechnet. */
+  above(i: number, j: number): number {
+    if (!this.ready || !inRegion(this.region, i, j)) return 0;
+    const index = regionIndex(this.region, i, j);
+    return Math.max(0, this.cm(i, j) - this.ground[index]! + this.depths[index]!);
+  }
+
+  /** Oberster Stoff, auch wo noch niemand gegraben hat. */
+  top(i: number, j: number): { material: MaterialId; loose: boolean } {
+    const index = regionIndex(this.region, i, j);
+    const ground = this.ground[index]!;
+    return topMaterial(this.columns.get(index) ?? { firm: ground, loose: [] }, this.strata.bands(i, j, ground));
   }
 
   revision(tx: number, tz: number): number {
