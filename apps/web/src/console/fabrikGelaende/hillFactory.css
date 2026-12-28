@@ -15,7 +15,29 @@
 .hfa-liste { pointer-events: auto; flex-wrap: wrap; }
 .hfa-liste .ezw-knopf { min-height: 44px; padding: 0 12px; font-size: 14px; }
 .ezw .hfa-liste .ezw-knopf[aria-pressed='true'] { background: #ffd36b; color: #2b1c08; }
+/* Karte zum gewählten Lager und Sortierwahl über der Werkzeugleiste. */
+.hfa-karte,
+.hfa-sorte {
+  pointer-events: auto;
+  width: min(440px, 100%);
+  box-sizing: border-box;
+  border-radius: 14px;
+  /* Hell wie die Fenster der Konsole, sonst sind deren Zeilen auf Dunkel nicht zu lesen. */
+  background: var(--color-bg, #f3eee5);
+  color: var(--color-ink, #26211c);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.hfa-karte { display: grid; gap: 4px; padding: 10px 12px; font-size: 14px; max-height: 46vh; overflow-y: auto; }
+.hfa-karte .hfa-zeile { min-height: 48px; }
+.hfa-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.hfa-knoepfe > * { flex: 1 1 auto; }
+.hfa-linien { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.hfa-linien li { display: grid; gap: 2px; padding: 10px 12px; border: 2px solid rgba(128, 100, 70, 0.45); border-radius: 12px; }
+.hfa-zustand { font-weight: 700; }
+.hfa-zustand::before { content: '✓ '; }
+.hfa-zustand[data-gut='nein']::before { content: '! '; }
 @media (max-height: 420px) {
+  .hfa-karte { max-height: 40vh; }
   /* Eine Zeile zum Wischen, sonst verdeckt die Liste den Hang. */
   .hfa-liste { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
   .hfa-liste .ezw-knopf { flex: none; }

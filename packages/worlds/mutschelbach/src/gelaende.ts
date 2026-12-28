@@ -4,6 +4,7 @@ import { ALLE_BIOME, landschaftWelt } from './biome/index';
 import { flussDistance } from './geografie';
 import { HOCHALB_FELS, hochwegDistance, inHochalb, kalkFrei, schneeAnteil } from './gebirge';
 import { kranzTon, richtung } from './kranz';
+import type { Abbau } from './geo/hoehe';
 import { toeneLinear } from './durchschimmern';
 import { BETT_Y, WASSER_Y, type Relief } from './relief';
 import { seedNumber, valueNoise } from './rng';
@@ -174,9 +175,104 @@ export const KULISSE = { schritt: 96, halb: 3360 } as const;
 
 /**
  * Ein Punkt der groben Kulisse: Sie zeigt das Land jenseits der Kacheln (und dort, wo noch geladen wird), damit dort nicht
- * die Wasserebene wie ein Meer liegt. Land bleibt knapp über dem Wasser, Meer und Teiche behalten ihre Tiefe.
+ * die Wasserebene wie ein Meer liegt. Land bleibt knapp über dem Wasser, Meer und Teiche behalten ihre Tiefe. Wo abgebaut
+ * wurde, sinkt er um das Mittel seiner Umgebung und nimmt anteilig die Farbe des freigelegten Stoffs an: Er steht für ein Stück
+ * von 96 m, ein einzelnes Loch darf es nicht umfärben.
  */
-export function kulissenPunkt(relief: Relief, seed: number, x: number, z: number): { y: number; farbe: [number, number, number] } {
+export function kulissenPunkt(relief: Relief, seed: number, x: number, z: number, unberuehrt = kulissenGrund(relief.abbau?.grund ?? relief, seed, x, z)): { y: number; farbe: [number, number, number] } {
+  const { h, farbe: grund } = unberuehrt;
+  const spur = relief.abbau ? abbauSpur(relief, relief.abbau, x, z) : null;
+  const y = h + (spur?.hub ?? 0);
+  return { y: y > WASSER_Y ? Math.max(0.2, y - 1.5) : y, farbe: spur ? (grund.map((c, k) => c + (spur.farbe[k]! - c) * spur.anteil) as [number, number, number]) : grund };
+}
+
+/** Je Richtung so viele Stichproben um einen Punkt der Kulisse. */
+const SPUR_PROBEN = 6;
+
+/** Mittlere Höhenänderung (m) um einen Punkt der Kulisse, Anteil des aufgegrabenen Bodens und dessen mittlere Farbe (linear); `null` = unberührt. */
+function abbauSpur(relief: Relief, abbau: Abbau, x: number, z: number): { hub: number; anteil: number; farbe: [number, number, number] } | null {
+  const je = KULISSE.schritt / SPUR_PROBEN;
+  let [hub, n] = [0, 0];
+  const farbe: [number, number, number] = [0, 0, 0];
+  for (let b = 0; b < SPUR_PROBEN; b += 1) {
+    for (let a = 0; a < SPUR_PROBEN; a += 1) {
+      const [px, pz] = [x + (a + 0.5) * je - KULISSE.schritt / 2, z + (b + 0.5) * je - KULISSE.schritt / 2];
+      const stoff = abbau.stoff(px, pz);
+      if (!stoff) continue;
+      n += 1;
+      hub += relief.y(px, pz) - abbau.grund.y(px, pz);
+      stoff.farbe.forEach((c, k) => (farbe[k]! += linear(c)));
+    }
+  }
+  return n === 0 ? null : { hub: hub / SPUR_PROBEN ** 2, anteil: n / SPUR_PROBEN ** 2, farbe: farbe.map((c) => c / n) as [number, number, number] };
+}
+
+/**
+ * Zieht den Abbau in die fertige Kulisse nach: Reihum werden wenige Punkte je Bild geprüft, und nur wo sich in den Kacheln
+ * darunter etwas geändert hat, wird neu gerechnet. `positions`, `colors` und `normals` gehören dem Netz.
+ */
+export class KulissenAbbau {
+  private readonly staende: Float64Array;
+  private readonly n = (2 * KULISSE.halb) / KULISSE.schritt + 1;
+  /** Unberührte Punkte in Abbaugebieten; ihre Bodenart zu bestimmen ist das Teure. */
+  private readonly grund = new Map<number, ReturnType<typeof kulissenGrund>>();
+  private naechster = 0;
+
+  constructor(private readonly relief: Relief, private readonly seed: number, private readonly positions: Float32Array, private readonly colors: Float32Array, private readonly normals: Float32Array) {
+    this.staende = new Float64Array(this.n * this.n);
+  }
+
+  /**
+   * Prüft die nächsten `anzahl` Punkte, rechnet höchstens `neu` davon nach und gibt den Bereich geänderter Punkte zurück (`von` bis
+   * ausschließlich `bis`).
+   */
+  pruefe(anzahl: number, neu = Infinity): { von: number; bis: number } | null {
+    const { relief, n, staende, positions } = this;
+    if (!relief.abbau) return null;
+    let [von, bis] = [Infinity, 0];
+    for (let k = 0; k < anzahl && neu > 0; k += 1) {
+      const p = this.naechster;
+      this.naechster = (p + 1) % staende.length;
+      const [x, z] = [positions[p * 3]!, positions[p * 3 + 2]!];
+      const stand = this.standUm(relief.abbau, x, z);
+      if (stand === staende[p]) continue;
+      staende[p] = stand;
+      neu -= 1;
+      let grund = this.grund.get(p);
+      if (!grund) this.grund.set(p, (grund = kulissenGrund(relief.abbau.grund, this.seed, x, z)));
+      const { y, farbe } = kulissenPunkt(relief, this.seed, x, z, grund);
+      if (Math.abs(y - positions[p * 3 + 1]!) < 0.05 && farbe.every((c, i) => Math.abs(c - this.colors[p * 3 + i]!) < 0.004)) continue;
+      positions[p * 3 + 1] = y;
+      this.colors.set(farbe, p * 3);
+      const [i, j] = [p % n, Math.floor(p / n)];
+      for (let b = Math.max(0, j - 1); b <= Math.min(n - 1, j + 1); b += 1) for (let a = Math.max(0, i - 1); a <= Math.min(n - 1, i + 1); a += 1) this.neige(a, b);
+      von = Math.min(von, Math.max(0, p - n - 1));
+      bis = Math.max(bis, Math.min(staende.length, p + n + 2));
+    }
+    return bis > 0 ? { von, bis } : null;
+  }
+
+  private standUm(abbau: Abbau, x: number, z: number): number {
+    const r = KULISSE.schritt / 2;
+    let summe = 0;
+    for (let tz = Math.floor((z - r) / KACHEL); tz * KACHEL < z + r; tz += 1) for (let tx = Math.floor((x - r) / KACHEL); tx * KACHEL < x + r; tx += 1) summe += abbau.stand(tx, tz);
+    return summe;
+  }
+
+  /** Normale eines Punkts aus seinen Nachbarn. */
+  private neige(i: number, j: number): void {
+    const { n, positions } = this;
+    const y = (a: number, b: number) => positions[(b * n + a) * 3 + 1]!;
+    const [w, o, no, s] = [Math.max(0, i - 1), Math.min(n - 1, i + 1), Math.max(0, j - 1), Math.min(n - 1, j + 1)];
+    const dx = (y(o, j) - y(w, j)) / ((o - w) * KULISSE.schritt);
+    const dz = (y(i, s) - y(i, no)) / ((s - no) * KULISSE.schritt);
+    const len = Math.hypot(dx, 1, dz);
+    this.normals.set([-dx / len, 1 / len, -dz / len], (j * n + i) * 3);
+  }
+}
+
+/** Höhe und Farbe (linear) eines Punkts der Kulisse ohne Abbau. */
+function kulissenGrund(relief: Relief, seed: number, x: number, z: number): { h: number; farbe: [number, number, number] } {
   const h = relief.y(x, z);
   const e = KULISSE.schritt / 4;
   const steil = Math.hypot(relief.y(x + e, z) - relief.y(x - e, z), relief.y(x, z + e) - relief.y(x, z - e)) / (2 * e);
@@ -187,7 +283,7 @@ export function kulissenPunkt(relief: Relief, seed: number, x: number, z: number
   const grund = alb ? albFarbe(boden, h, steil, grundFarbe(boden, x, z)) : grundFarbe(boden, x, z);
   const hoch = inHochalb(KRANZ_SEED, x, z);
   if (hoch && kalkFrei(KRANZ_SEED, x, z, h, steil)) boden = 'fels';
-  return { y: h > WASSER_Y ? Math.max(0.2, h - 1.5) : h, farbe: verschneit(farbe(boden, h, hoch && boden === 'fels' ? HOCHALB_FELS : grund), x, z, h, steil) };
+  return { h, farbe: verschneit(farbe(boden, h, hoch && boden === 'fels' ? HOCHALB_FELS : grund), x, z, h, steil) };
 }
 
 /** Zieht die unteren Punkte des Röckchens den Randpunkten nach. */

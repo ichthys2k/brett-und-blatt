@@ -385,3 +385,19 @@ describe('Hangeln in Rapier', () => {
     sim.dispose();
   });
 });
+
+describe('Tempofaktor für feste Wege', () => {
+  const tempo = (input: Partial<ReplayInput>) => hSpeed(replayInputs(rep(90, { moveZ: 1, ...input })).final);
+
+  it('ohne Faktor und mit 1 bleibt das Tempo, mit Faktor wachsen Gehen und Rennen', () => {
+    expect(tempo({ speedScale: 1 })).toBeCloseTo(tempo({}), 9);
+    expect(tempo({ speedScale: 1.25 })).toBeCloseTo(CFG.walkSpeed * 1.25, 3);
+    expect(tempo({ sprintHeld: true, speedScale: 1.25 })).toBeCloseTo(CFG.sprintSpeed * 1.25, 3);
+  });
+
+  it('das Ducken bleibt langsam, unsinnige Werte werden begrenzt', () => {
+    expect(tempo({ crouchHeld: true, speedScale: 1.25 })).toBeCloseTo(tempo({ crouchHeld: true }), 9);
+    expect(tempo({ speedScale: 9 })).toBeCloseTo(CFG.walkSpeed * 1.5, 3);
+    expect(tempo({ speedScale: Number.NaN })).toBeCloseTo(CFG.walkSpeed, 3);
+  });
+});

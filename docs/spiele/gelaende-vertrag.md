@@ -41,6 +41,7 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 - **Hört sicher auf:** Es wandert höchstens der halbe Überschuss, die Lage sinkt also bei jedem Schritt.
 - **Nur der oberste Stoff rutscht.** Rutscht gewachsener Boden, wird er locker.
 - **Unberührte Hänge halten:** Gewachsener Boden trägt 50 cm mehr als seine natürliche Steigung (`ROOT_HOLD`). Beim Roden (C6) kann dieser Wert sinken.
+- **Gehaltene Punkte:** `DigSite` nimmt als letzten Wert `holds(i, j)`. Dort rutscht nichts weg und nichts darüber. Beim eigenen Graben sind das Bauten, Wege, Wasser und die eigenen Stationen; die gemeinsamen Abbauberge haben keine. Die Antwort muss auf jedem Gerät gleich sein, im Stand steht sie nicht.
 - **Grabkraft:** `unitsFor` rechnet die Kraft eines Werkzeugs in Einheiten um; wer führt, setzt daraus den Befehl.
 - **Stand speichern:** Die Warteschlange gehört dazu, sonst läuft ein geladener Stand anders weiter.
 

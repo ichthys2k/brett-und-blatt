@@ -10,6 +10,7 @@ import { dauerColliders, weltAbschnitte } from '../src/physik';
 import { URWALDWEGE } from '../src/regenwald';
 import { buildRelief } from '../src/relief';
 import { buildWelt } from '../src/welt';
+import { WEG_TEMPO, aufWeg } from '../src/wege';
 import { WUESTENWEGE } from '../src/wueste';
 
 const welt = buildWelt();
@@ -48,7 +49,7 @@ describe('Zu Fuß von der Stadt in die Länder', () => {
           ziel += 1;
           continue;
         }
-        s = sim.step({ moveX: dx / d, moveZ: dz / d, jumpHeld: false, jumpPressed: false, sprintHeld: true }, 1 / 60).state;
+        s = sim.step({ moveX: dx / d, moveZ: dz / d, jumpHeld: false, jumpPressed: false, sprintHeld: true, speedScale: aufWeg(relief, s.pos[0], s.pos[2]) ? WEG_TEMPO : 1 }, 1 / 60).state;
         if (i % 6 === 0) expect(pruefer.check(s.pos, 0, i * (1000 / 60)).ok, s.pos.join(' ')).toBe(true);
         if (i > 60) expect(Math.abs(s.pos[1] - standHoehe(relief, s.pos[0], s.pos[2])), s.pos.map(Math.round).join(' ')).toBeLessThan(1.6);
       }
