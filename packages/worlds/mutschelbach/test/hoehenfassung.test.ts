@@ -1,5 +1,4 @@
-import { describe, expect, it } from 'vitest';
-import { HEIGHT_VERSION, buildRelief } from '../src/relief';
+import { describe, expect, it, vi } from 'vitest';
 import { WELT_SEED } from '../src/spec';
 
 /*
@@ -9,6 +8,7 @@ import { WELT_SEED } from '../src/spec';
 
 const SOLL: Readonly<Record<number, string>> = {
   1: '96c3cada',
+  2: 'a96ab541',
 };
 
 /** Je Raster: Ecke im Nordwesten, Ecke im Südosten und Punktabstand in Metern. */
@@ -38,7 +38,11 @@ function pruefsumme(y: (x: number, z: number) => number): string {
 }
 
 describe('Höhenfassung von Mutschelbach', () => {
-  it('die Höhen passen zur Fassung', () => {
+  it.each(['heute', 'neu'])('die Höhen passen zur Fassung (Landschaft „%s“)', async (landschaft) => {
+    vi.stubEnv('MUTSCHEL_LANDSCHAFT', landschaft);
+    vi.resetModules();
+    const { HEIGHT_VERSION, buildRelief } = await import('../src/relief');
+    vi.unstubAllEnvs();
     const ist = pruefsumme(buildRelief(WELT_SEED).y);
     expect(ist, `Höhen haben sich geändert: HEIGHT_VERSION erhöhen und neuen Sollwert eintragen (Fassung ${HEIGHT_VERSION}, jetzt ${ist}).`).toBe(SOLL[HEIGHT_VERSION]);
   });

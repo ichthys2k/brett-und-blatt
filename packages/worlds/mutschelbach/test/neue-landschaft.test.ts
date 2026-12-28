@@ -1,0 +1,110 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+/*
+ * Die neue Landschaft hinter dem Schalter `landschaft=neu` (Masterplan C2): Albhochfläche statt Grat. Geladen werden beide
+ * Fassungen nebeneinander, damit sich zeigt, was sich ändert und was im Tal bleiben muss.
+ */
+
+async function lade(fassung: 'alt' | 'neu') {
+  vi.stubEnv('MUTSCHEL_LANDSCHAFT', fassung);
+  vi.resetModules();
+  return {
+    geo: await import('../src/geo'),
+    welt: (await import('../src/welt')).buildWelt(),
+    trauf: await import('../src/trauf'),
+    tore: await import('../src/nebenwelt/tore'),
+    fern: await import('../src/fernKacheln'),
+    orte: await import('../src/felsen/landmarken'),
+  };
+}
+
+type Fassung = Awaited<ReturnType<typeof lade>>;
+let alt: Fassung;
+let neu: Fassung;
+
+beforeAll(async () => {
+  alt = await lade('alt');
+  neu = await lade('neu');
+  vi.unstubAllEnvs();
+}, 60_000);
+
+describe('Neue Landschaft', () => {
+  it('hat eine eigene Höhenfassung', () => {
+    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 2]);
+  });
+
+  it('legt im Süden und Osten eine breite Hochfläche an', () => {
+    const { y } = neu.welt.relief;
+    let flaeche = 0;
+    for (let x = -700; x <= 1200; x += 20) {
+      for (let z = -200; z <= 1080; z += 20) {
+        // Weiter östlich formt die Wüste mit.
+        if ((x > 900 && z < 440) || neu.geo.kantenAbstand(x, z) < 45 || neu.geo.hochwegDistance(x, z) < 30) continue;
+        flaeche += 1;
+        expect(y(x, z), `${x}/${z}`).toBeGreaterThan(55);
+      }
+    }
+    // Mindestens 50 Hektar.
+    expect((flaeche * 400) / 10_000).toBeGreaterThan(50);
+  });
+
+  it('lässt Bauten, Orte, Tore und Flüsse auf ihrer Höhe', () => {
+    const anders = (x: number, z: number): number => Math.abs(alt.welt.relief.y(x, z) - neu.welt.relief.y(x, z));
+    // Bäume wachsen neu auf den Hang; alles Gebaute steht wie zuvor.
+    for (const t of alt.welt.teile) if (t.from !== 'wald') expect(anders(t.pos[0], t.pos[2]), `${t.model} ${t.from} ${t.pos}`).toBeLessThan(0.3);
+    for (const o of neu.geo.ORTSCHAFTEN) for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) expect(anders(o.x + dx! * o.halb, o.z + dz! * o.halb), o.id).toBeLessThan(0.3);
+    for (const p of Object.values(neu.tore.TOR_PLAETZE).flat()) expect(anders(p[0], p[1]), `Tor ${p}`).toBeLessThan(0.3);
+    for (const [x, z] of [...neu.geo.ECHAZ, ...neu.geo.NECKAR]) if (Math.hypot(x, z) < 940) expect(anders(x, z), `Fluss ${x}/${z}`).toBeLessThan(0.3);
+  });
+
+  it('führt zu Fuß hinauf: ein großer Teil der Hochfläche ist von der Stadt aus begehbar', () => {
+    const [n, s, x0, z0] = [480, 5, -1000, -900];
+    const h = Float64Array.from({ length: n * n }, (_, p) => neu.welt.relief.y(x0 + (p % n) * s, z0 + Math.floor(p / n) * s));
+    const da = new Uint8Array(n * n);
+    const offen = [((60 - z0) / s) * n + (0 - x0) / s];
+    da[offen[0]!] = 1;
+    while (offen.length > 0) {
+      const p = offen.pop()!;
+      for (const q of [p - 1, p + 1, p - n, p + n]) {
+        if (q < 0 || q >= n * n || da[q] || Math.abs(h[q]! - h[p]!) > 0.9 * s) continue;
+        da[q] = 1;
+        offen.push(q);
+      }
+    }
+    const an = (x: number, z: number): number => da[Math.round((z - z0) / s) * n + Math.round((x - x0) / s)]!;
+    for (const [x, z] of [[830, 200], [775, 10], [600, 600], [-60, 900], [560, 1000]] as const) {
+      expect(neu.geo.kantenAbstand(x, z), `${x}/${z} liegt oben`).toBeGreaterThan(20);
+      expect(an(x, z), `${x}/${z}`).toBe(1);
+    }
+    // Der Albweg steigt in seinem Tal sanft.
+    const weg = neu.geo.ALBWEG;
+    for (let i = 0; i + 1 < weg.length; i += 1) {
+      const [[ax, az], [bx, bz]] = [weg[i]!, weg[i + 1]!];
+      const lang = Math.hypot(bx - ax, bz - az);
+      for (let s = 0; s < lang; s += 3) {
+        const [x, z] = [ax + ((bx - ax) * s) / lang, az + ((bz - az) * s) / lang];
+        if (z > 330) expect(neu.welt.relief.steigung(x, z), `Albweg ${x}/${z}`).toBeLessThan(0.75);
+      }
+    }
+    // Und zwar auch ohne den Umweg über den Albweg: Jede Steige ist für sich begehbar.
+    for (const [x, z] of neu.geo.ALB_STEIGEN) {
+      for (let d = -80; d < 40; d += 4) {
+        expect(neu.welt.relief.steigung(x, z + d), `Steige ${x}/${z + d}`).toBeLessThan(neu.geo.MAX_STEIGUNG);
+      }
+    }
+  });
+
+  it('stellt Wald, Felsen und Orte an die neue Kante, überall gleich', () => {
+    const wald = neu.trauf.traufWald();
+    expect(wald.length).toBeLessThan(9000);
+    expect(neu.trauf.traufWald()).toEqual(wald);
+    const { y } = neu.welt.relief;
+    const felsen = neu.trauf.traufFelsen().filter((f) => f.x > -700);
+    expect(felsen.length).toBeGreaterThan(80);
+    // Die allermeisten: In engen Tälern liegt gegenüber schon der nächste Hang.
+    const richtig = felsen.filter((f) => y(f.x - f.vor[0] * 18, f.z - f.vor[1] * 18) > y(f.x + f.vor[0] * 25, f.z + f.vor[1] * 25) + 10);
+    expect(richtig.length / felsen.length).toBeGreaterThan(0.9);
+    const ids = neu.fern.fernOrte(neu.welt).gross.map((t) => t.id);
+    for (const ort of neu.orte.TRAUF_ORTE) expect(ids.some((id) => id.startsWith(`biom-albweg-${ort.id}-`)), ort.id).toBe(true);
+  });
+});

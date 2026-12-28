@@ -3,6 +3,7 @@
  * Daraus formt `hoehe.ts` das begehbare Gelände.
  */
 import { linienAbstand } from '../linie';
+import { NEUE_LANDSCHAFT } from './landschaft';
 
 /** Mittelpunkt des Achalm-Kegels (östlich der Stadt, wie in Reutlingen) und Radius der Kachelringe. */
 export const ACHALM = { x: 420, z: -35, ringe: 3 } as const;
@@ -33,7 +34,8 @@ export const LICHTUNGEN: readonly (readonly [x0: number, z0: number, x1: number,
 /** Weitere Berge: Mitte, halbe Breite der Kuppe, Radius des Kegels und Höhe in Metern. */
 export const BERGE = [
   { id: 'georgenberg', x: -80, z: 450, kuppe: 12, r: 95, hoehe: 38 },
-  { id: 'rossberg', x: -470, z: 890, kuppe: 14, r: 100, hoehe: 48 },
+  // Auf der Albhochfläche der neuen Landschaft ragt er über sie hinaus.
+  { id: 'rossberg', x: -470, z: 890, kuppe: 14, r: NEUE_LANDSCHAFT ? 90 : 100, hoehe: NEUE_LANDSCHAFT ? 100 : 48 },
 ] as const;
 
 /**

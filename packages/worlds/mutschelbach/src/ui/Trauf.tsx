@@ -3,6 +3,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, Icos
 import { felsNetz } from '../felsen/form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { schlittenBahn, type Relief } from '../relief';
 import { bahnNaehe } from '../schlitten/bahn';
 import { hochalbZinnen } from '../gebirge';
@@ -80,7 +81,8 @@ export function Trauf({ relief }: { relief: Relief }) {
     const o = new Object3D();
     const streifen = new Map<string, Krone[]>();
     for (const k of traufWald(schlicht ? 8.2 : 6.2)) {
-      const key = `${Math.floor(k.x / STREIFEN)},${k.nadel ? 1 : 0}`;
+      // Die Kante der neuen Alb läuft auch von Norden nach Süden: dort in Feldern statt Streifen.
+      const key = `${Math.floor(k.x / STREIFEN)},${NEUE_LANDSCHAFT ? Math.floor(k.z / (2 * STREIFEN)) : 0},${k.nadel ? 1 : 0}`;
       streifen.set(key, [...(streifen.get(key) ?? []), k]);
     }
     for (const [key, kronen] of streifen) {
@@ -110,7 +112,7 @@ export function Trauf({ relief }: { relief: Relief }) {
       const teile = felsen.filter((f) => f.variante === v);
       const m = new InstancedMesh(g, kalk, teile.length);
       teile.forEach((f, i) => {
-        o.position.set(f.x, relief.y(f.x, f.z - 3) - 4, f.z);
+        o.position.set(f.x, relief.y(f.x + f.vor[0] * 3, f.z + f.vor[1] * 3) - 4, f.z);
         o.rotation.set(0, f.dreh, 0);
         o.scale.set(f.breite, f.hoehe, 9);
         o.updateMatrix();

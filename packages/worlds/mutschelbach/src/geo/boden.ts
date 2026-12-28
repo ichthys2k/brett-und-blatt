@@ -9,6 +9,8 @@ import { HEIM_R, landwegDistance } from './kranz';
 import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './laender';
 import { inOrtschaft, ortsPflaster } from './ortschaften';
 import { seewegAbstand } from './stausee';
+import { NEUE_LANDSCHAFT } from './landschaft';
+import { inDerAlb } from './trauf';
 
 /** Boden-Art an einem Punkt, für Färbung und Baumwuchs. */
 export type Boden = 'wiese' | 'acker' | 'sand' | 'fels' | 'weg';
@@ -50,7 +52,7 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   weg = Math.max(weg, Math.min(ortsPflaster(x, z, zelle * 0.75), ueberWasser));
   // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.
   // Jenseits der Heimat trägt die Albhochfläche im Süden Wiese: Fels nur, wo es steil ist oder die Gipfel aufragen.
-  const felsAb = z > 850 ? 70 + 42 * Math.min(1, Math.max(0, (Math.hypot(x, z) - HEIM_R) / 90)) : 70;
+  const felsAb = NEUE_LANDSCHAFT && inDerAlb(x, z) ? 125 : z > 850 ? 70 + 42 * Math.min(1, Math.max(0, (Math.hypot(x, z) - HEIM_R) / 90)) : 70;
   // Uferhänge und die Einzelberge (Georgenberg, Roßberg) sind bewachsen: dort erst ab deutlich steileren Hängen Fels.
   const bewachsen = flussDistance(x, z) < 45 || BERGE.some((b) => Math.hypot(x - b.x, z - b.z) < b.r);
   const fels = Math.max((steigung - (bewachsen ? 0.92 : 0.65)) / 0.09, (h - felsAb) / 4, (55 - Math.hypot(x - ACHALM.x, z - ACHALM.z)) / 4);

@@ -114,6 +114,10 @@ Copyright 2017 Cosmo Wolfe. Lizenz: **Apache License 2.0**, mit der AGPL-3.0 ver
 
 Der Umriss des Beckens in `packages/worlds/mutschelbach/src/stausee/form.ts` ist aus dem OpenStreetMap-Weg 24469374 abgeleitet (verkleinert und vereinfacht). © OpenStreetMap-Mitwirkende, Open Database License (ODbL), https://www.openstreetmap.org/copyright
 
+## Terrain Tiles (Umriss der Albhochfläche)
+
+Der Umriss in `packages/worlds/mutschelbach/test/alb/karte.txt` und das daraus gebackene Raster in `src/geo/hochflaeche.ts` sind aus den Höhendaten „Terrain Tiles“ (Mapzen, Registry of Open Data on AWS) abgeleitet: Land über 640 m um Reutlingen, stark vergröbert. Quellen der Höhendaten und Nennungen: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
 ## german-wordlist
 
 Wörterbuch für Wortgitter (`packages/games/scrabble/src/dict/dawg.ts`, gebaut mit `packages/games/scrabble/scripts/build-dict.mjs`): „german-wordlist“, die Wortliste des Spiels Tanglet. https://github.com/enz/german-wordlist (Stand Commit `1071d87`, 13.09.2026). Großgeschrieben, ß als SS, nur Wörter aus 2 bis 15 Buchstaben A–Z und ÄÖÜ.
