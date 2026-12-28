@@ -1,4 +1,5 @@
 /** Der Einstieg am Hang: Mats' Satz zu jedem Handgriff und eine Fahne am Ziel. */
+import { Icon } from '@brett-und-blatt/ui';
 import { GUIDE_LINES, GUIDE_SPEAKER, guideStep, type Spot } from '@brett-und-blatt/graben';
 import { useEffect, useRef, useState } from 'react';
 import { DIG_START, guideTarget, type DigBinding } from '../graben';
@@ -89,6 +90,7 @@ export function GuideCard({ line, guide }: { line: string; guide: DigBinding['gu
     <>
       {guide && <img src={guide.portrait} alt="" width={44} height={44} />}
       <span>{line}</span>
+      {guide?.onRepeat && <Icon name="lautsprecher" size={20} />}
     </>
   );
   return guide?.onRepeat ? (
