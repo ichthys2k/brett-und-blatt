@@ -34,16 +34,9 @@ const ausgenommen: Partial<Record<LandId, (x: number, z: number) => boolean>> = 
 };
 
 /**
- * Prüfsummen der Kerne: Savanne und Wüste noch wie vor dem Umbau „Klimakranz“, nur umgezogen. Bambusberge und Regenwald
- * sind neu gerechnet, seit sich ihre Schluchten schlängeln und die Stufenkanten weit ausschwingen. Die Höhen der
- * Heimat unten nie anpassen: Dort würde Gebautes verrutschen. Die Pflanzen der Savanne und die Teile der Heimat kamen
- * mit dem Feinschliff (#2426: Bewuchs und Orte an Achalm und Savanne) dazu.
- *
- * Die Werte der Heimat sind mit dem Umbau nach der echten Reutlinger Lage (Achalm im Osten, neue Echaz, Neckar,
- * Georgenberg, Roßberg, Stausee) bewusst neu ermittelt: Er ändert die Heimat absichtlich. `altesRelief` und
- * `reliefVorKranz` bleiben eingefroren (`altGeografie.ts`). Für Gebautes im neu geformten Gelände gibt es noch keine
- * eigene Schutzstufe. Zuletzt geändert mit den Bahnbrücken: Die Streifen queren die Flüsse rechtwinklig, die Meterspur
- * nach Altenburg läuft über Oferdingen. Dazu die sieben Weiler.
+ * Prüfsummen der Kerne und der Heimat: Sie halten fest, was der Generator gerade baut, damit nichts unbemerkt verrutscht.
+ * Wer das Gelände oder die Stadt absichtlich ändert, trägt die neuen Werte ein. Es gibt keinen Bestandsschutz für
+ * Gebautes aus dem Welt-Editor mehr (Neustart der Stadt am 28.12.2026).
  */
 const KERNE: readonly { land: LandId; biom: Biom; kern: readonly [number, number, number, number]; hoehen: number; pflanzen: readonly [number, number] }[] = [
   { land: 'savanne', biom: SAVANNE, kern: [-590, 2010, 190, 2790], hoehen: 1820251699, pflanzen: [12168, 443367547] },
@@ -52,7 +45,7 @@ const KERNE: readonly { land: LandId; biom: Biom; kern: readonly [number, number
   { land: 'wueste', biom: WUESTE, kern: [1420, 2000, 2000, 2760], hoehen: 1641913280, pflanzen: [4822, 1591880314] },
 ];
 
-describe('Bestandsschutz: Die Kerne der Länder', () => {
+describe('Prüfsumme: Die Kerne der Länder', () => {
   for (const { land, biom, kern: [x0, z0, x1, z1], hoehen, pflanzen } of KERNE) {
     it(`${land}: unveränderte Höhen und Pflanzen im Kern`, () => {
       const lage = LAGEN[land];
@@ -70,7 +63,7 @@ describe('Bestandsschutz: Die Kerne der Länder', () => {
   }
 });
 
-describe('Bestandsschutz: Die Heimat bleibt', () => {
+describe('Prüfsumme: Die Heimat', () => {
   it('hat bis 950 m um die Stadt dieselben Höhen wie zuletzt (mit Kleinstädten, Dörfern und Trassen)', () => {
     const h: string[] = [];
     for (let x = -950; x <= 950; x += 10) for (let z = -950; z <= 950; z += 10) if (Math.hypot(x, z) <= 950) h.push(relief.y(x, z).toFixed(3));
@@ -82,7 +75,7 @@ describe('Bestandsschutz: Die Heimat bleibt', () => {
     const t = [...welt.teile, ...g.gross, ...g.klein, ...echazAuen(welt).teile]
       .filter((p) => Math.hypot(p.pos[0]!, p.pos[2]!) <= 950)
       .map((p) => `${p.model}:${p.pos.map((v) => v.toFixed(2))}`);
-    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([12342, 2894819747]);
+    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([12213, 2253871805]);
   });
 });
 

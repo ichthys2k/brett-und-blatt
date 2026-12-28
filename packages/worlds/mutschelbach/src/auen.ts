@@ -47,7 +47,7 @@ export function belegt(welt: AuenWelt, gebiet: { x0: number; z0: number; x1: num
   const boxen: Blocker[] = welt.blocker.filter(innen);
   for (const t of welt.teile) {
     // Bäume zählen mit ihrem Stamm (Blocker), nicht mit der Krone.
-    if (t.from === 'wald' || t.versunken || t.pos[0] < x0 - 40 || t.pos[0] > x1 + 40 || t.pos[2] < z0 - 40 || t.pos[2] > z1 + 40) continue;
+    if (t.from === 'wald' || t.pos[0] < x0 - 40 || t.pos[0] > x1 + 40 || t.pos[2] < z0 - 40 || t.pos[2] > z1 + 40) continue;
     const b = placementBox(t);
     boxen.push({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2], from: t.from });
   }

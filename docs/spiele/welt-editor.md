@@ -22,6 +22,12 @@ Werkzeuge 0 bis 9, Z, U und N (Auswählen, Teil setzen, Haus bauen, Straße male
 - Lasso: Ziehen auf freier Fläche (Werkzeug „Auswählen“) wählt alle Teile, deren Mitte im Rahmen liegt (ohne Hexkacheln), Umschalt fügt hinzu. Keine Feinjustage der Höhe außer Stufen.
 - Handy, Controller und VR-Bearbeiten sind ausdrücklich nicht vorgesehen.
 
+## Neustart der Stadt (28.12.2026)
+
+Auf Cornelius' Wunsch kommt Mutschelbach wieder ganz aus der Weltgenerierung. Die gemeinsame Baustelle liest ihre Einträge seitdem unter `e2:` (`weltbau/src/leitung.ts`), die Standardstadt unter `welt-standard/mutschelbach-2.json`, der Entwurf je Gerät unter `brett-und-blatt:weltbau:2:…`. Der alte Bau liegt unverändert unter `e:`, `welt-standard/mutschelbach.json` und dem früheren Geräteschlüssel. Einladungen gelten weiter.
+
+Den Bestandsschutz (#2249: alter Boden unter Gebautem) gibt es nicht mehr. Wer das Gelände oder die Generierung ändert, muss um nichts herumbauen; die Prüfsummen in `packages/worlds/mutschelbach/test/lage.test.ts` werden dann neu eingetragen. Was später im Editor gebaut wird, kann durch solche Änderungen in der Luft oder im Boden stehen.
+
 ## Standardstadt für alle (21.12.2026)
 
 Der Betreiber kann einen Bau im Editor „Für alle veröffentlichen“ (Betreiber-Schlüssel, siehe `docs/betreiber.md`); `loadWorldUi` holt ihn vor dem Laden der Mehrspieler-Welt (`apps/web/src/lib/weltbauAnbindung.ts`, `weltbauStandard.ts`), damit alle dieselbe Stadt sehen. Läuft die gemeinsame Baustelle, übernimmt das Veröffentlichen den Bau auch dorthin (der alte Stand wird gesichert). Ohne veröffentlichten Stand gelten die lokalen Änderungen des Geräts. „Stand aller laden“ holt den veröffentlichten Bau zum Weiterbauen. Die Entwurfsbegehung `#/mutschelbach` zeigt weiter nur die eigenen Änderungen. Ändert sich der Generator, bleibt der Bau an die Basis `mutschelbach-1` gebunden.

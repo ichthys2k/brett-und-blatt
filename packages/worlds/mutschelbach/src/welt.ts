@@ -4,8 +4,7 @@ import { Bau } from './bau';
 import { brueckenHoehe, standHoehe } from './bruecke';
 import { Kollision } from './kollision';
 import { freieRathausTueren, raeumeRathausSaal } from './rathaus';
-import { geschuetzterGrund, stelleAuf, type AltZelle } from './grund';
-import { MAX_STEIGUNG, type Relief } from './relief';
+import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
 import { baueOrte } from './orte';
 import { baueOrtschaften } from './ortschaftenBau';
@@ -19,8 +18,6 @@ import { baueBurg, baueWahrzeichen } from './wahrzeichen';
 
 export interface Welt {
   teile: WeltTeil[];
-  /** Die erzeugten Teile vor `grund.ts` (Bäume auf dem alten Boden): Ausgang für `weltAufGrund`. */
-  basis: WeltTeil[];
   blocker: Blocker[];
   kollision: Kollision;
   relief: Relief;
@@ -56,26 +53,13 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   raeumeRathausSaal(b);
   baueBurg(b);
   baueOrtschaften(b);
-  const grund = geschuetzterGrund([], seed);
+  const relief = buildRelief(seed);
   const u = buildUmland(seed, radius);
-  const basis = [...b.teile, ...u.teile];
-  const auf = stelleAuf(basis, [...b.blocker, ...u.blocker], grund, radius);
-  const teile = auf.basis.filter((t) => !t.versunken);
-  const blocker = auf.blocker;
+  const teile = [...b.teile, ...u.teile];
+  const blocker = [...b.blocker, ...u.blocker];
   const kollision = new Kollision(blocker);
-  const gehe = baueGehe(kollision, grund.relief);
-  return { teile, basis, blocker, kollision, relief: grund.relief, gehe, haeuser, baeume: blocker.filter((x) => x.from === 'baum').length };
-}
-
-/**
- * Die erzeugte Welt auf dem Boden mit Bestandsschutz (`grund.ts`). `teile` enthält auch versunkene Bäume, damit das
- * Dokument des Welt-Editors darauf angewendet werden kann; ohne Dokument gehören sie nicht gezeichnet.
- */
-export function weltAufGrund(welt: Welt, zellen: readonly AltZelle[] | undefined, kranz?: readonly AltZelle[], seed = WELT_SEED, radius = WELT_R): Welt {
-  const grund = geschuetzterGrund(zellen ?? [], seed, kranz ?? []);
-  const auf = stelleAuf(welt.basis, welt.blocker, grund, radius);
-  const kollision = new Kollision(auf.blocker);
-  return { ...welt, teile: auf.basis, blocker: auf.blocker, kollision, relief: grund.relief, gehe: baueGehe(kollision, grund.relief) };
+  const gehe = baueGehe(kollision, relief);
+  return { teile, blocker, kollision, relief, gehe, haeuser, baeume: u.baeume };
 }
 
 /**
@@ -100,12 +84,12 @@ function baueGehe(kollision: Kollision, relief: Relief): Welt['gehe'] {
   return (x, z, dx0, dz0, radius) => {
     const y0 = boden.y(x, z);
     // Die Stufen der Brücke sind kein Hang: kein Tempo-Abzug, und eine Stufe darf steil ansteigen.
-    const stufig = brueckenHoehe(x + dx0, z + dz0, relief.ohneBruecke) !== null;
+    const stufig = brueckenHoehe(x + dx0, z + dz0) !== null;
     const [dx, dz] = stufig ? [dx0, dz0] : hangTempo(boden, x, z, dx0, dz0);
     const zuSteil = (nx: number, nz: number): boolean => {
       const weg = Math.hypot(nx - x, nz - z);
       const hoch = boden.y(nx, nz) - y0;
-      if (brueckenHoehe(nx, nz, relief.ohneBruecke) !== null && hoch <= STUFE_MAX) return false;
+      if (brueckenHoehe(nx, nz) !== null && hoch <= STUFE_MAX) return false;
       return weg > 1e-6 && hoch / weg > MAX_STEIGUNG;
     };
     const voll = kollision.move(x, z, dx, dz, radius);
