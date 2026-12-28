@@ -4,6 +4,7 @@
 import type { SavedFactory } from '@brett-und-blatt/fabrik';
 import { newStamp, type Column, type FrozenGround, type LayerStamp, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
 import { EMPTY_BAG, type Bag } from './bag';
+import type { Credit } from './credit';
 
 /** Kennungen von Gebieten und Fabriken; sie stehen in Schlüsseln und enthalten deshalb keinen Doppelpunkt. */
 export const PART_ID = /^[a-z0-9-]{1,40}$/;
@@ -63,12 +64,14 @@ export interface Worksite {
   tick: number;
   nextSeq: number;
   bag: Bag;
+  /** Was aus gemeinsamen Abbaubergen schon im Beutel ist; ändert sich immer zusammen mit ihm (`creditDug`). */
+  credits: readonly Credit[];
   pits: readonly Pit[];
   /** Mit verschiedenen Kennungen. */
   plants: readonly Plant[];
 }
 
-export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, pits: [], plants: [] });
+export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, credits: [], pits: [], plants: [] });
 
 export function openPit(region: Region, ground: FrozenGround, world: WorldVersions): Pit {
   if (!PART_ID.test(region.id)) throw new Error(`Ungültige Kennung ${region.id}`);

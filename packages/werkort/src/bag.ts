@@ -24,9 +24,11 @@ function change(tally: Tally, id: number, by: number): Tally {
   return amount === 0 ? rest : [...rest, [id, amount] as const].sort(([a], [b]) => a - b);
 }
 
+/** Zählt Mengen dazu, etwa die Ausbeute eines Stichs. */
+export const addTally = (tally: Tally, more: readonly LooseLayer[]): Tally => more.reduce((sum, [id, amount]) => change(sum, id, amount), tally);
+
 /** Legt hinein, was `DigSite.apply` beim Graben zurückgibt. */
-export const putDug = (bag: Bag, dug: readonly LooseLayer[]): Bag =>
-  ({ ...bag, materials: dug.reduce((tally, [material, units]) => change(tally, material, units), bag.materials) });
+export const putDug = (bag: Bag, dug: readonly LooseLayer[]): Bag => ({ ...bag, materials: addTally(bag.materials, dug) });
 
 /** Ändert einen Stoff um `units` Einheiten; mehr herausnehmen, als da ist, geht nicht. */
 export function changeMaterial(bag: Bag, material: MaterialId, units: number): Bag {
@@ -39,7 +41,7 @@ export function changeWare(bag: Bag, ware: WareId, n: number): Bag {
   return { ...bag, wares: change(bag.wares, ware, n) };
 }
 
-function tally(v: unknown): v is Tally {
+export function isTally(v: unknown): v is Tally {
   return Array.isArray(v) && v.every((row: unknown, n) => Array.isArray(row) && row.length === 2 && row.every(Number.isSafeInteger)
     && row[0] >= 0 && row[1] >= 1 && (n === 0 || (v as Tally)[n - 1]![0] < row[0]));
 }
@@ -48,6 +50,6 @@ function tally(v: unknown): v is Tally {
 export function checkBag(v: unknown): 'ok' | 'unknown' | 'broken' {
   if (typeof v !== 'object' || v === null) return 'broken';
   const { materials, wares } = v as Partial<Bag>;
-  if (!tally(materials) || !tally(wares)) return 'broken';
+  if (!isTally(materials) || !isTally(wares)) return 'broken';
   return materials.every(([id]) => isMaterial(id)) && wares.every(([id]) => WARES[id]) ? 'ok' : 'unknown';
 }

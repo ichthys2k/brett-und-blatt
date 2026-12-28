@@ -1,0 +1,15 @@
+{
+  "name": "@brett-und-blatt/abbauberg",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Gemeinsame Abbauberge: Graben mit Tempogrenze, Nachwachsen, Zurücksetzen und Konten für die Gutschrift (reine Logik, der Server führt)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/gelaende": "workspace:*",
+    "@brett-und-blatt/werkort": "workspace:*"
+  }
+}

@@ -28,3 +28,11 @@ Nicht gespeichert: Schule, Klasse, Alter, E-Mail, Chat, Sprache, Verlauf einzeln
 3. **Fristen:** 30 Tage nach dem Herausnehmen, 400 Tage ohne Zugriff (Cornelius, 28.12.2026).
 
 Wortlaut für die Datenschutzseite und Einschalten sind damit noch nicht freigegeben.
+
+## Gemeinsame Abbauberge
+
+Eigener Schalter `abbauberge`, ebenfalls aus und **noch nicht freigegeben**. Vorschlag für die Datenschutzseite:
+
+> **Gemeinsame Abbauberge.** Gräbst du an einem Berg in der Stadt, speichert der Spieleserver in der EU, wie der Berg aussieht, und unter einem zufälligen Schlüssel deines Geräts, wie viel von welchem Stoff du dort insgesamt gegraben hast und wann zuletzt. So kommt nach einem Verbindungsabbruch alles genau einmal in deinem Beutel an. Einen Namen speichert der Berg nicht, andere sehen nur, dass Boden fehlt. Du kannst den Eintrag jederzeit löschen, sonst verschwindet er 90 Tage nach dem letzten Stich. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
+
+Nicht gespeichert: Name, Pass, Klasse, wer welche Stelle gegraben hat, Verlauf. Zum Schutz vor Überlastung hält der Server einen Prüfwert der IP-Adresse, solange die Verbindung offen ist. Die 90 Tage sind ein Vorschlag.

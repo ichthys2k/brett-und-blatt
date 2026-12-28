@@ -4,9 +4,10 @@
  * Das Objekt selbst springt zurück, alles danach Geschriebene ist weg, bis man mit dem Lesezeichen davor wieder vorspult.
  */
 import { GROUP_ID } from '@brett-und-blatt/werkort/group';
+import { sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
 import { BACKUP_ID_PATTERN, WORLD_BOX_ID_PATTERN, logCode, parseClassCode, parseOrgCode } from '@brett-und-blatt/online';
 
-export const REWIND_KINDS = ['klasse', 'org', 'sicherung', 'welt', 'baustelle', 'gruppe'] as const;
+export const REWIND_KINDS = ['klasse', 'org', 'sicherung', 'welt', 'baustelle', 'gruppe', 'abbauberg'] as const;
 export type RewindKind = (typeof REWIND_KINDS)[number];
 
 /** So weit reicht der Verlauf von Cloudflare zurück. */
@@ -29,11 +30,13 @@ export function rewindTarget(kind: RewindKind, raw: string): string | null {
       return raw === BUILD_SITE_ID ? raw : null;
     case 'gruppe':
       return GROUP_ID.test(raw) ? raw : null;
+    case 'abbauberg':
+      return sharedMine(raw)?.id ?? null;
   }
 }
 
 /** Codes und Kennungen sind zugleich der Zugang: nur gekürzt ins Protokoll. */
-export const rewindLogTarget = (kind: RewindKind, target: string): string => (kind === 'baustelle' ? target : logCode(target));
+export const rewindLogTarget = (kind: RewindKind, target: string): string => (kind === 'baustelle' || kind === 'abbauberg' ? target : logCode(target));
 
 /** Zeitpunkt mit Zeitzone (`2026-12-24T10:00:00Z` oder `…+01:00`); ohne Zeitzone wäre er mehrdeutig. */
 export function rewindTime(raw: unknown, now: number): number | { error: 'zeit' | 'zu-alt' | 'zukunft' } {

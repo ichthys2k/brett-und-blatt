@@ -16,7 +16,7 @@ Zäune, Gehege und Felder: [Farmen](farmen.md), Paket `packages/farmen`.
 
 Verdeckte Rollen in 3D: [Figurenzauber](figurenzauber.md) mit der Karte „Burg Lichtenstein“ (nur per Direktlink, noch nicht in der Bibliothek).
 
-Gemeinsam im Aufbauspiel bauen: [Gruppenstand](gruppenstand.md) auf dem Server (Schalter `aufbau-gruppen`, in Produktion aus).
+Gemeinsam im Aufbauspiel bauen: [Gruppenstand](gruppenstand.md) auf dem Server (Schalter `aufbau-gruppen`, in Produktion aus). [Gemeinsame Abbauberge](abbauberge.md) für alle in der Stadt (Schalter `abbauberge`, aus).
 
 Aufstellspiel: [Tafelrunde](tafelrunde.md), spielbar (2–8, Schneeball-Wettstreit); offen: Karussell, Verstärkungen, Lernmodus, Rangliste, 3D-Figuren.
 
