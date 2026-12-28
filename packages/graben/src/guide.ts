@@ -9,7 +9,7 @@ import { nextGoal } from './goal';
 
 export const GUIDE_SPEAKER = 'Maulwurf Mats';
 
-/** Handgriff → Satz (`away`: neben dem Gebiet), höchstens 90 Zeichen (drei Zeilen am Handy). Keine Tasten nennen: Er gilt für Finger, Maus und Controller. */
+/** Handgriff → Satz (`away`: neben dem Gebiet, `iron:way`: unterwegs zum Bohnerz), höchstens 90 Zeichen (drei Zeilen am Handy). Keine Tasten nennen: Er gilt für Finger, Maus und Controller. */
 export const GUIDE_LINES: Readonly<Record<string, string>> = {
   dig: 'Hallo, ich bin Mats! Ziel auf den Boden und halte gedrückt: Schon gräbst du ein Loch.',
   'axe:wood': 'Alles landet in deinem Beutel. Jetzt brauchen wir Holz: Schlag einen Baum um.',
@@ -20,10 +20,11 @@ export const GUIDE_LINES: Readonly<Record<string, string>> = {
   'hoe:wood': 'An der Werkbank baust du eine Steinhacke. Dafür fehlt noch Holz.',
   'hoe:limestone': 'Für die Steinhacke fehlt nur noch Kalkstein von den grauen Felsen.',
   'hoe:make': 'Alles beisammen! Geh zur Werkbank und bau die Steinhacke.',
-  'oven:clay': 'Jetzt gräbst du doppelt so schnell! Bei den rostroten Brocken liegt Lehm für einen Ofen.',
+  'oven:clay': 'Jetzt gräbst du doppelt so schnell! Folge der Fahne zum Lehm für einen Ofen.',
   'oven:limestone': 'Lehm haben wir. Für den Ofen fehlt noch Kalkstein.',
   'oven:make': 'Das reicht für den Ofen! Öffne die Werkstatt und stell ihn auf.',
-  'iron:bog-iron': 'Dein Ofen steht! Die rostroten Klumpen sind Bohnerz. Daraus wird Eisen.',
+  'iron:way': 'Dein Ofen steht! Jetzt fehlt noch Bohnerz. Die Fahne zeigt dir den weiten Weg.',
+  'iron:bog-iron': 'Hier sind wir richtig! Die rostroten Klumpen sind Bohnerz. Daraus wird Eisen.',
   'iron:wood': 'Der Ofen braucht auch Holz, sonst wird er nicht heiß.',
   'iron:stoke': 'Geh zum Ofen und füll ihn. Dann warten wir kurz.',
   'iron:take': 'Das Eisen ist fertig. Hol es aus dem Ofen!',

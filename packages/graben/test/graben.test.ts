@@ -44,6 +44,30 @@ function everything(work: DigWork): number {
   return sum;
 }
 
+describe('Boden unter Bauten', () => {
+  it('rutscht nicht weg und wird nicht verschüttet, wenn daneben tief gegraben wird', () => {
+    const haus = (i: number, j: number) => i >= 19 && i <= 21 && j >= 14 && j <= 16;
+    const grube = (mayChange?: (i: number, j: number) => boolean) => {
+      let work = start(undefined, mayChange);
+      // Zehn volle Beutel; dazwischen wird er geleert.
+      for (let k = 0; k < 10; k++) {
+        run(work, dig, 15);
+        work = new DigWork({ ...work.snapshot(), bag: createWorksite('ich').bag }, { base, strata, ...(mayChange ? { mayChange } : {}) });
+      }
+      run(work, idle, 20);
+      return work;
+    };
+    const work = grube((i, j) => !haus(i, j));
+    const frei = grube();
+    let bewegt = 0;
+    for (let j = 14; j <= 16; j++) for (let i = 19; i <= 21; i++) {
+      expect(work.cm(i, j)).toBe(base.cm(i, j));
+      if (frei.cm(i, j) !== base.cm(i, j)) bewegt++;
+    }
+    expect(bewegt).toBeGreaterThan(0);
+  });
+});
+
 describe('Graben und Tragen', () => {
   it('gräbt vier Stiche je Sekunde, den ersten sofort', () => {
     const work = start();
@@ -366,8 +390,8 @@ describe('Werkbank und Ofen', () => {
     expect(title({ tools: [1, 0] })).toBe('Werkbank: fälle einen Baum');
     expect(title({ tools: [1, 0], bag: loaded(4, 0)(createWorksite('ich')).bag })).toBe('Werkbank: öffne „Werkstatt“');
     expect(title({ tools: [1, 0], stations: [bench], bag: loaded(3, 2)(createWorksite('ich')).bag })).toBe('Steinhacke: geh zur Werkbank');
-    expect(title({ tools: [1, 1], stations: [bench] })).toBe('Lehmofen: grabe an der Erzader');
-    expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)] })).toBe('Eisenaxt: grabe an der Erzader');
+    expect(title({ tools: [1, 1], stations: [bench] })).toBe('Lehmofen: grabe nach Lehm');
+    expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)] })).toBe('Eisenaxt: grabe nach Bohnerz');
     expect(title({ tools: [1, 1], stations: [bench, oven(0, 0)], bag: fuel })).toBe('Eisenaxt: fülle den Ofen');
     expect(title({ tools: [1, 1], stations: [bench, oven(2, 95_000)] })).toBe('Eisenaxt: der Ofen schmilzt');
     expect(title({ tools: [1, 1], stations: [bench, oven(2, 0)] })).toBe('Eisenaxt: leere den Ofen');

@@ -259,3 +259,11 @@ Wer eine Einladung annimmt, baut an derselben Klötzchenland-Welt, meist zeitver
 - [ ] Melden, Ausblenden, Hilfe? **Kein eigener Melde-Knopf**; es bleiben Herausnehmen, Verlassen und Beenden.
 - [x] Ratenbegrenzung? Beim Freigeben; Beitreten braucht den zufälligen Einladungsschlüssel. Kein Umkreis (nicht gleichzeitig).
 - [x] Personenbezogenes? Selbst gewählter Name und Prüfwert des Schlüssels je Mitglied; Datenschutztext in `LegalTexts.tsx`, Löschen nach 400 Tagen oder beim Beenden.
+
+## Geprüft: Gemeinsame Abbauberge (#2577, 28.12.2026)
+Alle graben an denselben vier Bergen, auch Fremde, gleichzeitig oder nacheinander. Schalter `abbauberge` (freigegeben am 28.12.2026).
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Andere sehen nur fehlenden Boden, ohne Namen. In den Boden lassen sich aber grobe Formen graben (Raster 2 m); der Betreiber kann einen Berg zurücksetzen.
+- [x] Abschaltbar? Man geht einfach weg; außerhalb der Berge ist nichts davon zu sehen.
+- [x] Melden, Ausblenden, Hilfe? Nicht nötig, niemand ist zu erkennen.
+- [x] Ratenbegrenzung? **Ja:** vier Stiche je Sekunde und Konto am Server.
+- [x] Personenbezogenes? Mengen je zufälligem Schlüssel und Zeitpunkt des letzten Stichs, 90 Tage; Datenschutztext in `LegalTexts.tsx`.

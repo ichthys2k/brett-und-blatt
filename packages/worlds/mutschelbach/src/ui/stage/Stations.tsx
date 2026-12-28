@@ -8,7 +8,7 @@ import { useFrame, useLoader } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Mesh, type Group } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ORE_ROCKS } from '../../graben';
+import { areaOf } from '../../grabgebiete';
 import type { Welt } from '../../welt';
 
 /** Die Kenney-Werkbank ist 0,33 m breit; so wird sie 1,5 m. */
@@ -65,12 +65,13 @@ function Place({ station, work, effects }: { station: Station; work: DigWork; ef
 /** Die Erzbrocken; sie verschwinden, wo man gräbt. */
 export function OreRocks({ work, welt }: { work: DigWork; welt: Welt }) {
   const model = useModel(ERZADER_URL);
-  const rocks = useMemo(() => ORE_ROCKS.map((rock) => {
+  const { oreRocks } = areaOf(work);
+  const rocks = useMemo(() => oreRocks.map((rock) => {
     const copy = model();
     copy.rotation.y = rock.turn;
     copy.scale.setScalar(rock.r);
     return { ...rock, copy };
-  }), []);
+  }), [oreRocks]);
   useFrame(() => {
     for (const { i, j, copy } of rocks) {
       copy.visible = work.surface(i, j) === null;

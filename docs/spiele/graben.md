@@ -1,6 +1,6 @@
 # Graben, Fällen, Werkbank und Ofen
 
-Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt am Hang unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
+Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt auf den Rohstofflagern nahe der Stadt unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
 
 | Datei | Inhalt |
 |---|---|
@@ -15,7 +15,8 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 | `packages/graben/src/deeds.ts` | Taten und ihre Namen für Quests |
 | `packages/graben/src/hud.ts` | Leiste, Balken, Hinweise und Belegung als Daten für `packages/hud` |
 | `apps/web/src/console/graben/` | Probewiese (`ConsoleDig`), Probe in der Welt (`DigWorld`), gemeinsam Sichern und Klänge |
-| `packages/worlds/mutschelbach/src/graben.ts` | Probegebiet mit Wäldchen, Felsen und Erzader, Grabregeln und HUD in Mutschelbach (`MUTSCHEL_DIG_HUD`) |
+| `packages/worlds/mutschelbach/src/grabgebiete.ts` | Wo gegraben wird: Gebiete, Wäldchen, Felsen und Erzbrocken |
+| `packages/worlds/mutschelbach/src/graben.ts` | Werkort der Probe, Einstieg, Grabregeln und HUD in Mutschelbach (`MUTSCHEL_DIG_HUD`) |
 | `packages/worlds/mutschelbach/src/ui/stage/DigLayer.tsx` | Eingaben, Zielring, Brocken; legt Grube und Wald unter die Bühne |
 | `packages/worlds/mutschelbach/src/ui/stage/Stations.tsx` | Werkbank, Ofen mit Rauch und Erzbrocken |
 | `packages/worlds/mutschelbach/src/ui/Werkstatt.tsx` | Fenster „Werkstatt“ |
@@ -47,8 +48,8 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 ## Einstieg mit Maulwurf Mats
 
 - Zu jedem Handgriff sagt Mats einen Satz, vom ersten Loch bis zum ersten Werkzeug aus Eisen (`packages/graben/src/guide.ts`, Vorgabe aus dem Konzept: je Schritt ein Handgriff, ein gesprochener Satz, ein Fingerzeig). Er steht 14 Sekunden an der Stelle des Ziels und kommt nach 45 Sekunden ohne Fortschritt wieder.
-- Eine Fahne zeigt zum nächsten Baum, Felsen oder Erzbrocken, zur Werkbank oder zum Ofen (`guideTarget`, gezeichnet von `ZielMarke`). Ein selbst gesetztes Ziel geht vor. Ist die Werkstatt dran, leuchtet ihr Knopf.
-- Wer das Gebiet verlässt, wird zurückgerufen und sieht die Fahne zum Start (bis 200 m weit).
+- Eine Fahne zeigt zum nächsten Baum, Felsen oder Erzbrocken, zum Lehm, zur Werkbank oder zum Ofen (`guideTarget`, gezeichnet von `ZielMarke`). Ein selbst gesetztes Ziel geht vor. Ist die Werkstatt dran, leuchtet ihr Knopf.
+- Wer das Gebiet verlässt, wird zurückgerufen und sieht weiter die Fahne (bis 100 m vom Rand). Liegt der nächste Handgriff im anderen Gebiet, etwa das Bohnerz oder danach der Ofen, ruft niemand zurück: Die Fahne führt bis zu 500 m weit dorthin (`guideSite`).
 - Wo man ist, ergibt sich nur aus Beutel, Werkzeug und Werkstatt. Es wird nichts gespeichert, und wer etwas schon hat, überspringt den Satz. Deshalb nutzt der Einstieg die gezählten Quest-Namen nicht: Ein Zähler bliebe bei allen hängen, die ihre Axt schon haben. Sie sind für die späteren Quests im Quest-Buch da.
 - Die Sätze spricht Mats mit seiner Stimme aus dem Klang-Repo (`quests/mats-<Schlüssel>.mp3`, `useQuestVoice`), von selbst nur bei „automatisch vorlesen“, sonst nach Antippen. Ein geänderter Satz bleibt bis zur neuen Aufnahme stumm.
 - **Kindertest am 28.12.2026** (drei Kinder, 7 bis 9 Jahre, noch ohne Mats): Steinaxt nach 7 Minuten mit Hilfe (Handy), gar nicht (Kindle, heiß und ruckelig), nach 4 Minuten (PC, hatte schon zugesehen). Nicht bestanden. Das Ziel oben wurde übersehen, ein Kind lief immer wieder weg, die Zahlen in der Leiste waren am Touchscreen weiß auf hellem Grund.
@@ -65,17 +66,20 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 ## Anschluss an die offene Welt
 
 - Bühne und Physik lesen `DigWork` als Höhenfeld; `covers(tx, tz)` sagt, welche Kacheln aus einer Grube kommen, `revision` steigt bei Änderungen.
-- Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt nur Graben und Schütten, nicht das Rutschen: Gebiete liegen vorerst dort, wo nichts gebaut ist.
+- Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt Graben, Schütten und Rutschen: Neben einem Haus bleibt eine steile Kante stehen, das Haus verliert seinen Boden nicht. Dasselbe gilt für Werkbank und Ofen.
 - `step(dt, …)` läuft einmal je Bild nach dem Lesen der Eingaben und vor der Bewegung der Figur.
-- Das Probegebiet ist die Kachel (1, −9), frei von Bauten und Wegen und rund 17 m über dem Tal: Weiter unten liefe jede Grube nach 1 bis 2 m voll Wasser. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
-- Im Westen des Gebiets steht ein Wäldchen, im Osten liegen Felsbrocken über Kalkstein (im Tal gäbe es sonst nur Ölschiefer), nördlich der Startstelle eine Erzader mit Lehm und Bohnerz unter rostroten Brocken. Alles gehört nur zur Probe. Ältere Stände bekommen das Wäldchen beim Laden (`withGrove`), aber nicht über schon gegrabenen Stellen.
-- Beide Proben sichern unter eigener Kennung (`graben-probe`, `graben-probe-welt`) und berühren den Werkort des Passes nicht. Dorthin zieht das Graben erst nach dem Umstellen der Landschaft um. Gesichert wird beim Loslassen, beim Graben jede Sekunde und beim Verlassen. Wer mitten im Graben neu lädt, verliert höchstens die letzte Sekunde, Boden und Beutel zusammen.
+- Gegraben wird an zwei Stellen auf den echten Lagern aus `vorkommen.ts` (`DEPOSITS` in `packages/worlds/mutschelbach/src/grabgebiete.ts`): `kalk-lehm` am Ostrand der Stadt (4 × 4 Kacheln mit dem ganzen Kalk- und dem ganzen Lehmlager) und `erz` auf der Kuppe dahinter (2 Kacheln, Bohnerz). Dazwischen sind es rund 250 m über freie Wiesen; ein Weg hin genügt, der Beutel fasst das Erz für zwei Eisen. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
+- Man beginnt zwischen einem Wäldchen und Felsbrocken, die auf dem Kalk liegen; das Bohnerz zeigen rostrote Brocken. Das Gestein kommt ganz aus `HOME_STRATA`. Nur unter den Brocken und an den Lehmstellen der Fahne reicht das Lager bis 10 statt 40 cm unter das Gras (`outcrop`): Sonst brächte das erste Werkzeug sieben Waren Erde in den Beutel statt einer.
+- Die Proben sichern unter eigener Kennung (`graben-probe`, `graben-probe-lager`, am Berg `abbauberg-probe`) und berühren den Werkort des Passes nicht.
+- **Frühere Stände am Hang** (`graben-probe-welt`, 28.12.2026) lassen sich unverändert weiterspielen: Wer einen hat, wird beim ersten Mal gefragt und kann danach im Weltmenü wechseln. Dort gilt weiter die alte Kachel (1, −9) mit erfundenem Kalk und erfundener Erzader (`SLOPE` in `grabgebiete.ts`, nicht ändern); auch die Probe an den gemeinsamen Bergen nutzt sie noch für Werkbank und Holz. Welches Gebiet gilt, folgt aus dem Stand (`areaOf`).
+- Gesichert wird beim Loslassen, beim Graben jede Sekunde und beim Verlassen. Wer mitten im Graben neu lädt, verliert höchstens die letzte Sekunde, Boden und Beutel zusammen.
 
 ## Noch offen
 
 - Die gewählten Bodenbilder. Die Kiepe zeigt immer Steine, auch wenn der Beutel leer ist (das Modell ist ein Stück).
 - Ob Kinder in 10 Minuten ohne Hilfe ein Werkzeug bauen (Abnahme von D2; mit Mats noch nicht getestet). Alle Kosten, Kräfte und Zeiten sind Startwerte; sie stehen als Zahlen oben in `tools.ts` und `stations.ts`, die Hinweise in `goal.ts` und `hud.ts`.
-- Echte Erzadern auf der Albhochfläche kommen mit der neuen Landschaft in `HOME_STRATA`.
+- Am Lehmlager liegt noch kein Zeichen, nur die Fahne führt hin; die Färbung des Bodens über den Lagern kommt eigens.
+- Gemessen ist das große Gebiet (16 Kacheln) auf schwachen Geräten noch nicht.
 - Auf der Probewiese haben Bäume, Felsen, Werkbank und Ofen keine Kollision, in der Welt schon.
 - In der VR-Brille und in Räumen mit anderen wird nicht gegraben.
 - Rechenzeit und Bedienung auf echten Handys und mit echtem Controller.

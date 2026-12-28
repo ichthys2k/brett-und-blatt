@@ -98,6 +98,15 @@ export function withTerrain(grund: Relief, source: TerrainSource = terrainSource
   };
 }
 
+/** So viel Boden (m) darf unter etwas Gewachsenem fehlen, bevor es verschwindet. */
+const HALT_M = 0.5;
+
+/** Ist der Boden bei `(x, z)` so weit abgetragen, dass eine Pflanze oder ein Fels dort in der Luft hinge? */
+export function bodenFehlt(relief: Pick<Relief, 'y' | 'abbau'>, x: number, z: number): boolean {
+  const { abbau } = relief;
+  return Boolean(abbau?.offen(Math.floor(x / TILE_M), Math.floor(z / TILE_M))) && abbau!.grund.y(x, z) - relief.y(x, z) > HALT_M;
+}
+
 /** Das unveränderliche Grundgelände auf dem Abbauraster; rechnet jede Kachel erst beim ersten Lesen. */
 export function groundField(relief: Pick<Relief, 'y'>): HeightField {
   const tiles = new Map<string, Int16Array>();
@@ -158,12 +167,6 @@ function vorland(ground: Cm, kalk: boolean): FirmBand[] {
     ...(kalk ? [{ material: 4 as const, bottom: Math.min(SCHIEFER_BIS, soil - LEHM_ALB - 1) }] : []),
     { material: 5, bottom: -5_000 },
   ];
-}
-
-/** Bohnerztasche unter dünnem Gras: rostroter Lehm, darunter Erz, darunter wieder das gewöhnliche Gestein. */
-export function orePocket(ground: Cm, below: readonly FirmBand[]): FirmBand[] {
-  const ore = ground - 260;
-  return [{ material: 1, bottom: ground - 10 }, { material: 2, bottom: ground - 60 }, { material: 6, bottom: ore }, ...below.filter((b) => b.bottom < ore)];
 }
 
 /** Warum hier nicht gegraben werden darf. */

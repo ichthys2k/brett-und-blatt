@@ -1,7 +1,7 @@
 import { COLLECTION_MAX_SECTIONS, addCollected, parseCollectionBook } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
 import { AUFBAUBUCH, AUFBAUBUCH_ABSCHNITTE, AUFBAUBUCH_WORLD, Fundsucher, aufbauBuch, aufbauZahl, fundMeldung, fundeAusTaten, fundplaetze, neueFunde } from '../src/aufbaubuch';
-import { DIG_START } from '../src/graben';
+import { DEPOSITS } from '../src/grabgebiete';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
@@ -50,6 +50,6 @@ describe('Sammelbuch des Aufbauspiels', () => {
   });
 
   it('beginnt am Hang nicht schon halb voll', () => {
-    expect(sucher.an(DIG_START.x, DIG_START.z).length).toBeLessThan(6);
+    expect(sucher.an(DEPOSITS.start.x, DEPOSITS.start.z).length).toBeLessThan(6);
   });
 });

@@ -1,6 +1,7 @@
 export * from './aim';
 export * from './carry';
 export * from './deeds';
+export * from './shared';
 export * from './work';
 export * from './hud';
 export * from './pointer';

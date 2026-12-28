@@ -14,7 +14,7 @@ export interface Goal {
 
 /** Wo man etwas herbekommt; `null` = nicht aus dem Boden oder Wald. */
 const HOW: Readonly<Record<string, string>> = {
-  wood: 'fälle einen Baum', limestone: 'grabe an den Felsen', clay: 'grabe an der Erzader', 'bog-iron': 'grabe an der Erzader',
+  wood: 'fälle einen Baum', limestone: 'grabe an den Felsen', clay: 'grabe nach Lehm', 'bog-iron': 'grabe nach Bohnerz',
 };
 
 function collect(prefix: string, name: string, needs: readonly Need[], bag: Bag, ready: string): Goal {

@@ -1,0 +1,171 @@
+import { SharedMine, mineMessage, type FromMine, type MineAccount, type ToMine } from '@brett-und-blatt/abbauberg';
+import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
+import { DigWork, spotAhead, type Deed } from '@brett-und-blatt/graben';
+import { createWorksite } from '@brett-und-blatt/werkort';
+import { MINE_STARTS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
+import { MINE_WORLD, SHARED_MINES, mineGround, sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MineLink, mineKey, type MineLinkState } from '../src/lib/mineLink';
+import { parseRoute } from '../src/lib/router';
+
+const place = digPlace(holeSpielWelt());
+
+/** Der Server, soweit ihn die Verbindung kennt: Berg, ein Konto und die offene Leitung. */
+class Server {
+  mine = SharedMine.fresh(sharedMine('kalkberg')!, MINE_WORLD, mineGround());
+  account: MineAccount | null = null;
+  keys = new Set<string>();
+  sockets: Socket[] = [];
+  /** Die nächste Antwort geht verloren, und die Leitung bricht ab. */
+  loseAnswer = false;
+  ground: number = MINE_WORLD.ground;
+  private now = 0;
+
+  receive(socket: Socket, m: ToMine): void {
+    const view = () => this.account && { serial: this.account.serial, seq: this.account.seq, total: this.account.total };
+    if (m.t === 'hallo') {
+      this.keys.add(m.key);
+      const berg = mineMessage('kalkberg', this.mine, view());
+      return socket.tell(berg.t === 'berg' ? { ...berg, stamp: { ...berg.stamp, ground: this.ground } } : berg);
+    }
+    const { t: _t, ...stroke } = m as Extract<ToMine, { t: 'stich' }>;
+    const result = this.mine.dig('k', this.account, stroke, (this.now += 10_000), () => 'serie');
+    if (typeof result !== 'string') this.account = result;
+    if (this.loseAnswer) {
+      this.loseAnswer = false;
+      return socket.drop();
+    }
+    socket.tell({ t: 'stich', seq: stroke.seq, account: view(), refused: typeof result === 'string' ? result : null } as FromMine);
+  }
+}
+let server: Server;
+
+class Socket {
+  static OPEN = 1;
+  readyState = 0;
+  onopen: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  constructor(readonly url: string) {
+    server.sockets.push(this);
+    setTimeout(() => {
+      this.readyState = 1;
+      this.onopen?.();
+    }, 10);
+  }
+  send(data: string): void {
+    setTimeout(() => this.readyState === 1 && server.receive(this, JSON.parse(data) as ToMine), 10);
+  }
+  tell(m: FromMine): void {
+    this.onmessage?.({ data: JSON.stringify(m) });
+  }
+  drop(): void {
+    this.readyState = 3;
+    this.onclose?.();
+  }
+  close(): void {
+    if (this.readyState < 3) this.drop();
+  }
+}
+
+const start = MINE_STARTS['kalkberg']!;
+const feet = { x: start.x, z: start.z };
+const dig = { dig: true, dump: null, aim: spotAhead(feet, start.yaw), feet };
+
+function connect() {
+  const work = new DigWork(createWorksite('ich'), place);
+  const states: MineLinkState[] = [];
+  const link = new MineLink('kalkberg', place.base, { onState: (s) => states.push(s), onNews: ({ account }) => account && work.credit(account) });
+  work.share(link.pit);
+  link.open(work.id);
+  return { work, link, states };
+}
+const inBag = (work: DigWork): number => work.bag.materials.reduce((n, [, units]) => n + units, 0);
+const dug = (): number => (server.account?.total ?? []).reduce((n, [, units]) => n + units, 0);
+async function run(work: DigWork, seconds: number, input: Parameters<DigWork['step']>[1] = dig): Promise<Deed[]> {
+  const deeds: Deed[] = [];
+  for (let t = 0; t < seconds; t += 0.05) {
+    deeds.push(...work.step(0.05, input));
+    await vi.advanceTimersByTimeAsync(50);
+  }
+  return deeds;
+}
+
+beforeEach(() => {
+  server = new Server();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('WebSocket', Socket);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+/** Der Schlüssel wird außerhalb der gestellten Uhr gerechnet. */
+const greeted = (states: MineLinkState[]) => vi.waitFor(async () => {
+  await vi.advanceTimersByTimeAsync(20);
+  expect(states.at(-1)).toBe('open');
+});
+
+describe('Verbindung zum Abbauberg', () => {
+  it('bringt jeden Stich genau einmal in den Beutel, auch wenn die Antwort verloren geht', async () => {
+    const { work, states } = connect();
+    await greeted(states);
+    await run(work, 2);
+    server.loseAnswer = true;
+    const before = dug();
+    await run(work, 1);
+    expect(states).toContain('lost');
+    await run(work, 4);
+    expect(states.at(-1)).toBe('open');
+    await run(work, 1, { ...dig, dig: false });
+    expect(dug()).toBeGreaterThan(before);
+    expect(inBag(work)).toBe(dug());
+    expect(server.keys).toEqual(new Set([await mineKey('ich', 'kalkberg')]));
+  });
+
+  it('verbindet nach dem Schließen nicht von selbst neu', async () => {
+    const { link, states } = connect();
+    await greeted(states);
+    link.close();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(server.sockets).toHaveLength(1);
+  });
+
+  it('gräbt nicht in einer anderen Landschaft als der Server', async () => {
+    server.ground += 1;
+    const { work, link, states } = connect();
+    await vi.waitFor(async () => {
+      await vi.advanceTimersByTimeAsync(20);
+      expect(states.at(-1)).toBe('outdated');
+    });
+    expect(link.mine.ready).toBe(false);
+    await run(work, 1);
+    expect(dug()).toBe(0);
+  });
+
+  it('gibt jedem Berg einen anderen Schlüssel, den der Server annimmt', async () => {
+    const keys = await Promise.all(SHARED_MINES.map((m) => mineKey('ich', m.id)));
+    expect(new Set(keys).size).toBe(4);
+    for (const key of keys) expect(key).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('Startpunkte an den Bergen', () => {
+  it('liegen am Fuß, und gleich davor lässt sich graben', () => {
+    const ground = mineGround();
+    expect(Object.keys(MINE_STARTS).sort()).toEqual(SHARED_MINES.map((m) => m.id).sort());
+    for (const { id } of SHARED_MINES) {
+      const { x, z, yaw } = MINE_STARTS[id]!;
+      const mine = SharedMine.fresh(sharedMine(id)!, MINE_WORLD, ground);
+      const at = spotAhead({ x, z }, yaw);
+      const result = mine.dig('k', null, { seq: 1, i: Math.round(at.x / 2), j: Math.round(at.z / 2), power: 40, room: UNITS_PER_WARE }, 10_000, () => 's');
+      expect(typeof result, id).toBe('object');
+    }
+  });
+
+  it('gehören zur Adresse', () => {
+    expect(parseRoute('#/welt/mutschelbach?abbauberg=kalkberg')).toMatchObject({ abbauberg: 'kalkberg' });
+    expect(parseRoute('#/welt/mutschelbach?abbauberg=../x')).not.toHaveProperty('abbauberg');
+  });
+});

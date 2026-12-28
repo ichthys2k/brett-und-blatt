@@ -57,9 +57,9 @@ const in_ = (abschnitt: AbschnittId, sachen: readonly Ohne[]): Sache[] => sachen
 
 export const AUFBAUBUCH: readonly Sache[] = [
   ...in_('boden', [
-    { id: 'erde', name: 'Erde', hinweis: 'Grab am Hang oben in den Boden', wissen: 'Liegt ganz oben. Lose Erde rutscht, bis die Böschung flach genug ist.', farbe: '#7b5a3a', tat: gegraben(1) },
+    { id: 'erde', name: 'Erde', hinweis: 'Grab einfach oben in die Wiese', wissen: 'Liegt ganz oben. Lose Erde rutscht, bis die Böschung flach genug ist.', farbe: '#7b5a3a', tat: gegraben(1) },
     { id: 'lehm', name: 'Lehm', hinweis: 'Grab tiefer als die Erde', wissen: 'Feucht lässt er sich formen. Gebrannt wird daraus ein Ziegel.', farbe: '#b0683f', tat: gegraben(2) },
-    { id: 'kalkstein', name: 'Kalkstein', hinweis: 'Grab bei den Felsbrocken am Hang', wissen: 'Aus Resten von Meerestieren entstanden: Hier war einmal Meer.', farbe: '#d3ccb6', tat: gegraben(4) },
+    { id: 'kalkstein', name: 'Kalkstein', hinweis: 'Grab bei den grauen Felsbrocken', wissen: 'Aus Resten von Meerestieren entstanden: Hier war einmal Meer.', farbe: '#d3ccb6', tat: gegraben(4) },
     { id: 'oelschiefer', name: 'Ölschiefer', hinweis: 'Sehr tief unter dem Lehm: Grab eine breite Grube', wissen: 'Dunkles Gestein in dünnen Blättern, in dem oft Versteinerungen liegen.', farbe: '#4f5257', tat: gegraben(5) },
     { id: 'bohnerz', name: 'Bohnerz', hinweis: 'Grab mit der Steinhacke bei den rostroten Brocken', wissen: 'Runde Körner wie Bohnen, in denen Eisen steckt. Auf der Alb wurde es früher gesammelt.', farbe: '#8e3f28', tat: gegraben(6) },
     { id: 'kiesel', name: 'Kleine Steine', hinweis: 'Such Steine am Boden, zum Beispiel bei den Sonnensteinen', wissen: 'Wasser und Frost brechen sie von größeren Felsen ab.', modell: /^stone_small/ },
@@ -69,8 +69,8 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'felsbogen', name: 'Felsbogen', hinweis: 'In der Wüste steht ein Tor aus Stein', wissen: 'Wind und Sand schleifen das weiche Gestein heraus, der Bogen bleibt.', ort: 'wueste/felsentor' },
   ]),
   ...in_('baeume', [
-    { id: 'buche', name: 'Buche', hinweis: 'Fäll oder pflanz eine Buche im Wäldchen am Hang', wissen: 'Glatte graue Rinde. Ihr Holz ist hart und heizt gut.', tat: (d) => (d.kind === 'felled' || d.kind === 'planted') && d.species === 1 },
-    { id: 'fichte', name: 'Fichte', hinweis: 'Fäll oder pflanz eine Fichte im Wäldchen am Hang', wissen: 'Wächst schnell und gerade, gut für Balken und Bretter.', tat: (d) => (d.kind === 'felled' || d.kind === 'planted') && d.species === 2 },
+    { id: 'buche', name: 'Buche', hinweis: 'Fäll oder pflanz eine Buche im Wäldchen', wissen: 'Glatte graue Rinde. Ihr Holz ist hart und heizt gut.', tat: (d) => (d.kind === 'felled' || d.kind === 'planted') && d.species === 1 },
+    { id: 'fichte', name: 'Fichte', hinweis: 'Fäll oder pflanz eine Fichte im Wäldchen', wissen: 'Wächst schnell und gerade, gut für Balken und Bretter.', tat: (d) => (d.kind === 'felled' || d.kind === 'planted') && d.species === 2 },
     { id: 'stadtbaum', name: 'Stadtbaum', hinweis: 'Steh unter einem Baum in der Stadt', wissen: 'Stadtbäume spenden Schatten und kühlen heiße Plätze.', modell: /^tree(-high.*)?$/ },
     { id: 'eiche', name: 'Eiche', hinweis: 'Such auf der Streuobstwiese oder an der Achalm', wissen: 'Kann über 500 Jahre alt werden.', modell: /^tree_oak/ },
     { id: 'obstbaum', name: 'Obstbaum', hinweis: 'Such einen Baum mit breiter Krone auf der Streuobstwiese', wissen: 'Auf Streuobstwiesen stehen viele Sorten durcheinander.', modell: /^tree_fat/ },
@@ -130,7 +130,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'tafelfels', name: 'Tafelfels', hinweis: 'In der Wüste', wissen: 'Oben flach: Eine harte Schicht schützt das Gestein darunter.', ort: 'wueste/tafelfels' },
   ]),
   ...in_('versuche', [
-    { id: 'graben', name: 'Das erste Loch', hinweis: 'Geh zum Hang und halte zum Graben gedrückt', wissen: 'Alles Gegrabene liegt jetzt in deinem Beutel.', tat: (d) => d.kind === 'dug' },
+    { id: 'graben', name: 'Das erste Loch', hinweis: 'Ziel auf den Boden und halte gedrückt', wissen: 'Alles Gegrabene liegt jetzt in deinem Beutel.', tat: (d) => d.kind === 'dug' },
     { id: 'rutschen', name: 'Es rutscht!', hinweis: 'Grab neben einem Loch weiter und schau zu', wissen: 'Wird eine Böschung zu steil, rutscht sie nach.', tat: (d) => d.kind === 'slid' },
     { id: 'erde-schuetten', name: 'Erdhaufen', hinweis: 'Schütte Erde auf einen Fleck', wissen: 'Lose Erde bildet einen flachen Kegel.', tat: geschuettet(1) },
     { id: 'lehm-schuetten', name: 'Lehmhaufen', hinweis: 'Schütte Lehm auf und vergleiche mit Erde', wissen: 'Lehm klebt besser zusammen und steht steiler als Erde.', tat: geschuettet(2) },
