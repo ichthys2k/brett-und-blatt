@@ -29,6 +29,10 @@ Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/ge
 
 Nummern von Stoffen werden nie neu vergeben. Quarzsand und Kupfererz fehlen mit Absicht, Fernwaren werden nicht abgebaut. Böschungen und Grabkraft sind Startwerte.
 
+## Wo die Geografie steht
+
+Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` (Einstieg `index.ts`, dort steht, was in welche Datei gehört): Berge, Flüsse, Wege, Gebiete, Orte, Bodenart und Wald, die Koordinaten der Reiseziele in den Landschaften und die Höhenfunktion (`hoehe.ts`). Sie ist rein, ohne three und DOM. Zeichnen, Bauen und Kollision bleiben in `src/`; die früheren Module dort reichen die Namen weiter. Jede geänderte Höhe erhöht `HEIGHT_VERSION` in `geo/hoehe.ts`: `test/hoehenfassung.test.ts` vergleicht die Höhen auf festen Rastern, auf ganze Zentimeter gerundet, mit der Prüfsumme der Fassung. Geprüft werden nur diese Punkte, nicht jede Stelle der Welt. Lage und Gebiet der Pflanzen- und Tierlandschaften (`biome/`, `auen.ts`), die Stadtviertel und die Stadt selbst stehen weiterhin in `src/`.
+
 ## Rutschen (B1, `src/site.ts`)
 
 `DigSite` hält ein Gebiet: `apply` führt Befehle aus und gibt die bewegten Mengen zurück, `slide` rechnet einen Takt, `settle` bis alles still liegt, `state` liefert den Stand samt Warteschlange.
@@ -43,4 +47,4 @@ Nummern von Stoffen werden nie neu vergeben. Quarzsand und Kupfererz fehlen mit 
 ## Noch offen
 
 - Gestein der Heimat und Adern (D3).
-- Mutschelbach vergibt noch keine Fassung seiner Höhenfunktion. Sie kommt mit A5 bzw. C1, zusammen mit einem Test, der bei geänderten Höhen eine neue Fassung verlangt.
+- Mutschelbach vergibt die Fassung `HEIGHT_VERSION`, sie ist noch nirgends an die Gebiete angeschlossen (A5).
