@@ -31,7 +31,7 @@ export const TOR_ZELLEN = 5;
 /** Höhe der Stadtmauer in Metern. */
 export const MAUER_H = 4.8;
 /** Halbe Breite der Hauptstraßen in Zellen (3 Zellen breit). */
-const STRASSE = 1;
+export const STRASSE = 1;
 /** Halbe Seite des Marktplatzes in Zellen. */
 export const MARKT_HALB = 4;
 export { LANDSTRASSE } from './geografie';
