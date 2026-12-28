@@ -1,5 +1,5 @@
 /* Die Schlittenphysik in Bahnkoordinaten, in festen Schritten: gleiche Eingaben ergeben überall die gleiche Fahrt. */
-import { BREITE, flaeche, punktBei, type Bahn } from './bahn';
+import { BREITE, flaeche, punktBei, weltOrt, type Bahn } from './bahn';
 
 export const TAKT = 1 / 60;
 const G = 9.81;
@@ -53,6 +53,12 @@ export const startSchlitten = (bahn: Bahn, d = 0): Schlitten => ({
   weitesterFlug: 0,
   stoesse: 0,
 });
+
+/** Wer zu Fuß am Starttor steht, bekommt dort die Rennwahl. */
+export function amBahnstart(bahn: Bahn, x: number, z: number): boolean {
+  const [sx, sz] = weltOrt(bahn, START_S + 3, 0);
+  return Math.hypot(x - sx, z - sz) < 12;
+}
 
 export const zielS = (bahn: Bahn): number => bahn.laenge - ZIEL_VOR_ENDE;
 
