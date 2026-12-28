@@ -32,3 +32,5 @@ export type { LoadResult, SavedFactory } from './save';
 export { readTimetable, wagonAt } from './timetable';
 export type { Timetable, TimetableEntry, WagonPosition } from './timetable';
 export { warePosition } from './view';
+export { HANG_SITE, TAL_SITE, TERRAIN_PLANT } from './terrainSites';
+export type { TerrainSite } from './terrainSites';

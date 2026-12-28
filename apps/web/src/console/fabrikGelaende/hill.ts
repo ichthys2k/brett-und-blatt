@@ -2,35 +2,40 @@
  * Die Fabrik im Gelände (#2577, Etappe D4, erster Teil): ein Werkort des Rechenkerns auf einem Stück echter Mutschelbacher Höhen.
  * Ebnet beim Bauen den Boden, hält beides gleich (Gelände in Punkten zu 2 m, Baufelder zu 1 m) und gräbt ab, was Steinbrüche
  * fördern. Rutschen lässt sie nichts: Neben Gebautem bliebe es ohnehin aus (Schutzstreifen), und freies Graben gibt es hier noch nicht.
- * Rein, ohne three und DOM. Gespeichert wird nichts.
+ * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
 import {
-  BUILDING, BUILDINGS, MAX_RISE, MAX_UNEVEN, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, depositTrouble, heightsFrom,
-  laneDir, levelOf, neighbour, putDeposit, siteOf, type BuildingNode, type Factory, type Plot, type Site,
+  BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, depositTrouble, heightsFrom,
+  laneDir, levelOf, neighbour, putDeposit, siteOf, type BuildingNode, type Factory, type Plot, type Site, type TerrainSite,
 } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain } from '@brett-und-blatt/fabrik/testing';
-import { CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, freezeGround, inRegion, toWares, type Cm, type HeightField, type LiveField, type MaterialId, type Region, type Strata } from '@brett-und-blatt/gelaende';
+import { CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, freezeGround, inRegion, regionIndex, toWares, type Cm, type FrozenGround, type HeightField, type LiveField, type MaterialId, type Region, type SiteState, type Strata } from '@brett-und-blatt/gelaende';
 import { Ort } from '../echazwerk/ort';
 import type { Bau } from '../echazwerk/protokoll';
 import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from '../echazwerk/zug';
 
+/** Gebiet eines Platzes; `owner` setzt beim Sichern der Werkort. */
+function regionOf({ region, tx, tz, tw, th }: TerrainSite): Region {
+  return { id: region, layer: 'group', owner: 'probe', tx, tz, tw, th };
+}
+
 /** Kalkhang auf der Alb, 2 × 2 Kacheln, ohne Wege und Häuser: 76 bis 99 m hoch, höchstens 41 cm Höhe je 2 m. Der frühere Hang ist in der neuen Landschaft Hochfläche. */
-export const REGION: Region = { id: 'fabrik-gelaende', layer: 'group', owner: 'probe', tx: 11, tz: 15, tw: 2, th: 2 };
+export const REGION: Region = regionOf(HANG_SITE);
 /** Erster Geländepunkt der Baufläche. Die äußersten Punkte des Gebiets sind fest, darum bleibt ringsum ein Streifen frei. */
 export const ORIGIN = { i: REGION.tx * TILE_CELLS + 2, j: REGION.tz * TILE_CELLS + 2 } as const;
-export const SIDE = 120;
+export const SIDE = HANG_SITE.side;
 /** Ecke der Baufläche in Metern der Welt. */
 export const CORNER = { x: ORIGIN.i * CELL_M, z: ORIGIN.j * CELL_M } as const;
 
 export const SPEC: BauSpec = {
-  ...WORK_SITES[0]!, key: 'fabrik-gelaende', name: 'Fabrik im Gelände', width: SIDE, height: SIDE, blocked: [], charged: false, maxMachines: 400,
+  ...WORK_SITES[0]!, id: HANG_SITE.id, key: 'fabrik-gelaende', name: 'Fabrik im Gelände', width: SIDE, height: SIDE, blocked: [], charged: false, maxMachines: 400,
   mined: [WARE.limestone], gesperrt: [BUILDING['hill-pasture']],
 };
 
 /** Der kleine zweite Bauplatz weiter unten am Hang, eine Kachel (64 m) groß. Linien verbinden ihn mit dem Hang. */
-export const TAL_REGION: Region = { id: 'fabrik-gelaende-tal', layer: 'group', owner: 'probe', tx: 11, tz: 13, tw: 1, th: 1 };
-export const TAL_SPEC: BauSpec = { ...SPEC, id: 90, key: 'fabrik-gelaende-tal', name: 'Talplatz', width: 56, height: 56, maxMachines: 100 };
+export const TAL_REGION: Region = regionOf(TAL_SITE);
+export const TAL_SPEC: BauSpec = { ...SPEC, id: TAL_SITE.id, key: 'fabrik-gelaende-tal', name: 'Talplatz', width: TAL_SITE.side, height: TAL_SITE.side, maxMachines: 100 };
 
 /** Ein Bauplatz: ein Werkort des Kerns auf seinem Stück Gelände. */
 export interface Area {
@@ -55,7 +60,7 @@ export const TAL: Area = {
 
 /** Das Vorkommen in Punkten der Baufläche: Hier liegt der Kalk schon frei. */
 const PIT = { a: 20, b: 11, w: 11, h: 9 } as const;
-const PIT_ID = 1;
+export const PIT_ID = 1;
 const LIMESTONE: MaterialId = 4;
 const SOIL: MaterialId = 1;
 /** Oberboden und Lehm über dem Kalk. */
@@ -75,6 +80,14 @@ export interface Ground {
   strata: Strata;
 }
 
+/** Was vom Boden eines Platzes in den Spielstand geht: die festgeschriebenen Höhen und alles, was davon abweicht. */
+export interface PitState {
+  ground: FrozenGround;
+  columns: SiteState['columns'];
+  /** Nur beim Wiederherstellen: so viele Waren sind davon schon abgegraben, falls die Fabrik inzwischen weiter gefördert hat. */
+  mined?: number;
+}
+
 /** Was mit dem Boden geschähe: neue Höhe je Punkt. */
 interface Grade {
   level: Cm;
@@ -86,6 +99,8 @@ export type Trouble = 'blocked' | 'starved' | 'missing' | 'empty';
 export class Hill {
   ort: Ort;
   readonly dig: DigSite;
+  /** Die beim Erschließen festgeschriebenen Höhen. */
+  private readonly frozen: FrozenGround;
   /** Höhen des Gebiets und ringsum das Grundgelände. */
   readonly field: LiveField;
   /** Steigt mit jeder Änderung am Boden der Baufläche. */
@@ -101,11 +116,15 @@ export class Hill {
   /** Punkte je Zeile der Baufläche. */
   private readonly wide: number;
 
-  /** Mit `factory` kommt der Platz als weiterer Werkort dazu; dann rechnet eine Fabrik beide. */
-  constructor(ground: Ground, readonly area: Area = HANG, factory?: Factory) {
+  /**
+   * Mit `factory` kommt der Platz als weiterer Werkort dazu; dann rechnet eine Fabrik beide. Mit `saved` wird er aus einem
+   * Spielstand wiederhergestellt: Dann steht er schon in `factory`, samt Vorkommen und Höhen.
+   */
+  constructor(ground: Ground, readonly area: Area = HANG, factory?: Factory, saved?: PitState) {
     const { region } = area;
     this.wide = area.side / CELL_M + 1;
-    this.dig = new DigSite(region, freezeGround(region, (x, z) => ground.base.cm(x / CELL_M, z / CELL_M) / 100), ground.strata);
+    this.frozen = saved?.ground ?? freezeGround(region, (x, z) => ground.base.cm(x / CELL_M, z / CELL_M) / 100);
+    this.dig = new DigSite(region, this.frozen, ground.strata, saved && { columns: saved.columns, sliding: [] });
     const { dig } = this;
     this.field = {
       cm: (i, j) => (inRegion(region, i, j) ? dig.cm(i, j) : ground.base.cm(i, j)),
@@ -113,7 +132,14 @@ export class Hill {
       revision: (tx, tz) => dig.revision(tx, tz),
       covers: (tx, tz) => tx >= region.tx && tx < region.tx + region.tw && tz >= region.tz && tz < region.tz + region.th,
     };
-    if (area.pit) this.openPit();
+    if (area.pit) this.planPit(saved === undefined);
+    if (saved) {
+      this.ort = new Ort(factory!);
+      this.ort.wechsle(area.spec.id);
+      // Gesichert wird erst nach `digPit`, also ist alles Geförderte abgegraben.
+      this.dug = (saved.mined ?? this.site.deposits.get(PIT_ID)?.mined ?? 0) * UNITS_PER_WARE;
+      return;
+    }
     const site = createSite(area.spec);
     site.heights = this.readHeights();
     if (factory) factory.sites = createFactory([...factory.sites, site]).sites;
@@ -364,14 +390,14 @@ export class Hill {
 
   // ---------------------------------------------------------------- Steinbruch
 
-  /** Legt den Kalk frei und merkt sich je Punkt, wie tief dort gegraben wird. */
-  private openPit(): void {
+  /** Merkt sich je Punkt, wie tief dort gegraben wird, aus den festgeschriebenen Höhen. Mit `strip` wird der Kalk freigelegt. */
+  private planPit(strip: boolean): void {
     const points: number[] = [];
     for (let b = 0; b < PIT.h; b++) for (let a = 0; a < PIT.w; a++) {
       const p = this.pointOf(PIT.a + a, PIT.b + b);
       const inside = Math.min(a, b, PIT.w - 1 - a, PIT.h - 1 - b);
-      const ground = this.cm(PIT.a + a, PIT.b + b);
-      this.setPoint(p, ground - COVER);
+      const ground = this.frozen.cm[regionIndex(this.area.region, this.area.origin.i + PIT.a + a, this.area.origin.j + PIT.b + b)]!;
+      if (strip) this.setPoint(p, ground - COVER);
       this.floor.set(p, ground - Math.min(PIT_DEPTH, COVER + PIT_RIM + inside * BENCH));
       points.push(p);
     }
@@ -430,6 +456,12 @@ export class Hill {
       touched.add(best);
     }
     this.copyHeights(touched);
+  }
+
+  /** Der Boden für den Spielstand. Gräbt vorher ab, was gefördert ist. */
+  pitState(): PitState {
+    this.digPit();
+    return { ground: this.frozen, columns: this.dig.state().columns };
   }
 
   // ---------------------------------------------------------------- Laufen

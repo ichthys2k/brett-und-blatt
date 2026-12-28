@@ -1,7 +1,7 @@
 /*
  * Beide Bauplätze zusammen (#2577, Etappe T3): eine Fabrik mit zwei Werkorten, „Zurück“ über beide und die Linien zwischen
  * ihren Lagern. Die Regeln der Linien stehen im Kern (`lines.ts`, `traffic.ts`); hier stehen nur Bedienung und Fahrzeit.
- * Rein, ohne three und DOM. Gespeichert wird nichts.
+ * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
 import {
   BUILDING, BUILDINGS, RECIPES, VEHICLE_LOADS, WARES, applyFactoryCommand, createFactory, defaultRecipe, lineSpec, lineState,
@@ -57,8 +57,9 @@ export class Works {
   private readonly done: number[] = [];
   private readonly undone: number[] = [];
 
-  constructor(hang: Hill, ground: Ground) {
-    this.hills = [hang, new Hill(ground, TAL, hang.ort.factory)];
+  /** `tal`: der wiederhergestellte Talplatz aus derselben Fabrik; sonst wird er auf `tal` als Grund neu angelegt. */
+  constructor(hang: Hill, tal: Ground | Hill) {
+    this.hills = [hang, tal instanceof Hill ? tal : new Hill(tal, TAL, hang.ort.factory)];
   }
 
   get factory(): Factory {
