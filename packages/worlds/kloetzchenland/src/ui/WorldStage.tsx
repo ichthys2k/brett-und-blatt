@@ -5379,6 +5379,14 @@ export function KloetzchenWorldView({
     });
     if (!ok) return;
     karte.reset();
+    // Automatischer Abgleich (`worldSync.ts` der Web-App): Die zurückgesetzte Welt überschreibt den bisherigen Welt-Platz nicht.
+    if (!code) {
+      try {
+        window.localStorage.setItem(`${variant.storageKey}:zurueckgesetzt`, '1');
+      } catch {
+        /* ohne Speicher nichts zu merken */
+      }
+    }
     const fresh = {
       // Eine Welt behält beim Zurücksetzen ihre Version; mit Schalter wird sie zur Landschaft bzw. zur tiefen Welt, nie wieder flacher.
       ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, Math.max(freshGen, genOfDoc(docRef.current)) as VoxelGeneratorVersion),

@@ -3,9 +3,9 @@ import { buildChain } from '@brett-und-blatt/fabrik/testing';
 import { DigSite, HEIGHT_MIN, MATERIAL_VERSION, TILE_CELLS, freezeForest, freezeGround, regionIndex, type Column, type Region } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY_BAG, EMPTY_GEAR, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeSaplings, changeWare, changedEntries, createWorksite, loadWorksite,
+  EMPTY_BAG, EMPTY_GEAR, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeSaplings, changeWare, changedEntries, createWorksite, creditDug, loadWorksite,
   openGrove, openPit, putDug, saveWorksite, setTool,
-  type Pit, type SavedWorksite, type Worksite, type Station,
+  type Pit, type SavedWorksite, type Tally, type Worksite, type Station,
 } from '../src';
 import FIRST from './fassung-1.json';
 
@@ -131,7 +131,7 @@ describe('Speichern und Laden', () => {
     const read = loadWorksite(FIRST, { ground: 2, strata: 1 });
     if (!read.ok) throw new Error(read.reason);
     const { pits: [pit], ...rest } = read.worksite;
-    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, groves: [], stations: [], plants: [] });
+    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], stations: [], plants: [] });
     expect([...pit!.columns]).toEqual([[70, { firm: 1650, loose: [[2, 20]] }]]);
     expect(new Set(pit!.ground.cm)).toEqual(new Set([1700]));
   });
@@ -223,5 +223,35 @@ describe('Übernahme', () => {
     expect(adopt({ ...legacy, kopf: '{' })).toEqual({ ok: false, reason: 'broken' });
     const r = adopt(legacy);
     expect(r.ok && r.worksite.plants[0]).toMatchObject({ computedUntil: null, origin: { level: null } });
+  });
+});
+
+describe('Gutschrift aus Abbaubergen', () => {
+  const account = (total: Tally, serial = 'a', mine = 'berg') => ({ mine, serial, total });
+
+  it('bucht nur den Unterschied, Überholtes nie', () => {
+    const one = creditDug(createWorksite('w'), account([[1, 30]]));
+    const two = creditDug(one, account([[1, 50], [4, 7]]));
+    expect(two.bag.materials).toEqual([[1, 50], [4, 7]]);
+    expect(creditDug(two, account([[1, 50], [4, 7]]))).toBe(two);
+    expect(creditDug(two, account([[1, 30]]))).toBe(two);
+    expect(creditDug(two, account([[1, 5]], 'b')).bag.materials).toEqual([[1, 55], [4, 7]]);
+    expect(creditDug(two, account([[1, 5]], 'a', 'anderer')).credits).toHaveLength(2);
+  });
+
+  it('wird zusammen mit dem Beutel gesichert; alte Stände haben keine', () => {
+    const worksite = creditDug(createWorksite('w'), account([[4, 9]]));
+    const saved = saveWorksite(worksite);
+    expect(load(saved)).toEqual({ ok: true, worksite });
+    expect(load({ ...saved, gutschrift: '[{"mine":"berg"}]' })).toEqual({ ok: false, reason: 'broken' });
+    expect(load({ ...saved, gutschrift: '[{"mine":"berg","serial":"a","taken":[[99,1]]}]' })).toEqual({ ok: false, reason: 'newer' });
+    // Eine echte Fassung 2 kennt auch noch keine Werkplätze.
+    const { werkplaetze: _, ...plain } = saveWorksite(createWorksite('w'));
+    expect(load(edited(plain, 'kopf', (h) => Object.assign(h, { format: 2, entries: h.entries - 1 })))).toEqual({ ok: true, worksite: createWorksite('w') });
+    const old = {
+      beutel: '{"materials":[[1,40]],"wares":[]}',
+      kopf: '{"format":1,"id":"alt","revision":3,"tick":9,"nextSeq":2,"entries":2,"pits":[],"plants":[]}',
+    };
+    expect(load(old)).toEqual({ ok: true, worksite: { ...createWorksite('alt'), revision: 3, tick: 9, nextSeq: 2, bag: { materials: [[1, 40]], wares: [] } } });
   });
 });

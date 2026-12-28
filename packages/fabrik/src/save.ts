@@ -37,7 +37,7 @@ interface SiteHead extends Pick<SiteImage, 'tick' | 'nextBuilding' | 'nextRoute'
 }
 /** `x` und `y` im Stück, Ebene 1 = Brücke; `length` Felder in Laufrichtung. */
 type BeltRun = [x: number, y: number, layer: number, value: number, length: number];
-type SavedBuilding = [id: number, type: number, x: number, y: number, recipe: number, filter: number, fold?: Fold];
+type SavedBuilding = [id: number, type: number, x: number, y: number, recipe: number, filter: number, extra?: Fold | number];
 interface BuildChunk { belts: BeltRun[]; buildings: SavedBuilding[] }
 /** Höhen Zeile für Zeile, jede als Unterschied zum Feld davor; ist das Stück eben, nur eine Zahl. */
 type HeightChunk = number | number[];
@@ -72,10 +72,10 @@ export function saveFactory(factory: Factory): SavedFactory {
       buildAt(start.key).belts.push([start.x, start.y, lane & 1, value, length]);
     }
     const home = new Map<number, string>();
-    for (const [id, type, at, recipe, filter, fold] of image.buildings) {
+    for (const [id, type, at, recipe, filter, extra] of image.buildings) {
       const { key, x, y } = locate(at);
       home.set(id, key);
-      buildAt(key).buildings.push(fold ? [id, type, x, y, recipe, filter, fold] : [id, type, x, y, recipe, filter]);
+      buildAt(key).buildings.push(extra === undefined ? [id, type, x, y, recipe, filter] : [id, type, x, y, recipe, filter, extra]);
     }
     for (const [first, ...rest] of image.strands) {
       const { key, x, y } = locate(first! >> 1);
@@ -202,9 +202,9 @@ function readBuild(spec: SiteSpec, saved: SavedFactory): { belts: [number, numbe
         if (cell >= 0) cell = neighbour(cell, laneDir(value), spec.width, spec.height);
       }
     }
-    for (const [id, type, dx, dy, recipe, filter, fold] of chunk.buildings) {
+    for (const [id, type, dx, dy, recipe, filter, extra] of chunk.buildings) {
       const at = cellAt(x + dx, y + dy);
-      buildings.push(fold ? [id, type, at, recipe, filter, fold] : [id, type, at, recipe, filter]);
+      buildings.push(extra === undefined ? [id, type, at, recipe, filter] : [id, type, at, recipe, filter, extra]);
     }
   }
   return { belts: belts.sort(([a], [b]) => a - b), buildings: buildings.sort(([a], [b]) => a - b) };

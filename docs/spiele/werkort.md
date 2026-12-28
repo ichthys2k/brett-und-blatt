@@ -6,6 +6,7 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 |---|---|
 | `packages/werkort/src/worksite.ts` | Aufbau: `Worksite` mit `pits`, `plants`, `bag` |
 | `packages/werkort/src/bag.ts` | Beutel |
+| `packages/werkort/src/credit.ts` | Gutschrift aus gemeinsamen Abbaubergen |
 | `packages/werkort/src/save.ts` | Speicherformat |
 | `packages/werkort/src/adopt.ts` | Übernahme einer alten Fabrik, reine Logik |
 | `apps/web/src/lib/worksiteStore.ts` | Ablage in IndexedDB `brett-und-blatt-werkort` |
@@ -18,9 +19,10 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 - **Nie überschreiben, was man nicht kennt:** Gesichert wird nur, wenn der gespeicherte Kopf noch der zuletzt gelesene ist. Ein zweites Fenster bekommt `foreign`, neuere und beschädigte Stände bleiben liegen. Wer den Werkort spielt, sollte ihn zusätzlich mit einer Fenstersperre halten wie das Echazwerk (`alleinAmStand`), sonst merkt das zweite Fenster es erst beim Sichern.
 - **Beutel:** Stoffe zählen in Einheiten (25 = 1 Ware), Waren nach der Nummer im Fabrikkatalog. Wie viel hineinpasst, regelt D1.
 - **Gruben:** Je Geländekachel ein Eintrag für den festgeschriebenen Boden und einer für veränderte Säulen, dazu die Warteschlange des Rutschens. Der Stempel bleibt der vom Erschließen; wer weitergräbt, erhöht nur `revision`. Gemeinsame Abbauberge gehören nicht in den Werkort.
+- **Gutschrift:** `credits` merkt je Abbauberg, wie viel vom Konto am Server schon im Beutel liegt ([Regeln](abbauberge.md)). Gebucht wird nur mit `creditDug`.
 - **Fabrik:** Die Einträge aus `saveFactory` liegen unverändert unter `fabrik:<kennung>:`. `heimat` ist die Fabrik der Kapitel, daneben stehen übernommene mit eigenem Bestand. Format und Fassungen gehören dem Rechenkern, gelesen wird nur über `loadFactory`. Der Rechenkern darf darin eine Abschrift der Höhen ablegen; maßgeblich bleibt immer das Gelände aus `gebiet:`. `anchors` sagt, wo die Ecke einer Baufläche liegt; ohne Eintrag hat der Ort noch keinen Platz.
 - **Werkzeug und Wald (Fassung 2):** `werkzeug` hält die Stufen und Setzlinge. Je Waldgebiet gibt es `wald:<kennung>:kopf`, `:baeume` (der Wald beim Erschließen) und `:stand` (was davon abweicht).
-- **Werkbank und Ofen (Fassung 4):** `werkplaetze` hält je Stelle Art, Feld, Drehung und beim Ofen Füllung und Beginn der laufenden Schmelze. Eine Stelle belegt die vier Ecken ihres Rasterfelds (`cornersOf`), dort ändert niemand den Boden. Fassung 3 ist für die Gutschriften aus den Abbaubergen vorgesehen.
+- **Werkbank und Ofen (Fassung 4):** `werkplaetze` hält je Stelle Art, Feld, Drehung und beim Ofen Füllung und Beginn der laufenden Schmelze. Eine Stelle belegt die vier Ecken ihres Rasterfelds (`cornersOf`), dort ändert niemand den Boden.
 - **Format:** Änderungen erhöhen `WORKSITE_FORMAT`, ältere Stände bleiben lesbar. Fassung 1 kennt kein Werkzeug und keinen Wald und wird ohne beides gelesen, bis Fassung 3 gibt es weder Werkbank noch Ofen.
 
 ## Alte Echazwerk-Stände

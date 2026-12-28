@@ -19,6 +19,8 @@ describe('Zurückspulen: Prüfung', () => {
     expect(rewindTarget('baustelle', 'andere')).toBeNull();
     expect(rewindTarget('gruppe', 'ab'.repeat(16))).toBe('ab'.repeat(16));
     expect(rewindTarget('gruppe', 'ab')).toBeNull();
+    expect(rewindTarget('abbauberg', 'kalkberg')).toBe('kalkberg');
+    expect(rewindTarget('abbauberg', 'achalm')).toBeNull();
   });
 
   it('verlangt eine Zeit mit Zeitzone innerhalb der letzten 30 Tage', () => {

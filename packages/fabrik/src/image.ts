@@ -4,7 +4,7 @@
  * und werden gekappt, sobald sie nichts mehr bewirken. Gleiche Zustände ergeben so gleiche Zahlen.
  */
 import { BUILDINGS, WARES } from './catalog';
-import { captureState, createBuilding, describe, fits, register, validSetup, validStep } from './commands';
+import { captureState, createBuilding, describe, fits, register, validSetup, validStep, validHerd } from './commands';
 import { depositRows, putDeposit } from './deposits';
 import type { DepositRow } from './deposits';
 import type { Fold } from './fold';
@@ -19,8 +19,8 @@ import { linkStops } from './stops';
 import { openRoute, receive } from './traffic';
 import type { RouteSpec, SiteSpec, TrainMessage } from './types';
 
-/** `[Kennung, Art, Feld, Rezept, Ware]`, -1 = ohne. Beim gefalteten Haus folgt sein Innenleben. */
-export type BuildingRow = [id: number, type: number, at: number, recipe: number, filter: number, fold?: Fold];
+/** `[Kennung, Art, Feld, Rezept, Ware]`, -1 = ohne. Beim gefalteten Haus folgt sein Innenleben, bei Farmen die Zahl der Tiere oder Felder. */
+export type BuildingRow = [id: number, type: number, at: number, recipe: number, filter: number, extra?: Fold | number];
 /** `[erstes Feld, Takte seit dem letzten Austritt, Ware, Alter, Ware, Alter, …]`, vorn beginnend. */
 export type StrandRow = number[];
 export type MachineRow = [
@@ -86,8 +86,9 @@ export function siteImage(site: Site, belts = beltRows(site)): SiteImage {
     ...(site.heights ? { heights: site.heights } : {}),
     ...(site.deposits.size > 0 ? { deposits: depositRows(site) } : {}),
     buildings: buildings.map((b) => {
-      const { id, type, at, recipe, filter, fold } = describe(b);
-      return fold ? [id, type, at, recipe, filter, fold] : [id, type, at, recipe, filter];
+      const { id, type, at, recipe, filter, fold, herd } = describe(b);
+      const extra = fold ?? herd;
+      return extra === undefined ? [id, type, at, recipe, filter] : [id, type, at, recipe, filter, extra];
     }),
     strands: [...site.strands.values()].sort((a, b) => a.first - b.first).map((s) => strandRow(site, s))
       .filter((row) => row.length > 2 || row[1]! >= 0),
@@ -165,7 +166,10 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
     site.belts++;
     cells.add(cell);
   }
-  for (const [id, type, at, recipe, filter, fold] of image.buildings) {
+  for (const [id, type, at, recipe, filter, extra] of image.buildings) {
+    const fold = typeof extra === 'object' ? extra : undefined;
+    const herd = typeof extra === 'number' ? extra : 0;
+    if (!validHerd(recipe, herd)) return null;
     const kind = BUILDINGS[type];
     const area = kind && isCount(at) ? footprint(site, at, kind) : null;
     if (!kind || !isCount(id) || id < 1 || site.buildings.has(id) || !area) return null;
@@ -175,7 +179,7 @@ function buildSite(spec: SiteSpec, image: SiteImage): Site | null {
       site.owner[cell] = id;
       built.add(cell);
     }
-    register(site, createBuilding(site, { id, type, at, recipe, filter, ...(fold ? { fold } : {}) }), 1);
+    register(site, createBuilding(site, { id, type, at, recipe, filter, ...(herd ? { herd } : {}), ...(fold ? { fold } : {}) }), 1);
   }
   site.nextBuilding = Math.max(site.nextBuilding, image.nextBuilding);
   for (const cell of built) cells.add(cell);

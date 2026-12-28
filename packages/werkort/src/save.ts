@@ -9,12 +9,13 @@ import {
   type Column, type ForestState, type FrozenForest, type FrozenGround, type LayerStamp, type Region, type WorldVersions,
 } from '@brett-und-blatt/gelaende';
 import { checkBag, type Bag } from './bag';
+import { checkCredits, type Credit } from './credit';
 import { EMPTY_GEAR, validGear, type Gear } from './gear';
 import { readStations, stationRows } from './stations';
 import { PART_ID, type Grove, type Pit, type Plant, type Worksite } from './worksite';
 
-/** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. 2 = Werkzeuge und Wald, 4 = Werkbank und Ofen (3 ist
- * für die Gutschriften der Abbauberge vergeben). */
+/** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. 2 = Werkzeuge und Wald, 3 = Gutschriften aus Abbaubergen,
+ * 4 = Werkbank und Ofen. */
 export const WORKSITE_FORMAT = 4;
 
 export type SavedWorksite = Record<string, string>;
@@ -35,6 +36,8 @@ type ColumnRow = number[];
 
 const HEAD = 'kopf';
 const BAG = 'beutel';
+/** Gutschriften der gemeinsamen Abbauberge, seit Fassung 3; fehlt, solange es keine gibt. */
+const CREDITS = 'gutschrift';
 const GEAR = 'werkzeug';
 const STATIONS = 'werkplaetze';
 const plantKey = (id: string): string => `fabrik:${id}:`;
@@ -80,22 +83,28 @@ function groundEntries({ region, ground }: Pit): SavedWorksite {
   return texts;
 }
 
-export function saveWorksite(worksite: Worksite): SavedWorksite {
-  const { id, revision, tick, nextSeq, bag, gear, pits, groves, stations, plants } = worksite;
-  const saved: SavedWorksite = { [BAG]: JSON.stringify(bag), [GEAR]: JSON.stringify(gear), [STATIONS]: JSON.stringify(stationRows(stations)) };
-  for (const pit of pits) {
-    const { region, stamp, sliding } = pit;
-    saved[pitKey(region.id, 'kopf')] = JSON.stringify({ region, stamp, sliding } satisfies PitHead);
-    Object.assign(saved, groundEntries(pit));
-    const tiles = new Map<string, ColumnRow[]>();
-    for (const [index, { firm, loose }] of pit.columns) {
-      const at = tileOf(region, index);
-      let rows = tiles.get(at.key);
-      if (!rows) tiles.set(at.key, (rows = []));
-      rows.push([at.index, firm, ...loose.flat()]);
-    }
-    for (const [key, rows] of tiles) saved[pitKey(region.id, `saeulen:${key}`)] = JSON.stringify(rows);
+/** Die Einträge eines Gebiets; auch die gemeinsamen Abbauberge werden so abgelegt. */
+export function pitEntries(pit: Pit): SavedWorksite {
+  const saved: SavedWorksite = {};
+  const { region, stamp, sliding } = pit;
+  saved[pitKey(region.id, 'kopf')] = JSON.stringify({ region, stamp, sliding } satisfies PitHead);
+  Object.assign(saved, groundEntries(pit));
+  const tiles = new Map<string, ColumnRow[]>();
+  for (const [index, { firm, loose }] of pit.columns) {
+    const at = tileOf(region, index);
+    let rows = tiles.get(at.key);
+    if (!rows) tiles.set(at.key, (rows = []));
+    rows.push([at.index, firm, ...loose.flat()]);
   }
+  for (const [key, rows] of tiles) saved[pitKey(region.id, `saeulen:${key}`)] = JSON.stringify(rows);
+  return saved;
+}
+
+export function saveWorksite(worksite: Worksite): SavedWorksite {
+  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, stations, plants } = worksite;
+  const saved: SavedWorksite = { [BAG]: JSON.stringify(bag), [GEAR]: JSON.stringify(gear), [STATIONS]: JSON.stringify(stationRows(stations)) };
+  if (credits.length) saved[CREDITS] = JSON.stringify(credits);
+  for (const pit of pits) Object.assign(saved, pitEntries(pit));
   for (const { region, natural, state, openedAt, tick: grown } of groves) {
     saved[groveKey(region.id, 'kopf')] = JSON.stringify({ region, openedAt, tick: grown } satisfies GroveHead);
     // Je Platz eine Ziffer, Zeile für Zeile.
@@ -142,17 +151,13 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     // Auch was der Kopf nicht nennt, wäre verloren.
     const groveIds = head.groves ?? [];
     const known = [...head.pits.map((id) => pitKey(id, '')), ...groveIds.map((id) => groveKey(id, '')), ...head.plants.map(({ id }) => plantKey(id))];
-    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
+    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
     const pits: Pit[] = [];
     for (const id of head.pits) {
-      const pit = JSON.parse(saved[pitKey(id, 'kopf')]!) as PitHead;
-      const state = stampState(pit.stamp, world);
-      if (state === 'newer') return NEWER;
-      const { region } = pit;
-      if (state === 'invalid' || !PART_ID.test(id) || region.id !== id || region.layer !== 'group' || region.owner !== head.id) return BROKEN;
-      if (checkRegion(pits.map((p) => p.region), region) !== null) return BROKEN;
-      const read = readPit(pit, saved);
-      if (!read) return BROKEN;
+      const read = loadPit(saved, id, world);
+      if (typeof read === 'string') return read === 'newer' ? NEWER : BROKEN;
+      const { region } = read;
+      if (region.layer !== 'group' || region.owner !== head.id || checkRegion(pits.map((p) => p.region), region) !== null) return BROKEN;
       pits.push(read);
     }
     const groves: Grove[] = [];
@@ -170,10 +175,22 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     if (!plants.every((plant) => plant !== null) || new Set(plants.map((plant) => plant.id)).size !== plants.length) return BROKEN;
     const state = checkBag(bag);
     if (state !== 'ok') return state === 'unknown' ? NEWER : BROKEN;
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: { materials: bag!.materials, wares: bag!.wares }, gear: { tools: { hoe: gear.tools.hoe, axe: gear.tools.axe }, saplings: gear.saplings }, pits, groves, stations, plants } };
+    const credits = JSON.parse(saved[CREDITS] ?? '[]') as Credit[];
+    const credited = checkCredits(credits);
+    if (credited !== 'ok') return credited === 'unknown' ? NEWER : BROKEN;
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: { materials: bag!.materials, wares: bag!.wares }, gear: { tools: { hoe: gear.tools.hoe, axe: gear.tools.axe }, saplings: gear.saplings }, credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, stations, plants } };
   } catch {
     return BROKEN;
   }
+}
+
+/** Liest ein Gebiet aus `pitEntries`. Wirft bei fehlenden Einträgen. Wem es gehören darf, prüft der Aufrufer. */
+export function loadPit(saved: SavedWorksite, id: string, world: WorldVersions): Pit | 'newer' | 'broken' {
+  const head = JSON.parse(saved[pitKey(id, 'kopf')]!) as PitHead;
+  const state = stampState(head.stamp, world);
+  if (state === 'newer') return 'newer';
+  if (state === 'invalid' || !PART_ID.test(id) || head.region.id !== id || checkRegion([], head.region) !== null) return 'broken';
+  return readPit(head, saved) ?? 'broken';
 }
 
 function readPit(head: PitHead, saved: SavedWorksite): Pit | null {
