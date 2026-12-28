@@ -45,6 +45,7 @@ export const DIG_HOTBAR: Hotbar = {
   slots: MATERIALS.map(({ key }) => ({ kind: 'item', item: key })),
   counts: [BAG_CONTAINER],
   editable: false,
+  wrap: true,
 };
 
 export const DIG_MODE: HudMode = {

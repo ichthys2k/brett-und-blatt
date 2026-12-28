@@ -63,6 +63,7 @@ const ConsoleEchazwerk = lazy(() => import('./echazwerk/ConsoleEchazwerk').then(
 const DigWorld = lazy(() => import('./graben/DigWorld').then((m) => ({ default: m.DigWorld })));
 const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) => ({ default: m.EchazwerkWelt })));
 const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
+const ConsoleHillFactory = lazy(() => import('./fabrikGelaende/ConsoleHillFactory').then((m) => ({ default: m.ConsoleHillFactory })));
 const ConsoleAbbauProbe = lazy(() => import('./abbauProbe/ConsoleAbbauProbe').then((m) => ({ default: m.ConsoleAbbauProbe })));
 const ConsoleFabrikMeasure = lazy(() => import('./fabrikMessung/ConsoleFabrikMeasure').then((m) => ({ default: m.ConsoleFabrikMeasure })));
 const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
@@ -108,6 +109,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleAbbauProbe />);
     case 'dig':
       return later(<ConsoleDig />);
+    case 'hillFactory':
+      return later(<ConsoleHillFactory />);
     case 'fabrikMessung':
       return later(<ConsoleFabrikMeasure />);
     case 'echazwerk':

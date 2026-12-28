@@ -38,8 +38,11 @@ const FARM_ROUNDS = 8;
 const EXACT_SHARE = 0.6;
 
 export interface CatchUpOptions {
-  /** Verbrauchter Anteil des Budgets, ab 1 ist Schluss. Ohne Angabe wird alles genau gerechnet. */
-  spent?: () => number;
+  /**
+   * Verbrauchter Anteil des Budgets, ab 1 ist Schluss. Ohne Angabe wird alles genau gerechnet. `work` ist die bisherige Arbeit
+   * (gerechnete Takte mal Größe des Teils): Wer sie statt einer Uhr nimmt, bekommt immer dasselbe Ergebnis.
+   */
+  spent?: (work: number) => number;
 }
 
 export interface CatchUpResult {
@@ -62,14 +65,15 @@ export function catchUp(factory: Factory, ticks: Tick, { spent = () => 0 }: Catc
   const whole = factory.sites.map((site) => ({ spec: site.spec, image: siteImage(site) }));
   const parts = split(factory, whole);
   parts.sort((a, b) => a.weight - b.weight);
+  const used = (): number => spent(parts.reduce((sum, p) => sum + p.work, 0));
 
   // Kleine Teile zuerst; was sie übrig lassen, bekommen die großen.
   const share = (list: Part[], until: number, run: (part: Part, over: () => boolean) => void): void => {
     let weight = list.reduce((sum, p) => sum + p.weight, 0);
     for (const part of list) {
-      const now = spent();
+      const now = used();
       const limit = now + ((until - now) * part.weight) / weight;
-      run(part, () => spent() >= limit);
+      run(part, () => used() >= limit);
       weight -= part.weight;
     }
   };
@@ -119,6 +123,8 @@ class Part {
   /** Stand vor oder nach dem Rechnen. */
   images: SiteImage[];
   readonly weight: number;
+  /** Gerechnete Takte mal Größe. */
+  work = 0;
 
   constructor(readonly source: readonly PlacedImage[]) {
     this.images = source.map(({ image }) => image);
@@ -130,6 +136,11 @@ class Part {
     work(this);
     this.images = this.read();
     this.factory = createFactory([]);
+  }
+
+  private advance(to: Tick): void {
+    this.work += (to - this.tick) * this.weight;
+    advanceFactory(this.factory, to);
   }
 
   private get tick(): Tick {
@@ -146,7 +157,7 @@ class Part {
     let span = STEP;
     for (let steps = 1; this.tick < end; steps++) {
       if (steps % 16 === 0 && over()) return;
-      advanceFactory(this.factory, Math.min(end, this.tick + STEP));
+      this.advance(Math.min(end, this.tick + STEP));
       this.track(anchor.levels);
       const passed = this.tick - anchor.tick;
       if (this.pulse() === anchor.pulse && this.depositRounds(anchor) > 0) {
@@ -181,7 +192,7 @@ class Part {
       const farm = Math.max(0, ...this.factory.sites.flatMap((s) => [...s.buildings.values()].map((b) => (b.recipe?.herd && b.herd ? durationOf(b) : 0))));
       const measure = Math.max(hasLines(before) ? 4 * MEASURE : MEASURE, FARM_ROUNDS * farm);
       const until = Math.min(end, from + (round > 0 ? Math.ceil(measure / round) * round : measure));
-      while (this.tick < until && (farm > 0 || !over())) advanceFactory(this.factory, Math.min(until, this.tick + 10 * STEP));
+      while (this.tick < until && (farm > 0 || !over())) this.advance(Math.min(until, this.tick + 10 * STEP));
       const measured = this.tick - from;
       const rest = end - this.tick;
       if (rest === 0) return;
