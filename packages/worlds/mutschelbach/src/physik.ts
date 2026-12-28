@@ -1,6 +1,7 @@
 import type { WorldColliderSections } from '@brett-und-blatt/physik3d';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { brueckenColliders } from './bruecke';
+import { bodenFehlt } from './abbau';
 import type { Rechteck } from './ferne';
 import { FERN_GEBIETE, landColliders } from './lande';
 import { seeColliders, unterDemBecken } from './stausee/netz';
@@ -138,6 +139,12 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
   const schneidet = (r: Rechteck, ix: number, iz: number) => ix * ABSCHNITT < r.x1 + 20 && (ix + 1) * ABSCHNITT > r.x0 - 20 && iz * ABSCHNITT < r.z1 + 20 && (iz + 1) * ABSCHNITT > r.z0;
   const hatBoden = (ix: number, iz: number) => FERN_GEBIETE.some((r) => schneidet(r, ix, iz)) || (inWelt(ix) && inWelt(iz));
   const boden = (ix: number, iz: number) => bodenStueck(welt.relief, `boden-${ix},${iz}`, ix * ABSCHNITT, iz * ABSCHNITT, ABSCHNITT, BODEN_SCHRITT);
+  /** Pflanzen und Felsen des fernen Landes, außer wo unter ihnen abgetragen ist. */
+  const weit = (ix: number, iz: number): WorldStaticColliderSpec[] => {
+    const alle = fern?.(ix, iz) ?? [];
+    const blocker = imAbbau?.offen(ix, iz) ? alle.filter((b) => !bodenFehlt(welt.relief, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)) : alle;
+    return blocker.length ? blockColliders({ relief: welt.relief.abbau?.grund ?? welt.relief, blocker }, `fern-${ix},${iz}`) : [];
+  };
   return {
     size: ABSCHNITT,
     radius: 96,
@@ -145,8 +152,8 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
     keep: 160,
     at(ix, iz) {
       const nah = bloecke.get(`${ix},${iz}`) ?? [];
-      const weit = fern?.(ix, iz);
-      const fest = weit?.length ? [...nah, ...blockColliders({ relief: welt.relief, blocker: weit }, `fern-${ix},${iz}`)] : nah;
+      // Im Abbaugebiet kommen die fernen Blöcke aus `live`, weil sie mit dem Boden verschwinden.
+      const fest = imAbbau?.offen(ix, iz) ? nah : [...nah, ...weit(ix, iz)];
       // Mit Abbaugebieten kommt der Boden aus `live`, weil er sich ändern kann.
       return !imAbbau && hatBoden(ix, iz) ? [boden(ix, iz), ...fest] : fest;
     },
@@ -154,7 +161,7 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
       ? {
           live: {
             revision: (ix: number, iz: number) => imAbbau.revision(ix, iz) + (solids?.revision(ix, iz) ?? 0),
-            at: (ix: number, iz: number) => [...(!hatBoden(ix, iz) ? [] : imAbbau.offen(ix, iz) ? imAbbau.at(ix, iz) : [boden(ix, iz)]), ...(solids?.at(ix, iz) ?? [])],
+            at: (ix: number, iz: number) => [...(!hatBoden(ix, iz) ? [] : imAbbau.offen(ix, iz) ? imAbbau.at(ix, iz) : [boden(ix, iz)]), ...(imAbbau.offen(ix, iz) ? weit(ix, iz) : []), ...(solids?.at(ix, iz) ?? [])],
           },
         }
       : {}),

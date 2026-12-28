@@ -49,6 +49,27 @@ function steepestLoose(site: DigSite): void {
   }
 }
 
+describe('Abbaugebiet: gehaltene Punkte', () => {
+  it('bleiben beim Rutschen stehen, auch aus einem geladenen Stand, und nichts geht verloren', () => {
+    const holds = (i: number, j: number) => Math.abs(i - 4) <= 1 && Math.abs(j - 32) <= 1;
+    const site = new DigSite(REGION, FLAT, only(LIME), undefined, holds);
+    for (let k = 0; k < 12; k++) site.apply(dump(0, 32, 1000, SAND));
+    site.slide(50);
+    const again = new DigSite(REGION, FLAT, only(LIME), JSON.parse(JSON.stringify(site.state())), holds);
+    for (const s of [site, again]) {
+      s.settle();
+      for (let j = 31; j <= 33; j++) for (let i = 3; i <= 5; i++) expect(s.cm(i, j)).toBe(1000);
+      expect(amounts(s, FLAT, only(LIME))[SAND - 1]).toBe(12_000);
+    }
+    expect(again.state()).toEqual(site.state());
+    // Ohne den Halt läge dort Sand.
+    const free = new DigSite(REGION, FLAT, only(LIME));
+    for (let k = 0; k < 12; k++) free.apply(dump(0, 32, 1000, SAND));
+    free.settle();
+    expect(free.cm(4, 32)).toBeGreaterThan(1000);
+  });
+});
+
 describe('Abbaugebiet: Rutschen', () => {
   it.each(MATERIALS.map((m) => [m.name, m.id] as const))('%s bildet eine Halde mit seiner Böschung, ohne Verlust', (_name, id) => {
     const site = new DigSite(REGION, FLAT, only(LIME));

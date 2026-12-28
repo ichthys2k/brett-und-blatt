@@ -1,7 +1,7 @@
 import { firmMaterial, heightAt, tileKey, toCm, HEIGHT_MIN, type HeightField, type LiveField, type MaterialId } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
-import { HOME_STRATA, TerrainSource, digRefusal, groundField, withTerrain } from '../src/abbau';
-import { KACHEL, baueKachel } from '../src/gelaende';
+import { HOME_STRATA, TerrainSource, bodenFehlt, digRefusal, groundField, withTerrain } from '../src/abbau';
+import { KACHEL, KULISSE, KulissenAbbau, baueKachel, kulissenPunkt } from '../src/gelaende';
 import { GRASFELD, feldPruefzahl, grasImFeld } from '../src/grasnarbe';
 import { weltAbschnitte } from '../src/physik';
 import { seedNumber } from '../src/rng';
@@ -92,6 +92,81 @@ describe('Netz mit Abbau', () => {
     // Rand zur geschlossenen Kachel: Licht wie im Grundgelände.
     expect([...netz.normals.slice(0, 33 * 3)]).toEqual([...grund.normals.slice(0, 33 * 3)]);
     expect(baueKachel(relief, seed, TX + 1, TZ, 2)).toEqual(baueKachel(welt.relief, seed, TX + 1, TZ, 2));
+  });
+});
+
+describe('Ferne Kulisse mit Abbau', () => {
+  /** Fertige Kulisse wie in `ui/Kulisse.ts`, die nur nah am Grabungsort echte Höhen hat. */
+  function kulisse(relief: typeof welt.relief) {
+    const n = (2 * KULISSE.halb) / KULISSE.schritt + 1;
+    const [positions, colors, normals] = [new Float32Array(n * n * 3), new Float32Array(n * n * 3), new Float32Array(n * n * 3)];
+    for (let p = 0; p < n * n; p += 1) {
+      const [x, z] = [(p % n) * KULISSE.schritt - KULISSE.halb, Math.floor(p / n) * KULISSE.schritt - KULISSE.halb];
+      positions.set([x, 0, z], p * 3);
+      if (Math.hypot(x - PI * 2, z - PJ * 2) > 400) continue;
+      const { y, farbe } = kulissenPunkt(relief, seed, x, z);
+      positions[p * 3 + 1] = y;
+      colors.set(farbe, p * 3);
+    }
+    return { n, positions, colors, normals, abbau: new KulissenAbbau(relief, seed, positions, colors, normals) };
+  }
+
+  it('zieht nur Punkte über abgetragenem Boden nach und kehrt ohne Feld zurück', () => {
+    const { source, relief, field } = aufbau();
+    const k = kulisse(relief);
+    const [positions, colors] = [k.positions.slice(), k.colors.slice()];
+    const runde = () => k.abbau.pruefe(k.n * k.n);
+    expect(runde()).toBeNull();
+    source.set(field);
+    // Unberührtes offenes Gelände sieht aus wie zuvor.
+    expect(runde()).toBeNull();
+    for (let a = 0; a < 32; a += 1) for (let b = 0; b < 32; b += 1) field.dig(TX * 32 + a, TZ * 32 + b, 900);
+    const neu = runde()!;
+    const tiefer: number[] = [];
+    for (let p = 0; p < k.n * k.n; p += 1) if (k.positions[p * 3 + 1] !== positions[p * 3 + 1]) tiefer.push(p);
+    expect(tiefer.length).toBeGreaterThan(0);
+    for (const p of tiefer) {
+      expect(k.positions[p * 3 + 1]!).toBeLessThan(positions[p * 3 + 1]!);
+      expect(Math.abs(k.positions[p * 3]! - (TX + 0.5) * KACHEL)).toBeLessThanOrEqual((KACHEL + KULISSE.schritt) / 2);
+      expect(p >= neu.von && p < neu.bis).toBe(true);
+    }
+    expect(k.normals.some((v) => v !== 0)).toBe(true);
+    expect(runde()).toBeNull();
+    source.set(null);
+    expect(runde()).not.toBeNull();
+    expect(k.positions).toEqual(positions);
+    expect(k.colors).toEqual(colors);
+  });
+
+  it('ein einzelnes tiefes Loch färbt keine 96 m um', () => {
+    const { source, relief, field } = aufbau();
+    const vorher = kulissenPunkt(relief, seed, 384, -384);
+    source.set(field);
+    field.dig(PI, PJ, 900);
+    const nachher = kulissenPunkt(relief, seed, 384, -384);
+    expect(vorher.y - nachher.y).toBeLessThan(0.5);
+    nachher.farbe.forEach((c, k) => expect(Math.abs(c - vorher.farbe[k]!)).toBeLessThan(0.02));
+  });
+});
+
+describe('Gewachsenes ohne Boden', () => {
+  it('fehlt erst, wo mehr als ein halber Meter abgetragen ist, auch in der Physik', () => {
+    const { source, relief, field } = aufbau();
+    const [x, z] = [PI * 2, PJ * 2];
+    const abschnitt = [Math.floor(x / 128), Math.floor(z / 128)] as const;
+    const fern = () => [{ x0: x - 1, z0: z - 1, x1: x + 1, z1: z + 1, from: 'deko' as const }];
+    const s = weltAbschnitte({ relief, blocker: [] }, undefined, fern);
+    const da = () => [...s.at(...abschnitt), ...s.live!.at(...abschnitt)].filter((c) => c.id.startsWith('fern-')).length;
+    expect(bodenFehlt(relief, x, z)).toBe(false);
+    expect(da()).toBe(1);
+    source.set(field);
+    expect(da()).toBe(1);
+    field.dig(PI, PJ, 40);
+    expect([bodenFehlt(relief, x, z), da()]).toEqual([false, 1]);
+    const stand = s.live!.revision(...abschnitt);
+    field.dig(PI, PJ, 40);
+    expect([bodenFehlt(relief, x, z), da()]).toEqual([true, 0]);
+    expect(s.live!.revision(...abschnitt)).not.toBe(stand);
   });
 });
 

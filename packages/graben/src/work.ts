@@ -94,6 +94,9 @@ export class DigWork implements LiveField {
   /** Takt, ab dem das laufende Messfenster zählt. */
   private slideFrom = 0;
 
+  /** Unter Bauten und Wegen und unter den eigenen Stationen rutscht nichts weg und nichts darüber. */
+  private readonly holds = (i: number, j: number): boolean => standsOn(this.stationsNow, i, j) || this.place.mayChange?.(i, j) === false;
+
   constructor(private readonly worksite: Worksite, private readonly place: WorkPlace) {
     this.bagNow = worksite.bag;
     this.gearNow = worksite.gear;
@@ -104,7 +107,7 @@ export class DigWork implements LiveField {
     this.forestTick = this.grove?.tick ?? 0;
     this.tick = worksite.tick;
     this.nextSeq = worksite.nextSeq;
-    for (const pit of worksite.pits) this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, place.strata, pit), changes: 0 });
+    for (const pit of worksite.pits) this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, place.strata, pit, this.holds), changes: 0 });
   }
 
   get bag(): Bag {
@@ -238,7 +241,7 @@ export class DigWork implements LiveField {
   /** Erschließt ein Gebiet (`openPit`). `false`: Es passt nicht zu den vorhandenen oder gehört jemand anderem. */
   open(pit: Pit): boolean {
     if (pit.region.owner !== this.worksite.id || checkRegion(this.pits.map((p) => p.pit.region), pit.region) !== null) return false;
-    this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, this.place.strata, pit), changes: 0 });
+    this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, this.place.strata, pit, this.holds), changes: 0 });
     this.count++;
     return true;
   }
