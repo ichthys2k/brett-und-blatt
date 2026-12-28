@@ -1,8 +1,8 @@
 import { GLSL_HIMMEL, GLSL_WASSER, HIMMEL_SPIEGEL } from '@brett-und-blatt/welt3d/stoffe';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, Mesh, MeshLambertMaterial, RedFormat, Vector3 } from 'three';
-import { KULISSE, kulissenPunkt } from '../gelaende';
+import { KULISSE, KulissenAbbau, kulissenPunkt } from '../gelaende';
 import { ECHAZ, ERMS, NECKAR, NECKAR_BREITER, WIESAZ } from '../geografie';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { WASSER_Y, type Relief } from '../relief';
@@ -12,10 +12,12 @@ import { FLUSS_FARBE } from './FlussWasser';
 /*
  * Die grobe Kulisse hinter den Gelände-Kacheln: ein einziges Netz (ein Zeichenaufruf) über die ganze Welt, das innerhalb
  * der geladenen Kacheln ausgespart bleibt. Flüsse färbt der Shader über eine Maske als durchgehende Bänder. Aufgebaut wird es
- * nebenbei, ein paar Millisekunden je Bild.
+ * nebenbei, ein paar Millisekunden je Bild; danach zieht es nur noch den Abbau nach, reihum wenige Punkte je Bild.
  */
 
 const BUDGET_MS = 3;
+/** So viele Punkte der fertigen Kulisse prüft jedes Bild auf Abbau; eine Runde dauert 3 bis 7 Sekunden. */
+const PRUEF_PUNKTE = 24;
 /** Sichtbare halbe Breite der Echaz in Metern. */
 const FLUSS_HALB = 7;
 
@@ -91,6 +93,7 @@ export function useKulisse(relief: Relief, seed: number, an: boolean, fein: bool
     const n = (2 * KULISSE.halb) / KULISSE.schritt;
     return { n, zeile: 0, ort: new Vector3(), positions: new Float32Array((n + 1) ** 2 * 3), colors: new Float32Array((n + 1) ** 2 * 3) };
   }, [relief, seed]);
+  const nachzug = useRef<{ von: typeof bau; geo: BufferGeometry; abbau: KulissenAbbau } | null>(null);
   const material = useMemo(() => stoff(bau.ort, fein), [bau, fein]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
@@ -106,7 +109,17 @@ export function useKulisse(relief: Relief, seed: number, an: boolean, fein: bool
 
   useFrame(() => {
     const { n, positions, colors } = bau;
-    if (!an || bau.zeile > n) return;
+    if (!an) return;
+    if (bau.zeile > n) {
+      const neu = nachzug.current?.von === bau ? nachzug.current.abbau.pruefe(PRUEF_PUNKTE, 1) : null;
+      if (!neu) return;
+      for (const name of ['position', 'color', 'normal'] as const) {
+        const teil = nachzug.current!.geo.getAttribute(name) as BufferAttribute;
+        teil.addUpdateRange(neu.von * 3, (neu.bis - neu.von) * 3);
+        teil.needsUpdate = true;
+      }
+      return;
+    }
     const start = performance.now();
     while (bau.zeile <= n && performance.now() - start < BUDGET_MS) {
       const z = -KULISSE.halb + bau.zeile * KULISSE.schritt;
@@ -138,6 +151,7 @@ export function useKulisse(relief: Relief, seed: number, an: boolean, fein: bool
     geo.setIndex(indices);
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
+    nachzug.current = { von: bau, geo, abbau: new KulissenAbbau(relief, seed, positions, colors, geo.getAttribute('normal').array as Float32Array) };
     setMesh(new Mesh(geo, material));
   });
 

@@ -76,7 +76,15 @@ const onRock = (i: number, j: number): boolean => [...BOULDERS, ...ORE_ROCKS].so
 /** Gelände und Regeln fürs Graben; `welt` ist die gespielte Welt noch ohne Abbau. */
 export function digPlace(welt: Welt): WorkPlace {
   const refusal = digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]);
-  return { base: groundField(welt.relief), strata: SITE_STRATA, mayChange: (i, j) => refusal(i, j) === null, cluttered: onRock };
+  // Das Rutschen fragt bei jedem Schritt, und die Welt darunter steht fest: jeden Punkt nur einmal rechnen.
+  const gemerkt = new Map<string, boolean>();
+  const mayChange = (i: number, j: number): boolean => {
+    const key = `${i},${j}`;
+    let frei = gemerkt.get(key);
+    if (frei === undefined) gemerkt.set(key, (frei = refusal(i, j) === null));
+    return frei;
+  };
+  return { base: groundField(welt.relief), strata: SITE_STRATA, mayChange, cluttered: onRock };
 }
 
 /** Neuer Werkort mit dem unberührten Probegebiet. */
