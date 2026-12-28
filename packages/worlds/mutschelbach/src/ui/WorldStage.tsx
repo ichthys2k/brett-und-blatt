@@ -165,7 +165,8 @@ import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { WASSER_Y } from '../relief';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
-import { blockColliders, dauerColliders, weltAbschnitte } from '../physik';
+import { digSolids } from '../grabenFest';
+import { ABSCHNITT, blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
 import { nebenAnkunft, nebenweltAn } from '../nebenwelt/index';
@@ -478,6 +479,8 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
   }, []);
 
   // Physik: Boden als Höhenfeld, Häuser, Mauern und Bäume als Quader, abschnittsweise rund um die Figur geladen.
+  const grabenJetzt = useRef(graben);
+  grabenJetzt.current = graben;
   const werkKollision = useMemo(() => (werkBlocker ? new Kollision(werkBlocker) : null), [werkBlocker]);
   const physikOptions = useMemo<WorldPhysicsOptions>(
     () => {
@@ -506,7 +509,7 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
         ...dingColliders([...welt.teile, ...pfosten([...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])])], [...welt.blocker, ...biome.blocker]),
         ...aufbautenColliders(welt),
         rathausDeckeCollider(),
-      ]),
+      ], digSolids(() => grabenJetzt.current?.binding.work ?? null, () => ({ x: state.current.pos[0], z: state.current.pos[2] }), welt.relief.y, ABSCHNITT)),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
