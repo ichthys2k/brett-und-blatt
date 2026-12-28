@@ -1,0 +1,28 @@
+/* Graben-Probe `#/graben`: Präfix `grb-`, die Bühne füllt den Rahmen. */
+:root[data-shell='console'] .kns-main:has(> .grb-shell) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.grb-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: #bfe0ee;
+}
+.grb-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.grb-loading {
+  margin: 0;
+  padding: 40vh 1rem 0;
+  text-align: center;
+  color: #1c2a33;
+}

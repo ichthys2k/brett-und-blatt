@@ -33,6 +33,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Stufe der Aufgaben in den Geschichten: Einstellung dieses Geräts, nicht im Pass und nie verschickt': ['geschichten-stufe'],
   'Früherer Schlüssel, wird beim Start gelöscht': ['oberflaeche', 'oberflaeche-hinweis'],
   'Kein Speicherschlüssel, sondern Vorspann einer Unterschrift': ['backzeit:', 'lob:', 'quest:', 'wertmarke:', 'sitzung:'],
+  'Kein Speicherschlüssel, sondern Sperre (Web Lock), damit nur ein Fenster die Grube sichert': ['graben:*'],
 };
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
