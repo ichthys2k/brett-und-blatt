@@ -202,6 +202,24 @@ describe('Halten mit Maus und Finger', () => {
     expect(pointer.held(REST_MS + 60)).toEqual({ kind: 'dig', at: { x: 160, y: 100 } });
   });
 
+  it('bleibt bei gefangener Maus am Graben, auch wenn eine Bewegung keine Taste meldet', () => {
+    const win = Object.assign(new EventTarget(), { document: { pointerLockElement: {} } });
+    const send = (type: string, button: number, buttons: number) => win.dispatchEvent(Object.assign(new Event(type), { pointerType: 'mouse', pointerId: 1, button, buttons, clientX: 0, clientY: 0 }));
+    const pointer = new DigPointer();
+    const detach = pointer.attach(win as unknown as Window, () => true);
+    const kind = () => pointer.held(performance.now())?.kind ?? null;
+    send('pointerdown', 0, 1);
+    send('pointermove', -1, 0);
+    expect(kind()).toBe('dig');
+    // Rechts dazu, dann links los: Es bleibt beim Schütten, bis auch rechts los ist.
+    send('pointermove', 2, 3);
+    send('pointermove', 0, 2);
+    expect(kind()).toBe('dump');
+    send('pointerup', 2, 0);
+    expect(kind()).toBeNull();
+    detach();
+  });
+
   it('hält Ziehen und zwei Finger für Kamera', () => {
     const pointer = new DigPointer();
     pointer.down(touch, 0);

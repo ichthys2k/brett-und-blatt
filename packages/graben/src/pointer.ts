@@ -68,9 +68,13 @@ export class DigPointer {
       if (onScene(e.target)) this.down({ id: e.pointerId, button: e.button, mouse: isMouse(e), locked: isMouse(e) && win.document.pointerLockElement !== null, x: e.clientX, y: e.clientY }, e.timeStamp);
     };
     const move = (e: PointerEvent) => {
-      // Weitere Maustasten melden sich ohne eigenes `pointerdown`; losgelassen zählt nur die gehaltene.
-      const p = this.press;
-      if (p && isMouse(e) && p.id === e.pointerId && (e.buttons & (p.kind === 'dump' ? 2 : 1)) === 0) return this.clear();
+      // Ist schon eine Maustaste unten, melden sich weitere als Bewegung mit `button`. Auf `buttons` allein ist kein Verlass: Bei
+      // gefangener Maus steht es in manchen Bewegungen auf 0, obwohl die Taste unten ist.
+      if (isMouse(e) && (e.button === 0 || e.button === 2)) {
+        if ((e.buttons & (e.button === 2 ? 2 : 1)) !== 0) return down(e);
+        if (this.press?.kind === (e.button === 2 ? 'dump' : 'dig')) this.clear();
+        return;
+      }
       this.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
     };
     const up = (e: PointerEvent) => this.up(e.pointerId);
