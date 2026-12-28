@@ -1,0 +1,35 @@
+/*
+ * Wo die Schnellreise in den Landschaften ankommt: je Ziel die Plätze in Wunschreihenfolge und der Blick danach. Bei
+ * einem fernen Land sind die Angaben lokal (`lage.ts`). Die Ziele in den Orten folgen aus `ortschaften.ts`; Namen, Farben
+ * und die Ankunft selbst stehen in `../reiseziele.ts`. Rein, ohne three und DOM.
+ */
+import { amBerg } from './heimat';
+import type { LandId } from './lage';
+
+export interface LandschaftsOrt {
+  plaetze: readonly (readonly [number, number])[];
+  blick: readonly [number, number];
+  land?: LandId;
+}
+
+export const LANDSCHAFTSORTE = {
+  // Beim Brückenhaus.
+  'echaz-auen': { blick: [-18, 250], plaetze: [[-10, 236], [10, 240], [-30, 224]] },
+  // Bei der alten Buche.
+  'buchenwald': { blick: [-232, -176], plaetze: [[-222, -170], [-240, -164], [-196, -146]] },
+  // Vor der warmen Platte.
+  'sonnensteine': { blick: [-232, 128], plaetze: [[-224, 136], [-214, 130], [-236, 142]] },
+  // Beim Vesperplatz.
+  'streuobstwiese': { blick: [140, 76], plaetze: [[132, 80], [112, 84], [148, 72]] },
+  // Am Fuß des Bergs beim Schild.
+  'achalm': { blick: amBerg(0, 0), plaetze: [amBerg(-40, -128), amBerg(-18, -124), amBerg(-56, -124)] },
+  // Ferne: ein Platz je Land.
+  'albpass': { blick: [-200, 1780], plaetze: [[-192, 1612]], land: 'savanne' },
+  'savanne': { blick: [-168, 2112], plaetze: [[-178, 2118]], land: 'savanne' },
+  // Beim Rastplatz oberhalb der Westschlucht, Blick in die Berge.
+  'bambusberge': { blick: [-920, 2370], plaetze: [[-852, 2420]], land: 'bambus' },
+  // Am Forscherlager, Blick zur ersten Hängebrücke.
+  'regenwald': { blick: [616, 2420], plaetze: [[524, 2416]], land: 'regen' },
+  // Vor dem Westtor der Karawanserei, Blick in den Hof.
+  'wueste': { blick: [1482, 2500], plaetze: [[1448, 2498]], land: 'wueste' },
+} satisfies Record<string, LandschaftsOrt>;
