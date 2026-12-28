@@ -1,0 +1,1 @@
+**28.12.2026 – Hochalb-Aufträge eingesprochen.** Sechs Figuren ohne gemaltes Bild in `apps/web/src/lib/questFigures.ts` (Kennungen `gams`, `kolk`, `fridolin`, `senta`, `uhu`, `marmot`), 76 Aufgaben, Hinweise und Antworten in `apps/web/src/lib/vorleser-manifest.json`; Aufnahmen im Klang-Repo (PR 26 und 27). Regel von Cornelius: Jede neue Quest wird eingesprochen.

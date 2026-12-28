@@ -103,4 +103,11 @@ export const QUEST_FIGURES: Readonly<Record<string, QuestFigure>> = {
   'Mr. Raven': { key: 'raven', portrait: raven, full: ravenGanz },
   // Der Zettel aus dem Glockenkapitel hat kein Gesicht; unterschrieben ist er mit „B.“, er klingt wie Biber.
   'Auf dem Zettel': { key: 'zettel' },
+  // Die Figuren der Hochalb-Aufträge haben schon eine Stimme, aber noch kein gemaltes Bild.
+  'Wegwartin Gams': { key: 'gams' },
+  'Bergführer Kolk': { key: 'kolk' },
+  'Wetterfrosch Fridolin': { key: 'fridolin' },
+  'Rangerin Senta': { key: 'senta' },
+  'Professorin Uhu': { key: 'uhu' },
+  'Mr. Marmot': { key: 'marmot' },
 };
