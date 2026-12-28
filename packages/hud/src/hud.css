@@ -272,6 +272,11 @@
   background: color-mix(in srgb, var(--color-surface, #fffaf0) 85%, transparent);
 }
 
+/* Leere Plätze ohne „0“: So fällt auf, was man wirklich hat. */
+.hud-hotbar-track .hud-slot-empty .hud-slot-count {
+  display: none;
+}
+
 .hud-hotbar-window .hud-hotbar-track {
   background: transparent;
   padding: 0;
@@ -3660,6 +3665,8 @@ div.hud-terrain {
   color: #fff;
   opacity: 1;
 }
+/* Die Anzahl steht auf hellem Grund, der Platz selbst schreibt hier weiß. */
+:root[data-look='sticker'] .hud-root[data-hud-touch] .hud-hotbar-track .hud-slot-count { background: #fffdf7; color: #2b2233; }
 :root[data-look='sticker'] .hud-root[data-hud-touch] .hud-hotbar-track { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-look='sticker'] .hud-root[data-hud-touch] .hud-hotbar-track .hud-slot-selected { border-color: #f4c76c; border-width: 3px; }
 :root[data-look='sticker'] .hud-thumbs .hud-thumb-pressed.bub-game-button { background: rgba(244, 199, 108, 0.6) !important; }

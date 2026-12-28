@@ -4,7 +4,10 @@ import { digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
 import { ROUTES_WITHOUT_PLACE } from '../src/console/consoleTabs';
 import { parseRoute } from '../src/lib/router';
+import { hausGeometrie, warenfarbe } from '../src/console/echazwerk/haeuser';
+import { Bauer } from '../src/console/echazwerk/bauer';
 import { heightOn, rampsOf } from '../src/console/fabrikGelaende/belts';
+import { groundWeights } from '../src/console/fabrikGelaende/scene';
 import { Hill, ORIGIN, REGION, SIDE, exampleHill, fullHill, type Ground } from '../src/console/fabrikGelaende/hill';
 
 const place = digPlace(holeSpielWelt());
@@ -121,5 +124,43 @@ describe('Fabrik im Gelände', () => {
     const start = performance.now();
     hill.skip(20 * 60);
     console.log(`Kern samt Graben: ${((performance.now() - start) / 60).toFixed(2)} ms je Spielsekunde`);
+  });
+
+  it('lässt Steinmetz und Brecher am Hang aus Kalkstein Quader und Schotter machen', () => {
+    const hill = new Hill(ground);
+    for (const [key, x, y] of [['quarry', 46, 40], ['quarry', 54, 40], ['stonemason', 46, 60], ['crusher', 56, 60], ['store', 46, 76], ['store', 60, 76]] as const) expect(house(hill, key, x, y)).toBeNull();
+    expect([hill.connect(cell(46, 40), cell(46, 60)), hill.connect(cell(54, 40), cell(56, 60)), hill.connect(cell(46, 60), cell(46, 76)), hill.connect(cell(56, 60), cell(60, 76))]).toEqual([null, null, null, null]);
+    hill.skip(20 * 120);
+    const stored = [...hill.site.buildings.values()].filter((b) => b.type.key === 'store');
+    expect(stored.reduce((n, b) => n + (b.input[WARE.ashlar] ?? 0), 0)).toBeGreaterThan(3);
+    expect(stored.reduce((n, b) => n + (b.input[WARE.gravel] ?? 0), 0)).toBeGreaterThan(3);
+    inStep(hill);
+  });
+
+  it('zeichnet Steinmetz und Brecher mit eigener Gestalt und ihre Waren in eigener Farbe', () => {
+    const shape = (key: keyof typeof BUILDING): string => Array.from(hausGeometrie(BUILDING[key], 0).getAttribute('position').array).join();
+    expect(new Set([shape('stonemason'), shape('crusher'), shape('target')]).size).toBe(3);
+    for (const ware of [WARE.limestone, WARE.ashlar, WARE.gravel]) expect(warenfarbe(ware)).not.toBe('#ffffff');
+  });
+
+  it('gibt nur dem freigelegten Boden Kalk oder Lehm, alles andere bleibt Gras', () => {
+    const hill = new Hill(ground);
+    const points = [ORIGIN.i + 25, ORIGIN.i + 5].map((i, n) => [i * 2, 0, (ORIGIN.j + (n === 0 ? 15 : 60)) * 2]).flat();
+    expect([...groundWeights(points, (i, j) => hill.field.surface(i, j))]).toEqual([1, 0, 0, 0]);
+    expect(house(hill, 'field', 10, 120 - 2)).toBeNull();
+    expect([...groundWeights([(ORIGIN.i + 5) * 2, 0, (ORIGIN.j + 59) * 2], (i, j) => hill.field.surface(i, j))]).toEqual([0, 1]);
+  });
+
+  it('wählt mit Schritt und A auf der schmaleren Fläche das richtige Feld', () => {
+    const hill = new Hill(ground);
+    const bauer = new Bauer((zug) => void hill.build(zug));
+    bauer.setzePlot(hill.plot(true));
+    bauer.nimm({ art: 'haus', type: BUILDING.field, ware: -1 });
+    bauer.setzeZeiger(cell(30, 90));
+    bauer.schritt(0);
+    bauer.schritt(1);
+    expect(bauer.zeiger).toBe(cell(31, 91));
+    expect(bauer.tippe(bauer.zeiger!)).toBe(true);
+    expect(hill.site.owner[cell(31, 91)]).toBeGreaterThan(0);
   });
 });
