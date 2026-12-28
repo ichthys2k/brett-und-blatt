@@ -13,7 +13,7 @@ Grundlage für das Echazwerk im Gelände (Masterplan A3). Das Paket `packages/ge
 | Baufeld der Fabrik | 1 m, also 2 × 2 Felder zwischen vier Punkten |
 | Takt | 1/20 Sekunde wie im Fabrikkern |
 
-Ob 2 m am Handy tragen, entscheidet die Abbau-Probe. Der Wert steht nur in `grid.ts`.
+2 m tragen auf schwachen Geräten: Die Abbau-Probe hielt am 28.12.2026 auf einem Kindle Fire zehn Minuten lang im Mittel 54,8 Bilder je Sekunde (schwächste zehn Sekunden 50,5; 199.196 Dreiecke; 1,4 ms Rechenzeit je Bild, höchstens 36,8 ms), noch ohne Schatten, Figur, Physik und Stadt. Der Wert steht nur in `grid.ts`.
 
 ## Regeln
 
