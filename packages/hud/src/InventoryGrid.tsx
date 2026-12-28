@@ -24,6 +24,8 @@ export interface InventoryGridProps {
   onSlot: (ref: SlotRef) => void;
   /** Schnellverschieben (Umschalt-Klick, Doppeltippen); fehlt es, gibt es keins. */
   onQuick?: (ref: SlotRef) => void;
+  /** Rechtsklick mit der Maus wie in Minecraft (Hälfte nehmen, eins ablegen); fehlt es, öffnet er die Großansicht. */
+  onAlt?: (ref: SlotRef) => void;
   /** Nur passende Stapel zeigen (Reiter, Suche). */
   filter?: (stack: ItemStack, def: ItemDef | undefined) => boolean;
   /** Text, wenn nichts zu sehen ist. */
@@ -60,9 +62,10 @@ export function neighbour(from: HTMLElement, key: string, selector = '.hud-cell'
   return best;
 }
 
-export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, filter, emptyText = 'Hier liegt nichts.', hideCounts = false, meterOf, autoFocus = false }: InventoryGridProps) {
+export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, onAlt, filter, emptyText = 'Hier liegt nichts.', hideCounts = false, meterOf, autoFocus = false }: InventoryGridProps) {
   const inspect = useInspect();
   const lastTap = useRef<{ index: number; at: number } | null>(null);
+  const lastPointer = useRef('');
   const cells = container.slots
     .map((stack, index) => ({ stack, index }))
     .filter(({ stack }) => (container.form === 'pouch' ? stack !== null : true))
@@ -108,6 +111,15 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
         const props = inspect.props(stack ? () => itemInspect(def, hideCounts ? null : stack.count, categories) : undefined, {
           className: `hud-cell${isHeld ? ' hud-cell-held' : ''}${stack ? '' : ' hud-cell-free'}`,
           onKeyDown: keyDown,
+          // Wie in Minecraft wirkt die rechte Taste schon beim Drücken (dann zählt auch das Mausrad bei gehaltener Taste).
+          onPointerDown: (event) => {
+            lastPointer.current = event.pointerType;
+            if (onAlt && event.button === 2 && event.pointerType === 'mouse') onAlt(ref);
+          },
+          // Nur die Maus: Langes Drücken mit dem Finger bleibt die Großansicht.
+          onContextMenu: (event) => {
+            if (onAlt && event.button === 2 && lastPointer.current === 'mouse') event.preventDefault();
+          },
         });
         return (
           <button
