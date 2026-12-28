@@ -1,0 +1,467 @@
+/*
+ * Die Fabrik am Hang in 3D: Boden aus dem Geländefeld, Bänder, Häuser, Waren und Hinweise als wenige instanzierte Netze. Häuser und
+ * Hilfen kommen aus dem Echazwerk; die flachen Teile seiner Szene (Fernbild, Schatten, Zaun) passen nicht an einen Hang.
+ */
+import { BUILDING, BUILDINGS, WARE, laneDir, laneTier, levelOf, type BuildingNode } from '@brett-und-blatt/fabrik';
+import { TerrainSource, KACHEL, WELT_SEED, baueKachel, seedNumber, withTerrain, zieheAbbauNach, type KachelNetz, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import {
+  BatchedMesh, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, Frustum, Group, InstancedBufferAttribute, InstancedMesh,
+  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera,
+} from 'three';
+import { WARENFARBE, hausGeometrie } from '../echazwerk/haeuser';
+import { STAU, STUECK, type Bau, type Lauf, type Puls } from '../echazwerk/protokoll';
+import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
+import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
+import { CORNER, REGION, SIDE, type Hill, type Trouble } from './hill';
+
+const SEED = seedNumber(WELT_SEED);
+/** So weit reicht die Landschaft rund um das Gebiet (Meter). */
+export const VIEW = 380;
+const FINE = 90;
+const MAX_GOODS = 3000;
+const COLUMNS = Math.ceil(SIDE / STUECK);
+
+const TREE_WARES: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf' };
+const goodsColor = (ware: number): Color => new Color(WARENFARBE[ware] ?? TREE_WARES[ware] ?? '#ffffff');
+const COLORS = Array.from({ length: 128 }, (_, ware) => goodsColor(ware));
+
+/**
+ * Boden mit Höhenlinien (je Meter eine feine, alle fünf eine kräftige) und leichten Flecken, damit man den Hang lesen kann. Beim Bauen
+ * kommt das Raster der Baufelder dazu. Ohne Textur, damit es am Handy nichts kostet.
+ */
+function groundMaterial(grid: { value: number }): MeshLambertMaterial {
+  const material = new MeshLambertMaterial({ vertexColors: true });
+  material.onBeforeCompile = (s) => {
+    s.uniforms.uGrid = grid;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vSpot;
+        uniform float uGrid;
+        float spotHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        float spotNoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(spotHash(i), spotHash(i + vec2(1.0, 0.0)), f.x), mix(spotHash(i + vec2(0.0, 1.0)), spotHash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float ruled(float v, float width) { float w = fwidth(v); return (1.0 - smoothstep(width * w, (width + 1.0) * w, abs(fract(v - 0.5) - 0.5))) * clamp(1.6 - w * 5.0, 0.0, 1.0); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 spot = vSpot.xz - vec2(${CORNER.x.toFixed(1)}, ${CORNER.z.toFixed(1)});
+        diffuseColor.rgb *= 0.86 + 0.2 * spotNoise(spot * 0.35) + 0.12 * spotNoise(spot * 1.9);
+        diffuseColor.rgb *= 1.0 - 0.16 * ruled(vSpot.y, 0.4) - 0.2 * ruled(vSpot.y / 5.0, 0.9);
+        if (spot.x > -0.02 && spot.y > -0.02 && spot.x < ${SIDE.toFixed(1)} && spot.y < ${SIDE.toFixed(1)}) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.75), uGrid * 0.22 * max(ruled(spot.x, 0.2), ruled(spot.y, 0.2)));`);
+  };
+  return material;
+}
+
+interface Tile {
+  chunk: number;
+  strand: number;
+  bend: Bend;
+  matrix: Matrix4;
+  ramp: readonly [number, number, number];
+  speed: number;
+}
+
+interface GroundTile {
+  tx: number;
+  tz: number;
+  net: KachelNetz;
+  base: KachelNetz;
+  geometry: BufferGeometry;
+  drawn: number;
+}
+
+function netGeometry(net: KachelNetz): BufferGeometry {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(net.positions, 3));
+  g.setAttribute('normal', new BufferAttribute(net.normals, 3));
+  g.setAttribute('color', new BufferAttribute(net.colors, 3));
+  g.setIndex(new BufferAttribute(net.indices, 1));
+  return g;
+}
+
+/** Eine Schar gleicher Bänder: Form, Lage und Zustand je Exemplar. */
+class BeltSet {
+  readonly mesh: InstancedMesh;
+  readonly tiles: Tile[] = [];
+  private readonly ramp: InstancedBufferAttribute;
+  readonly state: InstancedBufferAttribute;
+  private readonly speed: InstancedBufferAttribute;
+
+  constructor(bend: Bend, private readonly near: boolean, material: MeshLambertMaterial, most: number) {
+    const g = beltGeometry(bend, near);
+    this.ramp = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
+    this.state = new InstancedBufferAttribute(new Float32Array(most * 4), 4);
+    this.speed = new InstancedBufferAttribute(new Float32Array(most), 1);
+    g.setAttribute('aRamp', this.ramp);
+    g.setAttribute('aState', this.state);
+    g.setAttribute('aSpeed', this.speed);
+    this.mesh = new InstancedMesh(g, material, most);
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+  }
+
+  clear(): void {
+    this.tiles.length = 0;
+  }
+
+  add(tile: Tile): void {
+    const n = this.tiles.length;
+    this.mesh.setMatrixAt(n, tile.matrix);
+    this.ramp.setXYZ(n, ...tile.ramp);
+    this.speed.setX(n, this.near ? -tile.speed : tile.speed);
+    this.tiles.push(tile);
+  }
+
+  upload(): void {
+    this.mesh.count = this.tiles.length;
+    this.mesh.visible = this.tiles.length > 0;
+    for (const a of [this.mesh.instanceMatrix, this.ramp, this.speed]) a.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.mesh.dispose();
+  }
+}
+
+export interface Models {
+  crane: Object3D;
+  hopper: Object3D;
+}
+
+const SIGNS: Record<Trouble, { shape: 0 | 1; color: string }> = {
+  blocked: { shape: 0, color: '#e2331f' },
+  missing: { shape: 0, color: '#8d8d95' },
+  empty: { shape: 0, color: '#8d8d95' },
+  starved: { shape: 1, color: '#f5b81f' },
+};
+
+export class HillScene {
+  readonly root = new Group();
+  /** Stücke, deren Waren einzeln zu sehen sind. */
+  near: ReadonlySet<number> = new Set();
+  counts = { near: 0, middle: 0, far: 0, goods: 0, stuck: 0 };
+
+  private readonly trash: { dispose(): void }[] = [];
+  /** Baufläche: Ursprung ist ihre Ecke, die Höhen sind die der Welt. */
+  private readonly plot = new Group();
+  private readonly ground: GroundTile[] = [];
+  private readonly relief;
+  private readonly clock = { value: 0 };
+  private readonly grid = { value: 0 };
+  private readonly beltStuff = this.keep(beltMaterial(this.clock));
+  private readonly houseStuff = this.keep(new MeshLambertMaterial({ vertexColors: true }));
+  private belts: BeltSet[] = [];
+  private houses: BatchedMesh | null = null;
+  private houseForm = new Map<number, number>();
+  private houseList: { instance: number; type: number; chunk: number }[] = [];
+  private readonly bases: InstancedMesh;
+  private readonly goods: InstancedMesh;
+  private readonly signs: readonly InstancedMesh[];
+  private readonly quarryParts: InstancedMesh[] = [];
+  private bau: Bau | null = null;
+  private tiles: Tile[] = [];
+  private ramps: Float32Array[] = [];
+  private levels: (Stufe | null)[] = [];
+  private shown: number[] = [];
+  private pulse: Puls | null = null;
+  private readonly matrix = new Matrix4();
+  private readonly frustum = new Frustum();
+  private readonly sphere = new Sphere(new Vector3(), (STUECK * Math.SQRT2) / 2 + 4);
+  private readonly at: [number, number, number] = [0, 0, 0];
+
+  constructor(private readonly hill: Hill, welt: Welt, models: Models) {
+    const source = new TerrainSource();
+    source.set(hill.field);
+    this.relief = withTerrain(welt.relief, source);
+    this.buildGround(welt);
+    this.plot.position.set(CORNER.x, 0, CORNER.z);
+    this.root.add(this.plot);
+
+    this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial({ color: '#b9ad93' })), 600);
+    this.goods = this.instances(this.keep(new CylinderGeometry(0.15, 0.22, 0.28, 5).translate(0, 0.14, 0)), this.keep(new MeshLambertMaterial({ flatShading: true })), MAX_GOODS);
+    this.goods.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.goods.setColorAt(0, COLORS[0]!);
+    this.goods.instanceColor!.setUsage(DynamicDrawUsage);
+    const glow = this.keep(new MeshBasicMaterial());
+    // Rotes Achteck: steht still. Gelber Kegel, Spitze nach unten: wartet auf etwas.
+    this.signs = [new OctahedronGeometry(0.42), new ConeGeometry(0.4, 0.75, 4).rotateX(Math.PI)].map((g) => this.instances(this.keep(g), glow, 600));
+    for (const model of [models.crane, models.hopper]) {
+      model.traverse((o) => {
+        if (o instanceof Mesh) this.quarryParts.push(this.instances(o.geometry as BufferGeometry, o.material as Material, 60));
+      });
+    }
+  }
+
+  private keep<T extends { dispose(): void }>(thing: T): T {
+    this.trash.push(thing);
+    return thing;
+  }
+
+  private instances(form: BufferGeometry, material: Material, most: number): InstancedMesh {
+    const mesh = this.keep(new InstancedMesh(form, material, most));
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    this.plot.add(mesh);
+    return mesh;
+  }
+
+  // ---------------------------------------------------------------- Boden
+
+  private buildGround(welt: Welt): void {
+    const stuff = this.keep(groundMaterial(this.grid));
+    const [x0, z0, x1, z1] = [REGION.tx * KACHEL, REGION.tz * KACHEL, (REGION.tx + REGION.tw) * KACHEL, (REGION.tz + REGION.th) * KACHEL];
+    for (let cx = Math.floor((x0 - VIEW) / KACHEL); cx * KACHEL < x1 + VIEW; cx++) for (let cz = Math.floor((z0 - VIEW) / KACHEL); cz * KACHEL < z1 + VIEW; cz++) {
+      const [mx, mz] = [(cx + 0.5) * KACHEL, (cz + 0.5) * KACHEL];
+      const away = Math.hypot(Math.max(x0 - mx, 0, mx - x1), Math.max(z0 - mz, 0, mz - z1));
+      if (away > VIEW) continue;
+      const inside = this.hill.field.covers(cx, cz);
+      const net = baueKachel(this.relief, SEED, cx, cz, inside ? 2 : away < FINE ? 8 : 16);
+      const geometry = this.keep(netGeometry(net));
+      this.root.add(new Mesh(geometry, stuff));
+      if (inside) this.ground.push({ tx: cx, tz: cz, net, geometry, base: baueKachel(welt.relief, SEED, cx, cz, 2), drawn: this.hill.dig.revision(cx, cz) });
+    }
+  }
+
+  /** Zeigt das Raster der Baufelder, solange ein Werkzeug in der Hand ist. */
+  showGrid(on: boolean): void {
+    this.grid.value = on ? 1 : 0;
+  }
+
+  /** Zieht höchstens eine geänderte Kachel je Bild nach. */
+  private updateGround(): void {
+    for (const tile of this.ground) {
+      const now = this.hill.dig.revision(tile.tx, tile.tz);
+      if (now === tile.drawn) continue;
+      tile.drawn = now;
+      zieheAbbauNach(tile.net, tile.base, this.relief, tile.tx, tile.tz, 2);
+      for (const name of ['position', 'normal', 'color']) tile.geometry.getAttribute(name).needsUpdate = true;
+      return;
+    }
+  }
+
+  // ---------------------------------------------------------------- Bau
+
+  setBuild(bau: Bau): void {
+    if (bau === this.bau) return;
+    this.bau = bau;
+    this.pulse = null;
+    const { site } = this.hill;
+    const chunkOf = (cell: number): number => Math.floor(Math.floor(cell / SIDE) / STUECK) * COLUMNS + Math.floor((cell % SIDE) / STUECK);
+    this.ramps = bau.straenge.map((s) => rampsOf(site, s, bau.spuren));
+    this.tiles = [];
+    bau.straenge.forEach((s, strand) => {
+      let into = s.eintritt;
+      s.spuren.forEach((lane, i) => {
+        const value = bau.spuren[lane]!;
+        const out = laneDir(value);
+        const cell = lane >> 1;
+        const r = this.ramps[strand]!;
+        this.tiles.push({
+          chunk: chunkOf(cell), strand, bend: bendOf(into, out), ramp: [r[i * 3]!, r[i * 3 + 1]!, r[i * 3 + 2]!], speed: laneTier(value) === 2 ? 0.2 : 0.1,
+          matrix: new Matrix4().makeRotationY((-out * Math.PI) / 2).setPosition((cell % SIDE) + 0.5, 0, Math.floor(cell / SIDE) + 0.5),
+        });
+        into = out;
+      });
+    });
+    for (const b of this.belts) {
+      this.plot.remove(b.mesh);
+      b.dispose();
+    }
+    this.belts = [true, false].flatMap((near) => ([-1, 0, 1] as const).map((bend) => new BeltSet(bend, near, this.beltStuff, Math.max(1, this.tiles.filter((t) => t.bend === bend).length))));
+    this.plot.add(...this.belts.map((b) => b.mesh));
+    this.buildHouses(bau, chunkOf);
+    this.levels = new Array<Stufe | null>(COLUMNS * COLUMNS).fill(null);
+  }
+
+  private buildHouses(bau: Bau, chunkOf: (cell: number) => number): void {
+    if (this.houses) {
+      this.plot.remove(this.houses);
+      this.houses.dispose();
+      this.houses = null;
+    }
+    this.houseList = [];
+    this.bases.count = 0;
+    for (const part of this.quarryParts) part.count = 0;
+    const plain = bau.gebaeude.filter((b) => b.type !== BUILDING.quarry);
+    const forms = [...new Set(plain.map((b) => b.type))].flatMap((type) => ([0, 1, 2] as const).map((level) => ({ type, level, form: hausGeometrie(type, level) })));
+    if (forms.length > 0) {
+      const mesh = new BatchedMesh(plain.length, forms.reduce((n, f) => n + f.form.getAttribute('position').count, 0), 0, this.houseStuff);
+      mesh.sortObjects = false;
+      mesh.frustumCulled = false;
+      this.houseForm = new Map(forms.map((f) => [f.type * 3 + f.level, mesh.addGeometry(f.form)]));
+      for (const f of forms) f.form.dispose();
+      this.houses = mesh;
+      this.plot.add(mesh);
+    }
+    for (const b of bau.gebaeude) {
+      const type = BUILDINGS[b.type]!;
+      const [x, z] = [(b.at % SIDE) + type.width / 2, Math.floor(b.at / SIDE) + type.height / 2];
+      const y = levelOf(this.hill.site, b.at, type) / 100 + 0.06;
+      this.bases.setMatrixAt(this.bases.count++, this.matrix.makeScale(type.width - 0.02, 1, type.height - 0.02).setPosition(x, y, z));
+      if (b.type === BUILDING.quarry) this.placeQuarry(b.at, x, y, z);
+      else {
+        const instance = this.houses!.addInstance(this.houseForm.get(b.type * 3 + 2)!);
+        this.houses!.setMatrixAt(instance, this.matrix.makeTranslation(x, y, z));
+        this.houseList.push({ instance, type: b.type, chunk: chunkOf(b.at) });
+      }
+    }
+    for (const mesh of [this.bases, ...this.quarryParts]) mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Der Tretradkran steht hinten und greift zur Grube, vorn der Holztrichter. */
+  private placeQuarry(at: number, x: number, y: number, z: number): void {
+    const { area } = this.hill.site.deposits.get(1)!;
+    let [px, pz, n] = [0, 0, 0];
+    for (const cell of area) {
+      const [dx, dz] = [(cell % SIDE) + 0.5 - x, Math.floor(cell / SIDE) + 0.5 - z];
+      if (Math.hypot(dx, dz) > 6) continue;
+      [px, pz, n] = [px + dx, pz + dz, n + 1];
+    }
+    const turn = n > 0 ? Math.atan2(-pz, px) : (at % 4) * (Math.PI / 2);
+    const [cx, cz] = [Math.cos(turn), -Math.sin(turn)];
+    const [crane, hopper] = [this.quarryParts[0]!, this.quarryParts[1]!];
+    const put = (mesh: InstancedMesh, ox: number, oz: number, scale: number, angle: number): void => {
+      mesh.setMatrixAt(mesh.count++, this.matrix.compose(new Vector3(x + ox, y, z + oz), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), angle), new Vector3(scale, scale, scale)));
+    };
+    put(crane, cx * 0.45, cz * 0.45, 0.62, turn);
+    put(hopper, -cx * 0.68, -cz * 0.68, 0.55, turn - Math.PI / 2);
+  }
+
+  // ---------------------------------------------------------------- Bild
+
+  /** Einmal je Bild. `tick` mit Nachkommastellen, `still` hält die Muster an. */
+  show(camera: PerspectiveCamera, pixels: number, tick: number, run: Lauf | null, pulse: Puls | null, most: number, still: boolean): void {
+    this.updateGround();
+    if (!this.bau) return;
+    // Beide Bandarten wiederholen sich nach 10 Takten; so bleibt die Zahl im Shader klein.
+    this.clock.value = still ? 0 : tick % 10;
+    if (this.sort(camera, pixels)) this.place();
+    if (pulse && pulse !== this.pulse && pulse.fassung === this.bau.fassung) {
+      const old = this.pulse;
+      this.pulse = pulse;
+      if (!old || old.straenge.some((v, i) => v !== pulse.straenge[i])) this.paint();
+      this.placeSigns();
+    }
+    for (const mesh of this.signs) mesh.position.y = still ? 0 : Math.sin(tick / 6) * 0.12;
+    this.placeGoods(run, tick, most);
+  }
+
+  private sort(camera: PerspectiveCamera, pixels: number): boolean {
+    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const shown: number[] = [];
+    let changed = false;
+    this.levels.forEach((before, i) => {
+      const [x, z] = [((i % COLUMNS) + 0.5) * STUECK, (Math.floor(i / COLUMNS) + 0.5) * STUECK];
+      const cell = Math.min(SIDE - 1, Math.floor(z)) * SIDE + Math.min(SIDE - 1, Math.floor(x));
+      this.sphere.center.set(CORNER.x + x, (this.hill.site.heights?.[cell] ?? 0) / 100, CORNER.z + z);
+      const away = Math.hypot(
+        Math.max(0, Math.abs(camera.position.x - this.sphere.center.x) - STUECK / 2), camera.position.y - this.sphere.center.y,
+        Math.max(0, Math.abs(camera.position.z - this.sphere.center.z) - STUECK / 2),
+      );
+      const level = stufeFuer(pxJeFeld(away, pixels, camera.fov), before);
+      if (level !== before) {
+        this.levels[i] = level;
+        changed = true;
+      }
+      if (this.frustum.intersectsSphere(this.sphere)) shown.push(i);
+    });
+    if (shown.length !== this.shown.length || shown.some((s, i) => s !== this.shown[i])) changed = true;
+    this.shown = shown;
+    return changed;
+  }
+
+  private place(): void {
+    const shown = new Set(this.shown);
+    this.near = new Set(this.shown.filter((s) => this.levels[s] === 0));
+    for (const b of this.belts) b.clear();
+    for (const tile of this.tiles) if (shown.has(tile.chunk)) this.belts[(this.levels[tile.chunk] === 0 ? 0 : 3) + tile.bend + 1]!.add(tile);
+    for (const b of this.belts) b.upload();
+    this.paint();
+    for (const h of this.houseList) {
+      this.houses!.setVisibleAt(h.instance, shown.has(h.chunk));
+      this.houses!.setGeometryIdAt(h.instance, this.houseForm.get(h.type * 3 + this.levels[h.chunk]!)!);
+    }
+    const count = (level: Stufe): number => this.shown.filter((s) => this.levels[s] === level).length;
+    this.counts = { ...this.counts, near: count(0), middle: count(1), far: count(2) };
+  }
+
+  /** Farbe und Zustand je Band: was vorn auf dem Strang liegt und ob es fließt. */
+  private paint(): void {
+    for (const set of this.belts) {
+      set.tiles.forEach((tile, i) => {
+        const value = this.pulse?.straenge[tile.strand] ?? 0;
+        const ware = (value & (STAU - 1)) - 1;
+        const c = COLORS[Math.max(0, ware)]!;
+        set.state.setXYZW(i, c.r, c.g, c.b, ware < 0 ? EMPTY : value & STAU ? STUCK : FLOWS);
+      });
+      set.state.needsUpdate = true;
+    }
+    this.counts.stuck = this.pulse?.straenge.reduce((n, v) => n + (v & STAU ? 1 : 0), 0) ?? 0;
+  }
+
+  /** Zeichen über Häusern, die stehen oder warten. */
+  private placeSigns(): void {
+    for (const mesh of this.signs) mesh.count = 0;
+    for (const b of this.hill.site.buildings.values() as Iterable<BuildingNode>) {
+      const trouble = this.hill.trouble(b);
+      if (!trouble) continue;
+      const { shape, color } = SIGNS[trouble];
+      const mesh = this.signs[shape]!;
+      const top = b.type.id === BUILDING.quarry ? 3.6 : 3;
+      mesh.setMatrixAt(mesh.count, this.matrix.makeTranslation((b.at % SIDE) + b.type.width / 2, levelOf(this.hill.site, b.at, b.type) / 100 + top, Math.floor(b.at / SIDE) + b.type.height / 2));
+      mesh.setColorAt(mesh.count++, new Color(color));
+    }
+    for (const mesh of this.signs) {
+      mesh.visible = mesh.count > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }
+
+  private placeGoods(run: Lauf | null, tick: number, most: number): void {
+    const { goods, bau, at, matrix } = this;
+    let n = 0;
+    if (run && bau && this.near.size > 0 && run.fassung === bau.fassung) {
+      const since = tick - run.takt;
+      const limit = Math.min(MAX_GOODS, most);
+      const { zeilen } = run;
+      for (let i = 0; i < zeilen.length && n < limit;) {
+        const strand = zeilen[i]!;
+        const s = bau.straenge[strand]!;
+        const count = zeilen[i + 1]!;
+        const left = zeilen[i + 2]! + since;
+        i += 3;
+        for (let j = 0; j < count && n < limit; j++) {
+          const value = zeilen[i + j]!;
+          const way = wegDerWare(s.spuren.length, s.taktJeFeld, j, Math.floor(value / 256) + since, left);
+          punktAufStrang(s, bau.spuren, SIDE, way, at);
+          // Ein langer Strang reicht in Stücke hinein, die Punkte statt Waren zeigen.
+          if (!this.near.has(Math.floor(at[2] / STUECK) * COLUMNS + Math.floor(at[0] / STUECK))) continue;
+          goods.setMatrixAt(n, matrix.makeTranslation(at[0], heightOn(this.ramps[strand]!, way), at[2]));
+          goods.setColorAt(n, COLORS[value % 256]!);
+          n++;
+        }
+        i += count;
+      }
+    }
+    goods.count = n;
+    goods.visible = n > 0;
+    this.counts.goods = n;
+    if (n === 0) return;
+    for (const [a, each] of [[goods.instanceMatrix, 16], [goods.instanceColor!, 3]] as const) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, n * each);
+      a.needsUpdate = true;
+    }
+  }
+
+  dispose(): void {
+    for (const b of this.belts) b.dispose();
+    this.houses?.dispose();
+    for (const thing of this.trash) thing.dispose();
+  }
+}
+

@@ -496,11 +496,11 @@
       "name": "aufbau-band",
       "katalog": {
         "file": "aufbau_band.mp3",
-        "end": 3.03,
+        "end": 2.5,
         "gain": 0.8
       },
       "herkunft": "ElevenLabs",
-      "imKatalog": false
+      "imKatalog": true
     },
     {
       "etappen": [
@@ -528,7 +528,7 @@
         "gain": 0.8
       },
       "herkunft": "ElevenLabs",
-      "imKatalog": false
+      "imKatalog": true
     },
     {
       "etappen": [
