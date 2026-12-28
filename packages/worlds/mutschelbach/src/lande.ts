@@ -1,27 +1,17 @@
 /*
  * Die fernen Länder von der Welt aus gesehen: Die Landmodule (`bambus.ts`, `regenwald.ts`, `wueste.ts`) rechnen lokal; hier
- * stehen dieselben Fragen in Weltkoordinaten (`lage.ts`). Rein, ohne three und DOM. Importiert bewusst keine Biome:
- * Über `grund.ts` landet dieses Modul auch im Spieleserver.
+ * stehen ihre Bauten und Brücken in Weltkoordinaten (`lage.ts`), Gebiete und Wege in `geo/laender.ts`. Rein, ohne three
+ * und DOM. Importiert bewusst keine Biome: Über `grund.ts` landet dieses Modul auch im Spieleserver.
  */
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
-import { BAMBUS_GEBIET, HAENGEBRUECKEN, HB, SCHLUCHT, bambusWegDistance, haengeColliders, haengeHoehe, haengeTeile } from './bambus';
-import { FERN_GEBIET, type Rechteck } from './ferne';
-import { HIER, LAGEN, dreheGrad, rectWelt, toLokal, toWelt, type Lage } from './lage';
-import { REGENBRUECKEN, REGEN_GEBIET, urwaldColliders, urwaldDeck, urwaldTeile, urwaldWegDistance } from './regenwald';
+import { HAENGEBRUECKEN, HB, SCHLUCHT, haengeColliders, haengeHoehe, haengeTeile } from './bambus';
+import { HIER, LAGEN, dreheGrad, toLokal, toWelt, type Lage } from './lage';
+import { REGENBRUECKEN, urwaldColliders, urwaldDeck, urwaldTeile } from './regenwald';
 import type { WeltTeil } from './spec';
-import { WUESTE_GEBIET, wuestenWegDistance } from './wueste';
 
-/** Die Länder als Rechtecke in der Welt (grob: ihr Umriss ist verrauscht). */
-export const BAMBUS_WELT: Rechteck = rectWelt(LAGEN.bambus, BAMBUS_GEBIET);
-export const REGEN_WELT: Rechteck = rectWelt(LAGEN.regen, REGEN_GEBIET);
-export const WUESTE_WELT: Rechteck = rectWelt(LAGEN.wueste, WUESTE_GEBIET);
-/** Alle vier Länder, die Savanne (mit Albpass) zuerst. */
-export const FERN_GEBIETE: readonly Rechteck[] = [FERN_GEBIET, BAMBUS_WELT, REGEN_WELT, WUESTE_WELT];
+export { BAMBUS_WELT, FERN_GEBIETE, REGEN_WELT, WUESTE_WELT, bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './geo/laender';
 
-export const bambusWegWelt = (x: number, z: number): number => bambusWegDistance(...toLokal(LAGEN.bambus, x, z));
-export const urwaldWegWelt = (x: number, z: number): number => urwaldWegDistance(...toLokal(LAGEN.regen, x, z));
-export const wuestenWegWelt = (x: number, z: number): number => wuestenWegDistance(...toLokal(LAGEN.wueste, x, z));
 /** Oberkante von Steg, Treppe, Plattform oder Hängebrücke im Regenwald. */
 export const urwaldDeckWelt = (x: number, z: number): number | null => urwaldDeck(...toLokal(LAGEN.regen, x, z));
 /** Oberkante einer Hängebrücke der Nebelschlucht. */
