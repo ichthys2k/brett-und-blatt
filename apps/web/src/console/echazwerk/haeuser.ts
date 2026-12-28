@@ -3,7 +3,7 @@
  * Backkuppel …), damit man es schon am Umriss erkennt: nah höchstens 800 Dreiecke, mittel 150, fern 40, und das Wahrzeichen
  * bleibt auf allen drei Stufen. Maße in Feldern, Mitte der Grundfläche im Ursprung, Schauseite nach +z.
  */
-import { BUILDINGS, RECIPES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
+import { BUILDINGS, RECIPES, WARE, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { BufferAttribute, BufferGeometry, Color } from 'three';
 import type { Stufe } from './stufen';
 
@@ -13,6 +13,10 @@ export const WARENFARBE: readonly string[] = [
   '#fbf3dc', '#ead7a4', '#d98a35', '#a8694a', '#cf6a3a', '#dcd6f0', '#9fb6dd', '#d23b3b',
   '#fffdf4', '#f7e58a', '#b5452f', '#c99a5b', '#7fae5a', '#e58fb0', '#8d6fc0', '#f0a93b',
 ];
+
+/** Waren aus dem Gelände, für die es oben keine Farbe gibt: Kalkstein, Quader, Schotter. */
+const GELAENDEFARBE: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf', [WARE.ashlar]: '#e0d6bb', [WARE.gravel]: '#a9a196' };
+export const warenfarbe = (ware: number): string => WARENFARBE[ware] ?? GELAENDEFARBE[ware] ?? '#ffffff';
 
 export class Koerper {
   private readonly p: number[] = [];
@@ -391,6 +395,53 @@ const WERKSTATT: Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>> = 
   },
 };
 
+// Häuser aus dem Gelände. Sie stehen getrennt, weil sie auch ohne Stufen gezeichnet werden.
+Object.assign(WERKSTATT, {
+  // Steinmetz: ein Stapel heller Quader und ein riesiger Holzklöpfel unter einem Pultdach.
+  stonemason(k, s) {
+    const stein = warenfarbe(WARE.ashlar);
+    if (s === 2) {
+      k.quader(-0.35, 0, -0.1, 1.2, 0.55, 1.2, stein);
+      k.quader(-0.35, 0.55, -0.1, 0.65, 0.55, 0.65, stein);
+    } else {
+      // Zwei, dann ein Quader übereinander, mit Fugen.
+      for (const [x, y] of [[-0.68, 0], [-0.04, 0], [-0.36, 0.47]] as const) k.quader(x, y, -0.15, 0.6, 0.45, 0.75, stein, '#f1eada');
+      k.quader(-0.36, 0.94, -0.15, 0.5, 0.4, 0.6, stein, '#f1eada');
+      for (const x of [-0.92, 0.2]) k.latte([x, 0, -0.75], [x, 1.85, -0.75], 0.11, DUNKEL);
+      k.platte([-1, 1.95, -0.85], [0.28, 1.95, -0.85], [0.28, 1.55, -0.2], [-1, 1.55, -0.2], '#8e4a32');
+    }
+    // Der Klöpfel steht mit dem Kopf nach oben.
+    k.latte([0.58, 0, 0.3], [0.58, 1.3, 0.3], 0.17, DUNKEL);
+    k.quader(0.58, 1.2, 0.3, 0.72, 0.52, 0.52, '#b98a4a', '#d9b27c');
+    if (s !== 0) return;
+    // Werkstück mit Meißel und Abschlag.
+    k.quader(-0.15, 0, 0.55, 0.55, 0.34, 0.4, stein);
+    k.latte([-0.2, 0.34, 0.55], [0.02, 0.72, 0.5], 0.07, STAHL);
+    for (const [x, z] of [[0.28, 0.72], [-0.6, 0.62], [0.16, 0.42]] as const) k.rund(x, 0, z, 0.11, 0, 0.13, 4, stein);
+  },
+  // Brecher: ein großer Trichter auf Beinen, zwei Zahnwalzen und ein Schotterhaufen.
+  crusher(k, s) {
+    const schotter = warenfarbe(WARE.gravel);
+    if (s === 2) {
+      k.rund(-0.25, 0.9, -0.15, 0.2, 0.85, 1.1, 4, '#6d5138', '#2b2118');
+      k.zacken(-0.25, 0.65, 0.35, 0.45, 0.3, 3, 0.1, EISEN, false);
+      k.rund(0.6, 0, 0.45, 0.5, 0, 0.6, 4, schotter);
+      k.quader(-0.25, 0, -0.15, 0.9, 0.9, 0.6, DUNKEL);
+      return;
+    }
+    for (const x of [-0.85, 0.35]) for (const z of [-0.65, 0.3]) k.latte([x, 0, z], [x, 1.35, z], 0.13, DUNKEL);
+    k.dreh(-0.25, 1.05, -0.18, [[0.25, 0], [0.82, 0.95], [0.86, 1.08]], rundung(s, 12), '#8a6a48', '#2b2118');
+    for (const x of [-0.6, 0.12]) {
+      k.zacken(x, 0.68, 0.34, 0.37, 0.25, s === 0 ? 9 : 5, 0.14, EISEN, s === 0);
+      if (s === 0) k.zacken(x, 0.68, 0.43, 0.09, 0.09, 4, 0.04, STAHL);
+    }
+    k.rund(0.55, 0, 0.45, 0.45, 0, 0.6, s === 0 ? 11 : 5, schotter);
+    if (s !== 0) return;
+    k.platte([-0.3, 0.45, 0.2], [0.05, 0.45, 0.2], [0.55, 0.3, 0.55], [0.2, 0.3, 0.65], HOLZ);
+    for (const [x, z, r] of [[0.15, 0.78, 0.13], [0.9, 0.2, 0.11], [0.8, 0.8, 0.09]] as const) k.rund(x, 0, z, r, 0, r * 1.2, 5, schotter);
+  },
+} satisfies Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>>);
+
 /**
  * Gefaltetes Haus: ein breites Fachwerkhaus mit einem riesigen, bunt gefalteten Fächer als Dach. Er lehnt sich zurück,
  * damit man ihn auch von oben sieht.
@@ -421,7 +472,7 @@ function werkstatt(k: Koerper, key: BuildingKey, type: number, stufe: Stufe): vo
   if (stufe !== 0) return;
   // Vorrat vorn: je Zutat eine Kiste in der Farbe der Ware.
   RECIPES[defaultRecipe(type)]!.inputs.forEach(([ware], i) => {
-    k.quader(-0.82 + i * 0.3, 0, 0.86, 0.24, 0.2, 0.22, HOLZ, WARENFARBE[ware]!);
+    k.quader(-0.82 + i * 0.3, 0, 0.86, 0.24, 0.2, 0.22, HOLZ, warenfarbe(ware));
   });
 }
 
@@ -616,8 +667,8 @@ export function hausGeometrie(type: number, stufe: Stufe): BufferGeometry {
   const key = art.key as BuildingKey;
   const k = new Koerper();
   if (key === 'folded') gefaltet(k, stufe);
-  // Gebäude fürs Gelände haben noch keine eigene Gestalt und werden nirgends angeboten.
-  else if (art.kind !== 'machine' || art.terrain) sonst(k, key, stufe);
+  // Von den Gebäuden fürs Gelände haben nur Steinmetz und Brecher eine eigene Gestalt; die übrigen werden nirgends angeboten.
+  else if (art.kind !== 'machine' || (art.terrain && !WERKSTATT[key])) sonst(k, key, stufe);
   else if (RECIPES[defaultRecipe(type)]!.inputs.length === 0) quelle(k, key, stufe);
   else werkstatt(k, key, type, stufe);
   return k.fertig();

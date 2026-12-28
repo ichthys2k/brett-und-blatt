@@ -7,7 +7,7 @@ import type { Dir } from '@brett-und-blatt/fabrik';
 import { collectFocusableCandidates, findNextFocusTarget, topModal, useDirectGamepad, useInputIntent, useInputSource, type InputIntent } from '@brett-und-blatt/ui';
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Bauer } from './bauer';
-import { ABSICHTEN, type Handlung } from './bedienung';
+import { ABSICHTEN, TASTEN, type Handlung } from './bedienung';
 import { FLAECHE } from './flaeche';
 
 /** Was Leiste und Tasten von der Kamera brauchen. Orte in Feldern der Baufläche. */
@@ -35,10 +35,11 @@ const knopf = (): HTMLElement | null => {
   return el instanceof HTMLElement && wurzel()?.contains(el) && el.matches('button') ? el : null;
 };
 /** Das gewählte Werkzeug; bei einem hängenden Bauplan „Bauen“. */
-const zurLeiste = (): void => {
+/** Erst nach dem Tastendruck: Sonst klickt Enter den gerade fokussierten Knopf gleich mit. */
+const zurLeiste = (): void => void setTimeout(() => {
   const w = wurzel();
   (w?.querySelector<HTMLElement>('[data-bauen]:not(:disabled)') ?? w?.querySelector<HTMLElement>('.ezw-unten button[aria-pressed="true"]') ?? w?.querySelector<HTMLElement>('.ezw-werkzeug'))?.focus();
-};
+});
 
 function wandere(von: HTMLElement, richtung: (typeof RICHTUNGEN)[number]): void {
   const { candidates, byId } = collectFocusableCandidates(wurzel()!);
@@ -46,7 +47,33 @@ function wandere(von: HTMLElement, richtung: (typeof RICHTUNGEN)[number]): void 
   if (ziel) byId.get(ziel)?.focus();
 }
 
-export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: RefObject<KameraGriff | null>): void {
+/** Die Tasten aus `TASTEN` (Zurück, Vor, Abreißen, Zoom, Werkzeug 1 bis 6 …). */
+export function useTasten(tue: (h: Handlung) => void): void {
+  useEffect(() => {
+    const taste = (e: KeyboardEvent): void => {
+      if (topModal() || e.altKey) return;
+      const t = TASTEN.find((x) => x.taste.toLowerCase() === e.key.toLowerCase() && Boolean(x.strg) === (e.ctrlKey || e.metaKey));
+      if (!t) return;
+      e.preventDefault();
+      tue(t.handlung);
+    };
+    window.addEventListener('keydown', taste);
+    return () => window.removeEventListener('keydown', taste);
+  }, [tue]);
+}
+
+/** Womit sich eine andere Baufläche von der des Echazwerks unterscheidet. */
+export interface SteuerungOptionen {
+  /** Breite der Baufläche in Feldern. */
+  breite?: number;
+  /** Was A auf einem Feld tut; `false`, wenn nichts daraus wurde. Ohne Angabe wie Antippen (`bauer.tippe`). */
+  tippe?: (feld: number) => boolean;
+  /** Das Werkzeug sieht nur nach: Schon ein A ohne Ergebnis führt in die Leiste. */
+  schaut?: () => boolean;
+}
+
+export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: RefObject<KameraGriff | null>, optionen: SteuerungOptionen = {}): void {
+  const breite = optionen.breite ?? BREITE;
   const { inputSource } = useInputSource();
   useEffect(() => bauer.setzeQuelle(inputSource), [bauer, inputSource]);
   const stickAktiv = useRef(false);
@@ -61,15 +88,15 @@ export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: Re
 
   const folge = (): void => {
     const z = bauer.zeiger;
-    if (z !== null) griff.current?.folge((z % BREITE) + 0.5, Math.floor(z / BREITE) + 0.5);
+    if (z !== null) griff.current?.folge((z % breite) + 0.5, Math.floor(z / breite) + 0.5);
   };
   const benutze = (feld: number): void => {
     // Ein Bauplan wird geschoben; gesetzt wird er erst mit „Bauen“. Erst nach dem Tastendruck, sonst klickt er den Knopf gleich mit.
     if (bauer.setzt) return void setTimeout(() => wurzel()?.querySelector<HTMLElement>('[data-bauen]:not(:disabled)')?.focus());
     const nurAnfang = bauer.entwurf?.length === 1;
-    const klappt = bauer.tippe(feld);
+    const klappt = (optionen.tippe ?? ((f: number) => bauer.tippe(f)))(feld);
     if (klappt) umsonst.current = null;
-    else if (nurAnfang || bauer.werkzeug.art === 'schauen' || umsonst.current === feld) {
+    else if (nurAnfang || (optionen.schaut?.() ?? bauer.werkzeug.art === 'schauen') || umsonst.current === feld) {
       umsonst.current = null;
       zurLeiste();
     } else umsonst.current = feld;
@@ -99,7 +126,7 @@ export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: Re
     // Der erste Druck zeigt nur, wo der Zeiger steht.
     if (bauer.zeiger === null && (h.art === 'schritt' || h.art === 'benutzen')) {
       const [x, y] = griff.current?.mitte() ?? [0, 0];
-      bauer.setzeZeiger(Math.min(BREITE - 1, Math.floor(y)) * BREITE + Math.min(BREITE - 1, Math.floor(x)));
+      bauer.setzeZeiger(Math.max(0, Math.min(breite - 1, Math.floor(y))) * breite + Math.max(0, Math.min(breite - 1, Math.floor(x))));
       return true;
     }
     if (h.art === 'schritt') {
