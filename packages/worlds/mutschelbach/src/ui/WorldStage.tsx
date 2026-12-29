@@ -2238,7 +2238,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const { pin } = feed;
   const grabenWarnung = graben?.warning;
   useEffect(() => pin('graben', grabenWarnung ? { text: grabenWarnung, tone: 'warning' } : null), [pin, grabenWarnung]);
-  const mats = useDigGuide(graben, amGraben, zuFuss && !vrPresenting && figuren?.eigen ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, (satz) => push(satz, 'info', 10_000));
+  const mats = useDigGuide(graben, amGraben, figuren !== figurenStart.current && !nebenHier && !vrPresenting ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, zuFuss, (satz) => push(satz, 'info', 10_000));
   const thumbs = useMemo(
     () => (hud.modes.find((m) => m.id === modus)!.touchActions ?? []).map((id) => hud.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
     [hud, modus],

@@ -2,7 +2,7 @@ import { firmMaterial, heightAt, tileKey, toCm, HEIGHT_MIN, type HeightField, ty
 import { describe, expect, it } from 'vitest';
 import { TRAUF_STELLEN } from '../src/trauf';
 import { HOME_STRATA, TerrainSource, bodenFehlt, digRefusal, groundField, withTerrain } from '../src/abbau';
-import { KACHEL, KULISSE, KulissenAbbau, baueKachel, kulissenPunkt } from '../src/gelaende';
+import { FRISCH, KACHEL, KULISSE, KulissenAbbau, baueKachel, kulissenPunkt } from '../src/gelaende';
 import { GRASFELD, feldPruefzahl, grasImFeld } from '../src/grasnarbe';
 import { weltAbschnitte } from '../src/physik';
 import { seedNumber } from '../src/rng';
@@ -89,6 +89,8 @@ describe('Netz mit Abbau', () => {
       // Der rechte und untere Rand gehört der Nachbarkachel und ist dort nicht auf Zentimeter gerundet.
       expect(Math.abs(netz.positions[k * 3 + 1]! - field.cm(x / 2, z / 2) / 100)).toBeLessThan(0.0051);
       expect(netz.felder[k * 4] === 1 && netz.colors[k * 3] !== grund.colors[k * 3]).toBe(k === p);
+      // Frisches bleibt frei von Schnee.
+      expect(netz.felder[k * 4 + 3] === FRISCH).toBe(k === p);
     }
     // Rand zur geschlossenen Kachel: Licht wie im Grundgelände.
     expect([...netz.normals.slice(0, 33 * 3)]).toEqual([...grund.normals.slice(0, 33 * 3)]);
