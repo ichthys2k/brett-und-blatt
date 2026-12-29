@@ -8,8 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./light": "./src/light.ts",
-    "./effekte": "./src/effekte.ts",
-    "./galerie": "./src/demo/Galerie.tsx"
+    "./effekte": "./src/effekte.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

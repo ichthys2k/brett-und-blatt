@@ -1,17 +1,18 @@
 /*
- * Stil-Demos hinter `?figurstil=…`: dieselbe Schnittstelle wie die Klötzchen (`Figure3d`), damit Bühne und Welten sie
- * ohne Umbau zeichnen. Die gespeicherte Figur wird nur gelesen. Gegenstände und Effekte der Clips fehlen noch.
+ * Die gezeichneten Figurstile („Sticker“ als Standard, „Knuffig“, „Anime-Dämmerung“): dieselbe Schnittstelle wie die
+ * Klötzchen (`Figure3d`), damit Bühne und Welten sie ohne Umbau zeichnen. Die gespeicherte Figur wird nur gelesen.
  */
-import { figureClipFor, passPet, PET_OFFSET_X, type FigureSpec } from '@brett-und-blatt/engine';
+import { figureClipFor, mixFigurePoses, passPet, PET_OFFSET_X, sampleFigureClip, type FigurePose, type FigureSpec } from '@brett-und-blatt/engine';
 import { Box3, Group, Mesh, Quaternion, Vector3 } from 'three';
 import type { Figure3d, Figure3dMix, Figure3dOptions } from '../build';
-import { demoMoveFor, poseHuman, posePet } from './bewegung';
+import { moveFor, poseHuman, posePet, trackHuman, trackPet } from './bewegung';
 import { buildHuman, type HumanRig } from './mensch';
-import { DEMO_STYLES, type DemoStyleId } from './stile';
+import { DRAWN_STYLES, type DrawnStyleId } from './stile';
 import { Kit } from './teile';
 import { buildPet, type PetRig } from './tier';
+import { Props } from './zubehoer';
 
-/** Meter der Demo in Figur-Einheiten (die Klötzchen-Figur ist etwa 32 hoch). */
+/** Meter der Zeichnung in Figur-Einheiten (die Klötzchen-Figur ist etwa 32 hoch). */
 const SCALE = 10.5;
 
 interface Snapshot {
@@ -32,9 +33,9 @@ function mixBack(nodes: readonly Group[], from: readonly Snapshot[], w: number):
   });
 }
 
-export function buildDemoFigure(spec: FigureSpec, style: DemoStyleId, options: Figure3dOptions = {}): Figure3d {
+export function buildDrawnFigure(spec: FigureSpec, style: DrawnStyleId, options: Figure3dOptions = {}): Figure3d {
   const who = options.who ?? 'both';
-  const kit = new Kit(DEMO_STYLES[style]);
+  const kit = new Kit(DRAWN_STYLES[style]);
   const root = new Group();
   root.name = `spielfigur-${style}`;
   const holder = new Group();
@@ -44,23 +45,37 @@ export function buildDemoFigure(spec: FigureSpec, style: DemoStyleId, options: F
   let human: HumanRig | null = null;
   let pet: PetRig | null = null;
   let petSize = 1;
-  if (who !== 'pet') human = buildHuman(spec, kit, holder);
+  if (who !== 'pet') human = buildHuman(spec, kit, holder, { ...(options.head ? { head: options.head } : {}), ...(options.bot ? { bot: true } : {}) });
   if (who !== 'person' && spec.pet.kind !== 'keins') {
     pet = buildPet(spec, kit, holder);
     petSize = passPet(spec.pet.kind).size;
     if (human) pet.all.position.x = (PET_OFFSET_X * 1.05) / SCALE;
   }
-  kit.build();
+  kit.build(holder);
+  const look = DRAWN_STYLES[style];
+  const props = human ? new Props(kit, human, holder, look.torso * 0.42 + look.hand * 0.6) : null;
   const petX = pet?.all.position.x ?? 0;
 
   const humanNodes = human ? [human.all, human.hips, human.torso, human.head, ...human.arms, ...human.elbows, ...human.legs, ...human.knees, ...(human.cape ? [human.cape] : [])] : [];
   const lower = human ? [human.all, human.hips, ...human.legs, ...human.knees] : [];
   const petNodes = pet ? [pet.all, pet.trunk, pet.head, pet.tail, ...pet.paws, ...pet.ears, ...pet.wings] : [];
 
+  const sample = (id: string, ms: number, part: 'person' | 'pet'): FigurePose => sampleFigureClip(figureClipFor(id, part) ?? figureClipFor('stehen', part)!, ms, { depth: true });
+
+  /** Stellt die Figur auf einen Clip: lebendige Fassung oder Gelenkspuren der Engine. */
+  const stand = (clipId: string, ms: number) => {
+    const move = moveFor(clipId);
+    poseHuman(human!, move ?? 'stehen', move ? ms : 0);
+    if (!move) trackHuman(human!, sample(clipId, ms, 'person'));
+  };
+
   const set = (clipId: string, ms: number) => {
-    if (human) poseHuman(human, demoMoveFor(clipId), ms);
+    if (human) stand(clipId, ms);
     if (pet) {
-      posePet(pet, petSize, demoMoveFor(clipId), ms);
+      const petClip = figureClipFor(clipId, 'pet')?.id ?? clipId;
+      const move = moveFor(petClip);
+      posePet(pet, petSize, move ?? 'stehen', move ? ms : 0);
+      if (!move) trackPet(pet, petSize, sample(clipId, ms, 'pet'));
       pet.all.position.x = petX;
     }
   };
@@ -73,32 +88,59 @@ export function buildDemoFigure(spec: FigureSpec, style: DemoStyleId, options: F
       set(clipId, ms);
       mixBack([...humanNodes, ...petNodes], old, 1 - Math.max(0, blend.t));
     } else set(clipId, ms);
+    let now = sample(clipId, ms, 'person');
+    let own = !moveFor(clipId);
     const over = mix.over ? figureClipFor(mix.over.clip) : undefined;
     if (human && over && mix.over!.ms < over.ms * over.loops) {
       // Obere Schicht: Beine (bzw. alles außer dem Kopf) bleiben bei der Grundbewegung.
       const keep = over.layer === 'gesicht' ? humanNodes.filter((n) => n !== human!.head) : over.layer === 'oben' ? lower : [];
       const old = snapshot(keep);
-      poseHuman(human, demoMoveFor(mix.over!.clip), mix.over!.ms);
+      stand(mix.over!.clip, mix.over!.ms);
       mixBack(keep, old, 1);
+      now = mixFigurePoses(now, sample(mix.over!.clip, mix.over!.ms, 'person'), over.layer);
+      own ||= !moveFor(mix.over!.clip);
+    }
+    if (human) {
+      // Gesichter, die ein Clip der Engine kurz zeigt, gehen vor.
+      if (own && now.face) human.face.set(({ zu: 'zu', weit: 'staunen', froh: 'lachen', angestrengt: 'eifer' } as const)[now.face]);
+      props?.show(now.hold, now.fx, ms);
     }
     const clip = figureClipFor(clipId);
     return !!clip && Number.isFinite(clip.loops) && ms >= clip.ms * clip.loops;
   };
 
+  // Halter für Dinge, die eine Welt in die rechte Hand gibt: in Figur-Einheiten wie bei den Klötzchen.
+  if (human) {
+    const hand = new Group();
+    hand.name = 'hand.halter';
+    hand.scale.setScalar(1 / SCALE);
+    human.elbows[1].add(hand);
+  }
+
   pose('stehen', 0);
   const bounds = new Box3();
   root.updateMatrixWorld(true);
   root.traverse((object) => {
-    if (object instanceof Mesh && !object.name.endsWith('.umriss') && object.name !== 'gesicht') bounds.expandByObject(object, true);
+    if (object instanceof Mesh && !object.name.endsWith('.umriss') && object.name !== 'gesicht' && !object.name.startsWith('ding')) bounds.expandByObject(object, true);
   });
 
   return {
     root,
     person: null,
     pet: null,
+    ...(human
+      ? {
+          joints: {
+            nodes: new Map(humanNodes.map((node) => [node.name, node] as const)),
+            foreArm: (look.torso * 0.42 + look.hand * 0.6) * SCALE,
+            hip: human.hipY * SCALE,
+          },
+        }
+      : {}),
     bounds,
     pose,
     dispose() {
+      props?.dispose();
       human?.face.dispose();
       pet?.face.dispose();
       kit.dispose();

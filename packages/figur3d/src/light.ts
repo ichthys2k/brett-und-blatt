@@ -4,9 +4,9 @@
  */
 
 /** Hart (Handy, nur Umriss) oder rund (starke Geräte), wie im Konzept entschieden. */
-import { DEMO_STYLE_IDS, isDemoStyle, type DemoStyleId } from './demo/stile';
+import { DRAWN_STYLE_IDS, isDrawnStyle, type DrawnStyleId } from './stil/stile';
 
-export { DEMO_STYLES, DEMO_STYLE_IDS, isDemoStyle, type DemoStyleId } from './demo/stile';
+export { DRAWN_STYLES, DRAWN_STYLE_IDS, isDrawnStyle, type DrawnStyleId } from './stil/stile';
 export type Figure3dQuality = 'einfach' | 'schoen';
 
 let webglSupport: boolean | undefined;
@@ -36,20 +36,20 @@ export function figure3dQuality(): Figure3dQuality {
 }
 
 /*
- * Figurstil (#1851): Die Klötzchen-Figur bleibt Standard; wählbar sind stattdessen die 16 Kenney „Mini Characters“
- * (CC0, Paket `mini-characters` im Kenney-Baukasten). Welche der 16 es ist, folgt allein aus dem Figurtext des Passes
- * (`kenneyFigureFor`), damit jeder überall gleich aussieht. Der Stil gilt je Gerät (Adresse `?figurstil=kenney` vor
- * dem gespeicherten Wert unter `brett-und-blatt:figurstil`) und wird nur von der Web-App über `initFigureStyle`
- * eingeschaltet; die VR-App und alle anderen Nutzer von `buildFigure3d` bleiben bei den Klötzchen.
- *
- * „Klötzchen 2.0“ (`kloetzchen2`, von Cornelius am 28.12.2026 gewählt) ist zunächst nur über die Adresse
- * `?figurstil=kloetzchen2` zu sehen: derselbe Bauplan und dieselbe gespeicherte Figur, feiner gezeichnet (Tuschekontur,
- * Gesicht mit 32 × 32 Bildpunkten) und mittelalterlich gekleidet.
+ * Figurstil je Gerät: Seit dem 29.12.2026 zeichnet die Web-App standardmäßig „Sticker“; wählbar sind außerdem
+ * „Knuffig“, „Anime-Dämmerung“ und „Klötzchen 2.0“ (`USER_STYLES`, Wahl in „Meine Spielfigur“ unter
+ * `brett-und-blatt:figurstil`). Alle lesen dieselbe gespeicherte Figur. Die früheren Stile (Klötzchen, Kenney) gibt es
+ * nur noch über die Adresse `?figurstil=…`; ohne `initFigureStyle` (VR-App, Tests) bleiben es die Klötzchen.
  */
-export type FigureStyle = 'kloetzchen' | 'kloetzchen2' | 'kenney' | DemoStyleId;
+export type FigureStyle = 'kloetzchen' | 'kloetzchen2' | 'kenney' | DrawnStyleId;
 
 export const FIGURE_STYLE_KEY = 'brett-und-blatt:figurstil';
-export const FIGURE_STYLES: readonly FigureStyle[] = ['kloetzchen', 'kloetzchen2', 'kenney', ...DEMO_STYLE_IDS];
+export const FIGURE_STYLES: readonly FigureStyle[] = ['kloetzchen', 'kloetzchen2', 'kenney', ...DRAWN_STYLE_IDS];
+
+/** Die Stile, aus denen man wählen kann. */
+export const USER_STYLES: readonly FigureStyle[] = ['sticker', 'knuffig', 'anime', 'kloetzchen2'];
+/** Standard der Web-App. */
+export const DEFAULT_USER_STYLE: FigureStyle = 'sticker';
 
 /** Die 16 Modelle des Pakets `mini-characters` (Reihenfolge fest: sie bestimmt die Zuordnung aus dem Figurtext). */
 export const KENNEY_FIGURE_IDS = [
@@ -76,14 +76,14 @@ export type KenneyFigureId = (typeof KENNEY_FIGURE_IDS)[number];
 export function parseFigureStyle(value: unknown): FigureStyle | null {
   if (typeof value !== 'string') return null;
   const v = value.trim().toLowerCase();
-  if (isDemoStyle(v)) return v;
+  if (isDrawnStyle(v)) return v;
   if (v === 'kenney') return 'kenney';
   if (v === 'kloetzchen2' || v === 'klötzchen2') return 'kloetzchen2';
   if (v === 'kloetzchen' || v === 'klotzchen' || v === 'klötzchen' || v === 'kloetzchenfigur') return 'kloetzchen';
   return null;
 }
 
-/** Stil aus Adresse (Suchteil, dann Hash-Teil) vor dem gespeicherten Wert; Standard Klötzchen. Rein, ohne Browser. */
+/** Stil aus Adresse (Suchteil, dann Hash-Teil) vor dem gespeicherten Wert; Standard Sticker. Rein, ohne Browser. */
 export function resolveFigureStyle(loc: { search?: string; hash?: string } | undefined, stored?: string | null): FigureStyle {
   const pick = (s: string | undefined): string | null => {
     if (!s) return null;
@@ -91,7 +91,8 @@ export function resolveFigureStyle(loc: { search?: string; hash?: string } | und
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('figurstil');
   };
   const fromUrl = loc ? parseFigureStyle(pick(loc.search) ?? pick(loc.hash)) : null;
-  return fromUrl ?? parseFigureStyle(stored ?? null) ?? 'kloetzchen';
+  const saved = parseFigureStyle(stored ?? null);
+  return fromUrl ?? (saved && USER_STYLES.includes(saved) ? saved : DEFAULT_USER_STYLE);
 }
 
 let currentStyle: FigureStyle = 'kloetzchen';
@@ -117,11 +118,11 @@ export function initFigureStyle(): FigureStyle {
   return currentStyle;
 }
 
-/** Speichert die Wahl dieses Geräts (`kloetzchen` löscht den Eintrag) und stellt sie ein. */
+/** Speichert die Wahl dieses Geräts (der Standard löscht den Eintrag) und stellt sie ein. */
 export function saveFigureStyle(style: FigureStyle): void {
   currentStyle = style;
   try {
-    if (style === 'kloetzchen') localStorage.removeItem(FIGURE_STYLE_KEY);
+    if (style === DEFAULT_USER_STYLE) localStorage.removeItem(FIGURE_STYLE_KEY);
     else localStorage.setItem(FIGURE_STYLE_KEY, style);
   } catch {
     // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
