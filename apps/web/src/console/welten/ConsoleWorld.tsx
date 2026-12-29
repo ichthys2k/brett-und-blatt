@@ -14,6 +14,7 @@ import { classAct } from '../../lib/classes';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { useWeltOrte } from './useWeltOrte';
 import GeschichteFenster from './GeschichteFenster';
+import { usePferdSpeicher } from '../../lib/pferdStore';
 import { useGeschichten } from './useGeschichten';
 import { useWorldAmbience } from '../../lib/worldAmbience';
 import { useWorldMusic } from '../../lib/worldMusic';
@@ -136,6 +137,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const questChip = useWorldQuestChip(worldId);
   // Geschichten (#2452): die Mühle an der Echaz und der Markttag in der Stadt.
   const geschichten = useGeschichten(worldId === LOBBY_WORLD_ID);
+  const pferdSpeicher = usePferdSpeicher();
   const [musicPlace, setMusicPlace] = useState<string | null>(null);
   const worldMusicOn = useMusicPrefs().world;
   const brezelbachBuildings = useMemo(() => {
@@ -825,7 +827,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null } : {})}
           {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
           {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
-          {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, auftraege: geschichten.auftraege, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open || covered } : {})}
+          {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, pferdSpeicher, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, auftraege: geschichten.auftraege, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open || covered } : {})}
           {...(stadt ? { feld } : {})}
           {...(stadt && werk ? { werk } : {})}
           {...(stadt && graben ? { graben } : {})}

@@ -363,7 +363,7 @@ function moveHorse(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
       if (name) onSound?.(name, { volume: Math.min(0.7, 0.3 + p.v * 0.025) });
     } else if (e === 'landung') onSound?.('schritt-stein', { volume: 0.7 });
     else if (e === 'erschoepft') onMeldung('Dein Pferd ist außer Puste und trabt erst einmal.');
-    else if (e !== 'sprung') onMeldung(HALT_SATZ[e]);
+    else if (e !== 'sprung' && e !== 'steigen') onMeldung(HALT_SATZ[e]);
   }
   s.pos = [p.x, p.y, p.z];
   [frame.vx, frame.vy, frame.vz] = [Math.sin(p.yaw) * p.v, p.luft ? p.vy : 0, Math.cos(p.yaw) * p.v];
@@ -504,5 +504,5 @@ export function moveFigure(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   } else if (phys && performance.now() > teleportBis.current) {
     followPhysics(env, refs, frame, phys);
   }
-  if (!frame.beritten) env.pferd.warte(s.pos, refs.pose.current.yaw, frame.dt);
+  if (!frame.beritten && env.pferd.warte(s.pos, refs.pose.current.yaw, frame.dt).includes('scheu')) env.onMeldung('Das Pferd weicht zurück. Geh langsam auf es zu.');
 }
