@@ -93,9 +93,18 @@ export interface Worksite {
   jobs: readonly JobRecord[];
   /** Mit verschiedenen Kennungen. */
   plants: readonly Plant[];
+  /** Beutel und Werkzeug je Person, wenn eine Gruppe hier baut; `bag` und `gear` bleiben dann leer. Nach Kennung geordnet. */
+  hands: readonly MemberHand[];
 }
 
-export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], wild: [], stations: [], jobs: [], plants: [] });
+export interface MemberHand {
+  /** Kennung in der Gruppe. */
+  member: string;
+  bag: Bag;
+  gear: Gear;
+}
+
+export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], wild: [], stations: [], jobs: [], plants: [], hands: [] });
 
 export const openGrove = (region: Region, natural: FrozenForest, now: number): Grove => {
   if (!PART_ID.test(region.id)) throw new Error(`Ungültige Kennung ${region.id}`);

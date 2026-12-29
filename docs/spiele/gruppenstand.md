@@ -1,6 +1,6 @@
 # Gruppenstand im Aufbauspiel
 
-Masterplan B6 und B8 (#2577). Zwei bis acht Personen teilen auf Einladung einen Stand auf dem Server. Der Schalter `aufbau-gruppen` ist in Produktion aus, die App kann abgleichen, zeigt aber noch keine Oberfläche dafür (D5).
+Masterplan B6 und B8 (#2577). Zwei bis acht Personen teilen auf Einladung einen Stand auf dem Server. Der Schalter `aufbau-gruppen` ist an (29.12.2026), zuerst nur über einen Link. Die Oberfläche liegt unverlinkt unter `#/aufbau-gruppen`, gebaut wird unter `#/welt/mutschelbach?gruppe=<Kennung>` (D5).
 
 | Datei | Inhalt |
 |---|---|
@@ -9,24 +9,31 @@ Masterplan B6 und B8 (#2577). Zwei bis acht Personen teilen auf Einladung einen 
 | `apps/server/src/gruppe.ts` | Durable Object `WorkGroup`: Speicher, Wecker, Zurückspulen |
 | `apps/server/src/index.ts` | `POST /gruppen` (anlegen), `POST /gruppen/<Kennung>` (`{ key, action, … }`) |
 | `apps/web/src/lib/workGroups.ts` | Gruppen eines Passes: anlegen, beitreten, verlassen; Pass-Block `aufbau-gruppen` |
-| `apps/web/src/lib/groupSiteStore.ts` | Abgleich eines Werkorts mit der Gruppe |
+| `packages/werkort/src/live/` | gemeinsame Reihe: Server (`queue.ts`, `room.ts`) und Gerät (`replica.ts`) |
+| `packages/graben/src/live.ts` | Graben, Fällen und Werkstatt als Handgriffe in dieser Reihe |
+| `apps/web/src/lib/groupLive.ts` | Verbindung, Laden und Sichern |
+| `apps/web/src/console/gruppen/` | Seite der Gruppen, Anschluss an die Welt, Treffpunkt |
+| `apps/server/src/kreisgruppen.ts` | Gruppen in Klassen und privaten Lobbys: `POST /gruppen/kreis` (`{ circle, code, token, action }`) |
 | `apps/server/scripts/gruppe.mjs` | Probe mit zwei Geräten gegen einen laufenden Server |
 
 ## Wer darf was
 
 | Aktion | Wer |
 |---|---|
+| Raum in der Stadt erfragen oder nennen (`meet`) | alle in der Gruppe |
 | Ansehen und laden (`view`, `siteLoad`) | alle in der Gruppe |
 | Eigenen Werkort sichern, freigeben, löschen (`siteSave`, `siteOpen`, `siteDelete`) | nur die Person selbst |
 | Gemeinsamen Werkort `gemeinsam` sichern | alle in der Gruppe |
 | Fremden Werkort sichern | nur, wenn die Person die anderen mitbauen lässt (Vorgabe: nein) |
 | Einladen, herausnehmen, Leitung abgeben (`invite`, `uninvite`, `remove`, `lead`) | Leitung |
+| Beitritt ohne Link erlauben (`door`) | Leitung |
 | Umbenennen, verlassen (`rename`, `leave`) | jede Person für sich |
 
 - **Ausweis:** Jedes Mitglied hat einen Schlüssel aus mindestens 128 Bit. Der Server speichert nur den Prüfwert. Ohne passenden Schlüssel antwortet er immer 404, auch wenn es die Gruppe gibt.
 - **Einladung:** ein Link für alle, 24 Stunden gültig; ein neuer ersetzt den alten. Wird jemand herausgenommen oder wechselt die Leitung, gilt er nicht mehr.
+- **Klasse und private Lobby:** Sie merken sich nur die Kennungen ihrer Gruppen (höchstens 24) und prüfen, ob das Gerät dazugehört. Alle dort sehen die Namen und kommen ohne Link hinein, solange `door` offen ist; das Herausnehmen schließt sie. In öffentlichen Räumen gibt es das nicht. Vorerst zeigen Klasse und Lobby den Abschnitt nur auf Geräten, die `#/aufbau-gruppen` schon einmal geöffnet haben (`groupsKnownHere`); für alle sichtbar erst auf Cornelius' Wort.
 - **Leitung:** Geht sie, übernimmt die Person, die am längsten dabei ist. Niemand kann die Gruppe für alle löschen; mit der letzten Person verschwindet sie.
-- **Herausgenommen:** Der Werkort bleibt 30 Tage. In dieser Zeit kann die Person ihn holen oder löschen; wird sie neu eingeladen, geht es dort weiter. Wer selbst geht, löscht ihn sofort. Die App muss ihn vorher zum Mitnehmen anbieten.
+- **Herausgenommen:** Der Werkort bleibt 30 Tage. In dieser Zeit kann die Person ihn holen oder löschen; wird sie neu eingeladen, geht es dort weiter. Wer selbst geht, löscht ihn sofort.
 
 ## Sichern
 
@@ -77,25 +84,28 @@ Hochgerechnet mit zweimal Nachholen je Kind und Tag und doppelter Rechenzeit als
 
 Teurer als das Nachholen kann das **Sichern beim Spielen** werden: Jede Sicherung einer laufenden Fabrik schreibt etwa ebenso viele Zeilen. Bei 1.000 Kindern mit je 10 Stunden im Monat und einem vollen Ort sind es bei einer Sicherung je Minute 37 Mio. Zeilen (enthalten), alle 30 Sekunden 74 Mio. (rund 24 $ mehr). D5 sichert deshalb höchstens einmal je Minute und beim Verlassen.
 
-## Abgleich in der App
+## Gleichzeitig bauen (D5)
 
-- Jede Änderung liegt sofort auf dem Gerät. Zum Server geht sie höchstens einmal je Minute, beim Verlassen und wenn die Seite in den Hintergrund geht.
-- Fehlt die Antwort auf eine Sicherung, klärt die App zuerst an deren Kennung, ob sie ankam. So zählt jede genau einmal.
-- Ohne Verbindung geht es mit der Kopie weiter. Hat inzwischen ein anderes Gerät gesichert, entscheidet die Person beim Laden, welcher Stand gilt; keiner wird still überschrieben.
-- Fabriken am Albtrauf holt die App selbst nach. `plantSites` kennt sie absichtlich nicht: Der Server würde fördern, ohne die Grube mitzugraben.
-- Zwei eigene Werkorte am Albtrauf überlappen, der Server lehnt den zweiten ab (`overlap`). Dort kann eine Gruppe deshalb nur im gemeinsamen Werkort bauen, und das braucht Mitbauen live.
-- Prüfung: `apps/web/test/groupSite.test.ts`, mit `GRUPPEN_SERVER=http://127.0.0.1:8787` auch gegen den lokalen Spieleserver.
+Alle in der Gruppe bauen am Werkort `gemeinsam`. Eigene Werkorte in der Gruppe kennt der Server, die App nutzt sie nicht: Zwei am Albtrauf überlappen sich.
+
+- **Eine Reihe:** `GET /gruppen/<Kennung>/runde` (WebSocket). Jeder Handgriff geht zum Server, bekommt dort Nummer und Takt (50 ms) und kommt an alle zurück; erst dann ändert er etwas, auch beim eigenen Gerät. Der Server rechnet nichts.
+- **Alle rechnen dasselbe.** In einem Handgriff zählt nur, was darin steht: ganze Zentimeter und die Uhrzeit der Reihe, keine Uhr des Geräts, kein Zufall, kein `Math.hypot`, keine Winkel. Wer eine Regel in `packages/graben` ändert, hält sich daran.
+- **Fassung:** Nur Geräte mit derselben Veröffentlichung (`bub-build`) spielen zusammen, die anderen sehen „Bitte neu laden“.
+- **Sichern:** höchstens einmal je Minute und beim Verlassen. Der Server trägt es einem Gerät auf, alle vergleichen den Fingerabdruck. Wer abweicht, lädt den Stand neu.
+- **Beutel und Werkzeug** hat jede Person für sich (`Worksite.hands`). Wer geht, nimmt sie mit. Bei Herausgenommenen bleiben sie 30 Tage liegen und stehen in „Meine Daten herunterladen“.
+- **Treffpunkt:** Damit sich die Gruppe sieht, merkt sich der Server einen privaten Raum der Stadt (`meet`), nur im Arbeitsspeicher und nur, solange jemand baut.
+- **Noch nicht in Gruppen:** Fabrik, gemeinsame Abbauberge, „Neu anfangen“.
+- Prüfung: `GRUPPEN_SERVER=http://127.0.0.1:8787 corepack pnpm exec vitest run apps/web/test/groupLive.test.ts` gegen den lokalen Spieleserver, auch in der CI. Mit `&technik=1` an der Adresse der Welt liefert `gruppenstand()` in der Konsole den gerechneten Stand.
 
 ## Vor dem Einschalten (D5)
 
 - [x] Datenschutz-Freigabe durch Cornelius ([Beschreibung](../datenschutz-aufbau-gruppen.md), 29.12.2026, zuerst nur über einen Link)
-- [ ] Text in `LegalTexts.tsx`, Schalter in `apps/server/wrangler.jsonc`
+- [x] Text in `LegalTexts.tsx`, Schalter in `apps/server/wrangler.jsonc`
 - [x] „Pass überall löschen“ verlässt alle Gruppen (`passDelete.ts`)
 - [x] „Meine Daten herunterladen“ enthält Gruppen und Werkort
 - [x] Schlüssel der Gruppen im Pass, damit ein zweites Gerät dieselbe Person ist
-- [ ] Mitnehmen des Werkorts vor dem Verlassen
-- [ ] Oberfläche: anlegen, einladen, verlassen
-- [ ] Klassen und private Lobbys zeigen ihre Gruppen, Beitritt ohne Link; je Gruppe höchstens acht (Cornelius, 29.12.2026)
-- [ ] Mitbauen live statt nur beim Sichern
+- [x] Oberfläche: anlegen, einladen, verlassen
+- [x] Klassen und private Lobbys zeigen ihre Gruppen, Beitritt ohne Link; je Gruppe höchstens acht (Cornelius, 29.12.2026)
+- [x] Mitbauen live statt nur beim Sichern
 - [x] Höchstens eine Sicherung je Minute, dazu eine beim Verlassen
 - [ ] Rechenzeit auf dem echten Server an einer eigenen Gruppe ansehen

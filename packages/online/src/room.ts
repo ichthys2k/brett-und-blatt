@@ -2884,6 +2884,11 @@ export class Room {
     return this.memberOf(connectionId)?.token ?? null;
   }
 
+  /** Private Lobby (#2577): Gehört dieses Gerät gerade dazu? In öffentlichen Räumen immer `false`. */
+  inPrivateLobby(token: string): boolean {
+    return !this.lobby.isPublic && !this.strangers && this.tokens.has(token);
+  }
+
   tokenOfMember(memberId: string): string | null {
     return this.members.get(memberId)?.token ?? null;
   }

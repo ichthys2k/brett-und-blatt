@@ -14,7 +14,10 @@ export const AHEAD_M = 3;
 /** Stelle vor der Figur; bei `yaw` 0 blickt sie nach −z, wie in `welt3d`. */
 export const spotAhead = (feet: Spot, yaw: number): Spot => ({ x: feet.x - Math.sin(yaw) * AHEAD_M, z: feet.z - Math.cos(yaw) * AHEAD_M });
 
-export const inReach = (feet: Spot, spot: Spot): boolean => Math.hypot(spot.x - feet.x, spot.z - feet.z) <= REACH_M;
+/** Ohne `Math.hypot`: Das rundet nicht in jedem Browser gleich, und in einer Gruppe rechnen alle Geräte dasselbe nach. */
+export const distance = (a: Spot, b: Spot): number => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+
+export const inReach = (feet: Spot, spot: Spot): boolean => distance(spot, feet) <= REACH_M;
 
 /** Dieselbe Richtung, aber höchstens so weit, wie die Figur reicht (Zielen über die Bildmitte). */
 export function withinReach(feet: Spot, spot: Spot): Spot {

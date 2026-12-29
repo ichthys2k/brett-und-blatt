@@ -85,6 +85,8 @@ export type Route =
   | { name: 'abbauProbe' }
   /** Graben von Hand auf der Probewiese (#2577, D1), unverlinkt über #/graben. */
   | { name: 'dig' }
+  /** Gruppen im Aufbauspiel (#2577, Schalter `aufbau-gruppen`), vorerst unverlinkt unter #/aufbau-gruppen. */
+  | { name: 'workGroups'; /** Einladung aus dem Link (`?einladung=<Kennung>.<Schlüssel>`). */ invite?: string }
   /** Fabrik im Gelände (#2577, D4, erster Teil), unverlinkt über #/fabrik-gelaende. */
   | { name: 'hillFactory' }
   /** Echazwerk (#2577): freie Fabrik unter #/echazwerk, die gelisteten Spielstufen unter `?stufe=1`. */
@@ -118,7 +120,7 @@ export type Route =
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Echazwerk zu Fuß (`?echazwerk=1`, #2577), nur in der Stadt allein. */ echazwerk?: true; /** Die gespeicherte Fabrik im Gelände in der Stadt (`?fabrik=1`, #2577), nur allein. */ fabrik?: true; /** Graben am festen Stand dieses Passes (`?graben=1`, #2577), nur in der Stadt allein. */ graben?: true; /** Graben am früheren Teststand (`?graben=probe`). */ grabenProbe?: true; /** Graben und Fabrik mit dem festen Stand dieses Passes (`?aufbau=1`, #2577), nur in der Stadt allein. */ aufbau?: true; /** Gemeinsamer Abbauberg (`?abbauberg=<Kennung>`, #2577), nur in der Stadt allein. */ abbauberg?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Echazwerk zu Fuß (`?echazwerk=1`, #2577), nur in der Stadt allein. */ echazwerk?: true; /** Die gespeicherte Fabrik im Gelände in der Stadt (`?fabrik=1`, #2577), nur allein. */ fabrik?: true; /** Graben am festen Stand dieses Passes (`?graben=1`, #2577), nur in der Stadt allein. */ graben?: true; /** Graben am früheren Teststand (`?graben=probe`). */ grabenProbe?: true; /** Graben und Fabrik mit dem festen Stand dieses Passes (`?aufbau=1`, #2577), nur in der Stadt allein. */ aufbau?: true; /** Gemeinsamer Werkort einer Gruppe (`?gruppe=<Kennung>`, #2577, Schalter `aufbau-gruppen`). */ gruppe?: string; /** Gemeinsamer Abbauberg (`?abbauberg=<Kennung>`, #2577), nur in der Stadt allein. */ abbauberg?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -229,6 +231,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'fabrik-messung') return { name: 'fabrikMessung' };
   if (parts[0] === 'abbau-probe') return { name: 'abbauProbe' };
   if (parts[0] === 'graben') return { name: 'dig' };
+  if (parts[0] === 'aufbau-gruppen') return { name: 'workGroups', ...(params.einladung ? { invite: params.einladung.slice(0, 80) } : {}) };
   if (parts[0] === 'fabrik-gelaende') return { name: 'hillFactory' };
   if (parts[0] === 'echazwerk') return { name: 'echazwerk', ...(params.stufe === '1' ? { stufe: true as const } : {}) };
   if (parts[0] === 'kulissen') return { name: parts[1] === 'bauen' ? 'backdropBuild' : 'backdrops' };
@@ -287,6 +290,7 @@ export function parseRoute(hash: string): Route {
       ...(params.graben === '1' && !parts[2] ? { graben: true as const } : {}),
       ...(params.graben === 'probe' && !parts[2] ? { grabenProbe: true as const } : {}),
       ...(params.aufbau === '1' && !parts[2] ? { aufbau: true as const } : {}),
+      ...(params.gruppe && !parts[2] && /^[0-9a-f]{32}$/.test(params.gruppe) ? { gruppe: params.gruppe } : {}),
       ...(params.abbauberg && !parts[2] && /^[a-z]{1,40}$/.test(params.abbauberg) ? { abbauberg: params.abbauberg } : {}),
       ...(params.spielart ? { mode: params.spielart.slice(0, 40) } : {}),
       ...(params.karte && /^[a-z0-9-]{1,40}$/.test(params.karte) ? { karte: params.karte } : {}),
@@ -406,6 +410,9 @@ export const paths = {
   /** Handy-Probe zum Abbauen (#2577). */
   abbauProbe: '#/abbau-probe',
   dig: '#/graben',
+  workGroups: '#/aufbau-gruppen',
+  workGroupInvite: (code: string) => `#/aufbau-gruppen?einladung=${code}`,
+  workGroupWorld: (id: string) => `#/welt/mutschelbach?gruppe=${id}`,
   /** Fabrik im Gelände (#2577). */
   hillFactory: '#/fabrik-gelaende',
   /** Echazwerk (#2577, A1): Bauansicht und der Weg zu Fuß durch die Stadt, allein und nur mit diesem Link. */

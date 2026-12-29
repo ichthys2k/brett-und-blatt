@@ -14,8 +14,14 @@ export const GRABEN_ORT = 'ort-graben';
 /** Steht hier die Welt zum Graben? */
 export const amGraben = (hash: string): boolean => new URLSearchParams(hash.split('?')[1] ?? '').get('graben') === '1';
 
+/** Kennung der Gruppe, an deren Werkort hier gebaut wird. */
+const gruppeHier = (hash: string): string | null => new URLSearchParams(hash.split('?')[1] ?? '').get('gruppe');
+
 /** Adresse der Welt als Rückweg, etwa von einem Spieltisch: ohne Suchteil, aber beim Graben wieder dorthin. */
-export const weltAdresse = (hash: string): string => `${hash.split('?')[0] || paths.menu}${amGraben(hash) ? '?graben=1' : ''}`;
+export function weltAdresse(hash: string): string {
+  const gruppe = gruppeHier(hash);
+  return `${hash.split('?')[0] || paths.menu}${gruppe ? `?gruppe=${gruppe}` : amGraben(hash) ? '?graben=1' : ''}`;
+}
 
 /** Merkt die Stadt und nennt die Adresse zum Graben. `room`: Code eines privaten Raums; die öffentliche Stadt weist den Platz neu zu. */
 export function zumGraben(room: string | undefined, hash: string): string {
@@ -30,6 +36,7 @@ export function zumGraben(room: string | undefined, hash: string): string {
 
 /** Wohin „Zurück“ beim Graben führt; `null`, wenn man nicht über Mats kam. Merkt die Ankunft bei ihm. */
 export function vomGraben(hash: string): string | null {
+  if (gruppeHier(hash)) return paths.workGroups;
   if (!amGraben(hash)) return null;
   try {
     const ziel = globalThis.sessionStorage?.getItem(GRABEN_HEIMWEG_KEY) ?? null;

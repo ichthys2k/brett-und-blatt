@@ -28,3 +28,5 @@ export {
 } from './light';
 
 export { FigureStage as default } from './FigureStage';
+export { StyleGallery, type StyleGalleryProps } from './demo/Galerie';
+export { DEMO_STYLES, DEMO_STYLE_IDS, isDemoStyle, type DemoStyleId } from './light';

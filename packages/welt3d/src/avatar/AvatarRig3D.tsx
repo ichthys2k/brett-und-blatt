@@ -206,7 +206,8 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
 
   if (options.showPet !== false && spec.pet.kind !== 'keins') {
     const builtPet = buildFigure3d(spec, { who: 'pet', quality, outline, tusche, merge: true });
-    if (builtPet.pet) {
+    // Die Stil-Demos liefern keine Klötzchen-Teile, nur Netze.
+    if (builtPet.root.children.length > 0) {
       pet = builtPet;
       const petOffset = measureFit(builtPet, scale);
       builtPet.root.scale.setScalar(scale);

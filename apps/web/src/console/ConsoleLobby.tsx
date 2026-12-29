@@ -1,3 +1,5 @@
+import { CircleGroups } from './gruppen/CircleGroups';
+import { groupsKnownHere } from '../lib/workGroups';
 import { baseGameId, needsPrivateTable, resolveOptions, timePresetsOf, type AnyGameModule, type Options, type TimePresetId, ownWordsCount, ruleBadges } from '@brett-und-blatt/engine';
 import { MAX_SEATS, type RoomMessage } from '@brett-und-blatt/online';
 import {
@@ -295,6 +297,8 @@ export function ConsoleLobby({
         {room.correspondence && state.push !== null && (
           <ConsolePush enabled={state.push} onEnable={(message) => connection.send(message)} onDisable={() => connection.send({ type: 'pushUnsubscribe' })} />
         )}
+
+        {!lobby.isPublic && !room.match && groupsKnownHere() && <CircleGroups at={{ circle: 'room', code: room.code }} title="Gruppen im Aufbauspiel" />}
 
         <KnsSection title={t('online.members')} hint={!isHost && lobby.namesLocked ? t('online.namesLockedNotice') : undefined}>
           <div className="kns-tournament-list">

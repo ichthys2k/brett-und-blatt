@@ -1,4 +1,4 @@
-import type { GroupView } from '@brett-und-blatt/werkort/group';
+import type { GroupCard, GroupView } from '@brett-und-blatt/werkort/group';
 import { addToPassBlock } from '@brett-und-blatt/ui/sync';
 import { passBook } from './passes';
 import { passServer } from './playerPass';
@@ -7,7 +7,7 @@ import { storage } from './storage';
 
 /*
  * Gruppen im Aufbauspiel (#2577, Schalter `aufbau-gruppen`): zu welchen dieser Pass gehört und die Aufrufe am Server. Regeln in
- * `packages/werkort/src/group.ts`; den Stand einer Gruppe gleicht `groupSiteStore.ts` ab.
+ * `packages/werkort/src/group.ts`; am Werkort einer Gruppe baut `groupLive.ts`.
  */
 
 /** Reist mit dem Pass (Block `aufbau-gruppen`), damit ein zweites Gerät dieselbe Person ist. */
@@ -147,6 +147,48 @@ export async function joinGroup(text: string, name: string): Promise<{ id: strin
   await pullGroups();
   return { id, group };
 }
+
+/** Klasse oder private Lobby, in der sich Gruppen zeigen. */
+export interface GroupCircle {
+  circle: 'class' | 'room';
+  code: string;
+}
+export type CircleGroupEntry = GroupCard & { id: string };
+
+const circleRequest = (at: GroupCircle, action: string, more: Record<string, unknown> = {}) => groupRequest('kreis', { ...at, token: storage.deviceToken(), action, ...more });
+
+/** `null`: nicht zu erreichen, oder dieses Gerät gehört nicht dazu. */
+export async function circleGroups(at: GroupCircle): Promise<CircleGroupEntry[] | null> {
+  const answer = await circleRequest(at, 'list');
+  return answer?.ok ? (answer.value.groups as CircleGroupEntry[]) : null;
+}
+
+/** Zeigt eine eigene Gruppe in der Klasse oder Lobby. `many`: Dort sind schon zu viele. */
+export async function showGroup(at: GroupCircle, id: string): Promise<'ok' | 'many' | 'offline'> {
+  const answer = await circleRequest(at, 'show', { id, key: loadGroups()[id]?.key });
+  return answer?.ok ? 'ok' : answer?.value.error === 'many' ? 'many' : 'offline';
+}
+
+/** Beitreten ohne Link. `full`: acht Personen. `closed`: Die Leitung lässt gerade niemanden ohne Link herein. */
+export async function joinCircleGroup(at: GroupCircle, id: string, name: string): Promise<'ok' | 'full' | 'closed' | 'offline'> {
+  await pullGroups();
+  const known = loadGroups()[id];
+  const key = known && !known.gone ? known.key : newToken();
+  const answer = await circleRequest(at, 'join', { id, key, name });
+  const group = viewIn(answer);
+  if (!group) return !answer || answer.status >= 500 ? 'offline' : answer.status === 409 ? 'full' : 'closed';
+  saveGroups({ ...loadGroups(), [id]: { key, you: group.you } });
+  await pullGroups();
+  return 'ok';
+}
+
+const SEEN_KEY = 'brett-und-blatt:aufbau-gruppen-seite';
+/**
+ * Vorerst gibt es die Gruppen nur über einen Link (Cornelius, 29.12.2026): Klasse und Lobby zeigen sie erst auf Geräten, die die
+ * Seite der Gruppen einmal geöffnet haben.
+ */
+export const groupsKnownHere = (): boolean => window.localStorage.getItem(SEEN_KEY) === '1';
+export const rememberGroupsPage = (): void => window.localStorage.setItem(SEEN_KEY, '1');
 
 /** Verlässt die Gruppe; der eigene Werkort dort wird sofort gelöscht. `false`: Server nicht erreicht. */
 export async function leaveGroup(id: string): Promise<boolean> {

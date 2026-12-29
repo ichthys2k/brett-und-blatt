@@ -62,8 +62,14 @@ export interface Digging {
   step(delta: -1 | 1): void;
 }
 
+/** Der eigene Stand auf diesem Gerät. */
 export function useDigging(source: DigSource | null): Digging {
   const { work, state, restart } = useDigSave(source);
+  return { ...useDigTools(work), warning: SAVE_NOTES[state], saves: state === 'ok', restart };
+}
+
+/** Beutel, Wahl und Klänge zu einem Werkort, gleich woher er kommt. */
+export function useDigTools(work: DigWork | null): Omit<Digging, 'warning' | 'saves' | 'restart'> {
   const [bag, setBag] = useState<Bag | null>(null);
   const [chosen, setChosen] = useState<Choice>(MATERIALS[0]!.id);
   const [gear, setGear] = useState<Gear | null>(null);
@@ -96,5 +102,5 @@ export function useDigging(source: DigSource | null): Digging {
   }, [work, show]);
   const choose = useCallback((slot: number) => setChosen((now) => (work && choiceAt(slot, forest, work.bag, now)) ?? now), [work, forest]);
   const step = useCallback((delta: -1 | 1) => setChosen((now) => (work ? stepChoice(now, delta, forest, work.bag) : now)), [work, forest]);
-  return { work, bag, gear, make, dropWood, chosen, warning: SAVE_NOTES[state], saves: state === 'ok', refresh: show, restart, dug, choose, step };
+  return { work, bag, gear, make, dropWood, chosen, refresh: show, dug, choose, step };
 }

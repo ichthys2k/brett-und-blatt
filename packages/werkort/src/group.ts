@@ -7,7 +7,9 @@
  */
 import { overlap, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
 import { ABSENCE_FROM_MS, catchUpWorksite, type PlantSites } from './absence';
-import { changedEntries, loadWorksite, saveWorksite, type SavedWorksite } from './save';
+import { isLivePoint } from './live/room';
+import type { LivePoint } from './live/types';
+import { changedEntries, fingerprint, loadWorksite, saveWorksite, type SavedWorksite } from './save';
 import type { Worksite } from './worksite';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -60,6 +62,8 @@ interface SiteRecord {
   /** Dürfen die anderen mitbauen? */
   open: boolean;
   regions: Region[];
+  /** Stelle in der gemeinsamen Reihe, an der dieser Stand liegt (`live/`). */
+  live?: LivePoint;
 }
 
 export interface GroupRecord {
@@ -68,6 +72,14 @@ export interface GroupRecord {
   invite: { key: string; until: number } | null;
   sites: Record<string, SiteRecord>;
   usedAt: number;
+  /** Zeigt sich die Gruppe in einer Klasse oder privaten Lobby: Kommt man dort ohne Link herein? */
+  door?: boolean;
+}
+
+/** Was eine Klasse oder private Lobby von einer Gruppe sieht. */
+export interface GroupCard {
+  members: string[];
+  open: boolean;
 }
 
 export interface GroupView {
@@ -76,6 +88,8 @@ export interface GroupView {
   members: { id: string; name: string }[];
   /** Nur für die Leitung: bis wann der laufende Einladungslink gilt. */
   inviteUntil: number | null;
+  /** Nur für die Leitung und nur, wenn die Gruppe sich in einer Klasse oder Lobby zeigt: Beitritt ohne Link. */
+  door: boolean | null;
   sites: { site: string; revision: number; at: number; open: boolean; mayBuild: boolean; regions: Region[] }[];
 }
 
@@ -94,6 +108,17 @@ export interface GroupDeps {
   cleanName(raw: string): string | null;
   world: WorldVersions;
   plantSites: PlantSites;
+  /** Eine Klasse oder private Lobby hat die Person schon geprüft. Setzt nur der Server, nie die Anfrage. */
+  vouched?: boolean;
+  meeting?: { get(): GroupMeeting | null; set(place: GroupMeeting): void };
+  /** Die laufende Reihe am gemeinsamen Werkort: Nur ein Stand, den sie angefordert hat, löst den gespeicherten ab. */
+  live?: { mayStore(point: LivePoint): boolean; stored(point: LivePoint, now: number, what: { revision: number; print: string }): Promise<void> };
+}
+
+/** Raum in der Stadt, in dem sich gerade alle sehen, die an der Gruppe bauen. Liegt nur im Arbeitsspeicher. */
+export interface GroupMeeting {
+  code: string;
+  invite: string;
 }
 
 export interface GroupReply {
@@ -117,9 +142,26 @@ function view(g: GroupRecord, you: Member, now: number): GroupView {
     lead: g.lead,
     members: active(g).map(({ id, name }) => ({ id, name })),
     inviteUntil: g.lead === you.id && g.invite && g.invite.until > now ? g.invite.until : null,
+    door: g.lead === you.id ? (g.door ?? null) : null,
     sites: Object.entries(g.sites).map(([site, { revision, at, open, regions }]) => ({ site, revision, at, open, mayBuild: mayBuild(g, you, site), regions })),
   };
 }
+
+/** Wer mit diesem Schlüssel gerade in der Gruppe ist, und die Fassung des gemeinsamen Werkorts (`null`: noch keiner). */
+export async function groupSeat(g: GroupRecord, key: string, deps: GroupDeps): Promise<{ who: string; revision: number | null } | null> {
+  const hash = await deps.hash(key);
+  const you = active(g).find((m) => m.key === hash);
+  return you ? { who: you.id, revision: g.sites[SHARED_SITE]?.revision ?? null } : null;
+}
+
+/** `null`: Es gibt niemanden mehr darin. Zählt nicht als Zugriff auf die Gruppe. */
+export function groupCard(g: GroupRecord): GroupCard | null {
+  const members = active(g).map((m) => m.name);
+  return members.length > 0 ? { members, open: g.door === true && members.length < GROUP_MAX_MEMBERS } : null;
+}
+
+/** Wer gerade mitbauen darf, und alle, deren Beutel noch da ist: Herausgenommene behalten ihn 30 Tage. */
+export const groupPeople = (g: GroupRecord): { active: string[]; kept: string[] } => ({ active: active(g).map((m) => m.id), kept: g.members.map((m) => m.id) });
 
 /** Bauen darf man am eigenen Werkort, am gemeinsamen und dort, wo jemand die anderen mitbauen lässt. */
 function mayBuild(g: GroupRecord, member: Member, site: string): boolean {
@@ -204,6 +246,13 @@ export async function groupAct(storage: GroupStorage, body: Record<string, unkno
   switch (body.action) {
     case 'view':
       return ok({ group: view(g, you, now) });
+    case 'meet': {
+      // `room` ist ein neuer Raum und gilt nur anstelle von `instead`: Von zweien, die zugleich einen anlegen, gewinnt der erste.
+      const place = meetingPlace(body.room);
+      const known = deps.meeting?.get() ?? null;
+      if (place && (known === null || known.code === body.instead)) deps.meeting?.set(place);
+      return ok({ room: deps.meeting?.get() ?? null });
+    }
     case 'rename': {
       const name = typeof body.name === 'string' && body.name.length <= 80 ? deps.cleanName(body.name) : null;
       if (!name) return refuse(400, 'name');
@@ -220,6 +269,11 @@ export async function groupAct(storage: GroupStorage, body: Record<string, unkno
       if (!isLead) return DENIED;
       g.invite = null;
       return save();
+    case 'door':
+      if (!isLead) return DENIED;
+      if (typeof body.open !== 'boolean') return refuse(400, 'body');
+      g.door = body.open;
+      return save();
     case 'lead':
       if (!isLead) return DENIED;
       if (!other) return refuse(404, 'member');
@@ -230,8 +284,9 @@ export async function groupAct(storage: GroupStorage, body: Record<string, unkno
       if (!isLead) return DENIED;
       if (!other) return refuse(404, 'member');
       other.goneAt = now;
-      // Sonst käme die Person mit demselben Link gleich wieder herein.
+      // Sonst käme die Person gleich wieder herein.
       g.invite = null;
+      if (g.door) g.door = false;
       return save();
     case 'leave':
       await drop(storage, g, [you.id]);
@@ -249,11 +304,17 @@ export async function groupAct(storage: GroupStorage, body: Record<string, unkno
       return ok(gone ? {} : { group: view(g, you, now) });
     case 'siteLoad': {
       const site = String(body.site);
-      if (gone && site !== you.id) return DENIED;
+      if (gone && site !== you.id && site !== SHARED_SITE) return DENIED;
       const record = Object.hasOwn(g.sites, site) ? g.sites[site]! : null;
       if (!record) return refuse(404, 'site');
+      // Vom gemeinsamen Werkort gehören Herausgenommenen nur Beutel und Werkzeug.
+      if (gone && site === SHARED_SITE) {
+        const own = `person:${you.id}`;
+        return ok({ revision: record.revision, entries: Object.fromEntries(Object.entries(await storage.site(site)).filter(([entry]) => entry === own)) });
+      }
       // Ohne Nachholen: für Herausgenommene (ihr Werkort ruht) und als Ausweg, falls das Rechnen einmal scheitert.
-      const caughtUp = gone || body.catchUp === false ? null : await catchUpSite(storage, g, site, record, deps);
+      // Am gemeinsamen Werkort holen die Geräte selbst nach, alle dasselbe (`away`).
+      const caughtUp = gone || site === SHARED_SITE || body.catchUp === false ? null : await catchUpSite(storage, g, site, record, deps);
       if (caughtUp) return ok(caughtUp);
       if (body.revision === record.revision) return ok({ revision: record.revision, unchanged: true });
       return ok({ revision: record.revision, entries: await storage.site(site) });
@@ -265,10 +326,15 @@ export async function groupAct(storage: GroupStorage, body: Record<string, unkno
   }
 }
 
+function meetingPlace(v: unknown): GroupMeeting | null {
+  const { code, invite } = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+  return typeof code === 'string' && code.length > 0 && code.length <= 60 && typeof invite === 'string' && /^[a-z0-9]{16}$/.test(invite) ? { code, invite } : null;
+}
+
 async function join(storage: GroupStorage, g: GroupRecord, known: Member | undefined, body: Record<string, unknown>, deps: GroupDeps): Promise<GroupReply> {
   const now = deps.now();
   if (known && known.goneAt === undefined) return ok({ group: view(g, known, now) });
-  const invited = g.invite !== null && g.invite.until > now && typeof body.invite === 'string' && TOKEN.test(body.invite) && (await deps.hash(body.invite)) === g.invite.key;
+  const invited = (deps.vouched === true && g.door === true) || (g.invite !== null && g.invite.until > now && typeof body.invite === 'string' && TOKEN.test(body.invite) && (await deps.hash(body.invite)) === g.invite.key);
   if (!invited) return MISSING;
   if (active(g).length >= GROUP_MAX_MEMBERS || (!known && g.members.length >= MAX_RECORDS)) return refuse(409, 'full');
   const person = await newcomer(body, deps);
@@ -340,6 +406,8 @@ async function saveSite(storage: GroupStorage, g: GroupRecord, you: Member, body
   const record = Object.hasOwn(g.sites, site) ? g.sites[site]! : null;
   if (record?.save === save) return ok({ revision: record.saved, repeated: true });
   if (base !== (record?.revision ?? null)) return refuse(409, 'revision', { revision: record?.revision ?? null });
+  const point = isLivePoint(body.live) ? { seq: body.live.seq, tick: body.live.tick, ms: body.live.ms } : undefined;
+  if (site === SHARED_SITE && record && !(point && deps.live?.mayStore(point))) return refuse(409, 'live');
   const changes = parseChanges(body);
   if (!changes) return refuse(400, 'body');
 
@@ -352,7 +420,10 @@ async function saveSite(storage: GroupStorage, g: GroupRecord, you: Member, body
 
   const read = loadWorksite(after, deps.world);
   if (!read.ok) return refuse(read.reason === 'newer' ? 409 : 400, read.reason);
-  const worksite = serverTime(read.worksite, record?.clocks ?? {}, deps);
+  // In der Reihe läuft die Uhr für alle gleich; eine andere Zeit im Stand hieße, dass die übrigen Geräte abweichen.
+  const worksite = point && site === SHARED_SITE && record
+    ? { ...read.worksite, plants: read.worksite.plants.map((plant) => ({ ...plant, computedUntil: point.ms })) }
+    : serverTime(read.worksite, record?.clocks ?? {}, deps);
   if (record && (worksite.revision !== record.revision + 1 || worksite.id !== record.worksite)) return refuse(400, 'broken');
   // Übernommene Fabriken stehen außerhalb der Kapitel und bleiben auf dem Gerät.
   if (worksite.plants.some((plant) => plant.origin !== null)) return refuse(400, 'adopted');
@@ -364,9 +435,11 @@ async function saveSite(storage: GroupStorage, g: GroupRecord, you: Member, body
     // Alle in der Gruppe sehen dasselbe Gelände, also gibt es jede Kachel nur einmal.
     if (neighbour.regions.some((a) => regions.some((b) => overlap(a, b)))) return refuse(409, 'overlap', { site: name });
   }
-  g.sites[site] = { worksite: worksite.id, revision: worksite.revision, save, saved: worksite.revision, at: deps.now(), clocks: clocks(worksite), open: record?.open ?? false, regions };
+  g.sites[site] = { worksite: worksite.id, revision: worksite.revision, save, saved: worksite.revision, at: deps.now(), clocks: clocks(worksite), open: record?.open ?? false, regions, ...(point && record ? { live: point } : {}) };
   // Neu geschrieben statt durchgereicht: Felder, die das Format nicht kennt, landen so nicht auf dem Server.
-  const { put, remove } = changedEntries(before, saveWorksite(worksite));
+  const clean = saveWorksite(worksite);
+  const { put, remove } = changedEntries(before, clean);
   await storage.write({ record: g, site, put, remove });
+  if (point && record && site === SHARED_SITE) await deps.live?.stored(point, deps.now(), { revision: worksite.revision, print: fingerprint(clean) });
   return ok({ revision: worksite.revision });
 }

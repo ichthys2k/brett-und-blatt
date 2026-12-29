@@ -14,11 +14,12 @@ import { EMPTY_GEAR, validGear, type Gear } from './gear';
 import { jobRows, readJobs } from './jobs';
 import { readStations, stationRows } from './stations';
 import { validCuts, type WildCut } from './wild';
-import { PART_ID, type Grove, type Pit, type Plant, type Worksite } from './worksite';
+import { PART_ID, type Grove, type Pit, type MemberHand, type Plant, type Worksite } from './worksite';
 
 /** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. 2 = Werkzeuge und Wald, 3 = Gutschriften aus Abbaubergen,
- * 4 = Werkbank und Ofen, 5 = Aufträge der Leute, 6 = Holz aus der ganzen Welt. */
-export const WORKSITE_FORMAT = 6;
+ * 4 = Werkbank und Ofen, 5 = Aufträge der Leute, 6 = Holz aus der ganzen Welt,
+ * 7 = Beutel und Werkzeug je Person in einer Gruppe. */
+export const WORKSITE_FORMAT = 7;
 
 export type SavedWorksite = Record<string, string>;
 
@@ -46,6 +47,9 @@ const STATIONS = 'werkplaetze';
 const JOBS = 'anliegen';
 /** Seit Fassung 6; fehlt, solange draußen kein Baum fehlt. */
 const WILD = 'wildholz';
+/** Je Person ein Eintrag `person:<Kennung>`, seit Fassung 7. */
+const HAND = 'person:';
+const MEMBER = /^[0-9a-f]{8}$/;
 const plantKey = (id: string): string => `fabrik:${id}:`;
 const pitKey = (id: string, part: string): string => `gebiet:${id}:${part}`;
 
@@ -107,11 +111,12 @@ export function pitEntries(pit: Pit): SavedWorksite {
 }
 
 export function saveWorksite(worksite: Worksite): SavedWorksite {
-  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, wild, stations, jobs, plants } = worksite;
+  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, wild, stations, jobs, plants, hands } = worksite;
   const saved: SavedWorksite = { [BAG]: JSON.stringify(bag), [GEAR]: JSON.stringify(gear), [STATIONS]: JSON.stringify(stationRows(stations)) };
   if (credits.length) saved[CREDITS] = JSON.stringify(credits);
   if (jobs.length) saved[JOBS] = JSON.stringify(jobRows(jobs));
   if (wild.length) saved[WILD] = JSON.stringify(wild);
+  for (const { member, bag: own, gear: tools } of hands) saved[HAND + member] = JSON.stringify({ bag: own, gear: tools });
   for (const pit of pits) Object.assign(saved, pitEntries(pit));
   for (const { region, natural, state, openedAt, tick: grown } of groves) {
     saved[groveKey(region.id, 'kopf')] = JSON.stringify({ region, openedAt, tick: grown } satisfies GroveHead);
@@ -159,7 +164,7 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     // Auch was der Kopf nicht nennt, wäre verloren.
     const groveIds = head.groves ?? [];
     const known = [...head.pits.map((id) => pitKey(id, '')), ...groveIds.map((id) => groveKey(id, '')), ...head.plants.map(({ id }) => plantKey(id))];
-    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !(key === JOBS && head.format >= 5) && !(key === WILD && head.format >= 6) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
+    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !(key === JOBS && head.format >= 5) && !(key === WILD && head.format >= 6) && !(key.startsWith(HAND) && head.format >= 7) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
     const pits: Pit[] = [];
     for (const id of head.pits) {
       const read = loadPit(saved, id, world);
@@ -190,11 +195,23 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     if (!Array.isArray(jobs)) return jobs === 'unknown' ? NEWER : BROKEN;
     const wild: unknown = JSON.parse(saved[WILD] ?? '[]');
     if (!validCuts(wild)) return BROKEN;
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: { materials: bag!.materials, wares: bag!.wares }, gear: { tools: { hoe: gear.tools.hoe, axe: gear.tools.axe }, saplings: gear.saplings }, credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, wild: wild.map(([x, z, since, work]): WildCut => [x, z, since, work]), stations, jobs, plants } };
+    const hands: MemberHand[] = [];
+    for (const key of Object.keys(saved).filter((k) => k.startsWith(HAND)).sort()) {
+      const member = key.slice(HAND.length);
+      const own = JSON.parse(saved[key]!) as { bag: Bag; gear: Gear };
+      const known = checkBag(own.bag);
+      if (known === 'unknown') return NEWER;
+      if (known !== 'ok' || !MEMBER.test(member) || !validGear(own.gear)) return BROKEN;
+      hands.push({ member, bag: readBag(own.bag), gear: readGear(own.gear) });
+    }
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: readBag(bag!), gear: readGear(gear), credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, wild: wild.map(([x, z, since, work]): WildCut => [x, z, since, work]), stations, jobs, plants, hands } };
   } catch {
     return BROKEN;
   }
 }
+
+const readBag = ({ materials, wares }: Bag): Bag => ({ materials, wares });
+const readGear = ({ tools: { hoe, axe }, saplings }: Gear): Gear => ({ tools: { hoe, axe }, saplings });
 
 /** Liest ein Gebiet aus `pitEntries`. Wirft bei fehlenden Einträgen. Wem es gehören darf, prüft der Aufrufer. */
 export function loadPit(saved: SavedWorksite, id: string, world: WorldVersions): Pit | 'newer' | 'broken' {
@@ -267,4 +284,18 @@ function readPlant({ id, computedUntil, anchors, origin }: Head['plants'][number
     anchors: anchors.map(({ site, i, j }) => ({ site, i, j })),
     origin: origin && { adoptedAt: origin.adoptedAt, level: origin.level },
   };
+}
+
+/** Kurze Prüfzahl eines Stands: Rechnen zwei Geräte dasselbe, ist sie gleich. Kein Schutz vor Absicht. */
+export function fingerprint(saved: SavedWorksite): string {
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  for (const key of Object.keys(saved).sort()) {
+    const text = `${key}\n${saved[key]!}\n`;
+    for (let k = 0; k < text.length; k++) {
+      a = Math.imul(a ^ text.charCodeAt(k), 16777619);
+      b = Math.imul(b ^ text.charCodeAt(k), 0x5bd1e995) ^ (b >>> 15);
+    }
+  }
+  return `${(a >>> 0).toString(16)}-${(b >>> 0).toString(16)}`;
 }

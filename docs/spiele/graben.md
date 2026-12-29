@@ -85,6 +85,7 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 - Im Werkort stehen nur gefällte oder angeschlagene Bäume (`wild`, Eintrag `wildholz`, ab Fassung 6): Ort in Dezimetern, Uhrzeit, Fortschritt. Höchstens 2.000; der älteste fällt zuerst heraus. Welcher Baum dort steht, sagt die Welt (`WorkPlace.wildTree`), nie der Stand.
 - Gezeichnet wird kein Baum zusätzlich: `KenneyMerged` nimmt gefällte über `gone` aus dem fertigen Netz, `Trauf.tsx` aus den Instanzen. Alle Stümpfe zusammen sind ein Zeichenaufruf. In der Physik liegen die Stämme im veränderlichen Teil der Abschnitte; beim Fällen wird nur der eine getauscht.
 - Handy und „Sparsam“ zeichnen am Albtrauf weniger, dafür größere Kronen an anderen Stellen. Wer das Gerät oder die Stufe wechselt, sieht dort gefällte Bäume darum wieder stehen.
+- Baut eine Gruppe zusammen, steht die Baumart im Handgriff (`wild` in `packages/graben/src/live.ts`): Nicht jedes Gerät zeichnet draußen dieselben Bäume, gerechnet werden muss aber überall dasselbe.
 - In der Ferne gibt es Ausnahmen: Das geschlossene Walddach am Albtrauf und die Karte zeigen gefällte Bäume weiter.
 
 ## Noch offen
