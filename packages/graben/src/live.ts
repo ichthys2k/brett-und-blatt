@@ -2,9 +2,10 @@
  * Graben, Fällen und Bauen zu mehreren am selben Werkort. Jede Eingabe wird zu einem Handgriff in der gemeinsamen Reihe
  * (`@brett-und-blatt/werkort/live`); geändert wird erst, was von dort zurückkommt, auf allen Geräten gleich.
  */
-import { EMPTY_BAG, EMPTY_GEAR, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
+import { EMPTY_BAG, EMPTY_GEAR, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
 import { MATERIALS } from '@brett-und-blatt/gelaende';
 import type { Spot } from './aim';
+import { LEAD, columnText, readColumn, readSoilKey, type Chronicle, type RestoreCommand } from './chronicle';
 import type { Deed } from './deeds';
 import type { JobSite } from './jobs';
 import { fieldsAhead, turnTo } from './stations';
@@ -22,7 +23,9 @@ export type DigCommand =
   | { k: 'put'; station: StationKind; i: number; j: number; turn: Station['turn'] }
   | { k: 'clear' | 'stoke' | 'unload'; i: number; j: number }
   | { k: 'bring' | 'finish'; job: string }
-  | { k: 'wood'; wares: number };
+  | { k: 'wood'; wares: number }
+  /** Gilt nur, wenn der Server ihn als `LEAD` in die Reihe stellt. */
+  | RestoreCommand;
 
 const cms = ({ x, z }: Spot): Cms => [Math.round(x * 100), Math.round(z * 100)];
 const spot = ([x, z]: Cms): Spot => ({ x: x / 100, z: z / 100 });
@@ -55,6 +58,8 @@ export function isDigCommand(v: unknown): v is DigCommand {
       return typeof c.job === 'string';
     case 'wood':
       return isInt(c.wares) && c.wares > 0;
+    case 'restore':
+      return typeof c.region === 'string' && Array.isArray(c.columns) && c.columns.every((v: unknown) => Array.isArray(v) && v.length === 2 && isInt(v[0]) && v[0] >= 0 && (v[1] === null || typeof v[1] === 'string'));
     default:
       return false;
   }
@@ -80,6 +85,7 @@ export class LiveDigWork extends DigWork {
   private wait: number | null = null;
   private done = false;
   private told = false;
+  private chronicle: Chronicle | null = null;
 
   constructor(worksite: Worksite, place: WorkPlace, private readonly clock: LiveClock, private readonly me: string, private readonly send: (command: DigCommand) => void) {
     super(worksite, { ...place, clock: () => clock.ms });
@@ -93,14 +99,39 @@ export class LiveDigWork extends DigWork {
     return hand;
   }
 
+  /** Schreibt ab jetzt mit. Nur für den Server; der Stand hängt nicht davon ab. */
+  follow(chronicle: Chronicle): void {
+    this.chronicle = chronicle;
+    for (const site of this.sites) chronicle.attach(site);
+  }
+
+  override open(pit: Pit): boolean {
+    const opened = super.open(pit);
+    if (opened) this.chronicle?.attach(this.sites.at(-1)!);
+    return opened;
+  }
+
+  /** Der jetzige Wert eines Schlüssels aus dem Protokoll. */
+  savedValue(key: string): string | null {
+    const at = readSoilKey(key);
+    return columnText((at && this.sites.find(({ region }) => region.id === at.region)?.saved(at.index)) ?? null);
+  }
+
   /** Ein Takt der gemeinsamen Reihe; `ms` ist die Uhrzeit danach. */
   liveTick(ms: number): void {
     this.clock.ms = ms;
+    this.chronicle?.acting(null, ms);
     this.settle(this.arrived);
+    if (this.sliding === 0) this.chronicle?.still();
   }
 
   /** Ein Handgriff aus der gemeinsamen Reihe, auch der eigene. */
   apply(who: string, command: DigCommand): void {
+    this.chronicle?.acting(who, this.clock.ms);
+    if (command.k === 'restore') {
+      if (who === LEAD) this.restore(command.region, command.columns.map(([index, text]) => [index, text === null ? null : readColumn(text)]));
+      return;
+    }
     const mine = this.hand;
     this.hand = this.handOf(who);
     this.hand.told = false;
@@ -126,7 +157,7 @@ export class LiveDigWork extends DigWork {
     return !quiet;
   }
 
-  private run(c: DigCommand, deeds: Deed[]): Deed | null | void {
+  private run(c: Exclude<DigCommand, RestoreCommand>, deeds: Deed[]): Deed | null | void {
     switch (c.k) {
       case 'dig':
       case 'dump':
