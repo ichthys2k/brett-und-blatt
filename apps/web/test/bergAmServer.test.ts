@@ -77,7 +77,7 @@ class ShakyLine {
 }
 
 describe.runIf(server !== '')('Zwei Geräte am Abbauberg, am lokalen Server', () => {
-  const start = MINE_STARTS[MINE]!;
+  const start = MINE_STARTS[MINE]![0]!;
   const worksites: string[] = [];
   let place: ReturnType<typeof digPlace>;
 
