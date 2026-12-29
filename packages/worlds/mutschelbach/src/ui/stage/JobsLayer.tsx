@@ -1,4 +1,4 @@
-import { toWorld, waterOn, type Mark, type Point } from '@brett-und-blatt/anliegen';
+import { toWorld, waterOn, wayOn, type Mark, type Point } from '@brett-und-blatt/anliegen';
 import { CELL_M, heightAt } from '@brett-und-blatt/gelaende';
 import { giverSpot, jobCentre, placed, type DigWork, type JobSite, type Spot } from '@brett-und-blatt/graben';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
@@ -20,6 +20,25 @@ const [WOOD, DARK, STRAW, STONE, GRASS] = ['#a5713a', '#7a4a24', '#d9b25a', '#cf
 
 /** Pfosten mit Fähnchen; der rote zeigt, wo eine Rinne oder ein Weg beginnt. */
 const stake = ({ x, z }: Spot, y: number, flag: string): Teil[] => [box(0.09, 1.3, 0.09, '#f4ead0', x, y + 0.65, z), box(0.42, 0.26, 0.04, flag, x + 0.24, y + 1.15, z)];
+
+/** Geländer am Weg entlang, einen Schritt neben der Mitte. */
+function railing(site: JobSite, work: DigWork): Teil[] {
+  const route = wayOn(site.job, site.at, work.sceneOf(site)).map((p) => placed(site.at, p));
+  const posts = route.map((p, n) => {
+    const [a, b] = [route[Math.max(0, n - 1)]!, route[Math.min(route.length - 1, n + 1)]!];
+    const far = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const [x, z] = [p.x - ((b.z - a.z) / far) * 0.9, p.z + ((b.x - a.x) / far) * 0.9];
+    return { x, z, y: heightAt(work, x, z) };
+  });
+  return posts.flatMap((p, n): Teil[] => {
+    const post = box(0.12, 1.1, 0.12, DARK!, p.x, p.y + 0.5, p.z);
+    const q = posts[n + 1];
+    if (!q) return [post];
+    const flat = Math.hypot(q.x - p.x, q.z - p.z);
+    const rail = new BoxGeometry(Math.hypot(flat, q.y - p.y), 0.1, 0.07).rotateZ(Math.atan2(q.y - p.y, flat)).rotateY(Math.atan2(p.z - q.z, q.x - p.x));
+    return [post, [rail, WOOD!, [(p.x + q.x) / 2, (p.y + q.y) / 2 + 0.92, (p.z + q.z) / 2]]];
+  });
+}
 
 /** Was danach dort steht (`leaves`), schlicht wie die übrigen Figuren und Dinge der Geschichten. */
 function building(site: JobSite, work: DigWork): Teil[] {
@@ -93,6 +112,21 @@ function building(site: JobSite, work: DigWork): Teil[] {
         box(1.6, 0.8, 0.9, '#e0c06a', hay.x, y + 0.4, hay.z), box(1.1, 0.6, 0.8, '#e0c06a', hay.x, y + 1.1, hay.z),
       ];
     }
+    case 'sand-box': {
+      const sand = (dx: number, dz: number, r: number, h: number, up = 0): Teil => [new CylinderGeometry(r * 0.85, r, h, 10), '#d8c186', [mid.x + dx, y + up + h / 2, mid.z + dz]];
+      return [
+        sand(0, 0, 1.1, 0.7), sand(0, 0, 0.55, 0.6, 0.7),
+        ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([a, b]) => [sand(a!, b!, 0.4, 0.95), [new ConeGeometry(0.36, 0.4, 10), '#c9ac6a', [mid.x + a!, y + 1.15, mid.z + b!]] as Teil]),
+        box(0.05, 0.7, 0.05, DARK, mid.x, y + 1.6, mid.z), box(0.36, 0.22, 0.03, '#d0362b', mid.x + 0.19, y + 1.83, mid.z),
+        [new CylinderGeometry(0.24, 0.18, 0.34, 10), '#2b6fd0', [mid.x + 2.2, y + 0.17, mid.z + 1.2]],
+      ];
+    }
+    case 'cart-track':
+      // Oben, neben dem Ziel, stehen die Bienenkörbe.
+      return [...railing(site, work), ...[-4, -2.6, -1.2].flatMap((dx) => {
+        const p = at(dx, -12);
+        return [box(1, 0.4, 0.8, DARK, p.x, p.y + 0.2, p.z), [new CylinderGeometry(0.3, 0.45, 0.5, 10), STRAW, [p.x, p.y + 0.65, p.z]] as Teil, [new ConeGeometry(0.32, 0.3, 10), STRAW, [p.x, p.y + 1.05, p.z]] as Teil];
+      })];
     case 'wind-hedge':
       return [[-8, 6], [-2, 6], [7, 6]].flatMap(([a, b]) => {
         const p = at(a!, b!);

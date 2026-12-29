@@ -1,4 +1,4 @@
-import { startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
+import { countingIn, startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
 import { symbolMatchBot } from './bots';
 import { SYMBOL_SETS } from './deck';
 import { meta } from './meta';
@@ -62,6 +62,7 @@ export const gameModule: GameModule<SymbolMatchState, SymbolMatchMove, SymbolMat
   currentPlayers,
   systemDelayMs,
   systemTimerKey,
+  systemKeepsPace: countingIn,
   legalMoves,
   redactMove: (move) => (move.type === 'claim' ? { ...move, symbol: -1 } : move),
   isLegal,

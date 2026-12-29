@@ -1,5 +1,5 @@
 import type { Region, Tree, WorldVersions } from '@brett-und-blatt/gelaende';
-import { CELL_M, SLOT_CELLS, freezeForest, freezeGround, nearestSlot, regionIndex, type LiveField } from '@brett-und-blatt/gelaende';
+import { CELL_M, SLOT_CELLS, checkRegion, freezeForest, freezeGround, nearestSlot, regionIndex, type LiveField } from '@brett-und-blatt/gelaende';
 import { DIG_ACTIONS, DIG_BAG, DIG_MODE, FOREST_CATEGORIES, FOREST_HOTBAR, FOREST_ITEMS, TOOLS_ACTION, centreOf, type Choice, type Deed, type DigWork, type Spot, type TreeSpot, type WorkPlace } from '@brett-und-blatt/graben';
 import { DEFAULT_LAYOUTS, type HudLayout, type HudPlacement, type HudSpec } from '@brett-und-blatt/hud/light';
 import { createWorksite, openGrove, openPit, type Bag, type Gear, type Station, type Worksite } from '@brett-und-blatt/werkort';
@@ -47,15 +47,21 @@ export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
 
 /** Neuer Werkort mit den unberührten Gebieten und dem Wäldchen. */
 export function freshDigSite(welt: Welt, id: string, area: DigArea = DEPOSITS): Worksite {
-  const pits = area.sites.map(({ id: site, ...at }) => {
-    const region: Region = { id: site, layer: 'group', owner: id, ...at };
-    return openPit(region, freezeGround(region, welt.relief.y), DIG_VERSIONS);
-  });
-  return withGrove(welt, { ...createWorksite(id), pits }, area);
+  return withArea(welt, createWorksite(id), area);
+}
+
+/** Ergänzt, was es in diesem Gebiet inzwischen gibt: neue Gruben, unberührt, und das Wäldchen. Was da ist, bleibt, wie es ist. */
+export function withArea(welt: Welt, worksite: Worksite, area: DigArea): Worksite {
+  const pits = [...worksite.pits];
+  for (const { id, ...at } of area.sites) {
+    const region: Region = { id, layer: 'group', owner: worksite.id, ...at };
+    if (checkRegion(pits.map((p) => p.region), region) === null) pits.push(openPit(region, freezeGround(region, welt.relief.y), DIG_VERSIONS));
+  }
+  return withGrove(welt, pits.length > worksite.pits.length ? { ...worksite, pits } : worksite, area);
 }
 
 /** Pflanzt das Wäldchen in einen Stand, der noch keines hat (die ersten Proben am Hang); wo schon gegraben wurde, bleibt es kahl. */
-export function withGrove(welt: Welt, worksite: Worksite, area: DigArea): Worksite {
+function withGrove(welt: Welt, worksite: Worksite, area: DigArea): Worksite {
   const pit = worksite.pits.find((p) => p.region.id === area.sites[0]!.id);
   if (!pit || worksite.groves.length > 0) return worksite;
   const { mayChange } = digPlace(welt, area);

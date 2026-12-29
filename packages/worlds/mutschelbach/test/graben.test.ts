@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { TerrainSource, withTerrain } from '../src/abbau';
 import { SHARED_MINE_REGIONS } from '../src/abbauberge';
 import { WASSER_Y } from '../src/geo/hoehe';
-import { DIG_VERSIONS, digPlace, freshDigSite, guideTarget, treesAround, treesOf, withGrove } from '../src/graben';
+import { DIG_VERSIONS, digPlace, freshDigSite, guideTarget, treesAround, treesOf, withArea } from '../src/graben';
 import { DEPOSITS, SLOPE, areaOf, digSiteAt, guideSite } from '../src/grabgebiete';
 import { VORKOMMEN, bodenschatzAn, vorkommenRadius } from '../src/vorkommen';
 import { buildWelt } from '../src/welt';
@@ -32,14 +32,27 @@ describe('Grabgebiete auf den Lagern', () => {
   });
 
   it('umfassen die ganzen Lager und lassen gemeinsame Berge frei', () => {
-    for (const id of ['kalk-start', 'lehm-start', 'erz-start']) {
+    for (const [id, site] of [['kalk-start', 'kalk-lehm'], ['lehm-start', 'kalk-lehm'], ['erz-start', 'erz'], ['sand-start', 'sand']] as const) {
       const v = VORKOMMEN.find((l) => l.id === id)!;
       const r = vorkommenRadius(v);
-      for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) expect(digSiteAt(DEPOSITS, v.x + a!, v.z + b!), id).toBe(id === 'erz-start' ? 'erz' : 'kalk-lehm');
+      for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) expect(digSiteAt(DEPOSITS, v.x + a!, v.z + b!), id).toBe(site);
     }
-    const [home, ore] = freshDigSite(welt, 'test').pits;
-    expect(checkRegion(SHARED_MINE_REGIONS, home!.region)).toBeNull();
-    expect(checkRegion([...SHARED_MINE_REGIONS, home!.region], ore!.region)).toBeNull();
+    const regions = freshDigSite(welt, 'test').pits.map((p) => p.region);
+    expect(regions.map((r) => r.id)).toEqual(DEPOSITS.sites.map((s) => s.id));
+    regions.forEach((r, n) => expect(checkRegion([...SHARED_MINE_REGIONS, ...regions.slice(0, n)], r), r.id).toBeNull());
+  });
+
+  it('ergänzt älteren Ständen neue Gebiete und lässt alles Gegrabene, wie es ist', () => {
+    const fresh = freshDigSite(welt, 'test');
+    const work = new DigWork({ ...fresh, pits: fresh.pits.slice(0, 2) }, place);
+    dig(work, 12);
+    const before = work.snapshot();
+    const after = withArea(welt, before, DEPOSITS);
+    expect(after.pits.map((p) => p.region.id)).toEqual(['kalk-lehm', 'erz', 'sand', 'steilhang']);
+    expect(after.pits.slice(0, 2)).toEqual(before.pits);
+    expect({ ...after, pits: null }).toEqual({ ...before, pits: null });
+    expect(withArea(welt, after, DEPOSITS)).toBe(after);
+    expect(loadWorksite(saveWorksite(after), DIG_VERSIONS).ok).toBe(true);
   });
 
   it('zeigt mit jedem Felsen und Erzbrocken auf eine Stelle, an der man wirklich darauf stößt', () => {
@@ -157,7 +170,7 @@ describe('Grabgebiete auf den Lagern', () => {
     expect(JSON.stringify(saved)).toContain('\\"strata\\":2');
     const read = loadWorksite(saved, DIG_VERSIONS);
     if (!read.ok) throw new Error(read.reason);
-    expect(withGrove(welt, read.worksite, SLOPE)).toBe(read.worksite);
+    expect(withArea(welt, read.worksite, SLOPE)).toBe(read.worksite);
     const again = new DigWork(read.worksite, slope);
     expect(areaOf(again)).toBe(SLOPE);
     expect(again.bag).toEqual(work.bag);
@@ -173,7 +186,7 @@ describe('Grabgebiete auf den Lagern', () => {
     const work = new DigWork({ ...fresh, groves: [] }, slope);
     const at = { x: tree.i * 2, z: tree.j * 2 };
     for (let k = 0; k < 4; k += 1) work.step(0.25, { dig: true, dump: null, aim: at, feet: { x: at.x + 4, z: at.z } });
-    const again = new DigWork(withGrove(welt, work.snapshot(), SLOPE), slope);
+    const again = new DigWork(withArea(welt, work.snapshot(), SLOPE), slope);
     expect(again.forest!.at(tree.i, tree.j, 0)).toBeNull();
     expect(treesOf(again).length).toBeGreaterThan(15);
     expect(again.bag).toEqual(work.bag);
