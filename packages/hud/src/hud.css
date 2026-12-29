@@ -1862,6 +1862,104 @@ div.hud-terrain {
   margin: 0 0 8px;
 }
 
+.hud-menu-body {
+  display: grid;
+  gap: 12px;
+}
+
+.hud-menu-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hud-menu-tile {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  min-height: 96px;
+  padding: 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 2px solid currentColor;
+  border-radius: 16px;
+  background: var(--kns-surface, transparent);
+}
+
+.hud-menu-tile-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.hud-menu.hud-menu .hud-menu-up.kns-row {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding-block: 4px;
+}
+
+.hud-menu.hud-menu .hud-menu-up .kns-row-text {
+  flex: 0 1 auto;
+}
+
+.hud-menu-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.hud-menu.hud-menu .hud-menu-tab.bub-game-button {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 2px;
+  font-size: 0.95rem;
+}
+
+.hud-menu.hud-menu .hud-menu-tab[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.hud-menu-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  padding: 4px 12px 10px;
+}
+
+.hud-menu-choices > button {
+  min-height: 44px;
+}
+
+/* Handy quer: alle vier Kacheln nebeneinander, ohne Beschreibung. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud-menu-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .hud-menu-tile {
+    min-height: 64px;
+    padding: 8px;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .hud-menu-tile .kns-row-hint {
+    display: none;
+  }
+
+  .hud-menu-subtitle {
+    display: none;
+  }
+}
+
 .hud-menu-danger .kns-row-label {
   color: var(--color-danger, #a23b2a);
 }

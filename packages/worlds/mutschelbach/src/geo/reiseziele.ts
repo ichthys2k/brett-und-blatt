@@ -25,7 +25,7 @@ export const LANDSCHAFTSORTE = {
   // Am Fuß des Bergs beim Schild.
   'achalm': { blick: amBerg(0, 0), plaetze: [amBerg(-40, -128), amBerg(-18, -124), amBerg(-56, -124)] },
   // In der Altstadt am Sattel, Blick hinauf zum Schlossberg.
-  'tuebingen': { blick: [-1128, -1002], plaetze: [[-1052, -902], [-1060, -888], [-1042, -896]] },
+  'tuebingen': { blick: [-1095, -905], plaetze: [[-1052, -902], [-1055, -888], [-1042, -896]] },
   // Auf dem Dorfplatz, Blick zur Kirche.
   'pfaeffingen': { blick: [-1558, -1640], plaetze: [[-1563, -1609], [-1570, -1607], [-1559, -1616]] },
   // Am Fuß des Wohnhügels, Blick zu den Erdhäusern.

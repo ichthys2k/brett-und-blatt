@@ -38,7 +38,7 @@ const USE_LABEL = { seal: 'Siegel nehmen', pickup: 'Laterne aufheben', escape: '
 const LazyStage = lazy(() => import('./FigurStage').then((m) => ({ default: m.FigurStage })));
 
 const TITLE = 'Figurenzauber';
-export function ConsoleFigurenzauber({ code, preview }: { code?: string; preview?: boolean }) {
+export function ConsoleFigurenzauber({ code, preview, map }: { code?: string; preview?: boolean; map?: string }) {
   const [webgl] = useState(() => canUseWebGL());
   if (webgl && preview) return <Vorschau />;
   if (!webgl || !GAME_SERVER) {
@@ -50,7 +50,7 @@ export function ConsoleFigurenzauber({ code, preview }: { code?: string; preview
       </ConsoleFrame>
     );
   }
-  return code ? <Tisch code={code} /> : <Eingang />;
+  return code ? <Tisch code={code} /> : <Eingang map={map} />;
 }
 
 // Das Zeichen steht hinten, damit die Anfangsbuchstaben in der Personenleiste stimmen.
@@ -86,13 +86,24 @@ function Vorschau() {
   );
 }
 
-/** Ohne Tischcode: anlegen oder beitreten. */
-function Eingang() {
+/** Gewünschte Karte für einen neu angelegten Tisch (Portal in der Stadt); der Warteraum stellt sie einmal ein. */
+const kartenWunsch = (code: string): string => `brett-und-blatt:figurenzauber-karte:${code}`;
+
+/** Ohne Tischcode: anlegen oder beitreten. `map`: Karte, an deren Ort man in der Stadt steht. */
+function Eingang({ map }: { map?: string }) {
+  const karte = FZ_PLAYABLE.find((m) => m.id === map);
   const [busy, setBusy] = useState(false);
   const create = async () => {
     setBusy(true);
     try {
       const code = await createRoom({ figurenzauber: true });
+      if (karte) {
+        try {
+          sessionStorage.setItem(kartenWunsch(code), karte.id);
+        } catch {
+          /* ohne Speicher bleibt die Standardkarte */
+        }
+      }
       navigate(paths.figurenzauberRoom(code));
     } catch (error) {
       await askAlert({ title: 'Online-Tisch nicht erreichbar', text: t(onlineErrorKey(error)) });
@@ -111,6 +122,7 @@ function Eingang() {
   return (
     <ConsoleFrame tab={null}>
       <KnsPage title={TITLE} subtitle={FIGURENZAUBER.description}>
+        {karte && <p data-fzb-karte={karte.id}>Gespielt wird auf der Karte <strong>{karte.name}</strong>.</p>}
         <div className="fzb-actions">
           <KnsButton variant="primary" disabled={busy} onClick={() => void create()} data-action="create-room">
             {busy ? 'Tisch wird angelegt …' : 'Online-Tisch anlegen'}
@@ -326,6 +338,17 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
     feed.pin('benutzen', label ? { text: keys ? 'Hier kannst du etwas tun (Taste E).' : 'Hier kannst du etwas tun.', actions: [{ label, onPress: () => onAction('benutzen'), data: { fzb: 'benutzen' } }] } : null);
   }, [aim.use, view?.dark, keys, feed.pin, onAction]);
   const showLobby = phase === 'waiting' && Boolean(view);
+  useEffect(() => {
+    if (!isHost || !showLobby || !view) return;
+    try {
+      const wunsch = sessionStorage.getItem(kartenWunsch(code));
+      if (!wunsch) return;
+      if (view.map === wunsch) sessionStorage.removeItem(kartenWunsch(code));
+      else send({ act: 'map', map: wunsch });
+    } catch {
+      /* ohne Speicher bleibt die Standardkarte */
+    }
+  }, [isHost, showLobby, view, code, send]);
   const lobbyOpen = showLobby && !lobbyHidden;
   // Das Ergebnis erscheint einen Augenblick später, damit man den letzten Zauber noch sieht.
   const [endShown, setEndShown] = useState(false);

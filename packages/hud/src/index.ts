@@ -40,7 +40,7 @@ export { loadHudPrefs, saveHudPrefs, useHudPrefs } from './prefsStore';
 export { SelectionPanel, type SelectionPanelProps, type SelectionUnitView } from './SelectionPanel';
 export { Minimap, MinimapWindow, drawMapMarker, type MinimapArea, type MinimapProps, type MinimapWindowProps } from './Minimap';
 export { SelectionLayer, TargetTag, type SelectionLayerProps } from './SelectionLayer';
-export { WorldMenu, WorldMenuDialog, type WorldMenuDialogProps, type WorldMenuItem, type WorldMenuProps, type WorldMenuSection } from './WorldMenu';
+export { WorldMenu, WorldMenuDialog, type WorldMenuDialogProps, type WorldMenuItem, type WorldMenuPage, type WorldMenuProps, type WorldMenuSection } from './WorldMenu';
 export { PeopleBand, useThrottledValue, type PeopleBandAction, type PeopleBandProps } from './PeopleBand';
 export { WorldChip, type WorldChipProps } from './WorldChip';
 export { InfoCard, type InfoCardProps } from './InfoCard';

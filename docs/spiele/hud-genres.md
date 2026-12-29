@@ -25,6 +25,7 @@ Regeln:
 - **Kinder zuerst:** große Ziele (ab 44 px), Wörter statt Abkürzungen, nichts blinkt, keine Emoji, Symbole nur aus `packages/ui/src/icons`.
 - **Kopfzeilen gibt es nicht mehr.** Was eine Welt früher in einer Leiste über der Bühne zeigte (Kamera, Raum, Neu starten,
   Optionen), steht im Weltmenü. Sichtbar bleiben nur zwei Knöpfe: „Menü“ und „Zurück“ (Entscheidung Cornelius, G1).
+  Welten mit vielen Einträgen (bisher Mutschelbach) ordnen es in Unterseiten (`pages`): kurze Hauptseite mit Kacheln, B und Esc führen zurück.
 - **Party und Mitspieler stehen in jeder Welt oben rechts** (Entscheidung Cornelius). Die Party-Pille der Plattform ist in den Welten aus.
 - **Selten Gebrauchtes ins Menü,** Häufiges an den Rand, Bewegung und Daumen unten.
 - **Handy quer** (Bühne etwa 300 px hoch): oben links Menü, oben rechts Leute, unten Stick und Daumen; Leiste bzw. Karte unten in der Mitte.

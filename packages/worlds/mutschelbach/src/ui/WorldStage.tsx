@@ -26,6 +26,8 @@ import {
   useHudPad,
   useInputDevice,
   type HudPlacement,
+  type WorldMenuItem,
+  type WorldMenuPage,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { formatRunClock, legendEntries, resolveHotbar, starsForTime, type ActionDef } from '@brett-und-blatt/hud/light';
@@ -67,6 +69,8 @@ import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVE
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { inKartenOrt, kartenColliders, kartenSensoren } from '../kartenorte';
+import { Kartenorte } from './Kartenorte';
 import { BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
 import type { Kamera as RennKamera } from '../schlitten/kamera';
 import { TAL as GONDEL_TAL } from '../schlitten/gondel';
@@ -176,6 +180,7 @@ import { ankunftVon, ortMitId, type Ort } from '../orte';
 import { TischGaeste } from './TischGaeste';
 import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from '../auskunft';
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
+import { MITMACH_WEGE, ortsGruppen } from '../menueOrte';
 import { WASSER_Y } from '../relief';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { digSolids, mergeSolids } from '../grabenFest';
@@ -519,7 +524,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       blockiert: (x, z, radius, unten) => {
         const y = unten + radius;
         const hart = welt.kollision.blockedAt(x, z, radius, y) || biomKollision.blockedAt(x, z, radius, y) || Boolean(werkKollision?.blockedAt(x, z, radius, y));
-        if (hart || imBaustein(x, z, unten) || imTor(x, z, unten) || imSeeBau(x, z, unten)) return true;
+        if (hart || inKartenOrt(x, z, unten + radius, radius) || imBaustein(x, z, unten) || imTor(x, z, unten) || imSeeBau(x, z, unten)) return true;
         const fern = fernKacheln.at(Math.floor(x / ABSCHNITT), Math.floor(z / ABSCHNITT));
         if (!fern) return false;
         let k = fernKollision.current.get(fern);
@@ -557,7 +562,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y)],
+      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y), ...kartenColliders()],
       platforms: PLATTFORMEN,
       sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker, ...(werkBlocker ?? [])] }, undefined, (ix, iz) => fernKacheln.at(ix, iz)?.blocker ?? [], [
         // Dächer, Obergeschosse und Dinge ohne eigenen Block (`../festigkeit.ts`).
@@ -567,7 +572,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         rathausDeckeCollider(),
         erdhausDeckeCollider(),
       ], fest(), wildSource),
-      sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
+      sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, ...kartenSensoren(), GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -742,6 +747,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       {!neben && <Ammerauen relief={welt.relief} focusRef={state} stimmung={welt.stimmung} detail={!vr.presenting} />}
       <Gondelbahn seil={schlitten.seil} boden={welt.relief.y} lageRef={schlitten.lageRef} poseRefs={poseRefs} />
       <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} vr={vr.presenting} />
+      <Kartenorte />
       <Parcours
         physikRef={physikRef}
         pushRef={pushRef}
@@ -2437,104 +2443,158 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
 
   const grafikMenue = useGrafikMenue();
   const dpr = useGrafikDpr();
-  const menuSections: WorldMenuSection[] = [
+  // --- Weltmenü: kurze Hauptseite, alles Weitere auf Unterseiten; jeder Ort steht nur einmal. ---
+  const hinZu = (ankunft: readonly [number, number, number?]) => () => {
+    golfEnde();
+    aufstehen();
+    warpRef.current?.(...ankunft);
+  };
+  const wege = new Map(wegZiele(welt).map((z) => [z.id, z]));
+  /** Eine Ortszeile: mit beiden Möglichkeiten klappt sie auf, mit einer führt sie gleich hin. */
+  const ortZeile = (id: string, label: string, reise?: { id: string; go: () => void }, weg?: WegZiel, hint?: string): WorldMenuItem => {
+    const choices: NonNullable<WorldMenuItem['choices']>[number][] = [
+      ...(reise ? [{ label: 'Hinreisen', onSelect: reise.go, attrs: { 'data-schnellreise': reise.id } }] : []),
+      ...(weg ? [{ label: 'Weg zeigen', onSelect: () => zeigeWeg(weg), attrs: { 'data-weg': weg.id } }] : []),
+    ];
+    const zeile = { id, label, ...(hint ? { hint } : !reise ? { hint: 'Zeigt dir den Weg' } : {}) };
+    return choices.length > 1 ? { ...zeile, choices } : { ...zeile, ...(choices[0] ? { onSelect: choices[0].onSelect, attrs: choices[0].attrs } : {}) };
+  };
+  const orteNachGruppe = ortsGruppen(
+    [
+      ...(werk?.travel ?? []).map((z) => ({ id: `werk-${z.id}`, name: z.label, go: () => werkReise(z) })),
+      ...SCHNELLREISE.map((z) => ({ id: z.id, name: z.name, go: () => reisen(z.id) })),
+      ...LANDZIELE.map((z) => ({ id: z.id, name: z.name, go: () => reisen(z.id) })),
+    ],
+    [...wege.values()].filter((z) => !MITMACH_WEGE.has(z.id)),
+  );
+  const orteSeite: WorldMenuPage = {
+    id: 'orte',
+    title: 'Orte',
+    hint: 'Hinreisen oder Weg zeigen',
+    icon: 'landkarte',
+    actions: [{ id: 'karte', label: 'Auf der Karte ansehen', hint: 'Taste M, Select am Controller', onSelect: () => setKarteOffen(true) }],
+    tabs: orteNachGruppe.map((g) => ({
+      id: g.id,
+      title: g.title,
+      items: g.orte.map((o) => ortZeile(`reise-${o.id}`, o.name, o.reise, o.weg)),
+    })),
+  };
+  const mitmachZeile = (id: string, label: string, hint: string, go: () => void, wegId?: string) => ortZeile(id, label, { id, go }, wegId ? wege.get(wegId) : undefined, hint);
+  const mitmachen: WorldMenuItem[] = [
+    mitmachZeile('minigolf', 'Minigolf-Park', 'Vor dem Nordtor, an die erste Bahn', () => golfGehe(1), 'minigolf'),
+    mitmachZeile('glockenlauf', 'Glockenlauf (Parcours)', 'An den Start bei der Marienkirche', zumStart),
+    mitmachZeile('schlitten', 'Schlittenbahn (Probefahrt)', 'Vom Mutschelhorn ins Tal gegen die Uhr', () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }),
+    mitmachZeile('schlittenrennen', 'Schlittenrennen', 'Gegen drei Computergegner', () => { golfEnde(); aufstehen(); schlitten.start('rennen'); }),
+    ...(freundeDa && freunde.ruf.art === 'aus' && !schlitten.stand.aktiv
+      ? [{ id: 'schlittenfreunde', label: 'Schlittenrennen mit Freunden', hint: 'Lädt die anderen im privaten Raum oder in deiner Party ein', onSelect: freunde.rufen, attrs: { 'data-option': 'schlittenfreunde' } }]
+      : []),
+    mitmachZeile('turmplatz', 'Turmplatz (Turmbau)', 'Vor dem Gartentor, an die Tafel', hinZu([TURM_START.x, TURM_START.z, TURM_START.yaw]), 'turmplatz'),
+    mitmachZeile('ruebenacker', 'Königsgarten (Rübenacker)', 'Bei der Streuobstwiese, an den Spieltisch', hinZu([ACKER_ANKUNFT.x, ACKER_ANKUNFT.z, ACKER_ANKUNFT.yaw])),
+    mitmachZeile('stausee', 'Stausee Glems', 'Auf die Alb an die Infotafel', hinZu([SEE_START.x, SEE_START.z, SEE_START.yaw])),
+    mitmachZeile('gondel', 'Gondel (Talstation)', 'Zur Seilbahn aufs Mutschelhorn', hinZu([GONDEL_TAL[0] - 6, GONDEL_TAL[1] - 4])),
+    ...[...MITMACH_WEGE].filter((id) => id === 'boot' || id === 'feldflur').flatMap((id) => {
+      const weg = wege.get(id);
+      return weg ? [ortZeile(id, weg.name, undefined, weg)] : [];
+    }),
+  ];
+  const auftragsZeilen: WorldMenuItem[] = orte.map((o) => ({ id: o.id, label: o.label, hint: o.hint, onSelect: () => warpRef.current?.(...o.ankunft), attrs: { 'data-schnellreise': o.id } }));
+  const reittiere: WorldMenuItem[] = [
+    ...(drache.stand || drache.kommt || pferd.stand || nebenHier ? [] : [{ id: 'drache', label: 'Drache rufen', hint: 'Selbst fliegen: gleiten, stürzen, steigen', onSelect: rufeDrachen, attrs: { 'data-option': 'drache' } }]),
+    ...(!pferd.an || pferd.stand || nebenHier ? [] : [{ id: 'pferd', label: 'Pferd rufen', hint: 'Es kommt, wenn es dich hört', onSelect: rufePferd, attrs: { 'data-option': 'pferd' } }]),
+    ...(!pferd.an || pferd.stand || nebenHier ? [] : [{ id: 'gestuet', label: 'Zum Gestüt', hint: 'Dort wartet dein Pferd', onSelect: zumGestuet, attrs: { 'data-option': 'gestuet' } }]),
+  ];
+  /** Was gerade läuft, steht oben auf der Hauptseite. */
+  const gerade: WorldMenuItem[] = [
+    ...(marke ? [{ id: 'ziel-weg', label: `Ziel entfernen (${marke.name})`, onSelect: () => setMarke(null), attrs: { 'data-option': 'ziel-weg' } }] : []),
+    ...(marke ? [{ id: 'ziel-fuehren', label: fuehrt ? 'Begleiter zurückrufen' : 'Begleiter führt mich', onSelect: () => setFuehrt((f) => !f), attrs: { 'data-option': 'ziel-fuehren' } }] : []),
+    ...(drache.stand && !drache.stand.luft ? [{ id: 'drache-ab', label: 'Vom Drachen absteigen', onSelect: absteigenVomDrachen, attrs: { 'data-option': 'drache-ab' } }] : []),
+    ...(golfSpielt || golfRunde.karte.some((n) => n > 0) ? [{ id: 'golfkarte', label: 'Minigolf: Ergebniskarte', onSelect: () => setGolfKarteOffen(true), attrs: { 'data-option': 'golfkarte' } }] : []),
+    ...(schlitten.stand.aktiv ? [{ id: 'schlitten-ende', label: 'Schlittenfahrt abbrechen', onSelect: schlitten.ende, attrs: { 'data-option': 'schlitten-ende' } }] : []),
+    // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
+    ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
+  ];
+  const menuSections: WorldMenuSection[] = gerade.length > 0 ? [{ id: 'world', title: 'Gerade', items: gerade }] : [];
+  const buecher: WorldMenuItem[] = [
+    { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
+    ...(graben ? [{ id: 'sammelbuch', label: `Sammelbuch (${sammeln.zahl} von ${AUFBAUBUCH.length})`, hint: 'Gesteine, Pflanzen, Orte und Versuche', onSelect: () => setSammelOffen(true), attrs: { 'data-action': 'sammelbuch' } }] : []),
+  ];
+  const raum: WorldMenuItem[] = !you
+    ? [
+        ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Tisch', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+        ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+      ]
+    : [
+        ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
+        ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+      ];
+  const menuPages: WorldMenuPage[] = [
+    orteSeite,
+    { id: 'mitmachen', title: 'Mitmachen', hint: 'Spiele, Rennen, Feste', icon: 'zielflagge', tabs: [{ id: 'spiele', title: 'Spiele', items: mitmachen }, ...(auftragsZeilen.length > 0 ? [{ id: 'auftraege', title: 'Geschichten', items: auftragsZeilen }] : [])] },
+    ...(reittiere.length > 0 ? [{ id: 'reittiere', title: 'Reittiere', hint: pferd.an ? 'Drache und Pferd rufen' : 'Drache rufen', icon: 'herz' as const, actions: reittiere }] : []),
+    { id: 'buecher', title: 'Meine Bücher', hint: graben ? 'Stempel und Sammelbuch' : 'Stempel', icon: 'buch', actions: buecher },
     {
-      id: 'view',
-      items: [
-        ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
-        ...grafikMenue,
-        { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
-        { id: 'karte', label: 'Karte', hint: 'Mit Schnellreise; Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
-        { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
-        ...(graben ? [{ id: 'sammelbuch', label: `Sammelbuch (${sammeln.zahl} von ${AUFBAUBUCH.length})`, hint: 'Gesteine, Pflanzen, Orte und Versuche', onSelect: () => setSammelOffen(true), attrs: { 'data-action': 'sammelbuch' } }] : []),
-        namenItem,
-        { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
-        { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
-        ...(graben?.other ? [{ id: 'graben-anderer', ...graben.other }] : []),
-        ...(graben?.onRestart ? [{ id: 'graben-neu', label: 'Neu anfangen', hint: 'Stellt Grube, Wald, Beutel und Werkzeug auf Anfang', danger: true, onSelect: graben.onRestart }] : []),
-        // Nur mit VR-fähigem Browser, wie in den anderen Welten; sonst ändert sich das Menü nicht.
-        ...(vrSupported
-          ? [
-              {
-                id: 'vr-brille',
-                label: 'VR-Brille',
-                content: (
-                  <WorldVrButton
-                    store={vrStore}
-                    className="bub-game-button"
-                    onEnter={enterVr}
-                    onError={(m) => push(m, 'warning')}
-                  />
-                ),
-              },
-              ...vrLocomotionToggles(vrLoco, setVrLoco, { noView: true, noTeleport: true, palette: false }),
-            ]
-          : []),
-      ],
-    },
-    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
-    {
-      id: 'room',
-      items: !you
-        ? [
-            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Tisch', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
-            ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
-          ]
-        : [
-            ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
-            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Tisch verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+      id: 'zusammen',
+      title: 'Zusammen spielen',
+      hint: 'Online-Tisch, Namen, Ruhe, Schutzblase',
+      sections: [
+        { id: 'room', items: raum },
+        {
+          id: 'leute',
+          title: 'Die anderen',
+          items: [
+            namenItem,
+            { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
+            { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
           ],
-    },
-    {
-      id: 'weg-zeigen',
-      title: 'Zeig mir den Weg',
-      hint: 'Du läufst selbst, eine Fahne zeigt, wohin',
-      items: [
-        ...(marke ? [{ id: 'ziel-weg', label: `Ziel entfernen (${marke.name})`, onSelect: () => setMarke(null), attrs: { 'data-option': 'ziel-weg' } }] : []),
-        ...(marke ? [{ id: 'ziel-fuehren', label: fuehrt ? 'Begleiter zurückrufen' : 'Begleiter führt mich', onSelect: () => setFuehrt((f) => !f), attrs: { 'data-option': 'ziel-fuehren' } }] : []),
-        ...wegZiele(welt).map((z) => ({ id: `weg-${z.id}`, label: z.name, onSelect: () => zeigeWeg(z), attrs: { 'data-weg': z.id } })),
+        },
       ],
     },
     {
-      id: 'schnellreise',
-      title: 'Schnellreise',
-      hint: 'Setzt dich an den Eingang des Stadtteils',
-      items: [
-        ...(werk?.travel ?? []).map((z) => ({ id: `werk-${z.id}`, label: z.label, onSelect: () => werkReise(z), attrs: { 'data-schnellreise': z.id } })),
-        ...(!pferd.an || pferd.stand || nebenHier ? [] : [{ id: 'pferd', label: 'Pferd rufen', hint: 'Es kommt, wenn es dich hört', onSelect: rufePferd, attrs: { 'data-option': 'pferd' } }]),
-        ...(!pferd.an || pferd.stand || nebenHier ? [] : [{ id: 'gestuet', label: 'Zum Gestüt', hint: 'Dort wartet dein Pferd', onSelect: zumGestuet, attrs: { 'data-option': 'gestuet' } }]),
-        ...(drache.stand || drache.kommt || pferd.stand || nebenHier ? [] : [{ id: 'drache', label: 'Drache rufen', hint: 'Selbst fliegen: gleiten, stürzen, steigen', onSelect: rufeDrachen, attrs: { 'data-option': 'drache' } }]),
-        ...(drache.stand && !drache.stand.luft ? [{ id: 'drache-ab', label: 'Vom Drachen absteigen', onSelect: absteigenVomDrachen, attrs: { 'data-option': 'drache-ab' } }] : []),
-        ...SCHNELLREISE.map((z) => ({ id: `reise-${z.id}`, label: z.name, onSelect: () => reisen(z.id), attrs: { 'data-schnellreise': z.id } })),
-        ...orte.map((o) => ({ id: o.id, label: o.label, hint: o.hint, onSelect: () => warpRef.current?.(...o.ankunft), attrs: { 'data-schnellreise': o.id } })),
-        { id: 'minigolf', label: 'Minigolf-Park', hint: 'Vor dem Nordtor, an die erste Bahn', onSelect: () => golfGehe(1), attrs: { 'data-schnellreise': 'minigolf' } },
-        ...(golfSpielt || golfRunde.karte.some((n) => n > 0) ? [{ id: 'golfkarte', label: 'Minigolf: Ergebniskarte', onSelect: () => setGolfKarteOffen(true), attrs: { 'data-option': 'golfkarte' } }] : []),
-        { id: 'turmplatz', label: 'Turmplatz (Turmbau)', hint: 'Vor dem Gartentor, an die Tafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(TURM_START.x, TURM_START.z, TURM_START.yaw); }, attrs: { 'data-schnellreise': 'turmplatz' } },
-        { id: 'ruebenacker', label: 'Königsgarten (Rübenacker)', hint: 'Bei der Streuobstwiese, an den Spieltisch', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(ACKER_ANKUNFT.x, ACKER_ANKUNFT.z, ACKER_ANKUNFT.yaw); }, attrs: { 'data-schnellreise': 'ruebenacker' } },
-        { id: 'stausee', label: 'Stausee Glems', hint: 'Auf die Alb an die Infotafel', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(SEE_START.x, SEE_START.z, SEE_START.yaw); }, attrs: { 'data-schnellreise': 'stausee' } },
-        { id: 'schlittenbahn', label: 'Schlittenbahn (Probefahrt)', hint: 'Vom Mutschelhorn ins Tal gegen die Uhr', onSelect: () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }, attrs: { 'data-schnellreise': 'schlitten' } },
-        { id: 'schlittenrennen', label: 'Schlittenrennen', hint: 'Gegen drei Computergegner', onSelect: () => { golfEnde(); aufstehen(); schlitten.start('rennen'); }, attrs: { 'data-schnellreise': 'schlittenrennen' } },
-        ...(freundeDa && freunde.ruf.art === 'aus' && !schlitten.stand.aktiv
-          ? [{ id: 'schlittenfreunde', label: 'Schlittenrennen mit Freunden', hint: 'Lädt die anderen im privaten Raum oder in deiner Party ein', onSelect: freunde.rufen, attrs: { 'data-option': 'schlittenfreunde' } }]
-          : []),
-        { id: 'gondel', label: 'Gondel (Talstation)', hint: 'Zur Seilbahn aufs Mutschelhorn', onSelect: () => { golfEnde(); aufstehen(); warpRef.current?.(GONDEL_TAL[0] - 6, GONDEL_TAL[1] - 4); }, attrs: { 'data-schnellreise': 'gondel' } },
-        ...(schlitten.stand.aktiv ? [{ id: 'schlitten-ende', label: 'Schlittenfahrt abbrechen', onSelect: schlitten.ende, attrs: { 'data-option': 'schlitten-ende' } }] : []),
-        { id: 'glockenlauf', label: 'Glockenlauf (Parcours)', hint: 'An den Start bei der Marienkirche', onSelect: zumStart, attrs: { 'data-schnellreise': 'glockenlauf' } },
-        // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
-        ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
+      id: 'einstellungen',
+      title: 'Einstellungen',
+      hint: 'Bild, Grafik, Steuerung, Musik',
+      settings: true,
+      sections: [
+        {
+          id: 'view',
+          items: [
+            ...immersionMenuItems(vm, 'Blick mit der Maus, Mausrad zoomt, Klick benutzt'),
+            ...grafikMenue,
+            { id: 'ansicht', label: 'Ansicht wechseln', hint: 'Ich-Ansicht, normal, weit: Mausrad, zwei Finger, Taste C oder Steuerkreuz hoch', onSelect: () => (zoomRef.current = cycleOrbit(zoomRef.current)), stay: true, attrs: { 'data-option': 'ansicht' } },
+            // Nur mit VR-fähigem Browser, wie in den anderen Welten; sonst ändert sich das Menü nicht.
+            ...(vrSupported
+              ? [
+                  {
+                    id: 'vr-brille',
+                    label: 'VR-Brille',
+                    content: (
+                      <WorldVrButton
+                        store={vrStore}
+                        className="bub-game-button"
+                        onEnter={enterVr}
+                        onError={(m) => push(m, 'warning')}
+                      />
+                    ),
+                  },
+                  ...vrLocomotionToggles(vrLoco, setVrLoco, { noView: true, noTeleport: true, palette: false }),
+                ]
+              : []),
+          ],
+        },
+        { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+        {
+          id: 'world',
+          items: [
+            ...(menuExtra ?? []),
+            ...(graben?.other ? [{ id: 'graben-anderer', ...graben.other }] : []),
+            ...(graben?.onRestart ? [{ id: 'graben-neu', label: 'Neu anfangen', hint: 'Stellt Grube, Wald, Beutel und Werkzeug auf Anfang', danger: true, onSelect: graben.onRestart }] : []),
+            ...(onEditCity && !neben ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []),
+          ],
+        },
       ],
-    },
-    {
-      id: 'schnellreise-land',
-      title: 'Schnellreise ins Land',
-      hint: 'Setzt dich in die Landschaft oder vor das Tor',
-      items: LANDZIELE.map((z) => ({ id: `reise-${z.id}`, label: z.name, onSelect: () => reisen(z.id), attrs: { 'data-schnellreise': z.id } })),
-    },
-    {
-      id: 'world',
-      items: [...(menuExtra ?? []), ...(onEditCity && !neben ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }],
     },
   ];
+  const menuFooter: WorldMenuItem[] = [{ id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }];
 
   const lage = useMemo(() => {
     const r = placement?.rects;
@@ -2795,7 +2855,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         touch={touchShown}
         onPlaced={setPlacement}
         widgets={{
-          menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} open={menuOffen} onOpenChange={setMenuOffen} />,
+          menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} pages={menuPages} footer={menuFooter} open={menuOffen} onOpenChange={setMenuOffen} />,
           people: <PeopleBand {...(people ?? { people: [] })} people={leute} onFollow={folge} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
           // In der Runde am Turm oder im Stausee steht dort der Stand bzw. der Pegel: Ortsanzeige und Minikarte weichen.
           world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(lager.note ? { note: lager.note } : notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,

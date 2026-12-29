@@ -5,7 +5,7 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { FzMap, FzView } from '@brett-und-blatt/world-figurenzauber';
 import { SCHULE_DECOR } from '@brett-und-blatt/world-figurenzauber/schule-decor';
-import { Dielen, Kaesten, Platten, type Look } from './kartenTeile';
+import { Dielen, Kaesten, Platten, type Look } from '@brett-und-blatt/world-figurenzauber/karten';
 
 const LOOKS: Record<string, Look> = {
   boden: { color: '#cbb995', muster: 'pflaster' },

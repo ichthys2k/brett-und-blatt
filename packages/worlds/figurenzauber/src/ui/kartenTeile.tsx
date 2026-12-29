@@ -2,12 +2,12 @@
  * Gemeinsame Teile der Kartenbilder: Kästen mit Muster (je Aussehen ein Netz), Leitern, Winden und Gatter. Was die Sicht
  * versperrt, ist genau so zu zeichnen wie im Datenmodul.
  */
-import type { FzBox, FzMap, FzView } from '@brett-und-blatt/world-figurenzauber';
+import type { FzBox, FzMap } from '../map';
+import type { FzView } from '../types';
 import { useEffect, useMemo } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, EdgesGeometry, MeshToonMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import { mitKalkmauer } from '@brett-und-blatt/kenney3d';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { center } from './logic';
 
 export type Muster = 'quader' | 'bretter' | 'pflaster' | 'ziegel' | 'fels';
 export interface Look {
@@ -49,7 +49,7 @@ function musterTexture(muster: Muster): CanvasTexture {
 /** Kasten mit Muster aus den Weltkoordinaten: aneinanderstoßende Kästen laufen nahtlos weiter. */
 function boxGeometry(b: FzBox): BufferGeometry {
   const geo = new BoxGeometry(b.w, b.h, b.d);
-  geo.translate(...center(b));
+  geo.translate(b.x, b.y + b.h / 2, b.z);
   const pos = geo.getAttribute('position');
   const normal = geo.getAttribute('normal');
   const uv = new Float32Array(pos.count * 2);
@@ -79,7 +79,8 @@ function ladderGeometry(map: FzMap): BufferGeometry {
     for (let y = l.y + 0.25; y < l.y + l.h - 0.1; y += 0.34) add(alongX ? 0.8 : 0.07, 0.06, alongX ? 0.07 : 0.8, x, y, z);
     for (const side of [-0.42, 0.42]) add(0.09, l.h - 0.1, 0.09, x + (alongX ? side : 0), l.y + (l.h - 0.1) / 2, z + (alongX ? 0 : side));
   }
-  return mergeGeometries(parts)!;
+  // `mergeGeometries` verträgt keine leere Liste (Kästen ohne Leitern).
+  return parts.length ? mergeGeometries(parts)! : new BufferGeometry();
 }
 
 function Winde({ pos, radius, held }: { pos: readonly [number, number, number]; radius: number; held: boolean }) {
@@ -133,7 +134,7 @@ export function Gatter({ box }: { box: FzBox }) {
  */
 const mauerStoff = mitKalkmauer(new MeshToonMaterial());
 
-export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { map: FzMap; view: FzView; boxes: readonly FzBox[]; looks: Record<string, Look>; lookOf?: (b: FzBox) => string | undefined }) {
+export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { map: FzMap; view: Pick<FzView, 'winches'>; boxes: readonly FzBox[]; looks: Record<string, Look>; lookOf?: (b: FzBox) => string | undefined }) {
   const meshes = useMemo(() => {
     const groups = new Map<string, FzBox[]>();
     for (const b of boxes) {
@@ -152,7 +153,7 @@ export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { m
       for (const g of parts) g.dispose();
       return { look, geometry, color: style.color, texture: textures.get(style.muster)!, kalk: style.kalk };
     });
-    const lines = mergeGeometries(edges)!;
+    const lines = edges.length ? mergeGeometries(edges)! : new BufferGeometry();
     for (const g of edges) g.dispose();
     return { list, lines, textures: [...textures.values()], ladders: ladderGeometry(map) };
     // `boxes`, `looks` und `lookOf` gehören fest zur Karte.
@@ -187,7 +188,7 @@ export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { m
 }
 
 /** Trittplatten an den Türen: grün, solange die Tür offen ist. */
-export function Platten({ map, view }: { map: FzMap; view: FzView }) {
+export function Platten({ map, view }: { map: FzMap; view: Pick<FzView, 'doors'> }) {
   return (
     <>
       {(map.doors ?? []).flatMap((d) =>
