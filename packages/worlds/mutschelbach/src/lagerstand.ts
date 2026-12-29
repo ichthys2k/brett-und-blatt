@@ -1,11 +1,13 @@
-import { UNITS_PER_WARE, inRegion, materialOf, regionIndex, type Column } from '@brett-und-blatt/gelaende';
+import { MATERIAL_COLORS } from '@brett-und-blatt/graben';
+import { CELL_M, TILE_CELLS, UNITS_PER_WARE, inRegion, materialOf, regionIndex, type Column } from '@brett-und-blatt/gelaende';
 import type { Pit } from '@brett-und-blatt/werkort';
 import type { Erkundung } from './karte/erkundet';
-import { VORKOMMEN, lagerPunkte, type Vorkommen } from './vorkommen';
+import type { KartenEintrag } from './karte/namen';
+import { VORKOMMEN, bodenschatzAn, lagerPunkte, vorkommenRadius, type Vorkommen } from './vorkommen';
 
 /*
- * Wie viel in einem Lager noch liegt und welche Lager man schon kennt (Masterplan V2, Daten und Regeln; angezeigt wird noch
- * nichts). Beides wird aus vorhandenen Ständen gerechnet, gespeichert wird dafür nichts Neues. Rein, ohne three und DOM.
+ * Wie viel in einem Lager noch liegt und welche Lager man schon kennt (Masterplan V2; angezeigt über `ui/useLager.ts`).
+ * Beides wird aus vorhandenen Ständen gerechnet, gespeichert wird dafür nichts Neues. Rein, ohne three und DOM.
  */
 
 export interface Lagerstand {
@@ -67,14 +69,45 @@ export function lagerStufe({ voll, uebrig }: Lagerstand): LagerStufe {
 }
 
 export const LAGER_WORTE: Readonly<Record<LagerStufe, string>> = {
-  voll: 'noch voll', viel: 'noch viel da', halb: 'etwa halb leer', wenig: 'fast leer', leer: 'leer, nur noch ein kleiner Rest kommt nach',
+  voll: 'noch voll', viel: 'noch viel da', halb: 'etwa halb leer', wenig: 'fast leer', leer: 'leer',
 };
 
 /** „Kalkstein: noch viel da“. */
-export const lagerSatz = (v: Vorkommen, stand: Lagerstand): string => `${materialOf(v.stoff).name}: ${LAGER_WORTE[lagerStufe(stand)]}`;
+export const lagerSatz = (v: Vorkommen, stufe: LagerStufe): string => `${materialOf(v.stoff).name}: ${LAGER_WORTE[stufe]}`;
 
 /**
  * Lager, die man schon gefunden hat: Wer nah genug war, um den Boden schimmern zu sehen, hat auf der Karte das Feld ihrer Mitte
  * aufgedeckt. Die Karte merkt sich das ohnehin, nur auf diesem Gerät.
  */
 export const bekannteLager = (karte: Pick<Erkundung, 'kennt'>): Vorkommen[] => VORKOMMEN.filter((v) => karte.kennt(v.x, v.z));
+
+/** Das Lager, auf dem man steht; am dünnen Rand und in den Gegenden ohne Ende keines. */
+export const lagerUnter = (x: number, z: number): Vorkommen | null => bodenschatzAn(x, z)?.vorkommen ?? null;
+
+/** Gruben ändern nur Lager in ihrer Nähe; alle übrigen sind voll, ohne dass man sie nachrechnet. */
+export function lagerStufen(buch: Lagerbuch, pits: Parameters<Lagerbuch['stand']>[1]): Map<string, LagerStufe> {
+  const stufen = new Map<string, LagerStufe>();
+  const gegraben = pits.filter((p) => p.columns.length > 0);
+  const kachel = CELL_M * TILE_CELLS;
+  for (const v of VORKOMMEN) {
+    // Etwas mehr als der Halbmesser: Der Rand wellt sich.
+    const r = vorkommenRadius(v) * 1.2;
+    const nah = gegraben.filter(({ region: { tx, tz, tw, th } }) => v.x + r >= tx * kachel && v.x - r <= (tx + tw) * kachel && v.z + r >= tz * kachel && v.z - r <= (tz + th) * kachel);
+    if (nah.length === 0) continue;
+    const stufe = lagerStufe(buch.stand(v, nah));
+    if (stufe !== 'voll') stufen.set(v.id, stufe);
+  }
+  return stufen;
+}
+
+const FARBE_LEER = '#6b6b6b';
+/** Auf dem weißen Zeichen wären die hellen Stoffe kaum zu sehen. */
+const DUNKLER: Readonly<Record<string, string>> = { 'river-sand': '#b0842f', limestone: '#8d8462', 'quartz-sand': '#b8963f', salt: '#a8838f' };
+
+/** Alle Lager als Zeichen für die Karte; wie bei jedem Ort zeigt sie nur, was erkundet ist. */
+export const lagerEintraege = (stufen: ReadonlyMap<string, LagerStufe>): KartenEintrag[] =>
+  VORKOMMEN.map((v) => {
+    const { key, name } = materialOf(v.stoff);
+    const stufe = stufen.get(v.id) ?? 'voll';
+    return { id: `lager-${v.id}`, name, zusatz: LAGER_WORTE[stufe], x: v.x, z: v.z, von: 0, bis: 6, rang: 3, art: 'ort', zeichen: 'lager', farbe: stufe === 'leer' ? FARBE_LEER : (DUNKLER[key] ?? MATERIAL_COLORS[key]!) };
+  });

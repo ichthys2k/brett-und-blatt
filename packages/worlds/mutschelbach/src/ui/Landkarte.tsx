@@ -1,7 +1,7 @@
 import { drawMapMarker, useHud } from '@brett-und-blatt/hud';
 import { KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { begrenzeMpp, begrenzeSicht, bekannteEintraege, entfernung, maleKarte, mppGanz, ortsName, WELT_KARTE, type KartenLage, type Marke } from '../karte/ansicht';
+import { begrenzeMpp, begrenzeSicht, entfernung, kartenInhalt, maleKarte, mppGanz, ortsName, WELT_KARTE, type KartenLage, type Marke } from '../karte/ansicht';
 import { flugAusschnitt, maleFlugnetz, stationAn, type FlugStation } from '../karte/flug';
 import { kachelnZu } from '../karte/kacheln';
 import { kartenEintraege, sichtbareEintraege } from '../karte/namen';
@@ -187,12 +187,12 @@ export function Landkarte({ welt, lage, onMarke, onClose, children, flug }: Land
         setStatus('Marke gelöscht.');
         return;
       }
-      const treffer = sichtbareEintraege(bekannteEintraege(eintraege, erkundet), s.x, s.z, s.mpp, breite, hoehe).find((e) => e.zeichen && Math.hypot(e.px - px, e.py - py) <= TREFFER_PX);
+      const treffer = sichtbareEintraege(kartenInhalt(eintraege, latest.current.lage), s.x, s.z, s.mpp, breite, hoehe).find((e) => e.zeichen && Math.hypot(e.px - px, e.py - py) <= TREFFER_PX);
       const x = treffer?.x ?? s.x + (px - breite / 2) * s.mpp;
       const z = treffer?.z ?? s.z + (py - hoehe / 2) * s.mpp;
       const name = treffer?.name ?? (!erkundet || erkundet.kennt(x, z) ? ortsName(x, z) : 'Unerkundet');
       latest.current.onMarke?.({ x, z, name });
-      setStatus(`Marke: ${name}, ${entfernung(Math.hypot(x - eigen[0], z - eigen[1]))} entfernt.`);
+      setStatus(`Marke: ${name}${treffer?.zusatz ? `, ${treffer.zusatz}` : ''}, ${entfernung(Math.hypot(x - eigen[0], z - eigen[1]))} entfernt.`);
     },
     [eintraege],
   );
@@ -222,7 +222,7 @@ export function Landkarte({ welt, lage, onMarke, onClose, children, flug }: Land
       const s = { ...sicht.current, breite, hoehe };
       // Auf der Flugkarte nur Ländernamen, sonst verdecken Orte die Horste.
       const gezeigt = f ? eintraege.filter((e) => e.art === 'land' && e.id !== 'land-stadt') : eintraege;
-      const lageJetzt = f ? { ...latest.current.lage, marke: null, ziele: [] } : latest.current.lage;
+      const lageJetzt = f ? { ...latest.current.lage, marke: null, ziele: [], lager: [] } : latest.current.lage;
       maleKarte(r.ctx, kacheln, gezeigt, s, lageJetzt, { schaerfe: Math.min(1.5, r.dpr), davor: f && (() => maleFlugnetz(r.ctx, s, STIL, f)) });
       // Fadenkreuz für Tastatur und Controller.
       if (document.activeElement === host) drawMapMarker(r.ctx, 'target', breite / 2, hoehe / 2, 1.2);

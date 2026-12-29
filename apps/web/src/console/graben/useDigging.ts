@@ -5,7 +5,8 @@ import type { SoundName } from '@brett-und-blatt/ui';
 import { amountOf, type Bag, type Gear } from '@brett-und-blatt/werkort';
 import { useCallback, useEffect, useState } from 'react';
 import { sound } from '../../lib/sound';
-import { useDigSave, type DigSource, type SaveState } from './useDigSave';
+import type { DigSource, SaveState } from './digSaver';
+import { useDigSave } from './useDigSave';
 
 const SAVE_NOTES: Partial<Record<SaveState, string>> = {
   foreign: 'Die Grube ist in einem anderen Fenster offen. Hier wird nichts gespeichert.',

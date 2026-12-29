@@ -25,6 +25,8 @@ import { reachOf, type StoreRef } from './works';
 /** Ein Finger, der sich weniger bewegt, tippt. */
 const TAP_PX = 10;
 const START = { x: 52, y: 50 } as const;
+/** Bildwinkel der Probe; die Abstände der Kamera sind darauf abgestimmt. */
+const FOV = 45;
 
 /** Kamera wie im Echazwerk, dazu der Sprung zum anderen Bauplatz. */
 export type HillGrip = KameraGriff & { gehe: (area: number) => void };
@@ -134,8 +136,26 @@ function Rocks({ runner }: { runner: Runner }) {
 }
 
 /** Schiebt, dreht und zoomt wie im Echazwerk; der Blickpunkt liegt immer auf dem Hang. */
-function HillCamera({ runner, active, building, griff }: { runner: Runner; active: number; building: boolean; griff: StageProps['griff'] }) {
+export function HillCamera({ runner, active, building, griff, surface }: {
+  runner: Runner; active: number; building: boolean; griff: StageProps['griff'];
+  /** In der offenen Welt: Fläche, die die Gesten annimmt. Die Welt stellt ihre Kamera in jedem Bild selbst; wir überschreiben sie danach. */
+  surface?: HTMLElement | undefined;
+}) {
   const { camera, gl } = useThree();
+  const element = surface ?? gl.domElement;
+  /** Die Kamera, die die Gesten führen. In der Welt eine eigene, weil die der Welt jedes Bild neu gestellt wird. */
+  const eye = useMemo(() => (surface ? (camera as PerspectiveCamera).clone() : (camera as PerspectiveCamera)), [camera, surface]);
+  useEffect(() => {
+    if (!surface) return undefined;
+    const world = camera as PerspectiveCamera;
+    const fov = world.fov;
+    world.fov = FOV;
+    world.updateProjectionMatrix();
+    return () => {
+      world.fov = fov;
+      world.updateProjectionMatrix();
+    };
+  }, [camera, surface]);
   const controls = useRef<MapControls | null>(null);
   /** Punkt, der im Bild bleiben soll, und Ausschlag des rechten Sticks. */
   const followed = useRef<Vector3 | null>(null);
@@ -145,9 +165,9 @@ function HillCamera({ runner, active, building, griff }: { runner: Runner; activ
   const area = useRef<Area>(HANG);
   area.current = runner.works.hills[active]!.area;
   useEffect(() => {
-    const cam = camera as PerspectiveCamera;
+    const cam = eye;
     const tall = cam.aspect < 1;
-    const c = new MapControls(cam, gl.domElement);
+    const c = new MapControls(cam, element);
     const look = (x: number, y: number, away: number, tilt: number, turn: number): void => {
       const [t, r] = [MathUtils.degToRad(tilt), MathUtils.degToRad(turn)];
       c.target.set(HANG.corner.x + x, heightAt(field, HANG.corner.x + x, HANG.corner.z + y), HANG.corner.z + y);
@@ -198,22 +218,22 @@ function HillCamera({ runner, active, building, griff }: { runner: Runner; activ
       controls.current = null;
       griff.current = null;
     };
-  }, [camera, gl, field, griff]);
+  }, [eye, element, field, griff]);
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
     const { mouseButtons, touches } = ZEIGER[building ? 'bauen' : 'schauen'];
     c.mouseButtons = { ...mouseButtons };
     c.touches = { ...touches };
-  }, [building, camera, gl]);
+  }, [building, eye, element]);
   useFrame((_, dt) => {
     const c = controls.current;
     if (!c) return;
     const shift = (dx: number, dz: number): void => {
       c.target.x += dx;
       c.target.z += dz;
-      camera.position.x += dx;
-      camera.position.z += dz;
+      eye.position.x += dx;
+      eye.position.z += dz;
     };
     // Rechter Stick: in Blickrichtung schieben, aus der Ferne schneller.
     const { x: sx, y: sy } = stick.current;
@@ -224,7 +244,7 @@ function HillCamera({ runner, active, building, griff }: { runner: Runner; activ
     }
     // Der Zeiger bleibt im mittleren Teil des Bilds, über der Werkzeugleiste.
     if (followed.current) {
-      const seen = followed.current.clone().project(camera);
+      const seen = followed.current.clone().project(eye);
       if (Math.abs(seen.x) > 0.55 || seen.y > 0.4 || seen.y < -0.2) {
         const part = Math.min(1, dt * 5);
         shift((followed.current.x - c.target.x) * part, (followed.current.z - c.target.z) * part);
@@ -235,11 +255,16 @@ function HillCamera({ runner, active, building, griff }: { runner: Runner; activ
       MathUtils.clamp(c.target[k], Math.min(HANG.corner[k], TAL.corner[k]), Math.max(HANG.corner[k] + HANG.side, TAL.corner[k] + TAL.side)));
     const by = new Vector3(x!, heightAt(field, x!, z!), z!).sub(c.target);
     c.target.add(by);
-    camera.position.add(by);
+    eye.position.add(by);
     // Nie durch einen Hang hindurch.
-    const floor = heightAt(field, camera.position.x, camera.position.z) + 2;
-    if (camera.position.y < floor) camera.position.y = floor;
-  }, -1);
+    const floor = heightAt(field, eye.position.x, eye.position.z) + 2;
+    if (eye.position.y < floor) eye.position.y = floor;
+    if (eye === camera) return;
+    camera.position.copy(eye.position);
+    camera.quaternion.copy(eye.quaternion);
+    camera.updateMatrixWorld();
+    // Die Welt stellt ihre Kamera bei -1; danach, noch vor dem Zeichnen, kommt unsere.
+  }, surface ? -0.9 : -1);
   return null;
 }
 
@@ -269,14 +294,14 @@ export function hitGround(field: Parameters<typeof heightAt>[0], from: Vector3, 
 }
 
 /** Finger und Maus auf dem Hang, dazu das Geisterbild. */
-function Pointer(props: StageProps) {
-  const { runner, bauers, active, marker, selected } = props;
+export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surface?: HTMLElement | undefined }) {
+  const { runner, bauers, active, marker, selected, surface } = props;
   const { camera, gl } = useThree();
   const ghost = useRef<InstancedMesh>(null);
   const latest = useRef(props);
   latest.current = props;
   useEffect(() => {
-    const el = gl.domElement;
+    const el = surface ?? gl.domElement;
     const ray = new Raycaster();
     const fingers = new Set<number>();
     let leads: number | null = null;
@@ -380,7 +405,7 @@ function Pointer(props: StageProps) {
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
     };
-  }, [camera, gl, runner]);
+  }, [camera, gl, runner, surface]);
 
   const [form, stuff] = useMemo(() => [new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false })], []);
   useEffect(() => () => {

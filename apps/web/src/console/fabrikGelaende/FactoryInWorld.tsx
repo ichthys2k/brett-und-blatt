@@ -1,15 +1,19 @@
 /*
  * Die gespeicherte Fabrik als Teil der offenen Stadt (#2577): nur, was auf den Bauplätzen steht und fährt. Den Boden zeichnet die
- * Welt selbst; sie bekommt dafür die Höhen der Fabrik (`terrainSource`) und beim Verlassen wieder die alten.
+ * Welt selbst; sie bekommt dafür die Höhen der Fabrik (`terrainSource`) und beim Verlassen wieder die alten. Läuft daneben das
+ * Graben, stellt dessen Ebene das gemeinsame Feld. Im Baumodus kommen Kamera, Zeiger und der Umriss der Bauplätze dazu.
  */
 import { BODEN_SCHOTTER_URL, HOLZTRICHTER_URL, TRETRADKRAN_URL } from '@brett-und-blatt/fabrik/modelle';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { terrainSource } from '@brett-und-blatt/world-mutschelbach';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { RepeatWrapping, SRGBColorSpace, TextureLoader, type PerspectiveCamera, type Texture } from 'three';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { BufferGeometry, LineBasicMaterial, LineLoop, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { BuildSlot } from './buildSlot';
+import { HillCamera, Pointer } from './HillStage';
+import { SCHIEBT } from '../echazwerk/BauZeiger';
 import type { Runner } from './runner';
 import { AreaScene, LineMarks, coursesOf, type Models } from './scene';
 import { HANG, TAL } from './works';
@@ -42,7 +46,16 @@ function useAssets(): (Models & { schotter: Texture }) | null {
   return assets;
 }
 
-export function FactoryInWorld({ runner, onNear }: { runner: Runner; onNear: (near: boolean) => void }) {
+export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
+  runner: Runner;
+  onNear: (near: boolean) => void;
+  slot: BuildSlot;
+  /** Ohne Graben setzt die Fabrik selbst die Höhen der Welt. */
+  ownsGround: boolean;
+}) {
+  const build = useSyncExternalStore(slot.subscribe, slot.get);
+  useSyncExternalStore(runner.subscribe, () => runner.version);
+  const courses = coursesKey(runner);
   const assets = useAssets();
   const plain = useSchlichterBoden();
   const { sparsam } = useGrafik();
@@ -54,10 +67,11 @@ export function FactoryInWorld({ runner, onNear }: { runner: Runner; onNear: (ne
   const near = useRef(false);
 
   useEffect(() => {
+    if (!ownsGround) return undefined;
     const before = terrainSource.field;
     terrainSource.set(runner.works.field);
     return () => terrainSource.set(before);
-  }, [runner]);
+  }, [runner, ownsGround]);
   useEffect(() => {
     if (!assets) return undefined;
     const { crane, hopper, schotter } = assets;
@@ -66,7 +80,6 @@ export function FactoryInWorld({ runner, onNear }: { runner: Runner; onNear: (ne
       areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane, hopper }, look)),
       lines: new LineMarks(runner.works),
     };
-    made.lines.set(coursesOf(runner.works));
     setScene(made);
     return () => {
       setScene(null);
@@ -74,6 +87,8 @@ export function FactoryInWorld({ runner, onNear }: { runner: Runner; onNear: (ne
       for (const area of made.areas) area.dispose();
     };
   }, [runner, assets, plain]);
+  // Linien ändern sich beim Bauen.
+  useEffect(() => scene?.lines.set(coursesOf(runner.works)), [scene, runner, courses]);
   useEffect(() => () => onNear(false), [onNear]);
 
   useFrame(({ camera, gl }, dt) => {
@@ -100,6 +115,38 @@ export function FactoryInWorld({ runner, onNear }: { runner: Runner; onNear: (ne
     <>
       <primitive object={scene.lines.mesh} />
       {scene.areas.map((area, i) => <primitive key={i} object={area.root} />)}
+      {build && (
+        <>
+          <HillCamera runner={runner} active={build.stage.active} building={build.stage.levelling || !SCHIEBT.has(build.stage.bauers[build.stage.active]!.werkzeug.art)} griff={build.stage.griff} surface={build.surface} />
+          <Pointer {...build.stage} surface={build.surface} />
+          <Borders runner={runner} />
+        </>
+      )}
     </>
   );
+}
+
+const coursesKey = (runner: Runner): string => runner.works.lines().map((l) => (l.from && l.to ? `${l.draft.from.area}:${l.from.at}>${l.draft.to.area}:${l.to.at}:${l.route.ware}` : '')).join('|');
+
+/** Wo gebaut werden darf: ein Rand um jeden Bauplatz, knapp über dem Boden. */
+function Borders({ runner }: { runner: Runner }) {
+  const loops = useMemo(() => {
+    const stuff = new LineBasicMaterial({ color: '#ffe14d' });
+    return [HANG, TAL].map(({ corner, side }) => {
+      const corners = [[0, 0], [side, 0], [side, side], [0, side]] as const;
+      const points = corners.flatMap(([x, z], i) => {
+        const [nx, nz] = corners[(i + 1) % 4]!;
+        return Array.from({ length: side / 2 }, (_, n) => {
+          const [px, pz] = [corner.x + x + ((nx - x) * n * 2) / side, corner.z + z + ((nz - z) * n * 2) / side];
+          return new Vector3(px, runner.works.heightAt(px, pz) + 0.3, pz);
+        });
+      });
+      return new LineLoop(new BufferGeometry().setFromPoints(points), stuff);
+    });
+  }, [runner]);
+  useEffect(() => () => {
+    for (const loop of loops) loop.geometry.dispose();
+    loops[0]!.material.dispose();
+  }, [loops]);
+  return <>{loops.map((loop, i) => <primitive key={i} object={loop} />)}</>;
 }

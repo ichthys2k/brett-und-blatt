@@ -32,7 +32,8 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | V1a | Kern: Vorkommen der Landschaft als Liste, Restader, Quarzsand als Quelle in der Wüste | gebaut 28.12.2026, nur Rechenkern und Daten; im Gelände erst mit V1b und V2 |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; ganz mit Controller und Tastatur bedienbar, mit Steinmetz und Brecher; Bildraten auf echten Geräten offen |
-| D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026, unverlinkt, nur ansehen; Häuser sind fest; echte Geräte offen |
+| D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026, unverlinkt; Häuser sind fest; echte Geräte offen |
+| D4, dritter Teil | Bauen in der offenen Welt (Baumodus von oben), auch neben dem Graben | gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte und Controller offen |
 | Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet; Stand bleibt auf dem Gerät |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -189,7 +190,7 @@ Wo welches Lager liegt, wie viel darin ist und welche Stufe es hat (`start`, `mi
   | Bohnerz | 2.778 | 0 | 7.384 | in Kapitel 4 |
 
   Ziel (Cornelius): Das Startgebiet reicht etwa bis Kapitel 3, danach muss man weiterziehen. **Offen:** Dafür fehlt Kalk. Vorschlag: Kalk 14.400 statt 8.000 (5,4 statt 3 m dick), Sand 4.600 statt 4.000 (2,3 statt 2 m), Flächen unverändert. Nicht eingebaut, weil es den Boden bestehender Stände ändert; die Entscheidung liegt bei Cornelius. Die mittleren Lager tragen dann Kapitel 4 und 5, beim Kalk hilft in Kapitel 5 der Albtrauf aus.
-- **Restmenge und Erkunden (V2, nur Regeln, noch keine Anzeige):** `packages/worlds/mutschelbach/src/lagerstand.ts`. `Lagerbuch.stand` rechnet aus den Gruben des Werkorts, was in einem Lager noch liegt; Losgerutschtes und Zurückgeschüttetes zählt mit. Angezeigt werden Worte in fünf Stufen (`lagerSatz`). Als gefunden gilt ein Lager, sobald auf der Karte das Feld seiner Mitte aufgedeckt ist (`bekannteLager`), auch aus der Luft. Beides braucht keinen neuen Speicher.
+- **Restmenge und Erkunden (V2):** `packages/worlds/mutschelbach/src/lagerstand.ts`. `Lagerbuch.stand` rechnet aus den Gruben des Werkorts, was in einem Lager noch liegt; Losgerutschtes und Zurückgeschüttetes zählt mit. Angezeigt werden Worte in fünf Stufen (`lagerSatz`). Als gefunden gilt ein Lager, sobald auf der Karte das Feld seiner Mitte aufgedeckt ist (`bekannteLager`), auch aus der Luft. Beides braucht keinen neuen Speicher. Zu sehen ist es nur beim Graben (`?graben=1`, `ui/useLager.ts`): Wer auf einem Lager steht, liest unter dem Ortsnamen „Kalkstein: noch viel da“ (jede Sekunde neu gerechnet), ein neu entdecktes Lager wird gemeldet, und die Karte zeigt jedes bekannte als Zeichen in seiner Farbe, leere grau; Antippen nennt den Rest. Ein leeres Lager heißt nur „leer“, weil der Restader bisher allein für die Fabrik rechnet, nicht beim Graben von Hand. An den gemeinsamen Bergen gibt es keine Restmenge.
 - **Gemeinsame Berge:** Die vier Berge wachsen wie bisher nach (`grow`).
 
 Offen: Wald fällen und pflanzen (C6) kann das gleichmäßige Nachwachsen ersetzen. Was der Restader liefert, liegt nicht im Boden: Die Geländeschicht darf dafür nichts abtragen (V1b). Ob Gruben in der Wüste wieder zuwehen, ist nicht bestätigt und nicht gebaut.
@@ -421,7 +422,7 @@ Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabri
 - **Steinmetz und Brecher** (2 Kalkstein → 1 Quader, 1 Kalkstein → 1 Schotter) mit eigener Gestalt in `echazwerk/haeuser.ts`: Quaderstapel mit Holzklöpfel unter einem Pultdach, Trichter auf Beinen mit zwei Zahnwalzen und Schotterhaufen.
 - **Böden** aus `aufbau.json`: Gras legt seine Zeichnung über die Landschaftsfarbe, freigelegter Kalkstein und geebnete Erde bekommen Kalk bzw. Lehm, die Plätze unter den Häusern Schotter. Handys und „Sparsam“ behalten den schlichten Boden (`useSchlichterBoden`).
 
-Offen: Bauen in der offenen Welt, Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
+Offen: Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
 
 ## Stapelplatz, Lagerhaus und Linien (Verkehr, T3)
 
@@ -434,17 +435,19 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 - **Verlauf:** Pfeile am Boden. Fahrzeuge werden erst mit T4 gezeichnet.
 - **Offen:** Wege und Straßen, die der Linie folgen; Probe mit echtem Gerät und Controller.
 
-## Fabrik in der offenen Welt (D4, zweiter Teil)
+## Fabrik in der offenen Welt (D4, zweiter und dritter Teil)
 
-Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein. Dort steht und läuft, was in der Probe gebaut und gespeichert wurde (ohne Stand die Beispielfabrik); gebaut wird weiter nur in der Probe.
+Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` (oder `&abbauberg=<Kennung>`) läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
 
 - **Zeichnung** (`FactoryInWorld.tsx`): nur `AreaScene` (Häuser, Bänder, Waren, Zeichen) und `LineMarks` (Linien). Den Boden zeichnet die Welt: Die Fabrik setzt ihre Höhen als `terrainSource` und beim Verlassen wieder die alten. Ab 250 m Abstand ist sie ausgeblendet und rechnet nur noch, ohne Waren zu packen; in VR ist sie nie zu sehen.
-- **Fest** (`worldSolids.ts`): Häuser sind Quader, die die Physik nachlädt; wo die Figur gerade steht, wartet ein Haus, bis sie weg ist. Über Bänder geht man hinweg. Die Kamera kann durch Häuser blicken.
-- **Stand:** dieselbe `useFactorySave` wie in der Probe, also derselbe Werkort und dieselbe Sperre; ein zweites Fenster sieht nur zu.
+- **Bauen:** In der Nähe steht „Bauen“ (Klick, Tippen, Taste B, am Controller die Kontexttaste LT). Der Baumodus (`WorldBuild.tsx`) zeigt die Stadt von oben mit denselben Werkzeugen wie die Probe; gemeinsam ist `HillBuild.tsx` (`useHillBuild`), Kamera und Zeiger sind `HillCamera` und `Pointer` aus `HillStage.tsx`. Ein gelber Rand zeigt die Bauplätze. „Fertig“ (oder Start) führt zurück; mit Steuerkreuz und A kommt man über die Werkzeugleiste dorthin.
+- **Die Welt ruht** derweil: Die Fläche ist ein Fenster (`aria-modal`), die Stadt bekommt `overlayOpen` (`ConsoleWorld`, Prop `covered`), die Figur steht, HUD und Touch-Knöpfe sind ausgeblendet. Die Kamera der Welt wird nicht geändert: Die Baukamera überschreibt sie je Bild danach (`useFrame` bei −0,9); beim Verlassen stellt die Welt sie selbst wieder.
+- **Gemeinsamer Boden mit dem Graben:** `terrainSource` hält nur ein Feld. `composeGround` (`ground.ts`) antwortet je Kachel aus Grube oder Fabrik und geht über `DigBinding.ground` an den `DigLayer`. Die Gebiete liegen weit auseinander, auf den Bauplätzen wird nicht gegraben (`apps/web/test/fabrikWelt.test.ts`).
+- **Fest** (`worldSolids.ts`): Häuser sind Quader, die die Physik nachlädt und die dem Umbau folgen; wo die Figur gerade steht, wartet ein Haus, bis sie weg ist. Über Bänder geht man hinweg. Die Kamera kann durch Häuser blicken.
+- **Stand:** dieselbe `useFactorySave` wie in der Probe, ein Schreiber, derselbe Werkort und dieselbe Sperre; ein zweites Fenster sieht nur zu. Was in der Welt gebaut ist, zeigt auch die Probe.
 - **Bauplätze frei:** Fernes Pflanzenkleid wächst dort nicht (`werk.frei`).
-- **Bedienung:** Start südlich der Beispielfabrik. In der Nähe stehen die Meldung zum Stand und „Bauansicht“ (führt zur Probe).
 - **Einsprung in der Welt** (`werk`): `solids` und `frei` neben `inhalt` und `start`; ohne Parameter lädt die Stadt nichts davon.
-- **Offen:** Bauen in der Welt; Bildraten auf echten Geräten; Gras der Nahsicht kann an Böden durchscheinen (nicht geprüft).
+- **Offen:** Bildraten und Bedienung auf echten Geräten und mit echtem Controller; Gras der Nahsicht kann an Böden durchscheinen (nicht geprüft).
 
 ## Bedienung am Handy (27.12.2026)
 
