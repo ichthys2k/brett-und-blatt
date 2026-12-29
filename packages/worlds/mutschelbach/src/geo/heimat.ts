@@ -65,6 +65,7 @@ export const ECHAZ: readonly (readonly [number, number])[] = [
  * Steinlach, Ammer und Echaz auf und fließt im Nordosten zwischen Regenwald und Wüste ins Meer. In x steigend.
  */
 const NECKAR_OBERLAUF: readonly (readonly [number, number])[] = [
+  [-2260, -1700],
   [-2060, -1545],
   [-1820, -1385],
   [-1700, -1301],

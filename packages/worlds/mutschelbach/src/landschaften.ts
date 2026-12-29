@@ -10,6 +10,7 @@ import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { inTuebingen, regenwaldTiefe } from './geo/tuebingen';
 import { HOCHALB_GEBIET } from './gebirge';
 import { inOase, seeAbstand } from './geo/bodensee';
+import { schluchtSeite } from './geo/schlucht';
 
 /*
  * Landschaften rund um Mutschelbach (#2252, Vorhaben Tier-Biome #2248) als Daten; Mischregeln in `weltbau/landschaft`.
@@ -64,11 +65,14 @@ export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.ma
 /** Der Bodensee und seine Oase: nur Name und Klang, das Licht kommt von den Ländern darunter. */
 const BODENSEE: Landschaft = { id: 'bodensee', name: 'Bodensee-Oase', gebiet: { x0: -1500, z0: 2400, x1: 1400, z1: 3500 }, rand: 0, farbe: [205, 228, 236] };
 
+const SCHWARZWALD: Landschaft = { id: 'schwarzwald', name: 'Schwarzwaldschlucht', gebiet: { x0: -3000, z0: -3000, x1: -2000, z1: 3400 }, rand: 0, farbe: [190, 210, 214] };
+
 /** Die Landschaft, in der `(x, z)` liegt (nur ihr Gebiet, ohne Mischrand). */
 export const landschaftAn = (x: number, z: number): Landschaft | null =>
   // Die Wüste (#2402) beginnt hinter dem Felsrand, auch wenn der Dunst des Regenwalds noch hinüberreicht.
   (x >= WUESTE_WELT.x0 && z >= WUESTE_WELT.z0 && x <= WUESTE_WELT.x1 && z <= WUESTE_WELT.z1 ? landschaftWelt(WUESTE) : undefined) ??
   // Die Bambusberge enden am Neckar, ihr Rechteck reicht weiter.
+  (schluchtSeite(x, z) < 130 ? SCHWARZWALD : undefined) ??
   (inOase(x, z) || seeAbstand(x, z) < 0 ? BODENSEE : undefined) ??
   (inTuebingen(x, z) ? TUEBINGEN : regenwaldTiefe(x, z) > 0 ? landschaftWelt(REGENWALD) : undefined) ??
   LANDSCHAFTEN.find(({ gebiet: g }) => x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1) ?? null;

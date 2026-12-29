@@ -9,6 +9,7 @@ import { HOCHALB_FELS, hochwegDistance, massiv, PLAETZE } from '../gebirge';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { albFeld } from '../geo/boden';
 import { inOase } from '../geo/bodensee';
+import { imSchwarzwald } from '../geo/schlucht';
 import { donauDistance } from '../geo/heimat';
 import { aufFlaechenalb, suedAbstand } from '../geo/suedkante';
 import { albGilt, kantenAbstand } from '../geo/trauf';
@@ -43,13 +44,13 @@ function zwischen(x: number, z: number): boolean {
   if ([TAL, BERG].some((o) => Math.hypot(x - o[0], z - o[1]) < 22)) return false;
   if ((aufPiste ??= bahnNaehe(schlittenBahn(), 14))(x, z)) return false;
   if (hochwegDistance(x, z) < 5 || PLAETZE.some((p) => Math.hypot(x - p.x, z - p.z) < p.r)) return false;
-  return inOase(x, z) || inTuebingen(x, z) || !LAENDER.some((r) => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z) > saum);
+  return imSchwarzwald(x, z) || inOase(x, z) || inTuebingen(x, z) || !LAENDER.some((r) => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z) > saum);
 }
 
 /** Südlich davon liegt Savanne, davor das grüne Albhochland. */
 const SAVANNE_AB = 1600;
 
-type Gegend = Richtung | 'oase' | 'hochland' | 'flaechenalb' | 'aue' | 'bergwald' | 'baumgrenze' | 'gipfel' | TuebingenGegend;
+type Gegend = Richtung | 'oase' | 'schwarzwald' | 'hochland' | 'flaechenalb' | 'aue' | 'bergwald' | 'baumgrenze' | 'gipfel' | TuebingenGegend;
 
 export function gegend(x: number, z: number): Gegend {
   const seed = seedNumber(WELT_SEED);
@@ -59,6 +60,7 @@ export function gegend(x: number, z: number): Gegend {
   const tuebingen = tuebingenGegend(x, z);
   if (tuebingen) return tuebingen;
   if (inOase(x, z)) return 'oase';
+  if (imSchwarzwald(x, z)) return 'schwarzwald';
   const r = richtung(seed, x, z);
   if (NEUE_LANDSCHAFT) {
     if (donauDistance(x, z) < 62 + 34 * valueNoise(78, x, z, 60)) return 'aue';
@@ -115,6 +117,8 @@ const GROSS: Readonly<Record<Gegend, Liste>> = {
   flaechenalb: [[0.16, baum('tree_oak', 5.5, 0.6)], [0.3, baum('tree_default', 5)], [0.42, baum('tree_detailed', 5)]],
   // Oase am Nordufer des Bodensees: dichte Palmen.
   oase: [[0.14, baum('tree_palmDetailedTall', 7)], [0.26, baum('tree_palm', 6)], [0.36, baum('tree_palmBend', 6)]],
+  // Jenseits der Schlucht: dunkle Tannen, dicht an dicht.
+  schwarzwald: [[0.34, baum('tree_pineTallA', 8)], [0.5, baum('tree_pineTallA', 6)]],
   // Auwald: Weiden, Pappeln, Erlen.
   aue: [[0.16, baum('tree_default', 7, 0.5)], [0.27, baum('tree_tall', 8.5)], [0.36, baum('tree_detailed', 7, 0.5)]],
   bergwald: [[0.34, baum('tree_pineTallA', 6.5)], [0.46, baum('tree_pineRoundA', 5)]],
@@ -146,6 +150,7 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
   baumgrenze: [[0.08, kraut('stone_smallFlatA', 4, HOCHFELS)]],
   gipfel: [[0.06, kraut('stone_smallFlatA', 4, HOCHFELS)]],
   oase: [[0.22, kraut('grass_large', 4.5, [132, 200, 84])], [0.32, kraut('plant_bushLarge', 4, [120, 190, 90])], [0.36, kraut('flower_redA', 3)], [0.4, kraut('flower_yellowA', 3)]],
+  schwarzwald: [[0.2, kraut('plant_bushLarge', 4, [50, 92, 58])], [0.26, kraut('grass_leafs', 3.5, [66, 108, 66])]],
   spitzberg: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('plant_bushDetailed', 3.5)]],
   tal: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_redA', 3)]],
   suedwest: [[0.2, kraut('grass_leafs', 3.5)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_purpleA', 3)]],
@@ -153,7 +158,7 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
 };
 
 export const UEBERGANG: Biom = {
-  landschaft: { id: 'uebergang', name: 'Übergänge', gebiet: { x0: -2700, z0: -2700, x1: 2700, z1: 3450 }, rand: 0 },
+  landschaft: { id: 'uebergang', name: 'Übergänge', gebiet: { x0: -3000, z0: -3000, x1: 2700, z1: 3450 }, rand: 0 },
   // Die Bodenfarbe kommt aus dem Kranz (`kranz.ts`).
   boden: { farbe: [0, 0, 0], staerke: 0 },
   schichten: [
@@ -163,7 +168,7 @@ export const UEBERGANG: Biom = {
       gross: true,
       waehle: (w, x, z) => {
         // In lockeren Hainen: dazwischen bleibt freies Land. Der Regenwald steht geschlossen.
-        const dicht = regenwaldTiefe(x, z) > 0 || inOase(x, z);
+        const dicht = regenwaldTiefe(x, z) > 0 || inOase(x, z) || imSchwarzwald(x, z);
         const anteil = w(4) * (dicht ? 0.62 : valueNoise(79, x, z, 120) > 0.5 ? 0.7 : 1.9);
         if (anteil >= 0.5 || !zwischen(x, z)) return null;
         const wo = gegend(x, z);

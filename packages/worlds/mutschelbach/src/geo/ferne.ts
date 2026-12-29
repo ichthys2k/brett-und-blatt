@@ -1,6 +1,7 @@
 import { nordDesNeckars } from './tuebingen';
 import { BAMBUS_GEBIET, bambusHoehe, bambusWegDistance } from './bambus';
 import { suedGrenze } from './bodensee';
+import { westGrenze } from './schlucht';
 import { donauDistance, flussDistance } from './heimat';
 import { HEIM_R, gratHoehe, landwegDistance } from './kranz';
 import { NEUE_LANDSCHAFT } from './landschaft';
@@ -47,8 +48,9 @@ export const inFerne = (x: number, z: number): boolean => FERN_GEBIETE.some((r) 
 export function begrenze(x: number, z: number): [number, number] {
   // Die Nebenwelten (#2258) weit im Osten halten mit eigenen Wänden.
   if (x >= NEBEN_AB_X) return [x, z];
-  const cx = Math.max(-WELT_GRENZE, Math.min(WELT_GRENZE, x));
-  return [cx, Math.max(-WELT_GRENZE, Math.min(suedGrenze(cx), z))];
+  const cz = Math.max(-WELT_GRENZE, z);
+  const cx = Math.max(-WELT_GRENZE, westGrenze(cz), Math.min(WELT_GRENZE, x));
+  return [cx, Math.min(suedGrenze(cx), cz)];
 }
 
 /** Stück des Albwegs in den Koordinaten der Savanne: durch den Sattel und hinunter ans Wasserloch. */
