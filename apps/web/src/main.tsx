@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Sitzungswaechter } from './components/Sitzungswaechter';
+import { runMinePurge } from './lib/minePurge';
 import { runWorksitePurge } from './lib/worksiteStore';
 import { runMediaPurge } from '../../../packages/games/grosser-preis/src/mediaStore';
 import { startAppUpdates } from './lib/appUpdate';
@@ -53,6 +54,7 @@ void runMapPurge({ get: (k) => window.localStorage.getItem(k), set: (k, v) => wi
 void runMediaPurge({ get: (k) => window.localStorage.getItem(k), set: (k, v) => window.localStorage.setItem(k, v) });
 // Und ihre Werkorte.
 void runWorksitePurge({ get: (k) => window.localStorage.getItem(k), set: (k, v) => window.localStorage.setItem(k, v) });
+void runMinePurge();
 // Browser-Erweiterung „Brezelbach“ (#1027): meldet sich, wenn sie installiert ist.
 startExtensionBridge();
 

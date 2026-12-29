@@ -7,16 +7,12 @@ import { MINE_WORLD, sharedMine } from '@brett-und-blatt/world-mutschelbach/abba
 import { RemoteMine, type FromMine, type MineNews, type ToMine } from '@brett-und-blatt/abbauberg';
 import type { HeightField } from '@brett-und-blatt/gelaende';
 import type { SharedPit, SharedStroke } from '@brett-und-blatt/graben';
+import { mineKey } from './minePurge';
 import { GAME_SERVER } from './server';
 
 /** Kommt so lange keine Antwort auf einen Stich, gilt die Leitung als tot. */
 const ANSWER_MS = 8_000;
 const RETRY_MAX_MS = 20_000;
-
-export async function mineKey(worksite: string, mine: string): Promise<string> {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`abbauberg|${mine}|${worksite}`));
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 /** `outdated`: Der Server kennt eine andere Landschaft als diese Seite. */
 export type MineLinkState = 'connecting' | 'open' | 'lost' | 'outdated';
@@ -103,7 +99,6 @@ export class MineLink {
       } catch {
         return;
       }
-      if (message.t !== 'boden') window.clearTimeout(this.answer);
       if (message.t === 'berg') {
         if (message.stamp.ground !== MINE_WORLD.ground) {
           this.close();
@@ -114,6 +109,8 @@ export class MineLink {
         this.events.onState('open');
       }
       const { send, ...news } = this.mine.receive(message);
+      // Eine Antwort auf einen älteren Stich beendet das Warten nicht, sonst hinge der offene für immer.
+      if (message.t !== 'boden' && !this.mine.waiting) window.clearTimeout(this.answer);
       if (news.account || news.refused) this.events.onNews(news);
       if (send) this.send(send);
     };
@@ -126,12 +123,4 @@ export class MineLink {
       this.timer = window.setTimeout(() => this.connect(key), Math.min(RETRY_MAX_MS, 500 * 2 ** this.tries++) * (0.75 + Math.random() * 0.5));
     };
   }
-}
-
-/** Löscht die Konten eines Werkorts an allen Bergen; geht auch bei ausgeschaltetem Schalter. */
-export async function forgetMines(worksite: string, mines: readonly string[]): Promise<void> {
-  await Promise.allSettled(mines.map(async (mine) => {
-    const body = JSON.stringify({ action: 'forget', key: await mineKey(worksite, mine) });
-    await fetch(`${GAME_SERVER}/abbauberge/${mine}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
-  }));
 }

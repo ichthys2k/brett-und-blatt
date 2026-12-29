@@ -5,7 +5,8 @@ import { createWorksite } from '@brett-und-blatt/werkort';
 import { MINE_STARTS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { MINE_WORLD, SHARED_MINES, mineGround, sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MineLink, mineKey, type MineLinkState } from '../src/lib/mineLink';
+import { MineLink, type MineLinkState } from '../src/lib/mineLink';
+import { MINE_PURGE_KEY, forgetMines, mineKey, runMinePurge } from '../src/lib/minePurge';
 import { parseRoute } from '../src/lib/router';
 
 const place = digPlace(holeSpielWelt());
@@ -124,6 +125,22 @@ describe('Verbindung zum Abbauberg', () => {
     expect(server.keys).toEqual(new Set([await mineKey('ich', 'kalkberg')]));
   });
 
+  it('wartet nach der Antwort auf einen älteren Stich nicht für immer', async () => {
+    const { work, states } = connect();
+    await greeted(states);
+    await run(work, 2);
+    const line = server.sockets.at(-1)!;
+    // Der nächste Stich geht unter, stattdessen kommt noch einmal die Antwort auf den ersten.
+    line.send = () => void setTimeout(() => line.tell({ t: 'stich', seq: 1, account: server.account && { serial: server.account.serial, seq: server.account.seq, total: server.account.total }, refused: null }), 10);
+    const before = dug();
+    await run(work, 14);
+    expect(server.sockets.length).toBeGreaterThan(1);
+    expect(states.at(-1)).toBe('open');
+    expect(dug()).toBeGreaterThan(before);
+    await run(work, 1, { ...dig, dig: false });
+    expect(inBag(work)).toBe(dug());
+  });
+
   it('verbindet nach dem Schließen nicht von selbst neu', async () => {
     const { link, states } = connect();
     await greeted(states);
@@ -148,6 +165,30 @@ describe('Verbindung zum Abbauberg', () => {
     const keys = await Promise.all(SHARED_MINES.map((m) => mineKey('ich', m.id)));
     expect(new Set(keys).size).toBe(4);
     for (const key of keys) expect(key).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('Konten löschen', () => {
+  it('merkt vor, was der Server nicht bestätigt, und holt es beim nächsten Start nach', async () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v), removeItem: (k: string) => void stored.delete(k) });
+    const calls: string[] = [];
+    let online = false;
+    vi.stubGlobal('fetch', async (url: string, { body }: { body: string }) => {
+      calls.push(`${url.split('/').pop()} ${(JSON.parse(body) as { key: string }).key}`);
+      if (!online && url.endsWith('kalkberg')) throw new TypeError('offline');
+      return { ok: online || !url.endsWith('erzberg') };
+    });
+    await forgetMines('ich', ['kalkberg', 'erzberg', 'steinberg']);
+    const [kalk, erz] = [`kalkberg:${await mineKey('ich', 'kalkberg')}`, `erzberg:${await mineKey('ich', 'erzberg')}`];
+    expect(JSON.parse(stored.get(MINE_PURGE_KEY)!)).toEqual([kalk, erz]);
+    online = true;
+    calls.length = 0;
+    await runMinePurge();
+    expect(calls).toEqual([kalk, erz].map((x) => x.replace(':', ' ')));
+    expect(stored.size).toBe(0);
+    await runMinePurge();
+    expect(calls).toHaveLength(2);
   });
 });
 
