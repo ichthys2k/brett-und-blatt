@@ -167,7 +167,7 @@ export const isGood = (deed: Deed): boolean => ['felled', 'crafted', 'built', 's
 /** Hinweis im Ereignisband, `null` = nichts zu sagen. */
 export function deedHint(deed: Deed): string | null {
   if (deed.kind === 'bagFull') return 'Dein Beutel ist zu voll. Schütte etwas aus.';
-  if (deed.kind === 'felled') return `${deed.wood} Holz${deed.saplings > 0 ? ` und ${deed.saplings} ${deed.saplings === 1 ? 'Setzling' : 'Setzlinge'}` : ''} im Beutel.`;
+  if (deed.kind === 'felled' || deed.kind === 'wildFelled') return `${deed.wood} Holz${deed.saplings > 0 ? ` und ${deed.saplings} ${deed.saplings === 1 ? 'Setzling' : 'Setzlinge'}` : ''} im Beutel.`;
   if (deed.kind === 'crafted') return `${deed.upgrade.name} fertig! ${deed.upgrade.text}`;
   if (deed.kind === 'built') return `${BUILDINGS[deed.station].name} steht! ${BUILDINGS[deed.station].text}`;
   if (deed.kind === 'noRoom') return deed.reason === 'steep' ? 'Hier ist es zu schief. Grabe den Boden erst eben.' : 'Vor dir ist kein Platz. Dreh dich um oder geh ein Stück weiter.';

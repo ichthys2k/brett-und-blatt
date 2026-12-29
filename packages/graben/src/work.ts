@@ -7,8 +7,8 @@ import {
   CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot, regionIndex,
   type Cm, type HeightField, type LiveField, type MaterialId, type SpeciesId, type Strata, type TerrainCommand,
 } from '@brett-und-blatt/gelaende';
-import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf,
-  type Account, type Bag, type Credit, type Gear, type Grove, type JobRecord, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
+import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, withCut,
+  type Account, type Bag, type Credit, type Gear, type Grove, type JobRecord, type Pit, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
 import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
 import { WARE, WARES } from '@brett-und-blatt/fabrik';
 import { REACH_M, inReach, type Spot } from './aim';
@@ -19,6 +19,7 @@ import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
 import { BUILDINGS, OVEN_MAX, SMELT, STATION_REACH_M, STATION_SLOPE_CM, centreOf, fieldsAhead, smelted, standsOn, turnTo } from './stations';
 import type { SharedPit } from './shared';
 import { ORE_TIER, TOOL_POWER, payFor, upgradeState, type Upgrade } from './tools';
+import { WILD_WOOD, type WildSpecies, type WildTree } from './wild';
 
 export const TICKS_PER_SECOND = 20;
 /** Alle so viele Takte ein Stich, also vier je Sekunde; der erste sofort beim Drücken. */
@@ -50,7 +51,7 @@ export interface WorkInput {
   aim: Spot | null;
   feet: Spot;
   /** Rasterpunkt des Baums, auf den man zielt. */
-  tree?: { i: number; j: number } | null;
+  tree?: { i: number; j: number; wild?: WildTree } | null;
 }
 
 export interface WorkPlace {
@@ -63,6 +64,8 @@ export interface WorkPlace {
   cluttered?: (i: number, j: number) => boolean;
   /** Aufträge der Leute und ihre Plätze; sie überschneiden sich nicht. */
   jobs?: readonly JobSite[];
+  /** Was an dieser Stelle der Welt (Dezimeter) für ein Baum steht, den man fällen darf; `null` = keiner. */
+  wildTree?: (x: number, z: number) => WildSpecies | null;
   /** Uhrzeit in Millisekunden für den Wald, der auch ohne Spiel wächst. */
   clock?: () => number;
 }
@@ -81,6 +84,7 @@ export class DigWork implements LiveField {
   /** Erschlossen und bespielbar ist bisher ein Waldgebiet. */
   private readonly grove: Grove | null;
   readonly forest: Forest | null;
+  private wildNow: readonly WildCut[];
   private bagNow: Bag;
   private gearNow: Gear;
   private creditsNow: readonly Credit[];
@@ -116,6 +120,7 @@ export class DigWork implements LiveField {
     this.gearNow = worksite.gear;
     this.creditsNow = worksite.credits;
     this.stationsNow = worksite.stations;
+    this.wildNow = worksite.wild;
     this.jobsNow = worksite.jobs;
     for (const site of place.jobs ?? []) for (const { i, j } of jobPoints(site)) this.jobAt.set(`${i},${j}`, site.job.id);
     const mayGrow = place.mayChange ?? (() => true);
@@ -175,6 +180,11 @@ export class DigWork implements LiveField {
   get forestNow(): number {
     if (this.grove) this.forestTick = Math.max(this.forestTick, Math.floor(((this.place.clock ?? Date.now)() - this.grove.openedAt) * FOREST_TICKS_PER_MS));
     return this.forestTick;
+  }
+
+  /** Bäume draußen, die gerade fehlen oder angeschlagen sind. Bleibt dieselbe Liste, bis sich etwas ändert. */
+  get wildCuts(): readonly WildCut[] {
+    return (this.wildNow = freshCuts(this.wildNow, this.forestNow));
   }
 
   /** Baut ein Werkzeug aus dem, was im Beutel ist; `null` = geht gerade nicht. */
@@ -378,6 +388,7 @@ export class DigWork implements LiveField {
       gear: this.gearNow,
       stations: this.stationsNow,
       jobs: this.jobsNow,
+      wild: this.wildCuts,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
       pits: this.pits.map(({ pit, site, changes }) => ({ ...pit, ...site.state(), stamp: { ...pit.stamp, revision: pit.stamp.revision + changes } })),
     };
@@ -449,6 +460,7 @@ export class DigWork implements LiveField {
     const refuse = (reason: Refusal) => tell({ kind: 'refused', reason });
     const { aim, feet, dump } = input;
     const digs = input.dig;
+    if (digs && input.tree?.wild) return this.chopWild(input.tree.wild, feet, tell, deeds);
     if (digs && input.tree) return this.chop(input.tree, feet, tell, deeds);
     if (!aim || !inReach(feet, aim)) return refuse('far');
     if (!digs && dump === 'sapling') return this.plant(aim, tell, deeds);
@@ -524,6 +536,30 @@ export class DigWork implements LiveField {
     this.gearNow = changeSaplings(this.gearNow, felled.species, saplings);
     this.spent = true;
     deeds.push({ kind: 'felled', i, j, species: felled.species, stage: felled.stage, wood, saplings });
+  }
+
+  private chopWild({ x, z }: WildTree, feet: Spot, tell: (deed: Deed) => void, deeds: Deed[]): void {
+    const now = this.forestNow;
+    const species = this.place.wildTree?.(x, z) ?? null;
+    const before = cutAt(this.wildCuts, x, z);
+    if (species === null || before?.[3] === 0) return;
+    const at = { x: x / 10, z: z / 10 };
+    if (Math.sqrt((at.x - feet.x) ** 2 + (at.z - feet.z) ** 2) > TREE_REACH_M) return tell({ kind: 'refused', reason: 'far' });
+    const { wood, work, saplings } = WILD_WOOD[species];
+    // Vor dem ersten Schlag, wie im Wäldchen.
+    if (freeUnits(this.bagNow) < wood * UNITS_PER_WARE) return tell({ kind: 'bagFull' });
+    const done = (before?.[3] ?? 0) + TOOL_POWER.axe[this.gearNow.tools.axe];
+    const falls = done >= work;
+    this.wildNow = withCut(this.wildNow, x, z, now, falls ? 0 : done);
+    this.count++;
+    if (!falls) {
+      deeds.push({ kind: 'wildChopped', ...at });
+      return;
+    }
+    this.bagNow = changeWare(this.bagNow, WARE.wood, wood);
+    if (species !== 0) this.gearNow = changeSaplings(this.gearNow, species, saplings);
+    this.spent = true;
+    deeds.push({ kind: 'wildFelled', ...at, species, wood, saplings });
   }
 
   private plant(aim: Spot, tell: (deed: Deed) => void, deeds: Deed[]): void {
