@@ -14,6 +14,7 @@ import { STAU, STUECK, type Bau, type Lauf, type Puls } from '../echazwerk/proto
 import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
 import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
 import { HANG, TAL, type Hill, type Trouble } from './hill';
+import { WaterScene } from './waterScene';
 import type { Works } from './works';
 
 const SEED = seedNumber(WELT_SEED);
@@ -173,6 +174,7 @@ const SIGNS: Record<Trouble, { shape: 0 | 1; color: string }> = {
   starved: { shape: 1, color: '#f5b81f' },
   full: { shape: 0, color: '#e2331f' },
   noheap: { shape: 0, color: '#8d8d95' },
+  dry: { shape: 1, color: '#2f9bff' },
 };
 
 /** Ein Stück Linie am Boden: Punkte in Metern der Welt. */
@@ -331,6 +333,7 @@ export class AreaScene {
   private houses: BatchedMesh | null = null;
   private houseForm = new Map<number, number>();
   private houseList: { instance: number; type: number; chunk: number }[] = [];
+  private readonly water: WaterScene;
   private readonly bases: InstancedMesh;
   /** Pflöcke rings um jede Halde, damit man auch die leere findet. */
   private readonly pegs: InstancedMesh;
@@ -353,6 +356,8 @@ export class AreaScene {
     this.columns = Math.ceil(this.side / STUECK);
     this.plot.position.set(hill.area.corner.x, 0, hill.area.corner.z);
     this.root.add(this.plot);
+    this.water = this.keep(new WaterScene(hill));
+    this.plot.add(this.water.root);
 
     this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial(textures ? { map: textures.schotter } : { color: '#b9ad93' })), 600);
     this.pegs = this.instances(this.keep(new BoxGeometry(0.2, 0.9, 0.2).translate(0, 0.45, 0)), this.keep(new MeshLambertMaterial({ color: '#8a3b1d' })), 400);
@@ -415,6 +420,7 @@ export class AreaScene {
     this.plot.add(...this.belts.map((b) => b.mesh));
     this.buildHouses(bau, chunkOf);
     this.placePegs();
+    this.water.setBuild();
     this.levels = new Array<Stufe | null>(this.columns * this.columns).fill(null);
   }
 
@@ -439,7 +445,9 @@ export class AreaScene {
     this.houseList = [];
     this.bases.count = 0;
     for (const part of this.quarryParts) part.count = 0;
-    const plain = bau.gebaeude.filter((b) => b.type !== BUILDING.quarry);
+    // Steinbruch, Graben und Wasserrad haben eigene Formen.
+    const own = (type: number): boolean => type === BUILDING.quarry || type === BUILDING.channel || BUILDINGS[type]!.drive?.source === 'stream';
+    const plain = bau.gebaeude.filter((b) => !own(b.type));
     const forms = [...new Set(plain.map((b) => b.type))].flatMap((type) => ([0, 1, 2] as const).map((level) => ({ type, level, form: hausGeometrie(type, level) })));
     if (forms.length > 0) {
       const mesh = new BatchedMesh(plain.length, forms.reduce((n, f) => n + f.form.getAttribute('position').count, 0), 0, this.houseStuff);
@@ -451,12 +459,13 @@ export class AreaScene {
       this.plot.add(mesh);
     }
     for (const b of bau.gebaeude) {
+      if (b.type === BUILDING.channel) continue;
       const type = BUILDINGS[b.type]!;
       const [x, z] = [(b.at % this.side) + type.width / 2, Math.floor(b.at / this.side) + type.height / 2];
       const y = levelOf(this.hill.site, b.at, type) / 100 + 0.06;
       this.bases.setMatrixAt(this.bases.count++, this.matrix.makeScale(type.width - 0.02, 1, type.height - 0.02).setPosition(x, y, z));
       if (b.type === BUILDING.quarry) this.placeQuarry(b.at, x, y, z);
-      else {
+      else if (!own(b.type)) {
         const instance = this.houses!.addInstance(this.houseForm.get(b.type * 3 + 2)!);
         this.houses!.setMatrixAt(instance, this.matrix.makeTranslation(x, y, z));
         this.houseList.push({ instance, type: b.type, chunk: chunkOf(b.at) });
@@ -498,6 +507,7 @@ export class AreaScene {
       if (!old || old.straenge.some((v, i) => v !== pulse.straenge[i])) this.paint();
       this.placeSigns();
     }
+    this.water.show(tick, still);
     for (const mesh of this.signs) mesh.position.y = still ? 0 : Math.sin(tick / 6) * 0.12;
     this.placeGoods(run, tick, most);
   }

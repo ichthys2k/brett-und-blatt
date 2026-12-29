@@ -79,6 +79,10 @@ export class Runner {
     return this.change(() => this.works.hills[area]!.level(cell));
   }
 
+  dig(area: number, cell: number): boolean {
+    return this.change(() => this.works.dig(area, cell));
+  }
+
   markHeap(area: number, cell: number, points: number): boolean {
     return this.change(() => this.works.hills[area]!.markHeap(cell, points));
   }
