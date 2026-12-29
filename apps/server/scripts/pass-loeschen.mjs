@@ -13,7 +13,7 @@ export const RESCUE_SALTS = {
 };
 
 export const BLOCK_NAMES = [
-  'album', 'arbeitsblaetter', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
+  'album', 'arbeitsblaetter', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
   'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien', 'welten', 'welten-geteilt',
 ];
