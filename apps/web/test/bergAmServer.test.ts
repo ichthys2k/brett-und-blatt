@@ -7,7 +7,8 @@
  * Nie gegen den veröffentlichten Server: Der Berg gehört allen, die Löcher blieben.
  */
 import type { FromMine } from '@brett-und-blatt/abbauberg';
-import { DigWork, spotAhead } from '@brett-und-blatt/graben';
+import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
+import { DigWork, type Spot } from '@brett-und-blatt/graben';
 import { createWorksite } from '@brett-und-blatt/werkort';
 import { MINE_STARTS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -92,7 +93,7 @@ describe.runIf(server !== '')('Zwei Geräte am Abbauberg, am lokalen Server', ()
     vi.unstubAllGlobals();
   });
 
-  async function device(name: string, sideways: number, planned: readonly Fault[] = []) {
+  async function device(name: string, planned: readonly Fault[] = []) {
     const work = new DigWork(createWorksite(`${name}-${crypto.randomUUID()}`), place);
     worksites.push(work.id);
     const states: MineLinkState[] = [];
@@ -110,15 +111,14 @@ describe.runIf(server !== '')('Zwei Geräte am Abbauberg, am lokalen Server', ()
       },
     });
     work.share(link.pit);
-    const feet = { x: start.x + sideways, z: start.z };
     return {
       name, work, link, states,
       planned: () => faults.get(key)!,
       happened: () => [...happened.get(key)!].sort(),
       credited: () => credited,
       inBag: () => work.bag.materials.reduce((n, [, units]) => n + units, 0),
-      dig: () => work.step(0.05, { dig: true, dump: null, aim: spotAhead(feet, start.yaw), feet }),
-      rest: () => work.step(0.05, { dig: false, dump: null, aim: null, feet }),
+      dig: (at: Spot) => work.step(0.05, { dig: true, dump: null, aim: at, feet: at }),
+      rest: () => work.step(0.05, { dig: false, dump: null, aim: null, feet: start }),
       async open() {
         const before = states.length;
         link.open(work.id);
@@ -127,18 +127,32 @@ describe.runIf(server !== '')('Zwei Geräte am Abbauberg, am lokalen Server', ()
     };
   }
 
+  /** Ein unberührter Fleck mit genug Berg darunter; am Startpunkt wäre nach ein paar Läufen am selben Server alles abgetragen. */
+  function untouched({ pit }: MineLink): Spot {
+    const { tx, tz, tw, th } = pit.region;
+    const spots: Spot[] = [];
+    for (let j = tz * TILE_CELLS; j < (tz + th) * TILE_CELLS; j += 7) {
+      for (let i = tx * TILE_CELLS; i < (tx + tw) * TILE_CELLS; i += 7) {
+        if (pit.above(i, j) >= 500 && !pit.surface(i, j)) spots.push({ x: i * CELL_M, z: j * CELL_M });
+      }
+    }
+    expect(spots.length).toBeGreaterThan(0);
+    return spots[Math.floor(Math.random() * spots.length)]!;
+  }
+
   it('jeder Stich zählt genau einmal, und beide sehen denselben Berg', async () => {
     const all: Fault[] = ['sent-twice', 'sent-again-later', 'answer-lost', 'sent-twice', 'stroke-lost', 'sent-again-later'];
-    const a = await device('a', 0, all);
-    const b = await device('b', 0, [...all].reverse());
+    const a = await device('a', all);
+    const b = await device('b', [...all].reverse());
     await a.open();
     await b.open();
     const full = b.link.mine.left;
     expect(a.link.mine.left).toBe(full);
+    const at = untouched(a.link);
 
     for (const until = Date.now() + 60_000; Date.now() < until && (a.planned().length > 0 || b.planned().length > 0);) {
-      a.dig();
-      b.dig();
+      a.dig(at);
+      b.dig(at);
       await pause(50);
     }
     for (const d of [a, b]) {
@@ -170,7 +184,7 @@ describe.runIf(server !== '')('Zwei Geräte am Abbauberg, am lokalen Server', ()
     }
     expect([a.credited(), b.credited()]).toEqual(before);
     expect([a.inBag(), b.inBag()]).toEqual(before);
-    const [i, j] = [Math.round(start.x / 2), Math.round(start.z / 2)];
+    const [i, j] = [Math.round(at.x / CELL_M), Math.round(at.z / CELL_M)];
     let dug = 0;
     for (let dj = -6; dj <= 6; dj++) {
       for (let di = -6; di <= 6; di++) {
@@ -184,10 +198,11 @@ describe.runIf(server !== '')('Zwei Geräte am Abbauberg, am lokalen Server', ()
   }, 120_000);
 
   it('vergisst ein Konto auf Wunsch, der Berg bleibt, wie er ist', async () => {
-    const c = await device('c', 2);
+    const c = await device('c');
     await c.open();
+    const at = untouched(c.link);
     await vi.waitFor(() => {
-      c.dig();
+      c.dig(at);
       expect(c.credited()).toBeGreaterThan(0);
     }, { timeout: 15_000, interval: 50 });
     await vi.waitFor(() => {
