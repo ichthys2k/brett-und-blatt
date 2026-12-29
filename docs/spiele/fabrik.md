@@ -180,7 +180,17 @@ Wo welches Lager liegt, wie viel darin ist und welche Stufe es hat (`start`, `mi
 
 - **Ausgehen:** Alles außer Holz geht aus. Der Restader gibt dann 1 Ware je Minute und Vorkommen, egal wie viele Quellen daran stehen.
 - **Wald:** wächst nach, im Startgebiet 20, sonst 30 je Minute.
-- **Maßstab für die Mengen:** Der Testspieler braucht bis Ende Kapitel 2 rund 3.800 Lehm, 1.900 Kalkstein und 1.500 Flusssand, über alle Kapitel 56.000 Lehm, 156.000 Kalkstein, 38.000 Flusssand und 63.000 Bohnerz.
+- **Reichweite, gemessen (V4, 29.12.2026):** `node packages/fabrik/scripts/testspieler.mjs` stellt am Ende den Bedarf je Kapitel neben das, was in den Lagern frei liegt (ohne den Teil unter Wegen und Bauten); `packages/worlds/mutschelbach/test/vorratReicht.test.ts` hält es fest. Der Bedarf hängt kaum am Bautempo (20 bis 600 s je Gebäude geprüft).
+
+  | Startgebiet | frei | bis Ende Kapitel 3 | bis Ende Kapitel 4 | leer |
+  | --- | --- | --- | --- | --- |
+  | Kalkstein | 6.604 | 10.792 | 45.031 | mitten in Kapitel 3, nach 7 von 10 Stunden |
+  | Lehm | 4.818 | 4.049 | 4.151 | in Kapitel 6 |
+  | Flusssand | 3.552 | 3.454 | 11.454 | Anfang Kapitel 4 |
+  | Bohnerz | 2.778 | 0 | 7.384 | in Kapitel 4 |
+
+  Ziel (Cornelius): Das Startgebiet reicht etwa bis Kapitel 3, danach muss man weiterziehen. **Offen:** Dafür fehlt Kalk. Vorschlag: Kalk 14.400 statt 8.000 (5,4 statt 3 m dick), Sand 4.600 statt 4.000 (2,3 statt 2 m), Flächen unverändert. Nicht eingebaut, weil es den Boden bestehender Stände ändert; die Entscheidung liegt bei Cornelius. Die mittleren Lager tragen dann Kapitel 4 und 5, beim Kalk hilft in Kapitel 5 der Albtrauf aus.
+- **Restmenge und Erkunden (V2, nur Regeln, noch keine Anzeige):** `packages/worlds/mutschelbach/src/lagerstand.ts`. `Lagerbuch.stand` rechnet aus den Gruben des Werkorts, was in einem Lager noch liegt; Losgerutschtes und Zurückgeschüttetes zählt mit. Angezeigt werden Worte in fünf Stufen (`lagerSatz`). Als gefunden gilt ein Lager, sobald auf der Karte das Feld seiner Mitte aufgedeckt ist (`bekannteLager`), auch aus der Luft. Beides braucht keinen neuen Speicher.
 - **Gemeinsame Berge:** Die vier Berge wachsen wie bisher nach (`grow`).
 
 Offen: Wald fällen und pflanzen (C6) kann das gleichmäßige Nachwachsen ersetzen. Was der Restader liefert, liegt nicht im Boden: Die Geländeschicht darf dafür nichts abtragen (V1b). Ob Gruben in der Wüste wieder zuwehen, ist nicht bestätigt und nicht gebaut.
