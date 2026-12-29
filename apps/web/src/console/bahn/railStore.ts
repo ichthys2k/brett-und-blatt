@@ -1,6 +1,7 @@
 /* Was Bedienfeld (DOM) und Zeichenfläche gemeinsam über die Bahn wissen. Rein, ohne three und DOM-Zeichnung. */
 import { MAX_RAILS, UP_MOST, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
 import { MAX_POINTS } from '@brett-und-blatt/bahn';
+import { begrenze } from '@brett-und-blatt/world-mutschelbach';
 import type { Works } from '../fabrikGelaende/works';
 
 export interface RailState {
@@ -9,7 +10,8 @@ export interface RailState {
   pegs: readonly Peg[];
   /** Gewählter Pflock, -1 = keiner. */
   chosen: number;
-  camera: { x: number; z: number; height: number };
+  /** Blick beim Abstecken; `null`, bis er am eigenen Standort beginnt. */
+  camera: { x: number; z: number; height: number } | null;
   /** Fläche, die Finger und Maus annimmt. */
   surface: HTMLElement | null;
 }
@@ -22,7 +24,7 @@ export function createRailStore(scope: string, works: () => Works | null) {
       return null;
     }
   };
-  let state: RailState = { rails: readRails(read()), planning: false, pegs: [], chosen: -1, camera: { x: 748, z: 938, height: 200 }, surface: null };
+  let state: RailState = { rails: readRails(read()), planning: false, pegs: [], chosen: -1, camera: null, surface: null };
   const listeners = new Set<() => void>();
   const set = (next: Partial<RailState>): void => {
     state = { ...state, ...next };
@@ -43,7 +45,7 @@ export function createRailStore(scope: string, works: () => Works | null) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    open: (): void => set({ planning: true, pegs: [], chosen: -1 }),
+    open: (): void => set({ planning: true, pegs: [], chosen: -1, camera: null }),
     close: (): void => set({ planning: false, pegs: [], chosen: -1 }),
     surface: (surface: HTMLElement | null): void => set({ surface }),
     /** Antippen: einen Pflock wählen oder einen neuen anhängen. Er bleibt, wo man tippt, damit das Gleis neben dem Lager enden kann. */
@@ -65,13 +67,19 @@ export function createRailStore(scope: string, works: () => Works | null) {
     },
     choose: (chosen: number): void => set({ chosen }),
     removePeg: (index: number): void => set({ pegs: state.pegs.filter((_, i) => i !== index), chosen: Math.min(index, state.pegs.length - 2) }),
+    /** Wo man gerade steht: Dort beginnt der Blick von oben, überall in der Welt. */
+    look: (x: number, z: number): void => {
+      if (!state.camera) set({ camera: { x, z, height: 200 } });
+    },
     pan: (dx: number, dz: number): void => {
       const c = state.camera;
-      set({ camera: { ...c, x: clamp(c.x + dx, 600, 940), z: clamp(c.z + dz, 760, 1120) } });
+      if (!c) return;
+      const [x, z] = begrenze(c.x + dx, c.z + dz);
+      set({ camera: { ...c, x, z } });
     },
     zoom: (factor: number): void => {
       const c = state.camera;
-      set({ camera: { ...c, height: clamp(c.height * factor, 50, 320) } });
+      if (c) set({ camera: { ...c, height: clamp(c.height * factor, 50, 320) } });
     },
     add: (rail: Rail): void => {
       set({ planning: false, pegs: [], chosen: -1 });
