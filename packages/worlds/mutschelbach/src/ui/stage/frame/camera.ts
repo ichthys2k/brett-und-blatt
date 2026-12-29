@@ -1,7 +1,7 @@
-import { figurOrt } from '../../../drache/ankunft';
+import { AUFSTIEG_AB, aufsitzKurs, BRUELLEN, figurOrt } from '../../../drache/ankunft';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { BENCH, BENCH_DREHEN } from '@brett-und-blatt/welt3d/grafik';
-import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, ORBIT_MAX, orbitCamera } from '@brett-und-blatt/welt3d/light';
+import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, orbitCamera } from '@brett-und-blatt/welt3d/light';
 import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
 import { PerspectiveCamera } from 'three';
 import { BECKEN } from '../../../parcours';
@@ -22,6 +22,10 @@ import { kameraHoehe, standHoehe, tiefeKamera } from '../../../bruecke';
 import { KAMERA_FOV, KAMERA_UNTER_DECKE, imSeeBau, imBaustein, flugWeite } from '../constants';
 import type { Frame, FrameEnv, SceneRefs } from './types';
 
+/** Abstand und Höhe der Benchmark-Kamera „von oben“ in Metern. */
+const WEIT_WEG = 45;
+const WEIT_HOCH = 35;
+
 /** Führt die Kamera am Bildschirm nach und meldet, ob sie unter Wasser ist. */
 export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { welt, onUnterWasser, zoomRef, blickRef, mitmachen, turm, see, schlitten, drache, golfVerstellt, ackerGrund, dracheUmgebung, nebenKollision, werkKollision, camera, ichAnsicht, setIchAnsicht } = env;
@@ -35,12 +39,8 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       camera.updateProjectionMatrix();
     }
     // Kamera wie bei Roblox: Abstand gleitet zum Ziel, ganz nah ist die Ich-Ansicht; Wände schieben sie heran.
-    // Benchmark: gleichmäßig rundum schauen, `bench=weit` von weit oben.
+    // Benchmark: gleichmäßig rundum schauen.
     s.yaw += BENCH_DREHEN * dt;
-    if (BENCH === 'weit') {
-      zoomRef.current = ORBIT_MAX;
-      s.pitch = 0.5;
-    }
     abstand.current += (zoomRef.current - abstand.current) * (1 - Math.exp(-dt * 14));
     if (Math.abs(zoomRef.current - abstand.current) < 0.05) abstand.current = zoomRef.current;
     const taucht = phys !== null && isInWater(phys) && phys.swim?.mode === 'dive';
@@ -85,6 +85,11 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       // Wer nur leitet oder zuschaut, schaut zum gemeinsamen Turm statt zur eigenen Figur.
       if (lage.aktiv && lage.ich === null && lage.flut) camera.lookAt(TURM_ORT.x, welt.relief.y(TURM_ORT.x, TURM_ORT.z) + mitteOben(lage.flut.istTurm) * 0.7, TURM_ORT.z);
       else camera.lookAt(zx, ((lage.aktiv && lage.ich !== null) || see.lageRef.current.reitet) && !kamera.hideFigure ? zy - 0.22 : zy, zz);
+    }
+    // Benchmark `bench=weit`: über den Dächern, an Häusern vorbei (die Wand-Prüfung zöge die Kamera sonst heran).
+    if (BENCH === 'weit') {
+      camera.position.set(s.pos[0] - Math.sin(s.yaw) * WEIT_WEG, s.pos[1] + WEIT_HOCH, s.pos[2] - Math.cos(s.yaw) * WEIT_WEG);
+      camera.lookAt(...s.pos);
     }
     // Wer beim Reiten nicht selbst umsieht, dem folgt die Kamera hinter das Pferd.
     if (beritten && pferdTempo > 0.5) {
@@ -142,7 +147,10 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
     if (ankunft && !reiter) {
       // Ankunftskamera: hinter der Figur, der Blick folgt dem Drachen, ohne sich nach hinten umzudrehen.
       const [ax, ay, az] = figurOrt(ankunft);
-      const [vx, vz] = [Math.sin(ankunft.yaw), Math.cos(ankunft.yaw)];
+      // Beim Aufsteigen dreht sie mit dem Drachen mit, damit der Übergang zum Ritt nicht springt.
+      const k = Math.max(0, Math.min(1, (ankunft.t - BRUELLEN) / (AUFSTIEG_AB - BRUELLEN)));
+      const kamKurs = ankunft.yaw + Math.atan2(Math.sin(aufsitzKurs(ankunft) - ankunft.yaw), Math.cos(aufsitzKurs(ankunft) - ankunft.yaw)) * k * k * (3 - 2 * k);
+      const [vx, vz] = [Math.sin(kamKurs), Math.cos(kamKurs)];
       const da = drachen.current.get('ich');
       let dreh = 0;
       let hoch = 0;
@@ -162,7 +170,7 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       const cx = ax - vx * sicht.weit;
       const cz = az - vz * sicht.weit;
       camera.position.set(cx, Math.max((ankunft.luft ? ankunft.start[1] : ankunft.ziel[1]) + 3.6, dracheUmgebung.unter(cx, cz) + 1.5), cz);
-      const blickKurs = ankunft.yaw + sicht.kurs;
+      const blickKurs = kamKurs + sicht.kurs;
       camera.lookAt(cx + Math.sin(blickKurs) * 20, camera.position.y - 1.6 + Math.tan(sicht.nick) * 20, cz + Math.cos(blickKurs) * 20);
       if (camera instanceof PerspectiveCamera) {
         camera.fov += (KAMERA_FOV + (prefersReducedMotion() ? 0 : 5) - camera.fov) * (1 - Math.exp(-dt * 3));

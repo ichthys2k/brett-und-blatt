@@ -26,18 +26,42 @@ const HALB = 27;
 /** So weit voraus liegt das Teilziel einer Planung. */
 const VORAUS = 34;
 
+/**
+ * Schon geprüfte Felder einer Messreihe in derselben, unveränderten Welt: Die Ausschnitte überlappen sich stark, und die
+ * Höhe zu bestimmen ist teuer (die Wegweiser messen beim Laden hunderte Strecken).
+ */
+export interface Merker {
+  hoehen: Map<number, number>;
+  gesperrt: Map<number, boolean>;
+}
+
+export const neuerMerker = (): Merker => ({ hoehen: new Map(), gesperrt: new Map() });
+
+/** Eine Zahl je Feld; die Welt ist viel kleiner als ±32 000 Felder. */
+const feld = (cx: number, cz: number) => (cx + 32768) * 65536 + cz + 32768;
+
 /** Wegpunkte von `von` in Richtung `nach`, um Hindernisse und steile Hänge herum. Leer, wenn er eingeschlossen ist. */
-export function planeStrecke(welt: Welt, von: Punkt, nach: Punkt): Punkt[] {
+export function planeStrecke(welt: Welt, von: Punkt, nach: Punkt, merker: Merker = neuerMerker()): Punkt[] {
   const d = abstand(von, nach);
   const teil: Punkt = d <= VORAUS ? nach : [von[0] + ((nach[0] - von[0]) / d) * VORAUS, von[1] + ((nach[1] - von[1]) / d) * VORAUS];
   const origin: [number, number] = [Math.floor(von[0] / ZELLE) - HALB, Math.floor(von[1] / ZELLE) - HALB];
-  const hoehe = (x: number, z: number) => standHoehe(welt.relief, x, z);
+  /** Höhe in der Mitte des Feldes. */
+  const hoehe = (cx: number, cz: number) => {
+    const k = feld(cx, cz);
+    let h = merker.hoehen.get(k);
+    if (h === undefined) merker.hoehen.set(k, (h = standHoehe(welt.relief, (cx + 0.5) * ZELLE, (cz + 0.5) * ZELLE)));
+    return h;
+  };
+  const pruefe = (cx: number, cz: number) => {
+    if (welt.kollision.blocked((cx + 0.5) * ZELLE, (cz + 0.5) * ZELLE, 0.5)) return true;
+    const h = hoehe(cx, cz);
+    return Math.abs(hoehe(cx + 1, cz) - h) / ZELLE > MAX_STEIGUNG || Math.abs(hoehe(cx, cz + 1) - h) / ZELLE > MAX_STEIGUNG;
+  };
   const gesperrt = (cx: number, cz: number) => {
-    const x = (cx + 0.5) * ZELLE;
-    const z = (cz + 0.5) * ZELLE;
-    if (welt.kollision.blocked(x, z, 0.5)) return true;
-    const h = hoehe(x, z);
-    return [[ZELLE, 0], [0, ZELLE]].some(([dx, dz]) => Math.abs(hoehe(x + dx!, z + dz!) - h) / ZELLE > MAX_STEIGUNG);
+    const k = feld(cx, cz);
+    let zu = merker.gesperrt.get(k);
+    if (zu === undefined) merker.gesperrt.set(k, (zu = pruefe(cx, cz)));
+    return zu;
   };
   const grid = createFlatNavGrid([HALB * 2 + 1, HALB * 2 + 1], gesperrt, { cellSize: ZELLE, origin });
   const { points } = findPath(grid, [von[0], 0, von[1]], [teil[0], 0, teil[1]], { maxNodes: 2500 });
@@ -109,13 +133,13 @@ export function schritt(welt: Welt, f: Fuehrung, figur: Punkt, ziel: Punkt, dt: 
 const GENAU_BIS = 200;
 
 /** Fußweg in Metern, wie ihn der Begleiter gehen würde. */
-export function fussweg(welt: Welt, von: Punkt, ziel: Punkt): number {
+export function fussweg(welt: Welt, von: Punkt, ziel: Punkt, merker: Merker = neuerMerker()): number {
   const grob = weglaenge(von, ziel);
   if (grob > GENAU_BIS) return grob;
   let hier = von;
   let summe = 0;
   for (let i = 0; i < 20 && abstand(hier, ziel) > AM_ZIEL; i += 1) {
-    const strecke = planeStrecke(welt, hier, zwischenziel(hier, ziel));
+    const strecke = planeStrecke(welt, hier, zwischenziel(hier, ziel), merker);
     if (strecke.length === 0) break;
     for (const p of strecke) {
       summe += abstand(hier, p);
@@ -129,9 +153,9 @@ export function fussweg(welt: Welt, von: Punkt, ziel: Punkt): number {
 const gemessen = new Map<string, number>();
 
 /** `fussweg` für feste Punkte (Wegweiser), einmal je Paar gemessen. */
-export function fusswegFest(welt: Welt, von: Punkt, ziel: Punkt): number {
+export function fusswegFest(welt: Welt, von: Punkt, ziel: Punkt, merker?: Merker): number {
   const k = `${von[0]},${von[1]}>${ziel[0]},${ziel[1]}`;
   let m = gemessen.get(k);
-  if (m === undefined) gemessen.set(k, (m = fussweg(welt, von, ziel)));
+  if (m === undefined) gemessen.set(k, (m = fussweg(welt, von, ziel, merker)));
   return m;
 }

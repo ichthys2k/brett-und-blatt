@@ -6,7 +6,7 @@ import { ORTSCHAFTEN } from './ortschaften';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import type { Schild } from './schilder';
 import { entfernung } from './karte/ansicht';
-import { fusswegFest } from './fuehrung';
+import { fusswegFest, neuerMerker } from './fuehrung';
 import { zeigtAuf } from './route';
 import type { Blocker, WeltTeil } from './spec';
 import { STADTTEILE } from './stadtteile';
@@ -175,6 +175,7 @@ export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => num
   const ziele = new Map(wegZiele(welt).map((z) => [z.id, z]));
   const schilder: Schild[] = [];
   const blocker: Blocker[] = [];
+  const merker = neuerMerker();
   for (const p of PFOSTEN) {
     const stand = freierStand(welt, p, p.ziele.flatMap((id) => ziele.get(id) ?? []), hoeheAn);
     if (!stand) continue;
@@ -205,7 +206,7 @@ export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => num
         hoehe: BRETT.hoch,
         stil: ziel.farbe,
         pfeil: ziel.zeichen,
-        weit: entfernung(fusswegFest(welt, [x, z], [ziel.x, ziel.z])),
+        weit: entfernung(fusswegFest(welt, [x, z], [ziel.x, ziel.z], merker)),
         boden,
       });
     });
