@@ -132,6 +132,19 @@ describe('Echazwerk: Bauen', () => {
     expect(gruende).toEqual([]);
   });
 
+  it('meldet nach dem eigenen Bau nicht „kein Platz“, solange der Zeiger dort bleibt', () => {
+    const { bauer, haus } = werkstatt();
+    haus('mill', 8, 2);
+    bauer.setzeZeiger(feld(8, 2));
+    expect(bauer.text).toMatch(/kein Platz/);
+    bauer.steht(feld(8, 2));
+    expect(bauer.text).not.toMatch(/kein Platz/);
+    expect(bauer.vorschau.haeuser).toEqual([]);
+    bauer.setzeZeiger(feld(20, 2));
+    bauer.setzeZeiger(feld(8, 2));
+    expect(bauer.text).toMatch(/kein Platz/);
+  });
+
   it('zeigt das Geisterbild und nennt den Grund, wenn etwas nicht geht', () => {
     const { ort, bauer, haus, zieh } = werkstatt();
     haus('mill', 4, 4);

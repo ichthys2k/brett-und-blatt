@@ -79,13 +79,18 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   /** Angetippter Steinbruch oder Halde. */
   const [picked, setPicked] = useState<{ art: 'quarry' | 'heap'; area: number; id: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const bauers = useMemo(() => runner.works.hills.map((_, area) => new Bauer((made) => {
-    const zug: Zug = made.art === 'haus' && made.type === BUILDING.quarry && soilRef.current ? { ...made, recipe: quarryRecipe(true) } : made;
-    runner.build(area, zug, () => {
-      if (zug.art === 'bahn') sound.play('aufbau-band');
-      else if (zug.art === 'haus') sound.play(zug.type === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen');
+  const bauers = useMemo(() => runner.works.hills.map((_, area) => {
+    const hand: Bauer = new Bauer((made) => {
+      const zug: Zug = made.art === 'haus' && made.type === BUILDING.quarry && soilRef.current ? { ...made, recipe: quarryRecipe(true) } : made;
+      runner.build(area, zug, () => {
+        if (zug.art === 'haus') hand.steht(zug.feld);
+        else if (zug.art === 'wellen') hand.steht(zug.felder.at(-1)!);
+        if (zug.art === 'bahn') sound.play('aufbau-band');
+        else if (zug.art === 'haus') sound.play(zug.type === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen');
+      });
     });
-  })), [runner]);
+    return hand;
+  }), [runner]);
   // Gewähltes und offene Fenster noch vor dem Zeichnen schließen: Was sie nennen, gibt es im neuen Stand vielleicht nicht.
   const [shown, setShown] = useState(runner);
   if (shown !== runner) {
@@ -283,7 +288,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   useSteuerung(bauer, act, griff, { breite: hill.area.side, tippe: use, schaut: () => tool === 'schauen' });
 
   const stuck = runner.pulses.reduce((sum, p) => sum + (p?.straenge.reduce((n, v) => n + (v & 128 ? 1 : 0), 0) ?? 0), 0);
-  const place = tool === 'haus' && bauer.zeiger !== null ? hill.foresee(house, bauer.zeiger, wareFor(house, sorted, straight)) : null;
+  const place = tool === 'haus' && bauer.zeiger !== null && !bauer.ebenGebaut ? hill.foresee(house, bauer.zeiger, wareFor(house, sorted, straight)) : null;
   const heapTrouble = tool === 'halde' && bauer.zeiger !== null && !hill.heapAt(bauer.zeiger) ? hill.foreseeHeap(bauer.zeiger, heapSize) : null;
   // Die Sperre einer Halde meldet der Kern als Ende der Baufläche.
   // Was „Graben“ am Zeiger täte; nur neu gerechnet, wenn sich Zeiger oder Bau ändern.

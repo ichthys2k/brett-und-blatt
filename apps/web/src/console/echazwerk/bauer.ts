@@ -72,6 +72,8 @@ export class Bauer {
   private meldung: string | null = null;
   /** Warum das Haus im Geisterbild nicht passt. */
   private hausGrund: string | null = null;
+  /** Feld, auf dem eben selbst ein Haus entstanden ist. */
+  private fertig: number | null = null;
   private druck: Druck | null = null;
   /** Feld, an dem der Esel holen soll, solange das Ziel noch fehlt. */
   private eselVon: number | null = null;
@@ -136,6 +138,16 @@ export class Bauer {
     if (quelle === this.quelle) return;
     this.quelle = quelle;
     this.neu();
+  }
+
+  /** Der eigene Bau auf dem Feld steht. Bleibt der Zeiger dort, meldet er nicht „kein Platz“, als wäre er gescheitert. */
+  steht(feld: number): void {
+    this.fertig = feld;
+    this.neu();
+  }
+
+  get ebenGebaut(): boolean {
+    return this.fertig !== null && this.fertig === this.zeiger;
   }
 
   nimm(werkzeug: Werkzeug): void {
@@ -495,10 +507,11 @@ export class Bauer {
     const { plot, entwurf, werkzeug, zeiger, druck } = this;
     this.plan = plot && entwurf && entwurf.length > 1 ? this.plane(plot, entwurf) : null;
     this.hausGrund = null;
+    if (zeiger !== this.fertig) this.fertig = null;
     if (plot) {
       const teile = this.plan?.belt;
       const haeuser: { type: number; at: number; geht: boolean }[] = (teile?.routers ?? []).map((r) => ({ type: BUILDINGS.findIndex((b) => b.key === r.part), at: r.at, geht: true }));
-      if (werkzeug.art === 'haus' && zeiger !== null) {
+      if (werkzeug.art === 'haus' && zeiger !== null && !this.ebenGebaut) {
         const { edit, grund } = aenderungFuer(plot, { art: 'haus', type: werkzeug.type, feld: zeiger, ware: werkzeug.ware });
         this.hausGrund = grund;
         haeuser.push({ type: werkzeug.type, at: edit?.addBuildings![0]!.at ?? amRand(plot, werkzeug.type, zeiger), geht: edit !== null });
