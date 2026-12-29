@@ -455,6 +455,8 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
 }
 .mutschelbach-drache-knopf small { font-size: 11px; opacity: 0.75; min-height: 13px; }
 .mutschelbach-drache-knopf:disabled { opacity: 0.45; }
+.mutschelbach-pferd .mutschelbach-drache-balken > div { background: #9bd36a; }
+.mutschelbach-pferd[data-erschoepft] .mutschelbach-drache-balken > div { background: #e0894a; }
 .mutschelbach-drache-ruf {
   position: absolute;
   right: max(10px, env(safe-area-inset-right));
@@ -468,6 +470,8 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
   color: #fff;
   font: 700 14px system-ui;
 }
+
+.mutschelbach-pferd-ruf { top: calc(42% + 52px); }
 
 /* „Du folgst …“: oben zwischen den Menüknöpfen und der Minikarte, dort liegen keine Daumenknöpfe. */
 .mutschelbach-folgen {

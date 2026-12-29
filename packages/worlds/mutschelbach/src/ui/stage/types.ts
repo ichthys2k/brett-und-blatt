@@ -18,6 +18,7 @@ import type { TurmLage } from '../Turm';
 import type { TurmOnline } from '../../turm/gemeinsam';
 import type { Marke } from '../../karte/ansicht';
 import type { Flug, Horst } from '../../greifen';
+import type { PferdSzene } from '../usePferd';
 import type { DracheSzene } from '../useDrache';
 import type { FolgenSzene } from '../useFolgen';
 import type { Sitzplatz } from '../../sitzen';
@@ -317,6 +318,8 @@ export interface SceneProps {
   schlitten: SchlittenSzene;
   /** Der eigene Drache. */
   drache: DracheSzene;
+  /** Das Reitpferd der Reitprobe (`?pferd=1`). */
+  pferd: PferdSzene;
   folgen: FolgenSzene;
   /** Ein Tor zu einer Nebenwelt (oder zurück) ist in Reichweite. */
   onTor: (tor: TorNah | null) => void;

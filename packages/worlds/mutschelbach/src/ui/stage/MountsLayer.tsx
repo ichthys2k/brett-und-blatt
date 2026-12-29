@@ -4,6 +4,7 @@ import { Fahrtwind, Greife } from '../Greifen';
 import { rausch as dracheImRausch } from '../../drache/flug';
 import { Drachen, Rufzeichen } from '../Drache';
 import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
+import { Reitpferd } from '../Pferd';
 import { Boote, Stempelstellen } from '../Rundgang';
 import { standHoehe } from '../../bruecke';
 import type { Nebenwelt } from '../../nebenwelt/typen';
@@ -19,6 +20,7 @@ export interface MountsLayerProps {
   vr: SceneProps['vr'];
   wenig: boolean;
   drache: SceneProps['drache'];
+  pferd: SceneProps['pferd'];
   neben: Nebenwelt | null;
   greif: SceneProps['greif'];
   welt: Welt;
@@ -31,11 +33,12 @@ export interface MountsLayerProps {
 }
 
 /** Drachen, Greife, Boote und Stempelstellen. */
-export function MountsLayer({ drachen, sitze, flieger, vr, wenig, drache, neben, greif, welt, state, boote, mitmachen, children }: MountsLayerProps) {
+export function MountsLayer({ drachen, sitze, flieger, vr, wenig, drache, pferd, neben, greif, welt, state, boote, mitmachen, children }: MountsLayerProps) {
   return (
     <>
       <Drachen drachen={drachen} sitze={sitze} schlicht={vr.presenting || wenig} />
       <Rufzeichen drache={drache} />
+      {pferd.an && !neben && <Reitpferd pferd={pferd} sitze={sitze} />}
       <EffektSchicht vorrat={drache.vorrat} />
       {!wenig && <Fahrtwind flieger={drachen} farbe={() => (drache.ref.current.d && dracheImRausch(drache.ref.current.d) ? '#8fd8ff' : '#ffffff')} />}
       {!neben && <Greife horste={greif.horste} flieger={flieger} sitze={sitze} boden={(x, z) => standHoehe(welt.relief, x, z)} spieler={() => state.current.pos} schlicht={vr.presenting || wenig} brille={vr.presenting} />}
