@@ -668,6 +668,17 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
         k.quader(Math.cos(w) * 1.22, 1.22 + Math.sin(w) * 1.22, 0.34, 0.3, 0.16, 0.42, HOLZ);
       }
       return;
+    case 'tip':
+      // Eine Rutsche aus Brettern auf Böcken, darunter ein Erdhäufchen.
+      k.quader(0, 0, 0, 1.92, 0.08, 1.92, HOLZ, '#c8a878');
+      k.platte([-0.45, 1.22, -0.8], [0.45, 1.22, -0.8], [0.45, 0.52, 0.65], [-0.45, 0.52, 0.65], '#c9a26a');
+      if (stufe === 2) return;
+      for (const x of [-0.45, 0.45]) {
+        k.latte([x, 0.08, -0.75], [x, 1.2, -0.75], 0.12, DUNKEL);
+        k.latte([x, 1.15, -0.8], [x, 0.45, 0.65], 0.1, DUNKEL);
+      }
+      k.rund(0, 0.08, 0.55, 0.5, 0, 0.4, nah ? 10 : 6, warenfarbe(WARE.soil));
+      return;
     case 'shaft':
       // Ein Holzbalken auf zwei Böcken, in beide Richtungen, mit Zahnrad in der Mitte.
       k.latte([-0.5, 0.62, 0], [0.5, 0.62, 0], 0.2, HOLZ);

@@ -44,6 +44,8 @@ export interface StageProps {
   /** Antippen beim Ansehen. */
   onTap: (area: number, cell: number) => void;
   selected: StoreRef | null;
+  /** Werkzeug „Halde“: Kantenlänge der Fläche, die am Zeiger gezeigt wird. */
+  heap?: number | undefined;
   /** Controller und Tastatur greifen darüber auf die Kamera. */
   griff: RefObject<HillGrip | null>;
   /** Mit Controller oder Tasten zeigt ein Pfeil, wo der Zeiger steht. */
@@ -434,7 +436,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     }
     const mesh = ghost.current;
     // `runner.version` steigt auch mit jedem Puls; so wandern die Marken über den bedienten Häusern mit.
-    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}`;
+    const { heap } = latest.current;
+    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}`;
     if (!mesh || drawn.current === key) return;
     drawn.current = key;
     const m = new Matrix4();
@@ -485,6 +488,16 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     }
     const store = selected ? runner.works.store(selected) : null;
     if (selected && store?.type.reach !== undefined) reach(selected.area, store.at, store.type.width, store.type.height, store.type.reach, store.near);
+    // Umriss der Halde, die hier entstünde.
+    if (heap !== undefined && zeiger !== null && !hill.heapAt(zeiger)) {
+      const { at, size } = hill.heapPlace(zeiger, heap);
+      const color = hill.foreseeHeap(zeiger, heap) === null ? '#35d07f' : '#ff4b3a';
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        if (x > 0 && y > 0 && x < size - 1 && y < size - 1) continue;
+        const cell = at + y * side + x;
+        box(active, cell, ground(active, cell), 0.35, color);
+      }
+    }
     if (zeiger !== null && haeuser.length === 0) box(active, zeiger, ground(active, zeiger), 0.08, '#ffe14d');
     mesh.count = n;
     mesh.visible = n > 0;
