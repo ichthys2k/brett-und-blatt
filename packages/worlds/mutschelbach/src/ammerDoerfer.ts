@@ -8,6 +8,8 @@ import { kirche, type AmmerGruppe, type AmmerOrtId } from './ammerauenNetz';
 import { GLUT, HOLZ, HOLZ_HELL, Netz, STEIN, type P } from './ammerNetzBasis';
 import { BRUECKEN } from './geo/bruecken';
 import { brueckenStuecke, BRUECKE_HALB } from './bruecke';
+import { felsNetz } from './felsen/form';
+import { wiesenFarbe } from './gelaende';
 import { hash2 } from './rng';
 
 type Boden = (x: number, z: number) => number;
@@ -73,6 +75,96 @@ function bruecke(n: Netz): void {
   for (const dx of [-b.mitteHalb + 0.4, 0, b.mitteHalb - 0.4]) n.box(b.x + dx - 0.7, -2.6, b.z - BRUECKE_HALB, b.x + dx + 0.7, oben - 0.4, b.z + BRUECKE_HALB, '#a89c86');
 }
 
+/**
+ * Die Kalkwand am Kirchberg: gebankte Schichten mit Simsen, unregelmäßiger Krone und Flucht; an den Enden taucht
+ * sie in den Grashang. Fels ins feste Netz, die Grasschulter ins Grasnetz (Stoff wie der Boden), kein Aufruf mehr.
+ */
+function kalkfels(n: Netz, gras: Netz): void {
+  const { x0, x1, wand, y } = KIRCHBERG;
+  const spalten = Math.ceil((x1 - x0) / (n.schlicht ? 3.6 : 2.3));
+  const anteile = [0, 0.2, 0.34, 0.6, 0.76, 1];
+  const vorsprung = [0.9, 0.55, 0.35, 0.05, -0.25];
+  const toene = ['#c1a971', '#dcc795', '#ccb37b', '#e5d4a8', '#d3bd87'];
+  const sanft = (t: number) => t * t * (3 - 2 * t);
+  // Je Spaltengrenze: Höhen der Schichtfugen und Flucht jeder Schicht.
+  // Sanftes Rauschen über mehrere Spalten: Bänke liegen waagrecht und brechen nur stellenweise.
+  const welle = (seed: number, i: number, lauf: number) => hash2(seed, Math.floor(i / lauf), 0) * (1 - (i % lauf) / lauf) + hash2(seed, Math.floor(i / lauf) + 1, 0) * ((i % lauf) / lauf);
+  const stuetzen = Array.from({ length: spalten + 1 }, (_, i) => {
+    const x = x0 + ((x1 - x0) * i) / spalten + (i > 0 && i < spalten ? (hash2(8880, i, 0) - 0.5) * 1.1 : 0);
+    const ende = sanft(Math.min(1, Math.min(x - x0, x1 - x) / 8.5));
+    const krone = y - 0.1 - welle(8881, i, 3) * 2.3 - hash2(8889, i, 0) * 0.7;
+    const oben = 3.15 + (krone - 3.15) * ende;
+    const tuer = KELLER.some((t) => Math.abs(x - t) < 2.6);
+    // Die Fugen liegen auf festen Höhen; die Krone schneidet sie ab.
+    const fugen = anteile.map((a, j) => (j === 0 ? 2.5 : j === 5 ? oben : Math.min(oben, 3 + (y - 3) * a + (welle(8882 + j * 7, i, 5) - 0.5) * 0.7 + (hash2(8890, Math.floor(i / 6), j) > 0.6 ? 0.35 : 0))));
+    const flucht = vorsprung.map((v, j) => {
+      const frei = wand + v + (hash2(8883, i, j) - 0.5) * 1.1 + (hash2(8884, Math.floor(i / 3), 0) - 0.5) * 1.4;
+      // Um die Kellertüren eben, damit Rahmen und Tür davor stehen.
+      return tuer && j < 3 ? wand + 0.45 : frei - (1 - ende) * 0.5;
+    });
+    return { x, oben, fugen, flucht };
+  });
+  for (let i = 0; i < spalten; i += 1) {
+    const [a, b] = [stuetzen[i]!, stuetzen[i + 1]!];
+    for (let j = 0; j < 5; j += 1) {
+      // Die Farbe läuft mit der Schicht und wechselt nur stellenweise.
+      const ton = toene[(j + (hash2(8885, Math.floor(i / 4), j) > 0.7 ? 2 : 0)) % toene.length]!;
+      n.quad([a.x, a.fugen[j]!, a.flucht[j]!], [b.x, b.fugen[j]!, b.flucht[j]!], [b.x, b.fugen[j + 1]!, b.flucht[j]!], [a.x, a.fugen[j + 1]!, a.flucht[j]!], ton);
+      if (j < 4) n.quad([a.x, a.fugen[j + 1]!, a.flucht[j]!], [b.x, b.fugen[j + 1]!, b.flucht[j]!], [b.x, b.fugen[j + 1]!, b.flucht[j + 1]!], [a.x, a.fugen[j + 1]!, a.flucht[j + 1]!], '#e3d3ac');
+    }
+    // Grasschulter von der Felskrone zur Hochfläche.
+    const profil = (s: (typeof stuetzen)[number]): P[] => [
+      [s.x, s.oben, s.flucht[4]!],
+      [s.x, s.oben + (y + 0.05 - s.oben) * 0.65, wand - 2.2],
+      [s.x, y + 0.05, wand - 4.1],
+    ];
+    const [pa, pb] = [profil(a), profil(b)];
+    for (let k = 0; k < 2; k += 1) wiese(gras, [pa[k]!, pb[k]!, pb[k + 1]!, pa[k + 1]!]);
+    // Überhängende Grasbüschel an der Kante.
+    if (!n.schlicht && hash2(8886, i, 0) > 0.35) n.kegel((a.x + b.x) / 2, (a.oben + b.oben) / 2 - 0.15, (a.flucht[4]! + b.flucht[4]!) / 2, 0.55, (a.oben + b.oben) / 2 + 0.22, 0, 5, '#5f9a3e', false);
+  }
+  // Stirnseiten schließen.
+  for (const [s, west] of [[stuetzen[0]!, true], [stuetzen[spalten]!, false]] as const) {
+    const zs = [s.flucht[0]!, wand - 2.2, wand - 4.1];
+    const ys = [s.oben, s.oben + (y + 0.05 - s.oben) * 0.65, y + 0.05];
+    for (let k = 0; k < 2; k += 1) {
+      const q: [P, P, P, P] = [[s.x, 2.5, zs[k + 1]!], [s.x, 2.5, zs[k]!], [s.x, ys[k]!, zs[k]!], [s.x, ys[k + 1]!, zs[k + 1]!]];
+      // Beleuchtet wie der Hang daneben, sonst steht die Stirn als dunkle Kante im Gras.
+      wiese(gras, west ? q : [q[1], q[0], q[3], q[2]], [0, 0.75, 0.66]);
+    }
+  }
+  // Abgebrochene Brocken am Fuß.
+  for (let i = 0; i < (n.schlicht ? 6 : 14); i += 1) {
+    const x = x0 + 3 + hash2(8887, i, 0) * (x1 - x0 - 6);
+    if (KELLER.some((t) => Math.abs(x - t) < 2.6)) continue;
+    brocken(n, x, 2.85, wand + 1.3 + hash2(8887, i, 1) * 1.8, 0.6 + hash2(8887, i, 2) ** 2 * 1.5, i);
+  }
+}
+
+/** Ein Viereck mit dem Gras des Geländes, gegen den Uhrzeigersinn von außen. */
+function wiese(gras: Netz, [a, b, c, d]: readonly [P, P, P, P], normale?: P): void {
+  for (const [p, q, r] of [[a, b, c], [a, c, d]] as const) {
+    const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]] as const;
+    const v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]] as const;
+    const m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]] as const;
+    const l = Math.hypot(...m);
+    if (l < 1e-6) continue;
+    for (const e of [p, q, r]) gras.ecke(e, normale ?? [m[0] / l, m[1] / l, m[2] / l], wiesenFarbe(e[0], e[2], e[1]));
+  }
+}
+
+/** Ein Kalkbrocken aus den Felsformen (20 Dreiecke), halb im Boden. */
+function brocken(n: Netz, x: number, y: number, z: number, g: number, variante: number): void {
+  const f = felsNetz({ form: 'brocken', stufe: 0, farbe: variante % 3 ? [188, 166, 120] : [166, 146, 108], moos: 0.3, variante });
+  for (let i = 0; i < f.positions.length; i += 3) {
+    n.ecke(
+      [x + f.positions[i]! * g * 1.3, y + f.positions[i + 1]! * g * 0.8, z + f.positions[i + 2]! * g],
+      [f.normals[i]!, f.normals[i + 1]!, f.normals[i + 2]!],
+      [f.colors[i]! ** 2.2, f.colors[i + 1]! ** 2.2, f.colors[i + 2]! ** 2.2],
+    );
+  }
+}
+
 /** Steinbruchwand: gebankter Fels in drei Tönen, nach Süden. */
 function wand(n: Netz, s: { x0: number; x1: number; wand: number; y: number }, farben: readonly [string, string, string], seed: number): void {
   const breit = n.schlicht ? 6 : 3.5;
@@ -87,13 +179,13 @@ function wand(n: Netz, s: { x0: number; x1: number; wand: number; y: number }, f
   }
 }
 
-function reusten(n: Netz, licht: Netz, boden: Boden): void {
-  wand(n, KIRCHBERG, ['#d9a93f', '#c99433', '#e3b955'], 8871);
+function reusten(n: Netz, licht: Netz, gras: Netz, boden: Boden): void {
+  kalkfels(n, gras);
   const z = KIRCHBERG.wand + 0.75;
   for (const x of KELLER) {
     // Rundbogentür in der Felswand, Sandsteinrahmen.
-    n.scheibe(x, 4.9, z, 1.45, '#efd896', 0, 12);
-    n.box(x - 1.45, 3, z - 0.4, x + 1.45, 4.9, z - 0.01, '#efd896');
+    n.scheibe(x, 4.9, z, 1.45, '#d9c9a0', 0, 12);
+    n.box(x - 1.45, 3, z - 0.4, x + 1.45, 4.9, z - 0.01, '#d9c9a0');
     n.scheibe(x, 4.9, z + 0.02, 1.1, '#5a3a24', 0, 12);
     n.box(x - 1.1, 3, z, x + 1.1, 4.9, z + 0.03, '#5a3a24');
     licht.scheibe(x, 5.2, z + 0.05, 0.22, GLUT, 0, 8);
@@ -200,7 +292,7 @@ export function doerfer(g: Readonly<Record<AmmerOrtId, AmmerGruppe>>, boden: Bod
   muehle(pt.fest, pt.licht);
   bruecke(pt.fest);
   kirche(pt.fest, pt.licht, STEPHANUS, ['#4a5260', '#3f4652']);
-  reusten(g.reusten.fest, g.reusten.licht, boden);
+  reusten(g.reusten.fest, g.reusten.licht, g.reusten.gras, boden);
   altingen(g.altingen.fest, boden);
   breitenholz(g.breitenholz.fest, g.breitenholz.licht, boden);
 }
