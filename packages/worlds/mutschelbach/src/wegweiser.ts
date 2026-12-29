@@ -47,7 +47,7 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   'land-streuobstwiese': ['baum'],
   'land-achalm': ['berg'],
   'land-savanne': ['tier'],
-  'land-albpass': ['berg'],
+  'land-albpass': ['tropfen'],
   'land-bambusberge': ['baum'],
   'land-regenwald': ['baum'],
   'land-wueste': ['stern', '#a8542f'],

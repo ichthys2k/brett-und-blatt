@@ -1,10 +1,13 @@
 import { landschaftsAnteil } from '@brett-und-blatt/weltbau';
 import { AUSSEN, GRUND_Y, INNEN, imStausee, seeLage } from './stausee/form';
 import { ALLE_BIOME, landschaftWelt } from './biome/index';
-import { flussDistance } from './geografie';
+import { DONAU_BREITER, donauDistance, flussDistance } from './geografie';
 import { HOCHALB_FELS, hochwegDistance, inHochalb, kalkFrei, schneeAnteil } from './gebirge';
 import { kranzTon, richtung } from './kranz';
+import { albFeld } from './geo/boden';
 import type { Abbau } from './geo/hoehe';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
+import { suedAbstand } from './geo/suedkante';
 import { toeneLinear } from './durchschimmern';
 import { BETT_Y, WASSER_Y, type Relief } from './relief';
 import { seedNumber, valueNoise } from './rng';
@@ -30,18 +33,21 @@ const GROBSTUFEN = [2, 4, 8, 16] as const;
 /** Entfernungen (Meter), bis zu denen eine Stufe gilt. */
 export const STUFEN_BIS: readonly number[] = [110, 260, 480, Infinity];
 
+/** Sparsame Geräte bauen das feinere Gelände nur näher um die Figur: weniger Punkte je Weg und je Bild. */
+export const STUFEN_BIS_SPARSAM: readonly number[] = [75, 200, 400, Infinity];
+
 /** Entfernung, bis zu der bearbeitetes Gelände im Meterraster gezeichnet wird (Feinarbeit des Welt-Editors). */
 export const FEIN_BIS = 70;
 
 /** Stufe einer Kachel: nah an bearbeitetem Gelände Meterraster (Stufe 1), sonst nach Entfernung. */
-export function kachelStufe(relief: Relief, cx: number, cz: number, entfernung: number): Stufe {
+export function kachelStufe(relief: Relief, cx: number, cz: number, entfernung: number, sparsam = false): Stufe {
   if (entfernung < FEIN_BIS && relief.bearbeitet?.(cx * KACHEL, cz * KACHEL, (cx + 1) * KACHEL, (cz + 1) * KACHEL)) return 1;
-  return stufeFuer(entfernung);
+  return stufeFuer(entfernung, sparsam);
 }
 
 /** Welche Stufe gehört zu einer Entfernung? */
-export function stufeFuer(entfernung: number): Stufe {
-  const i = STUFEN_BIS.findIndex((bis) => entfernung < bis);
+export function stufeFuer(entfernung: number, sparsam = false): Stufe {
+  const i = (sparsam ? STUFEN_BIS_SPARSAM : STUFEN_BIS).findIndex((bis) => entfernung < bis);
   return GROBSTUFEN[i < 0 ? GROBSTUFEN.length - 1 : i]!;
 }
 
@@ -71,6 +77,14 @@ const FARBEN: Record<Boden, readonly [number, number, number]> = {
   weg: [0xb9, 0x97, 0x66],
 };
 
+/** Felder auf der Alb: reifes Korn, umgepflügte Erde, junge Saat, Stoppeln. */
+const FELD_FARBEN: readonly (readonly [number, number, number])[] = [
+  [0xdd, 0xc0, 0x68],
+  [0xa8, 0x82, 0x58],
+  [0xa2, 0xc4, 0x5c],
+  [0xcf, 0xb6, 0x7c],
+];
+
 function linear(c: number): number {
   return (c / 255) ** 2.2;
 }
@@ -82,7 +96,9 @@ function landAnteil(biom: (typeof ALLE_BIOME)[number], x: number, z: number): nu
   const [wx, wz] = biom.land
     ? [x + (valueNoise(4711, x, z, 110) - 0.5) * 130 + (valueNoise(4713, x, z, 290) - 0.5) * 260, z + (valueNoise(4712, x, z, 110) - 0.5) * 130 + (valueNoise(4714, x, z, 290) - 0.5) * 260]
     : [x, z];
-  return landschaftsAnteil(landschaftWelt(biom), wx, wz);
+  // Die Farbe der Savanne beginnt erst jenseits der Donau.
+  const jenseits = NEUE_LANDSCHAFT && biom.land === 'savanne' ? Math.min(1, Math.max(0, (-suedAbstand(x, z) - 70) / 110)) : 1;
+  return jenseits > 0 ? landschaftsAnteil(landschaftWelt(biom), wx, wz) * jenseits : 0;
 }
 
 const WUESTE = ALLE_BIOME.find((b) => b.land === 'wueste')!;
@@ -97,6 +113,10 @@ export function wuestenAnteil(x: number, z: number): number {
 /** Bodenfarbe mit der Tönung der Landschaften (#2256): Wiese, Acker und Fels, Wege und Sand bleiben. */
 function grundFarbe(boden: Boden, x: number, z: number): readonly [number, number, number] {
   let f = FARBEN[boden];
+  if (boden === 'acker') {
+    const alb = albFeld(x, z);
+    if (alb) return FELD_FARBEN[Math.floor((alb.los / 0.55) * FELD_FARBEN.length)] ?? f;
+  }
   if (boden === 'weg' || boden === 'sand') return f;
   // Die Keile zwischen den Graten tragen schon die Farbe ihres Landes (`kranz.ts`).
   const keil = kranzTon(KRANZ_SEED, x, z);
@@ -163,11 +183,17 @@ function bemaltFelder(art: Boden): BodenFelder {
 
 /** Ab dieser Gitterweite werden Flüsse im Netz eingetieft, sonst rutschen sie zwischen den Gitterpunkten durch. */
 const FLUSS_AB_STUFE = 8;
+/** Wasserlinie der Flüsse, gemessen wie `flussDistance` (Meter). */
+const DONAU_UFER = 6.5;
 
 /** Höhe eines Gitterpunkts: Auf grobem Gitter liegt er nahe der Flusslinie unter Wasser, damit ferne Flüsse nicht gestrichelt sind. */
 function gitterHoehe(relief: Relief, x: number, z: number, step: number): number {
   const h = relief.y(x, z);
-  return step >= FLUSS_AB_STUFE && h > BETT_Y && flussDistance(x, z) < step * 0.65 ? BETT_Y : h;
+  if (step < FLUSS_AB_STUFE) return h;
+  // Die breite Donau braucht keine tiefere Rinne. Ihr Ufer läuft auf grobem Gitter als flache Schräge, sonst zeigt es aus der Luft Zacken.
+  const ufer = donauDistance(x, z) - DONAU_BREITER - DONAU_UFER;
+  if (Math.abs(ufer) < step * 1.5) return WASSER_Y + ufer * 0.1;
+  return h > BETT_Y && flussDistance(x, z) < step * 0.65 ? BETT_Y : h;
 }
 
 /** Punktabstand der Kulisse hinter den Kacheln (Meter) und ihre halbe Breite; die ferne Savanne liegt darin. */

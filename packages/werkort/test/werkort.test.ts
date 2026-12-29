@@ -4,7 +4,7 @@ import { DigSite, HEIGHT_MIN, MATERIAL_VERSION, TILE_CELLS, freezeForest, freeze
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_BAG, EMPTY_GEAR, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeSaplings, changeWare, changedEntries, createWorksite, creditDug, loadWorksite,
-  WORKSITE_FORMAT, openGrove, openPit, putDug, saveWorksite, setTool,
+  WORKSITE_FORMAT, MAX_WILD_CUTS, WILD_REGROWTH, freshCuts, withCut, type WildCut, openGrove, openPit, putDug, saveWorksite, setTool,
   type Pit, type SavedWorksite, type Tally, type Worksite, type Station,
 } from '../src';
 import FIRST from './fassung-1.json';
@@ -137,12 +137,27 @@ describe('Speichern und Laden', () => {
     for (const bad of ['{}', '[["first-hut",2,[]]]', '[["a:b",0,[]]]', '[["a",0,[]],["a",1,[]]]', '[["a",0,[[1,0]]]]']) expect(load({ ...saved, anliegen: bad }), bad).toEqual({ ok: false, reason: 'broken' });
   });
 
+  it('merkt sich gefällte Bäume der Welt (Fassung 6), höchstens einen Tag lang', () => {
+    const wild = withCut(withCut([], -4021, 77, 50, 12), 300, -8, 20, 0);
+    expect(wild).toEqual([[300, -8, 20, 0], [-4021, 77, 50, 12]]);
+    const saved = saveWorksite({ ...example(), wild });
+    expect(load(saved)).toEqual({ ok: true, worksite: { ...example(), wild } });
+    expect(load(edited(saved, 'kopf', (h) => (h.format = 5)))).toEqual({ ok: false, reason: 'broken' });
+    for (const bad of ['{}', '[[1,2,3]]', '[[1,2,-1,0]]', '[[1,2,5,0],[1,2,6,0]]', '[[1,2,5,0],[1,1,5,0]]', '[[1.5,2,5,0]]']) expect(load({ ...saved, wildholz: bad }), bad).toEqual({ ok: false, reason: 'broken' });
+    expect(freshCuts(wild, 40)).toBe(wild);
+    expect(freshCuts(wild, 20 + WILD_REGROWTH)).toEqual([[-4021, 77, 50, 12]]);
+    let many: readonly WildCut[] = [];
+    for (let n = 0; n < MAX_WILD_CUTS + 5; n++) many = withCut(many, n, 0, n, 0);
+    expect(many).toHaveLength(MAX_WILD_CUTS);
+    expect(many[0]).toEqual([5, 0, 5, 0]);
+  });
+
   it('liest einen echten Stand der Fassung 1 vollständig', () => {
     // Mit `saveWorksite` vom 28.12.2026 geschrieben, vor Werkzeug und Wald.
     const read = loadWorksite(FIRST, { ground: 2, strata: 1 });
     if (!read.ok) throw new Error(read.reason);
     const { pits: [pit], ...rest } = read.worksite;
-    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], stations: [], jobs: [], plants: [] });
+    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], wild: [], stations: [], jobs: [], plants: [] });
     expect([...pit!.columns]).toEqual([[70, { firm: 1650, loose: [[2, 20]] }]]);
     expect(new Set(pit!.ground.cm)).toEqual(new Set([1700]));
   });

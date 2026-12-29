@@ -12,3 +12,4 @@ export * from './goal';
 export * from './guide';
 export * from './tools';
 export * from './trees';
+export * from './wild';

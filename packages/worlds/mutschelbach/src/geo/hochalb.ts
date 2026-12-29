@@ -4,6 +4,7 @@
  * `../gebirge.ts`. Rein, ohne three und DOM.
  */
 import { valueNoise } from '../rng';
+import { donauDistance } from './heimat';
 
 type Punkt = readonly [x: number, z: number];
 
@@ -102,7 +103,8 @@ export const ausserhalb = (x: number, z: number, saum = 0): boolean =>
 function maske(x: number, z: number): number {
   let m = smooth(1080, 1330, Math.hypot(x, z)) * (1 - smooth(-900, -720, x)) * smooth(330, 620, z);
   for (const [sx, sz, sr] of SEEN) m *= smooth(sr * 1.1, sr * 2.6, Math.hypot(x - sx, z - sz));
-  return m;
+  // Die junge Donau behält ihr Tal.
+  return m * smooth(35, 150, donauDistance(x, z));
 }
 
 /** Höhe des Gebirges über dem bisherigen Boden (ohne Plätze und Wege). */

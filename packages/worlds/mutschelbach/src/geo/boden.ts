@@ -10,7 +10,8 @@ import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from './laender';
 import { inOrtschaft, ortsPflaster } from './ortschaften';
 import { seewegAbstand } from './stausee';
 import { NEUE_LANDSCHAFT } from './landschaft';
-import { inDerAlb } from './trauf';
+import { aufFlaechenalb, suedAbstand } from './suedkante';
+import { inDerAlb, kantenAbstand } from './trauf';
 
 /** Boden-Art an einem Punkt, für Färbung und Baumwuchs. */
 export type Boden = 'wiese' | 'acker' | 'sand' | 'fels' | 'weg';
@@ -26,6 +27,22 @@ const ALBWEG_HALB = 2.4;
 const PFAD_HALB = 2.2;
 const BURGWEG_HALB = 2.4;
 
+/** Größe der Felder auf der Flächenalb (Meter), leicht schräg zur Himmelsrichtung. */
+const FELD_BREIT = 74;
+const FELD_LANG = 118;
+
+/**
+ * Feld der Flächenalb bei `(x, z)`: Abstand zum Feldrain und eine Zahl 0 bis 1 je Feld (unter 0,55 ist es beackert, sonst
+ * Wiese). `null` außerhalb der Flächenalb.
+ */
+export function albFeld(x: number, z: number): { rain: number; los: number } | null {
+  if (!NEUE_LANDSCHAFT || !aufFlaechenalb(x, z) || suedAbstand(x, z) < 30 || kantenAbstand(x, z) < 60) return null;
+  const [u, v] = [(x * 0.97 + z * 0.24) / FELD_BREIT, (z * 0.97 - x * 0.24) / FELD_LANG];
+  const [i, j] = [Math.floor(u), Math.floor(v)];
+  const rand = (t: number, n: number, m: number): number => Math.min(t - n, n + 1 - t) * m;
+  return { rain: Math.min(rand(u, i, FELD_BREIT), rand(v, j, FELD_LANG)), los: hash2(8821, i, j) };
+}
+
 const feld = (v: number): number => Math.min(1, Math.max(-1, v));
 
 /**
@@ -40,7 +57,7 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   const flach = (grenze: number): number => (grenze - steigung) / 0.15;
   const ueberWasser = (h + 0.2) / 0.3;
   let weg = Math.min(pfad(landstrasseAbstand(x, z), LANDSTRASSE_HALB), flach(0.6));
-  // Albweg zum Pass und in die Savanne: nur Farbe, das Gelände bleibt.
+  // Albweg über die Alb und in die Savanne: nur Farbe, das Gelände bleibt.
   weg = Math.max(weg, Math.min(pfad(albwegDistance(x, z), ALBWEG_HALB), flach(1), ueberWasser));
   const abstand = Math.min(bambusWegWelt(x, z), urwaldWegWelt(x, z), wuestenWegWelt(x, z), landwegDistance(x, z));
   if (abstand < Infinity) weg = Math.max(weg, Math.min(pfad(abstand, PFAD_HALB), flach(1)));
@@ -60,7 +77,9 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   const kies = NEUE_LANDSCHAFT ? Math.min((8 + 6 * valueNoise(seed + 32, x, z, 38) - flussDistance(x, z)) / 6, (0.5 - steigung) / 0.4, (1.6 - h) / 1.5) : -1;
   const sand = Math.max((-0.2 - h) / 0.3, kies);
   const acker = Math.min((valueNoise(seed + 31, x, z, 180) - 0.55) / 0.03, (520 - Math.hypot(x, z)) / 8, (4 - h) / 0.5, (0.15 - steigung) / 0.05);
-  return [feld(inOrtschaft(x, z) ? -1 : acker), feld(sand), feld(fels), feld(weg)];
+  const alb = albFeld(x, z);
+  const albAcker = alb && alb.los < 0.55 ? Math.min((alb.rain - 4) / 2, (0.3 - steigung) / 0.08) : -1;
+  return [feld(inOrtschaft(x, z) ? -1 : Math.max(acker, albAcker)), feld(sand), feld(fels), feld(weg)];
 }
 
 /** Die Bodenart, die nach den Feldern gilt: Weg vor Fels vor Sand vor Acker, sonst Wiese. */

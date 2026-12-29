@@ -78,6 +78,8 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   // Dieselben beiden in der neuen Landschaft; die alten bleiben für Geräte mit älterem Stand.
   [-192, 90.8, 1610],
   [-178, 3.4, 1948],
+  // Donautal: Die Alb läuft jetzt sanft zur Donau aus.
+  [-192, 10.1, 1610],
   // Am Fuß der vier Abbauberge (Schieferberg, Kalkberg, Steinberg, Erzberg), je mit Ausweichplätzen.
   [-660, 3.4, -76],
   [-648, 2.3, -76],

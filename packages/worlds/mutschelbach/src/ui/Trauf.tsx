@@ -10,6 +10,7 @@ import { terrainSource } from '../abbau';
 import { forestSource } from '../forst';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { schlittenBahn, type Relief } from '../relief';
+import { wildSource } from '../wildwald';
 import { bahnNaehe } from '../schlitten/bahn';
 import { hochalbZinnen } from '../gebirge';
 import { seedNumber } from '../rng';
@@ -25,6 +26,8 @@ import { mitFernDunst } from './fernDunst';
 const STREIFEN = 200;
 /** Neue Landschaft: Der Wald steht in kleineren Feldern; jenseits der Weite für Bäume steht nur sein Dach (`waldDach`). */
 const BAUM_FELD = 90;
+/** Abstand der Kronen: Handy und „Sparsam“ zeichnen weniger, dafür größere. */
+export const traufRaster = (schlicht: boolean): number => (schlicht ? 8.2 : 6.2);
 export const BAUM_WEITE = { schlicht: 140, handy: 170, voll: 230 } as const;
 /** Neue Landschaft: Felsen in ganzer Feinheit und Schutt nur in den Feldern bis zu dieser Weite (Meter). */
 const FELS_FELD = 160;
@@ -197,7 +200,7 @@ function beete(orte: readonly { x: number; z: number }[]): Beet[] {
   return [...out.values()];
 }
 
-/** Räumt Bäume, Felsen und Schutt weg, wo der Boden darunter abgebaut ist, und stellt sie wieder hin, wenn er nachgewachsen ist. */
+/** Räumt Bäume, Felsen und Schutt weg, wo der Boden darunter abgebaut oder der Baum gefällt ist, und stellt sie wieder hin, wenn er nachgewachsen ist. */
 function raeume(netze: readonly Mesh[], relief: Relief): void {
   const { field } = terrainSource;
   for (const m of netze) {
@@ -205,11 +208,11 @@ function raeume(netze: readonly Mesh[], relief: Relief): void {
     if (!(m instanceof InstancedMesh) || !orte) continue;
     let neu = false;
     for (const beet of (m.userData.beete ??= beete(orte)) as Beet[]) {
-      const stand = relief.abbau?.stand(beet.tx, beet.tz) ?? 0;
+      const stand = (relief.abbau?.stand(beet.tx, beet.tz) ?? 0) + wildSource.version;
       if (stand === beet.stand) continue;
       beet.stand = stand;
       for (const s of beet.stellen) {
-        const weg = field !== null && field.covers(beet.tx, beet.tz) && field.surface(s.i, s.j) !== null;
+        const weg = (field !== null && field.covers(beet.tx, beet.tz) && field.surface(s.i, s.j) !== null) || wildSource.has(orte[s.n]!.x, orte[s.n]!.z);
         if (weg === (s.weg !== null)) continue;
         if (weg) {
           m.getMatrixAt(s.n, (s.weg = new Matrix4()));
@@ -244,7 +247,7 @@ export function Trauf({ relief }: { relief: Relief }) {
     const fichte = fichtenForm();
     const o = new Object3D();
     const streifen = new Map<string, Krone[]>();
-    const wald = traufWald(schlicht ? 8.2 : 6.2);
+    const wald = traufWald(traufRaster(schlicht));
     for (const k of wald) {
       const key = NEUE_LANDSCHAFT ? `${Math.floor(k.x / BAUM_FELD)},${Math.floor(k.z / BAUM_FELD)},${k.nadel ? 1 : 0}` : `${Math.floor(k.x / STREIFEN)},${k.nadel ? 1 : 0}`;
       streifen.set(key, [...(streifen.get(key) ?? []), k]);
@@ -369,10 +372,14 @@ export function Trauf({ relief }: { relief: Relief }) {
   // Bäume, feine Felsen und Schutt nur in der Nähe zeichnen, geprüft alle paar Bilder.
   const takt = useRef(0);
   const raeumTakt = useRef(0);
+  const wildStand = useRef(0);
   const forst = useRef({ netze, epoch: 0 });
   useFrame(({ camera }) => {
     raeumTakt.current = (raeumTakt.current + 1) % RAEUM_TAKT;
-    if (raeumTakt.current === 0) raeume(netze, relief);
+    if (raeumTakt.current === 0 || wildStand.current !== wildSource.version) {
+      wildStand.current = wildSource.version;
+      raeume(netze, relief);
+    }
     takt.current = (takt.current + 1) % 8;
     if (takt.current !== 1) return;
     // Wo der Wald zum Fällen offen ist, zeigt `Forst.tsx` die Bäume.
