@@ -973,6 +973,15 @@ importers:
         specifier: workspace:*
         version: link:../engine
 
+  packages/anliegen:
+    dependencies:
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../fabrik
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
+
   packages/bahn:
     dependencies:
       '@brett-und-blatt/gelaende':
@@ -2693,6 +2702,9 @@ importers:
         specifier: 0.188.0
         version: 0.188.0
     devDependencies:
+      '@brett-und-blatt/anliegen':
+        specifier: workspace:*
+        version: link:../../anliegen
       '@types/three':
         specifier: 0.188.0
         version: 0.188.0
