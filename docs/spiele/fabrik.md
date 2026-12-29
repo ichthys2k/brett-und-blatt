@@ -36,6 +36,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | D4, dritter Teil | Bauen in der offenen Welt (Baumodus von oben), auch neben dem Graben | gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte und Controller offen |
 | D6, Teil 1 | Kern: Abraum, Kippe und Halde; Gelände: Schütthaufen auf markierter Fläche | gebaut 29.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | D6, Teil 2 | Fabrik im Gelände: Steinbruch mit Abraum, Werkzeug „Halde“, Sortierweiche und Kippe; die Halde wächst sichtbar | Probe gebaut 29.12.2026, unverlinkt; echte Geräte offen |
+| D6, Teil 3 | Fabrik im Gelände: Werkzeug „Graben“ von einer Quelle, Wasserrad und Welle | Probe gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte offen |
 | Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet; Stand bleibt auf dem Gerät |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -222,6 +223,18 @@ In der Probe `#/fabrik-gelaende` und im Baumodus der offenen Welt (`?fabrik=1`).
 - **Voll:** rotes Zeichen über der Kippe, Meldung in der Statuszeile und beim Antippen.
 - **Abreißen:** Nur eine leere Halde lässt sich entfernen (Karte beim Antippen), die ebene Fläche bleibt. Eine Halde mit Erde bleibt liegen, damit nichts still verschwindet; abtragen kann man sie noch nicht.
 - **Speichern:** nichts Neues im Werkort. Fläche und Menge stehen im Vorkommen des Kerns (`deposits`), die Fläche ist das Rechteck um seine Felder. Geprüft in `apps/web/test/fabrikHalde.test.ts`.
+
+## Graben und Wasserrad in der Fabrik im Gelände (D6, Teil 3)
+
+In der Probe `#/fabrik-gelaende` und im Baumodus der offenen Welt. Die Regeln für Wasser und Kraft sind unverändert die des Kerns (Abschnitt oben); neu ist nur die Bedienung.
+
+- **Quelle:** Feld (48, 51) am Hang, unterhalb der Grube, als `streams` in `SPEC` (`hill.ts`, Menge 8). Darauf wird nicht gebaut. Der Talplatz hat keine. Steht in einem älteren Stand etwas auf dem Feld, lädt er ohne Quelle (`save.ts`), verliert also nichts.
+- **Graben** (Werkzeug ohne Zifferntaste): Ein Antippen, Enter oder A gräbt von der Quelle oder einem nassen Graben auf dem kürzesten freien Weg bis zum Feld, unter einer einzelnen Bahn hindurch. Der Boden wird dabei auf den Wasserspiegel gegraben (höchstens 120 cm Abtrag oder Auftrag), nie bergauf. Die Vorschau am Zeiger ist blau, sonst sagt die Zeile, warum es nicht geht. Ein Zug ist ein Schritt für „Zurück“, der gegrabene Boden bleibt. Ein neuer Graben darf von der Quelle nicht dazu führen, dass ein nasser trockenfällt.
+- **Wasserrad** (unterschlächtig) und **Welle** stehen in der Häuserauswahl. Das Rad braucht einen nassen Graben an einer Seite (höchstens 50 cm Unterschied) und gibt 8 Kraftpunkte; Werkstätten daneben oder an Wellen laufen dann schneller. Ohne Wasser: blaues Zeichen über dem Rad, Grund beim Antippen und vor dem Setzen, Hinweis in der Statuszeile.
+- **Kraft ist ein Zusatz:** Ohne Rad arbeiten alle Häuser wie bisher, kein gespeicherter Stand braucht Kraft.
+- **Speichern:** nichts Neues im Werkort; Gräben, Räder und Wellen sind Gebäude des Kerns, die Gräben im Boden stehen in den Säulen des Gebiets. Geprüft in `apps/web/test/fabrikGraben.test.ts`, alte Stände in `fabrikGelaendeK9.test.ts`.
+- **Bild:** `waterScene.ts` (Quelle, nasses und trockenes Bett, drehendes Rad).
+- **Offen:** oberschlächtiges Rad, Göpel, Tretrad, Windrad, Stauweiher und Stangenkunst werden nicht angeboten; ein Graben auf anderer Höhe als die Quelle geht nicht; in VR ist die Fabrik ausgeblendet; nicht mit Kindern erprobt.
 
 ## Waren des Techbaums (B2, Schritt 4)
 

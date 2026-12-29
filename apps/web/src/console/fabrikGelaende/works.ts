@@ -75,6 +75,15 @@ export class Works {
     return reason;
   }
 
+  dig(area: number, cell: number): string | null {
+    const reason = this.hills[area]!.digDitch(cell);
+    if (reason === null) {
+      this.done.push(area);
+      this.undone.length = 0;
+    }
+    return reason;
+  }
+
   get canUndo(): boolean {
     return this.done.length > 0;
   }
