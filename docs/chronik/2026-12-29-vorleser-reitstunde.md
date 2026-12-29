@@ -1,0 +1,1 @@
+**29.12. – Vorleser für die Reitstunde:** 21 Aufnahmen für Aufgaben, Hinweise und Antworten (Klang-Repo, PR 38); `apps/web/src/lib/vorleser-manifest.json` neu erzeugt mit `--nur-vorhandene`. Sieben Einträge wanderten dabei von `parts` nach `files`.
