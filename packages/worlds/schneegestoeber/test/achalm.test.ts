@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { isParcours } from '../src/bau/saetze';
 import {
-  ACHALM as map, DT, MAPS, MAX_SLOPE, MODE_IDS, TICK_HZ, URACHER_KESSEL,
+  ACHALM as map, DT, MAPS, REGIONS, MAX_SLOPE, MODE_IDS, TICK_HZ, URACHER_KESSEL,
   areaOf, blockedAt, botFor, botInputs, buildingsOf, coopPeople, createRound, findWay, fitSlots, heightAt, inArea, mapById, planOf, reliefOf, sectionOf, chooseArea, slotsFor, MODES,
   slopeAt, slotsOf, stage, stepRound, stormTimeOf, tightFromOf, treesOf, validSetup, wayThrough, zoneAt,
   DEFAULT_SETUP, LAGEN, RoundHost,
@@ -77,7 +77,7 @@ describe('Karte „Achalm“: Aufstellung', () => {
     expect(fitSlots(map, 32)).toBe(16);
     // Karten ohne eigene Platzzahlen; Lichtenstein hat welche und prüft sie in `lichtenstein.test.ts`.
     for (const m of MAPS.filter((q) => !('rules' in q))) expect(slotsOf(m)).toEqual([8, 16, 32]);
-    expect(MAPS.filter((q) => !('rules' in q)).map((q) => q.id)).toEqual(['uracher-kessel', 'mutschelbach', 'graukarte-1km']);
+    expect(MAPS.filter((q) => !('rules' in q)).map((q) => q.id)).toEqual(['uracher-kessel', ...REGIONS.map((r) => r.id), 'graukarte-1km']);
     expect(planOf({ ...DEFAULT_SETUP, map: 'achalm', slots: 32 }, 40)).toMatchObject({ slots: 16, people: 16 });
     expect(planOf({ ...DEFAULT_SETUP, map: 'achalm', mode: 'koop', slots: 8 }, 16)).toMatchObject({ slots: 16, people: coopPeople(map) });
     expect(coopPeople(map)).toBe(12);
