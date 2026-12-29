@@ -21,7 +21,9 @@ export type LiveState = 'connecting' | 'open' | 'lost' | 'version' | 'denied' | 
 
 /** Was gerechnet wird. `snapshot` ist der ganze Werkort, mit der Uhrzeit der Reihe in den Fabriken. */
 export interface LiveSite<C> extends LiveWorld<C> {
-  snapshot(point: LivePoint): Worksite;
+  snapshot(point: LivePoint, mine: boolean): Worksite;
+  /** Dem Stand fehlt noch etwas, das nur ein Gerät anlegen darf: `snapshot` tut es bei `mine`, danach laden alle neu. */
+  unfinished?(): boolean;
 }
 
 export interface GroupLiveOptions<C, S extends LiveSite<C>> {
@@ -206,11 +208,12 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
   }
 
   private start(you: string, base: LivePoint): void {
-    const site = this.options.build(this.stored!.worksite, you, base, (c) => replica.act(c));
+    // Die Oberfläche zeigt nach dem Neuladen noch ein Bild lang die alte Rechnung; was dort noch kommt, gilt schon für die neue.
+    const site = this.options.build(this.stored!.worksite, you, base, (c) => (this.run?.replica ?? replica).act(c));
     const replica = new LiveReplica<C>(site, this.dev, base, {
       send: (n, c) => this.send({ t: 'act', n, c }),
       save: (point, mine) => {
-        const mark = { point, worksite: site.snapshot(point) };
+        const mark = { point, worksite: site.snapshot(point, mine) };
         this.marks = [...this.marks.slice(-3), mark];
         const news = this.early.get(point.seq);
         this.early.delete(point.seq);
@@ -239,6 +242,7 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
   private confirm(news: StoredNews): void {
     const { seq, revision, print } = news;
     const mark = this.marks.find(({ point }) => point.seq === seq);
+    if (mark && this.run?.site.unfinished?.()) return this.restart();
     if (!mark) {
       // Dieses Gerät ist noch nicht so weit.
       if (this.run && seq > this.run.replica.point.seq) this.early.set(seq, news);
