@@ -352,6 +352,24 @@ const fossil = (bild: 'ammonit' | 'belemnit' | 'seelilie', x: number, z: number,
   ),
 });
 
+/** Felder mit Weltkoordinaten; alles andere (Gitterzellen, Werte) bleibt beim Verschieben, wie es ist. */
+const ORTSFELDER = new Set(['platz', 'ursprung', 'ankunft', 'glocken', 'bloecke']);
+
+const schiebe = (wert: unknown, dx: number, dz: number): unknown => {
+  if (!Array.isArray(wert)) return wert;
+  if (typeof wert[0] !== 'number') return wert.map((w) => schiebe(w, dx, dz));
+  return [wert[0] + dx, (wert[1] as number) + dz, ...wert.slice(2)];
+};
+
+const versetze = (wert: unknown, dx: number, dz: number): unknown => {
+  if (Array.isArray(wert)) return wert.map((w) => versetze(w, dx, dz));
+  if (!wert || typeof wert !== 'object') return wert;
+  return Object.fromEntries(Object.entries(wert).map(([k, v]) => [k, ORTSFELDER.has(k) ? schiebe(v, dx, dz) : versetze(v, dx, dz)]));
+};
+
+/** Stellt einen Auftrag samt allem, was dazugehört, so um, dass die Person bei `(x, z)` steht (#2452: übers Land verteilt). */
+export const nach = (x: number, z: number, daten: AuftragsDaten): AuftragsDaten => versetze(daten, x - daten.geber.platz[0], z - daten.geber.platz[1]) as AuftragsDaten;
+
 export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
     id: 'mehlsaecke',
@@ -560,7 +578,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
       waage: { id: 'waage', name: 'Die Waage', platz: [120, 79] },
     },
   },
-  {
+  nach(-420, -74, {
     id: 'saeckchen',
     titel: 'Säckchenwerfen',
     hinweis: 'Zu Otter Oskar auf die Wiese im Südosten',
@@ -577,7 +595,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         wurf(5, '20 − 4 · 3', [48, 8, 17], 8, 'Punkt vor Strich: erst 4 · 3, dann von 20 abziehen.'),
       ],
     },
-  },
+  }),
   {
     id: 'primfische',
     titel: 'Primzahl-Angeln',
@@ -601,7 +619,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
       ],
     },
   },
-  {
+  nach(595, -576, {
     id: 'paketwaage',
     titel: 'Die Paketwaage',
     hinweis: 'Zu Eule Paula auf die Wiese im Westen',
@@ -616,8 +634,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'waage3', pakete: 4, paket: 250, dazu: 200, wahl: [300, 1000, 250] },
       ],
     },
-  },
-  {
+  }),
+  nach(-93, -442, {
     id: 'zahlensteine',
     titel: 'Die Zahlensteine',
     hinweis: 'Zu Hase Hedda auf die Wiese im Südosten',
@@ -628,8 +646,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
       // Im Kreis und durcheinander: So kommt man an jeden Stein, ohne über andere zu laufen.
       steine: [stein('s050', '0,5', 0.5, 0), stein('s120', '1,2', 1.2, 1), stein('s020', '0,2', 0.2, 2), stein('s075', '0,75', 0.75, 3), stein('s025', '1/4', 0.25, 4), stein('s060', '3/5', 0.6, 5)],
     },
-  },
-  {
+  }),
+  nach(282, 945, {
     id: 'lichtspiegel',
     titel: 'Licht in die Laube',
     hinweis: 'Zu Dachs Dora auf die Wiese im Nordosten',
@@ -652,8 +670,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'gelb', name: 'Gelbe Laterne', zelle: [2, -1] },
       ],
     },
-  },
-  {
+  }),
+  nach(-288, -539, {
     id: 'schafgatter',
     titel: 'Schafe ins Gatter',
     hinweis: 'Zu Schäfer Igel auf die Weide im Westen',
@@ -668,8 +686,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { id: 'gatter5', teiler: 5, platz: [-65, 25] },
       ],
     },
-  },
-  {
+  }),
+  nach(-501, 736, {
     id: 'blumentoepfe',
     titel: 'Durstige Blumen',
     hinweis: 'Zu Gärtnerin Biene auf die Wiese im Südwesten',
@@ -684,8 +702,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'topf-luft', name: 'Topf 4', zustand: 'nass', platz: [-64.5, 36], mittel: 3, text: 'Der Untersetzer läuft über, die Erde ist ganz matschig. Die Pflanze lässt die Blätter hängen.', hinweis: 'Noch mehr Wasser hilft nicht: Im Matsch bekommen die Wurzeln keine Luft.', lob: 'Jetzt kommt wieder Luft an die Wurzeln.' },
       ],
     },
-  },
-  {
+  }),
+  nach(770, -164, {
     id: 'satzglocken',
     titel: 'Die Satzglocken',
     hinweis: 'Zu Küsterin Minka auf die Wiese im Nordwesten',
@@ -705,8 +723,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'satz3', aufgabe: 'Läute eine Frage, auf die man mit Ja oder Nein antwortet.', woerter: ['die Katze', 'im Garten', 'mit dem Knäuel', 'spielt'], anfang: [3], hinweis: 'Bei einer Ja-Nein-Frage steht das Verb ganz vorn.' },
       ],
     },
-  },
-  {
+  }),
+  nach(-89, -561, {
     id: 'wegweisung',
     titel: 'Turn left, please!',
     hinweis: 'Zu Postman Pepper auf das Pflaster im Norden',
@@ -726,8 +744,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'station', ziel: 'station', schritte: ['straight', 'right', 'straight', 'right'] },
       ],
     },
-  },
-  {
+  }),
+  nach(-274, -602, {
     id: 'schatzkarte',
     titel: 'Die Schatzkarte',
     hinweis: 'Zu Kapitänin Schildkröte auf die Wiese im Nordosten',
@@ -744,8 +762,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'schatz3', feld: [0, 0], karte: 'Geh vom zweiten Fund drei Felder nach Westen und zwei nach Norden.', lob: 'Die Schatzkiste! Voller glänzender Knöpfe.' },
       ],
     },
-  },
-  {
+  }),
+  nach(-395, 170, {
     id: 'trennstation',
     titel: 'Die Trennstation',
     hinweis: 'Zu Professor Quak auf die Wiese im Nordwesten',
@@ -762,8 +780,8 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'eindampfen', label: 'Eindampfen', braucht: ['filtern'], hinweis: 'Erst muss der Sand aus dem Wasser, sonst bleibt er beim Salz zurück.', lob: 'Das Wasser verdampft, das Salz bleibt zurück.' },
       ],
     },
-  },
-  {
+  }),
+  nach(-630, -215, {
     id: 'turmuhr',
     titel: 'What time is it?',
     hinweis: 'Zu Mr. Raven an die Uhr weit östlich vom Brunnen',
@@ -779,7 +797,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
         { teil: 'zeit4', englisch: 'It’s ten to six.', stunde: 5, minute: 50, hinweis: '„Ten to six“: zehn Minuten vor sechs. Die Stunde ist noch die fünf.' },
       ],
     },
-  },
+  }),
   /* Die Aufträge in der Hochalb (#2452): alle außerhalb der Stadt, auf den ebenen Plätzen des Gebirges (`gebirge.ts`). */
   {
     id: 'steinmaennchen',
