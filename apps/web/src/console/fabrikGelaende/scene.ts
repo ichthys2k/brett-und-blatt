@@ -10,14 +10,14 @@ import {
   Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Texture,
 } from 'three';
 import { hausGeometrie, warenfarbe } from '../echazwerk/haeuser';
-import { STAU, STUECK, type Bau, type Lauf, type Puls } from '../echazwerk/protokoll';
+import { STAU, STUECK, type Bau, type Lauf, type Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
 import { bakeLight } from './light';
 import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
-import { HANG, TAL, type Hill, type Trouble } from './hill';
+import { HANG, TAL, type Hill, type Trouble } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { WaterScene } from './waterScene';
 import { WorkScene, type Spot } from './workScene';
-import type { Works } from './works';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const SEED = seedNumber(WELT_SEED);
 /** So weit reicht die Landschaft rund um das Gebiet (Meter). */

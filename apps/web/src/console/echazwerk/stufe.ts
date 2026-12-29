@@ -5,8 +5,8 @@
  * Oberfläche, was als Nächstes dran ist. Eine Fabrik für alle Stufen: Weiter geht es mit dem, was steht.
  */
 import { BUILDING, BUILDINGS, RECIPES, TICKS_PER_MINUTE, WARE, WARES, changeStock, giveToMachine, laneTier, needOf, takeFromMachine, type BuildingKey, type BuildingNode, type Node, type Site, type Strand, type WareKey } from '@brett-und-blatt/fabrik';
-import type { Esel, Hand, StadtStand, StufenStand } from './protokoll';
-import { BAHNSTUFE, ENINGEN, OHNE_FLUSS, PFULLINGEN, amBock, bretterZahl, stufenSpec } from './zug';
+import type { Esel, Hand, StadtStand, StufenStand } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
+import { BAHNSTUFE, ENINGEN, OHNE_FLUSS, PFULLINGEN, amBock, bretterZahl, stufenSpec } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 export interface Epoche {
   name: string;

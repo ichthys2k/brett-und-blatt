@@ -6,9 +6,9 @@
  * Die Sätze werden eingesprochen: Wer einen ändert, ändert auch die Liste in `docs/spiele/fabrik.md`.
  */
 import { BUILDING, BUILDINGS, neighbour } from '@brett-und-blatt/fabrik';
-import { lacking, type Purse } from './shared/cost';
-import type { FactoryMove } from './shared/moves';
-import type { Works } from './works';
+import { lacking, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Höchstens 90 Zeichen je Satz, ohne Tasten: Er gilt für Finger, Maus und Controller. */
 export const STEPS = [

@@ -4,11 +4,11 @@ import { createWorksite, loadWorksite, openPit, saveWorksite, type Worksite } fr
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
 import type { SaveOutcome } from '../src/lib/worksiteStore';
-import { HANG, TAL, type Ground } from '../src/console/fabrikGelaende/hill';
+import { HANG, TAL, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { FactorySaver, SAVE_ID, advanceWorks, locks, openSession, type Trouble } from '../src/console/fabrikGelaende/persist';
 import { Runner } from '../src/console/fabrikGelaende/runner';
-import { restoreWorks, storeWorks } from '../src/console/fabrikGelaende/save';
-import { exampleWorks, type Works } from '../src/console/fabrikGelaende/works';
+import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import { exampleWorks, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const ground: Ground = digPlace(holeSpielWelt());
 const NOW = 1_800_000_000_000;

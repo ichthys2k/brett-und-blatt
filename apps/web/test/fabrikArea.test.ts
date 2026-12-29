@@ -3,8 +3,8 @@ import { BUILDING, HANG_SITE, TAL_SITE, WARE, applyCommand, createSite, defaultR
 import { VORKOMMEN, vorkommenRadius } from '@brett-und-blatt/world-mutschelbach/vorkommen';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AREA_SIDE, areaAt, areaSiteId, type NewArea } from '../src/console/fabrikGelaende/area';
-import { HANG, TAL } from '../src/console/fabrikGelaende/hill';
+import { AREA_SIDE, areaAt, areaSiteId, type NewArea } from '@brett-und-blatt/fabrik-gelaende/area';
+import { HANG, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
 
 const tileOf = (x: number, z: number): [number, number] => [Math.floor(x / 64), Math.floor(z / 64)];
 
@@ -118,7 +118,7 @@ describe('Ein neuer Platz', () => {
   });
 
   it('kommt ohne React und ohne die aufgebaute Welt aus', () => {
-    const source = readFileSync(new URL('../src/console/fabrikGelaende/area.ts', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../../../packages/fabrik-gelaende/src/area.ts', import.meta.url), 'utf8');
     const from = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
     expect(from.sort()).toEqual(['@brett-und-blatt/fabrik', '@brett-und-blatt/gelaende', '@brett-und-blatt/world-mutschelbach/abbauberge', '@brett-und-blatt/world-mutschelbach/geo', '@brett-und-blatt/world-mutschelbach/vorkommen']);
   });

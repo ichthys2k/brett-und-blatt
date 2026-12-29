@@ -15,6 +15,7 @@ packages:
   - packages/abenteuer
   - packages/buehne2d
   - packages/fabrik
+  - packages/fabrik-gelaende
   - packages/gelaende
   - packages/abbauberg
   - packages/graben

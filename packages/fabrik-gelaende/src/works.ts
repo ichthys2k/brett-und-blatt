@@ -9,7 +9,7 @@ import {
 } from '@brett-und-blatt/fabrik';
 import { travelTicks, type Alignment } from '@brett-und-blatt/bahn';
 import { heightAt } from '@brett-und-blatt/gelaende';
-import type { Zug } from '../echazwerk/zug';
+import type { Zug } from './echazwerk/zug';
 import { HANG, Hill, TAL, exampleHill, fullHill, quarryRecipe, type Ground } from './hill';
 
 /** Das Lager mit dieser Nummer, falls es steht. */

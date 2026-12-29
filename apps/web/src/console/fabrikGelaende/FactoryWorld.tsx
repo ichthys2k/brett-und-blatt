@@ -10,7 +10,7 @@ import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
 import { useFactorySave } from './useFactorySave';
-import { NO_PURSE } from './shared/cost';
+import { NO_PURSE } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { CLEARED, FACTORY_SPOT, useFactoryShell } from './useFactoryShell';
 
 const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default: m.DigWorld })));

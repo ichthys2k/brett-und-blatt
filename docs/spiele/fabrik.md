@@ -450,7 +450,7 @@ Derselbe Stand: „Weiter zu Stufe 7“ führt ihn fort (`apps/web/test/fixtures
 
 ## Fabrik im Gelände (D4, erster Teil)
 
-Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabrikGelaende/`. Sie zeigt eine eigene Bühne mit den echten Mutschelbacher Höhen (Hang: Kalkhang, 2 × 2 Kacheln ab 11,15, Baufläche 120 × 120 m; Talplatz: eine Kachel 11,13), noch nicht die offene Welt. Der Stand bleibt auf dem Gerät.
+Unverlinkte Probe unter `#/fabrik-gelaende`, Oberfläche in `apps/web/src/console/fabrikGelaende/`, Regeln in `packages/fabrik-gelaende/src/` (dort auch `hill.ts`, `works.ts`, `save.ts`, `shared/` und die Echazwerk-Regeln `echazwerk/zug.ts`, `ort.ts`, `bauplan.ts`). Sie zeigt eine eigene Bühne mit den echten Mutschelbacher Höhen (Hang: Kalkhang, 2 × 2 Kacheln ab 11,15, Baufläche 120 × 120 m; Talplatz: eine Kachel 11,13), noch nicht die offene Welt. Der Stand bleibt auf dem Gerät.
 
 - **Kern und Gelände** (`hill.ts`): `DigSite` hält den Boden in Punkten zu 2 m, der Kern seine Abschrift in Feldern zu 1 m. Nach jeder Änderung schreibt `copyHeights` sie nach; ändern darf sich nur, was nicht unter Gebautem liegt.
 - **Häuser auf jeder Höhe:** Beim Setzen wird der Grund auf seine mittlere Höhe geebnet (höchstens 2 m Abtrag oder Auftrag je Punkt), ringsum mit einer Böschung von 40 cm je Meter, die eine Bahn noch schafft. Steht direkt daneben schon etwas, gibt das die Höhe vor. Das Werkzeug „Ebnen“ macht 4 × 4 Felder flach. „Zurück“ nimmt das Haus weg, der Platz bleibt eben.
@@ -510,7 +510,7 @@ Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` lä
 
 ## Baukosten (29.12.2026)
 
-Im Gelände von Mutschelbach (allein mit `?aufbau=1` und in Gruppen) kosten Häuser Material; ohne Graben daneben (`?fabrik=1`, `#/fabrik-gelaende`) bleibt Bauen frei. Regeln in `apps/web/src/console/fabrikGelaende/shared/cost.ts`.
+Im Gelände von Mutschelbach (allein mit `?aufbau=1` und in Gruppen) kosten Häuser Material; ohne Graben daneben (`?fabrik=1`, `#/fabrik-gelaende`) bleibt Bauen frei. Regeln in `packages/fabrik-gelaende/src/shared/cost.ts`.
 
 - **Woher:** zuerst das Baulager des Platzes, dann der Beutel dessen, der baut, dann die Lager am selben Platz. Das Baulager ist `site.stock` des Rechenkerns und wird mit ihm gesichert; Speicherformat und Rechenregeln sind unverändert, bestehende Fabriken bleiben stehen.
 - **„Beutel abladen“** legt alles Baumaterial aus dem Beutel ins Baulager. Der Beutel fasst nur 20 Waren, teurere Häuser gehen also nur so, und eine Gruppe legt damit zusammen. Heraus kommt es nur durch Bauen.

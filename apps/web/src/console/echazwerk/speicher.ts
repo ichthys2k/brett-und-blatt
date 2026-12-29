@@ -4,8 +4,8 @@
  * gilt der vorige Satz. Geschrieben wird nur im Arbeitsfaden; die Platzwahl liest hier mit.
  */
 import type { SavedFactory } from '@brett-und-blatt/fabrik';
-import { gesicherteZeit } from './abwesenheit';
-import type { Platz } from './protokoll';
+import { gesicherteZeit } from '@brett-und-blatt/fabrik-gelaende/echazwerk/abwesenheit';
+import type { Platz } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 
 /** Jeder Platz und die erste Spielstufe haben eine eigene Datenbank und berühren sich nie. Diese Namen nie ändern. */
 export const DATENBANK: Record<Exclude<Platz, 'gross'>, string> = {

@@ -2,15 +2,16 @@
  * Der gemeinsame Werkort einer Gruppe (#2577): Graben, Fällen und Fabrik in einer Reihe. Alle Geräte wenden dieselben Handgriffe in
  * derselben Reihenfolge an. Rein, ohne React und three.
  */
+import '../../lib/growStore';
 import type { DigCommand, LiveDigWork } from '@brett-und-blatt/graben';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { isDigCommand } from '@brett-und-blatt/graben';
 import type { Worksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import type { LiveSite } from '../../lib/groupLive';
-import type { Ground } from '../fabrikGelaende/hill';
-import { advanceTo, applyMove, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from '../fabrikGelaende/shared/factory';
-import type { FactoryMove } from '../fabrikGelaende/shared/moves';
+import type { Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { advanceTo, applyMove, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
+import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 
 export type GroupCommand = DigCommand | { k: 'factory'; move: FactoryMove };
 

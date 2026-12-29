@@ -10,7 +10,7 @@ import type { Runner } from './runner';
 import { Sticker } from './sticker';
 import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
-import { HANG, TAL } from './works';
+import { HANG, TAL } from '@brett-und-blatt/fabrik-gelaende/works';
 import { factorySolids } from './worldSolids';
 import '../echazwerk/echazwerk.css';
 import './hillFactory.css';

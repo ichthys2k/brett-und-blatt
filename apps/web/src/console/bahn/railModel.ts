@@ -8,7 +8,7 @@
 import { surveyTrack, travelTicks, validTrack, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
 import { CELL_M, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
-import type { StoreRef, Works } from '../fabrikGelaende/works';
+import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Ein abgesteckter Punkt in Metern; `up` hebt oder senkt das Gleis gegenüber dem Boden. */
 export interface Peg {

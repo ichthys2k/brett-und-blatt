@@ -11,7 +11,7 @@ import { beltEdit, planBelt, plotAfter } from '@brett-und-blatt/fabrik/plan';
 import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
-import { GRUENDE } from '../../echazwerk/zug';
+import { GRUENDE } from '../echazwerk/zug';
 import { HEAP_KEEP, Hill, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { Works, exampleWorks, type StoreRef } from '../works';

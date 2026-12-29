@@ -1,0 +1,18 @@
+{
+  "name": "@brett-und-blatt/fabrik-gelaende",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Regeln der Fabrik im Gelände: Bauplätze, Werke, Züge, Kosten und Speicherstand, ohne Browser und Oberfläche, damit auch ein Server sie rechnen kann (reine Logik, #2577)",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/bahn": "workspace:*",
+    "@brett-und-blatt/fabrik": "workspace:*",
+    "@brett-und-blatt/gelaende": "workspace:*",
+    "@brett-und-blatt/werkort": "workspace:*",
+    "@brett-und-blatt/world-mutschelbach": "workspace:*"
+  }
+}

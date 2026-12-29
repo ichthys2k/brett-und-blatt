@@ -3,13 +3,13 @@
  * Zug in die gemeinsame Reihe und gilt erst, wenn er von dort zurückkommt; gerechnet wird in der Reihe (`GroupSite.tick`).
  * „Zurück“ und „Vor“ gelten nur für die eigenen Umbauten. Rein, ohne React und three.
  */
-import { quarryRecipe } from '../fabrikGelaende/hill';
-import type { Purse } from '../fabrikGelaende/shared/cost';
+import { quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
+import type { Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { Runner } from '../fabrikGelaende/runner';
-import type { AreaIndex, FactoryMove, UndoMove } from '../fabrikGelaende/shared/moves';
-import { lineMove, moveFor } from '../fabrikGelaende/shared/tools';
-import type { Draft, StoreRef } from '../fabrikGelaende/works';
-import type { Zug } from '../echazwerk/zug';
+import type { AreaIndex, FactoryMove, UndoMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
+import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import type { Draft, StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
+import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import type { FactoryNews, GroupSite } from './groupSite';
 
 /** So viele eigene Umbauten lassen sich zurücknehmen. */

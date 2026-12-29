@@ -1,19 +1,19 @@
 import { BUILDING, BUILDINGS, WORK_SITES, createFactory, createSite, siteFingerprint, warePosition, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { ORTSCHAFTEN, TRASSEN, TRASSE_STREIFEN } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
-import { gesicherteZeit, rueckkehrText, takteZwischen } from '../src/console/echazwerk/abwesenheit';
+import { gesicherteZeit, rueckkehrText, takteZwischen } from '@brett-und-blatt/fabrik-gelaende/echazwerk/abwesenheit';
 import { Bauer } from '../src/console/echazwerk/bauer';
 import { ABSICHTEN, HINWEISE_CONTROLLER } from '../src/console/echazwerk/bedienung';
 import { FLAECHE, ZU_FUSS } from '../src/console/echazwerk/flaeche';
 import { hausGeometrie } from '../src/console/echazwerk/haeuser';
 import { koerperVon } from '../src/console/echazwerk/koerper';
-import { Ort, neueFabrik, stueckVon } from '../src/console/echazwerk/ort';
-import { PLAETZE, STUECK, platzName } from '../src/console/echazwerk/protokoll';
+import { Ort, neueFabrik, stueckVon } from '@brett-und-blatt/fabrik-gelaende/echazwerk/ort';
+import { PLAETZE, STUECK, platzName } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { DATENBANK, inhaltVon } from '../src/console/echazwerk/speicher';
 import { kurve, punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../src/console/echazwerk/stufen';
 import { auftrag } from '../src/console/echazwerk/auftrag';
 import { BAUTEN, EPOCHEN, Stufe as Spielstufe, verbindungen } from '../src/console/echazwerk/stufe';
-import { SPEC, bauplatz } from '../src/console/echazwerk/zug';
+import { SPEC, bauplatz } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { parseRoute } from '../src/lib/router';
 
 const ZIEL_RATE = EPOCHEN[0]!.ziele[0]![1];

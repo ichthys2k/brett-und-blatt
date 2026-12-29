@@ -18,11 +18,11 @@ import { ZEIGER } from '../echazwerk/bedienung';
 import { SecondMeter, type Second } from '../abbauProbe/measure';
 import { BED_Y } from './belts';
 import { useLightGraphics } from './light';
-import { HANG, TAL, type Area } from './hill';
+import { HANG, TAL, type Area } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Runner } from './runner';
 import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { AreaScene, GroundScene } from './scene';
-import { reachOf, type StoreRef } from './works';
+import { reachOf, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Ein Finger, der sich weniger bewegt, tippt. */
 const TAP_PX = 10;

@@ -8,7 +8,7 @@ import { hausGeometrie, warenfarbe } from '../src/console/echazwerk/haeuser';
 import { Bauer } from '../src/console/echazwerk/bauer';
 import { heightOn, rampsOf } from '../src/console/fabrikGelaende/belts';
 import { groundWeights } from '../src/console/fabrikGelaende/scene';
-import { Hill, ORIGIN, REGION, SIDE, exampleHill, fullHill, type Ground } from '../src/console/fabrikGelaende/hill';
+import { Hill, ORIGIN, REGION, SIDE, exampleHill, fullHill, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
 
 const place = digPlace(holeSpielWelt());
 const ground: Ground = place;

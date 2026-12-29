@@ -7,7 +7,7 @@
 import { TERRAIN_PLANT, catchUp, loadFactory, saveFactory, type SavedFactory, type Site } from '@brett-und-blatt/fabrik';
 import { checkRegion, newStamp, stampState, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Pit, Plant, Worksite } from '@brett-und-blatt/werkort';
-import { takteZwischen } from '../echazwerk/abwesenheit';
+import { takteZwischen } from './echazwerk/abwesenheit';
 import { HANG, Hill, PIT_ID, TAL, type Area, type Ground } from './hill';
 import { Works } from './works';
 

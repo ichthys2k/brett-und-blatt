@@ -2,7 +2,7 @@
 import { MAX_RAILS, UP_MOST, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
 import { MAX_POINTS } from '@brett-und-blatt/bahn';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
-import type { Works } from '../fabrikGelaende/works';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 export interface RailState {
   rails: readonly Rail[];

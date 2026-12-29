@@ -8,7 +8,7 @@ import {
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace, Sphere, Vector3, type PerspectiveCamera,
 } from 'three';
 import { WARENFARBE, hausGeometrie } from './haeuser';
-import { STAU, STUECK, type Bau, type Lauf, type Puls } from './protokoll';
+import { STAU, STUECK, type Bau, type Lauf, type Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { BAHN_Y, BRUECKE_Y, kurve, punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from './stufen';
 
 const FARBEN = WARENFARBE.map((f) => new Color(f));

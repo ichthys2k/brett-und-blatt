@@ -4,7 +4,7 @@ import { BUILDING } from '@brett-und-blatt/fabrik';
 import { locate } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import { TRAIN, earthwork, planRail, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
-import { HANG, exampleWorks } from '../src/console/fabrikGelaende/works';
+import { HANG, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const works = exampleWorks(digPlace(holeSpielWelt()));
 // Ein Stapelplatz am Nordrand des Hangs; das Gleis endet jeweils neben dem Lager, nicht in den Häusern.

@@ -19,7 +19,7 @@ import { useLightGraphics } from './light';
 import { SCHIEBT } from '../echazwerk/BauZeiger';
 import type { Runner } from './runner';
 import { AreaScene, LineMarks, coursesOf, type Models } from './scene';
-import { HANG, TAL } from './works';
+import { HANG, TAL } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Bis zu diesem Abstand (Meter vom Rand) ist die Fabrik zu sehen; dahinter rechnet sie nur noch. */
 const SIGHT = 250;

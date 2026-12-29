@@ -3,7 +3,7 @@ import { BUILDINGS, DX, DY, laneDir } from '@brett-und-blatt/fabrik';
 import { useEffect, useRef } from 'react';
 import type { LupenOrt } from './BauZeiger';
 import type { Vorschau } from './bauer';
-import type { Bau } from './protokoll';
+import type { Bau } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 
 const GROSS = 132;
 const FELDER = 7;

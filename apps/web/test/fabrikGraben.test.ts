@@ -2,9 +2,9 @@ import { BUILDING, factoryFingerprint, saveFactory } from '@brett-und-blatt/fabr
 import { createWorksite, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
-import { HANG, Hill, INTAKE_KEEP, TAL, type Ground } from '../src/console/fabrikGelaende/hill';
-import { restoreWorks, storeWorks } from '../src/console/fabrikGelaende/save';
-import { Works, exampleWorks } from '../src/console/fabrikGelaende/works';
+import { HANG, Hill, INTAKE_KEEP, TAL, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import { Works, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 import { factorySolids } from '../src/console/fabrikGelaende/worldSolids';
 
 const ground: Ground = digPlace(holeSpielWelt());

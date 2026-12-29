@@ -5,7 +5,7 @@
  */
 import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { useState, type ReactNode } from 'react';
-import type { Price } from './shared/cost';
+import type { Price } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { Sticker, isArt, type ArtName } from './sticker';
 
 export const houseName = (type: number): string => (type === BUILDING['undershot-wheel'] ? 'Wasserrad' : BUILDINGS[type]!.name);

@@ -1,7 +1,7 @@
 /*
  * „Fabrik überall“ (#2577, Schritt F1): Was ergäbe ein Bauplatz auf der Kachel `(tx, tz)` der Welt? Eine reine Funktion aus der
  * Geografie: baubar oder nicht, Vorkommen, Wasser, gesperrte Felder. Ohne React, DOM, three und ohne die aufgebaute Welt
- * (`holeSpielWelt`), damit sie später in ein eigenes Paket für den Spieleserver wandern kann; darum auch kein Import aus der App.
+ * (`holeSpielWelt`): Der Spieleserver soll dieses Paket nutzen können.
  * Gerechnet wird aus dem unveränderten Grundgelände (ohne Welt-Editor und Abbau). Die Höhen sind Kommazahlen und je Gerät nicht
  * bitgleich: Beim Anlegen eines Platzes (F2) wird das Ergebnis festgeschrieben, nicht später neu gerechnet.
  */

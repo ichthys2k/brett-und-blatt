@@ -11,9 +11,9 @@ import {
 import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain } from '@brett-und-blatt/fabrik/testing';
 import { CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, freezeGround, heapCapacity, heapRise, inRegion, regionIndex, toWares, type Cm, type FrozenGround, type HeightField, type LiveField, type MaterialId, type Region, type SiteState, type Strata } from '@brett-und-blatt/gelaende';
-import { Ort } from '../echazwerk/ort';
-import type { Bau } from '../echazwerk/protokoll';
-import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from '../echazwerk/zug';
+import { Ort } from './echazwerk/ort';
+import type { Bau } from './echazwerk/protokoll';
+import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from './echazwerk/zug';
 import { Regrowth } from './regrow';
 
 /** Gebiet eines Platzes; `owner` setzt beim Sichern der Werkort. */

@@ -7,7 +7,7 @@ import {
   BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, TorusGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { isWheel, type Hill } from './hill';
+import { isWheel, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 
 const MAX_ARMS = 4_000;
 /** Halbmesser der Räder in Metern. */

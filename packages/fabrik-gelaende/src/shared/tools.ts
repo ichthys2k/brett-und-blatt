@@ -4,7 +4,7 @@
  */
 import { BUILDING, neighbour } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, type BeltParts } from '@brett-und-blatt/fabrik/plan';
-import { GRUENDE, type Zug } from '../../echazwerk/zug';
+import { GRUENDE, type Zug } from '../echazwerk/zug';
 import type { Hill } from '../hill';
 import type { Draft, Works } from '../works';
 import { isFactoryMove, type AreaIndex, type FactoryMove, type Ref } from './moves';

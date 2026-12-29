@@ -2,9 +2,9 @@ import { BUILDING, WARE } from '@brett-und-blatt/fabrik';
 import { digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
 import { hausGeometrie } from '../src/console/echazwerk/haeuser';
-import { HANG, Hill, TAL, type Ground } from '../src/console/fabrikGelaende/hill';
+import { HANG, Hill, TAL, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { newDraft } from '../src/console/fabrikGelaende/Transport';
-import { LINE_VEHICLES, Works, exampleWorks, type Draft, type StoreRef } from '../src/console/fabrikGelaende/works';
+import { LINE_VEHICLES, Works, exampleWorks, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const ground: Ground = digPlace(holeSpielWelt());
 

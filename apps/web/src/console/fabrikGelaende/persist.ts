@@ -2,13 +2,14 @@
  * Sichern und Laden der Fabrik im Gelände (#2577, Etappe D4), ohne React und DOM: was beim Öffnen gilt und wann geschrieben
  * wird. Die Einträge baut `save.ts`, die Ablage ist die des Werkorts unter einer eigenen Kennung.
  */
+import '../../lib/growStore';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import type { LoadOutcome, SaveOutcome } from '../../lib/worksiteStore';
-import { dauer, MELDEN_AB_MS } from '../echazwerk/abwesenheit';
-import type { Ground } from './hill';
-import { restoreWorks, storeWorks } from './save';
-import { exampleWorks, type Works } from './works';
+import { dauer, MELDEN_AB_MS } from '@brett-und-blatt/fabrik-gelaende/echazwerk/abwesenheit';
+import type { Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import { exampleWorks, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Eigener Werkort dieser Probe, getrennt von den Grabständen. Steht in gespeicherten Ständen: nie ändern. */
 export const SAVE_ID = 'fabrik-probe-welt';

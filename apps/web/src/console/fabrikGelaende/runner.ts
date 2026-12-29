@@ -6,14 +6,14 @@
  * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
 import { TICKS_PER_SECOND, type Edit } from '@brett-und-blatt/fabrik';
-import type { Lauf, Puls } from '../echazwerk/protokoll';
-import type { Zug } from '../echazwerk/zug';
-import type { FactoryMove } from './shared/moves';
-import type { Hill } from './hill';
-import { billOfEdit, billsOf } from './shared/factory';
-import { charge, lacking, refund, unload, type Bill, type Purse } from './shared/cost';
-import { lineMove, moveFor } from './shared/tools';
-import type { Draft, StoreRef, Works } from './works';
+import type { Lauf, Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
+import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
+import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
+import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { billOfEdit, billsOf } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
+import { charge, lacking, refund, unload, type Bill, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import type { Draft, StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Nach einer Pause des Fensters wird höchstens so viel nachgerechnet (Sekunden). */
 const CATCH_UP = 0.25;
