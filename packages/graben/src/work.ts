@@ -4,8 +4,8 @@
  * sich immer im selben Schritt.
  */
 import {
-  CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot, regionIndex,
-  type Cm, type HeightField, type LiveField, type MaterialId, type SpeciesId, type Strata, type TerrainCommand,
+  CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot, regionIndex, validColumn,
+  type Cm, type Column, type HeightField, type LiveField, type MaterialId, type SpeciesId, type Strata, type TerrainCommand,
 } from '@brett-und-blatt/gelaende';
 import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, withCut,
   type Account, type Bag, type Credit, type Gear, type Grove, type JobRecord, type Pit, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
@@ -387,6 +387,20 @@ export class DigWork implements LiveField {
   /** Die eigenen Gruben, wie sie gerade stehen. */
   pitStates(): Pick<Pit, 'region' | 'ground' | 'columns'>[] {
     return this.pits.map(({ pit, site }) => ({ region: pit.region, ground: pit.ground, columns: site.state().columns }));
+  }
+
+  protected get sites(): readonly DigSite[] {
+    return this.pits.map(({ site }) => site);
+  }
+
+  /** Setzt Säulen einer Grube zurück. Was unbekannt ist, nicht zum Boden passt oder unter einem Bau liegt, bleibt. */
+  protected restore(region: string, columns: readonly (readonly [index: number, column: Column | null])[]): void {
+    const entry = this.pits.find(({ pit }) => pit.region.id === region);
+    if (!entry) return;
+    for (const [index, column] of columns) {
+      const ground = entry.site.groundAt(index);
+      if (ground !== null && (column === null || validColumn(column, ground)) && entry.site.restore(index, column)) this.changed(entry);
+    }
   }
 
   /** Lässt sich hier überhaupt graben, oder steht etwas darauf? */

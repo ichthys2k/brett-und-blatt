@@ -34,7 +34,12 @@ export interface SiteState {
   sliding: readonly number[];
 }
 
+/** Meldet jede geänderte Säule. `from`: Punkt, von dem es ausging, beim Rutschen der obere; `null` = unberührter Boden. */
+export type ColumnWatch = (index: number, before: Column | null, after: Column | null, from: number) => void;
+
 export class DigSite implements HeightField {
+  /** Nur zum Mitschreiben; ändert am Rechnen nichts. */
+  watch: ColumnWatch | null = null;
   private readonly width: number;
   private readonly columns = new Map<number, Column>();
   /** Oberkante je Punkt, damit das Rutschen nicht über Lagen summieren muss. */
@@ -153,6 +158,24 @@ export class DigSite implements HeightField {
     return units;
   }
 
+  /** Setzt eine Säule auf einen früheren Stand, `null` = unberührt. `false`: Dort darf sich nichts ändern. Danach rutscht es wie sonst. */
+  restore(index: number, column: Column | null): boolean {
+    const { i, j } = this.point(index);
+    if (!this.free[index] || this.holds?.(i, j)) return false;
+    this.set(i, j, column);
+    return true;
+  }
+
+  /** Die Säule, wie sie im Stand steht; `null` = unberührt. */
+  saved(index: number): Column | null {
+    return this.columns.get(index) ?? null;
+  }
+
+  /** Höhe des festgeschriebenen Bodens; `null` = kein Punkt dieses Gebiets. */
+  groundAt(index: number): Cm | null {
+    return this.ground.cm[index] ?? null;
+  }
+
   /** Ein Takt Rutschen. Gibt zurück, wie viele Punkte geprüft wurden. */
   slide(budget = SLIDE_BUDGET): number {
     const steps = Math.min(this.count, budget);
@@ -204,7 +227,7 @@ export class DigSite implements HeightField {
     const { column: rest } = layer ? takeLoose(column, amount) : takeFirm(column, bands, amount);
     this.moved += amount;
     this.set(i, j, rest);
-    this.set(target[0], target[1], addLoose(this.column(target[0], target[1]), material, amount));
+    this.set(target[0], target[1], addLoose(this.column(target[0], target[1]), material, amount), index);
   }
 
   private at(index: number): Column {
@@ -224,11 +247,13 @@ export class DigSite implements HeightField {
     return { i: this.region.tx * TILE_CELLS + (index % this.width), j: this.region.tz * TILE_CELLS + Math.floor(index / this.width) };
   }
 
-  private set(i: number, j: number, column: Column): void {
+  private set(i: number, j: number, column: Column | null, from?: number): void {
     const { region } = this;
     const index = regionIndex(this.region, i, j);
-    this.columns.set(index, column);
-    this.tops[index] = columnTop(column);
+    this.watch?.(index, this.saved(index), column, from ?? index);
+    if (column) this.columns.set(index, column);
+    else this.columns.delete(index);
+    this.tops[index] = column ? columnTop(column) : this.ground.cm[index]!;
     this.enqueue(index);
     for (const [di, dj] of NEIGHBOURS) {
       const other = index + dj * this.width + di;

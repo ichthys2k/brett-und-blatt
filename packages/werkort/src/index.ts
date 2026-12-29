@@ -7,3 +7,4 @@ export * from './gear';
 export * from './stations';
 export * from './jobs';
 export * from './wild';
+export * from './journal';
