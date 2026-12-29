@@ -47,6 +47,7 @@ export function StoryPage() {
   const state = useStory();
   const [openId, setOpenId] = useState<string | null>(null);
   const chapter = STORY_CHAPTERS.find((c) => c.id === openId);
+  const sichtbar = STORY_CHAPTERS.filter((c) => !c.testOnly || chapterStarted(c, state));
   return (
     <div className="kns-story">
       {passBook.activeIsGuest() && <KnsBanner tone="info" title={t('story.guest')} />}
@@ -54,7 +55,7 @@ export function StoryPage() {
         <StoryPlayer chapter={chapter} state={state} onBack={() => setOpenId(null)} />
       ) : (
         <>
-          {STORY_CHAPTERS.filter((c) => c.kind !== 'errand').map((c) => (
+          {sichtbar.filter((c) => c.kind !== 'errand').map((c) => (
             <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
           ))}
           <h2 className="kns-title">🧺 {t('story.errands')}</h2>
@@ -79,7 +80,7 @@ function ErrandsLater({ state }: { state: StoryFacts }) {
 }
 
 /** Kapitel mit einem Ort in Mutschelbach → Ankunfts-Kennung der Bühne. */
-const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt', glocke: 'glocke', auen: 'auen', fest: 'fest' };
+const ANKUNFT: Readonly<Record<string, string>> = { muehle: 'muehle', markttag: 'markt', glocke: 'glocke', auen: 'auen', fest: 'fest', reitstunde: 'reitstunde' };
 
 /** Aufträge heißen dort wie ihr Kapitel. */
 const ankunftVon = (chapter: StoryChapter): string | undefined => (chapter.kind === 'errand' ? chapter.id : ANKUNFT[chapter.id]);
@@ -90,7 +91,8 @@ function WorldLink({ chapter }: { chapter: StoryChapter }) {
   if (!ankunft) return null;
   const go = () => {
     ankunftMerken(ankunft);
-    navigate(paths.world(LOBBY_WORLD_ID));
+    // Das Pferd gibt es vorerst nur mit dem Testzugang.
+    navigate(`${paths.world(LOBBY_WORLD_ID)}${chapter.testOnly ? '?pferd=1' : ''}`);
   };
   return (
     <KnsButton size="l" onClick={go}>

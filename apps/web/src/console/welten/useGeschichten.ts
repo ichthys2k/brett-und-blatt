@@ -9,7 +9,7 @@ import { MUEHLE_PLAN, millPlaceInfo, millWorldState } from '../../lib/muehleWelt
 import { errandMissing } from '@brett-und-blatt/quests';
 import { ohneOrtMerken } from '../../lib/auftragOrt';
 import { FEST_ORTE, FEST_PLAN, festBild, festStand } from '../../lib/festWelt';
-import { AUFTRAG_PLAENE, auftragStand } from '../../lib/auftragWelt';
+import { AUFTRAG_PLAENE, REIT_PLAN, auftragStand } from '../../lib/auftragWelt';
 import { loadStory, reportStoryDeed, reportStoryWorldEvent, useStory } from '../../lib/questStory';
 import { useQuests } from '../../lib/questStore';
 
@@ -25,7 +25,7 @@ export interface GeschichtsFenster {
  * und Auskunft und öffnet das Fenster. Bei ausgeblendetem Quest-Buch bleiben Zeichen und Anzeige weg; die Orte selbst
  * bleiben spielbar. In der Ortsanzeige steht nur die zuletzt gespielte Geschichte.
  */
-export function useGeschichten(enabled: boolean) {
+export function useGeschichten(enabled: boolean, pferd = false) {
   const state = useStory();
   const hidden = useQuests().hidden === true;
   const [fenster, setFenster] = useState<GeschichtsFenster | null>(null);
@@ -44,6 +44,7 @@ export function useGeschichten(enabled: boolean) {
     const auen = auenWorldState(state, Date.now());
     // Gestaffelt: Wer noch nicht dran ist, steht weder in der Welt noch in der Hinweiszeile.
     const auftraege = AUFTRAG_PLAENE.filter((plan) => errandMissing(plan.chapter, state) === 0).map((plan) => ({ plan, chapter: plan.chapter, id: plan.chapter.id, ...auftragStand(plan, state, Date.now()) }));
+    const reiten = pferd ? [{ plan: REIT_PLAN, chapter: REIT_PLAN.chapter, id: REIT_PLAN.chapter.id, ...auftragStand(REIT_PLAN, state, Date.now()) }] : [];
     const fest = FEST_ORTE.map(([stelle, id]) => ({ stelle, id, ...festStand(state, stelle, Date.now()) }));
     // Nur eine Zeile: die Geschichte, an der zuletzt etwas geschah.
     const zuletzt = [
@@ -52,6 +53,7 @@ export function useGeschichten(enabled: boolean) {
       { id: 'glocke', hinweis: glocke.hinweis, chapter: GLOCKE_PLAN.chapter },
       { id: 'auen', hinweis: auen.hinweis, chapter: AUEN_PLAN.chapter },
       ...auftraege,
+      ...reiten,
       { id: 'fest', hinweis: fest[0]!.hinweis, chapter: FEST_PLAN.chapter },
     ]
       .filter((g) => g.hinweis !== undefined && !hidden)
@@ -73,7 +75,7 @@ export function useGeschichten(enabled: boolean) {
             if (step?.deed) ohneOrtMerken(`${FEST_PLAN.chapter.id}:${step.id}`);
           },
         })),
-        ...auftraege.map(({ plan, id, tat, geber, zeichen, hinweis }) => ({
+        ...[...auftraege, ...reiten].map(({ plan, id, tat, geber, zeichen, hinweis }) => ({
         id,
         tat,
         geber,
@@ -112,6 +114,6 @@ export function useGeschichten(enabled: boolean) {
         onStation: (station: FroschStation) => oeffnen(AUEN_PLAN, station),
       },
     };
-  }, [enabled, state, hidden]);
+  }, [enabled, pferd, state, hidden]);
   return { ...stories, fenster, schliessen: () => setFenster(null) };
 }

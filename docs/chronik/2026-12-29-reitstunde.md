@@ -1,0 +1,1 @@
+**29.12.2026 – Reitstunde am Gestüt (nur `?pferd=1`).** Das Gestüt liegt jetzt oberhalb von Eningen (Vorbild Gestütshof St. Johann); Stallmeisterin Luchs führt mit einer Questreihe durch Kennenlernen, Pflege, Gangarten, Springen und Pfiff (`packages/quests/src/chapters/reitstunde.ts`, `PFERD_AUFTRAEGE` in `worlds/mutschelbach/src/auftragsDaten.ts`).
