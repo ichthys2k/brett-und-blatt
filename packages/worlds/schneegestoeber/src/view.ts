@@ -63,6 +63,11 @@ export interface SquadView {
   /** Teamsumme, nur gemeinsam gegen Bots. */
   team: { hits: number; thawed: number } | null;
   others: Stranger[];
+  /**
+   * Fremde hinter einem Baum, Gegenstand oder Geländerücken: Nur das Bild zeigt sie (die Deckung verdeckt, was sie verdeckt), damit
+   * niemand verschwindet. Karte, Markierungen und Bots kennen nur `others`, also wen sie wirklich sehen.
+   */
+  veiled: Stranger[];
   items: GroundItem[];
   balls: SeenBall[];
   /** Schlitten im Umkreis und alle, auf denen eine sichtbare Figur sitzt; `riders` nennt nur sichtbare. */
@@ -83,12 +88,12 @@ export interface SquadView {
   arena?: ArenaView;
 }
 
-/** Sieht eines der Augen den Punkt? Kästen, Geländerücken und Pulverwolken versperren die Sicht; `y` ist die Höhe des Punkts. */
-function visible(s: RoundState, eyes: readonly Figure[], x: number, z: number, range: number, cover: boolean, y?: number): boolean {
+/** Sieht eines der Augen den Punkt? Kästen, Geländerücken und Pulverwolken versperren die Sicht; `y` ist die Höhe des Punkts. `'clouds'` zählt nur die Wolken. */
+function visible(s: RoundState, eyes: readonly Figure[], x: number, z: number, range: number, cover: boolean | 'clouds', y?: number): boolean {
   return eyes.some((e) => {
     if ((e.x - x) ** 2 + (e.z - z) ** 2 > range * range) return false;
     if (!cover) return true;
-    return !s.clouds.some((c) => cloudBetween(s.map, c, e.x, e.y + eyeOf(e), e.z, x, y ?? heightAt(s.map, x, z) + T.EYE_HEIGHT, z)) && sightLine(s.map, s.walls, e.x, e.z, x, z, eyeOf(e), e.y + eyeOf(e), y);
+    return !s.clouds.some((c) => cloudBetween(s.map, c, e.x, e.y + eyeOf(e), e.z, x, y ?? heightAt(s.map, x, z) + T.EYE_HEIGHT, z)) && (cover === 'clouds' || sightLine(s.map, s.walls, e.x, e.z, x, z, eyeOf(e), e.y + eyeOf(e), y));
   });
 }
 
@@ -118,6 +123,7 @@ export function viewFor(s: RoundState, squad: number): SquadView {
   const own = s.figures.filter((f) => f.squad === squad);
   const eyes = own.filter((f) => f.state !== 'ship' && (isWarm(f) || f.state === 'snowed'));
   const others: Stranger[] = [];
+  const veiled: Stranger[] = [];
   const friends: Friend[] = [];
   const helping = helpersOf(s.figures);
   for (const f of s.figures) {
@@ -127,8 +133,9 @@ export function viewFor(s: RoundState, squad: number): SquadView {
       continue;
     }
     if (f.state === 'out' || f.state === 'ship') continue;
-    if (!visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true, f.y + eyeOf(f))) continue;
-    others.push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, ...(f.duck ? { duck: true } : {}), ...(f.pose ? { pose: f.pose } : {}), busy: busyOf(f, helping) });
+    const seenNow = visible(s, eyes, f.x, f.z, T.SIGHT_RANGE, true, f.y + eyeOf(f));
+    if (!seenNow && !visible(s, eyes, f.x, f.z, T.VEIL_RANGE, 'clouds', f.y + eyeOf(f))) continue;
+    (seenNow ? others : veiled).push({ id: f.id, squad: f.squad, state: f.state, x: f.x, y: f.y, z: f.z, yaw: f.yaw, umbrella: f.shield >= 0, ...(f.duck ? { duck: true } : {}), ...(f.pose ? { pose: f.pose } : {}), busy: busyOf(f, helping) });
   }
   const items = s.items.filter((i) => {
     if (i.type === 'cap') return allied(s, s.figures[i.owner!]!.squad, squad);
@@ -140,7 +147,7 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     if (!own && !visible(s, eyes, b.x, b.z, T.SIGHT_RANGE, true, b.y)) continue;
     balls.push({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, own });
   }
-  const seen = new Set([...own.filter((f) => f.state !== 'out').map((f) => f.id), ...friends.filter((f) => f.state !== 'out').map((f) => f.id), ...others.map((o) => o.id)]);
+  const seen = new Set([...own.filter((f) => f.state !== 'out').map((f) => f.id), ...friends.filter((f) => f.state !== 'out').map((f) => f.id), ...others.map((o) => o.id), ...veiled.map((o) => o.id)]);
   const sleds = s.sleds.filter((d) => d.riders.some((id) => seen.has(id)) || visible(s, eyes, d.x, d.z, T.SLED_SIGHT, false)).map((d) => ({ ...d, riders: d.riders.map((id) => (seen.has(id) ? id : -1)) }));
   return {
     squad,
@@ -160,6 +167,7 @@ export function viewFor(s: RoundState, squad: number): SquadView {
     friends,
     team: squad < s.allies ? teamSum(s) : null,
     others,
+    veiled,
     items: items.map((i) => ({ ...i })),
     balls,
     sleds,
