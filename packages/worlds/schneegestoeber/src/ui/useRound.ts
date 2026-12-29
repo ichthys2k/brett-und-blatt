@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import {
   DEFAULT_SETUP, FRAME_HZ, FrameReader, FrameWriter, LOCAL_ID, NET_SLOTS, RoundHost, SERVER_FRAMES_PER_SECOND, ServerMeter, SlowLane, acceptWire, heirsOf, mapFor, slimLobby, withMode, type Ack, type Held, type LobbyState, type OneShot, type RosterEntry, type RoundSetup, type Wire,
 } from '../net';
+import type { MapId } from '../karten';
 import * as T from '../tuning';
 import type { SquadView } from '../view';
 import { loadMap, mapReady } from './laden';
@@ -41,6 +42,8 @@ export interface RoundInput {
   figure: string | undefined;
   /** Spielart, mit der die Aufstellung beginnt (Link auf eine Spielart). */
   firstMode?: T.ModeId | undefined;
+  /** Karte, mit der die Aufstellung beginnt (Link auf eine Karte). */
+  firstMap?: MapId | undefined;
   /** Eingaben seit dem letzten Aufruf (gehaltene und einmalige). */
   takeInput: () => { held: Held; one: OneShot | undefined };
   onFrame: (view: SquadView, me: number, round: number, ack?: Ack) => void;
@@ -99,7 +102,7 @@ export function useRound(input: RoundInput): Round {
   const [lobby, setLobbyState] = useState<LobbyState>(() => ({
     phase: 'lobby',
     round: 0,
-    setup: input.firstMode ? withMode(DEFAULT_SETUP, input.firstMode) : DEFAULT_SETUP,
+    setup: { ...(input.firstMode ? withMode(DEFAULT_SETUP, input.firstMode) : DEFAULT_SETUP), ...(input.firstMap ? { map: input.firstMap } : {}) },
     seed: newSeed(),
     roster: online ? [] : [{ id: LOCAL_ID, name: localName, ...(figure ? { figure } : {}) }],
   }));

@@ -87,6 +87,8 @@ export interface MapSpec {
   depth?: number;
   /** Kennung des Höhenfelds (`relief.ts`); ohne sie ist die Karte bis auf `hills` flach. */
   relief?: string;
+  /** Höhe zugefrorener Gewässer: Boden bis hierher wird als Eis gezeichnet. */
+  ice?: number;
   /** Wege als Linienzüge `[x, z, x, z, …]`; auf ihnen läuft man schneller. */
   paths?: readonly (readonly number[])[];
   hills?: readonly Hill[];
@@ -549,7 +551,8 @@ const NO_PATCHES: readonly Patch[] = [];
 
 /** Wie dicht steht hier Wald (0..1)? An Hängen und Rändern der Hochfläche, nicht am Fels, nicht im Talboden und in Orten. */
 export function woodAt(map: MapSpec, x: number, z: number, steep: number): number {
-  if (!map.relief || steep > 0.75) return 0;
+  // Karten mit festen Bäumen (Mutschelbach) haben keinen gewachsenen Wald.
+  if (!map.relief || map.trees || steep > 0.75) return 0;
   const hang = step01(0.16, 0.3, steep);
   const rim = hang < 1 ? step01(10, 24, dropAround(map, x, z)) : 0;
   let w = Math.max(hang, rim) * (1 - step01(0.62, 0.75, steep)) * (0.3 + 0.7 * step01(0.2, 0.5, patches(x, z)));
