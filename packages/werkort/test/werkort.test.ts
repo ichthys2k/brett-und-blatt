@@ -4,7 +4,7 @@ import { DigSite, HEIGHT_MIN, MATERIAL_VERSION, TILE_CELLS, freezeForest, freeze
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_BAG, EMPTY_GEAR, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeSaplings, changeWare, changedEntries, createWorksite, creditDug, loadWorksite,
-  openGrove, openPit, putDug, saveWorksite, setTool,
+  WORKSITE_FORMAT, openGrove, openPit, putDug, saveWorksite, setTool,
   type Pit, type SavedWorksite, type Tally, type Worksite, type Station,
 } from '../src';
 import FIRST from './fassung-1.json';
@@ -126,12 +126,23 @@ describe('Speichern und Laden', () => {
     ]) expect(broken(change)).toEqual({ ok: false, reason: 'broken' });
   });
 
+  it('merkt sich Aufträge der Leute (Fassung 5) und liest Stände ohne sie', () => {
+    const jobs = [{ id: 'first-hut', done: false, brought: [[WARE.wood, 4]] as const }, { id: 'dry-feet', done: true, brought: [] }];
+    const saved = saveWorksite({ ...example(), jobs });
+    expect(load(saved)).toEqual({ ok: true, worksite: { ...example(), jobs } });
+    // Eine frühere Fassung hatte den Eintrag nicht; dort ist er beschädigt.
+    expect(load(edited(saved, 'kopf', (h) => (h.format = 4)))).toEqual({ ok: false, reason: 'broken' });
+    expect(load(edited(saveWorksite(example()), 'kopf', (h) => (h.format = 4)))).toEqual({ ok: true, worksite: example() });
+    expect(load({ ...saved, anliegen: '[["first-hut",0,[[9999,1]]]]' })).toEqual({ ok: false, reason: 'newer' });
+    for (const bad of ['{}', '[["first-hut",2,[]]]', '[["a:b",0,[]]]', '[["a",0,[]],["a",1,[]]]', '[["a",0,[[1,0]]]]']) expect(load({ ...saved, anliegen: bad }), bad).toEqual({ ok: false, reason: 'broken' });
+  });
+
   it('liest einen echten Stand der Fassung 1 vollständig', () => {
     // Mit `saveWorksite` vom 28.12.2026 geschrieben, vor Werkzeug und Wald.
     const read = loadWorksite(FIRST, { ground: 2, strata: 1 });
     if (!read.ok) throw new Error(read.reason);
     const { pits: [pit], ...rest } = read.worksite;
-    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], stations: [], plants: [] });
+    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], stations: [], jobs: [], plants: [] });
     expect([...pit!.columns]).toEqual([[70, { firm: 1650, loose: [[2, 20]] }]]);
     expect(new Set(pit!.ground.cm)).toEqual(new Set([1700]));
   });
@@ -139,8 +150,8 @@ describe('Speichern und Laden', () => {
   it('meldet neuere Stände als neuer, nicht als kaputt', () => {
     const saved = saveWorksite(example());
     const newer = { ok: false, reason: 'newer' };
-    expect(load(edited(saved, 'kopf', (h) => (h.format = 5)))).toEqual(newer);
-    expect(load({ kopf: '{"format":5}' })).toEqual(newer);
+    expect(load(edited(saved, 'kopf', (h) => (h.format = WORKSITE_FORMAT + 1)))).toEqual(newer);
+    expect(load({ kopf: `{"format":${WORKSITE_FORMAT + 1}}` })).toEqual(newer);
     expect(load(saved, { ground: 2, strata: 2 })).toEqual(newer);
     expect(load(edited(saved, 'gebiet:grube-1:kopf', (p) => (p.stamp.material = MATERIAL_VERSION + 1)))).toEqual(newer);
     expect(load(edited(saved, 'beutel', (b) => b.wares.push([9999, 1])))).toEqual(newer);

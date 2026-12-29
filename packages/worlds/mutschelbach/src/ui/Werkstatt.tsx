@@ -5,6 +5,7 @@ import {
 import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
 import type { Bag, Gear, Station } from '@brett-und-blatt/werkort';
 import { useEffect, useState } from 'react';
+import type { Anliegen } from './useAnliegen';
 
 const WORK = { axe: 'Bäume fällen', hoe: 'Graben' } as const;
 /** So viel Holz legt ein Druck auf den Knopf ab. */
@@ -21,10 +22,13 @@ export interface WerkstattProps {
   onMake: (make: (work: DigWork) => Deed | null, stay?: boolean) => void;
   onDropWood: (wares: number) => void;
   onClose: () => void;
+  anliegen?: Anliegen | undefined;
+  /** Öffnet das Fenster eines Auftrags. */
+  onAnliegen?: ((id: string) => void) | undefined;
 }
 
 /** Fenster „Werkstatt“: der Ofen, wenn man an ihm steht, dann was man bauen kann, was dafür fehlt, und was man hat. */
-export function WerkstattFenster({ work, bag, gear, feet, yaw, onMake, onDropWood, onClose }: WerkstattProps) {
+export function WerkstattFenster({ work, bag, gear, feet, yaw, onMake, onDropWood, onClose, anliegen, onAnliegen }: WerkstattProps) {
   const wood = waresOf(bag, 'wood');
   const oven = work.near('oven', feet);
   const bench = work.near('bench', feet);
@@ -32,6 +36,11 @@ export function WerkstattFenster({ work, bag, gear, feet, yaw, onMake, onDropWoo
   return (
     <KnsDialog title="Werkstatt" onClose={onClose} actions={<KnsButton onClick={onClose}>Zurück</KnsButton>}>
       <div data-werkstatt="">
+        {anliegen?.nah && onAnliegen && (
+          <KnsSection title="Hier braucht jemand Hilfe">
+            <KnsActionRow label={anliegen.nah.site.job.title} hint={anliegen.nah.site.job.giver} action="Ansehen" variant="primary" onAction={() => onAnliegen(anliegen.nah!.site.job.id)} />
+          </KnsSection>
+        )}
         {oven && <Ofen work={work} bag={bag} oven={oven} onMake={onMake} />}
         <KnsSection title="Bauen">
           {/* Der Ofen erst nach der Werkbank: eins nach dem anderen. */}
@@ -67,6 +76,13 @@ export function WerkstattFenster({ work, bag, gear, feet, yaw, onMake, onDropWoo
             <KnsActionRow key={station.kind} label={BUILDINGS[station.kind].name} hint="Beim Wegräumen bekommst du alles zurück." action="Wegräumen" onAction={() => onMake((w) => w.clear(station))} />
           ))}
         </KnsSection>
+        {anliegen && anliegen.offen.length > 0 && onAnliegen && (
+          <KnsSection title={`Die Leute brauchen dich (${anliegen.geschafft} von ${anliegen.geschafft + anliegen.offen.length} geschafft)`}>
+            {anliegen.offen.filter(({ job }) => job.id !== anliegen.nah?.site.job.id).map(({ job }) => (
+              <KnsActionRow key={job.id} label={job.title} hint={job.giver} action="Ansehen" onAction={() => onAnliegen(job.id)} />
+            ))}
+          </KnsSection>
+        )}
       </div>
     </KnsDialog>
   );

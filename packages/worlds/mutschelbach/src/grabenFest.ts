@@ -1,5 +1,5 @@
 /*
- * Was im Grabungsgebiet fest steht (#2577): Bäume, Felsen, Erzbrocken, Werkbank und Ofen als Quader für die Physik. Sie ändern sich
+ * Was im Grabungsgebiet fest steht (#2577): Bäume, Felsen, Erzbrocken, Werkbank, Ofen und die Leute mit ihren Aufträgen als Quader für die Physik. Sie ändern sich
  * beim Spielen und kommen deshalb mit dem veränderlichen Boden (`weltAbschnitte`). Rein, ohne three und Rapier.
  */
 import { CELL_M } from '@brett-und-blatt/gelaende';
@@ -8,6 +8,7 @@ import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/characte
 import { treePlace } from './forst';
 import { treesOf } from './graben';
 import { areaOf, rockRevision, type Boulder } from './grabgebiete';
+import { jobSolids, jobsOpen } from './anliegenBau';
 
 type Cuboid = Extract<WorldStaticColliderSpec, { kind: 'cuboid' }>;
 
@@ -18,6 +19,8 @@ interface Solid {
   /** Halbe Kantenlänge und Höhe über dem Boden. */
   half: number;
   height: number;
+  /** Höhe des Bodens, wo er nicht mehr dem Grundgelände folgt. */
+  ground?: number;
 }
 
 /** So weit steckt ein Hindernis im Boden, damit es auch am Hang keine Lücke lässt. */
@@ -39,6 +42,7 @@ function* solidsOf(work: DigWork): Generator<Solid> {
   for (const r of boulders) if (work.surface(r.i, r.j) === null) yield rock('fels', r);
   for (const r of oreRocks) if (work.surface(r.i, r.j) === null) yield rock('erz', r);
   for (const s of work.stations) yield { id: `${s.kind}-${s.i},${s.j}`, ...centreOf(s), half: s.kind === 'oven' ? 0.85 : 0.65, height: s.kind === 'oven' ? 1.3 : 1.05 };
+  yield* jobSolids(work);
 }
 
 /** Hindernisse je Abschnitt der Physik; `revision` steigt, sobald sich dort etwas ändert. */
@@ -82,7 +86,7 @@ export function digSolids(work: () => DigWork | null, feet: () => Spot, height: 
         waiting.push(solid);
         continue;
       }
-      const top = height(solid.x, solid.z) + solid.height;
+      const top = (solid.ground ?? height(solid.x, solid.z)) + solid.height;
       const tall = (solid.height + ROOT_M) / 2;
       const spec: Cuboid = { kind: 'cuboid', id: `graben-${solid.id}`, position: [solid.x, top - tall, solid.z], half: [solid.half, tall, solid.half] };
       // Unverändertes bleibt dasselbe Objekt, dann tauscht die Physik es nicht.
@@ -112,6 +116,6 @@ function keyOf(work: DigWork): string {
     const { tx, tz, tw, th } = forest.region;
     for (let b = tz; b < tz + th; b += 1) for (let a = tx; a < tx + tw; a += 1) parts.push(forest.revision(a, b, work.forestNow));
   }
-  parts.push(rockRevision(work));
+  parts.push(rockRevision(work), jobsOpen(work), ...work.jobSites.map(({ job }) => work.jobRecord(job.id)?.done === true));
   return parts.join('|');
 }

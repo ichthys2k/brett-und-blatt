@@ -11,6 +11,7 @@ import { treesAround, type DigBinding } from '../../graben';
 import { areaOf, digSiteAt } from '../../grabgebiete';
 import type { Welt } from '../../welt';
 import { Boulders } from './Boulders';
+import { JobsLayer } from './JobsLayer';
 import { FallingTrees } from './FallingTrees';
 import { OreRocks, Stations } from './Stations';
 import type { Frame } from './frame/types';
@@ -167,6 +168,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
       <EffektSchicht vorrat={effects} />
       <group ref={fallingIn} />
       <Boulders work={work} welt={welt} />
+      <JobsLayer work={work} pose={pose} />
       <Suspense fallback={null}>
         <Stations work={work} effects={effects} />
         <OreRocks work={work} welt={welt} />

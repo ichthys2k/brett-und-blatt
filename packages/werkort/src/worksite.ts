@@ -6,6 +6,7 @@ import { newStamp, type Column, type ForestState, type FrozenForest, type Frozen
 import { EMPTY_BAG, type Bag } from './bag';
 import type { Credit } from './credit';
 import { EMPTY_GEAR, type Gear } from './gear';
+import type { JobRecord } from './jobs';
 import type { Station } from './stations';
 
 /** Kennungen von Gebieten und Fabriken; sie stehen in Schlüsseln und enthalten deshalb keinen Doppelpunkt. */
@@ -85,11 +86,13 @@ export interface Worksite {
   groves: readonly Grove[];
   /** Werkbank und Ofen, mit verschiedenen Feldern. */
   stations: readonly Station[];
+  /** Aufträge der Leute, an denen schon etwas gebracht oder die abgeschlossen sind; jede Kennung einmal. */
+  jobs: readonly JobRecord[];
   /** Mit verschiedenen Kennungen. */
   plants: readonly Plant[];
 }
 
-export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], stations: [], plants: [] });
+export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], stations: [], jobs: [], plants: [] });
 
 export const openGrove = (region: Region, natural: FrozenForest, now: number): Grove => {
   if (!PART_ID.test(region.id)) throw new Error(`Ungültige Kennung ${region.id}`);

@@ -4,16 +4,18 @@
  * sich immer im selben Schritt.
  */
 import {
-  CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot,
+  CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot, regionIndex,
   type Cm, type HeightField, type LiveField, type MaterialId, type SpeciesId, type Strata, type TerrainCommand,
 } from '@brett-und-blatt/gelaende';
-import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, cornersOf,
-  type Account, type Bag, type Credit, type Gear, type Grove, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
-import { WARE } from '@brett-und-blatt/fabrik';
+import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf,
+  type Account, type Bag, type Credit, type Gear, type Grove, type JobRecord, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
+import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
+import { WARE, WARES } from '@brett-und-blatt/fabrik';
 import { REACH_M, inReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
-import { canPay, give, pay, sizeOf, type Need } from './recipes';
+import { broughtTo, goodsLeft, jobPoints, type JobSite } from './jobs';
+import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
 import { BUILDINGS, OVEN_MAX, SMELT, STATION_REACH_M, STATION_SLOPE_CM, centreOf, fieldsAhead, smelted, standsOn, turnTo } from './stations';
 import type { SharedPit } from './shared';
 import { ORE_TIER, TOOL_POWER, payFor, upgradeState, type Upgrade } from './tools';
@@ -59,6 +61,8 @@ export interface WorkPlace {
   mayChange?: (i: number, j: number) => boolean;
   /** Liegt hier sichtbar etwas im Weg, wo sich zwar graben, aber nichts aufstellen lässt (Felsen)? */
   cluttered?: (i: number, j: number) => boolean;
+  /** Aufträge der Leute und ihre Plätze; sie überschneiden sich nicht. */
+  jobs?: readonly JobSite[];
   /** Uhrzeit in Millisekunden für den Wald, der auch ohne Spiel wächst. */
   clock?: () => number;
 }
@@ -86,6 +90,9 @@ export class DigWork implements LiveField {
   /** Taten aus Antworten des Servers; der nächste Schritt meldet sie, jede einmal. */
   private arrived: Deed[] = [];
   private stationsNow: readonly Station[];
+  private jobsNow: readonly JobRecord[];
+  /** Rasterpunkt → Auftrag, dessen Platz er ist. */
+  private readonly jobAt = new Map<string, string>();
   private tick: number;
   private forestTick: number;
   private nextSeq: number;
@@ -101,14 +108,16 @@ export class DigWork implements LiveField {
   /** Takt, ab dem das laufende Messfenster zählt. */
   private slideFrom = 0;
 
-  /** Unter Bauten und Wegen und unter den eigenen Stationen rutscht nichts weg und nichts darüber. */
-  private readonly holds = (i: number, j: number): boolean => standsOn(this.stationsNow, i, j) || this.place.mayChange?.(i, j) === false;
+  /** Unter Bauten und Wegen, unter den eigenen Stationen und auf fertigen Aufträgen rutscht nichts weg und nichts darüber. */
+  private readonly holds = (i: number, j: number): boolean => standsOn(this.stationsNow, i, j) || this.helpedAt(i, j) || this.place.mayChange?.(i, j) === false;
 
   constructor(private readonly worksite: Worksite, private readonly place: WorkPlace) {
     this.bagNow = worksite.bag;
     this.gearNow = worksite.gear;
     this.creditsNow = worksite.credits;
     this.stationsNow = worksite.stations;
+    this.jobsNow = worksite.jobs;
+    for (const site of place.jobs ?? []) for (const { i, j } of jobPoints(site)) this.jobAt.set(`${i},${j}`, site.job.id);
     const mayGrow = place.mayChange ?? (() => true);
     this.grove = worksite.groves[0] ?? null;
     this.forest = this.grove && new Forest(this.grove.region, this.grove.natural, mayGrow, this.grove.state);
@@ -216,6 +225,7 @@ export class DigWork implements LiveField {
   private free({ i, j }: { i: number; j: number }, corners: readonly (readonly [number, number])[]): boolean {
     if (!this.pits.some(({ pit }) => corners.every(([a, b]) => editable(pit.region, a, b)))) return false;
     if (corners.some(([a, b]) => this.place.mayChange?.(a, b) === false || this.place.cluttered?.(a, b) === true)) return false;
+    if (corners.some(([a, b]) => this.jobAt.has(`${a},${b}`))) return false;
     if (this.stationsNow.some((s) => Math.abs(s.i - i) < 2 && Math.abs(s.j - j) < 2)) return false;
     // Auch kein Setzling, der später hineinwüchse.
     const now = this.forestNow;
@@ -261,6 +271,63 @@ export class DigWork implements LiveField {
 
   private swap(from: Station, to: Station): void {
     this.stationsNow = this.stationsNow.map((s) => (s === from ? to : s));
+    this.count++;
+  }
+
+  get jobSites(): readonly JobSite[] {
+    return this.place.jobs ?? [];
+  }
+
+  jobRecord(id: string): JobRecord | undefined {
+    return this.jobsNow.find((job) => job.id === id);
+  }
+
+  /** Ist der Auftrag, auf dessen Platz dieser Punkt liegt, abgeschlossen? */
+  private helpedAt(i: number, j: number): boolean {
+    const id = this.jobAt.get(`${i},${j}`);
+    return id !== undefined && this.jobRecord(id)?.done === true;
+  }
+
+  /** Was ein Auftrag vom Gelände wissen muss. */
+  sceneOf({ job }: JobSite): Scene {
+    const now = this.forestNow;
+    return {
+      field: this,
+      ground: (i, j) => {
+        const pit = this.pits.find((p) => inRegion(p.pit.region, i, j))?.pit;
+        return pit ? pit.ground.cm[regionIndex(pit.region, i, j)]! : this.place.base.cm(i, j);
+      },
+      tree: (i, j) => this.forest?.at(i, j, now) ?? null,
+      brought: broughtTo(this.jobRecord(job.id)),
+    };
+  }
+
+  checkSite(site: JobSite): JobState {
+    return checkJob(site.job, site.at, this.sceneOf(site));
+  }
+
+  /** Gibt ab, was der Beutel von den fehlenden Waren hergibt; `null` = nichts davon dabei. */
+  bring({ job }: JobSite): Deed | null {
+    const record = this.jobRecord(job.id) ?? { id: job.id, done: false, brought: [] };
+    if (record.done) return null;
+    const given = goodsLeft(job, record).map((n) => ({ ...n, count: Math.min(n.count, waresOf(this.bagNow, n.key)) })).filter(({ count }) => count > 0);
+    if (given.length === 0) return null;
+    this.bagNow = pay(given, this.bagNow);
+    this.keep({ ...record, brought: given.reduce((sum, { key, count }) => change(sum, WARES.find((w) => w.key === key)!.id, count), record.brought) });
+    return { kind: 'brought', job: job.id, wares: given.reduce((sum, { count }) => sum + count, 0) };
+  }
+
+  /** Schließt einen Auftrag ab, an dem alles stimmt. Danach bleibt der Platz, wie er ist. */
+  finish(site: JobSite): Deed | null {
+    const { job } = site;
+    const record = this.jobRecord(job.id);
+    if (record?.done || !this.checkSite(site).done) return null;
+    this.keep({ id: job.id, brought: record?.brought ?? [], done: true });
+    return { kind: 'helped', job: job.id, title: job.title };
+  }
+
+  private keep(record: JobRecord): void {
+    this.jobsNow = [...this.jobsNow.filter(({ id }) => id !== record.id), record];
     this.count++;
   }
 
@@ -310,6 +377,7 @@ export class DigWork implements LiveField {
       credits: this.creditsNow,
       gear: this.gearNow,
       stations: this.stationsNow,
+      jobs: this.jobsNow,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
       pits: this.pits.map(({ pit, site, changes }) => ({ ...pit, ...site.state(), stamp: { ...pit.stamp, revision: pit.stamp.revision + changes } })),
     };
@@ -442,6 +510,7 @@ export class DigWork implements LiveField {
     const tree = forest?.at(i, j, now);
     if (!forest || !tree || tree.stage < 2) return;
     if (Math.hypot(i * CELL_M - feet.x, j * CELL_M - feet.z) > TREE_REACH_M) return tell({ kind: 'refused', reason: 'far' });
+    if (this.helpedAt(i, j)) return tell({ kind: 'refused', reason: 'job' });
     // Vor dem ersten Schlag: Holz, das nicht in den Beutel passt, ginge verloren.
     if (freeUnits(this.bagNow) < SPECIES[tree.species].wood * UNITS_PER_WARE) return tell({ kind: 'bagFull' });
     const { wood, felled } = forest.apply({ kind: 'chop', tick: now, seq: this.nextSeq++, region: forest.region.id, i, j, power: TOOL_POWER.axe[this.gearNow.tools.axe] });
@@ -459,9 +528,10 @@ export class DigWork implements LiveField {
 
   private plant(aim: Spot, tell: (deed: Deed) => void, deeds: Deed[]): void {
     const { forest, forestNow: now } = this;
-    const species = nextSapling(this.gearNow);
-    if (!forest || species === null) return tell({ kind: 'refused', reason: 'empty' });
     const { i, j } = nearestSlot(aim.x, aim.z);
+    const species = this.wantedSapling(i, j) ?? nextSapling(this.gearNow);
+    if (!forest || species === null) return tell({ kind: 'refused', reason: 'empty' });
+    if (this.helpedAt(i, j)) return tell({ kind: 'refused', reason: 'job' });
     for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const) if (standsOn(this.stationsNow, i + a, j + b)) return tell({ kind: 'refused', reason: 'station' });
     const refusal = forest.plantRefusal(i, j, now);
     if (refusal) return tell({ kind: 'refused', reason: refusal === 'edge' ? 'bounds' : refusal === 'taken' ? 'taken' : 'kept' });
@@ -471,6 +541,13 @@ export class DigWork implements LiveField {
     // Wer weiter hält, soll nicht hören, dass hier schon etwas wächst.
     this.told = true;
     deeds.push({ kind: 'planted', i, j, species });
+  }
+
+  /** Auf dem Platz eines Auftrags kommt die Art dran, die dort gewünscht ist, wenn man sie hat. */
+  private wantedSapling(i: number, j: number): SpeciesId | null {
+    const id = this.jobAt.get(`${i},${j}`);
+    const wish = id && this.jobSites.find(({ job }) => job.id === id)?.job.needs.find((n) => n.kind === 'trees')?.species;
+    return ([1, 2] as const).find((s) => SPECIES[s].key === wish && saplingsOf(this.gearNow, s) > 0) ?? null;
   }
 
   /** Stümpfe und Setzlinge gehen mit der Erde weg; Setzlinge kommen zurück zu den übrigen. */
@@ -507,6 +584,10 @@ export class DigWork implements LiveField {
       }
       if (standsOn(this.stationsNow, i, j)) {
         refusal = 'station';
+        continue;
+      }
+      if (this.helpedAt(i, j)) {
+        refusal = 'job';
         continue;
       }
       const top = entry.site.top(i, j);

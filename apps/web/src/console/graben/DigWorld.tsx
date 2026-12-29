@@ -109,7 +109,7 @@ function DigPlay({ at, mine, other, guest }: { at: Place; mine: string | undefin
   const field = guest?.field;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning: warning ?? note, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(again, mines), ...(mines ? { near } : { guide, other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } }) } : undefined),
+    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning: warning ?? note, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(again, mines), portrait: portraitOf, ...(mines ? { near } : { guide, other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } }) } : undefined),
     [work, ground, bag, gear, onMake, dropWood, chosen, warning, note, choose, step, onDeeds, guide, again, mines, near],
   );
   const digging = graben !== undefined;
@@ -122,6 +122,8 @@ function DigPlay({ at, mine, other, guest }: { at: Place; mine: string | undefin
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} graben={graben} covered={guest?.covered} />;
 }
+
+const portraitOf = (name: string): string | undefined => QUEST_FIGURES[name]?.portrait;
 
 async function askRestart(restart: () => void, mines: boolean): Promise<void> {
   if (await askConfirm({ title: 'Neu anfangen?', text: `Gelände, Wald, Beutel, Werkzeug und Werkstatt dieser Probe stehen dann wieder am Anfang.${mines ? ' Auch dein Eintrag an den gemeinsamen Bergen wird gelöscht; die Berge selbst bleiben, wie sie sind.' : ''}`, action: 'Neu anfangen', danger: true })) restart();

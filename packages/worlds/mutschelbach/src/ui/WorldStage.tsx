@@ -168,6 +168,8 @@ import { WASSER_Y } from '../relief';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { digSolids, mergeSolids } from '../grabenFest';
 import { GuideCard, useDigGuide } from './DigGuide';
+import { AnliegenFenster, AnliegenKarte } from './Anliegen';
+import { useAnliegen } from './useAnliegen';
 import { ABSCHNITT, blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
@@ -784,6 +786,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [amGraben, setAmGraben] = useState(false);
   const [amBaum, setAmBaum] = useState(false);
   const [werkstattOffen, setWerkstattOffen] = useState(false);
+  /** Der Auftrag, dessen Fenster offen ist. */
+  const [anliegenOffen, setAnliegenOffen] = useState<string | null>(null);
   const hud = amGraben ? digHud(amBaum, graben?.chosen === 'sapling') : MUTSCHEL_HUD;
   const grabenRef = useRef(graben);
   grabenRef.current = graben;
@@ -1747,7 +1751,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const imSpiel =
     schlitten.stand.aktiv || schlitten.ergebnis !== null || golfSpielt || golfFertig !== null || golfKarteOffen || laufStand.lauf.phase === 'running' || ergebnis !== null || turmLaeuft || seeLaeuft || gemeinsam?.status === 'spiel' || acker.partie !== null;
   useEffect(() => onMinispiel?.(imSpiel), [imSpiel, onMinispiel]);
-  const fensterOffen = werkstattOffen || sammelOffen || buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
+  const fensterOffen = werkstattOffen || anliegenOffen !== null || sammelOffen || buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
   // Ohne offenes Fenster keine Leiste mit Menü-Tasten („A Auswählen“): In der Welt springt A, und die Leiste verdeckte Knöpfe
   // wie „Am nächsten Halt absteigen“. Die Welt nennt ihre Tasten selbst.
   usePromptItems(fensterOffen || overlayOpen ? null : KEINE_HINWEISE);
@@ -1907,7 +1911,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const figurenStart = useRef(figuren);
   const zuFuss = figuren !== figurenStart.current && !flug && !faehrt && !drache.stand?.luft;
   const lager = useLager(graben?.work, zuFuss && !nebenHier ? figuren.eigen : null, erkundet, (text) => push(text, 'success'));
-  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet, lager: lager.eintraege }), [figuren, marke, ziele, erkundet, lager.eintraege]);
+  const anliegen = useAnliegen(graben, zuFuss && !nebenHier ? figuren.eigen : null, (text) => push(text, 'success', 10_000));
+  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet, lager: [...lager.eintraege, ...anliegen.eintraege] }), [figuren, marke, ziele, erkundet, lager.eintraege, anliegen.eintraege]);
 
   // --- Soziales und Schutz ---
   const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
@@ -2667,7 +2672,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             ? {
                 status: <StatusBars bars={[bagBar(graben.bag)]} />,
                 hotbar: <Hotbar slots={grabenLeiste} selected={slotOf(graben.chosen)} onSelect={graben.onChoose} label={FOREST_HOTBAR.label} items={FOREST_ITEMS} categories={hud.categories} />,
-                goal: mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
+                goal: mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : anliegen.nah ? <AnliegenKarte lage={anliegen.nah} portrait={graben.portrait} onOpen={() => setAnliegenOffen(anliegen.nah!.site.job.id)} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
                 bagButton: (
                   <div className={mats.workshop ? 'mutschelbach-mats-knopf' : undefined}>
                     <HudActionButton spec={hud} mode={modus} action={hud.actions.find((a) => a.id === 'bag')} pressed={werkstattOffen} onPress={() => setWerkstattOffen(true)} />
@@ -2771,6 +2776,20 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           <WerkstattFenster
             work={graben.work} bag={graben.bag} gear={graben.gear} feet={{ x: drache.ortRef.current[0], z: drache.ortRef.current[2] }} yaw={drache.ortRef.current[3] + Math.PI}
             onMake={baue} onDropWood={graben.onDropWood} onClose={() => setWerkstattOffen(false)}
+            anliegen={anliegen} onAnliegen={(id) => {
+              setWerkstattOffen(false);
+              setAnliegenOffen(id);
+            }}
+          />
+        )}
+        {anliegenOffen && graben && (
+          <AnliegenFenster
+            work={graben.work} id={anliegenOffen} portrait={graben.portrait} hier={anliegen.nah?.site.job.id === anliegenOffen}
+            onMake={(make) => baue(make, true)} onClose={() => setAnliegenOffen(null)}
+            onWeg={(ziel) => {
+              setAnliegenOffen(null);
+              zeigeWeg(ziel);
+            }}
           />
         )}
         {buchOffen && <CollectionBook book={stempelBuch(gesammelt)} onClose={() => setBuchOffen(false)} />}

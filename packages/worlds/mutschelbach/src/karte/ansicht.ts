@@ -52,7 +52,7 @@ export interface KartenLage {
   ziele?: readonly (readonly [number, number])[];
   /** Was schon erkundet ist; darüber hinaus zeigt die Karte nur Pergament. */
   erkundet?: Erkundung;
-  /** Rohstofflager, wo man graben kann (`lagerEintraege`); auch sie zeigt die Karte erst, wenn man dort war. */
+  /** Rohstofflager (`lagerEintraege`) und Aufträge der Leute, wo man graben kann; auch sie zeigt die Karte erst, wenn man dort war. */
   lager?: readonly KartenEintrag[];
 }
 
