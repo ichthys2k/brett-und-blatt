@@ -4,7 +4,7 @@
  * Lichter einer Szene. Weltunabhängig; die Regeln stehen in `weltbau/atmosphaere`. Sparsam für Handys: nur Punkte,
  * keine echten Lampen, und nur, was in der Nähe ist.
  */
-import { himmelBei, KlangPlan, landWetterAm, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, donnerAm, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
+import { himmelBei, KlangPlan, landWetterAm, schneeErlaubt, mitLandschaften, mitWetter, STIMMUNG_STANDARD, wetterAm, dunst, landschaftsAnteil, wetterleuchten, donnerAm, windAm, type Himmel as HimmelBild, type KlangRuf, type Landschaft, type LandWetter, type Stimmung, type Wirkung } from '@brett-und-blatt/weltbau';
 import { BODEN_WETTER, KENNEY_WIND, WETTER_AB_STUFE } from '@brett-und-blatt/kenney3d';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -267,6 +267,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     BODEN_WETTER.uWetterAn.value = grafik.stufe >= WETTER_AB_STUFE && !gl.xr.isPresenting ? 1 : 0;
     nachziehen(BODEN_WETTER.uNass, Math.max(wetter.regen, land?.regen ?? 0), 0.25, 0.03);
     nachziehen(BODEN_WETTER.uSchneeDecke, Math.max(wetter.schnee, land?.schnee ?? 0), 0.08, 0.02);
+    // In warmen Ländern bleibt auch kein Schnee von unterwegs liegen.
+    if (!stimmung) BODEN_WETTER.uSchneeDecke.value = Math.min(BODEN_WETTER.uSchneeDecke.value, Math.max(wetter.schnee, schneeErlaubt(landschaften ?? [], x, z)));
     const bewoelkt = Math.max(wetter.wolken, land?.wolken ?? 0);
     // Schatten nur bei Sonne: unter geschlossener Decke gibt es keine.
     nachziehen(BODEN_WETTER.uWolkenSchatten, wolken ? h.tag * Math.min(1, h.wolkig) * (1 - bewoelkt) : 0, 1, 1);
