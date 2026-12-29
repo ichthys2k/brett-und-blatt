@@ -3,9 +3,10 @@
  * Kästen (`schule-decor`), dazu Stromkasten, Geheimweg-Spuren, Platten, Trampolin und Wandbilder.
  */
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
-import type { FzMap, FzView } from '@brett-und-blatt/world-figurenzauber';
-import { SCHULE_DECOR } from '@brett-und-blatt/world-figurenzauber/schule-decor';
-import { Dielen, Kaesten, Platten, type Look } from '@brett-und-blatt/world-figurenzauber/karten';
+import { SCHULE_DECOR } from '../schule/decor';
+import type { FzMap } from '../map';
+import type { FzView } from '../types';
+import { Dielen, Kaesten, Platten, type Look } from './kartenTeile';
 
 const LOOKS: Record<string, Look> = {
   boden: { color: '#cbb995', muster: 'pflaster' },
@@ -52,7 +53,10 @@ const PAINT: readonly (readonly [number, number, number, number, string])[] = [
   [-9, 3, 8, 0.1, '#f4f1e6'],
 ];
 
-export function SchuleKarte({ map, view }: { map: FzMap; view: FzView }) {
+/** Was in der Open World bleibt: Ohne `kulisse` steht die Schule auf dem Gelände, also ohne Wiese und ohne Kellermöbel. */
+const OBEN = SCHULE_DECOR.filter((p) => p.pos[1] >= -0.5);
+
+export function SchuleKarte({ map, view, kulisse = true }: { map: FzMap; view: Pick<FzView, 'doors' | 'winches'> & Partial<Pick<FzView, 'dark'>>; kulisse?: boolean }) {
   const power = map.power;
   const dark = Boolean(view.dark);
   return (
@@ -117,11 +121,13 @@ export function SchuleKarte({ map, view }: { map: FzMap; view: FzView }) {
       )}
       <Platten map={map} view={view} />
       <Dielen map={map} />
-      <mesh position={[0, -4.7, 0]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[400, 400]} />
-        <meshToonMaterial color="#86b46c" />
-      </mesh>
-      <KenneyMerged placements={SCHULE_DECOR} cellSize={64} />
+      {kulisse && (
+        <mesh position={[0, -4.7, 0]} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[400, 400]} />
+          <meshToonMaterial color="#86b46c" />
+        </mesh>
+      )}
+      <KenneyMerged placements={kulisse ? SCHULE_DECOR : OBEN} cellSize={64} />
     </>
   );
 }

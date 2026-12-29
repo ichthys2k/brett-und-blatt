@@ -33,6 +33,9 @@ export const LIFT_SHAFT: Rect = [5.3, 7.5, -21.5, -19.3];
 const HATCH_ROOF_FLUR: Rect = [-18.6, -17.2, -12, -10.6];
 const HATCH_ROOF_MUSIK: Rect = [-12.6, -11.2, -20, -18.6];
 
+/** Die Luken im Boden des Erdgeschosses (in der Open World zugedeckt, dort gibt es keinen Keller). */
+export const KELLERLUKEN: readonly Rect[] = [HATCH_A, HATCH_STORE];
+
 const HOUSE: Rect = [-20, 8, -22, -2];
 const GYM: Rect = [10, 24, -22, -2];
 

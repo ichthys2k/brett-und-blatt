@@ -1,3 +1,4 @@
+import { aufKartenOrt } from '../src/kartenSperren';
 import { BRUECKEN } from '../src/brueckenOrte';
 import { KARTEN_ORTE } from '../src/kartenorte';
 import { EBEN_OBEN, FLUSSBRUECKE_HERKUNFT, brueckenHoehe, standHoehe } from '../src/bruecke';
@@ -69,6 +70,8 @@ describe('Kleinstädte', () => {
       for (let x = f.x0; x <= f.x1; x += 4) for (let z = f.z0; z <= f.z1; z += 4) expect(relief.y(x, z), `${name} ${x}/${z}`).toBeCloseTo(0, 6);
       for (const t of welt.teile) {
         const [x, , z] = t.pos;
+        // In Betzingen steht dort die Figurenzauber-Schule samt Portal (`kartenorte.ts`).
+        if (aufKartenOrt(x, z)) continue;
         expect(x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1, `${name}: ${t.model} ${x}/${z}`).toBe(false);
       }
     }
