@@ -22,6 +22,7 @@ packages:
   - packages/bahn
   - packages/farmen
   - packages/tueftelraetsel
+  - packages/anliegen
   - packages/kenney3d
   - packages/weltbau
   - packages/physik3d
