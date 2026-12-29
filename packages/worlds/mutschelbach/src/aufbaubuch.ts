@@ -60,7 +60,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'erde', name: 'Erde', hinweis: 'Grab einfach oben in die Wiese', wissen: 'Liegt ganz oben. Lose Erde rutscht, bis die Böschung flach genug ist.', farbe: '#7b5a3a', tat: gegraben(1) },
     { id: 'lehm', name: 'Lehm', hinweis: 'Grab tiefer als die Erde', wissen: 'Feucht lässt er sich formen. Gebrannt wird daraus ein Ziegel.', farbe: '#b0683f', tat: gegraben(2) },
     { id: 'kalkstein', name: 'Kalkstein', hinweis: 'Grab bei den grauen Felsbrocken', wissen: 'Aus Resten von Meerestieren entstanden: Hier war einmal Meer.', farbe: '#d3ccb6', tat: gegraben(4) },
-    { id: 'oelschiefer', name: 'Ölschiefer', hinweis: 'Sehr tief unter dem Lehm: Grab eine breite Grube', wissen: 'Dunkles Gestein in dünnen Blättern, in dem oft Versteinerungen liegen.', farbe: '#4f5257', tat: gegraben(5) },
+    { id: 'oelschiefer', name: 'Ölschiefer', hinweis: 'Am Schieferberg gleich unter dem Gras, im Tal tief unter dem Lehm', wissen: 'Dunkles Gestein in dünnen Blättern, in dem oft Versteinerungen liegen.', farbe: '#4f5257', tat: gegraben(5) },
     { id: 'bohnerz', name: 'Bohnerz', hinweis: 'Grab mit der Steinhacke bei den rostroten Brocken', wissen: 'Runde Körner wie Bohnen, in denen Eisen steckt. Auf der Alb wurde es früher gesammelt.', farbe: '#8e3f28', tat: gegraben(6) },
     { id: 'kiesel', name: 'Kleine Steine', hinweis: 'Such Steine am Boden, zum Beispiel bei den Sonnensteinen', wissen: 'Wasser und Frost brechen sie von größeren Felsen ab.', modell: /^stone_small/ },
     { id: 'brocken', name: 'Felsblock', hinweis: 'Such große runde Felsen', wissen: 'So ein Brocken wiegt schnell mehr als ein Auto.', modell: /^rock_large/ },

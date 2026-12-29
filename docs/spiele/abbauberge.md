@@ -18,7 +18,7 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 
 ## Regeln
 
-- **Berg:** ein Stück der Landschaft, kein eigener Hügel. Ein Umriss legt die Fläche fest, die Sohle die tiefste Höhe. Vom Umriss fällt die leere Grube mit 1,5 m je Meter ab, damit am Rand keine Wand stehen bleibt. Unter 60 cm Oberboden liegt bis zur Sohle ein einziges Gestein.
+- **Berg:** ein Stück der Landschaft, kein eigener Hügel. Ein Umriss legt die Fläche fest, die Sohle die tiefste Höhe. Vom Umriss fällt die leere Grube mit 1,5 m je Meter ab, damit am Rand keine Wand stehen bleibt. Unter 60 cm Oberboden liegt bis zur Sohle ein einziges Gestein; nur am Schieferberg reicht es fast bis ans Gras.
 
 | Berg | Stelle | Gestein | Waren |
 |---|---|---|---|
@@ -29,7 +29,8 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 
 - **Neue Landschaft:** Die Umrisse gelten für `NEUE_LANDSCHAFT`. In der alten gibt es den Albtrauf am Kalkberg nicht, dort ist er leer.
 - **Gruppen:** Kein Gebiet einer Gruppe darf eine Kachel eines Abbaubergs berühren (`checkRegion`, `SHARED_MINE_REGIONS`).
-- **Form und Gestein** sind bis zum Einschalten frei änderbar. Umgeformt oder verlegt (`MINE_VERSION`) oder mit neuen Höhen in einem Berggebiet (`MINE_WORLD` in `abbauberge.ts`, zählt getrennt von `HEIGHT_VERSION`) legt der Server den Berg neu und voll an; die Konten bleiben.
+- **Form und Gestein** zählen getrennt, weil an den Bergen gegraben wird. Neues Gestein (`MINE_VERSION`) lässt alles Abgebaute stehen: Gespeichert sind nur Höhen und Loses. Neu und voll legt der Server die Berge nur an, wenn sich Umriss, Sohle oder Randneigung (`MINE_SHAPE_VERSION`, Umriss auch von selbst über die Kacheln) oder die Höhen in einem Berggebiet ändern (`MINE_WORLD` in `abbauberge.ts`, zählt getrennt von `HEIGHT_VERSION`); die Konten bleiben. Das vorher mit Cornelius klären.
+- **Schieferberg:** Der Schiefer liegt gleich unter 20 cm Grasnarbe, bis 2 m Tiefe verwittert (`weathered`): 20 cm dünne Platten, 10 cm Erde im Wechsel, ohne eigenen Stoff. Darunter fester Schiefer. Im Gras schaut er in Flecken heraus (`durchschimmern.ts`). Im Tal bleibt er unter rund 4,60 m Erde und Lehm.
 - **Grabelimit:** nur das Tempo des besten Werkzeugs (`MINE_MAX_POWER`, 4 Stiche je Sekunde, 2 Sekunden Vorrat). Kein Tagesmaß.
 - **Abraum** nimmt man mit. Am Berg wird nichts geschüttet. Loses rutscht nach wie in der eigenen Grube.
 - **Nachwachsen:** Ist nur noch ein Zwanzigstel da, wächst der Berg in stündlichen Schritten binnen zwei Wochen wieder voll. Bei dieser Größe kommt das selten vor: Gruben bleiben lange sichtbar.
