@@ -42,7 +42,7 @@ describe('Holz überall', () => {
     for (const t of welt.teile) {
       if (!/^tree/.test(t.model) || t.from === 'wald') continue;
       const at = toWild(t.pos[0], t.pos[2]);
-      expect(wood.at(at.x, at.z), t.id).toBeNull();
+      expect(wood.at(at.x, at.z), t.model).toBeNull();
     }
     for (let a = 0; a < 40; a += 1) expect(wood.around(Math.cos(a) * STADT_R * 0.7, Math.sin(a) * STADT_R * 0.7, 20)).toEqual([]);
   });
@@ -53,6 +53,8 @@ describe('Holz überall', () => {
     const far = Array.from({ length: 30 }, (_, n) => wood.around(-300 + n * 20, -1300, 20)).flat();
     expect(far.length).toBeGreaterThan(0);
     expect(far.every((s) => s.part)).toBe(true);
+    // Im Regenwald steht keine Buche.
+    expect(far.some((s) => s.species === 1)).toBe(false);
   });
 
   it('fällt einen Baum, nimmt ihn aus Bild und Physik und stellt ihn nach einem Tag wieder hin', () => {

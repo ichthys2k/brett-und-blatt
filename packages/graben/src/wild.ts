@@ -7,7 +7,7 @@ export interface WildTree {
   z: number;
 }
 
-/** 0 = weder Buche noch Fichte, etwa Palme oder Schirmbaum. Setzlinge gibt es davon keine. */
+/** 0 = weder Buche noch Fichte, etwa Eiche oder Palme. Setzlinge gibt es davon keine. */
 export type WildSpecies = SpeciesId | 0;
 
 /** Wie ein ausgewachsener Baum im Wäldchen. */

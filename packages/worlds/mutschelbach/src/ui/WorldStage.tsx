@@ -801,7 +801,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [werkstattOffen, setWerkstattOffen] = useState(false);
   /** Der Auftrag, dessen Fenster offen ist. */
   const [anliegenOffen, setAnliegenOffen] = useState<string | null>(null);
-  const hud = amGraben ? digHud(amBaum, graben?.chosen === 'sapling') : MUTSCHEL_HUD;
+  const hud = amGraben ? digHud(amBaum || grabOrt === 'tree', graben?.chosen === 'sapling') : MUTSCHEL_HUD;
   const grabenRef = useRef(graben);
   grabenRef.current = graben;
   const modus = golfSpielt ? 'golf' : amGraben ? DIG_MODE.id : imWasser ? 'schwimmen' : imParcours ? 'parcours' : 'laufen';

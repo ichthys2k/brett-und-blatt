@@ -53,14 +53,21 @@ export function mayFell(x: number, z: number): boolean {
   return [landstrasseAbstand, landwegDistance, albwegDistance, burgwegDistance, seewegAbstand, hochwegDistance, ortswegAbstand, bambusWegWelt, urwaldWegWelt, wuestenWegWelt].every((d) => d(x, z) >= WAY_M);
 }
 
-const speciesOf = (model: string): WildSpecies => (/pine/.test(model) ? 2 : /palm|plateau/.test(model) ? 0 : 1);
+/** Länder, in denen keine Buchen wachsen. */
+const NO_BEECH = /^biom-(regenwald|savanne|wueste|bambusberge)-/;
+
+/** Eichen, Obstbäume, Palmen und alles in den warmen Ländern sind weder Buche noch Fichte. */
+export function wildSpecies(model: string, id = ''): WildSpecies {
+  if (/^tree$|pine/.test(model)) return 2;
+  return NO_BEECH.test(id) || /palm|plateau|oak|fat/.test(model) ? 0 : 1;
+}
 
 type Part = KenneyPlacement & { id?: string; from?: string };
 
 function fromPart(p: Part): WildStand {
   const { min, max } = placementBox(p);
   const [x, y, z] = p.pos;
-  return { key: keyOf(x, z), species: speciesOf(p.model), x, z, y, crown: y + (max[1] - y) * 0.65, r: Math.max(max[0] - min[0], max[2] - min[2]) / 2, part: p };
+  return { key: keyOf(x, z), species: wildSpecies(p.model, p.id), x, z, y, crown: y + (max[1] - y) * 0.65, r: Math.max(max[0] - min[0], max[2] - min[2]) / 2, part: p };
 }
 
 class Index {
