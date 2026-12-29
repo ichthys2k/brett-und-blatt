@@ -16,7 +16,7 @@ export const STEPS = [
   { id: 'belt', line: 'Wähle „Bahn“. Tippe den Steinbruch an, dann zweimal den Stapelplatz.' },
   { id: 'mason', line: 'Jetzt rollt der Stein! Stell einen „Steinmetz“ direkt neben den Stapelplatz.' },
   { id: 'valley', line: 'Der Steinmetz macht Quader. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.' },
-  { id: 'line', line: 'Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: So reist der Stein ins Tal.' },
+  { id: 'line', line: 'Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: Ein Esel trägt den Stein ins Tal.' },
 ] as const;
 export type StepId = (typeof STEPS)[number]['id'];
 /** Vor der Bauansicht. */
