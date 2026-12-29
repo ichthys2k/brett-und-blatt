@@ -11,7 +11,7 @@ import { flussDistance } from './geo/heimat';
 import { imStausee, seewegAbstand } from './geo/stausee';
 import { hochwegDistance } from './geo/hochalb';
 import { albSteige, felsFrei, kanteAb, kantenAbstand, steigAnteil, traufAnteil, traufKante } from './geo/trauf';
-import { suedAbstand } from './geo/suedkante';
+import { abdachung, aufFlaechenalb, suedAbstand } from './geo/suedkante';
 import { valueNoise } from './rng';
 
 /* Die Höhen der Stufe stehen in `geo/trauf.ts`. */
@@ -120,9 +120,8 @@ function albWald(raster: number): Krone[] {
       const w = (k: number) => valueNoise(k, i * 7.31, j * 5.17, 1);
       const [x, z] = [x0 + (i + w(91) - 0.5) * raster, z0 + (j + w(92) - 0.5) * raster];
       const d = kantenAbstand(x, z);
-      // Am Osthang zur Wüste hin wächst kein Buchenwald.
-      // Der Südhang zur Savanne ist trocken: nur oben an der Kante stehen Bäume, in lockeren Gruppen.
-      if (suedAbstand(x, z) < d + 1 && (d < -30 || valueNoise(100, x, z, 70) < 0.5)) continue;
+      // Nach Süden läuft die Alb ohne Hang zur Donau aus: Dort stehen Felder und Auwald (`biome/uebergang.ts`).
+      if (suedAbstand(x, z) < d + 1 || aufFlaechenalb(x, z)) continue;
       if (d < -84 || d > 34 || Math.hypot(x, z) > 1130 + 400 * Math.max(0, z / 1000)) continue;
       // Die Felswand bleibt frei, die Steigen auch.
       if ((d > -19 && d < 2 && felsFrei(x, z)) || albSteige(x, z) > 0.85) continue;
@@ -155,6 +154,8 @@ function albFelsen(): Fels[] {
       // Genau auf den Fuß der Wand schieben.
       const ab = (kantenAbstand(x, z) + 11) * (8 / lang);
       [x, z] = [x + vor[0] * ab, z + vor[1] * ab];
+      // Wo die Alb sanft ausläuft (zur Donau und im Südosten), gibt es keine Wand.
+      if (abdachung(x, z) < 0.8 || (z > 1200 && Math.hypot(x, z) > 1090)) continue;
       if (amWeg(x, z) || Math.hypot(x, z) > 1120 + 400 * Math.max(0, z / 1000)) continue;
       out.push({ x, z, breite: 9 + w(74) * 7, hoehe: 10 + w(75) * 13, dreh: Math.atan2(-vor[0], -vor[1]) + (w(76) - 0.5) * 0.5, variante: (i + j * 3) % 4, vor });
     }

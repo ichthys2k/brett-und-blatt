@@ -1,6 +1,6 @@
 import { mitAlbtrauf } from './albtrauf';
 import { BRUECKEN } from './bruecken';
-import { ACHALM, ACHALM_TOP, BERGE, echazDistance, NECKAR_BREITER, ermsDistance, flussDistance, FURTEN, neckarDistance, traufZ } from './heimat';
+import { ACHALM, ACHALM_TOP, BERGE, DONAU_BREITER, donauDistance, echazDistance, NECKAR_BREITER, ermsDistance, flussDistance, FURTEN, neckarDistance, traufZ } from './heimat';
 import { fernHoehe } from './ferne';
 import { bergHoehe, gebirgsHoehe } from './hochalb';
 import { baueBahn, bettHoehe, graber, type Bahn } from './schlittenbahn';
@@ -10,6 +10,7 @@ import { mitKueste } from './kranz';
 import { STADT_R, WELT_SEED } from '../spec';
 import { NEUE_LANDSCHAFT } from './landschaft';
 import { ALB_FUSS, albGilt, albProfil, kantenAbstand, traufAnteil, traufKante, traufProfil } from './trauf';
+import { abdachung, kuppenAnteil, trockental } from './suedkante';
 import { stauseeHoehe } from './stausee';
 
 /*
@@ -26,7 +27,7 @@ import { stauseeHoehe } from './stausee';
  * Fassung der Höhenfunktion. Jede Änderung an einer Höhe erhöht sie (`test/hoehenfassung.test.ts` passt darauf auf), weil
  * das Abbaugelände beim Erschließen Höhen festschreibt (`docs/spiele/gelaende-vertrag.md`).
  */
-export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 5 : 1;
+export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 6 : 1;
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
@@ -109,14 +110,15 @@ function mitStufe(seed: number, x: number, z: number, h: number): number {
 /** Vorland und Albhochfläche der neuen Landschaft statt der Kette im Süden (im Westen geht sie in die alte Form über). */
 function mitHochflaeche(seed: number, x: number, z: number): number {
   const w = albGilt(x, z);
-  const alt = w < 1 ? mitStufe(seed, x, z, grundHuegel(seed, x, z)) : 0;
+  // Zur Hochalb hin senkt sich auch die alte Form mit zur Donau.
+  const alt = w < 1 ? mitStufe(seed, x, z, grundHuegel(seed, x, z)) * (1 - (1 - abdachung(x, z)) * smooth(-1120, -900, x)) : 0;
   if (w <= 0) return alt;
   const d = kantenAbstand(x, z);
   let h = vorland(seed, x, z);
   if (d > -ALB_FUSS) {
     // Oben ist die Alb fast eben, mit flachen Kuppen.
     const kuppen = 9 * smooth(0.45, 0.85, valueNoise(seed + 24, x, z, 170)) + (valueNoise(seed + 23, x, z, 60) - 0.5) * 4;
-    h = h * (1 - smooth(-ALB_FUSS, -10, d)) + albProfil(x, z, d) + smooth(-5, 60, d) * kuppen;
+    h = h * (1 - smooth(-ALB_FUSS, -10, d)) + albProfil(x, z, d) + smooth(-5, 60, d) * (kuppen * kuppenAnteil(x, z) - trockental(x, z));
   }
   return alt + (h - alt) * w;
 }
@@ -171,9 +173,12 @@ function mitFluessen(seed: number, x: number, z: number): number {
     if (b.eben) continue;
     const quer = Math.abs(b.achse === 'z' ? x - b.x : z - b.z);
     if (quer >= 26) continue;
-    const d = b.fluss === 'echaz' ? echazDistance(x, z) : b.fluss === 'erms' ? ermsDistance(x, z) : neckarDistance(x, z) - NECKAR_BREITER;
+    const d = b.fluss === 'echaz' ? echazDistance(x, z) : b.fluss === 'erms' ? ermsDistance(x, z) : b.fluss === 'donau' ? donauDistance(x, z) - DONAU_BREITER : neckarDistance(x, z) - NECKAR_BREITER;
     h *= 1 - (1 - smooth(14, 26, quer)) * (1 - smooth(14, b.zufahrt, d));
   }
+  // Die Talaue der Donau ist flach und breit, das Land dahinter steigt erst allmählich.
+  const aue = donauDistance(x, z);
+  if (aue < 170) h = 1.7 + (h - 1.7) * smooth(35, 170, aue);
   return mitMuehlkanal(x, z, mitFurten(x, z, flussbett(mitAlbtrauf(x, z, ebneOrtschaften(x, z, h)), flussDistance(x, z))));
 }
 

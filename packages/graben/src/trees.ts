@@ -1,6 +1,7 @@
 /** Welchen Baum die Figur meint: den angetippten, sonst den nächsten in Blickrichtung oder an der Zielstelle. */
 import { nearestPoint } from '@brett-und-blatt/gelaende';
 import type { Spot } from './aim';
+import type { WildTree } from './wild';
 
 /** Ein fällbarer Baum, wie er gezeichnet wird. */
 export interface TreeSpot extends Spot {
@@ -12,6 +13,8 @@ export interface TreeSpot extends Spot {
   crown: number;
   /** Halbmesser der Krone. */
   r: number;
+  /** Steht draußen in der Welt statt im Wäldchen; dann sind `i` und `j` nur der nächste Rasterpunkt. */
+  wild?: WildTree;
 }
 
 /** So nah am Weg des Schlags muss der Stamm stehen (Meter). */

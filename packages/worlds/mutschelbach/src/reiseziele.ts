@@ -11,7 +11,7 @@ import { baueNebenTore, nebenweltAn, type NebenTor, type NebenweltId } from './n
 import type { Welt } from './welt';
 
 /*
- * Schnellreise ins Land rund um die Stadt (#2366): die Landschaften, der Albpass, die Savanne und die Tore der
+ * Schnellreise ins Land rund um die Stadt (#2366): die Landschaften, das Donautal, die Savanne und die Tore der
  * Nebenwelten (bis vor das Tor, nicht hinein). Nichts wird gespeichert. Jeder Platz steht auch in
  * `MUTSCHELBACH_TRAVEL_TARGETS` (packages/online), sonst nähme der Raum den Sprung nicht an (Test `reiseziele.test.ts`).
  * Reine Rechnung ohne three, React und DOM.
@@ -39,7 +39,7 @@ const FARBEN: Record<string, string> = {
   sonnensteine: '#d9822b',
   streuobstwiese: '#8fbf3f',
   achalm: '#8a6fb3',
-  albpass: '#8f968c',
+  albpass: '#3f8fb5',
   savanne: '#d9b462',
   bambusberge: '#8fbc72',
   regenwald: '#4f8f52',

@@ -187,7 +187,7 @@ describe('Grabgebiete auf den Lagern', () => {
     };
     const work = start();
     strokes(work, 16);
-    const saved = Object.fromEntries(Object.entries(saveWorksite(work.snapshot())).map(([key, text]) => [key, text.replaceAll('"strata":5', '"strata":4')]));
+    const saved = Object.fromEntries(Object.entries(saveWorksite(work.snapshot())).map(([key, text]) => [key, text.replaceAll(`"strata":${DIG_VERSIONS.strata}`, '"strata":4')]));
     expect(JSON.stringify(saved)).toContain('\\"strata\\":4');
     const read = loadWorksite(saved, DIG_VERSIONS);
     if (!read.ok) throw new Error(read.reason);
