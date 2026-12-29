@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, FARM_WARES, WARES } from '../src';
+import { CHAPTERS, FARM_WARES, SPOIL_WARES, WARES } from '../src';
 import type { WareKey } from '../src';
 import type { Goods } from '../src';
 import { TRADE } from '../src/techbaum';
@@ -41,7 +41,7 @@ describe('Testspieler', () => {
 
   it('stellt jede Ware her und verbraucht jede', () => {
     const { made, used } = played();
-    const missing = (list: Goods): string[] => WARES.filter((w) => !FARM_WARES.includes(w.key as WareKey) && !list[w.key as keyof Goods]).map((w) => w.key);
+    const missing = (list: Goods): string[] => WARES.filter((w) => !FARM_WARES.includes(w.key as WareKey) && !SPOIL_WARES.includes(w.key as WareKey) && !list[w.key as keyof Goods]).map((w) => w.key);
     expect(missing(made)).toEqual([]);
     expect(missing(used)).toEqual([]);
   });

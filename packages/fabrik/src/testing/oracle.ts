@@ -25,6 +25,8 @@ interface House {
   step: number; folded: boolean; driven: boolean; herd: number;
   /** Quelle, die nur aus Vorkommen schöpft: Nummer des Vorkommens in der Liste, -1 ohne. Sonst `null`. */
   vein: number | null;
+  /** Kippe: Nummer ihrer Halde in der Liste, -1 ohne. */
+  heap: number;
 }
 
 /** Zahl der Schritte im Rezept eines gefalteten Hauses. */
@@ -40,6 +42,12 @@ const share = (house: House, n: number, early: boolean): number => {
   const all = parts(house.recipe!);
   const until = (step: number): number => (step * n - ((step * n) % all)) / all + (early && (step * n) % all ? 1 : 0);
   return until(house.step + 1) - until(house.step);
+};
+/** So viel vom Produkt an Stelle `i` gibt der laufende Arbeitsgang: Abraum nur beim vierten. */
+const gain = (house: House, i: number): number => {
+  const [, n] = house.recipe!.outputs[i]!;
+  if (house.recipe!.spoil && i === 1) return house.step === 3 ? n : 0;
+  return share(house, n, false);
 };
 /** Platz für eine Zutat oder ein Produkt. */
 const room = (house: House, n: number): number => (house.folded ? 2 * Math.ceil(n / parts(house.recipe!)) + 2 : 2 * n);
@@ -83,9 +91,10 @@ export class Oracle {
         recipe: fold ? { id: -1, building: type, inputs: fold.inputs, outputs: fold.outputs, ticks: fold.ticks } : RECIPES[recipe] ?? null,
         step: step ?? 0, folded: Boolean(fold), driven: Boolean(fold?.driven), herd: typeof extra === 'number' ? extra : 0, goods: read(input), made: read(output),
         went: -1,
-        left, turnIn, turnOut, total, time: { worked, starved, blocked }, share: null, vein: null,
+        left, turnIn, turnOut, total, time: { worked, starved, blocked }, share: null, vein: null, heap: -1,
       };
       house.vein = this.veinOf(house);
+      house.heap = house.type.kind === 'tip' ? this.heapOf(house) : -1;
       const spot: Spot = { order: id, ins: [], outs: [], house };
       this.spots.push(spot);
       for (let y = 0; y < house.type.height; y++) for (let x = 0; x < house.type.width; x++) houseAt.set(at + y * width + x, spot);
@@ -134,7 +143,7 @@ export class Oracle {
         for (const side of lane % 2 ? [dir] : [dir, 0, 1, 2, 3]) {
           const behind = beside(Math.floor(lane / 2), (side + 2) % 4);
           const spot = houseAt.get(behind);
-          if (!spot || !joins(lane, behind) || spot.house!.type.kind === 'target' || drives(spot.house!) || source.has(lane) || (side + 2) % 4 === dir) continue;
+          if (!spot || !joins(lane, behind) || ['target', 'tip'].includes(spot.house!.type.kind) || drives(spot.house!) || source.has(lane) || (side + 2) % 4 === dir) continue;
           source.set(lane, { spot, side });
         }
         continue;
@@ -221,6 +230,22 @@ export class Oracle {
     const away = (n: number, from: number, size: number): number => Math.max(from - n, 0, n - (from + size - 1));
     return (this.image.deposits ?? []).findIndex(([, ware, , , , , cells]) => ware === recipe.outputs[0]![0] && cells.some((cell) =>
       away(cell % width, at % width, type.width) + away(Math.floor(cell / width), Math.floor(at / width), type.height) <= 1));
+  }
+
+  /** Erste Halde (Erde ohne Nachwachsen und Restader) mit einem Feld im Haus oder an einer seiner Kanten. */
+  private heapOf({ at, type }: House): number {
+    const { width } = this.spec;
+    const x0 = at % width;
+    const y0 = Math.floor(at / width);
+    const next = (cell: number): boolean => {
+      const x = (cell % width) - x0;
+      const y = Math.floor(cell / width) - y0;
+      const inX = x >= 0 && x < type.width;
+      const inY = y >= 0 && y < type.height;
+      return (inX && y >= -1 && y <= type.height) || (inY && x >= -1 && x <= type.width);
+    };
+    return (this.image.deposits ?? []).findIndex(([, ware, , , grow, , cells, rest]) =>
+      WARES[ware]!.key === 'soil' && grow === 0 && !rest && cells.some(next));
   }
 
   // ------------------------------------------------------------ Wasser und Kraft
@@ -436,13 +461,14 @@ export class Oracle {
     for (const { house } of this.spots) {
       if (!house || house.left < 0 || --house.left > 0) continue;
       house.left = -1;
-      for (const [ware, whole] of house.recipe!.outputs) {
-        const n = share(house, whole, false);
+      for (const [i, [ware]] of house.recipe!.outputs.entries()) {
+        const n = gain(house, i);
         add(house.made, ware, n);
         house.total += n;
         this.image.produced[ware]! += n;
       }
       if (house.folded && ++house.step === parts(house.recipe!)) house.step = 0;
+      if (house.recipe!.spoil) house.step = house.step === 3 ? 0 : house.step + 1;
     }
     for (let changed = true; changed; ) {
       changed = false;
@@ -459,7 +485,7 @@ export class Oracle {
   }
 
   private static space(house: House): boolean {
-    return house.recipe!.outputs.every(([w, n]) => (house.made.get(w) ?? 0) + share(house, n, false) <= room(house, n));
+    return house.recipe!.outputs.every(([w, n], i) => (house.made.get(w) ?? 0) + gain(house, i) <= room(house, n));
   }
 
   /** Hat das Haus alles, um anzufangen? */
@@ -503,7 +529,12 @@ export class Oracle {
       house.turnIn = belt.inPort + 1;
       moved = true;
       if (kind === 'yard') this.image.stock[ware]!++;
-      else if (kind === 'target') {
+      else if (kind === 'tip') {
+        const row: DepositRow = [...this.image.deposits![house.heap]!];
+        row[2]++;
+        this.image.deposits![house.heap] = row;
+        house.total++;
+      } else if (kind === 'target') {
         house.total++;
         this.image.delivered[ware]!++;
       } else add(house.goods, ware, 1);
@@ -586,6 +617,10 @@ export class Oracle {
       }
       case 'store': return sum(house.goods) < house.type.capacity! && (house.filter < 0 || house.filter === ware);
       case 'yard': return this.image.stock[ware]! < this.spec.stockLimit;
+      case 'tip': {
+        const heap = this.image.deposits?.[house.heap];
+        return WARES[ware]!.key === 'soil' && heap !== undefined && heap[2] < heap[3];
+      }
       default: return house.filter < 0 || house.filter === ware;
     }
   }
@@ -703,7 +738,7 @@ export class Oracle {
       machines: houses.map((h) => [
         h.id, h.left, h.turnIn, h.turnOut, h.total, h.time.worked, h.time.starved, h.time.blocked,
         pairs(h.goods, h.recipe?.inputs.map(([w]) => w) ?? everything), pairs(h.made, h.recipe?.outputs.map(([w]) => w) ?? []),
-        ...(h.folded || h.type.reach !== undefined ? [h.step] : []),
+        ...(h.folded || h.type.reach !== undefined || h.recipe?.spoil ? [h.step] : []),
       ] as SiteImage['machines'][number]),
     };
   }

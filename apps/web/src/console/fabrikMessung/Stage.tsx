@@ -28,7 +28,7 @@ export interface StageProps {
   onDone: (stats: FrameStats) => void;
 }
 
-const HOUSE_COLORS: Record<BuildingKind, string> = { machine: '#b4532a', router: '#d8b13a', sorter: '#8a5fb8', store: '#7a6a55', yard: '#35618f', target: '#2f8a57', wheel: '#6b4424', shaft: '#8a6a40', drive: '#6b4424', rod: '#8a6a40', channel: '#4b8fb8', pond: '#4b8fb8' };
+const HOUSE_COLORS: Record<BuildingKind, string> = { machine: '#b4532a', router: '#d8b13a', sorter: '#8a5fb8', store: '#7a6a55', yard: '#35618f', target: '#2f8a57', wheel: '#6b4424', shaft: '#8a6a40', drive: '#6b4424', rod: '#8a6a40', channel: '#4b8fb8', pond: '#4b8fb8', tip: '#8a6446' };
 const WARE_COLORS = ['#e8c34a', '#4aa3e8', '#8a5a2b', '#c07850', '#d8d0c0', '#f2f2f2', '#dfe8ee', '#b83a4b'].map((c) => new Color(c));
 
 /** Flaches Bahnstück mit Pfeil nach Osten. */

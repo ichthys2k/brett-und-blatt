@@ -124,6 +124,7 @@ function planWhole(site: PlanGround, rules: PlanRules, path: readonly number[]):
   const startLane = site.lanes[start * 2]!;
   if (site.blocked[start]) return fail(0, 'Hier kann nichts gebaut werden.');
   if (startBuilding?.type.kind === 'target') return fail(0, 'Ein Ziel gibt nichts ab. Fang bei einer Quelle oder Werkstatt an.');
+  if (startBuilding?.type.kind === 'tip') return fail(0, 'Eine Kippe gibt nichts ab. Fang bei einer Quelle an.');
   if (startBuilding && isDrive(startBuilding.type.kind)) return fail(0, noBelt(startBuilding.type.kind));
   if (site.lanes[start * 2 + 1]) return fail(0, 'Auf einer Brücke kann keine Bahn anfangen.');
   if (startLane && !isLooseEnd(site, start * 2)) {
