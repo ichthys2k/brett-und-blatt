@@ -30,6 +30,8 @@ const RICHTUNGEN = ['up', 'down', 'left', 'right'] as const;
 const istRichtung = (i: InputIntent): i is (typeof RICHTUNGEN)[number] => (RICHTUNGEN as readonly string[]).includes(i);
 
 const wurzel = (): HTMLElement | null => document.querySelector<HTMLElement>('.ezw');
+/** Liegt ein Fenster darüber? Die Baufläche selbst zählt nicht: In der offenen Welt ist sie eines, damit die Welt ruht. */
+const verdeckt = (): boolean => topModal()?.classList.contains('ezw') === false;
 const knopf = (): HTMLElement | null => {
   const el = document.activeElement;
   return el instanceof HTMLElement && wurzel()?.contains(el) && el.matches('button') ? el : null;
@@ -51,7 +53,7 @@ function wandere(von: HTMLElement, richtung: (typeof RICHTUNGEN)[number]): void 
 export function useTasten(tue: (h: Handlung) => void): void {
   useEffect(() => {
     const taste = (e: KeyboardEvent): void => {
-      if (topModal() || e.altKey) return;
+      if (verdeckt() || e.altKey) return;
       const t = TASTEN.find((x) => x.taste.toLowerCase() === e.key.toLowerCase() && Boolean(x.strg) === (e.ctrlKey || e.metaKey));
       if (!t) return;
       e.preventDefault();
@@ -104,7 +106,7 @@ export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: Re
   };
 
   useInputIntent((intent, quelle) => {
-    if (topModal() || intent === 'menu' || intent === 'toggleCursor') return false;
+    if (verdeckt() || intent === 'menu' || intent === 'toggleCursor') return false;
     const taste = quelle === 'keyboard';
     if (taste && !istRichtung(intent) && intent !== 'confirm' && intent !== 'cancel') return false;
     const h = ABSICHTEN[intent];

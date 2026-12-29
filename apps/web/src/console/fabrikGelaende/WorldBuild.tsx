@@ -1,0 +1,36 @@
+/*
+ * Baumodus in der offenen Welt (#2577, D4): dieselben Werkzeuge wie in der Probe, über der Stadt. Die Figur ruht; die Fläche gilt
+ * als Fenster (`aria-modal`), damit Controller und Tasten ihr gehören. Zurück geht es mit „Fertig“ oder Start.
+ */
+import { useInputIntent, usePromptItems } from '@brett-und-blatt/ui';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { BuildSlot } from './buildSlot';
+import { PROMPTS, useHillBuild } from './HillBuild';
+import type { HillGrip } from './HillStage';
+import type { Loaded } from './useFactorySave';
+
+export function WorldBuild({ runner, note, slot, onDone }: { runner: Loaded['runner']; note: string; slot: BuildSlot; onDone: () => void }) {
+  const griff = useRef<HillGrip | null>(null);
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null);
+  const { stage, signs, tools } = useHillBuild(runner, note, griff);
+  usePromptItems(PROMPTS);
+  // Der Fokus liegt auf dem Feld, nicht auf „Fertig“: Sonst verlässt das erste A den Baumodus (`ModalFocus`).
+  useLayoutEffect(() => surface?.focus({ preventScroll: true }), [surface]);
+  useInputIntent((intent) => {
+    if (intent !== 'menu') return false;
+    onDone();
+    return true;
+  }, 25);
+  useLayoutEffect(() => slot.set(surface && { stage, surface }));
+  useEffect(() => () => slot.set(null), [slot]);
+  return (
+    <div className="ezw hill-bau" role="dialog" aria-modal="true" aria-label="Fabrik bauen">
+      <div ref={setSurface} className="hill-flaeche" data-testid="hill-flaeche" tabIndex={-1} />
+      <div className="ezw-oben">
+        <button type="button" className="ezw-knopf" data-haupt="" onClick={onDone}>✓ Fertig</button>
+        {signs}
+      </div>
+      {tools}
+    </div>
+  );
+}

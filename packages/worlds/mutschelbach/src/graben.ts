@@ -1,5 +1,5 @@
 import type { Region, Tree, WorldVersions } from '@brett-und-blatt/gelaende';
-import { CELL_M, SLOT_CELLS, freezeForest, freezeGround, nearestSlot, regionIndex } from '@brett-und-blatt/gelaende';
+import { CELL_M, SLOT_CELLS, freezeForest, freezeGround, nearestSlot, regionIndex, type LiveField } from '@brett-und-blatt/gelaende';
 import { DIG_ACTIONS, DIG_BAG, DIG_MODE, FOREST_CATEGORIES, FOREST_HOTBAR, FOREST_ITEMS, TOOLS_ACTION, centreOf, type Choice, type Deed, type DigWork, type Spot, type TreeSpot, type WorkPlace } from '@brett-und-blatt/graben';
 import { DEFAULT_LAYOUTS, type HudLayout, type HudPlacement, type HudSpec } from '@brett-und-blatt/hud/light';
 import { createWorksite, openGrove, openPit, type Bag, type Gear, type Station, type Worksite } from '@brett-und-blatt/werkort';
@@ -117,6 +117,8 @@ export function treesOf({ forest, forestNow }: DigWork): Tree[] {
 /** Was die Web-App hereinreicht: Grube und Wald, Beutel, Werkzeug und was man ausschüttet oder pflanzt. */
 export interface DigBinding {
   work: DigWork;
+  /** Höhen für Bild und Physik, wenn neben der Grube noch etwas den Boden formt (Fabrik). Ohne Angabe die von `work`. */
+  ground?: LiveField | undefined;
   bag: Bag;
   gear: Gear;
   chosen: Choice;

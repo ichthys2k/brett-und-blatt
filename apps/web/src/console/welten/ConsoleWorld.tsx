@@ -100,6 +100,8 @@ export interface ConsoleWorldProps {
   werk?: NonNullable<WorldUiComponentProps['werk']> | undefined;
   /** Graben am Probegebiet der Stadt (#2577, D1). */
   graben?: WorldUiComponentProps['graben'];
+  /** Über der Stadt liegt eine eigene Fläche der Web-App (Baumodus der Fabrik): Figur und HUD ruhen. */
+  covered?: boolean | undefined;
 }
 
 /** Nur eigener Lernstoff (Sammlung, importierte Pakete); ohne ihn fragen die Welten nach der Klassenstufe. */
@@ -123,7 +125,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk, graben }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk, graben, covered = false }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}), ...(karte ? { karte } : {}) }), [forceFallback, mode, karte]);
   useHudSounds();
@@ -815,7 +817,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null } : {})}
           {...(stadt && typeof window !== 'undefined' && window.matchMedia?.(ladeEinladung() ? '(pointer: fine) and (min-width: 1024px), (pointer: coarse) and (min-width: 744px) and (min-height: 600px)' : '(pointer: fine) and (min-width: 1024px)').matches ? { onEditCity: (x: number, z: number) => navigate(`${paths.mutschelbachBau}?x=${Math.round(x)}&z=${Math.round(z)}`) } : {})}
           {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
-          {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, auftraege: geschichten.auftraege, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open } : {})}
+          {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, auftraege: geschichten.auftraege, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open || covered } : {})}
           {...(stadt ? { feld } : {})}
           {...(stadt && werk ? { werk } : {})}
           {...(stadt && graben ? { graben } : {})}

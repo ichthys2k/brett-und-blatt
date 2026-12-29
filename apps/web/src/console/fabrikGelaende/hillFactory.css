@@ -54,3 +54,10 @@
   max-width: 92vw;
   text-align: center;
 }
+
+/*
+ * Baumodus in der offenen Welt: durchsichtig über der Stadt. Ihre Anzeigen und Knöpfe ruhen derweil unsichtbar.
+ */
+.ezw.hill-bau { background: none; }
+.hill-flaeche { position: absolute; inset: 0; touch-action: none; outline: none; }
+:root:has(.hill-bau) :is(.hud-root, .w3d-touch-layer, .w3d-touch-swipe) { visibility: hidden; }

@@ -44,6 +44,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
   stepRef: RefObject<DigStep | null>;
 }) {
   const { work, chosen } = binding;
+  const ground = binding.ground ?? work;
   const canvas = useThree((s) => s.gl.domElement);
   const camera = useThree((s) => s.camera);
   const pointer = useMemo(() => new DigPointer(), []);
@@ -59,13 +60,13 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
   const atTree = useRef(false);
 
   useEffect(() => {
-    terrainSource.set(work);
     forestSource.set(work.forest, () => work.forestNow);
-    return () => {
-      terrainSource.set(null);
-      forestSource.set(null);
-    };
+    return () => forestSource.set(null);
   }, [work]);
+  useEffect(() => {
+    terrainSource.set(ground);
+    return () => terrainSource.set(null);
+  }, [ground]);
   useEffect(() => {
     const trees = new FallingTrees(fallingIn.current!, welt.relief.y, (at) => effects.staub(at, { staerke: 3, groesse: 0.35 }));
     falling.current = trees;
