@@ -40,11 +40,11 @@ const GROUND_M = 4;
 const LIMESTONE = 4;
 
 /** Anteil Kalk und Lehm je Eckpunkt: was beim Graben und Ebnen freigelegt ist. Alles andere ist Gras. */
-export function groundWeights(positions: ArrayLike<number>, surface: (i: number, j: number) => { material: number } | null): Float32Array {
+export function groundWeights(positions: ArrayLike<number>, surface: (i: number, j: number) => { material: number; grown?: number } | null): Float32Array {
   const weights = new Float32Array((positions.length / 3) * 2);
   for (let p = 0; p * 3 < positions.length; p++) {
     const top = surface(Math.round(positions[p * 3]! / CELL_M), Math.round(positions[p * 3 + 2]! / CELL_M));
-    if (top) weights[p * 2 + (top.material === LIMESTONE ? 0 : 1)] = 1;
+    if (top) weights[p * 2 + (top.material === LIMESTONE ? 0 : 1)] = 1 - (top.grown ?? 0);
   }
   return weights;
 }

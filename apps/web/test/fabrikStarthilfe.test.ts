@@ -43,7 +43,7 @@ function play(runner: Runner, dx: number, deliver: () => void = () => undefined)
     expect(runner.message).toBeNull();
   };
   const expectStep = (id: string | undefined) => expect(currentStep(state)?.id).toBe(id);
-  expectStep('quarry');
+  expectStep('wood');
   house(0, BUILDING.quarry, 46 + dx, 40);
   expectStep('store');
   house(0, BUILDING['stack-yard'], 50 + dx, 64);
@@ -92,6 +92,8 @@ describe('Starthilfe der Fabrik', () => {
     const deliver = () => {
       for (const { who, c } of line.splice(0)) for (const d of [anna!, ben!]) d.site.act(who, c);
     };
+    // Um Material geht es hier nicht: Beide Baulager sind voll.
+    for (const d of [anna!, ben!]) for (const { site } of d.runner.works.hills) site.stock.fill(500);
     const heard = vi.fn();
     ben!.runner.onOwn = heard;
     play(anna!.runner, 0, deliver);
@@ -105,7 +107,8 @@ describe('Starthilfe der Fabrik', () => {
     const box = new Map<string, string>();
     vi.stubGlobal('localStorage', { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v) });
     saveGuide('a', { done: ['quarry'], hidden: true });
-    expect(loadGuide('a')).toEqual({ done: ['quarry'], hidden: true });
+    // Wer vor den Baukosten schon einen Steinbruch hatte, überspringt den Holz-Satz.
+    expect(loadGuide('a')).toEqual({ done: ['wood', 'quarry'], hidden: true });
     expect(loadGuide('b')).toEqual({ done: [], hidden: false });
     box.set('brett-und-blatt:starthilfe-fabrik:c', '{kaputt');
     expect(loadGuide('c')).toEqual({ done: [], hidden: false });

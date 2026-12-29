@@ -34,6 +34,7 @@ export { MUTSCHEL_HUD } from './hud';
 export { DEPOSITS, SLOPE, areaOf, digSiteAt, type DigArea } from './grabgebiete';
 export { DIG_VERSIONS, digPlace, freshDigSite, withArea, MINE_STARTS, type DigBinding } from './graben';
 export { TerrainSource, terrainSource, withTerrain } from './abbau';
+export { FremdBauten, fremdBauten, type Grundflaeche } from './fremdbauten';
 export type { LiveSolids } from './grabenFest';
 export { VORKOMMEN, bodenschatzAn, vorkommenRadius, type Bodenschatz, type Vorkommen } from './vorkommen';
 export * from './landschaften';

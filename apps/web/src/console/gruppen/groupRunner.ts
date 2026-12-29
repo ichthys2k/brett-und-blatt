@@ -4,6 +4,7 @@
  * „Zurück“ und „Vor“ gelten nur für die eigenen Umbauten. Rein, ohne React und three.
  */
 import { quarryRecipe } from '../fabrikGelaende/hill';
+import type { Purse } from '../fabrikGelaende/shared/cost';
 import { Runner } from '../fabrikGelaende/runner';
 import type { AreaIndex, FactoryMove, UndoMove } from '../fabrikGelaende/shared/moves';
 import { lineMove, moveFor } from '../fabrikGelaende/shared/tools';
@@ -31,8 +32,10 @@ export interface OwnMoves {
 export const noMoves = (): OwnMoves => ({ undo: [], redo: [], sent: [] });
 
 export class GroupRunner extends Runner {
-  constructor(private readonly site: Pick<GroupSite, 'factory' | 'build'>, private readonly own: OwnMoves) {
+  /** `purse`: der eigene Beutel, nur zum Anzeigen; abgebucht wird in der Reihe. */
+  constructor(private readonly site: Pick<GroupSite, 'factory' | 'build'>, private readonly own: OwnMoves, purse: Purse | null = null) {
     super(site.factory!.works);
+    this.purse = purse;
   }
 
   /** Die Reihe rechnet; hier läuft nur die Uhr fürs Bild mit. */
@@ -109,6 +112,10 @@ export class GroupRunner extends Runner {
 
   override setSoil({ area, id }: StoreRef, soil: boolean): boolean {
     return this.send({ k: 'set', area: area as AreaIndex, id, recipe: quarryRecipe(soil) }, 'other');
+  }
+
+  override unload(area: number, done?: () => void): boolean {
+    return this.send({ k: 'unload', area: area as AreaIndex }, 'other', done);
   }
 
   override sort({ area, id }: StoreRef, ware: number): boolean {

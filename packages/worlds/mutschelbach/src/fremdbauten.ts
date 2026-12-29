@@ -1,0 +1,34 @@
+/*
+ * Gebautes, das nicht zur Welt selbst gehört, zurzeit die Fabrik (#2577): Wer es zeichnet, meldet hier die Grundflächen
+ * (je Gebäude und Bandfeld, nicht das ganze Baugebiet). Aufträge und die Orte der Geschichten weichen ihnen aus
+ * („überall bauen“). Rein, ohne three und DOM. Gilt nur für dieses Gerät, gespeichert wird nichts.
+ */
+export interface Grundflaeche {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
+
+export class FremdBauten {
+  private boxen: readonly Grundflaeche[] = [];
+  private readonly hoerer = new Set<() => void>();
+
+  readonly get = (): readonly Grundflaeche[] => this.boxen;
+
+  readonly subscribe = (hoerer: () => void): (() => void) => {
+    this.hoerer.add(hoerer);
+    return () => this.hoerer.delete(hoerer);
+  };
+
+  /** Gleiche Flächen lösen nichts aus: Die Fabrik meldet nach jedem Bauschritt. */
+  set(boxen: readonly Grundflaeche[]): void {
+    const gleich = boxen.length === this.boxen.length && boxen.every((b, i) => { const a = this.boxen[i]!; return a.x0 === b.x0 && a.z0 === b.z0 && a.x1 === b.x1 && a.z1 === b.z1; });
+    if (gleich) return;
+    this.boxen = boxen.map((b) => ({ ...b }));
+    for (const h of this.hoerer) h();
+  }
+}
+
+/** Die Flächen der gespielten Welt. */
+export const fremdBauten = new FremdBauten();

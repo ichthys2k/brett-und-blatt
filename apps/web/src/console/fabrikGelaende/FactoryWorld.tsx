@@ -3,12 +3,14 @@
  * „Bauen“ in den Baumodus von oben (`useFactoryShell.tsx`); gespeichert wird wie in der Probe `#/fabrik-gelaende`. Mit `graben=1`
  * läuft daneben das Graben, beide teilen sich den Boden. Ohne den Link ändert sich in der Stadt nichts.
  */
-import { lazy, Suspense, useMemo } from 'react';
+import type { DigWork } from '@brett-und-blatt/graben';
+import { lazy, Suspense, useLayoutEffect, useMemo, useState } from 'react';
 import { useRail } from '../bahn/useRail';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
 import { useFactorySave } from './useFactorySave';
+import { NO_PURSE } from './shared/cost';
 import { CLEARED, FACTORY_SPOT, useFactoryShell } from './useFactoryShell';
 
 const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default: m.DigWorld })));
@@ -16,6 +18,12 @@ const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default:
 /** `rail`: eigene Bahn (`bahn=1`, nur ohne Graben). `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
 export function FactoryWorld({ dig = false, mine, home = false, rail = false }: { dig?: boolean; mine?: string | undefined; home?: boolean; rail?: boolean }) {
   const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined);
+  const [work, setWork] = useState<DigWork | null>(null);
+  // Mit dem Graben daneben kostet Bauen Material; ohne Beutel (`?fabrik=1` allein) bleibt es frei.
+  const runner = loaded?.runner;
+  useLayoutEffect(() => {
+    if (runner) runner.purse = !dig ? null : work ? { count: (key) => work.goods(key), take: (key, n) => work.takeGoods(key, n) } : NO_PURSE;
+  }, [runner, dig, work]);
   const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, note, home ? homeId() : 'solo');
   const railway = useRail(rail && !dig ? loaded : null, home ? homeId() : 'solo', near && !building);
   const werk = useMemo(
@@ -26,7 +34,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context }} />
+          <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}

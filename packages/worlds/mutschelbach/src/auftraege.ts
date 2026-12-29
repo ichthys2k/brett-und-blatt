@@ -4,7 +4,7 @@
  * was auf dem Karren liegt (`Lage`), lebt nur, solange man in der Welt ist. Stellen weichen Gebautem; ist rundum alles
  * verbaut, fehlt der Auftrag in der Welt (das Quest-Buch bietet dann einen Weg ohne die Welt).
  */
-import type { AuftragsDaten, AuftragsMechanik, Fuhre, Ortspunkt } from './auftragsDaten';
+import { nach, type AuftragsDaten, type AuftragsMechanik, type Fuhre, type Ortspunkt } from './auftragsDaten';
 import { handgriffAktiv, handgriffBau, handgriffPlaetze, handgriffTafel, handgriffTeile, handgriffTun, istHandgriff, handgriffHinweis } from './handgriffe';
 import { belegt } from './auen';
 import { standHoehe } from './bruecke';
@@ -80,7 +80,39 @@ function plaetze(daten: AuftragsDaten): Ortspunkt[] {
   }
 }
 
+/** So weit (Meter) zieht ein ganzer Auftrag höchstens um, wenn an seinem Platz etwas gebaut wurde. */
+const UMZUEGE = [12, 18, 24, 30, 40, 50, 60, 75, 90];
+
+/** Steht Gebautes (`welt.fremd`) auf dem Platz, den der Auftrag braucht? */
+function ueberbaut(welt: Welt, daten: AuftragsDaten): boolean {
+  if (!welt.fremd?.length) return false;
+  const punkte = [daten.geber.platz, ...plaetze(daten)];
+  const xs = punkte.map((p) => p[0]);
+  const zs = punkte.map((p) => p[1]);
+  const [x0, x1, z0, z1] = [Math.min(...xs) - 1.5, Math.max(...xs) + 1.5, Math.min(...zs) - 1.5, Math.max(...zs) + 1.5];
+  return welt.fremd.some((f) => f.x1 > x0 && f.x0 < x1 && f.z1 > z0 && f.z0 < z1);
+}
+
+/**
+ * Der Ort eines Auftrags. Steht dort eine Fabrik, zieht der ganze Auftrag auf den nächsten freien Platz (`bau.daten` sagt,
+ * wohin). Passt er nirgends am Stück, weichen die Stellen einzeln aus; geht auch das nicht, fehlt er in der Welt, der Fortschritt bleibt und das Quest-Buch bietet den Weg ohne Welt.
+ */
 export function auftragsBau(welt: Welt, daten: AuftragsDaten): AuftragsBau | null {
+  if (!ueberbaut(welt, daten)) return bauAm(welt, daten);
+  const [x, z] = daten.geber.platz;
+  for (const weit of UMZUEGE) {
+    for (let i = 0; i < 8; i += 1) {
+      const neu = nach(Math.round(x + Math.cos((i * Math.PI) / 4) * weit), Math.round(z + Math.sin((i * Math.PI) / 4) * weit), daten);
+      if (ueberbaut(welt, neu)) continue;
+      const bau = bauAm(welt, neu);
+      if (bau) return bau;
+    }
+  }
+  // Weit Auseinanderliegendes (Messstrecken, Tafeln) findet keinen neuen Platz am Stück: Dann weicht jede Stelle für sich aus.
+  return bauAm(welt, daten);
+}
+
+function bauAm(welt: Welt, daten: AuftragsDaten): AuftragsBau | null {
   const { relief } = welt;
   // Was Spielende gebaut oder gesetzt haben, dazu Stände und Zierde der Stadt; feste Körper prüft die Kollision der Welt.
   const punkte = [daten.geber.platz, ...plaetze(daten)];

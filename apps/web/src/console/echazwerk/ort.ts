@@ -350,6 +350,11 @@ export class Ort {
     return this.zurueck.at(-1)?.edit ?? null;
   }
 
+  /** Was „Vor“ täte. */
+  get kommend(): Edit | null {
+    return this.vor.at(-1)?.edit ?? null;
+  }
+
   nimmZurueck(): string | null {
     return this.wende(this.zurueck, this.vor, 'Es gibt nichts zurückzunehmen.');
   }

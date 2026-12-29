@@ -50,6 +50,8 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   spot: { x: number; z: number; yaw: number };
   near: boolean;
   context: () => boolean;
+  /** Der eigene Beutel, aus dem die Fabrik bezahlt wird; `null`, wenn er weg ist. */
+  onWork?: (work: DigWork | null) => void;
 }
 
 /** `home`: am festen Stand dieses Passes statt an einer Probe. `mine`: Kennung des Bergs, an dem es damit losgeht, zusammen mit anderen. */
@@ -122,6 +124,11 @@ function DigPlay({ at, mine, room, other, guest }: { at: Place; mine: string | u
     const spots = MINE_STARTS[mine]!;
     return spots[(room?.count ?? Math.floor(Math.random() * spots.length)) % spots.length]!;
   });
+  const onWork = guest?.onWork;
+  useEffect(() => {
+    onWork?.(work);
+    return () => onWork?.(null);
+  }, [onWork, work]);
   const factory = guest?.field != null;
   const onRestart = useCallback(() => void askRestart(again, at, factory), [again, at, factory]);
   return <DigView digging={digging} warning={warning ?? note} start={start} code={room?.code} near={home ? near : undefined} alone={!together} other={way ?? other} onRestart={onRestart} guest={guest} />;

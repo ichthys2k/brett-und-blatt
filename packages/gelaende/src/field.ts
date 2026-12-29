@@ -8,8 +8,11 @@ import type { MaterialId } from './material';
 export interface HeightField {
   /** Oberkante am Punkt, samt lockerem Material. */
   cm(i: number, j: number): Cm;
-  /** Oberster Stoff am Punkt, `null` = unberührtes Grundgelände außerhalb jedes Gebiets. */
-  surface(i: number, j: number): { material: MaterialId; loose: boolean } | null;
+  /**
+   * Oberster Stoff am Punkt, `null` = unberührtes Grundgelände außerhalb jedes Gebiets. `grown` (0 bis 1, nur fürs Aussehen):
+   * Wie weit der Punkt wieder zugewachsen ist; ab 1 sieht man ihm nichts mehr an.
+   */
+  surface(i: number, j: number): { material: MaterialId; loose: boolean; grown?: number } | null;
   /** Steigt, sobald sich in der Kachel etwas ändert; nur dann bauen Netz und Physik sie neu. */
   revision(tx: number, tz: number): number;
 }
