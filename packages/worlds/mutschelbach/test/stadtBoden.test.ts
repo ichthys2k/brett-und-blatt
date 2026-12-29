@@ -1,8 +1,9 @@
 /* Der gemeinsame Boden einer Stadt, wie ihn der Spieleserver lädt. */
-import { Journal, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
+import { Journal, loadWorksite, plotOf, saveWorksite } from '@brett-und-blatt/werkort';
 import type * as Declared from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { describe, expect, it } from 'vitest';
 import { DIG_VERSIONS } from '../src/graben';
+import { LANDSCHAFTSZIELE } from '../src/reiseziele';
 import * as boden from '../src/stadtBoden';
 
 describe('Boden der gemeinsamen Stadt', () => {
@@ -17,5 +18,15 @@ describe('Boden der gemeinsamen Stadt', () => {
     expect(loadWorksite(saved, DIG_VERSIONS).ok).toBe(true);
     const ground = (from: Record<string, string>) => Object.entries(from).filter(([key]) => key.startsWith('gebiet:'));
     expect(ground(saved)).toEqual(ground(entries));
+  });
+
+  it('nennt zu jedem Feld einen Ort in der Nähe', () => {
+    const { placeName }: typeof Declared = boden;
+    expect(placeName('0,0')).toBe('Mutschelbach');
+    for (const { name, plaetze } of LANDSCHAFTSZIELE) {
+      const [x, z] = plaetze[0]!;
+      const near = LANDSCHAFTSZIELE.filter((o) => o.plaetze.some((p) => Math.hypot(p[0] - x, p[1] - z) < 60)).map((o) => o.name);
+      expect([...near, 'Mutschelbach'], name).toContain(placeName(plotOf(x * 100, z * 100)));
+    }
   });
 });
