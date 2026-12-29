@@ -37,6 +37,8 @@
       { "name": "WORK_GROUPS", "class_name": "WorkGroup" },
       // Gemeinsame Abbauberge (#2577): nur mit Schalter `abbauberge` (FREIGABEN), sonst bleibt er leer.
       { "name": "SHARED_MINES", "class_name": "MineSite" },
+      // Gemeinsamer Stand je Stadt (#2577): nur mit Schalter `stadtwelt` (FREIGABEN), sonst bleibt er leer.
+      { "name": "CITY_WORKS", "class_name": "CityWork" },
       // Freigegebene Welt-Plätze (#1850): nur mit Schalter `welten-teilen` (FREIGABEN), sonst bleibt er leer.
       { "name": "SHARED_WORLDS", "class_name": "SharedWorld" }
     ]
@@ -75,7 +77,8 @@
     { "tag": "v20", "new_sqlite_classes": ["BuildSite"] },
     { "tag": "v21", "new_sqlite_classes": ["WorkGroup"] },
     { "tag": "v22", "new_sqlite_classes": ["MineSite"] },
-    { "tag": "v23", "new_sqlite_classes": ["SharedWorld"] }
+    { "tag": "v23", "new_sqlite_classes": ["SharedWorld"] },
+    { "tag": "v24", "new_sqlite_classes": ["CityWork"] }
   ],
   // Dauerhafte Protokolle des Workers (Fehler und eigene Meldungen, `console.*`), damit Serverfehler nicht unbemerkt bleiben.
   // Ohne Aufruf-Protokolle: Adressen und Kopfzeilen einzelner Anfragen werden nicht mitgeschrieben. Siehe docs/betreiber.md.

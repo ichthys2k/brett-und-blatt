@@ -3,6 +3,7 @@
  * geht als Handgriff durch die gemeinsame Reihe, damit alle Geräte dasselbe rechnen. Regeln in docs/spiele/stadtwelt.md.
  */
 import { CELL_M, TILE_CELLS, type Column, type DigSite } from '@brett-und-blatt/gelaende';
+import { LEAD } from '@brett-und-blatt/werkort/live';
 import { plotOf, type Journal, type Change, type Value } from '@brett-und-blatt/werkort';
 
 /** Ein Schlüssel je Säule: `boden:<Gebiet>:<Nummer>`. */
@@ -22,8 +23,7 @@ export function readColumn(text: string): Column {
   return { firm: firm!, loose: Array.from({ length: Math.floor(rest.length / 2) }, (_, k) => [rest[2 * k]!, rest[2 * k + 1]!] as const) };
 }
 
-/** Absender der Rücknahme. Mitglieder haben Kennungen aus acht Hexziffern, keines kann so heißen. */
-export const LEAD = 'leitung';
+export { LEAD };
 
 /** So viele Säulen trägt ein Handgriff höchstens, damit die Nachricht klein bleibt. */
 const COLUMNS_PER_COMMAND = 200;

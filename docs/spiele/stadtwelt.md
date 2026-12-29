@@ -1,6 +1,6 @@
 # Eine gemeinsame Welt je Stadt
 
-Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Protokoll (`packages/werkort/src/journal.ts`) und Rücknahme am Boden (`packages/graben/src/chronicle.ts`) sind gebaut; kein Server benutzt sie bisher. Nichts davon ist eingeschaltet.** Der freigegebene Datenschutztext gilt nur für Gruppen bis acht; vor dem Einschalten braucht es sein Ja zum neuen Wortlaut.
+Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Für den Boden sind Protokoll, Rücknahme und ein Server, der selbst mitrechnet, gebaut (Schalter `stadtwelt`, aus). Fabrik, Baulager, Oberfläche und Ansicht für die Leitung fehlen.** Der freigegebene Datenschutztext gilt nur für Gruppen bis acht; vor dem Einschalten braucht es sein Ja zum neuen Wortlaut.
 
 ## Wer darf was
 
@@ -21,10 +21,20 @@ Offen (Cornelius): ob fremd Gegrabenes in der öffentlichen Stadt zugeschüttet 
 Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und schickt den Stand. Unter Fremden reicht das nicht: Ein verändertes Gerät könnte einen beliebigen Stand hochladen. Deshalb:
 
 1. Die gemeinsame Reihe (`packages/werkort/src/live/`) bleibt, die Geräte rechnen weiter selbst mit.
-2. Den Stand sichert der Server. Einmal je Minute spielt er die Handgriffe seit der letzten Sicherung nach und speichert sein Ergebnis. Geräte vergleichen nur den Fingerabdruck.
+2. Der Server rechnet jeden Schlag mit (`CityRoom` in `packages/werkort/src/live/city.ts`, Boden: `packages/graben/src/city.ts`) und sichert etwa einmal je Minute sowie, sobald die Letzten gehen. Handgriffe schreibt er auf, bevor er sie verschickt; nach einem Absturz rechnet er sie nach. Geräte vergleichen nur den Fingerabdruck.
 3. Rechte prüfen dieselben Regeln, die auch das Gerät anwendet. Ein verändertes Gerät kann sich damit nur selbst täuschen.
 
-**Gemessen (29.12.2026, Rechner in der Cloud, nicht Cloudflare):** Eine Minute mit 30 Kindern, die alle ohne Pause graben, und der Beispielfabrik nachzuspielen dauert 230 bis 350 ms, laden 15 ms, sichern 10 bis 20 ms. Ohne Testumgebung in Node belegen Programm, Gelände der ganzen Welt und Beispielfabrik zusammen rund 30 MB (gemessen nach dem Aufräumen des Speichers; Spitzen dazwischen nicht gemessen), der Start dauert rund 2 s. Ein Durable Object hat 128 MB. Das passt also voraussichtlich, muss aber in der Laufzeit des Servers (workerd) noch nachgemessen werden.
+**Gemessen (29.12.2026, Rechner in der Cloud, nicht Cloudflare):** Eine Minute mit 30 Kindern, die alle ohne Pause graben, und der Beispielfabrik nachzuspielen dauert 230 bis 350 ms, laden 15 ms, sichern 10 bis 20 ms. Ohne Testumgebung in Node belegen Programm, Gelände der ganzen Welt und Beispielfabrik zusammen rund 30 MB (gemessen nach dem Aufräumen des Speichers; Spitzen dazwischen nicht gemessen), der Start dauert rund 2 s. Ein Durable Object hat 128 MB. 
+**Am lokalen Server (workerd, 29.12.2026, nur Boden):** 30 Geräte mit je vier Handgriffen in der Sekunde, 40 Sekunden lang: Der eigene Handgriff war nach 0,1 s zurück (Median), nie später als 0,21 s, keine Verbindung ging verloren. Der Server brauchte rund 4 % eines Rechenkerns, jedes Gerät empfing rund 18 KB je Sekunde. Das Erzeugen der Welt beim ersten Besuch dauerte rund 2 s und hielt solange auch andere Räume im selben Prozess an; der Speicher des Prozesses wuchs dabei um rund 55 MB. Auf Cloudflare ist nichts davon gemessen.
+
+## Anschluss
+
+- **Adressen:** `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, mit `/runde` als WebSocket; Durable Object `CityWork` (`apps/server/src/stadtwelt.ts`), Client `apps/web/src/lib/cityWork.ts` (noch nirgends benutzt).
+- **Wer ist wer:** In der Klasse zählt die Mitgliedschaft, öffentlich ein zufälliger Schlüssel des Passes. Im Stand und im Protokoll steht nur ein Kürzel aus acht Zeichen; Namen holt der Server in der Klasse beim Nachsehen, öffentlich merkt er sich den selbst gewählten. Weil sich zu einem so kurzen Kürzel ein passender Schlüssel ausrechnen ließe, vergleicht er immer den ganzen Prüfwert.
+- **Fassung:** `CITY_RULES` in `packages/worlds/mutschelbach/src/stadtBoden.ts` erhöhen, sobald sich am gemeinsamen Rechnen etwas ändert. Geräte mit einer anderen Fassung müssen neu laden.
+- **Unveränderte Welt:** Der Server kennt keine Änderungen aus dem Welt-Editor. Die Geräte müssen den Boden deshalb aus der unveränderten Welt rechnen, sonst weichen sie ab, wo Editor-Bauten das Graben sperren.
+- **Gesperrte** sehen weiter zu; ihre Handgriffe zählen, bewirken aber nichts.
+- **Verlassen:** Wer aus der Klasse geht, verschwindet sofort samt Beutel; löst sich die Klasse auf, wird der ganze Stand gelöscht. Ein täglicher Wecker holt nach, was dabei scheiterte.
 
 ## Protokoll und Rückgängig
 
@@ -43,13 +53,15 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 
 - [x] Protokoll und Rücknahme als reine Regeln, mit Zufallsproben
 - [x] Speicher und Zeit in Node gemessen
-- [ ] Dasselbe im Durable Object am lokalen Server messen (nach dem Umzug der Fabrikregeln in ein eigenes Paket, F2)
+- [x] Boden im Durable Object am lokalen Server gemessen
+- [ ] Dasselbe mit Fabrik (nach dem Umzug der Fabrikregeln in ein eigenes Paket, F2)
 - [x] Graben schreibt ins Protokoll; Rücknahme als Handgriff in der Reihe
 - [ ] Werkbank, Ofen und Fabrik schreiben ins Protokoll (nach F2)
-- [ ] Server spielt nach und sichert selbst; Größengrenze je Platz statt 4 Millionen Zeichen für alles
-- [ ] Zugang über Klasse, öffentliche Stadt und private Welt, hinter eigenem Schalter (aus)
+- [x] Server rechnet mit, schreibt mit und sichert selbst; höchstens 16 Millionen Zeichen je Stadt
+- [x] Zugang über Klasse und öffentliche Stadt, hinter dem Schalter `stadtwelt` (aus)
+- [ ] Private Welt mit Freunden
 - [ ] Abreißregel der öffentlichen Stadt (braucht den Erbauer je Bauteil aus F2)
 - [ ] Ansicht für die Leitung: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre
-- [ ] Last mit 30 Geräten am lokalen Server
+- [x] Last mit 30 Geräten am lokalen Server (Boden)
 - [ ] Datenschutztext vorlegen, Prüfliste `docs/jugendschutz.md`
 - [ ] Bestehende Gruppenstände: Cornelius fragen, vorher weder löschen noch umziehen
