@@ -1,7 +1,7 @@
-import { parseBenchReport, type BenchReport } from '@brett-und-blatt/online';
-import { benchAusAdresse } from '../../../packages/welt3d/src/grafik/bench';
+import { BENCH_STATIONS, parseBenchReport, type BenchReport } from '@brett-und-blatt/online';
+import { benchAusAdresse, ohneAusAdresse } from '../../../packages/welt3d/src/grafik/bench';
 import { describe, expect, it } from 'vitest';
-import { STATIONS, emptyResult, frameNumbers, reportText, runCode } from '../src/console/benchmark/report';
+import { DIAGNOSIS, STATIONS, emptyResult, frameNumbers, reportText, runCode } from '../src/console/benchmark/report';
 import { parseRoute } from '../src/lib/router';
 
 const report: BenchReport = {
@@ -26,5 +26,15 @@ describe('Benchmark', () => {
     expect(parseBenchReport(report)).toEqual(report);
     expect(parseBenchReport({ ...report, run: runCode() })).not.toBeNull();
     expect(reportText(report)).toContain('Mutschelbach: 12,3 Bilder/s');
+  });
+});
+
+describe('Vergleichsmessung', () => {
+  it('kennt der Server alle Stationen, mit passender Adresse', () => {
+    for (const station of DIAGNOSIS) {
+      expect(BENCH_STATIONS).toContain(station.id);
+      expect(benchAusAdresse(station.hash)).toBe('1');
+      expect(ohneAusAdresse(station.hash)).toBe(station.id.split('-')[1] ?? null);
+    }
   });
 });
