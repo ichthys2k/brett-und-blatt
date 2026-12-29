@@ -106,7 +106,7 @@ Neu ausgeben: `ANLIEGEN_TABELLE=1 corepack pnpm exec vitest run packages/anliege
 
 ## Im Spiel (Stand 29.12.2026)
 
-Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen, noch ohne Ton. Sieben Aufträge aus Kapitel 1 und 2 haben einen Platz auf den Lagern am Ostrand der Stadt: Platz für die erste Hütte, Ein Brunnen fürs Dorf, Trockene Füße, Der Regen soll ums Haus, Ein Teich für die Enten, Die Dreschtenne, Eine Hecke gegen den Wind.
+Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen, noch ohne Ton. Sieben Aufträge aus Kapitel 1 und 2 haben einen Platz auf den Lagern am Ostrand der Stadt: Platz für die erste Hütte, Der Brunnen, Trockene Füße, Der Regen soll ums Haus, Der Ententeich, Die Tenne, Bäume gegen den Wind.
 
 - **Plätze:** `DigArea.jobs` in `packages/worlds/mutschelbach/src/grabgebiete.ts`. Sie stehen in Spielständen und werden nicht mehr verschoben; neue kommen dazu. `test/auftragsplaetze.test.ts` prüft, dass jeder Platz frei liegt und wirklich Arbeit macht.
 - **Wann:** erst mit dem ersten Eisenwerkzeug, also nach Mats' letztem Schritt (`jobsOpen`). Vorher gibt es weder Figuren noch Kartenzeichen. Wer schon einen Auftrag begonnen hat, behält sie.
