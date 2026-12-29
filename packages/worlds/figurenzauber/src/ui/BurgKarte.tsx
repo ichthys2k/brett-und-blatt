@@ -3,8 +3,9 @@
  * Netz zusammengefasst (wenige Zeichenaufrufe), dazu Fenster und die Kenney-Teile aus `burg-decor`.
  */
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
-import type { FzBox, FzMap, FzView } from '@brett-und-blatt/world-figurenzauber';
-import { BURG_DECOR, VALLEY_Y } from '@brett-und-blatt/world-figurenzauber/burg-decor';
+import type { FzBox, FzMap } from '../map';
+import type { FzView } from '../types';
+import { BURG_DECOR, VALLEY_Y } from '../burg/decor';
 import { useEffect, useMemo } from 'react';
 import { BoxGeometry, BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -59,10 +60,14 @@ function windowGeometries(): { glass: BufferGeometry; frame: BufferGeometry } {
   return { glass: mergeGeometries(glass)!, frame: mergeGeometries(frame)! };
 }
 
+/** Zierde ohne die Felsnadeln und den Wald im Tal. */
+const BURG_NAH = BURG_DECOR.filter((p) => p.pos[1] >= -5);
+
 // Vorburg und Vorplatz: derselbe Boden, als Wiese.
 const lookOf = (b: FzBox) => ((b.look === 'hof' && b.z > 6) || (b.look === 'fels' && b.z > 24) ? 'wiese' : b.look);
 
-export function BurgKarte({ map, view }: { map: FzMap; view: FzView }) {
+/** `kulisse={false}`: ohne Tal, Boden und Bäume drumherum (in der Open World steht die Karte im echten Gelände). */
+export function BurgKarte({ map, view, kulisse = true }: { map: FzMap; view: Pick<FzView, 'doors' | 'winches'>; kulisse?: boolean }) {
   const windows = useMemo(windowGeometries, []);
   useEffect(
     () => () => {
@@ -73,18 +78,20 @@ export function BurgKarte({ map, view }: { map: FzMap; view: FzView }) {
   );
   return (
     <>
-      <Kaesten map={map} view={view} boxes={[...map.solids, BASE]} looks={LOOKS} lookOf={lookOf} />
+      <Kaesten map={map} view={view} boxes={kulisse ? [...map.solids, BASE] : map.solids} looks={LOOKS} lookOf={lookOf} />
       <mesh geometry={windows.frame}>
         <meshToonMaterial color="#f7f2e6" />
       </mesh>
       <mesh geometry={windows.glass}>
         <meshToonMaterial color="#4f78a8" />
       </mesh>
-      <mesh position={[0, VALLEY_Y, -20]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[600, 600]} />
-        <meshToonMaterial color="#86b46c" />
-      </mesh>
-      <KenneyMerged placements={BURG_DECOR} cellSize={64} />
+      {kulisse && (
+        <mesh position={[0, VALLEY_Y, -20]} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[600, 600]} />
+          <meshToonMaterial color="#86b46c" />
+        </mesh>
+      )}
+      <KenneyMerged placements={kulisse ? BURG_DECOR : BURG_NAH} cellSize={64} />
     </>
   );
 }

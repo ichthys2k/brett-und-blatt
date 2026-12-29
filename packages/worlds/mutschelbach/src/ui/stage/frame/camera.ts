@@ -1,4 +1,5 @@
 import { AUFSTIEG_AB, aufsitzKurs, BRUELLEN, figurOrt } from '../../../drache/ankunft';
+import { inKartenOrt } from '../../../kartenorte';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { BENCH, BENCH_DREHEN } from '@brett-und-blatt/welt3d/grafik';
 import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, orbitCamera } from '@brett-und-blatt/welt3d/light';
@@ -57,7 +58,7 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       blocked: (x, z, y) =>
         dort
           ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
-          : (imRathausSaal(s.pos[0], s.pos[2]) && y > RATHAUS_DECKE - 0.4) || (imErdhaus(s.pos[0], s.pos[2]) && y > STUBE_DECKE - 0.4) || welt.kollision.blockedAt(x, z, 0.2, y) || Boolean(werkKollision?.blockedAt(x, z, 0.2, y)) || imBaustein(x, z, y) || imTor(x, z, y) || imSeeBau(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
+          : (imRathausSaal(s.pos[0], s.pos[2]) && y > RATHAUS_DECKE - 0.4) || (imErdhaus(s.pos[0], s.pos[2]) && y > STUBE_DECKE - 0.4) || welt.kollision.blockedAt(x, z, 0.2, y) || Boolean(werkKollision?.blockedAt(x, z, 0.2, y)) || imBaustein(x, z, y) || imTor(x, z, y) || imSeeBau(x, z, y) || inKartenOrt(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
       // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
       ground: (x, z) => {
         if (dort) return 0;
