@@ -18,8 +18,8 @@ export const ANGEKOMMEN_M = 5;
 /** Höhe der Marke am Bildschirm in Punkten; auf niedrigen Bildschirmen (Handy quer) kleiner. */
 const PUNKTE = 72;
 const PUNKTE_KLEIN = 56;
-/** Breite, die links und rechts den HUD-Teilen gehört. */
-const SEITE_PUNKTE = 165;
+/** Breite, die links und rechts den HUD-Teilen gehört (der Knopf „Sagen und Gesten“ und die halbe Marke). */
+const SEITE_PUNKTE = 250;
 /** Bildbereich, in dem die Marke stehen darf (oben und unten liegen HUD-Teile). */
 const RAND_X = 0.82;
 const OBEN = 0.55;

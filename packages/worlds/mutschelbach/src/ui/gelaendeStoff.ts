@@ -3,7 +3,7 @@ import { mitBodenDetail, SPIEGELN_GLSL } from '@brett-und-blatt/kenney3d';
 import { BODEN_WETTER } from '@brett-und-blatt/welt3d/atmosphaere';
 import { BODEN_KACHEL_GLSL, bodenKachel } from '@brett-und-blatt/welt3d/boden';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
-import { SAND_FARBE, WEG_FARBE } from '../gelaende';
+import { FRISCH, SAND_FARBE, WEG_FARBE } from '../gelaende';
 import { WASSER_Y } from '../relief';
 import { mitFernDunst } from './fernDunst';
 
@@ -67,6 +67,8 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   diffuseColor.rgb *= 1.0 - uNass * (0.22 + anteil.w * 0.08);
   if (uSchneeDecke > 0.0) {
     float decke = smoothstep(0.8, 0.95, vFlach) * smoothstep(1.0 - uSchneeDecke * 1.3, 1.25 - uSchneeDecke, bodenRauschen(ort * 0.3) * 0.6 + bodenRauschen(ort * 1.7) * 0.4);
+    // Gegrabenes und Geschüttetes (FRISCH) liegt offen auf dem Schnee.
+    decke *= smoothstep(${(FRISCH + 0.9).toFixed(1)}, ${(FRISCH + 1.2).toFixed(1)}, vFelder.w - grobA * 0.75);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.87, 0.93), decke * 0.85);
   }
   if (uNass > 0.25 && vFlach > 0.96) {

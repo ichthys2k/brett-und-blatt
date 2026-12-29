@@ -1,16 +1,16 @@
 import { heuteKurz, ortAuskunft, type HeuteZeile, type OrtAuskunft } from './dorfMarkt';
 
 /*
- * Orte der Stadt Mutschelbach (Refs #2161, Grundstufe), reine Logik ohne Oberfläche: Auskunft und Knöpfe zu den fünf Orten,
- * die die Bühne meldet (`rathaus`, `turniertafel`, `brett`, `spiegel`, `laden`). Die Aktionen sind Kennungen; die Web-App
+ * Orte der Stadt Mutschelbach (Refs #2161, Grundstufe), reine Logik ohne Oberfläche: Auskunft und Knöpfe zu den sechs Orten,
+ * die die Bühne meldet (`rathaus`, `turniertafel`, `brett`, `spiegel`, `laden`, `graben`). Die Aktionen sind Kennungen; die Web-App
  * führt sie aus (`ConsoleWorld`). Rathaus und Turniertafel öffnen Fenster über der Stadt (`stadtFensterFuer`, Paket D1,
  * `console/stadt/StadtFenster.tsx`); wo ein Ziel eine ganze Seite braucht, merkt sich die Stadt den Rückweg.
  */
 
-export const STADT_ORTE = ['rathaus', 'turniertafel', 'brett', 'spiegel', 'laden'] as const;
+export const STADT_ORTE = ['rathaus', 'turniertafel', 'brett', 'spiegel', 'laden', 'graben'] as const;
 export type StadtOrtId = (typeof STADT_ORTE)[number];
 
-export function stadtOrtAuskunft(placeId: string, zeilen: readonly HeuteZeile[]): OrtAuskunft | null {
+export function stadtOrtAuskunft(placeId: string, zeilen: readonly HeuteZeile[], { vr = false, graebt = false }: { vr?: boolean | undefined; graebt?: boolean } = {}): OrtAuskunft | null {
   switch (placeId) {
     case 'rathaus':
       return {
@@ -36,6 +36,13 @@ export function stadtOrtAuskunft(placeId: string, zeilen: readonly HeuteZeile[])
       return ortAuskunft('spiegel', zeilen);
     case 'laden':
       return { text: 'Laden: Hier kaufst du mit deiner Backzeit zum festen Preis Hüte, Tiere und mehr für deine Figur (einen Tausch unter Spielern gibt es nicht).', actions: [{ id: 'laden:hut', label: 'Laden ansehen' }] };
+    case 'graben':
+      if (vr) return { text: 'Mit der VR-Brille kannst du noch nicht graben. Komm ohne Brille wieder, dann zeige ich dir alles.', actions: [] };
+      if (graebt) return { text: 'Geh durch das Gartentor: Auf den Wiesen dahinter gräbst du.', actions: [] };
+      return {
+        text: 'Hallo, ich bin Mats! Hinter dem Tor kannst du graben, Bäume fällen und Werkzeug bauen. Dort bist du für dich allein, mit „Zurück“ kommst du wieder her.',
+        actions: [{ id: 'graben', label: 'Zum Graben' }],
+      };
     default:
       return null;
   }

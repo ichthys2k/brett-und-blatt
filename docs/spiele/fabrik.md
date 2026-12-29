@@ -465,6 +465,14 @@ Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabri
 
 Offen: Nachrutschen neben Gruben, Kippe und Halde im Gelände (Kern steht), Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
 
+## Leistung auf einfachen Geräten (29.12.2026)
+
+- **Befund** (volle Fabrik, Kindle Fire: 15 bis 30 Bilder je Sekunde; Pixel 60 bis 90): Sparsame Geräte zeichnen seit PR #2863 absichtlich **höchstens 30** Bilder je Sekunde, mehr zeigt ein Fire-Tablet nur mit `takt=frei`. Teuer ist das Zeichnen, nicht das Rechnen: 47 Zeichenaufrufe, rund 64.000 Dreiecke, Kern unter 2 ms je Bild auch bei vierfach gedrosseltem Prozessor. Am meisten kosteten im Software-Renderer die Kantenglättung und der bildschirmfüllende Boden (Licht und Flecken je Bildpunkt); Häuser, Waren und Verdecktes fallen kaum ins Gewicht, darum bleiben sie unverändert.
+- **Leichte Darstellung** (`fabrikGelaende/light.ts`; Fire-Tablets, höchstens 4 GB, „Sparsam“): 1 Bildpunkt je CSS-Pixel statt bis zu 1,25, keine Kantenglättung, Boden ohne Flecken und mit vorab in die Eckpunktfarben gerechnetem Licht (`bakeLight`, gleiche Farben wie vorher). Höhenlinien und Baufeld-Raster bleiben. Für alle wird der Boden nach Häusern und Bändern gezeichnet. Starke Geräte sehen gleich aus.
+- **Gemessen** in Chromium ohne Grafikkarte (1280 × 800, Gerätefaktor 2, Kennung eines Fire-Tablets, ohne 30er-Grenze): mit `leicht=0` 106 ms Hauptfaden je Bild, mit `leicht=1` 45 ms; Bildpunkte gegenüber Stufe 2 des Fire-Tablets (1600 × 1000) 1,02 statt 1,6 Millionen. **Am Gerät noch nicht gemessen.**
+- **Am Gerät prüfen:** `#/fabrik-gelaende?fabrik=gross&technik=1` zeigt Stufe, Bildpunkte je CSS-Pixel und die Grenze; mit `&takt=frei` ohne Grenze, mit `&leicht=0` zum Vergleich die alte Darstellung.
+- In der offenen Stadt ändert sich nichts: Dort zeichnet die Welt Boden und Bild, die Fabrik liefert nur Häuser, Bänder und Waren.
+
 ## Stapelplatz, Lagerhaus und Linien (Verkehr, T3)
 
 Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.

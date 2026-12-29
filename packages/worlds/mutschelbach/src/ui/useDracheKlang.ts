@@ -1,20 +1,17 @@
-/* Klänge zum eigenen Drachen: Ruf, Überflug, Landung, Aufsprung, Feuer und im Flug der Flügelschlag. */
-import { useEffect, useRef, useState } from 'react';
+/* Klänge zum eigenen Drachen: Ruf, Überflug, Landung, Aufsprung, Feuer und je sichtbarem Flügelschlag ein Schlag. */
+import { useEffect, useRef } from 'react';
 import type { DracheSzene } from './useDrache';
 
-export type DracheKlang = 'drache-ruf' | 'drache-ueberflug' | 'drache-landung' | 'drache-aufsprung' | 'drache-feuer';
+export type DracheKlang = 'drache-ruf' | 'drache-ueberflug' | 'drache-landung' | 'drache-aufsprung' | 'drache-feuer' | 'drache-fluegel';
 
-const ALLE: (DracheKlang | 'drache-fluegel')[] = ['drache-ruf', 'drache-ueberflug', 'drache-landung', 'drache-aufsprung', 'drache-feuer', 'drache-fluegel'];
+const ALLE: DracheKlang[] = ['drache-ruf', 'drache-ueberflug', 'drache-landung', 'drache-aufsprung', 'drache-feuer', 'drache-fluegel'];
 
 export function useDracheKlang(
-  drache: Pick<DracheSzene, 'klang' | 'kommt' | 'stand'>,
+  drache: Pick<DracheSzene, 'klang' | 'kommt'>,
   onSound: ((name: DracheKlang) => void) | undefined,
-  onSoundLoop: ((name: 'drache-fluegel', volume: number) => void) | undefined,
-  onSoundPreload: ((names: (DracheKlang | 'drache-fluegel')[]) => void) | undefined,
+  onSoundPreload: ((names: DracheKlang[]) => void) | undefined,
 ): void {
-  const { klang, kommt, stand } = drache;
-  const loop = useRef(onSoundLoop);
-  loop.current = onSoundLoop;
+  const { klang, kommt } = drache;
   const preload = useRef(onSoundPreload);
   preload.current = onSoundPreload;
   klang.current = (name) => onSound?.(name);
@@ -23,17 +20,4 @@ export function useDracheKlang(
   useEffect(() => {
     if (kommt) klang.current('drache-ruf');
   }, [kommt, klang]);
-
-  // Im verborgenen Reiter steht das Spiel: dann auch der Flügelschlag.
-  const [sichtbar, setSichtbar] = useState(true);
-  useEffect(() => {
-    const pruefe = () => setSichtbar(!document.hidden);
-    document.addEventListener('visibilitychange', pruefe);
-    return () => document.removeEventListener('visibilitychange', pruefe);
-  }, []);
-  const luft = stand?.luft === true;
-  useEffect(() => {
-    loop.current?.('drache-fluegel', luft && sichtbar ? 1 : 0);
-  }, [luft, sichtbar]);
-  useEffect(() => () => loop.current?.('drache-fluegel', 0), []);
 }

@@ -327,6 +327,9 @@ function zieheRoeckchen(netz: Omit<KachelNetz, 'indices' | 'dreiecke'>, n: numbe
 /** Die `i`-ten Randpunkte der vier Seiten einer Kachel mit `n` Zellen je Kante. */
 const RAND_PUNKTE: readonly ((i: number, n: number) => number)[] = [(i) => i, (i, n) => n * (n + 1) + i, (i, n) => i * (n + 1), (i, n) => i * (n + 1) + n];
 
+/** So steht Gegrabenes und Geschüttetes im Feld „Weg“ (sonst -1 bis 1): Dort bleibt kein Schnee liegen (`ui/gelaendeStoff.ts`). */
+export const FRISCH = -3;
+
 /** Kopie eines Netzes, die `zieheAbbauNach` überschreiben darf. */
 export function kopiereKachel(netz: KachelNetz): KachelNetz {
   const { positions, normals, colors, wiese, acker, fels, felder } = netz;
@@ -368,6 +371,7 @@ export function zieheAbbauNach(netz: KachelNetz, basis: KachelNetz, relief: Reli
       netz.colors.set(f, p * 3);
       (stoff.hart ? netz.fels : netz.acker).set(f, p * 3);
       netz.felder.set(bemaltFelder(stoff.hart ? 'fels' : 'acker'), p * 4);
+      netz.felder[p * 4 + 3] = FRISCH;
     }
   }
   zieheRoeckchen(netz, n, step);
