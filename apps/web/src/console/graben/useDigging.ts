@@ -27,8 +27,8 @@ export const keyOf = (material: MaterialId): string => MATERIALS.find((m) => m.i
 function play(deed: Deed): void {
   const rate = 0.94 + Math.random() * 0.12;
   if (deed.kind === 'slid') sound.play('aufbau-rutschen');
-  else if (deed.kind === 'chopped') sound.play('abbau-schlag-holz-a', { rate });
-  else if (deed.kind === 'felled') sound.play('aufbau-baum');
+  else if (deed.kind === 'chopped' || deed.kind === 'wildChopped') sound.play('abbau-schlag-holz-a', { rate });
+  else if (deed.kind === 'felled' || deed.kind === 'wildFelled') sound.play('aufbau-baum');
   else if (deed.kind === 'planted') sound.play('aufbau-pflanzen');
   else if (deed.kind === 'crafted') sound.play('basteln-fertig');
   else if (deed.kind === 'built' || deed.kind === 'cleared') sound.play('aufbau-werkbank');

@@ -8,6 +8,7 @@ import { KACHEL } from '../gelaende';
 import { ABSCHNITT } from '../physik';
 import type { Relief } from '../relief';
 import { duennerBambus } from '../sicht';
+import { wildSource } from '../wildwald';
 
 /*
  * Zeichnet Pflanzen und Felsen des fernen Landes (#2257) kachelweise rund um die Figur: höchstens eine neue Kachel je
@@ -39,7 +40,7 @@ const Kachel = memo(function Kachel({ ix, iz, art, kacheln, relief, fehlt, focus
     return mitFelsen(duenn ? duennerBambus(roh) : roh);
   });
   const teile = useMemo(() => (fehlt ? alle.filter((p) => !bodenFehlt(relief, p.pos[0], p.pos[2])) : alle), [alle, relief, fehlt]);
-  return teile.length > 0 ? <KenneyMerged placements={teile} cellSize={zelle} focusRef={focusRef} maxDistance={weite} /> : null;
+  return teile.length > 0 ? <KenneyMerged placements={teile} cellSize={zelle} focusRef={focusRef} maxDistance={weite} gone={wildSource} /> : null;
 });
 
 interface Eintrag {

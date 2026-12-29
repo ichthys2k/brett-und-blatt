@@ -139,6 +139,9 @@ import { baueBiome } from '../biome';
 import { mitFelsen } from '../felsen';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
+import { WildWood, wildSource } from '../wildwald';
+import { traufWald } from '../trauf';
+import { traufRaster } from './Trauf';
 import { REGEN_WELT } from '../lande';
 import { SCHAUER_WIRKUNG, schauerAktiv } from '../regenwald';
 import { WELT_GRENZE } from '../ferne';
@@ -193,6 +196,7 @@ import { abonniereWelt, freierPlatz, holeSpielWelt, mitRelief, weltStand, type W
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
+import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile } from '../vr';
@@ -207,7 +211,7 @@ import { settlePose } from './stage/frame/pose';
 import type { FrameEnv, SceneRefs } from './stage/frame/types';
 import { placeVrRig } from './stage/frame/vr';
 import { MountsLayer } from './stage/MountsLayer';
-import { DigLayer, type DigStep } from './stage/DigLayer';
+import { DigLayer, type DigSpot, type DigStep } from './stage/DigLayer';
 import { PeopleLayer } from './stage/PeopleLayer';
 import { GameSitesLayer, StoryPlacesLayer } from './stage/PlacesLayer';
 import { GroundLayer, TownLayer } from './stage/TerrainLayer';
@@ -394,6 +398,10 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
   const nebenLandschaft = useMemo(() => (neben ? [neben.landschaft] : []), [neben]);
   // Pflanzen des fernen Landes entstehen erst in der Nähe, für Zeichnung und Physik aus denselben Kacheln (#2257).
   const fernKacheln = useMemo(() => new FernKacheln(welt, werkFrei), [welt, werkFrei]);
+  // Nur wer gräbt, fällt auch: Sonst entsteht nichts.
+  const graebtHier = graben !== null;
+  const schlichterWald = useSchlichterBoden();
+  const wildWood = useMemo(() => (graebtHier ? new WildWood([...welt.teile, ...biome.gross], traufWald(traufRaster(schlichterWald)), welt.relief.y, fernKacheln) : null), [graebtHier, welt, biome, fernKacheln, schlichterWald]);
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
   const tiere = useMemo(() => tierRaum(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
@@ -523,7 +531,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         ...dingColliders([...welt.teile, ...pfosten([...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])])], [...welt.blocker, ...biome.blocker]),
         ...aufbautenColliders(welt),
         rathausDeckeCollider(),
-      ], fest()),
+      ], fest(), wildSource),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
@@ -735,7 +743,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       </MountsLayer>
       <WorldPhysics paused={drache.stand !== null || drache.kommt || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
-      {graben && <DigLayer {...graben} welt={welt} pose={pose} stepRef={digStep} />}
+      {graben && wildWood && <DigLayer {...graben} wood={wildWood} welt={welt} pose={pose} stepRef={digStep} />}
       {neben && (
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
@@ -785,12 +793,15 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // Im Glockenlauf zeigt das HUD „Ducken“.
   const [imParcours, setImParcours] = useState(false);
   // Am Grabungsgebiet gilt ein eigenes HUD mit Leiste und Beutel; ohne `graben` ist `amGraben` immer falsch.
-  const [amGraben, setAmGraben] = useState(false);
+  // Draußen gilt es auch an fällbaren Bäumen (`tree`).
+  const [grabOrt, setGrabOrt] = useState<DigSpot>(null);
+  const amGraben = grabOrt !== null;
+  const wasAnderes = useCallback(() => nearIdRef.current !== null, []);
   const [amBaum, setAmBaum] = useState(false);
   const [werkstattOffen, setWerkstattOffen] = useState(false);
   /** Der Auftrag, dessen Fenster offen ist. */
   const [anliegenOffen, setAnliegenOffen] = useState<string | null>(null);
-  const hud = amGraben ? digHud(amBaum, graben?.chosen === 'sapling') : MUTSCHEL_HUD;
+  const hud = amGraben ? digHud(amBaum || grabOrt === 'tree', graben?.chosen === 'sapling') : MUTSCHEL_HUD;
   const grabenRef = useRef(graben);
   grabenRef.current = graben;
   const modus = golfSpielt ? 'golf' : amGraben ? DIG_MODE.id : imWasser ? 'schwimmen' : imParcours ? 'parcours' : 'laufen';
@@ -2240,7 +2251,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const { pin } = feed;
   const grabenWarnung = graben?.warning;
   useEffect(() => pin('graben', grabenWarnung ? { text: grabenWarnung, tone: 'warning' } : null), [pin, grabenWarnung]);
-  const mats = useDigGuide(graben, amGraben, figuren !== figurenStart.current && !nebenHier && !vrPresenting ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, zuFuss, (satz) => push(satz, 'info', 10_000));
+  const mats = useDigGuide(graben, grabOrt === 'site', figuren !== figurenStart.current && !nebenHier && !vrPresenting ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, zuFuss, (satz) => push(satz, 'info', 10_000));
   const thumbs = useMemo(
     () => (hud.modes.find((m) => m.id === modus)!.touchActions ?? []).map((id) => hud.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
     [hud, modus],
@@ -2589,7 +2600,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           zoomRef={zoomRef}
           onSound={onSound}
           manager={manager}
-          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen), tree: amBaum, onNear: setAmGraben, onDeeds: gegraben, onTree: setAmBaum } : null}
+          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen), tree: amBaum, busy: wasAnderes, onNear: setGrabOrt, onDeeds: gegraben, onTree: setAmBaum } : null}
           waehlRef={waehlRef}
           warpRef={warpRef}
           parcours={parcours}

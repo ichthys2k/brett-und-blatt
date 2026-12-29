@@ -11,6 +11,7 @@ import { CELL_M } from '@brett-und-blatt/gelaende';
 import { KACHEL } from './gelaende';
 import type { Abbau, Relief } from './relief';
 import { WELT_ALT, WELT_R, type Blocker } from './spec';
+import type { WildSource } from './wildwald';
 
 /*
  * Boden und feste Körper von Mutschelbach für die Rapier-Physik der Welten (Springen, Ducken, Klettern, Kantengriff).
@@ -110,6 +111,8 @@ function abbauBoden(relief: Relief, abbau: Abbau): NonNullable<WorldColliderSect
   };
 }
 
+const mitte = (b: Blocker): [x: number, z: number] => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2];
+
 /** Kantenlänge eines Abschnitts in Metern (Vielfaches von `BODEN_SCHRITT`, damit die Ränder dieselben Messpunkte haben). */
 export const ABSCHNITT = 128;
 
@@ -118,11 +121,22 @@ export const ABSCHNITT = 128;
  * einsortiert (ein Block über eine Grenze steht in beiden Abschnitten). `fern` liefert die Blöcke des fernen Landes, die
  * ebenfalls erst beim Laden entstehen (`fernKacheln.ts`); die Kacheln entscheiden selbst, wo etwas wächst (auch in den
  * Übergängen zwischen den Ländern). `weitere` sind fertige Körper wie Dächer (`festigkeit.ts`), `solids` die Hindernisse im
- * Grabungsgebiet, die sich beim Spielen ändern.
+ * Grabungsgebiet, die sich beim Spielen ändern. Mit `wild` fehlen die Stämme gefällter Bäume.
  */
-export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[], weitere: readonly WorldStaticColliderSpec[] = [], solids?: LiveSolids): WorldColliderSections {
+export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = WELT_R, fern?: (ix: number, iz: number) => readonly Blocker[], weitere: readonly WorldStaticColliderSpec[] = [], solids?: LiveSolids, wild?: Pick<WildSource, 'has' | 'revision'>): WorldColliderSections {
   const bloecke = new Map<string, WorldStaticColliderSpec[]>();
-  for (const c of [...blockColliders(welt), ...weitere]) {
+  const imAbbau = welt.relief.abbau && abbauBoden(welt.relief, welt.relief.abbau);
+  // Was gefällt werden kann, steht im veränderlichen Teil, alles andere fest.
+  const lebt = (b: Blocker) => Boolean(imAbbau && wild) && (b.from === 'baum' || b.from === 'biom');
+  const staemme = new Map<string, { b: Blocker; c: WorldStaticColliderSpec }[]>();
+  const fertig = blockColliders(welt);
+  welt.blocker.forEach((b, n) => {
+    if (!lebt(b)) return;
+    // Ein Stamm über einer Grenze gehört ganz zu dem Abschnitt, in dem seine Mitte steht.
+    const key = `${Math.floor((b.x0 + b.x1) / 2 / ABSCHNITT)},${Math.floor((b.z0 + b.z1) / 2 / ABSCHNITT)}`;
+    staemme.set(key, [...(staemme.get(key) ?? []), { b, c: fertig[n]! }]);
+  });
+  for (const c of [...fertig.filter((_, n) => !lebt(welt.blocker[n]!)), ...weitere]) {
     const [x0, z0, x1, z1] = grundriss(c);
     for (let ix = Math.floor(x0 / ABSCHNITT); ix <= Math.floor(x1 / ABSCHNITT); ix += 1) {
       for (let iz = Math.floor(z0 / ABSCHNITT); iz <= Math.floor(z1 / ABSCHNITT); iz += 1) {
@@ -133,7 +147,6 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
       }
     }
   }
-  const imAbbau = welt.relief.abbau && abbauBoden(welt.relief, welt.relief.abbau);
   // Boden nur dort, wo er die Welt berührt.
   const inWelt = (i: number) => i * ABSCHNITT < radius && (i + 1) * ABSCHNITT > -radius;
   const schneidet = (r: Rechteck, ix: number, iz: number) => ix * ABSCHNITT < r.x1 + 20 && (ix + 1) * ABSCHNITT > r.x0 - 20 && iz * ABSCHNITT < r.z1 + 20 && (iz + 1) * ABSCHNITT > r.z0;
@@ -141,9 +154,30 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
   const boden = (ix: number, iz: number) => bodenStueck(welt.relief, `boden-${ix},${iz}`, ix * ABSCHNITT, iz * ABSCHNITT, ABSCHNITT, BODEN_SCHRITT);
   /** Pflanzen und Felsen des fernen Landes, außer wo unter ihnen abgetragen ist. */
   const weit = (ix: number, iz: number): WorldStaticColliderSpec[] => {
-    const alle = fern?.(ix, iz) ?? [];
-    const blocker = imAbbau?.offen(ix, iz) ? alle.filter((b) => !bodenFehlt(welt.relief, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)) : alle;
-    return blocker.length ? blockColliders({ relief: welt.relief.abbau?.grund ?? welt.relief, blocker }, `fern-${ix},${iz}`) : [];
+    const blocker = fern?.(ix, iz) ?? [];
+    if (blocker.length === 0) return [];
+    const alle = blockColliders({ relief: welt.relief.abbau?.grund ?? welt.relief, blocker }, `fern-${ix},${iz}`);
+    return imAbbau?.offen(ix, iz) ? alle.filter((_, n) => !bodenFehlt(welt.relief, ...mitte(blocker[n]!))) : alle;
+  };
+  /** Bei gleichem Boden immer dieselbe Beschreibung, damit die Physik beim Fällen nur den Stamm tauscht. */
+  const gemerkt = new Map<string, { stand: number; boden: readonly WorldStaticColliderSpec[]; staemme: { x: number; z: number; c: WorldStaticColliderSpec }[] }>();
+  const lebendig = (ix: number, iz: number) => {
+    const key = `${ix},${iz}`;
+    const stand = imAbbau!.revision(ix, iz);
+    let da = gemerkt.get(key);
+    if (!da || da.stand !== stand) {
+      const offen = imAbbau!.offen(ix, iz);
+      const weite = wild || offen ? weit(ix, iz) : [];
+      da = {
+        stand,
+        boden: !hatBoden(ix, iz) ? [] : offen ? imAbbau!.at(ix, iz) : [boden(ix, iz)],
+        staemme: [...(staemme.get(key) ?? []).map(({ b, c }) => ({ c, x: mitte(b)[0], z: mitte(b)[1] })), ...weite.map((c) => ({ c, x: c.kind === 'cuboid' ? c.position[0] : 0, z: c.kind === 'cuboid' ? c.position[2] : 0 }))],
+      };
+      gemerkt.set(key, da);
+      // Nur die Umgebung der Figur ist geladen: Mehr muss niemand behalten.
+      if (gemerkt.size > 32) gemerkt.delete(gemerkt.keys().next().value!);
+    }
+    return [...da.boden, ...da.staemme.filter((s) => !wild?.has(s.x, s.z)).map((s) => s.c)];
   };
   return {
     size: ABSCHNITT,
@@ -153,15 +187,15 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
     at(ix, iz) {
       const nah = bloecke.get(`${ix},${iz}`) ?? [];
       // Im Abbaugebiet kommen die fernen Blöcke aus `live`, weil sie mit dem Boden verschwinden.
-      const fest = imAbbau?.offen(ix, iz) ? nah : [...nah, ...weit(ix, iz)];
+      const fest = imAbbau && (wild || imAbbau.offen(ix, iz)) ? nah : [...nah, ...weit(ix, iz)];
       // Mit Abbaugebieten kommt der Boden aus `live`, weil er sich ändern kann.
       return !imAbbau && hatBoden(ix, iz) ? [boden(ix, iz), ...fest] : fest;
     },
     ...(imAbbau
       ? {
           live: {
-            revision: (ix: number, iz: number) => imAbbau.revision(ix, iz) + (solids?.revision(ix, iz) ?? 0),
-            at: (ix: number, iz: number) => [...(!hatBoden(ix, iz) ? [] : imAbbau.offen(ix, iz) ? imAbbau.at(ix, iz) : [boden(ix, iz)]), ...(imAbbau.offen(ix, iz) ? weit(ix, iz) : []), ...(solids?.at(ix, iz) ?? [])],
+            revision: (ix: number, iz: number) => imAbbau.revision(ix, iz) + (solids?.revision(ix, iz) ?? 0) + (wild?.revision(ix, iz) ?? 0),
+            at: (ix: number, iz: number) => [...lebendig(ix, iz), ...(solids?.at(ix, iz) ?? [])],
           },
         }
       : {}),
