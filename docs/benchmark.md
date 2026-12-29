@@ -7,7 +7,7 @@ die Werte hoch.
 
 1. Rechenkern der Fabrik (große und wilde Fabrik, Millisekunden je Spielsekunde).
 2. Stationen, jede frisch in einem Rahmen geladen, 6 s Einschwingen, 20 s Messung: Spieleliste (rollt), Mutschelbach (Kamera dreht
-   sich), Mutschelbach von oben, große Fabrik, 3D-Spieltisch (`#/kulissen`), Mutschelbach noch einmal (Wärme).
+   sich), Mutschelbach von oben (Kamera 45 m entfernt, 35 m hoch), große Fabrik, 3D-Spieltisch (`#/kulissen`), Mutschelbach noch einmal (Wärme).
 3. Hochladen; die Seite zeigt ein vierstelliges Kennzeichen des Laufs.
 
 Damit Läufe vergleichbar sind, gilt in den Stationen (`?bench=1|weit`, `packages/welt3d/src/grafik/bench.ts`) die Startstufe des Geräts
