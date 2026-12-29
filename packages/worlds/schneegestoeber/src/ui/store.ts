@@ -209,7 +209,7 @@ export class ClientStore {
     };
     for (const f of view.own) if (f.state !== 'out') put(f.id, f.squad, f.state, f.x, f.y, f.z, f.yaw, true, f.shield >= 0, busyOf(f, helping), f.duck, f.pose);
     for (const o of view.friends) if (o.state !== 'out') put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, true, o.umbrella, o.busy, o.duck, o.pose);
-    for (const o of view.others) put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, false, o.umbrella, o.busy, o.duck, o.pose);
+    for (const o of [...view.others, ...view.veiled]) put(o.id, o.squad, o.state, o.x, o.y, o.z, o.yaw, false, o.umbrella, o.busy, o.duck, o.pose);
     for (const id of this.actors.keys()) if (!seen.has(id)) this.actors.delete(id);
     this.applySleds(view.sleds);
     if (!before || before.phase !== view.phase || before.place !== view.place || this.at - this.lastEmit > 120) this.emit();
@@ -436,9 +436,9 @@ export class ClientStore {
   private hearOthers(a: SquadView, b: SquadView, me: number): void {
     const self = b.own.find((f) => f.id === me);
     if (!self) return;
-    const old = new Map([...a.friends, ...a.others].map((o) => [o.id, o]));
+    const old = new Map([...a.friends, ...a.others, ...a.veiled].map((o) => [o.id, o]));
     const thawed = new Set(a.friends.filter((f) => f.thaw?.by === me).map((f) => f.id));
-    for (const o of [...b.friends, ...b.others]) {
+    for (const o of [...b.friends, ...b.others, ...b.veiled]) {
       const state = old.get(o.id)?.state;
       if (state === 'up' && o.state === 'snowed' && Math.hypot(o.x - self.x, o.z - self.z) < SNOWED_HEAR) this.hooks.sound('sg-einschneien', 0.25);
       else if (state === 'snowed' && o.state === 'up' && thawed.has(o.id)) this.hooks.sound('sg-auftauen', 0.6);

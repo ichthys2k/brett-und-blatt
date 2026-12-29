@@ -4,6 +4,7 @@
  * läuft daneben das Graben, beide teilen sich den Boden. Ohne den Link ändert sich in der Stadt nichts.
  */
 import { lazy, Suspense, useMemo } from 'react';
+import { useRail } from '../bahn/useRail';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
@@ -12,19 +13,24 @@ import { CLEARED, FACTORY_SPOT, useFactoryShell } from './useFactoryShell';
 
 const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default: m.DigWorld })));
 
-/** `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
-export function FactoryWorld({ dig = false, mine, home = false }: { dig?: boolean; mine?: string | undefined; home?: boolean }) {
+/** `rail`: eigene Bahn (`bahn=1`, nur ohne Graben). `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
+export function FactoryWorld({ dig = false, mine, home = false, rail = false }: { dig?: boolean; mine?: string | undefined; home?: boolean; rail?: boolean }) {
   const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined);
   const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, note, home ? homeId() : 'solo');
-  const werk = useMemo(() => ({ start: FACTORY_SPOT, frei: CLEARED, solids, inhalt: inhalt(false) }), [inhalt, solids]);
+  const railway = useRail(rail && !dig ? loaded : null, home ? homeId() : 'solo', near && !building);
+  const werk = useMemo(
+    () => ({ start: FACTORY_SPOT, frei: [...CLEARED, ...railway.cleared], solids, inhalt: <>{inhalt(false)}{railway.layer}</> }),
+    [inhalt, solids, railway.cleared, railway.layer],
+  );
   return (
     <>
       {dig ? (
         <Suspense fallback={null}>
           <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context }} />
         </Suspense>
-      ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building} />}
-      {overlay}
+      ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building || railway.planning} />}
+      {railway.planning ? null : overlay}
+      {railway.overlay}
     </>
   );
 }

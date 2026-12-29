@@ -323,7 +323,7 @@ export class FrameWriter {
 
   private fields(view: SquadView, me: number, limit: (typeof FRAME_LIMITS)[number]): Fields {
     const mine = view.own.find((f) => f.id === me) ?? view.own[0];
-    const { map: _map, own, others, friends, items, balls, sleds, mode, allies, team, ...rest } = view;
+    const { map: _map, own, others, veiled, friends, items, balls, sleds, mode, allies, team, ...rest } = view;
     const ours = new Set(own.map((f) => f.sled));
     const eyes = own.filter((f) => f.state !== 'out');
     const isFar = (o: Stranger): boolean => eyes.every((e) => (e.x - o.x) ** 2 + (e.z - o.z) ** 2 > FAR_FROM ** 2);
@@ -341,6 +341,7 @@ export class FrameWriter {
       own: Object.fromEntries(own.map((f) => [f.id, packOwn(f, me)])),
       near: others.filter((o) => !isFar(o)).map(packStranger),
       far: this.far.list,
+      veiled: veiled.map(packStranger),
       rides: sleds.filter((s) => ours.has(s.id)).map((s) => packSled(s, 100)),
       runs: sleds.filter((s) => !ours.has(s.id) && s.v > 0).map((s) => packSled(s, 10)),
       parked: sleds.filter((s) => !ours.has(s.id) && s.v <= 0).map((s) => packSled(s, 10)),
@@ -366,9 +367,10 @@ export class FrameReader {
       if (!isObj(frame) || !isObj(frame.v)) return null;
       if (frame.k !== 1 && !this.last) return null;
       const all = frame.k === 1 ? frame.v : merged(this.last!, frame.v);
-      const { me, own, near, far, mode, allies, team, crew, pals, palsFar, items: packedItems, balls: packedBalls, rides, runs, parked, ...rest } = all as Fields & { crew?: Record<string, string>; pals?: number[][]; palsFar?: number[][]; rides: number[][]; runs: number[][]; parked: number[][]; me: number; own: Record<string, Figure>; near: number[][]; far: number[][]; items: number[][]; balls: number[][] };
+      const { me, own, near, far, veiled: hidden, mode, allies, team, crew, pals, palsFar, items: packedItems, balls: packedBalls, rides, runs, parked, ...rest } = all as Fields & { crew?: Record<string, string>; pals?: number[][]; palsFar?: number[][]; rides: number[][]; runs: number[][]; parked: number[][]; veiled?: number[][]; me: number; own: Record<string, Figure>; near: number[][]; far: number[][]; items: number[][]; balls: number[][] };
       if (!Number.isInteger(me) || !isObj(own) || !Array.isArray(near) || !Array.isArray(far) || !PHASES.includes(rest.phase as Phase) || !isObj(rest.storm) || !isObj(rest.ship)) return null;
       const others: Stranger[] = [...near, ...far].map(readStranger);
+      const veiled = (hidden ?? []).map(readStranger);
       const friends = [...(pals ?? []), ...(palsFar ?? [])].map((o): Friend => ({ ...readStranger(o), by: crew?.[o[0]!] ?? '', warmth: o[9]!, snowT: o[10]! / 10, thaw: o.length > 12 ? { by: o[11]!, t: o[12]! / 10 } : null })).sort((a, b) => a.id - b.id);
       const items: GroundItem[] = packedItems.map((i) => ({
         id: i[0]!, type: (i[1]! < 0 ? 'cap' : ITEM_TYPES[i[1]!]!) as ItemType | 'cap', rarity: i[2] as Rarity, count: i[3]!, x: i[4]! / 10, z: i[5]! / 10,
@@ -378,7 +380,7 @@ export class FrameReader {
       const balls: SeenBall[] = packedBalls.map((b) => ({ id: b[0]!, kind: BALL_KINDS[b[1]!] ?? 'snow', own: b[2] === 1, x: b[3]! / 10, y: b[4]! / 10, z: b[5]! / 10, vx: b[6]! / 10, vy: b[7]! / 10, vz: b[8]! / 10 }));
       const sleds = [...(rides ?? []).map((s) => readSled(map, s, 100)), ...[...(runs ?? []), ...(parked ?? [])].map((s) => readSled(map, s, 10))].sort((a, b) => a.id - b.id);
       this.last = all;
-      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'friends' | 'others' | 'mode' | 'allies' | 'team' | 'items' | 'balls' | 'sleds'>), map, mode: T.isMode(mode) ? mode : 'klassisch', allies: Number.isInteger(allies) ? (allies as number) : 0, team: isObj(team) ? (team as SquadView['team']) : null, own: Object.values(own).map(readOwn), friends, others, items, balls, sleds } };
+      return { me, view: { ...(rest as unknown as Omit<SquadView, 'map' | 'own' | 'friends' | 'others' | 'veiled' | 'mode' | 'allies' | 'team' | 'items' | 'balls' | 'sleds'>), map, mode: T.isMode(mode) ? mode : 'klassisch', allies: Number.isInteger(allies) ? (allies as number) : 0, team: isObj(team) ? (team as SquadView['team']) : null, own: Object.values(own).map(readOwn), friends, others, veiled, items, balls, sleds } };
     } catch {
       return null;
     }
