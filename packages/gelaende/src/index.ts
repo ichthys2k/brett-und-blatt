@@ -6,3 +6,4 @@ export * from './field';
 export * from './commands';
 export * from './site';
 export * from './forest';
+export * from './heap';
