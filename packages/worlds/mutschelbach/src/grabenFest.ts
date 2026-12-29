@@ -47,6 +47,14 @@ export interface LiveSolids {
   at(ix: number, iz: number): readonly WorldStaticColliderSpec[];
 }
 
+/** Zwei Quellen als eine. */
+export function mergeSolids(first: LiveSolids, second: LiveSolids): LiveSolids {
+  return {
+    revision: (ix, iz) => first.revision(ix, iz) + second.revision(ix, iz),
+    at: (ix, iz) => [...first.at(ix, iz), ...second.at(ix, iz)],
+  };
+}
+
 /** `work`: das gespielte Gelände oder nichts. `feet`: wo die eigene Figur gerade steht. */
 export function digSolids(work: () => DigWork | null, feet: () => Spot, height: (x: number, z: number) => number, size: number): LiveSolids {
   let seen: { work: DigWork | null; key: string } = { work: null, key: '' };
