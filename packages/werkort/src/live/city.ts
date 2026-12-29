@@ -4,7 +4,7 @@
  * nimmt auf Wunsch der Leitung zurück und sperrt auf Zeit. Rein; Verbindungen, Uhr und Datenbank gibt `apps/server`.
  * Regeln in docs/spiele/stadtwelt.md.
  */
-import { planRevert, summary, type Change, type Journal, type JournalRow, type RevertFilter, type Value } from '../journal';
+import { planRevert, summary, type Change, type Journal, type JournalRow, type PersonSummary, type RevertFilter, type Value } from '../journal';
 import { changedEntries, fingerprint, saveWorksite, type SavedWorksite } from '../save';
 import type { Worksite } from '../worksite';
 import { LiveQueue, newQueue, type QueueState } from './queue';
@@ -224,9 +224,12 @@ export class CityRoom<C> {
 
   // Für die Leitung. Wer das darf, prüft der Server.
 
-  people(filter: Omit<RevertFilter, 'who'>, now: number): { who: string; places: number; last: number; until: number }[] {
+  /** Wer in der Zeit etwas geändert hat, dazu alle Gesperrten: Sonst ließe sich eine Sperre nicht mehr finden. */
+  people(filter: Omit<RevertFilter, 'who'>, now: number): (PersonSummary & { until: number })[] {
     this.saveNow(now);
-    return summary(this.store.journal(filter), filter).map((p) => ({ ...p, until: this.banned(p.who, now) ? this.bans[p.who]! : 0 }));
+    const active = summary(this.store.journal(filter), filter);
+    const others = Object.keys(this.bans).filter((who) => this.banned(who, now) && !active.some((p) => p.who === who)).sort();
+    return [...active, ...others.map((who) => ({ who, places: 0, last: 0, plot: '' }))].map((p) => ({ ...p, until: this.banned(p.who, now) ? this.bans[p.who]! : 0 }));
   }
 
   /** `probe`: nur nachsehen, was geschähe. */

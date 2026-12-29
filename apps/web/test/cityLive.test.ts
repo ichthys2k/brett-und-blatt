@@ -136,10 +136,18 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     const people = (await cityRequest(city, lead, 'people', day))!;
     expect(people.status).toBe(200);
     expect((people.value.people as { name: string }[]).map((p) => p.name).sort()).toEqual(['Ben', 'Mia']);
+    for (const p of people.value.people as { place: string | null }[]) expect(p.place).toBeTruthy();
     await pause(1000);
     await expectSame(phones);
     expect(warnings).toEqual([]);
   }, 90_000);
+
+  it('wo noch niemand gebaut hat, sieht die Leitung eine leere Liste und legt nichts an', async () => {
+    const code = (await post('/klassen', { className: 'Leer', token: lead, name: 'Leitung', avatar: '🦊' })).code as string;
+    expect((await cityRequest({ klasse: code }, lead, 'people', day))!.value).toMatchObject({ people: [] });
+    expect((await cityRequest({ klasse: code }, lead, 'revert', { ...day, who: 'leitung' }))!.status).toBe(409);
+    await post(`/klassen/${encodeURIComponent(code)}`, { action: 'dissolve', token: lead });
+  });
 
   it('Fremde kommen nicht hinein, und die Leitung kann nur, wer sie hat', async () => {
     expect((await cityRequest(city, stranger, 'load'))!.status).toBe(403);
@@ -162,6 +170,10 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     await expectSame(phones);
     expect((await cityRequest(city, lead, 'ban', { who: a.you, until: Date.now() + 600_000 }))!.ok).toBe(true);
     await until(() => a.banned > 0, 'gesperrt');
+    // Auch wer in der Zeit nichts getan hat, bleibt zu finden, solange die Sperre gilt; die Rücknahme steht selbst in der Liste.
+    const later = (await cityRequest(city, lead, 'people', { from: Date.now() + 1e6, to: Date.now() + 2e6 }))!.value.people;
+    expect(later).toMatchObject([{ who: a.you, name: 'Mia', places: 0 }]);
+    expect((await cityRequest(city, lead, 'people', day))!.value.people).toContainEqual(expect.objectContaining({ who: 'leitung', places: probe.value.places }));
     const left = b.columns();
     a.input = dig(5);
     await pause(1500);

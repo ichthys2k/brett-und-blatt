@@ -196,7 +196,11 @@ export class CityWork extends DurableObject<CityEnv> {
       const now = Date.now();
       const time = (v: unknown, other: number): number => (Number.isSafeInteger(v) ? (v as number) : other);
       const filter = { from: time(body.from, now - DAY_MS), to: time(body.to, now), ...(Array.isArray(body.plots) && body.plots.length > 0 ? { plots: body.plots.slice(0, 200).map(String) } : {}) };
-      if (body.action !== 'load' && body.action !== 'forget' && !seat.lead) return reply(403, { error: 'lead' });
+      if (body.action !== 'load' && body.action !== 'forget') {
+        if (!seat.lead) return reply(403, { error: 'lead' });
+        // Nachsehen legt keine Stadt an, in der noch niemand gebaut hat.
+        if (this.city === null) return body.action === 'people' ? reply(200, { people: [], you: seat.who }) : reply(409, { error: 'empty' });
+      }
       try {
         switch (body.action) {
           case 'load': {
@@ -206,8 +210,8 @@ export class CityWork extends DurableObject<CityEnv> {
           }
           case 'people': {
             const people = (await this.open(city)).people(filter, now);
-            const names = await this.names(city);
-            return reply(200, { people: people.map((p) => ({ ...p, name: names.get(p.who) ?? null })) });
+            const [names, { placeName }] = await Promise.all([this.names(city), loadGround()]);
+            return reply(200, { you: seat.who, people: people.map(({ plot, ...p }) => ({ ...p, name: names.get(p.who) ?? null, place: plot ? placeName(plot) : null })) });
           }
           case 'revert':
             if (typeof body.who !== 'string' || !(PERSON.test(body.who) || body.who === 'leitung' || body.who === '')) return reply(400, { error: 'body' });
