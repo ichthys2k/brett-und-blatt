@@ -69,8 +69,8 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'felsbogen', name: 'Felsbogen', hinweis: 'In der Wüste steht ein Tor aus Stein', wissen: 'Wind und Sand schleifen das weiche Gestein heraus, der Bogen bleibt.', ort: 'wueste/felsentor' },
   ]),
   ...in_('baeume', [
-    { id: 'buche', name: 'Buche', hinweis: 'Fäll oder pflanz eine Buche im Wäldchen', wissen: 'Glatte graue Rinde. Ihr Holz ist hart und heizt gut.', tat: (d) => (d.kind === 'felled' || d.kind === 'planted') && d.species === 1 },
-    { id: 'fichte', name: 'Fichte', hinweis: 'Fäll oder pflanz eine Fichte im Wäldchen', wissen: 'Wächst schnell und gerade, gut für Balken und Bretter.', tat: (d) => (d.kind === 'felled' || d.kind === 'planted') && d.species === 2 },
+    { id: 'buche', name: 'Buche', hinweis: 'Fäll oder pflanz eine Buche', wissen: 'Glatte graue Rinde. Ihr Holz ist hart und heizt gut.', tat: (d) => (d.kind === 'felled' || d.kind === 'wildFelled' || d.kind === 'planted') && d.species === 1 },
+    { id: 'fichte', name: 'Fichte', hinweis: 'Fäll oder pflanz eine Fichte', wissen: 'Wächst schnell und gerade, gut für Balken und Bretter.', tat: (d) => (d.kind === 'felled' || d.kind === 'wildFelled' || d.kind === 'planted') && d.species === 2 },
     { id: 'stadtbaum', name: 'Stadtbaum', hinweis: 'Steh unter einem Baum in der Stadt', wissen: 'Stadtbäume spenden Schatten und kühlen heiße Plätze.', modell: /^tree(-high.*)?$/ },
     { id: 'eiche', name: 'Eiche', hinweis: 'Such auf der Streuobstwiese oder an der Achalm', wissen: 'Kann über 500 Jahre alt werden.', modell: /^tree_oak/ },
     { id: 'obstbaum', name: 'Obstbaum', hinweis: 'Such einen Baum mit breiter Krone auf der Streuobstwiese', wissen: 'Auf Streuobstwiesen stehen viele Sorten durcheinander.', modell: /^tree_fat/ },
@@ -139,7 +139,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
   ]),
   ...in_('handwerk', [
     { id: 'jung', name: 'Junger Baum gefällt', hinweis: 'Fäll einen kleineren Baum', wissen: 'Junge Bäume geben weniger Holz. Warten lohnt sich.', tat: (d) => d.kind === 'felled' && d.stage === 2 },
-    { id: 'gross', name: 'Großer Baum gefällt', hinweis: 'Fäll einen ausgewachsenen Baum', wissen: 'Er gibt zwei Setzlinge zurück.', tat: (d) => d.kind === 'felled' && d.stage === 3 },
+    { id: 'gross', name: 'Großer Baum gefällt', hinweis: 'Fäll einen ausgewachsenen Baum', wissen: 'Er gibt zwei Setzlinge zurück.', tat: (d) => (d.kind === 'felled' && d.stage === 3) || (d.kind === 'wildFelled' && d.saplings > 0) },
     { id: 'setzling', name: 'Aufgeforstet', hinweis: 'Pflanz einen Setzling', wissen: 'Der Baum wächst weiter, auch wenn du nicht da bist.', tat: (d) => d.kind === 'planted' },
     { id: 'steinaxt', name: 'Steinaxt', hinweis: 'Bau sie im Fenster „Werkstatt“', wissen: 'Stein und Stiel: eines der ältesten Werkzeuge.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'stone-axe' },
     { id: 'steinhacke', name: 'Steinhacke', hinweis: 'Bau sie an der Werkbank', wissen: 'Damit gräbst du doppelt so schnell.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'stone-hoe' },

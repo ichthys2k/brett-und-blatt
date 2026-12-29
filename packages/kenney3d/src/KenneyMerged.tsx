@@ -14,6 +14,7 @@ import {
   EdgesGeometry,
   Group,
   InstancedBufferAttribute,
+  type InterleavedBufferAttribute,
   Matrix3,
   Matrix4,
   Mesh,
@@ -131,6 +132,7 @@ function wiegeEcken(p: KenneyPlacement, parts: readonly BakedPart[], world: Matr
 function mergeEdges(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>): LineSegmentsGeometry | null {
   const chunks: Float32Array[] = [];
   const winde: Float32Array[] = [];
+  const spans: Span[] = [];
   const world = new Matrix4();
   const v = new Vector3();
   let length = 0;
@@ -146,6 +148,7 @@ function mergeEdges(list: readonly KenneyPlacement[], baked: ReadonlyMap<string,
       v.fromArray(source, i).applyMatrix4(world).toArray(chunk, i);
     }
     winde.push(wind);
+    spans.push({ x: p.pos[0], z: p.pos[2], from: length, count: chunk.length });
     chunks.push(chunk);
     length += chunk.length;
   }
@@ -171,6 +174,7 @@ function mergeEdges(list: readonly KenneyPlacement[], baked: ReadonlyMap<string,
   }
   geo.setAttribute('instanceWiegenStart', new InstancedBufferAttribute(start, 1));
   geo.setAttribute('instanceWiegenEnd', new InstancedBufferAttribute(ende, 1));
+  geo.userData.spans = spans;
   return geo;
 }
 
@@ -244,6 +248,48 @@ export function istFilzFarbe(r: number, g: number, b: number): boolean {
   return g > r * 1.25 && g > b * 1.05;
 }
 
+/** Blendet einzelne Teile aus, ohne Netze neu zu bauen: `version` steigt, sobald `has` an einer Stelle (Meter) anders antwortet. */
+export interface KenneyGone {
+  readonly version: number;
+  has(x: number, z: number): boolean;
+}
+
+/** Wo ein Teil im Netz seiner Zelle liegt: erste Zahl und Anzahl im Index oder in den Kanten; `kept` hält, was dort stand. */
+interface Span {
+  x: number;
+  z: number;
+  from: number;
+  count: number;
+  kept?: Float32Array | Uint32Array;
+}
+
+/** Kanten verschwinden so tief unter der Welt. */
+const BELOW = -1e5;
+
+/** Nimmt gefällte Teile aus einem Netz oder seinen Kanten und stellt sie wieder her. */
+function applyGone(spans: readonly Span[], gone: KenneyGone, target: { array: ArrayLike<number>; addUpdateRange(from: number, count: number): void; needsUpdate: boolean }, blank: number): void {
+  const array = target.array as Float32Array | Uint32Array;
+  for (const s of spans) {
+    const away = gone.has(s.x, s.z);
+    if (away === (s.kept !== undefined)) continue;
+    if (away) {
+      s.kept = array.slice(s.from, s.from + s.count);
+      array.fill(blank, s.from, s.from + s.count);
+    } else {
+      array.set(s.kept!, s.from);
+      delete s.kept;
+    }
+    target.addUpdateRange(s.from, s.count);
+    target.needsUpdate = true;
+  }
+}
+
+/** Ein einzelnes Teil als eigenes Netz mit Farben je Ecke, um seinen Fußpunkt gerechnet; `null`, wenn das Modell fehlt. */
+export async function kenneyPartGeometry(p: KenneyPlacement): Promise<BufferGeometry | null> {
+  const key = kenneyKey(p);
+  return mergeCell([{ ...p, pos: [0, 0, 0] }], new Map([[key, bakeModel(key, await loadKenneyModel(p))]]));
+}
+
 /** Fasst die Platzierungen einer Zelle zu einem Netz zusammen (gespiegelte Platzierungen bekommen gewendete Dreiecke). */
 function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>): BufferGeometry | null {
   let vertexCount = 0;
@@ -266,7 +312,9 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   const v = new Vector3();
   let vo = 0;
   let io = 0;
+  const spans: Span[] = [];
   for (const p of list) {
+    const from = io;
     placementMatrix(p, world);
     nrm.getNormalMatrix(world);
     const flip = world.determinant() < 0;
@@ -308,6 +356,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
       vo += n;
       io += part.indices.length;
     }
+    spans.push({ x: p.pos[0], z: p.pos[2], from, count: io - from });
   }
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(positions, 3));
@@ -318,6 +367,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   if (wiegen) geo.setAttribute('aWiegen', new BufferAttribute(wiegen, 1));
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
+  geo.userData.spans = spans;
   return geo;
 }
 
@@ -340,6 +390,8 @@ export interface KenneyMergedProps {
   detail?: boolean;
   /** An `maxDistance` weich im Raster ausblenden (`blende.ts`), statt ganze Zellen hart wegzuschalten. */
   blenden?: boolean;
+  /** Teile, die gerade fehlen (gefällte Bäume). Muss stabil bleiben. */
+  gone?: KenneyGone;
 }
 
 let imBau = 0;
@@ -350,7 +402,7 @@ export function kenneyImBau(): number {
 }
 
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
-export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false, blenden = false }: KenneyMergedProps) {
+export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false, blenden = false, gone }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => {
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
@@ -454,6 +506,18 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       }),
     [group],
   );
+
+  const applied = useRef<{ group: Group | null; version: number }>({ group: null, version: 0 });
+  useFrame(() => {
+    if (!group || !gone || (applied.current.group === group && applied.current.version === gone.version)) return;
+    applied.current = { group, version: gone.version };
+    for (const child of group.children) {
+      const geo = (child as Mesh).geometry;
+      const spans = geo.userData.spans as Span[];
+      if (child.userData.outline) applyGone(spans, gone, (geo.getAttribute('instanceStart') as InterleavedBufferAttribute).data, BELOW);
+      else applyGone(spans, gone, geo.getIndex()!, 0);
+    }
+  });
 
   useFrame(() => {
     if (!group || !focusRef?.current || maxDistance === undefined) return;

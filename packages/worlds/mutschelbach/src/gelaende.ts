@@ -33,18 +33,21 @@ const GROBSTUFEN = [2, 4, 8, 16] as const;
 /** Entfernungen (Meter), bis zu denen eine Stufe gilt. */
 export const STUFEN_BIS: readonly number[] = [110, 260, 480, Infinity];
 
+/** Sparsame Geräte bauen das feinere Gelände nur näher um die Figur: weniger Punkte je Weg und je Bild. */
+export const STUFEN_BIS_SPARSAM: readonly number[] = [75, 200, 400, Infinity];
+
 /** Entfernung, bis zu der bearbeitetes Gelände im Meterraster gezeichnet wird (Feinarbeit des Welt-Editors). */
 export const FEIN_BIS = 70;
 
 /** Stufe einer Kachel: nah an bearbeitetem Gelände Meterraster (Stufe 1), sonst nach Entfernung. */
-export function kachelStufe(relief: Relief, cx: number, cz: number, entfernung: number): Stufe {
+export function kachelStufe(relief: Relief, cx: number, cz: number, entfernung: number, sparsam = false): Stufe {
   if (entfernung < FEIN_BIS && relief.bearbeitet?.(cx * KACHEL, cz * KACHEL, (cx + 1) * KACHEL, (cz + 1) * KACHEL)) return 1;
-  return stufeFuer(entfernung);
+  return stufeFuer(entfernung, sparsam);
 }
 
 /** Welche Stufe gehört zu einer Entfernung? */
-export function stufeFuer(entfernung: number): Stufe {
-  const i = STUFEN_BIS.findIndex((bis) => entfernung < bis);
+export function stufeFuer(entfernung: number, sparsam = false): Stufe {
+  const i = (sparsam ? STUFEN_BIS_SPARSAM : STUFEN_BIS).findIndex((bis) => entfernung < bis);
   return GROBSTUFEN[i < 0 ? GROBSTUFEN.length - 1 : i]!;
 }
 

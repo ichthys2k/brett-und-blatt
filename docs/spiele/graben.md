@@ -26,6 +26,7 @@ Masterplan D1 bis D3 (#2577). Zwei Orte: für alle in der offenen Welt auf den R
 - **Bedienung:** Graben mit Linksklick, F, RT, Daumenknopf oder ruhendem Finger auf dem Boden; Schütten mit Rechtsklick, R, LT oder Daumenknopf, alles gehalten. Den Stoff wählen 1 bis 6 (7 = Setzling), LB/RB oder Antippen. Reichweite 6 m.
 - **Ein Stich** je Viertelsekunde mit Grabkraft 10: Erde 10 cm, Lehm 5, Kalkstein 2. Gegraben wird am höchsten von fünf Punkten um das Ziel, geschüttet am tiefsten, nie unter die eigenen Füße.
 - **Fällen:** Dieselbe Taste wie Graben. Steht ein Baum im Weg oder tippt man einen an, gilt die Axt, sonst die Hacke, immer die beste; gewechselt wird nie von Hand. Der Baum fällt von der Figur weg. Ein Druck fällt höchstens einen Baum, danach muss man neu drücken. Passt das Holz nicht in den Beutel, fängt das Fällen gar nicht an.
+- **Holz aus der ganzen Welt:** Außerhalb des Wäldchens lassen sich alle gestreuten Bäume fällen, rund um die Stadt, am Albtrauf und in den fernen Ländern (`packages/worlds/mutschelbach/src/wildwald.ts`). Stehen bleiben Stadtbäume, Bäume, die zu einem Ort gehören, und alles näher als 8 m an einem Weg oder 12 m an Stadt und Ortschaften. Die Bedienung zum Graben gilt dort ab 3,5 m neben einem solchen Baum und endet erst bei 7 m, damit die Leiste nicht flackert; gibt es an der Stelle etwas zu benutzen, bleibt es bei der gewöhnlichen. Der Boden bleibt draußen heil. Buche und Fichte geben so viel wie ausgewachsene im Wäldchen, alle anderen Arten 4 Holz und keine Setzlinge (`WILD_WOOD`). Nach einem Tag steht der Baum wieder da.
 - **Setzlinge:** 2 von einem ausgewachsenen Baum, 1 von einem jungen; sie belegen keinen Platz im Beutel. Gepflanzt wird mit der Taste fürs Schütten, zuerst die Art, von der man mehr hat. Wer unter Stumpf oder Setzling gräbt, nimmt ihn mit weg; den Setzling bekommt man zurück.
 - **Der Wald wächst nach der Uhrzeit,** auch ohne Spiel. Eine zurückgestellte Uhr lässt nichts schrumpfen.
 - **Werkzeuge** nutzen sich nicht ab. Je Stich bzw. Schlag:
@@ -78,6 +79,13 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 - Die Proben sichern unter eigener Kennung (`graben-probe`, `graben-probe-lager`, am Berg `abbauberg-probe`) und berühren den Werkort des Passes nicht.
 - **Frühere Stände am Hang** (`graben-probe-welt`, 28.12.2026) lassen sich unverändert weiterspielen: Wer einen hat, wird beim ersten Mal gefragt und kann danach im Weltmenü wechseln. Dort gilt weiter die alte Kachel (1, −9) mit erfundenem Kalk und erfundener Erzader (`SLOPE` in `grabgebiete.ts`, nicht ändern); auch die Probe an den gemeinsamen Bergen nutzt sie noch für Werkbank und Holz. Welches Gebiet gilt, folgt aus dem Stand (`areaOf`).
 - Gesichert wird beim Loslassen, beim Graben jede Sekunde und beim Verlassen. Wer mitten im Graben neu lädt, verliert höchstens die letzte Sekunde, Boden und Beutel zusammen.
+
+## Gefällte Bäume draußen
+
+- Im Werkort stehen nur gefällte oder angeschlagene Bäume (`wild`, Eintrag `wildholz`, ab Fassung 6): Ort in Dezimetern, Uhrzeit, Fortschritt. Höchstens 2.000; der älteste fällt zuerst heraus. Welcher Baum dort steht, sagt die Welt (`WorkPlace.wildTree`), nie der Stand.
+- Gezeichnet wird kein Baum zusätzlich: `KenneyMerged` nimmt gefällte über `gone` aus dem fertigen Netz, `Trauf.tsx` aus den Instanzen. Alle Stümpfe zusammen sind ein Zeichenaufruf. In der Physik liegen die Stämme im veränderlichen Teil der Abschnitte; beim Fällen wird nur der eine getauscht.
+- Handy und „Sparsam“ zeichnen am Albtrauf weniger, dafür größere Kronen an anderen Stellen. Wer das Gerät oder die Stufe wechselt, sieht dort gefällte Bäume darum wieder stehen.
+- In der Ferne gibt es Ausnahmen: Das geschlossene Walddach am Albtrauf und die Karte zeigen gefällte Bäume weiter.
 
 ## Noch offen
 
