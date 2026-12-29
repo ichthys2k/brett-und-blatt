@@ -42,7 +42,7 @@ export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
     if (frei === undefined) gemerkt.set(key, (frei = refusal(i, j) === null));
     return frei;
   };
-  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered };
+  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered, jobs: area.jobs };
 }
 
 /** Neuer Werkort mit den unberührten Gebieten und dem Wäldchen. */
@@ -138,6 +138,8 @@ export interface DigBinding {
   near?(x: number, z: number): boolean;
   /** Der Einstieg: Bild der Figur und ihre Stimme. `onSay` bekommt jeden neuen Satz, `onRepeat` fehlt, wenn nicht vorgelesen wird. */
   guide?: { portrait: string; onSay(line: string): void; onRepeat?: (() => void) | undefined } | undefined;
+  /** Bild zum Namen einer Figur, für die Aufträge der Leute. */
+  portrait?(name: string): string | undefined;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
 }

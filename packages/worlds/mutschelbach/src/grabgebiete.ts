@@ -1,5 +1,5 @@
 import { TILE_M, locate, tileKey, type Cm, type FirmBand, type Region, type SpeciesId, type Strata } from '@brett-und-blatt/gelaende';
-import type { DigWork } from '@brett-und-blatt/graben';
+import { jobSite, type DigWork, type JobSite } from '@brett-und-blatt/graben';
 import { HOME_STRATA } from './abbau';
 import { hash2 } from './rng';
 
@@ -28,6 +28,8 @@ export interface DigArea {
   oreRocks: readonly Boulder[];
   /** Wohin die Fahne beim Lehm zeigt, eine Stelle nach der anderen. */
   claySpots: readonly Pick<Boulder, 'i' | 'j'>[];
+  /** Aufträge der Leute, in der Reihenfolge der Kapitel. */
+  jobs: readonly JobSite[];
   /** Das Wäldchen. */
   tree(i: number, j: number): SpeciesId | null;
 }
@@ -66,6 +68,20 @@ export const DEPOSITS: DigArea = {
   boulders,
   oreRocks,
   claySpots,
+  /*
+   * Kapitel 1 und 2, soweit es ohne Fabrik geht. Diese Plätze nicht mehr verschieben: Sobald Kinder dort gebaut haben, läge ihr
+   * Bauwerk sonst neben dem Auftrag. Es fehlen: Sandkuhle (kein Sand in den Gebieten), Karrenweg (nirgends steil genug), Bank und
+   * Pfannkuchen (Bretter und Mehl aus der Fabrik).
+   */
+  jobs: [
+    jobSite('first-hut', 96, -54, 1),
+    jobSite('village-well', 56, -46, 0),
+    jobSite('dry-feet', 92, -70, 1),
+    jobSite('rain-around', 110, -68, 2),
+    jobSite('duck-pond', 96, -74, 2),
+    jobSite('threshing-floor', 130, -60, 2),
+    jobSite('wind-hedge', 38, -56, 0),
+  ],
   tree: (i, j) => (i >= 70 && i <= 84 && j >= -52 && j <= -24 ? grown(i, j, 0.45) : null),
 };
 
@@ -99,6 +115,7 @@ export const SLOPE: DigArea = {
   boulders: scattered(53, 61, -278, -268),
   oreRocks: veinRocks,
   claySpots: veinRocks,
+  jobs: [],
   tree: (i, j) => (i <= 42 ? grown(i, j, 0.55) : null),
 };
 

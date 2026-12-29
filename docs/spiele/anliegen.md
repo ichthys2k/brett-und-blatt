@@ -1,6 +1,6 @@
 # Aufträge der Leute
 
-Masterplan Z4 (#2577), von Cornelius am 28.12.2026 freigegeben. Leute im Aufbauspiel möchten etwas gebaut haben: einen Brunnen, einen Teich, eine Stufe im Hang. Stand 29.12.2026: **42 Aufträge als Daten samt Prüfregeln und Texten**, in der Welt noch nirgends zu sehen; sichtbar werden sie nach D4.
+Masterplan Z4 (#2577), von Cornelius am 28.12.2026 freigegeben. Leute im Aufbauspiel möchten etwas gebaut haben: einen Brunnen, einen Teich, eine Stufe im Hang. Stand 29.12.2026: **42 Aufträge als Daten samt Prüfregeln und Texten**, sieben davon in der Grabeprobe zu sehen (Abschnitt „Im Spiel“).
 
 Im Code heißen sie „Anliegen“ (`packages/anliegen`), weil es in `packages/quests` und `mutschelbach/src/auftraege.ts` schon Aufträge gibt.
 
@@ -104,8 +104,19 @@ Im Code heißen sie „Anliegen“ (`packages/anliegen`), weil es in `packages/q
 
 Neu ausgeben: `ANLIEGEN_TABELLE=1 corepack pnpm exec vitest run packages/anliegen --disable-console-intercept`.
 
-## Offen für den Einbau
+## Im Spiel (Stand 29.12.2026)
 
-- Plätze festlegen, Anzeige der Liste und der Marken, Speichern, Modelle zu `leaves` (42 Stück).
+Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen, noch ohne Ton. Sieben Aufträge aus Kapitel 1 und 2 haben einen Platz auf den Lagern am Ostrand der Stadt: Platz für die erste Hütte, Ein Brunnen fürs Dorf, Trockene Füße, Der Regen soll ums Haus, Ein Teich für die Enten, Die Dreschtenne, Eine Hecke gegen den Wind.
+
+- **Plätze:** `DigArea.jobs` in `packages/worlds/mutschelbach/src/grabgebiete.ts`. Sie stehen in Spielständen und werden nicht mehr verschoben; neue kommen dazu. `test/auftragsplaetze.test.ts` prüft, dass jeder Platz frei liegt und wirklich Arbeit macht.
+- **Wann:** erst mit dem ersten Eisenwerkzeug, also nach Mats' letztem Schritt (`jobsOpen`). Vorher gibt es weder Figuren noch Kartenzeichen. Wer schon einen Auftrag begonnen hat, behält sie.
+- **Ablauf:** Am Platz steht, wer fragt. Pfosten zeigen die Ecken, Pfeile, wo zu graben (orange) und aufzuschütten (blau) ist. Holz und Setzlinge gibt man in Teilen ab. „Fertig!“ gibt es, sobald alles stimmt.
+- **Fertig bleibt fertig:** Das Bauwerk hält seinen Boden wie die Werkbank; dort wird nicht mehr gegraben, gefällt oder gepflanzt.
+- **Regeln** in `packages/graben/src/jobs.ts` und `work.ts`, Anzeige in `ui/Anliegen.tsx` und `ui/stage/JobsLayer.tsx`. Gesichert im Werkort-Eintrag `anliegen` (Fassung 5). Erledigtes meldet sich als Tat `helped:<id>` für spätere Quests.
+
+## Offen
+
+- Sandkuhle (`sand-box`) braucht ein Grabgebiet mit Flusssand, der Karrenweg (`cart-track`) einen steileren Hang. Schattenbank und Pfannkuchenfest brauchen Waren aus der Fabrik. Dasselbe gilt für die Kapitel ab 3.
+- Eigene Modelle zu `leaves`: Die sieben Bauwerke sind vorerst aus einfachen Formen gebaut.
 - 168 Sätze einsprechen. Die Liste schreibt `ANLIEGEN_STIMMEN=<Datei> corepack pnpm exec vitest run tests/anliegen-stimmen.test.ts`, erst nach der letzten Textänderung.
-- Ob man nach einem fertigen Auftrag dort weitergraben darf. Vorschlag: fertig bleibt fertig, das Bauwerk hält seinen Boden wie die Werkbank.
+- Mit Kindern nicht erprobt.

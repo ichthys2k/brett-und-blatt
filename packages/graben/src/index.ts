@@ -7,6 +7,7 @@ export * from './hud';
 export * from './pointer';
 export * from './recipes';
 export * from './stations';
+export * from './jobs';
 export * from './goal';
 export * from './guide';
 export * from './tools';

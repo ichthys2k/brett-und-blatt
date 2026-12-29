@@ -54,6 +54,10 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 - Die Sätze spricht Mats mit seiner Stimme aus dem Klang-Repo (`quests/mats-<Schlüssel>.mp3`, `useQuestVoice`), von selbst nur bei „automatisch vorlesen“, sonst nach Antippen. Ein geänderter Satz bleibt bis zur neuen Aufnahme stumm.
 - **Kindertest am 28.12.2026** (drei Kinder, 7 bis 9 Jahre, noch ohne Mats): Steinaxt nach 7 Minuten mit Hilfe (Handy), gar nicht (Kindle, heiß und ruckelig), nach 4 Minuten (PC, hatte schon zugesehen). Nicht bestanden. Das Ziel oben wurde übersehen, ein Kind lief immer wieder weg, die Zahlen in der Leiste waren am Touchscreen weiß auf hellem Grund.
 
+## Aufträge der Leute
+
+Wer ein Werkzeug aus Eisen hat, wird um Hilfe gebeten: sieben Bauaufträge auf den Lagern am Ostrand der Stadt, etwa ein Platz für die Hütte oder ein Teich für die Enten. Plätze, Ablauf und Offenes stehen in [`anliegen.md`](anliegen.md), Abschnitt „Im Spiel“. Mats' Sätze gehen in der Zielanzeige immer vor.
+
 ## Sammelbuch
 
 Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in acht Abschnitten (Gesteine und Böden, Bäume, Kräuter, ferne Pflanzen, Orte, ferne Orte, Versuche am Boden, Versuche mit Holz). Daten und Fundregeln stehen in `packages/worlds/mutschelbach/src/aufbaubuch.ts`, geführt wird es von `ui/useAufbaubuch.ts`.

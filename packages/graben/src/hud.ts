@@ -162,7 +162,7 @@ export function upgradeBlocker(upgrade: Upgrade, state: UpgradeState, bag: Bag):
 }
 
 /** Gute Nachrichten, alles andere sind Hinweise. */
-export const isGood = (deed: Deed): boolean => ['felled', 'crafted', 'built', 'stoked', 'smelted'].includes(deed.kind);
+export const isGood = (deed: Deed): boolean => ['felled', 'crafted', 'built', 'stoked', 'smelted', 'brought', 'helped'].includes(deed.kind);
 
 /** Hinweis im Ereignisband, `null` = nichts zu sagen. */
 export function deedHint(deed: Deed): string | null {
@@ -173,6 +173,8 @@ export function deedHint(deed: Deed): string | null {
   if (deed.kind === 'noRoom') return deed.reason === 'steep' ? 'Hier ist es zu schief. Grabe den Boden erst eben.' : 'Vor dir ist kein Platz. Dreh dich um oder geh ein Stück weiter.';
   if (deed.kind === 'stoked') return `Der Ofen brennt und schmilzt ${deed.iron} Eisen.`;
   if (deed.kind === 'smelted') return `${deed.iron} Eisen im Beutel.`;
+  if (deed.kind === 'brought') return `${deed.wares} ${deed.wares === 1 ? 'Ware' : 'Waren'} abgegeben.`;
+  if (deed.kind === 'helped') return `Geschafft: ${deed.title}!`;
   if (deed.kind !== 'refused') return null;
   switch (deed.reason) {
     case 'far': return 'Das ist zu weit weg. Geh näher heran.';
@@ -181,6 +183,7 @@ export function deedHint(deed: Deed): string | null {
     case 'bounds': return 'Hier endet die Grube.';
     case 'tree': return 'Hier steht ein Baum. Fälle ihn zuerst.';
     case 'hard': return 'Dieses Erz ist zu hart für die Hände. Baue erst eine Steinhacke.';
+    case 'job': return 'Das hast du für jemanden gebaut. Es bleibt, wie es ist.';
     case 'station': return 'Hier steht schon etwas. Wegräumen kannst du es in der Werkstatt.';
     case 'floor': return 'Hier geht es nicht tiefer.';
     case 'shared': return 'An diesem Berg graben alle. Schütten kannst du nur am eigenen Hang.';
