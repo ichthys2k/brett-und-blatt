@@ -77,6 +77,20 @@ async function read(id: string): Promise<SavedWorksite | null> {
   return Object.fromEntries(keys.result.map((key, n) => [(key as [string, string])[1], texts.result[n]!]));
 }
 
+/** Zettel neben einem Stand unter eigener Kennung (`<Kennung>/…`, wird mit dem Pass gelöscht): womit er abgeglichen ist. */
+export async function readNote(id: string): Promise<string | null> {
+  const transaction = (await database()).transaction(WORKSITE_STORE);
+  const text = transaction.objectStore(WORKSITE_STORE).get([id, 'zettel']) as IDBRequest<string | undefined>;
+  await finished(transaction);
+  return text.result ?? null;
+}
+
+export async function writeNote(id: string, text: string): Promise<void> {
+  const transaction = (await database()).transaction(WORKSITE_STORE, 'readwrite');
+  transaction.objectStore(WORKSITE_STORE).put(text, [id, 'zettel']);
+  await finished(transaction);
+}
+
 /** `foreign`: Ein anderes Fenster hat inzwischen gespeichert. `full`: kein Platz. `blocked`: Der Browser speichert nicht. */
 export type SaveOutcome = 'saved' | 'foreign' | 'full' | 'blocked';
 export type LoadOutcome = WorksiteResult | { ok: true; worksite: null } | { ok: false; reason: 'blocked' };
@@ -188,6 +202,8 @@ async function purgeWorksite(id: string): Promise<boolean> {
   try {
     const transaction = (await database()).transaction(WORKSITE_STORE, 'readwrite');
     transaction.objectStore(WORKSITE_STORE).delete(whole(id));
+    // Kopien von Gruppenständen liegen unter `<Kennung>/…`.
+    transaction.objectStore(WORKSITE_STORE).delete(IDBKeyRange.bound([`${id}/`], [`${id}/\uffff`, []]));
     await finished(transaction);
     return true;
   } catch {

@@ -67,7 +67,7 @@ export const passPartName = (name: string, index: number): string => `${name}-te
  * die nicht geladenen getroffen werden. `tests/pass-bloecke.test.ts` prüft, dass keiner fehlt.
  */
 export const ALL_PASS_BLOCK_NAMES: readonly string[] = [
-  'album', 'arbeitsblaetter', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
+  'album', 'arbeitsblaetter', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
   'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien',
   'welten', 'welten-geteilt',
