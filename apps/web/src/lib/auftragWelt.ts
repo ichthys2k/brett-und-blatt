@@ -2,7 +2,7 @@
  * Die Aufträge in der Stadt (#2452), reine Logik: verbindet die Kapitel (`kind: 'errand'`) mit der Welt. Gespräche und Aufgaben
  * finden bei der Person statt, die Tat erledigt die Welt selbst.
  */
-import { ERRAND_CHAPTERS, chapterDone, chapterProgress, chapterStarted, deedDone, openSteps, type StoryChapter, type StoryFacts } from '@brett-und-blatt/quests';
+import { ERRAND_CHAPTERS, RIDING_CHAPTER, chapterDone, chapterProgress, chapterStarted, deedDone, openSteps, type StoryChapter, type StoryFacts } from '@brett-und-blatt/quests';
 import { offenerSchritt, stellenAuskunft, type GeschichtsPlan } from './geschichteWelt';
 
 export type AuftragStelle = 'geber';
@@ -20,6 +20,9 @@ export function auftragPlan(chapter: StoryChapter): GeschichtsPlan<AuftragStelle
 }
 
 export const AUFTRAG_PLAENE: readonly GeschichtsPlan<AuftragStelle>[] = ERRAND_CHAPTERS.map(auftragPlan);
+
+/** Die Reitstunde am Gestüt: eine Person für alle Schritte, nur mit `?pferd=1`. */
+export const REIT_PLAN: GeschichtsPlan<AuftragStelle> = auftragPlan(RIDING_CHAPTER);
 
 export interface AuftragStand {
   /** Erledigte Teile, solange die Tat offen ist. */

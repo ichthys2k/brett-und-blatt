@@ -6,7 +6,7 @@ import type { Ruf } from './usePferd';
 export const RUF_SATZ: Record<Ruf, string> = {
   kommt: 'Du pfeifst. Dein Pferd kommt.',
   weit: 'Zu weit weg: Dein Pferd hört dich nicht. Es wartet am Gestüt.',
-  fremd: 'Noch kennt dich kein Pferd. Eines wartet am Gestüt vor der Stadt, im Norden (Menü „Zum Gestüt“).',
+  fremd: 'Noch kennt dich kein Pferd. Eines wartet am Gestüt bei Eningen (Menü „Zum Gestüt“).',
   'kein-platz': 'Hier ist kein Platz für dein Pferd.',
 };
 
@@ -41,7 +41,7 @@ export function pferdTafel(a: PferdAkte, wahl: boolean, r: TafelRueckrufe): Pane
     text: [will ? `${name} möchte ${will}.` : '', weiter ? `Noch ${weiter.ab - a.punkte} Punkte bis „${weiter.name}“. Reiten und Pflegen bringt euch näher.` : 'Ihr seid ein Herz und eine Seele.'].filter(Boolean).join(' '),
     buttons: [
       knopf('Aufsteigen', r.aufsteigen),
-      ...(schmutzig(a) ? [knopf('Bürsten', r.buersten)] : []),
+      knopf('Bürsten', r.buersten),
       ...(hungrig(a) ? [knopf('Apfel geben', r.fuettern)] : []),
       knopf('Aussehen und Name', () => r.wahl(true)),
     ],

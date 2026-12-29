@@ -151,7 +151,8 @@ describe('Kacheln des fernen Landes', () => {
     };
     for (let z = -2100; z < 2900; z += 90) for (let x = -2000; x < 2100; x += 90) meiste = Math.max(meiste, kachelnUm(x, z, 420 + 48).filter(([ix, iz]) => hat(ix, iz)).length);
     expect(meiste).toBeLessThanOrEqual(KACHELN_MAX);
-  }, 30_000);
+    // Rechnet Tausende Kacheln des ganzen Landes und braucht auf den CI-Läufern über 30 s.
+  }, 90_000);
 });
 
 describe('Zu Fuß in die Savanne', () => {

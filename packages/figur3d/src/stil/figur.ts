@@ -33,7 +33,10 @@ function mixBack(nodes: readonly Group[], from: readonly Snapshot[], w: number):
   });
 }
 
-export function buildDrawnFigure(spec: FigureSpec, style: DrawnStyleId, options: Figure3dOptions = {}): Figure3d {
+/** Baut statt des Kindes eine andere Gestalt mit denselben Gelenken (die Tiere der Questgeber). */
+export type RigBuilder = (kit: Kit, holder: Group) => HumanRig;
+
+export function buildDrawnFigure(spec: FigureSpec, style: DrawnStyleId, options: Figure3dOptions = {}, rig?: RigBuilder): Figure3d {
   const who = options.who ?? 'both';
   const kit = new Kit(DRAWN_STYLES[style]);
   const root = new Group();
@@ -45,8 +48,9 @@ export function buildDrawnFigure(spec: FigureSpec, style: DrawnStyleId, options:
   let human: HumanRig | null = null;
   let pet: PetRig | null = null;
   let petSize = 1;
-  if (who !== 'pet') human = buildHuman(spec, kit, holder, { ...(options.head ? { head: options.head } : {}), ...(options.bot ? { bot: true } : {}) });
-  if (who !== 'person' && spec.pet.kind !== 'keins') {
+  if (rig) human = rig(kit, holder);
+  else if (who !== 'pet') human = buildHuman(spec, kit, holder, { ...(options.head ? { head: options.head } : {}), ...(options.bot ? { bot: true } : {}) });
+  if (!rig && who !== 'person' && spec.pet.kind !== 'keins') {
     pet = buildPet(spec, kit, holder);
     petSize = passPet(spec.pet.kind).size;
     if (human) pet.all.position.x = (PET_OFFSET_X * 1.05) / SCALE;

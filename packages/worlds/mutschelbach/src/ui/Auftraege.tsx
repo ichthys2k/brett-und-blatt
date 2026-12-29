@@ -1,3 +1,4 @@
+import { geberVon } from '@brett-und-blatt/figur3d/geber';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, SRGBColorSpace, Vector3, type Group, type Mesh } from 'three';
@@ -8,6 +9,7 @@ import { RASTPLAETZE } from '../parcours';
 import type { Stelle } from '../geschichtsort';
 import { istHandgriff } from '../handgriffe';
 import { klotzFigur } from './figurenKloetze';
+import { GeberFigur3D } from './GeberFigur3D';
 import { HandgriffBewegt, handgriffBild } from './Handgriffe';
 import { netz, type Teil } from './netz';
 import { Zeichen } from './Zeichen';
@@ -156,11 +158,13 @@ function beetTeile(pflanze: string, stand: 0 | 1 | 2 | 3, p: Stelle): Teil[] {
 /** Ablage hinter der Stelle, auf der man steht, damit die Figur nicht darin steht. */
 const dahinter = (p: Stelle): Stelle => ({ x: p.x, y: p.y, z: p.z - 0.55 });
 
-function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lage): { teile: Teil[]; schriften: Schrift[] } {
+/** Die Figuren sind mit Blick nach −x gebaut: Wer nördlich vom Brunnen steht, blickt nach Süden, sonst nach Norden. */
+const geberDrehung = (daten: AuftragsBau['daten']) => (daten.geber.platz[1] < 0 ? Math.PI / 2 : -Math.PI / 2);
+
+function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lage, klotz: boolean): { teile: Teil[]; schriften: Schrift[] } {
   const { daten, stationen, funde } = bau;
   const g = stationen[GEBER]!;
-  // Die Figuren sind mit Blick nach −x gebaut: Wer nördlich vom Brunnen steht, blickt nach Süden, sonst nach Norden.
-  const teile: Teil[] = [...klotzFigur(daten.geber.figur, g, daten.geber.platz[1] < 0 ? Math.PI / 2 : -Math.PI / 2)];
+  const teile: Teil[] = klotz || !geberVon(daten.geber.name) ? [...klotzFigur(daten.geber.figur, g, geberDrehung(daten))] : [];
   const schriften: Schrift[] = [];
   if (!erledigt) return { teile, schriften };
   const m = daten.mechanik;
@@ -353,7 +357,8 @@ export function AuftragZeichnung({
 }) {
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
   useEffect(() => () => material.dispose(), [material]);
-  const inhalt = useMemo(() => bauen(bau, erledigt ? new Set(erledigt) : null, lage), [bau, erledigt, lage]);
+  const wer = geberVon(bau.daten.geber.name);
+  const inhalt = useMemo(() => bauen(bau, erledigt ? new Set(erledigt) : null, lage, vr), [bau, erledigt, lage, vr]);
   const geo = useMemo(() => netz(inhalt.teile), [inhalt]);
   useEffect(() => () => geo.dispose(), [geo]);
   const schrift = useMemo(() => (inhalt.schriften.length ? schriftNetz(inhalt.schriften) : null), [inhalt]);
@@ -410,6 +415,7 @@ export function AuftragZeichnung({
         <Zeichen stellen={stellen} />
         {erledigt && istHandgriff(m) && <HandgriffBewegt bau={bau} m={m} erledigt={new Set(erledigt)} lage={lage} figur={figur} stoff={material} />}
       </group>
+      {!vr && wer && <GeberFigur3D wer={wer} {...bau.stationen[GEBER]!} drehung={geberDrehung(bau.daten)} />}
       {last && <mesh ref={getragen} geometry={last} material={material} />}
     </>
   );

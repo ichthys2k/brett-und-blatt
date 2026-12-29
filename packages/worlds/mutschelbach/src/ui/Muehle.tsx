@@ -1,12 +1,12 @@
-import type { FigureSpec } from '@brett-und-blatt/engine';
 import { KenneyParts } from '@brett-und-blatt/kenney3d';
-import { AvatarRig3D, prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
+import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { BoxGeometry, ConeGeometry, CylinderGeometry, MeshStandardMaterial, Vector3, type Group } from 'three';
 import { RAD_SKALA, type Muehle, type MuehleStation } from '../muehle';
 import { WASSER_Y } from '../relief';
 import { klotzFigur } from './figurenKloetze';
+import { GeberFigur3D } from './GeberFigur3D';
 import { netz, type Teil } from './netz';
 import { Zeichen } from './Zeichen';
 
@@ -64,37 +64,30 @@ export interface MuehleZeichnungProps {
   /** Nach dem Finale: Das Rad dreht sich, der Schieber ist offen. */
   offen: boolean;
   gans: boolean;
-  figuren: { biber: FigureSpec; gans: FigureSpec };
   /** Die nächsten Ziele; über ihnen schwebt ein Zeichen. */
   ziele: readonly MuehleStation[];
   /** In VR zählt jeder Zeichenaufruf: Klotzfiguren im Netz der Bauten und nur ein Zeichen. */
   vr: boolean;
 }
 
-export function MuehleZeichnung({ muehle: m, offen, gans, figuren, ziele, vr }: MuehleZeichnungProps) {
+export function MuehleZeichnung({ muehle: m, offen, gans, ziele, vr }: MuehleZeichnungProps) {
   const [ruhig] = useState(prefersReducedMotion);
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
   const bauten = useMemo(() => bautenGeo(m, offen, vr ? (gans ? ['biber', 'gans'] : ['biber']) : []), [m, offen, vr, gans]);
   useEffect(() => () => bauten.dispose(), [bauten]);
   useEffect(() => () => material.dispose(), [material]);
   const alles = useRef<Group>(null);
-  const leute = useRef<Group>(null);
   const radRef = useRef<Group>(null);
   const auge = useMemo(() => new Vector3(), []);
   useFrame(({ camera }, dt) => {
     camera.getWorldPosition(auge);
     const d = Math.hypot(auge.x - m.x, auge.z - m.z);
     if (alles.current) alles.current.visible = d < (vr ? FIGUREN_NAH : NAH);
-    if (leute.current) leute.current.visible = d < FIGUREN_NAH;
     // Unterschlächtiges Rad: unten läuft es mit dem Wasser nach Westen.
     if (radRef.current && offen && !ruhig && d < NAH) radRef.current.rotation.z -= Math.min(dt, 0.05) * 0.8;
   });
-  const person = (id: 'biber' | 'gans') => {
-    const s = m.stationen[id];
-    // Beide blicken nach Westen, dorthin, von wo man kommt.
-    const pose: AvatarPoseRefState = { pos: [s.x, s.y, s.z], vel: [0, 0, 0], yaw: -Math.PI / 2, grounded: true, action: null, clip: 'stehen' };
-    return <AvatarRig3D spec={figuren[id]} poseRef={{ current: pose } as RefObject<AvatarPoseRefState>} quality="einfach" />;
-  };
+  // Beide blicken nach Westen, dorthin, von wo man kommt.
+  const person = (id: 'biber' | 'gans') => <GeberFigur3D wer={id} {...m.stationen[id]} />;
   return (
     <>
       <group ref={alles}>
@@ -111,12 +104,10 @@ export function MuehleZeichnung({ muehle: m, offen, gans, figuren, ziele, vr }: 
         </group>
       </group>
       {!vr && (
-        <group ref={leute}>
-          <Suspense fallback={null}>
-            {person('biber')}
-            {gans && person('gans')}
-          </Suspense>
-        </group>
+        <>
+          {person('biber')}
+          {gans && person('gans')}
+        </>
       )}
       <Zeichen stellen={(vr ? ziele.slice(0, 1) : ziele).map((id) => ({ ...m.stationen[id], id, hoehe: id === 'biber' || id === 'gans' ? 2.7 : 2.4 }))} />
     </>

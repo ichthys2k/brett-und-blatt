@@ -23,3 +23,12 @@ Nur mit `#/welt/mutschelbach?pferd=1` (allein, andere sehen das Pferd nicht).
 
 Eigene Klänge (bisher die Schrittklänge), Schwimmen, Tänzeln und weitere Kunststücke, Untergrund-Gefühl (Etappe 1),
 Mitspieler (braucht Protokoll und höheres Tempolimit am Server), Wildpferde, VR.
+
+## Reitstunde am Gestüt (29.12.2026, nur `?pferd=1`)
+
+Das Gestüt liegt auf der freien Wiese oberhalb von Eningen (`GESTUET` in `ui/usePferd.ts`), nach dem Vorbild des Gestütshofs St. Johann
+(Fohlenhof des Haupt- und Landgestüts Marbach, dort wachsen Stutfohlen auf). Stallmeisterin Luchs (erfunden) führt durch das Kapitel
+`reitstunde` (`packages/quests/src/chapters/reitstunde.ts`): begrüßen, Vertrauen, Körpersprache, Putzen, Schritt/Trab/Galopp (je 15 m),
+Takt der Gangarten, drei Sprünge, Pfiff, Reitabzeichen. Die Taten meldet das Pferd (`PFERD_AUFTRAEGE`, Ereignis `pferd`); Test
+`tests/quest-reitstunde.test.ts`. Solange getestet wird (`testOnly`), erscheint die Geschichte im Quest-Buch erst, wenn sie in der Welt
+begonnen wurde, und hat keinen Sticker. Für die Freigabe: `testOnly` entfernen.

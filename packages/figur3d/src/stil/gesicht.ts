@@ -17,6 +17,8 @@ export interface FaceLook {
   brows?: string;
   mouth?: string;
   skin?: string;
+  /** Der Mund sitzt an der Figur selbst (bewegliches Maul bzw. Schnabel). */
+  noMouth?: boolean;
 }
 
 function draw(mood: Mood, look: FaceLook): CanvasTexture {
@@ -144,7 +146,9 @@ function draw(mood: Mood, look: FaceLook): CanvasTexture {
     g.stroke();
   };
   const mouth = calm ? (look.mouth ?? 'laecheln') : '';
-  if (mood === 'lachen' || mouth === 'lachen') open(mouth ? 40 : 44, mouth ? 32 : 36);
+  if (look.noMouth) {
+    // nichts: das Maul ist gebaut
+  } else if (mood === 'lachen' || mouth === 'lachen') open(mouth ? 40 : 44, mouth ? 32 : 36);
   else if (mood === 'froh' || mood === 'zwinkern') open(32, 20);
   else if (mood === 'staunen') open(18, 24);
   else if (mood === 'traurig') line([104, my + 12, 128, my - 8, 152, my + 12], 9);
