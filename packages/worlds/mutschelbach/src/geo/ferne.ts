@@ -1,3 +1,4 @@
+import { nordDesNeckars } from './tuebingen';
 import { BAMBUS_GEBIET, bambusHoehe, bambusWegDistance } from './bambus';
 import { donauDistance, flussDistance } from './heimat';
 import { HEIM_R, gratHoehe, landwegDistance } from './kranz';
@@ -132,6 +133,9 @@ function smooth(a: number, b: number, v: number): number {
 /** Wie weit `(x, z)` im Rechteck liegt (negativ draußen). */
 const tief = (r: Rechteck, x: number, z: number): number => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z);
 
+/** Die Bambusberge enden am Neckar; dahinter liegt Tübingen. */
+const bambusAb = (x: number, z: number): boolean => !NEUE_LANDSCHAFT || z > -480 || x > -740 || nordDesNeckars(x, z) <= 0;
+
 /** Höhe mit den Ländern und Graten aus der Höhe `h` davor; in der Heimat genau `h`. */
 export function fernHoehe(seed: number, x: number, z: number, h: number): number {
   const r = Math.hypot(x, z);
@@ -139,7 +143,7 @@ export function fernHoehe(seed: number, x: number, z: number, h: number): number
   // Jedes Land rechnet in seinen lokalen Koordinaten (`lage.ts`), auch sein Rauschen.
   const land = (l: Lage, hoehe: (seed: number, x: number, z: number, h: number) => number, y: number) => hoehe(seed, ...toLokal(l, x, z), y);
   const hoehen = land(LAGEN.savanne, (s, lx, lz, y0) => (lz > FERN_AB_LOKAL ? savannenHoehe(s, lx, lz, y0) : y0), albAbstieg(seed, x, z, h));
-  let y = land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, hoehen)));
+  let y = land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, bambusAb(x, z) ? land(LAGEN.bambus, bambusHoehe, hoehen) : hoehen));
   y = teiche(seed, x, z, y);
   // Echaz und Donau laufen weiter, und zur Heimat hin läuft alles weich aus.
   if (y !== h) y = h + (y - h) * smooth(HEIM_R, HEIM_R + 80, r) * (z < 700 ? smooth(14, 70, flussDistance(x, z)) : smooth(35, 170, donauDistance(x, z)));

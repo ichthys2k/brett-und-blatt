@@ -43,6 +43,7 @@ const FARBEN: Record<string, string> = {
   savanne: '#d9b462',
   bambusberge: '#8fbc72',
   regenwald: '#4f8f52',
+  tuebingen: '#b5533c',
   wueste: '#e09a55',
 };
 
@@ -89,6 +90,8 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   // Am Fuß des Bergs beim Schild.
   landschaft('achalm', 'umland'),
   ...BERGZIELE,
+  // In der Altstadt unter dem Schlossberg.
+  ...(NEUE_LANDSCHAFT ? [landschaft('tuebingen', 'umland')] : []),
   // Ferne: ein Platz je Land.
   landschaft('albpass', 'fern'),
   landschaft('savanne', 'fern'),

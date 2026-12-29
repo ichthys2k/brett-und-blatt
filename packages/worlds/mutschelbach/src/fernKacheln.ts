@@ -6,6 +6,8 @@ import { FERNE_BIOME, UEBERGANG, landschaftWelt } from './biome/index';
 import { NORDWESTWIESE } from './biome/wiese';
 import type { Rechteck } from './ferne';
 import { Kollision } from './kollision';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
+import { regenwaldTiefe } from './geo/tuebingen';
 import { HEIM_R } from './kranz';
 import { ABSCHNITT } from './physik';
 import type { Schild } from './schilder';
@@ -34,6 +36,14 @@ const WEGWEISER: readonly Schild[] = [
   // Vor dem Nordtor, am Ende der Landstraße, und je am Pass: Bambusberge (Westen) und Regenwald (Norden).
   namensSchild('wegweiser-bambus', 'Bambusberge', 'Dem Weg nach Westen folgen', -7, -274, 0),
   namensSchild('wegweiser-westschlucht', 'Bambusberge', 'Durch die Westschlucht hinauf', -900, -228, 90),
+  ...(NEUE_LANDSCHAFT
+    ? [
+        // Hinter der Steinlachbrücke, an der Neckarbrücke und in der Altstadt.
+        namensSchild('wegweiser-tuebingen', 'Tübingen', 'Dem Weg nach Norden folgen', -1084, -250, 90),
+        namensSchild('wegweiser-neckarbruecke', 'Tübingen', 'Über die Neckarbrücke', -1181, -836, 90),
+        namensSchild('wegweiser-schlossberg', 'Schlossberg', 'Hinauf zur Aussicht', -1040, -925, 0),
+      ]
+    : []),
   namensSchild('wegweiser-regenwald', 'Regenwald', 'Geradeaus nach Norden', 7, -284, 0),
   namensSchild('wegweiser-ostschlucht', 'Regenwald', 'Durch den Pass', 47, -930, 0),
   // Vor dem Gartentor und am Pass: Wüste (Osten).
@@ -47,12 +57,19 @@ const gebautBis = (welt: AuenWelt): Kollision => belegt(welt, { x0: -LIMITS.radi
 /** Orte, Schilder, Wirkungen und Tiere des fernen Landes samt Wegweisern und der Wiese vor dem Nordwestgrat. */
 export function fernOrte(welt: AuenWelt): BiomInhalt {
   const orte = baueBiome(welt, [...FERNE_BIOME, UEBERGANG], { ohneStreuung: true, gebaut: gebautBis(welt) });
-  const gebiet = { x0: -910, z0: -940, x1: 910, z1: 1050 };
+  const gebiet = { x0: -1250, z0: -1050, x1: 910, z1: 1050 };
   const weg = baueBiome(welt, [{ landschaft: { id: 'albweg', name: 'Wege', gebiet, rand: 0 }, boden: { farbe: [0, 0, 0], staerke: 0 }, schichten: [], orte: [...FELSKRANZ, ...MASSIVE, ...TRAUF_ORTE], schilder: WEGWEISER, wirkungen: [], wesen: [] }, NORDWESTWIESE]);
   return { gross: [...orte.gross, ...weg.gross], klein: [...orte.klein, ...weg.klein], blocker: [...orte.blocker, ...weg.blocker], wirkungen: orte.wirkungen, wesen: orte.wesen, schilder: [...orte.schilder, ...weg.schilder] };
 }
 
 const schneidet = (a: Rechteck, b: Rechteck): boolean => a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
+
+/** Am Nordufer des Neckars reicht der Regenwald in den Kreis der Heimat hinein. */
+const REGEN_AB = 600;
+const amNeckar = (r: Rechteck): boolean => {
+  for (let x = r.x0; x <= r.x1; x += ABSCHNITT / 4) for (let z = r.z0; z <= r.z1; z += ABSCHNITT / 4) if (regenwaldTiefe(x, z) > 0) return true;
+  return false;
+};
 
 export class FernKacheln {
   private readonly kacheln = new Map<string, FernKachel>();
@@ -74,7 +91,7 @@ export class FernKacheln {
     }
     const ausschnitt = { x0: ix * ABSCHNITT, z0: iz * ABSCHNITT, x1: (ix + 1) * ABSCHNITT, z1: (iz + 1) * ABSCHNITT };
     // In der Heimat wächst nichts Fernes; außerhalb pflanzt auch der Übergang zwischen den Ländern.
-    if (Math.hypot(Math.max(-ausschnitt.x0, ausschnitt.x1), Math.max(-ausschnitt.z0, ausschnitt.z1)) < HEIM_R) return null;
+    if (Math.hypot(Math.max(-ausschnitt.x0, ausschnitt.x1), Math.max(-ausschnitt.z0, ausschnitt.z1)) < HEIM_R && !amNeckar(ausschnitt)) return null;
     const biome = [...FERNE_BIOME, UEBERGANG].filter((b) => schneidet(landschaftWelt(b).gebiet, ausschnitt));
     if (biome.length === 0) return null;
     // Albpass und Albhochland liegen noch in Reichweite des Welt-Editors: Dort hat Gebautes Vorrang.
@@ -106,7 +123,7 @@ export class FernKacheln {
 /** Kacheln, deren Rand näher als `weite` liegt, die nächsten zuerst. */
 export function kachelnUm(x: number, z: number, weite: number): [ix: number, iz: number, abstand: number][] {
   // Tief in der Heimat gibt es nichts zu rechnen.
-  if (Math.hypot(x, z) + weite < HEIM_R) return [];
+  if (Math.hypot(x, z) + weite < (NEUE_LANDSCHAFT && z < 0 ? REGEN_AB : HEIM_R)) return [];
   const out: [number, number, number][] = [];
   for (let ix = Math.floor((x - weite) / ABSCHNITT); ix <= Math.floor((x + weite) / ABSCHNITT); ix += 1) {
     for (let iz = Math.floor((z - weite) / ABSCHNITT); iz <= Math.floor((z + weite) / ABSCHNITT); iz += 1) {

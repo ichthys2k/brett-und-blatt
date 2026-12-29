@@ -12,6 +12,7 @@ import { seewegAbstand } from './stausee';
 import { NEUE_LANDSCHAFT } from './landschaft';
 import { aufFlaechenalb, suedAbstand } from './suedkante';
 import { inDerAlb, kantenAbstand } from './trauf';
+import { tuebingenGegend } from './tuebingen';
 
 /** Boden-Art an einem Punkt, für Färbung und Baumwuchs. */
 export type Boden = 'wiese' | 'acker' | 'sand' | 'fels' | 'weg';
@@ -32,15 +33,21 @@ const FELD_BREIT = 74;
 const FELD_LANG = 118;
 
 /**
- * Feld der Flächenalb bei `(x, z)`: Abstand zum Feldrain und eine Zahl 0 bis 1 je Feld (unter 0,55 ist es beackert, sonst
- * Wiese). `null` außerhalb der Flächenalb.
+ * Feld der Flächenalb oder im Neckar- und Ammertal bei `(x, z)`: Abstand zum Feldrain und eine Zahl 0 bis 1 je Feld (unter 0,55 ist es beackert, sonst
+ * Wiese). `null` außerhalb.
  */
 export function albFeld(x: number, z: number): { rain: number; los: number } | null {
+  if (tuebingenGegend(x, z) === 'tal') return flussDistance(x, z) < 34 ? null : streifen(x * 0.77 + z * 0.64, z * 0.77 - x * 0.64, 34, 80, 8823);
   if (!NEUE_LANDSCHAFT || !aufFlaechenalb(x, z) || suedAbstand(x, z) < 30 || kantenAbstand(x, z) < 60) return null;
-  const [u, v] = [(x * 0.97 + z * 0.24) / FELD_BREIT, (z * 0.97 - x * 0.24) / FELD_LANG];
+  return streifen(x * 0.97 + z * 0.24, z * 0.97 - x * 0.24, FELD_BREIT, FELD_LANG, 8821);
+}
+
+/** Feld in einem Raster aus Streifen `breit` × `lang` entlang der gedrehten Achsen `a` und `b`. */
+function streifen(a: number, b: number, breit: number, lang: number, seed: number): { rain: number; los: number } {
+  const [u, v] = [a / breit, b / lang];
   const [i, j] = [Math.floor(u), Math.floor(v)];
   const rand = (t: number, n: number, m: number): number => Math.min(t - n, n + 1 - t) * m;
-  return { rain: Math.min(rand(u, i, FELD_BREIT), rand(v, j, FELD_LANG)), los: hash2(8821, i, j) };
+  return { rain: Math.min(rand(u, i, breit), rand(v, j, lang)), los: hash2(seed, i, j) };
 }
 
 const feld = (v: number): number => Math.min(1, Math.max(-1, v));

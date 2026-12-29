@@ -272,7 +272,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
     grenzen: UMLAND_GRENZEN,
     gebiete: [
       ...LANDSCHAFTEN.flatMap((l) => {
-        const ziel = LANDSCHAFTSZIELE.find((z) => z.id === l.id && z.blatt === 'umland');
+        const ziel = LANDSCHAFTSZIELE.find((z) => z.id === l.id && z.blatt === 'umland' && l.gebiet.x1 > UMLAND_GRENZEN.minX);
         return ziel ? [{ ...l.gebiet, color: ziel.farbe, name: l.name }] : [];
       }),
       ...ORTSCHAFTEN.map((o) => ({ x0: o.x - o.halb, z0: o.z - o.halb, x1: o.x + o.halb, z1: o.z + o.halb, color: o.farbe, name: o.name })),

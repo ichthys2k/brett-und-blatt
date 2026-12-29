@@ -9,7 +9,7 @@ import { LAGER_REGEN, TIGERLICHTUNG } from '../biome/regenwald';
 import { AUSSICHT } from '../bambus';
 import { FELDFLUR } from '../feldflur';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
-import { ACHALM, BERGE, DONAU, ECHAZ, ERMS, NECKAR, traufZ, WIESAZ } from '../geografie';
+import { ACHALM, AMMER, BERGE, DONAU, ECHAZ, ERMS, GOLDERSBACH, NECKAR, STEINLACH, traufZ, WIESAZ } from '../geografie';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { LANDSCHAFTEN } from '../landschaften';
 import { LAGEN, toWelt, type Lage } from '../lage';
@@ -88,6 +88,18 @@ const abbauberge = (): KartenEintrag[] => SHARED_MINES.map(({ id, name, outline 
   return punkt(id, name, mitte(outline.map(([x]) => x)), mitte(outline.map(([, z]) => z)), 'berg', BERGFARBEN[id]!, { bis: 13, rang: 2, immer: true });
 });
 
+/** Berge, Wald und Bäche um Tübingen. */
+const tuebingerNamen = (): KartenEintrag[] => [
+  punkt('schlossberg', 'Schlossberg', -1128, -1004, 'berg', '#b5533c', { bis: 6, rang: 2 }),
+  punkt('spitzberg', 'Spitzberg', -1365, -1235, 'berg', '#7a6a58', { bis: 6, rang: 3 }),
+  punkt('wurmlinger-berg', 'Wurmlinger Berg', -1575, -1392, 'berg', '#7a6a58', { bis: 6, rang: 3 }),
+  punkt('oesterberg', 'Österberg', -915, -785, 'berg', '#7a6a58', { bis: 6, rang: 3 }),
+  punkt('schoenbuch', 'Schönbuch', -1070, -1420, 'baum', '#3f7d3a', { bis: 13, rang: 2 }),
+  punkt('ammer', 'Ammer', ...AMMER[3]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }),
+  punkt('goldersbach', 'Goldersbach', ...GOLDERSBACH[2]!, 'tropfen', '#2b7bbd', { bis: 4, rang: 4 }),
+  punkt('steinlach', 'Steinlach', ...STEINLACH[Math.floor(STEINLACH.length / 2)]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }),
+];
+
 /** Alle Einträge der Welt, wie sie gerade steht. */
 export function kartenEintraege(welt: Welt): KartenEintrag[] {
   const viertel: KartenEintrag[] = STADTTEILE.map((s) => ({ id: `viertel-${s.id}`, name: s.name, x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, von: 0.14, bis: 0.7, rang: 2, art: 'viertel' }));
@@ -135,6 +147,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     punkt('echaz', 'Echaz', ...ECHAZ[2]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 }),
     punkt('neckar', 'Neckar', ...NECKAR.find(([x]) => x === 170)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }),
     ...(NEUE_LANDSCHAFT ? [punkt('donau', 'Donau', ...DONAU.find(([x]) => x === 280)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }), punkt('erms', 'Erms', ...ERMS[5]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }), punkt('wiesaz', 'Wiesaz', ...WIESAZ[4]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 })] : []),
+    ...(NEUE_LANDSCHAFT ? tuebingerNamen() : []),
     imLand(LAGEN.savanne, 'wasserloch', 'Wasserloch', WASSERLOCH, 'tropfen', '#2b7bbd'),
     imLand(LAGEN.savanne, 'affenfelsen', 'Affenfelsen', AFFENFELSEN, 'berg', '#7a6a58'),
     imLand(LAGEN.bambus, 'teehaus', 'Teehaus', TEEHAUS, 'haus', '#a0522d'),
