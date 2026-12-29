@@ -6,7 +6,7 @@
  * alle, die gerade da sind. Der Hang ist derselbe, für Werkbank und Holz.
  */
 import { askConfirm } from '@brett-und-blatt/ui';
-import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, withGrove, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
+import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
 import type { LiveField } from '@brett-und-blatt/gelaende';
 import { GUIDE_SPEAKER, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -30,7 +30,7 @@ function openSource(at: Place): DigSource {
   const area = at === 'deposits' ? DEPOSITS : SLOPE;
   // Am Konto des Bergs hängt die Kennung des Werkorts, deshalb ist sie dort jedes Mal neu und zufällig.
   const fresh = () => freshDigSite(welt, at === 'mines' ? crypto.randomUUID() : id, area);
-  return { id, world: DIG_VERSIONS, place: digPlace(welt, area), fresh, upgrade: (saved) => withGrove(welt, saved, area) };
+  return { id, world: DIG_VERSIONS, place: digPlace(welt, area), fresh, upgrade: (saved) => withArea(welt, saved, area) };
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */

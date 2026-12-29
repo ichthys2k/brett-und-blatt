@@ -52,9 +52,12 @@ const claySpots = [{ i: 74, j: -74 }, { i: 70, j: -72 }, { i: 78, j: -78 }, { i:
 /** Wo Brocken liegen, reicht das Lager fast bis ans Gras: Sonst füllt beim ersten Werkzeug vor allem Erde den Beutel. */
 const outcrop = new Set([...boulders, ...oreRocks, ...claySpots].flatMap(({ i, j }) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => `${i + a!},${j + b!}`)));
 
-/** Kalk- und Lehmlager am Ostrand der Stadt samt Wäldchen, dazu das Bohnerz auf der Kuppe dahinter. */
+/**
+ * Kalk- und Lehmlager am Ostrand der Stadt samt Wäldchen, das Bohnerz auf der Kuppe dahinter, der Flusssand auf den Wiesen im Süden
+ * und ein steiler Hang. Neue Gebiete nur anhängen: Ältere Stände bekommen sie beim Öffnen dazu (`withArea`).
+ */
 export const DEPOSITS: DigArea = {
-  sites: [{ id: 'kalk-lehm', tx: 1, tz: -4, tw: 4, th: 4 }, { id: 'erz', tx: 7, tz: 3, tw: 2, th: 1 }],
+  sites: [{ id: 'kalk-lehm', tx: 1, tz: -4, tw: 4, th: 4 }, { id: 'erz', tx: 7, tz: 3, tw: 2, th: 1 }, { id: 'sand', tx: -2, tz: 3, tw: 2, th: 2 }, { id: 'steilhang', tx: 8, tz: 4, tw: 2, th: 1 }],
   oreSite: 'erz',
   // Zwischen Wäldchen (rechts) und Kalkfelsen (links), Blick nach Süden auf beide.
   start: { x: 178, z: -78, yaw: Math.PI },
@@ -70,8 +73,7 @@ export const DEPOSITS: DigArea = {
   claySpots,
   /*
    * Kapitel 1 und 2, soweit es ohne Fabrik geht. Diese Plätze nicht mehr verschieben: Sobald Kinder dort gebaut haben, läge ihr
-   * Bauwerk sonst neben dem Auftrag. Es fehlen: Sandkuhle (kein Sand in den Gebieten), Karrenweg (nirgends steil genug), Bank und
-   * Pfannkuchen (Bretter und Mehl aus der Fabrik).
+   * Bauwerk sonst neben dem Auftrag. Es fehlen Bank und Pfannkuchen (Bretter und Mehl aus der Fabrik).
    */
   jobs: [
     jobSite('first-hut', 96, -54, 1),
@@ -80,6 +82,8 @@ export const DEPOSITS: DigArea = {
     jobSite('rain-around', 110, -68, 2),
     jobSite('duck-pond', 96, -74, 2),
     jobSite('threshing-floor', 130, -60, 2),
+    jobSite('sand-box', -12, 100, 0),
+    jobSite('cart-track', 301, 142, 2),
     jobSite('wind-hedge', 38, -56, 0),
   ],
   tree: (i, j) => (i >= 70 && i <= 84 && j >= -52 && j <= -24 ? grown(i, j, 0.45) : null),

@@ -150,24 +150,31 @@ function dent(need: Need, plot: Plot, points: readonly Point[], cells: number, o
   return state(need, Math.min(best, cells), cells, best >= cells ? [] : points.filter((p) => over(p) < 0).map((at) => ({ at, fix })));
 }
 
+/** Alle Punkte, zu denen man von `from` aus kommt, und woher; am Ziel ist Schluss, es steht dann zuletzt. */
+function walk(plot: Plot, from: Point, to: Point, around: readonly (readonly [number, number])[], step: (a: Point, b: Point) => boolean): { at: Point; back: number }[] {
+  const seen = new Set([indexOf(plot, from)]);
+  const list = [{ at: from, back: -1 }];
+  for (let n = 0; n < list.length; n += 1) {
+    const { at } = list[n]!;
+    if (same(at, to)) return list.slice(0, n + 1);
+    for (const [dx, dy] of around) {
+      const next: Point = [at[0] + dx, at[1] + dy];
+      if (!plot.inside(next) || seen.has(indexOf(plot, next)) || !step(at, next)) continue;
+      seen.add(indexOf(plot, next));
+      list.push({ at: next, back: n });
+    }
+  }
+  return list;
+}
+
 /** Geht von `from` aus, soweit `step` es erlaubt. Der Stand ist, wie weit man dem Ziel schon näher gekommen ist. */
 function reach(need: Need, plot: Plot, from: Point, to: Point, around: readonly (readonly [number, number])[], start: boolean, step: (a: Point, b: Point) => boolean, fix: 'lower' | 'raise'): NeedState {
   const away = ([x, y]: Point) => Math.abs(x - to[0]) + Math.abs(y - to[1]);
   const want = away(from) + 1;
   if (!start) return state(need, 0, want, [{ at: from, fix }]);
-  const seen = new Set([indexOf(plot, from)]);
-  const list = [from];
-  let nearest = from;
-  for (const p of list) {
-    if (same(p, to)) return state(need, want, want, []);
-    if (away(p) < away(nearest)) nearest = p;
-    for (const [dx, dy] of around) {
-      const next: Point = [p[0] + dx, p[1] + dy];
-      if (!plot.inside(next) || seen.has(indexOf(plot, next)) || !step(p, next)) continue;
-      seen.add(indexOf(plot, next));
-      list.push(next);
-    }
-  }
+  const steps = walk(plot, from, to, around, step);
+  if (same(steps.at(-1)!.at, to)) return state(need, want, want, []);
+  const nearest = steps.reduce((best, { at }) => (away(at) < away(best) ? at : best), from);
   return state(need, Math.max(0, Math.min(want - 1, want - away(nearest))), want, [{ at: nearest, fix }]);
 }
 
@@ -181,12 +188,34 @@ function flow(need: Extract<Need, { kind: 'flow' }>, plot: Plot): NeedState {
   return reach(need, plot, need.from, need.to, STRAIGHT, holds(need.from), (a, b) => holds(b) && plot.cm(b) <= plot.cm(a), 'lower');
 }
 
-function way(need: Extract<Need, { kind: 'way' }>, plot: Plot): NeedState {
+type Way = Extract<Need, { kind: 'way' }>;
+
+function wayRules(need: Way, plot: Plot): { start: boolean; step: (a: Point, b: Point) => boolean } {
   // Anfang und Ende gehören zur Umgebung: Man baut den Weg, nicht das Ziel tiefer.
   const kept = (p: Point) => Math.abs(plot.cm(p) - plot.ground(p)) <= need.step;
   const slope = diagonalStep(need.step);
-  return reach(need, plot, need.from, need.to, AROUND, kept(need.from),
-    (a, b) => Math.abs(plot.cm(a) - plot.cm(b)) <= (a[0] === b[0] || a[1] === b[1] ? need.step : slope) && (!same(b, need.to) || kept(b)), 'raise');
+  return {
+    start: kept(need.from),
+    step: (a, b) => Math.abs(plot.cm(a) - plot.cm(b)) <= (a[0] === b[0] || a[1] === b[1] ? need.step : slope) && (!same(b, need.to) || kept(b)),
+  };
+}
+
+function way(need: Way, plot: Plot): NeedState {
+  const { start, step } = wayRules(need, plot);
+  return reach(need, plot, need.from, need.to, AROUND, start, step, 'raise');
+}
+
+/** Der kürzeste befahrbare Weg des Platzes vom Anfang zum Ziel, zum Zeichnen; leer, solange es keinen gibt. */
+export function wayOn(job: Pick<Job, 'size' | 'needs'>, spot: Spot, scene: Scene): Point[] {
+  const need = job.needs.find((n) => n.kind === 'way');
+  if (!need) return [];
+  const plot = plotOf(job, spot, scene);
+  const { start, step } = wayRules(need, plot);
+  const steps = start ? walk(plot, need.from, need.to, AROUND, step) : [];
+  if (steps.length === 0 || !same(steps.at(-1)!.at, need.to)) return [];
+  const route: Point[] = [];
+  for (let n = steps.length - 1; n >= 0; n = steps[n]!.back) route.unshift(steps[n]!.at);
+  return route;
 }
 
 /** Höhe, ab der Wasser vom Punkt `at` aus über den Rand des Platzes liefe. */
