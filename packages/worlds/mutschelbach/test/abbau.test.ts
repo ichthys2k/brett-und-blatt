@@ -1,5 +1,6 @@
 import { firmMaterial, heightAt, tileKey, toCm, HEIGHT_MIN, type HeightField, type LiveField, type MaterialId } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
+import { TRAUF_STELLEN } from '../src/trauf';
 import { HOME_STRATA, TerrainSource, bodenFehlt, digRefusal, groundField, withTerrain } from '../src/abbau';
 import { KACHEL, KULISSE, KulissenAbbau, baueKachel, kulissenPunkt } from '../src/gelaende';
 import { GRASFELD, feldPruefzahl, grasImFeld } from '../src/grasnarbe';
@@ -229,6 +230,8 @@ describe('Gestein und Grabeverbot', () => {
     let wasser = false;
     for (let i = -400; i < 400 && !wasser; i += 1) wasser = darf(i, 0) === 'water';
     expect(wasser).toBe(true);
+    const { x, kante } = TRAUF_STELLEN.treppe;
+    expect(darf(x / 2, Math.round((kante - 50) / 2))).toBe('path');
   });
   it('Kachel und Abschnitt passen zum Vertrag', () => expect(KACHEL).toBe(64));
 });

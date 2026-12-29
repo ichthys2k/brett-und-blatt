@@ -1,6 +1,6 @@
 # Aufträge der Leute
 
-Masterplan Z4 (#2577), von Cornelius am 28.12.2026 freigegeben. Leute im Aufbauspiel möchten etwas gebaut haben: einen Brunnen, einen Teich, eine Stufe im Hang. Stand 29.12.2026: **42 Aufträge als Daten samt Prüfregeln und Texten**, sieben davon in der Grabeprobe zu sehen (Abschnitt „Im Spiel“).
+Masterplan Z4 (#2577), von Cornelius am 28.12.2026 freigegeben. Leute im Aufbauspiel möchten etwas gebaut haben: einen Brunnen, einen Teich, eine Stufe im Hang. Stand 29.12.2026: **42 Aufträge als Daten samt Prüfregeln und Texten**, neun davon in der Grabeprobe zu sehen (Abschnitt „Im Spiel“).
 
 Im Code heißen sie „Anliegen“ (`packages/anliegen`), weil es in `packages/quests` und `mutschelbach/src/auftraege.ts` schon Aufträge gibt.
 
@@ -106,7 +106,7 @@ Neu ausgeben: `ANLIEGEN_TABELLE=1 corepack pnpm exec vitest run packages/anliege
 
 ## Im Spiel (Stand 29.12.2026)
 
-Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen, noch ohne Ton. Sieben Aufträge aus Kapitel 1 und 2 haben einen Platz auf den Lagern am Ostrand der Stadt: Platz für die erste Hütte, Der Brunnen, Trockene Füße, Der Regen soll ums Haus, Der Ententeich, Die Tenne, Bäume gegen den Wind.
+Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen, noch ohne Ton. Neun Aufträge aus Kapitel 1 und 2 haben einen Platz. Am Ostrand der Stadt liegen Platz für die erste Hütte, Der Brunnen, Trockene Füße, Der Regen soll ums Haus, Der Ententeich, Die Tenne und Bäume gegen den Wind, am Flusssand südlich der Stadt Die Sandkuhle, am Hang südöstlich des Bohnerzes Der Karrenweg.
 
 - **Plätze:** `DigArea.jobs` in `packages/worlds/mutschelbach/src/grabgebiete.ts`. Sie stehen in Spielständen und werden nicht mehr verschoben; neue kommen dazu. `test/auftragsplaetze.test.ts` prüft, dass jeder Platz frei liegt und wirklich Arbeit macht.
 - **Wann:** erst mit dem ersten Eisenwerkzeug, also nach Mats' letztem Schritt (`jobsOpen`). Vorher gibt es weder Figuren noch Kartenzeichen. Wer schon einen Auftrag begonnen hat, behält sie.
@@ -116,7 +116,7 @@ Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen, noch ohne 
 
 ## Offen
 
-- Sandkuhle (`sand-box`) braucht ein Grabgebiet mit Flusssand, der Karrenweg (`cart-track`) einen steileren Hang. Schattenbank und Pfannkuchenfest brauchen Waren aus der Fabrik. Dasselbe gilt für die Kapitel ab 3.
-- Eigene Modelle zu `leaves`: Die sieben Bauwerke sind vorerst aus einfachen Formen gebaut.
+- Schattenbank und Pfannkuchenfest brauchen Waren aus der Fabrik, ebenso die Kapitel ab 3.
+- Eigene Modelle zu `leaves`: Die neun Bauwerke sind vorerst aus einfachen Formen gebaut.
 - 168 Sätze einsprechen. Die Liste schreibt `ANLIEGEN_STIMMEN=<Datei> corepack pnpm exec vitest run tests/anliegen-stimmen.test.ts`, erst nach der letzten Textänderung.
 - Mit Kindern nicht erprobt.

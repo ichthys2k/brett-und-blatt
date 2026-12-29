@@ -56,7 +56,7 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 
 ## Aufträge der Leute
 
-Wer ein Werkzeug aus Eisen hat, wird um Hilfe gebeten: sieben Bauaufträge auf den Lagern am Ostrand der Stadt, etwa ein Platz für die Hütte oder ein Teich für die Enten. Plätze, Ablauf und Offenes stehen in [`anliegen.md`](anliegen.md), Abschnitt „Im Spiel“. Mats' Sätze gehen in der Zielanzeige immer vor.
+Wer ein Werkzeug aus Eisen hat, wird um Hilfe gebeten: neun Bauaufträge, die meisten am Ostrand der Stadt, etwa ein Platz für die Hütte oder ein Teich für die Enten. Plätze, Ablauf und Offenes stehen in [`anliegen.md`](anliegen.md), Abschnitt „Im Spiel“. Mats' Sätze gehen in der Zielanzeige immer vor.
 
 ## Sammelbuch
 
@@ -70,9 +70,9 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 ## Anschluss an die offene Welt
 
 - Bühne und Physik lesen `DigWork` als Höhenfeld; `covers(tx, tz)` sagt, welche Kacheln aus einer Grube kommen, `revision` steigt bei Änderungen.
-- Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser). Das sperrt Graben, Schütten und Rutschen: Neben einem Haus bleibt eine steile Kante stehen, das Haus verliert seinen Boden nicht. Dasselbe gilt für Werkbank und Ofen.
+- Die Welt liefert Grundgelände, Gestein und `mayChange(i, j)` (nein bei Bauten, Wegen, Wasser und auf der Steintreppe). Das sperrt Graben, Schütten und Rutschen: Neben einem Haus bleibt eine steile Kante stehen, das Haus verliert seinen Boden nicht. Dasselbe gilt für Werkbank und Ofen.
 - `step(dt, …)` läuft einmal je Bild nach dem Lesen der Eingaben und vor der Bewegung der Figur.
-- Gegraben wird an zwei Stellen auf den echten Lagern aus `vorkommen.ts` (`DEPOSITS` in `packages/worlds/mutschelbach/src/grabgebiete.ts`): `kalk-lehm` am Ostrand der Stadt (4 × 4 Kacheln mit dem ganzen Kalk- und dem ganzen Lehmlager) und `erz` auf der Kuppe dahinter (2 Kacheln, Bohnerz). Dazwischen sind es rund 250 m über freie Wiesen; ein Weg hin genügt, der Beutel fasst das Erz für zwei Eisen. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
+- Gegraben wird an vier Stellen, drei davon auf den echten Lagern aus `vorkommen.ts` (`DEPOSITS` in `packages/worlds/mutschelbach/src/grabgebiete.ts`): `kalk-lehm` am Ostrand der Stadt (4 × 4 Kacheln mit dem ganzen Kalk- und dem ganzen Lehmlager) und `erz` auf der Kuppe dahinter (2 Kacheln, Bohnerz). Dazwischen sind es rund 250 m über freie Wiesen; ein Weg hin genügt, der Beutel fasst das Erz für zwei Eisen. Dazu kommen `sand` auf den Wiesen südlich der Stadt (2 × 2 Kacheln, das ganze Lager Flusssand) und `steilhang` neben der Steintreppe auf die Alb (2 Kacheln, für den Karrenweg). Neue Gebiete nur anhängen: `withArea` gibt sie älteren Ständen beim Öffnen unberührt dazu. Nur dort (und 3 m ringsum) gelten Modus „graben“, Leiste und Beutelbalken; LT und R schütten dann, statt zu benutzen.
 - Man beginnt zwischen einem Wäldchen und Felsbrocken, die auf dem Kalk liegen; das Bohnerz zeigen rostrote Brocken. Das Gestein kommt ganz aus `HOME_STRATA`. Nur unter den Brocken und an den Lehmstellen der Fahne reicht das Lager bis 10 statt 40 cm unter das Gras (`outcrop`): Sonst brächte das erste Werkzeug sieben Waren Erde in den Beutel statt einer.
 - Die Proben sichern unter eigener Kennung (`graben-probe`, `graben-probe-lager`, am Berg `abbauberg-probe`) und berühren den Werkort des Passes nicht.
 - **Frühere Stände am Hang** (`graben-probe-welt`, 28.12.2026) lassen sich unverändert weiterspielen: Wer einen hat, wird beim ersten Mal gefragt und kann danach im Weltmenü wechseln. Dort gilt weiter die alte Kachel (1, −9) mit erfundenem Kalk und erfundener Erzader (`SLOPE` in `grabgebiete.ts`, nicht ändern); auch die Probe an den gemeinsamen Bergen nutzt sie noch für Werkbank und Holz. Welches Gebiet gilt, folgt aus dem Stand (`areaOf`).
