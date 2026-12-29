@@ -3,11 +3,9 @@
  * sichern. Gesichert wird gleich nach einem Umbau (bei mehreren höchstens alle zwei Sekunden), alle 30 Sekunden und beim
  * Verlassen. Gleich deshalb, weil ein Schreiben erst beim Entladen der Seite oft nicht mehr fertig wird. Nur ein Fenster darf schreiben.
  */
-import { changedEntries, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, digPlace, holeSpielWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { useEffect, useState } from 'react';
-import { lockAlone } from '../../lib/windowLock';
-import { WorksiteStore } from '../../lib/worksiteStore';
+import { openOwn, type WorksitePort } from '../../lib/worksiteHub';
 import { FactorySaver, GREETING, SAVE_ID, TROUBLE_TEXT, advanceWorks, awayText, locks, openSession, type Trouble } from './persist';
 import { Runner } from './runner';
 import { fullWorks } from './works';
@@ -18,6 +16,8 @@ const EVERY_MS = 30_000;
 /** Kürzere Pausen im Hintergrund verfallen, damit „Zurück“ erhalten bleibt. */
 const AWAY_FROM_MS = 60_000;
 
+const openProbe = (gone: AbortSignal) => openOwn(`brett-und-blatt:fabrik-gelaende:${SAVE_ID}`, SAVE_ID, DIG_VERSIONS, gone);
+
 export interface Loaded {
   welt: Welt;
   runner: Runner;
@@ -25,8 +25,8 @@ export interface Loaded {
   generation: number;
 }
 
-/** `ready`: Die Grafik geht. `full`: volle Fabrik zum Messen, ohne Ablage. `note`: was oben steht, solange nichts anderes anliegt. */
-export function useFactorySave(ready: boolean, full: boolean): { loaded: Loaded | null; note: string } {
+/** `ready`: Die Grafik geht. `full`: volle Fabrik zum Messen, ohne Ablage. `note`: was oben steht, solange nichts anderes anliegt. `open`: der gemeinsame Stand mit dem Graben statt der Probe, über alle Aufrufe dieselbe Funktion. */
+export function useFactorySave(ready: boolean, full: boolean, open: (gone: AbortSignal) => Promise<WorksitePort> = openProbe): { loaded: Loaded | null; note: string } {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [note, setNote] = useState(GREETING);
 
@@ -44,12 +44,11 @@ export function useFactorySave(ready: boolean, full: boolean): { loaded: Loaded 
         setLoaded({ welt, runner: new Runner(fullWorks(ground)), generation: 0 });
         return;
       }
-      const release = await lockAlone(`brett-und-blatt:fabrik-gelaende:${SAVE_ID}`, gone.signal);
-      const store = new WorksiteStore(SAVE_ID, { save: saveWorksite, load: (saved) => loadWorksite(saved, DIG_VERSIONS), changes: changedEntries });
+      const store = await open(gone.signal);
       const read = await store.load();
-      if (gone.signal.aborted) return release?.();
+      if (gone.signal.aborted) return store.release();
 
-      const session = openSession(read, release !== null, ground, Date.now());
+      const session = openSession(read, store.alone, ground, Date.now());
       const locked = session.trouble !== null && locks(session.trouble);
       let runner = new Runner(session.works, locked ? TROUBLE_TEXT[session.trouble!] : null);
       let generation = 0;
@@ -109,7 +108,7 @@ export function useFactorySave(ready: boolean, full: boolean): { loaded: Loaded 
         document.removeEventListener('visibilitychange', visibility);
         unwatch();
         // Erst wenn alles geschrieben ist, darf ein anderes Fenster ran.
-        void saver.settled().finally(() => release?.());
+        void saver.settled().finally(() => store.release());
       };
       setNote(session.trouble ? TROUBLE_TEXT[session.trouble] : awayText(session.awayMs));
       setLoaded({ welt, runner, generation });
@@ -123,7 +122,7 @@ export function useFactorySave(ready: boolean, full: boolean): { loaded: Loaded 
       leave?.();
       setLoaded(null);
     };
-  }, [ready, full]);
+  }, [ready, full, open]);
 
   return { loaded, note };
 }

@@ -121,7 +121,7 @@ export const FEATURES = {
   },
   'aufbau-gruppen': {
     label: 'Gruppenstand im Aufbauspiel',
-    detail: 'Zwei bis acht Personen bauen auf Einladung gemeinsam im Gelände. Der Server speichert je Gruppe den selbst gewählten Namen und einen Prüfwert des Schlüssels jeder Person, Zeitpunkte und was sie gebaut, abgebaut und eingesammelt haben; sehen können das nur Mitglieder. Löschen beim Verlassen, 30 Tage nach dem Herausnehmen und nach 400 Tagen ohne Zugriff. Beschreibung in `docs/datenschutz-aufbau-gruppen.md`: Freigabe ausstehend.',
+    detail: 'Zwei bis acht Personen bauen auf Einladung gemeinsam im Gelände. Der Server speichert je Gruppe den selbst gewählten Namen und einen Prüfwert des Schlüssels jeder Person, Zeitpunkte und was sie gebaut, abgebaut, eingesammelt und an Aufträgen erledigt haben; sehen können das nur Mitglieder. Löschen beim Verlassen, 30 Tage nach dem Herausnehmen und nach 400 Tagen ohne Zugriff. Beschreibung in `docs/datenschutz-aufbau-gruppen.md`: freigegeben am 29.12.2026, zuerst nur über einen Link.',
     issues: [2577],
   },
   abbauberge: {

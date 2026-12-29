@@ -1,6 +1,6 @@
 # Graben, Fällen, Werkbank und Ofen
 
-Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt auf den Rohstofflagern nahe der Stadt unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
+Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt auf den Rohstofflagern nahe der Stadt unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum; fester Spielstand des Passes, früherer Teststand unter `?graben=probe`) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
 
 | Datei | Inhalt |
 |---|---|

@@ -1,9 +1,9 @@
 /** Öffnet und sichert den Stand einer Grube, ohne React: ein Objekt je geöffneter Probe. */
-import { changedEntries, loadWorksite, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import type { Worksite } from '@brett-und-blatt/werkort';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { DigWork, type WorkPlace } from '@brett-und-blatt/graben';
-import { lockAlone } from '../../lib/windowLock';
-import { WorksiteStore, type SaveOutcome } from '../../lib/worksiteStore';
+import { deviceStore, openOwn, type WorksitePort } from '../../lib/worksiteHub';
+import type { SaveOutcome } from '../../lib/worksiteStore';
 
 /** `foreign`: In einem anderen Fenster offen oder dort geändert. `unreadable`: Der Stand bleibt unberührt liegen. */
 export type SaveState = 'loading' | 'ok' | 'foreign' | 'unreadable' | Exclude<SaveOutcome, 'saved' | 'foreign'>;
@@ -14,21 +14,21 @@ export interface DigSource {
   world: WorldVersions;
   place: WorkPlace;
   fresh(): Worksite;
+  /** Zugang zum Stand, wenn ihn das Graben mit der Fabrik teilt; ohne Angabe gehört ihm die Kennung allein. */
+  open?(gone: AbortSignal): Promise<WorksitePort>;
   /** Ergänzt einem älteren Stand, was es inzwischen gibt. */
   upgrade?(saved: Worksite): Worksite;
 }
 
-const openStore = (id: string, world: WorldVersions) => new WorksiteStore(id, { save: saveWorksite, load: (saved) => loadWorksite(saved, world), changes: changedEntries });
-
 /** Liegt unter dieser Kennung ein Stand, der sich öffnen lässt? */
 export async function hasWorksite(id: string, world: WorldVersions): Promise<boolean> {
-  const read = await openStore(id, world).load();
+  const read = await deviceStore(id, world).load();
   return read.ok && read.worksite !== null;
 }
 
 export class DigSaver {
   private readonly gone = new AbortController();
-  private store: WorksiteStore | null = null;
+  private store: WorksitePort | null = null;
   private work: DigWork | null = null;
   private saved = 0;
   private last: Promise<unknown> = Promise.resolve();
@@ -39,15 +39,14 @@ export class DigSaver {
 
   async open(): Promise<void> {
     const { source } = this;
-    const release = await lockAlone(`brett-und-blatt:graben:${source.id}`, this.gone.signal);
-    if (this.gone.signal.aborted) return release?.();
-    this.release = release;
-    const store = openStore(source.id, source.world);
+    const store = await (source.open?.(this.gone.signal) ?? openOwn(`brett-und-blatt:graben:${source.id}`, source.id, source.world, this.gone.signal));
+    if (this.gone.signal.aborted) return store.release();
+    this.release = () => store.release();
     const read = await store.load();
     if (this.gone.signal.aborted) return;
     if (!read.ok) return this.begin(source.fresh(), read.reason === 'blocked' ? 'blocked' : 'unreadable');
-    if (release) this.store = store;
-    this.begin(read.worksite ? (source.upgrade?.(read.worksite) ?? read.worksite) : source.fresh(), release ? 'ok' : 'foreign');
+    if (store.alone) this.store = store;
+    this.begin(read.worksite ? (source.upgrade?.(read.worksite) ?? read.worksite) : source.fresh(), store.alone ? 'ok' : 'foreign');
   }
 
   private begin(worksite: Worksite, state: SaveState): void {
