@@ -86,7 +86,8 @@ export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
   tables: DORF_TISCHE,
   places: KLOETZCHEN_ORTE,
   mapRadius: 40,
-  kenneyGelaende: true,
+  // Kenney-Stil für alle aus (29.12.2026): auch ein gespeichertes Ein oder `?kenneyklotz=1` wirkt nicht mehr.
+  kenneyGelaende: false,
   resetTitle: 'Klötzchenland zurücksetzen?',
   resetText: 'Dadurch verschwinden alle Bauten, und die Startlandschaft kommt zurück. Eine ältere Welt bekommt dabei tiefe Höhlen und Dungeons.',
 };
