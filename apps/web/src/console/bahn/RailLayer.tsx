@@ -41,9 +41,9 @@ export function RailLayer({ runner, store }: { runner: Runner; store: RailStore 
     rails.forEach((rail, n) => {
       const train = trains[n]!;
       const line = surveys[n]!.line;
-      const owner = works.hills[rail.line.area]!.site;
-      const route = owner.routes.get(rail.line.id);
-      const running = !!line && !!route && !route.closed && route.vehicle === TRAIN;
+      const owner = works.hills[rail.line.area]?.site;
+      const route = owner?.routes.get(rail.line.id);
+      const running = !!owner && !!line && !!route && !route.closed && route.vehicle === TRAIN;
       for (const car of train.cars) car.visible = running;
       if (!running) return;
       const message = works.factory.sites.flatMap((s): TrainMessage[] => [...s.inbox, ...s.outbox, ...s.waiting])
@@ -73,17 +73,18 @@ export function RailLayer({ runner, store }: { runner: Runner; store: RailStore 
       {tracks.map((t, i) => t && <primitive key={i} object={t} />)}
       {trains.flatMap((t, n) => t.cars.map((car, i) => <primitive key={`${n}-${i}`} object={car} />))}
       {posts && <primitive object={posts} />}
-      {planning && <PlanCamera view={view} surface={surface} ground={ground} onTap={store.tap} onPan={store.pan} onZoom={store.zoom} />}
+      {planning && <PlanCamera view={view} surface={surface} ground={ground} onTap={store.tap} onLook={store.look} onPan={store.pan} onZoom={store.zoom} />}
     </>
   );
 }
 
 /** Blick von schräg oben; Ziehen schiebt, Rad und zwei Finger zoomen, Antippen setzt einen Pflock. */
-function PlanCamera({ view, surface, ground, onTap, onPan, onZoom }: {
-  view: { x: number; z: number; height: number };
+function PlanCamera({ view, surface, ground, onTap, onLook, onPan, onZoom }: {
+  view: { x: number; z: number; height: number } | null;
   surface: HTMLElement | null;
   ground: (x: number, z: number) => number;
   onTap: (x: number, z: number) => void;
+  onLook: (x: number, z: number) => void;
   onPan: (dx: number, dz: number) => void;
   onZoom: (factor: number) => void;
 }) {
@@ -91,6 +92,10 @@ function PlanCamera({ view, surface, ground, onTap, onPan, onZoom }: {
   const gl = useThree((s) => s.gl);
   // Nach der Kamera der Welt, wie beim Bauen (`HillCamera`).
   useFrame(() => {
+    if (!view) {
+      onLook(camera.position.x, camera.position.z);
+      return;
+    }
     const y = ground(view.x, view.z);
     camera.position.set(view.x, y + view.height, view.z + view.height * 0.55);
     camera.lookAt(view.x, y, view.z);
@@ -98,7 +103,7 @@ function PlanCamera({ view, surface, ground, onTap, onPan, onZoom }: {
   }, -0.9);
 
   useEffect(() => {
-    if (!surface) return undefined;
+    if (!surface || !view) return undefined;
     const fingers = new Map<number, { x: number; y: number }>();
     let moved = 0;
     const ray = new Raycaster();
