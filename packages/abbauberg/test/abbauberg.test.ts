@@ -1,10 +1,10 @@
 import { TOOL_POWER } from '@brett-und-blatt/graben';
-import { UNITS_PER_WARE, regionIndex, type HeightField, type LooseLayer } from '@brett-und-blatt/gelaende';
+import { UNITS_PER_WARE, firmMaterial, regionIndex, type HeightField, type LooseLayer } from '@brett-und-blatt/gelaende';
 import { createWorksite, creditDug, loadWorksite, saveWorksite, type Tally } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
 import {
   GROW_STEPS, GROW_STEP_MS, MINE_MAX_POWER, MINE_POWER_PER_SECOND, RemoteMine, SharedMine, accountExpired, ACCOUNT_TTL_MS,
-  mineDepths, mineMessage, mineRegion, readToMine, type FromMine, type MineAccount, type MineSpec, type StrokeRefusal, type ToMine,
+  MINE_SHAPE_VERSION, MINE_VERSION, mineDepths, mineMessage, mineRegion, mineStrata, readToMine, type FromMine, type MineAccount, type MineSpec, type StrokeRefusal, type ToMine,
 } from '../src';
 
 const SPEC: MineSpec = { id: 'berg', name: 'Berg', rock: 4, sole: 500, outline: [[-126, 160], [-60, 70], [40, 80], [62, 150], [20, 250], [-90, 240]] };
@@ -143,6 +143,32 @@ describe('Abbauberg', () => {
     expect(SharedMine.load(SPEC, { ground: 0 }, saved)).toBe('newer');
     expect(SharedMine.load(SPEC, WORLD, { ...saved, berg: '{}' })).toBe('broken');
     expect(SharedMine.load(SPEC, WORLD, {})).toBe('broken');
+  });
+
+  it('behält Löcher und Loses, wenn sich nur das Gestein ändert', () => {
+    const mine = fresh();
+    let account: MineAccount | null = null;
+    for (let n = 1; n <= 60; n++) account = ok(mine.dig('k', account, stroke(n), n * 1000, () => 's'));
+    while (mine.sliding > 0) mine.tend(0);
+    const saved = mine.entries();
+    const [key, head] = Object.entries(saved).find(([, text]) => text.includes('"strata"'))!;
+    const before = (strata: number) => ({ ...saved, [key]: head.replace(`"strata":${MINE_VERSION}`, `"strata":${strata}`) });
+    const crumbly: MineSpec = { ...SPEC, weathered: 200 };
+    const read = SharedMine.load(crumbly, WORLD, before(MINE_SHAPE_VERSION)) as SharedMine;
+    expect(read.rows()).toEqual(mine.rows());
+    expect(read.rows().length).toBeGreaterThan(0);
+    expect(read.left).toBe(mine.left);
+    expect(read.stamp.strata).toBe(MINE_VERSION);
+    // Das Konto zählt weiter.
+    expect(sum(ok(read.dig('k', account, stroke(61), 100_000, () => 'neu')).total)).toBeGreaterThan(sum(account!.total));
+    expect(SharedMine.load(crumbly, WORLD, before(MINE_SHAPE_VERSION - 1))).toBe('outdated');
+  });
+
+  it('verwittertes Gestein: gleich unter dem Gras Platten mit Erde dazwischen, darunter nur Fels', () => {
+    const bands = mineStrata({ ...SPEC, weathered: 200 }).bands(0, 0, 3000);
+    const at = (depth: number) => firmMaterial(bands, 3000 - depth);
+    expect([0, 19, 20, 39, 40, 49, 50, 199, 200, 900].map(at)).toEqual([1, 1, 4, 4, 1, 1, 4, 1, 4, 4]);
+    expect(mineStrata(SPEC).bands(0, 0, 3000)).toHaveLength(2);
   });
 
   it('löscht Konten 90 Tage nach dem letzten Stich', () => {

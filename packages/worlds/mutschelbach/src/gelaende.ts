@@ -372,8 +372,11 @@ export function zieheAbbauNach(netz: KachelNetz, basis: KachelNetz, relief: Reli
       if (!stoff) continue;
       const f = stoff.farbe.map(linear);
       netz.colors.set(f, p * 3);
-      (stoff.hart ? netz.fels : netz.acker).set(f, p * 3);
+      netz.fels.set(f, p * 3);
+      netz.acker.set(f, p * 3);
       netz.felder.set(bemaltFelder(stoff.hart ? 'fels' : 'acker'), p * 4);
+      // Zwischen Erde und Fels bleibt so keine Lücke, in der wieder Gras stünde.
+      netz.felder[p * 4 + (stoff.hart ? 0 : 2)] = -0.4;
       netz.felder[p * 4 + 3] = FRISCH;
     }
   }
