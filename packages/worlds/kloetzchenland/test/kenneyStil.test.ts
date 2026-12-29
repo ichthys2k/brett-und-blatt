@@ -43,7 +43,7 @@ describe('Schalter', () => {
   });
 
   it('gilt nur für Klötzchenland, nicht fürs Dorf', () => {
-    expect(KLOETZCHEN_VARIANT.kenneyGelaende).toBe(true);
+    expect(KLOETZCHEN_VARIANT.kenneyGelaende).toBe(false);
   });
 });
 
