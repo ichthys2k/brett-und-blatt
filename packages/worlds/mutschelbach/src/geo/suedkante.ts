@@ -9,8 +9,8 @@ import { DONAU } from './heimat';
 
 /** So weit nördlich der Flusslinie endet die Abdachung; davor liegt die ebene Talaue. */
 const AUE = 45;
-/** Ab hier senkt sich die Alb nach Süden. */
-const FIRST_Z = 1040;
+/** Ab hier senkt sich die Alb nach Süden. Nördlich davon liegt der Kalkhang der Fabrik (`HANG_SITE`, bis z 1088): Seine Höhen bleiben, wie sie in Spielständen festgeschrieben sind. */
+const FIRST_Z = 1100;
 
 function smooth(a: number, b: number, v: number): number {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));

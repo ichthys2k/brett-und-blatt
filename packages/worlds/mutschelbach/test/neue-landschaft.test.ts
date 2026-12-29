@@ -1,3 +1,4 @@
+import { HANG_SITE } from '@brett-und-blatt/fabrik';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 /*
@@ -54,7 +55,7 @@ describe('Neue Landschaft', () => {
     const { relief } = neu.welt;
     const { suedKante, hochwegDistance, albGilt, kantenAbstand } = neu.geo;
     // Mittlere Höhe je Streifen: von oben nach unten immer niedriger.
-    const streifen = [1060, 1160, 1260, 1360, 1460, 1560, 1660].map((z) => {
+    const streifen = [1160, 1260, 1360, 1460, 1560, 1660].map((z) => {
       const hoehen = Array.from({ length: 60 }, (_, i) => -600 + i * 20).filter((x) => albGilt(x, z) === 1 && kantenAbstand(x, z) > 40).map((x) => relief.y(x, z));
       return hoehen.reduce((a, b) => a + b, 0) / hoehen.length;
     });
@@ -74,6 +75,14 @@ describe('Neue Landschaft', () => {
       }
     }
     expect(steil / n).toBeLessThan(0.05);
+  });
+
+  it('lässt den Kalkhang der Fabrik, wie er in Spielständen festgeschrieben ist', () => {
+    const { abdachung, kuppenAnteil, trockental } = neu.geo;
+    for (let x = HANG_SITE.tx * 64; x <= (HANG_SITE.tx + HANG_SITE.tw) * 64; x += 8) {
+      const z = (HANG_SITE.tz + HANG_SITE.th) * 64;
+      expect([abdachung(x, z), kuppenAnteil(x, z), trockental(x, z)]).toEqual([1, 1, 0]);
+    }
   });
 
   it('beginnt mit der Savanne erst jenseits der Donau', () => {
