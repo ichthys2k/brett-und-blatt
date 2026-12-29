@@ -35,6 +35,7 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 - **Nachwachsen:** Ist nur noch ein Zwanzigstel da, wächst der Berg in stündlichen Schritten binnen zwei Wochen wieder voll. Bei dieser Größe kommt das selten vor: Gruben bleiben lange sichtbar.
 - **Zurücksetzen:** `betreiber.md`, „Abbauberg“. Beutel bleiben, wie sie sind.
 
+- **Man sieht sich:** Wer am Berg gräbt, ist in einem der öffentlichen Räume der Stadt (`useCityRoom.ts`, dieselben wie beim gewöhnlichen Besuch), mit Namen, Gesten, Melden und Ausblenden. Ohne Raum (voll, offline) gräbt man allein sichtbar weiter. Die Grabbewegung der anderen wird nicht übertragen. Wer die Stadt ohne Berg besucht, sieht die Gruben nicht.
 - **Alle finden etwas:** Je Berg gibt es sechs Startplätze nebeneinander (`MINE_STARTS`), rund um jeden liegen mindestens 8.000 Einheiten in Reichweite. Ist das Ziel leer oder zu weit weg, gräbt die Figur an der nächsten Stelle in Reichweite, an der noch etwas liegt (`DigWork.digAim`).
 
 ## Sichere Gutschrift
