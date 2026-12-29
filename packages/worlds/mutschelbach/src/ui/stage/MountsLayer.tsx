@@ -34,7 +34,7 @@ export interface MountsLayerProps {
 export function MountsLayer({ drachen, sitze, flieger, vr, wenig, drache, neben, greif, welt, state, boote, mitmachen, children }: MountsLayerProps) {
   return (
     <>
-      <Drachen drachen={drachen} sitze={sitze} schlicht={vr.presenting || wenig} />
+      <Drachen drachen={drachen} sitze={sitze} schlicht={vr.presenting || wenig} onSchlag={() => drache.klang.current('drache-fluegel')} />
       <Rufzeichen drache={drache} />
       <EffektSchicht vorrat={drache.vorrat} />
       {!wenig && <Fahrtwind flieger={drachen} farbe={() => (drache.ref.current.d && dracheImRausch(drache.ref.current.d) ? '#8fd8ff' : '#ffffff')} />}

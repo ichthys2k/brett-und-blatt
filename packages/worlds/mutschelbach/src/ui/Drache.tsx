@@ -43,13 +43,17 @@ interface Tier {
 
 const SPUR = 26;
 
-/** Stellt alle Gelenke für diesen Augenblick. */
-function bewege(t: Tier, l: DracheLage, dt: number): void {
+/**
+ * Stellt alle Gelenke für diesen Augenblick. Wahr, wenn gerade ein kräftiger, sichtbarer Niederschlag der Flügel beginnt
+ * (dazu gehört der Flügelklang; beim Gleiten, Sturzflug und am Boden bleibt es still).
+ */
+function bewege(t: Tier, l: DracheLage, dt: number): boolean {
   const zu = (alt: number, neu: number, tempo: number) => alt + (neu - alt) * (1 - Math.exp(-dt * tempo));
   const steigt = l.luft && (l.neigung > 0.12 || l.schlag < 1.3 || l.tempo < 22);
   t.kraft = zu(t.kraft, l.luft ? (steigt ? 1 : 0.1) : 0, 3.5);
   t.sturz = zu(t.sturz, l.luft ? Math.max(0, Math.min(1, (-l.neigung - 0.2) / 0.6)) : 0, 4);
   t.falte = zu(t.falte, l.luft ? 0 : 1, 6);
+  const vorher = t.phase;
   t.phase += dt * (3.2 + 4.2 * t.kraft + (l.schlag < 0.6 ? 3 : 0));
   const gang = t.letzte ? Math.hypot(l.x - t.letzte[0], l.z - t.letzte[1]) : 0;
   t.letzte = [l.x, l.z];
@@ -85,6 +89,9 @@ function bewege(t: Tier, l: DracheLage, dt: number): void {
     b.rotation.x = l.luft ? (i < 2 ? -0.9 : 1.15) : gang > 0.001 ? schritt : 0;
     b.scale.y = l.luft ? 0.8 : 1;
   });
+  // Die Flügel stehen bei Phase π/2 oben, dort beginnt der Niederschlag.
+  const oben = (p: number) => Math.floor((p - Math.PI / 2) / (Math.PI * 2));
+  return l.luft && hub > 0.35 && oben(t.phase) > oben(vorher);
 }
 
 /** Lichtsäule und Ringe dort, wo der gerufene Drache aufsetzen wird. */
@@ -141,7 +148,10 @@ export function Drachen({
   drachen,
   sitze,
   schlicht,
+  onSchlag,
 }: {
+  /** Ein Flügelschlag des eigenen Drachen. */
+  onSchlag?: () => void;
   drachen: RefObject<Map<string, DracheLage>>;
   sitze: RefObject<Map<string, ReitSitz>>;
   schlicht: boolean;
@@ -194,7 +204,7 @@ export function Drachen({
         tiere.current.set(id, t);
         wurzel.add(t.k.wurzel);
       }
-      bewege(t, l, dt);
+      if (bewege(t, l, dt) && id === 'ich') onSchlag?.();
       const roll = l.wirbel > 0 ? (1 - l.wirbel) * Math.PI * 2 : 0;
       t.k.wurzel.position.set(l.x, l.y, l.z);
       t.k.wurzel.rotation.set(-l.neigung, l.yaw, l.rolle + roll, 'YXZ');
