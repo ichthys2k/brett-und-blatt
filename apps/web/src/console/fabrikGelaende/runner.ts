@@ -79,6 +79,18 @@ export class Runner {
     return this.change(() => this.works.hills[area]!.level(cell));
   }
 
+  markHeap(area: number, cell: number, points: number): boolean {
+    return this.change(() => this.works.hills[area]!.markHeap(cell, points));
+  }
+
+  removeHeap(area: number, id: number): boolean {
+    return this.change(() => this.works.hills[area]!.removeHeap(id));
+  }
+
+  setSoil(quarry: StoreRef, soil: boolean): boolean {
+    return this.change(() => this.works.setSoil(quarry, soil));
+  }
+
   undo(): boolean {
     return this.change(() => this.works.undo());
   }

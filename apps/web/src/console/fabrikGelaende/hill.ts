@@ -5,12 +5,12 @@
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
 import {
-  BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, depositTrouble, heightsFrom,
-  laneDir, levelOf, neighbour, putDeposit, siteOf, type BuildingNode, type Factory, type Plot, type Site, type TerrainSite,
+  BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, RECIPES, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, defaultRecipe, depositTrouble, heightsFrom,
+  isHeap, laneDir, levelOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Factory, type Plot, type Site, type TerrainSite,
 } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain } from '@brett-und-blatt/fabrik/testing';
-import { CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, freezeGround, inRegion, regionIndex, toWares, type Cm, type FrozenGround, type HeightField, type LiveField, type MaterialId, type Region, type SiteState, type Strata } from '@brett-und-blatt/gelaende';
+import { CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, freezeGround, heapCapacity, heapRise, inRegion, regionIndex, toWares, type Cm, type FrozenGround, type HeightField, type LiveField, type MaterialId, type Region, type SiteState, type Strata } from '@brett-und-blatt/gelaende';
 import { Ort } from '../echazwerk/ort';
 import type { Bau } from '../echazwerk/protokoll';
 import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from '../echazwerk/zug';
@@ -94,7 +94,36 @@ interface Grade {
   points: Map<number, Cm>;
 }
 
-export type Trouble = 'blocked' | 'starved' | 'missing' | 'empty';
+export type Trouble = 'blocked' | 'starved' | 'missing' | 'empty' | 'full' | 'noheap';
+
+/** Flächen, die sich als Halde markieren lassen, in Geländeschritten zu 2 m je Seite. */
+export const HEAP_SIZES = [
+  { points: 4, name: 'Klein (8 × 8 m)' },
+  { points: 6, name: 'Mittel (12 × 12 m)' },
+  { points: 10, name: 'Groß (20 × 20 m)' },
+] as const;
+/** Für eine Halde darf mehr abgetragen werden als für ein Haus: Sie braucht ebenen Grund. */
+const HEAP_CUT: Cm = 600;
+export const HEAP_KEEP = 'Hier liegt eine Halde. Auf ihr wird nicht gebaut.';
+export const HEAP_FILLED = 'Auf der Halde liegt Erde. Damit nichts verschwindet, bleibt sie liegen.';
+const HEAP_UNDO = 'Das geht nicht zurück: Dort liegt jetzt eine Halde. Entferne sie zuerst, solange sie leer ist.';
+
+/** Eine Halde: Vorkommen aus Erde. Gespeichert werden nur seine Felder und die Menge; die Form folgt daraus. */
+export interface Heap {
+  id: number;
+  /** Ecke oben links und Kantenlängen in Baufeldern. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  amount: number;
+  limit: number;
+}
+
+/** Steinbruch mit oder ohne Abraum. Ohne ist die Vorgabe. */
+export const quarryRecipe = (soil: boolean): number =>
+  (soil ? RECIPES.findIndex((r) => r.building === BUILDING.quarry && r.spoil !== undefined) : defaultRecipe(BUILDING.quarry));
+export const givesSoil = (b: BuildingNode): boolean => b.recipe?.spoil !== undefined;
 
 export class Hill {
   ort: Ort;
@@ -229,6 +258,9 @@ export class Hill {
       const [a, b] = [Math.floor((cell % side) / CELL_M), Math.floor(Math.floor(cell / side) / CELL_M)];
       kept[this.pointOf(a, b)] = kept[this.pointOf(a + 1, b)] = kept[this.pointOf(a, b + 1)] = kept[this.pointOf(a + 1, b + 1)] = 1;
     }
+    for (const h of this.heaps) {
+      for (let b = h.y / CELL_M; b <= (h.y + h.height) / CELL_M; b++) for (let a = h.x / CELL_M; a <= (h.x + h.width) / CELL_M; a++) kept[this.pointOf(a, b)] = 1;
+    }
     return (this.kept = kept);
   }
 
@@ -273,15 +305,27 @@ export class Hill {
 
   /** Der Bau, wie ihn die Hand prüft. Häuser prüft sie wie auf ebenem Grund, denn beim Setzen wird geebnet. */
   plot(flat: boolean): Plot {
-    return { ...this.site, heights: flat ? null : this.site.heights };
+    const { site } = this;
+    let { blocked } = site;
+    const heaps = this.heaps;
+    if (heaps.length > 0) {
+      blocked = blocked.slice();
+      for (const h of heaps) for (const cell of this.heapCells(h)) blocked[cell] = 1;
+    }
+    return { ...site, blocked, heights: flat ? null : site.heights };
   }
 
   /** Wo das Haus stünde und auf welcher Höhe, sonst der Grund. */
   foresee(type: number, cell: number, ware = -1): { at: number; level: Cm } | string {
-    const { edit, grund } = aenderungFuer(this.plot(true), { art: 'haus', type, feld: cell, ware });
+    // Ohne die Sperre der Halden prüfen, damit ihr eigener Grund genannt wird.
+    const { edit, grund } = aenderungFuer({ ...this.site, heights: null }, { art: 'haus', type, feld: cell, ware });
     if (!edit) return grund;
     const { at } = edit.addBuildings![0]!;
     const { width, height } = BUILDINGS[type]!;
+    if (this.onHeap(at, width, height)) return HEAP_KEEP;
+    if (type === BUILDING.tip && !this.heaps.some((h) => this.borders(at, width, height, h))) {
+      return 'Eine Kippe gehört an den Rand einer Halde. Markiere zuerst mit „Halde“ eine Fläche.';
+    }
     if (type === BUILDING.quarry && !this.reachesPit(at, width, height)) {
       return this.area.pit ? 'Ein Steinbruch braucht Kalkstein. Stell ihn an den Rand der hellen Fläche.' : 'Hier unten gibt es keinen Kalkstein. Brich ihn oben am Hang und bring ihn mit einer Linie her.';
     }
@@ -307,6 +351,11 @@ export class Hill {
       const { width, height } = BUILDINGS[zug.type]!;
       this.grade(this.gradeFor(place.at, width, height) as Grade);
       zug = { ...zug, feld: place.at };
+    }
+    if (zug.art === 'bahn') {
+      const edit = beltEdit(this.site, zug.teile);
+      const cells = [...(edit.lanes ?? []).map(([lane]) => lane >> 1), ...(edit.addBuildings ?? []).map((b) => b.at)];
+      if (cells.some((cell) => this.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
     }
     const reason = this.ort.baue(zug);
     this.rebuilt();
@@ -348,13 +397,22 @@ export class Hill {
   }
 
   undo(): string | null {
-    const reason = this.ort.nimmZurueck();
+    let reason = this.ort.nimmZurueck();
+    // Ein zurückgeholtes Haus oder Band darf nicht in einer Halde stehen.
+    if (!reason && this.buriedByHeap()) {
+      this.ort.wiederhole();
+      reason = HEAP_UNDO;
+    }
     this.rebuilt();
     return reason;
   }
 
   redo(): string | null {
-    const reason = this.ort.wiederhole();
+    let reason = this.ort.wiederhole();
+    if (!reason && this.buriedByHeap()) {
+      this.ort.nimmZurueck();
+      reason = HEAP_UNDO;
+    }
     this.rebuilt();
     return reason;
   }
@@ -365,6 +423,7 @@ export class Hill {
     const [x, y] = [cell % side, Math.floor(cell / side)];
     const at = Math.min(side - 4, Math.max(0, x - 1 - ((x + 1) % 2))) + Math.min(side - 4, Math.max(0, y - 1 - ((y + 1) % 2))) * side;
     if (this.touchesPit(at, 4, 4)) return 'Hier wird Kalkstein gebrochen. Ebne daneben.';
+    if (this.onHeap(at, 4, 4)) return 'Hier liegt eine Halde. Ebne daneben.';
     const grade = this.gradeFor(at, 4, 4);
     if (typeof grade === 'string') return grade;
     if (grade.points.size === 0) return 'Hier ist es schon eben.';
@@ -386,6 +445,127 @@ export class Hill {
       },
     }, path);
     return plan.belt && !plan.reason ? this.build({ art: 'bahn', teile: plan.belt }) : plan.reason ?? GRUENDE.unknown;
+  }
+
+  // ---------------------------------------------------------------- Halden
+
+  get heaps(): Heap[] {
+    const { side } = this.area;
+    const heaps: Heap[] = [];
+    for (const d of this.site.deposits.values()) {
+      if (!isHeap(d.ware, d.grow, d.rest)) continue;
+      let [x0, y0, x1, y1] = [side, side, 0, 0];
+      for (const cell of d.cells) {
+        const [x, y] = [cell % side, Math.floor(cell / side)];
+        [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + 1), Math.max(y1, y + 1)];
+      }
+      heaps.push({ id: d.id, x: x0, y: y0, width: x1 - x0, height: y1 - y0, amount: d.amount, limit: d.limit });
+    }
+    return heaps.sort((a, b) => a.id - b.id);
+  }
+
+  heapAt(cell: number): Heap | null {
+    const [x, y] = [cell % this.area.side, Math.floor(cell / this.area.side)];
+    return this.heaps.find((h) => x >= h.x && y >= h.y && x < h.x + h.width && y < h.y + h.height) ?? null;
+  }
+
+  private heapCells(h: { x: number; y: number; width: number; height: number }): number[] {
+    return Array.from({ length: h.width * h.height }, (_, n) => (h.y + Math.floor(n / h.width)) * this.area.side + h.x + (n % h.width));
+  }
+
+  /** Liegt eines der Felder in einer Halde? */
+  private onHeap(at: number, width: number, height: number): boolean {
+    const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
+    return this.heaps.some((h) => x < h.x + h.width && x + width > h.x && y < h.y + h.height && y + height > h.y);
+  }
+
+  /** Grenzen die Felder an eine Seite der Halde (nicht nur über Eck), wie der Kern die Kippe zuordnet? */
+  private borders(at: number, width: number, height: number, h: Heap): boolean {
+    const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
+    const across = x < h.x + h.width && x + width > h.x;
+    const along = y < h.y + h.height && y + height > h.y;
+    return (across && (y + height === h.y || y === h.y + h.height)) || (along && (x + width === h.x || x === h.x + h.width));
+  }
+
+  private buriedByHeap(): boolean {
+    const { owner, lanes } = this.site;
+    return this.heaps.some((h) => this.heapCells(h).some((cell) => owner[cell] || lanes[cell * 2] || lanes[cell * 2 + 1]));
+  }
+
+  /** Wo eine Halde dieser Größe läge, wenn man `cell` antippt: möglichst darum herum, auf ganzen Geländeschritten. */
+  heapPlace(cell: number, points: number): { at: number; size: number } {
+    const { side } = this.area;
+    const size = points * CELL_M;
+    const snap = (v: number): number => Math.max(0, Math.min(side - size, Math.round((v - size / 2) / CELL_M) * CELL_M));
+    return { at: snap(Math.floor(cell / side)) * side + snap(cell % side), size };
+  }
+
+  /** Warum dort keine Halde geht, sonst `null`. */
+  foreseeHeap(cell: number, points: number): string | null {
+    const { at, size } = this.heapPlace(cell, points);
+    const grade = this.heapGrade(at, size);
+    return typeof grade === 'string' ? grade : null;
+  }
+
+  private heapGrade(at: number, size: number): Grade | string {
+    const { side } = this.area;
+    if (this.onHeap(at, size, size)) return 'Hier liegt schon eine Halde.';
+    const [x, y] = [at % side, Math.floor(at / side)];
+    const limestone = this.site.deposits.get(PIT_ID)?.area;
+    for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) {
+      const cell = at + dy * side + dx;
+      if (this.site.owner[cell] || this.site.lanes[cell * 2] || this.site.lanes[cell * 2 + 1]) return 'Hier steht schon etwas. Such für die Halde eine freie Fläche.';
+      if (limestone?.has(cell)) return 'Hier wird Kalkstein gebrochen. Leg die Halde daneben.';
+    }
+    for (let b = y / CELL_M; b <= (y + size) / CELL_M; b++) for (let a = x / CELL_M; a <= (x + size) / CELL_M; a++) {
+      if (this.floor.has(this.pointOf(a, b))) return 'Hier wird Kalkstein gebrochen. Leg die Halde daneben.';
+    }
+    const grade = this.gradeFor(at, size, size, HEAP_CUT);
+    return typeof grade === 'string' ? 'Hier geht keine Halde: Der Hang ist zu steil oder direkt daneben steht etwas.' : grade;
+  }
+
+  /** Ebnet die Fläche und legt dort eine leere Halde an. */
+  markHeap(cell: number, points: number): string | null {
+    const { at, size } = this.heapPlace(cell, points);
+    const grade = this.heapGrade(at, size);
+    if (typeof grade === 'string') return grade;
+    this.grade(grade);
+    const id = 1 + Math.max(PIT_ID, ...this.site.deposits.keys());
+    const cells = this.heapCells({ x: at % this.area.side, y: Math.floor(at / this.area.side), width: size, height: size });
+    putDeposit(this.site, { id, ware: WARE.soil, cells, amount: 0, limit: heapCapacity(points, points), grow: 0 });
+    this.rebuilt();
+    return null;
+  }
+
+  /** Nur eine leere Halde lässt sich entfernen: Erde verschwindet nie. Die ebene Fläche bleibt. */
+  removeHeap(id: number): string | null {
+    const heap = this.heaps.find((h) => h.id === id);
+    if (!heap) return 'Hier liegt keine Halde.';
+    if (heap.amount > 0) return HEAP_FILLED;
+    removeDeposit(this.site, id);
+    this.rebuilt();
+    return null;
+  }
+
+  /**
+   * Formt die Halden nach ihrer Menge. Der Rand bleibt auf dem Boden und gibt die Höhe des Grunds vor, gesetzt werden nur die
+   * Punkte im Innern. Aus der gespeicherten Menge entsteht so immer dieselbe Form.
+   */
+  private pourHeaps(): void {
+    const touched: number[] = [];
+    for (const h of this.heaps) {
+      const [a0, b0, wide, high] = [h.x / CELL_M, h.y / CELL_M, h.width / CELL_M, h.height / CELL_M];
+      const rise = heapRise(wide, high, h.amount * UNITS_PER_WARE);
+      const base = this.cm(a0, b0);
+      for (let j = 1; j < high; j++) for (let i = 1; i < wide; i++) {
+        const [a, b] = [a0 + i, b0 + j];
+        const cm = base + rise[j * (wide + 1) + i]!;
+        if (this.cm(a, b) === cm) continue;
+        this.setPoint(this.pointOf(a, b), cm);
+        touched.push(this.pointOf(a, b));
+      }
+    }
+    if (touched.length > 0) this.copyHeights(touched);
   }
 
   // ---------------------------------------------------------------- Steinbruch
@@ -461,6 +641,7 @@ export class Hill {
   /** Der Boden für den Spielstand. Gräbt vorher ab, was gefördert ist. */
   pitState(): PitState {
     this.digPit();
+    this.pourHeaps();
     return { ground: this.frozen, columns: this.dig.state().columns };
   }
 
@@ -471,7 +652,10 @@ export class Hill {
     const before = Math.floor(this.site.tick / 20);
     this.ort.rechne(tick, budget);
     // Der Boden folgt einmal je Sekunde, das reicht fürs Auge.
-    if (Math.floor(this.site.tick / 20) !== before) this.digPit();
+    if (Math.floor(this.site.tick / 20) !== before) {
+      this.digPit();
+      this.pourHeaps();
+    }
   }
 
   /** Rechnet am Stück vor, etwa für die Beispielfabrik. */
@@ -481,6 +665,8 @@ export class Hill {
 
   /** Woran ein Haus gerade hängt; `null`, wenn es arbeitet oder nur kurz wartet. */
   trouble(b: BuildingNode): Trouble | null {
+    const tip = tipTrouble(this.site, b);
+    if (tip) return tip === 'full' ? 'full' : 'noheap';
     if (b.type.kind !== 'machine') return null;
     const long = this.site.tick - b.since >= 200;
     if (b.status === 'blocked' && long) return 'blocked';
@@ -496,13 +682,21 @@ export class Hill {
     if (b) {
       const what = `${b.type.name} auf ${metres(levelOf(this.site, b.at, b.type))}: `;
       switch (this.trouble(b)) {
-        case 'blocked': return `${what}Es steht still, weil die fertige Ware nicht wegkommt. Zieh eine Bahn weg oder mach das Ende frei.`;
+        case 'blocked': return givesSoil(b)
+          ? `${what}Es steht still, weil Stein oder Erde nicht wegkommen. Beide fahren auf derselben Bahn: Trenn sie mit einer Sortierweiche und bring die Erde zu einer Kippe.`
+          : `${what}Es steht still, weil die fertige Ware nicht wegkommt. Zieh eine Bahn weg oder mach das Ende frei.`;
+        case 'full': return `${what}Die Halde ist voll. Darum nimmt die Kippe nichts mehr an und die Bahn staut sich.`;
+        case 'noheap': return `${what}Hier liegt keine Halde daneben. Markiere eine mit „Halde“.`;
         case 'starved': return `${what}Es wartet auf Zutaten.`;
         case 'missing': return `${what}Hier liegt kein Kalkstein.`;
         case 'empty': return `${what}Der Kalkstein ist hier zu Ende.`;
-        default: return `${what}${b.type.id === BUILDING.quarry ? `bricht Kalkstein, noch ${this.stock} im Berg` : wasEsTut(b.type.id)}.`;
+        default: return `${what}${b.type.id === BUILDING.quarry
+          ? `bricht Kalkstein${givesSoil(b) ? ' mit Abraum (jedes vierte Mal dazu 1 Erde)' : ''}, noch ${this.stock} im Berg`
+          : wasEsTut(b.type.id)}.`;
       }
     }
+    const heap = this.heapAt(cell);
+    if (heap) return `Halde: ${heap.amount} von ${heap.limit} Erde${heap.amount >= heap.limit ? '. Sie ist voll' : ''}.`;
     if (this.site.lanes[cell * 2]) return `Bahn auf ${metres(this.site.heights?.[cell] ?? 0)}. ${slopeText(this.site, cell)}`;
     return this.site.deposits.get(PIT_ID)?.area.has(cell) ? `Kalkstein, noch ${this.stock} zu holen. Ein Steinbruch am Rand baut ihn ab.` : null;
   }

@@ -10,7 +10,7 @@ import {
 import { travelTicks, type Alignment } from '@brett-und-blatt/bahn';
 import { heightAt } from '@brett-und-blatt/gelaende';
 import type { Zug } from '../echazwerk/zug';
-import { HANG, Hill, TAL, exampleHill, fullHill, type Ground } from './hill';
+import { HANG, Hill, TAL, exampleHill, fullHill, quarryRecipe, type Ground } from './hill';
 
 /** Das Lager mit dieser Nummer, falls es steht. */
 function storeAt(site: Site, id: number): BuildingNode | null {
@@ -134,6 +134,12 @@ export class Works {
   /** Legt fest, welche Ware ein Lager annimmt, `-1` = alles. */
   sort({ area, id }: StoreRef, ware: number): string | null {
     const r = applyFactoryCommand(this.factory, { site: this.hills[area]!.site.id, command: { kind: 'configure', id, filter: ware < 0 ? null : ware } });
+    return r.ok || r.reason === 'nothing' ? null : 'Das geht hier nicht.';
+  }
+
+  /** Stellt einen Steinbruch auf Abbau mit oder ohne Abraum um. */
+  setSoil({ area, id }: StoreRef, soil: boolean): string | null {
+    const r = applyFactoryCommand(this.factory, { site: this.hills[area]!.site.id, command: { kind: 'configure', id, recipe: quarryRecipe(soil) } });
     return r.ok || r.reason === 'nothing' ? null : 'Das geht hier nicht.';
   }
 
