@@ -38,6 +38,7 @@ export type { LiveSolids } from './grabenFest';
 export { VORKOMMEN, bodenschatzAn, vorkommenRadius, type Bodenschatz, type Vorkommen } from './vorkommen';
 export * from './landschaften';
 export * from './auen';
+export { bewuchs, type Bewuchs } from './bewuchs';
 export { baueBiome, gesperrt, type Biom, type BiomInhalt, type BiomTeil } from './biome';
 export { ALLE_BIOME, BIOME, FERNE_BIOME, GLEIT_ZONE } from './biome/index';
 export { ALBWEG, ALT_GRENZE, FERN_AB, FERN_GEBIET, WELT_GRENZE, albwegDistance, begrenze, inFerne } from './ferne';

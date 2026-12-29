@@ -1,10 +1,10 @@
 import { WASSER_Y } from '@brett-und-blatt/world-mutschelbach';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { MAPS, MUTSCHELBACH as map, TICK_HZ, blockedAt, botFor, botInputs, createRound, heightAt, inArea, installMutschelbach, stepRound } from '../src';
+import { MAPS, MUTSCHELBACH as map, REGIONS, mapById, TICK_HZ, blockedAt, botFor, botInputs, createRound, heightAt, inArea, installMutschelbach, stepRound } from '../src';
 
 /* Die Karte entsteht aus der Welt: Ändert sich Mutschelbach so, dass hier nicht mehr gespielt werden kann, fällt es hier auf. */
 
-beforeAll(installMutschelbach, 120_000);
+beforeAll(() => installMutschelbach(), 120_000);
 
 describe('Karte Mutschelbach', () => {
   it('steht zur Wahl und kommt aus der Welt', () => {
@@ -27,6 +27,18 @@ describe('Karte Mutschelbach', () => {
   it('spielt eine Runde mit Bots zu Ende', { timeout: 180_000 }, () => {
     const s = createRound({ seed: 'mutschelbach', squadSize: 2, slots: 16, botLevel: 'mittel', map });
     expect(map.places.filter((p) => inArea(s.area, p)).length).toBeGreaterThanOrEqual(4);
+    const bots = s.figures.map((f) => botFor(s, f));
+    while (s.phase !== 'over' && s.tick < 20 * 60 * TICK_HZ) stepRound(s, botInputs(s, bots));
+    expect(s.phase).toBe('over');
+    expect(s.winner).not.toBeNull();
+  });
+
+  it.each(REGIONS.slice(1).map((r) => r.id))('Gebiet %s: Orte, freie Feuer und eine Runde bis zum Sieg', { timeout: 300_000 }, async (id) => {
+    await installMutschelbach(id);
+    const region = mapById(id)!;
+    expect(region.places.length).toBeGreaterThanOrEqual(5);
+    for (const fire of region.campfires) expect(blockedAt(region, [], fire.x, fire.z), `${fire.x}/${fire.z}`).toBe(false);
+    const s = createRound({ seed: id, squadSize: 2, slots: 16, botLevel: 'mittel', map: region });
     const bots = s.figures.map((f) => botFor(s, f));
     while (s.phase !== 'over' && s.tick < 20 * 60 * TICK_HZ) stepRound(s, botInputs(s, bots));
     expect(s.phase).toBe('over');

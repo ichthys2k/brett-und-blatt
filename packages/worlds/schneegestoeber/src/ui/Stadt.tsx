@@ -10,9 +10,9 @@ import { inArea, type Area } from '../map';
 const REACH = 450;
 const SNOW_COVER = 0.85;
 
-export const Stadt = memo(function Stadt({ area, vr }: { area: Area; vr: boolean }) {
+export const Stadt = memo(function Stadt({ map, area, vr }: { map: string; area: Area; vr: boolean }) {
   const focus = useRef<{ pos: [number, number, number] }>({ pos: [0, 0, 0] });
-  const parts = useMemo(() => mutschelbachParts().filter((p) => inArea(area, { x: p.pos[0], z: p.pos[2] }, -200)), [area]);
+  const parts = useMemo(() => mutschelbachParts(map).filter((p) => inArea(area, { x: p.pos[0], z: p.pos[2] }, -200)), [map, area]);
   useEffect(
     () => () => {
       BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWetterAn.value = 0;

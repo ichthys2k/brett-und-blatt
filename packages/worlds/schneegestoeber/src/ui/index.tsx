@@ -4,7 +4,7 @@ import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import { KnsButton, KnsChoiceRow, KnsPage, KnsSection, type SoundName } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { MAPS, MAP_IDS, MAP_NOTES, mapById, type MapId } from '../karten';
+import { MAPS, MAP_IDS, MAP_NOTES, REGIONS, isMutschelbach, mapById, type MapId } from '../karten';
 import { stage, type Lage } from '../lagen';
 import { meta } from '../meta';
 import { sectionOf } from '../map';
@@ -215,7 +215,8 @@ export function SnowView(props: SnowViewProps) {
             <KnsSection title="Runde">
               <KnsChoiceRow label="Spielart" hint={modeTune(mode).hint} mode="inline" disabled={!round.isHost} value={mode} choices={MODE_IDS.map((id) => ({ value: id, label: MODES[id].name }))} onChange={(v) => round.setSetup(withMode(lobby.setup, v as ModeId))} />
               {arena && !isSeries(mode) && <KnsChoiceRow label="Teams" mode="inline" disabled={!round.isHost} value={lobby.setup.squadSize === 1 ? '1' : '4'} choices={[{ value: '1', label: 'Jeder für sich' }, { value: '4', label: 'Zwei Teams' }]} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
-              {!arena && <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={map.id} choices={MAPS.map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId, slots: fitSlots(mapById(v), lobby.setup.slots) })} />}
+              {!arena && <KnsChoiceRow label="Karte" mode="inline" disabled={!round.isHost} value={isMutschelbach(map.id) ? REGIONS[0].id : map.id} choices={MAPS.filter((m) => !isMutschelbach(m.id) || m.id === REGIONS[0].id).map((m) => ({ value: m.id, label: m.name ?? m.id }))} onChange={(v) => set({ map: v as MapId, slots: fitSlots(mapById(v), lobby.setup.slots) })} />}
+              {!arena && isMutschelbach(map.id) && <KnsChoiceRow label="Gebiet" mode="inline" disabled={!round.isHost} value={map.id} choices={REGIONS.map((r) => ({ value: r.id, label: r.label }))} onChange={(v) => set({ map: v as MapId, slots: fitSlots(mapById(v), lobby.setup.slots) })} />}
               {!coop && !arena && <KnsChoiceRow label="Squad-Größe" mode="inline" disabled={!round.isHost} value={String(lobby.setup.squadSize)} choices={SQUAD_CHOICES.map((n) => ({ value: String(n), label: SQUAD_NAMES[n as keyof typeof SQUAD_NAMES] }))} onChange={(v) => set({ squadSize: Number(v) as SquadSize })} />}
               <KnsChoiceRow label={coop ? 'Bot-Squads' : 'Bots'} mode="inline" disabled={!round.isHost} value={lobby.setup.botLevel} choices={(Object.keys(BOT_NAMES) as BotLevelId[]).map((id) => ({ value: id, label: BOT_NAMES[id] }))} onChange={(botLevel) => set({ botLevel })} />
               <KnsChoiceRow label="Plätze" mode="inline" disabled={!round.isHost} hint={slotChoices.length < slotsOf(map).length ? `Zu viert braucht es auf dieser Karte mindestens ${slotChoices[0]} Plätze, damit genug Squads dabei sind.` : undefined} value={String(slots)} choices={slotChoices.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => set({ slots: Number(v) as RoundSetup['slots'] })} />
