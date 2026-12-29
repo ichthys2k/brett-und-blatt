@@ -65,7 +65,7 @@ export type Zug =
   /** Das gefaltete Haus auf diesem Feld geht wieder auf. */
   | { art: 'entfalten'; feld: number }
   /** `ware` -1 = keine Wahl. */
-  | { art: 'haus'; type: number; feld: number; ware: number }
+  | { art: 'haus'; type: number; feld: number; ware: number; /** Anderes Rezept als die Vorgabe. */ recipe?: number }
   /** Ein Zug Wellen; belegte Felder werden übersprungen. */
   | { art: 'wellen'; felder: number[] }
   | { art: 'abreissen'; felder: number[] }
@@ -144,7 +144,7 @@ export function aenderungFuer(plot: Plot, zug: Zug): { edit: Edit; grund: null }
         const at = kanal * plot.width + Math.min(zug.feld % plot.width, plot.width - 2);
         return pruefe(plot, { addBuildings: [{ id: plot.nextBuilding, type: zug.type, at, recipe: -1, filter: -1 }] });
       }
-      const r = placeEdit(plot, zug.type, zug.feld, defaultRecipe(zug.type), zug.ware);
+      const r = placeEdit(plot, zug.type, zug.feld, zug.recipe ?? defaultRecipe(zug.type), zug.ware);
       if (!r.edit) return nein(GRUENDE[r.reason!]);
       const grund = verboten(plot, zug.type, r.edit.addBuildings![0]!.at);
       return grund ? nein(grund) : { edit: r.edit, grund: null };
@@ -245,5 +245,6 @@ export function wasEsTut(type: number, fold?: Fold | null): string {
   }
   if (kind === 'wheel') return 'dreht sich im Mühlkanal und treibt die Wellen an';
   if (kind === 'shaft') return 'bringt die Kraft vom Rad zu den Werkstätten';
+  if (kind === 'tip') return 'schüttet Erde von der Bahn auf die Halde daneben';
   return kind === 'yard' ? 'nimmt alles an, gibt eine Ware aus' : 'nimmt alles an und zählt';
 }

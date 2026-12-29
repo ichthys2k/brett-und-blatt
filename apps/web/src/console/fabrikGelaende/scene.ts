@@ -171,6 +171,8 @@ const SIGNS: Record<Trouble, { shape: 0 | 1; color: string }> = {
   missing: { shape: 0, color: '#8d8d95' },
   empty: { shape: 0, color: '#8d8d95' },
   starved: { shape: 1, color: '#f5b81f' },
+  full: { shape: 0, color: '#e2331f' },
+  noheap: { shape: 0, color: '#8d8d95' },
 };
 
 /** Ein Stück Linie am Boden: Punkte in Metern der Welt. */
@@ -330,6 +332,8 @@ export class AreaScene {
   private houseForm = new Map<number, number>();
   private houseList: { instance: number; type: number; chunk: number }[] = [];
   private readonly bases: InstancedMesh;
+  /** Pflöcke rings um jede Halde, damit man auch die leere findet. */
+  private readonly pegs: InstancedMesh;
   private readonly goods: InstancedMesh;
   private readonly signs: readonly InstancedMesh[];
   private readonly quarryParts: InstancedMesh[] = [];
@@ -351,6 +355,7 @@ export class AreaScene {
     this.root.add(this.plot);
 
     this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial(textures ? { map: textures.schotter } : { color: '#b9ad93' })), 600);
+    this.pegs = this.instances(this.keep(new BoxGeometry(0.2, 0.9, 0.2).translate(0, 0.45, 0)), this.keep(new MeshLambertMaterial({ color: '#8a3b1d' })), 400);
     this.goods = this.instances(this.keep(new CylinderGeometry(0.15, 0.22, 0.28, 5).translate(0, 0.14, 0)), this.keep(new MeshLambertMaterial({ flatShading: true })), MAX_GOODS);
     this.goods.instanceMatrix.setUsage(DynamicDrawUsage);
     this.goods.setColorAt(0, COLORS[0]!);
@@ -409,7 +414,20 @@ export class AreaScene {
     this.belts = [true, false].flatMap((near) => ([-1, 0, 1] as const).map((bend) => new BeltSet(bend, near, this.beltStuff, Math.max(1, this.tiles.filter((t) => t.bend === bend).length))));
     this.plot.add(...this.belts.map((b) => b.mesh));
     this.buildHouses(bau, chunkOf);
+    this.placePegs();
     this.levels = new Array<Stufe | null>(this.columns * this.columns).fill(null);
+  }
+
+  private placePegs(): void {
+    this.pegs.count = 0;
+    for (const { x, y, width, height } of this.hill.heaps) {
+      for (let dy = 0; dy <= height; dy += CELL_M) for (let dx = 0; dx <= width; dx += CELL_M) {
+        if (dx > 0 && dy > 0 && dx < width && dy < height) continue;
+        const cm = this.hill.cm((x + dx) / CELL_M, (y + dy) / CELL_M);
+        this.pegs.setMatrixAt(this.pegs.count++, this.matrix.makeTranslation(x + dx, cm / 100, y + dy));
+      }
+    }
+    this.pegs.instanceMatrix.needsUpdate = true;
   }
 
   private buildHouses(bau: Bau, chunkOf: (cell: number) => number): void {

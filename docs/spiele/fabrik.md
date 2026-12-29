@@ -35,6 +35,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026, unverlinkt; Häuser sind fest; echte Geräte offen |
 | D4, dritter Teil | Bauen in der offenen Welt (Baumodus von oben), auch neben dem Graben | gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte und Controller offen |
 | D6, Teil 1 | Kern: Abraum, Kippe und Halde; Gelände: Schütthaufen auf markierter Fläche | gebaut 29.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
+| D6, Teil 2 | Fabrik im Gelände: Steinbruch mit Abraum, Werkzeug „Halde“, Sortierweiche und Kippe; die Halde wächst sichtbar | Probe gebaut 29.12.2026, unverlinkt; echte Geräte offen |
 | Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet; Stand bleibt auf dem Gerät |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -198,7 +199,7 @@ Offen: Wald fällen und pflanzen (C6) kann das gleichmäßige Nachwachsen ersetz
 
 ## Abraum, Kippe und Halde (D6, Teil 1)
 
-Nur Rechenkern und Geländerechnung; keine Oberfläche bietet es an. `KERNEL_VERSION` 10, `CATALOG_VERSION` 10, Speicherformat bleibt 1. Ältere Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
+Rechenkern und Geländerechnung; die Oberfläche steht unten (Teil 2). `KERNEL_VERSION` 10, `CATALOG_VERSION` 10, Speicherformat bleibt 1. Ältere Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
 
 - **Ware `soil` („Erde“)**, hinten angehängt.
 - **Abraum-Rezepte:** Steinbruch, Kiesbank und Erzgrube haben je ein zusätzliches Rezept mit `spoil: 4` am Ende der Rezeptliste: Das zweite Produkt (1 Erde) kommt nur bei jedem vierten Arbeitsgang, nicht gebündelt. Die alten Rezepte bleiben die Vorgabe, alte Fabriken erzeugen nie Erde. Gezählt wird in `BuildingNode.step`; ein Rezeptwechsel beginnt neu.
@@ -208,7 +209,19 @@ Nur Rechenkern und Geländerechnung; keine Oberfläche bietet es an. `KERNEL_VER
 - **Gelände** (`packages/gelaende/src/heap.ts`): Schütthaufen auf einer markierten Fläche, höchstens 120 cm Anstieg je 2 m (rutschen würde es erst über 125), 25 Einheiten je Ware. Auf ebenem Grund fassen 20 × 20 m 792 Waren, 40 × 40 m 6.384 (`heapCapacity`, `heapOrder`, `heapRise`).
 - **Techbaum:** Erde und Kippe (10 Holz) in Kapitel 2; der Testspieler nutzt die Abraum-Rezepte nicht.
 - **Prüfen:** `test/abraum.test.ts` (je 150 Zufallsfabriken gegen die Vergleichsrechnung und beim genauen Nachholen, 200 Schätzungen), `packages/gelaende/test/heap.test.ts`; alter Stand der Fabrik im Gelände in `apps/web/test/fabrikGelaendeK9.test.ts`.
-- **Offen für die Oberfläche:** Halde mit `limit = heapCapacity(…)` anlegen und die Schüttung nachziehen, Kippe und Abraum-Rezept anbieten. Beim geschätzten Nachholen kann der Zähler `total` der Kippe um gekappte Erde zu hoch sein; die Mengen stimmen.
+- **Schätzen:** Beim geschätzten Nachholen kann der Zähler `total` der Kippe um gekappte Erde zu hoch sein; die Mengen stimmen.
+
+## Halde in der Fabrik im Gelände (D6, Teil 2)
+
+In der Probe `#/fabrik-gelaende` und im Baumodus der offenen Welt (`?fabrik=1`).
+
+- **Rezept:** Beim Haus „Steinbruch“ steht „Fördert: Nur Kalkstein / Kalkstein mit Abraum“. Vorgabe bleibt ohne Erde. Ein stehender Steinbruch lässt sich beim „Ansehen“ umstellen.
+- **Halde:** Werkzeug „Halde“ (ohne Zifferntaste, 6 bleibt bei den Linien), drei feste Größen (8, 12, 20 m; 48, 168, 792 Erde). Antippen, Enter oder A ebnet die Fläche und legt ein leeres Vorkommen an; Pflöcke zeigen den Rand. Nicht auf Häusern, Bahnen, der Grube oder einer anderen Halde; auf ihr wird nicht gebaut, auch „Zurück“ stellt nichts hinein. Das Markieren selbst steht nicht in „Zurück“.
+- **Kippe und Sortierweiche** stehen in der Häuserauswahl; eine Kippe braucht eine Halde an ihrer Seite. Bei der Sortierweiche wählt man, was geradeaus fährt (Erde oder Kalkstein).
+- **Wachsen:** `Hill.pourHeaps` (`hill.ts`) formt einmal je Sekunde die Punkte im Innern nach `heapRise`; der Rand bleibt und gibt die Grundhöhe vor. Die Höhen stehen wie die Grube in den Säulen des Gebiets.
+- **Voll:** rotes Zeichen über der Kippe, Meldung in der Statuszeile und beim Antippen.
+- **Abreißen:** Nur eine leere Halde lässt sich entfernen (Karte beim Antippen), die ebene Fläche bleibt. Eine Halde mit Erde bleibt liegen, damit nichts still verschwindet; abtragen kann man sie noch nicht.
+- **Speichern:** nichts Neues im Werkort. Fläche und Menge stehen im Vorkommen des Kerns (`deposits`), die Fläche ist das Rechteck um seine Felder. Geprüft in `apps/web/test/fabrikHalde.test.ts`.
 
 ## Waren des Techbaums (B2, Schritt 4)
 
