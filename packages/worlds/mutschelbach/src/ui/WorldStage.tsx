@@ -70,6 +70,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useS
 import { BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
 import type { Kamera as RennKamera } from '../schlitten/kamera';
 import { TAL as GONDEL_TAL } from '../schlitten/gondel';
+import { blickZiel } from './blickZiel';
 import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
 import { useSchlitten } from './useSchlitten';
@@ -663,6 +664,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
     updateNearby(env, refs, frame);
     placeVrRig(env, refs, frame);
     placeCamera(env, refs, frame);
+    blickZiel.value.set(frame.s.pos[0], frame.s.pos[1] + 1.2, frame.s.pos[2]);
     syncPoses(env, refs, frame);
     updateProximity(env, refs, frame);
     // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.

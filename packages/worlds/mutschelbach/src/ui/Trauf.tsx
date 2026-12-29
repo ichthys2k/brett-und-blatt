@@ -15,6 +15,7 @@ import { hochalbZinnen } from '../gebirge';
 import { seedNumber } from '../rng';
 import { WELT_SEED } from '../spec';
 import { laubNachMonat, traufFelsen, traufSchotter, traufSchutt, traufWald, waldDach, type Krone } from '../trauf';
+import { blickZiel } from './blickZiel';
 import { mitFernDunst } from './fernDunst';
 
 /*
@@ -56,8 +57,11 @@ const NADEL = new Color('#1f3d2a');
 /** Form und Stoff der Bäume, auch für den Wald zum Fällen (`Forst.tsx`). */
 export const buchenForm = (): BufferGeometry => baum(new IcosahedronGeometry(1, 0), 1.7);
 export const fichtenForm = (): BufferGeometry => baum(new ConeGeometry(0.75, 2.6, 6, 1, true), 1.6);
-/** `nah`: Zwischen diesen Abständen (Meter) schrumpfen Bäume weg, damit sie der Kamera nicht im Weg stehen. */
-export const baumStoff = (nah: readonly [number, number] = [8, 24]): MeshStandardMaterial => mitFernDunst(mitAlbblau(mitFreierSicht(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' }), nah)));
+/**
+ * Ohne `nah` (Wald am Trauf) machen nur Kronen Platz, die die Sicht auf die Figur verdecken oder in denen die Kamera
+ * steckt. `nah` (Wald zum Fällen): Zwischen diesen waagrechten Abständen (Meter) zur Kamera schrumpfen Bäume weg.
+ */
+export const baumStoff = (nah?: readonly [number, number]): MeshStandardMaterial => mitFernDunst(mitAlbblau(mitFreierSicht(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' }), nah)));
 
 export interface Laub {
   farben: readonly Color[];
@@ -106,12 +110,23 @@ function mitAlbblau<M extends MeshStandardMaterial>(m: M): M {
   return m;
 }
 
-/** Kronen dicht vor der Kamera verschwinden, damit man im Wald noch etwas sieht. */
-function mitFreierSicht(m: MeshStandardMaterial, [von, bis]: readonly [number, number]): MeshStandardMaterial {
+/** Kronen, die im Weg stehen, verschwinden, damit man im Wald noch etwas sieht; alle anderen bleiben, wie sie sind. */
+function mitFreierSicht(m: MeshStandardMaterial, nah?: readonly [number, number]): MeshStandardMaterial {
   m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed *= smoothstep(${von.toFixed(1)}, ${bis.toFixed(1)}, distance(cameraPosition.xz, instanceMatrix[3].xz));`);
+    if (!nah) shader.uniforms.uBlickZiel = blickZiel;
+    const schrumpfe = nah
+      ? `transformed *= smoothstep(${nah[0].toFixed(1)}, ${nah[1].toFixed(1)}, distance(cameraPosition.xz, instanceMatrix[3].xz));`
+      : `// Die Krone als Säule: Schneidet sie die Sichtlinie von der Kamera zur Figur?
+vec3 krone = instanceMatrix[3].xyz;
+float halb = length(instanceMatrix[0].xyz);
+float hoch = length(instanceMatrix[1].xyz) * 1.7;
+vec3 blick = uBlickZiel - cameraPosition;
+float anteil = clamp(dot(krone.xz - cameraPosition.xz, blick.xz) / max(dot(blick.xz, blick.xz), 0.01), 0.0, 1.0);
+vec3 naechst = cameraPosition + blick * anteil;
+transformed *= max(smoothstep(-0.2 * halb, 1.5, distance(krone.xz, naechst.xz) - halb), smoothstep(0.0, 2.0, abs(naechst.y - krone.y) - hoch));`;
+    shader.vertexShader = `${nah ? '' : 'uniform vec3 uBlickZiel;\n'}${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${schrumpfe}`)}`;
   };
-  m.customProgramCacheKey = () => `trauf-wald${von}`;
+  m.customProgramCacheKey = () => `trauf-wald${nah ? nah.join('-') : 'blick'}`;
   return m;
 }
 
