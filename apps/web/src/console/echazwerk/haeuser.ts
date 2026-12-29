@@ -610,13 +610,14 @@ function grube(k: Koerper, key: BuildingKey, type: number, stufe: Stufe): void {
     k.rund(0, 0.08, -0.35, 0.92, 0.35, 1.35, nah ? 10 : 5, '#7d7466');
     k.quader(0, 0.08, 0.42, 0.7, 0.85, 0.12, '#1d1712');
     if (stufe < 2) for (const x of [-0.42, 0.42]) k.quader(x, 0.08, 0.46, 0.14, 0.98, 0.16, DUNKEL);
-    k.quader(0, 1.02, 0.46, 1.06, 0.16, 0.2, HOLZ);
+    if (stufe < 2) k.quader(0, 1.02, 0.46, 1.06, 0.16, 0.2, HOLZ);
     k.rund(0.62, 0.08, 0.7, 0.26, 0, 0.34, nah ? 7 : 4, farbe);
     return;
   }
   if (key === 'trading-post') {
     // Eine offene Hütte mit Körben voller Ware.
     huette(k, stufe, -0.2, -0.35, 1.2, 0.95, 0.9, PUTZ, '#2f8a57');
+    if (stufe === 2) return k.quader(0, 0.08, 0.62, 1.6, 0.35, 0.44, HOLZ, farbe);
     for (const x of [-0.6, 0, 0.6]) k.rund(x, 0.08, 0.62, 0.24, 0.17, 0.3, nah ? 8 : 4, HOLZ);
     for (const x of [-0.6, 0, 0.6]) k.rund(x, 0.36, 0.62, 0.22, 0, 0.2, nah ? 8 : 4, farbe);
     return;
