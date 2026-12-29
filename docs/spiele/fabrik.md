@@ -36,6 +36,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | D4, dritter Teil | Bauen in der offenen Welt (Baumodus von oben), auch neben dem Graben | gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte und Controller offen |
 | D6, Teil 1 | Kern: Abraum, Kippe und Halde; Gelände: Schütthaufen auf markierter Fläche | gebaut 29.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | D6, Teil 2 | Fabrik im Gelände: Steinbruch mit Abraum, Werkzeug „Halde“, Sortierweiche und Kippe; die Halde wächst sichtbar | Probe gebaut 29.12.2026, unverlinkt; echte Geräte offen |
+| D6, Teil 3 | Fabrik im Gelände: Werkzeug „Graben“ von einer Quelle, Wasserrad und Welle | Probe gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte offen |
 | Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet; Stand bleibt auf dem Gerät |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -222,6 +223,18 @@ In der Probe `#/fabrik-gelaende` und im Baumodus der offenen Welt (`?fabrik=1`).
 - **Voll:** rotes Zeichen über der Kippe, Meldung in der Statuszeile und beim Antippen.
 - **Abreißen:** Nur eine leere Halde lässt sich entfernen (Karte beim Antippen), die ebene Fläche bleibt. Eine Halde mit Erde bleibt liegen, damit nichts still verschwindet; abtragen kann man sie noch nicht.
 - **Speichern:** nichts Neues im Werkort. Fläche und Menge stehen im Vorkommen des Kerns (`deposits`), die Fläche ist das Rechteck um seine Felder. Geprüft in `apps/web/test/fabrikHalde.test.ts`.
+
+## Graben und Wasserrad in der Fabrik im Gelände (D6, Teil 3)
+
+In der Probe `#/fabrik-gelaende` und im Baumodus der offenen Welt. Die Regeln für Wasser und Kraft sind unverändert die des Kerns (Abschnitt oben); neu ist nur die Bedienung.
+
+- **Quelle:** Feld (48, 51) am Hang, unterhalb der Grube, als `streams` in `SPEC` (`hill.ts`, Menge 8). Darauf wird nicht gebaut. Der Talplatz hat keine. Steht in einem älteren Stand etwas auf dem Feld, lädt er ohne Quelle (`save.ts`), verliert also nichts.
+- **Graben** (Werkzeug ohne Zifferntaste): Ein Antippen, Enter oder A gräbt von der Quelle oder einem nassen Graben auf dem kürzesten freien Weg bis zum Feld, unter einer einzelnen Bahn hindurch. Der Boden wird dabei auf den Wasserspiegel gegraben (höchstens 120 cm Abtrag oder Auftrag), nie bergauf. Die Vorschau am Zeiger ist blau, sonst sagt die Zeile, warum es nicht geht. Ein Zug ist ein Schritt für „Zurück“, der gegrabene Boden bleibt. Ein neuer Graben darf von der Quelle nicht dazu führen, dass ein nasser trockenfällt.
+- **Wasserrad** (unterschlächtig) und **Welle** stehen in der Häuserauswahl. Das Rad braucht einen nassen Graben an einer Seite (höchstens 50 cm Unterschied) und gibt 8 Kraftpunkte; Werkstätten daneben oder an Wellen laufen dann schneller. Ohne Wasser: blaues Zeichen über dem Rad, Grund beim Antippen und vor dem Setzen, Hinweis in der Statuszeile.
+- **Kraft ist ein Zusatz:** Ohne Rad arbeiten alle Häuser wie bisher, kein gespeicherter Stand braucht Kraft.
+- **Speichern:** nichts Neues im Werkort; Gräben, Räder und Wellen sind Gebäude des Kerns, die Gräben im Boden stehen in den Säulen des Gebiets. Geprüft in `apps/web/test/fabrikGraben.test.ts`, alte Stände in `fabrikGelaendeK9.test.ts`.
+- **Bild:** `waterScene.ts` (Quelle, nasses und trockenes Bett, drehendes Rad).
+- **Offen:** oberschlächtiges Rad, Göpel, Tretrad, Windrad, Stauweiher und Stangenkunst werden nicht angeboten; ein Graben auf anderer Höhe als die Quelle geht nicht; in VR ist die Fabrik ausgeblendet; nicht mit Kindern erprobt.
 
 ## Waren des Techbaums (B2, Schritt 4)
 
@@ -451,6 +464,14 @@ Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabri
 - **Böden** aus `aufbau.json`: Gras legt seine Zeichnung über die Landschaftsfarbe, freigelegter Kalkstein und geebnete Erde bekommen Kalk bzw. Lehm, die Plätze unter den Häusern Schotter. Handys und „Sparsam“ behalten den schlichten Boden (`useSchlichterBoden`).
 
 Offen: Nachrutschen neben Gruben, Kippe und Halde im Gelände (Kern steht), Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
+
+## Leistung auf einfachen Geräten (29.12.2026)
+
+- **Befund** (volle Fabrik, Kindle Fire: 15 bis 30 Bilder je Sekunde; Pixel 60 bis 90): Sparsame Geräte zeichnen seit PR #2863 absichtlich **höchstens 30** Bilder je Sekunde, mehr zeigt ein Fire-Tablet nur mit `takt=frei`. Teuer ist das Zeichnen, nicht das Rechnen: 47 Zeichenaufrufe, rund 64.000 Dreiecke, Kern unter 2 ms je Bild auch bei vierfach gedrosseltem Prozessor. Am meisten kosteten im Software-Renderer die Kantenglättung und der bildschirmfüllende Boden (Licht und Flecken je Bildpunkt); Häuser, Waren und Verdecktes fallen kaum ins Gewicht, darum bleiben sie unverändert.
+- **Leichte Darstellung** (`fabrikGelaende/light.ts`; Fire-Tablets, höchstens 4 GB, „Sparsam“): 1 Bildpunkt je CSS-Pixel statt bis zu 1,25, keine Kantenglättung, Boden ohne Flecken und mit vorab in die Eckpunktfarben gerechnetem Licht (`bakeLight`, gleiche Farben wie vorher). Höhenlinien und Baufeld-Raster bleiben. Für alle wird der Boden nach Häusern und Bändern gezeichnet. Starke Geräte sehen gleich aus.
+- **Gemessen** in Chromium ohne Grafikkarte (1280 × 800, Gerätefaktor 2, Kennung eines Fire-Tablets, ohne 30er-Grenze): mit `leicht=0` 106 ms Hauptfaden je Bild, mit `leicht=1` 45 ms; Bildpunkte gegenüber Stufe 2 des Fire-Tablets (1600 × 1000) 1,02 statt 1,6 Millionen. **Am Gerät noch nicht gemessen.**
+- **Am Gerät prüfen:** `#/fabrik-gelaende?fabrik=gross&technik=1` zeigt Stufe, Bildpunkte je CSS-Pixel und die Grenze; mit `&takt=frei` ohne Grenze, mit `&leicht=0` zum Vergleich die alte Darstellung.
+- In der offenen Stadt ändert sich nichts: Dort zeichnet die Welt Boden und Bild, die Fabrik liefert nur Häuser, Bänder und Waren.
 
 ## Stapelplatz, Lagerhaus und Linien (Verkehr, T3)
 

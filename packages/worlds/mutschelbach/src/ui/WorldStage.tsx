@@ -70,6 +70,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useS
 import { BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
 import type { Kamera as RennKamera } from '../schlitten/kamera';
 import { TAL as GONDEL_TAL } from '../schlitten/gondel';
+import { blickZiel } from './blickZiel';
 import { Gondelbahn } from './Gondel';
 import { Schlittenbahn } from './Schlitten';
 import { useSchlitten } from './useSchlitten';
@@ -695,6 +696,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
     updateNearby(env, refs, frame);
     placeVrRig(env, refs, frame);
     placeCamera(env, refs, frame);
+    blickZiel.value.set(frame.s.pos[0], frame.s.pos[1] + 1.2, frame.s.pos[2]);
     syncPoses(env, refs, frame);
     updateProximity(env, refs, frame);
     // Nach der Physik (-2), vor Figur und Kamera (0): sonst zeigen diese den Stand des vorigen Bildes.
@@ -1326,7 +1328,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const drache = useDrache();
   const pferd = usePferd(useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []));
   const folgen = useFolgen((text) => pushRef.current(text, 'info'));
-  useDracheKlang(drache, onSound, onSoundLoop, onSoundPreload);
+  useDracheKlang(drache, onSound, onSoundPreload);
   // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
   // Umschreiben auf den Raumcode verloren.
   const schlittenStart = schlitten.start;
@@ -1641,7 +1643,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     : pferd.nah && !drache.stand && !flug && !faehrt && !vrPresenting ? { titel: 'Dein Pferd', buttons: [{ label: 'Aufsteigen', run: () => aufsPferd() }] } : null;
   const nachbar = nachbarn.find((n) => n.id === beiNachbar);
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
-  const panel = rufPanel ?? drachePanel ?? pferdPanel ?? flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
+  const panel = rufPanel ?? drachePanel ?? pferdPanel ?? flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, vr: vrPresenting, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */
   const schlank = panel === flugPanel || panel === fahrtPanel || (golfSpielt && panel === golfPanel);
   // Feier am Gasthof: endet von selbst.
@@ -1948,7 +1950,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const figurenStart = useRef(figuren);
   const zuFuss = figuren !== figurenStart.current && !flug && !faehrt && !drache.stand?.luft;
   const lager = useLager(graben?.work, zuFuss && !nebenHier ? figuren.eigen : null, erkundet, (text) => push(text, 'success'));
-  const anliegen = useAnliegen(graben, zuFuss && !nebenHier ? figuren.eigen : null, (text) => push(text, 'success', 10_000));
+  const anliegen = useAnliegen(graben, zuFuss && !nebenHier && !vrPresenting ? figuren.eigen : null, (text) => push(text, 'success', 10_000));
   const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet, lager: [...lager.eintraege, ...anliegen.eintraege] }), [figuren, marke, ziele, erkundet, lager.eintraege, anliegen.eintraege]);
 
   // --- Soziales und Schutz ---
@@ -2275,7 +2277,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const { pin } = feed;
   const grabenWarnung = graben?.warning;
   useEffect(() => pin('graben', grabenWarnung ? { text: grabenWarnung, tone: 'warning' } : null), [pin, grabenWarnung]);
-  const mats = useDigGuide(graben, amGraben, zuFuss && figuren?.eigen ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, (satz) => push(satz, 'info', 10_000));
+  const mats = useDigGuide(graben, amGraben, figuren !== figurenStart.current && !nebenHier && !vrPresenting ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, zuFuss, (satz) => push(satz, 'info', 10_000));
   const thumbs = useMemo(
     () => (hud.modes.find((m) => m.id === modus)!.touchActions ?? []).map((id) => hud.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
     [hud, modus],

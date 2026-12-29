@@ -17,6 +17,7 @@ import type { Bauer } from '../echazwerk/bauer';
 import { ZEIGER } from '../echazwerk/bedienung';
 import { SecondMeter, type Second } from '../abbauProbe/measure';
 import { BED_Y } from './belts';
+import { useLightGraphics } from './light';
 import { HANG, TAL, type Area } from './hill';
 import type { Runner } from './runner';
 import { AreaScene, GroundScene } from './scene';
@@ -46,6 +47,8 @@ export interface StageProps {
   selected: StoreRef | null;
   /** Werkzeug „Halde“: Kantenlänge der Fläche, die am Zeiger gezeigt wird. */
   heap?: number | undefined;
+  /** Werkzeug „Graben“: die Felder, die am Zeiger gegraben würden. */
+  ditch?: readonly number[] | undefined;
   /** Controller und Tastatur greifen darüber auf die Kamera. */
   griff: RefObject<HillGrip | null>;
   /** Mit Controller oder Tasten zeigt ein Pfeil, wo der Zeiger steht. */
@@ -57,7 +60,9 @@ export function HillStage(props: StageProps) {
   const { runner, welt, bauers, onMeasure } = props;
   const [crane, hopper] = useLoader(GLTFLoader, [TRETRADKRAN_URL, HOLZTRICHTER_URL]);
   const { sparsam } = useGrafik();
-  const plain = useSchlichterBoden();
+  const light = useLightGraphics();
+  // Die leichte Darstellung hat immer den schlichten Boden.
+  const plain = useSchlichterBoden() || light;
   const [gras, kalk, lehm, schotter] = useLoader(TextureLoader, [BODEN_GRAS_URL, BODEN_KALK_URL, BODEN_LEHM_URL, BODEN_SCHOTTER_URL]);
   const textures = useMemo(() => {
     for (const texture of [gras!, kalk!, lehm!, schotter!]) {
@@ -76,7 +81,7 @@ export function HillStage(props: StageProps) {
   useEffect(() => {
     const look = plain ? undefined : textures;
     const made = {
-      ground: new GroundScene(runner.works, welt, look),
+      ground: new GroundScene(runner.works, welt, look, light),
       areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look)),
     };
     setScene(made);
@@ -85,7 +90,7 @@ export function HillStage(props: StageProps) {
       made.ground.dispose();
       for (const area of made.areas) area.dispose();
     };
-  }, [runner, welt, crane, hopper, plain, textures]);
+  }, [runner, welt, crane, hopper, plain, light, textures]);
 
   const building = props.levelling || !SCHIEBT.has(bauers[props.active]!.werkzeug.art);
   useEffect(() => scene?.ground.showGrid(building), [scene, building]);
@@ -436,8 +441,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     }
     const mesh = ghost.current;
     // `runner.version` steigt auch mit jedem Puls; so wandern die Marken über den bedienten Häusern mit.
-    const { heap } = latest.current;
-    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}`;
+    const { heap, ditch } = latest.current;
+    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}:${ditch?.join()}`;
     if (!mesh || drawn.current === key) return;
     drawn.current = key;
     const m = new Matrix4();
@@ -498,6 +503,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
         box(active, cell, ground(active, cell), 0.35, color);
       }
     }
+    for (const cell of ditch ?? []) box(active, cell, ground(active, cell), 0.16, '#3fb8ff');
     if (zeiger !== null && haeuser.length === 0) box(active, zeiger, ground(active, zeiger), 0.08, '#ffe14d');
     mesh.count = n;
     mesh.visible = n > 0;

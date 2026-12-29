@@ -1,0 +1,1 @@
+**29.12.2026 – Schnee nur in passenden Ländern:** Savanne, Wüste, Regenwald und Sonnensteine tragen `nieSchnee`; in ihrem Gebiet fällt und liegt kein Schnee mehr, auch nicht vom Winterwetter der Stadt herüber (`schneeErlaubt` in `packages/weltbau/src/landwetter.ts`). Im Winter kann es neu in Buchenwald, Streuobstwiese, Echaz-Auen und (selten) in den Bambusbergen schneien.

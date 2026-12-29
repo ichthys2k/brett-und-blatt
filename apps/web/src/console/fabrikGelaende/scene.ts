@@ -12,8 +12,10 @@ import {
 import { hausGeometrie, warenfarbe } from '../echazwerk/haeuser';
 import { STAU, STUECK, type Bau, type Lauf, type Puls } from '../echazwerk/protokoll';
 import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
+import { bakeLight } from './light';
 import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
 import { HANG, TAL, type Hill, type Trouble } from './hill';
+import { WaterScene } from './waterScene';
 import type { Works } from './works';
 
 const SEED = seedNumber(WELT_SEED);
@@ -48,11 +50,12 @@ export function groundWeights(positions: ArrayLike<number>, surface: (i: number,
 
 /**
  * Boden mit Höhenlinien (je Meter eine feine, alle fünf eine kräftige) und leichten Flecken, damit man den Hang lesen kann. Beim Bauen
- * kommt das Raster der Baufelder dazu. Ohne Textur, damit es am Handy nichts kostet.
+ * kommt das Raster der Baufelder dazu. Ohne Textur, damit es am Handy nichts kostet. `light` (einfache Geräte): ohne Flecken und ohne
+ * Lichtrechnung je Bildpunkt, das Licht steckt dann in den Eckpunktfarben (`bakeLight`).
  */
-function groundMaterial(grid: { value: number }, textures?: GroundTextures): MeshLambertMaterial {
-  const material = new MeshLambertMaterial({ vertexColors: true });
-  material.customProgramCacheKey = () => (textures ? 'hill-textured' : 'hill-plain');
+function groundMaterial(grid: { value: number }, light: boolean, textures?: GroundTextures): MeshLambertMaterial | MeshBasicMaterial {
+  const material = light ? new MeshBasicMaterial({ vertexColors: true }) : new MeshLambertMaterial({ vertexColors: true });
+  material.customProgramCacheKey = () => (light ? 'hill-light' : textures ? 'hill-textured' : 'hill-plain');
   material.onBeforeCompile = (s) => {
     s.uniforms.uGrid = grid;
     if (textures) {
@@ -80,7 +83,7 @@ function groundMaterial(grid: { value: number }, textures?: GroundTextures): Mes
         }
         float ruled(float v, float width) { float w = fwidth(v); return (1.0 - smoothstep(width * w, (width + 1.0) * w, abs(fract(v - 0.5) - 0.5))) * clamp(1.6 - w * 5.0, 0.0, 1.0); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb *= 0.86 + 0.2 * spotNoise(vSpot.xz * 0.35) + 0.12 * spotNoise(vSpot.xz * 1.9);
+        diffuseColor.rgb *= ${light ? '1.02' : '0.86 + 0.2 * spotNoise(vSpot.xz * 0.35) + 0.12 * spotNoise(vSpot.xz * 1.9)'};
         diffuseColor.rgb *= 1.0 - 0.16 * ruled(vSpot.y, 0.4) - 0.2 * ruled(vSpot.y / 5.0, 0.9);
         vec2 spot;
         ${[HANG, TAL].map(({ corner, side }) => `spot = vSpot.xz - vec2(${corner.x.toFixed(1)}, ${corner.z.toFixed(1)});
@@ -173,6 +176,7 @@ const SIGNS: Record<Trouble, { shape: 0 | 1; color: string }> = {
   starved: { shape: 1, color: '#f5b81f' },
   full: { shape: 0, color: '#e2331f' },
   noheap: { shape: 0, color: '#8d8d95' },
+  dry: { shape: 1, color: '#2f9bff' },
 };
 
 /** Ein Stück Linie am Boden: Punkte in Metern der Welt. */
@@ -241,7 +245,7 @@ export class GroundScene {
   private readonly grid = { value: 0 };
   private readonly lines: LineMarks;
 
-  constructor(private readonly works: Works, welt: Welt, private readonly textures?: GroundTextures) {
+  constructor(private readonly works: Works, welt: Welt, private readonly textures?: GroundTextures, private readonly light = false) {
     const source = new TerrainSource();
     source.set(works.field);
     this.relief = withTerrain(welt.relief, source);
@@ -258,7 +262,7 @@ export class GroundScene {
   // ---------------------------------------------------------------- Boden
 
   private buildGround(welt: Welt): void {
-    const stuff = this.keep(groundMaterial(this.grid, this.textures));
+    const stuff = this.keep(groundMaterial(this.grid, this.light, this.textures));
     const [a, b] = [HANG.region, TAL.region];
     const [x0, z0] = [Math.min(a.tx, b.tx) * KACHEL, Math.min(a.tz, b.tz) * KACHEL];
     const [x1, z1] = [Math.max(a.tx + a.tw, b.tx + b.tw) * KACHEL, Math.max(a.tz + a.th, b.tz + b.th) * KACHEL];
@@ -272,7 +276,11 @@ export class GroundScene {
       const net = baueKachel(this.relief, SEED, cx, cz, inside || between ? 2 : away < FINE ? 8 : 16);
       const geometry = this.keep(netGeometry(net));
       if (this.textures) geometry.setAttribute('aGround', new BufferAttribute(inside ? this.weights(net) : new Float32Array((net.positions.length / 3) * 2), 2));
-      this.root.add(new Mesh(geometry, stuff));
+      if (this.light) geometry.setAttribute('color', new BufferAttribute(bakeLight(net.colors, net.normals), 3));
+      const mesh = new Mesh(geometry, stuff);
+      // Nach Häusern und Bändern: Was sie verdecken, muss der Boden nicht mehr ausrechnen.
+      mesh.renderOrder = 1;
+      this.root.add(mesh);
       if (inside) this.ground.push({ tx: cx, tz: cz, net, geometry, base: baueKachel(welt.relief, SEED, cx, cz, 2), drawn: this.works.field.revision(cx, cz) });
     }
   }
@@ -293,6 +301,7 @@ export class GroundScene {
       if (now === tile.drawn) continue;
       tile.drawn = now;
       zieheAbbauNach(tile.net, tile.base, this.relief, tile.tx, tile.tz, 2);
+      if (this.light) bakeLight(tile.net.colors, tile.net.normals, tile.geometry.getAttribute('color').array as Float32Array);
       for (const name of ['position', 'normal', 'color']) tile.geometry.getAttribute(name).needsUpdate = true;
       if (this.textures) {
         const ground = tile.geometry.getAttribute('aGround') as BufferAttribute;
@@ -331,6 +340,7 @@ export class AreaScene {
   private houses: BatchedMesh | null = null;
   private houseForm = new Map<number, number>();
   private houseList: { instance: number; type: number; chunk: number }[] = [];
+  private readonly water: WaterScene;
   private readonly bases: InstancedMesh;
   /** Pflöcke rings um jede Halde, damit man auch die leere findet. */
   private readonly pegs: InstancedMesh;
@@ -353,6 +363,8 @@ export class AreaScene {
     this.columns = Math.ceil(this.side / STUECK);
     this.plot.position.set(hill.area.corner.x, 0, hill.area.corner.z);
     this.root.add(this.plot);
+    this.water = this.keep(new WaterScene(hill));
+    this.plot.add(this.water.root);
 
     this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial(textures ? { map: textures.schotter } : { color: '#b9ad93' })), 600);
     this.pegs = this.instances(this.keep(new BoxGeometry(0.2, 0.9, 0.2).translate(0, 0.45, 0)), this.keep(new MeshLambertMaterial({ color: '#8a3b1d' })), 400);
@@ -415,6 +427,7 @@ export class AreaScene {
     this.plot.add(...this.belts.map((b) => b.mesh));
     this.buildHouses(bau, chunkOf);
     this.placePegs();
+    this.water.setBuild();
     this.levels = new Array<Stufe | null>(this.columns * this.columns).fill(null);
   }
 
@@ -439,7 +452,9 @@ export class AreaScene {
     this.houseList = [];
     this.bases.count = 0;
     for (const part of this.quarryParts) part.count = 0;
-    const plain = bau.gebaeude.filter((b) => b.type !== BUILDING.quarry);
+    // Steinbruch, Graben und Wasserrad haben eigene Formen.
+    const own = (type: number): boolean => type === BUILDING.quarry || type === BUILDING.channel || BUILDINGS[type]!.drive?.source === 'stream';
+    const plain = bau.gebaeude.filter((b) => !own(b.type));
     const forms = [...new Set(plain.map((b) => b.type))].flatMap((type) => ([0, 1, 2] as const).map((level) => ({ type, level, form: hausGeometrie(type, level) })));
     if (forms.length > 0) {
       const mesh = new BatchedMesh(plain.length, forms.reduce((n, f) => n + f.form.getAttribute('position').count, 0), 0, this.houseStuff);
@@ -451,12 +466,13 @@ export class AreaScene {
       this.plot.add(mesh);
     }
     for (const b of bau.gebaeude) {
+      if (b.type === BUILDING.channel) continue;
       const type = BUILDINGS[b.type]!;
       const [x, z] = [(b.at % this.side) + type.width / 2, Math.floor(b.at / this.side) + type.height / 2];
       const y = levelOf(this.hill.site, b.at, type) / 100 + 0.06;
       this.bases.setMatrixAt(this.bases.count++, this.matrix.makeScale(type.width - 0.02, 1, type.height - 0.02).setPosition(x, y, z));
       if (b.type === BUILDING.quarry) this.placeQuarry(b.at, x, y, z);
-      else {
+      else if (!own(b.type)) {
         const instance = this.houses!.addInstance(this.houseForm.get(b.type * 3 + 2)!);
         this.houses!.setMatrixAt(instance, this.matrix.makeTranslation(x, y, z));
         this.houseList.push({ instance, type: b.type, chunk: chunkOf(b.at) });
@@ -498,6 +514,7 @@ export class AreaScene {
       if (!old || old.straenge.some((v, i) => v !== pulse.straenge[i])) this.paint();
       this.placeSigns();
     }
+    this.water.show(tick, still);
     for (const mesh of this.signs) mesh.position.y = still ? 0 : Math.sin(tick / 6) * 0.12;
     this.placeGoods(run, tick, most);
   }

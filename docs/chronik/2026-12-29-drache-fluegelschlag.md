@@ -1,0 +1,1 @@
+**29.12.2026 – Flattern nur beim Flügelschlag.** Statt der Dauerschleife spielt je sichtbarem Niederschlag des eigenen Drachen ein einzelner Schlag (erster Ausschnitt von `drache_fluegel.mp3`, `end` im Katalog); beim Gleiten, im Sturzflug und am Boden ist es still. Auslöser in `bewege` (`ui/Drache.tsx`), verdrahtet in `ui/stage/MountsLayer.tsx`.

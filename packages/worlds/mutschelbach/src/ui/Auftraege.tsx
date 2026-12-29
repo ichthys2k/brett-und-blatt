@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, SRGBColorSpace, Vector3, type Group, type Mesh } from 'three';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
-import { aktiveStellen, fuhre, GEBER, ladung, mengeText, type AuftragsBau, type Lage } from '../auftraege';
+import { aktiveStellen, fuhre, GEBER, ladung, mengeText, stammLaenge, stammReihe, type AuftragsBau, type Lage } from '../auftraege';
 import type { AuftragsBestimmung, AuftragsSack } from '../auftragsDaten';
 import { RASTPLAETZE } from '../parcours';
 import type { Stelle } from '../geschichtsort';
@@ -23,14 +23,18 @@ type Schrift = { text: string; x: number; y: number; z: number; breite: number }
 
 const kiste = (w: number, h: number, d: number, farbe: string, x: number, y: number, z: number): Teil => [new BoxGeometry(w, h, d), farbe, [x, y, z]];
 
-/** Ein Ding, so wie es liegt oder getragen wird; `p` ist sein Fußpunkt. */
-function ding(look: 'sack' | 'kiste' | 'brief' | 'stamm', p: Stelle): Teil[] {
-  if (look === 'stamm') {
-    return [
-      [new CylinderGeometry(0.17, 0.17, 1.2, 8), '#8a5a2e', [p.x, p.y + 0.2, p.z], [0, 0, Math.PI / 2]],
-      ...[-0.61, 0.61].map((dx): Teil => [new CylinderGeometry(0.15, 0.15, 0.02, 8), '#e6c898', [p.x + dx, p.y + 0.2, p.z], [0, 0, Math.PI / 2]]),
-    ];
-  }
+/** Ein Stamm längs der x-Achse mit hellen Schnittflächen, mit denen er genau `laenge` misst. */
+function stammTeile(laenge: number, p: Stelle, rinde = '#8a5a2e'): Teil[] {
+  const ende = laenge / 2 - 0.01;
+  return [
+    [new CylinderGeometry(0.17, 0.17, laenge - 0.04, 8), rinde, [p.x, p.y + 0.2, p.z], [0, 0, Math.PI / 2]],
+    ...[-ende, ende].map((dx): Teil => [new CylinderGeometry(0.15, 0.15, 0.02, 8), '#e6c898', [p.x + dx, p.y + 0.2, p.z], [0, 0, Math.PI / 2]]),
+  ];
+}
+
+/** Ein Ding, so wie es liegt oder getragen wird; `p` ist sein Fußpunkt, `laenge` zählt nur beim Stamm. */
+function ding(look: 'sack' | 'kiste' | 'brief' | 'stamm', p: Stelle, laenge = stammLaenge(4)): Teil[] {
+  if (look === 'stamm') return stammTeile(laenge, p);
   if (look === 'sack') {
     return [
       [new SphereGeometry(0.34, 8, 6), '#e6d8b4', [p.x, p.y + 0.34, p.z], undefined, [1, 1.15, 0.8]],
@@ -247,28 +251,30 @@ function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lag
     const p = dahinter(steht);
     const look = m.look;
     const weg = lage.traegt === d.id || lage.karren.includes(d.id) || erledigt.has(d.id);
+    const laenge = look === 'stamm' ? stammLaenge((d as AuftragsSack).wert) : undefined;
     // Ein Brett als Unterlage zeigt auch den leeren Platz.
-    teile.push(kiste(0.85, 0.05, 0.8, '#8a7a5a', p.x, p.y + 0.02, p.z));
+    teile.push(kiste(laenge ? laenge + 0.15 : 0.85, 0.05, 0.8, '#8a7a5a', p.x, p.y + 0.02, p.z));
     if (weg) continue;
-    teile.push(...ding(look, p));
+    teile.push(...ding(look, p, laenge));
     if (d.schild && m.art === 'laden') schriften.push({ text: d.schild, x: p.x, y: p.y + (look === 'stamm' ? 0.75 : 1.15), z: p.z, breite: 0.9 });
     if (d.schild && m.art === 'sortieren' && m.look === 'kiste') schriften.push({ text: d.schild, x: p.x, y: p.y + 0.85, z: p.z, breite: 1.15 });
   }
   if (m.art === 'laden') {
     const p = dahinter(dahinter(stationen[m.ziel.id]!));
+    const f = fuhre(daten, erledigt);
     if (m.look === 'sack') {
       teile.push(...karren(p));
       lage.karren.forEach((_, i) => teile.push(...ding('sack', { x: p.x - 0.55 + (i % 3) * 0.55, y: p.y + 0.6 + Math.floor(i / 3) * 0.55, z: p.z })));
     } else {
-      // Dammstück: zwei Pfosten, dazwischen die eingelegten Stämme übereinander.
-      for (const dx of [-0.85, 0.85]) teile.push(kiste(0.16, 1.7, 0.16, '#5a3517', p.x + dx, p.y + 0.85, p.z));
-      teile.push(kiste(1.9, 0.08, 0.9, '#8a7a5a', p.x, p.y + 0.04, p.z));
-      lage.karren.forEach((id, i) => {
-        const lang = m.dinge.find((d) => d.id === id) as AuftragsSack;
-        teile.push([new CylinderGeometry(0.14, 0.14, Math.min(1.5, lang.wert / 6), 8), '#8a5a2e', [p.x, p.y + 0.2 + i * 0.28, p.z], [0, 0, Math.PI / 2]]);
-      });
+      // Dammstück: zwei Pfosten im Abstand der gesuchten Länge, dazwischen die Stämme Ende an Ende.
+      const soll = f?.wert ?? 8;
+      const breite = stammLaenge(soll);
+      for (const dx of [-1, 1]) teile.push(kiste(0.16, 0.9, 0.16, '#5a3517', p.x + dx * (breite / 2 + 0.09), p.y + 0.45, p.z));
+      teile.push(kiste(breite + 0.34, 0.06, 0.7, '#8a7a5a', p.x, p.y + 0.03, p.z));
+      const werte = lage.karren.map((id) => (m.dinge.find((d) => d.id === id) as AuftragsSack).wert);
+      // Zwei Rindentöne im Wechsel, damit man die Stücke zählen kann.
+      stammReihe(werte, soll).forEach((s, i) => teile.push(...stammTeile(s.laenge, { x: p.x + s.x, y: p.y, z: p.z }, i % 2 ? '#6f4320' : '#9a6a38')));
     }
-    const f = fuhre(daten, erledigt);
     if (f) schriften.push({ text: m.einheit === 'kg' ? `${ladung(daten, lage)} von ${f.wert} kg` : `${mengeText('m8', ladung(daten, lage))} / ${mengeText('m8', f.wert)}`, x: p.x, y: p.y + 2.2, z: p.z, breite: 2.2 });
     return { teile, schriften };
   }
@@ -363,7 +369,8 @@ export function AuftragZeichnung({
   const m = bau.daten.mechanik;
   const last = useMemo(() => {
     if (!lage.traegt || (m.art !== 'laden' && m.art !== 'sortieren')) return null;
-    return netz(ding(m.look, { x: 0, y: 0, z: 0 }));
+    const getragenes = m.art === 'laden' && m.look === 'stamm' ? m.dinge.find((d) => d.id === lage.traegt) : undefined;
+    return netz(ding(m.look, { x: 0, y: 0, z: 0 }, getragenes && stammLaenge((getragenes as AuftragsSack).wert)));
   }, [lage.traegt, m]);
   useEffect(() => () => last?.dispose(), [last]);
   const getragen = useRef<Mesh>(null);
