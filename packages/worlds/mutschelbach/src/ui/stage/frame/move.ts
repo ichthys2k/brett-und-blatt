@@ -16,6 +16,7 @@ import { begrenze } from '../../../ferne';
 import { BOOT_SITZ_Y, bootsLage, bootsSchritt, type Fahrt } from '../../../boot';
 import { standHoehe } from '../../../bruecke';
 import { schrittKlangAt } from '../../../untergrund';
+import { HALT_SATZ } from '../../usePferd';
 import { SPAWN } from '../../../spec';
 import { freierPlatz } from '../../../welt';
 import { FLUG_VR_TEMPO, flugDrehen, flugVignette } from '../../../greifVr';
@@ -284,6 +285,43 @@ function moveArrival(env: FrameEnv, refs: SceneRefs, frame: Frame, a: Ankunft): 
   }
 }
 
+/** Im Sattel: Das Pferd rechnet für sich, die Figur sitzt darauf. */
+function moveHorse(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
+  const { overlayRef, onMeldung, onSound, pferd, welt } = env;
+  const { pose, fangAm, physikRef, teleportBis, meldeSprungBis } = refs;
+  const { dt, s, smp } = frame;
+  const ruht = overlayRef.current;
+  const ereignisse = pferd.reiten(
+    {
+      kurs: frame.pferdKurs,
+      rennen: !ruht && smp.input.sprintHeld,
+      ducken: !ruht && smp.input.crouchHeld === true,
+      sprung: !ruht && smp.input.jumpHeld,
+      // Der Klick, der eben erst die Maus gefangen hat, zählt nicht.
+      klick: !ruht && smp.input.primaryPressed === true && performance.now() - fangAm.current > 350,
+    },
+    dt,
+  );
+  const p = pferd.ref.current.p!;
+  for (const e of ereignisse) {
+    if (e === 'huf') {
+      const name = schrittKlangAt(welt.relief, p.x, p.z);
+      if (name) onSound?.(name, { volume: Math.min(0.7, 0.3 + p.v * 0.025) });
+    } else if (e === 'landung') onSound?.('schritt-stein', { volume: 0.7 });
+    else if (e === 'erschoepft') onMeldung('Dein Pferd ist außer Puste und trabt erst einmal.');
+    else if (e !== 'sprung') onMeldung(HALT_SATZ[e]);
+  }
+  s.pos = [p.x, p.y, p.z];
+  [frame.vx, frame.vy, frame.vz] = [Math.sin(p.yaw) * p.v, p.luft ? p.vy : 0, Math.cos(p.yaw) * p.v];
+  frame.grounded = !p.luft;
+  frame.clip = 'sitzen';
+  pose.current.motion = undefined;
+  pose.current.yaw = p.yaw;
+  physikRef.current = null;
+  teleportBis.current = performance.now() + 250;
+  meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+}
+
 /** Auf dem Turm im Stausee. */
 function standOnLakeTower(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { see } = env;
@@ -381,6 +419,8 @@ export function moveFigure(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
     moveDragon(env, refs, frame, ritt);
   } else if (ankunft) {
     moveArrival(env, refs, frame, ankunft);
+  } else if (frame.beritten && env.pferd.ref.current.p) {
+    moveHorse(env, refs, frame);
   } else if (see.lageRef.current.reitet) {
     standOnLakeTower(env, refs, frame);
   } else if (turm.lageRef.current.aktiv && turm.lageRef.current.ich !== null) {
@@ -388,4 +428,5 @@ export function moveFigure(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   } else if (phys && performance.now() > teleportBis.current) {
     followPhysics(env, refs, frame, phys);
   }
+  if (!frame.beritten) env.pferd.warte(s.pos, refs.pose.current.yaw, frame.dt);
 }

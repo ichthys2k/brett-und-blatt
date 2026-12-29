@@ -1,5 +1,5 @@
 import { seedNumber } from './rng';
-import { bodenAt } from './geo/boden';
+import { bodenAt, type Boden } from './geo/boden';
 import { hochwegDistance, inHochalb } from './gebirge';
 import type { Relief } from './geo/hoehe';
 import { CELL, STADT_HALB, WELT_SEED } from './spec';
@@ -27,4 +27,10 @@ export function aufWeg(relief: Relief, x: number, z: number): boolean {
   if (aufStadtpflaster(x, z)) return true;
   if (inHochalb(SEED, x, z) && hochwegDistance(x, z) < HOCHWEG_HALB) return true;
   return (relief.boden?.(x, z) ?? bodenAt(SEED, x, z, relief.y(x, z), relief.steigung(x, z))) === 'weg';
+}
+
+/** Untergrund bei `(x, z)`, mit den festen Wegen. */
+export function untergrundArt(relief: Relief, x: number, z: number): Boden {
+  if (aufWeg(relief, x, z)) return 'weg';
+  return relief.boden?.(x, z) ?? bodenAt(SEED, x, z, relief.y(x, z), relief.steigung(x, z));
 }

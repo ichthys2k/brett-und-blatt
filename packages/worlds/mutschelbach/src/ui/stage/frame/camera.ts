@@ -24,7 +24,8 @@ import type { Frame, FrameEnv, SceneRefs } from './types';
 export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { welt, onUnterWasser, zoomRef, blickRef, mitmachen, turm, see, schlitten, drache, golfVerstellt, ackerGrund, dracheUmgebung, nebenKollision, werkKollision, camera, ichAnsicht, setIchAnsicht } = env;
   const { flugSicht, weitwinkel, wasser, abstand, pose, warInVr, warFov, dracheSicht, rennRef, drachen } = refs;
-  const { dt, s, xrSession, flug, fahrt, amBall, phys, dort } = frame;
+  const { dt, s, xrSession, flug, fahrt, amBall, phys, dort, beritten } = frame;
+    const pferdTempo = beritten ? (env.pferd.ref.current.p?.v ?? 0) : 0;
   if (xrSession === null) {
     // Die Brille hat den Bildwinkel der Kamera überschrieben: nach der Sitzung wieder wie vorher.
     if (warInVr.current && camera instanceof PerspectiveCamera) {
@@ -39,11 +40,11 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
     flugSicht.current += ((flug ? 1 : 0) - flugSicht.current) * (1 - Math.exp(-dt * 2.5));
     const hoch = flug ? flugSicht.current : 0;
     const kamera = orbitCamera({
-      feet: flug ? [s.pos[0], s.pos[1] + REITHOEHE * hoch, s.pos[2]] : s.pos,
+      feet: flug ? [s.pos[0], s.pos[1] + REITHOEHE * hoch, s.pos[2]] : beritten ? [s.pos[0], s.pos[1] + 0.25, s.pos[2]] : s.pos,
       yaw: s.yaw,
       elevation: s.pitch,
       // Im Flug weiter weg, damit der Greif ganz im Bild ist.
-      distance: flug ? abstand.current + (Math.max(10, abstand.current) * flugWeite(camera) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : abstand.current,
+      distance: flug ? abstand.current + (Math.max(10, abstand.current) * flugWeite(camera) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : beritten && abstand.current > 0 ? Math.max(7, abstand.current) + pferdTempo * 0.08 : abstand.current,
       eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
       blocked: (x, z, y) =>
         dort
@@ -77,6 +78,15 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       if (lage.aktiv && lage.ich === null && lage.flut) camera.lookAt(TURM_ORT.x, welt.relief.y(TURM_ORT.x, TURM_ORT.z) + mitteOben(lage.flut.istTurm) * 0.7, TURM_ORT.z);
       else camera.lookAt(zx, ((lage.aktiv && lage.ich !== null) || see.lageRef.current.reitet) && !kamera.hideFigure ? zy - 0.22 : zy, zz);
     }
+    // Wer beim Reiten nicht selbst umsieht, dem folgt die Kamera hinter das Pferd.
+    if (beritten && pferdTempo > 0.5) {
+      const p = env.pferd.ref.current.p!;
+      if (Math.abs(frame.smp.input.lookDelta[0]) + Math.abs(frame.smp.input.lookDelta[1]) > 1e-4) refs.blickZeit.current = performance.now();
+      else if (performance.now() - refs.blickZeit.current > 1500) {
+        const hinten = p.yaw + Math.PI;
+        s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 0.9));
+      }
+    }
     const tisch = blickRef.current && !dort ? ortMitId(blickRef.current) : null;
     if (tisch) {
       // Blick auf den Tisch: Umsehen dreht um das Brett, das Mausrad holt näher heran.
@@ -91,7 +101,7 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
     // Im schnellen Flug weitet sich das Blickfeld ein wenig (nicht in VR und nicht bei „weniger Bewegung“).
     if (camera instanceof PerspectiveCamera && xrSession === null) {
       const tempo = flug ? Math.max(0, Math.min(1, (flugTempo(flug.s, flug.ende) - 6) / 24)) : 0;
-      const ziel = prefersReducedMotion() ? 0 : tempo * 10;
+      const ziel = prefersReducedMotion() ? 0 : beritten ? Math.max(0, pferdTempo - 9) * 1.2 : tempo * 10;
       const neu = weitwinkel.current + (ziel - weitwinkel.current) * (1 - Math.exp(-dt * 3));
       const wert = neu < 0.02 && ziel === 0 ? 0 : neu;
       if (wert !== weitwinkel.current) {
@@ -187,7 +197,7 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
     const verdeckt = !amBall && !reiter && !ankunft && !schlitten.lageRef.current.aktiv && (kamera.hideFigure || Boolean(tisch));
     if (verdeckt !== ichAnsicht) setIchAnsicht(verdeckt);
     // In der Ich-Ansicht blickt die Figur dorthin, wohin man schaut.
-    if (zoomRef.current === 0 && !flug && !amBall && !reiter && !schlitten.lageRef.current.aktiv) pose.current.yaw = s.yaw + Math.PI;
+    if (zoomRef.current === 0 && !flug && !beritten && !amBall && !reiter && !schlitten.lageRef.current.aktiv) pose.current.yaw = s.yaw + Math.PI;
   }
   warInVr.current = xrSession !== null;
   const unter = !dort && xrSession === null && camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y;

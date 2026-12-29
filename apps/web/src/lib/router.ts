@@ -280,7 +280,8 @@ export function parseRoute(hash: string): Route {
       worldId: decodeSafe(parts[1]),
       ...(parts[2] ? { code: decodeSafe(parts[2]) } : {}),
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
-      ...(params.allein === '1' ? { allein: true as const } : {}),
+      // `?pferd=1` (Reitprobe) gilt nur allein: Mitspieler sehen das Pferd noch nicht.
+      ...(params.allein === '1' || (params.pferd === '1' && !parts[2]) ? { allein: true as const } : {}),
       ...(params.echazwerk === '1' && !parts[2] ? { echazwerk: true as const } : {}),
       ...(params.fabrik === '1' && !parts[2] ? { fabrik: true as const } : {}),
       ...(params.graben === '1' && !parts[2] ? { graben: true as const } : {}),
