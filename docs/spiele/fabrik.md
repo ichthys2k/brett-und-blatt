@@ -223,6 +223,7 @@ In der Probe `#/fabrik-gelaende` und im Baumodus der offenen Welt (`?fabrik=1`).
 - **Voll:** rotes Zeichen über der Kippe, Meldung in der Statuszeile und beim Antippen.
 - **Abreißen:** Nur eine leere Halde lässt sich entfernen (Karte beim Antippen), die ebene Fläche bleibt. Eine Halde mit Erde bleibt liegen, damit nichts still verschwindet; abtragen kann man sie noch nicht.
 - **Speichern:** nichts Neues im Werkort. Fläche und Menge stehen im Vorkommen des Kerns (`deposits`), die Fläche ist das Rechteck um seine Felder. Geprüft in `apps/web/test/fabrikHalde.test.ts`.
+- **Zuwachsen:** Eingeebnete und gegrabene Erde sieht nach etwa 15 Minuten wieder aus wie vorher (`regrow.ts`); nur fürs Bild, nichts davon steht im Spielstand. Unter Gebautem, auf Halden und in der Grube bleibt sie.
 
 ## Graben und Wasserrad in der Fabrik im Gelände (D6, Teil 3)
 
