@@ -7,7 +7,7 @@ import { SAVANNE } from './biome/savanne';
 import { WUESTE } from './biome/wueste';
 import { WUESTE_WELT } from './lande';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
-import { inTuebingen } from './geo/tuebingen';
+import { inTuebingen, regenwaldTiefe } from './geo/tuebingen';
 import { HOCHALB_GEBIET } from './gebirge';
 
 /*
@@ -65,7 +65,7 @@ export const landschaftAn = (x: number, z: number): Landschaft | null =>
   // Die Wüste (#2402) beginnt hinter dem Felsrand, auch wenn der Dunst des Regenwalds noch hinüberreicht.
   (x >= WUESTE_WELT.x0 && z >= WUESTE_WELT.z0 && x <= WUESTE_WELT.x1 && z <= WUESTE_WELT.z1 ? landschaftWelt(WUESTE) : undefined) ??
   // Die Bambusberge enden am Neckar, ihr Rechteck reicht weiter.
-  (inTuebingen(x, z) ? TUEBINGEN : undefined) ??
+  (inTuebingen(x, z) ? TUEBINGEN : regenwaldTiefe(x, z) > 0 ? landschaftWelt(REGENWALD) : undefined) ??
   LANDSCHAFTEN.find(({ gebiet: g }) => x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1) ?? null;
 
 /** Grünlicher Dunst: beginnt am Südrand der Stadt (z = 60) und ist ab z = 140 voll da. */

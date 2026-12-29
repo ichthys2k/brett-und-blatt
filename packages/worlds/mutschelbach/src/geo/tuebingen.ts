@@ -31,15 +31,24 @@ const REGEN_OST: Linie = [[-2100, 1230], [-2069, 1206], [-1843, 1040], [-1593, 8
 /** Wie weit nördlich des Neckars `(x, z)` liegt, senkrecht zur Himmelsrichtung gemessen (negativ: südlich). */
 export const nordDesNeckars = (x: number, z: number): number => zAuf(NECKAR, x) - z;
 
-/** Wie tief `(x, z)` im Regenwald samt seinem Streifen bis zum Neckar liegt (Meter, negativ draußen). Die Ränder schwingen. */
-export function regenwaldTiefe(x: number, z: number): number {
-  if (!NEUE_LANDSCHAFT || z > -600 || x < -1200 || x > 1400) return -1;
-  const welle = 70 * (valueNoise(8831, x, z, 130) - 0.5) + 30 * (valueNoise(8832, x, z, 45) - 0.5);
-  return Math.min(x - zAuf(REGEN_WEST, z) + welle, zAuf(REGEN_OST, z) - x + welle, nordDesNeckars(x, z));
-}
-
 /** Talachse der Ammer; sie reicht über die Quelle hinaus bis ans Meer. */
 const AMMERTAL: Linie = [[-1900, -1850], [-1700, -1680], ...AMMER.slice(0, AMMER.findIndex(([x]) => x === -790) + 1)];
+/** Dieselbe Achse bis zur Mündung in den Neckar. */
+const AMMER_BIS_NECKAR: Linie = [[-1900, -1850], [-1700, -1680], ...AMMER];
+
+/** Liegt `(x, z)` jenseits der Ammer, wo der Schönbuch beginnt? */
+const jenseitsDerAmmer = (x: number, z: number): boolean => (x > -790 ? z < -560 : z < zAuf(AMMERTAL, x));
+
+/**
+ * Wie tief `(x, z)` im Regenwald liegt (Meter, negativ draußen): das Land im Norden, der Streifen bis zum Neckar und der
+ * ganze Schönbuch bis an den Rand des Ammertals. Die Ränder schwingen.
+ */
+export function regenwaldTiefe(x: number, z: number): number {
+  if (!NEUE_LANDSCHAFT || z > -480 || x < -2300 || x > 1400) return -1;
+  const welle = 70 * (valueNoise(8831, x, z, 130) - 0.5) + 30 * (valueNoise(8832, x, z, 45) - 0.5);
+  const schoenbuch = jenseitsDerAmmer(x, z) ? linienAbstand(x, z, AMMER_BIS_NECKAR) - 62 + welle * 0.4 : -1;
+  return Math.min(Math.max(x - zAuf(REGEN_WEST, z) + welle, schoenbuch), zAuf(REGEN_OST, z) - x + welle, nordDesNeckars(x, z));
+}
 
 /** Die Rücken zwischen Neckar und Ammer: Kamm mit Höhe, halber Breite oben und Fuß (Abstand vom Kamm). */
 interface Kamm {
@@ -100,7 +109,7 @@ export function tuebingenHoehe(seed: number, x: number, z: number, h: number): n
   const ammer = linienAbstand(x, z, AMMERTAL);
   let y = 1.7 + (valueNoise(seed + 131, x, z, 90) - 0.5) * 1.2 + rueckenHoehe(x, z) * (0.93 + 0.14 * valueNoise(seed + 132, x, z, 55));
   // Jenseits der Ammer steigt der Schönbuch an, von Klingen gekerbt; der Goldersbach schneidet sein Tal hinein.
-  if (x > -790 ? z < -560 : z < zAuf(AMMERTAL, x)) {
+  if (jenseitsDerAmmer(x, z)) {
     const kante = 38 + 60 * valueNoise(seed + 133, x, z, 75);
     const neckar = linienAbstand(x, z, NECKAR);
     const hoch = smooth(kante, kante + 100, ammer) * smooth(26, 125, linienAbstand(x, z, GOLDERSBACH)) * smooth(60, 200, neckar);
@@ -112,12 +121,10 @@ export function tuebingenHoehe(seed: number, x: number, z: number, h: number): n
 /** Liegt `(x, z)` im Tübinger Land nördlich des Neckars? Dort endet, was zu den Bambusbergen gehört. */
 export const inTuebingen = (x: number, z: number): boolean => NEUE_LANDSCHAFT && x < -420 && x > -2300 && z < -480 && z > -2200 && Math.hypot(x, z) > 975 && nordDesNeckars(x, z) > 0 && regenwaldTiefe(x, z) <= 0;
 
-export type TuebingenGegend = 'schoenbuch' | 'spitzberg' | 'tal';
+export type TuebingenGegend = 'spitzberg' | 'tal';
 
 /** Was in der Tübinger Landschaft wächst; `null` außerhalb. */
 export function tuebingenGegend(x: number, z: number): TuebingenGegend | null {
   if (!inTuebingen(x, z)) return null;
-  if (rueckenHoehe(x, z) > 5) return 'spitzberg';
-  const jenseits = x > -790 ? z < -560 : z < zAuf(AMMERTAL, x);
-  return jenseits && linienAbstand(x, z, AMMERTAL) > 70 && linienAbstand(x, z, GOLDERSBACH) > 40 && linienAbstand(x, z, NECKAR) > 100 ? 'schoenbuch' : 'tal';
+  return rueckenHoehe(x, z) > 5 ? 'spitzberg' : 'tal';
 }

@@ -116,8 +116,7 @@ const GROSS: Readonly<Record<Gegend, Liste>> = {
   bergwald: [[0.34, baum('tree_pineTallA', 6.5)], [0.46, baum('tree_pineRoundA', 5)]],
   baumgrenze: [[0.16, baum('tree_pineRoundA', 3.5)], [0.22, fels('rock_largeA', 5, HOCHFELS)]],
   gipfel: [[0.1, fels('rock_tallA', 5, HOCHFELS)]],
-  // Schönbuch: Buchen und Eichen. Am Spitzberg und Schlossberg lichter Wald und Weinbergsmauern, im Tal Bäume am Feldrain.
-  schoenbuch: [[0.24, baum('tree_tall', 8)], [0.4, baum('tree_default', 7.5)], [0.48, baum('tree_oak', 7.5, 0.6)]],
+  // Am Spitzberg und Schlossberg lichter Wald und Weinbergsmauern, im Tal Bäume am Feldrain.
   spitzberg: [[0.16, baum('tree_oak', 5.5, 0.5)], [0.3, baum('tree_default', 5.5)], [0.33, fels('rock_largeB', 3)]],
   tal: [[0.14, baum('tree_oak', 5, 0.5)], [0.26, baum('tree_detailed', 5.5)], [0.34, baum('tree_default', 5.5)]],
   // Seenhügel.
@@ -142,7 +141,6 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
   bergwald: [[0.2, kraut('grass_leafs', 3.5)], [0.25, kraut('stone_smallFlatA', 3.5, HOCHFELS)]],
   baumgrenze: [[0.08, kraut('stone_smallFlatA', 4, HOCHFELS)]],
   gipfel: [[0.06, kraut('stone_smallFlatA', 4, HOCHFELS)]],
-  schoenbuch: [[0.2, kraut('grass_leafs', 3.5)], [0.27, kraut('plant_bushSmall', 4)], [0.31, kraut('mushroom_tanGroup', 3)]],
   spitzberg: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('plant_bushDetailed', 3.5)]],
   tal: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_redA', 3)]],
   suedwest: [[0.2, kraut('grass_leafs', 3.5)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_purpleA', 3)]],
@@ -159,8 +157,8 @@ export const UEBERGANG: Biom = {
       abstand: 2.6,
       gross: true,
       waehle: (w, x, z) => {
-        // In lockeren Hainen: dazwischen bleibt freies Land. Am Neckar und im Schönbuch steht der Wald geschlossen.
-        const dicht = regenwaldTiefe(x, z) > 0 || tuebingenGegend(x, z) === 'schoenbuch';
+        // In lockeren Hainen: dazwischen bleibt freies Land. Der Regenwald steht geschlossen.
+        const dicht = regenwaldTiefe(x, z) > 0;
         const anteil = w(4) * (dicht ? 0.62 : valueNoise(79, x, z, 120) > 0.5 ? 0.7 : 1.9);
         if (anteil >= 0.5 || !zwischen(x, z)) return null;
         const wo = gegend(x, z);
@@ -183,7 +181,7 @@ export const UEBERGANG: Biom = {
   wirkungen: [],
   // Sparsam: je ein kleines Revier, weit auseinander.
   wesen: [
-    NEUE_LANDSCHAFT ? { id: 'uebergang-schoenbuch', a: 'reh', x: -1080, z: -1380, r: 14, n: 2 } : { id: 'uebergang-nebelwald', a: 'reh', x: -1180, z: -1140, r: 14, n: 2 },
+    NEUE_LANDSCHAFT ? { id: 'uebergang-schoenbuch', a: 'affe', x: -1080, z: -1380, r: 14, n: 2 } : { id: 'uebergang-nebelwald', a: 'reh', x: -1180, z: -1140, r: 14, n: 2 },
     { id: 'uebergang-felsgrat', a: 'bergvogel', x: 1150, z: -1180, r: 12, n: 2 },
     { id: 'uebergang-steppe', a: 'warzenschwein', x: 1180, z: 1120, r: 14, n: 3 },
     { id: 'uebergang-seenhuegel', a: 'reh', x: -1070, z: 1010, r: 14, n: 2 },

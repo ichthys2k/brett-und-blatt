@@ -7,7 +7,7 @@ import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { albGilt, kantenAbstand } from './geo/trauf';
 import { suedAbstand } from './geo/suedkante';
 import { richtung, type Richtung } from './geo/kranz';
-import { regenwaldTiefe, tuebingenGegend } from './geo/tuebingen';
+import { inTuebingen, regenwaldTiefe } from './geo/tuebingen';
 
 /* Küste, Grate, Wege und Himmelsrichtungen stehen in `geo/kranz.ts`. */
 export { HEIM_R, LAND_WEGE, SATTEL, gratHoehe, landwegDistance, mitKueste, richtung, type Richtung } from './geo/kranz';
@@ -46,9 +46,8 @@ export function kranzTon(seed: number, x: number, z: number): { farbe: readonly 
   // Der Regenwald reicht bis ans Nordufer des Neckars, auch dicht vor der Heimat.
   const regen = smooth(0, 60, regenwaldTiefe(x, z));
   if (regen > 0) return { farbe: TOENE.nord.farbe, staerke: Math.max(regen, smooth(1040, 1350, r)) * TOENE.nord.staerke };
-  const tuebingen = tuebingenGegend(x, z);
-  // Um Tübingen bleiben die Täler so grün wie die Heimat; nur der Schönbuch hat Waldboden.
-  if (tuebingen) return tuebingen === 'schoenbuch' ? { farbe: [106, 152, 84], staerke: 0.75 } : null;
+  // Um Tübingen bleiben Berge und Täler so grün wie die Heimat.
+  if (inTuebingen(x, z)) return null;
   // Nach Süden bleibt das Albhochland grün; golden wird es erst zur Savanne hin.
   const staerke = smooth(1040, 1350, r) * (NEUE_LANDSCHAFT ? neuerRand(x, z) : z > Math.abs(x) ? smooth(1260, 1720, z) : 1);
   if (staerke <= 0) return null;

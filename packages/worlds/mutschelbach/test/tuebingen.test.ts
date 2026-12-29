@@ -35,7 +35,12 @@ describe.runIf(NEUE_LANDSCHAFT)('Tübinger Landschaft', () => {
       expect(y(x, z), `${x}, ${z}`).toBeGreaterThan(0.2);
       expect(y(x, z), `${x}, ${z}`).toBeLessThan(6);
     }
-    expect(tuebingenGegend(-1070, -1420)).toBe('schoenbuch');
+    // Der Schönbuch gehört ganz zum Regenwald, bis an den Rand des Ammertals und den Neckar.
+    for (const [x, z] of [[-1070, -1420], [-1500, -1800], [-900, -1250], [-700, -900], [-640, -620]] as const) {
+      expect(regenwaldTiefe(x, z), `${x}, ${z}`).toBeGreaterThan(0);
+      expect(landschaftAn(x, z)?.name).toBe('Regenwald');
+    }
+    expect(tuebingenGegend(-1250, -1240)).toBe('tal');
     expect(y(-1070, -1420)).toBeGreaterThan(28);
     expect(landschaftAn(-1100, -980)?.name).toBe('Tübingen');
   });
