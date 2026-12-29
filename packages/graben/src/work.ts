@@ -11,7 +11,7 @@ import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug
   type Account, type Bag, type Credit, type Gear, type Grove, type JobRecord, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
 import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
 import { WARE, WARES } from '@brett-und-blatt/fabrik';
-import { REACH_M, inReach, type Spot } from './aim';
+import { REACH_M, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
 import { broughtTo, goodsLeft, jobPoints, type JobSite } from './jobs';
@@ -481,6 +481,29 @@ export class DigWork implements LiveField {
     return this.sharedAt(i, j) !== null;
   }
 
+  /**
+   * Wo ein Stich am gemeinsamen Berg landet: an der gewünschten Stelle, höchstens so weit, wie die Figur reicht. Haben andere dort
+   * schon alles abgetragen, die nächste Stelle in Reichweite, an der noch etwas liegt. Am eigenen Hang bleibt das Ziel, wie es ist.
+   */
+  digAim(aim: Spot, feet: Spot): Spot {
+    const { shared } = this;
+    const near = withinReach(feet, aim);
+    if (!shared || !this.atShared(near)) return aim;
+    const centre = nearestPoint(near.x, near.z);
+    const lies = (i: number, j: number) => this.sharedAt(i, j) !== null && shared.above(i, j) > 0;
+    if (AROUND.some(([di, dj]) => lies(centre.i + di, centre.j + dj))) return near;
+    const n = Math.ceil(REACH_M / CELL_M);
+    const from = nearestPoint(feet.x, feet.z);
+    let best: Spot | null = null;
+    for (let j = from.j - n; j <= from.j + n; j++) {
+      for (let i = from.i - n; i <= from.i + n; i++) {
+        const spot = { x: i * CELL_M, z: j * CELL_M };
+        if (inReach(feet, spot) && lies(i, j) && (!best || Math.hypot(spot.x - near.x, spot.z - near.z) < Math.hypot(best.x - near.x, best.z - near.z))) best = spot;
+      }
+    }
+    return best ?? near;
+  }
+
   /** Gräbt am höchsten der fünf Punkte, an dem noch etwas liegt. In den Beutel kommt es erst mit der Antwort (`credit`). */
   private digShared(shared: SharedPit, aim: Spot, tell: (deed: Deed) => void): void {
     if (shared.waiting) {
@@ -492,7 +515,7 @@ export class DigWork implements LiveField {
     if (room === 0) return tell({ kind: 'bagFull' });
     const centre = nearestPoint(aim.x, aim.z);
     let best: { i: number; j: number } | null = null;
-    let refusal: Refusal = 'floor';
+    let refusal: Refusal = 'cleared';
     for (const [di, dj] of AROUND) {
       const [i, j] = [centre.i + di, centre.j + dj];
       if (shared.above(i, j) <= 0) continue;

@@ -186,6 +186,7 @@ export function deedHint(deed: Deed): string | null {
     case 'job': return 'Das hast du für jemanden gebaut. Es bleibt, wie es ist.';
     case 'station': return 'Hier steht schon etwas. Wegräumen kannst du es in der Werkstatt.';
     case 'floor': return 'Hier geht es nicht tiefer.';
+    case 'cleared': return 'Hier ist alles abgetragen. Geh ein Stück weiter in den Berg hinein.';
     case 'shared': return 'An diesem Berg graben alle. Schütten kannst du nur am eigenen Hang.';
     case 'offline': return 'Der Berg ist gerade nicht erreichbar.';
     case 'taken': return 'Hier wächst schon etwas.';

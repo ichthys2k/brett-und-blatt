@@ -112,7 +112,7 @@ describe('Graben am gemeinsamen Berg', () => {
       work.share(b.pit);
       return Array.from({ length: 20 }, () => work.step(0.05, input)).flat();
     };
-    expect(says(berg(LIMESTONE, 0))).toEqual([{ kind: 'refused', reason: 'floor' }]);
+    expect(says(berg(LIMESTONE, 0))).toEqual([{ kind: 'refused', reason: 'cleared' }]);
     expect(says(berg(ORE))).toEqual([{ kind: 'refused', reason: 'hard' }]);
     const away = berg();
     away.offline();
@@ -139,5 +139,28 @@ describe('Graben am gemeinsamen Berg', () => {
     expect(work.cm(TILE_CELLS + 1, 5)).toBe(1000);
     work.share(null);
     expect(work.cm(5, 5)).toBe(1000);
+  });
+
+  it('findet die nächste Stelle in Reichweite, wenn andere am Ziel schon alles abgetragen haben', () => {
+    const [work, b] = [start(), berg(LIMESTONE, 10)];
+    work.share(b.pit);
+    const aim = { x: 34, z: 30 };
+    expect(work.digAim(aim, FEET)).toEqual(aim);
+    // Zu weit gezielt: höchstens so weit, wie die Figur reicht.
+    expect(work.digAim({ x: 60, z: 30 }, FEET).x).toBeCloseTo(35.99);
+    const deeds: Deed[] = [];
+    for (let n = 0; n < 3000; n++) {
+      b.answer(work);
+      deeds.push(...work.step(0.05, { ...dig, aim: work.digAim(aim, FEET) }));
+    }
+    // Alles in Reichweite (29 Punkte) ist leer, erst dann kommt die Meldung.
+    expect(new Set(b.strokes.map((s) => `${s.i},${s.j}`)).size).toBeGreaterThanOrEqual(29);
+    expect(deeds.at(-1)).toEqual({ kind: 'refused', reason: 'cleared' });
+    expect(deeds.filter((d) => d.kind === 'refused')).toHaveLength(1);
+  });
+
+  it('lässt das Ziel am eigenen Hang, wie es ist', () => {
+    const work = start();
+    expect(work.digAim({ x: 60, z: 30 }, FEET)).toEqual({ x: 60, z: 30 });
   });
 });
