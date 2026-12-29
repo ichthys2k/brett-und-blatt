@@ -6,6 +6,7 @@ import { BODEN_KACHEL_GLSL, bodenKachel, useDetailStufe, useSchlichterBoden, typ
 import { GLSL_SCHNEE, mitSchattenKarte, type SchattenKarte } from '@brett-und-blatt/welt3d/stoffe';
 import { BODEN_TOENE, GRID, SICHT, TILE_SIZES, TILE_VERTICES, buildTile, chooseTiles, rootTiles, tileIndex, tileName, tileOutline, woodAround, type TileKey, type TileMesh } from '../gelaende';
 import { heightAt, type MapSpec, type Tree } from '../map';
+import { MUTSCHELBACH_ID } from '../karten/mutschelbach';
 import type { ClientStore } from './store';
 
 /*
@@ -326,7 +327,7 @@ export const Terrain = memo(function Terrain({ map, store, vr = false, karte = n
     <>
       <group ref={group} />
       {/* In der Arena stehen Bäume aus dem Kenney-Baukasten (`Arena.tsx`). */}
-      {map.relief && !map.arena && <Wood map={map} store={store} />}
+      {map.relief && !map.arena && map.id !== MUTSCHELBACH_ID && <Wood map={map} store={store} />}
       {map.orchards && <Wood map={map} store={store} fruit />}
     </>
   );

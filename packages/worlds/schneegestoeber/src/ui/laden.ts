@@ -1,4 +1,5 @@
 import type { MapSpec } from '../map';
+import { installMutschelbach, MUTSCHELBACH_ID } from '../karten/mutschelbach';
 import { hasRelief, installRelief } from '../relief';
 
 /* Lädt das Höhenfeld einer Karte beim ersten Gebrauch; die Datei liegt als eigenes Stück neben dem Programm. */
@@ -15,6 +16,7 @@ export const mapReady = (map: MapSpec): boolean => !map.relief || hasRelief(map.
 export function loadMap(map: MapSpec): Promise<void> {
   const id = map.relief;
   if (!id || hasRelief(id)) return Promise.resolve();
+  if (id === MUTSCHELBACH_ID) return installMutschelbach();
   let job = running.get(id);
   if (!job) {
     job = (async () => {
