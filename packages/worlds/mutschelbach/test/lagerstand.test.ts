@@ -1,11 +1,12 @@
-import { CELL_M, DigSite, UNITS_PER_WARE, freezeGround } from '@brett-und-blatt/gelaende';
+import { CELL_M, DigSite, UNITS_PER_WARE, freezeGround, inRegion, regionIndex } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import { HOME_STRATA } from '../src/abbau';
 import { DEPOSITS } from '../src/grabgebiete';
 import { digPlace, freshDigSite } from '../src/graben';
+import { kartenInhalt } from '../src/karte/ansicht';
 import { Erkundung, SICHT_FUSS } from '../src/karte/erkundet';
-import { Lagerbuch, bekannteLager, lagerSatz, lagerStufe } from '../src/lagerstand';
-import { VORKOMMEN } from '../src/vorkommen';
+import { Lagerbuch, bekannteLager, lagerEintraege, lagerSatz, lagerStufe, lagerStufen, lagerUnter } from '../src/lagerstand';
+import { VORKOMMEN, lagerPunkte } from '../src/vorkommen';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
@@ -40,9 +41,9 @@ describe('Rest der Lager', () => {
   });
 
   it('nennt den Rest in Worten', () => {
-    const satz = (uebrig: number) => lagerSatz(erz, { voll: 1_000, uebrig });
+    const satz = (uebrig: number) => lagerSatz(erz, lagerStufe({ voll: 1_000, uebrig }));
     expect([1_000, 700, 400, 100, 0].map(satz)).toEqual([
-      'Bohnerz: noch voll', 'Bohnerz: noch viel da', 'Bohnerz: etwa halb leer', 'Bohnerz: fast leer', 'Bohnerz: leer, nur noch ein kleiner Rest kommt nach',
+      'Bohnerz: noch voll', 'Bohnerz: noch viel da', 'Bohnerz: etwa halb leer', 'Bohnerz: fast leer', 'Bohnerz: leer',
     ]);
   });
 });
@@ -57,5 +58,27 @@ describe('Lager finden', () => {
     karte.aufdecken(kupfer.x + 40, kupfer.z, SICHT_FUSS);
     expect(ids()).toContain('kupfer-gross');
     expect(fern.filter((v) => ids().includes(v.id))).toHaveLength(1);
+  });
+
+  it('nur gegrabene Lager werden nachgerechnet, ein halb leeres steht so auf der Karte', () => {
+    expect(lagerStufen(buch, [pit]).size).toBe(0);
+    const columns = [...lagerPunkte(erz)].filter((_, n) => n % 2 === 0).flatMap(({ i, j }) => {
+      if (!inRegion(pit.region, i, j)) return [];
+      const index = regionIndex(pit.region, i, j);
+      return [[index, { firm: pit.ground.cm[index]! - 400, loose: [] }] as const];
+    });
+    const stufen = lagerStufen(buch, [{ ...pit, columns }]);
+    expect([...stufen]).toEqual([['erz-start', 'halb']]);
+    const erkundet = new Erkundung();
+    const ids = () => kartenInhalt([], { lager: lagerEintraege(stufen), erkundet }).map((e) => e.id);
+    expect(ids()).not.toContain('lager-erz-start');
+    erkundet.aufdecken(erz.x, erz.z, SICHT_FUSS);
+    expect(ids()).toContain('lager-erz-start');
+    expect(lagerEintraege(stufen).find((e) => e.id === 'lager-erz-start')).toMatchObject({ name: 'Bohnerz', zusatz: 'etwa halb leer' });
+  });
+
+  it('weiß, auf welchem Lager man steht', () => {
+    expect(lagerUnter(erz.x, erz.z)).toBe(erz);
+    expect(lagerUnter(0, 0)).toBeNull();
   });
 });

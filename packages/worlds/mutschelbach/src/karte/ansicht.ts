@@ -52,12 +52,18 @@ export interface KartenLage {
   ziele?: readonly (readonly [number, number])[];
   /** Was schon erkundet ist; darüber hinaus zeigt die Karte nur Pergament. */
   erkundet?: Erkundung;
+  /** Rohstofflager, wo man graben kann (`lagerEintraege`); auch sie zeigt die Karte erst, wenn man dort war. */
+  lager?: readonly KartenEintrag[];
 }
 
 /** Nur, was man kennt; die Greifenhorste und die Stadt stehen immer auf der Karte, damit man ein Ziel hat. */
 export function bekannteEintraege(alle: readonly KartenEintrag[], erkundet: Erkundung | undefined): readonly KartenEintrag[] {
   return erkundet ? alle.filter((e) => e.id === 'land-stadt' || e.id.startsWith('greif-') || erkundet.kennt(e.x, e.z)) : alle;
 }
+
+/** Was die Karte in dieser Lage kennt: Orte und Lager. */
+export const kartenInhalt = (alle: readonly KartenEintrag[], { lager = [], erkundet }: Pick<KartenLage, 'lager' | 'erkundet'>): readonly KartenEintrag[] =>
+  bekannteEintraege(lager.length > 0 ? [...alle, ...lager] : alle, erkundet);
 
 function flagge(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.save();
@@ -90,7 +96,7 @@ export function maleKarte(ctx: CanvasRenderingContext2D, kacheln: KartenKacheln,
   const { breite, hoehe, mpp } = sicht;
   kacheln.maleSicht(ctx, sicht, schaerfe);
   if (lage.erkundet) maleUnbekanntes(ctx, lage.erkundet, sicht, kacheln.stil.papier);
-  const sichtbar = sichtbareEintraege(bekannteEintraege(eintraege, lage.erkundet), sicht.x, sicht.z, mpp, breite, hoehe);
+  const sichtbar = sichtbareEintraege(kartenInhalt(eintraege, lage), sicht.x, sicht.z, mpp, breite, hoehe);
   maleEintraege(ctx, mini ? sichtbar.filter((e) => e.zeichen).map((e) => ({ ...e, schrift: false })) : sichtbar, kacheln.stil);
   davor?.();
   const punkt = (x: number, z: number) => {

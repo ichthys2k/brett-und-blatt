@@ -6,6 +6,7 @@
 import { changedEntries, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, digPlace, holeSpielWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { useEffect, useState } from 'react';
+import { lockAlone } from '../../lib/windowLock';
 import { WorksiteStore } from '../../lib/worksiteStore';
 import { FactorySaver, GREETING, SAVE_ID, TROUBLE_TEXT, advanceWorks, awayText, locks, openSession, type Trouble } from './persist';
 import { Runner } from './runner';
@@ -16,19 +17,6 @@ const BETWEEN_MS = 2000;
 const EVERY_MS = 30_000;
 /** Kürzere Pausen im Hintergrund verfallen, damit „Zurück“ erhalten bleibt. */
 const AWAY_FROM_MS = 60_000;
-/** So lange darf die Seite davor noch zu Ende schreiben (Neuladen), bevor sie als zweites Fenster gilt. */
-const LOCK_WAIT_MS = 2000;
-
-/** `null`: Ein anderes Fenster hat die Fabrik offen. Sonst gibt der Aufruf die Sperre wieder frei. */
-function lockAlone(gone: AbortSignal): Promise<(() => void) | null> {
-  if (!navigator.locks) return Promise.resolve(() => undefined);
-  return new Promise((resolve) => {
-    navigator.locks
-      .request(`brett-und-blatt:fabrik-gelaende:${SAVE_ID}`, { signal: AbortSignal.any([gone, AbortSignal.timeout(LOCK_WAIT_MS)]) },
-        () => new Promise<void>((free) => resolve(free)))
-      .catch(() => resolve(null));
-  });
-}
 
 export interface Loaded {
   welt: Welt;
@@ -56,7 +44,7 @@ export function useFactorySave(ready: boolean, full: boolean): { loaded: Loaded 
         setLoaded({ welt, runner: new Runner(fullWorks(ground)), generation: 0 });
         return;
       }
-      const release = await lockAlone(gone.signal);
+      const release = await lockAlone(`brett-und-blatt:fabrik-gelaende:${SAVE_ID}`, gone.signal);
       const store = new WorksiteStore(SAVE_ID, { save: saveWorksite, load: (saved) => loadWorksite(saved, DIG_VERSIONS), changes: changedEntries });
       const read = await store.load();
       if (gone.signal.aborted) return release?.();

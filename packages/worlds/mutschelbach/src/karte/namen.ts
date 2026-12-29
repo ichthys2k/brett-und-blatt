@@ -45,6 +45,8 @@ export interface KartenEintrag {
   rang: number;
   art: 'land' | 'viertel' | 'ort';
   zeichen?: MapIconId;
+  /** Steht beim Antippen dabei, etwa „noch viel da“. */
+  zusatz?: string;
   farbe?: string;
 }
 
