@@ -7,14 +7,21 @@ import type { Runner } from '../fabrikGelaende/runner';
 import { placeAt, survey } from './railModel';
 import { RailLayer } from './RailLayer';
 import { RailPanel } from './RailPanel';
-import { createRailStore } from './railStore';
+import { createRailStore, type RailStore } from './railStore';
+import { Sticker } from '../fabrikGelaende/sticker';
 
 const NONE: readonly { x0: number; z0: number; x1: number; z1: number }[] = [];
 
-export function useRail(loaded: { runner: Runner } | null, scope: string, offered: boolean) {
+/** Der Speicher der Bahn; Mats braucht die Zahl der Gleise schon, bevor es die Fabrik-Hülle gibt. */
+export function useRailStore(loaded: { runner: Runner } | null, scope: string) {
   const current = useRef(loaded);
   current.current = loaded;
   const store = useMemo(() => createRailStore(scope, () => current.current?.runner.works ?? null), [scope]);
+  const rails = useSyncExternalStore(store.subscribe, () => store.get().rails.length);
+  return { store, rails };
+}
+
+export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean) {
   const planning = useSyncExternalStore(store.subscribe, () => store.get().planning);
   const rails = useSyncExternalStore(store.subscribe, () => store.get().rails);
   const [cleared, setCleared] = useState(NONE);
@@ -34,7 +41,10 @@ export function useRail(loaded: { runner: Runner } | null, scope: string, offere
   const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} /> : null), [runner, store]);
   const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} /> : offered && (
     <div className="ezw-zu-fuss rail-angebot">
-      <button type="button" className="ezw-knopf" onClick={store.open}>Bahn abstecken</button>
+      <button type="button" className="hfa-werkzeug" data-knopf="gleise" onClick={store.open}>
+        <Sticker art="bahn" size={40} />
+        Gleise verlegen
+      </button>
     </div>
   ));
   return { layer, overlay, planning: runner !== null && planning, cleared };

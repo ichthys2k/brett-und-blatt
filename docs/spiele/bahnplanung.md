@@ -65,7 +65,7 @@ Pfade, die von selbst durch häufiges Laufen entstehen, sind nur ein Vorschlag u
 
 Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1`, nur allein und ohne `graben=1`. Code in `apps/web/src/console/bahn/`.
 
-- **Abstecken:** In der Nähe der Fabrik „Bahn abstecken“. Antippen (oder „Punkt in die Mitte“) setzt Pflöcke; der erste und der letzte liegen höchstens 14 m neben einem Lager, eines am Hang, eines am Talplatz. Je Punkt „Höher“ und „Tiefer“, je Abschnitt Damm, Mauer, Brücke und Zahnstange; „Gleichmäßig steigen“ verteilt die Höhen. Bogenhalbmesser immer 40 m. Unter Häusern und Bändern wird nicht gebaut.
+- **Abstecken:** In der Nähe der Fabrik „Gleise verlegen“. Antippen (oder „Punkt in die Mitte“) setzt Pflöcke; der erste und der letzte liegen höchstens 14 m neben einem Lager, eines am Hang, eines am Talplatz. Je Punkt „Höher“ und „Tiefer“, je Abschnitt Damm, Mauer, Brücke und Zahnstange; „Gleichmäßig steigen“ verteilt die Höhen. Bogenhalbmesser immer 40 m. Unter Häusern und Bändern wird nicht gebaut.
 - **Bauen:** kostet noch nichts. Damm und Einschnitt werden nur über das Gelände gelegt (`earthwork`), der Boden des Spielstands bleibt.
 - **Zug:** eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“, eine Lok mit zwei Wagen, mit „was da ist“. Ladung höchstens, was in die Lager passt. „Abbauen“ entfernt Gleis und Linie.
 - **Speichern:** die Strecken wie die Fabrik selbst je Gerät (nicht je Pass) unter `brett-und-blatt:bahn:solo`; Fabrikstand, Kern und Gruppenformat sind unverändert.
@@ -76,3 +76,26 @@ Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1`, nur allein und ohne `gra
 - Die neuen Höhen in Grabe- und Schüttbefehle übersetzen und prüfen, ob sie in einem eigenen Gebiet liegen (Randreihe bleibt fest).
 - Schotter, Schwelle, Schiene, Quader und Eisenzahnrad im Warenkatalog (B2).
 - Ab welchem Kapitel es welche Wegart, Brücke und welches Fahrzeug gibt (Techbaum, B3).
+
+### Hilfe beim Verlegen (29.12.2026, zweiter Schritt)
+
+Cornelius fand ohne Erklärung nicht hinein. Seitdem führt Maulwurf Mats (`console/bahn/railGuide.ts`, rein aus dem Stand abgeleitet, nichts gemerkt): draußen und in der Bauansicht, was noch fehlt; beim Verlegen den nächsten Handgriff. Er ersetzt dort die Starthilfe der Fabrik, die passenden Knöpfe blinken. Gelbe Pfeile stehen über den Lagern, ein Tipp auf Lager oder Pfeil setzt den Punkt von selbst daneben (`dockAt`), „Zahnrad einbauen“ löst das Steigungsproblem. Höhen, Damm, Mauer, Brücke, einzelne Zahnstange und „Abbauen“ liegen hinter „Mehr“.
+
+Die Sätze (zum Einsprechen):
+
+- Dein Zug braucht Ware. Tippe auf „Haus“ und „Steinbruch“, dann an die helle Fläche.
+- Stell am Hang einen „Stapelplatz“ auf. Dort wird dein Zug beladen.
+- Wähle „Bahn“ und tippe erst den Steinbruch an, dann zweimal den Stapelplatz.
+- Dein Zug braucht ein Ziel. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.
+- Tippe dicht neben einen gelben Pfeil. Dort beginnt dein Gleis.
+- Das ist zu weit weg. Tippe „Punkt weg“ und dann dichter an einen Pfeil.
+- In diesem Lager gibt es keine Ware. Beginne bei einem anderen Pfeil.
+- Sehr gut! Schieb die Karte und setze Punkte bis zum Pfeil am anderen Lager.
+- Da steht etwas im Weg. Tippe „Punkt weg“ und führ das Gleis daran vorbei.
+- Zu steil für den Zug! Tippe auf „Zahnrad einbauen“.
+- Auch mit Zahnrad zu steil. Nimm Punkte weg und fahr einen Umweg.
+- Dein Gleis passt! Tippe auf „Gleis bauen“.
+- Hallo! Für deinen Zug fehlt noch etwas. Tippe auf „Bauen“, ich zeige dir, was.
+- Alles da! Tippe auf „Fertig“ und dann auf „Gleise verlegen“.
+- Alles da! Tippe jetzt auf „Gleise verlegen“.
+- Dein Zug fährt! Lauf zu den Gleisen und schau ihm zu.

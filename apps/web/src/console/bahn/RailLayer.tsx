@@ -9,8 +9,9 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { Raycaster, Vector2 } from 'three';
 import type { Runner } from '../fabrikGelaende/runner';
 import type { RailStore } from './railStore';
-import { CAR, disposeGroup, pegMeshes, railMeshes, trainMeshes } from './railScene';
-import { TRAIN, earthwork, placeAt, survey } from './railModel';
+import { arrowsAt } from './railGuide';
+import { CAR, arrowMeshes, disposeGroup, pegMeshes, railMeshes, trainMeshes } from './railScene';
+import { TRAIN, earthwork, placeAt, planRail, survey } from './railModel';
 import { heightAt } from '@brett-und-blatt/gelaende';
 
 /** So weit darf der Finger wandern und es bleibt ein Antippen (Pixel). */
@@ -34,6 +35,12 @@ export function RailLayer({ runner, store }: { runner: Runner; store: RailStore 
   useEffect(() => () => trains.forEach((t) => t.cars.forEach(disposeGroup)), [trains]);
   const posts = useMemo(() => (planning ? pegMeshes(pegs, ground, chosen) : null), [planning, pegs, ground, chosen]);
   useEffect(() => () => (posts ? disposeGroup(posts) : undefined), [posts]);
+
+  const arrows = useMemo(
+    () => (planning ? arrowMeshes(arrowsAt(runner.works, planRail(runner.works, pegs)).map((ref) => runner.works.centre(ref)), ground) : null),
+    [runner, planning, pegs, ground],
+  );
+  useEffect(() => () => (arrows ? disposeGroup(arrows) : undefined), [arrows]);
 
   useFrame(() => {
     const { works } = runner;
@@ -73,6 +80,7 @@ export function RailLayer({ runner, store }: { runner: Runner; store: RailStore 
       {tracks.map((t, i) => t && <primitive key={i} object={t} />)}
       {trains.flatMap((t, n) => t.cars.map((car, i) => <primitive key={`${n}-${i}`} object={car} />))}
       {posts && <primitive object={posts} />}
+      {arrows && <primitive object={arrows} />}
       {planning && <PlanCamera view={view} surface={surface} ground={ground} onTap={store.tap} onLook={store.look} onPan={store.pan} onZoom={store.zoom} />}
     </>
   );

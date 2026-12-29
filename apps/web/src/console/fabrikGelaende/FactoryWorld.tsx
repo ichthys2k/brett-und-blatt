@@ -5,7 +5,8 @@
  */
 import type { DigWork } from '@brett-und-blatt/graben';
 import { lazy, Suspense, useLayoutEffect, useMemo, useState } from 'react';
-import { useRail } from '../bahn/useRail';
+import { RailMats } from '../bahn/RailMats';
+import { useRail, useRailStore } from '../bahn/useRail';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
@@ -24,8 +25,11 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   useLayoutEffect(() => {
     if (runner) runner.purse = !dig ? null : work ? { count: (key) => work.goods(key), take: (key, n) => work.takeGoods(key, n) } : NO_PURSE;
   }, [runner, dig, work]);
-  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, note, home ? homeId() : 'solo');
-  const railway = useRail(rail && !dig ? loaded : null, home ? homeId() : 'solo', near && !building);
+  const railed = rail && !dig;
+  const tracks = useRailStore(loaded, home ? homeId() : 'solo');
+  const guide = railed && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} /> : undefined;
+  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, note, home ? homeId() : 'solo', undefined, guide);
+  const railway = useRail(railed ? loaded : null, tracks.store, near && !building);
   const werk = useMemo(
     () => ({ start: FACTORY_SPOT, frei: [...CLEARED, ...railway.cleared], solids, inhalt: <>{inhalt(false)}{railway.layer}</> }),
     [inhalt, solids, railway.cleared, railway.layer],
