@@ -6,6 +6,7 @@
  * Rein, ohne three und DOM.
  */
 import { imStausee } from './stausee/form';
+import { aufKartenOrt } from './kartenSperren';
 import { inTuebingen, regenwaldTiefe } from './geo/tuebingen';
 import { hasKenneyModel, placementBox, type KenneyPlacement, type KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
@@ -107,7 +108,7 @@ export function gesperrt(x: number, z: number): boolean {
   if (flussDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
   // In der Heimat bleibt jede Pflanze, auch wo ein neuer Weg vorbeiführt.
   if ((Math.hypot(x, z) > HEIM_R || regenwaldTiefe(x, z) > 0) && landwegDistance(x, z) < 5) return true;
-  if (bambusWegWelt(x, z) < 4 || urwaldWegWelt(x, z) < 4 || wuestenWegWelt(x, z) < 4 || brueckeNah(x, z)) return true;
+  if (bambusWegWelt(x, z) < 4 || urwaldWegWelt(x, z) < 4 || wuestenWegWelt(x, z) < 4 || brueckeNah(x, z) || aufKartenOrt(x, z)) return true;
   for (const d of [-5, 0, 5]) if (aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d)) return true;
   return Math.hypot(x - ACHALM.x, z - ACHALM.z) < 20;
 }

@@ -3,6 +3,7 @@
  * setzen und das Gelände nicht ändern, damit niemand eingesperrt wird und alles erreichbar bleibt. Als feste Liste, weil
  * der Server die Welt (und damit den Browser-Code) nicht laden soll; `test/bausperren.test.ts` hält sie gleich.
  */
+import { KARTEN_SPERREN } from './kartenSperren';
 import { GOLFPARK } from './golf/sperre';
 import { RUEBENACKER } from './ruebenacker/sperre';
 import { TURMPLATZ } from './turm/sperre';
@@ -61,7 +62,8 @@ export const BAUSPERREN_LISTE: ReadonlyArray<readonly [string, number, number, n
   ['Klostergarten', -501, 724, 2.5, 2.5],
   ['Mühle', -290, -620, 2.5, 2.5],
   ['Enten-Rallye', 170, -835, 2.5, 2.5],
-  ['Figurenzauber', 290, 935, 2.5, 2.5],
+  ['Figurenzauber', 272, 1052, 2.5, 2.5],
+  ['Figurenzauber: Altstadt', -1062, -898, 2.5, 2.5],
   ['Wissensrad', -395, 160, 2.5, 2.5],
   ['Würfelblock', -89, -447, 2.5, 2.5],
   ['Schach', -68, -771, 2.5, 2.5],
@@ -90,5 +92,6 @@ export function bauSperren(): Bausperre[] {
     { ...GOLFPARK, name: 'Minigolf-Park', ganz: true },
     { ...TURMPLATZ, name: 'Turmplatz', ganz: true },
     { ...RUEBENACKER, name: 'Rübenhügel', ganz: true },
+    ...KARTEN_SPERREN.map((s) => ({ ...s, ganz: true })),
   ];
 }

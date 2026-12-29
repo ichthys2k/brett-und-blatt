@@ -11,3 +11,4 @@ export { ALTSTADT } from './altstadt/map';
 export * from './maps';
 export * from './nav';
 export * from './bot';
+export { ladderNormal } from './ladders';

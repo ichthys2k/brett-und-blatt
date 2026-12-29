@@ -67,6 +67,8 @@ import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVE
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { inKartenOrt, kartenColliders, kartenSensoren } from '../kartenorte';
+import { Kartenorte } from './Kartenorte';
 import { BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
 import type { Kamera as RennKamera } from '../schlitten/kamera';
 import { TAL as GONDEL_TAL } from '../schlitten/gondel';
@@ -518,7 +520,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       blockiert: (x, z, radius, unten) => {
         const y = unten + radius;
         const hart = welt.kollision.blockedAt(x, z, radius, y) || biomKollision.blockedAt(x, z, radius, y) || Boolean(werkKollision?.blockedAt(x, z, radius, y));
-        if (hart || imBaustein(x, z, unten) || imTor(x, z, unten) || imSeeBau(x, z, unten)) return true;
+        if (hart || inKartenOrt(x, z, unten + radius, radius) || imBaustein(x, z, unten) || imTor(x, z, unten) || imSeeBau(x, z, unten)) return true;
         const fern = fernKacheln.at(Math.floor(x / ABSCHNITT), Math.floor(z / ABSCHNITT));
         if (!fern) return false;
         let k = fernKollision.current.get(fern);
@@ -556,7 +558,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y)],
+      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y), ...kartenColliders()],
       platforms: PLATTFORMEN,
       sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker, ...(werkBlocker ?? [])] }, undefined, (ix, iz) => fernKacheln.at(ix, iz)?.blocker ?? [], [
         // Dächer, Obergeschosse und Dinge ohne eigenen Block (`../festigkeit.ts`).
@@ -566,7 +568,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         rathausDeckeCollider(),
         erdhausDeckeCollider(),
       ], fest(), wildSource),
-      sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
+      sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, ...kartenSensoren(), GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -741,6 +743,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       {!neben && <Ammerauen relief={welt.relief} focusRef={state} stimmung={welt.stimmung} detail={!vr.presenting} />}
       <Gondelbahn seil={schlitten.seil} boden={welt.relief.y} lageRef={schlitten.lageRef} poseRefs={poseRefs} />
       <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} vr={vr.presenting} />
+      <Kartenorte />
       <Parcours
         physikRef={physikRef}
         pushRef={pushRef}
