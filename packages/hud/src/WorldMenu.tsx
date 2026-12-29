@@ -1,4 +1,4 @@
-import { Icon, KnsDialog, KnsSection, useInputContext, useInputIntent, useWorldIntentGuard } from '@brett-und-blatt/ui';
+import { Icon, KnsDialog, KnsSection, useInputContext, useInputIntent, useWorldIntentGuard, type IconName } from '@brett-und-blatt/ui';
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LayoutPicker } from './LayoutPicker';
@@ -40,6 +40,26 @@ export interface WorldMenuItem {
   stay?: boolean;
   /** Zusätzliche data-Attribute (Prüfskripte steuern so z. B. `data-camera`). */
   attrs?: Readonly<Record<`data-${string}`, string>>;
+  /** Die Zeile klappt auf und bietet diese Wahl an (z. B. „Hinreisen“ und „Weg zeigen“); jede schließt das Menü. */
+  choices?: readonly { label: string; onSelect: () => void; attrs?: Readonly<Record<`data-${string}`, string>> }[];
+}
+
+/**
+ * Unterseite des Weltmenüs: Welten mit vielen Einträgen zeigen auf der Hauptseite nur Kacheln und Zeilen, die je eine
+ * Seite öffnen. B und Escape führen von dort zurück zur Hauptseite.
+ */
+export interface WorldMenuPage {
+  id: string;
+  title: string;
+  hint?: string;
+  /** Mit Zeichen steht die Seite als Kachel auf der Hauptseite, ohne als Zeile. */
+  icon?: IconName;
+  /** Einzelne Einträge über den Reitern bzw. Abschnitten. */
+  actions?: readonly WorldMenuItem[];
+  tabs?: readonly { id: string; title: string; items: readonly WorldMenuItem[] }[];
+  sections?: readonly WorldMenuSection[];
+  /** Diese Seite nimmt „Knöpfe am Bildschirm“, „Tasten“, den Zeiger, die Schnellschalter und „Einstellungen“ der App auf. */
+  settings?: boolean;
 }
 
 export interface WorldMenuSection {
@@ -60,6 +80,10 @@ export interface WorldMenuProps {
   /** Beschriftung von Zurück (Standard „Zurück“). */
   backLabel?: string;
   sections: readonly WorldMenuSection[];
+  /** Unterseiten; mit ihnen sind `sections` das, was zusätzlich oben auf der Hauptseite steht. */
+  pages?: readonly WorldMenuPage[];
+  /** Zeilen der Hauptseite unter den Unterseiten (z. B. Hilfe). */
+  footer?: readonly WorldMenuItem[];
   /** Gesteuert von außen (optional). */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -90,7 +114,7 @@ const typing = (target: EventTarget | null): boolean => {
 /** Nach dem Lösen des Mausfangs zählt Escape nicht als „Menü öffnen“ (der Browser gibt die Maus mit Escape frei). */
 const LOCK_GRACE_MS = 400;
 
-export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sections, open: openProp, onOpenChange, layout = true, hotkeys = true, fixed = false, compact, className = '' }: WorldMenuProps) {
+export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sections, pages, footer, open: openProp, onOpenChange, layout = true, hotkeys = true, fixed = false, compact, className = '' }: WorldMenuProps) {
   const [openOwn, setOpenOwn] = useState(false);
   const open = openProp ?? openOwn;
   const latest = useRef({ open, onOpenChange });
@@ -110,7 +134,7 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
   useWorldIntentGuard();
   const hud = useHud();
   // VR-Menü (`XrHud`): die Komfort-Schalter (`vrLocomotionToggles`, Kennungen `vr-…`) auch in der Brille.
-  const comfort = sections.flatMap((s) => s.items).filter((i) => i.id.startsWith('vr-') && i.onToggle);
+  const comfort = [...sections, ...(pages ?? []).flatMap((p) => p.sections ?? [])].flatMap((s) => s.items).filter((i) => i.id.startsWith('vr-') && i.onToggle);
   const comfortRef = useRef(comfort);
   comfortRef.current = comfort;
   useXrPublish(xrComfortSlot, JSON.stringify(comfort.map((i) => [i.id, i.label, i.checked, i.disabled])), () =>
@@ -188,7 +212,7 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
   return (
     <>
       {buttons}
-      {open && typeof document !== 'undefined' && createPortal(<WorldMenuDialog title={title} subtitle={subtitle} onBack={onBack} backLabel={backLabel} sections={sections} layout={layout} onClose={() => setOpen(false)} onSettings={Settings ? () => { setOpen(false); setSettingsOpen(true); } : undefined} />, portalTarget(hud.portal))}
+      {open && typeof document !== 'undefined' && createPortal(<WorldMenuDialog title={title} subtitle={subtitle} onBack={onBack} backLabel={backLabel} sections={sections} pages={pages} footer={footer} layout={layout} onClose={() => setOpen(false)} onSettings={Settings ? () => { setOpen(false); setSettingsOpen(true); } : undefined} />, portalTarget(hud.portal))}
       {settingsOpen && Settings && typeof document !== 'undefined' && createPortal(<Settings onClose={() => setSettingsOpen(false)} />, portalTarget(hud.portal))}
     </>
   );
@@ -200,6 +224,10 @@ export interface WorldMenuDialogProps {
   onBack: () => void;
   backLabel?: string;
   sections: readonly WorldMenuSection[];
+  pages?: readonly WorldMenuPage[];
+  footer?: readonly WorldMenuItem[];
+  /** Offene Unterseite zu Beginn (Schauseite, Tests). */
+  initialPage?: string;
   layout?: boolean;
   onClose: () => void;
   /** Zeile „Einstellungen“ (nur, wenn die App welche mitgibt). */
@@ -207,19 +235,13 @@ export interface WorldMenuDialogProps {
 }
 
 /** Das Fenster des Weltmenüs (auch allein für die Schauseite). */
-export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück', sections, layout = true, onClose, onSettings }: WorldMenuDialogProps) {
+export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück', sections, pages, footer, initialPage, layout = true, onClose, onSettings }: WorldMenuDialogProps) {
   const { Quick } = useContext(WorldMenuApp);
   const input = useInputContext();
   const [prefs, setPrefs] = useHudPrefs();
   const { spec, mode } = useHud();
   // Seite „Tasten“ (#1964): die Controller-Belegung der Welt, aus der HudSpec erzeugt (nur in Welten mit `HudRoot`).
   const padRows = spec && mode !== undefined ? padKeyRows(spec, mode) : [];
-  const all: WorldMenuSection[] = [
-    ...sections.filter((s) => s.id !== 'back' && (s.items.length > 0 || s.id === 'layout')),
-    ...(padRows.length > 0 && !sections.some((s) => s.id === 'keys') ? [{ id: 'keys', items: [{ id: 'keys', label: 'Tasten', content: <><PadKeysList rows={padRows} /><p className="hud-menu-info">Tastatur: Die Num-Taste schaltet den Dauerlauf ein und aus.</p></> }] }] : []),
-  ];
-  if (layout && !all.some((s) => s.id === 'layout')) all.push({ id: 'layout', items: [] });
-  const ordered = sortMenuSections(all);
   // „Verlassen“ steht wie in jedem Menü ganz unten.
   const leave: WorldMenuItem = { id: 'back', label: backLabel === 'Zurück' ? 'Verlassen' : backLabel, onSelect: onBack, attrs: { 'data-hud-menu-back': '' } };
   // Klang: Öffnen ja, Schließen bewusst nicht; Fokuswechsel nur per Controller/Tastatur (`:focus-visible`), höchstens alle 60 ms.
@@ -245,19 +267,33 @@ export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück'
     document.addEventListener('focusin', onFocusIn);
     return () => document.removeEventListener('focusin', onFocusIn);
   }, []);
-  return (
-    <KnsDialog title={title} size="m" onClose={onClose} className="hud-menu bub-game-panel" data-hud-menu="">
-      {subtitle && <p className="hud-menu-subtitle">{subtitle}</p>}
-      {ordered.map((section) => (
-        <KnsSection key={section.id} title={section.title ?? WORLD_MENU_TITLES[section.id as WorldMenuSectionKind] ?? section.id} hint={section.hint} data-hud-menu-section={section.id}>
-          <div className="hud-menu-items">
-            {section.items.map((item) => (
-              <MenuRow key={item.id} item={item} onClose={onClose} />
-            ))}
-            {section.id === 'layout' && layout && <LayoutPicker value={prefs} onChange={setPrefs} />}
-          </div>
-        </KnsSection>
-      ))}
+  const [pageId, setPageId] = useState<string | null>(initialPage ?? null);
+  const page = pages?.find((p) => p.id === pageId) ?? null;
+  const [tabId, setTabId] = useState<string | null>(null);
+  const tab = page?.tabs?.find((t) => t.id === tabId) ?? page?.tabs?.[0];
+  // Beim Seitenwechsel wandert der Fokus mit (Controller und Tastatur): auf der Unterseite zu „Zurück“, danach zur Kachel.
+  const lastPage = useRef<string | null>(initialPage ?? null);
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (lastPage.current === pageId) return;
+    const from = lastPage.current;
+    lastPage.current = pageId;
+    const root = body.current;
+    if (!root) return;
+    const scroller = root.closest('[data-scroll-container]');
+    if (scroller) scroller.scrollTop = 0;
+    root.querySelector<HTMLElement>(pageId ? '[data-hud-menu-up]' : `[data-hud-menu-page="${from}"]`)?.focus({ preventScroll: true });
+  }, [pageId]);
+  // B geht von der Unterseite erst zurück (vor dem Schließen-Knopf des Fensters, Priorität 0).
+  useInputIntent((intent, source) => {
+    if (intent !== 'cancel' || source !== 'gamepad' || !page) return false;
+    setPageId(null);
+    return true;
+  }, 10);
+
+  // Schnellschalter, Zeiger und „Einstellungen“ der App: ohne Unterseiten unten im Menü, sonst auf der Einstellungsseite.
+  const appParts = (
+    <>
       {input && input.connectedGamepads > 0 && (
         <KnsSection data-hud-menu-section="pointer">
           <button
@@ -280,18 +316,126 @@ export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück'
       {onSettings && (
         <KnsSection data-hud-menu-section="settings">
           <button type="button" className="kns-row kns-row-button hud-menu-row" data-hud-menu-item="settings" onClick={onSettings}>
-            <RowText label="Einstellungen" />
+            <RowText label={pages ? 'Alle Einstellungen' : 'Einstellungen'} />
             <span className="kns-row-control" aria-hidden="true">
               ›
             </span>
           </button>
         </KnsSection>
       )}
-      <KnsSection data-hud-menu-section="back">
+    </>
+  );
+
+  const renderSections = (list: readonly WorldMenuSection[], extras: boolean) => {
+    const all: WorldMenuSection[] = [
+      ...list.filter((s) => s.id !== 'back' && (s.items.length > 0 || s.id === 'layout')),
+      ...(extras && padRows.length > 0 && !list.some((s) => s.id === 'keys') ? [{ id: 'keys', items: [{ id: 'keys', label: 'Tasten', content: <><PadKeysList rows={padRows} /><p className="hud-menu-info">Tastatur: Die Num-Taste schaltet den Dauerlauf ein und aus.</p></> }] }] : []),
+    ];
+    if (extras && layout && !all.some((s) => s.id === 'layout')) all.push({ id: 'layout', items: [] });
+    return sortMenuSections(all).map((section) => (
+      <KnsSection key={section.id} title={section.title ?? WORLD_MENU_TITLES[section.id as WorldMenuSectionKind] ?? section.id} hint={section.hint} data-hud-menu-section={section.id}>
         <div className="hud-menu-items">
-          <MenuRow item={leave} onClose={onClose} />
+          {section.items.map((item) => (
+            <MenuRow key={item.id} item={item} onClose={onClose} />
+          ))}
+          {section.id === 'layout' && layout && <LayoutPicker value={prefs} onChange={setPrefs} />}
         </div>
       </KnsSection>
+    ));
+  };
+
+  const rows = (items: readonly WorldMenuItem[], id: string) =>
+    items.length > 0 && (
+      <KnsSection data-hud-menu-section={id}>
+        <div className="hud-menu-items">
+          {items.map((item) => (
+            <MenuRow key={item.id} item={item} onClose={onClose} />
+          ))}
+        </div>
+      </KnsSection>
+    );
+
+  const pageRow = (p: WorldMenuPage) => (
+    <button key={p.id} type="button" className="kns-row kns-row-button hud-menu-row" data-hud-menu-page={p.id} onClick={() => setPageId(p.id)}>
+      <RowText label={p.title} hint={p.hint} />
+      <span className="kns-row-control" aria-hidden="true">
+        ›
+      </span>
+    </button>
+  );
+
+  const tiles = pages?.filter((p) => p.icon) ?? [];
+  const plain = pages?.filter((p) => !p.icon) ?? [];
+
+  return (
+    <KnsDialog
+      title={page?.title ?? title}
+      size="m"
+      onClose={onClose}
+      className="hud-menu bub-game-panel"
+      data-hud-menu=""
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !page) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setPageId(null);
+      }}
+    >
+      <div ref={body} className="hud-menu-body">
+        {page ? (
+          <>
+            <button type="button" className="kns-row kns-row-button hud-menu-row hud-menu-up" data-hud-menu-up="" onClick={() => setPageId(null)}>
+              <Icon name="zurueck" />
+              <RowText label="Zurück zum Menü" />
+            </button>
+            {rows(page.actions ?? [], 'actions')}
+            {page.tabs && tab && (
+              <>
+                <div className="hud-menu-tabs" role="group" aria-label={page.title}>
+                  {page.tabs.map((t) => (
+                    <button key={t.id} type="button" className="bub-game-button hud-menu-tab" aria-pressed={t.id === tab.id} data-hud-menu-tab={t.id} onClick={() => setTabId(t.id)}>
+                      {t.title}
+                    </button>
+                  ))}
+                </div>
+                {rows(tab.items, `tab-${tab.id}`)}
+              </>
+            )}
+            {renderSections(page.sections ?? [], Boolean(page.settings))}
+            {page.settings && appParts}
+          </>
+        ) : (
+          <>
+            {subtitle && <p className="hud-menu-subtitle">{subtitle}</p>}
+            {renderSections(sections, !pages)}
+            {tiles.length > 0 && (
+              <div className="hud-menu-tiles" data-hud-menu-section="tiles">
+                {tiles.map((p) => (
+                  <button key={p.id} type="button" className="hud-menu-tile" data-hud-menu-page={p.id} onClick={() => setPageId(p.id)}>
+                    <Icon name={p.icon!} className="hud-menu-tile-icon" />
+                    <span className="kns-row-label">{p.title}</span>
+                    {p.hint && <span className="kns-row-hint">{p.hint}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+            {(plain.length > 0 || (footer?.length ?? 0) > 0) && (
+              <KnsSection data-hud-menu-section="pages">
+                <div className="hud-menu-items">
+                  {plain.map(pageRow)}
+                  {footer?.map((item) => <MenuRow key={item.id} item={item} onClose={onClose} />)}
+                </div>
+              </KnsSection>
+            )}
+            {!pages && appParts}
+            <KnsSection data-hud-menu-section="back">
+              <div className="hud-menu-items">
+                <MenuRow item={leave} onClose={onClose} />
+              </div>
+            </KnsSection>
+          </>
+        )}
+      </div>
     </KnsDialog>
   );
 }
@@ -316,7 +460,40 @@ function PadKeysList({ rows }: { rows: readonly PadRow[] }) {
   );
 }
 
+function ChoiceRow({ item, onClose }: { item: WorldMenuItem; onClose: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="hud-menu-choice">
+      <button type="button" className="kns-row kns-row-button hud-menu-row" aria-expanded={open} data-hud-menu-item={item.id} {...item.attrs} onClick={() => setOpen(!open)}>
+        <RowText label={item.label} hint={item.hint} />
+        <span className="kns-row-control" aria-hidden="true">
+          {open ? '⌄' : '›'}
+        </span>
+      </button>
+      {open && (
+        <div className="hud-menu-choices">
+          {item.choices!.map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              className="bub-game-button"
+              {...c.attrs}
+              onClick={() => {
+                c.onSelect();
+                onClose();
+              }}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MenuRow({ item, onClose }: { item: WorldMenuItem; onClose: () => void }) {
+  if (item.choices) return <ChoiceRow item={item} onClose={onClose} />;
   if (item.content !== undefined) return <div className="hud-menu-content">{item.content}</div>;
   const attrs = item.attrs ?? {};
   if (item.onToggle) {
