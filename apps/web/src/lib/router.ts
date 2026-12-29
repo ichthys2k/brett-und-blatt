@@ -81,6 +81,8 @@ export type Route =
   | { name: 'gallery' }
   /** Messseite der Fabrik (#2577, K4), unverlinkt über #/fabrik-messung. */
   | { name: 'fabrikMessung' }
+  /** Benchmark für alle Geräte (docs/benchmark.md), unverlinkt über #/benchmark. */
+  | { name: 'benchmark' }
   /** Handy-Probe zum Abbauen (#2577, A1 des Masterplans), unverlinkt über #/abbau-probe. */
   | { name: 'abbauProbe' }
   /** Graben von Hand auf der Probewiese (#2577, D1), unverlinkt über #/graben. */
@@ -229,6 +231,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'neuigkeiten') return { name: 'news' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'fabrik-messung') return { name: 'fabrikMessung' };
+  if (parts[0] === 'benchmark') return { name: 'benchmark' };
   if (parts[0] === 'abbau-probe') return { name: 'abbauProbe' };
   if (parts[0] === 'graben') return { name: 'dig' };
   if (parts[0] === 'aufbau-gruppen') return { name: 'workGroups', ...(params.einladung ? { invite: params.einladung.slice(0, 80) } : {}) };
@@ -407,6 +410,7 @@ export const paths = {
   gallery: '#/bausteine',
   /** Messseite der Fabrik (#2577). */
   fabrikMeasure: '#/fabrik-messung',
+  benchmark: '#/benchmark',
   /** Handy-Probe zum Abbauen (#2577). */
   abbauProbe: '#/abbau-probe',
   dig: '#/graben',
