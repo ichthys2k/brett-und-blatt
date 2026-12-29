@@ -33,6 +33,8 @@ import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { passBook } from '../../lib/passes';
 import { loadStory, saveStory, storyMatch, useStory } from '../../lib/questStory';
 import { useStoryLevel } from '../../lib/storyLevel';
+import { useGeberBild } from '../../lib/useGeberBild';
+import { Gespraech } from './Gespraech';
 import { LockProgress } from './LockProgress';
 import { StoryLevelChoice } from './StoryLevelChoice';
 
@@ -106,7 +108,7 @@ function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: S
   const open = openSteps(chapter, state, Date.now()).length > 0;
   return (
     <KnsSection className="kns-story-card" title={`${chapter.kind === 'errand' ? '🧺' : '📖'} ${chapter.title}`} hint={chapter.text}>
-      {QUEST_FIGURES[chapter.giver]?.full && <img className="kns-story-giver" src={QUEST_FIGURES[chapter.giver]!.full} alt="" />}
+      <Geber name={chapter.giver} />
       <p>{chapter.learning}</p>
       <p>
         {progressLabel(chapter, state)}
@@ -120,6 +122,18 @@ function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: S
   );
 }
 
+/** Ganze Figur in der Kapitelkarte. */
+function Geber({ name }: { name: string }) {
+  const bild = useGeberBild(name, false, QUEST_FIGURES[name]?.full);
+  return bild ? <img className="kns-story-giver" src={bild} alt="" /> : null;
+}
+
+/** Kleines Gesicht neben einer Zeile. */
+function Gesicht({ name }: { name: string }) {
+  const bild = useGeberBild(name, true, QUEST_FIGURES[name]?.portrait);
+  return bild ? <img className="kns-story-face" src={bild} alt="" /> : null;
+}
+
 function Lines({ lines, voice }: { lines: readonly StoryLine[]; voice: ReturnType<typeof useQuestVoice> }) {
   return (
     <div className="kns-story-lines">
@@ -127,7 +141,7 @@ function Lines({ lines, voice }: { lines: readonly StoryLine[]; voice: ReturnTyp
         const figure = QUEST_FIGURES[line.speaker];
         return (
           <div key={i} className="kns-story-row">
-            {figure?.portrait && (lines[i - 1]?.speaker === line.speaker ? <span className="kns-story-face" /> : <img className="kns-story-face" src={figure.portrait} alt="" />)}
+            {figure?.portrait && (lines[i - 1]?.speaker === line.speaker ? <span className="kns-story-face" /> : <Gesicht name={line.speaker} />)}
             <p className="kns-story-line" data-speaker={line.speaker === 'Du' ? 'self' : 'other'}>
               <strong>{line.speaker}:</strong> <MathText text={line.text} />
             </p>
@@ -252,17 +266,6 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
   // Eine Tat wird in der Welt getan: hier gibt es dafür kein „Weiter“.
   const tat = !done && step.deed && deedDone(chapter, state, step).length < step.deed.parts.length ? step.deed : null;
 
-  // Nach einer Antwort oder einem neuen Zustand wird die Eingabe neu gebaut und der Fokus fiele auf die Seite: zurück auf den
-  // ersten Knopf (Steuerkreuz und A), auch im Fenster über der Welt. Der Zahlenstrahl holt ihn sich selbst.
-  const box = useRef<HTMLDivElement>(null);
-  const taskId = task?.id;
-  useEffect(() => {
-    const el = box.current;
-    if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>('[role="slider"], button:not(:disabled, .kns-story-say)')?.focus({ preventScroll: true });
-    // Auf kleinen Bildschirmen steht man unten bei den Tasten: Die Rückmeldung zur Antwort soll zu sehen sein.
-    el?.querySelector('[role="status"]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [attempt, done, taskId]);
-
   // Alles, was gerade zu sehen ist, in Lesereihenfolge. Die Auswahl und die Aufgabe liest der Vorleser.
   const lines = visibleLines(chapter, state, step.lines);
   const after = done ? [...(reply ? [{ speaker: chapter.giver, text: reply }] : []), ...visibleLines(chapter, state, step.outro)] : [];
@@ -274,6 +277,33 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
         ? [{ text: step.choice.question }, ...step.choice.options.map((o) => ({ text: o.label }))]
         : [];
   const voice = useQuestVoice([...lines, ...after, ...hint, ...asked]);
+  /** Erst das Gespräch, dann die Aufgabe: Satz für Satz; nach dem Schritt folgen die Sätze danach. */
+  const talk = done && after.length > 0 ? after : lines;
+  const [page, setPage] = useState({ done, at: 0, all: false, read: false });
+  const here = page.done === done ? page : { done, at: 0, all: false, read: false };
+  const read = here.all || here.read || here.at >= talk.length - 1;
+  const [echo, setEcho] = useState<{ geste: 'jubeln' | 'nachdenken'; n: number } | null>(null);
+  const goTo = (at: number) => setPage({ done, at, all: here.all, read: here.read || at >= talk.length - 1 });
+  // Nach einer Antwort oder einem neuen Zustand wird die Eingabe neu gebaut und der Fokus fiele auf die Seite: zurück auf den
+  // ersten Knopf (Steuerkreuz und A), auch im Fenster über der Welt. Der Zahlenstrahl holt ihn sich selbst.
+  const box = useRef<HTMLDivElement>(null);
+  const taskId = task?.id;
+  useEffect(() => {
+    const el = box.current;
+    if (el && !el.contains(document.activeElement)) {
+      const ziele = [...el.querySelectorAll<HTMLElement>('[role="slider"], button:not(:disabled, .kns-story-say)')];
+      // Ist das Gespräch zu Ende, geht es zur Aufgabe bzw. zu „Weiter“, nicht zurück ins Gespräch.
+      (ziele.find((z) => !z.closest('.kns-talk')) ?? ziele[0])?.focus({ preventScroll: true });
+    }
+    // Auf kleinen Bildschirmen steht man unten bei den Tasten: Die Rückmeldung zur Antwort soll zu sehen sein.
+    el?.querySelector('[role="status"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [attempt, done, taskId, read]);
+  // Läuft die Aufnahme, blättert das Gespräch mit.
+  const speaking = voice.current?.speaker ?? null;
+  useEffect(() => {
+    const at = talk.findIndex((l) => l.speaker === voice.current?.speaker && l.text === voice.current?.text);
+    if (at >= 0) goTo(at);
+  }, [voice.current]);
   const sayButton = (items: Parameters<typeof voice.say>[0]) =>
     voice.speaks && (
       <KnsButton className="kns-story-say" aria-label={t('story.sayTask')} onClick={() => voice.say(items)}>
@@ -291,6 +321,7 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
     onHold();
     const result = solveStoryTask(chapter, loadStory(), step.id, task.id, input, Date.now(), storyMatch);
     setAttempt((n) => n + 1);
+    setEcho({ geste: result.correct ? 'jubeln' : 'nachdenken', n: attempt + 1 });
     if (result.correct) {
       setNote({ right: true, text: t('story.right'), chapter });
       saveStory(result.state);
@@ -300,7 +331,17 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
   return (
     <KnsSection className="kns-story-card" title={step.title}>
       <div ref={box} className="kns-story-step">
-        <Lines lines={lines} voice={voice} />
+        <Gespraech
+          lines={talk}
+          index={here.at}
+          onIndex={goTo}
+          giver={chapter.giver}
+          spricht={speaking}
+          echo={echo}
+          onSay={voice.speaks ? (l) => questVoiceFile(l.speaker, l.text) && voice.say([l]) : undefined}
+          onAll={() => setPage({ ...here, all: !here.all, read: true })}
+        />
+        {here.all && <Lines lines={talk} voice={voice} />}
         {note?.chapter === chapter && (
           <p className="kns-story-note" data-right={note.right} role="status">
             {note.right ? '✓ ' : '💡 '}
@@ -308,10 +349,9 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
             {hint.length > 0 && sayButton(hint)}
           </p>
         )}
-        {step.table && <DataTable table={step.table} />}
-        {done ? (
+        {read && step.table && <DataTable table={step.table} />}
+        {!read ? null : done ? (
           <>
-            <Lines lines={after} voice={voice} />
             <KnsButton variant="primary" size="l" onClick={onNext}>
               {t('story.next')}
             </KnsButton>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoxGeometry, MeshStandardMaterial, Vector3, type Group } from 'three';
 import { MARKT_STATIONEN, type Markt, type MarktStation } from '../markt';
 import { klotzFigur } from './figurenKloetze';
+import { GeberFigur3D } from './GeberFigur3D';
 import { netz, type Teil } from './netz';
 import { Zeichen } from './Zeichen';
 
@@ -16,10 +17,10 @@ const NAH = 60;
 /** Alle blicken nach Norden, zum Brunnen hin (Figuren sind mit Blick nach −x gebaut). */
 const NORDEN = -Math.PI / 2;
 
-function marktGeo(m: Markt) {
+function marktGeo(m: Markt, klotz: boolean) {
   const { gans, tafel, emmi, igel } = m.stationen;
   // Der Igel steht an der Ostseite und blickt nach Westen.
-  const teile: Teil[] = [...klotzFigur('gans', gans, NORDEN), ...klotzFigur('emmi', emmi, NORDEN), ...klotzFigur('igel', igel)];
+  const teile: Teil[] = klotz ? [...klotzFigur('gans', gans, NORDEN), ...klotzFigur('emmi', emmi, NORDEN), ...klotzFigur('igel', igel)] : [];
   const kiste = (w: number, h: number, d: number, farbe: string, x: number, y: number, z: number): Teil => [new BoxGeometry(w, h, d), farbe, [tafel.x + x, tafel.y + y, tafel.z + z]];
   // Preistafel: zwei Pfosten, ein Brett und je Ware eine Zeile (Mutschel und Preisstrich).
   for (const s of [-1, 1]) teile.push(kiste(0.1, 1.5, 0.1, '#7a4a24', s * 0.55, 0.75, 0.25));
@@ -33,7 +34,7 @@ function marktGeo(m: Markt) {
 
 export function MarktZeichnung({ markt: m, ziele, vr }: { markt: Markt; ziele: readonly MarktStation[]; vr: boolean }) {
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
-  const geo = useMemo(() => marktGeo(m), [m]);
+  const geo = useMemo(() => marktGeo(m, vr), [m, vr]);
   useEffect(() => () => geo.dispose(), [geo]);
   useEffect(() => () => material.dispose(), [material]);
   const alles = useRef<Group>(null);
@@ -46,6 +47,13 @@ export function MarktZeichnung({ markt: m, ziele, vr }: { markt: Markt; ziele: r
   return (
     <group ref={alles}>
       <mesh geometry={geo} material={material} />
+      {!vr && (
+        <>
+          <GeberFigur3D wer="gans" {...m.stationen.gans} drehung={NORDEN} />
+          <GeberFigur3D wer="emmi" {...m.stationen.emmi} drehung={NORDEN} />
+          <GeberFigur3D wer="igel" {...m.stationen.igel} />
+        </>
+      )}
       <Zeichen stellen={vr ? stellen.slice(0, 1) : stellen} />
     </group>
   );

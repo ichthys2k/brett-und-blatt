@@ -1,4 +1,3 @@
-import { BEWOHNER } from '@brett-und-blatt/world-kloetzchenland/bewohner';
 import type { FroschStation, GlockeStation, MarktStation, MuehleStation } from '@brett-und-blatt/world-mutschelbach';
 import type { AuftragAnbindung, FroschGeschichte, GlockeGeschichte, MarktGeschichte, MuehleGeschichte } from '@brett-und-blatt/world-mutschelbach/ui';
 import { useMemo, useState } from 'react';
@@ -32,7 +31,6 @@ export function useGeschichten(enabled: boolean) {
   const [fenster, setFenster] = useState<GeschichtsFenster | null>(null);
   const stories = useMemo<{ muehle?: MuehleGeschichte; markt?: MarktGeschichte; glocke?: GlockeGeschichte; auen?: FroschGeschichte; auftraege?: AuftragAnbindung[] }>(() => {
     if (!enabled) return {};
-    const figur = (id: string) => BEWOHNER.find((b) => b.id === id)!.figure;
     const oeffnen = <S extends string>(plan: GeschichtsPlan<S>, station: S) => {
       const step = offenerSchritt(plan, loadStory(), station, Date.now());
       if (!step) return;
@@ -88,7 +86,6 @@ export function useGeschichten(enabled: boolean) {
       ],
       muehle: {
         ...welt,
-        figuren: { biber: figur('biber'), gans: figur('gans') },
         ziele: hidden ? [] : muehleZiele,
         ...(muehleHinweis && zuletzt === 'muehle' ? { hinweis: muehleHinweis } : {}),
         auskunft: (station: MuehleStation) => millPlaceInfo(loadStory(), station, Date.now()),

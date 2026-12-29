@@ -3,6 +3,7 @@ import { BoxGeometry, CylinderGeometry, MeshStandardMaterial, SphereGeometry } f
 import { standHoehe } from '../bruecke';
 import type { Welt } from '../welt';
 import { klotzFigur } from './figurenKloetze';
+import { GeberFigur3D } from './GeberFigur3D';
 import { netz, type Teil } from './netz';
 
 /*
@@ -21,10 +22,21 @@ const PFOSTEN: readonly (readonly [number, number])[][] = [14.5, 29].map((z) => 
 const FARBEN = ['#e8473f', '#f2b134', '#3f8f5a', '#3f7fb5', '#a05bb5'];
 const BLUETEN = ['#f4f0e2', '#e8617f', '#f2b134', '#8d6fd1'];
 
-function teile(welt: Welt, bild: FestBild): Teil[] {
+/** Die Gäste am Tisch: nördlich vom Tisch nach Süden, südlich nach Norden. */
+const GAESTE = [
+  ['emmi', 'emmi', -11.2, 28.3, Math.PI / 2],
+  ['maus', 'mimi', -9.8, 28.3, Math.PI / 2],
+  ['dachs', 'dachs', -11.2, 30.8, -Math.PI / 2],
+  ['ente', 'ente', -9.8, 30.8, -Math.PI / 2],
+] as const;
+
+const festHoehe = (welt: Welt, x: number, z: number) => standHoehe(welt.relief, x, z);
+const festFrei = (welt: Welt, x: number, z: number) => !welt.kollision.blockedAt(x, z, 0.3, festHoehe(welt, x, z)) && !welt.relief.bearbeitet?.(x - 0.5, z - 0.5, x + 0.5, z + 0.5);
+
+function teile(welt: Welt, bild: FestBild, klotz: boolean): Teil[] {
   const out: Teil[] = [];
-  const hoehe = (x: number, z: number) => standHoehe(welt.relief, x, z);
-  const frei = (x: number, z: number) => !welt.kollision.blockedAt(x, z, 0.3, hoehe(x, z)) && !welt.relief.bearbeitet?.(x - 0.5, z - 0.5, x + 0.5, z + 0.5);
+  const hoehe = (x: number, z: number) => festHoehe(welt, x, z);
+  const frei = (x: number, z: number) => festFrei(welt, x, z);
   const kiste = (w: number, h: number, d: number, farbe: string, x: number, y: number, z: number) => out.push([new BoxGeometry(w, h, d), farbe, [x, y, z]]);
   if (bild.buehne && frei(-15, 9)) {
     const y = hoehe(-15, 9);
@@ -65,26 +77,27 @@ function teile(welt: Welt, bild: FestBild): Teil[] {
     kiste(2.2, 0.1, 1, '#a5713a', -10.5, y + 0.8, 29.5);
     for (const dx of [-0.95, 0.95]) kiste(0.12, 0.8, 0.7, '#7a4a24', -10.5 + dx, y + 0.4, 29.5);
     for (let i = 0; i < 6; i += 1) out.push([new SphereGeometry(0.14, 6, 5), '#c9853a', [-11.35 + i * 0.34, y + 0.95, 29.5], undefined, [1, 0.6, 1]]);
-    // Die Figuren sind mit Blick nach −x gebaut: nördlich vom Tisch nach Süden, südlich nach Norden.
-    const gaeste = [
-      ['emmi', -11.2, 28.3, Math.PI / 2],
-      ['maus', -9.8, 28.3, Math.PI / 2],
-      ['dachs', -11.2, 30.8, -Math.PI / 2],
-      ['ente', -9.8, 30.8, -Math.PI / 2],
-    ] as const;
-    for (const [wer, x, z, drehung] of gaeste) if (frei(x, z)) out.push(...klotzFigur(wer, { x, y: hoehe(x, z), z }, drehung));
+    if (klotz) for (const [wer, , x, z, drehung] of GAESTE) if (frei(x, z)) out.push(...klotzFigur(wer, { x, y: hoehe(x, z), z }, drehung));
   }
   return out;
 }
 
-export function FestSchmuck({ welt, bild }: { welt: Welt; bild: FestBild }) {
+export function FestSchmuck({ welt, bild, vr }: { welt: Welt; bild: FestBild; vr: boolean }) {
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
   useEffect(() => () => material.dispose(), [material]);
   const { buehne, schmuck, gefeiert } = bild;
   const geo = useMemo(() => {
-    const t = teile(welt, { buehne, schmuck, gefeiert });
+    const t = teile(welt, { buehne, schmuck, gefeiert }, vr);
     return t.length ? netz(t) : null;
-  }, [welt, buehne, schmuck, gefeiert]);
+  }, [welt, buehne, schmuck, gefeiert, vr]);
   useEffect(() => () => geo?.dispose(), [geo]);
-  return geo ? <mesh geometry={geo} material={material} /> : null;
+  const gaeste = !vr && gefeiert && festFrei(welt, -10.5, 29.5) ? GAESTE.filter(([, , x, z]) => festFrei(welt, x, z)) : [];
+  return (
+    <>
+      {geo && <mesh geometry={geo} material={material} />}
+      {gaeste.map(([, wer, x, z, drehung]) => (
+        <GeberFigur3D key={wer} wer={wer} x={x} y={festHoehe(welt, x, z)} z={z} drehung={drehung} />
+      ))}
+    </>
+  );
 }

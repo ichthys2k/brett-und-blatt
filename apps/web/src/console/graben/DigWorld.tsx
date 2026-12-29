@@ -10,6 +10,7 @@ import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SLOPE, digPlace, digSiteAt, freshD
 import type { LiveField } from '@brett-und-blatt/gelaende';
 import { GUIDE_SPEAKER, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { geberBild, geberVon } from '@brett-und-blatt/figur3d';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { useQuestVoice } from '../../lib/questVoice';
 import { useFeature } from '../../lib/features';
@@ -156,7 +157,7 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   const { speaks, say } = useQuestVoice(items);
   const sayRef = useRef(() => undefined as void);
   sayRef.current = () => say(items);
-  const guide = useMemo(() => ({ portrait: QUEST_FIGURES[GUIDE_SPEAKER]!.portrait!, onSay: setLine, onRepeat: speaks ? () => sayRef.current() : undefined }), [speaks]);
+  const guide = useMemo(() => ({ portrait: portraitOf(GUIDE_SPEAKER)!, onSay: setLine, onRepeat: speaks ? () => sayRef.current() : undefined }), [speaks]);
   const otherRef = useRef(other);
   otherRef.current = other;
   const field = guest?.field;
@@ -187,7 +188,11 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} />;
 }
 
-const portraitOf = (name: string): string | undefined => QUEST_FIGURES[name]?.portrait;
+/** Brustbild im Figuren-Look; ohne WebGL das gemalte. */
+function portraitOf(name: string): string | undefined {
+  const geber = geberVon(name);
+  return (geber && geberBild(geber, true)) || QUEST_FIGURES[name]?.portrait;
+}
 
 async function askRestart(restart: () => void, at: Place, factory: boolean): Promise<void> {
   if (await askConfirm({ title: 'Neu anfangen?', text: `Gelände, Wald, Beutel, Werkzeug und Werkstatt ${at === 'home' ? 'deines Spielstands' : 'dieser Probe'} stehen dann wieder am Anfang.${at === 'home' && factory ? ' Deine Fabrik bleibt stehen.' : ''}${at === 'home' && mineOwnerHere() ? ' Auch dein Eintrag an den gemeinsamen Bergen wird gelöscht; die Berge selbst bleiben, wie sie sind.' : ''}`, action: 'Neu anfangen', danger: true })) restart();

@@ -1,5 +1,5 @@
 import { lineKey, speakUiSequence } from '@brett-und-blatt/ui';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QUEST_FIGURES } from './questFigures';
 import { getSoundSettings, useSoundSettings } from './sound';
 import { stopSpeech } from './vorleser';
@@ -23,10 +23,12 @@ export function questVoiceFile(speaker: string, text: string): string | null {
 
 const itemKey = (item: VoiceItem) => `${item.speaker ?? ''}|${item.again ?? ''}|${item.text}`;
 
-export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; say: (items: readonly VoiceItem[]) => void } {
+export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; say: (items: readonly VoiceItem[]) => void; current: VoiceItem | null } {
   const settings = useSoundSettings();
   const speaks = settings.speechMode !== 'off';
   const audio = useRef<HTMLAudioElement | null>(null);
+  /** Die Zeile, deren Aufnahme gerade läuft (die Figur bewegt dazu den Mund). */
+  const [current, setCurrent] = useState<VoiceItem | null>(null);
   /** Zählt jede neue Folge; eine alte hängt dann nichts mehr an. */
   const run = useRef(0);
   const heard = useRef(new Set<string>());
@@ -34,11 +36,14 @@ export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; s
     run.current++;
     audio.current?.pause();
     audio.current = null;
+    setCurrent(null);
     stopSpeech();
   };
   const play = (queue: readonly VoiceItem[], id: number): void => {
     const [first, ...rest] = queue;
-    if (!first || id !== run.current) return;
+    if (id !== run.current) return;
+    setCurrent(null);
+    if (!first) return;
     const next = (): void => play(rest, id);
     if (first.speaker === undefined) {
       // Aufeinanderfolgende Vorleser-Texte in einem Zug, damit keine Pausen zwischen den Antworten entstehen.
@@ -56,7 +61,10 @@ export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; s
     audio.current = sound;
     // Fehlt die Aufnahme, geht es weiter; erlaubt der Browser noch keinen Ton, bleibt es still.
     sound.onerror = next;
-    void sound.play().catch(() => {});
+    void sound.play().then(
+      () => id === run.current && setCurrent(first),
+      () => {},
+    );
   };
   const say = (queue: readonly VoiceItem[]) => {
     stop();
@@ -77,5 +85,5 @@ export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; s
     },
     [],
   );
-  return { speaks, say };
+  return { speaks, say, current };
 }
