@@ -5,6 +5,7 @@
  */
 import { inDenAlpen, inOase } from './geo/bodensee';
 import { imSchwarzwald } from './geo/schlucht';
+import { hinterDerWand } from './geo/tafelberge';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { albGilt, kantenAbstand } from './geo/trauf';
 import { suedAbstand } from './geo/suedkante';
@@ -48,6 +49,7 @@ export function kranzTon(seed: number, x: number, z: number): { farbe: readonly 
   if (inOase(x, z)) return { farbe: [112, 168, 82], staerke: 0.9 };
   // Die Alpen: dunkles Grün an den Hängen, darüber Fels und Schnee.
   if (inDenAlpen(x, z)) return { farbe: [72, 110, 74], staerke: 0.95 };
+  if (hinterDerWand(x, z) > 30) return { farbe: [62, 124, 62], staerke: 0.95 };
   if (imSchwarzwald(x, z)) return { farbe: [44, 74, 52], staerke: 0.95 };
   // Der Regenwald reicht bis ans Nordufer des Neckars, auch dicht vor der Heimat.
   const regen = smooth(0, 60, regenwaldTiefe(x, z));

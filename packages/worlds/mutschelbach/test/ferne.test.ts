@@ -12,6 +12,7 @@ import { FERN_GEBIETE } from '../src/lande';
 import { ALBWEG, FERN_AB, FERN_GEBIET, WELT_GRENZE, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
 import { suedGrenze } from '../src/geo/bodensee';
 import { westGrenze } from '../src/geo/schlucht';
+import { nordGrenze } from '../src/geo/tafelberge';
 import { LAGEN, toWelt } from '../src/lage';
 import { FernKacheln, KACHELN_MAX, fernOrte, kachelnUm } from '../src/fernKacheln';
 import { landschaftAn, landschaftenFuer } from '../src/landschaften';
@@ -72,7 +73,9 @@ describe('Weg, Pass und Savanne', () => {
     // Nach Süden reicht die neue Landschaft bis in den Bodensee und vor die Alpen.
     expect(begrenze(-200, 4000)).toEqual([-200, NEUE_LANDSCHAFT ? suedGrenze(-200) : WELT_GRENZE]);
     // Im Westen endet die neue Landschaft an der Schlucht.
-    expect(begrenze(-4000, -4000)).toEqual([NEUE_LANDSCHAFT ? westGrenze(-WELT_GRENZE) : -WELT_GRENZE, -WELT_GRENZE]);
+    const westen = NEUE_LANDSCHAFT ? westGrenze(-WELT_GRENZE) : -WELT_GRENZE;
+    // Im Norden stehen die Tafelberge.
+    expect(begrenze(-4000, -4000)).toEqual([westen, NEUE_LANDSCHAFT ? nordGrenze(westen) : -WELT_GRENZE]);
   });
 
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {

@@ -2,6 +2,7 @@ import { nordDesNeckars } from './tuebingen';
 import { BAMBUS_GEBIET, bambusHoehe, bambusWegDistance } from './bambus';
 import { suedGrenze } from './bodensee';
 import { westGrenze } from './schlucht';
+import { nordGrenze } from './tafelberge';
 import { donauDistance, flussDistance } from './heimat';
 import { HEIM_R, gratHoehe, landwegDistance } from './kranz';
 import { NEUE_LANDSCHAFT } from './landschaft';
@@ -50,7 +51,7 @@ export function begrenze(x: number, z: number): [number, number] {
   if (x >= NEBEN_AB_X) return [x, z];
   const cz = Math.max(-WELT_GRENZE, z);
   const cx = Math.max(-WELT_GRENZE, westGrenze(cz), Math.min(WELT_GRENZE, x));
-  return [cx, Math.min(suedGrenze(cx), cz)];
+  return [cx, Math.max(nordGrenze(cx), Math.min(suedGrenze(cx), cz))];
 }
 
 /** Stück des Albwegs in den Koordinaten der Savanne: durch den Sattel und hinunter ans Wasserloch. */

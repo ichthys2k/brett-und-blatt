@@ -8,6 +8,7 @@ import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from '../rng';
 import { mitBodensee } from './bodensee';
 import { mitSchlucht } from './schlucht';
+import { mitTafelbergen } from './tafelberge';
 import { mitKueste } from './kranz';
 import { STADT_R, WELT_SEED } from '../spec';
 import { NEUE_LANDSCHAFT } from './landschaft';
@@ -199,7 +200,7 @@ const bahnen = new Map<number, MitBahn>();
 function mitBahn(seed: number): MitBahn {
   let b = bahnen.get(seed);
   if (!b) {
-    const land = (x: number, z: number): number => mitBodensee(x, z, mitSchlucht(x, z, fernHoehe(seed, x, z, mitKueste(seed, x, z, planiereStadt(x, z, mitFluessen(seed, x, z))))));
+    const land = (x: number, z: number): number => mitBodensee(x, z, mitSchlucht(x, z, mitTafelbergen(x, z, fernHoehe(seed, x, z, mitKueste(seed, x, z, planiereStadt(x, z, mitFluessen(seed, x, z)))))));
     const bahn = baueBahn((x, z) => bergHoehe(seed, x, z, land));
     const kreuzt = bettHoehe(bahn);
     bahnen.set(seed, (b = { bahn, davor: (x, z) => gebirgsHoehe(seed, x, z, land, kreuzt), graben: graber(bahn) }));
