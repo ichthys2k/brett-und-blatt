@@ -33,7 +33,7 @@ beforeAll(async () => {
 
 describe('Neue Landschaft', () => {
   it('hat eine eigene Höhenfassung', () => {
-    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 8]);
+    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 9]);
   });
 
   it('legt im Süden und Osten eine breite Hochfläche an', () => {
@@ -107,7 +107,7 @@ describe('Neue Landschaft', () => {
     }
     expect(hang).toBeGreaterThan(20);
     expect(unten(neu, 0, 200)).toEqual([1, 2, 5]);
-    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 8]);
+    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 9]);
   });
 
   it('lässt Bauten, Orte, Tore und Flüsse auf ihrer Höhe', () => {
