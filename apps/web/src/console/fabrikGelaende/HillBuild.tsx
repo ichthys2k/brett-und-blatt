@@ -16,7 +16,7 @@ import { useSteuerung, useTasten } from '../echazwerk/steuerung';
 import type { HillGrip, StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
-import { COMMON_WARES, type Draft, type StoreRef } from './works';
+import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from './works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
 type Dialog = { art: 'linien' } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
@@ -31,8 +31,6 @@ const TOOLS: readonly { id: Tool; label: string; icon: string }[] = [
   { id: 'halde', label: 'Halde', icon: 'M3 19h18M5 19c3-1 4-10 7-10s4 9 7 10M12 4v2' },
 ];
 const NUMBERED_TOOLS = 5;
-/** Was es hier zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
-const HOUSES = (['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip'] as const).map((key) => BUILDING[key]);
 
 /** Tastenleiste, solange ein Controller benutzt wird. Belegung wie im Echazwerk, ohne Drehen. */
 export const PROMPTS: readonly PromptItem[] = [

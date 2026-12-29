@@ -1,0 +1,122 @@
+/*
+ * Züge an der gemeinsamen Fabrik im Gelände (#2577): Was eine Person tut, als kleines JSON. Der Server ordnet die Züge nur, jedes
+ * Gerät wendet sie mit `applyMove` (`factory.ts`) in derselben Reihenfolge an und kommt so zum selben Stand.
+ *
+ * Darum steht in einem Zug nur, was alle gleich lesen: ganze Zahlen und feste Wörter. Was ein Gerät mit Wurzeln oder Winkeln
+ * ausrechnet (Fahrzeit einer Linie), rechnet einmal, wer den Zug schickt; die anderen prüfen nur die Grenzen.
+ *
+ * Ein Zug nennt genau das, was die Person gesehen hat. Passt es beim Anwenden nicht mehr, weil jemand schneller war, lehnen
+ * ihn alle Geräte mit demselben Grund ab.
+ */
+import { BUILDING, RECIPES, WARES } from '@brett-und-blatt/fabrik';
+import { HANG, HEAP_SIZES, TAL } from '../hill';
+import { HOUSES, LINE_VEHICLES, MOST_VEHICLES, type LineVehicle } from '../works';
+
+/** Platz: 0 = Hang, 1 = Talplatz (Reihenfolge wie `Works.hills`). */
+export type AreaIndex = 0 | 1;
+/** Ein Lager oder eine Linie: Platz und Nummer darin. Nummern werden nie neu vergeben. */
+export type Ref = readonly [area: AreaIndex, id: number];
+
+/** `cell` und `at` sind immer Baufelder (Zeile × Breite + Spalte) des Platzes `area`. */
+export type FactoryMove =
+  /** Haus bauen. `at` ist seine Ecke oben links; der Boden wird dabei geebnet. `ware`: Sortierung, -1 = keine. `recipe`: anderes Rezept als die Vorgabe. */
+  | { k: 'house'; area: AreaIndex; type: number; at: number; ware: number; recipe?: number }
+  /**
+   * Bahn ziehen: Start und dann je Feld eine Ziffer (0 Osten, 1 Süden, 2 Westen, 3 Norden), samt Anfang und Ende auf Haus oder
+   * Bahn. Weichen, Zusammenführungen und Brücken plant jedes Gerät beim Anwenden selbst.
+   */
+  | { k: 'belt'; area: AreaIndex; from: number; way: string }
+  /** Wellen auf diese Felder; belegte werden übersprungen. */
+  | { k: 'shafts'; area: AreaIndex; cells: readonly number[] }
+  /** Wassergraben bis hierher, von der Quelle oder dem nächsten nassen Graben. */
+  | { k: 'ditch'; area: AreaIndex; cell: number }
+  /** Alles auf diesen Feldern abreißen, Häuser ganz. */
+  | { k: 'demolish'; area: AreaIndex; cells: readonly number[] }
+  /** Bahnfeld eine Vierteldrehung weiter. `was`: Wert der gesehenen (oberen) Bahn, damit zwei gleichzeitige Drehungen nicht beide gelten. */
+  | { k: 'turn'; area: AreaIndex; cell: number; was: number }
+  /** Haus einstellen: Sortierung (-1 = alles) oder Rezept. Bei zwei gleichzeitigen gilt die spätere. */
+  | { k: 'set'; area: AreaIndex; id: number; ware?: number; recipe?: number }
+  /** 4 × 4 Felder um dieses ebnen. */
+  | { k: 'level'; area: AreaIndex; cell: number }
+  /** Halde markieren, `points` Geländeschritte je Seite (`HEAP_SIZES`). */
+  | { k: 'heap'; area: AreaIndex; cell: number; points: number }
+  /** Die leere Halde auf diesem Feld entfernen. */
+  | { k: 'unheap'; area: AreaIndex; cell: number }
+  /** Linie anlegen oder `old` umstellen. `travel`: reine Fahrzeit hin und zurück in Takten, aus `Works.travel`. */
+  | { k: 'line'; from: Ref; to: Ref; ware: number; vehicle: LineVehicle; count: number; partial: boolean; travel: readonly [there: number, back: number]; old?: Ref }
+  | { k: 'unline'; area: AreaIndex; id: number }
+  | UndoMove;
+
+/**
+ * Den eigenen letzten Umbau zurücknehmen. Der Zug steht fertig in der Antwort von `applyMove`; das Gerät der Person hebt ihn auf
+ * und schickt ihn bei „Zurück“. So muss der Stand sich nichts merken, und Sichern, Laden und spätes Dazukommen stören nicht.
+ * Hat dort inzwischen jemand etwas geändert, wird er abgelehnt.
+ */
+export interface UndoMove {
+  k: 'undo';
+  area: AreaIndex;
+  /** Je Gruppe: Wert jetzt, Wert danach, dann die Spuren (Feld × 2, Brücke + 1). */
+  lanes: readonly (readonly number[])[];
+  /** Nummern der Häuser, die wieder verschwinden. */
+  gone: readonly number[];
+  /** Häuser, die unter ihrer alten Nummer zurückkommen; bei Lagern mit Inhalt, soweit er noch im Bestand liegt. */
+  back: readonly RestoredHouse[];
+}
+export type RestoredHouse = readonly [id: number, type: number, at: number, recipe: number, ware: number, goods: readonly (readonly [ware: number, n: number])[]];
+
+/** Ein Zug ist als JSON-Text kürzer als das. */
+export const MOVE_CHARS = 4000;
+/** Längste Bahn und meiste Felder in einem Zug. */
+export const MOVE_CELLS = 600;
+/** Längste erlaubte Fahrzeit je Richtung: eine halbe Stunde. */
+export const TRAVEL_MAX = 36_000;
+
+export const AREA_SIDES = [HANG.side, TAL.side] as const;
+/** Beim Zurückholen dazu: was beim Bahnbau und Graben von selbst entsteht. */
+const RESTORABLE = new Set<number>([...HOUSES, BUILDING.channel, BUILDING.splitter, BUILDING.merger]);
+
+type Raw = Record<string, unknown>;
+const isInt = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const isId = (v: unknown): boolean => isInt(v, 1, 2 ** 31 - 1);
+const isArea = (v: unknown): v is AreaIndex => v === 0 || v === 1;
+const isRef = (v: unknown): v is Ref => Array.isArray(v) && v.length === 2 && isArea(v[0]) && isId(v[1]);
+const isWare = (v: unknown, min = 0): boolean => isInt(v, min, WARES.length - 1);
+const isRecipe = (v: unknown): boolean => isInt(v, 0, RECIPES.length - 1);
+const cellsOf = (area: AreaIndex): number => AREA_SIDES[area] * AREA_SIDES[area];
+const isList = (v: unknown, ok: (entry: unknown) => boolean, max = MOVE_CELLS): v is unknown[] => Array.isArray(v) && v.length <= max && v.every(ok);
+
+/** Hat der Zug die richtige Form? Züge kommen von fremden Geräten. Ob er gerade geht, sagt erst `applyMove`. */
+export function isFactoryMove(v: unknown): v is FactoryMove {
+  if (typeof v !== 'object' || v === null || JSON.stringify(v).length >= MOVE_CHARS) return false;
+  const m = v as Raw;
+  if (m.k === 'line') {
+    return isRef(m.from) && isRef(m.to) && isWare(m.ware) && LINE_VEHICLES.includes(m.vehicle as LineVehicle) && isInt(m.count, 1, MOST_VEHICLES)
+      && typeof m.partial === 'boolean' && Array.isArray(m.travel) && m.travel.length === 2 && m.travel.every((t) => isInt(t, 1, TRAVEL_MAX))
+      && (m.old === undefined || isRef(m.old));
+  }
+  const { area } = m;
+  if (!isArea(area)) return false;
+  const isCell = (cell: unknown): boolean => isInt(cell, 0, cellsOf(area) - 1);
+  switch (m.k) {
+    case 'house': return HOUSES.includes(m.type as number) && isCell(m.at) && isWare(m.ware, -1) && (m.recipe === undefined || RECIPES[m.recipe as number]?.building === m.type);
+    case 'belt': return isCell(m.from) && typeof m.way === 'string' && m.way.length <= MOVE_CELLS && /^[0-3]+$/.test(m.way);
+    case 'shafts':
+    case 'demolish': return isList(m.cells, isCell) && m.cells.length > 0;
+    case 'ditch':
+    case 'level':
+    case 'unheap': return isCell(m.cell);
+    case 'turn': return isCell(m.cell) && isInt(m.was, 1, 8);
+    case 'set': return isId(m.id) && (m.ware === undefined) !== (m.recipe === undefined) && (m.ware === undefined ? isRecipe(m.recipe) : isWare(m.ware, -1));
+    case 'heap': return isCell(m.cell) && HEAP_SIZES.some(({ points }) => points === m.points);
+    case 'unline': return isId(m.id);
+    case 'undo': {
+      const isLane = (lane: unknown): boolean => isInt(lane, 0, cellsOf(area) * 2 - 1);
+      const isGroup = (g: unknown): boolean => Array.isArray(g) && g.length > 2 && isInt(g[0], 0, 8) && isInt(g[1], 0, 8) && g.slice(2).every(isLane);
+      const isGoods = (g: unknown): boolean => Array.isArray(g) && g.length === 2 && isWare(g[0]) && isInt(g[1], 1, 10_000);
+      const isHouse = (h: unknown): boolean => Array.isArray(h) && h.length === 6 && isId(h[0]) && RESTORABLE.has(h[1] as number) && isCell(h[2])
+        && (h[3] === -1 || isRecipe(h[3])) && isWare(h[4], -1) && isList(h[5], isGoods, WARES.length);
+      return isList(m.lanes, isGroup) && isList(m.gone, isId) && isList(m.back, isHouse);
+    }
+    default: return false;
+  }
+}

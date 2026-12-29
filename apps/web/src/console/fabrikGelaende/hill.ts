@@ -5,8 +5,8 @@
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
 import {
-  BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, RECIPES, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, defaultRecipe, depositTrouble, heightsFrom,
-  isHeap, laneDir, levelOf, loadOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Factory, type Plot, type Site, type TerrainSite,
+  BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, RECIPES, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, checkEdit, createFactory, createSite, defaultRecipe, depositTrouble, heightsFrom,
+  isHeap, laneDir, levelOf, loadOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Edit, type Factory, type Plot, type Site, type TerrainSite,
 } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain } from '@brett-und-blatt/fabrik/testing';
@@ -463,6 +463,15 @@ export class Hill {
     return reason;
   }
 
+  /** Wendet eine fertige Änderung an, die nicht in Halden oder auf die Quelle reicht. Der Boden bleibt, wie er ist. */
+  change(edit: Edit): string | null {
+    const trouble = checkEdit(this.plot(false), edit);
+    if (trouble) return GRUENDE[trouble];
+    const reason = this.ort.aendere(edit);
+    this.rebuilt();
+    return reason;
+  }
+
   /** Ebnet 4 × 4 Felder um das angetippte auf dessen Höhe, damit eine Bahn hinüberkommt. */
   level(cell: number): string | null {
     const { side } = this.area;
@@ -829,6 +838,18 @@ export class Hill {
       touched.add(best);
     }
     this.copyHeights(touched);
+  }
+
+  /**
+   * Bringt den Boden auf den Stand der Förderung und gleicht den Merker ab, wie es Sichern und Laden täten: Wer abreißt, während
+   * ein Steinbruch arbeitet, gibt eine schon abgegrabene Ware zurück. Danach rechnet dieser Platz weiter wie ein frisch geladener.
+   */
+  settle(): void {
+    this.digPit();
+    this.pourHeaps();
+    if (!this.area.pit || this.owed() === 0) return;
+    this.dug += this.owed();
+    this.rebuilt();
   }
 
   /** Der Boden für den Spielstand. Gräbt vorher ab, was gefördert ist. */
