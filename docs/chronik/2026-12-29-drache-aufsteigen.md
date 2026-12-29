@@ -1,0 +1,1 @@
+**29.12.2026 – Drache: über den Schwanz aufsteigen, davonfliegen.** Nach der Landung legt der gerufene Drache den Schwanz ab (`AUFSTIEG_GELENKE`), die Figur läuft darüber in den Sattel (`figurGang` in `packages/worlds/mutschelbach/src/drache/ankunft.ts`); beim Absteigen hüpft sie herunter und der Drache fliegt davon (`abflugLage`, `useDrache.absteigen`), statt zu verschwinden.

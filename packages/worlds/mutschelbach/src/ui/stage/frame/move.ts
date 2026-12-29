@@ -12,7 +12,8 @@ import { OBEN, mitteOben } from '../../Turm';
 import { flugLage, flugSchritt, flugTempo, type Flug } from '../../../greifen';
 import { schritt as dracheSchritt } from '../../../drache/flug';
 import { fliege } from '../../../folgen';
-import { ankunftLage, ankunftSchritt, fertig as angekommen, figurOrt, SPRUNG_AB, type Ankunft } from '../../../drache/ankunft';
+import { ABFLUG_AB, ABFLUG_DAUER, abflugLage, ankunftLage, ankunftSchritt, aufsitzKurs, fertig as angekommen, figurGang, type Ankunft } from '../../../drache/ankunft';
+import { ABSPRUNG_DAUER } from '../../useDrache';
 import { ruettle } from '@brett-und-blatt/welt3d/effekte/light';
 import { begrenze } from '../../../ferne';
 import { BOOT_SITZ_Y, bootsLage, bootsSchritt, type Fahrt } from '../../../boot';
@@ -264,13 +265,17 @@ function moveArrival(env: FrameEnv, refs: SceneRefs, frame: Frame, a: Ankunft): 
   // Glut im Anflug hinter ihm her; beim Brüllen speit er Feuer.
   if (lage.luft && Math.random() < dt * 40) vorrat.funken([lage.x, lage.y + 1, lage.z], { staerke: 0.5, weg: [0, 0.2, 0], groesse: 0.16 });
   drachen.current.set('ich', { ...lage, feuer: lage.schlag < 0.7 ? 0.7 - lage.schlag : 0 });
-  s.pos = figurOrt(a);
-  [frame.vx, frame.vy, frame.vz] = [0, 0, 0];
-  frame.grounded = a.t < SPRUNG_AB && !a.luft;
-  frame.clip = a.t < SPRUNG_AB ? 'stehen' : 'sitzen';
+  const gang = figurGang(a);
+  const kurs = aufsitzKurs(a);
+  const [px, , pz] = s.pos;
+  s.pos = gang.pos;
+  // Die Schrittbewegung der Figur richtet sich nach dem Tempo.
+  [frame.vx, frame.vy, frame.vz] = gang.tut === 'laeuft' && dt > 0 ? [(gang.pos[0] - px) / dt, 0, (gang.pos[2] - pz) / dt] : [0, 0, 0];
+  frame.grounded = !a.luft;
+  frame.clip = gang.tut === 'sitzt' || a.luft ? 'sitzen' : gang.tut === 'laeuft' ? 'gehen' : 'stehen';
   pose.current.motion = undefined;
-  pose.current.yaw = a.t < SPRUNG_AB ? a.yaw : Math.atan2(zx - a.start[0], zz - a.start[2]);
-  s.yaw = a.yaw + Math.PI;
+  pose.current.yaw = gang.yaw;
+  s.yaw = kurs + Math.PI;
   physikRef.current = null;
   // Die ruhende Physikfigur bleibt am Rufplatz stehen.
   if (!a.luft && angekommen(a)) teleportRef.current = [zx, zy + 0.05, zz];
@@ -282,10 +287,56 @@ function moveArrival(env: FrameEnv, refs: SceneRefs, frame: Frame, a: Ankunft): 
     const [x, y, z] = a.luft ? a.start : a.ziel;
     // Wer überspringt, hört den Aufsprung trotzdem.
     if (!angekommen(a)) drache.klang.current('drache-aufsprung');
-    drache.rufen(x, y, z, a.yaw, a.luft);
+    drache.rufen(x, y, z, kurs, a.luft);
     drachen.current.delete('ich');
     if (!a.luft) s.pos = [x, y, z];
   }
+}
+
+/** Der davonfliegende Drache; läuft in jedem Bild weiter, was die Figur auch tut. */
+function moveDeparture(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
+  const { drache, dracheUmgebung } = env;
+  const { drachen, sitze } = refs;
+  const weg = drache.abschiedRef.current.flug;
+  if (!weg) return;
+  weg.t += frame.dt;
+  if (!weg.los && weg.t >= ABFLUG_AB) {
+    weg.los = true;
+    drache.klang.current('drache-ueberflug');
+    drache.vorrat.staub([weg.von[0], weg.von[1] + 0.2, weg.von[2]], { staerke: 3, groesse: 0.5 });
+  }
+  if (weg.t < ABFLUG_DAUER) {
+    drachen.current.set('weg', abflugLage(weg.von, weg.yaw, dracheUmgebung, weg.t));
+    return;
+  }
+  drachen.current.delete('weg');
+  sitze.current.delete('weg');
+  drache.abschiedRef.current.flug = null;
+}
+
+/** Der Sprung aus dem Sattel neben den Drachen. */
+function moveDismount(env: FrameEnv, refs: SceneRefs, frame: Frame, sprung: { t: number; von: [number, number, number]; nach: [number, number, number] }): void {
+  const { drache, onSound } = env;
+  const { drachen, sitze, pose, physikRef, teleportRef, teleportBis, meldeSprungBis } = refs;
+  const { dt, s } = frame;
+  sprung.t += dt;
+  const k = Math.min(1, sprung.t / ABSPRUNG_DAUER);
+  const [von, nach] = [sprung.von, sprung.nach];
+  drachen.current.delete('ich');
+  sitze.current.delete('ich');
+  s.pos = [von[0] + (nach[0] - von[0]) * k, von[1] + (nach[1] - von[1]) * k * k + Math.sin(Math.PI * k) * 0.9, von[2] + (nach[2] - von[2]) * k];
+  [frame.vx, frame.vy, frame.vz] = [0, 0, 0];
+  frame.grounded = k >= 1;
+  frame.clip = 'stehen';
+  pose.current.motion = undefined;
+  pose.current.yaw = s.yaw - Math.PI;
+  physikRef.current = null;
+  teleportBis.current = performance.now() + 250;
+  meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
+  if (k < 1) return;
+  teleportRef.current = [nach[0], nach[1] + 0.05, nach[2]];
+  onSound?.('schritt-gras', { volume: 0.7 });
+  drache.gehuepft();
 }
 
 /** Im Sattel: Das Pferd rechnet für sich, die Figur sitzt darauf. */
@@ -414,6 +465,7 @@ export function moveFigure(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { welt, turm, see } = env;
   const { nebenRef, physikRef, teleportRef, teleportBis, meldeSprungBis, warSchlitten } = refs;
   const { s, flug, fahrt, rodelt, gondelt, ritt, ankunft } = frame;
+  moveDeparture(env, refs, frame);
   frame.phys = physikRef.current;
   const phys = frame.phys;
   // Sicherung: Wer doch aus der Welt fällt, landet wieder am Startplatz.
@@ -437,6 +489,8 @@ export function moveFigure(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
     moveGondola(env, refs, frame);
   } else if (warSchlitten.current) {
     leaveSled(env, refs, frame);
+  } else if (env.drache.abschiedRef.current.sprung) {
+    moveDismount(env, refs, frame, env.drache.abschiedRef.current.sprung);
   } else if (ritt) {
     moveDragon(env, refs, frame, ritt);
   } else if (ankunft) {

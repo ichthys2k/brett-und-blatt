@@ -35,6 +35,8 @@ export interface DracheKoerper {
 /** Sitzplätze im Rumpf (Reiter, Begleittier). */
 export const DRACHE_SITZ: V = [0, 0.66, 0.25];
 export const DRACHE_TIERSITZ: V = [0, 0.66, -0.75];
+/** Neigung der Schweifglieder, wenn der Schwanz als Aufstieg am Boden liegt. */
+export const AUFSTIEG_GELENKE = [-0.42, -0.1, 0, 0.1, 0.22, 0.2] as const;
 /** Höhe der Rumpfmitte über den Füßen. */
 export const RUMPF_Y = 1.45;
 

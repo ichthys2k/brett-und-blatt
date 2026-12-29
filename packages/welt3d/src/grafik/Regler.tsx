@@ -4,9 +4,9 @@
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { LinearMipmapLinearFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, NearestMipmapNearestFilter, Texture, type Material, type Mesh, type MinificationTextureFilter } from 'three';
+import { LinearMipmapLinearFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, NearestMipmapNearestFilter, MeshBasicMaterial, Texture, type Material, type Mesh, type MinificationTextureFilter } from 'three';
 import { setzeBodenWeite } from '@brett-und-blatt/kenney3d';
-import { BENCH, type BenchProbe } from './bench';
+import { BENCH, BENCH_KLEIN_DPR, BENCH_OHNE, type BenchProbe } from './bench';
 import { ZIEL, darfSelbstSchalten, meldeStufe, regler, useGrafik } from './store';
 import { STUFEN, naechsterTakt, zaehleBild } from './stufen';
 
@@ -27,6 +27,7 @@ export function GrafikRegler() {
   const clock = useThree((s) => s.clock);
   const invalidate = useThree((s) => s.invalidate);
   const setFrameloop = useThree((s) => s.setFrameloop);
+  const setDpr = useThree((s) => s.setDpr);
   const { wahl, stufe, takt, anzeige } = useGrafik();
   const schaerfenIn = useRef(0);
   const zaehler = useRef({ zeit: 0, bilder: 0 });
@@ -86,7 +87,22 @@ export function GrafikRegler() {
     };
   }, [gl]);
 
+  // Vergleichsmessung: ein Teil des Zeichnens fällt weg (siehe `BENCH_OHNE`).
+  useEffect(() => {
+    if (BENCH_OHNE !== 'flach' && BENCH_OHNE !== 'leer') return;
+    const flach = BENCH_OHNE === 'flach' ? new MeshBasicMaterial({ color: '#9aa57f' }) : null;
+    if (flach) scene.overrideMaterial = flach;
+    else scene.visible = false;
+    return () => {
+      scene.overrideMaterial = null;
+      scene.visible = true;
+      flach?.dispose();
+    };
+  }, [scene]);
+
   useFrame((_, dt) => {
+    // Die Ansicht setzt ihre Pixeldichte bei Änderungen neu, deshalb je Bild geprüft.
+    if (BENCH_OHNE === 'klein' && gl.getPixelRatio() !== BENCH_KLEIN_DPR) setDpr(BENCH_KLEIN_DPR);
     const vr = gl.xr.isPresenting;
     if (BENCH) {
       const w = window as Window & { __bubBench?: BenchProbe };
