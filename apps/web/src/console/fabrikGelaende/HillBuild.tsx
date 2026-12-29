@@ -11,14 +11,14 @@ import { Bauer, type Werkzeug } from '../echazwerk/bauer';
 import type { Handlung } from '../echazwerk/bedienung';
 import { GRUENDE, type Zug } from '../echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
-import { HEAP_KEEP, HEAP_SIZES, quarryRecipe } from './hill';
+import { HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe } from './hill';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
 import type { HillGrip, StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
 import { COMMON_WARES, type Draft, type StoreRef } from './works';
 
-type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde';
+type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
 type Dialog = { art: 'linien' } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
 const TOOLS: readonly { id: Tool; label: string; icon: string }[] = [
   { id: 'schauen', label: 'Ansehen', icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z' },
@@ -27,11 +27,12 @@ const TOOLS: readonly { id: Tool; label: string; icon: string }[] = [
   { id: 'ebnen', label: 'Ebnen', icon: 'M3 19h18M3 14c4-7 7 3 11-3 2-3 4-3 7-2M12 3v5M10 6l2 2 2-2' },
   { id: 'abreissen', label: 'Weg', icon: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13' },
   // Ohne Zifferntaste: 6 bleibt bei den Linien.
+  { id: 'graben', label: 'Graben', icon: 'M3 8c3-2 5 2 9 0s6-2 9 0M3 14c3-2 5 2 9 0s6-2 9 0M5 19h14' },
   { id: 'halde', label: 'Halde', icon: 'M3 19h18M5 19c3-1 4-10 7-10s4 9 7 10M12 4v2' },
 ];
 const NUMBERED_TOOLS = 5;
 /** Was es hier zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
-const HOUSES = (['quarry', 'stonemason', 'crusher', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip'] as const).map((key) => BUILDING[key]);
+const HOUSES = (['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip'] as const).map((key) => BUILDING[key]);
 
 /** Tastenleiste, solange ein Controller benutzt wird. Belegung wie im Echazwerk, ohne Drehen. */
 export const PROMPTS: readonly PromptItem[] = [
@@ -44,6 +45,12 @@ export const PROMPTS: readonly PromptItem[] = [
 const HEAP_HINT = {
   pointer: 'Tippe auf eine freie, flache Stelle: Dort entsteht die Halde.', gamepad: 'A markiert hier die Halde.', keyboard: 'Enter markiert hier die Halde.',
 } as const;
+const DITCH_HINT = {
+  pointer: 'Tippe auf die Stelle, bis zu der Wasser von der Quelle unterhalb der Grube fließen soll.',
+  gamepad: 'A gräbt bis hierher Wasser von der Quelle unterhalb der Grube.',
+  keyboard: 'Enter gräbt bis hierher Wasser von der Quelle unterhalb der Grube.',
+} as const;
+const houseName = (type: number): string => (type === BUILDING['undershot-wheel'] ? 'Wasserrad' : BUILDINGS[type]!.name);
 const LEVEL_HINT = { pointer: 'Tippe auf den Hang: Dort entsteht ein ebener Platz.', gamepad: 'A ebnet hier einen Platz.', keyboard: 'Enter ebnet hier einen Platz.' } as const;
 
 /** Was die Bühne zum Bauen braucht; `welt` und Messwerte gibt der Aufrufer dazu. */
@@ -101,7 +108,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     BUILDINGS[type]!.kind === 'store' ? store : BUILDINGS[type]!.kind === 'sorter' ? sorter : -1
   ), []);
   const handFor = useCallback((next: Tool, type: number, ware: number, sorter: number): Werkzeug => (
-    next === 'haus' ? { art: 'haus', type, ware: wareFor(type, ware, sorter) } : next === 'ebnen' || next === 'halde' ? { art: 'schauen' } : { art: next }
+    next === 'haus' ? { art: 'haus', type, ware: wareFor(type, ware, sorter) } : next === 'ebnen' || next === 'halde' || next === 'graben' ? { art: 'schauen' } : { art: next }
   ), [wareFor]);
   const choose = useCallback((next: Tool, type = house, ware = sorted, sorter = straight) => {
     if (runner.locked && next !== 'schauen') {
@@ -141,6 +148,21 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     if (done) sound.play('aufbau-graben');
     return done;
   }, [runner]);
+  /** Gräbt Wasser bis zum Feld; was dort schon ist, wird genannt. */
+  const ditch = useCallback((area: number, cell: number): boolean => {
+    const at = runner.works.hills[area]!;
+    const b = at.site.buildings.get(at.site.owner[cell]!);
+    if (cell === at.intake || b?.type.kind === 'channel') {
+      bauers[area]!.melde(at.explain(cell));
+      return true;
+    }
+    const done = runner.dig(area, cell);
+    if (done) {
+      sound.play('aufbau-graben');
+      bauers[area]!.melde('Das Wasser fließt. Setz ein Wasserrad direkt neben den Graben, eine Werkstatt daneben läuft dann schneller.');
+    }
+    return done;
+  }, [runner, bauers]);
   /** Markiert eine Halde; eine vorhandene wird angezeigt. */
   const mark = useCallback((area: number, cell: number, points: number): boolean => {
     const at = runner.works.hills[area]!;
@@ -179,6 +201,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   /** A bzw. Enter auf dem Feld; `false`, wenn nichts daraus wurde. */
   const use = (cell: number): boolean => {
     if (tool === 'ebnen') return level(active, cell);
+    if (tool === 'graben') return ditch(active, cell);
     if (tool === 'halde') {
       const open = hill.heapAt(cell) !== null;
       const done = mark(active, cell, heapSize);
@@ -252,16 +275,23 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const place = tool === 'haus' && bauer.zeiger !== null ? hill.foresee(house, bauer.zeiger, wareFor(house, sorted, straight)) : null;
   const heapTrouble = tool === 'halde' && bauer.zeiger !== null && !hill.heapAt(bauer.zeiger) ? hill.foreseeHeap(bauer.zeiger, heapSize) : null;
   // Die Sperre einer Halde meldet der Kern als Ende der Baufläche.
+  // Was „Graben“ am Zeiger täte; nur neu gerechnet, wenn sich Zeiger oder Bau ändern.
+  const at = tool === 'graben' ? bauer.zeiger : null;
+  const plan = useMemo(() => (at === null || at === hill.intake || hill.site.buildings.get(hill.site.owner[at]!)?.type.kind === 'channel' ? null : hill.ditch(at)), [hill, at, hill.bau, hill.groundVersion]);
+  // Wo ein Wasserrad stünde, ohne Wasser zu bekommen, sagt es die Zeile schon vor dem Setzen.
+  const dry = tool === 'haus' && typeof place === 'object' && place && house === BUILDING['undershot-wheel'] ? hill.dryReason(place.at, house) : null;
+  const dryWheels = works.hills.reduce((n, h) => n + h.dryWheels, 0);
+  const spring = bauer.zeiger !== null && bauer.zeiger === hill.intake && (tool === 'haus' || tool === 'bahn') ? INTAKE_KEEP : null;
   const said = (bauer.text === GRUENDE.ground || bauer.text === 'Hier kann nichts gebaut werden.') && hill.heaps.length > 0 ? HEAP_KEEP : bauer.text;
   const heaps = hill.heaps;
   const full = heaps.filter((h) => h.amount >= h.limit).length;
   const lines = works.lines().length;
   const other = works.hills[1 - active]!.area;
-  const text = (typeof place === 'string' ? place : null) ?? said ?? heapTrouble
-    ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : null);
+  const text = (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
+    ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? DITCH_HINT[inputSource] : null);
 
   return {
-    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde', heap: tool === 'halde' ? heapSize : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : level, onTap: inspect, selected, griff, marker: inputSource !== 'pointer' },
+    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, selected, griff, marker: inputSource !== 'pointer' },
     signs: (
       <>
         <span className="ezw-schild" role="status">{text ?? runner.locked ?? note}</span>
@@ -269,6 +299,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           {hill.area.name} · {stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'} · Kalkstein im Berg: {num(hang.stock)}
           {heaps.length > 0 && ` · Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`}
           {full > 0 && ' · Halde voll: Die Kippe nimmt nichts mehr an'}
+          {dryWheels > 0 && ` · ${dryWheels === 1 ? 'Ein Wasserrad bekommt' : `${dryWheels} Wasserräder bekommen`} kein Wasser`}
         </span>
       </>
     ),
@@ -311,7 +342,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           )}
           {tool === 'haus' && (
             <div className="ezw-reihe hfa-liste" role="group" aria-label="Haus wählen">
-              {HOUSES.map((type) => <button key={type} type="button" className="ezw-knopf" aria-pressed={type === house} onClick={() => choose('haus', type)}>{BUILDINGS[type]!.name}</button>)}
+              {HOUSES.map((type) => <button key={type} type="button" className="ezw-knopf" aria-pressed={type === house} onClick={() => choose('haus', type)}>{houseName(type)}</button>)}
             </div>
           )}
           <div className="ezw-reihe ezw-reihe-umbruch" role="group" aria-label="Werkzeuge">

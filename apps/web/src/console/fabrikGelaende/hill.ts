@@ -6,7 +6,7 @@
  */
 import {
   BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, RECIPES, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, createFactory, createSite, defaultRecipe, depositTrouble, heightsFrom,
-  isHeap, laneDir, levelOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Factory, type Plot, type Site, type TerrainSite,
+  isHeap, laneDir, levelOf, loadOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Factory, type Plot, type Site, type TerrainSite,
 } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain } from '@brett-und-blatt/fabrik/testing';
@@ -31,11 +31,13 @@ export const CORNER = { x: ORIGIN.i * CELL_M, z: ORIGIN.j * CELL_M } as const;
 export const SPEC: BauSpec = {
   ...WORK_SITES[0]!, id: HANG_SITE.id, key: 'fabrik-gelaende', name: 'Fabrik im Gelände', width: SIDE, height: SIDE, blocked: [], charged: false, maxMachines: 400,
   mined: [WARE.limestone], gesperrt: [BUILDING['hill-pasture']],
+  // Die Quelle unterhalb der Grube (D6): Von hier holt sich ein Graben sein Wasser.
+  streams: [{ cells: [51 * SIDE + 48], flow: 8 }],
 };
 
 /** Der kleine zweite Bauplatz weiter unten am Hang, eine Kachel (64 m) groß. Linien verbinden ihn mit dem Hang. */
 export const TAL_REGION: Region = regionOf(TAL_SITE);
-export const TAL_SPEC: BauSpec = { ...SPEC, id: TAL_SITE.id, key: 'fabrik-gelaende-tal', name: 'Talplatz', width: TAL_SITE.side, height: TAL_SITE.side, maxMachines: 100 };
+export const TAL_SPEC: BauSpec = { ...SPEC, id: TAL_SITE.id, key: 'fabrik-gelaende-tal', name: 'Talplatz', width: TAL_SITE.side, height: TAL_SITE.side, maxMachines: 100, streams: [] };
 
 /** Ein Bauplatz: ein Werkort des Kerns auf seinem Stück Gelände. */
 export interface Area {
@@ -94,7 +96,19 @@ interface Grade {
   points: Map<number, Cm>;
 }
 
-export type Trouble = 'blocked' | 'starved' | 'missing' | 'empty' | 'full' | 'noheap';
+export type Trouble = 'blocked' | 'starved' | 'missing' | 'empty' | 'full' | 'noheap' | 'dry';
+
+export const INTAKE_KEEP = 'Hier entspringt die Quelle. Bau daneben.';
+/** So weit darf der Boden vom Wasserspiegel abweichen, damit dort noch ein Graben geht (er wird eben gegraben). */
+const DITCH_REACH: Cm = 120;
+
+export const isWheel = (b: BuildingNode): boolean => b.type.drive?.source === 'stream';
+
+/** Ein Graben, wie er gegraben würde: die neuen Felder und die Höhen der Geländepunkte danach. */
+export interface Ditch {
+  cells: number[];
+  points: Map<number, Cm>;
+}
 
 /** Flächen, die sich als Halde markieren lassen, in Geländeschritten zu 2 m je Seite. */
 export const HEAP_SIZES = [
@@ -247,6 +261,25 @@ export class Hill {
     this.groundVersion++;
   }
 
+  /** Das Feld der Quelle, falls dieser Platz eine hat (alte Stände mit Gebautem darauf haben keine). */
+  get intake(): number | null {
+    return this.site.spec.streams?.[0]?.cells[0] ?? null;
+  }
+
+  private coversIntake(at: number, width: number, height: number): boolean {
+    const { intake } = this;
+    if (intake === null) return false;
+    const { side } = this.area;
+    const [x, y] = [(intake % side) - (at % side), Math.floor(intake / side) - Math.floor(at / side)];
+    return x >= 0 && y >= 0 && x < width && y < height;
+  }
+
+  /** Die vier Geländepunkte um ein Baufeld. */
+  private quad(cell: number): number[] {
+    const [a, b] = [Math.floor((cell % this.area.side) / CELL_M), Math.floor(Math.floor(cell / this.area.side) / CELL_M)];
+    return [this.pointOf(a, b), this.pointOf(a + 1, b), this.pointOf(a, b + 1), this.pointOf(a + 1, b + 1)];
+  }
+
   /** Punkte unter Gebautem: Ihre Höhe ist fest, auch für den Steinbruch. */
   private keptPoints(): Uint8Array {
     const { site } = this;
@@ -266,7 +299,12 @@ export class Hill {
 
   /** Plant einen ebenen Platz über den Feldern samt Böschung ringsum. Zurück kommt der Grund, wenn er nicht geht. */
   private gradeFor(at: number, width: number, height: number, most = MAX_CUT, fixed?: ReadonlySet<number>): Grade | string {
-    const kept = this.keptPoints();
+    let kept = this.keptPoints();
+    // Die Quelle behält ihre Höhe, sonst liefe der Graben trocken. Nur der Graben selbst ebnet an ihr.
+    if (this.intake !== null) {
+      kept = kept.slice();
+      for (const p of this.quad(this.intake)) kept[p] = 1;
+    }
     const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
     const [a0, b0] = [Math.floor(x / CELL_M), Math.floor(y / CELL_M)];
     const [a1, b1] = [Math.ceil((x + width) / CELL_M), Math.ceil((y + height) / CELL_M)];
@@ -318,11 +356,18 @@ export class Hill {
   /** Wo das Haus stünde und auf welcher Höhe, sonst der Grund. */
   foresee(type: number, cell: number, ware = -1): { at: number; level: Cm } | string {
     // Ohne die Sperre der Halden prüfen, damit ihr eigener Grund genannt wird.
-    const { edit, grund } = aenderungFuer({ ...this.site, heights: null }, { art: 'haus', type, feld: cell, ware });
+    // Auch die Quelle sperrt der Kern; hier wird sie erst danach geprüft, mit eigenem Grund.
+    let { blocked } = this.site;
+    if (this.intake !== null) {
+      blocked = blocked.slice();
+      blocked[this.intake] = 0;
+    }
+    const { edit, grund } = aenderungFuer({ ...this.site, blocked, heights: null }, { art: 'haus', type, feld: cell, ware });
     if (!edit) return grund;
     const { at } = edit.addBuildings![0]!;
     const { width, height } = BUILDINGS[type]!;
     if (this.onHeap(at, width, height)) return HEAP_KEEP;
+    if (this.coversIntake(at, width, height)) return INTAKE_KEEP;
     if (type === BUILDING.tip && !this.heaps.some((h) => this.borders(at, width, height, h))) {
       return 'Eine Kippe gehört an den Rand einer Halde. Markiere zuerst mit „Halde“ eine Fläche.';
     }
@@ -356,6 +401,7 @@ export class Hill {
       const edit = beltEdit(this.site, zug.teile);
       const cells = [...(edit.lanes ?? []).map(([lane]) => lane >> 1), ...(edit.addBuildings ?? []).map((b) => b.at)];
       if (cells.some((cell) => this.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
+      if (cells.some((cell) => cell === this.intake)) return 'Hier entspringt die Quelle. Führ die Bahn außen herum.';
     }
     const reason = this.ort.baue(zug);
     this.rebuilt();
@@ -447,6 +493,152 @@ export class Hill {
     return plan.belt && !plan.reason ? this.build({ art: 'bahn', teile: plan.belt }) : plan.reason ?? GRUENDE.unknown;
   }
 
+  // ---------------------------------------------------------------- Wassergraben
+
+  /**
+   * Plant einen Graben von der Quelle oder einem nassen Graben bis zum Feld, auf dem kürzesten freien Weg. Er wird auf der Höhe
+   * des Wassers eben in den Hang gegraben, also fließt das Wasser nie bergauf. Unter einer einzelnen Bahn läuft er durch.
+   * Zurück kommt der Grund, wenn das nicht geht.
+   */
+  ditch(target: number): Ditch | string {
+    const { intake, site } = this;
+    const { side } = this.area;
+    if (intake === null) return this.area.pit ? 'Auf der Quelle steht etwas. Reiß es ab und lade neu.' : 'Hier unten gibt es keine Quelle. Gräben gehen nur oben am Hang.';
+    const heaps = this.heaps;
+    const height = (cell: number): Cm => site.heights?.[cell] ?? 0;
+    const taken = (cell: number): string | null => {
+      if (cell === intake) return 'Das ist die Quelle. Tippe auf die Stelle, bis zu der der Graben laufen soll.';
+      const b = site.buildings.get(site.owner[cell]!);
+      if (b?.type.kind === 'channel') return 'Hier ist schon ein Graben.';
+      if (b || site.lanes[cell * 2] || site.lanes[cell * 2 + 1]) return 'Hier steht schon etwas. Tippe auf eine freie Stelle.';
+      const [x, y] = [cell % side, Math.floor(cell / side)];
+      if (heaps.some((h) => x >= h.x && y >= h.y && x < h.x + h.width && y < h.y + h.height)) return HEAP_KEEP;
+      return this.quad(cell).some((p) => this.floor.has(p)) ? 'Hier wird Kalkstein gebrochen. Grab daneben.' : null;
+    };
+    const no = taken(target);
+    if (no) return no;
+    const sources = [intake, ...[...site.buildings.values()].filter((b) => b.type.kind === 'channel' && b.flow > 0).map((b) => b.at)];
+    const kept = this.keptPoints();
+    const [i0, j0] = [this.area.origin.i, this.area.origin.j];
+    /** So hoch läge ein Feld, wenn man seine freien Punkte auf den Wasserspiegel gräbt; wie der Kern gerechnet. */
+    const dugHeight = (cell: number, level: Cm): Cm => {
+      const [x, y] = [cell % side, Math.floor(cell / side)];
+      const [a, b] = [Math.floor(x / CELL_M), Math.floor(y / CELL_M)];
+      const field = { cm: (i: number, j: number) => {
+        const p = this.pointOf(i - i0, j - j0);
+        return kept[p] || this.floor.has(p) ? this.dig.cm(i, j) : level;
+      } };
+      return heightsFrom(field, i0 + a, j0 + b, CELL_M, CELL_M)?.[(y % CELL_M) * CELL_M + (x % CELL_M)] ?? 0;
+    };
+    // Auch die Quelle wird eben gegraben. Hält etwas Gebautes ihre Punkte fest, liegt sie danach etwas tiefer: Dort beginnt der Graben.
+    const springAt = (level: Cm): Cm => {
+      const points = this.ditchPoints([intake], level);
+      return heightsFrom({ cm: (i, j) => points.get(this.pointOf(i - i0, j - j0)) ?? this.dig.cm(i, j) }, i0, j0, side, side)?.[intake] ?? 0;
+    };
+    let spring = height(intake);
+    for (let n = 0; n < 8 && springAt(spring) !== spring; n++) spring = springAt(spring);
+    /** Je erreichtem Feld: woher das Wasser kommt, auf welcher Höhe der Graben läuft und wie hoch das Feld dann liegt. */
+    const from = new Map<number, { back: number; level: Cm; top: Cm }>(sources.map((cell) => {
+      const level = cell === intake ? spring : height(cell);
+      return [cell, { back: -1, level, top: level }];
+    }));
+    const todo = [...sources];
+    for (let n = 0; n < todo.length && !from.has(target); n++) {
+      const cell = todo[n]!;
+      const { level, top } = from.get(cell)!;
+      for (let dir = 0; dir < 4; dir++) {
+        let next = neighbour(cell, dir, site.width, site.height);
+        if (next >= 0 && !site.owner[next] && site.lanes[next * 2] && !site.lanes[next * 2 + 1] && height(next) <= top) next = neighbour(next, dir, site.width, site.height);
+        if (next < 0 || from.has(next) || Math.abs(height(next) - level) > DITCH_REACH || taken(next)) continue;
+        const dug = dugHeight(next, level);
+        // Nie bergauf: Sonst käme das Wasser dort nicht an.
+        if (dug > top) continue;
+        from.set(next, { back: cell, level, top: dug });
+        todo.push(next);
+      }
+    }
+    const end = from.get(target);
+    if (!end) {
+      const level = height(intake);
+      if (height(target) > level + DITCH_REACH) return 'Dort liegt der Boden höher als die Quelle: Wasser fließt nicht bergauf.';
+      if (height(target) < level - DITCH_REACH) return 'Dort liegt der Boden viel tiefer. Der Graben läuft eben am Hang: Such eine Stelle auf der Höhe der Quelle.';
+      return 'Dorthin führt kein freier Weg, der auf der Höhe des Wassers bleibt.';
+    }
+    const cells: number[] = [];
+    for (let cell = target; from.get(cell)!.back >= 0; cell = from.get(cell)!.back) cells.unshift(cell);
+    const points = this.ditchPoints([intake, ...cells], end.level);
+    const after = heightsFrom({ cm: (i, j) => points.get(this.pointOf(i - i0, j - j0)) ?? this.dig.cm(i, j) }, i0, j0, side, side);
+    const top = after?.[intake] ?? 0;
+    // Liegt die Quelle danach tiefer als ein Graben, der schon Wasser hat, liefe er trocken.
+    if ((after?.[cells[0]!] ?? 0) > top && sources.includes(intake) && from.get(cells[0]!)!.back === intake || sources.some((cell) => cell !== intake && height(cell) > top)) {
+      return 'Hier käme das Wasser nicht hin: Daneben liegt etwas höher am Hang.';
+    }
+    return { cells, points };
+  }
+
+  /** Die Punkte unter dem Graben kommen auf den Wasserspiegel, ringsum entsteht eine Böschung. Festes bleibt. */
+  private ditchPoints(cells: readonly number[], level: Cm): Map<number, Cm> {
+    const kept = this.keptPoints();
+    const away = new Map<number, number>();
+    for (const cell of cells) for (const p of this.quad(cell)) away.set(p, 0);
+    let ring = [...away.keys()];
+    for (let d = 1; d <= RAMP_POINTS; d++) {
+      const next: number[] = [];
+      for (const p of ring) for (let db = -1; db <= 1; db++) for (let da = -1; da <= 1; da++) {
+        const [a, b] = [(p % this.wide) + da, Math.floor(p / this.wide) + db];
+        if (a < 0 || b < 0 || a >= this.wide || b >= this.wide || away.has(this.pointOf(a, b))) continue;
+        away.set(this.pointOf(a, b), d);
+        next.push(this.pointOf(a, b));
+      }
+      ring = next;
+    }
+    const points = new Map<number, Cm>();
+    for (const [p, d] of away) {
+      if (kept[p] || this.floor.has(p)) continue;
+      const cm = this.cm(p % this.wide, Math.floor(p / this.wide));
+      const next = Math.min(level + d * RAMP, Math.max(level - d * RAMP, cm));
+      if (next !== cm) points.set(p, next);
+    }
+    return points;
+  }
+
+  /** Gräbt den Graben bis zum Feld. „Zurück“ nimmt ihn weg, der Boden bleibt, wie er gegraben ist. */
+  digDitch(target: number): string | null {
+    const plan = this.ditch(target);
+    if (typeof plan === 'string') return plan;
+    this.grade({ level: 0, points: plan.points });
+    this.kept = null;
+    return this.build({ art: 'wellen', felder: plan.cells, type: BUILDING.channel });
+  }
+
+  /** Warum ein Wasserrad an dieser Stelle kein Wasser hat; `null`, wenn ein nasser Graben passend daneben liegt. */
+  dryReason(at: number, type: number): string | null {
+    const { site } = this;
+    const { width, height } = BUILDINGS[type]!;
+    const level = site.heights?.[at] ?? 0;
+    let [found, near] = [false, false];
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) for (let dir = 0; dir < 4; dir++) {
+      const cell = at + y * site.width + x;
+      let next = neighbour(cell, dir, site.width, site.height);
+      if (next >= 0 && !site.owner[next] && site.lanes[next * 2]) next = neighbour(next, dir, site.width, site.height);
+      if (next < 0) continue;
+      const water = next === this.intake ? 1 : site.buildings.get(site.owner[next]!)?.type.kind === 'channel' ? site.buildings.get(site.owner[next]!)!.flow : -1;
+      if (water < 0) continue;
+      found = true;
+      if (!canClimb(site.heights?.[next] ?? 0, level)) continue;
+      near = true;
+      if (water > 0) return null;
+    }
+    if (!found) return 'Kein Graben am Rad: Grab mit „Graben“ von der Quelle bis direkt neben das Rad.';
+    if (!near) return `Der Graben am Rad liegt zu hoch oder zu tief (höchstens ${MAX_RISE} cm Unterschied).`;
+    return 'Der Graben am Rad ist trocken: Er hängt nicht mehr an der Quelle.';
+  }
+
+  /** Wasserräder, die stillstehen. */
+  get dryWheels(): number {
+    return [...this.site.buildings.values()].filter((b) => isWheel(b) && b.flow === 0).length;
+  }
+
   // ---------------------------------------------------------------- Halden
 
   get heaps(): Heap[] {
@@ -512,6 +704,7 @@ export class Hill {
     if (this.onHeap(at, size, size)) return 'Hier liegt schon eine Halde.';
     const [x, y] = [at % side, Math.floor(at / side)];
     const limestone = this.site.deposits.get(PIT_ID)?.area;
+    if (this.coversIntake(at, size, size)) return INTAKE_KEEP;
     for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) {
       const cell = at + dy * side + dx;
       if (this.site.owner[cell] || this.site.lanes[cell * 2] || this.site.lanes[cell * 2 + 1]) return 'Hier steht schon etwas. Such für die Halde eine freie Fläche.';
@@ -665,6 +858,7 @@ export class Hill {
 
   /** Woran ein Haus gerade hängt; `null`, wenn es arbeitet oder nur kurz wartet. */
   trouble(b: BuildingNode): Trouble | null {
+    if (isWheel(b) && b.flow === 0) return 'dry';
     const tip = tipTrouble(this.site, b);
     if (tip) return tip === 'full' ? 'full' : 'noheap';
     if (b.type.kind !== 'machine') return null;
@@ -679,6 +873,14 @@ export class Hill {
   explain(cell: number): string | null {
     const b = this.site.buildings.get(this.site.owner[cell]!);
     if (b?.type.kind === 'store') return `${b.type.name}: ${contentText(b)}.`;
+    if (cell === this.intake) return `Quelle auf ${metres(this.site.heights?.[cell] ?? 0)}: Von hier holt ein Graben sein Wasser.`;
+    if (b?.type.kind === 'channel') {
+      return `Graben auf ${metres(levelOf(this.site, b.at, b.type))}: ${b.flow > 0 ? 'Das Wasser fließt.' : 'trocken, er hängt nicht an der Quelle.'}`;
+    }
+    if (b && isWheel(b)) {
+      return `Wasserrad: ${b.flow > 0 ? `dreht sich und gibt ${b.points} Kraftpunkte. Werkstätten direkt daneben oder über Wellen laufen schneller.` : this.dryReason(b.at, b.type.id)}`;
+    }
+    if (b?.type.kind === 'shaft') return 'Welle: bringt die Kraft vom Wasserrad zu den Werkstätten.';
     if (b) {
       const what = `${b.type.name} auf ${metres(levelOf(this.site, b.at, b.type))}: `;
       switch (this.trouble(b)) {
@@ -692,7 +894,7 @@ export class Hill {
         case 'empty': return `${what}Der Kalkstein ist hier zu Ende.`;
         default: return `${what}${b.type.id === BUILDING.quarry
           ? `bricht Kalkstein${givesSoil(b) ? ' mit Abraum (jedes vierte Mal dazu 1 Erde)' : ''}, noch ${this.stock} im Berg`
-          : wasEsTut(b.type.id)}.`;
+          : wasEsTut(b.type.id)}.${driven(b)}`;
       }
     }
     const heap = this.heapAt(cell);
@@ -708,6 +910,10 @@ export function contentText(store: BuildingNode): string {
   const sum = store.input.reduce((a, b) => a + b, 0);
   return parts.length === 0 ? `noch leer (Platz für ${store.type.capacity})` : `${parts.join(', ')} (${sum} von ${store.type.capacity})`;
 }
+
+/** Satz zur Wasserkraft einer Werkstatt, sonst leer. */
+const driven = (b: BuildingNode): string => (b.powered && b.net && b.net.supply > 0 && loadOf(b) > 0
+  ? ` Läuft mit Wasserkraft, ${b.net.supply >= b.net.demand ? 'doppelt so schnell' : 'etwas schneller'}.` : '');
 
 const metres = (cm: Cm): string => `${(cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m Höhe`;
 

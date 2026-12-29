@@ -66,8 +66,8 @@ export type Zug =
   | { art: 'entfalten'; feld: number }
   /** `ware` -1 = keine Wahl. */
   | { art: 'haus'; type: number; feld: number; ware: number; /** Anderes Rezept als die Vorgabe. */ recipe?: number }
-  /** Ein Zug Wellen; belegte Felder werden übersprungen. */
-  | { art: 'wellen'; felder: number[] }
+  /** Ein Zug Wellen oder (im Gelände) Wassergraben; belegte Felder werden übersprungen. */
+  | { art: 'wellen'; felder: number[]; type?: number }
   | { art: 'abreissen'; felder: number[] }
   /** Bahnfeld eine Vierteldrehung weiter; auf einer Kreuzung kehrt die Brücke um. */
   | { art: 'drehen'; feld: number }
@@ -153,7 +153,7 @@ export function aenderungFuer(plot: Plot, zug: Zug): { edit: Edit; grund: null }
       const felder = [...new Set(zug.felder)].filter((f) => !plot.owner[f] && !plot.lanes[f * 2] && !plot.lanes[f * 2 + 1] && !amBock(plot.spec, f));
       if (felder.length === 0) return nein('Hier ist kein Platz für eine Welle.');
       if ((plot.spec as BauSpec).gesperrt?.includes(BUILDING.shaft)) return nein(gesperrtGrund(BUILDING.shaft));
-      return pruefe(plot, { addBuildings: felder.map((at, i) => ({ id: plot.nextBuilding + i, type: BUILDING.shaft, at, recipe: -1, filter: -1 })) });
+      return pruefe(plot, { addBuildings: felder.map((at, i) => ({ id: plot.nextBuilding + i, type: zug.type ?? BUILDING.shaft, at, recipe: -1, filter: -1 })) });
     }
     case 'abreissen': {
       const lanes = zug.felder.flatMap((f) => [f * 2, f * 2 + 1]).filter((lane) => plot.lanes[lane]).map((lane): [number, number] => [lane, 0]);

@@ -12,12 +12,12 @@ const ROOT_M = 0.8;
 /** Halbmesser der Figur mit etwas Luft. */
 const BODY_M = 0.5;
 
-const heightOfType = (type: number): number => (type === BUILDING.quarry || type === BUILDING.warehouse ? 2.4 : type === BUILDING['stack-yard'] ? 0.8 : 1.5);
+const heightOfType = (type: number): number => (type === BUILDING.quarry || type === BUILDING.warehouse ? 2.4 : type === BUILDING['stack-yard'] || type === BUILDING.shaft ? 0.8 : 1.5);
 
 type Cuboid = ReturnType<LiveSolids['at']>[number] & { kind: 'cuboid' };
 
 function cuboidsOf(works: Works): Cuboid[] {
-  return works.hills.flatMap((hill, area) => [...hill.site.buildings.values()].map((b): Cuboid => {
+  return works.hills.flatMap((hill, area) => [...hill.site.buildings.values()].filter((b) => b.type.id !== BUILDING.channel).map((b): Cuboid => {
     const { corner, side } = hill.area;
     const [w, d] = [b.type.width / 2, b.type.height / 2];
     const floor = levelOf(hill.site, b.at, b.type) / 100;
