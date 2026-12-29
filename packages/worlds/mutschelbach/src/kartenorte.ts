@@ -1,16 +1,16 @@
 /*
- * Zwei Karten aus Figurenzauber stehen auch begehbar in der Open World: die Altstadt am Tübinger Sattel (Neckarseite,
+ * Drei Karten aus Figurenzauber stehen auch begehbar in der Open World: die Schule bei Betzingen, die Altstadt am Tübinger Sattel (Neckarseite,
  * unterhalb des Schlossbergs) und die Burg Lichtenstein oben am Albtrauf. Hier stehen Lage, Boden, Treppen und feste
  * Körper; gezeichnet werden sie von `ui/Kartenorte.tsx` mit denselben Kartenbildern wie im Spiel. Gerechnet wird in den
  * Maßen der Karte (`map.ts` in `world-figurenzauber`), verschoben um `lage`. Tore stehen offen, Fallgatter und
- * Geheimwege gibt es nur in einer Runde. Das Gelände bleibt unverändert, darunter steht gemauerter Grund.
+ * Geheimwege gibt es nur in einer Runde. Das Gelände bleibt unverändert, darunter steht gemauerter Grund; den Keller der Schule gibt es deshalb nur in der Runde.
  */
-import { ladderNormal, mapById, type FzBox, type FzMap, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
+import { KELLERLUKEN, ladderNormal, mapById, type FzBox, type FzMap, type Vec3 } from '@brett-und-blatt/world-figurenzauber';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import type { WorldSensorSpec, WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 
 export interface KartenOrt {
-  id: 'altstadt' | 'burg';
+  id: 'altstadt' | 'burg' | 'schule';
   name: string;
   /** Nullpunkt der Karte in der Welt: Mitte (x, z) und Höhe des Kartenbodens (y). */
   lage: Vec3;
@@ -49,6 +49,12 @@ const OSTTOR = [6.4, 9.6] as const;
 const altstadt = mapById('altstadt');
 const burg = mapById('burg-lichtenstein');
 
+const schule = mapById('schule');
+
+/** Alles über der Erde: der Keller läge im Gelände, seine Luken werden zugedeckt. */
+const ueberErde = (b: FzBox): boolean => b.y >= -0.5;
+const deckel = KELLERLUKEN.map((r) => box('diele', r, -0.4, 0));
+
 const ORTE_MIT_KARTE: readonly KartenOrt[] = [
   {
     id: 'altstadt',
@@ -70,6 +76,15 @@ const ORTE_MIT_KARTE: readonly KartenOrt[] = [
     map: { ...burg, solids: burg.solids.filter((b) => !(b.look === 'holz' && b.z > 24)), winches: [], secrets: [], doors: [] },
     zutaten: treppe('fels', -22, -1, [27, 31], 5.1, -5),
     eingang: { x: 272, z: 1052, drehung: 270 },
+  },
+  {
+    id: 'schule',
+    name: 'Schule',
+    // Auf der freien Wiese westlich von Betzingen (`BAUFLAECHEN`), knapp über dem ebenen Gelände.
+    lage: [-536, 0.02, -6],
+    map: { ...schule, solids: [...schule.solids.filter(ueberErde), ...deckel], ladders: (schule.ladders ?? []).filter(ueberErde), winches: [], secrets: [], doors: [], lifts: [], power: undefined },
+    zutaten: [],
+    eingang: { x: -536, z: 27, drehung: 0 },
   },
 ];
 
