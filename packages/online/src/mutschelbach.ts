@@ -56,6 +56,9 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [152, 0.6, 124.6],
   [170, 0.8, 137.6],
   [130, 0.4, 143.6],
+  // Gestüt oberhalb von Eningen: „Zum Gestüt“ und Ankunft zur Reitstunde.
+  [600, 0, 184],
+  [602, 0, 190],
   // Land rund um die Stadt (#2366, `reiseziele.ts` der Welt): Echaz-Auen, Buchenwald, Sonnensteine, Streuobstwiese und
   // Achalm mit Ausweichplätzen, dann Albpass und Savanne (und unten Bambusberge, Regenwald und Wüste). Die Tore der Nebenwelten stehen oben.
   [-10, 6.6, 236],
