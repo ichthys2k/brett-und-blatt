@@ -208,7 +208,8 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
   }
 
   private start(you: string, base: LivePoint): void {
-    const site = this.options.build(this.stored!.worksite, you, base, (c) => replica.act(c));
+    // Die Oberfläche zeigt nach dem Neuladen noch ein Bild lang die alte Rechnung; was dort noch kommt, gilt schon für die neue.
+    const site = this.options.build(this.stored!.worksite, you, base, (c) => (this.run?.replica ?? replica).act(c));
     const replica = new LiveReplica<C>(site, this.dev, base, {
       send: (n, c) => this.send({ t: 'act', n, c }),
       save: (point, mine) => {

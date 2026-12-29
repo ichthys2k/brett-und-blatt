@@ -149,16 +149,19 @@ describe.runIf(server)('Gemeinsam bauen am lokalen Spieleserver', () => {
     phones[2]!.site!.build({ k: 'house', area: 0, type: BUILDING['stack-yard'], at: at(46, 46), ware: -1 });
     phones[0]!.input = dig(0);
     await until(() => heard.length === 2, 'Stapelplatz');
-    // Die Dritte rechnet einmal falsch: Bei der Sicherung fällt es auf, und wer nicht zum gespeicherten Stand passt, lädt neu.
+    // Ein Gerät rechnet einmal falsch: Bei der Sicherung fällt es auf, und wer nicht zum gespeicherten Stand passt, lädt neu.
+    // Sichern lässt der Server das Gerät mit der kleinsten Kennung; falsch rechnet das mit der größten, sonst gälte sein Stand.
+    const dev = (p: Phone) => (p.live as unknown as { dev: string }).dev;
+    const wrong = phones.reduce((a, b) => (dev(a) > dev(b) ? a : b));
     const [x, z] = [Math.round(spots.x * 100), Math.round(spots.z * 100)];
-    phones[2]!.site!.work.apply('0000dead', { k: 'dig', aim: [x, z + 200], feet: [x, z] });
-    expect(phones[2]!.text()).toContain('person:0000dead');
+    wrong.site!.work.apply('0000dead', { k: 'dig', aim: [x, z + 200], feet: [x, z] });
+    expect(wrong.text()).toContain('person:0000dead');
     await pause(75_000);
     phones[0]!.input = null;
     expect(heard).toEqual([true, true]);
     expect(errors.length).toBeGreaterThan(0);
     await expectSame(phones);
-    expect(phones[2]!.text()).not.toContain('person:0000dead');
+    for (const p of phones) expect(p.text().includes('person:0000dead')).toBe(false);
     const answer = (await groupRequest(id, { key: keys[0], action: 'siteLoad', site: 'gemeinsam' }))!;
     expect(Object.keys(answer.value.entries as object).some((key) => key.startsWith('fabrik:'))).toBe(true);
   }, 240_000);
