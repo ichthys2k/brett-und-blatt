@@ -201,6 +201,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:stickerbuch',
   // Fakten der Geschichten (#2452, reist zusätzlich als Pass-Block `geschichten`).
   'brett-und-blatt:geschichten',
+  // Eigenes Pferd in Mutschelbach (reist zusätzlich als Pass-Block `pferd`).
+  'brett-und-blatt:pferd',
   // Inventar der Welten (HUD H0, #1803; reist zusätzlich als Pass-Block `inventar`).
   'brett-und-blatt:inventar',
   // Geheimnis der Welt-Plätze auf dem Server (#1850): reist mit dem Pass, sonst fände ein anderes Gerät seine Welten nicht.

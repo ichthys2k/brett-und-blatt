@@ -12,6 +12,7 @@ export * from './story';
 export * from './chapters/auen';
 export * from './chapters/fest';
 export * from './chapters/auftraege';
+export * from './chapters/staffel';
 export * from './chapters/glocke';
 export * from './chapters/muehle';
 export * from './chapters/markt';

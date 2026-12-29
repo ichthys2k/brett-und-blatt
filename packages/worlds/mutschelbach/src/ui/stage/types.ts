@@ -1,3 +1,4 @@
+import type { PferdSpeicher } from '../../pferd/akte';
 import type { FigureSpec } from '@brett-und-blatt/engine';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
@@ -193,6 +194,8 @@ export interface MutschelbachWorldViewProps {
     elsewhere?: (gameId: string, ortId: string) => { label: string; run: () => void } | null;
   };
   /** Auskunft und Knöpfe zu Rathaus, Turniertafel, Schwarzem Brett, Spiegel, Laden und Mats. `vr`: in der VR-Brille gelesen. */
+  /** Das eigene Pferd (nur mit `?pferd=1`): Bindung und Aussehen, gespeichert von der App. */
+  pferdSpeicher?: PferdSpeicher;
   placeInfo?: (placeId: string, vr?: boolean) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
   onPlaceAction?: (placeId: string, actionId: string) => void;
   /** Die eigenen Beete in der Feldflur vor dem Südtor (der Stand des Hofs); ohne sie gibt es dort nur die Pflöcke. */

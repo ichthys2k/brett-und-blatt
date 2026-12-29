@@ -15,7 +15,7 @@ export const RESCUE_SALTS = {
 export const BLOCK_NAMES = [
   'album', 'arbeitsblaetter', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
-  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien', 'welten', 'welten-geteilt',
+  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pferd', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien', 'welten', 'welten-geteilt',
 ];
 
 /** Blöcke, deren Stand in Teilblöcke `<Name>-teil-<Nummer>` wachsen darf (`packages/ui/src/sync/parts.ts`). */

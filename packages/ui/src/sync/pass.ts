@@ -69,7 +69,7 @@ export const passPartName = (name: string, index: number): string => `${name}-te
 export const ALL_PASS_BLOCK_NAMES: readonly string[] = [
   'album', 'arbeitsblaetter', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
-  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien',
+  'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pferd', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien',
   'welten', 'welten-geteilt',
 ];
 

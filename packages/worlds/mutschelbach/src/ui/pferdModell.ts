@@ -3,6 +3,7 @@
  * Ursprung, Blick nach +z, +x ist die linke Seite.
  */
 import { Bone, BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, ConeGeometry, CylinderGeometry, MeshStandardMaterial, Skeleton, SkinnedMesh, SphereGeometry, Vector3 } from 'three';
+import { FELLE, SAETTEL } from '../pferd/akte';
 import { netz, type Teil } from './netz';
 
 type V = [number, number, number];
@@ -31,13 +32,17 @@ export const GELENK_ORT = (g: PferdGelenk): V => GELENKE[g][1] as V;
 export const PFERD_SITZ: V = [0, 1.18, -0.02];
 export const PFERD_TIERSITZ: V = [0, 1.58, -0.55];
 
-const FELL = '#8d5a34';
-const FELL_DUNKEL = '#6b4127';
-const MAEHNE = '#2f2019';
 const HUF = '#27201b';
 const BLESSE = '#f3e9da';
 const LEDER = '#4a2a1a';
-const DECKE = '#8f2f3a';
+
+export interface PferdFarben {
+  fell: string;
+  dunkel: string;
+  maehne: string;
+  decke: string;
+}
+const ERSTE: PferdFarben = { ...FELLE[0], decke: SAETTEL[0].farbe };
 
 /** Ein Rundstab von `a` nach `b`. */
 function stab(a: V, b: V, ra: number, rb: number, farbe: string): Teil {
@@ -52,7 +57,8 @@ function stab(a: V, b: V, ra: number, rb: number, farbe: string): Teil {
 }
 const kugel = (p: V, r: number, farbe: string, s: V = [1, 1, 1]): Teil => [new SphereGeometry(r, 12, 9), farbe, p, undefined, s];
 
-function teile(): Record<Exclude<PferdGelenk, 'wurzel'>, Teil[]> {
+function teile(farben: PferdFarben): Record<Exclude<PferdGelenk, 'wurzel'>, Teil[]> {
+  const { fell: FELL, dunkel: FELL_DUNKEL, maehne: MAEHNE, decke: DECKE } = farben;
   const bein = (x: number, vorn: boolean): { oben: Teil[]; unten: Teil[] } => {
     const huefte: V = vorn ? [x, 1.2, 0.52] : [x, 1.22, -0.58];
     const knie: V = vorn ? [x, 0.64, 0.54] : [x, 0.66, -0.66];
@@ -114,8 +120,8 @@ function teile(): Record<Exclude<PferdGelenk, 'wurzel'>, Teil[]> {
 }
 
 /** Alle Teile in einem Netz; jeder Punkt hängt ganz an seinem Gelenk. */
-export function pferdGeometrie(): BufferGeometry {
-  const alle = teile();
+export function pferdGeometrie(farben: PferdFarben = ERSTE): BufferGeometry {
+  const alle = teile(farben);
   const stuecke = PFERD_GELENKE.filter((g): g is Exclude<PferdGelenk, 'wurzel'> => g !== 'wurzel').map((g) => ({ index: PFERD_GELENKE.indexOf(g), netz: netz(alle[g]) }));
   const punkte = stuecke.reduce((s, t) => s + t.netz.getAttribute('position').count, 0);
   const [pos, nor, col] = [new Float32Array(punkte * 3), new Float32Array(punkte * 3), new Float32Array(punkte * 3)];

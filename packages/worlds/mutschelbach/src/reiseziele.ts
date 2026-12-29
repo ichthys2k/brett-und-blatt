@@ -1,5 +1,7 @@
 import { SHARED_MINES } from './abbauberge';
-import { AMMER_ORTE, ROSECK } from './geo/ammerauen';
+import { AMMER_DOERFER, AMMER_ORTE, ROSECK } from './geo/ammerauen';
+
+const AMMER_NAMEN: Record<string, string> = Object.fromEntries(Object.entries({ ...AMMER_ORTE, ...AMMER_DOERFER, roseck: ROSECK }).map(([id, o]) => [id, o.name]));
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { BERGORTE, LANDSCHAFTSORTE, type LandschaftsOrt } from './geo/reiseziele';
 import { TILE_M } from '@brett-und-blatt/gelaende';
@@ -48,6 +50,10 @@ const FARBEN: Record<string, string> = {
   pfaeffingen: '#3f9a72',
   entringen: '#8fae3f',
   roseck: '#b0503a',
+  poltringen: '#4d8fb8',
+  reusten: '#c99433',
+  altingen: '#7fb048',
+  breitenholz: '#8a5c38',
   wueste: '#e09a55',
 };
 
@@ -55,7 +61,7 @@ const landschaft = (id: keyof typeof LANDSCHAFTSORTE, blatt: ZielBlatt): Landzie
   // Angaben eines fernen Landes sind lokal (`lage.ts`).
   const { blick, plaetze, land }: LandschaftsOrt = LANDSCHAFTSORTE[id];
   const welt = (p: readonly [number, number]) => (land ? toWelt(LAGEN[land], p[0], p[1]) : p);
-  return { id, name: id === 'roseck' ? ROSECK.name : id === 'pfaeffingen' || id === 'entringen' ? AMMER_ORTE[id].name : LANDSCHAFTEN.find((l) => l.id === id)!.name, farbe: FARBEN[id]!, blatt, plaetze: plaetze.map(welt), blick: welt(blick) };
+  return { id, name: AMMER_NAMEN[id] ?? LANDSCHAFTEN.find((l) => l.id === id)!.name, farbe: FARBEN[id]!, blatt, plaetze: plaetze.map(welt), blick: welt(blick) };
 };
 
 /** Die Kleinstädte und Dörfer: auf dem Platz, mit Blick zum Portal. */
@@ -95,7 +101,7 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   landschaft('achalm', 'umland'),
   ...BERGZIELE,
   // In der Altstadt unter dem Schlossberg.
-  ...(NEUE_LANDSCHAFT ? [landschaft('tuebingen', 'umland'), landschaft('pfaeffingen', 'umland'), landschaft('entringen', 'umland'), landschaft('roseck', 'umland')] : []),
+  ...(NEUE_LANDSCHAFT ? [landschaft('tuebingen', 'umland'), landschaft('pfaeffingen', 'umland'), landschaft('entringen', 'umland'), landschaft('roseck', 'umland'), landschaft('poltringen', 'umland'), landschaft('reusten', 'umland'), landschaft('altingen', 'umland'), landschaft('breitenholz', 'umland')] : []),
   // Ferne: ein Platz je Land.
   landschaft('albpass', 'fern'),
   landschaft('savanne', 'fern'),

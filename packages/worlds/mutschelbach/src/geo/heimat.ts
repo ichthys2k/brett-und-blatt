@@ -244,6 +244,8 @@ export const FURTEN: readonly { x: number; z: number; laengs: readonly [number, 
       { x: -1145, z: 540, laengs: [0.179, 0.984] },
       // Ammer am Weg nach Pfäffingen.
       { x: -1513, z: -1513, laengs: [0.918, 0.396] },
+      // Kochhart zwischen Poltringen und Reusten.
+      { x: -1792, z: -1763, laengs: [0.982, -0.189] },
     ]
   : [];
 

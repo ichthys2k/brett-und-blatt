@@ -33,7 +33,7 @@ beforeAll(async () => {
 
 describe('Neue Landschaft', () => {
   it('hat eine eigene Höhenfassung', () => {
-    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 9]);
+    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 10]);
   });
 
   it('legt im Süden und Osten eine breite Hochfläche an', () => {

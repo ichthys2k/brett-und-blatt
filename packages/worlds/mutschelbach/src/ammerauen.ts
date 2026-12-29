@@ -4,7 +4,7 @@
  * `ammerauenNetz.ts`, ohne fremde Modelle. Rein, ohne three und DOM.
  */
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
-import { AMMER_ORTE, AMMER_WEG, ERDHAEUSER, ROSECK, inAmmerauen, type Erdhaus } from './geo/ammerauen';
+import { AMMER_DOERFER, AMMER_ORTE, AMMER_WEG, DORF_WEGE, ERDHAEUSER, GIPSBRUCH, KIRCHBERG, MUENECK, ROSECK, inAmmerauen, type Erdhaus } from './geo/ammerauen';
 import { linienAbstand } from './linie';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { regenwaldTiefe } from './geo/tuebingen';
@@ -12,7 +12,7 @@ import { hash2 } from './rng';
 import type { Schild } from './schilder';
 import type { Blocker } from './spec';
 
-export { AMMER_ORTE, ERDHAEUSER, ROSECK, type Erdhaus } from './geo/ammerauen';
+export { AMMER_DOERFER, AMMER_ORTE, ERDHAEUSER, GIPSBRUCH, KIRCHBERG, MUENECK, ROSECK, type Erdhaus } from './geo/ammerauen';
 
 /** Die Stube: das Erdhaus, in das man hineingehen kann. */
 export const STUBE = ERDHAEUSER.find((h) => h.offen)!;
@@ -63,6 +63,44 @@ export const HOEFE: readonly Hof[] = [
 export const AMMER_KIRCHE = { x: -1548, z: -1640, y: 3, schiff: { w: 15, d: 8.5, wand: 6, dach: 4 }, turm: { x: -1558, z: -1640, w: 5, wand: 14, spitze: 8 } } as const;
 export const TURMDACH_FARBE = '#3f9a72';
 
+/** Die Stephanuskirche von Poltringen: dunkles Schieferdach (grün ist nur Pfäffingen). */
+export const STEPHANUS = { x: -1775, z: -1655, y: 2, schiff: { w: 13, d: 8, wand: 5.5, dach: 3.5 }, turm: { x: -1784, z: -1655, w: 4.5, wand: 13, spitze: 6 } } as const;
+/** Wasserschloss Poltringen: Insel (halbe Seite `insel`) im Teich (halbe Seite `teich`), Holzsteg im Süden. */
+export const WASSERSCHLOSS = { x: -1777, z: -1706, y: 2, insel: 6.5, teich: 11, steg: 1.2 } as const;
+/** Die Mühle an der Ammer: Haus und Achse des Wasserrads; `quer` zeigt vom Fluss weg. */
+export const MUEHLE_POLTRINGEN = { haus: { x: -1735.5, z: -1707, y: 2, w: 6, d: 6 }, rad: { x: -1731, y: 1.3, z: -1709.5, r: 2.6 }, quer: [-0.866, 0.5] } as const;
+/** Kellertüren in der gelben Wand am Kirchberg (x). */
+export const KELLER = [-1882, -1866, -1851] as const;
+/** Die Sammelstube in Breitenholz: vorn (Süden) offen. */
+export const SAMMELSTUBE = { x: -1566, z: -1900, y: 3, w: 8, d: 6, wand: 3 } as const;
+/** Werkschuppen der Holzwerker: Mitte und Maße. */
+export const SCHUPPEN = [
+  { x: -1608, z: -1901, w: 8, d: 5 },
+  { x: -1578, z: -1930, w: 7, d: 5 },
+] as const;
+/** Holzstapel `[x, z]`, je 4 m lang in x. */
+export const HOLZSTAPEL = [[-1620, -1902], [-1609, -1891], [-1579, -1937]] as const;
+/** Mauerreste der Ruinen: `[x, z, breit, tief, hoch]` relativ zum Boden. */
+export const RUINEN: readonly (readonly [number, number, number, number, number])[] = [
+  // Kräheneck auf dem Kirchberg.
+  [-1870, -1896, 9, 1.2, 3.4],
+  [-1874.5, -1891, 1.2, 9, 2.2],
+  [-1858, -1897, 4, 4, 6.5],
+  [-1862, -1887, 5, 1.1, 1.4],
+  // Müneck über Breitenholz.
+  [-1515, -1916, 10, 1.2, 4],
+  [-1509, -1911, 1.2, 8, 3],
+  [-1521, -1908, 1.2, 5, 1.8],
+  [-1509, -1917, 4, 4, 7],
+];
+/** Gemüsebeete in Altingen: `[x0, z0, x1, z1]`. */
+export const BEETE: readonly (readonly [number, number, number, number])[] = [
+  [-1826, -2000, -1800, -1978],
+  [-1787, -1997, -1776, -1978],
+];
+/** Bienenstöcke in Altingen. */
+export const BIENEN: readonly (readonly [number, number])[] = [[-1772, -1990], [-1770, -1990], [-1768, -1990], [-1766, -1990], [-1764, -1990]];
+
 /** Der kleine Haltepunkt der Ammertalbahn: Holzbahnsteig nördlich des Gleises. */
 export const BAHNSTEIG = { x0: -1542, x1: -1520, z0: -1582.5, z1: -1578, y: 3 } as const;
 /** Gleis: West und Ost. */
@@ -100,7 +138,7 @@ function buchensaum(): Baum[] {
       if (regenwaldTiefe(x, z) <= 0) continue;
       const bx = x - 4 - hash2(8851, x, z) * 3;
       // Nicht an Wegen, nicht am Schloss.
-      if (inAmmerauen(bx, z) && linienAbstand(bx, z, AMMER_WEG) > 6 && Math.hypot(bx - SCHLOSS.x, z - SCHLOSS.z) > 26 && Math.hypot(bx - ROSECK.x, z - ROSECK.z) > 44) out.push({ x: bx, z, art: 'buche', g: 0.8 + hash2(8852, x, z) * 0.4 });
+      if (inAmmerauen(bx, z) && linienAbstand(bx, z, AMMER_WEG) > 6 && Math.hypot(bx - SCHLOSS.x, z - SCHLOSS.z) > 26 && Math.hypot(bx - ROSECK.x, z - ROSECK.z) > 44 && Math.hypot(bx - MUENECK.x, z - MUENECK.z) > 30 && DORF_WEGE.every((w) => linienAbstand(bx, z, w) > 4)) out.push({ x: bx, z, art: 'buche', g: 0.8 + hash2(8852, x, z) * 0.4 });
       break;
     }
   }
@@ -111,6 +149,10 @@ export const BAEUME: readonly Baum[] = !NEUE_LANDSCHAFT ? [] : [
   ...obstwiese(-1674, -1760, -1648, -1716, 8853),
   ...obstwiese(-1520, -1662, -1500, -1630, 8854),
   ...obstwiese(-1650, -1622, -1632, -1590, 8855),
+  ...obstwiese(-1762, -2036, -1744, -1996, 8856),
+  ...obstwiese(-1800, -1975, -1765, -1962, 8857),
+  ...obstwiese(-1920, -1822, -1902, -1800, 8858),
+  ...obstwiese(-1738, -1640, -1720, -1618, 8859),
   ...buchensaum(),
 ];
 
@@ -123,6 +165,8 @@ export const HECKEN: readonly (readonly [number, number, number, number])[] = [
   [-1538, -1546, -1508, -1534],
   [-1556, -1568, -1598, -1562],
   [-1682, -1760, -1682, -1712],
+  [-1800, -1626, -1764, -1624],
+  [-1842, -1968, -1826, -1968],
 ];
 
 /** Zaunstücke der Vorgärten (x0, z0, x1, z1); das Törchen in der Mitte bleibt offen. */
@@ -182,6 +226,30 @@ export function ammerBlocker(): Blocker[] {
   for (const t of [haus, fluegel]) block(rx + t.x0, rz + t.z0, rx + t.x1, rz + t.z1, ry, t.wand + t.dach);
   block(rx + bergfried.x - bergfried.w / 2, rz + bergfried.z - bergfried.w / 2, rx + bergfried.x + bergfried.w / 2, rz + bergfried.z + bergfried.w / 2, ry, bergfried.wand + bergfried.spitze);
   for (const [x, z] of roseckMauer()) block(x - 1.1, z - 1.1, x + 1.1, z + 1.1, ry, 2.4);
+  const k = STEPHANUS;
+  block(k.x - k.schiff.w / 2, k.z - k.schiff.d / 2, k.x + k.schiff.w / 2, k.z + k.schiff.d / 2, k.y, k.schiff.wand + k.schiff.dach);
+  block(k.turm.x - k.turm.w / 2, k.turm.z - k.turm.w / 2, k.turm.x + k.turm.w / 2, k.turm.z + k.turm.w / 2, k.y, k.turm.wand + k.turm.spitze);
+  // Teich rundum (nur der Steg bleibt frei) und das Schloss auf der Insel.
+  const w = WASSERSCHLOSS;
+  block(w.x - w.teich, w.z - w.teich, w.x + w.teich, w.z - w.insel, w.y, 1.2);
+  block(w.x - w.teich, w.z - w.insel, w.x - w.insel, w.z + w.insel, w.y, 1.2);
+  block(w.x + w.insel, w.z - w.insel, w.x + w.teich, w.z + w.insel, w.y, 1.2);
+  block(w.x - w.teich, w.z + w.insel, w.x - w.steg, w.z + w.teich, w.y, 1.2);
+  block(w.x + w.steg, w.z + w.insel, w.x + w.teich, w.z + w.teich, w.y, 1.2);
+  block(w.x - 4.5, w.z - 4.5, w.x + 4.5, w.z + 3, w.y, 8);
+  const m = MUEHLE_POLTRINGEN.haus;
+  block(m.x - m.w / 2, m.z - m.d / 2, m.x + m.w / 2, m.z + m.d / 2, m.y, 7);
+  // Die Steinbruchwände und das Geländer der Aussicht.
+  for (const [s, y0, hoch] of [[KIRCHBERG, 3, KIRCHBERG.y - 3], [GIPSBRUCH, 3, GIPSBRUCH.y - 3]] as const) block(s.x0, s.wand - 3, s.x1, s.wand + 0.4, y0, hoch);
+  block(KIRCHBERG.x0, KIRCHBERG.wand - 4.1, KIRCHBERG.x1, KIRCHBERG.wand - 3.7, KIRCHBERG.y, 1.1);
+  for (const [x, z, bw, bt] of RUINEN) block(x - bw / 2, z - bt / 2, x + bw / 2, z + bt / 2, z < -1905 && x > -1600 ? MUENECK.y : KIRCHBERG.y, 3);
+  // Sammelstube: Rückwand und Seiten; vorn geht man hinein.
+  const st = SAMMELSTUBE;
+  block(st.x - st.w / 2, st.z - st.d / 2, st.x + st.w / 2, st.z - st.d / 2 + 1, st.y, st.wand);
+  for (const s of [-1, 1]) block(st.x + (s * st.w) / 2 - 0.3, st.z - st.d / 2, st.x + (s * st.w) / 2 + 0.3, st.z + st.d / 2, st.y, st.wand);
+  for (const s of SCHUPPEN) block(s.x - s.w / 2, s.z - s.d / 2, s.x + s.w / 2, s.z - s.d / 2 + 2, 3, 2.6);
+  for (const [x, z] of HOLZSTAPEL) block(x - 2, z - 0.8, x + 2, z + 0.8, 3, 1.3);
+  for (const [x, z] of BIENEN) block(x - 0.5, z - 0.5, x + 0.5, z + 0.5, 3, 1.2);
   block(LINDE.x - LINDE.stamm, LINDE.z - LINDE.stamm, LINDE.x + LINDE.stamm, LINDE.z + LINDE.stamm, LINDE.y, 6);
   for (const [x, z] of FESTTISCHE) block(x - 1.3, z - 0.6, x + 1.3, z + 0.6, 4, 0.8);
   return out;
@@ -240,6 +308,13 @@ export const AMMER_SCHILDER: readonly Schild[] = !NEUE_LANDSCHAFT ? [] : [
   schild('hohenentringen', 'Hohenentringen', 'Hinauf zum Schloss', -1522, -1762, 0),
   schild('halt', 'Pfäffingen', 'Ammertalbahn', -1531, -1582.2, 0, { y: 2.55, breite: 3, hoehe: 0.8, stil: 'holz' }),
   schild('roseck', 'Schloss Roseck', 'Durch die Weinberge hinauf', -1462, -1497, 0),
+  schild('poltringen', 'Poltringen', 'Teilort von Ammerbuch', -1691, -1692, 0),
+  schild('reusten', 'Reusten', 'Teilort von Ammerbuch', -1838, -1812, 0),
+  schild('altingen', 'Altingen', 'Teilort von Ammerbuch', -1786, -1993, 0),
+  schild('breitenholz', 'Breitenholz', 'Teilort von Ammerbuch', -1596, -1878, 0),
+  schild('kraeheneck', 'Kräheneck', 'Aussicht vom Kirchberg', -1876, -1883, 0),
+  schild('mueneck', 'Müneck', 'Ruine am Schönbuchrand', -1526, -1924, 0),
+  schild('sammelstube', 'Sammelstube', 'Kuriositäten', -1566, -1896.4, 0, { y: 2.55, breite: 3.4, hoehe: 0.65, stil: 'holz', einseitig: true }),
   schild('mostkrug', 'Zum Goldenen Mostkrug', 'Gasthaus', -1614.3, -1737, 90, { y: 3.05, breite: 4.6, hoehe: 0.9, stil: 'holz', einseitig: true }),
 ];
 

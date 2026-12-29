@@ -35,6 +35,8 @@ import { loadHomeNotes, mergeHomeNoteLists, sameHomeNoteLists, sanitizeHomeNoteL
 import type { HomeNote } from './mailboxCore';
 import { mergeStoryFacts, sameStoryFacts, sanitizeStoryFacts, type StoryFacts } from '@brett-und-blatt/quests';
 import { loadStory, saveStory } from './questStory';
+import { gleicheAkten, mergeAkten, sanitizeAkte, type PferdAkte } from '@brett-und-blatt/world-mutschelbach/pferd-akte';
+import { loadPferd, savePferd } from './pferdStore';
 import { mergeQuestStatesForSync, sameQuestState, sanitizeQuestState, type QuestState } from '@brett-und-blatt/quests';
 import { loadQuests, saveQuests } from './questStore';
 import { loadLessons, mergeSyncedLessons, receiveLessons, sameLessons, syncedLessons } from './lessonPlanStore';
@@ -365,6 +367,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeStoryFacts,
     merge: (remote, local) => mergeStoryFacts(sanitizeStoryFacts(remote), sanitizeStoryFacts(local)),
     same: (a, b) => sameStoryFacts(sanitizeStoryFacts(a), sanitizeStoryFacts(b)),
+  });
+  // Eigenes Pferd (Reitpferde, Etappe 2): Zähler wachsen nur, beim Aussehen gilt die jüngere Wahl.
+  registerPassBlock<PferdAkte>({
+    name: 'pferd',
+    read: () => loadPferd(),
+    write: (akte) => savePferd(akte, false),
+    sanitize: sanitizeAkte,
+    merge: (remote, local) => mergeAkten(sanitizeAkte(remote), sanitizeAkte(local)),
+    same: (a, b) => gleicheAkten(a, b),
   });
   // Arbeitsblätter (#2247): je Blatt gilt der jüngere Stand, Löschmarken wandern mit; bei Platzmangel reisen die zuletzt bearbeiteten.
   registerPassBlock<Worksheet[]>({
