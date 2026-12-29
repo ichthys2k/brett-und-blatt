@@ -168,6 +168,9 @@ export function HillCamera({ runner, active, building, griff, surface }: {
   const followed = useRef<Vector3 | null>(null);
   const stick = useRef({ x: 0, y: 0 });
   const { field } = runner.works;
+  // Die Kamera bleibt, wo sie ist, wenn ein neuer Stand ein neues Höhenfeld bringt.
+  const ground = useRef(field);
+  ground.current = field;
   /** Der Bauplatz, in dessen Feldern Zeiger und Kamera rechnen. */
   const area = useRef<Area>(HANG);
   area.current = runner.works.hills[active]!.area;
@@ -177,7 +180,7 @@ export function HillCamera({ runner, active, building, griff, surface }: {
     const c = new MapControls(cam, element);
     const look = (x: number, y: number, away: number, tilt: number, turn: number): void => {
       const [t, r] = [MathUtils.degToRad(tilt), MathUtils.degToRad(turn)];
-      c.target.set(HANG.corner.x + x, heightAt(field, HANG.corner.x + x, HANG.corner.z + y), HANG.corner.z + y);
+      c.target.set(HANG.corner.x + x, heightAt(ground.current, HANG.corner.x + x, HANG.corner.z + y), HANG.corner.z + y);
       cam.position.set(Math.sin(r) * Math.cos(t), Math.sin(t), Math.cos(r) * Math.cos(t)).multiplyScalar(away).add(c.target);
       c.update();
     };
@@ -204,7 +207,7 @@ export function HillCamera({ runner, active, building, griff, surface }: {
       viertel: () => Math.round(c.getAzimuthalAngle() / (Math.PI / 2)),
       folge: (x, y) => {
         const { corner } = area.current;
-        followed.current = new Vector3(corner.x + x, heightAt(field, corner.x + x, corner.z + y), corner.z + y);
+        followed.current = new Vector3(corner.x + x, heightAt(ground.current, corner.x + x, corner.z + y), corner.z + y);
       },
       gehe: (to) => {
         followed.current = null;
@@ -225,7 +228,7 @@ export function HillCamera({ runner, active, building, griff, surface }: {
       controls.current = null;
       griff.current = null;
     };
-  }, [eye, element, field, griff]);
+  }, [eye, element, griff]);
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
@@ -420,6 +423,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     stuff.dispose();
   }, [form, stuff]);
   const drawn = useRef('');
+  // Ein neuer Stand zählt von vorn; sonst bliebe das alte Geisterbild stehen.
+  useEffect(() => void (drawn.current = ''), [runner, bauers]);
   const pin = useMemo(() => {
     const made = new Mesh(new ConeGeometry(0.45, 1.1, 4).rotateX(Math.PI), new MeshBasicMaterial({ color: '#21d4fd' }));
     made.visible = false;

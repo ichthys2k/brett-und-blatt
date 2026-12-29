@@ -23,10 +23,11 @@ const KEY_HINT = { pointer: '', keyboard: ' (N)', gamepad: ' (LT)' } as const;
 const PAD_LT = 6;
 
 /**
- * `loaded`: die laufende Fabrik, noch `null`, solange es keine gibt. `generation` steigt, wenn eine neue die alte ablöst.
+ * `loaded`: die laufende Fabrik, noch `null`, solange es keine gibt. Ein neuer Runner löst den alten ab, ohne dass Bühne oder
+ * Baumodus neu aufgebaut werden: Ansicht, Kamera und Werkzeug bleiben.
  * `warning`: etwa eine abgerissene Verbindung.
  */
-export function useFactoryShell(loaded: { runner: Runner; generation: number } | null, note: string, warning?: string) {
+export function useFactoryShell(loaded: { runner: Runner } | null, note: string, warning?: string) {
   const [near, setNear] = useState(false);
   const [wanted, setBuilding] = useState(false);
   const building = wanted && loaded !== null;
@@ -68,7 +69,7 @@ export function useFactoryShell(loaded: { runner: Runner; generation: number } |
   const context = useCallback(() => offer.current, []);
 
   const solids = useCallback((feet: () => { x: number; z: number }, size: number) => factorySolids(() => current.current?.runner.works ?? null, feet, size, () => current.current?.runner.changes ?? 0), []);
-  const inhalt = useCallback((digging: boolean) => (loaded ? <FactoryInWorld key={loaded.generation} runner={loaded.runner} onNear={setNear} slot={slot} ownsGround={!digging} /> : null), [loaded, slot]);
+  const inhalt = useCallback((digging: boolean) => (loaded ? <FactoryInWorld runner={loaded.runner} onNear={setNear} slot={slot} ownsGround={!digging} /> : null), [loaded, slot]);
 
   const overlay: ReactNode = (
     <>
@@ -78,7 +79,7 @@ export function useFactoryShell(loaded: { runner: Runner; generation: number } |
           <button type="button" className="ezw-knopf" data-haupt="" onClick={build}>Bauen{KEY_HINT[inputSource]}</button>
         </div>
       )}
-      {building && loaded && <WorldBuild key={loaded.generation} runner={loaded.runner} note={note} warning={warning} slot={slot} onDone={done} />}
+      {building && loaded && <WorldBuild runner={loaded.runner} note={note} warning={warning} slot={slot} onDone={done} />}
     </>
   );
   return { solids, inhalt, building, overlay, near, context };

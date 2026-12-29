@@ -1,7 +1,8 @@
 /*
  * Bauen an der Fabrik im Gelände (#2577, D4): Werkzeuge, Häuserliste, Lager und Linien samt Zeiger-, Tasten- und Controller-Logik.
  * Gemeinsam für die Probe `#/fabrik-gelaende` und den Baumodus in der offenen Welt; die Bühne zeichnet jeweils der Aufrufer.
- * Liest die Fabrik nur: Jede Änderung geht über den `Runner`, in der Gruppe erst als Zug auf die Reise.
+ * Liest die Fabrik nur: Jede Änderung geht über den `Runner`, in der Gruppe erst als Zug auf die Reise. Löst ein neuer Runner den
+ * alten ab (die Gruppe lädt neu), bleiben Werkzeug, Bauplatz und Zeiger; weg ist nur, was auf Dinge im alten Stand zeigt.
  */
 import { BUILDING, BUILDINGS, WARE } from '@brett-und-blatt/fabrik';
 import { KnsChoiceRow, useInputSource, type PromptItem } from '@brett-und-blatt/ui';
@@ -85,6 +86,14 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       else if (zug.art === 'haus') sound.play(zug.type === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen');
     });
   })), [runner]);
+  // Gewähltes und offene Fenster noch vor dem Zeichnen schließen: Was sie nennen, gibt es im neuen Stand vielleicht nicht.
+  const [shown, setShown] = useState(runner);
+  if (shown !== runner) {
+    setShown(runner);
+    setSelected(null);
+    setPicked(null);
+    setDialog(null);
+  }
   const bauer = bauers[active]!;
   const hill = works.hills[active]!;
   useSyncExternalStore(bauers[0]!.abonniere, () => bauers[0]!.stand);
@@ -109,6 +118,17 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const handFor = useCallback((next: Tool, type: number, ware: number, sorter: number): Werkzeug => (
     next === 'haus' ? { art: 'haus', type, ware: wareFor(type, ware, sorter) } : next === 'ebnen' || next === 'halde' || next === 'graben' ? { art: 'schauen' } : { art: next }
   ), [wareFor]);
+  // Neue Hände bekommen Werkzeug und Zeiger der alten.
+  const before = useRef(bauers);
+  useEffect(() => {
+    const old = before.current;
+    if (old === bauers) return;
+    before.current = bauers;
+    bauers.forEach((b, area) => {
+      b.nimm(handFor(tool, house, sorted, straight));
+      b.setzeZeiger(old[area]!.zeiger);
+    });
+  }, [bauers, handFor, tool, house, sorted, straight]);
   const choose = useCallback((next: Tool, type = house, ware = sorted, sorter = straight) => {
     if (runner.locked && next !== 'schauen') {
       bauers[activeRef.current]!.melde(runner.locked);
