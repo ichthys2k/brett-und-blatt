@@ -4,6 +4,7 @@ import { SnesEgg } from './components/SnesEgg';
 import { SnowField } from './components/SnowField';
 import { RewardFx } from './console/RewardFx';
 import { useRoute } from './lib/router';
+import { isPlaySurface } from './lib/playSurface';
 import { blockedInFrame } from './lib/frameGuard';
 import {
   ButtonPrompt,
@@ -24,7 +25,7 @@ import './lib/shell';
 import { ConsoleNotices } from './console/Notices';
 import { PartyBar } from './console/PartyBar';
 import { party } from './lib/party';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { ConsoleErrorBoundary } from './console/ConsoleState';
 import { consoleScreen } from './console/screens';
 import { classicScreen } from './screens/classicScreen';
@@ -57,6 +58,11 @@ function Shell() {
   useBackzeitWatch();
   // Party (#1876): die Party vom letzten Mal wieder aufnehmen; die Stimme bleibt dann über alle Seiten bestehen.
   useEffect(() => party.restore(), []);
+  // Am Spieltisch und in den Welten markiert langes Drücken nichts (iPad); am <html>, damit auch Fenster daneben zählen.
+  const playSurface = isPlaySurface(useRoute());
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-spielflaeche', playSurface);
+  }, [playSurface]);
   const cosmetics = useActiveCardCosmetics(useActiveLook());
   const inputSettings = useInputSettings();
   return (

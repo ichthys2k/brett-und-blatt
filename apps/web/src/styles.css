@@ -98,6 +98,21 @@ body {
   -webkit-touch-callout: default;
 }
 
+/* Spielflächen (Partie und Welten, siehe lib/playSurface.ts): nichts markieren, keine iPad-Lupe, kein „Kopieren“.
+   iOS braucht die Schreibweise mit -webkit-; `*`, damit auch eigene Stile darunter nichts wieder freigeben. */
+:root[data-spielflaeche] body,
+:root[data-spielflaeche] body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:root[data-spielflaeche] body :is(input, textarea, [contenteditable=''], [contenteditable='true'], [data-allow-contextmenu], [data-allow-contextmenu] *) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 /* Wer mit der Tastatur spielt, soll immer sehen, wo er gerade ist. */
 :where(button, a, [tabindex], input, select, textarea, summary, [contenteditable='true']):focus-visible {
   outline: 3px solid var(--color-accent);
