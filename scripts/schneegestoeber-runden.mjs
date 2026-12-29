@@ -22,7 +22,7 @@ const first = Number(process.env.AB ?? 0);
 const level = process.argv[3] ?? 'mittel';
 const map = G.mapById(process.argv[4] ?? 'graukarte-1km');
 if (!map) throw new Error('Unbekannte Karte');
-if (map.id === 'mutschelbach') await G.installMutschelbach();
+if (G.isMutschelbach(map.id)) await G.installMutschelbach(map.id);
 else if (map.relief) await G.installRelief(map.relief, readFileSync(`${root}packages/worlds/schneegestoeber/data/${map.relief}.bin`));
 const wanted = Number(process.argv[5] ?? (map.relief ? 16 : 32));
 const mode = process.argv[7] ?? 'klassisch';

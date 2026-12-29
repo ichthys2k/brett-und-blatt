@@ -16,6 +16,7 @@ import { bakeLight } from './light';
 import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
 import { HANG, TAL, type Hill, type Trouble } from './hill';
 import { WaterScene } from './waterScene';
+import { WorkScene, type Spot } from './workScene';
 import type { Works } from './works';
 
 const SEED = seedNumber(WELT_SEED);
@@ -341,6 +342,7 @@ export class AreaScene {
   private houseForm = new Map<number, number>();
   private houseList: { instance: number; type: number; chunk: number }[] = [];
   private readonly water: WaterScene;
+  private readonly work: WorkScene;
   private readonly bases: InstancedMesh;
   /** Pflöcke rings um jede Halde, damit man auch die leere findet. */
   private readonly pegs: InstancedMesh;
@@ -358,13 +360,15 @@ export class AreaScene {
   private readonly sphere = new Sphere(new Vector3(), (STUECK * Math.SQRT2) / 2 + 4);
   private readonly at: [number, number, number] = [0, 0, 0];
 
-  constructor(private readonly hill: Hill, models: Models, textures?: Pick<GroundTextures, 'schotter'>) {
+  constructor(private readonly hill: Hill, models: Models, textures?: Pick<GroundTextures, 'schotter'>, light = false) {
     this.side = hill.area.side;
     this.columns = Math.ceil(this.side / STUECK);
     this.plot.position.set(hill.area.corner.x, 0, hill.area.corner.z);
     this.root.add(this.plot);
     this.water = this.keep(new WaterScene(hill));
     this.plot.add(this.water.root);
+    this.work = this.keep(new WorkScene(hill.site, light ? 1 : 3));
+    this.plot.add(this.work.root);
 
     this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial(textures ? { map: textures.schotter } : { color: '#b9ad93' })), 600);
     this.pegs = this.instances(this.keep(new BoxGeometry(0.2, 0.9, 0.2).translate(0, 0.45, 0)), this.keep(new MeshLambertMaterial({ color: '#8a3b1d' })), 400);
@@ -455,7 +459,7 @@ export class AreaScene {
     // Steinbruch, Graben und Wasserrad haben eigene Formen.
     const own = (type: number): boolean => type === BUILDING.quarry || type === BUILDING.channel || BUILDINGS[type]!.drive?.source === 'stream';
     const plain = bau.gebaeude.filter((b) => !own(b.type));
-    const forms = [...new Set(plain.map((b) => b.type))].flatMap((type) => ([0, 1, 2] as const).map((level) => ({ type, level, form: hausGeometrie(type, level) })));
+    const forms = [...new Set(plain.map((b) => b.type))].flatMap((type) => ([0, 1, 2] as const).map((level) => ({ type, level, form: hausGeometrie(type, level, true) })));
     if (forms.length > 0) {
       const mesh = new BatchedMesh(plain.length, forms.reduce((n, f) => n + f.form.getAttribute('position').count, 0), 0, this.houseStuff);
       mesh.sortObjects = false;
@@ -465,24 +469,27 @@ export class AreaScene {
       this.houses = mesh;
       this.plot.add(mesh);
     }
+    const spots: Spot[] = [];
     for (const b of bau.gebaeude) {
       if (b.type === BUILDING.channel) continue;
       const type = BUILDINGS[b.type]!;
       const [x, z] = [(b.at % this.side) + type.width / 2, Math.floor(b.at / this.side) + type.height / 2];
       const y = levelOf(this.hill.site, b.at, type) / 100 + 0.06;
       this.bases.setMatrixAt(this.bases.count++, this.matrix.makeScale(type.width - 0.02, 1, type.height - 0.02).setPosition(x, y, z));
-      if (b.type === BUILDING.quarry) this.placeQuarry(b.at, x, y, z);
-      else if (!own(b.type)) {
+      const yaw = b.type === BUILDING.quarry ? this.placeQuarry(b.at, x, y, z) : 0;
+      spots.push({ id: b.id, type: b.type, x, y, z, yaw });
+      if (b.type !== BUILDING.quarry && !own(b.type)) {
         const instance = this.houses!.addInstance(this.houseForm.get(b.type * 3 + 2)!);
         this.houses!.setMatrixAt(instance, this.matrix.makeTranslation(x, y, z));
         this.houseList.push({ instance, type: b.type, chunk: chunkOf(b.at) });
       }
     }
+    this.work.set(spots);
     for (const mesh of [this.bases, ...this.quarryParts]) mesh.instanceMatrix.needsUpdate = true;
   }
 
-  /** Der Tretradkran steht hinten und greift zur Grube, vorn der Holztrichter. */
-  private placeQuarry(at: number, x: number, y: number, z: number): void {
+  /** Der Tretradkran steht hinten und greift zur Grube, vorn der Holztrichter. Zurück kommt die Richtung zur Grube. */
+  private placeQuarry(at: number, x: number, y: number, z: number): number {
     const { area } = this.hill.site.deposits.get(1)!;
     let [px, pz, n] = [0, 0, 0];
     for (const cell of area) {
@@ -498,6 +505,7 @@ export class AreaScene {
     };
     put(crane, cx * 0.45, cz * 0.45, 0.62, turn);
     put(hopper, -cx * 0.68, -cz * 0.68, 0.55, turn - Math.PI / 2);
+    return turn;
   }
 
   // ---------------------------------------------------------------- Bild
@@ -515,6 +523,7 @@ export class AreaScene {
       this.placeSigns();
     }
     this.water.show(tick, still);
+    this.work.update(tick, still);
     for (const mesh of this.signs) mesh.position.y = still ? 0 : Math.sin(tick / 6) * 0.12;
     this.placeGoods(run, tick, most);
   }

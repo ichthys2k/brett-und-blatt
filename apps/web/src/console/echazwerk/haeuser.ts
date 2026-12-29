@@ -19,6 +19,8 @@ const GELAENDEFARBE: Partial<Record<number, string>> = { [WARE.limestone]: '#efe
 export const warenfarbe = (ware: number): string => WARENFARBE[ware] ?? GELAENDEFARBE[ware] ?? '#ffffff';
 
 export class Koerper {
+  /** Ohne die beweglichen Teile: Die zeichnet die Fabrik im Gelände selbst und bewegt sie (`workScene.ts`). */
+  bewegt = false;
   private readonly p: number[] = [];
   private readonly f: number[] = [];
   private readonly farbe = new Color();
@@ -194,6 +196,7 @@ const WERKSTATT: Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>> = 
     const [y, z] = [1.62, 0.55];
     for (const [dx, dy] of [[0.72, 0.72], [-0.72, 0.72], [-0.72, -0.72], [0.72, -0.72]] as const) {
       const ende: Punkt = [dx * 1.3, y + dy * 1.3, z];
+      if (k.bewegt) continue;
       if (s === 2) {
         k.platte([0, y, z], [ende[0] - dy * 0.3, ende[1] + dx * 0.3, z], ende, [ende[0] * 0.3, y + dy * 0.4, z], WEISS);
         continue;
@@ -210,9 +213,9 @@ const WERKSTATT: Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>> = 
   'kneading-room'(k, s) {
     k.dreh(0, 0, 0.1, [[0.66, 0], [0.92, 0.72]], rundung(s, 12), '#9b6b3e', '#7a5230');
     k.dreh(0, 0.72, 0.1, [[0.72, 0], [0.56, 0.3], [0, 0.55]], rundung(s, 12), '#f3dfae');
-    k.latte([0.15, 1.05, 0.1], [0.85, 2.05, -0.2], 0.16, DUNKEL);
+    if (!k.bewegt) k.latte([0.15, 1.05, 0.1], [0.85, 2.05, -0.2], 0.16, DUNKEL);
     if (s === 2) return;
-    k.quader(0.92, 2.0, -0.23, 0.34, 0.22, 0.3, HOLZ);
+    if (!k.bewegt) k.quader(0.92, 2.0, -0.23, 0.34, 0.22, 0.3, HOLZ);
     if (s === 0) for (const r of [0.73, 0.86]) k.dreh(0, r - 0.55, 0.1, [[r, 0], [r + 0.02, 0.08]], 12, EISEN);
   },
   // Backofen: Steinsockel, rote Kuppel, glühendes Maul und obenauf eine Mutschel.
@@ -335,8 +338,8 @@ const WERKSTATT: Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>> = 
   },
   // Sägewerk: ein riesiges Sägeblatt, das einen Stamm zerteilt.
   sawmill(k, s) {
-    k.zacken(0, 0.95, 0.05, 0.98, 0.8, s === 0 ? 16 : s === 1 ? 8 : 5, 0.09, STAHL, s !== 2);
-    if (s === 0) k.zacken(0, 0.95, 0.11, 0.2, 0.2, 4, 0.06, EISEN);
+    if (!k.bewegt) k.zacken(0, 0.95, 0.05, 0.98, 0.8, s === 0 ? 16 : s === 1 ? 8 : 5, 0.09, STAHL, s !== 2);
+    if (s === 0 && !k.bewegt) k.zacken(0, 0.95, 0.11, 0.2, 0.2, 4, 0.06, EISEN);
     for (const x of [-0.58, 0.58]) k.latte([x, 0.36, -0.9], [x, 0.36, 0.9], 0.44, WARENFARBE[2]!);
     if (s === 2) return;
     for (const x of [-0.58, 0.58]) {
@@ -411,8 +414,10 @@ Object.assign(WERKSTATT, {
       k.platte([-1, 1.95, -0.85], [0.28, 1.95, -0.85], [0.28, 1.55, -0.2], [-1, 1.55, -0.2], '#8e4a32');
     }
     // Der Klöpfel steht mit dem Kopf nach oben.
-    k.latte([0.58, 0, 0.3], [0.58, 1.3, 0.3], 0.17, DUNKEL);
-    k.quader(0.58, 1.2, 0.3, 0.72, 0.52, 0.52, '#b98a4a', '#d9b27c');
+    if (!k.bewegt) {
+      k.latte([0.58, 0, 0.3], [0.58, 1.3, 0.3], 0.17, DUNKEL);
+      k.quader(0.58, 1.2, 0.3, 0.72, 0.52, 0.52, '#b98a4a', '#d9b27c');
+    }
     if (s !== 0) return;
     // Werkstück mit Meißel und Abschlag.
     k.quader(-0.15, 0, 0.55, 0.55, 0.34, 0.4, stein);
@@ -424,14 +429,14 @@ Object.assign(WERKSTATT, {
     const schotter = warenfarbe(WARE.gravel);
     if (s === 2) {
       k.rund(-0.25, 0.9, -0.15, 0.2, 0.85, 1.1, 4, '#6d5138', '#2b2118');
-      k.zacken(-0.25, 0.65, 0.35, 0.45, 0.3, 3, 0.1, EISEN, false);
+      if (!k.bewegt) k.zacken(-0.25, 0.65, 0.35, 0.45, 0.3, 3, 0.1, EISEN, false);
       k.rund(0.6, 0, 0.45, 0.5, 0, 0.6, 4, schotter);
       k.quader(-0.25, 0, -0.15, 0.9, 0.9, 0.6, DUNKEL);
       return;
     }
     for (const x of [-0.85, 0.35]) for (const z of [-0.65, 0.3]) k.latte([x, 0, z], [x, 1.35, z], 0.13, DUNKEL);
     k.dreh(-0.25, 1.05, -0.18, [[0.25, 0], [0.82, 0.95], [0.86, 1.08]], rundung(s, 12), '#8a6a48', '#2b2118');
-    for (const x of [-0.6, 0.12]) {
+    for (const x of k.bewegt ? [] : [-0.6, 0.12]) {
       k.zacken(x, 0.68, 0.34, 0.37, 0.25, s === 0 ? 9 : 5, 0.14, EISEN, s === 0);
       if (s === 0) k.zacken(x, 0.68, 0.43, 0.09, 0.09, 4, 0.04, STAHL);
     }
@@ -524,7 +529,7 @@ function quelle(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       k.dach(0, 1.3, 0, 1.6, 0.42, 1, '#8e4a32', HOLZ);
       if (nah) {
         k.quader(0, 1.05, 0, 1.2, 0.08, 0.08, DUNKEL);
-        k.quader(0, 0.72, 0, 0.2, 0.22, 0.2, HOLZ, '#3f8fd0');
+        if (!k.bewegt) k.quader(0, 0.72, 0, 0.2, 0.22, 0.2, HOLZ, '#3f8fd0');
       }
       return;
     case 'woodlot':
@@ -632,9 +637,9 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       k.quader(0, 0, -0.12, 1.8, 1.45, 1.55, PUTZ);
       k.dach(0, 1.45, -0.12, 1.95, 0.95, 1.75, '#8f3b2a', PUTZ);
       k.latte([0, 1.72, 0.4], [0, 1.72, 1.12], 0.14, DUNKEL);
-      k.quader(0, 0.72, 1.02, 0.36, 0.34, 0.36, HOLZ, '#c9a26a');
+      if (!k.bewegt) k.quader(0, 0.72, 1.02, 0.36, 0.34, 0.36, HOLZ, '#c9a26a');
       if (stufe === 2) return;
-      k.latte([0, 1.06, 1.02], [0, 1.72, 1.02], 0.04, DUNKEL);
+      if (!k.bewegt) k.latte([0, 1.06, 1.02], [0, 1.72, 1.02], 0.04, DUNKEL);
       k.quader(0, 0, 0.66, 0.78, 0.82, 0.06, DUNKEL);
       for (const x of [-0.62, 0.62]) k.quader(x, 0.72, 0.66, 0.26, 0.34, 0.05, '#35618f');
       if (nah) {
@@ -685,7 +690,7 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       k.latte([0, 0.62, -0.5], [0, 0.62, 0.5], 0.2, HOLZ);
       if (stufe === 2) return;
       k.quader(0, 0, 0, 0.18, 0.55, 0.18, DUNKEL);
-      k.zacken(0, 0.9, 0, 0.3, 0.22, nah ? 8 : 5, 0.1, '#c9a26a', nah);
+      if (!k.bewegt) k.zacken(0, 0.9, 0, 0.3, 0.22, nah ? 8 : 5, 0.1, '#c9a26a', nah);
       return;
     default:
       // Marktstand als Ziel: vier Pfosten und eine gestreifte Plane.
@@ -700,10 +705,11 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
   }
 }
 
-export function hausGeometrie(type: number, stufe: Stufe): BufferGeometry {
+export function hausGeometrie(type: number, stufe: Stufe, bewegt = false): BufferGeometry {
   const art = BUILDINGS[type]!;
   const key = art.key as BuildingKey;
   const k = new Koerper();
+  k.bewegt = bewegt;
   if (key === 'folded') gefaltet(k, stufe);
   // Von den Gebäuden fürs Gelände haben nur Steinmetz und Brecher eine eigene Gestalt; die übrigen werden nirgends angeboten.
   else if (art.kind !== 'machine' || (art.terrain && !WERKSTATT[key])) sonst(k, key, stufe);

@@ -83,7 +83,7 @@ export function HillStage(props: StageProps) {
     const look = plain ? undefined : textures;
     const made = {
       ground: new GroundScene(runner.works, welt, look, light),
-      areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look)),
+      areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look, light)),
       carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
     };
     setScene(made);
