@@ -1,4 +1,7 @@
-/* Gezeichnete Gesichter der Stil-Demos: je Ausdruck eine Textur, gewölbt vor den Kopf gelegt. */
+/*
+ * Gezeichnete Gesichter: je Ausdruck eine Textur, gewölbt vor den Kopf gelegt. Im ruhigen Ausdruck zeigt es genau die
+ * gewählten Augen, Brauen und den Mund der Figur.
+ */
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { INK } from './teile';
 
@@ -9,6 +12,11 @@ export interface FaceLook {
   brow: string;
   lashes: boolean;
   animal: boolean;
+  /** Gewählte Formen der Figur (`FIGURE_EYES`, `FIGURE_BROWS`, `FIGURE_MOUTHS`). */
+  eyes?: string;
+  brows?: string;
+  mouth?: string;
+  skin?: string;
 }
 
 function draw(mood: Mood, look: FaceLook): CanvasTexture {
@@ -27,38 +35,77 @@ function draw(mood: Mood, look: FaceLook): CanvasTexture {
     g.stroke();
   };
   const eyeY = 114;
+  const calm = mood === 'ruhig';
+  const eyes = calm ? (look.eyes ?? 'gross') : 'gross';
   for (const s of [-1, 1]) {
     const x = 128 + s * 52;
-    if (mood === 'zu' || (mood === 'zwinkern' && s === 1)) line([x - 26, eyeY, x, eyeY + 14, x + 26, eyeY], 11);
-    else if (mood === 'lachen') line([x - 28, eyeY + 8, x, eyeY - 24, x + 28, eyeY + 8], 13);
-    else {
+    const wink = s === 1 && (mood === 'zwinkern' || eyes === 'zwinker');
+    if (mood === 'zu' || (mood === 'zwinkern' && wink)) line([x - 26, eyeY, x, eyeY + 14, x + 26, eyeY], 11);
+    else if (mood === 'lachen' || wink || eyes === 'froh') line([x - 28, eyeY + 8, x, eyeY - 24, x + 28, eyeY + 8], 13);
+    else if (eyes === 'punkt') {
+      g.fillStyle = INK;
+      g.beginPath();
+      g.ellipse(x, eyeY, 14, 18, 0, 0, 7);
+      g.fill();
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.arc(x + 5, eyeY - 6, 5, 0, 7);
+      g.fill();
+    } else {
       const h = mood === 'staunen' ? 40 : mood === 'eifer' || (mood === 'skeptisch' && s === -1) ? 21 : 33;
+      // Blick zur Seite bzw. leicht zur Nase.
+      const gaze = eyes === 'seitenblick' ? 11 : -s * 4;
       g.fillStyle = '#fff';
       g.beginPath();
       g.ellipse(x, eyeY, 28, h, 0, 0, 7);
       g.fill();
-      g.lineWidth = 6;
-      g.strokeStyle = INK;
-      g.stroke();
       g.save();
       g.clip();
       for (const [color, rx, ry] of [[look.iris, 19, 26], [INK, 11, 16]] as const) {
         g.fillStyle = color;
         g.beginPath();
-        g.ellipse(x - s * 4, eyeY + 3, rx, mood === 'staunen' ? rx : ry, 0, 0, 7);
+        g.ellipse(x + gaze, eyeY + 3, rx, mood === 'staunen' ? rx : ry, 0, 0, 7);
         g.fill();
       }
       g.fillStyle = '#fff';
       g.beginPath();
-      g.arc(x - s * 4 + 8, eyeY - 9, 8, 0, 7);
+      if (eyes === 'sterne') {
+        for (let i = 0; i < 10; i += 1) {
+          const a = (i / 10) * Math.PI * 2;
+          const r = i % 2 ? 7 : 17;
+          g.lineTo(x + gaze + Math.sin(a) * r, eyeY + 3 - Math.cos(a) * r);
+        }
+      } else g.arc(x + gaze + 8, eyeY - 9, 8, 0, 7);
       g.fill();
+      // Halb gesenkte Lider: lässig gerade, entschlossen schräg zur Nase.
+      if (eyes === 'laessig' || eyes === 'entschlossen') {
+        const outer = eyeY - (eyes === 'laessig' ? 4 : 26);
+        const near = eyeY - (eyes === 'laessig' ? 4 : 8);
+        const left = s === -1 ? outer : near;
+        const right = s === -1 ? near : outer;
+        g.fillStyle = look.skin ?? '#e8b48a';
+        g.beginPath();
+        g.moveTo(x - 32, eyeY - 42);
+        g.lineTo(x + 32, eyeY - 42);
+        g.lineTo(x + 32, right);
+        g.lineTo(x - 32, left);
+        g.fill();
+        line([x - 30, left, x + 30, right], 8);
+      }
       g.restore();
+      g.beginPath();
+      g.ellipse(x, eyeY, 28, h, 0, 0, 7);
+      g.lineWidth = 6;
+      g.strokeStyle = INK;
+      g.stroke();
       if (look.lashes) line([x + s * 27, eyeY - h + 8, x + s * 43, eyeY - h - 6], 8);
     }
+    const brows = calm ? (look.brows ?? 'keine') : '';
+    if (look.animal && brows === 'keine') continue;
     const sad = mood === 'traurig';
-    const inner = sad ? -18 : mood === 'eifer' ? 14 : mood === 'skeptisch' && s === 1 ? -14 : -3;
+    const inner = sad ? -18 : mood === 'eifer' || brows === 'wild' ? 14 : (mood === 'skeptisch' || brows === 'skeptisch') && s === 1 ? -14 : -3;
     const by = mood === 'staunen' ? 50 : 64;
-    line([x - s * 24, by + inner, x + s * 26, by + (sad ? 6 : 0)], 13, look.brow);
+    line([x - s * 24, by + inner, x + s * 26, by + (sad ? 6 : 0)], brows === 'keine' ? 8 : brows === 'wild' ? 19 : 13, look.brow);
   }
   if (!look.animal) {
     g.fillStyle = 'rgba(232,110,100,0.45)';
@@ -69,7 +116,7 @@ function draw(mood: Mood, look: FaceLook): CanvasTexture {
     }
   }
   const my = look.animal ? 222 : 188;
-  const open = (w: number, h: number) => {
+  const open = (w: number, h: number, teeth = false, gap = false) => {
     g.fillStyle = '#4a1620';
     g.beginPath();
     g.moveTo(128 - w, my - 10);
@@ -83,18 +130,42 @@ function draw(mood: Mood, look: FaceLook): CanvasTexture {
     g.beginPath();
     g.ellipse(128, my + h, w * 0.6, h * 0.5, 0, 0, 7);
     g.fill();
+    if (teeth) {
+      g.fillStyle = '#fff';
+      g.fillRect(128 - w, my - 14, w * 2, 16);
+      if (gap) {
+        g.fillStyle = '#4a1620';
+        g.fillRect(132, my - 14, 11, 16);
+      }
+    }
     g.restore();
     g.lineWidth = 7;
     g.strokeStyle = INK;
     g.stroke();
   };
-  if (mood === 'lachen') open(44, 36);
+  const mouth = calm ? (look.mouth ?? 'laecheln') : '';
+  if (mood === 'lachen' || mouth === 'lachen') open(mouth ? 40 : 44, mouth ? 32 : 36);
   else if (mood === 'froh' || mood === 'zwinkern') open(32, 20);
   else if (mood === 'staunen') open(18, 24);
   else if (mood === 'traurig') line([104, my + 12, 128, my - 8, 152, my + 12], 9);
   else if (mood === 'eifer') line([106, my + 2, 128, my - 4, 152, my + 4], 9);
-  else if (mood === 'skeptisch') line([106, my + 6, 134, my + 6, 154, my - 8], 9);
-  else line([104, my - 4, 128, my + 14, 152, my - 4], 9);
+  else if (mood === 'skeptisch' || mouth === 'schief') line([106, my + 6, 134, my + 8, 156, my - 8], 9);
+  else if (mouth === 'grinsen') open(42, 18, true);
+  else if (mouth === 'zahnluecke') open(40, 22, true, true);
+  else if (mouth === 'staunen') open(14, 18);
+  else if (mouth === 'gerade') line([108, my + 2, 148, my + 2], 9);
+  else {
+    if (mouth === 'zunge') {
+      g.fillStyle = '#f07a7a';
+      g.beginPath();
+      g.ellipse(136, my + 17, 14, 17, 0, 0, 7);
+      g.fill();
+      g.lineWidth = 6;
+      g.strokeStyle = INK;
+      g.stroke();
+    }
+    line([104, my - 4, 128, my + 14, 152, my - 4], 9);
+  }
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 4;
@@ -107,7 +178,7 @@ export class Face {
   private readonly geometry: PlaneGeometry;
   private mood: Mood | null = null;
 
-  /** Fläche der Breite `size` vor einem Ei mit den Halbmessern `r`; `lift` hebt sie ab (kantiger Kopf). */
+  /** Fläche der Breite `size` vor einem Ei mit den Halbmessern `r`; `lift` hebt sie ab. */
   constructor(head: Group, private readonly look: FaceLook, r: readonly [number, number, number], size: number, lift = 0.012) {
     this.geometry = new PlaneGeometry(size, size, 20, 20);
     const p = this.geometry.getAttribute('position');

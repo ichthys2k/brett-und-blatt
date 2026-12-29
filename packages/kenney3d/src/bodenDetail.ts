@@ -24,6 +24,8 @@ const FRAGMENT_KOPF = /* glsl */ `#include <common>
 uniform float uBodenWeite;
 varying vec3 vBodenOrt;
 varying vec3 vBodenNormale;
+// Schneedecke (0…1), die ein eigener Shader vorher aufgetragen hat: Schnee ist grau, aber kein Pflaster.
+float bodenSchnee = 0.0;
 vec2 bodenZufall(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 float bodenRauschen(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -59,7 +61,8 @@ const FRAGMENT = /* glsl */ `#include <color_fragment>
     } else if (oben && grau) {
       vec2 s = bodenStein(vBodenOrt.xz * 1.5);
       float fuge = 1.0 - smoothstep(0.03, 0.12, s.x);
-      diffuseColor.rgb *= mix(1.0, (0.87 + s.y * 0.25) * (1.0 - fuge * 0.42), nah);
+      float schnee = smoothstep(0.0, 0.4, bodenSchnee);
+      diffuseColor.rgb *= mix(1.0, mix((0.87 + s.y * 0.25) * (1.0 - fuge * 0.42), 0.94 + bodenRauschen(vBodenOrt.xz * 5.0) * 0.12, schnee), nah);
     } else {
       vec2 p = oben ? vBodenOrt.xz : vec2(vBodenOrt.x + vBodenOrt.z, vBodenOrt.y);
       diffuseColor.rgb *= 1.0 + (bodenRauschen(p * 6.0) - 0.5) * 0.2 * nah;

@@ -13,6 +13,12 @@ export {
   FIGURE_STYLE_KEY,
   FIGURE_STYLES,
   KENNEY_FIGURE_IDS,
+  DEFAULT_USER_STYLE,
+  DRAWN_STYLES,
+  DRAWN_STYLE_IDS,
+  USER_STYLES,
+  isDrawnStyle,
+  type DrawnStyleId,
   canUseWebGL,
   figure3dQuality,
   figureStyle,
@@ -28,5 +34,3 @@ export {
 } from './light';
 
 export { FigureStage as default } from './FigureStage';
-export { StyleGallery, type StyleGalleryProps } from './demo/Galerie';
-export { DEMO_STYLES, DEMO_STYLE_IDS, isDemoStyle, type DemoStyleId } from './light';
