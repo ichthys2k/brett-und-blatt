@@ -1,0 +1,33 @@
+/* Was auf den Bauplätzen steht, als Grundflächen in Weltmetern (ein Baufeld ist ein Meter): Aufträge in der Welt weichen aus. */
+import { BUILDINGS } from '@brett-und-blatt/fabrik';
+import type { Grundflaeche } from '@brett-und-blatt/world-mutschelbach';
+import type { Bau } from '../echazwerk/protokoll';
+
+export interface BuiltArea {
+  area: { corner: { x: number; z: number } };
+  bau: Pick<Bau, 'breite' | 'spuren' | 'gebaeude'>;
+}
+
+export function footprints(hills: readonly BuiltArea[]): Grundflaeche[] {
+  const boxes: Grundflaeche[] = [];
+  for (const { area: { corner }, bau } of hills) {
+    const box = (col: number, row: number, width: number, height: number) =>
+      boxes.push({ x0: corner.x + col, z0: corner.z + row, x1: corner.x + col + width, z1: corner.z + row + height });
+    for (const b of bau.gebaeude) {
+      const type = BUILDINGS[b.type]!;
+      box(b.at % bau.breite, Math.floor(b.at / bau.breite), type.width, type.height);
+    }
+    // Bänder und Bahnen: je Zeile zusammenhängende Felder als eine Fläche.
+    for (let start = 0; start < bau.spuren.length;) {
+      if (!bau.spuren[start]) {
+        start++;
+        continue;
+      }
+      let end = start + 1;
+      while (end % bau.breite !== 0 && bau.spuren[end]) end++;
+      box(start % bau.breite, Math.floor(start / bau.breite), end - start, 1);
+      start = end;
+    }
+  }
+  return boxes;
+}
