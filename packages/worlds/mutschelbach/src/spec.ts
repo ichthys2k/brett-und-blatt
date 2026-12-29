@@ -20,6 +20,8 @@ export const STADT_R = STADT_HALB * CELL;
 export const HEX_W = 40;
 /** Halbe Seite der begehbaren und gezeichneten Welt um die Stadtmitte; die Küste davor ist verrauscht (`kranz.ts`). */
 export const WELT_R = 3000;
+/** Halbe Ausdehnung nach Süden: Dort reicht die Welt weiter, bis in den Bodensee (`geo/bodensee.ts`). */
+export const WELT_SUED = 3500;
 /** Radius der früheren Welt (auch die Reichweite des Bauens): Danach richtet sich der Bauboden. */
 export const WELT_ALT = 1400;
 

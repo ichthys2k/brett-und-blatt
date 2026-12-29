@@ -1,4 +1,6 @@
 import { clipForMotion, prefersReducedMotion } from '@brett-und-blatt/welt3d';
+import { NEBEN_AB_X } from '../../../spec';
+import { RAND_SATZ, randBei } from '../../../geo/grenze';
 import { clampElevation } from '@brett-und-blatt/welt3d/light';
 import { haltung } from '../../../schlitten/fahrt';
 import { BERG as GONDEL_BERG, TAL as GONDEL_TAL } from '../../../schlitten/gondel';
@@ -203,6 +205,7 @@ function moveDragon(env: FrameEnv, refs: SceneRefs, frame: Frame, ritt: NonNulla
   } else {
     for (const e of dracheSchritt(ritt, lenkung, dracheUmgebung, dt)) {
       if (e === 'leer') onMeldung('Der Drache braucht eine Verschnaufpause: keine Kraft mehr.');
+      else if (e === 'rand') meldeRand(onMeldung, ritt.x, ritt.z);
     }
   }
   drache.melde(dracheUmgebung.boden(ritt.x, ritt.z));
@@ -355,6 +358,15 @@ function standOnTower(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   frame.clip = 'stehen';
 }
 
+let randGemeldet = 0;
+
+/** Höchstens alle paar Sekunden derselbe Hinweis. */
+function meldeRand(onMeldung: FrameEnv['onMeldung'], x: number, z: number): void {
+  if (performance.now() - randGemeldet < 6000) return;
+  randGemeldet = performance.now();
+  onMeldung(RAND_SATZ[randBei(x, z)]);
+}
+
 /** Zu Fuß: Die Figur folgt der Physik. */
 function followPhysics(env: FrameEnv, refs: SceneRefs, frame: Frame, phys: NonNullable<Frame['phys']>): void {
   const { welt, onSound } = env;
@@ -362,7 +374,17 @@ function followPhysics(env: FrameEnv, refs: SceneRefs, frame: Frame, phys: NonNu
   const { s, golfApi, amBall, len, steuer, sprint, hier } = frame;
   const vorher: [number, number] = [s.pos[0], s.pos[2]];
   const fuss = viewPosRef.current ?? phys.pos;
-  const [px, pz] = begrenze(fuss[0], fuss[2]);
+  let [px, pz] = begrenze(fuss[0], fuss[2]);
+  // Am Rand der Welt: ein kurzer Satz, und Wind oder Wasser drehen die Figur um.
+  const [dx, dz] = [px - fuss[0], pz - fuss[2]];
+  const ueber = Math.hypot(dx, dz);
+  if (ueber > 0.05 && fuss[0] < NEBEN_AB_X) {
+    px += (dx / ueber) * 4;
+    pz += (dz / ueber) * 4;
+    refs.teleportRef.current = [px, fuss[1] + 0.05, pz];
+    pose.current.yaw = Math.atan2(dx, dz);
+    meldeRand(env.onMeldung, px, pz);
+  }
   s.pos[0] = px;
   s.pos[1] = fuss[1];
   s.pos[2] = pz;

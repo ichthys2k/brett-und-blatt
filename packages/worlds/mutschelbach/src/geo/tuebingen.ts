@@ -97,7 +97,7 @@ function rueckenHoehe(x: number, z: number): number {
 
 /** Wie sehr `(x, z)` zur Tübinger Landschaft gehört (0 bis 1): vom Neckar bis an den Regenwald, südlich nur die Talaue. */
 export function tuebingenAnteil(x: number, z: number): number {
-  if (!NEUE_LANDSCHAFT || x > -420 || x < -2300 || z > -480 || z < -2200) return 0;
+  if (!NEUE_LANDSCHAFT || x > -420 || x < -2300 || z > -480) return 0;
   const r = Math.hypot(x, z);
   if (r <= 970) return 0;
   const nord = nordDesNeckars(x, z);

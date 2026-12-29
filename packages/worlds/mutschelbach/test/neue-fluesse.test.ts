@@ -61,17 +61,16 @@ describe('Flüsse der neuen Landschaft', () => {
     }
   });
 
-  it('macht die Donau zum größten Fluss, vom See unter der Hochalb bis ins Meer', () => {
+  it('macht die Donau zum größten Fluss, vom See unter der Hochalb bis an den Ostrand', () => {
     const breite = (x: number, z: number, [qx, qz]: readonly [number, number]): number => {
       let n = 0;
       for (let d = -60; d <= 60; d += 0.5) if (m.welt.relief.y(x + qx * d, z + qz * d) < m.geo.WASSER_Y) n += 0.5;
       return n;
     };
-    for (let x = -700; x <= 1100; x += 100) expect(breite(x, m.geo.donauZ(x), [0, 1]), `Donau ${x}`).toBeGreaterThan(32);
+    for (let x = -700; x <= 2900; x += 100) expect(breite(x, m.geo.donauZ(x), [0, 1]), `Donau ${x}`).toBeGreaterThan(32);
     expect(breite(-1026, -237, [1, 0])).toBeLessThan(30);
     expect(m.welt.relief.y(...m.geo.DONAU[0]!)).toBeLessThan(m.geo.WASSER_Y);
-    const [x, z] = m.geo.DONAU.at(-1)!;
-    expect(m.welt.relief.y(x + 60, z + 40)).toBeLessThan(m.geo.WASSER_Y);
+    expect(m.welt.relief.y(3000, m.geo.donauZ(3000))).toBeLessThan(m.geo.WASSER_Y);
     expect(m.geo.albwegDistance(-200, 1768)).toBeLessThan(1);
   });
 

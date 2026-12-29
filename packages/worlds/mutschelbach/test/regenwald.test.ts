@@ -4,7 +4,8 @@ import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { describe, expect, it } from 'vitest';
 import { REGENWALD } from '../src/biome/regenwald';
 import { wasserSensoren } from '../src/bruecke';
-import { WELT_GRENZE, begrenze, inFerne } from '../src/ferne';
+import { begrenze, inFerne } from '../src/ferne';
+import { nordGrenze } from '../src/geo/tafelberge';
 import { HEIM_R } from '../src/kranz';
 import { LAGEN, rectWelt } from '../src/lage';
 import { FernKacheln, fernOrte } from '../src/fernKacheln';
@@ -30,7 +31,7 @@ describe('Gebiet des Regenwalds', () => {
     const mitte = land.welt(800, 2400);
     expect(inFerne(...mitte)).toBe(true);
     expect(begrenze(...mitte)).toEqual(mitte);
-    expect(begrenze(mitte[0], -4000)).toEqual([mitte[0], -WELT_GRENZE]);
+    expect(begrenze(mitte[0], -4000)).toEqual([mitte[0], nordGrenze(mitte[0])]);
   });
 
   it('hat Namen, Karte, Schnellreise und am Handy dichteren Nebel', () => {

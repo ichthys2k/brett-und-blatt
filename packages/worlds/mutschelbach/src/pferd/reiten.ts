@@ -39,6 +39,8 @@ export interface PferdUmgebung {
   blockiert(x: number, z: number, radius: number, unten: number): boolean;
   /** Halbe Kantenlänge der Welt. */
   grenze: number;
+  /** Der nächste Punkt innerhalb der natürlichen Ränder der Welt. */
+  rand?: (x: number, z: number) => [number, number];
 }
 
 export type Halt = 'steil' | 'kante' | 'wasser' | 'hindernis';
@@ -134,6 +136,8 @@ function hindert(p: Pferd, x: number, z: number, u: PferdUmgebung): Halt | null 
     if (u.blockiert(x + sx * ab, z + sz * ab, BREITE, unten) && !u.blockiert(p.x + sx * jetztAb, p.z + sz * jetztAb, BREITE, unten)) return 'hindernis';
   }
   if (Math.max(Math.abs(x), Math.abs(z)) > u.grenze) return 'hindernis';
+  const drinnen = u.rand?.(x, z) ?? [x, z];
+  if (drinnen[0] !== x || drinnen[1] !== z) return 'hindernis';
   const vx = x + sx * VOR;
   const vz = z + sz * VOR;
   if (u.tiefe(vx, vz) > ZU_TIEF && u.tiefe(vx, vz) >= u.tiefe(p.x, p.z)) return 'wasser';

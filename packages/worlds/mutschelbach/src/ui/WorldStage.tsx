@@ -148,7 +148,7 @@ import { traufWald } from '../trauf';
 import { traufRaster } from './Trauf';
 import { REGEN_WELT } from '../lande';
 import { SCHAUER_WIRKUNG, schauerAktiv } from '../regenwald';
-import { WELT_GRENZE } from '../ferne';
+import { WELT_GRENZE, begrenze } from '../ferne';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
@@ -293,6 +293,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         return Math.hypot(y(x + 1.5, z) - y(x - 1.5, z), y(x, z + 1.5) - y(x, z - 1.5)) / 3;
       },
       grenze: WELT_GRENZE,
+      rand: begrenze,
     }),
     [welt],
   );
@@ -523,6 +524,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         return k.blockedAt(x, z, radius, y);
       },
       grenze: WELT_GRENZE,
+      rand: begrenze,
     }),
     [welt, biomKollision, werkKollision, fernKacheln],
   );
