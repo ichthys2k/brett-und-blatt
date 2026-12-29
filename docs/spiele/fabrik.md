@@ -37,7 +37,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | D6, Teil 1 | Kern: Abraum, Kippe und Halde; Gelände: Schütthaufen auf markierter Fläche | gebaut 29.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | D6, Teil 2 | Fabrik im Gelände: Steinbruch mit Abraum, Werkzeug „Halde“, Sortierweiche und Kippe; die Halde wächst sichtbar | Probe gebaut 29.12.2026, unverlinkt; echte Geräte offen |
 | D6, Teil 3 | Fabrik im Gelände: Werkzeug „Graben“ von einer Quelle, Wasserrad und Welle | Probe gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte offen |
-| Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet; Stand bleibt auf dem Gerät |
+| Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge seit 29.12.2026 gezeichnet (T4); Stand bleibt auf dem Gerät |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
 Die Engpass-Suche liegt in der Tüftelwerkstatt (`src/bottleneck.ts`), nicht im Kern. Die Werkstätten zählen Arbeit, Warten auf Zutaten und vollen Ausgang schon mit.
@@ -257,7 +257,7 @@ Offen, jeweils mit dem einfachsten änderbaren Wert:
 
 ## Linien und Halteplätze (Verkehr, T1)
 
-Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Zu sehen und zu bedienen ist es bisher nur auf der Probe `#/fabrik-gelaende` (T3, Abschnitt „Stapelplatz, Lagerhaus und Linien“); fahrende Wagen kommen mit T4. Echazwerk und Tüftelwerkstatt nutzen weiter die einfache Verbindung (ein Wagen, Bestand zu Bestand, nur voll) und rechnen wie zuvor.
+Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Zu sehen und zu bedienen ist es bisher nur auf der Probe `#/fabrik-gelaende` (T3, Abschnitt „Stapelplatz, Lagerhaus und Linien“); wer unterwegs ist, ist seit T4 zu sehen. Echazwerk und Tüftelwerkstatt nutzen weiter die einfache Verbindung (ein Wagen, Bestand zu Bestand, nur voll) und rechnen wie zuvor.
 
 - **Linie** (`lines.ts`, `traffic.ts`): eine Verbindung mit weiteren Angaben, alle freiwillig. `vehicles` (1 bis 32), `backTicks` (Rückfahrt, etwa bergab), `partial` („was da ist“), `from` und `stop` (Lager, aus dem geladen und in das entladen wird), `vehicle` (nur fürs Bild).
 - **Durchsatz:** Fahrzeuge × Ladung ÷ Umlauf (`perMinute`). Damit die Wagen nicht im Pulk fahren, liegt zwischen zwei Abfahrten mindestens Umlauf ÷ Fahrzeuge. Jede Richtung dauert mindestens 800 Takte (40 s).
@@ -481,14 +481,15 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 - **Stapelplatz und Lagerhaus** stehen in der Häuserliste, mit eigener Gestalt (Bretterboden mit Kisten und Wimpel; hohes Haus mit rotem Dach und Kranbalken). Beim Setzen und nach dem Antippen zeigt ein gelber Rahmen, wie weit ihr Träger hilft; bediente Werkstätten sind markiert. Auf der Karte des Lagers steht, was drin ist, und „Nimmt an“ sortiert auf eine Ware.
 - **Linien:** von Lager zu Lager, mit Ware, Fahrzeug (Träger, Esel, Ochsenwagen), Anzahl (1 bis 12) und „Was da ist“. Anlegen aus der Karte eines Lagers oder über „Linien“ (Taste 6), dort auch ändern und entfernen. Die Liste zeigt höchstens mögliche Waren je Minute und in Worten, wo es eng ist.
 - **Fahrzeit:** aus den Höhen entlang der geraden Strecke (`travelTicks`, alle 2 m ein Messpunkt). Der Träger hat in `packages/bahn` keinen eigenen Eintrag; er braucht ein Viertel länger als der Esel.
-- **Verlauf:** Pfeile am Boden. Fahrzeuge werden erst mit T4 gezeichnet.
+- **Verlauf:** Pfeile am Boden.
+- **Fahrzeuge (T4):** Träger, Esel und Ochsenwagen gehen die Linie entlang, auf der Probe und in der offenen Welt (auch in der Gruppe). Hin mit Kisten oder Säcken in der Warenfarbe, zurück leer; wer lädt, wartet am Start, wer nicht entladen kann, am Ziel. Die Stelle folgt nur aus Abfahrts- und Ankunftstakt des Kerns (`carriers.ts`), gezeichnet in `carrierScene.ts` (fünf Zeichenaufrufe, höchstens 64, auf einfachen Geräten 32). Laden und Entladen stecken in der Fahrzeit, darum gehen sie auf kurzen Linien gemächlich.
 - **Offen:** Wege und Straßen, die der Linie folgen; Probe mit echtem Gerät und Controller.
 
 ## Fabrik in der offenen Welt (D4, zweiter und dritter Teil)
 
 Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
 
-- **Zeichnung** (`FactoryInWorld.tsx`): nur `AreaScene` (Häuser, Bänder, Waren, Zeichen) und `LineMarks` (Linien). Den Boden zeichnet die Welt: Die Fabrik setzt ihre Höhen als `terrainSource` und beim Verlassen wieder die alten. Ab 250 m Abstand ist sie ausgeblendet und rechnet nur noch, ohne Waren zu packen; in VR ist sie nie zu sehen.
+- **Zeichnung** (`FactoryInWorld.tsx`): nur `AreaScene` (Häuser, Bänder, Waren, Zeichen), `LineMarks` (Linien) und `CarrierScene` (wer darauf geht). Den Boden zeichnet die Welt: Die Fabrik setzt ihre Höhen als `terrainSource` und beim Verlassen wieder die alten. Ab 250 m Abstand ist sie ausgeblendet und rechnet nur noch, ohne Waren zu packen; in VR ist sie nie zu sehen.
 - **Bauen:** In der Nähe steht „Bauen“ (Klick, Tippen, Taste N, am Controller die Kontexttaste LT). Der Baumodus (`WorldBuild.tsx`) zeigt die Stadt von oben mit denselben Werkzeugen wie die Probe; gemeinsam ist `HillBuild.tsx` (`useHillBuild`), Kamera und Zeiger sind `HillCamera` und `Pointer` aus `HillStage.tsx`. Ein gelber Rand zeigt die Bauplätze. „Fertig“ (oder Start) führt zurück; mit Steuerkreuz und A kommt man über die Werkzeugleiste dorthin.
 - **Die Welt ruht** derweil: Die Fläche ist ein Fenster (`aria-modal`), die Stadt bekommt `overlayOpen` (`ConsoleWorld`, Prop `covered`), die Figur steht, HUD und Touch-Knöpfe sind ausgeblendet. Die Kamera der Welt wird nicht geändert: Die Baukamera überschreibt sie je Bild danach (`useFrame` bei −0,9); beim Verlassen stellt die Welt sie selbst wieder.
 - **Gemeinsamer Boden mit dem Graben:** `terrainSource` hält nur ein Feld. `composeGround` (`ground.ts`) antwortet je Kachel aus Grube oder Fabrik und geht über `DigBinding.ground` an den `DigLayer`. Die Gebiete liegen weit auseinander, auf den Bauplätzen wird nicht gegraben (`apps/web/test/fabrikWelt.test.ts`).
@@ -518,7 +519,7 @@ An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz
 4. Wähle „Bahn“. Tippe den Steinbruch an, dann zweimal den Stapelplatz.
 5. Jetzt rollt der Stein! Stell einen „Steinmetz“ direkt neben den Stapelplatz.
 6. Der Steinmetz macht Quader. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.
-7. Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: So reist der Stein ins Tal.
+7. Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: Ein Esel trägt den Stein ins Tal.
 8. Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!
 
 ## Techbaum und Testspieler (B3)

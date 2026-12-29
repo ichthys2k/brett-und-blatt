@@ -12,7 +12,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { BufferGeometry, LineBasicMaterial, LineLoop, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BuildSlot } from './buildSlot';
+import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { HillCamera, Pointer } from './HillStage';
+import { useLightGraphics } from './light';
 import { SCHIEBT } from '../echazwerk/BauZeiger';
 import type { Runner } from './runner';
 import { AreaScene, LineMarks, coursesOf, type Models } from './scene';
@@ -60,10 +62,11 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
   const plain = useSchlichterBoden();
   const { sparsam } = useGrafik();
   const phone = useMemo(() => matchMedia('(pointer: coarse)').matches, []);
+  const light = useLightGraphics();
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
   const size = useThree((s) => s.size);
-  const [scene, setScene] = useState<{ areas: AreaScene[]; lines: LineMarks } | null>(null);
+  const [scene, setScene] = useState<{ areas: AreaScene[]; lines: LineMarks; carriers: CarrierScene } | null>(null);
   const near = useRef(false);
 
   useEffect(() => {
@@ -79,14 +82,16 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
     const made = {
       areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane, hopper }, look)),
       lines: new LineMarks(runner.works),
+      carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
     };
     setScene(made);
     return () => {
       setScene(null);
       made.lines.dispose();
+      made.carriers.dispose();
       for (const area of made.areas) area.dispose();
     };
-  }, [runner, assets, plain]);
+  }, [runner, assets, plain, light]);
   // Linien ändern sich beim Bauen.
   useEffect(() => scene?.lines.set(coursesOf(runner.works)), [scene, runner, courses]);
   useEffect(() => () => onNear(false), [onNear]);
@@ -98,6 +103,7 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
     const seen = away < SIGHT && !gl.xr.isPresenting;
     for (const area of scene.areas) area.root.visible = seen;
     scene.lines.mesh.visible = seen && scene.lines.mesh.count > 0;
+    scene.carriers.root.visible = seen;
     if (away < NEAR !== near.current) {
       near.current = away < NEAR;
       onNear(near.current);
@@ -105,6 +111,7 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
     const tick = runner.frame(dt, scene.areas.map((a) => (seen ? a.near : NOTHING)));
     if (!seen) return;
     camera.updateMatrixWorld();
+    scene.carriers.update(tick, still);
     scene.areas.forEach((area, i) => {
       area.setBuild(runner.works.hills[i]!.bau);
       area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i]!, runner.pulses[i]!, most / 2, still);
@@ -114,6 +121,7 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
   return scene && (
     <>
       <primitive object={scene.lines.mesh} />
+      <primitive object={scene.carriers.root} />
       {scene.areas.map((area, i) => <primitive key={i} object={area.root} />)}
       {build && (
         <>
