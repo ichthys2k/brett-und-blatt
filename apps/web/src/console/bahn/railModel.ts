@@ -155,7 +155,7 @@ export function planRail(works: Works, pegs: readonly Peg[]): Plan {
   const problems = [...new Set(s.issues.map(issueText))];
   if (first && !from) problems.unshift('Der erste Punkt muss an einem Stapelplatz oder Lagerhaus liegen.');
   if (pegs.length > 1 && !to) problems.push('Der letzte Punkt muss an einem Lager auf dem anderen Platz liegen.');
-  else if (from && to && from.area === to.area) problems.push('Die Bahn führt vom Hang zum Talplatz oder zurück.');
+  else if (from && to && from.area === to.area) problems.push('Die Bahn führt von einem Bauplatz zu einem anderen.');
   if (pegs.length < 2 && first && from) problems.push('Setze Punkte bis zu einem Lager auf dem anderen Platz.');
   return { track, survey: s, from, to, problems };
 }
@@ -215,7 +215,7 @@ export const storageKey = (scope: string): string => `brett-und-blatt:bahn:${sco
 
 const isRef = (v: unknown): v is StoreRef => {
   const r = v as StoreRef | null;
-  return !!r && (r.area === 0 || r.area === 1) && Number.isInteger(r.id) && r.id >= 1;
+  return !!r && Number.isInteger(r.area) && r.area >= 0 && Number.isInteger(r.id) && r.id >= 1;
 };
 
 /** Gespeicherte Bahnen; Unlesbares fällt weg. */
