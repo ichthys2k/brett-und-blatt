@@ -12,6 +12,8 @@ export interface LandWetter {
   nebel?: number;
   sand?: number;
   winterSchnee?: number;
+  /** Warmes Land: Hier schneit es nie, auch nicht vom Nachbarn oder von der Stadt herüber. */
+  nieSchnee?: boolean;
 }
 
 export const WETTERLAGE_MS = 6 * 60 * 1000;
@@ -47,6 +49,15 @@ export function landWetter(id: string, w: LandWetter, ms: number): WetterStaerke
   return aus;
 }
 
+/**
+ * Wie viel Schnee am Ort liegen und fallen darf (0…1): im Gebiet eines warmen Landes gar keiner, in der äußeren Hälfte
+ * seines Mischrands blendet er ein. Rein.
+ */
+export function schneeErlaubt(landschaften: readonly Landschaft[], x: number, z: number): number {
+  const warm = landschaften.reduce((m, l) => (l.wetter?.nieSchnee ? Math.max(m, landschaftsAnteil(l, x, z)) : m), 0);
+  return Math.max(0, 1 - 2 * warm);
+}
+
 /** Das Landeswetter am Ort: nach dem Anteil der Landschaften gemischt, außerhalb gilt `grund` (die Stadt). */
 export function landWetterAm(landschaften: readonly Landschaft[], grund: LandWetter | undefined, x: number, z: number, ms: number): WetterStaerke {
   const teile = landschaften.map((l) => [l, landschaftsAnteil(l, x, z)] as const).filter(([, a]) => a > 0);
@@ -58,6 +69,7 @@ export function landWetterAm(landschaften: readonly Landschaft[], grund: LandWet
   };
   for (const [l, a] of teile) if (l.wetter) dazu(landWetter(l.id, l.wetter, ms), a / teiler);
   if (grund && summe < 1) dazu(landWetter('grund', grund, ms), 1 - summe);
+  aus.schnee *= schneeErlaubt(landschaften, x, z);
   return aus;
 }
 
