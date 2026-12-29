@@ -633,7 +633,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         flieger.current.delete('ich');
         greif.onEnde(null);
       }
-      if (drache.ref.current.d || drache.ankunftRef.current) {
+      if (drache.ref.current.d || drache.ankunftRef.current || drache.abschiedRef.current.sprung) {
         drache.ende();
         drachen.current.delete('ich');
         sitze.current.delete('ich');
@@ -686,7 +686,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       delete (w as { __mutschelPos?: () => number[] }).__mutschelPos;
       warpRef.current = null;
     };
-  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, golf.apiRef, golf.onAbbruch, mitmachen.fahrtRef, mitmachen.onFahrtEnde, turm.lageRef, turm.onAbbruch, see.lageRef, see.onAbbruch, schlitten.lageRef, schlitten.ende, drache.ref, drache.ende, folgen.ref, folgen.ende, pferd.ref, pferd.absteigen]);
+  }, [welt, warpRef, onAufstehen, wechsle, greif.flugRef, greif.onEnde, golf.apiRef, golf.onAbbruch, mitmachen.fahrtRef, mitmachen.onFahrtEnde, turm.lageRef, turm.onAbbruch, see.lageRef, see.onAbbruch, schlitten.lageRef, schlitten.ende, drache.ref, drache.ende, drache.abschiedRef, folgen.ref, folgen.ende, pferd.ref, pferd.absteigen]);
 
   // In VR gleitet man mit dem linken Stick (kein Teleport: die Stadt hat kein Blockraster zum Zielen).
   useEffect(() => {
@@ -780,7 +780,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       <MountsLayer drachen={drachen} sitze={sitze} flieger={flieger} vr={vr} wenig={wenig} drache={drache} pferd={pferd} neben={neben} greif={greif} welt={welt} state={state} boote={boote} mitmachen={mitmachen}>
         {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       </MountsLayer>
-      <WorldPhysics paused={drache.stand !== null || drache.kommt || pferd.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
+      <WorldPhysics paused={drache.stand !== null || drache.kommt || drache.huepft || pferd.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
       {graben && wildWood && <DigLayer {...graben} wood={wildWood} welt={welt} pose={pose} stepRef={digStep} />}
       {neben && (
         <>
@@ -2314,7 +2314,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   );
 
   const rufeDrachen = () => {
-    if (pferd.ref.current.beritten || drache.ref.current.d || drache.ankunftRef.current || flugRef.current || nebenHier || vrPresenting || schlitten.lageRef.current.aktiv || schlitten.lageRef.current.gondel !== null || rundeLaeuft || turmLaeuft || golfSpielt || fahrtRef.current) return;
+    if (pferd.ref.current.beritten || drache.ref.current.d || drache.ankunftRef.current || drache.abschiedRef.current.sprung || flugRef.current || nebenHier || vrPresenting || schlitten.lageRef.current.aktiv || schlitten.lageRef.current.gondel !== null || rundeLaeuft || turmLaeuft || golfSpielt || fahrtRef.current) return;
     const [x, y, z, yaw] = drache.ortRef.current;
     parcoursApi.current?.abbrechen();
     aufstehen();
@@ -2331,9 +2331,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const absteigenVomDrachen = () => {
     const d = drache.ref.current.d;
     if (!d || d.luft) return;
-    // Neben dem Drachen absteigen (der Sprung dorthin räumt den Drachen weg).
+    // Neben dem Drachen herunterhüpfen; er fliegt danach davon. Bei „weniger Bewegung“ ist man gleich unten.
     const [ax, az] = freierPlatz(welt, d.x + Math.cos(d.yaw) * 2.2, d.z - Math.sin(d.yaw) * 2.2);
-    warpRef.current?.(ax, az);
+    if (prefersReducedMotion()) warpRef.current?.(ax, az);
+    else drache.absteigen([ax, standHoehe(welt.relief, ax, az), az]);
   };
   const aufsPferd = () => {
     parcoursApi.current?.abbrechen();

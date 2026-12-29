@@ -1,7 +1,7 @@
 /*
  * Die Ankunft des gerufenen Drachen, wie ein Raumschiff, das man herbeiruft: Er jagt von hinten dicht über den Kopf,
- * zieht vor einem hoch, dreht eine Runde, setzt mit ausgebreiteten Flügeln auf, brüllt, und die Figur springt in den
- * Sattel. Wer in der Luft ruft, wird im Flug aufgefangen. Reine Rechnung; die Bühne zeigt nur, was hier herauskommt.
+ * zieht vor einem hoch, dreht eine Runde, setzt mit ausgebreiteten Flügeln auf, brüllt, legt den Schwanz auf den
+ * Boden, und die Figur läuft darüber in den Sattel. Beim Absteigen fliegt er wieder davon. Wer in der Luft ruft, wird im Flug aufgefangen. Reine Rechnung; die Bühne zeigt nur, was hier herauskommt.
  */
 import type { Umgebung } from './flug';
 
@@ -32,19 +32,34 @@ export interface AnkunftLage {
   tempo: number;
   wirbel: number;
   schlag: number;
+  /** Wie weit der Schwanz als Aufstieg am Boden liegt (0 … 1). */
+  schweifAb?: number;
 }
 
 export type Augenblick = 'vorbei' | 'aufgesetzt' | 'bruellen' | 'aufsteigen';
 
-/** Ankunft am Boden: Anflug bis zum Aufsetzen, dann Brüllen und Aufsteigen. */
+/** Ankunft am Boden: Anflug bis zum Aufsetzen, Brüllen, Schwanz ablegen, hinauflaufen, hinsetzen. */
 export const LANDUNG = 4.6;
 export const BRUELLEN = 4.75;
-export const SPRUNG_AB = 5.1;
-export const DAUER = 5.8;
+export const AUFSTIEG_AB = 5.7;
+export const SITZT_AB = 7.9;
+export const DAUER = 8.2;
 /** Auffangen in der Luft. */
 export const DAUER_LUFT = 1.8;
-/** Sattelhöhe über den Füßen des Drachen. */
-const SATTEL = 1.6;
+/** Der Weg über den Schwanz in den Sattel, im Maß des Drachen: [vor, hoch] ab seinen Füßen (passt zu `AUFSTIEG_GELENKE`). */
+const AUFSTIEG: readonly (readonly [number, number])[] = [
+  [-5.9, 0.15],
+  [-4.4, 0.35],
+  [-3.7, 0.55],
+  [-3.1, 0.9],
+  [-2.5, 1.3],
+  [-1.9, 1.7],
+  [-1.3, 1.98],
+  [-0.6, 2.12],
+  // Über die Sattellehne.
+  [-0.24, 2.45],
+  [0.25, 2.11],
+];
 
 /** Stützpunkte [Zeit, rechts, hoch, vor] um den Landeplatz, gesehen von der rufenden Figur. */
 const BAHN: readonly (readonly [number, number, number, number])[] = [
@@ -126,11 +141,17 @@ export function ankunftLage(a: Ankunft, u: Umgebung): AnkunftLage {
     const neigung = klemm(Math.atan2(vy, Math.hypot(vx, vz)), -0.7, 0.7) * (1 - bremst) + 0.55 * bremst * weich((LANDUNG - a.t) / 0.35);
     return { x, y, z, yaw: kurs, neigung, rolle: klemm(-dreh * 0.5, -0.9, 0.9) * (1 - bremst), luft: true, tempo: tempo * (1 - bremst), wirbel: a.t > 2.2 && a.t < 2.9 ? 1 - (a.t - 2.2) / 0.7 : 0, schlag: bremst > 0 ? 0.3 : 2 };
   }
-  // Am Boden dreht er sich in die Richtung, in die es losgehen soll, und brüllt.
+  // Am Boden brüllt er und dreht sich so, dass sein Schwanz zur Figur zeigt; dann legt er ihn ab.
   const landeKurs = ankunftKurs(a, u);
-  const gedreht = landeKurs + winkel(a.yaw - landeKurs) * weich((a.t - BRUELLEN - 0.25) / 0.7);
+  const gedreht = landeKurs + winkel(aufsitzKurs(a) - landeKurs) * weich((a.t - BRUELLEN - 0.25) / 0.7);
   const schlag = a.t >= BRUELLEN && a.t < BRUELLEN + 0.7 ? a.t - BRUELLEN : 10;
-  return { x: a.ziel[0], y: a.ziel[1], z: a.ziel[2], yaw: gedreht, neigung: 0, rolle: 0, luft: false, tempo: 0, wirbel: 0, schlag };
+  return { x: a.ziel[0], y: a.ziel[1], z: a.ziel[2], yaw: gedreht, neigung: 0, rolle: 0, luft: false, tempo: 0, wirbel: 0, schlag, schweifAb: weich((a.t - BRUELLEN - 0.25) / 0.65) };
+}
+
+/** Wohin der Drache beim Aufsteigen schaut und losfliegt: von der rufenden Figur weg. */
+export function aufsitzKurs(a: Ankunft): number {
+  const [dx, dz] = [a.ziel[0] - a.start[0], a.ziel[2] - a.start[2]];
+  return a.luft || Math.hypot(dx, dz) < 0.5 ? a.yaw : Math.atan2(dx, dz);
 }
 
 /** Richtung, aus der er aufsetzt. */
@@ -139,13 +160,55 @@ function ankunftKurs(a: Ankunft, u: Umgebung): number {
   return Math.atan2(q[0] - p[0], q[2] - p[2]);
 }
 
-/** Wo die Figur gerade ist: Sie wartet und springt am Ende im Bogen in den Sattel. */
-export function figurOrt(a: Ankunft): Punkt {
-  if (a.luft) return a.start;
-  const k = klemm((a.t - SPRUNG_AB) / (DAUER - SPRUNG_AB), 0, 1);
-  if (k <= 0) return a.start;
-  const w = weich(k);
-  return [a.start[0] + (a.ziel[0] - a.start[0]) * w, a.start[1] + (a.ziel[1] + SATTEL - a.start[1]) * w + Math.sin(Math.PI * k) * 2.2, a.start[2] + (a.ziel[2] - a.start[2]) * w];
+/** Wo die Figur gerade ist, wohin sie schaut und was sie tut. */
+export interface Gang {
+  pos: Punkt;
+  yaw: number;
+  tut: 'wartet' | 'laeuft' | 'sitzt';
+}
+
+/** Sie wartet, läuft dann zur Schwanzspitze und über den Rücken in den Sattel. */
+export function figurGang(a: Ankunft): Gang {
+  if (a.luft || a.t < AUFSTIEG_AB) return { pos: a.start, yaw: a.yaw, tut: 'wartet' };
+  const kurs = aufsitzKurs(a);
+  const [s, c] = [Math.sin(kurs), Math.cos(kurs)];
+  const weg: Punkt[] = [a.start, ...AUFSTIEG.map(([vor, hoch]): Punkt => [a.ziel[0] + s * vor, a.ziel[1] + hoch, a.ziel[2] + c * vor])];
+  const sitzt = a.t >= SITZT_AB;
+  if (sitzt) return { pos: weg[weg.length - 1]!, yaw: kurs, tut: 'sitzt' };
+  const laengen = weg.slice(1).map((p, i) => Math.hypot(p[0] - weg[i]![0], p[1] - weg[i]![1], p[2] - weg[i]![2]));
+  let rest = klemm((a.t - AUFSTIEG_AB) / (SITZT_AB - AUFSTIEG_AB), 0, 1) * laengen.reduce((n, l) => n + l, 0);
+  let i = 0;
+  while (i < laengen.length - 1 && rest > laengen[i]!) rest -= laengen[i++]!;
+  const [p, q] = [weg[i]!, weg[i + 1]!];
+  const k = laengen[i]! > 0 ? Math.min(1, rest / laengen[i]!) : 1;
+  const [dx, dz] = [q[0] - p[0], q[2] - p[2]];
+  return {
+    pos: [p[0] + dx * k, p[1] + (q[1] - p[1]) * k, p[2] + dz * k],
+    yaw: Math.hypot(dx, dz) > 0.05 ? Math.atan2(dx, dz) : kurs,
+    tut: 'laeuft',
+  };
+}
+
+export const figurOrt = (a: Ankunft): Punkt => figurGang(a).pos;
+
+/** So lange ist der Drache nach dem Absteigen noch zu sehen. */
+export const ABFLUG_DAUER = 5.5;
+/** Erst wenn die Figur unten ist, stößt er sich ab. */
+export const ABFLUG_AB = 0.7;
+
+/** Lage des davonfliegenden Drachen `t` Sekunden nach dem Absteigen; `von` ist, wo er stand. */
+export function abflugLage(von: Punkt, yaw: number, u: Umgebung, t: number): AnkunftLage {
+  const k = Math.max(0, t - ABFLUG_AB);
+  // Flach genug, dass man ihm in der Ferne noch nachschauen kann.
+  const vor = 4 * k + 5 * k * k;
+  const hoch = 2.5 * k + 0.5 * k * k;
+  const x = von[0] + Math.sin(yaw) * vor;
+  const z = von[2] + Math.cos(yaw) * vor;
+  // Nie durch den Berg.
+  const y = k > 0 ? Math.max(von[1] + hoch, u.unter(x, z) + Math.min(hoch, 6)) : von[1];
+  const [vv, vh] = [4 + 10 * k, 2.5 + k];
+  const luft = k > 0;
+  return { x, y, z, yaw, neigung: luft ? Math.min(0.6, Math.atan2(vh, vv)) * Math.min(1, k * 2) : 0, rolle: 0, luft, tempo: luft ? Math.hypot(vv, vh) : 0, wirbel: 0, schlag: luft ? 0.8 : 10 };
 }
 
 export const neueAnkunft = (x: number, y: number, z: number, yaw: number, luft: boolean): Ankunft => ({ t: 0, luft, start: [x, y, z], yaw, ziel: [x, y, z], gesucht: false, gemeldet: 0 });
@@ -155,7 +218,7 @@ function landeplatz(a: Ankunft, u: Umgebung): Punkt {
   const [x, y, z] = a.start;
   const yaw = a.yaw;
   if (!a.luft) {
-    for (const weit of [7, 5, 9]) {
+    for (const weit of [7, 8, 6]) {
       for (const dreh of [0, 0.6, -0.6, 1.3, -1.3, 2.2, -2.2, Math.PI]) {
         const [zx, zz] = [x + Math.sin(yaw + dreh) * weit, z + Math.cos(yaw + dreh) * weit];
         const zy = u.boden(zx, zz);
@@ -172,7 +235,7 @@ const AUGENBLICKE: readonly (readonly [number, Augenblick])[] = [
   [1.15, 'vorbei'],
   [LANDUNG, 'aufgesetzt'],
   [BRUELLEN, 'bruellen'],
-  [SPRUNG_AB, 'aufsteigen'],
+  [SITZT_AB, 'aufsteigen'],
 ];
 
 /** Lässt `dt` Sekunden vergehen und meldet, was dabei passiert ist. */

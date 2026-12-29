@@ -86,7 +86,7 @@ export function updateProximity(env: FrameEnv, refs: SceneRefs, frame: Frame): v
   if (jetzt - naeheAt.current > 500) {
     naeheAt.current = jetzt;
     // Gegangene nehmen ihren Greif mit.
-    for (const map of [flieger.current, drachen.current, boote.current, sitze.current]) for (const id of map.keys()) if (id !== 'ich' && !remotes.some((r) => r.id === id)) map.delete(id);
+    for (const map of [flieger.current, drachen.current, boote.current, sitze.current]) for (const id of map.keys()) if (id !== 'ich' && id !== 'weg' && !remotes.some((r) => r.id === id)) map.delete(id);
     const nahe = remotes
       .map((r) => {
         const p = poseRefs.current.get(r.id)?.current.pos;
