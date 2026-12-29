@@ -198,7 +198,7 @@ function gitterHoehe(relief: Relief, x: number, z: number, step: number): number
   if (Math.abs(ufer) < step * 1.5) return WASSER_Y + ufer * 0.1;
   if (!NEUE_LANDSCHAFT) return h > BETT_Y && flussDistance(x, z) < step * 0.65 ? BETT_Y : h;
   // Die schmalen Flüsse ebenso, auf grobem Gitter etwas breiter, damit sie nicht abreißen.
-  const schmal = flussDistance(x, z) - Math.max(DONAU_UFER, step * 0.6);
+  const schmal = flussDistance(x, z) - Math.max(DONAU_UFER, step * 0.8);
   return schmal < step * 1.2 ? Math.max(BETT_Y, WASSER_Y + schmal * 0.12) : h;
 }
 
