@@ -500,6 +500,19 @@ Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` lä
 - **Einsprung in der Welt** (`werk`): `solids` und `frei` neben `inhalt` und `start`; ohne Parameter lädt die Stadt nichts davon.
 - **Offen:** Bildraten und Bedienung auf echten Geräten und mit echtem Controller; Gras der Nahsicht kann an Böden durchscheinen (nicht geprüft).
 
+## Eigene Bauplätze überall (F2, 30.12.2026)
+
+Neben Hang und Talplatz lassen sich bis zu acht eigene Plätze anlegen (`MAX_PLOTS`), auf jeder Kachel von 64 m, die `areaAt` für bebaubar hält, auch in Orten und an Quest-Plätzen. Geändert wird nur der eigene Stand oder der der Gruppe, nie die Grundwelt.
+
+- **Anlegen:** `foundingMove(works, tx, tz, gruppe)` (`shared/tools.ts`) liefert den Zug `found` oder den Grund, warum es nicht geht; `Works.found(move, who)` legt den Platz an. **Hier haken Bahn und Quests ein**: Jeder Weg (allein, Gruppe, Server) kommt dort vorbei, Nummer des neuen Platzes ist `works.hills.length - 1`.
+- **Festgeschrieben:** Kommazahlen sind je Gerät nicht bitgleich. Darum rechnet nur das anlegende Gerät; Höhen, Wasser, Vorkommen und Angaben stehen im Zug und im Stand und werden beim Laden nie neu gerechnet. `verifyFound` prüft einen Zug gegen das Gelände; der Server ordnet Züge nur und ruft das noch nicht auf.
+- **Stand:** `platz:<Werkort>` je Platz (Kachel, Name, Gründer, `SiteSpec`), `erbauer` (wer welches Haus und welche Bahn gebaut hat, Kennung aus dem `who` des Zuges, allein leer), `abgegraben`. Nur mit solchen Einträgen schreibt `saveFactory` Format 2, sonst weiter Format 1, Zeichen für Zeichen gleich. Ältere Fassungen melden bei Format 2 „neuere Version“ und schreiben nicht. Ein Vorrat je Person kann als weiterer Eintrag dazukommen.
+- **Größe:** leerer Stand etwa 74 000 Zeichen, je leerem Platz 26 500 mehr, mit 100 Häusern 33 000; acht volle Plätze bleiben bei etwa 340 000 von 4 Millionen. Der längste Zug hat etwa 1 800 Zeichen.
+- **Rohstoffe je Ort:** Sieben Häuser (`FAR_SOURCES`) gibt es nur auf eigenen Plätzen und nur, wo ihr Vorkommen liegt.
+- **Grabungsgebiete und die vier Berge** (`keep`): Bauen geht, Einebnen, Halde und Graben von Fabrikseite nicht; der sichtbare Boden bleibt der von Hand gegrabene.
+- **Zeichnung:** `AreaScenes` hält nur Plätze bis 250 m, höchstens einen neuen je Aufruf. Beim Sprung zu einem fernen Platz geht die Figur mit (`werk.reise`), weil die Landschaft der Figur folgt.
+- **Offen:** Plätze lassen sich nicht entfernen; Stadthäuser unter einem Platz bleiben stehen; Hindernisse gerodeter Bäume verschwinden erst, wenn der Abschnitt neu lädt; Controller und Bildraten auf echten Geräten sind nicht geprüft.
+
 ## Bedienung am Handy (27.12.2026)
 
 - Unten höchstens zwei Reihen: Werkzeuge, darunter Zurück, Vor, „Mehr“ (in der freien Fabrik auch „Zu Fuß“). Hinter „Mehr“ liegen Bauplan kopieren, Falten, Schnelle Bahn und in den Stufen „Neu anfangen“; die Liste steht als `SELTEN` in `Bauleiste.tsx`. Wer in der Anleitung eines davon nennt, nennt „Mehr“ mit.

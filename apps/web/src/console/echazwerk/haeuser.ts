@@ -182,7 +182,7 @@ function huette(k: Koerper, s: Stufe, x: number, z: number, b: number, h: number
 
 /** Wasserrad vor der Schauseite. */
 function muehlrad(k: Koerper, s: Stufe, x: number, y: number, z: number, r: number): void {
-  if (s === 2) return k.zacken(x, y, z, r, r * 0.92, 4, 0.1, HOLZ);
+  if (s === 2) return k.zacken(x, y, z, r, r * 0.92, 4, 0.1, HOLZ, false);
   const n = s === 0 ? 12 : 6;
   const punkt = (i: number): Punkt => [x + Math.cos((i / n) * Math.PI * 2) * r, y + Math.sin((i / n) * Math.PI * 2) * r, z];
   for (let i = 0; i < n; i++) k.latte(punkt(i), punkt(i + 1), 0.12, DUNKEL);

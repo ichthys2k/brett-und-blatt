@@ -47,7 +47,7 @@ export function FoundDialog({ works, tile, group, onFound, onClose }: {
   if ('reason' in offer) {
     return (
       <KnsDialog title="Hier geht kein Bauplatz" size="s" onClose={onClose} actions={<KnsButton variant="primary" data-bub-autofocus="" onClick={onClose}>Verstanden</KnsButton>}>
-        <KnsEmpty icon="🚧" title="Such eine andere Stelle" text={offer.reason} />
+        <KnsEmpty title="Such eine andere Stelle" text={offer.reason} />
       </KnsDialog>
     );
   }
@@ -58,7 +58,7 @@ export function FoundDialog({ works, tile, group, onFound, onClose }: {
     >
       <KnsInfoRow label="Im Boden" value={offer.soil} />
       <KnsInfoRow label="Fluss oder See" value={offer.water} />
-      <KnsInfoRow label="Eigene Plätze" value={`${count} von ${MAX_PLOTS}`} />
+      <KnsInfoRow label={group ? 'Plätze eurer Gruppe' : 'Eigene Plätze'} value={`${count} von ${MAX_PLOTS}`} />
       <p className="hfa-neu-text">
         {offer.keep ? 'An dieser Stelle graben Leute von Hand. Bauen geht, aber die Fabrik verändert den Boden nicht. ' : ''}
         Holz, Korn und Brunnenwasser gibt es überall. {group ? 'Alle in deiner Gruppe können hier mitbauen.' : ''} Ein Bauplatz lässt sich nicht wieder entfernen.
