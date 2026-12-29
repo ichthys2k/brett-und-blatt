@@ -18,6 +18,8 @@ import { baueWegweiser } from './wegweiser';
 import { baueBurg, baueWahrzeichen } from './wahrzeichen';
 
 export interface Welt {
+  /** Grundflächen von Gebautem außerhalb der Welt (Fabrik, `fremdbauten.ts`); Aufträge und Orte weichen aus. */
+  fremd?: readonly { x0: number; z0: number; x1: number; z1: number }[];
   teile: WeltTeil[];
   blocker: Blocker[];
   kollision: Kollision;

@@ -1,0 +1,1 @@
+**29.12.2026 – Aufträge weichen der Fabrik.** Gebäude und Bänder werden als Grundflächen gemeldet (`apps/web/src/console/fabrikGelaende/footprints.ts` → `fremdBauten`); ein Auftrag, dessen Platz bebaut ist, zieht als Ganzes um (`packages/worlds/mutschelbach/src/auftraege.ts`), Geschichtsorte nehmen ihren Ersatzplatz.
