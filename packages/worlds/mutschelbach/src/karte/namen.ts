@@ -3,6 +3,7 @@
  * Die Auswahl (`sichtbareEintraege`) ist rein; gezeichnet wird mit `maleEintraege`.
  */
 import { MAP_ICON_PATHS, type MapIconId } from '@brett-und-blatt/hud/light';
+import { SHARED_MINES } from '../abbauberge';
 import { TEEHAUS } from '../biome/bambusberge';
 import { LAGER_REGEN, TIGERLICHTUNG } from '../biome/regenwald';
 import { AUSSICHT } from '../bambus';
@@ -23,6 +24,7 @@ import { TISCH } from '../ruebenacker/huegel';
 import { greifHorste, greifStation } from '../greifen';
 import { baueNebenTore } from '../nebenwelt/index';
 import { ORTE } from '../orte';
+import { BERGFARBEN } from '../reiseziele';
 import { ORTSCHAFTEN, ortschaft } from '../ortschaften';
 import { STADTTEILE } from '../stadtteile';
 import { KARAWANSEREI, OASEN, TAFELFELS } from '../wueste';
@@ -48,6 +50,8 @@ export interface KartenEintrag {
   /** Steht beim Antippen dabei, etwa „noch viel da“. */
   zusatz?: string;
   farbe?: string;
+  /** Steht auf der Karte, auch bevor man dort war. */
+  immer?: true;
 }
 
 const land = (id: string, name: string, x: number, z: number): KartenEintrag => ({ id: `land-${id}`, name, x, z, von: 0.7, bis: Infinity, rang: 1, art: 'land' });
@@ -77,6 +81,12 @@ export function laenderNamen(): KartenEintrag[] {
     NEUE_LANDSCHAFT ? land('alb', 'Schwäbische Alb', 330, 1130) : land('albtrauf', 'Albtrauf', ACHALM.x, traufZ(ACHALM.x) + 40),
   ];
 }
+
+/** Die vier Abbauberge, jeder in der Mitte seines Umrisses; man sieht sie schon von weitem, deshalb sind sie nie unbekannt. */
+const abbauberge = (): KartenEintrag[] => SHARED_MINES.map(({ id, name, outline }) => {
+  const mitte = (werte: number[]) => (Math.min(...werte) + Math.max(...werte)) / 2;
+  return punkt(id, name, mitte(outline.map(([x]) => x)), mitte(outline.map(([, z]) => z)), 'berg', BERGFARBEN[id]!, { bis: 13, rang: 2, immer: true });
+});
 
 /** Alle Einträge der Welt, wie sie gerade steht. */
 export function kartenEintraege(welt: Welt): KartenEintrag[] {
@@ -121,6 +131,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),
     punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
     ...BERGE.map((b) => punkt(b.id, b.id === 'rossberg' ? 'Roßberg' : 'Georgenberg', b.x, b.z, 'berg', '#7a6a58', { bis: 13, rang: 2 })),
+    ...(NEUE_LANDSCHAFT ? abbauberge() : []),
     punkt('echaz', 'Echaz', ...ECHAZ[2]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 }),
     punkt('neckar', 'Neckar', ...NECKAR.find(([x]) => x === 170)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }),
     ...(NEUE_LANDSCHAFT ? [punkt('erms', 'Erms', ...ERMS[5]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }), punkt('wiesaz', 'Wiesaz', ...WIESAZ[4]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 })] : []),

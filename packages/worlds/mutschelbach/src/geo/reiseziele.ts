@@ -34,3 +34,11 @@ export const LANDSCHAFTSORTE = {
   // Vor dem Westtor der Karawanserei, Blick in den Hof.
   'wueste': { blick: [1482, 2500], plaetze: [[1448, 2498]], land: 'wueste' },
 } satisfies Record<string, LandschaftsOrt>;
+
+/** Am Fuß der vier Abbauberge, Blick zum Berg. Die Plätze liegen außerhalb der Gebiete, damit dort niemand die Ankunft weggräbt. */
+export const BERGORTE = {
+  schieferberg: { blick: [-700, -76], plaetze: [[-660, -76], [-648, -76], [-653, -84]] },
+  kalkberg: { blick: [440, 400], plaetze: [[440, 326], [426, 323], [454, 323]] },
+  steinberg: { blick: [960, -960], plaetze: [[928, -876], [936, -876], [928, -868]] },
+  erzberg: { blick: [-1400, 772], plaetze: [[-1344, 772], [-1336, 772], [-1341, 782]] },
+} satisfies Record<string, LandschaftsOrt>;
