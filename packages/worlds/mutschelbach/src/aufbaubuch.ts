@@ -82,7 +82,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
   ...in_('kraut', [
     { id: 'rote-blume', name: 'Rote Blume', hinweis: 'Such rote Blüten auf den Wiesen', wissen: 'Bunte Blüten locken Bienen an.', farbe: '#c8403a', modell: /^flower_red/ },
     { id: 'gelbe-blume', name: 'Gelbe Blume', hinweis: 'Such gelbe Blüten auf den Wiesen', wissen: 'Beim Besuch trägt die Biene Blütenstaub weiter.', farbe: '#e0b732', modell: /^flower_yellow/ },
-    { id: 'lila-blume', name: 'Lila Blume', hinweis: 'Such lila Blüten an der Achalm oder am Albpass', wissen: 'Auf mageren Wiesen blühen besonders viele Arten.', farbe: '#8a5cc0', modell: /^flower_purple/ },
+    { id: 'lila-blume', name: 'Lila Blume', hinweis: 'Such lila Blüten an der Achalm oder auf der Alb', wissen: 'Auf mageren Wiesen blühen besonders viele Arten.', farbe: '#8a5cc0', modell: /^flower_purple/ },
     { id: 'gras', name: 'Gras', hinweis: 'Steh mitten im Gras', wissen: 'Gräser wachsen von unten nach und vertragen darum das Mähen.', modell: /^grass(_large)?$/ },
     { id: 'blattkraut', name: 'Blattkraut', hinweis: 'Such breite Blätter am Boden', wissen: 'Große Blätter fangen auch wenig Licht ein.', modell: /^grass_leafs$/ },
     { id: 'strauch', name: 'Strauch', hinweis: 'Such einen Busch', wissen: 'In Sträuchern verstecken sich Vögel und Igel.', modell: /^plant_bush/ },
@@ -118,7 +118,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'altenburg', name: 'Altenburg', hinweis: 'Im Norden am Neckar', wissen: 'Schon die Römer hatten in der Gegend Landgüter.', dorf: 'altenburg' },
   ]),
   ...in_('fernorte', [
-    { id: 'passrast', name: 'Passrast', hinweis: 'Am Albpass', wissen: 'Ein Pass ist der bequemste Weg über einen Berg.', ort: 'albpass/passrast' },
+    { id: 'passrast', name: 'Donaurast', hinweis: 'Im Donautal', wissen: 'Die Schwäbische Alb fällt nach Süden ganz sanft bis zur Donau ab.', ort: 'albpass/passrast' },
     { id: 'wasserloch', name: 'Wasserloch', hinweis: 'In der Savanne', wissen: 'In der Trockenzeit treffen sich hier viele Tiere.', ort: 'savanne/wasserloch' },
     { id: 'affenfelsen', name: 'Affenfelsen', hinweis: 'In der Savanne', wissen: 'Von oben sieht man Gefahr früh.', ort: 'savanne/affenfelsen' },
     { id: 'teehaus', name: 'Teehaus', hinweis: 'In den Bambusbergen', wissen: 'Tee wird aus den Blättern eines Strauchs gemacht.', ort: 'bambusberge/teehaus' },

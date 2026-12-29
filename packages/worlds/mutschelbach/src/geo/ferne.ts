@@ -1,5 +1,5 @@
 import { BAMBUS_GEBIET, bambusHoehe, bambusWegDistance } from './bambus';
-import { flussDistance } from './heimat';
+import { donauDistance, flussDistance } from './heimat';
 import { HEIM_R, gratHoehe, landwegDistance } from './kranz';
 import { NEUE_LANDSCHAFT } from './landschaft';
 import { suedAbstand } from './suedkante';
@@ -84,8 +84,8 @@ export const ALBWEG: readonly (readonly [number, number])[] = [
   [-234, 1076],
   [-208, 1112],
   ...(NEUE_LANDSCHAFT
-    ? // Über die Hochfläche zum Pass am Südrand und den Hang hinunter.
-      ([[-190, 1300], [-206, 1440], ...[[-200, 1550], [-200, 1590], [-200, 1690]].map(([x, z]) => toWelt(LAGEN.albpass, x!, z!)), ...ALBWEG_LAND.slice(5).map(([x, z]) => toWelt(LAGEN.savanne, x, z))] as const)
+    ? // Die sanfte Abdachung der Alb hinunter und über die Donaubrücke.
+      ([[-190, 1300], [-206, 1440], [-188, 1580], [-200, 1690], [-200, 1800], ...ALBWEG_LAND.slice(5).map(([x, z]) => toWelt(LAGEN.savanne, x, z))] as const)
     : ALBWEG_LAND.map(([x, z]) => toWelt(LAGEN.savanne, x, z))),
 ];
 
@@ -141,8 +141,8 @@ export function fernHoehe(seed: number, x: number, z: number, h: number): number
   const hoehen = land(LAGEN.savanne, (s, lx, lz, y0) => (lz > FERN_AB_LOKAL ? savannenHoehe(s, lx, lz, y0) : y0), albAbstieg(seed, x, z, h));
   let y = land(LAGEN.wueste, wuestenHoehe, land(LAGEN.regen, urwaldHoehe, land(LAGEN.bambus, bambusHoehe, hoehen)));
   y = teiche(seed, x, z, y);
-  // Die Echaz läuft weiter, und zur Heimat hin läuft alles weich aus.
-  if (y !== h) y = h + (y - h) * smooth(HEIM_R, HEIM_R + 80, r) * (z < 700 ? smooth(14, 70, flussDistance(x, z)) : 1);
+  // Echaz und Donau laufen weiter, und zur Heimat hin läuft alles weich aus.
+  if (y !== h) y = h + (y - h) * smooth(HEIM_R, HEIM_R + 80, r) * (z < 700 ? smooth(14, 70, flussDistance(x, z)) : smooth(35, 170, donauDistance(x, z)));
   // Grate: außerhalb der Länder, mit Lücken an den Wegen.
   const innen = Math.max(...FERN_GEBIETE.map((g) => tief(g, x, z)));
   if (innen < 40) {
@@ -169,7 +169,7 @@ function teiche(seed: number, x: number, z: number, h: number): number {
   return h;
 }
 
-/** Wie weit `(x, z)` den Südhang der Alb hinunter liegt: 0 oben, 1 am Fuß (neue Landschaft). */
+/** Wie weit `(x, z)` unter der Alb liegt: 0 auf ihr, 1 jenseits der Donau (neue Landschaft). */
 const unterDerAlb = (x: number, z: number): number => smooth(20, 110, -suedAbstand(x, z));
 
 /**
@@ -178,7 +178,7 @@ const unterDerAlb = (x: number, z: number): number => smooth(20, 110, -suedAbsta
  */
 function albAbstieg(seed: number, x: number, z: number, h: number): number {
   let w = smooth(1190, 1660, z + (valueNoise(seed + 55, x, z, 300) - 0.5) * 180);
-  // Neue Landschaft: Die Alb bleibt bis zu ihrem Südrand oben; im Westen geht das in den Fuß der Hochalb über.
+  // Neue Landschaft: Die Alb senkt sich selbst zur Donau; im Westen geht das in den Fuß der Hochalb über.
   if (NEUE_LANDSCHAFT) w += (unterDerAlb(x, z) - w) * smooth(-1100, -930, x);
   if (w <= 0) return h;
   const tal = 6 + 14 * smooth(0.35, 0.85, valueNoise(seed + 56, x, z, 240)) + (valueNoise(seed + 57, x, z, 80) - 0.5) * 3;
@@ -211,6 +211,6 @@ function savannenHoehe(seed: number, x: number, z: number, h: number): number {
     boden += (0.5 - boden) * (1 - smooth(34, 90, wl));
     boden += (-1.7 - boden) * (1 - smooth(WASSERLOCH.r * 0.45, WASSERLOCH.r + 6, wl));
   }
-  // In der neuen Landschaft beginnt der Kessel erst unter dem Südhang der Alb.
+  // In der neuen Landschaft beginnt der Kessel erst an der Donau.
   return y + (boden - y) * kessel * (NEUE_LANDSCHAFT ? unterDerAlb(x + LAGEN.savanne.dx, z + LAGEN.savanne.dz) : 1);
 }

@@ -153,7 +153,7 @@ export function wasserSensoren(): WorldSensorSpec[] {
  */
 export function kameraHoehe(taucht: boolean, x: number, z: number): number | null {
   if (taucht) return WASSER_Y - 0.25;
-  const nahe = BRUECKEN.find((b) => quer(b, x, z) < BRUECKE_HALB + 12 && Math.abs(laengs(b, x, z) - mitte(b)) < 10);
+  const nahe = BRUECKEN.find((b) => quer(b, x, z) < BRUECKE_HALB + 12 && Math.abs(laengs(b, x, z) - mitte(b)) < Math.max(10, b.mitteHalb));
   return nahe ? obenVon(nahe) - BRUECKE_DICKE - 0.25 : null;
 }
 

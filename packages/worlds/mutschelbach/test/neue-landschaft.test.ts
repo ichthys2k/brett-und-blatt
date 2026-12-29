@@ -32,7 +32,7 @@ beforeAll(async () => {
 
 describe('Neue Landschaft', () => {
   it('hat eine eigene Höhenfassung', () => {
-    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 5]);
+    expect([alt.geo.HEIGHT_VERSION, neu.geo.HEIGHT_VERSION]).toEqual([1, 6]);
   });
 
   it('legt im Süden und Osten eine breite Hochfläche an', () => {
@@ -50,19 +50,36 @@ describe('Neue Landschaft', () => {
     expect((flaeche * 400) / 10_000).toBeGreaterThan(50);
   });
 
-  it('reicht im Süden bis zur Linie von Cornelius, erst darunter beginnt die Savanne', () => {
-    const { y } = neu.welt.relief;
-    const { suedKante, albwegDistance, hochwegDistance, LAGEN, toWelt } = neu.geo;
-    for (let x = -600; x <= 700; x += 20) {
-      for (let z = 1100; z < suedKante(x) - 40; z += 20) {
-        // Am Lichtenstein bleibt das Gelände, wie es war.
-        if (neu.geo.albGilt(x, z) < 1 || albwegDistance(x, z) < 30 || hochwegDistance(x, z) < 30) continue;
-        expect(y(x, z), `${x}/${z}`).toBeGreaterThan(55);
+  it('fällt im Süden wie die echte Alb sanft bis zur Donau ab, ohne Wand und ohne Pass', () => {
+    const { relief } = neu.welt;
+    const { suedKante, hochwegDistance, albGilt, kantenAbstand } = neu.geo;
+    // Mittlere Höhe je Streifen: von oben nach unten immer niedriger.
+    const streifen = [1060, 1160, 1260, 1360, 1460, 1560, 1660].map((z) => {
+      const hoehen = Array.from({ length: 60 }, (_, i) => -600 + i * 20).filter((x) => albGilt(x, z) === 1 && kantenAbstand(x, z) > 40).map((x) => relief.y(x, z));
+      return hoehen.reduce((a, b) => a + b, 0) / hoehen.length;
+    });
+    for (let i = 1; i < streifen.length; i += 1) expect(streifen[i]!, `Streifen ${i}: ${streifen.map(Math.round)}`).toBeLessThan(streifen[i - 1]! - 3);
+    expect(streifen[0]).toBeGreaterThan(75);
+    expect(streifen.at(-1)).toBeLessThan(18);
+    // Nirgends steil: überall kommt man bequem zu Fuß hinunter.
+    let steil = 0;
+    let n = 0;
+    for (let x = -600; x <= 560; x += 10) {
+      for (let z = 1160; z < suedKante(x); z += 10) {
+        if (hochwegDistance(x, z) < 30) continue;
+        n += 1;
+        const s = relief.steigung(x, z);
+        if (s > 0.35) steil += 1;
+        expect(s, `${x}/${z}`).toBeLessThan(0.7);
       }
-      if (x < 300) expect(y(x, suedKante(x) + 130), `unter dem Hang ${x}`).toBeLessThan(25);
-      expect(suedKante(x), `Kante ${x}`).toBeGreaterThan(1500);
     }
-    expect(toWelt(LAGEN.savanne, -178, 2118)[1]).toBeGreaterThan(suedKante(-178) + 200);
+    expect(steil / n).toBeLessThan(0.05);
+  });
+
+  it('beginnt mit der Savanne erst jenseits der Donau', () => {
+    const { donauZ, toWelt, LAGEN } = neu.geo;
+    expect(toWelt(LAGEN.savanne, -178, 2118)[1]).toBeGreaterThan(donauZ(-178) + 100);
+    for (let x = -600; x <= 200; x += 100) expect(neu.welt.relief.y(x, donauZ(x) + 80), `Südufer ${x}`).toBeLessThan(8);
   });
 
   it('legt unter die Hochalb Erz statt Kalk, in der heutigen Landschaft bleibt es beim Alten', () => {
@@ -81,7 +98,7 @@ describe('Neue Landschaft', () => {
     }
     expect(hang).toBeGreaterThan(20);
     expect(unten(neu, 0, 200)).toEqual([1, 2, 5]);
-    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 5]);
+    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 6]);
   });
 
   it('lässt Bauten, Orte, Tore und Flüsse auf ihrer Höhe', () => {

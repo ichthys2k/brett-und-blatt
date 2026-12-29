@@ -1,9 +1,10 @@
 /*
- * Savanne (#2257): das erste ferne Land. Ein weiter Kessel hinter dem Albpass mit goldenem Gras und Schirmbäumen, dazu
+ * Savanne (#2257): das erste ferne Land. Ein weiter Kessel hinter der Donau mit goldenem Gras und Schirmbäumen, dazu
  * Elefanten, Giraffen, Löwen, Affen und Warzenschweine. Drei Orte: das Wasserloch, der Affenfelsen zum Hinaufsteigen und das Rastlager.
  */
 import { namensSchild, type Biom, type OrtTeil } from '../biome';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { valueNoise } from '../rng';
 import { SAVANNEN_SCHICHTEN, UFER_GRUEN, affenbrotbaum, ausguck, granitkuppe } from './savannenBauten';
 
@@ -40,7 +41,8 @@ export const SAVANNE: Biom = {
   landschaft: {
     id: 'savanne',
     name: 'Savanne',
-    gebiet: { x0: -690, z0: 1860, x1: 290, z1: 2890 },
+    // In der neuen Landschaft beginnt sie am Südufer der Donau.
+    gebiet: { x0: -690, z0: NEUE_LANDSCHAFT ? 2005 : 1860, x1: 290, z1: 2890 },
     rand: 160,
     farbe: [250, 222, 172],
     daemmerFarbe: [198, 116, 142], nachtFarbe: [50, 36, 90], sterne: 1.3, staubteufel: true, wetter: { regen: 0.06, sand: 0.12 }, wolkig: 0.45,
@@ -103,24 +105,24 @@ export const SAVANNE: Biom = {
       ],
     },
     ausguck(-142, 2256),
-    affenbrotbaum('affenbrot-eingang', -222, 1960, 1.15),
+    affenbrotbaum('affenbrot-eingang', -222, 2032, 1.15),
     affenbrotbaum('affenbrot-weg', -142, 2046),
     affenbrotbaum('affenbrot-west', -292, 2208, 1.3),
     affenbrotbaum('affenbrot-ost', 24, 2306),
     affenbrotbaum('affenbrot-sued', -236, 2520, 1.2),
-    granitkuppe('kuppe-eingang', -150, 1948),
+    granitkuppe('kuppe-eingang', -150, 2068),
     granitkuppe('kuppe-west', -258, 2070, 1.2),
     granitkuppe('kuppe-ost', -52, 2150),
     granitkuppe('kuppe-affen', -286, 2338),
     granitkuppe('kuppe-sued', -20, 2560, 1.3),
   ],
   schilder: [
-    namensSchild('savanne', 'Savanne', 'Elefanten, Giraffen und Löwen', -181, 1890, 180),
+    namensSchild('savanne', 'Savanne', 'Elefanten, Giraffen und Löwen', -186, 2016, 180),
     namensSchild('wasserloch', 'Wasserloch', 'Treffpunkt der Elefanten', -134, 2226, 210),
     namensSchild('affenfelsen', 'Affenfelsen', 'Hinaufsteigen und umschauen', AFFENFELSEN.x + 14, AFFENFELSEN.z - 9, 120),
   ],
   wirkungen: [
-    { id: 'savanne-e1', a: 'grillen', x: -200, z: 1990, r: 45 },
+    { id: 'savanne-e1', a: 'grillen', x: -200, z: 2060, r: 45 },
     { id: 'savanne-e2', a: 'grillen', x: SCHIRM.x, z: SCHIRM.z, r: 45 },
     { id: 'savanne-e3', a: 'voegel', x: WASSERLOCH.x, z: WASSERLOCH.z + 40, r: 45 },
     { id: 'savanne-e4', a: 'schmetterlinge', x: LAGER.x + 12, z: LAGER.z + 14, r: 8 },
