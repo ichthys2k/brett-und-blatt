@@ -11,7 +11,7 @@ const SPEAKER = 'Maulwurf Mats';
 const NEVER = (): (() => void) => () => undefined;
 
 /** Nur wo eine Aufnahme liegt, gibt es den Knopf zum Vorlesen. */
-function useRecorded(text: string | null): boolean {
+export function useRecorded(text: string | null): boolean {
   const [found, setFound] = useState<string | null>(null);
   useEffect(() => {
     const file = text && questVoiceFile(SPEAKER, text);

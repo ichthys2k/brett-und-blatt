@@ -872,7 +872,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     // Von der Spielseite Turmbau: auf die Dammkrone, das Fenster zur Runde geht gleich auf.
     if (arrival === 'stausee') return { x: SEE_START.x, z: SEE_START.z, yaw: SEE_START.yaw };
     // Aus einem Link („Hin da“ unter „Was ist neu?“): Turmplatz oder ein Ziel der Schnellreise.
-    const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
+    const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival === 'schule' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
     if (link) return { x: link.x, z: link.z, yaw: link.yaw };
     // Zurück vom Hof: am Schild der eigenen Parzelle, die Beete vor sich. Weiter nördlich stünde die Kamera in der Mauer.
     if (arrival === 'feldflur') {

@@ -304,6 +304,7 @@ const ORTSZEICHEN: Readonly<Record<string, readonly [string, string, number]>> =
   'duck-rally': ['nature-kit', 'lily_large', 3],
   figurenzauber: ['castle-kit', 'flag-pennant', CELL],
   'figurenzauber-altstadt': ['castle-kit', 'flag-pennant', CELL],
+  'figurenzauber-schule': ['castle-kit', 'flag-pennant', CELL],
   'knowledge-wheel': ['fantasy-town-kit', 'lantern', CELL],
 };
 
@@ -410,6 +411,7 @@ function portalKenney(b: Bau, o: Ort & { art: 'portal' }): void {
     case 'duck-rally':
     case 'figurenzauber':
     case 'figurenzauber-altstadt':
+    case 'figurenzauber-schule':
     case 'knowledge-wheel': {
       // Ein Tor und daneben zwei Zeichen des Spiels.
       bogen(b, o.x, o.z, laengsX, 4.2);

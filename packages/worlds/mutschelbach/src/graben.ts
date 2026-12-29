@@ -13,7 +13,6 @@ import { MUTSCHEL_HUD } from './hud';
 import { Kollision } from './kollision';
 import type { Welt } from './welt';
 import { wildSource, type WildStand } from './wildwald';
-import type { HeldToolSpec } from '@brett-und-blatt/welt3d';
 
 /*
  * Graben und Fällen von Hand in Mutschelbach (#2577, Teilprojekte D1 bis D3): Werkort, Einstieg und HUD; wo gegraben wird, steht in
@@ -215,7 +214,7 @@ export const digHud = (tree: boolean, plant: boolean): HudSpec => VARIANTS[Numbe
 const HEADS = [null, '#8f8d84', '#cfd6dd'] as const;
 
 /** Was die Figur in der Hand hält: am Baum die Axt, sonst die Hacke. */
-export function toolInHand(gear: Gear, tree: boolean): HeldToolSpec | null {
+export function toolInHand(gear: Gear, tree: boolean): { kind: 'axt' | 'spitzhacke'; headColor: string } | null {
   const headColor = HEADS[gear.tools[tree ? 'axe' : 'hoe']];
   return headColor && { kind: tree ? 'axt' : 'spitzhacke', headColor };
 }

@@ -55,7 +55,11 @@ const PAD_LT = 6;
  *
  * Wer außerhalb der Plätze steht, kann dort einen neuen anlegen: `Works.found` bzw. in der Gruppe der Zug `found`.
  */
-export function useFactoryShell(loaded: { runner: Runner } | null, note: string, scope: string, warning?: string, group = false) {
+export function useFactoryShell(
+  loaded: { runner: Runner } | null, note: string, scope: string, warning?: string, group = false,
+  /** Spricht an Mats' Stelle (eigene Bahn). */
+  guide?: (building: boolean) => ReactNode,
+) {
   const [here, setHere] = useState<Here>(NOWHERE);
   const near = here.area !== null;
   /** Kachel, für die gerade gefragt wird, ob dort ein Bauplatz entstehen soll. */
@@ -119,7 +123,8 @@ export function useFactoryShell(loaded: { runner: Runner } | null, note: string,
     if (pressed && act && (offered || !digs.current) && !topModal()) act();
   });
   // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
-  const mats = useFactoryGuide(loaded?.runner ?? null, scope, (offered && nearest < 2) || building, building);
+  const starter = useFactoryGuide(loaded?.runner ?? null, scope, !guide && ((offered && nearest < 2) || building), building);
+  const mats = guide && loaded && ((offered && nearest < 2) || building) ? guide(building) : starter;
   const offer = useRef(offered);
   offer.current = offered;
   const context = useCallback(() => offer.current, []);

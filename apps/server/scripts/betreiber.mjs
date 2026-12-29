@@ -2,7 +2,7 @@
 // Aufruf:  OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> turnier <Code>
 //          OPERATOR_KEY=… node apps/server/scripts/betreiber.mjs <Server-Adresse> klasse <Code mit sechs Emoji>
 // Pass löschen:  OPERATOR_KEY=… SPIELERCODE=… RETTUNGSCODE=… node apps/server/scripts/betreiber.mjs <Server-Adresse> pass   (ein Code genügt)
-// Zurückspulen (docs/betreiber.md, „Wiederherstellen“), Art = klasse|org|sicherung|welt|baustelle|gruppe|abbauberg:
+// Zurückspulen (docs/betreiber.md, „Wiederherstellen“), Art = klasse|org|sicherung|welt|baustelle|gruppe|abbauberg|stadt:
 //          … betreiber.mjs <Server-Adresse> zeitpunkt <Art> <Kennung> <Zeit>                    nur ansehen
 //          … betreiber.mjs <Server-Adresse> zuruecksetzen <Art> <Kennung> <Zeit|Lesezeichen>     mit Rückfrage
 // Zeit: 2026-12-24T10:00 (Ortszeit dieses Rechners) oder mit Zeitzone (…Z, …+01:00).
@@ -154,8 +154,8 @@ async function removePass() {
 
 /** Zeigt ein Lesezeichen oder setzt ein Objekt zurück; beendet das Programm. */
 async function rewind(art, id, when) {
-  if (!['klasse', 'org', 'sicherung', 'welt', 'baustelle', 'gruppe', 'abbauberg'].includes(art) || !id || !when) {
-    console.error(`Aufruf: … ${kind} klasse|org|sicherung|welt|baustelle|gruppe|abbauberg <Kennung> <Zeit${kind === 'zuruecksetzen' ? '|Lesezeichen' : ''}>`);
+  if (!['klasse', 'org', 'sicherung', 'welt', 'baustelle', 'gruppe', 'abbauberg', 'stadt'].includes(art) || !id || !when) {
+    console.error(`Aufruf: … ${kind} klasse|org|sicherung|welt|baustelle|gruppe|abbauberg|stadt <Kennung> <Zeit${kind === 'zuruecksetzen' ? '|Lesezeichen' : ''}>`);
     process.exit(2);
   }
   const isTime = /^\d{4}-\d{2}-\d{2}T/.test(when);

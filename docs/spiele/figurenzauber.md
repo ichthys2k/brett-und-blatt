@@ -6,10 +6,10 @@ als Portal in Mutschelbach; Adresse `#/figurenzauber`. Die Kachel steht in `apps
 die CI aus `#/figurenzauber?vorschau=1` (Karte mit eigener Figur, ohne Server). Drei Karten: „Burg Lichtenstein“ (Standard),
 „Schule“ und „Altstadt“; die Raumleitung wählt im Warteraum (`figur`-Aktion `map`, nur zwischen den Runden).
 
-In der Open World Mutschelbach stehen „Altstadt“ (bei Tübingen) und „Burg Lichtenstein“ (am Albtrauf) begehbar
-(`packages/worlds/mutschelbach/src/kartenorte.ts`); ihre Portale führen auf `#/figurenzauber?karte=<id>`. Wer eine der
-beiden Karten ändert, ändert damit auch die Welt. Die Schule steht noch nirgends; freie ebene Wiesen ab 128 × 128 m
-gibt es bei Betzingen, Pfullingen und Eningen (`BAUFLAECHEN`).
+In der Open World Mutschelbach stehen „Altstadt“ (bei Tübingen), „Burg Lichtenstein“ (am Albtrauf) und „Schule“
+(auf der freien Wiese westlich von Betzingen) begehbar (`packages/worlds/mutschelbach/src/kartenorte.ts`); ihre Portale
+führen auf `#/figurenzauber?karte=<id>`. Wer eine der Karten ändert, ändert damit auch die Welt. Die Schule steht dort
+ebenerdig und ohne Keller: Das Gelände bleibt unverändert.
 
 ## Regeln
 
