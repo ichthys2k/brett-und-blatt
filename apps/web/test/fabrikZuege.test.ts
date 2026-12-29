@@ -148,7 +148,10 @@ describe('Gemeinsame Fabrik im Gelände: Laden und Rechnen', () => {
     // Gespeichert wird genau, was auch der Bau allein speichern würde.
     const alone = storeWorks(worksite, solo.works, DIG_VERSIONS, solo.computedUntil!);
     if (!alone.ok) throw new Error(alone.reason);
-    expect(saveWorksite(put(worksite, shared))).toEqual(saveWorksite(alone.worksite));
+    // Nur die Fassung der Gebiete zählt gemeinsam anders: Sie ist der gerechnete Takt.
+    const tick = shared.works.hills[0]!.site.tick;
+    const pits = alone.worksite.pits.map((pit) => ({ ...pit, stamp: { ...pit.stamp, revision: tick } }));
+    expect(saveWorksite(put(worksite, shared))).toEqual(saveWorksite({ ...alone.worksite, pits }));
   });
 
   it('kommt mit jeder Schrittweite zum selben Stand', () => {
@@ -167,6 +170,30 @@ describe('Gemeinsame Fabrik im Gelände: Laden und Rechnen', () => {
     const rock = (): string => JSON.stringify([HANG, TAL].map(({ region: { tx, tz, tw, th } }) =>
       Array.from({ length: tw * th * 32 * 32 }, (_, n) => ground.strata.bands(tx * 32 + (n % (tw * 32)), tz * 32 + Math.floor(n / (tw * 32)), 9_000))));
     expect(otherBrowser(rock) === rock()).toBe(true);
+  });
+
+  it('speichert denselben Text, egal ob ein Gerät von Anfang an dabei war oder unterwegs dazukam', () => {
+    const a = started();
+    advanceTo(a, NOW + 100_370);
+    const joined = put(START, a);
+    // Wer dazukommt, lädt mit der Uhrzeit des Stands, nicht mit der eigenen.
+    const b = open(joined, joined.plants[0]!.computedUntil!);
+    // Nur a sichert zwischendurch, mitten in einer Sekunde.
+    advanceTo(a, NOW + 250_150);
+    put(START, a);
+    const ware = house('sorter', cell(60, 60), 0, WARE.soil);
+    for (const f of [a, b]) {
+      advanceTo(f, NOW + 300_000);
+      good(f, ware);
+      advanceTo(f, NOW + 600_420);
+    }
+    expect(factoryChecksum(b)).toBe(factoryChecksum(a));
+    const text = (w: Worksite): string => JSON.stringify(saveWorksite(w));
+    // Nach Einträgen verglichen: So zeigt ein Fehlschlag, wo die Stände auseinandergehen, statt alles auszugeben.
+    const [sa, sb] = [saveWorksite(put(START, a)), saveWorksite(put(joined, b))] as unknown as Record<string, unknown>[];
+    expect(Object.keys(sa!).filter((key) => JSON.stringify(sa![key]) !== JSON.stringify(sb![key]))).toEqual([]);
+    expect(text(put(joined, b))).toBe(text(put(START, a)));
+    expect(put(joined, b).pits[0]!.stamp.revision).toBeGreaterThan(joined.pits[0]!.stamp.revision);
   });
 
   it('holt eine Pause auf allen Geräten gleich nach und lässt die anderen Einträge des Werkorts stehen', () => {

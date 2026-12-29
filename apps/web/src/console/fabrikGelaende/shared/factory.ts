@@ -67,7 +67,8 @@ function begin(works: Works, ms: number): SharedFactory {
 
 /**
  * Lädt die Fabrik aus dem Werkort und holt die Zeit bis `now` nach; der Werkort bleibt unverändert. `ground` ist das Gelände ohne
- * Abbau (wie in `useFactorySave.ts`).
+ * Abbau (wie in `useFactorySave.ts`). Wer zu einer laufenden gemeinsamen Reihe dazukommt, gibt als `now` die Uhrzeit des Stands
+ * (`computedUntil` der Anlage) und rechnet danach mit `advanceTo` weiter, sonst rechnet er anders als die anderen.
  *
  * Fehlt die Fabrik, entsteht eine neue (`start`). Ihre Höhen kommen dann aus der Landschaft, die Browser in der letzten Stelle
  * verschieden runden können: Das darf nur **ein** Gerät tun und muss den Stand mit `putFactory` ablegen, bevor die gemeinsame
@@ -104,12 +105,21 @@ export function skipTo(shared: SharedFactory, ground: Ground, world: WorldVersio
 }
 
 /**
- * Legt die Fabrik in den Werkort, sonst bleibt darin alles gleich. `worksite` ist der zuletzt gemeinsam gesicherte, sonst zählt die
- * Fassung der Gebiete verschieden. Rechnet nichts weiter und stört die laufende Fabrik nicht.
+ * Legt die Fabrik in den Werkort, sonst bleibt darin alles gleich. Rechnet nichts weiter und stört die laufende Fabrik nicht.
+ * `worksite` darf je Gerät ein anderer Stand mit dieser Fabrik sein, etwa der beim Dazukommen geladene. Darum ist die Fassung der
+ * Gebiete hier der Takt, bis zu dem gerechnet ist: Er ist auf allen Geräten gleich, steigt immer und liegt weit über der Zählung
+ * des Alleinspiels (höchstens eins je Sichern).
  */
 export function putFactory(worksite: Worksite, shared: SharedFactory, world: WorldVersions): StoreResult {
   settle(shared);
-  return storeWorks(worksite, shared.works, world, shared.ms);
+  const stored = storeWorks(worksite, shared.works, world, shared.ms);
+  if (!stored.ok) return stored;
+  const { hills } = shared.works;
+  const pits = stored.worksite.pits.map((pit) => {
+    const hill = hills.find((h) => h.area.region.id === pit.region.id);
+    return hill ? { ...pit, stamp: { ...pit.stamp, revision: hill.site.tick } } : pit;
+  });
+  return { ok: true, worksite: { ...stored.worksite, pits } };
 }
 
 /** Prüfsumme über Fabrik und Boden beider Plätze: gleich, wenn zwei Geräte gleich gerechnet haben. */
