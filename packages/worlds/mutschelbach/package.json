@@ -13,7 +13,9 @@
     "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
     "./abbauberge": "./src/abbauberge.ts",
-    "./bausperren": "./src/bausperren.ts"
+    "./bausperren": "./src/bausperren.ts",
+    "./geo": "./src/geo/index.ts",
+    "./vorkommen": "./src/vorkommen.ts"
   },
   "dependencies": {
     "@brett-und-blatt/abbauberg": "workspace:*",
