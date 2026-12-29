@@ -61,10 +61,45 @@ export const ECHAZ: readonly (readonly [number, number])[] = [
 ];
 
 /**
- * Neue Landschaft: Der Neckar begrenzt die Heimat auch im Westen. Er kommt aus dem See der Seenhügel (`TEICHE`), fließt
- * an den Bambusbergen vorbei und im Nordosten zwischen Regenwald und Wüste ins Meer.
+ * Neue Landschaft: Der Neckar kommt wie in echt von Tübingen her (`tuebingen.ts`), an der Küste im Nordwesten beginnend, nimmt
+ * Steinlach, Ammer und Echaz auf und fließt im Nordosten zwischen Regenwald und Wüste ins Meer. In x steigend.
  */
 const NECKAR_OBERLAUF: readonly (readonly [number, number])[] = [
+  [-2060, -1545],
+  [-1820, -1385],
+  [-1700, -1301],
+  [-1580, -1220],
+  [-1460, -1139],
+  [-1340, -1055],
+  [-1240, -985],
+  [-1180, -930],
+  [-1142, -890],
+  [-1136, -830],
+  [-1100, -780],
+  [-1040, -724],
+  [-980, -654],
+  [-920, -604],
+  [-860, -557],
+  [-800, -516],
+  [-740, -491],
+];
+
+/** Neue Landschaft: ein Seitenarm des Neckars; dazwischen liegt die Neckarinsel mit ihrer Platanenallee. */
+export const NECKAR_ARM: readonly (readonly [number, number])[] = [
+  [-1445, -1127],
+  [-1408, -1065],
+  [-1366, -1022],
+  [-1290, -962],
+  [-1225, -915],
+  [-1180, -903],
+  [-1142, -890],
+];
+
+/**
+ * Neue Landschaft: Die Steinlach begrenzt die Heimat im Westen. Sie kommt aus dem See der Seenhügel (`TEICHE`), fließt an den
+ * Bambusbergen vorbei und mündet unterhalb von Tübingen in den Neckar.
+ */
+export const STEINLACH: readonly (readonly [number, number])[] = [
   [-1190, 890],
   [-1172, 760],
   [-1165, 650],
@@ -72,6 +107,33 @@ const NECKAR_OBERLAUF: readonly (readonly [number, number])[] = [
   [-1065, 120],
   [-1030, -150],
   [-1022, -330],
+  [-960, -420],
+  [-740, -491],
+];
+
+/** Neue Landschaft: Die Ammer fließt hinter Spitzberg, Schlossberg und Österberg und mündet bei Lustnau in den Neckar. */
+export const AMMER: readonly (readonly [number, number])[] = [
+  [-1480, -1500],
+  [-1370, -1400],
+  [-1250, -1275],
+  [-1130, -1152],
+  [-1030, -1062],
+  [-940, -962],
+  [-850, -860],
+  [-790, -760],
+  [-775, -660],
+  [-795, -570],
+  [-812, -524],
+];
+
+/** Neue Landschaft: Der Goldersbach kommt aus dem Schönbuch und fließt bei Lustnau in die Ammer. */
+export const GOLDERSBACH: readonly (readonly [number, number])[] = [
+  [-850, -1420],
+  [-862, -1290],
+  [-805, -1165],
+  [-820, -1040],
+  [-768, -920],
+  [-790, -760],
 ];
 const NECKAR_MUENDUNG: readonly (readonly [number, number])[] = [
   [1200, -860],
@@ -82,8 +144,7 @@ const NECKAR_MUENDUNG: readonly (readonly [number, number])[] = [
 
 /** Linie des Neckars im Norden (von Westen nach Osten). */
 export const NECKAR: readonly (readonly [number, number])[] = [
-  ...(NEUE_LANDSCHAFT ? NECKAR_OBERLAUF : []),
-  [-960, -420],
+  ...(NEUE_LANDSCHAFT ? NECKAR_OBERLAUF : ([[-960, -420]] as const)),
   [-590, -540],
   [-420, -640],
   [-250, -690],
@@ -155,7 +216,7 @@ export const FURTEN: readonly { x: number; z: number; laengs: readonly [number, 
       { x: 710, z: -580, laengs: [0.233, 0.972] },
       // Wiesaz bei Bronnweiler.
       { x: -707, z: 515, laengs: [0.316, 0.949] },
-      // Neckar vor den Seenhügeln.
+      // Steinlach vor den Seenhügeln.
       { x: -1145, z: 540, laengs: [0.179, 0.984] },
     ]
   : [];
@@ -173,18 +234,24 @@ export function traufZ(x: number): number {
 
 /** Abstand zur Echaz in Metern. */
 export const echazDistance = (x: number, z: number): number => linienAbstand(x, z, ECHAZ);
-/** Abstand zum Neckar in Metern. */
-export const neckarDistance = (x: number, z: number): number => linienAbstand(x, z, NECKAR);
+/** Abstand zum Neckar samt Seitenarm und Steinlach, die gleich breit ist, in Metern. */
+export const neckarDistance = (x: number, z: number): number => {
+  const d = linienAbstand(x, z, NECKAR);
+  if (!NEUE_LANDSCHAFT || x > -600) return d;
+  return Math.min(d, linienAbstand(x, z, STEINLACH), z < -700 ? linienAbstand(x, z, NECKAR_ARM) : Infinity);
+};
 /** So viel schmaler als die Echaz ist die Wiesaz auf jeder Seite (Meter). */
 const WIESAZ_SCHMALER = 2;
 /** Abstand zur Erms in Metern (nur in der neuen Landschaft). */
 export const ermsDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT ? linienAbstand(x, z, ERMS) : Infinity);
 /** Abstand zur Donau in Metern (nur in der neuen Landschaft), mal breiter, mal schmaler; weit weg nur `Infinity`. */
 export const donauDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT && z > 1500 && z < 2200 && x > -1200 && x < 1700 ? linienAbstand(x, z, DONAU) + 12 * (valueNoise(8818, x, z, 150) - 0.5) * Math.min(1, Math.abs(x + 200) / 200) : Infinity);
+/** Abstand zu Ammer und Goldersbach in Metern; weit weg nur `Infinity`. */
+const bachDistance = (x: number, z: number): number => (x > -1700 && x < -500 && z < -400 && z > -1750 ? Math.min(linienAbstand(x, z, AMMER), linienAbstand(x, z, GOLDERSBACH)) : Infinity);
 /** Abstand zum nächsten Fluss, als wäre er so schmal wie die Echaz; danach richten sich Bett und Ufer. */
 export function flussDistance(x: number, z: number): number {
   const alt = Math.min(echazDistance(x, z), neckarDistance(x, z) - NECKAR_BREITER);
-  return NEUE_LANDSCHAFT ? Math.min(alt, donauDistance(x, z) - DONAU_BREITER, ermsDistance(x, z), linienAbstand(x, z, WIESAZ) + WIESAZ_SCHMALER) : alt;
+  return NEUE_LANDSCHAFT ? Math.min(alt, donauDistance(x, z) - DONAU_BREITER, ermsDistance(x, z), linienAbstand(x, z, WIESAZ) + WIESAZ_SCHMALER, bachDistance(x, z) + WIESAZ_SCHMALER) : alt;
 }
 
 /** Weg von der Stadt nach Süden zur Brücke über die Echaz (x = 0). */

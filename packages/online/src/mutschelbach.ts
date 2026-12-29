@@ -93,6 +93,10 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [-1344, 8.3, 772],
   [-1336, 6, 772],
   [-1341, 9, 782],
+  // Tübinger Altstadt unter dem Schlossberg, mit Ausweichplätzen.
+  [-1052, 7.4, -902],
+  [-1060, 7, -888],
+  [-1042, 8.1, -896],
   // Bambusberge (#2385) im Westen: beim Rastplatz oberhalb der Westschlucht.
   [-1272, 39.9, -240],
   // Regenwald (#2392) im Norden: am Forscherlager hinter dem Eingang.

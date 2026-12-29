@@ -9,6 +9,7 @@
  * - `hochalb.ts`: Gipfel, Grate, Plätze und Wege des Hochgebirges
  * - `ortschaften.ts`, `trassen.ts`, `bruecken.ts`: Orte, Bauflächen, Mühlkanal, Bahntrassen, Brückenstellen
  * - `stausee.ts`, `schlittenbahn.ts`: Stausee Glems, Verlauf der Schlittenbahn
+ * - `tuebingen.ts`: Schlossberg, Spitzberg, Österberg, Ammertal und Schönbuch; Rand des Regenwalds am Neckar
  * - `kranz.ts`, `lage.ts`, `umriss.ts`: Küste, Grate zwischen den Ländern, Lage und Umriss der fernen Länder
  * - `ferne.ts`, `bambus.ts`, `regenwald.ts`, `wueste.ts`, `laender.ts`: Gelände und Wege der fernen Länder
  * - `boden.ts`: Bodenart und Waldgebiete
@@ -38,6 +39,7 @@ export * from './schlittenbahn';
 export * from './stausee';
 export * from './suedkante';
 export * from './trassen';
+export * from './tuebingen';
 export * from './trauf';
 export * from './umriss';
 export * from './wueste';

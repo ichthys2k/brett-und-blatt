@@ -3,6 +3,7 @@ import { AUSSEN, GRUND_Y, INNEN, imStausee, seeLage } from './stausee/form';
 import { ALLE_BIOME, landschaftWelt } from './biome/index';
 import { DONAU_BREITER, donauDistance, flussDistance } from './geografie';
 import { HOCHALB_FELS, hochwegDistance, inHochalb, kalkFrei, schneeAnteil } from './gebirge';
+import { inTuebingen } from './geo/tuebingen';
 import { kranzTon, richtung } from './kranz';
 import { albFeld } from './geo/boden';
 import type { Abbau } from './geo/hoehe';
@@ -93,6 +94,8 @@ const KRANZ_SEED = seedNumber(WELT_SEED);
 
 /** Wie sehr der Boden bei `(x, z)` zu diesem Land gehört. Ferne Länder fransen verrauscht aus, statt am Rechteck zu enden. */
 function landAnteil(biom: (typeof ALLE_BIOME)[number], x: number, z: number): number {
+  // Die Bambusberge enden am Neckar.
+  if (biom.land === 'bambus' && inTuebingen(x, z)) return 0;
   const [wx, wz] = biom.land
     ? [x + (valueNoise(4711, x, z, 110) - 0.5) * 130 + (valueNoise(4713, x, z, 290) - 0.5) * 260, z + (valueNoise(4712, x, z, 110) - 0.5) * 130 + (valueNoise(4714, x, z, 290) - 0.5) * 260]
     : [x, z];
@@ -193,7 +196,10 @@ function gitterHoehe(relief: Relief, x: number, z: number, step: number): number
   // Die breite Donau braucht keine tiefere Rinne. Ihr Ufer läuft auf grobem Gitter als flache Schräge, sonst zeigt es aus der Luft Zacken.
   const ufer = donauDistance(x, z) - DONAU_BREITER - DONAU_UFER;
   if (Math.abs(ufer) < step * 1.5) return WASSER_Y + ufer * 0.1;
-  return h > BETT_Y && flussDistance(x, z) < step * 0.65 ? BETT_Y : h;
+  if (!NEUE_LANDSCHAFT) return h > BETT_Y && flussDistance(x, z) < step * 0.65 ? BETT_Y : h;
+  // Die schmalen Flüsse ebenso, auf grobem Gitter etwas breiter, damit sie nicht abreißen.
+  const schmal = flussDistance(x, z) - Math.max(DONAU_UFER, step * 0.8);
+  return schmal < step * 1.2 ? Math.max(BETT_Y, WASSER_Y + schmal * 0.12) : h;
 }
 
 /** Punktabstand der Kulisse hinter den Kacheln (Meter) und ihre halbe Breite; die ferne Savanne liegt darin. */

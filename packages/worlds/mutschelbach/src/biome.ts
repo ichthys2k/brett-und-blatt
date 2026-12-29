@@ -6,6 +6,7 @@
  * Rein, ohne three und DOM.
  */
 import { imStausee } from './stausee/form';
+import { inTuebingen, regenwaldTiefe } from './geo/tuebingen';
 import { hasKenneyModel, placementBox, type KenneyPlacement, type KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import type { Landschaft, Wirkung, ZierWesen } from '@brett-und-blatt/weltbau';
 import { belegt, type AuenWelt } from './auen';
@@ -105,7 +106,7 @@ export function gesperrt(x: number, z: number): boolean {
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (flussDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
   // In der Heimat bleibt jede Pflanze, auch wo ein neuer Weg vorbeiführt.
-  if (Math.hypot(x, z) > HEIM_R && landwegDistance(x, z) < 5) return true;
+  if ((Math.hypot(x, z) > HEIM_R || regenwaldTiefe(x, z) > 0) && landwegDistance(x, z) < 5) return true;
   if (bambusWegWelt(x, z) < 4 || urwaldWegWelt(x, z) < 4 || wuestenWegWelt(x, z) < 4 || brueckeNah(x, z)) return true;
   for (const d of [-5, 0, 5]) if (aufLandstrasse(x + d, z) || aufLandstrasse(x, z + d)) return true;
   return Math.hypot(x - ACHALM.x, z - ACHALM.z) < 20;
@@ -197,7 +198,7 @@ export function baueBiome(welt: AuenWelt, biome: readonly Biom[], { ohneStreuung
           if (!p || nahOrt(schicht, x, z)) continue;
           if (biom.saum && Math.min(x - gebiet.x0, gebiet.x1 - x, z - gebiet.z0, gebiet.z1 - z) < 75 * valueNoise(seed + 7, x, z, 60)) continue;
           const [wx, wz] = toWelt(lage, x, z);
-          if (gesperrt(wx, wz)) continue;
+          if (gesperrt(wx, wz) || (biom.land === 'bambus' && inTuebingen(wx, wz))) continue;
           const y = relief.y(wx, wz);
           if (y < WASSER_Y + 0.6 || relief.steigung(wx, wz) > 0.65) continue;
           if (!frei(wx, wz, schicht.abstand)) continue;

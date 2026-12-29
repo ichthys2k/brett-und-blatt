@@ -7,12 +7,13 @@ import { valueNoise } from '../rng';
 import { flussDistance } from './heimat';
 import { NEUE_LANDSCHAFT } from './landschaft';
 import { albGilt, kantenAbstand } from './trauf';
+import { nordDesNeckars, inTuebingen, regenwaldTiefe } from './tuebingen';
 
 /** Radius der Heimat: Darin bleiben Höhe und Inhalt, wie sie waren. */
 export const HEIM_R = 960;
 
 /** Wege von der Stadt (Ende der Landstraßen) zu den Eingängen der Länder; nach Süden führt der Albweg (`ferne.ts`). */
-export const LAND_WEGE: Readonly<Record<'nord' | 'west' | 'ost', readonly (readonly [number, number])[]>> = {
+export const LAND_WEGE: Readonly<Record<'nord' | 'west' | 'ost' | 'tuebingen', readonly (readonly [number, number])[]>> = {
   // Zum Regenwald.
   // Über die Neckarbrücke bei x = -110.
   nord: [[0, -280], [-8, -430], [6, -600], [-110, -648], [-110, -735], [-40, -850], [26, -880], [40, -970]],
@@ -22,12 +23,14 @@ export const LAND_WEGE: Readonly<Record<'nord' | 'west' | 'ost', readonly (reado
   // Zur Wüste.
   // Nördlich an Achalm und Stausee vorbei.
   ost: [[280, 0], [200, -120], [420, -240], [560, -300], [700, -290], [850, -230], [1010, -250]],
+  // Hinter der Steinlachbrücke nach Norden, über den Neckar in die Tübinger Altstadt und hinauf auf den Schlossberg.
+  tuebingen: NEUE_LANDSCHAFT ? [[-1075, -240], [-1074, -262], [-1065, -282], [-1065, -402], [-1125, -462], [-1126, -482], [-1165, -542], [-1165, -600], [-1160, -622], [-1118, -664], [-1110, -690], [-1110, -742], [-1145, -780], [-1172, -808], [-1190, -845], [-1175, -858], [-1139, -858], [-1103, -858], [-1070, -880], [-1048, -915], [-1078, -950], [-1128, -1002]] : [],
 };
 
 /** Abstand zu diesen Wegen in Metern; weit weg nur `Infinity`. */
 export function landwegDistance(x: number, z: number): number {
   let best = Infinity;
-  if (x < -1000 || x > 1050 || z < -1010 || z > 40) return best;
+  if (x < (NEUE_LANDSCHAFT ? -1220 : -1000) || x > 1050 || z < -1040 || z > 40) return best;
   for (const weg of Object.values(LAND_WEGE)) {
     for (let i = 0; i + 1 < weg.length; i += 1) {
       const [ax, az] = weg[i]!;
@@ -100,6 +103,8 @@ export function gratHoehe(seed: number, x: number, z: number, pass: number): num
   if (r > 1040) {
     const zacken = (valueNoise(seed + 114, x, z, 150) - 0.5) * 150;
     for (const [dx, dz] of DIAGONALEN) {
+      // Im Nordwesten liegt statt des Grats die Tübinger Landschaft.
+      if (NEUE_LANDSCHAFT && dx < 0 && dz < 0) continue;
       const laengs = x * dx + z * dz;
       if (laengs <= 1040) continue;
       // Je ein Sattel führt vom einen Land ins Nachbarland.
@@ -117,6 +122,15 @@ export type Richtung = 'nord' | 'nordost' | 'ost' | 'suedost' | 'sued' | 'suedwe
 
 /** Himmelsrichtung von der Stadt aus, mit verrauschten Grenzen: vier Länder und dazwischen schmalere Übergänge. */
 export function richtung(seed: number, x: number, z: number): Richtung {
+  const r = rauheRichtung(seed, x, z);
+  if (!NEUE_LANDSCHAFT || z > -400) return r;
+  // Nördlich des Neckars trennt ein fester Rand den Regenwald von Tübingen und vom Felsland.
+  if (regenwaldTiefe(x, z) > 0) return 'nord';
+  if (inTuebingen(x, z)) return 'nordwest';
+  return r === 'nord' && nordDesNeckars(x, z) > 0 ? (x < 0 ? 'nordwest' : 'nordost') : r;
+}
+
+function rauheRichtung(seed: number, x: number, z: number): Richtung {
   const wx = x + (valueNoise(seed + 116, x, z, 230) - 0.5) * 260 + (valueNoise(seed + 120, x, z, 70) - 0.5) * 90;
   const wz = z + (valueNoise(seed + 117, x, z, 230) - 0.5) * 260 + (valueNoise(seed + 121, x, z, 70) - 0.5) * 90;
   const [ax, az] = [Math.abs(wx), Math.abs(wz)];

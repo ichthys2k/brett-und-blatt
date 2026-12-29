@@ -24,6 +24,8 @@ export const LANDSCHAFTSORTE = {
   'streuobstwiese': { blick: [140, 76], plaetze: [[132, 80], [112, 84], [148, 72]] },
   // Am Fuß des Bergs beim Schild.
   'achalm': { blick: amBerg(0, 0), plaetze: [amBerg(-40, -128), amBerg(-18, -124), amBerg(-56, -124)] },
+  // In der Altstadt am Sattel, Blick hinauf zum Schlossberg.
+  'tuebingen': { blick: [-1128, -1002], plaetze: [[-1052, -902], [-1060, -888], [-1042, -896]] },
   // Ferne: ein Platz je Land.
   'albpass': { blick: [-200, 1780], plaetze: [[-192, NEUE_LANDSCHAFT ? 1580 : 1612]], land: 'albpass' },
   'savanne': { blick: [-168, 2112], plaetze: [[-178, 2118]], land: 'savanne' },
