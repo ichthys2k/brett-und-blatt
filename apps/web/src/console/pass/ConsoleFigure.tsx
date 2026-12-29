@@ -25,7 +25,7 @@ import {
   type ShopTier,
 } from '@brett-und-blatt/engine';
 import { backzeitAccount } from '@brett-und-blatt/brezelbach';
-import { canUseWebGL, figure3dQuality, figureStyle, saveFigureStyle, type FigureStyle } from '@brett-und-blatt/figur3d/light';
+import { DRAWN_STYLES, USER_STYLES, canUseWebGL, figure3dQuality, figureStyle, isDrawnStyle, saveFigureStyle, type FigureStyle } from '@brett-und-blatt/figur3d/light';
 import { AVATARS, AVATAR_SOUNDS, type Avatar as AvatarId } from '@brett-und-blatt/online';
 import { KnsButton, KnsDialog, KnsSection, KnsToggleRow, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -60,6 +60,9 @@ import { saveProfileKind, useProfileKind } from '../../lib/profilePicture';
  * gemalte Porträts; wer eines wählt, ändert damit Passbild und Begleiter zugleich. Die Bühne zeigt dazu das bewegte
  * Porträt neben der 2D-/3D-Figur. Die frühere Porträtgalerie gibt es nicht mehr als eigenen Weg.
  */
+
+/** Name eines wählbaren Stils. */
+const styleName = (style: FigureStyle): string => (isDrawnStyle(style) ? DRAWN_STYLES[style].label : 'Klötzchen 2.0');
 
 const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
 
@@ -444,6 +447,27 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
       {wheelOpen && <ConsoleReactionWheel spec={spec} name={name} speak={speak} onClose={() => setWheelOpen(false)} />}
       {settingsOpen && (
         <KnsDialog title={t('figure.settings')} onClose={() => setSettingsOpen(false)}>
+          {webgl && (
+            <KnsSection title={t('figure.style')} hint={t('figure.style.hint')}>
+              <div className="kns-fig-tiers" role="group" aria-label={t('figure.style')}>
+                {USER_STYLES.map((value) => (
+                  <KnsButton
+                    key={value}
+                    variant={style === value ? 'primary' : undefined}
+                    aria-pressed={style === value}
+                    onClick={() => {
+                      saveFigureStyle(value);
+                      setStyle(value);
+                      setIn3d(true);
+                      say(styleName(value));
+                    }}
+                  >
+                    {styleName(value)}
+                  </KnsButton>
+                ))}
+              </div>
+            </KnsSection>
+          )}
           {choosable && (
             <KnsSection title={t('picture.label')}>
               <div className="kns-fig-mode" role="group" aria-label={t('picture.label')}>
@@ -465,20 +489,6 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
           )}
           <KnsToggleRow label={t('figure.inRoomShort')} hint={t('figure.inRoomHint')} checked={spec.inRoom} onChange={() => change({ ...spec, inRoom: !spec.inRoom }, t('figure.inRoom'))} />
           <KnsToggleRow label={t('figure.atTable')} hint={t('figure.atTableHint')} checked={atTable} onChange={setCompanionsOn} />
-          {webgl && (
-            <KnsToggleRow
-              label={t('figure.style')}
-              hint={t('figure.style.hint')}
-              checked={style === 'kenney'}
-              onChange={(on) => {
-                const next: FigureStyle = on ? 'kenney' : 'kloetzchen';
-                saveFigureStyle(next);
-                setStyle(next);
-                setIn3d(true);
-                say(on ? t('figure.style.kenney') : t('figure.style.blocks'));
-              }}
-            />
-          )}
         </KnsDialog>
       )}
     </KnsDialog>

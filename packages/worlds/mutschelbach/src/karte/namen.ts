@@ -7,9 +7,10 @@ import { SHARED_MINES } from '../abbauberge';
 import { TEEHAUS } from '../biome/bambusberge';
 import { LAGER_REGEN, TIGERLICHTUNG } from '../biome/regenwald';
 import { AUSSICHT } from '../bambus';
+import { AMMER_ORTE, ROSECK } from '../geo/ammerauen';
 import { FELDFLUR } from '../feldflur';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
-import { ACHALM, AMMER, BERGE, DONAU, ECHAZ, ERMS, GOLDERSBACH, NECKAR, STEINLACH, traufZ, WIESAZ } from '../geografie';
+import { ACHALM, AMMER, BERGE, DONAU, ECHAZ, ERMS, GOLDERSBACH, KOCHHART, NECKAR, STEINLACH, traufZ, WIESAZ } from '../geografie';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { LANDSCHAFTEN } from '../landschaften';
 import { LAGEN, toWelt, type Lage } from '../lage';
@@ -89,6 +90,16 @@ const abbauberge = (): KartenEintrag[] => SHARED_MINES.map(({ id, name, outline 
 });
 
 /** Berge, Wald und Bäche um Tübingen. */
+const ammerNamen = (): KartenEintrag[] => [
+  land('ammerbuch', 'Ammerbuch', -1720, -1850),
+  punkt('dorf-pfaeffingen', AMMER_ORTE.pfaeffingen.name, AMMER_ORTE.pfaeffingen.x, AMMER_ORTE.pfaeffingen.z, 'haus', '#3f9a72', { bis: 13, rang: 2 }),
+  punkt('dorf-entringen', AMMER_ORTE.entringen.name, AMMER_ORTE.entringen.x, AMMER_ORTE.entringen.z, 'haus', '#8fae3f', { bis: 13, rang: 2 }),
+  punkt('hohenentringen', 'Hohenentringen', AMMER_ORTE.hohenentringen.x, AMMER_ORTE.hohenentringen.z, 'berg', '#a0522d', { bis: 3, rang: 3 }),
+  punkt('roseck', ROSECK.name, ROSECK.x, ROSECK.z, 'berg', '#b0503a', { bis: 6, rang: 3 }),
+  punkt('mostkrug', 'Zum Goldenen Mostkrug', -1619, -1737, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
+  punkt('kochhart', 'Kochhart', ...KOCHHART[1]!, 'tropfen', '#2b7bbd', { bis: 4, rang: 4 }),
+];
+
 const tuebingerNamen = (): KartenEintrag[] => [
   punkt('schlossberg', 'Schlossberg', -1128, -1004, 'berg', '#b5533c', { bis: 6, rang: 2 }),
   punkt('spitzberg', 'Spitzberg', -1365, -1235, 'berg', '#7a6a58', { bis: 6, rang: 3 }),
@@ -147,7 +158,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     punkt('echaz', 'Echaz', ...ECHAZ[2]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 }),
     punkt('neckar', 'Neckar', ...NECKAR.find(([x]) => x === 170)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }),
     ...(NEUE_LANDSCHAFT ? [punkt('donau', 'Donau', ...DONAU.find(([x]) => x === 280)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }), punkt('erms', 'Erms', ...ERMS[5]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }), punkt('wiesaz', 'Wiesaz', ...WIESAZ[4]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 })] : []),
-    ...(NEUE_LANDSCHAFT ? tuebingerNamen() : []),
+    ...(NEUE_LANDSCHAFT ? [...tuebingerNamen(), ...ammerNamen()] : []),
     imLand(LAGEN.savanne, 'wasserloch', 'Wasserloch', WASSERLOCH, 'tropfen', '#2b7bbd'),
     imLand(LAGEN.savanne, 'affenfelsen', 'Affenfelsen', AFFENFELSEN, 'berg', '#7a6a58'),
     imLand(LAGEN.bambus, 'teehaus', 'Teehaus', TEEHAUS, 'haus', '#a0522d'),

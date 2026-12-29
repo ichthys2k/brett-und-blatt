@@ -1,4 +1,7 @@
-/** `#/welt/mutschelbach?gruppe=<Kennung>`: Alle in der Gruppe graben, fällen und bauen gleichzeitig am selben Werkort (#2577, D5). */
+/**
+ * `#/welt/mutschelbach?gruppe=<Kennung>`: Alle in der Gruppe graben, fällen und bauen gleichzeitig am selben Werkort (#2577, D5),
+ * auch an der gemeinsamen Fabrik.
+ */
 import { DEPOSITS } from '@brett-und-blatt/world-mutschelbach';
 import { KnsButton, KnsEmpty } from '@brett-und-blatt/ui';
 import { useMemo } from 'react';
@@ -6,10 +9,15 @@ import type { LiveState } from '../../lib/groupLive';
 import { navigate, paths } from '../../lib/router';
 import { loadGroups } from '../../lib/workGroups';
 import { ConsoleLoading, ConsoleStatePage } from '../ConsoleState';
+import { CLEARED, FACTORY_SPOT, useFactoryShell } from '../fabrikGelaende/useFactoryShell';
 import { DigView } from '../graben/DigWorld';
 import { useDigTools } from '../graben/useDigging';
 import { useMeetingRoom } from './meeting';
 import { useGroupDig } from './useGroupDig';
+import { useGroupFactory } from './useGroupFactory';
+
+const NOTE = 'Die Fabrik deiner Gruppe: Alle bauen mit. Bauen kostet noch nichts.';
+const NOTE_LOST = 'Keine Verbindung zur Gruppe. Was du tust, kommt an, sobald sie wieder da ist.';
 
 const ENDS: Partial<Record<LiveState, { title: string; text: string; reload?: true }>> = {
   version: { title: 'Bitte neu laden', text: 'Deine Gruppe spielt gerade mit einer anderen Fassung. Ladet alle die Seite einmal neu.', reload: true },
@@ -18,13 +26,16 @@ const ENDS: Partial<Record<LiveState, { title: string; text: string; reload?: tr
 };
 
 export function GroupWorld({ group }: { group: string }) {
-  const { work, state } = useGroupDig(group);
+  const { work, site, state } = useGroupDig(group);
+  const loaded = useGroupFactory(site);
+  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, NOTE, state === 'lost' ? NOTE_LOST : undefined);
   const room = useMeetingRoom(group);
   const digging = useDigTools(work);
   // Nebeneinander statt ineinander; wer sich nicht sieht, steht trotzdem nicht am selben Fleck.
-  const start = useMemo(() => {
+  const [start, spot] = useMemo(() => {
     const place = Number.parseInt(loadGroups()[group]?.you ?? '0', 16) % 8;
-    return { ...DEPOSITS.start, x: DEPOSITS.start.x + ((place % 4) - 1.5) * 1.6, z: DEPOSITS.start.z + (place >> 2) * 1.6 };
+    const beside = <T extends { x: number; z: number }>(at: T): T => ({ ...at, x: at.x + ((place % 4) - 1.5) * 1.6, z: at.z + (place >> 2) * 1.6 });
+    return [beside(DEPOSITS.start), beside(FACTORY_SPOT)];
   }, [group]);
   const end = ENDS[state];
   if (end) {
@@ -51,5 +62,11 @@ export function GroupWorld({ group }: { group: string }) {
       </ConsoleStatePage>
     );
   }
-  return <DigView digging={digging} start={start} code={room ?? undefined} warning={state === 'lost' ? 'Keine Verbindung zur Gruppe. Was du tust, kommt an, sobald sie wieder da ist.' : undefined} />;
+  const guest = { inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building, spot, near, context };
+  return (
+    <>
+      <DigView digging={digging} start={start} code={room ?? undefined} warning={state === 'lost' ? NOTE_LOST : undefined} guest={guest} />
+      {overlay}
+    </>
+  );
 }

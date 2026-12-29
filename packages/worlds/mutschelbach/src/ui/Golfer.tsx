@@ -52,7 +52,8 @@ function figurBauen(spec: FigureSpec, outline: boolean) {
   const figur = buildFigure3d(spec, { who: 'person', quality: 'einfach', outline, merge: true });
   ruesteSaum(figur.root);
   const teil = figur.person;
-  if (!teil) {
+  const gezeichnet = figur.joints;
+  if (!teil && !gezeichnet) {
     figur.dispose();
     return null;
   }
@@ -61,17 +62,22 @@ function figurBauen(spec: FigureSpec, outline: boolean) {
   figur.root.scale.setScalar(k);
   figur.root.position.y = -figur.bounds.min.y * k;
   figur.pose('stehen', 0);
-  const knochen = (name: string) => teil.bones.get(name);
+  const knochen = (name: string): Object3D | undefined => teil?.bones.get(name) ?? gezeichnet?.nodes.get(name);
   const arme: Arm[] = [];
   for (const [s, seite] of [['L', -1], ['R', 1]] as const) {
     const ober = knochen(`arm${s}`);
     const unter = knochen(`foreArm${s}`);
-    const hand = teil.model.blocks.find((b) => b.id === `hand${s}`);
-    const ellbogen = teil.model.rig.find((b) => b.name === `foreArm${s}`);
-    if (!ober || !unter || !hand || !ellbogen) continue;
-    arme.push({ seite, ober, unter, l1: unter.position.length() * k, l2: (ellbogen.pivot[1] - hand.at[1]) * k });
+    const hand = teil?.model.blocks.find((b) => b.id === `hand${s}`);
+    const ellbogen = teil?.model.rig.find((b) => b.name === `foreArm${s}`);
+    if (!ober || !unter) continue;
+    // Gelenke der gezeichneten Stile liegen in einer vergrößerten Gruppe: in Weltmaßen messen.
+    ober.updateWorldMatrix(true, false);
+    const l1 = unter.position.length() * (gezeichnet ? (ober.getWorldScale(new Vector3()).y) : k);
+    const l2 = hand && ellbogen ? (ellbogen.pivot[1] - hand.at[1]) * k : (gezeichnet?.foreArm ?? 0) * k;
+    arme.push({ seite, ober, unter, l1, l2 });
   }
-  return { figur, k, arme, rumpf: knochen('body'), kopf: knochen('head'), beine: [knochen('legL'), knochen('legR')] };
+  const huefte = gezeichnet?.hip ?? teil?.model.rig.find((b) => b.name === 'legL')?.pivot[1] ?? 12;
+  return { figur, k, huefte: huefte * k, arme, rumpf: knochen('body'), kopf: knochen('head'), beine: [knochen('legL'), knochen('legR')] };
 }
 
 export function Golfer({ lageRef, spec, outline = false, ohneFigur = false }: { lageRef: RefObject<GolferLage>; spec: FigureSpec; outline?: boolean; ohneFigur?: boolean }) {
@@ -120,7 +126,7 @@ export function Golfer({ lageRef, spec, outline = false, ohneFigur = false }: { 
 
     const [schulter, ziel, achse, richtung, hand, s, u, pol, e, tmp, boden, fuss] = hilfen.v as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3];
     const neigung = amBall ? NEIGUNG : 0;
-    const hipH = bau ? (bau.figur.person!.model.rig.find((b) => b.name === 'legL')?.pivot[1] ?? 12) * bau.k : 0.5;
+    const hipH = bau?.huefte ?? 0.5;
     if (koerper.current) koerper.current.position.z = -Math.sin(neigung) * hipH;
     if (!bau) return;
     const { rumpf, kopf, beine, arme } = bau;

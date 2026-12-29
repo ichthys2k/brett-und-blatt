@@ -8,6 +8,7 @@ import { WUESTE } from './biome/wueste';
 import { WUESTE_WELT } from './lande';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { inTuebingen, regenwaldTiefe } from './geo/tuebingen';
+import { inAmmerauen } from './geo/ammerauen';
 import { HOCHALB_GEBIET } from './gebirge';
 import { inOase, seeAbstand } from './geo/bodensee';
 import { schluchtSeite } from './geo/schlucht';
@@ -62,7 +63,20 @@ export const TUEBINGEN: Landschaft = {
   sicht: 0.8,
 };
 
-export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map(landschaftWelt), HOCHALB, ...(NEUE_LANDSCHAFT ? [TUEBINGEN] : [])];
+/** Ammerbuch: weiches Licht über den Wiesen. */
+export const AMMERAUEN: Landschaft = {
+  id: 'ammerauen',
+  name: 'Ammerauen',
+  gebiet: { x0: -2050, z0: -2180, x1: -1470, z1: -1460 },
+  rand: 100,
+  farbe: [222, 232, 206],
+  daemmerFarbe: [234, 190, 160], nachtFarbe: [38, 52, 80], sterne: 0.9, wetter: { regen: 0.1, nebel: 0.15, winterSchnee: 0.2 }, wolkig: 0.9,
+  hemi: 1.1,
+  sonne: 1.05,
+  sicht: 0.9,
+};
+
+export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map(landschaftWelt), HOCHALB, ...(NEUE_LANDSCHAFT ? [TUEBINGEN, AMMERAUEN] : [])];
 
 /** Der Bodensee und seine Oase: nur Name und Klang, das Licht kommt von den Ländern darunter. */
 const BODENSEE: Landschaft = { id: 'bodensee', name: 'Bodensee-Oase', gebiet: { x0: -1500, z0: 2400, x1: 1400, z1: 3500 }, rand: 0, farbe: [205, 228, 236] };
@@ -82,7 +96,7 @@ export const landschaftAn = (x: number, z: number): Landschaft | null =>
   (hinterDerWand(x, z) > -110 ? TAFELBERGE : undefined) ??
   (schluchtSeite(x, z) < 130 ? SCHWARZWALD : undefined) ??
   (inOase(x, z) || seeAbstand(x, z) < 0 ? BODENSEE : undefined) ??
-  (inTuebingen(x, z) ? TUEBINGEN : regenwaldTiefe(x, z) > 0 ? landschaftWelt(REGENWALD) : undefined) ??
+  (inAmmerauen(x, z) ? AMMERAUEN : inTuebingen(x, z) ? TUEBINGEN : regenwaldTiefe(x, z) > 0 ? landschaftWelt(REGENWALD) : undefined) ??
   LANDSCHAFTEN.find(({ gebiet: g }) => x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1) ?? null;
 
 /** Grünlicher Dunst: beginnt am Südrand der Stadt (z = 60) und ist ab z = 140 voll da. */

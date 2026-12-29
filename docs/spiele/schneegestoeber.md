@@ -17,12 +17,29 @@ Aus dem Luftschiff abspringen, Ausrüstung suchen, mit Schneebällen werfen, dem
 
 ## Karten
 
-Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem anderen Spiel. Die Aufstellung bietet vier Karten, `src/karten/index.ts`:
+Eigenes Spiel mit eigenen Karten: Formen, Orte und Namen stammen aus keinem anderen Spiel. Die Aufstellung bietet fünf Karten, `src/karten/index.ts`:
 
 - **Uracher Kessel** (Standard, `src/karten/urach.ts`): 6 × 5 km echte Landschaft rund um Bad Urach, siehe unten.
 - **Achalm** (`src/karten/achalm.ts`): 2,4 × 2,4 km rund um den Reutlinger Hausberg, für kurze Runden mit 8 oder 16 Plätzen, siehe unten.
 - **Lichtenstein** (`src/karten/lichtenstein.ts`): 3,2 × 3,0 km Albtrauf mit Schloss, Honau im Tal und Hochfläche, 16 oder 32 Plätze, siehe unten.
+- **Mutschelbach (Test)** (`src/karten/mutschelbach.ts`): die offene Welt selbst, siehe unten.
 - **Graukarte** (`GRAUKARTE_1KM`): 1 × 1 km, flach, frei erfunden, acht Orte, fünf Lagerfeuer. Sie bleibt für Tests und kurze Runden.
+
+### Mutschelbach (Test)
+
+Seit 29.12.2026 als Probe. Link mit Vorwahl: `#/welt/schneegestoeber?karte=mutschelbach`.
+
+| Thema | Stand |
+|---|---|
+| Quelle | **Keine Kopie:** `installMutschelbach` baut beim Laden die Welt (`buildWelt` aus `world-mutschelbach`) und leitet Höhen (8-m-Raster), Hindernisse, Bäume und Orte daraus ab. Änderungen an Mutschelbach gelten hier ab der nächsten Veröffentlichung |
+| Fläche | 2,8 × 2,8 km um die Stadt, Höhen ungestaucht; jede Runde ein Ausschnitt wie auf dem Uracher Kessel |
+| Orte, Lagerfeuer | Marktplatz und alle Ortschaften der Welt im Quadrat (`ORTSCHAFTEN`), je ein Feuer auf freiem Platz |
+| Hindernisse | Blocker der Welt als Kästen, bei Häusern bis zum First; Bäume als runde Stämme |
+| Wasser | zugefroren: Boden nie unter dem Wasserspiegel, als Eis gefärbt (`MapSpec.ice`) |
+| Bild | Boden von `Terrain.tsx`, Häuser, Mauern und Bäume als Kenney-Bausteine der Welt mit Schnee (`ui/Stadt.tsx`) |
+| Fehlt noch | Häuser sind nicht begehbar (Funde liegen draußen), keine Felsen am Albtrauf, keine Biome und fernen Länder, keine Spielerbauten und kein Gegrabenes, keine Schlitten-Orte, VR und Handy ungeprüft |
+
+Geprüft in `test/mutschelbach.test.ts` (auch eine ganze Bot-Runde), damit Änderungen an der Welt die Karte nicht unbemerkt unspielbar machen. Kennzahlen: `node scripts/schneegestoeber-runden.mjs 10 mittel mutschelbach 16 2`.
 
 ### Uracher Kessel
 

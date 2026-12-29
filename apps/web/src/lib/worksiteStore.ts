@@ -12,18 +12,20 @@ import type { SavedWorksite, Worksite, WorksiteResult } from '@brett-und-blatt/w
 /** Steht in `SCOPED_KEYS` und `DEVICE_ONLY_KEYS` (`passes.ts`): je Pass, verlässt das Gerät nie. */
 export const WORKSITE_KEY = 'brett-und-blatt:werkort';
 export const WORKSITE_PURGE_KEY = 'brett-und-blatt:werkort-loeschen';
+/** Kennungen an den gemeinsamen Bergen, deren Konten noch beim Server zu löschen sind (`minePurge.ts`). */
+export const MINE_OWNER_PURGE_KEY = 'brett-und-blatt:berg-kennungen-loeschen';
 export const WORKSITE_DB = 'brett-und-blatt-werkort';
 /** Schlüssel `[Kennung, Eintrag]`, Wert der JSON-Text. */
 export const WORKSITE_STORE = 'eintraege';
 
-interface Storage {
+export interface Storage {
   get(key: string): string | null;
   set(key: string, value: string): void;
 }
 
-function idAt(raw: string | null): string | null {
+function idAt(raw: string | null, field: 'id' | 'berg' = 'id'): string | null {
   try {
-    const id = (JSON.parse(raw ?? 'null') as { id?: unknown } | null)?.id;
+    const id = (JSON.parse(raw ?? 'null') as { id?: unknown; berg?: unknown } | null)?.[field];
     return typeof id === 'string' && id !== '' ? id : null;
   } catch {
     return null;
@@ -41,6 +43,35 @@ export function worksiteId(): string | null {
   } catch {
     return null;
   }
+}
+
+/** Kennung dieses Passes an den gemeinsamen Bergen, falls er dort schon war. */
+export function mineOwnerHere(): string | null {
+  try {
+    return idAt(window.localStorage.getItem(WORKSITE_KEY), 'berg');
+  } catch {
+    return null;
+  }
+}
+
+/** Dieselbe, beim ersten Mal neu. `null`: Dieser Browser speichert nichts, dann gibt es kein Konto. */
+export function mineOwner(): string | null {
+  const found = mineOwnerHere();
+  const id = found ?? worksiteId();
+  if (found || !id) return found;
+  const berg = crypto.randomUUID();
+  try {
+    window.localStorage.setItem(WORKSITE_KEY, JSON.stringify({ id, berg }));
+    return berg;
+  } catch {
+    return null;
+  }
+}
+
+/** Nach „Neu anfangen“: Der neue Stand bekommt beim nächsten Besuch am Berg ein neues Konto, sonst käme alles Gegrabene noch einmal. */
+export function dropMineOwner(): void {
+  const id = worksiteId();
+  if (id && mineOwnerHere()) window.localStorage.setItem(WORKSITE_KEY, JSON.stringify({ id }));
 }
 
 let opening: Promise<IDBDatabase> | null = null;
@@ -182,19 +213,21 @@ export class WorksiteStore {
   }
 }
 
-function pending(storage: Storage): string[] {
+export function pendingIds(storage: Storage, key: string): string[] {
   try {
-    const list = JSON.parse(storage.get(WORKSITE_PURGE_KEY) ?? '[]') as unknown;
+    const list = JSON.parse(storage.get(key) ?? '[]') as unknown;
     return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string' && x !== '') : [];
   } catch {
     return [];
   }
 }
 
-/** Merkt den Werkort vor, dessen Kennung unter `key` liegt (gewohnter oder beiseite gelegter Schlüssel eines Passes). */
+/** Merkt den Werkort und das Konto an den Bergen vor, dessen Kennung unter `key` liegt (gewohnter oder beiseite gelegter Schlüssel eines Passes). */
 export function queueWorksitePurge(storage: Storage, key: string = WORKSITE_KEY): void {
   const id = idAt(storage.get(key));
-  if (id) storage.set(WORKSITE_PURGE_KEY, JSON.stringify([...new Set([...pending(storage), id])]));
+  const berg = idAt(storage.get(key), 'berg');
+  if (berg) storage.set(MINE_OWNER_PURGE_KEY, JSON.stringify([...new Set([...pendingIds(storage, MINE_OWNER_PURGE_KEY), berg])]));
+  if (id) storage.set(WORKSITE_PURGE_KEY, JSON.stringify([...new Set([...pendingIds(storage, WORKSITE_PURGE_KEY), id])]));
 }
 
 async function purgeWorksite(id: string): Promise<boolean> {
@@ -213,7 +246,7 @@ async function purgeWorksite(id: string): Promise<boolean> {
 
 /** Löscht die vorgemerkten Werkorte; was nicht gelingt, bleibt für den nächsten Start stehen. */
 export async function runWorksitePurge(storage: Storage, purge: (id: string) => Promise<boolean> = purgeWorksite): Promise<void> {
-  for (const id of pending(storage)) {
-    if (await purge(id)) storage.set(WORKSITE_PURGE_KEY, JSON.stringify(pending(storage).filter((x) => x !== id)));
+  for (const id of pendingIds(storage, WORKSITE_PURGE_KEY)) {
+    if (await purge(id)) storage.set(WORKSITE_PURGE_KEY, JSON.stringify(pendingIds(storage, WORKSITE_PURGE_KEY).filter((x) => x !== id)));
   }
 }

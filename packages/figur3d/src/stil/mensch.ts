@@ -1,8 +1,8 @@
 /*
- * Die eigene Figur in einem Demo-Stil: gebaut aus derselben gespeicherten Beschreibung wie die Klötzchen (sie wird
+ * Die eigene Figur in einem gezeichneten Stil: gebaut aus derselben gespeicherten Beschreibung wie die Klötzchen (sie wird
  * nicht verändert), mittelalterlich gekleidet. Maße in Metern; Blick nach +z, Füße auf 0.
  */
-import { FIGURE_COLORS, FIGURE_HAIR_COLORS, FIGURE_SKIN, type FigureSpec } from '@brett-und-blatt/engine';
+import { FIGURE_COLORS, FIGURE_HAIR_COLORS, FIGURE_SKIN, type FigureHead, type FigureSpec } from '@brett-und-blatt/engine';
 import { Color, Group, SphereGeometry } from 'three';
 import { Face } from './gesicht';
 import { joint, type Kit, type Put } from './teile';
@@ -25,9 +25,19 @@ export interface HumanRig {
 const colour = (i: number) => FIGURE_COLORS[i] ?? '#3b82d8';
 const shade = (hex: string, k: number) => `#${new Color(hex).multiplyScalar(k).getHexString()}`;
 
-export function buildHuman(spec: FigureSpec, kit: Kit, root: Group): HumanRig {
+/** Fell der Fabelköpfe (wie bei den Klötzchen). */
+const HEAD_FUR: Readonly<Record<Exclude<FigureHead, 'mensch'>, string>> = { fuchs: '#e8823a', baer: '#8a5a3b', hase: '#d8cfc4', katze: '#e0a050', drache: '#4f9a5a' };
+
+export interface HumanOptions {
+  head?: FigureHead;
+  /** Uhrwerk-Bot: Aufziehschlüssel auf dem Rücken. */
+  bot?: boolean;
+}
+
+export function buildHuman(spec: FigureSpec, kit: Kit, root: Group, options: HumanOptions = {}): HumanRig {
   const S = kit.style;
-  const skin = FIGURE_SKIN[spec.skin] ?? '#e8b48a';
+  const beast = options.head && options.head !== 'mensch' ? options.head : null;
+  const skin = beast ? HEAD_FUR[beast] : (FIGURE_SKIN[spec.skin] ?? '#e8b48a');
   const hair = FIGURE_HAIR_COLORS[spec.hair.color] ?? '#4a2e1e';
   const top = spec.top.form;
   const bottom = spec.bottom.form;
@@ -101,9 +111,9 @@ export function buildHuman(spec: FigureSpec, kit: Kit, root: Group): HumanRig {
     kit.capsule(arm, sleeve, S.limb * 0.5, upper - 0.06, { at: [0, -upper / 2, 0] });
     kit.capsule(elbow, sleeve, S.limb * (long ? 0.56 : 0.44), upper - 0.1, { at: [0, -upper / 2, 0] });
     kit.ring(elbow, S.dusk ? trim : leather, S.limb * 0.44, 0.035, { at: [0, -upper * 0.82, 0], rot: [Math.PI / 2, 0, 0] });
-    kit.egg(elbow, S.pads ? '#f2c84b' : skin, [S.hand, S.hand, S.hand * 0.9], { at: [0, -upper - S.hand * 0.6, 0] });
-    kit.egg(elbow, S.pads ? '#f2c84b' : skin, [S.hand * 0.38, S.hand * 0.5, S.hand * 0.38], { at: [-s * S.hand * 0.75, -upper - S.hand * 0.35, S.hand * 0.4] });
-    if (S.pads || top === 'ruestung') kit.egg(arm, S.pads ? '#f2c84b' : metal, [S.limb * 0.8, S.limb * 0.62, S.limb * 0.8], { at: [0, -0.02, 0] });
+    kit.egg(elbow, skin, [S.hand, S.hand, S.hand * 0.9], { at: [0, -upper - S.hand * 0.6, 0] });
+    kit.egg(elbow, skin, [S.hand * 0.38, S.hand * 0.5, S.hand * 0.38], { at: [-s * S.hand * 0.75, -upper - S.hand * 0.35, S.hand * 0.4] });
+    if (top === 'ruestung') kit.egg(arm, metal, [S.limb * 0.8, S.limb * 0.62, S.limb * 0.8], { at: [0, -0.02, 0] });
   }
 
   // Kopf
@@ -111,14 +121,25 @@ export function buildHuman(spec: FigureSpec, kit: Kit, root: Group): HumanRig {
   const head = joint(neck, 'head', 0, headR * 0.84, 0);
   const r = [headR, headR * 0.92, headR * 0.88] as const;
   kit.egg(head, skin, r);
-  for (const s of [-1, 1]) {
-    kit.egg(head, skin, [headR * 0.12, headR * 0.2, headR * 0.12], { at: [s * headR * 0.98, -headR * 0.08, 0] });
-    if (spec.ears === 'spitz') kit.cone(head, skin, headR * 0.1, headR * 0.42, { at: [s * headR * 1.1, headR * 0.14, 0], rot: [0, 0, -s * 0.8] });
+  if (beast) {
+    animalHead(kit, head, beast, headR, r);
+    if (spec.hat.form !== 'keine') hairAndHat({ ...spec, hair: { ...spec.hair, form: 'keine' } }, kit, head, headR, hair, S.dusk);
+  } else {
+    for (const s of [-1, 1]) {
+      kit.egg(head, skin, [headR * 0.12, headR * 0.2, headR * 0.12], { at: [s * headR * 0.98, -headR * 0.08, 0] });
+      if (spec.ears === 'spitz') kit.cone(head, skin, headR * 0.1, headR * 0.42, { at: [s * headR * 1.1, headR * 0.14, 0], rot: [0, 0, -s * 0.8] });
+    }
+    kit.egg(head, shade(skin, 0.9), [headR * 0.1, headR * 0.085, headR * 0.09], { at: [0, -headR * 0.2, r[2] * 0.98] });
+    hairAndHat(spec, kit, head, headR, hair, S.dusk);
   }
-  kit.egg(head, shade(skin, 0.9), [headR * 0.1, headR * 0.085, headR * 0.09], { at: [0, -headR * 0.2, r[2] * 0.98] });
-  hairAndHat(spec, kit, head, headR, hair, S.dusk);
+  if (options.bot) {
+    const brass = '#d9a441';
+    kit.tube(torso, brass, 0.035, 0.035, 0.3, { at: [0, th * 0.55, -w * 0.72 - 0.12], rot: [Math.PI / 2, 0, 0] });
+    for (const s of [-1, 1]) kit.ring(torso, brass, 0.1, 0.035, { at: [s * 0.11, th * 0.55, -w * 0.72 - 0.28] });
+  }
   const iris = ['#2f6fb8', '#5a3a1a', '#2f7d4a'][(spec.skin + spec.hair.color) % 3]!;
-  const face = new Face(head, { iris: S.dusk ? '#7c5cff' : iris, brow: shade(hair, 0.8), lashes: spec.hair.form === 'lang' || spec.hair.form === 'zoepfe' || spec.hair.form === 'zopf', animal: false }, r, headR * 1.72, S.facet ? headR * 0.06 : 0.012);
+  const lashed = spec.hair.form === 'lang' || spec.hair.form === 'zoepfe' || spec.hair.form === 'zopf';
+  const face = new Face(head, { iris: S.dusk ? '#7c5cff' : iris, brow: beast ? '#2b2622' : shade(hair, 0.8), lashes: !beast && lashed, animal: !!beast, eyes: spec.eyes, brows: spec.brows, mouth: spec.mouth, skin }, r, headR * 1.72);
   glasses(kit, head, spec.glasses.form, colour(spec.glasses.color), headR * 0.34, headR * 0.02, r[2] + 0.05, headR * 0.23);
 
   // Extras
@@ -144,8 +165,25 @@ export function buildHuman(spec: FigureSpec, kit: Kit, root: Group): HumanRig {
   return { all, hips, torso, head, arms, elbows, legs, knees, cape, face, hipY };
 }
 
+/** Ohren, Schnauze und Hörner eines Fabelkopfs. */
+function animalHead(kit: Kit, head: Group, kind: Exclude<FigureHead, 'mensch'>, R: number, r: readonly [number, number, number]): void {
+  const fur = HEAD_FUR[kind];
+  for (const s of [-1, 1]) {
+    if (kind === 'baer') kit.egg(head, fur, [R * 0.3, R * 0.3, R * 0.16], { at: [s * R * 0.72, R * 0.74, -R * 0.1] });
+    else if (kind === 'hase') {
+      kit.capsule(head, fur, R * 0.16, R * 0.85, { at: [s * R * 0.42, R * 1.35, -R * 0.15], rot: [0, 0, -s * 0.15] });
+      kit.capsule(head, '#e9a7b4', R * 0.07, R * 0.6, { at: [s * R * 0.42, R * 1.35, -R * 0.02], rot: [0, 0, -s * 0.15], bare: true });
+    } else if (kind === 'drache') kit.cone(head, '#f2c84b', R * 0.16, R * 0.6, { at: [s * R * 0.55, R * 1.02, -R * 0.1], rot: [-0.3, 0, -s * 0.45] });
+    else kit.cone(head, fur, R * 0.3, R * 0.7, { at: [s * R * 0.66, R * 0.92, -R * 0.1], rot: [0, 0, -s * 0.4] });
+  }
+  if (kind === 'drache') for (let i = 0; i < 3; i += 1) kit.cone(head, '#f2c84b', R * 0.12, R * 0.3, { at: [0, R * (0.98 - i * 0.2), -R * (0.3 + i * 0.3)], rot: [-0.4 - i * 0.4, 0, 0] });
+  const long = kind === 'fuchs' || kind === 'drache' ? 0.42 : 0.26;
+  kit.egg(head, kind === 'drache' ? '#cfe8b0' : '#fff1df', [R * 0.4, R * 0.24, R * long], { at: [0, -R * 0.36, r[2] * 0.82] });
+  kit.egg(head, '#1c1620', [R * 0.12, R * 0.09, R * 0.08], { at: [0, -R * 0.23, r[2] * 0.82 + R * long - 0.02] });
+}
+
 /** Frisur und Kopfbedeckung. */
-function hairAndHat(spec: FigureSpec, kit: Kit, head: Group, R: number, hair: string, dusk: boolean): void {
+export function hairAndHat(spec: FigureSpec, kit: Kit, head: Group, R: number, hair: string, dusk: boolean): void {
   const form = spec.hair.form;
   const hat = spec.hat.form;
   const c = FIGURE_COLORS[spec.hat.color] ?? '#2f5d3a';
@@ -153,7 +191,7 @@ function hairAndHat(spec: FigureSpec, kit: Kit, head: Group, R: number, hair: st
   const hooded = hat === 'kapuze';
   if (form !== 'keine' && !hooded) {
     // Kappe aus Haar: obere Halbkugel, nach hinten gekippt, damit die Stirn frei bleibt.
-    const cap = new SphereGeometry(1, kit.style.facet ? 9 : 22, kit.style.facet ? 5 : 12, 0, Math.PI * 2, 0, Math.PI * (form === 'stoppel' ? 0.4 : 0.52));
+    const cap = new SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * (form === 'stoppel' ? 0.4 : 0.52));
     kit.add(head, hair, cap.scale(R * 1.07, R * 1.02, R * 0.98), { rot: [-0.5, 0, 0], at: [0, R * 0.01, -R * 0.02] });
     if (form !== 'stoppel') {
       lump(-0.3, 0.74, 0.5, 0.3, { scale: [1.2, 0.6, 1] });
@@ -180,7 +218,7 @@ function hairAndHat(spec: FigureSpec, kit: Kit, head: Group, R: number, hair: st
   }
   const brim = (color: string, r: number, y: number) => kit.tube(head, color, R * r, R * r, R * 0.09, { at: [0, R * y, -R * 0.04] });
   const dome = (color: string, y = 0.3, k = 1.1) => {
-    const cap = new SphereGeometry(1, kit.style.facet ? 9 : 22, kit.style.facet ? 5 : 12, 0, Math.PI * 2, 0, Math.PI * 0.44);
+    const cap = new SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.44);
     kit.add(head, color, cap.scale(R * k, R * 1.05, R * k * 0.93), { rot: [-0.32, 0, 0], at: [0, R * (y - 0.24), -R * 0.02] });
   };
   if (hat === 'zauberhut') {

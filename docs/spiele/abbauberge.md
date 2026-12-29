@@ -1,6 +1,6 @@
 # Gemeinsame Abbauberge
 
-Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen graben. Der Server führt den Boden. Der Schalter `abbauberge` ist seit 28.12.2026 freigegeben. Ansehen und graben geht unverlinkt unter `#/welt/mutschelbach?abbauberg=<Kennung>` (`schieferberg`, `kalkberg`, `steinberg`, `erzberg`) mit eigenem Stand; ohne Schalter steht dort nur ein Hinweis.
+Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen graben. Der Server führt den Boden. Der Schalter `abbauberge` ist seit 28.12.2026 freigegeben. Gegraben wird unter `#/welt/mutschelbach?abbauberg=<Kennung>` (`schieferberg`, `kalkberg`, `steinberg`, `erzberg`) mit dem festen Stand des Passes, also mit demselben Beutel und Werkzeug wie am eigenen Grabplatz. Dorthin führt beim Graben der Menüpunkt „Zum gemeinsamen Berg“, zurück „Zu deinem Grabplatz“. Wer allein gräbt und an einen Berg kommt, wird nicht verbunden, sondern auf das Menü hingewiesen; sonst sähen andere Löcher ohne die, die sie graben. Der frühere Teststand `abbauberg-probe` bleibt unbenutzt liegen.
 
 | Datei | Inhalt |
 |---|---|
@@ -45,7 +45,7 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 - Das Gerät merkt sich im Werkort, wie viel davon schon im Beutel ist, und bucht nur den Unterschied (`creditDug`). Beides steht im selben Speichervorgang. Damit kommt nach Abbruch, doppeltem Senden oder Absturz jede Einheit genau einmal an.
 - Fehlt eine Antwort, meldet sich das Gerät neu (`hallo`) und wiederholt den einen offenen Stich mit derselben Nummer.
 - **Zurückgespult** (`rewind.ts`) beginnen alle mit einem neuen Konto; was schon im Beutel ist, bleibt.
-- **Schlüssel:** Je Werkort und Berg ein eigener, errechnet aus der zufälligen Kennung des Werkorts (`mineKey`); die Kennung verlässt das Gerät nicht, der Server legt nur den Prüfwert ab. Ein Werkort mit fester Kennung darf deshalb nie an einen Berg. Ein Konto verfällt 90 Tage nach dem letzten Stich und lässt sich mit `POST /abbauberge/<Kennung>` (`{ action: 'forget', key }`) jederzeit löschen; das tut „Neu anfangen“. Ohne Netz bleibt der Wunsch auf dem Gerät vorgemerkt und wird beim nächsten Start nachgeholt (`apps/web/src/lib/minePurge.ts`).
+- **Schlüssel:** Je Pass und Berg ein eigener, errechnet aus einer zufälligen Kennung nur für die Berge (`mineOwner` in `worksiteStore.ts`, `mineKey`); die Kennung verlässt das Gerät nicht, der Server legt nur den Prüfwert ab. „Neu anfangen“ wechselt sie, sonst käme alles je Gegrabene noch einmal in den neuen Beutel. Ein Konto verfällt 90 Tage nach dem letzten Stich und lässt sich mit `POST /abbauberge/<Kennung>` (`{ action: 'forget', key }`) jederzeit löschen; das tun „Neu anfangen“ und das Entfernen des Passes vom Gerät (beim nächsten Start). Ohne Netz bleibt der Wunsch auf dem Gerät vorgemerkt und wird beim nächsten Start nachgeholt (`apps/web/src/lib/minePurge.ts`).
 - Auf dem Weg ist immer nur ein Stich, er nennt den freien Platz im Beutel. Als Tat (Klang, Quests) zählt erst die Gutschrift. Nur das Fenster, das den Werkort sichert, verbindet sich.
 - Der Beutel liegt auf dem Gerät und ist damit nicht fälschungssicher. Der Server schützt den Berg, nicht den Beutel.
 
@@ -59,6 +59,6 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 - [x] Graben am Berg, Bäume und Felsen verschwinden, wo der Boden weg ist
 - [x] Berge auf der Karte und als Ziele der Schnellreise (`BERGORTE` in `geo/reiseziele.ts`, Ankunft außerhalb der Gebiete)
 - [x] Zwei Geräte mit Abbrüchen und doppelten Stichen am lokalen Server (`apps/web/test/bergAmServer.test.ts`, läuft in der CI)
-- [ ] Ohne besondere Adresse dort graben (D5); beim Löschen eines Passes auch seine Konten löschen (`forgetMines` aus `lib/minePurge.ts`)
+- [x] Mit dem festen Stand dort graben, Weg im Menü; mit dem Pass verschwinden auch seine Konten
 - [ ] Bildrate am Berg auf einem schwachen Gerät messen
 - [x] Lage und Namen bestätigt (Cornelius, 28.12.2026)

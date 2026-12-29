@@ -4,7 +4,7 @@ import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import { KnsButton, KnsChoiceRow, KnsPage, KnsSection, type SoundName } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { MAPS, MAP_NOTES, mapById, type MapId } from '../karten';
+import { MAPS, MAP_IDS, MAP_NOTES, mapById, type MapId } from '../karten';
 import { stage, type Lage } from '../lagen';
 import { meta } from '../meta';
 import { sectionOf } from '../map';
@@ -28,6 +28,8 @@ export interface SnowViewProps {
   code?: string;
   /** Spielart aus dem Link (`?spielart=arena`), mit der die Aufstellung beginnt. */
   mode?: string | undefined;
+  /** Vorgewählte Karte aus dem Link (`?karte=mutschelbach`). */
+  karte?: string | undefined;
   roomState?: RoundRoomInfo | null;
   connection?: RoundConnection | null;
   iceServerUrl?: string | null;
@@ -69,6 +71,7 @@ export function SnowView(props: SnowViewProps) {
     localName: 'Du',
     figure: figureText,
     firstMode: isMode(props.mode) ? props.mode : undefined,
+    firstMap: MAP_IDS.find((id) => id === props.karte),
     takeInput: () => controller.take(),
     onFrame,
     onSent: (n) => store.predictor?.sent(n),

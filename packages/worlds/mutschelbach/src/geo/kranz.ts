@@ -5,6 +5,8 @@
  */
 import { valueNoise } from '../rng';
 import { flussDistance } from './heimat';
+import { vorDerKueste } from './kueste';
+import { AMMER_WEG } from './ammerauen';
 import { NEUE_LANDSCHAFT } from './landschaft';
 import { albGilt, kantenAbstand } from './trauf';
 import { nordDesNeckars, inTuebingen, regenwaldTiefe } from './tuebingen';
@@ -13,7 +15,7 @@ import { nordDesNeckars, inTuebingen, regenwaldTiefe } from './tuebingen';
 export const HEIM_R = 960;
 
 /** Wege von der Stadt (Ende der Landstraßen) zu den Eingängen der Länder; nach Süden führt der Albweg (`ferne.ts`). */
-export const LAND_WEGE: Readonly<Record<'nord' | 'west' | 'ost' | 'tuebingen', readonly (readonly [number, number])[]>> = {
+export const LAND_WEGE: Readonly<Record<'nord' | 'west' | 'ost' | 'tuebingen' | 'ammer', readonly (readonly [number, number])[]>> = {
   // Zum Regenwald.
   // Über die Neckarbrücke bei x = -110.
   nord: [[0, -280], [-8, -430], [6, -600], [-110, -648], [-110, -735], [-40, -850], [26, -880], [40, -970]],
@@ -25,12 +27,14 @@ export const LAND_WEGE: Readonly<Record<'nord' | 'west' | 'ost' | 'tuebingen', r
   ost: [[280, 0], [200, -120], [420, -240], [560, -300], [700, -290], [850, -230], [1010, -250]],
   // Hinter der Steinlachbrücke nach Norden, über den Neckar in die Tübinger Altstadt und hinauf auf den Schlossberg.
   tuebingen: NEUE_LANDSCHAFT ? [[-1075, -240], [-1074, -262], [-1065, -282], [-1065, -402], [-1125, -462], [-1126, -482], [-1165, -542], [-1165, -600], [-1160, -622], [-1118, -664], [-1110, -690], [-1110, -742], [-1145, -780], [-1172, -808], [-1190, -845], [-1175, -858], [-1139, -858], [-1103, -858], [-1070, -880], [-1048, -915], [-1078, -950], [-1128, -1002]] : [],
+  // Von der Altstadt das Ammertal hinauf, durch die Furt nach Pfäffingen und weiter nach Entringen.
+  ammer: NEUE_LANDSCHAFT ? AMMER_WEG : [],
 };
 
 /** Abstand zu diesen Wegen in Metern; weit weg nur `Infinity`. */
 export function landwegDistance(x: number, z: number): number {
   let best = Infinity;
-  if (x < (NEUE_LANDSCHAFT ? -1220 : -1000) || x > 1050 || z < -1040 || z > 40) return best;
+  if (x < (NEUE_LANDSCHAFT ? -1800 : -1000) || x > 1050 || z < (NEUE_LANDSCHAFT ? -1900 : -1040) || z > 40) return best;
   for (const weg of Object.values(LAND_WEGE)) {
     for (let i = 0; i + 1 < weg.length; i += 1) {
       const [ax, az] = weg[i]!;
@@ -46,33 +50,6 @@ export function landwegDistance(x: number, z: number): number {
 function smooth(a: number, b: number, v: number): number {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
-}
-
-/**
- * Abstand zur Küste in Metern (positiv: draußen im Meer). Die Welt ist eine verrauschte Scheibe, an der im Süden eine
- * rundliche Halbinsel mit Albpass und Savanne hängt (mit Meer davor, nicht am Weltrand abgeschnitten); dazwischen, im Südwesten und Südosten, greifen Buchten ins Land.
- */
-function vorDerKueste(seed: number, x: number, z: number): number {
-  const r = Math.hypot(x, z);
-  // Die neue Landschaft hat kein Meer mehr: Sie ist ringsum durch Land begrenzt.
-  if (NEUE_LANDSCHAFT || r < 1800) return -1000;
-  // Rauschen auf einem Kreis, damit der Radius der Scheibe nur von der Richtung abhängt.
-  const [u, v] = [(x / r) * 2000, (z / r) * 2000];
-  const scheibe = r - (2330 + 420 * (valueNoise(seed + 111, u, v, 520) - 0.5) + 160 * (valueNoise(seed + 112, u, v, 170) - 0.5));
-  const rauschen = 240 * (valueNoise(seed + 118, x, z, 280) - 0.5) + 100 * (valueNoise(seed + 119, x, z, 110) - 0.5);
-  const [mitte, tief] = [1340, 1450];
-  const halbinsel = (Math.hypot((x + 200) / 1500, (z - mitte) / tief) - 1) * tief + rauschen;
-  // Im Südosten füllt eine runde Ausbuchtung die Bucht: Land für die Steppe zwischen Wüste und Savanne.
-  const steppe = Math.hypot(x - 1150, z - 1150) - 750 + rauschen;
-  // Im Südwesten trägt ein zweiter Buckel die Hochalb.
-  const hochalb = Math.hypot(x + 1450, z - 1400) - 870 + rauschen;
-  return weich(weich(weich(scheibe, halbinsel), steppe), hochalb);
-}
-
-/** Zwei Küstenformen weich vereinigt, damit am Ansatz keine Ecke bleibt. */
-function weich(a: number, b: number): number {
-  const t = Math.max(0, 160 - Math.abs(a - b)) / 160;
-  return Math.min(a, b) - t * t * 40;
 }
 
 /** Küste: Jenseits davon fällt der Boden ins Meer. */

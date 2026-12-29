@@ -8,6 +8,7 @@ import { linienAbstand } from '../linie';
 import { valueNoise } from '../rng';
 import { NEUE_LANDSCHAFT } from './landschaft';
 import { AMMER, GOLDERSBACH, NECKAR } from './heimat';
+import { ammerRegenGrenze, ammerauenHoehe } from './ammerauen';
 
 function smooth(a: number, b: number, v: number): number {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -47,7 +48,9 @@ export function regenwaldTiefe(x: number, z: number): number {
   if (!NEUE_LANDSCHAFT || z > -480 || x < -2300 || x > 1400) return -1;
   const welle = 70 * (valueNoise(8831, x, z, 130) - 0.5) + 30 * (valueNoise(8832, x, z, 45) - 0.5);
   const schoenbuch = jenseitsDerAmmer(x, z) ? linienAbstand(x, z, AMMER_BIS_NECKAR) - 62 + welle * 0.4 : -1;
-  return Math.min(Math.max(x - zAuf(REGEN_WEST, z) + welle, schoenbuch), zAuf(REGEN_OST, z) - x + welle, nordDesNeckars(x, z));
+  const tief = Math.min(Math.max(x - zAuf(REGEN_WEST, z) + welle, schoenbuch), zAuf(REGEN_OST, z) - x + welle, nordDesNeckars(x, z));
+  // Der Wald bleibt auf dem alten Land; die neuen Ammerauen sind Wiese.
+  return tief > 0 ? Math.min(tief, ammerRegenGrenze(x, z)) : tief;
 }
 
 /** Die Rücken zwischen Neckar und Ammer: Kamm mit Höhe, halber Breite oben und Fuß (Abstand vom Kamm). */
@@ -115,7 +118,7 @@ export function tuebingenHoehe(seed: number, x: number, z: number, h: number): n
     const hoch = smooth(kante, kante + 100, ammer) * smooth(26, 125, linienAbstand(x, z, GOLDERSBACH)) * smooth(60, 200, neckar);
     y += hoch * (SCHOENBUCH_H + 8 * (valueNoise(seed + 134, x, z, 180) - 0.5) + 3 * (valueNoise(seed + 135, x, z, 50) - 0.5));
   }
-  return h + (y - h) * w;
+  return ammerauenHoehe(seed, x, z, h + (y - h) * w);
 }
 
 /** Liegt `(x, z)` im Tübinger Land nördlich des Neckars? Dort endet, was zu den Bambusbergen gehört. */
