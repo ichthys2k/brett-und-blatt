@@ -51,6 +51,9 @@ describe('Bäume als Deckung', () => {
     expect(sightLine(WOODED, [], -6, 3, 6, 3, 1.5)).toBe(true);
     expect(sightLine(WOODED, [], -6, 0, 6, 0, 1.5, 30, 30)).toBe(true);
     expect(viewFor(duel(WOODED).s, 0).others).toHaveLength(0);
+    // Gezeichnet wird trotzdem, wer hinter dem Stamm steht.
+    expect(viewFor(duel(WOODED).s, 0).veiled).toHaveLength(1);
+    expect(viewFor(duel(BARE).s, 0).veiled).toHaveLength(0);
     expect(viewFor(duel(BARE).s, 0).others).toHaveLength(1);
   });
 

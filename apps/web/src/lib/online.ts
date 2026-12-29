@@ -231,6 +231,8 @@ export class RoomConnection {
   private retryTimer: number | undefined;
   private stopped = false;
   private nextSignal = 1;
+  /** Letzte Anmeldung in der Welt und die Verbindung, über die sie ging. Der Raum führt die Anmeldung je Verbindung. */
+  private world: { message: Extract<ClientMessage, { type: 'world' }>; ws: WebSocket | null } | null = null;
   /** Sprachchat (#352): Vermittlungsdaten anderer Geräte, nicht im Zustand. */
   private rtcListeners = new Set<(message: Extract<ServerMessage, { type: 'rtc' }>) => void>();
   /** Zeiger der anderen am Spieltisch: flüchtig, nicht im Zustand (sonst zeichnete sich der ganze Raum neu). */
@@ -382,6 +384,7 @@ export class RoomConnection {
   };
 
   send(message: ClientMessage): void {
+    if (message.type === 'world') this.world = message.on ? { message, ws: this.ws?.readyState === WebSocket.OPEN ? this.ws : null } : null;
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message));
     else if (message.type === 'move') this.state.game?.session.releaseWait(); // Zug ging verloren: Sperre aufheben (WEB-L-3)
   }
@@ -497,7 +500,10 @@ export class RoomConnection {
   private receive(message: ServerMessage): void {
     switch (message.type) {
       case 'welcome':
-        return this.set({ status: 'open', you: message.you, leader: message.leader ?? null, serverOffset: message.serverNow - Date.now() });
+        this.set({ status: 'open', you: message.you, leader: message.leader ?? null, serverOffset: message.serverNow - Date.now() });
+        // Nach einem Abbruch steht dieses Gerät noch in seiner Welt, für die anderen aber nicht mehr: neu anmelden.
+        if (this.world && this.world.ws !== this.ws) this.send(this.world.message);
+        return;
       case 'room':
         rememberInvite(this.code, message.invite);
         keepNamesOut(message.members);

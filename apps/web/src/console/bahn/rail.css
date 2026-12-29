@@ -1,0 +1,99 @@
+/* Bahn abstecken (D7), Zusätze zum Baumodus der Fabrik. */
+.rail-bau .hill-flaeche {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.rail-schieben {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  top: 76px;
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  gap: 6px;
+  color: #fff4d8;
+}
+.rail-schieben .ezw-knopf {
+  padding: 0;
+}
+.rail-schieben [aria-label$='Norden'] { grid-area: 1 / 2; }
+.rail-schieben [aria-label$='Westen'] { grid-area: 2 / 1; }
+.rail-schieben [aria-label$='Osten'] { grid-area: 2 / 3; }
+.rail-schieben [aria-label$='Süden'] { grid-area: 3 / 2; }
+.rail-schieben [aria-label='Näher'] { grid-area: 4 / 1; }
+.rail-schieben [aria-label='Weiter weg'] { grid-area: 4 / 3; }
+.rail-schieben span:not(.rail-kreuz) {
+  display: inline-block;
+}
+.rail-schieben [aria-label$='Westen'] span { transform: rotate(-90deg); }
+.rail-schieben [aria-label$='Osten'] span { transform: rotate(90deg); }
+.rail-schieben [aria-label$='Süden'] span { transform: rotate(180deg); }
+.rail-kreuz {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 34px;
+  font-weight: 700;
+  text-shadow: 0 0 4px #000;
+  pointer-events: none;
+}
+.rail-unten {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 55%;
+  overflow-y: auto;
+  color: #fff4d8;
+}
+.rail-reihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.rail-profil {
+  width: min(520px, 100%);
+  height: 60px;
+  border-radius: 8px;
+  background: rgba(38, 27, 16, 0.7);
+  flex: 0 0 auto;
+}
+/* Links unter der Ortsanzeige: Oben stehen Menü und Leute, unten „Bauen“ und Mats. */
+.rail-angebot {
+  left: max(12px, env(safe-area-inset-left));
+  top: calc(max(12px, env(safe-area-inset-top)) + 140px);
+  bottom: auto;
+  transform: none;
+}
+.rail-bau .ezw-knopf {
+  min-height: 44px;
+  padding: 0 12px;
+}
+/* Hochkant: Die Pfeile rücken unter die Meldung. */
+@media (orientation: portrait) {
+  .rail-schieben {
+    top: 140px;
+  }
+}
+/* Flaches Querformat (Handy): Unten bleibt rechts Platz für die Pfeile. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .rail-schieben {
+    top: 8px;
+    grid-template-columns: repeat(3, 44px);
+    gap: 4px;
+  }
+  .rail-unten {
+    right: calc(max(10px, env(safe-area-inset-right)) + 150px);
+  }
+  .rail-profil {
+    height: 36px;
+  }
+  .rail-bau .ezw-oben {
+    right: 170px;
+  }
+}

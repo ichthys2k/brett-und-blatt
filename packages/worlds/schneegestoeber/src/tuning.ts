@@ -244,6 +244,8 @@ export const DROP_ITEMS = 4;
 
 /* ---- Sicht und Zeigen ---- */
 export const SIGHT_RANGE = 250;
+/** Bis hierher werden Fremde auch hinter Deckung gezeichnet (`SquadView.veiled`). */
+export const VEIL_RANGE = 150;
 export const ITEM_SIGHT = 60;
 export const PING_COOLDOWN = 1.5;
 export const PING_SECONDS = 8;
