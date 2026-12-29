@@ -66,7 +66,7 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
       <div className="rail-unten">
         {pegs.length > 1 && plan.survey.line && <Profile plan={plan} />}
         <div className="rail-reihe">
-          <button type="button" className="ezw-knopf" disabled={rails.length >= MAX_RAILS} onClick={() => store.tap(camera.x, camera.z)}>Punkt in die Mitte</button>
+          <button type="button" className="ezw-knopf" disabled={rails.length >= MAX_RAILS} onClick={() => camera && store.tap(camera.x, camera.z)}>Punkt in die Mitte</button>
           {peg && (
             <>
               <button type="button" className="ezw-knopf" aria-label="Vorheriger Punkt" disabled={chosen === 0} onClick={() => store.choose(chosen - 1)}>‹</button>
