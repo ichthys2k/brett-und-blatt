@@ -58,7 +58,7 @@ export class GroupSite implements LiveSite<GroupCommand> {
   act(who: string, c: GroupCommand): void {
     if (isDigCommand(c)) return this.work.apply(who, c);
     if (typeof c !== 'object' || c === null || c.k !== 'factory' || !this.shared) return;
-    const result = applyMove(this.shared, who, c.move);
+    const result = applyMove(this.shared, c.move, this.work.purseOf(who));
     this.onFactory?.({ who, mine: who === this.me, move: c.move, result });
   }
 

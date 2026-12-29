@@ -52,6 +52,14 @@
 .hfa-gruppen button { grid-auto-flow: column; gap: 3px; min-width: 44px; min-height: 44px; padding: 0 7px; }
 .hfa-kachel { width: 82px; min-height: 76px; padding: 4px 2px; hyphens: auto; }
 .hfa-rezept { display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: center; align-items: center; min-height: 30px; margin: 0; font-size: 14px; text-align: center; }
+.hfa-wahl { display: grid; gap: 6px; justify-items: center; }
+.hfa-preis { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border-top: 2px dashed rgba(43, 34, 51, 0.35); padding-top: 4px; font-size: 14px; }
+.hfa-preis p { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; justify-content: center; margin: 0; }
+.hfa-preis .hfa-fehlt { font-weight: 700; color: #a3260f; }
+.hfa-preis .hfa-lager { font-size: 12px; }
+.hfa-bauhaus .hfa-preis button { flex: none; min-width: 64px; min-height: 44px; padding: 2px 6px; }
+.hfa-kachel { position: relative; }
+.hfa-marke { position: absolute; top: -5px; right: -3px; padding: 0 5px; border: 2px solid #2b2233; border-radius: 9px; background: #ffc9bb; font-size: 11px; }
 .hfa-ware { display: inline-flex; align-items: center; gap: 3px; }
 .hfa-pfeil { font-weight: 800; }
 .hfa-werkzeug { pointer-events: auto; min-width: 72px; min-height: 66px; padding: 3px 5px; box-shadow: 0 3px 0 #2b2233; }
@@ -80,6 +88,7 @@
 /* Karte zum gewählten Lager und Sortierwahl über der Werkzeugleiste. */
 .hfa-karte,
 .hfa-sorte {
+  flex: none;
   pointer-events: auto;
   width: min(440px, 100%);
   box-sizing: border-box;
@@ -101,7 +110,12 @@
 @media (max-height: 420px) {
   .hfa-karte { max-height: 40vh; }
   /* Flach: Gruppen und Häuser nebeneinander, ohne Rezeptzeile, sonst verdeckt die Leiste den Hang. */
-  .hfa-bauhaus { display: flex; flex-wrap: nowrap; width: auto; padding: 4px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .hfa-bauhaus { width: auto; max-width: 100%; padding: 4px; gap: 2px; }
+  .hfa-wahl { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding-top: 5px; }
+  .hfa-preis .hfa-lager, .hfa-preis .hfa-sticker { display: none; }
+  .hfa-preis [role='status'] { display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: center; }
+  /* Die Wahl des Abraums gibt es dann nur an der Karte des stehenden Steinbruchs. */
+  .hfa-abraum { display: none; }
   .hfa-gruppen, .hfa-liste { flex-wrap: nowrap; }
   .hfa-gruppen button { grid-auto-flow: row; min-width: 52px; min-height: 58px; font-size: 12px; }
   .hfa-kachel { width: auto; min-width: 66px; min-height: 58px; padding: 2px 4px; font-size: 12px; white-space: nowrap; }

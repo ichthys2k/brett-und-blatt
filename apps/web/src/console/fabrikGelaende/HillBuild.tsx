@@ -15,10 +15,11 @@ import { GRUENDE, type Zug } from '../echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
 import { HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe } from './hill';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
-import { HousePicker, ToolRow, type ToolButton } from './BuildBar';
+import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
 import type { HillGrip, StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
+import { goodsText, lacking, priceOf, stocked, unloadable } from './shared/cost';
 import type { ArtName } from './sticker';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from './works';
 
@@ -306,6 +307,12 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const full = heaps.filter((h) => h.amount >= h.limit).length;
   const lines = works.lines().length;
   const other = works.hills[1 - active]!.area;
+  // Preis des gewählten Hauses und was dafür auf diesem Platz noch fehlt.
+  const { purse } = runner;
+  const price = tool === 'haus' && purse ? priceOf(house) : [];
+  const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }) : null;
+  const store = purse ? stocked(hill.site) : [];
+  const carried = purse ? unloadable(purse) : [];
   const text = (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
     ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? DITCH_HINT[inputSource] : null);
 
@@ -343,7 +350,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               }}
             />
           )}
-          {tool === 'haus' && house === BUILDING.quarry && <div className="hfa-sorte"><SoilRow value={soil} onChange={setSoil} /></div>}
+          {tool === 'haus' && house === BUILDING.quarry && <div className="hfa-sorte hfa-abraum"><SoilRow value={soil} onChange={setSoil} /></div>}
           {tool === 'haus' && BUILDINGS[house]!.kind === 'sorter' && (
             <div className="hfa-sorte">
               <KnsChoiceRow
@@ -363,7 +370,19 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           {tool === 'haus' && BUILDINGS[house]!.kind === 'store' && (
             <div className="hfa-sorte"><SortRow wares={COMMON_WARES} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
           )}
-          {tool === 'haus' && <HousePicker selected={house} onPick={(type) => choose('haus', type)} />}
+          {tool === 'haus' && (
+            <HousePicker
+              selected={house}
+              onPick={(type) => choose('haus', type)}
+              lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }) !== null}
+              price={purse && (
+                <PriceLine
+                  price={price} short={short} store={store} canUnload={carried.length > 0}
+                  onUnload={() => runner.unload(active, () => bauer.melde(`Im Baulager abgelegt: ${goodsText(carried)}.`))}
+                />
+              )}
+            />
+          )}
           <ToolRow
             tools={[
               ...TOOLS.filter((t) => !RARE.has(t.id)).map(toolButton),

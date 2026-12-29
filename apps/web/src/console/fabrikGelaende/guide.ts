@@ -6,11 +6,13 @@
  * Die Sätze werden eingesprochen: Wer einen ändert, ändert auch die Liste in `docs/spiele/fabrik.md`.
  */
 import { BUILDING, BUILDINGS, neighbour } from '@brett-und-blatt/fabrik';
+import { lacking, type Purse } from './shared/cost';
 import type { FactoryMove } from './shared/moves';
 import type { Works } from './works';
 
 /** Höchstens 90 Zeichen je Satz, ohne Tasten: Er gilt für Finger, Maus und Controller. */
 export const STEPS = [
+  { id: 'wood', line: 'Häuser kosten Material. Fäll Bäume, bis du 20 Holz hast, und komm zurück.' },
   { id: 'quarry', line: 'Wähle „Haus“, dann „Steinbruch“. Tippe an den Rand der hellen Fläche.' },
   { id: 'store', line: 'Der Stein braucht ein Ziel: Stell ein Stück daneben einen „Stapelplatz“ auf.' },
   { id: 'belt', line: 'Wähle „Bahn“. Tippe den Steinbruch an, dann zweimal den Stapelplatz.' },
@@ -48,7 +50,7 @@ export function stepsOf(move: FactoryMove, works: Works): StepId[] {
     const target = at(end);
     return move.area === 0 && target && target.type.id !== BUILDING.quarry ? ['belt'] : [];
   }
-  if (move.type === BUILDING.quarry) return ['quarry'];
+  if (move.type === BUILDING.quarry) return ['wood', 'quarry'];
   if (BUILDINGS[move.type]!.kind === 'store') return [move.area === 0 ? 'store' : 'valley'];
   // Ein Steinmetz zählt erst, wenn ihn ein Stapelplatz bedient oder eine Bahn zu ihm führt.
   const mason = move.type === BUILDING.stonemason ? at(move.at) : undefined;
@@ -66,11 +68,12 @@ function beside(works: Works, area: number, cell: number): boolean {
 }
 
 /** Steht das Ziel des Schritts schon, etwa weil jemand aus der Gruppe es gebaut hat? */
-export function goalMet(id: StepId, works: Works): boolean {
+export function goalMet(id: StepId, works: Works, purse: Purse | null = null): boolean {
   const [hang, valley] = [works.hills[0]!.site, works.hills[1]!.site];
   const has = (site: typeof hang, fits: (type: number) => boolean): boolean => [...site.buildings.values()].some((b) => fits(b.type.id));
   const store = (type: number): boolean => BUILDINGS[type]!.kind === 'store';
   switch (id) {
+    case 'wood': return purse === null || goalMet('quarry', works) || lacking(hang, purse, { houses: [[BUILDING.quarry, 1]], belts: 0 }) === null;
     case 'quarry': return has(hang, (t) => t === BUILDING.quarry);
     case 'store': return has(hang, store);
     case 'belt': return hang.lanes.some((lane) => lane !== 0);
@@ -85,7 +88,9 @@ const keyOf = (scope: string): string => `brett-und-blatt:starthilfe-fabrik:${sc
 export function loadGuide(scope: string): GuideState {
   try {
     const raw = JSON.parse(localStorage.getItem(keyOf(scope)) ?? 'null') as Partial<GuideState> | null;
-    return { done: STEPS.map((s) => s.id).filter((id) => Array.isArray(raw?.done) && raw.done.includes(id)), hidden: raw?.hidden === true };
+    const has = (id: StepId): boolean => Array.isArray(raw?.done) && raw.done.includes(id);
+    // Wer schon vor den Baukosten einen Steinbruch hatte, braucht den ersten Satz nicht mehr.
+    return { done: STEPS.map((s) => s.id).filter((id) => has(id) || (id === 'wood' && has('quarry'))), hidden: raw?.hidden === true };
   } catch {
     return { done: [], hidden: false };
   }

@@ -5,7 +5,7 @@
  */
 import {
   BUILDING, BUILDINGS, RECIPES, VEHICLE_LOADS, WARES, applyFactoryCommand, createFactory, defaultRecipe, lineSpec, lineState,
-  type BuildingNode, type Factory, type Route, type RouteSpec, type Site,
+  type BuildingNode, type Edit, type Factory, type Route, type RouteSpec, type Site,
 } from '@brett-und-blatt/fabrik';
 import { travelTicks, type Alignment } from '@brett-und-blatt/bahn';
 import { heightAt } from '@brett-und-blatt/gelaende';
@@ -94,6 +94,15 @@ export class Works {
 
   redo(): string | null {
     return this.turn(this.undone, this.done, (hill) => hill.redo()) ?? null;
+  }
+
+  /** Was „Zurück“ bzw. „Vor“ ändern würde, und auf welchem Platz. */
+  next(way: 'undo' | 'redo'): { area: number; edit: Edit } | null {
+    const area = (way === 'undo' ? this.done : this.undone).at(-1);
+    if (area === undefined) return null;
+    const { ort } = this.hills[area]!;
+    const edit = way === 'undo' ? ort.gegen : ort.kommend;
+    return edit && { area, edit };
   }
 
   private turn(from: number[], to: number[], act: (hill: Hill) => string | null): string | null {

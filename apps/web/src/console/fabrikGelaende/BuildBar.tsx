@@ -4,7 +4,8 @@
  * `HillBuild.tsx`.
  */
 import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { Price } from './shared/cost';
 import { Sticker, isArt, type ArtName } from './sticker';
 
 export const houseName = (type: number): string => (type === BUILDING['undershot-wheel'] ? 'Wasserrad' : BUILDINGS[type]!.name);
@@ -35,12 +36,12 @@ const DOES: Partial<Record<BuildingKey, string>> = {
   tip: 'Kippt die Erde auf die Halde.',
 };
 
-function Ware({ ware, n }: { ware: number; n: number }) {
+function Ware({ ware, n, always }: { ware: number; n: number; always?: boolean }) {
   const { key, name } = WARES[ware]!;
   return (
     <span className="hfa-ware">
       {isArt(key) && <Sticker art={key} size={28} />}
-      <span>{n > 1 ? `${n} ` : ''}{name}</span>
+      <span>{n > 1 || always ? `${n} ` : ''}{name}</span>
     </span>
   );
 }
@@ -54,7 +55,7 @@ function Recipe({ type }: { type: number }) {
       {recipe ? (
         <>
           {recipe.inputs.map(([ware, n]) => <Ware key={ware} ware={ware} n={n} />)}
-          <span className="hfa-pfeil">{recipe.inputs.length > 0 ? '➜' : 'holt ➜'}</span>
+          <span className="hfa-pfeil">{recipe.inputs.length > 0 ? 'wird zu' : 'holt'}</span>
           {recipe.outputs.map(([ware, n]) => <Ware key={ware} ware={ware} n={n} />)}
         </>
       ) : does}
@@ -62,7 +63,34 @@ function Recipe({ type }: { type: number }) {
   );
 }
 
-export function HousePicker({ selected, onPick }: { selected: number; onPick: (type: number) => void }) {
+/** Was das gewählte Haus kostet, als Bilder mit Zahl; dazu, was fehlt und was im Baulager liegt. */
+export function PriceLine({ price, short, store, canUnload, onUnload }: {
+  price: Price; short: string | null; store: Price; canUnload: boolean; onUnload: () => void;
+}) {
+  const goods = (list: Price) => list.map(([ware, n]) => <Ware key={ware} ware={ware} n={n} always />);
+  return (
+    <div className="hfa-preis" data-testid="hill-preis">
+      <div role="status">
+        <p><b>Kostet:</b> {price.length === 0 ? 'nichts' : goods(price)}</p>
+        {short && <p className="hfa-fehlt">{short}</p>}
+        {store.length > 0 && <p className="hfa-lager"><b>Baulager:</b> {goods(store)}</p>}
+      </div>
+      {canUnload && (
+        <button type="button" onClick={onUnload}>
+          <Sticker art="beutel" size={30} />
+          Beutel abladen
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function HousePicker({ selected, onPick, lacks, price }: {
+  selected: number; onPick: (type: number) => void;
+  /** Reicht das Material für dieses Haus nicht? */
+  lacks: (type: number) => boolean;
+  price: ReactNode;
+}) {
   const [open, setOpen] = useState(() => groupOf(selected));
   const [seen, setSeen] = useState(selected);
   // Wählt etwas anderes (Controller, Tasten) ein Haus, klappt seine Gruppe auf.
@@ -73,25 +101,29 @@ export function HousePicker({ selected, onPick }: { selected: number; onPick: (t
   const group = HOUSE_GROUPS.find((g) => g.id === open)!;
   return (
     <div className="hfa-bauhaus">
-      <div className="hfa-gruppen" role="group" aria-label="Art wählen">
-        {HOUSE_GROUPS.map((g) => (
-          <button key={g.id} type="button" data-knopf={g.id} aria-pressed={g.id === open} onClick={() => setOpen(g.id)}>
-            <Sticker art={g.art} size={26} />
-            {g.label}
-          </button>
-        ))}
-      </div>
-      <div className="hfa-liste" role="group" aria-label="Haus wählen">
-        {group.houses.map((key) => {
-          const type = BUILDING[key];
-          return (
-            <button key={key} type="button" data-knopf={key} className="hfa-kachel" aria-pressed={type === selected} onClick={() => onPick(type)}>
-              <Sticker art={houseArt(type)} size={44} />
-              {houseName(type)}
+      <div className="hfa-wahl">
+        <div className="hfa-gruppen" role="group" aria-label="Art wählen">
+          {HOUSE_GROUPS.map((g) => (
+            <button key={g.id} type="button" data-knopf={g.id} aria-pressed={g.id === open} onClick={() => setOpen(g.id)}>
+              <Sticker art={g.art} size={26} />
+              {g.label}
             </button>
-          );
-        })}
+          ))}
+        </div>
+        <div className="hfa-liste" role="group" aria-label="Haus wählen">
+          {group.houses.map((key) => {
+            const type = BUILDING[key];
+            return (
+              <button key={key} type="button" data-knopf={key} className="hfa-kachel" aria-pressed={type === selected} data-fehlt={lacks(type) ? '' : undefined} onClick={() => onPick(type)}>
+                <Sticker art={houseArt(type)} size={44} />
+                {houseName(type)}
+                {lacks(type) && <span className="hfa-marke">fehlt</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
+      {price}
       <Recipe type={selected} />
     </div>
   );

@@ -16,7 +16,7 @@ import { useMeetingRoom } from './meeting';
 import { useGroupDig } from './useGroupDig';
 import { useGroupFactory } from './useGroupFactory';
 
-const NOTE = 'Die Fabrik deiner Gruppe: Alle bauen mit. Bauen kostet noch nichts.';
+const NOTE = 'Die Fabrik deiner Gruppe: Alle bauen mit. Häuser kosten Material aus eurem Baulager und deinem Beutel.';
 const NOTE_LOST = 'Keine Verbindung zur Gruppe. Was du tust, kommt an, sobald sie wieder da ist.';
 
 const ENDS: Partial<Record<LiveState, { title: string; text: string; reload?: true }>> = {
