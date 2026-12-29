@@ -1,6 +1,6 @@
 # Gruppenstand im Aufbauspiel
 
-Masterplan B6 und B8 (#2577). Zwei bis acht Personen teilen auf Einladung einen Stand auf dem Server. Der Schalter `aufbau-gruppen` ist in Produktion aus, eine Oberfläche gibt es noch nicht (D5).
+Masterplan B6 und B8 (#2577). Zwei bis acht Personen teilen auf Einladung einen Stand auf dem Server. Der Schalter `aufbau-gruppen` ist in Produktion aus, die App kann abgleichen, zeigt aber noch keine Oberfläche dafür (D5).
 
 | Datei | Inhalt |
 |---|---|
@@ -8,6 +8,8 @@ Masterplan B6 und B8 (#2577). Zwei bis acht Personen teilen auf Einladung einen 
 | `packages/werkort/src/absence.ts` | Fabriken nachholen, rein und ohne Uhr |
 | `apps/server/src/gruppe.ts` | Durable Object `WorkGroup`: Speicher, Wecker, Zurückspulen |
 | `apps/server/src/index.ts` | `POST /gruppen` (anlegen), `POST /gruppen/<Kennung>` (`{ key, action, … }`) |
+| `apps/web/src/lib/workGroups.ts` | Gruppen eines Passes: anlegen, beitreten, verlassen; Pass-Block `aufbau-gruppen` |
+| `apps/web/src/lib/groupSiteStore.ts` | Abgleich eines Werkorts mit der Gruppe |
 | `apps/server/scripts/gruppe.mjs` | Probe mit zwei Geräten gegen einen laufenden Server |
 
 ## Wer darf was
@@ -75,13 +77,24 @@ Hochgerechnet mit zweimal Nachholen je Kind und Tag und doppelter Rechenzeit als
 
 Teurer als das Nachholen kann das **Sichern beim Spielen** werden: Jede Sicherung einer laufenden Fabrik schreibt etwa ebenso viele Zeilen. Bei 1.000 Kindern mit je 10 Stunden im Monat und einem vollen Ort sind es bei einer Sicherung je Minute 37 Mio. Zeilen (enthalten), alle 30 Sekunden 74 Mio. (rund 24 $ mehr). D5 sichert deshalb höchstens einmal je Minute und beim Verlassen.
 
+## Abgleich in der App
+
+- Jede Änderung liegt sofort auf dem Gerät. Zum Server geht sie höchstens einmal je Minute, beim Verlassen und wenn die Seite in den Hintergrund geht.
+- Fehlt die Antwort auf eine Sicherung, klärt die App zuerst an deren Kennung, ob sie ankam. So zählt jede genau einmal.
+- Ohne Verbindung geht es mit der Kopie weiter. Hat inzwischen ein anderes Gerät gesichert, entscheidet die Person beim Laden, welcher Stand gilt; keiner wird still überschrieben.
+- Fabriken am Albtrauf holt die App selbst nach. `plantSites` kennt sie absichtlich nicht: Der Server würde fördern, ohne die Grube mitzugraben.
+- Zwei eigene Werkorte am Albtrauf überlappen, der Server lehnt den zweiten ab (`overlap`). Dort kann eine Gruppe deshalb nur im gemeinsamen Werkort bauen, und das braucht Mitbauen live.
+- Prüfung: `apps/web/test/groupSite.test.ts`, mit `GRUPPEN_SERVER=http://127.0.0.1:8787` auch gegen den lokalen Spieleserver.
+
 ## Vor dem Einschalten (D5)
 
-- [ ] Datenschutz-Freigabe durch Cornelius ([Beschreibung](../datenschutz-aufbau-gruppen.md)), danach Text in `LegalTexts.tsx`
-- [ ] „Pass überall löschen“ verlässt alle Gruppen (`passDelete.ts`)
-- [ ] „Meine Daten herunterladen“ enthält Gruppen und Werkort
-- [ ] Schlüssel der Gruppen im Pass, damit ein zweites Gerät dieselbe Person ist
+- [x] Datenschutz-Freigabe durch Cornelius ([Beschreibung](../datenschutz-aufbau-gruppen.md), 29.12.2026, zuerst nur über einen Link)
+- [ ] Text in `LegalTexts.tsx`, Schalter in `apps/server/wrangler.jsonc`
+- [x] „Pass überall löschen“ verlässt alle Gruppen (`passDelete.ts`)
+- [x] „Meine Daten herunterladen“ enthält Gruppen und Werkort
+- [x] Schlüssel der Gruppen im Pass, damit ein zweites Gerät dieselbe Person ist
 - [ ] Mitnehmen des Werkorts vor dem Verlassen
+- [ ] Oberfläche: anlegen, einladen, verlassen
 - [ ] Mitbauen live statt nur beim Sichern
-- [ ] Höchstens eine Sicherung je Minute, dazu eine beim Verlassen
+- [x] Höchstens eine Sicherung je Minute, dazu eine beim Verlassen
 - [ ] Rechenzeit auf dem echten Server an einer eigenen Gruppe ansehen

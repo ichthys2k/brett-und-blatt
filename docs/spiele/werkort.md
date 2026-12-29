@@ -1,6 +1,6 @@
 # Werkort: Stand im Gelände
 
-Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabrik und Beutel. Der Stand bleibt auf dem Gerät. Im Spiel ist er noch nirgends angeschlossen; Graben nutzt ihn ab D1, die Fabrik im Gelände ab D4.
+Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabrik und Beutel. Der Stand bleibt auf dem Gerät. Graben und Fabrik im Gelände teilen ihn unter `#/welt/mutschelbach?aufbau=1` (unverlinkt); die Proben `?graben=1`, `?fabrik=1` und `?abbauberg=…` haben eigene Stände, die dabei niemand liest oder ändert.
 
 | Datei | Inhalt |
 |---|---|
@@ -10,6 +10,7 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 | `packages/werkort/src/save.ts` | Speicherformat |
 | `packages/werkort/src/adopt.ts` | Übernahme einer alten Fabrik, reine Logik |
 | `apps/web/src/lib/worksiteStore.ts` | Ablage in IndexedDB `brett-und-blatt-werkort` |
+| `apps/web/src/lib/worksiteHub.ts` | ein Stand für Graben und Fabrik: eine Ablage, eine Fenstersperre, jeder Teil ändert nur Eigenes |
 | `apps/web/src/console/echazwerk/uebernahme.ts` | alte Plätze auflisten und übernehmen |
 
 ## Regeln

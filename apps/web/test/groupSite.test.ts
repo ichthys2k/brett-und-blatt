@@ -18,6 +18,8 @@ vi.mock('../src/lib/server', () => ({ GAME_SERVER: server || 'http://spiel.test'
 
 const groups = await import('../src/lib/workGroups');
 const { GroupSiteStore } = await import('../src/lib/groupSiteStore');
+const { WORKSITE_PURGE_KEY, readNote, runWorksitePurge, writeNote } = await import('../src/lib/worksiteStore');
+const { deviceStore } = await import('../src/lib/worksiteHub');
 type Trouble = import('../src/lib/groupSiteStore').GroupTrouble;
 
 // ---------------------------------------------------------------- Server im Speicher
@@ -231,6 +233,22 @@ describe(server ? 'Gruppenstand am lokalen Spieleserver' : 'Gruppenstand im Spei
     expect(again.asked).toHaveBeenCalledTimes(1);
     expect(sandIn(again.worksite)).toBe(keep ? 27 : 125);
     expect(sandIn(await atServer(0, id, SHARED_SITE))).toBe(keep ? 27 : 125);
+  });
+
+  it('mit dem Pass verschwinden auch die Kopien der Gruppen, fremde bleiben', async () => {
+    const box = new Map([[WORKSITE_PURGE_KEY, JSON.stringify(['pass-a'])]]);
+    for (const id of ['pass-a', 'pass-a/gruppe/x', 'pass-ab', 'pass-b/gruppe/x']) {
+      const store = deviceStore(id, DIG_VERSIONS);
+      await store.load();
+      expect(await store.save(fresh(id.replace(/\W/g, '-')))).toBe('saved');
+      await writeNote(`${id}/abgleich`, id);
+    }
+    await runWorksitePurge({ get: (k) => box.get(k) ?? null, set: (k, v) => void box.set(k, v) });
+    const left = await Promise.all(['pass-a', 'pass-a/gruppe/x', 'pass-ab', 'pass-b/gruppe/x'].map(async (id) => {
+      const read = await deviceStore(id, DIG_VERSIONS).load();
+      return [read.ok && read.worksite !== null, await readNote(`${id}/abgleich`)];
+    }));
+    expect(left).toEqual([[false, null], [false, null], [true, 'pass-ab'], [true, 'pass-b/gruppe/x']]);
   });
 
   it('sichert von selbst höchstens einmal je Frist', async () => {
