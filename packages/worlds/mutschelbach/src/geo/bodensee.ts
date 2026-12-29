@@ -86,8 +86,31 @@ export function alpenFuss(x: number): number {
 /** Liegt `(x, z)` schon in den Alpen? */
 export const inDenAlpen = (x: number, z: number): boolean => NEUE_LANDSCHAFT && z > SEE_KASTEN.z0 && z > alpenFuss(x);
 
-/** Südliche Grenze der begehbaren Welt bei `x`: mitten im See oder am Fuß der Alpen. */
-export const suedGrenze = (x: number): number => (NEUE_LANDSCHAFT ? Math.min(WELT_SUED - 20, alpenFuss(x) + 40) : WELT_SUED - 20);
+/**
+ * Die Seemitte von Westen nach Osten (z je x): So weit nach Süden kommt man. An den Enden läuft die Linie am Weltrand aus,
+ * dort gilt wieder der Alpenfuß. Am schmalen Ostzipfel läge die Mitte jenseits von `WELT_SUED`, dort endet es am Weltrand.
+ */
+const SEEMITTE: readonly (readonly [x: number, z: number])[] = [
+  [-1400, WELT_SUED - 20],
+  [-1000, 3150],
+  [-700, 3100],
+  [-400, 3085],
+  [-200, 3185],
+  [0, 3275],
+  [200, 3385],
+  [400, WELT_SUED - 20],
+];
+
+/** z der Seemitte bei `x`; westlich und östlich davon der Weltrand. */
+function seeMitte(x: number): number {
+  const i = SEEMITTE.findIndex(([px]) => px >= x);
+  if (i <= 0) return WELT_SUED - 20;
+  const [[ax, az], [bx, bz]] = [SEEMITTE[i - 1]!, SEEMITTE[i]!];
+  return az + ((bz - az) * (x - ax)) / (bx - ax);
+}
+
+/** Südliche Grenze der begehbaren Welt bei `x`: mitten im See, daneben am Fuß der Alpen. */
+export const suedGrenze = (x: number): number => (NEUE_LANDSCHAFT ? Math.min(WELT_SUED - 20, alpenFuss(x) + 40, seeMitte(x)) : WELT_SUED - 20);
 
 /** So breit ist die Oase am Nordufer (Meter). */
 const OASE_BREIT = 250;

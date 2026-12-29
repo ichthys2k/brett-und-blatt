@@ -7,7 +7,7 @@ import { begrenze } from './ferne';
 export type Rand = 'sued' | 'nord' | 'west' | 'ost';
 
 export const RAND_SATZ: Readonly<Record<Rand, string>> = {
-  sued: 'Der Föhn bläst dich zurück. Die Alpen sind zu hoch.',
+  sued: 'Der Föhn aus den Alpen bläst dich zurück.',
   nord: 'Die Tafelberge sind zu steil. Gewitterwolken drehen dich um.',
   west: 'Hinter der Schlucht beginnt der Schwarzwald. Da kommt niemand durch.',
   ost: 'Der Sandsturm ist zu stark. Der Wind dreht dich um.',
