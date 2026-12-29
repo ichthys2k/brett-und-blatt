@@ -193,6 +193,20 @@ export class DigWork implements LiveField {
     return (this.wildNow = freshCuts(this.wildNow, this.forestNow));
   }
 
+  /** Ganze Waren im Beutel, zum Bezahlen außerhalb des Grabens (Fabrik). */
+  goods(key: string): number {
+    return waresOf(this.hand.bag, key);
+  }
+
+  /** Nimmt höchstens `n` ganze Waren heraus; zurück kommt, wie viele es waren. */
+  takeGoods(key: string, n: number): number {
+    const taken = Math.min(n, this.goods(key));
+    if (taken <= 0) return 0;
+    this.hand.bag = pay([{ key, name: '', count: taken }], this.hand.bag);
+    this.count++;
+    return taken;
+  }
+
   /** Baut ein Werkzeug aus dem, was im Beutel ist; `null` = geht gerade nicht. */
   craft(upgrade: Upgrade, feet: Spot): Deed | null {
     if (upgradeState(upgrade, this.hand.bag, this.hand.gear, this.near('bench', feet) !== null) !== 'ready') return null;

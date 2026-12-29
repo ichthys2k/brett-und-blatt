@@ -157,6 +157,20 @@ export class LiveDigWork extends DigWork {
     }
   }
 
+  /** Der Beutel von `who`, zum Bezahlen aus der gemeinsamen Reihe. */
+  purseOf(who: string): { count(key: string): number; take(key: string, n: number): number } {
+    const as = <T>(act: () => T): T => {
+      const mine = this.hand;
+      this.hand = this.handOf(who);
+      try {
+        return act();
+      } finally {
+        this.hand = mine;
+      }
+    };
+    return { count: (key) => as(() => this.goods(key)), take: (key, n) => as(() => this.takeGoods(key, n)) };
+  }
+
   /** `who` hat die Gruppe verlassen: Beutel und Werkzeug gehen mit. */
   forget(who: string): void {
     this.hands.delete(who);

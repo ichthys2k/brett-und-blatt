@@ -5,10 +5,13 @@
  * Das ist zugleich, was die Bedienung von der Fabrik braucht (umbauen, zurücknehmen, weiterrechnen). Allein geschieht das gleich
  * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
-import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
+import { TICKS_PER_SECOND, type Edit } from '@brett-und-blatt/fabrik';
 import type { Lauf, Puls } from '../echazwerk/protokoll';
 import type { Zug } from '../echazwerk/zug';
 import type { FactoryMove } from './shared/moves';
+import type { Hill } from './hill';
+import { billOfEdit, billsOf } from './shared/factory';
+import { charge, lacking, refund, unload, type Bill, type Purse } from './shared/cost';
 import { lineMove, moveFor } from './shared/tools';
 import type { Draft, StoreRef, Works } from './works';
 
@@ -16,6 +19,8 @@ import type { Draft, StoreRef, Works } from './works';
 const CATCH_UP = 0.25;
 /** So oft sagt der Kern, was sich staut (Takte). */
 const PULSE = 10;
+
+const FREE: Bill = { houses: [], belts: 0 };
 
 export class Runner {
   /** Waren im Bild und Stau, je Bauplatz. */
@@ -36,6 +41,9 @@ export class Runner {
   private readonly listeners = new Set<() => void>();
   /** Hört auf jeden gelungenen Umbau der eigenen Person (Starthilfe). */
   onOwn: ((move: FactoryMove) => void) | null = null;
+
+  /** Der eigene Beutel, aus dem Bauen bezahlt wird; `null` = Bauen ist frei (Proben). */
+  purse: Purse | null = null;
 
   /** `locked`: Warum hier nicht gebaut werden kann; die Fabrik läuft trotzdem. */
   constructor(readonly works: Works, public locked: string | null = null) {
@@ -92,7 +100,7 @@ export class Runner {
   build(area: number, zug: Zug, done?: () => void): boolean {
     // Vorher ausrechnen: Danach ist der Platz belegt.
     const move = this.onOwn && !this.locked ? moveFor(this.works, area as 0 | 1, zug) : null;
-    return this.change(() => this.works.build(area, zug), () => {
+    return this.change(() => this.paid(area, zug.art === 'haus' ? { houses: [[zug.type, 1]], belts: 0 } : FREE, () => this.works.build(area, zug), (ort) => ort.gegen), () => {
       if (move && typeof move !== 'string') this.onOwn?.(move);
       done?.();
     });
@@ -119,11 +127,35 @@ export class Runner {
   }
 
   undo(): boolean {
-    return this.change(() => this.works.undo());
+    return this.change(() => this.turn('undo'));
   }
 
   redo(): boolean {
-    return this.change(() => this.works.redo());
+    return this.change(() => this.turn('redo'));
+  }
+
+  private turn(way: 'undo' | 'redo'): string | null {
+    const next = this.works.next(way);
+    return next ? this.paid(next.area, billOfEdit(next.edit), () => this.works[way](), (ort) => (way === 'undo' ? ort.kommend : ort.gegen)) : this.works[way]();
+  }
+
+  /** Baut nur, wenn das Material reicht, und bucht danach ab, was wirklich entstanden ist. `backOf`: wo danach die Gegenänderung steht. */
+  private paid(area: number, bill: Bill, act: () => string | null, backOf: (ort: Hill['ort']) => Edit | null): string | null {
+    const { purse } = this;
+    const { site, ort } = this.works.hills[area]!;
+    const reason = (purse && lacking(site, purse, bill)) ?? act();
+    if (reason !== null || !purse) return reason;
+    const back = backOf(ort);
+    if (!back) return null;
+    const bills = billsOf(site, back);
+    refund(site, bills.removed);
+    charge(site, purse, bills.built);
+    return null;
+  }
+
+  /** Legt Baumaterial aus dem Beutel ins Baulager des Platzes. */
+  unload(area: number, done?: () => void): boolean {
+    return this.change(() => (this.purse ? unload(this.works.hills[area]!.site, this.purse) : 'Bauen ist hier kostenlos.'), done);
   }
 
   sort(store: StoreRef, ware: number): boolean {

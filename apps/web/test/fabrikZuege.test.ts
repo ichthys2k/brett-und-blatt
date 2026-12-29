@@ -6,8 +6,9 @@ import { Bauer } from '../src/console/echazwerk/bauer';
 import type { Zug } from '../src/console/echazwerk/zug';
 import { HANG, TAL, quarryRecipe, type Ground } from '../src/console/fabrikGelaende/hill';
 import { restoreWorks, storeWorks } from '../src/console/fabrikGelaende/save';
-import { advanceTo, applyMove, factoryChecksum, openFactory, putFactory, skipTo, type Bill, type MoveResult, type SharedFactory } from '../src/console/fabrikGelaende/shared/factory';
+import { advanceTo, applyMove, factoryChecksum, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from '../src/console/fabrikGelaende/shared/factory';
 import { MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove } from '../src/console/fabrikGelaende/shared/moves';
+import { available } from '../src/console/fabrikGelaende/shared/cost';
 import { lineMove, moveFor } from '../src/console/fabrikGelaende/shared/tools';
 import { HOUSES, type StoreRef } from '../src/console/fabrikGelaende/works';
 import stand from './fixtures/fabrik-gelaende-k9.json';
@@ -42,7 +43,7 @@ const START = put(createWorksite('gruppe'), open(createWorksite('gruppe')));
 const wire = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const good = (f: SharedFactory, move: FactoryMove | string): Extract<MoveResult, { ok: true }> => {
   if (typeof move === 'string') throw new Error(move);
-  const r = applyMove(f, 'mia', wire(move));
+  const r = applyMove(f, wire(move));
   if (!r.ok) throw new Error(`${JSON.stringify(move)}: ${r.reason}`);
   return r;
 };
@@ -58,6 +59,17 @@ function drag(f: SharedFactory, area: AreaIndex, from: number, to: number): Fact
   for (const at of [from, to, to]) hand.tippe(at);
   return made ? moveFor(f.works, area, made) : hand.text ?? 'nichts';
 }
+
+/** Ein Beutel zum Nachzählen. */
+const purseOf = (goods: Record<string, number>) => ({
+  goods,
+  count: (key: string) => goods[key] ?? 0,
+  take(key: string, n: number) {
+    const taken = Math.min(n, goods[key] ?? 0);
+    if (taken > 0) goods[key]! -= taken;
+    return taken;
+  },
+});
 
 /** Steinbruch, Lager, Bahn und eine Linie ins Tal. */
 function started(): SharedFactory {
@@ -256,10 +268,10 @@ describe('Gemeinsame Fabrik im Gelände: Züge', () => {
       const [a, b] = [started(), started()];
       const [first, second] = make(a);
       const reasons = [a, b].map((f) => {
-        const early = applyMove(f, 'mia', wire(first));
+        const early = applyMove(f, wire(first));
         if (!early.ok) throw new Error(`${JSON.stringify(first)}: ${early.reason}`);
         const before = factoryChecksum(f);
-        const late = applyMove(f, 'ben', wire(second));
+        const late = applyMove(f, wire(second));
         expect(factoryChecksum(f)).toBe(before);
         return late.ok ? null : late.reason;
       });
@@ -280,20 +292,73 @@ describe('Gemeinsame Fabrik im Gelände: Züge', () => {
       { k: 'undo', area: 0, lanes: [], gone: [99], back: [] }, { k: 'undo', area: 0, lanes: [], gone: [], back: [] },
       { k: 'undo', area: 0, lanes: [], gone: [], back: [[2 ** 31 - 2, BUILDING.store, cell(60, 60), -1, -1, []]] },
     ];
-    for (const move of bad) expect(applyMove(f, 'mia', move), JSON.stringify(move)).toMatchObject({ ok: false });
+    for (const move of bad) expect(applyMove(f, move), JSON.stringify(move)).toMatchObject({ ok: false });
     expect(factoryChecksum(f)).toBe(before);
   });
 
-  it('fragt vor dem Bauen nach den Kosten und nennt danach, was gebaut und abgerissen wurde', () => {
+  it('nennt, was gebaut und abgerissen wurde', () => {
     const f = started();
-    const before = factoryChecksum(f);
-    const asked: unknown[] = [];
-    const poor = applyMove(f, 'ben', house('store', cell(60, 60)), (who, bill) => (asked.push([who, bill]), 'Dafür fehlt dir Holz.'));
-    expect([poor, factoryChecksum(f)]).toEqual([{ ok: false, reason: 'Dafür fehlt dir Holz.' }, before]);
-    expect(asked).toEqual([['ben', { houses: [[BUILDING.store, 1]], belts: 0 }]]);
     const made = good(f, house('store', cell(60, 60)));
     expect([made.built, made.removed]).toEqual([{ houses: [[BUILDING.store, 1]], belts: 0 }, { houses: [], belts: 0 }]);
     expect(good(f, { k: 'demolish', area: 0, cells: [cell(60, 60)] }).removed).toEqual(made.built);
+  });
+});
+
+describe('Gemeinsame Fabrik im Gelände: Baukosten', () => {
+  const at = cell(60, 60);
+
+  it('baut ohne Material nichts, sagt, was fehlt, und nimmt nichts', () => {
+    const f = started();
+    const before = factoryChecksum(f);
+    const purse = purseOf({ wood: 8 });
+    expect(applyMove(f, house('sawmill', at), purse)).toEqual({ ok: false, reason: 'Es fehlen noch 12 Holz.' });
+    expect([factoryChecksum(f), purse.goods]).toEqual([before, { wood: 8 }]);
+    // Reicht das Material, scheitert aber der Platz, kostet es auch nichts.
+    const rich = purseOf({ wood: 40 });
+    expect(applyMove(f, house('sawmill', cell(46, 40)), rich)).toMatchObject({ ok: false });
+    expect([factoryChecksum(f), rich.goods]).toEqual([before, { wood: 40 }]);
+  });
+
+  it('legen zwei zusammen, zahlt erst das Baulager, dann der Beutel; Abreißen gibt alles zurück', () => {
+    const f = started();
+    const { site } = f.works.hills[0]!;
+    const [mia, ben] = [purseOf({ wood: 15, limestone: 3, clay: 5 }), purseOf({ wood: 20 })];
+    expect(applyMove(f, { k: 'unload', area: 0 }, mia)).toMatchObject({ ok: true, undo: null });
+    expect([mia.goods, site.stock[WARE.wood], site.stock[WARE.limestone]]).toEqual([{ wood: 0, limestone: 0, clay: 5 }, 15, 3]);
+    expect(applyMove(f, { k: 'unload', area: 0 }, mia)).toMatchObject({ ok: false });
+    const made = applyMove(f, house('sawmill', at), ben);
+    expect(made.ok).toBe(true);
+    expect([ben.goods.wood, site.stock[WARE.wood]]).toEqual([15, 0]);
+    // Das Baulager gehört zum Stand der Fabrik und übersteht das Laden.
+    applyMove(f, { k: 'demolish', area: 0, cells: [at] }, ben);
+    const again = open(parsed(saveWorksite(put(START, f))));
+    expect(again.works.hills[0]!.site.stock[WARE.wood]).toBe(20);
+    expect(ben.goods.wood).toBe(15);
+  });
+
+  it('nimmt den Rest aus den Lagern am selben Platz', () => {
+    const f = started();
+    advanceTo(f, NOW + 240_000);
+    const { site } = f.works.hills[0]!;
+    const purse = purseOf({ wood: 10 });
+    const had = available(site, purse, WARE.limestone);
+    expect(had).toBeGreaterThanOrEqual(10);
+    expect(applyMove(f, house('stonemason', at), purse).ok).toBe(true);
+    expect([available(site, purse, WARE.limestone), purse.goods.wood]).toEqual([had - 10, 0]);
+  });
+
+  it('bezahlt auch, was „Zurück“ wieder aufbaut', () => {
+    const f = started();
+    const purse = purseOf({ wood: 20 });
+    expect(applyMove(f, house('sawmill', at), purse).ok).toBe(true);
+    const torn = applyMove(f, { k: 'demolish', area: 0, cells: [at] }, purse);
+    if (!torn.ok) throw new Error(torn.reason);
+    // Das zurückgegebene Holz ist inzwischen verbaut.
+    expect(applyMove(f, house('sawmill', cell(76, 62)), purse).ok).toBe(true);
+    expect(applyMove(f, torn.undo, purse)).toEqual({ ok: false, reason: 'Es fehlen noch 20 Holz.' });
+    purse.goods.wood = 20;
+    expect(applyMove(f, torn.undo, purse).ok).toBe(true);
+    expect(purse.goods.wood).toBe(0);
   });
 });
 
@@ -307,7 +372,7 @@ describe('Gemeinsame Fabrik im Gelände: Zurück', () => {
     good(f, mine.undo!);
     expect([buildingAt(f, cell(60, 60)), buildingAt(f, cell(70, 62)) > 0]).toEqual([0, true]);
     // Ein zweites Mal geht nicht.
-    expect(applyMove(f, 'mia', mine.undo)).toMatchObject({ ok: false });
+    expect(applyMove(f, mine.undo)).toMatchObject({ ok: false });
 
     advanceTo(f, NOW + 120_000);
     const [store, lanes] = [site().buildings.get(site().owner[cell(46, 46)]!)!, site().lanes.slice()];
@@ -330,7 +395,7 @@ describe('Gemeinsame Fabrik im Gelände: Zurück', () => {
     const torn = good(f, { k: 'demolish', area: 0, cells: [cell(46, 46)] });
     good(f, house('oven', cell(46, 46)));
     const before = factoryChecksum(f);
-    expect(applyMove(f, 'mia', torn.undo)).toMatchObject({ ok: false, reason: expect.stringContaining('inzwischen') });
+    expect(applyMove(f, torn.undo)).toMatchObject({ ok: false, reason: expect.stringContaining('inzwischen') });
     expect(factoryChecksum(f)).toBe(before);
   });
 });
@@ -344,6 +409,8 @@ describe('Gemeinsame Fabrik im Gelände: Zufallsreihen', () => {
     const roll = dice(seed);
     const [steady, coarse] = [started(), started()];
     let joining = started();
+    // Jedes Gerät führt denselben Beutel. Er wird knapp: Auch Ablehnungen aus Mangel müssen überall gleich fallen.
+    const purses = [1, 2, 3].map(() => purseOf({ wood: 260, limestone: 200, board: 260, ashlar: 60 }));
     // Beides fragt kein Gerät: Käme es doch vor, fiele es hier auf.
     vi.spyOn(Math, 'random').mockImplementation(() => { throw new Error('Zufall'); });
     vi.spyOn(Date, 'now').mockImplementation(() => { throw new Error('Uhr'); });
@@ -368,8 +435,7 @@ describe('Gemeinsame Fabrik im Gelände: Zufallsreihen', () => {
       const move = sent.splice(roll(sent.length), 1)[0]!;
       expect(isFactoryMove(move), JSON.stringify(move)).toBe(true);
       const before = factoryChecksum(coarse);
-      let asked: Bill | null = null;
-      const results = [applyMove(steady, 'mia', wire(move), (_, bill) => ((asked = bill), null)), otherBrowser(() => applyMove(coarse, 'mia', wire(move))), applyMove(joining, 'mia', wire(move))];
+      const results = [applyMove(steady, wire(move), purses[0]), otherBrowser(() => applyMove(coarse, wire(move), purses[1])), applyMove(joining, wire(move), purses[2])];
       expect(results[1], JSON.stringify(move)).toEqual(results[0]);
       expect(results[2], JSON.stringify(move)).toEqual(results[0]);
       const sum = factoryChecksum(steady);
@@ -377,7 +443,7 @@ describe('Gemeinsame Fabrik im Gelände: Zufallsreihen', () => {
       expect(factoryChecksum(joining), JSON.stringify(move)).toBe(sum);
       const [result] = results;
       seen.add(`${move.k} ${result!.ok}`);
-      if (asked && result!.ok) expect(asked, JSON.stringify(move)).toEqual(result!.built);
+      expect([purses[1]!.goods, purses[2]!.goods]).toEqual([purses[0]!.goods, purses[0]!.goods]);
       if (!result!.ok) expect(sum, `${JSON.stringify(move)}: ${result!.reason}`).toBe(before);
       else if (result!.undo) {
         expect(JSON.stringify(result!.undo).length).toBeLessThan(MOVE_CHARS);

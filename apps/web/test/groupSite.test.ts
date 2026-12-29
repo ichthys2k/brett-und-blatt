@@ -1,7 +1,7 @@
 /* Graben und Fabrik in einer Reihe: Zwei Geräte und eines, das später kommt, haben am Ende denselben Stand. */
-import { BUILDING } from '@brett-und-blatt/fabrik';
+import { BUILDING, WARE } from '@brett-und-blatt/fabrik';
 import { LiveDigWork, type LiveClock } from '@brett-und-blatt/graben';
-import { loadWorksite, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { EMPTY_BAG, EMPTY_GEAR, loadWorksite, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
 import { HANG } from '../src/console/fabrikGelaende/hill';
@@ -23,7 +23,10 @@ const text = (site: Worksite) => saveWorksite({ ...site, revision: 0 });
 
 describe('Gemeinsamer Werkort mit Fabrik', () => {
   it('rechnet Graben und Bauen auf allen Geräten gleich, auch für Späte', () => {
-    const first = saveWorksite(withFactory(freshDigSite(welt, 'gemeinsam-probe', DEPOSITS), place, DIG_VERSIONS, START));
+    const base = withFactory(freshDigSite(welt, 'gemeinsam-probe', DEPOSITS), place, DIG_VERSIONS, START);
+    // Beide haben schon Holz gesammelt; Anna zahlt damit den Steinbruch, Ben den Stapelplatz.
+    const bag = (wood: number) => ({ bag: { ...EMPTY_BAG, wares: [[WARE.wood, wood]] as const }, gear: EMPTY_GEAR });
+    const first = saveWorksite({ ...base, hands: [{ member: ANNA, ...bag(20) }, { member: BEN, ...bag(10) }] });
     // Wer schon eine Fabrik hat, behält sie.
     const again = loadWorksite(first, DIG_VERSIONS);
     expect(again.ok && withFactory(again.worksite, place, DIG_VERSIONS, START + 5000)).toBe(again.ok && again.worksite);
