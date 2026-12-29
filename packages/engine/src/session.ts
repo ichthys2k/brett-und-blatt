@@ -133,6 +133,8 @@ export interface SessionDeps {
 
 /** Anteil der Restzeit, den die Mindest-Bedenkzeit höchstens verbrauchen darf. */
 const BOT_PAUSE_CLOCK_SHARE = 0.1;
+/** Bis zu dieser Verspätung holt ein fester Takt auf; danach (Gerät schlief, Partie neu geladen) beginnt er neu. */
+const MAX_CATCH_UP_MS = 5_000;
 
 /** Ein Bot-Zug, der erst nach seiner Bedenkpause ausgeführt wird. */
 interface ParkedMove<M> {
@@ -192,6 +194,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   private parkTimer: ReturnType<typeof setTimeout> | null = null;
   /** Fälligkeit des nächsten verzögerten Systemzugs (`GameModule.systemDelayMs`). */
   private systemDue: number | null = null;
+  /** Fälligkeit des eben verspätet ausgeführten Systemzugs im festen Takt (`GameModule.systemKeepsPace`). */
+  private paceFrom: number | null = null;
   /** Abschnitt, für den der Wecker gestellt ist (`GameModule.systemTimerKey`). */
   private systemKey: string | undefined;
   private deadlineChanged: (() => void) | undefined;
@@ -828,7 +832,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
         // Echtzeit: Der Systemzug wartet; ein schon gestellter Wecker bleibt (sonst schöbe jeder Zug ihn hinaus).
         systemWaits = true;
         if (this.systemDue === null && !this._paused && !this._forfeit) {
-          this.systemDue = this.now() + delay;
+          const from = this.paceFrom !== null && this.module.systemKeepsPace?.(this._state) ? this.paceFrom : this.now();
+          this.systemDue = from + delay;
           this.armParkTimer();
           this.deadlineChanged?.();
         }
@@ -939,10 +944,16 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   private runParked(): void {
     const now = this.now();
     if (this.systemDue !== null && this.systemDue <= now && !this._disposed && !this._paused && !this.result) {
+      const due = this.systemDue;
       this.systemDue = null;
       const move = this.module.currentPlayers(this._state).includes('system') ? (this.module.legalMoves(this._state, 'system')[0] as M | undefined) : undefined;
-      if (move !== undefined) this.commit('system', move, 'system');
-      else this.advance();
+      this.paceFrom = now - due <= MAX_CATCH_UP_MS && this.module.systemKeepsPace?.(this._state) ? due : null;
+      try {
+        if (move !== undefined) this.commit('system', move, 'system');
+        else this.advance();
+      } finally {
+        this.paceFrom = null;
+      }
     }
     for (const [seat, parked] of [...this.parked]) {
       if (parked.due > now || this._disposed || this._paused || this.result) continue;
