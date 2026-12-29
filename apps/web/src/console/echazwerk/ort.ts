@@ -336,6 +336,20 @@ export class Ort {
     this.rest = [];
   }
 
+  /** Eine fertige Änderung, etwa eine Rücknahme aus der gemeinsamen Fabrik. Sie zählt als Umbau. */
+  aendere(edit: Edit): string | null {
+    const r = applyCommand(this.site, { kind: 'edit', edit });
+    if (!r.ok) return GRUENDE[r.reason];
+    this.merke({ edit: r.undo });
+    this.ordne();
+    return null;
+  }
+
+  /** Gegenänderung des jüngsten Umbaus. */
+  get gegen(): Edit | null {
+    return this.zurueck.at(-1)?.edit ?? null;
+  }
+
   nimmZurueck(): string | null {
     return this.wende(this.zurueck, this.vor, 'Es gibt nichts zurückzunehmen.');
   }

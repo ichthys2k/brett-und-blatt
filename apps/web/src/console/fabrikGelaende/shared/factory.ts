@@ -1,0 +1,302 @@
+/*
+ * Die gemeinsame Fabrik im Gelände (#2577): laden, weiterrechnen, Züge anwenden, zurück in den Werkort. Gleiche Eingaben in
+ * gleicher Reihenfolge ergeben auf jedem Gerät denselben Stand, egal in wie großen Schritten dazwischen gerechnet wird und ob
+ * jemand unterwegs aus einem Stand neu geladen hat. Darum hier: keine Uhr, kein Zufall, nichts, was Browser verschieden
+ * runden. Rein, ohne React, three und DOM.
+ *
+ * Der Boden folgt der Förderung zu festen Zeitpunkten: jede volle Sekunde des Kerns, vor jedem Zug und beim Sichern.
+ */
+import { BUILDING, advanceFactory, applyFactoryCommand, factoryFingerprint, neighbour, type Edit, type Site } from '@brett-und-blatt/fabrik';
+import { beltEdit, planBelt, plotAfter } from '@brett-und-blatt/fabrik/plan';
+import { VEHICLES } from '@brett-und-blatt/bahn';
+import type { WorldVersions } from '@brett-und-blatt/gelaende';
+import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { GRUENDE } from '../../echazwerk/zug';
+import { HEAP_KEEP, Hill, type Ground } from '../hill';
+import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
+import { Works, exampleWorks, type StoreRef } from '../works';
+import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type Ref, type RestoredHouse, type UndoMove } from './moves';
+
+/** Ein Takt des Kerns, zugleich einer der gemeinsamen Reihe (`LIVE_TICK_MS`). */
+const TICK_MS = 50;
+/** So oft folgt der Boden der Förderung (Takte). */
+const SETTLE = 20;
+
+/** Die laufende Fabrik. `advanceTo` und `applyMove` ändern sie an Ort und Stelle. */
+export interface SharedFactory {
+  works: Works;
+  /** Uhrzeit der gemeinsamen Reihe in Millisekunden, bis zu der gerechnet ist. */
+  ms: number;
+}
+
+export type OpenResult =
+  /** `fresh`: Der Werkort hatte noch keine Fabrik. `emptied`: Plätze, deren Bahnen leer neu beginnen. */
+  | { ok: true; factory: SharedFactory; fresh: boolean; emptied: readonly number[] }
+  | { ok: false; reason: SaveTrouble };
+
+/** Häuser je Art und Bahnfelder: was ein Zug gebaut oder weggenommen hat. Danach richten sich später die Kosten. */
+export interface Bill {
+  houses: readonly (readonly [type: number, n: number])[];
+  belts: number;
+}
+
+export type MoveResult =
+  /** `undo`: fertiger Zug für „Zurück“, `null`, wenn dieser Zug sich nicht zurücknehmen lässt oder zu groß dafür ist. */
+  | { ok: true; undo: UndoMove | null; built: Bill; removed: Bill }
+  | { ok: false; reason: string };
+
+/** Kann `who` das bezahlen? `null` = ja, sonst der Grund. Fragt nur; abgebucht wird nach dem Erfolg aus `MoveResult.built`. */
+export type Afford = (who: string, bill: Bill) => string | null;
+
+const NO_BILL: Bill = { houses: [], belts: 0 };
+const CHANGED = 'Das geht nicht zurück: Dort hat inzwischen jemand etwas geändert.';
+const GONE = 'Das steht hier nicht mehr.';
+
+function settle({ works }: SharedFactory): void {
+  for (const hill of works.hills) hill.settle();
+}
+
+/** Beide Plätze auf denselben Takt bringen; ein neuer Talplatz beginnt sonst hinterher. */
+function begin(works: Works, ms: number): SharedFactory {
+  const { factory } = works;
+  advanceFactory(factory, Math.max(...factory.sites.map((site) => site.tick)));
+  const shared = { works, ms };
+  settle(shared);
+  return shared;
+}
+
+/**
+ * Lädt die Fabrik aus dem Werkort und holt die Zeit bis `now` nach; der Werkort bleibt unverändert. `ground` ist das Gelände ohne
+ * Abbau (wie in `useFactorySave.ts`). Wer zu einer laufenden gemeinsamen Reihe dazukommt, gibt als `now` die Uhrzeit des Stands
+ * (`computedUntil` der Anlage) und rechnet danach mit `advanceTo` weiter, sonst rechnet er anders als die anderen.
+ *
+ * Fehlt die Fabrik, entsteht eine neue (`start`). Ihre Höhen kommen dann aus der Landschaft, die Browser in der letzten Stelle
+ * verschieden runden können: Das darf nur **ein** Gerät tun und muss den Stand mit `putFactory` ablegen, bevor die gemeinsame
+ * Reihe beginnt. Alle anderen laden dessen Abschrift.
+ */
+export function openFactory(worksite: Worksite, ground: Ground, world: WorldVersions, now: number, start: 'example' | 'empty' = 'example'): OpenResult {
+  const read = restoreWorks(worksite, ground, world, now);
+  if (read.ok) return { ok: true, factory: begin(read.works, Math.max(now, read.computedUntil ?? now)), fresh: false, emptied: read.emptied };
+  if (read.reason !== 'none') return { ok: false, reason: read.reason };
+  const works = start === 'example' ? exampleWorks(ground) : new Works(new Hill(ground), ground);
+  return { ok: true, factory: begin(works, now), fresh: true, emptied: [] };
+}
+
+/** Rechnet bis zur Uhrzeit `ms`, Takt für Takt genau. Angebrochene Takte bleiben für den nächsten Aufruf. */
+export function advanceTo(shared: SharedFactory, ms: number): void {
+  const ticks = Math.floor((ms - shared.ms) / TICK_MS);
+  if (ticks <= 0) return;
+  const { factory, hills } = shared.works;
+  const site = hills[0]!.site;
+  for (const end = site.tick + ticks; site.tick < end;) {
+    advanceFactory(factory, Math.min(end, (Math.floor(site.tick / SETTLE) + 1) * SETTLE));
+    if (site.tick % SETTLE === 0) settle(shared);
+  }
+  shared.ms += ticks * TICK_MS;
+}
+
+/**
+ * Holt eine lange Pause nach (`away` der gemeinsamen Reihe), schnell und höchstens 30 Tage wie beim Laden. Zurück kommt eine neue
+ * Fabrik. Bei knappem Rechenbudget wird geschätzt, deshalb müssen alle Geräte dieselbe Pause so nachholen, nicht manche mit `advanceTo`.
+ */
+export function skipTo(shared: SharedFactory, ground: Ground, world: WorldVersions, ms: number): OpenResult {
+  const stored = putFactory(createWorksite('pause'), shared, world);
+  return stored.ok ? openFactory(stored.worksite, ground, world, ms) : { ok: false, reason: 'broken' };
+}
+
+/**
+ * Legt die Fabrik in den Werkort, sonst bleibt darin alles gleich. Rechnet nichts weiter und stört die laufende Fabrik nicht.
+ * `worksite` darf je Gerät ein anderer Stand mit dieser Fabrik sein, etwa der beim Dazukommen geladene. Darum ist die Fassung der
+ * Gebiete hier der Takt, bis zu dem gerechnet ist: Er ist auf allen Geräten gleich, steigt immer und liegt weit über der Zählung
+ * des Alleinspiels (höchstens eins je Sichern).
+ */
+export function putFactory(worksite: Worksite, shared: SharedFactory, world: WorldVersions): StoreResult {
+  settle(shared);
+  const stored = storeWorks(worksite, shared.works, world, shared.ms);
+  if (!stored.ok) return stored;
+  const { hills } = shared.works;
+  const pits = stored.worksite.pits.map((pit) => {
+    const hill = hills.find((h) => h.area.region.id === pit.region.id);
+    return hill ? { ...pit, stamp: { ...pit.stamp, revision: hill.site.tick } } : pit;
+  });
+  return { ok: true, worksite: { ...stored.worksite, pits } };
+}
+
+/** Prüfsumme über Fabrik und Boden beider Plätze: gleich, wenn zwei Geräte gleich gerechnet haben. */
+export function factoryChecksum(shared: SharedFactory): string {
+  settle(shared);
+  const text = JSON.stringify(shared.works.hills.map((hill) => hill.pitState().columns));
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return `${factoryFingerprint(shared.works.factory)}-${(hash >>> 0).toString(16)}`;
+}
+
+// ---------------------------------------------------------------- Züge
+
+/**
+ * Wendet einen Zug von `who` an oder lehnt ihn mit einem Grund ab. Vorher muss bis zu seinem Takt gerechnet sein (`advanceTo`).
+ * Bauen ist frei. Später fragt `afford` vor der ersten Änderung, ob der Beutel von `who` reicht, und der Aufrufer bucht im selben
+ * Schritt `built` ab und schreibt `removed` gut.
+ */
+export function applyMove(shared: SharedFactory, who: string, move: unknown, afford?: Afford): MoveResult {
+  if (!isFactoryMove(move)) return { ok: false, reason: GRUENDE.unknown };
+  settle(shared);
+  const { works } = shared;
+  const reason = act(works, move, (bill) => afford?.(who, bill) ?? null);
+  // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
+  settle(shared);
+  if (reason !== null) return { ok: false, reason };
+  if (!isBuild(move)) return { ok: true, undo: null, built: NO_BILL, removed: NO_BILL };
+  const hill = works.hills[move.area]!;
+  // Zurückgeholte Häuser haben alte Nummern. In dieser Ordnung stünden sie nach dem Laden, und danach sucht der Graben seinen Weg.
+  if (move.k === 'undo') hill.site.buildings = new Map([...hill.site.buildings].sort(([a], [b]) => a - b));
+  const back = hill.ort.gegen!;
+  return { ok: true, undo: undoMove(hill.site, move.area, back), ...billsOf(hill.site, back) };
+}
+
+type BuildMove = Extract<FactoryMove, { k: 'house' | 'belt' | 'shafts' | 'ditch' | 'demolish' | 'turn' | 'undo' }>;
+const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'shafts', 'ditch', 'demolish', 'turn', 'undo'];
+const isBuild = (move: FactoryMove): move is BuildMove => BUILDS.includes(move.k);
+
+function act(works: Works, move: FactoryMove, pays: (bill: Bill) => string | null): string | null {
+  if (move.k === 'line') return line(works, move);
+  const { area } = move;
+  const hill = works.hills[area]!;
+  const { site } = hill;
+  switch (move.k) {
+    case 'house': {
+      const place = hill.foresee(move.type, move.at, move.ware);
+      if (typeof place === 'string') return place;
+      // Auf das gesehene Feld oder gar nicht: Ausweichen würde das Haus an eine andere Stelle setzen.
+      if (place.at !== move.at) return GRUENDE.occupied;
+      return pays({ houses: [[move.type, 1]], belts: 0 })
+        ?? hill.build({ art: 'haus', type: move.type, feld: move.at, ware: move.ware, ...(move.recipe === undefined ? {} : { recipe: move.recipe }) });
+    }
+    case 'belt': return belt(hill, move, pays);
+    case 'shafts': {
+      const cells = [...new Set(move.cells)];
+      if (cells.some((cell) => hill.heapAt(cell))) return HEAP_KEEP;
+      const free = cells.filter((cell) => !site.owner[cell] && !site.lanes[cell * 2] && !site.lanes[cell * 2 + 1]);
+      return (free.length > 0 ? pays({ houses: [[BUILDING.shaft, free.length]], belts: 0 }) : null) ?? hill.build({ art: 'wellen', felder: cells });
+    }
+    case 'ditch': {
+      const plan = hill.ditch(move.cell);
+      if (typeof plan === 'string') return plan;
+      return pays({ houses: [[BUILDING.channel, plan.cells.length]], belts: 0 }) ?? hill.digDitch(move.cell);
+    }
+    case 'demolish': return hill.build({ art: 'abreissen', felder: [...new Set(move.cells)] });
+    case 'turn': {
+      const now = site.lanes[move.cell * 2 + 1] || site.lanes[move.cell * 2];
+      return now === move.was ? hill.build({ art: 'drehen', feld: move.cell }) : 'Diese Bahn hat inzwischen jemand geändert.';
+    }
+    case 'undo': return undo(hill, move);
+    case 'set': {
+      const b = site.buildings.get(move.id);
+      if (!b) return GONE;
+      if (b.type.kind === 'sorter' && move.ware === -1) return 'Eine Sortierweiche braucht eine Ware, die geradeaus fährt.';
+      const setting = move.ware === undefined ? { recipe: move.recipe! } : { filter: move.ware < 0 ? null : move.ware };
+      const r = applyFactoryCommand(works.factory, { site: site.id, command: { kind: 'configure', id: move.id, ...setting } });
+      return r.ok || r.reason === 'nothing' ? null : GRUENDE.unknown;
+    }
+    case 'level': return hill.level(move.cell);
+    case 'heap': return hill.markHeap(move.cell, move.points);
+    case 'unheap': return hill.removeHeap(hill.heapAt(move.cell)?.id ?? 0);
+    case 'unline':
+      if (!openLine(works, [area, move.id])) return 'Diese Linie gibt es nicht mehr.';
+      works.removeLine({ area, id: move.id });
+      return null;
+  }
+}
+
+/** Plant die Bahn auf dem Bau, wie er jetzt ist. Geht nicht der ganze Weg, entsteht nichts. */
+function belt(hill: Hill, move: Extract<FactoryMove, { k: 'belt' }>, pays: (bill: Bill) => string | null): string | null {
+  const plot = hill.plot(false);
+  const path = [move.from];
+  for (const step of move.way) {
+    const next = neighbour(path.at(-1)!, Number(step), plot.width, plot.height);
+    if (next < 0) return GRUENDE.ground;
+    path.push(next);
+  }
+  if (new Set(path).size < path.length) return GRUENDE.unknown;
+  if (path.some((cell) => hill.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
+  const plan = planBelt(plot, {
+    allowed: () => true,
+    build: (parts) => {
+      const after = plotAfter(plot, beltEdit(plot, parts));
+      return typeof after === 'string' ? null : after;
+    },
+  }, path);
+  if (!plan.belt || plan.reason) return plan.reason ?? GRUENDE.unknown;
+  const { cells, routers } = plan.belt;
+  return pays({ houses: routers.map(({ part }) => [BUILDING[part], 1] as const), belts: cells.length }) ?? hill.build({ art: 'bahn', teile: plan.belt });
+}
+
+const refOf = ([area, id]: Ref): StoreRef => ({ area, id });
+const openLine = (works: Works, [area, id]: Ref): boolean => works.hills[area]!.site.routes.get(id)?.closed === false;
+
+function line(works: Works, move: Extract<FactoryMove, { k: 'line' }>): string | null {
+  const { ware, vehicle, count, partial, old } = move;
+  if (old && !openLine(works, old)) return 'Diese Linie gibt es nicht mehr.';
+  const [from, to] = [refOf(move.from), refOf(move.to)];
+  const [there, back] = move.travel;
+  if (works.store(from) && works.store(to) && !plausible(works, from, to, vehicle, Math.min(there, back))) return 'Die Fahrzeit dieser Linie stimmt nicht.';
+  return works.saveLine({ from, to, ware, vehicle, count, partial }, old && refOf(old), { there, back });
+}
+
+/** Schneller als geradeaus in der Ebene geht es nicht. Nur ganze Zahlen: Strecke in halben Metern, zum Quadrat verglichen. */
+function plausible(works: Works, from: StoreRef, to: StoreRef, vehicle: keyof typeof VEHICLES | 'porter', ticks: number): boolean {
+  const [a, b] = [works.centre(from), works.centre(to)];
+  const [dx, dz] = [(a.x - b.x) * 2, (a.z - b.z) * 2];
+  // Fünffaches Tempo, damit es ganz bleibt: Der Träger braucht ein Viertel länger als der Esel. Zwei Takte Luft fürs Runden.
+  const speed = vehicle === 'porter' ? VEHICLES.donkey.speed.path! * 4 : VEHICLES[vehicle].speed.path! * 5;
+  const [way, run] = [(ticks + 2) * speed, 50 * 100];
+  return way * way >= run * run * (dx * dx + dz * dz);
+}
+
+// ---------------------------------------------------------------- Zurücknehmen
+
+function undo(hill: Hill, { lanes, gone, back }: UndoMove): string | null {
+  const { site } = hill;
+  const edit: Required<Pick<Edit, 'lanes' | 'removeBuildings' | 'addBuildings'>> = { lanes: [], removeBuildings: [...new Set(gone)], addBuildings: [] };
+  for (const [now, then, ...group] of lanes) for (const lane of group) {
+    if (site.lanes[lane] !== now) return CHANGED;
+    edit.lanes.push([lane, then!]);
+  }
+  if (gone.some((id) => !site.buildings.has(id))) return CHANGED;
+  for (const [id, type, at, recipe, filter, goods] of back) {
+    // Nur Nummern, die es schon gab: Eine erfundene würde die Zählung verschieben.
+    if (id >= site.nextBuilding || site.buildings.has(id)) return CHANGED;
+    const state = { input: goods, output: [], remaining: -1, turnIn: 0, turnOut: 0, counters: [0, 0, 0, 0] as [number, number, number, number] };
+    edit.addBuildings.push({ id, type, at, recipe, filter, ...(goods.length > 0 ? { state: { ...state, input: [...goods] } } : {}) });
+  }
+  const reason = hill.change(edit);
+  return reason === null || reason === GRUENDE.nothing ? reason : CHANGED;
+}
+
+/** Der Zug, der die Änderung zurücknimmt, zu der `back` die Gegenänderung ist. */
+function undoMove(site: Site, area: AreaIndex, back: Edit): UndoMove | null {
+  const groups = new Map<string, number[]>();
+  for (const [lane, then] of back.lanes ?? []) {
+    const now = site.lanes[lane]!;
+    const key = `${now},${then}`;
+    const group = groups.get(key);
+    if (group) group.push(lane);
+    else groups.set(key, [now, then, lane]);
+  }
+  const houses = (back.addBuildings ?? []).map((b): RestoredHouse => [b.id, b.type, b.at, b.recipe, b.filter, b.recipe < 0 ? b.state?.input ?? [] : []]);
+  const move: UndoMove = { k: 'undo', area, lanes: [...groups.values()], gone: back.removeBuildings ?? [], back: houses };
+  return JSON.stringify(move).length < MOVE_CHARS && Math.max(move.gone.length, houses.length) <= MOVE_CELLS && isFactoryMove(move) ? move : null;
+}
+
+function billsOf(site: Site, back: Edit): { built: Bill; removed: Bill } {
+  const count = (types: readonly number[]): Bill['houses'] => {
+    const n = new Map<number, number>();
+    for (const type of types) n.set(type, (n.get(type) ?? 0) + 1);
+    return [...n].sort(([a], [b]) => a - b);
+  };
+  const lanes = back.lanes ?? [];
+  return {
+    built: { houses: count((back.removeBuildings ?? []).map((id) => site.buildings.get(id)!.type.id)), belts: lanes.filter(([, then]) => then === 0).length },
+    removed: { houses: count((back.addBuildings ?? []).map((b) => b.type)), belts: lanes.filter(([lane]) => site.lanes[lane] === 0).length },
+  };
+}
