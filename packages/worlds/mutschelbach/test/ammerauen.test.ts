@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AMMER_KIRCHE, AMMER_ORTE, ERDHAEUSER, STUBE, ammerNetze, baueBiome, imErdhaus } from '../src';
 import { ALLE_BIOME } from '../src/biome/index';
 import { standHoehe } from '../src/bruecke';
-import { AMMER_WEG, ROSECK, ROSECK_WEG, ammerPflaster } from '../src/geo/ammerauen';
+import { AMMER_DOERFER, AMMER_WEG, DORF_WEGE, ROSECK, ROSECK_WEG, ammerPflaster } from '../src/geo/ammerauen';
 import { flussDistance } from '../src/geo/heimat';
 import { NEUE_LANDSCHAFT } from '../src/geo/landschaft';
 import { altesLand } from '../src/geo/kueste';
@@ -98,10 +98,41 @@ describe.runIf(NEUE_LANDSCHAFT)('Ammerauen', () => {
     for (let dx = -4; dx <= 4; dx += 1) for (let dz = -4; dz <= 3; dz += 1) expect(y(STUBE.x + dx, STUBE.z + dz)).toBeCloseTo(STUBE.y, 1);
   });
 
+  it('führt auf trockenem, begehbarem Weg zu den vier Teilorten', () => {
+    for (const weg of DORF_WEGE) {
+      let vor: number | null = null;
+      for (let i = 1; i < weg.length; i += 1) {
+        const [[ax, az], [bx, bz]] = [weg[i - 1]!, weg[i]!];
+        const lang = Math.hypot(bx - ax, bz - az);
+        for (let t = 0; t < lang; t += 1) {
+          const [x, z] = [ax + ((bx - ax) * t) / lang, az + ((bz - az) * t) / lang];
+          const h = standHoehe(welt.relief, x, z);
+          expect(h, `${x}, ${z}`).toBeGreaterThan(WASSER_Y - 0.5);
+          if (vor !== null) expect(Math.abs(h - vor), `${x}, ${z}`).toBeLessThan(0.8);
+          expect(welt.kollision.blocked(x, z, 0.4), `${x}, ${z}`).toBe(false);
+          vor = h;
+        }
+      }
+    }
+  });
+
+  it('gibt jedem Teilort Erdhäuser', () => {
+    for (const o of Object.values(AMMER_DOERFER)) {
+      expect(ERDHAEUSER.filter((h) => Math.hypot(h.x - o.x, h.z - o.z) < 60).length, o.name).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('spart auf niedrigen Grafikstufen mehr als die Hälfte und zeichnet je Ort zwei Netze', () => {
+    const zahl = (schlicht: boolean) => ammerNetze(y, schlicht).gruppen.flatMap((g) => [g.fest, g.licht, g.gras]).filter((n) => n.dreiecke > 0);
+    const summe = (l: ReturnType<typeof zahl>) => l.reduce((a, n) => a + n.dreiecke, 0);
+    expect(zahl(true).length).toBeLessThanOrEqual(14);
+    expect(summe(zahl(true))).toBeLessThan(summe(zahl(false)) * 0.6);
+  });
+
   it('bleibt in wenigen Netzen klein', () => {
     const { gruppen } = ammerNetze(y);
     const netze = gruppen.flatMap((g) => [g.fest, g.licht, g.gras]).filter((n) => n.dreiecke > 0);
-    expect(netze.length).toBeLessThanOrEqual(8);
-    expect(netze.reduce((a, n) => a + n.dreiecke, 0)).toBeLessThan(50_000);
+    expect(netze.length).toBeLessThanOrEqual(21);
+    expect(netze.reduce((a, n) => a + n.dreiecke, 0)).toBeLessThan(90_000);
   });
 });

@@ -2,112 +2,18 @@
  * Die Netze der Ammerauen: je Ort ein zusammengefasstes Netz mit Farben je Ecke (ein Zeichenaufruf) und eines für alles,
  * was abends leuchtet (Fenster, Herd). Flach schattiert und ohne Texturen. Rein, ohne three und DOM.
  */
-import { BAEUME, ROSECK, ROSECK_BAU, reben, roseckMauer, BAHNSTEIG, ERDHAEUSER, FESTTISCHE, GLEIS, HECKEN, HOEFE, AMMER_KIRCHE, LINDE, SCHLOSS, STUBE, STUBE_RAUM, STUBE_TUER, TURMDACH_FARBE, AMMER_SCHILDER, stirnZ, vorgarten, type Erdhaus, type Hof } from './ammerauen';
+import { AMMER_DOERFER, AMMER_ORTE, BAEUME, ROSECK, ROSECK_BAU, reben, roseckMauer, BAHNSTEIG, ERDHAEUSER, FESTTISCHE, GLEIS, HECKEN, HOEFE, AMMER_KIRCHE, STEPHANUS, LINDE, SCHLOSS, STUBE, STUBE_RAUM, STUBE_TUER, TURMDACH_FARBE, AMMER_SCHILDER, stirnZ, vorgarten, type Erdhaus, type Hof } from './ammerauen';
+import { Glas, Netz, GLUT, HOLZ, HOLZ_HELL, PUTZ, STEIN, fenster, type P } from './ammerNetzBasis';
+import { doerfer } from './ammerDoerfer';
 import { wiesenFarbe } from './gelaende';
 import { hash2 } from './rng';
 
-type P = readonly [number, number, number];
-
-const linear = (c: number): number => (c / 255) ** 2.2;
-const farben = new Map<string, P>();
-function farbe(hex: string): P {
-  let f = farben.get(hex);
-  if (!f) farben.set(hex, (f = [linear(parseInt(hex.slice(1, 3), 16)), linear(parseInt(hex.slice(3, 5), 16)), linear(parseInt(hex.slice(5, 7), 16))]));
-  return f;
-}
-
-/** Sammelt Dreiecke; Ecken gegen den Uhrzeigersinn, von außen gesehen. */
-export class Netz {
-  readonly positions: number[] = [];
-  readonly normals: number[] = [];
-  readonly colors: number[] = [];
-
-  get dreiecke(): number {
-    return this.positions.length / 9;
-  }
-
-  tri(a: P, b: P, c: P, hex: string): void {
-    const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx] as const;
-    const l = Math.hypot(...n);
-    if (l < 1e-9) return;
-    const f = farbe(hex);
-    for (const p of [a, b, c]) {
-      this.positions.push(...p);
-      this.normals.push(n[0] / l, n[1] / l, n[2] / l);
-      this.colors.push(...f);
-    }
-  }
-
-  /** Ecke mit eigener Normale und Farbe (linear): für Grasdächer, die wie der Boden gezeichnet werden. */
-  ecke(p: P, n: P, f: P): void {
-    this.positions.push(...p);
-    this.normals.push(...n);
-    this.colors.push(...f);
-  }
-
-  quad(a: P, b: P, c: P, d: P, hex: string): void {
-    this.tri(a, b, c, hex);
-    this.tri(a, c, d, hex);
-  }
-
-  /** Quader aus zwei Ecken; `unten` lässt die Unterseite weg. */
-  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, hex: string, unten = false): void {
-    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], hex);
-    this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], hex);
-    this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], hex);
-    this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], hex);
-    this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], hex);
-    if (unten) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], hex);
-  }
-
-  /** Stehender Kegelstumpf mit `n` Seiten; `r1` = 0 ergibt eine Spitze. */
-  kegel(x: number, y0: number, z: number, r0: number, y1: number, r1: number, n: number, hex: string, deckel = true): void {
-    const pt = (i: number, r: number, y: number): P => [x + Math.cos((i / n) * Math.PI * 2) * r, y, z - Math.sin((i / n) * Math.PI * 2) * r];
-    for (let i = 0; i < n; i += 1) {
-      this.quad(pt(i, r0, y0), pt(i + 1, r0, y0), pt(i + 1, r1, y1), pt(i, r1, y1), hex);
-      if (deckel && r1 > 0) this.tri([x, y1, z], pt(i, r1, y1), pt(i + 1, r1, y1), hex);
-    }
-  }
-
-  /** Rundes Blätterdach oder Busch: Doppelpyramide in Ringen. */
-  ball(x: number, y: number, z: number, rx: number, ry: number, hex: string, n = 7, ringe = 4): void {
-    for (let j = 0; j < ringe; j += 1) {
-      const [a, b] = [-Math.PI / 2 + (j / ringe) * Math.PI, -Math.PI / 2 + ((j + 1) / ringe) * Math.PI];
-      this.kegel(x, y + Math.sin(a) * ry, z, Math.max(0, Math.cos(a)) * rx, y + Math.sin(b) * ry, Math.max(0, Math.cos(b)) * rx, n, hex, false);
-    }
-  }
-
-  /** Kreisscheibe in einer Wand mit Blick nach Süden (+z); `innen` > 0 ergibt einen Ring. */
-  scheibe(x: number, y: number, z: number, r: number, hex: string, innen = 0, n = 16): void {
-    const pt = (i: number, s: number): P => [x + Math.cos((i / n) * Math.PI * 2) * s, y + Math.sin((i / n) * Math.PI * 2) * s, z];
-    for (let i = 0; i < n; i += 1) {
-      if (innen > 0) this.quad(pt(i, innen), pt(i, r), pt(i + 1, r), pt(i + 1, innen), hex);
-      else this.tri([x, y, z], pt(i, r), pt(i + 1, r), hex);
-    }
-  }
-
-  /** Satteldach über einem Rechteck, First entlang der längeren Seite, samt Giebeln. */
-  satteldach(x0: number, z0: number, x1: number, z1: number, y: number, hoch: number, hex: string, giebel: string): void {
-    const [mx, mz, u] = [(x0 + x1) / 2, (z0 + z1) / 2, 0.5];
-    if (x1 - x0 >= z1 - z0) {
-      this.quad([x0 - u, y, z1 + u], [x1 + u, y, z1 + u], [x1 + u, y + hoch, mz], [x0 - u, y + hoch, mz], hex);
-      this.quad([x1 + u, y, z0 - u], [x0 - u, y, z0 - u], [x0 - u, y + hoch, mz], [x1 + u, y + hoch, mz], hex);
-      this.tri([x1, y, z1], [x1, y, z0], [x1, y + hoch, mz], giebel);
-      this.tri([x0, y, z0], [x0, y, z1], [x0, y + hoch, mz], giebel);
-    } else {
-      this.quad([x1 + u, y, z1 + u], [x1 + u, y, z0 - u], [mx, y + hoch, z0 - u], [mx, y + hoch, z1 + u], hex);
-      this.quad([x0 - u, y, z0 - u], [x0 - u, y, z1 + u], [mx, y + hoch, z1 + u], [mx, y + hoch, z0 - u], hex);
-      this.tri([x0, y, z1], [x1, y, z1], [mx, y + hoch, z1], giebel);
-      this.tri([x1, y, z0], [x0, y, z0], [mx, y + hoch, z0], giebel);
-    }
-  }
-}
+export type AmmerOrtId = 'pfaeffingen' | 'entringen' | 'roseck' | 'poltringen' | 'reusten' | 'altingen' | 'breitenholz';
 
 export interface AmmerGruppe {
-  id: 'pfaeffingen' | 'entringen' | 'auen';
+  id: AmmerOrtId;
   fest: Netz;
+  /** Was abends leuchtet; sparsam leer (das Glas steckt dann in `fest`). */
   licht: Netz;
   /** Grasdächer: bekommen den Stoff des Geländes. */
   gras: Netz;
@@ -119,19 +25,20 @@ export interface AmmerNetze {
   rauch: P[];
 }
 
-const HOLZ = '#7a5233';
-const HOLZ_HELL = '#a87c4f';
-const STEIN = '#b9ad97';
-const PUTZ = '#e8d6ae';
-const GLUT = '#ffffff';
+/** Mitten der Orte: Was verstreut steht (Bäume, Hecken, Schilder), kommt ins Netz des nächsten Ortes. */
+const MITTEN: Readonly<Record<AmmerOrtId, readonly [number, number]>> = {
+  pfaeffingen: [AMMER_ORTE.pfaeffingen.x, AMMER_ORTE.pfaeffingen.z],
+  entringen: [AMMER_ORTE.entringen.x, AMMER_ORTE.entringen.z],
+  roseck: [ROSECK.x, ROSECK.z],
+  poltringen: [AMMER_DOERFER.poltringen.x, AMMER_DOERFER.poltringen.z],
+  reusten: [AMMER_DOERFER.reusten.x, AMMER_DOERFER.reusten.z],
+  altingen: [AMMER_DOERFER.altingen.x, AMMER_DOERFER.altingen.z],
+  breitenholz: [AMMER_DOERFER.breitenholz.x, AMMER_DOERFER.breitenholz.z],
+};
+const IDS = Object.keys(MITTEN) as AmmerOrtId[];
+const naechster = (x: number, z: number): AmmerOrtId => IDS.reduce((a, b) => (Math.hypot(x - MITTEN[b][0], z - MITTEN[b][1]) < Math.hypot(x - MITTEN[a][0], z - MITTEN[a][1]) ? b : a));
 
-/** Rundes Fenster mit Rahmen und Sprossen; das Glas leuchtet. */
-function fenster(n: Netz, licht: Netz, x: number, y: number, z: number, r: number): void {
-  n.scheibe(x, y, z + 0.04, r * 1.25, HOLZ, r);
-  licht.scheibe(x, y, z + 0.03, r, GLUT);
-  n.box(x - 0.04, y - r, z + 0.02, x + 0.04, y + r, z + 0.08, HOLZ);
-  n.box(x - r, y - 0.04, z + 0.02, x + r, y + 0.04, z + 0.08, HOLZ);
-}
+type KirchOrt = typeof AMMER_KIRCHE | typeof STEPHANUS;
 
 /** Ein Erdhaus: Graskuppel, Stirnwand mit Rundtür und runden Fenstern, Schornstein und Vorgarten. */
 export function erdhaus(n: Netz, licht: Netz, gras: Netz, h: Erdhaus, nr: number): P {
@@ -142,7 +49,7 @@ export function erdhaus(n: Netz, licht: Netz, gras: Netz, h: Erdhaus, nr: number
   const kreis = (dz: number) => Math.sqrt(Math.max(0, 1 - (dz / rz) ** 2));
   const punkt = (dz: number, t: number): P => [x + Math.cos(t) * rx * kreis(dz), y + Math.sin(t) * ry * kreis(dz), z + dz];
   // Kuppel: von hinten bis zur Stirnwand, oben etwas über sie hinaus. Farbe wie die Wiese darunter, weich schattiert.
-  const [SCHEIBEN, BOGEN] = [7, 12];
+  const [SCHEIBEN, BOGEN] = n.schlicht ? [4, 8] : [7, 12];
   const grasEcke = (p: P) => {
     const nach = [(p[0] - x) / rx ** 2, (p[1] - y) / ry ** 2, (p[2] - z) / rz ** 2] as const;
     const l = Math.hypot(...nach) || 1;
@@ -156,7 +63,7 @@ export function erdhaus(n: Netz, licht: Netz, gras: Netz, h: Erdhaus, nr: number
     }
   }
   // Blumen und Büschel auf dem Dach.
-  for (let i = 0; i < 14; i += 1) {
+  for (let i = 0; i < (n.schlicht ? 0 : 14); i += 1) {
     const dz = -rz * 0.8 + hash2(nr + 8861, i, 1) * (rz * 0.8 + f * 0.8);
     const t = 0.5 + hash2(nr + 8862, i, 2) * (Math.PI - 1);
     const [px, py, pz] = punkt(dz, t);
@@ -167,7 +74,7 @@ export function erdhaus(n: Netz, licht: Netz, gras: Netz, h: Erdhaus, nr: number
   const B = ry * kreis(f);
   const hoehe = (dx: number) => B * Math.sqrt(Math.max(0, 1 - (dx / A) ** 2));
   const bogen = (dx: number) => (h.offen && Math.abs(dx) < STUBE_TUER - 1e-6 ? 1.65 + Math.sqrt(STUBE_TUER ** 2 - dx * dx) : null);
-  const schnitte = [...new Set([...Array.from({ length: 21 }, (_, i) => -A + (A * i) / 10), ...(h.offen ? [-1, -0.8, -0.5, -0.2, 0.2, 0.5, 0.8, 1] : [])])].sort((a, b) => a - b);
+  const schnitte = [...new Set([...Array.from({ length: n.schlicht ? 11 : 21 }, (_, i) => -A + (A * i) / (n.schlicht ? 5 : 10)), ...(h.offen ? [-1, -0.8, -0.5, -0.2, 0.2, 0.5, 0.8, 1] : [])])].sort((a, b) => a - b);
   const front = z + f - 0.05;
   for (let i = 0; i + 1 < schnitte.length; i += 1) {
     const [a, b] = [schnitte[i]!, schnitte[i + 1]!];
@@ -177,8 +84,9 @@ export function erdhaus(n: Netz, licht: Netz, gras: Netz, h: Erdhaus, nr: number
     n.quad([x + a, ya, front], [x + b, yb, front], [x + b, y + hoehe(b), front], [x + a, y + hoehe(a), front], PUTZ);
   }
   // Holzbalken am Rand der Stirnwand.
-  for (let i = 0; i < 14; i += 1) {
-    const [s, t] = [(i / 14) * Math.PI, ((i + 1) / 14) * Math.PI];
+  const balken = n.schlicht ? 8 : 14;
+  for (let i = 0; i < balken; i += 1) {
+    const [s, t] = [(i / balken) * Math.PI, ((i + 1) / balken) * Math.PI];
     const rand = (w: number, mehr: number): P => [x + Math.cos(w) * (A + mehr), y + Math.sin(w) * (B + mehr), front + 0.06];
     n.quad(rand(s, -0.35), rand(s, 0.02), rand(t, 0.02), rand(t, -0.35), HOLZ);
   }
@@ -213,21 +121,21 @@ export function erdhaus(n: Netz, licht: Netz, gras: Netz, h: Erdhaus, nr: number
   return [cx, cy + 1.5, cz];
 }
 
-function zaun(n: Netz, x0: number, z0: number, x1: number, z1: number, y: number): void {
+export function zaun(n: Netz, x0: number, z0: number, x1: number, z1: number, y: number): void {
   const laenge = Math.hypot(x1 - x0, z1 - z0);
-  const k = Math.max(1, Math.round(laenge / 0.9));
+  const k = Math.max(1, Math.round(laenge / (n.schlicht ? 2.2 : 0.9)));
   for (let i = 0; i <= k; i += 1) {
     const [px, pz] = [x0 + ((x1 - x0) * i) / k, z0 + ((z1 - z0) * i) / k];
     n.box(px - 0.07, y, pz - 0.07, px + 0.07, y + 0.85, pz + 0.07, HOLZ_HELL);
   }
-  for (const hoch of [0.35, 0.65]) n.box(Math.min(x0, x1) - 0.04, y + hoch, Math.min(z0, z1) - 0.04, Math.max(x0, x1) + 0.04, y + hoch + 0.09, Math.max(z0, z1) + 0.04, HOLZ_HELL);
+  for (const hoch of n.schlicht ? [0.6] : [0.35, 0.65]) n.box(Math.min(x0, x1) - 0.04, y + hoch, Math.min(z0, z1) - 0.04, Math.max(x0, x1) + 0.04, y + hoch + 0.09, Math.max(z0, z1) + 0.04, HOLZ_HELL);
 }
 
 /** Zaun, Beete mit Gemüse und Blumen, Wäscheleine und Fass. */
 function garten(n: Netz, h: Erdhaus, nr: number): void {
   const vorn = h.z + stirnZ(h);
   for (const [x0, z0, x1, z1] of vorgarten(h)) zaun(n, x0, z0, x1, z1, h.y);
-  for (const s of h.offen ? [] : [-1, 1]) {
+  for (const s of h.offen || n.schlicht ? [] : [-1, 1]) {
     const [a, b] = [Math.min(s * 1.6, s * (h.r - 0.3)), Math.max(s * 1.6, s * (h.r - 0.3))];
     for (let j = 0; j < 3; j += 1) {
       const z = vorn + 1.5 + j * 1.2;
@@ -236,7 +144,7 @@ function garten(n: Netz, h: Erdhaus, nr: number): void {
       for (let px = a + 0.3; px < b - 0.2; px += 0.75) n.kegel(h.x + px, h.y + 0.15, z + 0.35, 0.24, h.y + 0.55, 0, 4, sorte);
     }
   }
-  if (h.leine) {
+  if (h.leine && !n.schlicht) {
     const [x, z] = [h.x - h.r - 1.2, vorn + 1];
     for (const dz of [0, 4]) n.box(x - 0.08, h.y, z + dz - 0.08, x + 0.08, h.y + 2, z + dz + 0.08, HOLZ);
     n.box(x - 0.015, h.y + 1.88, z, x + 0.015, h.y + 1.91, z + 4, '#d8d0c0');
@@ -282,7 +190,7 @@ function stube(n: Netz, licht: Netz): void {
 }
 
 /** Ein langes, niedriges Haus mit Satteldach, Tür und Fenstern. */
-function hof(n: Netz, licht: Netz, h: Hof): void {
+export function hof(n: Netz, licht: Netz, h: Hof): void {
   const [x0, x1, z0, z1] = [h.x - h.w / 2, h.x + h.w / 2, h.z - h.d / 2, h.z + h.d / 2];
   n.box(x0, h.y - 0.3, z0, x1, h.y + h.wand, z1, h.wandFarbe);
   n.satteldach(x0, z0, x1, z1, h.y + h.wand, h.dach, h.dachFarbe, h.wandFarbe);
@@ -312,9 +220,9 @@ function hof(n: Netz, licht: Netz, h: Hof): void {
   }
 }
 
-/** Die Kirche mit dem grünen Turmdach. */
-function kirche(n: Netz, licht: Netz): void {
-  const { x, z, y, schiff, turm } = AMMER_KIRCHE;
+/** Eine Kirche mit Turm im Westen; `dach` färbt die beiden Seiten des Turmhelms. */
+export function kirche(n: Netz, licht: Netz, ort: KirchOrt, dach: readonly [string, string]): void {
+  const { x, z, y, schiff, turm } = ort;
   const wand = '#efe7d4';
   const [x0, x1, z0, z1] = [x - schiff.w / 2, x + schiff.w / 2, z - schiff.d / 2, z + schiff.d / 2];
   n.box(x0, y - 0.3, z0, x1, y + schiff.wand, z1, wand);
@@ -335,7 +243,7 @@ function kirche(n: Netz, licht: Netz): void {
   const fuss = y + turm.wand;
   const spitze: P = [turm.x, fuss + turm.spitze, turm.z];
   const ecken: P[] = [[turm.x - u, fuss, turm.z + u], [turm.x + u, fuss, turm.z + u], [turm.x + u, fuss, turm.z - u], [turm.x - u, fuss, turm.z - u]];
-  ecken.forEach((e, i) => n.tri(e, ecken[(i + 1) % 4]!, spitze, i % 2 ? '#388a66' : TURMDACH_FARBE));
+  ecken.forEach((e, i) => n.tri(e, ecken[(i + 1) % 4]!, spitze, dach[i % 2]!));
   n.ball(turm.x, spitze[1] + 0.2, turm.z, 0.3, 0.3, '#d9b462');
   n.box(turm.x - 0.04, spitze[1] + 0.4, turm.z - 0.04, turm.x + 0.04, spitze[1] + 1.3, turm.z + 0.04, '#3a3a3e');
   n.box(turm.x + 0.04, spitze[1] + 1, turm.z - 0.02, turm.x + 0.6, spitze[1] + 1.25, turm.z + 0.02, '#d9b462');
@@ -449,9 +357,11 @@ function roseck(n: Netz, licht: Netz, boden: (x: number, z: number) => number): 
   }
   // Reben an Pfählen.
   reben().forEach(([rx, rz], i) => {
+    if (n.schlicht && i % 3) return;
     const b = boden(rx, rz);
     n.box(rx - 0.06, b - 0.2, rz - 0.06, rx + 0.06, b + 1.3, rz + 0.06, HOLZ_HELL);
-    n.ball(rx, b + 0.85, rz, 0.65, 0.5, i % 3 ? '#5f9a2f' : '#8aa336', 5, 2);
+    if (n.schlicht) n.kegel(rx, b + 0.4, rz, 0.8, b + 1.3, 0, 4, '#5f9a2f');
+    else n.ball(rx, b + 0.85, rz, 0.65, 0.5, i % 3 ? '#5f9a2f' : '#8aa336', 5, 2);
   });
 }
 
@@ -480,13 +390,13 @@ function festtische(n: Netz): void {
       n.box(x - 1.2, 4.42, z + s * 0.85 - 0.18, x + 1.2, 4.5, z + s * 0.85 + 0.18, HOLZ_HELL, true);
       n.box(x + s * 0.9 - 0.06, 4, z - 0.85, x + s * 0.9 + 0.06, 4.42, z + 0.85, HOLZ);
     }
-    for (const dx of [-0.6, 0.5]) n.kegel(x + dx, 4.82, z, 0.11, 5.1, 0.13, 6, '#c9883a');
+    for (const dx of n.schlicht ? [] : [-0.6, 0.5]) n.kegel(x + dx, 4.82, z, 0.11, 5.1, 0.13, 6, '#c9883a');
   }
   // Wimpelschnur zwischen Linde und Masten.
   for (const [ax, az] of [[-1553, -1724], [-1562, -1708], [-1581, -1716]] as const) {
     n.box(ax - 0.1, 4, az - 0.1, ax + 0.1, 8, az + 0.1, HOLZ);
     const k = 14;
-    for (let i = 1; i < k; i += 1) {
+    for (let i = 1; i < (n.schlicht ? 0 : k); i += 1) {
       const t = i / k;
       const [px, pz] = [ax + (LINDE.x - ax) * t, az + (LINDE.z - az) * t];
       const py = 7.9 - Math.sin(t * Math.PI) * 0.7 - t * 2;
@@ -497,13 +407,14 @@ function festtische(n: Netz): void {
   }
 }
 
-function baeume(n: Netz, boden: (x: number, z: number) => number): void {
+export function baeume(n: Netz, boden: (x: number, z: number) => number, ort: AmmerOrtId): void {
   BAEUME.forEach(({ x, z, art, g }, i) => {
+    if (naechster(x, z) !== ort) return;
     const y = boden(x, z);
     if (art === 'apfel') {
       n.kegel(x, y - 0.2, z, 0.28 * g, y + 1.9 * g, 0.2 * g, 5, '#6b4a32', false);
       n.ball(x, y + 3 * g, z, 2 * g, 1.5 * g, i % 3 ? '#5a9a3c' : '#69a844');
-      for (let k = 0; k < 4; k += 1) {
+      for (let k = 0; k < (n.schlicht ? 0 : 4); k += 1) {
         const w = k * 1.7 + i;
         n.kegel(x + Math.cos(w) * 1.75 * g, y + (2.6 + (k % 2) * 0.6) * g, z + Math.sin(w) * 1.75 * g, 0.17, y + (2.95 + (k % 2) * 0.6) * g, 0, 4, '#d8483c');
       }
@@ -514,13 +425,14 @@ function baeume(n: Netz, boden: (x: number, z: number) => number): void {
   });
 }
 
-function hecken(n: Netz, boden: (x: number, z: number) => number): void {
+function hecken(n: Netz, boden: (x: number, z: number) => number, ort: AmmerOrtId): void {
   HECKEN.forEach(([x0, z0, x1, z1], nr) => {
-    const k = Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.4);
+    if (naechster(x0, z0) !== ort) return;
+    const k = Math.round(Math.hypot(x1 - x0, z1 - z0) / (n.schlicht ? 2.4 : 1.4));
     for (let i = 0; i <= k; i += 1) {
       const [x, z] = [x0 + ((x1 - x0) * i) / k, z0 + ((z1 - z0) * i) / k];
       const g = 0.8 + hash2(8864, nr, i) * 0.4;
-      n.ball(x, boden(x, z) + 0.6 * g, z, g, 0.95 * g, i % 3 ? '#477f33' : '#549040', 6, 3);
+      n.ball(x, boden(x, z) + 0.6 * g, z, g, 0.95 * g, i % 3 ? '#477f33' : '#549040', 6, n.schlicht ? 2 : 3);
     }
   });
 }
@@ -538,28 +450,36 @@ function schildPfosten(n: Netz, boden: (x: number, z: number) => number, wo: (x:
   }
 }
 
-/** Baut alle Netze; `boden` ist die Höhe des Geländes. */
-export function ammerNetze(boden: (x: number, z: number) => number): AmmerNetze {
-  const gruppe = (id: AmmerGruppe['id']): AmmerGruppe => ({ id, fest: new Netz(), licht: new Netz(), gras: new Netz() });
-  const [pf, en, auen] = [gruppe('pfaeffingen'), gruppe('entringen'), gruppe('auen')];
+/** Baut alle Netze; `boden` ist die Höhe des Geländes, `schlicht` die sparsame Fassung mit weniger Kleinzeug. */
+export function ammerNetze(boden: (x: number, z: number) => number, schlicht = false): AmmerNetze {
+  const gruppe = (id: AmmerOrtId): AmmerGruppe => {
+    const fest = new Netz(schlicht);
+    return { id, fest, licht: schlicht ? new Glas(fest) : new Netz(), gras: new Netz() };
+  };
+  const g = Object.fromEntries(IDS.map((id) => [id, gruppe(id)])) as Record<AmmerOrtId, AmmerGruppe>;
+  const bei = (x: number, z: number) => g[naechster(x, z)];
   const rauch = ERDHAEUSER.map((h, i) => {
-    const g = h.id.startsWith('pf') ? pf : en;
-    return erdhaus(g.fest, g.licht, g.gras, h, i);
+    const ort = bei(h.x, h.z);
+    return erdhaus(ort.fest, ort.licht, ort.gras, h, i);
   });
+  const [pf, en] = [g.pfaeffingen, g.entringen];
   stube(en.fest, en.licht);
   for (const h of HOEFE) {
-    const g = h.id.startsWith('pf') ? pf : en;
-    hof(g.fest, g.licht, h);
+    const ort = bei(h.x, h.z);
+    hof(ort.fest, ort.licht, h);
     rauch.push([h.x + h.w * 0.22, h.y + h.wand + h.dach + 0.9, h.z]);
   }
-  kirche(pf.fest, pf.licht);
+  kirche(pf.fest, pf.licht, AMMER_KIRCHE, [TURMDACH_FARBE, '#388a66']);
   bahn(pf.fest, pf.licht, boden);
   schloss(en.fest, en.licht);
-  roseck(auen.fest, auen.licht, boden);
+  roseck(g.roseck.fest, g.roseck.licht, boden);
   linde(en.fest);
   festtische(en.fest);
-  baeume(auen.fest, boden);
-  hecken(auen.fest, boden);
-  schildPfosten(auen.fest, boden, () => true);
-  return { gruppen: [pf, en, auen], rauch };
+  doerfer(g, boden);
+  for (const id of IDS) {
+    baeume(g[id].fest, boden, id);
+    hecken(g[id].fest, boden, id);
+    schildPfosten(g[id].fest, boden, (x, z) => naechster(x, z) === id);
+  }
+  return { gruppen: IDS.map((id) => g[id]), rauch };
 }

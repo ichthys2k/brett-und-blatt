@@ -87,7 +87,8 @@ export const istFerne = (t: Pick<WeltTeil, 'from'>): boolean => t.from === 'umla
 export function brueckenTeile(): WeltTeil[] {
   const teile: WeltTeil[] = [];
   const kit = 'fantasy-town-kit';
-  for (const b of BRUECKEN) {
+  // Die Steinbrücke von Poltringen zeichnen die Ammerauen selbst.
+  for (const b of BRUECKEN.filter((o) => o.id !== 'poltringen')) {
     const from = b === HAUPT ? BRUECKE_HERKUNFT : FLUSSBRUECKE_HERKUNFT;
     // Aus Lage quer und entlang der Brücke wird die Weltlage.
     const ort = (q: number, y: number, l: number): [number, number, number] => (b.achse === 'z' ? [b.x + q, y, l] : [l, y, b.z + q]);

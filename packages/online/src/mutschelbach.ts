@@ -108,6 +108,19 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [-1432, 17, -1539],
   [-1428, 17, -1539],
   [-1436, 17, -1539],
+  // Die vier Teilorte: Poltringen, Reusten, Altingen, Breitenholz.
+  [-1752, 2, -1676],
+  [-1756, 2, -1679],
+  [-1749, 2, -1672],
+  [-1862, 3, -1832],
+  [-1856, 3, -1832],
+  [-1866, 3, -1828],
+  [-1795, 3, -1994],
+  [-1798, 3, -1990],
+  [-1791, 3, -1998],
+  [-1590, 3, -1897],
+  [-1586, 3, -1894],
+  [-1588, 3, -1903],
   // Bambusberge (#2385) im Westen: beim Rastplatz oberhalb der Westschlucht.
   [-1272, 39.9, -240],
   // Regenwald (#2392) im Norden: am Forscherlager hinter dem Eingang.

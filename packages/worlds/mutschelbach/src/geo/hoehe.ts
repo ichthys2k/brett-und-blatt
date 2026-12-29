@@ -1,6 +1,7 @@
 import { mitAlbtrauf } from './albtrauf';
 import { BRUECKEN } from './bruecken';
-import { ACHALM, ACHALM_TOP, BERGE, DONAU_BREITER, donauDistance, echazDistance, NECKAR_BREITER, ermsDistance, flussDistance, FURTEN, neckarDistance, traufZ } from './heimat';
+import { linienAbstand } from '../linie';
+import { ACHALM, ACHALM_TOP, BERGE, DONAU_BREITER, donauDistance, echazDistance, NECKAR_BREITER, ermsDistance, AMMER_OBERLAUF, flussDistance, FURTEN, neckarDistance, traufZ } from './heimat';
 import { fernHoehe } from './ferne';
 import { bergHoehe, gebirgsHoehe } from './hochalb';
 import { baueBahn, bettHoehe, graber, type Bahn } from './schlittenbahn';
@@ -32,7 +33,7 @@ import { tuebingenHoehe } from './tuebingen';
  * Fassung der Höhenfunktion. Jede Änderung an einer Höhe erhöht sie (`test/hoehenfassung.test.ts` passt darauf auf), weil
  * das Abbaugelände beim Erschließen Höhen festschreibt (`docs/spiele/gelaende-vertrag.md`).
  */
-export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 9 : 1;
+export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 10 : 1;
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
@@ -178,9 +179,11 @@ function mitFluessen(seed: number, x: number, z: number): number {
     if (b.eben) continue;
     // Die Tübinger Brücke liegt auf der Höhe eines anderen Neckarbogens: Sie ebnet nur ihre eigenen Ufer.
     if (b.id === 'tuebingen' && Math.abs(x - b.x) > 100) continue;
+    // Die Ammerbrücke ebenso: nur an ihrer Stelle den Flusslauf messen.
+    if (b.id === 'poltringen' && Math.abs(x - b.x) > 80) continue;
     const quer = Math.abs(b.achse === 'z' ? x - b.x : z - b.z);
     if (quer >= 26) continue;
-    const d = b.fluss === 'echaz' ? echazDistance(x, z) : b.fluss === 'erms' ? ermsDistance(x, z) : b.fluss === 'donau' ? donauDistance(x, z) - DONAU_BREITER : neckarDistance(x, z) - NECKAR_BREITER;
+    const d = b.fluss === 'echaz' ? echazDistance(x, z) : b.fluss === 'erms' ? ermsDistance(x, z) : b.fluss === 'donau' ? donauDistance(x, z) - DONAU_BREITER : b.fluss === 'ammer' ? linienAbstand(x, z, AMMER_OBERLAUF) : neckarDistance(x, z) - NECKAR_BREITER;
     h *= 1 - (1 - smooth(14, 26, quer)) * (1 - smooth(14, b.zufahrt, d));
   }
   // Die Talaue der Donau ist flach und breit, das Land dahinter steigt erst allmählich.

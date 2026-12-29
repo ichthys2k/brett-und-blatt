@@ -32,6 +32,11 @@ export const LANDSCHAFTSORTE = {
   'entringen': { blick: [-1590, -1785], plaetze: [[-1592, -1740], [-1584, -1742], [-1600, -1745]] },
   // Im Schlosshof, Blick zum Haupthaus.
   'roseck': { blick: [-1432, -1555], plaetze: [[-1432, -1539], [-1428, -1539], [-1436, -1539]] },
+  // Die vier Teilorte: jeweils am Weg, Blick auf das Besondere.
+  'poltringen': { blick: [-1777, -1706], plaetze: [[-1752, -1676], [-1756, -1679], [-1749, -1672]] },
+  'reusten': { blick: [-1866, -1870], plaetze: [[-1862, -1832], [-1856, -1832], [-1866, -1828]] },
+  'altingen': { blick: [-1806, -2018], plaetze: [[-1795, -1994], [-1798, -1990], [-1791, -1998]] },
+  'breitenholz': { blick: [-1566, -1900], plaetze: [[-1590, -1897], [-1586, -1894], [-1588, -1903]] },
   // Ferne: ein Platz je Land.
   'albpass': { blick: [-200, 1780], plaetze: [[-192, NEUE_LANDSCHAFT ? 1580 : 1612]], land: 'albpass' },
   'savanne': { blick: [-168, 2112], plaetze: [[-178, 2118]], land: 'savanne' },
