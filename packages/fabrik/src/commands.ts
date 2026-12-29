@@ -154,7 +154,7 @@ export const validHerd = (recipe: number, herd: number): boolean =>
 
 export const validSetup = (type: BuildingType, recipe: number, filter: number, fold?: Fold | null): boolean =>
   (type.id === BUILDING.folded ? recipe === -1 && validFold(fold) : !fold && (type.kind === 'machine' ? RECIPES[recipe]?.building === type.id : recipe === -1))
-  && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router'));
+  && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router' && type.kind !== 'tip'));
 
 /** Was die Prüfung vom Ort braucht: der Bau und seine Grenzen, ohne Stränge und Waren. */
 export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'heights' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>
@@ -408,6 +408,8 @@ function setRecipe(b: BuildingNode, recipe: number): void {
   b.input = b.type.kind === 'store' ? emptyGoods() : emptyAmounts(b.recipe?.inputs);
   b.output = emptyAmounts(b.recipe?.outputs);
   b.busyUntil = -1;
+  // Schritt bzw. Zähler für den Abraum beginnen neu.
+  b.step = 0;
 }
 
 /** Trägt ein Gebäude beim Ort ein oder aus. */
@@ -463,7 +465,7 @@ export function captureState(site: Site, b: BuildingNode): BuildingState {
     input: amounts(b.input, b.recipe?.inputs), output: amounts(b.output, b.recipe?.outputs),
     remaining: b.busyUntil < 0 ? -1 : b.busyUntil - site.tick, turnIn: b.turnIn, turnOut: b.turnOut,
     counters: [b.total, now('worked'), now('starved'), now('blocked')],
-    ...(b.fold || b.type.reach ? { step: b.step } : {}),
+    ...(hasStep(b) ? { step: b.step } : {}),
   };
 }
 
@@ -493,9 +495,15 @@ function restoreState(site: Site, b: BuildingNode, state: BuildingState): void {
   wake(site, b);
 }
 
-/** Gibt es diesen Schritt im Rezept des gefalteten Hauses, oder ist es der Merker eines Halteplatzes? */
-export const validStep = (b: BuildingNode, step: unknown): boolean =>
-  Number.isInteger(step) && (step as number) >= 0 && (b.fold ? (step as number) < foldSteps(b.recipe!) : b.type.reach !== undefined);
+/** Wird `step` gesichert? Beim gefalteten Haus, beim Halteplatz und bei Quellen mit Abraum. */
+export const hasStep = (b: BuildingNode): boolean => Boolean(b.fold || b.type.reach || b.recipe?.spoil);
+
+/** Gibt es diesen Schritt im Rezept (gefaltetes Haus, Abraum), oder ist es der Merker eines Halteplatzes? */
+export const validStep = (b: BuildingNode, step: unknown): boolean => {
+  if (!Number.isInteger(step) || (step as number) < 0) return false;
+  if (b.fold) return (step as number) < foldSteps(b.recipe!);
+  return b.recipe?.spoil ? (step as number) < b.recipe.spoil : b.type.reach !== undefined;
+};
 
 /** Hält der Zustand die Grenzen des Gebäudes ein? */
 export function fits(b: BuildingNode, input: readonly number[], output: readonly number[], remaining: number): boolean {

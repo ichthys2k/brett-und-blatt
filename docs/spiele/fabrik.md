@@ -34,6 +34,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; ganz mit Controller und Tastatur bedienbar, mit Steinmetz und Brecher; Bildraten auf echten Geräten offen |
 | D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026, unverlinkt; Häuser sind fest; echte Geräte offen |
 | D4, dritter Teil | Bauen in der offenen Welt (Baumodus von oben), auch neben dem Graben | gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte und Controller offen |
+| D6, Teil 1 | Kern: Abraum, Kippe und Halde; Gelände: Schütthaufen auf markierter Fläche | gebaut 29.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | Verkehr T3 | Stapelplatz, Lagerhaus und Linien bedienen, auf `#/fabrik-gelaende` | Probe gebaut 28.12.2026; Fahrzeuge noch nicht gezeichnet; Stand bleibt auf dem Gerät |
 | Gelände A1 | Handy-Probe `#/abbau-probe`: Graben, Rutschen je Material, Bagger, 10-Minuten-Messung | gebaut 28.12.2026, unverlinkt; Messwerte echter Handys offen |
 
@@ -168,7 +169,7 @@ Ein Vorkommen ist eine Menge **einer** Ware auf Feldern des Orts, etwa die Lehms
 
 Offen, jeweils mit der einfachsten Lösung gebaut:
 
-- Gibt ein Steinbruch mehrere Stoffe, etwa erst Erde, dann Kalk? Gewählt: nein, ein Vorkommen ist eine Ware. Abraum gehört zu D6.
+- Gibt ein Steinbruch mehrere Stoffe, etwa erst Erde, dann Kalk? Gewählt: nein, ein Vorkommen ist eine Ware. Abraum hängt seit D6 am Rezept, nicht am Vorkommen.
 - Soll eine Quelle von selbst zum nächsten Vorkommen wechseln, wenn ihres leer ist? Gewählt: nein. Die Geländeschicht kann ein leeres entfernen, dann gilt das nächste.
 - Wie weit reicht ein Steinbruch? Gewählt: bis zu dem Vorkommen, das ihn berührt, dann aber bis zu dessen letztem Feld. Das gemalte Abbaugebiet wird also **ein** Vorkommen.
 - Wie schnell wachsen Wald und Berg nach? Offen; der Kern gibt nur den gleichmäßigen Takt vor. Nachwachsen nach Baumzahl (viele Bäume, mehr Nachwuchs) gibt es nicht.
@@ -194,6 +195,20 @@ Wo welches Lager liegt, wie viel darin ist und welche Stufe es hat (`start`, `mi
 - **Gemeinsame Berge:** Die vier Berge wachsen wie bisher nach (`grow`).
 
 Offen: Wald fällen und pflanzen (C6) kann das gleichmäßige Nachwachsen ersetzen. Was der Restader liefert, liegt nicht im Boden: Die Geländeschicht darf dafür nichts abtragen (V1b). Ob Gruben in der Wüste wieder zuwehen, ist nicht bestätigt und nicht gebaut.
+
+## Abraum, Kippe und Halde (D6, Teil 1)
+
+Nur Rechenkern und Geländerechnung; keine Oberfläche bietet es an. `KERNEL_VERSION` 10, `CATALOG_VERSION` 10, Speicherformat bleibt 1. Ältere Stände laden und rechnen wie vorher, ältere App-Fassungen melden neue Stände als „neuer“.
+
+- **Ware `soil` („Erde“)**, hinten angehängt.
+- **Abraum-Rezepte:** Steinbruch, Kiesbank und Erzgrube haben je ein zusätzliches Rezept mit `spoil: 4` am Ende der Rezeptliste: Das zweite Produkt (1 Erde) kommt nur bei jedem vierten Arbeitsgang, nicht gebündelt. Die alten Rezepte bleiben die Vorgabe, alte Fabriken erzeugen nie Erde. Gezählt wird in `BuildingNode.step`; ein Rezeptwechsel beginnt neu.
+- **Stau:** Der Ausgang fasst 2 Erde; kommt sie nicht weg, steht das Haus. Erde und Stein gehen über **denselben** Ausgang auf eine gemischte Bahn, es braucht also eine Sortierweiche; staut die Erde dort, bleibt auch der Stein stehen.
+- **Halde:** ein Vorkommen aus Erde mit `grow` 0 und ohne Restader (`isHeap`), `amount` steigt bis `limit`.
+- **Kippe (`tip`)**, 2 × 2, nimmt nur Erde von Bahnen und gibt nichts ab. Sie gehört zur Halde mit der kleinsten Kennung, die unter ihr liegt oder an sie grenzt, unabhängig von `mined`. `tipTrouble`: `missing` oder `full`. Ist die Halde voll, staut die Bahn; wird sie abgetragen oder vergrößert, wacht die Kippe auf. Erde auf der Halde zählt in der Bilanz wie Lagerbestand, nicht als geliefert oder verbraucht.
+- **Gelände** (`packages/gelaende/src/heap.ts`): Schütthaufen auf einer markierten Fläche, höchstens 120 cm Anstieg je 2 m (rutschen würde es erst über 125), 25 Einheiten je Ware. Auf ebenem Grund fassen 20 × 20 m 792 Waren, 40 × 40 m 6.384 (`heapCapacity`, `heapOrder`, `heapRise`).
+- **Techbaum:** Erde und Kippe (10 Holz) in Kapitel 2; der Testspieler nutzt die Abraum-Rezepte nicht.
+- **Prüfen:** `test/abraum.test.ts` (je 150 Zufallsfabriken gegen die Vergleichsrechnung und beim genauen Nachholen, 200 Schätzungen), `packages/gelaende/test/heap.test.ts`; alter Stand der Fabrik im Gelände in `apps/web/test/fabrikGelaendeK9.test.ts`.
+- **Offen für die Oberfläche:** Halde mit `limit = heapCapacity(…)` anlegen und die Schüttung nachziehen, Kippe und Abraum-Rezept anbieten. Beim geschätzten Nachholen kann der Zähler `total` der Kippe um gekappte Erde zu hoch sein; die Mengen stimmen.
 
 ## Waren des Techbaums (B2, Schritt 4)
 
@@ -422,7 +437,7 @@ Unverlinkte Probe unter `#/fabrik-gelaende`, Code in `apps/web/src/console/fabri
 - **Steinmetz und Brecher** (2 Kalkstein → 1 Quader, 1 Kalkstein → 1 Schotter) mit eigener Gestalt in `echazwerk/haeuser.ts`: Quaderstapel mit Holzklöpfel unter einem Pultdach, Trichter auf Beinen mit zwei Zahnwalzen und Schotterhaufen.
 - **Böden** aus `aufbau.json`: Gras legt seine Zeichnung über die Landschaftsfarbe, freigelegter Kalkstein und geebnete Erde bekommen Kalk bzw. Lehm, die Plätze unter den Häusern Schotter. Handys und „Sparsam“ behalten den schlichten Boden (`useSchlichterBoden`).
 
-Offen: Nachrutschen neben Gruben, Abraum, Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
+Offen: Nachrutschen neben Gruben, Kippe und Halde im Gelände (Kern steht), Baukosten, Bagger (braucht D3), Probe mit einem echten Controller.
 
 ## Stapelplatz, Lagerhaus und Linien (Verkehr, T3)
 

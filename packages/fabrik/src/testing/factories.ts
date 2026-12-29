@@ -13,7 +13,7 @@ import { siteFromImage, siteImage } from '../image';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '../plan';
 import { createSite, emptyGoods } from '../site';
 import type { Site } from '../site';
-import { putDeposit } from '../deposits';
+import { isHeap, putDeposit } from '../deposits';
 import type { BeltCell, Dir, SiteSpec, Tier } from '../types';
 
 /** Zufall aus einem Startwert, nur für Tests. */
@@ -156,7 +156,7 @@ export function wildFactory(seed: number): { factory: Factory; edit: () => void 
 
 /** Bahn von einem zufälligen Gebäude zu einem anderen in seiner Nähe, soweit der Weg frei ist. */
 function connect(site: Site, random: (below: number) => number): Command | null {
-  const all = [...site.buildings.values()].filter((b) => b.type.kind !== 'target');
+  const all = [...site.buildings.values()].filter((b) => b.type.kind !== 'target' && b.type.kind !== 'tip');
   const from = all[random(all.length || 1)];
   if (!from) return null;
   const { width } = site;
@@ -299,6 +299,8 @@ export function countGoods(factory: Factory): number[] {
       if (b.fold) for (const [ware, n] of restingGoods(b.fold)) goods[ware]! += n;
     }
     for (const train of [...site.waiting, ...site.inbox]) goods[train.ware]! += train.load;
+    // Eine Halde ist ein Lager.
+    for (const d of site.deposits.values()) if (isHeap(d.ware, d.grow, d.rest)) goods[d.ware]! += d.amount;
   }
   return goods;
 }

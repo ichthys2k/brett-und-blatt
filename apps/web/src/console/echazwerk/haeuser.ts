@@ -14,8 +14,8 @@ export const WARENFARBE: readonly string[] = [
   '#fffdf4', '#f7e58a', '#b5452f', '#c99a5b', '#7fae5a', '#e58fb0', '#8d6fc0', '#f0a93b',
 ];
 
-/** Waren aus dem Gelände, für die es oben keine Farbe gibt: Kalkstein, Quader, Schotter. */
-const GELAENDEFARBE: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf', [WARE.ashlar]: '#e0d6bb', [WARE.gravel]: '#a9a196' };
+/** Waren aus dem Gelände, für die es oben keine Farbe gibt: Kalkstein, Quader, Schotter, Erde. */
+const GELAENDEFARBE: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf', [WARE.ashlar]: '#e0d6bb', [WARE.gravel]: '#a9a196', [WARE.soil]: '#8a6446' };
 export const warenfarbe = (ware: number): string => WARENFARBE[ware] ?? GELAENDEFARBE[ware] ?? '#ffffff';
 
 export class Koerper {

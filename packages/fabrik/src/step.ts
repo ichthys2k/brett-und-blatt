@@ -5,16 +5,17 @@
  * sich nichts mehr ändert“ (`testing/oracle.ts`), denn ein Besuch ohne Anlass ändert nie etwas.
  * Jede Bahn nimmt je Takt höchstens eine Ware auf und gibt höchstens eine ab, deshalb endet jeder Takt.
  */
-import { dig } from './deposits';
+import { dig, pile } from './deposits';
 import { durationOf, foldSteps, inputLimit, needOf, outputLimit, yieldOf } from './fold';
 import { pop, push, schedule, slotOf, wake } from './site';
 import type { BuildingNode, Loop, MachineStatus, Node, Site, Strand } from './site';
+import { WARE } from './catalog';
 import type { Tick } from './types';
 import { usedByLine } from './lines';
 import { visitTraffic } from './traffic';
 
 /** Bei jeder Änderung der Rechenregeln erhöhen. */
-export const KERNEL_VERSION = 9;
+export const KERNEL_VERSION = 10;
 
 /** Rechnet den Ort allein bis einschließlich `to`. Ankünfte bis dahin müssen schon im `inbox` liegen. */
 export function advanceSite(site: Site, to: Tick): void {
@@ -58,6 +59,7 @@ function visitBuilding(site: Site, b: BuildingNode): void {
     case 'store': return visitStore(site, b);
     case 'yard': return visitYard(site, b);
     case 'target': return visitTarget(site, b);
+    case 'tip': return visitTip(site, b);
     // Antriebe und Wasser tun nichts im Takt, sie bestimmen nur das Tempo der Werkstätten.
     default: return;
   }
@@ -220,6 +222,7 @@ function visitMachine(site: Site, b: BuildingNode): void {
       site.produced[ware]! += n;
     });
     if (b.fold) b.step = (b.step + 1) % foldSteps(recipe);
+    else if (recipe.spoil) b.step = (b.step + 1) % recipe.spoil;
   }
   const accept = (ware: number): boolean => {
     const i = recipe.inputs.findIndex(([w]) => w === ware);
@@ -363,6 +366,15 @@ function visitTarget(site: Site, b: BuildingNode): void {
     if (b.filter >= 0 && ware !== b.filter) return false;
     b.total++;
     site.delivered[ware]!++;
+    return true;
+  });
+}
+
+/** Die Kippe nimmt nur Erde, und nur, solange die Halde Platz hat. Sonst staut die Bahn. */
+function visitTip(site: Site, b: BuildingNode): void {
+  takeRound(site, b, (ware) => {
+    if (ware !== WARE.soil || !pile(site, b)) return false;
+    b.total++;
     return true;
   });
 }

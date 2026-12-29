@@ -59,6 +59,8 @@ export function needOf(b: BuildingNode, i: number): number {
 /** So viel vom Produkt `i` ist danach fertig. */
 export function yieldOf(b: BuildingNode, i: number): number {
   const n = b.recipe!.outputs[i]![1];
+  // Abraum fällt erst beim vierten Arbeitsgang an.
+  if (b.recipe!.spoil && i === 1) return b.step === b.recipe!.spoil - 1 ? n : 0;
   if (!b.fold) return n;
   const steps = foldSteps(b.recipe!);
   return Math.floor(((b.step + 1) * n) / steps) - Math.floor((b.step * n) / steps);

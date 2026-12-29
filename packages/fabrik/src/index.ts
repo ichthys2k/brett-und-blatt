@@ -6,7 +6,7 @@ export type { CatchUpOptions, CatchUpResult } from './catchup';
 export { DX, DY, beltPath, laneCell, laneDir, laneOf, laneTier, laneValue, neighbour, opposite } from './grid';
 export { canClimb, heightOf, heightsFrom, isLevel, levelOf, steepCell } from './heights';
 export type { Heights, Relief } from './heights';
-export { amountAt, changeDeposit, depositTrouble, putDeposit, removeDeposit } from './deposits';
+export { amountAt, changeDeposit, depositTrouble, isHeap, putDeposit, removeDeposit, tipTrouble } from './deposits';
 export type { Deposit, DepositSpec } from './deposits';
 export { REST_EVERY, depositSpecOf } from './depositPlan';
 export type { DepositStage, PlannedDeposit } from './depositPlan';

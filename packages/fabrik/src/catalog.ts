@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 9;
+export const CATALOG_VERSION = 10;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -27,6 +27,8 @@ const WARE_LIST = [
   ['scaffold', 'Gerüst'], ['rubber', 'Kautschuk'], ['drive-belt', 'Riemen'],
   // Farmen (L2), nirgends angeboten.
   ['eggs', 'Eier'], ['milk', 'Milch'], ['meat', 'Fleisch'],
+  // Abraum (D6): fällt bei Steinbruch, Kiesbank und Erzgrube mit an und kommt auf Halden.
+  ['soil', 'Erde'],
 ] as const;
 
 export type WareKey = (typeof WARE_LIST)[number][0];
@@ -45,7 +47,7 @@ const WORKSHOP_COST = amounts({ board: 10 });
  * Mit 2 × 2 passt die Mutschelkette noch auf das Brett der Tüftelwerkstatt (8 × 10), und ein voller
  * Werkort ist zu rund 63 Prozent bebaut.
  */
-const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1, drive: 2, rod: 1, channel: 1, pond: 4 };
+const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1, drive: 2, rod: 1, channel: 1, pond: 4, tip: 2 };
 
 const BUILDING_LIST = [
   ['field', 'Acker', 'machine'], ['well', 'Brunnen', 'machine'], ['woodlot', 'Holzplatz', 'machine'],
@@ -118,6 +120,8 @@ const BUILDING_LIST = [
   ['cow-pen', 'Kuhgehege', 'machine', amounts({ board: 10 })],
   // Der Sand der Wüste ist Quarzsand (V1a): eine gewöhnliche Quelle dort, ohne Vorkommen, also unbegrenzt.
   ['sand-pit', 'Sandgrube', 'machine', amounts({ board: 10, limestone: 10 })],
+  // Abraum (D6): Die Kippe nimmt Erde von der Bahn und schüttet sie auf die Halde neben ihr.
+  ['tip', 'Kippe', 'tip', amounts({ wood: 10 })],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
@@ -160,8 +164,11 @@ export const BUILDINGS: readonly BuildingType[] = BUILDING_LIST.map((entry, id) 
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.key, b.id])) as Record<BuildingKey, number>;
 
 type Goods = Partial<Record<WareKey, number>>;
-/** `retired`: entfallen. Bestehende Fabriken rechnen damit weiter, angeboten wird es nicht mehr. */
-type RecipeRow = readonly [BuildingKey, Goods, Goods, seconds: number, retired?: 'retired'];
+/**
+ * `retired`: entfallen. Bestehende Fabriken rechnen damit weiter, angeboten wird es nicht mehr. `spoil`: Das zweite Produkt ist
+ * Abraum und fällt nur bei jedem vierten Arbeitsgang an.
+ */
+type RecipeRow = readonly [BuildingKey, Goods, Goods, seconds: number, mark?: 'retired' | 'spoil'];
 const RECIPE_LIST: readonly RecipeRow[] = [
   ['field', {}, { grain: 1 }, 2],
   ['well', {}, { water: 1 }, 2],
@@ -251,17 +258,23 @@ const HERD_LIST: readonly (readonly [BuildingKey, Goods, seconds: number, most: 
 /** Seit die Rezepte der Farmen feste Nummern haben, kommt Neues hierher: Die Nummer ist der Platz in der ganzen Reihe. */
 const LATER_LIST: readonly RecipeRow[] = [
   ['sand-pit', {}, { 'quartz-sand': 1 }, 3],
+  // Mit Abraum (D6): eigene Rezepte, die alten bleiben die Vorgabe. So macht keine bestehende Fabrik Erde.
+  ['quarry', {}, { limestone: 1, soil: 1 }, 2, 'spoil'],
+  ['gravel-bank', {}, { 'river-sand': 1, soil: 1 }, 3, 'spoil'],
+  ['ore-mine', {}, { 'bog-iron': 1, soil: 1 }, 4, 'spoil'],
 ];
-const plain = ([building, inputs, outputs, seconds, retired]: RecipeRow) => ({ building, inputs, outputs, seconds, herd: 0, retired });
+const plain = ([building, inputs, outputs, seconds, mark]: RecipeRow) =>
+  ({ building, inputs, outputs, seconds, herd: 0, retired: mark === 'retired', spoil: mark === 'spoil' });
 
 export const RECIPES: readonly Recipe[] = [
   ...RECIPE_LIST.map(plain),
-  ...HERD_LIST.map(([building, outputs, seconds, herd]) => ({ building, inputs: {}, outputs, seconds, herd, retired: undefined })),
+  ...HERD_LIST.map(([building, outputs, seconds, herd]) => ({ building, inputs: {}, outputs, seconds, herd, retired: false, spoil: false })),
   ...LATER_LIST.map(plain),
-].map(({ building, inputs, outputs, seconds, herd, retired }, id) => ({
+].map(({ building, inputs, outputs, seconds, herd, retired, spoil }, id) => ({
   id, building: BUILDING[building], inputs: amounts(inputs), outputs: amounts(outputs), ticks: seconds * 20,
   ...(herd ? { herd } : {}),
   ...(retired ? { retired: true as const } : {}),
+  ...(spoil ? { spoil: 4 as const } : {}),
 }));
 
 /** Rezept, das ein Gebäude ohne eigene Wahl bekommt. */

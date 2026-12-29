@@ -4,7 +4,7 @@
  * und werden gekappt, sobald sie nichts mehr bewirken. Gleiche Zustände ergeben so gleiche Zahlen.
  */
 import { BUILDINGS, WARES } from './catalog';
-import { captureState, createBuilding, describe, fits, register, validSetup, validStep, validHerd } from './commands';
+import { captureState, createBuilding, describe, fits, hasStep, register, validSetup, validStep, validHerd } from './commands';
 import { depositRows, putDeposit } from './deposits';
 import type { DepositRow } from './deposits';
 import type { Fold } from './fold';
@@ -28,7 +28,7 @@ export type MachineRow = [
   total: number, worked: number, starved: number, blocked: number,
   /** Abwechselnd Ware und Menge. */
   input: number[], output: number[],
-  /** Beim gefalteten Haus der Schritt des Rezepts, beim Halteplatz die zuletzt bediente Werkstatt. */
+  /** Beim gefalteten Haus der Schritt des Rezepts, beim Halteplatz die zuletzt bediente Werkstatt, mit Abraum der Zähler (0 bis 3). */
   step?: number,
 ];
 export type RouteRow = [
@@ -94,7 +94,7 @@ export function siteImage(site: Site, belts = beltRows(site)): SiteImage {
       .filter((row) => row.length > 2 || row[1]! >= 0),
     machines: buildings.map((b) => {
       const s = captureState(site, b);
-      return [b.id, s.remaining, s.turnIn, s.turnOut, ...s.counters, s.input.flat(), s.output.flat(), ...(b.fold || b.type.reach ? [b.step] : [])] as MachineRow;
+      return [b.id, s.remaining, s.turnIn, s.turnOut, ...s.counters, s.input.flat(), s.output.flat(), ...(hasStep(b) ? [b.step] : [])] as MachineRow;
     }),
     routes: [...site.routes.values()].map(routeRow),
     waiting: site.waiting.map((m) => ({ ...m })),
@@ -240,7 +240,7 @@ function fillRun(site: Site, image: RunImage): boolean {
     };
     if (!fill(input, b.recipe?.inputs ?? null, b.input) || !fill(output, b.recipe?.outputs ?? null, b.output)) return false;
     if (!fits(b, b.input, b.output, remaining)) return false;
-    if (b.fold || b.type.reach) {
+    if (hasStep(b)) {
       if (!validStep(b, step)) return false;
       b.step = step!;
     }

@@ -86,7 +86,7 @@ export function foldArea(plot: Plot, a: CellKey, b: CellKey): FoldArea | FoldRef
       const [bx, by] = [at % w, Math.floor(at / w)];
       if (type.id === BUILDING.folded) return 'folded';
       if (type.heavy) return 'heavy';
-      if (type.kind === 'yard' || type.kind === 'target' || (type.kind === 'machine' && recipe!.inputs.length === 0)) return 'outside';
+      if (type.kind === 'yard' || type.kind === 'target' || type.kind === 'tip' || (type.kind === 'machine' && recipe!.inputs.length === 0)) return 'outside';
       if (bx < x0 || by < y0 || bx + type.width - 1 > x1 || by + type.height - 1 > y1) return 'half';
       found.add(id);
       cover(bx, by, type.width, type.height);
@@ -119,7 +119,7 @@ function possibleWares(site: Site): Map<Strand, Set<WareId>> {
     const node = s.to;
     if (!node) continue;
     const b = node.kind === 'building' ? (node as BuildingNode) : null;
-    if (b && (b.recipe || b.type.kind === 'yard' || b.type.kind === 'target' || (b.type.kind === 'store' && b.filter >= 0))) continue;
+    if (b && (b.recipe || b.type.kind === 'yard' || b.type.kind === 'target' || b.type.kind === 'tip' || (b.type.kind === 'store' && b.filter >= 0))) continue;
     for (const out of node.outs) {
       for (const ware of wares.get(s)!) {
         if (b?.type.kind === 'sorter' && b.filter >= 0 && (out.fromPort >> 3 === s.endDir) !== (ware === b.filter)) continue;

@@ -57,7 +57,7 @@ export function feeder(site: Ground, lane: LaneKey): { building: number; side: n
     const building = behind[i]! < 0 ? 0 : site.owner[behind[i]!]!;
     if (!building) continue;
     const b = site.buildings.get(building)!;
-    if (b.type.kind !== 'target' && !isDrive(b.type.kind) && reaches(site, cell, b)) return { building, side, lane: -1 };
+    if (b.type.kind !== 'target' && b.type.kind !== 'tip' && !isDrive(b.type.kind) && reaches(site, cell, b)) return { building, side, lane: -1 };
   }
   return { building: 0, side: 0, lane: -1 };
 }

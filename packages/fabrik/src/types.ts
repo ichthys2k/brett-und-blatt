@@ -60,9 +60,9 @@ export type Amount = readonly [ware: WareId, count: number];
  * `yard`: Werkhof, die Tür zum Bestand des Orts. `target`: Ziel, das Waren verbraucht.
  * `wheel`: Wasserrad der Stufen ohne Gelände, treibt alles an. `shaft`: Welle, gibt die Kraft weiter (`power.ts`).
  * `drive`: Antrieb mit Kraftpunkten. `rod`: Bock der Stangenkunst. `channel`: Wassergraben oder Rinne.
- * `pond`: Stauweiher (`water.ts`).
+ * `pond`: Stauweiher (`water.ts`). `tip`: Kippe, schüttet Erde von der Bahn auf eine Halde (`deposits.ts`).
  */
-export type BuildingKind = 'machine' | 'router' | 'sorter' | 'store' | 'yard' | 'target' | 'wheel' | 'shaft' | 'drive' | 'rod' | 'channel' | 'pond';
+export type BuildingKind = 'machine' | 'router' | 'sorter' | 'store' | 'yard' | 'target' | 'wheel' | 'shaft' | 'drive' | 'rod' | 'channel' | 'pond' | 'tip';
 
 /** Woher ein Antrieb seine Kraft nimmt und wie viele Kraftpunkte er höchstens liefert. */
 export type DriveSpec =
@@ -114,6 +114,11 @@ export interface Recipe {
    * (aufgerundet). Ohne Tiere steht es still, verloren geht nichts.
    */
   herd?: number;
+  /**
+   * Abraum: Das zweite Produkt fällt nur bei jedem vierten Arbeitsgang an. Den Zähler hält `BuildingNode.step`. Passt es dann
+   * nicht mehr hinein, steht die Quelle.
+   */
+  spoil?: 4;
   /** Entfallen: Bestehende Fabriken rechnen damit weiter, angeboten wird es nicht mehr. */
   retired?: true;
 }

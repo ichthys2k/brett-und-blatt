@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING, BUILDINGS, BUILDING_CHAPTER, CHAPTERS, FARM_WARES, RECIPES, SOURCES, TECH, TERRAIN_COSTS, TRADE, WARE, WARES, WARE_CHAPTER,
+  BUILDING, BUILDINGS, BUILDING_CHAPTER, CHAPTERS, FARM_WARES, RECIPES, SOURCES, SPOIL_WARES, TECH, TERRAIN_COSTS, TRADE, WARE, WARES, WARE_CHAPTER,
   applyCommand, createFactory, createSite, defaultRecipe, foldArea, inTree, validFold,
 } from '../src';
 import type { BuildingKey, Fold, Recipe, WareKey } from '../src';
@@ -29,6 +29,8 @@ describe('Techbaum', () => {
     for (const ware of WARES) {
       // Farmwaren sind ein Nebenweg außerhalb des Techbaums (farmen.test.ts).
       if (FARM_WARES.includes(ware.key as WareKey)) continue;
+      // Abraum ebenso: Kein Rezept braucht ihn, er kommt auf Halden (abraum.test.ts).
+      if (SPOIL_WARES.includes(ware.key as WareKey)) continue;
       expect(made.has(ware.key as WareKey), `${ware.key} wird nicht hergestellt`).toBe(true);
       expect(used.has(ware.key as WareKey), `${ware.key} wird nicht gebraucht`).toBe(true);
     }
@@ -66,7 +68,7 @@ describe('Techbaum', () => {
       if (chapterOf(r.building) <= WARE_CHAPTER[ware]) for (const cost of price(r.building)) closure(cost, seen);
       return seen;
     };
-    const early = WARES.map((w) => w.key as WareKey).filter((ware) => WARE_CHAPTER[ware] <= 4 && !FARM_WARES.includes(ware));
+    const early = WARES.map((w) => w.key as WareKey).filter((ware) => WARE_CHAPTER[ware] <= 4 && !FARM_WARES.includes(ware) && !SPOIL_WARES.includes(ware));
     for (const ware of early) expect([...closure(ware, new Set())].filter((w) => far.includes(w)), ware).toEqual([]);
   });
 

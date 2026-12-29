@@ -10,8 +10,8 @@
  * Reicht das Budget dafür nicht, wird geschätzt: fünf Spielminuten messen, bis zum nächsten vollen oder leeren Lager
  * springen, höchstens achtmal. Jedes Vorkommen, das unterwegs leer wird, unterbricht den Sprung zusätzlich.
  */
-import { BUILDINGS, WARES } from './catalog';
-import { bite, growthBetween, settleDeposit } from './deposits';
+import { BUILDINGS, WARE, WARES } from './catalog';
+import { bite, growthBetween, isHeap, settleDeposit } from './deposits';
 import type { DepositRow } from './deposits';
 import { advanceFactory, createFactory } from './factory';
 import type { Factory } from './factory';
@@ -260,7 +260,7 @@ class Part {
       for (const b of site.buildings.values()) {
         mix(b.busyUntil < 0 ? -1 : b.busyUntil - site.tick);
         mix(b.turnIn * 64 + b.turnOut);
-        if (b.fold) mix(b.step);
+        if (b.fold || b.recipe?.spoil) mix(b.step);
         if (b.type.kind !== 'machine') continue;
         for (const n of b.input) mix(n);
         for (const n of b.output) mix(n);
@@ -331,7 +331,7 @@ class Part {
     this.factory.sites.forEach((site, i) => {
       if (site.deposits.size === 0) return;
       const need = new Map<object, number>();
-      for (const b of site.buildings.values()) if (b.deposit) need.set(b.deposit, Math.max(need.get(b.deposit) ?? 0, bite(b)));
+      for (const b of site.buildings.values()) if (b.mines && b.deposit) need.set(b.deposit, Math.max(need.get(b.deposit) ?? 0, bite(b)));
       for (const [id, , amount, limit, grow, mined] of anchor.images[i]!.deposits!) {
         const d = site.deposits.get(id)!;
         settleDeposit(site, d);
@@ -340,6 +340,11 @@ class Part {
         const dry = d.rest > 0 && d.low === 0;
         const beat = dry ? d.rest : grow;
         if (d.amount === amount && (!beat || passed % beat === 0)) continue;
+        // Eine Halde füllt sich Umlauf für Umlauf gleich, bis sie voll ist.
+        if (d.amount > amount && isHeap(d.ware, d.grow, d.rest)) {
+          rounds = d.high >= d.limit ? 0 : Math.min(rounds, Math.floor((d.limit - d.high) / (d.amount - amount)));
+          continue;
+        }
         const spare = d.low - (need.get(d) ?? 0);
         if (dry || spare < 0) rounds = 0;
         else if (taken === 0) continue;
@@ -442,6 +447,13 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
   const deposits = now.deposits?.map((row, i): DepositRow => {
     const [id, ware, amount, limit, grow, mined, cells, rest] = row;
     const [, , was, , , minedBefore] = before.deposits![i]!;
+    if (isHeap(ware, grow, rest)) {
+      const full = Math.min(limit, amount + Math.max(0, scale(amount - was)));
+      gained[ware]! += full - amount;
+      const heap: DepositRow = [...row];
+      heap[2] = full;
+      return heap;
+    }
     // Leer bis auf den Restader: Bis zum Ende des Sprungs kommt nur, was er hergibt, und nie mehr als ein Stück bleibt liegen.
     const dry = rest !== undefined && amount <= 1;
     const beat = dry ? rest : grow;
@@ -502,7 +514,8 @@ function settle(before: readonly SiteImage[], jumped: readonly { image: SiteImag
     lower('delivered', 1);
     lower('consumed', 1);
     // Mit Linien ist der gemessene Abfluss grob: Dann wird nichts dazuerfunden, sondern der Zuwachs der Lager gekürzt.
-    if (lines && !mined.has(w)) jumped.forEach(({ image }, i) => (missing = missing > 0 ? shed(before[i]!, image, w, missing) : missing));
+    // Bei Erde zählt die Halde als Lager, auch ihr Zuwachs wird gekürzt statt etwas dazuerfunden.
+    if ((lines || w === WARE.soil) && !mined.has(w)) jumped.forEach(({ image }, i) => (missing = missing > 0 ? shed(before[i]!, image, w, missing) : missing));
     if (mined.has(w)) jumped.forEach(({ image }, i) => (missing = missing > 0 ? shed(before[i]!, image, w, missing) : -giveBack(before[i]!, image, w, -missing)));
     lower('produced', -1);
     if (missing > 0) jumped[0]!.image.produced[w]! += missing;
@@ -525,6 +538,15 @@ function shed(before: SiteImage, image: SiteImage, ware: WareId, most: number): 
     most -= n;
     const next = [...row] as MachineRow;
     next[8] = goods.flatMap((count, w) => (count > 0 ? [w, count] : []));
+    return next;
+  });
+  if (ware !== WARE.soil) return most;
+  image.deposits = image.deposits?.map((row, i): DepositRow => {
+    const n = isHeap(row[1], row[4], row[7]) ? Math.max(0, Math.min(most, row[2] - before.deposits![i]![2])) : 0;
+    if (n === 0) return row;
+    most -= n;
+    const next: DepositRow = [...row];
+    next[2] = row[2] - n;
     return next;
   });
   return most;
@@ -576,6 +598,9 @@ function untilBound(source: readonly PlacedImage[], before: readonly SiteImage[]
       for (const [, , ware, capacity, , closed, , , , line] of image.routes) {
         if (!closed && line?.[3] === row[0]) reach(capacity - is[ware]!, is[ware]! - was[ware]!);
       }
+    });
+    image.deposits?.forEach(([, ware, amount, limit, grow, , , rest], i) => {
+      if (isHeap(ware, grow, rest)) reach(limit - amount, amount - old.deposits![i]![2]);
     });
     image.stock.forEach((n, w) => {
       reach(source[s]!.spec.stockLimit - n, n - old.stock[w]!);
