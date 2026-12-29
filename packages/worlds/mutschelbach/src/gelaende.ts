@@ -190,6 +190,11 @@ const FLUSS_AB_STUFE = 8;
 const DONAU_UFER = 6.5;
 
 /** Höhe eines Gitterpunkts: Auf grobem Gitter liegt er nahe der Flusslinie unter Wasser, damit ferne Flüsse nicht gestrichelt sind. */
+/** Die Wiesenfarbe (linear) an einem Punkt, wie sie das Gelände dort trägt: für Grasdächer, die in den Boden übergehen. */
+export function wiesenFarbe(x: number, z: number, h: number): [number, number, number] {
+  return toeneLinear(verschneit(farbe('wiese', h, grundFarbe('wiese', x, z)), x, z, h, 0), x, z);
+}
+
 function gitterHoehe(relief: Relief, x: number, z: number, step: number): number {
   const h = relief.y(x, z);
   if (step < FLUSS_AB_STUFE) return h;
