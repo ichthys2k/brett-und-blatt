@@ -2,6 +2,9 @@
  * Startzähler 3-2-1 für Tempospiele (#2313): Er steht in den Regeln, damit auch online niemand früher loslegt. Solange
  * gezählt wird, ist nur die Spielleitung am Zug (Systemzug `count` im Sekundentakt); Bots werden erst danach gefragt.
  *
+ * Der Takt bleibt fest (`GameModule.systemKeepsPace: countingIn`): Auf langsamen Geräten kommt jede Zahl etwas spät, ohne
+ * festen Takt summierte sich das und aus drei Sekunden wurden zehn.
+ *
  * Der Stand steht als `countdown` im Spielstand: fehlt das Feld, zählt die Partie nicht (ältere Spielstände); 0 heißt
  * fertig gezählt, eine neue Runde stellt ihn wieder auf `START_COUNT`.
  */

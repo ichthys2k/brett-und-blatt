@@ -1,4 +1,4 @@
-import { startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
+import { countingIn, startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
 import { fruitBellBot } from './bots';
 import { describeMove } from './describe';
 import { meta } from './meta';
@@ -77,6 +77,7 @@ export const gameModule: GameModule<FruitBellState, FruitBellMove, FruitBellView
   currentPlayers,
   systemDelayMs,
   systemTimerKey,
+  systemKeepsPace: countingIn,
   legalMoves,
   isLegal,
   applyMove,

@@ -1,4 +1,4 @@
-import { startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
+import { countingIn, startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
 import { ligrettoBot } from './bots';
 import { meta } from './meta';
 import { GOALS, applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, systemDelayMs, systemTimerKey, type LigrettoMove, type LigrettoState, type LigrettoView } from './rules';
@@ -37,6 +37,7 @@ export const gameModule: GameModule<LigrettoState, LigrettoMove, LigrettoView> =
   setup,
   systemDelayMs,
   systemTimerKey,
+  systemKeepsPace: countingIn,
   currentPlayers,
   legalMoves,
   isLegal,
