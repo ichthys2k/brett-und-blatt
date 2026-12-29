@@ -1,8 +1,8 @@
 /* „Überall bauen“: Steht eine Fabrik auf dem Platz eines Auftrags, zieht er als Ganzes um. */
 import { describe, expect, it } from 'vitest';
-import { auftragsBau } from '../packages/worlds/mutschelbach/src/auftraege';
+import { auftragsBau, auftragsFlaeche } from '../packages/worlds/mutschelbach/src/auftraege';
 import { AUFTRAEGE, auftragMitId } from '../packages/worlds/mutschelbach/src/auftragsDaten';
-import { FremdBauten } from '../packages/worlds/mutschelbach/src/fremdbauten';
+import { FremdBauten, offeneAuftraege, offenerAuftragIn } from '../packages/worlds/mutschelbach/src/fremdbauten';
 import { holeSpielWelt } from '../packages/worlds/mutschelbach/src/welt';
 
 describe('Aufträge weichen der Fabrik', () => {
@@ -26,6 +26,13 @@ describe('Aufträge weichen der Fabrik', () => {
   it('ist weit und breit alles verbaut, fehlt der Ort in der Welt', () => {
     const daten = auftragMitId('mehlsaecke')!;
     expect(auftragsBau({ ...welt, fremd: [halle(daten.geber.platz, 300)] }, daten)).toBeNull();
+  });
+
+  it('nennt den offenen Auftrag, auf dessen Platz gebaut werden soll', () => {
+    const daten = auftragMitId('mehlsaecke')!;
+    offeneAuftraege.set([{ id: daten.id, titel: daten.titel, ...auftragsFlaeche(daten) }]);
+    expect(offenerAuftragIn(halle(daten.geber.platz))?.id).toBe('mehlsaecke');
+    expect(offenerAuftragIn(halle([900, 900]))).toBeUndefined();
   });
 
   it('meldet nur Änderungen', () => {

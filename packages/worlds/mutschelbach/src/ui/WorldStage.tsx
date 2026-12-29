@@ -195,11 +195,11 @@ import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktSt
 import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt } from '../glocke';
 import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn } from '../froschort';
 import { auftragAktiv } from './Auftraege';
-import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type Lage } from '../auftraege';
+import { GEBER, LEERE_LAGE, auftragsBau, auftragsFlaeche, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type Lage } from '../auftraege';
 import { AUFTRAEGE, FEST_AUFTRAEGE, PFERD_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
 import { belegteFlaechen } from '../grasnarbe';
 import { groundField, terrainSource, withTerrain } from '../abbau';
-import { fremdBauten } from '../fremdbauten';
+import { fremdBauten, offeneAuftraege } from '../fremdbauten';
 import { forestSource, openForest } from '../forst';
 import { abonniereWelt, freierPlatz, holeSpielWelt, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
@@ -1017,6 +1017,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       }),
     [anbindungen, auftragsBauten, lagen],
   );
+  // Wo noch etwas zu tun ist, warnt der Bauzeiger. Die Meldung bleibt auch ohne diese Bühne stehen.
+  useEffect(() => {
+    offeneAuftraege.set(auftraege.filter(({ anbindung }) => anbindung.zeichen || anbindung.tat).map(({ bau }) => ({ id: bau.daten.id, titel: bau.daten.titel, ...auftragsFlaeche(bau.daten) })));
+  }, [auftraege]);
   // Kein Platz in der Stadt: Die App erfährt es, und das Quest-Buch bietet einen Weg ohne die Welt.
   useEffect(() => {
     for (const anbindung of anbindungen ?? []) if (anbindung.tat && auftragsBauten.get(anbindung.id) === null) anbindung.onOhneOrt();
