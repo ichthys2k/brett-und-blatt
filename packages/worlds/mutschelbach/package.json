@@ -13,7 +13,11 @@
     "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
     "./abbauberge": "./src/abbauberge.ts",
-    "./bausperren": "./src/bausperren.ts"
+    "./bausperren": "./src/bausperren.ts",
+    "./stadt-boden": {
+      "types": "./src/stadtBoden.typen.d.ts",
+      "default": "./src/stadtBoden.ts"
+    }
   },
   "dependencies": {
     "@brett-und-blatt/abbauberg": "workspace:*",

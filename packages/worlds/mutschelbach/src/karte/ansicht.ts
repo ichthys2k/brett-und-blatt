@@ -33,7 +33,7 @@ export function ortsName(x: number, z: number): string {
   return stadtteilAt(x, z)?.name ?? (amTurmplatz(x, z) ? 'Turmplatz' : imStausee(x, z, 0) ? 'Stausee Glems' : imFeld(x, z) ? 'Feldflur' : undefined) ?? landschaftAn(x, z)?.name ?? 'Mutschelland';
 }
 
-export const entfernung = (m: number): string => (m < 1000 ? `${Math.round(m / 5) * 5} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+export { entfernung } from './entfernung';
 
 export interface Marke {
   x: number;

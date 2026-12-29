@@ -287,6 +287,7 @@ import { officialLearnFor } from './lernpakete';
 import { GROUP_ID, GROUP_REQUEST_MAX_CHARS, groupActionAlwaysAllowed } from '@brett-und-blatt/werkort/group';
 import { BuildSite } from './baustelle';
 import { WorkGroup } from './gruppe';
+import { CITY_ACTIONS, CITY_LEAVE, CityWork } from './stadtwelt';
 import { changeCircleGroups, circleAct, type CircleChange } from './kreisgruppen';
 import { MineSite } from './abbauberg';
 import { MINE_KEY } from '@brett-und-blatt/abbauberg';
@@ -296,7 +297,7 @@ import { isOperator } from './operator';
 import { cleanupClass, cleanupMailboxes, cleanupOrder, cleanupPublicRank, cleanupRings, isClassCleanup, runCleanup, type Cleanup, type CleanupResult } from './aufraeumen';
 import { BUILD_SITE_ID, REWIND_KINDS, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
 
-export { BuildSite, MineSite, SharedWorld, WorkGroup };
+export { BuildSite, CityWork, MineSite, SharedWorld, WorkGroup };
 import { allowLocalPush, makePushSender, pushConfigured } from './push';
 import {
   answerOffer,
@@ -375,6 +376,8 @@ import {
  * - `GET /gruppen/<Kennung>/runde` (WebSocket) baut gemeinsam am Werkort der Gruppe (`packages/werkort/src/live`).
  * - `GET /abbauberge/<Kennung>` (WebSocket) gräbt an einem gemeinsamen Abbauberg, `POST` mit `{ action: 'forget', key }` löscht das
  *   eigene Konto dort (#2577, Schalter `abbauberge`; `packages/abbauberg`).
+ * - `GET /stadtwelt/offen/runde` und `/stadtwelt/klasse/<Code>/runde` (WebSocket) bauen am gemeinsamen Stand einer Stadt, `POST` ohne
+ *   `/runde` lädt ihn oder führt eine Aufgabe der Leitung aus (#2577, Schalter `stadtwelt`; `stadtwelt.ts`).
  *
  * Jeder Raum ist ein eigenes Durable Object (ein kleiner Server mit Speicher),
  * angelegt in der EU.
@@ -439,6 +442,8 @@ interface Env {
   WORK_GROUPS: DurableObjectNamespace<WorkGroup>;
   /** Gemeinsame Abbauberge (#2577), Schalter `abbauberge`. */
   SHARED_MINES: DurableObjectNamespace<MineSite>;
+  /** Gemeinsamer Stand je Stadt (#2577), Schalter `stadtwelt`. */
+  CITY_WORKS: DurableObjectNamespace<CityWork>;
   /** Freigegebene Welt-Plätze (#1850), Schalter `welten-teilen`. */
   SHARED_WORLDS: DurableObjectNamespace<SharedWorld>;
   /** Betreiber-Schlüssel (`wrangler secret put OPERATOR_KEY`): löscht per `DELETE /betreiber/…` Turniere und Klassen. Fehlt er, gibt es die Endpunkte nicht. */
@@ -585,6 +590,12 @@ function mineStub(env: Env, id: string): DurableObjectStub<MineSite> {
 function sharedWorldStub(env: Env, id: string): DurableObjectStub<SharedWorld> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.SHARED_WORLDS : env.SHARED_WORLDS.jurisdiction('eu');
   return namespace.get(namespace.idFromName(id));
+}
+
+/** `city`: `offen` oder `klasse:<Code>`. */
+function cityStub(env: Env, city: string): DurableObjectStub<CityWork> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.CITY_WORKS : env.CITY_WORKS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName(city));
 }
 
 function workGroupStub(env: Env, id: string): DurableObjectStub<WorkGroup> {
@@ -969,6 +980,8 @@ function rewindStub(env: Env, kind: RewindKind, target: string): Rewindable {
       return workGroupStub(env, target);
     case 'abbauberg':
       return mineStub(env, target);
+    case 'stadt':
+      return cityStub(env, target);
   }
 }
 
@@ -1618,6 +1631,7 @@ export default {
         const code = parseClassCode(target);
         if (!code) return json({ error: 'code' }, 400, cors);
         done = await classStub(env, code).operatorDissolve();
+        await cityStub(env, `klasse:${code}`).sync().catch(() => undefined);
       }
       // Ohne den Schlüssel: Spur im Protokoll, was wann gelöscht wurde.
       // Klassen- und Schulcodes sind zugleich der Zugang: nur gekürzt ins Protokoll (Audit SRV-A-13).
@@ -2061,6 +2075,53 @@ export default {
       return json(JSON.parse(done.body) as Record<string, unknown>, done.status, noStore);
     }
 
+    // Gemeinsamer Stand je Stadt (#2577, Schalter `stadtwelt`): `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, mit `/runde` als WebSocket.
+    // Schlüssel und Klassenausweis stehen nie in der Adresse, sondern in der ersten Nachricht bzw. im Körper.
+    const cityWork = /^\/stadtwelt\/(offen|klasse\/([^/]+))(\/runde)?$/.exec(url.pathname);
+    if (cityWork) {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      const code = cityWork[2] === undefined ? null : parseClassCode(decodePath(cityWork[2]));
+      if (cityWork[2] !== undefined && !code) return json({ error: 'missing' }, 404, noStore);
+      const city = code ? `klasse:${code}` : 'offen';
+      if (cityWork[3]) {
+        if (!featureOn(env, 'stadtwelt')) return featureOff('stadtwelt', noStore);
+        const inner = new Request(request);
+        inner.headers.set('X-Stadt', city);
+        return cityStub(env, city).fetch(inner);
+      }
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, noStore);
+      const body = await readJson(request, 4000);
+      if (!body || typeof body.key !== 'string' || typeof body.action !== 'string' || !CITY_ACTIONS.has(body.action)) return json({ error: 'body' }, 400, noStore);
+      // Das eigene Verschwinden geht immer.
+      if (body.action !== 'forget' && !featureOn(env, 'stadtwelt')) return featureOff('stadtwelt', noStore);
+      const limiter = attemptStub(env, request);
+      const blockedFor = await limiter.wait();
+      if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) });
+      const done = await cityStub(env, city).act(city, JSON.stringify(body));
+      if (done.status === 403 && done.body.includes('"denied"')) await limiter.miss();
+      return new Response(done.body, { status: done.status, headers: { 'Content-Type': 'application/json', ...noStore } });
+    }
+    // Dieselben Aufgaben der Leitung in der öffentlichen Stadt, nur mit Betreiber-Schlüssel.
+    if (url.pathname === '/betreiber/stadtwelt') {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+      if (!env.OPERATOR_KEY || !featureOn(env, 'stadtwelt')) return json({ error: 'aus' }, 404, noStore);
+      const limiter = attemptStub(env, request);
+      const blockedFor = await limiter.wait();
+      if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) });
+      if (!(await isOperator(request, env.OPERATOR_KEY))) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      const body = await readJson(request, 2048);
+      if (!body) return json({ error: 'body' }, 400, noStore);
+      const done = await cityStub(env, 'offen').act('offen', JSON.stringify(body), true);
+      if (body.action === 'revert' || body.action === 'ban') console.log(JSON.stringify({ betreiber: 'stadtwelt', aktion: body.action, am: new Date().toISOString() }));
+      return new Response(done.body, { status: done.status, headers: { ...noStore, 'Content-Type': 'application/json' } });
+    }
+
     // Gruppen des Aufbauspiels (#2577). Ohne Schalter `aufbau-gruppen` wird nichts gespeichert und nichts gezeigt (403); Verlassen und
     // Löschen gehen immer.
     const groupRound = /^\/gruppen\/([^/]+)\/runde$/.exec(url.pathname);
@@ -2199,6 +2260,8 @@ export default {
         await orgStub(env, parsed.school).dropClass(code).catch(() => undefined);
         delete parsed.school;
       }
+      // Wer die Klasse verlässt, verschwindet auch aus dem gemeinsamen Stand ihrer Stadt, mit der Klasse der ganze Stand.
+      if (result.status === 200 && CITY_LEAVE.has(String(body.action))) await cityStub(env, `klasse:${code}`).sync().catch(() => undefined);
       return json(parsed, result.status, noStore);
     }
 
@@ -4584,6 +4647,19 @@ export class ClassRoom extends DurableObject<Env> {
   /** Gruppen des Aufbauspiels in dieser Klasse (`kreisgruppen.ts`); `null`: gehört nicht dazu. */
   async circleGroups(token: string, change: CircleChange = {}): Promise<string[] | null> {
     return (await this.isMember(token)) ? this.inTurn(() => changeCircleGroups(this.ctx.storage, change)) : null;
+  }
+
+  /** Gemeinsamer Stand der Klassenstadt (`stadtwelt.ts`): Wer ist das, und gehört die Person zur Leitung? `null`: kein Mitglied. */
+  async cityMember(token: string): Promise<{ id: string; lead: boolean } | null> {
+    const state = await this.ctx.storage.get<ClassState>('class');
+    const member = state && !isClassExpired(state, Date.now()) ? ownEntry(state.members, token) : undefined;
+    return member ? { id: member.id, lead: member.lead === true } : null;
+  }
+
+  /** Alle Mitglieder mit Kennung und Namen, nur für den Stand der Klassenstadt; `null`: Die Klasse gibt es nicht mehr. */
+  async cityMembers(): Promise<{ id: string; name: string }[] | null> {
+    const state = await this.ctx.storage.get<ClassState>('class');
+    return state && !isClassExpired(state, Date.now()) ? Object.values(state.members).map(({ id, name }) => ({ id, name })) : null;
   }
 
   /** Klassenstadt: gemerkter Raumcode der Stadt (oder `null`, noch keiner); `'denied'`, wenn `token` kein Mitglied ist. */

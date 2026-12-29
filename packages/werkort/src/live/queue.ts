@@ -38,7 +38,8 @@ export class LiveQueue<C> {
   private savedAt: number;
   private saving: { seq: number; by: string; until: number } | null = null;
 
-  constructor(readonly state: QueueState, private readonly log: Entry<C>[], now: number) {
+  /** `saver`: Der Server rechnet selbst und sichert immer (`city.ts`), sonst reihum ein Gerät. */
+  constructor(readonly state: QueueState, private readonly log: Entry<C>[], now: number, private readonly saver?: string) {
     this.savedAt = now;
     if (state.paused) return;
     const { announced, from } = state;
@@ -82,6 +83,8 @@ export class LiveQueue<C> {
   leave(dev: string, now: number): void {
     this.online.delete(dev);
     if (this.online.size > 0 || this.state.paused) return;
+    // Wer selbst sichert, tut es, bevor alle weg sind: Dann liegt keine offene Reihe herum.
+    if (this.saver !== undefined && this.log.at(-1)?.act.k !== 'save' && this.log.length > 0) this.requestSave(now);
     this.state.from = { tick: Math.max(this.tickAt(now), this.log.at(-1)?.tick ?? 0), at: now };
     this.state.announced = this.state.from.tick;
     this.state.paused = true;
@@ -96,6 +99,17 @@ export class LiveQueue<C> {
     counts[dev] = n;
     this.push({ k: 'do', who, dev, n, c }, now);
     return true;
+  }
+
+  /** Ein Handgriff des Servers selbst, etwa eine Rücknahme. */
+  order(who: string, c: C, now: number): void {
+    this.push({ k: 'do', who, dev: this.saver ?? '', n: 0, c }, now);
+  }
+
+  /** Lässt den Server gleich sichern. */
+  requestSave(now: number): void {
+    const by = this.saver ?? '';
+    this.saving = { seq: this.push({ k: 'save', by }, now).seq, by, until: now + SAVE_WAIT_MS };
   }
 
   /** Wer die Gruppe verlässt, verschwindet aus dem Stand aller. */
@@ -122,6 +136,7 @@ export class LiveQueue<C> {
     const age = now - this.savedAt;
     const work = log.some(({ act }) => act.k !== 'save');
     if (!saving && age < (work ? SAVE_BUSY_MS : SAVE_IDLE_MS) && log.length < SAVE_ENTRIES) return;
+    if (this.saver !== undefined) return this.requestSave(now);
     // Beim zweiten Versuch das nächste Gerät.
     const by = devices[(devices.indexOf(saving?.by ?? '') + 1) % devices.length]!;
     this.saving = { seq: this.push({ k: 'save', by }, now).seq, by, until: now + SAVE_WAIT_MS };
