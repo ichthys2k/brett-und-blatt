@@ -10,8 +10,8 @@ import { NEUE_LANDSCHAFT } from './geo/landschaft';
  */
 export const SHARED_MINES: readonly MineSpec[] = [
   {
-    // Kante der Terrasse über dem Tal.
-    id: 'schieferberg', name: 'Schieferberg', rock: 5, sole: 200,
+    // Kante der Terrasse über dem Tal: Der Schiefer liegt gleich unter dem Gras, oben bröckelig, tiefer fest.
+    id: 'schieferberg', name: 'Schieferberg', rock: 5, sole: 200, weathered: 200,
     outline: [[-930, -96], [-860, -116], [-780, -108], [-700, -118], [-656, -70], [-648, 0], [-656, 70], [-690, 108], [-740, 118], [-810, 104], [-880, 116], [-944, 80], [-952, 10]],
   },
   {

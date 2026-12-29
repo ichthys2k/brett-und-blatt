@@ -4,7 +4,7 @@
  */
 import { DigSite, TILE_CELLS, columnTop, editable, newStamp, regionIndex, type Column, type FrozenGround, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
 import { addTally, loadPit, pitEntries, type Pit, type SavedWorksite, type Tally } from '@brett-und-blatt/werkort';
-import { MINE_VERSION, freezeMine, mineDepths, mineRegion, mineStrata, type MineSpec } from './hill';
+import { MINE_SHAPE_VERSION, MINE_VERSION, freezeMine, mineDepths, mineRegion, mineStrata, type MineSpec } from './hill';
 
 /** Grabkraft je Stich des besten Werkzeugs (Eisen). Mehr nimmt der Server nicht an; wer weniger hat, schickt weniger. */
 export const MINE_MAX_POWER = 40;
@@ -93,7 +93,7 @@ export class SharedMine {
   }
 
   /**
-   * Liest einen abgelegten Berg. `outdated`: Landschaft, Lage oder Form haben sich geändert, er muss neu angelegt werden (niemandem
+   * Liest einen abgelegten Berg. `outdated`: Landschaft, Lage oder Form (nicht nur das Gestein) haben sich geändert, er muss neu angelegt werden (niemandem
    * gehört etwas daran). `newer`: von einem neueren Server geschrieben, liegen lassen.
    */
   static load(spec: MineSpec, world: Pick<WorldVersions, 'ground'>, saved: SavedWorksite): SharedMine | 'newer' | 'outdated' | 'broken' {
@@ -103,10 +103,11 @@ export class SharedMine {
       if (typeof pit === 'string') return pit;
       const { region, stamp } = pit;
       const wanted = mineRegion(spec);
-      if (stamp.ground !== world.ground || stamp.strata !== MINE_VERSION || (Object.keys(wanted) as (keyof Region)[]).some((k) => region[k] !== wanted[k])) return 'outdated';
+      if (stamp.ground !== world.ground || stamp.strata < MINE_SHAPE_VERSION || (Object.keys(wanted) as (keyof Region)[]).some((k) => region[k] !== wanted[k])) return 'outdated';
       const { growing, grown } = JSON.parse(text!) as Head;
       if ((growing !== null && !Number.isSafeInteger(growing)) || !wholeNumber(grown, 0, GROW_STEPS)) return 'broken';
-      return new SharedMine(spec, pit, { growing, grown });
+      // Neues Gestein bei gleicher Form: Löcher und Loses bleiben, nur der Stempel zieht nach.
+      return new SharedMine(spec, { ...pit, stamp: { ...stamp, strata: MINE_VERSION } }, { growing, grown });
     } catch {
       return 'broken';
     }

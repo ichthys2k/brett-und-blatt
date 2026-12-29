@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ZEICHEN, brockenUm, schimmerAn, toene } from '../src/durchschimmern';
+import { NEUE_LANDSCHAFT } from '../src/geo/landschaft';
 import { VORKOMMEN, vorkommenRadius } from '../src/vorkommen';
 
 const WIESE = [110, 170, 80] as const;
@@ -18,6 +19,20 @@ describe('Rohstoffe schimmern durch den Boden', () => {
     expect(brocken.length).toBeGreaterThan(10);
     expect(brocken).toEqual(brockenUm(v.x, v.z, 40));
     for (const b of brocken) expect(Math.hypot(b.x - v.x, b.z - v.z)).toBeLessThan(vorkommenRadius(v) * 1.17);
+  });
+
+  it.runIf(NEUE_LANDSCHAFT)('am Schieferberg schaut der Schiefer in Flecken heraus, an den anderen Bergen nicht', () => {
+    let [an, alle] = [0, 0];
+    for (let x = -930; x < -650; x += 5) for (let z = -80; z < 80; z += 5) {
+      const s = schimmerAn(x, z);
+      alle += 1;
+      if (s) expect(s.stoff).toBe(5);
+      if (s && s.staerke > 0.45) an += 1;
+    }
+    expect(an / alle).toBeGreaterThan(0.25);
+    expect(an / alle).toBeLessThan(0.75);
+    expect(brockenUm(-800, 0, 40).length).toBeGreaterThan(10);
+    expect(schimmerAn(500, 480)).toBeNull();
   });
 
   it('fern von jedem Lager bleibt alles, wie es war', () => {

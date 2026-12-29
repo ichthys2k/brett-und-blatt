@@ -206,7 +206,7 @@ export class Works {
   }
   private joined: Hill['field'] | undefined;
 
-  private centre({ area, id }: StoreRef): { x: number; z: number } {
+  centre({ area, id }: StoreRef): { x: number; z: number } {
     const hill = this.hills[area]!;
     const b = hill.site.buildings.get(id)!;
     const { corner, side } = hill.area;
@@ -219,8 +219,8 @@ export class Works {
     return vehicle === 'porter' ? { there: Math.ceil((t.there * 5) / 4), back: Math.ceil((t.back * 5) / 4) } : t;
   }
 
-  /** Die Angaben für den Kern, oder was noch fehlt. */
-  spec(draft: Draft): RouteSpec | string {
+  /** Die Angaben für den Kern, oder was noch fehlt. `travel`: schon bekannte Fahrzeit (`shared/`). */
+  spec(draft: Draft, travel?: { there: number; back: number }): RouteSpec | string {
     const { from, to } = draft;
     if (!this.store(from)) return 'Wähle ein Lager als Start.';
     if (!this.store(to)) return 'Wähle ein Lager als Ziel.';
@@ -228,13 +228,13 @@ export class Works {
     if (!WARES[draft.ware]) return 'Wähle eine Ware.';
     return lineSpec({
       to: this.hills[to.area]!.site.id, ware: draft.ware, vehicle: draft.vehicle, count: draft.count,
-      travel: this.travel(from, to, draft.vehicle), partial: draft.partial, from: from.id, stop: to.id,
+      travel: travel ?? this.travel(from, to, draft.vehicle), partial: draft.partial, from: from.id, stop: to.id,
     })!;
   }
 
   /** Legt eine Linie an oder stellt `old` um. Zurück kommt `null` oder der Grund. */
-  saveLine(draft: Draft, old?: { area: number; id: number }): string | null {
-    const spec = this.spec(draft);
+  saveLine(draft: Draft, old?: { area: number; id: number }, travel?: { there: number; back: number }): string | null {
+    const spec = this.spec(draft, travel);
     if (typeof spec === 'string') return spec;
     const site = this.hills[draft.from.area]!.site.id;
     // Von einem anderen Platz aus gehört die Linie einem anderen Ort: alte entfernen, neue anlegen.
@@ -280,6 +280,9 @@ export const reachOf = (type: number): number | undefined => BUILDINGS[type]?.re
 /** Was ein Haus zum Holen oder Bringen nimmt, für die Auswahl beim Sortieren. */
 export const COMMON_WARES: readonly number[] = [...new Set((['quarry', 'stonemason', 'crusher', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven'] as const)
   .flatMap((key) => RECIPES[defaultRecipe(BUILDING[key])]!.outputs.map(([ware]) => ware)))];
+
+/** Was es im Gelände zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
+export const HOUSES: readonly number[] = (['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip'] as const).map((key) => BUILDING[key]);
 
 // ---------------------------------------------------------------- Fertige Fabriken
 
