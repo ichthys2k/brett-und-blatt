@@ -49,6 +49,8 @@ describe('Graben in der offenen Welt', () => {
     expect(parseRoute('#/welt/mutschelbach?aufbau=1')).toMatchObject({ name: 'world', worldId: 'mutschelbach', aufbau: true });
     expect(parseRoute('#/welt/mutschelbach?graben=1')).toMatchObject({ name: 'world', worldId: 'mutschelbach', graben: true });
     expect(parseRoute('#/welt/mutschelbach')).not.toHaveProperty('graben');
+    expect(parseRoute('#/welt/mutschelbach?graben=probe')).toMatchObject({ grabenProbe: true });
+    expect(parseRoute('#/welt/mutschelbach?graben=probe')).not.toHaveProperty('graben');
     expect(parseRoute('#/welt/mutschelbach/ABCD?graben=1')).not.toHaveProperty('graben');
   });
 });

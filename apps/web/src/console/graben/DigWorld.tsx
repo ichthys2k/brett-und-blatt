@@ -1,11 +1,11 @@
 /*
- * Graben in der offenen Welt, allein und nur über `#/welt/mutschelbach?graben=1` (#2577, D1). Ohne diesen Link ist in der Stadt
+ * Graben in der offenen Welt, allein und nur über `#/welt/mutschelbach?graben=1` (#2577, D1; der frühere Teststand unter `?graben=probe`). Ohne diesen Link ist in der Stadt
  * nirgends etwas zu graben, und nichts davon geht ins Netz.
  *
  * `?abbauberg=<Kennung>` beginnt an einem gemeinsamen Berg (Schalter `abbauberge`): eigener Stand, und an allen vier Bergen graben
  * alle, die gerade da sind. Der Hang ist derselbe, für Werkbank und Holz.
  */
-import { askConfirm } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
 import type { LiveField } from '@brett-und-blatt/gelaende';
 import { GUIDE_SPEAKER, type Deed, type DigWork } from '@brett-und-blatt/graben';
@@ -46,13 +46,20 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
 /** `mine`: Kennung des Bergs, an dem es losgeht. `home`: am festen Stand dieses Passes statt an einer Probe. */
 export function DigWorld({ mine, home = false, guest }: { mine?: string | undefined; home?: boolean; guest?: DigGuest | undefined }) {
   const mines = mine !== undefined && MINE_STARTS[mine] !== undefined;
-  const [at, setAt] = useState<Place | null>(home ? 'home' : mines ? 'mines' : null);
+  const [at, setAt] = useState<Place | null>(mines && !home ? 'mines' : null);
   /** Gibt es einen Stand der ersten Probe? */
   const [earlier, setEarlier] = useState(false);
   useEffect(() => {
-    if (mines || home) return undefined;
+    if (mines && !home) return undefined;
     let gone = false;
     void (async () => {
+      if (home) {
+        const [begun, ...trials] = await Promise.all([homeId(), PROBE_IDS.deposits, PROBE_IDS.slope].map((id) => hasWorksite(id, DIG_VERSIONS).catch(() => false)));
+        if (gone) return;
+        if (!begun && trials.some(Boolean)) await askAlert({ title: 'Neuer Spielstand', text: 'Deine Welt hat jetzt einen festen Spielstand. Du fängst dafür noch einmal neu an.' });
+        if (!gone) setAt('home');
+        return;
+      }
       const [slope, deposits] = await Promise.all([hasWorksite(PROBE_IDS.slope, DIG_VERSIONS), hasWorksite(PROBE_IDS.deposits, DIG_VERSIONS)]);
       if (gone) return;
       setEarlier(slope);
