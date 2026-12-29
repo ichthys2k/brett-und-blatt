@@ -17,6 +17,7 @@ import type { Bauer } from '../echazwerk/bauer';
 import { ZEIGER } from '../echazwerk/bedienung';
 import { SecondMeter, type Second } from '../abbauProbe/measure';
 import { BED_Y } from './belts';
+import { useLightGraphics } from './light';
 import { HANG, TAL, type Area } from './hill';
 import type { Runner } from './runner';
 import { AreaScene, GroundScene } from './scene';
@@ -59,7 +60,9 @@ export function HillStage(props: StageProps) {
   const { runner, welt, bauers, onMeasure } = props;
   const [crane, hopper] = useLoader(GLTFLoader, [TRETRADKRAN_URL, HOLZTRICHTER_URL]);
   const { sparsam } = useGrafik();
-  const plain = useSchlichterBoden();
+  const light = useLightGraphics();
+  // Die leichte Darstellung hat immer den schlichten Boden.
+  const plain = useSchlichterBoden() || light;
   const [gras, kalk, lehm, schotter] = useLoader(TextureLoader, [BODEN_GRAS_URL, BODEN_KALK_URL, BODEN_LEHM_URL, BODEN_SCHOTTER_URL]);
   const textures = useMemo(() => {
     for (const texture of [gras!, kalk!, lehm!, schotter!]) {
@@ -78,7 +81,7 @@ export function HillStage(props: StageProps) {
   useEffect(() => {
     const look = plain ? undefined : textures;
     const made = {
-      ground: new GroundScene(runner.works, welt, look),
+      ground: new GroundScene(runner.works, welt, look, light),
       areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look)),
     };
     setScene(made);
@@ -87,7 +90,7 @@ export function HillStage(props: StageProps) {
       made.ground.dispose();
       for (const area of made.areas) area.dispose();
     };
-  }, [runner, welt, crane, hopper, plain, textures]);
+  }, [runner, welt, crane, hopper, plain, light, textures]);
 
   const building = props.levelling || !SCHIEBT.has(bauers[props.active]!.werkzeug.art);
   useEffect(() => scene?.ground.showGrid(building), [scene, building]);

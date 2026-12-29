@@ -20,6 +20,25 @@ export const GEBER = 'geber';
 /** So weit (Meter) wird höchstens nach einem freien Platz gesucht. */
 const SUCHRADIUS = 9;
 
+/** So lang liegt ein 1-m-Stamm in der Welt: gestreckt, damit man auch 1/8 m Unterschied sieht. */
+export const STAMM_JE_METER = 2.4;
+
+/** Länge eines Stamms in der Welt; `achtel` ist sein Wert in Achtelmetern. */
+export const stammLaenge = (achtel: number): number => (achtel / 8) * STAMM_JE_METER;
+
+/**
+ * Abgelegte Stämme Ende an Ende: je Stamm Mitte und Länge in x, gemessen von der Mitte des Dammstücks. Die Reihe beginnt am
+ * linken Pfosten (`-stammLaenge(ziel) / 2`); passt die Summe, endet sie am rechten, zu lange ragt darüber hinaus.
+ */
+export function stammReihe(werte: readonly number[], ziel: number): { x: number; laenge: number }[] {
+  let ende = -stammLaenge(ziel) / 2;
+  return werte.map((wert) => {
+    const laenge = stammLaenge(wert);
+    ende += laenge;
+    return { x: ende - laenge / 2, laenge };
+  });
+}
+
 export interface AuftragsBau {
   daten: AuftragsDaten;
   /** Wo man steht (auch die Figur des Gebers). */
