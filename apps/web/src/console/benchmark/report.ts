@@ -20,10 +20,27 @@ export const STATIONS: readonly Station[] = [
   { id: 'bibliothek', title: 'Spieleliste', hash: '#/einzelspieler?bench=1', threeD: false, scroll: true },
   { id: 'stadt', title: 'Mutschelbach', hash: '#/welt/mutschelbach?allein=1&bench=1', threeD: true },
   { id: 'weit', title: 'Mutschelbach von oben', hash: '#/welt/mutschelbach?allein=1&bench=weit', threeD: true },
+  { id: 'flug', title: 'Greifenflug', hash: '#/welt/mutschelbach?allein=1&bench=flug', threeD: true },
   { id: 'fabrik', title: 'Große Fabrik', hash: '#/fabrik-gelaende?fabrik=gross&bench=1', threeD: true },
   { id: 'tisch', title: '3D-Spieltisch', hash: '#/kulissen?bench=1', threeD: true },
   { id: 'stadt-warm', title: 'Mutschelbach, noch einmal', hash: '#/welt/mutschelbach?allein=1&bench=1', threeD: true },
 ];
+
+const variants = (id: 'tisch' | 'stadt'): Station[] => {
+  const base = STATIONS.find((s) => s.id === id)!;
+  return (
+    [
+      ['klein', 'wenig Bildpunkte'],
+      ['flach', 'ohne Licht und Stoffe'],
+      ['leer', 'ohne Szene'],
+    ] as const
+  ).map(([ohne, label]) => ({ ...base, id: `${id}-${ohne}`, title: `${base.title}, ${label}`, hash: `${base.hash}&ohne=${ohne}` }));
+};
+
+/** Vergleichsmessung für langsame Geräte: Spieltisch und Stadt je einmal ganz und dreimal mit weniger Arbeit. */
+export const DIAGNOSIS: readonly Station[] = [STATIONS.find((s) => s.id === 'tisch')!, ...variants('tisch'), STATIONS.find((s) => s.id === 'stadt')!, ...variants('stadt')];
+
+const titleOf = (id: BenchStation) => [...STATIONS, ...DIAGNOSIS].find((s) => s.id === id)!.title;
 
 export const SETTLE_MS = 6000;
 export const MEASURE_MS = 20_000;
@@ -46,6 +63,8 @@ export function frameNumbers(times: readonly number[]): Pick<BenchStationResult,
 const RUN_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const runCode = (random: () => number = Math.random): string => Array.from({ length: 4 }, () => RUN_LETTERS[Math.floor(random() * RUN_LETTERS.length)]).join('');
 
+export { titleOf };
+
 const num = (value: number, digits = 0) => value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
 export function stationLine(r: BenchStationResult): string {
@@ -60,7 +79,7 @@ export function reportText(report: BenchReport): string {
     `${report.kind}, ${report.browser}${report.model ? `, ${report.model}` : ''}`,
     `${report.gpu || 'Grafik unbekannt'}, ${report.cores} Kerne${report.memory ? `, ${report.memory} GB` : ''}, ${report.view[0]} × ${report.view[1]} @ ${report.dpr}`,
     `Rechnen: groß ${num(report.computeLarge, 2)} ms, wild ${num(report.computeWild, 2)} ms je Spielsekunde`,
-    ...report.stations.map((s) => `${STATIONS.find((x) => x.id === s.id)!.title}: ${stationLine(s)}`),
+    ...report.stations.map((s) => `${titleOf(s.id)}: ${stationLine(s)}`),
     ...(report.hidden ? ['Die App war zwischendurch im Hintergrund.'] : []),
   ].join('\n');
 }

@@ -20,6 +20,7 @@ import { BED_Y } from './belts';
 import { useLightGraphics } from './light';
 import { HANG, TAL, type Area } from './hill';
 import type { Runner } from './runner';
+import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { AreaScene, GroundScene } from './scene';
 import { reachOf, type StoreRef } from './works';
 
@@ -76,18 +77,20 @@ export function HillStage(props: StageProps) {
   const phone = useMemo(() => matchMedia('(pointer: coarse)').matches, []);
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
-  const [scene, setScene] = useState<{ ground: GroundScene; areas: AreaScene[] } | null>(null);
+  const [scene, setScene] = useState<{ ground: GroundScene; areas: AreaScene[]; carriers: CarrierScene } | null>(null);
   const size = useThree((s) => s.size);
   useEffect(() => {
     const look = plain ? undefined : textures;
     const made = {
       ground: new GroundScene(runner.works, welt, look, light),
       areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look)),
+      carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
     };
     setScene(made);
     return () => {
       setScene(null);
       made.ground.dispose();
+      made.carriers.dispose();
       for (const area of made.areas) area.dispose();
     };
   }, [runner, welt, crane, hopper, plain, light, textures]);
@@ -112,6 +115,7 @@ export function HillStage(props: StageProps) {
     const start = performance.now();
     scene.ground.update();
     camera.updateMatrixWorld();
+    scene.carriers.update(tick, still);
     scene.areas.forEach((area, i) => {
       area.setBuild(runner.works.hills[i]!.bau);
       area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i]!, runner.pulses[i]!, most / 2, still);
@@ -126,6 +130,7 @@ export function HillStage(props: StageProps) {
       <Pointer {...props} />
       {scene && <primitive object={scene.ground.root} />}
       {scene?.areas.map((area, i) => <primitive key={i} object={area.root} />)}
+      {scene && <primitive object={scene.carriers.root} />}
       <Rocks runner={runner} />
     </>
   );
