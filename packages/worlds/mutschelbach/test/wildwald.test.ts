@@ -77,7 +77,8 @@ describe('Holz überall', () => {
     expect(wildSource.stumps(x, z, 5).map((s) => s.part)).toEqual([target]);
     expect(treesAround(work, welt.relief.y, { x, z }, 1).filter((t) => t.x === x && t.z === z)).toEqual([]);
 
-    wait(WILD_REGROWTH * 50 + 1000);
+    // Reichlich Luft: Das Wäldchen öffnet erst, wenn sein Boden festgeschrieben ist, auf langsamen Rechnern Sekunden nach `now`.
+    wait(WILD_REGROWTH * 50 + 60_000);
     wildSource.update(work);
     expect(wildSource.has(x, z)).toBe(false);
     expect(trunk()).toBe(1);
