@@ -100,10 +100,10 @@ body:has([data-schritt='rail']) [data-knopf='gleise'],
   .rail-unten {
     right: calc(max(10px, env(safe-area-inset-right)) + 150px);
   }
-  /* Rechts neben der Minikarte. */
+  /* Oben neben der Ortsanzeige: Links liegt die Minikarte, in der Mitte Mats. */
   .rail-angebot {
-    left: calc(max(12px, env(safe-area-inset-left)) + 108px);
-    top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+    left: calc(max(12px, env(safe-area-inset-left)) + 244px);
+    top: max(10px, env(safe-area-inset-top));
   }
   .rail-profil {
     height: 36px;
