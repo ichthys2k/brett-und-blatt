@@ -6,12 +6,13 @@
 import { BODEN_SCHOTTER_URL, HOLZTRICHTER_URL, TRETRADKRAN_URL } from '@brett-und-blatt/fabrik/modelle';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
-import { terrainSource } from '@brett-und-blatt/world-mutschelbach';
+import { fremdBauten, terrainSource } from '@brett-und-blatt/world-mutschelbach';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { BufferGeometry, LineBasicMaterial, LineLoop, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BuildSlot } from './buildSlot';
+import { footprints } from './footprints';
 import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { HillCamera, Pointer } from './HillStage';
 import { useLightGraphics } from './light';
@@ -92,6 +93,10 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
       for (const area of made.areas) area.dispose();
     };
   }, [runner, assets, plain, light]);
+  // Aufträge in der Welt weichen dem Gebauten aus; gemeldet wird nur, was sich geändert hat.
+  const builds = runner.works.hills.map((hill) => hill.bau.fassung).join();
+  useEffect(() => fremdBauten.set(footprints(runner.works.hills)), [runner, builds]);
+  useEffect(() => () => fremdBauten.set([]), [runner]);
   // Linien ändern sich beim Bauen.
   useEffect(() => scene?.lines.set(coursesOf(runner.works)), [scene, runner, courses]);
   useEffect(() => () => onNear(false), [onNear]);

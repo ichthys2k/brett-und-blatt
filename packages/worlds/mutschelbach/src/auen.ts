@@ -38,13 +38,14 @@ export interface Auen {
   wesen: Wesen[];
 }
 
-export type AuenWelt = Pick<Welt, 'teile' | 'blocker' | 'relief' | 'wesen' | 'wirkungen' | 'auftraege'>;
+export type AuenWelt = Pick<Welt, 'teile' | 'blocker' | 'relief' | 'wesen' | 'wirkungen' | 'auftraege' | 'fremd'>;
 
 /** Alles, worüber keine Zierde liegen soll: Teile der Welt (auch Gebautes ohne Kollision), Blocker und gesetzte Punkte. */
 export function belegt(welt: AuenWelt, gebiet: { x0: number; z0: number; x1: number; z1: number } = AUE_GEBIET): Kollision {
   const { x0, z0, x1, z1 } = gebiet;
   const innen = (b: Blocker) => b.x1 > x0 - 40 && b.x0 < x1 + 40 && b.z1 > z0 - 40 && b.z0 < z1 + 40;
   const boxen: Blocker[] = welt.blocker.filter(innen);
+  for (const f of welt.fremd ?? []) if (innen({ ...f, from: 'gesetzt' })) boxen.push({ ...f, from: 'gesetzt' });
   for (const t of welt.teile) {
     // Bäume zählen mit ihrem Stamm (Blocker), nicht mit der Krone.
     if (t.from === 'wald' || t.pos[0] < x0 - 40 || t.pos[0] > x1 + 40 || t.pos[2] < z0 - 40 || t.pos[2] > z1 + 40) continue;
