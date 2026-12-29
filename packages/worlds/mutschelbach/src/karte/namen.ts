@@ -47,6 +47,8 @@ export interface KartenEintrag {
   rang: number;
   art: 'land' | 'viertel' | 'ort';
   zeichen?: MapIconId;
+  /** Steht beim Antippen dabei, etwa „noch viel da“. */
+  zusatz?: string;
   farbe?: string;
   /** Steht auf der Karte, auch bevor man dort war. */
   immer?: true;

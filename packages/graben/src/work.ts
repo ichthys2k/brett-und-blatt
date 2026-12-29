@@ -277,6 +277,16 @@ export class DigWork implements LiveField {
     return this.count;
   }
 
+  /** Die eigenen Gruben, wie sie gerade stehen. */
+  pitStates(): Pick<Pit, 'region' | 'ground' | 'columns'>[] {
+    return this.pits.map(({ pit, site }) => ({ region: pit.region, ground: pit.ground, columns: site.state().columns }));
+  }
+
+  /** Lässt sich hier überhaupt graben, oder steht etwas darauf? */
+  mayChange(i: number, j: number): boolean {
+    return this.place.mayChange?.(i, j) !== false;
+  }
+
   /** Punkte, die noch rutschen könnten. */
   get sliding(): number {
     return this.pits.reduce((sum, { site }) => sum + site.waiting, 0);

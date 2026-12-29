@@ -15,7 +15,7 @@ import { useQuestVoice } from '../../lib/questVoice';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { composeGround } from '../fabrikGelaende/ground';
 import { ConsoleWorld, type ConsoleWorldProps } from '../welten/ConsoleWorld';
-import { hasWorksite, type DigSource } from './useDigSave';
+import { hasWorksite, type DigSource } from './digSaver';
 import { useDigging } from './useDigging';
 import { useMines } from './useMines';
 import { useDigQuests } from './useDigQuests';
