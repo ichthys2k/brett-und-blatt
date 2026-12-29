@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ankunftLage, ankunftSchritt, DAUER, DAUER_LUFT, fertig, figurOrt, LANDUNG, neueAnkunft, type Ankunft } from '../src/drache/ankunft';
+import { ABFLUG_AB, ABFLUG_DAUER, abflugLage, ankunftLage, ankunftSchritt, AUFSTIEG_AB, DAUER, DAUER_LUFT, fertig, figurGang, figurOrt, LANDUNG, SITZT_AB, neueAnkunft, type Ankunft } from '../src/drache/ankunft';
 import type { Umgebung } from '../src/drache/flug';
 
 const FLACH: Umgebung = { unter: () => 0, boden: () => 0, frei: () => true, hang: () => 0, grenze: 3000 };
@@ -19,14 +19,30 @@ describe('Ankunft des Drachen', () => {
     expect(unten.luft).toBe(false);
   });
 
-  it('dreht sich danach in Blickrichtung, und die Figur springt in den Sattel', () => {
+  it('legt danach den Schwanz zur Figur, und sie läuft darüber in den Sattel', () => {
     const a = neueAnkunft(0, 0, 0, 1, false);
     ankunftSchritt(a, FLACH, 0);
-    expect(Math.cos(bei(a, DAUER).yaw - 1)).toBeCloseTo(1);
+    expect(Math.cos(bei(a, AUFSTIEG_AB).yaw - 1)).toBeCloseTo(1);
+    expect(bei(a, AUFSTIEG_AB).schweifAb).toBe(1);
     expect(figurOrt({ ...a, t: 1 })).toEqual([0, 0, 0]);
-    const sattel = figurOrt({ ...a, t: DAUER });
-    expect(sattel[0]).toBeCloseTo(a.ziel[0]);
-    expect(sattel[1]).toBeGreaterThan(1);
+    let vorher = figurOrt({ ...a, t: AUFSTIEG_AB });
+    for (let t = AUFSTIEG_AB; t <= SITZT_AB; t += 1 / 60) {
+      const p = figurOrt({ ...a, t });
+      // Zu Fuß: keine Sprünge zwischen zwei Bildern.
+      expect(Math.hypot(p[0] - vorher[0], p[1] - vorher[1], p[2] - vorher[2])).toBeLessThan(0.15);
+      vorher = p;
+    }
+    const sattel = figurGang({ ...a, t: DAUER });
+    expect(sattel.tut).toBe('sitzt');
+    expect(Math.hypot(sattel.pos[0] - a.ziel[0], sattel.pos[2] - a.ziel[2])).toBeLessThan(0.5);
+    expect(sattel.pos[1]).toBeGreaterThan(1.8);
+  });
+
+  it('fliegt nach dem Absteigen davon', () => {
+    expect(abflugLage([0, 0, 0], 0, FLACH, ABFLUG_AB / 2)).toMatchObject({ x: 0, y: 0, z: 0, luft: false });
+    const weg = abflugLage([0, 0, 0], 0, FLACH, ABFLUG_DAUER);
+    expect(weg.z).toBeGreaterThan(60);
+    expect(weg.y).toBeGreaterThan(15);
   });
 
   it('meldet jeden Augenblick genau einmal und bleibt über dem Gelände', () => {
