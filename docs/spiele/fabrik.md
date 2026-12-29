@@ -506,6 +506,21 @@ Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` lä
 - Nur am Touchscreen, mit Bahn oder Häuser in der Hand: „Karte schieben: mit zwei Fingern“, bis einmal ein zweiter Finger da war. Die Bahn-Hilfe der Kopfzeile endet, sobald eine Bahn liegt.
 - Stufe 6: Die Anleitung verlangt für die zweite Ziegelei eine eigene Lehmgrube (Ziel und Kosten unverändert); nach Falten, schneller Bahn oder Erfolg nicht mehr.
 
+## Starthilfe mit Maulwurf Mats (29.12.2026)
+
+An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz; an den Lagern spricht weiter der Einstieg ins Graben (`packages/graben/src/guide.ts`), nie beide. Regeln in `apps/web/src/console/fabrikGelaende/guide.ts`, Karte in `useFactoryGuide.tsx`. Ein Schritt ist erst erledigt, wenn die Person ihn selbst getan hat; steht das Ziel schon (etwa von anderen gebaut), gibt es zusätzlich „Weiter“. Gemerkt wird je Gerät und Stand (`brett-und-blatt:starthilfe-fabrik:…`). „✕“ schickt Mats weg, sein Bild holt ihn zurück. Ein Schritt „Material holen“ (Baukosten) ist ein weiterer Eintrag in `STEPS` samt Ziel in `goalMet`.
+
+**Zum Einsprechen** (Sprecher Maulwurf Mats, Klang-Repo `quests/mats-<lineKey>.mp3`; Knopf zum Vorlesen erscheint erst, wenn die Aufnahme da ist):
+
+1. Hallo, ich bin Mats! Tippe auf „Bauen“, dann zeige ich dir die Fabrik.
+2. Wähle „Haus“, dann „Steinbruch“. Tippe an den Rand der hellen Fläche.
+3. Der Stein braucht ein Ziel: Stell ein Stück daneben einen „Stapelplatz“ auf.
+4. Wähle „Bahn“. Tippe den Steinbruch an, dann zweimal den Stapelplatz.
+5. Jetzt rollt der Stein! Stell einen „Steinmetz“ direkt neben den Stapelplatz.
+6. Der Steinmetz macht Quader. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.
+7. Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: So reist der Stein ins Tal.
+8. Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!
+
 ## Techbaum und Testspieler (B3)
 
 Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunft, Handel, Brücke, Werkzeugleiter), Testspieler in `src/testing/player.ts`, Test `test/testspieler.test.ts` (etwa 3 s). Bericht: `node packages/fabrik/scripts/testspieler.mjs`. Nichts davon ist im Spiel zu sehen; Rechenregeln und Katalog sind unverändert.

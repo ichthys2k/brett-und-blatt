@@ -160,17 +160,19 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   const otherRef = useRef(other);
   otherRef.current = other;
   const field = guest?.field;
+  // An der Fabrik spricht Mats über die Fabrik (`useFactoryGuide`), am Werkort über das Graben.
+  const atFactory = guest?.near;
+  const covered = guest?.covered;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart, portrait: portraitOf, near, ...(alone ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
-    [work, ground, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, guide, onRestart, near, alone, other?.label],
+    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart, portrait: portraitOf, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, ground, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, guide, onRestart, near, alone, other?.label, atFactory, covered],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;
   const solids = guest?.solids;
   const frei = guest?.frei;
   const spot = guest?.spot;
-  const atFactory = guest?.near;
   const context = guest?.context;
   // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
   const travel = useMemo(() => {

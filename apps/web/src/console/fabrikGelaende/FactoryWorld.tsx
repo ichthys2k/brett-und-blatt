@@ -6,7 +6,7 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
-import { homeFactory } from '../graben/homeSite';
+import { homeFactory, homeId } from '../graben/homeSite';
 import { useFactorySave } from './useFactorySave';
 import { CLEARED, FACTORY_SPOT, useFactoryShell } from './useFactoryShell';
 
@@ -15,7 +15,7 @@ const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default:
 /** `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
 export function FactoryWorld({ dig = false, mine, home = false }: { dig?: boolean; mine?: string | undefined; home?: boolean }) {
   const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined);
-  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, note);
+  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, note, home ? homeId() : 'solo');
   const werk = useMemo(() => ({ start: FACTORY_SPOT, frei: CLEARED, solids, inhalt: inhalt(false) }), [inhalt, solids]);
   return (
     <>
