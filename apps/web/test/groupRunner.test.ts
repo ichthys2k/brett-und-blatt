@@ -1,7 +1,7 @@
 /* Die Bedienung in der Gruppe: Sie ändert nichts selbst, meldet nur eigene Ablehnungen und nimmt nur Eigenes zurück. */
-import { BUILDING } from '@brett-und-blatt/fabrik';
+import { BUILDING, WARE } from '@brett-und-blatt/fabrik';
 import { LiveDigWork, type LiveClock } from '@brett-und-blatt/graben';
-import { loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
+import { EMPTY_BAG, EMPTY_GEAR, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it, vi } from 'vitest';
 import { HANG } from '../src/console/fabrikGelaende/hill';
@@ -16,8 +16,12 @@ const [ANNA, BEN] = ['0000000a', '0000000b'] as const;
 const cell = (x: number, y: number): number => y * HANG.side + x;
 const yard = { art: 'haus', type: BUILDING['stack-yard'], feld: cell(46, 46), ware: -1 } as const;
 
-function group() {
-  const first = saveWorksite(withFactory(freshDigSite(welt, 'gemeinsam-probe', DEPOSITS), place, DIG_VERSIONS, START));
+/** Der Beutel fasst zwanzig Waren. */
+const full = (goods: readonly (readonly [number, number])[]) => ({ bag: { ...EMPTY_BAG, wares: goods }, gear: EMPTY_GEAR });
+
+function group(annas = full([[WARE.wood, 20]]), bens = full([[WARE.wood, 20]])) {
+  const base = withFactory(freshDigSite(welt, 'gemeinsam-probe', DEPOSITS), place, DIG_VERSIONS, START);
+  const first = saveWorksite({ ...base, hands: [{ member: ANNA, ...annas }, { member: BEN, ...bens }] });
   const read = loadWorksite(first, DIG_VERSIONS);
   if (!read.ok) throw new Error(read.reason);
   const line: { who: string; c: GroupCommand }[] = [];
@@ -53,6 +57,25 @@ describe('Gemeinsame Fabrik bedienen', () => {
     deliver();
     expect([count(anna), count(ben), done.mock.calls.length]).toEqual([before + 1, before + 1, 1]);
     expect([anna.runner.changes, ben.runner.changes]).toEqual([1, 1]);
+    same();
+  });
+
+  it('bucht überall vom Beutel dessen ab, der baut', () => {
+    const { anna, ben, deliver, same } = group(undefined, full([[WARE.wood, 4]]));
+    const wood = (d: typeof anna) => [ANNA, BEN].map((who) => d.site.work.purseOf(who).count('wood'));
+    anna.runner.build(0, yard);
+    ben.runner.build(0, { ...yard, feld: cell(52, 46) });
+    deliver();
+    expect([wood(anna), wood(ben)]).toEqual([[10, 4], [10, 4]]);
+    expect([anna.site.work.goods('wood'), ben.site.work.goods('wood')]).toEqual([10, 4]);
+    expect([anna.runner.message, ben.runner.message?.text]).toEqual([null, 'Es fehlen noch 6 Holz.']);
+    // Anna legt ihr Holz ins Baulager, dann reicht es auch für Ben.
+    anna.runner.unload(0);
+    deliver();
+    ben.runner.build(0, { ...yard, feld: cell(52, 46) });
+    deliver();
+    expect([wood(anna), wood(ben)]).toEqual([[0, 4], [0, 4]]);
+    expect(ben.runner.works.hills[0]!.site.stock[WARE.wood]).toBe(0);
     same();
   });
 

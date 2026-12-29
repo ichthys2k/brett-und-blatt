@@ -15,23 +15,28 @@ import { GRUENDE, type Zug } from '../echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
 import { HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe } from './hill';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
+import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
 import type { HillGrip, StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
+import { goodsText, lacking, priceOf, stocked, unloadable } from './shared/cost';
+import type { ArtName } from './sticker';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from './works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
 type Dialog = { art: 'linien' } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
-const TOOLS: readonly { id: Tool; label: string; icon: string }[] = [
-  { id: 'schauen', label: 'Ansehen', icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z' },
-  { id: 'haus', label: 'Haus', icon: 'M3 11 12 4l9 7M6 10v10h12V10M10 20v-6h4v6' },
-  { id: 'bahn', label: 'Bahn', icon: 'M3 17 15 8M9 20 21 11M15 8h5v5' },
-  { id: 'ebnen', label: 'Ebnen', icon: 'M3 19h18M3 14c4-7 7 3 11-3 2-3 4-3 7-2M12 3v5M10 6l2 2 2-2' },
-  { id: 'abreissen', label: 'Weg', icon: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13' },
+const TOOLS: readonly { id: Tool; label: string; art: ArtName }[] = [
+  { id: 'schauen', label: 'Ansehen', art: 'ansehen' },
+  { id: 'haus', label: 'Haus', art: 'bauen' },
+  { id: 'bahn', label: 'Bahn', art: 'bahn' },
+  { id: 'ebnen', label: 'Ebnen', art: 'ebnen' },
+  { id: 'abreissen', label: 'Abreißen', art: 'abreissen' },
   // Ohne Zifferntaste: 6 bleibt bei den Linien.
-  { id: 'graben', label: 'Graben', icon: 'M3 8c3-2 5 2 9 0s6-2 9 0M3 14c3-2 5 2 9 0s6-2 9 0M5 19h14' },
-  { id: 'halde', label: 'Halde', icon: 'M3 19h18M5 19c3-1 4-10 7-10s4 9 7 10M12 4v2' },
+  { id: 'graben', label: 'Graben', art: 'graben' },
+  { id: 'halde', label: 'Halde', art: 'halde' },
 ];
+/** Selten gebraucht, darum erst hinter „Mehr“. */
+const RARE: ReadonlySet<Tool> = new Set<Tool>(['ebnen', 'graben', 'halde']);
 const NUMBERED_TOOLS = 5;
 
 /** Tastenleiste, solange ein Controller benutzt wird. Belegung wie im Echazwerk, ohne Drehen. */
@@ -50,7 +55,6 @@ const DITCH_HINT = {
   gamepad: 'A gräbt bis hierher Wasser von der Quelle unterhalb der Grube.',
   keyboard: 'Enter gräbt bis hierher Wasser von der Quelle unterhalb der Grube.',
 } as const;
-const houseName = (type: number): string => (type === BUILDING['undershot-wheel'] ? 'Wasserrad' : BUILDINGS[type]!.name);
 const LEVEL_HINT = { pointer: 'Tippe auf den Hang: Dort entsteht ein ebener Platz.', gamepad: 'A ebnet hier einen Platz.', keyboard: 'Enter ebnet hier einen Platz.' } as const;
 
 /** Was die Bühne zum Bauen braucht; `welt` und Messwerte gibt der Aufrufer dazu. */
@@ -303,15 +307,25 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const full = heaps.filter((h) => h.amount >= h.limit).length;
   const lines = works.lines().length;
   const other = works.hills[1 - active]!.area;
+  // Preis des gewählten Hauses und was dafür auf diesem Platz noch fehlt.
+  const { purse } = runner;
+  const price = tool === 'haus' && purse ? priceOf(house) : [];
+  const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }) : null;
+  const store = purse ? stocked(hill.site) : [];
+  const carried = purse ? unloadable(purse) : [];
   const text = (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
     ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? DITCH_HINT[inputSource] : null);
+
+  const toolButton = ({ id, label, art }: (typeof TOOLS)[number]): ToolButton => ({
+    id, label, art, pressed: tool === id, focus: tool === id, disabled: runner.locked !== null && id !== 'schauen', onPress: () => choose(id),
+  });
 
   return {
     stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, selected, griff, marker: inputSource !== 'pointer' },
     signs: (
       <>
         {(text ?? runner.locked ?? note) !== '' && <span className="ezw-schild" role="status">{text ?? runner.locked ?? note}</span>}
-        <span className="ezw-schild hfa-stand" data-testid="hill-stand">
+        <span className="ezw-schild hfa-stand" data-testid="hill-stand" data-platz={active}>
           {hill.area.name} · {stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'} · Kalkstein im Berg: {num(hang.stock)}
           {heaps.length > 0 && ` · Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`}
           {full > 0 && ' · Halde voll: Die Kippe nimmt nichts mehr an'}
@@ -336,7 +350,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               }}
             />
           )}
-          {tool === 'haus' && house === BUILDING.quarry && <div className="hfa-sorte"><SoilRow value={soil} onChange={setSoil} /></div>}
+          {tool === 'haus' && house === BUILDING.quarry && <div className="hfa-sorte hfa-abraum"><SoilRow value={soil} onChange={setSoil} /></div>}
           {tool === 'haus' && BUILDINGS[house]!.kind === 'sorter' && (
             <div className="hfa-sorte">
               <KnsChoiceRow
@@ -357,30 +371,27 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
             <div className="hfa-sorte"><SortRow wares={COMMON_WARES} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
           )}
           {tool === 'haus' && (
-            <div className="ezw-reihe hfa-liste" role="group" aria-label="Haus wählen">
-              {HOUSES.map((type) => <button key={type} type="button" className="ezw-knopf" aria-pressed={type === house} onClick={() => choose('haus', type)}>{houseName(type)}</button>)}
-            </div>
+            <HousePicker
+              selected={house}
+              onPick={(type) => choose('haus', type)}
+              lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }) !== null}
+              price={purse && (
+                <PriceLine
+                  price={price} short={short} store={store} canUnload={carried.length > 0}
+                  onUnload={() => runner.unload(active, () => bauer.melde(`Im Baulager abgelegt: ${goodsText(carried)}.`))}
+                />
+              )}
+            />
           )}
-          <div className="ezw-reihe ezw-reihe-umbruch" role="group" aria-label="Werkzeuge">
-            {TOOLS.map(({ id, label, icon }) => (
-              <button key={id} type="button" className="ezw-knopf ezw-werkzeug" aria-pressed={tool === id} data-bub-autofocus={tool === id ? '' : undefined} disabled={runner.locked !== null && id !== 'schauen'} onClick={() => choose(id)}>
-                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
-                {label}
-              </button>
-            ))}
-            <button type="button" className="ezw-knopf ezw-werkzeug" onClick={() => setDialog({ art: 'linien' })}>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM7 17h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6" /></svg>
-              Linien{lines > 0 ? ` (${lines})` : ''}
-            </button>
-            <button type="button" className="ezw-knopf ezw-werkzeug" onClick={() => travel(1 - active)}>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={active === 0 ? 'M12 4v15M6 13l6 6 6-6' : 'M12 20V5M6 11l6-6 6 6'} /></svg>
-              {other.name}
-            </button>
-            <button type="button" className="ezw-knopf ezw-werkzeug" disabled={!runner.canUndo} onClick={undo}>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10" /></svg>
-              Zurück
-            </button>
-          </div>
+          <ToolRow
+            tools={[
+              ...TOOLS.filter((t) => !RARE.has(t.id)).map(toolButton),
+              { id: 'linien', label: lines > 0 ? `Linien (${lines})` : 'Linien', art: 'linien', onPress: () => setDialog({ art: 'linien' }) },
+              { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
+              { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
+            ]}
+            more={TOOLS.filter((t) => RARE.has(t.id)).map(toolButton)}
+          />
         </div>
         {dialog?.art === 'linien' && (
           <LinesDialog

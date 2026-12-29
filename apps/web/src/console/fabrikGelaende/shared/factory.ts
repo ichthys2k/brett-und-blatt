@@ -15,6 +15,7 @@ import { GRUENDE } from '../../echazwerk/zug';
 import { HEAP_KEEP, Hill, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { Works, exampleWorks, type StoreRef } from '../works';
+import { NO_PURSE, charge, lacking, refund, unload, type Bill, type Purse } from './cost';
 import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type Ref, type RestoredHouse, type UndoMove } from './moves';
 
 /** Ein Takt des Kerns, zugleich einer der gemeinsamen Reihe (`LIVE_TICK_MS`). */
@@ -34,19 +35,12 @@ export type OpenResult =
   | { ok: true; factory: SharedFactory; fresh: boolean; emptied: readonly number[] }
   | { ok: false; reason: SaveTrouble };
 
-/** Häuser je Art und Bahnfelder: was ein Zug gebaut oder weggenommen hat. Danach richten sich später die Kosten. */
-export interface Bill {
-  houses: readonly (readonly [type: number, n: number])[];
-  belts: number;
-}
+export type { Bill } from './cost';
 
 export type MoveResult =
   /** `undo`: fertiger Zug für „Zurück“, `null`, wenn dieser Zug sich nicht zurücknehmen lässt oder zu groß dafür ist. */
   | { ok: true; undo: UndoMove | null; built: Bill; removed: Bill }
   | { ok: false; reason: string };
-
-/** Kann `who` das bezahlen? `null` = ja, sonst der Grund. Fragt nur; abgebucht wird nach dem Erfolg aus `MoveResult.built`. */
-export type Afford = (who: string, bill: Bill) => string | null;
 
 const NO_BILL: Bill = { houses: [], belts: 0 };
 const CHANGED = 'Das geht nicht zurück: Dort hat inzwischen jemand etwas geändert.';
@@ -134,15 +128,15 @@ export function factoryChecksum(shared: SharedFactory): string {
 // ---------------------------------------------------------------- Züge
 
 /**
- * Wendet einen Zug von `who` an oder lehnt ihn mit einem Grund ab. Vorher muss bis zu seinem Takt gerechnet sein (`advanceTo`).
- * Bauen ist frei. Später fragt `afford` vor der ersten Änderung, ob der Beutel von `who` reicht, und der Aufrufer bucht im selben
- * Schritt `built` ab und schreibt `removed` gut.
+ * Wendet einen Zug an oder lehnt ihn mit einem Grund ab. Vorher muss bis zu seinem Takt gerechnet sein (`advanceTo`).
+ * `purse` ist der Beutel von `who`: Reicht das Material vor der ersten Änderung nicht, geschieht nichts; danach wird Gebautes
+ * abgebucht und Weggenommenes gutgeschrieben (`cost.ts`). Ohne `purse` ist Bauen frei.
  */
-export function applyMove(shared: SharedFactory, who: string, move: unknown, afford?: Afford): MoveResult {
+export function applyMove(shared: SharedFactory, move: unknown, purse?: Purse): MoveResult {
   if (!isFactoryMove(move)) return { ok: false, reason: GRUENDE.unknown };
   settle(shared);
   const { works } = shared;
-  const reason = act(works, move, (bill) => afford?.(who, bill) ?? null);
+  const reason = act(works, move, (site, bill) => (purse ? lacking(site, purse, bill) : null), purse ?? NO_PURSE);
   // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
   settle(shared);
   if (reason !== null) return { ok: false, reason };
@@ -151,18 +145,26 @@ export function applyMove(shared: SharedFactory, who: string, move: unknown, aff
   // Zurückgeholte Häuser haben alte Nummern. In dieser Ordnung stünden sie nach dem Laden, und danach sucht der Graben seinen Weg.
   if (move.k === 'undo') hill.site.buildings = new Map([...hill.site.buildings].sort(([a], [b]) => a - b));
   const back = hill.ort.gegen!;
-  return { ok: true, undo: undoMove(hill.site, move.area, back), ...billsOf(hill.site, back) };
+  const bills = billsOf(hill.site, back);
+  if (purse) {
+    refund(hill.site, bills.removed);
+    charge(hill.site, purse, bills.built);
+  }
+  return { ok: true, undo: undoMove(hill.site, move.area, back), ...bills };
 }
 
 type BuildMove = Extract<FactoryMove, { k: 'house' | 'belt' | 'shafts' | 'ditch' | 'demolish' | 'turn' | 'undo' }>;
 const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'shafts', 'ditch', 'demolish', 'turn', 'undo'];
 const isBuild = (move: FactoryMove): move is BuildMove => BUILDS.includes(move.k);
 
-function act(works: Works, move: FactoryMove, pays: (bill: Bill) => string | null): string | null {
+type Pays = (site: Site, bill: Bill) => string | null;
+
+function act(works: Works, move: FactoryMove, asks: Pays, purse: Purse): string | null {
   if (move.k === 'line') return line(works, move);
   const { area } = move;
   const hill = works.hills[area]!;
   const { site } = hill;
+  const pays = (bill: Bill) => asks(site, bill);
   switch (move.k) {
     case 'house': {
       const place = hill.foresee(move.type, move.at, move.ware);
@@ -189,7 +191,7 @@ function act(works: Works, move: FactoryMove, pays: (bill: Bill) => string | nul
       const now = site.lanes[move.cell * 2 + 1] || site.lanes[move.cell * 2];
       return now === move.was ? hill.build({ art: 'drehen', feld: move.cell }) : 'Diese Bahn hat inzwischen jemand geändert.';
     }
-    case 'undo': return undo(hill, move);
+    case 'undo': return pays(costOfUndo(move)) ?? undo(hill, move);
     case 'set': {
       const b = site.buildings.get(move.id);
       if (!b) return GONE;
@@ -201,6 +203,7 @@ function act(works: Works, move: FactoryMove, pays: (bill: Bill) => string | nul
     case 'level': return hill.level(move.cell);
     case 'heap': return hill.markHeap(move.cell, move.points);
     case 'unheap': return hill.removeHeap(hill.heapAt(move.cell)?.id ?? 0);
+    case 'unload': return unload(site, purse);
     case 'unline':
       if (!openLine(works, [area, move.id])) return 'Diese Linie gibt es nicht mehr.';
       works.removeLine({ area, id: move.id });
@@ -288,12 +291,18 @@ function undoMove(site: Site, area: AreaIndex, back: Edit): UndoMove | null {
   return JSON.stringify(move).length < MOVE_CHARS && Math.max(move.gone.length, houses.length) <= MOVE_CELLS && isFactoryMove(move) ? move : null;
 }
 
-function billsOf(site: Site, back: Edit): { built: Bill; removed: Bill } {
-  const count = (types: readonly number[]): Bill['houses'] => {
-    const n = new Map<number, number>();
-    for (const type of types) n.set(type, (n.get(type) ?? 0) + 1);
-    return [...n].sort(([a], [b]) => a - b);
-  };
+function count(types: readonly number[]): Bill['houses'] {
+  const n = new Map<number, number>();
+  for (const type of types) n.set(type, (n.get(type) ?? 0) + 1);
+  return [...n].sort(([a], [b]) => a - b);
+}
+
+/** Was eine fertige Änderung bauen würde; was sie zugleich wegnimmt, zählt erst hinterher. */
+export const billOfEdit = (edit: Pick<Edit, 'addBuildings'>): Bill => ({ houses: count((edit.addBuildings ?? []).map((b) => b.type)), belts: 0 });
+const costOfUndo = ({ back }: UndoMove): Bill => ({ houses: count(back.map(([, type]) => type)), belts: 0 });
+
+/** Was der jüngste Umbau gebaut und weggenommen hat; `back` ist seine Gegenänderung. */
+export function billsOf(site: Site, back: Edit): { built: Bill; removed: Bill } {
   const lanes = back.lanes ?? [];
   return {
     built: { houses: count((back.removeBuildings ?? []).map((id) => site.buildings.get(id)!.type.id)), belts: lanes.filter(([, then]) => then === 0).length },

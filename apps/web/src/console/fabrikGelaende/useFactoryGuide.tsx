@@ -73,13 +73,13 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
     );
   }
   return (
-    <div className="mutschelbach-mats hfa-mats" data-mats="">
+    <div className="mutschelbach-mats hfa-mats" data-mats="" data-schritt={step?.id}>
       <img src={portrait} alt="" width={44} height={44} />
       <span role="status">{line}</span>
       {speaks && recorded && (
         <button type="button" aria-label="Noch einmal vorlesen" onClick={() => say(items)}><Icon name="lautsprecher" size={20} /></button>
       )}
-      {building && step && goalMet(step.id, runner.works) && (
+      {building && step && goalMet(step.id, runner.works, runner.purse) && (
         <button type="button" data-weiter="" onClick={() => change((old) => complete(old, [step.id]))}>Weiter</button>
       )}
       <button type="button" aria-label={`${SPEAKER} wegschicken`} onClick={() => hide(true)}>✕</button>

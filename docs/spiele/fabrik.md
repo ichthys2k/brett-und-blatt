@@ -507,20 +507,31 @@ Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` lä
 - Nur am Touchscreen, mit Bahn oder Häuser in der Hand: „Karte schieben: mit zwei Fingern“, bis einmal ein zweiter Finger da war. Die Bahn-Hilfe der Kopfzeile endet, sobald eine Bahn liegt.
 - Stufe 6: Die Anleitung verlangt für die zweite Ziegelei eine eigene Lehmgrube (Ziel und Kosten unverändert); nach Falten, schneller Bahn oder Erfolg nicht mehr.
 
+## Baukosten (29.12.2026)
+
+Im Gelände von Mutschelbach (allein mit `?aufbau=1` und in Gruppen) kosten Häuser Material; ohne Graben daneben (`?fabrik=1`, `#/fabrik-gelaende`) bleibt Bauen frei. Regeln in `apps/web/src/console/fabrikGelaende/shared/cost.ts`.
+
+- **Woher:** zuerst das Baulager des Platzes, dann der Beutel dessen, der baut, dann die Lager am selben Platz. Das Baulager ist `site.stock` des Rechenkerns und wird mit ihm gesichert; Speicherformat und Rechenregeln sind unverändert, bestehende Fabriken bleiben stehen.
+- **„Beutel abladen“** legt alles Baumaterial aus dem Beutel ins Baulager. Der Beutel fasst nur 20 Waren, teurere Häuser gehen also nur so, und eine Gruppe legt damit zusammen. Heraus kommt es nur durch Bauen.
+- **Abreißen und Zurück** legen den vollen Preis ins Baulager. Was „Zurück“ oder „Vor“ wieder aufbaut, muss bezahlt werden.
+- **Kostenlos:** Bahnen, Wellen, Gräben, Weichen, Lager, Ziel, Holzplatz, Esel.
+- **Preise** kommen aus dem Techbaum. Abweichend (Startwerte in `HILL_PRICES`), weil Ziegel, Balken und Zahnräder dort nicht herstellbar sind: Stapelplatz 10 Holz, Steinmetz 10 Holz und 10 Kalkstein, Brecher 20 Bretter und 10 Quader, Wasserrad 10 Holz und 10 Bretter. `apps/web/test/fabrikKosten.test.ts` prüft, dass sich alle angebotenen Häuser von null aus bezahlen lassen; ein neues Haus muss dort aufgehen.
+
 ## Starthilfe mit Maulwurf Mats (29.12.2026)
 
-An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz; an den Lagern spricht weiter der Einstieg ins Graben (`packages/graben/src/guide.ts`), nie beide. Regeln in `apps/web/src/console/fabrikGelaende/guide.ts`, Karte in `useFactoryGuide.tsx`. Ein Schritt ist erst erledigt, wenn die Person ihn selbst getan hat; steht das Ziel schon (etwa von anderen gebaut), gibt es zusätzlich „Weiter“. Gemerkt wird je Gerät und Stand (`brett-und-blatt:starthilfe-fabrik:…`). „✕“ schickt Mats weg, sein Bild holt ihn zurück. Ein Schritt „Material holen“ (Baukosten) ist ein weiterer Eintrag in `STEPS` samt Ziel in `goalMet`.
+An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz; an den Lagern spricht weiter der Einstieg ins Graben (`packages/graben/src/guide.ts`), nie beide. Regeln in `apps/web/src/console/fabrikGelaende/guide.ts`, Karte in `useFactoryGuide.tsx`. Ein Schritt ist erst erledigt, wenn die Person ihn selbst getan hat; steht das Ziel schon (etwa von anderen gebaut), gibt es zusätzlich „Weiter“. Gemerkt wird je Gerät und Stand (`brett-und-blatt:starthilfe-fabrik:…`). „✕“ schickt Mats weg, sein Bild holt ihn zurück.
 
 **Zum Einsprechen** (Sprecher Maulwurf Mats, Klang-Repo `quests/mats-<lineKey>.mp3`; Knopf zum Vorlesen erscheint erst, wenn die Aufnahme da ist):
 
 1. Hallo, ich bin Mats! Tippe auf „Bauen“, dann zeige ich dir die Fabrik.
-2. Wähle „Haus“, dann „Steinbruch“. Tippe an den Rand der hellen Fläche.
-3. Der Stein braucht ein Ziel: Stell ein Stück daneben einen „Stapelplatz“ auf.
-4. Wähle „Bahn“. Tippe den Steinbruch an, dann zweimal den Stapelplatz.
-5. Jetzt rollt der Stein! Stell einen „Steinmetz“ direkt neben den Stapelplatz.
-6. Der Steinmetz macht Quader. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.
-7. Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: Ein Esel trägt den Stein ins Tal.
-8. Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!
+2. (neu, 29.12.) Häuser kosten Material. Fäll Bäume, bis du 20 Holz hast, und komm zurück.
+3. Wähle „Haus“, dann „Steinbruch“. Tippe an den Rand der hellen Fläche.
+4. Der Stein braucht ein Ziel: Stell ein Stück daneben einen „Stapelplatz“ auf.
+5. Wähle „Bahn“. Tippe den Steinbruch an, dann zweimal den Stapelplatz.
+6. Jetzt rollt der Stein! Stell einen „Steinmetz“ direkt neben den Stapelplatz.
+7. Der Steinmetz macht Quader. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.
+8. Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: Ein Esel trägt den Stein ins Tal.
+9. Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!
 
 ## Techbaum und Testspieler (B3)
 

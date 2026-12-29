@@ -5,12 +5,12 @@
  *   GRUPPEN_SERVER=http://127.0.0.1:8787 corepack pnpm exec vitest run apps/web/test/groupLive.test.ts
  */
 import { LiveDigWork, carriedUnits, type LiveClock, type WorkInput } from '@brett-und-blatt/graben';
-import { saveWorksite } from '@brett-und-blatt/werkort';
+import { BUILDING, WARE } from '@brett-und-blatt/fabrik';
+import { EMPTY_BAG, EMPTY_GEAR, changeWare, saveWorksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GroupSite, loadShared, type GroupCommand } from '../src/console/gruppen/groupSite';
-import { BUILDING } from '@brett-und-blatt/fabrik';
 import { HANG } from '../src/console/fabrikGelaende/hill';
 import { GroupLive, type LiveState } from '../src/lib/groupLive';
 import { groupRequest, newToken } from '../src/lib/workGroups';
@@ -25,6 +25,8 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const sockets = new Set<WebSocket>();
 const errors: string[] = [];
+/** Wer in der neuen Gruppe schon 20 Holz im Beutel hat. */
+const rich: string[] = [];
 
 class Phone {
   site: GroupSite | null = null;
@@ -39,7 +41,7 @@ class Phone {
     this.live = new GroupLive<GroupCommand, GroupSite>({
       group, key, version, world: DIG_VERSIONS,
       // Ohne Fabrik wie eine ältere Gruppe; sie kommt beim ersten Sichern dazu.
-      first: () => freshDigSite(welt, 'gemeinsam-probe', DEPOSITS),
+      first: () => ({ ...freshDigSite(welt, 'gemeinsam-probe', DEPOSITS), hands: rich.map((member) => ({ member, bag: changeWare(EMPTY_BAG, WARE.wood, 20), gear: EMPTY_GEAR })) }),
       build: (worksite, you, base, send) => {
         const clock: LiveClock = { ms: base.ms };
         const place = digPlace(welt, DEPOSITS);
@@ -80,7 +82,7 @@ async function expectSame(phones: Phone[]): Promise<void> {
 
 describe.runIf(server)('Gemeinsam bauen am lokalen Spieleserver', () => {
   let id = '';
-  const keys = [newToken(), newToken(), newToken()];
+  const keys = [newToken(), newToken(), newToken(), newToken(), newToken()];
   const phones: Phone[] = [];
   const spots = DEPOSITS.start;
   beforeAll(async () => {
@@ -97,7 +99,9 @@ describe.runIf(server)('Gemeinsam bauen am lokalen Spieleserver', () => {
     const made = (await groupRequest(null, { key: keys[0], name: 'Mia' }))!;
     id = made.value.id as string;
     const { invite } = (await groupRequest(id, { key: keys[0], action: 'invite' }))!.value;
-    for (const [n, name] of [[1, 'Ben'], [2, 'Eda']] as const) expect((await groupRequest(id, { key: keys[n], action: 'join', name, invite }))!.ok).toBe(true);
+    for (const [n, name] of [[1, 'Ben'], [2, 'Eda'], [3, 'Lea'], [4, 'Tom']] as const) expect((await groupRequest(id, { key: keys[n], action: 'join', name, invite }))!.ok).toBe(true);
+    for (const key of keys.slice(3)) rich.push(((await groupRequest(id, { key, action: 'view' }))!.value.group as { you: string }).you);
+    rich.sort();
   });
   afterAll(() => {
     phones.forEach((p) => p.stop());
@@ -144,11 +148,17 @@ describe.runIf(server)('Gemeinsam bauen am lokalen Spieleserver', () => {
     const at = (x: number, y: number): number => y * HANG.side + x;
     const heard: boolean[] = [];
     phones[1]!.site!.onFactory = ({ result }) => heard.push(result.ok);
-    phones[0]!.site!.build({ k: 'house', area: 0, type: BUILDING.quarry, at: at(46, 40), ware: -1 });
-    await until(() => heard.length === 1, 'Steinbruch');
-    phones[2]!.site!.build({ k: 'house', area: 0, type: BUILDING['stack-yard'], at: at(46, 46), ware: -1 });
+    const quarry = { k: 'house', area: 0, type: BUILDING.quarry, at: at(46, 40), ware: -1 } as const;
+    phones[0]!.site!.build(quarry);
+    await until(() => heard.length === 1, 'ohne Holz');
+    expect(heard).toEqual([false]);
+    phones.push(new Phone(id, keys[3]!), new Phone(id, keys[4]!));
+    await until(() => phones.every((p) => p.state === 'open'), 'zwei mit Holz');
+    phones[3]!.site!.build(quarry);
+    await until(() => heard.length === 2, 'Steinbruch');
+    phones[4]!.site!.build({ k: 'house', area: 0, type: BUILDING['stack-yard'], at: at(46, 46), ware: -1 });
     phones[0]!.input = dig(0);
-    await until(() => heard.length === 2, 'Stapelplatz');
+    await until(() => heard.length === 3, 'Stapelplatz');
     // Ein Gerät rechnet einmal falsch: Bei der Sicherung fällt es auf, und wer nicht zum gespeicherten Stand passt, lädt neu.
     // Sichern lässt der Server das Gerät mit der kleinsten Kennung; falsch rechnet das mit der größten, sonst gälte sein Stand.
     const dev = (p: Phone) => (p.live as unknown as { dev: string }).dev;
@@ -158,7 +168,7 @@ describe.runIf(server)('Gemeinsam bauen am lokalen Spieleserver', () => {
     expect(wrong.text()).toContain('person:0000dead');
     await pause(75_000);
     phones[0]!.input = null;
-    expect(heard).toEqual([true, true]);
+    expect(heard).toEqual([false, true, true]);
     expect(errors.length).toBeGreaterThan(0);
     await expectSame(phones);
     for (const p of phones) expect(p.text().includes('person:0000dead')).toBe(false);
