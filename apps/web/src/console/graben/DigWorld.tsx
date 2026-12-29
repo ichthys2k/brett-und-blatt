@@ -122,12 +122,18 @@ function DigPlay({ at, mine, other, guest }: { at: Place; mine: string | undefin
     [work, ground, bag, gear, onMake, dropWood, chosen, warning, note, choose, step, onDeeds, guide, again, at, mines, near, field],
   );
   const digging = graben !== undefined;
+  // Zufällig, damit nicht alle an derselben Stelle graben.
+  const [start] = useState(() => {
+    if (!mines) return at === 'slope' ? SLOPE.start : DEPOSITS.start;
+    const spots = MINE_STARTS[mine!]!;
+    return spots[Math.floor(Math.random() * spots.length)]!;
+  });
   const inhalt = guest?.inhalt;
   const solids = guest?.solids;
   const frei = guest?.frei;
   const werk = useMemo(
-    () => ({ start: mines ? MINE_STARTS[mine!]! : at === 'slope' ? SLOPE.start : DEPOSITS.start, inhalt: inhalt?.(digging) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}) }),
-    [mines, mine, at, digging, inhalt, solids, frei],
+    () => ({ start, inhalt: inhalt?.(digging) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}) }),
+    [start, digging, inhalt, solids, frei],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} graben={graben} covered={guest?.covered} />;
 }

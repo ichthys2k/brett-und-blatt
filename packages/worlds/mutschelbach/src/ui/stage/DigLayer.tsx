@@ -119,6 +119,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
     // Wer schüttet oder pflanzt, meint den Boden.
     if (dumps) tree = null;
     if (tree) aim = tree;
+    else if (aim && !dumps) aim = work.digAim(aim, feet);
     if ((tree !== null) !== atTree.current) {
       atTree.current = tree !== null;
       onTree(atTree.current);
