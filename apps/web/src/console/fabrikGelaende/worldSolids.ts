@@ -26,9 +26,16 @@ function cuboidsOf(works: Works): Cuboid[] {
   }));
 }
 
-/** `works`: die laufende Fabrik oder noch nichts. `feet`: wo die eigene Figur steht. `size`: Kante eines Abschnitts der Physik. */
-export function factorySolids(works: () => Works | null, feet: () => { x: number; z: number }, size: number): LiveSolids {
+/** Gleiches Haus an gleicher Stelle: Nummern werden nach „Zurück“ neu vergeben. */
+const keyOf = (c: Cuboid): string => `${c.id}:${c.position.join(',')}:${c.half.join(',')}`;
+
+/**
+ * `works`: die laufende Fabrik oder noch nichts. `feet`: wo die eigene Figur steht. `size`: Kante eines Abschnitts der Physik.
+ * `changes`: steigt mit jedem Umbau.
+ */
+export function factorySolids(works: () => Works | null, feet: () => { x: number; z: number }, size: number, changes: () => number = () => 0): LiveSolids {
   let seen: Works | null = null;
+  let changed = 0;
   let count = 0;
   let placed: Cuboid[] = [];
   let waiting: Cuboid[] = [];
@@ -40,11 +47,16 @@ export function factorySolids(works: () => Works | null, feet: () => { x: number
 
   function refresh(): void {
     const now = works();
-    if (now !== seen) {
+    const change = changes();
+    if (now !== seen || change !== changed) {
       seen = now;
+      changed = change;
       count++;
-      placed = [];
-      waiting = now ? cuboidsOf(now) : [];
+      const next = now ? cuboidsOf(now) : [];
+      const wanted = new Set(next.map(keyOf));
+      placed = placed.filter((c) => wanted.has(keyOf(c)));
+      const there = new Set(placed.map(keyOf));
+      waiting = next.filter((c) => !there.has(keyOf(c)));
     }
     const free = waiting.filter((c) => !covers(c));
     if (free.length === 0) return;
