@@ -30,25 +30,19 @@ const { chapters, ranOut } = playChapters({ reserves: start });
 const taken = (chapter: number, ware: WareKey): number => chapters[chapter - 1]!.taken[ware] ?? 0;
 
 describe('Reichweite der Lager', () => {
-  it('Lehm und Sand im Startgebiet reichen bis Ende von Kapitel 3, das Erz gehört erst zu Kapitel 4', () => {
+  it('Kalk, Lehm und Sand im Startgebiet reichen bis Ende von Kapitel 3, das Erz gehört erst zu Kapitel 4', () => {
     if (process.env.FABRIK_BERICHT) {
       console.log(['Ware             Start  mittel   groß | gebraucht bis Ende von Kapitel 1 bis 8 | Startlager leer', ...MINED.map((ware) => {
         const out = ranOut[ware];
         return `${ware.padEnd(14)} ${[start, middle, large].map((g) => String(g[ware] ?? 0).padStart(7)).join('')} | ${chapters.map((c) => String(c.taken[ware] ?? 0).padStart(6)).join(' ')} | ${out && start[ware] ? `Kapitel ${out.chapter}, nach ${out.hours.toFixed(1).replace('.', ',')} h` : '-'}`;
       })].join('\n'));
     }
-    for (const ware of ['clay', 'river-sand'] as const) expect(start[ware], ware).toBeGreaterThan(taken(3, ware));
+    for (const ware of ['limestone', 'clay', 'river-sand'] as const) expect(start[ware], ware).toBeGreaterThan(taken(3, ware));
     expect(taken(3, 'bog-iron')).toBe(0);
   });
 
   it('danach muss man weiterziehen: Kalk, Sand und Erz gehen in Kapitel 4 spätestens aus', () => {
     for (const ware of ['limestone', 'river-sand', 'bog-iron'] as const) expect(start[ware], ware).toBeLessThan(taken(4, ware));
-  });
-
-  it('Kalk reicht heute nur bis in die Mitte von Kapitel 3', () => {
-    // Bekannte Lücke: Rund ein Achtel des Lagers liegt unter Wegen. Der Vorschlag dazu steht in docs/spiele/fabrik.md.
-    expect(ranOut.limestone?.chapter).toBe(3);
-    expect(start.limestone! / taken(3, 'limestone')).toBeCloseTo(0.61, 1);
   });
 
   it('die mittleren Lager tragen dann Kapitel 4 und 5, beim Kalk hilft in Kapitel 5 der Albtrauf aus', () => {

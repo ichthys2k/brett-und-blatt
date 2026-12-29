@@ -81,7 +81,7 @@ describe('Neue Landschaft', () => {
     }
     expect(hang).toBeGreaterThan(20);
     expect(unten(neu, 0, 200)).toEqual([1, 2, 5]);
-    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 4]);
+    expect([alt.abbau.HOME_STRATA.version, neu.abbau.HOME_STRATA.version]).toEqual([1, 5]);
   });
 
   it('lässt Bauten, Orte, Tore und Flüsse auf ihrer Höhe', () => {
