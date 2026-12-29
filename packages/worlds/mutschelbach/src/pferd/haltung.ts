@@ -37,6 +37,13 @@ const ARTEN: Record<Gangart, Art> = {
 const weich = (u: number): number => u * u * (3 - 2 * u);
 const bruch = (v: number): number => v - Math.floor(v);
 
+/** Auf den Hinterbeinen: `hoch` 0 … 1. */
+export function steigHaltung(hoch: number): Haltung {
+  const vorn = [-1.1 * hoch, 1.6 * hoch] as const;
+  const hinten = [0.5 * hoch, -0.15 * hoch] as const;
+  return { beine: { lh: hinten, rh: hinten, lv: vorn, rv: vorn }, hals: -0.1 * hoch, kopf: 0.25 * hoch, schweif: 0.4 * hoch, wippen: 0, nicken: 0 };
+}
+
 export function haltung(gang: Gangart, takt: number, zeit: number, luft = false, grast = false): Haltung {
   const art = ARTEN[gang];
   const beine = {} as Record<Bein, readonly [number, number]>;

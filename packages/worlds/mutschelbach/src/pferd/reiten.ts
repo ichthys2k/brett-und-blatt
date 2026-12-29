@@ -45,7 +45,7 @@ export interface PferdUmgebung {
 
 export type Halt = 'steil' | 'kante' | 'wasser' | 'hindernis';
 
-export type PferdEreignis = 'huf' | 'sprung' | 'landung' | 'erschoepft' | Halt;
+export type PferdEreignis = 'huf' | 'sprung' | 'landung' | 'erschoepft' | 'steigen' | Halt;
 
 export interface Pferd {
   x: number;
@@ -68,6 +68,8 @@ export interface Pferd {
   rolle: number;
   /** Warum es gerade stehen bleibt. */
   halt: Halt | null;
+  /** Sekunden, die es noch auf den Hinterbeinen steht. */
+  steigt: number;
 }
 
 export interface PferdLenkung {
@@ -78,10 +80,16 @@ export interface PferdLenkung {
   sprung: boolean;
   /** Höchste Gangart (etwa beim Herbeikommen oder in der Stadt). */
   hoechstens?: Gangart;
+  /** Bindung: So viel länger reicht die Puste (1 = wie in der Probe). */
+  ausdauer?: number;
+  /** Bindung: Aus dem Lauf rasch stehen bleiben. */
+  rutschstopp?: boolean;
+  /** Bindung: Springen im Stand lässt das Pferd steigen. */
+  darfSteigen?: boolean;
 }
 
 export function neuesPferd(x: number, y: number, z: number, yaw: number): Pferd {
-  return { x, y, z, yaw, v: 0, vy: 0, luft: false, gang: STEHT, puste: 1, erschoepft: false, takt: 0, neigung: 0, rolle: 0, halt: null };
+  return { x, y, z, yaw, v: 0, vy: 0, luft: false, gang: STEHT, puste: 1, erschoepft: false, takt: 0, neigung: 0, rolle: 0, halt: null, steigt: 0 };
 }
 
 /** Welche Gangart zum gefahrenen Tempo gehört (für Beine, Klang und Puste). */
@@ -99,6 +107,9 @@ export const drehrate = (v: number): number => Math.max(0.9, 3.4 - v * 0.17);
 const ANZUG = 4.5;
 const AUSLAUF = 6;
 const BREMSE = 13;
+const RUTSCHSTOPP = 22;
+/** So lange dauert das Steigen. */
+export const STEIG_DAUER = 1.4;
 const SCHWERE = 18;
 /** Absprung nach oben (m/s): gut 1,3 m hoch. */
 const ABSPRUNG = 7;
@@ -154,6 +165,18 @@ function hindert(p: Pferd, x: number, z: number, u: PferdUmgebung): Halt | null 
 export function reite(p: Pferd, l: PferdLenkung, u: PferdUmgebung, dt: number): PferdEreignis[] {
   const ereignisse: PferdEreignis[] = [];
   const hoechste: Gangart = Math.min(l.hoechstens ?? GALOPP, p.erschoepft ? TRAB : GALOPP) as Gangart;
+  if (l.darfSteigen && l.sprung && !p.luft && p.steigt <= 0 && p.v < 0.25) {
+    p.steigt = STEIG_DAUER;
+    ereignisse.push('steigen');
+  }
+  if (p.steigt > 0) {
+    p.steigt = Math.max(0, p.steigt - dt);
+    p.v = 0;
+    p.gang = STEHT;
+    p.neigung = zu(p.neigung, 0, 8, dt);
+    p.rolle = zu(p.rolle, 0, 5, dt);
+    return ereignisse;
+  }
 
   if (l.kurs === null) {
     if (p.v < 0.3) p.gang = STEHT;
@@ -186,7 +209,7 @@ export function reite(p: Pferd, l: PferdLenkung, u: PferdUmgebung, dt: number): 
   // Wer quer zur Laufrichtung will, nimmt erst einmal Tempo heraus.
   if (Math.abs(quer) > 1.2) ziel *= 0.55;
   if (!p.luft) {
-    const rate = bremst ? BREMSE : ziel > p.v ? ANZUG : AUSLAUF;
+    const rate = bremst ? (l.rutschstopp ? RUTSCHSTOPP : BREMSE) : ziel > p.v ? ANZUG : AUSLAUF;
     p.v = ziel > p.v ? Math.min(ziel, p.v + rate * dt) : Math.max(ziel, p.v - rate * dt);
   }
 
@@ -244,7 +267,7 @@ export function reite(p: Pferd, l: PferdLenkung, u: PferdUmgebung, dt: number): 
   // Puste.
   const steigung = weg > 0 && !p.luft ? Math.max(0, (p.y - vorher) / Math.max(weg, 0.01)) : 0;
   const rate = PUSTE[gang];
-  p.puste = Math.max(0, Math.min(1, p.puste + rate * dt * (rate < 0 ? BODEN_ZEHR[art] * (1 + Math.min(1, steigung) * 2) : 1)));
+  p.puste = Math.max(0, Math.min(1, p.puste + rate * dt * (rate < 0 ? (BODEN_ZEHR[art] * (1 + Math.min(1, steigung) * 2)) / (l.ausdauer ?? 1) : 1)));
   if (p.puste <= 0 && !p.erschoepft) {
     p.erschoepft = true;
     ereignisse.push('erschoepft');

@@ -20,6 +20,7 @@ import {
   type StoryLine,
   type StoryStep,
   type StoryTable,
+  errandMissing,
 } from '@brett-und-blatt/quests';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
@@ -56,13 +57,23 @@ export function StoryPage() {
           ))}
           <h2 className="kns-title">🧺 {t('story.errands')}</h2>
           <p>{t('story.errandsHint')}</p>
-          {STORY_CHAPTERS.filter((c) => c.kind === 'errand').map((c) => (
+          {STORY_CHAPTERS.filter((c) => c.kind === 'errand' && errandMissing(c, state) === 0).map((c) => (
             <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
           ))}
+          <ErrandsLater state={state} />
         </>
       )}
     </div>
   );
+}
+
+/** Wie viele Aufträge noch kommen und wie viele bis zu den nächsten fehlen; welche es sind, bleibt eine Überraschung. */
+function ErrandsLater({ state }: { state: StoryFacts }) {
+  const fehlt = STORY_CHAPTERS.filter((c) => c.kind === 'errand')
+    .map((c) => errandMissing(c, state))
+    .filter((n) => n > 0);
+  if (!fehlt.length) return null;
+  return <p>{t('story.errandsLater', { n: fehlt.length, next: Math.min(...fehlt) })}</p>;
 }
 
 /** Kapitel mit einem Ort in Mutschelbach → Ankunfts-Kennung der Bühne. */

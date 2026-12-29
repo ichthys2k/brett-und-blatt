@@ -33,7 +33,7 @@ import { SEAT_HEIGHT, Schlitten, lieOn } from './Schlitten';
 import { FLASH_SECONDS, PUFF_SECONDS, type ClientStore } from './store';
 import { Terrain } from './Terrain';
 import { Stadt } from './Stadt';
-import { MUTSCHELBACH_ID } from '../karten/mutschelbach';
+import { isMutschelbach } from '../karten/mutschelbach';
 import { schattenKarte } from '@brett-und-blatt/welt3d/stoffe';
 import { standflecken } from '@brett-und-blatt/welt3d/standschatten';
 import { GrafikRegler, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
@@ -138,7 +138,7 @@ const Fixed = memo(function Fixed({ map, area }: { map: MapSpec; area: Area }) {
   const flat = isFlat(map);
   const fires = useMemo(() => map.campfires.filter((c) => inArea(area, c, -500)), [map, area]);
   // In Mutschelbach sind die Kästen nur Kollision; zu sehen sind die Bausteine selbst (`Stadt.tsx`).
-  const obstacles = useMemo(() => (map.id === MUTSCHELBACH_ID ? [] : boxesOf(map).filter((b) => inArea(area, b, -250))), [map, area]);
+  const obstacles = useMemo(() => (isMutschelbach(map.id) ? [] : boxesOf(map).filter((b) => inArea(area, b, -250))), [map, area]);
   const near = (p: { x: number; z: number }): boolean => inArea(area, p, -500);
   const boxes = useRef<THREE.InstancedMesh>(null);
   const trees = useRef<THREE.InstancedMesh>(null);
@@ -1129,7 +1129,7 @@ export const Scene = memo(function Scene({ version, vr, ...props }: SnowScenePro
       <Terrain map={map} store={props.store} vr={presenting} karte={karte} schmuck={schmuck} />
       {schmuck && <Schatten store={props.store} map={map} />}
       {map.arena ? <><Arena key={map.id} material={cut.material} map={map.id} />{map.id === VOELKER_ID && <Voelkerfeld map={map} />}<Haufen map={map} store={props.store} /><Bauten map={map} area={area} material={cut.material} only={courseOnly} /></> : <Bauten key={`${area.x}:${area.z}`} map={map} area={area} material={cut.material} />}
-      {map.id === MUTSCHELBACH_ID && <Stadt key={`${area.x}/${area.z}`} area={area} vr={presenting} />}
+      {isMutschelbach(map.id) && <Stadt key={`${map.id}/${area.x}/${area.z}`} map={map.id} area={area} vr={presenting} />}
       <Fixed key={`${area.x}/${area.z}`} map={map} area={area} />
       <Figures {...props} />
       <Things store={props.store} map={map} />

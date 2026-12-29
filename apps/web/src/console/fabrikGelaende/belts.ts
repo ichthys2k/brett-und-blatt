@@ -132,7 +132,8 @@ export function beltMaterial(clock: { value: number }): MeshLambertMaterial {
         if (vBelt.z < 0.5) {
           bool stuck = vState.a > 1.5;
           paint = stuck ? vec3(0.5, 0.05, 0.03) : abs(vSpeed) > 0.15 ? vec3(0.32, 0.08, 0.05) : vec3(0.19, 0.075, 0.03);
-          float run = stuck ? 0.0 : uTick * abs(vSpeed);
+          // Auf einem leeren Band ruhen die Pfeile: Bewegung heißt, dass etwas läuft.
+          float run = stuck || vState.a < 0.5 ? 0.0 : uTick * abs(vSpeed);
           float soft = fwidth(vBelt.x) * 3.0 + 0.02;
           float at = fract((vBelt.x - run) * 2.0 + (stuck ? 0.0 : abs(vBelt.y) * 1.2));
           float mark = 1.0 - smoothstep(0.3 - soft, 0.3 + soft, abs(at - 0.5) * 2.0);

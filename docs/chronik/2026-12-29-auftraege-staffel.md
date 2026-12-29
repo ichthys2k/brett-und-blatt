@@ -1,0 +1,1 @@
+**29.12.2026 – Aufträge gestaffelt und über die Karte verteilt.** Fünf Stufen nach Zahl der geschafften Aufträge (`packages/quests/src/chapters/staffel.ts`, nur aus dem Faktenspeicher, nichts Neues gespeichert); elf Aufträge in die Dörfer gezogen (`nach(x, z, …)` in `packages/worlds/mutschelbach/src/auftragsDaten.ts`), Quest-Buch nennt die noch wartenden nur als Zahl.

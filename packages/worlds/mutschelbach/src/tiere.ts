@@ -84,7 +84,7 @@ const revier = (land: string, form: TierForm, x: number, z: number, r: number, n
 
 export const TIER_REVIERE: readonly TierRevier[] = [
   // Die Ammerauen: Schafe auf den Wiesen, Enten auf der Ammer.
-  ...(NEUE_LANDSCHAFT ? [revier('ammerauen', 'schaf', -1652, -1694, 9, 4), revier('ammerauen', 'schaf', -1545, -1680, 8, 3, 2), revier('ammerauen', 'ente', -1620, -1560, 6, 4), revier('ammerauen', 'ente', -1808, -1855, 6, 3, 2)] : []),
+  ...(NEUE_LANDSCHAFT ? [revier('ammerauen', 'schaf', -1652, -1694, 9, 4), revier('ammerauen', 'schaf', -1545, -1680, 8, 3, 2), revier('ammerauen', 'ente', -1620, -1560, 6, 4), revier('ammerauen', 'ente', -1808, -1855, 6, 3, 2), revier('ammerauen', 'ente', -1724, -1716, 6, 3, 3), revier('ammerauen', 'schaf', -1700, -1905, 8, 3, 4)] : []),
   revier('echaz-auen', 'otter', 100, 272, 7, 3),
   revier('echaz-auen', 'otter', -105, 243, 6, 2, 2),
   revier('echaz-auen', 'ente', 60, 287, 7, 5),

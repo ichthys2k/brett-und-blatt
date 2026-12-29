@@ -65,12 +65,22 @@ export const ROSECK_WEG: readonly Punkt[] = [
   [-1432, -1542],
 ];
 
-export const SPAETERE_ORTE = {
-  poltringen: { name: 'Poltringen', x: -1735, z: -1692 },
-  reusten: { name: 'Reusten', x: -1845, z: -1855 },
-  altingen: { name: 'Altingen', x: -1795, z: -2005 },
-  breitenholz: { name: 'Breitenholz', x: -1615, z: -1900 },
+/** Die vier übrigen Teilorte; `y` ist die Höhe ihres ebenen Platzes. */
+export const AMMER_DOERFER = {
+  poltringen: { name: 'Poltringen', x: -1757, z: -1676, y: 2 },
+  reusten: { name: 'Reusten', x: -1865, z: -1835, y: 3 },
+  altingen: { name: 'Altingen', x: -1800, z: -2010, y: 3 },
+  breitenholz: { name: 'Breitenholz', x: -1590, z: -1900, y: 3 },
 } as const;
+
+const DOERFER = Object.values(AMMER_DOERFER);
+
+/** Der Kirchberg von Reusten: ebenes Dach in `y`, an der Südseite (`wand`) eine alte Steinbruchwand. */
+export const KIRCHBERG = { x0: -1892, x1: -1842, wand: -1868, nord: -1912, y: 13 } as const;
+/** Kleiner weißer Gipsbruch westlich von Altingen, gebaut wie die Wand am Kirchberg. */
+export const GIPSBRUCH = { x0: -1844, x1: -1824, wand: -2024, nord: -2040, y: 7.5 } as const;
+/** Der Hügel mit der Ruine Müneck über Breitenholz. */
+export const MUENECK = { x: -1515, z: -1910, y: 18 } as const;
 
 /** Weg von der Tübinger Altstadt das Ammertal hinauf, durch die Furt nach Pfäffingen und Entringen. */
 export const AMMER_WEG: readonly Punkt[] = [
@@ -91,6 +101,20 @@ export const AMMER_WEG: readonly Punkt[] = [
   [-1599, -1752],
 ];
 
+/** Wege zu den vier Teilorten (nur Farbe; dort wächst nichts Wildes). */
+export const DORF_WEGE: readonly (readonly Punkt[])[] = [
+  // Von Pfäffingen über die Steinbrücke nach Poltringen.
+  [[-1576, -1660], [-1640, -1682], [-1688, -1684], [-1708, -1684], [-1728, -1684], [-1745, -1676]],
+  // Weiter durch die Furt im Kochhart nach Reusten.
+  [[-1745, -1680], [-1768, -1724], [-1790, -1750], [-1794, -1778], [-1815, -1800], [-1845, -1822], [-1868, -1835]],
+  // Westlich um den Kirchberg hinauf zur Ruine Kräheneck.
+  [[-1868, -1835], [-1870, -1830], [-1887, -1832], [-1889, -1848], [-1905, -1860], [-1922, -1870], [-1920, -1890], [-1900, -1892], [-1880, -1888]],
+  // Von Entringen nach Breitenholz und weiter nach Altingen.
+  [[-1599, -1836], [-1601, -1870], [-1592, -1900], [-1640, -1930], [-1720, -1962], [-1792, -1998]],
+  // Von Breitenholz hinauf zur Ruine Müneck.
+  [[-1592, -1900], [-1566, -1912], [-1545, -1922], [-1528, -1918], [-1518, -1912]],
+];
+
 /** Gassen in und zwischen den Orten (nur Farbe). */
 const GASSEN: readonly (readonly Punkt[])[] = [
   // Zum Gasthaus und über die Festwiese.
@@ -108,8 +132,7 @@ const GASSEN: readonly (readonly Punkt[])[] = [
   [[-1590, -1636], [-1568, -1638]],
   // Hinauf nach Schloss Roseck.
   ROSECK_WEG,
-  // Nach Westen, wo später Poltringen liegt.
-  [[-1576, -1660], [-1660, -1680], [-1710, -1692]],
+  ...DORF_WEGE,
 ];
 
 /** Größe eines Erdhauses: halbe Breite der Graskuppel in Metern. */
@@ -158,6 +181,18 @@ export const ERDHAEUSER: readonly Erdhaus[] = [
   haus('pf-1', -1622, -1650, 3, 5.5, ROT, { leine: true }),
   haus('pf-2', -1607, -1652, 3, 4.5, BLAU),
   haus('pf-3', -1592, -1651, 3, 4.5, OCKER, { fass: true }),
+  haus('pt-1', -1747, -1660, 2, 4.5, OCKER, { fass: true }),
+  haus('pt-2', -1756, -1634, 2, 5, BLAU, { leine: true }),
+  haus('pt-3', -1790, -1679, 2, 4.5, ROT),
+  haus('rs-1', -1877, -1842, 3, 4.5, BRAUN, { fass: true }),
+  haus('rs-2', -1897, -1828, 3, 4.5, OCKER),
+  haus('rs-3', -1847, -1810, 3, 5, BLAU, { leine: true }),
+  haus('al-1', -1810, -2014, 3, 4.5, ROT, { leine: true }),
+  haus('al-2', -1792, -2022, 3, 5, OCKER, { fass: true }),
+  haus('al-3', -1774, -2012, 3, 4.5, BLAU),
+  haus('bh-1', -1620, -1888, 3, 4.5, BRAUN, { fass: true }),
+  haus('bh-2', -1577, -1880, 3, 4.5, LILA),
+  haus('bh-3', -1614, -1933, 3, 4.5, OCKER, { leine: true }),
 ];
 
 /** Kleine Kuppen: Mitte, halbe Breite oben, Fuß und Höhe. */
@@ -172,7 +207,6 @@ const KUPPEN = [
 const EBENEN = [
   { x: -1590, z: -1745, r: 62, rand: 40, y: 4 },
   { x: -1575, z: -1608, r: 56, rand: 36, y: 3 },
-  ...Object.values(SPAETERE_ORTE).map((o) => ({ x: o.x, z: o.z, r: 30, rand: 30, y: 3.5 })),
 ];
 
 /** Höhe des Wohnhügels nach dem Abstand `v` nördlich seines Fußes. */
@@ -191,7 +225,25 @@ const STUBE = ERDHAEUSER.find((h) => h.offen)!;
 
 /** Höhe mit den Auen aus der Höhe `h` davor. */
 export function ammerauenHoehe(seed: number, x: number, z: number, h: number): number {
-  return erdreich(x, z, weinberg(x, z, auenHoehe(seed, x, z, h)));
+  return erdreich(x, z, weinberg(x, z, doerfer(x, z, auenHoehe(seed, x, z, h))));
+}
+
+/** Die ebenen Plätze der vier Teilorte, Kirchberg, Gipsbruch und Müneck. */
+function doerfer(x: number, z: number, h: number): number {
+  if (!NEUE_LANDSCHAFT || x < -1980 || x > -1470 || z < -2090 || z > -1580) return h;
+  let y = h;
+  for (const o of DOERFER) {
+    if (Math.abs(x - o.x) < 76 && Math.abs(z - o.z) < 76) y = mix(y, o.y, 1 - smooth(46, 76, Math.hypot(x - o.x, z - o.z)));
+  }
+  // Kirchberg: hinter der Wand sofort oben, nach Westen ein langer Hang für den Weg.
+  const k = KIRCHBERG;
+  const nach = (a: number, b: number) => smooth(a, b, z);
+  const breit = smooth(k.x0 - 34, k.x0, x) * (1 - smooth(k.x1 - 2, k.x1 + 14, x));
+  y = mix(y, k.y, breit * (1 - nach(k.wand - 3, k.wand - 1)) * nach(k.nord - 26, k.nord));
+  const g = GIPSBRUCH;
+  y = mix(y, g.y, smooth(g.x0 - 12, g.x0, x) * (1 - smooth(g.x1, g.x1 + 5, x)) * (1 - nach(g.wand - 3, g.wand - 1)) * nach(g.nord - 14, g.nord));
+  if (MUENECK.y > y) y = mix(y, MUENECK.y, 1 - smooth(12, 46, Math.hypot(x - MUENECK.x, z - MUENECK.z)));
+  return y;
 }
 
 /** Der Weinberg von Roseck: eine Kuppe, die nur anhebt; dahinter steigt der Schönbuch weiter. */
@@ -205,7 +257,7 @@ function weinberg(x: number, z: number, h: number): number {
  * Schornstein herausschauen. Vor der Stirnwand und im Innern der Stube bleibt er eben (mit einer Gitterzelle Abstand).
  */
 function erdreich(x: number, z: number, h: number): number {
-  if (!NEUE_LANDSCHAFT || x < -1660 || x > -1540 || z < -1830 || z > -1630) return h;
+  if (!NEUE_LANDSCHAFT || x < -1910 || x > -1540 || z < -2045 || z > -1600) return h;
   let y = h;
   for (const e of ERDHAEUSER) {
     const [dx, dz, r] = [Math.abs(x - e.x), z - e.z, e.r];
@@ -244,20 +296,28 @@ const ORTSFLAECHEN = [
   [-1532, -1818, -1486, -1772],
   // Schloss Roseck samt Weinberg.
   [-1468, -1578, -1414, -1516],
+  // Poltringen, Reusten samt Kirchberg, Altingen samt Gipsbruch, Breitenholz und Müneck.
+  [-1804, -1728, -1724, -1620],
+  [-1910, -1915, -1832, -1800],
+  [-1848, -2044, -1764, -1975],
+  [-1640, -1942, -1550, -1864],
+  [-1532, -1928, -1500, -1894],
 ] as const;
 
 export function inAmmerOrt(x: number, z: number, rand = 0): boolean {
-  if (!NEUE_LANDSCHAFT || x > -1390 + rand || x < -1650 - rand || z > -1480 + rand || z < -1830 - rand) return false;
-  if (linienAbstand(x, z, ROSECK_WEG) < 3 + rand) return true;
+  if (!NEUE_LANDSCHAFT || x > -1390 + rand || x < -1930 - rand || z > -1480 + rand || z < -2045 - rand) return false;
+  if (linienAbstand(x, z, ROSECK_WEG) < 3 + rand || DORF_WEGE.some((w) => linienAbstand(x, z, w) < 3 + rand)) return true;
   return ORTSFLAECHEN.some(([x0, z0, x1, z1]) => x > x0 - rand && x < x1 + rand && z > z0 - rand && z < z1 + rand);
 }
 
 /** Wo auch an steilen Stellen Gras statt Fels liegt: die Auen und der Weinberg von Roseck. */
-export const ammerGruen = (x: number, z: number): boolean => inAmmerauen(x, z) || (NEUE_LANDSCHAFT && Math.hypot(x - ROSECK.x, z - ROSECK.z) < ROSECK_FUSS + 2);
+export const ammerGruen = (x: number, z: number): boolean =>
+  inAmmerauen(x, z) ||
+  (NEUE_LANDSCHAFT && (Math.hypot(x - ROSECK.x, z - ROSECK.z) < ROSECK_FUSS + 2 || Math.hypot(x - MUENECK.x, z - MUENECK.z) < 48 || (x < -1470 && z < -1500 && DOERFER.some((o) => Math.hypot(x - o.x, z - o.z) < 75))));
 
 /** Über 0: Gasse, Dorfplatz oder der Boden der Stube; Maß wie die Bodenfelder in `boden.ts`. */
 export function ammerPflaster(x: number, z: number, halbeZelle: number): number {
-  if (!NEUE_LANDSCHAFT || x > -1390 || x < -1740 || z > -1480 || z < -1850) return -1;
+  if (!NEUE_LANDSCHAFT || x > -1390 || x < -1940 || z > -1480 || z < -2060) return -1;
   const breit = Math.max(1.5, halbeZelle);
   let v = -1;
   for (const g of GASSEN) v = Math.max(v, (breit - linienAbstand(x, z, g)) / breit);
