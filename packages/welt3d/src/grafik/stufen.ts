@@ -33,7 +33,11 @@ export const STUFEN: readonly Stufenwerte[] = [
   { weite: 2, aniso: 16, dprMax: 2, uebersampeln: 1.25 },
 ];
 
-export const dprFuer = (stufe: Stufe, geraeteDpr: number): number => {
+/** Fire-Tablets rechnen an den Bildpunkten: So viel Auflösung bekommt die 3D-Ansicht dort (Knöpfe und Schrift bleiben scharf). */
+export const SPAR_DPR = 0.75;
+
+export const dprFuer = (stufe: Stufe, geraeteDpr: number, sparen = false): number => {
+  if (sparen) return SPAR_DPR;
   const s = STUFEN[stufe]!;
   return Math.min(s.dprMax, Math.max(1, geraeteDpr * s.uebersampeln));
 };
@@ -75,7 +79,7 @@ export const zielFuer = (g: Geraet): Ziel =>
   !g.handy
     ? { max: 4, start: g.schwach ? 2 : 3, runterUnter: 52, raufAb: 57, takt: 0, drosselUnter: 0 }
     : g.sparen
-      ? { max: 1, start: 1, runterUnter: 27, raufAb: 45, takt: SPAR_TAKT, drosselUnter: 0 }
+      ? { max: 1, start: 0, runterUnter: 27, raufAb: 45, takt: SPAR_TAKT, drosselUnter: 0 }
       : { max: 3, start: g.schwach ? 1 : 2, runterUnter: 27, raufAb: 45, takt: 0, drosselUnter: 45 };
 
 /** Die ersten Sekunden zählen nicht (Modelle und Gelände werden noch gebaut); nach jedem Wechsel erneut, kürzer. */
@@ -107,7 +111,8 @@ export interface Regler {
 }
 
 export const neuerRegler = (ziel: Ziel, gemerkt: Stufe | null = null): Regler => ({
-  stufe: Math.min(ziel.max, gemerkt ?? ziel.start) as Stufe,
+  // Feste Grenze (sparsames Gerät): Eine früher gemerkte höhere Stufe gilt nicht mehr.
+  stufe: Math.min(ziel.max, ziel.takt ? ziel.start : (gemerkt ?? ziel.start)) as Stufe,
   decke: ziel.max,
   anlauf: ANLAUF_S,
   zeit: 0,
