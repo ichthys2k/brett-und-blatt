@@ -10,6 +10,10 @@ die Werte hoch.
    sich), Mutschelbach von oben (Kamera 45 m entfernt, 35 m hoch), große Fabrik, 3D-Spieltisch (`#/kulissen`), Mutschelbach noch einmal (Wärme).
 3. Hochladen; die Seite zeigt ein vierstelliges Kennzeichen des Laufs.
 
+**Vergleichsmessung** (zweiter Knopf, für langsame Geräte): 3D-Spieltisch und Mutschelbach je ganz und mit `&ohne=klein`
+(Pixeldichte 0,4), `&ohne=flach` (ein einfaches Material ohne Licht) und `&ohne=leer` (keine Szene). Wird es nur mit wenig
+Bildpunkten schnell, bremst die Füllrate; mit „flach“ die Shader; bleibt auch „leer“ langsam, liegt es nicht an der Szene.
+
 Damit Läufe vergleichbar sind, gilt in den Stationen (`?bench=1|weit`, `packages/welt3d/src/grafik/bench.ts`) die Startstufe des Geräts
 ohne Automatik und ohne Grenze der Bildrate. Ein Gerät, das im Spiel auf 30 Bilder begrenzt ist, kann hier mehr zeigen. Gespeicherte
 Grafik-Einstellungen bleiben unberührt. Höchstens die Bildwiederholrate des Bildschirms ist messbar (`refresh`).

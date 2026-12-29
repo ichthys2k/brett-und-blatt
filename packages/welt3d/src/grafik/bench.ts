@@ -10,6 +10,18 @@ export const benchAusAdresse = (hash: string): BenchArt | null => (/[?&]bench=(1
 
 export const BENCH: BenchArt | null = typeof window === 'undefined' ? null : benchAusAdresse(window.location.hash);
 
+/**
+ * Vergleichsmessung für langsame Geräte (`&ohne=…`): `klein` zeichnet viel weniger Bildpunkte (kostet die Füllrate?),
+ * `flach` ohne Licht und eigene Stoffe (kosten die Shader?), `leer` gar keine Szene (was bleibt ohne 3D-Inhalt?).
+ */
+export type BenchOhne = 'klein' | 'flach' | 'leer';
+
+export const ohneAusAdresse = (hash: string): BenchOhne | null => (benchAusAdresse(hash) ? ((/[?&]ohne=(klein|flach|leer)\b/.exec(hash)?.[1] as BenchOhne | undefined) ?? null) : null);
+
+export const BENCH_OHNE: BenchOhne | null = typeof window === 'undefined' ? null : ohneAusAdresse(window.location.hash);
+/** Pixeldichte bei `ohne=klein`. */
+export const BENCH_KLEIN_DPR = 0.4;
+
 /** So schnell dreht sich die Kamera in den Welten (rad/s): eine Runde in 20 Sekunden. */
 export const BENCH_DREHEN = BENCH ? Math.PI / 10 : 0;
 

@@ -7,7 +7,7 @@ import { GAME_SERVER } from '../../lib/server';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { measureCompute, warmUp } from '../fabrikMessung/measure';
 import { deviceInfo } from './device';
-import { STATIONS, frameNumbers, reportText, runCode, stationLine } from './report';
+import { DIAGNOSIS, STATIONS, frameNumbers, reportText, runCode, stationLine, titleOf, type Station } from './report';
 import { Cancelled, frameTimes, measureStation, wait } from './run';
 import './benchmark.css';
 
@@ -44,7 +44,7 @@ export function ConsoleBenchmark() {
     setUpload((await send(result)) ? 'gesendet' : 'fehlt');
   };
 
-  const run = async () => {
+  const run = async (list: readonly Station[]) => {
     const control = new AbortController();
     abort.current = control;
     const { signal } = control;
@@ -74,8 +74,8 @@ export function ConsoleBenchmark() {
       const wild = wildFactory(1);
       const computeWild = compute(wild.factory, wild.edit);
       const stations: BenchStationResult[] = [];
-      for (const [i, station] of STATIONS.entries()) {
-        const result = await measureStation(frame.current!, station, signal, (text) => setBusy(`Station ${i + 1} von ${STATIONS.length}: ${station.title} ${text}`));
+      for (const [i, station] of list.entries()) {
+        const result = await measureStation(frame.current!, station, signal, (text) => setBusy(`Station ${i + 1} von ${list.length}: ${station.title} ${text}`));
         stations.push(result);
         setDone([...stations]);
         // Grafikspeicher der letzten Station freigeben, bevor die nächste lädt.
@@ -116,8 +116,15 @@ export function ConsoleBenchmark() {
           Am Ende werden die Messwerte an den Spieleserver geschickt: Bildraten, Ladezeiten, Rechenzeiten, Browser, Gerätemodell, Grafikchip und Bildschirmgröße. Keine Namen,
           kein Pass, keine Geräte-Kennung. Die Liste der Läufe ist offen abrufbar und wird nach 90 Tagen gelöscht.
         </p>
-        <KnsButton variant="primary" size="l" className="bmk-start" disabled={busy !== ''} onClick={() => void run()}>
+        <KnsButton variant="primary" size="l" className="bmk-start" disabled={busy !== ''} onClick={() => void run(STATIONS)}>
           Benchmark starten
+        </KnsButton>
+        <p className="bmk-klein">
+          Ruckelt es auf diesem Gerät stark? Die Vergleichsmessung lässt nacheinander Teile des Bildes weg und zeigt so, was bremst. Sie dauert etwa acht Minuten; das Bild
+          sieht dabei zum Teil einfarbig oder leer aus.
+        </p>
+        <KnsButton size="l" disabled={busy !== ''} onClick={() => void run(DIAGNOSIS)}>
+          Vergleichsmessung starten
         </KnsButton>
         {note && <KnsBanner>{note}</KnsBanner>}
         {report && (
@@ -140,7 +147,7 @@ export function ConsoleBenchmark() {
             <ul className="bmk-liste">
               {done.map((r) => (
                 <li key={r.id}>
-                  <strong>{STATIONS.find((s) => s.id === r.id)!.title}</strong>
+                  <strong>{titleOf(r.id)}</strong>
                   <span>{stationLine(r)}</span>
                 </li>
               ))}

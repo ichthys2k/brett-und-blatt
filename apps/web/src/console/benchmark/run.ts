@@ -61,7 +61,8 @@ export function frameTimes(win: Window, ms: number, signal: AbortSignal, step?: 
 function ready(win: FrameWindow, station: Station): boolean {
   const doc = win.document;
   if (doc.querySelector('[data-testid="stadt-ladebild"]')) return false;
-  if (station.threeD) return (win.__bubBench?.frames ?? 0) > 5 && win.__bubBench!.triangles > 0;
+  // `ohne=leer` zeichnet keine Dreiecke; dort genügen die Bilder.
+  if (station.threeD) return (win.__bubBench?.frames ?? 0) > 5 && (station.hash.includes('ohne=leer') || win.__bubBench!.triangles > 0);
   return doc.readyState === 'complete' && (doc.querySelector('.kns-tile') !== null);
 }
 
