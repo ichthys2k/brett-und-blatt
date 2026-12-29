@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AWAY_AFTER_TIMEOUTS, BOT_ONLY_MOVE_TYPES, EXTRA_TIME_MS, isBotOnlyMove, LEAD_MORE_MS, LocalSession, inlineBotRunner, replayFrames, type BotRunner, type GameModule, type SessionChange, type SessionConfig } from '../src';
+import { AWAY_AFTER_TIMEOUTS, BOT_ONLY_MOVE_TYPES, EXTRA_TIME_MS, isBotOnlyMove, LEAD_MORE_MS, LocalSession, START_TICK_MS, countingIn, inlineBotRunner, replayFrames, type BotRunner, type GameModule, type SessionChange, type SessionConfig } from '../src';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { nim, type NimMove, type NimState } from './nim';
@@ -527,6 +527,49 @@ describe('Mehr Zeit der Leitung bei Zugzeit ohne Zeitbank', () => {
     expect(session.nextDeadline()).toBe(10_000 + LEAD_MORE_MS + 1);
     time = 30_000;
     expect(session.nextDeadline()).toBe(10_000 + LEAD_MORE_MS + 1);
+    session.dispose();
+  });
+});
+
+describe('Startzähler im festen Takt', () => {
+  type S = NimState & { countdown: number; flips: number };
+  const counting = {
+    ...nim,
+    setup: () => ({ left: 10, turn: 0, lastTaker: null, countdown: 3, flips: 0 }),
+    currentPlayers: () => ['system'],
+    legalMoves: () => [{ take: 0 }],
+    applyMove: (s: S) => ({ state: s.countdown > 0 ? { ...s, countdown: s.countdown - 1 } : { ...s, flips: s.flips + 1 }, events: [] }),
+    systemDelayMs: (s: S) => (countingIn(s) ? START_TICK_MS : 4_000),
+    systemTimerKey: (s: S) => `${s.countdown}/${s.flips}`,
+    systemKeepsPace: countingIn,
+  } as unknown as GameModule<S, NimMove>;
+  const start = (now: () => number) =>
+    new LocalSession(counting, { gameId: 'nim', seats: [{ kind: 'human', name: 'A' }, { kind: 'human', name: 'B' }], options: {}, seed: 's', time: { kind: 'none' } }, { botRunner: inlineBotRunner([counting]), now });
+
+  it('Verspätungen summieren sich nicht, und nach dem Zählen gilt wieder die volle Wartezeit', () => {
+    let time = 0;
+    const session = start(() => time);
+    time = 1_800; // jede Zahl kommt 0,8 s zu spät
+    session.tick();
+    expect(session.state.countdown).toBe(2);
+    expect(session.nextDeadline()).toBe(2_000);
+    time = 2_800;
+    session.tick();
+    expect(session.nextDeadline()).toBe(3_000);
+    time = 3_800;
+    session.tick();
+    expect(session.state.countdown).toBe(0);
+    expect(session.nextDeadline()).toBe(7_800);
+    session.dispose();
+  });
+
+  it('nach einer langen Unterbrechung zählt er von der aktuellen Zahl an im Sekundentakt weiter', () => {
+    let time = 0;
+    const session = start(() => time);
+    time = 60_000;
+    session.tick();
+    expect(session.state.countdown).toBe(2);
+    expect(session.nextDeadline()).toBe(61_000);
     session.dispose();
   });
 });

@@ -17,7 +17,7 @@ export const jobsOpen = (work: DigWork): boolean =>
   work.jobSites.length > 0 && (work.gear.tools.axe === 2 || work.gear.tools.hoe === 2 || work.jobSites.some(({ job }) => work.jobRecord(job.id)));
 
 const FIGURES: Readonly<Record<string, KlotzFigur>> = {
-  'Baumeister Biber': 'biber', 'Frau Ente': 'ente', 'Briefträger Hase': 'hase', 'Gärtnerin Biene': 'biene', 'Müller Dachs': 'dachs', 'Schäfer Igel': 'igel',
+  'Baumeister Biber': 'biber', 'Frau Ente': 'ente', 'Briefträger Hase': 'hase', 'Gärtnerin Biene': 'biene', 'Müller Dachs': 'dachs', 'Schäfer Igel': 'igel', 'Spatz Sprosse': 'spatz', 'Herr Igel': 'igel',
 };
 export const figureOf = ({ job }: JobSite): KlotzFigur => FIGURES[job.giver] ?? 'maus';
 

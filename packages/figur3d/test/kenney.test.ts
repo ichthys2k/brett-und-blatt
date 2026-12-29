@@ -54,10 +54,11 @@ describe('Kenney-Figur: Schalter', () => {
     expect(resolveFigureStyle({ search: '?figurstil=unsinn', hash: '' }, 'unsinn')).toBe('kloetzchen');
   });
 
-  it('parseFigureStyle kennt nur die zwei Stile', () => {
+  it('parseFigureStyle kennt nur die drei Stile', () => {
     expect(parseFigureStyle('kenney')).toBe('kenney');
     expect(parseFigureStyle('Kloetzchen')).toBe('kloetzchen');
     expect(parseFigureStyle('klötzchen')).toBe('kloetzchen');
+    expect(parseFigureStyle('kloetzchen2')).toBe('kloetzchen2');
     expect(parseFigureStyle('xyz')).toBeNull();
     expect(parseFigureStyle(null)).toBeNull();
   });

@@ -25,10 +25,12 @@ describe('Weitere Verbesserungsstufen und dorfweite Verbesserungen (#878)', () =
     expect(buildingRate(s, 'dough-bowl')).toBeCloseTo(before * 1.05);
   });
 
-  it('Simulation: Städtchen bei 60–100 % der alten Zeit, schnell genug', () => {
-    const t = Date.now();
+  it('Simulation: Städtchen bei 60–100 % der alten Zeit, mit wenigen Rechenschritten', () => {
     const r = simulate();
-    expect(Date.now() - t).toBeLessThan(6000); // lokal etwa 1 s; auf der ausgelasteten CI lief er schon über 2 s
+    // Ereignisweise gerechnet: höchstens ein Zeitschritt je Kauf und ein paar für lange Pausen, im Sekundentakt wären es
+    // Zehntausende. Gezählt statt gestoppt, damit ein ausgelasteter Rechner das Ergebnis nicht ändert.
+    expect(r.ticks).toBeLessThanOrEqual(r.buys + 10);
+    expect(r.buys).toBeLessThan(1_000);
     expect(r.hours).toHaveLength(2);
     expect(r.hours[0]! / BEFORE.staedtchen).toBeGreaterThanOrEqual(0.6);
     expect(r.hours[0]! / BEFORE.staedtchen).toBeLessThanOrEqual(1);

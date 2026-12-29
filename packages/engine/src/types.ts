@@ -389,6 +389,12 @@ export interface GameModule<S, M, V = S> {
    */
   systemTimerKey?(state: S): string;
   /**
+   * Fester Takt: Kommt ein verzögerter Systemzug zu spät (langsames Gerät), zählt die nächste Wartezeit ab seiner
+   * Fälligkeit statt ab der Ausführung, damit sich Verspätungen nicht summieren (Startzähler, `start-countdown.ts`).
+   * Gilt nur, wenn die Funktion vor und nach dem Zug wahr ist.
+   */
+  systemKeepsPace?(state: S): boolean;
+  /**
    * Die Frist des verzögerten Systemzugs ist kein Geheimnis (z. B. eine Planungszeit): Spielfelder bekommen sie als
    * `systemDueAt`, damit die angezeigte Uhr auch nach dem Neuladen stimmt. Nie setzen, wenn der Zeitpunkt selbst
    * überraschen soll (Reaktionsspiele).

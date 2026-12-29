@@ -141,3 +141,164 @@ export function petFacePixels(fur: string, options: { face?: FigureFace | null; 
   canvas.sprite(10, 6, eye, colors);
   return { size: FACE_SIZE, data: canvas.data };
 }
+
+// ---------------------------------------------------------------- Feines Gesicht (Klötzchen 2.0)
+
+/** Kantenlänge des feinen Gesichts: doppelt so fein, Augen und Mund liegen an denselben Stellen wie beim groben. */
+export const FINE_FACE_SIZE = 32;
+
+/** Augenfarbe im feinen Gesicht: für alle dasselbe Braun, denn die Beschreibung kennt keine und niemand soll eine zugewiesen bekommen. */
+const IRIS = '#5a3a1a';
+
+type Put = (x: number, y: number, w: number, h: number, color: string) => void;
+
+function painter(canvas: Canvas): Put {
+  return (x, y, w, h, color) => {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) canvas.set(x + dx, y + dy, color);
+  };
+}
+
+/** Ein Auge im Feld 6 × 7 ab (x, 12); `side` −1 links, 1 rechts (vom Betrachter aus). */
+function fineEye(put: Put, form: string, x: number, side: -1 | 1, iris: string, lid: string): void {
+  const inner = side < 0 ? 2 : 0;
+  const open = (top: number) => {
+    put(x, top - 1, 6, 2, INK);
+    put(x, top + 1, 6, 18 - top, WHITE);
+    put(x + inner, top + 1, 4, 18 - top, iris);
+    put(x + inner + 1, top + 2, 2, 16 - top, INK);
+    put(x + inner + 2, top + 1, 1, 2, WHITE);
+  };
+  const arc = () => {
+    put(x + 1, 13, 4, 2, INK);
+    put(x, 15, 2, 2, INK);
+    put(x + 4, 15, 2, 2, INK);
+  };
+  switch (form) {
+    case 'froh':
+      return arc();
+    case 'zu':
+      return put(x, 15, 6, 2, INK);
+    case 'zwinker':
+      return side < 0 ? open(12) : put(x, 15, 6, 2, INK);
+    case 'punkt':
+      put(x + 1, 13, 4, 5, INK);
+      return put(x + 2, 13, 1, 2, WHITE);
+    case 'sterne':
+      put(x + 2, 11, 2, 8, GOLD);
+      put(x, 14, 6, 2, GOLD);
+      return put(x + 2, 13, 2, 4, GOLD);
+    case 'laessig':
+      open(14);
+      return put(x, 12, 6, 2, lid);
+    case 'entschlossen':
+      open(13);
+      return put(side < 0 ? x : x + 3, 11, 3, 2, INK);
+    case 'seitenblick':
+      put(x, 12, 6, 2, INK);
+      put(x, 14, 6, 4, WHITE);
+      put(x + 3, 14, 3, 4, iris);
+      return put(x + 4, 15, 2, 2, INK);
+    case 'weit':
+      return open(11);
+    case 'angestrengt':
+      for (let i = 0; i < 3; i++) {
+        const dx = side < 0 ? i * 2 : 4 - i * 2;
+        put(x + dx, 12 + i * 2, 2, 2, INK);
+        if (i < 2) put(x + dx, 18 - i * 2, 2, 2, INK);
+      }
+      return;
+    default:
+      return open(12);
+  }
+}
+
+function fineMouth(put: Put, form: string): void {
+  switch (form) {
+    case 'lachen':
+      put(10, 21, 12, 7, INK);
+      put(11, 22, 10, 2, WHITE);
+      return put(13, 25, 6, 2, TONGUE);
+    case 'grinsen':
+      put(11, 22, 10, 5, INK);
+      return put(12, 23, 8, 2, WHITE);
+    case 'staunen':
+      put(13, 21, 6, 6, INK);
+      return put(14, 22, 4, 4, RED);
+    case 'zunge':
+      put(11, 22, 10, 3, INK);
+      return put(13, 25, 6, 3, TONGUE);
+    case 'schief':
+      put(12, 24, 6, 2, INK);
+      return put(18, 22, 3, 2, INK);
+    case 'gerade':
+      return put(12, 23, 8, 2, INK);
+    case 'zahnluecke':
+      put(11, 22, 10, 5, INK);
+      put(12, 23, 8, 2, WHITE);
+      return put(15, 23, 2, 2, INK);
+    case 'angestrengt':
+      put(11, 22, 10, 5, INK);
+      put(12, 23, 8, 3, WHITE);
+      return put(12, 24, 8, 1, INK);
+    case 'klein':
+      return put(14, 23, 4, 2, INK);
+    default:
+      put(10, 22, 2, 2, INK);
+      put(20, 22, 2, 2, INK);
+      return put(12, 24, 8, 2, INK);
+  }
+}
+
+const FINE_CLIP_FACES: Readonly<Record<FigureFace, { eyes: string; mouth: string }>> = {
+  zu: { eyes: 'zu', mouth: 'klein' },
+  weit: { eyes: 'weit', mouth: 'staunen' },
+  froh: { eyes: 'froh', mouth: 'lachen' },
+  angestrengt: { eyes: 'angestrengt', mouth: 'angestrengt' },
+};
+
+/** Wie `figureFacePixels`, aber mit 32 × 32 Bildpunkten: Augen mit Iris und Glanz, feinere Brauen und Münder, Nase. */
+export function figureFacePixelsFine(spec: FigureSpec, options: FaceOptions = {}): FacePixels {
+  const skin = options.background ?? FIGURE_SKIN[spec.skin] ?? FIGURE_SKIN[1];
+  const hair = FIGURE_HAIR_COLORS[spec.hair.color] ?? INK;
+  const canvas = new Canvas(FINE_FACE_SIZE, skin);
+  const put = painter(canvas);
+  const overlay = options.face ? FINE_CLIP_FACES[options.face] : null;
+  for (const [x, side] of [[6, -1], [20, 1]] as const) {
+    fineEye(put, overlay?.eyes ?? spec.eyes, x, side, IRIS, darker(skin, 0.25));
+    const outer = side < 0 ? x : x + 3;
+    const inner = side < 0 ? x + 3 : x;
+    if (spec.brows === 'sanft') put(x, 8, 6, 2, hair);
+    else if (spec.brows === 'wild') {
+      put(outer, 7, 3, 3, hair);
+      put(inner, 8, 3, 3, hair);
+    } else if (spec.brows === 'skeptisch') put(x, side < 0 ? 8 : 6, 6, 2, hair);
+  }
+  put(15, 19, 3, 2, darker(skin, 0.18));
+  fineMouth(put, overlay?.mouth ?? spec.mouth);
+  if (spec.build !== 'gross') for (const x of [4, 24]) for (let dx = 0; dx < 4; dx++) for (let dy = 0; dy < 2; dy++) canvas.set(x + dx, 20 + dy, CHEEK, 0.3);
+  return { size: FINE_FACE_SIZE, data: canvas.data };
+}
+
+/** Wie `petFacePixels`, aber mit 32 × 32 Bildpunkten. */
+export function petFacePixelsFine(fur: string, options: { face?: FigureFace | null; mask?: 'panda' | 'maske'; patch?: string } = {}): FacePixels {
+  const canvas = new Canvas(FINE_FACE_SIZE, fur);
+  const put = painter(canvas);
+  const patch = options.patch ?? INK;
+  if (options.mask === 'panda') for (const x0 of [6, 18]) {
+    put(x0 + 1, 10, 6, 10, patch);
+    put(x0, 11, 8, 8, patch);
+  }
+  if (options.mask === 'maske') put(2, 10, 28, 8, patch);
+  for (const x of [8, 20]) {
+    if (options.face === 'zu') put(x, 14, 4, 2, INK);
+    else if (options.face === 'froh') {
+      put(x + 1, 13, 2, 2, INK);
+      put(x, 15, 1, 1, INK);
+      put(x + 3, 15, 1, 1, INK);
+    } else {
+      put(x, 12, 4, 5, INK);
+      put(x + 2, 12, 2, 2, WHITE);
+    }
+  }
+  return { size: FINE_FACE_SIZE, data: canvas.data };
+}

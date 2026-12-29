@@ -12,7 +12,6 @@ import { holeSpielWelt } from '../src/welt';
 const welt = holeSpielWelt();
 const place = digPlace(welt);
 const site = freshDigSite(welt, 'probe');
-const pit = site.pits[0]!;
 const rocks = new Set([...DEPOSITS.boulders, ...DEPOSITS.claySpots].map(({ i, j }) => `${i},${j}`));
 
 describe('Plätze der ersten Aufträge', () => {
@@ -24,13 +23,15 @@ describe('Plätze der ersten Aufträge', () => {
 
   it('verlangt nur Waren, die es ohne Fabrik gibt', () => {
     const goods = DEPOSITS.jobs.flatMap(({ job }) => job.needs.flatMap((n) => (n.kind === 'goods' ? Object.keys(n.goods) : n.kind === 'cover' ? [n.material] : [])));
-    expect(goods.filter((g) => !['wood', 'limestone', 'clay', 'soil'].includes(g))).toEqual([]);
+    expect(goods.filter((g) => !['wood', 'limestone', 'clay', 'soil', 'river-sand'].includes(g))).toEqual([]);
   });
 
   for (const at of DEPOSITS.jobs) {
     it(at.job.title, () => {
+      const pit = site.pits.find(({ region }) => jobPoints(at).every(({ i, j }) => editable(region, i, j)))!;
+      expect(pit, 'liegt nicht ganz in einem Gebiet').toBeDefined();
       for (const { i, j } of jobPoints(at)) {
-        expect(editable(pit.region, i, j) && place.mayChange!(i, j) && !rocks.has(`${i},${j}`) && !bodenschatzAn(i * CELL_M, j * CELL_M) && DEPOSITS.tree(i, j) === null, `${i},${j}`).toBe(true);
+        expect(place.mayChange!(i, j) && !rocks.has(`${i},${j}`) && !bodenschatzAn(i * CELL_M, j * CELL_M) && DEPOSITS.tree(i, j) === null, `${i},${j}`).toBe(true);
       }
       const { x, z } = giverSpot(at);
       expect(welt.kollision.blocked(x, z, 0.6)).toBe(false);
