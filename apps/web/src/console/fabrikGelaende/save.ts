@@ -4,7 +4,7 @@
  * diese eigenen Einträge; alles andere am Werkort bleibt, wie es ist. „Zurück“ wird nicht gesichert.
  * Rein; Ablegen und Laden macht `persist.ts` mit `useFactorySave.ts`.
  */
-import { TERRAIN_PLANT, catchUp, loadFactory, saveFactory, type SavedFactory } from '@brett-und-blatt/fabrik';
+import { TERRAIN_PLANT, catchUp, loadFactory, saveFactory, type SavedFactory, type Site } from '@brett-und-blatt/fabrik';
 import { checkRegion, newStamp, stampState, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Pit, Plant, Worksite } from '@brett-und-blatt/werkort';
 import { takteZwischen } from '../echazwerk/abwesenheit';
@@ -26,8 +26,18 @@ export type RestoreResult =
   | { ok: true; works: Works; computedUntil: number | null; emptied: number[] }
   | { ok: false; reason: SaveTrouble | 'none' };
 
+/** Steht oder liegt etwas auf dem Feld einer Quelle? */
+function intakeTaken(sites: readonly Site[]): boolean {
+  return sites.some((site) => (site.spec.streams ?? []).some(({ cells }) => cells.some((cell) =>
+    site.owner[cell] || site.lanes[cell * 2] || site.lanes[cell * 2 + 1] || [...site.deposits.values()].some((d) => d.cells.includes(cell)))));
+}
+
 function readPlant(saved: SavedFactory): Extract<ReturnType<typeof loadFactory>, { ok: true }> | SaveTrouble {
-  const read = loadFactory(AREAS.map((area) => area.spec), saved);
+  let read = loadFactory(AREAS.map((area) => area.spec), saved);
+  // Die Quelle kam erst später dazu: Steht in einem älteren Stand etwas auf ihrem Feld, lädt er wie bisher ohne sie.
+  if ((!read.ok && read.reason !== 'newer') || (read.ok && intakeTaken(read.factory.sites))) {
+    read = loadFactory(AREAS.map((area) => ({ ...area.spec, streams: [] })), saved);
+  }
   if (!read.ok) return read.reason === 'newer' ? 'newer' : 'broken';
   return read.factory.sites.map((s) => s.id).join() === AREAS.map((area) => area.spec.id).join() ? read : 'broken';
 }
