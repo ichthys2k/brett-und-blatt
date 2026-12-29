@@ -143,6 +143,7 @@ export * from './ai-quota';
 export * from './features';
 export * from './redeem';
 export * from './errorReport';
+export * from './benchmark';
 export * from './sitzung';
 export * from './mailbox';
 export * from './mailboxQuest';

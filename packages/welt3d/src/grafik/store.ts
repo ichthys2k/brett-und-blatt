@@ -1,5 +1,6 @@
 /* Gewählte Grafikstufe (je Gerät), die Stufe der Automatik und die Bildraten-Anzeige. */
 import { useSyncExternalStore } from 'react';
+import { BENCH } from './bench';
 import { GRAFIK_WAHLEN, STUFEN, dprFuer, istSparGeraet, liesWahl, naechsteWahl, neuerRegler, taktFuer, zielFuer, type Geraet, type GrafikWahl, type Regler, type Stufe, type Ziel } from './stufen';
 
 const SCHLUESSEL = 'brett-und-blatt:grafik';
@@ -45,9 +46,10 @@ export const ZIEL: Ziel = zielFuer(GERAET);
 /** `?takt=30` oder `?takt=frei` übersteuert die Grenze der Bildrate (Vergleich auf echten Geräten). */
 const TAKT_ADRESSE = /[?&]takt=(\d{1,3}|frei)\b/.exec(adresse())?.[1];
 const taktGilt = (wahl: GrafikWahl): number =>
-  TAKT_ADRESSE !== undefined ? (TAKT_ADRESSE === 'frei' ? 0 : Number(TAKT_ADRESSE)) : ferngesteuert() ? 0 : taktFuer(wahl, GERAET, ZIEL, regler.gedrosselt);
+  TAKT_ADRESSE !== undefined ? (TAKT_ADRESSE === 'frei' ? 0 : Number(TAKT_ADRESSE)) : BENCH || ferngesteuert() ? 0 : taktFuer(wahl, GERAET, ZIEL, regler.gedrosselt);
 
 function ersterRegler(): Regler {
+  if (BENCH) return neuerRegler(ZIEL);
   const gemerkt = Number(lies(STUFE_SCHLUESSEL) ?? NaN);
   const r = neuerRegler(ZIEL, Number.isInteger(gemerkt) && STUFEN[gemerkt] ? (gemerkt as Stufe) : null);
   if (ferngesteuert()) r.stufe = 2;
@@ -55,7 +57,7 @@ function ersterRegler(): Regler {
 }
 
 export const regler: Regler = ersterRegler();
-export const darfSelbstSchalten = (): boolean => !ferngesteuert();
+export const darfSelbstSchalten = (): boolean => !BENCH && !ferngesteuert();
 
 export interface GrafikStand {
   wahl: GrafikWahl;
@@ -68,7 +70,7 @@ export interface GrafikStand {
 
 const gilt = (wahl: GrafikWahl): Stufe => (wahl === 'sparsam' ? 0 : wahl === 'voll' ? ZIEL.max : regler.stufe);
 
-const ersteWahl = liesWahl(ausAdresse() ?? lies(SCHLUESSEL));
+const ersteWahl = liesWahl(ausAdresse() ?? (BENCH ? 'auto' : lies(SCHLUESSEL)));
 let stand: GrafikStand = { wahl: ersteWahl, stufe: gilt(ersteWahl), takt: taktGilt(ersteWahl), anzeige: /[?&]fps=1\b/.test(adresse()) || lies(ANZEIGE_SCHLUESSEL) === '1' };
 const horcher = new Set<() => void>();
 

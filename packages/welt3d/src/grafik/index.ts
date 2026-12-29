@@ -3,3 +3,4 @@ export { ZIEL, grafikStand, setzeAnzeige, setzeGrafikWahl, useGrafik, useGrafikD
 export { GrafikRegler } from './Regler';
 export { FARBKURVE } from './farben';
 export { istPowerVr, schattenVertraeglich } from './schatten';
+export * from './bench';

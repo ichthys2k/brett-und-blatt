@@ -1,6 +1,7 @@
 import { figurOrt } from '../../../drache/ankunft';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
-import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, orbitCamera } from '@brett-und-blatt/welt3d/light';
+import { BENCH, BENCH_DREHEN } from '@brett-und-blatt/welt3d/grafik';
+import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, ORBIT_MAX, orbitCamera } from '@brett-und-blatt/welt3d/light';
 import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
 import { PerspectiveCamera } from 'three';
 import { BECKEN } from '../../../parcours';
@@ -33,6 +34,12 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       camera.updateProjectionMatrix();
     }
     // Kamera wie bei Roblox: Abstand gleitet zum Ziel, ganz nah ist die Ich-Ansicht; Wände schieben sie heran.
+    // Benchmark: gleichmäßig rundum schauen, `bench=weit` von weit oben.
+    s.yaw += BENCH_DREHEN * dt;
+    if (BENCH === 'weit') {
+      zoomRef.current = ORBIT_MAX;
+      s.pitch = 0.5;
+    }
     abstand.current += (zoomRef.current - abstand.current) * (1 - Math.exp(-dt * 14));
     if (Math.abs(zoomRef.current - abstand.current) < 0.05) abstand.current = zoomRef.current;
     const taucht = phys !== null && isInWater(phys) && phys.swim?.mode === 'dive';

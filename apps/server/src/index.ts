@@ -9,6 +9,8 @@ import { classSheetAnswers, classSheetChange, sweepClassSheets } from './classSh
 import { handleMailbox, type DepositOutcome } from './mailbox';
 import { ackNotes, ackQuestItems, addNote, addQuestConfirmation, addQuestOffer, applyQuestSetting, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxQuest, type MailboxSettings, type MailboxStand, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
+import { BENCH_BODY_MAX, type BenchReport } from '@brett-und-blatt/online';
+import { benchRuns, handleBenchReport, recordBench } from './benchmark';
 import { LIMITS } from '@brett-und-blatt/weltbau';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, ownTestCodesFromEnv, type Feature } from '@brett-und-blatt/online';
@@ -545,6 +547,11 @@ function registryStub(env: Env): DurableObjectStub<LobbyRegistry> {
 function errorStub(env: Env): DurableObjectStub<LobbyRegistry> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.LOBBY_REGISTRY : env.LOBBY_REGISTRY.jurisdiction('eu');
   return namespace.get(namespace.idFromName('fehler'));
+}
+
+function benchStub(env: Env): DurableObjectStub<LobbyRegistry> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.LOBBY_REGISTRY : env.LOBBY_REGISTRY.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('benchmark'));
 }
 
 /** Speicher, in denen die Daten eines Schalters liegen (`aufraeumen.ts`). */
@@ -1418,6 +1425,21 @@ export default {
       const hours = Number(url.searchParams.get('stunden') ?? 72);
       if (!Number.isInteger(hours) || hours < 1 || hours > ERROR_KEEP_DAYS * 24) return json({ error: 'stunden' }, 400, noStore);
       return new Response(await errorStub(env).errorCounts(hours), { status: 200, headers: { ...noStore, 'Content-Type': 'application/json' } });
+    }
+
+    // Benchmark (benchmark.ts): technische Messwerte ohne Namen und Kennungen, lesbar für alle.
+    if (url.pathname === '/benchmark') {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (request.method === 'GET') return new Response(await benchStub(env).benchRuns(), { status: 200, headers: { ...noStore, 'Content-Type': 'application/json' } });
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (Number(request.headers.get('Content-Length') ?? 0) > BENCH_BODY_MAX) return json({ error: 'size' }, 413, noStore);
+      const result = await handleBenchReport(await request.text(), {
+        brake: () => brakeTakeSeconds(env, request, 'upload'),
+        record: (report) => benchStub(env).noteBench(JSON.stringify(report)),
+      });
+      if (result.status === 204) return new Response(null, { status: 204, headers: noStore });
+      if (result.status === 429) return rateLimited(result.retryAfter ?? 60, cors);
+      return json({ error: result.status === 413 ? 'size' : 'body' }, result.status, noStore);
     }
 
     // Öffentliche Rangliste der Tafelrunde: Schalter `tafelrunde-rangliste-offen` (Produktion aus). Austreten geht immer.
@@ -3679,6 +3701,16 @@ export class LobbyRegistry extends DurableObject<Env> {
   async noteError(id: string, report: string): Promise<void> {
     await recordError(this.ctx.storage, id, JSON.parse(report) as ErrorReport, Date.now(), (line) => console.log(line));
     await this.wakeForErrors();
+  }
+
+  /** Ein Benchmark-Lauf (Objekt `benchmark`). */
+  async noteBench(report: string): Promise<void> {
+    await recordBench(this.ctx.storage, JSON.parse(report) as BenchReport, Date.now());
+  }
+
+  /** Die gespeicherten Benchmark-Läufe als JSON, neueste zuerst. */
+  async benchRuns(): Promise<string> {
+    return JSON.stringify(await benchRuns(this.ctx.storage, Date.now()));
   }
 
   /** Fehlerzähler der letzten Stunden als JSON (Objekt `fehler`). */
