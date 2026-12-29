@@ -13,7 +13,7 @@ export function useGroupFactory(site: GroupSite | null): { runner: GroupRunner }
     own.current.sent.length = 0;
     let runner: GroupRunner | null = null;
     const mount = () => {
-      runner = site.factory ? new GroupRunner(site, own.current) : null;
+      runner = site.factory ? new GroupRunner(site, own.current, { count: (key) => site.work.goods(key), take: () => 0 }) : null;
       setLoaded(runner && { runner });
     };
     site.onFactory = (news) => runner?.receive(news);

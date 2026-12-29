@@ -18,6 +18,7 @@
 /* Karte zum gewählten Lager und Sortierwahl über der Werkzeugleiste. */
 .hfa-karte,
 .hfa-sorte {
+  flex: none;
   pointer-events: auto;
   width: min(440px, 100%);
   box-sizing: border-box;
@@ -28,6 +29,12 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
 .hfa-karte { display: grid; gap: 4px; padding: 10px 12px; font-size: 14px; max-height: 46vh; overflow-y: auto; }
+.hfa-preis { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 14px; line-height: 1.35; }
+.hfa-preis > span { flex: 1 1 auto; min-width: 0; }
+.hfa-preis em { font-style: normal; font-weight: 700; color: #a3260f; }
+.hfa-preis small { display: block; font-size: 12px; }
+.ezw .hfa-preis .ezw-knopf { flex: none; min-height: 44px; padding: 0 12px; background: #ffd36b; color: #2b1c08; }
+.hfa-liste .ezw-knopf[data-fehlt]::after { content: ' (Material fehlt)'; font-size: 11px; font-weight: 400; }
 .hfa-karte .hfa-zeile { min-height: 48px; }
 .hfa-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .hfa-knoepfe > * { flex: 1 1 auto; }
