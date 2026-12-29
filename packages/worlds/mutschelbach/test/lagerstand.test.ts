@@ -23,7 +23,7 @@ describe('Rest der Lager', () => {
       expect(stand.uebrig, v.id).toBe(stand.voll);
       expect(lagerStufe(stand), v.id).toBe('voll');
     }
-    expect(buch.stand(lager('kalk-start'), []).voll).toBeLessThan(7_000);
+    expect(buch.stand(lager('kalk-start'), []).voll).toBeLessThan(lager('kalk-start').menge * 0.9);
   });
 
   it('jede geholte Ware fehlt, Erde darüber nicht, und Zurückgeschüttetes zählt wieder', () => {

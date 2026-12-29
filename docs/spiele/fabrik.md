@@ -185,12 +185,12 @@ Wo welches Lager liegt, wie viel darin ist und welche Stufe es hat (`start`, `mi
 
   | Startgebiet | frei | bis Ende Kapitel 3 | bis Ende Kapitel 4 | leer |
   | --- | --- | --- | --- | --- |
-  | Kalkstein | 6.604 | 10.792 | 45.031 | mitten in Kapitel 3, nach 7 von 10 Stunden |
+  | Kalkstein | 11.910 | 10.792 | 45.031 | Anfang Kapitel 4 |
   | Lehm | 4.818 | 4.049 | 4.151 | in Kapitel 6 |
-  | Flusssand | 3.552 | 3.454 | 11.454 | Anfang Kapitel 4 |
+  | Flusssand | 4.092 | 3.454 | 11.454 | Anfang Kapitel 4 |
   | Bohnerz | 2.778 | 0 | 7.384 | in Kapitel 4 |
 
-  Ziel (Cornelius): Das Startgebiet reicht etwa bis Kapitel 3, danach muss man weiterziehen. **Offen:** Dafür fehlt Kalk. Vorschlag: Kalk 14.400 statt 8.000 (5,4 statt 3 m dick), Sand 4.600 statt 4.000 (2,3 statt 2 m), Flächen unverändert. Nicht eingebaut, weil es den Boden bestehender Stände ändert; die Entscheidung liegt bei Cornelius. Die mittleren Lager tragen dann Kapitel 4 und 5, beim Kalk hilft in Kapitel 5 der Albtrauf aus.
+  Ziel (Cornelius): Das Startgebiet reicht etwa bis Kapitel 3, danach muss man weiterziehen. Mit den ersten Mengen war der Kalk nach 7 von 10 Stunden leer. Cornelius hat deshalb am 29.12.2026 tieferen Lagern zugestimmt: Kalk 14.400 statt 8.000 Waren (5,4 statt 3 m dick), Sand 4.600 statt 4.000 (2,3 statt 2 m), Flächen unverändert (Gestein Fassung 5). In bestehenden Ständen ändert sich nur der Boden unter dem Lager; Löcher und Beutel bleiben. Die mittleren Lager tragen dann Kapitel 4 und 5, beim Kalk hilft in Kapitel 5 der Albtrauf aus.
 - **Restmenge und Erkunden (V2):** `packages/worlds/mutschelbach/src/lagerstand.ts`. `Lagerbuch.stand` rechnet aus den Gruben des Werkorts, was in einem Lager noch liegt; Losgerutschtes und Zurückgeschüttetes zählt mit. Angezeigt werden Worte in fünf Stufen (`lagerSatz`). Als gefunden gilt ein Lager, sobald auf der Karte das Feld seiner Mitte aufgedeckt ist (`bekannteLager`), auch aus der Luft. Beides braucht keinen neuen Speicher. Zu sehen ist es nur beim Graben (`?graben=1`, `ui/useLager.ts`): Wer auf einem Lager steht, liest unter dem Ortsnamen „Kalkstein: noch viel da“ (jede Sekunde neu gerechnet), ein neu entdecktes Lager wird gemeldet, und die Karte zeigt jedes bekannte als Zeichen in seiner Farbe, leere grau; Antippen nennt den Rest. Ein leeres Lager heißt nur „leer“, weil der Restader bisher allein für die Fabrik rechnet, nicht beim Graben von Hand. An den gemeinsamen Bergen gibt es keine Restmenge.
 - **Gemeinsame Berge:** Die vier Berge wachsen wie bisher nach (`grow`).
 

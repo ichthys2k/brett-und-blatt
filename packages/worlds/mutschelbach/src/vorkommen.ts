@@ -31,9 +31,9 @@ const lager = (id: string, stoff: MaterialId, stufe: VorkommenStufe, x: number, 
 
 /** Plätze nach der Karte des Konzepts, verschoben auf freien und möglichst trockenen Grund (`test/vorkommen.test.ts`). */
 export const VORKOMMEN: readonly Vorkommen[] = [
-  lager('kalk-start', 4, 'start', 218, -44, 8_000, 300),
+  lager('kalk-start', 4, 'start', 218, -44, 14_400, 540),
   lager('lehm-start', 2, 'start', 132, -168, 5_000, 180),
-  lager('sand-start', 3, 'start', -56, 226, 4_000, 200),
+  lager('sand-start', 3, 'start', -56, 226, 4_600, 230),
   lager('erz-start', 6, 'start', 494, 226, 3_000, 250),
   lager('kalk-west', 4, 'mittel', -612, 836, 30_000, 400),
   lager('kalk-ost', 4, 'mittel', 670, 340, 30_000, 400),
