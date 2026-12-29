@@ -1,0 +1,1 @@
+**29.12.2026 – Aufträge weichen der Fabrik (Weltseite).** Grundflächen aus `fremdBauten` (`packages/worlds/mutschelbach/src/fremdbauten.ts`) zählen als belegt; ein Auftrag zieht als Ganzes um (`auftraege.ts`), Geschichtsorte nehmen ihren Ersatzplatz. Die Fabrik muss die Flächen noch melden.

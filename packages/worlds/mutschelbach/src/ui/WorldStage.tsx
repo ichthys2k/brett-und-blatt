@@ -199,6 +199,7 @@ import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftr
 import { AUFTRAEGE, FEST_AUFTRAEGE, PFERD_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
 import { belegteFlaechen } from '../grasnarbe';
 import { groundField, terrainSource, withTerrain } from '../abbau';
+import { fremdBauten } from '../fremdbauten';
 import { forestSource, openForest } from '../forst';
 import { abonniereWelt, freierPlatz, holeSpielWelt, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
@@ -972,7 +973,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [stadtStand]);
   const weltRef = useRef(welt);
   weltRef.current = welt;
-  const gastAus = useMemo(() => baueGasthof(welt), [welt]);
+  // Steht eine Fabrik im Weg, ziehen Aufträge um und die Orte der Geschichten nehmen ihren Ersatzplatz.
+  const fremd = useSyncExternalStore(fremdBauten.subscribe, fremdBauten.get);
+  const questWelt = useMemo(() => (fremd.length ? { ...welt, fremd } : welt), [welt, fremd]);
+  const gastAus = useMemo(() => baueGasthof(questWelt), [questWelt]);
   const stellen = useMemo(() => stempelStellen(welt), [welt]);
   const parzellen = useMemo(() => freieParzellen(welt), [welt]);
   // Felder der anderen nur in geschlossenen Runden (privater Raum, Klassenstadt), nie in der öffentlichen Stadt.
@@ -998,12 +1002,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (eigeneParzelle.nr !== PARZELLEN[0]!.nr) warpRef.current(eigeneParzelle.x, eigeneParzelle.z - FELDFLUR.tiefe / 2 + 0.5, Math.PI);
   });
   const runde = useMemo(() => bootsRunde(welt, auenOrte(welt).orte.some((o) => o.id === 'entensteg')), [welt]);
-  const muehlenBau = useMemo(() => baueMuehle(welt), [welt]);
-  const marktBau = useMemo(() => baueMarktOrt(welt), [welt]);
-  const glockenBau = useMemo(() => glockenOrt(welt), [welt]);
-  const froschBau = useMemo(() => froschOrt(welt), [welt]);
+  const muehlenBau = useMemo(() => baueMuehle(questWelt), [questWelt]);
+  const marktBau = useMemo(() => baueMarktOrt(questWelt), [questWelt]);
+  const glockenBau = useMemo(() => glockenOrt(questWelt), [questWelt]);
+  const froschBau = useMemo(() => froschOrt(questWelt), [questWelt]);
   // --- Aufträge (#2452): Was man trägt, gilt nur für diesen Besuch; gemeldet werden nur erledigte Teile. ---
-  const auftragsBauten = useMemo(() => new Map([...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].map((d) => [d.id, auftragsBau(welt, d)])), [welt]);
+  const auftragsBauten = useMemo(() => new Map([...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].map((d) => [d.id, auftragsBau(questWelt, d)])), [questWelt]);
   const [lagen, setLagen] = useState<Readonly<Record<string, Lage>>>({});
   const auftraege = useMemo(
     () =>
