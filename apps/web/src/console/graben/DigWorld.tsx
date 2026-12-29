@@ -44,6 +44,10 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   inhalt: (digging: boolean) => ReactNode;
   field: LiveField | null;
   covered: boolean;
+  /** Wo man an der Fabrik ankommt, ob man schon dort ist, und ob sie gerade LT für sich braucht. */
+  spot: { x: number; z: number; yaw: number };
+  near: boolean;
+  context: () => boolean;
 }
 
 /** `mine`: Kennung des Bergs, an dem es losgeht. `home`: am festen Stand dieses Passes statt an einer Probe. */
@@ -155,9 +159,18 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   const inhalt = guest?.inhalt;
   const solids = guest?.solids;
   const frei = guest?.frei;
+  const spot = guest?.spot;
+  const atFactory = guest?.near;
+  const context = guest?.context;
+  // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
+  const travel = useMemo(() => {
+    if (!spot) return undefined;
+    const ways = [{ id: 'fabrik', label: 'Zur Fabrik', ...spot }, { id: 'grabstelle', label: 'Zur Grabstelle', ...start }];
+    return atFactory ? ways.reverse() : ways;
+  }, [spot, start, atFactory]);
   const werk = useMemo(
-    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}) }),
-    [start, ready, inhalt, solids, frei],
+    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}) }),
+    [start, ready, inhalt, solids, frei, travel, context],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} />;
 }

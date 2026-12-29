@@ -9,7 +9,7 @@ import type { LiveState } from '../../lib/groupLive';
 import { navigate, paths } from '../../lib/router';
 import { loadGroups } from '../../lib/workGroups';
 import { ConsoleLoading, ConsoleStatePage } from '../ConsoleState';
-import { CLEARED, useFactoryShell } from '../fabrikGelaende/useFactoryShell';
+import { CLEARED, FACTORY_SPOT, useFactoryShell } from '../fabrikGelaende/useFactoryShell';
 import { DigView } from '../graben/DigWorld';
 import { useDigTools } from '../graben/useDigging';
 import { useMeetingRoom } from './meeting';
@@ -28,13 +28,14 @@ const ENDS: Partial<Record<LiveState, { title: string; text: string; reload?: tr
 export function GroupWorld({ group }: { group: string }) {
   const { work, site, state } = useGroupDig(group);
   const loaded = useGroupFactory(site);
-  const { solids, inhalt, building, overlay } = useFactoryShell(loaded, NOTE, state === 'lost' ? NOTE_LOST : undefined);
+  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, NOTE, state === 'lost' ? NOTE_LOST : undefined);
   const room = useMeetingRoom(group);
   const digging = useDigTools(work);
   // Nebeneinander statt ineinander; wer sich nicht sieht, steht trotzdem nicht am selben Fleck.
-  const start = useMemo(() => {
+  const [start, spot] = useMemo(() => {
     const place = Number.parseInt(loadGroups()[group]?.you ?? '0', 16) % 8;
-    return { ...DEPOSITS.start, x: DEPOSITS.start.x + ((place % 4) - 1.5) * 1.6, z: DEPOSITS.start.z + (place >> 2) * 1.6 };
+    const beside = <T extends { x: number; z: number }>(at: T): T => ({ ...at, x: at.x + ((place % 4) - 1.5) * 1.6, z: at.z + (place >> 2) * 1.6 });
+    return [beside(DEPOSITS.start), beside(FACTORY_SPOT)];
   }, [group]);
   const end = ENDS[state];
   if (end) {
@@ -61,7 +62,7 @@ export function GroupWorld({ group }: { group: string }) {
       </ConsoleStatePage>
     );
   }
-  const guest = { inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building };
+  const guest = { inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building, spot, near, context };
   return (
     <>
       <DigView digging={digging} start={start} code={room ?? undefined} warning={state === 'lost' ? NOTE_LOST : undefined} guest={guest} />

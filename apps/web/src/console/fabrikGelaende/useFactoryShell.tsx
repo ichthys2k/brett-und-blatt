@@ -2,7 +2,7 @@
  * Die Fabrik als Gast der offenen Stadt (#2577): ihre Körper und ihr Bild, „Bauen“ in der Nähe und der Baumodus von oben.
  * Gemeinsam für die eigene Fabrik (`FactoryWorld.tsx`) und die einer Gruppe (`gruppen/GroupWorld.tsx`).
  */
-import { topModal, useInputIntent, useInputSource } from '@brett-und-blatt/ui';
+import { topModal, useDirectGamepad, useInputSource } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createBuildSlot } from './buildSlot';
 import { FactoryInWorld } from './FactoryInWorld';
@@ -15,8 +15,12 @@ import './hillFactory.css';
 
 /** Auf den Bauplätzen wächst nichts. */
 export const CLEARED = [HANG, TAL].map(({ corner, side }) => ({ x0: corner.x - 2, z0: corner.z - 2, x1: corner.x + side + 2, z1: corner.z + side + 2 }));
-/** So heißt „Bauen“ je Eingabe: auf der Tastatur B, am Controller die Kontexttaste LT. */
-const KEY_HINT = { pointer: '', keyboard: ' (B)', gamepad: ' (LT)' } as const;
+/** Ein Platz südlich der Beispielfabrik am Hang, Blick nach Norden auf sie. */
+export const FACTORY_SPOT = { x: HANG.corner.x + 52, z: HANG.corner.z + 82, yaw: 0 } as const;
+/** So heißt „Bauen“ je Eingabe: auf der Tastatur N (B ist beim Graben die Werkstatt), am Controller die Kontexttaste LT. */
+const KEY_HINT = { pointer: '', keyboard: ' (N)', gamepad: ' (LT)' } as const;
+/** LT in der Zählung des Standard-Controllers. */
+const PAD_LT = 6;
 
 /**
  * `loaded`: die laufende Fabrik, noch `null`, solange es keine gibt. `generation` steigt, wenn eine neue die alte ablöst.
@@ -42,7 +46,7 @@ export function useFactoryShell(loaded: { runner: Runner; generation: number } |
   useEffect(() => {
     if (!offered) return undefined;
     const key = (e: KeyboardEvent): void => {
-      if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || topModal()) return;
+      if (e.code !== 'KeyN' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || topModal()) return;
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable="true"]')) return;
       e.preventDefault();
       build();
@@ -50,12 +54,18 @@ export function useFactoryShell(loaded: { runner: Runner; generation: number } |
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [offered, build]);
-  // LT; die Tastatur meldet dieselbe Absicht für andere Tasten, darum nur vom Controller.
-  useInputIntent((intent, source) => {
-    if (!offered || intent !== 'scrollUp' || source !== 'gamepad' || topModal()) return false;
-    build();
-    return true;
-  }, 25);
+  // LT selbst abfragen: Die Absicht „hochrollen“ dazu meldet auch der rechte Stick, der hier nur umsieht.
+  const held = useRef(false);
+  useDirectGamepad(({ padIndex }) => {
+    const down = (navigator.getGamepads()[padIndex]?.buttons[PAD_LT]?.value ?? 0) > 0.5;
+    const pressed = down && !held.current;
+    held.current = down;
+    if (pressed && offered && !topModal()) build();
+  });
+  // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
+  const offer = useRef(offered);
+  offer.current = offered;
+  const context = useCallback(() => offer.current, []);
 
   const solids = useCallback((feet: () => { x: number; z: number }, size: number) => factorySolids(() => current.current?.runner.works ?? null, feet, size, () => current.current?.runner.changes ?? 0), []);
   const inhalt = useCallback((digging: boolean) => (loaded ? <FactoryInWorld key={loaded.generation} runner={loaded.runner} onNear={setNear} slot={slot} ownsGround={!digging} /> : null), [loaded, slot]);
@@ -71,5 +81,5 @@ export function useFactoryShell(loaded: { runner: Runner; generation: number } |
       {building && loaded && <WorldBuild key={loaded.generation} runner={loaded.runner} note={note} warning={warning} slot={slot} onDone={done} />}
     </>
   );
-  return { solids, inhalt, building, overlay };
+  return { solids, inhalt, building, overlay, near, context };
 }

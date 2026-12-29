@@ -8,24 +8,20 @@ import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory } from '../graben/homeSite';
 import { useFactorySave } from './useFactorySave';
-import { CLEARED, useFactoryShell } from './useFactoryShell';
-import { HANG } from './works';
+import { CLEARED, FACTORY_SPOT, useFactoryShell } from './useFactoryShell';
 
 const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default: m.DigWorld })));
-
-/** Südlich der Beispielfabrik am Hang, Blick nach Norden auf sie. */
-const START = { x: HANG.corner.x + 52, z: HANG.corner.z + 82, yaw: 0 } as const;
 
 /** `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
 export function FactoryWorld({ dig = false, mine, home = false }: { dig?: boolean; mine?: string | undefined; home?: boolean }) {
   const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined);
-  const { solids, inhalt, building, overlay } = useFactoryShell(loaded, note);
-  const werk = useMemo(() => ({ start: START, frei: CLEARED, solids, inhalt: inhalt(false) }), [inhalt, solids]);
+  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, note);
+  const werk = useMemo(() => ({ start: FACTORY_SPOT, frei: CLEARED, solids, inhalt: inhalt(false) }), [inhalt, solids]);
   return (
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building }} />
+          <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building} />}
       {overlay}
