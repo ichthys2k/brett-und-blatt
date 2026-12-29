@@ -1,8 +1,11 @@
 /** Ein Auftrag der Leute als kleine Karte am Rand und als Fenster. */
+import { GeberStage } from '@brett-und-blatt/figur3d';
+import { geberVon, gesteZu } from '@brett-und-blatt/figur3d/geber';
+import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { needText, progressText, type Mark } from '@brett-und-blatt/anliegen';
 import { giverSpot, goodsLeft, needsText, waresOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { WegZiel } from '../wegweiser';
 import { useChanges, type AnliegenLage } from './useAnliegen';
 
@@ -12,6 +15,20 @@ const Bild = ({ name, portrait, size }: { name: string; portrait: Portrait; size
   const src = portrait?.(name);
   return src ? <img src={src} alt="" width={size} height={size} /> : null;
 };
+
+/** Wer fragt, lebendig neben dem Satz: macht dazu eine Geste und bewegt so lange das Maul, wie man zum Lesen braucht. */
+function Sprecher({ name, text, portrait }: { name: string; text: string; portrait: Portrait }) {
+  const [redet, setRedet] = useState(true);
+  const [webgl] = useState(canUseWebGL);
+  useEffect(() => {
+    setRedet(true);
+    const timer = window.setTimeout(() => setRedet(false), Math.min(7000, text.length * 55));
+    return () => window.clearTimeout(timer);
+  }, [text]);
+  const geber = geberVon(name);
+  if (!geber || !webgl) return <Bild name={name} portrait={portrait} size={72} />;
+  return <GeberStage geber={geber} label={name} geste={gesteZu(text)} talking={redet} className="mutschelbach-anliegen-figur" />;
+}
 
 /** Wer hier fragt und was als Nächstes fehlt; Antippen öffnet das Fenster. */
 export function AnliegenKarte({ lage: { site: { job }, state }, portrait, onOpen }: { lage: AnliegenLage; portrait: Portrait; onOpen: () => void }) {
@@ -64,7 +81,7 @@ export function AnliegenFenster({ work, id, portrait, hier, onMake, onWeg, onClo
     >
       <div data-anliegen-fenster={id}>
         <div className="mutschelbach-anliegen-satz">
-          <Bild name={job.giver} portrait={portrait} size={72} />
+          <Sprecher name={job.giver} text={fertig ? job.done : job.task} portrait={portrait} />
           <p><strong>{job.giver}</strong><br />{fertig ? job.done : job.task}</p>
         </div>
         {!fertig && (

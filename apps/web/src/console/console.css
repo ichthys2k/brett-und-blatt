@@ -6242,3 +6242,91 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   width: clamp(4.5rem, 22vw, 7rem);
   height: auto;
 }
+
+/* Gespräch mit einem Questgeber: links die lebendige Figur, rechts die Sprechblase. */
+:root[data-shell='console'] .kns-talk {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 12rem) 1fr;
+  gap: calc(2 * var(--kns-u));
+  align-items: stretch;
+}
+
+:root[data-shell='console'] .kns-talk[data-figur='nein'] {
+  grid-template-columns: 1fr;
+}
+
+:root[data-shell='console'] .kns-talk-figure {
+  position: relative;
+  min-height: clamp(9rem, 32vh, 15rem);
+  width: 100%;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .kns-talk-figure canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+:root[data-shell='console'] .kns-talk-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(2 * var(--kns-u));
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-talk-bubble {
+  position: relative;
+  background: #fff8e6;
+  color: #2b2233;
+  border: 3px solid #2b2233;
+  border-radius: 1.1rem;
+  padding: calc(2 * var(--kns-u)) calc(3 * var(--kns-u));
+  min-height: 5.5em;
+}
+
+:root[data-shell='console'] .kns-talk-bubble[data-speaker='self'] {
+  background: #e3f0ff;
+}
+
+:root[data-shell='console'] .kns-talk-bubble p {
+  margin: 0.25em 0 0;
+}
+
+:root[data-shell='console'] .kns-talk[data-figur='ja'] .kns-talk-bubble::before {
+  content: '';
+  position: absolute;
+  left: -0.6rem;
+  top: 40%;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: inherit;
+  border-left: 3px solid #2b2233;
+  border-bottom: 3px solid #2b2233;
+  transform: rotate(45deg);
+}
+
+:root[data-shell='console'] .kns-talk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--kns-u));
+}
+
+/* Hochformat: Die Figur steht oben, die Sprechblase darunter. */
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-talk {
+  grid-template-columns: 1fr;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-talk-figure {
+  justify-self: center;
+  width: min(100%, 12rem);
+  min-height: clamp(9rem, 24vh, 13rem);
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-talk[data-figur='ja'] .kns-talk-bubble::before {
+  left: calc(50% - 0.45rem);
+  top: -0.6rem;
+  transform: rotate(135deg);
+}

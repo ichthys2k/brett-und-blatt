@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoxGeometry, CylinderGeometry, MeshStandardMaterial, Vector3, type Group } from 'three';
 import { FROSCH_STATIONEN, TUEMPEL_ABSTAND, TUEMPEL_R, type FroschOrt, type FroschStation } from '../froschort';
 import { klotzFigur } from './figurenKloetze';
+import { GeberFigur3D } from './GeberFigur3D';
 import { netz, type Teil } from './netz';
 import { Zeichen } from './Zeichen';
 
@@ -15,10 +16,10 @@ import { Zeichen } from './Zeichen';
 const NAH = 60;
 const MITTE = [70, 247] as const;
 
-function froschGeo(o: FroschOrt, hoehe: (x: number, z: number) => number) {
+function froschGeo(o: FroschOrt, hoehe: (x: number, z: number) => number, klotz: boolean) {
   const { igel, tuempel, wiese, biber } = o.stationen;
   // Figuren sind mit Blick nach −x gebaut: so blicken sie nach Norden, zu den Ankommenden.
-  const teile: Teil[] = [...klotzFigur('igel', igel, -Math.PI / 2), ...klotzFigur('biber', biber, -Math.PI / 2)];
+  const teile: Teil[] = klotz ? [...klotzFigur('igel', igel, -Math.PI / 2), ...klotzFigur('biber', biber, -Math.PI / 2)] : [];
   const kiste = (w: number, h: number, d: number, farbe: string, x: number, y: number, z: number): Teil => [new BoxGeometry(w, h, d), farbe, [x, y, z]];
   // Tümpel: eine flache Scheibe auf der höchsten Stelle darunter, nichts wird ins Gelände gegraben.
   const mz = tuempel.z + TUEMPEL_ABSTAND;
@@ -51,7 +52,7 @@ function froschGeo(o: FroschOrt, hoehe: (x: number, z: number) => number) {
 
 export function FroschZeichnung({ ort: o, hoehe, ziele, vr }: { ort: FroschOrt; hoehe: (x: number, z: number) => number; ziele: readonly FroschStation[]; vr: boolean }) {
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
-  const geo = useMemo(() => froschGeo(o, hoehe), [o, hoehe]);
+  const geo = useMemo(() => froschGeo(o, hoehe, vr), [o, hoehe, vr]);
   useEffect(() => () => geo.dispose(), [geo]);
   useEffect(() => () => material.dispose(), [material]);
   const alles = useRef<Group>(null);
@@ -64,6 +65,12 @@ export function FroschZeichnung({ ort: o, hoehe, ziele, vr }: { ort: FroschOrt; 
   return (
     <group ref={alles}>
       <mesh geometry={geo} material={material} />
+      {!vr && (
+        <>
+          <GeberFigur3D wer="igel" {...o.stationen.igel} drehung={-Math.PI / 2} />
+          <GeberFigur3D wer="biber" {...o.stationen.biber} drehung={-Math.PI / 2} />
+        </>
+      )}
       <Zeichen stellen={vr ? stellen.slice(0, 1) : stellen} />
     </group>
   );

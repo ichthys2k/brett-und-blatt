@@ -2,10 +2,12 @@ import { toWorld, waterOn, wayOn, type Mark, type Point } from '@brett-und-blatt
 import { CELL_M, heightAt } from '@brett-und-blatt/gelaende';
 import { giverSpot, jobCentre, placed, type DigWork, type JobSite, type Spot } from '@brett-und-blatt/graben';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
+import { geberVon } from '@brett-und-blatt/figur3d/geber';
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, type BufferGeometry as Geo } from 'three';
 import { PAVING_HALF_M, around, figureOf, jobNear, jobsOpen, pavingTop, shaftOf } from '../../anliegenBau';
 import { klotzFigur } from '../figurenKloetze';
+import { GeberFigur3D } from '../GeberFigur3D';
 import { netz, type Teil } from '../netz';
 import { useChanges } from '../useAnliegen';
 import { Zeichen } from '../Zeichen';
@@ -137,11 +139,16 @@ function building(site: JobSite, work: DigWork): Teil[] {
   }
 }
 
-function placeParts(site: JobSite, work: DigWork, done: boolean): Teil[] {
+/** Die Figuren sind mit Blick nach −x gebaut: Wer fragt, schaut zum Platz. */
+function giverTurn(site: JobSite): number {
   const giver = giverSpot(site);
   const mid = jobCentre(site);
-  // Die Figuren sind mit Blick nach −x gebaut.
-  const parts = klotzFigur(figureOf(site), { ...giver, y: heightAt(work, giver.x, giver.z) }, Math.atan2(mid.z - giver.z, giver.x - mid.x));
+  return Math.atan2(mid.z - giver.z, giver.x - mid.x);
+}
+
+function placeParts(site: JobSite, work: DigWork, done: boolean, klotz: boolean): Teil[] {
+  const giver = giverSpot(site);
+  const parts = klotz || !geberVon(site.job.giver) ? klotzFigur(figureOf(site), { ...giver, y: heightAt(work, giver.x, giver.z) }, giverTurn(site)) : [];
   if (done) return [...parts, ...building(site, work)];
   const [w, h] = site.job.size;
   const post = (p: Point, flag: string) => {
@@ -198,7 +205,7 @@ function useGeometry(make: () => Geo | null, deps: readonly unknown[]): Geo | nu
   return geometry;
 }
 
-export function JobsLayer({ work, pose }: { work: DigWork; pose: RefObject<AvatarPoseRefState> }) {
+export function JobsLayer({ work, pose, vr }: { work: DigWork; pose: RefObject<AvatarPoseRefState>; vr: boolean }) {
   const changes = useChanges(work);
   const [solid] = useState(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   const [signs] = useState(() => new MeshBasicMaterial({ vertexColors: true }));
@@ -208,7 +215,7 @@ export function JobsLayer({ work, pose }: { work: DigWork; pose: RefObject<Avata
   const open = work.jobSites.filter(({ job }) => !work.jobRecord(job.id)?.done);
   return (
     <>
-      {work.jobSites.map((site) => <Place key={site.job.id} site={site} work={work} solid={solid} water={water} />)}
+      {work.jobSites.map((site) => <Place key={site.job.id} site={site} work={work} solid={solid} water={water} vr={vr} />)}
       <Zeichen stellen={open.map((site) => {
         const { x, z } = giverSpot(site);
         return { id: site.job.id, x, y: heightAt(work, x, z), z, hoehe: 2.4 };
@@ -218,7 +225,7 @@ export function JobsLayer({ work, pose }: { work: DigWork; pose: RefObject<Avata
   );
 }
 
-function Place({ site, work, solid, water }: { site: JobSite; work: DigWork; solid: MeshStandardMaterial; water: MeshStandardMaterial }) {
+function Place({ site, work, solid, water, vr }: { site: JobSite; work: DigWork; solid: MeshStandardMaterial; water: MeshStandardMaterial; vr: boolean }) {
   const done = work.jobRecord(site.job.id)?.done === true;
   // Nur dieser Platz: Anderswo zu graben ändert hier nichts.
   const key = [...Array(site.job.size[1]).keys()].map((y) => [...Array(site.job.size[0]).keys()].reduce((sum, x) => {
@@ -226,13 +233,15 @@ function Place({ site, work, solid, water }: { site: JobSite; work: DigWork; sol
     return (sum * 31 + work.cm(i, j)) | 0;
   }, 7)).join();
   const giver = giverSpot(site);
-  const parts = useGeometry(() => netz(placeParts(site, work, done)), [site, work, done, key, heightAt(work, giver.x, giver.z)]);
+  const parts = useGeometry(() => netz(placeParts(site, work, done, vr)), [site, work, done, key, vr, heightAt(work, giver.x, giver.z)]);
+  const wer = vr ? null : geberVon(site.job.giver);
   // Im Teich steht das Wasser schon beim Graben, die Rinne läuft erst, wenn sie fertig ist.
   const wet = useGeometry(() => (done || site.job.needs.some((n) => n.kind === 'pool') ? waterGeometry(site, work) : null), [site, work, done, key]);
   return (
     <>
       <mesh geometry={parts!} material={solid} castShadow receiveShadow />
       {wet && <mesh geometry={wet} material={water} />}
+      {wer && <GeberFigur3D wer={wer} x={giver.x} y={heightAt(work, giver.x, giver.z)} z={giver.z} drehung={giverTurn(site)} />}
     </>
   );
 }

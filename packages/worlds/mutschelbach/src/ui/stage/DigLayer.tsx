@@ -48,7 +48,8 @@ const WOOD = 0xd8b27a;
 const COLORS = new Map(MATERIALS.map(({ id, key }) => [id, Number.parseInt(MATERIAL_COLORS[key]!.slice(1), 16)]));
 
 /** Gräbt, schüttet, fällt und pflanzt am eigenen Gebiet und zeichnet Zielring, Brocken und fallende Bäume. */
-export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, busy, wood, welt, pose, stepRef }: DigSceneProps & {
+export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, busy, wood, welt, pose, stepRef, vr }: DigSceneProps & {
+  vr: boolean;
   welt: Welt;
   /** Die Bäume der Welt, die man fällen darf. */
   wood: WildWood;
@@ -196,7 +197,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, bus
       <group ref={fallingIn} />
       <Boulders work={work} welt={welt} />
       <Stumps welt={welt} pose={pose} />
-      <JobsLayer work={work} pose={pose} />
+      <JobsLayer work={work} pose={pose} vr={vr} />
       <Suspense fallback={null}>
         <Stations work={work} effects={effects} />
         <OreRocks work={work} welt={welt} />

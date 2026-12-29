@@ -236,7 +236,7 @@ export type AuftragsMechanik =
   | { art: 'ernte'; beete: readonly AuftragsBeet[]; waage: AuftragsZiel; teil: string }
   /** Ein vorhandenes System (Boot, Glockenlauf) meldet die Teile; die Welt braucht nur die Person. */
   /** `boden`: dieselben Teile (mit ihren Buchstaben) zum Einsammeln zu ebener Erde, als zweiter Weg ohne das andere System. */
-  | { art: 'extern'; ausloeser: 'boot' | 'rast'; teile: readonly string[]; buchstaben?: string; boden?: readonly { id: string; teil: string; platz: Ortspunkt }[] }
+  | { art: 'extern'; ausloeser: 'boot' | 'rast' | 'pferd'; teile: readonly string[]; buchstaben?: string; boden?: readonly { id: string; teil: string; platz: Ortspunkt }[] }
   | { art: 'sortieren'; look: 'kiste' | 'brief'; ziellook: 'stand' | 'briefkasten'; dinge: readonly AuftragsKiste[]; ziele: readonly AuftragsZiel[] }
   | { art: 'suchen'; funde: readonly AuftragsFund[] }
   /* Die Handgriffe der zweiten Welle (`handgriffe.ts`). */
@@ -920,7 +920,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
   },
 ];
 
-export const auftragMitId = (id: string): AuftragsDaten | undefined => [...AUFTRAEGE, ...FEST_AUFTRAEGE].find((a) => a.id === id);
+export const auftragMitId = (id: string): AuftragsDaten | undefined => [...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].find((a) => a.id === id);
 
 /*
  * Die vier Vorbereitungen für „Das Fest“ (#2452) auf der Festwiese westlich vom Brunnen: dieselben Handgriffe wie bei den
@@ -1012,5 +1012,20 @@ export const FEST_AUFTRAEGE: readonly AuftragsDaten[] = [
         festkiste('natter', 'RINGELNATTER', 'jaeger', 'Diese Schlange frisst Frösche.', 5),
       ],
     },
+  },
+];
+
+/*
+ * „Reitstunde auf dem Gestüt“ (nur mit `?pferd=1`): eine Person am Gestüt für ein Kapitel mit mehreren Tat-Schritten; die
+ * Teile meldet das Pferd. Der Platz richtet sich nach `GESTUET` (`ui/usePferd.ts`). Kennung wie das Kapitel.
+ */
+export const PFERD_AUFTRAEGE: readonly AuftragsDaten[] = [
+  {
+    id: 'reitstunde',
+    titel: 'Reitstunde',
+    hinweis: 'Zu Stallmeisterin Luchs auf das Gestüt bei Eningen',
+    ankunft: [602, 190, 0],
+    geber: { name: 'Stallmeisterin Luchs', figur: 'katze', platz: [606, 182] },
+    mechanik: { art: 'extern', ausloeser: 'pferd', teile: ['vertraut', 'putzen', 'schritt', 'trab', 'galopp', 'sprung-1', 'sprung-2', 'sprung-3', 'pfiff'] },
   },
 ];

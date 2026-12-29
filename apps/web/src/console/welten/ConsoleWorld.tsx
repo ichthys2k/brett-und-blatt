@@ -136,7 +136,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const playerFigure = useFigure();
   const questChip = useWorldQuestChip(worldId);
   // Geschichten (#2452): die Mühle an der Echaz und der Markttag in der Stadt.
-  const geschichten = useGeschichten(worldId === LOBBY_WORLD_ID);
+  const pferdTest = useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []);
+  const geschichten = useGeschichten(worldId === LOBBY_WORLD_ID, pferdTest);
   const pferdSpeicher = usePferdSpeicher();
   const [musicPlace, setMusicPlace] = useState<string | null>(null);
   const worldMusicOn = useMusicPrefs().world;

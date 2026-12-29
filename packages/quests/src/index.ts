@@ -15,5 +15,6 @@ export * from './chapters/auftraege';
 export * from './chapters/staffel';
 export * from './chapters/glocke';
 export * from './chapters/muehle';
+export * from './chapters/reitstunde';
 export * from './chapters/markt';
 export * from './chapters/all';

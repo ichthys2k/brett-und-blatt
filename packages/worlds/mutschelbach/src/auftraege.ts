@@ -265,9 +265,11 @@ export function abrechnung(m: Extract<AuftragsMechanik, { art: 'ernte' }>): { kg
 }
 
 export interface ExternEreignis {
-  art: 'boot' | 'rast' | 'bahn';
+  art: 'boot' | 'rast' | 'bahn' | 'pferd';
   /** Rastplatz-Nummer beim Glockenlauf. */
   index?: number;
+  /** Was mit dem Pferd geschafft ist (z. B. `trab`, `sprung`). */
+  teil?: string;
 }
 
 /** Welchen Teil ein anderes System mit diesem Ereignis erledigt (`null`: keinen oder schon erledigt). */
@@ -278,6 +280,11 @@ export function externerTeil(daten: AuftragsDaten, erledigt: ReadonlySet<string>
     return e ? { teil: e.teil, meldung: `${daten.titel}: Bahn gespielt!` } : null;
   }
   if (m.art !== 'extern' || m.ausloeser !== ereignis.art) return null;
+  if (ereignis.art === 'pferd') {
+    // „sprung“ erledigt den nächsten offenen der Teile „sprung-1“, „sprung-2“ …
+    const offen = m.teile.find((t) => (t === ereignis.teil || t.startsWith(`${ereignis.teil}-`)) && !erledigt.has(t));
+    return offen ? { teil: offen, meldung: `${daten.titel}: geschafft!` } : null;
+  }
   const nr = ereignis.art === 'rast' ? (ereignis.index ?? 0) - 1 : 0;
   const teil = m.teile[nr];
   if (!teil || erledigt.has(teil)) return null;
