@@ -68,6 +68,7 @@ const GroupWorld = lazy(() => import('./gruppen/GroupWorld').then((m) => ({ defa
 const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
 const ConsoleHillFactory = lazy(() => import('./fabrikGelaende/ConsoleHillFactory').then((m) => ({ default: m.ConsoleHillFactory })));
 const ConsoleAbbauProbe = lazy(() => import('./abbauProbe/ConsoleAbbauProbe').then((m) => ({ default: m.ConsoleAbbauProbe })));
+const ConsoleBenchmark = lazy(() => import('./benchmark/ConsoleBenchmark').then((m) => ({ default: m.ConsoleBenchmark })));
 const ConsoleFabrikMeasure = lazy(() => import('./fabrikMessung/ConsoleFabrikMeasure').then((m) => ({ default: m.ConsoleFabrikMeasure })));
 const ConsoleGolf = lazy(() => import('./minigolf/ConsoleGolf').then((m) => ({ default: m.ConsoleGolf })));
 const ConsoleFigurenzauber = lazy(() => import('./figurenzauber/ConsoleFigurenzauber').then((m) => ({ default: m.ConsoleFigurenzauber })));
@@ -116,6 +117,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleDig />);
     case 'hillFactory':
       return later(<ConsoleHillFactory />);
+    case 'benchmark':
+      return later(<ConsoleBenchmark />);
     case 'fabrikMessung':
       return later(<ConsoleFabrikMeasure />);
     case 'echazwerk':

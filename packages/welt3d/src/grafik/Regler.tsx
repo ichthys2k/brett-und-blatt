@@ -6,6 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { LinearMipmapLinearFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, NearestMipmapNearestFilter, Texture, type Material, type Mesh, type MinificationTextureFilter } from 'three';
 import { setzeBodenWeite } from '@brett-und-blatt/kenney3d';
+import { BENCH, type BenchProbe } from './bench';
 import { ZIEL, darfSelbstSchalten, meldeStufe, regler, useGrafik } from './store';
 import { STUFEN, naechsterTakt, zaehleBild } from './stufen';
 
@@ -76,8 +77,22 @@ export function GrafikRegler() {
     };
   }, [anzeige]);
 
+  // Benchmark: Zähler über alle Durchgänge eines Bildes (auch Schatten und Leuchten) statt nur über den letzten.
+  useEffect(() => {
+    if (!BENCH) return;
+    gl.info.autoReset = false;
+    return () => {
+      gl.info.autoReset = true;
+    };
+  }, [gl]);
+
   useFrame((_, dt) => {
     const vr = gl.xr.isPresenting;
+    if (BENCH) {
+      const w = window as Window & { __bubBench?: BenchProbe };
+      w.__bubBench = { frames: (w.__bubBench?.frames ?? 0) + 1, calls: gl.info.render.calls, triangles: gl.info.render.triangles, stufe, dpr: gl.getPixelRatio() };
+      gl.info.reset();
+    }
     if (wahl === 'auto' && !vr && darfSelbstSchalten() && zaehleBild(regler, ZIEL, dt)) meldeStufe();
 
     if (feld.current) {

@@ -620,6 +620,16 @@ export function PrivacyText() {
         berechtigte Interesse, Fehler zu finden und die App stabil zu halten (Art. 6 Abs. 1 lit. f DSGVO).
       </p>
 
+      {/* Derselbe Wortlaut in docs/benchmark.md; geht nur mit Cornelius' Ja live. */}
+      <h2>Leistungstest</h2>
+      <p>
+        Auf der Seite „Benchmark“ kannst du messen, wie gut die App auf deinem Gerät läuft. Nur wenn du den Test dort startest, schickt die App am Ende die
+        Messwerte an den Spieleserver: Bildraten, Lade- und Rechenzeiten, Werte der 3D-Grafik, Browser, Gerätemodell, Grafikchip, Bildschirmgröße, Zahl der
+        Prozessorkerne, ungefährer Arbeitsspeicher, Version der App, Zeitpunkt und ein zufälliges Kennzeichen des Laufs. Dein Name, dein Pass, eine
+        Geräte-Kennung und deine IP-Adresse werden nicht mit gespeichert. Die Liste der Läufe ist offen abrufbar; gespeichert werden höchstens 300 Läufe für
+        höchstens 90 Tage.
+      </p>
+
       <h2>Speicherung auf deinem Gerät</h2>
       <p>Damit du eine Partie fortsetzen kannst, speichert die App im Speicher deines Browsers (Local Storage):</p>
       <ul>

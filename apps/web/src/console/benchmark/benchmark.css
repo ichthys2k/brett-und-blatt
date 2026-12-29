@@ -1,0 +1,11 @@
+.bmk-klein { font-size: 0.85em; opacity: 0.8; }
+.bmk-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.bmk-liste li { display: grid; }
+/* Die Station füllt den ganzen Bildschirm; die Leiste liegt darüber, damit die Fläche nicht kleiner wird. */
+.bmk-overlay { position: fixed; inset: 0; z-index: 2147483000; background: #000; }
+.bmk-frame { width: 100%; height: 100%; border: 0; pointer-events: none; }
+.bmk-leiste {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 0.75rem;
+  max-width: calc(100% - 16px); padding: 4px 8px 4px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 14px;
+}
+.bmk-leiste p { margin: 0; }
