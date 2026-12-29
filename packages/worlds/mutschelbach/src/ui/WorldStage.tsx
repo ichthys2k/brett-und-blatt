@@ -1295,7 +1295,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
   const folgen = useFolgen((text) => pushRef.current(text, 'info'));
-  useDracheKlang(drache, onSound, onSoundLoop, onSoundPreload);
+  useDracheKlang(drache, onSound, onSoundPreload);
   // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
   // Umschreiben auf den Raumcode verloren.
   const schlittenStart = schlitten.start;
