@@ -14,6 +14,7 @@ import { CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, freezeGround, heapCapacity
 import { Ort } from '../echazwerk/ort';
 import type { Bau } from '../echazwerk/protokoll';
 import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from '../echazwerk/zug';
+import { Regrowth } from './regrow';
 
 /** Gebiet eines Platzes; `owner` setzt beim Sichern der Werkort. */
 function regionOf({ region, tx, tz, tw, th }: TerrainSite): Region {
@@ -153,6 +154,8 @@ export class Hill {
   private order: number[] = [];
   private readonly floor = new Map<number, Cm>();
   private drawn: Bau | null = null;
+  /** Eingeebnetes wächst wieder zu; nur fürs Aussehen. */
+  private regrowth: Regrowth | null = null;
   /** Merkt sich `keptPoints` bis zum nächsten Umbau. */
   private kept: Uint8Array | null = null;
 
@@ -171,8 +174,12 @@ export class Hill {
     const { dig } = this;
     this.field = {
       cm: (i, j) => (inRegion(region, i, j) ? dig.cm(i, j) : ground.base.cm(i, j)),
-      surface: (i, j) => (inRegion(region, i, j) ? dig.surface(i, j) : null),
-      revision: (tx, tz) => dig.revision(tx, tz),
+      surface: (i, j) => {
+        const top = inRegion(region, i, j) ? dig.surface(i, j) : null;
+        const grown = top ? this.regrowth?.grown(i, j) : 0;
+        return top && grown ? { ...top, grown } : top;
+      },
+      revision: (tx, tz) => dig.revision(tx, tz) + (this.regrowth?.revision(tx, tz) ?? 0),
       covers: (tx, tz) => tx >= region.tx && tx < region.tx + region.tw && tz >= region.tz && tz < region.tz + region.th,
     };
     if (area.pit) this.planPit(saved === undefined);
@@ -181,6 +188,7 @@ export class Hill {
       this.ort.wechsle(area.spec.id);
       // Gesichert wird erst nach `digPit`, also ist alles Geförderte abgegraben.
       this.dug = (saved.mined ?? this.site.deposits.get(PIT_ID)?.mined ?? 0) * UNITS_PER_WARE;
+      this.startRegrowth();
       return;
     }
     const site = createSite(area.spec);
@@ -192,6 +200,18 @@ export class Hill {
       const cells = this.order.flatMap((p) => this.cellsAt(p));
       putDeposit(site, { id: PIT_ID, ware: WARE.limestone, cells: [...new Set(cells)].sort((a, b) => a - b), amount: this.left(), limit: 100_000, grow: 0 });
     }
+    this.startRegrowth();
+  }
+
+  /** Unter Gebautem, auf Halden und in der Grube bleibt es Erde. */
+  private startRegrowth(): void {
+    const { origin } = this.area;
+    this.regrowth = new Regrowth(this.dig, this.area.region, (i, j) => {
+      const [a, b] = [i - origin.i, j - origin.j];
+      if (a < 0 || b < 0 || a >= this.wide || b >= this.wide) return false;
+      const p = this.pointOf(a, b);
+      return this.keptPoints()[p] === 1 || this.floor.has(p);
+    }, this.site.tick);
   }
 
   get site(): Site {
@@ -847,6 +867,7 @@ export class Hill {
   settle(): void {
     this.digPit();
     this.pourHeaps();
+    this.regrowth?.check(this.site.tick);
     if (!this.area.pit || this.owed() === 0) return;
     this.dug += this.owed();
     this.rebuilt();
@@ -869,6 +890,7 @@ export class Hill {
     if (Math.floor(this.site.tick / 20) !== before) {
       this.digPit();
       this.pourHeaps();
+      this.regrowth?.check(this.site.tick);
     }
   }
 
