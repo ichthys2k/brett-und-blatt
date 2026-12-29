@@ -20,6 +20,7 @@ export const STATIONS: readonly Station[] = [
   { id: 'bibliothek', title: 'Spieleliste', hash: '#/einzelspieler?bench=1', threeD: false, scroll: true },
   { id: 'stadt', title: 'Mutschelbach', hash: '#/welt/mutschelbach?allein=1&bench=1', threeD: true },
   { id: 'weit', title: 'Mutschelbach von oben', hash: '#/welt/mutschelbach?allein=1&bench=weit', threeD: true },
+  { id: 'flug', title: 'Greifenflug', hash: '#/welt/mutschelbach?allein=1&bench=flug', threeD: true },
   { id: 'fabrik', title: 'Große Fabrik', hash: '#/fabrik-gelaende?fabrik=gross&bench=1', threeD: true },
   { id: 'tisch', title: '3D-Spieltisch', hash: '#/kulissen?bench=1', threeD: true },
   { id: 'stadt-warm', title: 'Mutschelbach, noch einmal', hash: '#/welt/mutschelbach?allein=1&bench=1', threeD: true },

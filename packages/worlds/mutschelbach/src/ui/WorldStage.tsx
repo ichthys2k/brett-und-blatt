@@ -203,7 +203,7 @@ import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
-import { GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
+import { BENCH, GrafikRegler, useGrafik, useGrafikDpr, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import { SICHT, SICHT_FERN, greifTafel, ortTafel, reiseTafel, sagenTafel, vrTeile } from '../vr';
 import { announce } from '@brett-und-blatt/ui/announcer';
@@ -1941,6 +1941,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     flugMelden();
     push(`Der Greif fliegt nach ${greifStation(nach)!.name}.`, 'info');
   };
+  // Benchmark `bench=flug`: immer dieselbe lange Strecke, erst wenn die Stadt steht (sonst wäre der Flug schon vorbei).
+  const fliegeRef = useRef(fliege);
+  fliegeRef.current = fliege;
+  const ladeSchritt = useCallback(
+    (schritt: 'bauen' | 'fertig') => {
+      onLadeschritt?.(schritt);
+      if (schritt === 'fertig' && BENCH === 'flug') fliegeRef.current('mutschelhorn', 'stadt');
+    },
+    [onLadeschritt],
+  );
   const tore = useMemo(() => baueNebenTore(welt).tore, [welt]);
   const hierBlatt = blattFuer(figuren.eigen[0], figuren.eigen[1], tore).id;
   // Die Blätter ändern sich nur mit der Stadt oder beim Wechsel in eine Nebenwelt.
@@ -1963,7 +1973,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [erkundet] = useState(ladeErkundung);
   useEffect(() => {
     const [x, z] = figuren.eigen;
-    if (!nebenHier && erkundet.aufdecken(x, z, flugRef.current ? SICHT_FLUG : SICHT_FUSS)) merkeErkundung(erkundet);
+    // Der Benchmark deckt nichts auf: Er soll die Karte dieses Geräts nicht ändern.
+    if (!BENCH && !nebenHier && erkundet.aufdecken(x, z, flugRef.current ? SICHT_FLUG : SICHT_FUSS)) merkeErkundung(erkundet);
   }, [figuren, erkundet, nebenHier]);
   // Vor der ersten Meldung der Bühne steht in `figuren` nur ein Platzhalter.
   const figurenStart = useRef(figuren);
@@ -2659,7 +2670,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         <GrafikRegler />
         <Leuchten />
         <Szene
-          {...(onLadeschritt ? { onLadeschritt } : {})}
+          {...(onLadeschritt ? { onLadeschritt: ladeSchritt } : {})}
           werkInhalt={werk?.inhalt}
           werkBlocker={werk?.blocker}
           werkSolids={werk?.solids}
