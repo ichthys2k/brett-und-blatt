@@ -19,7 +19,7 @@ export const FORST_NAH = [2, 5] as const;
 const WEISS = new Color('#ffffff');
 
 /** Stumpf: Rinde außen, helle Schnittfläche oben. */
-function stumpfForm(): BufferGeometry {
+export function stumpfForm(): BufferGeometry {
   const g = new CylinderGeometry(1, 1.25, 1.1, 8).translate(0, 0.35, 0).toNonIndexed();
   g.deleteAttribute('uv');
   const normal = g.getAttribute('normal');

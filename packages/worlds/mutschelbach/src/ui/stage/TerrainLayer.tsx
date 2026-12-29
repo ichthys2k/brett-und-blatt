@@ -15,6 +15,7 @@ import { Grasnarbe } from '../Grasnarbe';
 import { Brocken } from '../Brocken';
 import type { Welt } from '../../welt';
 import { HANDY_FERN, HANDY_SICHT, ORTS_ZELLE } from '../../sicht';
+import { wildSource } from '../../wildwald';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { FELS_HAENGE, FELS_URWALD } from './constants';
 import type { SceneProps, StageSight } from './types';
@@ -81,18 +82,18 @@ export function TownLayer({ felsFerne, felsRest, felsOrte, felsAue, felsGross, d
   return (
     <>
       <KenneyMerged placements={felsFerne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-      <KenneyMerged placements={felsRest} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} />
+      <KenneyMerged placements={felsRest} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} gone={wildSource} />
       {!vr.presenting && <KenneyMerged placements={felsOrte} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} outline={kontur} detail blenden={FERNSICHT} />}
       {FERNSICHT && !vr.presenting && <Silhouetten schichten={fernSchichten} focusRef={stadtFokus} stimmung={welt.stimmung} />}
       {handy && (
         <>
           <KenneyMerged placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={klein.klein} />
-          <KenneyMerged placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={stadtFokus} maxDistance={klein.baum} />
-          <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} />
+          <KenneyMerged placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={stadtFokus} maxDistance={klein.baum} gone={wildSource} />
+          <KenneyMerged placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} gone={wildSource} />
           </>
         )}
         <KenneyMerged placements={felsAue} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
-        {!handy && <KenneyMerged placements={felsGross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
+        {!handy && <KenneyMerged placements={felsGross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} gone={wildSource} />}
         {/* Eigene Grenze: Lädt hier ein neues Modell, blinkt die Stadt nicht weg. */}
         <Suspense fallback={null}>
           <FernLand kacheln={fernKacheln} relief={welt.relief} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={wenig ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={wenig} />

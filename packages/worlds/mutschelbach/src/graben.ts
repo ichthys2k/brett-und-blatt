@@ -12,6 +12,7 @@ import { DEPOSITS, areaOf, type Boulder, type DigArea } from './grabgebiete';
 import { MUTSCHEL_HUD } from './hud';
 import { Kollision } from './kollision';
 import type { Welt } from './welt';
+import { wildSource, type WildStand } from './wildwald';
 import type { HeldToolSpec } from '@brett-und-blatt/welt3d';
 
 /*
@@ -42,7 +43,7 @@ export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
     if (frei === undefined) gemerkt.set(key, (frei = refusal(i, j) === null));
     return frei;
   };
-  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered, jobs: area.jobs };
+  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered, jobs: area.jobs, wildTree: (x, z) => wildSource.species(x, z) };
 }
 
 /** Neuer Werkort mit den unberührten Gebieten und dem Wäldchen. */
@@ -71,14 +72,14 @@ function withGrove(welt: Welt, worksite: Worksite, area: DigArea): Worksite {
   return { ...worksite, groves: [openGrove(pit.region, natural, Date.now())] };
 }
 
-/** Fällbare Bäume um die Figur, so wie sie gezeichnet werden. */
-export function treesAround(work: DigWork, height: (x: number, z: number) => number, feet: Spot, reach: number): TreeSpot[] {
+/** Fällbare Bäume um die Figur, so wie sie gezeichnet werden: die der Welt und die im Wäldchen. */
+export function treesAround(work: DigWork, height: (x: number, z: number) => number, feet: Spot, reach: number): (TreeSpot & { stand?: WildStand })[] {
   const { forest } = work;
-  if (!forest) return [];
+  const out: (TreeSpot & { stand?: WildStand })[] = wildSource.spots(feet, reach);
+  if (!forest) return out;
   const now = work.forestNow;
   const mid = nearestSlot(feet.x, feet.z);
   const n = Math.ceil(reach / (CELL_M * SLOT_CELLS)) + 1;
-  const out: TreeSpot[] = [];
   for (let b = -n; b <= n; b += 1) {
     for (let a = -n; a <= n; a += 1) {
       const tree = forest.at(mid.i + a * SLOT_CELLS, mid.j + b * SLOT_CELLS, now);
