@@ -4,12 +4,15 @@
  *
  *   GRUPPEN_SERVER=http://127.0.0.1:8787 corepack pnpm exec vitest run apps/web/test/groupLive.test.ts
  */
-import { LiveDigWork, carriedUnits, type DigCommand, type LiveClock, type WorkInput } from '@brett-und-blatt/graben';
-import { saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { LiveDigWork, carriedUnits, type LiveClock, type WorkInput } from '@brett-und-blatt/graben';
+import { saveWorksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { GroupLive, type LiveSite, type LiveState } from '../src/lib/groupLive';
+import { GroupSite, loadShared, type GroupCommand } from '../src/console/gruppen/groupSite';
+import { BUILDING } from '@brett-und-blatt/fabrik';
+import { HANG } from '../src/console/fabrikGelaende/hill';
+import { GroupLive, type LiveState } from '../src/lib/groupLive';
 import { groupRequest, newToken } from '../src/lib/workGroups';
 
 const { server } = vi.hoisted(() => ({ server: process.env['GRUPPEN_SERVER'] ?? '' }));
@@ -20,35 +23,27 @@ const RealSocket = globalThis.WebSocket;
 const realFetch = globalThis.fetch;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-class Dig implements LiveSite<DigCommand> {
-  constructor(readonly work: LiveDigWork) {}
-  tick(ms: number): void { this.work.liveTick(ms); }
-  act(who: string, c: DigCommand): void { this.work.apply(who, c); }
-  away(): void { /* ohne Fabrik nichts nachzuholen; der Wald folgt der Uhr */ }
-  left(who: string): void { this.work.forget(who); }
-  reload(): void { /* nichts Flüchtiges */ }
-  snapshot(): Worksite { return this.work.snapshot(); }
-}
-
 const sockets = new Set<WebSocket>();
 const errors: string[] = [];
 
 class Phone {
-  site: Dig | null = null;
+  site: GroupSite | null = null;
   state: LiveState = 'connecting';
   online: readonly string[] = [];
   sites = 0;
-  readonly live: GroupLive<DigCommand, Dig>;
+  readonly live: GroupLive<GroupCommand, GroupSite>;
   private readonly timer: ReturnType<typeof setInterval>;
   input: WorkInput | null = null;
   constructor(readonly group: string, readonly key: string, version = 'probe-1') {
     const welt = holeSpielWelt();
-    this.live = new GroupLive<DigCommand, Dig>({
+    this.live = new GroupLive<GroupCommand, GroupSite>({
       group, key, version, world: DIG_VERSIONS,
+      // Ohne Fabrik wie eine ältere Gruppe; sie kommt beim ersten Sichern dazu.
       first: () => freshDigSite(welt, 'gemeinsam-probe', DEPOSITS),
       build: (worksite, you, base, send) => {
         const clock: LiveClock = { ms: base.ms };
-        return new Dig(new LiveDigWork(worksite, digPlace(welt, DEPOSITS), clock, you, send));
+        const place = digPlace(welt, DEPOSITS);
+        return new GroupSite(new LiveDigWork(worksite, place, clock, you, send), loadShared(worksite, place, DIG_VERSIONS, base.ms), you, place, DIG_VERSIONS, send);
       },
       call: (action, more) => groupRequest(group, { key, action, ...more }),
       onSite: (site) => { this.site = site; this.sites++; },
@@ -61,7 +56,7 @@ class Phone {
       if (this.site) this.site.work.step(0.05, this.input ?? { dig: false, dump: null, aim: null, feet: { x: 0, z: 0 } });
     }, 50);
   }
-  entries(): Record<string, string> { return saveWorksite({ ...this.site!.snapshot(), revision: 0 }); }
+  entries(): Record<string, string> { return saveWorksite({ ...this.site!.snapshot(this.live.point!, false), revision: 0 }); }
   text(): string { return JSON.stringify(this.entries()); }
   stop(): void { this.live.close(); clearInterval(this.timer); }
 }
@@ -130,27 +125,43 @@ describe.runIf(server)('Gemeinsam bauen am lokalen Spieleserver', () => {
   it('Abbrüche, Nachzügler und die Sicherung des Servers ändern daran nichts', async () => {
     phones.push(new Phone(id, keys[2]!));
     await until(() => phones[2]!.state === 'open', 'die Dritte ist da');
-    const spoil = () => {
-      // Die Dritte rechnet einmal falsch: Bei der Sicherung fällt es auf, und wer nicht zum gespeicherten Stand passt, lädt neu.
-      const [x, z] = [Math.round(spots.x * 100), Math.round(spots.z * 100)];
-      phones[2]!.site!.work.apply('0000dead', { k: 'dig', aim: [x, z + 200], feet: [x, z] });
-      expect(phones[2]!.text()).toContain('person:0000dead');
-    };
     for (let k = 0; k < 24; k++) {
-      if (k === 15) spoil();
       phones.forEach((p, n) => (p.input = k % 4 === n ? null : { ...dig(n, (k % 6) - 3), ...(k % 5 === 4 ? { dig: false, dump: p.site?.work.bag.materials[0]?.[0] ?? null } : {}) }));
       await pause(3000);
       if (k < 14 && k % 3 === 2) [...sockets][k % sockets.size]?.close();
     }
     phones.forEach((p) => (p.input = null));
     await expectSame(phones);
-    // Nach gut einer Minute ist gesichert, und die Abweichung ist verschwunden.
+    // Nach gut einer Minute ist gesichert.
     const answer = (await groupRequest(id, { key: keys[0], action: 'siteLoad', site: 'gemeinsam' }))!;
     expect(answer.value.revision).toBeGreaterThan(0);
-    expect(errors.length).toBeGreaterThan(0);
     // Fiel ein Abbruch genau in die Sicherung, haben auch andere neu geladen, aber nicht ständig.
-    for (const p of phones) expect(p.sites).toBeLessThan(5);
+    for (const p of phones) expect(p.sites).toBeLessThan(6);
   }, 180_000);
+
+  it('baut an der Fabrik, die beim Sichern dazugekommen ist, und alle rechnen sie gleich', async () => {
+    await until(() => phones.every((p) => p.site?.factory != null && p.state === 'open'), 'Fabrik', 90_000);
+    const at = (x: number, y: number): number => y * HANG.side + x;
+    const heard: boolean[] = [];
+    phones[1]!.site!.onFactory = ({ result }) => heard.push(result.ok);
+    phones[0]!.site!.build({ k: 'house', area: 0, type: BUILDING.quarry, at: at(46, 40), ware: -1 });
+    await until(() => heard.length === 1, 'Steinbruch');
+    phones[2]!.site!.build({ k: 'house', area: 0, type: BUILDING['stack-yard'], at: at(46, 46), ware: -1 });
+    phones[0]!.input = dig(0);
+    await until(() => heard.length === 2, 'Stapelplatz');
+    // Die Dritte rechnet einmal falsch: Bei der Sicherung fällt es auf, und wer nicht zum gespeicherten Stand passt, lädt neu.
+    const [x, z] = [Math.round(spots.x * 100), Math.round(spots.z * 100)];
+    phones[2]!.site!.work.apply('0000dead', { k: 'dig', aim: [x, z + 200], feet: [x, z] });
+    expect(phones[2]!.text()).toContain('person:0000dead');
+    await pause(75_000);
+    phones[0]!.input = null;
+    expect(heard).toEqual([true, true]);
+    expect(errors.length).toBeGreaterThan(0);
+    await expectSame(phones);
+    expect(phones[2]!.text()).not.toContain('person:0000dead');
+    const answer = (await groupRequest(id, { key: keys[0], action: 'siteLoad', site: 'gemeinsam' }))!;
+    expect(Object.keys(answer.value.entries as object).some((key) => key.startsWith('fabrik:'))).toBe(true);
+  }, 240_000);
 
   it('wer später kommt, findet denselben Hang; eine andere Fassung kommt nicht dazwischen', async () => {
     const late = new Phone(id, keys[1]!);
