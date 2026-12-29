@@ -1,5 +1,5 @@
-import { SharedMine, mineMessage, type FromMine, type MineAccount, type ToMine } from '@brett-und-blatt/abbauberg';
-import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
+import { SharedMine, freezeMine, mineDepths, mineMessage, mineRegion, type FromMine, type MineAccount, type ToMine } from '@brett-und-blatt/abbauberg';
+import { TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { DigWork, spotAhead, type Deed } from '@brett-und-blatt/graben';
 import { createWorksite } from '@brett-und-blatt/werkort';
 import { MINE_STARTS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
@@ -69,7 +69,7 @@ class Socket {
   }
 }
 
-const start = MINE_STARTS['kalkberg']!;
+const start = MINE_STARTS['kalkberg']![0]!;
 const feet = { x: start.x, z: start.z };
 const dig = { dig: true, dump: null, aim: spotAhead(feet, start.yaw), feet };
 
@@ -193,15 +193,26 @@ describe('Konten löschen', () => {
 });
 
 describe('Startpunkte an den Bergen', () => {
-  it('liegen am Fuß, und gleich davor lässt sich graben', () => {
+  it('liegen nebeneinander, und rund um jeden ist genug für viele Minuten', () => {
     const ground = mineGround();
+    const grabbar = digPlace(holeSpielWelt()).mayChange!;
     expect(Object.keys(MINE_STARTS).sort()).toEqual(SHARED_MINES.map((m) => m.id).sort());
-    for (const { id } of SHARED_MINES) {
-      const { x, z, yaw } = MINE_STARTS[id]!;
-      const mine = SharedMine.fresh(sharedMine(id)!, MINE_WORLD, ground);
-      const at = spotAhead({ x, z }, yaw);
-      const result = mine.dig('k', null, { seq: 1, i: Math.round(at.x / 2), j: Math.round(at.z / 2), power: 40, room: UNITS_PER_WARE }, 10_000, () => 's');
-      expect(typeof result, id).toBe('object');
+    for (const spec of SHARED_MINES) {
+      const spots = MINE_STARTS[spec.id]!;
+      expect(spots.length).toBeGreaterThanOrEqual(6);
+      const frozen = freezeMine(spec, ground);
+      const depths = mineDepths(spec, frozen);
+      const { tx, tz } = mineRegion(spec);
+      for (const [n, { x, z, yaw }] of spots.entries()) {
+        let reach = 0;
+        for (let i = x / 2 - 3; i <= x / 2 + 3; i++) for (let j = z / 2 - 3; j <= z / 2 + 3; j++) if (Math.hypot(2 * i - x, 2 * j - z) <= 6) reach += depths[(j - tz * TILE_CELLS) * frozen.width + i - tx * TILE_CELLS]!;
+        // Von Hand gehen 40 Einheiten je Sekunde weg.
+        expect(reach, `${spec.id} ${n}`).toBeGreaterThanOrEqual(8000);
+        expect(grabbar(x / 2, z / 2), `${spec.id} ${n}`).toBe(true);
+        const ahead = spotAhead({ x, z }, yaw);
+        expect(ground(ahead.x, ahead.z), `${spec.id} ${n}: Blick bergauf`).toBeGreaterThan(ground(x, z));
+        for (const other of spots.slice(0, n)) expect(Math.hypot(other.x - x, other.z - z)).toBeGreaterThanOrEqual(6);
+      }
     }
   });
 
