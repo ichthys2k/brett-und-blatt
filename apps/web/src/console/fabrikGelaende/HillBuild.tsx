@@ -18,6 +18,7 @@ import { useSteuerung, useTasten } from '../echazwerk/steuerung';
 import type { HillGrip, StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
+import { goodsText, lacking, priceOf, stocked, unloadable } from './shared/cost';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from './works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
@@ -303,6 +304,12 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const full = heaps.filter((h) => h.amount >= h.limit).length;
   const lines = works.lines().length;
   const other = works.hills[1 - active]!.area;
+  // Preis des gewählten Hauses und was dafür auf diesem Platz noch fehlt.
+  const { purse } = runner;
+  const price = tool === 'haus' && purse ? priceOf(house) : [];
+  const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }) : null;
+  const store = purse ? stocked(hill.site) : [];
+  const carried = purse ? unloadable(purse) : [];
   const text = (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
     ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? DITCH_HINT[inputSource] : null);
 
@@ -356,9 +363,21 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           {tool === 'haus' && BUILDINGS[house]!.kind === 'store' && (
             <div className="hfa-sorte"><SortRow wares={COMMON_WARES} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
           )}
+          {tool === 'haus' && purse && (
+            <div className="hfa-sorte hfa-preis" data-testid="hill-preis">
+              <span role="status">
+                <b>{houseName(house)}:</b> {price.length === 0 ? 'kostet nichts' : `kostet ${goodsText(price)}`}
+                {short && <em> {short}</em>}
+                {store.length > 0 && <small>Im Baulager: {goodsText(store)}</small>}
+              </span>
+              {carried.length > 0 && (
+                <button type="button" className="ezw-knopf" onClick={() => runner.unload(active, () => bauer.melde(`Im Baulager abgelegt: ${goodsText(carried)}.`))}>Beutel abladen</button>
+              )}
+            </div>
+          )}
           {tool === 'haus' && (
             <div className="ezw-reihe hfa-liste" role="group" aria-label="Haus wählen">
-              {HOUSES.map((type) => <button key={type} type="button" className="ezw-knopf" aria-pressed={type === house} onClick={() => choose('haus', type)}>{houseName(type)}</button>)}
+              {HOUSES.map((type) => <button key={type} type="button" className="ezw-knopf" aria-pressed={type === house} data-fehlt={purse && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }) ? '' : undefined} onClick={() => choose('haus', type)}>{houseName(type)}</button>)}
             </div>
           )}
           <div className="ezw-reihe ezw-reihe-umbruch" role="group" aria-label="Werkzeuge">

@@ -45,6 +45,8 @@ export type FactoryMove =
   /** Linie anlegen oder `old` umstellen. `travel`: reine Fahrzeit hin und zurück in Takten, aus `Works.travel`. */
   | { k: 'line'; from: Ref; to: Ref; ware: number; vehicle: LineVehicle; count: number; partial: boolean; travel: readonly [there: number, back: number]; old?: Ref }
   | { k: 'unline'; area: AreaIndex; id: number }
+  /** Baumaterial aus dem eigenen Beutel ins Baulager des Platzes legen. */
+  | { k: 'unload'; area: AreaIndex }
   | UndoMove;
 
 /**
@@ -109,6 +111,7 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
     case 'set': return isId(m.id) && (m.ware === undefined) !== (m.recipe === undefined) && (m.ware === undefined ? isRecipe(m.recipe) : isWare(m.ware, -1));
     case 'heap': return isCell(m.cell) && HEAP_SIZES.some(({ points }) => points === m.points);
     case 'unline': return isId(m.id);
+    case 'unload': return true;
     case 'undo': {
       const isLane = (lane: unknown): boolean => isInt(lane, 0, cellsOf(area) * 2 - 1);
       const isGroup = (g: unknown): boolean => Array.isArray(g) && g.length > 2 && isInt(g[0], 0, 8) && isInt(g[1], 0, 8) && g.slice(2).every(isLane);

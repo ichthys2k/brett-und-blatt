@@ -1,0 +1,96 @@
+/*
+ * Was Bauen im Gelände kostet und woher es kommt (#2577). Bezahlt wird der Reihe nach aus dem Baulager des Platzes, dem Beutel der
+ * bauenden Person und den Lagern auf dem Platz. Das Baulager ist der Bestand, den der Rechenkern je Ort ohnehin führt und sichert:
+ * Dorthin legt man seinen Beutel ab, und dorthin geht beim Abreißen und Zurücknehmen der volle Preis. Nur ganze Zahlen und feste
+ * Reihenfolgen, damit in der Gruppe jedes Gerät dasselbe abbucht. Rein, ohne React, three und DOM.
+ */
+import { BUILDING, BUILDINGS, TERRAIN_COSTS, WARES, changeStock, takeFromStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
+
+/** Der Beutel einer Person. `key` ist der Schlüssel der Ware. */
+export interface Purse {
+  count(key: string): number;
+  /** Nimmt höchstens `n` heraus und sagt, wie viele es waren. */
+  take(key: string, n: number): number;
+}
+/** Solange der Beutel noch lädt. */
+export const NO_PURSE: Purse = { count: () => 0, take: () => 0 };
+
+/** Häuser je Art und Bahnfelder: was ein Zug gebaut oder weggenommen hat. Bahnen sind kostenlos. */
+export interface Bill {
+  houses: readonly (readonly [type: number, n: number])[];
+  belts: number;
+}
+export type Price = readonly (readonly [ware: WareId, n: number])[];
+
+/**
+ * Startwerte, wo der Techbaum (`techbaum.ts`) noch nicht passt: Steinmetz und Stapelplatz kommen beim Bauen vor dem ersten Brett,
+ * und Ziegel, Balken und Zahnräder lassen sich im Gelände noch nirgends herstellen.
+ */
+const HILL_PRICES: Readonly<Record<number, Readonly<Record<string, number>>>> = {
+  [BUILDING['stack-yard']]: { wood: 10 },
+  [BUILDING.stonemason]: { wood: 10, limestone: 10 },
+  [BUILDING.crusher]: { board: 20, ashlar: 10 },
+  [BUILDING['undershot-wheel']]: { wood: 10, board: 10 },
+};
+const wareOf = (key: string): WareId => WARES.find((w) => w.key === key)!.id;
+
+export function priceOf(type: number): Price {
+  const b = BUILDINGS[type]!;
+  const own = HILL_PRICES[type] ?? (TERRAIN_COSTS as Readonly<Record<string, Readonly<Record<string, number>>>>)[b.key];
+  return own ? Object.entries(own).map(([key, n]) => [wareOf(key), n] as const) : b.cost;
+}
+
+function sum(bill: Bill): Price {
+  const total = new Map<WareId, number>();
+  for (const [type, n] of bill.houses) for (const [ware, each] of priceOf(type)) total.set(ware, (total.get(ware) ?? 0) + each * n);
+  return [...total].sort(([a], [b]) => a - b);
+}
+
+const storesOf = (site: Site) => [...site.buildings.values()].filter((b) => b.type.kind === 'store').sort((a, b) => a.id - b.id);
+
+/** So viel ist auf diesem Platz für `purse` da. */
+export const available = (site: Site, purse: Purse, ware: WareId): number =>
+  Math.max(0, site.stock[ware]!) + purse.count(WARES[ware]!.key) + storesOf(site).reduce((n, b) => n + b.input[ware]!, 0);
+
+const list = (parts: readonly string[]): string => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)!}` : parts.join(''));
+export const goodsText = (price: Price): string => list(price.map(([ware, n]) => `${n} ${WARES[ware]!.name}`));
+
+/** Was für die Rechnung noch fehlt, in Worten; `null` = alles da. */
+export function lacking(site: Site, purse: Purse, bill: Bill): string | null {
+  const open = sum(bill).map(([ware, n]) => [ware, n - available(site, purse, ware)] as const).filter(([, n]) => n > 0);
+  return open.length === 0 ? null : `Es ${open.length === 1 && open[0]![1] === 1 ? 'fehlt' : 'fehlen'} noch ${goodsText(open)}.`;
+}
+
+/** Bucht ab. Nur, wenn nach `lacking` nichts fehlt. */
+export function charge(site: Site, purse: Purse, bill: Bill): void {
+  for (const [ware, n] of sum(bill)) {
+    let open = n;
+    const stock = Math.min(open, Math.max(0, site.stock[ware]!));
+    if (stock > 0) changeStock(site, ware, -stock);
+    open -= stock;
+    if (open > 0) open -= purse.take(WARES[ware]!.key, open);
+    for (const store of storesOf(site)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
+  }
+}
+
+/** Legt den vollen Preis ins Baulager. */
+export function refund(site: Site, bill: Bill): void {
+  for (const [ware, n] of sum(bill)) changeStock(site, ware, n);
+}
+
+/** Alles, was irgendein Haus kostet. */
+const USEFUL: readonly WareId[] = [...new Set(BUILDINGS.flatMap((b) => priceOf(b.id).map(([ware]) => ware)))].sort((a, b) => a - b);
+
+/** Was vom Beutel im Baulager landen würde. */
+export const unloadable = (purse: Purse): Price => USEFUL.map((ware) => [ware, purse.count(WARES[ware]!.key)] as const).filter(([, n]) => n > 0);
+
+/** Legt das Baumaterial aus dem Beutel ins Baulager; `null` oder warum nichts daraus wurde. */
+export function unload(site: Site, purse: Purse): string | null {
+  const goods = unloadable(purse);
+  if (goods.length === 0) return 'In deinem Beutel ist kein Baumaterial.';
+  for (const [ware, n] of goods) changeStock(site, ware, purse.take(WARES[ware]!.key, n));
+  return null;
+}
+
+/** Was im Baulager liegt. */
+export const stocked = (site: Site): Price => site.stock.map((n, ware) => [ware, n] as const).filter(([, n]) => n > 0);

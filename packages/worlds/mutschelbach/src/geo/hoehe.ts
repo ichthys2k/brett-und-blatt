@@ -80,7 +80,7 @@ export interface Abbau {
   /** Ändert sich mit jeder Änderung in der Kachel; 0 außerhalb der Gebiete. */
   stand(tx: number, tz: number): number;
   /** Freigelegter oder geschütteter Stoff am nächsten Rasterpunkt, `null` = unberührt. `hart`: gewachsener Fels statt Erde. */
-  stoff(x: number, z: number): { farbe: readonly [number, number, number]; hart: boolean } | null;
+  stoff(x: number, z: number): { farbe: readonly [number, number, number]; hart: boolean; grown?: number | undefined } | null;
 }
 
 /** Sanfte Hügel; im Tal bleibt der Boden knapp über dem Wasserspiegel (keine Tümpel außerhalb der Flüsse). */

@@ -93,7 +93,8 @@ export function withTerrain(grund: Relief, source: TerrainSource = terrainSource
         const { i, j } = nearestPoint(x, z);
         const { tx, tz } = locate(i, j);
         const s = field?.covers(tx, tz) ? field.surface(i, j) : null;
-        return s ? { farbe: (s.loose ? LOCKER_FARBEN : STOFF_FARBEN)[s.material], hart: !s.loose && HART.has(s.material) } : null;
+        // Ganz Zugewachsenes zählt wieder als unberührt: Dann kommen auch Grasbüschel und Brocken zurück.
+        return s && !((s.grown ?? 0) >= 1) ? { farbe: (s.loose ? LOCKER_FARBEN : STOFF_FARBEN)[s.material], hart: !s.loose && HART.has(s.material), grown: s.grown } : null;
       },
     },
   };
