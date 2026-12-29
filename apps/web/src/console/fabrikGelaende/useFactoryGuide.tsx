@@ -1,0 +1,86 @@
+/* Mats an der Fabrik (#2577): merkt sich die eigenen Handgriffe und zeigt den Satz, der gerade dran ist. */
+import { Icon } from '@brett-und-blatt/ui';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { QUEST_FIGURES } from '../../lib/questFigures';
+import { questVoiceFile, useQuestVoice } from '../../lib/questVoice';
+import { DONE_LINE, OPEN_LINE, complete, currentStep, goalMet, loadGuide, saveGuide, stepsOf, type GuideState } from './guide';
+import type { Runner } from './runner';
+
+const SPEAKER = 'Maulwurf Mats';
+const NEVER = (): (() => void) => () => undefined;
+
+/** Nur wo eine Aufnahme liegt, gibt es den Knopf zum Vorlesen. */
+function useRecorded(text: string | null): boolean {
+  const [found, setFound] = useState<string | null>(null);
+  useEffect(() => {
+    const file = text && questVoiceFile(SPEAKER, text);
+    if (!file) return undefined;
+    let gone = false;
+    void fetch(file, { method: 'HEAD' })
+      .then((r) => !gone && r.ok && r.headers.get('content-type')?.startsWith('audio') && setFound(text))
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [text]);
+  return text !== null && found === text;
+}
+
+/**
+ * `scope`: Stand, zu dem der Fortschritt gehört. `visible`: Mats steht gerade da. `building`: in der Bauansicht.
+ * Zurück kommt seine Karte, weggeschickt der Knopf, der ihn zurückholt; `null`, wenn er nichts zu sagen hat.
+ */
+export function useFactoryGuide(runner: Runner | null, scope: string, visible: boolean, building: boolean): ReactNode {
+  const [saved, setSaved] = useState<{ scope: string; state: GuideState }>(() => ({ scope, state: loadGuide(scope) }));
+  if (saved.scope !== scope) setSaved({ scope, state: loadGuide(scope) });
+  const { state } = saved;
+  const change = useCallback((next: (old: GuideState) => GuideState) => {
+    setSaved((old) => {
+      const state = next(old.state);
+      if (state === old.state) return old;
+      saveGuide(old.scope, state);
+      return { scope: old.scope, state };
+    });
+  }, []);
+  useEffect(() => {
+    if (!runner) return undefined;
+    runner.onOwn = (move) => change((old) => complete(old, stepsOf(move, runner.works)));
+    return () => {
+      runner.onOwn = null;
+    };
+  }, [runner, change]);
+  // Was andere bauen, ändert, ob „Weiter“ angeboten wird.
+  useSyncExternalStore(runner?.subscribe ?? NEVER, () => runner?.version ?? 0);
+
+  const step = currentStep(state);
+  const line = step === null ? DONE_LINE : building ? step.line : OPEN_LINE;
+  const shown = visible && runner !== null && !state.hidden;
+  const items = useMemo(() => (shown ? [{ speaker: SPEAKER, text: line }] : []), [shown, line]);
+  const { speaks, say } = useQuestVoice(items);
+  const recorded = useRecorded(shown ? line : null);
+
+  if (!visible || !runner) return null;
+  const portrait = QUEST_FIGURES[SPEAKER]!.portrait!;
+  const hide = (hidden: boolean) => change((old) => ({ ...old, hidden }));
+  if (state.hidden) {
+    // Wer fertig ist und ihn wegschickt, hat ihn los.
+    return step && (
+      <button type="button" className="hfa-mats-zurueck" aria-label={`${SPEAKER} fragen`} onClick={() => hide(false)}>
+        <img src={portrait} alt="" width={40} height={40} />
+      </button>
+    );
+  }
+  return (
+    <div className="mutschelbach-mats hfa-mats" data-mats="">
+      <img src={portrait} alt="" width={44} height={44} />
+      <span role="status">{line}</span>
+      {speaks && recorded && (
+        <button type="button" aria-label="Noch einmal vorlesen" onClick={() => say(items)}><Icon name="lautsprecher" size={20} /></button>
+      )}
+      {building && step && goalMet(step.id, runner.works) && (
+        <button type="button" data-weiter="" onClick={() => change((old) => complete(old, [step.id]))}>Weiter</button>
+      )}
+      <button type="button" aria-label={`${SPEAKER} wegschicken`} onClick={() => hide(true)}>✕</button>
+    </div>
+  );
+}

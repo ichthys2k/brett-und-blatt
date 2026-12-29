@@ -8,6 +8,8 @@
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
 import type { Lauf, Puls } from '../echazwerk/protokoll';
 import type { Zug } from '../echazwerk/zug';
+import type { FactoryMove } from './shared/moves';
+import { lineMove, moveFor } from './shared/tools';
 import type { Draft, StoreRef, Works } from './works';
 
 /** Nach einer Pause des Fensters wird höchstens so viel nachgerechnet (Sekunden). */
@@ -32,6 +34,8 @@ export class Runner {
   private drawn: number;
   private near: readonly ReadonlySet<number>[] = [];
   private readonly listeners = new Set<() => void>();
+  /** Hört auf jeden gelungenen Umbau der eigenen Person (Starthilfe). */
+  onOwn: ((move: FactoryMove) => void) | null = null;
 
   /** `locked`: Warum hier nicht gebaut werden kann; die Fabrik läuft trotzdem. */
   constructor(readonly works: Works, public locked: string | null = null) {
@@ -86,7 +90,12 @@ export class Runner {
   }
 
   build(area: number, zug: Zug, done?: () => void): boolean {
-    return this.change(() => this.works.build(area, zug), done);
+    // Vorher ausrechnen: Danach ist der Platz belegt.
+    const move = this.onOwn && !this.locked ? moveFor(this.works, area as 0 | 1, zug) : null;
+    return this.change(() => this.works.build(area, zug), () => {
+      if (move && typeof move !== 'string') this.onOwn?.(move);
+      done?.();
+    });
   }
 
   level(area: number, cell: number, done?: () => void): boolean {
@@ -122,7 +131,11 @@ export class Runner {
   }
 
   saveLine(draft: Draft, old?: { area: number; id: number }, done?: () => void): boolean {
-    return this.change(() => this.works.saveLine(draft, old), done);
+    const move = this.onOwn && !this.locked ? lineMove(this.works, draft, old) : null;
+    return this.change(() => this.works.saveLine(draft, old), () => {
+      if (move && typeof move !== 'string') this.onOwn?.(move);
+      done?.();
+    });
   }
 
   removeLine(line: { area: number; id: number }): void {
