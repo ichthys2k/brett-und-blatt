@@ -1,9 +1,10 @@
 /*
- * Ablauf rund ums Reitpferd (Reitprobe, nur mit `?pferd=1`): hinstellen, rufen, aufsteigen, reiten, absteigen; gemerkte
- * Tastendrücke der Knöpfe und der Stand für die Anzeige. Die Rechnung liegt in `../pferd/reiten.ts`. Nichts wird
- * gespeichert, und andere sehen das Pferd nicht.
+ * Ablauf rund ums Reitpferd (nur mit `?pferd=1`): kennenlernen, rufen, aufsteigen, reiten, pflegen, absteigen; gemerkte
+ * Tastendrücke der Knöpfe und der Stand für die Anzeige. Die Rechnung liegt in `../pferd/reiten.ts`, Bindung und
+ * Aussehen in `../pferd/akte.ts` (gespeichert über `PferdSpeicher`). Andere sehen das Pferd nicht.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { apfel, buerste, geritten, kennt, neueAkte, stufe, stufenWerte, waehle, type PferdAkte, type PferdSpeicher } from '../pferd/akte';
 import { BREITE, gangBei, hinZu, neuesPferd, reite, type Halt, type Pferd, type PferdEreignis, type PferdLenkung, type PferdUmgebung } from '../pferd/reiten';
 
 export type PferdKnopf = 'schneller' | 'langsamer' | 'sprung';
@@ -14,6 +15,16 @@ export interface PferdStand {
   puste: number;
   erschoepft: boolean;
 }
+
+/** Das Gestüt: eine freie Wiese vor der Stadtmauer im Norden. */
+export const GESTUET: readonly [number, number] = [20, -73];
+/** Schneller als so (m/s) darf man sich einem fremden Pferd nicht nähern. */
+const ZU_RASCH = 4;
+const SCHEU_WEITE = 7;
+/** Pause zwischen zwei Äpfeln (ms). */
+const KAUT = 8000;
+
+export type Ruf = 'kommt' | 'weit' | 'fremd' | 'kein-platz';
 
 /** So nah muss man stehen, um aufzusteigen. */
 export const AUFSTEIG_WEITE = 3.4;
@@ -50,7 +61,19 @@ export function pferdPlatz(u: PferdUmgebung, x: number, z: number, yaw: number, 
   return null;
 }
 
-export function usePferd(an: boolean) {
+export function usePferd(an: boolean, speicher?: PferdSpeicher) {
+  const [eigen, setEigen] = useState(neueAkte);
+  const akte = speicher?.akte ?? eigen;
+  const akteRef = useRef(akte);
+  akteRef.current = akte;
+  const speichernRef = useRef(speicher?.speichern);
+  speichernRef.current = speicher?.speichern;
+  const aendere = useCallback((neu: PferdAkte) => {
+    if (neu === akteRef.current) return;
+    akteRef.current = neu;
+    if (speichernRef.current) speichernRef.current(neu);
+    else setEigen(neu);
+  }, []);
   const ref = useRef({
     p: null as Pferd | null,
     beritten: false,
@@ -60,9 +83,24 @@ export function usePferd(an: boolean) {
     naechstens: Infinity,
     gedrueckt: NICHTS(),
     vorher: { rennen: false, ducken: false, sprung: false },
+    /** Gerittene Meter, die noch nicht in der Akte stehen. */
+    strecke: 0,
+    /** Wo die Figur im letzten Bild stand, und wie lange das fremde Pferd noch ausweicht. */
+    ich: null as [number, number] | null,
+    scheu: 0,
+    apfelAb: 0,
   });
   /** Setzt die Szene, damit auch Knöpfe außerhalb rufen können. */
   const umgebungRef = useRef<PferdUmgebung | null>(null);
+  /** Stellt das Pferd ans Gestüt. */
+  const heim = useCallback(() => {
+    const l = ref.current;
+    const u = umgebungRef.current;
+    if (!u) return;
+    const platz = u.blockiert(GESTUET[0], GESTUET[1], BREITE * 2, u.boden(...GESTUET) + 0.35) ? pferdPlatz(u, GESTUET[0], GESTUET[1], 0, 3) : GESTUET;
+    if (platz) l.p = neuesPferd(platz[0], u.boden(platz[0], platz[1]), platz[1], Math.PI * 0.75);
+    l.kommt = false;
+  }, []);
   const [stand, setStand] = useState<PferdStand | null>(null);
   /** Zu Fuß nah genug zum Aufsteigen. */
   const [nah, setNah] = useState(false);
@@ -77,7 +115,7 @@ export function usePferd(an: boolean) {
 
   const aufsteigen = useCallback(() => {
     const l = ref.current;
-    if (!l.p || l.beritten) return;
+    if (!l.p || l.beritten || !kennt(akteRef.current)) return;
     l.beritten = true;
     l.kommt = false;
     l.gedrueckt = NICHTS();
@@ -90,26 +128,57 @@ export function usePferd(an: boolean) {
   const absteigen = useCallback(() => {
     const l = ref.current;
     l.beritten = false;
-    if (l.p) Object.assign(l.p, { v: 0, vy: 0, gang: 0, luft: false, rolle: 0, y: umgebungRef.current?.boden(l.p.x, l.p.z) ?? l.p.y });
+    aendere(geritten(akteRef.current, l.strecke));
+    l.strecke = 0;
+    if (l.p) Object.assign(l.p, { v: 0, vy: 0, gang: 0, luft: false, rolle: 0, steigt: 0, y: umgebungRef.current?.boden(l.p.x, l.p.z) ?? l.p.y });
     gemeldet.current = '';
     setStand(null);
-  }, []);
+  }, [aendere]);
 
-  /** Pfiff: Das Pferd läuft herbei, von weit weg taucht es erst in der Nähe auf. */
-  const rufen = useCallback((x: number, z: number, yaw: number): boolean => {
+  /** Pfiff: Das Pferd läuft herbei. Weiter weg, als die Bindung reicht, wartet es am Gestüt. */
+  const rufen = useCallback((x: number, z: number, yaw: number): Ruf | null => {
     const l = ref.current;
     const u = umgebungRef.current;
-    if (!an || !u || l.beritten) return false;
-    if (!l.p || Math.hypot(l.p.x - x, l.p.z - z) > RUF_WEIT) {
+    if (!an || !u || l.beritten) return null;
+    if (!kennt(akteRef.current)) return 'fremd';
+    if (!l.p) heim();
+    if (!l.p) return 'kein-platz';
+    const weg = Math.hypot(l.p.x - x, l.p.z - z);
+    if (weg > stufenWerte(akteRef.current).weite) {
+      heim();
+      return 'weit';
+    }
+    if (weg > RUF_WEIT) {
       const platz = pferdPlatz(u, x, z, yaw, RUF_ABSTAND);
-      if (!platz) return false;
+      if (!platz) return 'kein-platz';
       l.p = neuesPferd(platz[0], u.boden(...platz), platz[1], Math.atan2(x - platz[0], z - platz[1]));
     }
     l.kommt = true;
     l.fest = 0;
     l.naechstens = Infinity;
-    return true;
-  }, [an]);
+    return 'kommt';
+  }, [an, heim]);
+
+  /** Ein Apfel fürs Pferd; die Antwort ist der Satz dazu. */
+  const fuettern = useCallback((): string => {
+    const l = ref.current;
+    const vorher = akteRef.current;
+    if (!kennt(vorher) && performance.now() < l.apfelAb) return 'Das Pferd kaut noch. Warte einen Augenblick.';
+    l.apfelAb = performance.now() + KAUT;
+    const neu = apfel(vorher);
+    aendere(neu);
+    if (!kennt(vorher)) return kennt(neu) ? 'Das Pferd vertraut dir. Du darfst aufsteigen und nach ihm pfeifen.' : 'Vorsichtig nimmt es den Apfel.';
+    return neu === vorher ? 'Es hat gerade keinen Hunger.' : 'Der Apfel schmeckt.';
+  }, [aendere]);
+
+  const buersten = useCallback((): string => {
+    const vorher = akteRef.current;
+    const neu = buerste(vorher);
+    aendere(neu);
+    return neu === vorher ? 'Das Fell ist sauber.' : 'Das Fell glänzt wieder.';
+  }, [aendere]);
+
+  const aendereAussehen = useCallback((was: 'fell' | 'name' | 'sattel') => aendere(waehle(akteRef.current, was, Date.now())), [aendere]);
 
   const melde = useCallback((p: Pferd) => {
     const neu: PferdStand = { gang: p.v < 0.25 ? 0 : Math.max(p.gang, gangBei(p.v)), kmh: Math.round(p.v * 3.6), puste: Math.round(p.puste * 25) / 25, erschoepft: p.erschoepft };
@@ -126,7 +195,11 @@ export function usePferd(an: boolean) {
     const u = umgebungRef.current;
     if (!l.p || !u) return [];
     const g = l.gedrueckt;
+    const s = stufe(akteRef.current);
     const lenkung: PferdLenkung = {
+      ausdauer: stufenWerte(akteRef.current).ausdauer,
+      darfSteigen: s >= 2,
+      rutschstopp: s >= 3,
       kurs: e.kurs,
       schneller: g.schneller || e.klick || (e.rennen && !l.vorher.rennen),
       langsamer: g.langsamer || (e.ducken && !l.vorher.ducken),
@@ -134,26 +207,45 @@ export function usePferd(an: boolean) {
     };
     l.vorher = { rennen: e.rennen, ducken: e.ducken, sprung: e.sprung };
     l.gedrueckt = NICHTS();
+    const [vx, vz] = [l.p.x, l.p.z];
     const ereignisse = reite(l.p, lenkung, u, dt);
+    l.strecke += Math.hypot(l.p.x - vx, l.p.z - vz);
+    if (l.strecke >= 100) {
+      aendere(geritten(akteRef.current, l.strecke));
+      l.strecke = 0;
+    }
     melde(l.p);
     return ereignisse;
-  }, [melde]);
+  }, [melde, aendere]);
 
-  /** Ein Bild zu Fuß: Das Pferd wartet oder kommt. `ich` ist der Platz der Figur. */
-  const warte = useCallback((ich: readonly [number, number, number], yaw: number, dt: number): PferdEreignis[] => {
+  /** Ein Bild zu Fuß: Das Pferd wartet, weicht aus oder kommt. `ich` ist der Platz der Figur. */
+  const warte = useCallback((ich: readonly [number, number, number], yaw: number, dt: number): (PferdEreignis | 'scheu')[] => {
     const l = ref.current;
     const u = umgebungRef.current;
     if (!an || !u) return [];
     const [x, , z] = ich;
+    const rasch = l.ich && dt > 0 ? Math.hypot(x - l.ich[0], z - l.ich[1]) / dt : 0;
+    l.ich = [x, z];
     if (!l.p) {
-      const platz = pferdPlatz(u, x, z, yaw + Math.PI * 0.8, 6);
-      if (platz) l.p = neuesPferd(platz[0], u.boden(...platz), platz[1], yaw + Math.PI / 2);
+      heim();
       return [];
     }
     const p = l.p;
     const d = Math.hypot(p.x - x, p.z - z);
-    let ereignisse: PferdEreignis[] = [];
-    if (l.kommt || p.v > 0 || p.luft) {
+    let ereignisse: (PferdEreignis | 'scheu')[] = [];
+    // Ein fremdes Pferd weicht, wenn man angerannt kommt, bleibt aber am Gestüt.
+    const fremd = !kennt(akteRef.current);
+    let scheut = false;
+    if (fremd && l.scheu <= 0 && d < SCHEU_WEITE && rasch > ZU_RASCH && rasch < 30) {
+      l.scheu = 1.5;
+      scheut = true;
+    }
+    if (fremd && l.scheu > 0) {
+      l.scheu -= dt;
+      const fort = Math.hypot(p.x - GESTUET[0], p.z - GESTUET[1]) > 8 ? Math.atan2(GESTUET[0] - p.x, GESTUET[1] - p.z) : Math.atan2(p.x - x, p.z - z);
+      ereignisse = reite(p, { kurs: fort, schneller: false, langsamer: false, sprung: false, hoechstens: 1 }, u, dt);
+      if (scheut) ereignisse.push('scheu');
+    } else if (l.kommt || p.v > 0 || p.luft) {
       ereignisse = reite(p, l.kommt ? hinZu(p, x, z, 2.6) : { kurs: null, schneller: false, langsamer: true, sprung: false }, u, dt);
       if (l.kommt) {
         if (d < l.naechstens - 0.5) {
@@ -173,13 +265,16 @@ export function usePferd(an: boolean) {
     }
     zeigeNah(d <= AUFSTEIG_WEITE);
     return ereignisse;
-  }, [an, zeigeNah]);
+  }, [an, zeigeNah, heim]);
 
   const druecke = useCallback((knopf: PferdKnopf) => {
     ref.current.gedrueckt[knopf] = true;
   }, []);
 
-  return useMemo(() => ({ an, ref, umgebungRef, stand, nah, zeigeNah, aufsteigen, absteigen, rufen, reiten, warte, druecke }), [an, stand, nah, zeigeNah, aufsteigen, absteigen, rufen, reiten, warte, druecke]);
+  return useMemo(
+    () => ({ an, akte, ref, umgebungRef, stand, nah, zeigeNah, aufsteigen, absteigen, rufen, reiten, warte, druecke, fuettern, buersten, aendereAussehen }),
+    [an, akte, stand, nah, zeigeNah, aufsteigen, absteigen, rufen, reiten, warte, druecke, fuettern, buersten, aendereAussehen],
+  );
 }
 
 export type PferdSzene = ReturnType<typeof usePferd>;

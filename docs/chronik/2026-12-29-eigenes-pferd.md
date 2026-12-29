@@ -1,0 +1,1 @@
+**29.12.2026 – Eigenes Pferd in Mutschelbach (nur `?pferd=1`).** Gestüt vor der Stadt, Kennenlernen mit Äpfeln, Bindung in vier Stufen durch Reiten und Pflegen, Fell, Name und Satteldecke, gespeichert je Spielerpass (Pass-Block `pferd`); `packages/worlds/mutschelbach/src/pferd/akte.ts`, `ui/pferdTafel.ts`, `ui/Gestuet.tsx`, `apps/web/src/lib/pferdStore.ts`.

@@ -117,7 +117,9 @@ import { type DracheLage } from './Drache';
 import { DracheHud } from './DracheHud';
 import { useDracheKlang } from './useDracheKlang';
 import { useDrache } from './useDrache';
-import { usePferd } from './usePferd';
+import { GESTUET, usePferd } from './usePferd';
+import { NAMEN } from '../pferd/akte';
+import { pferdTafel, RUF_SATZ } from './pferdTafel';
 import { PferdHud } from './PferdHud';
 import type { PferdUmgebung } from '../pferd/reiten';
 import { untergrundArt } from '../wege';
@@ -814,7 +816,7 @@ function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fe
   return null;
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, graben, onLadeschritt, onStauseeFlach, onMinispiel }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, graben, onLadeschritt, onStauseeFlach, onMinispiel, pferdSpeicher }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -1343,7 +1345,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const freundeApi = useRef(freunde.empfang);
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
-  const pferd = usePferd(useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []));
+  const pferd = usePferd(useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []), pferdSpeicher);
+  const [pferdWahl, setPferdWahl] = useState(false);
+  useEffect(() => {
+    if (!pferd.nah) setPferdWahl(false);
+  }, [pferd.nah]);
   const folgen = useFolgen((text) => pushRef.current(text, 'info'));
   useDracheKlang(drache, onSound, onSoundPreload);
   // Aus einem Link (`?ziel=schlittenbahn` oder `?ziel=schlittenrennen`): gleich losfahren. Andere Parameter gehen beim
@@ -1656,8 +1662,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const drachePanel: PanelModell | null = drache.stand ? { titel: 'Drache', buttons: drache.stand.luft ? [] : [{ label: 'Absteigen', bleibt: true, run: () => absteigenVomDrachen() }] } : null;
   // Reitpferd: E bzw. LT steigt ab, und daneben stehend auf.
   const pferdPanel: PanelModell | null = pferd.stand
-    ? { titel: 'Pferd', buttons: [{ label: 'Absteigen', bleibt: true, run: () => absteigenVomPferd() }] }
-    : pferd.nah && !drache.stand && !flug && !faehrt && !vrPresenting ? { titel: 'Dein Pferd', buttons: [{ label: 'Aufsteigen', run: () => aufsPferd() }] } : null;
+    ? { titel: NAMEN[pferd.akte.name]!, buttons: [{ label: 'Absteigen', bleibt: true, run: () => absteigenVomPferd() }] }
+    : pferd.nah && !drache.stand && !flug && !faehrt && !vrPresenting ? pferdTafel(pferd.akte, pferdWahl, { aufsteigen: () => aufsPferd(), fuettern: () => push(pferd.fuettern(), 'info'), buersten: () => push(pferd.buersten(), 'info'), wahl: setPferdWahl, aendere: pferd.aendereAussehen }) : null;
   const nachbar = nachbarn.find((n) => n.id === beiNachbar);
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
   const panel = rufPanel ?? drachePanel ?? pferdPanel ?? flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, vr: vrPresenting, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
@@ -2355,7 +2361,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (!pferd.an || pferd.ref.current.beritten || drache.ref.current.d || drache.ankunftRef.current || flugRef.current || nebenHier || vrPresenting || schlitten.lageRef.current.aktiv || rundeLaeuft || turmLaeuft || golfSpielt || fahrtRef.current) return;
     const [x, , z, yaw] = drache.ortRef.current;
     setMenuOffen(false);
-    push(pferd.rufen(x, z, yaw) ? 'Du pfeifst. Dein Pferd kommt.' : 'Hier ist kein Platz für dein Pferd.', 'info');
+    const ruf = pferd.rufen(x, z, yaw);
+    if (ruf) push(RUF_SATZ[ruf], 'info');
+  };
+  const zumGestuet = () => {
+    if (pferd.ref.current.beritten || drache.ref.current.d || flugRef.current || vrPresenting || rundeLaeuft || turmLaeuft || golfSpielt || fahrtRef.current) return;
+    setMenuOffen(false);
+    const [ax, az] = freierPlatz(welt, GESTUET[0], GESTUET[1] + 4);
+    warpRef.current?.(ax, az);
   };
   // Taste H pfeift nach dem Pferd.
   const pfiffRef = useRef(rufePferd);
@@ -2466,7 +2479,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       hint: 'Setzt dich an den Eingang des Stadtteils',
       items: [
         ...(werk?.travel ?? []).map((z) => ({ id: `werk-${z.id}`, label: z.label, onSelect: () => werkReise(z), attrs: { 'data-schnellreise': z.id } })),
-        ...(!pferd.an || pferd.stand || nebenHier ? [] : [{ id: 'pferd', label: 'Pferd rufen', hint: 'Reitprobe: Schritt, Trab, Kanter, Galopp', onSelect: rufePferd, attrs: { 'data-option': 'pferd' } }]),
+        ...(!pferd.an || pferd.stand || nebenHier ? [] : [{ id: 'pferd', label: 'Pferd rufen', hint: 'Es kommt, wenn es dich hört', onSelect: rufePferd, attrs: { 'data-option': 'pferd' } }]),
+        ...(!pferd.an || pferd.stand || nebenHier ? [] : [{ id: 'gestuet', label: 'Zum Gestüt', hint: 'Dort wartet dein Pferd', onSelect: zumGestuet, attrs: { 'data-option': 'gestuet' } }]),
         ...(drache.stand || drache.kommt || pferd.stand || nebenHier ? [] : [{ id: 'drache', label: 'Drache rufen', hint: 'Selbst fliegen: gleiten, stürzen, steigen', onSelect: rufeDrachen, attrs: { 'data-option': 'drache' } }]),
         ...(drache.stand && !drache.stand.luft ? [{ id: 'drache-ab', label: 'Vom Drachen absteigen', onSelect: absteigenVomDrachen, attrs: { 'data-option': 'drache-ab' } }] : []),
         ...SCHNELLREISE.map((z) => ({ id: `reise-${z.id}`, label: z.name, onSelect: () => reisen(z.id), attrs: { 'data-schnellreise': z.id } })),
