@@ -10,7 +10,7 @@ import type { Welt } from './welt';
 import { CELL_M } from '@brett-und-blatt/gelaende';
 import { KACHEL } from './gelaende';
 import type { Abbau, Relief } from './relief';
-import { WELT_ALT, WELT_R, type Blocker } from './spec';
+import { WELT_ALT, WELT_R, WELT_SUED, type Blocker } from './spec';
 import type { WildSource } from './wildwald';
 
 /*
@@ -216,7 +216,8 @@ export function randColliders(): WorldStaticColliderSpec[] {
     wall: { noJump: true, noLedge: true },
   });
   const m = RAND + 4;
-  return [wand('rand-o', RAND, -m, m, m), wand('rand-w', -m, -m, -RAND, m), wand('rand-n', -m, -m, m, -RAND), wand('rand-s', -m, RAND, m, m)];
+  const sued = WELT_SUED - 19.5;
+  return [wand('rand-o', RAND, -m, m, sued + 4), wand('rand-w', -m, -m, -RAND, sued + 4), wand('rand-n', -m, -m, m, -RAND), wand('rand-s', -m, sued, m, sued + 4)];
 }
 
 /** Immer geladene Körper neben den Abschnitten: Brücke, Stausee und Rand. */

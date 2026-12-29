@@ -3,6 +3,7 @@
  * Schummerung, Höhenlinien und in der Nahansicht eine Körnung je Bodenart. Rein, ohne three und DOM; Norden (−z) ist oben.
  */
 import { WELT_GRENZE } from '../ferne';
+import { suedGrenze } from '../geo/bodensee';
 import { bodenFarbe } from '../gelaende';
 import { INNEN, imStausee, seeLage } from '../stausee/form';
 import { hash2, seedNumber, valueNoise } from '../rng';
@@ -22,7 +23,7 @@ export interface Ausschnitt {
 
 /** Wie blass ein Punkt ist: in der begehbaren Welt gar nicht, dahinter weich bis zum Papierton. */
 function blaesse(x: number, z: number): number {
-  return Math.min(1, Math.hypot(Math.max(Math.abs(x) - WELT_GRENZE, 0), Math.max(Math.abs(z) - WELT_GRENZE, 0)) / 220);
+  return Math.min(1, Math.hypot(Math.max(Math.abs(x) - WELT_GRENZE, 0), Math.max(-z - WELT_GRENZE, z - suedGrenze(x) - 150, 0)) / 220);
 }
 
 const misch = (a: number, b: number, t: number): number => a + (b - a) * t;

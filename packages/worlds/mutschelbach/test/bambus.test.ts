@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { BAMBUS_GEBIET, BAMBUSWEGE, BRUECKEN_EBENE, HAENGEBRUECKEN, HB, SCHLUCHT, haengeHoehe, haengeTeile } from '../src/bambus';
 import { BAMBUSBERGE, SPRUNGFELSEN, SPRUNGSTUFEN } from '../src/biome/bambusberge';
 import { wasserSensoren } from '../src/bruecke';
-import { WELT_GRENZE, begrenze, inFerne } from '../src/ferne';
+import { begrenze, inFerne } from '../src/ferne';
+import { westGrenze } from '../src/geo/schlucht';
 import { HEIM_R } from '../src/kranz';
 import { LAGEN, rectWelt } from '../src/lage';
 import { FernKacheln, fernOrte } from '../src/fernKacheln';
@@ -30,7 +31,7 @@ describe('Gebiet der Bambusberge', () => {
     const mitte = land.welt(-1000, 2400);
     expect(inFerne(...mitte)).toBe(true);
     expect(begrenze(...mitte)).toEqual(mitte);
-    expect(begrenze(-4000, mitte[1])).toEqual([-WELT_GRENZE, mitte[1]]);
+    expect(begrenze(-4000, mitte[1])).toEqual([westGrenze(mitte[1]), mitte[1]]);
   });
 
   it('hat Namen, Karte, Schnellreise und am Handy dichteren Nebel', () => {

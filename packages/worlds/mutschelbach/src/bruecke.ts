@@ -6,7 +6,7 @@ import { BOGEN } from './bambus';
 import { FLUSS } from './regenwald';
 import { WASSER_Y, type Relief } from './relief';
 import { OASEN } from './wueste';
-import { WELT_R, type WeltTeil } from './spec';
+import { WELT_R, WELT_SUED, type WeltTeil } from './spec';
 import type { WorldSensorSpec, WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 
 /*
@@ -140,7 +140,7 @@ export function wasserSensoren(): WorldSensorSpec[] {
   const zone = (id: string, x: number, z: number, hx: number, hz = hx): WorldSensorSpec => ({ id, kind: 'water', position: [x, WASSER_Y - halb, z], half: [hx, halb, hz] });
   const fluss = rectWelt(LAGEN.regen, { x0: FLUSS.x - FLUSS.kante - BOGEN - 2, z0: FLUSS.z0, x1: FLUSS.x + FLUSS.kante + BOGEN + 2, z1: FLUSS.z1 });
   return [
-    zone('wasser', 0, 0, WELT_R + 10),
+    zone('wasser', 0, (WELT_SUED - WELT_R) / 2, WELT_R + 10, (WELT_R + WELT_SUED) / 2 + 10),
     zone('wasserloch', ...toWelt(LAGEN.savanne, WASSERLOCH.x, WASSERLOCH.z), WASSERLOCH.r + 20),
     zone('regenfluss', (fluss.x0 + fluss.x1) / 2, (fluss.z0 + fluss.z1) / 2, (fluss.x1 - fluss.x0) / 2, (fluss.z1 - fluss.z0) / 2),
     ...OASEN.map((o, i) => zone(`oase-${i}`, ...toWelt(LAGEN.wueste, o.x, o.z), o.r + 6)),

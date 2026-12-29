@@ -11,7 +11,7 @@ import { GelaendeBloecke } from './gelaendeBloecke';
 import { useKulisse } from './Kulisse';
 import { FERN_SAUM } from '../ferne';
 import { FERN_GEBIETE } from '../lande';
-import { WELT_R, WELT_SEED } from '../spec';
+import { WELT_R, WELT_SEED, WELT_SUED } from '../spec';
 
 /*
  * Zeichnet das Gelände aus `baueKachel`: um die Figur herum Kacheln in vier Entfernungsstufen, aus dem Relief beim Laufen nachgebaut und
@@ -121,7 +121,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
           const mx = (cx + 0.5) * KACHEL;
           const mz = (cz + 0.5) * KACHEL;
           const fern = FERN_GEBIETE.some((r) => mz < r.z1 + FERN_SAUM && mx > r.x0 - FERN_SAUM && mx < r.x1 + FERN_SAUM);
-          if (!fern && (Math.abs(mx) > lim || Math.abs(mz) > lim)) continue;
+          if (!fern && (Math.abs(mx) > lim || mz < -lim || mz > WELT_SUED + 400)) continue;
           const dist = Math.hypot(mx - fx, mz - fz);
           if (dist > rad) continue;
           const key = `${cx},${cz}`;

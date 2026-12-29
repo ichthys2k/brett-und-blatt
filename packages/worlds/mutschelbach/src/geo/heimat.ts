@@ -65,6 +65,7 @@ export const ECHAZ: readonly (readonly [number, number])[] = [
  * Steinlach, Ammer und Echaz auf und fließt im Nordosten zwischen Regenwald und Wüste ins Meer. In x steigend.
  */
 const NECKAR_OBERLAUF: readonly (readonly [number, number])[] = [
+  [-2260, -1700],
   [-2060, -1545],
   [-1820, -1385],
   [-1700, -1301],
@@ -201,7 +202,7 @@ export const WIESAZ: readonly (readonly [number, number])[] = [
 ];
 
 /**
- * Neue Landschaft: Die Donau fließt am Südfuß der Alb nach Osten ins Meer und trennt sie von der Savanne. Sie kommt aus dem
+ * Neue Landschaft: Die Donau fließt am Südfuß der Alb nach Osten bis an den Kartenrand und trennt sie von der Savanne. Sie kommt aus dem
  * See unter der Hochalb (`TEICHE`); am Albweg (x = -200) liegt sie gerade für die Brücke. Von Westen nach Osten, in x steigend.
  */
 export const DONAU: readonly (readonly [number, number])[] = [
@@ -224,6 +225,12 @@ export const DONAU: readonly (readonly [number, number])[] = [
   [1140, 1796],
   [1260, 1836],
   [1420, 1930],
+  [1600, 1850],
+  [1750, 1760],
+  [2100, 1850],
+  [2450, 1940],
+  [2750, 1900],
+  [3100, 1930],
 ];
 
 /** Furten: flache Stellen, durch die man zu Fuß ans andere Ufer kommt (Mitte und Richtung des Flusses). */
@@ -264,7 +271,7 @@ const WIESAZ_SCHMALER = 2;
 /** Abstand zur Erms in Metern (nur in der neuen Landschaft). */
 export const ermsDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT ? linienAbstand(x, z, ERMS) : Infinity);
 /** Abstand zur Donau in Metern (nur in der neuen Landschaft), mal breiter, mal schmaler; weit weg nur `Infinity`. */
-export const donauDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT && z > 1500 && z < 2200 && x > -1200 && x < 1700 ? linienAbstand(x, z, DONAU) + 12 * (valueNoise(8818, x, z, 150) - 0.5) * Math.min(1, Math.abs(x + 200) / 200) : Infinity);
+export const donauDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT && z > 1500 && z < 2200 && x > -1200 && x < 3100 ? linienAbstand(x, z, DONAU) + 12 * (valueNoise(8818, x, z, 150) - 0.5) * Math.min(1, Math.abs(x + 200) / 200) : Infinity);
 /** Abstand zu Ammer und Goldersbach in Metern; weit weg nur `Infinity`. */
 const bachDistance = (x: number, z: number): number => {
   if (x > -500 || x < -2100 || z > -400 || z < -2200) return Infinity;

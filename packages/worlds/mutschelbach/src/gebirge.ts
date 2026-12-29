@@ -2,6 +2,7 @@
  * Die Hochalb (Entwurf): ein Hochgebirge im Südwesten, zwischen Bambusbergen und Savanne. Gipfel und Grate als Formeln,
  * ebene Plätze für Stationen und Quests, Wege mit begrenzter Steigung, Schneegrenze. Rein, ohne three und DOM.
  */
+import { inDenAlpen } from './geo/bodensee';
 import { HOCHALB_GEBIET, PLAETZE, STUFE_H, ausserhalb, hochwegDistance, massiv } from './geo/hochalb';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { valueNoise } from './rng';
@@ -60,8 +61,13 @@ export function hochalbZinnen(seed: number, hoehe: (x: number, z: number) => num
 /** Ab hier etwa liegt Schnee (Meter), mit ausgefranstem Rand. */
 export const SCHNEEGRENZE = 160;
 
+/** Schneegrenze der Alpen-Kulisse (Meter). */
+const ALPEN_SCHNEE = 150;
+
 /** Schneedecke 0..1: oben geschlossen, an sehr steilen Wänden schaut der Fels heraus. */
 export function schneeAnteil(x: number, z: number, h: number, steil = 0): number {
+  // Die Alpen hinter dem Bodensee tragen schon tiefer Schnee.
+  if (inDenAlpen(x, z)) return smooth(ALPEN_SCHNEE - 18, ALPEN_SCHNEE + 18, h + (valueNoise(4721, x, z, 70) - 0.5) * 60) * (1 - 0.7 * smooth(1.35, 2.4, steil));
   if (h < SCHNEEGRENZE - 50 || ausserhalb(x, z)) return 0;
   const grenze = SCHNEEGRENZE + (valueNoise(4721, x, z, 70) - 0.5) * 60 + (valueNoise(4722, x, z, 21) - 0.5) * 18;
   return smooth(grenze - 18, grenze + 18, h) * (1 - 0.85 * smooth(1.35, 2.4, steil));
