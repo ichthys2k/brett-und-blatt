@@ -154,10 +154,10 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'world':
       if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
       if (route.gruppe && route.worldId === LOBBY_WORLD_ID) return later(<GroupWorld key={route.gruppe} group={route.gruppe} />);
-      if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig home />);
-      if (route.fabrik && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig={Boolean(route.graben || route.abbauberg)} mine={route.abbauberg} />);
-      if (route.graben && !route.abbauberg && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld home />);
-      if ((route.grabenProbe || route.abbauberg) && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld mine={route.abbauberg} />);
+      if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld key={route.abbauberg ?? ''} dig home mine={route.abbauberg} />);
+      if (route.fabrik && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig={Boolean(route.graben)} />);
+      if ((route.graben || route.abbauberg) && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld key={route.abbauberg ?? ''} home mine={route.abbauberg} />);
+      if (route.grabenProbe && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld key="probe" />);
       return later(
         route.worldId === LOBBY_WORLD_ID && !route.code ? (
           <StadtEinstieg ziel={route.ziel} allein={route.allein === true} forceFallback={route.fallback === true}>

@@ -486,7 +486,7 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 
 ## Fabrik in der offenen Welt (D4, zweiter und dritter Teil)
 
-Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` (oder `&abbauberg=<Kennung>`) läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
+Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
 
 - **Zeichnung** (`FactoryInWorld.tsx`): nur `AreaScene` (Häuser, Bänder, Waren, Zeichen) und `LineMarks` (Linien). Den Boden zeichnet die Welt: Die Fabrik setzt ihre Höhen als `terrainSource` und beim Verlassen wieder die alten. Ab 250 m Abstand ist sie ausgeblendet und rechnet nur noch, ohne Waren zu packen; in VR ist sie nie zu sehen.
 - **Bauen:** In der Nähe steht „Bauen“ (Klick, Tippen, Taste B, am Controller die Kontexttaste LT). Der Baumodus (`WorldBuild.tsx`) zeigt die Stadt von oben mit denselben Werkzeugen wie die Probe; gemeinsam ist `HillBuild.tsx` (`useHillBuild`), Kamera und Zeiger sind `HillCamera` und `Pointer` aus `HillStage.tsx`. Ein gelber Rand zeigt die Bauplätze. „Fertig“ (oder Start) führt zurück; mit Steuerkreuz und A kommt man über die Werkzeugleiste dorthin.

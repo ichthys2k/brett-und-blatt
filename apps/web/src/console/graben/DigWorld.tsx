@@ -1,10 +1,9 @@
 /*
- * Graben in der offenen Welt, allein und nur über `#/welt/mutschelbach?graben=1` (#2577, D1; der frühere Teststand unter `?graben=probe`). Ohne diesen Link ist in der Stadt
- * nirgends etwas zu graben, und nichts davon geht ins Netz.
+ * Graben in der offenen Welt am festen Stand dieses Passes, allein (`#/welt/mutschelbach?graben=1`, #2577, D1); der frühere
+ * Teststand liegt unter `?graben=probe`.
  *
- * `?abbauberg=<Kennung>` beginnt an einem gemeinsamen Berg (Schalter `abbauberge`): eigener Stand, und an allen vier Bergen graben
- * alle, die gerade da sind. Dazu geht es in einen öffentlichen Raum der Stadt, dort sieht man sich. Der Hang ist derselbe, für
- * Werkbank und Holz.
+ * `?abbauberg=<Kennung>` beginnt mit demselben Stand an einem gemeinsamen Berg (Schalter `abbauberge`): An allen vier Bergen
+ * graben alle, die gerade da sind. Dazu geht es in einen öffentlichen Raum der Stadt, dort sieht man sich.
  */
 import { askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
@@ -13,6 +12,9 @@ import { GUIDE_SPEAKER, type Deed, type DigWork } from '@brett-und-blatt/graben'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { useQuestVoice } from '../../lib/questVoice';
+import { useFeature } from '../../lib/features';
+import { navigate, paths } from '../../lib/router';
+import { mineOwnerHere } from '../../lib/worksiteStore';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { composeGround } from '../fabrikGelaende/ground';
 import { ConsoleLoadingPage } from '../ConsoleState';
@@ -21,20 +23,19 @@ import { homeDig, homeId } from './homeSite';
 import { hasWorksite, type DigSource } from './digSaver';
 import { useDigging, type Digging } from './useDigging';
 import { useCityRoom, type CityRoom } from './useCityRoom';
-import { useMines } from './useMines';
+import { forgetMineAccounts, useMines } from './useMines';
 import { useDigQuests } from './useDigQuests';
 
 /** Eigene Kennungen in der Ablage: Die Probe berührt nie den Werkort eines Passes. `slope`: der Stand der ersten Probe am Hang. */
-const PROBE_IDS = { deposits: 'graben-probe-lager', slope: 'graben-probe-welt', mines: 'abbauberg-probe' } as const;
+const PROBE_IDS = { deposits: 'graben-probe-lager', slope: 'graben-probe-welt' } as const;
 /** `home`: der feste Stand dieses Passes, den Graben und Fabrik teilen. */
 type Place = keyof typeof PROBE_IDS | 'home';
 
 function openSource(at: Place): DigSource {
   const welt = holeSpielWelt();
   const id = at === 'home' ? homeId() : PROBE_IDS[at];
-  const area = at === 'deposits' || at === 'home' ? DEPOSITS : SLOPE;
-  // Am Konto des Bergs hängt die Kennung des Werkorts, deshalb ist sie dort jedes Mal neu und zufällig.
-  const fresh = () => freshDigSite(welt, at === 'mines' ? crypto.randomUUID() : id, area);
+  const area = at === 'slope' ? SLOPE : DEPOSITS;
+  const fresh = () => freshDigSite(welt, id, area);
   return { id, world: DIG_VERSIONS, place: digPlace(welt, area), fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
 }
 
@@ -46,14 +47,13 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   covered: boolean;
 }
 
-/** `mine`: Kennung des Bergs, an dem es losgeht. `home`: am festen Stand dieses Passes statt an einer Probe. */
+/** `home`: am festen Stand dieses Passes statt an einer Probe. `mine`: Kennung des Bergs, an dem es damit losgeht, zusammen mit anderen. */
 export function DigWorld({ mine, home = false, guest }: { mine?: string | undefined; home?: boolean; guest?: DigGuest | undefined }) {
-  const mines = mine !== undefined && MINE_STARTS[mine] !== undefined;
-  const [at, setAt] = useState<Place | null>(mines && !home ? 'mines' : null);
+  const start = home && mine !== undefined && MINE_STARTS[mine] !== undefined ? mine : undefined;
+  const [at, setAt] = useState<Place | null>(null);
   /** Gibt es einen Stand der ersten Probe? */
   const [earlier, setEarlier] = useState(false);
   useEffect(() => {
-    if (mines && !home) return undefined;
     let gone = false;
     void (async () => {
       if (home) {
@@ -77,18 +77,18 @@ export function DigWorld({ mine, home = false, guest }: { mine?: string | undefi
     return () => {
       gone = true;
     };
-  }, [mines, home]);
-  const room = useCityRoom(at === 'mines');
+  }, [home]);
+  const room = useCityRoom(start !== undefined);
   if (!at) return null;
   if (room === 'wait') return <ConsoleLoadingPage />;
   const other = at === 'slope'
     ? { label: 'Zum neuen Gebiet', hint: 'Kalk, Lehm und Bohnerz am Rand der Stadt; dein Stand hier bleibt', onSelect: () => setAt('deposits') }
     : at === 'deposits' && earlier ? { label: 'Zum alten Stand am Hang', hint: 'Dort weiterspielen, wo du früher gegraben hast; dein Stand hier bleibt', onSelect: () => setAt('slope') } : undefined;
-  return <DigPlay key={at} at={at} mine={mine} room={room} other={other} guest={guest} />;
+  return <DigPlay key={at} at={at} mine={start} room={room} other={other} guest={guest} />;
 }
 
 function DigPlay({ at, mine, room, other, guest }: { at: Place; mine: string | undefined; room: CityRoom | null; other: DigBinding['other']; guest: DigGuest | undefined }) {
-  const mines = at === 'mines';
+  const together = mine !== undefined;
   const [source, setSource] = useState<DigSource | null>(null);
   // Erst nach dem ersten Bild, sonst bliebe der Ladebildschirm aus, solange die Welt entsteht.
   useEffect(() => {
@@ -97,32 +97,42 @@ function DigPlay({ at, mine, room, other, guest }: { at: Place; mine: string | u
   }, [at]);
   const digging = useDigging(source);
   const { work, warning, saves, refresh, restart } = digging;
-  const { near: nearMine, note, forget } = useMines(mines, work, source?.place ?? null, saves, refresh);
-  const near = useCallback((x: number, z: number) => nearMine(x, z) || digSiteAt(SLOPE, x, z) !== null, [nearMine]);
+  const { near: nearMine, note, here } = useMines(together, work, source?.place ?? null, saves, refresh);
+  const near = useCallback((x: number, z: number) => nearMine(x, z) || digSiteAt(DEPOSITS, x, z) !== null, [nearMine]);
+  const home = at === 'home';
   const again = useCallback(() => {
-    if (mines) forget();
+    if (home) forgetMineAccounts();
     restart();
-  }, [mines, forget, restart]);
+  }, [home, restart]);
+  const open = useFeature('abbauberge');
+  const target = here ?? 'kalkberg';
+  const way = useMemo<DigBinding['other']>(() => {
+    if (!home) return undefined;
+    if (together) return { label: 'Zu deinem Grabplatz', hint: 'Allein weitergraben, mit demselben Beutel', onSelect: () => navigate(paths.worldDig) };
+    return open ? { label: 'Zum gemeinsamen Berg', hint: 'Dort graben alle zusammen; dein Beutel kommt mit', onSelect: () => navigate(paths.sharedMine(target)) } : undefined;
+  }, [home, together, open, target]);
   // Im Raum der Reihe nach, damit niemand auf jemand anderem steht; allein zufällig.
   const [start] = useState(() => {
-    if (!mines) return at === 'slope' ? SLOPE.start : DEPOSITS.start;
-    const spots = MINE_STARTS[mine!]!;
+    if (mine === undefined) return at === 'slope' ? SLOPE.start : DEPOSITS.start;
+    const spots = MINE_STARTS[mine]!;
     return spots[(room?.count ?? Math.floor(Math.random() * spots.length)) % spots.length]!;
   });
   const factory = guest?.field != null;
   const onRestart = useCallback(() => void askRestart(again, at, factory), [again, at, factory]);
-  return <DigView digging={digging} warning={warning ?? note} start={start} code={room?.code} near={mines ? near : undefined} other={other} onRestart={onRestart} guest={guest} />;
+  return <DigView digging={digging} warning={warning ?? note} start={start} code={room?.code} near={home ? near : undefined} alone={!together} other={way ?? other} onRestart={onRestart} guest={guest} />;
 }
 
 /** Die Stadt mit einem Werkort zum Graben, gleich woher er kommt: dieses Gerät oder eine Gruppe. */
-export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, dug, choose, step }, warning, start, code, near, other, onRestart, guest }: {
+export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, dug, choose, step }, warning, start, code, near, alone = true, other, onRestart, guest }: {
   digging: Omit<Digging, 'warning' | 'saves' | 'restart'>;
   warning?: string | undefined;
   start: { x: number; z: number; yaw: number };
   /** Raum der Stadt, in dem man die anderen sieht. */
   code?: string | undefined;
-  /** An den gemeinsamen Bergen: wo gegraben wird. Dort gibt es keinen Einstieg. */
+  /** Wo gegraben wird, wenn nicht nur an den eigenen Gebieten. */
   near?: DigBinding['near'];
+  /** An den gemeinsamen Bergen gibt es keinen Einstieg. */
+  alone?: boolean;
   other?: DigBinding['other'];
   onRestart?: (() => void) | undefined;
   guest?: DigGuest | undefined;
@@ -148,8 +158,8 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   const field = guest?.field;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart, portrait: portraitOf, ...(near ? { near } : { guide, other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } }) } : undefined),
-    [work, ground, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, guide, onRestart, near],
+    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart, portrait: portraitOf, near, ...(alone ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, ground, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, guide, onRestart, near, alone, other?.label],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;
@@ -165,5 +175,5 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
 const portraitOf = (name: string): string | undefined => QUEST_FIGURES[name]?.portrait;
 
 async function askRestart(restart: () => void, at: Place, factory: boolean): Promise<void> {
-  if (await askConfirm({ title: 'Neu anfangen?', text: `Gelände, Wald, Beutel, Werkzeug und Werkstatt ${at === 'home' ? 'deines Spielstands' : 'dieser Probe'} stehen dann wieder am Anfang.${at === 'home' && factory ? ' Deine Fabrik bleibt stehen.' : at === 'mines' ? ' Auch dein Eintrag an den gemeinsamen Bergen wird gelöscht; die Berge selbst bleiben, wie sie sind.' : ''}`, action: 'Neu anfangen', danger: true })) restart();
+  if (await askConfirm({ title: 'Neu anfangen?', text: `Gelände, Wald, Beutel, Werkzeug und Werkstatt ${at === 'home' ? 'deines Spielstands' : 'dieser Probe'} stehen dann wieder am Anfang.${at === 'home' && factory ? ' Deine Fabrik bleibt stehen.' : ''}${at === 'home' && mineOwnerHere() ? ' Auch dein Eintrag an den gemeinsamen Bergen wird gelöscht; die Berge selbst bleiben, wie sie sind.' : ''}`, action: 'Neu anfangen', danger: true })) restart();
 }
