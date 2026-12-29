@@ -20,6 +20,7 @@
     "@brett-und-blatt/physik3d": "workspace:*",
     "@brett-und-blatt/ui": "workspace:*",
     "@brett-und-blatt/welt3d": "workspace:*",
+    "@brett-und-blatt/world-mutschelbach": "workspace:*",
     "@react-three/fiber": "9.8.2",
     "three": "0.188.0"
   },

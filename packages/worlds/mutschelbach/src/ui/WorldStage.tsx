@@ -1810,7 +1810,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       new WorldInputManager({
         padLayout: { hud: true, dpad: 'hud' },
         // Am Grabungsgebiet schüttet LT.
-        padContext: () => nearIdRef.current !== null && !amGrabenRef.current,
+        padContext: () => Boolean(werkRef.current?.context?.()) || (nearIdRef.current !== null && !amGrabenRef.current),
         onToolStep: (delta) => {
           if (amGrabenRef.current) grabenRef.current?.onStep(delta);
         },
@@ -1824,6 +1824,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     [],
   );
   const nearIdRef = useRef<string | null>(null);
+  const werkRef = useRef(werk);
+  werkRef.current = werk;
   const amGrabenRef = useRef(false);
   amGrabenRef.current = amGraben;
   nearIdRef.current = drache.stand && !drache.stand.luft ? 'drache' : pferd.stand || pferd.nah ? 'pferd' : golfSpielt || golfFertig || golfNah !== null ? 'golf' : acker.panel ? 'ruebenacker' : turmNah ? 'turm' : gondelPanel ? 'gondel' : seeNahDran ? 'stausee' : near?.id ?? (tor ? `tor-${tor.welt}` : horst ? `greif-${horst.id}` : flug ? 'greif' : faehrt ? 'boot' : stempel ? `stempel-${stempel.id}` : gast ? `gast-${gast}` : beimBoot ? 'boot' : ortStelle ? `${ortStelle.ort}-${ortStelle.station}` : feldAn ? `feld-${feldAn.art === 'beet' ? feldAn.index : 'schild'}` : null);
@@ -2379,6 +2381,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (z) warpRef.current?.(z.x, z.z, z.yaw);
     else push('Dort ist gerade alles verbaut.', 'warning');
   };
+  const werkReise = (z: { x: number; z: number; yaw: number }) => {
+    parcoursApi.current?.abbrechen();
+    warpRef.current?.(z.x, z.z, z.yaw);
+  };
   const grafik = useGrafik();
   /** Vor dem Start der Sitzung schließt, was am Bildschirm offen ist. */
   const enterVr = () => {
@@ -2453,6 +2459,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       title: 'Schnellreise',
       hint: 'Setzt dich an den Eingang des Stadtteils',
       items: [
+        ...(werk?.travel ?? []).map((z) => ({ id: `werk-${z.id}`, label: z.label, onSelect: () => werkReise(z), attrs: { 'data-schnellreise': z.id } })),
         ...(!pferd.an || pferd.stand || nebenHier ? [] : [{ id: 'pferd', label: 'Pferd rufen', hint: 'Reitprobe: Schritt, Trab, Kanter, Galopp', onSelect: rufePferd, attrs: { 'data-option': 'pferd' } }]),
         ...(drache.stand || drache.kommt || pferd.stand || nebenHier ? [] : [{ id: 'drache', label: 'Drache rufen', hint: 'Selbst fliegen: gleiten, stürzen, steigen', onSelect: rufeDrachen, attrs: { 'data-option': 'drache' } }]),
         ...(drache.stand && !drache.stand.luft ? [{ id: 'drache-ab', label: 'Vom Drachen absteigen', onSelect: absteigenVomDrachen, attrs: { 'data-option': 'drache-ab' } }] : []),
@@ -2917,6 +2924,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       {!amGraben && !drache.stand && !pferd.stand && !drache.kommt && !folgen.wem && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf" data-drache="rufen" onClick={rufeDrachen}>
           Drache rufen{device === 'touch' || device === 'gamepad' ? '' : ' (V)'}
+        </button>
+      )}
+      {werk?.travel?.[0] && !drache.stand && !pferd.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+        <button type="button" className="mutschelbach-drache-ruf mutschelbach-werk-reise" data-werk={werk.travel[0].id} onClick={() => werkReise(werk.travel![0]!)}>
+          {werk.travel[0].label}
         </button>
       )}
       {!turmLaeuft && !seeReitet && <WorldTouchControls

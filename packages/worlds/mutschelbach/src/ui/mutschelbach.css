@@ -472,6 +472,12 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
 }
 
 .mutschelbach-pferd-ruf { top: calc(42% + 52px); }
+/* Der Weg zur Fabrik bzw. zurück: unter „Drache rufen“ und „Pferd rufen“; darüber liegen am Handy die Knöpfe der Leiste. */
+.mutschelbach-werk-reise { top: calc(42% + 104px); }
+/* Handy quer: unten die Daumenknöpfe, darum zwischen Leuteband und „Drache rufen“. */
+@media (max-height: 500px) {
+  .mutschelbach-werk-reise { top: 118px; }
+}
 
 /* „Du folgst …“: oben zwischen den Menüknöpfen und der Minikarte, dort liegen keine Daumenknöpfe. */
 .mutschelbach-folgen {

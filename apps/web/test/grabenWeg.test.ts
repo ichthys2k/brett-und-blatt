@@ -36,4 +36,12 @@ describe('Weg zum Graben und zurück', () => {
     expect(stadtOrtAuskunft('graben', [], { vr: true })?.actions).toEqual([]);
     expect(stadtOrtAuskunft('graben', [], { graebt: true })?.actions).toEqual([]);
   });
+
+  it('führt vom gemeinsamen Berg zuerst an den eigenen Grabplatz und von dort weiter zurück', () => {
+    zumGraben(undefined, '#/welt/mutschelbach');
+    const berg = '#/welt/mutschelbach?abbauberg=kalkberg';
+    expect(weltAdresse(berg)).toBe(berg);
+    expect(vomGraben(berg)).toBe('#/welt/mutschelbach?graben=1');
+    expect(vomGraben('#/welt/mutschelbach?graben=1')).toBe('#/welt/mutschelbach');
+  });
 });

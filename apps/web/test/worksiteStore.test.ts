@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DATENBANK, ladeStand, schreibeStand } from '../src/console/echazwerk/speicher';
 import { alteStaende, regelnFuer, uebernimm } from '../src/console/echazwerk/uebernahme';
 import { createPassBook } from '../src/lib/passes';
-import { WORKSITE_DB, WORKSITE_KEY, WORKSITE_PURGE_KEY, WORKSITE_STORE, WorksiteStore, runWorksitePurge, worksiteId, type WorksiteCodec } from '../src/lib/worksiteStore';
+import { MINE_OWNER_PURGE_KEY, WORKSITE_DB, WORKSITE_KEY, WORKSITE_PURGE_KEY, WORKSITE_STORE, WorksiteStore, dropMineOwner, mineOwner, mineOwnerHere, runWorksitePurge, worksiteId, type WorksiteCodec } from '../src/lib/worksiteStore';
 
 const WORLD = { ground: 1, strata: 1 };
 const codec: WorksiteCodec = { save: saveWorksite, load: (saved) => loadWorksite(saved, WORLD), changes: changedEntries };
@@ -116,6 +116,28 @@ describe('Ablage des Werkorts', () => {
     expect(Object.keys(await raw('von-lena')).length).toBeGreaterThan(0);
     book.remove(lena);
     expect(storage.get(WORKSITE_PURGE_KEY)).toBe('["von-lena"]');
+  });
+
+  it('führt am gemeinsamen Berg eine eigene Kennung, die nach „Neu anfangen“ wechselt und mit dem Pass verschwindet', () => {
+    const storage = memory({ 'brett-und-blatt:name': 'Mia' });
+    vi.stubGlobal('window', { localStorage: { getItem: storage.get, setItem: storage.set } });
+    const book = createPassBook(storage);
+    const mia = book.touch({ name: 'Mia', avatar: '', hasCode: false })!;
+    const id = worksiteId();
+    expect(mineOwnerHere()).toBeNull();
+    const first = mineOwner()!;
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect([mineOwner(), mineOwnerHere(), worksiteId()]).toEqual([first, first, id]);
+    dropMineOwner();
+    expect(mineOwnerHere()).toBeNull();
+    const second = mineOwner()!;
+    expect(second).not.toBe(first);
+    expect(worksiteId()).toBe(id);
+    book.createNew({ name: 'Mia', avatar: '', hasCode: false });
+    expect(mineOwnerHere()).toBeNull();
+    book.remove(mia);
+    expect(storage.get(MINE_OWNER_PURGE_KEY)).toBe(JSON.stringify([second]));
+    expect(storage.get(WORKSITE_PURGE_KEY)).toBe(JSON.stringify([id]));
   });
 
   it('vergibt die Kennung einmal', () => {

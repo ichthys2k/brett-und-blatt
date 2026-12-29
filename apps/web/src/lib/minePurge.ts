@@ -3,6 +3,10 @@
  * nächsten Start noch einmal versucht. Eigene Datei ohne die Welt, weil jeder Start der App sie lädt.
  */
 import { GAME_SERVER } from './server';
+import { MINE_OWNER_PURGE_KEY, pendingIds, type Storage } from './worksiteStore';
+
+/** Alle gemeinsamen Berge; hier ausgeschrieben, damit der Start der App die Welt nicht lädt. */
+export const MINE_IDS: readonly string[] = ['schieferberg', 'kalkberg', 'steinberg', 'erzberg'];
 
 /** Konten, die noch zu löschen sind, als `<Berg>:<Schlüssel>`. */
 export const MINE_PURGE_KEY = 'brett-und-blatt:berg-loeschen';
@@ -54,5 +58,19 @@ export async function forgetMines(worksite: string, mines: readonly string[]): P
   await purge(entries);
 }
 
-/** Beim Start: holt nach, was früher nicht gelang. */
-export const runMinePurge = (): Promise<void> => purge(pending());
+/** Beim Start: löscht die Konten entfernter Pässe und holt nach, was früher nicht gelang. */
+export async function runMinePurge(): Promise<void> {
+  try {
+    const { localStorage } = window;
+    const storage: Storage = { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
+    const owners = pendingIds(storage, MINE_OWNER_PURGE_KEY);
+    for (const owner of owners) {
+      const entries = await Promise.all(MINE_IDS.map(async (mine) => `${mine}:${await mineKey(owner, mine)}`));
+      remember([...pending(), ...entries]);
+    }
+    if (owners.length > 0) localStorage.removeItem(MINE_OWNER_PURGE_KEY);
+  } catch {
+    /* Dieser Browser speichert nichts, dann ist auch nichts vorgemerkt. */
+  }
+  await purge(pending());
+}

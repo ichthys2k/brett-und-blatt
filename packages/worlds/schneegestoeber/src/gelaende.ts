@@ -52,6 +52,9 @@ const ROCK = [0.5, 0.42, 0.34] as const;
 const TRAIL = [0.7, 0.57, 0.42] as const;
 const PLACE = { hot: [0.96, 0.74, 0.52], town: [0.7, 0.82, 0.96], village: [0.86, 0.91, 0.98] } as const;
 
+/** Zugefrorene Flüsse und Seen (`MapSpec.ice`). */
+const ICE: readonly number[] = [0.66, 0.8, 0.9];
+
 const step01 = (a: number, b: number, v: number): number => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -74,6 +77,7 @@ function snowColor(map: MapSpec, x: number, z: number, y: number, grain: number)
   const n = Math.sin(x * 0.11) * Math.cos(z * 0.093) + Math.sin((x + z) * 0.031);
   // Auf grobem Gitter (Ferne, Karte) würden sie nur flimmern.
   if (grain < 4) mix(c, VALLEY, n > 0.6 ? 0.5 : n < -0.8 ? -0.25 : 0);
+  if (map.ice !== undefined && y <= map.ice + 0.05) mix(c, ICE, 0.9);
   return c;
 }
 
