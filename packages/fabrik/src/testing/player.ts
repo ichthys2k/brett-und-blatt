@@ -37,6 +37,8 @@ export interface PlayerOptions {
   buildSeconds?: number;
   /** Bis einschließlich hierher spielen. */
   lastChapter?: number;
+  /** Was im Boden liegt. Es begrenzt nichts, der Spieler meldet nur, wann es aufgebraucht wäre. */
+  reserves?: Goods;
 }
 
 export interface ChapterReport {
@@ -54,6 +56,8 @@ export interface ChapterReport {
   built: number;
   /** Stück, die von Hand abgebaut wurden. */
   byHand: Goods;
+  /** Rohstoffe, die seit Spielbeginn geholt wurden, ohne Fernwaren. */
+  taken: Goods;
   /** Fernwaren, die in diesem Kapitel ins Lager kamen. */
   far: Goods;
   /** Höchststand je Ware im Lager. */
@@ -71,6 +75,8 @@ export interface PlayerResult {
   /** Je Ware: was je hergestellt und was je verbraucht wurde. */
   made: Goods;
   used: Goods;
+  /** Je Vorrat aus `reserves`: Kapitel und Spielstunde, in der er aufgebraucht wäre. Fehlt, was reicht. */
+  ranOut: Partial<Record<WareKey, { chapter: number; hours: number }>>;
   /** Verstöße gegen die Zusicherungen, leer heißt bestanden. */
   faults: string[];
 }
@@ -126,7 +132,7 @@ type Job =
 
 
 export function playChapters(options: PlayerOptions = {}): PlayerResult {
-  const { buildSeconds = 60, lastChapter = CHAPTERS.length } = options;
+  const { buildSeconds = 60, lastChapter = CHAPTERS.length, reserves = {} } = options;
   const site: Site = createSite(testSite(SIDE, SIDE, { stockLimit: 500 }));
   const limit = site.spec.stockLimit;
   const stock = WARES.map(() => 0);
@@ -141,6 +147,8 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
   let busyUntil = 0;
   let turn = 0;
   const chapters: ChapterReport[] = [];
+  const ranOut: PlayerResult['ranOut'] = {};
+  const made = (ware: WareKey): number => site.produced[WARE[ware]]! + gathered[WARE[ware]]!;
 
   const place = (recipe: Recipe): void => {
     const n = site.machines;
@@ -156,7 +164,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
     const start = site.tick;
     const report: ChapterReport = {
       chapter: c, name: chapter.name, hours: 0, target: chapter.hours, delivery: chapter.hours * chapter.greatWork.deliveryShare, buildHours: 0, machines: 0, built: 0,
-      byHand: {}, far: {}, peaks: {}, waitedFor: {}, short: {}, blockedBuild: {},
+      byHand: {}, taken: {}, far: {}, peaks: {}, waitedFor: {}, short: {}, blockedBuild: {},
     };
     const jobs = plan(chapter);
     const sections = chapter.greatWork.sections.map((section) => ({ ...section }));
@@ -207,6 +215,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
       if (Object.values(open).every((n) => n === 0)) section++;
 
       digging = dig(digging, open, jobs[0], c, report);
+      for (const [ware, n] of entries(reserves)) if (!ranOut[ware] && made(ware) >= n) ranOut[ware] = { chapter: c, hours: site.tick / (60 * TICKS_PER_MINUTE) };
 
       for (const [ware, n] of stock.entries()) if (n < 0) faults.add(`Kapitel ${c}: Lager ${keyOf(ware)} ist ${n}`);
       if (site.tick - progress > STUCK) {
@@ -219,6 +228,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
     if (jobs.length > 0) report.buildHours = report.hours;
     report.machines = site.machines;
     report.built = built;
+    for (const ware of Object.keys(SOURCES) as WareKey[]) if (!isFar(ware) && made(ware) > 0) report.taken[ware] = made(ware);
     for (const [ware, n] of entries(chapter.greatWork.bill)) {
       const sum = chapter.greatWork.sections.reduce((total, s) => total + (s[ware] ?? 0), 0);
       if (sum !== n) faults.add(`Kapitel ${c}: Abschnitte ergeben ${sum} ${ware} statt ${n}`);
@@ -229,7 +239,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
 
   const totals = (lists: (readonly number[])[]): Goods =>
     Object.fromEntries(WARES.map((w) => [w.key, lists.reduce((n, list) => n + list[w.id]!, 0)] as const).filter(([, n]) => n > 0));
-  return { chapters, made: totals([site.produced, gathered]), used: totals([site.consumed, spent, delivered, paid]), faults: [...faults] };
+  return { chapters, made: totals([site.produced, gathered]), used: totals([site.consumed, spent, delivered, paid]), ranOut, faults: [...faults] };
 
   // ------------------------------------------------------------ Spielzüge
 
@@ -413,6 +423,9 @@ const list = (goods: Goods, unit: string, most = 3): string => entries(goods)
 /** Abweichung von der geplanten Spielzeit, ab der der Bericht sie meldet. */
 export const TOLERANCE = 0.25;
 
+/** Rohstoffe, die in Lagern liegen und ausgehen können. */
+export const MINED: readonly WareKey[] = ['limestone', 'clay', 'river-sand', 'bog-iron', 'oil-shale', 'salt'];
+
 export function formatReport(result: PlayerResult): string {
   const lines = ['Kapitel          gemessen  Ziel   (Liefern)  davon Bau  Gebäude (neu)'];
   for (const r of result.chapters) {
@@ -427,6 +440,7 @@ export function formatReport(result: PlayerResult): string {
       `  Zutat im Lager leer: ${list(r.short, ' min')}`,
       `  Nächster Bau wartet auf ${list(r.blockedBuild, ' min')}`,
       `  Von Hand: ${list(r.byHand, '', 9)}; Fernhandel: ${list(r.far, '', 9)}`,
+      `  Aus dem Boden seit Beginn: ${list(Object.fromEntries(entries(r.taken).filter(([ware]) => MINED.includes(ware))), '', 9)}`,
       `  Lagerspitzen: ${list(r.peaks, '', 8)}; am Anschlag (500): ${entries(r.peaks).filter(([, n]) => n >= 500).length} Waren`,
     );
   }
