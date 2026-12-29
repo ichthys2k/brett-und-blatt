@@ -1,0 +1,71 @@
+/*
+ * Von der Bedienung zum Zug (#2577): Was `HillBuild.tsx` heute an `Runner` gibt, wird hier zu einem Zug für die gemeinsame Reihe.
+ * Läuft nur auf dem Gerät, das baut, und ändert nichts; darum darf hier auch die Fahrzeit einer Linie gerechnet werden.
+ */
+import { BUILDING, neighbour } from '@brett-und-blatt/fabrik';
+import { beltEdit, planBelt, plotAfter, type BeltParts } from '@brett-und-blatt/fabrik/plan';
+import { GRUENDE, type Zug } from '../../echazwerk/zug';
+import type { Hill } from '../hill';
+import type { Draft, Works } from '../works';
+import { isFactoryMove, type AreaIndex, type FactoryMove, type Ref } from './moves';
+
+const TOO_BIG = 'Das ist zu viel auf einmal. Mach es in zwei Teilen.';
+const fits = (move: FactoryMove): FactoryMove | string => (isFactoryMove(move) ? move : TOO_BIG);
+
+/** Der Zug zu einem Umbau der Hand (`Bauer`), oder warum er nicht geht. */
+export function moveFor(works: Works, area: AreaIndex, zug: Zug): FactoryMove | string {
+  const hill = works.hills[area]!;
+  switch (zug.art) {
+    case 'haus': {
+      const place = hill.foresee(zug.type, zug.feld, zug.ware);
+      return typeof place === 'string' ? place
+        : fits({ k: 'house', area, type: zug.type, at: place.at, ware: zug.ware, ...(zug.recipe === undefined ? {} : { recipe: zug.recipe }) });
+    }
+    case 'bahn': return beltMove(hill, area, zug.teile);
+    case 'wellen': return (zug.type ?? BUILDING.shaft) === BUILDING.shaft ? fits({ k: 'shafts', area, cells: zug.felder }) : GRUENDE.unknown;
+    case 'abreissen': return fits({ k: 'demolish', area, cells: zug.felder });
+    case 'drehen': {
+      const was = hill.site.lanes[zug.feld * 2 + 1] || hill.site.lanes[zug.feld * 2];
+      return was ? fits({ k: 'turn', area, cell: zug.feld, was }) : 'Hier liegt keine Bahn zum Drehen.';
+    }
+    default: return GRUENDE.unknown;
+  }
+}
+
+/** Die Hand meldet nur die fertigen Teile. Gesucht wird der Weg, aus dem genau sie wieder entstehen. */
+function beltMove(hill: Hill, area: AreaIndex, parts: BeltParts): FactoryMove | string {
+  const plot = hill.plot(false);
+  const step = (cell: number, dir: number): number => neighbour(cell, dir, plot.width, plot.height);
+  const cells = parts.cells.map(({ at }) => at);
+  const [first, last] = [parts.cells[0], parts.cells.at(-1)];
+  if (!first || !last) return GRUENDE.unknown;
+  const around = [0, 1, 2, 3].map((dir) => step(first.at, dir)).filter((cell) => cell >= 0 && !cells.includes(cell));
+  const after = step(last.at, last.dir);
+  const wanted = JSON.stringify(parts);
+  for (const start of [[], ...around.map((cell) => [cell])]) for (const end of after < 0 ? [[]] : [[after], []]) {
+    const path = [...start, ...cells, ...end];
+    if (path.length < 2 || new Set(path).size < path.length) continue;
+    const plan = planBelt(plot, {
+      allowed: () => true,
+      build: (belt) => {
+        const next = plotAfter(plot, beltEdit(plot, belt));
+        return typeof next === 'string' ? null : next;
+      },
+    }, path);
+    if (plan.reason || JSON.stringify(plan.belt) !== wanted) continue;
+    const way = path.slice(1).map((cell, i) => [0, 1, 2, 3].find((dir) => step(path[i]!, dir) === cell)).join('');
+    return fits({ k: 'belt', area, from: path[0]!, way });
+  }
+  return GRUENDE.unknown;
+}
+
+const ref = ({ area, id }: { area: number; id: number }): Ref => [area as AreaIndex, id];
+
+/** Der Zug zum Linienfenster (`LineEditor`), samt der hier gerechneten Fahrzeit. */
+export function lineMove(works: Works, draft: Draft, old?: { area: number; id: number }): FactoryMove | string {
+  const spec = works.spec(draft);
+  if (typeof spec === 'string') return spec;
+  const { from, to, ware, vehicle, count, partial } = draft;
+  const { there, back } = works.travel(from, to, vehicle);
+  return fits({ k: 'line', from: ref(from), to: ref(to), ware, vehicle, count, partial, travel: [there, back], ...(old ? { old: ref(old) } : {}) });
+}
