@@ -5,26 +5,44 @@ import { useEffect, useMemo, type RefObject } from 'react';
 import { Mesh, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-/** Größe in Klötzchen der Figur; das Modell ist 0,8 m hoch und 0,73 m tief. */
+/** Größe in Klötzchen der Figur; das Modell ist 0,8 m hoch, der Korb oben 0,73 m weit. */
 const HEIGHT = 9;
-const SCALE = HEIGHT / 0.8;
-const HALF_DEPTH = 0.363 * SCALE;
+const MODEL_HEIGHT = 0.8;
+/** Der Korb ist rund und nach unten schmaler: Er liegt ein Stück im Rücken, sonst bliebe von der Seite ein Spalt. */
+const MODEL_CONTACT = 0.23;
+
+/** Setzt die Trage so an den Rücken, dass sie an `at` anliegt. */
+function place(kiepe: Object3D, height: number, at: readonly [number, number, number], lift: number): void {
+  const scale = height / MODEL_HEIGHT;
+  kiepe.scale.setScalar(scale);
+  kiepe.position.set(at[0], at[1] - height / 2 + lift, at[2] - MODEL_CONTACT * scale);
+}
+
+/**
+ * Hängt die Trage an den Rücken. Die gezeichneten Stile bringen dafür einen Halter mit, ihr Rumpf ist kleiner als
+ * der aus Klötzchen; dort gilt der Ankerpunkt des Bauplans.
+ */
+export function wearKiepe(kiepe: Object3D, body: Object3D, spec: FigureSpec): void {
+  const back = body.children.find((child) => child.name === 'ruecken.halter');
+  const parent = back ?? body;
+  if (kiepe.parent === parent) return;
+  if (back) place(kiepe, Number(back.userData.height) * 1.05, [0, 0, 0], 0);
+  else place(kiepe, HEIGHT, figureBlocks(spec, 'person').anchors.ruecken!.at, 1);
+  parent.add(kiepe);
+}
 
 /** Die Rückentrage der eigenen Figur. `bone` ist irgendein Knochen der Figur, etwa die Hand; getragen wird am Rumpf. */
 export function Kiepe({ spec, bone }: { spec: FigureSpec; bone: RefObject<Object3D | null> }) {
   const { scene } = useLoader(GLTFLoader, KIEPE_URL);
   const kiepe = useMemo(() => {
-    const [x, y, z] = figureBlocks(spec, 'person').anchors.ruecken!.at;
     const copy = scene.clone();
     copy.name = 'kiepe';
-    copy.position.set(x, y - HEIGHT / 2 + 1, z - HALF_DEPTH);
-    copy.scale.setScalar(SCALE);
     copy.traverse((o) => {
       o.raycast = () => undefined;
       if (o instanceof Mesh) o.castShadow = true;
     });
     return copy;
-  }, [scene, spec]);
+  }, [scene]);
   useEffect(() => () => {
     kiepe.removeFromParent();
   }, [kiepe]);
@@ -32,7 +50,7 @@ export function Kiepe({ spec, bone }: { spec: FigureSpec; bone: RefObject<Object
   useFrame(() => {
     let body = bone.current;
     while (body && body.name !== 'body') body = body.parent;
-    if (body && kiepe.parent !== body) body.add(kiepe);
+    if (body) wearKiepe(kiepe, body, spec);
   });
   return null;
 }

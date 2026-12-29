@@ -115,6 +115,13 @@ export function buildDrawnFigure(spec: FigureSpec, style: DrawnStyleId, options:
     hand.name = 'hand.halter';
     hand.scale.setScalar(1 / SCALE);
     human.elbows[1].add(hand);
+    // Ebenso am Rücken, dicht an der Kleidung in halber Höhe des Rumpfs; `height` ist die Höhe des Rumpfs.
+    const back = new Group();
+    back.name = 'ruecken.halter';
+    back.userData.height = look.torso * SCALE;
+    back.scale.setScalar(1 / SCALE);
+    back.position.set(0, look.torso * 0.5, -look.width * 0.31);
+    human.torso.add(back);
   }
 
   pose('stehen', 0);
