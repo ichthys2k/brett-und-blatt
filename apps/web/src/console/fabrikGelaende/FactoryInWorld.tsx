@@ -80,7 +80,7 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
     const { crane, hopper, schotter } = assets;
     const look = plain ? undefined : { schotter };
     const made = {
-      areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane, hopper }, look)),
+      areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane, hopper }, look, light)),
       lines: new LineMarks(runner.works),
       carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
     };
