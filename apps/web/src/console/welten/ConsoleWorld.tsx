@@ -38,6 +38,7 @@ import releaseDates from '../../lib/releaseDates.json';
 import { gameInfos } from '../../lib/modules';
 import { stadtFensterFuer, stadtOrtAuskunft } from '../../lib/stadtOrte';
 import { tischOrtVonSpiel, tischZaehlWelten } from '../../lib/stadtTische';
+import { vomGraben, weltAdresse, zumGraben } from '../../lib/grabenWeg';
 import { stadtRueckwegMerken } from '../../lib/stadtRueckweg';
 import { StadtFenster, useStadtFenster } from '../stadt/StadtFenster';
 import { KlassenstadtKnoepfe } from '../stadt/StadtEinstieg';
@@ -264,6 +265,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   /** „Zurück“: dorthin, von wo man durch ein Portal kam (Stadt, Dorf), sonst ins Menü – wie in den übrigen 3D-Seiten. */
   const handleBack = useCallback(() => {
     connection?.leave();
+    const stadtMitMats = vomGraben(window.location.hash);
+    if (stadtMitMats) return navigate(stadtMitMats);
     // Nie auf die eigene Welt zurück (liegt der Zettel noch von einem Ausflug aus dieser Welt, ginge „Zurück“ sonst im Kreis).
     const ziel = worldReturnOr(paths.menu);
     navigate(istEigeneAdresse(ziel, worldId, einstieg) ? paths.menu : ziel);
@@ -274,7 +277,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     (portal: 'rumpelpfad' | 'bibliothek') => {
       if (portal === 'rumpelpfad') {
         try {
-          sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+          sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
         } catch {
           /* ohne Speicher kein Rückweg */
         }
@@ -302,7 +305,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
         }
       }
       try {
-        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
       } catch {
         /* ohne Speicher kein Rückweg */
       }
@@ -361,7 +364,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
         }
       }
       try {
-        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
       } catch {
         /* ohne Speicher kein Rückweg */
       }
@@ -386,7 +389,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const joinElsewhere = useCallback(
     (ortId: string, target: string) => {
       try {
-        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
       } catch {
         /* ohne Speicher kein Rückweg */
       }
@@ -420,7 +423,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
       const drinnen = nebenSpiel(portalId);
       if (drinnen) {
         try {
-          sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+          sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
         } catch {
           /* ohne Speicher kein Rückweg */
         }
@@ -460,7 +463,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
         }
       }
       try {
-        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
       } catch {
         /* ohne Speicher kein Rückweg */
       }
@@ -479,7 +482,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
       const target = portalGames.find((g) => g.id === portalId);
       if (!target) return;
       try {
-        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
       } catch {
         /* ohne Speicher kein Rückweg */
       }
@@ -509,7 +512,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     (placeId: string, actionId: string) => {
       const remember = () => {
         try {
-          sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+          sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
         } catch {
           /* ohne Speicher kein Rückweg */
         }
@@ -526,12 +529,13 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     [connection, openDorfFenster],
   );
   /** Orte der Stadt (Refs #2161, Grundstufe): Rathaus, Turniertafel, Schwarzes Brett, Spiegel, Laden. Später öffnen Fenster statt Seitenwechsel. */
-  const stadtOrtInfo = useCallback((placeId: string) => stadtOrtAuskunft(placeId, heute), [heute]);
+  const graebt = Boolean(graben);
+  const stadtOrtInfo = useCallback((placeId: string, vr?: boolean) => stadtOrtAuskunft(placeId, heute, { vr, graebt }), [heute, graebt]);
   const stadtOrtAktion = useCallback(
     (placeId: string, actionId: string) => {
       const gehe = (ziel: string) => {
         try {
-          sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+          sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
         } catch {
           /* ohne Speicher kein Rückweg */
         }
@@ -541,7 +545,11 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
       const fenster = stadtFensterFuer(placeId, actionId);
       if (fenster) stadtFenster.open(fenster);
       else if (actionId === 'party') openPartyDialog();
-      else if (actionId === 'questbuch') gehe(paths.quests);
+      else if (actionId === 'graben') {
+        const ziel = zumGraben(publicDorf ? undefined : code, window.location.hash);
+        connection?.leave();
+        navigate(ziel);
+      } else if (actionId === 'questbuch') gehe(paths.quests);
       else if (actionId === 'turniere') gehe(paths.tournaments);
       else if (actionId === 'runden') gehe(paths.online);
       else if (actionId === 'spiegel') setFigureDialog({ start: 'haare', shop: false });
@@ -552,12 +560,12 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
         navigate(paths.board);
       } else if (actionId === 'heute' && placeId === 'brett') openDorfFenster('heute');
     },
-    [connection, openDorfFenster, stadtFenster.open],
+    [connection, openDorfFenster, stadtFenster.open, publicDorf, code],
   );
   /** Feldflur: vom Schild zur Hof-Seite; der Rückweg bleibt gemerkt, die Figur steht danach wieder am Südtor. */
   const hofOeffnen = useCallback(() => {
     try {
-      sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+      sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
     } catch {
       /* ohne Speicher kein Rückweg */
     }
@@ -576,7 +584,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const joinBoard = useCallback(
     (roomCode: string) => {
       try {
-        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        sessionStorage.setItem(WORLD_RETURN_KEY, weltAdresse(window.location.hash));
       } catch {
         /* ohne Speicher kein Rückweg */
       }

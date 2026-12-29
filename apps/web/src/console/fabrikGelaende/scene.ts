@@ -12,6 +12,7 @@ import {
 import { hausGeometrie, warenfarbe } from '../echazwerk/haeuser';
 import { STAU, STUECK, type Bau, type Lauf, type Puls } from '../echazwerk/protokoll';
 import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
+import { bakeLight } from './light';
 import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
 import { HANG, TAL, type Hill, type Trouble } from './hill';
 import { WaterScene } from './waterScene';
@@ -49,11 +50,12 @@ export function groundWeights(positions: ArrayLike<number>, surface: (i: number,
 
 /**
  * Boden mit Höhenlinien (je Meter eine feine, alle fünf eine kräftige) und leichten Flecken, damit man den Hang lesen kann. Beim Bauen
- * kommt das Raster der Baufelder dazu. Ohne Textur, damit es am Handy nichts kostet.
+ * kommt das Raster der Baufelder dazu. Ohne Textur, damit es am Handy nichts kostet. `light` (einfache Geräte): ohne Flecken und ohne
+ * Lichtrechnung je Bildpunkt, das Licht steckt dann in den Eckpunktfarben (`bakeLight`).
  */
-function groundMaterial(grid: { value: number }, textures?: GroundTextures): MeshLambertMaterial {
-  const material = new MeshLambertMaterial({ vertexColors: true });
-  material.customProgramCacheKey = () => (textures ? 'hill-textured' : 'hill-plain');
+function groundMaterial(grid: { value: number }, light: boolean, textures?: GroundTextures): MeshLambertMaterial | MeshBasicMaterial {
+  const material = light ? new MeshBasicMaterial({ vertexColors: true }) : new MeshLambertMaterial({ vertexColors: true });
+  material.customProgramCacheKey = () => (light ? 'hill-light' : textures ? 'hill-textured' : 'hill-plain');
   material.onBeforeCompile = (s) => {
     s.uniforms.uGrid = grid;
     if (textures) {
@@ -81,7 +83,7 @@ function groundMaterial(grid: { value: number }, textures?: GroundTextures): Mes
         }
         float ruled(float v, float width) { float w = fwidth(v); return (1.0 - smoothstep(width * w, (width + 1.0) * w, abs(fract(v - 0.5) - 0.5))) * clamp(1.6 - w * 5.0, 0.0, 1.0); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb *= 0.86 + 0.2 * spotNoise(vSpot.xz * 0.35) + 0.12 * spotNoise(vSpot.xz * 1.9);
+        diffuseColor.rgb *= ${light ? '1.02' : '0.86 + 0.2 * spotNoise(vSpot.xz * 0.35) + 0.12 * spotNoise(vSpot.xz * 1.9)'};
         diffuseColor.rgb *= 1.0 - 0.16 * ruled(vSpot.y, 0.4) - 0.2 * ruled(vSpot.y / 5.0, 0.9);
         vec2 spot;
         ${[HANG, TAL].map(({ corner, side }) => `spot = vSpot.xz - vec2(${corner.x.toFixed(1)}, ${corner.z.toFixed(1)});
@@ -243,7 +245,7 @@ export class GroundScene {
   private readonly grid = { value: 0 };
   private readonly lines: LineMarks;
 
-  constructor(private readonly works: Works, welt: Welt, private readonly textures?: GroundTextures) {
+  constructor(private readonly works: Works, welt: Welt, private readonly textures?: GroundTextures, private readonly light = false) {
     const source = new TerrainSource();
     source.set(works.field);
     this.relief = withTerrain(welt.relief, source);
@@ -260,7 +262,7 @@ export class GroundScene {
   // ---------------------------------------------------------------- Boden
 
   private buildGround(welt: Welt): void {
-    const stuff = this.keep(groundMaterial(this.grid, this.textures));
+    const stuff = this.keep(groundMaterial(this.grid, this.light, this.textures));
     const [a, b] = [HANG.region, TAL.region];
     const [x0, z0] = [Math.min(a.tx, b.tx) * KACHEL, Math.min(a.tz, b.tz) * KACHEL];
     const [x1, z1] = [Math.max(a.tx + a.tw, b.tx + b.tw) * KACHEL, Math.max(a.tz + a.th, b.tz + b.th) * KACHEL];
@@ -274,7 +276,11 @@ export class GroundScene {
       const net = baueKachel(this.relief, SEED, cx, cz, inside || between ? 2 : away < FINE ? 8 : 16);
       const geometry = this.keep(netGeometry(net));
       if (this.textures) geometry.setAttribute('aGround', new BufferAttribute(inside ? this.weights(net) : new Float32Array((net.positions.length / 3) * 2), 2));
-      this.root.add(new Mesh(geometry, stuff));
+      if (this.light) geometry.setAttribute('color', new BufferAttribute(bakeLight(net.colors, net.normals), 3));
+      const mesh = new Mesh(geometry, stuff);
+      // Nach Häusern und Bändern: Was sie verdecken, muss der Boden nicht mehr ausrechnen.
+      mesh.renderOrder = 1;
+      this.root.add(mesh);
       if (inside) this.ground.push({ tx: cx, tz: cz, net, geometry, base: baueKachel(welt.relief, SEED, cx, cz, 2), drawn: this.works.field.revision(cx, cz) });
     }
   }
@@ -295,6 +301,7 @@ export class GroundScene {
       if (now === tile.drawn) continue;
       tile.drawn = now;
       zieheAbbauNach(tile.net, tile.base, this.relief, tile.tx, tile.tz, 2);
+      if (this.light) bakeLight(tile.net.colors, tile.net.normals, tile.geometry.getAttribute('color').array as Float32Array);
       for (const name of ['position', 'normal', 'color']) tile.geometry.getAttribute(name).needsUpdate = true;
       if (this.textures) {
         const ground = tile.geometry.getAttribute('aGround') as BufferAttribute;

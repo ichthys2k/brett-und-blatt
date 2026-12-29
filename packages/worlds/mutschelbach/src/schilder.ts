@@ -191,6 +191,7 @@ function sonstige(): Schild[] {
     { id: 'brett', text: 'Schwarzes Brett', x: -4.95, y: 2.3, z: -5.2, drehung: 90, breite: 2.4, hoehe: 0.6, stil: '#e8c27a' },
     { id: 'spiegel', text: 'Spiegel', sub: 'Deine Figur', x: 33, y: 4.9, z: -9.0, drehung: 0, breite: 2.8, hoehe: 0.9, stil: '#8d6bb5' },
     { id: 'laden', text: 'Laden', sub: 'Neues zum Anziehen', x: 45.6, y: 3.7, z: -8.7, drehung: 0, breite: 3, hoehe: 0.9, stil: '#8d6bb5' },
+    { id: 'graben', text: 'Graben', sub: 'mit Maulwurf Mats', x: 53.4, y: 2.5, z: 5.3, drehung: 180, breite: 2.6, hoehe: 0.8, stil: '#a0672e' },
     { id: 'bibliothek-haus', text: 'Lesegarten', sub: 'Die Bibliothek ist im Rathaus', x: -11.4, y: 5.2, z: 33.6, drehung: 90, breite: 4.2, hoehe: 1.2, stil: STIL_FARBEN.buch! },
     ...RATHAUS_TUEREN.map((z, i): Schild => ({ id: `rathaus-tuer-${i}`, text: 'Bibliothek', x: -11.85, y: 3.15, z, drehung: 90, breite: 2.2, hoehe: 0.55, stil: STIL_FARBEN.buch! })),
   ];

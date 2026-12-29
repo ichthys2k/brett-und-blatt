@@ -118,8 +118,8 @@ function DigPlay({ at, mine, other, guest }: { at: Place; mine: string | undefin
   const field = guest?.field;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning: warning ?? note, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(again, at), portrait: portraitOf, ...(mines ? { near } : { guide, other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } }) } : undefined),
-    [work, ground, bag, gear, onMake, dropWood, chosen, warning, note, choose, step, onDeeds, guide, again, at, mines, near],
+    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning: warning ?? note, onChoose: choose, onStep: step, onDeeds, onRestart: () => void askRestart(again, at, field !== undefined), portrait: portraitOf, ...(mines ? { near } : { guide, other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } }) } : undefined),
+    [work, ground, bag, gear, onMake, dropWood, chosen, warning, note, choose, step, onDeeds, guide, again, at, mines, near, field],
   );
   const digging = graben !== undefined;
   const inhalt = guest?.inhalt;
@@ -134,6 +134,6 @@ function DigPlay({ at, mine, other, guest }: { at: Place; mine: string | undefin
 
 const portraitOf = (name: string): string | undefined => QUEST_FIGURES[name]?.portrait;
 
-async function askRestart(restart: () => void, at: Place): Promise<void> {
-  if (await askConfirm({ title: 'Neu anfangen?', text: `Gelände, Wald, Beutel, Werkzeug und Werkstatt ${at === 'home' ? 'deines Spielstands' : 'dieser Probe'} stehen dann wieder am Anfang.${at === 'home' ? ' Deine Fabrik bleibt stehen.' : at === 'mines' ? ' Auch dein Eintrag an den gemeinsamen Bergen wird gelöscht; die Berge selbst bleiben, wie sie sind.' : ''}`, action: 'Neu anfangen', danger: true })) restart();
+async function askRestart(restart: () => void, at: Place, factory: boolean): Promise<void> {
+  if (await askConfirm({ title: 'Neu anfangen?', text: `Gelände, Wald, Beutel, Werkzeug und Werkstatt ${at === 'home' ? 'deines Spielstands' : 'dieser Probe'} stehen dann wieder am Anfang.${at === 'home' && factory ? ' Deine Fabrik bleibt stehen.' : at === 'mines' ? ' Auch dein Eintrag an den gemeinsamen Bergen wird gelöscht; die Berge selbst bleiben, wie sie sind.' : ''}`, action: 'Neu anfangen', danger: true })) restart();
 }
