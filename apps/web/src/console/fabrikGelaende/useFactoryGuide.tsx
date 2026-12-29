@@ -73,7 +73,7 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
     );
   }
   return (
-    <div className="mutschelbach-mats hfa-mats" data-mats="">
+    <div className="mutschelbach-mats hfa-mats" data-mats="" data-schritt={step?.id}>
       <img src={portrait} alt="" width={44} height={44} />
       <span role="status">{line}</span>
       {speaks && recorded && (

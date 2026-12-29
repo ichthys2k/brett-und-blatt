@@ -40,7 +40,7 @@ const knopf = (): HTMLElement | null => {
 /** Erst nach dem Tastendruck: Sonst klickt Enter den gerade fokussierten Knopf gleich mit. */
 const zurLeiste = (): void => void setTimeout(() => {
   const w = wurzel();
-  (w?.querySelector<HTMLElement>('[data-bauen]:not(:disabled)') ?? w?.querySelector<HTMLElement>('.ezw-unten button[aria-pressed="true"]') ?? w?.querySelector<HTMLElement>('.ezw-werkzeug'))?.focus();
+  (w?.querySelector<HTMLElement>('[data-bauen]:not(:disabled)') ?? w?.querySelector<HTMLElement>('.ezw-unten button[aria-pressed="true"]') ?? w?.querySelector<HTMLElement>('.ezw-werkzeug, .hfa-werkzeug'))?.focus();
 });
 
 function wandere(von: HTMLElement, richtung: (typeof RICHTUNGEN)[number]): void {
