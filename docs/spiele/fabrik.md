@@ -248,7 +248,7 @@ Felder und Gehege legt man von Hand an (`packages/farmen`). Im Kern ist eine Far
 
 Offen, jeweils mit der einfachsten Lösung gebaut:
 
-- Wofür ist Fleisch? Gewählt: vorerst nur ins Lager, die Aufträge der Leute (Z4) sollen es abnehmen.
+- Wofür ist Fleisch? Gewählt: vorerst nur ins Lager, die [Aufträge der Leute](anliegen.md) (Z4) nehmen es ab Kapitel 5 ab, sobald sie eingebaut sind.
 - Bienen, Honig und Wachs kommen mit L5.
 - Alle Raten und Höchstzahlen sind ohne Probespiel gewählt.
 

@@ -1,0 +1,235 @@
+/**
+ * Prüft ein Anliegen am Gelände. Jeder Punkt der Liste bekommt einen Stand (`have` von `want`) und die Stellen, an denen es noch
+ * fehlt; damit kann die Welt zeigen, wo es noch klemmt. Nichts hier merkt sich etwas: Was schon stimmt, zählt sofort.
+ */
+import type { WareKey } from '@brett-und-blatt/fabrik';
+import { MATERIALS, SPECIES, diagonalStep, type Cm, type MaterialId } from '@brett-und-blatt/gelaende';
+import { pointsOf, toWorld, type Scene, type Spot } from './place';
+import type { Job, MaterialKey, Need, Point } from './types';
+
+export interface Mark {
+  at: Point;
+  /** Was dort hilft. */
+  fix: 'lower' | 'raise' | 'cover' | 'plant';
+}
+
+export interface NeedState {
+  need: Need;
+  done: boolean;
+  /** Stand und Ziel in derselben Einheit: Punkte, Bäume, Waren oder Schritte vom Anfang bis zum Ende. */
+  have: number;
+  want: number;
+  marks: readonly Mark[];
+}
+
+export interface JobState { done: boolean; needs: readonly NeedState[] }
+
+const SOIL: MaterialId = 1;
+export const materialId = (key: MaterialKey): MaterialId => MATERIALS.find((m) => m.key === key)!.id;
+
+/** Der Platz mit fertig umgerechneten Punkten. */
+export interface Plot {
+  width: number;
+  height: number;
+  inside(p: Point): boolean;
+  cm(p: Point): Cm;
+  ground(p: Point): Cm;
+  /** Oberster Stoff. Unberührter Boden zählt als Erde, dort wächst Gras. */
+  material(p: Point): MaterialId;
+  scene: Scene;
+  spot: Spot;
+}
+
+export function plotOf(job: Pick<Job, 'size'>, spot: Spot, scene: Scene): Plot {
+  const [width, height] = job.size;
+  const at = <T>(p: Point, read: (i: number, j: number) => T): T => {
+    const { i, j } = toWorld(spot, p);
+    return read(i, j);
+  };
+  return {
+    width, height, scene, spot,
+    inside: ([x, y]) => x >= 0 && y >= 0 && x < width && y < height,
+    cm: (p) => at(p, (i, j) => scene.field.cm(i, j)),
+    ground: (p) => at(p, (i, j) => scene.ground(i, j)),
+    material: (p) => at(p, (i, j) => scene.field.surface(i, j)?.material ?? SOIL),
+  };
+}
+
+export function checkJob(job: Job, spot: Spot, scene: Scene): JobState {
+  const plot = plotOf(job, spot, scene);
+  const needs = job.needs.map((need) => checkNeed(need, plot));
+  return { done: needs.every((n) => n.done), needs };
+}
+
+export function checkNeed(need: Need, plot: Plot): NeedState {
+  switch (need.kind) {
+    case 'flat': return flat(need, plot);
+    case 'pit': return dent(need, plot, pointsOf(need.area), need.cells, (p) => plot.ground(p) - plot.cm(p) - need.depth, 'lower');
+    case 'mound': return dent(need, plot, pointsOf(need.area), need.cells, (p) => plot.cm(p) - plot.ground(p) - need.height, 'raise');
+    case 'flow': return flow(need, plot);
+    case 'pool': return pool(need, plot);
+    case 'way': return way(need, plot);
+    case 'cover': {
+      const points = pointsOf(need.area);
+      const id = materialId(need.material);
+      const bare = points.filter((p) => plot.material(p) !== id);
+      return state(need, points.length - bare.length, points.length, bare.map((at) => ({ at, fix: 'cover' })));
+    }
+    case 'trees': {
+      const { scene, spot } = plot;
+      let count = 0;
+      for (const p of pointsOf(need.area)) {
+        const { i, j } = toWorld(spot, p);
+        const tree = scene.tree(i, j);
+        if (tree && tree.stage > 0 && (!need.species || SPECIES[tree.species].key === need.species)) count++;
+      }
+      const [[x0, y0], [x1, y1]] = need.area;
+      return state(need, Math.min(count, need.count), need.count, count < need.count ? [{ at: [(x0 + x1) >> 1, (y0 + y1) >> 1], fix: 'plant' }] : []);
+    }
+    case 'goods': {
+      let have = 0;
+      let want = 0;
+      for (const [ware, count] of Object.entries(need.goods) as [WareKey, number][]) {
+        want += count;
+        have += Math.min(count, plot.scene.brought[ware] ?? 0);
+      }
+      return state(need, have, want, []);
+    }
+  }
+}
+
+const state = (need: Need, have: number, want: number, marks: readonly Mark[]): NeedState => ({ need, done: have >= want, have, want, marks });
+const same = (a: Point, b: Point): boolean => a[0] === b[0] && a[1] === b[1];
+const STRAIGHT = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+const AROUND = [...STRAIGHT, [1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
+const indexOf = (plot: Plot, [x, y]: Point): number => y * plot.width + x;
+
+/**
+ * Die Höhe ist frei: Gesucht ist die, bei der schon die meisten Punkte passen. So zählt jeder Handgriff, egal ob jemand den Hang
+ * abträgt oder auffüllt.
+ */
+function flat(need: Extract<Need, { kind: 'flat' }>, plot: Plot): NeedState {
+  const points = pointsOf(need.area);
+  const heights = points.map((p) => plot.cm(p)).sort((a, b) => a - b);
+  let low = heights[0]!;
+  let best = 0;
+  for (let from = 0, to = 0; from < heights.length; from++) {
+    while (to < heights.length && heights[to]! - heights[from]! <= need.slack) to++;
+    if (to - from > best) {
+      best = to - from;
+      low = heights[from]!;
+    }
+  }
+  const marks: Mark[] = [];
+  for (const at of points) {
+    const h = plot.cm(at);
+    if (h < low) marks.push({ at, fix: 'raise' });
+    else if (h > low + need.slack) marks.push({ at, fix: 'lower' });
+  }
+  return state(need, best, points.length, marks);
+}
+
+/** Größtes zusammenhängendes Stück aus Punkten, an denen `over` nicht negativ ist. */
+function dent(need: Need, plot: Plot, points: readonly Point[], cells: number, over: (p: Point) => number, fix: 'lower' | 'raise'): NeedState {
+  const good = new Map(points.filter((p) => over(p) >= 0).map((p) => [indexOf(plot, p), p]));
+  let best = 0;
+  while (good.size) {
+    const [[first, start]] = good as unknown as [[number, Point]];
+    good.delete(first);
+    const stack = [start];
+    let size = 0;
+    for (let p = stack.pop(); p; p = stack.pop()) {
+      size++;
+      for (const [dx, dy] of STRAIGHT) {
+        const next: Point = [p[0] + dx, p[1] + dy];
+        if (plot.inside(next) && good.delete(indexOf(plot, next))) stack.push(next);
+      }
+    }
+    best = Math.max(best, size);
+  }
+  return state(need, Math.min(best, cells), cells, best >= cells ? [] : points.filter((p) => over(p) < 0).map((at) => ({ at, fix })));
+}
+
+/** Geht von `from` aus, soweit `step` es erlaubt. Der Stand ist, wie weit man dem Ziel schon näher gekommen ist. */
+function reach(need: Need, plot: Plot, from: Point, to: Point, around: readonly (readonly [number, number])[], start: boolean, step: (a: Point, b: Point) => boolean, fix: 'lower' | 'raise'): NeedState {
+  const away = ([x, y]: Point) => Math.abs(x - to[0]) + Math.abs(y - to[1]);
+  const want = away(from) + 1;
+  if (!start) return state(need, 0, want, [{ at: from, fix }]);
+  const seen = new Set([indexOf(plot, from)]);
+  const list = [from];
+  let nearest = from;
+  for (const p of list) {
+    if (same(p, to)) return state(need, want, want, []);
+    if (away(p) < away(nearest)) nearest = p;
+    for (const [dx, dy] of around) {
+      const next: Point = [p[0] + dx, p[1] + dy];
+      if (!plot.inside(next) || seen.has(indexOf(plot, next)) || !step(p, next)) continue;
+      seen.add(indexOf(plot, next));
+      list.push(next);
+    }
+  }
+  return state(need, Math.max(0, Math.min(want - 1, want - away(nearest))), want, [{ at: nearest, fix }]);
+}
+
+function flow(need: Extract<Need, { kind: 'flow' }>, plot: Plot): NeedState {
+  const deep = (p: Point) => plot.inside(p) && plot.ground(p) - plot.cm(p) >= need.depth;
+  // Am Ziel darf es hinauslaufen, sonst müssen die Ufer höher sein als der Grund.
+  const holds = (p: Point) => deep(p) && (same(p, need.to) || STRAIGHT.every(([dx, dy]) => {
+    const bank: Point = [p[0] + dx, p[1] + dy];
+    return !plot.inside(bank) || deep(bank) || plot.cm(bank) > plot.cm(p);
+  }));
+  return reach(need, plot, need.from, need.to, STRAIGHT, holds(need.from), (a, b) => holds(b) && plot.cm(b) <= plot.cm(a), 'lower');
+}
+
+function way(need: Extract<Need, { kind: 'way' }>, plot: Plot): NeedState {
+  // Anfang und Ende gehören zur Umgebung: Man baut den Weg, nicht das Ziel tiefer.
+  const kept = (p: Point) => Math.abs(plot.cm(p) - plot.ground(p)) <= need.step;
+  const slope = diagonalStep(need.step);
+  return reach(need, plot, need.from, need.to, AROUND, kept(need.from),
+    (a, b) => Math.abs(plot.cm(a) - plot.cm(b)) <= (a[0] === b[0] || a[1] === b[1] ? need.step : slope) && (!same(b, need.to) || kept(b)), 'raise');
+}
+
+/** Höhe, ab der Wasser vom Punkt `at` aus über den Rand des Platzes liefe. */
+export function spillLevel(plot: Plot, at: Point): Cm {
+  const level = new Map([[indexOf(plot, at), plot.cm(at)]]);
+  const open: [Point, Cm][] = [[at, plot.cm(at)]];
+  const closed = new Set<number>();
+  while (open.length) {
+    let k = 0;
+    for (let n = 1; n < open.length; n++) if (open[n]![1] < open[k]![1]) k = n;
+    const [[p, h]] = open.splice(k, 1) as [[Point, Cm]];
+    if (closed.has(indexOf(plot, p))) continue;
+    closed.add(indexOf(plot, p));
+    if (p[0] === 0 || p[1] === 0 || p[0] === plot.width - 1 || p[1] === plot.height - 1) return h;
+    for (const [dx, dy] of AROUND) {
+      const next: Point = [p[0] + dx, p[1] + dy];
+      const through = Math.max(h, plot.cm(next));
+      if (through >= (level.get(indexOf(plot, next)) ?? Infinity)) continue;
+      level.set(indexOf(plot, next), through);
+      open.push([next, through]);
+    }
+  }
+  return plot.cm(at);
+}
+
+function pool(need: Extract<Need, { kind: 'pool' }>, plot: Plot): NeedState {
+  const spill = spillLevel(plot, need.at);
+  const wet: Point[] = [];
+  const seen = new Set([indexOf(plot, need.at)]);
+  const stack: Point[] = plot.cm(need.at) < spill ? [need.at] : [];
+  for (let p = stack.pop(); p; p = stack.pop()) {
+    wet.push(p);
+    for (const [dx, dy] of STRAIGHT) {
+      const next: Point = [p[0] + dx, p[1] + dy];
+      if (!plot.inside(next) || seen.has(indexOf(plot, next)) || plot.cm(next) >= spill) continue;
+      seen.add(indexOf(plot, next));
+      stack.push(next);
+    }
+  }
+  const deep = wet.filter((p) => spill - plot.cm(p) >= need.depth).length;
+  const lining = need.lining ? materialId(need.lining) : null;
+  const bare = lining === null ? [] : wet.filter((p) => plot.material(p) !== lining);
+  const want = need.cells + (lining === null ? 0 : 1);
+  const marks: Mark[] = deep < need.cells ? [{ at: need.at, fix: 'lower' }] : bare.map((at) => ({ at, fix: 'cover' }));
+  return state(need, Math.min(deep, need.cells) + (lining !== null && deep >= need.cells && !bare.length ? 1 : 0), want, marks);
+}
