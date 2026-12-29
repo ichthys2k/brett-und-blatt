@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { ABSENCE_FROM_MS, ABSENCE_MAX_MS } from '../src/absence';
 import { EMPTY_BAG, HOME_PLANT, changedEntries, createWorksite, loadWorksite, openGrove, openPit, putDug, saveWorksite, type Worksite } from '../src';
 import {
-  GROUP_GONE_MS, GROUP_INVITE_MS, GROUP_MAX_MEMBERS, GROUP_TTL_MS, SHARED_SITE, groupAct, groupCreate, groupDue, groupTidy,
-  type GroupDeps, type GroupRecord, type GroupStorage, type GroupView,
+  GROUP_GONE_MS, GROUP_INVITE_MS, GROUP_MAX_MEMBERS, GROUP_TTL_MS, SHARED_SITE, groupAct, groupCard, groupCreate, groupDue, groupTidy,
+  type GroupDeps, type GroupMeeting, type GroupRecord, type GroupStorage, type GroupView,
 } from '../src/group';
 
 const WORLD = { ground: 1, strata: 1 };
@@ -37,6 +37,8 @@ function setup() {
     world: WORLD,
     plantSites: (plant) => (plant === HOME_PLANT ? WORK_SITES : null),
   };
+  let room: GroupMeeting | null = null;
+  deps.meeting = { get: () => room, set: (place) => void (room = place) };
   const act = async (who: number, action: string, more: Record<string, unknown> = {}) => {
     const reply = await groupAct(storage, { key: key(who), action, ...more }, deps);
     return { ...reply, group: reply.value.group as GroupView };
@@ -170,15 +172,32 @@ describe('Werkorte', () => {
 
   it('zählt eine doppelt gesendete Sicherung einmal und überschreibt nie einen fremden Stand', async () => {
     const t = setup();
-    await t.group(2);
+    const [site] = await t.group(2);
     const start = worksite('a', 0);
     const twice = { save: key(77) };
-    await t.save(1, SHARED_SITE, null, start, twice);
-    expect(await t.save(1, SHARED_SITE, null, start, twice)).toMatchObject({ status: 200, value: { revision: 7, repeated: true } });
-    await t.save(1, SHARED_SITE, start, next(start));
+    await t.save(1, site!, null, start, twice);
+    await t.act(1, 'siteOpen', { open: true });
+    expect(await t.save(1, site!, null, start, twice)).toMatchObject({ status: 200, value: { revision: 7, repeated: true } });
+    await t.save(1, site!, start, next(start));
     const before = [...t.map];
-    expect(await t.save(2, SHARED_SITE, start, { ...start, revision: 8 })).toMatchObject({ status: 409, value: { error: 'revision', revision: 8 } });
+    expect(await t.save(2, site!, start, { ...start, revision: 8 })).toMatchObject({ status: 409, value: { error: 'revision', revision: 8 } });
     expect([...t.map]).toEqual(before);
+  });
+
+  it('löst am gemeinsamen Werkort nur einen Stand ab, den die laufende Reihe angefordert hat', async () => {
+    const t = setup();
+    await t.group(2);
+    const start = worksite('a', 0);
+    expect((await t.save(1, SHARED_SITE, null, start)).status).toBe(200);
+    const live = { seq: 4, tick: 900, ms: 5_000_000 };
+    expect(await t.save(2, SHARED_SITE, start, next(start), { live })).toMatchObject({ status: 409, value: { error: 'live' } });
+    const stored: unknown[] = [];
+    t.deps.live = { mayStore: (point) => point.seq === 4 && point.tick === 900, stored: async (point) => void stored.push(point) };
+    for (const bad of [undefined, { ...live, tick: 901 }, { ...live, ms: -1 }, 'x']) expect((await t.save(2, SHARED_SITE, start, next(start), { live: bad })).status).toBe(409);
+    expect(stored).toEqual([]);
+    expect((await t.save(2, SHARED_SITE, start, next(start), { live })).status).toBe(200);
+    expect(stored).toEqual([live]);
+    expect((await t.storage.get())!.sites[SHARED_SITE]!.live).toEqual(live);
   });
 
   it('lässt an fremden Werkorten nur bauen, wenn die Person es erlaubt', async () => {
@@ -369,5 +388,36 @@ describe('Nachholen', () => {
     await t.save(1, first!, null, factorySite());
     t.pass(HOUR);
     expect((await t.act(1, 'siteLoad', { site: first, catchUp: false })).value.revision).toBe(7);
+  });
+});
+
+describe('Treffpunkt der Gruppe', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map((x) => ({ code: x, invite: x.repeat(16) }));
+  it('von zweien, die zugleich einen Raum anlegen, gilt der erste; ein verschwundener wird ersetzt', async () => {
+    const { group, act } = setup();
+    await group(2);
+    expect((await act(1, 'meet')).value).toEqual({ room: null });
+    expect((await act(1, 'meet', { room: a, instead: null })).value).toEqual({ room: a });
+    expect((await act(2, 'meet', { room: b, instead: null })).value).toEqual({ room: a });
+    expect((await act(2, 'meet', { room: c, instead: 'a' })).value).toEqual({ room: c });
+    expect((await act(2, 'meet', { room: { code: 'x', invite: '../' }, instead: 'c' })).value).toEqual({ room: c });
+    expect((await act(3, 'meet')).status).toBe(404);
+  });
+});
+
+describe('Beitritt aus Klasse oder Lobby', () => {
+  it('geht nur geprüft und nur, solange die Leitung es erlaubt; nach dem Herausnehmen ist zu', async () => {
+    const { group, act, storage, deps } = setup();
+    const [, second] = await group(2);
+    const enter = (who: number) => groupAct(storage, { key: key(who), action: 'join', name: 'Neu' }, { ...deps, vouched: true });
+    expect((await enter(3)).status).toBe(404);
+    expect((await act(2, 'door', { open: true })).status).toBe(403);
+    expect((await act(1, 'door', { open: true })).group.door).toBe(true);
+    expect((await act(3, 'join', { name: 'Neu', vouched: true })).status).toBe(404);
+    expect((await enter(3)).status).toBe(200);
+    expect(groupCard((await storage.get())!)).toEqual({ members: ['Mia', 'Kind 2', 'Neu'], open: true });
+    expect((await act(1, 'remove', { member: second })).group.door).toBe(false);
+    expect((await enter(2)).status).toBe(404);
+    expect((await act(3, 'view')).group.door).toBeNull();
   });
 });

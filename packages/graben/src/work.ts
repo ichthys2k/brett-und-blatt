@@ -11,7 +11,7 @@ import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug
   type Account, type Bag, type Credit, type Gear, type Grove, type JobRecord, type Pit, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
 import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
 import { WARE, WARES } from '@brett-und-blatt/fabrik';
-import { REACH_M, inReach, withinReach, type Spot } from './aim';
+import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
 import { broughtTo, goodsLeft, jobPoints, type JobSite } from './jobs';
@@ -73,6 +73,19 @@ export interface WorkPlace {
 /** Takte des Walds je Millisekunde. */
 const FOREST_TICKS_PER_MS = TICKS_PER_SECOND / 1000;
 
+/** Was zu einer Person gehört: Beutel, Werkzeug und wie weit ihr Drücken ist. */
+export interface Hand {
+  bag: Bag;
+  gear: Gear;
+  /** Takt des nächsten Stichs; −1 = Taste ist los. */
+  strokeAt: number;
+  /** Dieses Drücken ist verbraucht, etwa nach dem Fällen: Sonst grübe man gleich den Stumpf aus. */
+  spent: boolean;
+  /** Beim laufenden Drücken schon gemeldet. */
+  told: boolean;
+}
+export const newHand = ({ bag, gear }: Pick<Worksite, 'bag' | 'gear'>): Hand => ({ bag, gear, strokeAt: -1, spent: false, told: false });
+
 interface OpenPit {
   readonly pit: Pit;
   readonly site: DigSite;
@@ -84,30 +97,24 @@ export class DigWork implements LiveField {
   /** Erschlossen und bespielbar ist bisher ein Waldgebiet. */
   private readonly grove: Grove | null;
   readonly forest: Forest | null;
+  /** Wer gerade handelt. */
+  protected hand: Hand;
   private wildNow: readonly WildCut[];
-  private bagNow: Bag;
-  private gearNow: Gear;
   private creditsNow: readonly Credit[];
   private shared: SharedPit | null = null;
   /** Wohin der Stich ging, der gerade unterwegs ist. */
   private sent: { i: number; j: number } | null = null;
   /** Taten aus Antworten des Servers; der nächste Schritt meldet sie, jede einmal. */
-  private arrived: Deed[] = [];
+  protected arrived: Deed[] = [];
   private stationsNow: readonly Station[];
   private jobsNow: readonly JobRecord[];
   /** Rasterpunkt → Auftrag, dessen Platz er ist. */
   private readonly jobAt = new Map<string, string>();
-  private tick: number;
+  protected tick: number;
   private forestTick: number;
   private nextSeq: number;
-  private rest = 0;
-  /** Takt des nächsten Stichs; −1 = Taste ist los. */
-  private strokeAt = -1;
-  /** Dieses Drücken ist verbraucht, etwa nach dem Fällen: Sonst grübe man gleich den Stumpf aus. */
-  private spent = false;
-  /** Beim laufenden Drücken schon gemeldet. */
-  private told = false;
-  private count = 0;
+  protected rest = 0;
+  protected count = 0;
   private slidUnits = 0;
   /** Takt, ab dem das laufende Messfenster zählt. */
   private slideFrom = 0;
@@ -115,9 +122,8 @@ export class DigWork implements LiveField {
   /** Unter Bauten und Wegen, unter den eigenen Stationen und auf fertigen Aufträgen rutscht nichts weg und nichts darüber. */
   private readonly holds = (i: number, j: number): boolean => standsOn(this.stationsNow, i, j) || this.helpedAt(i, j) || this.place.mayChange?.(i, j) === false;
 
-  constructor(private readonly worksite: Worksite, private readonly place: WorkPlace) {
-    this.bagNow = worksite.bag;
-    this.gearNow = worksite.gear;
+  constructor(protected readonly worksite: Worksite, protected readonly place: WorkPlace) {
+    this.hand = newHand(worksite);
     this.creditsNow = worksite.credits;
     this.stationsNow = worksite.stations;
     this.wildNow = worksite.wild;
@@ -145,10 +151,10 @@ export class DigWork implements LiveField {
 
   /** Bucht, was der Server gutgeschrieben hat; derselbe Kontostand zählt nur einmal. */
   credit(account: Account): void {
-    const before = this.bagNow;
+    const before = this.hand.bag;
     const next = creditDug({ ...this.worksite, bag: before, credits: this.creditsNow }, account);
     if (next.bag === before) return;
-    this.bagNow = next.bag;
+    this.hand.bag = next.bag;
     this.creditsNow = next.credits;
     this.count++;
     // Nach einem Neuladen kommt an, was zuletzt nicht mehr gesichert wurde: Das ist keine neue Tat.
@@ -158,22 +164,22 @@ export class DigWork implements LiveField {
       if (units > 0) this.arrived.push({ kind: 'dug', ...this.sent, material, units, wares: wholeWares(next.bag, material) - wholeWares(before, material) });
     }
     this.sent = null;
-    this.told = false;
+    this.hand.told = false;
   }
 
   /** Der Server hat den Stich abgelehnt. */
   refused(reason: Refusal): void {
     this.sent = null;
-    if (!this.told) this.arrived.push({ kind: 'refused', reason });
-    this.told = true;
+    if (!this.hand.told) this.arrived.push({ kind: 'refused', reason });
+    this.hand.told = true;
   }
 
   get bag(): Bag {
-    return this.bagNow;
+    return this.hand.bag;
   }
 
   get gear(): Gear {
-    return this.gearNow;
+    return this.hand.gear;
   }
 
   /** Takt des Walds; folgt der Uhr und läuft nie zurück. */
@@ -189,9 +195,9 @@ export class DigWork implements LiveField {
 
   /** Baut ein Werkzeug aus dem, was im Beutel ist; `null` = geht gerade nicht. */
   craft(upgrade: Upgrade, feet: Spot): Deed | null {
-    if (upgradeState(upgrade, this.bagNow, this.gearNow, this.near('bench', feet) !== null) !== 'ready') return null;
-    this.bagNow = payFor(upgrade, this.bagNow);
-    this.gearNow = setTool(this.gearNow, upgrade.tool, upgrade.tier);
+    if (upgradeState(upgrade, this.hand.bag, this.hand.gear, this.near('bench', feet) !== null) !== 'ready') return null;
+    this.hand.bag = payFor(upgrade, this.hand.bag);
+    this.hand.gear = setTool(this.hand.gear, upgrade.tool, upgrade.tier);
     this.count++;
     return { kind: 'crafted', upgrade };
   }
@@ -207,29 +213,39 @@ export class DigWork implements LiveField {
 
   /** Die nächste Werkbank oder der nächste Ofen in Reichweite. */
   near(kind: StationKind, feet: Spot): Station | null {
-    const far = (s: Station): number => Math.hypot(centreOf(s).x - feet.x, centreOf(s).z - feet.z);
+    const far = (s: Station): number => distance(centreOf(s), feet);
     return this.stationsNow.filter((s) => s.kind === kind && far(s) <= STATION_REACH_M).sort((a, b) => far(a) - far(b))[0] ?? null;
   }
 
   /** Stellt etwas auf das beste freie Feld vor der Figur; `null` = im Beutel fehlt etwas. */
   build(kind: StationKind, feet: Spot, yaw: number): Deed | null {
-    const { needs } = BUILDINGS[kind];
-    if (!canPay(needs, this.bagNow) || this.stationsNow.length >= MAX_STATIONS) return null;
+    if (!this.affords(kind)) return null;
     let reason: BuildRefusal = 'blocked';
     for (const field of fieldsAhead(feet, yaw)) {
-      const corners = cornersOf(field);
-      if (!this.free(field, corners)) continue;
-      const heights = corners.map(([i, j]) => this.cm(i, j));
-      if (Math.max(...heights) - Math.min(...heights) > STATION_SLOPE_CM) {
-        reason = 'steep';
-        continue;
-      }
-      this.bagNow = pay(needs, this.bagNow);
-      this.stationsNow = [...this.stationsNow, { kind, ...field, turn: turnTo(field, feet), load: 0, since: 0 }];
-      this.count++;
-      return { kind: 'built', station: kind };
+      const refusal = this.fits(field);
+      if (refusal === null) return this.put(kind, { ...field, turn: turnTo(field, feet) });
+      if (refusal === 'steep') reason = refusal;
     }
     return { kind: 'noRoom', reason };
+  }
+
+  protected affords(kind: StationKind): boolean {
+    return canPay(BUILDINGS[kind].needs, this.hand.bag) && this.stationsNow.length < MAX_STATIONS;
+  }
+
+  /** `null` = hier ist Platz. */
+  protected fits(field: { i: number; j: number }): BuildRefusal | null {
+    const corners = cornersOf(field);
+    if (!this.free(field, corners)) return 'blocked';
+    const heights = corners.map(([i, j]) => this.cm(i, j));
+    return Math.max(...heights) - Math.min(...heights) > STATION_SLOPE_CM ? 'steep' : null;
+  }
+
+  protected put(kind: StationKind, at: Pick<Station, 'i' | 'j' | 'turn'>): Deed {
+    this.hand.bag = pay(BUILDINGS[kind].needs, this.hand.bag);
+    this.stationsNow = [...this.stationsNow, { kind, ...at, load: 0, since: 0 }];
+    this.count++;
+    return { kind: 'built', station: kind };
   }
 
   private free({ i, j }: { i: number; j: number }, corners: readonly (readonly [number, number])[]): boolean {
@@ -248,8 +264,8 @@ export class DigWork implements LiveField {
     if (!this.stationsNow.includes(station)) return null;
     const done = smelted(station, this.now);
     const back = [...BUILDINGS[station.kind].needs, ...(done > 0 ? [{ ...SMELT.gives, count: done }] : []), ...times(SMELT.needs, station.load - done)];
-    if (freeUnits(this.bagNow) < sizeOf(back)) return { kind: 'bagFull' };
-    this.bagNow = give(back, this.bagNow);
+    if (freeUnits(this.hand.bag) < sizeOf(back)) return { kind: 'bagFull' };
+    this.hand.bag = give(back, this.hand.bag);
     this.stationsNow = this.stationsNow.filter((s) => s !== station);
     this.count++;
     return { kind: 'cleared', station: station.kind };
@@ -258,9 +274,9 @@ export class DigWork implements LiveField {
   /** Füllt den Ofen mit allem, was der Beutel hergibt und hineinpasst. */
   stoke(oven: Station): Deed | null {
     let n = 0;
-    while (oven.load + n < OVEN_MAX && canPay(times(SMELT.needs, n + 1), this.bagNow)) n++;
+    while (oven.load + n < OVEN_MAX && canPay(times(SMELT.needs, n + 1), this.hand.bag)) n++;
     if (n === 0 || !this.stationsNow.includes(oven)) return null;
-    this.bagNow = pay(times(SMELT.needs, n), this.bagNow);
+    this.hand.bag = pay(times(SMELT.needs, n), this.hand.bag);
     // War alles fertig, fängt das Neue erst jetzt an.
     const { now } = this;
     const idle = smelted(oven, now) === oven.load;
@@ -272,9 +288,9 @@ export class DigWork implements LiveField {
   unload(oven: Station): Deed | null {
     const done = smelted(oven, this.now);
     if (done === 0 || !this.stationsNow.includes(oven)) return null;
-    const n = Math.min(done, Math.floor(freeUnits(this.bagNow) / UNITS_PER_WARE));
+    const n = Math.min(done, Math.floor(freeUnits(this.hand.bag) / UNITS_PER_WARE));
     if (n === 0) return { kind: 'bagFull' };
-    this.bagNow = give([{ ...SMELT.gives, count: n }], this.bagNow);
+    this.hand.bag = give([{ ...SMELT.gives, count: n }], this.hand.bag);
     this.swap(oven, { ...oven, load: oven.load - n, since: oven.load === n ? 0 : oven.since + n * SMELT.ms });
     return { kind: 'smelted', iron: n };
   }
@@ -320,9 +336,9 @@ export class DigWork implements LiveField {
   bring({ job }: JobSite): Deed | null {
     const record = this.jobRecord(job.id) ?? { id: job.id, done: false, brought: [] };
     if (record.done) return null;
-    const given = goodsLeft(job, record).map((n) => ({ ...n, count: Math.min(n.count, waresOf(this.bagNow, n.key)) })).filter(({ count }) => count > 0);
+    const given = goodsLeft(job, record).map((n) => ({ ...n, count: Math.min(n.count, waresOf(this.hand.bag, n.key)) })).filter(({ count }) => count > 0);
     if (given.length === 0) return null;
-    this.bagNow = pay(given, this.bagNow);
+    this.hand.bag = pay(given, this.hand.bag);
     this.keep({ ...record, brought: given.reduce((sum, { key, count }) => change(sum, WARES.find((w) => w.key === key)!.id, count), record.brought) });
     return { kind: 'brought', job: job.id, wares: given.reduce((sum, { count }) => sum + count, 0) };
   }
@@ -343,9 +359,9 @@ export class DigWork implements LiveField {
 
   /** Wirft Holz weg, damit der Beutel nie verstopft. */
   discardWood(wares: number): void {
-    const n = Math.min(wares, amountOf(this.bagNow.wares, WARE.wood));
+    const n = Math.min(wares, amountOf(this.hand.bag.wares, WARE.wood));
     if (n <= 0) return;
-    this.bagNow = changeWare(this.bagNow, WARE.wood, -n);
+    this.hand.bag = changeWare(this.hand.bag, WARE.wood, -n);
     this.count++;
   }
 
@@ -383,9 +399,9 @@ export class DigWork implements LiveField {
       ...this.worksite,
       tick: this.tick,
       nextSeq: this.nextSeq,
-      bag: this.bagNow,
+      bag: this.hand.bag,
       credits: this.creditsNow,
-      gear: this.gearNow,
+      gear: this.hand.gear,
       stations: this.stationsNow,
       jobs: this.jobsNow,
       wild: this.wildCuts,
@@ -411,6 +427,11 @@ export class DigWork implements LiveField {
     return (this.siteAt(tx * TILE_CELLS, tz * TILE_CELLS) ?? this.sharedAt(tx * TILE_CELLS, tz * TILE_CELLS)) !== null;
   }
 
+  /** Was andere seit dem letzten Aufruf am selben Werkort getan haben (nur in einer Gruppe). */
+  takeOthers(): { who: string; deed: Deed }[] {
+    return [];
+  }
+
   /** Einmal je Bild; `dt` in Sekunden. */
   step(dt: number, input: WorkInput): Deed[] {
     const deeds = this.arrived;
@@ -418,26 +439,31 @@ export class DigWork implements LiveField {
     this.rest = Math.min(MAX_TICKS, this.rest + Math.max(0, dt) * TICKS_PER_SECOND);
     const held = input.dig || input.dump !== null;
     if (!held) {
-      this.strokeAt = -1;
-      this.told = false;
-      this.spent = false;
-    } else if (this.strokeAt < 0) this.strokeAt = this.tick;
+      this.hand.strokeAt = -1;
+      this.hand.told = false;
+      this.hand.spent = false;
+    } else if (this.hand.strokeAt < 0) this.hand.strokeAt = this.tick;
     for (; this.rest >= 1; this.rest--) {
-      if (held && !this.spent && this.tick >= this.strokeAt) {
-        this.strokeAt = this.tick + STROKE_TICKS;
+      if (held && !this.hand.spent && this.tick >= this.hand.strokeAt) {
+        this.hand.strokeAt = this.tick + STROKE_TICKS;
         this.stroke(input, deeds);
       }
-      for (const entry of this.pits) {
-        if (entry.site.waiting === 0) continue;
-        const before = entry.site.slid;
-        entry.site.slide();
-        this.slidUnits += entry.site.slid - before;
-        this.changed(entry);
-      }
-      this.tick++;
-      this.tellSlide(deeds);
+      this.settle(deeds);
     }
     return deeds;
+  }
+
+  /** Ein Takt: Loses rutscht nach. */
+  protected settle(deeds: Deed[]): void {
+    for (const entry of this.pits) {
+      if (entry.site.waiting === 0) continue;
+      const before = entry.site.slid;
+      entry.site.slide();
+      this.slidUnits += entry.site.slid - before;
+      this.changed(entry);
+    }
+    this.tick++;
+    this.tellSlide(deeds);
   }
 
   private tellSlide(deeds: Deed[]): void {
@@ -452,10 +478,10 @@ export class DigWork implements LiveField {
     }
   }
 
-  private stroke(input: WorkInput, deeds: Deed[]): void {
+  protected stroke(input: WorkInput, deeds: Deed[]): void {
     const tell = (deed: Deed) => {
-      if (!this.told) deeds.push(deed);
-      this.told = true;
+      if (!this.hand.told) deeds.push(deed);
+      this.hand.told = true;
     };
     const refuse = (reason: Refusal) => tell({ kind: 'refused', reason });
     const { aim, feet, dump } = input;
@@ -465,25 +491,25 @@ export class DigWork implements LiveField {
     if (!aim || !inReach(feet, aim)) return refuse('far');
     if (!digs && dump === 'sapling') return this.plant(aim, tell, deeds);
     if (this.shared && this.atShared(aim)) return digs ? this.digShared(this.shared, aim, tell) : refuse('shared');
-    const have = typeof dump !== 'number' ? 0 : amountOf(this.bagNow.materials, dump);
-    if (digs && freeUnits(this.bagNow) === 0) return tell({ kind: 'bagFull' });
+    const have = typeof dump !== 'number' ? 0 : amountOf(this.hand.bag.materials, dump);
+    if (digs && freeUnits(this.hand.bag) === 0) return tell({ kind: 'bagFull' });
     if (!digs && have === 0) return refuse('empty');
     const target = this.target(aim, feet, digs);
     if (typeof target === 'string') return refuse(target);
 
     const { entry, i, j } = target;
-    const units = digs ? Math.min(entry.site.unitsFor(i, j, TOOL_POWER.hoe[this.gearNow.tools.hoe]), freeUnits(this.bagNow)) : Math.min(have, UNITS_PER_WARE);
+    const units = digs ? Math.min(entry.site.unitsFor(i, j, TOOL_POWER.hoe[this.hand.gear.tools.hoe]), freeUnits(this.hand.bag)) : Math.min(have, UNITS_PER_WARE);
     if (units === 0) return refuse('bounds');
     const command = { tick: this.tick, seq: this.nextSeq++, region: entry.pit.region.id, i, j, units };
     const moved = entry.site.apply((digs ? { ...command, kind: 'dig' } : { ...command, kind: 'dump', material: dump as MaterialId }) satisfies TerrainCommand);
     if (moved.length === 0) return refuse('bounds');
     this.changed(entry);
-    this.told = false;
+    this.hand.told = false;
     if (digs) this.uproot(i, j);
-    const before = this.bagNow;
-    this.bagNow = digs ? putDug(before, moved) : changeMaterial(before, dump as MaterialId, -moved[0]![1]);
+    const before = this.hand.bag;
+    this.hand.bag = digs ? putDug(before, moved) : changeMaterial(before, dump as MaterialId, -moved[0]![1]);
     for (const [material, n] of moved) {
-      const wares = Math.abs(wholeWares(this.bagNow, material) - wholeWares(before, material));
+      const wares = Math.abs(wholeWares(this.hand.bag, material) - wholeWares(before, material));
       deeds.push({ kind: digs ? 'dug' : 'dumped', i, j, material, units: n, wares });
     }
   }
@@ -510,7 +536,7 @@ export class DigWork implements LiveField {
     for (let j = from.j - n; j <= from.j + n; j++) {
       for (let i = from.i - n; i <= from.i + n; i++) {
         const spot = { x: i * CELL_M, z: j * CELL_M };
-        if (inReach(feet, spot) && lies(i, j) && (!best || Math.hypot(spot.x - near.x, spot.z - near.z) < Math.hypot(best.x - near.x, best.z - near.z))) best = spot;
+        if (inReach(feet, spot) && lies(i, j) && (!best || distance(spot, near) < distance(best, near))) best = spot;
       }
     }
     return best ?? near;
@@ -520,10 +546,10 @@ export class DigWork implements LiveField {
   private digShared(shared: SharedPit, aim: Spot, tell: (deed: Deed) => void): void {
     if (shared.waiting) {
       // Gleich im nächsten Takt wieder, sonst kostete jede Antwort einen ganzen Stich.
-      this.strokeAt = this.tick + 1;
+      this.hand.strokeAt = this.tick + 1;
       return;
     }
-    const room = freeUnits(this.bagNow);
+    const room = freeUnits(this.hand.bag);
     if (room === 0) return tell({ kind: 'bagFull' });
     const centre = nearestPoint(aim.x, aim.z);
     let best: { i: number; j: number } | null = null;
@@ -532,11 +558,11 @@ export class DigWork implements LiveField {
       const [i, j] = [centre.i + di, centre.j + dj];
       if (shared.above(i, j) <= 0) continue;
       const top = shared.top(i, j);
-      if (this.gearNow.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose) refusal = 'hard';
+      if (this.hand.gear.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose) refusal = 'hard';
       else if (!best || shared.cm(i, j) > shared.cm(best.i, best.j)) best = { i, j };
     }
     if (!best) return tell({ kind: 'refused', reason: refusal });
-    if (shared.dig({ ...best, power: TOOL_POWER.hoe[this.gearNow.tools.hoe], room })) this.sent = best;
+    if (shared.dig({ ...best, power: TOOL_POWER.hoe[this.hand.gear.tools.hoe], room })) this.sent = best;
     else tell({ kind: 'refused', reason: 'offline' });
   }
 
@@ -544,34 +570,34 @@ export class DigWork implements LiveField {
     const { forest, forestNow: now } = this;
     const tree = forest?.at(i, j, now);
     if (!forest || !tree || tree.stage < 2) return;
-    if (Math.hypot(i * CELL_M - feet.x, j * CELL_M - feet.z) > TREE_REACH_M) return tell({ kind: 'refused', reason: 'far' });
+    if (distance({ x: i * CELL_M, z: j * CELL_M }, feet) > TREE_REACH_M) return tell({ kind: 'refused', reason: 'far' });
     if (this.helpedAt(i, j)) return tell({ kind: 'refused', reason: 'job' });
     // Vor dem ersten Schlag: Holz, das nicht in den Beutel passt, ginge verloren.
-    if (freeUnits(this.bagNow) < SPECIES[tree.species].wood * UNITS_PER_WARE) return tell({ kind: 'bagFull' });
-    const { wood, felled } = forest.apply({ kind: 'chop', tick: now, seq: this.nextSeq++, region: forest.region.id, i, j, power: TOOL_POWER.axe[this.gearNow.tools.axe] });
+    if (freeUnits(this.hand.bag) < SPECIES[tree.species].wood * UNITS_PER_WARE) return tell({ kind: 'bagFull' });
+    const { wood, felled } = forest.apply({ kind: 'chop', tick: now, seq: this.nextSeq++, region: forest.region.id, i, j, power: TOOL_POWER.axe[this.hand.gear.tools.axe] });
     this.count++;
     if (!felled) {
       deeds.push({ kind: 'chopped', i, j });
       return;
     }
     const saplings = SAPLINGS[felled.stage];
-    this.bagNow = changeWare(this.bagNow, WARE.wood, wood);
-    this.gearNow = changeSaplings(this.gearNow, felled.species, saplings);
-    this.spent = true;
+    this.hand.bag = changeWare(this.hand.bag, WARE.wood, wood);
+    this.hand.gear = changeSaplings(this.hand.gear, felled.species, saplings);
+    this.hand.spent = true;
     deeds.push({ kind: 'felled', i, j, species: felled.species, stage: felled.stage, wood, saplings });
   }
 
-  private chopWild({ x, z }: WildTree, feet: Spot, tell: (deed: Deed) => void, deeds: Deed[]): void {
+  private chopWild({ x, z, species: said }: WildTree, feet: Spot, tell: (deed: Deed) => void, deeds: Deed[]): void {
     const now = this.forestNow;
-    const species = this.place.wildTree?.(x, z) ?? null;
+    const species = said ?? this.place.wildTree?.(x, z) ?? null;
     const before = cutAt(this.wildCuts, x, z);
     if (species === null || before?.[3] === 0) return;
     const at = { x: x / 10, z: z / 10 };
     if (Math.sqrt((at.x - feet.x) ** 2 + (at.z - feet.z) ** 2) > TREE_REACH_M) return tell({ kind: 'refused', reason: 'far' });
     const { wood, work, saplings } = WILD_WOOD[species];
     // Vor dem ersten Schlag, wie im Wäldchen.
-    if (freeUnits(this.bagNow) < wood * UNITS_PER_WARE) return tell({ kind: 'bagFull' });
-    const done = (before?.[3] ?? 0) + TOOL_POWER.axe[this.gearNow.tools.axe];
+    if (freeUnits(this.hand.bag) < wood * UNITS_PER_WARE) return tell({ kind: 'bagFull' });
+    const done = (before?.[3] ?? 0) + TOOL_POWER.axe[this.hand.gear.tools.axe];
     const falls = done >= work;
     this.wildNow = withCut(this.wildNow, x, z, now, falls ? 0 : done);
     this.count++;
@@ -579,26 +605,26 @@ export class DigWork implements LiveField {
       deeds.push({ kind: 'wildChopped', ...at });
       return;
     }
-    this.bagNow = changeWare(this.bagNow, WARE.wood, wood);
-    if (species !== 0) this.gearNow = changeSaplings(this.gearNow, species, saplings);
-    this.spent = true;
+    this.hand.bag = changeWare(this.hand.bag, WARE.wood, wood);
+    if (species !== 0) this.hand.gear = changeSaplings(this.hand.gear, species, saplings);
+    this.hand.spent = true;
     deeds.push({ kind: 'wildFelled', ...at, species, wood, saplings });
   }
 
   private plant(aim: Spot, tell: (deed: Deed) => void, deeds: Deed[]): void {
     const { forest, forestNow: now } = this;
     const { i, j } = nearestSlot(aim.x, aim.z);
-    const species = this.wantedSapling(i, j) ?? nextSapling(this.gearNow);
+    const species = this.wantedSapling(i, j) ?? nextSapling(this.hand.gear);
     if (!forest || species === null) return tell({ kind: 'refused', reason: 'empty' });
     if (this.helpedAt(i, j)) return tell({ kind: 'refused', reason: 'job' });
     for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const) if (standsOn(this.stationsNow, i + a, j + b)) return tell({ kind: 'refused', reason: 'station' });
     const refusal = forest.plantRefusal(i, j, now);
     if (refusal) return tell({ kind: 'refused', reason: refusal === 'edge' ? 'bounds' : refusal === 'taken' ? 'taken' : 'kept' });
     forest.apply({ kind: 'plant', tick: now, seq: this.nextSeq++, region: forest.region.id, i, j, species });
-    this.gearNow = changeSaplings(this.gearNow, species, -1);
+    this.hand.gear = changeSaplings(this.hand.gear, species, -1);
     this.count++;
     // Wer weiter hält, soll nicht hören, dass hier schon etwas wächst.
-    this.told = true;
+    this.hand.told = true;
     deeds.push({ kind: 'planted', i, j, species });
   }
 
@@ -606,7 +632,7 @@ export class DigWork implements LiveField {
   private wantedSapling(i: number, j: number): SpeciesId | null {
     const id = this.jobAt.get(`${i},${j}`);
     const wish = id && this.jobSites.find(({ job }) => job.id === id)?.job.needs.find((n) => n.kind === 'trees')?.species;
-    return ([1, 2] as const).find((s) => SPECIES[s].key === wish && saplingsOf(this.gearNow, s) > 0) ?? null;
+    return ([1, 2] as const).find((s) => SPECIES[s].key === wish && saplingsOf(this.hand.gear, s) > 0) ?? null;
   }
 
   /** Stümpfe und Setzlinge gehen mit der Erde weg; Setzlinge kommen zurück zu den übrigen. */
@@ -617,7 +643,7 @@ export class DigWork implements LiveField {
       for (let a = i - 1; a <= i + 1; a++) {
         if (a % SLOT_CELLS !== 0 || b % SLOT_CELLS !== 0) continue;
         const young = forest.at(a, b, now);
-        if (young?.stage === 1) this.gearNow = changeSaplings(this.gearNow, young.species, 1);
+        if (young?.stage === 1) this.hand.gear = changeSaplings(this.hand.gear, young.species, 1);
       }
     }
     forest.uproot(i, j, now);
@@ -650,7 +676,7 @@ export class DigWork implements LiveField {
         continue;
       }
       const top = entry.site.top(i, j);
-      if (digs && this.gearNow.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose) {
+      if (digs && this.hand.gear.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose) {
         refusal = 'hard';
         continue;
       }

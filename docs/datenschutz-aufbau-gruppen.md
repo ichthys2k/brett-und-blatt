@@ -1,6 +1,6 @@
-# Entwurf: Datenschutz-Beschreibung „Gruppen im Aufbauspiel“ (#2577)
+# Datenschutz-Beschreibung „Gruppen im Aufbauspiel“ (#2577)
 
-Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über einen Link. Der Schalter `aufbau-gruppen` bleibt in Produktion aus, bis Oberfläche und Mitbauen gebaut und geprüft sind; bis dahin wird nichts gespeichert.
+Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über einen Link. Der Schalter `aufbau-gruppen` ist an, seit Oberfläche und Mitbauen geprüft sind.
 
 ## Text für die Datenschutzseite (wortgleich übernehmen)
 
@@ -17,6 +17,7 @@ Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über 
 | Gemeinsamer Werkort, ohne Angabe, wer was gebaut hat | Mitglieder | bis die Gruppe endet |
 | Prüfwert des Einladungslinks | niemand; der Leitung wird das Ablaufdatum gezeigt | 24 Stunden gültig, danach ohne Wirkung, bis ein neuer ihn ersetzt oder die Gruppe endet |
 | Zeitpunkt des letzten Zugriffs auf die Gruppe, höchstens einmal am Tag erneuert | niemand | bis die Gruppe endet |
+| In Klasse oder privater Lobby: zufällige Kennungen ihrer Gruppen. Die Gruppe speichert nicht, wo sie sich zeigt | Mitglieder der Klasse oder Lobby sehen die Namen in der Gruppe | bis die Gruppe, die Klasse oder die Lobby endet |
 | Zähler je IP-Adresse beim Anlegen und bei falschen Einladungen | niemand | höchstens 24 Stunden (bestehende Bremse) |
 
 Nicht gespeichert: Schule, Klasse, Alter, E-Mail, Chat, Sprache, Verlauf einzelner Taten, Spielzeiten.
