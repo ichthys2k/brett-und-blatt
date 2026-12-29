@@ -4,7 +4,7 @@
  * `ammerauenNetz.ts`, ohne fremde Modelle. Rein, ohne three und DOM.
  */
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
-import { AMMER_ORTE, AMMER_WEG, ERDHAEUSER, inAmmerauen, type Erdhaus } from './geo/ammerauen';
+import { AMMER_ORTE, AMMER_WEG, ERDHAEUSER, ROSECK, inAmmerauen, type Erdhaus } from './geo/ammerauen';
 import { linienAbstand } from './linie';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { regenwaldTiefe } from './geo/tuebingen';
@@ -12,7 +12,7 @@ import { hash2 } from './rng';
 import type { Schild } from './schilder';
 import type { Blocker } from './spec';
 
-export { AMMER_ORTE, ERDHAEUSER, type Erdhaus } from './geo/ammerauen';
+export { AMMER_ORTE, ERDHAEUSER, ROSECK, type Erdhaus } from './geo/ammerauen';
 
 /** Die Stube: das Erdhaus, in das man hineingehen kann. */
 export const STUBE = ERDHAEUSER.find((h) => h.offen)!;
@@ -100,7 +100,7 @@ function buchensaum(): Baum[] {
       if (regenwaldTiefe(x, z) <= 0) continue;
       const bx = x - 4 - hash2(8851, x, z) * 3;
       // Nicht an Wegen, nicht am Schloss.
-      if (inAmmerauen(bx, z) && linienAbstand(bx, z, AMMER_WEG) > 6 && Math.hypot(bx - SCHLOSS.x, z - SCHLOSS.z) > 26) out.push({ x: bx, z, art: 'buche', g: 0.8 + hash2(8852, x, z) * 0.4 });
+      if (inAmmerauen(bx, z) && linienAbstand(bx, z, AMMER_WEG) > 6 && Math.hypot(bx - SCHLOSS.x, z - SCHLOSS.z) > 26 && Math.hypot(bx - ROSECK.x, z - ROSECK.z) > 44) out.push({ x: bx, z, art: 'buche', g: 0.8 + hash2(8852, x, z) * 0.4 });
       break;
     }
   }
@@ -152,7 +152,7 @@ export function ammerBlocker(): Blocker[] {
   for (const h of ERDHAEUSER) {
     const stirn = h.z + stirnZ(h);
     const b = kuppelBreite(h.r);
-    if (!h.offen) block(h.x - b, h.z - h.r * 0.7, h.x + b, stirn, h.y, h.r * 0.75);
+    if (!h.offen) block(h.x - b, h.z - h.r * 0.95, h.x + b, stirn, h.y, h.r * 0.75);
     else {
       const { halbX, z0, z1, hoehe } = STUBE_RAUM;
       const hinten = h.z + z0;
@@ -162,6 +162,8 @@ export function ammerBlocker(): Blocker[] {
       block(h.x + halbX, hinten - 0.6, h.x + b, stirn, h.y, hoehe + 0.5);
       block(h.x - halbX, h.z + z1, h.x - STUBE_TUER, stirn, h.y, hoehe + 0.5);
       block(h.x + STUBE_TUER, h.z + z1, h.x + halbX, stirn, h.y, hoehe + 0.5);
+      // Die Kuppel hinter der Rückwand, sonst liefe man von hinten hinein.
+      block(h.x - b, h.z - h.r * 0.95, h.x + b, hinten - 0.6, h.y, h.r * 0.75);
       // Tisch und Bett.
       block(h.x - 0.8, h.z - 1.3, h.x + 0.8, h.z + 0.3, h.y, 0.8);
       block(h.x - 3.9, h.z - 3.9, h.x - 2.3, h.z - 1.2, h.y, 0.7);
@@ -175,8 +177,50 @@ export function ammerBlocker(): Blocker[] {
   block(turm.x - turm.w / 2, turm.z - turm.w / 2, turm.x + turm.w / 2, turm.z + turm.w / 2, AMMER_KIRCHE.y, turm.wand + turm.spitze);
   block(SCHLOSS.x - 6, SCHLOSS.z - 4, SCHLOSS.x + 6, SCHLOSS.z + 4, SCHLOSS.y, 9);
   block(SCHLOSS.turm.x - 2.8, SCHLOSS.turm.z - 2.8, SCHLOSS.turm.x + 2.8, SCHLOSS.turm.z + 2.8, SCHLOSS.y, 14);
+  const { haus, fluegel, turm: bergfried } = ROSECK_BAU;
+  const { x: rx, z: rz, y: ry } = ROSECK;
+  for (const t of [haus, fluegel]) block(rx + t.x0, rz + t.z0, rx + t.x1, rz + t.z1, ry, t.wand + t.dach);
+  block(rx + bergfried.x - bergfried.w / 2, rz + bergfried.z - bergfried.w / 2, rx + bergfried.x + bergfried.w / 2, rz + bergfried.z + bergfried.w / 2, ry, bergfried.wand + bergfried.spitze);
+  for (const [x, z] of roseckMauer()) block(x - 1.1, z - 1.1, x + 1.1, z + 1.1, ry, 2.4);
   block(LINDE.x - LINDE.stamm, LINDE.z - LINDE.stamm, LINDE.x + LINDE.stamm, LINDE.z + LINDE.stamm, LINDE.y, 6);
   for (const [x, z] of FESTTISCHE) block(x - 1.3, z - 0.6, x + 1.3, z + 0.6, 4, 0.8);
+  return out;
+}
+
+/**
+ * Bauteile von Schloss Roseck relativ zur Mitte der Kuppe: Haupthaus mit Staffelgiebeln im Norden, Seitenflügel, viereckiger
+ * Turm, runde Ringmauer mit Tor im Süden.
+ */
+export const ROSECK_BAU = {
+  haus: { x0: -8, x1: 5, z0: -9, z1: -2, wand: 8.5, dach: 4 },
+  fluegel: { x0: -9, x1: -4.5, z0: -2, z1: 4, wand: 5, dach: 2.4 },
+  turm: { x: 7.2, z: -4.5, w: 4.4, wand: 15, spitze: 6 },
+  mauer: { r: 12.5, stuecke: 36, tor: 2.2 },
+} as const;
+
+/** Die Mauerstücke als `[x, z]` ihrer Mitte (Welt); beim Tor im Süden bleibt die Mauer offen. */
+export function roseckMauer(): [number, number][] {
+  const { r, stuecke, tor } = ROSECK_BAU.mauer;
+  const out: [number, number][] = [];
+  for (let i = 0; i < stuecke; i += 1) {
+    const w = (i / stuecke) * Math.PI * 2;
+    const [dx, dz] = [Math.cos(w) * r, Math.sin(w) * r];
+    if (dz > 0 && Math.abs(dx) < tor + 0.6) continue;
+    out.push([ROSECK.x + dx, ROSECK.z + dz]);
+  }
+  return out;
+}
+
+/** Die Rebstöcke am Weinberg: Reihen in Bögen am West- und Südwesthang. */
+export function reben(): [number, number][] {
+  const out: [number, number][] = [];
+  if (!NEUE_LANDSCHAFT) return out;
+  for (let radius = 17; radius <= 33; radius += 4) {
+    for (let w = 2; w <= 4.1; w += 1.7 / radius) {
+      const [x, z] = [ROSECK.x + Math.cos(w) * radius, ROSECK.z + Math.sin(w) * radius];
+      if (linienAbstand(x, z, AMMER_WEG) > 5) out.push([x, z]);
+    }
+  }
   return out;
 }
 
@@ -195,6 +239,7 @@ export const AMMER_SCHILDER: readonly Schild[] = !NEUE_LANDSCHAFT ? [] : [
   schild('entringen', 'Entringen', 'Teilort von Ammerbuch', -1571, -1688, 0),
   schild('hohenentringen', 'Hohenentringen', 'Hinauf zum Schloss', -1522, -1762, 0),
   schild('halt', 'Pfäffingen', 'Ammertalbahn', -1531, -1582.2, 0, { y: 2.55, breite: 3, hoehe: 0.8, stil: 'holz' }),
+  schild('roseck', 'Schloss Roseck', 'Durch die Weinberge hinauf', -1462, -1497, 0),
   schild('mostkrug', 'Zum Goldenen Mostkrug', 'Gasthaus', -1614.3, -1737, 90, { y: 3.05, breite: 4.6, hoehe: 0.9, stil: 'holz', einseitig: true }),
 ];
 

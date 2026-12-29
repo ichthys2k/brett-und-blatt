@@ -30,6 +30,8 @@ export const LANDSCHAFTSORTE = {
   'pfaeffingen': { blick: [-1558, -1640], plaetze: [[-1563, -1609], [-1570, -1607], [-1559, -1616]] },
   // Am Fuß des Wohnhügels, Blick zu den Erdhäusern.
   'entringen': { blick: [-1590, -1785], plaetze: [[-1592, -1740], [-1584, -1742], [-1600, -1745]] },
+  // Im Schlosshof, Blick zum Haupthaus.
+  'roseck': { blick: [-1432, -1555], plaetze: [[-1432, -1539], [-1428, -1539], [-1436, -1539]] },
   // Ferne: ein Platz je Land.
   'albpass': { blick: [-200, 1780], plaetze: [[-192, NEUE_LANDSCHAFT ? 1580 : 1612]], land: 'albpass' },
   'savanne': { blick: [-168, 2112], plaetze: [[-178, 2118]], land: 'savanne' },

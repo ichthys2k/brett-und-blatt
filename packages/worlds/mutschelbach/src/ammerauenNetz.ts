@@ -2,7 +2,8 @@
  * Die Netze der Ammerauen: je Ort ein zusammengefasstes Netz mit Farben je Ecke (ein Zeichenaufruf) und eines für alles,
  * was abends leuchtet (Fenster, Herd). Flach schattiert und ohne Texturen. Rein, ohne three und DOM.
  */
-import { BAEUME, BAHNSTEIG, ERDHAEUSER, FESTTISCHE, GLEIS, HECKEN, HOEFE, AMMER_KIRCHE, LINDE, SCHLOSS, STUBE, STUBE_RAUM, STUBE_TUER, TURMDACH_FARBE, AMMER_SCHILDER, stirnZ, vorgarten, type Erdhaus, type Hof } from './ammerauen';
+import { BAEUME, ROSECK, ROSECK_BAU, reben, roseckMauer, BAHNSTEIG, ERDHAEUSER, FESTTISCHE, GLEIS, HECKEN, HOEFE, AMMER_KIRCHE, LINDE, SCHLOSS, STUBE, STUBE_RAUM, STUBE_TUER, TURMDACH_FARBE, AMMER_SCHILDER, stirnZ, vorgarten, type Erdhaus, type Hof } from './ammerauen';
+import { wiesenFarbe } from './gelaende';
 import { hash2 } from './rng';
 
 type P = readonly [number, number, number];
@@ -37,6 +38,13 @@ export class Netz {
       this.normals.push(n[0] / l, n[1] / l, n[2] / l);
       this.colors.push(...f);
     }
+  }
+
+  /** Ecke mit eigener Normale und Farbe (linear): für Grasdächer, die wie der Boden gezeichnet werden. */
+  ecke(p: P, n: P, f: P): void {
+    this.positions.push(...p);
+    this.normals.push(...n);
+    this.colors.push(...f);
   }
 
   quad(a: P, b: P, c: P, d: P, hex: string): void {
@@ -101,6 +109,8 @@ export interface AmmerGruppe {
   id: 'pfaeffingen' | 'entringen' | 'auen';
   fest: Netz;
   licht: Netz;
+  /** Grasdächer: bekommen den Stoff des Geländes. */
+  gras: Netz;
 }
 
 export interface AmmerNetze {
@@ -112,7 +122,6 @@ export interface AmmerNetze {
 const HOLZ = '#7a5233';
 const HOLZ_HELL = '#a87c4f';
 const STEIN = '#b9ad97';
-const GRAS = ['#6fae4a', '#67a544', '#78b650', '#639f42'] as const;
 const PUTZ = '#e8d6ae';
 const GLUT = '#ffffff';
 
@@ -125,20 +134,25 @@ function fenster(n: Netz, licht: Netz, x: number, y: number, z: number, r: numbe
 }
 
 /** Ein Erdhaus: Graskuppel, Stirnwand mit Rundtür und runden Fenstern, Schornstein und Vorgarten. */
-export function erdhaus(n: Netz, licht: Netz, h: Erdhaus, nr: number): P {
+export function erdhaus(n: Netz, licht: Netz, gras: Netz, h: Erdhaus, nr: number): P {
   const { x, z, r } = h;
   const y = h.y - 0.15;
   const [rx, ry, rz] = [r, r * 0.76, r * 0.95];
   const f = stirnZ(h);
   const kreis = (dz: number) => Math.sqrt(Math.max(0, 1 - (dz / rz) ** 2));
   const punkt = (dz: number, t: number): P => [x + Math.cos(t) * rx * kreis(dz), y + Math.sin(t) * ry * kreis(dz), z + dz];
-  // Kuppel: von hinten bis zur Stirnwand, oben etwas über sie hinaus.
+  // Kuppel: von hinten bis zur Stirnwand, oben etwas über sie hinaus. Farbe wie die Wiese darunter, weich schattiert.
   const [SCHEIBEN, BOGEN] = [7, 12];
+  const grasEcke = (p: P) => {
+    const nach = [(p[0] - x) / rx ** 2, (p[1] - y) / ry ** 2, (p[2] - z) / rz ** 2] as const;
+    const l = Math.hypot(...nach) || 1;
+    gras.ecke(p, [nach[0] / l, nach[1] / l, nach[2] / l], wiesenFarbe(p[0], p[2], h.y));
+  };
   for (let i = 0; i < SCHEIBEN; i += 1) {
     const [a, b] = [-rz + ((f + rz) * i) / SCHEIBEN, -rz + ((f + rz) * (i + 1)) / SCHEIBEN];
     for (let k = 0; k < BOGEN; k += 1) {
       const [s, t] = [(k / BOGEN) * Math.PI, ((k + 1) / BOGEN) * Math.PI];
-      n.quad(punkt(a, s), punkt(a, t), punkt(b, t), punkt(b, s), GRAS[Math.floor(hash2(nr + 8860, i, k) * GRAS.length)]!);
+      for (const p of [punkt(a, s), punkt(a, t), punkt(b, t), punkt(a, s), punkt(b, t), punkt(b, s)]) grasEcke(p);
     }
   }
   // Blumen und Büschel auf dem Dach.
@@ -380,6 +394,67 @@ function schloss(n: Netz, licht: Netz): void {
   }
 }
 
+/** Schloss Roseck: helles Haupthaus mit Staffelgiebeln, viereckiger Turm mit Schieferhelm, Ringmauer mit Zinnen und Weinberg. */
+function roseck(n: Netz, licht: Netz, boden: (x: number, z: number) => number): void {
+  const { x, z, y } = ROSECK;
+  const { haus, fluegel, turm, mauer } = ROSECK_BAU;
+  const [wand, ziegel, schiefer] = ['#f3ead2', '#b0503a', '#54606e'];
+  for (const t of [haus, fluegel]) {
+    n.box(x + t.x0, y - 0.5, z + t.z0, x + t.x1, y + t.wand, z + t.z1, wand);
+    n.satteldach(x + t.x0, z + t.z0, x + t.x1, z + t.z1, y + t.wand, t.dach, ziegel, wand);
+  }
+  // Staffelgiebel an den Enden des Haupthauses.
+  const mz = z + (haus.z0 + haus.z1) / 2;
+  const tief = (haus.z1 - haus.z0) / 2 + 0.6;
+  for (const gx of [x + haus.x0, x + haus.x1]) {
+    for (let i = 0; i < 4; i += 1) {
+      const halb = tief * (1 - i / 4.2);
+      n.box(gx - 0.35, y + haus.wand + i * 1.15, mz - halb, gx + 0.35, y + haus.wand + (i + 1) * 1.15, mz + halb, wand);
+    }
+  }
+  // Fensterreihen nach Süden und Westen, Tür zum Hof.
+  for (const hoch of [1.4, 3.9, 6.4]) {
+    for (let i = 0; i < 4; i += 1) {
+      const wx = x + haus.x0 + 1.6 + i * 3;
+      licht.box(wx - 0.4, y + hoch, z + haus.z1 - 0.02, wx + 0.4, y + hoch + 1.2, z + haus.z1 + 0.06, GLUT);
+      licht.box(wx - 0.4, y + hoch, z + haus.z0 - 0.06, wx + 0.4, y + hoch + 1.2, z + haus.z0 + 0.02, GLUT);
+      n.box(wx - 0.55, y + hoch + 1.2, z + haus.z1, wx + 0.55, y + hoch + 1.36, z + haus.z1 + 0.14, '#a8473a');
+    }
+  }
+  for (const hoch of [1.2, 3.2]) for (const dz of [-0.4, 2]) licht.box(x + fluegel.x0 - 0.06, y + hoch, z + dz, x + fluegel.x0 + 0.02, y + hoch + 1, z + dz + 0.8, GLUT);
+  n.box(x - 0.8, y, z + haus.z1, x + 0.8, y + 2.6, z + haus.z1 + 0.14, HOLZ);
+  // Turm mit Gesims, Helm und Fahne.
+  const [tx, tz, h] = [x + turm.x, z + turm.z, turm.w / 2];
+  n.box(tx - h, y - 0.5, tz - h, tx + h, y + turm.wand, tz + h, wand);
+  n.box(tx - h - 0.3, y + turm.wand - 0.4, tz - h - 0.3, tx + h + 0.3, y + turm.wand, tz + h + 0.3, STEIN);
+  const [u, fuss] = [h + 0.45, y + turm.wand];
+  const spitze: P = [tx, fuss + turm.spitze, tz];
+  const ecken: P[] = [[tx - u, fuss, tz + u], [tx + u, fuss, tz + u], [tx + u, fuss, tz - u], [tx - u, fuss, tz - u]];
+  ecken.forEach((e, i) => n.tri(e, ecken[(i + 1) % 4]!, spitze, i % 2 ? '#48525e' : schiefer));
+  n.box(tx - 0.04, spitze[1], tz - 0.04, tx + 0.04, spitze[1] + 1.6, tz + 0.04, '#3a3a3e');
+  n.box(tx + 0.04, spitze[1] + 1, tz - 0.02, tx + 1.2, spitze[1] + 1.55, tz + 0.02, '#d9b462');
+  for (const hoch of [4, 8, 12]) {
+    licht.box(tx - 0.35, y + hoch, tz + h - 0.02, tx + 0.35, y + hoch + 1.1, tz + h + 0.06, GLUT);
+    licht.box(tx + h - 0.02, y + hoch, tz - 0.35, tx + h + 0.06, y + hoch + 1.1, tz + 0.35, GLUT);
+  }
+  // Ringmauer mit Zinnen und zwei Torpfosten.
+  roseckMauer().forEach(([mx, mz2], i) => {
+    n.box(mx - 1.1, y - 2.5, mz2 - 1.1, mx + 1.1, y + 1.8, mz2 + 1.1, STEIN);
+    if (i % 2 === 0) n.box(mx - 0.55, y + 1.8, mz2 - 0.55, mx + 0.55, y + 2.6, mz2 + 0.55, '#cabfa8');
+  });
+  for (const s of [-1, 1]) {
+    const px = x + s * (mauer.tor + 0.5);
+    n.box(px - 0.6, y - 1, z + mauer.r - 1, px + 0.6, y + 3.6, z + mauer.r + 0.4, STEIN);
+    n.kegel(px, y + 3.6, z + mauer.r - 0.3, 1, y + 5, 0, 4, ziegel, false);
+  }
+  // Reben an Pfählen.
+  reben().forEach(([rx, rz], i) => {
+    const b = boden(rx, rz);
+    n.box(rx - 0.06, b - 0.2, rz - 0.06, rx + 0.06, b + 1.3, rz + 0.06, HOLZ_HELL);
+    n.ball(rx, b + 0.85, rz, 0.65, 0.5, i % 3 ? '#5f9a2f' : '#8aa336', 5, 2);
+  });
+}
+
 function linde(n: Netz): void {
   const { x, z, y, stamm } = LINDE;
   n.kegel(x, y - 0.2, z, stamm * 1.35, y + 1.2, stamm * 0.95, 9, '#6b4a32', false);
@@ -465,11 +540,11 @@ function schildPfosten(n: Netz, boden: (x: number, z: number) => number, wo: (x:
 
 /** Baut alle Netze; `boden` ist die Höhe des Geländes. */
 export function ammerNetze(boden: (x: number, z: number) => number): AmmerNetze {
-  const gruppe = (id: AmmerGruppe['id']): AmmerGruppe => ({ id, fest: new Netz(), licht: new Netz() });
+  const gruppe = (id: AmmerGruppe['id']): AmmerGruppe => ({ id, fest: new Netz(), licht: new Netz(), gras: new Netz() });
   const [pf, en, auen] = [gruppe('pfaeffingen'), gruppe('entringen'), gruppe('auen')];
   const rauch = ERDHAEUSER.map((h, i) => {
     const g = h.id.startsWith('pf') ? pf : en;
-    return erdhaus(g.fest, g.licht, h, i);
+    return erdhaus(g.fest, g.licht, g.gras, h, i);
   });
   stube(en.fest, en.licht);
   for (const h of HOEFE) {
@@ -480,6 +555,7 @@ export function ammerNetze(boden: (x: number, z: number) => number): AmmerNetze 
   kirche(pf.fest, pf.licht);
   bahn(pf.fest, pf.licht, boden);
   schloss(en.fest, en.licht);
+  roseck(auen.fest, auen.licht, boden);
   linde(en.fest);
   festtische(en.fest);
   baeume(auen.fest, boden);

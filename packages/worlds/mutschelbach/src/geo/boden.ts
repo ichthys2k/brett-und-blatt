@@ -13,7 +13,7 @@ import { NEUE_LANDSCHAFT } from './landschaft';
 import { aufFlaechenalb, suedAbstand } from './suedkante';
 import { inDerAlb, kantenAbstand } from './trauf';
 import { tuebingenGegend } from './tuebingen';
-import { ammerPflaster, inAmmerOrt, inAmmerauen } from './ammerauen';
+import { ammerGruen, ammerPflaster, inAmmerOrt, inAmmerauen } from './ammerauen';
 
 /** Boden-Art an einem Punkt, für Färbung und Baumwuchs. */
 export type Boden = 'wiese' | 'acker' | 'sand' | 'fels' | 'weg';
@@ -95,7 +95,7 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   const acker = Math.min((valueNoise(seed + 31, x, z, 180) - 0.55) / 0.03, (520 - Math.hypot(x, z)) / 8, (4 - h) / 0.5, (0.15 - steigung) / 0.05);
   const alb = albFeld(x, z);
   const albAcker = alb && alb.los < 0.55 ? Math.min((alb.rain - 4) / 2, (0.3 - steigung) / 0.08) : -1;
-  return [feld(inOrtschaft(x, z) || inAmmerOrt(x, z) ? -1 : Math.max(acker, albAcker)), feld(sand), feld(fels), feld(weg)];
+  return [feld(inOrtschaft(x, z) || inAmmerOrt(x, z) ? -1 : Math.max(acker, albAcker)), feld(sand), ammerGruen(x, z) ? -1 : feld(fels), feld(weg)];
 }
 
 /** Die Bodenart, die nach den Feldern gilt: Weg vor Fels vor Sand vor Acker, sonst Wiese. */

@@ -104,6 +104,10 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [-1592, 4, -1740],
   [-1584, 4, -1742],
   [-1600, 4.2, -1745],
+  // Schloss Roseck (im Schlosshof).
+  [-1432, 17, -1539],
+  [-1428, 17, -1539],
+  [-1436, 17, -1539],
   // Bambusberge (#2385) im Westen: beim Rastplatz oberhalb der Westschlucht.
   [-1272, 39.9, -240],
   // Regenwald (#2392) im Norden: am Forscherlager hinter dem Eingang.

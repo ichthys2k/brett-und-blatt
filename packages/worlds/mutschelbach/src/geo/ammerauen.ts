@@ -46,6 +46,25 @@ export const AMMER_ORTE = {
   hohenentringen: { name: 'Schloss Hohenentringen', x: -1508, z: -1795 },
 } as const;
 
+/** Schloss Roseck auf seinem Weinberg am Fuß des Schönbuchs, über dem Ammertal; `y` ist die Höhe der Kuppe. */
+export const ROSECK = { name: 'Schloss Roseck', x: -1432, z: -1548, y: 17 } as const;
+/** So weit reicht der Fuß des Weinbergs. */
+const ROSECK_FUSS = 40;
+
+/** Weg vom Talweg um den Weinberg herum hinauf zum Tor im Süden. */
+export const ROSECK_WEG: readonly Punkt[] = [
+  [-1500, -1488],
+  [-1465, -1503],
+  [-1435, -1505],
+  [-1411, -1516],
+  [-1405, -1530],
+  [-1409, -1538],
+  [-1418, -1537],
+  [-1425, -1533],
+  [-1432, -1536],
+  [-1432, -1542],
+];
+
 export const SPAETERE_ORTE = {
   poltringen: { name: 'Poltringen', x: -1735, z: -1692 },
   reusten: { name: 'Reusten', x: -1845, z: -1855 },
@@ -87,6 +106,8 @@ const GASSEN: readonly (readonly Punkt[])[] = [
   // Zu den Erdhäusern in Pfäffingen.
   [[-1565, -1612], [-1590, -1636], [-1628, -1638]],
   [[-1590, -1636], [-1568, -1638]],
+  // Hinauf nach Schloss Roseck.
+  ROSECK_WEG,
   // Nach Westen, wo später Poltringen liegt.
   [[-1576, -1660], [-1660, -1680], [-1710, -1692]],
 ];
@@ -170,6 +191,36 @@ const STUBE = ERDHAEUSER.find((h) => h.offen)!;
 
 /** Höhe mit den Auen aus der Höhe `h` davor. */
 export function ammerauenHoehe(seed: number, x: number, z: number, h: number): number {
+  return erdreich(x, z, weinberg(x, z, auenHoehe(seed, x, z, h)));
+}
+
+/** Der Weinberg von Roseck: eine Kuppe, die nur anhebt; dahinter steigt der Schönbuch weiter. */
+function weinberg(x: number, z: number, h: number): number {
+  if (!NEUE_LANDSCHAFT || h >= ROSECK.y) return h;
+  return mix(h, ROSECK.y, 1 - smooth(14, ROSECK_FUSS, Math.hypot(x - ROSECK.x, z - ROSECK.z)));
+}
+
+/**
+ * Das Erdreich um die Erdhäuser: Hinter und neben jedem Haus steigt der Boden an die Kuppel, sodass nur Stirnwand, Dach und
+ * Schornstein herausschauen. Vor der Stirnwand und im Innern der Stube bleibt er eben (mit einer Gitterzelle Abstand).
+ */
+function erdreich(x: number, z: number, h: number): number {
+  if (!NEUE_LANDSCHAFT || x < -1660 || x > -1540 || z < -1830 || z > -1630) return h;
+  let y = h;
+  for (const e of ERDHAEUSER) {
+    const [dx, dz, r] = [Math.abs(x - e.x), z - e.z, e.r];
+    const [hinten, stirn] = [r * 0.95, r * 0.45];
+    if (dx > r + 4.5 || dz > stirn || dz < -hinten - 8) continue;
+    // Neben dem Haus reicht die Anschüttung weiter nach vorn als hinter der Stirnwand.
+    const bis = mix(stirn - 2, stirn - 0.5, smooth(r * 0.88 + 0.2, r * 0.88 + 2.2, dx));
+    let k = (1 - smooth(r * 0.95, r + 4.5, dx)) * smooth(-hinten - 8, -hinten * 0.75, dz) * (1 - smooth(bis - 2, bis, dz));
+    if (e.offen) k *= Math.max(smooth(4.6, 6.6, dx), 1 - smooth(-7, -5, dz));
+    y = Math.max(y, e.y + r * 0.55 * k);
+  }
+  return y;
+}
+
+function auenHoehe(seed: number, x: number, z: number, h: number): number {
   const w = auenAnteil(x, z);
   if (w <= 0) return h;
   // Sanfte Wellen von 3 bis 14 m, zum Wasser hin flach.
@@ -191,16 +242,22 @@ const ORTSFLAECHEN = [
   [-1646, -1826, -1540, -1718],
   [-1636, -1668, -1522, -1562],
   [-1532, -1818, -1486, -1772],
+  // Schloss Roseck samt Weinberg.
+  [-1468, -1578, -1414, -1516],
 ] as const;
 
 export function inAmmerOrt(x: number, z: number, rand = 0): boolean {
-  if (!NEUE_LANDSCHAFT || x > -1480 + rand || x < -1650 - rand || z > -1560 + rand || z < -1830 - rand) return false;
+  if (!NEUE_LANDSCHAFT || x > -1390 + rand || x < -1650 - rand || z > -1480 + rand || z < -1830 - rand) return false;
+  if (linienAbstand(x, z, ROSECK_WEG) < 3 + rand) return true;
   return ORTSFLAECHEN.some(([x0, z0, x1, z1]) => x > x0 - rand && x < x1 + rand && z > z0 - rand && z < z1 + rand);
 }
 
+/** Wo auch an steilen Stellen Gras statt Fels liegt: die Auen und der Weinberg von Roseck. */
+export const ammerGruen = (x: number, z: number): boolean => inAmmerauen(x, z) || (NEUE_LANDSCHAFT && Math.hypot(x - ROSECK.x, z - ROSECK.z) < ROSECK_FUSS + 2);
+
 /** Über 0: Gasse, Dorfplatz oder der Boden der Stube; Maß wie die Bodenfelder in `boden.ts`. */
 export function ammerPflaster(x: number, z: number, halbeZelle: number): number {
-  if (!NEUE_LANDSCHAFT || x > -1480 || x < -1740 || z > -1560 || z < -1850) return -1;
+  if (!NEUE_LANDSCHAFT || x > -1390 || x < -1740 || z > -1480 || z < -1850) return -1;
   const breit = Math.max(1.5, halbeZelle);
   let v = -1;
   for (const g of GASSEN) v = Math.max(v, (breit - linienAbstand(x, z, g)) / breit);

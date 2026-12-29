@@ -14,9 +14,13 @@ Auftrag von Cornelius (29.12.2026): das Ammertal nach Nordwesten erweitern und A
 
 Die Kirche mit dem grünen Dach steht in **Pfäffingen**, nicht in Entringen.
 
+**Schloss Roseck** (Cornelius, 29.12.2026) steht auf seinem Weinberg am Fuß des Schönbuchs über dem Ammertal (`ROSECK`, -1432, -1548), zwischen Tübingen und Pfäffingen; der Regenwald bleibt dahinter.
+
+**In der Erde versteckt:** Hinter und neben jedem Erdhaus hebt `erdreich` das Gelände an die Kuppel; die Grasdächer tragen Farbe und Stoff des Bodens (`wiesenFarbe`, `gelaendeStoff`). In den Auen und am Weinberg gibt es keinen grauen Fels.
+
 ## Stand
 
-Etappe 1: neues Land, Entringen und Pfäffingen.
+Etappe 1: neues Land, Entringen, Pfäffingen und Schloss Roseck.
 
 ## Noch offen
 

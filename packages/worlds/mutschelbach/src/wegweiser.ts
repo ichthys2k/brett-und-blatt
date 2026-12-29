@@ -57,6 +57,7 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   turmplatz: ['flagge', '#8a4b9e'],
   'dorf-pfaeffingen': ['haus'],
   'dorf-entringen': ['haus'],
+  roseck: ['haus', '#b0503a'],
   minigolf: ['flagge'],
   feldflur: ['baum', '#8a6b2f'],
   'dorf-betzingen': ['haus'],

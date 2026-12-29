@@ -35,7 +35,7 @@ const insideMine = ({ outline }: (typeof SHARED_MINES)[number]) => (x: number, z
 
 describe('Schnellreise ins Land (#2366)', () => {
   it('führt zu allen neuen Landschaften und vor beide Tore', () => {
-    expect(LANDZIELE.map((z) => z.id)).toEqual(['betzingen', 'pfullingen', 'metzingen', 'eningen', 'wannweil', 'rommelsbach', 'sondelfingen', 'ohmenhausen', 'goenningen', 'altenburg', 'mittelstadt', 'lichtenstein', 'hohbuch', 'orschelhagen', 'oferdingen', 'sickenhausen', 'degerschlacht', 'reicheneck', 'bronnweiler', 'glems', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'schieferberg', 'kalkberg', 'steinberg', 'erzberg', 'tuebingen', 'pfaeffingen', 'entringen', 'albpass', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'tor-hoehlen', 'tor-miniatur']);
+    expect(LANDZIELE.map((z) => z.id)).toEqual(['betzingen', 'pfullingen', 'metzingen', 'eningen', 'wannweil', 'rommelsbach', 'sondelfingen', 'ohmenhausen', 'goenningen', 'altenburg', 'mittelstadt', 'lichtenstein', 'hohbuch', 'orschelhagen', 'oferdingen', 'sickenhausen', 'degerschlacht', 'reicheneck', 'bronnweiler', 'glems', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'schieferberg', 'kalkberg', 'steinberg', 'erzberg', 'tuebingen', 'pfaeffingen', 'entringen', 'roseck', 'albpass', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'tor-hoehlen', 'tor-miniatur']);
   });
 
   it('jedes Ziel steht frei auf festem Boden, und der Raum nimmt den Sprung an', () => {

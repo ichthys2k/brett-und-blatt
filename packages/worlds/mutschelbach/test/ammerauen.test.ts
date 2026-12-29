@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AMMER_KIRCHE, AMMER_ORTE, ERDHAEUSER, STUBE, ammerNetze, baueBiome, imErdhaus } from '../src';
 import { ALLE_BIOME } from '../src/biome/index';
 import { standHoehe } from '../src/bruecke';
-import { AMMER_WEG, ammerPflaster } from '../src/geo/ammerauen';
+import { AMMER_WEG, ROSECK, ROSECK_WEG, ammerPflaster } from '../src/geo/ammerauen';
 import { flussDistance } from '../src/geo/heimat';
 import { NEUE_LANDSCHAFT } from '../src/geo/landschaft';
 import { altesLand } from '../src/geo/kueste';
@@ -72,10 +72,36 @@ describe.runIf(NEUE_LANDSCHAFT)('Ammerauen', () => {
     expect(zier.blocked(STUBE.x, STUBE.z, 3)).toBe(false);
   });
 
+  it('führt durch die Weinberge in den Hof von Schloss Roseck, der Schönbuch bleibt Regenwald', () => {
+    let vor: number | null = null;
+    for (let i = 1; i < ROSECK_WEG.length; i += 1) {
+      const [[ax, az], [bx, bz]] = [ROSECK_WEG[i - 1]!, ROSECK_WEG[i]!];
+      const lang = Math.hypot(bx - ax, bz - az);
+      for (let t = 0; t < lang; t += 1) {
+        const [x, z] = [ax + ((bx - ax) * t) / lang, az + ((bz - az) * t) / lang];
+        const h = standHoehe(welt.relief, x, z);
+        if (vor !== null) expect(Math.abs(h - vor), `${x}, ${z}`).toBeLessThan(0.8);
+        expect(welt.kollision.blocked(x, z, 0.4), `${x}, ${z}`).toBe(false);
+        vor = h;
+      }
+    }
+    expect(vor).toBeCloseTo(ROSECK.y, 0);
+    expect(y(ROSECK.x - 30, ROSECK.z + 10)).toBeLessThan(ROSECK.y - 6);
+    expect(regenwaldTiefe(ROSECK.x + 40, ROSECK.z)).toBeGreaterThan(0);
+  });
+
+  it('bettet die Erdhäuser hinten und seitlich ins Erdreich, die Stube bleibt eben', () => {
+    for (const h of ERDHAEUSER) {
+      expect(y(h.x, h.z - h.r * 0.95 - 1.5), h.id).toBeGreaterThan(h.y + h.r * 0.4);
+      expect(y(h.x - h.r - 1, h.z - h.r * 0.5), h.id).toBeGreaterThan(h.y + h.r * 0.2);
+    }
+    for (let dx = -4; dx <= 4; dx += 1) for (let dz = -4; dz <= 3; dz += 1) expect(y(STUBE.x + dx, STUBE.z + dz)).toBeCloseTo(STUBE.y, 1);
+  });
+
   it('bleibt in wenigen Netzen klein', () => {
     const { gruppen } = ammerNetze(y);
-    const netze = gruppen.flatMap((g) => [g.fest, g.licht]).filter((n) => n.dreiecke > 0);
-    expect(netze.length).toBeLessThanOrEqual(6);
-    expect(netze.reduce((a, n) => a + n.dreiecke, 0)).toBeLessThan(40_000);
+    const netze = gruppen.flatMap((g) => [g.fest, g.licht, g.gras]).filter((n) => n.dreiecke > 0);
+    expect(netze.length).toBeLessThanOrEqual(8);
+    expect(netze.reduce((a, n) => a + n.dreiecke, 0)).toBeLessThan(50_000);
   });
 });

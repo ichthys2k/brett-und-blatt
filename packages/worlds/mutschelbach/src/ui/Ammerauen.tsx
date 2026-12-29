@@ -3,12 +3,14 @@
  * Rauch über den Schornsteinen. Aus der Ferne ist nichts davon sichtbar.
  */
 import { STIMMUNG_STANDARD, himmelBei, type Stimmung } from '@brett-und-blatt/weltbau';
+import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, Matrix4, MeshBasicMaterial, MeshLambertMaterial, type Group, type InstancedMesh } from 'three';
 import { AMMER_MITTE } from '../ammerauen';
 import { ammerNetze, type Netz } from '../ammerauenNetz';
 import type { Relief } from '../relief';
+import { gelaendeStoff } from './gelaendeStoff';
 
 /** So nah (Meter von der Mitte) muss man sein, damit die Orte gezeichnet werden. */
 const WEITE = 900;
@@ -27,13 +29,24 @@ function geometrie(netz: Netz): BufferGeometry {
   return g;
 }
 
-export function Ammerauen({ relief, focusRef, stimmung }: { relief: Relief; focusRef: RefObject<{ pos: readonly number[] }>; stimmung?: Stimmung }) {
+/** Grasdächer tragen die Felder des Geländes (überall Wiese) und damit denselben Stoff wie der Boden. */
+function grasGeometrie(netz: Netz): BufferGeometry {
+  const g = geometrie(netz);
+  const farbe = g.getAttribute('color');
+  for (const name of ['aWiese', 'aAcker', 'aFels']) g.setAttribute(name, farbe);
+  g.setAttribute('aFelder', new BufferAttribute(new Float32Array(farbe.count * 4).fill(-1), 4));
+  return g;
+}
+
+export function Ammerauen({ relief, focusRef, stimmung, detail = true }: { relief: Relief; focusRef: RefObject<{ pos: readonly number[] }>; stimmung?: Stimmung; detail?: boolean }) {
+  const fein = !useSchlichterBoden();
   const gruppe = useRef<Group>(null);
   const rauch = useRef<InstancedMesh>(null);
   const da = useMemo(() => {
     const { gruppen, rauch: kamine } = ammerNetze(relief.y);
     const licht = gruppen.flatMap((g) => (g.licht.dreiecke ? [{ id: g.id, g: geometrie(g.licht) }] : []));
-    return { fest: gruppen.map((g) => ({ id: g.id, g: geometrie(g.fest) })), licht, kamine };
+    const gras = gruppen.flatMap((g) => (g.gras.dreiecke ? [{ id: g.id, g: grasGeometrie(g.gras) }] : []));
+    return { fest: gruppen.map((g) => ({ id: g.id, g: geometrie(g.fest) })), licht, gras, kamine };
   }, [relief]);
   const stoffe = useMemo(
     () => ({
@@ -44,7 +57,9 @@ export function Ammerauen({ relief, focusRef, stimmung }: { relief: Relief; focu
     }),
     [],
   );
-  useEffect(() => () => [...da.fest, ...da.licht].forEach(({ g }) => g.dispose()), [da]);
+  useEffect(() => () => [...da.fest, ...da.licht, ...da.gras].forEach(({ g }) => g.dispose()), [da]);
+  const boden = useMemo(() => gelaendeStoff(detail, fein), [detail, fein]);
+  useEffect(() => () => boden.dispose(), [boden]);
   useEffect(() => () => Object.values(stoffe).forEach((s) => s.dispose()), [stoffe]);
   const naechste = useRef(0);
   const m = useMemo(() => new Matrix4(), []);
@@ -79,6 +94,9 @@ export function Ammerauen({ relief, focusRef, stimmung }: { relief: Relief; focu
     <group ref={gruppe} visible={false}>
       {da.fest.map(({ id, g }) => (
         <mesh key={id} geometry={g} material={stoffe.fest} />
+      ))}
+      {da.gras.map(({ id, g }) => (
+        <mesh key={id} geometry={g} material={boden} />
       ))}
       {da.licht.map(({ id, g }) => (
         <mesh key={id} geometry={g} material={stoffe.licht} />

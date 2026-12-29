@@ -7,7 +7,7 @@ import { SHARED_MINES } from '../abbauberge';
 import { TEEHAUS } from '../biome/bambusberge';
 import { LAGER_REGEN, TIGERLICHTUNG } from '../biome/regenwald';
 import { AUSSICHT } from '../bambus';
-import { AMMER_ORTE } from '../geo/ammerauen';
+import { AMMER_ORTE, ROSECK } from '../geo/ammerauen';
 import { FELDFLUR } from '../feldflur';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
 import { ACHALM, AMMER, BERGE, DONAU, ECHAZ, ERMS, GOLDERSBACH, KOCHHART, NECKAR, STEINLACH, traufZ, WIESAZ } from '../geografie';
@@ -95,6 +95,7 @@ const ammerNamen = (): KartenEintrag[] => [
   punkt('dorf-pfaeffingen', AMMER_ORTE.pfaeffingen.name, AMMER_ORTE.pfaeffingen.x, AMMER_ORTE.pfaeffingen.z, 'haus', '#3f9a72', { bis: 13, rang: 2 }),
   punkt('dorf-entringen', AMMER_ORTE.entringen.name, AMMER_ORTE.entringen.x, AMMER_ORTE.entringen.z, 'haus', '#8fae3f', { bis: 13, rang: 2 }),
   punkt('hohenentringen', 'Hohenentringen', AMMER_ORTE.hohenentringen.x, AMMER_ORTE.hohenentringen.z, 'berg', '#a0522d', { bis: 3, rang: 3 }),
+  punkt('roseck', ROSECK.name, ROSECK.x, ROSECK.z, 'berg', '#b0503a', { bis: 6, rang: 3 }),
   punkt('mostkrug', 'Zum Goldenen Mostkrug', -1619, -1737, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
   punkt('kochhart', 'Kochhart', ...KOCHHART[1]!, 'tropfen', '#2b7bbd', { bis: 4, rang: 4 }),
 ];
