@@ -122,7 +122,7 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;
   /** Dorf, Orte (D4 #1905): Auskunft zu Spiegel, Rathaus, Schwarzem Brett und Marktständen und ihre Knöpfe. */
-  placeInfo?: (placeId: string) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
+  placeInfo?: (placeId: string, vr?: boolean) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
   onPlaceAction?: (placeId: string, actionId: string) => void;
   /** Klötzchenland (Refs #1770): Zustand der Rätsel-Truhe (zu, offen, leer) für die Zeichnung. */
   truhe?: 'zu' | 'offen' | 'leer';

@@ -33,7 +33,7 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
     if (!p) return { titel: o.name, text: 'Dieses Portal ist noch verschlossen.', buttons: [] };
     return { titel: `${p.symbol} ${p.name}`.trim(), text: p.text, buttons: [{ label: 'Hindurchgehen', run: () => r.onUsePortal?.(o.ziel), ...(o.ziel === 'minigolf' ? { bleibt: true } : {}) }] };
   }
-  const info = r.placeInfo?.(o.ort) ?? null;
+  const info = r.placeInfo?.(o.ort, r.vr) ?? null;
   return {
     titel: o.name,
     text: info?.text,

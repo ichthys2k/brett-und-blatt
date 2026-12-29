@@ -17,7 +17,7 @@ import type { Sperre } from './stadt';
  */
 
 export type PortalGruppe = 'abenteuer' | 'experiment' | 'lernen' | 'ortschaft';
-export type OrtName = 'rathaus' | 'turniertafel' | 'brett' | 'spiegel' | 'laden';
+export type OrtName = 'rathaus' | 'turniertafel' | 'brett' | 'spiegel' | 'laden' | 'graben';
 
 export type OrtArt =
   | { art: 'tisch'; rubrik: TischRubrik; platz: number }
@@ -199,6 +199,8 @@ export const ORTE: readonly Ort[] = [
   ort({ id: 'ort-brett', name: 'Schwarzes Brett', art: 'ort', ort: 'brett', x: -5.2, z: -5.2, drehung: 90 }),
   ort({ id: 'ort-spiegel', name: 'Spiegel', art: 'ort', ort: 'spiegel', x: 33, z: -9.4, drehung: 0 }),
   ort({ id: 'ort-laden', name: 'Laden', art: 'ort', ort: 'laden', x: 45, z: -9.4, drehung: 0 }),
+  // Maulwurf Mats an der Straße zum Gartentor; dahinter liegen die Wiesen, auf denen gegraben wird.
+  ort({ id: 'ort-graben', name: 'Graben mit Mats', art: 'ort', ort: 'graben', x: 53.4, z: 4.6, drehung: 180 }),
 ];
 
 /** Reichweite in Metern, in der das Panel eines Ortes erscheint. */

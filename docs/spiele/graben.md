@@ -1,6 +1,6 @@
 # Graben, Fällen, Werkbank und Ofen
 
-Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt auf den Rohstofflagern nahe der Stadt unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
+Masterplan D1 bis D3 (#2577). Zwei Orte: für alle in der offenen Welt auf den Rohstofflagern nahe der Stadt unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum) und als unverlinkte Probe auf einer Wiese unter `#/graben`. In der Stadt selbst ist nirgends etwas zu graben: Dorthin führt Mats am Gartentor (`ort-graben`, `apps/web/src/lib/grabenWeg.ts`), „Zurück“ führt wieder zu ihm. Räume teilen das Gelände noch nicht, und in der VR-Brille bietet er das Graben nicht an.
 
 | Datei | Inhalt |
 |---|---|

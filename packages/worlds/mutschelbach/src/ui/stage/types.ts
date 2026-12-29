@@ -191,8 +191,8 @@ export interface MutschelbachWorldViewProps {
     /** Offene Runde desselben Spiels in einer anderen Stadt, wenn dieser Tisch frei ist. */
     elsewhere?: (gameId: string, ortId: string) => { label: string; run: () => void } | null;
   };
-  /** Auskunft und Knöpfe zu Rathaus, Turniertafel, Schwarzem Brett, Spiegel und Laden. */
-  placeInfo?: (placeId: string) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
+  /** Auskunft und Knöpfe zu Rathaus, Turniertafel, Schwarzem Brett, Spiegel, Laden und Mats. `vr`: in der VR-Brille gelesen. */
+  placeInfo?: (placeId: string, vr?: boolean) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
   onPlaceAction?: (placeId: string, actionId: string) => void;
   /** Die eigenen Beete in der Feldflur vor dem Südtor (der Stand des Hofs); ohne sie gibt es dort nur die Pflöcke. */
   feld?: FeldflurBindung;
@@ -445,6 +445,7 @@ export interface ParcoursSzene {
   onEreignis(e: LaufEreignis, spur: readonly (readonly [number, number, number])[]): void;
 }
 export interface PanelRueckrufe {
+  vr?: boolean;
   portals?: MutschelbachWorldViewProps['portals'];
   onUsePortal?: MutschelbachWorldViewProps['onUsePortal'];
   tableStatus?: MutschelbachWorldViewProps['tableStatus'];
