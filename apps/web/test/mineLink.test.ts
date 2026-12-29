@@ -6,7 +6,8 @@ import { MINE_STARTS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mut
 import { MINE_WORLD, SHARED_MINES, mineGround, sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MineLink, type MineLinkState } from '../src/lib/mineLink';
-import { MINE_PURGE_KEY, forgetMines, mineKey, runMinePurge } from '../src/lib/minePurge';
+import { MINE_IDS, MINE_PURGE_KEY, forgetMines, mineKey, runMinePurge } from '../src/lib/minePurge';
+import { MINE_OWNER_PURGE_KEY } from '../src/lib/worksiteStore';
 import { parseRoute } from '../src/lib/router';
 
 const place = digPlace(holeSpielWelt());
@@ -189,6 +190,12 @@ describe('Konten löschen', () => {
     expect(stored.size).toBe(0);
     await runMinePurge();
     expect(calls).toHaveLength(2);
+    // Ein entfernter Pass: seine Konten an allen vier Bergen.
+    expect([...MINE_IDS].sort()).toEqual(SHARED_MINES.map((m) => m.id).sort());
+    stored.set(MINE_OWNER_PURGE_KEY, '["mia"]');
+    await runMinePurge();
+    expect(calls.slice(2).sort()).toEqual((await Promise.all(MINE_IDS.map(async (m) => `${m} ${await mineKey('mia', m)}`))).sort());
+    expect(stored.size).toBe(0);
   });
 });
 
