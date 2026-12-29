@@ -12,6 +12,7 @@ import { DEPOSITS, areaOf, type Boulder, type DigArea } from './grabgebiete';
 import { MUTSCHEL_HUD } from './hud';
 import { Kollision } from './kollision';
 import type { Welt } from './welt';
+import { wildSource, type WildStand } from './wildwald';
 import type { HeldToolSpec } from '@brett-und-blatt/welt3d';
 
 /*
@@ -20,12 +21,17 @@ import type { HeldToolSpec } from '@brett-und-blatt/welt3d';
  * (`#/welt/mutschelbach?graben=1`); ohne sie bleibt die Welt, wie sie ist.
  */
 
-/** Wo die Probe an den gemeinsamen Bergen beginnt: am Fuß, Blick zum Berg. */
-export const MINE_STARTS: Readonly<Record<string, { x: number; z: number; yaw: number }>> = {
-  schieferberg: { x: -660, z: -76, yaw: Math.PI / 2 },
-  kalkberg: { x: 440, z: 356, yaw: Math.PI },
-  steinberg: { x: 928, z: -876, yaw: Math.PI / 4 },
-  erzberg: { x: -1352, z: 772, yaw: Math.PI / 2 },
+const spots = (yaw: number, at: readonly (readonly [x: number, z: number])[]) => at.map(([x, z]) => ({ x, z, yaw }));
+
+/**
+ * Wo es an den gemeinsamen Bergen losgeht: unten am Hang, Blick zum Berg. Mehrere Plätze nebeneinander, damit nicht alle dieselbe
+ * Stelle leer graben; rund um jeden liegt genug für viele Minuten.
+ */
+export const MINE_STARTS: Readonly<Record<string, readonly { x: number; z: number; yaw: number }[]>> = {
+  schieferberg: spots(Math.PI / 2, [[-678, -74], [-678, -66], [-674, -82], [-672, -58], [-682, -82], [-680, -90]]),
+  kalkberg: spots(Math.PI, [[446, 370], [438, 374], [454, 370], [430, 376], [432, 368], [456, 362]]),
+  steinberg: spots(Math.PI / 4, [[924, -880], [918, -874], [928, -888], [916, -882], [910, -876], [934, -894]]),
+  erzberg: spots(Math.PI / 2, [[-1362, 772], [-1360, 780], [-1362, 764], [-1352, 788], [-1368, 778], [-1360, 756]]),
 };
 export const DIG_VERSIONS: WorldVersions = { ground: HEIGHT_VERSION, strata: HOME_STRATA.version };
 
@@ -42,7 +48,7 @@ export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
     if (frei === undefined) gemerkt.set(key, (frei = refusal(i, j) === null));
     return frei;
   };
-  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered, jobs: area.jobs };
+  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered, jobs: area.jobs, wildTree: (x, z) => wildSource.species(x, z) };
 }
 
 /** Neuer Werkort mit den unberührten Gebieten und dem Wäldchen. */
@@ -71,14 +77,14 @@ function withGrove(welt: Welt, worksite: Worksite, area: DigArea): Worksite {
   return { ...worksite, groves: [openGrove(pit.region, natural, Date.now())] };
 }
 
-/** Fällbare Bäume um die Figur, so wie sie gezeichnet werden. */
-export function treesAround(work: DigWork, height: (x: number, z: number) => number, feet: Spot, reach: number): TreeSpot[] {
+/** Fällbare Bäume um die Figur, so wie sie gezeichnet werden: die der Welt und die im Wäldchen. */
+export function treesAround(work: DigWork, height: (x: number, z: number) => number, feet: Spot, reach: number): (TreeSpot & { stand?: WildStand })[] {
   const { forest } = work;
-  if (!forest) return [];
+  const out: (TreeSpot & { stand?: WildStand })[] = wildSource.spots(feet, reach);
+  if (!forest) return out;
   const now = work.forestNow;
   const mid = nearestSlot(feet.x, feet.z);
   const n = Math.ceil(reach / (CELL_M * SLOT_CELLS)) + 1;
-  const out: TreeSpot[] = [];
   for (let b = -n; b <= n; b += 1) {
     for (let a = -n; a <= n; a += 1) {
       const tree = forest.at(mid.i + a * SLOT_CELLS, mid.j + b * SLOT_CELLS, now);

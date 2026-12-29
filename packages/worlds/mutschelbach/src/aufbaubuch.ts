@@ -69,8 +69,8 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'felsbogen', name: 'Felsbogen', hinweis: 'In der Wüste steht ein Tor aus Stein', wissen: 'Wind und Sand schleifen das weiche Gestein heraus, der Bogen bleibt.', ort: 'wueste/felsentor' },
   ]),
   ...in_('baeume', [
-    { id: 'buche', name: 'Buche', hinweis: 'Fäll oder pflanz eine Buche im Wäldchen', wissen: 'Glatte graue Rinde. Ihr Holz ist hart und heizt gut.', tat: (d) => (d.kind === 'felled' || d.kind === 'planted') && d.species === 1 },
-    { id: 'fichte', name: 'Fichte', hinweis: 'Fäll oder pflanz eine Fichte im Wäldchen', wissen: 'Wächst schnell und gerade, gut für Balken und Bretter.', tat: (d) => (d.kind === 'felled' || d.kind === 'planted') && d.species === 2 },
+    { id: 'buche', name: 'Buche', hinweis: 'Fäll oder pflanz eine Buche', wissen: 'Glatte graue Rinde. Ihr Holz ist hart und heizt gut.', tat: (d) => (d.kind === 'felled' || d.kind === 'wildFelled' || d.kind === 'planted') && d.species === 1 },
+    { id: 'fichte', name: 'Fichte', hinweis: 'Fäll oder pflanz eine Fichte', wissen: 'Wächst schnell und gerade, gut für Balken und Bretter.', tat: (d) => (d.kind === 'felled' || d.kind === 'wildFelled' || d.kind === 'planted') && d.species === 2 },
     { id: 'stadtbaum', name: 'Stadtbaum', hinweis: 'Steh unter einem Baum in der Stadt', wissen: 'Stadtbäume spenden Schatten und kühlen heiße Plätze.', modell: /^tree(-high.*)?$/ },
     { id: 'eiche', name: 'Eiche', hinweis: 'Such auf der Streuobstwiese oder an der Achalm', wissen: 'Kann über 500 Jahre alt werden.', modell: /^tree_oak/ },
     { id: 'obstbaum', name: 'Obstbaum', hinweis: 'Such einen Baum mit breiter Krone auf der Streuobstwiese', wissen: 'Auf Streuobstwiesen stehen viele Sorten durcheinander.', modell: /^tree_fat/ },
@@ -82,7 +82,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
   ...in_('kraut', [
     { id: 'rote-blume', name: 'Rote Blume', hinweis: 'Such rote Blüten auf den Wiesen', wissen: 'Bunte Blüten locken Bienen an.', farbe: '#c8403a', modell: /^flower_red/ },
     { id: 'gelbe-blume', name: 'Gelbe Blume', hinweis: 'Such gelbe Blüten auf den Wiesen', wissen: 'Beim Besuch trägt die Biene Blütenstaub weiter.', farbe: '#e0b732', modell: /^flower_yellow/ },
-    { id: 'lila-blume', name: 'Lila Blume', hinweis: 'Such lila Blüten an der Achalm oder am Albpass', wissen: 'Auf mageren Wiesen blühen besonders viele Arten.', farbe: '#8a5cc0', modell: /^flower_purple/ },
+    { id: 'lila-blume', name: 'Lila Blume', hinweis: 'Such lila Blüten an der Achalm oder auf der Alb', wissen: 'Auf mageren Wiesen blühen besonders viele Arten.', farbe: '#8a5cc0', modell: /^flower_purple/ },
     { id: 'gras', name: 'Gras', hinweis: 'Steh mitten im Gras', wissen: 'Gräser wachsen von unten nach und vertragen darum das Mähen.', modell: /^grass(_large)?$/ },
     { id: 'blattkraut', name: 'Blattkraut', hinweis: 'Such breite Blätter am Boden', wissen: 'Große Blätter fangen auch wenig Licht ein.', modell: /^grass_leafs$/ },
     { id: 'strauch', name: 'Strauch', hinweis: 'Such einen Busch', wissen: 'In Sträuchern verstecken sich Vögel und Igel.', modell: /^plant_bush/ },
@@ -118,7 +118,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
     { id: 'altenburg', name: 'Altenburg', hinweis: 'Im Norden am Neckar', wissen: 'Schon die Römer hatten in der Gegend Landgüter.', dorf: 'altenburg' },
   ]),
   ...in_('fernorte', [
-    { id: 'passrast', name: 'Passrast', hinweis: 'Am Albpass', wissen: 'Ein Pass ist der bequemste Weg über einen Berg.', ort: 'albpass/passrast' },
+    { id: 'passrast', name: 'Donaurast', hinweis: 'Im Donautal', wissen: 'Die Schwäbische Alb fällt nach Süden ganz sanft bis zur Donau ab.', ort: 'albpass/passrast' },
     { id: 'wasserloch', name: 'Wasserloch', hinweis: 'In der Savanne', wissen: 'In der Trockenzeit treffen sich hier viele Tiere.', ort: 'savanne/wasserloch' },
     { id: 'affenfelsen', name: 'Affenfelsen', hinweis: 'In der Savanne', wissen: 'Von oben sieht man Gefahr früh.', ort: 'savanne/affenfelsen' },
     { id: 'teehaus', name: 'Teehaus', hinweis: 'In den Bambusbergen', wissen: 'Tee wird aus den Blättern eines Strauchs gemacht.', ort: 'bambusberge/teehaus' },
@@ -139,7 +139,7 @@ export const AUFBAUBUCH: readonly Sache[] = [
   ]),
   ...in_('handwerk', [
     { id: 'jung', name: 'Junger Baum gefällt', hinweis: 'Fäll einen kleineren Baum', wissen: 'Junge Bäume geben weniger Holz. Warten lohnt sich.', tat: (d) => d.kind === 'felled' && d.stage === 2 },
-    { id: 'gross', name: 'Großer Baum gefällt', hinweis: 'Fäll einen ausgewachsenen Baum', wissen: 'Er gibt zwei Setzlinge zurück.', tat: (d) => d.kind === 'felled' && d.stage === 3 },
+    { id: 'gross', name: 'Großer Baum gefällt', hinweis: 'Fäll einen ausgewachsenen Baum', wissen: 'Er gibt zwei Setzlinge zurück.', tat: (d) => (d.kind === 'felled' && d.stage === 3) || (d.kind === 'wildFelled' && d.saplings > 0) },
     { id: 'setzling', name: 'Aufgeforstet', hinweis: 'Pflanz einen Setzling', wissen: 'Der Baum wächst weiter, auch wenn du nicht da bist.', tat: (d) => d.kind === 'planted' },
     { id: 'steinaxt', name: 'Steinaxt', hinweis: 'Bau sie im Fenster „Werkstatt“', wissen: 'Stein und Stiel: eines der ältesten Werkzeuge.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'stone-axe' },
     { id: 'steinhacke', name: 'Steinhacke', hinweis: 'Bau sie an der Werkbank', wissen: 'Damit gräbst du doppelt so schnell.', tat: (d) => d.kind === 'crafted' && d.upgrade.id === 'stone-hoe' },

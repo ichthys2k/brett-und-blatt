@@ -3,6 +3,7 @@
  * Daraus formt `hoehe.ts` das begehbare Gelände.
  */
 import { linienAbstand } from '../linie';
+import { valueNoise } from '../rng';
 import { NEUE_LANDSCHAFT } from './landschaft';
 
 /** Mittelpunkt des Achalm-Kegels (östlich der Stadt, wie in Reutlingen) und Radius der Kachelringe. */
@@ -121,6 +122,32 @@ export const WIESAZ: readonly (readonly [number, number])[] = [
   [-1120, 400],
 ];
 
+/**
+ * Neue Landschaft: Die Donau fließt am Südfuß der Alb nach Osten ins Meer und trennt sie von der Savanne. Sie kommt aus dem
+ * See unter der Hochalb (`TEICHE`); am Albweg (x = -200) liegt sie gerade für die Brücke. Von Westen nach Osten, in x steigend.
+ */
+export const DONAU: readonly (readonly [number, number])[] = [
+  [-930, 1702],
+  [-850, 1722],
+  [-740, 1762],
+  [-620, 1782],
+  [-500, 1766],
+  [-390, 1752],
+  [-290, 1768],
+  [-110, 1768],
+  [10, 1790],
+  [140, 1802],
+  [280, 1778],
+  [430, 1744],
+  [580, 1738],
+  [720, 1766],
+  [870, 1796],
+  [1010, 1784],
+  [1140, 1796],
+  [1260, 1836],
+  [1420, 1930],
+];
+
 /** Furten: flache Stellen, durch die man zu Fuß ans andere Ufer kommt (Mitte und Richtung des Flusses). */
 export const FURTEN: readonly { x: number; z: number; laengs: readonly [number, number] }[] = NEUE_LANDSCHAFT
   ? [
@@ -136,6 +163,9 @@ export const FURTEN: readonly { x: number; z: number; laengs: readonly [number, 
 /** So viel breiter als die Echaz ist der Neckar auf jeder Seite (Meter). */
 export const NECKAR_BREITER = 3;
 
+/** So viel breiter als die Echaz ist die Donau auf jeder Seite (Meter): Sie ist mit Abstand der größte Fluss. */
+export const DONAU_BREITER = 17;
+
 /** Mittellinie des Albtraufs: Bergkette im Süden, die die Welt abschließt. */
 export function traufZ(x: number): number {
   return 1020 + 90 * Math.sin(x / 260) + 40 * Math.sin(x / 90);
@@ -149,10 +179,12 @@ export const neckarDistance = (x: number, z: number): number => linienAbstand(x,
 const WIESAZ_SCHMALER = 2;
 /** Abstand zur Erms in Metern (nur in der neuen Landschaft). */
 export const ermsDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT ? linienAbstand(x, z, ERMS) : Infinity);
+/** Abstand zur Donau in Metern (nur in der neuen Landschaft), mal breiter, mal schmaler; weit weg nur `Infinity`. */
+export const donauDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT && z > 1500 && z < 2200 && x > -1200 && x < 1700 ? linienAbstand(x, z, DONAU) + 12 * (valueNoise(8818, x, z, 150) - 0.5) * Math.min(1, Math.abs(x + 200) / 200) : Infinity);
 /** Abstand zum nächsten Fluss, als wäre er so schmal wie die Echaz; danach richten sich Bett und Ufer. */
 export function flussDistance(x: number, z: number): number {
   const alt = Math.min(echazDistance(x, z), neckarDistance(x, z) - NECKAR_BREITER);
-  return NEUE_LANDSCHAFT ? Math.min(alt, ermsDistance(x, z), linienAbstand(x, z, WIESAZ) + WIESAZ_SCHMALER) : alt;
+  return NEUE_LANDSCHAFT ? Math.min(alt, donauDistance(x, z) - DONAU_BREITER, ermsDistance(x, z), linienAbstand(x, z, WIESAZ) + WIESAZ_SCHMALER) : alt;
 }
 
 /** Weg von der Stadt nach Süden zur Brücke über die Echaz (x = 0). */

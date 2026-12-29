@@ -7,6 +7,7 @@ import { KACHEL, STUFEN_BIS, baueKachel, kachelStufe, kopiereKachel, zieheAbbauN
 import type { Relief } from '../relief';
 import { seedNumber } from '../rng';
 import { gelaendeStoff } from './gelaendeStoff';
+import { GelaendeBloecke } from './gelaendeBloecke';
 import { useKulisse } from './Kulisse';
 import { FERN_SAUM } from '../ferne';
 import { FERN_GEBIETE } from '../lande';
@@ -72,15 +73,22 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
   const seed = useMemo(() => seedNumber(WELT_SEED), []);
   const fein = !useSchlichterBoden();
   // Wasser mit Himmelsspiegelung und Saum am Ufer: nicht in der Brille (ohne `detail`) und nicht auf „Sparsam“.
-  const wasserFein = !useGrafik().sparsam && detail;
+  const { sparsam } = useGrafik();
+  const wasserFein = !sparsam && detail;
+  // Sparsame Geräte bauen nur in jedem zweiten Bild eine Kachel nach; in der Brille zählt das nicht.
+  const knapp = sparsam && detail;
+  const ausgesetzt = useRef(false);
   const material = useMemo(() => gelaendeStoff(detail, fein, wasserFein), [detail, fein, wasserFein]);
   const pruefAb = useRef(0);
   const warteschlange = useRef<Auftrag[]>([]);
   const radius = useRef(0);
+  const bloecke = useRef(new GelaendeBloecke());
 
   useEffect(() => {
     const map = kacheln.current;
+    const zusammen = bloecke.current;
     return () => {
+      zusammen.leere();
       for (const e of map.values()) {
         e.mesh.geometry.dispose();
         e.mesh.removeFromParent();
@@ -118,7 +126,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
           if (dist > rad) continue;
           const key = `${cx},${cz}`;
           gebraucht.add(key);
-          const stufe = kachelStufe(relief, cx, cz, dist);
+          const stufe = kachelStufe(relief, cx, cz, dist, knapp);
           const alt = kacheln.current.get(key);
           if (alt?.stufe !== stufe || (alt.version !== standVon(relief, cx, cz) && !zieheNach(alt, relief, cx, cz))) {
             // Fehlende ferne Kacheln zuerst grob (schnell gebaut), damit kein Loch klafft; verfeinert wird danach.
@@ -129,6 +137,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
       }
       for (const [key, e] of kacheln.current) {
         if (gebraucht.has(key)) continue;
+        bloecke.current.loese(key);
         e.mesh.geometry.dispose();
         g.remove(e.mesh);
         kacheln.current.delete(key);
@@ -141,7 +150,9 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
     // Bis hierher liegen Kacheln; dahinter (und in noch offene Stellen) scheint die Kulisse.
     const offen = queue.find((k) => k.rang === 1)?.dist ?? radius.current;
     kulisse.zeige(fx, fz, Math.max(0, offen - KACHEL));
-    while (queue.length > 0 && performance.now() - start < BAU_BUDGET_MS) {
+    ausgesetzt.current = knapp && !ausgesetzt.current;
+    // Frisch Gegrabenes (Rang 0) wartet nie.
+    while (queue.length > 0 && (!ausgesetzt.current || queue[0]!.rang === 0) && performance.now() - start < BAU_BUDGET_MS) {
       const { cx, cz, stufe } = queue.shift()!;
       const offenesGebiet = relief.abbau?.offen(cx, cz);
       const basis = baueKachel(relief.abbau?.grund ?? relief, seed, cx, cz, stufe);
@@ -162,6 +173,7 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
       const key = `${cx},${cz}`;
       const alt = kacheln.current.get(key);
       if (alt) {
+        bloecke.current.loese(key);
         alt.mesh.geometry.dispose();
         g.remove(alt.mesh);
       }
@@ -178,6 +190,8 @@ export function Gelaende({ relief, focusRef, weite, detail = true }: GelaendePro
         ...(offenesGebiet && relief.abbau ? { abbau: { basis, grundStand: standVon(relief.abbau.grund, cx, cz), netz } } : {}),
       });
     }
+    // Jedes Bild höchstens ein, zwei Blöcke ferner Kacheln zusammenfassen, auch während noch gebaut wird.
+    bloecke.current.fasse(g, kacheln.current);
   });
 
   return (

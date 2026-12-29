@@ -11,7 +11,7 @@ import { TRAUF_STELLEN } from '../trauf';
 
 /** Feste Plätze je Land (Welt), so gewählt, dass nichts anderes dort steht: x, z, Höhe, Turm (1) oder Block (0). */
 const PLAETZE: readonly (readonly [land: string, x: number, z: number, hoch: number, turm: 0 | 1])[] = [
-  ['savanne', -604, 1569, 9, 0],
+  ['savanne', -560, 1712, 9, 0],
   ['savanne', -489, 1661, 12, 0],
   ['savanne', -604, 1799, 9, 0],
   ['savanne', 17, 2213, 10, 0],

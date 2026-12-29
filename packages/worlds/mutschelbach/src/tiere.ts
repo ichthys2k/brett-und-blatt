@@ -13,6 +13,7 @@ import { albwegDistance } from './ferne';
 import { aufLandstrasse, burgwegDistance, amBerg } from './geografie';
 import { greifHorste } from './greifen';
 import { Kollision } from './kollision';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { LAGEN, rectWelt, toWelt, type LandId } from './lage';
 import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './lande';
 import { WASSER_Y } from './relief';
@@ -108,7 +109,7 @@ export const TIER_REVIERE: readonly TierRevier[] = [
   revier('achalm', 'ziege', ...amBerg(-46, 28), 10, 2, 2),
   { ...revier('achalm', 'adler', ...amBerg(0, -40), 12, 2), hoehe: 26 },
   { ...revier('achalm', 'adler', ...amBerg(-20, -110), 10, 1, 2), hoehe: 32 },
-  revier('albpass', 'ziege', -215, 1625, 9, 3),
+  revier('albpass', NEUE_LANDSCHAFT ? 'schaf' : 'ziege', -225, 1645, 9, 3),
   revier('savanne', 'zebra', -158, 2150, 11, 4),
   revier('savanne', 'zebra', -135, 2290, 12, 3, 2),
   revier('regenwald', 'rotaugenfrosch', 532, 2428, 6, 4),

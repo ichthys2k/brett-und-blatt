@@ -107,8 +107,9 @@ export function useGrafik(): GrafikStand & { sparsam: boolean; weite: number } {
 }
 
 /** Pixeldichte für `<Canvas dpr={…}>`. */
-export function useGrafikDpr(): number {
-  return dprFuer(useGrafik().stufe, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
+export function useGrafikDpr(scharf = false): number {
+  const { stufe, wahl } = useGrafik();
+  return dprFuer(stufe, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1, !scharf && wahl !== 'voll' && Boolean(GERAET.sparen));
 }
 
 const NAMEN: Record<GrafikWahl, string> = { auto: 'Automatisch', sparsam: 'Sparsam', voll: 'Voll' };

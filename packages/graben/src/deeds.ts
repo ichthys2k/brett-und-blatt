@@ -1,13 +1,14 @@
 /** Was beim Graben geschieht, als Meldungen für Klang, Anzeige und Quests. Nie, wie lange jemand braucht. */
 import type { StationKind } from '@brett-und-blatt/werkort';
 import type { Upgrade } from './tools';
+import { WILD_WOOD, type WildSpecies } from './wild';
 import { SPECIES, materialOf, type MaterialId, type SpeciesId, type Stage } from '@brett-und-blatt/gelaende';
 
 /** `bounds`: Rand oder außerhalb jedes Gebiets. `kept`: hier steht oder liegt etwas. `far`: zu weit weg. `empty`: nichts davon
  * im Beutel. `tree`: Ein Baum steht im Weg. `taken`: Hier wächst schon etwas. `hard`: zu hart für bloße
  * Hände. `station`: Hier steht Werkbank oder Ofen. `job`: Hier steht, was man für jemanden gebaut hat.
  * Am gemeinsamen Berg: `floor`: Sohle oder Rand erreicht. `shared`: Hier wird nur gegraben. `offline`: keine Verbindung. */
-export type Refusal = 'bounds' | 'kept' | 'far' | 'empty' | 'tree' | 'taken' | 'hard' | 'station' | 'job' | 'floor' | 'shared' | 'offline';
+export type Refusal = 'bounds' | 'kept' | 'far' | 'empty' | 'tree' | 'taken' | 'hard' | 'station' | 'job' | 'floor' | 'cleared' | 'shared' | 'offline';
 /** Warum vor der Figur nichts stehen kann. */
 export type BuildRefusal = 'steep' | 'blocked';
 
@@ -18,6 +19,9 @@ export type Deed =
   /** Ein Schlag, der den Baum noch nicht fällt. */
   | { kind: 'chopped'; i: number; j: number }
   | { kind: 'felled'; i: number; j: number; species: SpeciesId; stage: Stage; wood: number; saplings: number }
+  /** Dasselbe draußen in der Welt; `x`, `z` in Metern. */
+  | { kind: 'wildChopped'; x: number; z: number }
+  | { kind: 'wildFelled'; x: number; z: number; species: WildSpecies; wood: number; saplings: number }
   | { kind: 'planted'; i: number; j: number; species: SpeciesId }
   | { kind: 'crafted'; upgrade: Upgrade }
   | { kind: 'built'; station: StationKind }
@@ -53,6 +57,7 @@ export function questDeeds(deeds: readonly Deed[]): QuestDeed[] {
   for (const deed of deeds) {
     if (deed.kind === 'dug' || deed.kind === 'dumped') add(deed.kind, materialOf(deed.material).key, deed.wares);
     else if (deed.kind === 'felled' || deed.kind === 'planted') add(deed.kind, SPECIES[deed.species].key, 1);
+    else if (deed.kind === 'wildFelled') add('felled', WILD_WOOD[deed.species].key, 1);
     else if (deed.kind === 'crafted') add(deed.kind, deed.upgrade.id, 1);
     else if (deed.kind === 'built') add(deed.kind, deed.station, 1);
     else if (deed.kind === 'smelted') add(deed.kind, 'iron', deed.iron);

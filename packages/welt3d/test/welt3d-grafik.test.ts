@@ -55,8 +55,10 @@ describe('Grafikstufen', () => {
     const geraet = { handy: true, schwach: true, sparen: true };
     const ziel = zielFuer(geraet);
     const r = neuerRegler(ziel, 3);
-    lauf(r, ziel, 120, 60);
-    expect(r.stufe).toBe(1);
+    // Mit fester Grenze werden nie mehr als 30 Bilder gemessen, also geht es nicht hinauf.
+    lauf(r, ziel, 120, 30);
+    expect(r.stufe).toBe(0);
+    expect(dprFuer(r.stufe, 1.5, true)).toBe(0.75);
     expect(taktFuer('auto', geraet, ziel, false)).toBe(30);
     expect(taktFuer('voll', geraet, ziel, false)).toBe(0);
     expect(taktFuer('sparsam', { handy: false, schwach: true }, rechner, false)).toBe(0);

@@ -1,29 +1,31 @@
 /*
- * Albpass (#2257): der Bergsattel am Südrand der Alb. Zwischen zwei Gipfeln führt der Albweg hindurch; danach öffnet sich
- * der Blick in den Kessel der Savanne. Kiefern und Felsen, kühles Licht, ein Rastplatz mit Bank.
+ * Donautal (#2257, früher Albpass, daher die Kennung): Hier läuft die Alb sanft zur Donau aus, der Albweg führt über die
+ * Brücke in die Savanne. Eine Hütte und ein Rastplatz mit Blick auf den Fluss. In der neuen Landschaft kommen Felder und
+ * Auwald aus `uebergang.ts`; die früheren Bergwiesen und Felsen gibt es nur noch in der alten (`landschaft=alt`).
  */
 import { namensSchild, type Biom } from '../biome';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { valueNoise } from '../rng';
 import { ALB_SCHICHTEN, STEINMAENNCHEN, albhuette, kalkfels } from './albBauten';
 
-/** Rastplatz mit Blick nach Süden, gleich hinter dem Sattel. */
-const RAST = { x: -172, z: 1622 } as const;
+/** Rastplatz mit Blick nach Süden auf die Donau. */
+const RAST = { x: -172, z: NEUE_LANDSCHAFT ? 1654 : 1622 } as const;
 
 export const ALBPASS: Biom = {
   land: 'albpass',
   landschaft: {
     id: 'albpass',
-    name: 'Albpass',
+    name: 'Donautal',
     gebiet: { x0: -520, z0: 1490, x1: 140, z1: 1780 },
     rand: 80,
     farbe: [190, 208, 226],
-    daemmerFarbe: [190, 180, 204], nachtFarbe: [52, 72, 120], sterne: 0.8, treibgut: '0.95, 0.97, 1.0', wetter: { schnee: 0.15, nebel: 0.2, winterSchnee: 0.4 }, wolkig: 1.25,
+    daemmerFarbe: [190, 180, 204], nachtFarbe: [52, 72, 120], sterne: 0.8, treibgut: '0.95, 0.97, 1.0', wetter: { regen: 0.12, nebel: 0.25, winterSchnee: 0.2 }, wolkig: 1.1,
     hemi: 1.05,
     sonne: 0.95,
     sicht: 1,
   },
-  boden: { farbe: [142, 152, 118], staerke: 0.55 },
-  schichten: [
+  boden: { farbe: [142, 152, 118], staerke: NEUE_LANDSCHAFT ? 0 : 0.55 },
+  schichten: NEUE_LANDSCHAFT ? [] : [
     {
       raster: 15,
       abstand: 2.4,
@@ -58,20 +60,21 @@ export const ALBPASS: Biom = {
       ],
     },
     albhuette(-222, 1503),
+    ...(NEUE_LANDSCHAFT ? [] : [
     ...STEINMAENNCHEN,
-    // Weißer Jura zu beiden Seiten des Sattels.
     kalkfels('fels-west', -224, 1548, 6, 12),
     kalkfels('fels-ost', -174, 1542, 6, 11),
     kalkfels('fels-hang-west', -228, 1612, 7, 12),
     kalkfels('fels-hang-ost', -163, 1622, 6, 13),
     kalkfels('fels-tal-west', -224, 1668, 6, 9),
     kalkfels('fels-tal-ost', -156, 1694, 7, 11),
+    ]),
   ],
   schilder: [
-    namensSchild('albhuette', 'Albhütte', 'Rast am Pass', -214, 1510, 90),
-    namensSchild('albpass', 'Albpass', 'Dahinter beginnt die Savanne', -191, 1496, 180),
-    namensSchild('savanne-tal', 'Savanne', 'Dem Weg hinunter folgen', -200 + 14, 1660, 180),
+    namensSchild('albhuette', 'Albhütte', 'Rast über der Donau', -214, 1510, 90),
+    namensSchild('albpass', 'Donautal', 'Jenseits des Flusses beginnt die Savanne', -191, 1496, 180),
+    namensSchild('savanne-tal', 'Donau', 'Über die Brücke in die Savanne', -200 + 8, NEUE_LANDSCHAFT ? 1692 : 1660, 180),
   ],
   wirkungen: [{ id: 'pass-e1', a: 'voegel', x: -230, z: 1560, r: 45 }],
-  wesen: [{ id: 'pass-bergvoegel', a: 'bergvogel', x: -110, z: 1640, r: 14, n: 2 }],
+  wesen: [{ id: 'pass-bergvoegel', a: 'bergvogel', x: -110, z: 1660, r: 14, n: 2 }],
 };

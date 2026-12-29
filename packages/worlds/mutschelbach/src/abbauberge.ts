@@ -1,6 +1,7 @@
 import { mineRegion, type MineSpec } from '@brett-und-blatt/abbauberg';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
-import { HEIGHT_VERSION, buildRelief } from './geo/hoehe';
+import { buildRelief } from './geo/hoehe';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
 
 /*
  * Die vier gemeinsamen Abbauberge der Stadt (#2577, Teilprojekt B7) in der neuen Landschaft: keine eigenen Hügel, sondern Stücke des
@@ -33,6 +34,11 @@ export const SHARED_MINES: readonly MineSpec[] = [
 export const sharedMine = (id: string): MineSpec | null => SHARED_MINES.find((mine) => mine.id === id) ?? null;
 export const SHARED_MINE_REGIONS = SHARED_MINES.map(mineRegion);
 
-export const MINE_WORLD: Pick<WorldVersions, 'ground'> = { ground: HEIGHT_VERSION };
+/**
+ * Höhenfassung der Bergflächen. Steigt sie, legt der Server alle vier Berge neu an, und der gemeinsame Abbau ist weg. Deshalb
+ * zählt sie nicht mit `HEIGHT_VERSION` hoch, sondern nur, wenn sich in einem der Gebiete selbst eine Höhe ändert
+ * (`test/abbauberge.test.ts` prüft das).
+ */
+export const MINE_WORLD: Pick<WorldVersions, 'ground'> = { ground: NEUE_LANDSCHAFT ? 5 : 1 };
 /** Höhenfunktion zum Festschreiben; baut das Gelände erst beim Aufruf auf. */
 export const mineGround = (): ((x: number, z: number) => number) => buildRelief().y;

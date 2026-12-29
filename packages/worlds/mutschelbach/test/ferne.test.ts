@@ -5,7 +5,7 @@ import { tierInfo } from '@brett-und-blatt/weltbau';
 import { describe, expect, it } from 'vitest';
 import { baueBiome } from '../src/biome';
 import { FERNE_BIOME, UEBERGANG } from '../src/biome/index';
-import { wasserSensoren } from '../src/bruecke';
+import { brueckenHoehe, standHoehe, wasserSensoren } from '../src/bruecke';
 import { NEUE_LANDSCHAFT } from '../src/geo/landschaft';
 import { HEIM_R } from '../src/kranz';
 import { FERN_GEBIETE } from '../src/lande';
@@ -46,17 +46,17 @@ describe('Weg, Pass und Savanne', () => {
         const [x, z] = [ax + ((bx - ax) * t) / lang, az + ((bz - az) * t) / lang];
         const y = relief.y(x, z);
         expect(albwegDistance(x, z)).toBeLessThan(1e-6);
-        expect(y).toBeGreaterThan(WASSER_Y);
-        if (vor !== null) expect(Math.abs(y - vor) / 2, `${x}, ${z}`).toBeLessThan(0.75);
+        // Über die Donau trägt die Brücke.
+        expect(standHoehe(relief, x, z)).toBeGreaterThan(WASSER_Y);
+        if (vor !== null && brueckenHoehe(x, z) === null) expect(Math.abs(y - vor) / 2, `${x}, ${z}`).toBeLessThan(0.75);
         vor = y;
         expect(welt.kollision.blocked(x, z, 0.5), `${x}, ${z}`).toBe(false);
       }
     }
-    // Der Sattel liegt tiefer als die Gipfel daneben, die Savanne tief im Kessel.
-    // In der neuen Landschaft ist der Pass ein Einschnitt im Südrand der Alb.
-    const [passZ, talZ] = NEUE_LANDSCHAFT ? [1690, 1800] : [1192, 1700];
-    expect(relief.y(-304, passZ)).toBeGreaterThan(relief.y(-200, passZ) + 35);
-    expect(relief.y(-200, talZ)).toBeLessThan(10);
+    // Früher ein Sattel zwischen Gipfeln; in der neuen Landschaft läuft die Alb ohne Pass zur Donau aus.
+    if (NEUE_LANDSCHAFT) expect(Math.abs(relief.y(-304, 1690) - relief.y(-200, 1690))).toBeLessThan(8);
+    else expect(relief.y(-304, 1192)).toBeGreaterThan(relief.y(-200, 1192) + 35);
+    expect(relief.y(-200, NEUE_LANDSCHAFT ? 1830 : 1700)).toBeLessThan(10);
     expect(relief.y(...toWelt(LAGEN.savanne, WASSERLOCH.x, WASSERLOCH.z))).toBeLessThan(WASSER_Y - 0.8);
   });
 
@@ -72,9 +72,9 @@ describe('Weg, Pass und Savanne', () => {
   });
 
   it('hat Namen, Schilder, eine Karte und am Handy dichteren Nebel', () => {
-    expect(landschaftAn(-200, NEUE_LANDSCHAFT ? 1620 : 1200)?.name).toBe('Albpass');
+    expect(landschaftAn(-200, NEUE_LANDSCHAFT ? 1620 : 1200)?.name).toBe('Donautal');
     expect(landschaftAn(-200, 2000)?.name).toBe('Savanne');
-    expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albhütte', 'Albpass', 'Alte Säulen', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Farnschlucht', 'Felsentor', 'Flussschlucht', 'Flussschlucht', 'Karawanserei', 'Lehmdorf', 'Nebelschlucht', 'Nebelschlucht', 'Palmenoase', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sichelbogen', 'Sprungfelsen', 'Stille Quelle', 'Tafelfels', 'Teehaus', 'Tigerlichtung', 'Wasserloch', 'Wüste', 'Wüste', 'Wüste']);
+    expect(orte.schilder.map((s) => s.text).sort()).toEqual(['Affenfelsen', 'Albhütte', 'Alte Säulen', 'Aussichtsbaum', 'Aussichtsterrasse', 'Bambusberge', 'Bambusberge', 'Bambusberge', 'Baumdorf', 'Donau', 'Donautal', 'Farnschlucht', 'Felsentor', 'Flussschlucht', 'Flussschlucht', 'Karawanserei', 'Lehmdorf', 'Nebelschlucht', 'Nebelschlucht', 'Palmenoase', 'Regenwald', 'Regenwald', 'Regenwald', 'Savanne', 'Savanne', 'Savanne', 'Savanne', 'Sichelbogen', 'Sprungfelsen', 'Stille Quelle', 'Tafelfels', 'Teehaus', 'Tigerlichtung', 'Wasserloch', 'Wüste', 'Wüste', 'Wüste']);
     expect(blattFuer(0, 0)).toBe(STADTPLAN);
     expect(blattFuer(-200, 2000)).toBe(FERNPLAN);
     const punkte = karteBauen([-200, 2000], [[0, 0], [-100, 1900]]);
@@ -177,7 +177,7 @@ describe('Zu Fuß in die Savanne', () => {
       s = sim.step({ moveX: dx / d, moveZ: dz / d, jumpHeld: false, jumpPressed: false, sprintHeld: true }, 1 / 60).state;
       hoechstens = Math.max(hoechstens, sim.getStreamStats().sections);
       if (i % 6 === 0) expect(pruefer.check(s.pos, 0, i * (1000 / 60)).ok, s.pos.join(' ')).toBe(true);
-      if (i > 60) expect(Math.abs(s.pos[1] - relief.y(s.pos[0], s.pos[2])), s.pos.map(Math.round).join(' ')).toBeLessThan(1.5);
+      if (i > 60) expect(Math.abs(s.pos[1] - standHoehe(relief, s.pos[0], s.pos[2])), s.pos.map(Math.round).join(' ')).toBeLessThan(1.5);
     }
     expect(ziel, s.pos.map(Math.round).join(' ')).toBe(ALBWEG.length);
     // Vom Fluss knapp drei Minuten (die Savanne ist 400 m näher gerückt); mit dem Weg vom Markt und quer durch sie gut vier.

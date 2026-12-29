@@ -1,5 +1,5 @@
 import { MATERIALS } from '@brett-und-blatt/gelaende';
-import { DigPointer, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeInWay, treeOnWay, withinReach, type Deed, type Spot, type TreeSpot } from '@brett-und-blatt/graben';
+import { DigPointer, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeInWay, treeOnWay, withinReach, type Deed, type Spot } from '@brett-und-blatt/graben';
 import { prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import { EffektSchicht, EffektVorrat } from '@brett-und-blatt/welt3d/effekte';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -10,6 +10,8 @@ import { forestSource, treePlace } from '../../forst';
 import { treesAround, type DigBinding } from '../../graben';
 import { areaOf, digSiteAt } from '../../grabgebiete';
 import type { Welt } from '../../welt';
+import { wildSource, type WildWood } from '../../wildwald';
+import { Stumps } from './Stumps';
 import { Boulders } from './Boulders';
 import { JobsLayer } from './JobsLayer';
 import { FallingTrees } from './FallingTrees';
@@ -19,15 +21,20 @@ import type { Frame } from './frame/types';
 /** Ein Bild lang graben: nach den Eingaben, vor der Bewegung der Figur. */
 export type DigStep = (frame: Frame) => void;
 
+export type DigSpot = 'site' | 'tree' | null;
+
 export interface DigSceneProps {
   binding: DigBinding;
-  /** Die Figur steht am Gebiet, der Modus „graben“ gilt. */
+  /** Die Figur steht am Gebiet oder an einem fällbaren Baum, der Modus „graben“ gilt. */
   active: boolean;
   /** Gemeint ist gerade ein Baum, wie zuletzt über `onTree` gemeldet. */
   tree: boolean;
   /** Ein Fenster liegt über der Welt. */
   paused: boolean;
-  onNear: (near: boolean) => void;
+  /** Am Grabungsgebiet, draußen an einem fällbaren Baum oder an keinem von beiden. */
+  onNear: (near: DigSpot) => void;
+  /** Hier gibt es gerade etwas anderes zu benutzen: Dann bleibt es draußen bei der gewöhnlichen Bedienung. */
+  busy: () => boolean;
   onDeeds: (deeds: Deed[]) => void;
   onTree: (tree: boolean) => void;
 }
@@ -35,12 +42,16 @@ export interface DigSceneProps {
 /** So weit sucht ein Zielstrahl den Boden (Meter). */
 const RAY_M = 60;
 const SWING_MS = 320;
+/** Draußen gilt die Bedienung ab so nah an einem Baum (Meter), und erst weiter weg wieder nicht. */
+const TREE_M = { on: 3.5, off: 7 } as const;
 const WOOD = 0xd8b27a;
 const COLORS = new Map(MATERIALS.map(({ id, key }) => [id, Number.parseInt(MATERIAL_COLORS[key]!.slice(1), 16)]));
 
 /** Gräbt, schüttet, fällt und pflanzt am eigenen Gebiet und zeichnet Zielring, Brocken und fallende Bäume. */
-export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, welt, pose, stepRef }: DigSceneProps & {
+export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, busy, wood, welt, pose, stepRef }: DigSceneProps & {
   welt: Welt;
+  /** Die Bäume der Welt, die man fällen darf. */
+  wood: WildWood;
   pose: RefObject<AvatarPoseRefState>;
   stepRef: RefObject<DigStep | null>;
 }) {
@@ -52,7 +63,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
   const effects = useMemo(() => new EffektVorrat({ ruhig: prefersReducedMotion() }), []);
   const ring = useRef<Mesh>(null);
   const ray = useMemo(() => new Vector3(), []);
-  const near = useRef(false);
+  const near = useRef<DigSpot>(null);
   const swingUntil = useRef(0);
   const aimed = useRef<{ aim: Spot; feet: Spot; working: boolean; tree: boolean } | null>(null);
 
@@ -65,6 +76,10 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
     return () => forestSource.set(null);
   }, [work]);
   useEffect(() => {
+    wildSource.set(wood);
+    return () => wildSource.set(null);
+  }, [wood]);
+  useEffect(() => {
     terrainSource.set(ground);
     return () => terrainSource.set(null);
   }, [ground]);
@@ -75,8 +90,8 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
   }, [welt, effects]);
   useEffect(() => () => {
     // Damit das nächste Bild „am Gebiet“ neu meldet, falls die Ebene stehen bleibt.
-    near.current = false;
-    onNear(false);
+    near.current = null;
+    onNear(null);
   }, [onNear]);
   const works = active && !paused;
   useEffect(() => {
@@ -91,19 +106,23 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
   };
 
   stepRef.current = ({ s, smp, dt, xrSession, flug, fahrt, rodelt, gondelt, ritt, offen }) => {
-    const here = (binding.near ? binding.near(s.pos[0], s.pos[2]) : digSiteAt(areaOf(work), s.pos[0], s.pos[2]) !== null) && !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
+    wildSource.update(work);
+    const walks = !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
+    const site = walks && (binding.near ? binding.near(s.pos[0], s.pos[2]) : digSiteAt(areaOf(work), s.pos[0], s.pos[2]) !== null);
+    const atWood = walks && !site && !busy() && wildSource.spots({ x: s.pos[0], z: s.pos[2] }, near.current === 'tree' ? TREE_M.off : TREE_M.on).length > 0;
+    const here = site ? 'site' : atWood ? 'tree' : null;
     if (here !== near.current) {
       near.current = here;
       onNear(here);
     }
     const now = performance.now();
-    const free = works && here && !offen;
+    const free = works && here !== null && !offen;
     const held = free ? pointer.held(now) : null;
     const feet: Spot = { x: s.pos[0], z: s.pos[2] };
     const ahead = spotAhead(feet, s.yaw);
     const trees = free ? treesAround(work, welt.relief.y, feet, REACH_M) : [];
     let aim: Spot | null = ahead;
-    let tree: TreeSpot | null = null;
+    let tree: (typeof trees)[number] | null = null;
     if (held?.at) {
       const box = canvas.getBoundingClientRect();
       const [from, to] = through(((held.at.x - box.left) / box.width) * 2 - 1, 1 - ((held.at.y - box.top) / box.height) * 2);
@@ -114,16 +133,18 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
       if (aim) tree = treeOnWay(trees, feet, aim);
     }
     if (aim) tree ??= treeInWay(trees, aim);
-    const digs = free && (held?.kind === 'dig' || smp.edge.primaryHeld);
+    // Draußen wird nur gefällt, der Boden bleibt heil.
+    const digs = free && (site || tree !== null) && (held?.kind === 'dig' || smp.edge.primaryHeld);
     const dumps = free && !digs && (held?.kind === 'dump' || smp.edge.secondaryHeld);
     // Wer schüttet oder pflanzt, meint den Boden.
     if (dumps) tree = null;
     if (tree) aim = tree;
+    else if (aim && !dumps) aim = work.digAim(aim, feet);
     if ((tree !== null) !== atTree.current) {
       atTree.current = tree !== null;
       onTree(atTree.current);
     }
-    aimed.current = free && aim ? { aim, feet, working: digs || dumps, tree: tree !== null } : null;
+    aimed.current = free && aim && (site || tree) ? { aim, feet, working: digs || dumps, tree: tree !== null } : null;
 
     // Auch ohne Eingabe: Lockeres rutscht weiter.
     const deeds = work.step(dt, { dig: digs, dump: dumps ? chosen : null, aim, feet, tree });
@@ -133,6 +154,9 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
         const { x, z } = treePlace({ i: deed.i, j: deed.j, species: 1, stage: 3 });
         effects.spritzer([x, welt.relief.y(x, z) + 0.9, z], WOOD);
         if (deed.kind === 'felled' && !prefersReducedMotion()) falling.current?.add(deed, feet);
+      } else if (deed.kind === 'wildChopped' || deed.kind === 'wildFelled') {
+        effects.spritzer([deed.x, welt.relief.y(deed.x, deed.z) + 0.9, deed.z], WOOD);
+        if (deed.kind === 'wildFelled' && tree?.stand && !prefersReducedMotion()) falling.current?.addWild(tree.stand, feet);
       } else if (deed.kind !== 'planted') continue;
       swingUntil.current = now + SWING_MS;
     }
@@ -168,6 +192,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, wel
       <EffektSchicht vorrat={effects} />
       <group ref={fallingIn} />
       <Boulders work={work} welt={welt} />
+      <Stumps welt={welt} pose={pose} />
       <JobsLayer work={work} pose={pose} />
       <Suspense fallback={null}>
         <Stations work={work} effects={effects} />

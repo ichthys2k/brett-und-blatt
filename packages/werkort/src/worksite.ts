@@ -8,6 +8,7 @@ import type { Credit } from './credit';
 import { EMPTY_GEAR, type Gear } from './gear';
 import type { JobRecord } from './jobs';
 import type { Station } from './stations';
+import type { WildCut } from './wild';
 
 /** Kennungen von Gebieten und Fabriken; sie stehen in Schlüsseln und enthalten deshalb keinen Doppelpunkt. */
 export const PART_ID = /^[a-z0-9-]{1,40}$/;
@@ -84,6 +85,8 @@ export interface Worksite {
   credits: readonly Credit[];
   pits: readonly Pit[];
   groves: readonly Grove[];
+  /** Gefällte und angeschlagene Bäume draußen in der Welt, nach Zeit, dann Ort (`withCut`). */
+  wild: readonly WildCut[];
   /** Werkbank und Ofen, mit verschiedenen Feldern. */
   stations: readonly Station[];
   /** Aufträge der Leute, an denen schon etwas gebracht oder die abgeschlossen sind; jede Kennung einmal. */
@@ -92,7 +95,7 @@ export interface Worksite {
   plants: readonly Plant[];
 }
 
-export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], stations: [], jobs: [], plants: [] });
+export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], wild: [], stations: [], jobs: [], plants: [] });
 
 export const openGrove = (region: Region, natural: FrozenForest, now: number): Grove => {
   if (!PART_ID.test(region.id)) throw new Error(`Ungültige Kennung ${region.id}`);

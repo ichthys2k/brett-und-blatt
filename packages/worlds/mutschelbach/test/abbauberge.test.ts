@@ -1,5 +1,5 @@
 import { SharedMine, mineDepths, mineRegion } from '@brett-und-blatt/abbauberg';
-import { CELL_M, MAX_REGION_TILES, TILE_CELLS, UNITS_PER_WARE, checkRegion, type Region } from '@brett-und-blatt/gelaende';
+import { CELL_M, MAX_REGION_TILES, TILE_CELLS, UNITS_PER_WARE, checkRegion, freezeGround, type Region } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import { MINE_WORLD, SHARED_MINES, mineGround, sharedMine } from '../src/abbauberge';
 import { digPlace } from '../src/graben';
@@ -26,6 +26,13 @@ describe('Gemeinsame Abbauberge in Mutschelbach', () => {
     expect(regions).toHaveLength(4);
     expect(sharedMine('erzberg')?.id).toBe('erzberg');
     expect(sharedMine('nirgends')).toBeNull();
+  });
+
+  // Ändert sich hier etwas, legt der Server die Berge neu an, und der gemeinsame Abbau aller ist weg.
+  it.runIf(NEUE_LANDSCHAFT)('behalten ihren Grund, solange die Fassung der Bergflächen gleich bleibt', () => {
+    const ground = mineGround();
+    const sums = SHARED_MINES.map((spec) => freezeGround(mineRegion(spec), ground).cm.reduce((h, cm) => Math.imul(h ^ (cm & 0xffff), 16777619) >>> 0, 2166136261).toString(16));
+    expect([MINE_WORLD.ground, ...sums]).toEqual([5, '333e99d8', '44817a63', '970049c', 'dc31a9f6']);
   });
 
   // In der alten Landschaft gibt es die Alb am Kalkberg noch nicht; dort liegt er unter der Sohle und ist leer.

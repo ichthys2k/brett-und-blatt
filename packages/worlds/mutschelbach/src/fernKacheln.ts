@@ -29,8 +29,8 @@ export const KACHELN_MAX = 72;
 /** Wegweiser am Albweg und an den Wegen zu den Ländern (`kranz.ts`); steht dort etwas, fallen sie weg. */
 const WEGWEISER: readonly Schild[] = [
   namensSchild('wegweiser-savanne', 'Savanne', 'Dem Albweg folgen', 8, 309, 180),
-  namensSchild('wegweiser-alb', 'Savanne', 'Über die Alb zum Pass', -172, 812, 180),
-  namensSchild('wegweiser-hochflaeche', 'Savanne', 'Geradeaus zum Pass', -226, 1040, 180),
+  namensSchild('wegweiser-alb', 'Savanne', 'Über die Alb zur Donau', -172, 812, 180),
+  namensSchild('wegweiser-hochflaeche', 'Savanne', 'Geradeaus zur Donau', -226, 1040, 180),
   // Vor dem Nordtor, am Ende der Landstraße, und je am Pass: Bambusberge (Westen) und Regenwald (Norden).
   namensSchild('wegweiser-bambus', 'Bambusberge', 'Dem Weg nach Westen folgen', -7, -274, 0),
   namensSchild('wegweiser-westschlucht', 'Bambusberge', 'Durch die Westschlucht hinauf', -900, -228, 90),

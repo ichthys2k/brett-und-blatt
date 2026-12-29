@@ -610,7 +610,8 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const backdrop = useBackdrop(gameId, spec, { choice: backdropChoice ?? backdropFromUrl() ?? eigeneWahl });
   const root = useRef<HTMLDivElement>(null);
   // Detailstufe wie in den 3D-Welten; Schatten legt der Start fest, ein Wechsel mitten in der Partie würde alles neu übersetzen.
-  const dpr = useGrafikDpr();
+  // Karten und Schrift auf dem Tisch bleiben auch auf einfachen Tablets scharf.
+  const dpr = useGrafikDpr(true);
   // Auf PowerVR (Pixel 10) nie: Die Schattenkarte bringt dort den Grafiktreiber zum Absturz.
   const [schatten] = useState(() => grafikStand().stufe >= 2 && schattenVertraeglich());
   const fullscreen = useFullscreen3D(root);

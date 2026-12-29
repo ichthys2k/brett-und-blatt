@@ -29,11 +29,13 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 
 - **Neue Landschaft:** Die Umrisse gelten für `NEUE_LANDSCHAFT`. In der alten gibt es den Albtrauf am Kalkberg nicht, dort ist er leer.
 - **Gruppen:** Kein Gebiet einer Gruppe darf eine Kachel eines Abbaubergs berühren (`checkRegion`, `SHARED_MINE_REGIONS`).
-- **Form und Gestein** sind bis zum Einschalten frei änderbar. Umgeformt oder verlegt (`MINE_VERSION`) oder mit neuer Landschaft (`HEIGHT_VERSION`) legt der Server den Berg neu und voll an; die Konten bleiben.
+- **Form und Gestein** sind bis zum Einschalten frei änderbar. Umgeformt oder verlegt (`MINE_VERSION`) oder mit neuen Höhen in einem Berggebiet (`MINE_WORLD` in `abbauberge.ts`, zählt getrennt von `HEIGHT_VERSION`) legt der Server den Berg neu und voll an; die Konten bleiben.
 - **Grabelimit:** nur das Tempo des besten Werkzeugs (`MINE_MAX_POWER`, 4 Stiche je Sekunde, 2 Sekunden Vorrat). Kein Tagesmaß.
 - **Abraum** nimmt man mit. Am Berg wird nichts geschüttet. Loses rutscht nach wie in der eigenen Grube.
 - **Nachwachsen:** Ist nur noch ein Zwanzigstel da, wächst der Berg in stündlichen Schritten binnen zwei Wochen wieder voll. Bei dieser Größe kommt das selten vor: Gruben bleiben lange sichtbar.
 - **Zurücksetzen:** `betreiber.md`, „Abbauberg“. Beutel bleiben, wie sie sind.
+
+- **Alle finden etwas:** Je Berg gibt es sechs Startplätze nebeneinander (`MINE_STARTS`), rund um jeden liegen mindestens 8.000 Einheiten in Reichweite. Ist das Ziel leer oder zu weit weg, gräbt die Figur an der nächsten Stelle in Reichweite, an der noch etwas liegt (`DigWork.digAim`).
 
 ## Sichere Gutschrift
 
