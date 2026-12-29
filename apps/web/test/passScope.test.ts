@@ -29,6 +29,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Selbst Angelegtes und Merklisten, die immer je Gerät galten: Nach einem Umzug fände der andere Pass sein Eigenes nicht mehr': ['eigene-quests', 'offline-turniere', 'turniervorlagen', 'serien', 'org-antraege', 'org-antraege-gesehen', 'rechnen-entwurf', 'ausgeblendet', 'bilder-zuletzt', 'zettel'],
   'Nur diese Sitzung (sessionStorage)': ['party-stimme', 'raum-einladungen', 'raum-spiel', 'konto-vorgang', 'nachladefehler', 'lernhub-stapel', 'lernwahl', 'preis-tafelwahl', 'stadt-ankunft', 'welt-rueckweg', 'graben-heimweg', 'hinweise-gesperrt', 'fehlermeldungen', 'pass-geloescht'],
   'Merkt, dass die unverlinkte Seite der Gruppen im Aufbauspiel hier schon offen war; enthält nichts über einen Pass': ['aufbau-gruppen-seite'],
+  'Wann auf diesem Gerät Boden in der Fabrik verändert wurde (nur fürs Zuwachsen der Erde, je Gebiet)': ['fabrik:gruen:*'],
   'Prüf- und Rückschalter': ['angeln', 'bauen', 'bauwerkzeuge', 'beute', 'formen', 'gross', 'katalog', 'kenneybrezelbach', 'kenneydorf', 'kenneyklotz', 'kenneykulisse', 'kreislauf', 'landschaften', 'licht', 'orte', 'parcours', 'platz', 'tag', 'tiere', 'tische', 'ueberleben', 'umgebung', 'wasser', 'weltklaenge', 'werkzeug', 'wetter', 'zaehmen'],
   'Klassenstufe der eingebauten Rätsel: bewusst nur auf dem Gerät gemerkt, nicht im Pass': ['klassenstufe'],
   'Stufe der Aufgaben in den Geschichten: Einstellung dieses Geräts, nicht im Pass und nie verschickt': ['geschichten-stufe'],

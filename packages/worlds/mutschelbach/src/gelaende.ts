@@ -386,7 +386,9 @@ export function zieheAbbauNach(netz: KachelNetz, basis: KachelNetz, relief: Reli
       }
       const stoff = abbau.stoff(x0 + i * step, z0 + j * step);
       if (!stoff) continue;
-      const f = stoff.farbe.map(linear);
+      // Beim Zuwachsen mischt sich die Farbe von vorher (Gras, Sand, Schnee …) wieder unter die Erde.
+      const grown = stoff.grown ?? 0;
+      const f = stoff.farbe.map((c, k) => linear(c) * (1 - grown) + basis.colors[p * 3 + k]! * grown);
       netz.colors.set(f, p * 3);
       netz.fels.set(f, p * 3);
       netz.acker.set(f, p * 3);
