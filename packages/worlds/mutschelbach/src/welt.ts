@@ -8,6 +8,7 @@ import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
 import { baueOrte } from './orte';
 import { baueOrtschaften } from './ortschaftenBau';
+import { ammerBlocker, baumBlocker } from './ammerauen';
 import { baueSchmuck } from './schmuck';
 import { baueFuellung } from './fuellung';
 import { baueHaeuser, baueMarkt, baueMauer, baueStrassen } from './stadt';
@@ -56,7 +57,7 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   const relief = buildRelief(seed);
   const u = buildUmland(seed, radius);
   const teile = [...b.teile, ...u.teile];
-  const blocker = [...b.blocker, ...u.blocker];
+  const blocker = [...b.blocker, ...u.blocker, ...ammerBlocker(), ...baumBlocker(relief.y)];
   const kollision = new Kollision(blocker);
   const gehe = baueGehe(kollision, relief);
   return { teile, blocker, kollision, relief, gehe, haeuser, baeume: u.baeume };

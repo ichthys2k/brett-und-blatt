@@ -14,6 +14,7 @@ import { flugTempo } from '../../../greifen';
 import { REITHOEHE } from '../../Greifen';
 import { haengeWelt, urwaldDeckWelt } from '../../../lande';
 import { imRathausSaal, RATHAUS_DECKE } from '../../../rathaus';
+import { STUBE_DECKE, imErdhaus } from '../../../ammerauen';
 import { ortMitId } from '../../../orte';
 import { TISCH_HOEHE } from '../../../tischSitze';
 import { WASSER_Y } from '../../../relief';
@@ -56,7 +57,7 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       blocked: (x, z, y) =>
         dort
           ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
-          : (imRathausSaal(s.pos[0], s.pos[2]) && y > RATHAUS_DECKE - 0.4) || welt.kollision.blockedAt(x, z, 0.2, y) || Boolean(werkKollision?.blockedAt(x, z, 0.2, y)) || imBaustein(x, z, y) || imTor(x, z, y) || imSeeBau(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
+          : (imRathausSaal(s.pos[0], s.pos[2]) && y > RATHAUS_DECKE - 0.4) || (imErdhaus(s.pos[0], s.pos[2]) && y > STUBE_DECKE - 0.4) || welt.kollision.blockedAt(x, z, 0.2, y) || Boolean(werkKollision?.blockedAt(x, z, 0.2, y)) || imBaustein(x, z, y) || imTor(x, z, y) || imSeeBau(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
       // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
       ground: (x, z) => {
         if (dort) return 0;

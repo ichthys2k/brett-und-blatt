@@ -51,8 +51,9 @@ describe('Physik in Abschnitten (#2250)', () => {
     const a = weltAbschnitte(welt);
     const gefunden = new Set<string>();
     const n = ABSCHNITT / 4;
-    for (let ix = -12; ix <= 11; ix += 1) {
-      for (let iz = -12; iz <= 11; iz += 1) for (const c of a.at(ix, iz)) if (c.kind === 'cuboid') gefunden.add(c.id!);
+    // Die Ammerauen reichen weiter nach Nordwesten.
+    for (let ix = -16; ix <= 11; ix += 1) {
+      for (let iz = -18; iz <= 11; iz += 1) for (const c of a.at(ix, iz)) if (c.kind === 'cuboid') gefunden.add(c.id!);
     }
     expect(gefunden.size).toBe(blockColliders(welt).length);
     const links = a.at(-1, 0)[0]!;

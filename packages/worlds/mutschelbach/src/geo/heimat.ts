@@ -135,6 +135,23 @@ export const GOLDERSBACH: readonly (readonly [number, number])[] = [
   [-768, -920],
   [-790, -760],
 ];
+/** Neue Landschaft: die Ammer oberhalb der Ammerauen, von der Küste im Nordwesten bis zum alten Lauf. */
+export const AMMER_OBERLAUF: readonly (readonly [number, number])[] = [
+  [-1890, -2060],
+  [-1850, -1930],
+  [-1775, -1800],
+  [-1700, -1670],
+  [-1620, -1560],
+  [-1480, -1500],
+];
+
+/** Neue Landschaft: Der Kochhart kommt als Bach von Westen und mündet in den Ammerauen in die Ammer. */
+export const KOCHHART: readonly (readonly [number, number])[] = [
+  [-2000, -1795],
+  [-1910, -1780],
+  [-1835, -1755],
+  [-1757, -1770],
+];
 const NECKAR_MUENDUNG: readonly (readonly [number, number])[] = [
   [1200, -860],
   [1500, -1000],
@@ -218,6 +235,8 @@ export const FURTEN: readonly { x: number; z: number; laengs: readonly [number, 
       { x: -707, z: 515, laengs: [0.316, 0.949] },
       // Steinlach vor den Seenhügeln.
       { x: -1145, z: 540, laengs: [0.179, 0.984] },
+      // Ammer am Weg nach Pfäffingen.
+      { x: -1513, z: -1513, laengs: [0.918, 0.396] },
     ]
   : [];
 
@@ -247,7 +266,11 @@ export const ermsDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT ?
 /** Abstand zur Donau in Metern (nur in der neuen Landschaft), mal breiter, mal schmaler; weit weg nur `Infinity`. */
 export const donauDistance = (x: number, z: number): number => (NEUE_LANDSCHAFT && z > 1500 && z < 2200 && x > -1200 && x < 1700 ? linienAbstand(x, z, DONAU) + 12 * (valueNoise(8818, x, z, 150) - 0.5) * Math.min(1, Math.abs(x + 200) / 200) : Infinity);
 /** Abstand zu Ammer und Goldersbach in Metern; weit weg nur `Infinity`. */
-const bachDistance = (x: number, z: number): number => (x > -1700 && x < -500 && z < -400 && z > -1750 ? Math.min(linienAbstand(x, z, AMMER), linienAbstand(x, z, GOLDERSBACH)) : Infinity);
+const bachDistance = (x: number, z: number): number => {
+  if (x > -500 || x < -2100 || z > -400 || z < -2200) return Infinity;
+  const oben = x < -1400 ? Math.min(linienAbstand(x, z, AMMER_OBERLAUF), linienAbstand(x, z, KOCHHART) + 1) : Infinity;
+  return Math.min(oben, linienAbstand(x, z, AMMER), linienAbstand(x, z, GOLDERSBACH));
+};
 /** Abstand zum nächsten Fluss, als wäre er so schmal wie die Echaz; danach richten sich Bett und Ufer. */
 export function flussDistance(x: number, z: number): number {
   const alt = Math.min(echazDistance(x, z), neckarDistance(x, z) - NECKAR_BREITER);
