@@ -1,16 +1,16 @@
 /*
- * Lebendigere Bewegungen der Stil-Demos: Ausholen, Stauchen und Strecken, Nachfedern, Nachschwingen und Blinzeln.
- * Die Klötzchen-Clips der Engine werden auf diese Bewegungen abgebildet; alles rechnet nur aus der Zeit (ms).
+ * Bewegungen der gezeichneten Stile. Häufige Clips haben eine eigene, lebendige Fassung (Ausholen, Stauchen und
+ * Strecken, Nachfedern, Blinzeln); alle übrigen Clips des Katalogs übernehmen die Gelenkspuren der Engine.
  */
-import { figureClipFor } from '@brett-und-blatt/engine';
+import { figureClipFor, type FigureBone, type FigurePose } from '@brett-und-blatt/engine';
 import type { Group } from 'three';
 import type { Mood } from './gesicht';
 import type { HumanRig } from './mensch';
 import type { PetRig } from './tier';
 
-export type DemoMove = 'stehen' | 'gehen' | 'laufen' | 'huepfen' | 'sprung' | 'winken' | 'jubeln' | 'tanzen' | 'sitzen' | 'schlafen' | 'zeigen' | 'nicken' | 'schuetteln' | 'denken' | 'schade' | 'staunen' | 'fliegen' | 'schwimmen' | 'buecken' | 'werfen' | 'taumeln';
+export type Move = 'stehen' | 'gehen' | 'laufen' | 'huepfen' | 'sprung' | 'winken' | 'jubeln' | 'tanzen' | 'sitzen' | 'schlafen' | 'zeigen' | 'nicken' | 'schuetteln' | 'denken' | 'schade' | 'staunen' | 'fliegen' | 'schwimmen' | 'buecken' | 'werfen' | 'taumeln';
 
-const MAP: Record<DemoMove, readonly string[]> = {
+const MAP: Record<Move, readonly string[]> = {
   stehen: [],
   gehen: ['gehen', 'kriechen', 'klettern', 'hangeln', 'umschauen', 'schnueffeln'],
   laufen: ['laufen', 'heimlaufen', 'wandlauf', 'rollen'],
@@ -33,12 +33,13 @@ const MAP: Record<DemoMove, readonly string[]> = {
   werfen: ['werfen', 'wuerfeln'],
   taumeln: ['getroffen', 'schwindelig', 'stolpern', 'ausrutschen'],
 };
-const LOOKUP = new Map<string, DemoMove>(Object.entries(MAP).flatMap(([move, ids]) => ids.map((id) => [id, move as DemoMove] as const)));
+const LOOKUP = new Map<string, Move>(Object.entries(MAP).flatMap(([move, ids]) => ids.map((id) => [id, move as Move] as const)));
 
-/** Demo-Bewegung zu einem Clip der Engine; Tänze nach Namensanfang, Unbekanntes steht. */
-export function demoMoveFor(clipId: string): DemoMove {
+/** Lebendige Fassung eines Clips, `null` = Gelenkspuren der Engine; Unbekanntes steht. */
+export function moveFor(clipId: string): Move | null {
   const id = figureClipFor(clipId)?.id ?? clipId;
-  return LOOKUP.get(clipId) ?? LOOKUP.get(id) ?? (clipId.startsWith('tanz') ? 'tanzen' : 'stehen');
+  if (clipId === 'stehen' || !figureClipFor(clipId)) return 'stehen';
+  return LOOKUP.get(clipId) ?? LOOKUP.get(id) ?? null;
 }
 
 const TAU = Math.PI * 2;
@@ -66,8 +67,9 @@ function arm(h: HumanRig, i: 0 | 1, x: number, out: number, bend = -0.2, inward 
   h.elbows[i].rotation.set(bend, 0, s * inward);
 }
 
-export function poseHuman(h: HumanRig, move: DemoMove, ms: number): void {
+export function poseHuman(h: HumanRig, move: Move, ms: number): void {
   const t = ms / 1000;
+  rest([h.head, ...h.arms, ...h.elbows, ...h.legs, ...h.knees]);
   h.all.position.set(0, 0, 0);
   h.all.rotation.set(0, 0, 0);
   h.all.scale.set(1, 1, 1);
@@ -295,8 +297,9 @@ export function poseHuman(h: HumanRig, move: DemoMove, ms: number): void {
   h.face.set(mood);
 }
 
-export function posePet(p: PetRig, size: number, move: DemoMove, ms: number): void {
+export function posePet(p: PetRig, size: number, move: Move, ms: number): void {
   const t = ms / 1000;
+  rest([p.head, p.tail, ...p.paws]);
   p.all.position.y = 0;
   p.all.rotation.set(0, 0, 0);
   squash(p.all, 1 + Math.sin(t * 4.2) * 0.012, size);
@@ -346,4 +349,54 @@ export function posePet(p: PetRig, size: number, move: DemoMove, ms: number): vo
   const flap = move === 'gehen' || move === 'stehen' ? Math.sin(t * 3) * 0.08 : Math.sin(t * 16) * 0.7;
   p.wings.forEach((wing, i) => (wing.rotation.z = (i ? 1 : -1) * flap));
   p.face.set(mood);
+}
+
+/** Setzt die Gelenke an ihren Platz zurück; die Gelenkspuren der Engine verschieben sie. */
+function rest(nodes: readonly Group[]): void {
+  for (const node of nodes) node.position.copy((node.userData.rest ??= node.position.clone()) as Group['position']);
+}
+
+const DEG = Math.PI / 180;
+/** Ein Bildpunkt der 2D-Figur in Metern. */
+const PIXEL = 0.01;
+
+type Track = NonNullable<FigurePose['bones'][FigureBone]>;
+
+function track(node: Group, value: Track): void {
+  node.rotation.x += -value.rx * DEG;
+  node.rotation.y += value.ry * DEG;
+  node.rotation.z += -value.rot * DEG;
+  node.position.x += value.x * PIXEL;
+  node.position.y -= value.y * PIXEL;
+}
+
+/** Legt die Gelenkspuren eines Clips über die ruhige Grundhaltung der Figur. */
+export function trackHuman(h: HumanRig, pose: FigurePose): void {
+  const nodes: Partial<Record<FigureBone, Group>> = { head: h.head, armL: h.arms[0], armR: h.arms[1], foreArmL: h.elbows[0], foreArmR: h.elbows[1], legL: h.legs[0], legR: h.legs[1], shinL: h.knees[0], shinR: h.knees[1] };
+  const body = pose.bones.body;
+  if (body) {
+    h.all.position.x += body.x * PIXEL;
+    h.all.position.y -= body.y * PIXEL;
+    h.all.scale.set(body.sx, body.sy, body.sx);
+    h.hips.rotation.set(-body.rx * DEG, body.ry * DEG, -body.rot * DEG);
+  }
+  for (const [bone, value] of Object.entries(pose.bones) as [FigureBone, Track][]) {
+    const node = nodes[bone];
+    if (node) track(node, value);
+  }
+}
+
+export function trackPet(p: PetRig, size: number, pose: FigurePose): void {
+  const body = pose.bones.body;
+  if (body) {
+    p.all.position.y -= body.y * PIXEL;
+    p.all.rotation.set(-body.rx * DEG, body.ry * DEG, -body.rot * DEG);
+    p.all.scale.set(size * body.sx, size * body.sy, size * body.sx);
+  }
+  if (pose.bones.head) track(p.head, pose.bones.head);
+  if (pose.bones.tail) track(p.tail, pose.bones.tail);
+  p.paws.forEach((leg, i) => {
+    const value = pose.bones[i % 2 ? 'legR' : 'legL'];
+    if (value) leg.rotation.x = -(value.rx + value.rot) * DEG;
+  });
 }

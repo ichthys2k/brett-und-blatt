@@ -22,9 +22,9 @@ import {
 import { BackSide, Bone, Box3, BoxGeometry, BufferAttribute, Color, DataTexture, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter, Object3D, Quaternion, RedFormat, RGBAFormat, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type BufferGeometry, type Material, type Texture } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { buildDemoFigure } from './demo/figur';
+import { buildDrawnFigure } from './stil/figur';
 import { buildKenneyFigure } from './kenney';
-import { figureStyle, isDemoStyle, type Figure3dQuality, type FigureStyle } from './light';
+import { figureStyle, isDrawnStyle, type Figure3dQuality, type FigureStyle } from './light';
 import { PATTERN_SIZE, patternPixels } from './patterns';
 
 /*
@@ -91,6 +91,8 @@ export interface Figure3d {
   root: Group;
   person: Part3d | null;
   pet: Part3d | null;
+  /** Nur bei den gezeichneten Stilen (ohne `person`): Gelenke der Figur, Längen in Figur-Einheiten. */
+  joints?: { nodes: ReadonlyMap<string, Object3D>; foreArm: number; hip: number };
   /** Maße der ganzen Figur in Grundhaltung (für Kamera und Bühne). */
   bounds: Box3;
   /** Nur bei Figuren, deren Netze erst nachgeladen werden (Kenney-Stil): erfüllt, sobald sie unter `root` hängen. */
@@ -419,8 +421,8 @@ export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): 
   const who = options.who ?? 'both';
   const style = options.style ?? figureStyle();
   if (who !== 'pet' && style === 'kenney') return buildKenneyFigure(spec, options);
-  // Stil-Demos zeichnen Figur und Begleiter selbst.
-  if (isDemoStyle(style)) return buildDemoFigure(spec, style, options);
+  // Die gezeichneten Stile bauen Figur und Begleiter selbst.
+  if (isDrawnStyle(style)) return buildDrawnFigure(spec, style, options);
   const fine = style === 'kloetzchen2';
   const quality = options.quality ?? 'einfach';
   const netz = options.tusche ?? (fine && (options.outline ?? true));
