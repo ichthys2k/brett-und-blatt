@@ -11,7 +11,7 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 | `packages/werkort/src/credit.ts` | `creditDug`: Gutschrift in den Beutel |
 | `packages/worlds/mutschelbach/src/abbauberge.ts` | Umriss, Name, Sohle und Gestein der vier Berge |
 | `packages/graben/src/shared.ts`, `work.ts` | `DigWork.share` und `credit`: mit derselben Bedienung wie am eigenen Hang am Berg graben |
-| `apps/web/src/lib/mineLink.ts` | Verbindung, Schlüssel, Neuverbinden, Löschen des Kontos |
+| `apps/web/src/lib/mineLink.ts` | Verbindung, Neuverbinden; Schlüssel und Löschen des Kontos in `minePurge.ts` |
 | `apps/web/src/console/graben/useMines.ts` | öffnet den nächsten Berg (ab 200 m, zu ab 300 m) |
 | `apps/server/src/abbauberg.ts` | Durable Object `MineSite`, eines je Berg |
 | `apps/server/scripts/abbauberg.mjs` | Probe mit mehreren Geräten gegen einen laufenden Server |
@@ -41,7 +41,7 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 - Das Gerät merkt sich im Werkort, wie viel davon schon im Beutel ist, und bucht nur den Unterschied (`creditDug`). Beides steht im selben Speichervorgang. Damit kommt nach Abbruch, doppeltem Senden oder Absturz jede Einheit genau einmal an.
 - Fehlt eine Antwort, meldet sich das Gerät neu (`hallo`) und wiederholt den einen offenen Stich mit derselben Nummer.
 - **Zurückgespult** (`rewind.ts`) beginnen alle mit einem neuen Konto; was schon im Beutel ist, bleibt.
-- **Schlüssel:** Je Werkort und Berg ein eigener, errechnet aus der zufälligen Kennung des Werkorts (`mineKey`); die Kennung verlässt das Gerät nicht, der Server legt nur den Prüfwert ab. Ein Werkort mit fester Kennung darf deshalb nie an einen Berg. Ein Konto verfällt 90 Tage nach dem letzten Stich und lässt sich mit `POST /abbauberge/<Kennung>` (`{ action: 'forget', key }`) jederzeit löschen; das tut „Neu anfangen“.
+- **Schlüssel:** Je Werkort und Berg ein eigener, errechnet aus der zufälligen Kennung des Werkorts (`mineKey`); die Kennung verlässt das Gerät nicht, der Server legt nur den Prüfwert ab. Ein Werkort mit fester Kennung darf deshalb nie an einen Berg. Ein Konto verfällt 90 Tage nach dem letzten Stich und lässt sich mit `POST /abbauberge/<Kennung>` (`{ action: 'forget', key }`) jederzeit löschen; das tut „Neu anfangen“. Ohne Netz bleibt der Wunsch auf dem Gerät vorgemerkt und wird beim nächsten Start nachgeholt (`apps/web/src/lib/minePurge.ts`).
 - Auf dem Weg ist immer nur ein Stich, er nennt den freien Platz im Beutel. Als Tat (Klang, Quests) zählt erst die Gutschrift. Nur das Fenster, das den Werkort sichert, verbindet sich.
 - Der Beutel liegt auf dem Gerät und ist damit nicht fälschungssicher. Der Server schützt den Berg, nicht den Beutel.
 
@@ -53,6 +53,8 @@ Masterplan B7 (#2577). Vier Berge rund um die Stadt, an denen alle zusammen grab
 
 - [x] Freigabe durch Cornelius (28.12.2026, [Beschreibung](../datenschutz-aufbau-gruppen.md#gemeinsame-abbauberge)), Text in `LegalTexts.tsx`
 - [x] Graben am Berg, Bäume und Felsen verschwinden, wo der Boden weg ist
-- [ ] Berge auf der Karte zeigen und ohne besondere Adresse erreichen (D5); beim Löschen eines Passes auch seine Konten löschen (`forgetMines`)
+- [x] Berge auf der Karte und als Ziele der Schnellreise (`BERGORTE` in `geo/reiseziele.ts`, Ankunft außerhalb der Gebiete)
+- [x] Zwei Geräte mit Abbrüchen und doppelten Stichen am lokalen Server (`apps/web/test/bergAmServer.test.ts`, läuft in der CI)
+- [ ] Ohne besondere Adresse dort graben (D5); beim Löschen eines Passes auch seine Konten löschen (`forgetMines` aus `lib/minePurge.ts`)
 - [ ] Bildrate am Berg auf einem schwachen Gerät messen
 - [x] Lage und Namen bestätigt (Cornelius, 28.12.2026)

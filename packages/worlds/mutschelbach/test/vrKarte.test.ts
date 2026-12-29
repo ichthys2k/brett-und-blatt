@@ -1,4 +1,5 @@
 import { smallestTarget, tafelLayout, tafelTargets } from '@brett-und-blatt/hud/light';
+import { SHARED_MINES } from '../src/abbauberge';
 import { describe, expect, it } from 'vitest';
 import type { KartenKacheln } from '../src/karte/kacheln';
 import { kartenEintraege } from '../src/karte/namen';
@@ -22,10 +23,12 @@ describe('Karte, Stempelbuch und Ziele in der Brille', () => {
     expect(smallestTarget(tafelLayout(tafel))).toBeGreaterThanOrEqual(0.052);
   });
 
-  it('zeigt Unerkundetes nicht als Ziel', () => {
+  it('zeigt Unerkundetes nicht als Ziel, nur Greifenhorste und die vier Berge', () => {
     const erkundet = { version: 1, kennt: () => false } as unknown as NonNullable<Parameters<typeof kartenPunkte>[2]['erkundet']>;
     const punkte = kartenPunkte(kartenEintraege(welt), { x: 0, z: 0, mpp: 13 }, { ...lage, erkundet });
-    expect(punkte.every((p) => p.id.startsWith('ziel:greif-'))).toBe(true);
+    const berge = new Set(SHARED_MINES.map((m) => `ziel:${m.id}`));
+    expect(punkte.length).toBeGreaterThan(0);
+    expect(punkte.filter((p) => !p.id.startsWith('ziel:greif-') && !berge.has(p.id))).toEqual([]);
   });
 
   it('zoomt, verschiebt und springt zur eigenen Figur zurück', () => {
