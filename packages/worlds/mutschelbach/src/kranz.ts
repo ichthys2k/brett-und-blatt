@@ -3,6 +3,10 @@
  * Wege von der Stadt und die verrauschte Küste. Innerhalb von `HEIM_R` ändert sich nichts. Alles in Weltkoordinaten, rein,
  * ohne three und DOM; über `grund.ts` landet dieses Modul auch im Spieleserver.
  */
+import { inDenAlpen, inOase } from './geo/bodensee';
+import { imSchwarzwald } from './geo/schlucht';
+import { hinterDerWand } from './geo/tafelberge';
+import { suedostLand } from './geo/sandsturm';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { albGilt, kantenAbstand } from './geo/trauf';
 import { suedAbstand } from './geo/suedkante';
@@ -43,6 +47,13 @@ function neuerRand(x: number, z: number): number {
  */
 export function kranzTon(seed: number, x: number, z: number): { farbe: readonly [number, number, number]; staerke: number } | null {
   const r = Math.hypot(x, z);
+  if (inOase(x, z)) return { farbe: [112, 168, 82], staerke: 0.9 };
+  // Die Alpen: dunkles Grün an den Hängen, darüber Fels und Schnee.
+  if (inDenAlpen(x, z)) return { farbe: [72, 110, 74], staerke: 0.95 };
+  if (hinterDerWand(x, z) > 30) return { farbe: [62, 124, 62], staerke: 0.95 };
+  const ecke = suedostLand(x, z);
+  if (ecke) return { farbe: ecke === 'wueste' ? TOENE.ost.farbe : TOENE.sued.farbe, staerke: 0.95 };
+  if (imSchwarzwald(x, z)) return { farbe: [44, 74, 52], staerke: 0.95 };
   // Der Regenwald reicht bis ans Nordufer des Neckars, auch dicht vor der Heimat.
   const regen = smooth(0, 60, regenwaldTiefe(x, z));
   if (regen > 0) return { farbe: TOENE.nord.farbe, staerke: Math.max(regen, smooth(1040, 1350, r)) * TOENE.nord.staerke };

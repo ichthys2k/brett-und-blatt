@@ -32,7 +32,6 @@ function weich(a: number, b: number): number {
   return Math.min(a, b) - t * t * 40;
 }
 
-
 /**
  * Die Ammerauen: eine Ausbuchtung im Nordwesten, um die das Ammertal nach Norden und Westen weiterreicht.
  */
@@ -50,6 +49,6 @@ export const altesLand = festland;
 
 /** Abstand zur Küste in Metern (positiv: draußen im Meer), samt den Ammerauen. */
 export function vorDerKueste(seed: number, x: number, z: number): number {
-  const d = festland(seed, x, z);
-  return NEUE_LANDSCHAFT ? weich(d, ammerForm(x, z)) : d;
+  // Die neue Landschaft hat kein Meer mehr: Sie ist ringsum durch Land begrenzt.
+  return NEUE_LANDSCHAFT ? -1000 : festland(seed, x, z);
 }

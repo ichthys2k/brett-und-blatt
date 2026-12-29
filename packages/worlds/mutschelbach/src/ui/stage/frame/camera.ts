@@ -1,7 +1,7 @@
 import { figurOrt } from '../../../drache/ankunft';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { BENCH, BENCH_DREHEN } from '@brett-und-blatt/welt3d/grafik';
-import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, ORBIT_MAX, orbitCamera } from '@brett-und-blatt/welt3d/light';
+import { ORBIT_DEFAULT, ORBIT_EYE, ORBIT_EYE_CROUCHED, orbitCamera } from '@brett-und-blatt/welt3d/light';
 import { isDucking, isInWater } from '@brett-und-blatt/physik3d/light';
 import { PerspectiveCamera } from 'three';
 import { BECKEN } from '../../../parcours';
@@ -22,6 +22,10 @@ import { kameraHoehe, standHoehe, tiefeKamera } from '../../../bruecke';
 import { KAMERA_FOV, KAMERA_UNTER_DECKE, imSeeBau, imBaustein, flugWeite } from '../constants';
 import type { Frame, FrameEnv, SceneRefs } from './types';
 
+/** Abstand und Höhe der Benchmark-Kamera „von oben“ in Metern. */
+const WEIT_WEG = 45;
+const WEIT_HOCH = 35;
+
 /** Führt die Kamera am Bildschirm nach und meldet, ob sie unter Wasser ist. */
 export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { welt, onUnterWasser, zoomRef, blickRef, mitmachen, turm, see, schlitten, drache, golfVerstellt, ackerGrund, dracheUmgebung, nebenKollision, werkKollision, camera, ichAnsicht, setIchAnsicht } = env;
@@ -35,12 +39,8 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       camera.updateProjectionMatrix();
     }
     // Kamera wie bei Roblox: Abstand gleitet zum Ziel, ganz nah ist die Ich-Ansicht; Wände schieben sie heran.
-    // Benchmark: gleichmäßig rundum schauen, `bench=weit` von weit oben.
+    // Benchmark: gleichmäßig rundum schauen.
     s.yaw += BENCH_DREHEN * dt;
-    if (BENCH === 'weit') {
-      zoomRef.current = ORBIT_MAX;
-      s.pitch = 0.5;
-    }
     abstand.current += (zoomRef.current - abstand.current) * (1 - Math.exp(-dt * 14));
     if (Math.abs(zoomRef.current - abstand.current) < 0.05) abstand.current = zoomRef.current;
     const taucht = phys !== null && isInWater(phys) && phys.swim?.mode === 'dive';
@@ -85,6 +85,11 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       // Wer nur leitet oder zuschaut, schaut zum gemeinsamen Turm statt zur eigenen Figur.
       if (lage.aktiv && lage.ich === null && lage.flut) camera.lookAt(TURM_ORT.x, welt.relief.y(TURM_ORT.x, TURM_ORT.z) + mitteOben(lage.flut.istTurm) * 0.7, TURM_ORT.z);
       else camera.lookAt(zx, ((lage.aktiv && lage.ich !== null) || see.lageRef.current.reitet) && !kamera.hideFigure ? zy - 0.22 : zy, zz);
+    }
+    // Benchmark `bench=weit`: über den Dächern, an Häusern vorbei (die Wand-Prüfung zöge die Kamera sonst heran).
+    if (BENCH === 'weit') {
+      camera.position.set(s.pos[0] - Math.sin(s.yaw) * WEIT_WEG, s.pos[1] + WEIT_HOCH, s.pos[2] - Math.cos(s.yaw) * WEIT_WEG);
+      camera.lookAt(...s.pos);
     }
     // Wer beim Reiten nicht selbst umsieht, dem folgt die Kamera hinter das Pferd.
     if (beritten && pferdTempo > 0.5) {

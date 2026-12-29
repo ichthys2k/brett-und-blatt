@@ -8,13 +8,13 @@ import { amTurmplatz } from '../turm/platz';
 import { maleUnbekanntes, type Erkundung } from './erkundet';
 import { drawMapMarker, drawSelfArrow } from '@brett-und-blatt/hud';
 import { landschaftAn } from '../landschaften';
-import { WELT_R } from '../spec';
+import { WELT_R, WELT_SUED } from '../spec';
 import { stadtteilAt } from '../stadtteile';
 import type { KartenKacheln, Sicht } from './kacheln';
 import { maleEintraege, sichtbareEintraege, type KartenEintrag } from './namen';
 
-/** Die ganze Welt samt Meer um die Küste. */
-export const WELT_KARTE = { x0: -WELT_R, z0: -WELT_R, x1: WELT_R, z1: WELT_R } as const;
+/** Die ganze Welt bis an ihre Ränder. */
+export const WELT_KARTE = { x0: -WELT_R, z0: -WELT_R, x1: WELT_R, z1: WELT_SUED } as const;
 export const MPP_MIN = 0.08;
 export const MPP_MAX = 13;
 
