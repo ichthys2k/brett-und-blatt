@@ -149,6 +149,7 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'world':
       if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
+      if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig home />);
       if (route.fabrik && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig={Boolean(route.graben || route.abbauberg)} mine={route.abbauberg} />);
       if ((route.graben || route.abbauberg) && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld mine={route.abbauberg} />);
       return later(
