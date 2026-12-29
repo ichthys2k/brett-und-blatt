@@ -848,6 +848,9 @@ try {
     }
     // Seit G1 (#1966) steht „In VR betreten“ im Weltmenü (Abschnitt Kamera).
     await page.locator('[data-hud-world-menu-open]').first().click();
+    // In Mutschelbach liegt der Knopf auf der Unterseite „Einstellungen“.
+    const einstellungen = page.locator('[data-hud-menu-page="einstellungen"]');
+    if (await einstellungen.count()) await einstellungen.click();
     const enter = page.locator('[data-world-vr="bereit"]');
     await enter.waitFor({ timeout: 10_000 });
     await enter.click();

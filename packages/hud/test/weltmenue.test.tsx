@@ -108,6 +108,33 @@ describe('Markup', () => {
     expect(html).not.toMatch(EMOJI);
   });
 
+  it('WorldMenuDialog mit Unterseiten: Hauptseite kurz, Seiten mit Reitern und Wahl', () => {
+    const basis = {
+      title: 'Welt',
+      onBack: () => undefined,
+      onClose: () => undefined,
+      sections: [],
+      footer: [{ id: 'hilfe', label: 'Hilfe', onSelect: () => undefined }],
+      pages: [
+        { id: 'orte', title: 'Orte', icon: 'landkarte' as const, tabs: [{ id: 'stadt', title: 'Stadt', items: [{ id: 'markt', label: 'Markt', choices: [{ label: 'Hinreisen', onSelect: () => undefined }] }] }] },
+        { id: 'einstellungen', title: 'Einstellungen', settings: true },
+      ],
+    };
+    const html = (initialPage?: string) => renderToStaticMarkup(createElement(WorldMenuDialog, { ...basis, initialPage }));
+    const haupt = html();
+    expect(haupt).toContain('data-hud-menu-page="orte"');
+    expect(haupt).toContain('data-hud-menu-page="einstellungen"');
+    expect(haupt).toContain('data-hud-menu-item="hilfe"');
+    expect(haupt).not.toContain('data-hud-layout-picker');
+    expect(haupt).not.toContain('Markt');
+    const orte = html('orte');
+    expect(orte).toContain('data-hud-menu-up');
+    expect(orte).toContain('data-hud-menu-tab="stadt"');
+    expect(orte).toContain('aria-expanded="false"');
+    expect(orte).not.toContain('data-hud-menu-item="back"');
+    expect(html('einstellungen')).toContain('data-hud-layout-picker');
+  });
+
   it('PeopleBand: Gesichter in Reihenfolge, Rest als +n, Vorleser-Text', () => {
     const html = renderToStaticMarkup(createElement(PeopleBand, { people: PEOPLE, maxFaces: 3 }));
     expect(html).toContain('aria-label="Leute: Party 2, 2 Mitspieler, Lena spricht"');
