@@ -89,6 +89,17 @@ export interface Bodenschatz {
   vorkommen?: Vorkommen;
 }
 
+/** Die Rasterpunkte eines Lagers mit seiner Dicke dort; `decke` Zentimeter Boden liegen darüber. */
+export function* lagerPunkte(v: Vorkommen): Generator<{ i: number; j: number; decke: Cm; dicke: Cm }> {
+  const r = vorkommenRadius(v) * (1 + WELLE);
+  for (let i = Math.ceil((v.x - r) / CELL_M); i <= (v.x + r) / CELL_M; i += 1) {
+    for (let j = Math.ceil((v.z - r) / CELL_M); j <= (v.z + r) / CELL_M; j += 1) {
+      const hier = lagerAn(i * CELL_M, j * CELL_M);
+      if (hier?.lager === v) yield { i, j, decke: DECKE, dicke: hier.dicke };
+    }
+  }
+}
+
 /** Welcher Rohstoff unter `(x, z)` verborgen liegt; `null`, wo nur das gewöhnliche Gestein ansteht. */
 export function bodenschatzAn(x: number, z: number): Bodenschatz | null {
   if (!NEUE_LANDSCHAFT) return null;
