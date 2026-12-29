@@ -7,6 +7,7 @@ import { offenerSchritt, zuletztGespielt, type GeschichtsPlan } from '../../lib/
 import { GLOCKE_PLAN, glockePlaceInfo, glockeWorldState } from '../../lib/glockeWelt';
 import { MARKT_PLAN, marktPlaceInfo, marktWorldState } from '../../lib/marktWelt';
 import { MUEHLE_PLAN, millPlaceInfo, millWorldState } from '../../lib/muehleWelt';
+import { errandMissing } from '@brett-und-blatt/quests';
 import { ohneOrtMerken } from '../../lib/auftragOrt';
 import { FEST_ORTE, FEST_PLAN, festBild, festStand } from '../../lib/festWelt';
 import { AUFTRAG_PLAENE, auftragStand } from '../../lib/auftragWelt';
@@ -43,7 +44,8 @@ export function useGeschichten(enabled: boolean) {
     const markt = marktWorldState(state, Date.now());
     const glocke = glockeWorldState(state, Date.now());
     const auen = auenWorldState(state, Date.now());
-    const auftraege = AUFTRAG_PLAENE.map((plan) => ({ plan, chapter: plan.chapter, id: plan.chapter.id, ...auftragStand(plan, state, Date.now()) }));
+    // Gestaffelt: Wer noch nicht dran ist, steht weder in der Welt noch in der Hinweiszeile.
+    const auftraege = AUFTRAG_PLAENE.filter((plan) => errandMissing(plan.chapter, state) === 0).map((plan) => ({ plan, chapter: plan.chapter, id: plan.chapter.id, ...auftragStand(plan, state, Date.now()) }));
     const fest = FEST_ORTE.map(([stelle, id]) => ({ stelle, id, ...festStand(state, stelle, Date.now()) }));
     // Nur eine Zeile: die Geschichte, an der zuletzt etwas geschah.
     const zuletzt = [
