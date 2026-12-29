@@ -4,7 +4,8 @@ import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { describe, expect, it } from 'vitest';
 import { WUESTE } from '../src/biome/wueste';
 import { wasserSensoren } from '../src/bruecke';
-import { WELT_GRENZE, begrenze, inFerne } from '../src/ferne';
+import { begrenze, inFerne } from '../src/ferne';
+import { ostGrenze } from '../src/geo/sandsturm';
 import { HEIM_R } from '../src/kranz';
 import { LAGEN, rectWelt } from '../src/lage';
 import { FernKacheln, fernOrte } from '../src/fernKacheln';
@@ -30,7 +31,7 @@ describe('Gebiet der Wüste', () => {
     const mitte = land.welt(1600, 2400);
     expect(inFerne(...mitte)).toBe(true);
     expect(begrenze(...mitte)).toEqual(mitte);
-    expect(begrenze(3300, mitte[1])).toEqual([WELT_GRENZE, mitte[1]]);
+    expect(begrenze(3300, mitte[1])).toEqual([ostGrenze(mitte[1]), mitte[1]]);
   });
 
   it('hat Namen, Karte, Schnellreise, Sandschritte und am Handy dichteren Dunst', () => {

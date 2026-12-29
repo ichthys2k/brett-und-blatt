@@ -1,3 +1,4 @@
+import { Sandsturm } from '../Sandsturm';
 import { Wasserfaelle } from '../Wasserfaelle';
 import { Tannenwand } from '../Tannenwand';
 import { Alpen } from '../Alpen';
@@ -47,6 +48,7 @@ export function GroundLayer({ welt, stadtFokus, gelaendeWeite, vr, zierat, grasB
       <Alpen />
       <Tannenwand relief={welt.relief} />
       <Wasserfaelle relief={welt.relief} />
+      <Sandsturm />
       {!vr.presenting && <Trauf relief={welt.relief} />}
       {!vr.presenting && <Forst relief={welt.relief} />}
       {/* Lose Brocken über den Lagern: das zweite Zeichen neben der Farbe, deshalb auch ohne Zierat. */}

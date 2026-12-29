@@ -10,6 +10,7 @@ import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { albFeld } from '../geo/boden';
 import { inOase } from '../geo/bodensee';
 import { imSchwarzwald } from '../geo/schlucht';
+import { suedostLand } from '../geo/sandsturm';
 import { donauDistance } from '../geo/heimat';
 import { aufFlaechenalb, suedAbstand } from '../geo/suedkante';
 import { albGilt, kantenAbstand } from '../geo/trauf';
@@ -68,6 +69,8 @@ export function gegend(x: number, z: number): Gegend {
     const alb = suedAbstand(x, z) > 0;
     if (alb && aufFlaechenalb(x, z) && kantenAbstand(x, z) > 0) return 'flaechenalb';
     if (alb && ((albGilt(x, z) > 0.5 && kantenAbstand(x, z) > -40) || r === 'sued')) return 'hochland';
+    const ecke = suedostLand(x, z);
+    if (ecke) return ecke === 'wueste' ? 'ost' : 'sued';
     return r;
   }
   return r === 'sued' && z < SAVANNE_AB + 120 * (valueNoise(78, x, z, 130) - 0.5) ? 'hochland' : r;
@@ -158,7 +161,7 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
 };
 
 export const UEBERGANG: Biom = {
-  landschaft: { id: 'uebergang', name: 'Übergänge', gebiet: { x0: -3000, z0: -3000, x1: 2700, z1: 3450 }, rand: 0 },
+  landschaft: { id: 'uebergang', name: 'Übergänge', gebiet: { x0: -3000, z0: -3000, x1: 2900, z1: 3450 }, rand: 0 },
   // Die Bodenfarbe kommt aus dem Kranz (`kranz.ts`).
   boden: { farbe: [0, 0, 0], staerke: 0 },
   schichten: [
