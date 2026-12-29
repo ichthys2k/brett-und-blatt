@@ -103,7 +103,7 @@ import { LANDZIELE, landzielAnkunft } from '../reiseziele';
 import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, linkAnkunft, type BlattId } from '../schnellreise';
 import { KartenReise, ReiseListe } from './KartenReise';
 import { LandMinikarte, Landkarte } from './Landkarte';
-import type { KartenLage, Marke } from '../karte/ansicht';
+import { kartenInhalt, type KartenLage, type Marke } from '../karte/ansicht';
 import { kachelnZu } from '../karte/kacheln';
 import { kartenEintraege } from '../karte/namen';
 import { STIL_GEMALT } from '../karte/stil';
@@ -148,6 +148,7 @@ import { bootsRunde, type Fahrt } from '../boot';
 import { rathausDeckeCollider } from '../rathaus';
 import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, type GastForm } from '../gasthof';
 import { AUFBAUBUCH } from '../aufbaubuch';
+import { useLager } from './useLager';
 import { useAufbaubuch } from './useAufbaubuch';
 import { STEMPEL_ABSCHNITT, STEMPEL_LAENDER, STEMPEL_WELT, alleStempel, stempelBuch, stempelStellen, stempelZahl, type Stempelstelle } from '../stempel';
 import { type BootLage } from './Rundgang';
@@ -1902,7 +1903,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const [x, z] = figuren.eigen;
     if (!nebenHier && erkundet.aufdecken(x, z, flugRef.current ? SICHT_FLUG : SICHT_FUSS)) merkeErkundung(erkundet);
   }, [figuren, erkundet, nebenHier]);
-  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet }), [figuren, marke, ziele, erkundet]);
+  // Vor der ersten Meldung der Bühne steht in `figuren` nur ein Platzhalter.
+  const figurenStart = useRef(figuren);
+  const zuFuss = figuren !== figurenStart.current && !flug && !faehrt && !drache.stand?.luft;
+  const lager = useLager(graben?.work, zuFuss && !nebenHier ? figuren.eigen : null, erkundet, (text) => push(text, 'success'));
+  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet, lager: lager.eintraege }), [figuren, marke, ziele, erkundet, lager.eintraege]);
 
   // --- Soziales und Schutz ---
   const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
@@ -2200,9 +2205,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     },
     [push],
   );
-  // Vor der ersten Meldung der Bühne steht in `figuren` nur ein Platzhalter.
-  const figurenStart = useRef(figuren);
-  const zuFuss = figuren !== figurenStart.current && !flug && !faehrt && !drache.stand?.luft;
   const sammeln = useAufbaubuch({ welt, an: Boolean(graben), hier: zuFuss ? (figuren?.eigen ?? null) : null, melde: (text) => push(text, 'success') });
   const { taten: sammleTaten } = sammeln;
   const gegraben = useCallback(
@@ -2434,7 +2436,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       setVrSicht((s) => vrSichtNach(id, s, figuren.eigen));
     } else if (id.startsWith('ziel:')) {
       triggerSperre.current = true;
-      const e = kartenEintraege(welt).find((x) => x.id === id.slice(5));
+      const e = kartenInhalt(kartenEintraege(welt), kartenLage).find((x) => x.id === id.slice(5));
       if (e) zeigeWeg({ ...e, zeichen: e.zeichen ?? 'flagge', farbe: e.farbe ?? '#c62f1c' });
     } else if (id.startsWith('z:')) {
       const z = wegZiele(welt).find((x) => x.id === id.slice(2));
@@ -2654,7 +2656,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} open={menuOffen} onOpenChange={setMenuOffen} />,
           people: <PeopleBand {...(people ?? { people: [] })} people={leute} onFollow={folge} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
           // In der Runde am Turm oder im Stausee steht dort der Stand bzw. der Pegel: Ortsanzeige und Minikarte weichen.
-          world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
+          world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(lager.note ? { note: lager.note } : notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
           minimap: rundeLaeuft ? null : nebenHier ? (
             <Minimap points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />
           ) : (

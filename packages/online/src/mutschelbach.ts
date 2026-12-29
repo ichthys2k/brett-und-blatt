@@ -78,6 +78,19 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   // Dieselben beiden in der neuen Landschaft; die alten bleiben für Geräte mit älterem Stand.
   [-192, 90.8, 1610],
   [-178, 3.4, 1948],
+  // Am Fuß der vier Abbauberge (Schieferberg, Kalkberg, Steinberg, Erzberg), je mit Ausweichplätzen.
+  [-660, 3.4, -76],
+  [-648, 2.3, -76],
+  [-653, 3, -84],
+  [440, 1.2, 326],
+  [426, 1.3, 323],
+  [454, 1.1, 323],
+  [928, 7, -876],
+  [936, 6, -876],
+  [928, 7.4, -868],
+  [-1344, 8.3, 772],
+  [-1336, 6, 772],
+  [-1341, 9, 782],
   // Bambusberge (#2385) im Westen: beim Rastplatz oberhalb der Westschlucht.
   [-1272, 39.9, -240],
   // Regenwald (#2392) im Norden: am Forscherlager hinter dem Eingang.

@@ -1,6 +1,7 @@
 import { MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WorldMotionTracker, WORLD_POSE_FLAG_TELEPORT } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
 import { LANDSCHAFTSZIELE, LANDZIELE, STADTPLAN, blattFuer, buildWelt, karteBauen, kartenBlaetter, landzielAnkunft, standHoehe, umlandPlan } from '../src';
+import { SHARED_MINES } from '../src/abbauberge';
 import { baueBiome } from '../src/biome';
 import { ALLE_BIOME } from '../src/biome/index';
 import { Kollision } from '../src/kollision';
@@ -26,9 +27,15 @@ function raumNimmt(x: number, z: number): boolean {
   return raum.check([x, standHoehe(welt.relief, x, z), z], WORLD_POSE_FLAG_TELEPORT, 3000, [], MUTSCHELBACH_TRAVEL_TARGETS).ok;
 }
 
+const insideMine = ({ outline }: (typeof SHARED_MINES)[number]) => (x: number, z: number): boolean =>
+  outline.reduce((within, [ax, az], n) => {
+    const [bx, bz] = outline[(n + 1) % outline.length]!;
+    return az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az) ? !within : within;
+  }, false);
+
 describe('Schnellreise ins Land (#2366)', () => {
   it('führt zu allen neuen Landschaften und vor beide Tore', () => {
-    expect(LANDZIELE.map((z) => z.id)).toEqual(['betzingen', 'pfullingen', 'metzingen', 'eningen', 'wannweil', 'rommelsbach', 'sondelfingen', 'ohmenhausen', 'goenningen', 'altenburg', 'mittelstadt', 'lichtenstein', 'hohbuch', 'orschelhagen', 'oferdingen', 'sickenhausen', 'degerschlacht', 'reicheneck', 'bronnweiler', 'glems', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'albpass', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'tor-hoehlen', 'tor-miniatur']);
+    expect(LANDZIELE.map((z) => z.id)).toEqual(['betzingen', 'pfullingen', 'metzingen', 'eningen', 'wannweil', 'rommelsbach', 'sondelfingen', 'ohmenhausen', 'goenningen', 'altenburg', 'mittelstadt', 'lichtenstein', 'hohbuch', 'orschelhagen', 'oferdingen', 'sickenhausen', 'degerschlacht', 'reicheneck', 'bronnweiler', 'glems', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'schieferberg', 'kalkberg', 'steinberg', 'erzberg', 'albpass', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'tor-hoehlen', 'tor-miniatur']);
   });
 
   it('jedes Ziel steht frei auf festem Boden, und der Raum nimmt den Sprung an', () => {
@@ -117,6 +124,17 @@ describe('Schnellreise ins Land (#2366)', () => {
       expect(Math.hypot(a.x - px, a.z - pz)).toBeGreaterThan(5);
       expect(w.relief.y(a.x, a.z)).toBeGreaterThan(WASSER_Y);
       expect(raumNimmt(a.x, a.z)).toBe(true);
+    }
+  });
+
+  it('kommt an den Abbaubergen am Fuß an, wo niemand graben kann, mit Blick zum Berg', () => {
+    for (const mine of SHARED_MINES) {
+      const inside = insideMine(mine);
+      const ziel = LANDSCHAFTSZIELE.find((z) => z.id === mine.id)!;
+      expect(ziel.name).toBe(mine.name);
+      for (const [x, z] of ziel.plaetze) expect(inside(x, z), `${mine.id} ${x}/${z}`).toBe(false);
+      const { x, z, yaw } = landzielAnkunft(welt, mine.id)!;
+      expect([20, 40, 60].some((m) => inside(x - Math.sin(yaw) * m, z - Math.cos(yaw) * m)), mine.id).toBe(true);
     }
   });
 

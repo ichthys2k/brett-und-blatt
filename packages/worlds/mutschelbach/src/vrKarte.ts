@@ -3,7 +3,7 @@
  * (`karte/ansicht.ts`), auch hier nur Erkundetes. Ohne three und React.
  */
 import { TAFEL_PAD, TAFEL_WIDTH, type TafelHit, type TafelModel, type TafelRow } from '@brett-und-blatt/hud/light';
-import { begrenzeMpp, begrenzeSicht, bekannteEintraege, entfernung, maleKarte, mppGanz, ortsName, WELT_KARTE, type KartenLage } from './karte/ansicht';
+import { begrenzeMpp, begrenzeSicht, entfernung, kartenInhalt, maleKarte, mppGanz, ortsName, WELT_KARTE, type KartenLage } from './karte/ansicht';
 import type { KartenKacheln } from './karte/kacheln';
 import { sichtbareEintraege, type KartenEintrag } from './karte/namen';
 import { STEMPEL_LAENDER, stempelZahl } from './stempel';
@@ -61,7 +61,7 @@ function reihen(knoepfe: readonly { id: string; label: string; active?: boolean;
 
 /** Wo auf dem Bild der Strahl ein Ziel wählen kann: auf den Zeichen (`ziel:<Eintrag>`). */
 export function kartenPunkte(eintraege: readonly KartenEintrag[], sicht: VrSicht, lage: KartenLage): TafelHit[] {
-  return sichtbareEintraege(bekannteEintraege(eintraege, lage.erkundet), sicht.x, sicht.z, sicht.mpp, KARTE_PUNKTE, KARTE_PUNKTE_HOCH)
+  return sichtbareEintraege(kartenInhalt(eintraege, lage), sicht.x, sicht.z, sicht.mpp, KARTE_PUNKTE, KARTE_PUNKTE_HOCH)
     .filter((e) => e.zeichen)
     .map((e) => ({ id: `ziel:${e.id}`, label: e.name, cx: e.px / KARTE_PUNKTE, cy: e.py / KARTE_PUNKTE_HOCH }));
 }
@@ -76,7 +76,7 @@ export function karteTafel(kacheln: KartenKacheln, eintraege: readonly KartenEin
       {
         kind: 'picture',
         height: KARTE_HOEHE_M,
-        stamp: [stand, Math.round(sicht.x), Math.round(sicht.z), sicht.mpp, Math.round(eigen[0]), Math.round(eigen[1]), lage.yaw.toFixed(1), marke?.name, lage.erkundet?.version].join('|'),
+        stamp: [stand, Math.round(sicht.x), Math.round(sicht.z), sicht.mpp, Math.round(eigen[0]), Math.round(eigen[1]), lage.yaw.toFixed(1), marke?.name, lage.erkundet?.version, lage.lager?.map((e) => e.zusatz).join()].join('|'),
         paint: (ctx, w) => {
           const k = w / KARTE_PUNKTE;
           ctx.scale(k, k);

@@ -4,7 +4,8 @@ import type { DigWork, WorkPlace } from '@brett-und-blatt/graben';
 import { SHARED_MINES, SHARED_MINE_REGIONS } from '@brett-und-blatt/world-mutschelbach/abbauberge';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFeature } from '../../lib/features';
-import { MineLink, forgetMines, type MineLinkState } from '../../lib/mineLink';
+import { MineLink, type MineLinkState } from '../../lib/mineLink';
+import { forgetMines } from '../../lib/minePurge';
 
 /** Ab dieser Entfernung vom Gebiet wird verbunden, etwas weiter weg wieder getrennt (Meter). */
 const OPEN_M = 200;
