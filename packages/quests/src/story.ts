@@ -114,6 +114,8 @@ export interface StoryChapter {
   id: string;
   /** `errand`: ein kurzer Auftrag in der Stadt; er steht im Quest-Buch getrennt von den langen Geschichten. */
   kind?: 'errand';
+  /** Noch im Test: erscheint im Quest-Buch erst, wenn man sie in der Welt begonnen hat, und hat bis dahin keinen Sticker. */
+  testOnly?: boolean;
   title: string;
   text: string;
   giver: string;

@@ -16,8 +16,11 @@ export interface PferdStand {
   erschoepft: boolean;
 }
 
-/** Das Gestüt: eine freie Wiese vor der Stadtmauer im Norden. */
-export const GESTUET: readonly [number, number] = [20, -73];
+/** Das Gestüt: die freie Wiese oberhalb von Eningen, nach dem Vorbild des Gestütshofs St. Johann. */
+export const GESTUET: readonly [number, number] = [600, 180];
+/** So weit muss man eine Gangart reiten, damit sie als geübt gilt (m). */
+const GANG_WEITE = 15;
+const GANG_TAT = ['', 'schritt', 'trab', '', 'galopp'] as const;
 /** Schneller als so (m/s) darf man sich einem fremden Pferd nicht nähern. */
 const ZU_RASCH = 4;
 const SCHEU_WEITE = 7;
@@ -61,7 +64,9 @@ export function pferdPlatz(u: PferdUmgebung, x: number, z: number, yaw: number, 
   return null;
 }
 
-export function usePferd(an: boolean, speicher?: PferdSpeicher) {
+export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: string) => void) {
+  const tatRef = useRef(onTat);
+  tatRef.current = onTat;
   const [eigen, setEigen] = useState(neueAkte);
   const akte = speicher?.akte ?? eigen;
   const akteRef = useRef(akte);
@@ -89,6 +94,8 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher) {
     ich: null as [number, number] | null,
     scheu: 0,
     apfelAb: 0,
+    /** Je Gangart gerittene Meter seit dem Aufsteigen. */
+    geuebt: {} as Record<string, number>,
   });
   /** Setzt die Szene, damit auch Knöpfe außerhalb rufen können. */
   const umgebungRef = useRef<PferdUmgebung | null>(null);
@@ -117,6 +124,7 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher) {
     const l = ref.current;
     if (!l.p || l.beritten || !kennt(akteRef.current)) return;
     l.beritten = true;
+    l.geuebt = {};
     l.kommt = false;
     l.gedrueckt = NICHTS();
     // Eine noch gedrückte Taste zählt erst nach dem Loslassen wieder.
@@ -153,6 +161,7 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher) {
       if (!platz) return 'kein-platz';
       l.p = neuesPferd(platz[0], u.boden(...platz), platz[1], Math.atan2(x - platz[0], z - platz[1]));
     }
+    tatRef.current?.('pfiff');
     l.kommt = true;
     l.fest = 0;
     l.naechstens = Infinity;
@@ -175,6 +184,7 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher) {
     const vorher = akteRef.current;
     const neu = buerste(vorher);
     aendere(neu);
+    tatRef.current?.('putzen');
     return neu === vorher ? 'Das Fell ist sauber.' : 'Das Fell glänzt wieder.';
   }, [aendere]);
 
@@ -209,7 +219,15 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher) {
     l.gedrueckt = NICHTS();
     const [vx, vz] = [l.p.x, l.p.z];
     const ereignisse = reite(l.p, lenkung, u, dt);
-    l.strecke += Math.hypot(l.p.x - vx, l.p.z - vz);
+    const weit = Math.hypot(l.p.x - vx, l.p.z - vz);
+    l.strecke += weit;
+    const tat = l.p.luft ? '' : GANG_TAT[gangBei(l.p.v)];
+    if (tat && l.p.v > 0.25) {
+      const bisher = l.geuebt[tat] ?? 0;
+      l.geuebt[tat] = bisher + weit;
+      if (bisher < GANG_WEITE && l.geuebt[tat] >= GANG_WEITE) tatRef.current?.(tat);
+    }
+    if (ereignisse.includes('sprung')) tatRef.current?.('sprung');
     if (l.strecke >= 100) {
       aendere(geritten(akteRef.current, l.strecke));
       l.strecke = 0;

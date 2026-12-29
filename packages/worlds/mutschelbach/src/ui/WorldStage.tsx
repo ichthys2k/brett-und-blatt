@@ -118,7 +118,7 @@ import { DracheHud } from './DracheHud';
 import { useDracheKlang } from './useDracheKlang';
 import { useDrache } from './useDrache';
 import { GESTUET, usePferd } from './usePferd';
-import { NAMEN } from '../pferd/akte';
+import { NAMEN, kennt } from '../pferd/akte';
 import { pferdTafel, RUF_SATZ } from './pferdTafel';
 import { PferdHud } from './PferdHud';
 import type { PferdUmgebung } from '../pferd/reiten';
@@ -196,7 +196,7 @@ import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt
 import { FROSCH_ANKUNFT, FROSCH_NAMEN, FROSCH_START, froschOrt, froschStationAn } from '../froschort';
 import { auftragAktiv } from './Auftraege';
 import { GEBER, LEERE_LAGE, auftragsBau, auftragsStationAn, auftragsTafel, auftragsTeile, auftragsTun, externerTeil, lageHinweis, type ExternEreignis, type AuftragsAktion, type Lage } from '../auftraege';
-import { AUFTRAEGE, FEST_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
+import { AUFTRAEGE, FEST_AUFTRAEGE, PFERD_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
 import { belegteFlaechen } from '../grasnarbe';
 import { groundField, terrainSource, withTerrain } from '../abbau';
 import { forestSource, openForest } from '../forst';
@@ -1003,7 +1003,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const glockenBau = useMemo(() => glockenOrt(welt), [welt]);
   const froschBau = useMemo(() => froschOrt(welt), [welt]);
   // --- Aufträge (#2452): Was man trägt, gilt nur für diesen Besuch; gemeldet werden nur erledigte Teile. ---
-  const auftragsBauten = useMemo(() => new Map([...AUFTRAEGE, ...FEST_AUFTRAEGE].map((d) => [d.id, auftragsBau(welt, d)])), [welt]);
+  const auftragsBauten = useMemo(() => new Map([...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].map((d) => [d.id, auftragsBau(welt, d)])), [welt]);
   const [lagen, setLagen] = useState<Readonly<Record<string, Lage>>>({});
   const auftraege = useMemo(
     () =>
@@ -1345,7 +1345,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const freundeApi = useRef(freunde.empfang);
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
-  const pferd = usePferd(useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []), pferdSpeicher);
+  const pferdTat = useCallback((teil: string) => externRef.current({ art: 'pferd', teil }), []);
+  const pferd = usePferd(useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []), pferdSpeicher, pferdTat);
+  // Wer neben seinem Pferd steht, hat sein Vertrauen schon gewonnen (auch wenn das vor der Reitstunde war).
+  const vertraut = pferd.nah && kennt(pferd.akte);
+  useEffect(() => {
+    if (vertraut) pferdTat('vertraut');
+  }, [vertraut, anbindungen, pferdTat]);
   const [pferdWahl, setPferdWahl] = useState(false);
   useEffect(() => {
     if (!pferd.nah) setPferdWahl(false);

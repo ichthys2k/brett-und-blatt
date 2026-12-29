@@ -71,6 +71,8 @@ export interface QuestFigure {
 }
 
 export const QUEST_FIGURES: Readonly<Record<string, QuestFigure>> = {
+  // Noch ohne gemaltes Bild.
+  'Stallmeisterin Luchs': { key: 'luchs' },
   'Baumeister Biber': { key: 'biber', portrait: biber, full: biberGanz },
   'Bäckerin Gans': { key: 'gans', portrait: gans, full: gansGanz },
   'Emmi Eichhorn': { key: 'emmi', portrait: emmi, full: emmiGanz },

@@ -345,7 +345,7 @@ const isFixed = (def: QuestDef): boolean => def.source === 'builtin' && !def.win
 const isShared = (def: QuestDef): boolean => !def.window && (def.coop !== undefined || def.id.startsWith('stadt:'));
 
 function adventureChapter(s: Snapshot): Chapter {
-  const stories = STORY_CHAPTERS.map((c): Sticker => {
+  const stories = STORY_CHAPTERS.filter((c) => !c.testOnly).map((c): Sticker => {
     const got = chapterDone(c, s.story);
     const progress = chapterProgress(c, s.story);
     return {
