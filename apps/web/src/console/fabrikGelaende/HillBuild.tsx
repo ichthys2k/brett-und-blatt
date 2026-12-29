@@ -1,6 +1,7 @@
 /*
  * Bauen an der Fabrik im Gelände (#2577, D4): Werkzeuge, Häuserliste, Lager und Linien samt Zeiger-, Tasten- und Controller-Logik.
  * Gemeinsam für die Probe `#/fabrik-gelaende` und den Baumodus in der offenen Welt; die Bühne zeichnet jeweils der Aufrufer.
+ * Liest die Fabrik nur: Jede Änderung geht über den `Runner`, in der Gruppe erst als Zug auf die Reise.
  */
 import { BUILDING, BUILDINGS, WARE } from '@brett-und-blatt/fabrik';
 import { KnsChoiceRow, useInputSource, type PromptItem } from '@brett-und-blatt/ui';
@@ -79,10 +80,10 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const bauers = useMemo(() => runner.works.hills.map((_, area) => new Bauer((made) => {
     const zug: Zug = made.art === 'haus' && made.type === BUILDING.quarry && soilRef.current ? { ...made, recipe: quarryRecipe(true) } : made;
-    if (runner.build(area, zug)) {
+    runner.build(area, zug, () => {
       if (zug.art === 'bahn') sound.play('aufbau-band');
       else if (zug.art === 'haus') sound.play(zug.type === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen');
-    }
+    });
   })), [runner]);
   const bauer = bauers[active]!;
   const hill = works.hills[active]!;
@@ -141,11 +142,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setPicked(null);
     griff.current?.gehe(area);
   };
-  const level = useCallback((area: number, cell: number) => {
-    const done = runner.level(area, cell);
-    if (done) sound.play('aufbau-graben');
-    return done;
-  }, [runner]);
+  const level = useCallback((area: number, cell: number) => runner.level(area, cell, () => sound.play('aufbau-graben')), [runner]);
   /** Gräbt Wasser bis zum Feld; was dort schon ist, wird genannt. */
   const ditch = useCallback((area: number, cell: number): boolean => {
     const at = runner.works.hills[area]!;
@@ -154,12 +151,10 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       bauers[area]!.melde(at.explain(cell));
       return true;
     }
-    const done = runner.dig(area, cell);
-    if (done) {
+    return runner.dig(area, cell, () => {
       sound.play('aufbau-graben');
       bauers[area]!.melde('Das Wasser fließt. Setz ein Wasserrad direkt neben den Graben, eine Werkstatt daneben läuft dann schneller.');
-    }
-    return done;
+    });
   }, [runner, bauers]);
   /** Markiert eine Halde; eine vorhandene wird angezeigt. */
   const mark = useCallback((area: number, cell: number, points: number): boolean => {
@@ -171,12 +166,10 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       return true;
     }
     setPicked(null);
-    const done = runner.markHeap(area, cell, points);
-    if (done) {
+    return runner.markHeap(area, cell, points, () => {
       sound.play('aufbau-graben');
       bauers[area]!.melde(`Halde markiert: Platz für ${at.heaps.at(-1)!.limit} Erde. Stell eine Kippe an ihren Rand und führ die Erde mit einer Bahn dorthin.`);
-    }
-    return done;
+    });
   }, [runner, bauers]);
   /** Ein Lager, ein Steinbruch oder eine Halde wird angetippt gewählt, alles andere sagt, was dort ist. */
   const inspect = useCallback((area: number, cell: number): boolean => {
@@ -358,7 +351,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={active === 0 ? 'M12 4v15M6 13l6 6 6-6' : 'M12 20V5M6 11l6-6 6 6'} /></svg>
               {other.name}
             </button>
-            <button type="button" className="ezw-knopf ezw-werkzeug" disabled={!works.canUndo} onClick={undo}>
+            <button type="button" className="ezw-knopf ezw-werkzeug" disabled={!runner.canUndo} onClick={undo}>
               <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10" /></svg>
               Zurück
             </button>
@@ -375,7 +368,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           <LineEditor
             works={works} start={dialog.draft} old={dialog.old} onClose={() => setDialog({ art: 'linien' })}
             onSave={(draft) => {
-              if (runner.saveLine(draft, dialog.old)) sound.play('block-setzen');
+              runner.saveLine(draft, dialog.old, () => sound.play('block-setzen'));
               setDialog({ art: 'linien' });
             }}
           />

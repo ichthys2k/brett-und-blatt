@@ -9,7 +9,11 @@ import { PROMPTS, useHillBuild } from './HillBuild';
 import type { HillGrip } from './HillStage';
 import type { Loaded } from './useFactorySave';
 
-export function WorldBuild({ runner, note, slot, onDone }: { runner: Loaded['runner']; note: string; slot: BuildSlot; onDone: () => void }) {
+export function WorldBuild({ runner, note, warning, slot, onDone }: {
+  runner: Loaded['runner']; note: string; slot: BuildSlot; onDone: () => void;
+  /** Steht neben allem anderen, auch wenn gerade ein Werkzeug etwas erklärt. */
+  warning?: string | undefined;
+}) {
   const griff = useRef<HillGrip | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const { stage, signs, tools } = useHillBuild(runner, note, griff);
@@ -29,6 +33,7 @@ export function WorldBuild({ runner, note, slot, onDone }: { runner: Loaded['run
       <div className="ezw-oben">
         <button type="button" className="ezw-knopf" data-haupt="" onClick={onDone}>✓ Fertig</button>
         {signs}
+        {warning && <span className="ezw-schild" role="alert">{warning}</span>}
       </div>
       {tools}
     </div>
