@@ -61,3 +61,28 @@
 .ezw.hill-bau { background: none; }
 .hill-flaeche { position: absolute; inset: 0; touch-action: none; outline: none; }
 :root:has(.hill-bau) :is(.hud-root, .w3d-touch-layer, .w3d-touch-swipe) { visibility: hidden; }
+
+/* Starthilfe: Mats' Karte (Aussehen wie am Werkort, `mutschelbach-mats`) mit Knöpfen. */
+/* Doppelte Klasse: Das Stylesheet der Welt lädt später. */
+.mutschelbach-mats.hfa-mats { pointer-events: auto; width: min(400px, 94vw); }
+.hfa-mats span { flex: 1; }
+.hfa-mats button,
+.hfa-mats-zurueck {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hfa-mats button[data-weiter] { background: #f4c76c; font-weight: 700; }
+.hfa-mats-zurueck { pointer-events: auto; padding: 2px; border: 2px solid #2b2233; background: #fffdf7; }
+.hfa-mats-zurueck img { display: block; object-fit: contain; }
+/* Hochkant säße die Karte sonst auf den Knöpfen am rechten Rand. */
+@media (orientation: portrait) {
+  .ezw-zu-fuss.hill-zu-fuss:has(.hfa-mats) { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 120px); }
+}

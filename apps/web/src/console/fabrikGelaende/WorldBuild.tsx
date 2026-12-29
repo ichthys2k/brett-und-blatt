@@ -3,16 +3,18 @@
  * als Fenster (`aria-modal`), damit Controller und Tasten ihr gehören. Zurück geht es mit „Fertig“ oder Start.
  */
 import { useInputIntent, usePromptItems } from '@brett-und-blatt/ui';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { BuildSlot } from './buildSlot';
 import { PROMPTS, useHillBuild } from './HillBuild';
 import type { HillGrip } from './HillStage';
 import type { Loaded } from './useFactorySave';
 
-export function WorldBuild({ runner, note, warning, slot, onDone }: {
+export function WorldBuild({ runner, note, warning, guide, slot, onDone }: {
   runner: Loaded['runner']; note: string; slot: BuildSlot; onDone: () => void;
   /** Steht neben allem anderen, auch wenn gerade ein Werkzeug etwas erklärt. */
   warning?: string | undefined;
+  /** Mats' Karte der Starthilfe. */
+  guide?: ReactNode;
 }) {
   const griff = useRef<HillGrip | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
@@ -32,6 +34,7 @@ export function WorldBuild({ runner, note, warning, slot, onDone }: {
       <div ref={setSurface} className="hill-flaeche" data-testid="hill-flaeche" tabIndex={-1} />
       <div className="ezw-oben">
         <button type="button" className="ezw-knopf" data-haupt="" onClick={onDone}>✓ Fertig</button>
+        {guide}
         {signs}
         {warning && <span className="ezw-schild" role="alert">{warning}</span>}
       </div>

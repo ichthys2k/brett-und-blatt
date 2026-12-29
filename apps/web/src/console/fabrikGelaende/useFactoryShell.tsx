@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createBuildSlot } from './buildSlot';
 import { FactoryInWorld } from './FactoryInWorld';
 import type { Runner } from './runner';
+import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
 import { HANG, TAL } from './works';
 import { factorySolids } from './worldSolids';
@@ -25,9 +26,9 @@ const PAD_LT = 6;
 /**
  * `loaded`: die laufende Fabrik, noch `null`, solange es keine gibt. Ein neuer Runner löst den alten ab, ohne dass Bühne oder
  * Baumodus neu aufgebaut werden: Ansicht, Kamera und Werkzeug bleiben.
- * `warning`: etwa eine abgerissene Verbindung.
+ * `warning`: etwa eine abgerissene Verbindung. `scope`: Stand, zu dem die Starthilfe zählt.
  */
-export function useFactoryShell(loaded: { runner: Runner } | null, note: string, warning?: string) {
+export function useFactoryShell(loaded: { runner: Runner } | null, note: string, scope: string, warning?: string) {
   const [near, setNear] = useState(false);
   const [wanted, setBuilding] = useState(false);
   const building = wanted && loaded !== null;
@@ -64,6 +65,7 @@ export function useFactoryShell(loaded: { runner: Runner } | null, note: string,
     if (pressed && offered && !topModal()) build();
   });
   // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
+  const mats = useFactoryGuide(loaded?.runner ?? null, scope, offered || building, building);
   const offer = useRef(offered);
   offer.current = offered;
   const context = useCallback(() => offer.current, []);
@@ -75,11 +77,12 @@ export function useFactoryShell(loaded: { runner: Runner } | null, note: string,
     <>
       {offered && (
         <div className="ezw-zu-fuss hill-zu-fuss">
-          <span className="ezw-schild" role="status">{warning ?? note}</span>
+          {warning || !mats ? <span className="ezw-schild" role="status">{warning ?? note}</span> : null}
+          {mats}
           <button type="button" className="ezw-knopf" data-haupt="" onClick={build}>Bauen{KEY_HINT[inputSource]}</button>
         </div>
       )}
-      {building && loaded && <WorldBuild runner={loaded.runner} note={note} warning={warning} slot={slot} onDone={done} />}
+      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} onDone={done} />}
     </>
   );
   return { solids, inhalt, building, overlay, near, context };

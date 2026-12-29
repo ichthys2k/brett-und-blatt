@@ -56,7 +56,9 @@ export class GroupRunner extends Runner {
       if (kind === 'build') this.own.redo.length = 0;
     }
     this.beat();
-    if (result.ok) sent?.done?.();
+    if (!result.ok) return;
+    this.onOwn?.(move);
+    sent?.done?.();
   }
 
   /** `move`: der Zug oder warum er nicht geht. `true`, wenn er abgeschickt ist. */

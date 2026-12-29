@@ -28,7 +28,7 @@ const ENDS: Partial<Record<LiveState, { title: string; text: string; reload?: tr
 export function GroupWorld({ group }: { group: string }) {
   const { work, site, state } = useGroupDig(group);
   const loaded = useGroupFactory(site);
-  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, NOTE, state === 'lost' ? NOTE_LOST : undefined);
+  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, NOTE, `${group}:${loadGroups()[group]?.you ?? ''}`, state === 'lost' ? NOTE_LOST : undefined);
   const room = useMeetingRoom(group);
   const digging = useDigTools(work);
   // Nebeneinander statt ineinander; wer sich nicht sieht, steht trotzdem nicht am selben Fleck.
