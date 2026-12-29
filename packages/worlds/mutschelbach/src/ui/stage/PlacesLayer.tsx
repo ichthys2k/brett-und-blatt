@@ -127,7 +127,7 @@ export function StoryPlacesLayer({ welt, tag, schilder, vr, stadtFokus, mitmache
         {muehlenBau && story && (
           <>
             {!vr.presenting && <KenneyMerged placements={muehlenBau.teile} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
-            <MuehleZeichnung muehle={muehlenBau} offen={story.offen} gans={story.gans} figuren={story.figuren} ziele={story.ziele} vr={vr.presenting} />
+            <MuehleZeichnung muehle={muehlenBau} offen={story.offen} gans={story.gans} ziele={story.ziele} vr={vr.presenting} />
           </>
         )}
         {marktBau && marktStory && <MarktZeichnung markt={marktBau} ziele={marktStory.ziele} vr={vr.presenting} />}
@@ -135,8 +135,8 @@ export function StoryPlacesLayer({ welt, tag, schilder, vr, stadtFokus, mitmache
         {auftraege.map((a) => (
           <AuftragZeichnung key={a.bau.daten.id} bau={a.bau} erledigt={a.anbindung.tat} lage={a.lage} zeichen={a.anbindung.zeichen} figur={state} vr={vr.presenting} />
         ))}
-        <Mats relief={welt.relief} />
-        {auftraege.map((a) => a.anbindung.fest && <FestSchmuck key="fest-schmuck" welt={welt} bild={a.anbindung.fest} />)}
+        <Mats relief={welt.relief} vr={vr.presenting} />
+        {auftraege.map((a) => a.anbindung.fest && <FestSchmuck key="fest-schmuck" welt={welt} bild={a.anbindung.fest} vr={vr.presenting} />)}
         {froschBau && froschStory && <FroschZeichnung ort={froschBau} hoehe={welt.relief.y} ziele={froschStory.ziele} vr={vr.presenting} />}
         {tore.tore.map((t) => (
           <TorOeffnung key={t.welt} welt={t.welt} x={t.x} y={welt.relief.y(t.x, t.z)} z={t.z} drehung={t.drehung} />

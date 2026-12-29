@@ -781,7 +781,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       </MountsLayer>
       <WorldPhysics paused={drache.stand !== null || drache.kommt || drache.huepft || pferd.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
-      {graben && wildWood && <DigLayer {...graben} wood={wildWood} welt={welt} pose={pose} stepRef={digStep} />}
+      {graben && wildWood && <DigLayer {...graben} vr={vr.presenting} wood={wildWood} welt={welt} pose={pose} stepRef={digStep} />}
       {neben && (
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />

@@ -1,6 +1,7 @@
 /* Mats an der Fabrik (#2577): merkt sich die eigenen Handgriffe und zeigt den Satz, der gerade dran ist. */
 import { Icon } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useGeberBild } from '../../lib/useGeberBild';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { questVoiceFile, useQuestVoice } from '../../lib/questVoice';
 import { DONE_LINE, OPEN_LINE, complete, currentStep, goalMet, loadGuide, saveGuide, stepsOf, type GuideState } from './guide';
@@ -58,9 +59,10 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
   const items = useMemo(() => (shown ? [{ speaker: SPEAKER, text: line }] : []), [shown, line]);
   const { speaks, say } = useQuestVoice(items);
   const recorded = useRecorded(shown ? line : null);
+  const bild = useGeberBild(SPEAKER, true, QUEST_FIGURES[SPEAKER]!.portrait);
 
   if (!visible || !runner) return null;
-  const portrait = QUEST_FIGURES[SPEAKER]!.portrait!;
+  const portrait = bild!;
   const hide = (hidden: boolean) => change((old) => ({ ...old, hidden }));
   if (state.hidden) {
     // Wer fertig ist und ihn wegschickt, hat ihn los.

@@ -85,7 +85,6 @@ export interface OrtGeschichte<S extends string = string> {
 }
 
 export interface MuehleGeschichte extends OrtGeschichte<MuehleStation> {
-  figuren: { biber: FigureSpec; gans: FigureSpec };
   /** Nach dem Finale: Rad dreht sich, Schieber offen. */
   offen: boolean;
   /** Bäckerin Gans steht an der Mühle. */

@@ -7,6 +7,9 @@ export { figurEffekte, ruesteFigur, ruesteSaum, type FigurEffekte, type FigurZie
 export { buildFigure3d, type Figure3d, type Figure3dMix, type Figure3dOptions } from './build';
 export { FigureStage, type FigureStageProps } from './FigureStage';
 export { PartyWorld, PARTY_COLUMNS, type PartyBackdrop, type PartyWorldFigure, type PartyWorldProps } from './PartyWorld';
+export { GeberStage, geberBild, type GeberStageProps } from './GeberStage';
+export { buildGeberFigure, type GeberFigur } from './stil/geber';
+export * from './geber';
 export { patternPixels, PATTERN_SIZE } from './patterns';
 export { buildKenneyFigure, kenneyClipFor, KENNEY_FIGURE_HEIGHT, loadKenneyFigure, type KenneyClip } from './kenney';
 export {

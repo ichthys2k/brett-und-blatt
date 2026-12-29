@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./light": "./src/light.ts",
+    "./geber": "./src/geber.ts",
     "./effekte": "./src/effekte.ts"
   },
   "dependencies": {
