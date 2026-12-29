@@ -4,8 +4,8 @@ import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { describe, expect, it } from 'vitest';
 import { brueckenColliders, wasserSensoren } from '../src/bruecke';
 import { seeColliders } from '../src/stausee/netz';
-import { RAND, randColliders, weltColliders } from '../src/physik';
-import { SPAWN, WELT_R } from '../src/spec';
+import { randColliders, weltColliders } from '../src/physik';
+import { SPAWN, WELT_R, WELT_SUED } from '../src/spec';
 import { buildWelt } from '../src/welt';
 
 const welt = buildWelt();
@@ -24,13 +24,15 @@ describe('Physik von Mutschelbach', () => {
     const sensors = wasserSensoren();
     // Nach Süden neben dem Durchgang zum fernen Land (#2257, `ferne.test.ts`).
     for (const [dx, dz, seite] of [[1, 0, 0], [-1, 0, 0], [0, 1, 900], [0, 1, -1000], [0, -1, 0]] as const) {
-      const [x, z] = [dx * (WELT_R - 30) + seite, dz * (WELT_R - 30)];
+      // Nach Süden reicht die Welt weiter.
+      const halb = dz > 0 ? WELT_SUED : WELT_R;
+      const [x, z] = [dx * (WELT_R - 30) + seite, dz * (halb - 30)];
       const sim = await WorldPhysicsSimulation.create({ spawn: [x, welt.relief.y(x, z) + 0.5, z], colliders, sensors });
       let s = sim.getState();
       for (let i = 0; i < 60 * 15; i += 1) s = sim.step({ ...ruhe, moveX: dx, moveZ: dz, sprintHeld: true, jumpPressed: i % 40 === 0, jumpHeld: i % 40 < 10 }, 1 / 60).state;
       const weit = s.pos[0] * dx + s.pos[2] * dz;
-      expect(weit).toBeGreaterThan(WELT_R - 24);
-      expect(weit).toBeLessThan(RAND);
+      expect(weit).toBeGreaterThan(halb - 24);
+      expect(weit).toBeLessThan(halb - 19.5);
       expect(s.pos[1]).toBeGreaterThan(-20);
       sim.dispose();
     }

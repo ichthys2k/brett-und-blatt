@@ -10,6 +10,7 @@ import { NEUE_LANDSCHAFT } from '../src/geo/landschaft';
 import { HEIM_R } from '../src/kranz';
 import { FERN_GEBIETE } from '../src/lande';
 import { ALBWEG, FERN_AB, FERN_GEBIET, WELT_GRENZE, AFFENFELSEN, WASSERLOCH, albwegDistance, begrenze } from '../src/ferne';
+import { suedGrenze } from '../src/geo/bodensee';
 import { LAGEN, toWelt } from '../src/lage';
 import { FernKacheln, KACHELN_MAX, fernOrte, kachelnUm } from '../src/fernKacheln';
 import { landschaftAn, landschaftenFuer } from '../src/landschaften';
@@ -67,7 +68,8 @@ describe('Weg, Pass und Savanne', () => {
 
   it('begrenzt auf das Quadrat der Welt', () => {
     for (const [x, z] of [[100, 200], [-200, 2000], [2000, 0], [900, 1500], [-900, 2900], [-2000, -240]] as const) expect(begrenze(x, z)).toEqual([x, z]);
-    expect(begrenze(-200, 4000)).toEqual([-200, WELT_GRENZE]);
+    // Nach Süden reicht die neue Landschaft bis in den Bodensee und vor die Alpen.
+    expect(begrenze(-200, 4000)).toEqual([-200, NEUE_LANDSCHAFT ? suedGrenze(-200) : WELT_GRENZE]);
     expect(begrenze(-4000, -4000)).toEqual([-WELT_GRENZE, -WELT_GRENZE]);
   });
 

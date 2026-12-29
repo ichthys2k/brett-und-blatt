@@ -6,6 +6,7 @@ import { bergHoehe, gebirgsHoehe } from './hochalb';
 import { baueBahn, bettHoehe, graber, type Bahn } from './schlittenbahn';
 import { ebneOrtschaften, mitMuehlkanal } from './ortschaften';
 import { seedNumber, valueNoise } from '../rng';
+import { mitBodensee } from './bodensee';
 import { mitKueste } from './kranz';
 import { STADT_R, WELT_SEED } from '../spec';
 import { NEUE_LANDSCHAFT } from './landschaft';
@@ -28,7 +29,7 @@ import { tuebingenHoehe } from './tuebingen';
  * Fassung der Höhenfunktion. Jede Änderung an einer Höhe erhöht sie (`test/hoehenfassung.test.ts` passt darauf auf), weil
  * das Abbaugelände beim Erschließen Höhen festschreibt (`docs/spiele/gelaende-vertrag.md`).
  */
-export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 7 : 1;
+export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 8 : 1;
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
@@ -197,7 +198,7 @@ const bahnen = new Map<number, MitBahn>();
 function mitBahn(seed: number): MitBahn {
   let b = bahnen.get(seed);
   if (!b) {
-    const land = (x: number, z: number): number => fernHoehe(seed, x, z, mitKueste(seed, x, z, planiereStadt(x, z, mitFluessen(seed, x, z))));
+    const land = (x: number, z: number): number => mitBodensee(x, z, fernHoehe(seed, x, z, mitKueste(seed, x, z, planiereStadt(x, z, mitFluessen(seed, x, z)))));
     const bahn = baueBahn((x, z) => bergHoehe(seed, x, z, land));
     const kreuzt = bettHoehe(bahn);
     bahnen.set(seed, (b = { bahn, davor: (x, z) => gebirgsHoehe(seed, x, z, land, kreuzt), graben: graber(bahn) }));

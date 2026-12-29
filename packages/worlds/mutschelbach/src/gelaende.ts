@@ -203,7 +203,7 @@ function gitterHoehe(relief: Relief, x: number, z: number, step: number): number
 }
 
 /** Punktabstand der Kulisse hinter den Kacheln (Meter) und ihre halbe Breite; die ferne Savanne liegt darin. */
-export const KULISSE = { schritt: 96, halb: 3360 } as const;
+export const KULISSE = { schritt: 96, halb: 3936 } as const;
 
 /**
  * Ein Punkt der groben Kulisse: Sie zeigt das Land jenseits der Kacheln (und dort, wo noch geladen wird), damit dort nicht

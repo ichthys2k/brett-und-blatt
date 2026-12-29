@@ -1,3 +1,4 @@
+import { Alpen } from '../Alpen';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Suspense, type RefObject } from 'react';
 import { FernKacheln } from '../../fernKacheln';
@@ -41,6 +42,7 @@ export function GroundLayer({ welt, stadtFokus, gelaendeWeite, vr, zierat, grasB
   return (
     <>
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
+      <Alpen />
       {!vr.presenting && <Trauf relief={welt.relief} />}
       {!vr.presenting && <Forst relief={welt.relief} />}
       {/* Lose Brocken über den Lagern: das zweite Zeichen neben der Farbe, deshalb auch ohne Zierat. */}

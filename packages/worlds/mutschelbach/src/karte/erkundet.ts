@@ -3,17 +3,21 @@
  * man dort war (zu Fuß in der Nähe, vom Greif aus etwas weiter). Gemerkt nur auf diesem Gerät, je Spielerpass
  * (`ERKUNDET_KEY` steht in `passes.ts` bei den Schlüsseln, die das Gerät nie verlassen).
  */
-import { STADT_R, WELT_R } from '../spec';
+import { STADT_R, WELT_R, WELT_SUED } from '../spec';
 import { stadtteilAt } from '../stadtteile';
 
 export const ERKUNDET_KEY = 'brett-und-blatt:karte-mutschelland';
 export const FELD = 24;
 export const FELDER = Math.ceil((2 * WELT_R) / FELD);
+/** Zeilen nach Süden: Die Welt reicht dort weiter. Neue Zeilen hängen hinten an, alte Stände bleiben gültig. */
+export const ZEILEN = Math.ceil((WELT_R + WELT_SUED) / FELD);
 /** So weit sieht man zu Fuß bzw. vom Greif aus. */
 export const SICHT_FUSS = 75;
 export const SICHT_FLUG = 130;
 
-const BYTES = Math.ceil((FELDER * FELDER) / 8);
+const BYTES = Math.ceil((FELDER * ZEILEN) / 8);
+/** Länge eines Stands von vor der Verlängerung nach Süden. */
+const BYTES_ALT = Math.ceil((FELDER * FELDER) / 8);
 const spalte = (w: number): number => Math.floor((w + WELT_R) / FELD);
 const mitte = (i: number): number => (i + 0.5) * FELD - WELT_R;
 
@@ -26,7 +30,7 @@ export class Erkundung {
     if (text) {
       try {
         const roh = atob(text);
-        if (roh.length === BYTES) for (let i = 0; i < BYTES; i += 1) this.bits[i] = roh.charCodeAt(i);
+        if (roh.length === BYTES || roh.length === BYTES_ALT) for (let i = 0; i < roh.length; i += 1) this.bits[i] = roh.charCodeAt(i);
       } catch {
         // unlesbar: von vorn erkunden
       }
@@ -41,7 +45,7 @@ export class Erkundung {
   }
 
   private setze(i: number, j: number): boolean {
-    if (i < 0 || j < 0 || i >= FELDER || j >= FELDER) return false;
+    if (i < 0 || j < 0 || i >= FELDER || j >= ZEILEN) return false;
     const n = j * FELDER + i;
     const bit = 1 << (n & 7);
     if (this.bits[n >> 3]! & bit) return false;
@@ -50,7 +54,7 @@ export class Erkundung {
   }
 
   feld(i: number, j: number): boolean {
-    if (i < 0 || j < 0 || i >= FELDER || j >= FELDER) return false;
+    if (i < 0 || j < 0 || i >= FELDER || j >= ZEILEN) return false;
     const n = j * FELDER + i;
     return (this.bits[n >> 3]! & (1 << (n & 7))) !== 0;
   }
@@ -102,11 +106,12 @@ export function maleUnbekanntes(ctx: CanvasRenderingContext2D, e: Erkundung, sic
   const key = farbe.join();
   if (!bild || bild.version !== e.version || bild.farbe !== key) {
     const canvas = bild?.canvas ?? document.createElement('canvas');
-    canvas.width = canvas.height = FELDER;
+    canvas.width = FELDER;
+    canvas.height = ZEILEN;
     const c = canvas.getContext('2d');
     if (!c) return;
-    const daten = c.createImageData(FELDER, FELDER);
-    for (let j = 0; j < FELDER; j += 1) {
+    const daten = c.createImageData(FELDER, ZEILEN);
+    for (let j = 0; j < ZEILEN; j += 1) {
       for (let i = 0; i < FELDER; i += 1) {
         const n = (j * FELDER + i) * 4;
         // Leichte Körnung, damit die leere Fläche wie Papier aussieht.
@@ -123,11 +128,12 @@ export function maleUnbekanntes(ctx: CanvasRenderingContext2D, e: Erkundung, sic
   const x = sicht.breite / 2 + (-WELT_R - sicht.x) / sicht.mpp;
   const y = sicht.hoehe / 2 + (-WELT_R - sicht.z) / sicht.mpp;
   const g = (FELDER * FELD) / sicht.mpp;
-  ctx.drawImage(bild.canvas, x, y, g, g);
-  // Auch jenseits der Weltkante (offenes Meer) bleibt es Pergament.
+  const hoch = (ZEILEN * FELD) / sicht.mpp;
+  ctx.drawImage(bild.canvas, x, y, g, hoch);
+  // Auch jenseits der Weltkante bleibt es Pergament.
   ctx.fillStyle = `rgb(${farbe[0] - 8} ${farbe[1] - 10} ${farbe[2] - 12})`;
   ctx.fillRect(0, 0, Math.max(0, x), sicht.hoehe);
   ctx.fillRect(x + g, 0, Math.max(0, sicht.breite - x - g), sicht.hoehe);
   ctx.fillRect(x, 0, g, Math.max(0, y));
-  ctx.fillRect(x, y + g, g, Math.max(0, sicht.hoehe - y - g));
+  ctx.fillRect(x, y + hoch, g, Math.max(0, sicht.hoehe - y - hoch));
 }
