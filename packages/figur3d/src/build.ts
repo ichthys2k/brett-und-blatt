@@ -22,8 +22,9 @@ import {
 import { BackSide, Bone, Box3, BoxGeometry, BufferAttribute, Color, DataTexture, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter, Object3D, Quaternion, RedFormat, RGBAFormat, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type BufferGeometry, type Material, type Texture } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { buildDemoFigure } from './demo/figur';
 import { buildKenneyFigure } from './kenney';
-import { figureStyle, type Figure3dQuality, type FigureStyle } from './light';
+import { figureStyle, isDemoStyle, type Figure3dQuality, type FigureStyle } from './light';
 import { PATTERN_SIZE, patternPixels } from './patterns';
 
 /*
@@ -418,6 +419,8 @@ export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): 
   const who = options.who ?? 'both';
   const style = options.style ?? figureStyle();
   if (who !== 'pet' && style === 'kenney') return buildKenneyFigure(spec, options);
+  // Stil-Demos zeichnen Figur und Begleiter selbst.
+  if (isDemoStyle(style)) return buildDemoFigure(spec, style, options);
   const fine = style === 'kloetzchen2';
   const quality = options.quality ?? 'einfach';
   const netz = options.tusche ?? (fine && (options.outline ?? true));
