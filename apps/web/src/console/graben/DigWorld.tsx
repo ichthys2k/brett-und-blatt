@@ -3,7 +3,8 @@
  * nirgends etwas zu graben, und nichts davon geht ins Netz.
  *
  * `?abbauberg=<Kennung>` beginnt an einem gemeinsamen Berg (Schalter `abbauberge`): eigener Stand, und an allen vier Bergen graben
- * alle, die gerade da sind. Der Hang ist derselbe, für Werkbank und Holz.
+ * alle, die gerade da sind. Dazu geht es in einen öffentlichen Raum der Stadt, dort sieht man sich. Der Hang ist derselbe, für
+ * Werkbank und Holz.
  */
 import { askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
@@ -14,10 +15,12 @@ import { QUEST_FIGURES } from '../../lib/questFigures';
 import { useQuestVoice } from '../../lib/questVoice';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { composeGround } from '../fabrikGelaende/ground';
+import { ConsoleLoadingPage } from '../ConsoleState';
 import { ConsoleWorld, type ConsoleWorldProps } from '../welten/ConsoleWorld';
 import { homeDig, homeId } from './homeSite';
 import { hasWorksite, type DigSource } from './digSaver';
 import { useDigging } from './useDigging';
+import { useCityRoom, type CityRoom } from './useCityRoom';
 import { useMines } from './useMines';
 import { useDigQuests } from './useDigQuests';
 
@@ -75,14 +78,16 @@ export function DigWorld({ mine, home = false, guest }: { mine?: string | undefi
       gone = true;
     };
   }, [mines, home]);
+  const room = useCityRoom(at === 'mines');
   if (!at) return null;
+  if (room === 'wait') return <ConsoleLoadingPage />;
   const other = at === 'slope'
     ? { label: 'Zum neuen Gebiet', hint: 'Kalk, Lehm und Bohnerz am Rand der Stadt; dein Stand hier bleibt', onSelect: () => setAt('deposits') }
     : at === 'deposits' && earlier ? { label: 'Zum alten Stand am Hang', hint: 'Dort weiterspielen, wo du früher gegraben hast; dein Stand hier bleibt', onSelect: () => setAt('slope') } : undefined;
-  return <DigPlay key={at} at={at} mine={mine} other={other} guest={guest} />;
+  return <DigPlay key={at} at={at} mine={mine} room={room} other={other} guest={guest} />;
 }
 
-function DigPlay({ at, mine, other, guest }: { at: Place; mine: string | undefined; other: DigBinding['other']; guest: DigGuest | undefined }) {
+function DigPlay({ at, mine, room, other, guest }: { at: Place; mine: string | undefined; room: CityRoom | null; other: DigBinding['other']; guest: DigGuest | undefined }) {
   const mines = at === 'mines';
   const [source, setSource] = useState<DigSource | null>(null);
   // Erst nach dem ersten Bild, sonst bliebe der Ladebildschirm aus, solange die Welt entsteht.
@@ -122,11 +127,11 @@ function DigPlay({ at, mine, other, guest }: { at: Place; mine: string | undefin
     [work, ground, bag, gear, onMake, dropWood, chosen, warning, note, choose, step, onDeeds, guide, again, at, mines, near, field],
   );
   const digging = graben !== undefined;
-  // Zufällig, damit nicht alle an derselben Stelle graben.
+  // Im Raum der Reihe nach, damit niemand auf jemand anderem steht; allein zufällig.
   const [start] = useState(() => {
     if (!mines) return at === 'slope' ? SLOPE.start : DEPOSITS.start;
     const spots = MINE_STARTS[mine!]!;
-    return spots[Math.floor(Math.random() * spots.length)]!;
+    return spots[(room?.count ?? Math.floor(Math.random() * spots.length)) % spots.length]!;
   });
   const inhalt = guest?.inhalt;
   const solids = guest?.solids;
@@ -135,7 +140,7 @@ function DigPlay({ at, mine, other, guest }: { at: Place; mine: string | undefin
     () => ({ start, inhalt: inhalt?.(digging) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}) }),
     [start, digging, inhalt, solids, frei],
   );
-  return <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} graben={graben} covered={guest?.covered} />;
+  return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(room ? { code: room.code } : {})} werk={werk} graben={graben} covered={guest?.covered} />;
 }
 
 const portraitOf = (name: string): string | undefined => QUEST_FIGURES[name]?.portrait;

@@ -411,7 +411,8 @@ export function PrivacyText() {
       <p>
         <strong>Gemeinsame Abbauberge:</strong> Gräbst du an einem Berg in der Stadt, speichert der Spieleserver in der EU, wie der Berg aussieht, und unter einem zufälligen Schlüssel deines Geräts,
         wie viel von welchem Stoff du dort insgesamt gegraben hast und wann zuletzt. So kommt nach einem Verbindungsabbruch alles genau einmal in deinem
-        Beutel an. Einen Namen speichert der Berg nicht, andere sehen nur, dass Boden fehlt. Du kannst den Eintrag jederzeit löschen, sonst verschwindet er 90
+        Beutel an. Einen Namen speichert der Berg nicht. Wer gerade in derselben
+        Stadt ist, sieht wie überall dort deine Figur und den Namen, den du selbst gewählt hast. Du kannst den Eintrag jederzeit löschen, sonst verschwindet er 90
         Tage nach dem letzten Stich. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
       </p>
       <p>
