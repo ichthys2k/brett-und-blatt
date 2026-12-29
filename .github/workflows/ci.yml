@@ -155,7 +155,7 @@ jobs:
       # Spieleserver lokal starten (Wrangler, kein Konto nötig), dann der Rauchtest wie zwei Browser
       # und der Text-Client als Prüfstein für fremde Clients (#336): ganze Partien gegen Server-Bots
       # nur über das offene Protokoll, mit Wiedereinstieg nach einem Verbindungsabbruch. Zuletzt graben zwei Geräte am selben
-      # Abbauberg, mit Abbrüchen und doppelten Stichen, und gleichen einen Gruppenstand ab (#2577).
+      # Abbauberg, mit Abbrüchen und doppelten Stichen, und mehrere bauen gleichzeitig am Werkort ihrer Gruppe (#2577).
       - name: Spieleserver lokal mit Rauchtest und Text-Client
         if: matrix.teil == 1 && needs.umfang.outputs.server == 'true'
         env:
@@ -166,7 +166,7 @@ jobs:
           node apps/server/scripts/smoke.mjs || { tail -50 wrangler.log; exit 1; }
           node apps/cli/test/partie.mjs || { tail -50 wrangler.log; exit 1; }
           BERG_SERVER=http://127.0.0.1:8787 pnpm exec vitest run apps/web/test/bergAmServer.test.ts || { tail -50 wrangler.log; exit 1; }
-          GRUPPEN_SERVER=http://127.0.0.1:8787 pnpm exec vitest run apps/web/test/groupSite.test.ts || { tail -50 wrangler.log; exit 1; }
+          GRUPPEN_SERVER=http://127.0.0.1:8787 pnpm exec vitest run apps/web/test/groupLive.test.ts || { tail -50 wrangler.log; exit 1; }
 
   # Web-App bauen (mit Klängen und SNES-ROM); auf main danach Bildschirmfotos und das Paket für GitHub Pages.
   bauen:

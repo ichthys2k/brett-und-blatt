@@ -63,6 +63,8 @@ const ConsoleEchazwerk = lazy(() => import('./echazwerk/ConsoleEchazwerk').then(
 const DigWorld = lazy(() => import('./graben/DigWorld').then((m) => ({ default: m.DigWorld })));
 const FactoryWorld = lazy(() => import('./fabrikGelaende/FactoryWorld').then((m) => ({ default: m.FactoryWorld })));
 const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) => ({ default: m.EchazwerkWelt })));
+const ConsoleWorkGroups = lazy(() => import('./gruppen/ConsoleWorkGroups').then((m) => ({ default: m.ConsoleWorkGroups })));
+const GroupWorld = lazy(() => import('./gruppen/GroupWorld').then((m) => ({ default: m.GroupWorld })));
 const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
 const ConsoleHillFactory = lazy(() => import('./fabrikGelaende/ConsoleHillFactory').then((m) => ({ default: m.ConsoleHillFactory })));
 const ConsoleAbbauProbe = lazy(() => import('./abbauProbe/ConsoleAbbauProbe').then((m) => ({ default: m.ConsoleAbbauProbe })));
@@ -108,6 +110,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <Gallery />;
     case 'abbauProbe':
       return later(<ConsoleAbbauProbe />);
+    case 'workGroups':
+      return later(<ConsoleWorkGroups key={route.invite ?? ''} invite={route.invite} />);
     case 'dig':
       return later(<ConsoleDig />);
     case 'hillFactory':
@@ -149,6 +153,7 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'world':
       if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
+      if (route.gruppe && route.worldId === LOBBY_WORLD_ID) return later(<GroupWorld key={route.gruppe} group={route.gruppe} />);
       if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig home />);
       if (route.fabrik && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig={Boolean(route.graben || route.abbauberg)} mine={route.abbauberg} />);
       if (route.graben && !route.abbauberg && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld home />);

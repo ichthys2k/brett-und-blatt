@@ -148,18 +148,21 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, bus
 
     // Auch ohne Eingabe: Lockeres rutscht weiter.
     const deeds = work.step(dt, { dig: digs, dump: dumps ? chosen : null, aim, feet, tree });
-    for (const deed of deeds) {
+    const show = (deed: Deed, from: Spot): boolean => {
       if (deed.kind === 'dug' || deed.kind === 'dumped') effects.spritzer([deed.i * 2, work.cm(deed.i, deed.j) / 100 + 0.15, deed.j * 2], COLORS.get(deed.material)!);
       else if (deed.kind === 'chopped' || deed.kind === 'felled') {
         const { x, z } = treePlace({ i: deed.i, j: deed.j, species: 1, stage: 3 });
         effects.spritzer([x, welt.relief.y(x, z) + 0.9, z], WOOD);
-        if (deed.kind === 'felled' && !prefersReducedMotion()) falling.current?.add(deed, feet);
+        if (deed.kind === 'felled' && !prefersReducedMotion()) falling.current?.add(deed, from);
       } else if (deed.kind === 'wildChopped' || deed.kind === 'wildFelled') {
         effects.spritzer([deed.x, welt.relief.y(deed.x, deed.z) + 0.9, deed.z], WOOD);
-        if (deed.kind === 'wildFelled' && tree?.stand && !prefersReducedMotion()) falling.current?.addWild(tree.stand, feet);
-      } else if (deed.kind !== 'planted') continue;
-      swingUntil.current = now + SWING_MS;
-    }
+        const stand = deed.kind === 'wildFelled' ? wildSource.at(Math.round(deed.x * 10), Math.round(deed.z * 10)) : null;
+        if (stand && !prefersReducedMotion()) falling.current?.addWild(stand, from);
+      } else return deed.kind === 'planted';
+      return true;
+    };
+    for (const deed of deeds) if (show(deed, feet)) swingUntil.current = now + SWING_MS;
+    for (const { deed } of work.takeOthers()) show(deed, feet);
     if (deeds.length > 0) onDeeds(deeds);
   };
   useEffect(() => () => {

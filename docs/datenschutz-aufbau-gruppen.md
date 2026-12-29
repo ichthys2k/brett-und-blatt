@@ -1,6 +1,6 @@
-# Entwurf: Datenschutz-Beschreibung „Gruppen im Aufbauspiel“ (#2577)
+# Datenschutz-Beschreibung „Gruppen im Aufbauspiel“ (#2577)
 
-Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über einen Link. Der Schalter `aufbau-gruppen` bleibt in Produktion aus, bis Oberfläche und Mitbauen gebaut und geprüft sind; bis dahin wird nichts gespeichert.
+Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über einen Link. Der Schalter `aufbau-gruppen` ist an, seit Oberfläche und Mitbauen geprüft sind.
 
 ## Text für die Datenschutzseite (wortgleich übernehmen)
 
@@ -17,6 +17,7 @@ Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über 
 | Gemeinsamer Werkort, ohne Angabe, wer was gebaut hat | Mitglieder | bis die Gruppe endet |
 | Prüfwert des Einladungslinks | niemand; der Leitung wird das Ablaufdatum gezeigt | 24 Stunden gültig, danach ohne Wirkung, bis ein neuer ihn ersetzt oder die Gruppe endet |
 | Zeitpunkt des letzten Zugriffs auf die Gruppe, höchstens einmal am Tag erneuert | niemand | bis die Gruppe endet |
+| In Klasse oder privater Lobby: zufällige Kennungen ihrer Gruppen. Die Gruppe speichert nicht, wo sie sich zeigt | Mitglieder der Klasse oder Lobby sehen die Namen in der Gruppe | bis die Gruppe, die Klasse oder die Lobby endet |
 | Zähler je IP-Adresse beim Anlegen und bei falschen Einladungen | niemand | höchstens 24 Stunden (bestehende Bremse) |
 
 Nicht gespeichert: Schule, Klasse, Alter, E-Mail, Chat, Sprache, Verlauf einzelner Taten, Spielzeiten.
@@ -34,6 +35,6 @@ Nicht gespeichert: Schule, Klasse, Alter, E-Mail, Chat, Sprache, Verlauf einzeln
 
 Eigener Schalter `abbauberge`. **Von Cornelius am 28.12.2026 freigegeben**, Wortlaut wie in `LegalTexts.tsx`:
 
-> **Gemeinsame Abbauberge.** Gräbst du an einem Berg in der Stadt, speichert der Spieleserver in der EU, wie der Berg aussieht, und unter einem zufälligen Schlüssel deines Geräts, wie viel von welchem Stoff du dort insgesamt gegraben hast und wann zuletzt. So kommt nach einem Verbindungsabbruch alles genau einmal in deinem Beutel an. Einen Namen speichert der Berg nicht, andere sehen nur, dass Boden fehlt. Du kannst den Eintrag jederzeit löschen, sonst verschwindet er 90 Tage nach dem letzten Stich. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
+> **Gemeinsame Abbauberge.** Gräbst du an einem Berg in der Stadt, speichert der Spieleserver in der EU, wie der Berg aussieht, und unter einem zufälligen Schlüssel deines Geräts, wie viel von welchem Stoff du dort insgesamt gegraben hast und wann zuletzt. So kommt nach einem Verbindungsabbruch alles genau einmal in deinem Beutel an. Einen Namen speichert der Berg nicht. Wer gerade in derselben Stadt ist, sieht wie überall dort deine Figur und den Namen, den du selbst gewählt hast. Du kannst den Eintrag jederzeit löschen, sonst verschwindet er 90 Tage nach dem letzten Stich. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
 
 Nicht gespeichert: Name, Pass, Klasse, wer welche Stelle gegraben hat, Verlauf. Zum Schutz vor Überlastung hält der Server einen Prüfwert der IP-Adresse, solange die Verbindung offen ist. Gelöscht wird mit „Neu anfangen“ im Weltmenü.

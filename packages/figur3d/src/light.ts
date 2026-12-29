@@ -4,6 +4,9 @@
  */
 
 /** Hart (Handy, nur Umriss) oder rund (starke Geräte), wie im Konzept entschieden. */
+import { DEMO_STYLE_IDS, isDemoStyle, type DemoStyleId } from './demo/stile';
+
+export { DEMO_STYLES, DEMO_STYLE_IDS, isDemoStyle, type DemoStyleId } from './demo/stile';
 export type Figure3dQuality = 'einfach' | 'schoen';
 
 let webglSupport: boolean | undefined;
@@ -43,10 +46,10 @@ export function figure3dQuality(): Figure3dQuality {
  * `?figurstil=kloetzchen2` zu sehen: derselbe Bauplan und dieselbe gespeicherte Figur, feiner gezeichnet (Tuschekontur,
  * Gesicht mit 32 × 32 Bildpunkten) und mittelalterlich gekleidet.
  */
-export type FigureStyle = 'kloetzchen' | 'kloetzchen2' | 'kenney';
+export type FigureStyle = 'kloetzchen' | 'kloetzchen2' | 'kenney' | DemoStyleId;
 
 export const FIGURE_STYLE_KEY = 'brett-und-blatt:figurstil';
-export const FIGURE_STYLES: readonly FigureStyle[] = ['kloetzchen', 'kloetzchen2', 'kenney'];
+export const FIGURE_STYLES: readonly FigureStyle[] = ['kloetzchen', 'kloetzchen2', 'kenney', ...DEMO_STYLE_IDS];
 
 /** Die 16 Modelle des Pakets `mini-characters` (Reihenfolge fest: sie bestimmt die Zuordnung aus dem Figurtext). */
 export const KENNEY_FIGURE_IDS = [
@@ -73,6 +76,7 @@ export type KenneyFigureId = (typeof KENNEY_FIGURE_IDS)[number];
 export function parseFigureStyle(value: unknown): FigureStyle | null {
   if (typeof value !== 'string') return null;
   const v = value.trim().toLowerCase();
+  if (isDemoStyle(v)) return v;
   if (v === 'kenney') return 'kenney';
   if (v === 'kloetzchen2' || v === 'klötzchen2') return 'kloetzchen2';
   if (v === 'kloetzchen' || v === 'klotzchen' || v === 'klötzchen' || v === 'kloetzchenfigur') return 'kloetzchen';

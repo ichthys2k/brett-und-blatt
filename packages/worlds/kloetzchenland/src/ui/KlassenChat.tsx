@@ -12,6 +12,8 @@ import { chatSymbolIcon } from '../chatSymbole';
 import './klassenchat.css';
 
 export interface KlassenChatProps {
+  /** Name des Fensters; außerhalb einer Klasse ein anderer. */
+  title?: string;
   /** Lage des geschlossenen Knopfs, wenn die Welt ihn neben ihr HUD setzt (sonst gilt das Stylesheet). */
   buttonStyle?: CSSProperties;
   entries: readonly ClassChatEntry[];
@@ -52,7 +54,7 @@ function ChatLine({ entry, own }: { entry: ClassChatEntry; own: boolean }) {
   );
 }
 
-export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend, freitext = false, onSendText, buttonStyle }: KlassenChatProps) {
+export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend, freitext = false, onSendText, buttonStyle, title = 'Klassenchat' }: KlassenChatProps) {
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState<ChatGroup>(CHAT_GROUPS[0].id);
   const [sym, setSym] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend, freit
   if (!open) {
     return (
       <button type="button" className="kzl-btn kzl-chat-auf" data-action="klassenchat-auf" style={buttonStyle} aria-expanded={false} onClick={() => setOpen(true)}>
-        Klassenchat
+        {title}
       </button>
     );
   }
@@ -101,9 +103,9 @@ export function KlassenChat({ entries, own, isHost, quiet, hidden, onSend, freit
   };
 
   return (
-    <section className="kzl-chat" role="region" aria-label="Klassenchat" data-kzl-chat="">
+    <section className="kzl-chat" role="region" aria-label={title} data-kzl-chat="">
       <header className="kzl-chat-kopf">
-        <h2 className="kzl-chat-titel">Klassenchat</h2>
+        <h2 className="kzl-chat-titel">{title}</h2>
         <button type="button" className="kzl-btn kzl-chat-knopf" data-action="klassenchat-zu" aria-expanded onClick={() => setOpen(false)}>
           Einklappen
         </button>

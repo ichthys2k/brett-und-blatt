@@ -407,11 +407,25 @@ export function PrivacyText() {
         keinen Chat. Nur du lädst ein und kannst jemanden herausnehmen; was gebaut wurde, bleibt. Du kannst jederzeit gehen. Beendest du die Freigabe, wird
         die gemeinsame Welt gelöscht. Nach 400 Tagen ohne Zugriff löschen wir sie selbst.
       </p>
+      {/* Gruppen im Aufbauspiel (#2577, Schalter `aufbau-gruppen`) – freigegeben von Cornelius am 29.12.2026, wortgleich mit docs/datenschutz-aufbau-gruppen.md. */}
+      <p>
+        <strong>Gruppen im Aufbauspiel:</strong>
+        {' '}
+        Baust du mit anderen in einer Gruppe (zwei bis acht Personen; dazu kommst du mit einem Einladungslink, aus deiner Klasse oder aus einer
+        privaten Lobby), speichert der Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, wann du beigetreten
+        bist und was du abgebaut, gebaut und eingesammelt hast und welche Aufträge du erledigt hast, mit dem Zeitpunkt der letzten Sicherung. Sehen
+        können das nur die Mitglieder der Gruppe; deine Klasse sieht außerdem, welche Gruppen es in ihr gibt und wer darin mitmacht, eine private
+        Lobby nur, solange sie offen ist; der Betreiber könnte es technisch einsehen. Texte, Bilder oder Sprache speichert die Gruppe nicht.
+        Verlässt du die Gruppe, wird dein Teil sofort gelöscht. Nimmt dich die Leitung heraus, kannst du deinen Werkort noch 30 Tage holen oder
+        löschen, danach verschwindet er. Eine Gruppe, die 400 Tage niemand öffnet, wird ganz gelöscht. In den technischen Sicherungen des Anbieters
+        Cloudflare bleiben gelöschte Stände höchstens 30 weitere Tage.
+      </p>
       {/* Gemeinsame Abbauberge (#2577, Schalter `abbauberge`) – freigegeben von Cornelius am 28.12.2026. */}
       <p>
         <strong>Gemeinsame Abbauberge:</strong> Gräbst du an einem Berg in der Stadt, speichert der Spieleserver in der EU, wie der Berg aussieht, und unter einem zufälligen Schlüssel deines Geräts,
         wie viel von welchem Stoff du dort insgesamt gegraben hast und wann zuletzt. So kommt nach einem Verbindungsabbruch alles genau einmal in deinem
-        Beutel an. Einen Namen speichert der Berg nicht, andere sehen nur, dass Boden fehlt. Du kannst den Eintrag jederzeit löschen, sonst verschwindet er 90
+        Beutel an. Einen Namen speichert der Berg nicht. Wer gerade in derselben
+        Stadt ist, sieht wie überall dort deine Figur und den Namen, den du selbst gewählt hast. Du kannst den Eintrag jederzeit löschen, sonst verschwindet er 90
         Tage nach dem letzten Stich. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
       </p>
       <p>

@@ -142,8 +142,8 @@ export interface DigBinding {
   onChoose(slot: number): void;
   onStep(delta: -1 | 1): void;
   onDeeds(deeds: readonly Deed[]): void;
-  /** Stellt Gelände, Wald, Beutel und Werkzeug auf Anfang, nach einer Rückfrage. */
-  onRestart(): void;
+  /** Stellt Gelände, Wald, Beutel und Werkzeug auf Anfang, nach einer Rückfrage. Fehlt in einer Gruppe. */
+  onRestart?: (() => void) | undefined;
   /** Der andere Stand dieser Probe, wenn es einen gibt: Eintrag im Weltmenü. */
   other?: { label: string; hint: string; onSelect(): void } | undefined;
   /** Gilt hier die Bedienung zum Graben? Ohne Angabe nur am Probegebiet. Wird einmal je Bild gefragt. */

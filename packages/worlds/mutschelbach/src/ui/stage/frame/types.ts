@@ -94,7 +94,7 @@ export interface FrameEnv
     | 'welt' | 'transportRef' | 'remotes' | 'poseRefs' | 'onNear' | 'onDistrict' | 'onMusikOrt' | 'onWasser' | 'onUnterWasser'
     | 'overlayRef' | 'useKey' | 'zoomRef' | 'onSound' | 'manager' | 'sozial' | 'onMap' | 'vr' | 'onBank' | 'sitzRef'
     | 'onAufstehen' | 'blickRef' | 'onBlickEnde' | 'onMeldung' | 'onAuenOrt' | 'onTor' | 'greif' | 'mitmachen' | 'golf'
-    | 'turm' | 'see' | 'schlitten' | 'drache' | 'feld' | 'folgen' | 'graben'
+    | 'turm' | 'see' | 'schlitten' | 'drache' | 'pferd' | 'feld' | 'folgen' | 'graben'
   > {
   /** Versetzt die Figur wie eine Schnellreise. */
   warp: SceneProps['warpRef'];
@@ -134,6 +134,10 @@ export interface Frame {
   ritt: SceneProps['drache']['ref']['current']['d'];
   ankunft: SceneProps['drache']['ankunftRef']['current'];
   offen: boolean;
+  /** Im Sattel des Reitpferds. */
+  beritten: boolean;
+  /** Gewünschte Richtung im Sattel (`null` ohne Eingabe). */
+  pferdKurs: number | null;
   golfApi: GolfApi;
   amBall: boolean;
   gang: ReturnType<WorldVrWalkApi['begin']>;

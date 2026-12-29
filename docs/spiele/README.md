@@ -10,13 +10,13 @@ Strategie: [Farbenland (RTS) und Schneeball-Arena (MOBA)](strategie-spiele.md), 
 
 Battle Royale: [Schneeball Royale](schneegestoeber.md) (früher Schneegestöber), gewaltfrei mit Schneebällen; in 3D spielbar unter `#/welt/schneegestoeber` (S0–S2 und Geländekarten „Uracher Kessel“, „Achalm“ und „Lichtenstein“, Experiment, #2204); Spielart „Arena“ als kurze Schneeballschlacht im kleinen Schneekessel (`?spielart=arena`), ersetzt die [Schneeballwiese](schneeball.md).
 
-Fabrik: [Tüftelwerkstatt und Echazwerk](fabrik.md), bisher nur der gemeinsame Rechenkern `packages/fabrik` (K1 bis K3, #2577), noch nicht spielbar. Abbaubares Gelände: [Höhenvertrag](gelaende-vertrag.md), Paket `packages/gelaende`. Stand auf dem Gerät: [Werkort](werkort.md), Paket `packages/werkort`. [Graben und Tragen von Hand](graben.md), Paket `packages/graben`, Probe `#/graben`. Wege und Bahnen trassieren: [Bahnplanung](bahnplanung.md), Paket `packages/bahn`. Kaputte Anlagen als [Tüftelrätsel](tueftelraetsel.md), Paket `packages/tueftelraetsel`. Was die Leute gebaut haben möchten: [Aufträge der Leute](anliegen.md), Paket `packages/anliegen`.
+Fabrik: [Tüftelwerkstatt und Echazwerk](fabrik.md), bisher nur der gemeinsame Rechenkern `packages/fabrik` (K1 bis K3, #2577), noch nicht spielbar. Abbaubares Gelände: [Höhenvertrag](gelaende-vertrag.md), Paket `packages/gelaende`. Stand auf dem Gerät: [Werkort](werkort.md), Paket `packages/werkort`. [Graben und Tragen von Hand](graben.md), Paket `packages/graben`, Probe `#/graben`. Wege und Bahnen trassieren: [Bahnplanung](bahnplanung.md), Paket `packages/bahn`. Kaputte Anlagen als [Tüftelrätsel](tueftelraetsel.md), Paket `packages/tueftelraetsel`. Was die Leute gebaut haben möchten: [Aufträge der Leute](anliegen.md), Paket `packages/anliegen`. Pferde in Mutschelbach: [Reitpferde](reitpferde.md), Reitprobe hinter `?pferd=1`.
 
 Zäune, Gehege und Felder: [Farmen](farmen.md), Paket `packages/farmen`.
 
 Verdeckte Rollen in 3D: [Figurenzauber](figurenzauber.md) mit der Karte „Burg Lichtenstein“ (nur per Direktlink, noch nicht in der Bibliothek).
 
-Gemeinsam im Aufbauspiel bauen: [Gruppenstand](gruppenstand.md) auf dem Server (Schalter `aufbau-gruppen`, in Produktion aus). [Gemeinsame Abbauberge](abbauberge.md) für alle in der Stadt (Schalter `abbauberge`, aus).
+Gemeinsam im Aufbauspiel bauen: [Gruppenstand](gruppenstand.md) auf dem Server (Schalter `aufbau-gruppen`, zuerst nur über einen Link). [Gemeinsame Abbauberge](abbauberge.md) für alle in der Stadt (Schalter `abbauberge`, aus).
 
 Aufstellspiel: [Tafelrunde](tafelrunde.md), spielbar (2–8, Schneeball-Wettstreit); offen: Karussell, Verstärkungen, Lernmodus, Rangliste, 3D-Figuren.
 

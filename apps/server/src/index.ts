@@ -285,6 +285,7 @@ import { officialLearnFor } from './lernpakete';
 import { GROUP_ID, GROUP_REQUEST_MAX_CHARS, groupActionAlwaysAllowed } from '@brett-und-blatt/werkort/group';
 import { BuildSite } from './baustelle';
 import { WorkGroup } from './gruppe';
+import { changeCircleGroups, circleAct, type CircleChange } from './kreisgruppen';
 import { MineSite } from './abbauberg';
 import { MINE_KEY } from '@brett-und-blatt/abbauberg';
 import { sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
@@ -369,6 +370,7 @@ import {
  *   `welten-teilen`; `packages/online/src/sharedWorld.ts`).
  * - `POST /gruppen` legt eine Gruppe des Aufbauspiels an, `POST /gruppen/<Kennung>` führt eine Aktion darin aus (#2577, Schalter
  *   `aufbau-gruppen`; Rechte und Ablauf in `packages/werkort/src/group.ts`).
+ * - `GET /gruppen/<Kennung>/runde` (WebSocket) baut gemeinsam am Werkort der Gruppe (`packages/werkort/src/live`).
  * - `GET /abbauberge/<Kennung>` (WebSocket) gräbt an einem gemeinsamen Abbauberg, `POST` mit `{ action: 'forget', key }` löscht das
  *   eigene Konto dort (#2577, Schalter `abbauberge`; `packages/abbauberg`).
  *
@@ -2039,6 +2041,33 @@ export default {
 
     // Gruppen des Aufbauspiels (#2577). Ohne Schalter `aufbau-gruppen` wird nichts gespeichert und nichts gezeigt (403); Verlassen und
     // Löschen gehen immer.
+    const groupRound = /^\/gruppen\/([^/]+)\/runde$/.exec(url.pathname);
+    if (groupRound) {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (!featureOn(env, 'aufbau-gruppen')) return featureOff('aufbau-gruppen', cors);
+      if (!GROUP_ID.test(groupRound[1]!)) return json({ error: 'missing' }, 404, cors);
+      return workGroupStub(env, groupRound[1]!).fetch(request);
+    }
+
+    // Gruppen einer Klasse oder privaten Lobby: ansehen, anlegen, ohne Link beitreten.
+    if (url.pathname === '/gruppen/kreis') {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!featureOn(env, 'aufbau-gruppen')) return featureOff('aufbau-gruppen', noStore);
+      const body = await readJson(request, 4000);
+      const code = body?.circle === 'class' ? parseClassCode(String(body.code)) : body?.circle === 'room' ? parseRoomCode(String(body.code)) : null;
+      if (!body || !code || typeof body.token !== 'string') return json({ error: 'body' }, 400, noStore);
+      const limiter = attemptStub(env, request);
+      const blockedFor = await limiter.wait();
+      if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) });
+      const { token } = body;
+      const circle = (change?: CircleChange): Promise<string[] | null> => (body.circle === 'class' ? classStub(env, code) : roomStub(env, code)).circleGroups(token, change);
+      const { status, value, miss } = await circleAct(circle, (id) => workGroupStub(env, id), body);
+      if (miss) await limiter.miss();
+      return json(value, status, noStore);
+    }
+
     const workGroup = /^\/gruppen(?:\/([^/]+))?$/.exec(url.pathname);
     if (workGroup) {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
@@ -2724,6 +2753,11 @@ export class GameRoom extends DurableObject<Env> {
 
   async exists(): Promise<boolean> {
     return this.room !== null;
+  }
+
+  /** Gruppen des Aufbauspiels in dieser privaten Lobby (`kreisgruppen.ts`); `null`: gehört nicht dazu. Verschwindet mit dem Raum. */
+  async circleGroups(token: string, change: CircleChange = {}): Promise<string[] | null> {
+    return this.room?.inPrivateLobby(token) ? changeCircleGroups(this.ctx.storage, change) : null;
   }
 
   /** Klasse, für die eine Tischrunde angelegt wurde; für alle anderen Räume `null`. */
@@ -4513,6 +4547,11 @@ export class ClassRoom extends DurableObject<Env> {
   async isMember(token: string): Promise<boolean> {
     const state = await this.ctx.storage.get<ClassState>('class');
     return Boolean(state && !isClassExpired(state, Date.now()) && ownEntry(state.members, token));
+  }
+
+  /** Gruppen des Aufbauspiels in dieser Klasse (`kreisgruppen.ts`); `null`: gehört nicht dazu. */
+  async circleGroups(token: string, change: CircleChange = {}): Promise<string[] | null> {
+    return (await this.isMember(token)) ? this.inTurn(() => changeCircleGroups(this.ctx.storage, change)) : null;
   }
 
   /** Klassenstadt: gemerkter Raumcode der Stadt (oder `null`, noch keiner); `'denied'`, wenn `token` kein Mitglied ist. */

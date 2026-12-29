@@ -5,6 +5,8 @@ import { SPECIES, type SpeciesId } from '@brett-und-blatt/gelaende';
 export interface WildTree {
   x: number;
   z: number;
+  /** Steht dabei, wenn mehrere hier bauen: Nicht jedes Gerät zeichnet draußen dieselben Bäume. */
+  species?: WildSpecies;
 }
 
 /** 0 = weder Buche noch Fichte, etwa Eiche oder Palme. Setzlinge gibt es davon keine. */

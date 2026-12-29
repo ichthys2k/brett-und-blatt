@@ -14,9 +14,13 @@ export function StadtChat({ state, connection, hidden }: { state: RoomState | nu
   if (!connection || !room || room.lobby.isPublic !== false || room.tavern === true || room.dorf === true) return null;
   const you = state.you ?? '';
   const send = (p: Record<string, unknown>) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', ...p, by: you } }) } satisfies ClientMessage);
+  // Mit dem Finger liegt unten links der Laufknopf.
+  const place = window.matchMedia('(pointer: coarse)').matches ? { top: '50%', bottom: 'auto' } : undefined;
   return (
     <Suspense fallback={null}>
       <KlassenChat
+        {...(room.klassenstadt ? {} : { title: 'Chat' })}
+        {...(place ? { buttonStyle: place } : {})}
         entries={state.classChat ?? []}
         own={state.you}
         isHost={room.hostId === state.you || state.classLead === true}

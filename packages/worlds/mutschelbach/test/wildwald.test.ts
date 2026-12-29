@@ -22,9 +22,11 @@ const [x, , z] = target.pos;
 afterEach(() => wildSource.set(null));
 
 function open() {
-  let now = Date.now();
   wildSource.set(wood);
-  const work = new DigWork(freshDigSite(welt, 'test', DEPOSITS), { ...digPlace(welt), clock: () => now });
+  const worksite = freshDigSite(welt, 'test', DEPOSITS);
+  // Erst danach: Der Werkort merkt sich seine Uhrzeit, und das Bauen dauert unter Last über eine Sekunde.
+  let now = Date.now();
+  const work = new DigWork(worksite, { ...digPlace(welt), clock: () => now });
   return { work, wait: (ms: number) => void (now += ms) };
 }
 
