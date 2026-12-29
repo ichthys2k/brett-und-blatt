@@ -70,6 +70,7 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
     // Gegrabenes und Geschüttetes (FRISCH) liegt offen auf dem Schnee.
     decke *= smoothstep(${(FRISCH + 0.9).toFixed(1)}, ${(FRISCH + 1.2).toFixed(1)}, vFelder.w - grobA * 0.75);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.87, 0.93), decke * 0.85);
+    bodenSchnee = decke;
   }
   if (uNass > 0.25 && vFlach > 0.96) {
     // Pfützen in den Senken spiegeln den Himmel; mit dem Trocknen schrumpfen sie.
