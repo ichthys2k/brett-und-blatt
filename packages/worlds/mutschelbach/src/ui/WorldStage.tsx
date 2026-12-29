@@ -1604,7 +1604,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const drachePanel: PanelModell | null = drache.stand ? { titel: 'Drache', buttons: drache.stand.luft ? [] : [{ label: 'Absteigen', bleibt: true, run: () => absteigenVomDrachen() }] } : null;
   const nachbar = nachbarn.find((n) => n.id === beiNachbar);
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
-  const panel = rufPanel ?? drachePanel ?? flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
+  const panel = rufPanel ?? drachePanel ?? flugPanel ?? fahrtPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, vr: vrPresenting, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */
   const schlank = panel === flugPanel || panel === fahrtPanel || (golfSpielt && panel === golfPanel);
   // Feier am Gasthof: endet von selbst.
@@ -1911,7 +1911,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const figurenStart = useRef(figuren);
   const zuFuss = figuren !== figurenStart.current && !flug && !faehrt && !drache.stand?.luft;
   const lager = useLager(graben?.work, zuFuss && !nebenHier ? figuren.eigen : null, erkundet, (text) => push(text, 'success'));
-  const anliegen = useAnliegen(graben, zuFuss && !nebenHier ? figuren.eigen : null, (text) => push(text, 'success', 10_000));
+  const anliegen = useAnliegen(graben, zuFuss && !nebenHier && !vrPresenting ? figuren.eigen : null, (text) => push(text, 'success', 10_000));
   const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet, lager: [...lager.eintraege, ...anliegen.eintraege] }), [figuren, marke, ziele, erkundet, lager.eintraege, anliegen.eintraege]);
 
   // --- Soziales und Schutz ---
@@ -2238,7 +2238,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const { pin } = feed;
   const grabenWarnung = graben?.warning;
   useEffect(() => pin('graben', grabenWarnung ? { text: grabenWarnung, tone: 'warning' } : null), [pin, grabenWarnung]);
-  const mats = useDigGuide(graben, amGraben, zuFuss && figuren?.eigen ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, (satz) => push(satz, 'info', 10_000));
+  const mats = useDigGuide(graben, amGraben, figuren !== figurenStart.current && !nebenHier && !vrPresenting ? { x: figuren.eigen[0], z: figuren.eigen[1] } : null, zuFuss, (satz) => push(satz, 'info', 10_000));
   const thumbs = useMemo(
     () => (hud.modes.find((m) => m.id === modus)!.touchActions ?? []).map((id) => hud.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
     [hud, modus],

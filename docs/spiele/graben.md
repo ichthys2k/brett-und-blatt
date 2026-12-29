@@ -1,6 +1,6 @@
 # Graben, Fällen, Werkbank und Ofen
 
-Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt auf den Rohstofflagern nahe der Stadt unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum; fester Spielstand des Passes, früherer Teststand unter `?graben=probe`) und auf einer Wiese unter `#/graben`. Ohne den Link ist in Mutschelbach nirgends etwas zu graben.
+Masterplan D1 bis D3 (#2577). Zwei Orte: für alle in der offenen Welt auf den Rohstofflagern nahe der Stadt unter `#/welt/mutschelbach?graben=1` (allein, ohne Raum; fester Spielstand des Passes, früherer Teststand unter `?graben=probe`) und als unverlinkte Probe auf einer Wiese unter `#/graben`. In der Stadt selbst ist nirgends etwas zu graben: Dorthin führt Mats am Gartentor (`ort-graben`, `apps/web/src/lib/grabenWeg.ts`), „Zurück“ führt wieder zu ihm. Räume teilen das Gelände noch nicht, und in der VR-Brille bietet er das Graben nicht an.
 
 | Datei | Inhalt |
 |---|---|
@@ -53,6 +53,7 @@ Masterplan D1 bis D3 (#2577). Zwei Proben, beide unverlinkt: in der offenen Welt
 - Wo man ist, ergibt sich nur aus Beutel, Werkzeug und Werkstatt. Es wird nichts gespeichert, und wer etwas schon hat, überspringt den Satz. Deshalb nutzt der Einstieg die gezählten Quest-Namen nicht: Ein Zähler bliebe bei allen hängen, die ihre Axt schon haben. Sie sind für die späteren Quests im Quest-Buch da.
 - Die Sätze spricht Mats mit seiner Stimme aus dem Klang-Repo (`quests/mats-<Schlüssel>.mp3`, `useQuestVoice`), von selbst nur bei „automatisch vorlesen“, sonst nach Antippen. Ein geänderter Satz bleibt bis zur neuen Aufnahme stumm.
 - **Kindertest am 28.12.2026** (drei Kinder, 7 bis 9 Jahre, noch ohne Mats): Steinaxt nach 7 Minuten mit Hilfe (Handy), gar nicht (Kindle, heiß und ruckelig), nach 4 Minuten (PC, hatte schon zugesehen). Nicht bestanden. Das Ziel oben wurde übersehen, ein Kind lief immer wieder weg, die Zahlen in der Leiste waren am Touchscreen weiß auf hellem Grund.
+- **Zweiter Kindertest am 29.12.2026, mit Mats:** bestanden. Cornelius: „Mit Mats geht das prima. Die Kinder checken das.“ Zahl der Kinder und Dauer sind nicht notiert.
 
 ## Aufträge der Leute
 
@@ -81,7 +82,7 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 ## Noch offen
 
 - Die gewählten Bodenbilder. Die Kiepe zeigt immer Steine, auch wenn der Beutel leer ist (das Modell ist ein Stück).
-- Ob Kinder in 10 Minuten ohne Hilfe ein Werkzeug bauen (Abnahme von D2; mit Mats noch nicht getestet). Alle Kosten, Kräfte und Zeiten sind Startwerte; sie stehen als Zahlen oben in `tools.ts` und `stations.ts`, die Hinweise in `goal.ts` und `hud.ts`.
+- Alle Kosten, Kräfte und Zeiten sind Startwerte; sie stehen als Zahlen oben in `tools.ts` und `stations.ts`, die Hinweise in `goal.ts` und `hud.ts`.
 - Am Lehmlager liegt noch kein Zeichen, nur die Fahne führt hin; die Färbung des Bodens über den Lagern kommt eigens.
 - Gemessen ist das große Gebiet (16 Kacheln) auf schwachen Geräten noch nicht.
 - Auf der Probewiese haben Bäume, Felsen, Werkbank und Ofen keine Kollision, in der Welt schon.

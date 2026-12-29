@@ -17,6 +17,8 @@ const AWAY_MS = 1_500;
 const AWAY_M = 100;
 /** Auf dem Weg zum anderen Gebiet reicht die Fahne weiter: Zwischen den beiden liegen rund 250 m. */
 const WAY_M = 500;
+/** Auf dem Drachen oder Greif ist man schnell am Ziel vorbei: Die Fahne bleibt, bis man wirklich weit weg ist. */
+const FLY_M = 1_000;
 
 export interface DigGuide {
   /** Mats' Satz zum Handgriff, für den Platz des Ziels. */
@@ -26,12 +28,12 @@ export interface DigGuide {
   workshop: boolean;
 }
 
-/** `here`: im Gebiet. `feet`: wo die Figur zu Fuß steht, sonst `null`. `say`: Satz neben dem Gebiet, wo es keinen Platz fürs Ziel gibt. */
-export function useDigGuide(graben: DigBinding | undefined, here: boolean, feet: Spot | null, say: (line: string) => void): DigGuide {
+/** `here`: im Gebiet. `feet`: wo die Figur ist, `null` in VR und Nebenwelten. `walks`: zu Fuß, nicht im Flug oder Boot. `say`: Satz neben dem Gebiet, wo es keinen Platz fürs Ziel gibt. */
+export function useDigGuide(graben: DigBinding | undefined, here: boolean, feet: Spot | null, walks: boolean, say: (line: string) => void): DigGuide {
   // Wo es keinen Einstieg gibt (ohne `guide`), schweigt Mats.
   const step = graben?.guide ? guideStep(graben.bag, graben.gear, graben.work.stations, graben.work.now) : null;
   const area = graben ? areaOf(graben.work) : DEPOSITS;
-  const site = feet && digSiteAt(area, feet.x, feet.z);
+  const site = feet && walks && digSiteAt(area, feet.x, feet.z);
   /** Beim Bohnerz gilt ein anderer Satz als auf dem Weg dorthin. */
   const key = step === 'iron:bog-iron' && site !== area.oreSite ? 'iron:way' : step;
   const last = useRef<string | null>(null);
@@ -76,16 +78,16 @@ export function useDigGuide(graben: DigBinding | undefined, here: boolean, feet:
   const goal = step === null ? null : guideSite(area, step);
   const outside = !here && goal !== null && step !== 'done' && said.current.size > 0 && feet !== null;
   /** Unterwegs zum anderen Gebiet, weil der nächste Handgriff dort ist. */
-  const travels = outside && goal !== (last.current ?? goal) && siteDistance(area, goal, feet.x, feet.z) < WAY_M;
-  const away = outside && goal === (last.current ?? goal) && siteDistance(area, goal, feet.x, feet.z) < AWAY_M;
+  const travels = outside && goal !== (last.current ?? goal) && siteDistance(area, goal, feet.x, feet.z) < (walks ? WAY_M : FLY_M);
+  const away = outside && goal === (last.current ?? goal) && siteDistance(area, goal, feet.x, feet.z) < (walks ? AWAY_M : FLY_M);
   useEffect(() => {
-    if (!away) return undefined;
+    if (!away || !walks) return undefined;
     const timer = window.setTimeout(() => {
       latest.current.say(GUIDE_LINES.away!);
       latest.current.graben?.guide?.onSay(GUIDE_LINES.away!);
     }, AWAY_MS);
     return () => window.clearTimeout(timer);
-  }, [away]);
+  }, [away, walks]);
 
   // Nach jedem Stich neu, damit die Fahne nicht am gefällten Baum stehen bleibt.
   const bag = graben?.bag;

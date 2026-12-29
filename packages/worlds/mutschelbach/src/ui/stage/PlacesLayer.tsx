@@ -17,6 +17,7 @@ import { GlockeZeichnung } from '../Glocke';
 import { FroschZeichnung } from '../Froschort';
 import { AuftragZeichnung } from '../Auftraege';
 import { FestSchmuck } from '../FestSchmuck';
+import { Mats } from '../Mats';
 import type { Welt } from '../../welt';
 import type { SceneProps, FigureState, StageSight } from './types';
 import type { ComponentProps } from 'react';
@@ -134,6 +135,7 @@ export function StoryPlacesLayer({ welt, tag, schilder, vr, stadtFokus, mitmache
         {auftraege.map((a) => (
           <AuftragZeichnung key={a.bau.daten.id} bau={a.bau} erledigt={a.anbindung.tat} lage={a.lage} zeichen={a.anbindung.zeichen} figur={state} vr={vr.presenting} />
         ))}
+        <Mats relief={welt.relief} />
         {auftraege.map((a) => a.anbindung.fest && <FestSchmuck key="fest-schmuck" welt={welt} bild={a.anbindung.fest} />)}
         {froschBau && froschStory && <FroschZeichnung ort={froschBau} hoehe={welt.relief.y} ziele={froschStory.ziele} vr={vr.presenting} />}
         {tore.tore.map((t) => (
