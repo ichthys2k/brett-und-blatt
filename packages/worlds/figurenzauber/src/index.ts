@@ -6,7 +6,7 @@ export * from './wire';
 export * from './sayings';
 export { TEST_MAP } from './testmap';
 export { BURG_LICHTENSTEIN } from './burg/map';
-export { SCHULE } from './schule/map';
+export { KELLERLUKEN, SCHULE } from './schule/map';
 export { ALTSTADT } from './altstadt/map';
 export * from './maps';
 export * from './nav';

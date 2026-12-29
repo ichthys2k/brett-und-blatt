@@ -64,6 +64,7 @@ export const BAUSPERREN_LISTE: ReadonlyArray<readonly [string, number, number, n
   ['Enten-Rallye', 170, -835, 2.5, 2.5],
   ['Figurenzauber', 272, 1052, 2.5, 2.5],
   ['Figurenzauber: Altstadt', -1062, -898, 2.5, 2.5],
+  ['Figurenzauber: Schule', -536, 27, 2.5, 2.5],
   ['Wissensrad', -395, 160, 2.5, 2.5],
   ['Würfelblock', -89, -447, 2.5, 2.5],
   ['Schach', -68, -771, 2.5, 2.5],

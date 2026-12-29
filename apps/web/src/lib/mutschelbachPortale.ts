@@ -60,6 +60,7 @@ export const STADT_PORTALE: readonly StadtPortal[] = [
   { id: 'duck-rally', name: 'Enten-Rallye', symbol: '🦆', href: paths.setup('duck-rally'), gruppe: 'ortschaft', art: 'Mittelstadt: Enten auf dem Neckar' },
   { id: 'figurenzauber', name: 'Figurenzauber', symbol: '🧙', href: paths.figurenzauberMap('burg-lichtenstein'), gruppe: 'ortschaft', art: 'Burg Lichtenstein: Verdeckte Rollen in 3D' },
   { id: 'figurenzauber-altstadt', name: 'Figurenzauber', symbol: '🧙', href: paths.figurenzauberMap('altstadt'), gruppe: 'ortschaft', art: 'Altstadt am Neckar: Verdeckte Rollen in 3D' },
+  { id: 'figurenzauber-schule', name: 'Figurenzauber', symbol: '🧙', href: paths.figurenzauberMap('schule'), gruppe: 'ortschaft', art: 'Schule bei Betzingen: Verdeckte Rollen in 3D' },
   { id: 'knowledge-wheel', name: 'Wissensrad', symbol: '🎓', href: paths.setup('knowledge-wheel'), gruppe: 'ortschaft', art: 'Hohbuch: Fragen am Campus' },
   { id: 'kniffel', name: 'Würfelblock', symbol: '🎲', href: paths.setup('kniffel'), gruppe: 'ortschaft', art: 'Orschel-Hagen: Würfelspiel' },
   { id: 'chess', name: 'Schach', symbol: '♞', href: paths.setup('chess'), gruppe: 'ortschaft', art: 'Oferdingen: Schach am Neckar' },

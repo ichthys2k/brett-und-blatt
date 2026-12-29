@@ -333,12 +333,17 @@ export function karteBauen(eigen: readonly [number, number], andere: readonly (r
 }
 
 /**
- * Ankunft aus einem Link (`#/welt/mutschelbach?ziel=…`): `turmplatz`, `ruebenacker` oder `reise-<Kennung>` mit der Kennung eines Stadtteils,
+ * Ankunft aus einem Link (`#/welt/mutschelbach?ziel=…`): `turmplatz`, `ruebenacker`, `schule` oder `reise-<Kennung>` mit der Kennung eines Stadtteils,
  * einer Landschaft oder eines Tors. `null` bei allem anderen; dann gelten die übrigen Ankunftsorte der Bühne.
  */
 export function linkAnkunft(welt: Welt, ziel: string): { x: number; z: number; yaw: number } | null {
   if (ziel === 'turmplatz') return { x: TURM_START.x, z: TURM_START.z, yaw: TURM_START.yaw };
   if (ziel === 'ruebenacker') return { ...ACKER_ANKUNFT };
+  if (ziel === 'schule') {
+    // Vor dem Portal am Schultor, Blick nach Norden auf die Schule.
+    const [x, z] = ORTE.find((o) => o.id === 'portal-figurenzauber-schule')!.ankunft;
+    return { x, z, yaw: 0 };
+  }
   if (!ziel.startsWith('reise-')) return null;
   const id = ziel.slice('reise-'.length);
   return schnellreiseZiel(id) ?? landzielAnkunft(welt, id);
