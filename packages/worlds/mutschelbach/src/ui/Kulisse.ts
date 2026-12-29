@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, Mesh, MeshLambertMaterial, RedFormat, Vector3 } from 'three';
 import { KULISSE, KulissenAbbau, kulissenPunkt } from '../gelaende';
-import { DONAU, DONAU_BREITER, AMMER, ECHAZ, ERMS, GOLDERSBACH, NECKAR, NECKAR_ARM, NECKAR_BREITER, STEINLACH, WIESAZ } from '../geografie';
+import { DONAU, DONAU_BREITER, AMMER, AMMER_OBERLAUF, KOCHHART, ECHAZ, ERMS, GOLDERSBACH, NECKAR, NECKAR_ARM, NECKAR_BREITER, STEINLACH, WIESAZ } from '../geografie';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { WASSER_Y, type Relief } from '../relief';
 import { mitFernDunst } from './fernDunst';
@@ -49,7 +49,7 @@ function flussMaske(): DataTexture {
   male(ECHAZ, FLUSS_HALB);
   male(NECKAR, FLUSS_HALB + NECKAR_BREITER);
   if (NEUE_LANDSCHAFT) {
-    for (const fluss of [ERMS, WIESAZ, AMMER, GOLDERSBACH]) male(fluss, FLUSS_HALB);
+    for (const fluss of [ERMS, WIESAZ, AMMER, AMMER_OBERLAUF, KOCHHART, GOLDERSBACH]) male(fluss, FLUSS_HALB);
     for (const arm of [NECKAR_ARM, STEINLACH]) male(arm, FLUSS_HALB + NECKAR_BREITER);
     male(DONAU, FLUSS_HALB + DONAU_BREITER);
   }
