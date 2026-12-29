@@ -103,9 +103,11 @@ export interface Umgebung {
   hang: (x: number, z: number) => number;
   /** Begehbare Welt: |x| und |z| höchstens so groß. */
   grenze: number;
+  /** Der nächste Punkt innerhalb der natürlichen Ränder der Welt. */
+  rand?: (x: number, z: number) => [number, number];
 }
 
-export type Ereignis = 'abgehoben' | 'gelandet' | 'aufwind' | 'schwung' | 'wirbel' | 'bremsen' | 'leer' | 'rempler';
+export type Ereignis = 'abgehoben' | 'gelandet' | 'aufwind' | 'schwung' | 'wirbel' | 'bremsen' | 'leer' | 'rempler' | 'rand';
 
 export function neuerDrache(x: number, y: number, z: number, yaw: number, luft = false): Drache {
   return { x, y, z, yaw, neigung: 0, rolle: 0, zielYaw: yaw, zielNeigung: 0, tempo: luft ? 24 : 0, auftrieb: 0, luft, kraft: LADUNGEN, laden: 0, wirbelPause: 0, bremsPause: 0, bremst: 0, wirbel: 0, schlag: 10, start: 0 };
@@ -206,7 +208,8 @@ function amBoden(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis[]
     d.tempo = LAUF * staerke;
     const x = klemm(d.x + Math.sin(richtung) * d.tempo * dt, -u.grenze, u.grenze);
     const z = klemm(d.z + Math.cos(richtung) * d.tempo * dt, -u.grenze, u.grenze);
-    if (u.frei(x, z) && !zuSteil(u, d, x, z, richtung)) {
+    const drinnen = u.rand?.(x, z) ?? [x, z];
+    if (drinnen[0] === x && drinnen[1] === z && u.frei(x, z) && !zuSteil(u, d, x, z, richtung)) {
       d.x = x;
       d.z = z;
     } else d.tempo = 0;
@@ -254,6 +257,15 @@ function inDerLuft(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis
     // Am Rand der Welt kehrt der Drache um.
     d.zielYaw = Math.atan2(-d.x, -d.z);
     d.yaw += winkel(d.zielYaw - d.yaw) * Math.min(1, dt * 6);
+  }
+  const [rx, rz] = u.rand?.(d.x, d.z) ?? [d.x, d.z];
+  if (rx !== d.x || rz !== d.z) {
+    // An Schlucht, Tafelbergen, Sandsturm und See dreht der Wind ihn um.
+    d.zielYaw = Math.atan2(rx - d.x, rz - d.z);
+    d.yaw = d.zielYaw;
+    d.x = rx;
+    d.z = rz;
+    aus.push('rand');
   }
 
   const boden = u.boden(d.x, d.z);
