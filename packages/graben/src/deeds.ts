@@ -5,9 +5,9 @@ import { SPECIES, materialOf, type MaterialId, type SpeciesId, type Stage } from
 
 /** `bounds`: Rand oder außerhalb jedes Gebiets. `kept`: hier steht oder liegt etwas. `far`: zu weit weg. `empty`: nichts davon
  * im Beutel. `tree`: Ein Baum steht im Weg. `taken`: Hier wächst schon etwas. `hard`: zu hart für bloße
- * Hände. `station`: Hier steht Werkbank oder Ofen.
+ * Hände. `station`: Hier steht Werkbank oder Ofen. `job`: Hier steht, was man für jemanden gebaut hat.
  * Am gemeinsamen Berg: `floor`: Sohle oder Rand erreicht. `shared`: Hier wird nur gegraben. `offline`: keine Verbindung. */
-export type Refusal = 'bounds' | 'kept' | 'far' | 'empty' | 'tree' | 'taken' | 'hard' | 'station' | 'floor' | 'shared' | 'offline';
+export type Refusal = 'bounds' | 'kept' | 'far' | 'empty' | 'tree' | 'taken' | 'hard' | 'station' | 'job' | 'floor' | 'shared' | 'offline';
 /** Warum vor der Figur nichts stehen kann. */
 export type BuildRefusal = 'steep' | 'blocked';
 
@@ -26,6 +26,10 @@ export type Deed =
   /** Der Ofen ist gefüllt. */
   | { kind: 'stoked'; iron: number }
   | { kind: 'smelted'; iron: number }
+  /** Waren für einen Auftrag gebracht. */
+  | { kind: 'brought'; job: string; wares: number }
+  /** Ein Auftrag ist abgeschlossen. */
+  | { kind: 'helped'; job: string; title: string }
   /** Es rutscht deutlich nach; höchstens alle zwei Sekunden, solange es anhält. */
   | { kind: 'slid'; units: number }
   /** Beides einmal je Drücken, nicht je Stich. */
@@ -52,6 +56,7 @@ export function questDeeds(deeds: readonly Deed[]): QuestDeed[] {
     else if (deed.kind === 'crafted') add(deed.kind, deed.upgrade.id, 1);
     else if (deed.kind === 'built') add(deed.kind, deed.station, 1);
     else if (deed.kind === 'smelted') add(deed.kind, 'iron', deed.iron);
+    else if (deed.kind === 'helped') add(deed.kind, deed.job, 1);
   }
   return [...counts].map(([name, count]) => ({ name, count }));
 }

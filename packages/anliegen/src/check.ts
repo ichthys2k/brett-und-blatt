@@ -212,11 +212,12 @@ export function spillLevel(plot: Plot, at: Point): Cm {
   return plot.cm(at);
 }
 
-function pool(need: Extract<Need, { kind: 'pool' }>, plot: Plot): NeedState {
-  const spill = spillLevel(plot, need.at);
+/** Punkte unter Wasser um `at`, wenn der Platz bis zum Überlaufen voll ist. */
+function filled(plot: Plot, at: Point): { spill: Cm; wet: Point[] } {
+  const spill = spillLevel(plot, at);
   const wet: Point[] = [];
-  const seen = new Set([indexOf(plot, need.at)]);
-  const stack: Point[] = plot.cm(need.at) < spill ? [need.at] : [];
+  const seen = new Set([indexOf(plot, at)]);
+  const stack: Point[] = plot.cm(at) < spill ? [at] : [];
   for (let p = stack.pop(); p; p = stack.pop()) {
     wet.push(p);
     for (const [dx, dy] of STRAIGHT) {
@@ -226,6 +227,27 @@ function pool(need: Extract<Need, { kind: 'pool' }>, plot: Plot): NeedState {
       stack.push(next);
     }
   }
+  return { spill, wet };
+}
+
+/** Wo auf dem Platz Wasser steht oder läuft und wie hoch, zum Zeichnen: in Teichen am Überlauf, in Rinnen `FLOW_CM` über dem Grund. */
+export function waterOn(job: Pick<Job, 'size' | 'needs'>, spot: Spot, scene: Scene): { at: Point; cm: Cm }[] {
+  const plot = plotOf(job, spot, scene);
+  return job.needs.flatMap((need) => {
+    if (need.kind === 'pool') {
+      const { spill, wet } = filled(plot, need.at);
+      return wet.map((at) => ({ at, cm: spill - POOL_FREE_CM }));
+    }
+    if (need.kind !== 'flow') return [];
+    return pointsOf([[0, 0], [plot.width - 1, plot.height - 1]]).filter((p) => plot.ground(p) - plot.cm(p) >= need.depth).map((at) => ({ at, cm: plot.cm(at) + FLOW_CM }));
+  });
+}
+const FLOW_CM = 15;
+/** So viel Rand bleibt über dem Wasser sichtbar. */
+const POOL_FREE_CM = 10;
+
+function pool(need: Extract<Need, { kind: 'pool' }>, plot: Plot): NeedState {
+  const { spill, wet } = filled(plot, need.at);
   const deep = wet.filter((p) => spill - plot.cm(p) >= need.depth).length;
   const lining = need.lining ? materialId(need.lining) : null;
   const bare = lining === null ? [] : wet.filter((p) => plot.material(p) !== lining);

@@ -11,12 +11,13 @@ import {
 import { checkBag, type Bag } from './bag';
 import { checkCredits, type Credit } from './credit';
 import { EMPTY_GEAR, validGear, type Gear } from './gear';
+import { jobRows, readJobs } from './jobs';
 import { readStations, stationRows } from './stations';
 import { PART_ID, type Grove, type Pit, type Plant, type Worksite } from './worksite';
 
 /** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. 2 = Werkzeuge und Wald, 3 = Gutschriften aus Abbaubergen,
- * 4 = Werkbank und Ofen. */
-export const WORKSITE_FORMAT = 4;
+ * 4 = Werkbank und Ofen, 5 = Aufträge der Leute. */
+export const WORKSITE_FORMAT = 5;
 
 export type SavedWorksite = Record<string, string>;
 
@@ -40,6 +41,8 @@ const BAG = 'beutel';
 const CREDITS = 'gutschrift';
 const GEAR = 'werkzeug';
 const STATIONS = 'werkplaetze';
+/** Seit Fassung 5; fehlt, solange es nichts zu merken gibt. */
+const JOBS = 'anliegen';
 const plantKey = (id: string): string => `fabrik:${id}:`;
 const pitKey = (id: string, part: string): string => `gebiet:${id}:${part}`;
 
@@ -101,9 +104,10 @@ export function pitEntries(pit: Pit): SavedWorksite {
 }
 
 export function saveWorksite(worksite: Worksite): SavedWorksite {
-  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, stations, plants } = worksite;
+  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, stations, jobs, plants } = worksite;
   const saved: SavedWorksite = { [BAG]: JSON.stringify(bag), [GEAR]: JSON.stringify(gear), [STATIONS]: JSON.stringify(stationRows(stations)) };
   if (credits.length) saved[CREDITS] = JSON.stringify(credits);
+  if (jobs.length) saved[JOBS] = JSON.stringify(jobRows(jobs));
   for (const pit of pits) Object.assign(saved, pitEntries(pit));
   for (const { region, natural, state, openedAt, tick: grown } of groves) {
     saved[groveKey(region.id, 'kopf')] = JSON.stringify({ region, openedAt, tick: grown } satisfies GroveHead);
@@ -151,7 +155,7 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     // Auch was der Kopf nicht nennt, wäre verloren.
     const groveIds = head.groves ?? [];
     const known = [...head.pits.map((id) => pitKey(id, '')), ...groveIds.map((id) => groveKey(id, '')), ...head.plants.map(({ id }) => plantKey(id))];
-    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
+    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !(key === JOBS && head.format >= 5) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
     const pits: Pit[] = [];
     for (const id of head.pits) {
       const read = loadPit(saved, id, world);
@@ -178,7 +182,9 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     const credits = JSON.parse(saved[CREDITS] ?? '[]') as Credit[];
     const credited = checkCredits(credits);
     if (credited !== 'ok') return credited === 'unknown' ? NEWER : BROKEN;
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: { materials: bag!.materials, wares: bag!.wares }, gear: { tools: { hoe: gear.tools.hoe, axe: gear.tools.axe }, saplings: gear.saplings }, credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, stations, plants } };
+    const jobs = readJobs(JSON.parse(saved[JOBS] ?? '[]'));
+    if (!Array.isArray(jobs)) return jobs === 'unknown' ? NEWER : BROKEN;
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: { materials: bag!.materials, wares: bag!.wares }, gear: { tools: { hoe: gear.tools.hoe, axe: gear.tools.axe }, saplings: gear.saplings }, credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, stations, jobs, plants } };
   } catch {
     return BROKEN;
   }

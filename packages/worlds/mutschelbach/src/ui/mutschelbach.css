@@ -534,3 +534,26 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
 @keyframes mutschelbach-mats-knopf {
   to { box-shadow: 0 0 0 9px rgba(244, 199, 108, 0.55); }
 }
+
+/* Aufträge der Leute: wer fragt, mit Bild. */
+.mutschelbach-anliegen-satz {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mutschelbach-anliegen-satz img {
+  flex: none;
+  object-fit: contain;
+}
+
+.mutschelbach-anliegen-satz p,
+.mutschelbach-anliegen-tipp {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.mutschelbach-anliegen-tipp {
+  padding: 10px 14px;
+}

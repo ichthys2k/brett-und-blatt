@@ -1,0 +1,47 @@
+/** Die festen Plätze der ersten Aufträge: frei, getrennt, am Anfang offen und mit dem echten Gestein zu schaffen. */
+import { describe, expect, it } from 'vitest';
+import { checkJob, needText, pointsOf, toWorld } from '@brett-und-blatt/anliegen';
+import { TrialSite, solveJob } from '@brett-und-blatt/anliegen/testing';
+import { CELL_M, editable } from '@brett-und-blatt/gelaende';
+import { DigWork, giverSpot, jobPoints } from '@brett-und-blatt/graben';
+import { digPlace, freshDigSite } from '../src/graben';
+import { DEPOSITS } from '../src/grabgebiete';
+import { bodenschatzAn } from '../src/vorkommen';
+import { holeSpielWelt } from '../src/welt';
+
+const welt = holeSpielWelt();
+const place = digPlace(welt);
+const site = freshDigSite(welt, 'probe');
+const pit = site.pits[0]!;
+const rocks = new Set([...DEPOSITS.boulders, ...DEPOSITS.claySpots].map(({ i, j }) => `${i},${j}`));
+
+describe('Plätze der ersten Aufträge', () => {
+  it('hat jeden Auftrag nur einmal', () => {
+    expect(new Set(DEPOSITS.jobs.map(({ job }) => job.id)).size).toBe(DEPOSITS.jobs.length);
+    const all = DEPOSITS.jobs.flatMap(jobPoints).map(({ i, j }) => `${i},${j}`);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('verlangt nur Waren, die es ohne Fabrik gibt', () => {
+    const goods = DEPOSITS.jobs.flatMap(({ job }) => job.needs.flatMap((n) => (n.kind === 'goods' ? Object.keys(n.goods) : n.kind === 'cover' ? [n.material] : [])));
+    expect(goods.filter((g) => !['wood', 'limestone', 'clay', 'soil'].includes(g))).toEqual([]);
+  });
+
+  for (const at of DEPOSITS.jobs) {
+    it(at.job.title, () => {
+      for (const { i, j } of jobPoints(at)) {
+        expect(editable(pit.region, i, j) && place.mayChange!(i, j) && !rocks.has(`${i},${j}`) && !bodenschatzAn(i * CELL_M, j * CELL_M) && DEPOSITS.tree(i, j) === null, `${i},${j}`).toBe(true);
+      }
+      const { x, z } = giverSpot(at);
+      expect(welt.kollision.blocked(x, z, 0.6)).toBe(false);
+      const work = new DigWork(site, place);
+      expect(work.checkSite(at).done).toBe(false);
+      const trial = new TrialSite(pit.region, pit.ground, DEPOSITS.strata, (i, j) => !place.mayChange!(i, j));
+      const state = solveJob(at.job, trial, at.at);
+      expect(state.needs.filter((n) => !n.done).map((n) => `${needText(n.need)}: ${n.have} von ${n.want}`)).toEqual([]);
+      expect(checkJob(at.job, at.at, trial.scene).done).toBe(true);
+      // Marken und Zeichnung rechnen mit denselben Punkten.
+      expect(pointsOf([[0, 0], [at.job.size[0] - 1, at.job.size[1] - 1]]).map((p) => toWorld(at.at, p))).toEqual(jobPoints(at));
+    });
+  }
+});

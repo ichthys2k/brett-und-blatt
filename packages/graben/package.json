@@ -9,6 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@brett-und-blatt/anliegen": "workspace:*",
     "@brett-und-blatt/fabrik": "workspace:*",
     "@brett-und-blatt/gelaende": "workspace:*",
     "@brett-und-blatt/hud": "workspace:*",

@@ -2154,6 +2154,9 @@ importers:
 
   packages/graben:
     dependencies:
+      '@brett-und-blatt/anliegen':
+        specifier: workspace:*
+        version: link:../anliegen
       '@brett-und-blatt/fabrik':
         specifier: workspace:*
         version: link:../fabrik
@@ -2647,6 +2650,9 @@ importers:
       '@brett-und-blatt/abbauberg':
         specifier: workspace:*
         version: link:../../abbauberg
+      '@brett-und-blatt/anliegen':
+        specifier: workspace:*
+        version: link:../../anliegen
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
@@ -2702,9 +2708,6 @@ importers:
         specifier: 0.188.0
         version: 0.188.0
     devDependencies:
-      '@brett-und-blatt/anliegen':
-        specifier: workspace:*
-        version: link:../../anliegen
       '@types/three':
         specifier: 0.188.0
         version: 0.188.0
