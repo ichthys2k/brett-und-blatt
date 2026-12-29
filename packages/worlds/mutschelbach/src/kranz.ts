@@ -31,8 +31,8 @@ const TOENE: Readonly<Record<Richtung, { farbe: readonly [number, number, number
 /** Neue Landschaft: Auf der ganzen Alb bleibt es grün, die Farbe der Länder beginnt an ihren Hängen. */
 function neuerRand(x: number, z: number): number {
   const alb = albGilt(x, z) * smooth(-95, -35, kantenAbstand(x, z));
-  // Westlich der Alb gilt wie bisher der Übergang nach Süden hin.
-  const sued = z > Math.abs(x) ? smooth(0, 90, -suedAbstand(x, z)) : 1;
+  // Auch die Ufer der Donau sind grün, golden wird es erst ein Stück dahinter.
+  const sued = z > Math.abs(x) ? smooth(70, 200, -suedAbstand(x, z)) : 1;
   return Math.min(sued, 1 - alb);
 }
 

@@ -7,7 +7,9 @@
 import type { Biom, Pflanze } from '../biome';
 import { HOCHALB_FELS, hochwegDistance, massiv, PLAETZE } from '../gebirge';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
-import { suedAbstand } from '../geo/suedkante';
+import { albFeld } from '../geo/boden';
+import { donauDistance } from '../geo/heimat';
+import { aufFlaechenalb, suedAbstand } from '../geo/suedkante';
 import { albGilt, kantenAbstand } from '../geo/trauf';
 import { HEIM_R, richtung, type Richtung } from '../kranz';
 import { valueNoise } from '../rng';
@@ -23,7 +25,8 @@ import { BERG, TAL } from '../schlitten/gondel';
 import { seedNumber } from '../rng';
 import { WELT_SEED } from '../spec';
 
-const LAENDER = [ALBPASS, SAVANNE, BAMBUSBERGE, REGENWALD, WUESTE].map((b) => rectWelt(LAGEN[b.land!], b.landschaft.gebiet));
+/* An der Donau pflanzt in der neuen Landschaft nur dieser Übergang, damit die Auen durchgehen. */
+const LAENDER = [...(NEUE_LANDSCHAFT ? [] : [ALBPASS]), SAVANNE, BAMBUSBERGE, REGENWALD, WUESTE].map((b) => rectWelt(LAGEN[b.land!], b.landschaft.gebiet));
 
 let aufPiste: ((x: number, z: number) => boolean) | undefined;
 
@@ -43,7 +46,7 @@ function zwischen(x: number, z: number): boolean {
 /** Südlich davon liegt Savanne, davor das grüne Albhochland. */
 const SAVANNE_AB = 1600;
 
-type Gegend = Richtung | 'hochland' | 'bergwald' | 'baumgrenze' | 'gipfel';
+type Gegend = Richtung | 'hochland' | 'flaechenalb' | 'aue' | 'bergwald' | 'baumgrenze' | 'gipfel';
 
 export function gegend(x: number, z: number): Gegend {
   const seed = seedNumber(WELT_SEED);
@@ -52,8 +55,11 @@ export function gegend(x: number, z: number): Gegend {
   if (berg > 25) return berg < 140 ? 'bergwald' : berg < 215 ? 'baumgrenze' : 'gipfel';
   const r = richtung(seed, x, z);
   if (NEUE_LANDSCHAFT) {
-    // Die ganze Hochfläche ist Hochland, bis zum Fuß ihrer Hänge.
-    if ((albGilt(x, z) > 0.5 && kantenAbstand(x, z) > -40) || (r === 'sued' && suedAbstand(x, z) > -40)) return 'hochland';
+    if (donauDistance(x, z) < 62 + 34 * valueNoise(78, x, z, 60)) return 'aue';
+    // Nördlich der Donau liegt die Alb: oben Hochland, unten Felder.
+    const alb = suedAbstand(x, z) > 0;
+    if (alb && aufFlaechenalb(x, z) && kantenAbstand(x, z) > 0) return 'flaechenalb';
+    if (alb && ((albGilt(x, z) > 0.5 && kantenAbstand(x, z) > -40) || r === 'sued')) return 'hochland';
     return r;
   }
   return r === 'sued' && z < SAVANNE_AB + 120 * (valueNoise(78, x, z, 130) - 0.5) ? 'hochland' : r;
@@ -99,6 +105,10 @@ const GROSS: Readonly<Record<Gegend, Liste>> = {
     return { model: 'tree_plateau', scale: [10 * g, 7 * g, 10 * g], kern: [0.45, 5] };
   }], [0.2, fels('rock_largeC', 4.5)]],
   hochland: [[0.14, baum('tree_pineRoundA', 4.5)], [0.2, baum('tree_fat', 5, 0.7)], [0.23, fels('rock_largeB', 4)]],
+  // Hecken und einzelne Eichen an den Feldrainen (die Schicht unten wählt die Stellen).
+  flaechenalb: [[0.16, baum('tree_oak', 5.5, 0.6)], [0.3, baum('tree_default', 5)], [0.42, baum('tree_detailed', 5)]],
+  // Auwald: Weiden, Pappeln, Erlen.
+  aue: [[0.16, baum('tree_default', 7, 0.5)], [0.27, baum('tree_tall', 8.5)], [0.36, baum('tree_detailed', 7, 0.5)]],
   bergwald: [[0.34, baum('tree_pineTallA', 6.5)], [0.46, baum('tree_pineRoundA', 5)]],
   baumgrenze: [[0.16, baum('tree_pineRoundA', 3.5)], [0.22, fels('rock_largeA', 5, HOCHFELS)]],
   gipfel: [[0.1, fels('rock_tallA', 5, HOCHFELS)]],
@@ -119,6 +129,8 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
   suedost: [[0.32, kraut('grass_large', 3.5, DUERR)], [0.36, kraut('plant_bushSmall', 3, DUERR)]],
   sued: [[0.32, kraut('grass_large', 4, GOLD)], [0.36, kraut('plant_bushSmall', 3.5)]],
   hochland: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_purpleA', 3)], [0.31, kraut('stone_smallFlatA', 3)]],
+  flaechenalb: [[0.18, kraut('grass_leafs', 3)], [0.24, kraut('flower_redA', 3)], [0.3, kraut('flower_yellowA', 3)], [0.34, kraut('plant_bushDetailed', 3.5)]],
+  aue: [[0.3, (w) => ({ model: 'grass_large', scale: [3.4, 5.5 + w(5) * 2.5, 3.4], farbe: [112, 164, 84] })], [0.37, kraut('plant_bushDetailed', 4.5)], [0.42, kraut('flower_yellowA', 3)]],
   bergwald: [[0.2, kraut('grass_leafs', 3.5)], [0.25, kraut('stone_smallFlatA', 3.5, HOCHFELS)]],
   baumgrenze: [[0.08, kraut('stone_smallFlatA', 4, HOCHFELS)]],
   gipfel: [[0.06, kraut('stone_smallFlatA', 4, HOCHFELS)]],
@@ -138,13 +150,20 @@ export const UEBERGANG: Biom = {
       waehle: (w, x, z) => {
         // In lockeren Hainen: dazwischen bleibt freies Land.
         const anteil = w(4) * (valueNoise(79, x, z, 120) > 0.5 ? 0.7 : 1.9);
-        return anteil < 0.5 && zwischen(x, z) ? eins(GROSS[gegend(x, z)], anteil, w) : null;
+        if (anteil >= 0.5 || !zwischen(x, z)) return null;
+        const wo = gegend(x, z);
+        // Auf den Feldern steht kein Baum, nur am Rain.
+        return wo === 'flaechenalb' && (albFeld(x, z)?.rain ?? 0) > 9 ? null : eins(GROSS[wo], anteil, w);
       },
     },
     {
       raster: 9,
       abstand: 1.2,
-      waehle: (w, x, z) => (w(4) < 0.42 && zwischen(x, z) ? eins(KLEIN[gegend(x, z)], w(4), w) : null),
+      waehle: (w, x, z) => {
+        if (w(4) >= 0.42 || !zwischen(x, z)) return null;
+        const feld = albFeld(x, z);
+        return feld && feld.los < 0.55 && feld.rain > 4 ? null : eins(KLEIN[gegend(x, z)], w(4), w);
+      },
     },
   ],
   orte: [],
@@ -157,6 +176,7 @@ export const UEBERGANG: Biom = {
     { id: 'uebergang-steppe', a: 'warzenschwein', x: 1180, z: 1120, r: 14, n: 3 },
     { id: 'uebergang-seenhuegel', a: 'reh', x: -1070, z: 1010, r: 14, n: 2 },
     { id: 'uebergang-hochland', a: 'hase', x: 260, z: 1400, r: 12, n: 2 },
+    { id: 'uebergang-donau', a: 'reh', x: 330, z: 1690, r: 12, n: 2 },
     { id: 'uebergang-savanne-west', a: 'giraffe', x: -1000, z: 2000, r: 18, n: 2 },
     { id: 'uebergang-savanne-ost', a: 'elefant', x: 650, z: 1960, r: 18, n: 2 },
   ],

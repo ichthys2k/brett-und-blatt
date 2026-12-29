@@ -36,7 +36,7 @@ export const GAESTE: readonly Gast[] = [
   { id: 'panda', name: 'Bo Panda', herkunft: 'Aus den Bambusbergen', satz: 'Über die Hängebrücken gehe ich ganz langsam, dann sieht man am meisten.', dx: 4.4, dz: 3.8, dy: 0, yaw: 2.2 },
   { id: 'fennek', name: 'Fina Wüstenfuchs', herkunft: 'Aus der Wüste', satz: 'Mit meinen großen Ohren höre ich sogar, wenn hier die Suppe kocht.', dx: 4, dz: -3.6, dy: 0.85, yaw: 1.2 },
   { id: 'rotaugenfrosch', name: 'Quino Frosch', herkunft: 'Aus dem Regenwald', satz: 'Wenn es bei uns regnet, singen wir alle zusammen.', dx: 5.4, dz: 0.5, dy: 0.8, yaw: 1.9 },
-  { id: 'ziege', name: 'Gustl Gämse', herkunft: 'Vom Albpass', satz: 'Der Weg über den Pass ist weit, aber die Aussicht lohnt sich.', dx: 8, dz: 2.6, dy: 0, yaw: -1.9 },
+  { id: 'ziege', name: 'Gustl Gämse', herkunft: 'Aus dem Donautal', satz: 'Der Weg über die Alb bis zur Donau ist weit, aber die Aussicht lohnt sich.', dx: 8, dz: 2.6, dy: 0, yaw: -1.9 },
 ];
 
 export const GASTHOF_NAME = 'Zu den fernen Tieren';

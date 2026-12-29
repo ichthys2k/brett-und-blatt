@@ -9,7 +9,7 @@ import { LAGER_REGEN, TIGERLICHTUNG } from '../biome/regenwald';
 import { AUSSICHT } from '../bambus';
 import { FELDFLUR } from '../feldflur';
 import { AFFENFELSEN, WASSERLOCH } from '../ferne';
-import { ACHALM, BERGE, ECHAZ, ERMS, NECKAR, traufZ, WIESAZ } from '../geografie';
+import { ACHALM, BERGE, DONAU, ECHAZ, ERMS, NECKAR, traufZ, WIESAZ } from '../geografie';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { LANDSCHAFTEN } from '../landschaften';
 import { LAGEN, toWelt, type Lage } from '../lage';
@@ -77,7 +77,7 @@ export function laenderNamen(): KartenEintrag[] {
   return [
     land('stadt', 'Mutschelbach', 0, -STADT_R * 1.6),
     ...LANDSCHAFTEN.map((l) => land(l.id, l.name, (l.gebiet.x0 + l.gebiet.x1) / 2, (l.gebiet.z0 + l.gebiet.z1) / 2)),
-    // In der neuen Landschaft reicht die Hochfläche vom Trauf bis über die Savanne.
+    // In der neuen Landschaft reicht die Alb vom Trauf bis zur Donau.
     NEUE_LANDSCHAFT ? land('alb', 'Schwäbische Alb', 330, 1130) : land('albtrauf', 'Albtrauf', ACHALM.x, traufZ(ACHALM.x) + 40),
   ];
 }
@@ -134,7 +134,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...(NEUE_LANDSCHAFT ? abbauberge() : []),
     punkt('echaz', 'Echaz', ...ECHAZ[2]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 }),
     punkt('neckar', 'Neckar', ...NECKAR.find(([x]) => x === 170)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }),
-    ...(NEUE_LANDSCHAFT ? [punkt('erms', 'Erms', ...ERMS[5]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }), punkt('wiesaz', 'Wiesaz', ...WIESAZ[4]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 })] : []),
+    ...(NEUE_LANDSCHAFT ? [punkt('donau', 'Donau', ...DONAU.find(([x]) => x === 280)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }), punkt('erms', 'Erms', ...ERMS[5]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }), punkt('wiesaz', 'Wiesaz', ...WIESAZ[4]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 })] : []),
     imLand(LAGEN.savanne, 'wasserloch', 'Wasserloch', WASSERLOCH, 'tropfen', '#2b7bbd'),
     imLand(LAGEN.savanne, 'affenfelsen', 'Affenfelsen', AFFENFELSEN, 'berg', '#7a6a58'),
     imLand(LAGEN.bambus, 'teehaus', 'Teehaus', TEEHAUS, 'haus', '#a0522d'),

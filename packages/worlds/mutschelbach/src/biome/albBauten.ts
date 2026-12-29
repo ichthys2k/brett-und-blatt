@@ -1,5 +1,5 @@
 /*
- * Ausstattung von Albpass und Achalm (#2426): helle Kalkfelsen, Steinmännchen, die Albhütte am Pass, Weinberg,
+ * Ausstattung von Donautal (Kennung `albpass`) und Achalm (#2426): helle Kalkfelsen, Steinmännchen, die Albhütte am Pass, Weinberg,
  * Schäferkarren und Gipfelrast. Alles sind Teile von Orten (`biome.ts`): nichts wird gespeichert, und wo Spielende
  * bauen, fällt der Ort weg.
  */
