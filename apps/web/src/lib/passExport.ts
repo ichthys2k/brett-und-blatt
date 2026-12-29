@@ -22,7 +22,7 @@ import { GAME_SERVER } from './server';
 import { storage } from './storage';
 import { publicRank } from './tafelRankServer';
 import { fetchTournamentView } from './tournament';
-import type { GroupView } from '@brett-und-blatt/werkort/group';
+import { SHARED_SITE, type GroupView } from '@brett-und-blatt/werkort/group';
 import { groupAction, loadGroups } from './workGroups';
 import { WORKSITE_DB, WORKSITE_KEY, WORKSITE_STORE } from './worksiteStore';
 import { listWorldSlotsOf, worldSlotRequest } from './worldSlots';
@@ -201,7 +201,9 @@ async function serverSections(files: Record<string, Uint8Array>): Promise<Server
         .map(async ([id, { you }]) => {
           const group = (await groupAction(id, 'view'))?.value.group as GroupView | undefined;
           const site = await groupAction(id, 'siteLoad', { site: you, catchUp: false });
-          return { name: group?.members.find((m) => m.id === you)?.name ?? null, leitung: group?.lead === you, werkort: site?.ok ? site.value.entries : null };
+          const shared = await groupAction(id, 'siteLoad', { site: SHARED_SITE });
+          const beutel = (shared?.ok && (shared.value.entries as Record<string, string>)[`person:${you}`]) || null;
+          return { name: group?.members.find((m) => m.id === you)?.name ?? null, leitung: group?.lead === you, beutel, werkort: site?.ok ? site.value.entries : null };
         }),
     ),
   );
