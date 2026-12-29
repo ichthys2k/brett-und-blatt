@@ -9,6 +9,7 @@ import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { createBuildSlot } from './buildSlot';
 import { FactoryInWorld } from './FactoryInWorld';
+import { homeFactory } from '../graben/homeSite';
 import { useFactorySave, type Loaded } from './useFactorySave';
 import { WorldBuild } from './WorldBuild';
 import { HANG, TAL } from './works';
@@ -25,11 +26,11 @@ const CLEARED = [HANG, TAL].map(({ corner, side }) => ({ x0: corner.x - 2, z0: c
 /** So heißt „Bauen“ je Eingabe: auf der Tastatur B, am Controller die Kontexttaste LT. */
 const KEY_HINT = { pointer: '', keyboard: ' (B)', gamepad: ' (LT)' } as const;
 
-/** `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht. */
-export function FactoryWorld({ dig = false, mine }: { dig?: boolean; mine?: string | undefined }) {
+/** `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
+export function FactoryWorld({ dig = false, mine, home = false }: { dig?: boolean; mine?: string | undefined; home?: boolean }) {
   const [near, setNear] = useState(false);
   const [building, setBuilding] = useState(false);
-  const { loaded, note } = useFactorySave(true, false);
+  const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined);
   const current = useRef<Loaded | null>(null);
   current.current = loaded;
   const [slot] = useState(createBuildSlot);
@@ -68,7 +69,7 @@ export function FactoryWorld({ dig = false, mine }: { dig?: boolean; mine?: stri
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} guest={{ inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building }} />
+          <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building} />}
       {offered && (

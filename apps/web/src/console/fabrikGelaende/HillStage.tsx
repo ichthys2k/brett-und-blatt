@@ -46,6 +46,8 @@ export interface StageProps {
   selected: StoreRef | null;
   /** Werkzeug „Halde“: Kantenlänge der Fläche, die am Zeiger gezeigt wird. */
   heap?: number | undefined;
+  /** Werkzeug „Graben“: die Felder, die am Zeiger gegraben würden. */
+  ditch?: readonly number[] | undefined;
   /** Controller und Tastatur greifen darüber auf die Kamera. */
   griff: RefObject<HillGrip | null>;
   /** Mit Controller oder Tasten zeigt ein Pfeil, wo der Zeiger steht. */
@@ -436,8 +438,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     }
     const mesh = ghost.current;
     // `runner.version` steigt auch mit jedem Puls; so wandern die Marken über den bedienten Häusern mit.
-    const { heap } = latest.current;
-    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}`;
+    const { heap, ditch } = latest.current;
+    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}:${ditch?.join()}`;
     if (!mesh || drawn.current === key) return;
     drawn.current = key;
     const m = new Matrix4();
@@ -498,6 +500,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
         box(active, cell, ground(active, cell), 0.35, color);
       }
     }
+    for (const cell of ditch ?? []) box(active, cell, ground(active, cell), 0.16, '#3fb8ff');
     if (zeiger !== null && haeuser.length === 0) box(active, zeiger, ground(active, zeiger), 0.08, '#ffe14d');
     mesh.count = n;
     mesh.visible = n > 0;

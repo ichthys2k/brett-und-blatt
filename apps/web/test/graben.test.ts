@@ -46,8 +46,11 @@ describe('Probewiese fürs Graben', () => {
 
 describe('Graben in der offenen Welt', () => {
   it('gibt es nur mit dem Schalter und nie in einem Raum', () => {
+    expect(parseRoute('#/welt/mutschelbach?aufbau=1')).toMatchObject({ name: 'world', worldId: 'mutschelbach', aufbau: true });
     expect(parseRoute('#/welt/mutschelbach?graben=1')).toMatchObject({ name: 'world', worldId: 'mutschelbach', graben: true });
     expect(parseRoute('#/welt/mutschelbach')).not.toHaveProperty('graben');
+    expect(parseRoute('#/welt/mutschelbach?graben=probe')).toMatchObject({ grabenProbe: true });
+    expect(parseRoute('#/welt/mutschelbach?graben=probe')).not.toHaveProperty('graben');
     expect(parseRoute('#/welt/mutschelbach/ABCD?graben=1')).not.toHaveProperty('graben');
   });
 });

@@ -22,6 +22,8 @@ import { GAME_SERVER } from './server';
 import { storage } from './storage';
 import { publicRank } from './tafelRankServer';
 import { fetchTournamentView } from './tournament';
+import type { GroupView } from '@brett-und-blatt/werkort/group';
+import { groupAction, loadGroups } from './workGroups';
 import { WORKSITE_DB, WORKSITE_KEY, WORKSITE_STORE } from './worksiteStore';
 import { listWorldSlotsOf, worldSlotRequest } from './worldSlots';
 import { fetchSharedWorksheet, sharedSheetIds, sharedSheetKey } from './worksheetShare';
@@ -192,6 +194,17 @@ async function serverSections(files: Record<string, Uint8Array>): Promise<Server
     }
     return { pass: key ? await fetchShare(key) : null, pakete: packs, ankiPakete: Object.values(listArchiveShares()).map((a) => ({ name: a.name, notizen: a.notes, karten: a.cards, am: a.at })), blaetter: sheets };
   });
+  await add('aufbau-gruppen', 'Gruppen im Aufbauspiel (nur der eigene Teil)', () =>
+    Promise.all(
+      Object.entries(loadGroups())
+        .filter(([, entry]) => !entry.gone)
+        .map(async ([id, { you }]) => {
+          const group = (await groupAction(id, 'view'))?.value.group as GroupView | undefined;
+          const site = await groupAction(id, 'siteLoad', { site: you, catchUp: false });
+          return { name: group?.members.find((m) => m.id === you)?.name ?? null, leitung: group?.lead === you, werkort: site?.ok ? site.value.entries : null };
+        }),
+    ),
+  );
   await add('welten', 'Gespeicherte Welten', async () => {
     const found = await listWorldSlotsOf({ kind: 'pass' });
     if ('error' in found) throw new Error(found.error);
