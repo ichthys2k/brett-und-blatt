@@ -6,6 +6,8 @@
  */
 import type { Biom } from '../biome';
 import { HEIM_R, landwegDistance } from '../kranz';
+import { NEUE_LANDSCHAFT } from '../geo/landschaft';
+import { regenwaldTiefe } from '../geo/tuebingen';
 import { valueNoise } from '../rng';
 
 const VON = 560;
@@ -16,7 +18,7 @@ const hier = (x: number, z: number): boolean => {
   const r = Math.hypot(x, z);
   // Die Ränder fransen aus, damit kein Ringstück zu sehen ist.
   const rand = 90 * (valueNoise(81, x, z, 70) - 0.5);
-  return x < 0 && z < 0 && Math.min(-x, -z) > 0.4 * Math.max(-x, -z) + rand && r > VON + rand && r < BIS && landwegDistance(x, z) > 7;
+  return x < 0 && z < 0 && Math.min(-x, -z) > 0.4 * Math.max(-x, -z) + rand && r > VON + rand && r < BIS && landwegDistance(x, z) > 7 && regenwaldTiefe(x, z) < 0;
 };
 
 export const NORDWESTWIESE: Biom = {
@@ -32,7 +34,7 @@ export const NORDWESTWIESE: Biom = {
         if (w(4) > (valueNoise(82, x, z, 110) > 0.55 ? 0.55 : 0.05) || !hier(x, z)) return null;
         const g = 0.8 + w(6) * 0.45;
         if (w(5) < 0.08) return { model: 'rock_largeB', scale: 3.5 * g, kern: [0.9 * g, 1.4 * g] };
-        const dunkel = Math.hypot(x, z) > 820 + 100 * w(7);
+        const dunkel = !NEUE_LANDSCHAFT && Math.hypot(x, z) > 820 + 100 * w(7);
         const model = dunkel ? 'tree_default_dark' : w(5) < 0.55 ? 'tree_oak' : 'tree_default';
         return { model, scale: (dunkel ? 7.5 : 6.5) * g, kern: [0.5, 4] };
       },

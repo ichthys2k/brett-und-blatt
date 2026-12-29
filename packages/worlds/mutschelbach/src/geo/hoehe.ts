@@ -12,6 +12,7 @@ import { NEUE_LANDSCHAFT } from './landschaft';
 import { ALB_FUSS, albGilt, albProfil, kantenAbstand, traufAnteil, traufKante, traufProfil } from './trauf';
 import { abdachung, kuppenAnteil, trockental } from './suedkante';
 import { stauseeHoehe } from './stausee';
+import { tuebingenHoehe } from './tuebingen';
 
 /*
  * Relief von Mutschelland: eine einzige, reine Höhenfunktion `groundY(x, z)` (Meter, ohne three und DOM). Aus ihr kommen
@@ -27,7 +28,7 @@ import { stauseeHoehe } from './stausee';
  * Fassung der Höhenfunktion. Jede Änderung an einer Höhe erhöht sie (`test/hoehenfassung.test.ts` passt darauf auf), weil
  * das Abbaugelände beim Erschließen Höhen festschreibt (`docs/spiele/gelaende-vertrag.md`).
  */
-export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 6 : 1;
+export const HEIGHT_VERSION: number = NEUE_LANDSCHAFT ? 7 : 1;
 
 /** Höhe der ebenen Kuppe der Achalm (trägt die Burg, `wahrzeichen.ts`). */
 export const ACHALM_KUPPE = ACHALM_TOP * 0.8;
@@ -166,11 +167,13 @@ function mitFurten(x: number, z: number, h: number): number {
 
 /** Hügel samt Zufahrten und Flüssen, noch ohne Stadt, Rand, Küste und Länder. */
 function mitFluessen(seed: number, x: number, z: number): number {
-  let h = huegel(seed, x, z);
+  let h = tuebingenHoehe(seed, x, z, huegel(seed, x, z));
   // An den Brücken liegen die Zufahrten eben auf Höhe 0.
   for (const b of BRUECKEN) {
     // Die Bahnbrücken liegen auf den ohnehin ebenen Streifen.
     if (b.eben) continue;
+    // Die Tübinger Brücke liegt auf der Höhe eines anderen Neckarbogens: Sie ebnet nur ihre eigenen Ufer.
+    if (b.id === 'tuebingen' && Math.abs(x - b.x) > 100) continue;
     const quer = Math.abs(b.achse === 'z' ? x - b.x : z - b.z);
     if (quer >= 26) continue;
     const d = b.fluss === 'echaz' ? echazDistance(x, z) : b.fluss === 'erms' ? ermsDistance(x, z) : b.fluss === 'donau' ? donauDistance(x, z) - DONAU_BREITER : neckarDistance(x, z) - NECKAR_BREITER;

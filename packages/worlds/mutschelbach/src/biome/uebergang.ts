@@ -11,6 +11,7 @@ import { albFeld } from '../geo/boden';
 import { donauDistance } from '../geo/heimat';
 import { aufFlaechenalb, suedAbstand } from '../geo/suedkante';
 import { albGilt, kantenAbstand } from '../geo/trauf';
+import { inTuebingen, regenwaldTiefe, tuebingenGegend, type TuebingenGegend } from '../geo/tuebingen';
 import { HEIM_R, richtung, type Richtung } from '../kranz';
 import { valueNoise } from '../rng';
 import { ALBPASS } from './albpass';
@@ -35,24 +36,27 @@ const VERZAHNT = 45;
 
 /** Liegt `(x, z)` frei von Heimat und Ländern? */
 function zwischen(x: number, z: number): boolean {
-  if (Math.hypot(x, z) < HEIM_R + 30) return false;
+  // Der Regenwald wächst bis ans Nordufer des Neckars, sonst beginnt der Übergang hinter der Heimat.
+  if (Math.hypot(x, z) < HEIM_R + 30 && regenwaldTiefe(x, z) < 8) return false;
   const saum = VERZAHNT * valueNoise(77, x, z, 60);
   if ([TAL, BERG].some((o) => Math.hypot(x - o[0], z - o[1]) < 22)) return false;
   if ((aufPiste ??= bahnNaehe(schlittenBahn(), 14))(x, z)) return false;
   if (hochwegDistance(x, z) < 5 || PLAETZE.some((p) => Math.hypot(x - p.x, z - p.z) < p.r)) return false;
-  return !LAENDER.some((r) => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z) > saum);
+  return inTuebingen(x, z) || !LAENDER.some((r) => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z) > saum);
 }
 
 /** Südlich davon liegt Savanne, davor das grüne Albhochland. */
 const SAVANNE_AB = 1600;
 
-type Gegend = Richtung | 'hochland' | 'flaechenalb' | 'aue' | 'bergwald' | 'baumgrenze' | 'gipfel';
+type Gegend = Richtung | 'hochland' | 'flaechenalb' | 'aue' | 'bergwald' | 'baumgrenze' | 'gipfel' | TuebingenGegend;
 
 export function gegend(x: number, z: number): Gegend {
   const seed = seedNumber(WELT_SEED);
   // Höhenstufen der Hochalb: Bergwald, verschneite Tannen, darüber nur Fels.
   const berg = massiv(seed, x, z) + (valueNoise(80, x, z, 60) - 0.5) * 30;
   if (berg > 25) return berg < 140 ? 'bergwald' : berg < 215 ? 'baumgrenze' : 'gipfel';
+  const tuebingen = tuebingenGegend(x, z);
+  if (tuebingen) return tuebingen;
   const r = richtung(seed, x, z);
   if (NEUE_LANDSCHAFT) {
     if (donauDistance(x, z) < 62 + 34 * valueNoise(78, x, z, 60)) return 'aue';
@@ -112,6 +116,10 @@ const GROSS: Readonly<Record<Gegend, Liste>> = {
   bergwald: [[0.34, baum('tree_pineTallA', 6.5)], [0.46, baum('tree_pineRoundA', 5)]],
   baumgrenze: [[0.16, baum('tree_pineRoundA', 3.5)], [0.22, fels('rock_largeA', 5, HOCHFELS)]],
   gipfel: [[0.1, fels('rock_tallA', 5, HOCHFELS)]],
+  // Schönbuch: Buchen und Eichen. Am Spitzberg und Schlossberg lichter Wald und Weinbergsmauern, im Tal Bäume am Feldrain.
+  schoenbuch: [[0.24, baum('tree_tall', 8)], [0.4, baum('tree_default', 7.5)], [0.48, baum('tree_oak', 7.5, 0.6)]],
+  spitzberg: [[0.16, baum('tree_oak', 5.5, 0.5)], [0.3, baum('tree_default', 5.5)], [0.33, fels('rock_largeB', 3)]],
+  tal: [[0.14, baum('tree_oak', 5, 0.5)], [0.26, baum('tree_detailed', 5.5)], [0.34, baum('tree_default', 5.5)]],
   // Seenhügel.
   suedwest: [[0.2, baum('tree_oak', 7, 0.6)], [0.32, baum('tree_default', 6)]],
   west: [[0.2, (w) => {
@@ -134,6 +142,9 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
   bergwald: [[0.2, kraut('grass_leafs', 3.5)], [0.25, kraut('stone_smallFlatA', 3.5, HOCHFELS)]],
   baumgrenze: [[0.08, kraut('stone_smallFlatA', 4, HOCHFELS)]],
   gipfel: [[0.06, kraut('stone_smallFlatA', 4, HOCHFELS)]],
+  schoenbuch: [[0.2, kraut('grass_leafs', 3.5)], [0.27, kraut('plant_bushSmall', 4)], [0.31, kraut('mushroom_tanGroup', 3)]],
+  spitzberg: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('plant_bushDetailed', 3.5)]],
+  tal: [[0.2, kraut('grass_leafs', 3)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_redA', 3)]],
   suedwest: [[0.2, kraut('grass_leafs', 3.5)], [0.27, kraut('flower_yellowA', 3)], [0.33, kraut('flower_purpleA', 3)]],
   west: [[0.22, kraut('grass_leafs', 3.5)], [0.28, kraut('crops_bambooStageB', 5, [124, 170, 72])]],
 };
@@ -148,12 +159,13 @@ export const UEBERGANG: Biom = {
       abstand: 2.6,
       gross: true,
       waehle: (w, x, z) => {
-        // In lockeren Hainen: dazwischen bleibt freies Land.
-        const anteil = w(4) * (valueNoise(79, x, z, 120) > 0.5 ? 0.7 : 1.9);
+        // In lockeren Hainen: dazwischen bleibt freies Land. Am Neckar und im Schönbuch steht der Wald geschlossen.
+        const dicht = regenwaldTiefe(x, z) > 0 || tuebingenGegend(x, z) === 'schoenbuch';
+        const anteil = w(4) * (dicht ? 0.62 : valueNoise(79, x, z, 120) > 0.5 ? 0.7 : 1.9);
         if (anteil >= 0.5 || !zwischen(x, z)) return null;
         const wo = gegend(x, z);
         // Auf den Feldern steht kein Baum, nur am Rain.
-        return wo === 'flaechenalb' && (albFeld(x, z)?.rain ?? 0) > 9 ? null : eins(GROSS[wo], anteil, w);
+        return (wo === 'flaechenalb' || wo === 'tal') && (albFeld(x, z)?.rain ?? 0) > 9 ? null : eins(GROSS[wo], anteil, w);
       },
     },
     {
@@ -171,7 +183,7 @@ export const UEBERGANG: Biom = {
   wirkungen: [],
   // Sparsam: je ein kleines Revier, weit auseinander.
   wesen: [
-    { id: 'uebergang-nebelwald', a: 'reh', x: -1180, z: -1140, r: 14, n: 2 },
+    NEUE_LANDSCHAFT ? { id: 'uebergang-schoenbuch', a: 'reh', x: -1080, z: -1380, r: 14, n: 2 } : { id: 'uebergang-nebelwald', a: 'reh', x: -1180, z: -1140, r: 14, n: 2 },
     { id: 'uebergang-felsgrat', a: 'bergvogel', x: 1150, z: -1180, r: 12, n: 2 },
     { id: 'uebergang-steppe', a: 'warzenschwein', x: 1180, z: 1120, r: 14, n: 3 },
     { id: 'uebergang-seenhuegel', a: 'reh', x: -1070, z: 1010, r: 14, n: 2 },

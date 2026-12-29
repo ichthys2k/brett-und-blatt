@@ -26,6 +26,7 @@ export function zeigtAuf(x: number, z: number, ziel: { x: number; z: number }): 
 export const LANDWEGE: readonly (readonly Punkt[])[] = [
   ALBWEG,
   weiter(LAND_WEGE.west, 'bambus', BAMBUSWEGE[0]!),
+  ...(LAND_WEGE.tuebingen.length ? [[...LAND_WEGE.west.filter(([x]) => x > -1060), ...LAND_WEGE.tuebingen]] : []),
   weiter(LAND_WEGE.nord, 'regen', URWALDWEGE[0]!),
   weiter(LAND_WEGE.ost, 'wueste', WUESTENWEGE[0]!),
 ];

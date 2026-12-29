@@ -6,6 +6,8 @@ import { REGENWALD } from './biome/regenwald';
 import { SAVANNE } from './biome/savanne';
 import { WUESTE } from './biome/wueste';
 import { WUESTE_WELT } from './lande';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
+import { inTuebingen } from './geo/tuebingen';
 import { HOCHALB_GEBIET } from './gebirge';
 
 /*
@@ -43,12 +45,27 @@ export const HOCHALB: Landschaft = {
   sicht: 1,
 };
 
-export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map(landschaftWelt), HOCHALB];
+/** Das Neckartal um Tübingen: Morgendunst über dem Fluss. */
+export const TUEBINGEN: Landschaft = {
+  id: 'tuebingen',
+  name: 'Tübingen',
+  gebiet: { x0: -1500, z0: -1450, x1: -760, z1: -860 },
+  rand: 120,
+  farbe: [206, 224, 220],
+  daemmerFarbe: [220, 186, 176], nachtFarbe: [34, 54, 82], sterne: 0.7, wetter: { regen: 0.15, nebel: 0.2, winterSchnee: 0.2 }, wolkig: 1,
+  hemi: 1.05,
+  sonne: 0.95,
+  sicht: 0.8,
+};
+
+export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map(landschaftWelt), HOCHALB, ...(NEUE_LANDSCHAFT ? [TUEBINGEN] : [])];
 
 /** Die Landschaft, in der `(x, z)` liegt (nur ihr Gebiet, ohne Mischrand). */
 export const landschaftAn = (x: number, z: number): Landschaft | null =>
   // Die Wüste (#2402) beginnt hinter dem Felsrand, auch wenn der Dunst des Regenwalds noch hinüberreicht.
   (x >= WUESTE_WELT.x0 && z >= WUESTE_WELT.z0 && x <= WUESTE_WELT.x1 && z <= WUESTE_WELT.z1 ? landschaftWelt(WUESTE) : undefined) ??
+  // Die Bambusberge enden am Neckar, ihr Rechteck reicht weiter.
+  (inTuebingen(x, z) ? TUEBINGEN : undefined) ??
   LANDSCHAFTEN.find(({ gebiet: g }) => x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1) ?? null;
 
 /** Grünlicher Dunst: beginnt am Südrand der Stadt (z = 60) und ist ab z = 140 voll da. */
