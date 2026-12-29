@@ -9,10 +9,21 @@
     ".": "./src/index.ts",
     "./burg-decor": "./src/burg/decor.ts",
     "./schule-decor": "./src/schule/decor.ts",
-    "./altstadt-decor": "./src/altstadt/decor.ts"
+    "./altstadt-decor": "./src/altstadt/decor.ts",
+    "./karten": "./src/ui/index.ts",
+    "./altstadt-map": "./src/altstadt/map.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
-    "@brett-und-blatt/kenney3d": "workspace:*"
+    "@brett-und-blatt/kenney3d": "workspace:*",
+    "@react-three/fiber": "9.8.2",
+    "three": "0.188.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "react": "^19.3.1"
   }
 }

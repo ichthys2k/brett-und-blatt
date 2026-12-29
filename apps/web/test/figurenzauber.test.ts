@@ -5,7 +5,8 @@ import { FZ_SAYINGS, FZ_SAY_GROUPS, TEST_MAP } from '@brett-und-blatt/world-figu
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FIGUR_HUD } from '../src/console/figurenzauber/hud';
-import { ladderNormal, mechanismSpec, openNow, pickTarget, syncMechanism, walls } from '../src/console/figurenzauber/logic';
+import { mechanismSpec, openNow, pickTarget, syncMechanism, walls } from '../src/console/figurenzauber/logic';
+import { ladderNormal } from '@brett-und-blatt/world-figurenzauber';
 
 describe('Figurenzauber: HUD', () => {
   for (const check of hudContractChecks(FIGUR_HUD, { world: 'figurenzauber' })) it(check.name, check.run);
