@@ -4,7 +4,7 @@
  */
 import type { Alignment, Leg } from '@brett-und-blatt/bahn';
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial,
   Object3D, Quaternion, Vector3,
 } from 'three';
 import { warenfarbe } from '../echazwerk/haeuser';
@@ -128,6 +128,14 @@ export function pegMeshes(pegs: readonly Peg[], height: Height, chosen: number):
     way.push(a.x + nx, ay, a.z + nz, a.x - nx, ay, a.z - nz, b.x + nx, by, b.z + nz, a.x - nx, ay, a.z - nz, b.x - nx, by, b.z - nz, b.x + nx, by, b.z + nz);
   }
   group.add(mesh(way, '#ffe14d'));
+  return group;
+}
+
+/** Gelbe Pfeile, die von oben auf Lager zeigen. */
+export function arrowMeshes(at: readonly { x: number; z: number }[], height: Height): Group {
+  const group = new Group();
+  const spots = at.map((p) => new Matrix4().compose(new Vector3(p.x, height(p.x, p.z) + 9, p.z), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI), new Vector3(1, 1, 1)));
+  if (spots.length > 0) group.add(instances(new ConeGeometry(3.5, 7, 8), '#ffe14d', spots));
   return group;
 }
 

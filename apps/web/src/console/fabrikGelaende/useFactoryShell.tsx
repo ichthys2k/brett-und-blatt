@@ -29,7 +29,11 @@ const PAD_LT = 6;
  * Baumodus neu aufgebaut werden: Ansicht, Kamera und Werkzeug bleiben.
  * `warning`: etwa eine abgerissene Verbindung. `scope`: Stand, zu dem die Starthilfe zählt.
  */
-export function useFactoryShell(loaded: { runner: Runner } | null, note: string, scope: string, warning?: string) {
+export function useFactoryShell(
+  loaded: { runner: Runner } | null, note: string, scope: string, warning?: string,
+  /** Spricht an Mats' Stelle (eigene Bahn). */
+  guide?: (building: boolean) => ReactNode,
+) {
   const [near, setNear] = useState(false);
   const [wanted, setBuilding] = useState(false);
   const building = wanted && loaded !== null;
@@ -66,7 +70,8 @@ export function useFactoryShell(loaded: { runner: Runner } | null, note: string,
     if (pressed && offered && !topModal()) build();
   });
   // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
-  const mats = useFactoryGuide(loaded?.runner ?? null, scope, offered || building, building);
+  const starter = useFactoryGuide(loaded?.runner ?? null, scope, !guide && (offered || building), building);
+  const mats = guide && loaded && (offered || building) ? guide(building) : starter;
   const offer = useRef(offered);
   offer.current = offered;
   const context = useCallback(() => offer.current, []);

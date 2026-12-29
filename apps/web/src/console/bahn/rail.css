@@ -1,4 +1,4 @@
-/* Bahn abstecken (D7), Zusätze zum Baumodus der Fabrik. */
+/* Gleise verlegen (D7), Zusätze zum Baumodus der Fabrik. */
 .rail-bau .hill-flaeche {
   position: absolute;
   inset: 0;
@@ -63,6 +63,12 @@
   background: rgba(38, 27, 16, 0.7);
   flex: 0 0 auto;
 }
+/* Was Mats meint, wackelt (dieselbe Bewegung wie in der Starthilfe, `hfa-hier`). */
+body:has([data-schritt='rail']) [data-knopf='gleise'],
+.rail-bau:has([data-knopf='zahnrad']) [data-knopf='zahnrad'],
+.rail-bau [data-knopf='bauen-gleis']:not(:disabled) {
+  animation: hfa-hier 1.2s ease-in-out infinite;
+}
 /* Links unter der Ortsanzeige: Oben stehen Menü und Leute, unten „Bauen“ und Mats. */
 .rail-angebot {
   left: max(12px, env(safe-area-inset-left));
@@ -73,6 +79,10 @@
 .rail-bau .ezw-knopf {
   min-height: 44px;
   padding: 0 12px;
+}
+.rail-bau .hfa-werkzeug,
+.rail-angebot .hfa-werkzeug {
+  pointer-events: auto;
 }
 /* Hochkant: Die Pfeile rücken unter die Meldung. */
 @media (orientation: portrait) {
@@ -89,6 +99,11 @@
   }
   .rail-unten {
     right: calc(max(10px, env(safe-area-inset-right)) + 150px);
+  }
+  /* Rechts neben der Minikarte. */
+  .rail-angebot {
+    left: calc(max(12px, env(safe-area-inset-left)) + 108px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 58px);
   }
   .rail-profil {
     height: 36px;

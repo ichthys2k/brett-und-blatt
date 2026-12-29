@@ -155,7 +155,7 @@ export function planRail(works: Works, pegs: readonly Peg[]): Plan {
   const problems = [...new Set(s.issues.map(issueText))];
   if (first && !from) problems.unshift('Der erste Punkt muss an einem Stapelplatz oder Lagerhaus liegen.');
   if (pegs.length > 1 && !to) problems.push('Der letzte Punkt muss an einem Lager auf dem anderen Platz liegen.');
-  else if (from && to && from.area === to.area) problems.push('Die Bahn führt von einem Bauplatz zu einem anderen.');
+  else if (from && to && from.area === to.area) problems.push('Das Gleis führt von einem Bauplatz zu einem anderen.');
   if (pegs.length < 2 && first && from) problems.push('Setze Punkte bis zu einem Lager auf dem anderen Platz.');
   return { track, survey: s, from, to, problems };
 }
