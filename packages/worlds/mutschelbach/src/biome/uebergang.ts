@@ -9,7 +9,7 @@ import { HOCHALB_FELS, hochwegDistance, massiv, PLAETZE } from '../gebirge';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { albFeld } from '../geo/boden';
 import { inOase } from '../geo/bodensee';
-import { imSchwarzwald } from '../geo/schlucht';
+import { imSchwarzwald, schluchtX } from '../geo/schlucht';
 import { suedostLand } from '../geo/sandsturm';
 import { donauDistance } from '../geo/heimat';
 import { aufFlaechenalb, suedAbstand } from '../geo/suedkante';
@@ -42,6 +42,7 @@ function zwischen(x: number, z: number): boolean {
   // Der Regenwald wächst bis ans Nordufer des Neckars, sonst beginnt der Übergang hinter der Heimat.
   if (Math.hypot(x, z) < HEIM_R + 30 && regenwaldTiefe(x, z) < 8) return false;
   const saum = VERZAHNT * valueNoise(77, x, z, 60);
+  if ([[TURM_X, TURM_Z], [WRACK.x, WRACK.z], [ANLEGER.x, ANLEGER.z]].some((o) => Math.hypot(x - o[0]!, z - o[1]!) < 12)) return false;
   if ([TAL, BERG].some((o) => Math.hypot(x - o[0], z - o[1]) < 22)) return false;
   if ((aufPiste ??= bahnNaehe(schlittenBahn(), 14))(x, z)) return false;
   if (hochwegDistance(x, z) < 5 || PLAETZE.some((p) => Math.hypot(x - p.x, z - p.z) < p.r)) return false;
@@ -160,6 +161,12 @@ const KLEIN: Readonly<Record<Gegend, Liste>> = {
   west: [[0.22, kraut('grass_leafs', 3.5)], [0.28, kraut('crops_bambooStageB', 5, [124, 170, 72])]],
 };
 
+/** Orte an den Rändern. */
+const TURM_Z = -600;
+const TURM_X = schluchtX(TURM_Z) + 62;
+const WRACK = { x: 2690, z: 320 } as const;
+const ANLEGER = { x: -330, z: 2958 } as const;
+
 export const UEBERGANG: Biom = {
   landschaft: { id: 'uebergang', name: 'Übergänge', gebiet: { x0: -3000, z0: -3000, x1: 2900, z1: 3450 }, rand: 0 },
   // Die Bodenfarbe kommt aus dem Kranz (`kranz.ts`).
@@ -189,7 +196,31 @@ export const UEBERGANG: Biom = {
       },
     },
   ],
-  orte: [],
+  // Kleine Entdeckungen an den Rändern: ein Aussichtsturm über der Schlucht, ein halb verwehtes Wrack vor dem Sturm und ein
+  // Anleger in der Oase.
+  orte: NEUE_LANDSCHAFT
+    ? [
+        {
+          id: 'schluchtwarte',
+          flaeche: [TURM_X - 8, TURM_Z - 8, TURM_X + 8, TURM_Z + 8],
+          teile: [{ kit: 'hexagon-kit', model: 'building-tower', x: TURM_X, z: TURM_Z, scale: 9, kern: [3.6, 8, 3.6] }],
+        },
+        {
+          id: 'duenenwrack',
+          flaeche: [WRACK.x - 14, WRACK.z - 14, WRACK.x + 14, WRACK.z + 14],
+          teile: [{ kit: 'pirate-kit', model: 'ship-wreck', x: WRACK.x, z: WRACK.z, dy: -2.2, rotY: 90, scale: 1.5, kern: [7, 5, 3] }],
+        },
+        {
+          id: 'anleger',
+          flaeche: [ANLEGER.x - 8, ANLEGER.z - 8, ANLEGER.x + 8, ANLEGER.z + 20],
+          teile: [
+            { kit: 'pirate-kit', model: 'boat-row-large', x: ANLEGER.x, z: ANLEGER.z + 16, rotY: 0, scale: 1.4 },
+            { kit: 'fantasy-town-kit', model: 'stall-bench', x: ANLEGER.x - 5, z: ANLEGER.z - 3, scale: 1.8 },
+            { kit: 'fantasy-town-kit', model: 'lantern', x: ANLEGER.x + 4, z: ANLEGER.z - 2, scale: 1.8, kern: [0.2, 2.8, 0.2] },
+          ],
+        },
+      ]
+    : [],
   schilder: [],
   wirkungen: [],
   // Sparsam: je ein kleines Revier, weit auseinander.
