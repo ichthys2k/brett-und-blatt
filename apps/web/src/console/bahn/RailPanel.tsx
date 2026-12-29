@@ -1,0 +1,126 @@
+/*
+ * Bedienfeld zum Abstecken (D7): Punkte setzen, heben, Bauweise wählen, die Meldungen und das Höhenprofil lesen, bauen.
+ * Alles sind gewöhnliche Knöpfe, damit es mit Finger, Maus, Tastatur und Controller geht; „Punkt in die Mitte“ ersetzt das Antippen.
+ */
+import { useInputIntent } from '@brett-und-blatt/ui';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { sound } from '../../lib/sound';
+import type { Runner } from '../fabrikGelaende/runner';
+import { BUILDS, MAX_RAILS, UP_STEP, planRail, storeNear, trainTravel, warename, type Plan } from './railModel';
+import type { RailStore } from './railStore';
+import './rail.css';
+
+const PAN = 16;
+
+export function RailPanel({ runner, store }: { runner: Runner; store: RailStore }) {
+  const { pegs, chosen, rails, camera } = useSyncExternalStore(store.subscribe, store.get);
+  useSyncExternalStore(runner.subscribe, () => runner.version);
+  const [ware, setWare] = useState<number | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    store.surface(surface.current);
+    root.current?.querySelector<HTMLElement>('[data-haupt]')?.focus({ preventScroll: true });
+    return () => store.surface(null);
+  }, [store]);
+  useInputIntent((intent) => {
+    if (intent !== 'menu') return false;
+    store.close();
+    return true;
+  }, 25);
+
+  const plan = planRail(runner.works, pegs);
+  const wares = plan.from ? runner.works.waresAt(plan.from) : [];
+  const chosenWare = ware !== null && wares.includes(ware) ? ware : wares[0];
+  const ready = plan.problems.length === 0 && pegs.length > 1 && !!plan.from && !!plan.to && chosenWare !== undefined;
+  const travel = ready && plan.survey.line ? trainTravel(plan.survey.line) : null;
+  const peg = pegs[chosen];
+
+  const build = (): void => {
+    if (!ready || !travel) return;
+    const [from, to, track] = [plan.from!, plan.to!, plan.track];
+    runner.saveRail(from, to, chosenWare, travel, (line) => {
+      sound.play('aufbau-band');
+      store.add({ track, from, to, line });
+    });
+  };
+
+  return (
+    <div ref={root} className="ezw hill-bau rail-bau" role="dialog" aria-modal="true" aria-label="Bahn abstecken">
+      <div ref={surface} className="hill-flaeche" data-testid="rail-flaeche" />
+      <div className="ezw-oben">
+        <button type="button" className="ezw-knopf" data-haupt="" onClick={store.close}>✓ Fertig</button>
+        <span className="ezw-schild" role="status">
+          {pegs.length === 0 ? 'Tippe nah an einen Stapelplatz oder ein Lagerhaus: Dort beginnt das Gleis.' : (plan.problems[0] ?? 'Die Strecke passt. Du kannst bauen.')}
+        </span>
+      </div>
+      <div className="rail-schieben" role="group" aria-label="Ansicht">
+        <button type="button" className="ezw-knopf" aria-label="Ansicht nach Norden" onClick={() => store.pan(0, -PAN)}>▲</button>
+        <button type="button" className="ezw-knopf" aria-label="Ansicht nach Westen" onClick={() => store.pan(-PAN, 0)}><span>▲</span></button>
+        <button type="button" className="ezw-knopf" aria-label="Ansicht nach Osten" onClick={() => store.pan(PAN, 0)}><span>▲</span></button>
+        <button type="button" className="ezw-knopf" aria-label="Ansicht nach Süden" onClick={() => store.pan(0, PAN)}><span>▲</span></button>
+        <button type="button" className="ezw-knopf" aria-label="Näher" onClick={() => store.zoom(1 / 1.25)}>＋</button>
+        <button type="button" className="ezw-knopf" aria-label="Weiter weg" onClick={() => store.zoom(1.25)}>－</button>
+        <span className="rail-kreuz" aria-hidden="true">+</span>
+      </div>
+      <div className="rail-unten">
+        {pegs.length > 1 && plan.survey.line && <Profile plan={plan} />}
+        <div className="rail-reihe">
+          <button type="button" className="ezw-knopf" disabled={rails.length >= MAX_RAILS} onClick={() => store.tap(camera.x, camera.z)}>Punkt in die Mitte</button>
+          {peg && (
+            <>
+              <button type="button" className="ezw-knopf" aria-label="Vorheriger Punkt" disabled={chosen === 0} onClick={() => store.choose(chosen - 1)}>‹</button>
+              <span className="ezw-schild">Punkt {chosen + 1}{storeNear(runner.works, peg.x, peg.z) ? ' (Lager)' : ''}: {peg.up > 0 ? '+' : ''}{peg.up.toLocaleString('de-DE')} m</span>
+              <button type="button" className="ezw-knopf" aria-label="Nächster Punkt" disabled={chosen === pegs.length - 1} onClick={() => store.choose(chosen + 1)}>›</button>
+              <button type="button" className="ezw-knopf" onClick={() => store.change(chosen, { up: peg.up + UP_STEP })}>Höher</button>
+              <button type="button" className="ezw-knopf" onClick={() => store.change(chosen, { up: peg.up - UP_STEP })}>Tiefer</button>
+              {chosen < pegs.length - 1 && BUILDS.map((b) => (
+                <button key={b.id} type="button" className="ezw-knopf" aria-pressed={peg.build === b.id} onClick={() => store.change(chosen, { build: b.id })}>{b.name}</button>
+              ))}
+              {chosen < pegs.length - 1 && (
+                <button type="button" className="ezw-knopf" aria-pressed={peg.rack === true} onClick={() => store.change(chosen, { rack: !peg.rack })}>Zahnstange</button>
+              )}
+              <button type="button" className="ezw-knopf" onClick={() => store.removePeg(chosen)}>Punkt weg</button>
+            </>
+          )}
+        </div>
+        <div className="rail-reihe">
+          {pegs.length > 2 && <button type="button" className="ezw-knopf" onClick={store.even}>Gleichmäßig steigen</button>}
+          {plan.from && wares.length > 0 && wares.map((w) => (
+            <button key={w} type="button" className="ezw-knopf" aria-pressed={w === chosenWare} onClick={() => setWare(w)}>{warename(w)}</button>
+          ))}
+          <button type="button" className="ezw-knopf" data-haupt="" disabled={!ready} onClick={build}>Bahn bauen</button>
+          {travel && plan.survey.line && (
+            <span className="ezw-schild">{Math.round(plan.survey.line.length / 100)} m Gleis, Fahrt {Math.round((travel.there + 200) / 20)} s</span>
+          )}
+        </div>
+        {rails.map((rail, i) => (
+          <div key={i} className="rail-reihe">
+            <span className="ezw-schild">Bahn {i + 1}: {runner.works.storeName(rail.from)} → {runner.works.storeName(rail.to)}</span>
+            <button type="button" className="ezw-knopf" onClick={() => {
+              runner.removeLine(rail.line);
+              store.remove(i);
+            }}>Abbauen</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Höhenprofil: braun der Boden, dunkel das Gleis; die Punkte sind die Pflöcke. */
+function Profile({ plan }: { plan: Plan }) {
+  const { line, ground } = plan.survey;
+  const { samples, length } = line!;
+  const all = [...ground, ...samples.map((s) => s.y)];
+  const [lo, hi] = [Math.min(...all) - 100, Math.max(...all) + 100];
+  const x = (s: number): number => (s / length) * 300;
+  const y = (cm: number): number => 58 - ((cm - lo) / Math.max(400, hi - lo)) * 56;
+  const path = (values: readonly number[]): string => values.map((v, i) => `${i ? 'L' : 'M'}${x(samples[i]!.s).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  return (
+    <svg className="rail-profil" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Höhenprofil: Boden und Gleis">
+      <path d={`${path(ground)}L300 60L0 60Z`} fill="#8a6b45" />
+      <path d={path(samples.map((s) => s.y))} fill="none" stroke="#fff4d8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}

@@ -138,6 +138,16 @@ export class Runner {
     });
   }
 
+  saveRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, done: (line: { area: number; id: number }) => void): boolean {
+    let line: { area: number; id: number } | null = null;
+    return this.change(() => {
+      const made = this.works.saveRail(from, to, ware, travel);
+      if (typeof made === 'string') return made;
+      line = made;
+      return null;
+    }, () => done(line!));
+  }
+
   removeLine(line: { area: number; id: number }): void {
     this.change(() => {
       this.works.removeLine(line);

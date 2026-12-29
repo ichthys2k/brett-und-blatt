@@ -1,6 +1,6 @@
 # Wege und Bahnen selbst abstecken
 
-Teil des Echazwerks im Gelände (Masterplan B4, T2 und Straßennetz). Das Paket `packages/bahn` rechnet aus selbst gesetzten Punkten den Verlauf, die Erdmengen, den Preis und die Fahrzeiten einer Strecke. Es ist im Spiel noch nirgends angeschlossen; Abstecken, Vorschau und Bauen kommen mit den Etappen im Spiel (Bahn: D7).
+Teil des Echazwerks im Gelände (Masterplan B4, T2 und Straßennetz). Das Paket `packages/bahn` rechnet aus selbst gesetzten Punkten den Verlauf, die Erdmengen, den Preis und die Fahrzeiten einer Strecke. Angeschlossen ist davon die Eisenbahn an der Fabrik (D7, siehe „Die Bahn im Spiel“).
 
 ## Was man wählt
 
@@ -60,6 +60,16 @@ Pfade, die von selbst durch häufiges Laufen entstehen, sind nur ein Vorschlag u
 - Die längste Strecke (64 Punkte, 6 km) braucht am Rechner einige Zehntelsekunden. D7 rechnet deshalb im Arbeitsfaden oder erst nach dem Loslassen.
 - Gelesen wird nur der oberste Stoff. Weichere Schichten, die ein tiefer Einschnitt freilegt, sieht die Planung nicht.
 - Die Böschungen sind 2 cm je Feld flacher als die Grenze des Stoffs, damit frisch Geschüttetes nicht rutscht.
+
+## Die Bahn im Spiel (D7, erster Teil)
+
+Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1`, nur allein und ohne `graben=1`. Code in `apps/web/src/console/bahn/`.
+
+- **Abstecken:** In der Nähe der Fabrik „Bahn abstecken“. Antippen (oder „Punkt in die Mitte“) setzt Pflöcke; der erste und der letzte liegen höchstens 14 m neben einem Lager, eines am Hang, eines am Talplatz. Je Punkt „Höher“ und „Tiefer“, je Abschnitt Damm, Mauer, Brücke und Zahnstange; „Gleichmäßig steigen“ verteilt die Höhen. Bogenhalbmesser immer 40 m. Unter Häusern und Bändern wird nicht gebaut.
+- **Bauen:** kostet noch nichts. Damm und Einschnitt werden nur über das Gelände gelegt (`earthwork`), der Boden des Spielstands bleibt.
+- **Zug:** eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“, eine Lok mit zwei Wagen, mit „was da ist“. Ladung höchstens, was in die Lager passt. „Abbauen“ entfernt Gleis und Linie.
+- **Speichern:** die Strecken wie die Fabrik selbst je Gerät (nicht je Pass) unter `brett-und-blatt:bahn:solo`; Fabrikstand, Kern und Gruppenformat sind unverändert.
+- **Offen:** Gruppe, Kosten aus dem Beutel (nach dem Spieletest am 2.1.), Probe auf Kindle und mit Kindern. Wer nach dem Gleisbau dort baut, ändert die Strecke nicht.
 
 ## Offen bis zum Einbau
 

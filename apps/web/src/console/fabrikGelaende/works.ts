@@ -245,6 +245,22 @@ export class Works {
     return null;
   }
 
+  /**
+   * Der Zug einer eigenen Bahn (D7): eine Linie wie die anderen, mit dem Fahrzeug „Zug“. `travel` kommt aus der abgesteckten
+   * Strecke. Zurück kommt die Linie oder der Grund.
+   */
+  saveRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }): { area: number; id: number } | string {
+    if (!this.store(from) || !this.store(to) || from.area === to.area) return 'Die Bahn braucht ein Lager auf jedem Platz.';
+    const site = this.hills[from.area]!.site;
+    const spec = lineSpec({ to: this.hills[to.area]!.site.id, ware, vehicle: 'train', count: 1, travel, partial: true, from: from.id, stop: to.id });
+    if (!spec) return 'Diese Linie geht nicht.';
+    // Ein Zug lädt höchstens, was in das Lager passt.
+    spec.capacity = Math.min(spec.capacity, this.store(from)!.type.capacity!, this.store(to)!.type.capacity!);
+    const id = site.nextRoute;
+    const r = applyFactoryCommand(this.factory, { site: site.id, command: { kind: 'route', route: spec } });
+    return r.ok ? { area: from.area, id } : 'Diese Linie geht nicht.';
+  }
+
   removeLine({ area, id }: { area: number; id: number }): void {
     applyFactoryCommand(this.factory, { site: this.hills[area]!.site.id, command: { kind: 'unroute', id } });
   }

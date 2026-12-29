@@ -24,6 +24,7 @@ export const MARGIN = 2.8;
 /** Hin und zurück geht jeder rechts, so laufen sie nicht durcheinander hindurch. */
 const RIGHT = 0.6;
 
+const TRAIN = VEHICLE_LOADS.findIndex((v) => v.key === 'train') + 1;
 const drawn = (vehicle: number): LineVehicle => {
   const key = VEHICLE_LOADS[vehicle - 1]?.key;
   return key === 'porter' || key === 'ox-cart' ? key : 'donkey';
@@ -39,7 +40,8 @@ export function carriersOf(works: Works, tick: number): Carrier[] {
   let lane = 0;
   works.hills.forEach((hill, area) => {
     for (const route of hill.site.routes.values()) {
-      if (route.from === undefined || !works.store({ area, id: route.from })) continue;
+      // Züge fahren auf ihrer eigenen Bahn (`bahn/`), nicht neben der Linie.
+      if (route.from === undefined || !works.store({ area, id: route.from }) || route.vehicle === TRAIN) continue;
       const goal = works.hills.findIndex((h) => h.site.id === route.to);
       if (goal < 0) continue;
       const beside = !route.closed && route.stop !== undefined && works.store({ area: goal, id: route.stop }) ? (lane++ % 4) * 1.1 : 0;
