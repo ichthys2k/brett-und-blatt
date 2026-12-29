@@ -44,6 +44,8 @@ import type { Stelle } from '../../geschichtsort';
 import type { Welt } from '../../welt';
 import type { DigBinding } from '../../graben';
 import type { DigSceneProps } from './DigLayer';
+import type { LiveSolids } from '../../grabenFest';
+import type { Rechteck } from '../../ferne';
 import type { VrSagenAnsicht } from '../../vr';
 
 /** Ein Tor in Reichweite: wohin „Benutzen“ führt. */
@@ -195,7 +197,11 @@ export interface MutschelbachWorldViewProps {
   /** Die eigenen Beete in der Feldflur vor dem Südtor (der Stand des Hofs); ohne sie gibt es dort nur die Pflöcke. */
   feld?: FeldflurBindung;
   /** Zutat der Web-App, die in Weltmaßen in der Stadt steht, und wo die Figur dafür beginnt (Echazwerk, #2577). */
-  werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[] };
+  werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[];
+    /** Feste Körper, die nachgeladen werden (Fabrik, #2577): Die Physik fragt selbst nach. Muss dieselbe Funktion bleiben. */
+    solids?: (feet: () => { x: number; z: number }, size: number) => LiveSolids;
+    /** Flächen ohne fernes Pflanzenkleid. Muss dieselbe Liste bleiben. */
+    frei?: readonly Rechteck[] };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
   arrival?: string | null;
   /** Am Stausee zurück zu Turmbau in 2D (Spielseite). */
@@ -250,6 +256,8 @@ export interface SceneProps {
   onLadeschritt?: MutschelbachWorldViewProps['onLadeschritt'];
   werkInhalt?: ReactNode;
   werkBlocker?: readonly Blocker[] | undefined;
+  werkSolids?: ((feet: () => { x: number; z: number }, size: number) => LiveSolids) | undefined;
+  werkFrei?: readonly Rechteck[] | undefined;
   /** Selbst gewähltes Ziel und was beim Ankommen geschieht. */
   marke: Marke | null;
   onDa: (name: string) => void;

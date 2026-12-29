@@ -60,7 +60,8 @@ export class FernKacheln {
   private readonly leer = new Kollision([]);
   private nah: Kollision | null = null;
 
-  constructor(private readonly welt: AuenWelt) {}
+  /** `frei`: Flächen, auf denen nichts Fernes wächst (Bauplätze der Web-App, etwa die Fabrik). */
+  constructor(private readonly welt: AuenWelt, private readonly frei: readonly Rechteck[] = []) {}
 
   /** Die Kachel, oder `null`, wo keine Landschaft liegt. */
   at(ix: number, iz: number): FernKachel | null {
@@ -79,7 +80,12 @@ export class FernKacheln {
     // Albpass und Albhochland liegen noch in Reichweite des Welt-Editors: Dort hat Gebautes Vorrang.
     const inReichweite = Math.hypot(Math.max(ausschnitt.x0, 0, -ausschnitt.x1), Math.max(ausschnitt.z0, 0, -ausschnitt.z1)) <= LIMITS.radius + ABSCHNITT;
     const gebaut = inReichweite ? (this.nah ??= gebautBis(this.welt)) : this.leer;
-    const { gross, klein, blocker } = baueBiome(this.welt, biome, { ausschnitt, gebaut });
+    let { gross, klein, blocker } = baueBiome(this.welt, biome, { ausschnitt, gebaut });
+    const flaechen = this.frei.filter((r) => schneidet(r, ausschnitt));
+    if (flaechen.length) {
+      const bleibt = (teil: BiomTeil) => !flaechen.some((r) => teil.pos[0] > r.x0 && teil.pos[0] < r.x1 && teil.pos[2] > r.z0 && teil.pos[2] < r.z1);
+      [gross, klein, blocker] = [gross.filter(bleibt), klein.filter(bleibt), blocker.filter((b) => !flaechen.some((r) => schneidet(r, b)))];
+    }
     const neu = { key, gross, klein, blocker };
     this.kacheln.set(key, neu);
     if (this.kacheln.size > KACHELN_MAX) this.kacheln.delete(this.kacheln.keys().next().value!);

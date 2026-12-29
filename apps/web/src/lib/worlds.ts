@@ -56,7 +56,7 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   karte?: string;
   onBack: () => void;
   /** Mutschelbach: Zutat der Web-App in der Stadt und Startpunkt dazu (Echazwerk, #2577). */
-  werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; blocker?: readonly { x0: number; z0: number; x1: number; z1: number; y1?: number; from: string }[] };
+  werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; blocker?: readonly { x0: number; z0: number; x1: number; z1: number; y1?: number; from: string }[]; solids?: (feet: () => { x: number; z: number }, size: number) => import('@brett-und-blatt/world-mutschelbach').LiveSolids; frei?: readonly { x0: number; z0: number; x1: number; z1: number }[] };
   /** Mutschelbach: Graben am Probegebiet (#2577, D1). */
   graben?: DigBinding | undefined;
   /** Mutschelbach: Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */

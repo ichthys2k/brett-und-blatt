@@ -165,7 +165,7 @@ import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { WASSER_Y } from '../relief';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
-import { digSolids } from '../grabenFest';
+import { digSolids, mergeSolids } from '../grabenFest';
 import { GuideCard, useDigGuide } from './DigGuide';
 import { ABSCHNITT, blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
@@ -230,7 +230,7 @@ const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ de
 /** Am Ziel des Einstiegs meldet nichts eine Ankunft. */
 const KEINE_ANKUNFT = () => undefined;
 
-function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -389,7 +389,7 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
   const nebenUmgebung = useMemo(() => (neben ? { frei: (x: number, z: number) => !nebenKollision!.blocked(x, z, 0.35) } : null), [neben, nebenKollision]);
   const nebenLandschaft = useMemo(() => (neben ? [neben.landschaft] : []), [neben]);
   // Pflanzen des fernen Landes entstehen erst in der Nähe, für Zeichnung und Physik aus denselben Kacheln (#2257).
-  const fernKacheln = useMemo(() => new FernKacheln(welt), [welt]);
+  const fernKacheln = useMemo(() => new FernKacheln(welt, werkFrei), [welt, werkFrei]);
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
   const tiere = useMemo(() => tierRaum(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
@@ -499,6 +499,12 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
           paraglider: true,
         };
       }
+      const fuesse = () => ({ x: state.current.pos[0], z: state.current.pos[2] });
+      // Was sich beim Spielen ändert: Gegrabenes und, falls mitgegeben, die Bauten der Web-App.
+      const fest = () => {
+        const graeben = digSolids(() => grabenJetzt.current?.binding.work ?? null, fuesse, welt.relief.y, ABSCHNITT);
+        return werkSolids ? mergeSolids(graeben, werkSolids(fuesse, ABSCHNITT)) : graeben;
+      };
       // Nach einem Umbau bleibt man, wo man steht; steckt man in etwas Neuem, geht es daneben weiter.
       const [sx, sz] = freierPlatz(welt, state.current.pos[0], state.current.pos[2]);
       const sy = welt.relief.y(sx, sz);
@@ -513,7 +519,7 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
         ...dingColliders([...welt.teile, ...pfosten([...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])])], [...welt.blocker, ...biome.blocker]),
         ...aufbautenColliders(welt),
         rathausDeckeCollider(),
-      ], digSolids(() => grabenJetzt.current?.binding.work ?? null, () => ({ x: state.current.pos[0], z: state.current.pos[2] }), welt.relief.y, ABSCHNITT)),
+      ], fest()),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
@@ -523,7 +529,7 @@ function Szene({ graben, werkInhalt, werkBlocker, welt, spec, transportRef, remo
     },
     // Start und Welt gelten für die ganze Sitzung; ein Teleport läuft über `warp`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [welt, neben, mitmachen.gasthof, muehlenBau, werkBlocker],
+    [welt, neben, mitmachen.gasthof, muehlenBau, werkBlocker, werkSolids],
   );
   const physikRef = useRef<CharacterMotionState | null>(null);
   // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
@@ -2549,6 +2555,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           {...(onLadeschritt ? { onLadeschritt } : {})}
           werkInhalt={werk?.inhalt}
           werkBlocker={werk?.blocker}
+          werkSolids={werk?.solids}
+          werkFrei={werk?.frei}
           marke={marke ?? mats.mark}
           onDa={marke ? zielErreicht : KEINE_ANKUNFT}
           fuehrt={fuehrt}

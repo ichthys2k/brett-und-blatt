@@ -181,6 +181,55 @@ export interface Course {
 
 const MAX_DASHES = 900;
 
+/** Die Linien als Kette kleiner Pfeile in der Farbe ihrer Ware. Mehrere liegen nebeneinander. */
+export class LineMarks {
+  readonly mesh: InstancedMesh;
+
+  constructor(private readonly works: Works) {
+    // Ein flacher Pfeil nach +x, damit man die Richtung der Fahrt sieht.
+    const arrow = new ConeGeometry(0.55, 1.4, 3).rotateZ(-Math.PI / 2).scale(1, 0.3, 1);
+    this.mesh = new InstancedMesh(arrow, new MeshBasicMaterial(), MAX_DASHES);
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    this.mesh.setColorAt(0, COLORS[0]!);
+  }
+
+  set(courses: readonly Course[]): void {
+    const { mesh, works } = this;
+    const [m, turn, at, size] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3(1, 1, 1)];
+    const up = new Vector3(0, 1, 0);
+    let n = 0;
+    courses.forEach(({ points, ware }, line) => {
+      const side = (line % 4) * 1.1;
+      // An den Enden stehen die Lager, dort bleibt ein Stück frei.
+      for (let i = 2; i < points.length - 1 && n < MAX_DASHES; i++) {
+        const [a, b] = [points[i - 1]!, points[i]!];
+        const angle = Math.atan2(-(b.z - a.z), b.x - a.x);
+        const [x, z] = [(a.x + b.x) / 2 + Math.sin(angle) * side, (a.z + b.z) / 2 + Math.cos(angle) * side];
+        mesh.setMatrixAt(n, m.compose(at.set(x, works.heightAt(x, z) + 0.45, z), turn.setFromAxisAngle(up, angle), size));
+        mesh.setColorAt(n++, COLORS[ware]!);
+      }
+    });
+    mesh.count = n;
+    mesh.visible = n > 0;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor!.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    (this.mesh.material as Material).dispose();
+    this.mesh.dispose();
+  }
+}
+
+/** Die Linien eines Werks, wie sie am Boden verlaufen. */
+export function coursesOf(works: Works): Course[] {
+  return works.lines().flatMap((l) => (l.from && l.to
+    ? [{ points: works.course(l.draft.from, l.draft.to).samples.map((p) => ({ x: p.x / 100, z: p.z / 100 })), ware: l.route.ware }]
+    : []));
+}
+
 /** Die Landschaft um beide Plätze samt Gegrabenem, darauf der Verlauf der Linien. */
 export class GroundScene {
   readonly root = new Group();
@@ -188,20 +237,15 @@ export class GroundScene {
   private readonly ground: GroundTile[] = [];
   private readonly relief;
   private readonly grid = { value: 0 };
-  private readonly dashes: InstancedMesh;
+  private readonly lines: LineMarks;
 
   constructor(private readonly works: Works, welt: Welt, private readonly textures?: GroundTextures) {
     const source = new TerrainSource();
     source.set(works.field);
     this.relief = withTerrain(welt.relief, source);
     this.buildGround(welt);
-    // Ein flacher Pfeil nach +x, damit man die Richtung der Fahrt sieht.
-    const arrow = new ConeGeometry(0.55, 1.4, 3).rotateZ(-Math.PI / 2).scale(1, 0.3, 1);
-    this.dashes = this.keep(new InstancedMesh(this.keep(arrow), this.keep(new MeshBasicMaterial()), MAX_DASHES));
-    this.dashes.frustumCulled = false;
-    this.dashes.count = 0;
-    this.dashes.setColorAt(0, COLORS[0]!);
-    this.root.add(this.dashes);
+    this.lines = this.keep(new LineMarks(works));
+    this.root.add(this.lines.mesh);
   }
 
   private keep<T extends { dispose(): void }>(thing: T): T {
@@ -257,27 +301,8 @@ export class GroundScene {
     }
   }
 
-  /** Die Linien als Kette kleiner Pfeile in der Farbe ihrer Ware. Mehrere liegen nebeneinander. */
-  setLines(courses: readonly Course[]): void {
-    const { dashes, works } = this;
-    const [m, turn, at, size] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3(1, 1, 1)];
-    const up = new Vector3(0, 1, 0);
-    let n = 0;
-    courses.forEach(({ points, ware }, line) => {
-      const side = (line % 4) * 1.1;
-      // An den Enden stehen die Lager, dort bleibt ein Stück frei.
-      for (let i = 2; i < points.length - 1 && n < MAX_DASHES; i++) {
-        const [a, b] = [points[i - 1]!, points[i]!];
-        const angle = Math.atan2(-(b.z - a.z), b.x - a.x);
-        const [x, z] = [(a.x + b.x) / 2 + Math.sin(angle) * side, (a.z + b.z) / 2 + Math.cos(angle) * side];
-        dashes.setMatrixAt(n, m.compose(at.set(x, works.heightAt(x, z) + 0.45, z), turn.setFromAxisAngle(up, angle), size));
-        dashes.setColorAt(n++, COLORS[ware]!);
-      }
-    });
-    dashes.count = n;
-    dashes.visible = n > 0;
-    dashes.instanceMatrix.needsUpdate = true;
-    dashes.instanceColor!.needsUpdate = true;
+    setLines(courses: readonly Course[]): void {
+    this.lines.set(courses);
   }
 
   dispose(): void {
@@ -319,7 +344,7 @@ export class AreaScene {
   private readonly sphere = new Sphere(new Vector3(), (STUECK * Math.SQRT2) / 2 + 4);
   private readonly at: [number, number, number] = [0, 0, 0];
 
-  constructor(private readonly hill: Hill, models: Models, textures?: GroundTextures) {
+  constructor(private readonly hill: Hill, models: Models, textures?: Pick<GroundTextures, 'schotter'>) {
     this.side = hill.area.side;
     this.columns = Math.ceil(this.side / STUECK);
     this.plot.position.set(hill.area.corner.x, 0, hill.area.corner.z);

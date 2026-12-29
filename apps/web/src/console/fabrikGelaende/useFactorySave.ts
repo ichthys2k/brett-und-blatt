@@ -49,7 +49,8 @@ export function useFactorySave(ready: boolean, full: boolean): { loaded: Loaded 
 
     const begin = async () => {
       const welt = holeSpielWelt();
-      const ground = digPlace(welt);
+      // Die Höhen ohne Abbau: In der offenen Welt zeigt das Relief sonst schon die Fabrik selbst.
+      const ground = digPlace(welt.relief.abbau ? { ...welt, relief: welt.relief.abbau.grund } : welt);
       if (full) {
         setNote('Volle Fabrik zum Messen: Hier wird nichts gespeichert.');
         setLoaded({ welt, runner: new Runner(fullWorks(ground)), generation: 0 });
