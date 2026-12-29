@@ -205,11 +205,13 @@ export class LineMarks {
     const { mesh, works } = this;
     const [m, turn, at, size] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3(1, 1, 1)];
     const up = new Vector3(0, 1, 0);
+    // Weite Linien bekommen weniger Pfeile, damit jede bis zum Ziel zu sehen ist.
+    const step = Math.max(1, Math.ceil(courses.reduce((sum, c) => sum + c.points.length, 0) / MAX_DASHES));
     let n = 0;
     courses.forEach(({ points, ware }, line) => {
       const side = (line % 4) * 1.1;
       // An den Enden stehen die Lager, dort bleibt ein Stück frei.
-      for (let i = 2; i < points.length - 1 && n < MAX_DASHES; i++) {
+      for (let i = 2; i < points.length - 1 && n < MAX_DASHES; i += step) {
         const [a, b] = [points[i - 1]!, points[i]!];
         const angle = Math.atan2(-(b.z - a.z), b.x - a.x);
         const [x, z] = [(a.x + b.x) / 2 + Math.sin(angle) * side, (a.z + b.z) / 2 + Math.cos(angle) * side];
@@ -476,7 +478,7 @@ export class AreaScene {
       const [x, z] = [(b.at % this.side) + type.width / 2, Math.floor(b.at / this.side) + type.height / 2];
       const y = levelOf(this.hill.site, b.at, type) / 100 + 0.06;
       this.bases.setMatrixAt(this.bases.count++, this.matrix.makeScale(type.width - 0.02, 1, type.height - 0.02).setPosition(x, y, z));
-      const yaw = b.type === BUILDING.quarry ? this.placeQuarry(b.at, x, y, z) : 0;
+      const yaw = b.type === BUILDING.quarry ? this.placeQuarry(b.id, b.at, x, y, z) : 0;
       spots.push({ id: b.id, type: b.type, x, y, z, yaw });
       if (b.type !== BUILDING.quarry && !own(b.type)) {
         const instance = this.houses!.addInstance(this.houseForm.get(b.type * 3 + 2)!);
@@ -489,10 +491,11 @@ export class AreaScene {
   }
 
   /** Der Tretradkran steht hinten und greift zur Grube, vorn der Holztrichter. Zurück kommt die Richtung zur Grube. */
-  private placeQuarry(at: number, x: number, y: number, z: number): number {
-    const { area } = this.hill.site.deposits.get(1)!;
+  private placeQuarry(id: number, at: number, x: number, y: number, z: number): number {
+    // Ohne Vorkommen (der ganze Boden ist aus Kalk) steht er irgendwie herum.
+    const deposit = this.hill.site.buildings.get(id)?.deposit ?? this.hill.site.deposits.get(1);
     let [px, pz, n] = [0, 0, 0];
-    for (const cell of area) {
+    for (const cell of deposit?.area ?? []) {
       const [dx, dz] = [(cell % this.side) + 0.5 - x, Math.floor(cell / this.side) + 0.5 - z];
       if (Math.hypot(dx, dz) > 6) continue;
       [px, pz, n] = [px + dx, pz + dz, n + 1];

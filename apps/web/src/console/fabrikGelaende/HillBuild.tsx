@@ -4,7 +4,7 @@
  * Liest die Fabrik nur: Jede Änderung geht über den `Runner`, in der Gruppe erst als Zug auf die Reise. Löst ein neuer Runner den
  * alten ab (die Gruppe lädt neu), bleiben Werkzeug, Bauplatz und Zeiger; weg ist nur, was auf Dinge im alten Stand zeigt.
  */
-import { BUILDING, BUILDINGS, WARE } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
 import { KnsChoiceRow, useInputSource, type PromptItem } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { sound } from '../../lib/sound';
@@ -13,7 +13,8 @@ import { Bauer, type Werkzeug } from '../echazwerk/bauer';
 import type { Handlung } from '../echazwerk/bedienung';
 import { GRUENDE, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
-import { HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { FoundDialog, PlacesDialog, plotAt, type Tile } from './Found';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
 import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
 import type { HillGrip, StageProps } from './HillStage';
@@ -21,10 +22,12 @@ import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from '
 import type { Runner } from './runner';
 import { goodsText, lacking, priceOf, stocked, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ArtName } from './sticker';
+import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
+import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
-type Dialog = { art: 'linien' } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
+type Dialog = { art: 'linien' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
 const TOOLS: readonly { id: Tool; label: string; art: ArtName }[] = [
   { id: 'schauen', label: 'Ansehen', art: 'ansehen' },
   { id: 'haus', label: 'Haus', art: 'bauen' },
@@ -55,7 +58,21 @@ const DITCH_HINT = {
   gamepad: 'A gräbt bis hierher Wasser von der Quelle unterhalb der Grube.',
   keyboard: 'Enter gräbt bis hierher Wasser von der Quelle unterhalb der Grube.',
 } as const;
+const PLOT_DITCH_HINT = {
+  pointer: 'Tippe auf die Stelle, bis zu der Wasser vom Ufer fließen soll.', gamepad: 'A gräbt bis hierher Wasser vom Ufer.', keyboard: 'Enter gräbt bis hierher Wasser vom Ufer.',
+} as const;
+const NEW_HINT = 'Tippe neben den gelben Rahmen, oder schieb die Ansicht dorthin und wähle noch einmal „Neuer Platz“.';
 const LEVEL_HINT = { pointer: 'Tippe auf den Hang: Dort entsteht ein ebener Platz.', gamepad: 'A ebnet hier einen Platz.', keyboard: 'Enter ebnet hier einen Platz.' } as const;
+
+/** Neue Bauplätze gibt es nur in der offenen Welt; die Probe zeichnet nur Hang und Talplatz. */
+export interface Founding {
+  /** Bauen hier alle aus einer Gruppe? */
+  group: boolean;
+  /** Der Platz, an dem es losgeht. */
+  start: number;
+  /** Der Baumodus wechselt auf diesen Platz. */
+  go: (area: number) => void;
+}
 
 /** Was die Bühne zum Bauen braucht; `welt` und Messwerte gibt der Aufrufer dazu. */
 export type BuildStage = Omit<StageProps, 'welt' | 'onMeasure'>;
@@ -64,13 +81,13 @@ export type BuildStage = Omit<StageProps, 'welt' | 'onMeasure'>;
  * Alles rund ums Bauen, solange der Aufrufer angezeigt wird (Tasten und Controller hängen daran). `note` steht da, solange nichts
  * anderes anliegt. `signs` gehört in die obere, `tools` (samt Fenstern) an das Ende der `.ezw`-Fläche.
  */
-export function useHillBuild(runner: Runner, note: string, griff: RefObject<HillGrip | null>): { stage: BuildStage; signs: ReactNode; tools: ReactNode } {
+export function useHillBuild(runner: Runner, note: string, griff: RefObject<HillGrip | null>, founding?: Founding): { stage: BuildStage; signs: ReactNode; tools: ReactNode } {
   const { works } = runner;
   const [tool, setTool] = useState<Tool>('schauen');
   const [house, setHouse] = useState<number>(HOUSES[0]!);
   /** Ware, die neu gebaute Lager annehmen, -1 = alles. */
   const [sorted, setSorted] = useState(-1);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(founding && works.hills[founding.start] ? founding.start : 0);
   const [selected, setSelected] = useState<StoreRef | null>(null);
   /** Neue Steinbrüche fördern auch Abraum. Vorgabe ist ohne. */
   const [soil, setSoil] = useState(false);
@@ -83,6 +100,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   /** Angetippter Steinbruch oder Halde. */
   const [picked, setPicked] = useState<{ art: 'quarry' | 'heap'; area: number; id: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const count = works.hills.length;
   const bauers = useMemo(() => runner.works.hills.map((_, area) => {
     const hand: Bauer = new Bauer((made) => {
       const zug: Zug = made.art === 'haus' && made.type === BUILDING.quarry && soilRef.current ? { ...made, recipe: quarryRecipe(true) } : made;
@@ -94,7 +112,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       });
     });
     return hand;
-  }), [runner]);
+  }), [runner, count]);
   // Gewähltes und offene Fenster noch vor dem Zeichnen schließen: Was sie nennen, gibt es im neuen Stand vielleicht nicht.
   const [shown, setShown] = useState(runner);
   if (shown !== runner) {
@@ -105,14 +123,26 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   }
   const bauer = bauers[active]!;
   const hill = works.hills[active]!;
-  useSyncExternalStore(bauers[0]!.abonniere, () => bauers[0]!.stand);
-  useSyncExternalStore(bauers[1]!.abonniere, () => bauers[1]!.stand);
+  const listen = useCallback((tell: () => void) => {
+    const stop = bauers.map((b) => b.abonniere(tell));
+    return () => stop.forEach((end) => end());
+  }, [bauers]);
+  useSyncExternalStore(listen, () => bauers.reduce((sum, b) => sum + b.stand, 0));
   useSyncExternalStore(runner.subscribe, () => runner.version);
 
   // Häuser prüft die Hand wie auf ebenem Grund, denn beim Setzen wird geebnet; Bahnen folgen dem Hang.
-  const [hang, tal] = [works.hills[0]!, works.hills[1]!];
-  useEffect(() => bauers[0]!.setzePlot(hang.plot(tool === 'haus')), [bauers, hang, tool, hang.bau, hang.groundVersion]);
-  useEffect(() => bauers[1]!.setzePlot(tal.plot(tool === 'haus')), [bauers, tal, tool, tal.bau, tal.groundVersion]);
+  const hang = works.hills[0]!;
+  const set = useRef<{ bauer: Bauer; key: string }[]>([]);
+  useEffect(() => {
+    works.hills.forEach((h, area) => {
+      const b = bauers[area];
+      const key = `${tool === 'haus'}:${h.bau.fassung}:${h.groundVersion}`;
+      const old = set.current[area];
+      if (!b || (old?.bauer === b && old.key === key)) return;
+      set.current[area] = { bauer: b, key };
+      b.setzePlot(h.plot(tool === 'haus'));
+    });
+  });
   const activeRef = useRef(active);
   activeRef.current = active;
   useEffect(() => {
@@ -135,7 +165,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     before.current = bauers;
     bauers.forEach((b, area) => {
       b.nimm(handFor(tool, house, sorted, straight));
-      b.setzeZeiger(old[area]!.zeiger);
+      b.setzeZeiger(old[area]?.zeiger ?? null);
     });
   }, [bauers, handFor, tool, house, sorted, straight]);
   const choose = useCallback((next: Tool, type = house, ware = sorted, sorter = straight) => {
@@ -164,12 +194,38 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     activeRef.current = area;
     setActive(area);
   }, [bauers]);
+  const travelRef = useRef<(area: number) => void>(() => undefined);
   const travel = (area: number): void => {
     (document.activeElement as HTMLElement | null)?.blur();
     enter(area);
     setSelected(null);
     setPicked(null);
-    griff.current?.gehe(area);
+    founding?.go(area);
+    // Ein eben angelegter Platz ist der Kamera erst nach dem nächsten Bild bekannt.
+    requestAnimationFrame(() => griff.current?.gehe(area));
+  };
+  travelRef.current = travel;
+  // Was es auf dem neuen Platz nicht gibt, kommt aus der Hand.
+  const offered = hill.offers(house);
+  useEffect(() => {
+    if (tool === 'haus' && !offered) choose('haus', HOUSES.find((type) => hill.offers(type)));
+  }, [tool, offered, hill, choose]);
+  /** Fragt, ob auf der Kachel an dieser Stelle ein Bauplatz entstehen soll. */
+  const askNew = useCallback((x: number, z: number): boolean => {
+    const [tx, tz] = [Math.floor(x / (CELL_M * TILE_CELLS)), Math.floor(z / (CELL_M * TILE_CELLS))];
+    if (runner.locked || taken(runner.works.hills.map((h) => h.area), tx, tz)) return false;
+    setDialog({ art: 'neu', tile: { tx, tz } });
+    return true;
+  }, [runner]);
+  const newPlace = (): void => {
+    const [x, y] = griff.current?.mitte() ?? [0, 0];
+    const { corner } = hill.area;
+    if (runner.locked) bauer.melde(runner.locked);
+    else if (!askNew(corner.x + x, corner.z + y)) {
+      setDialog(null);
+      choose('schauen');
+      bauer.melde(NEW_HINT);
+    }
   };
   const level = useCallback((area: number, cell: number) => runner.level(area, cell, () => sound.play('aufbau-graben')), [runner]);
   /** Gräbt Wasser bis zum Feld; was dort schon ist, wird genannt. */
@@ -291,7 +347,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   useTasten(act);
   useSteuerung(bauer, act, griff, { breite: hill.area.side, tippe: use, schaut: () => tool === 'schauen' });
 
-  const stuck = runner.pulses.reduce((sum, p) => sum + (p?.straenge.reduce((n, v) => n + (v & 128 ? 1 : 0), 0) ?? 0), 0);
+  // Bei mehreren Plätzen zählt, was auf diesem staut.
+  const stuck = (hill.area.plot ? [runner.pulses[active]] : runner.pulses.slice(0, 2)).reduce((sum, p) => sum + (p?.straenge.reduce((n, v) => n + (v & 128 ? 1 : 0), 0) ?? 0), 0);
   const place = tool === 'haus' && bauer.zeiger !== null && !bauer.ebenGebaut ? hill.foresee(house, bauer.zeiger, wareFor(house, sorted, straight)) : null;
   const heapTrouble = tool === 'halde' && bauer.zeiger !== null && !hill.heapAt(bauer.zeiger) ? hill.foreseeHeap(bauer.zeiger, heapSize) : null;
   // Die Sperre einer Halde meldet der Kern als Ende der Baufläche.
@@ -306,7 +363,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const heaps = hill.heaps;
   const full = heaps.filter((h) => h.amount >= h.limit).length;
   const lines = works.lines().length;
-  const other = works.hills[1 - active]!.area;
+  const other = works.hills[active === 0 ? 1 : 0]!.area;
+  const places = founding ? count : 2;
   // Preis des gewählten Hauses und was dafür auf diesem Platz noch fehlt.
   const { purse } = runner;
   const price = tool === 'haus' && purse ? priceOf(house) : [];
@@ -314,19 +372,19 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const store = purse ? stocked(hill.site) : [];
   const carried = purse ? unloadable(purse) : [];
   const text = (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
-    ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? DITCH_HINT[inputSource] : null);
+    ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null);
 
   const toolButton = ({ id, label, art }: (typeof TOOLS)[number]): ToolButton => ({
     id, label, art, pressed: tool === id, focus: tool === id, disabled: runner.locked !== null && id !== 'schauen', onPress: () => choose(id),
   });
 
   return {
-    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, selected, griff, marker: inputSource !== 'pointer' },
+    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: founding && tool === 'schauen' ? askNew : undefined, selected, griff, marker: inputSource !== 'pointer' },
     signs: (
       <>
         {(text ?? runner.locked ?? note) !== '' && <span className="ezw-schild" role="status">{text ?? runner.locked ?? note}</span>}
         <span className="ezw-schild hfa-stand" data-testid="hill-stand" data-platz={active}>
-          {hill.area.name} · {stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'} · Kalkstein im Berg: {num(hang.stock)}
+          {hill.area.name} · {stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'} · {hill.area.plot ? soilText(hill) : `Kalkstein im Berg: ${num(hang.stock)}`}
           {heaps.length > 0 && ` · Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`}
           {full > 0 && ' · Halde voll: Die Kippe nimmt nichts mehr an'}
           {dryWheels > 0 && ` · ${dryWheels === 1 ? 'Ein Wasserrad bekommt' : `${dryWheels} Wasserräder bekommen`} kein Wasser`}
@@ -368,12 +426,13 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
             </div>
           )}
           {tool === 'haus' && BUILDINGS[house]!.kind === 'store' && (
-            <div className="hfa-sorte"><SortRow wares={COMMON_WARES} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
+            <div className="hfa-sorte"><SortRow wares={[...new Set([...FAR_SOURCES.filter((type) => hill.offers(type)).map((type) => hill.needs(type) ?? sourceWare(type)), ...COMMON_WARES])]} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
           )}
           {tool === 'haus' && (
             <HousePicker
               selected={house}
               onPick={(type) => choose('haus', type)}
+              offers={(type) => hill.offers(type)}
               lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }) !== null}
               price={purse && (
                 <PriceLine
@@ -387,12 +446,35 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
             tools={[
               ...TOOLS.filter((t) => !RARE.has(t.id)).map(toolButton),
               { id: 'linien', label: lines > 0 ? `Linien (${lines})` : 'Linien', art: 'linien', onPress: () => setDialog({ art: 'linien' }) },
-              { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
+              places > 2
+                ? { id: 'platz', label: 'Plätze', art: 'runter', onPress: () => setDialog({ art: 'plaetze' }) }
+                : { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
               { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
             ]}
-            more={TOOLS.filter((t) => RARE.has(t.id)).map(toolButton)}
+            more={[...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : [])]}
           />
         </div>
+        {dialog?.art === 'plaetze' && (
+          <PlacesDialog
+            works={works} active={active} onClose={() => setDialog(null)} onNew={newPlace}
+            onGo={(area) => {
+              setDialog(null);
+              travel(area);
+            }}
+          />
+        )}
+        {dialog?.art === 'neu' && founding && (
+          <FoundDialog
+            works={works} tile={dialog.tile} group={founding.group} onClose={() => setDialog(null)}
+            onFound={(move) => {
+              setDialog(null);
+              runner.found(move, () => {
+                sound.play('aufbau-graben');
+                travelRef.current(plotAt(runner.works, move));
+              });
+            }}
+          />
+        )}
         {dialog?.art === 'linien' && (
           <LinesDialog
             works={works} onClose={() => setDialog(null)} onNew={() => newLine()}
@@ -412,4 +494,13 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       </>
     ),
   };
+}
+
+const sourceWare = (type: number): number => RECIPES[defaultRecipe(type)]!.outputs[0]![0];
+
+/** Was der Boden eines selbst angelegten Platzes noch hergibt. */
+function soilText(hill: Hill): string {
+  const free = [BUILDING.quarry, ...FAR_SOURCES].filter((type) => hill.offers(type) && hill.needs(type) === null).map((type) => `${WARES[sourceWare(type)]!.name} ohne Ende`);
+  const left = [...hill.site.deposits.values()].filter((d) => d.ware !== WARE.soil).map((d) => `${WARES[d.ware]!.name}: ${num(d.amount)}`);
+  return [...new Set([...free, ...left])].join(' · ') || 'Holz, Korn und Wasser';
 }

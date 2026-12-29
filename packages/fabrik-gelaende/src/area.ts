@@ -11,8 +11,8 @@ import {
 } from '@brett-und-blatt/fabrik';
 import { CELL_M, HEIGHT_MAX, TILE_CELLS, UNITS_PER_WARE, toCm, type MaterialId, type Region } from '@brett-und-blatt/gelaende';
 import { SHARED_MINE_REGIONS } from '@brett-und-blatt/world-mutschelbach/abbauberge';
-import { AUSSEN, INNEN, WASSER_Y, WELT_GRENZE, begrenze, buildRelief, imStausee, inDerAlb, seeLage, type Relief } from '@brett-und-blatt/world-mutschelbach/geo';
-import { bodenschatzAn } from '@brett-und-blatt/world-mutschelbach/vorkommen';
+import { AUSSEN, INNEN, ORTSCHAFTEN, WASSER_Y, WELT_GRENZE, begrenze, buildRelief, imStausee, inDerAlb, inTuebingen, regenwaldTiefe, seeLage, type Relief } from '@brett-und-blatt/world-mutschelbach/geo';
+import { bodenschatzAn, inErzalb, inWueste } from '@brett-und-blatt/world-mutschelbach/vorkommen';
 
 /** Kantenlänge der Baufläche eines Platzes in Baufeldern, wie beim Talplatz: ringsum bleiben 4 m der Kachel frei. */
 export const AREA_SIDE = TAL_SITE.side;
@@ -20,6 +20,11 @@ export const AREA_SIDE = TAL_SITE.side;
 export const WATER_FLOW = 16;
 /** Kalkstein, den ein Platz auf der Alb ohne eigenes Lager hergibt. Startwert: Die Alb ist überall aus Kalk. */
 export const ALB_LIMESTONE = 2_000;
+
+/** Wo auf eigenen Grabungsgebieten von Hand gegraben wird (`mutschelbach/src/grabgebiete.ts`, geprüft in den Tests). */
+export const DIG_TILES: readonly Pick<Region, 'tx' | 'tz' | 'tw' | 'th'>[] = [
+  { tx: 1, tz: -4, tw: 4, th: 4 }, { tx: 7, tz: 3, tw: 2, th: 1 }, { tx: -2, tz: 3, tw: 2, th: 2 }, { tx: 8, tz: 4, tw: 2, th: 1 }, { tx: 1, tz: -9, tw: 1, th: 1 },
+];
 
 /** Waren aus dem Boden: Es gibt sie nur, wo ein Vorkommen liegt, außer dort, wo der ganze Boden daraus ist. */
 const MINERALS: readonly WareKey[] = ['limestone', 'clay', 'river-sand', 'bog-iron', 'oil-shale', 'salt', 'copper-ore', 'quartz-sand'];
@@ -51,8 +56,10 @@ export interface NewArea extends Placed {
   unlimited: WareId[];
   /** Felder unter Wasser; sie stehen als Bach in `spec.streams` und sind gesperrt. */
   water: number[];
-  /** Gemeinsamer Abbauberg: Bauen geht, aber die Fabrik ändert hier den Boden nicht. */
+  /** Gemeinsamer Abbauberg oder eigenes Grabungsgebiet: Bauen geht, aber die Fabrik ändert hier den Boden nicht. */
   keepGround: boolean;
+  /** Wonach der Platz heißt, eines aus `PLACE_WORDS`. */
+  word: string;
 }
 
 /** Hang oder Talplatz: Diese Plätze gibt es schon, ihre Angaben stehen in `hill.ts` und ändern sich nie. */
@@ -64,6 +71,23 @@ export type AreaResult = NewArea | ExistingArea | { buildable: false; reason: st
 
 /** Kennung des Werkorts im Kern für den Platz auf dieser Kachel. Steht in Ständen: nie ändern. */
 export const areaSiteId = (tx: number, tz: number): number => 1_000 + (tx + 128) * 256 + (tz + 128);
+
+const REGION_WORDS = ['Wüste', 'Hochalb', 'Alb', 'Regenwald', 'Tübingen', 'Norden', 'Osten', 'Süden', 'Westen', 'Stadt'] as const;
+/** Alle Namen, die ein Platz haben kann: feste Wörter, nie frei getippt. Neue nur anhängen, sie stehen in Ständen. */
+export const PLACE_WORDS: readonly string[] = [...REGION_WORDS, ...ORTSCHAFTEN.map((o) => o.name)];
+
+function wordFor(x: number, z: number): string {
+  const town = ORTSCHAFTEN.find((o) => Math.abs(x - o.x) <= o.halb + 32 && Math.abs(z - o.z) <= o.halb + 32);
+  if (town) return town.name;
+  const word = (w: (typeof REGION_WORDS)[number]): string => w;
+  if (Math.hypot(x, z) < 220) return word('Stadt');
+  if (inWueste(x, z)) return word('Wüste');
+  if (inErzalb(x, z)) return word('Hochalb');
+  if (inDerAlb(x, z)) return word('Alb');
+  if (inTuebingen(x, z)) return word('Tübingen');
+  if (regenwaldTiefe(x, z) > 0) return word('Regenwald');
+  return Math.abs(x) > Math.abs(z) ? word(x > 0 ? 'Osten' : 'Westen') : word(z > 0 ? 'Süden' : 'Norden');
+}
 
 let relief: Relief | null = null;
 /** Das Grundgelände, erst beim ersten Gebrauch gebaut. */
@@ -77,7 +101,7 @@ function placed(tx: number, tz: number, tw: number, th: number, side: number): P
 const inSite = ({ tx, tz, tw, th }: TerrainSite | Pick<Region, 'tx' | 'tz' | 'tw' | 'th'>, x: number, z: number): boolean => x >= tx && x < tx + tw && z >= tz && z < tz + th;
 
 /** Liegt die Stelle in der begehbaren Welt (ohne die Nebenwelten)? */
-function inWorld(x: number, z: number): boolean {
+export function inWorld(x: number, z: number): boolean {
   if (Math.abs(x) > WELT_GRENZE) return false;
   const [bx, bz] = begrenze(x, z);
   return bx === x && bz === z;
@@ -187,6 +211,7 @@ export function areaAt(tx: number, tz: number): AreaResult {
     deposits,
     unlimited: [...unlimited].map((ware) => WARE[ware]),
     water,
-    keepGround: SHARED_MINE_REGIONS.some((mine) => inSite(mine, tx, tz)),
+    keepGround: [...SHARED_MINE_REGIONS, ...DIG_TILES].some((mine) => inSite(mine, tx, tz)),
+    word: wordFor(mx, mz),
   };
 }

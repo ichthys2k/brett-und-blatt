@@ -56,10 +56,10 @@ describe('Linien im Gelände', () => {
   it('fährt bergauf länger als bergab, und der Ochsenwagen lädt mehr als der Träger', () => {
     const { works, from, to } = quarryWorks();
     for (const vehicle of LINE_VEHICLES) {
-      const t = works.travel(from, to, vehicle);
+      const t = works.travel(from, to, vehicle)!;
       expect(t.back).toBeGreaterThan(t.there);
     }
-    expect(works.travel(from, to, 'porter').there).toBeGreaterThan(works.travel(from, to, 'donkey').there);
+    expect(works.travel(from, to, 'porter')!.there).toBeGreaterThan(works.travel(from, to, 'donkey')!.there);
     const load = (vehicle: Draft['vehicle']): number => (works.spec(draftFor(from, to, { vehicle })) as { capacity: number }).capacity;
     expect([load('porter'), load('donkey'), load('ox-cart')]).toEqual([5, 10, 30]);
   });

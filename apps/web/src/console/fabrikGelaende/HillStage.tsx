@@ -27,6 +27,8 @@ import { reachOf, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 /** Ein Finger, der sich weniger bewegt, tippt. */
 const TAP_PX = 10;
 const START = { x: 52, y: 50 } as const;
+/** So weit lässt sich die Ansicht in der Welt über den Bauplatz hinaus schieben (Meter): bis zur Mitte der Kachel daneben. */
+const BEYOND = 48;
 /** Bildwinkel der Probe; die Abstände der Kamera sind darauf abgestimmt. */
 const FOV = 45;
 
@@ -45,6 +47,8 @@ export interface StageProps {
   onLevel: (area: number, cell: number) => void;
   /** Antippen beim Ansehen. */
   onTap: (area: number, cell: number) => void;
+  /** Antippen außerhalb der Bauplätze, in Metern der Welt. */
+  onOutside?: ((x: number, z: number) => void) | undefined;
   selected: StoreRef | null;
   /** Werkzeug „Halde“: Kantenlänge der Fläche, die am Zeiger gezeigt wird. */
   heap?: number | undefined;
@@ -83,7 +87,8 @@ export function HillStage(props: StageProps) {
     const look = plain ? undefined : textures;
     const made = {
       ground: new GroundScene(runner.works, welt, look, light),
-      areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look, light)),
+      // Die Probe zeichnet nur die Landschaft um Hang und Talplatz.
+      areas: runner.works.hills.slice(0, 2).map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look, light)),
       carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
     };
     setScene(made);
@@ -139,7 +144,7 @@ export function HillStage(props: StageProps) {
 /** Felsbrocken am Rand des Vorkommens, damit man es von weitem findet. */
 function Rocks({ runner }: { runner: Runner }) {
   const placements = useMemo(() => {
-    const { field } = runner.works.hills[0]!;
+    const { field } = runner.works;
     return [[37.5, 21, 4.6], [39, 25.5, 3.2], [63.5, 22, 4.2], [64.5, 27, 5], [48, 19.4, 3.6], [57, 18.8, 4.8]].map(([x, y, scale], i): KenneyPlacement => ({
       kit: 'survival-kit', model: 'resource-stone-large', pos: [HANG.corner.x + x!, heightAt(field, HANG.corner.x + x!, HANG.corner.z + y!) - 0.1, HANG.corner.z + y!], rotY: i * 73, scale: scale!,
     }));
@@ -179,6 +184,8 @@ export function HillCamera({ runner, active, building, griff, surface }: {
   /** Der Bauplatz, in dessen Feldern Zeiger und Kamera rechnen. */
   const area = useRef<Area>(HANG);
   area.current = runner.works.hills[active]!.area;
+  const hills = useRef(runner.works.hills);
+  hills.current = runner.works.hills;
   useEffect(() => {
     const cam = eye;
     const tall = cam.aspect < 1;
@@ -195,8 +202,13 @@ export function HillCamera({ runner, active, building, griff, surface }: {
     c.maxDistance = tall ? 240 : 170;
     c.minPolarAngle = MathUtils.degToRad(12);
     c.maxPolarAngle = MathUtils.degToRad(74);
-    look(START.x, START.y, tall ? 58 : 46, tall ? 44 : 36, -28);
     const [away, tilt] = [tall ? 58 : 46, tall ? 44 : 36];
+    /** Der Platz `at` aus der gewohnten Höhe: am Hang die Beispielfabrik, sonst die Mitte. */
+    const show = ({ corner, side }: Area): void => {
+      const goal = corner === HANG.corner ? { x: START.x, y: START.y } : { x: corner.x + side / 2 - HANG.corner.x, y: corner.z + side / 2 - HANG.corner.z };
+      look(goal.x, goal.y, away, tilt, -28);
+    };
+    show(area.current);
     controls.current = c;
     // Wer selbst schiebt, dem folgt die Kamera nicht mehr.
     const own = (): void => void (followed.current = null);
@@ -216,8 +228,7 @@ export function HillCamera({ runner, active, building, griff, surface }: {
       },
       gehe: (to) => {
         followed.current = null;
-        const goal = to === 0 ? { x: HANG.corner.x + START.x, z: HANG.corner.z + START.y } : { x: TAL.corner.x + TAL.side / 2, z: TAL.corner.z + TAL.side / 2 };
-        look(goal.x - HANG.corner.x, goal.z - HANG.corner.z, away, tilt, -28);
+        show(hills.current[to]!.area);
       },
       schiebe: (x, y) => {
         stick.current = { x, y };
@@ -266,8 +277,11 @@ export function HillCamera({ runner, active, building, griff, surface }: {
       }
     }
     c.update();
+    // Hang und Talplatz liegen beieinander und teilen sich einen Rahmen. In der Welt reicht er etwas weiter, bis zum Platz daneben.
+    const places = active < 2 ? [HANG, TAL] : [area.current];
+    const beyond = surface ? BEYOND : 0;
     const [x, z] = (['x', 'z'] as const).map((k) =>
-      MathUtils.clamp(c.target[k], Math.min(HANG.corner[k], TAL.corner[k]), Math.max(HANG.corner[k] + HANG.side, TAL.corner[k] + TAL.side)));
+      MathUtils.clamp(c.target[k], Math.min(...places.map((p) => p.corner[k])) - beyond, Math.max(...places.map((p) => p.corner[k] + p.side)) + beyond));
     const by = new Vector3(x!, heightAt(field, x!, z!), z!).sub(c.target);
     c.target.add(by);
     eye.position.add(by);
@@ -322,6 +336,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     let leads: number | null = null;
     let from: [number, number] = [0, 0];
     let moved = false;
+    /** Gedrückt neben den Plätzen: wo. */
+    let outside: [number, number] | null = null;
     /** Die Hand, mit der gerade gearbeitet wird; beim Drücken auf den anderen Platz wechselt sie. */
     let at = latest.current.active;
     const hand = (): Bauer => latest.current.bauers[at]!;
@@ -359,10 +375,12 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
         hand().merkeZweiFinger();
         if (leads !== null) hand().brich();
         leads = null;
+        outside = null;
         return;
       }
       at = latest.current.active;
       const s = e.button === 0 ? spot(e) : null;
+      outside = !s && e.button === 0 && pans() ? [e.clientX, e.clientY] : null;
       if (!s) return;
       // Beim Ansehen wechselt erst das Antippen den Platz, nicht schon das Schieben.
       if (!pans()) go(s.area);
@@ -389,6 +407,12 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     };
     const up = (e: PointerEvent): void => {
       fingers.delete(e.pointerId);
+      if (outside && leads === null) {
+        const hit = Math.hypot(e.clientX - outside[0], e.clientY - outside[1]) <= TAP_PX ? hitAt(e) : null;
+        outside = null;
+        if (hit) latest.current.onOutside?.(hit.x, hit.z);
+        return;
+      }
       if (e.pointerId !== leads) return;
       leads = null;
       if (pans()) {
@@ -406,6 +430,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     };
     const cancel = (e: PointerEvent): void => {
       fingers.delete(e.pointerId);
+      outside = null;
       if (e.pointerId !== leads) return;
       leads = null;
       hand().brich();

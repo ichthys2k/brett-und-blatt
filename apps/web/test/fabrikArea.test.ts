@@ -84,7 +84,9 @@ describe('Ein neuer Platz', () => {
 
   it('ändert den Boden an den gemeinsamen Bergen nicht', () => {
     expect(fresh(15, -15).keepGround).toBe(true);
-    expect(fresh(...tileOf(218, -44)).keepGround).toBe(false);
+    // Auch nicht, wo jemand auf seinem eigenen Gebiet von Hand gräbt.
+    expect(fresh(...tileOf(218, -44)).keepGround).toBe(true);
+    expect(fresh(...tileOf(870, 20)).keepGround).toBe(false);
   });
 
   it('sperrt Wasser als Bach und lässt den Rest bebauen', () => {

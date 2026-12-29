@@ -6,6 +6,7 @@
 import { quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { Runner } from '../fabrikGelaende/runner';
+import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import type { AreaIndex, FactoryMove, UndoMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import type { Draft, StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -88,6 +89,10 @@ export class GroupRunner extends Runner {
 
   override build(area: number, zug: Zug, done?: () => void): boolean {
     return this.send(moveFor(this.works, area as AreaIndex, zug), 'build', done);
+  }
+
+  override found(move: FoundMove, done?: () => void): boolean {
+    return this.send(move, 'other', done);
   }
 
   override level(area: number, cell: number, done?: () => void): boolean {

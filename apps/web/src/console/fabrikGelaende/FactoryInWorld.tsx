@@ -19,16 +19,33 @@ import { useLightGraphics } from './light';
 import { SCHIEBT } from '../echazwerk/BauZeiger';
 import type { Runner } from './runner';
 import { AreaScene, LineMarks, coursesOf, type Models } from './scene';
-import { HANG, TAL } from '@brett-und-blatt/fabrik-gelaende/works';
+import { inWorld } from '@brett-und-blatt/fabrik-gelaende/area';
+import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
+import { AreaScenes, lineInSight, nearestArea } from './areaScenes';
 
-/** Bis zu diesem Abstand (Meter vom Rand) ist die Fabrik zu sehen; dahinter rechnet sie nur noch. */
-const SIGHT = 250;
 /** Näher als das gilt man als „an der Fabrik“. */
 const NEAR = 30;
 const NOTHING: ReadonlySet<number> = new Set();
+/** So oft wird geschaut, was in der Nähe liegt (Sekunden). */
+const LOOK = 0.25;
+const TILE_M = CELL_M * TILE_CELLS;
 
-const distance = (x: number, z: number): number => Math.min(...[HANG, TAL].map(({ corner, side }) =>
-  Math.hypot(Math.max(corner.x - x, 0, x - corner.x - side), Math.max(corner.z - z, 0, z - corner.z - side))));
+/** Wo man steht: an welchem Bauplatz (oder keinem) und auf welcher freien Kachel. */
+export interface Here {
+  area: number | null;
+  /** Kachel ohne Bauplatz; `null` auf einem Platz und in den Nebenwelten. */
+  free: { tx: number; tz: number } | null;
+}
+export const NOWHERE: Here = { area: null, free: null };
+
+function hereAt(works: Works, x: number, z: number): Here {
+  const { area, away } = nearestArea(works, x, z);
+  const [tx, tz] = [Math.floor(x / TILE_M), Math.floor(z / TILE_M)];
+  return { area: away < NEAR ? area : null, free: inWorld(x, z) && !taken(works.hills.map((h) => h.area), tx, tz) ? { tx, tz } : null };
+}
+const same = (a: Here, b: Here): boolean => a.area === b.area && a.free?.tx === b.free?.tx && a.free?.tz === b.free?.tz;
 
 /** Modelle und Boden der Fabrik. Ohne Suspense: In der Welt kam der erneute Versuch nach dem Laden nicht. */
 function useAssets(): (Models & { schotter: Texture }) | null {
@@ -49,9 +66,11 @@ function useAssets(): (Models & { schotter: Texture }) | null {
   return assets;
 }
 
-export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
+export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
   runner: Runner;
-  onNear: (near: boolean) => void;
+  /** Wo die eigene Figur steht; `null`, solange es noch niemand weiß. */
+  feet: () => { x: number; z: number } | null;
+  onHere: (here: Here) => void;
   slot: BuildSlot;
   /** Ohne Graben setzt die Fabrik selbst die Höhen der Welt. */
   ownsGround: boolean;
@@ -67,8 +86,9 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
   const size = useThree((s) => s.size);
-  const [scene, setScene] = useState<{ areas: AreaScene[]; lines: LineMarks; carriers: CarrierScene } | null>(null);
-  const near = useRef(false);
+  const [scene, setScene] = useState<{ areas: AreaScenes; lines: LineMarks; carriers: CarrierScene } | null>(null);
+  const here = useRef<Here>(NOWHERE);
+  const look = useRef({ wait: 0, lines: false });
 
   useEffect(() => {
     if (!ownsGround) return undefined;
@@ -81,7 +101,7 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
     const { crane, hopper, schotter } = assets;
     const look = plain ? undefined : { schotter };
     const made = {
-      areas: runner.works.hills.map((hill) => new AreaScene(hill, { crane, hopper }, look, light)),
+      areas: new AreaScenes(runner.works, (area) => new AreaScene(runner.works.hills[area]!, { crane, hopper }, look, light)),
       lines: new LineMarks(runner.works),
       carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
     };
@@ -90,7 +110,7 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
       setScene(null);
       made.lines.dispose();
       made.carriers.dispose();
-      for (const area of made.areas) area.dispose();
+      made.areas.dispose();
     };
   }, [runner, assets, plain, light]);
   // Aufträge in der Welt weichen dem Gebauten aus; gemeldet wird nur, was sich geändert hat.
@@ -99,35 +119,49 @@ export function FactoryInWorld({ runner, onNear, slot, ownsGround }: {
   useEffect(() => () => fremdBauten.set([]), [runner]);
   // Linien ändern sich beim Bauen.
   useEffect(() => scene?.lines.set(coursesOf(runner.works)), [scene, runner, courses]);
-  useEffect(() => () => onNear(false), [onNear]);
+  useEffect(() => () => {
+    here.current = NOWHERE;
+    onHere(NOWHERE);
+  }, [onHere]);
 
   useFrame(({ camera, gl }, dt) => {
     if (!scene) return;
-    const away = distance(camera.position.x, camera.position.z);
-    // In VR bleibt die Fabrik ausgeblendet: Dafür ist sie nicht gemessen.
-    const seen = away < SIGHT && !gl.xr.isPresenting;
-    for (const area of scene.areas) area.root.visible = seen;
-    scene.lines.mesh.visible = seen && scene.lines.mesh.count > 0;
-    scene.carriers.root.visible = seen;
-    if (away < NEAR !== near.current) {
-      near.current = away < NEAR;
-      onNear(near.current);
+    const { works } = runner;
+    const { x, z } = camera.position;
+    const { areas, lines, carriers } = scene;
+    look.current.wait -= dt;
+    // Im Baumodus schaut die Kamera auch auf ferne Plätze, darum zählt fürs Bild sie und nicht die Figur.
+    if (look.current.wait <= 0) {
+      look.current.wait = LOOK;
+      areas.follow(x, z);
+      look.current.lines = lineInSight(works, x, z);
+      const at = feet() ?? { x, z };
+      const now = hereAt(works, at.x, at.z);
+      if (!same(now, here.current)) {
+        here.current = now;
+        onHere(now);
+      }
     }
-    const tick = runner.frame(dt, scene.areas.map((a) => (seen ? a.near : NOTHING)));
+    // In VR bleibt die Fabrik ausgeblendet: Dafür ist sie nicht gemessen.
+    const seen = !gl.xr.isPresenting;
+    areas.root.visible = seen;
+    lines.mesh.visible = seen && look.current.lines && lines.mesh.count > 0;
+    carriers.root.visible = seen && look.current.lines;
+    const tick = runner.frame(dt, works.hills.map((_, i) => (seen ? areas.drawn.get(i)?.near ?? NOTHING : NOTHING)));
     if (!seen) return;
     camera.updateMatrixWorld();
-    scene.carriers.update(tick, still);
-    scene.areas.forEach((area, i) => {
-      area.setBuild(runner.works.hills[i]!.bau);
-      area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i]!, runner.pulses[i]!, most / 2, still);
-    });
+    if (look.current.lines) carriers.update(tick, still);
+    for (const [i, area] of areas.drawn) {
+      area.setBuild(works.hills[i]!.bau);
+      area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i] ?? null, runner.pulses[i] ?? null, most / Math.max(2, areas.drawn.size), still);
+    }
   });
 
   return scene && (
     <>
       <primitive object={scene.lines.mesh} />
       <primitive object={scene.carriers.root} />
-      {scene.areas.map((area, i) => <primitive key={i} object={area.root} />)}
+      <primitive object={scene.areas.root} />
       {build && (
         <>
           <HillCamera runner={runner} active={build.stage.active} building={build.stage.levelling || !SCHIEBT.has(build.stage.bauers[build.stage.active]!.werkzeug.art)} griff={build.stage.griff} surface={build.surface} />
@@ -143,9 +177,10 @@ const coursesKey = (runner: Runner): string => runner.works.lines().map((l) => (
 
 /** Wo gebaut werden darf: ein Rand um jeden Bauplatz, knapp über dem Boden. */
 function Borders({ runner }: { runner: Runner }) {
+  const count = runner.works.hills.length;
   const loops = useMemo(() => {
     const stuff = new LineBasicMaterial({ color: '#ffe14d' });
-    return [HANG, TAL].map(({ corner, side }) => {
+    return runner.works.hills.map(({ area: { corner, side } }) => {
       const corners = [[0, 0], [side, 0], [side, side], [0, side]] as const;
       const points = corners.flatMap(([x, z], i) => {
         const [nx, nz] = corners[(i + 1) % 4]!;
@@ -156,7 +191,7 @@ function Borders({ runner }: { runner: Runner }) {
       });
       return new LineLoop(new BufferGeometry().setFromPoints(points), stuff);
     });
-  }, [runner]);
+  }, [runner, count]);
   useEffect(() => () => {
     for (const loop of loops) loop.geometry.dispose();
     loops[0]!.material.dispose();

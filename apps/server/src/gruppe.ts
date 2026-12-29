@@ -5,6 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MessageBudget, cleanPersonName } from '@brett-und-blatt/online';
 import { WORK_SITES } from '@brett-und-blatt/fabrik';
+import { plantSitesFrom } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { HOME_PLANT } from '@brett-und-blatt/werkort';
 import { SHARED_SITE, groupAct, groupCard, groupCreate, groupDue, groupPeople, groupSeat, groupTidy, type GroupCard, type GroupDeps, type GroupMeeting, type GroupRecord, type GroupReply, type GroupStorage } from '@brett-und-blatt/werkort/group';
 import { BEAT_MS, LiveRoom, readToRoom, type Entry, type Line, type QueueState, type RoomStore } from '@brett-und-blatt/werkort/live';
@@ -29,8 +30,8 @@ const deps: GroupDeps = {
   random: (bytes) => hex(crypto.getRandomValues(new Uint8Array(bytes))),
   cleanName: cleanPersonName,
   world: WORLD,
-  // Andere Fabriken im Gelände bekommen hier ihre eigenen Orte, sobald sie gespeichert werden.
-  plantSites: (plant) => (plant === HOME_PLANT ? WORK_SITES : null),
+  // Selbst angelegte Bauplätze stehen samt ihren Angaben im Stand der Fabrik.
+  plantSites: (plant, saved) => (plant === HOME_PLANT ? WORK_SITES : plantSitesFrom(plant, saved)),
 };
 
 function groupStorage(storage: DurableObjectStorage): GroupStorage {

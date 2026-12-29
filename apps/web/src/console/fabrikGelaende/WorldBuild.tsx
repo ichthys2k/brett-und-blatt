@@ -5,12 +5,13 @@
 import { useInputIntent, usePromptItems } from '@brett-und-blatt/ui';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { BuildSlot } from './buildSlot';
-import { PROMPTS, useHillBuild } from './HillBuild';
+import { PROMPTS, useHillBuild, type Founding } from './HillBuild';
 import type { HillGrip } from './HillStage';
 import type { Loaded } from './useFactorySave';
 
-export function WorldBuild({ runner, note, warning, guide, slot, onDone }: {
+export function WorldBuild({ runner, note, warning, guide, slot, founding, onDone }: {
   runner: Loaded['runner']; note: string; slot: BuildSlot; onDone: () => void;
+  founding: Founding;
   /** Steht neben allem anderen, auch wenn gerade ein Werkzeug etwas erklärt. */
   warning?: string | undefined;
   /** Mats' Karte der Starthilfe. */
@@ -18,7 +19,7 @@ export function WorldBuild({ runner, note, warning, guide, slot, onDone }: {
 }) {
   const griff = useRef<HillGrip | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
-  const { stage, signs, tools } = useHillBuild(runner, note, griff);
+  const { stage, signs, tools } = useHillBuild(runner, note, griff, founding);
   usePromptItems(PROMPTS);
   // Der Fokus liegt auf dem Feld, nicht auf „Fertig“: Sonst verlässt das erste A den Baumodus (`ModalFocus`).
   useLayoutEffect(() => surface?.focus({ preventScroll: true }), [surface]);
@@ -34,7 +35,8 @@ export function WorldBuild({ runner, note, warning, guide, slot, onDone }: {
       <div ref={setSurface} className="hill-flaeche" data-testid="hill-flaeche" tabIndex={-1} />
       <div className="ezw-oben">
         <button type="button" className="ezw-knopf" data-haupt="" onClick={onDone}>✓ Fertig</button>
-        {guide}
+        {/* Mats erklärt die Beispielfabrik am Hang; anderswo passen seine Sätze nicht. */}
+        {stage.active < 2 && guide}
         {signs}
         {warning && <span className="ezw-schild" role="alert">{warning}</span>}
       </div>

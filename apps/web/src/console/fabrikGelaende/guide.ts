@@ -41,6 +41,8 @@ export const complete = (state: GuideState, ids: readonly StepId[]): GuideState 
 export function stepsOf(move: FactoryMove, works: Works): StepId[] {
   if (move.k === 'line') return ['line'];
   if (move.k !== 'house' && move.k !== 'belt') return [];
+  // Mats führt durch Hang und Talplatz; auf eigenen Plätzen baut man frei.
+  if (move.area > 1) return [];
   const { site, area: { side } } = works.hills[move.area]!;
   const at = (cell: number) => site.buildings.get(site.owner[cell]!);
   if (move.k === 'belt') {

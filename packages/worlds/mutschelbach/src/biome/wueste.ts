@@ -7,6 +7,7 @@
 import { namensSchild, type Biom, type OrtTeil } from '../biome';
 import { seedNumber, valueNoise } from '../rng';
 import { WELT_SEED } from '../spec';
+import { WUESTE_GEBIET, WUESTE_RAND } from '../wuestenBoden';
 import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, duenenKamm, wuestenWegDistance } from '../wueste';
 import {
   BLAU,
@@ -183,8 +184,8 @@ export const WUESTE: Biom = {
   landschaft: {
     id: 'wueste',
     name: 'Wüste',
-    gebiet: { x0: 1150, z0: 1850, x1: 2150, z1: 2910 },
-    rand: 90,
+    gebiet: WUESTE_GEBIET,
+    rand: WUESTE_RAND,
     farbe: [255, 226, 178],
     daemmerFarbe: [240, 150, 108], nachtFarbe: [26, 32, 76], sterne: 1.6, staubteufel: true, wetter: { sand: 0.15, nieSchnee: true }, wolkig: 0.1,
     hemi: 1.25,
