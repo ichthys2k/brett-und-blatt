@@ -154,6 +154,8 @@ import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
 import { bootsRunde, type Fahrt } from '../boot';
 import { rathausDeckeCollider } from '../rathaus';
+import { AMMER_SCHILDER, erdhausDeckeCollider } from '../ammerauen';
+import { Ammerauen } from './Ammerauen';
 import { GASTHOF_NAME, GASTHOF_TEXT, gasthof as baueGasthof, type GastForm } from '../gasthof';
 import { AUFBAUBUCH } from '../aufbaubuch';
 import { useLager } from './useLager';
@@ -437,7 +439,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
   const damm = useMemo(() => (plaetze.orte.some((o) => o.id === 'biberdamm') ? dammTeile(dammStufe) : []), [plaetze, dammStufe]);
   const auenOrtRef = useRef<AuenOrtId | null>(null);
   const onKlang = useMemo(() => (onSound ? (ruf: KlangRuf) => onSound(ruf.name, { volume: ruf.volume }) : undefined), [onSound]);
-  const schilder = useMemo(() => [...biome.schilder, ...(mitmachen.gasthof?.schilder ?? []), ...(welt.wegweiser ?? [])], [biome, mitmachen.gasthof, welt.wegweiser]);
+  const schilder = useMemo(() => [...biome.schilder, ...(mitmachen.gasthof?.schilder ?? []), ...AMMER_SCHILDER, ...(welt.wegweiser ?? [])], [biome, mitmachen.gasthof, welt.wegweiser]);
   const abstand = useRef(zoomRef.current);
   const [ichAnsicht, setIchAnsicht] = useState(false);
   const pose = useRef<AvatarPoseRefState>({ pos: [start.x, welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });
@@ -558,6 +560,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         ...dingColliders([...welt.teile, ...pfosten([...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])])], [...welt.blocker, ...biome.blocker]),
         ...aufbautenColliders(welt),
         rathausDeckeCollider(),
+        erdhausDeckeCollider(),
       ], fest(), wildSource),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, GLEIT_ZONE],
       selfId: 'ich',
@@ -731,6 +734,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       <Wesen wesen={welt.wesen ?? KEINE_WESEN} zierde={zierWesen} umgebung={umgebung} boden={boden} fokus={atmoFokus} reagiert={!vr.presenting} />
       <Tiere raum={tiere} fokus={atmoFokus} handy={wenig} />
       <FlussWasser schlicht={vr.presenting || sparsam} />
+      {!neben && <Ammerauen relief={welt.relief} focusRef={state} stimmung={welt.stimmung} />}
       <Gondelbahn seil={schlitten.seil} boden={welt.relief.y} lageRef={schlitten.lageRef} poseRefs={poseRefs} />
       <Schlittenbahn bahn={schlitten.bahn} lageRef={schlitten.lageRef} boden={welt.relief.y} vr={vr.presenting} />
       <Parcours

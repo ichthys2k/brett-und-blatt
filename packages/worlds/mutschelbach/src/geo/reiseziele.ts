@@ -26,6 +26,10 @@ export const LANDSCHAFTSORTE = {
   'achalm': { blick: amBerg(0, 0), plaetze: [amBerg(-40, -128), amBerg(-18, -124), amBerg(-56, -124)] },
   // In der Altstadt am Sattel, Blick hinauf zum Schlossberg.
   'tuebingen': { blick: [-1128, -1002], plaetze: [[-1052, -902], [-1060, -888], [-1042, -896]] },
+  // Auf dem Dorfplatz, Blick zur Kirche.
+  'pfaeffingen': { blick: [-1558, -1640], plaetze: [[-1563, -1609], [-1570, -1607], [-1559, -1616]] },
+  // Am Fuß des Wohnhügels, Blick zu den Erdhäusern.
+  'entringen': { blick: [-1590, -1785], plaetze: [[-1592, -1740], [-1584, -1742], [-1600, -1745]] },
   // Ferne: ein Platz je Land.
   'albpass': { blick: [-200, 1780], plaetze: [[-192, NEUE_LANDSCHAFT ? 1580 : 1612]], land: 'albpass' },
   'savanne': { blick: [-168, 2112], plaetze: [[-178, 2118]], land: 'savanne' },

@@ -6,6 +6,7 @@
 import { aufAlbtrauf, aufstiegAbstand, zahnstangeAbstand } from './albtrauf';
 import { linienAbstand } from '../linie';
 import { TRASSEN, TRASSE_STREIFEN } from './trassen';
+import { inAmmerOrt } from './ammerauen';
 
 export interface OrtsFlaeche {
   x0: number;
@@ -237,6 +238,7 @@ export function mitMuehlkanal(x: number, z: number, h: number): number {
 
 /** Liegt `(x, z)` in einem Ort, auf einer Baufläche, am Weg dorthin oder auf einer Trasse (`rand` Meter Zugabe)? Dort wächst nichts Wildes. */
 export function inOrtschaft(x: number, z: number, rand = 0): boolean {
+  if (inAmmerOrt(x, z, rand)) return true;
   if (aufstiegAbstand(x, z) <= 4 + rand || zahnstangeAbstand(x, z) <= TRASSE_STREIFEN / 2 + rand || aufAlbtrauf(x, z)) return true;
   if (rechteckAbstand(RAHMEN, x, z) > rand + 4) return false;
   return (

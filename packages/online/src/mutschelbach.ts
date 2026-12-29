@@ -97,6 +97,13 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [-1052, 7.4, -902],
   [-1060, 7, -888],
   [-1042, 8.1, -896],
+  // Ammerauen: Pfäffingen (Dorfplatz) und Entringen (am Wohnhügel), mit Ausweichplätzen.
+  [-1563, 3, -1609],
+  [-1570, 3, -1607],
+  [-1559, 3, -1616],
+  [-1592, 4, -1740],
+  [-1584, 4, -1742],
+  [-1600, 4.2, -1745],
   // Bambusberge (#2385) im Westen: beim Rastplatz oberhalb der Westschlucht.
   [-1272, 39.9, -240],
   // Regenwald (#2392) im Norden: am Forscherlager hinter dem Eingang.

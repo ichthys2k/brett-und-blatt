@@ -20,6 +20,7 @@
  * `rng`, `linie`, `spec` und `schlitten/linie`.
  */
 export * from './albtrauf';
+export * from './ammerauen';
 export * from './bambus';
 export * from './boden';
 export * from './bruecken';

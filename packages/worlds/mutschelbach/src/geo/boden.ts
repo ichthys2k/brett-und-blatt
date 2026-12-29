@@ -13,6 +13,7 @@ import { NEUE_LANDSCHAFT } from './landschaft';
 import { aufFlaechenalb, suedAbstand } from './suedkante';
 import { inDerAlb, kantenAbstand } from './trauf';
 import { tuebingenGegend } from './tuebingen';
+import { ammerPflaster, inAmmerOrt, inAmmerauen } from './ammerauen';
 
 /** Boden-Art an einem Punkt, für Färbung und Baumwuchs. */
 export type Boden = 'wiese' | 'acker' | 'sand' | 'fels' | 'weg';
@@ -37,7 +38,13 @@ const FELD_LANG = 118;
  * Wiese). `null` außerhalb.
  */
 export function albFeld(x: number, z: number): { rain: number; los: number } | null {
-  if (tuebingenGegend(x, z) === 'tal') return flussDistance(x, z) < 34 ? null : streifen(x * 0.77 + z * 0.64, z * 0.77 - x * 0.64, 34, 80, 8823);
+  if (tuebingenGegend(x, z) === 'tal') {
+    if (flussDistance(x, z) < 34) return null;
+    // In den Ammerauen sind die Felder kleiner und seltener.
+    if (!inAmmerauen(x, z)) return streifen(x * 0.77 + z * 0.64, z * 0.77 - x * 0.64, 34, 80, 8823);
+    const klein = streifen(x * 0.77 + z * 0.64, z * 0.77 - x * 0.64, 22, 44, 8824);
+    return { rain: klein.rain, los: klein.los * 1.9 };
+  }
   if (!NEUE_LANDSCHAFT || !aufFlaechenalb(x, z) || suedAbstand(x, z) < 30 || kantenAbstand(x, z) < 60) return null;
   return streifen(x * 0.97 + z * 0.24, z * 0.97 - x * 0.24, FELD_BREIT, FELD_LANG, 8821);
 }
@@ -74,6 +81,8 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   weg = Math.max(weg, Math.min(pfad(burgwegDistance(x, z), BURGWEG_HALB), flach(0.65), ueberWasser, (70 - h) / 4));
   // Die Orte der Umgebung: gepflasterter Platz und Weg dorthin.
   weg = Math.max(weg, Math.min(ortsPflaster(x, z, zelle * 0.75), ueberWasser));
+  // Gassen und Plätze der Ammerauen.
+  weg = Math.max(weg, Math.min(ammerPflaster(x, z, zelle * 0.75), ueberWasser));
   // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.
   // Jenseits der Heimat trägt die Albhochfläche im Süden Wiese: Fels nur, wo es steil ist oder die Gipfel aufragen.
   const felsAb = NEUE_LANDSCHAFT && inDerAlb(x, z) ? 125 : z > 850 ? 70 + 42 * Math.min(1, Math.max(0, (Math.hypot(x, z) - HEIM_R) / 90)) : 70;
@@ -86,7 +95,7 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   const acker = Math.min((valueNoise(seed + 31, x, z, 180) - 0.55) / 0.03, (520 - Math.hypot(x, z)) / 8, (4 - h) / 0.5, (0.15 - steigung) / 0.05);
   const alb = albFeld(x, z);
   const albAcker = alb && alb.los < 0.55 ? Math.min((alb.rain - 4) / 2, (0.3 - steigung) / 0.08) : -1;
-  return [feld(inOrtschaft(x, z) ? -1 : Math.max(acker, albAcker)), feld(sand), feld(fels), feld(weg)];
+  return [feld(inOrtschaft(x, z) || inAmmerOrt(x, z) ? -1 : Math.max(acker, albAcker)), feld(sand), feld(fels), feld(weg)];
 }
 
 /** Die Bodenart, die nach den Feldern gilt: Weg vor Fels vor Sand vor Acker, sonst Wiese. */

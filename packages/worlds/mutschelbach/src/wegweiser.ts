@@ -55,6 +55,8 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   gasthof: ['haus', '#a0522d'],
   boot: ['tropfen', '#2b7bbd'],
   turmplatz: ['flagge', '#8a4b9e'],
+  'dorf-pfaeffingen': ['haus'],
+  'dorf-entringen': ['haus'],
   minigolf: ['flagge'],
   feldflur: ['baum', '#8a6b2f'],
   'dorf-betzingen': ['haus'],

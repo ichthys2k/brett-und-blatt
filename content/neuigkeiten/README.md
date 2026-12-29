@@ -49,7 +49,7 @@ Immer `#/…` innerhalb der App, so genau wie möglich:
   `reise-betzingen|pfullingen|metzingen` (Kleinstädte),
   `reise-orschelhagen|oferdingen|sickenhausen|degerschlacht|reicheneck|bronnweiler|glems` (Weiler),
   `reise-echaz-auen|buchenwald|sonnensteine|streuobstwiese|achalm|albpass|savanne|bambusberge|regenwald|wueste` (Länder),
-  `reise-schieferberg|kalkberg|steinberg|erzberg` (die vier Berge), `reise-tuebingen`,
+  `reise-schieferberg|kalkberg|steinberg|erzberg` (die vier Berge), `reise-tuebingen`, `reise-entringen|pfaeffingen` (Ammerbuch),
   `reise-tor-hoehlen|tor-miniatur` (Tore).
 - Muss man dort noch ein paar Schritte gehen oder etwas öffnen, sagt der Auftrag das.
 

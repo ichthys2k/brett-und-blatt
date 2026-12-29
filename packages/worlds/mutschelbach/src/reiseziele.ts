@@ -1,4 +1,5 @@
 import { SHARED_MINES } from './abbauberge';
+import { AMMER_ORTE } from './geo/ammerauen';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { BERGORTE, LANDSCHAFTSORTE, type LandschaftsOrt } from './geo/reiseziele';
 import { TILE_M } from '@brett-und-blatt/gelaende';
@@ -44,6 +45,8 @@ const FARBEN: Record<string, string> = {
   bambusberge: '#8fbc72',
   regenwald: '#4f8f52',
   tuebingen: '#b5533c',
+  pfaeffingen: '#3f9a72',
+  entringen: '#8fae3f',
   wueste: '#e09a55',
 };
 
@@ -51,7 +54,7 @@ const landschaft = (id: keyof typeof LANDSCHAFTSORTE, blatt: ZielBlatt): Landzie
   // Angaben eines fernen Landes sind lokal (`lage.ts`).
   const { blick, plaetze, land }: LandschaftsOrt = LANDSCHAFTSORTE[id];
   const welt = (p: readonly [number, number]) => (land ? toWelt(LAGEN[land], p[0], p[1]) : p);
-  return { id, name: LANDSCHAFTEN.find((l) => l.id === id)!.name, farbe: FARBEN[id]!, blatt, plaetze: plaetze.map(welt), blick: welt(blick) };
+  return { id, name: id === 'pfaeffingen' || id === 'entringen' ? AMMER_ORTE[id].name : LANDSCHAFTEN.find((l) => l.id === id)!.name, farbe: FARBEN[id]!, blatt, plaetze: plaetze.map(welt), blick: welt(blick) };
 };
 
 /** Die Kleinstädte und Dörfer: auf dem Platz, mit Blick zum Portal. */
@@ -91,7 +94,7 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   landschaft('achalm', 'umland'),
   ...BERGZIELE,
   // In der Altstadt unter dem Schlossberg.
-  ...(NEUE_LANDSCHAFT ? [landschaft('tuebingen', 'umland')] : []),
+  ...(NEUE_LANDSCHAFT ? [landschaft('tuebingen', 'umland'), landschaft('pfaeffingen', 'umland'), landschaft('entringen', 'umland')] : []),
   // Ferne: ein Platz je Land.
   landschaft('albpass', 'fern'),
   landschaft('savanne', 'fern'),

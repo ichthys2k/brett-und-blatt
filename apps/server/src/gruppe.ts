@@ -19,7 +19,7 @@ const BATCH = 128;
  * Fassungen von Landschaft und Gestein, die dieser Server kennt. Steigt eine in der App, muss sie hier mitsteigen, sonst weist der
  * Server neuere Stände ab.
  */
-const WORLD = { ground: 7, strata: 7 };
+const WORLD = { ground: 8, strata: 7 };
 
 const hex = (bytes: Uint8Array): string => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 
