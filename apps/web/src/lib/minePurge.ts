@@ -1,0 +1,58 @@
+/*
+ * Löscht Konten an den gemeinsamen Abbaubergen (#2577). Was der Server nicht bestätigt, etwa ohne Netz, bleibt vorgemerkt und wird beim
+ * nächsten Start noch einmal versucht. Eigene Datei ohne die Welt, weil jeder Start der App sie lädt.
+ */
+import { GAME_SERVER } from './server';
+
+/** Konten, die noch zu löschen sind, als `<Berg>:<Schlüssel>`. */
+export const MINE_PURGE_KEY = 'brett-und-blatt:berg-loeschen';
+
+export async function mineKey(worksite: string, mine: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`abbauberg|${mine}|${worksite}`));
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function pending(): string[] {
+  try {
+    const list = JSON.parse(window.localStorage.getItem(MINE_PURGE_KEY) ?? '[]') as unknown;
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string' && /^[a-z]+:[0-9a-f]{64}$/.test(x)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(entries: readonly string[]): void {
+  try {
+    if (entries.length > 0) window.localStorage.setItem(MINE_PURGE_KEY, JSON.stringify([...new Set(entries)]));
+    else window.localStorage.removeItem(MINE_PURGE_KEY);
+  } catch {
+    /* Dieser Browser speichert nichts: Dann bleibt es bei dem einen Versuch. */
+  }
+}
+
+async function forget(entry: string): Promise<boolean> {
+  const [mine, key] = entry.split(':');
+  try {
+    const { ok } = await fetch(`${GAME_SERVER}/abbauberge/${mine}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'forget', key }) });
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+async function purge(entries: readonly string[]): Promise<void> {
+  if (!GAME_SERVER) return;
+  await Promise.all(entries.map(async (entry) => {
+    if (await forget(entry)) remember(pending().filter((x) => x !== entry));
+  }));
+}
+
+/** Löscht die Konten eines Werkorts an diesen Bergen; geht auch bei ausgeschaltetem Schalter. */
+export async function forgetMines(worksite: string, mines: readonly string[]): Promise<void> {
+  const entries = await Promise.all(mines.map(async (mine) => `${mine}:${await mineKey(worksite, mine)}`));
+  remember([...pending(), ...entries]);
+  await purge(entries);
+}
+
+/** Beim Start: holt nach, was früher nicht gelang. */
+export const runMinePurge = (): Promise<void> => purge(pending());

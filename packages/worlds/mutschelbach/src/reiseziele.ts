@@ -1,4 +1,6 @@
-import { LANDSCHAFTSORTE, type LandschaftsOrt } from './geo/reiseziele';
+import { SHARED_MINES } from './abbauberge';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
+import { BERGORTE, LANDSCHAFTSORTE, type LandschaftsOrt } from './geo/reiseziele';
 import { TILE_M } from '@brett-und-blatt/gelaende';
 import { standHoehe } from './bruecke';
 import { WASSER_Y } from './geo/hoehe';
@@ -61,6 +63,18 @@ const ORTSZIELE: readonly Landziel[] = ORTSCHAFTEN.map((o) => ({
   blick: [o.x, o.z - o.platz - 1],
 }));
 
+/** Farben der Abbauberge an Karte und Knöpfen, nach ihrem Gestein. */
+export const BERGFARBEN: Record<string, string> = { schieferberg: '#5f6670', kalkberg: '#8f8262', steinberg: '#7a6a58', erzberg: '#9a4a2c' };
+
+/** Die vier Abbauberge; in der früheren Landschaft gibt es sie nicht. */
+const BERGZIELE: readonly Landziel[] = !NEUE_LANDSCHAFT ? [] : SHARED_MINES.map(({ id, name }) => ({
+  id,
+  name,
+  farbe: BERGFARBEN[id]!,
+  blatt: 'umland',
+  ...BERGORTE[id as keyof typeof BERGORTE] as LandschaftsOrt,
+}));
+
 /** Die Landschaften und Orte in der Reihenfolge der Knöpfe. */
 export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   ...ORTSZIELE,
@@ -74,6 +88,7 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   landschaft('streuobstwiese', 'umland'),
   // Am Fuß des Bergs beim Schild.
   landschaft('achalm', 'umland'),
+  ...BERGZIELE,
   // Ferne: ein Platz je Land.
   landschaft('albpass', 'fern'),
   landschaft('savanne', 'fern'),

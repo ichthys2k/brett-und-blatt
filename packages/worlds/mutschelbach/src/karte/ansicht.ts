@@ -54,9 +54,9 @@ export interface KartenLage {
   erkundet?: Erkundung;
 }
 
-/** Nur, was man kennt; die Greifenhorste und die Stadt stehen immer auf der Karte, damit man ein Ziel hat. */
+/** Nur, was man kennt; die Greifenhorste, die Abbauberge und die Stadt stehen immer auf der Karte, damit man ein Ziel hat. */
 export function bekannteEintraege(alle: readonly KartenEintrag[], erkundet: Erkundung | undefined): readonly KartenEintrag[] {
-  return erkundet ? alle.filter((e) => e.id === 'land-stadt' || e.id.startsWith('greif-') || erkundet.kennt(e.x, e.z)) : alle;
+  return erkundet ? alle.filter((e) => e.immer || e.id === 'land-stadt' || e.id.startsWith('greif-') || erkundet.kennt(e.x, e.z)) : alle;
 }
 
 function flagge(ctx: CanvasRenderingContext2D, x: number, y: number): void {
