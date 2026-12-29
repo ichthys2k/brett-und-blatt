@@ -1,0 +1,16 @@
+{
+  "name": "@brett-und-blatt/anliegen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Aufträge der Leute im Aufbauspiel: was jemand gebaut haben möchte, als Daten, und die Regeln, die es im Gelände prüfen (reine Logik)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/fabrik": "workspace:*",
+    "@brett-und-blatt/gelaende": "workspace:*"
+  }
+}
