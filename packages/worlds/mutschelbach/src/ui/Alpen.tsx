@@ -47,12 +47,13 @@ function baue(): BufferGeometry {
         { von: 0.66, bis: 1, unten: SCHNEE, oben: SCHNEE },
       ];
       for (const band of baender) {
-        const ya = [a * band.von, a * band.bis] as const;
-        const yb = [b * band.von, b * band.bis] as const;
-        punkt(x, ya[0] - 40, k.z, band.unten, k.dunst);
-        punkt(x + 60, yb[0] - 40, k.z, band.unten, k.dunst);
+        // Nur das unterste Band reicht in den Boden; die anderen stoßen nur aneinander, sonst flimmert es.
+        const ya = [a * band.von - (band.von === 0 ? 40 : 0), a * band.bis] as const;
+        const yb = [b * band.von - (band.von === 0 ? 40 : 0), b * band.bis] as const;
+        punkt(x, ya[0], k.z, band.unten, k.dunst);
+        punkt(x + 60, yb[0], k.z, band.unten, k.dunst);
         punkt(x, ya[1], k.z, band.oben, k.dunst);
-        punkt(x + 60, yb[0] - 40, k.z, band.unten, k.dunst);
+        punkt(x + 60, yb[0], k.z, band.unten, k.dunst);
         punkt(x + 60, yb[1], k.z, band.oben, k.dunst);
         punkt(x, ya[1], k.z, band.oben, k.dunst);
       }

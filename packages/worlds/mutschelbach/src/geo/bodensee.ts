@@ -32,8 +32,8 @@ export const SEE_KASTEN = { x0: Math.min(...XS), z0: Math.min(...ZS), x1: Math.m
 
 /** Die beiden Berge mit Namen: Säntis mit Zacken im Hinterland, Pfänder als runder Rücken am Ostende des Sees. */
 export const GIPFEL = [
-  { name: 'Säntis', x: -450, z: 3760, r: 420, h: 250 },
-  { name: 'Pfänder', x: 1240, z: 3700, r: 380, h: 110 },
+  { name: 'Säntis', x: -450, z: 3760, r: 420, h: 200 },
+  { name: 'Pfänder', x: 1240, z: 3700, r: 380, h: 80 },
 ] as const;
 
 /** Alpenfuß neben dem See (z). */
@@ -83,8 +83,23 @@ export function alpenFuss(x: number): number {
   return FUSS_NEBEN + (suedUfer(x) + 14 - FUSS_NEBEN) * amSee;
 }
 
+/** Liegt `(x, z)` schon in den Alpen? */
+export const inDenAlpen = (x: number, z: number): boolean => NEUE_LANDSCHAFT && z > SEE_KASTEN.z0 && z > alpenFuss(x);
+
 /** Südliche Grenze der begehbaren Welt bei `x`: mitten im See oder am Fuß der Alpen. */
 export const suedGrenze = (x: number): number => (NEUE_LANDSCHAFT ? Math.min(WELT_SUED - 20, alpenFuss(x) + 40) : WELT_SUED - 20);
+
+/** So breit ist die Oase am Nordufer (Meter). */
+const OASE_BREIT = 250;
+
+/** Liegt `(x, z)` in der Oase, dem grünen Streifen über das ganze Nordufer? */
+export function inOase(x: number, z: number): boolean {
+  if (!NEUE_LANDSCHAFT || z <= SUED_AB || z >= alpenFuss(x)) return false;
+  const d = seeAbstand(x, z);
+  if (d < 5 || d > OASE_BREIT + 60 * (valueNoise(9103, x, z, 90) - 0.5)) return false;
+  // Nur auf der Nordseite: Ein Stück weiter südlich liegt der See.
+  return seeAbstand(x, z + d + 60) < 0;
+}
 
 /** Höhe mit See, Strand und Alpenfuß aus der Höhe `h` davor. */
 export function mitBodensee(x: number, z: number, h: number): number {
@@ -103,8 +118,8 @@ export function mitBodensee(x: number, z: number, h: number): number {
   const hinten = z - alpenFuss(x);
   if (hinten > 0) {
     // Erst die Felswand aus dem Wasser, dahinter die Vorberge; die Gipfel zeichnet die ferne Kulisse.
-    const wand = smooth(0, 120, hinten) * (60 + 70 * valueNoise(9101, x, z, 190));
-    const berg = smooth(90, 420, hinten) * (60 + 120 * valueNoise(9102, x, z, 320));
+    const wand = smooth(0, 90, hinten) * (16 + 30 * valueNoise(9101, x, z, 190));
+    const berg = smooth(120, 460, hinten) * (20 + 70 * valueNoise(9102, x, z, 320));
     y = Math.max(y, -0.5) + wand + berg;
     for (const g of GIPFEL) {
       const a = 1 - Math.hypot(x - g.x, (z - g.z) * 1.5) / g.r;

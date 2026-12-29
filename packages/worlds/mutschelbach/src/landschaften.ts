@@ -9,6 +9,7 @@ import { WUESTE_WELT } from './lande';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { inTuebingen, regenwaldTiefe } from './geo/tuebingen';
 import { HOCHALB_GEBIET } from './gebirge';
+import { inOase, seeAbstand } from './geo/bodensee';
 
 /*
  * Landschaften rund um Mutschelbach (#2252, Vorhaben Tier-Biome #2248) als Daten; Mischregeln in `weltbau/landschaft`.
@@ -60,11 +61,15 @@ export const TUEBINGEN: Landschaft = {
 
 export const LANDSCHAFTEN: readonly Landschaft[] = [ECHAZ_AUEN, ...ALLE_BIOME.map(landschaftWelt), HOCHALB, ...(NEUE_LANDSCHAFT ? [TUEBINGEN] : [])];
 
+/** Der Bodensee und seine Oase: nur Name und Klang, das Licht kommt von den Ländern darunter. */
+const BODENSEE: Landschaft = { id: 'bodensee', name: 'Bodensee-Oase', gebiet: { x0: -1500, z0: 2400, x1: 1400, z1: 3500 }, rand: 0, farbe: [205, 228, 236] };
+
 /** Die Landschaft, in der `(x, z)` liegt (nur ihr Gebiet, ohne Mischrand). */
 export const landschaftAn = (x: number, z: number): Landschaft | null =>
   // Die Wüste (#2402) beginnt hinter dem Felsrand, auch wenn der Dunst des Regenwalds noch hinüberreicht.
   (x >= WUESTE_WELT.x0 && z >= WUESTE_WELT.z0 && x <= WUESTE_WELT.x1 && z <= WUESTE_WELT.z1 ? landschaftWelt(WUESTE) : undefined) ??
   // Die Bambusberge enden am Neckar, ihr Rechteck reicht weiter.
+  (inOase(x, z) || seeAbstand(x, z) < 0 ? BODENSEE : undefined) ??
   (inTuebingen(x, z) ? TUEBINGEN : regenwaldTiefe(x, z) > 0 ? landschaftWelt(REGENWALD) : undefined) ??
   LANDSCHAFTEN.find(({ gebiet: g }) => x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1) ?? null;
 
