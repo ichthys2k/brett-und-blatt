@@ -4,7 +4,7 @@ Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über 
 
 ## Text für die Datenschutzseite (wortgleich übernehmen)
 
-> **Gruppen im Aufbauspiel.** Baust du mit anderen in einer Gruppe (zwei bis acht Personen, nur mit Einladungslink), speichert der Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, wann du beigetreten bist und was du abgebaut, gebaut und eingesammelt hast und welche Aufträge du erledigt hast, mit dem Zeitpunkt der letzten Sicherung. Sehen können das nur die Mitglieder der Gruppe; der Betreiber könnte es technisch einsehen. Texte, Bilder oder Sprache speichert die Gruppe nicht. Verlässt du die Gruppe, wird dein Teil sofort gelöscht. Nimmt dich die Leitung heraus, kannst du deinen Werkort noch 30 Tage holen oder löschen, danach verschwindet er. Eine Gruppe, die 400 Tage niemand öffnet, wird ganz gelöscht. In den technischen Sicherungen des Anbieters Cloudflare bleiben gelöschte Stände höchstens 30 weitere Tage.
+> **Gruppen im Aufbauspiel.** Baust du mit anderen in einer Gruppe (zwei bis acht Personen; dazu kommst du mit einem Einladungslink, aus deiner Klasse oder aus einer privaten Lobby), speichert der Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, wann du beigetreten bist und was du abgebaut, gebaut und eingesammelt hast und welche Aufträge du erledigt hast, mit dem Zeitpunkt der letzten Sicherung. Sehen können das nur die Mitglieder der Gruppe; deine Klasse sieht außerdem, welche Gruppen es in ihr gibt und wer darin mitmacht, eine private Lobby nur, solange sie offen ist; der Betreiber könnte es technisch einsehen. Texte, Bilder oder Sprache speichert die Gruppe nicht. Verlässt du die Gruppe, wird dein Teil sofort gelöscht. Nimmt dich die Leitung heraus, kannst du deinen Werkort noch 30 Tage holen oder löschen, danach verschwindet er. Eine Gruppe, die 400 Tage niemand öffnet, wird ganz gelöscht. In den technischen Sicherungen des Anbieters Cloudflare bleiben gelöschte Stände höchstens 30 weitere Tage.
 
 ## Was genau gespeichert wird
 
@@ -27,7 +27,8 @@ Nicht gespeichert: Schule, Klasse, Alter, E-Mail, Chat, Sprache, Verlauf einzeln
 2. **Beitritt:** Der Einladungslink reicht, ohne Elternschalter (Cornelius, 28.12.2026; rechtlich nicht geprüft).
 3. **Fristen:** 30 Tage nach dem Herausnehmen, 400 Tage ohne Zugriff (Cornelius, 28.12.2026).
 
-4. **Wortlaut und Einschalten:** Ja, zuerst nur über einen Link (Cornelius, 29.12.2026). Rechtlich geprüft ist der Text nicht.
+4. **Klassen und private Lobbys:** mehrere Gruppen mit je bis zu acht Personen, beitreten ohne Link (Cornelius, 29.12.2026).
+5. **Wortlaut und Einschalten:** Ja, zuerst nur über einen Link (Cornelius, 29.12.2026). Rechtlich geprüft ist der Text nicht.
 
 ## Gemeinsame Abbauberge
 

@@ -95,6 +95,7 @@ Teurer als das Nachholen kann das **Sichern beim Spielen** werden: Jede Sicherun
 - [x] Schlüssel der Gruppen im Pass, damit ein zweites Gerät dieselbe Person ist
 - [ ] Mitnehmen des Werkorts vor dem Verlassen
 - [ ] Oberfläche: anlegen, einladen, verlassen
+- [ ] Klassen und private Lobbys zeigen ihre Gruppen, Beitritt ohne Link; je Gruppe höchstens acht (Cornelius, 29.12.2026)
 - [ ] Mitbauen live statt nur beim Sichern
 - [x] Höchstens eine Sicherung je Minute, dazu eine beim Verlassen
 - [ ] Rechenzeit auf dem echten Server an einer eigenen Gruppe ansehen

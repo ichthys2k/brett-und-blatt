@@ -1,6 +1,6 @@
 # Werkort: Stand im Gelände
 
-Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabrik und Beutel. Der Stand bleibt auf dem Gerät. Graben und Fabrik im Gelände teilen ihn unter `#/welt/mutschelbach?aufbau=1` (unverlinkt); die Proben `?graben=1`, `?fabrik=1` und `?abbauberg=…` haben eigene Stände, die dabei niemand liest oder ändert.
+Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabrik und Beutel. Der Stand bleibt auf dem Gerät. Graben und Fabrik im Gelände teilen ihn unter `#/welt/mutschelbach?aufbau=1` (unverlinkt); die Proben `?graben=1`, `?fabrik=1` und `?abbauberg=…` haben eigene Stände, die dabei niemand liest oder ändert. Der feste Stand beginnt leer (Cornelius, 29.12.2026).
 
 | Datei | Inhalt |
 |---|---|
