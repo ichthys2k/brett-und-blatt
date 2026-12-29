@@ -818,7 +818,7 @@ try {
       window.__iwer = device;
     });
     if (world === 'kloetzchenland' && process.env.KENNEYKLOTZ === '1') {
-      // Kenney-Stil des Geländes (K6 #1851) einschalten: `KENNEYKLOTZ=1 node scripts/welt-vr-messung.mjs kloetzchenland`.
+      // Kenney-Stil des Geländes (K6 #1851; wirkt nur, wenn `kenneyGelaende` der Variante wieder an ist): `KENNEYKLOTZ=1 node scripts/welt-vr-messung.mjs kloetzchenland`.
       await page.addInitScript(() => window.localStorage.setItem('brett-und-blatt:kenneyklotz', '1'));
     }
     if (world === 'kloetzchenland') {
