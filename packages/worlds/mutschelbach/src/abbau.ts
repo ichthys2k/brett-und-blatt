@@ -143,7 +143,7 @@ const SCHIEFER_BIS: Cm = 3_000;
  * aus Quarzsand; dazu kommen die einzelnen Lager aus `vorkommen.ts`. Jede Änderung erhöht `version`.
  */
 export const HOME_STRATA: Strata = {
-  version: NEUE_LANDSCHAFT ? 4 : 1,
+  version: NEUE_LANDSCHAFT ? 5 : 1,
   bands: (i, j, ground) => (NEUE_LANDSCHAFT ? mitVorkommen(i, j, ground, gestein(i * CELL_M, j * CELL_M, ground)) : fruehere(i * CELL_M, j * CELL_M, ground)),
 };
 

@@ -179,6 +179,27 @@ describe('Grabgebiete auf den Lagern', () => {
     expect(heightAt(again, spot.x, spot.z)).toBeLessThan(heightAt(work, spot.x, spot.z));
   });
 
+  it('öffnet Stände von vor den tieferen Lagern: Loch, Beutel und Loses bleiben, darunter liegt jetzt mehr Kalk', () => {
+    const v = VORKOMMEN.find((l) => l.id === 'kalk-start')!;
+    const spot = { x: v.x, z: v.z };
+    const strokes = (at: DigWork, n: number) => {
+      for (let k = 0; k < n; k += 1) at.step(0.25, { dig: true, dump: null, aim: spot, feet: { x: spot.x, z: spot.z + 4 } });
+    };
+    const work = start();
+    strokes(work, 16);
+    const saved = Object.fromEntries(Object.entries(saveWorksite(work.snapshot())).map(([key, text]) => [key, text.replaceAll('"strata":5', '"strata":4')]));
+    expect(JSON.stringify(saved)).toContain('\\"strata\\":4');
+    const read = loadWorksite(saved, DIG_VERSIONS);
+    if (!read.ok) throw new Error(read.reason);
+    const again = new DigWork(withArea(welt, read.worksite, DEPOSITS), place);
+    expect(again.bag).toEqual(work.bag);
+    expect(again.pitStates().map((p) => p.columns)).toEqual(work.pitStates().map((p) => p.columns));
+    const [i, j] = [Math.round(v.x / 2), Math.round(v.z / 2)];
+    const ground = place.base.cm(i, j);
+    // 4,40 m tief war früher schon der Stein unter dem Lager.
+    expect(DEPOSITS.strata.bands(i, j, ground).find((b) => ground - 440 > b.bottom)!.material).toBe(4);
+  });
+
   it('ergänzt den ersten Ständen ohne Wald das Wäldchen, aber nicht über Gruben', () => {
     const slope = digPlace(welt, SLOPE);
     const fresh = freshDigSite(welt, 'test', SLOPE);
