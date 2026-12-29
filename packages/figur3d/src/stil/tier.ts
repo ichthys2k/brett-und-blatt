@@ -1,11 +1,11 @@
 /*
- * Der Begleiter in einem Demo-Stil: dieselbe Tierbeschreibung wie bei den Klötzchen (`PassPet`: Farben, Ohren,
+ * Der Begleiter in einem gezeichneten Stil: dieselbe Tierbeschreibung wie bei den Klötzchen (`PassPet`: Farben, Ohren,
  * Schnauze, Schwanz, Zeichnung). Vierbeiner und Vögel vollständig; Schwimmer, Krabbler und Kriecher vereinfacht.
  */
 import { FIGURE_COLORS, FIGURE_FUR, passPet, type FigureSpec } from '@brett-und-blatt/engine';
 import { Group } from 'three';
 import { Face } from './gesicht';
-import { glasses } from './mensch';
+import { glasses, hairAndHat } from './mensch';
 import { joint, type Kit } from './teile';
 
 export interface PetRig {
@@ -170,18 +170,12 @@ export function buildPet(spec: FigureSpec, kit: Kit, root: Group): PetRig {
   if (neck !== 'keine' && plan !== 'kriecher') {
     const color = FIGURE_COLORS[spec.pet.neck.color] ?? '#e2574c';
     kit.ring(trunk, color, 0.24, 0.055, { at: [0, bird ? 0.3 : 0.14, plan === 'vierbeiner' ? 0.28 : 0.1], rot: [Math.PI / 2.4, 0, 0] });
+    if (neck === 'halskrause') kit.ring(trunk, '#f4f1e6', 0.27, 0.1, { at: [0, bird ? 0.28 : 0.12, plan === 'vierbeiner' ? 0.28 : 0.1], rot: [Math.PI / 2.4, 0, 0] });
+    if (neck === 'schal') kit.box(trunk, color, [0.1, 0.24, 0.05], { at: [0.12, bird ? 0.14 : -0.02, 0.5], rot: [0, 0, 0.15] });
     if (neck === 'amulett' || neck === 'fliege') kit.egg(trunk, neck === 'amulett' ? '#d9a441' : color, [0.08, 0.06, 0.04], { at: [0, bird ? 0.22 : 0.02, 0.52] });
   }
-  const hat = spec.pet.hat.form;
-  if (hat !== 'keine') {
-    const color = FIGURE_COLORS[spec.pet.hat.color] ?? '#6a5acd';
-    if (hat === 'krone' || hat === 'stirnreif' || hat === 'blumen') kit.ring(head, hat === 'blumen' ? color : '#d9a441', R * 0.45, R * 0.09, { at: [0, R * 0.88, 0], rot: [Math.PI / 2, 0, 0] });
-    else {
-      kit.tube(head, color, R * 0.62, R * 0.62, R * 0.08, { at: [0, R * 0.86, 0] });
-      kit.cone(head, color, R * 0.4, R * (hat === 'zauberhut' ? 0.95 : 0.45), { at: [0, R * (hat === 'zauberhut' ? 1.35 : 1.08), 0] });
-    }
-  }
-  const face = new Face(head, { iris: pet.id === 'fuchs' ? '#2f9e6b' : '#5a3a1a', brow: pet.accent === '#ffffff' ? '#2b2622' : pet.accent, lashes: false, animal: true }, r, R * 1.75, S.facet ? R * 0.07 : 0.012);
+  if (spec.pet.hat.form !== 'keine') hairAndHat({ ...spec, hair: { ...spec.hair, form: 'keine' }, hat: spec.pet.hat }, kit, head, R, fur, false);
+  const face = new Face(head, { iris: pet.id === 'fuchs' ? '#2f9e6b' : '#5a3a1a', brow: pet.accent === '#ffffff' ? '#2b2622' : pet.accent, lashes: false, animal: true }, r, R * 1.75);
   glasses(kit, head, spec.pet.glasses.form, FIGURE_COLORS[spec.pet.glasses.color] ?? '#2b2622', R * 0.42, R * 0.04, r[2] + 0.04, R * 0.27);
   return { all, trunk, head, tail, paws, ears, wings, face };
 }

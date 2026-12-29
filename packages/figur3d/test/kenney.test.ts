@@ -43,15 +43,18 @@ describe('Kenney-Figur: Auflösung aus dem Figurtext', () => {
 });
 
 describe('Kenney-Figur: Schalter', () => {
-  it('Klötzchen sind Standard; Adresse (Suche, dann Hash) schlägt Speicher', () => {
-    expect(resolveFigureStyle(undefined, null)).toBe('kloetzchen');
-    expect(resolveFigureStyle({ search: '', hash: '#/party' }, null)).toBe('kloetzchen');
+  it('Sticker ist Standard; Adresse (Suche, dann Hash) schlägt Speicher', () => {
+    expect(resolveFigureStyle(undefined, null)).toBe('sticker');
+    expect(resolveFigureStyle({ search: '', hash: '#/party' }, null)).toBe('sticker');
     expect(resolveFigureStyle({ search: '?figurstil=kenney', hash: '' }, null)).toBe('kenney');
     expect(resolveFigureStyle({ search: '', hash: '#/dorf?figurstil=kenney' }, null)).toBe('kenney');
-    expect(resolveFigureStyle({ search: '', hash: '' }, 'kenney')).toBe('kenney');
-    expect(resolveFigureStyle({ search: '?figurstil=kloetzchen', hash: '' }, 'kenney')).toBe('kloetzchen');
-    expect(resolveFigureStyle({ search: '?figurstil=unsinn', hash: '' }, 'kenney')).toBe('kenney');
-    expect(resolveFigureStyle({ search: '?figurstil=unsinn', hash: '' }, 'unsinn')).toBe('kloetzchen');
+    expect(resolveFigureStyle({ search: '', hash: '' }, 'kloetzchen2')).toBe('kloetzchen2');
+    expect(resolveFigureStyle({ search: '?figurstil=kloetzchen', hash: '' }, 'anime')).toBe('kloetzchen');
+    expect(resolveFigureStyle({ search: '?figurstil=unsinn', hash: '' }, 'knuffig')).toBe('knuffig');
+  });
+
+  it('gespeicherte frühere Stile fallen auf Sticker zurück', () => {
+    for (const old of ['kenney', 'kloetzchen', 'comic', 'unsinn']) expect(resolveFigureStyle({ search: '', hash: '' }, old)).toBe('sticker');
   });
 
   it('parseFigureStyle kennt nur die drei Stile', () => {

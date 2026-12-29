@@ -1,5 +1,5 @@
 import { FIGURE_CATALOG, FIGURE_HEADS, PASS_PETS, figureClipFor, figureFromSeed, figureLabel, parsePlayerFigure, withFigureValue, type FigureHead, type FigureSpec, type FigureTier } from '@brett-und-blatt/engine';
-import { DEMO_STYLES, DEMO_STYLE_IDS, canUseWebGL, figureStyle, saveFigureStyle, type FigureStyle } from '@brett-und-blatt/figur3d/light';
+import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { KnsButton, KnsPage, KnsSection, PlayerFigure } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
@@ -18,72 +18,6 @@ import { ConsoleFrame } from '../ConsoleFrame';
  */
 
 const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
-const StyleGallery = lazy(() => import('@brett-und-blatt/figur3d/galerie'));
-
-/** Stil-Demos (29.12.2026): Name je Stil und die Bewegungen zum Vergleichen. */
-const STYLE_LABELS: readonly (readonly [FigureStyle, string])[] = [
-  ['kloetzchen', 'Klötzchen (wie bisher)'],
-  ['kloetzchen2', 'Klötzchen 2.0'],
-  ...DEMO_STYLE_IDS.map((id) => [id, DEMO_STYLES[id].label] as const),
-];
-const DEMO_CLIPS = [['stehen', 'Stehen'], ['gehen', 'Gehen'], ['laufen', 'Laufen'], ['huepfen', 'Hüpfen'], ['winken', 'Winken'], ['jubeln', 'Jubeln'], ['tanzen', 'Tanzen'], ['staunen', 'Staunen'], ['sitzen', 'Sitzen']] as const;
-
-/** Vergleich aller Stile mit der eigenen Figur; die Wahl gilt nur auf diesem Gerät, die Figur bleibt unverändert. */
-function StyleDemos({ spec }: { spec: FigureSpec }) {
-  // Nur über den Link `#/figuren?stile=1`: Kinder sollen die Demo nicht zufällig finden.
-  const [open] = useState(() => /[?&]stile=1/.test(window.location.hash));
-  const [clip, setClip] = useState({ id: 'stehen', n: 0 });
-  const [picked, setPicked] = useState<FigureStyle | null>(null);
-  const [device, setDevice] = useState<FigureStyle>(figureStyle);
-  const name = (style: FigureStyle) => STYLE_LABELS.find(([id]) => id === style)?.[1] ?? style;
-  if (!open) return null;
-  return (
-    <KnsSection title="Figurstile (Demo)" hint="Tipp auf einen Namen, um den Stil groß zu sehen.">
-      <div className="kns-fig-tiers" role="group" aria-label="Bewegung der Demo">
-        {DEMO_CLIPS.map(([id, label]) => (
-          <KnsButton key={id} variant={clip.id === id ? 'primary' : undefined} onClick={() => setClip({ id, n: clip.n + 1 })}>
-            {label}
-          </KnsButton>
-        ))}
-      </div>
-      <Suspense fallback={<p>Lädt …</p>}>
-        {picked ? (
-          <>
-            <div className="kns-fig-tiers">
-              <KnsButton onClick={() => setPicked(null)}>Zurück zu allen</KnsButton>
-              <KnsButton
-                variant={device === picked ? undefined : 'primary'}
-                onClick={() => {
-                  saveFigureStyle(picked);
-                  setDevice(picked);
-                }}
-              >
-                {device === picked ? `${name(picked)} gilt auf diesem Gerät` : 'Diesen Stil auf diesem Gerät benutzen'}
-              </KnsButton>
-              {device !== 'kloetzchen' && (
-                <KnsButton
-                  onClick={() => {
-                    saveFigureStyle('kloetzchen');
-                    setDevice('kloetzchen');
-                  }}
-                >
-                  Zurück zum Stil wie bisher
-                </KnsButton>
-              )}
-            </div>
-            <div className="kns-fig3d">
-              <FigureStage spec={spec} quality="schoen" style={picked} clip={clip.id} play={clip.n} label={`Figurstil ${name(picked)}`} />
-            </div>
-          </>
-        ) : (
-          <div style={{ height: 'min(78dvh, 56rem)', minHeight: '22rem', background: '#bfe3f4', borderRadius: 16 }}>
-            <StyleGallery spec={spec} clip={clip.id} play={clip.n} onPick={setPicked} />
-          </div>
-        )}
-      </Suspense>
-    </KnsSection>
-  );
-}
 type Mode = '2d' | 'einfach' | 'schoen';
 const MODES: Record<Mode, string> = { '2d': '2D', einfach: '3D hart (Handy)', schoen: '3D rund (stark)' };
 const HEAD_LABELS: Record<FigureHead, string> = { mensch: 'Menschenkopf', fuchs: 'Fuchskopf', baer: 'Bärenkopf', hase: 'Hasenkopf', katze: 'Katzenkopf', drache: 'Drachenkopf' };
@@ -119,7 +53,6 @@ export function ConsoleFigures() {
   return (
     <ConsoleFrame tab="me">
       <KnsPage title="Spielfiguren" subtitle="Prüfstand der Bewegungen für Kind und Tier (#1579, #1583)">
-        {webgl && <StyleDemos spec={own} />}
         <div className="kns-fig-tiers">
           {([1, 2, 3, 4, 5] as FigureTier[]).map((value) => (
             <KnsButton key={value} variant={value === tier ? 'primary' : undefined} onClick={() => setTier(value)}>
@@ -136,7 +69,7 @@ export function ConsoleFigures() {
           ))}
         </div>
         {mode !== '2d' && (
-          <KnsSection title="Klötzchen-Figur (#1587)" hint="Ziehen oder Pfeiltasten drehen die Figur.">
+          <KnsSection title="3D-Figur (#1587)" hint="Ziehen oder Pfeiltasten drehen die Figur.">
             <div className="kns-fig-tiers" role="group" aria-label="Figur">
               {figures.map((_, i) => (
                 <KnsButton key={i} variant={i === pick ? 'primary' : undefined} onClick={() => setPick(i)}>
@@ -177,7 +110,7 @@ export function ConsoleFigures() {
             </div>
             <div className="kns-fig3d">
               <Suspense fallback={<PlayerFigure spec={staged} size="100%" clip={clip.id} play={clip.n} force />}>
-                <FigureStage spec={staged} quality={mode} clip={clip.id} play={clip.n} {...(over ? { over: over.id, overPlay: over.n } : {})} head={head} bot={bot} label={`Klötzchen-Figur ${pick + 1}, ${figureLabel('tier', staged.pet.kind)}`} />
+                <FigureStage spec={staged} quality={mode} clip={clip.id} play={clip.n} {...(over ? { over: over.id, overPlay: over.n } : {})} head={head} bot={bot} label={`3D-Figur ${pick + 1}, ${figureLabel('tier', staged.pet.kind)}`} />
               </Suspense>
             </div>
             <div className="kns-fig-tiers" role="group" aria-label="Bewegungen">
