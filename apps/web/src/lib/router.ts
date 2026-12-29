@@ -118,7 +118,7 @@ export type Route =
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Echazwerk zu Fuß (`?echazwerk=1`, #2577), nur in der Stadt allein. */ echazwerk?: true; /** Die gespeicherte Fabrik im Gelände in der Stadt (`?fabrik=1`, #2577), nur allein. */ fabrik?: true; /** Graben am Probegebiet (`?graben=1`, #2577), nur in der Stadt allein. */ graben?: true; /** Gemeinsamer Abbauberg (`?abbauberg=<Kennung>`, #2577), nur in der Stadt allein. */ abbauberg?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Echazwerk zu Fuß (`?echazwerk=1`, #2577), nur in der Stadt allein. */ echazwerk?: true; /** Die gespeicherte Fabrik im Gelände in der Stadt (`?fabrik=1`, #2577), nur allein. */ fabrik?: true; /** Graben am festen Stand dieses Passes (`?graben=1`, #2577), nur in der Stadt allein. */ graben?: true; /** Graben am früheren Teststand (`?graben=probe`). */ grabenProbe?: true; /** Graben und Fabrik mit dem festen Stand dieses Passes (`?aufbau=1`, #2577), nur in der Stadt allein. */ aufbau?: true; /** Gemeinsamer Abbauberg (`?abbauberg=<Kennung>`, #2577), nur in der Stadt allein. */ abbauberg?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -284,6 +284,8 @@ export function parseRoute(hash: string): Route {
       ...(params.echazwerk === '1' && !parts[2] ? { echazwerk: true as const } : {}),
       ...(params.fabrik === '1' && !parts[2] ? { fabrik: true as const } : {}),
       ...(params.graben === '1' && !parts[2] ? { graben: true as const } : {}),
+      ...(params.graben === 'probe' && !parts[2] ? { grabenProbe: true as const } : {}),
+      ...(params.aufbau === '1' && !parts[2] ? { aufbau: true as const } : {}),
       ...(params.abbauberg && !parts[2] && /^[a-z]{1,40}$/.test(params.abbauberg) ? { abbauberg: params.abbauberg } : {}),
       ...(params.spielart ? { mode: params.spielart.slice(0, 40) } : {}),
       ...(params.karte && /^[a-z0-9-]{1,40}$/.test(params.karte) ? { karte: params.karte } : {}),
