@@ -1,0 +1,113 @@
+/*
+ * Aufkleber der Fabrik: je Gebäude, Ware und Werkzeug ein gezeichnetes Bild im Sticker-Stil (weißer Stanzrand, dunkle Kontur,
+ * flache Farbe), damit auch Kinder, die noch nicht sicher lesen, die Knöpfe erkennen. Alles im Code gezeichnet, Feld 48 × 48.
+ */
+import { memo } from 'react';
+
+const INK = '#2b2233';
+const WOOD = '#b9763f';
+const WOOD_LIGHT = '#e0a562';
+const STONE = '#cdc8bb';
+const STONE_DARK = '#9d978a';
+const ROOF = '#c9502f';
+const WALL = '#f2dfb8';
+const WATER = '#4aa8e0';
+const GREEN = '#6fae4a';
+const YELLOW = '#f4c542';
+const BROWN = '#8a5a33';
+const METAL = '#8f9aa8';
+
+const p = (d: string, fill: string): string => `<path d="${d}" fill="${fill}"/>`;
+const c = (x: number, y: number, r: number, fill: string): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+const r = (x: number, y: number, w: number, h: number, fill: string, round = 2): string => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${round}" fill="${fill}"/>`;
+const e = (x: number, y: number, rx: number, ry: number, fill: string): string => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
+const line = (d: string): string => `<path d="${d}" fill="none"/>`;
+
+/** Ein Haus mit Dach als Grundform der Werkstätten. */
+const house = (roof: string, wall = WALL): string => r(9, 22, 30, 20, wall) + p('M5 23 24 7l19 16z', roof);
+const log = (x: number, y: number, w: number): string => r(x, y, w, 9, WOOD, 4.5) + e(x + w - 4, y + 4.5, 3.6, 4.5, WOOD_LIGHT);
+const block = (x: number, y: number, w: number, h: number): string => r(x, y, w, h, STONE, 2) + line(`M${x + 3} ${y + 4}h${w / 3}`);
+const sack = (x: number, y: number, s: number, fill: string): string =>
+  p(`M${x - 8 * s} ${y + 14 * s}c${-4 * s} ${-10 * s} ${s} ${-18 * s} ${5 * s} ${-20 * s}l${-2 * s} ${-5 * s}h${10 * s}l${-2 * s} ${5 * s}c${4 * s} ${2 * s} ${9 * s} ${10 * s} ${5 * s} ${20 * s}z`, fill);
+const drop = (x: number, y: number, s: number): string => p(`M${x} ${y}c${5 * s} ${7 * s} ${8 * s} ${11 * s} ${8 * s} ${15 * s}a${8 * s} ${8 * s} 0 0 1 ${-16 * s} 0c0 ${-4 * s} ${3 * s} ${-8 * s} ${8 * s} ${-15 * s}z`, WATER);
+const ear = (x: number): string => [12, 19, 26].map((y) => e(x - 4, y + 2, 3, 5, YELLOW) + e(x + 4, y + 2, 3, 5, YELLOW)).join('');
+const wheat = line('M16 44V20M32 44V20M24 44V14') + ear(16) + ear(32) + e(24, 9, 3.5, 6, YELLOW) + ear(24);
+
+export const ART = {
+  // Gebäude
+  quarry: p('M3 42 14 14l9 8 8-12 14 32z', STONE) + line('M14 14l3 14M31 10l-2 16') + r(20, 33, 14, 10, STONE_DARK, 2)
+    + line('M8 30 22 16') + p('M13 8c7-1 13 3 16 9-6-3-11-4-17-2z', METAL),
+  stonemason: block(5, 27, 30, 15) + p('M24 12l8-6 10 12-8 6z', METAL) + line('M28 19 14 34') + p('M12 36l6-6 3 3-6 6z', WOOD),
+  crusher: p('M8 8h32l-9 14H17z', METAL) + r(14, 21, 20, 9, STONE_DARK) + c(20, 26, 4, YELLOW) + c(28, 26, 4, YELLOW)
+    + p('M6 43l7-9 6 9zM18 43l7-7 5 7zM29 43l8-10 6 10z', STONE),
+  'undershot-wheel': p('M3 38c6-5 10 3 16 0s10 4 16 0 8 0 10 1v6H3z', WATER) + c(24, 23, 18, WOOD_LIGHT) + c(24, 23, 11, WALL)
+    + line('M24 5v36M6 23h36M11 10l26 26M37 10 11 36') + c(24, 23, 4, BROWN),
+  shaft: r(3, 21, 42, 8, METAL, 4) + c(12, 25, 8.5, WOOD_LIGHT) + c(12, 25, 2.5, BROWN) + c(36, 25, 8.5, WOOD_LIGHT) + c(36, 25, 2.5, BROWN) + line('M7 13c3-4 7-4 10 0M17 13v-5M17 13h-5'),
+  'stack-yard': r(5, 39, 38, 5, BROWN) + block(7, 27, 16, 12) + block(25, 27, 16, 12) + block(16, 14, 16, 13),
+  warehouse: house(BROWN) + r(15, 27, 18, 15, WOOD) + line('M24 27v15M15 34h18') + c(24, 17, 4, YELLOW),
+  store: r(8, 14, 32, 28, WOOD_LIGHT) + line('M8 22h32M8 34h32M12 22l24 12M36 22 12 34') + r(6, 9, 36, 7, WOOD),
+  target: c(24, 25, 19, ROOF) + c(24, 25, 13, '#fff') + c(24, 25, 8, ROOF) + c(24, 25, 3, YELLOW),
+  woodlot: p('M15 4 4 24h6L3 35h24l-7-11h6z', GREEN) + r(12, 35, 6, 8, BROWN) + log(22, 34, 23) + log(26, 25, 18),
+  sawmill: c(30, 20, 13, METAL) + p('M30 4l3 5h-6zM46 20l-5 3v-6zM30 36l-3-5h6zM14 20l5-3v6zM41 9l-1 6-4-4zM41 31l-6-1 4-4z', METAL)
+    + c(30, 20, 4, STONE) + r(3, 31, 34, 10, WOOD_LIGHT) + line('M8 36h20'),
+  field: r(4, 33, 40, 11, BROWN) + line('M10 39h28') + wheat.replace(/44V/g, '35V'),
+  well: r(12, 27, 24, 16, STONE) + line('M20 27v16M28 27v16M12 35h24') + r(12, 12, 4, 16, WOOD) + r(32, 12, 4, 16, WOOD)
+    + p('M7 14 24 3l17 11z', ROOF) + line('M24 14v10') + r(19, 21, 10, 8, WATER),
+  mill: p('M14 43l4-25h12l4 25z', WALL) + p('M16 19l8-9 8 9z', ROOF) + r(20, 32, 8, 11, BROWN)
+    + p('M22 17 7 5 4 10l15 11zM26 17 41 5l3 5-15 11zM22 21 9 35l5 3 11-15zM26 21l13 14-5 3-11-15z', WOOD_LIGHT) + c(24, 19, 3.5, BROWN),
+  'kneading-room': p('M6 26h36c0 10-7 17-18 17S6 36 6 26z', WOOD) + p('M9 26c0-9 7-14 15-14s15 5 15 14z', '#f6e4b4')
+    + line('M18 18c3 2 3 4 1 6M28 17c3 2 3 5 1 7'),
+  oven: p('M5 43V25C5 13 14 7 24 7s19 6 19 18v18z', '#d9885a') + p('M12 43V29c0-7 5-11 12-11s12 4 12 11v14z', INK)
+    + p('M16 43c-1-7 5-8 4-14 5 3 6 7 5 9 3-1 3-3 3-5 4 3 5 7 4 10z', YELLOW),
+  sorter: r(3, 24, 16, 12, METAL, 3) + p('M19 24 34 8l8 8-15 15z', METAL) + p('M19 36l15 8 8-9-15-6z', METAL)
+    + r(32, 5, 12, 12, STONE, 2) + r(32, 33, 12, 12, BROWN, 2) + c(19, 30, 5, YELLOW),
+  tip: p('M4 44c5-3 9-20 20-20s15 17 20 20z', BROWN) + p('M6 8h24l-4 14H12z', METAL) + c(17, 25, 3, BROWN) + c(22, 29, 3, BROWN) + line('M6 8 2 4'),
+  // Waren
+  limestone: p('M5 36 11 18l13-7 14 7 5 18-10 7H14z', STONE) + line('M11 18l11 9 16-9M22 27l-2 14'),
+  ashlar: p('M6 18l8-8h28l-8 8z', '#e7e3d8') + p('M34 18l8-8v20l-8 8z', STONE_DARK) + r(6, 18, 28, 20, STONE, 1),
+  gravel: c(14, 35, 9, STONE) + c(31, 36, 10, STONE_DARK) + c(23, 24, 9, STONE) + c(37, 24, 6, STONE) + c(11, 21, 6, STONE_DARK),
+  wood: log(4, 27, 27) + log(17, 34, 27) + log(12, 17, 27),
+  board: r(4, 12, 40, 9, WOOD_LIGHT) + r(4, 22, 40, 9, WOOD_LIGHT) + r(4, 32, 40, 9, WOOD_LIGHT) + line('M9 17h14M25 27h12M10 36h9'),
+  grain: wheat,
+  water: drop(24, 6, 1.6),
+  flour: sack(24, 26, 1.15, '#fbf6ea') + line('M19 28h10M21 33h6'),
+  dough: p('M5 34c0-12 9-19 19-19s19 7 19 19c0 8-9 8-19 8S5 42 5 34z', '#f6e4b4') + line('M16 24c4 1 6 4 6 8M29 22c3 2 5 5 5 8'),
+  mutschel: p('M24 3l5 13 14-8-8 14 11 8-14 1 3 14-11-9-11 9 3-14-14-1 11-8-8-14 14 8z', '#e2a43c') + c(24, 24, 7, '#f6cd6f'),
+  soil: p('M4 41c6-2 9-22 20-22s14 20 20 22z', BROWN) + c(19, 33, 2.5, WOOD_LIGHT) + c(29, 36, 2, WOOD_LIGHT) + c(25, 27, 2, WOOD_LIGHT),
+  brick: r(4, 14, 19, 10, '#d0694a') + r(25, 14, 19, 10, '#d0694a') + r(14, 26, 20, 10, '#d0694a') + r(4, 38, 19, 8, '#d0694a') + r(25, 38, 19, 8, '#d0694a'),
+  beam: p('M5 34 33 6l9 9-28 28z', WOOD) + line('M13 34l22-22') + e(10, 39, 6, 6, WOOD_LIGHT),
+  'wooden-gear': p('M20 4h8l1 6 5 2 5-4 5 6-4 5 2 4 6 1v8l-6 1-2 5 4 5-6 6-5-4-4 2-1 6h-8l-1-6-5-2-5 4-6-6 4-5-2-4-6-1v-8l6-1 2-5-4-5 6-6 5 4 4-2z', WOOD_LIGHT) + c(24, 24, 6, WALL),
+  'iron-gear': p('M20 4h8l1 6 5 2 5-4 5 6-4 5 2 4 6 1v8l-6 1-2 5 4 5-6 6-5-4-4 2-1 6h-8l-1-6-5-2-5 4-6-6 4-5-2-4-6-1v-8l6-1 2-5-4-5 6-6 5 4 4-2z', METAL) + c(24, 24, 6, STONE),
+  beutel: sack(24, 24, 1.2, WOOD_LIGHT) + line('M17 17h14'),
+  // Werkzeuge
+  ansehen: line('M31 31l12 12') + p('M34 30l10 10-4 4-10-10z', WOOD) + c(20, 20, 15, METAL) + c(20, 20, 10, '#cdeeff') + line('M14 18c1-3 3-5 6-5'),
+  bauen: house(ROOF) + r(19, 30, 10, 12, BROWN) + c(37, 36, 10, GREEN) + p('M35 30h4v4h4v4h-4v4h-4v-4h-4v-4h4z', '#fff'),
+  bahn: r(3, 25, 42, 13, '#5a5262', 6.5) + c(10, 31.5, 3.5, METAL) + c(24, 31.5, 3.5, METAL) + c(38, 31.5, 3.5, METAL)
+    + r(8, 14, 11, 11, STONE) + r(23, 14, 11, 11, STONE) + p('M36 8l10 8-10 8z', YELLOW),
+  abreissen: p('M16 6l26 18-9 13L7 19z', METAL) + line('M20 16 6 40') + p('M3 39l6-9 6 4-6 10z', WOOD) + p('M24 42l5-7 4 7zM35 44l4-10 5 10z', STONE),
+  zurueck: p('M20 5 3 20l17 15v-9c10-1 16 3 17 15 8-12 6-29-17-28z', YELLOW),
+  mehr: c(24, 24, 20, '#7c6bb0') + c(13, 24, 4, '#fff') + c(24, 24, 4, '#fff') + c(35, 24, 4, '#fff'),
+  ebnen: p('M3 34h42v10H3z', BROWN) + r(9, 24, 30, 11, YELLOW, 4) + r(14, 10, 7, 15, METAL) + p('M11 8h13v6H11z', WOOD),
+  graben: p('M3 28h42v16H3z', BROWN) + p('M9 28c4 4 8-3 14 0s10 3 16 0v9c-10 5-20 5-30 0z', WATER)
+    + line('M30 26 42 6') + p('M22 24l10-4 4 8c-4 5-10 5-14-4z', METAL),
+  halde: p('M3 43 24 14l21 29z', BROWN) + c(21, 30, 2.5, WOOD_LIGHT) + c(29, 37, 2.5, WOOD_LIGHT) + r(31, 4, 3, 20, WOOD) + p('M34 5h11l-4 5 4 5H34z', ROOF),
+  linien: r(4, 16, 27, 17, WOOD_LIGHT) + line('M13 16v17M22 16v17') + p('M31 20h8l5 7v6H31z', ROOF) + c(12, 36, 6, INK) + c(12, 36, 2, METAL) + c(35, 36, 6, INK) + c(35, 36, 2, METAL),
+  runter: c(24, 24, 20, GREEN) + p('M19 10h10v14h9L24 39 10 24h9z', '#fff'),
+  rauf: c(24, 24, 20, GREEN) + p('M19 38h10V24h9L24 9 10 24h9z', '#fff'),
+} as const;
+
+export type ArtName = keyof typeof ART;
+export const isArt = (name: string): name is ArtName => Object.hasOwn(ART, name);
+
+/** Der Stanzrand: dieselbe Zeichnung ganz in Weiß und breit umrandet. */
+const border = (body: string): string => body.replace(/ fill="(?!none)[^"]*"/g, '');
+
+export const Sticker = memo(function Sticker({ art, size = 40 }: { art: ArtName; size?: number }) {
+  const body = ART[art];
+  return (
+    <svg
+      className="hfa-sticker" width={size} height={size} viewBox="-4 -4 56 56" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round"
+      dangerouslySetInnerHTML={{ __html: `<g fill="#fff" stroke="#fff" stroke-width="7">${border(body)}</g><g stroke="${INK}" stroke-width="2">${body}</g>` }}
+    />
+  );
+});

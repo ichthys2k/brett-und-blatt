@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createBuildSlot } from './buildSlot';
 import { FactoryInWorld } from './FactoryInWorld';
 import type { Runner } from './runner';
+import { Sticker } from './sticker';
 import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
 import { HANG, TAL } from './works';
@@ -79,7 +80,10 @@ export function useFactoryShell(loaded: { runner: Runner } | null, note: string,
         <div className="ezw-zu-fuss hill-zu-fuss">
           {warning || !mats ? <span className="ezw-schild" role="status">{warning ?? note}</span> : null}
           {mats}
-          <button type="button" className="ezw-knopf" data-haupt="" onClick={build}>Bauen{KEY_HINT[inputSource]}</button>
+          <button type="button" className="hfa-werkzeug" onClick={build}>
+            <Sticker art="bauen" size={40} />
+            Bauen{KEY_HINT[inputSource]}
+          </button>
         </div>
       )}
       {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} onDone={done} />}
