@@ -337,5 +337,5 @@
   "drache-landung": { "file": "drache_landung.mp3", "gain": 0.9 },
   "drache-feuer": { "file": "drache_feuer.mp3", "gain": 0.9 },
   "drache-aufsprung": { "file": "drache_aufsprung.mp3", "gain": 0.8 },
-  "drache-fluegel": { "file": "drache_fluegel.mp3", "gain": 0.5 }
+  "drache-fluegel": { "file": "drache_fluegel.mp3", "end": 0.6, "gain": 0.8 }
 }
