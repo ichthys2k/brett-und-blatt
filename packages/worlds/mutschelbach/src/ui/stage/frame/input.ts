@@ -27,9 +27,10 @@ export function readInput(env: FrameEnv, refs: SceneRefs, dtRaw: number, xrFrame
   const gondelt = schlitten.lageRef.current.gondel !== null;
   const ritt = drache.ref.current.d;
   const ankunft = drache.ankunftRef.current;
+  const huepft = drache.abschiedRef.current.sprung !== null;
   const beritten = pferd.ref.current.beritten;
   if (ritt || ankunft || beritten) manager.stopAutoRun();
-  const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt || gondelt || ritt !== null || ankunft !== null || beritten;
+  const offen = overlayRef.current || flug !== null || fahrt !== null || rodelt || gondelt || ritt !== null || ankunft !== null || huepft || beritten;
   // Minigolf: Am Ball zielen und schlagen die Eingaben, die Figur geht von selbst mit.
   const golfApi = golf.apiRef.current;
   const amBall = golfApi.aktiv && !flug && !fahrt;

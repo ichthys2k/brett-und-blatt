@@ -11,7 +11,7 @@ import { LANDUNG } from '../drache/ankunft';
 import { TEMPO_RAUSCH } from '../drache/flug';
 import type { DracheSzene } from './useDrache';
 import { DracheFeuer } from './dracheFeuer';
-import { baueDrache, DRACHE_SITZ, DRACHE_TIERSITZ, RUMPF_Y, type DracheKoerper } from './dracheModell';
+import { AUFSTIEG_GELENKE, baueDrache, DRACHE_SITZ, DRACHE_TIERSITZ, RUMPF_Y, type DracheKoerper } from './dracheModell';
 
 export interface DracheLage {
   x: number;
@@ -28,6 +28,8 @@ export interface DracheLage {
   schlag: number;
   /** Restliche Sekunden des Feuerstoßes. */
   feuer?: number;
+  /** Wie weit der Schwanz als Aufstieg am Boden liegt (0 … 1). */
+  schweifAb?: number;
 }
 
 interface Tier {
@@ -37,6 +39,8 @@ interface Tier {
   kraft: number;
   sturz: number;
   falte: number;
+  /** Abgelegter Schwanz, weich nachgeführt. */
+  ab: number;
   weg: number;
   letzte: [number, number] | null;
 }
@@ -53,6 +57,7 @@ function bewege(t: Tier, l: DracheLage, dt: number): boolean {
   t.kraft = zu(t.kraft, l.luft ? (steigt ? 1 : 0.1) : 0, 3.5);
   t.sturz = zu(t.sturz, l.luft ? Math.max(0, Math.min(1, (-l.neigung - 0.2) / 0.6)) : 0, 4);
   t.falte = zu(t.falte, l.luft ? 0 : 1, 6);
+  t.ab = zu(t.ab, l.schweifAb ?? 0, 6);
   const vorher = t.phase;
   t.phase += dt * (3.2 + 4.2 * t.kraft + (l.schlag < 0.6 ? 3 : 0));
   const gang = t.letzte ? Math.hypot(l.x - t.letzte[0], l.z - t.letzte[1]) : 0;
@@ -81,8 +86,9 @@ function bewege(t: Tier, l: DracheLage, dt: number): boolean {
   k.kopf.rotation.x = l.luft ? (speit ? -0.25 : -0.5 + t.sturz * 0.2) : speit ? 0.12 : 0.3;
   k.kiefer.rotation.x = speit ? 0.62 + Math.sin(t.phase * 9) * 0.05 : l.schlag < 0.7 ? 0.45 * Math.sin((l.schlag / 0.7) * Math.PI) : 0.04;
   k.schweif.forEach((g, i) => {
-    g.rotation.x = Math.sin(t.phase - 1 - i * 0.55) * (l.luft ? 0.04 + 0.07 * t.kraft : 0.02) + (l.luft ? 0 : i < 3 ? -0.14 : 0.1);
-    g.rotation.y = l.rolle * 0.14 + Math.sin(t.phase * 0.45 - i * 0.7) * 0.05;
+    const frei = Math.sin(t.phase - 1 - i * 0.55) * (l.luft ? 0.04 + 0.07 * t.kraft : 0.02) + (l.luft ? 0 : i < 3 ? -0.14 : 0.1);
+    g.rotation.x = frei + (AUFSTIEG_GELENKE[i]! - frei) * t.ab;
+    g.rotation.y = (l.rolle * 0.14 + Math.sin(t.phase * 0.45 - i * 0.7) * 0.05) * (1 - t.ab);
   });
   k.beine.forEach((b, i) => {
     const schritt = Math.sin(t.weg * 1.6 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.45;
@@ -200,11 +206,11 @@ export function Drachen({
     for (const [id, l] of da) {
       let t = tiere.current.get(id);
       if (!t) {
-        t = { k: baueDrache(), phase: 0, kraft: 1, sturz: 0, falte: l.luft ? 0 : 1, weg: 0, letzte: null };
+        t = { k: baueDrache(), phase: 0, kraft: 1, sturz: 0, falte: l.luft ? 0 : 1, ab: 0, weg: 0, letzte: null };
         tiere.current.set(id, t);
         wurzel.add(t.k.wurzel);
       }
-      if (bewege(t, l, dt) && id === 'ich') onSchlag?.();
+      if (bewege(t, l, dt) && (id === 'ich' || id === 'weg')) onSchlag?.();
       const roll = l.wirbel > 0 ? (1 - l.wirbel) * Math.PI * 2 : 0;
       t.k.wurzel.position.set(l.x, l.y, l.z);
       t.k.wurzel.rotation.set(-l.neigung, l.yaw, l.rolle + roll, 'YXZ');

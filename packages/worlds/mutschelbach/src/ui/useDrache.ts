@@ -5,7 +5,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { EffektVorrat } from '@brett-und-blatt/welt3d/effekte/light';
-import type { Ankunft } from '../drache/ankunft';
+import { ABFLUG_AB, type Ankunft, type Punkt } from '../drache/ankunft';
 import type { DracheKlang } from './useDracheKlang';
 import { BREMS_PAUSE, neuerDrache, rausch, WIRBEL_PAUSE, type Drache, type Lenkung } from '../drache/flug';
 
@@ -13,6 +13,15 @@ export type DracheKnopf = 'aufwind' | 'schwung' | 'wirbel' | 'bremsen' | 'feuer'
 
 /** So lange dauert ein Feuerstoß in Sekunden. */
 export const FEUER_DAUER = 1.8;
+
+/** So lange dauert der Sprung aus dem Sattel. */
+export const ABSPRUNG_DAUER = ABFLUG_AB;
+
+/** Der Sprung aus dem Sattel und der davonfliegende Drache, beide laufen nach dem Absteigen weiter. */
+export interface Abschied {
+  sprung: { t: number; von: Punkt; nach: Punkt } | null;
+  flug: { t: number; von: Punkt; yaw: number; los: boolean } | null;
+}
 
 export interface DracheStand {
   luft: boolean;
@@ -53,6 +62,26 @@ export function useDrache() {
   /** Staub, Glut und Kamerastoß der Ankunft. */
   const vorrat = useMemo(() => new EffektVorrat({ ruhig: prefersReducedMotion() }), []);
 
+  const abschiedRef = useRef<Abschied>({ sprung: null, flug: null });
+  const [huepft, setHuepft] = useState(false);
+
+  /** Aus dem Sattel hüpfen nach `nach`; der Drache bleibt kurz und fliegt dann davon. */
+  const absteigen = useCallback((nach: Punkt) => {
+    const d = ref.current.d;
+    if (!d) return;
+    abschiedRef.current = { sprung: { t: 0, von: [d.x, d.y + 2.1, d.z], nach }, flug: { t: 0, von: [d.x, d.y, d.z], yaw: d.yaw, los: false } };
+    ref.current.d = null;
+    gemeldet.current = '';
+    setStand(null);
+    setHuepft(true);
+  }, []);
+
+  /** Der Sprung ist gelandet oder wurde abgebrochen. */
+  const gehuepft = useCallback(() => {
+    abschiedRef.current.sprung = null;
+    setHuepft(false);
+  }, []);
+
   const ankuendigen = useCallback((a: Ankunft) => {
     ankunftRef.current = a;
     setKommt(true);
@@ -72,6 +101,8 @@ export function useDrache() {
   const ende = useCallback(() => {
     ref.current.d = null;
     ankunftRef.current = null;
+    abschiedRef.current.sprung = null;
+    setHuepft(false);
     setKommt(false);
     gemeldet.current = '';
     setStand(null);
@@ -135,7 +166,7 @@ export function useDrache() {
     }
   }, []);
 
-  return useMemo(() => ({ ref, ortRef, ankunftRef, kommt, vorrat, klang, feuerSchritt, stand, ankuendigen, rufen, ende, druecke, lenkung, melde }), [kommt, vorrat, feuerSchritt, stand, ankuendigen, rufen, ende, druecke, lenkung, melde]);
+  return useMemo(() => ({ ref, ortRef, ankunftRef, abschiedRef, huepft, absteigen, gehuepft, kommt, vorrat, klang, feuerSchritt, stand, ankuendigen, rufen, ende, druecke, lenkung, melde }), [huepft, absteigen, gehuepft, kommt, vorrat, feuerSchritt, stand, ankuendigen, rufen, ende, druecke, lenkung, melde]);
 }
 
 export type DracheSzene = ReturnType<typeof useDrache>;
