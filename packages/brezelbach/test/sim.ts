@@ -12,13 +12,13 @@ export interface SimResult {
   /** Stunden bis eraEarned ≥ Schwelle, je gefragter Schwelle. */
   hours: number[];
   buys: number;
+  /** Wie oft die Zeit weitergerechnet wurde: das Maß für den Aufwand, auf jedem Rechner gleich. */
+  ticks: number;
 }
 
 function withUpgrade(state: BrezelbachState, id: string): BrezelbachState {
-  const copy = structuredClone(state);
-  const ledger = copy.devices.sim!;
-  ledger.upgrades = { ...(ledger.upgrades ?? {}), [id]: 1 };
-  return copy;
+  const ledger = state.devices.sim!;
+  return { ...state, devices: { ...state.devices, sim: { ...ledger, upgrades: { ...(ledger.upgrades ?? {}), [id]: 1 } } } };
 }
 
 export function simulate(thresholds: readonly number[] = [1e9, 1e11], maxBuys = 6000): SimResult {
@@ -28,6 +28,7 @@ export function simulate(thresholds: readonly number[] = [1e9, 1e11], maxBuys = 
   state = tick(state, 'sim', t).state;
   const hours: number[] = [];
   let buys = 0;
+  let ticks = 0;
 
   const advance = (ms: number) => {
     let left = ms;
@@ -35,6 +36,7 @@ export function simulate(thresholds: readonly number[] = [1e9, 1e11], maxBuys = 
       const step = Math.min(left, CHUNK_MS);
       t += step;
       state = tick(state, 'sim', t).state;
+      ticks += 1;
       left -= step;
     }
   };
@@ -64,5 +66,5 @@ export function simulate(thresholds: readonly number[] = [1e9, 1e11], maxBuys = 
     buys += 1;
     while (hours.length < thresholds.length && eraEarned(state) >= thresholds[hours.length]!) hours.push((t - T0) / 3600_000);
   }
-  return { hours, buys };
+  return { hours, buys, ticks };
 }

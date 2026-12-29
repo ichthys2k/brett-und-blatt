@@ -1,4 +1,4 @@
-import { deckStyleOption, startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
+import { deckStyleOption, countingIn, startCountdownOption, type GameModule } from '@brett-und-blatt/engine';
 import { speedBot } from './bots';
 import { meta } from './meta';
 import { GOALS, applyMove, currentPlayers, isLegal, legalMoves, playerView, result, sampleHidden, setup, systemDelayMs, systemTimerKey, type DrawMode, type SpeedMove, type SpeedState, type SpeedVariant, type SpeedView } from './rules';
@@ -54,6 +54,7 @@ export const gameModule: GameModule<SpeedState, SpeedMove, SpeedView> = {
   setup,
   systemDelayMs,
   systemTimerKey,
+  systemKeepsPace: countingIn,
   currentPlayers,
   legalMoves,
   isLegal,
