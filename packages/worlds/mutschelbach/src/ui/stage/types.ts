@@ -202,7 +202,11 @@ export interface MutschelbachWorldViewProps {
     /** Feste Körper, die nachgeladen werden (Fabrik, #2577): Die Physik fragt selbst nach. Muss dieselbe Funktion bleiben. */
     solids?: (feet: () => { x: number; z: number }, size: number) => LiveSolids;
     /** Flächen ohne fernes Pflanzenkleid. Muss dieselbe Liste bleiben. */
-    frei?: readonly Rechteck[] };
+    frei?: readonly Rechteck[];
+    /** Ziele der Zutat: im Weltmenü unter „Schnellreise“, das erste auch als Knopf in der Welt. */
+    travel?: readonly { id: string; label: string; x: number; z: number; yaw: number }[];
+    /** Bietet die Zutat gerade etwas an, das am Controller auf LT liegt? Dann schüttet LT nicht. */
+    context?: () => boolean };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
   arrival?: string | null;
   /** Am Stausee zurück zu Turmbau in 2D (Spielseite). */

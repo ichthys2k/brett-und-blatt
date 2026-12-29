@@ -1,0 +1,136 @@
+/*
+ * Die Fabrik einer Gruppe für die Bedienung (#2577, D5): derselbe `Runner` wie allein, aber er ändert nichts. Jeder Umbau geht als
+ * Zug in die gemeinsame Reihe und gilt erst, wenn er von dort zurückkommt; gerechnet wird in der Reihe (`GroupSite.tick`).
+ * „Zurück“ und „Vor“ gelten nur für die eigenen Umbauten. Rein, ohne React und three.
+ */
+import { quarryRecipe } from '../fabrikGelaende/hill';
+import { Runner } from '../fabrikGelaende/runner';
+import type { AreaIndex, FactoryMove, UndoMove } from '../fabrikGelaende/shared/moves';
+import { lineMove, moveFor } from '../fabrikGelaende/shared/tools';
+import type { Draft, StoreRef } from '../fabrikGelaende/works';
+import type { Zug } from '../echazwerk/zug';
+import type { FactoryNews, GroupSite } from './groupSite';
+
+/** So viele eigene Umbauten lassen sich zurücknehmen. */
+const KEEP = 50;
+const ON_THE_WAY = 'Dein letzter Umbau ist noch unterwegs.';
+const TOO_BIG = 'Das lässt sich nicht zurücknehmen.';
+
+/** `build`: ein neuer Umbau; `undo`, `redo`: über die Knöpfe; `other`: Einstellungen, Linien, Halden, Ebnen. */
+type Kind = 'build' | 'undo' | 'redo' | 'other';
+const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'shafts', 'ditch', 'demolish', 'turn'];
+
+/** Was die eigene Person getan hat. Nur Züge, keine Teile der Fabrik; darum bleibt es, wenn eine neue die alte ablöst. */
+export interface OwnMoves {
+  /** `null`: dieser Umbau lässt sich nicht zurücknehmen. */
+  undo: (UndoMove | null)[];
+  redo: (UndoMove | null)[];
+  /** Abgeschickt und noch nicht zurück. */
+  sent: { key: string; kind: Kind; done?: (() => void) | undefined }[];
+}
+export const noMoves = (): OwnMoves => ({ undo: [], redo: [], sent: [] });
+
+export class GroupRunner extends Runner {
+  constructor(private readonly site: Pick<GroupSite, 'factory' | 'build'>, private readonly own: OwnMoves) {
+    super(site.factory!.works);
+  }
+
+  /** Die Reihe rechnet; hier läuft nur die Uhr fürs Bild mit. */
+  protected override advance(seconds: number): void {
+    this.time = Math.max(this.time + seconds * 20, this.works.hills[0]!.site.tick);
+  }
+
+  /** Ein Zug an der Fabrik ist durch. Von den anderen ändert sich nur das Bild, ihre Ablehnungen bleiben bei ihnen. */
+  receive({ mine, move, result }: FactoryNews): void {
+    if (result.ok) this.changes++;
+    if (!mine) return this.beat();
+    const at = this.own.sent.findIndex((s) => s.key === JSON.stringify(move));
+    // Nach dem Neuladen kommt an, was vorher abgeschickt wurde: Dann zählt nur, was für ein Zug es ist.
+    const sent = at < 0 ? undefined : this.own.sent.splice(at, 1)[0];
+    const kind = sent?.kind ?? (BUILDS.includes(move.k) ? 'build' : 'other');
+    this.message = result.ok ? null : { text: result.reason };
+    if (result.ok && kind !== 'other') {
+      const list = kind === 'undo' ? this.own.redo : this.own.undo;
+      list.push(result.undo);
+      if (list.length > KEEP) list.shift();
+      if (kind === 'build') this.own.redo.length = 0;
+    }
+    this.beat();
+    if (result.ok) sent?.done?.();
+  }
+
+  /** `move`: der Zug oder warum er nicht geht. `true`, wenn er abgeschickt ist. */
+  private send(move: FactoryMove | string, kind: Kind, done?: () => void): boolean {
+    if (typeof move === 'string') {
+      this.message = { text: move };
+      this.beat();
+      return false;
+    }
+    this.own.sent.push({ key: JSON.stringify(move), kind, done });
+    this.message = null;
+    this.site.build(move);
+    this.beat();
+    return true;
+  }
+
+  private waiting(...kinds: Kind[]): boolean {
+    return this.own.sent.some((s) => kinds.includes(s.kind));
+  }
+
+  override get canUndo(): boolean {
+    return this.own.undo.length > 0 || this.waiting('build', 'redo');
+  }
+
+  override build(area: number, zug: Zug, done?: () => void): boolean {
+    return this.send(moveFor(this.works, area as AreaIndex, zug), 'build', done);
+  }
+
+  override level(area: number, cell: number, done?: () => void): boolean {
+    return this.send({ k: 'level', area: area as AreaIndex, cell }, 'other', done);
+  }
+
+  override dig(area: number, cell: number, done?: () => void): boolean {
+    const plan = this.works.hills[area]!.ditch(cell);
+    return this.send(typeof plan === 'string' ? plan : { k: 'ditch', area: area as AreaIndex, cell }, 'build', done);
+  }
+
+  override markHeap(area: number, cell: number, points: number, done?: () => void): boolean {
+    const trouble = this.works.hills[area]!.foreseeHeap(cell, points);
+    return this.send(trouble ?? { k: 'heap', area: area as AreaIndex, cell, points }, 'other', done);
+  }
+
+  override removeHeap(area: number, id: number): boolean {
+    const hill = this.works.hills[area]!;
+    const heap = hill.heaps.find((h) => h.id === id);
+    return this.send(heap ? { k: 'unheap', area: area as AreaIndex, cell: heap.y * hill.area.side + heap.x } : 'Hier liegt keine Halde.', 'other');
+  }
+
+  override setSoil({ area, id }: StoreRef, soil: boolean): boolean {
+    return this.send({ k: 'set', area: area as AreaIndex, id, recipe: quarryRecipe(soil) }, 'other');
+  }
+
+  override sort({ area, id }: StoreRef, ware: number): boolean {
+    return this.send({ k: 'set', area: area as AreaIndex, id, ware }, 'other');
+  }
+
+  override saveLine(draft: Draft, old?: { area: number; id: number }, done?: () => void): boolean {
+    return this.send(lineMove(this.works, draft, old), 'other', done);
+  }
+
+  override removeLine({ area, id }: { area: number; id: number }): void {
+    this.send({ k: 'unline', area: area as AreaIndex, id }, 'other');
+  }
+
+  override undo(): boolean {
+    // Sonst ginge der vorletzte Umbau zurück statt des letzten.
+    if (this.waiting('build', 'redo')) return this.send(ON_THE_WAY, 'undo');
+    if (this.own.undo.length === 0) return this.send('Du hast nichts zum Zurücknehmen.', 'undo');
+    return this.send(this.own.undo.pop() ?? TOO_BIG, 'undo');
+  }
+
+  override redo(): boolean {
+    if (this.waiting('undo')) return this.send(ON_THE_WAY, 'redo');
+    if (this.own.redo.length === 0) return this.send('Es gibt nichts zu wiederholen.', 'redo');
+    return this.send(this.own.redo.pop() ?? TOO_BIG, 'redo');
+  }
+}

@@ -1,6 +1,9 @@
 /*
  * Lässt die Fabrik am Hang in echter Zeit laufen und merkt sich, was Bühne und Anzeige brauchen. Rechnet im Bild selbst: Auch die
  * volle Fabrik braucht je Spielsekunde nur etwa eine Millisekunde. Ohne three und React.
+ *
+ * Das ist zugleich, was die Bedienung von der Fabrik braucht (umbauen, zurücknehmen, weiterrechnen). Allein geschieht das gleich
+ * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
 import type { Lauf, Puls } from '../echazwerk/protokoll';
@@ -24,13 +27,15 @@ export class Runner {
   compute = 0;
   /** Zählt gelungene Umbauten; ohne einen wird nie zum ersten Mal gesichert. */
   changes = 0;
-  private time: number;
+  protected time: number;
+  /** Takt beim letzten Bild. */
+  private drawn: number;
   private near: readonly ReadonlySet<number>[] = [];
   private readonly listeners = new Set<() => void>();
 
   /** `locked`: Warum hier nicht gebaut werden kann; die Fabrik läuft trotzdem. */
   constructor(readonly works: Works, public locked: string | null = null) {
-    this.time = works.hills[0]!.site.tick;
+    this.time = this.drawn = works.hills[0]!.site.tick;
     this.runs = works.hills.map(() => null);
     this.pulses = works.hills.map((hill) => hill.ort.puls());
   }
@@ -45,10 +50,9 @@ export class Runner {
     const start = performance.now();
     const { works } = this;
     const first = works.hills[0]!;
-    const before = first.site.tick;
-    this.time += Math.min(CATCH_UP, seconds) * TICKS_PER_SECOND;
-    works.run(Math.floor(this.time));
-    const { tick } = first.site;
+    const before = this.drawn;
+    this.advance(Math.min(CATCH_UP, seconds));
+    const tick = (this.drawn = first.site.tick);
     // Reicht die Zeit nicht, bleibt die Uhr stehen, statt der Rechnung davonzulaufen.
     this.time = Math.min(this.time, tick + 0.999);
     works.hills.forEach((hill, i) => {
@@ -61,7 +65,13 @@ export class Runner {
     return this.time;
   }
 
-  private beat(): void {
+  /** Rechnet die Fabrik ein Bild weiter. */
+  protected advance(seconds: number): void {
+    this.time += seconds * TICKS_PER_SECOND;
+    this.works.run(Math.floor(this.time));
+  }
+
+  protected beat(): void {
     this.pulses = this.works.hills.map((hill) => hill.ort.puls());
     this.changed();
   }
@@ -71,20 +81,24 @@ export class Runner {
     for (const listener of this.listeners) listener();
   }
 
-  build(area: number, zug: Zug): boolean {
-    return this.change(() => this.works.build(area, zug));
+  get canUndo(): boolean {
+    return this.works.canUndo;
   }
 
-  level(area: number, cell: number): boolean {
-    return this.change(() => this.works.hills[area]!.level(cell));
+  build(area: number, zug: Zug, done?: () => void): boolean {
+    return this.change(() => this.works.build(area, zug), done);
   }
 
-  dig(area: number, cell: number): boolean {
-    return this.change(() => this.works.dig(area, cell));
+  level(area: number, cell: number, done?: () => void): boolean {
+    return this.change(() => this.works.hills[area]!.level(cell), done);
   }
 
-  markHeap(area: number, cell: number, points: number): boolean {
-    return this.change(() => this.works.hills[area]!.markHeap(cell, points));
+  dig(area: number, cell: number, done?: () => void): boolean {
+    return this.change(() => this.works.dig(area, cell), done);
+  }
+
+  markHeap(area: number, cell: number, points: number, done?: () => void): boolean {
+    return this.change(() => this.works.hills[area]!.markHeap(cell, points), done);
   }
 
   removeHeap(area: number, id: number): boolean {
@@ -107,8 +121,8 @@ export class Runner {
     return this.change(() => this.works.sort(store, ware));
   }
 
-  saveLine(draft: Draft, old?: { area: number; id: number }): boolean {
-    return this.change(() => this.works.saveLine(draft, old));
+  saveLine(draft: Draft, old?: { area: number; id: number }, done?: () => void): boolean {
+    return this.change(() => this.works.saveLine(draft, old), done);
   }
 
   removeLine(line: { area: number; id: number }): void {
@@ -125,11 +139,12 @@ export class Runner {
   }
 
   /** Führt einen Umbau aus, wenn hier gebaut werden darf; `act` gibt `null` oder den Grund zurück. */
-  private change(act: () => string | null): boolean {
+  private change(act: () => string | null, done?: () => void): boolean {
     const reason = this.locked ?? act();
     if (reason === null) this.changes++;
     this.message = reason ? { text: reason } : null;
     this.beat();
+    if (reason === null) done?.();
     return reason === null;
   }
 }
