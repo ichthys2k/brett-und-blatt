@@ -262,6 +262,11 @@ export class Hill {
     return this.dig.cm(this.area.origin.i + a, this.area.origin.j + b);
   }
 
+  /** Höhe eines Punkts der Baufläche, als der Platz angelegt wurde. Ändert sich nie. */
+  firstCm(a: number, b: number): Cm {
+    return this.frozen.cm[regionIndex(this.area.region, this.area.origin.i + a, this.area.origin.j + b)] ?? 0;
+  }
+
   // ---------------------------------------------------------------- Boden
 
   private readHeights(): Int16Array | null {

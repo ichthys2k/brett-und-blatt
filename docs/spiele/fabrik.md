@@ -513,6 +513,17 @@ Neben Hang und Talplatz lassen sich bis zu acht eigene Plätze anlegen (`MAX_PLO
 - **Zeichnung:** `AreaScenes` hält nur Plätze bis 250 m, höchstens einen neuen je Aufruf. Beim Sprung zu einem fernen Platz geht die Figur mit (`werk.reise`), weil die Landschaft der Figur folgt.
 - **Offen:** Plätze lassen sich nicht entfernen; Stadthäuser unter einem Platz bleiben stehen; Hindernisse gerodeter Bäume verschwinden erst, wenn der Abschnitt neu lädt; Controller und Bildraten auf echten Geräten sind nicht geprüft.
 
+## Wachsende Siedlung (D6, 30.12.2026)
+
+Jeder Bauplatz mit einem „Ziel“ bekommt eine Siedlung. Sie wächst mit dem, was dort ankommt; fehlt etwas, wartet nur das Wachsen (kein Brand, kein Auszug, kein Unterhalt). Allein, in Gruppen und in der gemeinsamen Stadt gleich.
+
+- **Regeln** (`packages/fabrik-gelaende/src/settlement.ts`): `settlementOf(site.delivered)` rechnet Stufe, Bedarf und Häuser nur aus den Liefersummen des Kerns. Gespeichert wird nichts, Stände bleiben Zeichen für Zeichen gleich, alle Geräte zeigen dasselbe, auch Früheres zählt.
+- **Stufen** (`STAGES`, Mengen insgesamt seit Anfang, Startwerte): Weiler 20 Holz, 20 Wasser · Bauerndorf 40 Bretter, 40 Korn · Handwerkerdorf 100 Bretter, 40 Mutscheln · Marktort 60 Quader, 100 Mutscheln · Bürgerstadt 250 Bretter, 150 Quader, 200 Mutscheln. Häuser kommen auch zwischen den Stufen dazu, jedes wird mit der Zeit nur besser. Wer Mengen ändert, verändert damit auch bestehende Siedlungen.
+- **Stellen** (`Village`): feste Reihenfolge rund um den Dorfplatz (Hang und Talplatz in `CENTRES`, sonst das flachste, trockenste Viertel des Platzes). Belegtes wird übersprungen: Baut jemand auf eine Hausstelle, zieht das Haus weiter. Es sperrt nie etwas; auf vollen Plätzen stehen weniger Häuser. Vorkommen kommen zuletzt dran, Stadthäuser und Wege unter eigenen Plätzen werden gemieden (`village.ts`).
+- **Bild** (`villageScene.ts`): höchstens vier Zeichenaufrufe je Platz (Hütte, Fachwerkhaus, Steinhaus, Dorfplatz). Mit einem Bauwerkzeug in der Hand ducken sich die Häuser, damit man dahinter sieht. In der Welt sind sie fest, Aufträge weichen ihnen aus.
+- **Bedarf** (`Settlement.tsx`): Schild oben im Baumodus, zu Fuß ein Knopf unter „Bauen“, dazu „Mehr“ → „Siedlung“ und ein Tipp auf ein Haus der Siedlung.
+- **Offen:** Mengen mit Kindern einmessen, Bewohner zu sehen, weitere Waren (Tuch, Krüge, Ziegel), Bildraten auf echten Geräten.
+
 ## Bedienung am Handy (27.12.2026)
 
 - Unten höchstens zwei Reihen: Werkzeuge, darunter Zurück, Vor, „Mehr“ (in der freien Fabrik auch „Zu Fuß“). Hinter „Mehr“ liegen Bauplan kopieren, Falten, Schnelle Bahn und in den Stufen „Neu anfangen“; die Liste steht als `SELTEN` in `Bauleiste.tsx`. Wer in der Anleitung eines davon nennt, nennt „Mehr“ mit.

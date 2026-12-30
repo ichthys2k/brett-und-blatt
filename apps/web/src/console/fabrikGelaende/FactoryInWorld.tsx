@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { BufferGeometry, LineBasicMaterial, LineLoop, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BuildSlot } from './buildSlot';
-import { footprints } from './footprints';
+import { footprints, withVillage } from './footprints';
 import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { HillCamera, Pointer } from './HillStage';
 import { useLightGraphics } from './light';
@@ -23,6 +23,7 @@ import { inWorld } from '@brett-und-blatt/fabrik-gelaende/area';
 import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
+import { villagesKey } from './village';
 import { AreaScenes, lineInSight, nearestArea } from './areaScenes';
 
 /** Näher als das gilt man als „an der Fabrik“. */
@@ -77,6 +78,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
 }) {
   const build = useSyncExternalStore(slot.subscribe, slot.get);
   useSyncExternalStore(runner.subscribe, () => runner.version);
+  const building = build !== null && (build.stage.levelling || !SCHIEBT.has(build.stage.bauers[build.stage.active]!.werkzeug.art));
   const courses = coursesKey(runner);
   const assets = useAssets();
   const plain = useSchlichterBoden();
@@ -114,8 +116,8 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
     };
   }, [runner, assets, plain, light]);
   // Aufträge in der Welt weichen dem Gebauten aus; gemeldet wird nur, was sich geändert hat.
-  const builds = runner.works.hills.map((hill) => hill.bau.fassung).join();
-  useEffect(() => fremdBauten.set(footprints(runner.works.hills)), [runner, builds]);
+  const builds = runner.works.hills.map((hill) => hill.bau.fassung).join() + villagesKey(runner.works);
+  useEffect(() => fremdBauten.set(footprints(runner.works.hills.map(withVillage))), [runner, builds]);
   useEffect(() => () => fremdBauten.set([]), [runner]);
   // Linien ändern sich beim Bauen.
   useEffect(() => scene?.lines.set(coursesOf(runner.works)), [scene, runner, courses]);
@@ -153,7 +155,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
     if (look.current.lines) carriers.update(tick, still);
     for (const [i, area] of areas.drawn) {
       area.setBuild(works.hills[i]!.bau);
-      area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i] ?? null, runner.pulses[i] ?? null, most / Math.max(2, areas.drawn.size), still);
+      area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i] ?? null, runner.pulses[i] ?? null, most / Math.max(2, areas.drawn.size), still, building);
     }
   });
 
@@ -164,7 +166,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
       <primitive object={scene.areas.root} />
       {build && (
         <>
-          <HillCamera runner={runner} active={build.stage.active} building={build.stage.levelling || !SCHIEBT.has(build.stage.bauers[build.stage.active]!.werkzeug.art)} griff={build.stage.griff} surface={build.surface} />
+          <HillCamera runner={runner} active={build.stage.active} building={building} griff={build.stage.griff} surface={build.surface} />
           <Pointer {...build.stage} surface={build.surface} />
           <Borders runner={runner} />
         </>
