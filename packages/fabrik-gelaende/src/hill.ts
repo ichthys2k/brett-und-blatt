@@ -4,6 +4,7 @@
  * fördern. Rutschen lässt sie nichts: Neben Gebautem bliebe es ohnehin aus (Schutzstreifen), und freies Graben gibt es hier noch nicht.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
+import { NO_SAMPLE, needsSample, tradeRecipe, tradeWare } from './trade';
 import {
   BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, RECIPES, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, checkEdit, createFactory, createSite, defaultRecipe, depositTrouble, heightsFrom,
   isHeap, laneDir, levelOf, loadOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Deposit, type DepositSpec, type Edit, type Factory, type Plot, type Site, type TerrainSite,
@@ -31,7 +32,7 @@ export const SIDE = HANG_SITE.side;
 export const CORNER = { x: ORIGIN.i * CELL_M, z: ORIGIN.j * CELL_M } as const;
 
 /** Quellen, die es nur auf selbst angelegten Plätzen gibt: Am Hang und im Tal liegt kein Vorkommen für sie. */
-export const FAR_SOURCES: readonly number[] = (['clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring', 'trading-post'] as const).map((key) => BUILDING[key]);
+export const FAR_SOURCES: readonly number[] = (['clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring'] as const).map((key) => BUILDING[key]);
 
 export const SPEC: BauSpec = {
   ...WORK_SITES[0]!, id: HANG_SITE.id, key: 'fabrik-gelaende', name: 'Fabrik im Gelände', width: SIDE, height: SIDE, blocked: [], charged: false, maxMachines: 400,
@@ -169,6 +170,8 @@ export class Hill {
   private readonly frozen: FrozenGround;
   /** Höhen des Gebiets und ringsum das Grundgelände. */
   readonly field: LiveField;
+  /** Proben aus den Fernländern; `Works` setzt sie, sie gelten auf allen Plätzen. */
+  samples: () => readonly number[] = () => [];
   /** Steigt mit jeder Änderung am Boden der Baufläche. */
   groundVersion = 0;
   private seq = 0;
@@ -450,6 +453,7 @@ export class Hill {
     const { width, height } = BUILDINGS[type]!;
     if (this.onHeap(at, width, height)) return HEAP_KEEP;
     if (this.coversIntake(at, width, height)) return INTAKE_KEEP;
+    if (type === BUILDING['trading-post'] && this.samples().length === 0) return NO_SAMPLE;
     if (type === BUILDING.tip && !this.heaps.some((h) => this.borders(at, width, height, h))) {
       return 'Eine Kippe gehört an den Rand einer Halde. Markiere zuerst mit „Halde“ eine Fläche.';
     }
@@ -485,6 +489,11 @@ export class Hill {
       const { width, height } = BUILDINGS[zug.type]!;
       this.grade(this.gradeFor(place.at, width, height) as Grade);
       zug = { ...zug, feld: place.at };
+      if (zug.type === BUILDING['trading-post']) {
+        const ware = zug.recipe === undefined ? this.samples()[0]! : tradeWare(zug.recipe);
+        if (ware === null || !this.samples().includes(ware)) return ware === null ? NO_SAMPLE : needsSample(ware);
+        zug = { ...zug, recipe: tradeRecipe(ware) };
+      }
     }
     if (zug.art === 'bahn') {
       const edit = beltEdit(this.site, zug.teile);

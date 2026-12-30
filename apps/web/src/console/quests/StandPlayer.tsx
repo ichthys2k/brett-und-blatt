@@ -3,6 +3,7 @@ import { CashierLazy, KnsBanner, KnsButton, KnsSection, KnsTextRow } from '@bret
 import { useMemo, useState } from 'react';
 import { t } from '../../i18n';
 import { CUSTOMERS_PER_DAY, loadStand, newStandDay, serveCustomer, type StandState } from '../../lib/brezelstand';
+import { richtigTon } from '../../lib/questSound';
 
 /*
  * Der Brezelstand (#1769): Eine Kundin oder ein Kunde nach dem anderen kauft ein, das Kind rechnet die Summe der Waren und gibt das
@@ -50,12 +51,14 @@ function Customer({ state, onServed, onClose }: { state: StandState; onServed: (
     const cents = readEuroCents(sum);
     if (cents === customer.total) {
       setNote(null);
+      richtigTon();
       setStep('change');
     } else setNote(cents === null ? t('stand.sumNaN') : t('stand.sumWrong'));
   };
   const handIn = (answer: string) => {
     if (checkTypedAnswer(answer, tool ? answerToolResult(tool) : formatCents(change), false)) {
       setNote(null);
+      richtigTon();
       setStep('thanks');
     } else {
       const cents = readEuroCents(answer) ?? 0;

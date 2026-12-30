@@ -17,6 +17,7 @@ export const WARENFARBE: readonly string[] = [
 /** Waren aus dem Gelände, für die es oben keine Farbe gibt: Steine, Sande, Erze und Erde. */
 const GELAENDEFARBE: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf', [WARE.ashlar]: '#e0d6bb', [WARE.gravel]: '#a9a196', [WARE.soil]: '#8a6446',
   [WARE['river-sand']]: '#d9b877', [WARE['quartz-sand']]: '#f2d79a', [WARE['bog-iron']]: '#8f4a2e', [WARE['copper-ore']]: '#3f9d84', [WARE['oil-shale']]: '#4d4a52',
+  [WARE.charcoal]: '#3a3438', [WARE.copper]: '#c87a45', [WARE.bell]: '#d8a53a',
 };
 export const warenfarbe = (ware: number): string => WARENFARBE[ware] ?? GELAENDEFARBE[ware] ?? '#ffffff';
 

@@ -27,6 +27,7 @@ import { t } from '../../i18n';
 import { ohneOrt } from '../../lib/auftragOrt';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { QUEST_FIGURES } from '../../lib/questFigures';
+import { richtigTon } from '../../lib/questSound';
 import { questVoiceFile, useQuestVoice } from '../../lib/questVoice';
 import { navigate, paths } from '../../lib/router';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
@@ -325,6 +326,7 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
     setAttempt((n) => n + 1);
     setEcho({ geste: result.correct ? 'jubeln' : 'nachdenken', n: attempt + 1 });
     if (result.correct) {
+      richtigTon();
       setNote({ right: true, text: t('story.right'), chapter });
       saveStory(result.state);
     } else setNote({ right: false, text: result.hint ?? '', chapter });
@@ -362,6 +364,16 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
           // Eine Auswahl bleibt stehen (der Fokus auch), die Eingabe wird nach jeder Antwort neu gebaut.
           // Eine andere Stufe baut die Eingabe neu (Zahlenstrahl mit anderen Grenzen); der Fokus wandert dabei nicht.
           <div className="kns-story-task" key={`${task.prompt}:${task.options ? task.id : attempt}`}>
+            {/* Beim Rechnen bleibt alles Gesagte sichtbar: Die Sprechblase zeigt nur einen Satz (Angaben stehen oft weiter vorn). */}
+            {talk.length > 1 && !here.all && (
+              <ul className="kns-story-facts" aria-label={t('story.facts')}>
+                {talk.map((l, i) => (
+                  <li key={i}>
+                    <strong>{l.speaker}:</strong> <MathText text={l.text} />
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="kns-story-prompt" id={`story-prompt-${task.id}`}>
               <MathText text={task.prompt} />
               {sayButton(asked)}

@@ -293,9 +293,9 @@ export const TERRAIN_COSTS: Readonly<Partial<Record<BuildingKey, Goods>>> = {
 };
 
 /**
- * Handelsposten: je Fernware ein Rezept, also im Kern je Fernware ein Gebäude. Bezahlt wird je gelieferter Ware mit Heimatware,
- * Durchsatz ist die Zeit des Rezepts. Vor dem ersten Posten einer Ware sammelt man selbst eine Probe, und Karren brauchen die
- * Brücke. Der Kern kennt die Bezahlung noch nicht, bisher rechnet sie nur der Testspieler.
+ * Handelsposten: je Fernware ein Rezept, also im Kern je Fernware ein Gebäude. Bezahlt wird je gelieferter Ware mit Heimatware
+ * als Zutat des Rezepts (`payment` wiederholt das als Daten), Durchsatz ist die Zeit des Rezepts. Vor dem ersten Posten einer
+ * Ware sammelt man selbst eine Probe (im Gelände: Zug `sample`), und Karren brauchen die Brücke.
  */
 export const TRADE: {
   building: BuildingKey;

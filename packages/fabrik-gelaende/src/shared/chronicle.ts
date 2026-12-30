@@ -68,7 +68,7 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
   if (!run()) return;
 
   const note = (spot: string, changes: Change[]): void => journal.note(who, shared.ms, spot, changes);
-  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload') return;
+  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample') return;
   if (lines && wasLines) {
     for (const l of works.lines()) lines.set(lineKey(works, l), l);
     for (const [key, l] of lines) {

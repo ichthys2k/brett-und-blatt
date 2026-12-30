@@ -179,6 +179,10 @@
 .hfa-platz > :first-child { flex: 1; }
 .hfa-werkzeug.hfa-neu { grid-auto-flow: column; align-items: center; gap: 6px; min-height: 48px; padding: 2px 12px; }
 
+/* Die Probe im Fernland steht über den übrigen Knöpfen, falls dort auch eine Fabrik ist. */
+.ezw-zu-fuss.hill-probe { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 210px); }
+.hill-probe .hfa-werkzeug { pointer-events: auto; }
+
 /* Siedlung: Bedarf und Stufen. */
 .hfa-werkzeug.hfa-siedlung { max-width: 92vw; text-align: left; }
 .hfa-siedlung-schild { pointer-events: auto; min-height: 44px; border: 2px solid rgba(255, 244, 216, 0.6); font-family: inherit; text-align: left; cursor: pointer; }

@@ -165,7 +165,7 @@ export interface MutschelbachWorldViewProps {
   onMinispiel?: (laeuft: boolean) => void;
   onBack: () => void;
   /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang | DracheKlang, opts?: { volume?: number }) => void;
+  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'quiz-richtig' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang | DracheKlang, opts?: { volume?: number }) => void;
   /** Dauerklänge (Kufen, Fahrtwind, Gondel): Lautstärke 0 beendet. */
   onSoundLoop?: (name: SchlittenSchleife, volume: number) => void;
   /** Klänge vorab laden, damit der erste nicht zu spät kommt. */

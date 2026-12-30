@@ -1,7 +1,9 @@
 import { lineKey, speakUiSequence } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { QUEST_FIGURES } from './questFigures';
+import { tonPause } from './questSound';
 import { getSoundSettings, useSoundSettings } from './sound';
+import { noteSpoken } from './voiceReview';
 import { stopSpeech } from './vorleser';
 
 /*
@@ -55,6 +57,7 @@ export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; s
     }
     const file = questVoiceFile(first.speaker, first.text);
     if (!file) return next();
+    noteSpoken('quest', first.text, [`quests/${QUEST_FIGURES[first.speaker]!.key}-${lineKey(first.text)}`]);
     const sound = new Audio(file);
     sound.volume = getSoundSettings().speechVolume ?? 0.9;
     sound.onended = next;
@@ -75,7 +78,14 @@ export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; s
   useEffect(() => {
     const fresh = items.filter((i) => !heard.current.has(itemKey(i)));
     heard.current = new Set(items.map(itemKey));
-    if (settings.speechMode === 'auto' && fresh.length > 0) say(fresh);
+    if (settings.speechMode !== 'auto' || fresh.length === 0) return;
+    const pause = tonPause();
+    if (pause === 0) return say(fresh);
+    // Erst der Ton für die richtige Antwort, dann die nächste Zeile; wer inzwischen selbst vorlesen lässt, geht vor.
+    stop();
+    const id = run.current;
+    const timer = window.setTimeout(() => id === run.current && say(fresh), pause);
+    return () => window.clearTimeout(timer);
   }, [key, settings.speechMode]);
   useEffect(
     () => () => {
