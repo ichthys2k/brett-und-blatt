@@ -11,7 +11,10 @@ import { t } from '../../i18n';
 export function staerkererTipp(task: StoryTask): string {
   if (task.options) return t('story.tipOption');
   const wort = /[a-zäöüß]/i.test(task.answer);
-  return t(wort ? 'story.tipWord' : 'story.tipNumber', { first: task.answer.slice(0, 1), n: task.answer.replace(/[^\p{L}\p{N}]/gu, '').length });
+  const n = task.answer.replace(/[^\p{L}\p{N}]/gu, '').length;
+  // Bei nur einem Zeichen wäre der Anfang schon die ganze Lösung.
+  if (n === 1) return t(wort ? 'story.tipOneLetter' : 'story.tipOneDigit');
+  return t(wort ? 'story.tipWord' : 'story.tipNumber', { first: task.answer.slice(0, 1), n });
 }
 
 /** Die falsche Antwort, die beim stärkeren Tipp wegfällt. */
