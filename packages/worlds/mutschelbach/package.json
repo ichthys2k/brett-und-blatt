@@ -12,6 +12,7 @@
     "./ui": "./src/ui/index.tsx",
     "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
+    "./karten-kulisse": "./src/ui/KartenKulisse.tsx",
     "./abbauberge": "./src/abbauberge.ts",
     "./fremdbauten": "./src/fremdbauten.ts",
     "./bausperren": "./src/bausperren.ts",

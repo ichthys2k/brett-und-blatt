@@ -29,10 +29,10 @@ class Store implements CityStore {
   append(queue: CitySaved['queue'], entries: readonly Entry<unknown>[]): void {
     this.saved = copy({ ...this.saved!, queue, log: [...this.saved!.log, ...entries] });
   }
-  save({ revision, put, remove, queue, drop, journal }: Parameters<CityStore['save']>[0]): void {
-    const old = this.saved ?? { entries: {}, log: [], bans: {} };
+  save({ revision, put, remove, queue, drop, journal, cut }: Parameters<CityStore['save']>[0]): void {
+    const old = this.saved ?? { entries: {}, log: [], bans: {}, cut: 0 };
     const entries = Object.fromEntries([...Object.entries(old.entries).filter(([key]) => !remove.includes(key)), ...put]);
-    this.saved = copy({ revision, entries, queue, log: old.log.filter(({ seq }) => !drop.includes(seq)), bans: old.bans });
+    this.saved = copy({ revision, entries, queue, log: old.log.filter(({ seq }) => !drop.includes(seq)), bans: old.bans, cut: cut ?? old.cut });
     for (const row of journal) if (row.changes.length > 0) this.rows.set(row.id, copy(row)); else this.rows.delete(row.id);
   }
   bans(bans: Record<string, number>): void {

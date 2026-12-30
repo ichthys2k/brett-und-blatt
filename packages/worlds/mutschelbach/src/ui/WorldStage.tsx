@@ -206,7 +206,8 @@ import { belegteFlaechen } from '../grasnarbe';
 import { groundField, terrainSource, withTerrain } from '../abbau';
 import { fremdBauten, offeneAuftraege } from '../fremdbauten';
 import { forestSource, openForest } from '../forst';
-import { abonniereWelt, freierPlatz, holeSpielWelt, mitRelief, weltStand, type Welt } from '../welt';
+import { marbachBlocker } from '../pferd/marbach';
+import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -975,8 +976,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, []);
   // Die Stadt ändert sich, während man in ihr ist (gemeinsame Baustelle, #2116).
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
+  // Testzugang zu den Pferden; dann steht auch das Gestüt Marbach (`pferd/marbach.ts`).
+  const pferdAn = useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []);
   const welt = useMemo(() => {
-    const w = holeSpielWelt();
+    const stadt = holeSpielWelt();
+    const w = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1364,7 +1368,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
   const pferdTat = useCallback((teil: string) => externRef.current({ art: 'pferd', teil }), []);
-  const pferd = usePferd(useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []), pferdSpeicher, pferdTat);
+  const pferd = usePferd(pferdAn, pferdSpeicher, pferdTat);
   // Wer neben seinem Pferd steht, hat sein Vertrauen schon gewonnen (auch wenn das vor der Reitstunde war).
   const vertraut = pferd.nah && kennt(pferd.akte);
   useEffect(() => {
@@ -2596,6 +2600,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           items: [
             ...(menuExtra ?? []),
             ...(graben?.other ? [{ id: 'graben-anderer', ...graben.other }] : []),
+            ...(graben?.onReport ? [{ id: 'bau-melden', label: 'Bauwerk hier melden', hint: 'Wenn an dieser Stelle etwas Gemeines gebaut oder gegraben ist', onSelect: () => graben.onReport?.(ownPos.current[0], ownPos.current[2]) }] : []),
             ...(graben?.onRestart ? [{ id: 'graben-neu', label: 'Neu anfangen', hint: 'Stellt Grube, Wald, Beutel und Werkzeug auf Anfang', danger: true, onSelect: graben.onRestart }] : []),
             ...(onEditCity && !neben ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []),
           ],

@@ -3,22 +3,51 @@
  * das Gegenstück auf den Geräten ist `cityDevice.ts`. Der Server sieht nur `stadt.typen.d.ts`: Sonst müsste seine
  * Typprüfung die Browser-Typen der halben Welt kennen.
  */
-import { loadWorksite, type Journal, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { loadWorksite, plotOf, saveWorksite, type Journal, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import type { CityWorld, LivePoint } from '@brett-und-blatt/werkort/live';
 import { DIG_VERSIONS, cityPlace, freshCity, placeName, wholeCity } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { FactoryCity } from './cityWorld';
+import { plotsOf, withoutPlot } from './save';
 import { withFactory } from './shared/site';
 
 export { placeName };
 
+export interface CityPlot {
+  /** Kennung des Werkorts. */
+  id: number;
+  name: string;
+  houses: number;
+  place: string;
+}
+
 /** Steigt, wenn sich am gemeinsamen Rechnen etwas ändert; ein Gerät mit einer anderen Fassung muss neu laden. */
-export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.2`;
+export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.3`;
+
+const readCity = (entries: SavedWorksite): Worksite => {
+  const read = loadWorksite(entries, DIG_VERSIONS);
+  if (!read.ok) throw new Error(`Der Stand der Stadt lässt sich nicht lesen: ${read.reason}`);
+  return read.worksite;
+};
+
+/** Die selbst angelegten Bauplätze mit bekanntem Ort. */
+export const cityPlots = (entries: SavedWorksite): CityPlot[] =>
+  plotsOf(readCity(entries)).map(({ id, name, houses, x, z }) => ({ id, name, houses, place: placeName(plotOf(x * 100, z * 100)) }));
+
+/** Der Stand ohne diesen Bauplatz, für `CityRoom.edit`; `null`, wenn es ihn nicht gibt. */
+export function cityWithoutPlot(entries: SavedWorksite, id: number, revision: number): SavedWorksite | null {
+  const next = withoutPlot(readCity(entries), id, cityPlace(), DIG_VERSIONS);
+  return next && saveWorksite({ ...next, revision });
+}
+
+/** Gehört dieser Schlüssel des Protokolls zu dem Bauplatz? Auf derselben Kachel bekäme ein neuer dieselbe Kennung. */
+export const ofPlot = (id: number) => (key: string): boolean => {
+  const [kind, a, , b] = key.split(':');
+  return ((kind === 'haus' || kind === 'bahn' || kind === 'linie') && Number(a) === id) || (kind === 'linie' && Number(b) === id);
+};
 
 export const firstCity = (id: string): Worksite => withFactory(freshCity(id), cityPlace(), DIG_VERSIONS, Date.now());
 
 /** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. */
 export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean): CityWorld<unknown> {
-  const read = loadWorksite(entries, DIG_VERSIONS);
-  if (!read.ok) throw new Error(`Der Stand der Stadt lässt sich nicht lesen: ${read.reason}`);
-  return new FactoryCity(wholeCity(read.worksite), cityPlace(), DIG_VERSIONS, base, journal, own) as CityWorld<unknown>;
+  return new FactoryCity(wholeCity(readCity(entries)), cityPlace(), DIG_VERSIONS, base, journal, own) as CityWorld<unknown>;
 }

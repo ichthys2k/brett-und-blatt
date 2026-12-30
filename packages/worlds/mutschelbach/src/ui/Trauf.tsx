@@ -405,3 +405,40 @@ export function Trauf({ relief }: { relief: Relief }) {
     </>
   );
 }
+
+/** Nur die Bäume rund um einen Punkt, ohne Blende nach der Kamera: für die Kulisse einer Figurenzauber-Runde (`KartenKulisse`). */
+export function BaeumeUm({ relief, x, z, weite, frei }: { relief: Relief; x: number; z: number; weite: number; frei: (x: number, z: number) => boolean }) {
+  const netze = useMemo(() => {
+    const laub = laubJetzt();
+    const stoff = new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+    const nah = traufWald(traufRaster(true)).filter((k) => Math.hypot(k.x - x, k.z - z) < weite && !frei(k.x, k.z));
+    const o = new Object3D();
+    return [false, true].map((nadel) => {
+      const kronen = nah.filter((k) => k.nadel === nadel);
+      const m = new InstancedMesh(nadel ? fichtenForm() : buchenForm(), stoff, kronen.length);
+      kronen.forEach((k, i) => {
+        stelleKrone(o, k, relief.y(k.x, k.z), i * 2.4, laub);
+        m.setMatrixAt(i, o.matrix);
+        m.setColorAt(i, kronenFarbe(k, laub));
+      });
+      return m;
+    });
+  }, [relief, x, z, weite, frei]);
+  useEffect(
+    () => () => {
+      for (const m of netze) {
+        m.geometry.dispose();
+        m.dispose();
+      }
+      (netze[0]!.material as MeshStandardMaterial).dispose();
+    },
+    [netze],
+  );
+  return (
+    <>
+      {netze.map((m, i) => (
+        <primitive key={i} object={m} />
+      ))}
+    </>
+  );
+}

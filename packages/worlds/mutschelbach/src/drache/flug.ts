@@ -45,6 +45,8 @@ const BREMS_DAUER = 2.5;
 const ABSTAND = 0.6;
 /** Gemächliches Laufen am Boden (m/s). */
 const LAUF = 12;
+/** So weit sucht er beim Aufsetzen einen freien Fleck, wenn es genau unter ihm nicht geht (m). */
+const AUSWEICHEN = [0, 2.5, 5] as const;
 
 export interface Drache {
   x: number;
@@ -218,6 +220,24 @@ function amBoden(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis[]
   if (l.aufwind) abheben(d, u, aus);
 }
 
+/**
+ * Wo er aufsetzen kann: unter sich oder dicht daneben auf freiem Boden auf etwa gleicher Höhe. Steil hinab geflogen,
+ * setzt er nicht in einen Hang, auf dem er nicht laufen könnte.
+ */
+function landestelle(d: Drache, u: Umgebung): [number, number] | null {
+  const hoch = u.boden(d.x, d.z);
+  for (const weit of AUSWEICHEN) {
+    for (let i = 0; i < (weit ? 8 : 1); i += 1) {
+      const w = d.yaw + (i * Math.PI) / 4;
+      const [x, z] = [d.x + Math.sin(w) * weit, d.z + Math.cos(w) * weit];
+      const [rx, rz] = u.rand?.(x, z) ?? [x, z];
+      if (rx !== x || rz !== z || Math.abs(x) > u.grenze || Math.abs(z) > u.grenze) continue;
+      if (u.frei(x, z) && u.hang(x, z) <= STEIGUNG_MAX && Math.abs(u.boden(x, z) - hoch) < 2.5) return [x, z];
+    }
+  }
+  return null;
+}
+
 function inDerLuft(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis[]): void {
   lenke(d, l, dt);
   kraefte(d, l, aus);
@@ -270,9 +290,15 @@ function inDerLuft(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis
 
   const boden = u.boden(d.x, d.z);
   const sinkt = d.y < altY || d.neigung < 0;
-  if (d.start <= 0 && sinkt && d.tempo < 26 && d.y <= boden + ABSTAND && u.frei(d.x, d.z)) {
+  // Wer den Boden berührt, setzt auf. Nur wer im Himmelsrausch flach darüberstreift, fliegt weiter.
+  const aufsetzen = d.neigung < -0.05 || d.tempo < TEMPO_RAUSCH;
+  const stelle = d.start <= 0 && sinkt && aufsetzen && d.y <= boden + ABSTAND ? landestelle(d, u) : null;
+  if (stelle) {
     d.luft = false;
-    d.y = boden;
+    [d.x, d.z] = stelle;
+    d.y = u.boden(d.x, d.z);
+    d.rolle = 0;
+    d.wirbel = 0;
     d.tempo = 0;
     d.auftrieb = 0;
     d.neigung = 0;
