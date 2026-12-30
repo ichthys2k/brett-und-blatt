@@ -8,12 +8,15 @@ import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { GroupLive, type GroupAnswer, type GroupLiveOptions, type LiveSite } from './groupLive';
 import { GAME_SERVER } from './server';
 
-/** `offen`: die öffentliche Stadt; sonst der Code der Klasse. */
-export type City = 'offen' | { klasse: string };
+/** `offen`: die öffentliche Stadt; sonst der Code der Klasse oder die Kennung einer privaten Welt mit Freunden (`friendWorlds.ts`). */
+export type City = 'offen' | { klasse: string } | { freunde: string };
 
-const pathOf = (city: City): string => `/stadtwelt/${city === 'offen' ? city : `klasse/${encodeURIComponent(city.klasse)}`}`;
+const pathOf = (city: City): string => `/stadtwelt/${city === 'offen' ? city : 'klasse' in city ? `klasse/${encodeURIComponent(city.klasse)}` : `freunde/${city.freunde}`}`;
 
-/** `key`: in der Klasse der Klassenausweis, öffentlich ein eigener zufälliger Schlüssel des Passes. */
+/** `null`: keine Verbindung. */
+export const friendWorldCreate = (key: string, name: string): Promise<GroupAnswer | null> => post('/stadtwelt/freunde', { key, name });
+
+/** `key`: in der Klasse der Klassenausweis, sonst ein eigener zufälliger Schlüssel des Passes. */
 export const cityRequest = (city: City, key: string, action: string, more: Record<string, unknown> = {}): Promise<GroupAnswer | null> => post(pathOf(city), { ...more, key, action });
 
 /** Die Aufgaben der Leitung in der öffentlichen Stadt, mit dem Betreiber-Schlüssel (`OPERATOR_KEY`). */

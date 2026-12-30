@@ -17,8 +17,13 @@ export const amGraben = (hash: string): boolean => new URLSearchParams(hash.spli
 /** Der gemeinsame Berg, an dem man hier gräbt. */
 const bergHier = (hash: string): string | null => new URLSearchParams(hash.split('?')[1] ?? '').get('abbauberg');
 
+/** Die gemeinsame Stadt, in der man hier baut: `offen`, ein Klassencode oder `freunde-<Kennung>`. */
+const stadtHier = (hash: string): string | null => new URLSearchParams(hash.split('?')[1] ?? '').get('stadtwelt');
+
 /** Adresse der Welt als Rückweg, etwa von einem Spieltisch: ohne Suchteil, aber beim Graben wieder dorthin. */
 export function weltAdresse(hash: string): string {
+  const stadt = stadtHier(hash);
+  if (stadt) return paths.cityWorld(stadt);
   const berg = bergHier(hash);
   return `${hash.split('?')[0] || paths.menu}${berg ? `?abbauberg=${berg}` : amGraben(hash) ? '?graben=1' : ''}`;
 }
@@ -36,6 +41,7 @@ export function zumGraben(room: string | undefined, hash: string): string {
 
 /** Wohin „Zurück“ beim Graben führt; `null`, wenn man nicht über Mats kam. Merkt die Ankunft bei ihm. */
 export function vomGraben(hash: string): string | null {
+  if (stadtHier(hash)?.startsWith('freunde-')) return paths.friendWorlds;
   // Vom Berg geht es zuerst an den eigenen Grabplatz.
   if (bergHier(hash)) return paths.worldDig;
   if (!amGraben(hash)) return null;

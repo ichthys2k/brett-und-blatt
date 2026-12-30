@@ -63,6 +63,7 @@ const ConsoleEchazwerk = lazy(() => import('./echazwerk/ConsoleEchazwerk').then(
 const DigWorld = lazy(() => import('./graben/DigWorld').then((m) => ({ default: m.DigWorld })));
 const FactoryWorld = lazy(() => import('./fabrikGelaende/FactoryWorld').then((m) => ({ default: m.FactoryWorld })));
 const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) => ({ default: m.EchazwerkWelt })));
+const ConsoleFriendWorlds = lazy(() => import('./freundeswelt/ConsoleFriendWorlds').then((m) => ({ default: m.ConsoleFriendWorlds })));
 const CityWorld = lazy(() => import('./stadtwelt/CityWorld').then((m) => ({ default: m.CityWorld })));
 const GroupsGone = lazy(() => import('./gruppen/GroupsGone').then((m) => ({ default: m.GroupsGone })));
 const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
@@ -113,6 +114,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleAbbauProbe />);
     case 'workGroups':
       return later(<GroupsGone />);
+    case 'friendWorlds':
+      return later(<ConsoleFriendWorlds key={route.invite ?? ''} invite={route.invite} />);
     case 'dig':
       return later(<ConsoleDig />);
     case 'hillFactory':
