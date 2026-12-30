@@ -266,6 +266,9 @@ importers:
       '@brett-und-blatt/fabrik':
         specifier: workspace:*
         version: link:../../packages/fabrik
+      '@brett-und-blatt/fabrik-gelaende':
+        specifier: workspace:*
+        version: link:../../packages/fabrik-gelaende
       '@brett-und-blatt/game-battleship':
         specifier: workspace:*
         version: link:../../packages/games/battleship
@@ -543,6 +546,9 @@ importers:
       '@brett-und-blatt/fabrik':
         specifier: workspace:*
         version: link:../../packages/fabrik
+      '@brett-und-blatt/fabrik-gelaende':
+        specifier: workspace:*
+        version: link:../../packages/fabrik-gelaende
       '@brett-und-blatt/farmen':
         specifier: workspace:*
         version: link:../../packages/farmen
@@ -1027,6 +1033,24 @@ importers:
       '@brett-und-blatt/gelaende':
         specifier: workspace:*
         version: link:../gelaende
+
+  packages/fabrik-gelaende:
+    dependencies:
+      '@brett-und-blatt/bahn':
+        specifier: workspace:*
+        version: link:../bahn
+      '@brett-und-blatt/fabrik':
+        specifier: workspace:*
+        version: link:../fabrik
+      '@brett-und-blatt/gelaende':
+        specifier: workspace:*
+        version: link:../gelaende
+      '@brett-und-blatt/werkort':
+        specifier: workspace:*
+        version: link:../werkort
+      '@brett-und-blatt/world-mutschelbach':
+        specifier: workspace:*
+        version: link:../worlds/mutschelbach
 
   packages/farmen:
     dependencies:

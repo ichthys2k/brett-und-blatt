@@ -4,8 +4,10 @@
  */
 import { BUILDING, neighbour } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, type BeltParts } from '@brett-und-blatt/fabrik/plan';
-import { GRUENDE, type Zug } from '../../echazwerk/zug';
+import { GRUENDE, type Zug } from '../echazwerk/zug';
+import { areaAt } from '../area';
 import type { Hill } from '../hill';
+import { foundMove, type FoundMove } from '../plots';
 import type { Draft, Works } from '../works';
 import { isFactoryMove, type AreaIndex, type FactoryMove, type Ref } from './moves';
 
@@ -61,11 +63,22 @@ function beltMove(hill: Hill, area: AreaIndex, parts: BeltParts): FactoryMove | 
 
 const ref = ({ area, id }: { area: number; id: number }): Ref => [area as AreaIndex, id];
 
+/** Der Zug, der auf dieser Kachel einen Bauplatz anlegt, oder warum es nicht geht. Rechnet, was der Ort hergibt. */
+export function foundingMove(works: Works, tx: number, tz: number, group = false): FoundMove | string {
+  const no = works.foreseeFound(tx, tz, group);
+  if (no) return no;
+  const area = areaAt(tx, tz);
+  if (!area.buildable) return area.reason;
+  if (area.existing !== null) return 'Hier ist schon ein Bauplatz.';
+  const move = foundMove(area, works.hills[0]!.ground.base);
+  return isFactoryMove(move) ? move : 'Dieser Platz ist zu zerklüftet. Such ein paar Schritte weiter.';
+}
+
 /** Der Zug zum Linienfenster (`LineEditor`), samt der hier gerechneten Fahrzeit. */
 export function lineMove(works: Works, draft: Draft, old?: { area: number; id: number }): FactoryMove | string {
   const spec = works.spec(draft);
   if (typeof spec === 'string') return spec;
   const { from, to, ware, vehicle, count, partial } = draft;
-  const { there, back } = works.travel(from, to, vehicle);
+  const { there, back } = works.travel(from, to, vehicle)!;
   return fits({ k: 'line', from: ref(from), to: ref(to), ware, vehicle, count, partial, travel: [there, back], ...(old ? { old: ref(old) } : {}) });
 }

@@ -357,7 +357,7 @@ async function join(storage: GroupStorage, g: GroupRecord, known: Member | undef
  */
 async function catchUpSite(storage: GroupStorage, g: GroupRecord, site: string, record: SiteRecord, deps: GroupDeps): Promise<Record<string, unknown> | null> {
   const now = deps.now();
-  if (!Object.entries(record.clocks).some(([plant, at]) => now - at >= ABSENCE_FROM_MS && deps.plantSites(plant))) return null;
+  if (!Object.values(record.clocks).some((at) => now - at >= ABSENCE_FROM_MS)) return null;
   const before = await storage.site(site);
   const read = loadWorksite(before, deps.world);
   const done = read.ok ? catchUpWorksite(read.worksite, now, deps.plantSites) : null;

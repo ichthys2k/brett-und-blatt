@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { SHARED_MINE_REGIONS } from '../../../packages/worlds/mutschelbach/src/abbauberge';
 import { DEPOSITS, SLOPE, digSiteAt } from '../../../packages/worlds/mutschelbach/src/grabgebiete';
 import { composeGround } from '../src/console/fabrikGelaende/ground';
-import { HANG, TAL } from '../src/console/fabrikGelaende/hill';
-import { exampleWorks } from '../src/console/fabrikGelaende/works';
+import { HANG, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 import { factorySolids } from '../src/console/fabrikGelaende/worldSolids';
 
 const factory = [HANG_SITE, TAL_SITE];

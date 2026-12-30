@@ -11,7 +11,7 @@ import { beltEdit, planBelt, plotAfter } from '@brett-und-blatt/fabrik/plan';
 import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
-import { GRUENDE } from '../../echazwerk/zug';
+import { GRUENDE } from '../echazwerk/zug';
 import { HEAP_KEEP, Hill, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { Works, exampleWorks, type StoreRef } from '../works';
@@ -50,7 +50,7 @@ function settle({ works }: SharedFactory): void {
   for (const hill of works.hills) hill.settle();
 }
 
-/** Beide Plätze auf denselben Takt bringen; ein neuer Talplatz beginnt sonst hinterher. */
+/** Alle Plätze auf denselben Takt bringen; ein neuer Talplatz beginnt sonst hinterher. */
 function begin(works: Works, ms: number): SharedFactory {
   const { factory } = works;
   advanceFactory(factory, Math.max(...factory.sites.map((site) => site.tick)));
@@ -116,7 +116,7 @@ export function putFactory(worksite: Worksite, shared: SharedFactory, world: Wor
   return { ok: true, worksite: { ...stored.worksite, pits } };
 }
 
-/** Prüfsumme über Fabrik und Boden beider Plätze: gleich, wenn zwei Geräte gleich gerechnet haben. */
+/** Prüfsumme über Fabrik und Boden aller Plätze: gleich, wenn zwei Geräte gleich gerechnet haben. */
 export function factoryChecksum(shared: SharedFactory): string {
   settle(shared);
   const text = JSON.stringify(shared.works.hills.map((hill) => hill.pitState().columns));
@@ -130,13 +130,14 @@ export function factoryChecksum(shared: SharedFactory): string {
 /**
  * Wendet einen Zug an oder lehnt ihn mit einem Grund ab. Vorher muss bis zu seinem Takt gerechnet sein (`advanceTo`).
  * `purse` ist der Beutel von `who`: Reicht das Material vor der ersten Änderung nicht, geschieht nichts; danach wird Gebautes
- * abgebucht und Weggenommenes gutgeschrieben (`cost.ts`). Ohne `purse` ist Bauen frei.
+ * abgebucht und Weggenommenes gutgeschrieben (`cost.ts`). Ohne `purse` ist Bauen frei. `who` merkt sich `works.builders` als
+ * Erbauer; im Alleinspiel bleibt es leer.
  */
-export function applyMove(shared: SharedFactory, move: unknown, purse?: Purse): MoveResult {
+export function applyMove(shared: SharedFactory, move: unknown, purse?: Purse, who = ''): MoveResult {
   if (!isFactoryMove(move)) return { ok: false, reason: GRUENDE.unknown };
   settle(shared);
   const { works } = shared;
-  const reason = act(works, move, (site, bill) => (purse ? lacking(site, purse, bill) : null), purse ?? NO_PURSE);
+  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill) : null), purse ?? NO_PURSE);
   // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
   settle(shared);
   if (reason !== null) return { ok: false, reason };
@@ -145,6 +146,7 @@ export function applyMove(shared: SharedFactory, move: unknown, purse?: Purse): 
   // Zurückgeholte Häuser haben alte Nummern. In dieser Ordnung stünden sie nach dem Laden, und danach sucht der Graben seinen Weg.
   if (move.k === 'undo') hill.site.buildings = new Map([...hill.site.buildings].sort(([a], [b]) => a - b));
   const back = hill.ort.gegen!;
+  works.builders.note(hill.site, back, who, move.k === 'undo');
   const bills = billsOf(hill.site, back);
   if (purse) {
     refund(hill.site, bills.removed);
@@ -159,10 +161,14 @@ const isBuild = (move: FactoryMove): move is BuildMove => BUILDS.includes(move.k
 
 type Pays = (site: Site, bill: Bill) => string | null;
 
-function act(works: Works, move: FactoryMove, asks: Pays, purse: Purse): string | null {
-  if (move.k === 'line') return line(works, move);
+const NO_AREA = 'Diesen Bauplatz gibt es nicht.';
+
+function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Purse): string | null {
+  if (move.k === 'found') return works.found(move, who);
+  if (move.k === 'line') return [move.from, move.to, ...(move.old ? [move.old] : [])].every(([area]) => works.hills[area]) ? line(works, move) : NO_AREA;
   const { area } = move;
-  const hill = works.hills[area]!;
+  const hill = works.hills[area];
+  if (!hill) return NO_AREA;
   const { site } = hill;
   const pays = (bill: Bill) => asks(site, bill);
   switch (move.k) {

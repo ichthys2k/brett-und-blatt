@@ -4,8 +4,8 @@ import { LiveDigWork, type LiveClock } from '@brett-und-blatt/graben';
 import { EMPTY_BAG, EMPTY_GEAR, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it, vi } from 'vitest';
-import { HANG } from '../src/console/fabrikGelaende/hill';
-import { factoryChecksum } from '../src/console/fabrikGelaende/shared/factory';
+import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { factoryChecksum } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { GroupRunner, noMoves } from '../src/console/gruppen/groupRunner';
 import { GroupSite, loadShared, withFactory, type GroupCommand } from '../src/console/gruppen/groupSite';
 

@@ -1,7 +1,7 @@
 /* Die drei Speicherplätze der freien Fabrik: ansehen, wechseln, den offenen Platz leeren. */
 import { KnsButton, KnsDialog, KnsList, KnsListItem, askConfirm } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
-import { PLAETZE, platzName, type Speicherplatz } from './protokoll';
+import { PLAETZE, platzName, type Speicherplatz } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { DATENBANK, inhaltVon, ladeStand, type PlatzInhalt } from './speicher';
 import type { Werk } from './werk';
 

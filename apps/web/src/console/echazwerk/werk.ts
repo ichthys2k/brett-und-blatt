@@ -3,8 +3,8 @@
  * denselben, darum zeigen beide immer denselben Stand. Ohne Zuschauer und im Hintergrund sichert er und ruht.
  */
 import { TICKS_PER_SECOND } from '@brett-und-blatt/fabrik';
-import type { AnWerk, Bau, Hinweis, Lauf, Platz, Puls, Rueckkehr, StufenStand, VomWerk } from './protokoll';
-import type { Zug } from './zug';
+import type { AnWerk, Bau, Hinweis, Lauf, Platz, Puls, Rueckkehr, StufenStand, VomWerk } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
+import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 /** So weit bleibt das Bild hinter der Rechnung, damit zwischen zwei Nachrichten nichts fehlt. */
 const RUECKSTAND = 2;

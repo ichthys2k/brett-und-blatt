@@ -78,7 +78,16 @@ export class FernKacheln {
   private nah: Kollision | null = null;
 
   /** `frei`: Flächen, auf denen nichts Fernes wächst (Bauplätze der Web-App, etwa die Fabrik). */
-  constructor(private readonly welt: AuenWelt, private readonly frei: readonly Rechteck[] = []) {}
+  /** `vorher`: Kacheln, die von den neuen Flächen unberührt bleiben, werden übernommen statt neu bepflanzt. */
+  constructor(private readonly welt: AuenWelt, private readonly frei: readonly Rechteck[] = [], vorher?: FernKacheln | null) {
+    if (!vorher || vorher.welt !== welt) return;
+    const gleich = (a: Rechteck, b: Rechteck) => a.x0 === b.x0 && a.z0 === b.z0 && a.x1 === b.x1 && a.z1 === b.z1;
+    const anders = [...frei.filter((r) => !vorher.frei.some((s) => gleich(r, s))), ...vorher.frei.filter((r) => !frei.some((s) => gleich(r, s)))];
+    for (const [key, kachel] of vorher.kacheln) {
+      const [ix, iz] = key.split(',').map(Number) as [number, number];
+      if (!anders.some((r) => schneidet(r, { x0: ix * ABSCHNITT, z0: iz * ABSCHNITT, x1: (ix + 1) * ABSCHNITT, z1: (iz + 1) * ABSCHNITT }))) this.kacheln.set(key, kachel);
+    }
+  }
 
   /** Die Kachel, oder `null`, wo keine Landschaft liegt. */
   at(ix: number, iz: number): FernKachel | null {

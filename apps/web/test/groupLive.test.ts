@@ -11,7 +11,7 @@ import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GroupSite, loadShared, type GroupCommand } from '../src/console/gruppen/groupSite';
-import { HANG } from '../src/console/fabrikGelaende/hill';
+import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { GroupLive, type LiveState } from '../src/lib/groupLive';
 import { groupRequest, newToken } from '../src/lib/workGroups';
 

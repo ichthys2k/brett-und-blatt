@@ -1,7 +1,7 @@
 /* Kurze Meldung nach dem Nachholen. Bleibt stehen, bis man sie wegklickt oder eine Weile spielt. */
 import { useEffect } from 'react';
-import { rueckkehrText } from './abwesenheit';
-import type { Rueckkehr } from './protokoll';
+import { rueckkehrText } from '@brett-und-blatt/fabrik-gelaende/echazwerk/abwesenheit';
+import type { Rueckkehr } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 
 const BLEIBT_MS = 20_000;
 

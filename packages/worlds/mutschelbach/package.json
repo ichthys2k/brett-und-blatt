@@ -14,6 +14,8 @@
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
     "./abbauberge": "./src/abbauberge.ts",
     "./bausperren": "./src/bausperren.ts",
+    "./geo": "./src/geo/index.ts",
+    "./vorkommen": "./src/vorkommen.ts",
     "./stadt-boden": {
       "types": "./src/stadtBoden.typen.d.ts",
       "default": "./src/stadtBoden.ts"

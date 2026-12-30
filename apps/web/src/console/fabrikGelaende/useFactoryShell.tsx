@@ -2,39 +2,70 @@
  * Die Fabrik als Gast der offenen Stadt (#2577): ihre Körper und ihr Bild, „Bauen“ in der Nähe und der Baumodus von oben.
  * Gemeinsam für die eigene Fabrik (`FactoryWorld.tsx`) und die einer Gruppe (`gruppen/GroupWorld.tsx`).
  */
-import { topModal, useDirectGamepad, useInputSource } from '@brett-und-blatt/ui';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { askAlert, topModal, useDirectGamepad, useInputSource } from '@brett-und-blatt/ui';
+import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { distanceTo } from './areaScenes';
 import { createBuildSlot } from './buildSlot';
-import { FactoryInWorld } from './FactoryInWorld';
+import { sound } from '../../lib/sound';
+import { FactoryInWorld, NOWHERE, type Here } from './FactoryInWorld';
+import { FoundDialog, plotAt, type Tile } from './Found';
 import type { Runner } from './runner';
 import { Sticker } from './sticker';
 import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
-import { HANG, TAL } from './works';
+import { HANG, TAL, type Area, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { factorySolids } from './worldSolids';
 import '../echazwerk/echazwerk.css';
 import './hillFactory.css';
 
 /** Auf den Bauplätzen wächst nichts. */
-export const CLEARED = [HANG, TAL].map(({ corner, side }) => ({ x0: corner.x - 2, z0: corner.z - 2, x1: corner.x + side + 2, z1: corner.z + side + 2 }));
+const clear = ({ corner, side }: Area) => ({ x0: corner.x - 2, z0: corner.z - 2, x1: corner.x + side + 2, z1: corner.z + side + 2 });
+export const CLEARED = [HANG, TAL].map(clear);
 /** Ein Platz südlich der Beispielfabrik am Hang, Blick nach Norden auf sie. */
 export const FACTORY_SPOT = { x: HANG.corner.x + 52, z: HANG.corner.z + 82, yaw: 0 } as const;
+/** Wo man an einem eigenen Platz ankommt: am Rand der Baufläche, wo es trocken und flach ist, mit Blick zur Mitte. */
+function spotOf({ area, site, water }: Hill): { x: number; z: number; yaw: number } {
+  const { corner, side } = area;
+  const half = side / 2;
+  const wet = new Set(water);
+  const at = (x: number, y: number): number => y * side + x;
+  const height = (cell: number): number => site.heights?.[cell] ?? 0;
+  const edges = [
+    { x: half, z: side + 2, yaw: 0, rim: at(half, side - 1), next: at(half, side - 6) },
+    { x: half, z: -2, yaw: Math.PI, rim: at(half, 0), next: at(half, 5) },
+    { x: side + 2, z: half, yaw: Math.PI / 2, rim: at(side - 1, half), next: at(side - 6, half) },
+    { x: -2, z: half, yaw: -Math.PI / 2, rim: at(0, half), next: at(5, half) },
+  ].map((e) => ({ ...e, bad: (wet.has(e.rim) ? 10_000 : 0) + Math.abs(height(e.rim) - height(e.next)) }));
+  const { x, z, yaw } = edges.reduce((a, b) => (b.bad < a.bad ? b : a));
+  return { x: corner.x + x, z: corner.z + z, yaw };
+}
+
 /** So heißt „Bauen“ je Eingabe: auf der Tastatur N (B ist beim Graben die Werkstatt), am Controller die Kontexttaste LT. */
 const KEY_HINT = { pointer: '', keyboard: ' (N)', gamepad: ' (LT)' } as const;
+/** So weit weg vom Platz (Meter) kommt die Figur beim Wechsel nach. */
+const FAR = 60;
 /** LT in der Zählung des Standard-Controllers. */
 const PAD_LT = 6;
 
 /**
  * `loaded`: die laufende Fabrik, noch `null`, solange es keine gibt. Ein neuer Runner löst den alten ab, ohne dass Bühne oder
  * Baumodus neu aufgebaut werden: Ansicht, Kamera und Werkzeug bleiben.
- * `warning`: etwa eine abgerissene Verbindung. `scope`: Stand, zu dem die Starthilfe zählt.
+ * `warning`: etwa eine abgerissene Verbindung. `scope`: Stand, zu dem die Starthilfe zählt. `group`: Alle in der Gruppe bauen mit.
+ *
+ * Wer außerhalb der Plätze steht, kann dort einen neuen anlegen: `Works.found` bzw. in der Gruppe der Zug `found`.
  */
 export function useFactoryShell(
-  loaded: { runner: Runner } | null, note: string, scope: string, warning?: string,
+  loaded: { runner: Runner } | null, note: string, scope: string, warning?: string, group = false,
   /** Spricht an Mats' Stelle (eigene Bahn). */
   guide?: (building: boolean) => ReactNode,
 ) {
-  const [near, setNear] = useState(false);
+  const [here, setHere] = useState<Here>(NOWHERE);
+  const near = here.area !== null;
+  /** Kachel, für die gerade gefragt wird, ob dort ein Bauplatz entstehen soll. */
+  const [asked, setAsked] = useState<Tile | null>(null);
+  /** Der Platz, an dem der Baumodus beginnt. */
+  const [start, setStart] = useState(0);
   const [wanted, setBuilding] = useState(false);
   const building = wanted && loaded !== null;
   const current = useRef(loaded);
@@ -42,43 +73,106 @@ export function useFactoryShell(
   const [slot] = useState(createBuildSlot);
   const { inputSource } = useInputSource();
   const offered = near && !building && loaded !== null;
+  const nearest = here.area ?? 0;
   const build = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
+    setStart(nearest);
     setBuilding(true);
-  }, []);
+  }, [nearest]);
+  // Nahe an einem Platz bleibt „Bauen“ die Hauptsache, der neue Platz ist dann nur ein Knopf.
+  const vacant = !building && loaded !== null && loaded.runner.locked === null ? here.free : null;
+  const ask = useCallback(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setAsked(vacant);
+  }, [vacant]);
+  const founding = useRef(false);
+  const found = (move: FoundMove): void => {
+    setAsked(null);
+    if (!loaded) return;
+    founding.current = true;
+    loaded.runner.found(move, () => {
+      founding.current = false;
+      sound.play('aufbau-graben');
+      setStart(plotAt(current.current!.runner.works, move));
+      setBuilding(true);
+    });
+  };
   const done = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
     setBuilding(false);
   }, []);
+  const act = offered ? build : vacant ? ask : null;
   useEffect(() => {
-    if (!offered) return undefined;
+    if (!act) return undefined;
     const key = (e: KeyboardEvent): void => {
       if (e.code !== 'KeyN' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || topModal()) return;
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable="true"]')) return;
       e.preventDefault();
-      build();
+      act();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [offered, build]);
+  }, [act]);
   // LT selbst abfragen: Die Absicht „hochrollen“ dazu meldet auch der rechte Stick, der hier nur umsieht.
   const held = useRef(false);
   useDirectGamepad(({ padIndex }) => {
     const down = (navigator.getGamepads()[padIndex]?.buttons[PAD_LT]?.value ?? 0) > 0.5;
     const pressed = down && !held.current;
     held.current = down;
-    if (pressed && offered && !topModal()) build();
+    // Abseits der Plätze gehört LT dem Graben, falls man eine Schaufel dabeihat; der Knopf geht auch mit dem Zeiger (R3).
+    if (pressed && act && (offered || !digs.current) && !topModal()) act();
   });
   // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
-  const starter = useFactoryGuide(loaded?.runner ?? null, scope, !guide && (offered || building), building);
-  const mats = guide && loaded && (offered || building) ? guide(building) : starter;
+  const starter = useFactoryGuide(loaded?.runner ?? null, scope, !guide && ((offered && nearest < 2) || building), building);
+  const mats = guide && loaded && ((offered && nearest < 2) || building) ? guide(building) : starter;
   const offer = useRef(offered);
   offer.current = offered;
   const context = useCallback(() => offer.current, []);
 
-  const solids = useCallback((feet: () => { x: number; z: number }, size: number) => factorySolids(() => current.current?.runner.works ?? null, feet, size, () => current.current?.runner.changes ?? 0), []);
-  const inhalt = useCallback((digging: boolean) => (loaded ? <FactoryInWorld runner={loaded.runner} onNear={setNear} slot={slot} ownsGround={!digging} /> : null), [loaded, slot]);
+  // Lehnt die Gruppe den Platz ab (jemand war schneller), steht der Grund sonst nur im Baumodus.
+  const message = loaded?.runner.message ?? null;
+  useEffect(() => {
+    if (!message || !founding.current) return;
+    founding.current = false;
+    void askAlert({ title: 'Kein neuer Bauplatz', text: message.text });
+  }, [message]);
 
+  const count = loaded?.runner.works.hills.length ?? 0;
+  /** Freie Flächen und Reiseziele; neue Listen nur, wenn ein Platz dazukommt. */
+  const [cleared, travel] = useMemo(() => {
+    const plots = current.current?.runner.works.hills.slice(2) ?? [];
+    return [
+      plots.length > 0 ? [...CLEARED, ...plots.map((h) => clear(h.area))] : CLEARED,
+      plots.map((h) => ({ id: h.area.region.id, label: `Bauplatz ${h.area.name}`, ...spotOf(h) })),
+    ];
+  }, [count]);
+
+  /** Trägt die Welt ein: setzt die Figur um. */
+  const reise = useRef<((at: { x: number; z: number; yaw: number }) => void) | null>(null);
+  const stands = useRef<(() => { x: number; z: number }) | null>(null);
+  const feetAt = useCallback(() => stands.current?.() ?? null, []);
+  const digs = useRef(false);
+  /** Wechselt der Baumodus auf einen fernen Platz, geht die Figur mit: Nur um sie herum zeichnet die Welt den Boden genau. */
+  const go = useCallback((area: number) => {
+    const hill = current.current?.runner.works.hills[area];
+    const at = stands.current?.();
+    if (hill && at && distanceTo(hill.area, at.x, at.z) > FAR) reise.current?.(area < 2 ? FACTORY_SPOT : spotOf(hill));
+  }, []);
+  const solids = useCallback((feet: () => { x: number; z: number }, size: number) => {
+    stands.current = feet;
+    return factorySolids(() => current.current?.runner.works ?? null, feet, size, () => current.current?.runner.changes ?? 0);
+  }, []);
+  const inhalt = useCallback((digging: boolean) => {
+    digs.current = digging;
+    return loaded ? <FactoryInWorld runner={loaded.runner} feet={feetAt} onHere={setHere} slot={slot} ownsGround={!digging} /> : null;
+  }, [loaded, slot, feetAt]);
+
+  const newPlot = (hint: string): ReactNode => (
+    <button type="button" className="hfa-werkzeug hfa-neu" data-knopf="bauplatz" onClick={ask}>
+      <Sticker art="bauen" size={26} />
+      Bauplatz hier anlegen{hint}
+    </button>
+  );
   const overlay: ReactNode = (
     <>
       {offered && (
@@ -89,10 +183,13 @@ export function useFactoryShell(
             <Sticker art="bauen" size={40} />
             Bauen{KEY_HINT[inputSource]}
           </button>
+          {vacant && newPlot('')}
         </div>
       )}
-      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} onDone={done} />}
+      {!offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : KEY_HINT[inputSource])}</div>}
+      {asked && loaded && <FoundDialog works={loaded.runner.works} tile={asked} group={group} onFound={found} onClose={() => setAsked(null)} />}
+      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go }} onDone={done} />}
     </>
   );
-  return { solids, inhalt, building, overlay, near, context };
+  return { solids, inhalt, building: building || asked !== null, overlay, near, context, cleared, travel, reise };
 }

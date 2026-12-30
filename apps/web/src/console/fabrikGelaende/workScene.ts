@@ -68,6 +68,14 @@ export const WORKS: Partial<Record<BuildingKey, Work>> = {
     ],
     puffs: [{ at: [1.15, 0.2, 0.9], color: '#e4dcc0', rise: 1.1, size: 0.42 }],
   },
+  // Gruben und Brüche an anderen Orten: Ein Spaten oder eine Hacke holt aus, es staubt in der Farbe der Ware.
+  'clay-pit': { rigs: [{ pivot: [-0.55, 0.15, 0.55], motion: 'strike', amount: -1.1, pace: 0.8, boxes: tool(1.1, [0.5, 0.36, 0.12], STAHL) }], puffs: [{ at: [-0.2, 0.3, 0.7], color: '#c98a64', rise: 0.7, size: 0.24 }] },
+  'gravel-bank': { rigs: [{ pivot: [0.1, 0.15, 0.75], motion: 'strike', amount: 1.1, pace: 0.9, boxes: tool(1.1, [0.5, 0.36, 0.12], STAHL) }], puffs: [{ at: [-0.3, 0.7, 0.3], color: '#d9b877', rise: 0.7, size: 0.24 }] },
+  'sand-pit': { rigs: [{ pivot: [0.1, 0.15, 0.75], motion: 'strike', amount: 1.1, pace: 0.9, boxes: tool(1.1, [0.5, 0.36, 0.12], STAHL) }], puffs: [{ at: [-0.3, 0.7, 0.3], color: '#f2d79a', rise: 0.8, size: 0.28 }] },
+  'ore-mine': { rigs: [{ pivot: [-0.65, 0.15, 0.75], motion: 'strike', amount: -1.3, pace: 1, boxes: tool(1.1, [0.8, 0.18, 0.18], STAHL) }], puffs: [{ at: [0, 0.4, 0.7], color: '#a8553a', rise: 0.8, size: 0.24 }] },
+  'shale-quarry': { rigs: [{ pivot: [0.7, 0.15, 0.2], motion: 'strike', amount: 1.3, pace: 1, boxes: tool(1.2, [0.8, 0.18, 0.18], STAHL) }], puffs: [{ at: [0.2, 0.6, -0.1], color: '#77727f', rise: 0.8, size: 0.26 }] },
+  'salt-spring': { rigs: [crate([0.75, 0.35, 0.75], 0.6, 0.36)], puffs: [{ at: [0, 1.7, -0.4], color: '#eef4f8', rise: 1.2, size: 0.3 }] },
+  'trading-post': { rigs: [crate([0.72, 0.4, -0.3], 0.7)] },
   stonemason: {
     rigs: [{ pivot: [0.55, 0.15, 0.55], motion: 'strike', amount: 1.2, pace: 1.1, boxes: tool(1.15, [0.75, 0.5, 0.5], '#b98a4a') }],
     puffs: [{ at: [-0.35, 0.45, 0.62], color: '#e8e0c8', rise: 0.8, size: 0.26 }],

@@ -3,16 +3,18 @@ import { createWorksite, loadWorksite, saveWorksite, type SavedWorksite, type Wo
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Bauer } from '../src/console/echazwerk/bauer';
-import type { Zug } from '../src/console/echazwerk/zug';
-import { HANG, TAL, quarryRecipe, type Ground } from '../src/console/fabrikGelaende/hill';
-import { restoreWorks, storeWorks } from '../src/console/fabrikGelaende/save';
-import { advanceTo, applyMove, factoryChecksum, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from '../src/console/fabrikGelaende/shared/factory';
-import { MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove } from '../src/console/fabrikGelaende/shared/moves';
-import { available } from '../src/console/fabrikGelaende/shared/cost';
-import { lineMove, moveFor } from '../src/console/fabrikGelaende/shared/tools';
-import { HOUSES, type StoreRef } from '../src/console/fabrikGelaende/works';
+import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
+import { FAR_SOURCES, HANG, TAL, quarryRecipe, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import { advanceTo, applyMove, factoryChecksum, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
+import { MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
+import { available } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import { HOUSES, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 import stand from './fixtures/fabrik-gelaende-k9.json';
 
+/** Was es am Hang und im Tal gibt; die Quellen anderer Orte sind dort gesperrt. */
+const HERE = HOUSES.filter((type) => !FAR_SOURCES.includes(type));
 const ground: Ground = digPlace(holeSpielWelt());
 const NOW = 1_800_000_000_000;
 const cell = (x: number, y: number): number => y * HANG.side + x;
@@ -122,7 +124,7 @@ function randomMove(f: SharedFactory, roll: (n: number) => number): FactoryMove 
   const taken = built && roll(3) > 0 ? built.at : spot();
   switch (roll(14)) {
     case 0: case 1: case 2: {
-      const type = pick(HOUSES)!;
+      const type = pick(HERE)!;
       return moveFor(f.works, area, { art: 'haus', type, feld: spot(), ware: type === BUILDING.sorter ? WARE.soil : -1, ...(type === BUILDING.quarry && roll(2) ? { recipe: quarryRecipe(true) } : {}) });
     }
     case 3: return moveFor(f.works, area, { art: 'haus', type: BUILDING.quarry, feld: cell(38 + roll(28), 18 + roll(26)), ware: -1 });

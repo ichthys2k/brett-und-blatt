@@ -4,9 +4,9 @@ import { Euler, InstancedMesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { hausGeometrie } from '../src/console/echazwerk/haeuser';
 import { drivenShafts, isBusy, RECENT } from '../src/console/fabrikGelaende/busy';
-import { exampleHill, Hill, SIDE, type Ground } from '../src/console/fabrikGelaende/hill';
+import { exampleHill, Hill, SIDE, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { pose, WorkScene, WORKS } from '../src/console/fabrikGelaende/workScene';
-import { HOUSES } from '../src/console/fabrikGelaende/works';
+import { HOUSES } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const ground: Ground = digPlace(holeSpielWelt());
 

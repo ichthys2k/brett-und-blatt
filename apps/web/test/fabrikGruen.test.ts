@@ -1,7 +1,7 @@
 import { digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
-import { ORIGIN, SIDE, Hill, type Ground } from '../src/console/fabrikGelaende/hill';
-import { GROW_TICKS, Regrowth, growthOf, type GrowStore } from '../src/console/fabrikGelaende/regrow';
+import { ORIGIN, SIDE, Hill, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { GROW_TICKS, Regrowth, growthOf, type GrowStore } from '@brett-und-blatt/fabrik-gelaende/regrow';
 import { BUILDING } from '@brett-und-blatt/fabrik';
 
 const ground: Ground = digPlace(holeSpielWelt());

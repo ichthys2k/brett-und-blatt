@@ -4,10 +4,10 @@
  */
 import { adoptFactory, type AdoptResult, type Worksite } from '@brett-und-blatt/werkort';
 import type { SiteSpec } from '@brett-und-blatt/fabrik';
-import { PLAETZE, type Platz } from './protokoll';
+import { PLAETZE, type Platz } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { DATENBANK, inhaltVon, ladeStand, type PlatzInhalt } from './speicher';
 import { Stufe } from './stufe';
-import { ENINGEN, SPEC, stufenSpec } from './zug';
+import { ENINGEN, SPEC, stufenSpec } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 export type AlterPlatz = Exclude<Platz, 'gross'>;
 

@@ -412,7 +412,11 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
   const nebenUmgebung = useMemo(() => (neben ? { frei: (x: number, z: number) => !nebenKollision!.blocked(x, z, 0.35) } : null), [neben, nebenKollision]);
   const nebenLandschaft = useMemo(() => (neben ? [neben.landschaft] : []), [neben]);
   // Pflanzen des fernen Landes entstehen erst in der Nähe, für Zeichnung und Physik aus denselben Kacheln (#2257).
-  const fernKacheln = useMemo(() => new FernKacheln(welt, werkFrei), [welt, werkFrei]);
+  const fernVorher = useRef<FernKacheln | null>(null);
+  const fernKacheln = useMemo(() => (fernVorher.current = new FernKacheln(welt, werkFrei, fernVorher.current)), [welt, werkFrei]);
+  // Legt jemand einen Bauplatz an, ist er für jeden Abschnitt frei, den die Physik danach lädt.
+  const fernJetzt = useRef(fernKacheln);
+  fernJetzt.current = fernKacheln;
   // Nur wer gräbt, fällt auch: Sonst entsteht nichts.
   const graebtHier = graben !== null;
   const schlichterWald = useSchlichterBoden();
@@ -564,7 +568,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
       colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y), ...kartenColliders()],
       platforms: PLATTFORMEN,
-      sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker, ...(werkBlocker ?? [])] }, undefined, (ix, iz) => fernKacheln.at(ix, iz)?.blocker ?? [], [
+      sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker, ...(werkBlocker ?? [])] }, undefined, (ix, iz) => fernJetzt.current.at(ix, iz)?.blocker ?? [], [
         // Dächer, Obergeschosse und Dinge ohne eigenen Block (`../festigkeit.ts`).
         ...dachColliders([...welt.teile, ...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? []), ...(muehlenBau?.teile ?? [])]),
         ...dingColliders([...welt.teile, ...pfosten([...URWALD_TEILE, ...HAENGE_TEILE, ...plaetze.teile, ...biome.gross, ...(mitmachen.gasthof?.teile ?? [])])], [...welt.blocker, ...biome.blocker]),
@@ -2432,6 +2436,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     parcoursApi.current?.abbrechen();
     warpRef.current?.(z.x, z.z, z.yaw);
   };
+  if (werk?.reise) werk.reise.current = werkReise;
   const grafik = useGrafik();
   /** Vor dem Start der Sitzung schließt, was am Bildschirm offen ist. */
   const enterVr = () => {

@@ -4,6 +4,7 @@
  * Dorthin legt man seinen Beutel ab, und dorthin geht beim Abreißen und Zurücknehmen der volle Preis. Nur ganze Zahlen und feste
  * Reihenfolgen, damit in der Gruppe jedes Gerät dasselbe abbucht. Rein, ohne React, three und DOM.
  */
+import { FAR_SOURCES } from '../hill';
 import { BUILDING, BUILDINGS, TERRAIN_COSTS, WARES, changeStock, takeFromStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
 
 /** Der Beutel einer Person. `key` ist der Schlüssel der Ware. */
@@ -31,6 +32,8 @@ const HILL_PRICES: Readonly<Record<number, Readonly<Record<string, number>>>> = 
   [BUILDING.stonemason]: { wood: 10, limestone: 10 },
   [BUILDING.crusher]: { board: 20, ashlar: 10 },
   [BUILDING['undershot-wheel']]: { wood: 10, board: 10 },
+  // Quellen auf selbst angelegten Plätzen: Was man bis dorthin tragen kann, ohne Waren, die es im Gelände noch nicht gibt.
+  ...Object.fromEntries(FAR_SOURCES.map((type) => [type, { wood: 20 }])),
 };
 const wareOf = (key: string): WareId => WARES.find((w) => w.key === key)!.id;
 

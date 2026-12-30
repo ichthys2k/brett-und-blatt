@@ -5,8 +5,8 @@
 import { WARES } from '@brett-und-blatt/fabrik';
 import { KnsButton, KnsChoiceRow, KnsDialog, KnsEmpty, KnsInfoRow, KnsStepperRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
-import { contentText } from './hill';
-import { COMMON_WARES, LINE_VEHICLES, MOST_VEHICLES, number1, vehicleOf, type Draft, type Line, type LineVehicle, type StoreRef, type Works } from './works';
+import { contentText } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { COMMON_WARES, LINE_VEHICLES, MOST_VEHICLES, number1, vehicleOf, type Draft, type Line, type LineVehicle, type StoreRef, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const keyOf = (ref: StoreRef): string => `${ref.area}:${ref.id}`;
 const refOf = (key: string): StoreRef => {

@@ -4,7 +4,7 @@ import type { DigWork } from '@brett-und-blatt/graben';
 import { SLOPE, DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FactorySaver, openSession } from '../src/console/fabrikGelaende/persist';
-import { HANG } from '../src/console/fabrikGelaende/hill';
+import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { DigSaver, type SaveState } from '../src/console/graben/digSaver';
 import { deviceStore, openPart, type WorksitePart, type WorksitePort } from '../src/lib/worksiteHub';
 

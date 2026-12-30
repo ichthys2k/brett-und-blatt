@@ -39,7 +39,7 @@ export interface Landschaft {
 }
 
 /** Wie stark die Landschaft am Ort wirkt (0 bis 1), an der Kante weich überblendet. */
-export function landschaftsAnteil(l: Landschaft, x: number, z: number): number {
+export function landschaftsAnteil(l: Pick<Landschaft, 'gebiet' | 'rand'>, x: number, z: number): number {
   const { x0, z0, x1, z1 } = l.gebiet;
   const dx = Math.max(x0 - x, x - x1);
   const dz = Math.max(z0 - z, z - z1);

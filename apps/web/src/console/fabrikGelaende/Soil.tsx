@@ -4,8 +4,8 @@
  */
 import { BUILDING } from '@brett-und-blatt/fabrik';
 import { KnsButton, KnsChoiceRow } from '@brett-und-blatt/ui';
-import { HEAP_FILLED, givesSoil } from './hill';
-import type { Works } from './works';
+import { HEAP_FILLED, givesSoil } from '@brett-und-blatt/fabrik-gelaende/hill';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Auswahl des Steinbruch-Rezepts, für neue und stehende Steinbrüche. */
 export function SoilRow({ value, onChange }: { value: boolean; onChange: (soil: boolean) => void }) {

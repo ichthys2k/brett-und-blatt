@@ -12,7 +12,7 @@ import {
 } from './bahnform';
 import { FLAECHE } from './flaeche';
 import type { Werk } from './werk';
-import { ENINGEN, PFULLINGEN } from './zug';
+import { ENINGEN, PFULLINGEN } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 /** So weit fährt der Zug aus dem Bild (Meter). */
 const STRECKE = 210;

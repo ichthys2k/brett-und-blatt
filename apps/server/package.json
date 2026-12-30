@@ -92,6 +92,7 @@
     "@brett-und-blatt/online": "workspace:*",
     "@brett-und-blatt/weltbau": "workspace:*",
     "@brett-und-blatt/fabrik": "workspace:*",
+    "@brett-und-blatt/fabrik-gelaende": "workspace:*",
     "@brett-und-blatt/werkort": "workspace:*",
     "@brett-und-blatt/world-mutschelbach": "workspace:*"
   },

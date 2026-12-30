@@ -41,7 +41,7 @@ function openSource(at: Place): DigSource {
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */
-export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei'> {
+export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise'> {
   /** `digging`: Die Grube ist da und stellt das gemeinsame Höhenfeld. */
   inhalt: (digging: boolean) => ReactNode;
   field: LiveField | null;
@@ -50,6 +50,8 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   spot: { x: number; z: number; yaw: number };
   near: boolean;
   context: () => boolean;
+  /** Weitere Reiseziele: selbst angelegte Bauplätze. */
+  travel?: NonNullable<ConsoleWorldProps['werk']>['travel'];
   /** Der eigene Beutel, aus dem die Fabrik bezahlt wird; `null`, wenn er weg ist. */
   onWork?: (work: DigWork | null) => void;
 }
@@ -182,15 +184,17 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   const frei = guest?.frei;
   const spot = guest?.spot;
   const context = guest?.context;
+  const plots = guest?.travel;
+  const reise = guest?.reise;
   // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
   const travel = useMemo(() => {
     if (!spot) return undefined;
     const ways = [{ id: 'fabrik', label: 'Zur Fabrik', ...spot }, { id: 'grabstelle', label: 'Zur Grabstelle', ...start }];
-    return atFactory ? ways.reverse() : ways;
-  }, [spot, start, atFactory]);
+    return [...(atFactory ? ways.reverse() : ways), ...(plots ?? [])];
+  }, [spot, start, atFactory, plots]);
   const werk = useMemo(
-    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}) }),
-    [start, ready, inhalt, solids, frei, travel, context],
+    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}) }),
+    [start, ready, inhalt, solids, frei, travel, context, reise],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} />;
 }

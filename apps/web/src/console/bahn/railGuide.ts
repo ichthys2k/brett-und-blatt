@@ -5,7 +5,7 @@
  */
 import { BUILDING } from '@brett-und-blatt/fabrik';
 import { CELL_M } from '@brett-und-blatt/gelaende';
-import type { StoreRef, Works } from '../fabrikGelaende/works';
+import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { blockedBy, evenOut, issueText, type Peg, type Plan } from './railModel';
 
 /** Was für den Zug noch fehlt. Die ersten vier heißen wie in der Starthilfe, damit dieselben Knöpfe blinken. */
