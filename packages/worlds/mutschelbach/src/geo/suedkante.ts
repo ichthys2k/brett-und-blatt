@@ -19,8 +19,14 @@ function smooth(a: number, b: number, v: number): number {
 
 /** Lage der Donau (z) bei `x`. */
 export function donauZ(x: number): number {
+  // Die Punkte laufen von West nach Ost: halbieren statt durchzählen (läuft je Bodenpunkt).
   let i = 1;
-  while (i < DONAU.length - 1 && DONAU[i]![0] < x) i += 1;
+  let bis = DONAU.length - 1;
+  while (i < bis) {
+    const mitte = (i + bis) >> 1;
+    if (DONAU[mitte]![0] < x) i = mitte + 1;
+    else bis = mitte;
+  }
   const [[ax, az], [bx, bz]] = [DONAU[i - 1]!, DONAU[i]!];
   return az + (bz - az) * Math.min(1, Math.max(0, (x - ax) / (bx - ax)));
 }

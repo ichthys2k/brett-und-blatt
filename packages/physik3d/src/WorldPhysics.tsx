@@ -94,6 +94,9 @@ interface PlatformRuntime {
   pos: Vec3;
 }
 
+/** Bewegt sich eine Plattform näher (m) an der Figur, rechnet die Welt sie vor der Bewegung nach. */
+const PLATFORM_NEAR = 10;
+
 /** So tief (m) darf die Figur im alten Boden stehen und wird trotzdem angehoben, wenn er unter ihr wächst. */
 const LIFT_TOLERANCE = 0.3;
 
@@ -438,6 +441,7 @@ export class WorldPhysicsSimulation {
     this.streamSections(this.state.pos[0], this.state.pos[2]);
 
     // 1. Plattformen weiterfahren und Delta für Mitnahme merken.
+    let platformNear = false;
     const platformDeltas = new Map<string, Vec3>();
     for (const [id, rt] of this.platforms) {
       const shared = platformTimeSec !== undefined && Number.isFinite(platformTimeSec);
@@ -448,8 +452,11 @@ export class WorldPhysicsSimulation {
       platformDeltas.set(id, delta);
       rt.pos = next;
       rt.body.setTranslation({ x: next[0], y: next[1], z: next[2] }, true);
+      const { size } = rt.spec;
+      if (next.every((v, i) => Math.abs(v - this.state.pos[i]!) - size[i]! / 2 < PLATFORM_NEAR)) platformNear = true;
     }
-    if (this.platforms.size > 0) {
+    // Ferne Plattformen dürfen in den Abfragen nachhinken: Kommt die Figur heran, rechnet dieser Schritt alles nach.
+    if (platformNear) {
       this.world.step();
     }
 

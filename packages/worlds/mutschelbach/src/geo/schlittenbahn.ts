@@ -106,7 +106,12 @@ export function graber(bahn: Bahn): (x: number, z: number, h: number) => number 
   // Am Start liegt der Boden bündig unter der Fahrfläche, hinter dem Start als ebener Absprungplatz: Sonst stünde man
   // dort zu Fuß unter dem Schnee der Bahn.
   const anfang = bahn.punkte.slice(0, 26);
+  // Weiter als `BETT + 9` neben diesen Punkten ändert der Start nichts.
+  const weit = BETT + 9;
+  const [links, rechts] = [Math.min(...anfang.map((p) => p.x)) - weit, Math.max(...anfang.map((p) => p.x)) + weit];
+  const [oben, unten] = [Math.min(...anfang.map((p) => p.z)) - weit, Math.max(...anfang.map((p) => p.z)) + weit];
   const amStart = (x: number, z: number, h: number): number => {
+    if (x < links || x > rechts || z < oben || z > unten) return h;
     let [best, y, s] = [Infinity, 0, 0];
     for (let i = 0; i + 1 < anfang.length; i += 1) {
       const [a, b] = [anfang[i]!, anfang[i + 1]!];
