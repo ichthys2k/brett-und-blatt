@@ -24,6 +24,8 @@ const JOIN_MS = 60_000;
 const PLOT_CM = 3200;
 
 export const plotOf = (x: number, z: number): string => `${Math.floor(x / PLOT_CM)},${Math.floor(z / PLOT_CM)}`;
+/** Mitte eines Felds in Metern. */
+export const plotCentre = (plot: string): [x: number, z: number] => plot.split(',').map((n) => ((Number(n) + 0.5) * PLOT_CM) / 100) as [number, number];
 
 /** Eine Zeile zum Ablegen; dieselbe Nummer ersetzt die frühere Fassung, ohne Änderungen fällt sie weg. */
 export interface JournalRow extends JournalEntry {
@@ -128,14 +130,27 @@ export function planRevert(journal: readonly JournalEntry[], now: (key: string) 
   return { changes: changes.sort(([a], [b]) => (a < b ? -1 : 1)), kept: kept.size };
 }
 
-/** Übersicht für die Leitung: je Person, wie viele Stellen sie in der Zeit geändert hat. */
-export function summary(journal: readonly JournalEntry[], filter: Omit<RevertFilter, 'who'>): { who: string; places: number; last: number }[] {
-  const people = new Map<string, { keys: Set<string>; last: number }>();
+/** `plot`: das Feld, in dem die Person am meisten geändert hat. */
+export interface PersonSummary {
+  who: string;
+  places: number;
+  last: number;
+  plot: string;
+}
+
+/** Übersicht für die Leitung: je Person, wie viele Stellen sie in der Zeit geändert hat, wann zuletzt und wo vor allem. */
+export function summary(journal: readonly JournalEntry[], filter: Omit<RevertFilter, 'who'>): PersonSummary[] {
+  const people = new Map<string, { keys: Map<string, string>; last: number }>();
   for (const e of journal) {
     if (!matches(e, filter)) continue;
-    const p = people.get(e.who) ?? { keys: new Set(), last: 0 };
-    for (const [key] of e.changes) p.keys.add(key);
+    const p = people.get(e.who) ?? { keys: new Map(), last: 0 };
+    for (const [key] of e.changes) p.keys.set(key, e.plot);
     people.set(e.who, { keys: p.keys, last: Math.max(p.last, e.to) });
   }
-  return [...people].map(([who, { keys, last }]) => ({ who, places: keys.size, last })).sort((a, b) => b.last - a.last || (a.who < b.who ? -1 : 1));
+  const busiest = (plots: Iterable<string>): string => {
+    const counts = new Map<string, number>();
+    for (const plot of plots) counts.set(plot, (counts.get(plot) ?? 0) + 1);
+    return [...counts].sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1))[0]?.[0] ?? '';
+  };
+  return [...people].map(([who, { keys, last }]) => ({ who, places: keys.size, last, plot: busiest(keys.values()) })).sort((a, b) => b.last - a.last || (a.who < b.who ? -1 : 1));
 }

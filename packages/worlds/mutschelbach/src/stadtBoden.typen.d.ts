@@ -6,3 +6,5 @@ export const CITY_RULES: string;
 /** Der Anfang einer Stadt mit den Lagern am Start; `id` ist frei wählbar. */
 export function firstCity(id: string): Worksite;
 export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal): CityWorld<unknown>;
+/** Der bekannte Ort in der Nähe eines Felds aus dem Protokoll. */
+export function placeName(plot: string): string;

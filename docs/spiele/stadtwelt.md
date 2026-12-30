@@ -1,6 +1,6 @@
 # Eine gemeinsame Welt je Stadt
 
-Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Für den Boden sind Protokoll, Rücknahme und ein Server, der selbst mitrechnet, gebaut (Schalter `stadtwelt`, aus). Fabrik, Baulager, Oberfläche und Ansicht für die Leitung fehlen.** Der freigegebene Datenschutztext gilt nur für Gruppen bis acht; vor dem Einschalten braucht es sein Ja zum neuen Wortlaut.
+Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Für den Boden sind Protokoll, Rücknahme und ein Server, der selbst mitrechnet, gebaut (Schalter `stadtwelt`, aus). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Fabrik, Baulager und das Bauen in der Oberfläche fehlen.** Der freigegebene Datenschutztext gilt nur für Gruppen bis acht; vor dem Einschalten braucht es sein Ja zum neuen Wortlaut.
 
 ## Wer darf was
 
@@ -45,6 +45,7 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 - **Bleibt außen vor:** Unter einem Bau wird nichts zurückgesetzt. Gefällte Bäume wachsen von selbst nach. Beutel ändern sich nicht: Wer Erde mitgenommen hat, behält sie.
 - **Zurücknehmen** nach Person, Zeitraum und Feldern. Zurück geht nur, was noch so dasteht, wie die Person es hinterlassen hat. Hat danach jemand anders dort gebaut, bleibt dessen Arbeit; die Leitung sieht, wie viele Stellen das sind, bevor sie bestätigt.
 - Die Rücknahme steht selbst im Protokoll und lässt sich zurücknehmen.
+- **Ansicht:** `apps/web/src/console/stadtwelt/CityLead.tsx`, Texte und Aufrufe in `apps/web/src/lib/cityLead.ts`. Als Ort steht dort der bekannte Ort, der dem am meisten geänderten Feld am nächsten liegt (`placeName`). Gesperrte stehen immer in der Liste. Nachsehen legt keine Stadt an.
 - **Frist:** 30 Tage, wie an der Baustelle der Stadt, höchstens 20.000 Einträge.
 - **Rutschen** zählt zu dem Stich, der es ausgelöst hat.
 - **Ganze Stadt zurück:** Dafür gibt es schon das Zurückspulen durch den Betreiber (`apps/server/src/rewind.ts`, bis 30 Tage). Die Baustelle legt zusätzlich eigene Sicherungen an; ob die Stadtwelt sie braucht, zeigt die Größe des Stands.
@@ -61,7 +62,8 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 - [x] Zugang über Klasse und öffentliche Stadt, hinter dem Schalter `stadtwelt` (aus)
 - [ ] Private Welt mit Freunden
 - [ ] Abreißregel der öffentlichen Stadt (braucht den Erbauer je Bauteil aus F2)
-- [ ] Ansicht für die Leitung: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre
+- [x] Ansicht für die Leitung einer Klasse: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre für einen Tag
+- [ ] Dieselbe Ansicht für den Betreiber der öffentlichen Stadt (die Aufgaben selbst gehen schon über `/betreiber/stadtwelt`); Auswahl nach Gebiet
 - [x] Last mit 30 Geräten am lokalen Server (Boden)
 - [ ] Datenschutztext vorlegen, Prüfliste `docs/jugendschutz.md`
 - [ ] Bestehende Gruppenstände: Cornelius fragen, vorher weder löschen noch umziehen

@@ -37,6 +37,7 @@ import { useFeature } from '../../lib/features';
 import { AddByCardDialog } from '../AddByCard';
 import { ClassRank } from '../rank/ClassRank';
 import { CircleGroups } from '../gruppen/CircleGroups';
+import { CityLead } from '../stadtwelt/CityLead';
 import { groupsKnownHere } from '../../lib/workGroups';
 import { enrollInClass } from '../../lib/memberCard';
 
@@ -612,6 +613,7 @@ function ClassLead({ code, view, apply, onMessage, onEnd }: { code: string; onEn
           ))}
         </KnsSection>
       )}
+      <CityLead code={code} />
       <KnsSection title="Das dürfen die Klassenkarten zeigen">
         {CARD_SECTIONS.map((section) => (
           <KnsToggleRow key={section} label={SECTION_LABELS[section]} checked={view.sections[section]} onChange={(on) => void apply('configure', { sections: { [section]: on } })} />

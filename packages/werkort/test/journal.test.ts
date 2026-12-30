@@ -85,7 +85,7 @@ describe('Protokoll der gemeinsamen Stadt', () => {
     const t = town();
     t.set('anna', HOUR, { a: '1' });
     t.set('ben', 2 * HOUR, { a: '2', b: '1' });
-    expect(summary(t.journal, { from: 0, to: Infinity })).toEqual([{ who: 'ben', places: 2, last: 2 * HOUR }, { who: 'anna', places: 1, last: HOUR }]);
+    expect(summary(t.journal, { from: 0, to: Infinity })).toEqual([{ who: 'ben', places: 2, last: 2 * HOUR, plot: '0,0' }, { who: 'anna', places: 1, last: HOUR, plot: '0,0' }]);
     expect(pruned(t.journal, JOURNAL_DAYS * 24 * HOUR + 1.5 * HOUR).map((e) => e.who)).toEqual(['ben']);
     expect([plotOf(-1, 0), plotOf(3199, 3200)]).toEqual(['-1,0', '0,1']);
   });
