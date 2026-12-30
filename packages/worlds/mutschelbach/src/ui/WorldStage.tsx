@@ -102,7 +102,7 @@ import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './St
 import { neueTurmLage, type TurmLage } from './Turm';
 import { TurmGemeinsamSpiel, TurmSpiel, TurmWahlFenster, TurmWarteraum, type TurmStand } from './TurmFenster';
 import type { VrBruecke, VrRundenTafel } from '../vrTurm';
-import { usePromptItems } from '@brett-und-blatt/ui';
+import { KnsPraise, usePromptItems } from '@brett-und-blatt/ui';
 import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
 import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, linkAnkunft, type BlattId } from '../schnellreise';
@@ -187,6 +187,7 @@ import { digSolids, mergeSolids } from '../grabenFest';
 import { GuideCard, useDigGuide } from './DigGuide';
 import { AnliegenFenster, AnliegenKarte } from './Anliegen';
 import { useAnliegen } from './useAnliegen';
+import { useTeilziele } from './useTeilziele';
 import { ABSCHNITT, blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
@@ -2299,6 +2300,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const { bag: grabenBeutel, gear: grabenWerkzeug } = graben ?? {};
   const grabenZiel = graben && nextGoal(graben.bag, graben.gear, graben.work.stations, graben.work.now);
   const grabenWahl = graben?.chosen;
+  // Lob samt Ton für jedes geschaffte Teilziel.
+  const { lob, taten: lobeTaten } = useTeilziele(anliegen.nah, grabenZiel || null, () => onSound?.('quiz-richtig'));
   const grabenLeiste = useMemo(() => resolveHotbar(grabenBeutel && grabenWahl ? forestHotbar(grabenBeutel, grabenWahl) : FOREST_HOTBAR, grabenBeutel && grabenWerkzeug ? { [BAG_CONTAINER]: forestContainer(grabenBeutel, grabenWerkzeug, 'ich') } : {}, FOREST_ITEMS), [grabenBeutel, grabenWerkzeug, grabenWahl]);
   const meldeTaten = useCallback(
     (deeds: readonly Deed[]) => {
@@ -2318,14 +2321,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       if (deeds.some(({ kind }) => kind === 'built' || kind === 'crafted' || kind === 'cleared')) setWerkstattOffen(false);
       meldeTaten(deeds);
       sammleTaten(deeds);
+      lobeTaten(deeds);
     },
-    [meldeTaten, sammleTaten],
+    [meldeTaten, sammleTaten, lobeTaten],
   );
   const baue = (make: (work: DigWork) => Deed | null, bleibt = false) => {
     const deed = graben?.onMake(make);
     if (!deed) return;
     meldeTaten([deed]);
     sammleTaten([deed]);
+    lobeTaten([deed]);
     if (!bleibt) setWerkstattOffen(false);
   };
   // Der Ofen schmilzt nach der Uhr: Das Ziel sieht darum nach, auch wenn sonst nichts geschieht.
@@ -3011,6 +3016,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         )}
         {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
         {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} onFlach={onStauseeFlach} />}
+        {lob && <KnsPraise key={lob.id} title={lob.title} text={lob.text} />}
         {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} vr={vrFenster} />}
         {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} vr={vrFenster} />}
         {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}

@@ -178,15 +178,70 @@ function reach(need: Need, plot: Plot, from: Point, to: Point, around: readonly 
   return state(need, Math.max(0, Math.min(want - 1, want - away(nearest))), want, [{ at: nearest, fix }]);
 }
 
-function flow(need: Extract<Need, { kind: 'flow' }>, plot: Plot): NeedState {
+type Flow = Extract<Need, { kind: 'flow' }>;
+
+/** Woran das Wasser hängt: noch nicht tief genug, bergauf, aus einem zu tiefen Loch nicht heraus oder ein zu niedriger Rand. */
+export type FlowStop = 'shallow' | 'uphill' | 'pit' | 'bank';
+
+/** Wie die Rinne gerade steht: wo schon Wasser hinkommt, wie es weitergehen kann und was als Nächstes fehlt. */
+export interface FlowGuide {
+  readonly state: NeedState;
+  /** Von der roten Fahne bis zum letzten Punkt, den das Wasser erreicht. */
+  readonly wet: readonly Point[];
+  /** Vorschlag von dort zur blauen Fahne; leer, wenn die Rinne fertig ist. */
+  readonly ahead: readonly Point[];
+  readonly stop: FlowStop | null;
+}
+
+/** So viel tiefer als nötig darf die Sohle sein, bevor Zuschütten leichter ist, als alles Folgende so tief zu graben. */
+const PIT_CM = 40;
+
+/** Gerade Treppe aus Nachbarpunkten, ohne den Anfang. */
+function stairs(from: Point, to: Point): Point[] {
+  const out: Point[] = [];
+  let [x, y] = from;
+  while (x !== to[0] || y !== to[1]) {
+    if (Math.abs(to[0] - x) > Math.abs(to[1] - y)) x += Math.sign(to[0] - x);
+    else y += Math.sign(to[1] - y);
+    out.push([x, y]);
+  }
+  return out;
+}
+
+export function flowGuide(need: Flow, plot: Plot): FlowGuide {
   const deep = (p: Point) => plot.inside(p) && plot.ground(p) - plot.cm(p) >= need.depth;
   // Am Ziel darf es hinauslaufen, sonst müssen die Ufer höher sein als der Grund.
-  const holds = (p: Point) => deep(p) && (same(p, need.to) || STRAIGHT.every(([dx, dy]) => {
-    const bank: Point = [p[0] + dx, p[1] + dy];
-    return !plot.inside(bank) || deep(bank) || plot.cm(bank) > plot.cm(p);
-  }));
-  return reach(need, plot, need.from, need.to, STRAIGHT, holds(need.from), (a, b) => holds(b) && plot.cm(b) <= plot.cm(a), 'lower');
+  const lowBank = ([x, y]: Point): Point | undefined => STRAIGHT.map(([dx, dy]): Point => [x + dx, y + dy])
+    .find((bank) => plot.inside(bank) && !deep(bank) && plot.cm(bank) <= plot.cm([x, y]));
+  const holds = (p: Point) => deep(p) && (same(p, need.to) || !lowBank(p));
+  const away = ([x, y]: Point) => Math.abs(x - need.to[0]) + Math.abs(y - need.to[1]);
+  const want = away(need.from) + 1;
+  const start = holds(need.from);
+  const steps = start ? walk(plot, need.from, need.to, STRAIGHT, (a, b) => holds(b) && plot.cm(b) <= plot.cm(a)) : [];
+  const done = steps.length > 0 && same(steps.at(-1)!.at, need.to);
+  let end = done ? steps.length - 1 : 0;
+  for (let n = 1; !done && n < steps.length; n++) if (away(steps[n]!.at) < away(steps[end]!.at)) end = n;
+  const wet: Point[] = [];
+  for (let n = steps.length ? end : -1; n >= 0; n = steps[n]!.back) wet.unshift(steps[n]!.at);
+  if (done) return { state: state(need, want, want, []), wet, ahead: [], stop: null };
+
+  const last = wet.at(-1);
+  const ahead = last ? stairs(last, need.to) : [need.from, ...stairs(need.from, need.to)];
+  const next = ahead[0]!;
+  let stop: FlowStop;
+  let mark: Mark;
+  if (last && plot.ground(next) - need.depth - plot.cm(last) > PIT_CM) [stop, mark] = ['pit', { at: last, fix: 'raise' }];
+  else if (!deep(next)) [stop, mark] = ['shallow', { at: next, fix: 'lower' }];
+  else if (last && plot.cm(next) > plot.cm(last)) [stop, mark] = ['uphill', { at: next, fix: 'lower' }];
+  else {
+    const bank = lowBank(next);
+    [stop, mark] = bank ? ['bank', { at: bank, fix: 'raise' }] : ['shallow', { at: next, fix: 'lower' }];
+  }
+  const have = last ? Math.max(0, Math.min(want - 1, want - away(last))) : 0;
+  return { state: state(need, have, want, [mark]), wet, ahead, stop };
 }
+
+const flow = (need: Flow, plot: Plot): NeedState => flowGuide(need, plot).state;
 
 type Way = Extract<Need, { kind: 'way' }>;
 

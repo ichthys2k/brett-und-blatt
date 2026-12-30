@@ -3,6 +3,7 @@ export { KnsDialog, type KnsDialogProps } from './KnsDialog';
 export { KnsConfirm, type KnsConfirmProps } from './KnsConfirm';
 export { KnsGameBar, KnsIconButton, KnsSeatRow, KnsSheet, KnsToolbar, type KnsGameBarProps, type KnsIconButtonProps, type KnsSeatRowProps, type KnsSheetProps, type KnsToolbarProps } from './table';
 export { KnsAskHost, askAlert, askConfirm, askText, useConfirm, type AskOptions } from './ask';
+export { KnsPraise } from './praise';
 export { KnsBanner, KnsCode, KnsEmpty, KnsField, KnsPage, KnsSection, type KnsBannerProps, type KnsCodeProps, type KnsEmptyProps, type KnsFieldProps, type KnsPageProps, type KnsSectionProps, type KnsTone } from './page';
 export {
   KnsActionRow,

@@ -2,8 +2,8 @@
 import { GeberStage } from '@brett-und-blatt/figur3d';
 import { geberVon, gesteZu } from '@brett-und-blatt/figur3d/geber';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
-import { needLine, needText, progressText, type Mark } from '@brett-und-blatt/anliegen';
-import { giverSpot, goodsHint, goodsLeft, needsText, waresOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
+import { flowGuide, flowText, needLine, needText, plotOf, progressText, type Mark, type Need } from '@brett-und-blatt/anliegen';
+import { giverSpot, goodsHint, goodsLeft, needsText, waresOf, type Deed, type DigWork, type JobSite } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { WegZiel } from '../wegweiser';
@@ -30,12 +30,20 @@ function Sprecher({ name, text, portrait }: { name: string; text: string; portra
   return <GeberStage geber={geber} label={name} geste={gesteZu(text)} talking={redet} className="mutschelbach-anliegen-figur" />;
 }
 
+/** Der nächste Schritt an der Rinne. */
+function rinnenRat(work: DigWork, site: JobSite, need: Need): string | null {
+  if (need.kind !== 'flow') return null;
+  const { stop } = flowGuide(need, plotOf(site.job, site.at, work.sceneOf(site)));
+  return stop && flowText(stop);
+}
+
 /** Wer hier fragt und was als Nächstes fehlt; Antippen öffnet das Fenster. */
-export function AnliegenKarte({ lage: { site: { job }, state }, work, portrait, onOpen }: { lage: AnliegenLage; work: DigWork; portrait: Portrait; onOpen: () => void }) {
+export function AnliegenKarte({ lage: { site, state }, work, portrait, onOpen }: { lage: AnliegenLage; work: DigWork; portrait: Portrait; onOpen: () => void }) {
+  const { job } = site;
   useChanges(work);
   const next = state.needs.find((n) => !n.done);
   const text = next ? needLine(next) : 'Alles stimmt! Sag Bescheid.';
-  const rat = next?.need.kind === 'goods' ? goodsHint(job, work.jobRecord(job.id), work.bag) : null;
+  const rat = next?.need.kind === 'goods' ? goodsHint(job, work.jobRecord(job.id), work.bag) : next ? rinnenRat(work, site, next.need) : null;
   return (
     <button type="button" className="mutschelbach-mats" data-anliegen={job.id} aria-label={`${job.giver}: ${job.title}. ${text}. ${rat ?? ''} Ansehen`} onClick={onOpen}>
       <Bild name={job.giver} portrait={portrait} size={44} />

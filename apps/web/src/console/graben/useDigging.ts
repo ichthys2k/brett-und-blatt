@@ -26,6 +26,8 @@ export const keyOf = (material: MaterialId): string => MATERIALS.find((m) => m.i
 
 function play(deed: Deed): void {
   const rate = 0.94 + Math.random() * 0.12;
+  // Abgeben und Helfen lobt die Welt selbst, mit Ton.
+  if (deed.kind === 'brought' || deed.kind === 'helped') return;
   if (deed.kind === 'slid') sound.play('aufbau-rutschen');
   else if (deed.kind === 'chopped' || deed.kind === 'wildChopped') sound.play('abbau-schlag-holz-a', { rate });
   else if (deed.kind === 'felled' || deed.kind === 'wildFelled') sound.play('aufbau-baum');

@@ -1979,3 +1979,33 @@
   /* Das Wort der Zeile wird nie schmaler als sein längstes Wort; sonst läuft der Wert rechts hinein. */
   min-width: min-content;
 }
+
+/* Lob für ein geschafftes Teilziel (praise.tsx) */
+.kns-praise {
+  position: fixed;
+  left: 50%;
+  top: 26%;
+  transform: translateX(-50%);
+  z-index: 90;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: min(90vw, 34rem);
+  padding: 14px 28px 16px;
+  border: 4px solid #f0b429;
+  border-radius: 20px;
+  background: #fffdf5;
+  color: #20140c;
+  text-align: center;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  animation: kns-praise-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.kns-praise strong { font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.15; color: #1f7a3a; }
+.kns-praise-star { font-size: 2.8rem; line-height: 1; color: #f0b429; animation: kns-praise-spin 0.8s ease-out; }
+@keyframes kns-praise-pop { from { opacity: 0; transform: translateX(-50%) scale(0.4); } }
+@keyframes kns-praise-spin { from { transform: rotate(-200deg) scale(0.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .kns-praise, .kns-praise-star { animation: none; }
+}

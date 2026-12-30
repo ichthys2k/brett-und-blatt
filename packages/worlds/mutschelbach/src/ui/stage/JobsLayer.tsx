@@ -1,4 +1,4 @@
-import { toWorld, waterOn, wayOn, type Mark, type Point } from '@brett-und-blatt/anliegen';
+import { flowGuide, plotOf, toWorld, waterOn, wayOn, type Mark, type Point } from '@brett-und-blatt/anliegen';
 import { CELL_M, heightAt } from '@brett-und-blatt/gelaende';
 import { giverSpot, jobCentre, placed, type DigWork, type JobSite, type Spot } from '@brett-und-blatt/graben';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
@@ -22,6 +22,20 @@ const [WOOD, DARK, STRAW, STONE, GRASS] = ['#a5713a', '#7a4a24', '#d9b25a', '#cf
 
 /** Pfosten mit Fähnchen; der rote zeigt, wo eine Rinne oder ein Weg beginnt. */
 const stake = ({ x, z }: Spot, y: number, flag: string): Teil[] => [box(0.09, 1.3, 0.09, '#f4ead0', x, y + 0.65, z), box(0.42, 0.26, 0.04, flag, x + 0.24, y + 1.15, z)];
+
+/** Die Rinne am Boden: blau, so weit das Wasser schon kommt, gelb, wie es zur blauen Fahne weitergehen kann. */
+function channelLine(site: JobSite, work: DigWork): Teil[] {
+  const plot = plotOf(site.job, site.at, work.sceneOf(site));
+  return site.job.needs.flatMap((need): Teil[] => {
+    if (need.kind !== 'flow') return [];
+    const { wet, ahead } = flowGuide(need, plot);
+    const dot = (p: Point, size: number, color: string) => {
+      const { x, z } = placed(site.at, p);
+      return box(size, 0.08, size, color, x, plot.cm(p) / 100 + 0.14, z);
+    };
+    return ahead.length === 0 ? [] : [...wet.map((p) => dot(p, 0.9, '#2b8fd8')), ...ahead.map((p) => dot(p, 0.4, '#ffd92e'))];
+  });
+}
 
 /** Geländer am Weg entlang, einen Schritt neben der Mitte. */
 function railing(site: JobSite, work: DigWork): Teil[] {
@@ -156,7 +170,7 @@ function placeParts(site: JobSite, work: DigWork, done: boolean, klotz: boolean)
     return stake(placed(site.at, p), work.cm(i, j) / 100, flag);
   };
   const corners = ([[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]] as Point[]).flatMap((p) => post(p, '#f0b429'));
-  return [...parts, ...corners, ...site.job.needs.flatMap((n) => (n.kind === 'flow' || n.kind === 'way' ? [...post(n.from, '#d0362b'), ...post(n.to, '#2b6fd0')] : []))];
+  return [...parts, ...corners, ...channelLine(site, work), ...site.job.needs.flatMap((n) => (n.kind === 'flow' || n.kind === 'way' ? [...post(n.from, '#d0362b'), ...post(n.to, '#2b6fd0')] : []))];
 }
 
 /** Wasser als ein Netz: je Punkt vier Dreieckspaare, zum nächsten nassen Punkt auf halber Höhe. */

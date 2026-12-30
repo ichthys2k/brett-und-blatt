@@ -1,7 +1,7 @@
 /** Die Liste zum Abhaken: ein kurzer Satz je Punkt, aus den Daten gerechnet, damit Text und Prüfung nie auseinanderlaufen. */
 import { WARES, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, MATERIALS, SPECIES } from '@brett-und-blatt/gelaende';
-import type { NeedState } from './check';
+import type { FlowStop, NeedState } from './check';
 import type { Area, Goods, Need } from './types';
 
 const metres = (cm: number): string => (cm < 100 ? `${cm} cm` : `${String(cm / 100).replace('.', ',')} m`);
@@ -46,5 +46,18 @@ export function needLine(state: NeedState): string {
     const wares = Object.keys(need.goods) as WareKey[];
     if (wares.length === 1) return `Bringe ${WARES.find((w) => w.key === wares[0])!.name}: ${have} von ${want}`;
   }
+  if (need.kind === 'flow' && !done) {
+    return `Rinne vom roten zum blauen Fähnchen, ${metres(need.depth)} tief: ${Math.max(0, have - 1) * CELL_M} von ${(want - 1) * CELL_M} m`;
+  }
   return `${needText(need)} (${progressText(state)})`;
 }
+
+const STOPS: Readonly<Record<FlowStop, string>> = {
+  shallow: 'Folge den gelben Punkten: An der orangen Spitze ist es noch nicht tief genug.',
+  uphill: 'Dort geht es bergauf: Grab an der orangen Spitze noch tiefer.',
+  pit: 'Das Loch ist zu tief, da kommt das Wasser nicht heraus. Schütte es an der blauen Spitze auf.',
+  bank: 'Der Rand ist zu niedrig: Schütte an der blauen Spitze etwas auf.',
+};
+
+/** Was der Rinne gerade fehlt, in Worten. */
+export const flowText = (stop: FlowStop): string => STOPS[stop];

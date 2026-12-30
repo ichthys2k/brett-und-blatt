@@ -42,7 +42,8 @@ describe('Prüfregeln im Gelände', () => {
     for (let x = 2; x <= 8; x++) set([x, 5], -50 - x * 5);
     expect(look(need).done).toBe(true);
     set([5, 5], -45);
-    expect(look(need)).toMatchObject({ done: false, marks: [{ at: [4, 5], fix: 'lower' }] });
+    // Markiert wird der Buckel selbst.
+    expect(look(need)).toMatchObject({ done: false, marks: [{ at: [5, 5], fix: 'lower' }] });
     set([5, 5], -75);
     // Gleich tief wie der Rest, aber neben der Rinne ist das Ufer weg.
     expect(look(need).done).toBe(true);
@@ -50,6 +51,12 @@ describe('Prüfregeln im Gelände', () => {
     for (let x = 2; x <= 8; x++) set([x, 5], -50 - x * 5);
     trial.level(SPOT, [5, 6], base([5, 6]) - 39);
     expect(look(need).done).toBe(true);
+  });
+
+  it('Rinne: aus einem zu tiefen Loch hilft Zuschütten, nicht noch tiefer graben', () => {
+    const need: Need = { kind: 'flow', from: [2, 5], to: [8, 5], depth: 40 };
+    set([2, 5], -150);
+    expect(look(need)).toMatchObject({ marks: [{ at: [2, 5], fix: 'raise' }] });
   });
 
   it('Rinne: am Hang quer geführt braucht sie ein talseitiges Ufer', () => {
