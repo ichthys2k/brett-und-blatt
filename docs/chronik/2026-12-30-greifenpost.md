@@ -1,0 +1,1 @@
+**30.12.2026 – Greifenpost (T6, Refs #2577).** Neues Lager „Greifenhorst“ und Fahrzeug „Greifenpost“: 8 Waren je Flug in gerader Linie von Horst zu Horst (`packages/fabrik-gelaende/src/works.ts`, `apps/web/src/console/fabrikGelaende/carrierScene.ts`, Test `apps/web/test/fabrikGreif.test.ts`). `CATALOG_VERSION` 14, `CITY_RULES` 9.

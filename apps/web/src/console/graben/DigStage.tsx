@@ -4,7 +4,7 @@
  */
 import type { FigureSpec } from '@brett-und-blatt/engine';
 import {
-  alongTrail, feed, findFarms, nextStageAt, settle, stroke, tend, towards, trace, type CropKind, type Beast, type FarmCells, type FarmGround, type Farms, type Fed, type Herd, type Piece, type Plot, type Point, type StrokeRefusal, type TendRefusal,
+  DUNG_REACH, growTimes, manured, alongTrail, feed, findFarms, nextStageAt, settle, stroke, tend, towards, trace, type HoeChoice, type Beast, type FarmCells, type FarmGround, type Farms, type Fed, type Herd, type Piece, type Plot, type Point, type StrokeRefusal, type TendRefusal,
 } from '@brett-und-blatt/farmen';
 import { heightAt, type MaterialId } from '@brett-und-blatt/gelaende';
 import { DigPointer, hitGround, inReach, spotAhead, withinReach, type Choice, type Deed, type DigWork, type Spot } from '@brett-und-blatt/graben';
@@ -32,7 +32,7 @@ export interface DigStageProps {
   /** Gewähltes Hofwerkzeug; `null` = graben und schütten. */
   piece: Piece | null;
   /** Was die Hacke sät. */
-  seed: CropKind;
+  seed: HoeChoice;
   farm: { current: FarmCells };
   onFarm: (cells: FarmCells) => void;
   plot: { current: Plot };
@@ -164,8 +164,9 @@ function Scene({ manager, pointer, work, figure, chosen, piece, seed, farm, onFa
         refusal = done.refusal;
         if (done.cells !== farm.current) onFarm(done.cells);
         // Die Hacke sät gleich und erntet, was reif ist.
-        if (piece === 'field' && !dumps) {
-          const tended = tend({ cells: farm.current, plot: plot.current, area: FARM_AREA, ground: farmGround, seed, aim, now: clockNow });
+        if ((piece === 'field' || piece === 'hive') && !dumps) {
+          const tended = tend({ cells: farm.current, plot: plot.current, area: FARM_AREA, ground: farmGround, seed: seed === 'well' || seed === 'hive' ? 'grain' : seed, aim, now: clockNow,
+            manured: manured(herd.current, farms.current, aim.x, aim.z, DUNG_REACH) });
           refusal ??= tended.refusal;
           if (tended.plot !== plot.current) onPlot(tended.plot);
         }
@@ -178,9 +179,9 @@ function Scene({ manager, pointer, work, figure, chosen, piece, seed, farm, onFa
     }
     const last = drawn.current;
     if (!last || last.cells !== farm.current || last.plot !== plot.current || clockNow >= last.until || last.changes !== work.changes || last.work !== work) {
-      drawn.current = { cells: farm.current, plot: plot.current, until: nextStageAt(plot.current, clockNow) ?? Infinity, changes: work.changes, work };
+      drawn.current = { cells: farm.current, plot: plot.current, until: nextStageAt(plot.current, clockNow, growTimes(farm.current, farmGround)) ?? Infinity, changes: work.changes, work };
       farms.current = findFarms(farm.current, FARM_AREA, farmGround);
-      hof.show(farmGeometry(farm.current, farms.current, work, plot.current, clockNow));
+      hof.show(farmGeometry(farm.current, farms.current, work, plot.current, clockNow, growTimes(farm.current, farmGround)));
     }
     // Folgende Tiere laufen der Figur nach und bleiben, wo sie in ein Gehege mit Platz kommen.
     trace(trail.current, feet);

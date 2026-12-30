@@ -63,4 +63,22 @@ export const GEMEINSAME_STADT = {
   online: true,
 } as const;
 
-export const DIRECT_GAMES: readonly (typeof FIGURENZAUBER | typeof ECHAZWERK | typeof GEMEINSAME_STADT)[] = [FIGURENZAUBER, ECHAZWERK, GEMEINSAME_STADT];
+/** Die eigene Fabrik in Mutschelbach (#2577), allein; das Menü der Stadt führt ebenfalls hin. */
+export const MEINE_FABRIK = {
+  id: 'meine-fabrik',
+  name: 'Meine Fabrik',
+  symbol: '🏗',
+  players: { min: 1, max: 1 },
+  meta: '3D-Aufbauspiel in Mutschelbach · 1 Spieler',
+  description: 'Deine eigene Fabrik am Hang in Mutschelbach: Steinbruch, Bahnen und Steinmetz. Maulwurf Mats zeigt dir die ersten Schritte.',
+  howToPlay: [
+    'Gehe zur Fabrik und wähle „Bauen“. Mats sagt dir, was als Nächstes dran ist.',
+    'Stelle Häuser auf und verbinde sie mit Bahnen. Die Beispielfabrik darfst du umbauen.',
+    'Du baust allein. Dein Stand bleibt auf diesem Gerät und gilt für alle, die es benutzen.',
+    'Zurück in die Stadt kommst du über das Menü.',
+  ],
+  href: paths.factory,
+  online: false,
+} as const;
+
+export const DIRECT_GAMES: readonly (typeof FIGURENZAUBER | typeof ECHAZWERK | typeof GEMEINSAME_STADT | typeof MEINE_FABRIK)[] = [FIGURENZAUBER, ECHAZWERK, GEMEINSAME_STADT, MEINE_FABRIK];

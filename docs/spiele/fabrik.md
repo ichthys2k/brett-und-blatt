@@ -32,7 +32,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | V1a | Kern: Vorkommen der Landschaft als Liste, Restader, Quarzsand als Quelle in der Wüste | gebaut 28.12.2026, nur Rechenkern und Daten; im Gelände erst mit V1b und V2 |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; ganz mit Controller und Tastatur bedienbar, mit Steinmetz und Brecher; Bildraten auf echten Geräten offen |
-| D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026, unverlinkt; Häuser sind fest; echte Geräte offen |
+| D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026; „Meine Fabrik“ für alle seit 30.12.2026, mit eigener Bahn; Häuser sind fest; echte Geräte offen |
 | D4, dritter Teil | Bauen in der offenen Welt (Baumodus von oben), auch neben dem Graben | gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte und Controller offen |
 | D6, Teil 1 | Kern: Abraum, Kippe und Halde; Gelände: Schütthaufen auf markierter Fläche | gebaut 29.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | D6, Teil 2 | Fabrik im Gelände: Steinbruch mit Abraum, Werkzeug „Halde“, Sortierweiche und Kippe; die Halde wächst sichtbar | Probe gebaut 29.12.2026, unverlinkt; echte Geräte offen |
@@ -270,6 +270,14 @@ Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Zu sehen und zu bedie
 - **Anzeige:** `lineState` nennt, wo es eng ist: es fehlt Ware, alle Wagen sind unterwegs, oder am Ziel ist kein Platz.
 - **Offen:** Linien innerhalb eines Orts (dort sind Bänder da), Umschlag nur über das Lagerhaus, alle Zahlen ohne Probespiel.
 
+## Greifenpost (T6)
+
+Der Greifenhorst ist ein Lager (20 Quader, 4 Seil, 1 Glocke). Zwischen zwei Horsten auf verschiedenen Plätzen fliegt die Greifenpost: 8 Waren je Flug, 20 m/s in gerader Linie, Berge und Flüsse halten sie nicht auf. Sie ist für wenig Ware über weite Strecken gedacht. Zahlen sind Startwerte.
+
+## Kupfermine (V3)
+
+Auf den Kupferlagern (groß in den Bambusbergen, klein westlich der Stadt) fördert die Erzgrube Kupfererz statt Bohnerz. Dafür braucht es keine Probe. Der Handelsposten liefert weiter gegen Mutscheln.
+
 ## Wasserwege (T5)
 
 - **Anleger** (`landing`, 20 Bretter): ein Halteplatz am Ufer von Neckar, Echaz oder Erms. Er geht nur auf Bauplätzen mit Wasser, höchstens vier Felder davon entfernt (`hill.ts`), an Teichen und Quellen nicht.
@@ -466,7 +474,7 @@ Unverlinkte Probe unter `#/fabrik-gelaende`, Oberfläche in `apps/web/src/consol
 - **Bahnen am Hang** (`belts.ts`): Jedes Band liegt in der Feldmitte auf der Höhe des Kerns und trifft das nächste an der gemeinsamen Kante; Höhen kommen je Exemplar in den Shader. Das gewählte Modell `lederband.glb` hat 856 Dreiecke und wird deshalb nicht je Feld gezeichnet, nur seine Farben gelten.
 - **Stauanzeige:** Stehende Bahnen werden rot mit Querstreifen. Über Häusern steht ein rotes Zeichen (Ware kommt nicht weg), ein graues (kein Kalkstein mehr) oder ein gelbes (wartet auf Zutaten). Antippen nennt den Grund.
 - **Steinbruch:** nur am Rand des Vorkommens. Jede geförderte Ware gräbt 25 Einheiten aus der Grube, einmal je Sekunde nachgezogen. Unter Häusern und Bahnen bleibt der Fels stehen.
-- **Speichern** (`save.ts`, `persist.ts`, `useFactorySave.ts`): beide Plätze als Gebiete `fabrik-hang` und `fabrik-tal` und die Fabrik `albtrauf` in einem eigenen Werkort `fabrik-probe-welt` (Ablage des Werkorts, nur dieses Gerät, getrennt von den Grabständen, nicht je Pass). Ein Stand entsteht erst nach dem ersten gelungenen Umbau; gesichert wird gleich danach (bei mehreren Umbauten höchstens alle 2 s), alle 30 s und beim Verlassen, nie im Hintergrund. Wer innerhalb dieser 2 s die Seite neu lädt oder schließt, kann den letzten Umbau verlieren, weil ein Schreiben beim Entladen nicht sicher fertig wird. Beim Laden und nach mehr als einer Minute im Hintergrund rechnet `catchUp` die Zeit nach (höchstens 30 Tage, festes Rechenbudget), die Grube folgt. „Zurück“ wird nicht gesichert. Nur ein Fenster schreibt (Web Lock); ein neuerer, unlesbarer oder anderswo offener Stand bleibt unberührt, dann ist Bauen gesperrt. `?fabrik=gross` liest und schreibt nie. „Neu anfangen“ gibt es noch nicht.
+- **Speichern** (`save.ts`, `persist.ts`, `useFactorySave.ts`): beide Plätze als Gebiete `fabrik-hang` und `fabrik-tal` und die Fabrik `albtrauf` in einem eigenen Werkort je Pass (Ablage des Werkorts, nur dieses Gerät, getrennt von den Grabständen; Kennung unter `brett-und-blatt:fabrik`). Die frühere Fabrik des Geräts heißt weiter `fabrik-probe-welt`; wem sie gehört, regelt `soloFactory.ts`. Ein Stand entsteht erst nach dem ersten gelungenen Umbau; gesichert wird gleich danach (bei mehreren Umbauten höchstens alle 2 s), alle 30 s und beim Verlassen, nie im Hintergrund. Wer innerhalb dieser 2 s die Seite neu lädt oder schließt, kann den letzten Umbau verlieren, weil ein Schreiben beim Entladen nicht sicher fertig wird. Beim Laden und nach mehr als einer Minute im Hintergrund rechnet `catchUp` die Zeit nach (höchstens 30 Tage, festes Rechenbudget), die Grube folgt. „Zurück“ wird nicht gesichert. Nur ein Fenster schreibt (Web Lock); ein neuerer, unlesbarer oder anderswo offener Stand bleibt unberührt, dann ist Bauen gesperrt. `?fabrik=gross` liest und schreibt nie. „Neu anfangen“ gibt es noch nicht.
 - **Messen:** `?fabrik=gross` baut 348 Häuser und 4.071 Bahnfelder, `?technik=1` zeigt Bilder je Sekunde, Rechenzeit, Zeichenaufrufe und Dreiecke; unter 30 Bildern wird das Feld rot. In der Prüfumgebung (390 × 844, ohne Grafikkarte) höchstens 40 Aufrufe, rund 50.000 Dreiecke und 0,2 ms Rechnen je Bild. Ob ein Handy über 30 Bilder kommt, muss ein Gerät zeigen.
 
 - **Controller und Tastatur:** wie im Echazwerk, über dessen `useSteuerung` (`echazwerk/steuerung.ts`, hier mit eigener Flächenbreite und eigenem A). Steuerkreuz bzw. Pfeiltasten schieben den Zeiger (blauer Pfeil), die Kamera folgt; A bzw. Enter tut, was das Werkzeug tut. B bzw. Esc verwirft das Angefangene. In die Werkzeugleiste führen B (ohne Angefangenes), ein A ins Leere (beim Ansehen sofort, sonst beim zweiten Mal) oder Tab; wer „Haus“ wählt, landet in der Häuserliste. X oder Entf reißt ab, LB oder Strg+Z nimmt zurück, RB oder Strg+Y holt wieder, LT/RT oder + und − zoomen, der rechte Stick schiebt, die Ziffern 1 bis 5 wählen ein Werkzeug, 6 öffnet die Linien.
@@ -497,7 +505,7 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 
 ## Fabrik in der offenen Welt (D4, zweiter und dritter Teil)
 
-Unverlinkt unter `#/welt/mutschelbach?fabrik=1`, nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
+Unter `#/welt/mutschelbach?fabrik=1` („Meine Fabrik“: Kachel und Menü der Stadt, dort mit `&bahn=1`), nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
 
 - **Zeichnung** (`FactoryInWorld.tsx`): nur `AreaScene` (Häuser, Bänder, Waren, Zeichen), `LineMarks` (Linien) und `CarrierScene` (wer darauf geht). Den Boden zeichnet die Welt: Die Fabrik setzt ihre Höhen als `terrainSource` und beim Verlassen wieder die alten. Ab 250 m Abstand ist sie ausgeblendet und rechnet nur noch, ohne Waren zu packen; in VR ist sie nie zu sehen.
 - **Bauen:** In der Nähe steht „Bauen“ (Klick, Tippen, Taste N, am Controller die Kontexttaste LT). Der Baumodus (`WorldBuild.tsx`) zeigt die Stadt von oben mit denselben Werkzeugen wie die Probe; gemeinsam ist `HillBuild.tsx` (`useHillBuild`), Kamera und Zeiger sind `HillCamera` und `Pointer` aus `HillStage.tsx`. Ein gelber Rand zeigt die Bauplätze. „Fertig“ (oder Start) führt zurück; mit Steuerkreuz und A kommt man über die Werkzeugleiste dorthin.

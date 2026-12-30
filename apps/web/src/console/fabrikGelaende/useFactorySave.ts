@@ -6,9 +6,12 @@
 import { DIG_VERSIONS, digPlace, holeSpielWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import { restoreWorks } from '@brett-und-blatt/fabrik-gelaende/save';
 import { useEffect, useRef, useState } from 'react';
-import { openOwn, type WorksitePort } from '../../lib/worksiteHub';
-import { FactorySaver, GREETING, SAVE_ID, TROUBLE_TEXT, advanceWorks, awayText, locks, openSession, type Trouble } from './persist';
+import { removeBeside, scopeOf } from '../../lib/factoryStore';
+import { setGrowOwner } from '../../lib/growStore';
+import { purgeWorksite } from '../../lib/worksiteStore';
+import { FactorySaver, GREETING, TROUBLE_TEXT, advanceWorks, awayText, locks, openSession, type Trouble } from './persist';
 import { Runner } from './runner';
+import { openSolo, type SoloPort } from './soloFactory';
 import { fullWorks, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** So lange liegen mindestens zwischen zwei Sicherungen nach Umbauten. */
@@ -17,8 +20,6 @@ const EVERY_MS = 30_000;
 /** Kürzere Pausen im Hintergrund verfallen, damit „Zurück“ erhalten bleibt. */
 const AWAY_FROM_MS = 60_000;
 
-const openProbe = (gone: AbortSignal) => openOwn(`brett-und-blatt:fabrik-gelaende:${SAVE_ID}`, SAVE_ID, DIG_VERSIONS, gone);
-
 export interface Loaded {
   welt: Welt;
   runner: Runner;
@@ -26,10 +27,14 @@ export interface Loaded {
   generation: number;
   /** Entfernt einen selbst angelegten Bauplatz samt allem darauf; `false`, wenn nichts geschehen ist. Fehlt ohne Ablage. */
   remove?: (siteId: number) => Promise<boolean>;
+  /** Unter welchem Namen Gleise und Starthilfe dieser Fabrik liegen. Fehlt beim gemeinsamen Stand mit dem Graben. */
+  scope?: string;
+  /** „Neu anfangen“: löscht nur diese Fabrik samt Gleisen und Merkern und lädt die Seite neu; `false`, wenn nichts geschehen ist. */
+  restart?: () => Promise<boolean>;
 }
 
-/** `ready`: Die Grafik geht. `full`: volle Fabrik zum Messen, ohne Ablage. `note`: was oben steht, solange nichts anderes anliegt. `open`: der gemeinsame Stand mit dem Graben statt der Probe, über alle Aufrufe dieselbe Funktion. `onRemoved`: Der Platz mit dieser Nummer ist entfernt, die späteren rücken auf. */
-export function useFactorySave(ready: boolean, full: boolean, open: (gone: AbortSignal) => Promise<WorksitePort> = openProbe, onRemoved?: (area: number) => void): { loaded: Loaded | null; note: string } {
+/** `ready`: Die Grafik geht. `full`: volle Fabrik zum Messen, ohne Ablage. `note`: was oben steht, solange nichts anderes anliegt. `open`: der gemeinsame Stand mit dem Graben statt der eigenen Fabrik des Passes, über alle Aufrufe dieselbe Funktion. `onRemoved`: Der Platz mit dieser Nummer ist entfernt, die späteren rücken auf. */
+export function useFactorySave(ready: boolean, full: boolean, open: (gone: AbortSignal) => Promise<SoloPort> = openSolo, onRemoved?: (area: number) => void): { loaded: Loaded | null; note: string } {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [note, setNote] = useState(GREETING);
   const removed = useRef(onRemoved);
@@ -53,7 +58,8 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
       const read = await store.load();
       if (gone.signal.aborted) return store.release();
 
-      const session = openSession(read, store.alone, ground, Date.now());
+      setGrowOwner(store.id);
+      const session = openSession(read, store.alone, ground, Date.now(), store.id);
       const locked = session.trouble !== null && locks(session.trouble);
       let runner = new Runner(session.works, locked ? TROUBLE_TEXT[session.trouble!] : null);
       let generation = 0;
@@ -92,7 +98,7 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
         seen = 0;
         unwatch = watch();
         setNote(shown ? TROUBLE_TEXT[shown] : text);
-        setLoaded({ welt, runner, generation: ++generation, remove });
+        setLoaded({ welt, runner, generation: ++generation, remove, ...own });
       };
       const remove = async (siteId: number): Promise<boolean> => {
         const area = runner.works.hills.findIndex((hill) => hill.area.spec.id === siteId);
@@ -107,6 +113,17 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
         else window.location.reload();
         return true;
       };
+
+      const { id } = store;
+      const restart = async (): Promise<boolean> => {
+        if (id === undefined || runner.locked !== null || !(await saver.clear(() => purgeWorksite(id)))) return false;
+        runner.lock('Die Fabrik beginnt neu.');
+        const { localStorage } = window;
+        removeBeside({ remove: (key) => localStorage.removeItem(key), keys: () => Object.keys(localStorage) }, id);
+        window.location.reload();
+        return true;
+      };
+      const own = id === undefined ? {} : { scope: scopeOf(id), restart };
 
       const visibility = () => {
         if (document.visibilityState === 'hidden') {
@@ -133,7 +150,7 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
         void saver.settled().finally(() => store.release());
       };
       setNote(session.trouble ? TROUBLE_TEXT[session.trouble] : awayText(session.awayMs));
-      setLoaded({ welt, runner, generation, remove });
+      setLoaded({ welt, runner, generation, remove, ...own });
     };
 
     // Erst nach dem ersten Bild, sonst bliebe die Seite leer, solange die Landschaft entsteht.
@@ -142,6 +159,7 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
       window.clearTimeout(start);
       gone.abort();
       leave?.();
+      setGrowOwner();
       setLoaded(null);
     };
   }, [ready, full, open]);

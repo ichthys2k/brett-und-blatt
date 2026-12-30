@@ -48,6 +48,7 @@ export const ART = {
   store: r(8, 14, 32, 28, WOOD_LIGHT) + line('M8 22h32M8 34h32M12 22l24 12M36 22 12 34') + r(6, 9, 36, 7, WOOD),
   landing: p('M2 36c6-5 10 3 16 0s10 4 16 0 8 0 12 1v8H2z', WATER) + r(5, 27, 24, 5, WOOD_LIGHT) + r(8, 31, 4, 11, BROWN) + r(22, 31, 4, 11, BROWN)
     + p('M26 30h19l-4 7H30z', WOOD) + r(34, 14, 3, 16, BROWN) + p('M37 14l8 6-8 4z', ROOF) + block(9, 17, 11, 10),
+  'griffin-roost': r(16, 24, 16, 18, METAL) + r(10, 19, 28, 7, WOOD) + p('M14 19c0-9 20-9 20 0z', WOOD_LIGHT) + p('M24 12 6 4l6 11zM24 12l18-8-6 11z', YELLOW) + c(24, 11, 4, BROWN),
   target: c(24, 25, 19, ROOF) + c(24, 25, 13, '#fff') + c(24, 25, 8, ROOF) + c(24, 25, 3, YELLOW),
   woodlot: p('M15 4 4 24h6L3 35h24l-7-11h6z', GREEN) + r(12, 35, 6, 8, BROWN) + log(22, 34, 23) + log(26, 25, 18),
   sawmill: c(30, 20, 13, METAL) + p('M30 4l3 5h-6zM46 20l-5 3v-6zM30 36l-3-5h6zM14 20l5-3v6zM41 9l-1 6-4-4zM41 31l-6-1 4-4z', METAL)
@@ -136,6 +137,7 @@ export const ART = {
     + r(8, 14, 11, 11, STONE) + r(23, 14, 11, 11, STONE) + p('M36 8l10 8-10 8z', YELLOW),
   abreissen: p('M16 6l26 18-9 13L7 19z', METAL) + line('M20 16 6 40') + p('M3 39l6-9 6 4-6 10z', WOOD) + p('M24 42l5-7 4 7zM35 44l4-10 5 10z', STONE),
   zurueck: p('M20 5 3 20l17 15v-9c10-1 16 3 17 15 8-12 6-29-17-28z', YELLOW),
+  neu: p('M24 4a20 20 0 1 1-19 14l8 3a11.5 11.5 0 1 0 11-8v7L10 10 24 0z', GREEN),
   mehr: c(24, 24, 20, '#7c6bb0') + c(13, 24, 4, '#fff') + c(24, 24, 4, '#fff') + c(35, 24, 4, '#fff'),
   ebnen: p('M3 34h42v10H3z', BROWN) + r(9, 24, 30, 11, YELLOW, 4) + r(14, 10, 7, 15, METAL) + p('M11 8h13v6H11z', WOOD),
   graben: p('M3 28h42v16H3z', BROWN) + p('M9 28c4 4 8-3 14 0s10 3 16 0v9c-10 5-20 5-30 0z', WATER)

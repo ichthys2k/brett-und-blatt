@@ -42,10 +42,12 @@ export interface Draft {
   partial: boolean;
 }
 
-export const LINE_VEHICLES = ['porter', 'donkey', 'ox-cart', 'barge'] as const;
+export const LINE_VEHICLES = ['porter', 'donkey', 'ox-cart', 'barge', 'griffin'] as const;
 export type LineVehicle = (typeof LINE_VEHICLES)[number];
 export const vehicleOf = (key: LineVehicle) => VEHICLE_LOADS.find((v) => v.key === key)!;
 export const MOST_VEHICLES = 12;
+/** Tempo des Greifs in cm/s, in gerader Linie durch die Luft: Berge und Flüsse halten ihn nicht auf. */
+export const GRIFFIN_SPEED = 2000;
 /** Längste erlaubte Fahrzeit je Richtung: eine halbe Stunde. */
 export const TRAVEL_MAX = 36_000;
 
@@ -303,11 +305,22 @@ export class Works {
     return voyage(this.centre(from), this.centre(to));
   }
 
+  /** Ob an beiden Enden ein Greifenhorst steht. */
+  roosts(from: StoreRef, to: StoreRef): boolean {
+    return [from, to].every((ref) => this.store(ref)?.type.id === BUILDING['griffin-roost']);
+  }
+
   /** Reine Fahrzeit hin und zurück in Takten; `null`, wenn es unterwegs zu steil ist oder ein Kahn nicht fahren kann. Der Träger geht den Weg des Esels, aber ein Viertel langsamer. */
   travel(from: StoreRef, to: StoreRef, vehicle: LineVehicle): { there: number; back: number } | null {
     if (vehicle === 'barge') {
       const way = this.voyage(from, to);
       return way && { there: way.there, back: way.back };
+    }
+    if (vehicle === 'griffin') {
+      if (!this.roosts(from, to)) return null;
+      const [a, b] = [this.centre(from), this.centre(to)];
+      const ticks = Math.max(1, Math.ceil((Math.hypot(b.x - a.x, b.z - a.z) * 2000) / GRIFFIN_SPEED));
+      return { there: ticks, back: ticks };
     }
     const course = this.course(from, to);
     // Ein fertiger Lastenaufzug an einem der beiden Enden nimmt den Anstieg ab.
@@ -325,7 +338,7 @@ export class Works {
     if (from.area === to.area) return 'Eine Linie führt auf einen anderen Platz. Auf demselben Platz helfen Bahnen und Träger.';
     if (!WARES[draft.ware]) return 'Wähle eine Ware.';
     const way = travel ?? this.travel(from, to, draft.vehicle);
-    if (!way) return draft.vehicle === 'barge' ? 'Ein Kahn fährt nur von Anleger zu Anleger.' : 'Dazwischen ist es zu steil. Such ein anderes Ziel.';
+    if (!way) return draft.vehicle === 'barge' ? 'Ein Kahn fährt nur von Anleger zu Anleger.' : draft.vehicle === 'griffin' ? 'Ein Greif fliegt nur von Horst zu Horst.' : 'Dazwischen ist es zu steil. Such ein anderes Ziel.';
     if (Math.max(way.there, way.back) > TRAVEL_MAX) return 'Das ist zu weit: Eine Fahrt würde länger als eine halbe Stunde dauern. Leg dazwischen einen Platz mit einem Lager an.';
     return lineSpec({
       to: this.hills[to.area]!.site.id, ware: draft.ware, vehicle: draft.vehicle, count: draft.count,
@@ -400,7 +413,7 @@ export const COMMON_WARES: readonly number[] = [...new Set((['quarry', 'stonemas
   .flatMap((key) => RECIPES[defaultRecipe(BUILDING[key])]!.outputs.map(([ware]) => ware)))];
 
 /** Was es im Gelände zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
-export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip', 'trading-post', 'charcoal-pile', 'copper-works', 'foundry', 'rag-collector', 'paper-mill', 'print-shop', 'retort', 'ink-kitchen', 'flax-field', 'ropery', 'scaffold-works', 'pasture', 'spinning-room', 'loom', 'belt-maker', 'earth-loader', 'landing'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
+export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip', 'trading-post', 'charcoal-pile', 'copper-works', 'foundry', 'rag-collector', 'paper-mill', 'print-shop', 'retort', 'ink-kitchen', 'flax-field', 'ropery', 'scaffold-works', 'pasture', 'spinning-room', 'loom', 'belt-maker', 'earth-loader', 'landing', 'griffin-roost'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
 
 // ---------------------------------------------------------------- Fertige Fabriken
 

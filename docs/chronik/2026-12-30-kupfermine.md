@@ -1,0 +1,1 @@
+**30.12.2026 – Kupfermine in den Bambusbergen (V3, Refs #2577).** Die Erzgrube auf einem Kupferlager fördert Kupfererz (`packages/fabrik/src/catalog.ts`, `packages/fabrik-gelaende/src/hill.ts`, Test `apps/web/test/fabrikKupfer.test.ts`); der Handelsposten bleibt. `CATALOG_VERSION` 13, `CITY_RULES` 8.

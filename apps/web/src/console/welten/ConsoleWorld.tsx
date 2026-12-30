@@ -103,6 +103,8 @@ export interface ConsoleWorldProps {
   werk?: NonNullable<WorldUiComponentProps['werk']> | undefined;
   /** Graben am Probegebiet der Stadt (#2577, D1). */
   graben?: WorldUiComponentProps['graben'];
+  /** Die Stadt ist hier die eigene Fabrik (#2577): allein, ohne Online-Tisch, mit dem Weg zurück im Menü. */
+  factory?: boolean;
   /** Über der Stadt liegt eine eigene Fläche der Web-App (Baumodus der Fabrik): Figur und HUD ruhen. */
   covered?: boolean | undefined;
 }
@@ -128,7 +130,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk, graben, covered = false }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk, graben, factory = false, covered = false }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}), ...(karte ? { karte } : {}) }), [forceFallback, mode, karte]);
   useHudSounds();
@@ -289,6 +291,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     const ziel = worldReturnOr(paths.menu);
     navigate(istEigeneAdresse(ziel, worldId, einstieg) ? paths.menu : ziel);
   }, [connection, worldId, einstieg]);
+
+  const leaveFor = useCallback(
+    (target: string) => {
+      connection?.leave();
+      navigate(target);
+    },
+    [connection],
+  );
 
   /** Treffpunkt-Tafel (L5 #1872): nur die festen Ziele; der Rückweg in die Welt bleibt gemerkt, der Raum wird verlassen. */
   const handleOpenPortal = useCallback(
@@ -636,6 +646,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
       }
     : undefined;
   const dorfNote = rawRoomState?.room?.klassenstadt ? `Klassenstadt${klassenstadtQuiet ? ' · Ruhe bitte' : ''}` : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
+  // Die eigene Fabrik (#2577): Weg hin aus der Stadt und zurück, auf der Hauptseite des Weltmenüs.
+  const fabrikTuer: WorldMenuItem[] = !stadt
+    ? []
+    : factory
+      ? [{ id: 'stadt-zurueck', label: 'Zurück in die Stadt', hint: 'Deine Fabrik bleibt auf diesem Gerät', onSelect: () => leaveFor(paths.world(LOBBY_WORLD_ID)), attrs: { 'data-option': 'stadt-zurueck' } }]
+      : !werk && !graben
+        ? [{ id: 'meine-fabrik', label: 'Meine Fabrik', hint: 'Du baust allein, gespeichert auf diesem Gerät', onSelect: () => leaveFor(paths.factory), attrs: { 'data-option': 'meine-fabrik' } }]
+        : [];
   // Party über die Figur einladen: nur in privaten Räumen der Stadt, sonst bleibt `invite` leer (Regel auch am Server).
   const figureInvite = useFigureInvite(rawRoomState, connection, hiddenPeers);
   const people = useWorldPeople({
@@ -825,9 +843,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
             ? { menuExtra: [...dorfMenuItems, ...klassenstadtItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : []), ...(stadt ? [{ id: 'welt-musik', label: worldMusicOn ? 'Musik in der Welt: an' : 'Musik in der Welt: aus', hint: 'Ab und zu leise Stücke, auf dem Greif immer', onSelect: () => setMusicPrefs({ world: !worldMusicOn }), attrs: { 'data-option': 'welt-musik' } }] : [])] }
             : {})}
           {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : worldSync.note ? { worldNote: worldSync.note } : {})}
-          onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
+          {...(fabrikTuer.length > 0 ? { menuDoors: fabrikTuer } : {})}
+          onCreateRoom={GAME_SERVER && !factory ? handleCreateRoom : undefined}
           {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
-          onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
+          onJoinRoom={GAME_SERVER && !factory ? handleJoinRoom : undefined}
           onCopyRoom={publicDorf ? undefined : handleCopyRoom}
           onLeaveRoom={handleLeaveRoom}
           roomBusy={roomBusy}

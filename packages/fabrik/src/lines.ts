@@ -29,6 +29,7 @@ export const VEHICLE_LOADS: readonly VehicleLoad[] = [
   { key: 'lorry', name: 'Loren', load: 40, handling: 120 },
   { key: 'barge', name: 'Kahn', load: 80, handling: 300 },
   { key: 'train', name: 'Zug', load: 100, handling: 200 },
+  { key: 'griffin', name: 'Greifenpost', load: 8, handling: 60 },
 ];
 
 export const vehiclesOf = (route: RouteSpec): number => route.vehicles ?? 1;

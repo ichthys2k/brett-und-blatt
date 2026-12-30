@@ -100,7 +100,7 @@ describe('Esel auf den Linien', () => {
     const scene = new CarrierScene(works, 4);
     scene.update(now(works), false);
     // Ein Netz je Fahrzeugart samt Floß, dazu Beine und Lasten; leere sind unsichtbar und kosten keinen Aufruf.
-    expect(scene.root.children).toHaveLength(7);
+    expect(scene.root.children).toHaveLength(8);
     expect(scene.root.children.filter((c) => c.visible).length).toBeLessThanOrEqual(5);
     const [, donkeys] = scene.root.children as unknown as { count: number }[];
     expect(donkeys!.count).toBe(4);

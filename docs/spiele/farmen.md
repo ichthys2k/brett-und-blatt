@@ -4,7 +4,7 @@ Teil des Echazwerks im Gelände (Masterplan L1 bis L5, #2577). Felder und Zäune
 
 ## Stand
 
-L1 (Zäune, Gehege, Äcker), L2 (Ertrag im Rechenkern, [`fabrik.md`](fabrik.md)) L3 (Säen und Ernten) und L4 (Tiere auf der Probewiese): Logik in `packages/farmen`, Bedienung auf der unverlinkten Probewiese `#/graben` ([`graben.md`](graben.md)). In der offenen Welt noch nicht.
+L1 (Zäune, Gehege, Äcker), L2 (Ertrag im Rechenkern, [`fabrik.md`](fabrik.md)) L3 (Säen und Ernten), L4 (Tiere) und L5 (Dung, Wasser, Bienen), alles auf der Probewiese: Logik in `packages/farmen`, Bedienung auf der unverlinkten Probewiese `#/graben` ([`graben.md`](graben.md)). In der offenen Welt noch nicht.
 
 | Datei | Inhalt |
 |---|---|
@@ -26,13 +26,17 @@ L1 (Zäune, Gehege, Äcker), L2 (Ertrag im Rechenkern, [`fabrik.md`](fabrik.md))
 
 - **Säen und ernten:** Die Hacke lockert den Boden und sät gleich (Korn, Flachs oder Krapp). Nach 90 Sekunden ist das Feld reif; wer mit der Hacke darübergeht, erntet 1 Ware auf den Hofstapel, und die Pflanze wächst wieder. Nichts verwelkt. Mit dem Acker verschwindet die Saat.
 
+- **Wasser:** Ein Brunnen oder nasser Grund bis 4 m (auch schräg) lässt ein Feld in 60 statt 90 Sekunden reifen.
+- **Dung:** Liegt ein Gehege mit Tieren bis 8 m entfernt, bringt jede Ernte 2 statt 1.
+- **Bienen:** Ein Bienenkorb gibt alle 3 Minuten 1 Honig und 1 Wachs, wenn bis 6 m Flachs oder Krapp wachsen. Geerntet wird mit der Hand am Korb.
+
 - **Tiere:** Vier wilde Tiere (Huhn, Schaf, Ziege, Kuh) stehen an festen Stellen. Wer die Haupthandlung auf eines richtet, füttert es mit Korn vom Hofstapel (1, 2, 2, 3), und es folgt, höchstens drei zugleich. In einem Gehege mit Platz bleibt es; verschiedene Arten teilen sich die Weide. Füttert man eines von zwei großen derselben Art, gibt es ein Junges (höchstens eines je Minute und Art je Gehege), das 90 Sekunden braucht. Kein Tier hungert, läuft weg oder stirbt.
 
 Alle Zahlen sind Startwerte und nicht mit Kindern erprobt.
 
 ## Bedienung (Probewiese)
 
-Zaun, Tor und Hacke liegen auf Platz 7 bis 9 neben den Stoffen (Ziffer, LB/RB, Antippen). Die Saat wechselt, wer die gewählte Hacke noch einmal antippt (Ziffer 9) oder mit LB/RB weiterblättert; mehr als neun Plätze hat keine Leiste. Haupthandlung (Linksklick, F, RT, Daumenknopf, ruhender Finger) setzt, die zweite (Rechtsklick, R, LT) nimmt weg; gehalten und weitergegangen entsteht eine Reihe. Zäune halten die Figur auf, durch das Tor geht man. Rote Klötze zeigen offene Zaunenden, fertige Gehege werden hellgrün, Zeilen nennen Platz, Ackerfläche, reife Felder und den Hofstapel. Die Probe sichert unter `brett-und-blatt:graben-farm` und `…:graben-saat` bzw. `…:graben-tiere` und berührt keinen Werkort.
+Zaun, Tor und Hacke liegen auf Platz 7 bis 9 neben den Stoffen (Ziffer, LB/RB, Antippen). Das dritte Werkzeug wechselt zwischen Korn, Flachs, Krapp, Brunnen und Bienenkorb, wer es noch einmal antippt (Ziffer 9) oder mit LB/RB weiterblättert; mehr als neun Plätze hat keine Leiste. Haupthandlung (Linksklick, F, RT, Daumenknopf, ruhender Finger) setzt, die zweite (Rechtsklick, R, LT) nimmt weg; gehalten und weitergegangen entsteht eine Reihe. Zäune halten die Figur auf, durch das Tor geht man. Rote Klötze zeigen offene Zaunenden, fertige Gehege werden hellgrün, Zeilen nennen Platz, Ackerfläche, reife Felder und den Hofstapel. Die Probe sichert unter `brett-und-blatt:graben-farm` und `…:graben-saat` bzw. `…:graben-tiere` und berührt keinen Werkort.
 
 ## Offen
 
@@ -40,4 +44,4 @@ Zaun, Tor und Hacke liegen auf Platz 7 bis 9 neben den Stoffen (Ziffer, LB/RB, A
 - Wer führt, speichert `FarmCells` im Werkort (B5/B6); Zaunstücke aus Holz als Kosten erst mit D2/D3.
 - Hofstapel, Tiere und Rechenkern sind noch nicht verbunden (mit dem Werkort, nach D4); die Tiere liefern deshalb noch nichts.
 - Die Tiere sind einfache Klötzchen (`AnimalMesh.ts`), die Modelle noch nicht ausgewählt. Keine Klänge.
-- L5: Dung, Wasser, Bienen.
+- Honig und Wachs haben noch keine Verwendung.

@@ -75,6 +75,21 @@ function raft(): BufferGeometry {
   return k.fertig();
 }
 
+/** Ein Greif mit Adlerkopf, ausgebreiteten Schwingen und Löwenschwanz. */
+function griffin(): BufferGeometry {
+  const k = new Koerper();
+  const [fur, feather] = ['#c9963f', '#8a5a2b'];
+  k.quader(-0.1, 0.45, 0, 1.2, 0.5, 0.5, fur);
+  k.quader(0.6, 0.7, 0, 0.36, 0.5, 0.36, '#efe9dd');
+  k.quader(0.9, 0.98, 0, 0.3, 0.14, 0.16, '#e8b12f');
+  for (const z of [-0.95, 0.95]) {
+    k.quader(0.05, 0.86, z * 0.75, 0.7, 0.1, 0.95, feather);
+    k.quader(-0.15, 0.92, z * 1.55, 0.5, 0.08, 0.7, '#5a3d28');
+  }
+  k.quader(-0.95, 0.7, 0, 0.6, 0.1, 0.12, fur);
+  return k.fertig();
+}
+
 interface Shape {
   body: () => BufferGeometry;
   /** Hüften als x und z; Beine paarweise über Kreuz. */
@@ -88,6 +103,8 @@ type Drawn = LineVehicle | 'raft';
 const DRAWN: readonly Drawn[] = [...LINE_VEHICLES, 'raft'];
 const STILL_LEG = { length: 0, thick: 0, color: '#000' };
 const SHAPES: Readonly<Record<Drawn, Shape>> = {
+  // Die Last hängt in den Fängen unter dem Bauch.
+  griffin: { body: griffin, hips: [], leg: STILL_LEG, load: [[0, 0.22, 0, 0.55, 0.36, 0.4]] },
   barge: { body: barge, hips: [], leg: STILL_LEG, load: [[-0.25, 0.16, 0, 0.7, 0.42, 0.6]] },
   // Beim Floß ist das Floß selbst die Fracht.
   raft: { body: raft, hips: [], leg: STILL_LEG, load: [] },
@@ -135,7 +152,7 @@ export class CarrierScene {
       const step = c.walking && !still ? Math.sin(c.way * 4) : 0;
       // Kähne schwimmen auf dem Wasserspiegel.
       const ground = this.works.heightAt(c.x, c.z);
-      whole.compose(at.set(c.x, c.vehicle === 'barge' ? Math.max(ground, WASSER_Y) : ground, c.z), turn.setFromAxisAngle(up, c.heading), size.setScalar(SCALE));
+      whole.compose(at.set(c.x, c.vehicle === 'barge' ? Math.max(ground, WASSER_Y) : ground + (c.lift ?? 0), c.z), turn.setFromAxisAngle(up, c.heading), size.setScalar(SCALE));
       const body = this.bodies.get(kind)!;
       body.setMatrixAt(body.count++, m.copy(whole).multiply(part.makeTranslation(0, Math.abs(step) * 0.05, 0)));
       shape.hips.forEach(([x, z], i) => {
