@@ -20,6 +20,8 @@ import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
 import type { HillGrip, StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
+import { SettlementDialog, settlementLine, useSettlementNews } from './Settlement';
+import { onVillage } from './village';
 import { goodsText, lacking, priceOf, stocked, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ArtName } from './sticker';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
@@ -27,7 +29,7 @@ import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
-type Dialog = { art: 'linien' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
+type Dialog = { art: 'linien' } | { art: 'siedlung' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
 const TOOLS: readonly { id: Tool; label: string; art: ArtName }[] = [
   { id: 'schauen', label: 'Ansehen', art: 'ansehen' },
   { id: 'haus', label: 'Haus', art: 'bauen' },
@@ -149,6 +151,9 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     if (runner.message) bauers[activeRef.current]!.melde(runner.message.text);
   }, [bauers, runner.message]);
 
+  useSettlementNews(hill, (text) => bauers[activeRef.current]!.melde(text));
+  const settled = settlementLine(hill);
+
   const { inputSource } = useInputSource();
 
   const wareFor = useCallback((type: number, store: number, sorter: number): number => (
@@ -269,6 +274,10 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       return true;
     }
     setSelected(null);
+    if (!b && !heap && onVillage(at, cell)) {
+      setDialog({ art: 'siedlung' });
+      return true;
+    }
     const found = at.explain(cell);
     hand.melde(found);
     return found !== null;
@@ -389,6 +398,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           {full > 0 && ' · Halde voll: Die Kippe nimmt nichts mehr an'}
           {dryWheels > 0 && ` · ${dryWheels === 1 ? 'Ein Wasserrad bekommt' : `${dryWheels} Wasserräder bekommen`} kein Wasser`}
         </span>
+        <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-siedlung" onClick={() => setDialog({ art: 'siedlung' })}>{settled ?? 'Siedlung: noch keine'}</button>
       </>
     ),
     tools: (
@@ -451,7 +461,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
                 : { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
               { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
             ]}
-            more={[...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : [])]}
+            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : [])]}
           />
         </div>
         {dialog?.art === 'plaetze' && (
@@ -475,6 +485,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
             }}
           />
         )}
+        {dialog?.art === 'siedlung' && <SettlementDialog runner={runner} area={active} onClose={() => setDialog(null)} />}
         {dialog?.art === 'linien' && (
           <LinesDialog
             works={works} onClose={() => setDialog(null)} onNew={() => newLine()}

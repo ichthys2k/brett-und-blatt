@@ -31,7 +31,7 @@ const DOES: Partial<Record<BuildingKey, string>> = {
   store: 'Eine einfache Kiste für Waren.',
   'undershot-wheel': 'Dreht sich im Wasser und macht Häuser schneller.',
   shaft: 'Bringt die Drehung vom Wasserrad weiter.',
-  target: 'Hier werden fertige Waren abgegeben.',
+  target: 'Hier werden fertige Waren abgegeben. Sie versorgen die Siedlung.',
   sorter: 'Schickt eine Ware geradeaus und den Rest zur Seite.',
   tip: 'Kippt die Erde auf die Halde.',
 };

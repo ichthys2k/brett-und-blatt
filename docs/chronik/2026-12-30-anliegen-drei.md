@@ -1,0 +1,1 @@
+**30.12.2026 – Drei weitere Aufträge der Leute.** Kräuterstufen, Damm am Bach und Stadtpark haben feste Plätze östlich der Stadt (`packages/worlds/mutschelbach/src/grabgebiete.ts`), damit sind zwölf von 42 im Spiel.
