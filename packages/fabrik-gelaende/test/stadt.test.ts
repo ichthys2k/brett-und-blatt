@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { citySite } from '../src/cityDevice';
 import { FactoryCity } from '../src/cityWorld';
 import { HANG } from '../src/hill';
+import { stocked } from '../src/shared/cost';
 import { lineMove } from '../src/shared/tools';
 import type { StoreRef } from '../src/works';
 import { NOT_YOURS, type CitySite } from '../src/shared/city';
@@ -176,6 +177,11 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
     town.do(ANNA, house('stack-yard', 40, 40));
     town.do(BEN, house('stack-yard', 46, 40));
     town.do(ANNA, { k: 'unload', area: 0 });
+    // Gezeigt wird der eigene Vorrat, nicht der von anderen.
+    const { site } = town.device.factory!.works.hills[0]!;
+    const purse = town.device.purse();
+    expect(stocked(site, purse).length).toBeGreaterThan(0);
+    expect(stocked(site, { ...purse, stock: () => town.device.factory!.works.shares.of(site, BEN) })).toEqual([]);
     expect(town.revert(BEN)).toEqual({ places: 1, kept: 0 });
     expect(town.kinds).toEqual(['stack-yard']);
     for (const w of [town.server, town.device]) w.left(ANNA);

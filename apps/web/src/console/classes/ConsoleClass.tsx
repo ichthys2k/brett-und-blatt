@@ -236,6 +236,7 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
   // Der Hinweis folgt den Schaltern wie `useWorldVoice`.
   const townVoice = useFeature('klassenstadt-sprache', code);
   const worldVoice = useFeature('weltsprache', code);
+  const builds = useFeature('stadtwelt', code);
   const speech = townVoice || worldVoice ? 'ohne Freitext. Sprechen geht nur mit Figuren in der Nähe und nur auf Geräten, auf denen der Elternschalter es erlaubt' : 'ohne Sprache und ohne Freitext';
   return (
     <>
@@ -250,6 +251,7 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
               .catch((error: unknown) => onError(error instanceof Error ? error.message : 'Die Klassenstadt ließ sich nicht öffnen.'))
           }
         />
+        {builds && <KnsLinkRow label="Gemeinsam graben und bauen" hint="Alle in der Klasse am selben Gelände und an derselben Fabrik" href={paths.cityWorld(code)} />}
       </KnsSection>
       {groupsKnownHere() && <CircleGroups at={{ circle: 'class', code }} title="Gruppen im Aufbauspiel" />}
       <KnsSection title="Offene Tische der Klasse" hint="Die Tische sind nicht öffentlich: Nur Mitglieder dieser Klasse sehen sie hier und in der Klassenstadt. Ein Tisch bleibt sechs Stunden in der Liste.">

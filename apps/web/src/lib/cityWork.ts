@@ -1,7 +1,7 @@
 /*
- * Der gemeinsame Stand einer Stadt (#2577, Schalter `stadtwelt`) für die Web-App; noch nirgends angeschlossen. Regeln in
- * docs/spiele/stadtwelt.md. Der Boden muss aus der unveränderten Welt kommen (`holeSpielWelt` ohne Editor-Änderungen), weil der
- * Server nur sie kennt.
+ * Der gemeinsame Stand einer Stadt (#2577, Schalter `stadtwelt`) für die Web-App, gespielt in
+ * `console/stadtwelt/CityWorld.tsx`. Regeln in docs/spiele/stadtwelt.md. Der Boden kommt aus der unveränderten Welt (`holeUrWelt`),
+ * weil der Server nur sie kennt.
  */
 import type { SiteCommand } from '@brett-und-blatt/fabrik-gelaende/shared/site';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';

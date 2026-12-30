@@ -11,6 +11,7 @@ import type { Station } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
 import type { Ground } from '../hill';
 import type { Works } from '../works';
+import type { Purse } from './cost';
 import { applyMove, type MoveResult, type SharedFactory } from './factory';
 import { isFactoryMove, type FactoryMove, type Ref } from './moves';
 import { SharedSite, type SiteCommand } from './site';
@@ -82,6 +83,16 @@ export class CitySite extends SharedSite {
     const run = () => applyMove(shared, move, purse, who);
     const site = move.k === 'line' ? undefined : works.hills[move.area]?.site;
     return site ? works.shares.during(site, who, run) : run();
+  }
+
+  override purse(): Purse {
+    const works = () => this.factory?.works;
+    if (!this.own) return super.purse();
+    return {
+      ...super.purse(),
+      mine: (site, store) => works()?.builders.house(site.id, store) === this.me,
+      stock: (site) => works()?.shares.of(site, this.me) ?? [],
+    };
   }
 
   override left(who: string): void {

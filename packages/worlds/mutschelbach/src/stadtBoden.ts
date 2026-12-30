@@ -7,15 +7,15 @@ import { DEPOSITS } from './grabgebiete';
 import { DIG_VERSIONS, digPlace, freshDigSite, withArea } from './graben';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import { STADT_R } from './spec';
-import { holeSpielWelt } from './welt';
+import { holeUrWelt } from './welt';
 
 export { DIG_VERSIONS };
 
 /** Einmal je Programm: Die Welt ist für alle Städte dieselbe, und sie zu erzeugen dauert. */
-let ground: { welt: ReturnType<typeof holeSpielWelt>; place: ReturnType<typeof digPlace> } | null = null;
+let ground: { welt: ReturnType<typeof holeUrWelt>; place: ReturnType<typeof digPlace> } | null = null;
 function home() {
   if (!ground) {
-    const welt = holeSpielWelt();
+    const welt = holeUrWelt();
     ground = { welt, place: digPlace(welt, DEPOSITS) };
   }
   return ground;

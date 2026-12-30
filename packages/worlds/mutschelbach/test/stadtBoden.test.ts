@@ -3,6 +3,7 @@ import { loadWorksite, plotOf, saveWorksite } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
 import { DIG_VERSIONS } from '../src/graben';
 import { LANDSCHAFTSZIELE } from '../src/reiseziele';
+import { holeSpielWelt, holeUrWelt, setzeWeltBearbeiter } from '../src/welt';
 import * as boden from '../src/stadtBoden';
 
 describe('Boden der gemeinsamen Stadt', () => {
@@ -10,6 +11,17 @@ describe('Boden der gemeinsamen Stadt', () => {
     const entries = saveWorksite(boden.wholeCity(boden.freshCity('stadt')));
     const read = loadWorksite(entries, DIG_VERSIONS);
     expect(read.ok && saveWorksite(boden.wholeCity(read.worksite))).toEqual(entries);
+  });
+
+  it('bleibt, wie der Server ihn kennt, auch wenn auf dem Gerät der Editor etwas gebaut hat', () => {
+    const before = holeUrWelt().blocker.length;
+    setzeWeltBearbeiter((welt) => ({ ...welt, blocker: [] }));
+    try {
+      expect(holeSpielWelt().blocker.length).toBeLessThan(before);
+      expect(holeUrWelt().blocker.length).toBe(before);
+    } finally {
+      setzeWeltBearbeiter(null);
+    }
   });
 
   it('nennt zu jedem Feld einen Ort in der Nähe', () => {

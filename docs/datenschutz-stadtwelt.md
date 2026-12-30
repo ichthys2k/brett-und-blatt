@@ -22,7 +22,7 @@ Nicht gespeichert: Alter, E-Mail, Chat, Sprache, Spielzeiten als eigene Angabe. 
 
 ## Vor dem Einschalten noch zu bauen
 
-Der Text beschreibt auch, was es noch nicht gibt: Bauwerke, gemeinsames Lager und die Kennung am Bauwerk sowie der Knopf, mit dem man in der öffentlichen Stadt Beutel und Namen löscht (der Server kann es schon). Weicht das Fertige vom Text ab, braucht der geänderte Text ein neues Ja.
+Bauwerke, gemeinsames Lager, die Kennung am Bauwerk und der Knopf, mit dem man in der öffentlichen Stadt Beutel und Namen löscht, sind gebaut und noch ausgeschaltet. Die Ansicht für den Betreiber der öffentlichen Stadt fehlt noch. Weicht das Fertige vom Text ab, braucht der geänderte Text ein neues Ja.
 
 ## Entscheidungen für Cornelius
 

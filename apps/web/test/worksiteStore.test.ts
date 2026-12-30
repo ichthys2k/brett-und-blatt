@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DATENBANK, ladeStand, schreibeStand } from '../src/console/echazwerk/speicher';
 import { alteStaende, regelnFuer, uebernimm } from '../src/console/echazwerk/uebernahme';
 import { createPassBook } from '../src/lib/passes';
-import { MINE_OWNER_PURGE_KEY, WORKSITE_DB, WORKSITE_KEY, WORKSITE_PURGE_KEY, WORKSITE_STORE, WorksiteStore, dropMineOwner, mineOwner, mineOwnerHere, runWorksitePurge, worksiteId, type WorksiteCodec } from '../src/lib/worksiteStore';
+import { MINE_OWNER_PURGE_KEY, WORKSITE_DB, WORKSITE_KEY, WORKSITE_PURGE_KEY, WORKSITE_STORE, WorksiteStore, dropMineOwner, mineOwner, mineOwnerHere, cityKey, cityKeyHere, dropCityKey, MINE_PURGE_KEY, runWorksitePurge, worksiteId, type WorksiteCodec } from '../src/lib/worksiteStore';
 
 const WORLD = { ground: 1, strata: 1 };
 const codec: WorksiteCodec = { save: saveWorksite, load: (saved) => loadWorksite(saved, WORLD), changes: changedEntries };
@@ -138,6 +138,28 @@ describe('Ablage des Werkorts', () => {
     book.remove(mia);
     expect(storage.get(MINE_OWNER_PURGE_KEY)).toBe(JSON.stringify([second]));
     expect(storage.get(WORKSITE_PURGE_KEY)).toBe(JSON.stringify([id]));
+  });
+
+  it('führt in der öffentlichen Stadt einen eigenen Schlüssel, der „Neu anfangen“ übersteht und mit dem Pass verschwindet', () => {
+    const storage = memory({ 'brett-und-blatt:name': 'Mia' });
+    vi.stubGlobal('window', { localStorage: { getItem: storage.get, setItem: storage.set } });
+    const book = createPassBook(storage);
+    const mia = book.touch({ name: 'Mia', avatar: '', hasCode: false })!;
+    expect(cityKeyHere()).toBeNull();
+    const key = cityKey()!;
+    expect(key).toMatch(/^[0-9a-f]{64}$/);
+    const berg = mineOwner();
+    dropMineOwner();
+    expect([cityKey(), mineOwnerHere()]).toEqual([key, null]);
+    dropCityKey();
+    const next = cityKey()!;
+    expect(next).not.toBe(key);
+    expect(berg).toBeTruthy();
+    book.createNew({ name: 'Lena', avatar: '', hasCode: false });
+    expect(cityKeyHere()).toBeNull();
+    book.remove(mia);
+    expect(storage.get(MINE_PURGE_KEY)).toBe(JSON.stringify([`stadt:${next}`]));
+    vi.unstubAllGlobals();
   });
 
   it('vergibt die Kennung einmal', () => {

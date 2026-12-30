@@ -1,6 +1,6 @@
 # Eine gemeinsame Welt je Stadt
 
-Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Der Server rechnet Boden und Fabrik mit, schreibt Protokoll und nimmt zurück (Schalter `stadtwelt`, aus). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Das Bauen in der Oberfläche fehlt.** Der freigegebene Datenschutztext gilt nur für Gruppen bis acht; vor dem Einschalten braucht es sein Ja zum neuen Wortlaut.
+Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Der Server rechnet Boden und Fabrik mit, schreibt Protokoll und nimmt zurück (Schalter `stadtwelt`, aus). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Gespielt wird unter `#/welt/mutschelbach?stadtwelt=offen` bzw. `?stadtwelt=<Klassencode>`; solange der Schalter aus ist, steht dort nur ein Hinweis.** Der freigegebene Datenschutztext gilt nur für Gruppen bis acht; vor dem Einschalten braucht es sein Ja zum neuen Wortlaut.
 
 ## Wer darf was
 
@@ -30,12 +30,13 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 
 ## Anschluss
 
-- **Adressen:** `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, mit `/runde` als WebSocket; Durable Object `CityWork` (`apps/server/src/stadtwelt.ts`), Client `apps/web/src/lib/cityWork.ts` (noch nirgends benutzt).
+- **Adressen:** `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, mit `/runde` als WebSocket; Durable Object `CityWork` (`apps/server/src/stadtwelt.ts`), Client `apps/web/src/lib/cityWork.ts`, Welt `apps/web/src/console/stadtwelt/CityWorld.tsx`. Die Klassenseite verlinkt sie bei eingeschaltetem Schalter („Gemeinsam graben und bauen“); der gewöhnliche Besuch der Klassenstadt und der öffentlichen Stadt zeigt den gemeinsamen Stand noch nicht.
 - **Wer ist wer:** In der Klasse zählt die Mitgliedschaft, öffentlich ein zufälliger Schlüssel des Passes. Im Stand und im Protokoll steht nur ein Kürzel aus acht Zeichen; Namen holt der Server in der Klasse beim Nachsehen, öffentlich merkt er sich den selbst gewählten. Weil sich zu einem so kurzen Kürzel ein passender Schlüssel ausrechnen ließe, vergleicht er immer den ganzen Prüfwert.
 - **Fassung:** `CITY_RULES` in `packages/fabrik-gelaende/src/stadt.ts` erhöhen, sobald sich am gemeinsamen Rechnen etwas ändert. Geräte mit einer anderen Fassung müssen neu laden.
-- **Unveränderte Welt:** Der Server kennt keine Änderungen aus dem Welt-Editor. Die Geräte müssen den Boden deshalb aus der unveränderten Welt rechnen, sonst weichen sie ab, wo Editor-Bauten das Graben sperren.
+- **Unveränderte Welt:** Der Server kennt keine Änderungen aus dem Welt-Editor. Die Geräte rechnen den Boden deshalb aus der unveränderten Welt (`holeUrWelt`). Unter Editor-Bauten lässt sich dadurch graben, obwohl sie dort stehen.
 - **Geräte** bauen ihren Stand mit `citySite` (`packages/fabrik-gelaende/src/cityDevice.ts`); er kann dasselbe wie der Stand einer Gruppe (`SharedSite`).
-- **Gesperrte** sehen weiter zu; ihre Handgriffe zählen, bewirken aber nichts.
+- **Gesperrte** sehen weiter zu und lesen, bis wann; ihre Handgriffe zählen, bewirken aber nichts.
+- **Öffentlich** liegt der Schlüssel je Pass auf dem Gerät (`cityKey` in `apps/web/src/lib/worksiteStore.ts`). Im Weltmenü unter „Einstellungen“ löscht „Beutel und Namen löschen“ die eigenen Angaben am Server, ebenso das Entfernen des Passes; ohne Netz wird es nachgeholt (`minePurge.ts`).
 - **Verlassen:** Wer aus der Klasse geht, verschwindet sofort samt Beutel; löst sich die Klasse auf, wird der ganze Stand gelöscht. Ein täglicher Wecker holt nach, was dabei scheiterte.
 
 ## Nur Eigenes (öffentlich)
@@ -74,7 +75,9 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 - [x] Zugang über Klasse und öffentliche Stadt, hinter dem Schalter `stadtwelt` (aus)
 - [ ] Private Welt mit Freunden
 - [x] Öffentliche Stadt: nur Eigenes abreißen, nur eigenes Material
-- [ ] Bauen und Graben der Stadt in der Oberfläche; Anzeige des eigenen Materials
+- [x] Bauen und Graben der Stadt in der Oberfläche; Anzeige des eigenen Materials; mit drei Browsern am lokalen Server geprüft
+- [ ] Auf echten Geräten prüfen
+- [ ] Der gewöhnliche Besuch der Klassenstadt und der öffentlichen Stadt zeigt den gemeinsamen Stand
 - [ ] Bauplätze: Schutz davor, dass eine Person alle belegt
 - [x] Ansicht für die Leitung einer Klasse: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre für einen Tag
 - [ ] Dieselbe Ansicht für den Betreiber der öffentlichen Stadt (die Aufgaben selbst gehen schon über `/betreiber/stadtwelt`); Auswahl nach Gebiet

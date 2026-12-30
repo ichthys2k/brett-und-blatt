@@ -64,6 +64,7 @@ const DigWorld = lazy(() => import('./graben/DigWorld').then((m) => ({ default: 
 const FactoryWorld = lazy(() => import('./fabrikGelaende/FactoryWorld').then((m) => ({ default: m.FactoryWorld })));
 const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) => ({ default: m.EchazwerkWelt })));
 const ConsoleWorkGroups = lazy(() => import('./gruppen/ConsoleWorkGroups').then((m) => ({ default: m.ConsoleWorkGroups })));
+const CityWorld = lazy(() => import('./stadtwelt/CityWorld').then((m) => ({ default: m.CityWorld })));
 const GroupWorld = lazy(() => import('./gruppen/GroupWorld').then((m) => ({ default: m.GroupWorld })));
 const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
 const ConsoleHillFactory = lazy(() => import('./fabrikGelaende/ConsoleHillFactory').then((m) => ({ default: m.ConsoleHillFactory })));
@@ -156,6 +157,7 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'world':
       if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
+      if (route.stadtwelt && route.worldId === LOBBY_WORLD_ID) return later(<CityWorld key={route.stadtwelt} name={route.stadtwelt} />);
       if (route.gruppe && route.worldId === LOBBY_WORLD_ID) return later(<GroupWorld key={route.gruppe} group={route.gruppe} />);
       if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld key={route.abbauberg ?? ''} dig home mine={route.abbauberg} />);
       if (route.fabrik && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig={Boolean(route.graben)} rail={Boolean(route.bahn)} />);

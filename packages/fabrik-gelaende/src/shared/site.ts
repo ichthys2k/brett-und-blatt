@@ -9,6 +9,7 @@ import type { Worksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import type { Ground } from '../hill';
 import { advanceTo, applyMove, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from './factory';
+import type { Purse } from './cost';
 import type { FactoryMove } from './moves';
 
 export type SiteCommand = DigCommand | { k: 'factory'; move: FactoryMove };
@@ -31,7 +32,7 @@ export class SharedSite {
   constructor(
     readonly work: LiveDigWork,
     factory: SharedFactory | null,
-    private readonly me: string,
+    protected readonly me: string,
     private readonly ground: Ground,
     private readonly world: WorldVersions,
     private readonly send: (command: SiteCommand) => void,
@@ -42,6 +43,11 @@ export class SharedSite {
   /** `null`: Der Stand ist älter als die gemeinsame Fabrik; beim nächsten Sichern kommt sie dazu. */
   get factory(): SharedFactory | null {
     return this.shared;
+  }
+
+  /** Womit die eigene Person bezahlen könnte, nur zum Anzeigen; abgebucht wird in der Reihe. */
+  purse(): Purse {
+    return { count: (key) => this.work.goods(key), take: () => 0 };
   }
 
   /** Schickt einen Zug ab; gebaut wird, sobald er in der Reihe steht. */

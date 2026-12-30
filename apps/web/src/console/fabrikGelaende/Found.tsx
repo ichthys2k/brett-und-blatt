@@ -37,7 +37,7 @@ export function offerAt(works: Works, { tx, tz }: Tile, group: boolean): Offer {
 
 export function FoundDialog({ works, tile, group, onFound, onClose }: {
   works: Works; tile: Tile;
-  /** Bauen hier alle aus einer Gruppe? */
+  /** Bauen hier mehrere gemeinsam? */
   group: boolean;
   onFound: (move: FoundMove) => void; onClose: () => void;
 }) {
@@ -58,10 +58,10 @@ export function FoundDialog({ works, tile, group, onFound, onClose }: {
     >
       <KnsInfoRow label="Im Boden" value={offer.soil} />
       <KnsInfoRow label="Fluss oder See" value={offer.water} />
-      <KnsInfoRow label={group ? 'Plätze eurer Gruppe' : 'Eigene Plätze'} value={`${count} von ${MAX_PLOTS}`} />
+      <KnsInfoRow label={group ? 'Gemeinsame Plätze' : 'Eigene Plätze'} value={`${count} von ${MAX_PLOTS}`} />
       <p className="hfa-neu-text">
         {offer.keep ? 'An dieser Stelle graben Leute von Hand. Bauen geht, aber die Fabrik verändert den Boden nicht. ' : ''}
-        Holz, Korn und Brunnenwasser gibt es überall. {group ? 'Alle in deiner Gruppe können hier mitbauen.' : ''} Ein Bauplatz lässt sich nicht wieder entfernen.
+        Holz, Korn und Brunnenwasser gibt es überall. {group ? 'Alle, die hier dabei sind, können mitbauen.' : ''} Ein Bauplatz lässt sich nicht wieder entfernen.
       </p>
     </KnsDialog>
   );

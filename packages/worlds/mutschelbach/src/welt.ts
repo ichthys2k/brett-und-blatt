@@ -183,12 +183,17 @@ export function freierPlatz(welt: Pick<Welt, 'kollision' | 'relief'>, x: number,
 
 /** Die Welt, die gespielt wird: erzeugt und, falls ein Bearbeiter gesetzt ist, mit den Änderungen des Editors. */
 /** Die erzeugte Welt bleibt gemerkt: beim gemeinsamen Bauen wird sie oft neu bearbeitet, aber nie neu erzeugt. */
-let erzeugt: { seed: number | string; radius: number; welt: Welt } | null = null;
+let erzeugt: { seed: string; radius: number; welt: Welt } | null = null;
 
-export function holeSpielWelt(seed = WELT_SEED, radius = WELT_R): Welt {
+export const holeSpielWelt = (seed = WELT_SEED, radius = WELT_R): Welt => baueSpielWelt(seed, radius, bearbeiter);
+
+/** Dieselbe Welt ohne die Änderungen des Editors, so wie der Spieleserver sie kennt. Grundlage der gemeinsamen Stadt (#2577). */
+export const holeUrWelt = (): Welt => baueSpielWelt(WELT_SEED, WELT_R, null);
+
+function baueSpielWelt(seed: string, radius: number, bearbeite: ((welt: Welt) => Welt) | null): Welt {
   if (erzeugt?.seed !== seed || erzeugt.radius !== radius) erzeugt = { seed, radius, welt: buildWelt(seed, radius) };
   const w = erzeugt.welt;
-  const offen = freieRathausTueren(bearbeiter ? bearbeiter(w) : w);
+  const offen = freieRathausTueren(bearbeite ? bearbeite(w) : w);
   // Kollision und Gehen aus den verbliebenen Blöcken.
   return mitWegweisern(mitBlockern(offen, offen.blocker));
 }

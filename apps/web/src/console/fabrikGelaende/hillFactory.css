@@ -138,6 +138,8 @@
   max-width: 92vw;
   text-align: center;
 }
+/* Sonst lägen die Knöpfe über dem Weltmenü. */
+:root:has([aria-modal='true']) .hill-zu-fuss { visibility: hidden; }
 
 /*
  * Baumodus in der offenen Welt: durchsichtig über der Stadt. Ihre Anzeigen und Knöpfe ruhen derweil unsichtbar.
