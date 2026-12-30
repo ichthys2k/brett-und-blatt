@@ -37,6 +37,8 @@ export interface CitySaved {
   log: Entry<unknown>[];
   /** Kennung → Ende der Sperre. */
   bans: Record<string, number>;
+  /** Fassung des letzten Eingriffs außer der Reihe (`edit`), 0 ohne. */
+  cut: number;
 }
 
 export interface CityStore {
@@ -44,7 +46,7 @@ export interface CityStore {
   /** Neue Handgriffe, bevor sie hinausgehen. */
   append(queue: QueueState, entries: readonly Entry<unknown>[]): void;
   /** Alles oder nichts: Stand, Protokoll und das Kürzen der Reihe gehören zusammen. */
-  save(what: { revision: number; put: readonly (readonly [string, string])[]; remove: readonly string[]; queue: QueueState; drop: readonly number[]; journal: readonly JournalRow[] }): void;
+  save(what: { revision: number; put: readonly (readonly [string, string])[]; remove: readonly string[]; queue: QueueState; drop: readonly number[]; journal: readonly JournalRow[]; cut?: number }): void;
   bans(bans: Record<string, number>): void;
   /** Protokollzeilen in der Reihenfolge ihrer Nummern. */
   journal(filter: RevertFilter): JournalRow[];
@@ -80,6 +82,7 @@ export class CityRoom<C> {
     private revision: number,
     private saved: SavedWorksite,
     private readonly bans: Record<string, number>,
+    private readonly cut: number,
   ) {}
 
   /** Lädt die Stadt oder legt sie an und rechnet nach, was seit der letzten Sicherung kam. */
@@ -89,7 +92,7 @@ export class CityRoom<C> {
       const entries = saveWorksite({ ...hooks.first(), revision: 1 });
       const queue = newQueue(hooks.version, now);
       store.save({ revision: 1, put: Object.entries(entries), remove: [], queue, drop: [], journal: [] });
-      from = { revision: 1, entries, queue, log: [], bans: {} };
+      from = { revision: 1, entries, queue, log: [], bans: {}, cut: 0 };
     }
     const state = from.queue;
     const log = [...from.log] as Entry<C>[];
@@ -97,7 +100,7 @@ export class CityRoom<C> {
     const queue = new LiveQueue<C>(state, log, now, SERVER);
     const world = hooks.build(from.entries, base);
     const replica = new LiveReplica<C>(world, SERVER, base, { send: () => {}, save: (point) => room.keep(point) });
-    const room: CityRoom<C> = new CityRoom(store, hooks.version, queue, world, replica, from.revision, from.entries, { ...from.bans });
+    const room: CityRoom<C> = new CityRoom(store, hooks.version, queue, world, replica, from.revision, from.entries, { ...from.bans }, from.cut);
     for (const { act } of log) if (act.k === 'do') room.owners.set(act.dev, act.who);
     replica.receive({ tick: state.announced, entries: log });
     room.advance(now);
@@ -117,7 +120,12 @@ export class CityRoom<C> {
     return { revision: this.revision, entries: this.saved };
   }
 
-  hello(line: Line, who: string, { dev, version }: { dev: string; version: string }, now: number): void {
+  hello(line: Line, who: string, { dev, version, cut }: { dev: string; version: string; cut?: number }, now: number): void {
+    // Das Gerät rechnet noch mit dem Stand vor einem Eingriff; seine Züge träfen womöglich den falschen Bauplatz.
+    if (cut !== undefined && cut !== this.cut) {
+      say(line, { t: 'again' });
+      return line.close();
+    }
     if (dev === SERVER || (this.owners.get(dev) ?? who) !== who) {
       say(line, { t: 'denied' });
       return line.close();
@@ -134,7 +142,7 @@ export class CityRoom<C> {
       return line.close();
     }
     this.lines.set(line, { who, dev });
-    say(line, { t: 'welcome', you: who, revision: this.revision, base: this.queue.state.base, welcome, online: this.online });
+    say(line, { t: 'welcome', you: who, revision: this.revision, base: this.queue.state.base, welcome, online: this.online, cut: this.cut });
     if (this.banned(who, now)) say(line, { t: 'banned', until: this.bans[who]! });
   }
 
@@ -224,6 +232,12 @@ export class CityRoom<C> {
 
   // Für die Leitung. Wer das darf, prüft der Server.
 
+  /** Der Stand von jetzt, frisch gesichert. */
+  current(now: number): SavedWorksite {
+    this.saveNow(now);
+    return this.saved;
+  }
+
   /** Wer in der Zeit etwas geändert hat, dazu alle Gesperrten: Sonst ließe sich eine Sperre nicht mehr finden. */
   people(filter: Omit<RevertFilter, 'who'>, now: number): (PersonSummary & { until: number })[] {
     this.saveNow(now);
@@ -242,6 +256,26 @@ export class CityRoom<C> {
       this.saveNow(now);
     }
     return { places: plan.changes.length - stuck, kept: plan.kept + stuck };
+  }
+
+  /**
+   * Ändert den gesicherten Stand außer der Reihe, etwa um einen Bauplatz zu entfernen; `null` von `change` lässt ihn, wie er ist.
+   * `journal`: Protokollzeilen, die danach anders lauten. Alle Geräte müssen neu laden, und dieser Raum ist danach verbraucht:
+   * Der Server öffnet ihn neu aus der Ablage.
+   */
+  edit(change: (entries: SavedWorksite, revision: number) => SavedWorksite | null, journal: () => readonly JournalRow[], now: number): boolean {
+    for (const [line, { dev }] of [...this.lines]) {
+      this.lines.delete(line);
+      this.queue.leave(dev, now);
+      say(line, { t: 'again' });
+      line.close();
+    }
+    this.saveNow(now);
+    const revision = this.revision + 1;
+    const entries = change(this.saved, revision);
+    if (!entries) return false;
+    this.store.save({ revision, ...changedEntries(this.saved, entries), queue: this.queue.state, drop: [], journal: journal(), cut: revision });
+    return true;
   }
 
   /** `until` in der Vergangenheit hebt die Sperre auf. */

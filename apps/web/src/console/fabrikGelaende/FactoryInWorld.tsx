@@ -88,7 +88,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
   const size = useThree((s) => s.size);
-  const [scene, setScene] = useState<{ areas: AreaScenes; lines: LineMarks; carriers: CarrierScene } | null>(null);
+  const [scene, setScene] = useState<{ runner: Runner; areas: AreaScenes; lines: LineMarks; carriers: CarrierScene } | null>(null);
   const here = useRef<Here>(NOWHERE);
   const look = useRef({ wait: 0, lines: false });
 
@@ -103,6 +103,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
     const { crane, hopper, schotter } = assets;
     const look = plain ? undefined : { schotter };
     const made = {
+      runner,
       areas: new AreaScenes(runner.works, (area) => new AreaScene(runner.works.hills[area]!, { crane, hopper }, look, light)),
       lines: new LineMarks(runner.works),
       carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
@@ -127,7 +128,8 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
   }, [onHere]);
 
   useFrame(({ camera, gl }, dt) => {
-    if (!scene) return;
+    // Nach einem neuen Stand gehört die Szene noch ein Bild lang zum alten, und der kann mehr Plätze haben.
+    if (scene?.runner !== runner) return;
     const { works } = runner;
     const { x, z } = camera.position;
     const { areas, lines, carriers } = scene;

@@ -6,10 +6,11 @@ import { citySite } from '@brett-und-blatt/fabrik-gelaende/cityDevice';
 import type { CitySite } from '@brett-und-blatt/fabrik-gelaende/shared/city';
 import { CITY_RULES } from '@brett-und-blatt/fabrik-gelaende/stadt';
 import { parseClassCode } from '@brett-und-blatt/online';
-import { KnsButton, KnsEmpty, askConfirm } from '@brett-und-blatt/ui';
+import { KnsButton, KnsEmpty, askAlert, askConfirm } from '@brett-und-blatt/ui';
+import { plotCentre, plotOf } from '@brett-und-blatt/werkort';
 import { DEPOSITS, DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { cityLive, type City } from '../../lib/cityWork';
+import { cityLive, cityRequest, type City } from '../../lib/cityWork';
 import { featureOn, loadFeatures } from '../../lib/features';
 import type { LiveState } from '../../lib/groupLive';
 import { enterKlassenstadt } from '../../lib/klassenstadt';
@@ -64,8 +65,8 @@ const LOADING = (
   </ConsoleStatePage>
 );
 
-/** `rail`: eigene Bahn (`bahn=1`). */
-export function CityWorld({ name, rail = false }: { name: string; rail?: boolean }) {
+/** `rail`: eigene Bahn (`bahn=1`). `plot`: Feld, auf dem man ankommt (`feld=…`), etwa von einer Meldung aus. */
+export function CityWorld({ name, rail = false, plot }: { name: string; rail?: boolean; plot?: string | undefined }) {
   const klasse = name === 'offen' ? null : parseClassCode(name);
   const [open, setOpen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -77,7 +78,7 @@ export function CityWorld({ name, rail = false }: { name: string; rail?: boolean
   }, [klasse]);
   if (name !== 'offen' && !klasse) return <EndPage {...ENDS.denied!} />;
   if (open === null) return LOADING;
-  return open ? <CityPlay klasse={klasse} rail={rail} /> : <EndPage {...CLOSED} />;
+  return open ? <CityPlay klasse={klasse} rail={rail} plot={plot} /> : <EndPage {...CLOSED} />;
 }
 
 /** Raum der Klassenstadt; `wait`: Der Server wird noch gefragt. `null`: ohne die anderen. */
@@ -107,7 +108,23 @@ async function leaveCity(): Promise<void> {
   navigate(paths.world(LOBBY_WORLD_ID));
 }
 
-function CityPlay({ klasse, rail }: { klasse: string | null; rail: boolean }) {
+/** Gemeldet wird nur der Ort; wer meldet, legt der Server nicht ab. */
+async function reportHere(x: number, z: number): Promise<void> {
+  const key = cityKey();
+  const ok = await askConfirm({
+    title: 'Bauwerk hier melden?',
+    text: 'Hat hier jemand etwas Gemeines gebaut oder gegraben? Dann sieht der Betreiber nach und kann es entfernen. Gemeldet wird nur die Stelle, an der du stehst, nicht dein Name.',
+    action: 'Melden',
+  });
+  if (!ok || !key) return;
+  const answer = await cityRequest('offen', key, 'report', { plot: plotOf(x * 100, z * 100) });
+  await askAlert(answer?.ok
+    ? { title: 'Danke für den Hinweis', text: 'Die Stelle ist gemeldet. Bis jemand nachgesehen hat, bleibt das Bauwerk stehen.' }
+    : { title: 'Das hat nicht geklappt', text: 'Der Spieleserver ist gerade nicht zu erreichen. Versuche es gleich noch einmal.' });
+}
+const report = (x: number, z: number) => void reportHere(x, z);
+
+function CityPlay({ klasse, rail, plot }: { klasse: string | null; rail: boolean; plot: string | undefined }) {
   const [you, setYou] = useState('');
   const { site, state, banned } = useLiveSite<CitySite>(klasse ?? 'offen', (hooks) => {
     const city: City = klasse ? { klasse } : 'offen';
@@ -142,8 +159,9 @@ function CityPlay({ klasse, rail }: { klasse: string | null; rail: boolean }) {
   const [start, spot] = useMemo(() => {
     const place = Number.parseInt(you || '0', 16) % 24;
     const beside = <T extends { x: number; z: number }>(at: T): T => ({ ...at, x: at.x + ((place % 6) - 2.5) * 1.6, z: at.z + Math.floor(place / 6) * 1.6 });
-    return [beside(DEPOSITS.start), beside(FACTORY_SPOT)];
-  }, [you]);
+    const [x, z] = plot ? plotCentre(plot) : [DEPOSITS.start.x, DEPOSITS.start.z];
+    return [beside({ ...DEPOSITS.start, x, z }), beside(FACTORY_SPOT)];
+  }, [you, plot]);
   const other = useMemo(() => (klasse ? undefined : { label: 'Beutel und Namen löschen', hint: 'Nur deine Angaben in der öffentlichen Stadt; Gebautes bleibt', onSelect: () => void leaveCity() }), [klasse]);
   const end = ENDS[state];
   if (end) return <EndPage {...end} />;
@@ -151,7 +169,7 @@ function CityPlay({ klasse, rail }: { klasse: string | null; rail: boolean }) {
   const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context, tasten };
   return (
     <>
-      <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} guest={guest} />
+      <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={klasse ? undefined : report} guest={guest} />
       {railway.planning ? null : overlay}
       {railway.overlay}
     </>

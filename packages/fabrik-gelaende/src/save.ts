@@ -5,7 +5,7 @@
  * Rein; Ablegen und Laden macht `persist.ts` mit `useFactorySave.ts`.
  */
 import { readRails } from './rails';
-import { TERRAIN_PLANT, catchUp, saveFactory, type Factory, type SavedFactory } from '@brett-und-blatt/fabrik';
+import { TERRAIN_PLANT, catchUp, createFactory, saveFactory, type Factory, type SavedFactory, type TrainMessage } from '@brett-und-blatt/fabrik';
 import { checkRegion, newStamp, stampState, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Pit, Plant, Worksite } from '@brett-und-blatt/werkort';
 import { takteZwischen } from './echazwerk/abwesenheit';
@@ -107,9 +107,10 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
 
 /**
  * Stellt alle Plätze aus dem Werkort wieder her. Der Werkort wird nur gelesen. Mit `now` arbeitet die Fabrik zuerst die Zeit
- * seit dem Sichern nach (höchstens 30 Tage), und die Grube folgt dem, was dabei gefördert wurde.
+ * seit dem Sichern nach (höchstens 30 Tage), und die Grube folgt dem, was dabei gefördert wurde. `drop`: Kennung eines eigenen
+ * Platzes, der wegfällt (`withoutPlot`).
  */
-export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVersions, now?: number): RestoreResult {
+export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVersions, now?: number, drop?: number): RestoreResult {
   const plant = worksite.plants.find((p) => p.id === TERRAIN_PLANT);
   if (!plant) return { ok: false, reason: 'none' };
   const found = readPlant(plant.saved);
@@ -123,8 +124,10 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   // Vor dem Nachholen merken: So viel ist im gesicherten Boden schon abgegraben.
   const mined = dugOf(read.factory, plant.saved);
   const ticks = now === undefined || plant.computedUntil === null ? 0 : takteZwischen(plant.computedUntil, now);
-  const factory = ticks > 0 ? catchUp(read.factory, ticks, { spent: (work) => work / WORK_LIMIT }).factory : read.factory;
-  const hills = areas.map((area, n) => {
+  const whole = ticks > 0 ? catchUp(read.factory, ticks, { spent: (work) => work / WORK_LIMIT }).factory : read.factory;
+  const factory = drop === undefined ? whole : withoutSite(whole, drop);
+  const hills = areas.flatMap((area, n) => {
+    if (area.spec.id === drop) return [];
     const state = area.keep ? plots[n - 2]!.kept! : pits.find((p) => p.region.id === area.region.id)!;
     return new Hill(ground, area, factory, { ...state, mined });
   });
@@ -132,7 +135,63 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   const [hang, tal, ...own] = hills;
   const works = new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer), Shares.from(plant.saved.vorrat));
   works.rails = readRails(plant.saved.gleise);
+  if (drop !== undefined) forgetPlot(works, drop, areas.findIndex(({ spec }) => spec.id === drop));
   return { ok: true, works, computedUntil: plant.computedUntil, emptied: read.emptied };
+}
+
+/** Die Fabrik ohne diesen Ort. Linien von und zu ihm enden sofort; was gerade unterwegs ist, geht mit verloren. */
+function withoutSite(factory: Factory, id: number): Factory {
+  const sites = factory.sites.filter((site) => site.id !== id);
+  const ended = new Set(sites.flatMap((site) => [...site.routes.values()].filter(({ to }) => to === id).map((route) => `${site.id}:${route.id}`)));
+  const runs = ({ owner, route }: TrainMessage): boolean => owner !== id && !ended.has(`${owner}:${route}`);
+  for (const site of sites) {
+    for (const route of [...site.routes.values()]) if (route.to === id) site.routes.delete(route.id);
+    site.waiting = site.waiting.filter(runs);
+    site.inbox = site.inbox.filter(runs);
+  }
+  return createFactory(sites);
+}
+
+/** `gone`: bisherige Nummer des Platzes; die späteren rücken auf. */
+function forgetPlot(works: Works, id: number, gone: number): void {
+  works.builders.drop(id);
+  works.shares.drop(id);
+  const move = <T extends { area: number }>(at: T): T => (at.area > gone ? { ...at, area: at.area - 1 } : at);
+  works.rails = works.rails
+    .filter(({ from, to, line }) => [from, to, line].every(({ area }) => area !== gone))
+    .map((rail) => ({ ...rail, from: move(rail.from), to: move(rail.to), line: move(rail.line) }));
+  works.hills.slice(2).forEach(({ area }, n) => { area.plot!.n = n; });
+}
+
+/**
+ * Der gesicherte Werkort ohne diesen selbst angelegten Bauplatz (`siteId`), samt allem, was darauf steht, und mit dem Boden von
+ * vorher. Bewusst kein Zug der gemeinsamen Reihe: Züge nennen einen Platz über seine Nummer, und die späteren rücken hier auf. Danach
+ * müssen alle neu laden. `null`, wenn es den Platz nicht gibt oder der Stand nicht lesbar ist.
+ */
+export function withoutPlot(worksite: Worksite, siteId: number, ground: Ground, world: WorldVersions): Worksite | null {
+  const plant = worksite.plants.find((p) => p.id === TERRAIN_PLANT);
+  const found = plant ? readPlant(plant.saved) : 'broken';
+  if (typeof found === 'string' || !found.plots.some(({ plot }) => plot.spec.id === siteId)) return null;
+  const read = restoreWorks(worksite, ground, world, undefined, siteId);
+  if (!read.ok) return null;
+  const areas = groundAreas([HANG, TAL, ...found.plots.map(({ plot }) => areaOf(plot))]).map(({ region }) => region.id);
+  const bare: Worksite = { ...worksite, plants: worksite.plants.filter((p) => p !== plant), pits: worksite.pits.filter((p) => !areas.includes(p.region.id)) };
+  const stored = storeWorks(bare, read.works, world, plant!.computedUntil ?? 0);
+  if (!stored.ok) return null;
+  // Der Boden der übrigen Plätze behält seine Fassung.
+  const stamp = (pit: Pit): Pit => ({ ...pit, stamp: worksite.pits.find((p) => p.region.id === pit.region.id)?.stamp ?? pit.stamp });
+  return { ...stored.worksite, pits: stored.worksite.pits.map(stamp), plants: stored.worksite.plants.map((p) => (p.id === TERRAIN_PLANT ? { ...p, computedUntil: plant!.computedUntil } : p)) };
+}
+
+/** Selbst angelegte Bauplätze mit der Zahl ihrer Häuser; leer, wenn die Fabrik nicht lesbar ist. */
+export function plotsOf(worksite: Worksite): { id: number; name: string; houses: number; x: number; z: number }[] {
+  const plant = worksite.plants.find((p) => p.id === TERRAIN_PLANT);
+  const found = plant ? readPlant(plant.saved) : 'broken';
+  if (typeof found === 'string') return [];
+  return found.plots.map(({ plot }) => {
+    const { corner, side } = areaOf(plot);
+    return { id: plot.spec.id, name: plot.name, houses: found.read.factory.sites.find((s) => s.id === plot.spec.id)!.buildings.size, x: corner.x + side / 2, z: corner.z + side / 2 };
+  });
 }
 
 const groundAreas = (areas: readonly Area[]): Area[] => areas.filter((area) => !area.keep);

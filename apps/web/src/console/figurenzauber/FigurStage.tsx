@@ -28,6 +28,7 @@ import type { RoomConnection } from '../../lib/online';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import { approachAngle, resolveRemoteFigureSpec } from '../spielwiese/PlaygroundStage';
 import { AltstadtKarte, BurgKarte, Gatter, SchuleKarte } from '@brett-und-blatt/world-figurenzauber/karten';
+import { KartenKulisse, hatKartenKulisse } from '@brett-und-blatt/world-mutschelbach/karten-kulisse';
 import { Hinweise, useFigurSounds } from './FigurSounds';
 import { HolzFigur, Laterne, Name, Siegel, TestKarte, Wirkungen, type LiveEffect } from './FigurProps';
 import { FIGUR_HUD } from './hud';
@@ -362,6 +363,8 @@ function Loop(props: LoopProps) {
 export function FigurStage(props: FigurStageProps) {
   const { connection, view, you, members, playerFigure, suspended, forceTouch, modeId, touchPlacement } = props;
   const MAP = useMemo(() => mapById(view?.map ?? ''), [view?.map]);
+  // Die Open World als Kulisse, wo die Karte dort einen Platz hat.
+  const welt = hatKartenKulisse(MAP.id);
   const grey = MAP.id === 'testkarte';
   const dark = Boolean(view?.dark);
   const boxesRef = useRef<readonly FzBox[]>(MAP.solids);
@@ -506,12 +509,12 @@ export function FigurStage(props: FigurStageProps) {
 
   return (
     <div ref={hostRef} className="fzb-stage" tabIndex={0} aria-label="Figurenzauber, 3D-Spielfeld" data-ghost={ghost ? '1' : undefined}>
-      <Canvas dpr={[1, 2]} camera={{ position: [0, 3, 14], fov: 58, near: 0.1, far: 400 }}>
+      <Canvas dpr={[1, 2]} camera={{ position: [0, 3, 14], fov: 58, near: 0.1, far: 700 }}>
         <GrafikRegler />
         <Leuchten />
         {/* Strom beim Aufzug: dämmrig, nicht schwarz – Wege und Figuren bleiben erkennbar. */}
         <color attach="background" args={[dark ? '#33415f' : grey ? '#c4ccd6' : '#bfe0f5']} />
-        <fog attach="fog" args={dark ? ['#33415f', 14, 70] : grey ? ['#c4ccd6', 45, 110] : ['#bfe0f5', 60, 230]} />
+        <fog attach="fog" args={dark ? ['#33415f', 14, 70] : grey ? ['#c4ccd6', 45, 110] : welt ? ['#bfe0f5', 90, 330] : ['#bfe0f5', 60, 230]} />
         <ambientLight color={dark ? '#aebbe8' : '#ffffff'} intensity={dark ? 0.45 : 0.7} />
         <hemisphereLight args={['#ffffff', '#7d8070', 0.8]} intensity={dark ? 0.3 : 0.8} />
         <directionalLight position={[-12, 20, 10]} intensity={dark ? 0.25 : 1.4} />
@@ -555,7 +558,8 @@ export function FigurStage(props: FigurStageProps) {
         <WorldCameraRig mode="third" targetRef={cameraRef} config={CAMERA} />
         <CameraGuard targetRef={cameraRef} boxesRef={boxesRef} physicsRef={physicsRef} off={ghost} />
 
-        {!view || grey ? <TestKarte map={MAP} /> : MAP.id === 'schule' ? <SchuleKarte map={MAP} view={view} /> : MAP.id === 'altstadt' ? <AltstadtKarte map={MAP} view={view} /> : <BurgKarte map={MAP} view={view} />}
+        {!view || grey ? <TestKarte map={MAP} /> : MAP.id === 'schule' ? <SchuleKarte map={MAP} view={view} kulisse={!welt} /> : MAP.id === 'altstadt' ? <AltstadtKarte map={MAP} view={view} kulisse={!welt} /> : <BurgKarte map={MAP} view={view} kulisse={!welt} />}
+        {view && !grey && welt && <KartenKulisse mapId={MAP.id} />}
         {movers(MAP).map((m) => (
           <group
             key={m.id}

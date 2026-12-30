@@ -207,6 +207,11 @@ function moveDragon(env: FrameEnv, refs: SceneRefs, frame: Frame, ritt: NonNulla
     for (const e of dracheSchritt(ritt, lenkung, dracheUmgebung, dt)) {
       if (e === 'leer') onMeldung('Der Drache braucht eine Verschnaufpause: keine Kraft mehr.');
       else if (e === 'rand') meldeRand(onMeldung, ritt.x, ritt.z);
+      else if (e === 'gelandet') {
+        drache.klang.current('drache-landung');
+        drache.vorrat.staub([ritt.x, ritt.y + 0.2, ritt.z], { staerke: 3, groesse: 0.5 });
+        ruettle('wumms');
+      }
     }
   }
   drache.melde(dracheUmgebung.boden(ritt.x, ritt.z));
