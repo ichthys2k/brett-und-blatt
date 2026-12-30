@@ -1,0 +1,1 @@
+**30.12.2026 – Vorlese-Liste nachgezogen:** Sieben neue Aufnahmen aus dem Klang-Repo (PR 45 dort) stehen jetzt in `apps/web/src/lib/vorleser-manifest.json`; neu erzeugt mit `scripts/vorleser/katalog-bauen.mjs` und `texte-sammeln.mjs --nur-vorhandene`.
