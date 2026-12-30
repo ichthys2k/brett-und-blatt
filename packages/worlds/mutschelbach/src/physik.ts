@@ -1,6 +1,7 @@
 import type { WorldColliderSections } from '@brett-und-blatt/physik3d';
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
 import { brueckenColliders } from './bruecke';
+import { uferColliders } from './stocherkahn/ufer';
 import { bodenFehlt } from './abbau';
 import type { Rechteck } from './ferne';
 import { FERN_GEBIETE, landColliders } from './lande';
@@ -225,7 +226,7 @@ export function randColliders(): WorldStaticColliderSpec[] {
 
 /** Immer geladene Körper neben den Abschnitten: Brücke, Stausee und Rand. */
 export function dauerColliders(welt: Pick<Welt, 'relief'>): WorldStaticColliderSpec[] {
-  return [...brueckenColliders(), ...landColliders(), ...seeColliders(welt.relief.y), ...randColliders()];
+  return [...brueckenColliders(), ...landColliders(), ...seeColliders(welt.relief.y), ...randColliders(), ...uferColliders()];
 }
 
 /** Alle statischen Collider der Welt auf einmal (Tests, Vergleich): erst der Boden, dann die Blöcke, die Brücke und zuletzt der Rand. */

@@ -28,6 +28,7 @@ import type { DracheKlang } from '../useDracheKlang';
 import type { SchlittenKlang, SchlittenSchleife } from '../useSchlittenKlang';
 import type { AuenOrtId } from '../../auenOrte';
 import type { BootsRunde, Fahrt } from '../../boot';
+import type { KahnSzene } from '../useStocherkahn';
 import type { Faehre } from '../../faehre';
 import type { Gasthof, GastForm } from '../../gasthof';
 import type { Stempelstelle } from '../../stempel';
@@ -410,6 +411,8 @@ export interface MitmachSzene {
   onAmBoot: (runde: BootsRunde | null) => void;
   /** Die Fahrt ist vorbei: angelegt (`true`) oder durch eine Reise abgebrochen. */
   onFahrtEnde: (angelegt: boolean, ueber?: boolean) => void;
+  /** Stocherkahn an der Neckarbrücke (`../../stocherkahn`). */
+  stocherkahn: KahnSzene;
 }
 
 /** Was die große VR-Tafel zeigt. */
