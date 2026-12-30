@@ -12,7 +12,8 @@ const ground: Ground = digPlace(holeSpielWelt());
 
 describe('Fabrik: Wer arbeitet, bewegt sich', () => {
   it('hat für jedes Haus im Angebot eine Bewegung; das Wasserrad dreht sich beim Wasser', () => {
-    const missing = HOUSES.map((t) => BUILDINGS[t]!.key).filter((key) => !WORKS[key as BuildingKey]);
+    // Zaun und Ackerstück stehen nur da, an ihnen arbeitet nichts.
+    const missing = HOUSES.map((t) => BUILDINGS[t]!).filter((b) => b.kind !== 'fence').map((b) => b.key).filter((key) => !WORKS[key as BuildingKey]);
     expect(missing).toEqual(['undershot-wheel']);
   });
 

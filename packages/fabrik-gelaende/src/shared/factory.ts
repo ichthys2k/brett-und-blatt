@@ -190,10 +190,11 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
     }
     case 'belt': return belt(hill, move, pays);
     case 'shafts': {
+      const type = move.type ?? BUILDING.shaft;
       const cells = [...new Set(move.cells)];
       if (cells.some((cell) => hill.heapAt(cell))) return HEAP_KEEP;
       const free = cells.filter((cell) => !site.owner[cell] && !site.lanes[cell * 2] && !site.lanes[cell * 2 + 1]);
-      return (free.length > 0 ? pays({ houses: [[BUILDING.shaft, free.length]], belts: 0 }) : null) ?? hill.build({ art: 'wellen', felder: cells });
+      return (free.length > 0 ? pays({ houses: [[type, free.length]], belts: 0 }) : null) ?? hill.build({ art: 'wellen', felder: cells, type });
     }
     case 'ditch': {
       const plan = hill.ditch(move.cell);
@@ -214,7 +215,9 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
       if (b.type.kind === 'sorter' && move.ware === -1) return 'Eine Sortierweiche braucht eine Ware, die geradeaus fährt.';
       const setting = move.ware === undefined ? { recipe: move.recipe! } : { filter: move.ware < 0 ? null : move.ware };
       const r = applyFactoryCommand(works.factory, { site: site.id, command: { kind: 'configure', id: move.id, ...setting } });
-      return r.ok || r.reason === 'nothing' ? null : GRUENDE.unknown;
+      if (!r.ok && r.reason !== 'nothing') return GRUENDE.unknown;
+      hill.farms();
+      return null;
     }
     case 'level': return hill.level(move.cell);
     case 'heap': return hill.markHeap(move.cell, move.points);

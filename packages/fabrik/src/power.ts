@@ -17,7 +17,7 @@ import { solveWater } from './water';
 /** Gibt die Kraft weiter. */
 export const conducts = (kind: string): boolean => kind === 'wheel' || kind === 'shaft' || kind === 'drive' || kind === 'rod';
 /** Antrieb, Welle, Gestänge oder Wasser: Hier schließt keine Bahn an. */
-export const isDrive = (kind: string): boolean => conducts(kind) || kind === 'channel' || kind === 'pond';
+export const isDrive = (kind: string): boolean => conducts(kind) || kind === 'channel' || kind === 'pond' || kind === 'fence';
 
 /** Ruft `link` für jede Verbindung von den laufenden Antrieben aus auf; `over` ist das überquerte Bahnfeld oder -1. */
 export function walkPower(site: Site, link: (from: BuildingNode, to: BuildingNode, over: number) => void): void {

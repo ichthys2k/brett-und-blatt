@@ -4,7 +4,7 @@
  */
 import { BUILDING, neighbour } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, type BeltParts } from '@brett-und-blatt/fabrik/plan';
-import { GRUENDE, type Zug } from '../echazwerk/zug';
+import { GRUENDE, STROKES, type Zug } from '../echazwerk/zug';
 import { areaAt } from '../area';
 import type { Hill } from '../hill';
 import { foundMove, type FoundMove } from '../plots';
@@ -24,7 +24,11 @@ export function moveFor(works: Works, area: AreaIndex, zug: Zug): FactoryMove | 
         : fits({ k: 'house', area, type: zug.type, at: place.at, ware: zug.ware, ...(zug.recipe === undefined ? {} : { recipe: zug.recipe }) });
     }
     case 'bahn': return beltMove(hill, area, zug.teile);
-    case 'wellen': return (zug.type ?? BUILDING.shaft) === BUILDING.shaft ? fits({ k: 'shafts', area, cells: zug.felder }) : GRUENDE.unknown;
+    case 'wellen': {
+      const type = zug.type ?? BUILDING.shaft;
+      if (!STROKES.includes(type)) return GRUENDE.unknown;
+      return fits({ k: 'shafts', area, cells: zug.felder, ...(type === BUILDING.shaft ? {} : { type }) });
+    }
     case 'abreissen': return fits({ k: 'demolish', area, cells: zug.felder });
     case 'drehen': {
       const was = hill.site.lanes[zug.feld * 2 + 1] || hill.site.lanes[zug.feld * 2];

@@ -58,8 +58,39 @@ const tool = (long: number, head: Vec, color: string): Box[] => [[[0, long / 2, 
 const roller = (x: number, way: number): Rig => ({ pivot: [x, 0.68, 0.46], motion: 'spin', axis: 'z', amount: way * 3, boxes: [...star(3, 0.8, 0.17, EISEN), [[0, 0, 0.06], [0.2, 0.2, 0.08], STAHL]] });
 const crate = (at: Vec, lift: number, size = 0.42): Rig => ({ pivot: at, motion: 'lift', amount: lift, pace: 0.8, boxes: [[[0, 0, 0], [size, size, size], KISTE], [[0, 0, 0], [size + 0.02, size * 0.18, size + 0.02], DUNKEL]] });
 
+/** Höfe: Vor dem Stall hebt sich ein Heubündel, eine Kanne oder ein Korb. */
+const heave = (color: string, size: number): Rig => ({ pivot: [-0.6, 0.2, 0.72], motion: 'lift', amount: 0.45, pace: 0.6, boxes: [[[0, 0, 0], [size, size, size], color], [[0, 0, 0], [size + 0.02, size * 0.18, size + 0.02], DUNKEL]] });
+
 /** Je Haus, was sich bewegt. Das unterschlächtige Wasserrad dreht sich schon in `waterScene.ts`, Bänder laufen im Shader. */
 export const WORKS: Partial<Record<BuildingKey, Work>> = {
+  'farm-field': { rigs: [heave('#d8a53a', 0.4)] },
+  'hen-run': { rigs: [heave('#f7f2e4', 0.28)] },
+  'sheep-pen': { rigs: [heave('#f4f1e6', 0.42)] },
+  'goat-pen': { rigs: [heave('#dfe5ea', 0.34)] },
+  'cow-pen': { rigs: [heave('#dfe5ea', 0.44)] },
+  ranch: { rigs: [heave('#b97a48', 0.42)] },
+  pottery: { rigs: [heave('#c4643a', 0.34)] },
+  kiln: { rigs: [heave('#c4643a', 0.34)] },
+  brickworks: { rigs: [heave('#b04a32', 0.4)] },
+  'lime-kiln': { rigs: [heave('#f4f1e8', 0.4)] },
+  'mortar-hut': { rigs: [heave('#b9b4a8', 0.4)] },
+  glassworks: { rigs: [heave('#8fd0e8', 0.36)] },
+  'ash-house': { rigs: [heave('#e6e3da', 0.34)] },
+  furnace: { rigs: [heave('#8d939c', 0.4)] },
+  'nail-forge': { rigs: [heave('#c6ccd4', 0.28)] },
+  smithy: { rigs: [heave('#c6ccd4', 0.34)] },
+  'gear-forge': { rigs: [heave('#4b4f57', 0.4)] },
+  'rolling-mill': { rigs: [heave('#c6ccd4', 0.3)] },
+  wheelwright: { rigs: [heave('#c9975a', 0.4)] },
+  carpentry: { rigs: [heave('#b9824a', 0.42)] },
+  'sleeper-works': { rigs: [heave('#6b4a30', 0.42)] },
+  tannery: { rigs: [heave('#8a5a33', 0.38)] },
+  'book-press': { rigs: [heave('#a8323a', 0.34)] },
+  'dye-works': { rigs: [heave('#c4453f', 0.4)] },
+  joinery: { rigs: [heave('#d9a866', 0.4)] },
+  lathe: { rigs: [heave('#d9a866', 0.3)] },
+  'sewing-room': { rigs: [heave('#7ea6e8', 0.34)] },
+  'game-packer': { rigs: [heave('#e8b44a', 0.44)] },
   quarry: {
     // Die Spitzhacke vorn und ein heller Block, der aus der Grube (+x) hochgezogen wird; den sieht man auch von weitem.
     rigs: [
