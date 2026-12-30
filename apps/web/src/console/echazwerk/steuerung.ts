@@ -49,6 +49,24 @@ function wandere(von: HTMLElement, richtung: (typeof RICHTUNGEN)[number]): void 
   if (ziel) byId.get(ziel)?.focus();
 }
 
+/** So weit rollt ein Druck auf dem Steuerkreuz, etwa zwei Zeilen. */
+const ROLLSCHRITT = 48;
+
+/**
+ * Text unter einem Knopf (etwa der Vorrat) hat nichts, worauf der Fokus wandern könnte. Solange der Kasten dieses Knopfs
+ * (`section`) in die Richtung noch etwas zeigt, rollt das Steuerkreuz ihn (`data-scroll-container`), erst dann geht es weiter.
+ */
+export function rolle(von: Element, richtung: (typeof RICHTUNGEN)[number]): boolean {
+  if (richtung !== 'up' && richtung !== 'down') return false;
+  const kasten = von.closest('section')?.querySelector('[data-scroll-container]');
+  if (!kasten) return false;
+  const rest = richtung === 'down' ? kasten.scrollHeight - kasten.clientHeight - kasten.scrollTop : kasten.scrollTop;
+  // Ein halber Bildpunkt bleibt bei Vergrößerung oft stehen.
+  if (rest < 1) return false;
+  kasten.scrollBy({ top: richtung === 'down' ? ROLLSCHRITT : -ROLLSCHRITT });
+  return true;
+}
+
 /** Die Tasten aus `TASTEN` (Zurück, Vor, Abreißen, Zoom, Werkzeug 1 bis 6 …). */
 export function useTasten(tue: (h: Handlung) => void): void {
   useEffect(() => {
@@ -116,7 +134,9 @@ export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: Re
 
     const amKnopf = knopf();
     if (amKnopf) {
-      if (istRichtung(intent)) wandere(amKnopf, intent);
+      if (istRichtung(intent)) {
+        if (!rolle(amKnopf, intent)) wandere(amKnopf, intent);
+      }
       // Die Tastatur klickt den Knopf selbst.
       else if (intent === 'confirm') {
         if (!taste) amKnopf.click();
