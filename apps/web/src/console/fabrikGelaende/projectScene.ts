@@ -173,8 +173,14 @@ const PAINTERS: Record<ProjectId, Painter> = {
       if (piers < 1) staked(k, stands, plain);
       const floor = floorOf(stands);
       const [a, b, c] = stands as [Stand, Stand, Stand];
-      // Das Wasser liegt zwischen den Pfeilern.
-      if (piers === 1) for (const [from, to] of [[a.x, b.x], [b.x, c.x]] as const) k.quader((from + to) / 2, floor - 0.35, 0, to - from - 2, 0.1, 6, WATER);
+      // Ein Flusslauf quer unter der Brücke, nach beiden Enden schmaler, mit Kiesufern.
+      if (piers === 1) {
+        const [middle, width] = [(a.x + c.x) / 2, c.x - a.x - 2];
+        for (const [z, depth, share] of [[0, 8, 1], [-5.5, 3, 0.86], [5.5, 3, 0.86], [-8, 2, 0.66], [8, 2, 0.66]] as const) {
+          k.quader(middle, floor - 0.35, z, width * share, 0.1, depth, WATER);
+          for (const side of [-1, 1]) k.quader(middle + side * (width * share / 2 + 0.3), floor - 0.32, z, 0.6, 0.14, depth, STONE_LIGHT);
+        }
+      }
       if (piers > 0) for (const { x, low } of stands) k.quader(x, low - 0.4, 0, 2, (floor - low + 0.4) + DECK * 0.75 * piers, 3, STONE, STONE_LIGHT);
       if (arches > 0) for (const [from, to] of [[a.x + 1, b.x - 1], [b.x + 1, c.x - 1]] as const) {
         const span = to - from;
