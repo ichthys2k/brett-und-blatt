@@ -63,12 +63,13 @@ Pfade, die von selbst durch häufiges Laufen entstehen, sind nur ein Vorschlag u
 
 ## Die Bahn im Spiel (D7, erster Teil)
 
-Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1`, nur allein und ohne `graben=1`. Code in `apps/web/src/console/bahn/`.
+Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1` (allein, ohne `graben=1`) und in der Gruppe unter `#/welt/mutschelbach?gruppe=<Kennung>&bahn=1`. Code in `apps/web/src/console/bahn/`.
 
 - **Abstecken:** In der Nähe der Fabrik „Gleise verlegen“. Antippen (oder „Punkt in die Mitte“) setzt Pflöcke; der erste und der letzte liegen höchstens 14 m neben einem Lager, eines am Hang, eines am Talplatz. Je Punkt „Höher“ und „Tiefer“, je Abschnitt Damm, Mauer, Brücke und Zahnstange; „Gleichmäßig steigen“ verteilt die Höhen. Bogenhalbmesser immer 40 m. Unter Häusern und Bändern wird nicht gebaut.
 - **Bauen:** kostet noch nichts. Damm und Einschnitt werden nur über das Gelände gelegt (`earthwork`), der Boden des Spielstands bleibt.
 - **Zug:** eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“, eine Lok mit zwei Wagen, mit „was da ist“. Ladung höchstens, was in die Lager passt. „Abbauen“ entfernt Gleis und Linie.
 - **Speichern:** die Strecken wie die Fabrik selbst je Gerät (nicht je Pass) unter `brett-und-blatt:bahn:solo`; Fabrikstand, Kern und Gruppenformat sind unverändert.
+- **In der Gruppe:** Linie und Gleis gehen als ein Zug (`rail`) in die gemeinsame Reihe und stehen im Stand der Gruppenfabrik (Eintrag `gleise` neben den Bauplätzen, `packages/fabrik-gelaende/src/rails.ts`). Abbauen ist der gewöhnliche Zug `unline`; alle in der Gruppe dürfen beides. Höchstens 40 Punkte, damit der Zug in eine Nachricht passt.
 - **Offen:** Gruppe, Kosten aus dem Beutel (nach dem Spieletest am 2.1.), Probe auf Kindle und mit Kindern. Wer nach dem Gleisbau dort baut, ändert die Strecke nicht.
 
 ## Offen bis zum Einbau

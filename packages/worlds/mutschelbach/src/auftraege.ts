@@ -4,6 +4,7 @@
  * was auf dem Karren liegt (`Lage`), lebt nur, solange man in der Welt ist. Stellen weichen Gebautem; ist rundum alles
  * verbaut, fehlt der Auftrag in der Welt (das Quest-Buch bietet dann einen Weg ohne die Welt).
  */
+import { schneiden, type Grundflaeche } from './fremdbauten';
 import { nach, type AuftragsDaten, type AuftragsMechanik, type Fuhre, type Ortspunkt } from './auftragsDaten';
 import { handgriffAktiv, handgriffBau, handgriffPlaetze, handgriffTafel, handgriffTeile, handgriffTun, istHandgriff, handgriffHinweis } from './handgriffe';
 import { belegt } from './auen';
@@ -83,14 +84,19 @@ function plaetze(daten: AuftragsDaten): Ortspunkt[] {
 /** So weit (Meter) zieht ein ganzer Auftrag höchstens um, wenn an seinem Platz etwas gebaut wurde. */
 const UMZUEGE = [12, 18, 24, 30, 40, 50, 60, 75, 90];
 
-/** Steht Gebautes (`welt.fremd`) auf dem Platz, den der Auftrag braucht? */
-function ueberbaut(welt: Welt, daten: AuftragsDaten): boolean {
-  if (!welt.fremd?.length) return false;
+/** Der Platz, den ein Auftrag braucht: Person und Stellen samt etwas Rand. */
+export function auftragsFlaeche(daten: AuftragsDaten): Grundflaeche {
   const punkte = [daten.geber.platz, ...plaetze(daten)];
   const xs = punkte.map((p) => p[0]);
   const zs = punkte.map((p) => p[1]);
-  const [x0, x1, z0, z1] = [Math.min(...xs) - 1.5, Math.max(...xs) + 1.5, Math.min(...zs) - 1.5, Math.max(...zs) + 1.5];
-  return welt.fremd.some((f) => f.x1 > x0 && f.x0 < x1 && f.z1 > z0 && f.z0 < z1);
+  return { x0: Math.min(...xs) - 1.5, z0: Math.min(...zs) - 1.5, x1: Math.max(...xs) + 1.5, z1: Math.max(...zs) + 1.5 };
+}
+
+/** Steht Gebautes (`welt.fremd`) auf dem Platz, den der Auftrag braucht? */
+function ueberbaut(welt: Welt, daten: AuftragsDaten): boolean {
+  if (!welt.fremd?.length) return false;
+  const platz = auftragsFlaeche(daten);
+  return welt.fremd.some((f) => schneiden(f, platz));
 }
 
 /**
