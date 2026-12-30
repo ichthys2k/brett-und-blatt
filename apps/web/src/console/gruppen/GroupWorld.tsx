@@ -9,7 +9,7 @@ import type { LiveState } from '../../lib/groupLive';
 import { navigate, paths } from '../../lib/router';
 import { loadGroups } from '../../lib/workGroups';
 import { ConsoleLoading, ConsoleStatePage } from '../ConsoleState';
-import { CLEARED, FACTORY_SPOT, useFactoryShell } from '../fabrikGelaende/useFactoryShell';
+import { FACTORY_SPOT, useFactoryShell } from '../fabrikGelaende/useFactoryShell';
 import { DigView } from '../graben/DigWorld';
 import { useDigTools } from '../graben/useDigging';
 import { useMeetingRoom } from './meeting';
@@ -28,7 +28,7 @@ const ENDS: Partial<Record<LiveState, { title: string; text: string; reload?: tr
 export function GroupWorld({ group }: { group: string }) {
   const { work, site, state } = useGroupDig(group);
   const loaded = useGroupFactory(site);
-  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, NOTE, `${group}:${loadGroups()[group]?.you ?? ''}`, state === 'lost' ? NOTE_LOST : undefined);
+  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise } = useFactoryShell(loaded, NOTE, `${group}:${loadGroups()[group]?.you ?? ''}`, state === 'lost' ? NOTE_LOST : undefined, true);
   const room = useMeetingRoom(group);
   const digging = useDigTools(work);
   // Nebeneinander statt ineinander; wer sich nicht sieht, steht trotzdem nicht am selben Fleck.
@@ -62,7 +62,7 @@ export function GroupWorld({ group }: { group: string }) {
       </ConsoleStatePage>
     );
   }
-  const guest = { inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building, spot, near, context };
+  const guest = { inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot, near, context };
   return (
     <>
       <DigView digging={digging} start={start} code={room ?? undefined} warning={state === 'lost' ? NOTE_LOST : undefined} guest={guest} />

@@ -1,4 +1,6 @@
+import { aufKartenOrt } from '../src/kartenSperren';
 import { BRUECKEN } from '../src/brueckenOrte';
+import { KARTEN_ORTE } from '../src/kartenorte';
 import { EBEN_OBEN, FLUSSBRUECKE_HERKUNFT, brueckenHoehe, standHoehe } from '../src/bruecke';
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
@@ -68,6 +70,8 @@ describe('Kleinstädte', () => {
       for (let x = f.x0; x <= f.x1; x += 4) for (let z = f.z0; z <= f.z1; z += 4) expect(relief.y(x, z), `${name} ${x}/${z}`).toBeCloseTo(0, 6);
       for (const t of welt.teile) {
         const [x, , z] = t.pos;
+        // In Betzingen steht dort die Figurenzauber-Schule samt Portal (`kartenorte.ts`).
+        if (aufKartenOrt(x, z)) continue;
         expect(x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1, `${name}: ${t.model} ${x}/${z}`).toBe(false);
       }
     }
@@ -101,6 +105,8 @@ describe('Kleinstädte', () => {
           expect(welt.kollision.blockedAt(x, z, 0.4, 0.8), `${o.id} ${Math.round(x)}/${Math.round(z)}`).toBe(false);
         }
       }
+      // In Lichtenstein steht das Portal oben an der Burg (`kartenorte.ts`, eigene Prüfung dort).
+      if (o.id === 'lichtenstein') continue;
       const portal = ORTE.find((p) => p.art === 'portal' && p.gruppe === 'ortschaft' && Math.hypot(p.x - o.x, p.z - o.z) < 20)!;
       const a = ankunftVon(portal.id)!;
       expect(welt.kollision.blocked(a[0], a[1], 0.4), o.id).toBe(false);
@@ -142,7 +148,7 @@ describe('Albtrauf beim Schlösschen Lichtenstein', () => {
       expect(relief.y(x, kante + 4), `${x}`).toBeCloseTo(ALBTRAUF_HOEHE, 0);
       expect(relief.steigung(x, kante - 2), `${x}`).toBeGreaterThan(2);
     }
-    expect(welt.teile.some((t) => t.from === 'lichtenstein-wahrzeichen' && t.model === 'flag' && t.pos[1] > ALBTRAUF_HOEHE)).toBe(true);
+    expect(KARTEN_ORTE.find((k) => k.id === 'burg')!.lage[1]).toBeGreaterThan(ALBTRAUF_HOEHE);
   });
 
   it('lässt sich über den Aufstieg zu Fuß ersteigen', () => {

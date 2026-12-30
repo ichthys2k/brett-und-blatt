@@ -5,7 +5,7 @@ import { DONAU_BREITER, donauDistance, flussDistance } from './geografie';
 import { HOCHALB_FELS, hochwegDistance, inHochalb, kalkFrei, schneeAnteil } from './gebirge';
 import { hinterDerWand } from './geo/tafelberge';
 import { inTuebingen } from './geo/tuebingen';
-import { kranzTon, richtung } from './kranz';
+import { kranzTon } from './kranz';
 import { albFeld } from './geo/boden';
 import type { Abbau } from './geo/hoehe';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
@@ -15,6 +15,7 @@ import { BETT_Y, WASSER_Y, type Relief } from './relief';
 import { seedNumber, valueNoise } from './rng';
 import { felsFrei, inDerAlb } from './trauf';
 import { WELT_SEED } from './spec';
+import { ausgefranst } from './wuestenBoden';
 import { artAus, bodenFelder, type Boden, type BodenFelder } from './umland';
 
 /*
@@ -97,22 +98,13 @@ const KRANZ_SEED = seedNumber(WELT_SEED);
 function landAnteil(biom: (typeof ALLE_BIOME)[number], x: number, z: number): number {
   // Die Bambusberge enden am Neckar.
   if (biom.land === 'bambus' && inTuebingen(x, z)) return 0;
-  const [wx, wz] = biom.land
-    ? [x + (valueNoise(4711, x, z, 110) - 0.5) * 130 + (valueNoise(4713, x, z, 290) - 0.5) * 260, z + (valueNoise(4712, x, z, 110) - 0.5) * 130 + (valueNoise(4714, x, z, 290) - 0.5) * 260]
-    : [x, z];
+  const [wx, wz] = biom.land ? ausgefranst(x, z) : [x, z];
   // Die Farbe der Savanne beginnt erst jenseits der Donau.
   const jenseits = NEUE_LANDSCHAFT && biom.land === 'savanne' ? Math.min(1, Math.max(0, (-suedAbstand(x, z) - 70) / 110)) : 1;
   return jenseits > 0 ? landschaftsAnteil(landschaftWelt(biom), wx, wz) * jenseits : 0;
 }
 
-const WUESTE = ALLE_BIOME.find((b) => b.land === 'wueste')!;
-
-/** Wie sandig der Boden der Wüste hier aussieht, 0 bis 1: das Land selbst und der Keil davor. */
-export function wuestenAnteil(x: number, z: number): number {
-  if (x < 700) return 0;
-  const keil = richtung(KRANZ_SEED, x, z) === 'ost' ? (kranzTon(KRANZ_SEED, x, z)?.staerke ?? 0) : 0;
-  return Math.max(keil, landAnteil(WUESTE, x, z));
-}
+export { wuestenAnteil } from './wuestenBoden';
 
 /** Bodenfarbe mit der Tönung der Landschaften (#2256): Wiese, Acker und Fels, Wege und Sand bleiben. */
 function grundFarbe(boden: Boden, x: number, z: number): readonly [number, number, number] {

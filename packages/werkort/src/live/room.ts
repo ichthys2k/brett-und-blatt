@@ -3,20 +3,23 @@ import type { Beat, Entry, LivePoint, Welcome } from './types';
 
 /** Abstand, in dem Neues an alle geht. */
 export const BEAT_MS = 200;
-const TOKEN = /^[0-9a-f]{32,64}$/;
+/** Schlüssel einer Gruppe oder Ausweis einer Klasse (`validToken` in `packages/online/src/org.ts`); wem er gehört, prüft der Raum. */
+const TOKEN = /^[\x21-\x7e]{8,128}$/;
 const DEVICE = /^[0-9a-f]{16}$/;
 const VERSION = /^[0-9A-Za-z.:-]{1,64}$/;
 /** Ein Zug bis 4000 Zeichen samt Umschlag. */
 const MAX_CHARS = 4200;
 
 /** Vom Gerät: `hello` einmal nach dem Verbinden, dann `act` je Handgriff. */
-export type ToRoom = { t: 'hello'; key: string; dev: string; version: string } | { t: 'act'; n: number; c: unknown };
+export type ToRoom = { t: 'hello'; key: string; dev: string; version: string; name?: string } | { t: 'act'; n: number; c: unknown };
 /** `version`: Hier wird mit einer anderen Fassung der App gespielt. `denied`: nicht in der Gruppe. */
 export type FromRoom<C = unknown> =
   | { t: 'welcome'; you: string; revision: number; base: LivePoint; welcome: Welcome<C>; online: string[] }
   | { t: 'beat'; beat: Beat<C>; online?: string[] }
   /** Der Stand an der Stelle `seq` liegt jetzt beim Server; `print` ist sein Fingerabdruck (`fingerprint`). */
   | { t: 'stored'; seq: number; revision: number; print: string }
+  /** Bis dahin (Uhrzeit in Millisekunden) baut diese Person in der Stadt nicht mit; 0 = wieder frei. */
+  | { t: 'banned'; until: number }
   | { t: 'version' }
   | { t: 'denied' };
 
@@ -26,7 +29,7 @@ export function readToRoom(message: unknown): ToRoom | null {
     const m = JSON.parse(message) as Record<string, unknown> | null;
     if (m?.t === 'act' && Number.isSafeInteger(m.n) && m.c !== undefined) return { t: 'act', n: m.n as number, c: m.c };
     if (m?.t === 'hello' && [[m.key, TOKEN], [m.dev, DEVICE], [m.version, VERSION]].every(([v, form]) => typeof v === 'string' && (form as RegExp).test(v))) {
-      return { t: 'hello', key: m.key as string, dev: m.dev as string, version: m.version as string };
+      return { t: 'hello', key: m.key as string, dev: m.dev as string, version: m.version as string, ...(typeof m.name === 'string' ? { name: m.name.slice(0, 80) } : {}) };
     }
   } catch {
     /* kein JSON */
@@ -152,8 +155,8 @@ export class LiveRoom {
   }
 }
 
-const say = (line: Line, message: FromRoom): void => send(line, JSON.stringify(message));
-function send(line: Line, text: string): void {
+export const say = (line: Line, message: FromRoom): void => send(line, JSON.stringify(message));
+export function send(line: Line, text: string): void {
   try {
     line.send(text);
   } catch {

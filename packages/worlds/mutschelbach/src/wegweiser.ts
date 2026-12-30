@@ -5,7 +5,7 @@ import { kartenEintraege } from './karte/namen';
 import { ORTSCHAFTEN } from './ortschaften';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import type { Schild } from './schilder';
-import { entfernung } from './karte/ansicht';
+import { entfernung } from './karte/entfernung';
 import { fusswegFest, neuerMerker } from './fuehrung';
 import { zeigtAuf } from './route';
 import type { Blocker, WeltTeil } from './spec';

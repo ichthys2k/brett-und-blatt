@@ -3,8 +3,9 @@
  * sie ändern nichts an der Sicht), Trittplatten, Geheimweg-Spuren und die Kenney-Teile aus `altstadt-decor`.
  */
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
-import type { FzMap, FzView } from '@brett-und-blatt/world-figurenzauber';
-import { ALTSTADT_DECOR } from '@brett-und-blatt/world-figurenzauber/altstadt-decor';
+import type { FzMap } from '../map';
+import type { FzView } from '../types';
+import { ALTSTADT_DECOR } from '../altstadt/decor';
 import { Dielen, Kaesten, Platten, type Look } from './kartenTeile';
 
 const LOOKS: Record<string, Look> = {
@@ -42,7 +43,11 @@ const PANES: readonly Pane[] = [
   [16, 1.1, 9.98, false, 'tuer'],
 ];
 
-export function AltstadtKarte({ map, view }: { map: FzMap; view: FzView }) {
+/** Zierde ohne die Bäume jenseits der Stadtmauer. */
+const ALTSTADT_NAH = ALTSTADT_DECOR.filter((p) => Math.abs(p.pos[0]) < 25 && Math.abs(p.pos[2]) < 25);
+
+/** `kulisse={false}`: ohne Tal, Boden und Bäume drumherum (in der Open World steht die Karte im echten Gelände). */
+export function AltstadtKarte({ map, view, kulisse = true }: { map: FzMap; view: Pick<FzView, 'doors' | 'winches'>; kulisse?: boolean }) {
   return (
     <>
       <Kaesten map={map} view={view} boxes={map.solids} looks={LOOKS} />
@@ -54,11 +59,13 @@ export function AltstadtKarte({ map, view }: { map: FzMap; view: FzView }) {
       ))}
       <Platten map={map} view={view} />
       <Dielen map={map} />
-      <mesh position={[0, -1.1, 0]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[400, 400]} />
-        <meshToonMaterial color="#86b46c" />
-      </mesh>
-      <KenneyMerged placements={ALTSTADT_DECOR} cellSize={64} />
+      {kulisse && (
+        <mesh position={[0, -1.1, 0]} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[400, 400]} />
+          <meshToonMaterial color="#86b46c" />
+        </mesh>
+      )}
+      <KenneyMerged placements={kulisse ? ALTSTADT_DECOR : ALTSTADT_NAH} cellSize={64} />
     </>
   );
 }

@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { openOwn, type WorksitePort } from '../../lib/worksiteHub';
 import { FactorySaver, GREETING, SAVE_ID, TROUBLE_TEXT, advanceWorks, awayText, locks, openSession, type Trouble } from './persist';
 import { Runner } from './runner';
-import { fullWorks } from './works';
+import { fullWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** So lange liegen mindestens zwischen zwei Sicherungen nach Umbauten. */
 const BETWEEN_MS = 2000;

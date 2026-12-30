@@ -203,10 +203,12 @@ export interface MutschelbachWorldViewProps {
   werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[];
     /** Feste Körper, die nachgeladen werden (Fabrik, #2577): Die Physik fragt selbst nach. Muss dieselbe Funktion bleiben. */
     solids?: (feet: () => { x: number; z: number }, size: number) => LiveSolids;
-    /** Flächen ohne fernes Pflanzenkleid. Muss dieselbe Liste bleiben. */
+    /** Flächen ohne fernes Pflanzenkleid. Eine neue Liste pflanzt neu; darum nur wechseln, wenn sich etwas ändert. */
     frei?: readonly Rechteck[];
     /** Ziele der Zutat: im Weltmenü unter „Schnellreise“, das erste auch als Knopf in der Welt. */
     travel?: readonly { id: string; label: string; x: number; z: number; yaw: number }[];
+    /** Damit setzt die Zutat die Figur selbst an eine Stelle; die Welt trägt die Funktion ein. */
+    reise?: { current: ((at: { x: number; z: number; yaw: number }) => void) | null };
     /** Bietet die Zutat gerade etwas an, das am Controller auf LT liegt? Dann schüttet LT nicht. */
     context?: () => boolean };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */

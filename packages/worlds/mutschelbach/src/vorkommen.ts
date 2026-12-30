@@ -1,7 +1,7 @@
 import { CELL_M, UNITS_PER_WARE, type Cm, type FirmBand, type MaterialId } from '@brett-und-blatt/gelaende';
 import { inHochalb } from './geo/hochalb';
 import { NEUE_LANDSCHAFT } from './geo/landschaft';
-import { wuestenAnteil } from './gelaende';
+import { wuestenAnteil } from './wuestenBoden';
 import { seedNumber, valueNoise } from './rng';
 import { WELT_SEED } from './spec';
 
@@ -120,3 +120,6 @@ export function mitVorkommen(i: number, j: number, ground: Cm, below: readonly F
   const bottom = ground - DECKE - hier.dicke;
   return [{ material: 1, bottom: ground - DECKE }, { material: hier.lager.stoff, bottom }, ...below.filter((b) => b.bottom < bottom)];
 }
+
+/** Hochalb: ganz aus Erz. */
+export const inErzalb = (x: number, z: number): boolean => inHochalb(SEED, x, z);

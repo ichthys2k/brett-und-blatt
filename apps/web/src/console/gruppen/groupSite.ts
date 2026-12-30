@@ -2,15 +2,16 @@
  * Der gemeinsame Werkort einer Gruppe (#2577): Graben, Fällen und Fabrik in einer Reihe. Alle Geräte wenden dieselben Handgriffe in
  * derselben Reihenfolge an. Rein, ohne React und three.
  */
+import '../../lib/growStore';
 import type { DigCommand, LiveDigWork } from '@brett-und-blatt/graben';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { isDigCommand } from '@brett-und-blatt/graben';
 import type { Worksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import type { LiveSite } from '../../lib/groupLive';
-import type { Ground } from '../fabrikGelaende/hill';
-import { advanceTo, applyMove, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from '../fabrikGelaende/shared/factory';
-import type { FactoryMove } from '../fabrikGelaende/shared/moves';
+import type { Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { advanceTo, applyMove, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
+import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 
 export type GroupCommand = DigCommand | { k: 'factory'; move: FactoryMove };
 
@@ -58,7 +59,7 @@ export class GroupSite implements LiveSite<GroupCommand> {
   act(who: string, c: GroupCommand): void {
     if (isDigCommand(c)) return this.work.apply(who, c);
     if (typeof c !== 'object' || c === null || c.k !== 'factory' || !this.shared) return;
-    const result = applyMove(this.shared, c.move, this.work.purseOf(who));
+    const result = applyMove(this.shared, c.move, this.work.purseOf(who), who);
     this.onFactory?.({ who, mine: who === this.me, move: c.move, result });
   }
 

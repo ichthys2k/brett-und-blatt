@@ -4,6 +4,7 @@ import { Bau, platte, satteldach, turm } from './bau';
 import { baueFahnenmasten } from './fahnen';
 import { fachwerkhaus } from './haus';
 import { ortschaft, type OrtschaftId } from './ortschaften';
+import { KARTEN_ORTE, type KartenOrt } from './kartenorte';
 import { PORTAL_DEKO, SCHNEEMAENNER } from './portalDeko';
 import { CELL } from './spec';
 import type { Sperre } from './stadt';
@@ -145,7 +146,6 @@ const ORTSPORTALE: readonly { ziel: string; name: string; stil: string; ort: Ort
   { ziel: 'monastery-garden', name: 'Klostergarten', stil: 'tulpen', ort: 'goenningen' },
   { ziel: 'mill', name: 'Mühle', stil: 'rom', ort: 'altenburg' },
   { ziel: 'duck-rally', name: 'Enten-Rallye', stil: 'neckar', ort: 'mittelstadt' },
-  { ziel: 'figurenzauber', name: 'Figurenzauber', stil: 'schloss', ort: 'lichtenstein' },
   { ziel: 'knowledge-wheel', name: 'Wissensrad', stil: 'campus', ort: 'hohbuch' },
   { ziel: 'kniffel', name: 'Würfelblock', stil: 'wuerfel', ort: 'orschelhagen' },
   { ziel: 'chess', name: 'Schach', stil: 'schach', ort: 'oferdingen' },
@@ -155,6 +155,9 @@ const ORTSPORTALE: readonly { ziel: string; name: string; stil: string; ort: Ort
   { ziel: 'who-has', name: 'Wer hat …?', stil: 'kette', ort: 'bronnweiler' },
   { ziel: 'fruit-bell', name: 'Obstglocke', stil: 'obstglocke', ort: 'glems' },
 ];
+
+/** Portal-Kennung eines Kartenorts; die Burg behält die bisherige. */
+const figurZiel = (id: KartenOrt['id']): string => (id === 'burg' ? 'figurenzauber' : `figurenzauber-${id}`);
 
 /** Die Flächen der Viertel, die der Hausgenerator freihalten muss (auf den Grundstücksraster ausgerichtet). */
 /** Rahmen des Klötzchenland-Portals aus dunklen Blöcken (Kantenlänge, Spalten, Zeilen); die Bühne zeichnet ihn. */
@@ -187,6 +190,10 @@ export const ORTE: readonly Ort[] = [
   ),
   ...LABOR.map((p) =>
     ort({ id: `portal-${p.ziel}`, name: p.name, art: 'portal', ziel: p.ziel, gruppe: 'experiment', stil: p.stil, flaeche: [3.4, 3.4], x: p.x, z: LABOR_Z, drehung: 180 }),
+  ),
+  // Figurenzauber: je ein Portal an den beiden Kartenorten (`kartenorte.ts`).
+  ...KARTEN_ORTE.map((k) =>
+    ort({ id: `portal-${figurZiel(k.id)}`, name: `Figurenzauber: ${k.name}`, art: 'portal', ziel: figurZiel(k.id), gruppe: 'ortschaft', stil: 'schloss', flaeche: [3.4, 4], x: k.eingang.x, z: k.eingang.z, drehung: k.eingang.drehung }),
   ),
   ...ORTSPORTALE.map((p) => {
     const o = ortschaft(p.ort);
@@ -296,6 +303,8 @@ const ORTSZEICHEN: Readonly<Record<string, readonly [string, string, number]>> =
   mill: ['nature-kit', 'statue_obelisk', 2.4],
   'duck-rally': ['nature-kit', 'lily_large', 3],
   figurenzauber: ['castle-kit', 'flag-pennant', CELL],
+  'figurenzauber-altstadt': ['castle-kit', 'flag-pennant', CELL],
+  'figurenzauber-schule': ['castle-kit', 'flag-pennant', CELL],
   'knowledge-wheel': ['fantasy-town-kit', 'lantern', CELL],
 };
 
@@ -401,6 +410,8 @@ function portalKenney(b: Bau, o: Ort & { art: 'portal' }): void {
     case 'mill':
     case 'duck-rally':
     case 'figurenzauber':
+    case 'figurenzauber-altstadt':
+    case 'figurenzauber-schule':
     case 'knowledge-wheel': {
       // Ein Tor und daneben zwei Zeichen des Spiels.
       bogen(b, o.x, o.z, laengsX, 4.2);

@@ -1,8 +1,21 @@
 /* Was Bedienfeld (DOM) und Zeichenfläche gemeinsam über die Bahn wissen. Rein, ohne three und DOM-Zeichnung. */
 import { MAX_RAILS, UP_MOST, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
+import { dockAt } from './railGuide';
 import { MAX_POINTS } from '@brett-und-blatt/bahn';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
-import type { Works } from '../fabrikGelaende/works';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
+
+/** Lager weiter weg (Meter) gehören zu einer anderen Gegend. */
+const NEARBY = 400;
+
+/** Ausschnitt, der alle Lager um `(x, z)` zeigt; ohne eines bleibt er am Standort. */
+export function frame(stores: readonly { x: number; z: number }[], x: number, z: number): { x: number; z: number; height: number } {
+  const near = stores.filter((s) => Math.hypot(s.x - x, s.z - z) < NEARBY);
+  if (near.length === 0) return { x, z, height: 160 };
+  const [xs, zs] = [near.map((s) => s.x), near.map((s) => s.z)];
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, height: Math.min(240, Math.max(90, Math.max(x1 - x0, z1 - z0) * 1.15)) };
+}
 
 export interface RailState {
   rails: readonly Rail[];
@@ -48,7 +61,7 @@ export function createRailStore(scope: string, works: () => Works | null) {
     open: (): void => set({ planning: true, pegs: [], chosen: -1, camera: null }),
     close: (): void => set({ planning: false, pegs: [], chosen: -1 }),
     surface: (surface: HTMLElement | null): void => set({ surface }),
-    /** Antippen: einen Pflock wählen oder einen neuen anhängen. Er bleibt, wo man tippt, damit das Gleis neben dem Lager enden kann. */
+    /** Antippen: einen Pflock wählen oder einen neuen anhängen. An den Enden rückt er neben das angetippte Lager (`dockAt`). */
     tap: (x: number, z: number): void => {
       const near = state.pegs.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 4);
       if (near >= 0) {
@@ -56,7 +69,9 @@ export function createRailStore(scope: string, works: () => Works | null) {
         return;
       }
       if (state.pegs.length >= MAX_POINTS || state.rails.length >= MAX_RAILS) return;
-      set({ pegs: [...state.pegs, { x, z, up: 0, build: 'earth' }], chosen: state.pegs.length });
+      const w = works();
+      const at = (w && dockAt(w, state.pegs, x, z)) ?? { x, z };
+      set({ pegs: [...state.pegs, { ...at, up: 0, build: 'earth' }], chosen: state.pegs.length });
     },
     change: (index: number, patch: Partial<Peg>): void => {
       set({ pegs: state.pegs.map((p, i) => (i === index ? { ...p, ...patch, up: clamp(patch.up ?? p.up, -UP_MOST, UP_MOST) } : p)) });
@@ -66,10 +81,12 @@ export function createRailStore(scope: string, works: () => Works | null) {
       if (w && state.pegs.length > 2) set({ pegs: evenOut(w, state.pegs) });
     },
     choose: (chosen: number): void => set({ chosen }),
+    replace: (pegs: readonly Peg[]): void => set({ pegs }),
     removePeg: (index: number): void => set({ pegs: state.pegs.filter((_, i) => i !== index), chosen: Math.min(index, state.pegs.length - 2) }),
-    /** Wo man gerade steht: Dort beginnt der Blick von oben, überall in der Welt. */
+    /** Der Blick von oben beginnt so, dass die Lager in der Nähe (wo man gerade steht) alle zu sehen sind. */
     look: (x: number, z: number): void => {
-      if (!state.camera) set({ camera: { x, z, height: 200 } });
+      const w = works();
+      if (!state.camera) set({ camera: frame(w ? w.stores().map((s) => w.centre(s.ref)) : [], x, z) });
     },
     pan: (dx: number, dz: number): void => {
       const c = state.camera;

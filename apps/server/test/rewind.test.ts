@@ -21,6 +21,10 @@ describe('Zurückspulen: Prüfung', () => {
     expect(rewindTarget('gruppe', 'ab')).toBeNull();
     expect(rewindTarget('abbauberg', 'kalkberg')).toBe('kalkberg');
     expect(rewindTarget('abbauberg', 'achalm')).toBeNull();
+    expect(rewindTarget('stadt', 'offen')).toBe('offen');
+    expect(rewindTarget('stadt', code)).toBe(`klasse:${code}`);
+    expect(rewindTarget('stadt', `klasse:${code}`)).toBe(`klasse:${code}`);
+    expect(rewindTarget('stadt', 'andere')).toBeNull();
   });
 
   it('verlangt eine Zeit mit Zeitzone innerhalb der letzten 30 Tage', () => {

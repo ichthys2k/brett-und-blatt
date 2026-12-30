@@ -104,6 +104,7 @@ const ammerNamen = (): KartenEintrag[] => [
 ];
 
 const tuebingerNamen = (): KartenEintrag[] => [
+  punkt('altstadt', 'Altstadt', -1095, -905, 'ort', '#b5533c', { bis: 6, rang: 2 }),
   punkt('schlossberg', 'Schlossberg', -1128, -1004, 'berg', '#b5533c', { bis: 6, rang: 2 }),
   punkt('spitzberg', 'Spitzberg', -1365, -1235, 'berg', '#7a6a58', { bis: 6, rang: 3 }),
   punkt('wurmlinger-berg', 'Wurmlinger Berg', -1575, -1392, 'berg', '#7a6a58', { bis: 6, rang: 3 }),
@@ -139,6 +140,7 @@ export function kartenEintraege(welt: Welt): KartenEintrag[] {
     ...horste,
     ...ORTSCHAFTEN.map((o) => punkt(`dorf-${o.id}`, o.name, o.x, o.z, 'haus', o.farbe, { bis: 13, rang: o.dorf ? 2 : 1 })),
     punkt('zehntscheuer', 'Zehntscheuer', ortschaft('betzingen').x, ortschaft('betzingen').z - 36, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
+    punkt('schule', 'Schule', -536, -6, 'haus', '#c58a6a', { bis: 6, rang: 2 }),
     punkt('trachtenmuseum', 'Trachtenmuseum', ortschaft('pfullingen').x, ortschaft('pfullingen').z - 37, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
     punkt('keltern', 'Kelternplatz', ortschaft('metzingen').x, ortschaft('metzingen').z, 'haus', '#a0522d', { bis: 0.8, rang: 4 }),
     ...stempel,

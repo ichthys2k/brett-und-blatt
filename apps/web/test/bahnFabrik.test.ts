@@ -3,8 +3,9 @@ import { digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { BUILDING } from '@brett-und-blatt/fabrik';
 import { locate } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
+import { PANEL_LINES, arrowsAt, canEase, dockAt, ease, needOf, panelLine } from '../src/console/bahn/railGuide';
 import { TRAIN, earthwork, planRail, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
-import { HANG, exampleWorks } from '../src/console/fabrikGelaende/works';
+import { HANG, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const works = exampleWorks(digPlace(holeSpielWelt()));
 // Ein Stapelplatz am Nordrand des Hangs; das Gleis endet jeweils neben dem Lager, nicht in den Häusern.
@@ -43,5 +44,34 @@ describe('Bahn an der Fabrik', () => {
     expect(field.cm(t.i, t.j)).toBe(t.cm);
     expect(field.covers(locate(t.i, t.j).tx, locate(t.i, t.j).tz)).toBe(true);
     expect(earthwork(works.field, [])).toBe(works.field);
+  });
+
+  it('Mats sagt, was fehlt, und führt beim Abstecken', () => {
+    expect(needOf(works, 0)).toBe('rail');
+    expect(needOf(works, 1)).toBe('running');
+    expect(panelLine(works, planRail(works, []), [])).toBe(PANEL_LINES.start);
+    expect(arrowsAt(works, planRail(works, [])).length).toBeGreaterThan(0);
+
+    const flat = [peg(...START, false), peg(...END, false)];
+    const steep = planRail(works, flat);
+    expect(panelLine(works, steep, flat)).toBe(PANEL_LINES.steep);
+    expect(canEase(steep, flat)).toBe(true);
+    const eased = ease(works, flat);
+    const plan = planRail(works, eased);
+    expect(plan.problems).toEqual([]);
+    expect(panelLine(works, plan, eased)).toBe(PANEL_LINES.ready);
+    expect(arrowsAt(works, plan)).toEqual([]);
+  });
+
+  it('ein Antippen auf die beiden Lager genügt, dann Zahnrad und bauen', () => {
+    const lagers = arrowsAt(works, planRail(works, []));
+    const from = works.centre(lagers.find((r) => r.area === 0)!);
+    const to = works.centre(lagers.find((r) => r.area === 1)!);
+    const first = dockAt(works, [], from.x, from.z)!;
+    const start = [{ ...first, up: 0, build: 'earth' as const }];
+    const last = dockAt(works, start, to.x, to.z + 5)!;
+    const pegs = ease(works, [...start, { ...last, up: 0, build: 'earth' as const }]);
+    expect(planRail(works, pegs).problems).toEqual([]);
+    expect(dockAt(works, start, 800, 920)).toBeNull();
   });
 });

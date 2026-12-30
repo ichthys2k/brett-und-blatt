@@ -4,10 +4,10 @@ import { DigWork } from '@brett-und-blatt/graben';
 import { EMPTY_BAG, EMPTY_GEAR } from '@brett-und-blatt/werkort';
 import { DEPOSITS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
-import { HANG, Hill } from '../src/console/fabrikGelaende/hill';
+import { HANG, Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { Runner } from '../src/console/fabrikGelaende/runner';
-import { goodsText, priceOf } from '../src/console/fabrikGelaende/shared/cost';
-import { HOUSES, Works } from '../src/console/fabrikGelaende/works';
+import { goodsText, priceOf } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { HOUSES, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const welt = holeSpielWelt();
 const place = digPlace(welt, DEPOSITS);

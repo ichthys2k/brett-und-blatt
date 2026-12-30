@@ -1,6 +1,6 @@
 /*
- * Beide Bauplätze zusammen (#2577, Etappe T3): eine Fabrik mit zwei Werkorten, „Zurück“ über beide und die Linien zwischen
- * ihren Lagern. Die Regeln der Linien stehen im Kern (`lines.ts`, `traffic.ts`); hier stehen nur Bedienung und Fahrzeit.
+ * Alle Bauplätze zusammen (#2577, Etappen T3 und F2): eine Fabrik mit einem Werkort je Platz, „Zurück“ über alle und die Linien
+ * zwischen ihren Lagern. Die Regeln der Linien stehen im Kern (`lines.ts`, `traffic.ts`); hier stehen nur Bedienung und Fahrzeit.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
 import {
@@ -8,9 +8,10 @@ import {
   type BuildingNode, type Edit, type Factory, type Route, type RouteSpec, type Site,
 } from '@brett-und-blatt/fabrik';
 import { travelTicks, type Alignment } from '@brett-und-blatt/bahn';
-import { heightAt } from '@brett-und-blatt/gelaende';
-import type { Zug } from '../echazwerk/zug';
-import { HANG, Hill, TAL, exampleHill, fullHill, quarryRecipe, type Ground } from './hill';
+import { TILE_CELLS, heightAt } from '@brett-und-blatt/gelaende';
+import type { Zug } from './echazwerk/zug';
+import { FAR_SOURCES, HANG, Hill, TAL, exampleHill, fullHill, quarryRecipe, type Ground } from './hill';
+import { Builders, MAX_PLOTS, PLOTS_FULL, PLOTS_FULL_GROUP, areaOf, recordOf, taken, unpackGround, unpackRuns, type FoundMove } from './plots';
 
 /** Das Lager mit dieser Nummer, falls es steht. */
 function storeAt(site: Site, id: number): BuildingNode | null {
@@ -39,6 +40,10 @@ export const LINE_VEHICLES = ['porter', 'donkey', 'ox-cart'] as const;
 export type LineVehicle = (typeof LINE_VEHICLES)[number];
 export const vehicleOf = (key: LineVehicle) => VEHICLE_LOADS.find((v) => v.key === key)!;
 export const MOST_VEHICLES = 12;
+/** Längste erlaubte Fahrzeit je Richtung: eine halbe Stunde. */
+export const TRAVEL_MAX = 36_000;
+
+const tileNumber = (tx: number, tz: number): number => (tx + 512) * 1024 + tz + 512;
 
 /** Eine Linie, wie sie die Oberfläche zeigt. `area` ist der Platz, von dem sie ausgeht. */
 export interface Line {
@@ -51,15 +56,49 @@ export interface Line {
 }
 
 export class Works {
-  /** Oben der Hang, darunter der Talplatz. */
-  readonly hills: readonly Hill[];
+  /** Hang, Talplatz und danach die selbst angelegten Plätze in ihrer Reihenfolge. Die Liste wächst nur. */
+  get hills(): readonly Hill[] {
+    return this.all;
+  }
+  private readonly all: Hill[];
+  /** Je Kachel der Platz, der dort den sichtbaren Boden führt. */
+  private readonly tiles = new Map<number, Hill>();
   /** In welchem Platz die Umbauten lagen, jüngste zuletzt: „Zurück“ gilt über beide. */
   private readonly done: number[] = [];
   private readonly undone: number[] = [];
 
-  /** `tal`: der wiederhergestellte Talplatz aus derselben Fabrik; sonst wird er auf `tal` als Grund neu angelegt. */
-  constructor(hang: Hill, tal: Ground | Hill) {
-    this.hills = [hang, tal instanceof Hill ? tal : new Hill(tal, TAL, hang.ort.factory)];
+  /**
+   * `tal`: der wiederhergestellte Talplatz aus derselben Fabrik; sonst wird er auf `tal` als Grund neu angelegt. `plots`: die
+   * wiederhergestellten eigenen Plätze.
+   */
+  constructor(hang: Hill, tal: Ground | Hill, plots: readonly Hill[] = [], readonly builders = new Builders()) {
+    this.all = [hang, tal instanceof Hill ? tal : new Hill(tal, TAL, hang.ort.factory), ...plots];
+    for (const hill of this.all) this.lay(hill);
+  }
+
+  private lay(hill: Hill): void {
+    const { tx, tz, tw, th } = hill.area.region;
+    for (let z = tz; z < tz + th; z++) for (let x = tx; x < tx + tw; x++) if (hill.field.covers(x, z)) this.tiles.set(tileNumber(x, z), hill);
+  }
+
+  /** Warum hier kein Platz mehr angelegt werden kann; `null`, wenn es geht. Was die Landschaft hergibt, sagt `areaAt`. */
+  foreseeFound(tx: number, tz: number, group = false): string | null {
+    const there = taken(this.all.map((hill) => hill.area), tx, tz);
+    if (there) return `Hier ist schon ein Bauplatz: ${there.name}.`;
+    return this.all.length >= 2 + MAX_PLOTS ? (group ? PLOTS_FULL_GROUP : PLOTS_FULL) : null;
+  }
+
+  /** Legt einen Platz an. Alles steht im Zug, nichts wird hier aus der Landschaft gerechnet. Zurück kommt `null` oder der Grund. */
+  found(move: FoundMove, who = ''): string | null {
+    const no = this.foreseeFound(move.tx, move.tz, who !== '');
+    if (no) return no;
+    const area = areaOf(recordOf(move, this.all.length - 2, who, this.all.map((hill) => hill.area.name)));
+    const cells = area.side * area.side;
+    const deposits = move.deposits.map(([ware, amount, limit, grow, rest, runs], n) => ({ id: n + 1, ware, amount, limit, grow, rest, cells: unpackRuns(runs, cells)! }));
+    const hill = new Hill(this.all[0]!.ground, area, this.factory, undefined, { ground: unpackGround(move.ground)!, deposits });
+    this.all.push(hill);
+    this.lay(hill);
+    return null;
   }
 
   get factory(): Factory {
@@ -113,9 +152,12 @@ export class Works {
     return reason;
   }
 
-  /** Beide Werkorte rechnen in einer Fabrik; der Hang gräbt dabei seine Grube ab. */
+  /** Alle Werkorte rechnen in einer Fabrik; der Hang gräbt dabei seine Grube ab. */
   run(tick: number, budget?: number): void {
-    this.hills[0]!.run(tick, budget);
+    const [first, ...others] = this.all;
+    const before = Math.floor(first!.site.tick / 20);
+    first!.run(tick, budget);
+    if (Math.floor(first!.site.tick / 20) !== before) for (const hill of others) hill.follow();
   }
 
   skip(ticks: number): void {
@@ -202,18 +244,17 @@ export class Works {
     return heightAt(this.field, x, z);
   }
 
-  /** Höhen beider Plätze und ringsum das Grundgelände. */
-  get field(): Hill['field'] {
-    const [hang, tal] = [this.hills[0]!.field, this.hills[1]!.field];
-    const pick = (i: number, j: number): Hill['field'] => (tal.surface(i, j) ? tal : hang);
-    return this.joined ??= {
-      cm: (i, j) => pick(i, j).cm(i, j),
-      surface: (i, j) => hang.surface(i, j) ?? tal.surface(i, j),
-      revision: (tx, tz) => (tal.covers(tx, tz) ? tal : hang).revision(tx, tz),
-      covers: (tx, tz) => hang.covers(tx, tz) || tal.covers(tx, tz),
-    };
+  /** Höhen aller Plätze und ringsum das Grundgelände. Dasselbe Ding, auch wenn ein Platz dazukommt. */
+  readonly field: Hill['field'] = {
+    cm: (i, j) => (this.tileOf(i, j)?.field ?? this.all[0]!.ground.base).cm(i, j),
+    surface: (i, j) => this.tileOf(i, j)?.field.surface(i, j) ?? null,
+    revision: (tx, tz) => this.tiles.get(tileNumber(tx, tz))?.field.revision(tx, tz) ?? 0,
+    covers: (tx, tz) => this.tiles.has(tileNumber(tx, tz)),
+  };
+
+  private tileOf(i: number, j: number): Hill | undefined {
+    return this.tiles.get(tileNumber(Math.floor(i / TILE_CELLS), Math.floor(j / TILE_CELLS)));
   }
-  private joined: Hill['field'] | undefined;
 
   centre({ area, id }: StoreRef): { x: number; z: number } {
     const hill = this.hills[area]!;
@@ -222,9 +263,10 @@ export class Works {
     return { x: corner.x + (b.at % side) + b.type.width / 2, z: corner.z + Math.floor(b.at / side) + b.type.height / 2 };
   }
 
-  /** Reine Fahrzeit hin und zurück in Takten. Der Träger geht den Weg des Esels, aber ein Viertel langsamer. */
-  travel(from: StoreRef, to: StoreRef, vehicle: LineVehicle): { there: number; back: number } {
-    const t = travelTicks(this.course(from, to), 'path', vehicle === 'porter' ? 'donkey' : vehicle)!;
+  /** Reine Fahrzeit hin und zurück in Takten; `null`, wenn es unterwegs zu steil ist. Der Träger geht den Weg des Esels, aber ein Viertel langsamer. */
+  travel(from: StoreRef, to: StoreRef, vehicle: LineVehicle): { there: number; back: number } | null {
+    const t = travelTicks(this.course(from, to), 'path', vehicle === 'porter' ? 'donkey' : vehicle);
+    if (!t) return null;
     return vehicle === 'porter' ? { there: Math.ceil((t.there * 5) / 4), back: Math.ceil((t.back * 5) / 4) } : t;
   }
 
@@ -233,11 +275,14 @@ export class Works {
     const { from, to } = draft;
     if (!this.store(from)) return 'Wähle ein Lager als Start.';
     if (!this.store(to)) return 'Wähle ein Lager als Ziel.';
-    if (from.area === to.area) return 'Eine Linie führt auf den anderen Platz. Auf demselben Platz helfen Bahnen und Träger.';
+    if (from.area === to.area) return 'Eine Linie führt auf einen anderen Platz. Auf demselben Platz helfen Bahnen und Träger.';
     if (!WARES[draft.ware]) return 'Wähle eine Ware.';
+    const way = travel ?? this.travel(from, to, draft.vehicle);
+    if (!way) return 'Dazwischen ist es zu steil. Such ein anderes Ziel.';
+    if (Math.max(way.there, way.back) > TRAVEL_MAX) return 'Das ist zu weit: Eine Fahrt würde länger als eine halbe Stunde dauern. Leg dazwischen einen Platz mit einem Lager an.';
     return lineSpec({
       to: this.hills[to.area]!.site.id, ware: draft.ware, vehicle: draft.vehicle, count: draft.count,
-      travel: travel ?? this.travel(from, to, draft.vehicle), partial: draft.partial, from: from.id, stop: to.id,
+      travel: way, partial: draft.partial, from: from.id, stop: to.id,
     })!;
   }
 
@@ -307,7 +352,7 @@ export const COMMON_WARES: readonly number[] = [...new Set((['quarry', 'stonemas
   .flatMap((key) => RECIPES[defaultRecipe(BUILDING[key])]!.outputs.map(([ware]) => ware)))];
 
 /** Was es im Gelände zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
-export const HOUSES: readonly number[] = (['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip'] as const).map((key) => BUILDING[key]);
+export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
 
 // ---------------------------------------------------------------- Fertige Fabriken
 

@@ -5,7 +5,7 @@
  */
 import { BUILDING, levelOf } from '@brett-und-blatt/fabrik';
 import type { LiveSolids } from '@brett-und-blatt/world-mutschelbach';
-import type { Works } from './works';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** So weit steckt ein Körper im Boden. */
 const ROOT_M = 0.8;

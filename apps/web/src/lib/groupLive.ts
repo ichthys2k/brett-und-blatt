@@ -35,6 +35,10 @@ export interface GroupLiveOptions<C, S extends LiveSite<C>> {
   first(): Worksite;
   build(worksite: Worksite, you: string, base: LivePoint, send: (c: C) => void): S;
   call(action: string, more: Record<string, unknown>): Promise<GroupAnswer | null>;
+  /** Adresse der Leitung; ohne Angabe die der Gruppe. In einer Stadt (`/stadtwelt/…`) sichert der Server selbst. */
+  path?: string;
+  /** Bis dahin (Uhrzeit in Millisekunden) hat die Leitung das Bauen gesperrt; 0 = wieder frei. */
+  onBanned?(until: number): void;
   /** Eine neue Rechnung ersetzt die bisherige. */
   onSite(site: S): void;
   onState?(state: LiveState): void;
@@ -161,7 +165,7 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
     if (this.closed || !GAME_SERVER) return;
     if (!this.stored && !(await this.load())) return this.later();
     if (this.closed) return;
-    const socket = new WebSocket(`${GAME_SERVER.replace(/^http/, 'ws')}/gruppen/${this.options.group}/runde`);
+    const socket = new WebSocket(`${GAME_SERVER.replace(/^http/, 'ws')}${this.options.path ?? `/gruppen/${this.options.group}/runde`}`);
     this.socket = socket;
     const alive = () => {
       clearTimeout(this.silence);
@@ -195,6 +199,7 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
       return;
     }
     if (m.t === 'stored') return this.confirm(m);
+    if (m.t === 'banned') return this.options.onBanned?.(m.until);
     if (!this.run) {
       // Zwischen Laden und Verbinden hat jemand gesichert.
       if (m.revision !== this.stored!.revision) return this.restart();

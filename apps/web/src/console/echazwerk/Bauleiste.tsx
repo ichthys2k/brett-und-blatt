@@ -9,7 +9,7 @@ import { useSteuerung, useTasten, type KameraGriff } from './steuerung';
 import type { Gebaut } from './auftrag';
 import type { Werk } from './werk';
 import { WARENFARBE } from './haeuser';
-import { bretterZahl, wasEsTut } from './zug';
+import { bretterZahl, wasEsTut } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 type Art = Werkzeug['art'];
 const LEISTE: readonly { art: Art; name: string; bild: string }[] = [

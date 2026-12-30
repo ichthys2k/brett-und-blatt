@@ -48,7 +48,11 @@ export interface GrowStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
-const deviceStore = (): GrowStore | null => (typeof localStorage === 'undefined' ? null : localStorage);
+/** Das Paket kennt keinen Browser: Die Web-App meldet hier die Ablage des Geräts an (`apps/web/src/lib/growStore.ts`). */
+let deviceStore: () => GrowStore | null = () => null;
+export function setDeviceGrowStore(store: () => GrowStore | null): void {
+  deviceStore = store;
+}
 const keyOf = (region: Region): string => `brett-und-blatt:fabrik:gruen:${region.id}`;
 
 interface Saved {

@@ -119,6 +119,11 @@ export const FEATURES = {
     detail: 'Wer einen Einladungslink des Betreibers hat, baut live an der öffentlichen Stadt; alle anderen sehen zu. Nur feste Bauteile und Gelände, kein Text. Gespeichert werden der Bau, je Einladung ein vergebenes Kürzel und der Prüfwert des Links sowie 30 Tage lang, welche Einladung wann was geändert hat. Passnamen stehen nur live am Zeiger der anderen Bauenden. Datenschutztext freigegeben am 22.12.2026.',
     issues: [2116],
   },
+  stadtwelt: {
+    label: 'Gemeinsam bauen und graben in der ganzen Stadt',
+    detail: 'Eine Klasse oder die öffentliche Stadt baut an einem gemeinsamen Stand. Der Server hält 30 Tage fest, wer wann welche Stelle geändert hat, damit die Leitung es zurücknehmen kann. Datenschutztext als Entwurf in `docs/datenschutz-stadtwelt.md`: Freigabe ausstehend.',
+    issues: [2577],
+  },
   'aufbau-gruppen': {
     label: 'Gruppenstand im Aufbauspiel',
     detail: 'Zwei bis acht Personen bauen auf Einladung gemeinsam im Gelände. Der Server speichert je Gruppe den selbst gewählten Namen und einen Prüfwert des Schlüssels jeder Person, Zeitpunkte und was sie gebaut, abgebaut, eingesammelt und an Aufträgen erledigt haben; sehen können das nur Mitglieder. Löschen beim Verlassen, 30 Tage nach dem Herausnehmen und nach 400 Tagen ohne Zugriff. Beschreibung in `docs/datenschutz-aufbau-gruppen.md`: freigegeben am 29.12.2026, zuerst nur über einen Link.',

@@ -2,7 +2,7 @@
 import { BUILDINGS } from '@brett-und-blatt/fabrik';
 import { FLAECHE } from './flaeche';
 import { hausGeometrie } from './haeuser';
-import type { Bau } from './protokoll';
+import type { Bau } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 
 export interface Koerper { x0: number; z0: number; x1: number; z1: number; y1: number; from: string }
 

@@ -198,7 +198,7 @@ describe('K3: Speichern', () => {
       expect(siteImage(result.factory.sites[0]!).strands).toEqual([]);
     }
     expect(loadFactory(specs, {})).toEqual({ ok: false, reason: 'broken' });
-    expect(loadFactory(specs, { ...saved, kopf: saved.kopf!.replace('"format":1', '"format":2') })).toEqual({ ok: false, reason: 'newer' });
+    expect(loadFactory(specs, { ...saved, kopf: saved.kopf!.replace('"format":1', '"format":3') })).toEqual({ ok: false, reason: 'newer' });
     expect(loadFactory([{ ...specs[0]!, width: 40 }], saved)).toEqual({ ok: false, reason: 'size' });
     // Eine größere Fläche nimmt den Bau unverändert auf.
     expect(loadFactory([{ ...specs[0]!, width: 90, height: 20 }], saved)).toMatchObject({ ok: true, emptied: [] });

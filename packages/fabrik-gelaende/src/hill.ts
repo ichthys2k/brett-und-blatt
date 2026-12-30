@@ -6,14 +6,15 @@
  */
 import {
   BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, RECIPES, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, checkEdit, createFactory, createSite, defaultRecipe, depositTrouble, heightsFrom,
-  isHeap, laneDir, levelOf, loadOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Edit, type Factory, type Plot, type Site, type TerrainSite,
+  isHeap, laneDir, levelOf, loadOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Deposit, type DepositSpec, type Edit, type Factory, type Plot, type Site, type TerrainSite,
 } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain } from '@brett-und-blatt/fabrik/testing';
 import { CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, freezeGround, heapCapacity, heapRise, inRegion, regionIndex, toWares, type Cm, type FrozenGround, type HeightField, type LiveField, type MaterialId, type Region, type SiteState, type Strata } from '@brett-und-blatt/gelaende';
-import { Ort } from '../echazwerk/ort';
-import type { Bau } from '../echazwerk/protokoll';
-import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from '../echazwerk/zug';
+import { Ort } from './echazwerk/ort';
+import type { Bau } from './echazwerk/protokoll';
+import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from './echazwerk/zug';
+import type { PlotRecord } from './plots';
 import { Regrowth } from './regrow';
 
 /** Gebiet eines Platzes; `owner` setzt beim Sichern der Werkort. */
@@ -29,9 +30,12 @@ export const SIDE = HANG_SITE.side;
 /** Ecke der Baufläche in Metern der Welt. */
 export const CORNER = { x: ORIGIN.i * CELL_M, z: ORIGIN.j * CELL_M } as const;
 
+/** Quellen, die es nur auf selbst angelegten Plätzen gibt: Am Hang und im Tal liegt kein Vorkommen für sie. */
+export const FAR_SOURCES: readonly number[] = (['clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring', 'trading-post'] as const).map((key) => BUILDING[key]);
+
 export const SPEC: BauSpec = {
   ...WORK_SITES[0]!, id: HANG_SITE.id, key: 'fabrik-gelaende', name: 'Fabrik im Gelände', width: SIDE, height: SIDE, blocked: [], charged: false, maxMachines: 400,
-  mined: [WARE.limestone], gesperrt: [BUILDING['hill-pasture']],
+  mined: [WARE.limestone], gesperrt: [BUILDING['hill-pasture'], ...FAR_SOURCES],
   // Die Quelle unterhalb der Grube (D6): Von hier holt sich ein Graben sein Wasser.
   streams: [{ cells: [51 * SIDE + 48], flow: 8 }],
 };
@@ -51,8 +55,15 @@ export interface Area {
   /** Ecke der Baufläche in Metern der Welt. */
   corner: { x: number; z: number };
   spec: BauSpec;
-  /** Liegt hier das Kalkstein-Vorkommen? */
+  /** Die Grube am Hang: Ihr Boden wird mit der Förderung abgegraben. */
   pit: boolean;
+  /**
+   * Gemeinsamer Abbauberg oder eigenes Grabungsgebiet: Der sichtbare Boden bleibt, wie er ist. Häuser stehen auf einem Sockel in
+   * Höhe der höchsten Stelle darunter; Gräben, Halden und Ebnen gibt es nicht.
+   */
+  keep?: boolean;
+  /** Nur bei selbst angelegten Plätzen: was von ihnen im Stand steht. */
+  plot?: PlotRecord;
 }
 
 export const HANG: Area = { name: 'Hang', region: REGION, origin: ORIGIN, side: SIDE, corner: CORNER, spec: SPEC, pit: true };
@@ -66,6 +77,7 @@ const PIT = { a: 20, b: 11, w: 11, h: 9 } as const;
 export const PIT_ID = 1;
 const LIMESTONE: MaterialId = 4;
 const SOIL: MaterialId = 1;
+const QUARTZ_SAND: MaterialId = 7;
 /** Oberboden und Lehm über dem Kalk. */
 const COVER: Cm = 140;
 /** So tief wird insgesamt gegraben, vom flachen Rand nach innen in Bänken. */
@@ -78,6 +90,10 @@ const RAMP_POINTS = 5;
 /** So viel darf das Ebnen einen Punkt heben oder senken. */
 export const MAX_CUT: Cm = 200;
 
+/** So hoch darf ein Sockel höchstens werden, wo der Boden bleibt. */
+const MAX_PLINTH: Cm = 150;
+const KEEP_GROUND = 'Hier graben Leute von Hand. Darum lässt die Fabrik den Boden, wie er ist.';
+
 export interface Ground {
   base: HeightField;
   strata: Strata;
@@ -89,6 +105,12 @@ export interface PitState {
   columns: SiteState['columns'];
   /** Nur beim Wiederherstellen: so viele Waren sind davon schon abgegraben, falls die Fabrik inzwischen weiter gefördert hat. */
   mined?: number;
+}
+
+/** Ein neuer Platz: Höhen und Vorkommen aus dem Zug, der ihn anlegt. */
+export interface FreshPlot {
+  ground: FrozenGround;
+  deposits: readonly DepositSpec[];
 }
 
 /** Was mit dem Boden geschähe: neue Höhe je Punkt. */
@@ -166,13 +188,13 @@ export class Hill {
    * Mit `factory` kommt der Platz als weiterer Werkort dazu; dann rechnet eine Fabrik beide. Mit `saved` wird er aus einem
    * Spielstand wiederhergestellt: Dann steht er schon in `factory`, samt Vorkommen und Höhen.
    */
-  constructor(ground: Ground, readonly area: Area = HANG, factory?: Factory, saved?: PitState) {
+  constructor(readonly ground: Ground, readonly area: Area = HANG, factory?: Factory, saved?: PitState, fresh?: FreshPlot) {
     const { region } = area;
     this.wide = area.side / CELL_M + 1;
-    this.frozen = saved?.ground ?? freezeGround(region, (x, z) => ground.base.cm(x / CELL_M, z / CELL_M) / 100);
+    this.frozen = saved?.ground ?? fresh?.ground ?? freezeGround(region, (x, z) => ground.base.cm(x / CELL_M, z / CELL_M) / 100);
     this.dig = new DigSite(region, this.frozen, ground.strata, saved && { columns: saved.columns, sliding: [] });
     const { dig } = this;
-    this.field = {
+    this.field = area.keep ? { cm: (i, j) => ground.base.cm(i, j), surface: () => null, revision: () => 0, covers: () => false } : {
       cm: (i, j) => (inRegion(region, i, j) ? dig.cm(i, j) : ground.base.cm(i, j)),
       surface: (i, j) => {
         const top = inRegion(region, i, j) ? dig.surface(i, j) : null;
@@ -191,7 +213,7 @@ export class Hill {
       this.startRegrowth();
       return;
     }
-    const site = createSite(area.spec);
+    const site = createSite(area.spec, {}, fresh && factory ? factory.sites[0]!.tick : 0);
     site.heights = this.readHeights();
     if (factory) factory.sites = createFactory([...factory.sites, site]).sites;
     this.ort = new Ort(factory ?? createFactory([site]));
@@ -200,6 +222,7 @@ export class Hill {
       const cells = this.order.flatMap((p) => this.cellsAt(p));
       putDeposit(site, { id: PIT_ID, ware: WARE.limestone, cells: [...new Set(cells)].sort((a, b) => a - b), amount: this.left(), limit: 100_000, grow: 0 });
     }
+    for (const deposit of fresh?.deposits ?? []) putDeposit(site, deposit);
     this.startRegrowth();
   }
 
@@ -255,12 +278,17 @@ export class Hill {
   }
 
   /** Setzt einen Punkt auf eine Höhe: abgraben oder mit Erde auffüllen. */
+  /** Womit aufgeschüttet wird: Wo der ganze Boden aus Sand ist, mit Sand. Folgt aus dem festgeschriebenen Platz, darum überall gleich. */
+  private get filler(): MaterialId {
+    return this.area.plot && !this.area.spec.mined?.includes(WARE['quartz-sand']) ? QUARTZ_SAND : SOIL;
+  }
+
   private setPoint(p: number, cm: Cm): void {
     const [i, j] = [this.area.origin.i + (p % this.wide), this.area.origin.j + Math.floor(p / this.wide)];
     const by = cm - this.dig.cm(i, j);
     if (by === 0) return;
     const command = { tick: 0, seq: this.seq++, region: this.area.region.id, i, j, units: Math.abs(by) };
-    this.dig.apply(by < 0 ? { kind: 'dig', ...command } : { kind: 'dump', material: SOIL, ...command });
+    this.dig.apply(by < 0 ? { kind: 'dig', ...command } : { kind: 'dump', material: this.filler, ...command });
   }
 
   /** Bringt die Höhen des Kerns auf den Stand des Geländes. Unter Gebautem hat sich nie etwas geändert. */
@@ -281,9 +309,35 @@ export class Hill {
     this.groundVersion++;
   }
 
-  /** Das Feld der Quelle, falls dieser Platz eine hat (alte Stände mit Gebautem darauf haben keine). */
+  /** Felder mit offenem Wasser: die Quelle oder, auf neuen Plätzen, Fluss und See. */
+  get water(): readonly number[] {
+    return this.site.spec.streams?.[0]?.cells ?? [];
+  }
+
+  /** Das Feld der Quelle, falls dieser Platz eine hat (alte Stände mit Gebautem darauf haben keine). Fluss und See sind keine. */
   get intake(): number | null {
-    return this.site.spec.streams?.[0]?.cells[0] ?? null;
+    return this.water.length === 1 ? this.water[0]! : null;
+  }
+
+  /** Das Vorkommen unter einem Feld; Halden zählen nicht. */
+  depositAt(cell: number): Deposit | null {
+    let found: Deposit | null = null;
+    for (const d of this.site.deposits.values()) if (!isHeap(d.ware, d.grow, d.rest) && d.area.has(cell) && (!found || d.id < found.id)) found = d;
+    return found;
+  }
+
+  /** Welche Ware dieses Haus aus einem Vorkommen holen müsste; `null`, wenn es keines braucht. */
+  needs(type: number): number | null {
+    const recipe = RECIPES[defaultRecipe(type)];
+    const ware = recipe && recipe.inputs.length === 0 ? recipe.outputs[0]?.[0] : undefined;
+    return ware !== undefined && this.site.spec.mined?.includes(ware) ? ware : null;
+  }
+
+  /** Lohnt sich dieses Haus hier? Quellen gibt es nur, wo ihr Vorkommen liegt oder der ganze Boden daraus ist. */
+  offers(type: number): boolean {
+    if (this.area.spec.gesperrt?.includes(type)) return false;
+    const ware = this.needs(type);
+    return ware === null || !this.area.plot || [...this.site.deposits.values()].some((d) => d.ware === ware);
   }
 
   private coversIntake(at: number, width: number, height: number): boolean {
@@ -321,23 +375,26 @@ export class Hill {
   private gradeFor(at: number, width: number, height: number, most = MAX_CUT, fixed?: ReadonlySet<number>): Grade | string {
     let kept = this.keptPoints();
     // Die Quelle behält ihre Höhe, sonst liefe der Graben trocken. Nur der Graben selbst ebnet an ihr.
-    if (this.intake !== null) {
+    if (this.water.length > 0) {
       kept = kept.slice();
-      for (const p of this.quad(this.intake)) kept[p] = 1;
+      for (const cell of this.water) for (const p of this.quad(cell)) kept[p] = 1;
     }
     const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
     const [a0, b0] = [Math.floor(x / CELL_M), Math.floor(y / CELL_M)];
     const [a1, b1] = [Math.ceil((x + width) / CELL_M), Math.ceil((y + height) / CELL_M)];
-    let [sum, n, low, high] = [0, 0, Infinity, -Infinity];
+    let [sum, n, low, high, bottom, top] = [0, 0, Infinity, -Infinity, Infinity, -Infinity];
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
       const cm = this.cm(a, b);
       sum += cm;
       n++;
+      [bottom, top] = [Math.min(bottom, cm), Math.max(top, cm)];
       if (kept[this.pointOf(a, b)]) [low, high] = [Math.min(low, cm), Math.max(high, cm)];
     }
     // Was daneben schon steht, gibt die Höhe vor.
     if (high - low > MAX_UNEVEN) return 'Direkt daneben steht schon etwas am Hang. Geh ein Feld weiter weg.';
-    const level = high >= low ? high : Math.round(sum / n);
+    const { keep } = this.area;
+    const level = high >= low ? high : keep ? top : Math.round(sum / n);
+    if (keep && level - bottom > MAX_PLINTH) return 'Hier ist es zu steil. Such eine flachere Stelle.';
     const points = new Map<number, Cm>();
     for (let b = Math.max(0, b0 - RAMP_POINTS); b <= Math.min(this.wide - 1, b1 + RAMP_POINTS); b++) {
       for (let a = Math.max(0, a0 - RAMP_POINTS); a <= Math.min(this.wide - 1, a1 + RAMP_POINTS); a++) {
@@ -346,7 +403,7 @@ export class Hill {
         // Die Böschung lässt die Grube in Ruhe.
         if (kept[p] || fixed?.has(p) || (away > 0 && this.floor.has(p))) continue;
         const cm = this.cm(a, b);
-        const next = Math.min(level + away * RAMP, Math.max(level - away * RAMP, cm));
+        const next = keep && away > 0 ? Math.max(level - away * RAMP, cm) : Math.min(level + away * RAMP, Math.max(level - away * RAMP, cm));
         if (away === 0 && Math.abs(next - cm) > most) return 'Hier ist der Hang zu steil für ein Haus. Such eine flachere Stelle.';
         if (next !== cm) points.set(p, next);
       }
@@ -391,19 +448,26 @@ export class Hill {
     if (type === BUILDING.tip && !this.heaps.some((h) => this.borders(at, width, height, h))) {
       return 'Eine Kippe gehört an den Rand einer Halde. Markiere zuerst mit „Halde“ eine Fläche.';
     }
-    if (type === BUILDING.quarry && !this.reachesPit(at, width, height)) {
-      return this.area.pit ? 'Ein Steinbruch braucht Kalkstein. Stell ihn an den Rand der hellen Fläche.' : 'Hier unten gibt es keinen Kalkstein. Brich ihn oben am Hang und bring ihn mit einer Linie her.';
+    const source = this.needs(type);
+    if (source !== null && !this.reaches(source, at, width, height)) {
+      if (this.area.pit) return 'Ein Steinbruch braucht Kalkstein. Stell ihn an den Rand der hellen Fläche.';
+      if (!this.area.plot) return 'Hier unten gibt es keinen Kalkstein. Brich ihn oben am Hang und bring ihn mit einer Linie her.';
+      return this.offers(type)
+        ? `${BUILDINGS[type]!.name}: Hier liegt kein Vorkommen (${WARES[source]!.name}). Stell das Haus auf die farbige Fläche.`
+        : `${BUILDINGS[type]!.name}: Auf diesem Platz gibt es kein Vorkommen (${WARES[source]!.name}). Such dafür einen anderen Bauplatz.`;
     }
     const grade = this.gradeFor(at, width, height);
     return typeof grade === 'string' ? grade : { at, level: grade.level };
   }
 
-  private reachesPit(at: number, width: number, height: number): boolean {
-    const area = this.site.deposits.get(PIT_ID)?.area;
-    if (!area) return false;
+  /** Liegt ein Vorkommen dieser Ware unter den Feldern oder an einer ihrer Kanten? So ordnet auch der Kern zu. */
+  private reaches(ware: number, at: number, width: number, height: number): boolean {
+    const areas = [...this.site.deposits.values()].filter((d) => d.ware === ware).map((d) => d.area);
+    const [left, top] = [at % this.area.side, Math.floor(at / this.area.side)];
     for (let y = -1; y <= height; y++) for (let x = -1; x <= width; x++) {
       if ((x < 0 || x === width) && (y < 0 || y === height)) continue;
-      if (area.has(at + y * this.area.side + x)) return true;
+      if (left + x < 0 || left + x >= this.area.side || top + y < 0 || top + y >= this.area.side) continue;
+      if (areas.some((area) => area.has(at + y * this.area.side + x))) return true;
     }
     return false;
   }
@@ -421,6 +485,7 @@ export class Hill {
       const edit = beltEdit(this.site, zug.teile);
       const cells = [...(edit.lanes ?? []).map(([lane]) => lane >> 1), ...(edit.addBuildings ?? []).map((b) => b.at)];
       if (cells.some((cell) => this.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
+      if (this.intake === null && cells.some((cell) => this.water.includes(cell))) return 'Hier ist Wasser. Führ die Bahn außen herum.';
       if (cells.some((cell) => cell === this.intake)) return 'Hier entspringt die Quelle. Führ die Bahn außen herum.';
     }
     const reason = this.ort.baue(zug);
@@ -494,6 +559,7 @@ export class Hill {
 
   /** Ebnet 4 × 4 Felder um das angetippte auf dessen Höhe, damit eine Bahn hinüberkommt. */
   level(cell: number): string | null {
+    if (this.area.keep) return KEEP_GROUND;
     const { side } = this.area;
     const [x, y] = [cell % side, Math.floor(cell / side)];
     const at = Math.min(side - 4, Math.max(0, x - 1 - ((x + 1) % 2))) + Math.min(side - 4, Math.max(0, y - 1 - ((y + 1) % 2))) * side;
@@ -532,10 +598,13 @@ export class Hill {
   ditch(target: number): Ditch | string {
     const { intake, site } = this;
     const { side } = this.area;
-    if (intake === null) return this.area.pit ? 'Auf der Quelle steht etwas. Reiß es ab und lade neu.' : 'Hier unten gibt es keine Quelle. Gräben gehen nur oben am Hang.';
+    if (this.area.keep) return KEEP_GROUND;
+    const open = new Set(intake === null ? this.water : []);
+    if (intake === null && open.size === 0) return this.area.plot ? 'Hier gibt es kein Wasser. Gräben gehen nur auf Plätzen an einem Fluss oder See.' : this.area.pit ? 'Auf der Quelle steht etwas. Reiß es ab und lade neu.' : 'Hier unten gibt es keine Quelle. Gräben gehen nur oben am Hang.';
     const heaps = this.heaps;
     const height = (cell: number): Cm => site.heights?.[cell] ?? 0;
     const taken = (cell: number): string | null => {
+      if (open.has(cell)) return 'Hier ist schon Wasser. Tippe auf die Stelle, bis zu der der Graben laufen soll.';
       if (cell === intake) return 'Das ist die Quelle. Tippe auf die Stelle, bis zu der der Graben laufen soll.';
       const b = site.buildings.get(site.owner[cell]!);
       if (b?.type.kind === 'channel') return 'Hier ist schon ein Graben.';
@@ -546,7 +615,12 @@ export class Hill {
     };
     const no = taken(target);
     if (no) return no;
-    const sources = [intake, ...[...site.buildings.values()].filter((b) => b.type.kind === 'channel' && b.flow > 0).map((b) => b.at)];
+    // Von Fluss und See zählt nur das Ufer.
+    const shore = [...open].filter((cell) => [0, 1, 2, 3].some((dir) => {
+      const next = neighbour(cell, dir, side, side);
+      return next >= 0 && !open.has(next);
+    }));
+    const sources = [...(intake === null ? shore : [intake]), ...[...site.buildings.values()].filter((b) => b.type.kind === 'channel' && b.flow > 0).map((b) => b.at)];
     const kept = this.keptPoints();
     const [i0, j0] = [this.area.origin.i, this.area.origin.j];
     /** So hoch läge ein Feld, wenn man seine freien Punkte auf den Wasserspiegel gräbt; wie der Kern gerechnet. */
@@ -561,11 +635,11 @@ export class Hill {
     };
     // Auch die Quelle wird eben gegraben. Hält etwas Gebautes ihre Punkte fest, liegt sie danach etwas tiefer: Dort beginnt der Graben.
     const springAt = (level: Cm): Cm => {
-      const points = this.ditchPoints([intake], level);
-      return heightsFrom({ cm: (i, j) => points.get(this.pointOf(i - i0, j - j0)) ?? this.dig.cm(i, j) }, i0, j0, side, side)?.[intake] ?? 0;
+      const points = this.ditchPoints([intake!], level);
+      return heightsFrom({ cm: (i, j) => points.get(this.pointOf(i - i0, j - j0)) ?? this.dig.cm(i, j) }, i0, j0, side, side)?.[intake!] ?? 0;
     };
-    let spring = height(intake);
-    for (let n = 0; n < 8 && springAt(spring) !== spring; n++) spring = springAt(spring);
+    let spring = intake === null ? 0 : height(intake);
+    if (intake !== null) for (let n = 0; n < 8 && springAt(spring) !== spring; n++) spring = springAt(spring);
     /** Je erreichtem Feld: woher das Wasser kommt, auf welcher Höhe der Graben läuft und wie hoch das Feld dann liegt. */
     const from = new Map<number, { back: number; level: Cm; top: Cm }>(sources.map((cell) => {
       const level = cell === intake ? spring : height(cell);
@@ -588,6 +662,7 @@ export class Hill {
     }
     const end = from.get(target);
     if (!end) {
+      if (intake === null) return 'Dorthin läuft das Wasser nicht: Ein Graben bleibt auf der Höhe von Fluss oder See. Such eine Stelle näher am Ufer.';
       const level = height(intake);
       if (height(target) > level + DITCH_REACH) return 'Dort liegt der Boden höher als die Quelle: Wasser fließt nicht bergauf.';
       if (height(target) < level - DITCH_REACH) return 'Dort liegt der Boden viel tiefer. Der Graben läuft eben am Hang: Such eine Stelle auf der Höhe der Quelle.';
@@ -595,8 +670,14 @@ export class Hill {
     }
     const cells: number[] = [];
     for (let cell = target; from.get(cell)!.back >= 0; cell = from.get(cell)!.back) cells.unshift(cell);
-    const points = this.ditchPoints([intake, ...cells], end.level);
+    const points = this.ditchPoints(intake === null ? cells : [intake, ...cells], end.level);
     const after = heightsFrom({ cm: (i, j) => points.get(this.pointOf(i - i0, j - j0)) ?? this.dig.cm(i, j) }, i0, j0, side, side);
+    if (intake === null) {
+      // Der erste Graben darf nicht höher liegen als das Wasser neben ihm.
+      const start = from.get(cells[0]!)!.back;
+      if ((after?.[cells[0]!] ?? 0) > (after?.[start] ?? 0)) return 'Hier käme das Wasser nicht hin: Das Ufer ist zu steil. Such eine andere Stelle.';
+      return { cells, points };
+    }
     const top = after?.[intake] ?? 0;
     // Liegt die Quelle danach tiefer als ein Graben, der schon Wasser hat, liefe er trocken.
     if ((after?.[cells[0]!] ?? 0) > top && sources.includes(intake) && from.get(cells[0]!)!.back === intake || sources.some((cell) => cell !== intake && height(cell) > top)) {
@@ -651,7 +732,7 @@ export class Hill {
       let next = neighbour(cell, dir, site.width, site.height);
       if (next >= 0 && !site.owner[next] && site.lanes[next * 2]) next = neighbour(next, dir, site.width, site.height);
       if (next < 0) continue;
-      const water = next === this.intake ? 1 : site.buildings.get(site.owner[next]!)?.type.kind === 'channel' ? site.buildings.get(site.owner[next]!)!.flow : -1;
+      const water = this.water.includes(next) ? 1 : site.buildings.get(site.owner[next]!)?.type.kind === 'channel' ? site.buildings.get(site.owner[next]!)!.flow : -1;
       if (water < 0) continue;
       found = true;
       if (!canClimb(site.heights?.[next] ?? 0, level)) continue;
@@ -730,13 +811,16 @@ export class Hill {
 
   private heapGrade(at: number, size: number): Grade | string {
     const { side } = this.area;
+    if (this.area.keep) return KEEP_GROUND;
     if (this.onHeap(at, size, size)) return 'Hier liegt schon eine Halde.';
     const [x, y] = [at % side, Math.floor(at / side)];
-    const limestone = this.site.deposits.get(PIT_ID)?.area;
+    const limestone = this.area.pit ? this.site.deposits.get(PIT_ID)?.area : undefined;
+    const wet = new Set(this.intake === null ? this.water : []);
     if (this.coversIntake(at, size, size)) return INTAKE_KEEP;
     for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) {
       const cell = at + dy * side + dx;
       if (this.site.owner[cell] || this.site.lanes[cell * 2] || this.site.lanes[cell * 2 + 1]) return 'Hier steht schon etwas. Such für die Halde eine freie Fläche.';
+      if (wet.has(cell)) return 'Hier ist Wasser. Such für die Halde trockenen Boden.';
       if (limestone?.has(cell)) return 'Hier wird Kalkstein gebrochen. Leg die Halde daneben.';
     }
     for (let b = y / CELL_M; b <= (y + size) / CELL_M; b++) for (let a = x / CELL_M; a <= (x + size) / CELL_M; a++) {
@@ -873,6 +957,12 @@ export class Hill {
     this.rebuilt();
   }
 
+  /** Halden und Zugewachsenes einmal je Sekunde nachziehen, wenn ein anderer Platz die gemeinsame Fabrik rechnet. */
+  follow(): void {
+    this.pourHeaps();
+    this.regrowth?.check(this.site.tick);
+  }
+
   /** Der Boden für den Spielstand. Gräbt vorher ab, was gefördert ist. */
   pitState(): PitState {
     this.digPit();
@@ -933,17 +1023,22 @@ export class Hill {
         case 'full': return `${what}Die Halde ist voll. Darum nimmt die Kippe nichts mehr an und die Bahn staut sich.`;
         case 'noheap': return `${what}Hier liegt keine Halde daneben. Markiere eine mit „Halde“.`;
         case 'starved': return `${what}Es wartet auf Zutaten.`;
-        case 'missing': return `${what}Hier liegt kein Kalkstein.`;
-        case 'empty': return `${what}Der Kalkstein ist hier zu Ende.`;
+        case 'missing': return `${what}Hier liegt kein ${digs(b)}.`;
+        case 'empty': return this.area.plot
+          ? `${what}Das Vorkommen (${digs(b)}) ist hier leer. Ganz langsam kommt noch etwas nach.`
+          : `${what}Der Kalkstein ist hier zu Ende.`;
         default: return `${what}${b.type.id === BUILDING.quarry
-          ? `bricht Kalkstein${givesSoil(b) ? ' mit Abraum (jedes vierte Mal dazu 1 Erde)' : ''}, noch ${this.stock} im Berg`
-          : wasEsTut(b.type.id)}.${driven(b)}`;
+          ? `bricht Kalkstein${givesSoil(b) ? ' mit Abraum (jedes vierte Mal dazu 1 Erde)' : ''}, noch ${b.deposit?.amount ?? 0} im Berg`
+          : `${wasEsTut(b.type.id)}${b.deposit ? `, noch ${b.deposit.amount} im Boden` : ''}`}.${driven(b)}`;
       }
     }
     const heap = this.heapAt(cell);
     if (heap) return `Halde: ${heap.amount} von ${heap.limit} Erde${heap.amount >= heap.limit ? '. Sie ist voll' : ''}.`;
     if (this.site.lanes[cell * 2]) return `Bahn auf ${metres(this.site.heights?.[cell] ?? 0)}. ${slopeText(this.site, cell)}`;
-    return this.site.deposits.get(PIT_ID)?.area.has(cell) ? `Kalkstein, noch ${this.stock} zu holen. Ein Steinbruch am Rand baut ihn ab.` : null;
+    if (this.area.pit) return this.site.deposits.get(PIT_ID)?.area.has(cell) ? `Kalkstein, noch ${this.stock} zu holen. Ein Steinbruch am Rand baut ihn ab.` : null;
+    if (this.water.includes(cell)) return 'Wasser: Von hier holt ein Graben sein Wasser, und Räder direkt daneben drehen sich.';
+    const deposit = this.depositAt(cell);
+    return deposit && `${WARES[deposit.ware]!.name}, noch ${deposit.amount} zu holen.`;
   }
 }
 
@@ -953,6 +1048,9 @@ export function contentText(store: BuildingNode): string {
   const sum = store.input.reduce((a, b) => a + b, 0);
   return parts.length === 0 ? `noch leer (Platz für ${store.type.capacity})` : `${parts.join(', ')} (${sum} von ${store.type.capacity})`;
 }
+
+/** Was eine Quelle aus dem Boden holt. */
+const digs = (b: BuildingNode): string => WARES[b.recipe!.outputs[0]![0]]!.name;
 
 /** Satz zur Wasserkraft einer Werkstatt, sonst leer. */
 const driven = (b: BuildingNode): string => (b.powered && b.net && b.net.supply > 0 && loadOf(b) > 0

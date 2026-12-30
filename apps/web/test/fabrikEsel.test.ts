@@ -3,8 +3,8 @@ import { digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
 import { carriersOf } from '../src/console/fabrikGelaende/carriers';
 import { CarrierScene } from '../src/console/fabrikGelaende/carrierScene';
-import { Hill, type Ground } from '../src/console/fabrikGelaende/hill';
-import { Works, type Draft, type StoreRef } from '../src/console/fabrikGelaende/works';
+import { Hill, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { Works, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const ground: Ground = digPlace(holeSpielWelt());
 

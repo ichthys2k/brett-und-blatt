@@ -8,6 +8,9 @@ import { sound } from '../../lib/sound';
 import type { Runner } from '../fabrikGelaende/runner';
 import { BUILDS, MAX_RAILS, UP_STEP, planRail, storeNear, trainTravel, warename, type Plan } from './railModel';
 import type { RailStore } from './railStore';
+import { Sticker, type ArtName } from '../fabrikGelaende/sticker';
+import { canEase, ease, panelLine } from './railGuide';
+import { MatsCard } from './RailMats';
 import './rail.css';
 
 const PAN = 16;
@@ -16,6 +19,7 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
   const { pegs, chosen, rails, camera } = useSyncExternalStore(store.subscribe, store.get);
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const [ware, setWare] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -46,13 +50,11 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
   };
 
   return (
-    <div ref={root} className="ezw hill-bau rail-bau" role="dialog" aria-modal="true" aria-label="Bahn abstecken">
+    <div ref={root} className="ezw hill-bau rail-bau" role="dialog" aria-modal="true" aria-label="Gleise verlegen">
       <div ref={surface} className="hill-flaeche" data-testid="rail-flaeche" />
       <div className="ezw-oben">
         <button type="button" className="ezw-knopf" data-haupt="" onClick={store.close}>✓ Fertig</button>
-        <span className="ezw-schild" role="status">
-          {pegs.length === 0 ? 'Tippe nah an einen Stapelplatz oder ein Lagerhaus: Dort beginnt das Gleis.' : (plan.problems[0] ?? 'Die Strecke passt. Du kannst bauen.')}
-        </span>
+        <MatsCard line={panelLine(runner.works, plan, pegs)} />
       </div>
       <div className="rail-schieben" role="group" aria-label="Ansicht">
         <button type="button" className="ezw-knopf" aria-label="Ansicht nach Norden" onClick={() => store.pan(0, -PAN)}>▲</button>
@@ -64,47 +66,62 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
         <span className="rail-kreuz" aria-hidden="true">+</span>
       </div>
       <div className="rail-unten">
-        {pegs.length > 1 && plan.survey.line && <Profile plan={plan} />}
-        <div className="rail-reihe">
-          <button type="button" className="ezw-knopf" disabled={rails.length >= MAX_RAILS} onClick={() => camera && store.tap(camera.x, camera.z)}>Punkt in die Mitte</button>
-          {peg && (
-            <>
-              <button type="button" className="ezw-knopf" aria-label="Vorheriger Punkt" disabled={chosen === 0} onClick={() => store.choose(chosen - 1)}>‹</button>
-              <span className="ezw-schild">Punkt {chosen + 1}{storeNear(runner.works, peg.x, peg.z) ? ' (Lager)' : ''}: {peg.up > 0 ? '+' : ''}{peg.up.toLocaleString('de-DE')} m</span>
-              <button type="button" className="ezw-knopf" aria-label="Nächster Punkt" disabled={chosen === pegs.length - 1} onClick={() => store.choose(chosen + 1)}>›</button>
-              <button type="button" className="ezw-knopf" onClick={() => store.change(chosen, { up: peg.up + UP_STEP })}>Höher</button>
-              <button type="button" className="ezw-knopf" onClick={() => store.change(chosen, { up: peg.up - UP_STEP })}>Tiefer</button>
-              {chosen < pegs.length - 1 && BUILDS.map((b) => (
-                <button key={b.id} type="button" className="ezw-knopf" aria-pressed={peg.build === b.id} onClick={() => store.change(chosen, { build: b.id })}>{b.name}</button>
-              ))}
-              {chosen < pegs.length - 1 && (
-                <button type="button" className="ezw-knopf" aria-pressed={peg.rack === true} onClick={() => store.change(chosen, { rack: !peg.rack })}>Zahnstange</button>
-              )}
-              <button type="button" className="ezw-knopf" onClick={() => store.removePeg(chosen)}>Punkt weg</button>
-            </>
-          )}
-        </div>
-        <div className="rail-reihe">
-          {pegs.length > 2 && <button type="button" className="ezw-knopf" onClick={store.even}>Gleichmäßig steigen</button>}
-          {plan.from && wares.length > 0 && wares.map((w) => (
-            <button key={w} type="button" className="ezw-knopf" aria-pressed={w === chosenWare} onClick={() => setWare(w)}>{warename(w)}</button>
-          ))}
-          <button type="button" className="ezw-knopf" data-haupt="" disabled={!ready} onClick={build}>Bahn bauen</button>
-          {travel && plan.survey.line && (
-            <span className="ezw-schild">{Math.round(plan.survey.line.length / 100)} m Gleis, Fahrt {Math.round((travel.there + 200) / 20)} s</span>
-          )}
-        </div>
-        {rails.map((rail, i) => (
+        {more && pegs.length > 1 && plan.survey.line && <Profile plan={plan} />}
+        {more && peg && (
+          <div className="rail-reihe">
+            <button type="button" className="ezw-knopf" aria-label="Vorheriger Punkt" disabled={chosen === 0} onClick={() => store.choose(chosen - 1)}>‹</button>
+            <span className="ezw-schild">Punkt {chosen + 1}{storeNear(runner.works, peg.x, peg.z) ? ' (Lager)' : ''}: {peg.up > 0 ? '+' : ''}{peg.up.toLocaleString('de-DE')} m</span>
+            <button type="button" className="ezw-knopf" aria-label="Nächster Punkt" disabled={chosen === pegs.length - 1} onClick={() => store.choose(chosen + 1)}>›</button>
+            <button type="button" className="ezw-knopf" onClick={() => store.change(chosen, { up: peg.up + UP_STEP })}>Höher</button>
+            <button type="button" className="ezw-knopf" onClick={() => store.change(chosen, { up: peg.up - UP_STEP })}>Tiefer</button>
+            {chosen < pegs.length - 1 && BUILDS.map((b) => (
+              <button key={b.id} type="button" className="ezw-knopf" aria-pressed={peg.build === b.id} onClick={() => store.change(chosen, { build: b.id })}>{b.name}</button>
+            ))}
+            {chosen < pegs.length - 1 && (
+              <button type="button" className="ezw-knopf" aria-pressed={peg.rack === true} onClick={() => store.change(chosen, { rack: !peg.rack })}>Zahnstange</button>
+            )}
+            {pegs.length > 2 && <button type="button" className="ezw-knopf" onClick={store.even}>Gleichmäßig steigen</button>}
+          </div>
+        )}
+        {more && rails.map((rail, i) => (
           <div key={i} className="rail-reihe">
-            <span className="ezw-schild">Bahn {i + 1}: {runner.works.storeName(rail.from)} → {runner.works.storeName(rail.to)}</span>
+            <span className="ezw-schild">Gleis {i + 1}: {runner.works.storeName(rail.from)} → {runner.works.storeName(rail.to)}</span>
             <button type="button" className="ezw-knopf" onClick={() => {
               runner.removeLine(rail.line);
               store.remove(i);
             }}>Abbauen</button>
           </div>
         ))}
+        {wares.length > 1 && (
+          <div className="rail-reihe" role="group" aria-label="Ware">
+            {wares.map((w) => (
+              <button key={w} type="button" className="ezw-knopf" aria-pressed={w === chosenWare} onClick={() => setWare(w)}>{warename(w)}</button>
+            ))}
+          </div>
+        )}
+        <div className="rail-reihe">
+          <Tool art="graben" label="Punkt in die Mitte" disabled={rails.length >= MAX_RAILS} onPress={() => camera && store.tap(camera.x, camera.z)} />
+          {peg && <Tool art="zurueck" label="Punkt weg" onPress={() => store.removePeg(chosen)} />}
+          {canEase(plan, pegs) && <Tool art="wooden-gear" label="Zahnrad einbauen" knopf="zahnrad" onPress={() => store.replace(ease(runner.works, pegs))} />}
+          <Tool art="bahn" label="Gleis bauen" knopf="bauen-gleis" main disabled={!ready} onPress={build} />
+          <Tool art="mehr" label="Mehr" expanded={more} onPress={() => setMore(!more)} />
+          {travel && plan.survey.line && (
+            <span className="ezw-schild">{Math.round(plan.survey.line.length / 100)} m Gleis, Fahrt {Math.round((travel.there + 200) / 20)} s</span>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+function Tool({ art, label, knopf, main, disabled, expanded, onPress }: {
+  art: ArtName; label: string; knopf?: string; main?: boolean; disabled?: boolean; expanded?: boolean; onPress: () => void;
+}) {
+  return (
+    <button type="button" className="hfa-werkzeug" data-knopf={knopf} data-haupt={main ? '' : undefined} disabled={disabled} aria-expanded={expanded} onClick={onPress}>
+      <Sticker art={art} size={36} />
+      {label}
+    </button>
   );
 }
 

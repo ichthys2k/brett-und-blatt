@@ -19,8 +19,14 @@ import type { Timetable, TimetableEntry } from './timetable';
 import { TICKS_PER_SECOND } from './types';
 import type { SiteSpec, TrainMessage } from './types';
 
-/** Bei jeder Änderung des Speicherformats erhöhen. */
-export const FORMAT = 1;
+/**
+ * Bei jeder Änderung des Speicherformats erhöhen. 2 = mit Zusatzeinträgen der Geländeschicht; ohne solche schreibt auch diese
+ * Fassung 1, damit unveränderte Stände Zeichen für Zeichen bleiben.
+ */
+export const FORMAT = 2;
+/** Zusatzeinträge der Geländeschicht (`fabrik-gelaende/src/plots.ts`). Der Kern liest sie nicht; wer sichert, reicht sie weiter. */
+const EXTRA = /^(platz:\d+|erbauer|abgegraben)$/;
+export const extraEntries = (saved: SavedFactory): SavedFactory => Object.fromEntries(Object.entries(saved).filter(([key]) => EXTRA.test(key)));
 const CHUNK = 16;
 
 /** Schlüssel → JSON-Text. */
@@ -44,11 +50,11 @@ type HeightChunk = number | number[];
 interface RunChunk { strands: number[][]; machines: MachineRow[] }
 interface SavedTraffic { site: number; routes: RouteRow[]; waiting: TrainMessage[]; inbox: TrainMessage[] }
 
-export function saveFactory(factory: Factory): SavedFactory {
+export function saveFactory(factory: Factory, extra: SavedFactory = {}): SavedFactory {
   const images = factory.sites.map((site) => ({ site, image: siteImage(site) }));
   const saved: SavedFactory = {};
   const put = (key: string, value: unknown): void => { saved[key] = JSON.stringify(value); };
-  put('kopf', { format: FORMAT, kernel: KERNEL_VERSION, catalog: CATALOG_VERSION, sites: factory.sites.map((s) => s.id) } satisfies Head);
+  put('kopf', { format: Object.keys(extra).length > 0 ? FORMAT : 1, kernel: KERNEL_VERSION, catalog: CATALOG_VERSION, sites: factory.sites.map((s) => s.id) } satisfies Head);
   for (const { site, image } of images) {
     const build = new Map<string, BuildChunk>();
     const run = new Map<string, RunChunk>();
@@ -96,7 +102,7 @@ export function saveFactory(factory: Factory): SavedFactory {
   put('verkehr', images.map(({ site, image }) =>
     ({ site: site.id, routes: image.routes, waiting: image.waiting, inbox: image.inbox }) satisfies SavedTraffic));
   put('fahrplan', timetableOf(factory));
-  return saved;
+  return Object.assign(saved, extra);
 }
 
 function heightChunks(site: Site): Map<string, HeightChunk> {
