@@ -1,8 +1,8 @@
 # Tüftelrätsel für die offene Welt
 
 Knifflige Stellen im Aufbauspiel werden kleine Rätsel nach dem Vorbild der Tüftelwerkstatt: eine kaputte oder halbfertige
-Anlage auf abgestecktem Platz. Paket B10 und Z2 des Masterplans. Stand 28.12.2026: **31 Rätsel als Daten**, in der Welt noch
-nirgends zu sehen (das sind D4+, D6+ und D7+).
+Anlage auf abgestecktem Platz. Paket B10 und Z2 des Masterplans. Stand 30.12.2026: **31 Rätsel als Daten**, spielbar auf der Seite
+`#/tueftel` (aus dem Menü beim Graben in Mutschelbach). Plätze im Gelände haben sie noch nicht (D4+, D6+ und D7+).
 
 ## Paket `packages/tueftelraetsel`
 
@@ -34,7 +34,8 @@ es nicht.
 
 ## Offen für den Einbau in die Welt
 
-- Plätze im Gelände, Anzeige „Wo ist es eng?“ (heute in der Tüftelwerkstatt, `bottleneck.ts`), Vertonung, Speichern.
+- Plätze im Gelände, Anzeige „Wo ist es eng?“ (heute in der Tüftelwerkstatt, `bottleneck.ts`), eigene Aufnahmen (heute liest der Vorleser).
+- Die Seite (`apps/web/src/console/tueftel/`) merkt sich je Pass nur, welche Rätsel gelöst sind (`brett-und-blatt:tueftel`).
 - Graben im Rätsel setzt Höhen direkt; das Rutschen der Erde rechnet der Kern nicht.
 - Beim Handelsposten muss die Oberfläche die Ware wählen lassen.
 - Kein Bahnrätsel: Das braucht `packages/bahn` in der Welt (D7).

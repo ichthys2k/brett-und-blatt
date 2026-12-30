@@ -21,7 +21,7 @@ export const ERROR_ROUTES = [
   'einloesen', 'einzelspieler', 'faltwerkstatt', 'figuren', 'figurenzauber', 'freunde', 'freundeswelten', 'graben', 'helfer', 'hof', 'impressum', 'klasse', 'klassen', 'konto', 'koppeln', 'kulissen',
   'lernen', 'lernstoff', 'mehrspieler', 'minigolf', 'mutschelbach', 'neu', 'neuigkeiten', 'online', 'org', 'organisationen', 'paket', 'partie', 'party', 'pass',
   'plattenjahr', 'questbuch', 'rangliste', 'raum', 'rettung', 'rumpelpfad', 'sammlung', 'schneeball', 'serie', 'spielersuche', 'spielwiese',
-  'stillarbeit', 'tafeln', 'tisch', 'ton', 'turnier', 'turniere', 'verbinden', 'welt', 'werkzeuge',
+  'stillarbeit', 'tafeln', 'tisch', 'ton', 'tueftel', 'turnier', 'turniere', 'verbinden', 'welt', 'werkzeuge',
 ] as const;
 export type ErrorRoute = (typeof ERROR_ROUTES)[number];
 

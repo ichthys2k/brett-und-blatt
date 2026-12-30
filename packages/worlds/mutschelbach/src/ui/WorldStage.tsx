@@ -2614,6 +2614,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const menuSections: WorldMenuSection[] = gerade.length > 0 ? [{ id: 'world', title: 'Gerade', items: gerade }] : [];
   const buecher: WorldMenuItem[] = [
     { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
+    ...(graben ? [{ id: 'tueftel', label: 'Tüftelrätsel', hint: 'Kaputte Anlagen wieder zum Laufen bringen', onSelect: () => { window.location.hash = '#/tueftel'; }, attrs: { 'data-action': 'tueftel' } }] : []),
     ...(graben ? [{ id: 'sammelbuch', label: `Sammelbuch (${sammeln.zahl} von ${AUFBAUBUCH.length})`, hint: 'Gesteine, Pflanzen, Orte und Versuche', onSelect: () => setSammelOffen(true), attrs: { 'data-action': 'sammelbuch' } }] : []),
   ];
   const raum: WorldMenuItem[] = !you

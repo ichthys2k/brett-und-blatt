@@ -77,6 +77,7 @@ export type Route =
   | { name: 'imprint' }
   | { name: 'privacy' }
   | { name: 'news' }
+  | { name: 'riddles'; id?: string }
   /** Schauseite der Konsolen-Bausteine (#636), nur für Entwicklung und Abnahme. */
   | { name: 'gallery' }
   /** Messseite der Fabrik (#2577, K4), unverlinkt über #/fabrik-messung. */
@@ -231,6 +232,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'impressum') return { name: 'imprint' };
   if (parts[0] === 'datenschutz') return { name: 'privacy' };
   if (parts[0] === 'neuigkeiten') return { name: 'news' };
+  if (parts[0] === 'tueftel') return parts[1] ? { name: 'riddles', id: decodeSafe(parts[1]) } : { name: 'riddles' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'fabrik-messung') return { name: 'fabrikMessung' };
   if (parts[0] === 'benchmark') return { name: 'benchmark' };
@@ -412,6 +414,8 @@ export const paths = {
   privacy: '#/datenschutz',
   /** „Was ist neu?“ für Spielerinnen und Spieler. */
   news: '#/neuigkeiten',
+  tueftel: '#/tueftel',
+  tueftelRaetsel: (id: string) => `#/tueftel/${encodeURIComponent(id)}`,
   /** Schauseite der Konsolen-Bausteine (#636). */
   gallery: '#/bausteine',
   /** Messseite der Fabrik (#2577). */
