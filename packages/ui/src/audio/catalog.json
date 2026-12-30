@@ -337,5 +337,21 @@
   "drache-landung": { "file": "drache_landung.mp3", "gain": 0.9 },
   "drache-feuer": { "file": "drache_feuer.mp3", "gain": 0.9 },
   "drache-aufsprung": { "file": "drache_aufsprung.mp3", "gain": 0.8 },
-  "drache-fluegel": { "file": "drache_fluegel.mp3", "end": 0.6, "gain": 0.8 }
+  "drache-fluegel": { "file": "drache_fluegel.mp3", "end": 0.6, "gain": 0.8 },
+  "huf-weich-a": { "file": "huf_weich_1.mp3", "gain": 0.9 },
+  "huf-weich-b": { "file": "huf_weich_2.mp3", "gain": 0.9 },
+  "huf-hart-a": { "file": "huf_hart_1.mp3", "gain": 0.6 },
+  "huf-hart-b": { "file": "huf_hart_2.mp3", "gain": 0.6 },
+  "huf-holz-a": { "file": "huf_holz_1.mp3", "gain": 0.7 },
+  "huf-holz-b": { "file": "huf_holz_2.mp3", "gain": 0.7 },
+  "huf-wasser-a": { "file": "huf_wasser_1.mp3", "gain": 0.6 },
+  "huf-wasser-b": { "file": "huf_wasser_2.mp3", "gain": 0.6 },
+  "pferd-absprung": { "file": "pferd_absprung.mp3", "gain": 0.7 },
+  "pferd-landung": { "file": "pferd_landung.mp3", "gain": 0.9 },
+  "pferd-schnauben": { "file": "pferd_schnauben.mp3", "gain": 0.7 },
+  "pferd-wiehern": { "file": "pferd_wiehern.mp3", "gain": 0.6 },
+  "pferd-aufsitzen": { "file": "pferd_aufsitzen.mp3", "gain": 0.6 },
+  "pferd-apfel": { "file": "pferd_apfel.mp3", "gain": 0.8 },
+  "pferd-buersten": { "file": "pferd_buersten.mp3", "gain": 0.8 },
+  "pferd-keuchen": { "file": "pferd_keuchen.mp3", "gain": 0.8 }
 }

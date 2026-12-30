@@ -4,7 +4,8 @@
  * diese eigenen Einträge; alles andere am Werkort bleibt, wie es ist. „Zurück“ wird nicht gesichert.
  * Rein; Ablegen und Laden macht `persist.ts` mit `useFactorySave.ts`.
  */
-import { readRails } from './rails';
+import { railsWithout, readRails } from './rails';
+import { readSamples } from './trade';
 import { TERRAIN_PLANT, catchUp, createFactory, saveFactory, type Factory, type SavedFactory, type TrainMessage } from '@brett-und-blatt/fabrik';
 import { checkRegion, newStamp, stampState, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Pit, Plant, Worksite } from '@brett-und-blatt/werkort';
@@ -87,6 +88,7 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
   const shares = works.shares.text();
   if (shares) extra.vorrat = shares;
   if (works.rails.length > 0) extra.gleise = JSON.stringify(works.rails);
+  if (works.samples.length > 0) extra.proben = JSON.stringify(works.samples);
 
   const entry: Plant = {
     id: TERRAIN_PLANT,
@@ -135,6 +137,7 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   const [hang, tal, ...own] = hills;
   const works = new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer), Shares.from(plant.saved.vorrat));
   works.rails = readRails(plant.saved.gleise);
+  works.samples = readSamples(plant.saved.proben);
   if (drop !== undefined) forgetPlot(works, drop, areas.findIndex(({ spec }) => spec.id === drop));
   return { ok: true, works, computedUntil: plant.computedUntil, emptied: read.emptied };
 }
@@ -156,10 +159,7 @@ function withoutSite(factory: Factory, id: number): Factory {
 function forgetPlot(works: Works, id: number, gone: number): void {
   works.builders.drop(id);
   works.shares.drop(id);
-  const move = <T extends { area: number }>(at: T): T => (at.area > gone ? { ...at, area: at.area - 1 } : at);
-  works.rails = works.rails
-    .filter(({ from, to, line }) => [from, to, line].every(({ area }) => area !== gone))
-    .map((rail) => ({ ...rail, from: move(rail.from), to: move(rail.to), line: move(rail.line) }));
+  works.rails = railsWithout(works.rails, gone);
   works.hills.slice(2).forEach(({ area }, n) => { area.plot!.n = n; });
 }
 

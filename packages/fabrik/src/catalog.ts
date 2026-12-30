@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 10;
+export const CATALOG_VERSION = 11;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -204,9 +204,9 @@ const RECIPE_LIST: readonly RecipeRow[] = [
   ['ranch', {}, { hides: 1 }, 8],
   // Entfallen mit V1a: Quarzsand kommt aus der Sandgrube in der Wüste.
   ['trading-post', {}, { 'quartz-sand': 1 }, 3, 'retired'],
-  ['trading-post', {}, { 'copper-ore': 1 }, 4],
+  ['trading-post', {}, { 'copper-ore': 1 }, 4, 'retired'],
   ['shale-quarry', {}, { 'oil-shale': 1 }, 3],
-  ['trading-post', {}, { resin: 1 }, 6],
+  ['trading-post', {}, { resin: 1 }, 6, 'retired'],
   ['charcoal-pile', { wood: 3 }, { charcoal: 2 }, 12],
   ['lime-kiln', { limestone: 2, wood: 1 }, { quicklime: 1 }, 8],
   ['mortar-hut', { quicklime: 1, 'river-sand': 2, water: 1 }, { mortar: 3 }, 6],
@@ -229,9 +229,9 @@ const RECIPE_LIST: readonly RecipeRow[] = [
   ['crusher', { limestone: 1 }, { gravel: 1 }, 2],
   ['rolling-mill', { iron: 2 }, { rail: 1 }, 10],
   ['sleeper-works', { wood: 2, oil: 1 }, { sleeper: 2 }, 10],
-  ['trading-post', {}, { bamboo: 1 }, 4],
+  ['trading-post', {}, { bamboo: 1 }, 4, 'retired'],
   ['scaffold-works', { bamboo: 3, rope: 1 }, { scaffold: 1 }, 8],
-  ['trading-post', {}, { rubber: 1 }, 6],
+  ['trading-post', {}, { rubber: 1 }, 6, 'retired'],
   ['belt-maker', { rubber: 2, cloth: 1 }, { 'drive-belt': 1 }, 10],
   // Flugblatt aus Papier und Tinte (Techbaum). Das alte Rezept ohne Tinte bleibt für bestehende Fabriken und ist die Vorgabe.
   ['print-shop', { paper: 4, ink: 1 }, { leaflet: 4 }, 16],
@@ -262,6 +262,11 @@ const LATER_LIST: readonly RecipeRow[] = [
   ['quarry', {}, { limestone: 1, soil: 1 }, 2, 'spoil'],
   ['gravel-bank', {}, { 'river-sand': 1, soil: 1 }, 3, 'spoil'],
   ['ore-mine', {}, { 'bog-iron': 1, soil: 1 }, 4, 'spoil'],
+  // Handel mit den Fernländern (D8): Der Posten liefert gegen eine Mutschel je Stück. Die freien Rezepte oben sind entfallen.
+  ['trading-post', { mutschel: 1 }, { 'copper-ore': 1 }, 4],
+  ['trading-post', { mutschel: 1 }, { resin: 1 }, 6],
+  ['trading-post', { mutschel: 1 }, { bamboo: 1 }, 4],
+  ['trading-post', { mutschel: 1 }, { rubber: 1 }, 6],
 ];
 const plain = ([building, inputs, outputs, seconds, mark]: RecipeRow) =>
   ({ building, inputs, outputs, seconds, herd: 0, retired: mark === 'retired', spoil: mark === 'spoil' });

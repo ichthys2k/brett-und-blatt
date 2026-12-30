@@ -132,6 +132,10 @@ export class GroupRunner extends Runner {
     return this.send(lineMove(this.works, draft, old), 'other', done);
   }
 
+  override takeSample(ware: number, done?: () => void): boolean {
+    return this.send({ k: 'sample', ware }, 'other', done);
+  }
+
   override removeLine({ area, id }: { area: number; id: number }, done?: () => void): void {
     this.send({ k: 'unline', area: area as AreaIndex, id }, 'other', done);
   }

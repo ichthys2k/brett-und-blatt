@@ -102,7 +102,7 @@ import { SeeGemeinsamSpiel, SeeSpiel, SeeWahlFenster, type SeeStand } from './St
 import { neueTurmLage, type TurmLage } from './Turm';
 import { TurmGemeinsamSpiel, TurmSpiel, TurmWahlFenster, TurmWarteraum, type TurmStand } from './TurmFenster';
 import type { VrBruecke, VrRundenTafel } from '../vrTurm';
-import { usePromptItems } from '@brett-und-blatt/ui';
+import { KnsPraise, usePromptItems } from '@brett-und-blatt/ui';
 import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
 import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, linkAnkunft, type BlattId } from '../schnellreise';
@@ -123,6 +123,7 @@ import { useDracheKlang } from './useDracheKlang';
 import { useDrache } from './useDrache';
 import { GESTUET, usePferd } from './usePferd';
 import { NAMEN, kennt } from '../pferd/akte';
+import { PFERD_KLAENGE, hufBoden, type PferdKlang } from '../pferd/klang';
 import { pferdTafel, RUF_SATZ } from './pferdTafel';
 import { PferdHud } from './PferdHud';
 import type { PferdUmgebung } from '../pferd/reiten';
@@ -187,6 +188,7 @@ import { digSolids, mergeSolids } from '../grabenFest';
 import { GuideCard, useDigGuide } from './DigGuide';
 import { AnliegenFenster, AnliegenKarte } from './Anliegen';
 import { useAnliegen } from './useAnliegen';
+import { useTeilziele } from './useTeilziele';
 import { ABSCHNITT, blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
 import { Kollision } from '../kollision';
@@ -194,7 +196,7 @@ import { nebenAnkunft, nebenweltAn } from '../nebenwelt/index';
 import { baueNebenTore } from '../nebenwelt/tore';
 import type { Nebenwelt, NebenweltId } from '../nebenwelt/typen';
 import { NebenweltZeichnung, TorOeffnung } from './Nebenwelt';
-import { SPAWN, WELT_ID, WELT_SUED } from '../spec';
+import { SPAWN, STADT_R, WELT_ID, WELT_SUED } from '../spec';
 import { MUEHLE_ANKUNFT, MUEHLE_NAMEN, muehle as baueMuehle, muehleStationAn } from '../muehle';
 import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktStationAn } from '../markt';
 import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt } from '../glocke';
@@ -527,6 +529,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       boden: (x, z) => standHoehe(welt.relief, x, z),
       tiefe: (x, z) => Math.max(0, WASSER_Y - standHoehe(welt.relief, x, z)),
       art: (x, z) => untergrundArt(welt.relief, x, z),
+      huf: (x, z) => hufBoden(x, z, untergrundArt(welt.relief, x, z), WASSER_Y - standHoehe(welt.relief, x, z), Math.abs(x) <= STADT_R && Math.abs(z) <= STADT_R),
       blockiert: (x, z, radius, unten) => {
         const y = unten + radius;
         const hart = welt.kollision.blockedAt(x, z, radius, y) || biomKollision.blockedAt(x, z, radius, y) || Boolean(werkKollision?.blockedAt(x, z, radius, y));
@@ -1372,7 +1375,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
   const pferdTat = useCallback((teil: string) => externRef.current({ art: 'pferd', teil }), []);
-  const pferd = usePferd(pferdAn, pferdSpeicher, pferdTat);
+  const pferdKlang = useCallback((name: PferdKlang, volume: number) => onSound?.(name, { volume }), [onSound]);
+  const pferd = usePferd(pferdAn, pferdSpeicher, pferdTat, pferdKlang);
+  const vorladen = useRef(onSoundPreload);
+  vorladen.current = onSoundPreload;
+  useEffect(() => {
+    if (pferdAn) vorladen.current?.(PFERD_KLAENGE);
+  }, []);
   // Wer neben seinem Pferd steht, hat sein Vertrauen schon gewonnen (auch wenn das vor der Reitstunde war).
   const vertraut = pferd.nah && kennt(pferd.akte);
   useEffect(() => {
@@ -2290,6 +2299,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [imWasser, push]);
   useHudKeys({ spec: hud, mode: modus, ...(amGraben && graben ? { onSlot: graben.onChoose } : {}), onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
   useHudPad({ spec: hud, mode: modus, onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
+  const werkTasten = werk?.tasten;
   const legende = useMemo(
     () =>
       // Im Glockenlauf zählt das Ducken: Die Leiste nennt es, sonst fiele es hinten herunter.
@@ -2304,9 +2314,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           : [{ key: 'A D', verb: 'Zielen', action: null }, { key: 'Leertaste', verb: 'Schlagen', action: 'schlag' }, { key: 'E', verb: 'Aufhören', action: 'benutzen' }],
     [hud, modus, device],
   );
+  const tasten = werkTasten && device !== 'touch' && device !== 'gamepad' ? [...legende, ...werkTasten] : legende;
   const { bag: grabenBeutel, gear: grabenWerkzeug } = graben ?? {};
   const grabenZiel = graben && nextGoal(graben.bag, graben.gear, graben.work.stations, graben.work.now);
   const grabenWahl = graben?.chosen;
+  // Lob samt Ton für jedes geschaffte Teilziel.
+  const { lob, taten: lobeTaten } = useTeilziele(anliegen.nah, grabenZiel || null, () => onSound?.('quiz-richtig'));
   const grabenLeiste = useMemo(() => resolveHotbar(grabenBeutel && grabenWahl ? forestHotbar(grabenBeutel, grabenWahl) : FOREST_HOTBAR, grabenBeutel && grabenWerkzeug ? { [BAG_CONTAINER]: forestContainer(grabenBeutel, grabenWerkzeug, 'ich') } : {}, FOREST_ITEMS), [grabenBeutel, grabenWerkzeug, grabenWahl]);
   const meldeTaten = useCallback(
     (deeds: readonly Deed[]) => {
@@ -2326,14 +2339,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       if (deeds.some(({ kind }) => kind === 'built' || kind === 'crafted' || kind === 'cleared')) setWerkstattOffen(false);
       meldeTaten(deeds);
       sammleTaten(deeds);
+      lobeTaten(deeds);
     },
-    [meldeTaten, sammleTaten],
+    [meldeTaten, sammleTaten, lobeTaten],
   );
   const baue = (make: (work: DigWork) => Deed | null, bleibt = false) => {
     const deed = graben?.onMake(make);
     if (!deed) return;
     meldeTaten([deed]);
     sammleTaten([deed]);
+    lobeTaten([deed]);
     if (!bleibt) setWerkstattOffen(false);
   };
   // Der Ofen schmilzt nach der Uhr: Das Ziel sieht darum nach, auch wenn sonst nichts geschieht.
@@ -2887,7 +2902,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             ? {
                 status: <StatusBars bars={[bagBar(graben.bag)]} />,
                 hotbar: <Hotbar slots={grabenLeiste} selected={slotOf(graben.chosen)} onSelect={graben.onChoose} label={FOREST_HOTBAR.label} items={FOREST_ITEMS} categories={hud.categories} />,
-                goal: mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : anliegen.nah ? <AnliegenKarte lage={anliegen.nah} portrait={graben.portrait} onOpen={() => setAnliegenOffen(anliegen.nah!.site.job.id)} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
+                goal: mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : anliegen.nah ? <AnliegenKarte lage={anliegen.nah} work={graben.work} portrait={graben.portrait} onOpen={() => setAnliegenOffen(anliegen.nah!.site.job.id)} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
                 bagButton: (
                   <div className={mats.workshop ? 'mutschelbach-mats-knopf' : undefined}>
                     <HudActionButton spec={hud} mode={modus} action={hud.actions.find((a) => a.id === 'bag')} pressed={werkstattOffen} onPress={() => setWerkstattOffen(true)} />
@@ -2897,7 +2912,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             : {}),
           radialButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
-          keyLegend: drache.stand || pferd.stand ? null : <KeyLegend entries={legende} />,
+          keyLegend: drache.stand || pferd.stand ? null : <KeyLegend entries={tasten} />,
           run: schlitten.stand.aktiv ? (
             <RunTrack
               phase={schlitten.stand.wartet > 0 ? 'ready' : 'running'}
@@ -3020,6 +3035,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         )}
         {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
         {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} onFlach={onStauseeFlach} />}
+        {lob && <KnsPraise key={lob.id} title={lob.title} text={lob.text} />}
         {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} vr={vrFenster} />}
         {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} vr={vrFenster} />}
         {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}

@@ -76,6 +76,10 @@ export const WORKS: Partial<Record<BuildingKey, Work>> = {
   'shale-quarry': { rigs: [{ pivot: [0.7, 0.15, 0.2], motion: 'strike', amount: 1.3, pace: 1, boxes: tool(1.2, [0.8, 0.18, 0.18], STAHL) }], puffs: [{ at: [0.2, 0.6, -0.1], color: '#77727f', rise: 0.8, size: 0.26 }] },
   'salt-spring': { rigs: [crate([0.75, 0.35, 0.75], 0.6, 0.36)], puffs: [{ at: [0, 1.7, -0.4], color: '#eef4f8', rise: 1.2, size: 0.3 }] },
   'trading-post': { rigs: [crate([0.72, 0.4, -0.3], 0.7)] },
+  // Vom Erz zur Glocke: der Meiler wird geschürt und raucht, an Hütte und Gießhaus wird gehoben und gerührt.
+  'charcoal-pile': { rigs: [{ pivot: [0.1, 0.15, 0.95], motion: 'strike', amount: -0.9, pace: 0.6, boxes: tool(1.1, [0.3, 0.1, 0.1], EISEN) }], puffs: [{ at: [0, 1.2, 0], color: '#8d8a88', rise: 1.3, size: 0.34 }] },
+  'copper-works': { rigs: [crate([0.75, 0.35, 0.75], 0.6, 0.36)], puffs: [{ at: [0, 1.9, -0.3], color: '#b9b2a8', rise: 1.2, size: 0.32 }] },
+  foundry: { rigs: [{ pivot: [0.55, 0.15, 0.6], motion: 'strike', amount: 1.2, pace: 0.7, boxes: tool(1.15, [0.5, 0.3, 0.3], '#d8a53a') }], puffs: [{ at: [-0.3, 1.8, -0.2], color: '#cfc8bc', rise: 1.1, size: 0.3 }] },
   stonemason: {
     rigs: [{ pivot: [0.55, 0.15, 0.55], motion: 'strike', amount: 1.2, pace: 1.1, boxes: tool(1.15, [0.75, 0.5, 0.5], '#b98a4a') }],
     puffs: [{ at: [-0.35, 0.45, 0.62], color: '#e8e0c8', rise: 0.8, size: 0.26 }],
