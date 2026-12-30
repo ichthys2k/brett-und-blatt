@@ -196,7 +196,7 @@ import { nebenAnkunft, nebenweltAn } from '../nebenwelt/index';
 import { baueNebenTore } from '../nebenwelt/tore';
 import type { Nebenwelt, NebenweltId } from '../nebenwelt/typen';
 import { NebenweltZeichnung, TorOeffnung } from './Nebenwelt';
-import { SPAWN, STADT_R, WELT_ID } from '../spec';
+import { SPAWN, STADT_R, WELT_ID, WELT_SUED } from '../spec';
 import { MUEHLE_ANKUNFT, MUEHLE_NAMEN, muehle as baueMuehle, muehleStationAn } from '../muehle';
 import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktStationAn } from '../markt';
 import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt } from '../glocke';
@@ -304,6 +304,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         return Math.hypot(y(x + 1.5, z) - y(x - 1.5, z), y(x, z + 1.5) - y(x, z - 1.5)) / 3;
       },
       grenze: WELT_GRENZE,
+      sued: WELT_SUED - 20,
       rand: begrenze,
     }),
     [welt],
@@ -540,6 +541,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         return k.blockedAt(x, z, radius, y);
       },
       grenze: WELT_GRENZE,
+      sued: WELT_SUED - 20,
       rand: begrenze,
     }),
     [welt, biomKollision, werkKollision, fernKacheln],

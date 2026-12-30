@@ -4,7 +4,8 @@ import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { describe, expect, it } from 'vitest';
 import { brueckenColliders, wasserSensoren } from '../src/bruecke';
 import { seeColliders } from '../src/stausee/netz';
-import { randColliders, weltColliders } from '../src/physik';
+import { suedGrenze } from '../src/geo/bodensee';
+import { ABSCHNITT, randColliders, weltAbschnitte, weltColliders } from '../src/physik';
 import { SPAWN, WELT_R, WELT_SUED } from '../src/spec';
 import { buildWelt } from '../src/welt';
 
@@ -37,6 +38,16 @@ describe('Physik von Mutschelbach', () => {
       sim.dispose();
     }
   }, 60_000);
+  it('hat bis an die Südgrenze überall Boden unter den Füßen (Bodensee)', () => {
+    const abschnitte = weltAbschnitte(welt);
+    for (let x = -1300; x <= 1200; x += 100) {
+      for (let z = 2600; z <= suedGrenze(x); z += 60) {
+        const [ix, iz] = [Math.floor(x / ABSCHNITT), Math.floor(z / ABSCHNITT)];
+        const da = [...abschnitte.at(ix, iz), ...(abschnitte.live?.at(ix, iz) ?? [])];
+        expect(da.some((c) => c.kind === 'heightfield'), `${x}, ${z}`).toBe(true);
+      }
+    }
+  });
   it('trägt die Figur am Start und lässt sie springen', async () => {
     const sim = await WorldPhysicsSimulation.create({ spawn: [SPAWN[0], 0.5, SPAWN[1]], colliders: weltColliders(welt) });
     let s = sim.step(ruhe, 1 / 60).state;

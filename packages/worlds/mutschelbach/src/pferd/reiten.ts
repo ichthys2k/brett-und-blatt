@@ -42,6 +42,8 @@ export interface PferdUmgebung {
   blockiert(x: number, z: number, radius: number, unten: number): boolean;
   /** Halbe Kantenlänge der Welt. */
   grenze: number;
+  /** So weit reicht sie nach Süden (z), wenn weiter als `grenze`. */
+  sued?: number;
   /** Der nächste Punkt innerhalb der natürlichen Ränder der Welt. */
   rand?: (x: number, z: number) => [number, number];
 }
@@ -149,7 +151,7 @@ function hindert(p: Pferd, x: number, z: number, u: PferdUmgebung): Halt | null 
   for (const [ab, jetztAb] of [[VOR, VOR], [0, 0]] as const) {
     if (u.blockiert(x + sx * ab, z + sz * ab, BREITE, unten) && !u.blockiert(p.x + sx * jetztAb, p.z + sz * jetztAb, BREITE, unten)) return 'hindernis';
   }
-  if (Math.max(Math.abs(x), Math.abs(z)) > u.grenze) return 'hindernis';
+  if (Math.abs(x) > u.grenze || z < -u.grenze || z > (u.sued ?? u.grenze)) return 'hindernis';
   const drinnen = u.rand?.(x, z) ?? [x, z];
   if (drinnen[0] !== x || drinnen[1] !== z) return 'hindernis';
   const vx = x + sx * VOR;

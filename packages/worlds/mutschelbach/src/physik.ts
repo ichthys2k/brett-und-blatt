@@ -149,8 +149,11 @@ export function weltAbschnitte(welt: Pick<Welt, 'relief' | 'blocker'>, radius = 
   }
   // Boden nur dort, wo er die Welt berührt.
   const inWelt = (i: number) => i * ABSCHNITT < radius && (i + 1) * ABSCHNITT > -radius;
+  // Nach Süden reicht die Welt bis `WELT_SUED` (Bodensee).
+  const sued = Math.max(radius, WELT_SUED);
+  const bisSued = (i: number) => i * ABSCHNITT < sued && (i + 1) * ABSCHNITT > -radius;
   const schneidet = (r: Rechteck, ix: number, iz: number) => ix * ABSCHNITT < r.x1 + 20 && (ix + 1) * ABSCHNITT > r.x0 - 20 && iz * ABSCHNITT < r.z1 + 20 && (iz + 1) * ABSCHNITT > r.z0;
-  const hatBoden = (ix: number, iz: number) => FERN_GEBIETE.some((r) => schneidet(r, ix, iz)) || (inWelt(ix) && inWelt(iz));
+  const hatBoden = (ix: number, iz: number) => FERN_GEBIETE.some((r) => schneidet(r, ix, iz)) || (inWelt(ix) && bisSued(iz));
   const boden = (ix: number, iz: number) => bodenStueck(welt.relief, `boden-${ix},${iz}`, ix * ABSCHNITT, iz * ABSCHNITT, ABSCHNITT, BODEN_SCHRITT);
   /** Pflanzen und Felsen des fernen Landes, außer wo unter ihnen abgetragen ist. */
   const weit = (ix: number, iz: number): WorldStaticColliderSpec[] => {

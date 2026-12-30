@@ -1,0 +1,1 @@
+**30.12.2026 – Boden am Bodensee.** Südlich von z = 3072 lud die Physik keinen Boden, die Figur fiel kurz vor dem See unter die Erde; Pferd und Drache blieben bei z = 2980 stehen. Behoben in `packages/worlds/mutschelbach/src/physik.ts` (`weltAbschnitte` bis `WELT_SUED`), `pferd/reiten.ts` und `drache/flug.ts` (`Umgebung.sued`).
