@@ -36,6 +36,7 @@ const HILL_PRICES: Readonly<Record<number, Readonly<Record<string, number>>>> = 
   [BUILDING.stonemason]: { wood: 10, limestone: 10 },
   [BUILDING.crusher]: { board: 20, ashlar: 10 },
   [BUILDING['undershot-wheel']]: { wood: 10, board: 10 },
+  [BUILDING['trading-post']]: { wood: 20 },
   // Quellen auf selbst angelegten Plätzen: Was man bis dorthin tragen kann, ohne Waren, die es im Gelände noch nicht gibt.
   ...Object.fromEntries(FAR_SOURCES.map((type) => [type, { wood: 20 }])),
 };

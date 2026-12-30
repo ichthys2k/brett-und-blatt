@@ -4,6 +4,7 @@
  * diese eigenen Einträge; alles andere am Werkort bleibt, wie es ist. „Zurück“ wird nicht gesichert.
  * Rein; Ablegen und Laden macht `persist.ts` mit `useFactorySave.ts`.
  */
+import { readSamples } from './trade';
 import { readRails } from './rails';
 import { TERRAIN_PLANT, catchUp, saveFactory, type Factory, type SavedFactory } from '@brett-und-blatt/fabrik';
 import { checkRegion, newStamp, stampState, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
@@ -87,6 +88,7 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
   const shares = works.shares.text();
   if (shares) extra.vorrat = shares;
   if (works.rails.length > 0) extra.gleise = JSON.stringify(works.rails);
+  if (works.samples.length > 0) extra.proben = JSON.stringify(works.samples);
 
   const entry: Plant = {
     id: TERRAIN_PLANT,
@@ -132,6 +134,7 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   const [hang, tal, ...own] = hills;
   const works = new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer), Shares.from(plant.saved.vorrat));
   works.rails = readRails(plant.saved.gleise);
+  works.samples = readSamples(plant.saved.proben);
   return { ok: true, works, computedUntil: plant.computedUntil, emptied: read.emptied };
 }
 
