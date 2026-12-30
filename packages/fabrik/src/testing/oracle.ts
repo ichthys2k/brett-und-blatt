@@ -25,7 +25,7 @@ interface House {
   step: number; folded: boolean; driven: boolean; herd: number;
   /** Quelle, die nur aus Vorkommen schöpft: Nummer des Vorkommens in der Liste, -1 ohne. Sonst `null`. */
   vein: number | null;
-  /** Kippe: Nummer ihrer Halde in der Liste, -1 ohne. */
+  /** Kippe und Erdlader: Nummer ihrer Halde in der Liste, -1 ohne. */
   heap: number;
 }
 
@@ -94,7 +94,7 @@ export class Oracle {
         left, turnIn, turnOut, total, time: { worked, starved, blocked }, share: null, vein: null, heap: -1,
       };
       house.vein = this.veinOf(house);
-      house.heap = house.type.kind === 'tip' ? this.heapOf(house) : -1;
+      house.heap = ['tip', 'scoop'].includes(house.type.kind) ? this.heapOf(house) : -1;
       const spot: Spot = { order: id, ins: [], outs: [], house };
       this.spots.push(spot);
       for (let y = 0; y < house.type.height; y++) for (let x = 0; x < house.type.width; x++) houseAt.set(at + y * width + x, spot);
@@ -572,6 +572,12 @@ export class Oracle {
       const ware = this.offer(house);
       if (ware < 0) break;
       if (kind === 'yard') this.image.stock[ware]!--;
+      else if (kind === 'scoop') {
+        const row: DepositRow = [...this.image.deposits![house.heap]!];
+        row[2]--;
+        this.image.deposits![house.heap] = row;
+        house.total++;
+      }
       else add(kind === 'store' ? house.goods : house.made, ware, -1);
       belt.items.push({ ware, since: this.tick });
       house.turnOut = belt.outPort + 1;
@@ -621,12 +627,14 @@ export class Oracle {
         const heap = this.image.deposits?.[house.heap];
         return WARES[ware]!.key === 'soil' && heap !== undefined && heap[2] < heap[3];
       }
+      case 'scoop': return false;
       default: return house.filter < 0 || house.filter === ware;
     }
   }
 
   private offer(house: House): number {
     if (house.type.kind === 'yard') return house.filter >= 0 && this.image.stock[house.filter]! > 0 ? house.filter : -1;
+    if (house.type.kind === 'scoop') return (this.image.deposits?.[house.heap]?.[2] ?? 0) > 0 ? WARES.find((w) => w.key === 'soil')!.id : -1;
     const goods = house.type.kind === 'store' ? house.goods : house.made;
     if (house.folded) return house.recipe!.outputs.find(([w]) => (goods.get(w) ?? 0) > 0)?.[0] ?? -1;
     return WARES.find((w) => (goods.get(w.id) ?? 0) > 0)?.id ?? -1;
