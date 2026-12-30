@@ -26,7 +26,8 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 
 **Gemessen (29.12.2026, Rechner in der Cloud, nicht Cloudflare):** Eine Minute mit 30 Kindern, die alle ohne Pause graben, und der Beispielfabrik nachzuspielen dauert 230 bis 350 ms, laden 15 ms, sichern 10 bis 20 ms. Ohne Testumgebung in Node belegen Programm, Gelände der ganzen Welt und Beispielfabrik zusammen rund 30 MB (gemessen nach dem Aufräumen des Speichers; Spitzen dazwischen nicht gemessen), der Start dauert rund 2 s. Ein Durable Object hat 128 MB. 
 **Am lokalen Server (workerd, 29.12.2026, nur Boden):** 30 Geräte mit je vier Handgriffen in der Sekunde, 40 Sekunden lang: Der eigene Handgriff war nach 0,1 s zurück (Median), nie später als 0,21 s, keine Verbindung ging verloren. Der Server brauchte rund 4 % eines Rechenkerns, jedes Gerät empfing rund 18 KB je Sekunde. Das Erzeugen der Welt beim ersten Besuch dauerte rund 2 s und hielt solange auch andere Räume im selben Prozess an; der Speicher des Prozesses wuchs dabei um rund 55 MB. 
-**Mit Fabrik (30.12.2026, gleicher Aufbau, Graben und Bahnbau gemischt):** Median 0,11 s, höchstens 0,21 s, rund 4,5 % eines Rechenkerns, 18 KB je Sekunde und Gerät, keine Abbrüche. Laden dauerte 0,8 s, eine Rücknahme 24 ms. Eine große Fabrik mit vielen Maschinen ist nicht gemessen, auf Cloudflare gar nichts.
+**Mit Fabrik (30.12.2026, gleicher Aufbau, Graben und Bahnbau gemischt):** Median 0,11 s, höchstens 0,21 s, rund 4,5 % eines Rechenkerns, 18 KB je Sekunde und Gerät, keine Abbrüche. Laden dauerte 0,8 s, eine Rücknahme 24 ms. Auf Cloudflare ist nichts gemessen.
+**Große Fabrik (30.12.2026, gleicher Aufbau):** zehn Bauplätze mit der vollen Probefabrik (348 Häuser, 4.071 Bahnfelder) und weiteren Produktionsketten, Stand 413 KB, 30 Geräte mit je vier Handgriffen in der Sekunde: Median 0,12 s, 95 % unter 0,21 s, höchstens 0,38 s (während der Server sichert), rund 8 % eines Rechenkerns samt Entwicklungsserver, 18 KB je Sekunde und Gerät, keine Abbrüche. Ein Schlag rechnet 2 ms, eine Sicherung 50 bis 130 ms; bei so vielen Handgriffen wird alle 12 s gesichert. Kommen alle 30 auf einmal, sind sie nach 2,0 s bereit (vorher 3,5 s), beim zweiten Mal nach 0,8 s (vorher 2,3 s): Der Server hält die Stadt nach dem Laden 20 s im Speicher (`KEEP_MS`), statt sie für jedes Kind neu aufzubauen. In der privaten Welt läuft dasselbe mit höchstens acht Personen.
 
 ## Anschluss
 
@@ -111,7 +112,7 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [x] Ansicht für die Leitung einer Klasse: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre für einen Tag
 - [x] Dieselbe Ansicht für den Betreiber der öffentlichen Stadt auf `#/betreiber`, mit dem Betreiber-Schlüssel
 - [x] Auswahl nach Gebiet in der Ansicht: der bekannte Ort, der einem veränderten Feld am nächsten liegt (`cityAreas`)
-- [x] Last mit 30 Geräten am lokalen Server (Boden)
+- [x] Last mit 30 Geräten am lokalen Server (Boden, kleine und große Fabrik)
 - [x] Ja zum Datenschutztext (Cornelius, 30.12.2026, für Klassen und öffentliche Stadt)
 - [x] Ja zum Einschalten von `stadtwelt` für Klassen und öffentlich (Cornelius, 30.12.2026); der Text steht wortgleich auf der Datenschutzseite
 - [x] Gelegte Schrift in der öffentlichen Stadt: erlaubt, mit Melden-Knopf (Cornelius, 30.12.2026)
