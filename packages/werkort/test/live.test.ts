@@ -148,6 +148,28 @@ describe('Gleichzeitiges Bauen: eine Reihe für alle', () => {
     expect(late.world.text).toBe(first!.world.text);
   });
 
+  it('zeigt einen eigenen Handgriff im nächsten Bild, ein fremder wartet im gewohnten Abstand', () => {
+    const queue = new LiveQueue<string>(newQueue('1', 0), [], 0);
+    const done: string[] = [];
+    const world = { tick() {}, act: (_who: string, c: string) => void done.push(c), away() {}, left() {}, reload() {} };
+    const welcome = queue.join('mia', 'a', '1', 0);
+    if (welcome === 'version') throw new Error('version');
+    queue.join('ben', 'b', '1', 0);
+    const replica = new LiveReplica<string>(world, 'a', { ...queue.state.base }, { send() {}, save() {} });
+    replica.welcome(welcome);
+    replica.receive(queue.flush(0));
+    replica.catchUp();
+    queue.act('b', 1, 'fremd', 250);
+    replica.receive(queue.flush(250));
+    replica.frame(0.01);
+    expect(done).toEqual([]);
+    replica.act('eigen');
+    queue.act('a', 1, 'eigen', 300);
+    replica.receive(queue.flush(300));
+    replica.frame(0.01);
+    expect(done).toEqual(['fremd', 'eigen']);
+  });
+
   it('jeder Handgriff zählt genau einmal, auch doppelt geschickt und nach einem Abbruch', () => {
     let now = 0;
     const queue = new LiveQueue<string>(newQueue('1', now), [], now);
