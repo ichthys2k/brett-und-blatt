@@ -29,7 +29,7 @@ const ON_DEMAND: { folder: string; maxBytes: number }[] = [
   { folder: 'ansager', maxBytes: 5 * 1024 * 1024 },
   /** Freche Fassung derselben Ansagen (gleiche Dateinamen, Einstellungen → Ton). */
   { folder: 'ansager-frech', maxBytes: 8 * 1024 * 1024 },
-  /** Stimmen der Figuren und der eigenen Spielfigur in den Geschichten, je Zeile eine Datei, nur beim Vorlesen geladen. */
+  /** Stimmen der Figuren, der eigenen Spielfigur und der Aufträge, je Zeile eine Datei, nur beim Vorlesen geladen. */
   { folder: 'quests', maxBytes: 150 * 1024 * 1024 },
   { folder: 'tiere', maxBytes: 20 * 1024 * 1024 },
   { folder: 'duck-rally', maxBytes: 20 * 1024 * 1024 },

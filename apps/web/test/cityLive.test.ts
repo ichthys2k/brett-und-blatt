@@ -19,8 +19,7 @@ import { DEPOSITS, DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import { cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cityLive, cityRequest, type City } from '../src/lib/cityWork';
-import type { GroupLive, LiveState } from '../src/lib/groupLive';
-import { newToken } from '../src/lib/workGroups';
+import { newToken, type GroupLive, type LiveState } from '../src/lib/groupLive';
 
 const { server } = vi.hoisted(() => ({ server: process.env['STADT_SERVER'] ?? '' }));
 vi.mock('../src/lib/server', () => ({ GAME_SERVER: server }));
