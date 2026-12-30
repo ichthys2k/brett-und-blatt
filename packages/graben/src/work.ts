@@ -15,7 +15,7 @@ import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
 import { layAt } from './heaps';
-import { type Depot, broughtTo, goodsLeft, jobPoints, type JobSite } from './jobs';
+import { type Depot, broughtTo, goodsLeft, jobPoints, needsFactory, type JobSite } from './jobs';
 import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
 import type { RestoreStation } from './chronicle';
 import { BUILDINGS, OVEN_MAX, SMELT, STATION_REACH_M, STATION_SLOPE_CM, centreOf, fieldsAhead, smelted, standsOn, turnTo } from './stations';
@@ -359,6 +359,9 @@ export class DigWork implements LiveField {
     return { kind: 'stoked', iron: n };
   }
 
+  /** Gibt es hier eine Fabrik? Ohne sie erscheinen nur Aufträge, die man von Hand schafft, und schon begonnene. */
+  factory = false;
+
   /** Nimmt fertiges Eisen heraus, so viel in den Beutel passt. */
   unload(oven: Station): Deed | null {
     const done = smelted(oven, this.now);
@@ -376,7 +379,7 @@ export class DigWork implements LiveField {
   }
 
   get jobSites(): readonly JobSite[] {
-    return this.place.jobs ?? [];
+    return (this.place.jobs ?? []).filter((site) => this.factory || !needsFactory(site) || this.jobRecord(site.job.id));
   }
 
   jobRecord(id: string): JobRecord | undefined {

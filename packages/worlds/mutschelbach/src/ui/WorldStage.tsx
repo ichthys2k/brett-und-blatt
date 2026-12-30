@@ -3024,7 +3024,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           />
         )}
         {anliegenOffen && graben && (
-          <AnliegenFenster depot={graben.depot}
+          <AnliegenFenster depot={graben.depot} voice={graben.voice}
             work={graben.work} id={anliegenOffen} portrait={graben.portrait} hier={anliegen.nah?.site.job.id === anliegenOffen}
             onMake={(make) => baue(make, true)} onClose={() => setAnliegenOffen(null)}
             onWeg={(ziel) => {

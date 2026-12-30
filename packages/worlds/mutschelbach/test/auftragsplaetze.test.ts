@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { checkJob, needText, pointsOf, toWorld } from '@brett-und-blatt/anliegen';
 import { TrialSite, solveJob } from '@brett-und-blatt/anliegen/testing';
 import { CELL_M, editable } from '@brett-und-blatt/gelaende';
-import { DigWork, giverSpot, jobPoints } from '@brett-und-blatt/graben';
+import { DigWork, giverSpot, jobPoints, needsFactory } from '@brett-und-blatt/graben';
 import { digPlace, freshDigSite } from '../src/graben';
 import { DEPOSITS } from '../src/grabgebiete';
 import { bodenschatzAn } from '../src/vorkommen';
@@ -21,9 +21,12 @@ describe('Plätze der ersten Aufträge', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it('verlangt nur Waren, die es ohne Fabrik gibt', () => {
-    const goods = DEPOSITS.jobs.flatMap(({ job }) => job.needs.flatMap((n) => (n.kind === 'goods' ? Object.keys(n.goods) : n.kind === 'cover' ? [n.material] : [])));
-    expect(goods.filter((g) => !['wood', 'limestone', 'clay', 'soil', 'river-sand'].includes(g))).toEqual([]);
+  it('zeigt Aufträge mit Fabrikwaren nur, wo es eine Fabrik gibt', () => {
+    const work = new DigWork(site, place);
+    expect(DEPOSITS.jobs.filter(needsFactory).map(({ job }) => job.id)).toEqual(['shady-bench', 'wash-place', 'ditch-bridge', 'sheep-wash', 'woodpecker-grove']);
+    expect(work.jobSites).toEqual(DEPOSITS.jobs.filter((at) => !needsFactory(at)));
+    work.factory = true;
+    expect(work.jobSites).toEqual(DEPOSITS.jobs);
   });
 
   for (const at of DEPOSITS.jobs) {
