@@ -15,6 +15,8 @@ import type { Runner } from './runner';
 import { sourceOf } from './Settlement';
 import { Sticker, isArt } from './sticker';
 
+const STONE = new Set<number>([WARE.limestone, WARE.ashlar, WARE.gravel]);
+
 /** „Lastenaufzug: Mast · braucht Holz (noch 12)“ */
 export function projectLine({ project, site }: Hill): string {
   if (!project) return 'Großprojekt beginnen';
@@ -141,6 +143,7 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
             <KnsButton data-knopf="projekt-bringen" disabled={stock.length === 0 || runner.locked !== null} onClick={() => runner.bringToProject(area, () => sound.play('block-setzen'))}>
               {stock.length > 0 ? `Aus dem Vorrat bringen: ${goodsText(stock.map(({ ware, n }) => [ware, n]))}` : 'Im Vorrat liegt gerade nichts davon'}
             </KnsButton>
+            {needs.some(({ ware, have, want }) => have < want && STONE.has(ware)) && <p>Ist deine Kalkgrube leer? Leg einen neuen Bauplatz auf Kalk an und bring die Steine mit einer Linie her.</p>}
             <p>Oder führ eine Bahn ins Haus „Ziel“: Alles, was dort ankommt, zählt von selbst. Bleibt etwas übrig, gilt es für später.</p>
           </>
         )}
