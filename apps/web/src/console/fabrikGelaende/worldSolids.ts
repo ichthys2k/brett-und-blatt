@@ -5,6 +5,8 @@
  */
 import { BUILDING, levelOf } from '@brett-und-blatt/fabrik';
 import type { LiveSolids } from '@brett-und-blatt/world-mutschelbach';
+import { LOT } from '@brett-und-blatt/fabrik-gelaende/settlement';
+import { villageAt, villagesKey } from './village';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** So weit steckt ein Körper im Boden. */
@@ -15,6 +17,17 @@ const BODY_M = 0.5;
 const heightOfType = (type: number): number => (type === BUILDING.quarry || type === BUILDING.warehouse ? 2.4 : type === BUILDING['stack-yard'] || type === BUILDING.shaft ? 0.8 : 1.5);
 
 type Cuboid = ReturnType<LiveSolids['at']>[number] & { kind: 'cuboid' };
+
+/** Höhe der Siedlungshäuser bis zur Traufe (Meter). */
+const VILLAGE_TALL = { hut: 1.6, craft: 2.6, town: 4.5 } as const;
+
+function villageOf(works: Works): Cuboid[] {
+  return works.hills.flatMap((hill, area) => (villageAt(hill)?.houses ?? []).map(({ kind, lot }): Cuboid => {
+    const { corner } = hill.area;
+    const tall = (VILLAGE_TALL[kind] + ROOT_M) / 2;
+    return { kind: 'cuboid', id: `siedlung-${area}-${lot.x}-${lot.y}`, position: [corner.x + lot.x + LOT / 2, lot.level / 100 - ROOT_M + tall, corner.z + lot.y + LOT / 2], half: [1.45, tall, 1.45] };
+  }));
+}
 
 function cuboidsOf(works: Works): Cuboid[] {
   return works.hills.flatMap((hill, area) => [...hill.site.buildings.values()].filter((b) => b.type.id !== BUILDING.channel).map((b): Cuboid => {
@@ -35,7 +48,7 @@ const keyOf = (c: Cuboid): string => `${c.id}:${c.position.join(',')}:${c.half.j
  */
 export function factorySolids(works: () => Works | null, feet: () => { x: number; z: number }, size: number, changes: () => number = () => 0): LiveSolids {
   let seen: Works | null = null;
-  let changed = 0;
+  let changed = '';
   let count = 0;
   let placed: Cuboid[] = [];
   let waiting: Cuboid[] = [];
@@ -47,12 +60,12 @@ export function factorySolids(works: () => Works | null, feet: () => { x: number
 
   function refresh(): void {
     const now = works();
-    const change = changes();
+    const change = `${changes()}|${now ? villagesKey(now) : ''}`;
     if (now !== seen || change !== changed) {
       seen = now;
       changed = change;
       count++;
-      const next = now ? cuboidsOf(now) : [];
+      const next = now ? [...cuboidsOf(now), ...villageOf(now)] : [];
       const wanted = new Set(next.map(keyOf));
       placed = placed.filter((c) => wanted.has(keyOf(c)));
       const there = new Set(placed.map(keyOf));

@@ -123,7 +123,7 @@ export function HillStage(props: StageProps) {
     scene.carriers.update(tick, still);
     scene.areas.forEach((area, i) => {
       area.setBuild(runner.works.hills[i]!.bau);
-      area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i]!, runner.pulses[i]!, most / 2, still);
+      area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i]!, runner.pulses[i]!, most / 2, still, building);
     });
     const second = meter.add(dt * 1000, runner.compute + performance.now() - start, triangles, calls);
     if (second) onMeasure?.({ ...second, counts: { ...scene.areas[0]!.counts, goods: scene.areas.reduce((n, a) => n + a.counts.goods, 0) } });
