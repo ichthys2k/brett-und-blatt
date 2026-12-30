@@ -627,6 +627,12 @@ jobs:
           VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
           VAPID_SUBJECT: ${{ vars.VAPID_SUBJECT }}
           WRANGLER_SEND_METRICS: 'false'
+      # Einmalig, bis die Gruppen gelöscht sind (#2577): nur lesen, nur die Zahl.
+      - name: Gruppen im Aufbauspiel zählen
+        continue-on-error: true
+        run: node scripts/gruppen-zaehlen.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       # Probe am veröffentlichten Server: Startseite, eingetragene Freigaben, ein privater Raum mit Beitritt (steht in keiner
       # Liste und läuft von selbst ab). Scheitert sie, bleiben VR-App und Web-App auf dem alten Stand.

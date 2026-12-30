@@ -103,4 +103,5 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [x] Ja zum Datenschutztext (Cornelius, 30.12.2026, für Klassen und öffentliche Stadt)
 - [x] Ja zum Einschalten von `stadtwelt` für Klassen und öffentlich (Cornelius, 30.12.2026); der Text steht wortgleich auf der Datenschutzseite
 - [x] Gelegte Schrift in der öffentlichen Stadt: erlaubt, mit Melden-Knopf (Cornelius, 30.12.2026)
-- [ ] Bestehende Gruppen löschen (Cornelius, 30.12.2026), nach dem Einschalten als eigener Schritt
+- [x] Keine neuen Gruppen, alte Links führen zu einer Erklärung (`apps/web/src/console/gruppen/GroupsGone.tsx`)
+- [ ] Bestehende Gruppen löschen (Cornelius, 30.12.2026); vorher zählt `scripts/gruppen-zaehlen.mjs` sie beim Veröffentlichen

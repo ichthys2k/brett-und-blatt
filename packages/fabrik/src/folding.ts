@@ -7,7 +7,7 @@
  * bis sich ihr Zustand genau wiederholt. Was in dieser Runde hinein- und herausging, ist das Rezept. Wiederholt sich in
  * zwei Spielstunden nichts, zählt der Durchschnitt der letzten zehn Minuten, Zutaten auf- und Produkte abgerundet.
  */
-import { BUILDING, BUILDINGS } from './catalog';
+import { BUILDING, BUILDINGS, WARE } from './catalog';
 import { captureState, createBuilding, register } from './commands';
 import type { Edit, PlacedBuilding, Plot } from './commands';
 import { FOLD_INPUTS, FOLD_OUTPUTS, FOLD_WORKSHOPS } from './fold';
@@ -86,7 +86,7 @@ export function foldArea(plot: Plot, a: CellKey, b: CellKey): FoldArea | FoldRef
       const [bx, by] = [at % w, Math.floor(at / w)];
       if (type.id === BUILDING.folded) return 'folded';
       if (type.heavy) return 'heavy';
-      if (type.kind === 'yard' || type.kind === 'target' || type.kind === 'tip' || (type.kind === 'machine' && recipe!.inputs.length === 0)) return 'outside';
+      if (type.kind === 'yard' || type.kind === 'target' || type.kind === 'tip' || type.kind === 'scoop' || (type.kind === 'machine' && recipe!.inputs.length === 0)) return 'outside';
       if (bx < x0 || by < y0 || bx + type.width - 1 > x1 || by + type.height - 1 > y1) return 'half';
       found.add(id);
       cover(bx, by, type.width, type.height);
@@ -111,7 +111,7 @@ function possibleWares(site: Site): Map<Strand, Set<WareId>> {
     todo.push(s);
   };
   for (const b of site.buildings.values()) {
-    const made = b.recipe ? b.recipe.outputs.map(([ware]) => ware) : (b.type.kind === 'yard' || b.type.kind === 'store') && b.filter >= 0 ? [b.filter] : [];
+    const made = b.recipe ? b.recipe.outputs.map(([ware]) => ware) : (b.type.kind === 'yard' || b.type.kind === 'store') && b.filter >= 0 ? [b.filter] : b.type.kind === 'scoop' ? [WARE.soil] : [];
     for (const s of b.outs) for (const ware of made) give(s, ware);
   }
   while (todo.length > 0) {
@@ -119,7 +119,7 @@ function possibleWares(site: Site): Map<Strand, Set<WareId>> {
     const node = s.to;
     if (!node) continue;
     const b = node.kind === 'building' ? (node as BuildingNode) : null;
-    if (b && (b.recipe || b.type.kind === 'yard' || b.type.kind === 'target' || b.type.kind === 'tip' || (b.type.kind === 'store' && b.filter >= 0))) continue;
+    if (b && (b.recipe || b.type.kind === 'yard' || b.type.kind === 'target' || b.type.kind === 'tip' || b.type.kind === 'scoop' || (b.type.kind === 'store' && b.filter >= 0))) continue;
     for (const out of node.outs) {
       for (const ware of wares.get(s)!) {
         if (b?.type.kind === 'sorter' && b.filter >= 0 && (out.fromPort >> 3 === s.endDir) !== (ware === b.filter)) continue;

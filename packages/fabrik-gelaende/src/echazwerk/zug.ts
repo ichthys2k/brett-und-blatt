@@ -246,5 +246,6 @@ export function wasEsTut(type: number, fold?: Fold | null): string {
   if (kind === 'wheel') return 'dreht sich im Mühlkanal und treibt die Wellen an';
   if (kind === 'shaft') return 'bringt die Kraft vom Rad zu den Werkstätten';
   if (kind === 'tip') return 'schüttet Erde von der Bahn auf die Halde daneben';
+  if (kind === 'scoop') return 'lädt Erde von der Halde daneben auf die Bahn';
   return kind === 'yard' ? 'nimmt alles an, gibt eine Ware aus' : 'nimmt alles an und zählt';
 }

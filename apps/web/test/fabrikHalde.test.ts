@@ -5,6 +5,8 @@ import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mu
 import { describe, expect, it } from 'vitest';
 import { HANG, HEAP_FILLED, HEAP_KEEP, Hill, TAL, givesSoil, quarryRecipe, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import { applyMove } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
+import { isFactoryMove, type FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const ground: Ground = digPlace(holeSpielWelt());
@@ -138,6 +140,59 @@ describe('Halde in der Fabrik im Gelände', () => {
     expect(hill.markHeap(cell(70, 80), 4)).toBeNull();
     expect(hill.removeHeap(hill.heaps[1]!.id)).toBeNull();
     expect(hill.heaps).toHaveLength(1);
+  });
+
+  it('trägt eine Halde mit dem Erdlader ab, dann lässt sie sich entfernen und der Platz bebauen', () => {
+    const works = soilWorks();
+    const hill = works.hills[0]!;
+    works.skip(20 * 300);
+    const heap = hill.heaps[0]!;
+    // Kein Nachschub mehr: Der Steinbruch kommt weg.
+    expect(hill.build({ art: 'abreissen', felder: [cell(46, 40), cell(46, heap.y - 2)] })).toBeNull();
+    const before = hill.heaps[0]!.amount;
+    expect(before).toBeGreaterThan(5);
+    expect(house(hill, 'earth-loader', 20, 80)).toContain('Rand einer Halde');
+    const [x, y] = [heap.x + heap.width, heap.y + 2];
+    expect(house(hill, 'earth-loader', x, y)).toBeNull();
+    works.skip(20);
+    expect(hill.explain(cell(x, y))).toContain('Zieh eine Bahn');
+    expect(hill.markHeap(cell(x + 14, y + 2), 4)).toBeNull();
+    const other = hill.heaps[1]!;
+    expect(house(hill, 'tip', other.x - 2, y)).toBeNull();
+    expect(hill.connect(cell(x, y), cell(other.x - 2, y))).toBeNull();
+    expect(Math.max(...rise(hill))).toBeGreaterThan(20);
+    works.skip(20 * 120);
+    expect(hill.heaps.map((h) => h.amount)).toEqual([0, before]);
+    expect([hill.trouble(of(hill, 'earth-loader')), hill.explain(cell(x, y))]).toEqual([null, expect.stringContaining('Du kannst sie jetzt entfernen')]);
+    // Der Haufen ist auch zu sehen weg.
+    expect(Math.max(...rise(hill).map(Math.abs))).toBeLessThanOrEqual(10);
+    inStep(hill);
+    expect(roundTrip(works).hills[0]!.heaps).toEqual(hill.heaps);
+    expect(hill.removeHeap(heap.id)).toBeNull();
+    expect(hill.trouble(of(hill, 'earth-loader'))).toBe('noheap');
+    expect(hill.explain(cell(x, y))).toContain('keine Halde');
+    expect(house(hill, 'store', heap.x + 2, heap.y + 2)).toBeNull();
+  });
+
+  it('sagt beim Erdlader, wenn auf dieselbe Halde auch gekippt wird', () => {
+    const works = soilWorks();
+    const hill = works.hills[0]!;
+    const heap = hill.heaps[0]!;
+    const [x, y] = [heap.x + heap.width, heap.y + 2];
+    expect(house(hill, 'earth-loader', x, y)).toBeNull();
+    works.skip(20 * 300);
+    expect(hill.explain(cell(x, y))).toContain('Auf dieselbe Halde schüttet auch eine Kippe');
+  });
+
+  it('nimmt den Erdlader als Zug in der gemeinsamen Fabrik an', () => {
+    const works = soilWorks();
+    const heap = works.hills[0]!.heaps[0]!;
+    const move = { k: 'house', area: 0, type: BUILDING['earth-loader'], at: cell(heap.x + heap.width, heap.y + 2), ware: -1 };
+    expect(isFactoryMove(move)).toBe(true);
+    works.hills[0]!.site.stock[WARE.wood] = 10;
+    const done = applyMove({ works, ms: NOW }, move as FactoryMove);
+    expect(done).toMatchObject({ ok: true });
+    expect(of(works.hills[0]!, 'earth-loader').deposit!.id).toBe(heap.id);
   });
 
   it('geht auch auf dem Talplatz, und ein stehender Steinbruch lässt sich umstellen', () => {

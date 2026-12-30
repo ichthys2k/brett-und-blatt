@@ -21,7 +21,7 @@ export const HOUSE_GROUPS: readonly Group[] = [
   { id: 'werken', label: 'Werken', art: 'loom', houses: ['rag-collector', 'paper-mill', 'print-shop', 'retort', 'ink-kitchen', 'flax-field', 'ropery', 'scaffold-works', 'pasture', 'spinning-room', 'loom', 'belt-maker'] },
   { id: 'lagern', label: 'Lagern', art: 'store', houses: ['stack-yard', 'warehouse', 'store'] },
   { id: 'kraft', label: 'Antrieb', art: 'undershot-wheel', houses: ['undershot-wheel', 'shaft'] },
-  { id: 'extra', label: 'Extra', art: 'target', houses: ['target', 'sorter', 'tip'] },
+  { id: 'extra', label: 'Extra', art: 'target', houses: ['target', 'sorter', 'tip', 'earth-loader'] },
 ];
 const groupOf = (type: number): string => HOUSE_GROUPS.find((g) => g.houses.includes(BUILDINGS[type]!.key as BuildingKey))?.id ?? HOUSE_GROUPS[0]!.id;
 
@@ -35,6 +35,7 @@ const DOES: Partial<Record<BuildingKey, string>> = {
   target: 'Hier werden fertige Waren abgegeben. Sie versorgen die Siedlung.',
   sorter: 'Schickt eine Ware geradeaus und den Rest zur Seite.',
   tip: 'Kippt die Erde auf die Halde.',
+  'earth-loader': 'Lädt die Erde von der Halde auf eine Bahn.',
 };
 
 function Ware({ ware, n, always }: { ware: number; n: number; always?: boolean }) {

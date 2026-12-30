@@ -102,6 +102,7 @@ export const ART = {
   cloth: p('M7 14h28l7 6v22H14l-7-6z', '#9fb6dd') + p('M7 14h28v22H7z', '#b8cbeb') + line('M14 14v22M21 14v22M28 14v22'),
   'drive-belt': c(14, 26, 10, METAL) + c(35, 26, 7, METAL) + line('M14 16l21 3M14 36l21-3') + c(14, 26, 3, INK) + c(35, 26, 2, INK),
   'trading-post': house(GREEN) + r(9, 32, 9, 10, WOOD) + r(30, 32, 9, 10, WOOD) + c(13, 31, 4, '#3f9d84') + c(35, 31, 4, '#3f9d84'),
+  'earth-loader': p('M2 44c4-3 7-17 16-17s12 14 16 17z', BROWN) + line('M42 42V16L24 8') + p('M14 8h13l-2 13c-5 4-10 3-13-1z', METAL) + r(36, 38, 11, 6, WOOD) + c(17, 25, 3, BROWN),
   // Waren
   limestone: p('M5 36 11 18l13-7 14 7 5 18-10 7H14z', STONE) + line('M11 18l11 9 16-9M22 27l-2 14'),
   ashlar: p('M6 18l8-8h28l-8 8z', '#e7e3d8') + p('M34 18l8-8v20l-8 8z', STONE_DARK) + r(6, 18, 28, 20, STONE, 1),

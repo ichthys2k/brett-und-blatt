@@ -36,9 +36,7 @@ import { FeatureOffRow } from '../FeatureOff';
 import { useFeature } from '../../lib/features';
 import { AddByCardDialog } from '../AddByCard';
 import { ClassRank } from '../rank/ClassRank';
-import { CircleGroups } from '../gruppen/CircleGroups';
 import { CityLead } from '../stadtwelt/CityLead';
-import { groupsKnownHere } from '../../lib/workGroups';
 import { enrollInClass } from '../../lib/memberCard';
 
 type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lesson' | 'lead';
@@ -253,7 +251,6 @@ function ClassRooms({ code, view, apply, onError }: { code: string; view: ClassV
         />
         {builds && <KnsLinkRow label="Gemeinsam graben und bauen" hint="Alle in der Klasse am selben Gelände und an derselben Fabrik" href={paths.cityWorld(code)} />}
       </KnsSection>
-      {groupsKnownHere() && <CircleGroups at={{ circle: 'class', code }} title="Gruppen im Aufbauspiel" />}
       <KnsSection title="Offene Tische der Klasse" hint="Die Tische sind nicht öffentlich: Nur Mitglieder dieser Klasse sehen sie hier und in der Klassenstadt. Ein Tisch bleibt sechs Stunden in der Liste.">
         {tables.length === 0 ? (
           <KnsInfoRow label="Gerade ist kein Tisch für die Klasse offen." value="" />
