@@ -12,6 +12,7 @@ import { auenOrtAn } from '../../../auenOrte';
 import { landschaftAn } from '../../../landschaften';
 import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from '../../../lande';
 import { amBoot } from '../../../boot';
+import { anFaehre } from '../../../faehre';
 import { gasthofAn } from '../../../gasthof';
 import { stempelAn } from '../../../stempel';
 import { feldNah, imFeld, nachbarNah } from '../../../feldflur';
@@ -131,8 +132,8 @@ export function updateNearby(env: FrameEnv, refs: SceneRefs, frame: Frame): void
   }
   const stelle = frei ? stempelAn(mitmachen.stellen, s.pos[0], s.pos[2]) : null;
   const gast = frei ? gasthofAn(mitmachen.gasthof, s.pos[0], s.pos[2]) : null;
-  const boot = frei && amBoot(mitmachen.runde, s.pos[0], s.pos[2]);
-  const mit = `${stelle?.id ?? ''}|${gast ?? ''}|${boot}`;
+  const boot = !frei ? null : amBoot(mitmachen.runde, s.pos[0], s.pos[2]) ? mitmachen.runde : anFaehre(mitmachen.faehren, s.pos[0], s.pos[2]);
+  const mit = `${stelle?.id ?? ''}|${gast ?? ''}|${boot ? `${boot.steg[0]},${boot.steg[2]}` : ''}`;
   if (mit !== mitKennung.current) {
     mitKennung.current = mit;
     mitmachen.onStempel(stelle);

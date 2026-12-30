@@ -7,8 +7,8 @@
   "description": "Stand eines Werkorts im Gelände: Gruben, Fabrik und Beutel als speicherbare Einträge, dazu die Übernahme alter Echazwerk-Stände (reine Logik)",
   "exports": {
     ".": "./src/index.ts",
-    "./group": "./src/group.ts",
-    "./live": "./src/live/index.ts"
+    "./live": "./src/live/index.ts",
+    "./friends": "./src/friends.ts"
   },
   "dependencies": {
     "@brett-und-blatt/fabrik": "workspace:*",

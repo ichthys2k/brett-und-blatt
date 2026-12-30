@@ -61,7 +61,7 @@ node apps/server/scripts/betreiber.mjs $S zuruecksetzen klasse <Code> 2026-12-24
 node apps/server/scripts/betreiber.mjs $S zuruecksetzen klasse <Code> <lesezeichenDavor> # rückgängig
 ```
 
-- **Arten:** `klasse` und `org` (sechs Emoji), `sicherung` und `welt` (32 Zeichen, die Kennung aus der Adresse `/sicherung/…` bzw. `/welten/…`; die App zeigt sie nicht an, sie steht nur in den Entwicklerwerkzeugen des Browsers der betroffenen Person unter „Netzwerk“), `baustelle mutschelbach`, `gruppe` (32 Zeichen, Gruppe im Aufbauspiel), `abbauberg` (Kennung des Bergs, siehe „Abbauberg“), `stadt` (`offen` oder der Klassencode: gemeinsamer Stand der Stadt, #2577).
+- **Arten:** `klasse` und `org` (sechs Emoji), `sicherung` und `welt` (32 Zeichen, die Kennung aus der Adresse `/sicherung/…` bzw. `/welten/…`; die App zeigt sie nicht an, sie steht nur in den Entwicklerwerkzeugen des Browsers der betroffenen Person unter „Netzwerk“), `baustelle mutschelbach`, `abbauberg` (Kennung des Bergs, siehe „Abbauberg“), `stadt` (`offen` oder der Klassencode: gemeinsamer Stand der Stadt, #2577).
 - **Zeit:** ohne Zeitzone gilt die Uhr des eigenen Rechners. Lieber etwas zu früh als zu spät wählen.
 - **Antwort:** `lesezeichenDavor` **sofort notieren**, es ist der einzige Rückweg (es steht auch im Protokoll des Workers: `"betreiber":"zuruecksetzen"`). `vorhanden: false` heißt: Zu dem Zeitpunkt gab es das Objekt noch nicht oder nicht mehr; dann mit `lesezeichenDavor` zurück und eine andere Zeit nehmen.
 - **Routen:** `GET /betreiber/zeitpunkt/<Art>/<Kennung>?zeit=<ISO mit Zeitzone>` und `POST /betreiber/zuruecksetzen/<Art>/<Kennung>` mit `{"zeit":"…","bestaetigt":"<Kennung>"}` (oder `lesezeichen` statt `zeit`); Code in `apps/server/src/rewind.ts`.
@@ -85,7 +85,7 @@ node apps/server/scripts/betreiber.mjs $S zuruecksetzen klasse <Code> <lesezeich
 
 ## Freigabepflichtige Schulfunktionen (#1359)
 
-Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180), sind fertig gebaut, in Produktion aber **aus**, bis Cornelius sie freigibt. Derzeit an: `briefkasten-pass` (Freigabe am 14.12.2026, Merge #1715), `stillarbeit-mikrofon` (Freigabe am 19.12.2026, #1771), `welten-speichern` (Freigabe am 19.12.2026, #1850), `stillarbeit-klassentiere` (Freigabe am 19.12.2026, #1771) `mitleitung` (Freigabe am 22.12.2026, #743) und `stadtbau` (Freigabe am 22.12.2026, #2116), außerdem `welten-teilen` (Freigabe am 28.12.2026, #1850), `abbauberge` (Freigabe am 28.12.2026, #2577) und `stadtwelt` (Freigabe am 30.12.2026, #2577). Die Liste mit Text und Issue je Schalter steht in `packages/online/src/features.ts`:
+Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180), sind fertig gebaut, in Produktion aber **aus**, bis Cornelius sie freigibt. Derzeit an: `briefkasten-pass` (Freigabe am 14.12.2026, Merge #1715), `stillarbeit-mikrofon` (Freigabe am 19.12.2026, #1771), `welten-speichern` (Freigabe am 19.12.2026, #1850), `stillarbeit-klassentiere` (Freigabe am 19.12.2026, #1771) `mitleitung` (Freigabe am 22.12.2026, #743) und `stadtbau` (Freigabe am 22.12.2026, #2116), außerdem `welten-teilen` (Freigabe am 28.12.2026, #1850), `abbauberge` (Freigabe am 28.12.2026, #2577), `stadtwelt` und `freundeswelt` (beide Freigabe am 30.12.2026, #2577). Die Liste mit Text und Issue je Schalter steht in `packages/online/src/features.ts`:
 
 | Schalter | Funktion |
 |---|---|
@@ -97,8 +97,8 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 | `push-hinweise` | Web-Push-Hinweise zu Turnier, Fernpartie und Schwarzem Brett (#242). Aus: auch mit VAPID-Schlüsseln werden keine solchen Abos angenommen, nichts verschickt und kein Schalter gezeigt; die Freundes-Mitteilung hat ihren eigenen Schalter. **In Produktion aus** |
 | `mitleitung` | Mitleitung in Schulklassen und geteilte Klassenausweise (#743); **in Produktion an** |
 | `stadtbau` | Gemeinsame Baustelle in Mutschelbach (#2116); **in Produktion an** |
-| `aufbau-gruppen` | Gruppenstand des Aufbauspiels (#2577): `POST /gruppen`, `POST /gruppen/<Kennung>`, `POST /gruppen/kreis` (Klassen und private Lobbys), Durable Object `WorkGroup`. Verlassen und Löschen gehen immer. **Seit 30.12.2026 wieder aus**: Cornelius lässt die Gruppen zugunsten der gemeinsamen Stadt löschen. Regeln: [`spiele/gruppenstand.md`](spiele/gruppenstand.md), [`datenschutz-aufbau-gruppen.md`](datenschutz-aufbau-gruppen.md) |
 | `stadtwelt` | Gemeinsamer Stand je Stadt (#2577): `/stadtwelt/offen`, `/stadtwelt/klasse/<Code>`, für den Betreiber `POST /betreiber/stadtwelt`, Durable Object `CityWork`. **In Produktion an**, für Klassen und die öffentliche Stadt (Freigabe 30.12.2026). Regeln: [`spiele/stadtwelt.md`](spiele/stadtwelt.md), [`datenschutz-stadtwelt.md`](datenschutz-stadtwelt.md) |
+| `freundeswelt` | Private Welt mit Freunden (#2577): `/stadtwelt/freunde`, `/stadtwelt/freunde/<Kennung>`, Durable Object `CityWork`. **In Produktion an** (Freigabe 30.12.2026, Text `docs/datenschutz-freundeswelt.md`). |
 | `abbauberge` | Gemeinsame Abbauberge (#2577): `GET /abbauberge/<Kennung>` (WebSocket), Durable Object `MineSite`. Das eigene Konto löschen geht immer. Regeln: [`spiele/abbauberge.md`](spiele/abbauberge.md) |
 | `grosser-preis-freitext` | „Der große Preis“: Die Leitung darf getippte Kinder-Antworten ohne Namen an die Wand freigeben (#2297). Aus: nur Leitung und das Kind selbst sehen den Text; Schätzzahlen gehen weiterhin |
 | `schulzuordnung` | Klasse einer Schule zuordnen, Schulsicht, Klassenliste für Schulgeräte (#740–#744); Lösen und Ablehnen gehen immer |
@@ -143,8 +143,9 @@ Ein Schalter in `FREIGABEN` sperrt nur den Zugriff. Was die Funktion bis dahin g
 | `push-hinweise` | Push-Abos des Schwarzen Bretts; die Abos in Räumen und Turnieren liegen dort und verschwinden mit ihnen | Verzeichnis, Räume | mit Raum bzw. Turnier | am Gerät ausschalten |
 | `tafelrunde-rangliste-offen` | Name, Partien, Siege, Punkte | Verzeichnis | nach einem Jahr | Austreten in der App |
 | `schulzuordnung` | Schule bzw. Antrag der Klasse | Klasse und Schule | mit der Klasse | in der App lösen oder ablehnen (kein Werkzeug: beide Seiten müssen zusammenpassen) |
-| `welten-speichern`, `stadtbau`, `aufbau-gruppen` | Bauten der Kinder | Weltspeicher, Klasse, Baustelle, Gruppe | Weltspeicher und Gruppe nach 400 Tagen ohne Zugriff | in der App (**bewusst kein Werkzeug**) |
+| `welten-speichern`, `stadtbau` | Bauten der Kinder | Weltspeicher, Klasse, Baustelle | Weltspeicher nach 400 Tagen ohne Zugriff | in der App (**bewusst kein Werkzeug**) |
 | `stadtwelt` | Bauten der Kinder, Protokoll, Beutel | `CityWork` | Protokoll nach 30 Tagen, Beutel beim Verlassen der Klasse bzw. nach 90 Tagen, alles mit der Klasse | in der App (**bewusst kein Werkzeug**) |
+| `freundeswelt` | Bauten, Protokoll, Beutel, selbst gewählte Namen | `CityWork` | Protokoll nach 30 Tagen, Name und Beutel beim Verlassen, alles mit der letzten Person oder nach 400 Tagen ohne Besuch | in der App (**bewusst kein Werkzeug**) |
 | `abbauberge` | Boden der vier Berge, Mengen je zufälligem Schlüssel | `MineSite` | Konten 90 Tage nach dem letzten Stich | keins nötig, verfällt von selbst |
 | `bibliothek` | eingereichte Pakete | Bibliothek | nein | über `/betreiber/bibliothek` |
 

@@ -1,5 +1,5 @@
 /*
- * Gleichzeitiges Bauen am gemeinsamen Werkort einer Gruppe (#2577, Schalter `aufbau-gruppen`): lädt den Stand, hält die Leitung zur
+ * Gleichzeitiges Bauen an einem gemeinsamen Werkort, heute an dem einer Stadt (`cityWork.ts`, #2577): lädt den Stand, hält die Leitung zur
  * gemeinsamen Reihe offen und sichert, wenn der Server es diesem Gerät aufträgt. Gerechnet wird in `LiveReplica`.
  *
  * Weicht ein Gerät ab (Fingerabdruck) oder fehlt ihm ein Stück der Reihe, lädt es den Stand neu; Handgriffe, die noch nicht
@@ -7,10 +7,19 @@
  */
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { changedEntries, fingerprint, loadWorksite, saveWorksite, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
-import { SHARED_SITE } from '@brett-und-blatt/werkort/group';
 import { LiveReplica, type FromRoom, type LivePoint, type LiveWorld, type ToRoom } from '@brett-und-blatt/werkort/live';
 import { GAME_SERVER } from './server';
-import { newToken, type GroupAnswer } from './workGroups';
+
+export interface GroupAnswer {
+  ok: boolean;
+  status: number;
+  value: Record<string, unknown>;
+}
+
+export const newToken = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Der Werkort, an dem alle bauen. */
+const SHARED_SITE = 'gemeinsam';
 
 const RETRY_MAX_MS = 20_000;
 /** Jede Sekunde kommen mehrere Schläge; bleibt es so lange still, ist die Leitung tot. */

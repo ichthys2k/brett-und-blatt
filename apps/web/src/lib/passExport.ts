@@ -22,8 +22,7 @@ import { GAME_SERVER } from './server';
 import { storage } from './storage';
 import { publicRank } from './tafelRankServer';
 import { fetchTournamentView } from './tournament';
-import { SHARED_SITE, type GroupView } from '@brett-und-blatt/werkort/group';
-import { groupAction, loadGroups } from './workGroups';
+import { friendViewIn, friendWorldAction, friendWorldIds } from './friendWorlds';
 import { WORKSITE_DB, WORKSITE_KEY, WORKSITE_STORE } from './worksiteStore';
 import { listWorldSlotsOf, worldSlotRequest } from './worldSlots';
 import { fetchSharedWorksheet, sharedSheetIds, sharedSheetKey } from './worksheetShare';
@@ -194,17 +193,14 @@ async function serverSections(files: Record<string, Uint8Array>): Promise<Server
     }
     return { pass: key ? await fetchShare(key) : null, pakete: packs, ankiPakete: Object.values(listArchiveShares()).map((a) => ({ name: a.name, notizen: a.notes, karten: a.cards, am: a.at })), blaetter: sheets };
   });
-  await add('aufbau-gruppen', 'Gruppen im Aufbauspiel (nur der eigene Teil)', () =>
+  await add('freundeswelten', 'Private Welten mit Freunden (nur der eigene Teil)', () =>
     Promise.all(
-      Object.entries(loadGroups())
-        .filter(([, entry]) => !entry.gone)
-        .map(async ([id, { you }]) => {
-          const group = (await groupAction(id, 'view'))?.value.group as GroupView | undefined;
-          const site = await groupAction(id, 'siteLoad', { site: you, catchUp: false });
-          const shared = await groupAction(id, 'siteLoad', { site: SHARED_SITE });
-          const beutel = (shared?.ok && (shared.value.entries as Record<string, string>)[`person:${you}`]) || null;
-          return { name: group?.members.find((m) => m.id === you)?.name ?? null, leitung: group?.lead === you, beutel, werkort: site?.ok ? site.value.entries : null };
-        }),
+      friendWorldIds().map(async (id) => {
+        const world = friendViewIn(await friendWorldAction(id, 'view'));
+        const saved = await friendWorldAction(id, 'load');
+        const beutel = (world && saved?.ok && (saved.value.entries as Record<string, string>)[`person:${world.you}`]) || null;
+        return { name: world?.members.find((m) => m.who === world.you)?.name ?? null, leitung: world ? world.lead === world.you : null, beutel };
+      }),
     ),
   );
   await add('welten', 'Gespeicherte Welten', async () => {

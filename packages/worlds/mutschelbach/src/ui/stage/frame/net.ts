@@ -6,6 +6,7 @@ import { GRUND_Y } from '../../../stausee/form';
 import { REITHOEHE } from '../../Greifen';
 import { fremdeDarstellung } from '../../../sozial';
 import { imBoot } from '../../../boot';
+import { aufFaehrlinie } from '../../../faehre';
 import { FREMDE_FIGUREN_MAX, FREMDE_BEGLEITER_MAX, FREMDE_REICHWEITE, SPRUNG_MELDEN_MS } from '../constants';
 import type { Frame, FrameEnv, SceneRefs } from './types';
 
@@ -69,7 +70,7 @@ export function syncPoses(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
         if (!aufDrache) sitze.current.delete(id);
       }
       // Wer sitzend (ohne Flug) auf der Bootsrunde ist, sitzt in einem Boot.
-      if (imBoot(remote.pos, (remote.flags & WORLD_POSE_FLAG_SIT) !== 0 && (remote.flags & WORLD_POSE_FLAG_RIDE) === 0)) boote.current.set(id, { x: remote.pos[0], z: remote.pos[2], yaw: remote.yaw });
+      if (imBoot(remote.pos, (remote.flags & WORLD_POSE_FLAG_SIT) !== 0 && (remote.flags & WORLD_POSE_FLAG_RIDE) === 0, (x, z) => aufFaehrlinie(env.mitmachen.faehren, x, z))) boote.current.set(id, { x: remote.pos[0], z: remote.pos[2], yaw: remote.yaw });
       else boote.current.delete(id);
       ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: emote ?? remote.action, clip: remote.clip, sitz: sitze.current.get(id) ?? null };
     }

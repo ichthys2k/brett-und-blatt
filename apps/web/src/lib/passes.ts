@@ -213,7 +213,10 @@ export const SCOPED_KEYS = [
   // Auf welchem Welt-Platz die Klötzchenland-Welt dieses Geräts liegt (`worldSync.ts`), nur auf diesem Gerät.
   'brett-und-blatt:welten-platz',
   // Geteilte Welten (`sharedWorlds.ts`): Mitgliedschaften (Pass-Block) und geladener Stand (nur auf dem Gerät).
+  // Früher die Schlüssel der Gruppen im Aufbauspiel, seit 30.12.2026 ohne Nutzen.
   'brett-und-blatt:aufbau-gruppen',
+  // Private Welten mit Freunden: Schlüssel je Welt (reist als Pass-Block `freundeswelten`).
+  'brett-und-blatt:freundeswelten',
   'brett-und-blatt:welten-geteilt',
   'brett-und-blatt:welten-geteilt-stand',
   // Arbeitsblätter aus Lernstoff (#2247, reist zusätzlich als Pass-Block `arbeitsblaetter`).
@@ -248,7 +251,7 @@ export const SCOPED_KEYS = [
   ...LATE_SCOPED_KEYS,
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:werkort', 'brett-und-blatt:aufbau-gruppen', 'brett-und-blatt:welten-platz', 'brett-und-blatt:welten-geteilt', 'brett-und-blatt:welten-geteilt-stand', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:werkort', 'brett-und-blatt:aufbau-gruppen', 'brett-und-blatt:freundeswelten', 'brett-und-blatt:welten-platz', 'brett-und-blatt:welten-geteilt', 'brett-und-blatt:welten-geteilt-stand', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
 /**
  * Was eine Person nach außen ausweist: Kennung, Schlüssel zu Sicherung und Ausweis, Freundschaften, Verbindungen nach Hause und
  * Schlüssel der Leitung. Wer beim Trennen verschmolzener Pässe eine eigene Kennung bekommt, nimmt nichts davon mit.

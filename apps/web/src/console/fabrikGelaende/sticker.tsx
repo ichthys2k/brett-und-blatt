@@ -46,6 +46,8 @@ export const ART = {
   'stack-yard': r(5, 39, 38, 5, BROWN) + block(7, 27, 16, 12) + block(25, 27, 16, 12) + block(16, 14, 16, 13),
   warehouse: house(BROWN) + r(15, 27, 18, 15, WOOD) + line('M24 27v15M15 34h18') + c(24, 17, 4, YELLOW),
   store: r(8, 14, 32, 28, WOOD_LIGHT) + line('M8 22h32M8 34h32M12 22l24 12M36 22 12 34') + r(6, 9, 36, 7, WOOD),
+  landing: p('M2 36c6-5 10 3 16 0s10 4 16 0 8 0 12 1v8H2z', WATER) + r(5, 27, 24, 5, WOOD_LIGHT) + r(8, 31, 4, 11, BROWN) + r(22, 31, 4, 11, BROWN)
+    + p('M26 30h19l-4 7H30z', WOOD) + r(34, 14, 3, 16, BROWN) + p('M37 14l8 6-8 4z', ROOF) + block(9, 17, 11, 10),
   target: c(24, 25, 19, ROOF) + c(24, 25, 13, '#fff') + c(24, 25, 8, ROOF) + c(24, 25, 3, YELLOW),
   woodlot: p('M15 4 4 24h6L3 35h24l-7-11h6z', GREEN) + r(12, 35, 6, 8, BROWN) + log(22, 34, 23) + log(26, 25, 18),
   sawmill: c(30, 20, 13, METAL) + p('M30 4l3 5h-6zM46 20l-5 3v-6zM30 36l-3-5h6zM14 20l5-3v6zM41 9l-1 6-4-4zM41 31l-6-1 4-4z', METAL)

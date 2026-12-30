@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, Vector3 } from 'three';
 import { BOOT_PLATZ, type BootsRunde } from '../boot';
+import type { Faehre } from '../faehre';
 import type { Gasthof } from '../gasthof';
 import { WASSER_Y } from '../relief';
 import type { Stempelstelle } from '../stempel';
@@ -84,7 +85,7 @@ function bootGeo(): BufferGeometry {
 
 const BOOTE_MAX = 24;
 
-export function Boote({ runde, boote }: { runde: BootsRunde | null; boote: RefObject<Map<string, BootLage>> }) {
+export function Boote({ runde, faehren, boote }: { runde: BootsRunde | null; faehren: readonly Faehre[]; boote: RefObject<Map<string, BootLage>> }) {
   const material = useMaterial();
   const geo = useMemo(bootGeo, []);
   useEffect(() => () => geo.dispose(), [geo]);
@@ -106,6 +107,8 @@ export function Boote({ runde, boote }: { runde: BootsRunde | null; boote: RefOb
     const unterwegs = boote.current ?? new Map<string, BootLage>();
     // Wer selbst fährt, hat das Boot vom Liegeplatz mitgenommen.
     if (runde && !unterwegs.has('ich')) setze({ x: BOOT_PLATZ[0], z: BOOT_PLATZ[1], yaw: Math.PI / 2 });
+    // An jedem Ufer wartet ein Fährboot.
+    for (const f of faehren) setze(f.liegt);
     for (const b of unterwegs.values()) setze(b);
     mesh.count = n;
     mesh.visible = n > 0;

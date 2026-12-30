@@ -284,11 +284,9 @@ import { ladeKataloge } from './kataloge';
 import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
 import { officialLearnFor } from './lernpakete';
-import { GROUP_ID, GROUP_REQUEST_MAX_CHARS, groupActionAlwaysAllowed } from '@brett-und-blatt/werkort/group';
 import { BuildSite } from './baustelle';
-import { WorkGroup } from './gruppe';
+import { friendActionAlwaysAllowed } from '@brett-und-blatt/werkort/friends';
 import { CITY_ACTIONS, CITY_LEAVE, CityWork } from './stadtwelt';
-import { changeCircleGroups, circleAct, type CircleChange } from './kreisgruppen';
 import { MineSite } from './abbauberg';
 import { MINE_KEY } from '@brett-und-blatt/abbauberg';
 import { sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
@@ -298,7 +296,7 @@ import { mayReview, voiceReviewRoute } from './vorleserPruefung';
 import { cleanupClass, cleanupMailboxes, cleanupOrder, cleanupPublicRank, cleanupRings, isClassCleanup, runCleanup, type Cleanup, type CleanupResult } from './aufraeumen';
 import { BUILD_SITE_ID, REWIND_KINDS, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
 
-export { BuildSite, CityWork, MineSite, SharedWorld, WorkGroup };
+export { BuildSite, CityWork, MineSite, SharedWorld };
 import { allowLocalPush, makePushSender, pushConfigured } from './push';
 import {
   answerOffer,
@@ -372,9 +370,6 @@ import {
  *   löschen; Klassenwelten über `POST /klassen/<Code>` mit denselben Aktionen (`packages/online/src/worldSlots.ts`).
  * - `POST /welten-geteilt` gibt eine Welt frei, `POST /welten-geteilt/<Kennung>` führt eine Aktion darin aus (#1850, Schalter
  *   `welten-teilen`; `packages/online/src/sharedWorld.ts`).
- * - `POST /gruppen` legt eine Gruppe des Aufbauspiels an, `POST /gruppen/<Kennung>` führt eine Aktion darin aus (#2577, Schalter
- *   `aufbau-gruppen`; Rechte und Ablauf in `packages/werkort/src/group.ts`).
- * - `GET /gruppen/<Kennung>/runde` (WebSocket) baut gemeinsam am Werkort der Gruppe (`packages/werkort/src/live`).
  * - `GET /abbauberge/<Kennung>` (WebSocket) gräbt an einem gemeinsamen Abbauberg, `POST` mit `{ action: 'forget', key }` löscht das
  *   eigene Konto dort (#2577, Schalter `abbauberge`; `packages/abbauberg`).
  * - `GET /stadtwelt/offen/runde` und `/stadtwelt/klasse/<Code>/runde` (WebSocket) bauen am gemeinsamen Stand einer Stadt, `POST` ohne
@@ -439,8 +434,6 @@ interface Env {
   PASS_PEPPER?: string;
   /** Gemeinsame Baustelle in Mutschelbach (#2116), Schalter `stadtbau`. */
   BUILD_SITE: DurableObjectNamespace<BuildSite>;
-  /** Gruppenstand des Aufbauspiels (#2577), Schalter `aufbau-gruppen`. */
-  WORK_GROUPS: DurableObjectNamespace<WorkGroup>;
   /** Gemeinsame Abbauberge (#2577), Schalter `abbauberge`. */
   SHARED_MINES: DurableObjectNamespace<MineSite>;
   /** Gemeinsamer Stand je Stadt (#2577), Schalter `stadtwelt`. */
@@ -593,15 +586,10 @@ function sharedWorldStub(env: Env, id: string): DurableObjectStub<SharedWorld> {
   return namespace.get(namespace.idFromName(id));
 }
 
-/** `city`: `offen` oder `klasse:<Code>`. */
+/** `city`: `offen`, `klasse:<Code>` oder `freunde:<Kennung>`. */
 function cityStub(env: Env, city: string): DurableObjectStub<CityWork> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.CITY_WORKS : env.CITY_WORKS.jurisdiction('eu');
   return namespace.get(namespace.idFromName(city));
-}
-
-function workGroupStub(env: Env, id: string): DurableObjectStub<WorkGroup> {
-  const namespace = env.ROOM_JURISDICTION === 'none' ? env.WORK_GROUPS : env.WORK_GROUPS.jurisdiction('eu');
-  return namespace.get(namespace.idFromName(id));
 }
 
 /** Speicher eines Durable Objects als `WorldSlotStorage` (Welt-Plätze, #1850). */
@@ -977,8 +965,6 @@ function rewindStub(env: Env, kind: RewindKind, target: string): Rewindable {
       return worldVaultStub(env, target);
     case 'baustelle':
       return buildSiteStub(env);
-    case 'gruppe':
-      return workGroupStub(env, target);
     case 'abbauberg':
       return mineStub(env, target);
     case 'stadt':
@@ -2092,17 +2078,33 @@ export default {
       return json(JSON.parse(done.body) as Record<string, unknown>, done.status, noStore);
     }
 
-    // Gemeinsamer Stand je Stadt (#2577, Schalter `stadtwelt`): `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, mit `/runde` als WebSocket.
+    // Gemeinsamer Stand je Stadt (#2577, Schalter `stadtwelt`): `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, dazu private Welten
+    // (Schalter `freundeswelt`): `/stadtwelt/freunde` legt eine an, `/stadtwelt/freunde/<Kennung>`; je mit `/runde` als WebSocket.
     // Schlüssel und Klassenausweis stehen nie in der Adresse, sondern in der ersten Nachricht bzw. im Körper.
-    const cityWork = /^\/stadtwelt\/(offen|klasse\/([^/]+))(\/runde)?$/.exec(url.pathname);
+    const cityWork = /^\/stadtwelt\/(offen|freunde(?:\/([0-9a-f]{32}))?|klasse\/([^/]+))(\/runde)?$/.exec(url.pathname);
     if (cityWork) {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const code = cityWork[2] === undefined ? null : parseClassCode(decodePath(cityWork[2]));
-      if (cityWork[2] !== undefined && !code) return json({ error: 'missing' }, 404, noStore);
-      const city = code ? `klasse:${code}` : 'offen';
-      if (cityWork[3]) {
-        if (!featureOn(env, 'stadtwelt')) return featureOff('stadtwelt', noStore);
+      const friends = cityWork[1]!.startsWith('freunde');
+      const feature = friends ? 'freundeswelt' : 'stadtwelt';
+      if (cityWork[1] === 'freunde') {
+        // Neue private Welt; ihre Kennung vergibt der Server.
+        if (cityWork[4] || request.method !== 'POST') return json({ error: 'method' }, 405, noStore);
+        if (!featureOn(env, feature)) return featureOff(feature, noStore);
+        const body = await readJson(request, 4000);
+        if (!body) return json({ error: 'body' }, 400, noStore);
+        const braked = await brakeTake(env, request, 'worldBox', noStore);
+        if (braked) return braked;
+        const fresh = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        const made = await cityStub(env, `freunde:${fresh}`).create(`freunde:${fresh}`, JSON.stringify(body));
+        if (made === 'taken') return json({ error: 'busy' }, 503, noStore);
+        return json({ ...(JSON.parse(made.body) as Record<string, unknown>), ...(made.status === 201 ? { id: fresh } : {}) }, made.status, noStore);
+      }
+      const code = cityWork[3] === undefined ? null : parseClassCode(decodePath(cityWork[3]));
+      if (cityWork[3] !== undefined && !code) return json({ error: 'missing' }, 404, noStore);
+      const city = friends ? `freunde:${cityWork[2]!}` : code ? `klasse:${code}` : 'offen';
+      if (cityWork[4]) {
+        if (!featureOn(env, feature)) return featureOff(feature, noStore);
         const inner = new Request(request);
         inner.headers.set('X-Stadt', city);
         return cityStub(env, city).fetch(inner);
@@ -2111,7 +2113,7 @@ export default {
       const body = await readJson(request, 4000);
       if (!body || typeof body.key !== 'string' || typeof body.action !== 'string' || !CITY_ACTIONS.has(body.action)) return json({ error: 'body' }, 400, noStore);
       // Das eigene Verschwinden geht immer.
-      if (body.action !== 'forget' && !featureOn(env, 'stadtwelt')) return featureOff('stadtwelt', noStore);
+      if (body.action !== 'forget' && !friendActionAlwaysAllowed(body.action) && !featureOn(env, feature)) return featureOff(feature, noStore);
       const limiter = attemptStub(env, request);
       const blockedFor = await limiter.wait();
       if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) });
@@ -2137,63 +2139,6 @@ export default {
       const done = await cityStub(env, 'offen').act('offen', JSON.stringify(body), true);
       if (['revert', 'ban', 'unplot'].includes(String(body.action))) console.log(JSON.stringify({ betreiber: 'stadtwelt', aktion: body.action, am: new Date().toISOString() }));
       return new Response(done.body, { status: done.status, headers: { ...noStore, 'Content-Type': 'application/json' } });
-    }
-
-    // Gruppen des Aufbauspiels (#2577). Ohne Schalter `aufbau-gruppen` wird nichts gespeichert und nichts gezeigt (403); Verlassen und
-    // Löschen gehen immer.
-    const groupRound = /^\/gruppen\/([^/]+)\/runde$/.exec(url.pathname);
-    if (groupRound) {
-      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
-      if (!featureOn(env, 'aufbau-gruppen')) return featureOff('aufbau-gruppen', cors);
-      if (!GROUP_ID.test(groupRound[1]!)) return json({ error: 'missing' }, 404, cors);
-      return workGroupStub(env, groupRound[1]!).fetch(request);
-    }
-
-    // Gruppen einer Klasse oder privaten Lobby: ansehen, anlegen, ohne Link beitreten.
-    if (url.pathname === '/gruppen/kreis') {
-      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
-      if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
-      const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      if (!featureOn(env, 'aufbau-gruppen')) return featureOff('aufbau-gruppen', noStore);
-      const body = await readJson(request, 4000);
-      const code = body?.circle === 'class' ? parseClassCode(String(body.code)) : body?.circle === 'room' ? parseRoomCode(String(body.code)) : null;
-      if (!body || !code || typeof body.token !== 'string') return json({ error: 'body' }, 400, noStore);
-      const limiter = attemptStub(env, request);
-      const blockedFor = await limiter.wait();
-      if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) });
-      const { token } = body;
-      const circle = (change?: CircleChange): Promise<string[] | null> => (body.circle === 'class' ? classStub(env, code) : roomStub(env, code)).circleGroups(token, change);
-      const { status, value, miss } = await circleAct(circle, (id) => workGroupStub(env, id), body);
-      if (miss) await limiter.miss();
-      return json(value, status, noStore);
-    }
-
-    const workGroup = /^\/gruppen(?:\/([^/]+))?$/.exec(url.pathname);
-    if (workGroup) {
-      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
-      if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
-      const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const id = workGroup[1];
-      if (id !== undefined && !GROUP_ID.test(id)) return json({ error: 'missing' }, 404, noStore);
-      const on = featureOn(env, 'aufbau-gruppen');
-      const body = await readJson(request, on && id ? GROUP_REQUEST_MAX_CHARS : 4000);
-      if (!body) return json({ error: 'body' }, 400, noStore);
-      if (!on && !(id && groupActionAlwaysAllowed(body.action))) return featureOff('aufbau-gruppen', noStore);
-      if (!id) {
-        const braked = await brakeTake(env, request, 'worldBox', noStore);
-        if (braked) return braked;
-        const fresh = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-        const made = await workGroupStub(env, fresh).create(JSON.stringify(body));
-        if (made === 'taken') return json({ error: 'busy' }, 503, noStore);
-        return json({ ...(JSON.parse(made.body) as Record<string, unknown>), ...(made.status === 201 ? { id: fresh } : {}) }, made.status, noStore);
-      }
-      // Beitreten zählt Fehlversuche; alles andere braucht einen Schlüssel aus 128 Bit und bleibt ohne Bremse schnell.
-      const limiter = body.action === 'join' ? attemptStub(env, request) : null;
-      const blockedFor = await limiter?.wait();
-      if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) });
-      const done = await workGroupStub(env, id).act(JSON.stringify(body));
-      if (done.status === 404) await limiter?.miss();
-      return new Response(done.body, { status: done.status, headers: { 'Content-Type': 'application/json', ...noStore } });
     }
 
     if (url.pathname === '/klassen' && request.method === 'POST') {
@@ -2855,11 +2800,6 @@ export class GameRoom extends DurableObject<Env> {
 
   async exists(): Promise<boolean> {
     return this.room !== null;
-  }
-
-  /** Gruppen des Aufbauspiels in dieser privaten Lobby (`kreisgruppen.ts`); `null`: gehört nicht dazu. Verschwindet mit dem Raum. */
-  async circleGroups(token: string, change: CircleChange = {}): Promise<string[] | null> {
-    return this.room?.inPrivateLobby(token) ? changeCircleGroups(this.ctx.storage, change) : null;
   }
 
   /** Klasse, für die eine Tischrunde angelegt wurde; für alle anderen Räume `null`. */
@@ -4659,11 +4599,6 @@ export class ClassRoom extends DurableObject<Env> {
   async isMember(token: string): Promise<boolean> {
     const state = await this.ctx.storage.get<ClassState>('class');
     return Boolean(state && !isClassExpired(state, Date.now()) && ownEntry(state.members, token));
-  }
-
-  /** Gruppen des Aufbauspiels in dieser Klasse (`kreisgruppen.ts`); `null`: gehört nicht dazu. */
-  async circleGroups(token: string, change: CircleChange = {}): Promise<string[] | null> {
-    return (await this.isMember(token)) ? this.inTurn(() => changeCircleGroups(this.ctx.storage, change)) : null;
   }
 
   /** Gemeinsamer Stand der Klassenstadt (`stadtwelt.ts`): Wer ist das, und gehört die Person zur Leitung? `null`: kein Mitglied. */

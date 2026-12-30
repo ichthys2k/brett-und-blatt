@@ -16,6 +16,12 @@ export function jobSite(id: string, i: number, j: number, turn: Plot['turn']): J
   return { job, at: { i, j, turn } };
 }
 
+/** Was man auch ohne Fabrik sammelt und ausschüttet. */
+const BY_HAND: readonly string[] = ['wood', 'limestone', 'clay', 'soil', 'river-sand'];
+/** Verlangt der Auftrag Waren, die erst eine Fabrik herstellt? */
+export const needsFactory = ({ job }: JobSite): boolean =>
+  job.needs.some((n) => (n.kind === 'goods' ? Object.keys(n.goods) : n.kind === 'cover' ? [n.material] : []).some((key) => !BY_HAND.includes(key)));
+
 /** Ein Punkt des Platzes in Metern. */
 export const placed = (at: Plot, p: Point): Spot => {
   const { i, j } = toWorld(at, p);
