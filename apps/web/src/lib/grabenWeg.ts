@@ -14,17 +14,13 @@ export const GRABEN_ORT = 'ort-graben';
 /** Steht hier die Welt zum Graben? */
 export const amGraben = (hash: string): boolean => new URLSearchParams(hash.split('?')[1] ?? '').get('graben') === '1';
 
-/** Kennung der Gruppe, an deren Werkort hier gebaut wird. */
-const gruppeHier = (hash: string): string | null => new URLSearchParams(hash.split('?')[1] ?? '').get('gruppe');
-
 /** Der gemeinsame Berg, an dem man hier gräbt. */
 const bergHier = (hash: string): string | null => new URLSearchParams(hash.split('?')[1] ?? '').get('abbauberg');
 
 /** Adresse der Welt als Rückweg, etwa von einem Spieltisch: ohne Suchteil, aber beim Graben wieder dorthin. */
 export function weltAdresse(hash: string): string {
-  const gruppe = gruppeHier(hash);
   const berg = bergHier(hash);
-  return `${hash.split('?')[0] || paths.menu}${gruppe ? `?gruppe=${gruppe}` : berg ? `?abbauberg=${berg}` : amGraben(hash) ? '?graben=1' : ''}`;
+  return `${hash.split('?')[0] || paths.menu}${berg ? `?abbauberg=${berg}` : amGraben(hash) ? '?graben=1' : ''}`;
 }
 
 /** Merkt die Stadt und nennt die Adresse zum Graben. `room`: Code eines privaten Raums; die öffentliche Stadt weist den Platz neu zu. */
@@ -40,7 +36,6 @@ export function zumGraben(room: string | undefined, hash: string): string {
 
 /** Wohin „Zurück“ beim Graben führt; `null`, wenn man nicht über Mats kam. Merkt die Ankunft bei ihm. */
 export function vomGraben(hash: string): string | null {
-  if (gruppeHier(hash)) return paths.workGroups;
   // Vom Berg geht es zuerst an den eigenen Grabplatz.
   if (bergHier(hash)) return paths.worldDig;
   if (!amGraben(hash)) return null;
