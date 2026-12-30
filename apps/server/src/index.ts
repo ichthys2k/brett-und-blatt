@@ -294,6 +294,7 @@ import { MINE_KEY } from '@brett-und-blatt/abbauberg';
 import { sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
 import { SharedWorld } from './weltGeteilt';
 import { isOperator } from './operator';
+import { mayReview, voiceReviewRoute } from './vorleserPruefung';
 import { cleanupClass, cleanupMailboxes, cleanupOrder, cleanupPublicRank, cleanupRings, isClassCleanup, runCleanup, type Cleanup, type CleanupResult } from './aufraeumen';
 import { BUILD_SITE_ID, REWIND_KINDS, rewindLogTarget, rewindLook, rewindOrder, rewindPrepare, rewindTarget, rewindTime, runRewind, type Rewindable, type RewindKind, type RewindPoint } from './rewind';
 
@@ -1535,6 +1536,22 @@ export default {
     // Öffentliche Lernpakete-Bibliothek (#1144). Logik in `packages/online/src/public-library.ts`.
     if (url.pathname === '/bibliothek' || url.pathname.startsWith('/bibliothek/') || url.pathname === '/betreiber/bibliothek' || url.pathname.startsWith('/betreiber/bibliothek/')) {
       return handlePublicLibrary(request, url, env, cors);
+    }
+
+    // Markierungen falsch eingesprochener Sätze (docs/spiele/vorleser.md).
+    const voiceReview = /^\/betreiber\/vorleser(?:\/([0-9a-f]{16}))?$/.exec(url.pathname);
+    if (voiceReview) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!originAllowed(request, env) && request.headers.get('Origin')) return json({ error: 'origin' }, 403, cors);
+      if (!env.OPERATOR_KEY) return json({ error: 'aus' }, 404, cors);
+      const limiter = attemptStub(env, request);
+      { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+      if (!(await mayReview(request, env.OPERATOR_KEY))) {
+        await limiter.miss();
+        return json({ error: 'nicht erlaubt' }, 401, noStore);
+      }
+      const done = await voiceReviewRoute(request, voiceReview[1], env.VORLESER);
+      return json(done.body, done.status, noStore);
     }
 
     const operatorDesk = /^\/betreiber\/(antraege|antrag\/([0-9a-f]{12})|org-sperre\/([^/]+))$/.exec(url.pathname);

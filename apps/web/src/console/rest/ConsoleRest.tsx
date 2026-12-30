@@ -17,6 +17,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleLoading } from '../ConsoleState';
 import { OperatorCityLead } from '../stadtwelt/CityLead';
 import { OperatorLibrary } from './OperatorLibrary';
+import { OperatorVoiceReview } from './OperatorVoiceReview';
 
 /*
  * Die übrigen Seiten der Konsole (#652, U14): Impressum und Datenschutz (Muster „Text“, eine Textquelle mit der
@@ -103,6 +104,7 @@ export function ConsoleOperator() {
             ))}
           </KnsSection>
         )}
+        <OperatorVoiceReview operatorKey={op.key} />
         <OperatorLibrary operatorKey={op.key} />
         <OperatorCityLead operatorKey={op.key} />
         <KnsSection title="Per Code">
