@@ -26,6 +26,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   useLayoutEffect(() => {
     if (runner) runner.purse = !dig ? null : work ? { count: (key) => work.goods(key), take: (key, n) => work.takeGoods(key, n) } : NO_PURSE;
   }, [runner, dig, work]);
+  const depot = useMemo(() => runner && { count: (key: string) => runner.stored(key), take: (key: string, n: number) => runner.withdraw(key, n) }, [runner]);
   const railed = rail && !dig;
   const tracks = useRailStore(loaded, home ? homeId() : 'solo');
   const guide = railed && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} /> : undefined;
@@ -45,7 +46,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, onWork: setWork }} />
+          <DigWorld mine={mine} home={home} guest={{ depot, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}
