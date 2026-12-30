@@ -341,7 +341,7 @@ export function linkAnkunft(welt: Welt, ziel: string): { x: number; z: number; y
   if (ziel === 'turmplatz') return { x: TURM_START.x, z: TURM_START.z, yaw: TURM_START.yaw };
   if (ziel === 'ruebenacker') return { ...ACKER_ANKUNFT };
   // Auf dem Kahnsteg unter der Neckarbrücke, Blick aufs Wasser.
-  if (ziel === 'stocherkahn') return { x: STEG.x1 - 2.5, z: STEG.z, yaw: Math.PI / 2 };
+  if (ziel === 'stocherkahn') return { x: STEG.x1 + 0.4, z: STEG.z, yaw: Math.PI / 2 };
   if (ziel === 'schule') {
     // Vor dem Portal am Schultor, Blick nach Norden auf die Schule.
     const [x, z] = ORTE.find((o) => o.id === 'portal-figurenzauber-schule')!.ankunft;
