@@ -6,6 +6,7 @@
  *
  * Der Boden folgt der Förderung zu festen Zeitpunkten: jede volle Sekunde des Kerns, vor jedem Zug und beim Sichern.
  */
+import { needsSample, tradeWare } from '../trade';
 import { BUILDING, advanceFactory, applyFactoryCommand, factoryFingerprint, neighbour, type Edit, type Site } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter } from '@brett-und-blatt/fabrik/plan';
 import { VEHICLES } from '@brett-und-blatt/bahn';
@@ -171,6 +172,7 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
     const [from, to] = [move.from, move.to].map(([area, id]) => ({ area, id }));
     return works.addRail(from!, to!, move.ware, { there: move.travel[0], back: move.travel[1] }, move.track);
   }
+  if (move.k === 'sample') return works.takeSample(move.ware);
   const { area } = move;
   const hill = works.hills[area];
   if (!hill) return NO_AREA;
@@ -206,6 +208,8 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
     case 'set': {
       const b = site.buildings.get(move.id);
       if (!b) return GONE;
+      const wanted = move.recipe === undefined ? null : tradeWare(move.recipe);
+      if (wanted !== null && !works.samples.includes(wanted)) return needsSample(wanted);
       if (b.type.kind === 'sorter' && move.ware === -1) return 'Eine Sortierweiche braucht eine Ware, die geradeaus fährt.';
       const setting = move.ware === undefined ? { recipe: move.recipe! } : { filter: move.ware < 0 ? null : move.ware };
       const r = applyFactoryCommand(works.factory, { site: site.id, command: { kind: 'configure', id: move.id, ...setting } });

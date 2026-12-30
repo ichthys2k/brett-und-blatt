@@ -1,0 +1,1 @@
+**30.12.2026 – Fernländer: Kupfer handeln (Refs #2577).** Probe in den Bambusbergen, Handelsposten gegen Mutscheln, Meiler, Kupferhütte und Gießerei im Gelände (`packages/fabrik-gelaende/src/trade.ts`, `docs/spiele/fabrik.md`).

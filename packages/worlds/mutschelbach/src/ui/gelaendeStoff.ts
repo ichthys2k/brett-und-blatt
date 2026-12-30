@@ -16,13 +16,18 @@ import { mitFernDunst } from './fernDunst';
 /** So weit nach Süden zeigt die Alb ihre Felsbänke. */
 const ALB_BIS = NEUE_LANDSCHAFT ? '1900.0' : '1420.0';
 
+/** 0 auf Gegrabenem und Geschüttetem (`FRISCH`), sonst 1. */
+const UNBERUEHRT = `smoothstep(${(FRISCH + 0.9).toFixed(1)}, ${(FRISCH + 1.2).toFixed(1)}, vFelder.w - grobA * 0.75)`;
+
 /** Schmaler heller Saum, wo das Gelände den Wasserspiegel schneidet; beleuchtet wie der Boden, leuchtet also nachts nicht. */
 const SAUM = /* glsl */ `  {
     // Die Ufer fallen steil ab: Der Saum ist deshalb mindestens zwei Bildpunkte breit.
     float w = max(fwidth(vBodenOrt.y), 0.004);
     float ab = abs(vBodenOrt.y - (${WASSER_Y.toFixed(2)}) - 0.05 + grobA * 0.08);
     float breite = max(0.09, w * 2.0);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.93, 0.95), (1.0 - smoothstep(breite, breite + w, ab)) * (1.0 - smoothstep(45.0, 90.0, length(vViewPosition))));
+    // Der ebene Grund einer Grube läge sonst ganz darin und wäre weiß.
+    float ufer = ${UNBERUEHRT};
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.93, 0.95), ufer * (1.0 - smoothstep(breite, breite + w, ab)) * (1.0 - smoothstep(45.0, 90.0, length(vViewPosition))));
   }
 `;
 
@@ -68,7 +73,7 @@ const MISCHUNG = /* glsl */ `#include <color_fragment>
   if (uSchneeDecke > 0.0) {
     float decke = smoothstep(0.8, 0.95, vFlach) * smoothstep(1.0 - uSchneeDecke * 1.3, 1.25 - uSchneeDecke, bodenRauschen(ort * 0.3) * 0.6 + bodenRauschen(ort * 1.7) * 0.4);
     // Gegrabenes und Geschüttetes (FRISCH) liegt offen auf dem Schnee.
-    decke *= smoothstep(${(FRISCH + 0.9).toFixed(1)}, ${(FRISCH + 1.2).toFixed(1)}, vFelder.w - grobA * 0.75);
+    decke *= ${UNBERUEHRT};
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.87, 0.93), decke * 0.85);
     bodenSchnee = decke;
   }
