@@ -5,7 +5,7 @@
  * alten ab (die Gruppe lädt neu), bleiben Werkzeug, Bauplatz und Zeiger; weg ist nur, was auf Dinge im alten Stand zeigt.
  */
 import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
-import { KnsChoiceRow, useInputSource, type PromptItem } from '@brett-und-blatt/ui';
+import { KnsChoiceRow, askAlert, askConfirm, useInputSource, type PromptItem } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { sound } from '../../lib/sound';
 import { num } from '../abbauProbe/measure';
@@ -14,7 +14,7 @@ import type { Handlung } from '../echazwerk/bedienung';
 import { GRUENDE, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
 import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
-import { FoundDialog, PlacesDialog, plotAt, type Tile } from './Found';
+import { FoundDialog, PlacesDialog, plotAt, unplotWarning, type Tile } from './Found';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
 import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
 import type { HillGrip, StageProps } from './HillStage';
@@ -74,6 +74,8 @@ export interface Founding {
   start: number;
   /** Der Baumodus wechselt auf diesen Platz. */
   go: (area: number) => void;
+  /** Nur allein: entfernt den selbst angelegten Platz mit diesem Werkort. */
+  remove?: ((siteId: number) => Promise<boolean>) | undefined;
 }
 
 /** Was die Bühne zum Bauen braucht; `welt` und Messwerte gibt der Aufrufer dazu. */
@@ -231,6 +233,18 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       choose('schauen');
       bauer.melde(NEW_HINT);
     }
+  };
+  const unplot = async (area: number): Promise<void> => {
+    const at = works.hills[area]!;
+    const remove = founding?.remove;
+    if (!remove) return;
+    setDialog(null);
+    const ok = await askConfirm({
+      title: `Bauplatz „${at.area.name}“ entfernen?`,
+      text: unplotWarning(at.site.buildings.size, works.lines().filter((l) => l.draft.from.area === area || l.draft.to.area === area).length),
+      action: 'Entfernen', danger: true,
+    });
+    if (ok && !(await remove(at.site.id))) void askAlert({ title: 'Der Bauplatz bleibt', text: 'Das Speichern hat nicht geklappt. Es hat sich nichts geändert.' });
   };
   const level = useCallback((area: number, cell: number) => runner.level(area, cell, () => sound.play('aufbau-graben')), [runner]);
   /** Gräbt Wasser bis zum Feld; was dort schon ist, wird genannt. */
@@ -467,6 +481,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
         {dialog?.art === 'plaetze' && (
           <PlacesDialog
             works={works} active={active} onClose={() => setDialog(null)} onNew={newPlace}
+            onRemove={founding?.remove && runner.locked === null ? (area) => void unplot(area) : undefined}
             onGo={(area) => {
               setDialog(null);
               travel(area);

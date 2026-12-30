@@ -8,6 +8,8 @@ import { ConsoleFigure } from './pass/ConsoleFigure';
 import { ConsoleProfileForm } from './ConsoleProfileForm';
 import { ConsoleAccountOffer, ConsolePlayerPass } from './pass/PassAccount';
 import { PassSplit } from './pass/PassSplit';
+import { PlayNameSetup, PlayOnlyNotice } from './pass/PlayName';
+import { isPlayOnly } from '../lib/playName';
 import { ConsoleSecurity, securityGaps } from './pass/PassSecurity';
 import { ConsolePassData } from './pass/PassData';
 import { t } from '../i18n';
@@ -186,7 +188,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
                   <QuestBookSwitch />
                   {GAME_SERVER && <KnsLinkRow label={t('console.pass.account')} hint={securityGaps() > 0 ? t('security.gaps', { n: securityGaps() }) : t('console.pass.accountHint')} href={paths.account} />}
                 </KnsSection>
-                <ConsolePassData />
+                {isPlayOnly() ? <PlayOnlyNotice /> : <ConsolePassData />}
               </>
             )}
             {current === 'stickers' && <StickerBook start={tab === 'album' ? 'collections' : undefined} />}
@@ -228,8 +230,11 @@ export function ConsoleAccount() {
             <p className="kns-page-sub">{t('console.pass.accountHint')}</p>
           </div>
         </header>
-        {GAME_SERVER ? (
+        {GAME_SERVER && isPlayOnly() ? (
+          <PlayOnlyNotice />
+        ) : GAME_SERVER ? (
           <>
+            <PlayNameSetup />
             <ConsolePartialPass />
             <ConsoleAccountOffer />
             <ConsoleSecurity />

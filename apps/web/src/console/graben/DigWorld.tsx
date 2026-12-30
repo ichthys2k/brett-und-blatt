@@ -41,7 +41,7 @@ function openSource(at: Place): DigSource {
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */
-export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise'> {
+export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten'> {
   /** `digging`: Die Grube ist da und stellt das gemeinsame Höhenfeld. */
   inhalt: (digging: boolean) => ReactNode;
   field: LiveField | null;
@@ -139,7 +139,7 @@ function DigPlay({ at, mine, room, other, guest }: { at: Place; mine: string | u
 }
 
 /** Die Stadt mit einem Werkort zum Graben, gleich woher er kommt: dieses Gerät oder eine Gruppe. */
-export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, dug, choose, step }, warning, start, code, near, alone = true, other, onReport, onRestart, guest }: {
+export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose, step }, warning, start, code, near, alone = true, other, onReport, onRestart, guest }: {
   digging: Omit<Digging, 'warning' | 'saves' | 'restart'>;
   warning?: string | undefined;
   start: { x: number; z: number; yaw: number };
@@ -180,8 +180,8 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   const depot = guest?.depot;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
-    [work, depot, ground, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
+    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, depot, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;
@@ -191,6 +191,7 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   const context = guest?.context;
   const plots = guest?.travel;
   const reise = guest?.reise;
+  const tasten = guest?.tasten;
   // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
   const travel = useMemo(() => {
     if (!spot) return undefined;
@@ -198,8 +199,8 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
     return [...(atFactory ? ways.reverse() : ways), ...(plots ?? [])];
   }, [spot, start, atFactory, plots]);
   const werk = useMemo(
-    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}) }),
-    [start, ready, inhalt, solids, frei, travel, context, reise],
+    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}), tasten }),
+    [start, ready, inhalt, solids, frei, travel, context, reise, tasten],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} />;
 }

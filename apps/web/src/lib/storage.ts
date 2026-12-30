@@ -1,6 +1,7 @@
 import { reportStorageFull } from './storageFull';
 import { parseStored } from './damagedBackup';
 import type { SessionSnapshot } from '@brett-und-blatt/engine';
+import { sanitizeKeyring, type BlockKeyring, type PlayLogin } from '@brett-und-blatt/ui/sync';
 
 /*
  * Speicher im Browser. Er ist nur eine Bequemlichkeit (Partie fortsetzen,
@@ -232,6 +233,23 @@ export const storage = {
     return typeof key === 'string' ? key : null;
   },
   savePassKey: (key: string | null) => (key ? write(PASS_KEY_KEY, key) : remove(PASS_KEY_KEY)),
+  /** Schlüssel der Bereiche zum Spielen, wenn der Pass nur mit Spielname und Bildern geöffnet wurde (kein Passschlüssel). */
+  loadPlayKeys: (): BlockKeyring | null => sanitizeKeyring(read('brett-und-blatt:spiel-schluessel')),
+  /** Spielname dieses Passes samt Beweis des Schlosses; die Bilder selbst werden nie gespeichert. */
+  loadPlayLogin: (): { name: string; login: PlayLogin; sealed: string } | null => {
+    const value = read<{ name?: unknown; login?: { playName?: unknown; device?: unknown; gen?: unknown; secrets?: { auth?: unknown; wrap?: unknown } }; sealed?: unknown }>('brett-und-blatt:spielname');
+    const login = value?.login;
+    return value && typeof value.name === 'string' && typeof login?.playName === 'string' && typeof login.secrets?.auth === 'string' && typeof login.secrets.wrap === 'string'
+      ? { name: value.name, login: { playName: login.playName, secrets: { auth: login.secrets.auth, wrap: login.secrets.wrap }, ...(typeof login.device === 'string' ? { device: login.device } : {}), ...(typeof login.gen === 'string' ? { gen: login.gen } : {}) }, sealed: typeof value.sealed === 'string' ? value.sealed : '' }
+      : null;
+  },
+  savePlayLogin: (value: { name: string; login: PlayLogin; sealed: string } | null) => (value ? write('brett-und-blatt:spielname', value) : remove('brett-und-blatt:spielname')),
+  /** Geräte-Geheimnis je Spielname: Dieses Gerät gilt beim nächsten Anmelden als bekannt. Gehört zum Gerät, nicht zum Pass. */
+  loadPlayDevice: (name: string): string | null => {
+    const value = read<string>(`brett-und-blatt:spielgeraet:${name}`);
+    return typeof value === 'string' ? value : null;
+  },
+  savePlayDevice: (name: string, device: string) => write(`brett-und-blatt:spielgeraet:${name}`, device),
   /** Mit Google oder Microsoft verknüpfte Konten dieses Passes (nur Anbieter und Zeitpunkt, kein Name, keine E-Mail). */
   loadLinkedAccounts: (): { provider: 'google' | 'microsoft'; at: number }[] => {
     const list = read<unknown>('brett-und-blatt:konten');

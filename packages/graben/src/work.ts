@@ -7,13 +7,14 @@ import {
   CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot, regionIndex, validColumn,
   type Cm, type Column, type HeightField, type LiveField, type MaterialId, type SpeciesId, type Strata, type TerrainCommand,
 } from '@brett-und-blatt/gelaende';
-import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, withCut,
-  type Account, type Bag, type Credit, type Gear, type Grove, type JobRecord, type Pit, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
+import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
+  type Account, type Bag, type Credit, type Gear, type Grove, type Heap, type JobRecord, type Pit, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
 import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
-import { WARE, WARES } from '@brett-und-blatt/fabrik';
+import { WARE, WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
+import { layAt } from './heaps';
 import { type Depot, broughtTo, goodsLeft, jobPoints, type JobSite } from './jobs';
 import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
 import type { RestoreStation } from './chronicle';
@@ -53,6 +54,8 @@ export interface WorkInput {
   feet: Spot;
   /** Rasterpunkt des Baums, auf den man zielt. */
   tree?: { i: number; j: number; wild?: WildTree } | null;
+  /** Haufen, den man statt zu graben aufhebt. */
+  heap?: Heap | null;
 }
 
 export interface WorkPlace {
@@ -101,6 +104,7 @@ export class DigWork implements LiveField {
   /** Wer gerade handelt. */
   protected hand: Hand;
   private wildNow: readonly WildCut[];
+  protected heapsNow: readonly Heap[];
   private creditsNow: readonly Credit[];
   private shared: SharedPit | null = null;
   /** Wohin der Stich ging, der gerade unterwegs ist. */
@@ -128,6 +132,7 @@ export class DigWork implements LiveField {
     this.creditsNow = worksite.credits;
     this.stationsNow = worksite.stations;
     this.wildNow = worksite.wild;
+    this.heapsNow = worksite.heaps;
     this.jobsNow = worksite.jobs;
     for (const site of place.jobs ?? []) for (const { i, j } of jobPoints(site)) this.jobAt.set(`${i},${j}`, site.job.id);
     const mayGrow = place.mayChange ?? (() => true);
@@ -192,6 +197,61 @@ export class DigWork implements LiveField {
   /** Bäume draußen, die gerade fehlen oder angeschlagen sind. Bleibt dieselbe Liste, bis sich etwas ändert. */
   get wildCuts(): readonly WildCut[] {
     return (this.wildNow = freshCuts(this.wildNow, this.forestNow));
+  }
+
+  /** Abgelegte Waren. Bleibt dieselbe Liste, bis sich etwas ändert. */
+  get heaps(): readonly Heap[] {
+    return (this.heapsNow = freshHeaps(this.heapsNow, this.forestNow));
+  }
+
+  /** Bleibt Abgelegtes liegen? */
+  get leavesHeaps(): boolean {
+    return true;
+  }
+
+  /** Darf, wer hier spielt, diesen Haufen aufheben? */
+  mayPick(_heap: Heap): boolean {
+    return true;
+  }
+
+  /** Legt Waren neben die Figur; `null` = nichts davon im Beutel. */
+  drop(ware: WareId, wares: number, feet: Spot, yaw: number): Deed | null {
+    const { x, z } = layAt(this.heaps.filter((h) => this.mayPick(h)), this.heaps, ware, feet, yaw);
+    return this.lay(ware, wares, x, z);
+  }
+
+  protected lay(ware: WareId, wares: number, x: number, z: number, owner?: string): Deed | null {
+    const n = Math.min(wares, amountOf(this.hand.bag.wares, ware));
+    if (n <= 0) return null;
+    const now = this.forestNow;
+    const heaps = withHeap(this.heaps, owner === undefined ? [x, z, ware, n, now] : [x, z, ware, n, now, owner]);
+    if (!heaps) return { kind: 'heapsFull' };
+    this.heapsNow = heaps;
+    this.hand.bag = changeWare(this.hand.bag, ware, -n);
+    this.count++;
+    return { kind: 'dropped', ware, wares: n };
+  }
+
+  /** Wirft Waren weg; `null` = nichts davon im Beutel. */
+  protected discard(ware: WareId, wares: number): Deed | null {
+    const n = Math.min(wares, amountOf(this.hand.bag.wares, ware));
+    if (n <= 0) return null;
+    this.hand.bag = changeWare(this.hand.bag, ware, -n);
+    this.count++;
+    return { kind: 'discarded', ware, wares: n };
+  }
+
+  /** Hebt auf, so viel in den Beutel passt. */
+  pick([x, z, ware]: readonly [x: number, z: number, ware: WareId, ...rest: unknown[]], feet: Spot): Deed | null {
+    const heap = heapAt(this.heaps, x, z, ware);
+    if (!heap) return null;
+    if (!inReach(feet, { x: x / 10, z: z / 10 })) return { kind: 'refused', reason: 'far' };
+    const n = Math.min(heap[3], Math.floor(freeUnits(this.hand.bag) / UNITS_PER_WARE));
+    if (n === 0) return { kind: 'bagFull' };
+    this.heapsNow = withoutHeap(this.heaps, heap, n);
+    this.hand.bag = changeWare(this.hand.bag, ware, n);
+    this.count++;
+    return { kind: 'picked', ware, wares: n, left: heap[3] - n };
   }
 
   /** Ganze Waren im Beutel, zum Bezahlen außerhalb des Grabens (Fabrik). */
@@ -377,14 +437,6 @@ export class DigWork implements LiveField {
     this.count++;
   }
 
-  /** Wirft Holz weg, damit der Beutel nie verstopft. */
-  discardWood(wares: number): void {
-    const n = Math.min(wares, amountOf(this.hand.bag.wares, WARE.wood));
-    if (n <= 0) return;
-    this.hand.bag = changeWare(this.hand.bag, WARE.wood, -n);
-    this.count++;
-  }
-
   /** Steigt mit jeder Änderung an Boden, Wald, Beutel oder Werkzeug; wer sichert, vergleicht damit. */
   get changes(): number {
     return this.count;
@@ -453,6 +505,7 @@ export class DigWork implements LiveField {
       stations: this.stationsNow,
       jobs: this.jobsNow,
       wild: this.wildCuts,
+      heaps: this.heaps,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
       pits: this.pits.map(({ pit, site, changes }) => ({ ...pit, ...site.state(), stamp: { ...pit.stamp, revision: pit.stamp.revision + changes } })),
     };
@@ -534,6 +587,14 @@ export class DigWork implements LiveField {
     const refuse = (reason: Refusal) => tell({ kind: 'refused', reason });
     const { aim, feet, dump } = input;
     const digs = input.dig;
+    if (digs && input.heap) {
+      const deed = this.pick(input.heap, feet);
+      if (deed?.kind === 'picked') deeds.push(deed);
+      else if (deed) tell(deed);
+      // Sonst grübe man gleich dort, wo der Haufen lag.
+      this.hand.spent = true;
+      return;
+    }
     if (digs && input.tree?.wild) return this.chopWild(input.tree.wild, feet, tell, deeds);
     if (digs && input.tree) return this.chop(input.tree, feet, tell, deeds);
     if (!aim || !inReach(feet, aim)) return refuse('far');

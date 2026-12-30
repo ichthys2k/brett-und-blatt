@@ -1,16 +1,18 @@
 import { MATERIALS } from '@brett-und-blatt/gelaende';
-import { DigPointer, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeInWay, treeOnWay, withinReach, type Deed, type Spot } from '@brett-und-blatt/graben';
+import { DigPointer, GRAB_M, distance, heapAhead, heapsNear, tappedHeap, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeInWay, treeOnWay, withinReach, type Deed, type Spot } from '@brett-und-blatt/graben';
 import { prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
+import type { Heap } from '@brett-und-blatt/werkort';
 import { EffektSchicht, EffektVorrat } from '@brett-und-blatt/welt3d/effekte';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { DoubleSide, Vector3, type Group, type Mesh, type MeshBasicMaterial } from 'three';
 import { terrainSource } from '../../abbau';
 import { forestSource, treePlace } from '../../forst';
-import { treesAround, type DigBinding } from '../../graben';
+import { treesAround, type DigBinding, type UseVerb } from '../../graben';
 import { areaOf, digSiteAt } from '../../grabgebiete';
 import type { Welt } from '../../welt';
 import { wildSource, type WildWood } from '../../wildwald';
+import { Heaps } from './Heaps';
 import { Stumps } from './Stumps';
 import { Boulders } from './Boulders';
 import { JobsLayer } from './JobsLayer';
@@ -21,22 +23,22 @@ import type { Frame } from './frame/types';
 /** Ein Bild lang graben: nach den Eingaben, vor der Bewegung der Figur. */
 export type DigStep = (frame: Frame) => void;
 
-export type DigSpot = 'site' | 'tree' | null;
+export type DigSpot = 'site' | 'tree' | 'heap' | null;
 
 export interface DigSceneProps {
   binding: DigBinding;
   /** Die Figur steht am Gebiet oder an einem fällbaren Baum, der Modus „graben“ gilt. */
   active: boolean;
-  /** Gemeint ist gerade ein Baum, wie zuletzt über `onTree` gemeldet. */
-  tree: boolean;
+  /** Was die Grabetaste gerade tut, wie zuletzt über `onVerb` gemeldet. */
+  verb: UseVerb;
   /** Ein Fenster liegt über der Welt. */
   paused: boolean;
-  /** Am Grabungsgebiet, draußen an einem fällbaren Baum oder an keinem von beiden. */
+  /** Am Grabungsgebiet, draußen an einem fällbaren Baum, an Abgelegtem oder an nichts davon. */
   onNear: (near: DigSpot) => void;
   /** Hier gibt es gerade etwas anderes zu benutzen: Dann bleibt es draußen bei der gewöhnlichen Bedienung. */
   busy: () => boolean;
   onDeeds: (deeds: Deed[]) => void;
-  onTree: (tree: boolean) => void;
+  onVerb: (verb: UseVerb) => void;
 }
 
 /** So weit sucht ein Zielstrahl den Boden (Meter). */
@@ -48,7 +50,7 @@ const WOOD = 0xd8b27a;
 const COLORS = new Map(MATERIALS.map(({ id, key }) => [id, Number.parseInt(MATERIAL_COLORS[key]!.slice(1), 16)]));
 
 /** Gräbt, schüttet, fällt und pflanzt am eigenen Gebiet und zeichnet Zielring, Brocken und fallende Bäume. */
-export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, busy, wood, welt, pose, stepRef, vr }: DigSceneProps & {
+export function DigLayer({ binding, active, paused, onNear, onDeeds, onVerb, busy, wood, welt, pose, stepRef, vr }: DigSceneProps & {
   vr: boolean;
   welt: Welt;
   /** Die Bäume der Welt, die man fällen darf. */
@@ -70,7 +72,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, bus
 
   const fallingIn = useRef<Group>(null);
   const falling = useRef<FallingTrees | null>(null);
-  const atTree = useRef(false);
+  const verb = useRef<UseVerb>('dig');
 
   useEffect(() => {
     forestSource.set(work.forest, () => work.forestNow);
@@ -111,7 +113,9 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, bus
     const walks = !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
     const site = walks && (binding.near ? binding.near(s.pos[0], s.pos[2]) : digSiteAt(areaOf(work), s.pos[0], s.pos[2]) !== null);
     const atWood = walks && !site && !busy() && wildSource.spots({ x: s.pos[0], z: s.pos[2] }, near.current === 'tree' ? TREE_M.off : TREE_M.on).length > 0;
-    const here = site ? 'site' : atWood ? 'tree' : null;
+    const mine = walks ? work.heaps.filter((h) => work.mayPick(h)) : [];
+    const atHeap = walks && !site && !atWood && !busy() && heapsNear(mine, { x: s.pos[0], z: s.pos[2] }, near.current === 'heap' ? GRAB_M + 1 : GRAB_M).length > 0;
+    const here = site ? 'site' : atWood ? 'tree' : atHeap ? 'heap' : null;
     if (here !== near.current) {
       near.current = here;
       onNear(here);
@@ -121,34 +125,44 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, bus
     const held = free ? pointer.held(now) : null;
     const feet: Spot = { x: s.pos[0], z: s.pos[2] };
     const ahead = spotAhead(feet, s.yaw);
-    const trees = free ? treesAround(work, welt.relief.y, feet, REACH_M) : [];
+    const trees = free && here !== 'heap' ? treesAround(work, welt.relief.y, feet, REACH_M) : [];
     let aim: Spot | null = ahead;
     let tree: (typeof trees)[number] | null = null;
+    let heap: Heap | null = null;
     if (held?.at) {
       const box = canvas.getBoundingClientRect();
       const [from, to] = through(((held.at.x - box.left) / box.width) * 2 - 1, 1 - ((held.at.y - box.top) / box.height) * 2);
       aim = hitGround(work, from, to, RAY_M);
+      if (aim) heap = tappedHeap(mine, aim, feet);
       tree = tappedTree(trees, from, to);
     } else {
       if (document.pointerLockElement) aim = withinReach(feet, hitGround(work, ...through(0, 0), RAY_M) ?? ahead);
       if (aim) tree = treeOnWay(trees, feet, aim);
     }
     if (aim) tree ??= treeInWay(trees, aim);
+    // Stehen Baum und Haufen beide vorn, gilt das Nähere; abgelegt wird neben der Figur, also stört es beim Fällen nicht.
+    if (free && !held?.at) heap = heapAhead(mine, feet, s.yaw, here === 'heap');
+    if (tree && heap) {
+      if (held?.at || distance(feet, { x: heap[0] / 10, z: heap[1] / 10 }) < distance(feet, tree)) tree = null;
+      else heap = null;
+    }
     // Draußen wird nur gefällt, der Boden bleibt heil.
-    const digs = free && (site || tree !== null) && (held?.kind === 'dig' || smp.edge.primaryHeld);
+    const digs = free && (site || tree !== null || heap !== null) && (held?.kind === 'dig' || smp.edge.primaryHeld);
     const dumps = free && !digs && (held?.kind === 'dump' || smp.edge.secondaryHeld);
     // Wer schüttet oder pflanzt, meint den Boden.
-    if (dumps) tree = null;
+    if (dumps) tree = heap = null;
     if (tree) aim = tree;
+    else if (heap) aim = { x: heap[0] / 10, z: heap[1] / 10 };
     else if (aim && !dumps) aim = work.digAim(aim, feet);
-    if ((tree !== null) !== atTree.current) {
-      atTree.current = tree !== null;
-      onTree(atTree.current);
+    const does: UseVerb = tree ? 'chop' : heap ? 'pick' : 'dig';
+    if (does !== verb.current) {
+      verb.current = does;
+      onVerb(does);
     }
-    aimed.current = free && aim && (site || tree) ? { aim, feet, working: digs || dumps, tree: tree !== null } : null;
+    aimed.current = free && aim && (site || tree || heap) ? { aim, feet, working: digs || dumps, tree: tree !== null } : null;
 
     // Auch ohne Eingabe: Lockeres rutscht weiter.
-    const deeds = work.step(dt, { dig: digs, dump: dumps ? chosen : null, aim, feet, tree });
+    const deeds = work.step(dt, { dig: digs, dump: dumps ? chosen : null, aim, feet, tree, heap });
     const show = (deed: Deed, from: Spot): boolean => {
       if (deed.kind === 'dug' || deed.kind === 'dumped') effects.spritzer([deed.i * 2, work.cm(deed.i, deed.j) / 100 + 0.15, deed.j * 2], COLORS.get(deed.material)!);
       else if (deed.kind === 'chopped' || deed.kind === 'felled') {
@@ -159,7 +173,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, bus
         effects.spritzer([deed.x, welt.relief.y(deed.x, deed.z) + 0.9, deed.z], WOOD);
         const stand = deed.kind === 'wildFelled' ? wildSource.at(Math.round(deed.x * 10), Math.round(deed.z * 10)) : null;
         if (stand && !prefersReducedMotion()) falling.current?.addWild(stand, from);
-      } else return deed.kind === 'planted';
+      } else return deed.kind === 'planted' || deed.kind === 'picked';
       return true;
     };
     for (const deed of deeds) if (show(deed, feet)) swingUntil.current = now + SWING_MS;
@@ -196,6 +210,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onTree, bus
       <EffektSchicht vorrat={effects} />
       <group ref={fallingIn} />
       <Boulders work={work} welt={welt} />
+      <Heaps work={work} welt={welt} pose={pose} />
       <Stumps welt={welt} pose={pose} />
       <JobsLayer work={work} pose={pose} vr={vr} />
       <Suspense fallback={null}>

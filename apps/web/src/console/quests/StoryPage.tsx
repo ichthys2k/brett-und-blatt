@@ -1,6 +1,8 @@
-import { AnswerInput, KnsBanner, KnsButton, KnsSection, MathText } from '@brett-und-blatt/ui';
+import { AnswerInput, KnsBanner, KnsButton, KnsDialog, KnsSection, MathText } from '@brett-und-blatt/ui';
 import {
   STORY_CHAPTERS,
+  STORY_WORDS,
+  TASK_PICTURES,
   chapterAtLevel,
   chapterDone,
   chapterProgress,
@@ -38,6 +40,7 @@ import { useGeberBild } from '../../lib/useGeberBild';
 import { Gespraech } from './Gespraech';
 import { LockProgress } from './LockProgress';
 import { StoryLevelChoice } from './StoryLevelChoice';
+import { WordCards, WordPicture } from './WordCards';
 
 /**
  * Seite „Geschichten“ im Quest-Buch (#2452): Kapitel als Text spielen, mit Antworten, Entscheidungen und Antwort-Werkzeugen. Der Stand
@@ -52,21 +55,21 @@ export function StoryPage() {
   return (
     <div className="kns-story">
       {passBook.activeIsGuest() && <KnsBanner tone="info" title={t('story.guest')} />}
-      {chapter ? (
-        <StoryPlayer chapter={chapter} state={state} onBack={() => setOpenId(null)} />
-      ) : (
-        <>
-          {sichtbar.filter((c) => c.kind !== 'errand').map((c) => (
-            <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
-          ))}
-          <h2 className="kns-title">🧺 {t('story.errands')}</h2>
-          <p>{t('story.errandsHint')}</p>
-          {STORY_CHAPTERS.filter((c) => c.kind === 'errand' && errandMissing(c, state) === 0).map((c) => (
-            <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
-          ))}
-          <ErrandsLater state={state} />
-        </>
+      {/* Gespielt wird in einem Fenster über den ganzen Bildschirm: Reiter und Karten kosten sonst den Platz zum Rechnen. */}
+      {chapter && (
+        <KnsDialog title={`📖 ${chapter.title}`} size="l" className="kns-story-window" layerClassName="kns-story-layer" onClose={() => setOpenId(null)}>
+          <StoryPlayer chapter={chapter} state={state} />
+        </KnsDialog>
       )}
+      {sichtbar.filter((c) => c.kind !== 'errand').map((c) => (
+        <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
+      ))}
+      <h2 className="kns-title">🧺 {t('story.errands')}</h2>
+      <p>{t('story.errandsHint')}</p>
+      {STORY_CHAPTERS.filter((c) => c.kind === 'errand' && errandMissing(c, state) === 0).map((c) => (
+        <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
+      ))}
+      <ErrandsLater state={state} />
     </div>
   );
 }
@@ -192,7 +195,7 @@ function DataTable({ table }: { table: StoryTable }) {
   );
 }
 
-function StoryPlayer({ chapter: base, state, onBack }: { chapter: StoryChapter; state: StoryFacts; onBack: () => void }) {
+function StoryPlayer({ chapter: base, state }: { chapter: StoryChapter; state: StoryFacts }) {
   // Die Stufe ändert nur Texte und Aufgaben; Kennungen und Fakten bleiben dieselben.
   const level = useStoryLevel();
   const chapter = useMemo(() => chapterAtLevel(base, level), [base, level]);
@@ -215,13 +218,11 @@ function StoryPlayer({ chapter: base, state, onBack }: { chapter: StoryChapter; 
   }, [stageKey]);
 
   return (
-    <>
-      <KnsSection className="kns-story-card" title={`📖 ${chapter.title}`}>
-        <p>{progressLabel(chapter, state)}</p>
-        <LockProgress total={total} opened={done} label={progressLabel(chapter, state)} />
-        {chapterDone(chapter, state) && <p className="kns-story-stamp">🔖 {t('story.stamp', { name: chapter.stamp })}</p>}
-        <StoryLevelChoice chapter={base} />
-      </KnsSection>
+    <div className="kns-story">
+      <div className="kns-story-head">
+        <span>{progressLabel(chapter, state)}</span>
+        {chapterDone(chapter, state) && <span className="kns-story-stamp">🔖 {t('story.stamp', { name: chapter.stamp })}</span>}
+      </div>
       <div ref={stage} className="kns-story-stage">
         {step ? (
           <StepStage key={step.id} chapter={chapter} step={step} state={state} onHold={() => setShown(step.id)} onNext={() => setShown(null)} />
@@ -241,20 +242,20 @@ function StoryPlayer({ chapter: base, state, onBack }: { chapter: StoryChapter; 
           </KnsSection>
         )}
       </div>
-      {finished.length > 0 && (
-        <KnsSection className="kns-story-card" title={t('story.sofar')}>
-          <ul className="kns-story-log">
+      {/* Unter dem Geschehen: was nicht zum Spielen gebraucht wird. In der Aufgabe blendet die Gestaltung es aus. */}
+      <div className="kns-story-extra">
+        <LockProgress total={total} opened={done} label={progressLabel(chapter, state)} />
+        {!step && finished.length > 0 && (
+          <ul className="kns-story-log" aria-label={t('story.sofar')}>
             {finished.map((s) => (
               <li key={s.id}>✓ {s.title}</li>
             ))}
           </ul>
-        </KnsSection>
-      )}
-      <div className="kns-story-bar">
-        <KnsButton onClick={onBack}>‹ {t('story.back')}</KnsButton>
+        )}
+        <StoryLevelChoice chapter={base} />
         <WorldLink chapter={chapter} />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -303,6 +304,15 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
   }, [attempt, done, taskId, read]);
   // Läuft die Aufnahme, blättert das Gespräch mit.
   const speaking = voice.current?.speaker ?? null;
+  /** Ist das Gespräch gelesen und etwas zu entscheiden, rückt die Aufgabe nach vorn und die Figur wird klein. */
+  // Englische Wörter gibt es vor der ersten Frage einmal mit Bild und Aussprache.
+  const words = STORY_WORDS[`${chapter.id}:${step.id}`];
+  const [gelernt, setGelernt] = useState(false);
+  const woerter = read && !done && !!words && !gelernt;
+  const rechnen = read && !done && !woerter && (!!task || (!tat && !!step.choice));
+  const bild = task ? TASK_PICTURES[`${chapter.id}:${task.id}`] : undefined;
+  /** Die Antwort ist ein Wort: Buchstaben statt Ziffernblock; die Frage rückt nach links, damit rechts die Tasten Platz haben. */
+  const wort = !!task && !task.options && !task.tool && /[a-zäöüß]/i.test(task.answer);
   useEffect(() => {
     const at = talk.findIndex((l) => l.speaker === voice.current?.speaker && l.text === voice.current?.text);
     if (at >= 0) goTo(at);
@@ -313,6 +323,14 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
         🔊
       </KnsButton>
     );
+
+  const frage = task && (
+            <p className="kns-story-prompt" id={`story-prompt-${task.id}`}>
+              {bild && <WordPicture picture={bild} />}
+              <MathText text={task.prompt} />
+              {sayButton(asked)}
+            </p>
+  );
 
   const proceed = (option?: string) => {
     if (option) onHold();
@@ -334,8 +352,10 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
 
   return (
     <KnsSection className="kns-story-card" title={step.title}>
-      <div ref={box} className="kns-story-step">
-        <Gespraech
+      <div ref={box} className="kns-story-step" data-phase={woerter ? 'woerter' : rechnen ? 'aufgabe' : 'gespraech'}>
+        <div className="kns-story-left">
+        {!woerter && <Gespraech
+          klein={rechnen}
           lines={talk}
           index={here.at}
           onIndex={goTo}
@@ -344,8 +364,20 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
           echo={echo}
           onSay={voice.speaks ? (l) => questVoiceFile(l.speaker, l.text) && voice.say([l]) : undefined}
           onAll={() => setPage({ ...here, all: !here.all, read: true })}
-        />
+        />}
+        {/* Beim Rechnen steht alles Gesagte neben der Figur: Die Sprechblase zeigt nur einen Satz (Angaben stehen oft weiter vorn). */}
+        {rechnen && !here.all && (
+          <ul className="kns-story-facts" aria-label={t('story.facts')}>
+            {talk.map((l, i) => (
+              <li key={i}>
+                {talk[i - 1]?.speaker !== l.speaker && <strong>{l.speaker}: </strong>}
+                <MathText text={l.text} />
+              </li>
+            ))}
+          </ul>
+        )}
         {here.all && <Lines lines={talk} voice={voice} />}
+        {read && step.table && <DataTable table={step.table} />}
         {note?.chapter === chapter && (
           <p className="kns-story-note" data-right={note.right} role="status">
             {note.right ? '✓ ' : '💡 '}
@@ -353,8 +385,12 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
             {hint.length > 0 && sayButton(hint)}
           </p>
         )}
-        {read && step.table && <DataTable table={step.table} />}
-        {!read ? null : done ? (
+        {wort && rechnen && <div>{frage}</div>}
+        </div>
+        <div className="kns-story-right">
+        {!read ? null : woerter ? (
+          <WordCards words={words} onDone={() => setGelernt(true)} />
+        ) : done ? (
           <>
             <KnsButton variant="primary" size="l" onClick={onNext}>
               {t('story.next')}
@@ -364,20 +400,7 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
           // Eine Auswahl bleibt stehen (der Fokus auch), die Eingabe wird nach jeder Antwort neu gebaut.
           // Eine andere Stufe baut die Eingabe neu (Zahlenstrahl mit anderen Grenzen); der Fokus wandert dabei nicht.
           <div className="kns-story-task" key={`${task.prompt}:${task.options ? task.id : attempt}`}>
-            {/* Beim Rechnen bleibt alles Gesagte sichtbar: Die Sprechblase zeigt nur einen Satz (Angaben stehen oft weiter vorn). */}
-            {talk.length > 1 && !here.all && (
-              <ul className="kns-story-facts" aria-label={t('story.facts')}>
-                {talk.map((l, i) => (
-                  <li key={i}>
-                    <strong>{l.speaker}:</strong> <MathText text={l.text} />
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="kns-story-prompt" id={`story-prompt-${task.id}`}>
-              <MathText text={task.prompt} />
-              {sayButton(asked)}
-            </p>
+            {!wort && frage}
             {task.options ? (
               <div className="kns-story-options" role="group" aria-labelledby={`story-prompt-${task.id}`}>
                 {task.options.map((o) => (
@@ -387,7 +410,7 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
                 ))}
               </div>
             ) : (
-              <AnswerInput tool={task.tool} numeric autoFocus={false} onSubmit={answer} />
+              <AnswerInput tool={task.tool} {...(wort ? { letters: true } : { numeric: true })} autoFocus={false} onSubmit={answer} />
             )}
           </div>
         ) : tat ? (
@@ -431,6 +454,7 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
             {t('story.next')}
           </KnsButton>
         )}
+        </div>
       </div>
     </KnsSection>
   );

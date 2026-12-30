@@ -12,6 +12,8 @@ import { useState } from 'react';
 const KEYS = ['7', '8', '9', '/', '4', '5', '6', ',', '1', '2', '3', '%', '−', '0', '␣', '⌫'] as const;
 const SIGN_KEYS = ['<', '=', '>', '⌫'] as const;
 
+const LETTER_KEYS: readonly string[] = [...'abcdefghijklmnopqrstuvwxyz', '⌫'];
+
 export function TypedAnswer({
   onSubmit,
   disabled = false,
@@ -20,6 +22,7 @@ export function TypedAnswer({
   signs = false,
   numeric = false,
   words = false,
+  letters = false,
 }: {
   onSubmit: (text: string) => void;
   disabled?: boolean;
@@ -30,9 +33,11 @@ export function TypedAnswer({
   numeric?: boolean;
   /** Die Lösung besteht aus Wörtern: kein Ziffernblock, nur die Tastatur des Geräts. */
   words?: boolean;
+  /** Die Lösung ist ein Wort und soll ohne Gerätetastatur gehen (Finger, Controller): Buchstaben statt Ziffern. */
+  letters?: boolean;
 }) {
   const [text, setText] = useState('');
-  const keys: readonly string[] = signs ? SIGN_KEYS : KEYS;
+  const keys: readonly string[] = letters ? LETTER_KEYS : signs ? SIGN_KEYS : KEYS;
   const press = (key: string) => {
     if (key === '⌫') setText((t) => t.slice(0, -1));
     else if (signs) setText(key);
@@ -66,7 +71,7 @@ export function TypedAnswer({
           onChange={(e) => setText(e.target.value)}
         />
       </label>
-      {!words && <div className="bub-typed-keys" role="group" aria-label={signs ? 'Vergleichszeichen' : 'Ziffernblock'}>
+      {!words && <div className={letters ? 'bub-typed-keys bub-typed-letters' : 'bub-typed-keys'} role="group" aria-label={letters ? 'Buchstaben' : signs ? 'Vergleichszeichen' : 'Ziffernblock'}>
         {keys.map((key) => (
           <button key={key} type="button" className="bub-game-button bub-typed-key" disabled={disabled} onClick={() => press(key)} aria-label={key === '⌫' ? 'Zeichen löschen' : key === '␣' ? 'Leerzeichen' : key}>
             {key}

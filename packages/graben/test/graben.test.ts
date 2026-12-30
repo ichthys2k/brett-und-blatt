@@ -202,7 +202,7 @@ describe('Fällen und Pflanzen', () => {
   it('fängt nicht an, wenn das Holz nicht in den Beutel passt', () => {
     const { work } = woods((w) => ({ ...w, bag: changeWare(w.bag, WARE.wood, BAG_WARES - 5) }));
     expect(run(work, chop, 2)).toEqual([{ kind: 'bagFull' }]);
-    work.discardWood(1);
+    expect(work.drop(WARE.wood, 1, idle.feet, 0)).toMatchObject({ kind: 'dropped', wares: 1 });
     expect(run(work, idle, 0.1)).toEqual([]);
     expect(run(work, chop, 5).at(-1)).toMatchObject({ kind: 'felled' });
   });

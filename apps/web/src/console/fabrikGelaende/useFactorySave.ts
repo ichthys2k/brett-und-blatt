@@ -4,11 +4,12 @@
  * Verlassen. Gleich deshalb, weil ein Schreiben erst beim Entladen der Seite oft nicht mehr fertig wird. Nur ein Fenster darf schreiben.
  */
 import { DIG_VERSIONS, digPlace, holeSpielWelt, type Welt } from '@brett-und-blatt/world-mutschelbach';
-import { useEffect, useState } from 'react';
+import { restoreWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import { useEffect, useRef, useState } from 'react';
 import { openOwn, type WorksitePort } from '../../lib/worksiteHub';
 import { FactorySaver, GREETING, SAVE_ID, TROUBLE_TEXT, advanceWorks, awayText, locks, openSession, type Trouble } from './persist';
 import { Runner } from './runner';
-import { fullWorks } from '@brett-und-blatt/fabrik-gelaende/works';
+import { fullWorks, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** So lange liegen mindestens zwischen zwei Sicherungen nach Umbauten. */
 const BETWEEN_MS = 2000;
@@ -23,12 +24,16 @@ export interface Loaded {
   runner: Runner;
   /** Steigt, wenn nach einer Pause eine neu gerechnete Fabrik die alte ablöst. */
   generation: number;
+  /** Entfernt einen selbst angelegten Bauplatz samt allem darauf; `false`, wenn nichts geschehen ist. Fehlt ohne Ablage. */
+  remove?: (siteId: number) => Promise<boolean>;
 }
 
-/** `ready`: Die Grafik geht. `full`: volle Fabrik zum Messen, ohne Ablage. `note`: was oben steht, solange nichts anderes anliegt. `open`: der gemeinsame Stand mit dem Graben statt der Probe, über alle Aufrufe dieselbe Funktion. */
-export function useFactorySave(ready: boolean, full: boolean, open: (gone: AbortSignal) => Promise<WorksitePort> = openProbe): { loaded: Loaded | null; note: string } {
+/** `ready`: Die Grafik geht. `full`: volle Fabrik zum Messen, ohne Ablage. `note`: was oben steht, solange nichts anderes anliegt. `open`: der gemeinsame Stand mit dem Graben statt der Probe, über alle Aufrufe dieselbe Funktion. `onRemoved`: Der Platz mit dieser Nummer ist entfernt, die späteren rücken auf. */
+export function useFactorySave(ready: boolean, full: boolean, open: (gone: AbortSignal) => Promise<WorksitePort> = openProbe, onRemoved?: (area: number) => void): { loaded: Loaded | null; note: string } {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [note, setNote] = useState(GREETING);
+  const removed = useRef(onRemoved);
+  removed.current = onRemoved;
 
   useEffect(() => {
     if (!ready) return undefined;
@@ -80,6 +85,29 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
       });
       let unwatch = watch();
 
+      /** Die neu gerechnete Fabrik löst die alte ab. */
+      const replace = (works: Works, text: string) => {
+        unwatch();
+        runner = new Runner(works);
+        seen = 0;
+        unwatch = watch();
+        setNote(shown ? TROUBLE_TEXT[shown] : text);
+        setLoaded({ welt, runner, generation: ++generation, remove });
+      };
+      const remove = async (siteId: number): Promise<boolean> => {
+        const area = runner.works.hills.findIndex((hill) => hill.area.spec.id === siteId);
+        if (area < 2 || runner.locked !== null) return false;
+        const bare = await saver.without(runner.works, siteId, ground, Date.now());
+        if (!bare) return false;
+        // Auch wenn die Seite inzwischen verlassen ist: Was der Platz an Nummern hielt, muss mit.
+        removed.current?.(area);
+        if (gone.signal.aborted) return true;
+        const restored = restoreWorks(bare, ground, DIG_VERSIONS);
+        if (restored.ok) replace(restored.works, 'Der Bauplatz ist entfernt.');
+        else window.location.reload();
+        return true;
+      };
+
       const visibility = () => {
         if (document.visibilityState === 'hidden') {
           persist();
@@ -90,13 +118,7 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
         hiddenAt = null;
         if (since === null || runner.locked || Date.now() - since < AWAY_FROM_MS) return;
         const works = advanceWorks(runner.works, ground, since, Date.now());
-        if (!works) return;
-        unwatch();
-        runner = new Runner(works);
-        seen = 0;
-        unwatch = watch();
-        setNote(shown ? TROUBLE_TEXT[shown] : awayText(Date.now() - since));
-        setLoaded({ welt, runner, generation: ++generation });
+        if (works) replace(works, awayText(Date.now() - since));
       };
       const timer = window.setInterval(persist, EVERY_MS);
       window.addEventListener('pagehide', persist);
@@ -111,7 +133,7 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
         void saver.settled().finally(() => store.release());
       };
       setNote(session.trouble ? TROUBLE_TEXT[session.trouble] : awayText(session.awayMs));
-      setLoaded({ welt, runner, generation });
+      setLoaded({ welt, runner, generation, remove });
     };
 
     // Erst nach dem ersten Bild, sonst bliebe die Seite leer, solange die Landschaft entsteht.

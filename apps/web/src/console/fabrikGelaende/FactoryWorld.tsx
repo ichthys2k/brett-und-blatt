@@ -4,9 +4,10 @@
  * läuft daneben das Graben, beide teilen sich den Boden. Ohne den Link ändert sich in der Stadt nichts.
  */
 import type { DigWork } from '@brett-und-blatt/graben';
-import { lazy, Suspense, useLayoutEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RailMats } from '../bahn/RailMats';
 import { useRail, useRailStore } from '../bahn/useRail';
+import type { RailStore } from '../bahn/railStore';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
@@ -19,7 +20,9 @@ const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default:
 
 /** `rail`: eigene Bahn (`bahn=1`, nur ohne Graben). `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
 export function FactoryWorld({ dig = false, mine, home = false, rail = false }: { dig?: boolean; mine?: string | undefined; home?: boolean; rail?: boolean }) {
-  const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined);
+  // Die Gleise stehen auf dem Gerät und nennen Plätze über ihre Nummer.
+  const rails = useRef<RailStore | null>(null);
+  const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined, (area) => rails.current?.forget(area));
   const [work, setWork] = useState<DigWork | null>(null);
   // Mit dem Graben daneben kostet Bauen Material; ohne Beutel (`?fabrik=1` allein) bleibt es frei.
   const runner = loaded?.runner;
@@ -29,24 +32,25 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   const depot = useMemo(() => runner && { count: (key: string) => runner.stored(key), take: (key: string, n: number) => runner.withdraw(key, n) }, [runner]);
   const railed = rail && !dig;
   const tracks = useRailStore(loaded, home ? homeId() : 'solo');
+  rails.current = tracks.store;
   const guide = railed && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} /> : undefined;
-  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise } = useFactoryShell(loaded, note, home ? homeId() : 'solo', undefined, false, guide);
+  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, home ? homeId() : 'solo', undefined, false, guide);
   const railway = useRail(railed ? loaded : null, tracks.store, near && !building);
   // Eine neue Liste pflanzt die Ferne neu, darum getrennt vom Rest.
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const werk = useMemo(
     () => ({
-      start: FACTORY_SPOT, frei, solids, reise, inhalt: <>{inhalt(false)}{railway.layer}</>,
+      start: FACTORY_SPOT, frei, solids, reise, tasten, inhalt: <>{inhalt(false)}{railway.layer}</>,
       // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
       ...(travel.length > 0 ? { travel: near ? [...travel, TO_FACTORY] : [TO_FACTORY, ...travel] } : {}),
     }),
-    [inhalt, solids, frei, travel, near, reise, railway.layer],
+    [inhalt, solids, frei, travel, near, reise, railway.layer, tasten],
   );
   return (
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} guest={{ depot, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, onWork: setWork }} />
+          <DigWorld mine={mine} home={home} guest={{ depot, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, tasten, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}

@@ -7,6 +7,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Object3D } from 'three';
 import type { ColliderSpec, Vec3 } from './colliders';
+import { ensureRapier } from './rapierStart';
 import {
   FIXED_STEP,
   advanceFixedSteps,
@@ -274,7 +275,7 @@ export class WorldPhysicsSimulation {
   }
 
   static async create(options: WorldPhysicsOptions): Promise<WorldPhysicsSimulation> {
-    await RAPIER.init();
+    await ensureRapier();
     return new WorldPhysicsSimulation(options);
   }
 

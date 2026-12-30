@@ -34,7 +34,7 @@ export function GroupWorld({ group, rail = false }: { group: string; rail?: bool
   const scope = `${group}:${loadGroups()[group]?.you ?? ''}`;
   const tracks = useRailStore(loaded, scope, true);
   const guide = rail && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} /> : undefined;
-  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise } = useFactoryShell(loaded, NOTE, scope, state === 'lost' ? NOTE_LOST : undefined, true, guide);
+  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, NOTE, scope, state === 'lost' ? NOTE_LOST : undefined, true, guide);
   const railway = useRail(rail ? loaded : null, tracks.store, near && !building);
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
@@ -72,7 +72,7 @@ export function GroupWorld({ group, rail = false }: { group: string; rail?: bool
     );
   }
   const guest = {
-    inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context,
+    inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context, tasten,
   };
   return (
     <>
