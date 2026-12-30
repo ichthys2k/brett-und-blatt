@@ -26,7 +26,7 @@ interface Painter {
   /** Bewegliche Teile um ihren Aufhängepunkt; das zweite ist die Ladung. */
   moving?: readonly ((k: Koerper) => void)[];
   /** Wo sie im fertigen Projekt zu dieser Zeit (Sekunden) sind und ob Ladung dabei ist. */
-  ride?(stands: readonly Stand[], seconds: number): { at: Point; loaded: boolean; swing?: number };
+  ride?(stands: readonly Stand[], seconds: number): { at: Point; loaded: boolean; swing?: number; heading?: number };
 }
 
 /** Abgesteckte Fläche mit Schnur, Schild und Stapeln: so beginnt jede Baustelle. */
@@ -127,7 +127,62 @@ function watchman(k: Koerper): void {
   k.quader(0.3, 1.85, 0.42, 0.24, 0.3, 0.24, YELLOW, IRON);
 }
 
+/** Höhe des Felsens über dem höheren Boden und so lange braucht der Storch für eine Runde (Sekunden). */
+const [ROCK, CIRCLE] = [3, 12];
+
+/** Ein Storch mit ausgebreiteten Flügeln. */
+function stork(k: Koerper): void {
+  k.quader(0, 0, 0, 0.3, 0.3, 0.8, STONE_LIGHT);
+  k.quader(0, 0.2, 0.55, 0.14, 0.14, 0.4, STONE_LIGHT);
+  k.quader(0, 0.22, 0.95, 0.08, 0.08, 0.42, RED);
+  for (const s of [-1, 1]) k.platte([s * 0.15, 0.28, 0.25], [s * 1.5, 0.55, 0], [s * 1.4, 0.55, -0.25], [s * 0.15, 0.28, -0.25], IRON);
+}
+
 const PAINTERS: Record<ProjectId, Painter> = {
+  castle: {
+    still(k, stands, parts, plain) {
+      const [rock, walls, roofs, tower, bridge] = parts as [number, number, number, number, number];
+      if (rock < 1) staked(k, stands, plain);
+      const [gate, keep] = stands as [Stand, Stand];
+      const top = Math.max(gate.y, keep.y) + ROCK;
+      // Der Felsen verjüngt sich nach oben; unten liegt das kleine Widerlager der Brücke.
+      if (rock > 0) {
+        const low = keep.low - 0.4;
+        k.dreh(keep.x, low, 0, [[keep.half * 1.35, 0], [keep.half * 1.15, (top - low) * rock]], 7, STONE, STONE_LIGHT);
+        k.quader(gate.x, gate.low - 0.4, 0, 2.6, (top - gate.low + 0.4) * rock, 2.2, STONE, STONE_LIGHT);
+      }
+      const x = keep.x;
+      if (walls > 0) {
+        k.quader(x + 0.3, top, 0, 3.8, 3.2 * walls, 3.4, STONE_LIGHT);
+        if (walls === 1) for (const z of [-1.72, 1.72]) for (const dx of [-0.9, 0.3, 1.5]) k.quader(x + dx, top + 1.2, z, 0.45, 1, 0.04, IRON);
+        if (walls === 1) k.quader(x - 1.62, top, 0, 0.04, 1.8, 1.1, WOOD);
+      }
+      if (roofs > 0) {
+        k.dach(x + 0.3, top + 3.2, 0, 4.2, 2 * roofs, 3.8, ROOF, STONE_LIGHT);
+        if (roofs === 1) for (const z of [-1.5, 1.5]) k.dreh(x - 1.5, top + 3.2, z, [[0.4, 0], [0.4, 0.8], [0.02, 1.9]], 6, ROOF);
+      }
+      if (tower > 0) {
+        k.rund(x + 1.9, top, 1.2, 1.1, 0.95, 6.4 * tower, 10, STONE_LIGHT, STONE);
+        if (tower === 1) {
+          for (let i = 0; i < 8; i++) k.quader(x + 1.9 + Math.cos((i * Math.PI) / 4) * 0.95, top + 6.4, 1.2 + Math.sin((i * Math.PI) / 4) * 0.95, 0.35, 0.45, 0.35, STONE_LIGHT, STONE);
+          k.dreh(x + 1.9, top + 6.4, 1.2, [[0.75, 0], [0.02, 2.2]], 10, ROOF);
+        }
+      }
+      if (bridge > 0) {
+        const [from, to] = [gate.x + 1.2, x - 1.6];
+        const end = from + (to - from) * bridge;
+        k.quader((from + end) / 2, top - 0.2, 0, end - from, 0.2, 1.3, WOOD_LIGHT, WOOD);
+        if (bridge === 1) for (const z of [-0.6, 0.6]) k.latte([from, top, z], [to, top + 1.9, z], 0.08, IRON);
+      }
+    },
+    moving: [stork],
+    ride(stands, seconds) {
+      const a = ((seconds % CIRCLE) / CIRCLE) * Math.PI * 2;
+      const keep = stands[1]!;
+      // Der Schnabel zeigt in Flugrichtung.
+      return { at: [keep.x + 1.9 + Math.cos(a) * 3.2, Math.max(stands[0]!.y, keep.y) + ROCK + 9 + Math.sin(a * 2) * 0.4, 1.2 + Math.sin(a) * 3.2], loaded: false, heading: -a };
+    },
+  },
   wall: {
     still(k, stands, parts, plain) {
       const [ground, walls, gate, towers, flags] = parts as [number, number, number, number, number];
@@ -343,7 +398,7 @@ export class ProjectScene {
     if (!ride) return;
     this.moving.forEach((mesh, i) => {
       mesh.position.set(...ride.at);
-      mesh.rotation.z = ride.swing ?? 0;
+      mesh.rotation.set(0, ride.heading ?? 0, ride.swing ?? 0);
       mesh.visible = i === 0 || ride.loaded;
     });
   }
