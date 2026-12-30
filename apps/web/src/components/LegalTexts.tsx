@@ -420,6 +420,22 @@ export function PrivacyText() {
         löschen, danach verschwindet er. Eine Gruppe, die 400 Tage niemand öffnet, wird ganz gelöscht. In den technischen Sicherungen des Anbieters
         Cloudflare bleiben gelöschte Stände höchstens 30 weitere Tage.
       </p>
+      {/* Gemeinsame Stadt (#2577, Schalter `stadtwelt`) – freigegeben von Cornelius am 30.12.2026, wortgleich mit docs/datenschutz-stadtwelt.md. */}
+      <p>
+        <strong>Gemeinsam bauen in der Stadt:</strong>
+        {' '}
+        Bauen und graben alle an derselben Stadt, speichert der Spieleserver in der EU diesen gemeinsamen Stand: was gegraben und gebaut ist, was im
+        gemeinsamen Lager liegt und was du im Beutel hast. Damit niemand auf Dauer etwas kaputt machen kann, hält der Server außerdem rund 30 Tage
+        lang fest, wer wann an welcher Stelle etwas verändert hat. In deiner <strong>Klassenstadt</strong> steht dabei deine Kennung in der Klasse.
+        Dieses Protokoll sehen nur die Leitung und die Mitleitung deiner Klasse; der Betreiber könnte es technisch einsehen. Die Leitung kann damit
+        Änderungen zurücknehmen und jemanden für eine Zeit vom Bauen ausschließen. In der <strong>öffentlichen Stadt</strong> stehen dort eine
+        zufällige Kennung und der Name, den du selbst gewählt hast; das sieht nur der Betreiber. Zu jedem Bauwerk merkt sich die öffentliche Stadt
+        die Kennung, damit nur du es abreißen kannst. Texte, Bilder oder Sprache werden nicht gespeichert, und das Protokoll dient nicht zur
+        Bewertung. Verlässt du die Klasse, wird dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen. Wird die Klasse
+        aufgelöst, verschwindet ihre ganze Stadt. In der öffentlichen Stadt kannst du Beutel und Namen jederzeit löschen, sonst verschwindet der
+        Name rund 30 und der Beutel rund 90 Tage nach deinem letzten Besuch; auch hier bleibt das Protokoll rund 30 Tage. Was du gebaut hast, bleibt
+        ohne deine Kennung stehen. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
+      </p>
       {/* Gemeinsame Abbauberge (#2577, Schalter `abbauberge`) – freigegeben von Cornelius am 28.12.2026. */}
       <p>
         <strong>Gemeinsame Abbauberge:</strong> Gräbst du an einem Berg in der Stadt, speichert der Spieleserver in der EU, wie der Berg aussieht, und unter einem zufälligen Schlüssel deines Geräts,
@@ -427,6 +443,19 @@ export function PrivacyText() {
         Beutel an. Einen Namen speichert der Berg nicht. Wer gerade in derselben
         Stadt ist, sieht wie überall dort deine Figur und den Namen, den du selbst gewählt hast. Du kannst den Eintrag jederzeit löschen, sonst verschwindet er 90
         Tage nach dem letzten Stich. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
+      </p>
+      <p>
+        <strong>Spielname und vier Bilder:</strong> Richtest du diese Anmeldung ein, rechnet dein Browser aus Spielname und Bildern zwei Werte aus; die
+        Bilder selbst verlassen dein Gerät nie. Der Spieleserver in der EU speichert unter einer aus dem Spielnamen berechneten Kennung einen Prüfwert, einen
+        Zufallsanteil und, im Browser verschlüsselt, deine Geräte-Kennung, deinen Namen, dein Bild und die Schlüssel zu den Bereichen deines Passes, die du zum
+        Spielen brauchst (nicht zu Klassenausweisen, KI-Schlüsseln, geteilten Paketen oder Unterrichtsmaterial). Dazu zählt er falsche Versuche und merkt sich
+        höchstens zehn Geräte, die sich schon richtig angemeldet haben (nur Prüfwert, Fehlerzahl und Zeitpunkt). Nach zehn falschen Eingaben muss man warten,
+        höchstens 15 Minuten. Wer deinen Spielnamen und deine Bilder kennt, kann als du spielen. Mit der Rettungskarte kannst du unter „Geräte &amp; Sicherheit“ jederzeit neue Bilder holen oder die Anmeldung
+        abschalten; beim Abschalten wird der Eintrag auf dem Server gelöscht. Ein mit den Bildern angemeldetes Gerät fragt beim Start und
+        zwischendurch nach, ob die Anmeldung noch gilt. Nach dem Abschalten oder nach neuen Bildern sichert es seinen Stand und meldet sich ab, sobald
+        es die App online öffnet: Anmeldung, Name und Freunde werden dort entfernt, Spielstände bleiben auf dem Gerät. Das hilft nicht gegen jemanden,
+        der die Schlüssel absichtlich aus einem Gerät kopiert hat. Auch „Pass überall
+        löschen“ auf dem Gerät, auf dem du die Anmeldung eingerichtet hast, entfernt sie. Ungenutzt verfällt sie nach 400 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
       </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und

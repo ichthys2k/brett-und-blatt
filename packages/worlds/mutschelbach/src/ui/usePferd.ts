@@ -5,6 +5,7 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { apfel, buerste, geritten, kennt, neueAkte, stufe, stufenWerte, waehle, type PferdAkte, type PferdSpeicher } from '../pferd/akte';
+import { hufLaut, type PferdKlang } from '../pferd/klang';
 import { GESTUET } from '../pferd/marbach';
 import { BREITE, gangBei, hinZu, neuesPferd, reite, type Halt, type Pferd, type PferdEreignis, type PferdLenkung, type PferdUmgebung } from '../pferd/reiten';
 
@@ -64,9 +65,12 @@ export function pferdPlatz(u: PferdUmgebung, x: number, z: number, yaw: number, 
   return null;
 }
 
-export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: string) => void) {
+export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: string) => void, onKlang?: (name: PferdKlang, laut: number) => void) {
   const tatRef = useRef(onTat);
   tatRef.current = onTat;
+  const klangRef = useRef(onKlang);
+  klangRef.current = onKlang;
+  const klang = useCallback((name: PferdKlang, laut = 1) => klangRef.current?.(name, laut), []);
   const [eigen, setEigen] = useState(neueAkte);
   const akte = speicher?.akte ?? eigen;
   const akteRef = useRef(akte);
@@ -96,6 +100,10 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
     apfelAb: 0,
     /** Je Gangart gerittene Meter seit dem Aufsteigen. */
     geuebt: {} as Record<string, number>,
+    /** Zählt die Tritte, damit sich zwei Aufnahmen abwechseln. */
+    tritt: 0,
+    /** Wann das stehende Pferd wieder schnauben darf (ms). */
+    schnaubAb: 0,
   });
   /** Setzt die Szene, damit auch Knöpfe außerhalb rufen können. */
   const umgebungRef = useRef<PferdUmgebung | null>(null);
@@ -108,6 +116,24 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
     if (platz) l.p = neuesPferd(platz[0], u.boden(platz[0], platz[1]), platz[1], Math.PI * 0.75);
     l.kommt = false;
   }, []);
+  /** Hufschlag und was sonst beim Laufen zu hören ist; `abstand` zur Figur (m). */
+  const hoere = useCallback((ereignisse: readonly PferdEreignis[], abstand: number) => {
+    const l = ref.current;
+    const u = umgebungRef.current;
+    const p = l.p;
+    if (!p || !u) return;
+    const nah = Math.max(0, 1 - abstand / 40);
+    for (const e of ereignisse) {
+      if (e === 'huf') {
+        l.tritt += 1;
+        klang(`huf-${u.huf?.(p.x, p.z) ?? 'weich'}-${l.tritt % 2 ? 'a' : 'b'}`, hufLaut(p.v, abstand));
+      } else if (e === 'sprung') klang('pferd-absprung', 0.8 * nah);
+      else if (e === 'landung') klang('pferd-landung', 0.9 * nah);
+      else if (e === 'steigen') klang('pferd-wiehern', 0.9 * nah);
+      else if (e === 'erschoepft') klang('pferd-keuchen', 0.9 * nah);
+      else klang('pferd-schnauben', 0.6 * nah);
+    }
+  }, [klang]);
   const [stand, setStand] = useState<PferdStand | null>(null);
   /** Zu Fuß nah genug zum Aufsteigen. */
   const [nah, setNah] = useState(false);
@@ -124,6 +150,7 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
     const l = ref.current;
     if (!l.p || l.beritten || !kennt(akteRef.current)) return;
     l.beritten = true;
+    klang('pferd-aufsitzen', 0.8);
     l.geuebt = {};
     l.kommt = false;
     l.gedrueckt = NICHTS();
@@ -131,17 +158,22 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
     l.vorher = { rennen: true, ducken: true, sprung: true };
     gemeldet.current = '';
     zeigeNah(false);
-  }, [zeigeNah]);
+  }, [zeigeNah, klang]);
 
   const absteigen = useCallback(() => {
     const l = ref.current;
+    if (l.beritten) {
+      klang('pferd-aufsitzen', 0.5);
+      klang('pferd-schnauben', 0.5);
+      l.schnaubAb = performance.now() + 15000;
+    }
     l.beritten = false;
     aendere(geritten(akteRef.current, l.strecke));
     l.strecke = 0;
     if (l.p) Object.assign(l.p, { v: 0, vy: 0, gang: 0, luft: false, rolle: 0, steigt: 0, y: umgebungRef.current?.boden(l.p.x, l.p.z) ?? l.p.y });
     gemeldet.current = '';
     setStand(null);
-  }, [aendere]);
+  }, [aendere, klang]);
 
   /** Pfiff: Das Pferd läuft herbei. Weiter weg, als die Bindung reicht, wartet es am Gestüt. */
   const rufen = useCallback((x: number, z: number, yaw: number): Ruf | null => {
@@ -162,11 +194,12 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
       l.p = neuesPferd(platz[0], u.boden(...platz), platz[1], Math.atan2(x - platz[0], z - platz[1]));
     }
     tatRef.current?.('pfiff');
+    klang('pferd-wiehern', 0.8);
     l.kommt = true;
     l.fest = 0;
     l.naechstens = Infinity;
     return 'kommt';
-  }, [an, heim]);
+  }, [an, heim, klang]);
 
   /** Ein Apfel fürs Pferd; die Antwort ist der Satz dazu. */
   const fuettern = useCallback((): string => {
@@ -175,18 +208,20 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
     if (!kennt(vorher) && performance.now() < l.apfelAb) return 'Das Pferd kaut noch. Warte einen Augenblick.';
     l.apfelAb = performance.now() + KAUT;
     const neu = apfel(vorher);
+    if (neu !== vorher) klang('pferd-apfel', 0.9);
     aendere(neu);
     if (!kennt(vorher)) return kennt(neu) ? 'Das Pferd vertraut dir. Du darfst aufsteigen und nach ihm pfeifen.' : 'Vorsichtig nimmt es den Apfel.';
     return neu === vorher ? 'Es hat gerade keinen Hunger.' : 'Der Apfel schmeckt.';
-  }, [aendere]);
+  }, [aendere, klang]);
 
   const buersten = useCallback((): string => {
     const vorher = akteRef.current;
     const neu = buerste(vorher);
+    klang('pferd-buersten', 0.8);
     aendere(neu);
     tatRef.current?.('putzen');
     return neu === vorher ? 'Das Fell ist sauber.' : 'Das Fell glänzt wieder.';
-  }, [aendere]);
+  }, [aendere, klang]);
 
   const aendereAussehen = useCallback((was: 'fell' | 'name' | 'sattel') => aendere(waehle(akteRef.current, was, Date.now())), [aendere]);
 
@@ -219,6 +254,7 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
     l.gedrueckt = NICHTS();
     const [vx, vz] = [l.p.x, l.p.z];
     const ereignisse = reite(l.p, lenkung, u, dt);
+    hoere(ereignisse, 0);
     const weit = Math.hypot(l.p.x - vx, l.p.z - vz);
     l.strecke += weit;
     const tat = l.p.luft ? '' : GANG_TAT[gangBei(l.p.v)];
@@ -234,7 +270,7 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
     }
     melde(l.p);
     return ereignisse;
-  }, [melde, aendere]);
+  }, [melde, aendere, hoere]);
 
   /** Ein Bild zu Fuß: Das Pferd wartet, weicht aus oder kommt. `ich` ist der Platz der Figur. */
   const warte = useCallback((ich: readonly [number, number, number], yaw: number, dt: number): (PferdEreignis | 'scheu')[] => {
@@ -262,9 +298,14 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
       l.scheu -= dt;
       const fort = Math.hypot(p.x - GESTUET[0], p.z - GESTUET[1]) > 8 ? Math.atan2(GESTUET[0] - p.x, GESTUET[1] - p.z) : Math.atan2(p.x - x, p.z - z);
       ereignisse = reite(p, { kurs: fort, schneller: false, langsamer: false, sprung: false, hoechstens: 1 }, u, dt);
-      if (scheut) ereignisse.push('scheu');
+      hoere(ereignisse as PferdEreignis[], d);
+      if (scheut) {
+        ereignisse.push('scheu');
+        klang('pferd-wiehern', 0.6);
+      }
     } else if (l.kommt || p.v > 0 || p.luft) {
       ereignisse = reite(p, l.kommt ? hinZu(p, x, z, 2.6) : { kurs: null, schneller: false, langsamer: true, sprung: false }, u, dt);
+      hoere(ereignisse as PferdEreignis[], d);
       if (l.kommt) {
         if (d < l.naechstens - 0.5) {
           l.naechstens = d;
@@ -280,10 +321,16 @@ export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: s
       }
     } else {
       p.takt = (p.takt + dt * 0.25) % 1;
+      // Ein ruhig stehendes Pferd schnaubt ab und zu, wenn man in der Nähe ist.
+      const jetzt = performance.now();
+      if (d < 8 && jetzt >= l.schnaubAb) {
+        if (l.schnaubAb > 0) klang('pferd-schnauben', 0.45);
+        l.schnaubAb = jetzt + 12000 + Math.random() * 12000;
+      }
     }
     zeigeNah(d <= AUFSTEIG_WEITE);
     return ereignisse;
-  }, [an, zeigeNah, heim]);
+  }, [an, zeigeNah, heim, hoere, klang]);
 
   const druecke = useCallback((knopf: PferdKnopf) => {
     ref.current.gedrueckt[knopf] = true;

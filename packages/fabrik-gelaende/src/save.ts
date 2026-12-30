@@ -4,8 +4,8 @@
  * diese eigenen Einträge; alles andere am Werkort bleibt, wie es ist. „Zurück“ wird nicht gesichert.
  * Rein; Ablegen und Laden macht `persist.ts` mit `useFactorySave.ts`.
  */
+import { railsWithout, readRails } from './rails';
 import { readSamples } from './trade';
-import { readRails } from './rails';
 import { TERRAIN_PLANT, catchUp, createFactory, saveFactory, type Factory, type SavedFactory, type TrainMessage } from '@brett-und-blatt/fabrik';
 import { checkRegion, newStamp, stampState, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Pit, Plant, Worksite } from '@brett-und-blatt/werkort';
@@ -159,10 +159,7 @@ function withoutSite(factory: Factory, id: number): Factory {
 function forgetPlot(works: Works, id: number, gone: number): void {
   works.builders.drop(id);
   works.shares.drop(id);
-  const move = <T extends { area: number }>(at: T): T => (at.area > gone ? { ...at, area: at.area - 1 } : at);
-  works.rails = works.rails
-    .filter(({ from, to, line }) => [from, to, line].every(({ area }) => area !== gone))
-    .map((rail) => ({ ...rail, from: move(rail.from), to: move(rail.to), line: move(rail.line) }));
+  works.rails = railsWithout(works.rails, gone);
   works.hills.slice(2).forEach(({ area }, n) => { area.plot!.n = n; });
 }
 

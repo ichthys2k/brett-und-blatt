@@ -28,6 +28,8 @@ import { ConsoleQrScanner } from '../ConsoleCodeEntry';
 import { RescueEntry } from '../classes/ConsoleClassLogin';
 import { AccountLoginSection } from './PassAccount';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { isPlayOnly } from '../../lib/playName';
+import { PlayNameLogin, PlayOnlyNotice } from './PlayName';
 import { childTransfer, loadChildPasses } from '../../lib/classPasses';
 import { classAct } from '../../lib/classes';
 
@@ -330,6 +332,7 @@ export function ConsolePassFetch() {
   return (
     <ConsoleFrame tab="me">
       <KnsPage title={t('pairing.fetchTitle')} subtitle={t('pairing.fetchSub')}>
+        <PlayNameLogin />
         {!session && !error && <KnsEmpty icon="⏳" title={t('pairing.creating')} />}
         {error && <KnsBanner tone="danger" action={<KnsButton onClick={renew}>{t('pairing.renew')}</KnsButton>}>{error}</KnsBanner>}
         {session && <PairingFlow key={session.code} session={session} onRenew={renew} />}
@@ -349,6 +352,18 @@ export function ConsolePassFetch() {
 
 /** „📤 Pässe schicken“: Code des anderen Geräts eingeben oder hier einen Code zeigen. */
 export function ConsolePassSend() {
+  return isPlayOnly() ? (
+    <ConsoleFrame tab="me">
+      <KnsPage title={t('playName.lockedTitle')}>
+        <PlayOnlyNotice />
+      </KnsPage>
+    </ConsoleFrame>
+  ) : (
+    <SendPasses />
+  );
+}
+
+function SendPasses() {
   const [show, setShow] = useState(false);
   const { session, error, renew } = useCreatedSession('give', show);
   return (

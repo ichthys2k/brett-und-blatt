@@ -1,4 +1,4 @@
-import { deriveKeys, type VaultKeys } from './crypto';
+import { deriveKeys, deriveRawKeys, importRawKeys, type VaultKeys } from './crypto';
 import type { BlockParts } from './parts';
 import { SyncDeletedError, SyncError, SyncTooLargeError, syncBlockWithKeys, type SyncBlock } from './vault';
 
@@ -49,6 +49,56 @@ export function deriveBlockKeys(passKey: string, name: string): Promise<VaultKey
   const key = parsePassKey(passKey);
   if (!key) throw new SyncError('Der Passschlüssel ist ungültig.');
   return deriveKeys(fromBase64Url(key), 'code', passBlockSalt(name));
+}
+
+/**
+ * Die Blöcke, die die Anmeldung mit Spielname und vier Bildern öffnet: alles zum Spielen. Bewusst nicht dabei sind die
+ * Klassenausweise und der Klassenschlüssel der Leitung, eigene KI-Schlüssel, geteilte Pakete und Unterrichtsmaterial.
+ * Ein neuer Block gehört nur hierher, wenn ein Kind ihn zum Spielen braucht.
+ */
+export const PLAY_BLOCK_NAMES: readonly string[] = [
+  'album', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
+  'geschichten', 'gruppenliste', 'hof', 'inventar', 'klassenliste', 'klassenpakete', 'lernen', 'lob', 'narrenhof', 'partiebuch',
+  'pferd', 'pokale', 'quests', 'stickerbuch', 'tafelrunde-rang', 'vr-partien', 'welten', 'welten-geteilt',
+];
+
+/** So viele Teile eines großen Blocks (`bibliothek`, `lernen`) reisen mit. */
+export const PLAY_PARTS = 32;
+
+/** Die Schlüssel einzelner Blöcke, je Name Kennung und Schlüssel – ohne den Passschlüssel. */
+export type BlockKeyring = Record<string, { id: string; raw: string }>;
+
+/** Leitet die Schlüssel der Spiel-Blöcke aus dem Passschlüssel ab. */
+export async function playKeyring(passKey: string): Promise<BlockKeyring> {
+  const key = parsePassKey(passKey);
+  if (!key) throw new SyncError('Der Passschlüssel ist ungültig.');
+  const names = [...PLAY_BLOCK_NAMES];
+  for (const name of PART_PASS_BLOCK_NAMES) if (PLAY_BLOCK_NAMES.includes(name)) for (let i = 0; i < PLAY_PARTS; i++) names.push(passPartName(name, i));
+  const ring: BlockKeyring = {};
+  for (const name of names) ring[name] = await deriveRawKeys(fromBase64Url(key), passBlockSalt(name));
+  return ring;
+}
+
+/** Nimmt aus fremden Daten nur gültige Einträge für Spiel-Blöcke; leer: null. */
+export function sanitizeKeyring(value: unknown): BlockKeyring | null {
+  if (!value || typeof value !== 'object') return null;
+  const ring: BlockKeyring = {};
+  for (const [name, entry] of Object.entries(value as Record<string, unknown>)) {
+    const { id, raw } = (entry ?? {}) as Record<string, unknown>;
+    const base = name.replace(/-teil-\d+$/, '');
+    if (PLAY_BLOCK_NAMES.includes(base) && typeof id === 'string' && /^[0-9a-f]{32}$/.test(id) && typeof raw === 'string' && /^[A-Za-z0-9+/]{43}=$/.test(raw)) ring[name] = { id, raw };
+  }
+  return Object.keys(ring).length > 0 ? ring : null;
+}
+
+/** Woher die Schlüssel kommen: aus dem Passschlüssel (ganzer Pass) oder aus einem Bund einzelner Blöcke. */
+export type PassKeySource = string | BlockKeyring;
+
+function blockKeys(source: PassKeySource, name: string): Promise<VaultKeys> {
+  if (typeof source === 'string') return deriveBlockKeys(source, name);
+  const entry = source[name];
+  if (!entry) return Promise.reject(new SyncError('Dafür braucht es die Rettungskarte.'));
+  return importRawKeys(entry);
 }
 
 /** Was ein Block des Passes beisteuert; Kennung und Schlüssel ergeben sich aus dem Namen. */
@@ -129,8 +179,8 @@ class PassChangedError extends SyncError {
   }
 }
 
-async function syncOne<T>(block: PassBlock<T>, passKey: string, serverUrl: () => string | null, stillValid: () => boolean): Promise<void> {
-  const keys = await deriveBlockKeys(passKey, block.name);
+async function syncOne<T>(block: PassBlock<T>, source: PassKeySource, serverUrl: () => string | null, stillValid: () => boolean): Promise<void> {
+  const keys = await blockKeys(source, block.name);
   const check = () => {
     if (!stillValid()) throw new PassChangedError();
   };
@@ -141,12 +191,12 @@ async function syncOne<T>(block: PassBlock<T>, passKey: string, serverUrl: () =>
     // Zwischen dem Zusammenführen und dem Hochladen liegt nur noch das Verschlüsseln: `same` läuft direkt davor.
     same: (a, b) => (check(), block.same(a, b)),
   };
-  const parts = block.parts ? { ...block.parts, keys: (index: number) => (check(), deriveBlockKeys(passKey, passPartName(block.name, index))) } : undefined;
+  const parts = block.parts ? { ...block.parts, keys: (index: number) => (check(), blockKeys(source, passPartName(block.name, index))) } : undefined;
   await syncBlockWithKeys({ ...guarded, salt: passBlockSalt(block.name), field: block.name, serverUrl, parts }, keys, false);
 }
 
 /** Gleicht alle angemeldeten Blöcke ab (nacheinander, der Server soll nicht überrannt werden). */
-export async function syncPassBlocks(passKey: string, serverUrl: () => string | null, options: PassSyncOptions = {}): Promise<PassSyncResult> {
+export async function syncPassBlocks(source: PassKeySource, serverUrl: () => string | null, options: PassSyncOptions = {}): Promise<PassSyncResult> {
   const result: PassSyncResult = { synced: [], failed: {}, tooLarge: [], aborted: false };
   const stillValid = options.stillValid ?? (() => true);
   for (const [name, block] of registry) {
@@ -155,7 +205,9 @@ export async function syncPassBlocks(passKey: string, serverUrl: () => string | 
       break;
     }
     try {
-      await syncOne(block, passKey, serverUrl, stillValid);
+      // Mit einem Schlüsselbund bleiben die übrigen Blöcke unberührt; sie zu öffnen braucht die Rettungskarte.
+      if (typeof source !== 'string' && !source[name]) continue;
+      await syncOne(block, source, serverUrl, stillValid);
       result.synced.push(name);
     } catch (error) {
       if (error instanceof PassChangedError) {

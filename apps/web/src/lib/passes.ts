@@ -109,6 +109,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:spielercode',
   'brett-und-blatt:turniere',
   'brett-und-blatt:passschluessel',
+  'brett-und-blatt:spiel-schluessel',
+  'brett-und-blatt:spielname',
   'brett-und-blatt:schloss',
   'brett-und-blatt:konten',
   'brett-und-blatt:lieblingsspiele',

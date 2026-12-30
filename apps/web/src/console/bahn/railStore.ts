@@ -2,7 +2,7 @@
 import { MAX_RAILS, UP_MOST, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
 import { dockAt } from './railGuide';
 import { MAX_POINTS } from '@brett-und-blatt/bahn';
-import { MAX_SHARED_POINTS } from '@brett-und-blatt/fabrik-gelaende/rails';
+import { MAX_SHARED_POINTS, railsWithout } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -109,6 +109,8 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       keep([...state.rails, rail]);
     },
     remove: (index: number): void => keep(state.rails.filter((_, i) => i !== index)),
+    /** Der Bauplatz mit dieser Nummer ist entfernt. */
+    forget: (area: number): void => keep(railsWithout(state.rails, area)),
   };
 }
 

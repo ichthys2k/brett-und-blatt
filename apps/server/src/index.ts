@@ -2615,9 +2615,9 @@ export default {
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       const stub = lockStub(env, id);
       if (request.method === 'GET' && !lock[2]) {
-        const exists = await stub.exists();
-        if (!exists) await limiter.miss();
-        return json({ exists }, 200, noStore);
+        const status = await stub.status(url.searchParams.get('gen'));
+        if (!status.exists) await limiter.miss();
+        return json(status, 200, noStore);
       }
       const actions = ['anlegen', 'oeffnen', 'speichern', 'aendern', 'zuruecksetzen', 'loeschen'] as const;
       type Action = (typeof actions)[number];
@@ -5071,6 +5071,17 @@ export class PassLock extends DurableObject<Env> {
   async exists(): Promise<boolean> {
     const record = await this.ctx.storage.get<LockRecord>('lock');
     return !!record && record.data !== '';
+  }
+
+  /**
+   * Gibt es das Schloss, und welche Spielnamen-Anmeldung gilt? Fragt ein angemeldetes Gerät mit seiner Nummer (`gen`) und
+   * stimmt sie, zählt das als Nutzung, damit die Anmeldung eines täglich benutzten Geräts nicht verfällt.
+   */
+  async status(asked: string | null): Promise<{ exists: boolean; gen?: string }> {
+    const record = await this.ctx.storage.get<LockRecord>('lock');
+    if (!record || record.data === '') return { exists: false };
+    if (record.gen && asked === record.gen && Date.now() - record.at > 24 * 60 * 60 * 1000) await this.put({ ...record, at: Date.now() });
+    return { exists: true, ...(record.gen ? { gen: record.gen } : {}) };
   }
 
   async act(action: string, body: unknown, pepper: string | undefined): Promise<{ status: number } & Record<string, unknown>> {

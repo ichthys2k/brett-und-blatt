@@ -1,6 +1,6 @@
 # Eine gemeinsame Welt je Stadt
 
-Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Der Server rechnet Boden und Fabrik mit, schreibt Protokoll und nimmt zurück (Schalter `stadtwelt`, aus). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Gespielt wird unter `#/welt/mutschelbach?stadtwelt=offen` bzw. `?stadtwelt=<Klassencode>`; solange der Schalter aus ist, steht dort nur ein Hinweis.** Den Datenschutztext (`docs/datenschutz-stadtwelt.md`) hat er am 30.12.2026 freigegeben, das Einschalten noch nicht.
+Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Der Server rechnet Boden und Fabrik mit, schreibt Protokoll und nimmt zurück (Schalter `stadtwelt`, seit 30.12.2026 an). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Gespielt wird unter `#/welt/mutschelbach?stadtwelt=offen` bzw. `?stadtwelt=<Klassencode>`; solange der Schalter aus ist, steht dort nur ein Hinweis.** Den Datenschutztext (`docs/datenschutz-stadtwelt.md`) hat er am 30.12.2026 freigegeben, das Einschalten noch nicht.
 
 ## Wer darf was
 
@@ -88,7 +88,7 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [x] Graben schreibt ins Protokoll; Rücknahme als Handgriff in der Reihe
 - [x] Werkbank, Ofen und Fabrik schreiben ins Protokoll und lassen sich zurücknehmen
 - [x] Server rechnet mit, schreibt mit und sichert selbst; höchstens 16 Millionen Zeichen je Stadt
-- [x] Zugang über Klasse und öffentliche Stadt, hinter dem Schalter `stadtwelt` (aus)
+- [x] Zugang über Klasse und öffentliche Stadt, hinter dem Schalter `stadtwelt`
 - [ ] Private Welt mit Freunden
 - [x] Öffentliche Stadt: nur Eigenes abreißen, nur eigenes Material
 - [x] Bauen und Graben der Stadt in der Oberfläche; Anzeige des eigenen Materials; mit drei Browsern am lokalen Server geprüft
@@ -101,6 +101,6 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [ ] Auswahl nach Gebiet in der Ansicht
 - [x] Last mit 30 Geräten am lokalen Server (Boden)
 - [x] Ja zum Datenschutztext (Cornelius, 30.12.2026, für Klassen und öffentliche Stadt)
-- [ ] Ja zum Einschalten von `stadtwelt`; der Text kommt dann wortgleich auf die Datenschutzseite
+- [x] Ja zum Einschalten von `stadtwelt` für Klassen und öffentlich (Cornelius, 30.12.2026); der Text steht wortgleich auf der Datenschutzseite
 - [x] Gelegte Schrift in der öffentlichen Stadt: erlaubt, mit Melden-Knopf (Cornelius, 30.12.2026)
-- [ ] Bestehende Gruppenstände: Cornelius fragen, vorher weder löschen noch umziehen
+- [ ] Bestehende Gruppen löschen (Cornelius, 30.12.2026), nach dem Einschalten als eigener Schritt
