@@ -1,0 +1,1 @@
+**30.12.2026 – Hinweis vor neuen Bauplätzen.** Liegt ein offener Auftrag auf der Kachel, sagt es der Dialog „Bauplatz anlegen“ (`apps/web/src/console/fabrikGelaende/Found.tsx`, `offenerAuftragIn` in `packages/worlds/mutschelbach/src/fremdbauten.ts`; offene Aufträge meldet `ui/WorldStage.tsx`).

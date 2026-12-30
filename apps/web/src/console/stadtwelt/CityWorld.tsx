@@ -8,7 +8,7 @@ import { CITY_RULES } from '@brett-und-blatt/fabrik-gelaende/stadt';
 import { parseClassCode } from '@brett-und-blatt/online';
 import { KnsButton, KnsEmpty, askConfirm } from '@brett-und-blatt/ui';
 import { DEPOSITS, DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { cityLive, type City } from '../../lib/cityWork';
 import { featureOn, loadFeatures } from '../../lib/features';
 import type { LiveState } from '../../lib/groupLive';
@@ -18,6 +18,8 @@ import { navigate, paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
 import { cityKey, dropCityKey } from '../../lib/worksiteStore';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
+import { RailMats } from '../bahn/RailMats';
+import { useRail, useRailStore } from '../bahn/useRail';
 import { ConsoleLoading, ConsoleStatePage } from '../ConsoleState';
 import { FACTORY_SPOT, useFactoryShell } from '../fabrikGelaende/useFactoryShell';
 import { useCityRoom } from '../graben/useCityRoom';
@@ -62,7 +64,8 @@ const LOADING = (
   </ConsoleStatePage>
 );
 
-export function CityWorld({ name }: { name: string }) {
+/** `rail`: eigene Bahn (`bahn=1`). */
+export function CityWorld({ name, rail = false }: { name: string; rail?: boolean }) {
   const klasse = name === 'offen' ? null : parseClassCode(name);
   const [open, setOpen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -74,7 +77,7 @@ export function CityWorld({ name }: { name: string }) {
   }, [klasse]);
   if (name !== 'offen' && !klasse) return <EndPage {...ENDS.denied!} />;
   if (open === null) return LOADING;
-  return open ? <CityPlay klasse={klasse} /> : <EndPage {...CLOSED} />;
+  return open ? <CityPlay klasse={klasse} rail={rail} /> : <EndPage {...CLOSED} />;
 }
 
 /** Raum der Klassenstadt; `wait`: Der Server wird noch gefragt. `null`: ohne die anderen. */
@@ -104,7 +107,7 @@ async function leaveCity(): Promise<void> {
   navigate(paths.world(LOBBY_WORLD_ID));
 }
 
-function CityPlay({ klasse }: { klasse: string | null }) {
+function CityPlay({ klasse, rail }: { klasse: string | null; rail: boolean }) {
   const [you, setYou] = useState('');
   const { site, state, banned } = useLiveSite<CitySite>(klasse ?? 'offen', (hooks) => {
     const city: City = klasse ? { klasse } : 'offen';
@@ -123,7 +126,13 @@ function CityPlay({ klasse }: { klasse: string | null }) {
   const until = banned > Date.now() ? new Date(banned).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : null;
   const warning = state === 'lost' ? NOTE_LOST : until ? `Die Leitung hat das Bauen für dich bis ${until} Uhr angehalten. Zuschauen geht.` : undefined;
   const loaded = useGroupFactory(site);
-  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise } = useFactoryShell(loaded, klasse ? NOTE_CLASS : NOTE_OPEN, `stadt:${klasse ?? 'offen'}:${you}`, warning, true);
+  const scope = `stadt:${klasse ?? 'offen'}:${you}`;
+  const tracks = useRailStore(loaded, scope, true);
+  const guide = rail && loaded ? (at: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={at} /> : undefined;
+  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise } = useFactoryShell(loaded, klasse ? NOTE_CLASS : NOTE_OPEN, scope, warning, true, guide);
+  const railway = useRail(rail ? loaded : null, tracks.store, near && !building);
+  const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
+  const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
   const classRoom = useClassRoom(klasse);
   const cityRoom = useCityRoom(!klasse);
   const room = klasse ? classRoom : cityRoom === 'wait' ? cityRoom : (cityRoom?.code ?? null);
@@ -139,11 +148,12 @@ function CityPlay({ klasse }: { klasse: string | null }) {
   const end = ENDS[state];
   if (end) return <EndPage {...end} />;
   if (!work || room === 'wait') return LOADING;
-  const guest = { inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot, near, context };
+  const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context };
   return (
     <>
       <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} guest={guest} />
-      {overlay}
+      {railway.planning ? null : overlay}
+      {railway.overlay}
     </>
   );
 }

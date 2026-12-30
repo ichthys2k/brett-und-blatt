@@ -166,6 +166,11 @@ const NO_AREA = 'Diesen Bauplatz gibt es nicht.';
 function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Purse): string | null {
   if (move.k === 'found') return works.found(move, who);
   if (move.k === 'line') return [move.from, move.to, ...(move.old ? [move.old] : [])].every(([area]) => works.hills[area]) ? line(works, move) : NO_AREA;
+  if (move.k === 'rail') {
+    if (!works.hills[move.from[0]] || !works.hills[move.to[0]]) return NO_AREA;
+    const [from, to] = [move.from, move.to].map(([area, id]) => ({ area, id }));
+    return works.addRail(from!, to!, move.ware, { there: move.travel[0], back: move.travel[1] }, move.track);
+  }
   const { area } = move;
   const hill = works.hills[area];
   if (!hill) return NO_AREA;

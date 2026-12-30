@@ -2,6 +2,7 @@
 import { MAX_RAILS, UP_MOST, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
 import { dockAt } from './railGuide';
 import { MAX_POINTS } from '@brett-und-blatt/bahn';
+import { MAX_SHARED_POINTS } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -29,7 +30,8 @@ export interface RailState {
   surface: HTMLElement | null;
 }
 
-export function createRailStore(scope: string, works: () => Works | null) {
+/** `shared`: Die Gleise gehören einer Gruppe und stehen in `works.rails`; dieses Gerät schreibt nichts, `sync` holt sie. */
+export function createRailStore(scope: string, works: () => Works | null, shared = false) {
   const read = (): string | null => {
     try {
       return localStorage.getItem(storageKey(scope));
@@ -37,13 +39,14 @@ export function createRailStore(scope: string, works: () => Works | null) {
       return null;
     }
   };
-  let state: RailState = { rails: readRails(read()), planning: false, pegs: [], chosen: -1, camera: null, surface: null };
+  let state: RailState = { rails: shared ? [] : readRails(read()), planning: false, pegs: [], chosen: -1, camera: null, surface: null };
   const listeners = new Set<() => void>();
   const set = (next: Partial<RailState>): void => {
     state = { ...state, ...next };
     for (const listener of listeners) listener();
   };
   const keep = (rails: readonly Rail[]): void => {
+    if (shared) return;
     try {
       localStorage.setItem(storageKey(scope), JSON.stringify(rails));
     } catch {
@@ -68,7 +71,7 @@ export function createRailStore(scope: string, works: () => Works | null) {
         set({ chosen: near });
         return;
       }
-      if (state.pegs.length >= MAX_POINTS || state.rails.length >= MAX_RAILS) return;
+      if (state.pegs.length >= (shared ? MAX_SHARED_POINTS : MAX_POINTS) || state.rails.length >= MAX_RAILS) return;
       const w = works();
       const at = (w && dockAt(w, state.pegs, x, z)) ?? { x, z };
       set({ pegs: [...state.pegs, { ...at, up: 0, build: 'earth' }], chosen: state.pegs.length });
@@ -97,6 +100,9 @@ export function createRailStore(scope: string, works: () => Works | null) {
     zoom: (factor: number): void => {
       const c = state.camera;
       if (c) set({ camera: { ...c, height: clamp(c.height * factor, 50, 320) } });
+    },
+    sync: (rails: readonly Rail[]): void => {
+      if (rails !== state.rails) set({ rails });
     },
     add: (rail: Rail): void => {
       set({ planning: false, pegs: [], chosen: -1 });

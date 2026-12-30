@@ -190,6 +190,43 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
     town.expectSame();
   });
 
+  it('eigene Bahn: die Leitung nimmt Gleis und Zug zurück und holt beides wieder, öffentlich nur ab dem eigenen Lager', () => {
+    for (const own of [false, true]) {
+      const town = new Town(own);
+      expect(town.do(ANNA, house('stack-yard', 40, 40))).toBeNull();
+      expect(town.do(ANNA, { k: 'house', area: 1, type: BUILDING['stack-yard']!, at: 20 * town.device.factory!.works.hills[1]!.area.side + 20, ware: -1 })).toBeNull();
+      const [from, to] = town.device.factory!.works.hills.slice(0, 2).map(({ site }, area) => [area, [...site.buildings.keys()][0]!] as const);
+      const rail = (x: number): FactoryMove => ({
+        k: 'rail', from: from!, to: to!, ware: WARE.limestone!, travel: [400, 300],
+        track: { format: 1, kind: 'rail', points: [{ x, z: 90_000, y: 1000 }, { x, z: 96_000, y: 1000 }] },
+      });
+      expect(town.do(BEN, rail(72_900))).toBe(own ? NOT_YOURS : null);
+      expect(town.do(ANNA, rail(73_900))).toBeNull();
+      const rails = () => town.device.factory!.works.rails;
+      const lines = () => town.device.factory!.works.lines().length;
+      const all = own ? 1 : 2;
+      expect([rails().length, lines()]).toEqual([all, all]);
+      town.expectSame();
+      if (!own) {
+        // Zwei Gleise zwischen denselben Lagern: Nur Bens geht weg.
+        expect(town.revert(BEN)).toEqual({ places: 1, kept: 0 });
+        expect(rails().map((r) => r.track.points[0]!.x)).toEqual([73_900]);
+      }
+      const { line, track } = rails()[0]!;
+      const away: FactoryMove = { k: 'unline', area: line.area, id: line.id };
+      expect(town.do(BEN, away)).toBe(own ? NOT_YOURS : null);
+      if (own) expect(town.do(ANNA, away)).toBeNull();
+      expect([rails().length, lines()]).toEqual([0, 0]);
+      if (!own) {
+        // „kept“: sein eigenes Gleis, das die Leitung schon entfernt hat.
+        expect(town.revert(BEN)).toEqual({ places: 1, kept: 1 });
+        expect(rails().map((r) => r.track)).toContainEqual(track);
+        expect(lines()).toBe(rails().length);
+      }
+      town.expectSame();
+    }
+  });
+
   it('Werkbank: öffentlich räumt sie nur weg, wer sie gebaut hat, und die Leitung kann es zurücknehmen', () => {
     for (const own of [false, true]) {
       const town = new Town(own, 5); // Mit vollem Beutel ließe sich nichts wegräumen.

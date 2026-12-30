@@ -1,9 +1,10 @@
 /* Einen Bauplatz anlegen (#2577, „Fabrik überall“): zeigt vorher, was der Ort hergibt, oder warum es hier nicht geht. */
 import { WARES } from '@brett-und-blatt/fabrik';
-import { areaAt } from '@brett-und-blatt/fabrik-gelaende/area';
+import { AREA_SIDE, areaAt } from '@brett-und-blatt/fabrik-gelaende/area';
 import { MAX_PLOTS, type FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { foundingMove } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import { offenerAuftragIn } from '@brett-und-blatt/world-mutschelbach/fremdbauten';
 import { KnsButton, KnsDialog, KnsEmpty, KnsInfoRow } from '@brett-und-blatt/ui';
 import { useMemo } from 'react';
 import { num } from '../abbauProbe/measure';
@@ -16,7 +17,7 @@ export interface Tile {
 /** Nummer des Platzes auf dieser Kachel. */
 export const plotAt = (works: Works, { tx, tz }: Tile): number => Math.max(0, works.hills.findIndex(({ area }) => area.plot?.tx === tx && area.plot.tz === tz));
 
-export type Offer = { move: FoundMove; name: string; soil: string; water: string; keep: boolean } | { reason: string };
+export type Offer = { move: FoundMove; name: string; soil: string; water: string; keep: boolean; quest: string | undefined } | { reason: string };
 
 /** Was ein Platz auf dieser Kachel hergäbe, in Worten. */
 export function offerAt(works: Works, { tx, tz }: Tile, group: boolean): Offer {
@@ -30,6 +31,7 @@ export function offerAt(works: Works, { tx, tz }: Tile, group: boolean): Offer {
   ];
   return {
     move, name: move.word, keep: move.keep,
+    quest: offenerAuftragIn({ x0: area.corner.x, z0: area.corner.z, x1: area.corner.x + AREA_SIDE, z1: area.corner.z + AREA_SIDE })?.titel,
     soil: goods.length > 0 ? goods.join(', ') : 'nichts Besonderes',
     water: area.water.length > 0 ? 'ja, für Wasserräder' : 'nein',
   };
@@ -59,6 +61,7 @@ export function FoundDialog({ works, tile, group, onFound, onClose }: {
       <KnsInfoRow label="Im Boden" value={offer.soil} />
       <KnsInfoRow label="Fluss oder See" value={offer.water} />
       <KnsInfoRow label={group ? 'Gemeinsame Plätze' : 'Eigene Plätze'} value={`${count} von ${MAX_PLOTS}`} />
+      {offer.quest && <p className="hfa-neu-text">Hier wartet noch der Auftrag „{offer.quest}“. Baust du darauf, zieht er ein Stück weiter.</p>}
       <p className="hfa-neu-text">
         {offer.keep ? 'An dieser Stelle graben Leute von Hand. Bauen geht, aber die Fabrik verändert den Boden nicht. ' : ''}
         Holz, Korn und Brunnenwasser gibt es überall. {group ? 'Alle, die hier dabei sind, können mitbauen.' : ''} Ein Bauplatz lässt sich nicht wieder entfernen.

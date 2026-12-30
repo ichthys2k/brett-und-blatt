@@ -42,7 +42,7 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 ## Nur Eigenes (öffentlich)
 
 - Geprüft wird beim Anwenden in `CitySite` (`packages/fabrik-gelaende/src/shared/city.ts`), am Server und auf jedem Gerät gleich.
-- Fremdes abreißen, drehen oder umstellen geht nicht. Eine Linie beginnt nur an einem eigenen Lager; ihr Ziel darf fremd sein.
+- Fremdes abreißen, drehen oder umstellen geht nicht. Eine Linie beginnt nur an einem eigenen Lager; ihr Ziel darf fremd sein. Dasselbe gilt für die eigene Bahn (`&bahn=1`, höchstens vier Gleise je Stadt); die Leitung nimmt Gleis und Zug zusammen zurück.
 - Werkbank und Ofen räumt nur weg oder leert, wer sie gebaut hat.
 - Für den Bau zählt nur Material, das man selbst abgeladen hat.
 - Wer geht, dessen Kürzel verschwindet; Bauten bleiben stehen, und ändern kann sie dann nur noch die Leitung.

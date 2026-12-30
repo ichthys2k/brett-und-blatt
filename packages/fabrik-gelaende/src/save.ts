@@ -4,6 +4,7 @@
  * diese eigenen Einträge; alles andere am Werkort bleibt, wie es ist. „Zurück“ wird nicht gesichert.
  * Rein; Ablegen und Laden macht `persist.ts` mit `useFactorySave.ts`.
  */
+import { readRails } from './rails';
 import { TERRAIN_PLANT, catchUp, saveFactory, type Factory, type SavedFactory } from '@brett-und-blatt/fabrik';
 import { checkRegion, newStamp, stampState, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Pit, Plant, Worksite } from '@brett-und-blatt/werkort';
@@ -85,6 +86,7 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
   if (builders) extra.erbauer = builders;
   const shares = works.shares.text();
   if (shares) extra.vorrat = shares;
+  if (works.rails.length > 0) extra.gleise = JSON.stringify(works.rails);
 
   const entry: Plant = {
     id: TERRAIN_PLANT,
@@ -128,7 +130,9 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   });
   for (const hill of hills) hill.pitState();
   const [hang, tal, ...own] = hills;
-  return { ok: true, works: new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer), Shares.from(plant.saved.vorrat)), computedUntil: plant.computedUntil, emptied: read.emptied };
+  const works = new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer), Shares.from(plant.saved.vorrat));
+  works.rails = readRails(plant.saved.gleise);
+  return { ok: true, works, computedUntil: plant.computedUntil, emptied: read.emptied };
 }
 
 const groundAreas = (areas: readonly Area[]): Area[] => areas.filter((area) => !area.keep);

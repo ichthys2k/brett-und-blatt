@@ -1,0 +1,1 @@
+**30.12.2026 – Eigene Bahn in der Gruppenfabrik (Refs #2577).** Mit `&bahn=1` hinter dem Gruppenlink verlegen Gruppen gemeinsam Gleise; Linie und Strecke stehen im Gruppenstand (Zug `rail`, Eintrag `gleise`; `packages/fabrik-gelaende/src/rails.ts`, `apps/web/src/console/gruppen/`).

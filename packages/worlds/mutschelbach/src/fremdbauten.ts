@@ -32,3 +32,22 @@ export class FremdBauten {
 
 /** Die Flächen der gespielten Welt. */
 export const fremdBauten = new FremdBauten();
+
+export const schneiden = (a: Grundflaeche, b: Grundflaeche): boolean => a.x1 > b.x0 && a.x0 < b.x1 && a.z1 > b.z0 && a.z0 < b.z1;
+
+/** Der Platz eines Auftrags, an dem noch etwas zu tun ist (die Welt meldet sie, der Bauzeiger fragt). */
+export interface OffenerAuftrag extends Grundflaeche {
+  id: string;
+  titel: string;
+}
+
+let offen: readonly OffenerAuftrag[] = [];
+
+export const offeneAuftraege = {
+  set(liste: readonly OffenerAuftrag[]): void {
+    offen = liste;
+  },
+};
+
+/** Der erste offene Auftrag, dessen Platz die Grundfläche (Weltmeter) berührt: Für den Hinweis vor dem Bauen. */
+export const offenerAuftragIn = (flaeche: Grundflaeche): OffenerAuftrag | undefined => offen.find((a) => schneiden(a, flaeche));

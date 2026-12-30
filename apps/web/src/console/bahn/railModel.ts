@@ -5,10 +5,12 @@
  * Die Fabrik und ihr Spielstand bleiben, wie sie sind: Die Bahn steht in einem eigenen Eintrag auf dem Gerät, das Gelände wird
  * nur darübergelegt, und der Zug ist eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“.
  */
-import { surveyTrack, travelTicks, validTrack, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
+import { surveyTrack, travelTicks, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
 import { CELL_M, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
+
+export { MAX_RAILS, readRails, type Rail } from '@brett-und-blatt/fabrik-gelaende/rails';
 
 /** Ein abgesteckter Punkt in Metern; `up` hebt oder senkt das Gleis gegenüber dem Boden. */
 export interface Peg {
@@ -21,17 +23,8 @@ export interface Peg {
   rack?: boolean;
 }
 
-export interface Rail {
-  track: Track;
-  from: StoreRef;
-  to: StoreRef;
-  /** Linie des Kerns, die den Zug stellt. */
-  line: { area: number; id: number };
-}
-
 /** So nah (Meter) an der Mitte eines Lagers beginnt oder endet ein Gleis. */
 export const DOCK = 14;
-export const MAX_RAILS = 4;
 export const UP_STEP = 0.5;
 export const UP_MOST = 10;
 /** Bogenhalbmesser in Metern; der kleinste, den die Eisenbahn kann. */
@@ -212,20 +205,3 @@ export function earthwork(base: LiveField, surveys: readonly Survey[]): LiveFiel
 // ---------------------------------------------------------------- Ablage
 
 export const storageKey = (scope: string): string => `brett-und-blatt:bahn:${scope}`;
-
-const isRef = (v: unknown): v is StoreRef => {
-  const r = v as StoreRef | null;
-  return !!r && Number.isInteger(r.area) && r.area >= 0 && Number.isInteger(r.id) && r.id >= 1;
-};
-
-/** Gespeicherte Bahnen; Unlesbares fällt weg. */
-export function readRails(text: string | null): Rail[] {
-  try {
-    const list = JSON.parse(text ?? '[]') as unknown;
-    if (!Array.isArray(list)) return [];
-    return (list as Rail[]).filter((r) => r && validTrack(r.track) && r.track.kind === 'rail' && isRef(r.from) && isRef(r.to) && isRef(r.line)).slice(0, MAX_RAILS);
-  } catch {
-    return [];
-  }
-}
-
