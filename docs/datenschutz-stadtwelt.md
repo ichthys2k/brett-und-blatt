@@ -20,9 +20,9 @@ Stand 30.12.2026. **Entwurf, von Cornelius noch nicht freigegeben und nicht rech
 
 Nicht gespeichert: Alter, E-Mail, Chat, Sprache, Spielzeiten als eigene Angabe. **Ehrlich dazu:** Aus dem Protokoll lässt sich ablesen, wann ein Kind in den letzten 30 Tagen gebaut hat. Die Ansicht für die Leitung zeigt deshalb je Person nur, wie viele Stellen, wann zuletzt und bei welchem Ort, und keine weitere Auswertung.
 
-## Vor dem Einschalten noch zu bauen
+## Stand beim Bauen
 
-Bauwerke, gemeinsames Lager, die Kennung am Bauwerk und der Knopf, mit dem man in der öffentlichen Stadt Beutel und Namen löscht, sind gebaut und noch ausgeschaltet. Die Ansicht für den Betreiber der öffentlichen Stadt fehlt noch. Weicht das Fertige vom Text ab, braucht der geänderte Text ein neues Ja.
+Bauwerke, gemeinsames Lager, die Kennung am Bauwerk, der Knopf, mit dem man in der öffentlichen Stadt Beutel und Namen löscht, und die Ansicht für den Betreiber sind gebaut und noch ausgeschaltet. Weicht das Fertige vom Text ab, braucht der geänderte Text ein neues Ja.
 
 ## Entscheidungen für Cornelius
 
