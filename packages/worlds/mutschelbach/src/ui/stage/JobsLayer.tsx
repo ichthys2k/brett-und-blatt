@@ -267,6 +267,9 @@ function later(site: JobSite, work: DigWork): Teil[] {
         on(8, 6.5, 23, 0.4, 19, DARK!, 4.2),
         on(8, 6.5, 18, 0.5, 13, RED, 4.65),
         ...[4, 12].map((a) => on(a, 11, 5.4, 3.6, 0.3, WOOD!)),
+        // Fenster in den Seitenwänden und hinten, damit die langen Wände kein Klotz sind.
+        ...[4, 6.5, 9].flatMap((b) => [2.3, 13.7].map((a) => on(a, b, 0.12, 1.3, 2.2, '#bfe3ee', 2.4))),
+        ...[5, 8, 11].map((a) => on(a, 2.3, 2.2, 1.3, 0.12, '#bfe3ee', 2.4)),
       ];
     case 'engine-water':
       return [...around4(5, 10, 11, 16), on(12, 13, 0.4, 3.6, 0.4, DARK!), on(10.9, 13, 2.4, 0.3, 0.3, DARK!, 3.5), on(9.9, 13, 0.25, 0.9, 0.25, '#5b6b76', 2.9)];
