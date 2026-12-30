@@ -1,6 +1,7 @@
 import { registerSpeech, registerSpeechSequence, registerSpeechTask, reportSpeechActive } from '@brett-und-blatt/ui';
 import { GAME_SERVER } from './server';
 import { music } from './music';
+import { noteSpoken } from './voiceReview';
 import { getSoundSettings } from './sound';
 import { clearSpokenHighlight, markSpokenHighlight } from './speechHighlight';
 import { recordingIdsIn, speechHashFromSpoken, speechText, VOICE } from './vorleserKeys';
@@ -64,6 +65,12 @@ export function vorleserFile(text: string): string | null {
 }
 
 const recordingIds = (spoken: string): string[] | null => recordingIdsIn(FILES, spoken);
+
+/** Für „Vorleser prüfen“: was gleich zu hören ist, mit seinen Aufnahmen (ohne: Browserstimme). */
+function note(spoken: string): void {
+  const ids = BASE ? recordingIds(spoken) : null;
+  noteSpoken(ids ? 'vorleser' : 'browser', spoken, ids ?? []);
+}
 
 /** Gibt es für den Text Aufnahmen (ganz oder aus Bausteinen)? Sonst spräche die Browserstimme. */
 export function vorleserAvailable(text: string): boolean {
@@ -154,6 +161,7 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean; hi
   const run = opts.highlight ? showHighlight([opts.highlight]) : highlightRun;
   const finish = () => endHighlight(run);
   const speak = () => {
+    note(spoken);
     const ids = recordingIds(spoken);
     if (ids && BASE) {
       // Ein Text, den es nur in Bausteinen gibt, läuft als kurze Folge; sonst spielt die eine Datei.
@@ -263,6 +271,7 @@ function playSpokenAsync(spoken: string, volume: number): Promise<boolean> {
     };
     if (!spoken) return resolve(false);
     duckMusic(true);
+    note(spoken);
     const ids = BASE ? recordingIds(spoken) : null;
     if (!ids) {
       void speakWithBrowserAsync(spoken, volume).then(resolve);
