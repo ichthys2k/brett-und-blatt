@@ -26,7 +26,7 @@ export function inWorldQueue<T>(job: () => Promise<T>): Promise<T> {
 
 /** `''`: Auf diesem Gerät ist noch kein Pass eingetragen, der Passschlüssel gilt trotzdem schon. */
 const passId = (): string => passBook.activeId() ?? '';
-export const worldSyncPass = (): string | null => (GAME_SERVER && storage.loadPassKey() && !passBook.activeIsGuest() ? passId() : null);
+export const worldSyncPass = (): string | null => (GAME_SERVER && (storage.loadPassKey() || storage.loadPlayKeys()) && !passBook.activeIsGuest() ? passId() : null);
 
 /** Ein vollständiger Abgleich; `null` ohne Pass. */
 export async function runWorldSync(mayReplace?: () => boolean): Promise<WorldSyncResult | null> {

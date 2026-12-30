@@ -429,6 +429,19 @@ export function PrivacyText() {
         Tage nach dem letzten Stich. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
       </p>
       <p>
+        <strong>Spielname und vier Bilder:</strong> Richtest du diese Anmeldung ein, rechnet dein Browser aus Spielname und Bildern zwei Werte aus; die
+        Bilder selbst verlassen dein Gerät nie. Der Spieleserver in der EU speichert unter einer aus dem Spielnamen berechneten Kennung einen Prüfwert, einen
+        Zufallsanteil und, im Browser verschlüsselt, deine Geräte-Kennung, deinen Namen, dein Bild und die Schlüssel zu den Bereichen deines Passes, die du zum
+        Spielen brauchst (nicht zu Klassenausweisen, KI-Schlüsseln, geteilten Paketen oder Unterrichtsmaterial). Dazu zählt er falsche Versuche und merkt sich
+        höchstens zehn Geräte, die sich schon richtig angemeldet haben (nur Prüfwert, Fehlerzahl und Zeitpunkt). Nach zehn falschen Eingaben muss man warten,
+        höchstens 15 Minuten. Wer deinen Spielnamen und deine Bilder kennt, kann als du spielen. Mit der Rettungskarte kannst du unter „Geräte &amp; Sicherheit“ jederzeit neue Bilder holen oder die Anmeldung
+        abschalten; beim Abschalten wird der Eintrag auf dem Server gelöscht. Ein mit den Bildern angemeldetes Gerät fragt beim Start und
+        zwischendurch nach, ob die Anmeldung noch gilt. Nach dem Abschalten oder nach neuen Bildern sichert es seinen Stand und meldet sich ab, sobald
+        es die App online öffnet: Anmeldung, Name und Freunde werden dort entfernt, Spielstände bleiben auf dem Gerät. Das hilft nicht gegen jemanden,
+        der die Schlüssel absichtlich aus einem Gerät kopiert hat. Auch „Pass überall
+        löschen“ auf dem Gerät, auf dem du die Anmeldung eingerichtet hast, entfernt sie. Ungenutzt verfällt sie nach 400 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
+      </p>
+      <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem
         geheimen Schlüssel des Betreibers (dem „Pfeffer“, der nicht im Speicher liegt) bildet, einen mit demselben Schlüssel verschlüsselten Zufallsanteil,

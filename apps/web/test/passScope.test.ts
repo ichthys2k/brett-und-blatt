@@ -13,6 +13,7 @@ import { SYNCED_KEYS } from '../src/lib/settingsBlock';
  */
 const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Zuletzt offener Platz im Echazwerk; die Fabriken selbst liegen je Gerät in IndexedDB': ['echazwerk-platz'],
+  'Bekanntes Gerät bei der Anmeldung mit Spielname: gilt für das Gerät, egal welcher Pass gerade aktiv ist': ['spielgeraet:*'],
   'Verwaltung der Pässe selbst': ['vor-trennung:', 'paesse', 'pass-aktiv', 'pass:', 'pass:*:*', 'pass-pin-versuche', 'passwahl-start', 'passwahl-gefragt', 'sicherung-bekannt', 'karte-loeschen', 'preis-medien-loeschen', 'werkort-loeschen', 'berg-loeschen', 'berg-kennungen-loeschen'],
   'Kennung des Geräts in Zählern, die nur wachsen: muss für alle Pässe gleich bleiben': ['zaehler-geraet', 'farbensortierer:geraet', 'rechnen-kennung'],
   'Ton, Bild und Leistung dieses Geräts': ['ton', 'vibration', 'helligkeit', 'grafik', 'grafik-stufe', 'grafik-bildrate', 'vollbild', 'nacht-heller', 'brett-3d:*', 'brett-3d-ausgefallen:*', 'tisch-3d-figuren:*', 'tafelrunde-3d', 'buehne-darstellung', 'figurenstil', 'figurstil', 'texturpaket', 'icon-satz', 'brettstil', 'brezelbach-goldton'],

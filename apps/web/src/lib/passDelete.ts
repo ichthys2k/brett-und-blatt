@@ -26,6 +26,7 @@ import { disablePush } from './push';
 import { removePassCompletely } from './passRemove';
 import { forgetMeInSeries, knownSeries } from './seriesServer';
 import { GAME_SERVER } from './server';
+import { removePlayName } from './playName';
 import { storage } from './storage';
 import { publicRank } from './tafelRankServer';
 import { fetchTournamentView, forgetInTournament } from './tournament';
@@ -205,6 +206,13 @@ function steps(): DeletionStep[] {
           if (!auth || !syncCode) throw error;
           await removePassLock(passServer, code, { syncCode });
         }
+      },
+    },
+    {
+      id: 'spielname',
+      label: 'Anmeldung mit Spielname entfernen',
+      run: async () => {
+        if (storage.loadPlayLogin() && currentSyncCode()) await removePlayName();
       },
     },
     {

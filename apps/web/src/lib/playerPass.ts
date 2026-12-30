@@ -187,6 +187,8 @@ export function passSyncProblemText(problems: PassSyncProblems): string | null {
 function ensurePassKey(): string | null {
   const existing = parsePassKey(storage.loadPassKey());
   if (existing) return existing;
+  // Nur zum Spielen angemeldet (Spielname und Bilder): Es gibt Schlüssel einzelner Bereiche, nie einen neuen Passschlüssel.
+  if (storage.loadPlayKeys()) return null;
   // Nur über den Spielercode übernommen (#730): Der echte Schlüssel liegt beim anderen Gerät. Ein eigener neuer würde
   // die Blöcke abspalten; bis der echte kommt (Rettungscode, PIN, Konto), wird hier nur aufgezeichnet.
   if (storage.loadPassPartial()) return null;
@@ -221,13 +223,19 @@ export function passSyncSoon(delayMs = 1500): void {
       if (syncState().deleted) notePassDeleted();
       if (!passStillValid()) return;
       const key = ensurePassKey();
-      if (!key) return;
+      if (!key) {
+        const ring = storage.loadPlayKeys();
+        if (ring) notePassSyncResult(await syncPassBlocks(ring, passServer, { stillValid: passStillValid }));
+        return;
+      }
       // Der Ausweis trägt den Schlüssel zu den anderen Geräten, ein neu erzeugter muss also dorthin.
       const pass = readPass();
       if (pass.code) await updatePlayerLock(passServer, pass.code, pass).catch(warnSync('Ausweis-Schloss aktualisieren'));
       await syncNow(passBlock);
       if (!passStillValid()) return;
       notePassSyncResult(await syncPassBlocks(storage.loadPassKey() ?? key, passServer, { stillValid: passStillValid }));
+      // Neuer Name oder neues Bild: auch in die Anmeldung mit Spielname (erst hier geladen, sonst hingen beide Module aneinander).
+      if (passStillValid() && storage.loadPlayLogin()) await (await import('./playName')).refreshPlayLogin(key).catch(warnSync('Spielname nachführen'));
     })()
       .catch(warnSync('Pass abgleichen'))
       .finally(() => {

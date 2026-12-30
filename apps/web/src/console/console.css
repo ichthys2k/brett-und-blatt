@@ -2393,6 +2393,13 @@
   font-size: var(--kns-title);
 }
 
+/* Anmeldung mit Spielname: 36 Bilder als Quadrat aus sechs mal sechs. */
+:root[data-shell='console'] .kns-keypad-keys.kns-keypad-six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 100%;
+  max-width: 28rem;
+}
+
 /* ---------- Einstellen auf der Spielseite (#607, Nachbau) ---------- */
 
 :root[data-shell='console'] .kns-setup-seat-title {
@@ -6338,4 +6345,12 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   left: calc(50% - 0.45rem);
   top: -0.6rem;
   transform: rotate(135deg);
+}
+
+/* Anmelde-Bilder: überall die Emojis des Geräts, nicht die gezeichneten aus der Spielschrift, auf den Tasten wie beim Merken. */
+:root[data-shell='console'] .kns-keypad-six .kns-keypad-key,
+:root[data-shell='console'] .kns-keypad:has(.kns-keypad-six) .kns-keypad-slot,
+:root[data-shell='console'] .kns-login-pictures {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  letter-spacing: 0;
 }
