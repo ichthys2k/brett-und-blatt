@@ -1,0 +1,106 @@
+import { open, seal } from './crypto';
+import { call, contentKeys, lockId, recoveryProof, stretchSecret, type LockSecrets } from './lock';
+import { sanitizeKeyring, type BlockKeyring } from './pass';
+import { PLAYER_EMOJIS } from './player';
+import { SyncError } from './vault';
+
+/**
+ * Anmeldung mit **Spielname und vier Bildern**: der leichte Weg auf ein neues Gerät. Er ist ein Schloss wie beim
+ * Spielerausweis (`lock.ts`), sein Inhalt aber enthält **nicht** den Passschlüssel, sondern nur Kennung, Name, Bild und die
+ * Schlüssel der Blöcke zum Spielen (`PLAY_BLOCK_NAMES`). Alles Übrige braucht weiter die Rettungskarte.
+ */
+
+/** 36 Bilder: die 16 bekannten und 20 weitere. Vier daraus ergeben 1 679 616 Möglichkeiten. */
+export const LOGIN_PICTURES: readonly string[] = [
+  ...PLAYER_EMOJIS,
+  '🐼', '🦁', '🐘', '🦒', '🐙', '🐝', '🦋', '🐌', '🐳', '🦉',
+  '🍄', '🌵', '🍀', '🌙', '🔥', '⚽', '🎲', '🚲', '🏠', '👑',
+];
+export const LOGIN_PICTURE_COUNT = 4;
+
+export const PLAY_NAME_MIN = 3;
+export const PLAY_NAME_MAX = 20;
+
+/** Vergleichsform eines Spielnamens („Mia 27“ = „mia27“) oder null, wenn er nicht geht. */
+export function normalizePlayName(input: string): string | null {
+  const name = input.normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[\s_.-]/g, '');
+  const length = Array.from(name).length;
+  return length >= PLAY_NAME_MIN && length <= PLAY_NAME_MAX && /^[\p{L}\p{N}]+$/u.test(name) ? name : null;
+}
+
+export function randomPictures(): string {
+  // 252 ist das größte Vielfache von 36 im Byte: höhere Werte verwerfen, damit alle Bilder gleich häufig sind.
+  const out: string[] = [];
+  while (out.length < LOGIN_PICTURE_COUNT) {
+    const [b] = crypto.getRandomValues(new Uint8Array(1));
+    if (b! < 252) out.push(LOGIN_PICTURES[b! % LOGIN_PICTURES.length]!);
+  }
+  return out.join('');
+}
+
+export interface PlayPass {
+  token: string;
+  name: string;
+  avatar: string;
+  keys: BlockKeyring;
+}
+
+/** Was das Gerät behält, um sich als bekannt auszuweisen und das Schloss nachzuführen. */
+export interface PlayLogin {
+  playName: string;
+  secrets: LockSecrets;
+  /** Geräte-Geheimnis des Servers. */
+  device?: string;
+}
+
+type Server = () => string | null;
+
+const lockName = (playName: string) => `spielname:${playName}`;
+
+export function playSecrets(playName: string, pictures: string): Promise<LockSecrets> {
+  return stretchSecret(lockName(playName), pictures);
+}
+
+export function sanitizePlayPass(value: unknown): PlayPass | null {
+  const { token, name, avatar, keys } = (value ?? {}) as Record<string, unknown>;
+  const ring = sanitizeKeyring(keys);
+  if (typeof token !== 'string' || !/^[\w-]{32,100}$/.test(token) || !ring) return null;
+  return { token, name: typeof name === 'string' ? name.slice(0, 40) : '', avatar: typeof avatar === 'string' ? avatar.slice(0, 20) : '', keys: ring };
+}
+
+const sealPlay = async (secrets: LockSecrets, share: string, pass: PlayPass) => seal(await contentKeys(secrets, share), { v: 1, spiel: pass });
+
+/** Legt die Anmeldung an. Wirft `LockTakenError`, wenn es den Spielnamen schon gibt. */
+export async function createPlayLogin(serverUrl: Server, playName: string, secrets: LockSecrets, syncCode: string, pass: PlayPass): Promise<void> {
+  const id = await lockId(lockName(playName));
+  const made = await call(serverUrl, id, 'anlegen', { auth: secrets.auth, recovery: await recoveryProof(syncCode), profile: 'name' });
+  await call(serverUrl, id, 'speichern', { auth: secrets.auth, data: await sealPlay(secrets, String(made.share), pass), rev: 0 });
+}
+
+/** Meldet an. `device`: Geräte-Geheimnis von früher; die Antwort nennt das gültige. */
+export async function openPlayLogin(serverUrl: Server, playName: string, secrets: LockSecrets, device?: string): Promise<{ pass: PlayPass; login: PlayLogin; missed: number }> {
+  const opened = await call(serverUrl, await lockId(lockName(playName)), 'oeffnen', { auth: secrets.auth, ...(device ? { device } : {}) });
+  let pass: PlayPass | null = null;
+  try {
+    const value = (await open(await contentKeys(secrets, String(opened.share)), String(opened.data))) as { spiel?: unknown };
+    pass = sanitizePlayPass(value?.spiel);
+  } catch {
+    // fällt durch
+  }
+  if (!pass) throw new SyncError('Die Anmeldung lässt sich nicht öffnen.');
+  const fresh = typeof opened.device === 'string' ? opened.device : device;
+  return { pass, login: { playName, secrets, ...(fresh ? { device: fresh } : {}) }, missed: typeof opened.missed === 'number' ? opened.missed : 0 };
+}
+
+/** Schreibt Name, Bild und Schlüssel neu (auf dem Gerät mit dem ganzen Pass). */
+export async function savePlayLogin(serverUrl: Server, login: PlayLogin, pass: PlayPass): Promise<void> {
+  const id = await lockId(lockName(login.playName));
+  const proof = { auth: login.secrets.auth, ...(login.device ? { device: login.device } : {}) };
+  const opened = await call(serverUrl, id, 'oeffnen', proof);
+  await call(serverUrl, id, 'speichern', { ...proof, data: await sealPlay(login.secrets, String(opened.share), pass), rev: Number(opened.rev) });
+}
+
+/** Entfernt die Anmeldung mit der Rettungskarte; der Spielname wird wieder frei. */
+export async function removePlayLogin(serverUrl: Server, playName: string, syncCode: string): Promise<void> {
+  await call(serverUrl, await lockId(lockName(playName)), 'loeschen', { recovery: await recoveryProof(syncCode) });
+}

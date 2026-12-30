@@ -72,7 +72,7 @@ export async function recoveryProof(syncCode: string): Promise<string> {
   return toBase64Url(new Uint8Array(bits));
 }
 
-function contentKeys(secrets: LockSecrets, share: string): Promise<VaultKeys> {
+export function contentKeys(secrets: LockSecrets, share: string): Promise<VaultKeys> {
   const wrap = fromBase64Url(secrets.wrap);
   const part = fromBase64Url(share);
   const joined = new Uint8Array(wrap.length + part.length);
@@ -113,7 +113,7 @@ export function lockMessage(status: number, body: Json, now = Date.now()): strin
     if (left === null) return 'Das stimmt nicht.';
     const tries = (n: number) => `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`;
     if (!waitMs) {
-      const free = typeof body.fails === 'number' ? Math.max(0, FREE_TRIES - body.fails) : left;
+      const free = typeof body.fails === 'number' ? Math.max(0, (typeof body.free === 'number' ? body.free : FREE_TRIES) - body.fails) : left;
       return free > 0 ? `Falsch. Noch ${tries(free)}, danach muss man warten.` : 'Falsch. Jetzt muss man eine Weile warten.';
     }
     const next = waitMs > HOUR_MS ? `Gesperrt bis ${untilText(waitMs, now)}.` : `Nächster Versuch ${waitText(waitMs)}.`;
@@ -139,7 +139,7 @@ export function lockMessage(status: number, body: Json, now = Date.now()): strin
  */
 export class LockTakenError extends SyncError {}
 
-async function call(serverUrl: Server, id: string, action: string, body: unknown): Promise<Json> {
+export async function call(serverUrl: Server, id: string, action: string, body: unknown): Promise<Json> {
   const server = serverUrl();
   if (!server) throw new SyncError('Diese Fassung kennt keinen Spieleserver.');
   let res: Response;

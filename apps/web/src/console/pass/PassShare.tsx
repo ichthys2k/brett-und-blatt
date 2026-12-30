@@ -6,6 +6,7 @@ import { printEmergencyCard } from '../../lib/emergencyCard';
 import { SHARE_LABEL, SHARE_SECTIONS, canShareLevel, currentShareLink, publishShare, stopShare, type ShareSection } from '../../lib/passShare';
 import { shareCardImage } from '../../lib/passShareImage';
 import { emergencyCard, emergencyLink, isPartialPass, passBlock } from '../../lib/playerPass';
+import { isPlayOnly } from '../../lib/playName';
 import { paths } from '../../lib/router';
 import { rescueState } from '../../lib/rescue';
 import { useRewardsHidden } from '../../lib/rewards';
@@ -23,7 +24,7 @@ export function ConsoleRescue({ onChange }: { onChange?: () => void }) {
   const [marked, setMarked] = useState(() => storage.loadRescue());
   const state = rescueState(storage.loadPlayerCode() !== null, sync.code !== null, marked);
   // Nur teilweise übernommen (#730): Eine eigene Rettungskarte hier würde einen zweiten Weg ohne Fortschritt anlegen.
-  if (state === 'none' || state === 'ok' || isPartialPass()) return null;
+  if (state === 'none' || state === 'ok' || isPartialPass() || isPlayOnly()) return null;
   const card = emergencyCard();
   return (
     <KnsSection title={t('rescue.title')} hint={state === 'create' ? t('rescue.noCode') : t('rescue.text')} className="kns-rescue">
