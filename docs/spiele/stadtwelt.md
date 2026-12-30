@@ -1,6 +1,6 @@
 # Eine gemeinsame Welt je Stadt
 
-Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Der Server rechnet Boden und Fabrik mit, schreibt Protokoll und nimmt zurück (Schalter `stadtwelt`, aus). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Gespielt wird unter `#/welt/mutschelbach?stadtwelt=offen` bzw. `?stadtwelt=<Klassencode>`; solange der Schalter aus ist, steht dort nur ein Hinweis.** Der freigegebene Datenschutztext gilt nur für Gruppen bis acht; vor dem Einschalten braucht es sein Ja zum neuen Wortlaut.
+Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Der Server rechnet Boden und Fabrik mit, schreibt Protokoll und nimmt zurück (Schalter `stadtwelt`, aus). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Gespielt wird unter `#/welt/mutschelbach?stadtwelt=offen` bzw. `?stadtwelt=<Klassencode>`; solange der Schalter aus ist, steht dort nur ein Hinweis.** Den Datenschutztext (`docs/datenschutz-stadtwelt.md`) hat er am 30.12.2026 freigegeben, das Einschalten noch nicht.
 
 ## Wer darf was
 
@@ -55,13 +55,29 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 - **Ablage:** Im Speicher steht nur die letzte Minute (`Journal.take`), Älteres liegt zeilenweise in der Datenbank des Raums und wird zusammen mit dem Stand gesichert.
 - **Rücknahme** geht als Handgriff `restore` durch die gemeinsame Reihe. Er gilt nur vom Absender `leitung`, den allein der Server setzt.
 - **Bleibt außen vor:** Unter einem Bau wird nichts zurückgesetzt. Gefällte Bäume wachsen von selbst nach. Beutel ändern sich nicht: Wer Erde mitgenommen hat, behält sie. Auch an der Fabrik kostet und bringt eine Rücknahme kein Material; zurückgeholte Lager sind leer, ein Ofen mit Inhalt bleibt stehen.
-- **Grenzen:** Neue Bauplätze lassen sich nicht zurücknehmen, ebenso Ebnen und Halden der Fabrik. Je Stadt gibt es höchstens acht Bauplätze: Ein Kind allein könnte alle belegen. Das muss vor dem Einschalten geklärt sein.
+- **Grenzen:** Ebnen und Halden der Fabrik lassen sich nicht zurücknehmen. Je Stadt gibt es höchstens acht Bauplätze und vier Gleise. Eine Person allein könnte alle belegen; die Leitung schafft dann Platz: Bauplätze entfernt sie (nächster Abschnitt), Gleise gehen mit „Zurücknehmen“ weg.
 - **Zurücknehmen** nach Person, Zeitraum und Feldern. Zurück geht nur, was noch so dasteht, wie die Person es hinterlassen hat. Hat danach jemand anders dort gebaut, bleibt dessen Arbeit; die Leitung sieht, wie viele Stellen das sind, bevor sie bestätigt.
 - Die Rücknahme steht selbst im Protokoll und lässt sich zurücknehmen.
 - **Ansicht:** `apps/web/src/console/stadtwelt/CityLead.tsx`, Texte und Aufrufe in `apps/web/src/lib/cityLead.ts`. Als Ort steht dort der bekannte Ort, der dem am meisten geänderten Feld am nächsten liegt (`placeName`). Gesperrte stehen immer in der Liste. Nachsehen legt keine Stadt an.
 - **Frist:** 30 Tage, wie an der Baustelle der Stadt, höchstens 20.000 Einträge.
 - **Rutschen** zählt zu dem Stich, der es ausgelöst hat.
 - **Ganze Stadt zurück:** Dafür gibt es schon das Zurückspulen durch den Betreiber (`apps/server/src/rewind.ts`, bis 30 Tage). Die Baustelle legt zusätzlich eigene Sicherungen an; ob die Stadtwelt sie braucht, zeigt die Größe des Stands.
+
+## Bauplätze entfernen
+
+Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, die Leitung (öffentlich der Betreiber) kann einen samt Bauten wegnehmen.
+
+- **Kein Zug der Reihe:** Züge nennen einen Platz über seine Nummer, und die späteren rücken auf. `withoutPlot` (`packages/fabrik-gelaende/src/save.ts`) ändert deshalb den gesicherten Stand; `CityRoom.edit` sichert vorher alles, legt den neuen Stand ab und schließt die Leitungen. Die Geräte laden von selbst neu (Nachricht `again`, Feld `cut` beim Ankommen).
+- **Weg sind** Häuser, Bahnen, Lagerbestand, Linien und Gleise von und zu dem Platz, auch was darauf gerade unterwegs ist. Der Boden wird wieder wie vor dem Anlegen. Zurücknehmen geht nicht; das sagt die Rückfrage.
+- **Unterwegsiges** von Geräten, die noch mit dem alten Stand rechnen, verfällt: Es träfe womöglich den falschen Platz.
+- **Protokoll:** Einträge zu dem Platz fallen weg, denn auf derselben Kachel bekäme ein neuer dieselbe Kennung.
+- Hang und Talplatz gehören zur Stadt und lassen sich nicht entfernen.
+
+## Melden (öffentlich)
+
+- Im Weltmenü unter „Einstellungen“ steht „Bauwerk hier melden“. Es gilt für alles an dieser Stelle, auch für gegrabene Schrift, und nimmt nichts weg: Das Bauwerk bleibt, bis der Betreiber nachgesehen hat (Entscheidung von Cornelius am 30.12.2026).
+- Abgelegt werden nur Feld (32 × 32 m), Zahl und Zeitpunkt der letzten Meldung, **nicht, wer meldet**. Gegen Hochtreiben merkt sich der Server das nur im Arbeitsspeicher: je Person ein Feld einmal und höchstens zehn Felder am Tag. Höchstens 200 Felder, nach 30 Tagen ohne neue Meldung verschwinden sie.
+- Auf `#/betreiber` stehen die gemeldeten Stellen mit „Hingehen“ (`&feld=<x>,<z>`), „Wer hat hier gebaut?“ (das Feld samt Nachbarn, 30 Tage) und „Erledigt“. Eine Benachrichtigung gibt es nicht.
 
 ## Schritte
 
@@ -78,11 +94,13 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 - [x] Bauen und Graben der Stadt in der Oberfläche; Anzeige des eigenen Materials; mit drei Browsern am lokalen Server geprüft
 - [ ] Auf echten Geräten prüfen
 - [ ] Der gewöhnliche Besuch der Klassenstadt und der öffentlichen Stadt zeigt den gemeinsamen Stand
-- [ ] Bauplätze: Schutz davor, dass eine Person alle belegt
+- [x] Bauplätze: Die Leitung kann einen Platz samt Bauten entfernen
+- [x] Öffentliche Stadt: Bauwerke melden, Liste für den Betreiber
 - [x] Ansicht für die Leitung einer Klasse: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre für einen Tag
 - [x] Dieselbe Ansicht für den Betreiber der öffentlichen Stadt auf `#/betreiber`, mit dem Betreiber-Schlüssel
 - [ ] Auswahl nach Gebiet in der Ansicht
 - [x] Last mit 30 Geräten am lokalen Server (Boden)
-- [ ] Ja zum Datenschutztext (liegt Cornelius seit 30.12.2026 vor)
-- [ ] Offene Punkte der Prüfliste in `docs/jugendschutz.md` („Gemeinsame Stadt“) entscheiden, vor allem gelegte Schrift in der öffentlichen Stadt
+- [x] Ja zum Datenschutztext (Cornelius, 30.12.2026, für Klassen und öffentliche Stadt)
+- [ ] Ja zum Einschalten von `stadtwelt`; der Text kommt dann wortgleich auf die Datenschutzseite
+- [x] Gelegte Schrift in der öffentlichen Stadt: erlaubt, mit Melden-Knopf (Cornelius, 30.12.2026)
 - [ ] Bestehende Gruppenstände: Cornelius fragen, vorher weder löschen noch umziehen

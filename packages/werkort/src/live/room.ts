@@ -11,10 +11,12 @@ const VERSION = /^[0-9A-Za-z.:-]{1,64}$/;
 const MAX_CHARS = 4200;
 
 /** Vom Gerät: `hello` einmal nach dem Verbinden, dann `act` je Handgriff. */
-export type ToRoom = { t: 'hello'; key: string; dev: string; version: string; name?: string } | { t: 'act'; n: number; c: unknown };
+export type ToRoom = { t: 'hello'; key: string; dev: string; version: string; name?: string; cut?: number } | { t: 'act'; n: number; c: unknown };
 /** `version`: Hier wird mit einer anderen Fassung der App gespielt. `denied`: nicht in der Gruppe. */
 export type FromRoom<C = unknown> =
-  | { t: 'welcome'; you: string; revision: number; base: LivePoint; welcome: Welcome<C>; online: string[] }
+  | { t: 'welcome'; you: string; revision: number; base: LivePoint; welcome: Welcome<C>; online: string[]; cut?: number }
+  /** Der Server hat den Stand außer der Reihe geändert (`CityRoom.edit`): alles neu laden, Unterwegsiges verfällt. */
+  | { t: 'again' }
   | { t: 'beat'; beat: Beat<C>; online?: string[] }
   /** Der Stand an der Stelle `seq` liegt jetzt beim Server; `print` ist sein Fingerabdruck (`fingerprint`). */
   | { t: 'stored'; seq: number; revision: number; print: string }
@@ -29,7 +31,7 @@ export function readToRoom(message: unknown): ToRoom | null {
     const m = JSON.parse(message) as Record<string, unknown> | null;
     if (m?.t === 'act' && Number.isSafeInteger(m.n) && m.c !== undefined) return { t: 'act', n: m.n as number, c: m.c };
     if (m?.t === 'hello' && [[m.key, TOKEN], [m.dev, DEVICE], [m.version, VERSION]].every(([v, form]) => typeof v === 'string' && (form as RegExp).test(v))) {
-      return { t: 'hello', key: m.key as string, dev: m.dev as string, version: m.version as string, ...(typeof m.name === 'string' ? { name: m.name.slice(0, 80) } : {}) };
+      return { t: 'hello', key: m.key as string, dev: m.dev as string, version: m.version as string, ...(typeof m.name === 'string' ? { name: m.name.slice(0, 80) } : {}), ...(Number.isSafeInteger(m.cut) ? { cut: m.cut as number } : {}) };
     }
   } catch {
     /* kein JSON */

@@ -137,7 +137,7 @@ function DigPlay({ at, mine, room, other, guest }: { at: Place; mine: string | u
 }
 
 /** Die Stadt mit einem Werkort zum Graben, gleich woher er kommt: dieses Gerät oder eine Gruppe. */
-export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, dug, choose, step }, warning, start, code, near, alone = true, other, onRestart, guest }: {
+export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, dug, choose, step }, warning, start, code, near, alone = true, other, onReport, onRestart, guest }: {
   digging: Omit<Digging, 'warning' | 'saves' | 'restart'>;
   warning?: string | undefined;
   start: { x: number; z: number; yaw: number };
@@ -148,6 +148,8 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   /** An den gemeinsamen Bergen gibt es keinen Einstieg. */
   alone?: boolean;
   other?: DigBinding['other'];
+  /** Gleichbleibend. */
+  onReport?: DigBinding['onReport'];
   onRestart?: (() => void) | undefined;
   guest?: DigGuest | undefined;
 }) {
@@ -175,8 +177,8 @@ export function DigView({ digging: { work, bag, gear, make, dropWood, chosen, du
   const covered = guest?.covered;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart, portrait: portraitOf, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
-    [work, ground, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, guide, onRestart, near, alone, other?.label, atFactory, covered],
+    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, onDropWood: dropWood, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, ground, bag, gear, onMake, dropWood, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;

@@ -1,9 +1,10 @@
 import { KnsBanner, KnsButton, KnsActionRow, KnsChoiceRow, KnsDialog, KnsList, KnsListItem, KnsSection, askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { useState } from 'react';
-import { BAN_MS, CITY_PROBLEMS, LEAD_ID, SPANS, cityBan, cityPeople, cityRevert, personMeta, personName, revertText, type CityPerson, type CityProblem, type Span } from '../../lib/cityLead';
+import { BAN_MS, CITY_PROBLEMS, LEAD_ID, SPANS, around, cityBan, cityPeople, cityPlots, cityReports, cityRevert, citySettle, cityUnplot, personMeta, personName, plotMeta, unplotText, reportMeta, revertText, type CityPerson, type CityPlot, type CityProblem, type CityReport, type Span } from '../../lib/cityLead';
 import type { City } from '../../lib/cityWork';
 import { useFeature } from '../../lib/features';
 import { GAME_SERVER } from '../../lib/server';
+import { navigate, paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
 
 /*
@@ -17,6 +18,8 @@ interface Shown {
   from: number;
   to: number;
   span: Span;
+  /** Nur rund um diese gemeldete Stelle. */
+  spot: CityReport | null;
 }
 
 export function CityLead({ code }: { code: string }) {
@@ -43,25 +46,26 @@ function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; h
     setProblem(await what());
     setBusy(false);
   };
-  const look = async (next: Span): Promise<CityProblem | null> => {
+  const look = async (next: Span, spot: CityReport | null = shown?.spot ?? null): Promise<CityProblem | null> => {
     const to = Date.now();
     const from = to - SPANS[next].ms;
-    const answer = await cityPeople(city, key, from, to);
+    const answer = await cityPeople(city, key, from, to, spot ? around(spot.plot) : undefined);
     if (typeof answer === 'string') return answer;
-    setShown({ ...answer, from, to, span: next });
+    setShown({ ...answer, from, to, span: next, spot });
     return null;
   };
-  const undo = (person: CityPerson, { from, to, span: asked }: Shown) =>
+  const undo = (person: CityPerson, { from, to, span: asked, spot }: Shown) =>
     run(async () => {
-      const probe = await cityRevert(city, key, person.who, from, to, true);
+      const plots = spot ? around(spot.plot) : undefined;
+      const probe = await cityRevert(city, key, person.who, from, to, true, plots);
       if (typeof probe === 'string') return probe;
       if (probe.places === 0) {
         await askAlert({ title: 'Nichts mehr zurückzunehmen', text: 'An diesen Stellen steht schon wieder der frühere Zustand, oder jemand anders hat dort weitergearbeitet.' });
         return look(asked);
       }
-      const title = person.who === LEAD_ID ? 'Das Zurücknehmen aufheben?' : `Zurücknehmen, was ${person.name ?? 'diese Person'} ${SPANS[asked].text} verändert hat?`;
+      const title = person.who === LEAD_ID ? 'Das Zurücknehmen aufheben?' : `Zurücknehmen, was ${person.name ?? 'diese Person'} ${SPANS[asked].text}${spot ? ` rund um die gemeldete Stelle bei ${spot.place}` : ''} verändert hat?`;
       if (!(await askConfirm({ title, text: revertText(probe), action: person.who === LEAD_ID ? 'Aufheben' : 'Zurücknehmen', danger: true }))) return null;
-      const done = await cityRevert(city, key, person.who, from, to, false);
+      const done = await cityRevert(city, key, person.who, from, to, false, plots);
       return typeof done === 'string' ? done : look(asked);
     });
   const ban = (person: CityPerson, asked: Span) =>
@@ -86,6 +90,7 @@ function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; h
         if (shown) void run(() => look(next));
       }} />
       <KnsActionRow label="Wer hat etwas verändert?" action={shown ? 'Neu laden' : 'Nachsehen'} disabled={busy || !ready} onAction={() => void run(() => look(span))} />
+      {shown?.spot && <KnsActionRow label={`Nur rund um die gemeldete Stelle bei ${shown.spot.place}`} action="Ganze Stadt" disabled={busy} onAction={() => void run(() => look(span, null))} />}
       {shown && shown.people.length === 0 && <KnsBanner>{`Niemand hat ${SPANS[shown.span].text} etwas verändert.`}</KnsBanner>}
       {shown && shown.people.length > 0 && (
         <KnsList>
@@ -98,6 +103,13 @@ function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; h
           })}
         </KnsList>
       )}
+      {city === 'offen' && (
+        <Reports accessKey={key} disabled={busy || !ready} run={run} onLook={(spot) => {
+          setSpan('month');
+          void run(() => look('month', spot));
+        }} />
+      )}
+      <Plots city={city} accessKey={key} disabled={busy || !ready} run={run} />
       {shown && open && (
         <KnsDialog
           title={personName(open, city)}
@@ -120,5 +132,84 @@ function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; h
         </KnsDialog>
       )}
     </KnsSection>
+  );
+}
+
+type Run = (what: () => Promise<CityProblem | null>) => Promise<void>;
+
+/** Die selbst angelegten Bauplätze; je Stadt gibt es nur acht. */
+function Plots({ city, accessKey: key, disabled, run }: { city: City; accessKey: string; disabled: boolean; run: Run }) {
+  const [plots, setPlots] = useState<CityPlot[] | null>(null);
+  const look = async (): Promise<CityProblem | null> => {
+    const answer = await cityPlots(city, key);
+    if (typeof answer === 'string') return answer;
+    setPlots(answer.plots);
+    return null;
+  };
+  const remove = (plot: CityPlot) =>
+    run(async () => {
+      const ok = await askConfirm({
+        title: `Bauplatz „${plot.name}“ entfernen?`,
+        text: `${unplotText(plot)} Alles darauf verschwindet für alle: Häuser, Bahnen, das Material im Lager und die Linien dorthin. Der Boden wird wieder wie früher. Das lässt sich nicht zurücknehmen.`,
+        action: 'Entfernen', danger: true,
+      });
+      if (!ok) return null;
+      const done = await cityUnplot(city, key, plot.id);
+      return typeof done === 'string' ? done : look();
+    });
+  return (
+    <>
+      <KnsActionRow label="Bauplätze" hint="Höchstens acht je Stadt. Einen, der stört, kannst du entfernen." action={plots ? 'Neu laden' : 'Ansehen'} disabled={disabled} onAction={() => void run(look)} />
+      {plots && plots.length === 0 && <KnsBanner>Noch hat niemand einen eigenen Bauplatz angelegt.</KnsBanner>}
+      {plots && plots.length > 0 && (
+        <KnsList>
+          {plots.map((plot) => <KnsListItem key={plot.id} leading="🔨" title={plot.name} meta={plotMeta(plot)} trailing="Entfernen" disabled={disabled} onActivate={() => void remove(plot)} />)}
+        </KnsList>
+      )}
+    </>
+  );
+}
+
+/** Was Leute in der öffentlichen Stadt gemeldet haben. */
+function Reports({ accessKey: key, disabled, run, onLook }: { accessKey: string; disabled: boolean; run: Run; onLook(spot: CityReport): void }) {
+  const [reports, setReports] = useState<CityReport[] | null>(null);
+  const [open, setOpen] = useState<CityReport | null>(null);
+  const load = async (): Promise<CityProblem | null> => {
+    const answer = await cityReports(key);
+    if (typeof answer === 'string') return answer;
+    setReports(answer.reports);
+    return null;
+  };
+  const settle = ({ plot }: CityReport) =>
+    run(async () => {
+      const done = await citySettle(key, plot);
+      return typeof done === 'string' ? done : load();
+    });
+  return (
+    <>
+      <KnsActionRow label="Gemeldete Stellen" action={reports ? 'Neu laden' : 'Ansehen'} disabled={disabled} onAction={() => void run(load)} />
+      {reports && reports.length === 0 && <KnsBanner>Zurzeit ist nichts gemeldet.</KnsBanner>}
+      {reports && reports.length > 0 && (
+        <KnsList>
+          {reports.map((report) => <KnsListItem key={report.plot} leading="⚠️" title={`Bei ${report.place}`} meta={reportMeta(report)} trailing="›" disabled={disabled} onActivate={() => setOpen(report)} />)}
+        </KnsList>
+      )}
+      {open && (
+        <KnsDialog
+          title={`Gemeldet bei ${open.place}`}
+          size="s"
+          onClose={() => setOpen(null)}
+          actions={
+            <>
+              <KnsButton onClick={() => { setOpen(null); void settle(open); }}>Erledigt</KnsButton>
+              <KnsButton onClick={() => navigate(paths.cityWorld('offen', open.plot))}>Hingehen</KnsButton>
+              <KnsButton variant="primary" onClick={() => { setOpen(null); onLook(open); }}>Wer hat hier gebaut?</KnsButton>
+            </>
+          }
+        >
+          <p>{reportMeta(open)}</p>
+        </KnsDialog>
+      )}
+    </>
   );
 }

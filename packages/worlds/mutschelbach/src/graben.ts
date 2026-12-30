@@ -145,6 +145,8 @@ export interface DigBinding {
   onRestart?: (() => void) | undefined;
   /** Der andere Stand dieser Probe, wenn es einen gibt: Eintrag im Weltmenü. */
   other?: { label: string; hint: string; onSelect(): void } | undefined;
+  /** Öffentliche Stadt: meldet, was an dieser Stelle (Meter) gebaut oder gegraben ist. */
+  onReport?: ((x: number, z: number) => void) | undefined;
   /** Gilt hier die Bedienung zum Graben? Ohne Angabe nur am Probegebiet. Wird einmal je Bild gefragt. */
   near?(x: number, z: number): boolean;
   /** Der Einstieg: Bild der Figur und ihre Stimme. `onSay` bekommt jeden neuen Satz, `onRepeat` fehlt, wenn nicht vorgelesen wird. */

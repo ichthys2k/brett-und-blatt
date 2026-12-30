@@ -48,19 +48,31 @@ describe('Drachenflug', () => {
     expect(d.kraft).toBe(1);
   });
 
-  it('landet langsam auf freiem Boden, streift schnell darüber hinweg', () => {
-    const schnell = neuerDrache(0, 8, 0, 0, true);
-    schnell.tempo = 50;
-    schnell.zielNeigung = schnell.neigung = -0.3;
-    flieg(schnell, 2);
-    expect(schnell.luft).toBe(true);
-    expect(schnell.y).toBeGreaterThanOrEqual(0.6);
-    const sanft = neuerDrache(0, 4, 0, 0, true);
-    sanft.tempo = 18;
-    sanft.zielNeigung = sanft.neigung = -0.3;
-    expect(flieg(sanft, 3)).toContain('gelandet');
-    expect(sanft.y).toBe(0);
-    expect(sanft.luft).toBe(false);
+  it('setzt aus jedem Sinkflug auf, auch schnell und steil, ohne abzuprallen', () => {
+    for (const [tempo, neigung] of [[18, -0.3], [34, -0.1], [50, -0.3], [65, -1.2]] as const) {
+      const d = neuerDrache(0, 8, 0, 0, true);
+      d.tempo = tempo;
+      d.zielNeigung = d.neigung = neigung;
+      const aus = flieg(d, 6);
+      expect(aus, `Tempo ${tempo}, Neigung ${neigung}`).toContain('gelandet');
+      expect(aus).not.toContain('rempler');
+      expect([d.luft, d.y]).toEqual([false, 0]);
+    }
+  });
+
+  it('streift im Himmelsrausch flach darüber hinweg', () => {
+    const d = neuerDrache(0, 0.7, 0, 0, true);
+    d.tempo = 60;
+    flieg(d, 1);
+    expect(d.luft).toBe(true);
+  });
+
+  it('weicht beim Aufsetzen auf den freien Fleck daneben aus', () => {
+    const pfosten: Umgebung = { ...FLACH, frei: (x) => Math.abs(x) > 1.5 };
+    const d = neuerDrache(0, 4, 0, 0, true);
+    d.zielNeigung = d.neigung = -0.5;
+    expect(flieg(d, 3, {}, pfosten)).toContain('gelandet');
+    expect(Math.abs(d.x)).toBeGreaterThan(1.5);
   });
 
   it('wird über einer Wand hochgedrückt und bleibt in der Welt', () => {
