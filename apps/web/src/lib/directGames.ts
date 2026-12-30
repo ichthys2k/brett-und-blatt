@@ -44,4 +44,23 @@ export const ECHAZWERK = {
   online: false,
 } as const;
 
-export const DIRECT_GAMES: readonly (typeof FIGURENZAUBER | typeof ECHAZWERK)[] = [FIGURENZAUBER, ECHAZWERK];
+/** Die öffentliche gemeinsame Stadt (#2577); die der Klasse steht auf der Klassenseite. */
+export const GEMEINSAME_STADT = {
+  id: 'gemeinsame-stadt',
+  name: 'Gemeinsame Stadt',
+  symbol: '🏗',
+  players: { min: 1, max: 64 },
+  meta: '3D-Aufbauspiel mit allen · 1–64 Spieler',
+  description: 'Alle graben und bauen in derselben Stadt: Grabe, fälle Bäume, stelle Häuser auf und lege Bahnen. Was du baust, sehen alle.',
+  howToPlay: [
+    'Grabe und fälle Bäume von Hand. Was du sammelst, liegt in deinem Beutel.',
+    'Lege einen Bauplatz an oder baue bei anderen mit. Häuser kosten Material.',
+    'Ändern und abreißen kannst du nur, was du selbst gebaut hast.',
+    'Hat jemand etwas Gemeines gebaut? Im Menü kannst du die Stelle melden.',
+    'Mit deiner Klasse baust du in eurer eigenen Stadt. Den Weg dorthin findest du bei der Klasse.',
+  ],
+  href: paths.cityWorld('offen'),
+  online: true,
+} as const;
+
+export const DIRECT_GAMES: readonly (typeof FIGURENZAUBER | typeof ECHAZWERK | typeof GEMEINSAME_STADT)[] = [FIGURENZAUBER, ECHAZWERK, GEMEINSAME_STADT];

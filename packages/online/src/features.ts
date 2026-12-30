@@ -121,7 +121,7 @@ export const FEATURES = {
   },
   stadtwelt: {
     label: 'Gemeinsam bauen und graben in der ganzen Stadt',
-    detail: 'Eine Klasse oder die öffentliche Stadt baut an einem gemeinsamen Stand. Der Server hält 30 Tage fest, wer wann welche Stelle geändert hat, damit die Leitung es zurücknehmen kann. Datenschutztext als Entwurf in `docs/datenschutz-stadtwelt.md`: Freigabe ausstehend.',
+    detail: 'Eine Klasse oder die öffentliche Stadt baut an einem gemeinsamen Stand. Der Server hält 30 Tage fest, wer wann welche Stelle geändert hat, damit die Leitung es zurücknehmen kann. Datenschutztext in `docs/datenschutz-stadtwelt.md`: Text und Schalter für Klassen und die öffentliche Stadt am 30.12.2026 von Cornelius freigegeben.',
     issues: [2577],
   },
   'aufbau-gruppen': {

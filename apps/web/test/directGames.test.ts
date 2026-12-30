@@ -17,6 +17,11 @@ describe('Eigenständige 3D-Spiele in der Bibliothek', () => {
     expect(kachel?.online).toBe(false);
   });
 
+  it('die gemeinsame Stadt führt in die öffentliche', () => {
+    const kachel = threeDMain(threeDGames()).find((g) => g.id === 'gemeinsame-stadt');
+    expect(parseRoute(kachel!.href)).toMatchObject({ name: 'world', worldId: 'mutschelbach', stadtwelt: 'offen' });
+  });
+
   it('die Höchstzahl auf der Kachel ist die des Spiels', () => {
     expect(DIRECT_GAMES[0]!.players.max).toBe(FZ_MAX_PLAYERS);
   });
@@ -25,8 +30,9 @@ describe('Eigenständige 3D-Spiele in der Bibliothek', () => {
     const ids = (players: number | null, query: string) => filterWorlds(DIRECT_GAMES, players, query).map((g) => g.id);
     expect(ids(null, 'figuren')).toEqual(['figurenzauber']);
     expect(ids(null, 'Laterne')).toEqual(['figurenzauber']);
-    expect(ids(1, '')).toEqual(['figurenzauber', 'echazwerk']);
-    expect(ids(33, '')).toEqual([]);
+    expect(ids(1, '')).toEqual(['figurenzauber', 'echazwerk', 'gemeinsame-stadt']);
+    expect(ids(33, '')).toEqual(['gemeinsame-stadt']);
+    expect(ids(65, '')).toEqual([]);
     expect(ids(null, 'schach')).toEqual([]);
   });
 
