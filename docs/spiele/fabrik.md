@@ -288,7 +288,7 @@ Auf den Kupferlagern (groß in den Bambusbergen, klein westlich der Stadt) förd
 
 ## Farmen (L2)
 
-Felder und Gehege legt man von Hand an (`packages/farmen`). Im Kern ist eine Farm eine **Quelle**, deren Takt sich durch die Zahl der Tiere oder Ackerfelder teilt. Nichts davon ist im Spiel zu sehen oder angeschlossen.
+Felder und Gehege legt man von Hand an (`packages/farmen`). Im Kern ist eine Farm eine **Quelle**, deren Takt sich durch die Zahl der Tiere oder Ackerfelder teilt. Im Gelände sind sie unter „Hof“ zu bauen ([`farmen.md`](farmen.md), „Höfe in der Fabrik“).
 
 - **Zahl je Gebäude** (`herd`): `place` und `configure` setzen sie, mit Rücknahme. Takt = Takte je Tier oder Feld ÷ Zahl, aufgerundet. Ohne Tiere steht die Farm still (`starved`), nichts verhungert oder verdirbt. Eine neue Zahl gilt ab dem nächsten Arbeitsgang.
 - **Woher die Zahl kommt**, entscheidet später die Bedienung (L3 Felder, L4 Tiere): Der Kern prüft nur die Höchstzahl, nicht Zaun, Fläche oder Tiere.

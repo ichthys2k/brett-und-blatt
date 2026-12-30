@@ -58,8 +58,16 @@ const tool = (long: number, head: Vec, color: string): Box[] => [[[0, long / 2, 
 const roller = (x: number, way: number): Rig => ({ pivot: [x, 0.68, 0.46], motion: 'spin', axis: 'z', amount: way * 3, boxes: [...star(3, 0.8, 0.17, EISEN), [[0, 0, 0.06], [0.2, 0.2, 0.08], STAHL]] });
 const crate = (at: Vec, lift: number, size = 0.42): Rig => ({ pivot: at, motion: 'lift', amount: lift, pace: 0.8, boxes: [[[0, 0, 0], [size, size, size], KISTE], [[0, 0, 0], [size + 0.02, size * 0.18, size + 0.02], DUNKEL]] });
 
+/** Höfe: Vor dem Stall hebt sich ein Heubündel, eine Kanne oder ein Korb. */
+const heave = (color: string, size: number): Rig => ({ pivot: [-0.6, 0.2, 0.72], motion: 'lift', amount: 0.45, pace: 0.6, boxes: [[[0, 0, 0], [size, size, size], color], [[0, 0, 0], [size + 0.02, size * 0.18, size + 0.02], DUNKEL]] });
+
 /** Je Haus, was sich bewegt. Das unterschlächtige Wasserrad dreht sich schon in `waterScene.ts`, Bänder laufen im Shader. */
 export const WORKS: Partial<Record<BuildingKey, Work>> = {
+  'farm-field': { rigs: [heave('#d8a53a', 0.4)] },
+  'hen-run': { rigs: [heave('#f7f2e4', 0.28)] },
+  'sheep-pen': { rigs: [heave('#f4f1e6', 0.42)] },
+  'goat-pen': { rigs: [heave('#dfe5ea', 0.34)] },
+  'cow-pen': { rigs: [heave('#dfe5ea', 0.44)] },
   quarry: {
     // Die Spitzhacke vorn und ein heller Block, der aus der Grube (+x) hochgezogen wird; den sieht man auch von weitem.
     rigs: [
