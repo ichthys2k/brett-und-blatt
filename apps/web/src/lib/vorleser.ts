@@ -203,6 +203,7 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   const token = Symbol('speech');
   sequenceToken = token;
   if (BASE && !loadedManifest) await loadVorleser();
+  preload(parts.flatMap((part) => recordingIds(part.spoken) ?? []));
   for (const { spoken, index } of parts) {
     if (sequenceToken !== token) return false;
     showHighlight([texts[index]]);
@@ -217,8 +218,35 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   return true;
 }
 
+// Vorab geladene Aufnahmen: Ohne sie holt der Browser jede Datei erst, wenn die vorige zu Ende ist, und
+// aus Bausteinen oder Frage mit Antworten wird ein gestückelter Vortrag.
+const ready = new Map<string, HTMLAudioElement>();
+const READY_MAX = 80;
+
+function audioFor(id: string): HTMLAudioElement {
+  const known = ready.get(id);
+  if (known) return known;
+  // Mit CORS, damit der Service Worker den Status sieht und keine Fehlerantwort behält.
+  const audio = new Audio();
+  audio.crossOrigin = 'anonymous';
+  audio.preload = 'auto';
+  audio.src = `${BASE}${id}.mp3`;
+  return audio;
+}
+
+/** Lädt die Aufnahmen einer Folge, bevor die erste zu Ende ist. */
+function preload(ids: readonly string[]): void {
+  if (!BASE) return;
+  for (const id of ids) {
+    if (ready.has(id)) continue;
+    ready.set(id, audioFor(id));
+    if (ready.size > READY_MAX) ready.delete(ready.keys().next().value!);
+  }
+}
+
 /** Spielt Aufnahmen nacheinander: 'ok' (alle), 'error' (eine ließ sich nicht abspielen), 'aborted' (stopSpeech). */
 function playFilesAsync(ids: string[], volume: number): Promise<'ok' | 'error' | 'aborted'> {
+  preload(ids);
   return new Promise((resolve) => {
     let finished = false;
     let index = 0;
@@ -235,10 +263,9 @@ function playFilesAsync(ids: string[], volume: number): Promise<'ok' | 'error' |
       if (finished) return;
       const id = ids[index++];
       if (!id) return done('ok');
-      // Mit CORS, damit der Service Worker den Status sieht und keine Fehlerantwort behält.
-      const audio = new Audio();
-      audio.crossOrigin = 'anonymous';
-      audio.src = `${BASE}${id}.mp3`;
+      const audio = audioFor(id);
+      // Jedes Element spielt nur einmal; dieselbe Aufnahme danach kommt aus dem Browser-Zwischenspeicher.
+      ready.delete(id);
       audio.volume = Math.max(0, Math.min(1, volume));
       currentAudio = audio;
       let failed = false;

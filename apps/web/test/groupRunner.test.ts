@@ -6,6 +6,7 @@ import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@
 import { describe, expect, it, vi } from 'vitest';
 import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { factoryChecksum } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
+import { progressOf } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { GroupRunner, noMoves } from '../src/console/gruppen/groupRunner';
 import { GroupSite, loadShared, withFactory, type GroupCommand } from '../src/console/gruppen/groupSite';
 
@@ -138,5 +139,30 @@ describe('Gemeinsame Fabrik bedienen', () => {
     same();
     // Nur Umbauten zählen für „Zurück“.
     expect(anna.own.undo.length).toBe(2);
+  });
+
+  it('sucht der gemeinsamen Baustelle eine neue Stelle, wenn jemand darauf baut', () => {
+    vi.stubGlobal('location', { hash: '#/welt/mutschelbach?grossprojekt=1' });
+    const { anna, ben, deliver, line, same } = group();
+    const project = (d: typeof anna) => d.runner.works.hills[0]!.project;
+    expect(anna.runner.startProject(0, 'church')).toBe(true);
+    deliver();
+    const { x, y } = project(ben)!.place!;
+    for (const d of [anna, ben]) d.runner.works.hills[0]!.site.stock.fill(100);
+    expect(ben.runner.bringToProject(0)).toBe(true);
+    expect(ben.runner.build(0, { art: 'haus', type: BUILDING['stack-yard'], feld: cell(x, y), ware: -1 })).toBe(true);
+    deliver();
+    expect(project(anna)!.place).toBeNull();
+    // Nur Bens Gerät schickt eine Stelle, und das zählt nicht als sein Umbau.
+    expect(line.map(({ who }) => who)).toEqual([BEN]);
+    expect(ben.own.undo).toHaveLength(1);
+    deliver();
+    expect(line).toHaveLength(0);
+    expect(project(anna)!.place).not.toBeNull();
+    expect(project(anna)!.place).not.toMatchObject({ x, y });
+    expect(progressOf(project(anna)!, anna.runner.works.hills[0]!.site.delivered).section).toBe(1);
+    expect(project(ben)).toEqual(project(anna));
+    same();
+    vi.unstubAllGlobals();
   });
 });

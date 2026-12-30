@@ -14,7 +14,8 @@ import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { billOfEdit, billsOf } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { NO_PURSE, available, charge, lacking, refund, unload, withdraw, type Bill, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
-import { bringStock, counted, startProject } from './projectSite';
+import { bringStock } from '@brett-und-blatt/fabrik-gelaende/projectWork';
+import { countedHere, startProject } from './projectSite';
 import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import type { Draft, StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -231,9 +232,6 @@ export class Runner {
     }, done);
   }
 
-  /** Gibt es hier Großprojekte? Gemeinsam gebaut wird noch keines: Dafür fehlt ein Zug. */
-  readonly projects: boolean = true;
-
   startProject(area: number, kind: ProjectId, done?: () => void): boolean {
     return this.change(() => startProject(this.works.hills[area]!, kind), done);
   }
@@ -259,7 +257,7 @@ export class Runner {
 
   /** Führt einen Umbau aus, wenn hier gebaut werden darf; `act` gibt `null` oder den Grund zurück. */
   private change(act: () => string | null, done?: () => void): boolean {
-    const reason = this.locked ?? counted(this.works.hills, act);
+    const reason = this.locked ?? countedHere(this.works.hills, act);
     if (reason === null) this.changes++;
     this.message = reason ? { text: reason } : null;
     this.beat();

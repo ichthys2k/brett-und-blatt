@@ -9,6 +9,7 @@
  * ihn alle Geräte mit demselben Grund ab.
  */
 import { FAR_WARES } from '../trade';
+import { PROJECTS, STEPS, type Place, type ProjectId } from '../projects';
 import type { Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, isRailTrack } from '../rails';
 import { BUILDING, RECIPES, WARES } from '@brett-und-blatt/fabrik';
@@ -56,6 +57,15 @@ export type FactoryMove =
   | { k: 'sample'; ware: number }
   /** Baumaterial aus dem eigenen Beutel ins Baulager des Platzes legen. */
   | { k: 'unload'; area: AreaIndex }
+  /**
+   * Großprojekt beginnen; wartet dieselbe Baustelle auf Platz, stellt der Zug sie dorthin. Die Stelle sucht das Gerät (`findPlace`).
+   * `since` nur bei der Rücknahme der Leitung: So steht wieder, was schon verbaut war.
+   */
+  | { k: 'project'; area: AreaIndex; kind: ProjectId; place: Place; since?: Readonly<Record<number, number>> }
+  /** Aus dem Vorrat des Platzes bringen, was der laufende Abschnitt braucht. */
+  | { k: 'bring'; area: AreaIndex }
+  /** Das Großprojekt abbauen. */
+  | { k: 'unproject'; area: AreaIndex }
   /** Einen neuen Bauplatz anlegen (`plots.ts`). */
   | FoundMove
   | UndoMove;
@@ -127,7 +137,16 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
     case 'set': return isId(m.id) && (m.ware === undefined) !== (m.recipe === undefined) && (m.ware === undefined ? isRecipe(m.recipe) : isWare(m.ware, -1));
     case 'heap': return isCell(m.cell) && HEAP_SIZES.some(({ points }) => points === m.points);
     case 'unline': return isId(m.id);
-    case 'unload': return true;
+    case 'unload':
+    case 'bring':
+    case 'unproject': return true;
+    case 'project': {
+      const place = m.place as Raw | null;
+      const isSum = ([ware, n]: [string, unknown]): boolean => /^\d{1,3}$/.test(ware) && isWare(Number(ware)) && Number.isSafeInteger(n);
+      return typeof m.kind === 'string' && Object.hasOwn(PROJECTS, m.kind) && typeof place === 'object' && place !== null
+        && isInt(place.x, 0, sideOf(area)) && isInt(place.y, 0, sideOf(area)) && isInt(place.turn, 0, STEPS.length - 1)
+        && (m.since === undefined || (typeof m.since === 'object' && m.since !== null && Object.entries(m.since).every(isSum)));
+    }
     case 'undo': {
       const isLane = (lane: unknown): boolean => isInt(lane, 0, cellsOf(area) * 2 - 1);
       const isGroup = (g: unknown): boolean => Array.isArray(g) && g.length > 2 && isInt(g[0], 0, 8) && isInt(g[1], 0, 8) && g.slice(2).every(isLane);
