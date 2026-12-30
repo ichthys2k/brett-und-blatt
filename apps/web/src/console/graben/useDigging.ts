@@ -26,6 +26,8 @@ export const keyOf = (material: MaterialId): string => MATERIALS.find((m) => m.i
 
 function play(deed: Deed): void {
   const rate = 0.94 + Math.random() * 0.12;
+  // Abgeben und Helfen lobt die Welt selbst, mit Ton.
+  if (deed.kind === 'brought' || deed.kind === 'helped') return;
   if (deed.kind === 'slid') sound.play('aufbau-rutschen');
   else if (deed.kind === 'chopped' || deed.kind === 'wildChopped') sound.play('abbau-schlag-holz-a', { rate });
   else if (deed.kind === 'felled' || deed.kind === 'wildFelled') sound.play('aufbau-baum');
@@ -85,6 +87,8 @@ export function useDigTools(work: DigWork | null): Omit<Digging, 'warning' | 'sa
     show();
     for (const deed of deeds) {
       play(deed);
+      // Wer mit einem leeren Fach schütten will, bekommt gleich eines mit Inhalt.
+      if (deed.kind === 'refused' && deed.reason === 'empty') setChosen((now) => (now === 'sapling' ? now : (work.bag.materials.find(([, n]) => n > 0)?.[0] ?? now)));
       if (deed.kind === 'dug') setChosen((now) => nextChoice(work.bag, now, deed.material));
       // Wer nichts zum Schütten hat, kann gleich nachpflanzen.
       if (deed.kind === 'felled' && deed.saplings > 0) setChosen((now) => (now === 'sapling' || amountOf(work.bag.materials, now) > 0 ? now : 'sapling'));

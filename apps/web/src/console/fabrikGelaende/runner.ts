@@ -191,6 +191,13 @@ export class Runner {
     }, () => done(line!));
   }
 
+  takeSample(ware: number, done?: () => void): boolean {
+    return this.change(() => this.works.takeSample(ware), () => {
+      this.onOwn?.({ k: 'sample', ware });
+      done?.();
+    });
+  }
+
   removeLine(line: { area: number; id: number }, done?: () => void): void {
     this.change(() => {
       this.works.removeLine(line);

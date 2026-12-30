@@ -3,6 +3,7 @@
  * zwischen ihren Lagern. Die Regeln der Linien stehen im Kern (`lines.ts`, `traffic.ts`); hier stehen nur Bedienung und Fahrzeit.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
+import { FAR_WARES } from './trade';
 import { MAX_RAILS, type Rail } from './rails';
 import type { Track } from '@brett-und-blatt/bahn';
 import {
@@ -80,12 +81,23 @@ export class Works {
   }
 
   private lay(hill: Hill): void {
+    hill.samples = () => this.samples;
     const { tx, tz, tw, th } = hill.area.region;
     for (let z = tz; z < tz + th; z++) for (let x = tx; x < tx + tw; x++) if (hill.field.covers(x, z)) this.tiles.set(tileNumber(x, z), hill);
   }
 
   /** Eigene Bahnen im gemeinsamen Stand. Allein bleibt die Liste leer; dort stehen sie auf dem Gerät. */
   rails: readonly Rail[] = [];
+
+  /** Waren der Fernländer, von denen eine Probe da ist. */
+  samples: readonly number[] = [];
+
+  takeSample(ware: number): string | null {
+    if (!FAR_WARES.includes(ware)) return 'Das gibt es hier nicht.';
+    if (this.samples.includes(ware)) return 'Diese Probe hast du schon.';
+    this.samples = FAR_WARES.filter((w) => w === ware || this.samples.includes(w));
+    return null;
+  }
 
   /** Linie und Gleis in einem; der Grund, wenn es nicht geht. */
   addRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, track: Track): string | null {
@@ -368,7 +380,7 @@ export const COMMON_WARES: readonly number[] = [...new Set((['quarry', 'stonemas
   .flatMap((key) => RECIPES[defaultRecipe(BUILDING[key])]!.outputs.map(([ware]) => ware)))];
 
 /** Was es im Gelände zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
-export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
+export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip', 'trading-post', 'charcoal-pile', 'copper-works', 'foundry'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
 
 // ---------------------------------------------------------------- Fertige Fabriken
 

@@ -1,0 +1,1 @@
+**30.12.2026 – Kein weißer Grubenboden mehr.** Der helle Ufersaum des Geländes (`packages/worlds/mutschelbach/src/ui/gelaendeStoff.ts`) gilt nicht auf Gegrabenem und Geschüttetem: Ein ebener Grund auf Höhe des Wasserspiegels lag sonst ganz im Saum und war weiß. Wer tiefer gräbt, trifft wie bisher auf Wasser.

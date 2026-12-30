@@ -32,7 +32,7 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
     const from = site?.routes.get(id)?.from;
     return site !== undefined && from !== undefined && site.buildings.has(from) && builders.house(site.id, from) !== who;
   };
-  if (move.k === 'found') return false;
+  if (move.k === 'found' || move.k === 'sample') return false;
   if (move.k === 'line' || move.k === 'rail') {
     const site = works.hills[move.from[0]]?.site;
     return (site !== undefined && builders.house(site.id, move.from[1]) !== who) || (move.k === 'line' && move.old !== undefined && line(move.old));
@@ -81,7 +81,7 @@ export class CitySite extends SharedSite {
     if (move.k === 'found') return applyMove(shared, move);
     const purse = { ...this.work.purseOf(who), mine: (site: Site, store: number) => works.builders.house(site.id, store) === who };
     const run = () => applyMove(shared, move, purse, who);
-    const site = move.k === 'line' || move.k === 'rail' ? undefined : works.hills[move.area]?.site;
+    const site = move.k === 'line' || move.k === 'rail' || move.k === 'sample' ? undefined : works.hills[move.area]?.site;
     return site ? works.shares.during(site, who, run) : run();
   }
 

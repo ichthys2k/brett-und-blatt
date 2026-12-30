@@ -261,6 +261,11 @@ describe('Gemeinsame Fabrik im Gelände: Züge', () => {
       () => [{ k: 'shafts', area: 0, cells: [free] }, { k: 'shafts', area: 0, cells: [free] }],
       () => [{ k: 'unline', area: 0, id: 1 }, { k: 'unline', area: 0, id: 1 }],
       (f) => {
+        const to = f.works.stores().find((s) => s.ref.area === 1)!.ref;
+        const line = lineMove(f.works, { from: { area: 0, id: store(f) }, to, ware: WARE.limestone, vehicle: 'porter', count: 1, partial: true }) as FactoryMove;
+        return [{ k: 'demolish', area: 0, cells: [cell(46, 46)] }, line];
+      },
+      (f) => {
         const at = [...f.works.hills[0]!.site.lanes.keys()].find((lane) => f.works.hills[0]!.site.lanes[lane])!;
         const turn: FactoryMove = { k: 'turn', area: 0, cell: at >> 1, was: f.works.hills[0]!.site.lanes[at]! };
         return [turn, turn];
@@ -460,7 +465,7 @@ describe('Gemeinsame Fabrik im Gelände: Zufallsreihen', () => {
   it('dabei kam jede Art Zug vor, angenommen und abgelehnt', () => {
     const kinds = ['house', 'belt', 'shafts', 'ditch', 'demolish', 'turn', 'set', 'level', 'heap', 'unheap', 'line', 'unline', 'undo'];
     expect(kinds.filter((k) => !seen.has(`${k} true`))).toEqual([]);
-    // Abgelehnte Wellen und Drehungen sind im Zufall selten; sie stehen oben bei den streitenden Zügen.
-    expect(kinds.filter((k) => !seen.has(`${k} false`) && k !== 'shafts' && k !== 'turn')).toEqual([]);
+    // Abgelehnte Wellen, Drehungen und Linien sind im Zufall selten; sie stehen oben bei den streitenden Zügen.
+    expect(kinds.filter((k) => !seen.has(`${k} false`) && k !== 'line' && k !== 'shafts' && k !== 'turn')).toEqual([]);
   });
 });

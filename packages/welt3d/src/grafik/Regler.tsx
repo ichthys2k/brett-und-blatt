@@ -69,7 +69,7 @@ export function GrafikRegler() {
     if (!anzeige) return;
     const div = document.createElement('div');
     div.dataset.bildrate = '';
-    div.style.cssText = 'position:fixed;left:50%;top:4px;transform:translateX(-50%);white-space:nowrap;z-index:2147483000;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font:12px/1.6 monospace;pointer-events:none';
+    div.style.cssText = 'position:fixed;right:4px;top:38%;white-space:nowrap;z-index:2147483000;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font:12px/1.6 monospace;pointer-events:none';
     (document.fullscreenElement ?? document.body).appendChild(div);
     feld.current = div;
     return () => {
