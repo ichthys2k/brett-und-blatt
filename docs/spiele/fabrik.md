@@ -270,6 +270,10 @@ Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Zu sehen und zu bedie
 - **Anzeige:** `lineState` nennt, wo es eng ist: es fehlt Ware, alle Wagen sind unterwegs, oder am Ziel ist kein Platz.
 - **Offen:** Linien innerhalb eines Orts (dort sind Bänder da), Umschlag nur über das Lagerhaus, alle Zahlen ohne Probespiel.
 
+## Kupfermine (V3)
+
+Auf den Kupferlagern (groß in den Bambusbergen, klein westlich der Stadt) fördert die Erzgrube Kupfererz statt Bohnerz. Dafür braucht es keine Probe. Der Handelsposten liefert weiter gegen Mutscheln.
+
 ## Wasserwege (T5)
 
 - **Anleger** (`landing`, 20 Bretter): ein Halteplatz am Ufer von Neckar, Echaz oder Erms. Er geht nur auf Bauplätzen mit Wasser, höchstens vier Felder davon entfernt (`hill.ts`), an Teichen und Quellen nicht.

@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 12;
+export const CATALOG_VERSION = 13;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -269,6 +269,8 @@ const LATER_LIST: readonly RecipeRow[] = [
   ['trading-post', { mutschel: 1 }, { resin: 1 }, 6],
   ['trading-post', { mutschel: 1 }, { bamboo: 1 }, 4],
   ['trading-post', { mutschel: 1 }, { rubber: 1 }, 6],
+  // Kupfermine in den Bambusbergen (V3): die Erzgrube auf einem Kupferlager. Bohnerz bleibt ihre Vorgabe.
+  ['ore-mine', {}, { 'copper-ore': 1 }, 4],
 ];
 const plain = ([building, inputs, outputs, seconds, mark]: RecipeRow) =>
   ({ building, inputs, outputs, seconds, herd: 0, retired: mark === 'retired', spoil: mark === 'spoil' });
