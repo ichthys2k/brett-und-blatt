@@ -9,6 +9,7 @@ import type { PieceLook } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Group } from 'three';
+import { Stoff } from './stoff';
 
 const GRAVITY = 9.81;
 const RESTITUTION = 0.34;
@@ -172,17 +173,17 @@ export function RackLever({
       {/* Lagerbock */}
       <mesh>
         <boxGeometry args={[0.014, 0.022, 0.018]} />
-        <meshStandardMaterial color="#2b4270" roughness={0.5} />
+        <Stoff color="#2b4270" roughness={0.5} />
       </mesh>
       {/* Beweglicher Hebelarm mit rotem Knopf */}
       <group ref={arm} position={[0.004, 0, 0]} rotation={[0, 0, pulled ? -0.95 : 0.25]}>
         <mesh position={[0.02, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.003, 0.003, 0.038, 12]} />
-          <meshStandardMaterial color="#d8a838" metalness={0.55} roughness={0.3} />
+          <Stoff color="#d8a838" metalness={0.55} roughness={0.3} />
         </mesh>
         <mesh position={[0.04, 0, 0]}>
           <sphereGeometry args={[0.009, 16, 12]} />
-          <meshStandardMaterial color="#c62828" roughness={0.35} emissive={pulled ? '#000000' : '#e6b450'} emissiveIntensity={pulled ? 0 : 0.35} />
+          <Stoff color="#c62828" roughness={0.35} emissive={pulled ? '#000000' : '#e6b450'} emissiveIntensity={pulled ? 0 : 0.35} />
         </mesh>
       </group>
     </group>
@@ -263,7 +264,7 @@ export function CaptureLid({
     <group position={[at[0], 0, at[1]]}>
       <mesh position={[0, 0.006, 0]}>
         <cylinderGeometry args={[0.07, 0.065, 0.012, 32]} />
-        <meshStandardMaterial color={color ?? '#6b4a2b'} roughness={0.8} />
+        <Stoff color={color ?? '#6b4a2b'} roughness={0.8} />
       </mesh>
       {Array.from({ length: n }, (_, i) => {
         const a = i * 2.399963;

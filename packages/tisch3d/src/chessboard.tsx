@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react';
 import type { CanvasTexture } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { canvasTexture, faceSize, grain, random, useGloss } from './boards';
+import { Stoff } from './stoff';
 
 /** Kantenlänge samt Rahmen; das Spielfeld misst 8 Feldbreiten. */
 const SIZE = 9.1;
@@ -56,12 +57,12 @@ export function ChessFrame() {
   return (
     <group>
       <mesh position={[0, TOP - 0.151, 0]} receiveShadow castShadow geometry={slab}>
-        <meshStandardMaterial color="#3a2012" roughness={0.3} envMap={env} envMapIntensity={0.45} />
+        <Stoff color="#3a2012" roughness={0.3} envMap={env} envMapIntensity={0.45} />
       </mesh>
       {/* Etwas schmaler als der Körper, damit die gefaste Kante frei bleibt. */}
       <mesh position={[0, TOP, 0]} rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[SIZE - 0.12, SIZE - 0.12]} />
-        <meshStandardMaterial map={face} roughness={0.3} envMap={env} envMapIntensity={0.35} />
+        <Stoff map={face} roughness={0.3} envMap={env} envMapIntensity={0.35} />
       </mesh>
     </group>
   );

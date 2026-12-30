@@ -24,6 +24,7 @@ import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSp
 import { CARD_H, CardMesh, DrawMark, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { CardFlights, useCardFlights } from './flights';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, pointSpacing, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
+import { Stoff } from './stoff';
 
 export interface GrabTarget {
   id: string | number;
@@ -169,7 +170,7 @@ function PetWithRing({ spec, size, color, glow }: { spec: FigureSpec; size: numb
     <group>
       <mesh position={[0, 0.0015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[size * 0.36, size * 0.48, 32]} />
-        <meshStandardMaterial color={color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.6 : 0} />
+        <Stoff color={color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.6 : 0} />
       </mesh>
       <PetPiece spec={spec} size={size} />
     </group>
@@ -335,11 +336,11 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
           <group rotation={[0, Math.PI / 4, 0]}>
             <mesh>
               <boxGeometry args={[size * 0.75, 0.02, size * 0.15]} />
-              <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
+              <Stoff color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
             </mesh>
             <mesh>
               <boxGeometry args={[size * 0.15, 0.02, size * 0.75]} />
-              <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
+              <Stoff color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
             </mesh>
           </group>
         );
@@ -347,21 +348,21 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
         return (
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[size * 0.29, size * 0.075, 12, 32]} />
-            <meshStandardMaterial color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
+            <Stoff color={win ? GOLD : color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.5 : 0} />
           </mesh>
         );
       case 'disc':
         return (
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[size * 0.42, size * 0.42, 0.012, 24]} />
-            <meshStandardMaterial color={color} emissive={win || glow ? GOLD : '#000000'} emissiveIntensity={win ? 0.6 : glow ? 0.5 : 0} />
+            <Stoff color={color} emissive={win || glow ? GOLD : '#000000'} emissiveIntensity={win ? 0.6 : glow ? 0.5 : 0} />
           </mesh>
         );
       case 'stone':
         return (
           <mesh position={[0, size * 0.25, 0]} scale={[1, 0.38, 1]}>
             <sphereGeometry args={[size, 20, 12]} />
-            <meshStandardMaterial color={color} roughness={0.35} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.5 : 0} />
+            <Stoff color={color} roughness={0.35} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.5 : 0} />
           </mesh>
         );
       case 'checker':
@@ -370,12 +371,12 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
           <group>
             <mesh position={[0, 0.006, 0]}>
               <cylinderGeometry args={[size * 0.38, size * 0.4, 0.012, 24]} />
-              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+              <Stoff color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
             </mesh>
             {look.crowned && (
               <mesh position={[0, 0.018, 0]}>
                 <cylinderGeometry args={[size * 0.32, size * 0.36, 0.012, 24]} />
-                <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+                <Stoff color={GOLD} metalness={0.5} roughness={0.35} />
               </mesh>
             )}
           </group>
@@ -386,15 +387,15 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
           <group scale={size / 0.03}>
             <mesh position={[0, 0.003, 0]}>
               <cylinderGeometry args={[0.009, 0.01, 0.006, 20]} />
-              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+              <Stoff color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
             </mesh>
             <mesh position={[0, 0.013, 0]}>
               <coneGeometry args={[0.007, 0.018, 20]} />
-              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+              <Stoff color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
             </mesh>
             <mesh position={[0, 0.024, 0]}>
               <sphereGeometry args={[0.0055, 16, 12]} />
-              <meshStandardMaterial color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+              <Stoff color={color} roughness={0.4} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
             </mesh>
           </group>
         );
@@ -402,7 +403,7 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
         return (
           <mesh position={[0, size * 0.36, 0]}>
             <sphereGeometry args={[size * 0.36, 18, 14]} />
-            <meshStandardMaterial color={color} roughness={0.2} metalness={0.1} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
+            <Stoff color={color} roughness={0.2} metalness={0.1} emissive={glow || win ? GOLD : '#000000'} emissiveIntensity={glow || win ? 0.45 : 0} />
           </mesh>
         );
       default:
@@ -430,14 +431,14 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
                 <TurnedPiece {...common} profile="disc" radius={size * 0.36} />
                 <mesh position={[0, size * 0.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
                   <torusGeometry args={[size * 0.19, size * 0.035, 8, 32]} />
-                  <meshStandardMaterial color={GOLD} metalness={0.5} roughness={0.35} />
+                  <Stoff color={GOLD} metalness={0.5} roughness={0.35} />
                 </mesh>
               </group>
             )}
             {look.rim && (
               <mesh position={[0, size * (look.crowned ? 0.45 : 0.22), 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <torusGeometry args={[size * 0.33, size * 0.022, 8, 40]} />
-                <meshStandardMaterial color={RIM} roughness={0.35} metalness={0.3} />
+                <Stoff color={RIM} roughness={0.35} metalness={0.3} />
               </mesh>
             )}
           </group>
@@ -452,7 +453,7 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
     look.rim && look.shape === 'checker' ? (
       <mesh position={[0, top, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[radius * 0.89, size * 0.022, 8, 40]} />
-        <meshStandardMaterial color={RIM} roughness={0.35} metalness={0.3} />
+        <Stoff color={RIM} roughness={0.35} metalness={0.3} />
       </mesh>
     ) : null;
   const plain = (
@@ -490,7 +491,7 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
         <FigureModel spec={modelSpec} targetHeight={targetHeight} maxDiameter={maxDiameter} color={color} glow={glow} win={win} fallback={fallback} />
         <mesh position={[0, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[size * 0.34, size * 0.045, 10, 24]} />
-          <meshStandardMaterial color={GOLD} metalness={0.55} roughness={0.3} />
+          <Stoff color={GOLD} metalness={0.55} roughness={0.3} />
         </mesh>
       </group>
     );
@@ -502,8 +503,8 @@ export function PieceMesh({ look, size, glow = false, win = false, figureSet, se
 
 /** Schachfigur, gebaut für ein Feld von 5 cm und auf `size` skaliert; Unterkante bei 0. */
 function ChessFigure({ type, color, size, glow }: { type: PieceLook['shape']; color: string; size: number; glow: boolean }) {
-  const mat = <meshStandardMaterial color={color} roughness={0.45} metalness={0.05} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.4 : 0} />;
-  const gold = <meshStandardMaterial color={GOLD} metalness={0.6} roughness={0.3} />;
+  const mat = <Stoff color={color} roughness={0.45} metalness={0.05} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.4 : 0} />;
+  const gold = <Stoff color={GOLD} metalness={0.6} roughness={0.3} />;
   const body = type === 'pawn' ? 0.028 : type === 'king' || type === 'queen' ? 0.05 : 0.04;
   return (
     <group scale={size / 0.05}>
@@ -676,7 +677,7 @@ function Plate({ size, color = '#7a5230', stone = false }: { size: [number, numb
     <>
       <mesh position={[0, 0.008, 0]} receiveShadow>
         <boxGeometry args={[a, 0.016, b]} />
-        <meshStandardMaterial key={stone ? 'stein' : 'glatt'} {...(stone ? surface : null)} color={color} roughness={0.7} />
+        <Stoff key={stone ? 'stein' : 'glatt'} {...(stone ? surface : null)} color={color} roughness={0.7} />
       </mesh>
       {/* Holzrahmen ringsum, etwas höher als die Spielfläche. */}
       {!stone &&
@@ -688,7 +689,7 @@ function Plate({ size, color = '#7a5230', stone = false }: { size: [number, numb
         ] as const).map(([x, z, width, depth], i) => (
           <mesh key={i} position={[x, 0.01, z]}>
             <boxGeometry args={[width, 0.02, depth]} />
-            <meshStandardMaterial {...rim} color="#e0b584" roughness={0.4} />
+            <Stoff {...rim} color="#e0b584" roughness={0.4} />
           </mesh>
         ))}
     </>
@@ -712,7 +713,7 @@ function CheckeredSquares({ zone }: { zone: Extract<Zone, { kind: 'grid' }> }) {
         const odd = ((i % zone.cols) + Math.floor(i / zone.cols)) % 2 === 1;
         return (
           <mesh key={`f${i}`} position={[x, BOARD_TOP - 0.0005, z]} geometry={geometries[odd ? 1 : 0]![(i * 5) % SQUARE_VARIANTS]}>
-            <meshStandardMaterial {...wood} color={zone.checkered![odd ? 1 : 0]} roughness={0.6} />
+            <Stoff {...wood} color={zone.checkered![odd ? 1 : 0]} roughness={0.6} />
           </mesh>
         );
       })}
@@ -748,7 +749,7 @@ function HexSpots({ zone }: { zone: Extract<Zone, { kind: 'points' }> }) {
   useEffect(() => () => geometry?.dispose(), [geometry]);
   return geometry ? (
     <mesh geometry={geometry}>
-      <meshStandardMaterial vertexColors roughness={0.7} />
+      <Stoff vertexColors roughness={0.7} />
     </mesh>
   ) : null;
 }
@@ -793,7 +794,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
         lines.push(
           <mesh key={`c${i}`} position={[x, BOARD_TOP, 0]}>
             <boxGeometry args={[width(i), 0.004, len]} />
-            <meshStandardMaterial color={color} />
+            <Stoff color={color} />
           </mesh>,
         );
       }
@@ -802,7 +803,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
         lines.push(
           <mesh key={`r${i}`} position={[0, BOARD_TOP, z]}>
             <boxGeometry args={[wid, 0.004, width(i)]} />
-            <meshStandardMaterial color={color} />
+            <Stoff color={color} />
           </mesh>,
         );
       }
@@ -818,7 +819,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
         squares.push(
           <mesh key={`t${i}`} position={[x, BOARD_TOP - 0.0003, z]}>
             <boxGeometry args={[zone.cell * 0.96, 0.002, zone.cell * 0.96]} />
-            <meshStandardMaterial color={color} roughness={0.7} />
+            <Stoff color={color} roughness={0.7} />
           </mesh>,
         );
       }
@@ -838,7 +839,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
         {zone.plate[0] <= 0 ? null : zone.shape === 'hex' || zone.shape === 'round' ? (
           <mesh position={[0, 0.008, 0]}>
             <cylinderGeometry args={[zone.plate[0] / 2, zone.plate[0] / 2, 0.016, zone.shape === 'hex' ? 6 : 48]} />
-            <meshStandardMaterial color={zone.color ?? '#7a5230'} roughness={0.7} />
+            <Stoff color={zone.color ?? '#7a5230'} roughness={0.7} />
           </mesh>
         ) : (
           <Plate size={zone.plate} color={zone.color} />
@@ -888,11 +889,11 @@ function ZoneFrame({ zone }: { zone: Zone }) {
       <group position={[0, 0, RACK_Z]}>
         <mesh position={[0, RACK_BASE + height / 2, -0.012]}>
           <boxGeometry args={[width + 0.03, height + 0.03, 0.008]} />
-          <meshStandardMaterial color="#3f2a18" />
+          <Stoff color="#3f2a18" />
         </mesh>
         <mesh position={[0, 0.015, 0]}>
           <boxGeometry args={[width + 0.08, 0.03, 0.08]} />
-          <meshStandardMaterial color="#5a3b22" />
+          <Stoff color="#5a3b22" />
         </mesh>
         {/* leere Löcher */}
         {Array.from({ length: zone.cols * zone.rows }, (_, i) => {
@@ -900,7 +901,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
           return (
             <mesh key={i} position={[p[0], p[1], 0]} rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[zone.cell * 0.42, zone.cell * 0.42, 0.011, 24]} />
-              <meshStandardMaterial color="#1d1510" />
+              <Stoff color="#1d1510" />
             </mesh>
           );
         })}
@@ -1390,7 +1391,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
           z.count > 1 ? (
             <mesh key={`${z.id}-stapel`} position={[z.at[0], h / 2, z.at[1]]}>
               <boxGeometry args={[0.062, h, CARD_H - 0.002]} />
-              <meshStandardMaterial map={deckEdgeTexture()} roughness={0.8} />
+              <Stoff map={deckEdgeTexture()} roughness={0.8} />
             </mesh>
           ) : null,
           top ? renderCard(top.spot, top.face, [z.at[0], h + 0.001, z.at[1]], [0, 0, 0], top.id) : null,
@@ -1404,7 +1405,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
           h > 0 ? (
             <mesh key={`${z.id}-stapel`} position={[z.at[0], h / 2, z.at[1]]}>
               <boxGeometry args={[0.062, h, CARD_H - 0.002]} />
-              <meshStandardMaterial map={deckEdgeTexture()} roughness={0.8} />
+              <Stoff map={deckEdgeTexture()} roughness={0.8} />
             </mesh>
           ) : null,
           renderCard({ zone: z.id, at: 0 }, null, [z.at[0], h + 0.001, z.at[1]], [0, 0, 0], `${z.id}-oben`),
@@ -1501,12 +1502,12 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
           <group key={z.id} position={[z.at[0], 0.014, z.at[1]]} userData={{ label: z.label }}>
             <mesh>
               <boxGeometry args={[width + 0.01, 0.014, 0.03]} />
-              <meshStandardMaterial color="#2a1c12" roughness={0.8} />
+              <Stoff color="#2a1c12" roughness={0.8} />
             </mesh>
             {k > 0 && (
               <mesh position={[-(width * (1 - k)) / 2, 0.009, 0]}>
                 <boxGeometry args={[width * k, 0.008, 0.022]} />
-                <meshStandardMaterial color={done ? '#ffd76a' : (z.color ?? '#d9731a')} emissive={done ? '#e6b450' : '#000000'} emissiveIntensity={done ? 0.6 : 0} />
+                <Stoff color={done ? '#ffd76a' : (z.color ?? '#d9731a')} emissive={done ? '#e6b450' : '#000000'} emissiveIntensity={done ? 0.6 : 0} />
               </mesh>
             )}
           </group>,
