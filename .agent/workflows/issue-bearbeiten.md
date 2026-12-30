@@ -46,7 +46,7 @@ Gilt für alle Agenten (Claude Code, Antigravity/Gemini, Codex …). Aufgaben st
   ```sh
   gh pr create --base main --title "…" --body "… Refs #<Nr>"
   ```
-- **Nie selbst nach `main` mergen oder pushen.** Das geschieht nur auf Cornelius' ausdrückliches Wort „deploy“; jeder Push auf `main` veröffentlicht sofort auf spiele.lipponer.de.
+- **Nie selbst nach `main` mergen oder pushen.** Das geschieht nur auf Cornelius' ausdrückliches Wort „deploy“; von dort geht es zum nächsten Veröffentlichungstermin (2, 8, 16 Uhr) oder per Knopf auf spiele.lipponer.de.
 
 ## 5. Zur Prüfung übergeben
 
