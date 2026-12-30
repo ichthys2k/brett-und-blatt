@@ -11,6 +11,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { ContactShadow } from './boards';
 import type { Vec3 } from './layout';
 import { mathToPlain } from '@brett-und-blatt/engine';
+import { Stoff } from './stoff';
 
 const GOLD = '#e6b450';
 export const BENCH_Z = 0.4;
@@ -180,7 +181,7 @@ function ModelTile({ tile, size, glow }: { tile: TileObject; size: number; glow:
     <>
       <mesh position={[0, PLATE_H / 2, 0]}>
         <cylinderGeometry args={[plateRadius, plateRadius, PLATE_H, 6]} />
-        <meshStandardMaterial color={glow ? GOLD : (tile.ring ?? tile.background)} roughness={0.7} />
+        <Stoff color={glow ? GOLD : (tile.ring ?? tile.background)} roughness={0.7} />
       </mesh>
       {parts.map((p) => (
         <group key={p.key} position={p.position} rotation={p.rotation}>
@@ -267,15 +268,15 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
       ) : hex ? (
         <mesh position={[0, 0.006, 0]} rotation={[0, Math.PI / 6, 0]}>
           <cylinderGeometry args={[r, r, 0.012, 6]} />
-          <meshStandardMaterial color={glow ? GOLD : tile.background} roughness={0.8} />
+          <Stoff color={glow ? GOLD : tile.background} roughness={0.8} />
         </mesh>
       ) : domino ? (
         <mesh position={[0, 0.006, 0]} geometry={slab(size * 0.96, 0.012, size * 0.48)}>
-          <meshStandardMaterial color={selected ? '#2f5d3a' : glow ? GOLD : '#fbf5e6'} roughness={0.5} />
+          <Stoff color={selected ? '#2f5d3a' : glow ? GOLD : '#fbf5e6'} roughness={0.5} />
         </mesh>
       ) : (
         <mesh position={[0, 0.006, 0]} geometry={slab(size * 0.92, 0.012, size * 0.92)}>
-          <meshStandardMaterial color={selected ? '#2f5d3a' : glow ? GOLD : tile.background} roughness={0.6} />
+          <Stoff color={selected ? '#2f5d3a' : glow ? GOLD : tile.background} roughness={0.6} />
         </mesh>
       )}
       {!(hex && tile.model) && (
@@ -369,12 +370,12 @@ export function SignMesh({ lines: raw, position, width = 0.5 }: { lines: readonl
       {/* Zwei Standfüße */}
       {[-0.38, 0.38].map((x) => (
         <mesh key={x} position={[x * width, 0.012, -0.008]} geometry={slab(0.022, 0.024, 0.05)}>
-          <meshStandardMaterial color="#5a3720" roughness={0.45} />
+          <Stoff color="#5a3720" roughness={0.45} />
         </mesh>
       ))}
       <group position={[0, 0.02 + height / 2, 0]} rotation={[-0.2, 0, 0]}>
         <mesh position={[0, 0, -0.007]} geometry={slab(width + 2 * frame, height + 2 * frame, 0.012)}>
-          <meshStandardMaterial color="#6b4226" roughness={0.4} />
+          <Stoff color="#6b4226" roughness={0.4} />
         </mesh>
         <mesh>
           <planeGeometry args={[width, height]} />
@@ -385,7 +386,7 @@ export function SignMesh({ lines: raw, position, width = 0.5 }: { lines: readonl
           [-1, 1].map((y) => (
             <mesh key={`${x}${y}`} position={[x * (width / 2 + frame / 2), y * (height / 2 + frame / 2), -0.0006]}>
               <sphereGeometry args={[0.004, 10, 8]} />
-              <meshStandardMaterial color="#d8ac52" metalness={0.8} roughness={0.3} />
+              <Stoff color="#d8ac52" metalness={0.8} roughness={0.3} />
             </mesh>
           )),
         )}

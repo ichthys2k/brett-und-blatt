@@ -11,6 +11,7 @@ import { useSurfaceMaps } from './kulissen/bausteine/platten';
 import type { Vec3 } from './layout';
 import { benchSlot } from './tiles';
 import { mathToPlain } from '@brett-und-blatt/engine';
+import { Stoff } from './stoff';
 
 export const CARD_W = 0.064;
 export const CARD_H = 0.096;
@@ -393,7 +394,7 @@ export function CardMesh({ face, position, rotation, lit = false, selected = fal
         onPointerOut={onPress ? () => setOn(false) : undefined}
       >
         <planeGeometry args={[CARD_W, CARD_H]} />
-        <meshStandardMaterial map={cardTexture(face)} alphaTest={0.5} roughness={0.5} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.3 : 0.15) : 0} />
+        <Stoff map={cardTexture(face)} alphaTest={0.5} roughness={0.5} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.3 : 0.15) : 0} />
       </mesh>
       {/* Rückseite; leuchtet mit, wenn man die Karte von hinten antippen soll (aus fremder Hand ziehen). */}
       <mesh
@@ -419,7 +420,7 @@ export function CardMesh({ face, position, rotation, lit = false, selected = fal
         onPointerOut={onPress ? () => setOn(false) : undefined}
       >
         <planeGeometry args={[CARD_W, CARD_H]} />
-        <meshStandardMaterial {...cardBackMaps()} map={cardTexture(null)} alphaTest={0.5} roughness={0.45} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.45 : 0.25) : 0} />
+        <Stoff {...cardBackMaps()} map={cardTexture(null)} alphaTest={0.5} roughness={0.45} emissive={lit || selected ? GOLD : '#000000'} emissiveIntensity={selected ? 0.35 : lit ? (on ? 0.45 : 0.25) : 0} />
       </mesh>
     </group>
   );
@@ -536,7 +537,7 @@ export function ChipStack({ position, amount }: { position: Vec3; amount: number
       {Array.from({ length: n }, (_, i) => (
         <mesh key={i} position={[0, 0.003 + i * 0.0055, 0]}>
           <cylinderGeometry args={[0.017, 0.017, 0.005, 20]} />
-          <meshStandardMaterial {...wood} color={WOOD[i % WOOD.length]} roughness={0.75} />
+          <Stoff {...wood} color={WOOD[i % WOOD.length]} roughness={0.75} />
         </mesh>
       ))}
     </group>

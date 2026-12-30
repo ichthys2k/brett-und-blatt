@@ -10,5 +10,6 @@ export const wirtsstube: Backdrop = {
   // Keine eigene Kamera: Würfel- und Kartenspiele behalten ihren bewährten Blick je Spielart.
   // Keine VR-Fassung: der VR-Raum ist selbst eine Taverne.
   budget: { pointLights: 3 },
+  ersatzlicht: ['#ffd0a0', '#70482c', 1.4],
   Component: Wirtsstube,
 };
