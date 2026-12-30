@@ -16,6 +16,8 @@ export interface VoiceItem {
   text: string;
   /** Unterscheidet gleiche Texte, die erneut vorgelesen werden sollen (derselbe Hinweis nach einem neuen Versuch). */
   again?: number;
+  /** Fehlt die Aufnahme der Figur, liest der Vorleser (Aufgaben, Hinweise, Fragen), statt dass es still bleibt. */
+  fallback?: boolean;
 }
 
 export function questVoiceFile(speaker: string, text: string): string | null {
@@ -55,15 +57,19 @@ export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; s
       if (!speakUiSequence(texts, { force: true, onPart: (part) => part === null && play(after, id) })) play(after, id);
       return;
     }
+    const missing = (): void => {
+      if (id !== run.current) return;
+      if (!first.fallback || !speakUiSequence([first.text], { force: true, onPart: (part) => part === null && next() })) next();
+    };
     const file = questVoiceFile(first.speaker, first.text);
-    if (!file) return next();
+    if (!file) return missing();
     noteSpoken('quest', first.text, [`quests/${QUEST_FIGURES[first.speaker]!.key}-${lineKey(first.text)}`]);
     const sound = new Audio(file);
     sound.volume = getSoundSettings().speechVolume ?? 0.9;
     sound.onended = next;
     audio.current = sound;
-    // Fehlt die Aufnahme, geht es weiter; erlaubt der Browser noch keinen Ton, bleibt es still.
-    sound.onerror = next;
+    // Fehlt die Aufnahme, liest ggf. der Vorleser; erlaubt der Browser noch keinen Ton, bleibt es still.
+    sound.onerror = missing;
     void sound.play().then(
       () => id === run.current && setCurrent(first),
       () => {},

@@ -1634,6 +1634,8 @@ const de = {
   'story.tipOption': 'Eine falsche Antwort habe ich weggenommen.',
   'story.tipWord': 'Das Wort hat {n} Buchstaben und beginnt mit „{first}“.',
   'story.tipNumber': 'Die Lösung hat {n} Ziffern und beginnt mit {first}.',
+  'story.tipOneDigit': 'Die Lösung ist eine einzige Ziffer.',
+  'story.tipOneLetter': 'Die Lösung ist ein einziger Buchstabe.',
   'story.solution': 'Lösung zeigen',
   'story.solutionIs': 'Richtig ist: {answer}',
   'story.solutionDone': 'Verstanden, weiter',
