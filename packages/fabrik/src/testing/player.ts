@@ -97,18 +97,17 @@ export const TREE: ReadonlyMap<WareKey, Recipe> = new Map(
   RECIPES.filter((r) => inTree(buildingKey(r), r)).map((r) => [keyOf(r.outputs[0]![0]), r]),
 );
 
-/** Wird weiterverarbeitet, verbaut oder an den Handel bezahlt. */
+/** Wird weiterverarbeitet (auch als Bezahlung des Handels) oder verbaut. */
 const PROCESSED: ReadonlySet<WareKey> = new Set([
   ...[...TREE.values()].flatMap((r) => r.inputs.map(([ware]) => keyOf(ware))),
   ...BUILDINGS.flatMap((b) => Object.keys(priceOf(b.key as BuildingKey)) as WareKey[]),
-  ...Object.values(TRADE.payment).flatMap((goods) => Object.keys(goods) as WareKey[]),
 ]);
 const isFar = (ware: WareKey): boolean => SOURCES[ware]?.farLand ?? false;
 const perMinute = (r: Recipe): number => (r.outputs[0]![1] * TICKS_PER_MINUTE) / r.ticks;
 /** Kommt die Ware in diesem Kapitel aus einem Gebäude? Sonst nur von Hand. */
 const hasBuilding = (ware: WareKey, chapter: number): boolean => BUILDING_CHAPTER[buildingKey(TREE.get(ware)!)]! <= chapter;
 
-/** Gebäude je Ware für diese Lieferraten je Minute, samt Zutaten und Bezahlung des Handels. */
+/** Gebäude je Ware für diese Lieferraten je Minute, samt Zutaten. */
 export function machinesFor(rates: Goods, chapter: number): Goods {
   const demand: Goods = {};
   const want = (ware: WareKey, rate: number): void => {
@@ -116,7 +115,6 @@ export function machinesFor(rates: Goods, chapter: number): Goods {
     if (!hasBuilding(ware, chapter)) return;
     const r = TREE.get(ware)!;
     for (const [input, n] of r.inputs) want(keyOf(input), (rate * n) / r.outputs[0]![1]);
-    if (isFar(ware)) for (const [paid, n] of entries(TRADE.payment[ware]!)) want(paid, rate * n);
   };
   for (const [ware, rate] of entries(rates)) want(ware, rate);
   const machines: Goods = {};
@@ -138,7 +136,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
   const stock = WARES.map(() => 0);
   const zero = (): number[] => WARES.map(() => 0);
   /** Außerhalb des Kerns: dazu von Hand, weg durch Bau, Großwerk und Handel. */
-  const [gathered, spent, delivered, paid] = [zero(), zero(), zero(), zero()];
+  const [gathered, spent, delivered] = [zero(), zero(), zero()];
   const faults = new Set<string>();
   const park: Goods = {};
   const sampled = new Set<WareKey>();
@@ -239,7 +237,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
 
   const totals = (lists: (readonly number[])[]): Goods =>
     Object.fromEntries(WARES.map((w) => [w.key, lists.reduce((n, list) => n + list[w.id]!, 0)] as const).filter(([, n]) => n > 0));
-  return { chapters, made: totals([site.produced, gathered]), used: totals([site.consumed, spent, delivered, paid]), ranOut, faults: [...faults] };
+  return { chapters, made: totals([site.produced, gathered]), used: totals([site.consumed, spent, delivered]), ranOut, faults: [...faults] };
 
   // ------------------------------------------------------------ Spielzüge
 
@@ -265,7 +263,6 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
       for (const [input] of r.inputs) produce(keyOf(input));
       if (count > 0) need(priceOf(key));
       const sample = isFar(ware) && !sampled.has(ware);
-      if (sample) for (const [paidWare] of entries(TRADE.payment[ware]!)) produce(paidWare);
       // Handelsposten und Wüstensand liegen über dem Fluss.
       const over = sample ? TRADE.crossing : SOURCES[ware]?.crossing;
       if (over && !crossing) {
@@ -317,7 +314,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
     }
   }
 
-  /** Fertiges ins Lager, soweit dort Platz ist. Der Handelsposten gibt nur gegen Bezahlung heraus. */
+  /** Fertiges ins Lager, soweit dort Platz ist. */
   function collect(machines: BuildingNode[], report: ChapterReport): void {
     for (const b of machines) {
       for (let i = 0; i < b.output.length; i++) {
@@ -325,17 +322,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
         const key = keyOf(ware);
         let n = Math.min(b.output[i]!, limit - stock[ware]!);
         if (n <= 0) continue;
-        const price = isFar(key) ? entries(TRADE.payment[key]!) : [];
-        for (const [paidWare, each] of price) n = Math.min(n, Math.floor(stock[WARE[paidWare]]! / each));
-        if (n <= 0) {
-          for (const [paidWare] of price) add(report.short, paidWare, STEP / TICKS_PER_MINUTE);
-          continue;
-        }
         const got = takeFromMachine(site, b.id, n, ware)?.n ?? 0;
-        for (const [paidWare, each] of price) {
-          stock[WARE[paidWare]]! -= got * each;
-          paid[WARE[paidWare]]! += got * each;
-        }
         stock[ware]! += got;
         if (isFar(key)) add(report.far, key, got);
         if (stock[ware]! > (report.peaks[key] ?? 0)) report.peaks[key] = stock[ware]!;
@@ -403,7 +390,7 @@ export function playChapters(options: PlayerOptions = {}): PlayerResult {
     }
     for (const { id, key } of WARES) {
       const into = site.produced[id]! + gathered[id]!;
-      const out = site.consumed[id]! + spent[id]! + delivered[id]! + paid[id]! + stock[id]! + inside[id]!;
+      const out = site.consumed[id]! + spent[id]! + delivered[id]! + stock[id]! + inside[id]!;
       if (into !== out) faults.add(`Kapitel ${c}: Bilanz ${key}: ${into} hinein, ${out} hinaus oder da`);
       if (c <= 4 && isFar(key as WareKey) && into > 0) faults.add(`Kapitel ${c}: Fernware ${key}`);
     }
