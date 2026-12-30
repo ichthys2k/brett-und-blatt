@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DigSite, freezeGround, type Region } from '@brett-und-blatt/gelaende';
 import { DIG_HUD } from '@brett-und-blatt/graben';
 import { hudContractChecks } from '@brett-und-blatt/hud/light';
-import { animalRoom, cellGround, cellKey, farmSummary, findFarms, nextStageAt, place, plotSummary, prunePlot, remove, stroke, tend, validFarm, validPlot, withFarm, EMPTY_PLOT, GROW_MS, type Plot, EMPTY_HERD, WILD_MS, BREED_MS, alongTrail, feed, herdSummary, settle, towards, trace, validHerd, type Beast, type Herd, type Point, type FarmArea, type FarmCells, type FarmGround, type Piece } from '../src';
+import { animalRoom, cellGround, cellKey, farmSummary, findFarms, nextStageAt, place, plotSummary, prunePlot, remove, stroke, tend, validFarm, validPlot, withFarm, EMPTY_PLOT, GROW_MS, HONEY_MS, WATERED_GROW_MS, type Plot, EMPTY_HERD, WILD_MS, BREED_MS, alongTrail, feed, herdSummary, settle, towards, trace, validHerd, type Beast, type Herd, type Point, type FarmArea, type FarmCells, type FarmGround, type Piece } from '../src';
 
 const ground = (cm: (i: number, j: number) => number = () => 1000, material?: number): FarmGround =>
   ({ field: { cm, surface: () => (material ? { material, loose: false } : null) }, waterCm: -45 });
@@ -236,5 +236,38 @@ describe('Tiere', () => {
     for (let z = 0.5; z <= 2; z += 0.5) trace(trail, { x: 5, z });
     expect(alongTrail(trail, 3)).toEqual({ x: 4, z: 0 });
     expect(towards({ x: 0, z: 0 }, { x: 3, z: 4 }, 1)).toEqual({ x: 0.6, z: 0.8 });
+  });
+});
+
+describe('Dung, Wasser, Bienen (L5)', () => {
+  const area = { x: 0, z: 0, w: 32, d: 32 };
+  const ground: FarmGround = { field: { cm: () => 0, surface: () => null }, waterCm: -5000 };
+  const tendAt = (cells: FarmCells, plot: Plot, x: number, z: number, now: number, manured = false) =>
+    tend({ cells, plot, area, ground, seed: 'flax', aim: { x, z }, now, manured });
+
+  it('lässt Felder am Brunnen früher reifen und gibt mit Dung doppelt', () => {
+    const cells: FarmCells = { '2,2': 'field', '20,2': 'field', '4,2': 'well' };
+    let plot = tendAt(cells, tendAt(cells, EMPTY_PLOT, 2, 2, 0).plot, 20, 2, 0).plot;
+    plot = tendAt(cells, tendAt(cells, plot, 2, 2, WATERED_GROW_MS).plot, 20, 2, WATERED_GROW_MS).plot;
+    expect(plot.stack).toEqual({ flax: 1 });
+    expect(tendAt(cells, plot, 20, 2, GROW_MS, true).plot.stack).toEqual({ flax: 3 });
+  });
+
+  it('gibt Honig und Wachs nur bei Blüten, und der Korb verschwindet mit seinem Stück', () => {
+    const cells: FarmCells = { '2,2': 'hive', '4,2': 'field' };
+    const empty = tendAt(cells, EMPTY_PLOT, 2, 2, 0);
+    expect(empty.refusal).toBe('flowers');
+    const sown = tendAt(cells, empty.plot, 4, 2, 0).plot;
+    expect(tendAt(cells, sown, 2, 2, HONEY_MS - 1).plot.stack).toEqual({});
+    const full = tendAt(cells, sown, 2, 2, HONEY_MS).plot;
+    expect(full.stack).toEqual({ honey: 1, wax: 1 });
+    expect(validPlot(JSON.parse(JSON.stringify(full)), area)).toBe(true);
+    expect(validFarm(cells, area)).toBe(true);
+    expect(prunePlot(full, {}).hives).toEqual({});
+  });
+
+  it('zählt Brunnen und Körbe weder als Acker noch als Weide', () => {
+    const farms = findFarms({ '1,1': 'well', '3,3': 'hive' }, area, ground);
+    expect(farms.fields).toEqual([]);
   });
 });

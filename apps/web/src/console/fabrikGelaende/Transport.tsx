@@ -144,8 +144,8 @@ export function LineEditor({ works, start, old, onClose, onSave }: {
       />
       <KnsChoiceRow<LineVehicle>
         label="Fahrzeug" mode="inline" value={draft.vehicle} onChange={(vehicle) => set({ vehicle })}
-        // Den Kahn gibt es nur zwischen zwei Anlegern am Fluss.
-        choices={LINE_VEHICLES.filter((key) => key !== 'barge' || draft.vehicle === 'barge' || works.voyage(draft.from, draft.to) !== null).map((key) => ({ value: key, label: `${vehicleOf(key).name} (${vehicleOf(key).load})` }))}
+        // Den Kahn gibt es nur zwischen zwei Anlegern am Fluss, den Greif nur zwischen zwei Horsten.
+        choices={LINE_VEHICLES.filter((key) => key === draft.vehicle || (key === 'barge' ? works.voyage(draft.from, draft.to) !== null : key !== 'griffin' || works.roosts(draft.from, draft.to))).map((key) => ({ value: key, label: `${vehicleOf(key).name} (${vehicleOf(key).load})` }))}
       />
       <KnsStepperRow label="Wie viele?" value={draft.count} min={1} max={MOST_VEHICLES} onChange={(count) => set({ count })} />
       <KnsToggleRow label="Was da ist" hint="Fährt los, auch wenn der Wagen nicht voll ist." checked={draft.partial} onChange={(partial) => set({ partial })} />

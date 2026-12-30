@@ -59,6 +59,14 @@ const homeIn = (herd: Herd, pen: Pen): Beast[] => {
   return herd.animals.filter((b) => b.home && cells.has(cellKey(Math.floor(b.x), Math.floor(b.z))));
 };
 
+/** Steht ein Gehege mit Tieren höchstens `reach` Meter (auch schräg) entfernt? Dessen Dung verdoppelt die Ernte. */
+export function manured(herd: Herd, farms: Farms, x: number, z: number, reach: number): boolean {
+  return farms.pens.some((pen) => homeIn(herd, pen).length > 0 && pen.cells.some((key) => {
+    const [px, pz] = key.split(',').map(Number) as [number, number];
+    return Math.abs(px - Math.floor(x)) <= reach && Math.abs(pz - Math.floor(z)) <= reach;
+  }));
+}
+
 /** Passt noch ein Tier dieser Art hinein? Verschiedene Arten teilen sich die Weide. */
 export function fits(herd: Herd, pen: Pen, kind: Animal): boolean {
   const { space, min } = PASTURE[kind];

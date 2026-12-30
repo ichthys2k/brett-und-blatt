@@ -56,7 +56,7 @@ describe('Linien im Gelände', () => {
   it('fährt bergauf länger als bergab, und der Ochsenwagen lädt mehr als der Träger', () => {
     const { works, from, to } = quarryWorks();
     // Der Kahn fährt nur zwischen Anlegern (`fabrikWasser.test.ts`).
-    for (const vehicle of LINE_VEHICLES.filter((v) => v !== 'barge')) {
+    for (const vehicle of LINE_VEHICLES.filter((v) => v !== 'barge' && v !== 'griffin')) {
       const t = works.travel(from, to, vehicle)!;
       expect(t.back).toBeGreaterThan(t.there);
     }
