@@ -2,6 +2,7 @@ import { lineKey, speakUiSequence } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { QUEST_FIGURES } from './questFigures';
 import { getSoundSettings, useSoundSettings } from './sound';
+import { noteSpoken } from './voiceReview';
 import { stopSpeech } from './vorleser';
 
 /*
@@ -55,6 +56,7 @@ export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; s
     }
     const file = questVoiceFile(first.speaker, first.text);
     if (!file) return next();
+    noteSpoken('quest', first.text, [`quests/${QUEST_FIGURES[first.speaker]!.key}-${lineKey(first.text)}`]);
     const sound = new Audio(file);
     sound.volume = getSoundSettings().speechVolume ?? 0.9;
     sound.onended = next;
