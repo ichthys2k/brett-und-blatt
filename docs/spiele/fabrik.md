@@ -275,7 +275,8 @@ Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Zu sehen und zu bedie
 - **Anleger** (`landing`, 20 Bretter): ein Halteplatz am Ufer von Neckar, Echaz oder Erms. Er geht nur auf Bauplätzen mit Wasser, höchstens vier Felder davon entfernt (`hill.ts`), an Teichen und Quellen nicht.
 - **Kahn:** fährt nur von Anleger zu Anleger, und zwar dem Fluss nach (`river.ts`), 80 Waren je Fahrt. Flussab 8,3 m/s, flussauf wird er getreidelt (2,8 m/s). Echaz und Erms münden in den Neckar, eine Fahrt kann also über die Mündung gehen.
 - **Floß:** kein eigenes Fahrzeug. Fährt ein Kahn flussab mit Stämmen, sieht man ein Floß.
-- **Offen:** Fähre für Menschen (Übersetzen in der Welt), Probe auf Geräten, alle Zahlen ohne Probespiel. Der Kahn kostet wie alle Fahrzeuge nichts.
+- **Fähre:** An einer Stelle am Neckar (nördlich der Stadt) und einer an der Erms wartet an jedem Ufer ein Boot, das hinüberfährt (`packages/worlds/mutschelbach/src/faehre.ts`, für alle sichtbar, nichts gespeichert).
+- **Offen:** Probe auf Geräten, alle Zahlen ohne Probespiel. Der Kahn kostet wie alle Fahrzeuge nichts.
 
 ## Farmen (L2)
 
