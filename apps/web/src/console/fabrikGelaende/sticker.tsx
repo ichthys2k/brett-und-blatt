@@ -49,6 +49,13 @@ export const ART = {
   landing: p('M2 36c6-5 10 3 16 0s10 4 16 0 8 0 12 1v8H2z', WATER) + r(5, 27, 24, 5, WOOD_LIGHT) + r(8, 31, 4, 11, BROWN) + r(22, 31, 4, 11, BROWN)
     + p('M26 30h19l-4 7H30z', WOOD) + r(34, 14, 3, 16, BROWN) + p('M37 14l8 6-8 4z', ROOF) + block(9, 17, 11, 10),
   'griffin-roost': r(16, 24, 16, 18, METAL) + r(10, 19, 28, 7, WOOD) + p('M14 19c0-9 20-9 20 0z', WOOD_LIGHT) + p('M24 12 6 4l6 11zM24 12l18-8-6 11z', YELLOW) + c(24, 11, 4, BROWN),
+  'farm-field': r(4, 33, 40, 11, BROWN) + house(ROOF),
+  'field-plot': r(4, 12, 40, 30, BROWN) + line('M8 20h32M8 28h32M8 36h32'),
+  fence: r(8, 12, 6, 32, BROWN) + r(34, 12, 6, 32, BROWN) + r(4, 20, 40, 6, WOOD_LIGHT) + r(4, 32, 40, 6, WOOD_LIGHT),
+  'hen-run': c(22, 28, 13, '#fff') + c(33, 17, 8, '#fff') + p('M40 16l6 3-6 3z', YELLOW) + p('M29 10c2-5 8-5 9 0z', ROOF) + c(34, 16, 1.5, INK) + line('M18 41v4M27 41v4'),
+  'sheep-pen': c(16, 27, 10, '#fff') + c(27, 24, 11, '#fff') + c(24, 31, 10, '#fff') + e(37, 22, 7, 9, INK) + line('M17 39v5M29 39v5'),
+  'goat-pen': r(9, 22, 26, 15, WOOD_LIGHT, 6) + p('M31 26l4-14 10 2-3 12z', WOOD_LIGHT) + line('M37 12 33 4M42 13l3-8M13 37v7M30 37v7') + c(40, 18, 1.5, INK),
+  'cow-pen': r(7, 19, 29, 18, '#fff', 6) + c(17, 25, 5, INK) + c(27, 32, 4, INK) + r(31, 12, 14, 14, '#fff', 5) + p('M32 13l-3-6 7 4zM44 13l3-6-7 4z', METAL) + r(33, 21, 10, 6, ROOF, 3) + line('M12 37v7M31 37v7'),
   target: c(24, 25, 19, ROOF) + c(24, 25, 13, '#fff') + c(24, 25, 8, ROOF) + c(24, 25, 3, YELLOW),
   woodlot: p('M15 4 4 24h6L3 35h24l-7-11h6z', GREEN) + r(12, 35, 6, 8, BROWN) + log(22, 34, 23) + log(26, 25, 18),
   sawmill: c(30, 20, 13, METAL) + p('M30 4l3 5h-6zM46 20l-5 3v-6zM30 36l-3-5h6zM14 20l5-3v6zM41 9l-1 6-4-4zM41 31l-6-1 4-4z', METAL)

@@ -759,6 +759,28 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]] as const) k.latte([x, 0.08, z], [0, 0.95, 0], 0.1, HOLZ);
       k.rund(-0.65, 0.08, 0, 0.32, 0, 0.26, nah ? 10 : 6, warenfarbe(WARE.soil));
       return;
+    case 'farm-field':
+    case 'hen-run':
+    case 'sheep-pen':
+    case 'goat-pen':
+    case 'cow-pen': {
+      // Ein Holzstall mit Tor und Strohballen; die Dachfarbe sagt, welcher Hof es ist.
+      const dach = { 'farm-field': '#d8a53a', 'hen-run': '#c4453f', 'sheep-pen': '#5f86b8', 'goat-pen': '#8a6a4a', 'cow-pen': '#4f7d3a' }[key];
+      k.quader(0, 0, -0.2, 1.7, 0.85, 1.3, HOLZ, '#c8955c');
+      k.dach(0, 0.85, -0.2, 1.85, 0.7, 1.55, dach, '#c8955c');
+      if (stufe === 2) return;
+      k.quader(0, 0, 0.47, 0.6, 0.62, 0.06, DUNKEL);
+      k.rund(0.6, 0, 0.72, 0.22, 0.3, 0.22, nah ? 8 : 5, '#e8c65a');
+      return;
+    }
+    case 'fence':
+      // Pfosten mit Latten nach beiden Seiten; in der Fabrik zeichnet `farmScene.ts` die Latten zu den Nachbarn.
+      k.quader(0, 0, 0, 0.16, 0.85, 0.16, DUNKEL);
+      k.latte([-0.5, 0.55, 0], [0.5, 0.55, 0], 0.09, HOLZ);
+      return;
+    case 'field-plot':
+      k.quader(0, 0, 0, 0.96, 0.06, 0.96, HOLZ, '#8a6446');
+      return;
     case 'shaft':
       // Ein Holzbalken auf zwei Böcken, in beide Richtungen, mit Zahnrad in der Mitte.
       k.latte([-0.5, 0.62, 0], [0.5, 0.62, 0], 0.2, HOLZ);
