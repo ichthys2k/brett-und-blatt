@@ -26,7 +26,7 @@ export interface Storage {
 }
 
 type Field = 'id' | 'berg' | 'stadt';
-function idAt(raw: string | null, field: Field = 'id'): string | null {
+export function idAt(raw: string | null, field: Field = 'id'): string | null {
   try {
     const id = (JSON.parse(raw ?? 'null') as Partial<Record<Field, unknown>> | null)?.[field];
     return typeof id === 'string' && id !== '' ? id : null;
@@ -133,6 +133,14 @@ function finished(transaction: IDBTransaction): Promise<void> {
     transaction.oncomplete = () => resolve();
     transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB'));
   });
+}
+
+/** Liegt unter dieser Kennung etwas? Wirft, wenn der Browser nicht speichert. */
+export async function hasWorksite(id: string): Promise<boolean> {
+  const transaction = (await database()).transaction(WORKSITE_STORE);
+  const count = transaction.objectStore(WORKSITE_STORE).count(whole(id));
+  await finished(transaction);
+  return count.result > 0;
 }
 
 async function read(id: string): Promise<SavedWorksite | null> {
@@ -269,7 +277,8 @@ export function queueWorksitePurge(storage: Storage, key: string = WORKSITE_KEY)
   if (id) storage.set(WORKSITE_PURGE_KEY, JSON.stringify([...new Set([...pendingIds(storage, WORKSITE_PURGE_KEY), id])]));
 }
 
-async function purgeWorksite(id: string): Promise<boolean> {
+/** Löscht einen Werkort sofort und ganz oder gar nicht; `false`: nicht gelungen. */
+export async function purgeWorksite(id: string): Promise<boolean> {
   if (typeof indexedDB === 'undefined') return true;
   try {
     const transaction = (await database()).transaction(WORKSITE_STORE, 'readwrite');

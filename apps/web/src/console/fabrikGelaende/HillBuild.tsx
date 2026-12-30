@@ -22,6 +22,7 @@ import type { HillGrip, StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
 import { SettlementDialog, settlementLine, useSettlementNews } from './Settlement';
+import { restartWarning } from './soloFactory';
 import { onVillage } from './village';
 import { goodsText, lacking, priceOf, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ArtName } from './sticker';
@@ -78,6 +79,8 @@ export interface Founding {
   go: (area: number) => void;
   /** Nur allein: entfernt den selbst angelegten Platz mit diesem Werkort. */
   remove?: ((siteId: number) => Promise<boolean>) | undefined;
+  /** Nur bei der eigenen Fabrik des Passes: löscht sie und beginnt neu. */
+  restart?: (() => Promise<boolean>) | undefined;
 }
 
 /** Was die Bühne zum Bauen braucht; `welt` und Messwerte gibt der Aufrufer dazu. */
@@ -87,7 +90,7 @@ export type BuildStage = Omit<StageProps, 'welt' | 'onMeasure'>;
  * Alles rund ums Bauen, solange der Aufrufer angezeigt wird (Tasten und Controller hängen daran). `note` steht da, solange nichts
  * anderes anliegt. `signs` gehört in die obere, `tools` (samt Fenstern) an das Ende der `.ezw`-Fläche.
  */
-export function useHillBuild(runner: Runner, note: string, griff: RefObject<HillGrip | null>, founding?: Founding): { stage: BuildStage; signs: ReactNode; tools: ReactNode } {
+export function useHillBuild(runner: Runner, note: string, griff: RefObject<HillGrip | null>, founding?: Founding, restart?: () => Promise<boolean>): { stage: BuildStage; signs: ReactNode; tools: ReactNode } {
   const { works } = runner;
   const [tool, setTool] = useState<Tool>('schauen');
   const [house, setHouse] = useState<number>(HOUSES[0]!);
@@ -254,6 +257,15 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       action: 'Entfernen', danger: true,
     });
     if (ok && !(await remove(at.site.id))) void askAlert({ title: 'Der Bauplatz bleibt', text: 'Das Speichern hat nicht geklappt. Es hat sich nichts geändert.' });
+  };
+  const again = async (): Promise<void> => {
+    if (!restart) return;
+    const ok = await askConfirm({
+      title: 'Fabrik neu anfangen?',
+      text: restartWarning(works.hills.reduce((n, h) => n + h.site.buildings.size, 0), works.lines().length, works.hills.length - 2),
+      action: 'Alles löschen', danger: true,
+    });
+    if (ok && !(await restart())) void askAlert({ title: 'Die Fabrik bleibt', text: 'Das Löschen hat nicht geklappt. Es hat sich nichts geändert.' });
   };
   const level = useCallback((area: number, cell: number) => runner.level(area, cell, () => sound.play('aufbau-graben')), [runner]);
   /** Gräbt Wasser bis zum Feld; was dort schon ist, wird genannt. */
@@ -488,7 +500,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
                 : { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
               { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
             ]}
-            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : [])]}
+            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : []), ...(restart ? [{ id: 'neu-anfangen', label: 'Neu anfangen', art: 'neu' as const, disabled: runner.locked !== null, onPress: () => void again() }] : [])]}
           />
         </div>
         {dialog?.art === 'plaetze' && (

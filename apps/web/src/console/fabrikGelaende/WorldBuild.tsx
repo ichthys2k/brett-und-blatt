@@ -20,7 +20,7 @@ export function WorldBuild({ runner, note, warning, guide, slot, founding, onDon
 }) {
   const griff = useRef<HillGrip | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
-  const { stage, signs, tools } = useHillBuild(runner, note, griff, founding);
+  const { stage, signs, tools } = useHillBuild(runner, note, griff, founding, founding.restart);
   usePromptItems(PROMPTS);
   // Der Fokus liegt auf dem Feld, nicht auf „Fertig“: Sonst verlässt das erste A den Baumodus (`ModalFocus`).
   useLayoutEffect(() => surface?.focus({ preventScroll: true }), [surface]);

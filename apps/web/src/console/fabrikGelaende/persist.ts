@@ -5,14 +5,15 @@
 import '../../lib/growStore';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
+import { OLD_FACTORY } from '../../lib/factoryStore';
 import type { LoadOutcome, SaveOutcome } from '../../lib/worksiteStore';
 import { dauer, MELDEN_AB_MS } from '@brett-und-blatt/fabrik-gelaende/echazwerk/abwesenheit';
 import type { Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { restoreWorks, storeWorks, withoutPlot } from '@brett-und-blatt/fabrik-gelaende/save';
 import { exampleWorks, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
-/** Eigener Werkort dieser Probe, getrennt von den Grabständen. Steht in gespeicherten Ständen: nie ändern. */
-export const SAVE_ID = 'fabrik-probe-welt';
+/** Die eine Fabrik je Gerät von früher; seither hat jeder Pass seine eigene Kennung (`soloFactory.ts`). */
+export const SAVE_ID = OLD_FACTORY;
 
 /** `foreign`: in einem anderen Fenster offen oder dort geändert. `blocked`: Der Browser speichert nicht. */
 export type Trouble = 'newer' | 'broken' | 'foreign' | 'blocked' | 'full';
@@ -41,9 +42,9 @@ export interface Session {
   awayMs: number;
 }
 
-/** Was beim Öffnen gilt. `alone`: Nur dieses Fenster hat die Fabrik offen. Lässt sich ein Stand nicht lesen, läuft die Beispielfabrik. */
-export function openSession(read: LoadOutcome, alone: boolean, ground: Ground, now: number): Session {
-  const fresh = (trouble: Trouble | null, worksite = createWorksite(SAVE_ID)): Session => (
+/** Was beim Öffnen gilt. `id`: Kennung für einen neuen Stand. `alone`: Nur dieses Fenster hat die Fabrik offen. Lässt sich ein Stand nicht lesen, läuft die Beispielfabrik. */
+export function openSession(read: LoadOutcome, alone: boolean, ground: Ground, now: number, id: string = SAVE_ID): Session {
+  const fresh = (trouble: Trouble | null, worksite = createWorksite(id)): Session => (
     { works: exampleWorks(ground), worksite, stored: false, trouble, awayMs: 0 }
   );
   if (!read.ok) return fresh(read.reason);
@@ -133,6 +134,17 @@ export class FactorySaver {
     };
     const done = write().catch(() => null).finally(() => { this.removing = false; });
     this.last = Promise.all([this.last, done]).then(() => undefined);
+    return done;
+  }
+
+  /** Löscht den Stand mit `erase`; danach schreibt dieses Fenster nichts mehr. `false`: Es bleibt alles, wie es war. */
+  async clear(erase: () => Promise<boolean>): Promise<boolean> {
+    if (!this.store || this.removing) return false;
+    this.removing = true;
+    await this.last;
+    const done = await erase().catch(() => false);
+    if (done) this.store = null;
+    this.removing = false;
     return done;
   }
 
