@@ -33,6 +33,11 @@ export class Shares {
     }
   }
 
+  /** Der Platz ist weg. */
+  drop(site: number): void {
+    this.sites.delete(site);
+  }
+
   forget(who: string): void {
     for (const [id, people] of [...this.sites]) if (people.delete(who) && people.size === 0) this.sites.delete(id);
   }
