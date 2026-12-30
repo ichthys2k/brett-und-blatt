@@ -115,8 +115,21 @@ const tuebingerNamen = (): KartenEintrag[] => [
   punkt('steinlach', 'Steinlach', ...STEINLACH[Math.floor(STEINLACH.length / 2)]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }),
 ];
 
-/** Alle Einträge der Welt, wie sie gerade steht. */
-export function kartenEintraege(welt: Welt): KartenEintrag[] {
+/*
+ * Gasthof, Mühle, Markt und die übrigen Orte suchen ihren Platz im Gelände ab. Die Ansicht fragt die Einträge bei jedem
+ * Neuzeichnen (mehrmals je Sekunde), auf kleinen Geräten kostete das den größten Teil jedes Bildes. Eine Welt ändert sich
+ * nicht, eine geänderte Stadt ist ein neues Objekt.
+ */
+const eintraegeJeWelt = new WeakMap<Welt, readonly KartenEintrag[]>();
+
+/** Alle Einträge der Welt, wie sie gerade steht. Die Liste gehört allen: nicht ändern. */
+export function kartenEintraege(welt: Welt): readonly KartenEintrag[] {
+  let eintraege = eintraegeJeWelt.get(welt);
+  if (!eintraege) eintraegeJeWelt.set(welt, (eintraege = sammleEintraege(welt)));
+  return eintraege;
+}
+
+function sammleEintraege(welt: Welt): KartenEintrag[] {
   const viertel: KartenEintrag[] = STADTTEILE.map((s) => ({ id: `viertel-${s.id}`, name: s.name, x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, von: 0.14, bis: 0.7, rang: 2, art: 'viertel' }));
   const orte = ORTE.map((o) =>
     o.art === 'tisch'

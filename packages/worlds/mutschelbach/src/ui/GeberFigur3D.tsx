@@ -7,7 +7,8 @@ import { Vector3, type Group, type Object3D } from 'three';
 
 /*
  * Ein Questgeber, wie er in der Welt steht: Er atmet und blinzelt, dreht sich zu einem um, wenn man näher kommt, winkt zur
- * Begrüßung und nickt ab und zu. Weit weg wird er nicht gezeichnet, etwas näher steht er still; das schont kleine Geräte.
+ * Begrüßung und nickt ab und zu. Weit weg wird er nicht gezeichnet, etwas näher steht er still; das schont kleine Geräte. Auf
+ * der sparsamen Stufe hat jedes Teil weniger Ecken: Am Marktplatz stehen ein Dutzend Geber zugleich im Bild.
  * In VR bleiben die Klötzchen (`figurenKloetze.ts`).
  */
 
@@ -48,7 +49,7 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0 }: GeberFigur3DProps) {
     const gruppe = dreh.current;
     if (!gruppe) return;
     const stil = figureStyle();
-    const figure = buildGeberFigure(wer, isDrawnStyle(stil) ? stil : 'sticker');
+    const figure = buildGeberFigure(wer, isDrawnStyle(stil) ? stil : 'sticker', sparsam);
     const mass = EINHEIT * GEBER[wer].groesse;
     figure.root.scale.setScalar(mass);
     // Vögel stehen in den Daten etwas über dem Nullpunkt.
@@ -63,7 +64,7 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0 }: GeberFigur3DProps) {
       figure.dispose();
       figur.current = null;
     };
-  }, [wer]);
+  }, [wer, sparsam]);
 
   useFrame(({ camera }, dt) => {
     const figure = figur.current;

@@ -34,3 +34,21 @@ describe('Questgeber', () => {
     }
   });
 });
+
+describe('grobe Fassung für schwache Geräte', () => {
+  const dreiecke = (grob: boolean): number => {
+    const figur = buildGeberFigure('gans', 'sticker', grob);
+    let summe = 0;
+    figur.root.traverse((o) => {
+      const netz = o as unknown as { isMesh?: boolean; name: string; geometry: { getAttribute(n: string): { count: number } } };
+      if (netz.isMesh && netz.name === 'figur.haut') summe += netz.geometry.getAttribute('position').count / 3;
+    });
+    figur.dispose();
+    return summe;
+  };
+
+  it('hat weniger als halb so viele Dreiecke', () => {
+    expect(dreiecke(true)).toBeGreaterThan(0);
+    expect(dreiecke(true)).toBeLessThan(dreiecke(false) / 2);
+  });
+});
