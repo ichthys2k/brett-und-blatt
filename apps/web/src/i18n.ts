@@ -858,7 +858,7 @@ const de = {
   'playName.loginTitle': 'Mit Spielname anmelden',
   'playName.loginHint': 'Spielname eintippen, dann deine vier Bilder.',
   'playName.field': 'Spielname',
-  'playName.fieldHint': '3 bis 20 Buchstaben oder Ziffern, zum Beispiel Mia 27',
+  'playName.fieldHint': '3 bis 20 Buchstaben oder Ziffern, zum Beispiel Mia#27',
   'playName.missed': 'Seit deinem letzten Mal gab es {n} falsche Versuche bei deinem Spielnamen. Warst das nicht du, hol dir mit der Rettungskarte neue Bilder.',
   'playName.continue': 'Verstanden, weiter',
   'playName.setupTitle': 'Spielname und vier Bilder',

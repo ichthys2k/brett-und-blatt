@@ -21,9 +21,9 @@ export const LOGIN_PICTURE_COUNT = 4;
 export const PLAY_NAME_MIN = 3;
 export const PLAY_NAME_MAX = 20;
 
-/** Vergleichsform eines Spielnamens („Mia 27“ = „mia27“) oder null, wenn er nicht geht. */
+/** Vergleichsform eines Spielnamens („Mia#27“ = „mia27“) oder null, wenn er nicht geht. */
 export function normalizePlayName(input: string): string | null {
-  const name = input.normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[\s_.-]/g, '');
+  const name = input.normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[\s_.#-]/g, '');
   const length = Array.from(name).length;
   return length >= PLAY_NAME_MIN && length <= PLAY_NAME_MAX && /^[\p{L}\p{N}]+$/u.test(name) ? name : null;
 }
@@ -57,10 +57,10 @@ type Server = () => string | null;
 
 const lockName = (playName: string) => `spielname:${playName}`;
 
-/** Vorschlag aus dem Namen im Pass und zwei Ziffern („Mia 27“); leer, wenn aus dem Namen keiner wird. */
+/** Vorschlag aus dem Namen im Pass und zwei Ziffern („Mia#27“); leer, wenn aus dem Namen keiner wird. */
 export function suggestPlayName(profileName: string, random = Math.random()): string {
   const base = profileName.replace(/[^\p{L}\p{N} ]/gu, '').replace(/[\p{N} ]+$/u, '').trim().slice(0, 18).trim();
-  const name = `${base} ${10 + Math.floor(random * 90)}`;
+  const name = `${base}#${10 + Math.floor(random * 90)}`;
   return base && normalizePlayName(name) ? name : '';
 }
 

@@ -5,13 +5,14 @@ import { ALL_PASS_BLOCK_NAMES } from '../src/sync/pass';
 describe('Spielname', () => {
   it('vergleicht Namen ohne Groß- und Kleinschreibung und Leerzeichen', () => {
     expect(normalizePlayName('Mia 27')).toBe('mia27');
+    expect(normalizePlayName('Mia#27')).toBe('mia27');
     expect(normalizePlayName('mi')).toBeNull();
     expect(normalizePlayName('Mia!')).toBeNull();
   });
 
-  it('schlägt den Namen mit zwei Ziffern vor', () => {
-    expect(suggestPlayName('Mia', 0)).toBe('Mia 10');
-    expect(suggestPlayName('Ben 600907 🦊', 0.999)).toBe('Ben 99');
+  it('schlägt den Namen mit # und zwei Ziffern vor', () => {
+    expect(suggestPlayName('Mia', 0)).toBe('Mia#10');
+    expect(suggestPlayName('Ben 600907 🦊', 0.999)).toBe('Ben#99');
     expect(suggestPlayName('', 0.5)).toBe('');
   });
 
