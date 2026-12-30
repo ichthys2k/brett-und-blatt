@@ -5,7 +5,7 @@
 import { WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { RESPROUT } from '@brett-und-blatt/gelaende';
 
-/** Stelle in Dezimetern der Welt, Ware, Stück, Takt des letzten Ablegens (Uhr des Walds). `owner` steht nur in der öffentlichen Stadt dabei. */
+/** Stelle in Dezimetern der Welt, Ware, Stück, Takt des letzten Ablegens (Uhr des Walds). `owner` schreibt zurzeit niemand: Dafür fehlt in der öffentlichen Stadt der passende Datenschutztext. */
 export type Heap = readonly [x: number, z: number, ware: WareId, count: number, since: number, owner?: string];
 
 /** Sieben Tage nach dem letzten Ablegen ist ein Haufen weg. */

@@ -25,6 +25,8 @@ export type Deed =
   | { kind: 'wildFelled'; x: number; z: number; species: WildSpecies; wood: number; saplings: number }
   /** Neben sich abgelegt oder vom Boden aufgehoben; `left` liegt noch da, weil es nicht in den Beutel passt. */
   | { kind: 'dropped'; ware: WareId; wares: number }
+  /** Weggeworfen, wo Abgelegtes nicht liegen bleibt. */
+  | { kind: 'discarded'; ware: WareId; wares: number }
   | { kind: 'picked'; ware: WareId; wares: number; left: number }
   /** Hier liegt schon zu viel. */
   | { kind: 'heapsFull' }

@@ -68,7 +68,7 @@ describe('Gemeinsam graben', () => {
     for (const own of [false, true]) {
       const line = new Line({ ...site(), hands });
       const [anna, ben] = [line.join(ANNA), line.join(BEN)];
-      for (const work of [anna, ben]) work.keepsOwners = own;
+      for (const work of [anna, ben]) work.heapRule = own ? 'own' : 'all';
       anna.drop(WARE.wood, 5, idle.feet, 0);
       expect(hold(line, anna, idle, 0.2)).toEqual([{ kind: 'dropped', ware: WARE.wood, wares: 5 }]);
       const heap = ben.heaps[0]!;

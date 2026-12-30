@@ -42,7 +42,7 @@ function play(deed: Deed): void {
     shovelAt = now;
     sound.play('aufbau-graben', { rate });
   } else if (deed.kind === 'dug') sound.play(STONE[Math.floor(Math.random() * STONE.length)]!, { rate });
-  else sound.play(deed.kind === 'dumped' || deed.kind === 'dropped' || deed.kind === 'picked' ? 'kenney-aufprall-weich' : 'kenney-hud-geht-nicht', { volume: 0.6 });
+  else sound.play(deed.kind === 'dumped' || deed.kind === 'dropped' || deed.kind === 'discarded' || deed.kind === 'picked' ? 'kenney-aufprall-weich' : 'kenney-hud-geht-nicht', { volume: 0.6 });
 }
 
 export interface Digging {
