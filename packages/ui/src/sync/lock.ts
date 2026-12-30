@@ -117,6 +117,8 @@ export function lockMessage(status: number, body: Json, now = Date.now()): strin
       return free > 0 ? `Falsch. Noch ${tries(free)}, danach muss man warten.` : 'Falsch. Jetzt muss man eine Weile warten.';
     }
     const next = waitMs > HOUR_MS ? `Gesperrt bis ${untilText(waitMs, now)}.` : `Nächster Versuch ${waitText(waitMs)}.`;
+    // Spielname und Bilder (`free`): höchstens 15 Minuten, da verdoppelt sich nichts.
+    if (typeof body.free === 'number') return `Falsch. ${next}`;
     return left > 0 ? `Falsch. ${next} Noch ${tries(left)}, danach werden die Wartezeiten länger.` : `Falsch. ${next} Jeder weitere Fehler verdoppelt die Wartezeit. ${RESCUE_HINT}`;
   }
   if (status === 423) {

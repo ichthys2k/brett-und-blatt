@@ -1,5 +1,5 @@
 import { open, seal } from './crypto';
-import { call, contentKeys, lockId, recoveryProof, stretchSecret, type LockSecrets } from './lock';
+import { call, contentKeys, lockId, recoveryProof, stretchSecret, type LockSecrets, lockMessage } from './lock';
 import { sanitizeKeyring, type BlockKeyring } from './pass';
 import { PLAYER_EMOJIS } from './player';
 import { SyncError } from './vault';
@@ -77,9 +77,19 @@ export async function createPlayLogin(serverUrl: Server, playName: string, secre
   await call(serverUrl, id, 'speichern', { auth: secrets.auth, data: await sealPlay(secrets, String(made.share), pass), rev: 0 });
 }
 
+/** Die Meldungen des Schlosses in den Worten der Spielnamen-Anmeldung. */
+function playError(error: unknown): unknown {
+  if (!(error instanceof SyncError)) return error;
+  if (error.message === lockMessage(404, {})) return new SyncError('Diesen Spielnamen gibt es nicht. Prüf die Schreibweise.');
+  if (/Nächster Versuch|Zu viele Fehlversuche\./.test(error.message)) return new SyncError(`${error.message} Mit deiner Rettungskarte bist du sofort wieder drin.`);
+  return error;
+}
+
 /** Meldet an. `device`: Geräte-Geheimnis von früher; die Antwort nennt das gültige. */
 export async function openPlayLogin(serverUrl: Server, playName: string, secrets: LockSecrets, device?: string): Promise<{ pass: PlayPass; login: PlayLogin; missed: number }> {
-  const opened = await call(serverUrl, await lockId(lockName(playName)), 'oeffnen', { auth: secrets.auth, ...(device ? { device } : {}) });
+  const opened = await call(serverUrl, await lockId(lockName(playName)), 'oeffnen', { auth: secrets.auth, ...(device ? { device } : {}) }).catch((error: unknown) => {
+    throw playError(error);
+  });
   let pass: PlayPass | null = null;
   try {
     const value = (await open(await contentKeys(secrets, String(opened.share)), String(opened.data))) as { spiel?: unknown };
