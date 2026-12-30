@@ -65,6 +65,13 @@
 }
 
 /* Flugkarte: Die Ziele stehen neben der Karte (hochkant darunter) und verdecken sie nicht. */
+/* Die lange Zielliste rollt für sich; sie darf das Fenster nicht über den Bildschirm hinaus strecken. */
+.kns-dialog.hud-fullmap.mutschelbach-flugkarte,
+:root[data-shell='console'] .kns-dialog.hud-fullmap.mutschelbach-flugkarte {
+  height: 100dvh;
+  min-height: 0;
+}
+
 .mutschelbach-flugkarte .hud-fullmap-panel {
   position: static;
   flex: 0 0 min(300px, 42%);

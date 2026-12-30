@@ -1,10 +1,11 @@
 /*
- * Greifenreisen (#2409): An elf Horsten wartet ein Greif; er fliegt über ein festes Netz zu jeder anderen Station, mit
+ * Greifenreisen (#2409): An den Horsten wartet ein Greif; er fliegt über ein festes Netz zu jeder anderen Station, mit
  * Umsteigen ohne Landung. Hier stehen die Stationen, die Verbindungen, die Flugbahn und das Tempo. Nichts wird gespeichert.
  * Stationen und Zwischenpunkte stehen auch in `MUTSCHELBACH_FLIGHT_PATHS` (packages/online): Nur nahe dieser Linien lässt
  * der Raum das Flugtempo zu (Test `greifen.test.ts`). Reine Rechnung ohne three, React und DOM.
  */
 import { amBerg } from './geografie';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { standHoehe } from './bruecke';
 import { LAGEN, toWelt, type LandId } from './lage';
@@ -17,6 +18,8 @@ export interface GreifStation {
   id: string;
   name: string;
   farbe: string;
+  /** Der Horst steht nur, wenn dieses Gebäude gebaut ist (Kennung seiner Blocker), etwa das Gestüt. */
+  nur?: string;
   /** Plätze des Horsts in Wunschreihenfolge: Ist einer verbaut, gilt der nächste. Der erste ist der Knoten im Netz. */
   plaetze: readonly Punkt[];
 }
@@ -24,7 +27,7 @@ export interface GreifStation {
 /** Ein Punkt in den Koordinaten eines fernen Landes (`lage.ts`). */
 const ort = (land: LandId, x: number, z: number): Punkt => toWelt(LAGEN[land], x, z);
 
-export const GREIF_STATIONEN: readonly GreifStation[] = [
+const ALTE_STATIONEN: readonly GreifStation[] = [
   { id: 'stadt', name: 'Stadt', farbe: '#e0684b', plaetze: [[-28, 33], [-30, 36], [-27, 32]] },
   { id: 'echaz-auen', name: 'Echaz-Auen', farbe: '#4fa8d6', plaetze: [[14, 230.5], [17.5, 228.5], [20.5, 230.5]] },
   { id: 'buchenwald', name: 'Buchenwald', farbe: '#2f7d46', plaetze: [[-222, -165], [-230.5, -168], [-213, -144]] },
@@ -39,6 +42,27 @@ export const GREIF_STATIONEN: readonly GreifStation[] = [
   { id: 'mutschelhorn', name: 'Mutschelhorn', farbe: '#8db8e8', plaetze: [[-1529, 1347], [-1526, 1353], [-1550, 1344]] },
 ];
 
+/** Städte, Dörfer, Abbauberge und Ausflugsziele der neuen Landschaft (30.12.2026); in der früheren gibt es sie nicht. */
+const NEUE_STATIONEN: readonly GreifStation[] = [
+  { id: 'betzingen', name: 'Betzingen', farbe: '#c0504d', plaetze: [[-387.5, -15], [-381.5, -16], [-376.5, -16]] },
+  { id: 'pfullingen', name: 'Pfullingen', farbe: '#4f7fc4', plaetze: [[226.5, 422.5], [224.5, 426.5], [219, 429.5]] },
+  { id: 'metzingen', name: 'Metzingen', farbe: '#8d6bb5', plaetze: [[571.5, -514], [575, -512], [567, -512.5]] },
+  { id: 'tuebingen', name: 'Tübingen', farbe: '#b5533c', plaetze: [[-1038, -915], [-1034, -915], [-1037.5, -911]] },
+  { id: 'ammerbuch', name: 'Ammerbuch', farbe: '#3f9a72', plaetze: [[-1566, -1727.5], [-1561.5, -1724], [-1562.5, -1729.5]] },
+  { id: 'mittelstadt', name: 'Mittelstadt', farbe: '#3f88a8', plaetze: [[216, -808], [215.5, -804], [215.5, -812]] },
+  { id: 'goenningen', name: 'Gönningen', farbe: '#d14f7a', plaetze: [[-454.5, 756], [-455.5, 760], [-455.5, 765.5]] },
+  { id: 'lichtenstein', name: 'Lichtenstein', farbe: '#6a86a8', plaetze: [[281, 989.5], [275.5, 991], [271.5, 992]] },
+  { id: 'stausee', name: 'Stausee Glems', farbe: '#2b7bbd', plaetze: [[908, 20], [908, 24], [832.5, 15]] },
+  { id: 'gestuet', name: 'Gestüt Marbach', farbe: '#a0522d', nur: 'marbach', plaetze: [[744, 672], [748, 672], [744.5, 676]] },
+  { id: 'bodensee', name: 'Bodensee', farbe: '#3a6ea5', plaetze: [[-200, 2660], [-196, 2660], [-199.5, 2664]] },
+  { id: 'schieferberg', name: 'Schieferberg', farbe: '#5f6670', plaetze: [[-636, -66], [-632, -66], [-635.5, -62]] },
+  { id: 'kalkberg', name: 'Kalkberg', farbe: '#8f8262', plaetze: [[414, 312], [418, 312], [414.5, 316]] },
+  { id: 'steinberg', name: 'Steinberg', farbe: '#7a6a58', plaetze: [[936, -852], [940, -852], [936.5, -848]] },
+  { id: 'erzberg', name: 'Erzberg', farbe: '#9a4a2c', plaetze: [[-1323.5, 756.5], [-1320, 760], [-1325.5, 752]] },
+];
+
+export const GREIF_STATIONEN: readonly GreifStation[] = NEUE_LANDSCHAFT ? [...ALTE_STATIONEN, ...NEUE_STATIONEN] : ALTE_STATIONEN;
+
 export interface GreifVerbindung {
   von: string;
   nach: string;
@@ -46,7 +70,7 @@ export interface GreifVerbindung {
   ueber: readonly Punkt[];
 }
 
-export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
+const ALTE_VERBINDUNGEN: readonly GreifVerbindung[] = [
   { von: 'stadt', nach: 'echaz-auen', ueber: [[-10, 110]] },
   { von: 'stadt', nach: 'buchenwald', ueber: [[-110, -70]] },
   { von: 'stadt', nach: 'sonnensteine', ueber: [[-120, 75]] },
@@ -77,6 +101,58 @@ export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = [
   { von: 'echaz-auen', nach: 'streuobstwiese', ueber: [[75, 170]] },
 ];
 
+const NEUE_VERBINDUNGEN: readonly GreifVerbindung[] = [
+  // Westlich der Stadt.
+  { von: 'stadt', nach: 'betzingen', ueber: [[-200, -20]] },
+  { von: 'betzingen', nach: 'schieferberg', ueber: [[-510, -55]] },
+  { von: 'buchenwald', nach: 'betzingen', ueber: [[-330, -110]] },
+  { von: 'schieferberg', nach: 'bambusberge', ueber: [[-800, -180], [-1050, -230]] },
+  { von: 'schieferberg', nach: 'sonnensteine', ueber: [[-420, 60]] },
+  // Nach Tübingen und ins Ammertal.
+  { von: 'betzingen', nach: 'tuebingen', ueber: [[-600, -250], [-850, -600]] },
+  { von: 'bambusberge', nach: 'tuebingen', ueber: [[-1200, -560]] },
+  { von: 'tuebingen', nach: 'ammerbuch', ueber: [[-1300, -1180], [-1500, -1500]] },
+  { von: 'tuebingen', nach: 'regenwald', ueber: [[-750, -1080], [-380, -1330]] },
+  { von: 'ammerbuch', nach: 'regenwald', ueber: [[-1100, -1650], [-500, -1480]] },
+  // Am Neckar und nach Osten.
+  { von: 'stadt', nach: 'mittelstadt', ueber: [[0, -430], [80, -650]] },
+  { von: 'mittelstadt', nach: 'regenwald', ueber: [[120, -1080]] },
+  { von: 'mittelstadt', nach: 'metzingen', ueber: [[380, -680]] },
+  { von: 'metzingen', nach: 'achalm', ueber: [[500, -360]] },
+  { von: 'metzingen', nach: 'steinberg', ueber: [[750, -650]] },
+  { von: 'steinberg', nach: 'wueste', ueber: [[1180, -700], [1360, -430]] },
+  { von: 'metzingen', nach: 'stausee', ueber: [[760, -300]] },
+  { von: 'achalm', nach: 'stausee', ueber: [[650, -100]] },
+  { von: 'stausee', nach: 'kalkberg', ueber: [[650, 150]] },
+  // Die Echaz hinauf und auf die Alb.
+  { von: 'echaz-auen', nach: 'pfullingen', ueber: [[110, 320]] },
+  { von: 'streuobstwiese', nach: 'pfullingen', ueber: [[180, 240]] },
+  { von: 'pfullingen', nach: 'kalkberg', ueber: [[320, 350]] },
+  { von: 'pfullingen', nach: 'lichtenstein', ueber: [[160, 600], [220, 820]] },
+  { von: 'pfullingen', nach: 'goenningen', ueber: [[0, 560], [-250, 700]] },
+  { von: 'sonnensteine', nach: 'goenningen', ueber: [[-380, 420]] },
+  { von: 'lichtenstein', nach: 'savanne', ueber: [[100, 1300], [-100, 1600]] },
+  { von: 'lichtenstein', nach: 'gestuet', ueber: [[500, 850]] },
+  { von: 'kalkberg', nach: 'gestuet', ueber: [[600, 500]] },
+  { von: 'gestuet', nach: 'wueste', ueber: [[950, 550], [1200, 250]] },
+  // Damit beim Umsteigen niemand scharf kehrtmachen muss.
+  { von: 'achalm', nach: 'kalkberg', ueber: [[430, 80]] },
+  { von: 'sonnensteine', nach: 'betzingen', ueber: [[-320, 60]] },
+  { von: 'buchenwald', nach: 'mittelstadt', ueber: [[-90, -230], [-20, -520]] },
+  { von: 'streuobstwiese', nach: 'kalkberg', ueber: [[260, 200]] },
+  { von: 'lichtenstein', nach: 'goenningen', ueber: [[50, 930], [-230, 850]] },
+  { von: 'bambusberge', nach: 'erzberg', ueber: [[-1420, 250]] },
+  { von: 'tuebingen', nach: 'schieferberg', ueber: [[-900, -560], [-740, -280]] },
+  { von: 'wueste', nach: 'stausee', ueber: [[1150, -80]] },
+  // Nach Südwesten und ganz in den Süden.
+  { von: 'goenningen', nach: 'erzberg', ueber: [[-850, 780]] },
+  { von: 'erzberg', nach: 'mutschelhorn', ueber: [[-1450, 1000]] },
+  { von: 'savanne', nach: 'bodensee', ueber: [[-180, 2300]] },
+  { von: 'lichtenstein', nach: 'bodensee', ueber: [[380, 1400], [250, 2000], [0, 2400]] },
+];
+
+export const GREIF_VERBINDUNGEN: readonly GreifVerbindung[] = NEUE_LANDSCHAFT ? [...ALTE_VERBINDUNGEN, ...NEUE_VERBINDUNGEN] : ALTE_VERBINDUNGEN;
+
 export const greifStation = (id: string): GreifStation | undefined => GREIF_STATIONEN.find((s) => s.id === id);
 
 /** So lang ist eine Verbindung über ihre Stützpunkte. */
@@ -89,9 +165,13 @@ const laenge = (p: readonly Punkt[]): number => p.slice(1).reduce((s, q, i) => s
 /** Alle Verbindungen als Linien aus Stützpunkten (wie in `packages/online`). */
 export const greifLinien = (): Punkt[][] => GREIF_VERBINDUNGEN.map(linie);
 
-/** Kürzester Weg durchs Netz als Folge von Stationen (Dijkstra); `null` bei unbekannter Station oder `von === nach`. */
+/**
+ * Weg durchs Netz als Folge von Stationen: eine direkte Verbindung, sonst der kürzeste (Dijkstra); `null` bei unbekannter
+ * Station oder `von === nach`.
+ */
 export function greifRoute(von: string, nach: string): string[] | null {
   if (von === nach || !greifStation(von) || !greifStation(nach)) return null;
+  if (GREIF_VERBINDUNGEN.some((v) => (v.von === von && v.nach === nach) || (v.von === nach && v.nach === von))) return [von, nach];
   const dist = new Map<string, number>([[von, 0]]);
   const vor = new Map<string, string>();
   const offen = new Set(GREIF_STATIONEN.map((s) => s.id));
@@ -180,6 +260,7 @@ export function platzFrei(welt: Welt, x: number, z: number, d = HORST_FREI): boo
 /** Die Horste, die gerade stehen: Ist jeder Platz einer Station verbaut, gibt es dort keinen (überflogen wird sie trotzdem). */
 export function greifHorste(welt: Welt): Horst[] {
   return GREIF_STATIONEN.flatMap((s) => {
+    if (s.nur && !welt.blocker.some((b) => b.from === s.nur)) return [];
     const p = s.plaetze.find(([x, z]) => platzFrei(welt, x, z));
     return p ? [{ id: s.id, x: p[0], y: standHoehe(welt.relief, p[0], p[1]), z: p[1] }] : [];
   });

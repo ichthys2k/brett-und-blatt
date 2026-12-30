@@ -222,7 +222,7 @@ export function Greife({
 
   return (
     <>
-      <instancedMesh ref={nester} args={[horstGeo, material, 16]} frustumCulled={false} />
+      <instancedMesh ref={nester} args={[horstGeo, material, GREIF_STATIONEN.length]} frustumCulled={false} />
       <group ref={gruppe} />
     </>
   );
