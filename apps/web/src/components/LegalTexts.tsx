@@ -407,18 +407,9 @@ export function PrivacyText() {
         keinen Chat. Nur du lädst ein und kannst jemanden herausnehmen; was gebaut wurde, bleibt. Du kannst jederzeit gehen. Beendest du die Freigabe, wird
         die gemeinsame Welt gelöscht. Nach 400 Tagen ohne Zugriff löschen wir sie selbst.
       </p>
-      {/* Gruppen im Aufbauspiel (#2577, Schalter `aufbau-gruppen`) – freigegeben von Cornelius am 29.12.2026, wortgleich mit docs/datenschutz-aufbau-gruppen.md. */}
+      {/* Gruppen im Aufbauspiel (#2577), gelöscht am 30.12.2026 – Satz freigegeben von Cornelius am 30.12.2026, wortgleich mit docs/datenschutz-aufbau-gruppen.md. */}
       <p>
-        <strong>Gruppen im Aufbauspiel:</strong>
-        {' '}
-        Baust du mit anderen in einer Gruppe (zwei bis acht Personen; dazu kommst du mit einem Einladungslink, aus deiner Klasse oder aus einer
-        privaten Lobby), speichert der Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, wann du beigetreten
-        bist und was du abgebaut, gebaut und eingesammelt hast und welche Aufträge du erledigt hast, mit dem Zeitpunkt der letzten Sicherung. Sehen
-        können das nur die Mitglieder der Gruppe; deine Klasse sieht außerdem, welche Gruppen es in ihr gibt und wer darin mitmacht, eine private
-        Lobby nur, solange sie offen ist; der Betreiber könnte es technisch einsehen. Texte, Bilder oder Sprache speichert die Gruppe nicht.
-        Verlässt du die Gruppe, wird dein Teil sofort gelöscht. Nimmt dich die Leitung heraus, kannst du deinen Werkort noch 30 Tage holen oder
-        löschen, danach verschwindet er. Eine Gruppe, die 400 Tage niemand öffnet, wird ganz gelöscht. In den technischen Sicherungen des Anbieters
-        Cloudflare bleiben gelöschte Stände höchstens 30 weitere Tage.
+        Gruppen im Aufbauspiel gibt es nicht mehr. Ihre Stände sind gelöscht, technische Sicherungen bei Cloudflare spätestens nach 30 Tagen.
       </p>
       {/* Gemeinsame Stadt (#2577, Schalter `stadtwelt`) – freigegeben von Cornelius am 30.12.2026, wortgleich mit docs/datenschutz-stadtwelt.md. */}
       <p>
