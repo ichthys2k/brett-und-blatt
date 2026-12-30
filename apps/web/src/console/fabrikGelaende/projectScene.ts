@@ -138,7 +138,141 @@ function stork(k: Koerper): void {
   for (const s of [-1, 1]) k.platte([s * 0.15, 0.28, 0.25], [s * 1.5, 0.55, 0], [s * 1.4, 0.55, -0.25], [s * 0.15, 0.28, -0.25], IRON);
 }
 
+const WATER = '#4a90c2';
+const LEAF = '#4f8a3a';
+/** Höhe der Fahrbahn über dem Boden; so lange braucht der Kahn, ein Stamm und eine Schmetterlingsrunde (Sekunden). */
+const [DECK, PUNT, SLIDE, FLUTTER] = [3, 10, 5, 9];
+
+/** Ein Stocherkahn mit Fahrer, quer zur Brücke. */
+function punt(k: Koerper): void {
+  k.quader(0, 0, 0, 0.9, 0.3, 3, WOOD, WOOD_LIGHT);
+  k.quader(0, 0.3, -0.9, 0.3, 0.8, 0.3, IRON);
+  k.rund(0, 1.1, -0.9, 0.18, 0.18, 0.3, 6, STONE_LIGHT);
+  k.latte([0.3, 2, -0.9], [0.7, 0, -1.7], 0.07, WOOD);
+}
+
+/** Zwei Stämme, längs zur Rutsche. */
+function logs(k: Koerper): void {
+  for (const z of [-0.2, 0.2]) k.quader(0, 0, z, 1.8, 0.35, 0.35, WOOD, WOOD_LIGHT);
+}
+
+function butterflies(k: Koerper): void {
+  for (const [x, y, z, color] of [[0, 0, 0, YELLOW], [1.2, 0.5, 0.8, RED], [-0.9, 0.3, -1.1, STONE_LIGHT]] as const) {
+    for (const s of [-1, 1]) k.dreieck([x, y, z], [x + s * 0.35, y + 0.25, z + 0.18], [x + s * 0.35, y + 0.1, z - 0.18], color);
+  }
+}
+
+/** Oberkante der Rutsche über jeder Fläche, vom unteren zum oberen Ende. */
+const CHUTE = [0.8, 1.8, 3] as const;
+const chuteAt = (stands: readonly Stand[]): Point[] => stands.map((s, i): Point => [s.x, s.y + CHUTE[i]!, 0]);
+
 const PAINTERS: Record<ProjectId, Painter> = {
+  bridge: {
+    still(k, stands, parts, plain) {
+      const [piers, arches, deck, rail] = parts as [number, number, number, number];
+      if (piers < 1) staked(k, stands, plain);
+      const floor = floorOf(stands);
+      const [a, b, c] = stands as [Stand, Stand, Stand];
+      // Das Wasser liegt zwischen den Pfeilern.
+      if (piers === 1) for (const [from, to] of [[a.x, b.x], [b.x, c.x]] as const) k.quader((from + to) / 2, floor - 0.35, 0, to - from - 2, 0.1, 6, WATER);
+      if (piers > 0) for (const { x, low } of stands) k.quader(x, low - 0.4, 0, 2, (floor - low + 0.4) + DECK * 0.75 * piers, 3, STONE, STONE_LIGHT);
+      if (arches > 0) for (const [from, to] of [[a.x + 1, b.x - 1], [b.x + 1, c.x - 1]] as const) {
+        const span = to - from;
+        const steps = 6;
+        for (let i = 0; i < Math.round(steps * arches); i++) {
+          const at = (n: number): Point => [from + (span * n) / steps, floor + 0.6 + Math.sin((Math.PI * n) / steps) * (DECK - 1), 0];
+          for (const z of [-1.2, 1.2]) k.latte([at(i)[0], at(i)[1], z], [at(i + 1)[0], at(i + 1)[1], z], 0.45, STONE_LIGHT);
+        }
+      }
+      if (deck > 0) k.quader((a.x - 1 + a.x - 1 + (c.x - a.x + 2) * deck) / 2, floor + DECK - 0.1, 0, (c.x - a.x + 2) * deck, 0.35, 3.2, STONE_LIGHT, deck === 1 ? EARTH : STONE_LIGHT);
+      if (rail === 1) {
+        for (const z of [-1.5, 1.5]) {
+          k.quader((a.x + c.x) / 2, floor + DECK + 0.85, z, c.x - a.x + 2, 0.12, 0.12, IRON);
+          for (let x = a.x - 1; x <= c.x + 1; x += 1.5) k.quader(x, floor + DECK + 0.25, z, 0.1, 0.6, 0.1, IRON);
+        }
+        for (const { x } of stands) {
+          k.quader(x, floor + DECK + 0.25, 1.5, 0.16, 1.8, 0.16, WOOD);
+          k.quader(x, floor + DECK + 2.05, 1.5, 0.35, 0.4, 0.35, YELLOW, IRON);
+        }
+      }
+    },
+    moving: [punt],
+    ride(stands, seconds) {
+      const s = (seconds % (2 * PUNT)) / PUNT;
+      const t = s < 1 ? s : 2 - s;
+      return { at: [(stands[0]!.x + stands[1]!.x) / 2, floorOf(stands) - 0.25, -4 + 8 * t], loaded: false, heading: s < 1 ? 0 : Math.PI };
+    },
+  },
+  slide: {
+    still(k, stands, parts, plain) {
+      const [posts, chute, pool] = parts as [number, number, number];
+      if (posts < 1) staked(k, stands, plain);
+      const line = chuteAt(stands);
+      if (posts > 0) for (let i = 0; i <= 8; i++) {
+        const [x, y] = along(line, i / 8);
+        const ground = along(stands.map((s): Point => [s.x, s.low, 0]), i / 8)[1];
+        for (const z of [-0.6, 0.6]) k.quader(x, ground - 0.4, z, 0.22, (y - ground + 0.3) * posts, 0.22, WOOD);
+      }
+      if (chute > 0) for (let i = 0; i < Math.round(12 * chute); i++) {
+        // Von oben nach unten gezimmert.
+        const [from, to] = [along(line, 1 - i / 12), along(line, 1 - (i + 1) / 12)];
+        k.latte(from, to, 0.5, WOOD_LIGHT);
+        for (const z of [-0.45, 0.45]) k.latte([from[0], from[1] + 0.35, z], [to[0], to[1] + 0.35, z], 0.16, WOOD);
+      }
+      if (pool === 1) {
+        const { x, low } = stands[0]!;
+        const at = x - 1.3;
+        k.quader(at, low - 0.3, 0, 2, 0.75, 2.4, STONE, STONE_LIGHT);
+        k.quader(at, low + 0.45, 0, 1.6, 0.06, 2, WATER);
+      }
+    },
+    moving: [logs],
+    ride(stands, seconds) {
+      const t = (seconds % SLIDE) / SLIDE;
+      const [x, y] = along(chuteAt(stands), 1 - t * t);
+      return { at: [x, y + 0.25, 0], loaded: false };
+    },
+  },
+  terraces: {
+    still(k, stands, parts, plain) {
+      const [walls, posts, vines, press] = parts as [number, number, number, number];
+      if (walls < 1) staked(k, stands, plain);
+      const [low, high] = stands as [Stand, Stand];
+      // Vier Stufen vom unteren zum oberen Ende.
+      const [from, to] = [low.x - low.half, high.x + high.half];
+      const step = (to - from) / 4;
+      const top = (i: number): number => low.y + 0.6 + (Math.max(high.y, low.y) - low.y + 2.4) * (i / 3);
+      if (walls > 0) for (let i = 0; i < 4; i++) {
+        const x = from + step * (i + 0.5);
+        const under = low.low - 0.4;
+        k.quader(x, under, 0, step, (top(i) - under) * walls, 5.4, STONE, EARTH);
+      }
+      if (posts > 0) for (let i = 0; i < 4; i++) for (let n = 0; n < 5; n++) {
+        const x = from + step * (i + 0.5);
+        const z = -2 + n;
+        if (i === 3 && press > 0) continue;
+        k.quader(x, top(i), z, 0.1, 1.1 * posts, 0.1, WOOD);
+        if (vines > 0) {
+          k.rund(x, top(i) + 0.35, z, 0.2 * vines, 0.4 * vines, 0.7 * vines, 6, LEAF);
+          if (vines === 1 && !plain && n % 2 === 0) k.quader(x + 0.3, top(i) + 0.4, z, 0.2, 0.3, 0.2, '#6a3d7a');
+        }
+      }
+      if (press > 0) {
+        const x = from + step * 3.5;
+        k.quader(x, top(3), 0, 2.2, 1.7 * press, 2.6, STONE_LIGHT);
+        if (press === 1) {
+          k.dach(x, top(3) + 1.7, 0, 2.6, 1.3, 3, ROOF, STONE_LIGHT);
+          k.quader(x - 1.12, top(3), 0, 0.04, 1.2, 0.8, WOOD);
+        }
+      }
+    },
+    moving: [butterflies],
+    ride(stands, seconds) {
+      const a = ((seconds % FLUTTER) / FLUTTER) * Math.PI * 2;
+      const mid = (stands[0]!.x + stands[1]!.x) / 2;
+      return { at: [mid + Math.cos(a) * 4, Math.max(stands[0]!.y, stands[1]!.y) + 4 + Math.sin(a * 5) * 0.3, Math.sin(a * 2) * 2], loaded: false, heading: -a };
+    },
+  },
   castle: {
     still(k, stands, parts, plain) {
       const [rock, walls, roofs, tower, bridge] = parts as [number, number, number, number, number];
