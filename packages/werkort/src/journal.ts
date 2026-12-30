@@ -100,7 +100,8 @@ export interface RevertFilter {
   who?: string;
   from: number;
   to: number;
-  plots?: readonly string[];
+  /** Nur diese Felder. */
+  plots?: readonly string[] | ((plot: string) => boolean);
 }
 
 export interface RevertPlan {
@@ -111,7 +112,7 @@ export interface RevertPlan {
 }
 
 export const matches = (e: JournalEntry, { who, from, to, plots }: RevertFilter): boolean =>
-  (who === undefined || e.who === who) && e.to >= from && e.from <= to && (plots === undefined || plots.includes(e.plot));
+  (who === undefined || e.who === who) && e.to >= from && e.from <= to && (plots === undefined || (typeof plots === 'function' ? plots(e.plot) : plots.includes(e.plot)));
 
 /** Plant die Rücknahme gegen den jetzigen Stand. Zurückgenommen wird nur, was noch so dasteht, wie die Person es hinterlassen hat. */
 export function planRevert(journal: readonly JournalEntry[], now: (key: string) => Value, filter: RevertFilter): RevertPlan {
@@ -136,6 +137,18 @@ export interface PersonSummary {
   places: number;
   last: number;
   plot: string;
+}
+
+/** Je verändertem Feld, wie viele Stellen. */
+export function changedPlots(journal: readonly JournalEntry[], filter: Pick<RevertFilter, 'from' | 'to'>): { plot: string; places: number }[] {
+  const plots = new Map<string, Set<string>>();
+  for (const e of journal) {
+    if (!matches(e, filter)) continue;
+    const keys = plots.get(e.plot) ?? new Set<string>();
+    for (const [key] of e.changes) keys.add(key);
+    plots.set(e.plot, keys);
+  }
+  return [...plots].map(([plot, keys]) => ({ plot, places: keys.size }));
 }
 
 /** Übersicht für die Leitung: je Person, wie viele Stellen sie in der Zeit geändert hat, wann zuletzt und wo vor allem. */
