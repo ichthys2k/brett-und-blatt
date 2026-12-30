@@ -610,3 +610,7 @@ Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunf
 ## Großwerk selbst bauen (Z3, Probe)
 
 Unter `#/grosswerk` (unverlinkt, speichert nichts) setzt man ein steinernes Tor nach Bauplan: Fundament, Pfeiler, Lehrgerüst, Bogensteine, Schlussstein, dann Gerüst heraus, Mauer und Dach (`apps/web/src/console/grosswerk/`). Ohne Gerüst hält kein Bogenstein, und wer es vor dem Schlussstein wegnimmt, sieht den Bogen fallen. Die Probe soll zeigen, ob Kinder das gern tun; erst danach kommt es in die Fabrik (an die Großprojekte, ohne Liefermengen zu erhöhen).
+
+## Alle Werkstätten in der Bauleiste (30.12.2026)
+
+Die Werkstätten der späteren Stufen (Brennöfen, Schmieden, Glashütte, Gerberei, Buchpresse, Zimmerei, Schwellenwerk, Spielzeugwerkstätten, Weidehof) sind baubar. Ihre Baukosten stammen aus dem Rechenkern und kommen Schritt für Schritt aus dem, was vorher hergestellt wurde. Ein neues Gebäude des Kerns braucht Eintrag in `HOUSES`, `HOUSE_GROUPS`, Gestalt, Bewegung und Bildzeichen.
