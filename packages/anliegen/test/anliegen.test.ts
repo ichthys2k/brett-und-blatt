@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WARE_CHAPTER, type WareKey } from '@brett-und-blatt/fabrik';
-import { checkJob, goodsText, JOBS, needText, progressText, type Area, type Job, type Need, type Point } from '../src';
+import { checkJob, goodsText, JOBS, needLine, needText, progressText, type Area, type Job, type Need, type Point } from '../src';
 import { solveJob, TRIAL_SPOT, trialFor } from '../src/testing';
 
 const pointsIn = (need: Need): Point[] =>
@@ -82,5 +82,6 @@ describe('Texte zur Liste', () => {
     expect(needText({ kind: 'pool', at: [5, 5], depth: 150, cells: 12, lining: 'clay' })).toBe('Lass Wasser 1,5 m tief stehen, 48 m² groß, Grund aus Lehm');
     expect(goodsText({ board: 20, rope: 4 }, { board: 25 })).toBe('Brett: 20 von 20, Seil: 4');
     expect(progressText({ need: { kind: 'goods', goods: { board: 4 } }, done: false, have: 1, want: 4, marks: [] })).toBe('1 von 4');
+    expect(needLine({ need: { kind: 'goods', goods: { wood: 10 } }, done: false, have: 0, want: 10, marks: [] })).toBe('Bringe Holz: 0 von 10');
   });
 });
