@@ -29,6 +29,8 @@ describe('Blöcke des Passes', () => {
         if (/^\s+parts:/m.test(call.split(/^\s*\}\);/m)[0]!)) split.add(name!);
       }
     }
+    // Früherer Block (Gruppen im Aufbauspiel, bis 30.12.2026): Beim Löschen eines Passes geht er weiter mit.
+    found.add('aufbau-gruppen');
     expect([...found].sort()).toEqual([...ALL_PASS_BLOCK_NAMES].sort());
     // Blöcke, die in Teile wachsen: Ohne Eintrag blieben ihre Teile beim Löschen liegen.
     expect([...split].sort()).toEqual([...PART_PASS_BLOCK_NAMES].sort());

@@ -87,8 +87,8 @@ export type Route =
   | { name: 'abbauProbe' }
   /** Graben von Hand auf der Probewiese (#2577, D1), unverlinkt über #/graben. */
   | { name: 'dig' }
-  /** Gruppen im Aufbauspiel (#2577, Schalter `aufbau-gruppen`), vorerst unverlinkt unter #/aufbau-gruppen. */
-  | { name: 'workGroups'; /** Einladung aus dem Link (`?einladung=<Kennung>.<Schlüssel>`). */ invite?: string }
+  /** Alte Links zu den Gruppen im Aufbauspiel (#2577): zeigt, dass es jetzt die gemeinsame Stadt gibt. */
+  | { name: 'workGroups' }
   /** Fabrik im Gelände (#2577, D4, erster Teil), unverlinkt über #/fabrik-gelaende. */
   | { name: 'hillFactory' }
   /** Echazwerk (#2577): freie Fabrik unter #/echazwerk, die gelisteten Spielstufen unter `?stufe=1`. */
@@ -234,7 +234,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'benchmark') return { name: 'benchmark' };
   if (parts[0] === 'abbau-probe') return { name: 'abbauProbe' };
   if (parts[0] === 'graben') return { name: 'dig' };
-  if (parts[0] === 'aufbau-gruppen') return { name: 'workGroups', ...(params.einladung ? { invite: params.einladung.slice(0, 80) } : {}) };
+  if (parts[0] === 'aufbau-gruppen') return { name: 'workGroups' };
   if (parts[0] === 'fabrik-gelaende') return { name: 'hillFactory' };
   if (parts[0] === 'echazwerk') return { name: 'echazwerk', ...(params.stufe === '1' ? { stufe: true as const } : {}) };
   if (parts[0] === 'kulissen') return { name: parts[1] === 'bauen' ? 'backdropBuild' : 'backdrops' };
@@ -418,11 +418,9 @@ export const paths = {
   abbauProbe: '#/abbau-probe',
   dig: '#/graben',
   workGroups: '#/aufbau-gruppen',
-  workGroupInvite: (code: string) => `#/aufbau-gruppen?einladung=${code}`,
   /** `offen` oder der Code der Klasse. */
   /** `plot`: Feld (`plotOf`), auf dem man ankommt. */
   cityWorld: (city: string, plot?: string) => `#/welt/mutschelbach?stadtwelt=${encodeURIComponent(city)}${plot ? `&feld=${encodeURIComponent(plot)}` : ''}`,
-  workGroupWorld: (id: string) => `#/welt/mutschelbach?gruppe=${id}`,
   /** Fabrik im Gelände (#2577). */
   hillFactory: '#/fabrik-gelaende',
   /** Echazwerk (#2577, A1): Bauansicht und der Weg zu Fuß durch die Stadt, allein und nur mit diesem Link. */

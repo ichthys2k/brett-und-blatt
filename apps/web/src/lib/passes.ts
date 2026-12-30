@@ -213,6 +213,7 @@ export const SCOPED_KEYS = [
   // Auf welchem Welt-Platz die Klötzchenland-Welt dieses Geräts liegt (`worldSync.ts`), nur auf diesem Gerät.
   'brett-und-blatt:welten-platz',
   // Geteilte Welten (`sharedWorlds.ts`): Mitgliedschaften (Pass-Block) und geladener Stand (nur auf dem Gerät).
+  // Früher die Schlüssel der Gruppen im Aufbauspiel, seit 30.12.2026 ohne Nutzen.
   'brett-und-blatt:aufbau-gruppen',
   'brett-und-blatt:welten-geteilt',
   'brett-und-blatt:welten-geteilt-stand',
