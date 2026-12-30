@@ -22,6 +22,8 @@ import type { HillGrip, StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
 import { SettlementDialog, settlementLine, useSettlementNews } from './Settlement';
+import { ProjectDialog, projectLine, useProjectNews } from './GreatProject';
+import { middleOf, onProject, projectsOn } from './projectSite';
 import { onVillage } from './village';
 import { goodsText, lacking, priceOf, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ArtName } from './sticker';
@@ -31,7 +33,7 @@ import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
-type Dialog = { art: 'linien' } | { art: 'siedlung' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
+type Dialog = { art: 'linien' } | { art: 'siedlung' } | { art: 'projekt' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
 const TOOLS: readonly { id: Tool; label: string; art: ArtName }[] = [
   { id: 'schauen', label: 'Ansehen', art: 'ansehen' },
   { id: 'haus', label: 'Haus', art: 'bauen' },
@@ -164,6 +166,14 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
 
   useSettlementNews(hill, (text) => bauers[activeRef.current]!.melde(text));
   const settled = settlementLine(hill);
+  useProjectNews(hill, (text) => bauers[activeRef.current]!.melde(text));
+  const great = projectsOn() && runner.projects;
+  /** Schiebt die Baustelle ins Bild. */
+  const showProject = (): void => {
+    const { project } = runner.works.hills[active]!;
+    setDialog(null);
+    if (project?.place) griff.current?.folge(...middleOf(project.kind, project.place));
+  };
 
   const { inputSource } = useInputSource();
 
@@ -250,7 +260,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setDialog(null);
     const ok = await askConfirm({
       title: `Bauplatz „${at.area.name}“ entfernen?`,
-      text: unplotWarning(at.site.buildings.size, works.lines().filter((l) => l.draft.from.area === area || l.draft.to.area === area).length),
+      text: unplotWarning(at.site.buildings.size, works.lines().filter((l) => l.draft.from.area === area || l.draft.to.area === area).length) + (great && at.project ? ' Auch das Großprojekt dort verschwindet.' : ''),
       action: 'Entfernen', danger: true,
     });
     if (ok && !(await remove(at.site.id))) void askAlert({ title: 'Der Bauplatz bleibt', text: 'Das Speichern hat nicht geklappt. Es hat sich nichts geändert.' });
@@ -297,6 +307,10 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       return true;
     }
     setSelected(null);
+    if (!b && !heap && onProject(at, cell)) {
+      setDialog({ art: 'projekt' });
+      return true;
+    }
     if (!b && !heap && onVillage(at, cell)) {
       setDialog({ art: 'siedlung' });
       return true;
@@ -421,6 +435,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           {dryWheels > 0 && ` · ${dryWheels === 1 ? 'Ein Wasserrad bekommt' : `${dryWheels} Wasserräder bekommen`} kein Wasser`}
         </span>
         <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-siedlung" onClick={() => setDialog({ art: 'siedlung' })}>{settled ?? 'Siedlung: noch keine'}</button>
+        {great && <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-projekt" onClick={() => setDialog({ art: 'projekt' })}>{projectLine(hill)}</button>}
         <SupplyPanel key={active} hill={hill} purse={purse} />
       </>
     ),
@@ -488,7 +503,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
                 : { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
               { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
             ]}
-            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : [])]}
+            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...(great ? [{ id: 'projekt', label: 'Großprojekt', art: 'aufzug' as const, onPress: () => setDialog({ art: 'projekt' }) }] : []), ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : [])]}
           />
         </div>
         {dialog?.art === 'plaetze' && (
@@ -514,6 +529,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           />
         )}
         {dialog?.art === 'siedlung' && <SettlementDialog runner={runner} area={active} onClose={() => setDialog(null)} />}
+        {dialog?.art === 'projekt' && <ProjectDialog runner={runner} area={active} onClose={() => setDialog(null)} onShow={showProject} />}
         {dialog?.art === 'linien' && (
           <LinesDialog
             works={works} onClose={() => setDialog(null)} onNew={() => newLine()}

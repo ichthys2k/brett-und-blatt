@@ -13,6 +13,7 @@ import { FactoryInWorld, NOWHERE, type Here } from './FactoryInWorld';
 import { FoundDialog, plotAt, type Tile } from './Found';
 import type { Runner } from './runner';
 import { SettlementButton, SettlementDialog } from './Settlement';
+import { ProjectButton, ProjectDialog } from './GreatProject';
 import { Sticker } from './sticker';
 import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
@@ -70,6 +71,8 @@ export function useFactoryShell(
   const [asked, setAsked] = useState<Tile | null>(null);
   /** Platz, dessen Siedlung gerade gezeigt wird. */
   const [shown, setShown] = useState<number | null>(null);
+  /** Platz, dessen Großprojekt gerade gezeigt wird. */
+  const [project, setProject] = useState<number | null>(null);
   /** Der Platz, an dem der Baumodus beginnt. */
   const [start, setStart] = useState(0);
   const [wanted, setBuilding] = useState(false);
@@ -220,6 +223,7 @@ export function useFactoryShell(
             Bauen{hint}
           </button>
           <SettlementButton runner={loaded.runner} area={nearest} onOpen={() => setShown(nearest)} />
+          <ProjectButton runner={loaded.runner} area={nearest} onOpen={() => setProject(nearest)} />
           {vacant && newPlot('')}
         </div>
       )}
@@ -234,8 +238,9 @@ export function useFactoryShell(
       )}
       {asked && loaded && <FoundDialog works={loaded.runner.works} tile={asked} group={group} onFound={found} onClose={() => setAsked(null)} />}
       {shown !== null && loaded && <SettlementDialog runner={loaded.runner} area={shown} onClose={() => setShown(null)} />}
+      {project !== null && loaded && <ProjectDialog runner={loaded.runner} area={project} onClose={() => setProject(null)} />}
       {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, remove: group ? undefined : loaded.remove }} onDone={done} />}
     </>
   );
-  return { solids, inhalt, building: building || asked !== null || shown !== null, overlay, near, context, cleared, travel, reise, tasten: act ? KEYS : undefined };
+  return { solids, inhalt, building: building || asked !== null || shown !== null || project !== null, overlay, near, context, cleared, travel, reise, tasten: act ? KEYS : undefined };
 }
