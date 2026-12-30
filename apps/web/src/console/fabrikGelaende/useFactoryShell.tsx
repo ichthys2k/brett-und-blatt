@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { distanceTo } from './areaScenes';
 import { buildKeyHint, finePointer, isBuildKey } from './buildKey';
 import { createBuildSlot } from './buildSlot';
+import { CLEARED, FACTORY_SPOT, clear } from './cleared';
 import { sound } from '../../lib/sound';
 import { FactoryInWorld, NOWHERE, type Here } from './FactoryInWorld';
 import { FoundDialog, plotAt, type Tile } from './Found';
@@ -17,18 +18,13 @@ import { ProjectButton, ProjectDialog } from './GreatProject';
 import { Sticker } from './sticker';
 import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
-import { HANG, TAL, type Area, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { HANG, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { samplesAt } from '@brett-und-blatt/fabrik-gelaende/trade';
 import { WARES } from '@brett-und-blatt/fabrik';
 import { factorySolids } from './worldSolids';
 import '../echazwerk/echazwerk.css';
 import './hillFactory.css';
 
-/** Auf den Bauplätzen wächst nichts. */
-const clear = ({ corner, side }: Area) => ({ x0: corner.x - 2, z0: corner.z - 2, x1: corner.x + side + 2, z1: corner.z + side + 2 });
-export const CLEARED = [HANG, TAL].map(clear);
-/** Ein Platz südlich der Beispielfabrik am Hang, Blick nach Norden auf sie. */
-export const FACTORY_SPOT = { x: HANG.corner.x + 52, z: HANG.corner.z + 82, yaw: 0 } as const;
 /** Wo man an einem eigenen Platz ankommt: am Rand der Baufläche, wo es trocken und flach ist, mit Blick zur Mitte. */
 function spotOf({ area, site, water }: Hill): { x: number; z: number; yaw: number } {
   const { corner, side } = area;
