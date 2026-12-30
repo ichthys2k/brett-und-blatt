@@ -64,6 +64,8 @@ export interface WorldPhysicsOptions {
   /** Zusätzliche feste Körper, die nur abschnittsweise rund um die Figur geladen werden (#2250). */
   sections?: WorldColliderSections;
   sensors?: readonly WorldSensorSpec[];
+  /** Wasser, dessen Spiegel sich ändert: Höhe (Welt-y) bei `(x, z)` oder `null`; wird in jedem Schritt gefragt. */
+  waterAt?: (x: number, z: number) => number | null;
   /** Bewegungsprofil des Levels (Standard `precise`); `character` überschreibt einzelne Werte. */
   profile?: CharacterProfileId;
   character?: Partial<CharacterPhysicsConfig>;
@@ -176,6 +178,7 @@ export class WorldPhysicsSimulation {
   private readonly ladderById = new Map<string, LadderContact>();
   /** Wasser-, Gleit- und Auftriebszonen (#1823): Spiegelhöhe je Wasserzone bzw. Zonenart je Kennung. */
   private water: WaterContact | null = null;
+  private readonly waterAt: WorldPhysicsOptions['waterAt'];
   private readonly waterById = new Map<string, WaterContact>();
   private readonly zoneKindById = new Map<string, 'glide' | 'fly'>();
   private glide = false;
@@ -202,6 +205,7 @@ export class WorldPhysicsSimulation {
   private constructor(options: WorldPhysicsOptions) {
     this.glider = !!options.glider;
     this.paraglider = !!options.paraglider;
+    this.waterAt = options.waterAt;
     this.doubleJump = !!options.doubleJump;
     this.config = { ...characterConfigFor(options.profile), ...options.character };
     this.centerOffsetY = this.config.halfHeight + this.config.radius;
@@ -449,6 +453,10 @@ export class WorldPhysicsSimulation {
       this.world.step();
     }
 
+    // Veränderliches Wasser (`waterAt`): Der höhere Spiegel gewinnt gegen die festen Wasserzonen.
+    const spiegel = this.waterAt?.(this.state.pos[0], this.state.pos[2]) ?? null;
+    const water = spiegel !== null && spiegel > (this.water?.surfaceY ?? -Infinity) ? { surfaceY: spiegel } : this.water;
+
     // 2. Sprung-/Lauf-Mathe inkl. Plattform-Mitnahme aufaddieren.
     const env: CharacterEnvironment = {
       surface: this.surface,
@@ -457,7 +465,7 @@ export class WorldPhysicsSimulation {
       wall: this.wall,
       ledge: this.ledge,
       ladder: this.ladder,
-      water: this.water,
+      water,
       glide: this.glide || this.glider,
       paraglider: this.paraglider && input.jumpHeld && !this.state.grounded ? this.heightAboveGround() : null,
       fly: this.fly,
@@ -974,6 +982,7 @@ export function WorldPhysics({
     character: options.character,
     platforms: options.platforms,
     sensors: options.sensors,
+    waterAt: options.waterAt,
     colliders: options.colliders?.map((c) =>
       c.kind === 'trimesh'
         ? { id: c.id, v: c.vertices.length, i: c.indices.length, p: c.position }
