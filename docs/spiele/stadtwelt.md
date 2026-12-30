@@ -39,6 +39,15 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 - **Öffentlich** liegt der Schlüssel je Pass auf dem Gerät (`cityKey` in `apps/web/src/lib/worksiteStore.ts`). Im Weltmenü unter „Einstellungen“ löscht „Beutel und Namen löschen“ die eigenen Angaben am Server, ebenso das Entfernen des Passes; ohne Netz wird es nachgeholt (`minePurge.ts`).
 - **Verlassen:** Wer aus der Klasse geht, verschwindet sofort samt Beutel; löst sich die Klasse auf, wird der ganze Stand gelöscht. Ein täglicher Wecker holt nach, was dabei scheiterte.
 
+## Private Welt mit Freunden
+
+- **Zugehörigkeit:** `packages/werkort/src/friends.ts` (rein), gespeichert im selben Durable Object wie der Stand (`freunde:<Kennung>`, Zeile `kreis`). Jede Person weist sich mit einem Schlüssel ihres Passes aus; die Kennung vergibt der Server. Fremde bekommen dieselbe Antwort, ob es die Welt gibt oder nicht.
+- **Leitung:** Wer die Welt anlegt, leitet sie, kann das weitergeben; geht die Person, übernimmt, wer am längsten dabei ist. Nur die Leitung lädt ein (Link für 24 Stunden, ein neuer ersetzt ihn), nimmt heraus, nimmt zurück, sperrt und entfernt Bauplätze. Wechselt die Leitung oder wird jemand herausgenommen, gilt der alte Link nicht mehr.
+- **Grenzen:** höchstens acht Personen. Nach 400 Tagen ohne Besuch oder mit der letzten Person verschwindet die Welt.
+- **Sich sehen:** Die Freunde treffen sich in einem privaten Raum der Stadt; seinen Code merkt sich das Durable Object nur im Arbeitsspeicher (`meet`).
+- **Seite:** `#/freundeswelten`, verlinkt unter „Meine Leute“, sobald der Schalter an ist. Gespielt wird unter `?stadtwelt=freunde-<Kennung>`.
+- **Zurückspulen** durch den Betreiber gibt es hier nicht: Es brächte auch herausgenommene Personen zurück.
+
 ## Nur Eigenes (öffentlich)
 
 - Geprüft wird beim Anwenden in `CitySite` (`packages/fabrik-gelaende/src/shared/city.ts`), am Server und auf jedem Gerät gleich.
@@ -89,7 +98,8 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [x] Werkbank, Ofen und Fabrik schreiben ins Protokoll und lassen sich zurücknehmen
 - [x] Server rechnet mit, schreibt mit und sichert selbst; höchstens 16 Millionen Zeichen je Stadt
 - [x] Zugang über Klasse und öffentliche Stadt, hinter dem Schalter `stadtwelt`
-- [ ] Private Welt mit Freunden
+- [x] Private Welt mit Freunden gebaut, Schalter `freundeswelt` an
+- [x] Ja zum Datenschutztext der privaten Welt (`docs/datenschutz-freundeswelt.md`) und zum Einschalten (30.12.2026)
 - [x] Öffentliche Stadt: nur Eigenes abreißen, nur eigenes Material
 - [x] Bauen und Graben der Stadt in der Oberfläche; Anzeige des eigenen Materials; mit drei Browsern am lokalen Server geprüft
 - [ ] Auf echten Geräten prüfen

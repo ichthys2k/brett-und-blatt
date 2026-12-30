@@ -285,6 +285,7 @@ import { wortspielKataloge } from './wortspiele';
 import { onlineGames } from './games';
 import { officialLearnFor } from './lernpakete';
 import { BuildSite } from './baustelle';
+import { friendActionAlwaysAllowed } from '@brett-und-blatt/werkort/friends';
 import { CITY_ACTIONS, CITY_LEAVE, CityWork } from './stadtwelt';
 import { MineSite } from './abbauberg';
 import { MINE_KEY } from '@brett-und-blatt/abbauberg';
@@ -585,7 +586,7 @@ function sharedWorldStub(env: Env, id: string): DurableObjectStub<SharedWorld> {
   return namespace.get(namespace.idFromName(id));
 }
 
-/** `city`: `offen` oder `klasse:<Code>`. */
+/** `city`: `offen`, `klasse:<Code>` oder `freunde:<Kennung>`. */
 function cityStub(env: Env, city: string): DurableObjectStub<CityWork> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.CITY_WORKS : env.CITY_WORKS.jurisdiction('eu');
   return namespace.get(namespace.idFromName(city));
@@ -2077,17 +2078,33 @@ export default {
       return json(JSON.parse(done.body) as Record<string, unknown>, done.status, noStore);
     }
 
-    // Gemeinsamer Stand je Stadt (#2577, Schalter `stadtwelt`): `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, mit `/runde` als WebSocket.
+    // Gemeinsamer Stand je Stadt (#2577, Schalter `stadtwelt`): `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, dazu private Welten
+    // (Schalter `freundeswelt`): `/stadtwelt/freunde` legt eine an, `/stadtwelt/freunde/<Kennung>`; je mit `/runde` als WebSocket.
     // Schlüssel und Klassenausweis stehen nie in der Adresse, sondern in der ersten Nachricht bzw. im Körper.
-    const cityWork = /^\/stadtwelt\/(offen|klasse\/([^/]+))(\/runde)?$/.exec(url.pathname);
+    const cityWork = /^\/stadtwelt\/(offen|freunde(?:\/([0-9a-f]{32}))?|klasse\/([^/]+))(\/runde)?$/.exec(url.pathname);
     if (cityWork) {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      const code = cityWork[2] === undefined ? null : parseClassCode(decodePath(cityWork[2]));
-      if (cityWork[2] !== undefined && !code) return json({ error: 'missing' }, 404, noStore);
-      const city = code ? `klasse:${code}` : 'offen';
-      if (cityWork[3]) {
-        if (!featureOn(env, 'stadtwelt')) return featureOff('stadtwelt', noStore);
+      const friends = cityWork[1]!.startsWith('freunde');
+      const feature = friends ? 'freundeswelt' : 'stadtwelt';
+      if (cityWork[1] === 'freunde') {
+        // Neue private Welt; ihre Kennung vergibt der Server.
+        if (cityWork[4] || request.method !== 'POST') return json({ error: 'method' }, 405, noStore);
+        if (!featureOn(env, feature)) return featureOff(feature, noStore);
+        const body = await readJson(request, 4000);
+        if (!body) return json({ error: 'body' }, 400, noStore);
+        const braked = await brakeTake(env, request, 'worldBox', noStore);
+        if (braked) return braked;
+        const fresh = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        const made = await cityStub(env, `freunde:${fresh}`).create(`freunde:${fresh}`, JSON.stringify(body));
+        if (made === 'taken') return json({ error: 'busy' }, 503, noStore);
+        return json({ ...(JSON.parse(made.body) as Record<string, unknown>), ...(made.status === 201 ? { id: fresh } : {}) }, made.status, noStore);
+      }
+      const code = cityWork[3] === undefined ? null : parseClassCode(decodePath(cityWork[3]));
+      if (cityWork[3] !== undefined && !code) return json({ error: 'missing' }, 404, noStore);
+      const city = friends ? `freunde:${cityWork[2]!}` : code ? `klasse:${code}` : 'offen';
+      if (cityWork[4]) {
+        if (!featureOn(env, feature)) return featureOff(feature, noStore);
         const inner = new Request(request);
         inner.headers.set('X-Stadt', city);
         return cityStub(env, city).fetch(inner);
@@ -2096,7 +2113,7 @@ export default {
       const body = await readJson(request, 4000);
       if (!body || typeof body.key !== 'string' || typeof body.action !== 'string' || !CITY_ACTIONS.has(body.action)) return json({ error: 'body' }, 400, noStore);
       // Das eigene Verschwinden geht immer.
-      if (body.action !== 'forget' && !featureOn(env, 'stadtwelt')) return featureOff('stadtwelt', noStore);
+      if (body.action !== 'forget' && !friendActionAlwaysAllowed(body.action) && !featureOn(env, feature)) return featureOff(feature, noStore);
       const limiter = attemptStub(env, request);
       const blockedFor = await limiter.wait();
       if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) });

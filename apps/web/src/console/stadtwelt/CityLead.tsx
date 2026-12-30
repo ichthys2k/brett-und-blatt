@@ -33,6 +33,11 @@ export function OperatorCityLead({ operatorKey }: { operatorKey: string }) {
   return on ? <Desk city="offen" accessKey={operatorKey} hint="Die öffentliche Stadt: Alle bauen am selben Stand, jede Person ändert nur Eigenes. Hier nimmst du zurück, was jemand kaputt gemacht hat." /> : null;
 }
 
+/** Für die Leitung einer privaten Welt mit Freunden. */
+export function FriendLead({ id, accessKey }: { id: string; accessKey: string }) {
+  return <Desk city={{ freunde: id }} accessKey={accessKey} hint="Hat jemand etwas kaputt gemacht? Hier siehst du 30 Tage zurück, wer etwas verändert hat, und kannst es zurücknehmen. Das sieht nur die Leitung." />;
+}
+
 function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; hint: string }) {
   const ready = key.trim().length >= 16;
   const [span, setSpan] = useState<Span>('day');

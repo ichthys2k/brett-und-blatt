@@ -275,3 +275,12 @@ Alle graben und bauen am selben Stand: in der Klassenstadt die Mitglieder der Kl
 - [x] Melden, Ausblenden, Hilfe? Personen **wie in der Stadt** (Leuteband, Weltmenü), Bauwerke und Gruben öffentlich über „Bauwerk hier melden“ im Weltmenü. Die Meldung nennt nur die Stelle; der Betreiber sieht sie, wenn er auf `#/betreiber` nachschaut, eine Benachrichtigung gibt es nicht.
 - [ ] Ratenbegrenzung und Umkreis? Der Server beendet Verbindungen mit mehr als 20 Handgriffen je Sekunde (60 auf einmal). **Offen (öffentlich):** kein Umkreis, kein Tagesmaß. Eine Person allein kann alle acht Bauplätze oder alle vier Gleise belegen; die Leitung entfernt Plätze und nimmt Gleise zurück, aber erst hinterher.
 - [x] Personenbezogenes? Beutel, Werkzeug und ein Protokoll je zufälligem Kürzel (30 Tage), öffentlich dazu der selbst gewählte Name; Text `docs/datenschutz-stadtwelt.md`, freigegeben am 30.12.2026. Meldungen speichern keine Person.
+
+## Vorgeprüft: Private Welt mit Freunden (#2577, 30.12.2026)
+Bis zu acht Personen bauen auf Einladung an einem eigenen Stand und treffen sich dabei in einem privaten Raum der Stadt. Schalter `freundeswelt`, am 30.12.2026 von Cornelius freigegeben.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein:** Fremde kommen nicht hinein. Untereinander gilt dasselbe wie in jedem privaten Raum einer Welt (Chat und Sprache); gespeichert wird davon nichts.
+- [x] Abschaltbar? **Ja:** insgesamt über den Schalter, für sich selbst jederzeit über „Welt verlassen“. Das Verlassen geht auch bei ausgeschaltetem Schalter.
+- [x] Melden, Ausblenden, Hilfe? Ausblenden und Stummschalten wie in der Stadt. Die Leitung nimmt zurück, sperrt vom Bauen und nimmt heraus; danach gilt der alte Einladungslink nicht mehr.
+- [x] Ratenbegrenzung? **Ja:** Anlegen und falsche Einladungen je IP-Adresse, Handgriffe wie in der gemeinsamen Stadt.
+- [x] Personenbezogenes? Selbst gewählter Name, Beutel, Protokoll (30 Tage); Text `docs/datenschutz-freundeswelt.md`, freigegeben am 30.12.2026. Das Protokoll sieht hier ein anderes Kind, nämlich wer die Welt leitet.
+- **Offen:** Der Link gilt 24 Stunden für alle, die noch hineinpassen. Wer ihn weitergibt, lässt auch Unbekannte ein; die Leitung sieht sie in der Liste und kann sie herausnehmen.

@@ -1,0 +1,1 @@
+**30.12.2026: Datenschutztext zu den gelöschten Gruppen gekürzt (Refs #2577).** Der Absatz „Gruppen im Aufbauspiel“ auf der Datenschutzseite (`apps/web/src/components/LegalTexts.tsx`) ist durch einen Satz ersetzt, den Cornelius am 30.12.2026 freigegeben hat; der frühere Text steht noch in `docs/datenschutz-aufbau-gruppen.md`.

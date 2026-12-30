@@ -1,3 +1,4 @@
+import { leaveAllFriendWorlds } from './friendWorlds';
 import { leaveAllShared } from './sharedWorlds';
 import { currentSyncCode, deletePassBackups, parsePassKey, removePassLock } from '@brett-und-blatt/ui/sync';
 import { useSyncExternalStore } from 'react';
@@ -166,6 +167,7 @@ function steps(): DeletionStep[] {
     },
     { id: 'rangliste', label: 'Aus der öffentlichen Rangliste austragen', run: async () => must(!GAME_SERVER || (await publicRank('forget')) !== null) },
     { id: 'welten-geteilt', label: 'Geteilte Welten verlassen', run: async () => must(await leaveAllShared()) },
+    { id: 'freundeswelten', label: 'Private Welten mit Freunden verlassen', run: async () => must(await leaveAllFriendWorlds()) },
     {
       id: 'welten',
       label: 'Gespeicherte Welten löschen',

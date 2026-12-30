@@ -63,7 +63,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
     path: paths.online,
     sub: [
       { id: 'now', labelKey: 'console.sub.now', path: paths.online, routes: ['online', 'board', 'room'] },
-      { id: 'people', labelKey: 'console.sub.people', path: paths.party, routes: ['party', 'friends'] },
+      { id: 'people', labelKey: 'console.sub.people', path: paths.party, routes: ['party', 'friends', 'friendWorlds'] },
       { id: 'tournaments', labelKey: 'console.sub.tournaments', path: paths.tournaments, routes: ['tournaments', 'tournament', 'series'] },
     ],
     routes: [],
