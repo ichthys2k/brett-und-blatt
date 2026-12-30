@@ -240,7 +240,7 @@ describe('Bild', () => {
   });
 });
 
-describe.each(['church', 'wall', 'castle'] as const)('%s', (id) => {
+describe.each(['church', 'wall', 'castle', 'bridge', 'slide', 'terraces'] as const)('%s', (id) => {
   it('findet in beiden Plätzen eine Baustelle und steht nach allen Abschnitten', () => {
     for (const area of [0, 1]) {
       const runner = new Runner(exampleWorks(ground));
