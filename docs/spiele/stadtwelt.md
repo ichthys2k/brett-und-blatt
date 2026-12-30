@@ -67,6 +67,7 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 - **Bleibt außen vor:** Unter einem Bau wird nichts zurückgesetzt. Gefällte Bäume wachsen von selbst nach. Beutel ändern sich nicht: Wer Erde mitgenommen hat, behält sie. Auch an der Fabrik kostet und bringt eine Rücknahme kein Material; zurückgeholte Lager sind leer, ein Ofen mit Inhalt bleibt stehen.
 - **Grenzen:** Ebnen und Halden der Fabrik lassen sich nicht zurücknehmen. Je Stadt gibt es höchstens acht Bauplätze und vier Gleise. Eine Person allein könnte alle belegen; die Leitung schafft dann Platz: Bauplätze entfernt sie (nächster Abschnitt), Gleise gehen mit „Zurücknehmen“ weg.
 - **Zurücknehmen** nach Person, Zeitraum und Feldern. Zurück geht nur, was noch so dasteht, wie die Person es hinterlassen hat. Hat danach jemand anders dort gebaut, bleibt dessen Arbeit; die Leitung sieht, wie viele Stellen das sind, bevor sie bestätigt.
+- **Gebiet:** Jedes veränderte Feld zählt zu dem bekannten Ort, der ihm am nächsten liegt (`cityAreas` in `packages/fabrik-gelaende/src/stadt.ts`). Die Leitung wählt in der Ansicht einen Ort; Liste, Vorschau und Zurücknehmen meinen dann nur ihn (`place` in der Anfrage).
 - Die Rücknahme steht selbst im Protokoll und lässt sich zurücknehmen.
 - **Ansicht:** `apps/web/src/console/stadtwelt/CityLead.tsx`, Texte und Aufrufe in `apps/web/src/lib/cityLead.ts`. Als Ort steht dort der bekannte Ort, der dem am meisten geänderten Feld am nächsten liegt (`placeName`). Gesperrte stehen immer in der Liste. Nachsehen legt keine Stadt an.
 - **Frist:** 30 Tage, wie an der Baustelle der Stadt, höchstens 20.000 Einträge.
@@ -109,7 +110,7 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [x] Öffentliche Stadt: Bauwerke melden, Liste für den Betreiber
 - [x] Ansicht für die Leitung einer Klasse: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre für einen Tag
 - [x] Dieselbe Ansicht für den Betreiber der öffentlichen Stadt auf `#/betreiber`, mit dem Betreiber-Schlüssel
-- [ ] Auswahl nach Gebiet in der Ansicht
+- [x] Auswahl nach Gebiet in der Ansicht: der bekannte Ort, der einem veränderten Feld am nächsten liegt (`cityAreas`)
 - [x] Last mit 30 Geräten am lokalen Server (Boden)
 - [x] Ja zum Datenschutztext (Cornelius, 30.12.2026, für Klassen und öffentliche Stadt)
 - [x] Ja zum Einschalten von `stadtwelt` für Klassen und öffentlich (Cornelius, 30.12.2026); der Text steht wortgleich auf der Datenschutzseite

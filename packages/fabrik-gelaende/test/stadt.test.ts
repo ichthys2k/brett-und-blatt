@@ -129,6 +129,8 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
     expect(firstCity('x').plants).toHaveLength(1);
     expect(placeName('0,0')).toBe('Mutschelbach');
     expect(typeof buildCity).toBe('function');
+    const far = stadt.cityAreas([{ plot: '0,0', places: 2 }, { plot: '1,0', places: 1 }, { plot: '40,40', places: 9 }]);
+    expect(far).toEqual([{ place: placeName('40,40'), places: 9 }, { place: 'Mutschelbach', places: 3 }]);
   });
 
   it('Klasse: alle dürfen alles ändern, und der Stand merkt sich niemanden', () => {
