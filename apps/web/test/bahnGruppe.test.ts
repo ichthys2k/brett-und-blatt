@@ -29,7 +29,10 @@ describe('Bahn in der Gruppe', () => {
     const move: FactoryMove = { k: 'rail', from: [from!.area as 0, from!.id], to: [to!.area as 0, to!.id], ware: f.works.waresAt(from!)[0]!, travel: [travel.there, travel.back], track };
     expect(isFactoryMove(move)).toBe(true);
     const wire = JSON.parse(JSON.stringify(move)) as FactoryMove;
-    expect(applyMove(f, wire)).toMatchObject({ ok: true, undo: null });
+    // Auch mit Namen am Zug hält das Gleis nicht fest, wer es gebaut hat (Datenschutztext der Gruppen).
+    expect(applyMove(f, wire, undefined, 'person-anna')).toMatchObject({ ok: true, undo: null });
+    expect(Object.keys(f.works.rails[0]!).sort()).toEqual(['from', 'line', 'to', 'track']);
+    expect(JSON.stringify(f.works.rails)).not.toContain('person-anna');
     expect(f.works.rails).toHaveLength(1);
     const { line } = f.works.rails[0]!;
 
