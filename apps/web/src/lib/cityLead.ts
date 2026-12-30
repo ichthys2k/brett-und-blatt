@@ -88,6 +88,8 @@ export function personMeta({ places, last, place, until }: CityPerson, now: numb
 }
 
 export const plotMeta = ({ houses, place }: CityPlot): string => `${houses === 0 ? 'Leer' : houses === 1 ? '1 Bauteil' : `${houses.toLocaleString('de-DE')} Bauteile`} · bei ${place}`;
+/** Vor dem Entfernen: wie viel auf dem Spiel steht. */
+export const unplotText = ({ houses }: CityPlot): string => (houses === 0 ? 'Dort steht noch nichts.' : houses === 1 ? 'Dort steht 1 Bauteil.' : `Dort stehen ${houses.toLocaleString('de-DE')} Bauteile.`);
 export const reportMeta = ({ count, last }: CityReport): string => `${count === 1 ? 'Einmal' : `${count}-mal`} gemeldet · zuletzt ${when(last)} Uhr`;
 
 export function revertText({ places, kept }: { places: number; kept: number }): string {

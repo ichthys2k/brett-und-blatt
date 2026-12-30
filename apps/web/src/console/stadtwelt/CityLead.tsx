@@ -1,6 +1,6 @@
 import { KnsBanner, KnsButton, KnsActionRow, KnsChoiceRow, KnsDialog, KnsList, KnsListItem, KnsSection, askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { useState } from 'react';
-import { BAN_MS, CITY_PROBLEMS, LEAD_ID, SPANS, around, cityBan, cityPeople, cityPlots, cityReports, cityRevert, citySettle, cityUnplot, personMeta, personName, plotMeta, reportMeta, revertText, type CityPerson, type CityPlot, type CityProblem, type CityReport, type Span } from '../../lib/cityLead';
+import { BAN_MS, CITY_PROBLEMS, LEAD_ID, SPANS, around, cityBan, cityPeople, cityPlots, cityReports, cityRevert, citySettle, cityUnplot, personMeta, personName, plotMeta, unplotText, reportMeta, revertText, type CityPerson, type CityPlot, type CityProblem, type CityReport, type Span } from '../../lib/cityLead';
 import type { City } from '../../lib/cityWork';
 import { useFeature } from '../../lib/features';
 import { GAME_SERVER } from '../../lib/server';
@@ -150,7 +150,7 @@ function Plots({ city, accessKey: key, disabled, run }: { city: City; accessKey:
     run(async () => {
       const ok = await askConfirm({
         title: `Bauplatz „${plot.name}“ entfernen?`,
-        text: 'Alles darauf verschwindet: Häuser, Bahnen, das Material im Lager und die Linien dorthin. Der Boden wird wieder wie früher. Das lässt sich nicht zurücknehmen.',
+        text: `${unplotText(plot)} Alles darauf verschwindet für alle: Häuser, Bahnen, das Material im Lager und die Linien dorthin. Der Boden wird wieder wie früher. Das lässt sich nicht zurücknehmen.`,
         action: 'Entfernen', danger: true,
       });
       if (!ok) return null;
