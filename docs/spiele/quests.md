@@ -21,6 +21,12 @@ Ausführliche Recherche, Leitplanken und Begründungen: Claude-Doc „Questsyste
 7. Daten je Kind an Lehrkraft oder Familie nur hinter einem Schalter in `FREIGABEN` (`packages/online/src/features.ts`).
 8. Texte ohne Druck: kein „nur noch heute“, „du verlierst“, kein Countdown bis zum Verfall.
 
+## Quest-Fenster: alles auf einem Bildschirm (Cornelius, 30.12.2026)
+
+Wo immer es möglich ist, zeigt ein Quest-Fenster alles ohne Scrollen: Gesagtes, Frage, Antworten und Rückmeldung. Gespielt wird in einem Fenster über den ganzen Bildschirm (`kns-story-window`), im Quest-Buch wie in der Welt. In der Aufgabe wird die Figur klein, im Querformat stehen Gesagtes und Antworten nebeneinander. Neue Aufgabenformen werden in 390 × 844, 844 × 390, 815 × 312 und am PC angesehen.
+
+Ist die Antwort ein Wort, gibt es Buchstabentasten (`letters` an `AnswerInput`), nie nur den Ziffernblock. Englische Wörter lernt man vor der ersten Frage mit Bild, Bedeutung und Aussprache kennen (`packages/quests/src/words.ts`); wer ein neues Wort abfragt, trägt es dort ein.
+
 ## Belohnungen: nur vorhandene Währungen
 
 | Art | Quelle heute | Regel |
