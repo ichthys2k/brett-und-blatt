@@ -1,0 +1,1 @@
+**30.12.2026 – Großwerk selbst bauen, ein Abschnitt zur Probe (#2577).** Unter `#/grosswerk` (unverlinkt) baut man ein steinernes Tor Stein für Stein nach Bauplan, mit Lehrgerüst und Schlussstein (`apps/web/src/console/grosswerk/`). Die Seite speichert nichts und hängt noch nicht an der Fabrik.
