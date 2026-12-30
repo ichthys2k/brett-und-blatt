@@ -12,11 +12,13 @@ const quizGames = Object.values(modules)
   .filter((g) => g.info.learn?.kinds.includes('choice'));
 
 describe('Rätsel nach Klassenstufe', () => {
-  it('hat je Stufe 40 eindeutige Fragen mit vier verschiedenen Antworten', () => {
+  it('hat je Stufe genug eindeutige Fragen mit vier verschiedenen Antworten', () => {
     const seen = new Set<string>();
     for (const level of CLASS_LEVELS) {
       const items = classRiddles(level);
-      expect(items.length, `Stufe ${level}`).toBe(40);
+      // Klasse 1 bis 6 haben mindestens fünfmal so viele Fragen wie die erste Fassung.
+      if (level >= 1 && level <= 6) expect(items.length, `Stufe ${level}`).toBeGreaterThanOrEqual(200);
+      else expect(items.length, `Stufe ${level}`).toBe(40);
       for (const item of items) {
         const options = [item.correct, ...item.wrong];
         expect(new Set(options.map((o) => o.trim())).size, `${item.id} ${item.question}`).toBe(4);
@@ -31,10 +33,12 @@ describe('Rätsel nach Klassenstufe', () => {
     for (const item of classRiddles(0)) for (const option of [item.correct, ...item.wrong]) expect(option, item.question).not.toMatch(/\p{L}/u);
   });
 
-  it('passt vollständig in die Option einer Partie', () => {
+  it('passt in die Option einer Partie (große Stufen als gemischte Auswahl)', () => {
     for (const level of CLASS_LEVELS) {
-      const value = encodeLearnOption({ name: 'Rätsel', kind: 'choice', items: classRiddles(level) as never });
-      expect(decodeLearnOption(value)?.items.length, `Stufe ${level}`).toBe(40);
+      const items = classRiddles(level);
+      const value = encodeLearnOption({ name: 'Rätsel', kind: 'choice', items: items as never });
+      // Passt nicht alles hinein, bleiben die vorderen; die Auswahl mischt vorher. Mindestens 60 sollen eine Partie erreichen.
+      expect(decodeLearnOption(value)?.items.length, `Stufe ${level}`).toBeGreaterThanOrEqual(Math.min(60, items.length));
     }
   });
 
