@@ -38,7 +38,7 @@ export type RigBuilder = (kit: Kit, holder: Group) => HumanRig;
 
 export function buildDrawnFigure(spec: FigureSpec, style: DrawnStyleId, options: Figure3dOptions = {}, rig?: RigBuilder): Figure3d {
   const who = options.who ?? 'both';
-  const kit = new Kit(DRAWN_STYLES[style]);
+  const kit = new Kit(DRAWN_STYLES[style], options.grob);
   const root = new Group();
   root.name = `spielfigur-${style}`;
   const holder = new Group();

@@ -54,10 +54,11 @@ export class Kit {
   private gradient: DataTexture | null = null;
   private skeleton: Skeleton | null = null;
 
-  constructor(readonly style: DrawnStyle) {}
+  /** `grob`: weniger Ecken je Teil, für Figuren am Rand auf schwachen Geräten (rund 40 % der Dreiecke). */
+  constructor(readonly style: DrawnStyle, readonly grob = false) {}
 
   ball(): BufferGeometry {
-    return new SphereGeometry(1, 22, 16);
+    return new SphereGeometry(1, this.grob ? 14 : 22, this.grob ? 10 : 16);
   }
 
   /** Kugel bzw. Ei mit den Halbmessern `r`. */
@@ -67,16 +68,16 @@ export class Kit {
 
   /** Kapsel von oben nach unten, Mitte in `at`. */
   capsule(joint: Group, color: string, radius: number, length: number, put: Put = {}): void {
-    this.add(joint, color, new CapsuleGeometry(radius, Math.max(0.01, length), 8, 14), put);
+    this.add(joint, color, new CapsuleGeometry(radius, Math.max(0.01, length), this.grob ? 4 : 8, this.grob ? 10 : 14), put);
   }
 
   /** Kegelstumpf (Rumpf, Rock, Hut). */
   tube(joint: Group, color: string, top: number, bottom: number, height: number, put: Put = {}): void {
-    this.add(joint, color, new CylinderGeometry(top, bottom, height, 22), put);
+    this.add(joint, color, new CylinderGeometry(top, bottom, height, this.grob ? 12 : 22), put);
   }
 
   cone(joint: Group, color: string, radius: number, height: number, put: Put = {}): void {
-    this.add(joint, color, new ConeGeometry(radius, height, 18), put);
+    this.add(joint, color, new ConeGeometry(radius, height, this.grob ? 10 : 18), put);
   }
 
   box(joint: Group, color: string, size: readonly [number, number, number], put: Put = {}): void {
@@ -84,7 +85,7 @@ export class Kit {
   }
 
   ring(joint: Group, color: string, radius: number, tube: number, put: Put = {}): void {
-    this.add(joint, color, new TorusGeometry(radius, tube, 8, 24), put);
+    this.add(joint, color, new TorusGeometry(radius, tube, this.grob ? 6 : 8, this.grob ? 14 : 24), put);
   }
 
   add(joint: Group, color: string, geometry: BufferGeometry, put: Put = {}): void {
