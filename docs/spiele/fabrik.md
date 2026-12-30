@@ -543,10 +543,10 @@ Jeder Bauplatz mit einem „Ziel“ bekommt eine Siedlung. Sie wächst mit dem, 
 
 ## Großprojekte (Z5, Probestück, 30.12.2026)
 
-Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufzug** und die **Marienkirche** (ohne Hang, möglichst eben; nach dem Bau läuten die Glocken). Allein, je Bauplatz höchstens eines.
+Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufzug**, die **Marienkirche** (ohne Hang, möglichst eben; nach dem Bau läuten die Glocken) und die **Stadtmauer** (mit Nachtwächter auf dem Wehrgang). Allein, je Bauplatz höchstens eines.
 
 - **Regeln** (`packages/fabrik-gelaende/src/projects.ts`): Es zählt, was seit dem Beginn im „Ziel“ des Platzes ankommt (dieselben Waren versorgen auch die Siedlung), dazu, was der Knopf „Aus dem Vorrat bringen“ holt. Übriges gilt für spätere Abschnitte. Was beim Bauen aus einem Lager bezahlt wird, zählt nicht (`counted` in `projectSite.ts`).
-- **Mengen** (Startwerte): Fundament 40 Quader, 30 Schotter · Mast 40 Holz, 60 Bretter · Seil 20 Seil · Korb 30 Bretter, 5 Seil. Marienkirche: 60 Quader, 40 Schotter · 80 Quader, 30 Holz · 80 Bretter, 6 Gerüst · 80 Quader, 10 Gerüst · 3 Glocken, 10 Seil.
+- **Mengen** (Startwerte): Fundament 40 Quader, 30 Schotter · Mast 40 Holz, 60 Bretter · Seil 20 Seil · Korb 30 Bretter, 5 Seil. Marienkirche: 60 Quader, 40 Schotter · 80 Quader, 30 Holz · 80 Bretter, 6 Gerüst · 80 Quader, 10 Gerüst · 3 Glocken, 10 Seil. Stadtmauer: 50 Quader, 60 Schotter · 120 Quader · 40 Bretter, 30 Holz · 80 Quader, 8 Gerüst · 6 Tuch, 6 Seil.
 - **Stelle:** sucht sich selbst einen freien Streifen am Hang nahe der Fabrik. Baut jemand darauf, zieht die Baustelle weiter; Häuser der Siedlung weichen ihr.
 - **Nutzen:** Auf neuen oder umgestellten Linien von und zu dem Platz kostet der Anstieg keine Zeit (`Works.travel`); bestehende behalten ihre Fahrzeit, auch nach dem Abbauen.
 - **Stand:** Zusatzeintrag `projekte` (Platz, Art, Stelle, Liefersummen beim Beginn), nur solange es ein Projekt gibt.

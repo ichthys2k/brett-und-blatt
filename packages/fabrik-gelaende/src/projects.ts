@@ -68,6 +68,20 @@ export const PROJECTS = {
     pads: [{ along: 0, size: 6 }, { along: 6, size: 6 }, { along: 12, size: 4 }],
     uphill: false,
   },
+  wall: {
+    name: 'Stadtmauer',
+    why: 'Früher hatte Reutlingen eine Mauer mit Toren und Türmen, um die Stadt zu schützen. Bau ein Stück davon, mit Tor und Wehrgang!',
+    perk: 'Die Mauer steht: Auf dem Wehrgang dreht der Nachtwächter seine Runde.',
+    sections: [
+      { name: 'Fundament', built: 'Das Fundament liegt.', needs: { ashlar: 50, gravel: 60 } },
+      { name: 'Mauer', built: 'Die Mauer steht, mit Zinnen.', needs: { ashlar: 120 } },
+      { name: 'Tor', built: 'Das Tor ist eingehängt.', needs: { board: 40, wood: 30 } },
+      { name: 'Türme', built: 'Die Türme stehen.', needs: { ashlar: 80, scaffold: 8 } },
+      { name: 'Fahnen', built: 'Die Fahnen wehen.', needs: { cloth: 6, rope: 6 } },
+    ],
+    pads: [{ along: 0, size: 4 }, { along: 8, size: 4 }, { along: 16, size: 4 }],
+    uphill: false,
+  },
 } as const satisfies Record<string, ProjectKind>;
 export type ProjectId = keyof typeof PROJECTS;
 export const PROJECT_IDS = Object.keys(PROJECTS) as ProjectId[];
