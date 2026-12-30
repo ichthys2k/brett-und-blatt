@@ -21,6 +21,7 @@ import {
   type DieColliderKind,
   type Quat4,
 } from './diceLight';
+import { ensureRapier } from './rapierStart';
 
 export * from './diceLight';
 
@@ -71,16 +72,6 @@ export interface SimulateDiceOptions {
    * Skaliert Schwerkraft, Impulse und Ruheschwellen automatisch.
    */
   unitSize?: number;
-}
-
-let rapierInit: Promise<typeof RAPIER> | null = null;
-
-/** Initialisiert `@dimforge/rapier3d-compat` einmalig und liefert das Modul zurück. */
-export function ensureRapier(): Promise<typeof RAPIER> {
-  if (!rapierInit) {
-    rapierInit = RAPIER.init().then(() => RAPIER);
-  }
-  return rapierInit;
 }
 
 /** Schneller, deterministischer 32-Bit-PRNG (Mulberry32). */

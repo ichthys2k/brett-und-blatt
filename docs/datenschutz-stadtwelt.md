@@ -1,6 +1,6 @@
 # Datenschutz-Beschreibung „Gemeinsame Stadt“ (#2577)
 
-Stand 30.12.2026. **Der Text ist von Cornelius am 30.12.2026 für Klassen und die öffentliche Stadt freigegeben, aber nicht rechtlich geprüft.** Das Einschalten von `stadtwelt` ist eine eigene Entscheidung; bis dahin steht der Text nicht auf der Datenschutzseite. Plan: `docs/spiele/stadtwelt.md`.
+Stand 30.12.2026. **Der Text ist von Cornelius am 30.12.2026 für Klassen und die öffentliche Stadt freigegeben, aber nicht rechtlich geprüft.** Das Einschalten hat er am selben Tag entschieden; der Text steht wortgleich in `apps/web/src/components/LegalTexts.tsx`. Plan: `docs/spiele/stadtwelt.md`.
 
 ## Text für die Datenschutzseite (freigegeben, wortgleich übernehmen)
 
@@ -23,7 +23,7 @@ Nicht gespeichert: Alter, E-Mail, Chat, Sprache, Spielzeiten als eigene Angabe. 
 
 ## Stand beim Bauen
 
-Bauwerke, gemeinsames Lager, die Kennung am Bauwerk, der Knopf, mit dem man in der öffentlichen Stadt Beutel und Namen löscht, die Ansicht für den Betreiber und das Melden einer Stelle sind gebaut und noch ausgeschaltet. Weicht das Fertige vom Text ab, braucht der geänderte Text ein neues Ja.
+Bauwerke, gemeinsames Lager, die Kennung am Bauwerk, der Knopf, mit dem man in der öffentlichen Stadt Beutel und Namen löscht, die Ansicht für den Betreiber und das Melden einer Stelle sind gebaut. Weicht das Fertige vom Text ab, braucht der geänderte Text ein neues Ja.
 
 ## Entscheidungen für Cornelius
 

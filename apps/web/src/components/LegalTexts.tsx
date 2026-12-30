@@ -420,6 +420,22 @@ export function PrivacyText() {
         löschen, danach verschwindet er. Eine Gruppe, die 400 Tage niemand öffnet, wird ganz gelöscht. In den technischen Sicherungen des Anbieters
         Cloudflare bleiben gelöschte Stände höchstens 30 weitere Tage.
       </p>
+      {/* Gemeinsame Stadt (#2577, Schalter `stadtwelt`) – freigegeben von Cornelius am 30.12.2026, wortgleich mit docs/datenschutz-stadtwelt.md. */}
+      <p>
+        <strong>Gemeinsam bauen in der Stadt:</strong>
+        {' '}
+        Bauen und graben alle an derselben Stadt, speichert der Spieleserver in der EU diesen gemeinsamen Stand: was gegraben und gebaut ist, was im
+        gemeinsamen Lager liegt und was du im Beutel hast. Damit niemand auf Dauer etwas kaputt machen kann, hält der Server außerdem rund 30 Tage
+        lang fest, wer wann an welcher Stelle etwas verändert hat. In deiner <strong>Klassenstadt</strong> steht dabei deine Kennung in der Klasse.
+        Dieses Protokoll sehen nur die Leitung und die Mitleitung deiner Klasse; der Betreiber könnte es technisch einsehen. Die Leitung kann damit
+        Änderungen zurücknehmen und jemanden für eine Zeit vom Bauen ausschließen. In der <strong>öffentlichen Stadt</strong> stehen dort eine
+        zufällige Kennung und der Name, den du selbst gewählt hast; das sieht nur der Betreiber. Zu jedem Bauwerk merkt sich die öffentliche Stadt
+        die Kennung, damit nur du es abreißen kannst. Texte, Bilder oder Sprache werden nicht gespeichert, und das Protokoll dient nicht zur
+        Bewertung. Verlässt du die Klasse, wird dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen. Wird die Klasse
+        aufgelöst, verschwindet ihre ganze Stadt. In der öffentlichen Stadt kannst du Beutel und Namen jederzeit löschen, sonst verschwindet der
+        Name rund 30 und der Beutel rund 90 Tage nach deinem letzten Besuch; auch hier bleibt das Protokoll rund 30 Tage. Was du gebaut hast, bleibt
+        ohne deine Kennung stehen. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
+      </p>
       {/* Gemeinsame Abbauberge (#2577, Schalter `abbauberge`) – freigegeben von Cornelius am 28.12.2026. */}
       <p>
         <strong>Gemeinsame Abbauberge:</strong> Gräbst du an einem Berg in der Stadt, speichert der Spieleserver in der EU, wie der Berg aussieht, und unter einem zufälligen Schlüssel deines Geräts,
