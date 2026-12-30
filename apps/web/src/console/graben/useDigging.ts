@@ -85,6 +85,8 @@ export function useDigTools(work: DigWork | null): Omit<Digging, 'warning' | 'sa
     show();
     for (const deed of deeds) {
       play(deed);
+      // Wer mit einem leeren Fach schütten will, bekommt gleich eines mit Inhalt.
+      if (deed.kind === 'refused' && deed.reason === 'empty') setChosen((now) => (now === 'sapling' ? now : (work.bag.materials.find(([, n]) => n > 0)?.[0] ?? now)));
       if (deed.kind === 'dug') setChosen((now) => nextChoice(work.bag, now, deed.material));
       // Wer nichts zum Schütten hat, kann gleich nachpflanzen.
       if (deed.kind === 'felled' && deed.saplings > 0) setChosen((now) => (now === 'sapling' || amountOf(work.bag.materials, now) > 0 ? now : 'sapling'));

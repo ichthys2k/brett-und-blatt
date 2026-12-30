@@ -2,8 +2,8 @@
 import { GeberStage } from '@brett-und-blatt/figur3d';
 import { geberVon, gesteZu } from '@brett-und-blatt/figur3d/geber';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
-import { needText, progressText, type Mark } from '@brett-und-blatt/anliegen';
-import { giverSpot, goodsLeft, needsText, waresOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
+import { needLine, needText, progressText, type Mark } from '@brett-und-blatt/anliegen';
+import { giverSpot, goodsHint, goodsLeft, needsText, waresOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { WegZiel } from '../wegweiser';
@@ -31,13 +31,15 @@ function Sprecher({ name, text, portrait }: { name: string; text: string; portra
 }
 
 /** Wer hier fragt und was als Nächstes fehlt; Antippen öffnet das Fenster. */
-export function AnliegenKarte({ lage: { site: { job }, state }, portrait, onOpen }: { lage: AnliegenLage; portrait: Portrait; onOpen: () => void }) {
+export function AnliegenKarte({ lage: { site: { job }, state }, work, portrait, onOpen }: { lage: AnliegenLage; work: DigWork; portrait: Portrait; onOpen: () => void }) {
+  useChanges(work);
   const next = state.needs.find((n) => !n.done);
-  const text = next ? `${needText(next.need)}: ${progressText(next)}` : 'Alles stimmt! Sag Bescheid.';
+  const text = next ? needLine(next) : 'Alles stimmt! Sag Bescheid.';
+  const rat = next?.need.kind === 'goods' ? goodsHint(job, work.jobRecord(job.id), work.bag) : null;
   return (
-    <button type="button" className="mutschelbach-mats" data-anliegen={job.id} aria-label={`${job.giver}: ${job.title}. ${text} Ansehen`} onClick={onOpen}>
+    <button type="button" className="mutschelbach-mats" data-anliegen={job.id} aria-label={`${job.giver}: ${job.title}. ${text}. ${rat ?? ''} Ansehen`} onClick={onOpen}>
       <Bild name={job.giver} portrait={portrait} size={44} />
-      <span>{next ? text : <strong>{text}</strong>}</span>
+      <span>{next ? text : <strong>{text}</strong>}{rat && <><br /><small>{rat}</small></>}</span>
     </button>
   );
 }
@@ -89,8 +91,8 @@ export function AnliegenFenster({ work, id, portrait, hier, onMake, onWeg, onClo
             {state.needs.map((n, k) =>
               n.need.kind === 'goods' && !n.done ? (
                 <KnsActionRow
-                  key={k} label={`${needText(n.need)} (${progressText(n)})`}
-                  hint={dabei.length > 0 ? `Du hast dabei: ${needsText(dabei)}.${hier ? ' Abgegebenes wird verbaut.' : ''}` : `Es fehlen noch: ${needsText(left)}.`}
+                  key={k} label={needLine(n)}
+                  hint={dabei.length > 0 ? `Du hast dabei: ${needsText(dabei)}.${hier ? ' Abgegebenes wird verbaut.' : ''}` : `Es fehlen noch: ${needsText(left)}. ${goodsHint(job, record, work.bag) ?? ''}`}
                   action="Abgeben" variant={hier && dabei.length > 0 ? 'primary' : 'secondary'} disabled={!hier || dabei.length === 0} onAction={() => onMake((w) => w.bring(site))}
                 />
               ) : (

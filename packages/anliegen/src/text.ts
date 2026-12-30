@@ -38,3 +38,13 @@ export function progressText({ need, done, have, want }: NeedState): string {
   const quarter = Math.floor((have / want) * 4);
   return ['noch am Anfang', 'ein Stück geschafft', 'zur Hälfte', 'fast fertig'][quarter]!;
 }
+
+/** Was zu tun ist samt Stand, ohne eine Zahl doppelt zu nennen: „Bringe Holz: 0 von 10“, nicht „Bringe Holz: 10: 0 von 10“. */
+export function needLine(state: NeedState): string {
+  const { need, have, want, done } = state;
+  if (need.kind === 'goods' && !done) {
+    const wares = Object.keys(need.goods) as WareKey[];
+    if (wares.length === 1) return `Bringe ${WARES.find((w) => w.key === wares[0])!.name}: ${have} von ${want}`;
+  }
+  return `${needText(need)} (${progressText(state)})`;
+}
