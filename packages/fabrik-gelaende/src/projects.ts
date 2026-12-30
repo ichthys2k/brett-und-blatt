@@ -96,6 +96,44 @@ export const PROJECTS = {
     pads: [{ along: 0, size: 4 }, { along: 8, size: 6 }],
     uphill: true,
   },
+  bridge: {
+    name: 'Neckarbrücke',
+    why: 'Über den Neckar führt in Tübingen eine Steinbrücke, darunter fahren die Stocherkähne. Bau eine mit drei Bögen!',
+    perk: 'Die Brücke steht: Unter ihr fährt jetzt ein Stocherkahn hindurch.',
+    sections: [
+      { name: 'Pfeiler', built: 'Die Pfeiler stehen.', needs: { ashlar: 80, mortar: 20 } },
+      { name: 'Bögen', built: 'Die Bögen tragen.', needs: { beam: 20, ashlar: 60 } },
+      { name: 'Fahrbahn', built: 'Die Fahrbahn ist gepflastert.', needs: { gravel: 80, mortar: 10 } },
+      { name: 'Geländer', built: 'Geländer und Laternen stehen.', needs: { board: 30, iron: 8 } },
+    ],
+    pads: [{ along: 0, size: 4 }, { along: 8, size: 4 }, { along: 16, size: 4 }],
+    uphill: false,
+  },
+  slide: {
+    name: 'Holzrutsche',
+    why: 'Die Holzfäller müssen die Stämme den Berg hinunterbringen. Bau ihnen eine lange Rutsche!',
+    perk: 'Die Rutsche steht: Jetzt sausen die Stämme den Hang hinunter.',
+    sections: [
+      { name: 'Stützen', built: 'Die Stützen stehen.', needs: { wood: 60, beam: 10 } },
+      { name: 'Rinne', built: 'Die Rinne ist gezimmert.', needs: { board: 90, nails: 20 } },
+      { name: 'Fangbecken', built: 'Unten wartet das Fangbecken.', needs: { ashlar: 40, rope: 8 } },
+    ],
+    pads: [{ along: 0, size: 4 }, { along: 10, size: 2 }, { along: 20, size: 4 }],
+    uphill: true,
+  },
+  terraces: {
+    name: 'Weinberg',
+    why: 'An sonnigen Hängen wächst Wein auf Terrassen mit Trockenmauern. Bau dir einen Weinberg!',
+    perk: 'Der Weinberg steht: Schmetterlinge flattern über die Reben.',
+    sections: [
+      { name: 'Mauern', built: 'Die Mauern halten den Hang.', needs: { limestone: 100, gravel: 40 } },
+      { name: 'Pfähle', built: 'Die Pfähle stecken.', needs: { wood: 60, rope: 6 } },
+      { name: 'Reben', built: 'Die Reben ranken.', needs: { water: 60, grain: 20 } },
+      { name: 'Kelter', built: 'Die Kelterhütte steht.', needs: { beam: 10, jug: 6 } },
+    ],
+    pads: [{ along: 0, size: 6 }, { along: 8, size: 6 }],
+    uphill: true,
+  },
 } as const satisfies Record<string, ProjectKind>;
 export type ProjectId = keyof typeof PROJECTS;
 export const PROJECT_IDS = Object.keys(PROJECTS) as ProjectId[];
