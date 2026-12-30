@@ -1,0 +1,1 @@
+**30.12.2026 – Drittes Großprojekt: Stadtmauer (Refs #2577).** Hinter `?grossprojekt=1` gibt es zusätzlich die Stadtmauer (`packages/fabrik-gelaende/src/projects.ts`, Zeichnung in `apps/web/src/console/fabrikGelaende/projectScene.ts`): Fundament, Mauer mit Zinnen, Tor, Türme und Fahnen; auf dem Wehrgang dreht danach der Nachtwächter seine Runde. Mengen sind Startwerte.
