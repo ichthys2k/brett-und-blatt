@@ -273,15 +273,17 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
   // Eine Tat wird in der Welt getan: hier gibt es dafür kein „Weiter“.
   const tat = !done && step.deed && deedDone(chapter, state, step).length < step.deed.parts.length ? step.deed : null;
 
-  // Alles, was gerade zu sehen ist, in Lesereihenfolge. Die Auswahl und die Aufgabe liest der Vorleser.
+  // Alles, was gerade zu sehen ist, in Lesereihenfolge. Aufgabe, Hinweis und Frage spricht, wer die Geschichte vergibt,
+  // damit die Stimme nicht mitten darin wechselt; die Antworten zur Auswahl liest der Vorleser.
+  const vomGeber = (text: string) => ({ speaker: chapter.giver, text, fallback: true });
   const lines = visibleLines(chapter, state, step.lines);
   const after = done ? [...(reply ? [{ speaker: chapter.giver, text: reply }] : []), ...visibleLines(chapter, state, step.outro)] : [];
-  const hint = note?.chapter === chapter && !note.right && note.text ? [{ text: note.text, again: attempt }] : [];
+  const hint = note?.chapter === chapter && !note.right && note.text ? [{ ...vomGeber(note.text), again: attempt }] : [];
   const asked =
     !done && task
-      ? [{ text: task.prompt }, ...(task.options ?? []).map((o) => ({ text: o.label }))]
+      ? [vomGeber(task.prompt), ...(task.options ?? []).map((o) => ({ text: o.label }))]
       : !done && !tat && step.choice
-        ? [{ text: step.choice.question }, ...step.choice.options.map((o) => ({ text: o.label }))]
+        ? [vomGeber(step.choice.question), ...step.choice.options.map((o) => ({ text: o.label }))]
         : [];
   const voice = useQuestVoice([...lines, ...after, ...hint, ...asked]);
   /** Erst das Gespräch, dann die Aufgabe: Satz für Satz; nach dem Schritt folgen die Sätze danach. */
