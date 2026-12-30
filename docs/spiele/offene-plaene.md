@@ -1,4 +1,6 @@
-# Offene Pläne – Übergabe (Stand 1.11.2026)
+# Offene Pläne (Stand 1.11.2026, ältere Übergabe)
+
+**Was gerade Sache ist, steht in [`../UEBERGABE.md`](../UEBERGABE.md).** Diese Seite hält nur ältere Pläne und ihre Links fest.
 
 Diese Seite enthält fachliche Übergaben und Links zu Detailplänen, aber **keinen maßgeblichen Aufgabenstatus**. Wünsche, Fehler, Prompts und Freigaben werden ausschließlich als [GitHub Issues](https://github.com/ichthys2k/brett-und-blatt/issues) verwaltet; [`PLANUNG.md`](../../PLANUNG.md) ist der Wegweiser mit fertigen Filter-Links; die frühere Liste liegt im Archiv #72. Alle früheren Claude-Dokumente sind jetzt als Markdown im Repo.
 

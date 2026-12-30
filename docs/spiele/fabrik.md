@@ -512,7 +512,7 @@ Neben Hang und Talplatz lassen sich bis zu acht eigene Plätze anlegen (`MAX_PLO
 - **Rohstoffe je Ort:** Sieben Häuser (`FAR_SOURCES`) gibt es nur auf eigenen Plätzen und nur, wo ihr Vorkommen liegt.
 - **Grabungsgebiete und die vier Berge** (`keep`): Bauen geht, Einebnen, Halde und Graben von Fabrikseite nicht; der sichtbare Boden bleibt der von Hand gegrabene.
 - **Zeichnung:** `AreaScenes` hält nur Plätze bis 250 m, höchstens einen neuen je Aufruf. Beim Sprung zu einem fernen Platz geht die Figur mit (`werk.reise`), weil die Landschaft der Figur folgt.
-- **Offen:** Plätze lassen sich nicht entfernen; Stadthäuser unter einem Platz bleiben stehen; Hindernisse gerodeter Bäume verschwinden erst, wenn der Abschnitt neu lädt; Controller und Bildraten auf echten Geräten sind nicht geprüft.
+- **Offen:** Stadthäuser unter einem Platz bleiben stehen; Hindernisse gerodeter Bäume verschwinden erst, wenn der Abschnitt neu lädt; Controller und Bildraten auf echten Geräten sind nicht geprüft.
 
 ## Wachsende Siedlung (D6, 30.12.2026)
 
