@@ -1,12 +1,1 @@
-# Mutschelbach: weniger Rechenzeit auf schwachen Geräten
-
-Nach den Kindle-Läufen (#2945): Ohne jede Szene schaffte der Kindle in Mutschelbach nur 10 Bilder je Sekunde. Am Rechner mit achtfach
-gedrosseltem Prozessor nachgestellt (ohne Szene): vorher 1,9, nachher 8 Bilder je Sekunde. Auf echten Geräten noch nicht gemessen.
-
-- **Minikarte** (`packages/worlds/mutschelbach/src/karte/`): Eine Teilaufgabe war 16 Bildzeilen lang und hielt schwache Geräte jeweils
-  eine Viertelsekunde an. Jetzt je Zeile eine, auch die Höhen in Abschnitten, und nach langen Durchgängen ruht die Karte.
-  „Sparsam“ zeichnet sie eine Stufe gröber.
-- **Abstände zu Wegen und Flüssen** (`src/linie.ts`, `geo/kranz.ts`, `geo/suedkante.ts`, `geo/schlittenbahn.ts`): ferne Abschnitte
-  werden übersprungen. Die Kartenbilder bleiben Byte für Byte gleich und entstehen etwa doppelt so schnell.
-- **Physik** (`packages/physik3d/src/WorldPhysics.tsx`): `world.step()` nur noch, wenn feste Körper dazukamen oder wegfielen oder
-  eine Plattform in der Nähe fährt; sonst wird nur der Collider der Figur nachgezogen. Gilt für alle Welten.
+**30.12.2026 – Mutschelbach: weniger Rechenzeit auf schwachen Geräten (Refs #2945).** Nach den Kindle-Läufen (ohne jede Szene nur 10 Bilder je Sekunde), am Rechner mit achtfach gedrosseltem Prozessor nachgestellt: vorher 1,9, nachher 5,7 Bilder je Sekunde ohne Szene; auf echten Geräten noch nicht gemessen. Die Minikarte (`packages/worlds/mutschelbach/src/karte/`) gibt jetzt nach jeder Bildzeile ab (vorher alle 16, das hielt schwache Geräte je eine Viertelsekunde an), ruht nach langen Durchgängen und zeichnet bei „Sparsam“ eine Stufe gröber. Abstände zu Wegen und Flüssen (`src/linie.ts`, `geo/`) überspringen ferne Abschnitte, die Kartenbilder bleiben Byte für Byte gleich und entstehen etwa doppelt so schnell. Die Physik (`packages/physik3d/src/WorldPhysics.tsx`) rechnet ferne Plattformen nicht mehr in jedem Schritt zusätzlich nach.

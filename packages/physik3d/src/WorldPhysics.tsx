@@ -201,8 +201,6 @@ export class WorldPhysicsSimulation {
   private pendingPushes: PushEvent[] = [];
   private elapsedSec = 0;
   private disposed = false;
-  /** Seit dem letzten `world.step()` kamen feste Körper dazu oder fielen weg: Erst danach sehen die Abfragen sie. */
-  private collidersChanged = false;
   private readonly glider: boolean;
   private readonly paraglider: boolean;
   private readonly doubleJump: boolean;
@@ -293,7 +291,6 @@ export class WorldPhysicsSimulation {
     if (!desc) return null;
     this.fixedBody ??= this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     const col = this.world.createCollider(desc, this.fixedBody);
-    this.collidersChanged = true;
     if (spec.id) {
       this.staticColliderById.set(spec.id, col);
       if (this.disabledIds.has(spec.id)) col.setEnabled(false);
@@ -334,7 +331,6 @@ export class WorldPhysicsSimulation {
         this.staticColliderById.delete(id);
         this.sectionColliders.delete(id);
         this.world.removeCollider(entry.collider, false);
-        this.collidersChanged = true;
       }
       this.loadedSections.delete(key);
       for (const id of this.liveSections.get(key)?.parts.keys() ?? []) this.removeLive(key, id);
@@ -395,23 +391,11 @@ export class WorldPhysicsSimulation {
     this.wallTagsByHandle.delete(part.collider.handle);
     this.staticColliderById.delete(id);
     this.world.removeCollider(part.collider, false);
-    this.collidersChanged = true;
   }
 
   /** Zahl der geladenen Abschnitte und ihrer Collider (für Tests und Messungen). */
   getStreamStats(): { sections: number; colliders: number } {
     return { sections: this.loadedSections.size, colliders: this.sectionColliders.size };
-  }
-
-  /**
-   * Nach der Bewegung der Figur: Ein ganzer `world.step()` geht durch alle Körper der Welt und kostet auf schwachen Geräten
-   * Millisekunden je Schritt. Solange keine festen Körper dazukamen oder wegfielen, genügt es, den Collider der Figur nachzuziehen.
-   */
-  private syncWorld(): void {
-    if (this.collidersChanged) {
-      this.world.step();
-      this.collidersChanged = false;
-    } else this.world.propagateModifiedBodyPositionsToColliders();
   }
 
   /**
@@ -474,7 +458,6 @@ export class WorldPhysicsSimulation {
     // Ferne Plattformen dürfen in den Abfragen nachhinken: Kommt die Figur heran, rechnet dieser Schritt alles nach.
     if (platformNear) {
       this.world.step();
-      this.collidersChanged = false;
     }
 
     // Veränderliches Wasser (`waterAt`): Der höhere Spiegel gewinnt gegen die festen Wasserzonen.
@@ -542,7 +525,7 @@ export class WorldPhysicsSimulation {
     const nextCenterZ = prevTranslation.z + moved.z;
 
     this.charBody.setTranslation({ x: nextCenterX, y: nextCenterY, z: nextCenterZ }, true);
-    this.syncWorld();
+    this.world.step();
 
     // 4. Steht die Figur auf einer bewegten Plattform?
     const grounded = this.controller.computedGrounded();
