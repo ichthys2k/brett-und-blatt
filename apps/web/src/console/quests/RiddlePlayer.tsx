@@ -3,6 +3,7 @@ import { answerTask, blankCode, chainDone, knownParts, sealChain, tryOpen, wrong
 import { useMemo, useState } from 'react';
 import { t } from '../../i18n';
 import { matchesAnswer, riddleTool } from '../../lib/escapeQuests';
+import { richtigTon } from '../../lib/questSound';
 import { reportLockOpened, restartRun, saveRun, useRun } from '../../lib/raetsel';
 import { paths } from '../../lib/router';
 import { BakeryScene } from './BakeryScene';
@@ -85,6 +86,7 @@ function LockStage({ chain, lockIndex, builtin, onOpened }: { chain: LockChain; 
       return;
     }
     setTaskNote((n) => ({ ...n, [j]: '' }));
+    richtigTon();
     if (result.run !== run) saveRun(chain, result.run);
   };
   const open = () => {
@@ -95,6 +97,7 @@ function LockStage({ chain, lockIndex, builtin, onOpened }: { chain: LockChain; 
       return;
     }
     setLockNote(null);
+    richtigTon();
     onOpened(lockIndex, wheels);
     saveRun(chain, result.run);
     reportLockOpened(chain.id, lockIndex + 1);
