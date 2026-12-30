@@ -1,0 +1,1 @@
+**30.12.2026 – Eigene Bahn an selbst angelegten Plätzen (Refs #2577).** Nach „Fabrik überall“ führt Mats auch an neuen Bauplätzen, und ein Gleis darf zwei beliebige Plätze verbinden, nicht nur Hang und Talplatz (`apps/web/src/console/bahn/railGuide.ts`).

@@ -124,7 +124,8 @@ export function useFactoryShell(
   });
   // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
   const starter = useFactoryGuide(loaded?.runner ?? null, scope, !guide && ((offered && nearest < 2) || building), building);
-  const mats = guide && loaded && ((offered && nearest < 2) || building) ? guide(building) : starter;
+  // Die eigene Bahn führt an jedem Platz, die Starthilfe nur an Hang und Talplatz.
+  const mats = guide && loaded && (offered || building) ? guide(building) : starter;
   const offer = useRef(offered);
   offer.current = offered;
   const context = useCallback(() => offer.current, []);

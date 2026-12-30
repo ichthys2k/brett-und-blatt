@@ -3,6 +3,7 @@ import { digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { BUILDING } from '@brett-und-blatt/fabrik';
 import { locate } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
+import { offerAt } from '../src/console/fabrikGelaende/Found';
 import { PANEL_LINES, arrowsAt, canEase, dockAt, ease, needOf, panelLine } from '../src/console/bahn/railGuide';
 import { TRAIN, earthwork, planRail, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
 import { HANG, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -73,5 +74,21 @@ describe('Bahn an der Fabrik', () => {
     const pegs = ease(works, [...start, { ...last, up: 0, build: 'earth' as const }]);
     expect(planRail(works, pegs).problems).toEqual([]);
     expect(dockAt(works, start, 800, 920)).toBeNull();
+  });
+
+  it('führt auch auf einen selbst angelegten Platz', () => {
+    const own = exampleWorks(digPlace(holeSpielWelt()));
+    const offer = offerAt(own, { tx: 13, tz: 15 }, false);
+    if ('reason' in offer) throw new Error(offer.reason);
+    expect(own.found(offer.move, '')).toBe(null);
+    const plot = own.hills.length - 1;
+    for (let cell = 0; cell < own.hills[plot]!.area.side ** 2; cell++) {
+      if (own.build(plot, { art: 'haus', type: BUILDING['stack-yard'], feld: cell, ware: -1 }) === null) break;
+    }
+    expect(needOf(own, 0)).toBe('rail');
+    expect(arrowsAt(own, planRail(own, [])).some((r) => r.area === plot)).toBe(own.waresAt(own.stores().find((x) => x.ref.area === plot)!.ref).length > 0);
+    const hang = own.centre(arrowsAt(own, planRail(own, [])).find((r) => r.area === 0)!);
+    const start = [{ ...dockAt(own, [], hang.x, hang.z)!, up: 0, build: 'earth' as const }];
+    expect(arrowsAt(own, planRail(own, start)).some((r) => r.area === plot)).toBe(true);
   });
 });
