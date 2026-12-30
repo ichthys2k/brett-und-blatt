@@ -6,6 +6,8 @@
 import type { Track } from '@brett-und-blatt/bahn';
 import { quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
+import { NO_ROOM, placeFor, projectsOn } from '../fabrikGelaende/projectSite';
 import { Runner } from '../fabrikGelaende/runner';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import type { AreaIndex, FactoryMove, UndoMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
@@ -19,8 +21,8 @@ const KEEP = 50;
 const ON_THE_WAY = 'Dein letzter Umbau ist noch unterwegs.';
 const TOO_BIG = 'Das lässt sich nicht zurücknehmen.';
 
-/** `build`: ein neuer Umbau; `undo`, `redo`: über die Knöpfe; `other`: Einstellungen, Linien, Halden, Ebnen. */
-type Kind = 'build' | 'undo' | 'redo' | 'other';
+/** `build`: ein neuer Umbau; `undo`, `redo`: über die Knöpfe; `other`: Einstellungen, Linien, Halden, Ebnen; `auto`: schickt das Gerät von sich aus. */
+type Kind = 'build' | 'undo' | 'redo' | 'other' | 'auto';
 const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'shafts', 'ditch', 'demolish', 'turn'];
 
 /** Was die eigene Person getan hat. Nur Züge, keine Teile der Fabrik; darum bleibt es, wenn eine neue die alte ablöst. */
@@ -41,8 +43,6 @@ export class GroupRunner extends Runner {
   }
 
   /** Die Reihe rechnet; hier läuft nur die Uhr fürs Bild mit. */
-  override readonly projects: boolean = false;
-
   protected override advance(seconds: number): void {
     this.time = Math.max(this.time + seconds * 20, this.works.hills[0]!.site.tick);
   }
@@ -55,14 +55,15 @@ export class GroupRunner extends Runner {
     // Nach dem Neuladen kommt an, was vorher abgeschickt wurde: Dann zählt nur, was für ein Zug es ist.
     const sent = at < 0 ? undefined : this.own.sent.splice(at, 1)[0];
     const kind = sent?.kind ?? (BUILDS.includes(move.k) ? 'build' : 'other');
-    this.message = result.ok ? null : { text: result.reason };
-    if (result.ok && kind !== 'other') {
+    if (kind !== 'auto') this.message = result.ok ? null : { text: result.reason };
+    if (result.ok && kind !== 'other' && kind !== 'auto') {
       const list = kind === 'undo' ? this.own.redo : this.own.undo;
       list.push(result.undo);
       if (list.length > KEEP) list.shift();
       if (kind === 'build') this.own.redo.length = 0;
     }
     this.beat();
+    if (kind !== 'auto') this.resettle();
     if (!result.ok) return;
     this.onOwn?.(move);
     sent?.done?.();
@@ -76,10 +77,20 @@ export class GroupRunner extends Runner {
       return false;
     }
     this.own.sent.push({ key: JSON.stringify(move), kind, done });
-    this.message = null;
+    if (kind !== 'auto') this.message = null;
     this.site.build(move);
     this.beat();
     return true;
+  }
+
+  /** Eine Baustelle ohne Platz, etwa weil gerade jemand darauf gebaut hat: Dieses Gerät sucht ihr einen neuen. */
+  private resettle(): void {
+    if (!projectsOn() || this.waiting('auto')) return;
+    this.works.hills.forEach((hill, area) => {
+      const { project } = hill;
+      const place = project && !project.place && placeFor(hill, project.kind);
+      if (place) this.send({ k: 'project', area, kind: project.kind, place }, 'auto');
+    });
   }
 
   private waiting(...kinds: Kind[]): boolean {
@@ -120,6 +131,20 @@ export class GroupRunner extends Runner {
 
   override setSoil({ area, id }: StoreRef, soil: boolean): boolean {
     return this.send({ k: 'set', area: area as AreaIndex, id, recipe: quarryRecipe(soil) }, 'other');
+  }
+
+  override startProject(area: number, kind: ProjectId, done?: () => void): boolean {
+    const hill = this.works.hills[area]!;
+    const place = hill.project ? null : placeFor(hill, kind);
+    return this.send(place ? { k: 'project', area, kind, place } : hill.project ? 'Hier gibt es schon ein Großprojekt.' : NO_ROOM, 'other', done);
+  }
+
+  override bringToProject(area: number, done?: () => void): boolean {
+    return this.send({ k: 'bring', area }, 'other', done);
+  }
+
+  override dropProject(area: number, done?: () => void): boolean {
+    return this.send({ k: 'unproject', area }, 'other', done);
   }
 
   override unload(area: number, done?: () => void): boolean {

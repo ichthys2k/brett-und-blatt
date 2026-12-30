@@ -543,15 +543,17 @@ Jeder Bauplatz mit einem „Ziel“ bekommt eine Siedlung. Sie wächst mit dem, 
 
 ## Großprojekte (Z5, Probestück, 30.12.2026)
 
-Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufzug**, **Schloss Lichtenstein** (auf einem Felsen am Hang, mit kreisendem Storch), die **Marienkirche** (ohne Hang, möglichst eben; nach dem Bau läuten die Glocken) und die **Stadtmauer** (mit Nachtwächter auf dem Wehrgang). Allein, je Bauplatz höchstens eines.
+Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufzug**, **Schloss Lichtenstein** (auf einem Felsen am Hang, mit kreisendem Storch), die **Marienkirche** (ohne Hang, möglichst eben; nach dem Bau läuten die Glocken) und die **Stadtmauer** (mit Nachtwächter auf dem Wehrgang). Allein und in der gemeinsamen Stadt, je Bauplatz höchstens eines.
 
-- **Regeln** (`packages/fabrik-gelaende/src/projects.ts`): Es zählt, was seit dem Beginn im „Ziel“ des Platzes ankommt (dieselben Waren versorgen auch die Siedlung), dazu, was der Knopf „Aus dem Vorrat bringen“ holt. Übriges gilt für spätere Abschnitte. Was beim Bauen aus einem Lager bezahlt wird, zählt nicht (`counted` in `projectSite.ts`).
+- **Regeln** (`packages/fabrik-gelaende/src/projects.ts`): Es zählt, was seit dem Beginn im „Ziel“ des Platzes ankommt (dieselben Waren versorgen auch die Siedlung), dazu, was der Knopf „Aus dem Vorrat bringen“ holt. Übriges gilt für spätere Abschnitte. Was beim Bauen aus einem Lager bezahlt wird, zählt nicht (`counted` in `projectWork.ts`, allein und gemeinsam dieselbe Rechnung).
 - **Mengen** (Startwerte): Fundament 40 Quader, 30 Schotter · Mast 40 Holz, 60 Bretter · Seil 20 Seil · Korb 30 Bretter, 5 Seil. Marienkirche: 60 Quader, 40 Schotter · 80 Quader, 30 Holz · 80 Bretter, 6 Gerüst · 80 Quader, 10 Gerüst · 3 Glocken, 10 Seil. Stadtmauer: 50 Quader, 60 Schotter · 120 Quader · 40 Bretter, 30 Holz · 80 Quader, 8 Gerüst · 6 Tuch, 6 Seil. Schloss: 80 Kalkstein, 60 Schotter · 100 Quader, 30 Holz · 60 Bretter, 10 Kupfer · 80 Quader, 8 Gerüst · 40 Bretter, 15 Seil.
 - **Stelle:** sucht sich selbst einen freien Streifen am Hang nahe der Fabrik. Baut jemand darauf, zieht die Baustelle weiter; Häuser der Siedlung weichen ihr.
 - **Nutzen:** Auf neuen oder umgestellten Linien von und zu dem Platz kostet der Anstieg keine Zeit (`Works.travel`); bestehende behalten ihre Fahrzeit, auch nach dem Abbauen.
 - **Stand:** Zusatzeintrag `projekte` (Platz, Art, Stelle, Liefersummen beim Beginn), nur solange es ein Projekt gibt.
+- **Gemeinsam:** Züge `project`, `bring`, `unproject` (`shared/moves.ts`). Die freie Stelle sucht das Gerät, denn das Suchen rundet; die gemeinsame Rechnung prüft nur, ob dort Platz ist. Baut jemand auf die Baustelle, wartet sie ohne Stelle, bis das Gerät dieser Person (mit `?grossprojekt=1`) gleich danach eine neue schickt; verbaut bleibt, was verbaut war. Öffentlich bringt jede Person nur Material, das ihr gehört, und abbauen kann nur, wer eröffnet hat, oder die Leitung. Im Protokoll stehen Beginn und Abbau, nicht das Beliefern: Nimmt die Leitung den Abbau zurück, ist alles Verbaute wieder da; nimmt sie den Beginn zurück, ist auch weg, was andere gebracht haben.
+- **Durchgespielt (30.12.2026, nur gerechnet):** Die Marienkirche wurde neben der Beispielfabrik allein und mit drei nachgebauten Geräten samt Server (Klasse und öffentlich) in rund 85 Spielminuten fertig, mit Sichern und Laden nach jedem Abschnitt. Die Kalkgrube am Hang reicht dafür nicht; es brauchte einen zweiten Bauplatz mit Kalk.
 - **Ein weiteres Projekt:** Eintrag in `PROJECTS` und Zeichnung in `PAINTERS` (`projectScene.ts`); Fenster, Schild, Speichern und Stellensuche gelten für alle.
-- **Offen:** Probe mit Kindern, Mengen, Gruppen und gemeinsame Stadt (braucht einen eigenen Zug und eine neue `CITY_RULES`), Bildraten auf echten Geräten.
+- **Offen:** Probe mit Kindern, Mengen, Bildraten auf echten Geräten.
 
 ## Bedienung am Handy (27.12.2026)
 
