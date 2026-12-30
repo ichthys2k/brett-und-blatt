@@ -124,7 +124,8 @@ export function brueckenColliders(ohneHaupt = false): WorldStaticColliderSpec[] 
     const halb = (q: number, y: number, l: number): [number, number, number] => (b.achse === 'z' ? [q, y, l] : [l, y, q]);
     brueckenStuecke(b).forEach((s, i) => out.push({ kind: 'cuboid', id: `${id}-${i}`, position: ort(0, s.oben - BRUECKE_DICKE / 2, s.z), half: halb(BRUECKE_HALB, BRUECKE_DICKE / 2, s.lang / 2) }));
     for (const seite of [-1, 1]) {
-      out.push({ kind: 'cuboid', id: `${id}-gelaender${seite}`, position: ort(seite * GELAENDER_X, obenVon(b) + GELAENDER / 2, mitte(b)), half: halb(0.08, GELAENDER / 2, b.mitteHalb) });
+      // Kürzer als das gezeichnete Geländer: Endet es genau an der ersten Stufe, bleibt die Figur dort stehen.
+      out.push({ kind: 'cuboid', id: `${id}-gelaender${seite}`, position: ort(seite * GELAENDER_X, obenVon(b) + GELAENDER / 2, mitte(b)), half: halb(0.08, GELAENDER / 2, b.mitteHalb - 0.4) });
     }
   }
   return out;
