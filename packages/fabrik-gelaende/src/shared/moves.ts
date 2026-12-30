@@ -14,6 +14,7 @@ import { MAX_SHARED_POINTS, isRailTrack } from '../rails';
 import { BUILDING, RECIPES, WARES } from '@brett-und-blatt/fabrik';
 import { HANG, HEAP_SIZES, TAL } from '../hill';
 import { MAX_PLOTS, isFoundMove, type FoundMove } from '../plots';
+import { STROKES } from '../echazwerk/zug';
 import { HOUSES, LINE_VEHICLES, MOST_VEHICLES, TRAVEL_MAX, type LineVehicle } from '../works';
 
 /** Platz: 0 = Hang, 1 = Talplatz, danach die selbst angelegten (Reihenfolge wie `Works.hills`). */
@@ -30,8 +31,8 @@ export type FactoryMove =
    * Bahn. Weichen, Zusammenführungen und Brücken plant jedes Gerät beim Anwenden selbst.
    */
   | { k: 'belt'; area: AreaIndex; from: number; way: string }
-  /** Wellen auf diese Felder; belegte werden übersprungen. */
-  | { k: 'shafts'; area: AreaIndex; cells: readonly number[] }
+  /** Wellen, Zäune oder Ackerstücke (`type`, ohne: Wellen) auf diese Felder; belegte werden übersprungen. */
+  | { k: 'shafts'; area: AreaIndex; cells: readonly number[]; type?: number }
   /** Wassergraben bis hierher, von der Quelle oder dem nächsten nassen Graben. */
   | { k: 'ditch'; area: AreaIndex; cell: number }
   /** Alles auf diesen Feldern abreißen, Häuser ganz. */
@@ -84,7 +85,7 @@ export { TRAVEL_MAX };
 
 const sideOf = (area: AreaIndex): number => (area === 0 ? HANG.side : TAL.side);
 /** Beim Zurückholen dazu: was beim Bahnbau und Graben von selbst entsteht. */
-const RESTORABLE = new Set<number>([...HOUSES, BUILDING.channel, BUILDING.splitter, BUILDING.merger]);
+const RESTORABLE = new Set<number>([...HOUSES, ...STROKES, BUILDING.channel, BUILDING.splitter, BUILDING.merger]);
 
 type Raw = Record<string, unknown>;
 const isInt = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -117,7 +118,7 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
   switch (m.k) {
     case 'house': return HOUSES.includes(m.type as number) && isCell(m.at) && isWare(m.ware, -1) && (m.recipe === undefined || RECIPES[m.recipe as number]?.building === m.type);
     case 'belt': return isCell(m.from) && typeof m.way === 'string' && m.way.length <= MOVE_CELLS && /^[0-3]+$/.test(m.way);
-    case 'shafts':
+    case 'shafts': return isList(m.cells, isCell) && m.cells.length > 0 && (m.type === undefined || STROKES.includes(m.type as number));
     case 'demolish': return isList(m.cells, isCell) && m.cells.length > 0;
     case 'ditch':
     case 'level':

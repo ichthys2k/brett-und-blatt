@@ -16,7 +16,18 @@ L1 (Zäune, Gehege, Äcker), L2 (Ertrag im Rechenkern, [`fabrik.md`](fabrik.md))
 | `src/stroke.ts`, `src/hud.ts` | Handgriff, Meldungen und Werkzeuge in der Leiste |
 | `apps/web/src/console/graben/FarmMesh.ts`, `useFarm.ts` | Bild und Ablage der Probe |
 
-## Regeln
+## Höfe in der Fabrik
+
+Seit dem 30.12. gibt es die Farm-Gebäude auch in der Fabrik im Gelände, in der Bauleiste unter „Hof“, mit eigenen, einfacheren Regeln (`packages/fabrik-gelaende/src/farms.ts`):
+
+- **Zaun** (1 Holz je Feld) und **Ackerstück** (kostenlos) zieht man wie Wellen. Bahnen schließen nicht daran an.
+- **Gehege:** eine Fläche am Haus, die nirgends offen bis zum Rand des Bauplatzes ist und an der mindestens ein Zaun steht. Häuser zählen als Wand. Tore braucht es nicht, die Tiere ziehen von selbst ein.
+- **Tiere:** freie Felder ÷ Platz je Tier (Huhn 2, Schaf und Ziege 6, Kuh 12), mindestens zwei, höchstens so viele wie das Rezept erlaubt. Eine geteilte Fläche bekommt der ältere Hof.
+- **Acker:** Ackerstücke, die am Haus oder aneinander hängen, höchstens 64.
+
+Die Regeln unten (Anlocken, Säen, Wasser, Dung, Bienen) gelten nur auf der Probewiese.
+
+## Regeln der Probewiese
 
 - **Baufeld:** 1 m wie in der Fabrik, je Feld ein Stück. Ein Tor hält Tiere wie ein Zaun und ersetzt ein Zaunstück direkt.
 - **Gehege:** waagerecht und senkrecht vom Rand der Baufläche nicht erreichbar. Schräg gesetzte Zäune halten, die Ecken eines Rechtecks sind also freiwillig. Ohne Tor kommt kein Tier hinein.

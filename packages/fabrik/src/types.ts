@@ -63,7 +63,7 @@ export type Amount = readonly [ware: WareId, count: number];
  * `pond`: Stauweiher (`water.ts`). `tip`: Kippe, schüttet Erde von der Bahn auf eine Halde (`deposits.ts`).
  * `scoop`: Erdlader, das Gegenstück: lädt Erde von der Halde auf die Bahn.
  */
-export type BuildingKind = 'machine' | 'router' | 'sorter' | 'store' | 'yard' | 'target' | 'wheel' | 'shaft' | 'drive' | 'rod' | 'channel' | 'pond' | 'tip' | 'scoop';
+export type BuildingKind = 'machine' | 'router' | 'sorter' | 'store' | 'yard' | 'target' | 'wheel' | 'shaft' | 'drive' | 'rod' | 'channel' | 'pond' | 'tip' | 'scoop' | 'fence';
 
 /** Woher ein Antrieb seine Kraft nimmt und wie viele Kraftpunkte er höchstens liefert. */
 export type DriveSpec =

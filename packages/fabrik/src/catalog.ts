@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 14;
+export const CATALOG_VERSION = 15;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -47,7 +47,7 @@ const WORKSHOP_COST = amounts({ board: 10 });
  * Mit 2 × 2 passt die Mutschelkette noch auf das Brett der Tüftelwerkstatt (8 × 10), und ein voller
  * Werkort ist zu rund 63 Prozent bebaut.
  */
-const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1, drive: 2, rod: 1, channel: 1, pond: 4, tip: 2, scoop: 2 };
+const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1, drive: 2, rod: 1, channel: 1, pond: 4, tip: 2, scoop: 2, fence: 1 };
 
 const BUILDING_LIST = [
   ['field', 'Acker', 'machine'], ['well', 'Brunnen', 'machine'], ['woodlot', 'Holzplatz', 'machine'],
@@ -126,6 +126,9 @@ const BUILDING_LIST = [
   ['earth-loader', 'Erdlader', 'scoop', amounts({ wood: 10 })],
   // Greifenpost (T6): Zwischen zwei Horsten fliegt ein Greif. Die Glocke ruft ihn.
   ['griffin-roost', 'Greifenhorst', 'store', amounts({ ashlar: 20, rope: 4, bell: 1 })],
+  // Höfe in der Fabrik: Aus Zäunen und Ackerstücken liest die Geländefabrik die Zahl der Tiere oder Felder (`farms.ts`).
+  ['fence', 'Zaun', 'fence', amounts({ wood: 1 })],
+  ['field-plot', 'Ackerstück', 'fence'],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];

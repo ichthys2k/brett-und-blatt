@@ -288,7 +288,7 @@ Auf den Kupferlagern (groß in den Bambusbergen, klein westlich der Stadt) förd
 
 ## Farmen (L2)
 
-Felder und Gehege legt man von Hand an (`packages/farmen`). Im Kern ist eine Farm eine **Quelle**, deren Takt sich durch die Zahl der Tiere oder Ackerfelder teilt. Nichts davon ist im Spiel zu sehen oder angeschlossen.
+Felder und Gehege legt man von Hand an (`packages/farmen`). Im Kern ist eine Farm eine **Quelle**, deren Takt sich durch die Zahl der Tiere oder Ackerfelder teilt. Im Gelände sind sie unter „Hof“ zu bauen ([`farmen.md`](farmen.md), „Höfe in der Fabrik“).
 
 - **Zahl je Gebäude** (`herd`): `place` und `configure` setzen sie, mit Rücknahme. Takt = Takte je Tier oder Feld ÷ Zahl, aufgerundet. Ohne Tiere steht die Farm still (`starved`), nichts verhungert oder verdirbt. Eine neue Zahl gilt ab dem nächsten Arbeitsgang.
 - **Woher die Zahl kommt**, entscheidet später die Bedienung (L3 Felder, L4 Tiere): Der Kern prüft nur die Höchstzahl, nicht Zaun, Fläche oder Tiere.
@@ -606,3 +606,11 @@ Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunf
 - **Harz, Bambus, Kautschuk:** Proben für Harz und Kautschuk im Regenwald, für Bambus in den Bambusbergen. Zwölf Häuser unter „Werken“. Druckerei und Handelsposten haben eine Rezeptwahl beim Bauen.
 - **Zweck:** Hinter der Bürgerstadt folgen Glockenstadt (Glocken), Gelehrtenstadt (Flugblätter) und Baumeisterstadt (Gerüste, Riemen). Sie machen aus Häusern bessere, nie mehr Häuser.
 - **Offen:** Probe mit Kindern, Mengen der neuen Stufen (Startwerte).
+
+## Großwerk selbst bauen (Z3, Probe)
+
+Unter `#/grosswerk` (unverlinkt, speichert nichts) setzt man ein steinernes Tor nach Bauplan: Fundament, Pfeiler, Lehrgerüst, Bogensteine, Schlussstein, dann Gerüst heraus, Mauer und Dach (`apps/web/src/console/grosswerk/`). Ohne Gerüst hält kein Bogenstein, und wer es vor dem Schlussstein wegnimmt, sieht den Bogen fallen. Die Probe soll zeigen, ob Kinder das gern tun; erst danach kommt es in die Fabrik (an die Großprojekte, ohne Liefermengen zu erhöhen).
+
+## Alle Werkstätten in der Bauleiste (30.12.2026)
+
+Die Werkstätten der späteren Stufen (Brennöfen, Schmieden, Glashütte, Gerberei, Buchpresse, Zimmerei, Schwellenwerk, Spielzeugwerkstätten, Weidehof) sind baubar. Ihre Baukosten stammen aus dem Rechenkern und kommen Schritt für Schritt aus dem, was vorher hergestellt wurde. Ein neues Gebäude des Kerns braucht Eintrag in `HOUSES`, `HOUSE_GROUPS`, Gestalt, Bewegung und Bildzeichen.

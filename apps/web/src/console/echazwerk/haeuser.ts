@@ -450,6 +450,107 @@ Object.assign(WERKSTATT, {
     k.platte([-0.3, 0.45, 0.2], [0.05, 0.45, 0.2], [0.55, 0.3, 0.55], [0.2, 0.3, 0.65], HOLZ);
     for (const [x, z, r] of [[0.15, 0.78, 0.13], [0.9, 0.2, 0.11], [0.8, 0.8, 0.09]] as const) k.rund(x, 0, z, r, 0, r * 1.2, 5, schotter);
   },
+  // Kalkofen: ein gemauerter Kegel, oben weiß von Kalk.
+  'lime-kiln'(k, s) {
+    k.dreh(0, 0, 0, [[0.9, 0], [0.55, 1.5]], rundung(s, 10), STEIN, '#f4f1e8');
+    if (s === 2) return;
+    k.quader(0, 0, 0.8, 0.5, 0.55, 0.2, DUNKEL);
+    k.rund(0, 1.5, 0, 0.5, 0, 0.45, rundung(s, 10), '#f4f1e8');
+  },
+  // Mörtelhütte: Hütte mit Rührbottich.
+  'mortar-hut'(k, s) {
+    huette(k, s, -0.45, -0.4, 0.95, 0.75, 0.95, '#d8d2c4', '#7c7a75');
+    k.rund(0.4, 0, 0.35, 0.55, 0.62, 0.5, rundung(s, 10), HOLZ, '#b9b4a8');
+    if (s === 0) k.latte([0.4, 0.4, 0.35], [0.85, 1.25, 0.1], 0.09, DUNKEL);
+  },
+  // Stellmacherei: ein großes hölzernes Zahnrad vor der Werkstatt.
+  wheelwright(k, s) {
+    huette(k, s, -0.35, -0.45, 1.1, 0.85, 0.9, PUTZ, HOLZ);
+    k.zacken(0.35, 0.72, 0.4, 0.68, 0.52, s === 0 ? 10 : 5, 0.16, '#c9975a', s === 0);
+    if (s === 0) k.zacken(0.35, 0.72, 0.5, 0.14, 0.14, 4, 0.05, DUNKEL);
+  },
+  // Schmelzofen: hoher Steinschacht mit glühender Öffnung.
+  furnace(k, s) {
+    k.quader(0, 0, 0, 1.6, 0.6, 1.6, STEIN);
+    k.dreh(0, 0.6, 0, [[0.68, 0], [0.4, 1.7]], rundung(s, 8), '#6e5a50', '#ff8a2a');
+    if (s === 2) return;
+    k.quader(0, 0.12, 0.8, 0.5, 0.45, 0.05, '#ffb340');
+    k.latte([0.85, 0, 0.75], [0.4, 1.9, 0.1], 0.12, HOLZ);
+  },
+  // Nagelschmiede: Amboss und eine Kiste voller Nägel.
+  'nail-forge'(k, s) {
+    huette(k, s, -0.4, -0.45, 1, 0.75, 0.9, '#b9a890', '#4b4f57');
+    k.quader(0.45, 0, 0.45, 0.3, 0.4, 0.3, DUNKEL);
+    k.quader(0.45, 0.4, 0.45, 0.75, 0.2, 0.32, EISEN);
+    if (s === 2) return;
+    k.quader(-0.5, 0, 0.55, 0.45, 0.3, 0.4, HOLZ, STAHL);
+    for (const x of s === 0 ? [-0.62, -0.5, -0.38] : [-0.5]) k.latte([x, 0.3, 0.55], [x, 0.62, 0.55], 0.04, STAHL);
+  },
+  // Werkzeugschmiede: offenes Dach auf Pfosten, Esse und Hammer.
+  smithy(k, s) {
+    k.dach(0, 1.2, 0, 1.9, 0.55, 1.7, '#7a3f2f', DUNKEL);
+    k.quader(-0.5, 0, -0.4, 0.6, 1.9, 0.5, STEIN, DUNKEL);
+    if (s === 2) return;
+    for (const [x, z] of [[-0.8, 0.7], [0.8, 0.7], [0.8, -0.7]] as const) k.latte([x, 0, z], [x, 1.2, z], 0.12, HOLZ);
+    k.quader(-0.5, 0.2, -0.12, 0.34, 0.34, 0.04, '#ff8a2a');
+    k.quader(0.3, 0, 0.3, 0.5, 0.45, 0.3, EISEN);
+    k.latte([0.55, 0.5, 0.45], [0.2, 1, 0.45], 0.07, HOLZ);
+  },
+  // Aschenhaus: Hütte mit Fässern voll Pottasche.
+  'ash-house'(k, s) {
+    huette(k, s, -0.35, -0.45, 1.1, 0.7, 0.9, '#cfc6b6', '#5f5b55');
+    for (const [x, z] of s === 2 ? ([[0.45, 0.45]] as const) : ([[0.45, 0.45], [-0.15, 0.55], [0.6, -0.15]] as const)) k.rund(x, 0, z, 0.26, 0.22, 0.55, rundung(s, 8), HOLZ, '#e6e3da');
+  },
+  // Glashütte: runde Kuppel und blaue Scheiben.
+  glassworks(k, s) {
+    k.dreh(-0.2, 0, -0.2, [[0.75, 0], [0.62, 0.8], [0.16, 1.45]], rundung(s, 10), '#c9b18a', '#ff9a3a');
+    for (const x of s === 2 ? [0.7] : [0.45, 0.72]) k.quader(x, 0, 0.55, 0.16, 0.85, 0.55, '#8fd0e8', '#d6f2fb');
+    if (s !== 2) k.quader(-0.2, 0, 0.55, 0.4, 0.45, 0.06, '#ff9a3a');
+  },
+  // Gerberei: Häute auf Rahmen neben der Grube.
+  tannery(k, s) {
+    huette(k, s, -0.45, -0.45, 0.95, 0.75, 0.9, '#c7a57a', '#5a3d28');
+    k.platte([0.15, 0.2, 0.55], [0.85, 0.2, 0.55], [0.85, 1, 0.35], [0.15, 1, 0.35], '#b97a48');
+    if (s === 2) return;
+    for (const x of [0.12, 0.88]) k.latte([x, 0, 0.62], [x, 1.1, 0.32], 0.07, DUNKEL);
+    k.rund(-0.4, 0, 0.55, 0.38, 0.42, 0.28, rundung(s, 8), HOLZ, '#6a4a2a');
+  },
+  // Zahnradschmiede: zwei eiserne Zahnräder, ineinandergreifend.
+  'gear-forge'(k, s) {
+    huette(k, s, -0.3, -0.5, 1.2, 0.85, 0.8, '#9a938a', '#3b3f47');
+    k.zacken(-0.3, 0.55, 0.35, 0.48, 0.36, s === 0 ? 8 : 5, 0.14, EISEN, s === 0);
+    if (s !== 2) k.zacken(0.45, 0.95, 0.35, 0.36, 0.26, s === 0 ? 7 : 5, 0.14, STAHL, s === 0);
+  },
+  // Buchpresse: ein mannshohes rotes Buch vor dem Haus.
+  'book-press'(k, s) {
+    huette(k, s, -0.4, -0.45, 1, 0.9, 0.9, PUTZ, '#4a5f8f');
+    k.quader(0.45, 0, 0.45, 0.2, 1.2, 0.75, WEISS);
+    if (s === 2) return;
+    k.quader(0.31, 0, 0.45, 0.08, 1.28, 0.82, '#a8323a');
+    k.quader(0.59, 0, 0.45, 0.08, 1.28, 0.82, '#a8323a');
+    if (s === 0) k.quader(0.64, 0.75, 0.45, 0.02, 0.18, 0.4, '#e8c65a');
+  },
+  // Zimmerei: ein Stapel dicker Balken.
+  carpentry(k, s) {
+    huette(k, s, -0.45, -0.45, 0.95, 0.8, 0.9, '#c8955c', '#2f6b4a');
+    for (let i = 0; i < (s === 2 ? 1 : 3); i++) for (const z of s === 2 ? [0.45] : [0.3, 0.62]) k.quader(0.1, i * 0.2, z, 1.6, 0.18, 0.22, i % 2 ? '#d9a866' : '#b9824a');
+  },
+  // Walzwerk: zwei Walzen, dazwischen läuft eine Schiene heraus.
+  'rolling-mill'(k, s) {
+    k.quader(-0.45, 0, -0.3, 0.8, 1.3, 1.1, '#8c4533', DUNKEL);
+    for (const y of s === 2 ? [0.7] : [0.45, 0.95]) k.latte([0.3, y, -0.55], [0.3, y, 0.55], 0.4, EISEN);
+    k.quader(0.45, 0.66, 0, 0.95, 0.09, 0.14, STAHL);
+    if (s === 2) return;
+    for (const z of [-0.62, 0.62]) k.quader(0.3, 0, z, 0.18, 1.2, 0.14, DUNKEL);
+  },
+  // Schwellenwerk: Ölkessel und gekreuzt gestapelte Schwellen.
+  'sleeper-works'(k, s) {
+    k.rund(-0.45, 0, -0.35, 0.45, 0.45, 1.1, rundung(s, 10), '#3b3f47', '#1f1a14');
+    for (let i = 0; i < (s === 2 ? 2 : 4); i++) for (const o of s === 2 ? [0] : [-0.22, 0.22]) {
+      if (i % 2) k.quader(0.35 + o, i * 0.17, 0.35, 0.18, 0.16, 0.95, '#6b4a30');
+      else k.quader(0.35, i * 0.17, 0.35 + o, 0.95, 0.16, 0.18, '#7c583a');
+    }
+  },
 } satisfies Partial<Record<BuildingKey, (k: Koerper, s: Stufe) => void>>);
 
 /**
@@ -758,6 +859,29 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       if (stufe === 2) return;
       for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]] as const) k.latte([x, 0.08, z], [0, 0.95, 0], 0.1, HOLZ);
       k.rund(-0.65, 0.08, 0, 0.32, 0, 0.26, nah ? 10 : 6, warenfarbe(WARE.soil));
+      return;
+    case 'farm-field':
+    case 'hen-run':
+    case 'sheep-pen':
+    case 'goat-pen':
+    case 'cow-pen':
+    case 'ranch': {
+      // Ein Holzstall mit Tor und Strohballen; die Dachfarbe sagt, welcher Hof es ist.
+      const dach = { 'farm-field': '#d8a53a', 'hen-run': '#c4453f', 'sheep-pen': '#5f86b8', 'goat-pen': '#8a6a4a', 'cow-pen': '#4f7d3a', ranch: '#8f3f5f' }[key];
+      k.quader(0, 0, -0.2, 1.7, 0.85, 1.3, HOLZ, '#c8955c');
+      k.dach(0, 0.85, -0.2, 1.85, 0.7, 1.55, dach, '#c8955c');
+      if (stufe === 2) return;
+      k.quader(0, 0, 0.47, 0.6, 0.62, 0.06, DUNKEL);
+      k.rund(0.6, 0, 0.72, 0.22, 0.3, 0.22, nah ? 8 : 5, '#e8c65a');
+      return;
+    }
+    case 'fence':
+      // Pfosten mit Latten nach beiden Seiten; in der Fabrik zeichnet `farmScene.ts` die Latten zu den Nachbarn.
+      k.quader(0, 0, 0, 0.16, 0.85, 0.16, DUNKEL);
+      k.latte([-0.5, 0.55, 0], [0.5, 0.55, 0], 0.09, HOLZ);
+      return;
+    case 'field-plot':
+      k.quader(0, 0, 0, 0.96, 0.06, 0.96, HOLZ, '#8a6446');
       return;
     case 'shaft':
       // Ein Holzbalken auf zwei Böcken, in beide Richtungen, mit Zahnrad in der Mitte.
