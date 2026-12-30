@@ -5,8 +5,10 @@
  */
 import { createFlatNavGrid, findPath } from '@brett-und-blatt/welt3d/light';
 import { standHoehe } from './bruecke';
+import { NEUE_LANDSCHAFT } from './geo/landschaft';
 import { MAX_STEIGUNG } from './relief';
 import { weglaenge, zwischenziel, type Punkt } from './route';
+import { WEGE_GEMESSEN } from './wegeGemessen';
 import type { Welt } from './welt';
 
 export { LANDWEGE, zwischenziel, type Punkt } from './route';
@@ -150,7 +152,11 @@ export function fussweg(welt: Welt, von: Punkt, ziel: Punkt, merker: Merker = ne
   return Math.max(grob, summe + weglaenge(hier, ziel));
 }
 
-const gemessen = new Map<string, number>();
+/** Schon ausgemessene Wege der Wegweiser (`wegeGemessen.ts`); gilt nur für die heutige Landschaft. */
+const gemessen = new Map<string, number>(NEUE_LANDSCHAFT ? Object.entries(WEGE_GEMESSEN) : []);
+
+/** Für den Test, der `wegeGemessen.ts` prüft und neu schreibt. */
+export const wegeMerker = { vergessen: (): void => gemessen.clear(), alle: (): Record<string, number> => Object.fromEntries(gemessen) };
 
 /** `fussweg` für feste Punkte (Wegweiser), einmal je Paar gemessen. */
 export function fusswegFest(welt: Welt, von: Punkt, ziel: Punkt, merker?: Merker): number {
