@@ -80,7 +80,9 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 - [ ] Der gewöhnliche Besuch der Klassenstadt und der öffentlichen Stadt zeigt den gemeinsamen Stand
 - [ ] Bauplätze: Schutz davor, dass eine Person alle belegt
 - [x] Ansicht für die Leitung einer Klasse: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre für einen Tag
-- [ ] Dieselbe Ansicht für den Betreiber der öffentlichen Stadt (die Aufgaben selbst gehen schon über `/betreiber/stadtwelt`); Auswahl nach Gebiet
+- [x] Dieselbe Ansicht für den Betreiber der öffentlichen Stadt auf `#/betreiber`, mit dem Betreiber-Schlüssel
+- [ ] Auswahl nach Gebiet in der Ansicht
 - [x] Last mit 30 Geräten am lokalen Server (Boden)
-- [ ] Ja zum Datenschutztext (liegt Cornelius seit 30.12.2026 vor), Prüfliste `docs/jugendschutz.md`
+- [ ] Ja zum Datenschutztext (liegt Cornelius seit 30.12.2026 vor)
+- [ ] Offene Punkte der Prüfliste in `docs/jugendschutz.md` („Gemeinsame Stadt“) entscheiden, vor allem gelegte Schrift in der öffentlichen Stadt
 - [ ] Bestehende Gruppenstände: Cornelius fragen, vorher weder löschen noch umziehen

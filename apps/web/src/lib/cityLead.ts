@@ -1,5 +1,5 @@
 /* Was die Leitung einer gemeinsamen Stadt tun kann (#2577, Schalter `stadtwelt`): nachsehen, zurücknehmen, sperren. */
-import { cityRequest, type City } from './cityWork';
+import { cityOperatorRequest, cityRequest, type City } from './cityWork';
 
 export interface CityPerson {
   who: string;
@@ -24,19 +24,21 @@ export const BAN_MS = 86_400_000;
 /** So heißt im Protokoll die Leitung, wenn sie etwas zurückgenommen hat. */
 export const LEAD_ID = 'leitung';
 
-export type CityProblem = 'offline' | 'range' | 'rate' | 'other';
+export type CityProblem = 'offline' | 'range' | 'rate' | 'key' | 'other';
 export const CITY_PROBLEMS: Record<CityProblem, string> = {
   offline: 'Der Spieleserver ist gerade nicht zu erreichen. Versuche es gleich noch einmal.',
   range: 'In dieser Zeit ist zu viel passiert. Wähle einen kürzeren Zeitraum.',
   rate: 'Das waren gerade viele Anfragen. Warte kurz und versuche es noch einmal.',
+  key: 'Der Betreiber-Schlüssel ist falsch.',
   other: 'Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.',
 };
 
+/** In der Klasse gilt der Ausweis der Leitung; die öffentliche Stadt leitet nur der Betreiber, `key` ist dann sein Schlüssel. */
 async function ask<T>(city: City, key: string, action: string, more: Record<string, unknown>): Promise<T | CityProblem> {
-  const answer = await cityRequest(city, key, action, more);
+  const answer = await (city === 'offen' ? cityOperatorRequest(key, action, more) : cityRequest(city, key, action, more));
   if (!answer) return 'offline';
   if (answer.ok) return answer.value as T;
-  return answer.status === 413 ? 'range' : answer.status === 429 ? 'rate' : 'other';
+  return answer.status === 413 ? 'range' : answer.status === 429 ? 'rate' : answer.status === 401 ? 'key' : 'other';
 }
 
 export const cityPeople = (city: City, key: string, from: number, to: number) => ask<{ you: string; people: CityPerson[] }>(city, key, 'people', { from, to });
@@ -51,7 +53,8 @@ export const cityBan = (city: City, key: string, who: string, until: number) => 
 const stellen = (n: number) => (n === 1 ? '1 Stelle' : `${n.toLocaleString('de-DE')} Stellen`);
 const when = (ms: number) => new Date(ms).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-export const personName = ({ who, name }: CityPerson): string => (who === LEAD_ID ? 'Zurückgenommen von der Leitung' : (name ?? 'Nicht mehr dabei'));
+/** Öffentlich lässt sich nicht unterscheiden, ob jemand gegangen ist oder nie einen Namen gewählt hat. */
+export const personName = ({ who, name }: CityPerson, city?: City): string => (who === LEAD_ID ? 'Zurückgenommen von der Leitung' : (name ?? (city === 'offen' ? `Ohne Namen (${who})` : 'Nicht mehr dabei')));
 
 export function personMeta({ places, last, place, until }: CityPerson, now: number): string {
   const parts = places > 0 ? [stellen(places), ...(place ? [`meist bei ${place}`] : []), `zuletzt ${when(last)} Uhr`] : ['Hat in dieser Zeit nichts verändert'];
