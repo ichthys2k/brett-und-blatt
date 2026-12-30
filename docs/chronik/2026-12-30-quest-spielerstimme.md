@@ -1,0 +1,1 @@
+**30.12.2026 – Stimme der eigenen Figur:** Zeilen mit „Du“ und die Antwortknöpfe in den Geschichten spielen `quests/spieler-w-<lineKey>.mp3` bzw. `spieler-m-…` (`questVoice.ts`, `StoryPage.tsx`), wählbar unter Einstellungen → Ton (`ConsoleOptions.tsx`, `playerVoice`). Grenze für `quests/` in `klaenge.ts` von 20 auf 150 MB angehoben, weil der Ordner schon 19 MB hatte.
