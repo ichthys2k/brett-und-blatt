@@ -1,6 +1,6 @@
 import { hudContractChecks, layoutFor, placeWidgets } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
-import { MUTSCHEL_DIG_HUD } from '../src/graben';
+import { MUTSCHEL_DIG_HUD, MUTSCHEL_TUEFTEL_HUD } from '../src/graben';
 import { MUTSCHEL_HUD } from '../src/hud';
 
 describe('HUD von Mutschelbach', () => {
@@ -19,4 +19,8 @@ describe('HUD von Mutschelbach beim Graben', () => {
       expect(missing.filter((w) => w !== 'people'), `${width} × ${height}`).toEqual(height === 300 ? ['goal'] : []);
     }
   });
+});
+
+describe('HUD vor einer Tafel der Tüftelrätsel', () => {
+  for (const check of hudContractChecks(MUTSCHEL_TUEFTEL_HUD, { world: 'mutschelbach' })) it(check.name, check.run);
 });

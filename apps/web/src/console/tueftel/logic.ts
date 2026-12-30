@@ -74,3 +74,23 @@ export function bandFrom(taps: readonly Point[], occupied: (p: Point) => boolean
   const end = (((next ? towards(last, next) : straight) + turn) % 4) as Dir;
   return { do: 'belt', path, end, ...(bridge ? { bridge: true as const } : {}) };
 }
+
+/** Von welcher Tafel in der Stadt man kam, damit „Zurück zum Platz“ wieder dorthin führt (nur diese Sitzung). */
+const HERKUNFT_KEY = 'brett-und-blatt:tueftel-herkunft';
+
+export function merkeHerkunft(id: string, zurueck: string): void {
+  try {
+    globalThis.sessionStorage?.setItem(HERKUNFT_KEY, JSON.stringify({ id, zurueck }));
+  } catch {
+    /* ohne Speicher führt nur „Zurück nach Mutschelbach“ */
+  }
+}
+
+export function herkunft(id: string): string | null {
+  try {
+    const merk = JSON.parse(globalThis.sessionStorage?.getItem(HERKUNFT_KEY) ?? 'null') as { id?: unknown; zurueck?: unknown } | null;
+    return merk?.id === id && typeof merk.zurueck === 'string' && merk.zurueck.startsWith('#/welt/') ? merk.zurueck : null;
+  } catch {
+    return null;
+  }
+}
