@@ -60,7 +60,7 @@ export class Ort {
   private fassung = 0;
   private straenge: Strand[] = [];
   /** Stücke, die ein Strang berührt. */
-  private beruehrt: number[][] = [];
+  private beruehrt: number[][] | null = null;
   /** Was der letzte gelungene Umbau zu sagen hat, etwa die Leistung eines gefalteten Hauses. */
   satz: string | null = null;
   private gerechnet = { ms: 0, takte: 0, laengster: 0 };
@@ -151,7 +151,7 @@ export class Ort {
     const { site } = this;
     this.fassung++;
     this.straenge = [...site.strands.values()].sort((a, b) => a.first - b.first);
-    this.beruehrt = this.straenge.map((s) => [...new Set(s.lanes.map((lane) => stueckVon(lane >> 1, site.width)))]);
+    this.beruehrt = null;
   }
 
   /** Rechnet Takt für Takt bis `ziel`, höchstens `budget` Millisekunden am Stück. */
@@ -200,8 +200,10 @@ export class Ort {
   lauf(stuecke: ReadonlySet<number>): Lauf {
     const { site } = this;
     const zeilen: number[] = [];
+    // Erst beim Zeichnen: Der Server braucht es nie, und beim Nachspielen vieler Züge zählt nur der letzte Bau.
+    const beruehrt = (this.beruehrt ??= this.straenge.map((s) => [...new Set(s.lanes.map((lane) => stueckVon(lane >> 1, site.width)))]));
     this.straenge.forEach((s, nummer) => {
-      if (s.count === 0 || !this.beruehrt[nummer]!.some((stueck) => stuecke.has(stueck))) return;
+      if (s.count === 0 || !beruehrt[nummer]!.some((stueck) => stuecke.has(stueck))) return;
       zeilen.push(nummer, s.count, Math.min(site.tick - s.lastOut, s.ticksPerCell + NACHLAUF));
       // Älter als die ganze Strecke wirkt nicht mehr; so passt jede Zahl.
       const grenze = s.lanes.length * s.ticksPerCell + s.ticksPerCell + NACHLAUF;
