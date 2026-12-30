@@ -99,6 +99,8 @@ export class LiveReplica<C> {
     let n = Math.floor(this.rest);
     this.rest -= n;
     if (this.behind > LAG_TICKS) n = Math.max(n, this.behind - LAG_TICKS);
+    // Ein eigener Handgriff ist zurück: gleich bis zu ihm rechnen, damit man ihn ohne Verzug sieht.
+    for (const { tick, act } of this.queue) if (act.k === 'do' && act.dev === this.dev) n = Math.max(n, tick - this.tick);
     this.run(Math.min(n, this.behind, FRAME_TICKS));
     // Es gibt nichts zu rechnen: Die Zeit nicht ansparen.
     if (this.behind === 0) this.rest = 0;
