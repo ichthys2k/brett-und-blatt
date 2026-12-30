@@ -11,6 +11,7 @@ import { sound } from '../../lib/sound';
 import { FactoryInWorld, NOWHERE, type Here } from './FactoryInWorld';
 import { FoundDialog, plotAt, type Tile } from './Found';
 import type { Runner } from './runner';
+import { SettlementButton, SettlementDialog } from './Settlement';
 import { Sticker } from './sticker';
 import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
@@ -64,6 +65,8 @@ export function useFactoryShell(
   const near = here.area !== null;
   /** Kachel, für die gerade gefragt wird, ob dort ein Bauplatz entstehen soll. */
   const [asked, setAsked] = useState<Tile | null>(null);
+  /** Platz, dessen Siedlung gerade gezeigt wird. */
+  const [shown, setShown] = useState<number | null>(null);
   /** Der Platz, an dem der Baumodus beginnt. */
   const [start, setStart] = useState(0);
   const [wanted, setBuilding] = useState(false);
@@ -184,13 +187,15 @@ export function useFactoryShell(
             <Sticker art="bauen" size={40} />
             Bauen{KEY_HINT[inputSource]}
           </button>
+          <SettlementButton runner={loaded.runner} area={nearest} onOpen={() => setShown(nearest)} />
           {vacant && newPlot('')}
         </div>
       )}
       {!offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : KEY_HINT[inputSource])}</div>}
       {asked && loaded && <FoundDialog works={loaded.runner.works} tile={asked} group={group} onFound={found} onClose={() => setAsked(null)} />}
+      {shown !== null && loaded && <SettlementDialog runner={loaded.runner} area={shown} onClose={() => setShown(null)} />}
       {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go }} onDone={done} />}
     </>
   );
-  return { solids, inhalt, building: building || asked !== null, overlay, near, context, cleared, travel, reise };
+  return { solids, inhalt, building: building || asked !== null || shown !== null, overlay, near, context, cleared, travel, reise };
 }

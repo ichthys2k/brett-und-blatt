@@ -177,3 +177,22 @@
 .hfa-neu-text { margin: 10px 4px 0; font-size: 15px; line-height: 1.4; }
 .hfa-plaetze { display: grid; gap: 8px; }
 .hfa-werkzeug.hfa-neu { grid-auto-flow: column; align-items: center; gap: 6px; min-height: 48px; padding: 2px 12px; }
+
+/* Siedlung: Bedarf und Stufen. */
+.hfa-werkzeug.hfa-siedlung { max-width: 92vw; text-align: left; }
+.hfa-siedlung-schild { pointer-events: auto; min-height: 44px; border: 2px solid rgba(255, 244, 216, 0.6); font-family: inherit; text-align: left; cursor: pointer; }
+.hfa-bedarf { display: grid; gap: 10px; font-size: 15px; line-height: 1.4; }
+.hfa-bedarf p { margin: 0; }
+.hfa-bedarf ul,
+.hfa-bedarf ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hfa-bedarf ul li { display: flex; align-items: center; gap: 10px; }
+.hfa-bedarf-text { display: grid; flex: 1; gap: 2px; }
+.hfa-bedarf progress { width: 100%; height: 14px; appearance: none; border: 2px solid #2b2233; border-radius: 8px; background: #fff; overflow: hidden; box-sizing: border-box; }
+.hfa-bedarf progress::-webkit-progress-bar { background: #fff; }
+.hfa-bedarf progress::-webkit-progress-value { background: #6fae4a; }
+.hfa-bedarf progress::-moz-progress-bar { background: #6fae4a; }
+.hfa-bedarf ol { display: flex; flex-wrap: wrap; gap: 6px; }
+.hfa-bedarf ol li { padding: 2px 10px; border: 2px solid currentColor; border-radius: 12px; font-size: 13px; opacity: 0.6; }
+.hfa-bedarf ol li[data-fertig] { opacity: 1; }
+.hfa-bedarf ol li[data-fertig]::before { content: '✓ '; }
+.hfa-bedarf ol li[aria-current] { background: #ffd36b; color: #2b2233; font-weight: 700; }
