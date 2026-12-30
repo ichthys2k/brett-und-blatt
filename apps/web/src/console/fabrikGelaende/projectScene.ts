@@ -26,7 +26,7 @@ interface Painter {
   /** Bewegliche Teile um ihren Aufhängepunkt; das zweite ist die Ladung. */
   moving?: readonly ((k: Koerper) => void)[];
   /** Wo sie im fertigen Projekt zu dieser Zeit (Sekunden) sind und ob Ladung dabei ist. */
-  ride?(stands: readonly Stand[], seconds: number): { at: Point; loaded: boolean };
+  ride?(stands: readonly Stand[], seconds: number): { at: Point; loaded: boolean; swing?: number };
 }
 
 /** Abgesteckte Fläche mit Schnur, Schild und Stapeln: so beginnt jede Baustelle. */
@@ -101,7 +101,73 @@ function basket(k: Koerper, [x, y, z]: Point = [0, 0, 0], grown = 1): void {
 /** Ein Weg hinauf oder hinunter und die Pause an jedem Ende (Sekunden). */
 const [TRIP, REST] = [9, 3];
 
+/** Die Kirche steht auf einem gemeinsamen Boden, auch wenn das Gelände darunter ungleich ist. */
+const floorOf = (stands: readonly Stand[]): number => Math.max(...stands.map((s) => s.y)) + FOOT;
+/** Höhe der Mauern, des Turms bis zur Glockenstube und Aufhängung der Glocken darüber. */
+const [WALL, TOWER, BELFRY] = [4.6, 10, 2.6];
+/** Alle so viele Sekunden läuten die Glocken eine Weile. */
+const [PEAL_EVERY, PEAL] = [24, 7];
+
+/** Zwei Glocken an einem Joch, Aufhängung im Nullpunkt. */
+function bells(k: Koerper): void {
+  k.quader(0, -0.1, 0, 0.18, 0.2, 2, WOOD);
+  for (const z of [-0.55, 0.55]) k.dreh(0, -1.15, z, [[0.45, 0], [0.34, 0.2], [0.28, 0.7], [0.12, 0.95]], 8, YELLOW);
+}
+
 const PAINTERS: Record<ProjectId, Painter> = {
+  church: {
+    still(k, stands, parts, plain) {
+      const [ground, walls, roof, tower, belfry] = parts as [number, number, number, number, number];
+      if (ground < 1) staked(k, stands, plain);
+      const floor = floorOf(stands);
+      const [west, east, high] = stands as [Stand, Stand, Stand];
+      // Langhaus über die beiden großen Flächen, der Turm auf der kleinen.
+      // Bis an den Turm, damit es ein Gebäude ist.
+      const [from, to] = [west.x - west.half + 0.3, high.x - (high.half - 0.4)];
+      const [mid, long, wide] = [(from + to) / 2, to - from, west.half * 2 - 1.2];
+      if (ground > 0) {
+        k.quader((from + to) / 2, floor - 0.4, 0, to - from, 0.4 * ground, wide, STONE, STONE_LIGHT);
+        for (const { x, half, low } of stands) k.quader(x, low - 0.4, 0, half * 2 - 0.3, (floor - low + 0.4) * ground, half * 2 - 0.3, STONE, STONE_LIGHT);
+      }
+      if (walls > 0) {
+        const tall = WALL * walls;
+        for (const z of [-wide / 2, wide / 2]) {
+          k.quader(mid, floor, z, long, tall, 0.5, STONE_LIGHT);
+          if (walls === 1) for (let x = from + 1.1; x < to - 0.6; x += 1.9) {
+            k.quader(x, floor + 1.2, z + Math.sign(z) * 0.27, 0.7, 2.4, 0.04, IRON);
+            if (!plain) k.quader(x + 0.95, floor, z + Math.sign(z) * 0.4, 0.3, WALL * 0.8, 0.35, STONE);
+          }
+        }
+        k.quader(from, floor, 0, 0.5, tall, wide, STONE_LIGHT);
+        k.quader(to - 0.25, floor, 0, 0.5, tall, wide, STONE_LIGHT);
+        if (walls === 1) k.quader(from - 0.27, floor, 0, 0.04, 2.4, 1.6, WOOD);
+      }
+      if (roof > 0) k.dach(mid, floor + WALL, 0, long + 0.4, 3.2 * roof, wide + 0.7, ROOF, STONE_LIGHT);
+      const side = high.half * 2 - 0.8;
+      if (tower > 0) k.quader(high.x, floor, 0, side, TOWER * tower, side, STONE_LIGHT, STONE);
+      if (tower === 1) {
+        // Uhr und darüber die offene Glockenstube.
+        for (const z of [-side / 2 - 0.02, side / 2 + 0.02]) k.quader(high.x, floor + TOWER - 2, z, 1.1, 1.1, 0.04, YELLOW);
+        for (const a of [-1, 1]) for (const b of [-1, 1]) k.quader(high.x + a * (side / 2 - 0.2), floor + TOWER, b * (side / 2 - 0.2), 0.4, BELFRY, 0.4, STONE);
+      }
+      if (ground === 1 && tower > 0 && tower < 1 && !plain) for (const a of [-1, 1]) for (const b of [-1, 1]) k.quader(high.x + a * (side / 2 + 0.3), floor, b * (side / 2 + 0.3), 0.12, TOWER * tower + 1, 0.12, WOOD);
+      if (belfry === 1) {
+        // Spitze Haube und der Engel darauf.
+        const top = floor + TOWER + BELFRY;
+        k.quader(high.x, top, 0, side + 0.3, 0.25, side + 0.3, STONE, STONE_LIGHT);
+        k.dreh(high.x, top + 0.25, 0, [[side * 0.68, 0], [0.12, 4]], 4, ROOF);
+        const angel = top + 4.25;
+        k.dreh(high.x, angel, 0, [[0.28, 0], [0.1, 0.7]], 6, YELLOW);
+        k.rund(high.x, angel + 0.7, 0, 0.14, 0.14, 0.28, 6, YELLOW);
+        for (const s of [-1, 1]) k.dreieck([high.x, angel + 0.6, 0], [high.x, angel + 0.95, s * 0.7], [high.x, angel + 0.2, s * 0.25], YELLOW);
+      }
+    },
+    moving: [bells],
+    ride(stands, seconds) {
+      const s = seconds % PEAL_EVERY;
+      return { at: [stands[2]!.x, floorOf(stands) + TOWER + BELFRY - 0.2, 0], loaded: false, swing: s < PEAL ? Math.sin(s * 4) * 0.6 * Math.sin((Math.PI * s) / PEAL) : 0 };
+    },
+  },
   lift: {
     still(k, stands, parts, plain) {
       const [ground, mast, rope, box] = parts as [number, number, number, number];
@@ -221,6 +287,7 @@ export class ProjectScene {
     if (!ride) return;
     this.moving.forEach((mesh, i) => {
       mesh.position.set(...ride.at);
+      mesh.rotation.z = ride.swing ?? 0;
       mesh.visible = i === 0 || ride.loaded;
     });
   }
