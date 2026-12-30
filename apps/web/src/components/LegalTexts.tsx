@@ -434,8 +434,9 @@ export function PrivacyText() {
         Zufallsanteil und, im Browser verschlüsselt, deine Geräte-Kennung, deinen Namen, dein Bild und die Schlüssel zu den Bereichen deines Passes, die du zum
         Spielen brauchst (nicht zu Klassenausweisen, KI-Schlüsseln, geteilten Paketen oder Unterrichtsmaterial). Dazu zählt er falsche Versuche und merkt sich
         höchstens zehn Geräte, die sich schon richtig angemeldet haben (nur Prüfwert, Fehlerzahl und Zeitpunkt). Nach zehn falschen Eingaben muss man warten,
-        höchstens 15 Minuten. Wer deinen Spielnamen und deine Bilder kennt, kann als du spielen. Die Anmeldung löschst du mit „Pass überall löschen“; ungenutzt
-        verfällt sie nach 400 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
+        höchstens 15 Minuten. Wer deinen Spielnamen und deine Bilder kennt, kann als du spielen. Mit der Rettungskarte kannst du unter „Geräte &amp; Sicherheit“ jederzeit neue Bilder holen oder die Anmeldung
+        abschalten; beim Abschalten wird der Eintrag auf dem Server gelöscht. Geräte, die schon angemeldet sind, bleiben angemeldet. Auch „Pass überall
+        löschen“ auf dem Gerät, auf dem du die Anmeldung eingerichtet hast, entfernt sie. Ungenutzt verfällt sie nach 400 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
       </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und

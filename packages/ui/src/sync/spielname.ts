@@ -1,5 +1,5 @@
 import { open, seal } from './crypto';
-import { call, contentKeys, lockId, recoveryProof, stretchSecret, type LockSecrets, lockMessage } from './lock';
+import { call, hasPassLock, contentKeys, lockId, recoveryProof, stretchSecret, type LockSecrets, lockMessage } from './lock';
 import { sanitizeKeyring, type BlockKeyring } from './pass';
 import { PLAYER_EMOJIS } from './player';
 import { SyncError } from './vault';
@@ -116,6 +116,9 @@ export async function savePlayLogin(serverUrl: Server, login: PlayLogin, pass: P
   const opened = await call(serverUrl, id, 'oeffnen', proof);
   await call(serverUrl, id, 'speichern', { ...proof, data: await sealPlay(login.secrets, String(opened.share), pass), rev: Number(opened.rev) });
 }
+
+/** Gibt es zu diesem Spielnamen eine Anmeldung? */
+export const hasPlayLogin = (serverUrl: Server, playName: string): Promise<boolean> => hasPassLock(serverUrl, lockName(playName));
 
 /** Entfernt die Anmeldung mit der Rettungskarte; der Spielname wird wieder frei. */
 export async function removePlayLogin(serverUrl: Server, playName: string, syncCode: string): Promise<void> {

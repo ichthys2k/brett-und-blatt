@@ -1,8 +1,8 @@
 import { LOGIN_PICTURE_COUNT, LOGIN_PICTURES, normalizePlayName, randomPictures, suggestPlayName } from '@brett-und-blatt/ui/sync';
-import { KnsActionRow, KnsBanner, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsActionRow, KnsBanner, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../../i18n';
-import { isPlayOnly, openPlayName, playName, setUpPlayName, type OpenedPlayName } from '../../lib/playName';
+import { isPlayOnly, openPlayName, playName, removePlayName, setUpPlayName, type OpenedPlayName } from '../../lib/playName';
 import { isPassError } from '../../lib/playerPass';
 import { storage } from '../../lib/storage';
 import { GAME_SERVER } from '../../lib/online';
@@ -66,7 +66,26 @@ export function PlayNameSetup() {
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
   if (!GAME_SERVER || isPlayOnly()) return null;
+  const own = !!existing && normalizePlayName(existing) === normalizePlayName(name);
+  const remove = async () => {
+    const shown = existing ?? name.trim();
+    if (!(await askConfirm(t('playName.removeAsk', { name: shown })))) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await removePlayName(existing ? undefined : name);
+      setExisting(null);
+      setDone(null);
+      setPictures(null);
+      setRemoved(true);
+    } catch (failure) {
+      setError(message(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
   const save = async () => {
     if (!pictures) return;
     setBusy(true);
@@ -75,6 +94,7 @@ export function PlayNameSetup() {
       await setUpPlayName(name, pictures);
       setExisting(name.trim());
       setDone(pictures);
+      setRemoved(false);
       setPictures(null);
     } catch (failure) {
       setError(message(failure));
@@ -88,8 +108,10 @@ export function PlayNameSetup() {
       {existing && !done && <KnsBanner>{t('playName.yours', { name: existing })}</KnsBanner>}
       <KnsTextRow label={t('playName.field')} hint={t('playName.fieldHint')} autoComplete="off" value={name} onChange={setName} />
       {pictures && <KnsBanner title={t('playName.yourPictures')}>{pictures}</KnsBanner>}
-      <KnsActionRow label={pictures ? t('playName.otherPictures') : t('playName.getPictures')} action="🎲" disabled={busy || !normalizePlayName(name)} onAction={() => (setDone(null), setPictures(randomPictures()))} />
+      <KnsActionRow label={pictures ? t('playName.otherPictures') : own ? t('playName.newPictures') : t('playName.getPictures')} action="🎲" disabled={busy || !normalizePlayName(name)} onAction={() => (setDone(null), setPictures(randomPictures()))} />
       {pictures && <KnsActionRow label={t('playName.save')} action="✓" variant="primary" disabled={busy || !normalizePlayName(name)} onAction={() => void save()} />}
+      {(existing || normalizePlayName(name)) && <KnsActionRow label={existing ? t('playName.remove') : t('playName.removeElsewhere')} action="🗑️" variant="danger" disabled={busy} onAction={() => void remove()} />}
+      {removed && <KnsBanner>{t('playName.removed')}</KnsBanner>}
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}
     </KnsSection>
   );

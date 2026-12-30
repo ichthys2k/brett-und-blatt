@@ -2,6 +2,7 @@ import {
   createPlayLogin,
   createSync,
   currentSyncCode,
+  hasPlayLogin,
   LockTakenError,
   normalizePlayName,
   openPlayLogin,
@@ -103,13 +104,24 @@ async function waitForPassKey(): Promise<string> {
   throw new SyncError('Der Pass ist noch nicht gesichert. Gleich noch einmal versuchen.');
 }
 
-/** Entfernt Spielname und Bilder (nur auf dem Gerät mit der Rettungskarte). */
-export async function removePlayName(): Promise<void> {
+/**
+ * Schaltet die Anmeldung ab (nur mit der Rettungskarte). Ohne Angabe die von diesem Gerät; mit Name auch eine, die auf
+ * einem anderen Gerät für diesen Pass eingerichtet wurde. Schon angemeldete Geräte bleiben angemeldet.
+ */
+export async function removePlayName(input?: string): Promise<void> {
   const stored = storage.loadPlayLogin();
   const code = currentSyncCode();
-  if (!stored || !code) throw new SyncError('Dafür braucht es die Rettungskarte.');
-  await removePlayLogin(passServer, stored.login.playName, code);
-  storage.savePlayLogin(null);
+  const name = input === undefined ? stored?.login.playName : normalizePlayName(input);
+  if (!name || !code) throw new SyncError('Dafür braucht es die Rettungskarte.');
+  const own = stored?.login.playName === name;
+  if (!own && !(await hasPlayLogin(passServer, name))) throw new SyncError('Diese Anmeldung gibt es nicht.');
+  try {
+    await removePlayLogin(passServer, name, code);
+  } catch (error) {
+    if (own) throw error;
+    throw new SyncError('Diese Anmeldung gehört nicht zu diesem Pass, oder der Spieleserver ist gerade nicht erreichbar.');
+  }
+  if (own) storage.savePlayLogin(null);
 }
 
 const snapshot = (pass: { token: string; name: string; avatar: string }) => `${pass.token}\n${pass.name}\n${pass.avatar}`;
