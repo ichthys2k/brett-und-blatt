@@ -1,12 +1,12 @@
 // Questreihe „Reitstunde auf dem Gestüt“ (Pferde-Plan, 29.12.2026): das eigene Pferd kennenlernen, pflegen, reiten lernen.
-// Vorbild ist der Gestütshof St. Johann oberhalb von Reutlingen (Haupt- und Landgestüt Marbach, Stutfohlen wachsen dort auf);
+// Schauplatz ist das Haupt- und Landgestüt Marbach, nachgestellt auf der Alb (`worlds/mutschelbach/src/pferd/marbach.ts`);
 // die Figuren sind erfunden. Gezeigt wird sie nur mit dem Testzugang `?pferd=1` (`testOnly`).
 // Die Taten meldet das Pferd selbst (`worlds/mutschelbach`), Kennungen wie in `PFERD_AUFTRAEGE`.
 
 import type { StoryChapter, StoryLine } from '../story';
 
 const luchs = (text: string): StoryLine => ({ speaker: 'Stallmeisterin Luchs', text });
-const wo = 'Auf dem Gestüt bei Eningen (Weltmenü „Zum Gestüt“).';
+const wo = 'Auf dem Gestüt Marbach, oben auf der Alb (Weltmenü „Zum Gestüt“).';
 
 export const RIDING_CHAPTER: StoryChapter = {
   id: 'reitstunde',
@@ -22,8 +22,8 @@ export const RIDING_CHAPTER: StoryChapter = {
       kind: 'talk',
       title: 'Stallmeisterin Luchs begrüßen',
       lines: [
-        luchs('Willkommen auf dem Gestüt! Unser Vorbild ist der Gestütshof St. Johann, gleich oben auf der Alb.'),
-        luchs('Dort wachsen die jungen Stuten auf. Sie gehören zum Gestüt Marbach, dem ältesten Staatsgestüt in Deutschland.'),
+        luchs('Willkommen in Marbach! Hier oben auf der Alb leben unsere Pferde, und bei jedem Wetter gehen sie auf die Weide.'),
+        luchs('Unser Gestüt ist das älteste Staatsgestüt in Deutschland. Die hellen Pferde auf der Koppel sind Araber.'),
         luchs('Siehst du das Pferd dort? Es kennt dich noch nicht. Geh ruhig hin, nicht rennen.'),
       ],
     },
