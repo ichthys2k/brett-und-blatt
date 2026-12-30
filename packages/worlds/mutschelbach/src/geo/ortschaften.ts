@@ -217,8 +217,9 @@ const amZaun = (x: number, z: number): number => Math.max(0, 1 - rechteckAbstand
 export function ebneOrtschaften(x: number, z: number, h: number): number {
   // Grob außerhalb aller Flächen: nichts zu tun.
   if (rechteckAbstand(RAHMEN, x, z) >= BOESCHUNG) return h;
-  let d = Infinity;
-  for (const f of FLAECHEN) d = Math.min(d, rechteckAbstand(f, x, z));
+  // Ab `BOESCHUNG` zählt keine Fläche mehr: Nur was näher liegen kann, wird ausgerechnet (läuft je Bodenpunkt).
+  let d: number = BOESCHUNG;
+  for (const f of FLAECHEN) if (f.x0 - x < d && x - f.x1 < d && f.z0 - z < d && z - f.z1 < d) d = Math.min(d, rechteckAbstand(f, x, z));
   for (const s of EBEN) d = Math.min(d, Math.max(0, nah(s, x, z, BOESCHUNG + s.halb) - s.halb));
   d = Math.min(d, Math.max(0, nah(KANAL, x, z, BOESCHUNG + 9) - 9));
   const breit = BOESCHUNG - (BOESCHUNG - BOESCHUNG_AM_ZAUN) * amZaun(x, z);
