@@ -67,12 +67,18 @@ export function useStocherkahn(push: (satz: string) => void, platsch: () => void
     if (angelegt) pushRef.current('Angelegt. Der Kahn liegt wieder am Steg.');
   }, []);
 
-  const nah = useCallback((da: boolean) => setAmSteg(da), []);
+  // Die Bühne meldet jedes Bild; weitergegeben wird nur ein Wechsel.
+  const amStegJetzt = useRef(false);
+  const nah = useCallback((da: boolean) => {
+    if (da === amStegJetzt.current) return;
+    amStegJetzt.current = da;
+    setAmSteg(da);
+  }, []);
   const szene = useMemo<KahnSzene>(() => ({ ref, fremde, knopf, offen, nah, melde, ende }), [nah, melde, ende]);
 
   const los = (tour: Tour | null) => {
     ref.current = neueFahrt(tour);
-    setAmSteg(false);
+    nah(false);
     melde(ref.current, null);
     pushRef.current(tour ? 'Leinen los! Der Stocherer stößt ab.' : `Leinen los! Halte „Stoßen“ (Leertaste, A oder W), lass los und lenke mit der Stange. Der Steg liegt bei dir am Start.`);
   };
