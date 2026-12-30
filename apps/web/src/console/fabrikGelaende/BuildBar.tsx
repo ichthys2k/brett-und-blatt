@@ -18,6 +18,7 @@ interface Group { id: string; label: string; art: ArtName; houses: readonly Buil
 export const HOUSE_GROUPS: readonly Group[] = [
   { id: 'holen', label: 'Holen', art: 'quarry', houses: ['quarry', 'clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring', 'trading-post', 'woodlot', 'field', 'well'] },
   { id: 'machen', label: 'Machen', art: 'sawmill', houses: ['stonemason', 'crusher', 'sawmill', 'mill', 'kneading-room', 'oven', 'charcoal-pile', 'copper-works', 'foundry'] },
+  { id: 'werken', label: 'Werken', art: 'loom', houses: ['rag-collector', 'paper-mill', 'print-shop', 'retort', 'ink-kitchen', 'flax-field', 'ropery', 'scaffold-works', 'pasture', 'spinning-room', 'loom', 'belt-maker'] },
   { id: 'lagern', label: 'Lagern', art: 'store', houses: ['stack-yard', 'warehouse', 'store'] },
   { id: 'kraft', label: 'Antrieb', art: 'undershot-wheel', houses: ['undershot-wheel', 'shaft'] },
   { id: 'extra', label: 'Extra', art: 'target', houses: ['target', 'sorter', 'tip'] },
@@ -47,8 +48,8 @@ function Ware({ ware, n, always }: { ware: number; n: number; always?: boolean }
 }
 
 /** Was ein Haus braucht und was herauskommt. */
-function Recipe({ type }: { type: number }) {
-  const recipe = RECIPES[defaultRecipe(type)];
+function Recipe({ type, chosen }: { type: number; chosen?: number }) {
+  const recipe = RECIPES[chosen ?? defaultRecipe(type)];
   const does = DOES[BUILDINGS[type]!.key as BuildingKey];
   return (
     <p className="hfa-rezept" data-testid="hill-rezept">
@@ -84,8 +85,10 @@ export function PriceLine({ price, short, canUnload, onUnload }: {
   );
 }
 
-export function HousePicker({ selected, onPick, offers, lacks, price }: {
+export function HousePicker({ selected, recipe, onPick, offers, lacks, price }: {
   selected: number; onPick: (type: number) => void;
+  /** Gewähltes Rezept, wenn das Haus mehrere hat. */
+  recipe?: number;
   /** Gibt es dieses Haus auf diesem Platz? */
   offers: (type: number) => boolean;
   /** Reicht das Material für dieses Haus nicht? */
@@ -125,7 +128,7 @@ export function HousePicker({ selected, onPick, offers, lacks, price }: {
         </div>
       </div>
       {price}
-      <Recipe type={selected} />
+      <Recipe type={selected} chosen={recipe} />
     </div>
   );
 }

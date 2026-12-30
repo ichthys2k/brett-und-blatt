@@ -406,10 +406,10 @@ function hut(look: Geber, kit: Kit, head: Group, R: number): void {
 
 
 /** Die Figur eines Questgebers; dieselben Clips wie bei den Kindern, dazu `talk`. */
-export function buildGeberFigure(key: GeberKey, style: DrawnStyleId = 'sticker'): GeberFigur {
+export function buildGeberFigure(key: GeberKey, style: DrawnStyleId = 'sticker', grob = false): GeberFigur {
   const look: Geber = GEBER[key];
   const maul: { current?: Maul } = {};
-  const figure = buildDrawnFigure(DEFAULT_FIGURE, style, { who: 'person' }, (kit, holder) => geberRig(look, kit, holder, maul));
+  const figure = buildDrawnFigure(DEFAULT_FIGURE, style, { who: 'person', grob }, (kit, holder) => geberRig(look, kit, holder, maul));
   return {
     ...figure,
     talk(open: number) {

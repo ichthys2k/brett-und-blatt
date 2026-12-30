@@ -75,6 +75,8 @@ export interface Figure3dOptions {
    * Gesicht, Muster, Glühendes, Durchsichtiges, Effekte und Gegenstände bleiben einzeln. Vorgabe aus.
    */
   merge?: boolean;
+  /** Gezeichnete Stile: weniger Ecken je Teil, für Figuren am Rand auf schwachen Geräten. Vorgabe aus. */
+  grob?: boolean;
 }
 
 interface Part3d {

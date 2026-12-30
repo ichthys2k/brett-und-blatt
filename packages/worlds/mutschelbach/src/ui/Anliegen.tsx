@@ -3,7 +3,7 @@ import { GeberStage } from '@brett-und-blatt/figur3d';
 import { geberVon, gesteZu } from '@brett-und-blatt/figur3d/geber';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { flowGuide, flowText, needLine, needText, plotOf, progressText, stepLabel, type Mark, type Need } from '@brett-und-blatt/anliegen';
-import { giverSpot, goodsHint, goodsLeft, needsText, waresOf, type Deed, type DigWork, type JobSite } from '@brett-und-blatt/graben';
+import { giverSpot, goodsHint, goodsLeft, needsText, waresOf, type Deed, type Depot, type DigWork, type JobSite } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { WegZiel } from '../wegweiser';
@@ -38,12 +38,12 @@ function rinnenRat(work: DigWork, site: JobSite, need: Need): string | null {
 }
 
 /** Wer hier fragt und was als Nächstes fehlt; Antippen öffnet das Fenster. */
-export function AnliegenKarte({ lage: { site, state }, work, portrait, onOpen }: { lage: AnliegenLage; work: DigWork; portrait: Portrait; onOpen: () => void }) {
+export function AnliegenKarte({ lage: { site, state }, work, depot, portrait, onOpen }: { lage: AnliegenLage; work: DigWork; depot?: Depot | undefined; portrait: Portrait; onOpen: () => void }) {
   const { job } = site;
   useChanges(work);
   const next = state.needs.find((n) => !n.done);
   const text = next ? stepLabel(job, next.need) + needLine(next) : 'Alles stimmt! Sag Bescheid.';
-  const rat = next?.need.kind === 'goods' ? goodsHint(job, work.jobRecord(job.id), work.bag) : next ? rinnenRat(work, site, next.need) : null;
+  const rat = next?.need.kind === 'goods' ? goodsHint(job, work.jobRecord(job.id), work.bag, depot) : next ? rinnenRat(work, site, next.need) : null;
   return (
     <button type="button" className="mutschelbach-mats" data-anliegen={job.id} aria-label={`${job.giver}: ${job.title}. ${text}. ${rat ?? ''} Ansehen`} onClick={onOpen}>
       <Bild name={job.giver} portrait={portrait} size={44} />
@@ -55,8 +55,9 @@ export function AnliegenKarte({ lage: { site, state }, work, portrait, onOpen }:
 /** Was die bunten Zeichen am Platz bedeuten; nur die, die gerade dort stehen. */
 const LEGEND: Readonly<Record<Mark['fix'], string>> = { lower: 'Orange Spitze nach unten: hier graben', raise: 'Blaue Spitze nach oben: hier aufschütten', cover: 'Gelbe Scheibe: hier bedecken', plant: 'Grüner Kegel: hier pflanzen' };
 
-export function AnliegenFenster({ work, id, portrait, hier, onMake, onWeg, onClose }: {
+export function AnliegenFenster({ work, depot, id, portrait, hier, onMake, onWeg, onClose }: {
   work: DigWork;
+  depot?: Depot | undefined;
   id: string;
   portrait: Portrait;
   /** Man steht am Platz; nur dort gibt man etwas ab. */
@@ -74,6 +75,7 @@ export function AnliegenFenster({ work, id, portrait, hier, onMake, onWeg, onClo
   const state = work.checkSite(site);
   const left = goodsLeft(job, record);
   const dabei = left.map((n) => ({ ...n, count: Math.min(n.count, waresOf(work.bag, n.key)) })).filter(({ count }) => count > 0);
+  const lager = left.map((n) => ({ ...n, count: Math.min(n.count, depot?.count(n.key) ?? 0) })).filter(({ count }) => count > 0);
   const marks = [...new Set(state.needs.flatMap((n) => n.marks.map(({ fix }) => fix)))];
   const fertig = record?.done === true;
   const weg = () => onWeg({ id: `auftrag-${id}`, name: job.giver, ...giverSpot(site), zeichen: 'herz', farbe: '#c9562c' });
@@ -100,8 +102,8 @@ export function AnliegenFenster({ work, id, portrait, hier, onMake, onWeg, onClo
               n.need.kind === 'goods' && !n.done ? (
                 <KnsActionRow
                   key={k} label={stepLabel(job, n.need) + needLine(n)}
-                  hint={dabei.length > 0 ? `Du hast dabei: ${needsText(dabei)}.${hier ? ' Abgegebenes wird verbaut.' : ''}` : `Es fehlen noch: ${needsText(left)}. ${goodsHint(job, record, work.bag) ?? ''}`}
-                  action="Abgeben" variant={hier && dabei.length > 0 ? 'primary' : 'secondary'} disabled={!hier || dabei.length === 0} onAction={() => onMake((w) => w.bring(site))}
+                  hint={dabei.length > 0 || lager.length > 0 ? [dabei.length > 0 ? `Du hast dabei: ${needsText(dabei)}.` : '', lager.length > 0 ? `Im Fabriklager: ${needsText(lager)}.` : '', hier ? 'Abgegebenes wird verbaut.' : ''].filter(Boolean).join(' ') : `Es fehlen noch: ${needsText(left)}. ${goodsHint(job, record, work.bag) ?? ''}`}
+                  action="Abgeben" variant={hier && (dabei.length > 0 || lager.length > 0) ? 'primary' : 'secondary'} disabled={!hier || (dabei.length === 0 && lager.length === 0)} onAction={() => onMake((w) => w.bring(site, depot))}
                 />
               ) : (
                 <KnsInfoRow key={k} label={needText(n.need)} value={progressText(n)} />

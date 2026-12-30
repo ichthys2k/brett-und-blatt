@@ -574,4 +574,6 @@ Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunf
 - **Probe:** In den Bambusbergen erscheint „Probe mitnehmen: Kupfererz“ (`samplesAt`, `packages/fabrik-gelaende/src/trade.ts`). Die Probe gehört zur Fabrik (`works.samples`, im Stand als `proben`, Zug `sample`), in der Gruppe allen.
 - **Handelsposten:** auf jedem Platz baubar, sobald eine Probe da ist (10 Holz). Er liefert gegen eine Mutschel je Stück; die Mutscheln bringt man ihm wie jede Zutat. Die früheren freien Rezepte sind entfallen und laufen nur in bestehenden Fabriken weiter (`CATALOG_VERSION` 11).
 - **Verwendung:** Meiler (Holzkohle), Kupferhütte und Gießerei (Glocke) stehen in der Bauleiste unter „Machen“.
-- **Offen:** Harz, Bambus und Kautschuk (Regenwald, Bambusberge) mit ihren Häusern; eigene Gestalten für die drei neuen Häuser; Probe mit Kindern.
+- **Harz, Bambus, Kautschuk:** Proben für Harz und Kautschuk im Regenwald, für Bambus in den Bambusbergen. Zwölf Häuser unter „Werken“. Druckerei und Handelsposten haben eine Rezeptwahl beim Bauen.
+- **Zweck:** Hinter der Bürgerstadt folgen Glockenstadt (Glocken), Gelehrtenstadt (Flugblätter) und Baumeisterstadt (Gerüste, Riemen). Sie machen aus Häusern bessere, nie mehr Häuser.
+- **Offen:** Probe mit Kindern, Mengen der neuen Stufen (Startwerte).
