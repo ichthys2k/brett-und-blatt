@@ -1042,6 +1042,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [anbindungen, auftragsBauten]);
   // Ein vorhandenes System (Boot, Glockenlauf, Minigolf) meldet etwas: Wer darauf wartet, hakt den Teil ab.
   const externRef = useRef<(ereignis: ExternEreignis) => void>(() => {});
+  // Deutliches Lob über der Welt, wenn ein Teil eines Auftrags geschafft ist (dasselbe Zeichen wie beim Bauen und Graben).
+  const [auftragsLob, setAuftragsLob] = useState<{ id: number; title: string; text: string } | null>(null);
+  const lobeAuftrag = (title: string, text: string) => setAuftragsLob((alt) => ({ id: (alt?.id ?? 0) + 1, title, text }));
+  useEffect(() => {
+    if (!auftragsLob) return;
+    const timer = window.setTimeout(() => setAuftragsLob(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [auftragsLob]);
   externRef.current = (ereignis) => {
     for (const a of auftraege) {
       if (!a.anbindung.tat) continue;
@@ -1049,7 +1057,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       if (!r) continue;
       a.anbindung.onTeil(r.teil);
       onSound?.('quiz-richtig');
-      pushRef.current(r.meldung, 'info');
+      lobeAuftrag('Teil geschafft!', r.meldung);
     }
   };
   const auftragTu = (id: string, aktion: AuftragsAktion) => {
@@ -1063,7 +1071,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     a.anbindung.onTeil(r.teil);
     onSound?.('quiz-richtig');
     const fertig = new Set([...a.anbindung.tat, r.teil]);
-    if (auftragsTeile(a.bau.daten).every((t) => fertig.has(t))) pushRef.current(`Geschafft! Geh zu ${a.bau.daten.geber.name}.`, 'info');
+    const teile = auftragsTeile(a.bau.daten);
+    const geschafft = teile.filter((t) => fertig.has(t)).length;
+    if (geschafft === teile.length) lobeAuftrag('Geschafft!', `Geh zu ${a.bau.daten.geber.name}.`);
+    else lobeAuftrag('Teil geschafft!', `${geschafft} von ${teile.length}`);
   };
   const auftragOrte: readonly GeschichtsOrt[] = auftraege.map(({ bau, anbindung, lage }) => {
     const { daten } = bau;
@@ -3024,6 +3035,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         {turmWahlOffen && <TurmWahlFenster wahl={turmWahl} onWahl={setTurmWahl} onStart={turmStart} onClose={() => setTurmWahlOffen(false)} online={turmOnline} vr={vrFenster} />}
         {seeWahlOffen && <SeeWahlFenster wahl={seeWahl} onWahl={setSeeWahl} onStart={seeStart} onClose={() => setSeeWahlOffen(false)} online={turmOnline} vr={vrFenster} onFlach={onStauseeFlach} />}
         {lob && <KnsPraise key={lob.id} title={lob.title} text={lob.text} />}
+        {auftragsLob && !lob && <KnsPraise key={`a${auftragsLob.id}`} title={auftragsLob.title} text={auftragsLob.text} />}
         {seeRunde !== null && <SeeSpiel key={seeRunde} wahl={seeWahl} onStand={seeStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={seeBeginn} onEnde={seeEnde} vr={vrFenster} />}
         {turmRunde !== null && <TurmSpiel key={turmRunde} wahl={turmWahl} onStand={turmStand} onKlang={(name) => onSound?.(name, { volume: 0.5 })} onNochmal={turmNochmal} onEnde={turmEnde} vr={vrFenster} />}
         {gemeinsam && !gemeinsamSpiel && !seeSpielt && <TurmWarteraum runde={gemeinsam} onEnde={() => turmOnline?.verlassen()} vr={vrFenster} />}

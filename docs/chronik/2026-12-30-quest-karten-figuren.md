@@ -1,0 +1,1 @@
+**30.12.2026 – Quest-Buch: lebendige Figuren auf den Geschichtenkarten:** Sichtbare Karten zeigen die Figur animiert (`KartenFigur.tsx`, nur im Bild, wegen der wenigen 3D-Zeichenflächen), die sechs großen Geschichten sprechen Kinder direkt an, und der Lerninhalt steht als Hinweis „Für Lehrkräfte“ darunter (`StoryPage.tsx`).

@@ -12,7 +12,7 @@ export const RIDING_CHAPTER: StoryChapter = {
   id: 'reitstunde',
   testOnly: true,
   title: 'Reitstunde auf dem Gestüt',
-  text: 'Auf dem Gestüt wartet ein scheues Pferd. Lerne es kennen, pflege es und lerne reiten.',
+  text: 'Auf dem Gestüt wartet ein scheues Pferd auf dich. Lerne es kennen, pflege es und lerne reiten!',
   giver: 'Stallmeisterin Luchs',
   learning: 'Naturkunde: Körpersprache, Pflege und Gangarten der Pferde',
   stamp: 'Reitabzeichen',

@@ -6450,6 +6450,40 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   grid-column: 1 / -1;
 }
 
+/* Geschichtenkarte: die Figur links, daneben in Kinderworten, worum es geht; der Lerninhalt klein für Lehrkräfte. */
+:root[data-shell='console'] .kns-story-intro {
+  display: grid;
+  grid-template-columns: clamp(6rem, 28vw, 9rem) minmax(0, 1fr);
+  gap: calc(2 * var(--kns-u));
+  align-items: center;
+}
+
+:root[data-shell='console'] .kns-story-figure {
+  position: relative;
+  height: 9rem;
+  display: flex;
+  justify-content: center;
+}
+
+:root[data-shell='console'] .kns-story-figure > img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .kns-story-stage3d,
+:root[data-shell='console'] .kns-story-stage3d canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+:root[data-shell='console'] .kns-story p.kns-story-teacher {
+  font-size: 0.8em;
+  opacity: 0.75;
+}
+
 /* Figuren der Geschichten: Porträt neben der Zeile, Vorlesen-Knopf rechts, ganze Figur in der Kapitelkarte. */
 :root[data-shell='console'] .kns-story-row {
   display: flex;

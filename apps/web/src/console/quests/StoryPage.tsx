@@ -1,4 +1,4 @@
-import { AnswerInput, KnsBanner, KnsButton, KnsDialog, KnsSection, MathText } from '@brett-und-blatt/ui';
+import { AnswerInput, KnsBanner, KnsButton, KnsDialog, KnsPraise, KnsSection, MathText } from '@brett-und-blatt/ui';
 import {
   STORY_CHAPTERS,
   STORY_WORDS,
@@ -38,8 +38,10 @@ import { loadStory, saveStory, storyMatch, useStory } from '../../lib/questStory
 import { useStoryLevel } from '../../lib/storyLevel';
 import { useGeberBild } from '../../lib/useGeberBild';
 import { Gespraech } from './Gespraech';
+import { KartenFigur } from './KartenFigur';
 import { LockProgress } from './LockProgress';
 import { StoryLevelChoice } from './StoryLevelChoice';
+import { Loesung, staerkererTipp, weggenommen } from './Loesung';
 import { WordCards, WordPicture } from './WordCards';
 
 /**
@@ -62,12 +64,12 @@ export function StoryPage() {
         </KnsDialog>
       )}
       {sichtbar.filter((c) => c.kind !== 'errand').map((c) => (
-        <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
+        <StoryCard key={c.id} chapter={c} state={state} ruht={!!chapter} onOpen={() => setOpenId(c.id)} />
       ))}
       <h2 className="kns-title">🧺 {t('story.errands')}</h2>
       <p>{t('story.errandsHint')}</p>
       {STORY_CHAPTERS.filter((c) => c.kind === 'errand' && errandMissing(c, state) === 0).map((c) => (
-        <StoryCard key={c.id} chapter={c} state={state} onOpen={() => setOpenId(c.id)} />
+        <StoryCard key={c.id} chapter={c} state={state} ruht={!!chapter} onOpen={() => setOpenId(c.id)} />
       ))}
       <ErrandsLater state={state} />
     </div>
@@ -110,28 +112,29 @@ function progressLabel(chapter: StoryChapter, state: StoryFacts): string {
   return t('story.progress', { n: done, total });
 }
 
-function StoryCard({ chapter, state, onOpen }: { chapter: StoryChapter; state: StoryFacts; onOpen: () => void }) {
+function StoryCard({ chapter, state, onOpen, ruht }: { chapter: StoryChapter; state: StoryFacts; onOpen: () => void; ruht: boolean }) {
   const open = openSteps(chapter, state, Date.now()).length > 0;
   return (
-    <KnsSection className="kns-story-card" title={`${chapter.kind === 'errand' ? '🧺' : '📖'} ${chapter.title}`} hint={chapter.text}>
-      <Geber name={chapter.giver} />
-      <p>{chapter.learning}</p>
-      <p>
-        {progressLabel(chapter, state)}
-        {chapterDone(chapter, state) && ` · 🔖 ${chapter.stamp}`}
-      </p>
-      <KnsButton variant={open ? 'primary' : 'secondary'} size="l" onClick={onOpen}>
-        {!chapterStarted(chapter, state) ? t(chapter.kind === 'errand' ? 'story.startErrand' : 'story.start') : open ? t('story.resume') : t('story.look')}
-      </KnsButton>
-      <WorldLink chapter={chapter} />
+    <KnsSection className="kns-story-card" title={`${chapter.kind === 'errand' ? '🧺' : '📖'} ${chapter.title}`}>
+      <div className="kns-story-intro">
+        <KartenFigur name={chapter.giver} ruht={ruht} />
+        <div>
+          <p>{chapter.text}</p>
+          <p>
+            {progressLabel(chapter, state)}
+            {chapterDone(chapter, state) && ` · 🔖 ${chapter.stamp}`}
+          </p>
+        </div>
+      </div>
+      <p className="kns-story-teacher">{t('story.teacher', { learning: chapter.learning })}</p>
+      <div className="kns-story-bar">
+        <KnsButton variant={open ? 'primary' : 'secondary'} size="l" onClick={onOpen}>
+          {!chapterStarted(chapter, state) ? t(chapter.kind === 'errand' ? 'story.startErrand' : 'story.start') : open ? t('story.resume') : t('story.look')}
+        </KnsButton>
+        <WorldLink chapter={chapter} />
+      </div>
     </KnsSection>
   );
-}
-
-/** Ganze Figur in der Kapitelkarte. */
-function Geber({ name }: { name: string }) {
-  const bild = useGeberBild(name, false, QUEST_FIGURES[name]?.full);
-  return bild ? <img className="kns-story-giver" src={bild} alt="" /> : null;
 }
 
 /** Kleines Gesicht neben einer Zeile. */
@@ -332,26 +335,48 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
             </p>
   );
 
+  // Deutliches Lob bei jeder richtigen Antwort; es verschwindet von selbst.
+  const [lob, setLob] = useState(0);
+  useEffect(() => {
+    if (!lob) return;
+    const timer = window.setTimeout(() => setLob(0), 2000);
+    return () => window.clearTimeout(timer);
+  }, [lob]);
+
+  // Fehlversuche nur für die gerade gestellte Aufgabe.
+  const [fehler, setFehler] = useState({ task: '', n: 0 });
+  const falsch = task && fehler.task === task.id ? fehler.n : 0;
+  const [zeigen, setZeigen] = useState('');
+
   const proceed = (option?: string) => {
     if (option) onHold();
     saveStory(completeStep(chapter, loadStory(), step.id, Date.now(), option));
     if (!option) onNext();
   };
-  const answer = (input: string) => {
+  const answer = (input: string, geloest = false) => {
     if (!task) return;
     onHold();
     const result = solveStoryTask(chapter, loadStory(), step.id, task.id, input, Date.now(), storyMatch);
     setAttempt((n) => n + 1);
     setEcho({ geste: result.correct ? 'jubeln' : 'nachdenken', n: attempt + 1 });
     if (result.correct) {
-      richtigTon();
+      if (!geloest) {
+        richtigTon();
+        setLob(attempt + 1);
+      }
       setNote({ right: true, text: t('story.right'), chapter });
       saveStory(result.state);
-    } else setNote({ right: false, text: result.hint ?? '', chapter });
+    } else {
+      setFehler({ task: task.id, n: falsch + 1 });
+      // Ab dem zweiten Fehlversuch kommt zum Hinweis der stärkere Tipp.
+      const text = falsch >= 1 ? `${result.hint ?? ''} ${staerkererTipp(task)}` : (result.hint ?? '');
+      setNote({ right: false, text: text.trim(), chapter });
+    }
   };
 
   return (
     <KnsSection className="kns-story-card" title={step.title}>
+      {lob > 0 && <KnsPraise key={lob} title={t('story.praise')} />}
       <div ref={box} className="kns-story-step" data-phase={woerter ? 'woerter' : rechnen ? 'aufgabe' : 'gespraech'}>
         <div className="kns-story-left">
         {!woerter && <Gespraech
@@ -401,9 +426,12 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
           // Eine andere Stufe baut die Eingabe neu (Zahlenstrahl mit anderen Grenzen); der Fokus wandert dabei nicht.
           <div className="kns-story-task" key={`${task.prompt}:${task.options ? task.id : attempt}`}>
             {!wort && frage}
+            {zeigen === task.id ? (
+              <Loesung task={task} onDone={() => answer(task.answer, true)} />
+            ) : (<>
             {task.options ? (
               <div className="kns-story-options" role="group" aria-labelledby={`story-prompt-${task.id}`}>
-                {task.options.map((o) => (
+                {task.options.filter((o) => !(falsch >= 2 && o.value === weggenommen(task))).map((o) => (
                   <KnsButton key={o.value} size="l" onClick={() => answer(o.value)}>
                     <MathText text={o.label} />
                   </KnsButton>
@@ -412,6 +440,12 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
             ) : (
               <AnswerInput tool={task.tool} {...(wort ? { letters: true } : { numeric: true })} autoFocus={false} onSubmit={answer} />
             )}
+            {falsch >= 3 && (
+              <KnsButton size="l" onClick={() => setZeigen(task.id)}>
+                {t('story.solution')}
+              </KnsButton>
+            )}
+            </>)}
           </div>
         ) : tat ? (
           <>

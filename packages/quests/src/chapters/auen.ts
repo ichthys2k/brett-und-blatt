@@ -34,7 +34,7 @@ const count = (id: string, prompt: string, answer: string, hint: string, wrong?:
 export const MEADOW_CHAPTER: StoryChapter = {
   id: 'auen',
   title: 'Die Echaz-Auen',
-  text: 'In den Echaz-Auen quaken immer weniger Grasfrösche. Herr Igel hat mitgezählt. Schau genau hin und finde heraus, was ihnen fehlt.',
+  text: 'Hörst du das? In den Echaz-Auen quaken immer weniger Frösche. Herr Igel hat mitgezählt. Schau genau hin und finde heraus, was ihnen fehlt!',
   giver: 'Herr Igel',
   learning: 'Biologie 5/6: beobachten und vermuten, Tabellen lesen, Entwicklung der Frösche, Nahrungskette, fair vergleichen',
   stamp: 'Auenstempel',

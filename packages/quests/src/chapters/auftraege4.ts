@@ -117,7 +117,7 @@ export const TREASURE_ERRAND = errand({
     title: 'Die Kartenprüfung',
     line: 'Ein guter Seemann liest jede Karte.',
     tasks: [
-      { id: 'b4', prompt: 'Du stehst in B2 und gehst zwei Felder nach Süden. Wo bist du?', answer: 'b4', hint: 'Nach Süden wird die Zahl größer, der Buchstabe bleibt.', wrong: { d2: 'Das wäre nach Osten gewesen.' }, options: opts(['b4', 'B4'], ['d2', 'D2'], ['b1', 'B1']) },
+      { id: 'b4', prompt: 'Nach Süden werden die Zahlen größer. Du stehst in B2 und gehst zwei Felder nach Süden. Wo bist du?', answer: 'b4', hint: 'Nach Süden wird die Zahl größer, der Buchstabe bleibt.', wrong: { d2: 'Das wäre nach Osten gewesen.' }, options: opts(['b4', 'B4'], ['d2', 'D2'], ['b1', 'B1']) },
       { id: 'nordost', prompt: 'Welche Richtung liegt zwischen Norden und Osten?', answer: 'nordost', hint: 'Setze die beiden Namen zusammen.', options: opts(['nordwest', 'Nordwesten'], ['nordost', 'Nordosten'], ['suedost', 'Südosten']) },
       { id: 'sonne', prompt: 'In welcher Himmelsrichtung geht die Sonne auf?', answer: 'osten', hint: 'Im … geht die Sonne auf.', options: opts(['westen', 'im Westen'], ['osten', 'im Osten'], ['norden', 'im Norden']) },
     ],

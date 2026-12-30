@@ -37,7 +37,7 @@ const WIEDERHOLT = ['frage-muehle', 'frage-markt', 'frage-glocke', 'frage-auen']
 export const FEST_CHAPTER: StoryChapter = {
   id: 'fest',
   title: 'Das Fest',
-  text: 'Ganz Mutschelbach feiert auf der Festwiese westlich vom Marktbrunnen. Bau die Bühne, wirf Säckchen, läute die Sätze und sortiere die Froschkisten. Du brauchst dafür keine der anderen Geschichten.',
+  text: 'Auf der Festwiese wird gefeiert, und du darfst mitmachen: Bau die Bühne, wirf Säckchen, läute Sätze und sortiere Froschkisten.',
   giver: 'Bäckerin Gans',
   learning: 'Klasse 5/6, zum Wiederholen: Brüche, Dezimalzahlen und Prozente, Satzbau und genaues Lesen, Lebensraum der Frösche',
   stamp: 'Feststempel',
