@@ -463,6 +463,7 @@ export class WorldPhysicsSimulation {
     // Ferne Plattformen dürfen in den Abfragen nachhinken: Kommt die Figur heran, rechnet dieser Schritt alles nach.
     if (platformNear) {
       this.world.step();
+      this.stale = false;
     }
 
     // Veränderliches Wasser (`waterAt`): Der höhere Spiegel gewinnt gegen die festen Wasserzonen.
@@ -877,11 +878,12 @@ export class WorldPhysicsSimulation {
   }
 
   /**
-   * Nach der Bewegung: Es wird nichts simuliert, ein ganzer Schritt ist nur nötig, wenn die Abfragen etwas Neues sehen
-   * müssen (Körper dazu oder weg, bewegte Plattformen). Sonst reicht es, die Kapsel nachzuziehen.
+   * Nach der Bewegung: Es wird nichts simuliert, ein ganzer Schritt ist nur nötig, wenn die Abfragen neue oder
+   * entfernte Körper sehen müssen. Sonst reicht es, die Kapsel nachzuziehen; nahe Plattformen rechnet schon der
+   * Schritt vor der Bewegung nach.
    */
   private settle(): void {
-    if (!this.stale && this.platforms.size === 0) {
+    if (!this.stale) {
       this.world.propagateModifiedBodyPositionsToColliders();
       return;
     }
