@@ -6151,6 +6151,15 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   opacity: 0.55;
 }
 
+/* Alles Gesagte klein über der Aufgabe, damit keine Angabe fehlt. */
+:root[data-shell='console'] .kns-story-facts {
+  margin: 0;
+  padding: var(--kns-u) calc(2 * var(--kns-u));
+  list-style: none;
+  border-left: calc(0.5 * var(--kns-u)) solid var(--color-line);
+  font-size: 0.9em;
+}
+
 /* Auswahlantworten untereinander; lange Sätze brechen um. */
 :root[data-shell='console'] .kns-story-options {
   display: flex;

@@ -89,7 +89,7 @@ export const WEATHER_ERRAND = errand({
     line: 'Zum Schluss noch ein Blick auf einen wirklich hohen Berg.',
     tasks: [
       { id: 'viertausend', prompt: 'Auf 500 m sind es 20 °C. Je 1000 m höher sind es 6 Grad weniger. Wie warm ist es auf 4000 m?', answer: 'minus', hint: 'Von 500 m bis 4000 m sind es dreieinhalb mal 1000 m.', wrong: { plus: 'Zieh die 21 Grad ganz ab: Du kommst unter null.' }, options: opts(['plus', '1 °C'], ['minus', '−1 °C'], ['kalt', '−21 °C']) },
-      { id: 'unterschied', prompt: 'Um wie viele Grad ist es auf 2500 m kälter als auf 500 m?', answer: '12', hint: 'Zwischen beiden liegen 2000 m.', wrong: { '6': 'Das gilt für 1000 m. Hier sind es 2000 m.' } },
+      { id: 'unterschied', prompt: 'Je 1000 m höher sind es 6 Grad weniger. Um wie viele Grad ist es auf 2500 m kälter als auf 500 m?', answer: '12', hint: 'Zwischen beiden liegen 2000 m.', wrong: { '6': 'Das gilt für 1000 m. Hier sind es 2000 m.' } },
       { id: 'jacke', prompt: 'Warum nimmst du auch im Sommer eine Jacke mit auf den Berg?', answer: 'kalt', hint: 'Denk an deine Thermometer.', options: opts(['nah', 'Weil man oben näher an der Sonne ist.'], ['kalt', 'Weil es oben meist kälter ist als im Tal.'], ['nie', 'Weil die Sonne oben nie scheint.']) },
     ],
     outro: 'Quak! Bleib schön warm.',

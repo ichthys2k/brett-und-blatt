@@ -63,11 +63,13 @@ const HELL = '#c99a5b';
 /** Ruderboot, Ursprung auf der Wasserlinie, Bug nach +z. */
 function bootGeo(): BufferGeometry {
   return netz([
-    [new BoxGeometry(1.15, 0.08, 2.1), HELL, [0, -0.1, 0]],
+    // Der Boden liegt über der Wasserlinie (Oberkante 0,06), sonst steht die Wasserfläche im Rumpf.
+    [new BoxGeometry(1.15, 0.2, 2.1), HELL, [0, -0.04, 0]],
     [new BoxGeometry(0.1, 0.38, 2.1), HOLZ, [0.6, 0.06, 0], [0, 0, -0.18]],
     [new BoxGeometry(0.1, 0.38, 2.1), HOLZ, [-0.6, 0.06, 0], [0, 0, 0.18]],
     [new BoxGeometry(1.24, 0.38, 0.1), HOLZ, [0, 0.06, -1.06]],
-    [new ConeGeometry(0.66, 0.8, 4, 1), HOLZ, [0, 0.06, 1.42], [Math.PI / 2, Math.PI / 4, 0], [1.3, 1, 0.42]],
+    // Die Spitze erst um 45° drehen (in der Form selbst), dann stauchen: andersherum wird sie schief.
+    [new ConeGeometry(0.66, 0.8, 4, 1).rotateY(Math.PI / 4), HOLZ, [0, 0.06, 1.42], [Math.PI / 2, 0, 0], [1.3, 1, 0.42]],
     [new BoxGeometry(1.12, 0.07, 0.3), '#7a4a24', [0, 0.14, -0.62]],
     [new BoxGeometry(1.12, 0.07, 0.3), '#7a4a24', [0, 0.14, 0.72]],
     // Zwei Ruder liegen außenbords und ein kleiner Wimpel weht am Heck.
