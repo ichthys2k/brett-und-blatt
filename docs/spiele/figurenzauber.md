@@ -218,7 +218,16 @@ verbinden Dächer. Helfer für Kästen, Wände und Leitern teilt sie sich mit de
 - Die Wege sind mit der echten Bewegung getestet (`apps/web/test/figurenzauberAltstadt.test.ts`), Bots spielen die Karte
   zu Ende.
 
+## Runde in der Open World
+
+Die Runde ist eine eigene Instanz, die Umgebung von Mutschelbach ist ihre Kulisse
+(`packages/worlds/mutschelbach/src/ui/KartenKulisse.tsx`): Gelände, Fluss, Wald und Bauten im Umkreis von 260 m um den
+Platz der Karte, um den Kartenursprung verschoben. Regeln, Server und Kollision rechnen weiter nur in Kartenkoordinaten.
+In der Kulisse kann man nicht laufen, und andere in der Welt sehen die Runde nicht.
+
 ## Offen
+
+- Kulisse der Runde auf echtem Handy messen.
 
 - Altstadt mit Menschen ausprobieren: Größe, Dachwege, ob die Winden zu weit auseinander liegen.
 - Schule mit Menschen ausprobieren: Dauer der Dunkelheit, ob der Aufzug genutzt wird, Größe der Karte bei wenigen, neuer

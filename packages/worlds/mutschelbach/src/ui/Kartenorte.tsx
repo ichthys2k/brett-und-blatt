@@ -10,7 +10,7 @@ const NICHTS: { doors: string[]; winches: { id: string; held: boolean }[] } = { 
 /** Bis hierhin steht der Ort im Bild (die Burg sieht man von weither). */
 const WEITE: Record<KartenOrt['id'], number> = { altstadt: 350, burg: 700, schule: 350 };
 
-const LOOKS: Record<string, Look> = {
+export const KARTEN_LOOKS: Record<string, Look> = {
   mauer: { color: '#b9bfcc', muster: 'quader', kalk: true, kanten: true },
   stein: { color: '#8d8378', muster: 'quader', kanten: true },
   fels: { color: '#a1958a', muster: 'quader', kanten: true },
@@ -30,7 +30,7 @@ function Ort({ ort }: { ort: KartenOrt }) {
   return (
     <group position={[...ort.lage]}>
       <Karte map={ort.map} view={NICHTS} kulisse={false} />
-      <Kaesten map={{ ...ort.map, ladders: [] }} view={NICHTS} boxes={ort.zutaten} looks={LOOKS} />
+      <Kaesten map={{ ...ort.map, ladders: [] }} view={NICHTS} boxes={ort.zutaten} looks={KARTEN_LOOKS} />
     </group>
   );
 }
