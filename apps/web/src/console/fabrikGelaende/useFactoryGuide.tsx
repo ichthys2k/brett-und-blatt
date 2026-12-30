@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type R
 import { useGeberBild } from '../../lib/useGeberBild';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { questVoiceFile, useQuestVoice } from '../../lib/questVoice';
-import { DONE_LINE, OPEN_LINE, complete, currentStep, goalMet, loadGuide, saveGuide, stepsOf, type GuideState } from './guide';
+import { DONE_LINE, OPEN_LINE, complete, goalMet, loadGuide, saveGuide, stepFor, stepsOf, type GuideState } from './guide';
 import type { Runner } from './runner';
 
 const SPEAKER = 'Maulwurf Mats';
@@ -53,7 +53,7 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
   // Was andere bauen, ändert, ob „Weiter“ angeboten wird.
   useSyncExternalStore(runner?.subscribe ?? NEVER, () => runner?.version ?? 0);
 
-  const step = currentStep(state);
+  const step = stepFor(state, runner?.purse ?? null);
   const line = step === null ? DONE_LINE : building ? step.line : OPEN_LINE;
   const shown = visible && runner !== null && !state.hidden;
   const items = useMemo(() => (shown ? [{ speaker: SPEAKER, text: line }] : []), [shown, line]);

@@ -27,7 +27,7 @@ export const TROUBLE_TEXT: Record<Trouble, string> = {
 /** Bei diesen Störungen darf weiter gebaut werden; es wird nur (vorerst) nicht gespeichert. */
 export const locks = (trouble: Trouble): boolean => trouble !== 'blocked' && trouble !== 'full';
 
-export const GREETING = 'Fabrik im Gelände, eine Probe: Was du baust, bleibt auf diesem Gerät.';
+export const GREETING = 'Deine Fabrik: Was du baust, bleibt auf diesem Gerät.';
 export const awayText = (ms: number): string => (ms >= MELDEN_AB_MS ? `Du warst ${dauer(ms)} weg. Deine Fabrik hat weitergearbeitet.` : GREETING);
 
 export interface Session {

@@ -1,7 +1,8 @@
 /*
- * Die Fabrik im Gelände zu Fuß (#2577): die offene Stadt, allein und nur über `#/welt/mutschelbach?fabrik=1`. In der Nähe führt
+ * Die Fabrik im Gelände zu Fuß (#2577): die offene Stadt, allein, unter `#/welt/mutschelbach?fabrik=1` („Meine Fabrik“: Kachel und
+ * Eintrag im Menü der Stadt). In der Nähe führt
  * „Bauen“ in den Baumodus von oben (`useFactoryShell.tsx`); gespeichert wird wie in der Probe `#/fabrik-gelaende`. Mit `graben=1`
- * läuft daneben das Graben, beide teilen sich den Boden. Ohne den Link ändert sich in der Stadt nichts.
+ * läuft daneben das Graben, beide teilen sich den Boden.
  */
 import type { DigWork } from '@brett-und-blatt/graben';
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -52,7 +53,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
         <Suspense fallback={null}>
           <DigWorld mine={mine} home={home} guest={{ depot, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, tasten, onWork: setWork }} />
         </Suspense>
-      ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building || railway.planning} />}
+      ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} factory werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}
       {railway.overlay}
     </>

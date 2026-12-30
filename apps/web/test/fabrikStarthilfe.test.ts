@@ -5,7 +5,7 @@ import { LiveDigWork, type LiveClock } from '@brett-und-blatt/graben';
 import { loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DONE_LINE, OPEN_LINE, STEPS, complete, currentStep, goalMet, loadGuide, saveGuide, stepsOf, type GuideState } from '../src/console/fabrikGelaende/guide';
+import { DONE_LINE, OPEN_LINE, STEPS, complete, currentStep, goalMet, loadGuide, saveGuide, stepFor, stepsOf, type GuideState } from '../src/console/fabrikGelaende/guide';
 import { HANG, Hill, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { Runner } from '../src/console/fabrikGelaende/runner';
 import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -70,6 +70,12 @@ describe('Starthilfe der Fabrik', () => {
 
   it('hat kurze Sätze ohne Tasten', () => {
     for (const line of [OPEN_LINE, DONE_LINE, ...STEPS.map((s) => s.line)]) expect(line.length).toBeLessThanOrEqual(90);
+  });
+
+  it('verlangt ohne Baukosten kein Holz', () => {
+    const fresh: GuideState = { done: [], hidden: false };
+    expect(stepFor(fresh, null)?.id).toBe('quarry');
+    expect(stepFor(fresh, { count: () => 0, take: () => 0 })?.id).toBe('wood');
   });
 
   it('führt allein durch alle Schritte', () => {

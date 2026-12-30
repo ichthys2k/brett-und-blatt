@@ -48,6 +48,7 @@ const WORLDS = {
   echazwerk: { hash: '#/echazwerk', keys: [], jump: false, watch: ['apps/web/src/console/echazwerk', 'packages/fabrik'] },
   // Ohne Spieleserver: der eigene Stand an derselben Stelle der Welt, dort beginnt auch die gemeinsame Stadt.
   'gemeinsame-stadt': { hash: '#/welt/mutschelbach?aufbau=1', keys: ['KeyW'], jump: false, watch: ['packages/worlds/mutschelbach', 'apps/web/src/console/stadtwelt'] },
+  'meine-fabrik': { hash: '#/welt/mutschelbach?fabrik=1', keys: ['KeyW'], jump: false, watch: ['packages/worlds/mutschelbach', 'apps/web/src/console/fabrikGelaende'] },
   bewegungslabor: { hash: '#/bewegungslabor', camera: 'side25d', keys: ['KeyD'], jump: true, still: 7, watch: ['apps/web/src/console/bewegungslabor'] },
   spielwiese: { hash: '#/spielwiese', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/spielwiese', 'packages/physik3d'] },
 };
