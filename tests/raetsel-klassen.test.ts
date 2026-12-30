@@ -16,9 +16,8 @@ describe('Rätsel nach Klassenstufe', () => {
     const seen = new Set<string>();
     for (const level of CLASS_LEVELS) {
       const items = classRiddles(level);
-      // Klasse 1 bis 6 haben mindestens fünfmal so viele Fragen wie die erste Fassung.
-      if (level >= 1 && level <= 6) expect(items.length, `Stufe ${level}`).toBeGreaterThanOrEqual(200);
-      else expect(items.length, `Stufe ${level}`).toBe(40);
+      // Jede Stufe hat mindestens fünfmal so viele Fragen wie die erste Fassung (40).
+      expect(items.length, `Stufe ${level}`).toBeGreaterThanOrEqual(200);
       for (const item of items) {
         const options = [item.correct, ...item.wrong];
         expect(new Set(options.map((o) => o.trim())).size, `${item.id} ${item.question}`).toBe(4);
