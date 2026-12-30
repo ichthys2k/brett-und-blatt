@@ -59,6 +59,11 @@ const loadGround = () => import('@brett-und-blatt/fabrik-gelaende/stadt');
 
 const isFriends = (city: string): boolean => city.startsWith('freunde:');
 
+/** So bald folgt der Schlag auf einen Handgriff, damit man nicht auf ihn warten muss … */
+const SOON_MS = 20;
+/** … aber nur in kleiner Runde: Jeder Schlag mit Neuem kostet eine geschriebene Zeile. */
+const SOON_LINES = 8;
+
 export class CityTooMuch extends Error {}
 
 /** Nur, was noch gilt. */
@@ -121,6 +126,8 @@ export class CityWork extends DurableObject<CityEnv> {
   private queue: Promise<unknown> = Promise.resolve();
   private lines = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** Der anstehende Schlag ist schon vorgezogen. */
+  private hurried = false;
   /** Wer heute wo gemeldet hat: nur im Speicher, damit niemand die Zahl hochtreibt. Abgelegt wird keine meldende Person. */
   private readonly reported = new Set<string>();
   /** Wo sich die Freunde gerade sehen: nur im Speicher. */
@@ -496,7 +503,10 @@ export class CityWork extends DurableObject<CityEnv> {
       greeted = true;
       void this.inTurn(async () => {
         if (!open) return;
-        if (m.t === 'act') return this.room?.act(line, m.n, m.c, Date.now());
+        if (m.t === 'act') {
+          this.room?.act(line, m.n, m.c, Date.now());
+          return this.hurry();
+        }
         const seat = await this.seat(city, m.key);
         if (!seat) {
           line.send(JSON.stringify({ t: 'denied' }));
@@ -517,9 +527,18 @@ export class CityWork extends DurableObject<CityEnv> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  private schedule(): void {
+  private hurry(): void {
+    if (this.hurried || !this.room || this.room.size > SOON_LINES) return;
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.hurried = true;
+    this.schedule(SOON_MS);
+  }
+
+  private schedule(ms = BEAT_MS): void {
     this.timer ??= setTimeout(() => {
       this.timer = null;
+      this.hurried = false;
       void this.inTurn(async () => {
         const { room } = this;
         if (!room) return;
@@ -532,7 +551,7 @@ export class CityWork extends DurableObject<CityEnv> {
         console.error('Stadtwelt', error);
         this.ctx.abort('Die Rechnung der Stadt ist gescheitert');
       });
-    }, BEAT_MS);
+    }, ms);
   }
 
   /** Zurückspulen durch den Betreiber (`/betreiber/zuruecksetzen/…`, `rewind.ts`). */

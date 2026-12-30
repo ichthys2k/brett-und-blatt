@@ -48,6 +48,8 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DP
   const zustand = useRef({ geste: 'stehen', start: 0, zeit: 0, rest: 0, begruesst: false, naechstes: NICKEN_MS });
   const grund = drehung - Math.PI / 2;
   const bummel = useRef(bummelStart(x, z));
+  // Gebaut wird erst, wer einmal in die Nähe kommt: Ferne Geber hielten sonst schwache Geräte beim Laden auf.
+  const [nah, setNah] = useState(false);
   useEffect(() => {
     bummel.current = bummelStart(x, z);
     halter.current?.position.set(x, y, z);
@@ -56,7 +58,7 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DP
 
   useEffect(() => {
     const gruppe = dreh.current;
-    if (!gruppe) return;
+    if (!gruppe || !nah) return;
     const stil = figureStyle();
     const figure = buildGeberFigure(wer, isDrawnStyle(stil) ? stil : 'sticker', sparsam);
     const mass = EINHEIT * GEBER[wer].groesse;
@@ -73,15 +75,16 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DP
       figure.dispose();
       figur.current = null;
     };
-  }, [wer, sparsam]);
+  }, [wer, sparsam, nah]);
 
   useFrame(({ camera }, dt) => {
-    const figure = figur.current;
-    if (!figure || !halter.current || !dreh.current) return;
     camera.getWorldPosition(auge);
     const dx = auge.x - x;
     const dz = auge.z - z;
     const weg = Math.hypot(dx, dz);
+    if (!nah && weg < SICHT + 8) setNah(true);
+    const figure = figur.current;
+    if (!figure || !halter.current || !dreh.current) return;
     halter.current.visible = weg < SICHT;
     if (weg >= SICHT) return;
     if (teile.current.rand) teile.current.rand.visible = !sparsam && weg < 16;
