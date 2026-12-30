@@ -268,7 +268,14 @@ Zwischen den Orten fahren Linien, gerechnet als Durchsatz. Zu sehen und zu bedie
 - **Halteplätze** (`stops.ts`): Stapelplatz (100 Waren, 3 Felder weit, eine Ware je Sekunde), Lagerhaus (400, 5 Felder, zwei je Sekunde), Anleger (200, 3 Felder, zwei je Sekunde). Ihr Träger bringt Zutaten in Werkstätten in Reichweite und holt Fertiges ab, reihum. Bahnen holen zuerst. Ohne Sortierung füllt er das Lager mit einer Ware höchstens zur Hälfte.
 - **Abriss:** Ohne Start-Halt wartet die Linie, ohne Ziel-Halt entlädt sie in den Bestand. Halteplätze lassen sich nicht in ein gefaltetes Haus nehmen.
 - **Anzeige:** `lineState` nennt, wo es eng ist: es fehlt Ware, alle Wagen sind unterwegs, oder am Ziel ist kein Platz.
-- **Offen:** Linien innerhalb eines Orts (dort sind Bänder da), Umschlag nur über das Lagerhaus (T5), alle Zahlen ohne Probespiel.
+- **Offen:** Linien innerhalb eines Orts (dort sind Bänder da), Umschlag nur über das Lagerhaus, alle Zahlen ohne Probespiel.
+
+## Wasserwege (T5)
+
+- **Anleger** (`landing`, 20 Bretter): ein Halteplatz am Ufer von Neckar, Echaz oder Erms. Er geht nur auf Bauplätzen mit Wasser, höchstens vier Felder davon entfernt (`hill.ts`), an Teichen und Quellen nicht.
+- **Kahn:** fährt nur von Anleger zu Anleger, und zwar dem Fluss nach (`river.ts`), 80 Waren je Fahrt. Flussab 8,3 m/s, flussauf wird er getreidelt (2,8 m/s). Echaz und Erms münden in den Neckar, eine Fahrt kann also über die Mündung gehen.
+- **Floß:** kein eigenes Fahrzeug. Fährt ein Kahn flussab mit Stämmen, sieht man ein Floß.
+- **Offen:** Fähre für Menschen (Übersetzen in der Welt), Probe auf Geräten, alle Zahlen ohne Probespiel. Der Kahn kostet wie alle Fahrzeuge nichts.
 
 ## Farmen (L2)
 

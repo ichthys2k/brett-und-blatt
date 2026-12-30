@@ -6,6 +6,7 @@
  *
  * Der Boden folgt der Förderung zu festen Zeitpunkten: jede volle Sekunde des Kerns, vor jedem Zug und beim Sichern.
  */
+import { DOWNSTREAM } from '../river';
 import { needsSample, tradeWare } from '../trade';
 import { BUILDING, advanceFactory, applyFactoryCommand, factoryFingerprint, neighbour, type Edit, type Site } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter } from '@brett-und-blatt/fabrik/plan';
@@ -262,11 +263,11 @@ function line(works: Works, move: Extract<FactoryMove, { k: 'line' }>): string |
 }
 
 /** Schneller als geradeaus in der Ebene geht es nicht. Nur ganze Zahlen: Strecke in halben Metern, zum Quadrat verglichen. */
-function plausible(works: Works, from: StoreRef, to: StoreRef, vehicle: keyof typeof VEHICLES | 'porter', ticks: number): boolean {
+function plausible(works: Works, from: StoreRef, to: StoreRef, vehicle: keyof typeof VEHICLES | 'porter' | 'barge', ticks: number): boolean {
   const [a, b] = [works.centre(from), works.centre(to)];
   const [dx, dz] = [(a.x - b.x) * 2, (a.z - b.z) * 2];
   // Fünffaches Tempo, damit es ganz bleibt: Der Träger braucht ein Viertel länger als der Esel. Zwei Takte Luft fürs Runden.
-  const speed = vehicle === 'porter' ? VEHICLES.donkey.speed.path! * 4 : VEHICLES[vehicle].speed.path! * 5;
+  const speed = vehicle === 'porter' ? VEHICLES.donkey.speed.path! * 4 : (vehicle === 'barge' ? DOWNSTREAM : VEHICLES[vehicle].speed.path!) * 5;
   const [way, run] = [(ticks + 2) * speed, 50 * 100];
   return way * way >= run * run * (dx * dx + dz * dz);
 }
