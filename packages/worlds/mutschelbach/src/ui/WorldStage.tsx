@@ -189,6 +189,7 @@ import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { MITMACH_WEGE, ortsGruppen } from '../menueOrte';
 import { WASSER_Y } from '../relief';
+import { gleicheLage } from './kartenLage';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { digSolids, mergeSolids } from '../grabenFest';
 import { GuideCard, useDigGuide } from './DigGuide';
@@ -987,7 +988,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     pushRef.current(`Du bist da: ${name}`, 'info');
   }, []);
   const [figuren, setFiguren] = useState<{ eigen: readonly [number, number]; andere: readonly (readonly [number, number])[]; party: readonly (readonly [number, number])[]; yaw: number }>(() => ({ eigen: [SPAWN[0], SPAWN[1]], andere: [], party: [], yaw: 0 }));
-  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[], yaw: number) => setFiguren({ eigen, andere, party, yaw }), []);
+  // Wer steht, soll nicht viermal je Sekunde die ganze Oberfläche neu zeichnen.
+  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[], yaw: number) =>
+    setFiguren((alt) => (gleicheLage(alt, { eigen, andere, party, yaw }) ? alt : { eigen, andere, party, yaw })), []);
   const flugRef = useRef<Flug | null>(null);
   const [flug, setFlug] = useState<{ ziel: string; halt: string } | null>(null);
   const [horst, setHorst] = useState<Horst | null>(null);
