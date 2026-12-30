@@ -153,6 +153,8 @@ export interface DigBinding {
   guide?: { portrait: string; onSay(line: string): void; onRepeat?: (() => void) | undefined } | undefined;
   /** Bild zum Namen einer Figur, für die Aufträge der Leute. */
   portrait?(name: string): string | undefined;
+  /** Die Stimmen der Aufträge: `show` bekommt, was im Fenster gesagt wird (leer = still); `repeat` fehlt, wenn nicht vorgelesen wird. */
+  voice?: { show(lines: readonly { speaker: string; text: string }[]): void; repeat?: (() => void) | undefined } | undefined;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
 }

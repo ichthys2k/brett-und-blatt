@@ -1,0 +1,1 @@
+**30. Dezember 2026 – Neuer Grasschritt.** `effekte/schritt_gras.mp3` im Klang-Repo ist durch eine neue, sehr leise Aufnahme ersetzt (Cornelius' Wahl auf der Hörseite). Der Katalog in `packages/ui/src/audio/catalog.json` bleibt unverändert.
