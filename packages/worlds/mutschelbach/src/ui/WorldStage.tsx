@@ -80,7 +80,7 @@ import { Schlittenbahn } from './Schlitten';
 import { useSchlitten } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
-import { digHud, toolInHand } from '../graben';
+import { digHud, toolInHand, type UseVerb } from '../graben';
 import { WerkstattFenster } from './Werkstatt';
 import { MUTSCHEL_HUD } from '../hud';
 import { GolfKarte, GolfLeiste } from './GolfHud';
@@ -805,7 +805,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         </>
       )}
       <Suspense fallback={null}>
-        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} kontur={kontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} graebt={graben?.active ?? false} werkzeug={graben?.active ? toolInHand(graben.binding.gear, graben.tree) : null} />
+        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} kontur={kontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} graebt={graben?.active ?? false} werkzeug={graben?.active ? toolInHand(graben.binding.gear, graben.verb === 'chop') : null} />
       </Suspense>
     </>
   );
@@ -848,11 +848,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [grabOrt, setGrabOrt] = useState<DigSpot>(null);
   const amGraben = grabOrt !== null;
   const wasAnderes = useCallback(() => nearIdRef.current !== null, []);
-  const [amBaum, setAmBaum] = useState(false);
+  const [handgriff, setHandgriff] = useState<UseVerb>('dig');
   const [werkstattOffen, setWerkstattOffen] = useState(false);
   /** Der Auftrag, dessen Fenster offen ist. */
   const [anliegenOffen, setAnliegenOffen] = useState<string | null>(null);
-  const hud = amGraben ? digHud(amBaum || grabOrt === 'tree', graben?.chosen === 'sapling') : MUTSCHEL_HUD;
+  const hud = amGraben ? digHud(grabOrt === 'tree' && handgriff === 'dig' ? 'chop' : grabOrt === 'heap' ? 'pick' : handgriff, graben?.chosen === 'sapling') : MUTSCHEL_HUD;
   const grabenRef = useRef(graben);
   grabenRef.current = graben;
   const modus = golfSpielt ? 'golf' : amGraben ? DIG_MODE.id : imWasser ? 'schwimmen' : imParcours ? 'parcours' : 'laufen';
@@ -2793,7 +2793,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           zoomRef={zoomRef}
           onSound={onSound}
           manager={manager}
-          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen), tree: amBaum, busy: wasAnderes, onNear: setGrabOrt, onDeeds: gegraben, onTree: setAmBaum } : null}
+          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen), verb: handgriff, busy: wasAnderes, onNear: setGrabOrt, onDeeds: gegraben, onVerb: setHandgriff } : null}
           waehlRef={waehlRef}
           warpRef={warpRef}
           parcours={parcours}
@@ -2982,7 +2982,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         {werkstattOffen && graben && (
           <WerkstattFenster
             work={graben.work} bag={graben.bag} gear={graben.gear} feet={{ x: drache.ortRef.current[0], z: drache.ortRef.current[2] }} yaw={drache.ortRef.current[3] + Math.PI}
-            onMake={baue} onDropWood={graben.onDropWood} onClose={() => setWerkstattOffen(false)}
+            onMake={baue} onClose={() => setWerkstattOffen(false)}
             anliegen={anliegen} onAnliegen={(id) => {
               setWerkstattOffen(false);
               setAnliegenOffen(id);

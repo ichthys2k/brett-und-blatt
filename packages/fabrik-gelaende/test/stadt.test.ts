@@ -85,6 +85,28 @@ class Town {
 }
 
 describe('Gemeinsame Stadt mit Fabrik', () => {
+  it('lässt Abgelegtes liegen: in der Klasse für alle und ohne Namen, öffentlich nur für die Person selbst', () => {
+    for (const own of [false, true]) {
+      const town = new Town(own, 8);
+      const wood = (who: string): number => town.device.work.purseOf(who).count('wood');
+      const drop = { k: 'drop', ware: WARE.wood, wares: 5, x: 100, z: 100 } as const;
+      const pick = { k: 'pick', ware: WARE.wood, x: 100, z: 100, feet: [1000, 1000] } as const;
+      town.act(ANNA, drop);
+      expect(wood(ANNA)).toBe(3);
+      expect(town.text.haufen!.includes(ANNA)).toBe(own);
+      // Ben legt sein Holz öffentlich nicht zu Annas; es bleibt in seinem Beutel.
+      town.act(BEN, drop);
+      expect(wood(BEN)).toBe(own ? 8 : 3);
+      town.act(ANNA, pick);
+      town.act(BEN, pick);
+      expect(wood(ANNA) + wood(BEN)).toBe(16);
+      town.act(ANNA, drop);
+      expect(town.revert(ANNA)).toEqual({ places: 0, kept: 0 });
+      expect(wood(ANNA) + wood(BEN)).toBe(11);
+      town.expectSame();
+    }
+  });
+
   it('hält, was die Typen für den Server versprechen', () => {
     const { firstCity, buildCity, placeName, CITY_RULES }: typeof Declared = stadt;
     expect(CITY_RULES).toMatch(/^\d+\.\d+\.\d+$/);

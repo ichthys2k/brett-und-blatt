@@ -4,7 +4,7 @@ import { DigSite, HEIGHT_MIN, MATERIAL_VERSION, TILE_CELLS, freezeForest, freeze
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_BAG, EMPTY_GEAR, HOME_PLANT, adoptFactory, amountOf, changeMaterial, changeSaplings, changeWare, changedEntries, createWorksite, creditDug, loadWorksite,
-  WORKSITE_FORMAT, MAX_WILD_CUTS, WILD_REGROWTH, freshCuts, withCut, type WildCut, openGrove, openPit, putDug, saveWorksite, setTool,
+  WORKSITE_FORMAT, MAX_WILD_CUTS, MAX_HEAPS, MAX_HEAPS_EACH, HEAP_TICKS, freshHeaps, withHeap, withoutHeap, disownHeaps, type Heap, WILD_REGROWTH, freshCuts, withCut, type WildCut, openGrove, openPit, putDug, saveWorksite, setTool,
   type Pit, type SavedWorksite, type Tally, type Worksite, type Station,
 } from '../src';
 import FIRST from './fassung-1.json';
@@ -152,12 +152,36 @@ describe('Speichern und Laden', () => {
     expect(many[0]).toEqual([5, 0, 5, 0]);
   });
 
+  it('merkt sich abgelegte Waren (Fassung 8), sieben Tage lang', () => {
+    const heaps = withHeap(withHeap([], [120, -44, WARE.wood, 5, 10])!, [-7, 3, WARE.iron, 2, 4, '0000000a'])!;
+    expect(heaps).toEqual([[-7, 3, WARE.iron, 2, 4, '0000000a'], [120, -44, WARE.wood, 5, 10]]);
+    const saved = saveWorksite({ ...example(), heaps });
+    expect(load(saved)).toEqual({ ok: true, worksite: { ...example(), heaps } });
+    expect(load(edited(saved, 'kopf', (h) => (h.format = 7)))).toEqual({ ok: false, reason: 'broken' });
+    expect(load(edited(saveWorksite(example()), 'kopf', (h) => (h.format = 7)))).toEqual({ ok: true, worksite: example() });
+    expect(load({ ...saved, haufen: '[[1,2,9999,1,0]]' })).toEqual({ ok: false, reason: 'newer' });
+    for (const bad of ['{}', '[[1,2,2,0,0]]', '[[1,2,2,1]]', '[[1,2,2,1,-1]]', '[[1,2,2,1,0,"Anna"]]', '[[1,2,2,1,0],[1,2,2,1,5]]', '[[1,2,2,1,5],[3,2,2,1,0]]', '[[1.5,2,2,1,0]]']) expect(load({ ...saved, haufen: bad }), bad).toEqual({ ok: false, reason: 'broken' });
+    // Dazulegen zählt zusammen und verlängert, bei fremdem Besitz nicht.
+    expect(withHeap(heaps, [120, -44, WARE.wood, 3, 20])!.at(-1)).toEqual([120, -44, WARE.wood, 8, 20]);
+    expect(withHeap(heaps, [-7, 3, WARE.iron, 1, 20, '0000000b'])).toBeNull();
+    expect(withoutHeap(heaps, heaps[1]!, 2)).toEqual([heaps[0], [120, -44, WARE.wood, 3, 10]]);
+    expect(withoutHeap(heaps, heaps[1]!, 5)).toEqual([heaps[0]]);
+    expect(disownHeaps(heaps, '0000000a')[0]).toEqual([-7, 3, WARE.iron, 2, 4]);
+    expect(freshHeaps(heaps, 3 + HEAP_TICKS)).toBe(heaps);
+    expect(freshHeaps(heaps, 4 + HEAP_TICKS)).toEqual([heaps[1]]);
+    const fill = (n: number, ...owner: [] | [string]): readonly Heap[] | null => Array.from({ length: n }).reduce<readonly Heap[] | null>((all, _, k) => all && withHeap(all, [k, 0, WARE.wood, 1, 0, ...owner] as Heap), []);
+    expect(fill(MAX_HEAPS)).toHaveLength(MAX_HEAPS);
+    expect(fill(MAX_HEAPS + 1)).toBeNull();
+    expect(fill(MAX_HEAPS_EACH, '0000000a')).toHaveLength(MAX_HEAPS_EACH);
+    expect(fill(MAX_HEAPS_EACH + 1, '0000000a')).toBeNull();
+  });
+
   it('liest einen echten Stand der Fassung 1 vollständig', () => {
     // Mit `saveWorksite` vom 28.12.2026 geschrieben, vor Werkzeug und Wald.
     const read = loadWorksite(FIRST, { ground: 2, strata: 1 });
     if (!read.ok) throw new Error(read.reason);
     const { pits: [pit], ...rest } = read.worksite;
-    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], wild: [], stations: [], jobs: [], plants: [], hands: [] });
+    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], wild: [], heaps: [], stations: [], jobs: [], plants: [], hands: [] });
     expect([...pit!.columns]).toEqual([[70, { firm: 1650, loose: [[2, 20]] }]]);
     expect(new Set(pit!.ground.cm)).toEqual(new Set([1700]));
   });

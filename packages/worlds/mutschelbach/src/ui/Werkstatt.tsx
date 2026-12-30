@@ -1,14 +1,15 @@
 import {
-  BUILDINGS, OVEN_MAX, SMELT, TOOL_POWER, UPGRADES, canPay, lackText, needsText, openUpgrades, secondsLeft, smelted, upgradeBlocker, upgradeState, waresOf,
+  BUILDINGS, OVEN_MAX, SMELT, TOOL_POWER, UPGRADES, canPay, lackText, needsText, GRAB_M, heapsNear, openUpgrades, secondsLeft, smelted, upgradeBlocker, upgradeState,
   type Deed, type DigWork, type Spot,
 } from '@brett-und-blatt/graben';
+import { WARES } from '@brett-und-blatt/fabrik';
 import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
-import type { Bag, Gear, Station } from '@brett-und-blatt/werkort';
+import { HEAP_DAYS, type Bag, type Gear, type Station } from '@brett-und-blatt/werkort';
 import { useEffect, useState } from 'react';
 import type { Anliegen } from './useAnliegen';
 
 const WORK = { axe: 'Bäume fällen', hoe: 'Graben' } as const;
-/** So viel Holz legt ein Druck auf den Knopf ab. */
+/** So viele Waren legt ein Druck auf den Knopf ab. */
 const DROP = 5;
 
 export interface WerkstattProps {
@@ -20,7 +21,6 @@ export interface WerkstattProps {
   yaw: number;
   /** `stay`: Das Fenster bleibt danach offen. */
   onMake: (make: (work: DigWork) => Deed | null, stay?: boolean) => void;
-  onDropWood: (wares: number) => void;
   onClose: () => void;
   anliegen?: Anliegen | undefined;
   /** Öffnet das Fenster eines Auftrags. */
@@ -28,8 +28,8 @@ export interface WerkstattProps {
 }
 
 /** Fenster „Werkstatt“: der Ofen, wenn man an ihm steht, dann was man bauen kann, was dafür fehlt, und was man hat. */
-export function WerkstattFenster({ work, bag, gear, feet, yaw, onMake, onDropWood, onClose, anliegen, onAnliegen }: WerkstattProps) {
-  const wood = waresOf(bag, 'wood');
+export function WerkstattFenster({ work, bag, gear, feet, yaw, onMake, onClose, anliegen, onAnliegen }: WerkstattProps) {
+  const lying = heapsNear(work.heaps, feet, GRAB_M).filter((h) => work.mayPick(h));
   const oven = work.near('oven', feet);
   const bench = work.near('bench', feet);
   const buildings = (['bench', 'oven'] as const).filter((kind) => !work.stations.some((s) => s.kind === kind)).map((kind) => BUILDINGS[kind]);
@@ -71,7 +71,18 @@ export function WerkstattFenster({ work, bag, gear, feet, yaw, onMake, onDropWoo
             const best = UPGRADES.find((u) => u.tool === tool && u.tier === tier);
             return <KnsInfoRow key={tool} label={WORK[tool]} hint={best ? `${TOOL_POWER[tool][tier] / TOOL_POWER[tool][0]}-mal so schnell wie von Hand` : 'Noch ohne Werkzeug'} value={best?.name ?? 'Hände'} />;
           })}
-          {wood > 0 && <KnsActionRow label={`Holz im Beutel: ${wood}`} hint="Abgelegtes Holz ist weg, dafür wird im Beutel Platz." action={`${Math.min(DROP, wood)} ablegen`} onAction={() => onDropWood(DROP)} />}
+          {bag.wares.map(([ware, n]) => (
+            <KnsActionRow
+              key={ware} label={`${WARES[ware]!.name} im Beutel: ${n}`} hint={`Bleibt neben dir liegen, ${HEAP_DAYS} Tage lang.`}
+              action={`${Math.min(DROP, n)} ablegen`} onAction={() => onMake((w) => w.drop(ware, DROP, feet, yaw), true)}
+            />
+          ))}
+          {lying.map((heap) => (
+            <KnsActionRow
+              key={`${heap[0]},${heap[1]},${heap[2]}`} label={`${WARES[heap[2]]!.name} am Boden: ${heap[3]}`} hint="So viel in den Beutel passt." action="Aufheben"
+              onAction={() => onMake((w) => w.pick(heap, feet), true)}
+            />
+          ))}
           {[bench, oven].filter((s) => s !== null).map((station) => (
             <KnsActionRow key={station.kind} label={BUILDINGS[station.kind].name} hint="Beim Wegräumen bekommst du alles zurück." action="Wegräumen" onAction={() => onMake((w) => w.clear(station))} />
           ))}

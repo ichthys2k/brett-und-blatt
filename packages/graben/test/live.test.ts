@@ -1,8 +1,9 @@
 /* Zu mehreren am selben Hang: Alle Geräte rechnen dieselbe Reihe, auch wer später kommt oder unterwegs neu lädt. */
-import { MATERIALS, TILE_CELLS, freezeForest, freezeGround, toCm, type HeightField, type Region, type Strata } from '@brett-und-blatt/gelaende';
+import { MATERIALS, TILE_CELLS, UNITS_PER_WARE, freezeForest, freezeGround, toCm, type HeightField, type Region, type Strata } from '@brett-und-blatt/gelaende';
 import { changeSaplings, createWorksite, loadWorksite, openGrove, openPit, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { WARE } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
-import { LiveDigWork, UPGRADES, carriedUnits, clay, give, isDigCommand, stone, waresOf, wood, type Deed, type DigCommand, type LiveClock, type WorkInput, type WorkPlace } from '../src';
+import { LiveDigWork, UPGRADES, carriedUnits, clay, freeUnits, give, isDigCommand, stone, waresOf, wood, type Deed, type DigCommand, type LiveClock, type WorkInput, type WorkPlace } from '../src';
 
 const [SOIL, CLAY, , LIMESTONE] = MATERIALS.map((m) => m.id) as [number, number, number, number];
 const WORLD = { ground: 1, strata: 1 };
@@ -62,6 +63,31 @@ const read = (saved: string): Worksite => {
 };
 
 describe('Gemeinsam graben', () => {
+  it('lässt Abgelegtes für alle liegen; in der öffentlichen Stadt hebt es nur auf, wer es hingelegt hat', () => {
+    const hands = [{ member: ANNA, bag: give([wood(8)], { materials: [], wares: [] }), gear: createWorksite('x').gear }];
+    for (const own of [false, true]) {
+      const line = new Line({ ...site(), hands });
+      const [anna, ben] = [line.join(ANNA), line.join(BEN)];
+      for (const work of [anna, ben]) work.keepsOwners = own;
+      anna.drop(WARE.wood, 5, idle.feet, 0);
+      expect(hold(line, anna, idle, 0.2)).toEqual([{ kind: 'dropped', ware: WARE.wood, wares: 5 }]);
+      const heap = ben.heaps[0]!;
+      expect(heap[3]).toBe(5);
+      expect(heap[5]).toBe(own ? ANNA : undefined);
+      expect(ben.mayPick(heap)).toBe(!own);
+      ben.pick(heap, idle.feet);
+      hold(line, ben, idle, 0.2);
+      expect(waresOf(ben.bag, 'wood')).toBe(own ? 0 : 5);
+      expect(text(ben)).toBe(text(anna));
+      expect(text(line.join(BEN, read(text(anna))))).toBe(text(anna));
+      if (!own) continue;
+      // Wer geht, nimmt seinen Namen mit; das Holz darf dann jeder aufheben.
+      for (const { work } of line.devices) work.forget(ANNA);
+      expect(text(ben)).not.toContain(ANNA);
+      expect(ben.mayPick(ben.heaps[0]!)).toBe(true);
+    }
+  });
+
   it('ändert den Boden für alle, füllt aber nur den eigenen Beutel', () => {
     const line = new Line(site());
     const [anna, ben] = [line.join(ANNA), line.join(BEN)];
@@ -154,7 +180,13 @@ describe('Gemeinsam graben', () => {
       else if (what === 'craft') for (const u of UPGRADES) work.craft(u, work.stations[0] ? { x: work.stations[0].i * 2, z: work.stations[0].j * 2 } : feet);
       else if (what === 'oven') for (const s of work.stations.filter((x) => x.kind === 'oven')) (rnd() < 0.5 ? work.stoke(s) : work.unload(s));
       else if (what === 'clear') { if (rnd() < 0.3 && work.stations[0]) work.clear(work.stations[0]); }
-      else if (what === 'wood') work.discardWood(5);
+      else if (what === 'wood') {
+        // Erst aufheben, dann wieder ablegen und fünf dazu: Im Beutel muss Platz für den nächsten Baum bleiben.
+        const [heap] = work.heaps;
+        const n = heap ? Math.min(heap[3], Math.floor(freeUnits(work.bag) / UNITS_PER_WARE)) : 0;
+        if (heap && n > 0) work.pick(heap, { x: heap[0] / 10, z: heap[1] / 10 });
+        work.drop(WARE.wood, 5 + n, feet, 0);
+      }
       // Platz im Beutel, sonst fällt kein Baum.
       if (what === 'chop') for (const m of [SOIL, CLAY]) hold(line, work, { ...idle, dump: m, aim, feet }, 2);
       const input: WorkInput = what === 'dig' ? { ...idle, dig: true, aim, feet } : what === 'chop' && trees.length ? { ...idle, dig: true, tree: pick(trees), aim, feet }
@@ -169,6 +201,6 @@ describe('Gemeinsam graben', () => {
   }, 60_000);
 
   it('kam dabei an allen Handgriffen vorbei', () => {
-    for (const kind of ['dug', 'dumped', 'chopped', 'felled', 'planted', 'built', 'crafted', 'stoked', 'smelted', 'cleared']) expect(kinds, kind).toContain(kind);
+    for (const kind of ['dug', 'dumped', 'chopped', 'felled', 'planted', 'built', 'crafted', 'stoked', 'smelted', 'cleared', 'dropped', 'picked']) expect(kinds, kind).toContain(kind);
   });
 });
