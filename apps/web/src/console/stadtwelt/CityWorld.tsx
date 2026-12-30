@@ -146,7 +146,7 @@ function CityPlay({ klasse, rail, plot }: { klasse: string | null; rail: boolean
   const scope = `stadt:${klasse ?? 'offen'}:${you}`;
   const tracks = useRailStore(loaded, scope, true);
   const guide = rail && loaded ? (at: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={at} /> : undefined;
-  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise } = useFactoryShell(loaded, klasse ? NOTE_CLASS : NOTE_OPEN, scope, warning, true, guide);
+  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, klasse ? NOTE_CLASS : NOTE_OPEN, scope, warning, true, guide);
   const railway = useRail(rail ? loaded : null, tracks.store, near && !building);
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
@@ -166,7 +166,7 @@ function CityPlay({ klasse, rail, plot }: { klasse: string | null; rail: boolean
   const end = ENDS[state];
   if (end) return <EndPage {...end} />;
   if (!work || room === 'wait') return LOADING;
-  const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context };
+  const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context, tasten };
   return (
     <>
       <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={klasse ? undefined : report} guest={guest} />

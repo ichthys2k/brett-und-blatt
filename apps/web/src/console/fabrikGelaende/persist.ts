@@ -8,7 +8,7 @@ import { DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import type { LoadOutcome, SaveOutcome } from '../../lib/worksiteStore';
 import { dauer, MELDEN_AB_MS } from '@brett-und-blatt/fabrik-gelaende/echazwerk/abwesenheit';
 import type { Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
-import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import { restoreWorks, storeWorks, withoutPlot } from '@brett-und-blatt/fabrik-gelaende/save';
 import { exampleWorks, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Eigener Werkort dieser Probe, getrennt von den Grabständen. Steht in gespeicherten Ständen: nie ändern. */
@@ -72,6 +72,8 @@ export function advanceWorks(works: Works, ground: Ground, since: number, now: n
 /** Schreibt Stände der Reihe nach. Ohne `store` (nur zusehen, Messfabrik) geschieht nichts. */
 export class FactorySaver {
   private last: Promise<void> = Promise.resolve();
+  /** Solange ein Platz entfernt wird, darf keine Sicherung des alten Stands dazwischen. */
+  private removing = false;
 
   constructor(
     private store: { save(worksite: Worksite): Promise<SaveOutcome> } | null,
@@ -83,7 +85,7 @@ export class FactorySaver {
   /** `changes`: Umbauten in diesem Fenster; vor dem ersten entsteht kein Stand. `now`: bis dahin ist gerechnet. */
   save(works: Works, changes: number, now: number): Promise<void> {
     const { store } = this;
-    if (!store || (!this.stored && changes === 0)) return this.last;
+    if (!store || this.removing || (!this.stored && changes === 0)) return this.last;
     const next = storeWorks(this.worksite, works, DIG_VERSIONS, now);
     if (!next.ok) {
       this.store = null;
@@ -102,6 +104,36 @@ export class FactorySaver {
     // Die Ablage schreibt selbst nacheinander; fertig ist erst, wer auch auf die früheren gewartet hat.
     this.last = Promise.all([this.last, written]).then(() => undefined, () => undefined);
     return this.last;
+  }
+
+  /**
+   * Sichert die Fabrik ohne diesen selbst angelegten Bauplatz, in einem einzigen Schreiben. Zurück kommt der neue Stand,
+   * bei jedem Fehler `null`; dann bleibt alles, wie es war.
+   */
+  async without(works: Works, siteId: number, ground: Ground, now: number): Promise<Worksite | null> {
+    const { store } = this;
+    if (!store || this.removing) return null;
+    const next = storeWorks(this.worksite, works, DIG_VERSIONS, now);
+    const bare = next.ok ? withoutPlot(next.worksite, siteId, ground, DIG_VERSIONS) : null;
+    if (!next.ok || !bare) return null;
+    this.removing = true;
+    const write = async (): Promise<Worksite | null> => {
+      const outcome = await store.save(bare);
+      if (outcome === 'saved') {
+        this.worksite = bare;
+        this.stored = true;
+        this.report(null);
+        return bare;
+      }
+      // Ein mit dem Graben geteilter Werkort merkt sich auch Misslungenes; darum den alten Stand wieder hineinlegen.
+      await store.save(next.worksite);
+      if (outcome === 'foreign') this.store = null;
+      this.report(outcome);
+      return null;
+    };
+    const done = write().catch(() => null).finally(() => { this.removing = false; });
+    this.last = Promise.all([this.last, done]).then(() => undefined);
+    return done;
   }
 
   /** Wird wahr, wenn alles Angestoßene geschrieben ist. */
