@@ -1,10 +1,11 @@
 /** Aufträge der Leute am eigenen Werkort: wo sie liegen, was man bringt und wer wo fragt. Die Regeln stehen in `packages/anliegen`. */
 import { jobOf, pointsOf, toWorld, type Goods, type Job, type Need as JobNeed, type Point, type Spot as Plot } from '@brett-und-blatt/anliegen';
 import { WARES, type WareKey } from '@brett-und-blatt/fabrik';
-import { CELL_M } from '@brett-und-blatt/gelaende';
-import type { JobRecord } from '@brett-und-blatt/werkort';
+import { CELL_M, UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
+import type { Bag, JobRecord } from '@brett-und-blatt/werkort';
+import { freeUnits } from './carry';
 import type { Spot } from './aim';
-import type { Need } from './recipes';
+import { waresOf, type Need } from './recipes';
 
 /** Ein Auftrag an seinem festen Platz. Der Platz darf sich nie ändern, sobald Kinder dort gebaut haben. */
 export interface JobSite { job: Job; at: Plot }
@@ -43,4 +44,18 @@ const goodsOf = (needs: readonly JobNeed[]): [WareKey, number][] => needs.flatMa
 export function goodsLeft({ needs }: Job, record: JobRecord | undefined): Need[] {
   const brought = broughtTo(record);
   return goodsOf(needs).map(([key, count]) => ({ key, name: WARES.find((w) => w.key === key)!.name, count: count - (brought[key] ?? 0) })).filter(({ count }) => count > 0);
+}
+
+/** Unter so viel freiem Platz (Waren) passt kein gefällter Baum mehr in den Beutel: die größte Buche gibt sechs Holz. */
+const ROOM_FOR_A_TREE = 6;
+
+/** Der nächste Schritt zu den fehlenden Waren, kurz; `null` = nichts fehlt oder es gibt nichts zu raten. */
+export function goodsHint({ needs }: Job, record: JobRecord | undefined, bag: Bag): string | null {
+  const left = goodsLeft({ needs } as Job, record);
+  if (left.length === 0) return null;
+  if (left.some(({ key }) => waresOf(bag, key) > 0)) return 'Du hast etwas dabei: hier „Abgeben“.';
+  const wood = left.some(({ key }) => key === 'wood');
+  if (wood && freeUnits(bag) < ROOM_FOR_A_TREE * UNITS_PER_WARE) return 'Beutel zu voll: Fach mit Inhalt wählen und ausschütten.';
+  if (wood) return 'Holz: Fälle Bäume, etwa im Wäldchen.';
+  return left.some(({ key }) => key === 'limestone') ? 'Kalkstein gräbst du unter den Felsbrocken.' : null;
 }

@@ -1,0 +1,1 @@
+**30.12.2026 – Tenne in zwei Schritten.** Belag auf derselben Fläche zählt beim Ebnen und Graben als Schicht obendrauf (`coverOn`, `LAYER_CM` in `packages/anliegen/src/check.ts`), Anzeige „Schritt 1 von 2“ (`stepLabel`).

@@ -1,8 +1,8 @@
 /** Die Liste zum Abhaken: ein kurzer Satz je Punkt, aus den Daten gerechnet, damit Text und Prüfung nie auseinanderlaufen. */
 import { WARES, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, MATERIALS, SPECIES } from '@brett-und-blatt/gelaende';
-import type { NeedState } from './check';
-import type { Area, Goods, Need } from './types';
+import { coverOn, type FlowStop, type NeedState } from './check';
+import type { Area, Goods, Job, Need } from './types';
 
 const metres = (cm: number): string => (cm < 100 ? `${cm} cm` : `${String(cm / 100).replace('.', ',')} m`);
 const sizeOf = ([[x0, y0], [x1, y1]]: Area): string => `${(x1 - x0 + 1) * CELL_M} × ${(y1 - y0 + 1) * CELL_M} m`;
@@ -37,4 +37,33 @@ export function progressText({ need, done, have, want }: NeedState): string {
   if (need.kind === 'trees' || need.kind === 'goods') return `${have} von ${want}`;
   const quarter = Math.floor((have / want) * 4);
   return ['noch am Anfang', 'ein Stück geschafft', 'zur Hälfte', 'fast fertig'][quarter]!;
+}
+
+/** Was zu tun ist samt Stand, ohne eine Zahl doppelt zu nennen: „Bringe Holz: 0 von 10“, nicht „Bringe Holz: 10: 0 von 10“. */
+export function needLine(state: NeedState): string {
+  const { need, have, want, done } = state;
+  if (need.kind === 'goods' && !done) {
+    const wares = Object.keys(need.goods) as WareKey[];
+    if (wares.length === 1) return `Bringe ${WARES.find((w) => w.key === wares[0])!.name}: ${have} von ${want}`;
+  }
+  if (need.kind === 'flow' && !done) {
+    return `Rinne vom roten zum blauen Fähnchen, ${metres(need.depth)} tief: ${Math.max(0, have - 1) * CELL_M} von ${(want - 1) * CELL_M} m`;
+  }
+  return `${needText(need)} (${progressText(state)})`;
+}
+
+const STOPS: Readonly<Record<FlowStop, string>> = {
+  shallow: 'Folge den gelben Punkten: An der orangen Spitze ist es noch nicht tief genug.',
+  uphill: 'Dort geht es bergauf: Grab an der orangen Spitze noch tiefer.',
+  pit: 'Das Loch ist zu tief, da kommt das Wasser nicht heraus. Schütte es an der blauen Spitze auf.',
+  bank: 'Der Rand ist zu niedrig: Schütte an der blauen Spitze etwas auf.',
+};
+
+/** Was der Rinne gerade fehlt, in Worten. */
+export const flowText = (stop: FlowStop): string => STOPS[stop];
+
+/** „Schritt 1 von 2: “ vor dem Ebnen oder Graben, „Schritt 2 von 2: “ vor dem Belag darauf; sonst leer. */
+export function stepLabel(job: Pick<Job, 'needs'>, need: Need): string {
+  if (coverOn(job, need)) return 'Schritt 1 von 2: ';
+  return need.kind === 'cover' && job.needs.some((n) => coverOn(job, n) === need.material) ? 'Schritt 2 von 2: ' : '';
 }

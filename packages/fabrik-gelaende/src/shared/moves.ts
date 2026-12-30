@@ -8,6 +8,7 @@
  * Ein Zug nennt genau das, was die Person gesehen hat. Passt es beim Anwenden nicht mehr, weil jemand schneller war, lehnen
  * ihn alle Geräte mit demselben Grund ab.
  */
+import { FAR_WARES } from '../trade';
 import type { Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, isRailTrack } from '../rails';
 import { BUILDING, RECIPES, WARES } from '@brett-und-blatt/fabrik';
@@ -50,6 +51,8 @@ export type FactoryMove =
   | { k: 'unline'; area: AreaIndex; id: number }
   /** Eigene Bahn (D7): Linie mit Zug und das abgesteckte Gleis. `travel` wie bei `line`. Zum Abbauen reicht `unline`. */
   | { k: 'rail'; from: Ref; to: Ref; ware: number; travel: readonly [there: number, back: number]; track: Track }
+  /** Probe aus einem Fernland mitgebracht (D8). Ob man dort stand, prüft nur das Gerät. */
+  | { k: 'sample'; ware: number }
   /** Baumaterial aus dem eigenen Beutel ins Baulager des Platzes legen. */
   | { k: 'unload'; area: AreaIndex }
   /** Einen neuen Bauplatz anlegen (`plots.ts`). */
@@ -103,6 +106,7 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
       && (m.old === undefined || isRef(m.old));
   }
   if (m.k === 'found') return isFoundMove(m);
+  if (m.k === 'sample') return FAR_WARES.includes(m.ware as number);
   if (m.k === 'rail') {
     return isRef(m.from) && isRef(m.to) && isWare(m.ware) && isRailTrack(m.track) && m.track.points.length <= MAX_SHARED_POINTS
       && Array.isArray(m.travel) && m.travel.length === 2 && m.travel.every((t) => isInt(t, 1, TRAVEL_MAX));

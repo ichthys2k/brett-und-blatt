@@ -11,3 +11,10 @@ it('meldet dem schlichten Boden den Schnee vor der Pflaster-Erkennung', () => {
   expect(stellen.every((s) => s >= 0)).toBe(true);
   expect([...stellen].sort((a, b) => a - b)).toEqual(stellen);
 });
+
+it('malt den hellen Ufersaum nie auf Gegrabenes, sonst wäre der ebene Grund einer Grube weiß', () => {
+  const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} as Record<string, unknown> };
+  gelaendeStoff(true, false, true).onBeforeCompile(shader as never, null as never);
+  expect(shader.fragmentShader).toContain('float ufer = smoothstep(-2.1, -1.8, vFelder.w');
+  expect(shader.fragmentShader).toContain('vec3(0.85, 0.93, 0.95), ufer * ');
+});
