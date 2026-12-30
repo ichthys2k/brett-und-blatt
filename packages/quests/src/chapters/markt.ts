@@ -548,7 +548,7 @@ export const MARKET_CHAPTER: StoryChapter = {
         },
         {
           id: 'neu',
-          prompt: 'Die große Mutschel gibt es heute 25 % günstiger. Was kostet sie jetzt?',
+          prompt: 'Die große Mutschel kostet 2,40 €. Heute gibt es sie 25 % günstiger. Was kostet sie jetzt?',
           answer: '1,80',
           hint: 'Zieh den Rabatt, den du gerade ausgerechnet hast, vom alten Preis ab.',
           wrong: { '0,60': 'Das ist der Rabatt. Gefragt ist, was danach noch zu bezahlen ist.', '2,15': 'Du hast 25 Cent abgezogen. 25 % sind ein Viertel vom Preis.' },

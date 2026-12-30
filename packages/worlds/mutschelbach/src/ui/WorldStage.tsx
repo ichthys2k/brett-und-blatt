@@ -1043,6 +1043,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       const r = externerTeil(a.bau.daten, new Set(a.anbindung.tat), ereignis);
       if (!r) continue;
       a.anbindung.onTeil(r.teil);
+      onSound?.('quiz-richtig');
       pushRef.current(r.meldung, 'info');
     }
   };
@@ -1055,6 +1056,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (r.meldung) pushRef.current(r.meldung, 'info');
     if (!r.teil) return;
     a.anbindung.onTeil(r.teil);
+    onSound?.('quiz-richtig');
     const fertig = new Set([...a.anbindung.tat, r.teil]);
     if (auftragsTeile(a.bau.daten).every((t) => fertig.has(t))) pushRef.current(`Geschafft! Geh zu ${a.bau.daten.geber.name}.`, 'info');
   };

@@ -1607,6 +1607,7 @@ const de = {
   'story.more': 'Mehr ({n}/{total})',
   'story.before': 'Noch einmal zurück',
   'story.all': 'Alles lesen',
+  'story.facts': 'Das wurde gesagt',
   'story.right': 'Richtig!',
   'story.world': 'Zur Welt',
   'story.errands': 'Aufträge in der Stadt',
