@@ -27,7 +27,6 @@ Rechtsgrundlagen (DSGVO, kurz): **b** = Art. 6 Abs. 1 lit. b (gewünschte Funkti
 | Gutscheine und Briefkasten (`RedeemLedger`) | Backzeit, Lob und Quests von zu Hause | eingelöste Kennungen dauerhaft (Kennung, Zeitpunkt, Hashwert); Briefkasten 13 Monate ohne Zugriff | „Verbindung lösen“, „Pass überall löschen“, Eltern, Frist | b; Quests von zu Hause a |
 | Welt-Plätze (`WorldVault`) | Welten sichern | 400 Tage ohne Zugriff | Platz oder alle löschen, „Pass überall löschen“, Wecker | b |
 | Öffentliche Bibliothek (`PublicLibrary`, R2) | Lernpakete für alle | Spitzname und Schulcode 1 Jahr nach Freigabe; Paket bis zum Zurückziehen; unvollständiger Upload 1 h | Zurückziehen, Ablehnung, „Pass überall löschen“, Wecker und Zeitplan | a |
-| Gruppe im Aufbauspiel (`WorkGroup`, nur nach Freischaltung) | gemeinsam bauen | 400 Tage ohne Zugriff; Werkort herausgenommener Personen 30 Tage; Einladung 24 h | Verlassen, Werkort löschen, Wecker | b |
 | Konto am Abbauberg (`MineSite`, nur nach Freischaltung) | Gegrabenes genau einmal gutschreiben | 90 Tage nach dem letzten Stich | Konto löschen, Wecker | b |
 | Gemeinsame Baustelle (`BuildSite`) | Stadt Mutschelbach | Änderungsprotokoll 30 Tage, Sicherungen 14 Tage, Gebautes bis zum Entfernen, Einladung bis zum Löschen durch den Betreiber | Aufräumlauf, Betreiber | a |
 | KI-Zählung (`AiBudget` und Klasse/Schule) | Kosten begrenzen | bis zum neuen Monat bzw. zur neuen Woche | beginnt neu | b, f |
