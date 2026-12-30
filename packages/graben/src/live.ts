@@ -99,8 +99,11 @@ export class LiveDigWork extends DigWork {
   private done = false;
   private told = false;
   private chronicle: Chronicle | null = null;
-  /** Öffentliche Stadt: Abgelegtes hebt nur auf, wer es hingelegt hat. Sonst merkt sich der Stand niemanden. */
-  keepsOwners = false;
+  /**
+   * `all`: Abgelegtes liegt für alle da, der Stand merkt sich niemanden. `own`: Nur wer es hingelegt hat, hebt es auf; dafür steht
+   * die Kennung am Haufen. `gone`: Abgelegtes ist weg.
+   */
+  heapRule: 'all' | 'own' | 'gone' = 'all';
 
   constructor(worksite: Worksite, place: WorkPlace, private readonly clock: LiveClock, private readonly me: string, private readonly send: (command: DigCommand) => void) {
     super(worksite, { ...place, clock: () => clock.ms });
@@ -203,7 +206,7 @@ export class LiveDigWork extends DigWork {
         return site ? super[c.k](site) : null;
       }
       case 'drop':
-        return this.lay(c.ware, c.wares, c.x, c.z, this.keepsOwners ? who : undefined);
+        return this.leavesHeaps ? this.lay(c.ware, c.wares, c.x, c.z, this.heapRule === 'own' ? who : undefined) : this.discard(c.ware, c.wares);
       case 'pick': {
         const heap = this.heaps.find((h) => h[0] === c.x && h[1] === c.z && h[2] === c.ware);
         return heap && this.isFor(heap, who) ? super.pick(heap, spot(c.feet)) : null;
@@ -223,6 +226,10 @@ export class LiveDigWork extends DigWork {
       }
     };
     return { count: (key) => as(() => this.goods(key)), take: (key, n) => as(() => this.takeGoods(key, n)) };
+  }
+
+  override get leavesHeaps(): boolean {
+    return this.heapRule !== 'gone';
   }
 
   private isFor(heap: Heap, who: string): boolean {

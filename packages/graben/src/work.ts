@@ -204,6 +204,11 @@ export class DigWork implements LiveField {
     return (this.heapsNow = freshHeaps(this.heapsNow, this.forestNow));
   }
 
+  /** Bleibt Abgelegtes liegen? */
+  get leavesHeaps(): boolean {
+    return true;
+  }
+
   /** Darf, wer hier spielt, diesen Haufen aufheben? */
   mayPick(_heap: Heap): boolean {
     return true;
@@ -225,6 +230,15 @@ export class DigWork implements LiveField {
     this.hand.bag = changeWare(this.hand.bag, ware, -n);
     this.count++;
     return { kind: 'dropped', ware, wares: n };
+  }
+
+  /** Wirft Waren weg; `null` = nichts davon im Beutel. */
+  protected discard(ware: WareId, wares: number): Deed | null {
+    const n = Math.min(wares, amountOf(this.hand.bag.wares, ware));
+    if (n <= 0) return null;
+    this.hand.bag = changeWare(this.hand.bag, ware, -n);
+    this.count++;
+    return { kind: 'discarded', ware, wares: n };
   }
 
   /** Hebt auf, so viel in den Beutel passt. */

@@ -163,7 +163,7 @@ export function upgradeBlocker(upgrade: Upgrade, state: UpgradeState, bag: Bag):
 }
 
 /** Gute Nachrichten, alles andere sind Hinweise. */
-export const isGood = (deed: Deed): boolean => ['felled', 'dropped', 'picked', 'crafted', 'built', 'stoked', 'smelted', 'brought', 'helped'].includes(deed.kind);
+export const isGood = (deed: Deed): boolean => ['felled', 'dropped', 'discarded', 'picked', 'crafted', 'built', 'stoked', 'smelted', 'brought', 'helped'].includes(deed.kind);
 
 /** Hinweis im Ereignisband, `null` = nichts zu sagen. */
 export function deedHint(deed: Deed): string | null {
@@ -171,6 +171,7 @@ export function deedHint(deed: Deed): string | null {
   if (deed.kind === 'felled' || deed.kind === 'wildFelled') return `${deed.wood} Holz${deed.saplings > 0 ? ` und ${deed.saplings} ${deed.saplings === 1 ? 'Setzling' : 'Setzlinge'}` : ''} im Beutel.`;
   if (deed.kind === 'dropped') return `${deed.wares} ${WARES[deed.ware]!.name} ${deed.wares === 1 ? 'liegt' : 'liegen'} neben dir und ${deed.wares === 1 ? 'bleibt' : 'bleiben'} ${HEAP_DAYS} Tage da.`;
   if (deed.kind === 'picked') return `${deed.wares} ${WARES[deed.ware]!.name} aufgehoben.${deed.left > 0 ? ` ${deed.left} ${deed.left === 1 ? 'passt' : 'passen'} nicht mehr in den Beutel.` : ''}`;
+  if (deed.kind === 'discarded') return `${deed.wares} ${WARES[deed.ware]!.name} weggeworfen.`;
   if (deed.kind === 'heapsFull') return 'Es liegt schon zu viel am Boden. Heb erst etwas auf.';
   if (deed.kind === 'crafted') return `${deed.upgrade.name} fertig! ${deed.upgrade.text}`;
   if (deed.kind === 'built') return `${BUILDINGS[deed.station].name} steht! ${BUILDINGS[deed.station].text}`;

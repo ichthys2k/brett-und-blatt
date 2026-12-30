@@ -73,8 +73,8 @@ export function WerkstattFenster({ work, bag, gear, feet, yaw, onMake, onClose, 
           })}
           {bag.wares.map(([ware, n]) => (
             <KnsActionRow
-              key={ware} label={`${WARES[ware]!.name} im Beutel: ${n}`} hint={`Bleibt neben dir liegen, ${HEAP_DAYS} Tage lang.`}
-              action={`${Math.min(DROP, n)} ablegen`} onAction={() => onMake((w) => w.drop(ware, DROP, feet, yaw), true)}
+              key={ware} label={`${WARES[ware]!.name} im Beutel: ${n}`} hint={work.leavesHeaps ? `Bleibt neben dir liegen, ${HEAP_DAYS} Tage lang.` : 'In der öffentlichen Stadt ist es dann weg.'}
+              action={`${Math.min(DROP, n)} ${work.leavesHeaps ? 'ablegen' : 'wegwerfen'}`} onAction={() => onMake((w) => w.drop(ware, DROP, feet, yaw), true)}
             />
           ))}
           {lying.map((heap) => (
