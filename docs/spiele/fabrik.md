@@ -543,7 +543,7 @@ Jeder Bauplatz mit einem „Ziel“ bekommt eine Siedlung. Sie wächst mit dem, 
 
 ## Großprojekte (Z5, Probestück, 30.12.2026)
 
-Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufzug**. Allein, je Bauplatz höchstens eines.
+Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufzug** und die **Marienkirche** (ohne Hang, möglichst eben; nach dem Bau läuten die Glocken). Allein, je Bauplatz höchstens eines.
 
 - **Regeln** (`packages/fabrik-gelaende/src/projects.ts`): Es zählt, was seit dem Beginn im „Ziel“ des Platzes ankommt (dieselben Waren versorgen auch die Siedlung), dazu, was der Knopf „Aus dem Vorrat bringen“ holt. Übriges gilt für spätere Abschnitte. Was beim Bauen aus einem Lager bezahlt wird, zählt nicht (`counted` in `projectSite.ts`).
 - **Mengen** (Startwerte): Fundament 40 Quader, 30 Schotter · Mast 40 Holz, 60 Bretter · Seil 20 Seil · Korb 30 Bretter, 5 Seil.

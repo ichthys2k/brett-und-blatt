@@ -54,6 +54,20 @@ export const PROJECTS = {
     uphill: true,
     liftsLines: true,
   },
+  church: {
+    name: 'Marienkirche',
+    why: 'Die Stadt wünscht sich eine Kirche wie die Marienkirche in Reutlingen, mit hohem Turm, Glocken und einem goldenen Engel obendrauf.',
+    perk: 'Die Marienkirche steht: Oben läuten die Glocken, und auf dem Turm glänzt der goldene Engel.',
+    sections: [
+      { name: 'Fundament', built: 'Das Fundament liegt.', needs: { ashlar: 60, gravel: 40 } },
+      { name: 'Langhaus', built: 'Die Mauern des Langhauses stehen.', needs: { ashlar: 80, wood: 30 } },
+      { name: 'Dach', built: 'Das Dach ist gedeckt.', needs: { board: 80, scaffold: 6 } },
+      { name: 'Turm', built: 'Der Turm ragt über die Stadt.', needs: { ashlar: 80, scaffold: 10 } },
+      { name: 'Glocken', built: 'Die Glocken hängen.', needs: { bell: 3, rope: 10 } },
+    ],
+    pads: [{ along: 0, size: 6 }, { along: 6, size: 6 }, { along: 12, size: 4 }],
+    uphill: false,
+  },
 } as const satisfies Record<string, ProjectKind>;
 export type ProjectId = keyof typeof PROJECTS;
 export const PROJECT_IDS = Object.keys(PROJECTS) as ProjectId[];
@@ -182,6 +196,11 @@ export function findPlace(hill: Hill, kind: ProjectId, occupied: Occupied = () =
     if (bulges) continue;
     const cells = cellsAt(hill, kind, place);
     if (cells.some((cell) => taken[cell])) continue;
+    // Ohne Hang: je ebener, desto weniger Sockel.
+    if (!uphill) {
+      const heights = cells.map((cell) => site.heights?.[cell] ?? 0);
+      score -= (Math.max(...heights) - Math.min(...heights)) / 40;
+    }
     // Auch unter dem Seil soll möglichst nichts stehen.
     const between = Array.from({ length }, (_, n) => (y + dy * n) * side + x + dx * n);
     score -= Math.max(...[...cells, ...between].map((cell) => cost[cell]!)) * 8;

@@ -239,3 +239,23 @@ describe('Bild', () => {
     expect(hill.site.id).toBe(HANG.spec.id);
   });
 });
+
+describe('Marienkirche', () => {
+  it('findet in beiden Plätzen eine Baustelle und steht nach allen Abschnitten', () => {
+    for (const area of [0, 1]) {
+      const runner = new Runner(exampleWorks(ground));
+      expect(runner.startProject(area, 'church')).toBe(true);
+      const hill = runner.works.hills[area]!;
+      const { kind, place } = hill.project!;
+      expect(isClear(hill, kind, place!)).toBe(true);
+      for (const s of kindOf('church').sections) deliver(hill, s.needs);
+      expect(progressOf(hill.project!, hill.site.delivered).done).toBe(true);
+      expect(liftsLines(hill)).toBe(false);
+      const scene = new ProjectScene(false);
+      scene.set(projectAt(hill));
+      scene.update(40, false);
+      expect(scene.root.children.length).toBe(2);
+      scene.dispose();
+    }
+  });
+});
