@@ -11,3 +11,4 @@ export { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps, type SurfaceId } fro
 export { FullscreenIcon, canUseNativeFullscreen, currentFullscreenElement, useFullscreen3D, type Fullscreen3DHandle } from './fullscreen';
 export { ChessFrame, useSquareWood } from './chessboard';
 export { ContactShadow, useGloss } from './boards';
+export { SchlichtContext } from './stoff';

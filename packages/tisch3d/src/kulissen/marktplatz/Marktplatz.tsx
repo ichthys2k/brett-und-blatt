@@ -33,6 +33,7 @@ import { flickerIntensity, reducedMotion, scalePointLight } from '../bausteine/l
 import { NIGHT_SKY_FOG_COLOR, NightSkybox } from '../bausteine/NightSkybox';
 import { KenneyKulisse } from '../kenney/KenneyKulisse';
 import type { BackdropCamera, BackdropProps, Footprint } from '../types';
+import { Lampe, Stoff } from '../../stoff';
 
 /**
  * Erzeugt eine knackige, plastische Marktplatz-Bodentextur (768×768) samt Bump- und Roughness-Map:
@@ -417,15 +418,15 @@ function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: 
       <group>
         <mesh position={[0, trunkH / 2, 0]} castShadow>
           <cylinderGeometry args={[0.016, 0.024, trunkH, 8]} />
-          <meshStandardMaterial color="#4e3522" roughness={0.92} />
+          <Stoff color="#4e3522" roughness={0.92} />
         </mesh>
         <mesh position={[0, trunkH + crownR * 0.65, 0]} castShadow>
           <dodecahedronGeometry args={[crownR, 1]} />
-          <meshStandardMaterial color="#3b6334" roughness={0.86} />
+          <Stoff color="#3b6334" roughness={0.86} />
         </mesh>
         <mesh position={[crownR * 0.42, trunkH + crownR * 0.35, crownR * 0.22]} castShadow>
           <dodecahedronGeometry args={[crownR * 0.68, 1]} />
-          <meshStandardMaterial color="#48753e" roughness={0.86} />
+          <Stoff color="#48753e" roughness={0.86} />
         </mesh>
       </group>
     );
@@ -436,15 +437,15 @@ function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: 
       <group>
         <mesh position={[0, r * 0.72, 0]} castShadow>
           <dodecahedronGeometry args={[r, 1]} />
-          <meshStandardMaterial color="#3f6e37" roughness={0.88} />
+          <Stoff color="#3f6e37" roughness={0.88} />
         </mesh>
         <mesh position={[r * 0.45, r * 0.55, r * 0.25]}>
           <dodecahedronGeometry args={[r * 0.68, 1]} />
-          <meshStandardMaterial color="#4f8243" roughness={0.88} />
+          <Stoff color="#4f8243" roughness={0.88} />
         </mesh>
         <mesh position={[-r * 0.35, r * 0.9, r * 0.3]}>
           <sphereGeometry args={[r * 0.18, 6, 6]} />
-          <meshStandardMaterial color="#e09a3c" roughness={0.7} />
+          <Stoff color="#e09a3c" roughness={0.7} />
         </mesh>
       </group>
     );
@@ -454,15 +455,15 @@ function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: 
       <group>
         <mesh position={[-0.018, 0.026, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.052, 0.052, 0.052]} />
-          <meshStandardMaterial color="#7b522e" roughness={0.85} />
+          <Stoff color="#7b522e" roughness={0.85} />
         </mesh>
         <mesh position={[0.024, 0.02, 0.014]} rotation={[0, 0.35, 0]} castShadow>
           <boxGeometry args={[0.04, 0.04, 0.04]} />
-          <meshStandardMaterial color="#8c6139" roughness={0.85} />
+          <Stoff color="#8c6139" roughness={0.85} />
         </mesh>
         <mesh position={[-0.01, 0.066, -0.004]} rotation={[0, -0.25, 0]} castShadow>
           <boxGeometry args={[0.036, 0.032, 0.036]} />
-          <meshStandardMaterial color="#b99c72" roughness={0.92} />
+          <Stoff color="#b99c72" roughness={0.92} />
         </mesh>
       </group>
     );
@@ -472,15 +473,15 @@ function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: 
       <group>
         <mesh position={[0, 0.032, 0]} receiveShadow>
           <cylinderGeometry args={[0.072, 0.08, 0.064, 10]} />
-          <meshStandardMaterial color="#67605a" roughness={0.9} />
+          <Stoff color="#67605a" roughness={0.9} />
         </mesh>
         <mesh position={[0, 0.056, 0]}>
           <cylinderGeometry args={[0.058, 0.058, 0.018, 10]} />
-          <meshStandardMaterial color="#3c6b8e" roughness={0.22} metalness={0.15} />
+          <Stoff color="#3c6b8e" roughness={0.22} metalness={0.15} />
         </mesh>
         <mesh position={[0, 0.095, 0]}>
           <cylinderGeometry args={[0.016, 0.02, 0.09, 8]} />
-          <meshStandardMaterial color="#58524c" roughness={0.9} />
+          <Stoff color="#58524c" roughness={0.9} />
         </mesh>
       </group>
     );
@@ -490,11 +491,11 @@ function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: 
       <group>
         <mesh position={[0, 0.04, 0]}>
           <boxGeometry args={[0.16, 0.08, 0.09]} />
-          <meshStandardMaterial color="#6b4426" roughness={0.85} />
+          <Stoff color="#6b4426" roughness={0.85} />
         </mesh>
         <mesh position={[0, 0.145, 0]} rotation={[0.22, 0, 0]}>
           <boxGeometry args={[0.18, 0.018, 0.12]} />
-          <meshStandardMaterial color="#a4382c" roughness={0.8} />
+          <Stoff color="#a4382c" roughness={0.8} />
         </mesh>
       </group>
     );
@@ -507,17 +508,17 @@ function BuildingFallback({ kind, height }: { kind: MarketBuildingKind; height: 
     <group>
       <mesh position={[0, wallH / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[w, wallH, d]} />
-        <meshStandardMaterial color={kind === 'haus-turm' ? '#6a625b' : '#c9b79c'} roughness={0.88} />
+        <Stoff color={kind === 'haus-turm' ? '#6a625b' : '#c9b79c'} roughness={0.88} />
       </mesh>
       <mesh position={[0, wallH + roofH / 2, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[Math.max(w, d) * 0.78, roofH, 4]} />
-        <meshStandardMaterial color={kind === 'haus-giebel' ? '#58392a' : '#7b3828'} roughness={0.86} />
+        <Stoff color={kind === 'haus-giebel' ? '#58392a' : '#7b3828'} roughness={0.86} />
       </mesh>
       {/* Warm leuchtende Fenster */}
       {[-w * 0.24, w * 0.24].map((wx, i) => (
         <mesh key={i} position={[wx, wallH * 0.56, d / 2 + 0.002]}>
           <planeGeometry args={[0.032, 0.042]} />
-          <meshStandardMaterial color="#ffd580" emissive="#ff9f38" emissiveIntensity={1.4} roughness={0.3} />
+          <Stoff color="#ffd580" emissive="#ff9f38" emissiveIntensity={1.4} roughness={0.3} />
         </mesh>
       ))}
     </group>
@@ -648,12 +649,12 @@ function FestivePennantLine({ from, to }: { from: Vec3; to: Vec3 }) {
     <group ref={grpRef}>
       {/* Sichtbare, leicht durchhängende Hanfschnur */}
       <mesh geometry={ropeGeo}>
-        <meshStandardMaterial color="#b59a72" emissive="#3d2d18" emissiveIntensity={0.35} roughness={0.85} />
+        <Stoff color="#b59a72" emissive="#3d2d18" emissiveIntensity={0.35} roughness={0.85} />
       </mesh>
       {points.map((p, i) => (
         <mesh key={i} position={[p.x, p.y, p.z]} rotation={[0, angleY + Math.PI / 2, Math.PI]}>
           <coneGeometry args={[0.015, 0.034, 3]} />
-          <meshStandardMaterial color={p.color} roughness={0.85} side={DoubleSide} />
+          <Stoff color={p.color} roughness={0.85} side={DoubleSide} />
         </mesh>
       ))}
     </group>
@@ -674,24 +675,24 @@ function TavernBanner({ position, rotationY = 0, color = '#9c2d24' }: { position
     <group position={position} rotation={[0, rotationY, 0]}>
       <mesh position={[0, 0.09, 0]}>
         <cylinderGeometry args={[0.004, 0.005, 0.18, 10]} />
-        <meshStandardMaterial color="#4a311e" roughness={0.8} />
+        <Stoff color="#4a311e" roughness={0.8} />
       </mesh>
       <mesh position={[0, 0.182, 0]}>
         <sphereGeometry args={[0.008, 10, 8]} />
-        <meshStandardMaterial color="#d4a043" metalness={0.6} roughness={0.35} />
+        <Stoff color="#d4a043" metalness={0.6} roughness={0.35} />
       </mesh>
       <mesh position={[0.025, 0.168, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.003, 0.003, 0.05, 8]} />
-        <meshStandardMaterial color="#4a311e" roughness={0.8} />
+        <Stoff color="#4a311e" roughness={0.8} />
       </mesh>
       <group ref={clothRef} position={[0.026, 0.166, 0]}>
         <mesh position={[0, -0.042, 0]}>
           <planeGeometry args={[0.044, 0.082]} />
-          <meshStandardMaterial color={color} roughness={0.85} side={DoubleSide} />
+          <Stoff color={color} roughness={0.85} side={DoubleSide} />
         </mesh>
         <mesh position={[0, -0.028, 0.001]}>
           <ringGeometry args={[0.007, 0.011, 14]} />
-          <meshStandardMaterial color="#e6b450" metalness={0.4} roughness={0.4} side={DoubleSide} />
+          <Stoff color="#e6b450" metalness={0.4} roughness={0.4} side={DoubleSide} />
         </mesh>
       </group>
     </group>
@@ -713,19 +714,19 @@ function StreetLantern({ position, phase = 0, vr = false, worldScale = 1 }: { po
     <group scale={vr ? 0.72 : 1}>
       <mesh position={[0, 0.014, 0]}>
         <cylinderGeometry args={[0.02, 0.026, 0.028, 8]} />
-        <meshStandardMaterial color="#5c534c" roughness={0.88} />
+        <Stoff color="#5c534c" roughness={0.88} />
       </mesh>
       <mesh position={[0, 0.09, 0]}>
         <cylinderGeometry args={[0.006, 0.009, 0.14, 10]} />
-        <meshStandardMaterial color="#2a2725" metalness={0.55} roughness={0.45} />
+        <Stoff color="#2a2725" metalness={0.55} roughness={0.45} />
       </mesh>
       <mesh position={[0, 0.168, 0]}>
         <cylinderGeometry args={[0.019, 0.014, 0.032, 6]} />
-        <meshStandardMaterial color="#ffcf70" emissive="#ff9f30" emissiveIntensity={1.6} roughness={0.25} />
+        <Stoff color="#ffcf70" emissive="#ff9f30" emissiveIntensity={1.6} roughness={0.25} />
       </mesh>
       <mesh position={[0, 0.19, 0]}>
         <coneGeometry args={[0.024, 0.02, 6]} />
-        <meshStandardMaterial color="#2a2725" metalness={0.55} roughness={0.45} />
+        <Stoff color="#2a2725" metalness={0.55} roughness={0.45} />
       </mesh>
     </group>
   );
@@ -744,7 +745,7 @@ function StreetLantern({ position, phase = 0, vr = false, worldScale = 1 }: { po
       ) : (
         fallback
       )}
-      {!vr && <pointLight ref={lightRef} position={[0, 0.17, 0]} color="#ff9933" intensity={scaled.intensity} distance={scaled.distance} decay={2} />}
+      {!vr && <Lampe ref={lightRef} position={[0, 0.17, 0]} color="#ff9933" intensity={scaled.intensity} distance={scaled.distance} decay={2} />}
     </group>
   );
 }
@@ -757,15 +758,15 @@ function TavernBarrel({ position, scale = 1, rotY = 0, vr = false }: { position:
     <group>
       <mesh position={[0, 0.045, 0]}>
         <cylinderGeometry args={[0.03, 0.032, 0.09, 14]} />
-        <meshStandardMaterial color="#6e4427" roughness={0.8} />
+        <Stoff color="#6e4427" roughness={0.8} />
       </mesh>
       <mesh position={[0, 0.022, 0]}>
         <torusGeometry args={[0.0315, 0.0025, 8, 20]} />
-        <meshStandardMaterial color="#2f2c2a" metalness={0.6} roughness={0.45} />
+        <Stoff color="#2f2c2a" metalness={0.6} roughness={0.45} />
       </mesh>
       <mesh position={[0, 0.068, 0]}>
         <torusGeometry args={[0.031, 0.0025, 8, 20]} />
-        <meshStandardMaterial color="#2f2c2a" metalness={0.6} roughness={0.45} />
+        <Stoff color="#2f2c2a" metalness={0.6} roughness={0.45} />
       </mesh>
     </group>
   );
@@ -796,11 +797,11 @@ function CornerPillar({ position, rotY = 0, vr = false }: { position: Vec3; rotY
     <group scale={vr ? 0.72 : 1}>
       <mesh position={[0, 0.048, 0]}>
         <boxGeometry args={[0.065, 0.096, 0.065]} />
-        <meshStandardMaterial color="#58504a" roughness={0.9} />
+        <Stoff color="#58504a" roughness={0.9} />
       </mesh>
       <mesh position={[0, 0.1, 0]}>
         <boxGeometry args={[0.076, 0.014, 0.076]} />
-        <meshStandardMaterial color="#6d645d" roughness={0.85} />
+        <Stoff color="#6d645d" roughness={0.85} />
       </mesh>
     </group>
   );
@@ -852,19 +853,19 @@ function MascotRaven({ position, onInteract, vr = false }: { position: Vec3; onI
     <group>
       <mesh position={[0, 0.015, 0]}>
         <cylinderGeometry args={[0.018, 0.022, 0.03, 12]} />
-        <meshStandardMaterial color="#5a3b22" roughness={0.85} />
+        <Stoff color="#5a3b22" roughness={0.85} />
       </mesh>
       <mesh position={[0, 0.044, 0]}>
         <sphereGeometry args={[0.018, 14, 12]} />
-        <meshStandardMaterial color="#1f2533" roughness={0.45} />
+        <Stoff color="#1f2533" roughness={0.45} />
       </mesh>
       <mesh position={[0, 0.064, 0.008]}>
         <sphereGeometry args={[0.012, 12, 10]} />
-        <meshStandardMaterial color="#1f2533" roughness={0.4} />
+        <Stoff color="#1f2533" roughness={0.4} />
       </mesh>
       <mesh position={[0, 0.063, 0.021]} rotation={[Math.PI / 2, 0, 0]}>
         <coneGeometry args={[0.0045, 0.012, 8]} />
-        <meshStandardMaterial color="#d49b38" roughness={0.5} />
+        <Stoff color="#d49b38" roughness={0.5} />
       </mesh>
     </group>
   );
@@ -1018,15 +1019,15 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
                 shadow-normalBias={0.004}
               />
             )}
-            <pointLight position={[0, 0.22, -0.38]} color="#ff922b" intensity={tavernLight.intensity} distance={tavernLight.distance} decay={2} />
-            <pointLight position={[0, 0.36, 0.04]} color="#ffe0b8" intensity={boardLight.intensity} distance={boardLight.distance} decay={2} />
+            <Lampe position={[0, 0.22, -0.38]} color="#ff922b" intensity={tavernLight.intensity} distance={tavernLight.distance} decay={2} />
+            <Lampe position={[0, 0.36, 0.04]} color="#ffe0b8" intensity={boardLight.intensity} distance={boardLight.distance} decay={2} />
           </>
         )}
 
         {/* Abwechslungsreicher Marktplatz-Boden (scharfe Pflastersteine + 7 Gassenwege zwischen den Häusern) */}
         <mesh position={[0, vr ? -0.0025 : -0.028, 0]} receiveShadow={!vr}>
           <cylinderGeometry args={vr ? [0.595, 0.605, 0.005, 48] : [0.78, 0.84, 0.036, 64]} />
-          <meshStandardMaterial
+          <Stoff
             map={ground.map}
             bumpMap={ground.bumpMap}
             bumpScale={0.014}
@@ -1037,7 +1038,7 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
         {/* Stein-Einfassung rund um den Marktplatz */}
         <mesh position={[0, vr ? 0.001 : -0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={vr ? [0.59, 0.009, 8, 48] : [0.77, 0.02, 10, 64]} />
-          <meshStandardMaterial color="#3c3633" roughness={0.92} />
+          <Stoff color="#3c3633" roughness={0.92} />
         </mesh>
 
         {/* Einzeln gerenderte 3D-Häuser, Marktstände, Bäume, Büsche, Kisten & Brunnen */}
@@ -1088,7 +1089,7 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
           ) : (
             <boxGeometry args={[podW, vr ? 0.006 : 0.014, podD]} />
           )}
-          <meshStandardMaterial color="#3c2a1b" roughness={0.78} />
+          <Stoff color="#3c2a1b" roughness={0.78} />
         </mesh>
         {/* 4 kleine Messing-Eckbeschläge am Brettsockel */}
         {!round &&
@@ -1100,7 +1101,7 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
           ].map(([cx, cz], i) => (
             <mesh key={i} position={[cx!, 0.004, cz!]}>
               <boxGeometry args={[0.028, 0.008, 0.028]} />
-              <meshStandardMaterial color="#c99a3e" metalness={0.62} roughness={0.34} />
+              <Stoff color="#c99a3e" metalness={0.62} roughness={0.34} />
             </mesh>
           ))}
 
@@ -1111,11 +1112,11 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
             <group key={idx} position={[x, 0.008, 0]}>
               <mesh receiveShadow>
                 <boxGeometry args={[0.088, 0.018, trayD]} />
-                <meshStandardMaterial color="#3c2b1d" roughness={0.84} />
+                <Stoff color="#3c2b1d" roughness={0.84} />
               </mesh>
               <mesh position={[0, 0.009, 0]} receiveShadow>
                 <boxGeometry args={[0.076, 0.002, trayD - 0.02]} />
-                <meshStandardMaterial color="#271c14" roughness={0.92} />
+                <Stoff color="#271c14" roughness={0.92} />
               </mesh>
             </group>
           ))}
