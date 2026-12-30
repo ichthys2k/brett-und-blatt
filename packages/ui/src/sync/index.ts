@@ -18,3 +18,4 @@ export {
   type AccountProvider,
   type AccountSession,
 } from './account';
+export * from './spielname';

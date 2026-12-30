@@ -27,7 +27,7 @@ export default function GeschichteFenster({ plan, station, step: first, onClose 
     else onClose();
   };
   return (
-    <KnsDialog title={`📖 ${plan.chapter.title}`} onClose={onClose}>
+    <KnsDialog title={`📖 ${plan.chapter.title}`} size="l" className="kns-story-window" layerClassName="kns-story-layer" onClose={onClose}>
       <div className="kns-story">
         {passBook.activeIsGuest() && <p>{t('story.guest')}</p>}
         <StepStage key={step.id} chapter={chapter} step={step} state={state} onHold={() => {}} onNext={next} inWorld />

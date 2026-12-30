@@ -24,6 +24,14 @@ export const isStoreRef = (v: unknown): v is StoreRef => {
 
 export const isRailTrack = (v: unknown): v is Track => validTrack(v) && v.kind === 'rail';
 
+/** Die Bahnen, wenn der Platz mit der Nummer `gone` wegfällt: die zu ihm sind weg, die Nummern der späteren rücken auf. */
+export function railsWithout(rails: readonly Rail[], gone: number): Rail[] {
+  const move = <T extends { area: number }>(at: T): T => (at.area > gone ? { ...at, area: at.area - 1 } : at);
+  return rails
+    .filter(({ from, to, line }) => [from, to, line].every(({ area }) => area !== gone))
+    .map((rail) => ({ ...rail, from: move(rail.from), to: move(rail.to), line: move(rail.line) }));
+}
+
 /** Gespeicherte Bahnen; Unlesbares fällt weg. */
 export function readRails(text: string | null | undefined): Rail[] {
   try {

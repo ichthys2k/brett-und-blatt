@@ -64,23 +64,38 @@ export function FoundDialog({ works, tile, group, onFound, onClose }: {
       {offer.quest && <p className="hfa-neu-text">Hier wartet noch der Auftrag „{offer.quest}“. Baust du darauf, zieht er ein Stück weiter.</p>}
       <p className="hfa-neu-text">
         {offer.keep ? 'An dieser Stelle graben Leute von Hand. Bauen geht, aber die Fabrik verändert den Boden nicht. ' : ''}
-        Holz, Korn und Brunnenwasser gibt es überall. {group ? 'Alle, die hier dabei sind, können mitbauen.' : ''} Ein Bauplatz lässt sich nicht wieder entfernen.
+        Holz, Korn und Brunnenwasser gibt es überall. {group ? 'Alle, die hier dabei sind, können mitbauen. Selbst entfernen kannst du den Bauplatz hier nicht.' : 'Unter „Plätze“ kannst du ihn später wieder entfernen.'}
       </p>
     </KnsDialog>
   );
 }
 
-/** Alle Plätze zum Hinspringen, dazu ein neuer. */
-export function PlacesDialog({ works, active, onGo, onNew, onClose }: {
+const parts = (n: number): string => (n === 1 ? '1 Bauteil' : `${num(n)} Bauteile`);
+
+/** Was beim Entfernen eines Bauplatzes verloren geht. */
+export function unplotWarning(buildings: number, lines: number): string {
+  const built = buildings === 0 ? 'Dort steht kein Haus.' : `Dort ${buildings === 1 ? 'steht' : 'stehen'} ${parts(buildings)}.`;
+  const linked = lines === 0 ? '' : ` ${lines === 1 ? '1 Linie führt' : `${num(lines)} Linien führen`} von oder zu diesem Platz.`;
+  return `${built}${linked} Mit dem Platz verschwinden Häuser und Bänder, die Linien und Gleise von und zu dem Platz, das Material in den Lagern und im Baulager und die Siedlung mit allem, was für sie geliefert wurde. Der Boden wird wieder wie früher. Das lässt sich nicht zurücknehmen.`;
+}
+
+/** Alle Plätze zum Hinspringen, dazu ein neuer. `onRemove`: Selbst angelegte lassen sich entfernen. */
+export function PlacesDialog({ works, active, onGo, onNew, onRemove, onClose }: {
   works: Works; active: number; onGo: (area: number) => void; onNew: () => void; onClose: () => void;
+  onRemove?: ((area: number) => void) | undefined;
 }) {
   return (
     <KnsDialog title="Bauplätze" size="s" onClose={onClose} actions={<KnsButton onClick={onNew}>Neuer Bauplatz</KnsButton>}>
       <div className="hfa-plaetze">
         {works.hills.map(({ area, site }, i) => (
-          <KnsButton key={area.name} variant={i === active ? 'primary' : undefined} data-bub-autofocus={i === active ? '' : undefined} onClick={() => onGo(i)}>
-            {area.name} · {site.buildings.size === 0 ? 'noch leer' : site.buildings.size === 1 ? '1 Haus' : `${site.buildings.size} Häuser`}
-          </KnsButton>
+          <div key={area.name} className="hfa-platz">
+            <KnsButton variant={i === active ? 'primary' : undefined} data-bub-autofocus={i === active ? '' : undefined} onClick={() => onGo(i)}>
+              {area.name} · {site.buildings.size === 0 ? 'noch leer' : site.buildings.size === 1 ? '1 Haus' : `${site.buildings.size} Häuser`}
+            </KnsButton>
+            {onRemove && area.plot && (
+              <KnsButton variant="danger" aria-label={`Bauplatz ${area.name} entfernen`} onClick={() => onRemove(i)}>Entfernen</KnsButton>
+            )}
+          </div>
         ))}
       </div>
     </KnsDialog>

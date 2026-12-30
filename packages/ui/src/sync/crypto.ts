@@ -70,6 +70,22 @@ export async function deriveKeys(secret: Uint8Array, purpose: 'code' | 'passkey'
   return { id: hex(idBits), key };
 }
 
+/**
+ * Dieselben Werte wie `deriveKeys`, den Schlüssel aber als Bytes (Base64url), um genau diesen einen Block weiterzugeben,
+ * ohne das Geheimnis, aus dem er entsteht (Anmeldung mit Spielname: nur die Blöcke zum Spielen).
+ */
+export async function deriveRawKeys(secret: Uint8Array, saltText: string): Promise<{ id: string; raw: string }> {
+  const base = await crypto.subtle.importKey('raw', secret as BufferSource, 'HKDF', false, ['deriveBits']);
+  const salt = enc.encode(saltText);
+  const idBits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('code/kennung') }, base, 128);
+  const keyBits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('code/schluessel') }, base, 256);
+  return { id: hex(idBits), raw: toBase64(new Uint8Array(keyBits)) };
+}
+
+export async function importRawKeys(entry: { id: string; raw: string }): Promise<VaultKeys> {
+  return { id: entry.id, key: await crypto.subtle.importKey('raw', fromBase64(entry.raw) as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt']) };
+}
+
 export function keysFromCode(code: string, saltText = NARRENHOF_SALT): Promise<VaultKeys> {
   return deriveKeys(enc.encode(code), 'code', saltText);
 }

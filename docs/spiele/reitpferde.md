@@ -35,3 +35,7 @@ Stallmeisterin Luchs (erfunden) führt durch das Kapitel
 Takt der Gangarten, drei Sprünge, Pfiff, Reitabzeichen. Die Taten meldet das Pferd (`PFERD_AUFTRAEGE`, Ereignis `pferd`); Test
 `tests/quest-reitstunde.test.ts`. Solange getestet wird (`testOnly`), erscheint die Geschichte im Quest-Buch erst, wenn sie in der Welt
 begonnen wurde, und hat keinen Sticker. Für die Freigabe: `testOnly` entfernen.
+
+## Klänge (30.12.2026)
+
+`pferd/klang.ts` wählt Hufschlag nach Boden (weich, hart, Holz, Wasser) und Tempo; `usePferd` spielt außerdem Absprung, Landung, Schnauben, Wiehern (Pfiff, Steigen, Scheuen), Aufsitzen, Apfel, Bürste und Keuchen. Die Aufnahmen sind eine Startfassung, die Auswahl trifft Cornelius auf der Hörseite.

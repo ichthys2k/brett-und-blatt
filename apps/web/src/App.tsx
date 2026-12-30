@@ -26,6 +26,7 @@ import { ConsoleNotices } from './console/Notices';
 import { PartyBar } from './console/PartyBar';
 import { party } from './lib/party';
 import { useEffect, useLayoutEffect } from 'react';
+import { watchPlayLogin } from './lib/playName';
 import { ConsoleErrorBoundary } from './console/ConsoleState';
 import { consoleScreen } from './console/screens';
 import { classicScreen } from './screens/classicScreen';
@@ -58,6 +59,8 @@ function Shell() {
   useBackzeitWatch();
   // Party (#1876): die Party vom letzten Mal wieder aufnehmen; die Stimme bleibt dann über alle Seiten bestehen.
   useEffect(() => party.restore(), []);
+  // Mit Spielname angemeldete Geräte melden sich ab, wenn die Anmeldung nicht mehr gilt.
+  useEffect(() => watchPlayLogin(), []);
   // Am Spieltisch und in den Welten markiert langes Drücken nichts (iPad); am <html>, damit auch Fenster daneben zählen.
   const playSurface = isPlaySurface(useRoute());
   useLayoutEffect(() => {
