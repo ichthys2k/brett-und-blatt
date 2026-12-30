@@ -91,5 +91,7 @@ export interface Backdrop {
   camera?: (footprint: Footprint) => BackdropCamera;
   /** Obergrenzen für Handy und Quest (geprüft im Leistungstest). */
   budget: { pointLights: number };
+  /** Auf schwachen Geräten statt der Punktlichter (`stoff.tsx`): ein Himmelslicht [oben, unten, Stärke]. */
+  ersatzlicht?: readonly [string, string, number];
   Component: ComponentType<BackdropProps>;
 }

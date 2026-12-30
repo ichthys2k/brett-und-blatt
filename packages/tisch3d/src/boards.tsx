@@ -11,6 +11,7 @@ import { CanvasTexture, Color, LatheGeometry, PMREMGenerator, SRGBColorSpace, Ve
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BOARD_TOP, RACK_BASE, gridCell, spotPosition } from './layout';
+import { Stoff } from './stoff';
 
 /** Spiegelung eines neutralen Raums, einmal je Zeichner berechnet (lackiertes Holz wirkt sonst stumpf). */
 const environments = new WeakMap<WebGLRenderer, Texture>();
@@ -365,11 +366,11 @@ function Slab({ width, depth, shape, face }: { width: number; depth: number; sha
     <group>
       <ContactShadow radius={width * 0.6} y={0.0004} opacity={0.6} />
       <mesh position={[0, (BOARD_TOP - 0.0002) / 2, 0]} geometry={body}>
-        <meshStandardMaterial map={wood} color="#c8c8c8" roughness={0.35} envMap={env} envMapIntensity={0.3} flatShading={shape === 'hex'} />
+        <Stoff map={wood} color="#c8c8c8" roughness={0.35} envMap={env} envMapIntensity={0.3} flatShading={shape === 'hex'} />
       </mesh>
       <mesh position={[0, BOARD_TOP + 0.0002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         {shape === 'rect' ? <planeGeometry args={[width, depth]} /> : <circleGeometry args={[width / 2, shape === 'hex' ? 6 : 72, -Math.PI / 2]} />}
-        <meshStandardMaterial map={face} color={flat ? '#ffffff' : '#d4d4d4'} emissiveMap={face} emissive={flat ? '#1c1c1c' : '#000000'} bumpMap={face} bumpScale={0.6} roughness={0.5} envMap={env} envMapIntensity={0.12} />
+        <Stoff map={face} color={flat ? '#ffffff' : '#d4d4d4'} emissiveMap={face} emissive={flat ? '#1c1c1c' : '#000000'} bumpMap={face} bumpScale={0.6} roughness={0.5} envMap={env} envMapIntensity={0.12} />
       </mesh>
     </group>
   );
@@ -410,7 +411,7 @@ export function FinishedRack({ zone }: { zone: RackZone }) {
   useEffect(() => () => Object.values(geometries).forEach((g) => g.dispose()), [geometries]);
   const env = useGloss();
   const { dark, light } = woods();
-  const wood = (map: Texture | null, color: string) => <meshStandardMaterial map={map} color={color} roughness={0.35} envMap={env} envMapIntensity={0.3} />;
+  const wood = (map: Texture | null, color: string) => <Stoff map={map} color={color} roughness={0.35} envMap={env} envMapIntensity={0.3} />;
   return (
     <group>
       <ContactShadow radius={width * 0.55} y={0.0022} opacity={0.5} />
@@ -431,7 +432,7 @@ export function FinishedRack({ zone }: { zone: RackZone }) {
           <group key={i} position={[p[0], p[1], -0.0055]}>
             <mesh>
               <circleGeometry args={[zone.cell * 0.42, 32]} />
-              <meshStandardMaterial color="#160d07" roughness={0.9} />
+              <Stoff color="#160d07" roughness={0.9} />
             </mesh>
             <mesh>
               <torusGeometry args={[zone.cell * 0.43, zone.cell * 0.035, 8, 40]} />
@@ -471,7 +472,7 @@ export function TurnedPiece({ profile, color, wood, radius, glow, seed, upright 
   // Etwas satter als die Palette: Lack und warmes Kulissenlicht hellen die Spielerfarben sonst aus.
   const tone = useMemo(() => new Color(color).multiplyScalar(0.85), [color]);
   const material = (
-    <meshStandardMaterial key={map ? 'holz' : 'lack'} map={map} color={map ? '#ffffff' : tone} roughness={profile === 'ball' ? 0.08 : 0.3} envMap={env} envMapIntensity={profile === 'ball' ? 0.5 : 0.18} emissive={glow ? '#e6b450' : map ? '#000000' : tone} emissiveIntensity={glow ? 0.35 : 0.14} />
+    <Stoff key={map ? 'holz' : 'lack'} map={map} color={map ? '#ffffff' : tone} roughness={profile === 'ball' ? 0.08 : 0.3} envMap={env} envMapIntensity={profile === 'ball' ? 0.5 : 0.18} emissive={glow ? '#e6b450' : map ? '#000000' : tone} emissiveIntensity={glow ? 0.35 : 0.14} />
   );
   if (upright) {
     return (
