@@ -32,7 +32,8 @@ const WEIT_HOCH = 35;
 export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { welt, onUnterWasser, zoomRef, blickRef, mitmachen, turm, see, schlitten, drache, golfVerstellt, ackerGrund, dracheUmgebung, nebenKollision, werkKollision, camera, ichAnsicht, setIchAnsicht } = env;
   const { flugSicht, weitwinkel, wasser, abstand, pose, warInVr, warFov, dracheSicht, rennRef, drachen } = refs;
-  const { dt, s, xrSession, flug, fahrt, amBall, phys, dort, beritten } = frame;
+  const { dt, s, xrSession, flug, fahrt: boot, amBall, phys, dort, beritten } = frame;
+  const fahrt = boot ?? env.mitmachen.stocherkahn.ref.current;
     const pferdTempo = beritten ? (env.pferd.ref.current.p?.v ?? 0) : 0;
   if (xrSession === null) {
     // Die Brille hat den Bildwinkel der Kamera überschrieben: nach der Sitzung wieder wie vorher.

@@ -4,6 +4,7 @@
  * fördern. Rutschen lässt sie nichts: Neben Gebautem bliebe es ohnehin aus (Schutzstreifen), und freies Graben gibt es hier noch nicht.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
+import type { Project } from './projects';
 import { riverSpot } from './river';
 import { NO_SAMPLE, needsSample, tradeRecipe, tradeWare } from './trade';
 import {
@@ -177,6 +178,8 @@ export class Hill {
   readonly field: LiveField;
   /** Proben aus den Fernländern; `Works` setzt sie, sie gelten auf allen Plätzen. */
   samples: () => readonly number[] = () => [];
+  /** Großprojekt auf diesem Platz (`projects.ts`), bisher nur allein. */
+  project: Project | null = null;
   /** Steigt mit jeder Änderung am Boden der Baufläche. */
   groundVersion = 0;
   private seq = 0;
