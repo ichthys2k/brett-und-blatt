@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveBlockKeys, importRawKeys, LOGIN_PICTURES, normalizePlayName, open, playKeyring, PLAY_BLOCK_NAMES, randomPassKey, randomPictures, sanitizeKeyring, seal } from '../src/sync';
+import { deriveBlockKeys, importRawKeys, LOGIN_PICTURES, normalizePlayName, open, playKeyring, PLAY_BLOCK_NAMES, randomPassKey, randomPictures, sanitizeKeyring, seal, suggestPlayName } from '../src/sync';
 import { ALL_PASS_BLOCK_NAMES } from '../src/sync/pass';
 
 describe('Spielname', () => {
@@ -7,6 +7,12 @@ describe('Spielname', () => {
     expect(normalizePlayName('Mia 27')).toBe('mia27');
     expect(normalizePlayName('mi')).toBeNull();
     expect(normalizePlayName('Mia!')).toBeNull();
+  });
+
+  it('schlägt den Namen mit zwei Ziffern vor', () => {
+    expect(suggestPlayName('Mia', 0)).toBe('Mia 10');
+    expect(suggestPlayName('Ben 600907 🦊', 0.999)).toBe('Ben 99');
+    expect(suggestPlayName('', 0.5)).toBe('');
   });
 
   it('hat 36 verschiedene Bilder und zieht vier davon', () => {

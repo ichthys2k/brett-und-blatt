@@ -89,7 +89,7 @@ async function createOrRenew(name: string, secrets: LockSecrets, syncCode: strin
   try {
     await removePlayLogin(passServer, name, syncCode);
   } catch {
-    throw new SyncError('Diesen Spielnamen gibt es schon. Häng zum Beispiel eine Zahl an.');
+    throw new SyncError('Diesen Spielnamen gibt es schon. Nimm zum Beispiel andere Ziffern.');
   }
   await createPlayLogin(passServer, name, secrets, syncCode, pass);
 }

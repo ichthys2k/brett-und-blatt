@@ -57,6 +57,13 @@ type Server = () => string | null;
 
 const lockName = (playName: string) => `spielname:${playName}`;
 
+/** Vorschlag aus dem Namen im Pass und zwei Ziffern („Mia 27“); leer, wenn aus dem Namen keiner wird. */
+export function suggestPlayName(profileName: string, random = Math.random()): string {
+  const base = profileName.replace(/[^\p{L}\p{N} ]/gu, '').replace(/[\p{N} ]+$/u, '').trim().slice(0, 18).trim();
+  const name = `${base} ${10 + Math.floor(random * 90)}`;
+  return base && normalizePlayName(name) ? name : '';
+}
+
 export function playSecrets(playName: string, pictures: string): Promise<LockSecrets> {
   return stretchSecret(lockName(playName), pictures);
 }

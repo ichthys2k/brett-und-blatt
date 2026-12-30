@@ -1,9 +1,10 @@
-import { LOGIN_PICTURE_COUNT, LOGIN_PICTURES, normalizePlayName, randomPictures } from '@brett-und-blatt/ui/sync';
+import { LOGIN_PICTURE_COUNT, LOGIN_PICTURES, normalizePlayName, randomPictures, suggestPlayName } from '@brett-und-blatt/ui/sync';
 import { KnsActionRow, KnsBanner, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { isPlayOnly, openPlayName, playName, setUpPlayName, type OpenedPlayName } from '../../lib/playName';
 import { isPassError } from '../../lib/playerPass';
+import { storage } from '../../lib/storage';
 import { GAME_SERVER } from '../../lib/online';
 import { RescueEntry } from '../classes/ConsoleClassLogin';
 import { ConsoleEmojiKeypad } from '../ConsoleCodeEntry';
@@ -60,7 +61,7 @@ export function PlayNameLogin() {
 
 export function PlayNameSetup() {
   const [existing, setExisting] = useState(() => playName());
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => playName() ?? suggestPlayName(storage.loadProfile()?.name ?? ''));
   const [pictures, setPictures] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
