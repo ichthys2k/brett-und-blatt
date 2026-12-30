@@ -1629,6 +1629,8 @@ const de = {
   'story.before': 'Noch einmal zurück',
   'story.all': 'Alles lesen',
   'story.facts': 'Das wurde gesagt',
+  'story.words': 'Lerne die Wörter kennen. Tippe sie an und hör zu.',
+  'story.wordsDone': 'Ich kenne sie jetzt',
   'story.right': 'Richtig!',
   'story.world': 'Zur Welt',
   'story.errands': 'Aufträge in der Stadt',

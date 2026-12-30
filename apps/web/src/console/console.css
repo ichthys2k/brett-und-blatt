@@ -6231,6 +6231,232 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   }
 }
 
+/* Fenster zum Spielen einer Geschichte: so groß wie der Bildschirm, damit nichts gescrollt werden muss. */
+:root[data-shell='console'] .kns-dialog-layer.kns-story-layer {
+  padding: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-dialog.kns-story-window {
+  height: 100%;
+  max-height: 100%;
+  max-width: calc(150 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-story-window .kns-dialog-head {
+  padding-block: var(--kns-u);
+}
+
+/* In der Aufgabe zählt jede Zeile: ohne Schrittüberschrift und zweiten Rahmen, Vorlesen rechts neben der Frage. */
+:root[data-shell='console'] .kns-story-window .kns-story-card:has([data-phase='aufgabe'], [data-phase='woerter']) > :not(.kns-section-body) {
+  display: none;
+}
+
+:root[data-shell='console'] .kns-story-window .kns-story-card:has([data-phase='aufgabe'], [data-phase='woerter']) .kns-section-body {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+:root[data-shell='console'] .kns-story-window :is(.kns-story-prompt, .kns-story-note) > .kns-story-say {
+  float: right;
+  margin-left: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-story-window [data-phase='aufgabe'] .kns-story-facts {
+  font-size: 0.85em;
+}
+
+/* Niedrige Querformate: Frage und Antwort bleiben stehen, nur sehr lange Gespräche rollen für sich. */
+@media (max-height: 30rem) {
+  :root[data-shell='console'] .kns-story-window .kns-dialog-head {
+    padding-block: 0;
+  }
+
+  :root[data-shell='console'] .kns-story-window .kns-dialog-body {
+    padding-block: var(--kns-u);
+  }
+
+  :root[data-shell='console'] .kns-story-window [data-phase='aufgabe'] :is(.kns-story-right, .kns-story-options) {
+    gap: var(--kns-u);
+  }
+
+  :root[data-shell='console'] .kns-story-window [data-phase='aufgabe'] .kns-story-options > button {
+    font-size: var(--kns-text);
+    min-height: var(--kns-target);
+    padding-block: var(--kns-u);
+    line-height: 1.2;
+  }
+
+  :root[data-shell='console'] .kns-story-window [data-phase='aufgabe'] .kns-story-prompt {
+    font-size: 0.95em;
+    line-height: 1.3;
+  }
+
+  :root[data-shell='console'][data-kns-layout='landscape'] .kns-story-window .kns-story-step[data-phase='aufgabe'] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  :root[data-shell='console'][data-kns-layout='landscape'] .kns-story-window [data-phase='aufgabe'] :is(.kns-story-left, .kns-story-right) {
+    /* Fensterhöhe abzüglich Kopfzeile und Ränder. */
+    max-height: calc(100dvh - 4.5rem);
+    overflow: auto;
+    align-content: start;
+  }
+
+  :root[data-shell='console'] .kns-story-window [data-phase='aufgabe'] .kns-talk {
+    display: none;
+  }
+
+  :root[data-shell='console'] .kns-story-window .kns-story-step[data-phase='aufgabe'] .kns-story-left {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+:root[data-shell='console'] .kns-story-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-story-left,
+:root[data-shell='console'] .kns-story-right {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+  min-width: 0;
+}
+
+/* Aufgabe: kleine Figur links neben dem Gesagten, im Querformat Gesagtes und Aufgabe in zwei Spalten. */
+:root[data-shell='console'] .kns-story-step[data-phase='aufgabe'] .kns-story-left {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: start;
+}
+
+:root[data-shell='console'] .kns-story-step[data-phase='aufgabe'] .kns-story-left > :not(.kns-talk, .kns-story-facts) {
+  grid-column: 1 / -1;
+}
+
+:root[data-shell='console'] .kns-talk[data-klein] {
+  grid-template-columns: 1fr;
+}
+
+:root[data-shell='console'] .kns-talk[data-klein] .kns-talk-figure {
+  width: 100%;
+  min-height: 6rem;
+  height: 6rem;
+}
+
+:root[data-shell='console'][data-kns-layout='landscape'] .kns-story-step[data-phase='aufgabe'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+:root[data-shell='console'] .kns-story-window:has([data-phase='aufgabe'], [data-phase='woerter']) :is(.kns-story-extra, .kns-story-head) {
+  display: none;
+}
+
+:root[data-shell='console'] .kns-story-extra {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+@media (max-height: 30rem) {
+  :root[data-shell='console'] .kns-story-window :is(.kns-dialog-head, .kns-story-card > h2) {
+    padding-block: var(--kns-u);
+  }
+
+  :root[data-shell='console'] .kns-story-window .kns-story-head {
+    display: none;
+  }
+}
+
+/* Wörter kennenlernen: Karten mit Bild, englischem Wort und Bedeutung. */
+:root[data-shell='console'] .kns-words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-words-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-words-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-words-grid > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: auto;
+  white-space: normal;
+  padding: var(--kns-u);
+  line-height: 1.25;
+}
+
+:root[data-shell='console'] .kns-word-picture {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 2rem;
+  line-height: 2.5rem;
+  text-align: center;
+  flex: none;
+}
+
+:root[data-shell='console'] .kns-story-left .kns-story-prompt > .kns-story-say {
+  float: right;
+}
+
+:root[data-shell='console'] .kns-story-prompt > .kns-word-picture {
+  float: left;
+  margin-right: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-story-window .bub-typed-letters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  gap: var(--kns-u);
+  width: 100%;
+  max-width: none;
+}
+
+/* Wort schreiben: „Antworten“ neben dem Feld, darunter die Buchstaben, damit alles auf den Schirm passt. */
+:root[data-shell='console'] .kns-story-window .bub-typed:has(.bub-typed-letters) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--kns-u);
+  width: 100%;
+  max-width: none;
+}
+
+:root[data-shell='console'] .kns-story-window .bub-typed:has(.bub-typed-letters) .bub-typed-label {
+  font-size: 0;
+}
+
+:root[data-shell='console'] .kns-story-window .bub-typed:has(.bub-typed-letters) .bub-typed-input {
+  font-size: var(--kns-text);
+}
+
+:root[data-shell='console'] .kns-story-window .bub-typed:has(.bub-typed-letters) .bub-typed-send {
+  grid-area: 1 / 2;
+}
+
+:root[data-shell='console'] .kns-story-window .bub-typed .bub-typed-letters {
+  grid-column: 1 / -1;
+}
+
 /* Figuren der Geschichten: Porträt neben der Zeile, Vorlesen-Knopf rechts, ganze Figur in der Kapitelkarte. */
 :root[data-shell='console'] .kns-story-row {
   display: flex;

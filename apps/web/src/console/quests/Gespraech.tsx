@@ -49,9 +49,11 @@ export interface GespraechProps {
   echo: { geste: Geste; n: number } | null;
   onSay?: ((line: StoryLine) => void) | undefined;
   onAll: () => void;
+  /** Neben einer Aufgabe: nur die Figur, ohne Sprechblase und Knöpfe. */
+  klein?: boolean;
 }
 
-export function Gespraech({ lines, index, onIndex, giver, spricht, echo, onSay, onAll }: GespraechProps) {
+export function Gespraech({ lines, index, onIndex, giver, spricht, echo, onSay, onAll, klein = false }: GespraechProps) {
   const at = Math.min(index, Math.max(0, lines.length - 1));
   const line = lines[at];
   // Die zuletzt sprechende Figur bleibt stehen, auch wenn man selbst etwas sagt.
@@ -70,7 +72,7 @@ export function Gespraech({ lines, index, onIndex, giver, spricht, echo, onSay, 
 
   const portrait = QUEST_FIGURES[wer]?.full;
   return (
-    <div className="kns-talk" data-figur={geber ? 'ja' : 'nein'}>
+    <div className="kns-talk" data-figur={geber ? 'ja' : 'nein'} data-klein={klein || undefined}>
       {geber &&
         (canUseWebGL() ? (
           <Suspense fallback={<div className="kns-talk-figure" />}>
@@ -79,7 +81,7 @@ export function Gespraech({ lines, index, onIndex, giver, spricht, echo, onSay, 
         ) : (
           portrait && <img className="kns-talk-figure" src={portrait} alt={wer} />
         ))}
-      <div className="kns-talk-box">
+      {!klein && <div className="kns-talk-box">
         {line && (
           <div className="kns-talk-bubble" data-speaker={line.speaker === 'Du' ? 'self' : 'other'} onClick={fertig}>
             <strong>{line.speaker}</strong>
@@ -108,7 +110,7 @@ export function Gespraech({ lines, index, onIndex, giver, spricht, echo, onSay, 
             </KnsButton>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
