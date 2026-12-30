@@ -7,6 +7,9 @@ import { EffektSchicht } from '@brett-und-blatt/welt3d/effekte';
 import { Reitpferd } from '../Pferd';
 import { Gestuet } from '../Gestuet';
 import { Boote, Stempelstellen } from '../Rundgang';
+import { Stocherkaehne } from '../Stocherkahn';
+import { StocherUfer } from '../StocherUfer';
+import { NEUE_LANDSCHAFT } from '../../geo/landschaft';
 import { standHoehe } from '../../bruecke';
 import type { Nebenwelt } from '../../nebenwelt/typen';
 import type { Welt } from '../../welt';
@@ -47,6 +50,8 @@ export function MountsLayer({ drachen, sitze, flieger, vr, wenig, drache, pferd,
       {!neben && !vr.presenting && !prefersReducedMotion() && <Fahrtwind flieger={flieger} />}
       {children}
       {!neben && <Boote runde={mitmachen.runde} boote={boote} />}
+      {!neben && NEUE_LANDSCHAFT && <StocherUfer welt={welt} />}
+      {!neben && NEUE_LANDSCHAFT && <Stocherkaehne szene={mitmachen.stocherkahn} />}
       {!neben && <Stempelstellen stellen={mitmachen.stellen} gesammelt={mitmachen.gesammelt} weit={vr.presenting ? 22 : undefined} />}
     </>
   );

@@ -25,12 +25,12 @@ export const BRUECKE_OBEN = 0.75;
 export const BRUECKE_DICKE = 0.3;
 /** Oberkante der Bahnbrücken: knapp über dem Boden, damit an den Enden nichts flimmert. */
 export const EBEN_OBEN = 0.05;
-/** Zahl der Stufen (je 1 m) an jedem Ende. */
-const STUFEN = 6;
+/** Zahl der Stufen (je 1 m) an jedem Ende: sechs, bei höheren Brücken so viele, dass jede unter 0,19 m bleibt. */
+const stufenZahl = (b: BrueckenOrt): number => (b.oben ? Math.ceil(b.oben / 0.19) - 1 : 6);
 /** Halbe Länge einer ganzen Brücke. */
-export const halbeLaenge = (b: BrueckenOrt): number => b.mitteHalb + (b.eben ? 0 : STUFEN);
+export const halbeLaenge = (b: BrueckenOrt): number => b.mitteHalb + (b.eben ? 0 : stufenZahl(b));
 /** Oberkante der ebenen Mitte einer Brücke. */
-const obenVon = (b: BrueckenOrt): number => (b.eben ? EBEN_OBEN : BRUECKE_OBEN);
+const obenVon = (b: BrueckenOrt): number => (b.eben ? EBEN_OBEN : (b.oben ?? BRUECKE_OBEN));
 /** Halbe Länge der Brücke am Burgweg. */
 export const BRUECKE_LANG = halbeLaenge(HAUPT);
 
@@ -45,10 +45,11 @@ interface Stueck {
 export function brueckenStuecke(b: BrueckenOrt = HAUPT): Stueck[] {
   const m = b.achse === 'z' ? b.z : b.x;
   if (b.eben) return [{ z: m, lang: b.mitteHalb * 2, oben: EBEN_OBEN }];
-  const stufen = Array.from({ length: STUFEN }, (_, i) => ({ abstand: b.mitteHalb + i + 0.5, oben: (BRUECKE_OBEN * (STUFEN - i)) / (STUFEN + 1) }));
+  const n = stufenZahl(b);
+  const stufen = Array.from({ length: n }, (_, i) => ({ abstand: b.mitteHalb + i + 0.5, oben: (obenVon(b) * (n - i)) / (n + 1) }));
   return [
     ...stufen.map((s) => ({ z: m - s.abstand, lang: 1, oben: s.oben })).reverse(),
-    { z: m, lang: b.mitteHalb * 2, oben: BRUECKE_OBEN },
+    { z: m, lang: b.mitteHalb * 2, oben: obenVon(b) },
     ...stufen.map((s) => ({ z: m + s.abstand, lang: 1, oben: s.oben })),
   ];
 }

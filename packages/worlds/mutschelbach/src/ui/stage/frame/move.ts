@@ -18,6 +18,7 @@ import { ruettle } from '@brett-und-blatt/welt3d/effekte/light';
 import { begrenze } from '../../../ferne';
 import { BOOT_SITZ_Y, bootsLage, bootsSchritt, type Fahrt } from '../../../boot';
 import { standHoehe } from '../../../bruecke';
+import { moveKahn } from './kahn';
 import { schrittKlangAt } from '../../../untergrund';
 import { HALT_SATZ } from '../../usePferd';
 import { SPAWN } from '../../../spec';
@@ -473,7 +474,8 @@ export function moveFigure(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   // Sicherung: Wer doch aus der Welt fällt, landet wieder am Startplatz.
   frame.hier = nebenRef.current;
   const hier = frame.hier;
-  if (!flug && !fahrt && phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
+  const kahn = env.mitmachen.stocherkahn.ref.current;
+  if (!flug && !fahrt && !kahn && phys && phys.pos[1] < ABSTURZ_Y && performance.now() > teleportBis.current) {
     const [x, z] = hier ? [hier.ankunft[0], hier.ankunft[1]] : SPAWN;
     const y = hier ? 0 : standHoehe(welt.relief, x, z);
     s.pos = [x, y, z];
@@ -485,6 +487,8 @@ export function moveFigure(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
     moveFlight(env, refs, frame, flug);
   } else if (fahrt) {
     moveBoat(env, refs, frame, fahrt);
+  } else if (kahn) {
+    moveKahn(env, refs, frame, kahn);
   } else if (rodelt) {
     moveSled(env, refs, frame);
   } else if (gondelt) {

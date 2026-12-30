@@ -1,4 +1,5 @@
 import type { MinimapArea } from '@brett-und-blatt/hud';
+import { STEG } from './stocherkahn/strecke';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
 import { AUSSICHT, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT, schluchtX } from './bambus';
 import { TEEHAUS } from './biome/bambusberge';
@@ -339,6 +340,8 @@ export function karteBauen(eigen: readonly [number, number], andere: readonly (r
 export function linkAnkunft(welt: Welt, ziel: string): { x: number; z: number; yaw: number } | null {
   if (ziel === 'turmplatz') return { x: TURM_START.x, z: TURM_START.z, yaw: TURM_START.yaw };
   if (ziel === 'ruebenacker') return { ...ACKER_ANKUNFT };
+  // Auf dem Kahnsteg unter der Neckarbrücke, Blick aufs Wasser.
+  if (ziel === 'stocherkahn') return { x: STEG.x1 - 2.5, z: STEG.z, yaw: Math.PI / 2 };
   if (ziel === 'schule') {
     // Vor dem Portal am Schultor, Blick nach Norden auf die Schule.
     const [x, z] = ORTE.find((o) => o.id === 'portal-figurenzauber-schule')!.ankunft;

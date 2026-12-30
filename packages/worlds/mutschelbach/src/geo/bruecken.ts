@@ -13,6 +13,8 @@ export interface BrueckenOrt {
   achse: 'x' | 'z';
   /** Halbe Länge der ebenen Mitte in Metern. */
   mitteHalb: number;
+  /** Höhe der Stegoberkante, wenn sie höher als üblich sein muss (Kähne fahren darunter durch). */
+  oben?: number;
   /** Bis zu diesem Abstand vom Fluss läuft die ebene Zufahrt aus (Meter). */
   zufahrt: number;
 }
@@ -36,8 +38,8 @@ export const BRUECKEN: readonly BrueckenOrt[] = [
   ...(NEUE_LANDSCHAFT
     ? [
         { id: 'neckar-west', fluss: 'neckar', x: -1026, z: -237, achse: 'x', mitteHalb: 12, zufahrt: 50 } as const,
-        // Die Neckarbrücke vor der Tübinger Altstadt.
-        { id: 'tuebingen', fluss: 'neckar', x: -1139, z: -858, achse: 'x', mitteHalb: 14, zufahrt: 45 } as const,
+        // Die Neckarbrücke vor der Tübinger Altstadt: höher, damit die Stocherkähne darunter durchfahren.
+        { id: 'tuebingen', fluss: 'neckar', x: -1139, z: -858, achse: 'x', mitteHalb: 14, zufahrt: 45, oben: 2.4 } as const,
         { id: 'erms', fluss: 'erms', x: 1090, z: -240, achse: 'x', mitteHalb: 9, zufahrt: 80 } as const,
         // Die zweibogige Steinbrücke über die Ammer bei Poltringen.
         { id: 'poltringen', fluss: 'ammer', x: -1708, z: -1684, achse: 'x', mitteHalb: 10, zufahrt: 24 } as const,

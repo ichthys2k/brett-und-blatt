@@ -19,6 +19,7 @@ export * from './reiseziele';
 export * from './schnellreise';
 export * from './greifen';
 export * from './boot';
+export * from './stocherkahn';
 export * from './stempel';
 export * from './gasthof';
 export * from './rathaus';

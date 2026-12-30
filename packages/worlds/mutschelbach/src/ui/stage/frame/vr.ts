@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { BOOT_AUGE, BOOT_SITZ_Y } from '../../../boot';
+import { AUGE_SITZ, AUGE_STAND, SITZ_Y, STAND_Y } from '../../../stocherkahn/masse';
 import { FLUG_VR_TEMPO, REIT_AUGE } from '../../../greifVr';
 import type { Frame, FrameEnv, SceneRefs } from './types';
 
@@ -24,7 +25,7 @@ export function placeVrRig(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
     flugSitz.current = [];
     spaeter.current = null;
     // Turm, Stausee und Boot tragen die Figur: Die VR-Tafeln fahren mit, beim Heben und Sinken dunkeln die Ränder ab.
-    const getragen = xrSession !== null && (turm.lageRef.current.aktiv || see.lageRef.current.aktiv || mitmachen.fahrtRef.current !== null);
+    const getragen = xrSession !== null && (turm.lageRef.current.aktiv || see.lageRef.current.aktiv || mitmachen.fahrtRef.current !== null || mitmachen.stocherkahn.ref.current !== null);
     const [davor, jetzt] = getragenVon.current;
     // Der neue Sitz gilt erst im nächsten Bild: Die Tafeln rücken um den Weg des letzten Bildes nach (wie im Flug).
     if (getragen && davor && jetzt) {
@@ -42,6 +43,7 @@ export function placeVrRig(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
       xrFrame: xrFrame as XRFrame | undefined,
       // Im Boot sitzt man, egal ob man wirklich sitzt oder steht.
       ...(mitmachen.fahrtRef.current ? { eyeY: BOOT_SITZ_Y + BOOT_AUGE } : {}),
+      ...(mitmachen.stocherkahn.ref.current ? { eyeY: mitmachen.stocherkahn.ref.current.tour ? SITZ_Y + AUGE_SITZ : STAND_Y + AUGE_STAND } : {}),
     });
   }
 }
