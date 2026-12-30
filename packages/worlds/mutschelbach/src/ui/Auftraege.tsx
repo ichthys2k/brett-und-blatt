@@ -281,7 +281,7 @@ function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lag
       // Zwei Rindentöne im Wechsel, damit man die Stücke zählen kann.
       stammReihe(werte, soll).forEach((s, i) => teile.push(...stammTeile(s.laenge, { x: p.x + s.x, y: p.y, z: p.z }, i % 2 ? '#6f4320' : '#9a6a38')));
     }
-    if (f) schriften.push({ text: m.einheit === 'kg' ? `${ladung(daten, lage)} von ${f.wert} kg` : `${mengeText('m8', ladung(daten, lage))} / ${mengeText('m8', f.wert)}`, x: p.x, y: p.y + 2.2, z: p.z, breite: 2.2 });
+    if (f) schriften.push({ text: m.einheit === 'kg' ? `${ladung(daten, lage)} von ${f.wert === 100 ? '0,1 t' : `${f.wert} kg`}` : `${mengeText('m8', ladung(daten, lage))} / ${mengeText('m8', f.wert)}`, x: p.x, y: p.y + 2.2, z: p.z, breite: 2.2 });
     return { teile, schriften };
   }
   for (const z of m.ziele) {
