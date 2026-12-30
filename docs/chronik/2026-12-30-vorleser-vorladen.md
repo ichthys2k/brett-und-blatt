@@ -1,0 +1,1 @@
+**30.12.2026 – Vorleser lädt Aufnahmen vorab:** `apps/web/src/lib/vorleser.ts` holt alle Aufnahmen einer Folge (Bausteine, Frage mit Antworten), bevor die erste zu Ende ist, damit zwischen den Teilen keine Ladepause entsteht (Rechenturm am Stausee).

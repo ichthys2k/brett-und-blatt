@@ -1,0 +1,1 @@
+**30.12.2026 – Graben baut die Bäume nicht mehr jedes Mal neu (Refs #2945).** Nach jedem Stich wurden alle Bäume der betroffenen 64-m-Kachel neu aufgebaut. `Forst` (`packages/worlds/mutschelbach/src/ui/Forst.tsx`) baut sie jetzt nur noch, wenn sich der Boden unter einem Baum geändert hat oder gefällt bzw. gepflanzt wurde.
