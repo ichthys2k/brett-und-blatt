@@ -872,13 +872,24 @@ export class WorldPhysicsSimulation {
   }
 
   setColliderEnabled(id: string, enabled: boolean): void {
+    this.setColliders(enabled ? [id] : [], enabled ? [] : [id]);
+  }
+
+  /** Schaltet mehrere Körper auf einmal um und rechnet die Welt dafür nur einmal nach: Ein Schritt je Körper wäre teuer. */
+  setColliders(enable: Iterable<string>, disable: Iterable<string>): void {
     if (this.disposed) return;
-    if (enabled) this.disabledIds.delete(id);
-    else this.disabledIds.add(id);
-    const col = this.staticColliderById.get(id);
-    if (!col || col.isEnabled() === enabled) return;
-    col.setEnabled(enabled);
-    this.world.step();
+    let changed = false;
+    for (const [ids, enabled] of [[enable, true], [disable, false]] as const) {
+      for (const id of ids) {
+        if (enabled) this.disabledIds.delete(id);
+        else this.disabledIds.add(id);
+        const col = this.staticColliderById.get(id);
+        if (!col || col.isEnabled() === enabled) continue;
+        col.setEnabled(enabled);
+        changed = true;
+      }
+    }
+    if (changed) this.world.step();
   }
 
   dispose(): void {
@@ -1010,9 +1021,7 @@ export function WorldPhysics({
         return;
       }
       const nextDisabled = new Set(disabledRef.current ?? []);
-      for (const id of nextDisabled) {
-        sim.setColliderEnabled(id, false);
-      }
+      sim.setColliders([], nextDisabled);
       prevDisabledRef.current = nextDisabled;
       simRef.current = sim;
       if (stateRef) stateRef.current = sim.getState();
@@ -1030,12 +1039,7 @@ export function WorldPhysics({
     const sim = simRef.current;
     const nextDisabled = new Set(disabledColliderIds ?? []);
     if (sim) {
-      for (const id of prevDisabledRef.current) {
-        if (!nextDisabled.has(id)) sim.setColliderEnabled(id, true);
-      }
-      for (const id of nextDisabled) {
-        sim.setColliderEnabled(id, false);
-      }
+      sim.setColliders([...prevDisabledRef.current].filter((id) => !nextDisabled.has(id)), nextDisabled);
     }
     prevDisabledRef.current = nextDisabled;
   }, [disabledColliderIds]);
