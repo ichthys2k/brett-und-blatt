@@ -1,0 +1,1 @@
+**30.12.2026 – Rinne sichtbar, Lob für Teilziele.** `flowGuide` (`packages/anliegen/src/check.ts`) liefert nassen Teil, Vorschlag und Grund des Stockens, gezeichnet in `JobsLayer.tsx`; `KnsPraise` (`packages/ui/src/konsole/praise.tsx`) und `useTeilziele` (Mutschelbach) loben geschaffte Teilziele. Abgeben und Helfen klingen nicht mehr wie „geht nicht“.

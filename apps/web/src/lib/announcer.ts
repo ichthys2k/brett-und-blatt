@@ -1,6 +1,7 @@
 import { createAnnouncer, registerAnnouncer } from '@brett-und-blatt/ui/announcer';
 import { music } from './music';
 import { getSoundSettings, sound } from './sound';
+import { noteSpoken } from './voiceReview';
 
 /*
  * Ansager der 3D-Spiele: spielt „klaenge/ansager/…“ ab, mit eigenem Schalter und eigener Lautstärke (Einstellungen → Ton).
@@ -18,8 +19,11 @@ registerAnnouncer(
     play: async (file) => {
       const { announcerStyle, announcerVolume } = getSoundSettings();
       const options = { volume: announcerVolume ?? 1 };
-      let seconds = announcerStyle === 'frech' ? await sound.playFile(`ansager-frech/${file}`, options) : 0;
-      if (seconds === 0) seconds = await sound.playFile(`ansager/${file}`, options);
+      let folder = 'ansager-frech';
+      let seconds = announcerStyle === 'frech' ? await sound.playFile(`${folder}/${file}`, options) : 0;
+      if (seconds === 0) seconds = await sound.playFile(`${(folder = 'ansager')}/${file}`, options);
+      const name = file.replace(/\.mp3$/, '');
+      if (seconds > 0) noteSpoken('ansager', name.replace(/_\d$/, '').replaceAll('_', ' '), [`${folder}/${name}`]);
       if (seconds > 0) {
         if (release) clearTimeout(release);
         music.setDucked(true);

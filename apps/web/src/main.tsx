@@ -75,6 +75,18 @@ createRoot(root).render(
   </StrictMode>,
 );
 
+// „Vorleser prüfen“ (nur Betreiber-Geräte): Knopf über jedem Spiel, eigene Wurzel neben der App.
+void import('./lib/voiceReview').then(({ voiceReviewOn, subscribeVoiceReview }) => {
+  let mounted = false;
+  const mount = () => {
+    if (mounted || !voiceReviewOn()) return;
+    mounted = true;
+    void import('./components/VoiceReview').then(({ mountVoiceReview }) => mountVoiceReview());
+  };
+  subscribeVoiceReview(mount);
+  mount();
+});
+
 // Bezahlte Spielzeit-Sitzung von der Startseite (`?sitzung=…`): eigene Wurzel neben der App, damit sie sie sperren kann.
 if (new URLSearchParams(window.location.search).has('sitzung')) {
   const wache = document.createElement('div');

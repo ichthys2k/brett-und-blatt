@@ -1,0 +1,1 @@
+**30.12.2026 – Hinweise bei den Aufträgen der Leute.** „Bringe Holz: 0 von 10“ statt doppelter Zahl, nächster Schritt am Auftrag (`goodsHint` in `packages/graben/src/jobs.ts`), leeres Schüttfach wechselt zum vollen (`useDigging.ts`); die Messanzeige sitzt jetzt rechts statt über dem Auftrag.
