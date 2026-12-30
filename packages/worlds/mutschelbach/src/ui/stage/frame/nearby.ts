@@ -12,6 +12,8 @@ import { auenOrtAn } from '../../../auenOrte';
 import { landschaftAn } from '../../../landschaften';
 import { bambusWegWelt, urwaldWegWelt, wuestenWegWelt } from '../../../lande';
 import { amBoot } from '../../../boot';
+import { NEUE_LANDSCHAFT } from '../../../geo/landschaft';
+import { amKahn } from '../../../stocherkahn/strecke';
 import { anFaehre } from '../../../faehre';
 import { gasthofAn } from '../../../gasthof';
 import { stempelAn } from '../../../stempel';
@@ -28,7 +30,8 @@ import type { Frame, FrameEnv, SceneRefs } from './types';
 export function updateNearby(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { remotes, poseRefs, onNear, onDistrict, onMusikOrt, onBank, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, feld, orte, onStelle, golfLage, tore, plaetze, baenke, setFern } = env;
   const { stelleRef, turmNah, seeNah, golfNah, mitKennung, feldKennung, nachbarKennung, horstKennung, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, auenOrtRef, bankId, bankAt, stationNah } = refs;
-  const { s, xrSession, flug, fahrt, rodelt, gondelt, ritt, golfApi, amBall, sitz, dort } = frame;
+  const { s, xrSession, flug, fahrt: boot0, rodelt, gondelt, ritt, golfApi, amBall, sitz, dort } = frame;
+  const fahrt = boot0 ?? env.mitmachen.stocherkahn.ref.current;
   const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : imAcker(s.pos[0], s.pos[2]) ? 'Königsgarten' : amTurmplatz(s.pos[0], s.pos[2]) ? 'Turmplatz' : imStausee(s.pos[0], s.pos[2], 0) ? 'Stausee Glems' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? ortschaftAn(s.pos[0], s.pos[2])?.name ?? (imFeld(s.pos[0], s.pos[2]) ? 'Feldflur' : undefined) ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
   let tor: TorNah | null = null;
   if (flug || fahrt) {
@@ -133,6 +136,7 @@ export function updateNearby(env: FrameEnv, refs: SceneRefs, frame: Frame): void
   const stelle = frei ? stempelAn(mitmachen.stellen, s.pos[0], s.pos[2]) : null;
   const gast = frei ? gasthofAn(mitmachen.gasthof, s.pos[0], s.pos[2]) : null;
   const boot = !frei ? null : amBoot(mitmachen.runde, s.pos[0], s.pos[2]) ? mitmachen.runde : anFaehre(mitmachen.faehren, s.pos[0], s.pos[2]);
+  mitmachen.stocherkahn.nah(frei && NEUE_LANDSCHAFT && amKahn(s.pos[0], s.pos[2]));
   const mit = `${stelle?.id ?? ''}|${gast ?? ''}|${boot ? `${boot.steg[0]},${boot.steg[2]}` : ''}`;
   if (mit !== mitKennung.current) {
     mitKennung.current = mit;

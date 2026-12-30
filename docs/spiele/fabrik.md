@@ -541,6 +541,18 @@ Jeder Bauplatz mit einem „Ziel“ bekommt eine Siedlung. Sie wächst mit dem, 
 - **Bedarf** (`Settlement.tsx`): Schild oben im Baumodus, zu Fuß ein Knopf unter „Bauen“, dazu „Mehr“ → „Siedlung“ und ein Tipp auf ein Haus der Siedlung.
 - **Offen:** Mengen mit Kindern einmessen, Bewohner zu sehen, weitere Waren (Tuch, Krüge, Ziegel), Bildraten auf echten Geräten.
 
+## Großprojekte (Z5, Probestück, 30.12.2026)
+
+Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufzug**. Allein, je Bauplatz höchstens eines.
+
+- **Regeln** (`packages/fabrik-gelaende/src/projects.ts`): Es zählt, was seit dem Beginn im „Ziel“ des Platzes ankommt (dieselben Waren versorgen auch die Siedlung), dazu, was der Knopf „Aus dem Vorrat bringen“ holt. Übriges gilt für spätere Abschnitte. Was beim Bauen aus einem Lager bezahlt wird, zählt nicht (`counted` in `projectSite.ts`).
+- **Mengen** (Startwerte): Fundament 40 Quader, 30 Schotter · Mast 40 Holz, 60 Bretter · Seil 20 Seil · Korb 30 Bretter, 5 Seil.
+- **Stelle:** sucht sich selbst einen freien Streifen am Hang nahe der Fabrik. Baut jemand darauf, zieht die Baustelle weiter; Häuser der Siedlung weichen ihr.
+- **Nutzen:** Auf neuen oder umgestellten Linien von und zu dem Platz kostet der Anstieg keine Zeit (`Works.travel`); bestehende behalten ihre Fahrzeit, auch nach dem Abbauen.
+- **Stand:** Zusatzeintrag `projekte` (Platz, Art, Stelle, Liefersummen beim Beginn), nur solange es ein Projekt gibt.
+- **Ein weiteres Projekt:** Eintrag in `PROJECTS` und Zeichnung in `PAINTERS` (`projectScene.ts`); Fenster, Schild, Speichern und Stellensuche gelten für alle.
+- **Offen:** Probe mit Kindern, Mengen, Gruppen und gemeinsame Stadt (braucht einen eigenen Zug und eine neue `CITY_RULES`), Bildraten auf echten Geräten.
+
 ## Bedienung am Handy (27.12.2026)
 
 - Unten höchstens zwei Reihen: Werkzeuge, darunter Zurück, Vor, „Mehr“ (in der freien Fabrik auch „Zu Fuß“). Hinter „Mehr“ liegen Bauplan kopieren, Falten, Schnelle Bahn und in den Stufen „Neu anfangen“; die Liste steht als `SELTEN` in `Bauleiste.tsx`. Wer in der Anleitung eines davon nennt, nennt „Mehr“ mit.

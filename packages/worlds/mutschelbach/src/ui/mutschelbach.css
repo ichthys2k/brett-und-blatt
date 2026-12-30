@@ -585,3 +585,38 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
 .mutschelbach-anliegen-tipp {
   padding: 10px 14px;
 }
+
+/* Stocherkahn: Die Anzeige braucht mehr Platz für ihren Satz; der Balken warnt, bevor die Stange steckt. */
+.mutschelbach-stocher .mutschelbach-drache-tempo {
+  max-width: min(32em, 92vw);
+  text-align: center;
+}
+
+.mutschelbach-stocher {
+  bottom: 84px;
+}
+
+.mutschelbach-stocher[data-geraet='touch'] {
+  bottom: 250px;
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  align-items: center;
+  width: max-content;
+  max-width: 96vw;
+}
+
+.mutschelbach-stocher[data-geraet='touch'] .mutschelbach-drache-knoepfe {
+  grid-template-columns: repeat(3, 84px);
+}
+
+.mutschelbach-stocher .mutschelbach-drache-knopf {
+  min-width: 5.5em;
+  min-height: 48px;
+  touch-action: none;
+  user-select: none;
+}
+
+.mutschelbach-stocher .mutschelbach-drache-balken[data-warnung] > div {
+  background: #d9482f;
+}
