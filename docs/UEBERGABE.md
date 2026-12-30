@@ -28,7 +28,7 @@ Widersprechen sich Doku und Code, gilt der Code. Korrigiere dann die Doku.
 
 **Hauptvorhaben seit dem 28.12.: das Aufbauspiel in der offenen Welt** (Mutschelbach, Issue #2577). Kinder graben und fällen von Hand, bauen daraus eine Fabrik, verlegen Bahnen und handeln mit Fernländern. Cornelius' Ziel ist, mit Freunden und Verwandten gemeinsam in der Open World eine Fabrik zu bauen.
 
-- Entschieden: Die Fabrik kann **überall** in der Welt begonnen werden. Gruppen fallen weg; stattdessen gibt es **einen gemeinsamen Stand je Stadt** ([`stadtwelt.md`](spiele/stadtwelt.md), Schalter `stadtwelt` an) und später private Welten mit Freunden.
+- Entschieden: Die Fabrik kann **überall** in der Welt begonnen werden. Gruppen fallen weg; stattdessen gibt es **einen gemeinsamen Stand je Stadt** ([`stadtwelt.md`](spiele/stadtwelt.md), Schalter `stadtwelt` an) und private Welten mit Freunden ([Text](datenschutz-freundeswelt.md), Schalter `freundeswelt` an).
 - Gruppen: abgeschaltet, noch nicht gelöscht. Das Löschen ist beschlossen und endgültig; vorher wird gezählt (`scripts/gruppen-zaehlen.mjs`) und Cornelius die Zahl genannt, ein geänderter Datenschutztext braucht sein Ja. Alleinspiel, Klassen und Klassenstädte bleiben unberührt.
 - Pläne: [`fabrik.md`](spiele/fabrik.md), [`graben.md`](spiele/graben.md), [`werkort.md`](spiele/werkort.md), [`bahnplanung.md`](spiele/bahnplanung.md), [`gelaende-vertrag.md`](spiele/gelaende-vertrag.md), [`anliegen.md`](spiele/anliegen.md).
 

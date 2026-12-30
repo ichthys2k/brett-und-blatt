@@ -427,6 +427,20 @@ export function PrivacyText() {
         Name rund 30 und der Beutel rund 90 Tage nach deinem letzten Besuch; auch hier bleibt das Protokoll rund 30 Tage. Was du gebaut hast, bleibt
         ohne deine Kennung stehen. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
       </p>
+      {/* Private Welt mit Freunden (#2577, Schalter `freundeswelt`) – freigegeben von Cornelius am 30.12.2026, wortgleich mit docs/datenschutz-freundeswelt.md. */}
+      <p>
+        <strong>Private Welt mit Freunden.</strong>
+        {' '}
+        Baust du mit Freunden in einer privaten Welt (bis zu acht Personen, hinein kommt man nur mit einem Einladungslink), speichert der
+        Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, was gegraben und gebaut ist, was im gemeinsamen
+        Lager liegt und was du im Beutel hast. Damit niemand auf Dauer etwas kaputt machen kann, hält der Server außerdem rund 30 Tage lang fest,
+        wer wann an welcher Stelle etwas verändert hat. Sehen können den Stand und die Namen nur die Personen in der Welt, das Protokoll nur die
+        Person, die sie leitet; der Betreiber könnte beides technisch einsehen. Wer leitet, kann damit Änderungen zurücknehmen, jemanden für eine
+        Zeit vom Bauen ausschließen und Personen herausnehmen. Texte, Bilder oder Sprache werden nicht gespeichert. Verlässt du die Welt oder wirst
+        du herausgenommen, werden dein Name und dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen; was du gebaut hast,
+        bleibt stehen. Geht die letzte Person oder kommt 400 Tage niemand, wird die ganze Welt gelöscht. In den technischen Sicherungen des
+        Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
+      </p>
       {/* Gemeinsame Abbauberge (#2577, Schalter `abbauberge`) – freigegeben von Cornelius am 28.12.2026. */}
       <p>
         <strong>Gemeinsame Abbauberge:</strong> Gräbst du an einem Berg in der Stadt, speichert der Spieleserver in der EU, wie der Berg aussieht, und unter einem zufälligen Schlüssel deines Geräts,

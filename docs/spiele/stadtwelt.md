@@ -98,8 +98,8 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [x] Werkbank, Ofen und Fabrik schreiben ins Protokoll und lassen sich zurücknehmen
 - [x] Server rechnet mit, schreibt mit und sichert selbst; höchstens 16 Millionen Zeichen je Stadt
 - [x] Zugang über Klasse und öffentliche Stadt, hinter dem Schalter `stadtwelt`
-- [x] Private Welt mit Freunden gebaut, Schalter `freundeswelt` aus
-- [ ] Ja zum Datenschutztext der privaten Welt (`docs/datenschutz-freundeswelt.md`) und zum Einschalten
+- [x] Private Welt mit Freunden gebaut, Schalter `freundeswelt` an
+- [x] Ja zum Datenschutztext der privaten Welt (`docs/datenschutz-freundeswelt.md`) und zum Einschalten (30.12.2026)
 - [x] Öffentliche Stadt: nur Eigenes abreißen, nur eigenes Material
 - [x] Bauen und Graben der Stadt in der Oberfläche; Anzeige des eigenen Materials; mit drei Browsern am lokalen Server geprüft
 - [ ] Auf echten Geräten prüfen

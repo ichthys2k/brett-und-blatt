@@ -1,8 +1,8 @@
 # Datenschutz-Beschreibung „Private Welt mit Freunden“ (#2577)
 
-Stand 30.12.2026. **Entwurf, von Cornelius noch nicht freigegeben und nicht rechtlich geprüft.** Der Schalter `freundeswelt` ist in Produktion aus. Plan: `docs/spiele/stadtwelt.md`.
+Stand 30.12.2026. **Freigegeben von Cornelius am 30.12.2026, nicht rechtlich geprüft.** Der Schalter `freundeswelt` ist in Produktion an. Ein geänderter Text braucht ein neues Ja. Plan: `docs/spiele/stadtwelt.md`.
 
-## Text für die Datenschutzseite (Entwurf)
+## Text für die Datenschutzseite (wortgleich in `LegalTexts.tsx`)
 
 > **Private Welt mit Freunden.** Baust du mit Freunden in einer privaten Welt (bis zu acht Personen, hinein kommt man nur mit einem Einladungslink), speichert der Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, was gegraben und gebaut ist, was im gemeinsamen Lager liegt und was du im Beutel hast. Damit niemand auf Dauer etwas kaputt machen kann, hält der Server außerdem rund 30 Tage lang fest, wer wann an welcher Stelle etwas verändert hat. Sehen können den Stand und die Namen nur die Personen in der Welt, das Protokoll nur die Person, die sie leitet; der Betreiber könnte beides technisch einsehen. Wer leitet, kann damit Änderungen zurücknehmen, jemanden für eine Zeit vom Bauen ausschließen und Personen herausnehmen. Texte, Bilder oder Sprache werden nicht gespeichert. Verlässt du die Welt oder wirst du herausgenommen, werden dein Name und dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen; was du gebaut hast, bleibt stehen. Geht die letzte Person oder kommt 400 Tage niemand, wird die ganze Welt gelöscht. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
 
@@ -25,9 +25,8 @@ Der persönliche Schlüssel liegt auf dem Gerät und reist verschlüsselt mit de
 
 **Ehrlich dazu:** Aus dem Protokoll lässt sich ablesen, wann jemand in den letzten 30 Tagen gebaut hat. Anders als in der Klasse sieht das hier ein anderes Kind, nämlich wer die Welt leitet. Gezeigt wird je Person nur, wie viele Stellen, wann zuletzt und bei welchem Ort.
 
-## Entscheidungen für Cornelius
+## Entscheidungen von Cornelius
 
-1. **Wortlaut:** freigeben oder ändern.
-2. **Einschalten:** `freundeswelt` in `FREIGABEN` (`apps/server/wrangler.jsonc`).
+30.12.2026: Wortlaut freigegeben und Einschalten für alle.
 
 Aus früheren Entscheidungen übernommen (28. und 29.12.2026, damals für die Gruppen): Einladungslink reicht, selbst gewählter Name, höchstens acht Personen, 400 Tage ohne Besuch.

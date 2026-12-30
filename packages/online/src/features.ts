@@ -126,7 +126,7 @@ export const FEATURES = {
   },
   freundeswelt: {
     label: 'Private Welt mit Freunden im Aufbauspiel',
-    detail: 'Bis zu acht Personen bauen auf Einladung an einem eigenen gemeinsamen Stand. Der Server speichert den selbst gewählten Namen, einen Prüfwert des Schlüssels, Beutel und Bauten und hält 30 Tage fest, wer wann welche Stelle geändert hat, damit die Leitung der Welt es zurücknehmen kann. Text in `docs/datenschutz-freundeswelt.md`: Freigabe ausstehend.',
+    detail: 'Bis zu acht Personen bauen auf Einladung an einem eigenen gemeinsamen Stand. Der Server speichert den selbst gewählten Namen, einen Prüfwert des Schlüssels, Beutel und Bauten und hält 30 Tage fest, wer wann welche Stelle geändert hat, damit die Leitung der Welt es zurücknehmen kann. Text in `docs/datenschutz-freundeswelt.md`, freigegeben am 30.12.2026.',
     issues: [2577],
   },
   abbauberge: {
