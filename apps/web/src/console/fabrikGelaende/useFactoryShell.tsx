@@ -6,6 +6,7 @@ import { askAlert, topModal, useDirectGamepad, useInputSource } from '@brett-und
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { distanceTo } from './areaScenes';
+import { buildKeyHint, finePointer, isBuildKey } from './buildKey';
 import { createBuildSlot } from './buildSlot';
 import { sound } from '../../lib/sound';
 import { FactoryInWorld, NOWHERE, type Here } from './FactoryInWorld';
@@ -42,8 +43,8 @@ function spotOf({ area, site, water }: Hill): { x: number; z: number; yaw: numbe
   return { x: corner.x + x, z: corner.z + z, yaw };
 }
 
-/** So heißt „Bauen“ je Eingabe: auf der Tastatur N (B ist beim Graben die Werkstatt), am Controller die Kontexttaste LT. */
-const KEY_HINT = { pointer: '', keyboard: ' (N)', gamepad: ' (LT)' } as const;
+/** Eintrag der Tastenleiste unten links, solange „Bauen“ angeboten ist (N, weil B beim Graben die Werkstatt ist). */
+const KEYS = [{ key: 'N', verb: 'Bauen', action: null }] as const;
 /** So weit weg vom Platz (Meter) kommt die Figur beim Wechsel nach. */
 const FAR = 60;
 /** LT in der Zählung des Standard-Controllers. */
@@ -108,8 +109,7 @@ export function useFactoryShell(
   useEffect(() => {
     if (!act) return undefined;
     const key = (e: KeyboardEvent): void => {
-      if (e.code !== 'KeyN' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || topModal()) return;
-      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+      if (!isBuildKey(e) || topModal()) return;
       e.preventDefault();
       act();
     };
@@ -171,6 +171,8 @@ export function useFactoryShell(
     return loaded ? <FactoryInWorld runner={loaded.runner} feet={feetAt} onHere={setHere} slot={slot} ownsGround={!digging} /> : null;
   }, [loaded, slot, feetAt]);
 
+  // Am Controller liegt „Bauen“ auf LT, sonst auf N.
+  const hint = buildKeyHint(inputSource, finePointer());
   const newPlot = (hint: string): ReactNode => (
     <button type="button" className="hfa-werkzeug hfa-neu" data-knopf="bauplatz" onClick={ask}>
       <Sticker art="bauen" size={26} />
@@ -185,17 +187,17 @@ export function useFactoryShell(
           {mats}
           <button type="button" className="hfa-werkzeug" onClick={build}>
             <Sticker art="bauen" size={40} />
-            Bauen{KEY_HINT[inputSource]}
+            Bauen{hint}
           </button>
           <SettlementButton runner={loaded.runner} area={nearest} onOpen={() => setShown(nearest)} />
           {vacant && newPlot('')}
         </div>
       )}
-      {!offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : KEY_HINT[inputSource])}</div>}
+      {!offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : hint)}</div>}
       {asked && loaded && <FoundDialog works={loaded.runner.works} tile={asked} group={group} onFound={found} onClose={() => setAsked(null)} />}
       {shown !== null && loaded && <SettlementDialog runner={loaded.runner} area={shown} onClose={() => setShown(null)} />}
       {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go }} onDone={done} />}
     </>
   );
-  return { solids, inhalt, building: building || asked !== null || shown !== null, overlay, near, context, cleared, travel, reise };
+  return { solids, inhalt, building: building || asked !== null || shown !== null, overlay, near, context, cleared, travel, reise, tasten: act ? KEYS : undefined };
 }

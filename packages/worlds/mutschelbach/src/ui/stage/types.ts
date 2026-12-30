@@ -210,7 +210,9 @@ export interface MutschelbachWorldViewProps {
     /** Damit setzt die Zutat die Figur selbst an eine Stelle; die Welt trägt die Funktion ein. */
     reise?: { current: ((at: { x: number; z: number; yaw: number }) => void) | null };
     /** Bietet die Zutat gerade etwas an, das am Controller auf LT liegt? Dann schüttet LT nicht. */
-    context?: () => boolean };
+    context?: () => boolean;
+    /** Zusätzliche Einträge der Tastenleiste (nur Tastatur und Maus), etwa „N Bauen“ an der Fabrik. */
+    tasten?: readonly { key: string; verb: string; action: null }[] | undefined };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
   arrival?: string | null;
   /** Am Stausee zurück zu Turmbau in 2D (Spielseite). */

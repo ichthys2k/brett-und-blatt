@@ -2286,6 +2286,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [imWasser, push]);
   useHudKeys({ spec: hud, mode: modus, ...(amGraben && graben ? { onSlot: graben.onChoose } : {}), onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
   useHudPad({ spec: hud, mode: modus, onAction: onHudAction, enabled: !fensterOffen && !overlayOpen && !vrPresenting });
+  const werkTasten = werk?.tasten;
   const legende = useMemo(
     () =>
       // Im Glockenlauf zählt das Ducken: Die Leiste nennt es, sonst fiele es hinten herunter.
@@ -2300,6 +2301,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           : [{ key: 'A D', verb: 'Zielen', action: null }, { key: 'Leertaste', verb: 'Schlagen', action: 'schlag' }, { key: 'E', verb: 'Aufhören', action: 'benutzen' }],
     [hud, modus, device],
   );
+  const tasten = werkTasten && device !== 'touch' && device !== 'gamepad' ? [...legende, ...werkTasten] : legende;
   const { bag: grabenBeutel, gear: grabenWerkzeug } = graben ?? {};
   const grabenZiel = graben && nextGoal(graben.bag, graben.gear, graben.work.stations, graben.work.now);
   const grabenWahl = graben?.chosen;
@@ -2892,7 +2894,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             : {}),
           radialButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
-          keyLegend: drache.stand || pferd.stand ? null : <KeyLegend entries={legende} />,
+          keyLegend: drache.stand || pferd.stand ? null : <KeyLegend entries={tasten} />,
           run: schlitten.stand.aktiv ? (
             <RunTrack
               phase={schlitten.stand.wartet > 0 ? 'ready' : 'running'}
