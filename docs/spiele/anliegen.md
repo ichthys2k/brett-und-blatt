@@ -1,6 +1,6 @@
 # Aufträge der Leute
 
-Masterplan Z4 (#2577), von Cornelius am 28.12.2026 freigegeben. Leute im Aufbauspiel möchten etwas gebaut haben: einen Brunnen, einen Teich, eine Stufe im Hang. Stand 29.12.2026: **42 Aufträge als Daten samt Prüfregeln und Texten**, siebzehn davon in der Grabeprobe zu sehen, fünf davon nur mit eigener Fabrik (Abschnitt „Im Spiel“).
+Masterplan Z4 (#2577), von Cornelius am 28.12.2026 freigegeben. Leute im Aufbauspiel möchten etwas gebaut haben: einen Brunnen, einen Teich, eine Stufe im Hang. Stand 29.12.2026: **42 Aufträge als Daten samt Prüfregeln und Texten**, 24 davon in der Grabeprobe zu sehen, elf davon nur mit eigener Fabrik (Abschnitt „Im Spiel“).
 
 Im Code heißen sie „Anliegen“ (`packages/anliegen`), weil es in `packages/quests` und `mutschelbach/src/auftraege.ts` schon Aufträge gibt.
 
@@ -106,7 +106,7 @@ Neu ausgeben: `ANLIEGEN_TABELLE=1 corepack pnpm exec vitest run packages/anliege
 
 ## Im Spiel (Stand 30.12.2026)
 
-Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen und Hören. Siebzehn Aufträge haben einen Platz, fünf davon (Schattenbank, Waschplatz, Brücke, Schafwäsche, Spechtwald) nur mit eigener Fabrik. Am Ostrand der Stadt liegen Platz für die erste Hütte, Der Brunnen, Trockene Füße, Der Regen soll ums Haus, Der Ententeich, Die Tenne und Bäume gegen den Wind, am Flusssand südlich der Stadt Die Sandkuhle, am Hang südöstlich des Bohnerzes Der Karrenweg. Seit 30.12. dazu östlich der Stadt Zwei Stufen für Kräuter, Der Damm am Bach und Der neue Stadtpark.
+Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen und Hören. 24 Aufträge haben einen Platz, elf davon nur mit eigener Fabrik. Die übrigen 18 verlangen Waren, die in Mutschelbach noch niemand herstellen kann (Ziegel, Balken, Eisen, Nägel, Mörtel, Krüge, Glas, Spieleschachteln, Bücher, Fleisch, Eier, Milch). Am Ostrand der Stadt liegen Platz für die erste Hütte, Der Brunnen, Trockene Füße, Der Regen soll ums Haus, Der Ententeich, Die Tenne und Bäume gegen den Wind, am Flusssand südlich der Stadt Die Sandkuhle, am Hang südöstlich des Bohnerzes Der Karrenweg. Seit 30.12. dazu östlich der Stadt Zwei Stufen für Kräuter, Der Damm am Bach und Der neue Stadtpark.
 
 - **Plätze:** `DigArea.jobs` in `packages/worlds/mutschelbach/src/grabgebiete.ts`. Sie stehen in Spielständen und werden nicht mehr verschoben; neue kommen dazu. `test/auftragsplaetze.test.ts` prüft, dass jeder Platz frei liegt und wirklich Arbeit macht.
 - **Wann:** erst mit dem ersten Eisenwerkzeug, also nach Mats' letztem Schritt (`jobsOpen`). Vorher gibt es weder Figuren noch Kartenzeichen. Wer schon einen Auftrag begonnen hat, behält sie.

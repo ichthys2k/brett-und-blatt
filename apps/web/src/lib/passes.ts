@@ -137,6 +137,8 @@ export const SCOPED_KEYS = [
   // Mitteilung bei Freundes-Einladungen (#2383): Zustimmung je Pass auf diesem Gerät.
   'brett-und-blatt:freunde-mitteilung',
   'brett-und-blatt:partiebuch',
+  // Gelöste Tüftelrätsel (`console/tueftel`), nur auf diesem Gerät.
+  'brett-und-blatt:tueftel',
   // Frühere Lösungen und Kursstand der Tüftelwerkstatt (#2606), nur auf diesem Gerät.
   'brett-und-blatt:tueftelwerkstatt',
   'brett-und-blatt:tueftelwerkstatt-kurs',

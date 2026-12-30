@@ -585,6 +585,9 @@ importers:
       '@brett-und-blatt/tisch3d':
         specifier: workspace:*
         version: link:../../packages/tisch3d
+      '@brett-und-blatt/tueftelraetsel':
+        specifier: workspace:*
+        version: link:../../packages/tueftelraetsel
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../packages/ui
