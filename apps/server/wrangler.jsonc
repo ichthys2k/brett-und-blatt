@@ -33,8 +33,6 @@
       { "name": "WORLD_VAULTS", "class_name": "WorldVault" },
       // Gemeinsame Baustelle in Mutschelbach (#2116): Schalter `stadtbau`.
       { "name": "BUILD_SITE", "class_name": "BuildSite" },
-      // Gruppenstand des Aufbauspiels (#2577): nur mit Schalter `aufbau-gruppen` (FREIGABEN), sonst bleibt er leer.
-      { "name": "WORK_GROUPS", "class_name": "WorkGroup" },
       // Gemeinsame Abbauberge (#2577): nur mit Schalter `abbauberge` (FREIGABEN), sonst bleibt er leer.
       { "name": "SHARED_MINES", "class_name": "MineSite" },
       // Gemeinsamer Stand je Stadt (#2577): nur mit Schalter `stadtwelt` (FREIGABEN), sonst bleibt er leer.
@@ -78,7 +76,9 @@
     { "tag": "v21", "new_sqlite_classes": ["WorkGroup"] },
     { "tag": "v22", "new_sqlite_classes": ["MineSite"] },
     { "tag": "v23", "new_sqlite_classes": ["SharedWorld"] },
-    { "tag": "v24", "new_sqlite_classes": ["CityWork"] }
+    { "tag": "v24", "new_sqlite_classes": ["CityWork"] },
+    // Gruppen im Aufbauspiel mit allen Daten endgültig löschen (Cornelius, 30.12.2026, #2577); an ihre Stelle trat die gemeinsame Stadt.
+    { "tag": "v25", "deleted_classes": ["WorkGroup"] }
   ],
   // Dauerhafte Protokolle des Workers (Fehler und eigene Meldungen, `console.*`), damit Serverfehler nicht unbemerkt bleiben.
   // Ohne Aufruf-Protokolle: Adressen und Kopfzeilen einzelner Anfragen werden nicht mitgeschrieben. Siehe docs/betreiber.md.
