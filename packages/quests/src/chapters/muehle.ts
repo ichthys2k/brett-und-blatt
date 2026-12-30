@@ -222,7 +222,7 @@ const KNIFFLIG: NonNullable<StoryChapter['levels']>['knifflig'] = {
 export const MILL_CHAPTER: StoryChapter = {
   id: 'muehle',
   title: 'Die Mühle an der Echaz',
-  text: 'Das Mühlrad steht still, und ohne Mehl gibt es keine Mutscheln zum Fest. Hilf Baumeister Biber.',
+  text: 'Das Mühlrad steht still! Ohne Mehl gibt es keine Mutscheln zum Fest. Hilfst du Baumeister Biber?',
   giver: 'Baumeister Biber',
   learning: 'Mathe 5/6: Brüche vergleichen, ergänzen und addieren, gemeinsame Vielfache',
   stamp: 'Mühlenstempel',

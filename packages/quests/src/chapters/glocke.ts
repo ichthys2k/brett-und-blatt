@@ -34,7 +34,7 @@ const pick = (id: string, prompt: string, answer: string, options: readonly (rea
 export const BELL_CHAPTER: StoryChapter = {
   id: 'glocke',
   title: 'Wer hat die Glocke versteckt?',
-  text: 'Die Festglocke von Mutschelbach ist weg. Küsterin Eule, Bäckerin Gans, Herr Igel, Emmi Eichhorn und Maus Mimi haben etwas bemerkt. Lies genau!',
+  text: 'Die Festglocke ist weg! Fünf Leute in Mutschelbach haben etwas bemerkt. Lies genau und finde heraus, wer sie versteckt hat.',
   giver: 'Küsterin Eule',
   learning: 'Deutsch 6: genau lesen, mit Textstellen belegen, Aussagen vergleichen, Reihenfolge, Zeit- und Ortsangaben',
   stamp: 'Glockenstempel',

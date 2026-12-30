@@ -63,9 +63,9 @@ function Recipe({ type }: { type: number }) {
   );
 }
 
-/** Was das gewählte Haus kostet, als Bilder mit Zahl; dazu, was fehlt und was im Baulager liegt. */
-export function PriceLine({ price, short, store, canUnload, onUnload }: {
-  price: Price; short: string | null; store: Price; canUnload: boolean; onUnload: () => void;
+/** Was das gewählte Haus kostet, als Bilder mit Zahl; dazu, was fehlt. Was da ist, steht im „Vorrat“ (`Supply.tsx`). */
+export function PriceLine({ price, short, canUnload, onUnload }: {
+  price: Price; short: string | null; canUnload: boolean; onUnload: () => void;
 }) {
   const goods = (list: Price) => list.map(([ware, n]) => <Ware key={ware} ware={ware} n={n} always />);
   return (
@@ -73,7 +73,6 @@ export function PriceLine({ price, short, store, canUnload, onUnload }: {
       <div role="status">
         <p><b>Kostet:</b> {price.length === 0 ? 'nichts' : goods(price)}</p>
         {short && <p className="hfa-fehlt">{short}</p>}
-        {store.length > 0 && <p className="hfa-lager"><b>Baulager:</b> {goods(store)}</p>}
       </div>
       {canUnload && (
         <button type="button" onClick={onUnload}>

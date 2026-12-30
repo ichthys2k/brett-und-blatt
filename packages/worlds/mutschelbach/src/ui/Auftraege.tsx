@@ -1,11 +1,13 @@
 import { geberVon } from '@brett-und-blatt/figur3d/geber';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, SRGBColorSpace, Vector3, type Group, type Mesh } from 'three';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { aktiveStellen, fuhre, GEBER, ladung, mengeText, stammLaenge, stammReihe, type AuftragsBau, type Lage } from '../auftraege';
 import type { AuftragsBestimmung, AuftragsSack } from '../auftragsDaten';
 import { RASTPLAETZE } from '../parcours';
+import { WASSER_Y } from '../relief';
+import type { Welt } from '../welt';
 import type { Stelle } from '../geschichtsort';
 import { istHandgriff } from '../handgriffe';
 import { klotzFigur } from './figurenKloetze';
@@ -279,7 +281,7 @@ function bauen(bau: AuftragsBau, erledigt: ReadonlySet<string> | null, lage: Lag
       // Zwei Rindentöne im Wechsel, damit man die Stücke zählen kann.
       stammReihe(werte, soll).forEach((s, i) => teile.push(...stammTeile(s.laenge, { x: p.x + s.x, y: p.y, z: p.z }, i % 2 ? '#6f4320' : '#9a6a38')));
     }
-    if (f) schriften.push({ text: m.einheit === 'kg' ? `${ladung(daten, lage)} von ${f.wert} kg` : `${mengeText('m8', ladung(daten, lage))} / ${mengeText('m8', f.wert)}`, x: p.x, y: p.y + 2.2, z: p.z, breite: 2.2 });
+    if (f) schriften.push({ text: m.einheit === 'kg' ? `${ladung(daten, lage)} von ${f.wert === 100 ? '0,1 t' : `${f.wert} kg`}` : `${mengeText('m8', ladung(daten, lage))} / ${mengeText('m8', f.wert)}`, x: p.x, y: p.y + 2.2, z: p.z, breite: 2.2 });
     return { teile, schriften };
   }
   for (const z of m.ziele) {
@@ -345,6 +347,7 @@ export function AuftragZeichnung({
   zeichen,
   figur,
   vr,
+  welt,
 }: {
   bau: AuftragsBau;
   /** Erledigte Teile, solange die Tat offen ist; sonst `null`. */
@@ -354,7 +357,16 @@ export function AuftragZeichnung({
   zeichen: boolean;
   figur: RefObject<{ pos: readonly [number, number, number] }>;
   vr: boolean;
+  welt: Welt;
 }) {
+  // Frei ist, wo weder etwas steht noch Wasser ist.
+  const boden = useCallback(
+    (x: number, z: number) => {
+      const y = welt.relief.y(x, z);
+      return welt.kollision.blockedAt(x, z, 0.5, y) || y < WASSER_Y + 0.05 ? null : y;
+    },
+    [welt],
+  );
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
   useEffect(() => () => material.dispose(), [material]);
   const wer = geberVon(bau.daten.geber.name);
@@ -415,7 +427,7 @@ export function AuftragZeichnung({
         <Zeichen stellen={stellen} />
         {erledigt && istHandgriff(m) && <HandgriffBewegt bau={bau} m={m} erledigt={new Set(erledigt)} lage={lage} figur={figur} stoff={material} />}
       </group>
-      {!vr && wer && <GeberFigur3D wer={wer} {...bau.stationen[GEBER]!} drehung={geberDrehung(bau.daten)} />}
+      {!vr && wer && <GeberFigur3D wer={wer} {...bau.stationen[GEBER]!} drehung={geberDrehung(bau.daten)} boden={boden} />}
       {last && <mesh ref={getragen} geometry={last} material={material} />}
     </>
   );
