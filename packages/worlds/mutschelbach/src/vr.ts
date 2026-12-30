@@ -100,7 +100,7 @@ export function greifTafel(von: string, ziele: readonly VrZiel[]): TafelModel {
   return {
     id: `greif-${von}`,
     title: 'Wohin soll der Greif fliegen?',
-    rows: [...reihen(ziele.map((z) => ({ id: `flug:${z.id}`, label: z.name })), 3), { kind: 'gap' }, ...reihen([{ id: 'zu', label: 'Schließen' }], 1)],
+    rows: [...reihen(ziele.map((z) => ({ id: `flug:${z.id}`, label: z.name })), 4), { kind: 'gap' }, ...reihen([{ id: 'zu', label: 'Schließen' }], 1)],
   };
 }
 

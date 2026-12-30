@@ -2763,7 +2763,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
               : null
             : vrTafel === 'greif'
               ? horst
-                ? { model: greifTafel(horst.id, GREIF_STATIONEN.filter((z) => z.id !== horst.id)), onPress: vrWahl }
+                ? { model: greifTafel(horst.id, GREIF_STATIONEN.filter((z) => z.id !== horst.id && horste.some((h) => h.id === z.id))), onPress: vrWahl }
                 : null
               : vrTafel === 'reise'
                 ? { model: reiseTafel('stadt', [...SCHNELLREISE, ...(story && muehlenBau ? [{ id: 'muehle', name: 'Mühle an der Echaz' }] : [])]), onPress: vrWahl }
