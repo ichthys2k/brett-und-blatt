@@ -397,12 +397,18 @@ export class Hill {
   private keptPoints(): Uint8Array {
     const { site } = this;
     if (this.kept) return this.kept;
+    const { wide } = this;
     const { side } = this.area;
-    const kept = new Uint8Array(this.wide * this.wide);
-    for (let cell = 0; cell < side * side; cell++) {
-      if (!site.owner[cell] && !site.lanes[cell * 2] && !site.lanes[cell * 2 + 1]) continue;
-      const [a, b] = [Math.floor((cell % side) / CELL_M), Math.floor(Math.floor(cell / side) / CELL_M)];
-      kept[this.pointOf(a, b)] = kept[this.pointOf(a + 1, b)] = kept[this.pointOf(a, b + 1)] = kept[this.pointOf(a + 1, b + 1)] = 1;
+    const { owner, lanes } = site;
+    const kept = new Uint8Array(wide * wide);
+    // Läuft nach jedem Umbau über alle Felder, deshalb ohne Zwischenlisten.
+    for (let y = 0, cell = 0; y < side; y++) {
+      const row = Math.floor(y / CELL_M) * wide;
+      for (let x = 0; x < side; x++, cell++) {
+        if (!owner[cell] && !lanes[cell * 2] && !lanes[cell * 2 + 1]) continue;
+        const p = row + Math.floor(x / CELL_M);
+        kept[p] = kept[p + 1] = kept[p + wide] = kept[p + wide + 1] = 1;
+      }
     }
     for (const h of this.heaps) {
       for (let b = h.y / CELL_M; b <= (h.y + h.height) / CELL_M; b++) for (let a = h.x / CELL_M; a <= (h.x + h.width) / CELL_M; a++) kept[this.pointOf(a, b)] = 1;

@@ -240,15 +240,15 @@ describe('Bild', () => {
   });
 });
 
-describe('Marienkirche', () => {
+describe.each(['church', 'wall', 'castle'] as const)('%s', (id) => {
   it('findet in beiden Plätzen eine Baustelle und steht nach allen Abschnitten', () => {
     for (const area of [0, 1]) {
       const runner = new Runner(exampleWorks(ground));
-      expect(runner.startProject(area, 'church')).toBe(true);
+      expect(runner.startProject(area, id)).toBe(true);
       const hill = runner.works.hills[area]!;
       const { kind, place } = hill.project!;
       expect(isClear(hill, kind, place!)).toBe(true);
-      for (const s of kindOf('church').sections) deliver(hill, s.needs);
+      for (const s of kindOf(id).sections) deliver(hill, s.needs);
       expect(progressOf(hill.project!, hill.site.delivered).done).toBe(true);
       expect(liftsLines(hill)).toBe(false);
       const scene = new ProjectScene(false);

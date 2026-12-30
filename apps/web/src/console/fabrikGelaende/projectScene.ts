@@ -26,7 +26,7 @@ interface Painter {
   /** Bewegliche Teile um ihren Aufhängepunkt; das zweite ist die Ladung. */
   moving?: readonly ((k: Koerper) => void)[];
   /** Wo sie im fertigen Projekt zu dieser Zeit (Sekunden) sind und ob Ladung dabei ist. */
-  ride?(stands: readonly Stand[], seconds: number): { at: Point; loaded: boolean; swing?: number };
+  ride?(stands: readonly Stand[], seconds: number): { at: Point; loaded: boolean; swing?: number; heading?: number };
 }
 
 /** Abgesteckte Fläche mit Schnur, Schild und Stapeln: so beginnt jede Baustelle. */
@@ -114,7 +114,118 @@ function bells(k: Koerper): void {
   for (const z of [-0.55, 0.55]) k.dreh(0, -1.15, z, [[0.45, 0], [0.34, 0.2], [0.28, 0.7], [0.12, 0.95]], 8, YELLOW);
 }
 
+/** Höhe des Wehrgangs und der Türme; so lange braucht der Wächter für einen Weg (Sekunden). */
+const [WALK, KEEP, ROUND] = [3.2, 6.4, 14];
+
+/** Der Nachtwächter mit Laterne, die Füße im Nullpunkt. */
+function watchman(k: Koerper): void {
+  for (const z of [-0.14, 0.14]) k.quader(0, 0, z, 0.2, 0.5, 0.18, IRON);
+  k.quader(0, 0.5, 0, 0.42, 0.75, 0.55, RED);
+  k.rund(0, 1.25, 0, 0.2, 0.2, 0.36, 6, STONE_LIGHT);
+  k.dreh(0, 1.55, 0, [[0.36, 0], [0.18, 0.12], [0.05, 0.4]], 6, IRON);
+  k.quader(0.3, 0.5, 0.42, 0.07, 1.4, 0.07, WOOD);
+  k.quader(0.3, 1.85, 0.42, 0.24, 0.3, 0.24, YELLOW, IRON);
+}
+
+/** Höhe des Felsens über dem höheren Boden und so lange braucht der Storch für eine Runde (Sekunden). */
+const [ROCK, CIRCLE] = [3, 12];
+
+/** Ein Storch mit ausgebreiteten Flügeln. */
+function stork(k: Koerper): void {
+  k.quader(0, 0, 0, 0.3, 0.3, 0.8, STONE_LIGHT);
+  k.quader(0, 0.2, 0.55, 0.14, 0.14, 0.4, STONE_LIGHT);
+  k.quader(0, 0.22, 0.95, 0.08, 0.08, 0.42, RED);
+  for (const s of [-1, 1]) k.platte([s * 0.15, 0.28, 0.25], [s * 1.5, 0.55, 0], [s * 1.4, 0.55, -0.25], [s * 0.15, 0.28, -0.25], IRON);
+}
+
 const PAINTERS: Record<ProjectId, Painter> = {
+  castle: {
+    still(k, stands, parts, plain) {
+      const [rock, walls, roofs, tower, bridge] = parts as [number, number, number, number, number];
+      if (rock < 1) staked(k, stands, plain);
+      const [gate, keep] = stands as [Stand, Stand];
+      const top = Math.max(gate.y, keep.y) + ROCK;
+      // Der Felsen verjüngt sich nach oben; unten liegt das kleine Widerlager der Brücke.
+      if (rock > 0) {
+        const low = keep.low - 0.4;
+        k.dreh(keep.x, low, 0, [[keep.half * 1.35, 0], [keep.half * 1.15, (top - low) * rock]], 7, STONE, STONE_LIGHT);
+        k.quader(gate.x, gate.low - 0.4, 0, 2.6, (top - gate.low + 0.4) * rock, 2.2, STONE, STONE_LIGHT);
+      }
+      const x = keep.x;
+      if (walls > 0) {
+        k.quader(x + 0.3, top, 0, 3.8, 3.2 * walls, 3.4, STONE_LIGHT);
+        if (walls === 1) for (const z of [-1.72, 1.72]) for (const dx of [-0.9, 0.3, 1.5]) k.quader(x + dx, top + 1.2, z, 0.45, 1, 0.04, IRON);
+        if (walls === 1) k.quader(x - 1.62, top, 0, 0.04, 1.8, 1.1, WOOD);
+      }
+      if (roofs > 0) {
+        k.dach(x + 0.3, top + 3.2, 0, 4.2, 2 * roofs, 3.8, ROOF, STONE_LIGHT);
+        if (roofs === 1) for (const z of [-1.5, 1.5]) k.dreh(x - 1.5, top + 3.2, z, [[0.4, 0], [0.4, 0.8], [0.02, 1.9]], 6, ROOF);
+      }
+      if (tower > 0) {
+        k.rund(x + 1.9, top, 1.2, 1.1, 0.95, 6.4 * tower, 10, STONE_LIGHT, STONE);
+        if (tower === 1) {
+          for (let i = 0; i < 8; i++) k.quader(x + 1.9 + Math.cos((i * Math.PI) / 4) * 0.95, top + 6.4, 1.2 + Math.sin((i * Math.PI) / 4) * 0.95, 0.35, 0.45, 0.35, STONE_LIGHT, STONE);
+          k.dreh(x + 1.9, top + 6.4, 1.2, [[0.75, 0], [0.02, 2.2]], 10, ROOF);
+        }
+      }
+      if (bridge > 0) {
+        const [from, to] = [gate.x + 1.2, x - 1.6];
+        const end = from + (to - from) * bridge;
+        k.quader((from + end) / 2, top - 0.2, 0, end - from, 0.2, 1.3, WOOD_LIGHT, WOOD);
+        if (bridge === 1) for (const z of [-0.6, 0.6]) k.latte([from, top, z], [to, top + 1.9, z], 0.08, IRON);
+      }
+    },
+    moving: [stork],
+    ride(stands, seconds) {
+      const a = ((seconds % CIRCLE) / CIRCLE) * Math.PI * 2;
+      const keep = stands[1]!;
+      // Der Schnabel zeigt in Flugrichtung.
+      return { at: [keep.x + 1.9 + Math.cos(a) * 3.2, Math.max(stands[0]!.y, keep.y) + ROCK + 9 + Math.sin(a * 2) * 0.4, 1.2 + Math.sin(a) * 3.2], loaded: false, heading: -a };
+    },
+  },
+  wall: {
+    still(k, stands, parts, plain) {
+      const [ground, walls, gate, towers, flags] = parts as [number, number, number, number, number];
+      if (ground < 1) staked(k, stands, plain);
+      const floor = floorOf(stands);
+      const [first, mid, last] = stands as [Stand, Stand, Stand];
+      const low = Math.min(...stands.map((s) => s.low)) - 0.4;
+      // Zwei Mauerstücke zwischen den drei Flächen; in der Mitte bleibt das Tor offen.
+      const runs = [[first.x, mid.x - 1.1], [mid.x + 1.1, last.x]] as const;
+      if (ground > 0) for (const [from, to] of runs) k.quader((from + to) / 2, low, 0, to - from, (floor - low) * ground, 2, STONE, STONE_LIGHT);
+      if (walls > 0) for (const [from, to] of runs) {
+        k.quader((from + to) / 2, floor, 0, to - from, WALK * walls, 1.4, STONE_LIGHT, STONE);
+        if (walls === 1) for (let x = from + 0.4; x < to - 0.2; x += 1.2) for (const z of [-0.55, 0.55]) k.quader(x, floor + WALK, z, 0.6, 0.6, 0.3, STONE_LIGHT, STONE);
+      }
+      if (gate > 0) {
+        for (const x of [mid.x - 0.85, mid.x + 0.85]) k.quader(x, floor, 0, 0.14, 2.3 * gate, 0.2, IRON);
+        if (gate === 1) {
+          // Die Flügel stehen offen.
+          for (const s of [-1, 1]) k.quader(mid.x + s * 0.95, floor, 1.45, 0.16, 2.3, 1.1, WOOD, WOOD_LIGHT);
+          k.quader(mid.x, floor + 2.3, 0, 2.6, WALK - 2.3, 1.4, STONE_LIGHT, STONE);
+        }
+      }
+      if (towers > 0) for (const { x, y, low: under } of [first, last]) {
+        k.quader(x, under - 0.4, 0, 3, floor - under + 0.4 + KEEP * towers, 3, STONE_LIGHT, STONE);
+        if (towers === 1) {
+          k.dach(x, floor + KEEP, 0, 3.5, 2.4, 3.5, ROOF, STONE_LIGHT);
+          for (const z of [-1.52, 1.52]) k.quader(x, floor + KEEP - 1.6, z, 0.5, 0.9, 0.04, IRON);
+        } else if (!plain) for (const a of [-1.7, 1.7]) for (const b of [-1.7, 1.7]) k.quader(x + a, y, b, 0.12, floor - y + KEEP * towers + 1, 0.12, WOOD);
+      }
+      if (flags === 1) for (const { x } of [first, last]) {
+        const top = floor + KEEP + 2.3;
+        k.quader(x, top, 0, 0.12, 1.8, 0.12, WOOD);
+        k.platte([x, top + 1.7, 0], [x + 1.3, top + 1.35, 0], [x + 1.3, top + 1.3, 0], [x, top + 0.9, 0], RED);
+      }
+    },
+    moving: [watchman],
+    ride(stands, seconds) {
+      const s = seconds % (2 * ROUND);
+      const t = (s < ROUND ? s : 2 * ROUND - s) / ROUND;
+      const [from, to] = [stands[0]!.x + 2, stands[2]!.x - 2];
+      return { at: [from + (to - from) * t, floorOf(stands) + WALK, 0], loaded: false };
+    },
+  },
   church: {
     still(k, stands, parts, plain) {
       const [ground, walls, roof, tower, belfry] = parts as [number, number, number, number, number];
@@ -287,7 +398,7 @@ export class ProjectScene {
     if (!ride) return;
     this.moving.forEach((mesh, i) => {
       mesh.position.set(...ride.at);
-      mesh.rotation.z = ride.swing ?? 0;
+      mesh.rotation.set(0, ride.heading ?? 0, ride.swing ?? 0);
       mesh.visible = i === 0 || ride.loaded;
     });
   }
