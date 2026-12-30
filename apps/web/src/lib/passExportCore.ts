@@ -21,6 +21,7 @@ export const DROPPED_KEYS: Record<string, string> = {
   'welten-plaetze': 'Schlüssel der gespeicherten Welten',
   'welten-weitere': 'Weitere Schlüssel gespeicherter Welten',
   'aufbau-gruppen': 'Schlüssel der Gruppen im Aufbauspiel',
+  freundeswelten: 'Schlüssel der privaten Welten mit Freunden',
   'welten-geteilt': 'Schlüssel der geteilten Welten',
   'welten-geteilt-stand': 'Zuletzt geladener Stand einer geteilten Welt',
   briefkasten: 'Zugang zum Briefkasten',
@@ -31,7 +32,7 @@ export const DROPPED_KEYS: Record<string, string> = {
 };
 
 /** Einträge, deren ganzer Wert geheim ist: Er wird auch an allen anderen Stellen ersetzt. */
-const SECRET_VALUE_KEYS = ['geraet', 'spielercode', 'passschluessel', 'party-schluessel', 'welten-plaetze', 'welten-weitere', 'welten-geteilt', 'aufbau-gruppen', 'farbensortierer:sicherung', 'ki-schluessel', 'gutscheine', 'briefkasten', 'briefkasten-karte'];
+const SECRET_VALUE_KEYS = ['geraet', 'spielercode', 'passschluessel', 'party-schluessel', 'welten-plaetze', 'welten-weitere', 'welten-geteilt', 'aufbau-gruppen', 'freundeswelten', 'farbensortierer:sicherung', 'ki-schluessel', 'gutscheine', 'briefkasten', 'briefkasten-karte'];
 
 const SECRET_FIELD = /^(token|tokens|secret|secrets|key|keys|priv|privateKey|passKey|passkeys|pin|auth|authHash|newAuth|password|syncCode|playerCode|rescue|apiKey|p256dh|endpoint|lock|mac|emojiPin|schluessel|geheimnis)$/i;
 /** Schlüssel in Links (`#/paket?k=…`, `?schluessel=…`). */

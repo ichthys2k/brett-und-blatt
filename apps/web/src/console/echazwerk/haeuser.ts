@@ -689,6 +689,16 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
         k.quader(-0.7, 0, 0.82, 0.34, 0.34, 0.34, HOLZ, '#c9a26a');
       }
       return;
+    case 'landing':
+      // Steg auf Pfählen mit Poller, Kran und Kisten.
+      k.quader(0, 0.3, 0, 1.9, 0.14, 1.5, HOLZ, '#c8a878');
+      k.latte([0.7, 0.44, -0.4], [0.7, 1.55, -0.4], 0.14, DUNKEL);
+      k.latte([0.7, 1.5, -0.4], [0.7, 1.5, 0.75], 0.1, HOLZ);
+      if (stufe === 2) return;
+      for (const x of [-0.75, 0, 0.75]) for (const z of [-0.55, 0.55]) k.latte([x, 0, z], [x, 0.3, z], 0.16, DUNKEL);
+      k.quader(-0.45, 0.44, -0.3, 0.55, 0.45, 0.55, '#9b7148', '#c9a26a');
+      if (nah) for (const x of [-0.8, 0.1]) k.rund(x, 0.44, 0.6, 0.1, 0.1, 0.28, 8, DUNKEL, DUNKEL);
+      return;
     case 'store':
       k.quader(0, 0, 0, 1.75, 0.8, 1.6, HOLZ);
       k.dach(0, 0.8, 0, 1.95, 0.6, 1.85, '#6b5a45', HOLZ);

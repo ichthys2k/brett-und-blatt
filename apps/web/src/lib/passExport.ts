@@ -22,6 +22,7 @@ import { GAME_SERVER } from './server';
 import { storage } from './storage';
 import { publicRank } from './tafelRankServer';
 import { fetchTournamentView } from './tournament';
+import { friendViewIn, friendWorldAction, friendWorldIds } from './friendWorlds';
 import { WORKSITE_DB, WORKSITE_KEY, WORKSITE_STORE } from './worksiteStore';
 import { listWorldSlotsOf, worldSlotRequest } from './worldSlots';
 import { fetchSharedWorksheet, sharedSheetIds, sharedSheetKey } from './worksheetShare';
@@ -192,6 +193,16 @@ async function serverSections(files: Record<string, Uint8Array>): Promise<Server
     }
     return { pass: key ? await fetchShare(key) : null, pakete: packs, ankiPakete: Object.values(listArchiveShares()).map((a) => ({ name: a.name, notizen: a.notes, karten: a.cards, am: a.at })), blaetter: sheets };
   });
+  await add('freundeswelten', 'Private Welten mit Freunden (nur der eigene Teil)', () =>
+    Promise.all(
+      friendWorldIds().map(async (id) => {
+        const world = friendViewIn(await friendWorldAction(id, 'view'));
+        const saved = await friendWorldAction(id, 'load');
+        const beutel = (world && saved?.ok && (saved.value.entries as Record<string, string>)[`person:${world.you}`]) || null;
+        return { name: world?.members.find((m) => m.who === world.you)?.name ?? null, leitung: world ? world.lead === world.you : null, beutel };
+      }),
+    ),
+  );
   await add('welten', 'Gespeicherte Welten', async () => {
     const found = await listWorldSlotsOf({ kind: 'pass' });
     if ('error' in found) throw new Error(found.error);

@@ -237,7 +237,7 @@ export class LineMarks {
 /** Die Linien eines Werks, wie sie am Boden verlaufen. */
 export function coursesOf(works: Works): Course[] {
   return works.lines().flatMap((l) => (l.from && l.to
-    ? [{ points: works.course(l.draft.from, l.draft.to).samples.map((p) => ({ x: p.x / 100, z: p.z / 100 })), ware: l.route.ware }]
+    ? [{ points: works.course(l.draft.from, l.draft.to, l.draft.vehicle).samples.map((p) => ({ x: p.x / 100, z: p.z / 100 })), ware: l.route.ware }]
     : []));
 }
 

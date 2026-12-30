@@ -40,6 +40,8 @@ export interface BootsRunde {
   laenge: number;
   /** Hier steigt man ein und aus: auf dem Steg oder, ohne Steg, am Ufer. */
   steg: readonly [number, number, number];
+  /** Nur bei Fähren (`faehre.ts`): Dort steigt man aus, wenn man angekommen ist. */
+  ziel?: readonly [number, number, number];
 }
 
 /** Ist hier genug freies, tiefes Wasser für das Boot? */
@@ -118,7 +120,7 @@ export function bootsSchritt(f: Fahrt, dt: number): boolean {
 }
 
 /** Sitzt eine fremde Figur in einem Boot? `sitzt`: Sitz-Merkmal ohne Flug-Merkmal. */
-export function imBoot(pos: readonly [number, number, number], sitzt: boolean): boolean {
+export function imBoot(pos: readonly [number, number, number], sitzt: boolean, faehrt?: (x: number, z: number) => boolean): boolean {
   if (!sitzt || Math.abs(pos[1] - BOOT_SITZ_Y) > 0.15) return false;
-  return linien.some((l) => l.some(([x, z]) => Math.hypot(x - pos[0], z - pos[2]) < 1.6));
+  return faehrt?.(pos[0], pos[2]) || linien.some((l) => l.some(([x, z]) => Math.hypot(x - pos[0], z - pos[2]) < 1.6));
 }
