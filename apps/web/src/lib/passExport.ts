@@ -13,6 +13,7 @@ import { loadMyOrgRequests, loadOrgs, orgAct } from './orgServer';
 import { fetchPack, sharedPackIds, currentPackLink } from './packShare';
 import { listArchiveShares } from './archiveShare';
 import { currentShareLink, fetchShare } from './passShare';
+import { FACTORY_KEY } from './factoryStore';
 import { passBook, SCOPED_KEYS, SCOPED_PREFIXES } from './passes';
 import { buildExport, type ServerSection } from './passExportCore';
 import { currentPassInfo } from './playerPass';
@@ -73,10 +74,11 @@ async function readBook<T>(db: string, store: string, range: IDBKeyRange): Promi
   });
 }
 
-async function localFiles(): Promise<{ media: unknown[]; map: unknown; worksite: unknown }> {
+async function localFiles(): Promise<{ media: unknown[]; map: unknown; worksite: unknown; factory: unknown }> {
   const media: unknown[] = [];
   let map: unknown = null;
   let worksite: unknown = null;
+  let factory: unknown = null;
   try {
     const prize = bookId(MEDIA_BOOK_KEY);
     if (prize) {
@@ -90,15 +92,17 @@ async function localFiles(): Promise<{ media: unknown[]; map: unknown; worksite:
       const caves = await readBook<{ world: string }>('brett-und-blatt-karte-hoehlen', 'abschnitte', range);
       map = { erkundeteKacheln: tiles.length, hoehlenabschnitte: caves.length, welten: [...new Set([...tiles, ...caves].map((t) => t.world.slice(terrain.length + 1)))] };
     }
-    const site = bookId(WORKSITE_KEY);
-    if (site) {
-      const entries = await readBook<string>(WORKSITE_DB, WORKSITE_STORE, IDBKeyRange.bound([site], [site, []]));
-      if (entries.length > 0) worksite = { eintraege: entries.length, zeichen: entries.reduce((sum, text) => sum + text.length, 0) };
-    }
+    const siteAt = async (key: string): Promise<unknown> => {
+      const site = bookId(key);
+      const entries = site ? await readBook<string>(WORKSITE_DB, WORKSITE_STORE, IDBKeyRange.bound([site], [site, []])) : [];
+      return entries.length > 0 ? { eintraege: entries.length, zeichen: entries.reduce((sum, text) => sum + text.length, 0) } : null;
+    };
+    worksite = await siteAt(WORKSITE_KEY);
+    factory = await siteAt(FACTORY_KEY);
   } catch {
     media.push({ hinweis: 'Ein Teil der Dateien ließ sich nicht lesen.' });
   }
-  return { media, map, worksite };
+  return { media, map, worksite, factory };
 }
 
 async function learnPacks(media: unknown[]): Promise<unknown[]> {

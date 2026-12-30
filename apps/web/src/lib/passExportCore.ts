@@ -118,7 +118,7 @@ export interface ExportInput {
   /** Geheimes, das nicht wörtlich im Speicher steht (z. B. der Rettungscode mit Strichen). */
   extraSecrets?: readonly string[];
   anki: unknown[];
-  files: { media: unknown[]; map: unknown; worksite?: unknown };
+  files: { media: unknown[]; map: unknown; worksite?: unknown; factory?: unknown };
   server: ServerSection[];
 }
 
@@ -133,7 +133,7 @@ export function buildExport(input: ExportInput): Record<string, string> {
   const files: Record<string, string> = {
     'geraet/pass.json': json(device),
     'geraet/lernkarten.json': json(scrub(input.anki, secrets, false)),
-    'geraet/dateien.json': json(scrub({ dateien: input.files.media, gelaendekarte: input.files.map, werkort: input.files.worksite ?? null }, secrets)),
+    'geraet/dateien.json': json(scrub({ dateien: input.files.media, gelaendekarte: input.files.map, werkort: input.files.worksite ?? null, fabrik: input.files.factory ?? null }, secrets)),
   };
   const rows: string[] = [];
   for (const section of input.server) {

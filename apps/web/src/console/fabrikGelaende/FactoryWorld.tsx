@@ -31,10 +31,11 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   }, [runner, dig, work]);
   const depot = useMemo(() => runner && { count: (key: string) => runner.stored(key), take: (key: string, n: number) => runner.withdraw(key, n) }, [runner]);
   const railed = rail && !dig;
-  const tracks = useRailStore(loaded, home ? homeId() : 'solo');
+  const scope = home ? homeId() : loaded?.scope ?? 'solo';
+  const tracks = useRailStore(loaded, scope);
   rails.current = tracks.store;
   const guide = railed && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} /> : undefined;
-  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, home ? homeId() : 'solo', undefined, false, guide);
+  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide);
   const railway = useRail(railed ? loaded : null, tracks.store, near && !building);
   // Eine neue Liste pflanzt die Ferne neu, darum getrennt vom Rest.
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);

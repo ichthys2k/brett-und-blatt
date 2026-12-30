@@ -134,6 +134,7 @@ export const ART = {
     + r(8, 14, 11, 11, STONE) + r(23, 14, 11, 11, STONE) + p('M36 8l10 8-10 8z', YELLOW),
   abreissen: p('M16 6l26 18-9 13L7 19z', METAL) + line('M20 16 6 40') + p('M3 39l6-9 6 4-6 10z', WOOD) + p('M24 42l5-7 4 7zM35 44l4-10 5 10z', STONE),
   zurueck: p('M20 5 3 20l17 15v-9c10-1 16 3 17 15 8-12 6-29-17-28z', YELLOW),
+  neu: p('M24 4a20 20 0 1 1-19 14l8 3a11.5 11.5 0 1 0 11-8v7L10 10 24 0z', GREEN),
   mehr: c(24, 24, 20, '#7c6bb0') + c(13, 24, 4, '#fff') + c(24, 24, 4, '#fff') + c(35, 24, 4, '#fff'),
   ebnen: p('M3 34h42v10H3z', BROWN) + r(9, 24, 30, 11, YELLOW, 4) + r(14, 10, 7, 15, METAL) + p('M11 8h13v6H11z', WOOD),
   graben: p('M3 28h42v16H3z', BROWN) + p('M9 28c4 4 8-3 14 0s10 3 16 0v9c-10 5-20 5-30 0z', WATER)
