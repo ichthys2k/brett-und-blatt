@@ -1,4 +1,3 @@
----
 titel: Der Vorleser stockt weniger
 link: #/neu/tower-climb
 ---
