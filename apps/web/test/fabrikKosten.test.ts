@@ -30,10 +30,16 @@ describe('Baukosten im Gelände', () => {
     for (let grew = true; grew;) {
       grew = false;
       for (const type of HOUSES) {
-        if (built.has(type) || !priceOf(type).every(([ware]) => have.has(ware))) continue;
-        built.add(type);
-        grew = true;
-        for (const r of RECIPES) if (r.building === type && r.inputs.every(([ware]) => have.has(ware))) for (const [ware] of r.outputs) have.add(ware);
+        if (!built.has(type) && priceOf(type).every(([ware]) => have.has(ware))) {
+          built.add(type);
+          grew = true;
+        }
+        if (!built.has(type)) continue;
+        // Bei jedem Durchgang neu: Die Zutaten eines Rezepts können erst nach dem Haus dazukommen.
+        for (const r of RECIPES) {
+          if (r.building !== type || !r.inputs.every(([ware]) => have.has(ware))) continue;
+          for (const [ware] of r.outputs) if (!have.has(ware)) { have.add(ware); grew = true; }
+        }
       }
     }
     expect(HOUSES.filter((type) => !built.has(type)).map((type) => BUILDINGS[type]!.name)).toEqual([]);

@@ -17,6 +17,8 @@ export interface Carrier {
   walking: boolean;
   /** Zurückgelegte Meter dieser Richtung, für den Schritt der Beine. */
   way: number;
+  /** Meter über dem Boden, nur beim fliegenden Greif. */
+  lift?: number;
   /** Holz treibt flussab als Floß. */
   raft?: true;
 }
@@ -25,11 +27,13 @@ export interface Carrier {
 export const MARGIN = 2.8;
 /** Hin und zurück geht jeder rechts, so laufen sie nicht durcheinander hindurch. */
 const RIGHT = 0.6;
+/** Höchste Flughöhe des Greifs in Metern. */
+const FLIGHT = 14;
 
 const TRAIN = VEHICLE_LOADS.findIndex((v) => v.key === 'train') + 1;
 const drawn = (vehicle: number): LineVehicle => {
   const key = VEHICLE_LOADS[vehicle - 1]?.key;
-  return key === 'porter' || key === 'ox-cart' || key === 'barge' ? key : 'donkey';
+  return key === 'porter' || key === 'ox-cart' || key === 'barge' || key === 'griffin' ? key : 'donkey';
 };
 
 /** Alle Fahrzeuge aller Linien zum Takt `tick` (mit Nachkommastellen): zuerst die fahrenden, dann die wartenden. */
@@ -78,7 +82,9 @@ export function carriersOf(works: Works, tick: number): Carrier[] {
         };
       };
       /** Wartende stehen neben dem Lager, je vier in einer Reihe. */
-      const queue = (n: number) => ({ back: Math.floor(n / 4) * 1.8, side: RIGHT + 0.6 + (n % 4) * 1.1 });
+      // Greife brauchen für ihre Schwingen mehr Platz.
+      const room = vehicle === 'griffin' ? 2.3 : 1;
+      const queue = (n: number) => ({ back: Math.floor(n / 4) * 1.8 * room, side: RIGHT + 0.6 + (n % 4) * 1.1 * room });
       let arrived = 0;
       for (const m of messages) {
         if (m.owner !== hill.site.id || m.route !== route.id) continue;
@@ -94,6 +100,8 @@ export function carriersOf(works: Works, tick: number): Carrier[] {
         moving.push({
           vehicle, ...p.at(out ? done : p.run - done, out ? RIGHT : -RIGHT),
           heading: out ? p.heading(done) : p.heading(p.run - done) + Math.PI, ware: out ? m.ware : -1, walking: true, way: done,
+          // Der Greif steigt vom Horst auf, fliegt im Bogen und landet wieder.
+          ...(vehicle === 'griffin' ? { lift: FLIGHT * Math.sin((Math.PI * done) / Math.max(1, p.run)) } : {}),
           ...(p.downstream && out && m.ware === WARE.wood ? { raft: true as const } : {}),
         });
       }

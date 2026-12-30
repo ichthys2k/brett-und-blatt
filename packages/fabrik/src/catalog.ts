@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 13;
+export const CATALOG_VERSION = 14;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -124,6 +124,8 @@ const BUILDING_LIST = [
   ['tip', 'Kippe', 'tip', amounts({ wood: 10 })],
   // Halde abbauen: Der Erdlader lädt die Erde der Halde neben ihm wieder auf die Bahn.
   ['earth-loader', 'Erdlader', 'scoop', amounts({ wood: 10 })],
+  // Greifenpost (T6): Zwischen zwei Horsten fliegt ein Greif. Die Glocke ruft ihn.
+  ['griffin-roost', 'Greifenhorst', 'store', amounts({ ashlar: 20, rope: 4, bell: 1 })],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
@@ -149,6 +151,7 @@ const STOPS: Partial<Record<BuildingKey, { capacity: number; reach: number; peri
   'stack-yard': { capacity: 100, reach: 3, period: 20 },
   warehouse: { capacity: 400, reach: 5, period: 10 },
   landing: { capacity: 200, reach: 3, period: 10 },
+  'griffin-roost': { capacity: 100, reach: 3, period: 10 },
 };
 
 export const BUILDINGS: readonly BuildingType[] = BUILDING_LIST.map((entry, id) => {

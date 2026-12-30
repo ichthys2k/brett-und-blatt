@@ -699,6 +699,16 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       k.quader(-0.45, 0.44, -0.3, 0.55, 0.45, 0.55, '#9b7148', '#c9a26a');
       if (nah) for (const x of [-0.8, 0.1]) k.rund(x, 0.44, 0.6, 0.1, 0.1, 0.28, 8, DUNKEL, DUNKEL);
       return;
+    case 'griffin-roost':
+      // Runder Steinturm mit breitem Nest obenauf und einer Fahne.
+      k.rund(0, 0, 0, 0.72, 0.56, 1.5, nah ? 10 : 6, STEIN);
+      k.rund(0, 1.5, 0, 0.7, 0.95, 0.3, nah ? 10 : 6, '#8a6a3f', '#b9935a');
+      k.latte([-0.7, 1.7, -0.5], [-0.7, 2.6, -0.5], 0.09, DUNKEL);
+      k.platte([-0.7, 2.6, -0.5], [-0.05, 2.44, -0.5], [-0.05, 2.42, -0.5], [-0.7, 2.24, -0.5], '#35618f');
+      if (stufe === 2) return;
+      k.quader(0, 0, 0.68, 0.42, 0.7, 0.06, DUNKEL);
+      if (nah) for (const [x, z] of [[0.3, 0.1], [0.05, -0.25]] as const) k.rund(x, 1.8, z, 0.14, 0.1, 0.22, 6, '#efe9dd');
+      return;
     case 'store':
       k.quader(0, 0, 0, 1.75, 0.8, 1.6, HOLZ);
       k.dach(0, 0.8, 0, 1.95, 0.6, 1.85, '#6b5a45', HOLZ);
