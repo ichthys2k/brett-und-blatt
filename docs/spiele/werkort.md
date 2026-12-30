@@ -25,6 +25,7 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 - **Werkzeug und Wald (Fassung 2):** `werkzeug` hält die Stufen und Setzlinge. Je Waldgebiet gibt es `wald:<kennung>:kopf`, `:baeume` (der Wald beim Erschließen) und `:stand` (was davon abweicht).
 - **Werkbank und Ofen (Fassung 4):** `werkplaetze` hält je Stelle Art, Feld, Drehung und beim Ofen Füllung und Beginn der laufenden Schmelze. Eine Stelle belegt die vier Ecken ihres Rasterfelds (`cornersOf`), dort ändert niemand den Boden.
 - **Beutel je Person (Fassung 7):** In einer Gruppe hält `person:<kennung>` Beutel und Werkzeug je Mitglied (`Worksite.hands`).
+- **Abgelegte Waren (Fassung 8):** `haufen` hält je Stapel Ort in Dezimetern, Ware, Menge und Uhrzeit (`packages/werkort/src/heaps.ts`). Wem er gehört, steht nicht dabei. In der öffentlichen Stadt bleibt vorerst nichts liegen (`LiveDigWork.heapRule = 'gone'`): Liegenlassen nur für die Person selbst (`'own'`, höchstens 12 je Person) bräuchte ihre Kennung am Stapel, und die deckt der freigegebene Text in `docs/datenschutz-stadtwelt.md` nicht. Ältere Stände laden ohne Stapel.
 - **Format:** Änderungen erhöhen `WORKSITE_FORMAT`, ältere Stände bleiben lesbar. Fassung 1 kennt kein Werkzeug und keinen Wald und wird ohne beides gelesen, bis Fassung 3 gibt es weder Werkbank noch Ofen.
 
 ## Alte Echazwerk-Stände

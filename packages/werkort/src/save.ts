@@ -11,6 +11,7 @@ import {
 import { checkBag, type Bag } from './bag';
 import { checkCredits, type Credit } from './credit';
 import { EMPTY_GEAR, validGear, type Gear } from './gear';
+import { checkHeaps, type Heap } from './heaps';
 import { jobRows, readJobs } from './jobs';
 import { readStations, stationRows } from './stations';
 import { validCuts, type WildCut } from './wild';
@@ -18,8 +19,8 @@ import { PART_ID, type Grove, type Pit, type MemberHand, type Plant, type Worksi
 
 /** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. 2 = Werkzeuge und Wald, 3 = Gutschriften aus Abbaubergen,
  * 4 = Werkbank und Ofen, 5 = Aufträge der Leute, 6 = Holz aus der ganzen Welt,
- * 7 = Beutel und Werkzeug je Person in einer Gruppe. */
-export const WORKSITE_FORMAT = 7;
+ * 7 = Beutel und Werkzeug je Person in einer Gruppe, 8 = abgelegte Waren. */
+export const WORKSITE_FORMAT = 8;
 
 export type SavedWorksite = Record<string, string>;
 
@@ -47,6 +48,8 @@ const STATIONS = 'werkplaetze';
 const JOBS = 'anliegen';
 /** Seit Fassung 6; fehlt, solange draußen kein Baum fehlt. */
 const WILD = 'wildholz';
+/** Seit Fassung 8; fehlt, solange nichts am Boden liegt. */
+const HEAPS = 'haufen';
 /** Je Person ein Eintrag `person:<Kennung>`, seit Fassung 7. */
 const HAND = 'person:';
 const MEMBER = /^[0-9a-f]{8}$/;
@@ -111,11 +114,12 @@ export function pitEntries(pit: Pit): SavedWorksite {
 }
 
 export function saveWorksite(worksite: Worksite): SavedWorksite {
-  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, wild, stations, jobs, plants, hands } = worksite;
+  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, wild, heaps, stations, jobs, plants, hands } = worksite;
   const saved: SavedWorksite = { [BAG]: JSON.stringify(bag), [GEAR]: JSON.stringify(gear), [STATIONS]: JSON.stringify(stationRows(stations)) };
   if (credits.length) saved[CREDITS] = JSON.stringify(credits);
   if (jobs.length) saved[JOBS] = JSON.stringify(jobRows(jobs));
   if (wild.length) saved[WILD] = JSON.stringify(wild);
+  if (heaps.length) saved[HEAPS] = JSON.stringify(heaps);
   for (const { member, bag: own, gear: tools } of hands) saved[HAND + member] = JSON.stringify({ bag: own, gear: tools });
   for (const pit of pits) Object.assign(saved, pitEntries(pit));
   for (const { region, natural, state, openedAt, tick: grown } of groves) {
@@ -164,7 +168,7 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     // Auch was der Kopf nicht nennt, wäre verloren.
     const groveIds = head.groves ?? [];
     const known = [...head.pits.map((id) => pitKey(id, '')), ...groveIds.map((id) => groveKey(id, '')), ...head.plants.map(({ id }) => plantKey(id))];
-    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !(key === JOBS && head.format >= 5) && !(key === WILD && head.format >= 6) && !(key.startsWith(HAND) && head.format >= 7) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
+    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !(key === JOBS && head.format >= 5) && !(key === WILD && head.format >= 6) && !(key === HEAPS && head.format >= 8) && !(key.startsWith(HAND) && head.format >= 7) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
     const pits: Pit[] = [];
     for (const id of head.pits) {
       const read = loadPit(saved, id, world);
@@ -195,6 +199,9 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     if (!Array.isArray(jobs)) return jobs === 'unknown' ? NEWER : BROKEN;
     const wild: unknown = JSON.parse(saved[WILD] ?? '[]');
     if (!validCuts(wild)) return BROKEN;
+    const heaps = JSON.parse(saved[HEAPS] ?? '[]') as Heap[];
+    const lying = checkHeaps(heaps, MEMBER);
+    if (lying !== 'ok') return lying === 'unknown' ? NEWER : BROKEN;
     const hands: MemberHand[] = [];
     for (const key of Object.keys(saved).filter((k) => k.startsWith(HAND)).sort()) {
       const member = key.slice(HAND.length);
@@ -204,7 +211,7 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
       if (known !== 'ok' || !MEMBER.test(member) || !validGear(own.gear)) return BROKEN;
       hands.push({ member, bag: readBag(own.bag), gear: readGear(own.gear) });
     }
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: readBag(bag!), gear: readGear(gear), credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, wild: wild.map(([x, z, since, work]): WildCut => [x, z, since, work]), stations, jobs, plants, hands } };
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: readBag(bag!), gear: readGear(gear), credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, wild: wild.map(([x, z, since, work]): WildCut => [x, z, since, work]), heaps, stations, jobs, plants, hands } };
   } catch {
     return BROKEN;
   }

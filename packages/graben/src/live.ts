@@ -2,11 +2,13 @@
  * Graben, Fällen und Bauen zu mehreren am selben Werkort. Jede Eingabe wird zu einem Handgriff in der gemeinsamen Reihe
  * (`@brett-und-blatt/werkort/live`); geändert wird erst, was von dort zurückkommt, auf allen Geräten gleich.
  */
-import { EMPTY_BAG, EMPTY_GEAR, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
+import { WARES, type WareId } from '@brett-und-blatt/fabrik';
+import { EMPTY_BAG, EMPTY_GEAR, disownHeaps, type Heap, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
 import { MATERIALS } from '@brett-und-blatt/gelaende';
 import type { Spot } from './aim';
 import { LEAD, columnText, readColumn, readSoilKey, type Chronicle, type RestoreCommand, type RestoreStation } from './chronicle';
 import type { Deed } from './deeds';
+import { layAt } from './heaps';
 import type { JobSite } from './jobs';
 import { fieldsAhead, turnTo } from './stations';
 import { UPGRADES, type Upgrade } from './tools';
@@ -23,7 +25,9 @@ export type DigCommand =
   | { k: 'put'; station: StationKind; i: number; j: number; turn: Station['turn'] }
   | { k: 'clear' | 'stoke' | 'unload'; i: number; j: number }
   | { k: 'bring' | 'finish'; job: string }
-  | { k: 'wood'; wares: number }
+  /** Stelle in Dezimetern, wie im Stand. */
+  | { k: 'drop'; ware: WareId; wares: number; x: number; z: number }
+  | { k: 'pick'; ware: WareId; x: number; z: number; feet: Cms }
   /** Gilt nur, wenn der Server ihn als `LEAD` in die Reihe stellt. */
   | RestoreCommand
   | RestoreStation;
@@ -35,6 +39,8 @@ const isInt = (v: unknown): v is number => Number.isSafeInteger(v);
 const isPair = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every(isInt);
 
 const isWild = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every(isInt) && Object.hasOwn(WILD_WOOD, v[2] as number);
+
+const isWare = (v: unknown): boolean => isInt(v) && WARES[v] !== undefined;
 
 const isStation = (c: Record<string, unknown>): boolean => (c.station === 'bench' || c.station === 'oven') && isInt(c.i) && isInt(c.j) && isInt(c.turn) && c.turn >= 0 && c.turn <= 3;
 
@@ -59,8 +65,10 @@ export function isDigCommand(v: unknown): v is DigCommand {
     case 'bring':
     case 'finish':
       return typeof c.job === 'string';
-    case 'wood':
-      return isInt(c.wares) && c.wares > 0;
+    case 'drop':
+      return isWare(c.ware) && isInt(c.wares) && c.wares > 0 && isInt(c.x) && isInt(c.z);
+    case 'pick':
+      return isWare(c.ware) && isInt(c.x) && isInt(c.z) && isPair(c.feet);
     case 'restoreStation':
       return isStation(c) && typeof c.stands === 'boolean';
     case 'restore':
@@ -91,6 +99,11 @@ export class LiveDigWork extends DigWork {
   private done = false;
   private told = false;
   private chronicle: Chronicle | null = null;
+  /**
+   * `all`: Abgelegtes liegt für alle da, der Stand merkt sich niemanden. `own`: Nur wer es hingelegt hat, hebt es auf; dafür steht
+   * die Kennung am Haufen. `gone`: Abgelegtes ist weg.
+   */
+  heapRule: 'all' | 'own' | 'gone' = 'all';
 
   constructor(worksite: Worksite, place: WorkPlace, private readonly clock: LiveClock, private readonly me: string, private readonly send: (command: DigCommand) => void) {
     super(worksite, { ...place, clock: () => clock.ms });
@@ -146,7 +159,7 @@ export class LiveDigWork extends DigWork {
     this.hand.told = false;
     const deeds: Deed[] = [];
     try {
-      const deed = this.run(command, deeds);
+      const deed = this.run(who, command, deeds);
       if (deed) deeds.push(deed);
     } finally {
       this.hand = mine;
@@ -166,7 +179,7 @@ export class LiveDigWork extends DigWork {
     return !quiet;
   }
 
-  private run(c: Exclude<DigCommand, RestoreCommand | RestoreStation>, deeds: Deed[]): Deed | null | void {
+  private run(who: string, c: Exclude<DigCommand, RestoreCommand | RestoreStation>, deeds: Deed[]): Deed | null | void {
     switch (c.k) {
       case 'dig':
       case 'dump':
@@ -192,8 +205,12 @@ export class LiveDigWork extends DigWork {
         const site = this.jobSites.find(({ job }) => job.id === c.job);
         return site ? super[c.k](site) : null;
       }
-      case 'wood':
-        return super.discardWood(c.wares);
+      case 'drop':
+        return this.leavesHeaps ? this.lay(c.ware, c.wares, c.x, c.z, this.heapRule === 'own' ? who : undefined) : this.discard(c.ware, c.wares);
+      case 'pick': {
+        const heap = this.heaps.find((h) => h[0] === c.x && h[1] === c.z && h[2] === c.ware);
+        return heap && this.isFor(heap, who) ? super.pick(heap, spot(c.feet)) : null;
+      }
     }
   }
 
@@ -211,9 +228,18 @@ export class LiveDigWork extends DigWork {
     return { count: (key) => as(() => this.goods(key)), take: (key, n) => as(() => this.takeGoods(key, n)) };
   }
 
-  /** `who` hat die Gruppe verlassen: Beutel und Werkzeug gehen mit. */
+  override get leavesHeaps(): boolean {
+    return this.heapRule !== 'gone';
+  }
+
+  private isFor(heap: Heap, who: string): boolean {
+    return heap[5] === undefined || heap[5] === who;
+  }
+
+  /** `who` hat die Gruppe verlassen: Beutel und Werkzeug gehen mit, Abgelegtes bleibt für alle liegen. */
   forget(who: string): void {
     this.hands.delete(who);
+    if (this.heapsNow.some((h) => h[5] === who)) this.heapsNow = disownHeaps(this.heapsNow, who);
   }
 
   /** Was die anderen seit dem letzten Aufruf getan haben, für Klang und Bild. Zählt nie für eigene Quests. */
@@ -238,7 +264,10 @@ export class LiveDigWork extends DigWork {
     this.wait = Math.max(0, this.wait + STROKE_TICKS);
     const at = { aim: input.aim && cms(input.aim), feet: cms(input.feet) };
     const wild = input.tree?.wild;
-    if (input.dig && wild) {
+    if (input.dig && input.heap) {
+      this.pick(input.heap, input.feet);
+      this.done = true;
+    } else if (input.dig && wild) {
       const species = this.place.wildTree?.(wild.x, wild.z) ?? null;
       if (species !== null) this.send({ k: 'dig', ...at, wild: [wild.x, wild.z, species] });
     } else if (input.dig) this.send({ k: 'dig', ...at, ...(input.tree ? { tree: [input.tree.i, input.tree.j] as const } : {}) });
@@ -293,8 +322,20 @@ export class LiveDigWork extends DigWork {
     return null;
   }
 
-  override discardWood(wares: number): void {
-    this.send({ k: 'wood', wares });
+  override mayPick(heap: Heap): boolean {
+    return this.isFor(heap, this.me);
+  }
+
+  /** Die Stelle sucht dieses Gerät aus, wie bei `build`. */
+  override drop(ware: WareId, wares: number, feet: Spot, yaw: number): null {
+    const at = layAt(this.heaps.filter((h) => this.mayPick(h)), this.heaps, ware, feet, yaw);
+    this.send({ k: 'drop', ware, wares, ...at });
+    return null;
+  }
+
+  override pick([x, z, ware]: Parameters<DigWork['pick']>[0], feet: Spot): null {
+    this.send({ k: 'pick', x, z, ware, feet: cms(feet) });
+    return null;
   }
 
   /** Beutel je Person; wer nichts hat, steht nicht darin, sonst hinge der Stand davon ab, welches Gerät ihn schreibt. */

@@ -9,6 +9,7 @@ export * from './calendar';
 export * from './custom';
 export * from './home';
 export * from './story';
+export * from './words';
 export * from './chapters/auen';
 export * from './chapters/fest';
 export * from './chapters/auftraege';

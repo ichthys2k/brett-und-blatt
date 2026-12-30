@@ -269,7 +269,7 @@ Alle graben an denselben vier Bergen, auch Fremde, gleichzeitig oder nacheinande
 - [x] Personenbezogenes? Mengen je zufälligem Schlüssel und Zeitpunkt des letzten Stichs, 90 Tage; Datenschutztext in `LegalTexts.tsx`.
 
 ## Vorgeprüft: Gemeinsame Stadt (#2577, 30.12.2026)
-Alle graben und bauen am selben Stand: in der Klassenstadt die Mitglieder der Klasse, in der öffentlichen Stadt auch Fremde. Schalter `stadtwelt`, in Produktion **aus**; vor dem Einschalten entscheidet Cornelius über die offenen Punkte.
+Alle graben und bauen am selben Stand: in der Klassenstadt die Mitglieder der Klasse, in der öffentlichen Stadt auch Fremde. Schalter `stadtwelt`, am 30.12.2026 von Cornelius für Klassen und öffentlich freigegeben; das Offene unten war ihm bekannt.
 - [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? Kein Text, keine Sprache, keine Bilder; zu sehen sind Figur, selbst gewählter Name und feste Gesten wie überall in der Stadt. **Ausnahme von Leitplanke 1 (öffentlich, Cornelius am 30.12.2026):** Mit Bahnen (Raster 1 m) und Gruben (2 m) lassen sich Buchstaben und Zahlen legen. Das ist erlaubt, weil sich jede Stelle melden lässt; Zurücknehmen und Sperren gehen erst hinterher, durch den Betreiber.
 - [x] Abschaltbar? **Ja:** je Klasse und insgesamt über den Schalter; die Leitung sperrt einzelne Personen für einen Tag vom Bauen. Man geht einfach weg oder löscht öffentlich Beutel und Namen im Weltmenü.
 - [x] Melden, Ausblenden, Hilfe? Personen **wie in der Stadt** (Leuteband, Weltmenü), Bauwerke und Gruben öffentlich über „Bauwerk hier melden“ im Weltmenü. Die Meldung nennt nur die Stelle; der Betreiber sieht sie, wenn er auf `#/betreiber` nachschaut, eine Benachrichtigung gibt es nicht.

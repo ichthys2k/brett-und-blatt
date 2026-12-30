@@ -14,3 +14,13 @@ export function richtigTon(): void {
 
 /** Wie lange die Stimme noch warten soll (ms). */
 export const tonPause = (): number => Math.max(0, bis - Date.now());
+
+/** Ein englisches Wort mit der Stimme des Geräts vorlesen; ohne Sprachausgabe bleibt es still. */
+export function sprichEnglisch(text: string): void {
+  if (typeof speechSynthesis === 'undefined') return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-GB';
+  u.rate = 0.85;
+  speechSynthesis.speak(u);
+}
