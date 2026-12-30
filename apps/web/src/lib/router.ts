@@ -122,7 +122,7 @@ export type Route =
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
-  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Echazwerk zu Fuß (`?echazwerk=1`, #2577), nur in der Stadt allein. */ echazwerk?: true; /** Die gespeicherte Fabrik im Gelände in der Stadt (`?fabrik=1`, #2577), nur allein. */ fabrik?: true; /** Eigene Bahn an der Fabrik (`bahn=1` neben `fabrik=1`, `gruppe=…` oder `stadtwelt=…`, #2577, D7). */ bahn?: true; /** Graben am festen Stand dieses Passes (`?graben=1`, #2577), nur in der Stadt allein. */ graben?: true; /** Graben am früheren Teststand (`?graben=probe`). */ grabenProbe?: true; /** Graben und Fabrik mit dem festen Stand dieses Passes (`?aufbau=1`, #2577), nur in der Stadt allein. */ aufbau?: true; /** Gemeinsamer Werkort einer Gruppe (`?gruppe=<Kennung>`, #2577, Schalter `aufbau-gruppen`). */ gruppe?: string; /** Der gemeinsame Stand einer Stadt (`?stadtwelt=offen` oder der Klassencode, #2577, Schalter `stadtwelt`). */ stadtwelt?: string; /** Gemeinsamer Abbauberg (`?abbauberg=<Kennung>`, #2577), mit dem festen Stand dieses Passes in einem öffentlichen Raum der Stadt. */ abbauberg?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
+  | { name: 'world'; worldId: string; code?: string; fallback?: true; allein?: true; /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`), z. B. `golf-1` oder `reise-achalm`. */ ziel?: string; /** Echazwerk zu Fuß (`?echazwerk=1`, #2577), nur in der Stadt allein. */ echazwerk?: true; /** Die gespeicherte Fabrik im Gelände in der Stadt (`?fabrik=1`, #2577), nur allein. */ fabrik?: true; /** Eigene Bahn an der Fabrik (`bahn=1` neben `fabrik=1`, `gruppe=…` oder `stadtwelt=…`, #2577, D7). */ bahn?: true; /** Graben am festen Stand dieses Passes (`?graben=1`, #2577), nur in der Stadt allein. */ graben?: true; /** Graben am früheren Teststand (`?graben=probe`). */ grabenProbe?: true; /** Graben und Fabrik mit dem festen Stand dieses Passes (`?aufbau=1`, #2577), nur in der Stadt allein. */ aufbau?: true; /** Gemeinsamer Werkort einer Gruppe (`?gruppe=<Kennung>`, #2577, Schalter `aufbau-gruppen`). */ gruppe?: string; /** Der gemeinsame Stand einer Stadt (`?stadtwelt=offen` oder der Klassencode, #2577, Schalter `stadtwelt`). */ feld?: string; stadtwelt?: string; /** Gemeinsamer Abbauberg (`?abbauberg=<Kennung>`, #2577), mit dem festen Stand dieses Passes in einem öffentlichen Raum der Stadt. */ abbauberg?: string; /** Vorgewählte Spielart (`?spielart=…`), im Schneegestöber und im Sammelfieber. */ mode?: string; /** Vorgewählte Karte (`?karte=…`), in der Schneeball-Arena. */ karte?: string }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -296,6 +296,7 @@ export function parseRoute(hash: string): Route {
       ...(params.aufbau === '1' && !parts[2] ? { aufbau: true as const } : {}),
       ...(params.gruppe && !parts[2] && /^[0-9a-f]{32}$/.test(params.gruppe) ? { gruppe: params.gruppe } : {}),
       ...(params.stadtwelt && !parts[2] ? { stadtwelt: params.stadtwelt.slice(0, 60) } : {}),
+      ...(params.stadtwelt && params.feld && /^-?\d{1,3},-?\d{1,3}$/.test(params.feld) ? { feld: params.feld } : {}),
       ...(params.abbauberg && !parts[2] && /^[a-z]{1,40}$/.test(params.abbauberg) ? { abbauberg: params.abbauberg } : {}),
       ...(params.spielart ? { mode: params.spielart.slice(0, 40) } : {}),
       ...(params.karte && /^[a-z0-9-]{1,40}$/.test(params.karte) ? { karte: params.karte } : {}),
@@ -419,7 +420,8 @@ export const paths = {
   workGroups: '#/aufbau-gruppen',
   workGroupInvite: (code: string) => `#/aufbau-gruppen?einladung=${code}`,
   /** `offen` oder der Code der Klasse. */
-  cityWorld: (city: string) => `#/welt/mutschelbach?stadtwelt=${encodeURIComponent(city)}`,
+  /** `plot`: Feld (`plotOf`), auf dem man ankommt. */
+  cityWorld: (city: string, plot?: string) => `#/welt/mutschelbach?stadtwelt=${encodeURIComponent(city)}${plot ? `&feld=${encodeURIComponent(plot)}` : ''}`,
   workGroupWorld: (id: string) => `#/welt/mutschelbach?gruppe=${id}`,
   /** Fabrik im Gelände (#2577). */
   hillFactory: '#/fabrik-gelaende',

@@ -71,6 +71,17 @@ export function useFactoryShell(
   const current = useRef(loaded);
   current.current = loaded;
   const [slot] = useState(createBuildSlot);
+  // In der Stadt kann die Leitung einen Platz entfernen; die späteren rücken auf, und der Baumodus stünde am falschen oder an keinem.
+  const count = loaded?.runner.works.hills.length ?? 0;
+  const [most, setMost] = useState(count);
+  if (count > 0 && count !== most) {
+    setMost(count);
+    if (count < most) {
+      setBuilding(false);
+      setHere(NOWHERE);
+      setStart(0);
+    }
+  }
   const { inputSource } = useInputSource();
   const offered = near && !building && loaded !== null;
   const nearest = here.area ?? 0;
@@ -138,7 +149,6 @@ export function useFactoryShell(
     void askAlert({ title: 'Kein neuer Bauplatz', text: message.text });
   }, [message]);
 
-  const count = loaded?.runner.works.hills.length ?? 0;
   /** Freie Flächen und Reiseziele; neue Listen nur, wenn ein Platz dazukommt. */
   const [cleared, travel] = useMemo(() => {
     const plots = current.current?.runner.works.hills.slice(2) ?? [];
