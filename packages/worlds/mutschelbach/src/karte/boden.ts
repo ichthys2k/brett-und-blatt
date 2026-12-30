@@ -59,11 +59,11 @@ function korn(seed: number, art: Boden, x: number, z: number): number {
   }
 }
 
-/** Zeilen je Teilschritt: auf langsamen Geräten etwa ein Bild lang. */
-const ZEILEN_JE_SCHRITT = 16;
+/** Höhenzeilen je Teilschritt. Die Bildzeilen selbst geben nach jeder Zeile ab: Auf schwachen Geräten dauert eine schon ein Bild lang. */
+const HOEHEN_JE_SCHRITT = 8;
 
 /** Höhen mit einem Punkt Rand für die Neigung; in der Nähe nur jeder zweite Punkt gemessen, dazwischen gemittelt. */
-function hoehen(relief: Relief, a: Ausschnitt): Float32Array {
+function* hoehen(relief: Relief, a: Ausschnitt): Generator<void, Float32Array> {
   const { x0, z0, mpp, breite, hoehe } = a;
   const b = breite + 2;
   const hoch = hoehe + 2;
@@ -71,13 +71,19 @@ function hoehen(relief: Relief, a: Ausschnitt): Float32Array {
   const y = (i: number, j: number) => relief.y(x0 + (i - 0.5) * mpp, z0 + (j - 0.5) * mpp);
   const h = new Float32Array(b * hoch);
   if (schritt === 1) {
-    for (let j = 0; j < hoch; j += 1) for (let i = 0; i < b; i += 1) h[j * b + i] = y(i, j);
+    for (let j = 0; j < hoch; j += 1) {
+      for (let i = 0; i < b; i += 1) h[j * b + i] = y(i, j);
+      if (j % HOEHEN_JE_SCHRITT === HOEHEN_JE_SCHRITT - 1) yield;
+    }
     return h;
   }
   // Das Raster liegt auf geraden Punkten; so passen benachbarte Kacheln (gerade Kantenlänge) aneinander.
   const nb = Math.ceil(b / 2) + 1;
   const grob = new Float32Array(nb * (Math.ceil(hoch / 2) + 1));
-  for (let j = 0; j * 2 <= hoch; j += 1) for (let i = 0; i < nb; i += 1) grob[j * nb + i] = y(i * 2, j * 2);
+  for (let j = 0; j * 2 <= hoch; j += 1) {
+    for (let i = 0; i < nb; i += 1) grob[j * nb + i] = y(i * 2, j * 2);
+    if (j % HOEHEN_JE_SCHRITT === HOEHEN_JE_SCHRITT - 1) yield;
+  }
   for (let j = 0; j < hoch; j += 1) {
     for (let i = 0; i < b; i += 1) {
       const q = (j >> 1) * nb + (i >> 1);
@@ -102,7 +108,7 @@ export function* bodenSchritte(relief: Relief, a: Ausschnitt, stil: KartenStil, 
   const seed = seedNumber(seedText);
   const { x0, z0, mpp, breite, hoehe } = a;
   const b = breite + 2;
-  const h = hoehen(relief, a);
+  const h = yield* hoehen(relief, a);
   yield;
   // In der Nähe ändert sich die Landschaftsfarbe kaum: je 4×4 Punkte und Bodenart nur einmal rechnen.
   const farben = mpp <= 1 ? new Map<string, Rgb>() : null;
@@ -172,7 +178,7 @@ export function* bodenSchritte(relief: Relief, a: Ausschnitt, stil: KartenStil, 
     }
   };
   for (let j = 0; j < hoehe; j += 1) {
-    if (j > 0 && j % ZEILEN_JE_SCHRITT === 0) yield;
+    if (j > 0) yield;
     zeile(j);
   }
   return out;

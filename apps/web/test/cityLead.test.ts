@@ -1,7 +1,7 @@
 import { JOURNAL_DAYS } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
 import { describe, expect, it } from 'vitest';
-import { LEAD_ID, SPANS, personMeta, personName, revertText, type CityPerson } from '../src/lib/cityLead';
+import { LEAD_ID, SPANS, areaLabel, personMeta, personName, revertText, type CityPerson } from '../src/lib/cityLead';
 
 const mia: CityPerson = { who: '0a1b2c3d', name: 'Mia', places: 1, last: 1_800_000_000_000, place: 'Kalkberg', until: 0 };
 
@@ -12,6 +12,10 @@ describe('Ansicht der Leitung in der gemeinsamen Stadt', () => {
     expect(personMeta({ ...mia, places: 0, last: 0, place: null }, mia.last)).toBe('Hat in dieser Zeit nichts verändert');
     expect([mia, { ...mia, name: null }, { ...mia, who: LEAD_ID, name: null }].map((p) => personName(p))).toEqual(['Mia', 'Nicht mehr dabei', 'Zurückgenommen von der Leitung']);
     expect(personName({ ...mia, name: null }, 'offen')).toBe('Ohne Namen (0a1b2c3d)');
+  });
+
+  it('nennt je Gebiet den Umfang', () => {
+    expect(areaLabel({ place: 'Kalkberg', places: 1200 })).toBe('Kalkberg (1.200 Stellen)');
   });
 
   it('sagt vor dem Zurücknehmen, was bleibt', () => {

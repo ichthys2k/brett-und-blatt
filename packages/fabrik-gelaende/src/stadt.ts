@@ -33,6 +33,22 @@ const readCity = (entries: SavedWorksite): Worksite => {
 export const cityPlots = (entries: SavedWorksite): CityPlot[] =>
   plotsOf(readCity(entries)).map(({ id, name, houses, x, z }) => ({ id, name, houses, place: placeName(plotOf(x * 100, z * 100)) }));
 
+/** Ein Gebiet: alle veränderten Felder, denen derselbe bekannte Ort am nächsten liegt. */
+export interface CityArea {
+  place: string;
+  places: number;
+}
+
+/** Fasst veränderte Felder zu Gebieten zusammen, das mit den meisten Stellen zuerst. */
+export function cityAreas(plots: readonly { plot: string; places: number }[]): CityArea[] {
+  const areas = new Map<string, number>();
+  for (const { plot, places } of plots) {
+    const place = placeName(plot);
+    areas.set(place, (areas.get(place) ?? 0) + places);
+  }
+  return [...areas].map(([place, count]) => ({ place, places: count })).sort((a, b) => b.places - a.places || (a.place < b.place ? -1 : 1));
+}
+
 /** Der Stand ohne diesen Bauplatz, für `CityRoom.edit`; `null`, wenn es ihn nicht gibt. */
 export function cityWithoutPlot(entries: SavedWorksite, id: number, revision: number): SavedWorksite | null {
   const next = withoutPlot(readCity(entries), id, cityPlace(), DIG_VERSIONS);

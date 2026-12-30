@@ -134,6 +134,14 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     expect(people.status).toBe(200);
     expect((people.value.people as { name: string }[]).map((p) => p.name).sort()).toEqual(['Ben', 'Mia']);
     for (const p of people.value.people as { place: string | null }[]) expect(p.place).toBeTruthy();
+    // Nach Gebiet: Die Liste bleibt ganz, gezählt und zurückgenommen wird nur dort.
+    const areas = people.value.areas as { place: string; places: number }[];
+    expect(areas.length).toBeGreaterThan(0);
+    const ofPlace = (await cityRequest(city, lead, 'people', { ...day, place: areas[0]!.place }))!.value;
+    expect(ofPlace.areas).toEqual(areas);
+    expect((ofPlace.people as unknown[]).length).toBeGreaterThan(0);
+    expect((await cityRequest(city, lead, 'people', { ...day, place: 'Nirgendwo' }))!.value).toMatchObject({ people: [], areas });
+    expect((await cityRequest(city, lead, 'revert', { ...day, who: phones[0]!.you, probe: true, place: 'Nirgendwo' }))!.value).toEqual({ places: 0, kept: 0 });
     await pause(1000);
     await expectSame(phones);
     expect(warnings).toEqual([]);

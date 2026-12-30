@@ -1,6 +1,6 @@
 import { KnsBanner, KnsButton, KnsActionRow, KnsChoiceRow, KnsDialog, KnsList, KnsListItem, KnsSection, askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { useState } from 'react';
-import { BAN_MS, CITY_PROBLEMS, LEAD_ID, SPANS, around, cityBan, cityPeople, cityPlots, cityReports, cityRevert, citySettle, cityUnplot, personMeta, personName, plotMeta, unplotText, reportMeta, revertText, type CityPerson, type CityPlot, type CityProblem, type CityReport, type Span } from '../../lib/cityLead';
+import { BAN_MS, CITY_PROBLEMS, LEAD_ID, SPANS, areaLabel, around, cityBan, cityPeople, cityPlots, cityReports, cityRevert, citySettle, cityUnplot, personMeta, personName, plotMeta, unplotText, reportMeta, revertText, type CityArea, type CityPerson, type CityPlot, type CityProblem, type CityReport, type CityWhere, type Span } from '../../lib/cityLead';
 import type { City } from '../../lib/cityWork';
 import { useFeature } from '../../lib/features';
 import { GAME_SERVER } from '../../lib/server';
@@ -18,9 +18,22 @@ interface Shown {
   from: number;
   to: number;
   span: Span;
-  /** Nur rund um diese gemeldete Stelle. */
-  spot: CityReport | null;
+  /** Alle Gebiete, in denen etwas verändert wurde. */
+  areas: CityArea[];
+  /** Nur dort nachgesehen. */
+  within: Within | null;
 }
+interface Within {
+  place: string;
+  /** Feld einer gemeldeten Stelle: dann nur rund um sie statt im ganzen Gebiet. */
+  spot?: string;
+}
+const whereOf = (within: Within | null): CityWhere | undefined => (within === null ? undefined : within.spot ? { plots: around(within.spot) } : { place: within.place });
+const inWords = ({ place, spot }: Within): string => (spot ? `rund um die gemeldete Stelle bei ${place}` : `bei ${place}`);
+
+const EVERYWHERE = '';
+/** Das gewählte Gebiet bleibt in der Liste, auch wenn im neuen Zeitraum dort nichts war. */
+const areaChoices = ({ areas, within }: Shown) => [...areas, ...(within && !areas.some((a) => a.place === within.place) ? [{ place: within.place, places: 0 }] : [])].map((a) => ({ value: a.place, label: areaLabel(a) }));
 
 export function CityLead({ code }: { code: string }) {
   const on = useFeature('stadtwelt', code) && Boolean(GAME_SERVER);
@@ -51,26 +64,26 @@ function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; h
     setProblem(await what());
     setBusy(false);
   };
-  const look = async (next: Span, spot: CityReport | null = shown?.spot ?? null): Promise<CityProblem | null> => {
+  const look = async (next: Span, within: Within | null = shown?.within ?? null): Promise<CityProblem | null> => {
     const to = Date.now();
     const from = to - SPANS[next].ms;
-    const answer = await cityPeople(city, key, from, to, spot ? around(spot.plot) : undefined);
+    const answer = await cityPeople(city, key, from, to, whereOf(within));
     if (typeof answer === 'string') return answer;
-    setShown({ ...answer, from, to, span: next, spot });
+    setShown({ ...answer, from, to, span: next, within });
     return null;
   };
-  const undo = (person: CityPerson, { from, to, span: asked, spot }: Shown) =>
+  const undo = (person: CityPerson, { from, to, span: asked, within }: Shown) =>
     run(async () => {
-      const plots = spot ? around(spot.plot) : undefined;
-      const probe = await cityRevert(city, key, person.who, from, to, true, plots);
+      const where = whereOf(within);
+      const probe = await cityRevert(city, key, person.who, from, to, true, where);
       if (typeof probe === 'string') return probe;
       if (probe.places === 0) {
         await askAlert({ title: 'Nichts mehr zurückzunehmen', text: 'An diesen Stellen steht schon wieder der frühere Zustand, oder jemand anders hat dort weitergearbeitet.' });
         return look(asked);
       }
-      const title = person.who === LEAD_ID ? 'Das Zurücknehmen aufheben?' : `Zurücknehmen, was ${person.name ?? 'diese Person'} ${SPANS[asked].text}${spot ? ` rund um die gemeldete Stelle bei ${spot.place}` : ''} verändert hat?`;
+      const title = person.who === LEAD_ID ? 'Das Zurücknehmen aufheben?' : `Zurücknehmen, was ${person.name ?? 'diese Person'} ${SPANS[asked].text}${within ? ` ${inWords(within)}` : ''} verändert hat?`;
       if (!(await askConfirm({ title, text: revertText(probe), action: person.who === LEAD_ID ? 'Aufheben' : 'Zurücknehmen', danger: true }))) return null;
-      const done = await cityRevert(city, key, person.who, from, to, false, plots);
+      const done = await cityRevert(city, key, person.who, from, to, false, where);
       return typeof done === 'string' ? done : look(asked);
     });
   const ban = (person: CityPerson, asked: Span) =>
@@ -95,8 +108,15 @@ function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; h
         if (shown) void run(() => look(next));
       }} />
       <KnsActionRow label="Wer hat etwas verändert?" action={shown ? 'Neu laden' : 'Nachsehen'} disabled={busy || !ready} onAction={() => void run(() => look(span))} />
-      {shown?.spot && <KnsActionRow label={`Nur rund um die gemeldete Stelle bei ${shown.spot.place}`} action="Ganze Stadt" disabled={busy} onAction={() => void run(() => look(span, null))} />}
-      {shown && shown.people.length === 0 && <KnsBanner>{`Niemand hat ${SPANS[shown.span].text} etwas verändert.`}</KnsBanner>}
+      {shown?.within?.spot && <KnsActionRow label={`Nur ${inWords(shown.within)}`} action="Ganze Stadt" disabled={busy} onAction={() => void run(() => look(span, null))} />}
+      {shown && !shown.within?.spot && (shown.areas.length > 1 || shown.within) && (
+        <KnsChoiceRow
+          label="Gebiet" mode="dialog" value={shown.within?.place ?? EVERYWHERE} disabled={busy}
+          choices={[{ value: EVERYWHERE, label: 'Ganze Stadt' }, ...areaChoices(shown)]}
+          onChange={(place) => void run(() => look(span, place === EVERYWHERE ? null : { place }))}
+        />
+      )}
+      {shown && shown.people.length === 0 && <KnsBanner>{`Niemand hat ${SPANS[shown.span].text}${shown.within ? ` ${inWords(shown.within)}` : ''} etwas verändert.`}</KnsBanner>}
       {shown && shown.people.length > 0 && (
         <KnsList>
           {shown.people.map((person) => {
@@ -111,7 +131,7 @@ function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; h
       {city === 'offen' && (
         <Reports accessKey={key} disabled={busy || !ready} run={run} onLook={(spot) => {
           setSpan('month');
-          void run(() => look('month', spot));
+          void run(() => look('month', { place: spot.place, spot: spot.plot }));
         }} />
       )}
       <Plots city={city} accessKey={key} disabled={busy || !ready} run={run} />

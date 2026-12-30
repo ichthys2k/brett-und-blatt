@@ -1,5 +1,6 @@
 import { drawMapMarker, useHud } from '@brett-und-blatt/hud';
 import { KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
+import { grafikStand, useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { begrenzeMpp, begrenzeSicht, entfernung, kartenInhalt, maleKarte, mppGanz, ortsName, WELT_KARTE, type KartenLage, type Marke } from '../karte/ansicht';
 import { flugAusschnitt, maleFlugnetz, stationAn, type FlugStation } from '../karte/flug';
@@ -34,6 +35,8 @@ function richte(canvas: HTMLCanvasElement, breite: number, hoehe: number): { ctx
 /** `ruht`: Die große Karte liegt darüber; dann zeichnet die kleine nicht und fordert keine Kacheln an. */
 export function LandMinikarte({ welt, lage, onOpen, ruht = false }: { welt: Welt; lage: KartenLage; onOpen: () => void; ruht?: boolean }) {
   const hud = useHud();
+  // Schwache Geräte zeichnen die Karte eine Stufe gröber: viel weniger Kacheln zu rechnen.
+  const { sparsam } = useGrafik();
   const zone = hud.rects.minimap;
   const kante = Math.max(96, Math.round(Math.min(zone?.width ?? 160, zone?.height ?? 160)));
   const kacheln = kachelnZu(welt, STIL);
@@ -47,7 +50,7 @@ export function LandMinikarte({ welt, lage, onOpen, ruht = false }: { welt: Welt
     if (!r) return;
     const { ctx } = r;
     const sicht = { x: lage.eigen[0], z: lage.eigen[1], mpp: MINI_MPP[stufe]!, breite: kante, hoehe: kante };
-    maleKarte(ctx, kacheln, eintraege, sicht, lage, { mini: true, schaerfe: r.dpr });
+    maleKarte(ctx, kacheln, eintraege, sicht, lage, { mini: true, schaerfe: sparsam ? 1 : r.dpr });
     ctx.font = '700 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -61,7 +64,7 @@ export function LandMinikarte({ welt, lage, onOpen, ruht = false }: { welt: Welt
     };
     zeile('N', 9);
     if (lage.marke) zeile(entfernung(Math.hypot(lage.marke.x - lage.eigen[0], lage.marke.z - lage.eigen[1])), kante - 12);
-  }, [kacheln, eintraege, lage, stufe, kante, neu, ruht, lage.erkundet?.version]);
+  }, [kacheln, eintraege, lage, stufe, kante, neu, ruht, sparsam, lage.erkundet?.version]);
   const ort = ortsName(lage.eigen[0], lage.eigen[1]);
   return (
     <div className="mutschelbach-mini" style={{ width: kante, height: kante }}>
@@ -223,7 +226,7 @@ export function Landkarte({ welt, lage, onMarke, onClose, children, flug }: Land
       // Auf der Flugkarte nur Ländernamen, sonst verdecken Orte die Horste.
       const gezeigt = f ? eintraege.filter((e) => e.art === 'land' && e.id !== 'land-stadt') : eintraege;
       const lageJetzt = f ? { ...latest.current.lage, marke: null, ziele: [], lager: [] } : latest.current.lage;
-      maleKarte(r.ctx, kacheln, gezeigt, s, lageJetzt, { schaerfe: Math.min(1.5, r.dpr), davor: f && (() => maleFlugnetz(r.ctx, s, STIL, f)) });
+      maleKarte(r.ctx, kacheln, gezeigt, s, lageJetzt, { schaerfe: grafikStand().stufe === 0 ? 1 : Math.min(1.5, r.dpr), davor: f && (() => maleFlugnetz(r.ctx, s, STIL, f)) });
       // Fadenkreuz für Tastatur und Controller.
       if (document.activeElement === host) drawMapMarker(r.ctx, 'target', breite / 2, hoehe / 2, 1.2);
     };
