@@ -7,5 +7,14 @@ export const CITY_RULES: string;
 export function firstCity(id: string): Worksite;
 /** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. */
 export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean): CityWorld<unknown>;
+export interface CityPlot {
+  id: number;
+  name: string;
+  houses: number;
+  place: string;
+}
+export function cityPlots(entries: SavedWorksite): CityPlot[];
+export function cityWithoutPlot(entries: SavedWorksite, id: number, revision: number): SavedWorksite | null;
+export function ofPlot(id: number): (key: string) => boolean;
 /** Der bekannte Ort in der Nähe eines Felds aus dem Protokoll. */
 export function placeName(plot: string): string;

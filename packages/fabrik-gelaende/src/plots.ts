@@ -341,6 +341,11 @@ export class Builders {
     else this.sites.delete(site);
   }
 
+  /** Der Platz ist weg. */
+  drop(site: number): void {
+    this.sites.delete(site);
+  }
+
   /** `who` gehört nicht mehr dazu: Was die Person gebaut hat, bleibt ohne ihre Kennung stehen. */
   forget(who: string): void {
     for (const [id, { houses, lanes }] of [...this.sites]) {

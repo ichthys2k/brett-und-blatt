@@ -68,6 +68,8 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
   private retry: ReturnType<typeof setTimeout> | undefined;
   private silence: ReturnType<typeof setTimeout> | undefined;
   private closed = false;
+  /** Letzter Eingriff des Servers außer der Reihe (`CityRoom.edit`), den die eigene Rechnung schon kennt; bei Gruppen nie. */
+  private cut: number | undefined;
 
   constructor(private readonly options: GroupLiveOptions<C, S>) {}
 
@@ -125,8 +127,9 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
   }
 
   /** Vergisst die Rechnung und fängt beim Stand des Servers neu an. */
-  private restart(): void {
-    if (this.run) this.unsent = this.run.replica.unsent;
+  private restart(lose = false): void {
+    if (lose) this.unsent = [];
+    else if (this.run) this.unsent = this.run.replica.unsent;
     this.run = null;
     this.stored = null;
     this.marks = [];
@@ -177,7 +180,7 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
       this.later();
     };
     alive();
-    socket.onopen = () => this.send({ t: 'hello', key: this.options.key, dev: this.dev, version: this.options.version });
+    socket.onopen = () => this.send({ t: 'hello', key: this.options.key, dev: this.dev, version: this.options.version, ...(this.run && this.cut !== undefined ? { cut: this.cut } : {}) });
     socket.onmessage = ({ data }) => {
       if (this.socket !== socket || typeof data !== 'string') return;
       alive();
@@ -198,11 +201,15 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
       if (m.online) this.options.onOnline?.(m.online);
       return;
     }
+    if (m.t === 'again') return this.restart(true);
     if (m.t === 'stored') return this.confirm(m);
     if (m.t === 'banned') return this.options.onBanned?.(m.until);
     if (!this.run) {
       // Zwischen Laden und Verbinden hat jemand gesichert.
       if (m.revision !== this.stored!.revision) return this.restart();
+      // Was von vor dem Eingriff noch wartet, träfe womöglich den falschen Bauplatz.
+      if (this.cut !== undefined && m.cut !== this.cut) this.unsent = [];
+      this.cut = m.cut;
       this.start(m.you, m.base);
     }
     if (!this.run!.replica.welcome(m.welcome)) return this.restart();
