@@ -1,20 +1,17 @@
 /*
- * Boden einer gemeinsamen Stadt zum Mitrechnen am Spieleserver (`apps/server/src/stadtwelt.ts`), ohne Oberfläche und Figuren.
- * Der Server sieht nur `stadtBoden.typen.d.ts`: Sonst müsste seine Typprüfung die Browser-Typen der halben Welt kennen.
+ * Boden einer gemeinsamen Stadt (#2577), ohne Oberfläche und Figuren. Mit der Fabrik zusammen rechnet ihn
+ * `packages/fabrik-gelaende/src/stadt.ts`, für den Spieleserver und für die Geräte.
  */
-import { DigCity } from '@brett-und-blatt/graben';
-import { loadWorksite, plotCentre, type Journal, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
-import type { CityWorld, LivePoint } from '@brett-und-blatt/werkort/live';
+import { plotCentre, type Worksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS } from './grabgebiete';
 import { DIG_VERSIONS, digPlace, freshDigSite, withArea } from './graben';
 import { LANDSCHAFTSZIELE } from './reiseziele';
 import { STADT_R } from './spec';
 import { holeSpielWelt } from './welt';
 
-/** Steigt, wenn sich am gemeinsamen Rechnen etwas ändert; ein Gerät mit einer anderen Fassung muss neu laden. */
-export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.1`;
+export { DIG_VERSIONS };
 
-/** Einmal je Isolate: Die Welt ist für alle Städte dieselbe, und sie zu erzeugen dauert. */
+/** Einmal je Programm: Die Welt ist für alle Städte dieselbe, und sie zu erzeugen dauert. */
 let ground: { welt: ReturnType<typeof holeSpielWelt>; place: ReturnType<typeof digPlace> } | null = null;
 function home() {
   if (!ground) {
@@ -24,14 +21,12 @@ function home() {
   return ground;
 }
 
-export const firstCity = (id: string): Worksite => freshDigSite(home().welt, id, DEPOSITS);
-
-export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal): CityWorld<unknown> {
-  const { welt, place } = home();
-  const read = loadWorksite(entries, DIG_VERSIONS);
-  if (!read.ok) throw new Error(`Der Stand der Stadt lässt sich nicht lesen: ${read.reason}`);
-  return new DigCity(withArea(welt, read.worksite, DEPOSITS), place, base, journal) as CityWorld<unknown>;
-}
+/** Gelände und Grabregeln der unveränderten Welt. */
+export const cityPlace = () => home().place;
+/** Neue Stadt mit den Lagern am Start, noch ohne Fabrik. */
+export const freshCity = (id: string): Worksite => freshDigSite(home().welt, id, DEPOSITS);
+/** Ergänzt Gebiete, die seit dem letzten Sichern dazukamen. */
+export const wholeCity = (worksite: Worksite): Worksite => withArea(home().welt, worksite, DEPOSITS);
 
 /** Der bekannte Ort, der einem Feld des Protokolls am nächsten liegt, damit die Leitung weiß, wo sie nachsehen kann. */
 export function placeName(plot: string): string {

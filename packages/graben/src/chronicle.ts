@@ -4,7 +4,7 @@
  */
 import { CELL_M, TILE_CELLS, type Column, type DigSite } from '@brett-und-blatt/gelaende';
 import { LEAD } from '@brett-und-blatt/werkort/live';
-import { plotOf, type Journal, type Change, type Value } from '@brett-und-blatt/werkort';
+import { plotOf, type Change, type Journal, type Station, type StationKind, type Value } from '@brett-und-blatt/werkort';
 
 /** Ein Schlüssel je Säule: `boden:<Gebiet>:<Nummer>`. */
 export const soilKey = (region: string, index: number): string => `boden:${region}:${index}`;
@@ -39,6 +39,21 @@ export function restoreCommands(changes: readonly Change[]): RestoreCommand[] {
   }
   return [...regions].flatMap(([region, columns]) =>
     Array.from({ length: Math.ceil(columns.length / COLUMNS_PER_COMMAND) }, (_, k): RestoreCommand => ({ k: 'restore', region, columns: columns.slice(k * COLUMNS_PER_COMMAND, (k + 1) * COLUMNS_PER_COMMAND) })));
+}
+
+/** Werkbank oder Ofen zurückholen (`stands`) oder wegnehmen. */
+export interface RestoreStation extends Pick<Station, 'i' | 'j' | 'turn'> {
+  k: 'restoreStation';
+  station: StationKind;
+  stands: boolean;
+}
+
+/** Je Werkbank und Ofen ein Schlüssel; der Inhalt eines Ofens steht nicht im Protokoll. */
+export const stationKey = ({ kind, i, j, turn }: Pick<Station, 'kind' | 'i' | 'j' | 'turn'>): string => `bank:${kind}:${i}:${j}:${turn}`;
+
+export function readStationKey(key: string): Omit<RestoreStation, 'k' | 'stands'> | null {
+  const match = /^bank:(bench|oven):(-?\d+):(-?\d+):([0-3])$/.exec(key);
+  return match ? { station: match[1] as StationKind, i: Number(match[2]), j: Number(match[3]), turn: Number(match[4]) as Station['turn'] } : null;
 }
 
 /** Schreibt am Server mit, wer welche Säule geändert hat. */

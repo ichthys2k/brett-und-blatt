@@ -5,7 +5,7 @@
 import { EMPTY_BAG, EMPTY_GEAR, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
 import { MATERIALS } from '@brett-und-blatt/gelaende';
 import type { Spot } from './aim';
-import { LEAD, columnText, readColumn, readSoilKey, type Chronicle, type RestoreCommand } from './chronicle';
+import { LEAD, columnText, readColumn, readSoilKey, type Chronicle, type RestoreCommand, type RestoreStation } from './chronicle';
 import type { Deed } from './deeds';
 import type { JobSite } from './jobs';
 import { fieldsAhead, turnTo } from './stations';
@@ -25,7 +25,8 @@ export type DigCommand =
   | { k: 'bring' | 'finish'; job: string }
   | { k: 'wood'; wares: number }
   /** Gilt nur, wenn der Server ihn als `LEAD` in die Reihe stellt. */
-  | RestoreCommand;
+  | RestoreCommand
+  | RestoreStation;
 
 const cms = ({ x, z }: Spot): Cms => [Math.round(x * 100), Math.round(z * 100)];
 const spot = ([x, z]: Cms): Spot => ({ x: x / 100, z: z / 100 });
@@ -34,6 +35,8 @@ const isInt = (v: unknown): v is number => Number.isSafeInteger(v);
 const isPair = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every(isInt);
 
 const isWild = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every(isInt) && Object.hasOwn(WILD_WOOD, v[2] as number);
+
+const isStation = (c: Record<string, unknown>): boolean => (c.station === 'bench' || c.station === 'oven') && isInt(c.i) && isInt(c.j) && isInt(c.turn) && c.turn >= 0 && c.turn <= 3;
 
 /** Handgriffe kommen von fremden Geräten; was hier nicht passt, übergehen alle gleichermaßen. */
 export function isDigCommand(v: unknown): v is DigCommand {
@@ -48,7 +51,7 @@ export function isDigCommand(v: unknown): v is DigCommand {
     case 'craft':
       return isPair(c.feet) && UPGRADES.some((u) => u.id === c.id);
     case 'put':
-      return (c.station === 'bench' || c.station === 'oven') && isInt(c.i) && isInt(c.j) && isInt(c.turn) && c.turn >= 0 && c.turn <= 3;
+      return isStation(c);
     case 'clear':
     case 'stoke':
     case 'unload':
@@ -58,6 +61,8 @@ export function isDigCommand(v: unknown): v is DigCommand {
       return typeof c.job === 'string';
     case 'wood':
       return isInt(c.wares) && c.wares > 0;
+    case 'restoreStation':
+      return isStation(c) && typeof c.stands === 'boolean';
     case 'restore':
       return typeof c.region === 'string' && Array.isArray(c.columns) && c.columns.every((v: unknown) => Array.isArray(v) && v.length === 2 && isInt(v[0]) && v[0] >= 0 && (v[1] === null || typeof v[1] === 'string'));
     default:
@@ -132,6 +137,10 @@ export class LiveDigWork extends DigWork {
       if (who === LEAD) this.restore(command.region, command.columns.map(([index, text]) => [index, text === null ? null : readColumn(text)]));
       return;
     }
+    if (command.k === 'restoreStation') {
+      if (who === LEAD) this.restoreStation(command);
+      return;
+    }
     const mine = this.hand;
     this.hand = this.handOf(who);
     this.hand.told = false;
@@ -157,7 +166,7 @@ export class LiveDigWork extends DigWork {
     return !quiet;
   }
 
-  private run(c: Exclude<DigCommand, RestoreCommand>, deeds: Deed[]): Deed | null | void {
+  private run(c: Exclude<DigCommand, RestoreCommand | RestoreStation>, deeds: Deed[]): Deed | null | void {
     switch (c.k) {
       case 'dig':
       case 'dump':

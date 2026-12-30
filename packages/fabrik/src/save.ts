@@ -25,7 +25,7 @@ import type { SiteSpec, TrainMessage } from './types';
  */
 export const FORMAT = 2;
 /** Zusatzeinträge der Geländeschicht (`fabrik-gelaende/src/plots.ts`). Der Kern liest sie nicht; wer sichert, reicht sie weiter. */
-const EXTRA = /^(platz:\d+|erbauer|abgegraben)$/;
+const EXTRA = /^(platz:\d+|erbauer|vorrat|abgegraben)$/;
 export const extraEntries = (saved: SavedFactory): SavedFactory => Object.fromEntries(Object.entries(saved).filter(([key]) => EXTRA.test(key)));
 const CHUNK = 16;
 

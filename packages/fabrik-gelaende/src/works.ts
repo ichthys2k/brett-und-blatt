@@ -12,6 +12,7 @@ import { TILE_CELLS, heightAt } from '@brett-und-blatt/gelaende';
 import type { Zug } from './echazwerk/zug';
 import { FAR_SOURCES, HANG, Hill, TAL, exampleHill, fullHill, quarryRecipe, type Ground } from './hill';
 import { Builders, MAX_PLOTS, PLOTS_FULL, PLOTS_FULL_GROUP, areaOf, recordOf, taken, unpackGround, unpackRuns, type FoundMove } from './plots';
+import { Shares } from './shares';
 
 /** Das Lager mit dieser Nummer, falls es steht. */
 function storeAt(site: Site, id: number): BuildingNode | null {
@@ -71,7 +72,7 @@ export class Works {
    * `tal`: der wiederhergestellte Talplatz aus derselben Fabrik; sonst wird er auf `tal` als Grund neu angelegt. `plots`: die
    * wiederhergestellten eigenen Plätze.
    */
-  constructor(hang: Hill, tal: Ground | Hill, plots: readonly Hill[] = [], readonly builders = new Builders()) {
+  constructor(hang: Hill, tal: Ground | Hill, plots: readonly Hill[] = [], readonly builders = new Builders(), readonly shares = new Shares()) {
     this.all = [hang, tal instanceof Hill ? tal : new Hill(tal, TAL, hang.ort.factory), ...plots];
     for (const hill of this.all) this.lay(hill);
   }

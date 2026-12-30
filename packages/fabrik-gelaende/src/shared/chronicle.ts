@@ -1,0 +1,178 @@
+/*
+ * Die Fabrik im Protokoll einer gemeinsamen Stadt (#2577): Schlüssel und Werte für Häuser, Bahnen und Linien, dazu die Züge, mit
+ * denen die Leitung zurücknimmt. Nur der Server nutzt das. Rein, ohne React und three.
+ *
+ * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen und Halden. Ein zurückgeholtes Lager kommt leer zurück.
+ */
+import type { Edit, Plot, PlacedBuilding } from '@brett-und-blatt/fabrik';
+import { plotAfter } from '@brett-und-blatt/fabrik/plan';
+import { plotOf, type Change, type Journal, type Value } from '@brett-und-blatt/werkort';
+import type { Area } from '../hill';
+import type { Line, LineVehicle, Works } from '../works';
+import type { SharedFactory } from './factory';
+import type { FactoryMove, RestoredHouse } from './moves';
+
+type Built = Pick<PlacedBuilding, 'type' | 'at' | 'recipe' | 'filter'>;
+const houseKey = (site: number, id: number): string => `haus:${site}:${id}`;
+const laneKey = (site: number, lane: number): string => `bahn:${site}:${lane}`;
+const houseText = ({ type, at, recipe, filter }: Built): string => [type, at, recipe, filter].join(' ');
+
+/** Linien bekommen nach dem Entfernen eine neue Nummer; darum zählt, was sie wohin bringt. */
+const lineKey = (works: Works, { area, draft }: Pick<Line, 'area' | 'draft'>): string =>
+  ['linie', works.hills[area]!.site.id, draft.from.id, works.hills[draft.to.area]?.site.id ?? 0, draft.to.id, draft.ware, draft.vehicle].join(':');
+const lineText = ({ route, draft }: Line): string => [draft.count, draft.partial ? 1 : 0, route.travelTicks, route.backTicks ?? route.travelTicks].join(' ');
+
+const isFactoryKey = (key: string): boolean => /^(haus|bahn|linie):/.test(key);
+
+/** Jetziger Wert eines Schlüssels; `undefined`, wenn er nicht zur Fabrik gehört. */
+export function factoryValue(works: Works, key: string): Value | undefined {
+  if (!isFactoryKey(key)) return undefined;
+  if (key.startsWith('linie:')) {
+    const line = works.lines().filter((l) => lineKey(works, l) === key).at(-1);
+    return line ? lineText(line) : null;
+  }
+  const [kind, site, id] = key.split(':');
+  const at = works.factory.sites.find((s) => s.id === Number(site));
+  if (!at) return null;
+  if (kind === 'bahn') return at.lanes[Number(id)] ? String(at.lanes[Number(id)]) : null;
+  const b = at.buildings.get(Number(id));
+  return b ? houseText({ type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter }) : null;
+}
+
+const spotOf = ({ corner, side }: Area, cell: number): string => plotOf(Math.round((corner.x + (cell % side)) * 100), Math.round((corner.z + Math.floor(cell / side)) * 100));
+
+/** Führt einen Zug aus und schreibt mit, was sich dabei geändert hat. */
+export function chronicled(shared: SharedFactory, journal: Journal, who: string, move: FactoryMove, run: () => boolean): void {
+  const { works } = shared;
+  // Linien und Einstellungen kennt die Gegenänderung nicht: vorher und nachher ansehen.
+  const lines = move.k === 'line' || move.k === 'unline' ? new Map(works.lines().map((l) => [lineKey(works, l), l])) : null;
+  const setAt = move.k === 'set' ? works.hills[move.area]?.site.buildings.get(move.id) : undefined;
+  const setKey = setAt && move.k === 'set' ? houseKey(works.hills[move.area]!.site.id, move.id) : null;
+  const was = (setKey && factoryValue(works, setKey)) ?? null;
+  const wasLines = lines && new Map([...lines].map(([key, l]) => [key, lineText(l)]));
+  if (!run()) return;
+
+  const note = (spot: string, changes: Change[]): void => journal.note(who, shared.ms, spot, changes);
+  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload') return;
+  if (lines && wasLines) {
+    for (const l of works.lines()) lines.set(lineKey(works, l), l);
+    for (const [key, l] of lines) {
+      const change: Change = [key, wasLines.get(key) ?? null, factoryValue(works, key) ?? null];
+      const from = l.from ?? null;
+      note(spotOf(works.hills[l.area]!.area, from ? from.at : 0), [change]);
+    }
+    return;
+  }
+  if (move.k === 'line' || move.k === 'unline') return;
+  const { area, site, ort } = works.hills[move.area]!;
+  if (move.k === 'set') {
+    if (setKey && setAt) note(spotOf(area, setAt.at), [[setKey, was, factoryValue(works, setKey) ?? null]]);
+    return;
+  }
+  const back = ort.gegen!;
+  const spots = new Map<string, Change[]>();
+  const add = (cell: number, change: Change): void => {
+    const spot = spotOf(area, cell);
+    const list = spots.get(spot);
+    if (list) list.push(change);
+    else spots.set(spot, [change]);
+  };
+  for (const b of back.addBuildings ?? []) add(b.at, [houseKey(site.id, b.id), houseText(b), null]);
+  for (const id of back.removeBuildings ?? []) {
+    const key = houseKey(site.id, id);
+    add(site.buildings.get(id)!.at, [key, null, factoryValue(works, key) ?? null]);
+  }
+  for (const [lane, before] of back.lanes ?? []) add(lane >> 1, [laneKey(site.id, lane), before ? String(before) : null, site.lanes[lane] ? String(site.lanes[lane]) : null]);
+  for (const [spot, changes] of spots) note(spot, changes);
+}
+
+/** So viele Teile trägt ein Zug höchstens; so bleibt er unter `MOVE_CHARS`. */
+const PARTS = { lanes: 300, gone: 300, back: 60 };
+const chunks = <T>(list: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(list.length / size) }, (_, k) => list.slice(k * size, (k + 1) * size));
+
+type LaneChange = readonly [lane: number, now: number, then: number];
+
+/** Die Züge der Leitung. `stuck`: Stellen, an denen inzwischen etwas anderes steht oder der Boden nicht mehr passt. */
+export function restoreMoves(works: Works, changes: readonly Change[]): { moves: FactoryMove[]; stuck: number } {
+  const moves: FactoryMove[] = [];
+  let stuck = 0;
+  works.hills.forEach((hill, area) => {
+    const { site } = hill;
+    const mine = changes.flatMap(([key, , then]) => {
+      const [kind, at, id] = key.split(':');
+      return (kind === 'haus' || kind === 'bahn') && Number(at) === site.id ? [{ kind, id: Number(id), then }] : [];
+    });
+    if (mine.length === 0) return;
+    const houses = mine.filter((m) => m.kind === 'haus');
+    const lanes = mine.filter((m) => m.kind === 'bahn').map(({ id, then }): LaneChange => [id, site.lanes[id]!, Number(then ?? 0)]);
+    let plot: Plot = hill.plot(false);
+
+    /** Prüft jeden Schritt am Bau, wie er dann dasteht; passt ein Bündel nicht, werden seine Teile einzeln versucht. */
+    const place = <T>(list: readonly T[], size: number, edit: (part: readonly T[]) => Edit, move: (part: readonly T[]) => FactoryMove): void => {
+      const attempt = (part: readonly T[]): void => {
+        const next = plotAfter(plot, edit(part));
+        if (typeof next !== 'string') {
+          plot = next;
+          moves.push(move(part));
+        } else if (part.length > 1) {
+          const half = part.length >> 1;
+          attempt(part.slice(0, half));
+          attempt(part.slice(half));
+        } else stuck++;
+      };
+      for (const part of chunks(list, size)) attempt(part);
+    };
+    const undo = (parts: Partial<Pick<Extract<FactoryMove, { k: 'undo' }>, 'lanes' | 'gone' | 'back'>>): FactoryMove => ({ k: 'undo', area, lanes: [], gone: [], back: [], ...parts });
+    const laneEdit = (part: readonly LaneChange[]): Edit => ({ lanes: part.map(([lane, , then]) => [lane, then]) });
+    const laneMove = (part: readonly LaneChange[]): FactoryMove => {
+      const groups = new Map<string, number[]>();
+      for (const [lane, now, then] of part) {
+        const group = groups.get(`${now},${then}`);
+        if (group) group.push(lane);
+        else groups.set(`${now},${then}`, [now, then, lane]);
+      }
+      return undo({ lanes: [...groups.values()] });
+    };
+
+    // Erst weg, was weg soll, damit Früheres wieder Platz hat.
+    const gone = houses.filter(({ then }) => then === null).map(({ id }) => id);
+    place(gone, PARTS.gone, (ids) => ({ removeBuildings: [...ids] }), (ids) => undo({ gone: ids }));
+    place(lanes.filter(([, , then]) => then === 0), PARTS.lanes, laneEdit, laneMove);
+    const back = houses.flatMap(({ id, then }): RestoredHouse[] => {
+      if (then === null || site.buildings.has(id)) return [];
+      const [type, at, recipe, filter] = then.split(' ').map(Number) as [number, number, number, number];
+      return [[id, type, at, recipe, filter, []]];
+    });
+    place(back, PARTS.back, (part) => ({ addBuildings: part.map(([id, type, at, recipe, filter]) => ({ id, type, at, recipe, filter })) }), (part) => undo({ back: part }));
+    // Eine Brücke braucht die Bahn darunter, also erst die unteren.
+    const laid = lanes.filter(([, , then]) => then !== 0).sort(([a], [b]) => (a % 2) - (b % 2) || a - b);
+    place(laid, PARTS.lanes, laneEdit, laneMove);
+    for (const { id, then } of houses) {
+      const b = site.buildings.get(id);
+      if (then === null || !b) continue;
+      const [, , recipe, filter] = then.split(' ').map(Number) as [number, number, number, number];
+      if (recipe >= 0 && recipe !== b.recipe?.id) moves.push({ k: 'set', area, id, recipe });
+      if (filter !== b.filter) moves.push({ k: 'set', area, id, ware: filter });
+    }
+  });
+
+  const areaOfSite = (id: string): number => works.hills.findIndex((h) => h.site.id === Number(id));
+  for (const [key, , then] of changes) {
+    if (!key.startsWith('linie:')) continue;
+    const [, from, store, to, stop, ware, vehicle] = key.split(':') as [string, string, string, string, string, string, string];
+    const now = works.lines().filter((l) => lineKey(works, l) === key).at(-1);
+    if (then === null) {
+      if (now) moves.push({ k: 'unline', area: now.area, id: now.id });
+      continue;
+    }
+    const [count, partial, there, backTicks] = then.split(' ').map(Number) as [number, number, number, number];
+    const [a, b] = [areaOfSite(from), areaOfSite(to)];
+    // Die Lager kommen in derselben Rücknahme zurück oder bleiben stehen.
+    const undos = moves.filter((m) => m.k === 'undo');
+    const stands = (area: number, id: number): boolean => undos.some((m) => m.area === area && m.back.some(([house]) => house === id))
+      || (works.hills[area]?.site.buildings.has(id) === true && !undos.some((m) => m.area === area && m.gone.includes(id)));
+    if (!stands(a, Number(store)) || !stands(b, Number(stop))) stuck++;
+    else moves.push({ k: 'line', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), vehicle: vehicle as LineVehicle, count, partial: partial === 1, travel: [there, backTicks], ...(now ? { old: [now.area, now.id] as const } : {}) });
+  }
+  return { moves, stuck };
+}

@@ -3,7 +3,7 @@
  * docs/spiele/stadtwelt.md. Der Boden muss aus der unveränderten Welt kommen (`holeSpielWelt` ohne Editor-Änderungen), weil der
  * Server nur sie kennt.
  */
-import type { DigCommand } from '@brett-und-blatt/graben';
+import type { SiteCommand } from '@brett-und-blatt/fabrik-gelaende/shared/site';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { GroupLive, type GroupLiveOptions, type LiveSite } from './groupLive';
 import { GAME_SERVER } from './server';
@@ -25,18 +25,18 @@ export async function cityRequest(city: City, key: string, action: string, more:
   }
 }
 
-export interface CityLiveOptions<S extends LiveSite<DigCommand>> extends Pick<GroupLiveOptions<DigCommand, S>, 'build' | 'onSite' | 'onState' | 'onOnline' | 'onBanned'> {
+export interface CityLiveOptions<S extends LiveSite<SiteCommand>> extends Pick<GroupLiveOptions<SiteCommand, S>, 'build' | 'onSite' | 'onState' | 'onOnline' | 'onBanned'> {
   city: City;
   key: string;
-  /** `CITY_RULES`. */
+  /** `CITY_RULES` aus `@brett-und-blatt/fabrik-gelaende/stadt`. */
   version: string;
   world: WorldVersions;
   /** Nur öffentlich: selbst gewählter Name für die Leitung. */
   name?: string;
 }
 
-export function cityLive<S extends LiveSite<DigCommand>>({ city, ...options }: CityLiveOptions<S>): GroupLive<DigCommand, S> {
-  return new GroupLive<DigCommand, S>({
+export function cityLive<S extends LiveSite<SiteCommand>>({ city, ...options }: CityLiveOptions<S>): GroupLive<SiteCommand, S> {
+  return new GroupLive<SiteCommand, S>({
     ...options, group: '', path: `${pathOf(city)}/runde`,
     // Den Anfang legt der Server an, und nur er sichert.
     first: () => { throw new Error('Den Anfang einer Stadt legt der Server an'); },

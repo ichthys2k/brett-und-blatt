@@ -12,6 +12,8 @@ export interface Purse {
   count(key: string): number;
   /** Nimmt höchstens `n` heraus und sagt, wie viele es waren. */
   take(key: string, n: number): number;
+  /** Öffentliche Stadt: Aus welchen Lagern darf diese Person nehmen? Ohne Angabe aus allen. */
+  mine?(site: Site, store: number): boolean;
 }
 /** Solange der Beutel noch lädt. */
 export const NO_PURSE: Purse = { count: () => 0, take: () => 0 };
@@ -49,11 +51,11 @@ function sum(bill: Bill): Price {
   return [...total].sort(([a], [b]) => a - b);
 }
 
-const storesOf = (site: Site) => [...site.buildings.values()].filter((b) => b.type.kind === 'store').sort((a, b) => a.id - b.id);
+const storesOf = (site: Site, purse: Purse) => [...site.buildings.values()].filter((b) => b.type.kind === 'store' && (purse.mine?.(site, b.id) ?? true)).sort((a, b) => a.id - b.id);
 
 /** So viel ist auf diesem Platz für `purse` da. */
 export const available = (site: Site, purse: Purse, ware: WareId): number =>
-  Math.max(0, site.stock[ware]!) + purse.count(WARES[ware]!.key) + storesOf(site).reduce((n, b) => n + b.input[ware]!, 0);
+  Math.max(0, site.stock[ware]!) + purse.count(WARES[ware]!.key) + storesOf(site, purse).reduce((n, b) => n + b.input[ware]!, 0);
 
 const list = (parts: readonly string[]): string => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)!}` : parts.join(''));
 export const goodsText = (price: Price): string => list(price.map(([ware, n]) => `${n} ${WARES[ware]!.name}`));
@@ -72,7 +74,7 @@ export function charge(site: Site, purse: Purse, bill: Bill): void {
     if (stock > 0) changeStock(site, ware, -stock);
     open -= stock;
     if (open > 0) open -= purse.take(WARES[ware]!.key, open);
-    for (const store of storesOf(site)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
+    for (const store of storesOf(site, purse)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
   }
 }
 

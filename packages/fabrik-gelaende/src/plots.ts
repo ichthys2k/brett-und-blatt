@@ -6,7 +6,7 @@
  * bleiben sie für immer so stehen. Rein, ohne React, three und DOM.
  *
  * Im Stand steht je Platz ein Eintrag `platz:<Werkort>` neben der Fabrik (`saveFactory`, Format 2), dazu `erbauer`: wer welches
- * Haus und welche Bahn gebaut hat. Ein Vorrat je Person (öffentliche Stadt) kann später als weiterer Eintrag je Platz dazukommen.
+ * Haus und welche Bahn gebaut hat, und `vorrat`: was wem im Baulager gehört. Beides füllt nur die öffentliche Stadt (`city.ts`).
  */
 import { BUILDING, HANG_SITE, TAL_SITE, TERRAIN_PLANT, WARES, WORK_SITES, loadFactory, type Edit, type SavedFactory, type Site, type SiteSpec } from '@brett-und-blatt/fabrik';
 import { CELL_M, TILE_CELLS, freezeGround, validGround, type Column, type FrozenGround, type HeightField, type Region } from '@brett-und-blatt/gelaende';
@@ -307,7 +307,7 @@ interface Built {
 }
 const PERSON = /^[\w-]{1,40}$/;
 
-/** Wer in einer Gruppe welches Haus, welche Welle, welchen Graben und welche Bahn gebaut hat, je Werkort. Im Alleinspiel leer. */
+/** Wer in der öffentlichen Stadt welches Haus, welche Welle, welchen Graben und welche Bahn gebaut hat, je Werkort. Sonst überall leer. */
 export class Builders {
   private readonly sites = new Map<number, Built>();
 
@@ -330,6 +330,23 @@ export class Builders {
     for (const id of back.removeBuildings ?? []) set(built.houses, id);
     for (const [lane, before] of back.lanes ?? []) if (before === 0 && site.lanes[lane] !== 0) set(built.lanes, lane);
     if (built.houses.size + built.lanes.size > 0) this.sites.set(site.id, built);
+  }
+
+  /** Merkt sich eine einzelne Sache außerhalb der Fabrik (Werkbank, Ofen); `null` vergisst sie. */
+  mark(site: number, id: number, who: string | null): void {
+    const built = this.sites.get(site) ?? { houses: new Map(), lanes: new Map() };
+    if (who) built.houses.set(id, who);
+    else built.houses.delete(id);
+    if (built.houses.size + built.lanes.size > 0) this.sites.set(site, built);
+    else this.sites.delete(site);
+  }
+
+  /** `who` gehört nicht mehr dazu: Was die Person gebaut hat, bleibt ohne ihre Kennung stehen. */
+  forget(who: string): void {
+    for (const [id, { houses, lanes }] of [...this.sites]) {
+      for (const map of [houses, lanes]) for (const [key, person] of [...map]) if (person === who) map.delete(key);
+      if (houses.size + lanes.size === 0) this.sites.delete(id);
+    }
   }
 
   /** `null`, solange niemand gemerkt ist. */

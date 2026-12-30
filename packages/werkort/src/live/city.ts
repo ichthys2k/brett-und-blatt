@@ -26,8 +26,8 @@ export interface CityWorld<C> extends LiveWorld<C> {
   accepts(who: string, c: unknown): c is C;
   /** Jetziger Wert eines Schlüssels aus dem Protokoll. */
   valueOf(key: string): Value;
-  /** Handgriffe, mit denen `who` (nur der Server) diese Änderungen vornimmt. */
-  restore(changes: readonly Change[]): C[];
+  /** Handgriffe, mit denen der Server diese Änderungen vornimmt. `stuck`: Stellen, an denen das nicht mehr geht, weil dort etwas anderes steht. */
+  restore(changes: readonly Change[]): { commands: C[]; stuck: number };
 }
 
 export interface CitySaved {
@@ -60,7 +60,7 @@ export interface CityHooks<C> {
 export interface RevertResult {
   /** Stellen, die zurückgehen. */
   places: number;
-  /** Stellen, an denen danach jemand anders gearbeitet hat; sie bleiben. */
+  /** Stellen, die bleiben, weil danach jemand anders dort gearbeitet hat oder nichts mehr hinpasst. */
   kept: number;
 }
 
@@ -236,11 +236,12 @@ export class CityRoom<C> {
   revert(filter: RevertFilter, probe: boolean, now: number): RevertResult {
     this.saveNow(now);
     const plan = planRevert(this.store.journal(filter), (key) => this.world.valueOf(key), filter);
-    if (!probe && plan.changes.length > 0) {
-      for (const c of this.world.restore(plan.changes)) this.queue.order(LEAD, c, now);
+    const { commands, stuck } = this.world.restore(plan.changes);
+    if (!probe && commands.length > 0) {
+      for (const c of commands) this.queue.order(LEAD, c, now);
       this.saveNow(now);
     }
-    return { places: plan.changes.length, kept: plan.kept };
+    return { places: plan.changes.length - stuck, kept: plan.kept + stuck };
   }
 
   /** `until` in der Vergangenheit hebt die Sperre auf. */

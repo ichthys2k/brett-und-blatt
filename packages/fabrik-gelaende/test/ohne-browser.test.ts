@@ -7,13 +7,13 @@ import { describe, expect, it } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const src = resolve(root, 'packages/fabrik-gelaende/src');
-const modules = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).map((f) => resolve(src, f));
+const modules = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).map((f) => resolve(src, f));
 
 const file = (base: string): string => [base, `${base}.ts`, `${base}/index.ts`].find((f) => /\.(tsx?|json)$/.test(f) && existsSync(f))!;
 
 /** Datei zu einem Import; bei Arbeitspaketen über deren `exports`. */
 function target(from: string, spec: string): string {
-  if (spec.startsWith('.')) return file(resolve(dirname(from), spec));
+  if (spec.startsWith('.')) return file(resolve(dirname(from), spec.replace(/\.js$/, '')));
   const [, name, sub] = /^(@brett-und-blatt\/[^/]+)(?:\/(.+))?$/.exec(spec)!;
   // Der Ordner des Pakets, wie ihn das importierende Paket sieht.
   const paths = createRequire(pathToFileURL(from)).resolve.paths(name!)!;
@@ -22,6 +22,9 @@ function target(from: string, spec: string): string {
   const key = sub ? `./${sub}` : '.';
   return resolve(dir, exports[key] ?? exports['./*']!.replace('*', sub!));
 }
+
+/** Fremde Pakete ohne Oberfläche; die Stadt (`stadt.ts`) zieht den Lernteil der Engine nach. */
+const RECHNET = new Set(['ts-fsrs']);
 
 describe('Paket ohne Browser', () => {
   it('lädt jedes Modul ohne DOM', async () => {
@@ -46,7 +49,7 @@ describe('Paket ohne Browser', () => {
           const next = target(from, spec!);
           if (next.includes('/apps/')) fremd.push(`${from}: ${spec}`);
           else open.push(next);
-        } else fremd.push(`${from}: ${spec}`);
+        } else if (!RECHNET.has(spec!)) fremd.push(`${from}: ${spec}`);
       }
     }
     expect(seen.size).toBeGreaterThan(modules.length);

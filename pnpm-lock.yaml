@@ -1045,6 +1045,9 @@ importers:
       '@brett-und-blatt/gelaende':
         specifier: workspace:*
         version: link:../gelaende
+      '@brett-und-blatt/graben':
+        specifier: workspace:*
+        version: link:../graben
       '@brett-und-blatt/werkort':
         specifier: workspace:*
         version: link:../werkort
