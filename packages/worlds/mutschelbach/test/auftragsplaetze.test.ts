@@ -23,7 +23,7 @@ describe('Plätze der ersten Aufträge', () => {
 
   it('zeigt Aufträge mit Fabrikwaren nur, wo es eine Fabrik gibt', () => {
     const work = new DigWork(site, place);
-    expect(DEPOSITS.jobs.filter(needsFactory).map(({ job }) => job.id)).toEqual(['shady-bench', 'wash-place', 'ditch-bridge', 'sheep-wash', 'woodpecker-grove']);
+    expect(DEPOSITS.jobs.filter(needsFactory).map(({ job }) => job.id)).toEqual(['shady-bench', 'wash-place', 'ditch-bridge', 'sheep-wash', 'woodpecker-grove', 'news-hill', 'rubble-hill', 'tanner-water', 'clear-water', 'bell-pit', 'sun-dial']);
     expect(work.jobSites).toEqual(DEPOSITS.jobs.filter((at) => !needsFactory(at)));
     work.factory = true;
     expect(work.jobSites).toEqual(DEPOSITS.jobs);

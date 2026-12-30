@@ -149,6 +149,88 @@ function building(site: JobSite, work: DigWork): Teil[] {
         return [box(1, 0.6, 0.6, '#f4f0e4', p.x, p.y + 0.65, p.z), box(0.32, 0.32, 0.3, '#3a332c', p.x - 0.6, p.y + 0.85, p.z), ...[[-0.3, -0.2], [0.3, -0.2], [-0.3, 0.2], [0.3, 0.2]].map(([c, d]) => box(0.1, 0.4, 0.1, '#3a332c', p.x + c!, p.y + 0.2, p.z + d!))];
       });
     default:
+      return later(site, work);
+  }
+}
+
+/** Die später dazugekommenen Bauwerke, in Rasterpunkten des Platzes beschrieben. */
+function later(site: JobSite, work: DigWork): Teil[] {
+  const quarter = (site.at.turn * Math.PI) / 2;
+  const [w, h] = site.job.size;
+  const pt = (a: number, b: number) => {
+    const p = around(site, (a - (w - 1) / 2) * CELL_M, (b - (h - 1) / 2) * CELL_M);
+    return { ...p, y: heightAt(work, p.x, p.z) };
+  };
+  /** Kasten über dem Punkt `(a, b)`; `wide` liegt entlang `x` des Platzes, `up` ist die Höhe seiner Mitte über dem Boden. */
+  const on = (a: number, b: number, wide: number, high: number, deep: number, color: string, up = high / 2): Teil => {
+    const p = pt(a, b);
+    return box(wide, high, deep, color, p.x, p.y + up, p.z, quarter);
+  };
+  const cone = (a: number, b: number, r: number, high: number, color: string, up: number): Teil => {
+    const p = pt(a, b);
+    return [new ConeGeometry(r, high, 8), color, [p.x, p.y + up, p.z]];
+  };
+  /** Bank mit Lehne. */
+  const bench = (a: number, b: number): Teil[] => [on(a, b, 2.2, 0.12, 0.6, WOOD!, 0.5), on(a, b - 0.15, 2.2, 0.5, 0.1, WOOD!, 0.85), on(a - 0.45, b, 0.14, 0.45, 0.5, DARK!), on(a + 0.45, b, 0.14, 0.45, 0.5, DARK!)];
+  /** Zaun entlang einer Reihe von Punkten. */
+  const fence = (from: Point, to: Point): Teil[] => {
+    const steps = Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]));
+    return Array.from({ length: steps + 1 }, (_, n) => {
+      const a = from[0] + ((to[0] - from[0]) * n) / steps;
+      const b = from[1] + ((to[1] - from[1]) * n) / steps;
+      return [on(a, b, 0.14, 1, 0.14, DARK!), ...(n < steps ? [on(a + (to[0] - from[0]) / steps / 2, b + (to[1] - from[1]) / steps / 2, to[0] !== from[0] ? CELL_M : 0.08, 0.1, to[0] !== from[0] ? 0.08 : CELL_M, WOOD!, 0.75)] : [])];
+    }).flat();
+  };
+  const around4 = (a: number, b: number, c: number, d: number): Teil[] => [...fence([a, b], [c, b]), ...fence([a, d], [c, d]), ...fence([a, b], [a, d]), ...fence([c, b], [c, d])];
+  switch (site.job.id) {
+    case 'shady-bench':
+      return bench(5.5, 4.5);
+    case 'wash-place':
+      return [...[3, 4, 5, 6, 7].map((a) => on(a, 9.6, 1.6, 0.5, 0.8, STONE!)), on(8, 11, 0.9, 0.7, 0.9, STONE!), on(8, 11, 0.5, 0.2, 0.5, '#f4f0e4', 0.8)];
+    case 'ditch-bridge': {
+      // Ein Steg quer über die Mitte der Rinne.
+      const deck = Math.max(pt(8, 2).y, pt(8, 6).y);
+      const plank = (b: number): Teil => {
+        const p = pt(8, b);
+        return box(1.8, 0.14, 1.1, b % 1 === 0 ? WOOD! : DARK!, p.x, deck + 0.1, p.z, quarter);
+      };
+      return [...[2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].map(plank), ...[[7.5, 2], [8.5, 2], [7.5, 6], [8.5, 6]].map(([a, b]) => on(a!, b!, 0.14, 1.2, 0.14, DARK!))];
+    }
+    case 'sheep-wash':
+      return around4(1, 1, 10, 10);
+    case 'woodpecker-grove':
+      return [[2, 2], [9, 7], [15, 3], [5, 12]].flatMap(([a, b]) => [on(a!, b!, 0.16, 1.6, 0.16, DARK!), on(a!, b!, 0.5, 0.6, 0.45, WOOD!, 1.85), on(a!, b!, 0.66, 0.12, 0.6, '#8c4a2c', 2.2)]);
+    case 'market-lane':
+      return railing(site, work);
+    case 'bell-pit':
+      return [
+        ...[[2.5, 2.5], [7.5, 2.5], [2.5, 7.5], [7.5, 7.5]].map(([a, b]) => on(a!, b!, 0.3, 3.4, 0.3, DARK!)),
+        ...[2.5, 7.5].map((b) => on(5, b, 10.2, 0.2, 0.2, WOOD!, 3.4)),
+        ...[2.5, 7.5].map((a) => on(a, 5, 0.2, 0.2, 10.2, WOOD!, 3.4)),
+      ];
+    case 'tanner-water':
+      return [...[15, 16.5, 18, 19.5].flatMap((a) => [on(a, 8.5, 0.14, 1.5, 0.14, DARK!), on(a, 8.5, 1.2, 0.8, 0.08, '#b98a5a', 1)]), ...fence([14, 8], [20, 8])];
+    case 'clear-water':
+      return [...around4(2, 1, 8, 7), ...around4(2, 14, 8, 20)];
+    case 'news-hill': {
+      const top = pt(20, 1);
+      return [...railing(site, work), box(0.14, 1.8, 0.14, DARK!, top.x - 0.8, top.y + 0.9, top.z), box(0.14, 1.8, 0.14, DARK!, top.x + 0.8, top.y + 0.9, top.z), box(1.9, 1, 0.1, WOOD!, top.x, top.y + 1.5, top.z), box(0.5, 0.6, 0.14, '#f4f0e4', top.x - 0.4, top.y + 1.5, top.z), box(0.6, 0.5, 0.14, '#f4f0e4', top.x + 0.4, top.y + 1.55, top.z)];
+    }
+    case 'sun-dial':
+      return [
+        on(5, 5, 0.3, 2.2, 0.3, DARK!),
+        cone(5, 5, 0.3, 0.5, '#e8b923', 2.45),
+        ...Array.from({ length: 12 }, (_, n) => on(5 + Math.cos((n * Math.PI) / 6) * 2.6, 5 + Math.sin((n * Math.PI) / 6) * 2.6, 0.45, 0.25, 0.45, n % 3 === 0 ? '#8c4a2c' : STONE!)),
+      ];
+    case 'rubble-hill': {
+      const top = pt(9.5, 9.5);
+      return [
+        box(3, 3.4, 3, STONE!, top.x, top.y + 1.7, top.z, quarter),
+        box(3.8, 0.3, 3.8, DARK!, top.x, top.y + 3.55, top.z, quarter),
+        [new ConeGeometry(2.6, 1.6, 4), '#8c4a2c', [top.x, top.y + 4.5, top.z], [0, Math.PI / 4 + quarter, 0]],
+      ];
+    }
+    default:
       return [];
   }
 }

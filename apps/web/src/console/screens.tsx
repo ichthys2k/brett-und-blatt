@@ -59,6 +59,7 @@ const ConsoleFalten = lazy(() => import('./falten/ConsoleFalten').then((m) => ({
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
+const TueftelPage = lazy(() => import('./tueftel/TueftelPage').then((m) => ({ default: m.TueftelPage })));
 const ConsoleEchazwerk = lazy(() => import('./echazwerk/ConsoleEchazwerk').then((m) => ({ default: m.ConsoleEchazwerk })));
 const DigWorld = lazy(() => import('./graben/DigWorld').then((m) => ({ default: m.DigWorld })));
 const FactoryWorld = lazy(() => import('./fabrikGelaende/FactoryWorld').then((m) => ({ default: m.FactoryWorld })));
@@ -231,6 +232,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleConnect key={route.id} id={route.id} />);
     case 'helpers':
       return later(<ConsoleHelpers key={route.tool ?? ''} tool={route.tool} />);
+    case 'riddles':
+      return later(<TueftelPage id={route.id} />);
     case 'news':
       return later(<ConsoleNews />);
     case 'imprint':
