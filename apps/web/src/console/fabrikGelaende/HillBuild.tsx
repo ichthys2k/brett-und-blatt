@@ -369,7 +369,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const { purse } = runner;
   const price = tool === 'haus' && purse ? priceOf(house) : [];
   const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }) : null;
-  const store = purse ? stocked(hill.site) : [];
+  const store = purse ? stocked(hill.site, purse) : [];
   const carried = purse ? unloadable(purse) : [];
   const text = (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
     ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null);

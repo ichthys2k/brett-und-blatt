@@ -1,15 +1,14 @@
 /*
- * Löscht Konten an den gemeinsamen Abbaubergen (#2577). Was der Server nicht bestätigt, etwa ohne Netz, bleibt vorgemerkt und wird beim
+ * Löscht Konten an den gemeinsamen Abbaubergen und in der öffentlichen gemeinsamen Stadt (#2577). Was der Server nicht bestätigt, etwa ohne Netz, bleibt vorgemerkt und wird beim
  * nächsten Start noch einmal versucht. Eigene Datei ohne die Welt, weil jeder Start der App sie lädt.
  */
 import { GAME_SERVER } from './server';
-import { MINE_OWNER_PURGE_KEY, pendingIds, type Storage } from './worksiteStore';
+import { MINE_OWNER_PURGE_KEY, MINE_PURGE_KEY, pendingIds, type Storage } from './worksiteStore';
 
 /** Alle gemeinsamen Berge; hier ausgeschrieben, damit der Start der App die Welt nicht lädt. */
 export const MINE_IDS: readonly string[] = ['schieferberg', 'kalkberg', 'steinberg', 'erzberg'];
 
-/** Konten, die noch zu löschen sind, als `<Berg>:<Schlüssel>`. */
-export const MINE_PURGE_KEY = 'brett-und-blatt:berg-loeschen';
+export { MINE_PURGE_KEY };
 
 export async function mineKey(worksite: string, mine: string): Promise<string> {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`abbauberg|${mine}|${worksite}`));
@@ -37,7 +36,7 @@ function remember(entries: readonly string[]): void {
 async function forget(entry: string): Promise<boolean> {
   const [mine, key] = entry.split(':');
   try {
-    const { ok } = await fetch(`${GAME_SERVER}/abbauberge/${mine}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'forget', key }) });
+    const { ok } = await fetch(`${GAME_SERVER}/${mine === 'stadt' ? 'stadtwelt/offen' : `abbauberge/${mine}`}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'forget', key }) });
     return ok;
   } catch {
     return false;
@@ -54,6 +53,13 @@ async function purge(entries: readonly string[]): Promise<void> {
 /** Löscht die Konten eines Werkorts an diesen Bergen; geht auch bei ausgeschaltetem Schalter. */
 export async function forgetMines(worksite: string, mines: readonly string[]): Promise<void> {
   const entries = await Promise.all(mines.map(async (mine) => `${mine}:${await mineKey(worksite, mine)}`));
+  remember([...pending(), ...entries]);
+  await purge(entries);
+}
+
+/** Löscht Beutel und Namen dieses Schlüssels in der öffentlichen Stadt. */
+export async function forgetCity(key: string): Promise<void> {
+  const entries = [`stadt:${key}`];
   remember([...pending(), ...entries]);
   await purge(entries);
 }

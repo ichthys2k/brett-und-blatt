@@ -1,0 +1,103 @@
+/*
+ * Der gemeinsame Stand einer Stadt (#2577, Schalter `stadtwelt`) mit Boden und Fabrik, auf Geräten und am Server gleich gerechnet.
+ * Klasse: Alle dürfen alles ändern, der Stand merkt sich niemanden. Öffentlich (`own`): Abreißen, umstellen und Material nehmen
+ * darf nur, wer es gebaut oder gebracht hat. Geprüft wird beim Anwenden, darum gilt es auch gegen veränderte Geräte.
+ * Entschieden von Cornelius am 29.12.2026, Regeln in docs/spiele/stadtwelt.md. Rein, ohne React und three.
+ */
+import type { Site } from '@brett-und-blatt/fabrik';
+import type { DigCommand, LiveDigWork } from '@brett-und-blatt/graben';
+import type { WorldVersions } from '@brett-und-blatt/gelaende';
+import type { Station } from '@brett-und-blatt/werkort';
+import { LEAD } from '@brett-und-blatt/werkort/live';
+import type { Ground } from '../hill';
+import type { Works } from '../works';
+import type { Purse } from './cost';
+import { applyMove, type MoveResult, type SharedFactory } from './factory';
+import { isFactoryMove, type FactoryMove, type Ref } from './moves';
+import { SharedSite, type SiteCommand } from './site';
+
+export const NOT_YOURS = 'Das hat jemand anders gebaut. In dieser Stadt darf es nur ändern, wer es gebaut hat.';
+
+/** Werkbank und Ofen stehen nicht in der Fabrik; bei den Erbauern liegen sie unter diesem Werkort. */
+const STATIONS = 0;
+const HALF = 8192;
+const stationId = ({ i, j }: Pick<Station, 'i' | 'j'>): number => (i + HALF) * HALF * 2 + j + HALF;
+
+/** Rührt der Zug etwas an, das `who` nicht gebaut hat? */
+function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
+  const { builders } = works;
+  /** Eine Linie nimmt Waren aus ihrem Startlager, also entscheidet dessen Erbauer. */
+  const line = ([area, id]: Ref): boolean => {
+    const site = works.hills[area]?.site;
+    const from = site?.routes.get(id)?.from;
+    return site !== undefined && from !== undefined && site.buildings.has(from) && builders.house(site.id, from) !== who;
+  };
+  if (move.k === 'found') return false;
+  if (move.k === 'line' || move.k === 'rail') {
+    const site = works.hills[move.from[0]]?.site;
+    return (site !== undefined && builders.house(site.id, move.from[1]) !== who) || (move.k === 'line' && move.old !== undefined && line(move.old));
+  }
+  const site = works.hills[move.area]?.site;
+  if (!site) return false;
+  const house = (id: number): boolean => site.buildings.has(id) && builders.house(site.id, id) !== who;
+  const lane = (key: number): boolean => (site.lanes[key] ?? 0) !== 0 && builders.lane(site.id, key) !== who;
+  const cell = (at: number): boolean => house(site.owner[at]!) || lane(at * 2) || lane(at * 2 + 1);
+  switch (move.k) {
+    case 'demolish': return move.cells.some(cell);
+    case 'turn': return cell(move.cell);
+    case 'set': return house(move.id);
+    case 'unline': return line([move.area, move.id]);
+    case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane));
+    default: return false;
+  }
+}
+
+export class CitySite extends SharedSite {
+  constructor(work: LiveDigWork, factory: SharedFactory | null, me: string, ground: Ground, world: WorldVersions, send: (command: SiteCommand) => void, private readonly own: boolean) {
+    super(work, factory, me, ground, world, send);
+  }
+
+  protected override dig(who: string, c: DigCommand): void {
+    const builders = this.factory?.works.builders;
+    if (!this.own || !builders) return super.dig(who, c);
+    // Auch der Inhalt eines Ofens gehört der Person, die ihn gebaut hat.
+    if (who !== LEAD && (c.k === 'clear' || c.k === 'unload') && builders.house(STATIONS, stationId(c)) !== who) return;
+    const before = this.work.stations;
+    super.dig(who, c);
+    if (c.k !== 'put' && c.k !== 'clear' && c.k !== 'restoreStation') return;
+    const { stations } = this.work;
+    const same = (a: Station) => (b: Station) => a.i === b.i && a.j === b.j;
+    for (const s of before) if (!stations.some(same(s))) builders.mark(STATIONS, stationId(s), null);
+    for (const s of stations) if (!before.some(same(s))) builders.mark(STATIONS, stationId(s), who === LEAD ? null : who);
+  }
+
+  protected override move(shared: SharedFactory, who: string, move: FactoryMove): MoveResult {
+    // Die Rücknahme der Leitung kostet nichts und bringt nichts ein.
+    if (who === LEAD) return applyMove(shared, move);
+    if (!this.own || !isFactoryMove(move)) return super.move(shared, who, move);
+    const { works } = shared;
+    if (touchesOthers(works, move, who)) return { ok: false, reason: NOT_YOURS };
+    // Wer einen Platz angelegt hat, zählt nirgends und wird deshalb nicht gemerkt.
+    if (move.k === 'found') return applyMove(shared, move);
+    const purse = { ...this.work.purseOf(who), mine: (site: Site, store: number) => works.builders.house(site.id, store) === who };
+    const run = () => applyMove(shared, move, purse, who);
+    const site = move.k === 'line' || move.k === 'rail' ? undefined : works.hills[move.area]?.site;
+    return site ? works.shares.during(site, who, run) : run();
+  }
+
+  override purse(): Purse {
+    const works = () => this.factory?.works;
+    if (!this.own) return super.purse();
+    return {
+      ...super.purse(),
+      mine: (site, store) => works()?.builders.house(site.id, store) === this.me,
+      stock: (site) => works()?.shares.of(site, this.me) ?? [],
+    };
+  }
+
+  override left(who: string): void {
+    super.left(who);
+    this.factory?.works.builders.forget(who);
+    this.factory?.works.shares.forget(who);
+  }
+}

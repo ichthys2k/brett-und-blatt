@@ -16,6 +16,7 @@ import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
 import { broughtTo, goodsLeft, jobPoints, type JobSite } from './jobs';
 import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
+import type { RestoreStation } from './chronicle';
 import { BUILDINGS, OVEN_MAX, SMELT, STATION_REACH_M, STATION_SLOPE_CM, centreOf, fieldsAhead, smelted, standsOn, turnTo } from './stations';
 import type { SharedPit } from './shared';
 import { ORE_TIER, TOOL_POWER, payFor, upgradeState, type Upgrade } from './tools';
@@ -401,6 +402,20 @@ export class DigWork implements LiveField {
       const ground = entry.site.groundAt(index);
       if (ground !== null && (column === null || validColumn(column, ground)) && entry.site.restore(index, column)) this.changed(entry);
     }
+  }
+
+  /** Kann die Leitung diese Werkbank oder diesen Ofen zurückholen bzw. wegnehmen? In einem Ofen bleibt fremdes Eisen, wo es ist. */
+  canRestore({ stands, station, i, j }: Omit<RestoreStation, 'k'>): boolean {
+    if (stands) return this.stationsNow.length < MAX_STATIONS && this.fits({ i, j }) === null;
+    return this.stationsNow.some((s) => s.kind === station && s.i === i && s.j === j && s.load === 0);
+  }
+
+  /** Ohne Material: Die Rücknahme der Leitung kostet nichts und bringt nichts ein. */
+  protected restoreStation(c: RestoreStation): void {
+    if (!this.canRestore(c)) return;
+    const { station: kind, i, j, turn } = c;
+    this.stationsNow = c.stands ? [...this.stationsNow, { kind, i, j, turn, load: 0, since: 0 }] : this.stationsNow.filter((s) => s.i !== i || s.j !== j);
+    this.count++;
   }
 
   /** Lässt sich hier überhaupt graben, oder steht etwas darauf? */

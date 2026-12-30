@@ -46,7 +46,7 @@ const short = (proof: string): string => proof.slice(0, 8);
 const personOf = async (city: string, id: string): Promise<string> => short(await proofOf(city, id));
 
 /** Die Welt lädt erst, wer in einer Stadt baut: Sonst startete der Server für alle Räume langsamer. */
-const loadGround = () => import('@brett-und-blatt/world-mutschelbach/stadt-boden');
+const loadGround = () => import('@brett-und-blatt/fabrik-gelaende/stadt');
 
 export class CityTooMuch extends Error {}
 
@@ -166,7 +166,7 @@ export class CityWork extends DurableObject<CityEnv> {
     this.room = CityRoom.open<unknown>(cityStore(storage), {
       version: CITY_RULES,
       first: () => firstCity(crypto.randomUUID()),
-      build: (entries, base) => buildCity(entries, base, journal),
+      build: (entries, base) => buildCity(entries, base, journal, city === 'offen'),
     }, Date.now());
     storage.sql.exec("INSERT OR REPLACE INTO kopf VALUES ('stadt', ?)", JSON.stringify(city));
     return this.room;

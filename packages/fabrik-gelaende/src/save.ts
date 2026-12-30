@@ -11,6 +11,7 @@ import type { Pit, Plant, Worksite } from '@brett-und-blatt/werkort';
 import { takteZwischen } from './echazwerk/abwesenheit';
 import { HANG, Hill, PIT_ID, TAL, type Area, type Ground } from './hill';
 import { Builders, areaOf, plotKey, plotText, readPlant } from './plots';
+import { Shares } from './shares';
 import { Works } from './works';
 
 /** Rechenbudget fürs Nachholen (gerechnete Takte mal Größe), wie beim Werkort: gleiche Eingaben, gleiches Ergebnis. */
@@ -83,6 +84,8 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
   }
   const builders = works.builders.text();
   if (builders) extra.erbauer = builders;
+  const shares = works.shares.text();
+  if (shares) extra.vorrat = shares;
   if (works.rails.length > 0) extra.gleise = JSON.stringify(works.rails);
 
   const entry: Plant = {
@@ -127,7 +130,7 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   });
   for (const hill of hills) hill.pitState();
   const [hang, tal, ...own] = hills;
-  const works = new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer));
+  const works = new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer), Shares.from(plant.saved.vorrat));
   works.rails = readRails(plant.saved.gleise);
   return { ok: true, works, computedUntil: plant.computedUntil, emptied: read.emptied };
 }

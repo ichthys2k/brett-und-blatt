@@ -14,6 +14,8 @@ export const WORKSITE_KEY = 'brett-und-blatt:werkort';
 export const WORKSITE_PURGE_KEY = 'brett-und-blatt:werkort-loeschen';
 /** Kennungen an den gemeinsamen Bergen, deren Konten noch beim Server zu löschen sind (`minePurge.ts`). */
 export const MINE_OWNER_PURGE_KEY = 'brett-und-blatt:berg-kennungen-loeschen';
+/** Konten beim Spieleserver, die noch zu löschen sind, als `<Berg oder „stadt“>:<Schlüssel>` (`minePurge.ts`). */
+export const MINE_PURGE_KEY = 'brett-und-blatt:berg-loeschen';
 export const WORKSITE_DB = 'brett-und-blatt-werkort';
 /** Schlüssel `[Kennung, Eintrag]`, Wert der JSON-Text. */
 export const WORKSITE_STORE = 'eintraege';
@@ -23,9 +25,10 @@ export interface Storage {
   set(key: string, value: string): void;
 }
 
-function idAt(raw: string | null, field: 'id' | 'berg' = 'id'): string | null {
+type Field = 'id' | 'berg' | 'stadt';
+function idAt(raw: string | null, field: Field = 'id'): string | null {
   try {
-    const id = (JSON.parse(raw ?? 'null') as { id?: unknown; berg?: unknown } | null)?.[field];
+    const id = (JSON.parse(raw ?? 'null') as Partial<Record<Field, unknown>> | null)?.[field];
     return typeof id === 'string' && id !== '' ? id : null;
   } catch {
     return null;
@@ -45,6 +48,10 @@ export function worksiteId(): string | null {
   }
 }
 
+/** Ergänzt die Kennungen dieses Passes; die übrigen bleiben. */
+const put = (change: Partial<Record<'berg' | 'stadt', string | undefined>>): void =>
+  window.localStorage.setItem(WORKSITE_KEY, JSON.stringify({ ...(JSON.parse(window.localStorage.getItem(WORKSITE_KEY) ?? '{}') as object), ...change }));
+
 /** Kennung dieses Passes an den gemeinsamen Bergen, falls er dort schon war. */
 export function mineOwnerHere(): string | null {
   try {
@@ -61,7 +68,7 @@ export function mineOwner(): string | null {
   if (found || !id) return found;
   const berg = crypto.randomUUID();
   try {
-    window.localStorage.setItem(WORKSITE_KEY, JSON.stringify({ id, berg }));
+    put({ berg });
     return berg;
   } catch {
     return null;
@@ -70,8 +77,38 @@ export function mineOwner(): string | null {
 
 /** Nach „Neu anfangen“: Der neue Stand bekommt beim nächsten Besuch am Berg ein neues Konto, sonst käme alles Gegrabene noch einmal. */
 export function dropMineOwner(): void {
-  const id = worksiteId();
-  if (id && mineOwnerHere()) window.localStorage.setItem(WORKSITE_KEY, JSON.stringify({ id }));
+  if (mineOwnerHere()) put({ berg: undefined });
+}
+
+/** Schlüssel dieses Passes in der öffentlichen Stadt (Schalter `stadtwelt`), falls er dort schon war. */
+export function cityKeyHere(): string | null {
+  try {
+    return cityKeyAt(window.localStorage.getItem(WORKSITE_KEY));
+  } catch {
+    return null;
+  }
+}
+const cityKeyAt = (raw: string | null): string | null => {
+  const key = idAt(raw, 'stadt');
+  return key && /^[0-9a-f]{64}$/.test(key) ? key : null;
+};
+
+/** Derselbe, beim ersten Mal neu. `null`: Dieser Browser speichert nichts, dann geht es dort nicht. */
+export function cityKey(): string | null {
+  const found = cityKeyHere();
+  if (found || !worksiteId()) return found;
+  const stadt = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    put({ stadt });
+    return stadt;
+  } catch {
+    return null;
+  }
+}
+
+/** Der nächste Besuch in der öffentlichen Stadt beginnt als neue Person. */
+export function dropCityKey(): void {
+  if (cityKeyHere()) put({ stadt: undefined });
 }
 
 let opening: Promise<IDBDatabase> | null = null;
@@ -222,11 +259,13 @@ export function pendingIds(storage: Storage, key: string): string[] {
   }
 }
 
-/** Merkt den Werkort und das Konto an den Bergen vor, dessen Kennung unter `key` liegt (gewohnter oder beiseite gelegter Schlüssel eines Passes). */
+/** Merkt den Werkort und die Konten an den Bergen und in der öffentlichen Stadt vor, deren Kennung unter `key` liegt (gewohnter oder beiseite gelegter Schlüssel eines Passes). */
 export function queueWorksitePurge(storage: Storage, key: string = WORKSITE_KEY): void {
   const id = idAt(storage.get(key));
   const berg = idAt(storage.get(key), 'berg');
   if (berg) storage.set(MINE_OWNER_PURGE_KEY, JSON.stringify([...new Set([...pendingIds(storage, MINE_OWNER_PURGE_KEY), berg])]));
+  const stadt = cityKeyAt(storage.get(key));
+  if (stadt) storage.set(MINE_PURGE_KEY, JSON.stringify([...new Set([...pendingIds(storage, MINE_PURGE_KEY), `stadt:${stadt}`])]));
   if (id) storage.set(WORKSITE_PURGE_KEY, JSON.stringify([...new Set([...pendingIds(storage, WORKSITE_PURGE_KEY), id])]));
 }
 

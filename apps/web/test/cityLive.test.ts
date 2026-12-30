@@ -4,14 +4,19 @@
  *
  *   STADT_SERVER=http://127.0.0.1:8787 corepack pnpm exec vitest run apps/web/test/cityLive.test.ts
  */
-import { LiveDigWork, carriedUnits, type DigCommand, type LiveClock, type WorkInput, type WorkPlace } from '@brett-und-blatt/graben';
-import { saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { BUILDING } from '@brett-und-blatt/fabrik';
+import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
+import type { CitySite } from '@brett-und-blatt/fabrik-gelaende/shared/city';
+import type { FactoryNews, SiteCommand } from '@brett-und-blatt/fabrik-gelaende/shared/site';
+import { citySite } from '@brett-und-blatt/fabrik-gelaende/cityDevice';
+import { CITY_RULES } from '@brett-und-blatt/fabrik-gelaende/stadt';
+import { carriedUnits, type WorkInput } from '@brett-und-blatt/graben';
+import { saveWorksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
-import { DEPOSITS, DIG_VERSIONS, digPlace, holeSpielWelt, withArea } from '@brett-und-blatt/world-mutschelbach';
-import { CITY_RULES } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
+import { DEPOSITS, DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cityLive, cityRequest, type City } from '../src/lib/cityWork';
-import type { GroupLive, LiveSite, LiveState } from '../src/lib/groupLive';
+import type { GroupLive, LiveState } from '../src/lib/groupLive';
 import { newToken } from '../src/lib/workGroups';
 
 const { server } = vi.hoisted(() => ({ server: process.env['STADT_SERVER'] ?? '' }));
@@ -24,37 +29,27 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const sockets = new Set<WebSocket>();
 const warnings: string[] = [];
 
-class Site implements LiveSite<DigCommand> {
-  constructor(readonly work: LiveDigWork) {}
-  tick(ms: number): void { this.work.liveTick(ms); }
-  act(who: string, c: DigCommand | null): void { if (c) this.work.apply(who, c); }
-  away(): void {}
-  left(who: string): void { this.work.forget(who); }
-  reload(): void {}
-  snapshot(): Worksite { return this.work.snapshot(); }
-}
-
-let ground: { welt: ReturnType<typeof holeSpielWelt>; place: WorkPlace } | null = null;
-const home = () => (ground ??= ((welt) => ({ welt, place: digPlace(welt, DEPOSITS) }))(holeSpielWelt()));
-
 class Phone {
-  site: Site | null = null;
+  site: CitySite | null = null;
   you = '';
   state: LiveState = 'connecting';
   online: readonly string[] = [];
   banned = 0;
   input: WorkInput | null = null;
-  readonly live: GroupLive<DigCommand, Site>;
+  news: FactoryNews[] = [];
+  readonly live: GroupLive<SiteCommand, CitySite>;
   private readonly timer: ReturnType<typeof setInterval>;
   constructor(city: City, readonly key: string, version = CITY_RULES) {
-    this.live = cityLive<Site>({
+    this.live = cityLive<CitySite>({
       city, key, version, world: DIG_VERSIONS,
       build: (worksite, you, base, send) => {
-        const clock: LiveClock = { ms: base.ms };
         this.you = you;
-        return new Site(new LiveDigWork(withArea(home().welt, worksite, DEPOSITS), home().place, clock, you, send));
+        return citySite(worksite, you, base, send, city === 'offen');
       },
-      onSite: (site) => { this.site = site; },
+      onSite: (site) => {
+        this.site = site;
+        site.onFactory = (news) => { if (news.mine) this.news.push(news); };
+      },
       onState: (state) => { this.state = state; },
       onOnline: (people) => { this.online = people; },
       onBanned: (until) => { this.banned = until; },
@@ -65,7 +60,7 @@ class Phone {
       this.site?.work.step(0.05, this.input ?? { dig: false, dump: null, aim: null, feet: { x: 0, z: 0 } });
     }, 50);
   }
-  text(): string { return JSON.stringify(saveWorksite({ ...this.site!.snapshot(), revision: 0, tick: 0 })); }
+  text(): string { return JSON.stringify(saveWorksite({ ...this.site!.snapshot(this.live.point!, false), revision: 0, tick: 0 })); }
   columns(): number { return this.site!.work.pitStates().reduce((sum, { columns }) => sum + columns.length, 0); }
   stop(): void { this.live.close(); clearInterval(this.timer); }
 }
@@ -180,6 +175,27 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     a.input = null;
     await expectSame(phones);
     expect(b.columns()).toBe(left);
+    expect(warnings).toEqual([]);
+  }, 60_000);
+
+  it('Ben baut in der Fabrik, alle sehen es, und die Leitung nimmt es zurück', async () => {
+    const b = phones[1]!;
+    const houses = (p: Phone) => p.site!.factory!.works.hills[0]!.site.buildings.size;
+    const wood = () => b.site!.work.goods('wood');
+    b.site!.build({ k: 'house', area: 0, type: BUILDING['stack-yard'], at: 46 * HANG.side + 46, ware: -1 });
+    await until(() => b.news.length === 1, 'Antwort');
+    // Ohne Holz geht es nicht; dieselbe Absage rechnen alle.
+    expect([wood(), b.news[0]!.result]).toEqual([0, { ok: false, reason: expect.stringContaining('Holz') }]);
+    b.site!.build({ k: 'belt', area: 0, from: 40 * HANG.side + 40, way: '0000' });
+    await until(() => b.news.length === 2, 'Bahn');
+    expect(b.news[1]!.result).toMatchObject({ ok: true });
+    await expectSame(phones);
+    const lanes = () => phones[0]!.site!.factory!.works.hills[0]!.site.lanes.filter((v) => v !== 0).length;
+    expect([lanes(), houses(phones[0]!)]).toEqual([5, 0]);
+    const ask = { ...day, who: b.you };
+    expect((await cityRequest(city, lead, 'revert', { ...ask, probe: false }))!.value).toMatchObject({ kept: 0 });
+    await until(() => lanes() === 0, 'zurück');
+    await expectSame(phones);
     expect(warnings).toEqual([]);
   }, 60_000);
 
