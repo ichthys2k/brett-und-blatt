@@ -104,10 +104,18 @@ export function PlayNameSetup() {
   };
   return (
     <KnsSection title={t('playName.setupTitle')} hint={t('playName.setupHint')}>
-      {done && <KnsBanner title={t('playName.remember')}>{`${existing}  ${done}`}</KnsBanner>}
+      {done && (
+        <KnsBanner title={t('playName.remember')}>
+          {existing} <span className="kns-login-pictures">{done}</span>
+        </KnsBanner>
+      )}
       {existing && !done && <KnsBanner>{t('playName.yours', { name: existing })}</KnsBanner>}
       <KnsTextRow label={t('playName.field')} hint={t('playName.fieldHint')} autoComplete="off" value={name} onChange={setName} />
-      {pictures && <KnsBanner title={t('playName.yourPictures')}>{pictures}</KnsBanner>}
+      {pictures && (
+        <KnsBanner title={t('playName.yourPictures')}>
+          <span className="kns-login-pictures">{pictures}</span>
+        </KnsBanner>
+      )}
       <KnsActionRow label={pictures ? t('playName.otherPictures') : own ? t('playName.newPictures') : t('playName.getPictures')} action="🎲" disabled={busy || !normalizePlayName(name)} onAction={() => (setDone(null), setPictures(randomPictures()))} />
       {pictures && <KnsActionRow label={t('playName.save')} action="✓" variant="primary" disabled={busy || !normalizePlayName(name)} onAction={() => void save()} />}
       {(existing || normalizePlayName(name)) && <KnsActionRow label={existing ? t('playName.remove') : t('playName.removeElsewhere')} action="🗑️" variant="danger" disabled={busy} onAction={() => void remove()} />}

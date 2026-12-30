@@ -6338,9 +6338,10 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   transform: rotate(135deg);
 }
 
-/* Anmelde-Bilder: dieselbe Schrift wie im Fließtext, sonst sehen die Tasten anders aus als die gemerkten Bilder. */
+/* Anmelde-Bilder: überall die Emojis des Geräts, nicht die gezeichneten aus der Spielschrift, auf den Tasten wie beim Merken. */
 :root[data-shell='console'] .kns-keypad-six .kns-keypad-key,
-:root[data-shell='console'] .kns-keypad:has(.kns-keypad-six) .kns-keypad-slot {
-  font-family: var(--font-sans);
+:root[data-shell='console'] .kns-keypad:has(.kns-keypad-six) .kns-keypad-slot,
+:root[data-shell='console'] .kns-login-pictures {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   letter-spacing: 0;
 }
