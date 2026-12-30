@@ -1,6 +1,6 @@
 /**
- * `#/welt/mutschelbach?stadtwelt=<offen oder Klassencode>`: Alle in der Stadt graben und bauen am selben Stand (#2577, Schalter
- * `stadtwelt`). In der Klassenstadt darf jeder alles, öffentlich nur Eigenes ändern. Regeln in docs/spiele/stadtwelt.md.
+ * `#/welt/mutschelbach?stadtwelt=<offen, Klassencode oder freunde-Kennung>`: Alle in der Stadt graben und bauen am selben Stand (#2577, Schalter
+ * `stadtwelt`, private Welten `freundeswelt`). In der Klassenstadt und unter Freunden darf jeder alles, öffentlich nur Eigenes ändern. Regeln in docs/spiele/stadtwelt.md.
  */
 import { citySite } from '@brett-und-blatt/fabrik-gelaende/cityDevice';
 import type { CitySite } from '@brett-und-blatt/fabrik-gelaende/shared/city';
@@ -12,6 +12,7 @@ import { DEPOSITS, DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { cityLive, cityRequest, type City } from '../../lib/cityWork';
 import { featureOn, loadFeatures } from '../../lib/features';
+import { friendWorldKey } from '../../lib/friendWorlds';
 import type { LiveState } from '../../lib/groupLive';
 import { enterKlassenstadt } from '../../lib/klassenstadt';
 import { forgetCity } from '../../lib/minePurge';
@@ -26,11 +27,13 @@ import { FACTORY_SPOT, useFactoryShell } from '../fabrikGelaende/useFactoryShell
 import { useCityRoom } from '../graben/useCityRoom';
 import { DigView } from '../graben/DigWorld';
 import { useDigTools } from '../graben/useDigging';
+import { meetingRoom } from '../freundeswelt/meeting';
 import { useGroupFactory } from '../gruppen/useGroupFactory';
 import { useLiveSite } from '../gruppen/useLiveSite';
 
 const NOTE_CLASS = 'Die Fabrik eurer Klasse: Alle bauen mit. Häuser kosten Material aus dem Baulager und deinem Beutel.';
 const NOTE_OPEN = 'Die Fabrik der Stadt: Alle bauen mit. Ändern und abreißen kannst du, was du selbst gebaut hast.';
+const NOTE_FRIENDS = 'Eure Fabrik: Alle bauen mit. Häuser kosten Material aus dem Baulager und deinem Beutel.';
 const NOTE_LOST = 'Keine Verbindung zur Stadt. Was du tust, kommt an, sobald sie wieder da ist.';
 /** Danach geht es ohne die Figuren der anderen los; gemeinsam bauen kann man trotzdem. */
 const WAIT_MS = 8_000;
@@ -41,7 +44,8 @@ const ENDS: Partial<Record<LiveState, End>> = {
   denied: { title: 'Hier kannst du nicht mitbauen', text: 'In einer Klassenstadt bauen nur Mitglieder der Klasse.' },
   broken: { title: 'Der Stand lässt sich nicht lesen', text: 'Er bleibt unverändert liegen. Lade die Seite neu oder versuche es später noch einmal.', reload: true },
 };
-const CLOSED: End = { title: 'Hier wird noch nicht gemeinsam gebaut', text: 'Die gemeinsame Stadt ist noch nicht freigeschaltet, oder der Spieleserver ist gerade nicht zu erreichen.' };
+const NOT_FRIEND: End = { title: 'Du bist nicht in dieser Welt', text: 'Hinein kommst du mit einem Einladungslink. Frag die Person, die die Welt leitet.' };
+const CLOSED: End = { title: 'Hier wird noch nicht gemeinsam gebaut', text: 'Das gemeinsame Bauen ist noch nicht freigeschaltet, oder der Spieleserver ist gerade nicht zu erreichen.' };
 
 function EndPage({ title, text, reload }: End) {
   return (
@@ -67,31 +71,42 @@ const LOADING = (
 
 /** `rail`: eigene Bahn (`bahn=1`). `plot`: Feld, auf dem man ankommt (`feld=…`), etwa von einer Meldung aus. */
 export function CityWorld({ name, rail = false, plot }: { name: string; rail?: boolean; plot?: string | undefined }) {
-  const klasse = name === 'offen' ? null : parseClassCode(name);
+  const city = useMemo(() => cityNamed(name), [name]);
+  const klasse = city && city !== 'offen' && 'klasse' in city ? city.klasse : null;
+  const friends = name.startsWith('freunde-');
   const [open, setOpen] = useState<boolean | null>(null);
   useEffect(() => {
     let gone = false;
-    void loadFeatures().then(() => !gone && setOpen(featureOn('stadtwelt', klasse)));
+    void loadFeatures().then(() => !gone && setOpen(friends ? featureOn('freundeswelt') : featureOn('stadtwelt', klasse)));
     return () => {
       gone = true;
     };
-  }, [klasse]);
-  if (name !== 'offen' && !klasse) return <EndPage {...ENDS.denied!} />;
+  }, [klasse, friends]);
+  if (!city) return <EndPage {...(friends ? NOT_FRIEND : ENDS.denied!)} />;
   if (open === null) return LOADING;
-  return open ? <CityPlay klasse={klasse} rail={rail} plot={plot} /> : <EndPage {...CLOSED} />;
+  return open ? <CityPlay city={city} name={name} rail={rail} plot={plot} /> : <EndPage {...CLOSED} />;
 }
 
-/** Raum der Klassenstadt; `wait`: Der Server wird noch gefragt. `null`: ohne die anderen. */
-function useClassRoom(klasse: string | null): string | 'wait' | null {
-  const [room, setRoom] = useState<string | 'wait' | null>(klasse ? 'wait' : null);
+/** `null`: So heißt keine Stadt. */
+function cityNamed(name: string): City | null {
+  if (name === 'offen') return name;
+  const freunde = /^freunde-([0-9a-f]{32})$/.exec(name)?.[1];
+  if (freunde) return { freunde };
+  const klasse = parseClassCode(name);
+  return klasse ? { klasse } : null;
+}
+
+/** Geschlossener Raum der Klasse oder der Freunde; `wait`: Der Server wird noch gefragt. `null`: ohne die anderen. */
+function useClosedRoom(city: City): string | 'wait' | null {
+  const [room, setRoom] = useState<string | 'wait' | null>(city === 'offen' ? null : 'wait');
   useEffect(() => {
-    if (!klasse) return undefined;
+    if (city === 'offen') return undefined;
     // Wer zuerst antwortet, gilt: Ein Raum, der erst später käme, setzte die Welt noch einmal neu auf.
     const settle = (next: string | null) => setRoom((now) => (now === 'wait' ? next : now));
     const timer = window.setTimeout(() => settle(null), WAIT_MS);
-    enterKlassenstadt(klasse).then(settle, () => settle(null));
+    ('klasse' in city ? enterKlassenstadt(city.klasse) : meetingRoom(city.freunde)).then(settle, () => settle(null));
     return () => window.clearTimeout(timer);
-  }, [klasse]);
+  }, [city]);
   return room;
 }
 
@@ -124,18 +139,19 @@ async function reportHere(x: number, z: number): Promise<void> {
 }
 const report = (x: number, z: number) => void reportHere(x, z);
 
-function CityPlay({ klasse, rail, plot }: { klasse: string | null; rail: boolean; plot: string | undefined }) {
+function CityPlay({ city, name: cityName, rail, plot }: { city: City; name: string; rail: boolean; plot: string | undefined }) {
+  const open = city === 'offen';
+  const friends = !open && 'freunde' in city;
   const [you, setYou] = useState('');
-  const { site, state, banned } = useLiveSite<CitySite>(klasse ?? 'offen', (hooks) => {
-    const city: City = klasse ? { klasse } : 'offen';
-    const key = klasse ? storage.deviceToken() : cityKey();
+  const { site, state, banned } = useLiveSite<CitySite>(cityName, (hooks) => {
+    const key = open ? cityKey() : 'klasse' in city ? storage.deviceToken() : friendWorldKey(city.freunde);
     const name = storage.loadProfile()?.name;
     return key
       ? cityLive<CitySite>({
-          city, key, version: CITY_RULES, world: DIG_VERSIONS, ...(name && !klasse ? { name } : {}), ...hooks,
+          city, key, version: CITY_RULES, world: DIG_VERSIONS, ...(name && open ? { name } : {}), ...hooks,
           build: (worksite, me, base, send) => {
             setYou(me);
-            return citySite(worksite, me, base, send, !klasse);
+            return citySite(worksite, me, base, send, open);
           },
         })
       : null;
@@ -143,16 +159,16 @@ function CityPlay({ klasse, rail, plot }: { klasse: string | null; rail: boolean
   const until = banned > Date.now() ? new Date(banned).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : null;
   const warning = state === 'lost' ? NOTE_LOST : until ? `Die Leitung hat das Bauen für dich bis ${until} Uhr angehalten. Zuschauen geht.` : undefined;
   const loaded = useGroupFactory(site);
-  const scope = `stadt:${klasse ?? 'offen'}:${you}`;
+  const scope = `stadt:${cityName}:${you}`;
   const tracks = useRailStore(loaded, scope, true);
   const guide = rail && loaded ? (at: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={at} /> : undefined;
-  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, klasse ? NOTE_CLASS : NOTE_OPEN, scope, warning, true, guide);
+  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide);
   const railway = useRail(rail ? loaded : null, tracks.store, near && !building);
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
-  const classRoom = useClassRoom(klasse);
-  const cityRoom = useCityRoom(!klasse);
-  const room = klasse ? classRoom : cityRoom === 'wait' ? cityRoom : (cityRoom?.code ?? null);
+  const closedRoom = useClosedRoom(city);
+  const cityRoom = useCityRoom(open);
+  const room = !open ? closedRoom : cityRoom === 'wait' ? cityRoom : (cityRoom?.code ?? null);
   const work = site?.work ?? null;
   const digging = useDigTools(work);
   // Nebeneinander statt ineinander.
@@ -162,14 +178,17 @@ function CityPlay({ klasse, rail, plot }: { klasse: string | null; rail: boolean
     const [x, z] = plot ? plotCentre(plot) : [DEPOSITS.start.x, DEPOSITS.start.z];
     return [beside({ ...DEPOSITS.start, x, z }), beside(FACTORY_SPOT)];
   }, [you, plot]);
-  const other = useMemo(() => (klasse ? undefined : { label: 'Beutel und Namen löschen', hint: 'Nur deine Angaben in der öffentlichen Stadt; Gebautes bleibt', onSelect: () => void leaveCity() }), [klasse]);
-  const end = ENDS[state];
+  const other = useMemo(() => {
+    if (open) return { label: 'Beutel und Namen löschen', hint: 'Nur deine Angaben in der öffentlichen Stadt; Gebautes bleibt', onSelect: () => void leaveCity() };
+    return friends ? { label: 'Freunde und Einladung', hint: 'Wer mitbaut, Link holen, Welt verlassen', onSelect: () => navigate(paths.friendWorlds) } : undefined;
+  }, [open, friends]);
+  const end = friends && state === 'denied' ? NOT_FRIEND : ENDS[state];
   if (end) return <EndPage {...end} />;
   if (!work || room === 'wait') return LOADING;
   const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context, tasten };
   return (
     <>
-      <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={klasse ? undefined : report} guest={guest} />
+      <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} />
       {railway.planning ? null : overlay}
       {railway.overlay}
     </>

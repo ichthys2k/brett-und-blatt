@@ -94,7 +94,7 @@ import { golfAnzeige, golfKartenTafel } from '../golf/vr';
 import { neueGolfApi, type GolfApi, type GolfStand } from '../golf/spiel';
 import { SOCKEL, TURM_START, sockelVon, turmColliders } from '../turm/platz';
 import { TURM_STANDARD, type TurmWahl } from '../turm/lauf';
-import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START } from '../stausee/platz';
+import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, seeSpiegel } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
 import { FlussWasser } from './FlussWasser';
 import { neueSeeLage, type SeeLage } from './Stausee';
@@ -584,6 +584,8 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         erdhausDeckeCollider(),
       ], fest(), wildSource),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, ...kartenSensoren(), GLEIT_ZONE],
+      // Das steigende Wasser im Stausee: Wer ausgeschieden ist und hineinspringt, schwimmt.
+      waterAt: (x, z) => seeSpiegel(see.lageRef.current, x, z),
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -3032,7 +3034,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           />
         )}
         {anliegenOffen && graben && (
-          <AnliegenFenster depot={graben.depot}
+          <AnliegenFenster depot={graben.depot} voice={graben.voice}
             work={graben.work} id={anliegenOffen} portrait={graben.portrait} hier={anliegen.nah?.site.job.id === anliegenOffen}
             onMake={(make) => baue(make, true)} onClose={() => setAnliegenOffen(null)}
             onWeg={(ziel) => {

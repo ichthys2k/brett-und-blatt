@@ -30,7 +30,7 @@ const ON_DEMAND: { folder: string; maxBytes: number }[] = [
   /** Freche Fassung derselben Ansagen (gleiche Dateinamen, Einstellungen → Ton). */
   { folder: 'ansager-frech', maxBytes: 8 * 1024 * 1024 },
   /** Stimmen der Figuren in den Geschichten, je Zeile eine Datei, nur beim Vorlesen geladen. */
-  { folder: 'quests', maxBytes: 20 * 1024 * 1024 },
+  { folder: 'quests', maxBytes: 32 * 1024 * 1024 },
   { folder: 'tiere', maxBytes: 20 * 1024 * 1024 },
   { folder: 'duck-rally', maxBytes: 20 * 1024 * 1024 },
   /** Tierlaut und Ansage je Avatar: 76 Avatare, zusammen gut 5 MB. */
