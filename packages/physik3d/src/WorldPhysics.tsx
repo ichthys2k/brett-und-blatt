@@ -147,6 +147,8 @@ function hangWall(normal: Vec3): WallContact | null {
 export class WorldPhysicsSimulation {
   readonly config: CharacterPhysicsConfig;
   private readonly world: RAPIER.World;
+  /** Seit dem letzten Schritt kamen Körper dazu, fielen weg oder wurden umgeschaltet: Abfragen sehen das erst nach einem Schritt. */
+  private stale = false;
   private readonly controller: RAPIER.KinematicCharacterController;
   private readonly charBody: RAPIER.RigidBody;
   private readonly charCollider: RAPIER.Collider;
@@ -291,6 +293,7 @@ export class WorldPhysicsSimulation {
     if (!desc) return null;
     this.fixedBody ??= this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     const col = this.world.createCollider(desc, this.fixedBody);
+    this.stale = true;
     if (spec.id) {
       this.staticColliderById.set(spec.id, col);
       if (this.disabledIds.has(spec.id)) col.setEnabled(false);
@@ -331,6 +334,7 @@ export class WorldPhysicsSimulation {
         this.staticColliderById.delete(id);
         this.sectionColliders.delete(id);
         this.world.removeCollider(entry.collider, false);
+        this.stale = true;
       }
       this.loadedSections.delete(key);
       for (const id of this.liveSections.get(key)?.parts.keys() ?? []) this.removeLive(key, id);
@@ -391,6 +395,7 @@ export class WorldPhysicsSimulation {
     this.wallTagsByHandle.delete(part.collider.handle);
     this.staticColliderById.delete(id);
     this.world.removeCollider(part.collider, false);
+    this.stale = true;
   }
 
   /** Zahl der geladenen Abschnitte und ihrer Collider (für Tests und Messungen). */
@@ -458,6 +463,7 @@ export class WorldPhysicsSimulation {
     // Ferne Plattformen dürfen in den Abfragen nachhinken: Kommt die Figur heran, rechnet dieser Schritt alles nach.
     if (platformNear) {
       this.world.step();
+      this.stale = false;
     }
 
     // Veränderliches Wasser (`waterAt`): Der höhere Spiegel gewinnt gegen die festen Wasserzonen.
@@ -525,7 +531,7 @@ export class WorldPhysicsSimulation {
     const nextCenterZ = prevTranslation.z + moved.z;
 
     this.charBody.setTranslation({ x: nextCenterX, y: nextCenterY, z: nextCenterZ }, true);
-    this.world.step();
+    this.settle();
 
     // 4. Steht die Figur auf einer bewegten Plattform?
     const grounded = this.controller.computedGrounded();
@@ -869,6 +875,20 @@ export class WorldPhysicsSimulation {
     const out = new Map<string, Vec3>();
     for (const [id, rt] of this.platforms) out.set(id, rt.pos);
     return out;
+  }
+
+  /**
+   * Nach der Bewegung: Es wird nichts simuliert, ein ganzer Schritt ist nur nötig, wenn die Abfragen neue oder
+   * entfernte Körper sehen müssen. Sonst reicht es, die Kapsel nachzuziehen; nahe Plattformen rechnet schon der
+   * Schritt vor der Bewegung nach.
+   */
+  private settle(): void {
+    if (!this.stale) {
+      this.world.propagateModifiedBodyPositionsToColliders();
+      return;
+    }
+    this.world.step();
+    this.stale = false;
   }
 
   setColliderEnabled(id: string, enabled: boolean): void {
