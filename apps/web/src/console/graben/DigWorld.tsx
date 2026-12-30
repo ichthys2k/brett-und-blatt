@@ -166,10 +166,21 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
     return deed;
   }, [make, countDeeds]);
   const [line, setLine] = useState<string | null>(null);
-  const items = useMemo(() => (line ? [{ speaker: GUIDE_SPEAKER, text: line }] : []), [line]);
+  // Was im Fenster eines Auftrags steht; fehlt eine Aufnahme, liest der Vorleser.
+  const [errand, setErrand] = useState<readonly { speaker: string; text: string }[]>([]);
+  const items = useMemo(() => [...(line ? [{ speaker: GUIDE_SPEAKER, text: line }] : []), ...errand.map((l) => ({ ...l, fallback: true }))], [line, errand]);
   const { speaks, say } = useQuestVoice(items);
   const sayRef = useRef(() => undefined as void);
-  sayRef.current = () => say(items);
+  sayRef.current = () => say(items.slice(0, line ? 1 : 0));
+  const errandRef = useRef(() => undefined as void);
+  errandRef.current = () => say(items.slice(line ? 1 : 0));
+  const showErrand = useCallback((lines: readonly { speaker: string; text: string }[]) => {
+    setErrand(lines);
+    if (lines.length === 0) stopRef.current();
+  }, []);
+  const stopRef = useRef(() => undefined as void);
+  stopRef.current = () => say([]);
+  const voice = useMemo(() => ({ show: showErrand, repeat: speaks ? () => errandRef.current() : undefined }), [showErrand, speaks]);
   const guide = useMemo(() => ({ portrait: portraitOf(GUIDE_SPEAKER)!, onSay: setLine, onRepeat: speaks ? () => sayRef.current() : undefined }), [speaks]);
   const otherRef = useRef(other);
   otherRef.current = other;
@@ -178,10 +189,11 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   const atFactory = guest?.near;
   const covered = guest?.covered;
   const depot = guest?.depot;
+  if (work) work.factory = depot !== undefined;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
-    [work, depot, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
+    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, voice, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, depot, voice, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;
