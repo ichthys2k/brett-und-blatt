@@ -48,6 +48,21 @@ function readPits(worksite: Worksite, world: WorldVersions, areas: readonly Area
 
 const sameGround = (a: FrozenGround, b: FrozenGround): boolean => a.cm.length === b.cm.length && a.cm.every((cm, n) => cm === b.cm[n]);
 
+type Plots = ReturnType<typeof plotsIn>;
+/** Beim Bauen zu mehreren wird immer in denselben geladenen Stand gesichert; ihn jedes Mal ganz zu lesen, dauert länger als das Sichern. */
+const plotsRead = new WeakMap<SavedFactory, Plots>();
+
+function plotsIn(saved: SavedFactory) {
+  const found = readPlant(saved);
+  return typeof found === 'string' ? found : found.plots;
+}
+
+function plotsOnce(saved: SavedFactory): Plots {
+  let plots = plotsRead.get(saved);
+  if (!plots) plotsRead.set(saved, (plots = plotsIn(saved)));
+  return plots;
+}
+
 /**
  * Legt die laufende Fabrik in den Werkort: beim ersten Mal dazu, danach an dieselbe Stelle. `now` ist die Uhrzeit, bis zu der
  * gerechnet ist. Der übergebene Werkort bleibt unverändert.
@@ -56,12 +71,12 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
   const plant = worksite.plants.find((p) => p.id === TERRAIN_PLANT);
   const old = new Map<string, Pit>();
   if (plant) {
-    const found = readPlant(plant.saved);
-    if (typeof found === 'string') return { ok: false, reason: found };
+    const plots = plotsOnce(plant.saved);
+    if (typeof plots === 'string') return { ok: false, reason: plots };
     // Plätze kommen nur dazu. Fehlt hier einer oder liegt er anders, ist es ein anderer Stand.
     const mine = works.hills.flatMap(({ area }) => area.plot ?? []);
-    if (found.plots.some(({ plot }, n) => mine[n]?.spec.id !== plot.spec.id)) return { ok: false, reason: 'conflict' };
-    const pits = readPits(worksite, world, groundAreas([HANG, TAL, ...found.plots.map(({ plot }) => areaOf(plot))]));
+    if (plots.some(({ plot }, n) => mine[n]?.spec.id !== plot.spec.id)) return { ok: false, reason: 'conflict' };
+    const pits = readPits(worksite, world, groundAreas([HANG, TAL, ...plots.map(({ plot }) => areaOf(plot))]));
     if (typeof pits === 'string') return { ok: false, reason: pits };
     for (const pit of pits) old.set(pit.region.id, pit);
   } else if (worksite.pits.some((p) => works.hills.some(({ area }) => !area.keep && area.region.id === p.region.id))) {
@@ -121,6 +136,7 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   const found = readPlant(plant.saved);
   if (typeof found === 'string') return { ok: false, reason: found };
   const { read, plots } = found;
+  plotsRead.set(plant.saved, plots);
   const areas = [HANG, TAL, ...plots.map(({ plot }) => areaOf(plot))];
   const pits = readPits(worksite, world, groundAreas(areas));
   if (typeof pits === 'string') return { ok: false, reason: pits };

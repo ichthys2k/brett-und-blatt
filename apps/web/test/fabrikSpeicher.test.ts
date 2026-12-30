@@ -2,7 +2,7 @@ import { BUILDING, FORMAT, HANG_SITE, TAL_SITE, TERRAIN_PLANT, WARE, WORK_SITES,
 import { freezeGround, type Region } from '@brett-und-blatt/gelaende';
 import { createWorksite, loadWorksite, openPit, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SaveOutcome } from '../src/lib/worksiteStore';
 import { HANG, TAL, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { FactorySaver, SAVE_ID, advanceWorks, locks, openSession, type Trouble } from '../src/console/fabrikGelaende/persist';
@@ -232,4 +232,15 @@ describe('Laden und Sichern der Fabrik im Gelände', () => {
     expect([runner.changes, runner.message?.text]).toEqual([0, 'gesperrt']);
     expect(factoryFingerprint(works.factory)).toEqual(before);
   });
+});
+
+it('liest den geladenen Stand beim Sichern nicht noch einmal: Zu mehreren hinge sonst jedes Gerät bei jeder Sicherung', () => {
+  const base = reloaded(stored(createWorksite('mia'), running()));
+  const works = restored(base);
+  const parse = vi.spyOn(JSON, 'parse');
+  const again = stored(base, works);
+  const reads = parse.mock.calls.length;
+  parse.mockRestore();
+  expect(reads).toBe(0);
+  same(works, restored(reloaded(again)));
 });
