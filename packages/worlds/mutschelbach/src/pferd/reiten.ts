@@ -4,6 +4,7 @@
  *
  * Reine Rechnung ohne three, React und DOM. Richtung wie überall: 0 = +z.
  */
+import type { HufBoden } from './klang';
 
 export const STEHT = 0;
 export const SCHRITT = 1;
@@ -35,6 +36,8 @@ export interface PferdUmgebung {
   /** Wassertiefe an der Stelle, 0 an Land und auf Stegen. */
   tiefe(x: number, z: number): number;
   art(x: number, z: number): Untergrund;
+  /** Worauf der Huf klingt. */
+  huf?(x: number, z: number): HufBoden;
   /** Steht dort etwas im Weg, das höher als `unten` reicht? */
   blockiert(x: number, z: number, radius: number, unten: number): boolean;
   /** Halbe Kantenlänge der Welt. */

@@ -1,4 +1,5 @@
 import type { PferdSpeicher } from '../../pferd/akte';
+import type { PferdKlang } from '../../pferd/klang';
 import type { FigureSpec } from '@brett-und-blatt/engine';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
@@ -165,11 +166,11 @@ export interface MutschelbachWorldViewProps {
   onMinispiel?: (laeuft: boolean) => void;
   onBack: () => void;
   /** Schrittklänge je Untergrund (`schritt-…`), Klänge der Wirkungen und das Platschen ins Wasser; ohne Rückruf bleibt es still. */
-  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'quiz-richtig' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang | DracheKlang, opts?: { volume?: number }) => void;
+  onSound?: (name: SchrittKlangName | KlangRuf['name'] | GolfKlang | 'wasser-platschen' | 'mauer-stein' | 'quiz-falsch' | 'quiz-richtig' | 'wasser' | 'punkte-sammeln' | 'kenney-menue-auf' | 'kenney-landen' | 'kenney-jingle-ziel' | 'kenney-jingle-bestzeit' | SchlittenKlang | DracheKlang | PferdKlang, opts?: { volume?: number }) => void;
   /** Dauerklänge (Kufen, Fahrtwind, Gondel): Lautstärke 0 beendet. */
   onSoundLoop?: (name: SchlittenSchleife, volume: number) => void;
   /** Klänge vorab laden, damit der erste nicht zu spät kommt. */
-  onSoundPreload?: (names: (SchlittenKlang | SchlittenSchleife | DracheKlang)[]) => void;
+  onSoundPreload?: (names: (SchlittenKlang | SchlittenSchleife | DracheKlang | PferdKlang)[]) => void;
   /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   /** Turmbau zu mehreren (nur mit Spieleserver); ohne gibt es am Turmplatz nur die Runde gegen Bots. */
   turmOnline?: TurmOnline | undefined;
