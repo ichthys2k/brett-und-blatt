@@ -6,12 +6,12 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { MessageBudget, cleanPersonName } from '@brett-und-blatt/online';
-import { JOURNAL_DAYS, JOURNAL_MAX, Journal, type JournalRow, type RevertFilter } from '@brett-und-blatt/werkort';
+import { JOURNAL_DAYS, JOURNAL_MAX, Journal, shownEntries, type JournalRow, type RevertFilter } from '@brett-und-blatt/werkort';
 import { FRIEND_ACTIONS, FRIENDS_TTL_MS, friendAct, friendCreate, friendExpired, friendSeat, friendVisit, type FriendCircle, type FriendDeps, type FriendMeeting } from '@brett-und-blatt/werkort/friends';
 import { BEAT_MS, CITY_MAX_LINES, CityRoom, readToRoom, type CitySaved, type CityStore, type Entry, type Line, type QueueState } from '@brett-und-blatt/werkort/live';
 import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
 
-export const CITY_ACTIONS: ReadonlySet<string> = new Set(['load', 'people', 'revert', 'ban', 'plots', 'unplot', 'report', 'forget', ...FRIEND_ACTIONS]);
+export const CITY_ACTIONS: ReadonlySet<string> = new Set(['load', 'look', 'people', 'revert', 'ban', 'plots', 'unplot', 'report', 'forget', ...FRIEND_ACTIONS]);
 /** Nur mit Betreiber-Schlüssel, für die öffentliche Stadt. */
 const OPERATOR_ACTIONS: ReadonlySet<string> = new Set(['reports', 'settle']);
 /** Aktionen einer Klasse, nach denen jemand nicht mehr dazugehört. */
@@ -277,6 +277,7 @@ export class CityWork extends DurableObject<CityEnv> {
           this.rest();
         }
       }
+      if (body.action === 'look') return reply(...(await this.look(city, body)));
       const seat = operator ? { who: '', proof: '', lead: true } : await this.seat(city, String(body.key));
       if (!seat) return reply(403, { error: 'denied' });
       const now = Date.now();
@@ -344,6 +345,22 @@ export class CityWork extends DurableObject<CityEnv> {
         this.rest();
       }
     });
+  }
+
+  /**
+   * Zum Ansehen beim gewöhnlichen Stadtbesuch: der gesicherte Stand ohne alles, was zu einer Person gehört. Rechnet nichts, legt
+   * keine Stadt an und merkt sich niemanden. `have`: Fassung, die das Gerät schon zeigt. Fassung 0: Hier hat noch niemand gebaut.
+   */
+  private async look(city: string, { key, have }: Record<string, unknown>): Promise<[number, unknown]> {
+    if (isFriends(city)) return [400, { error: 'action' }];
+    const seats = this.classSeats(city);
+    if (seats && !(await seats.cityMember(String(key)))) return [403, { error: 'denied' }];
+    const { sql } = this.ctx.storage;
+    const row = this.city === null ? undefined : [...sql.exec<{ text: string }>("SELECT text FROM kopf WHERE schluessel = 'fassung'")][0];
+    const revision = row ? (JSON.parse(row.text) as number) : 0;
+    if (revision === 0 || revision === have) return [200, { revision }];
+    const entries = Object.fromEntries([...sql.exec<{ schluessel: string; text: string }>('SELECT schluessel, text FROM stand')].map((r) => [r.schluessel, r.text]));
+    return [200, { revision, entries: shownEntries(entries) }];
   }
 
   /** Eine Leitung entfernt einen Bauplatz samt Bauten; danach laden alle Geräte neu. */
