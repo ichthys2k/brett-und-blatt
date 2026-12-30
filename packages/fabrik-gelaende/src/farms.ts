@@ -11,6 +11,7 @@ export const PEN_SPACE: Readonly<Record<number, number>> = {
   [BUILDING['sheep-pen']]: 6,
   [BUILDING['goat-pen']]: 6,
   [BUILDING['cow-pen']]: 12,
+  [BUILDING.ranch]: 12,
 };
 const FEWEST = 2;
 
@@ -19,6 +20,7 @@ export const ANIMAL_WORDS: Readonly<Record<number, string>> = {
   [BUILDING['sheep-pen']]: 'Schafe',
   [BUILDING['goat-pen']]: 'Ziegen',
   [BUILDING['cow-pen']]: 'Kühe',
+  [BUILDING.ranch]: 'Rinder',
 };
 
 export const isYard = (type: number): boolean => type === BUILDING['farm-field'] || PEN_SPACE[type] !== undefined;

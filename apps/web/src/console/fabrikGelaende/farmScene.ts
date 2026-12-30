@@ -53,6 +53,7 @@ const ANIMALS: Readonly<Record<number, BufferGeometry>> = {
   [BUILDING['sheep-pen']]: animal('#f4f1e6', '#3a3140', 0.62, 0.38, 0.22),
   [BUILDING['goat-pen']]: animal('#c9a06c', '#8a6a4a', 0.55, 0.32, 0.28),
   [BUILDING['cow-pen']]: animal('#f1ece2', '#4a3526', 0.85, 0.48, 0.32),
+  [BUILDING.ranch]: animal('#9a6a48', '#6b4426', 0.85, 0.48, 0.32),
 };
 
 interface Put { geometry: BufferGeometry; matrix: Matrix4 }
