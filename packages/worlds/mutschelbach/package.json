@@ -13,6 +13,7 @@
     "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
     "./abbauberge": "./src/abbauberge.ts",
+    "./fremdbauten": "./src/fremdbauten.ts",
     "./bausperren": "./src/bausperren.ts",
     "./geo": "./src/geo/index.ts",
     "./vorkommen": "./src/vorkommen.ts",
