@@ -34,7 +34,7 @@ const DOES: Partial<Record<BuildingKey, string>> = {
   target: 'Hier werden fertige Waren abgegeben. Sie versorgen die Siedlung.',
   sorter: 'Schickt eine Ware geradeaus und den Rest zur Seite.',
   tip: 'Kippt die Erde auf die Halde.',
-  'earth-loader': 'Lädt die Erde von der Halde auf ein Band.',
+  'earth-loader': 'Lädt die Erde von der Halde auf eine Bahn.',
 };
 
 function Ware({ ware, n, always }: { ware: number; n: number; always?: boolean }) {
