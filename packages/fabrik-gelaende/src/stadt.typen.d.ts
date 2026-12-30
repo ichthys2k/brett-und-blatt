@@ -16,5 +16,10 @@ export interface CityPlot {
 export function cityPlots(entries: SavedWorksite): CityPlot[];
 export function cityWithoutPlot(entries: SavedWorksite, id: number, revision: number): SavedWorksite | null;
 export function ofPlot(id: number): (key: string) => boolean;
+export interface CityArea {
+  place: string;
+  places: number;
+}
+export function cityAreas(plots: readonly { plot: string; places: number }[]): CityArea[];
 /** Der bekannte Ort in der Nähe eines Felds aus dem Protokoll. */
 export function placeName(plot: string): string;

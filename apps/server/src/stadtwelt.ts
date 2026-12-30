@@ -282,14 +282,18 @@ export class CityWork extends DurableObject<CityEnv> {
       if (!seat) return reply(403, { error: 'denied' });
       const now = Date.now();
       const time = (v: unknown, other: number): number => (Number.isSafeInteger(v) ? (v as number) : other);
-      const filter = { from: time(body.from, now - DAY_MS), to: time(body.to, now), ...(Array.isArray(body.plots) && body.plots.length > 0 ? { plots: body.plots.slice(0, 200).map(String) } : {}) };
+      const filter: Omit<RevertFilter, 'who'> = { from: time(body.from, now - DAY_MS), to: time(body.to, now), ...(Array.isArray(body.plots) && body.plots.length > 0 ? { plots: body.plots.slice(0, 200).map(String) } : {}) };
       if (OPERATOR_ACTIONS.has(String(body.action)) && !operator) return reply(403, { error: 'lead' });
       if (body.action !== 'load' && body.action !== 'forget' && body.action !== 'report') {
         if (!seat.lead) return reply(403, { error: 'lead' });
         // Nachsehen legt keine Stadt an, in der noch niemand gebaut hat.
-        if (this.city === null) return body.action === 'people' || body.action === 'plots' || body.action === 'reports' ? reply(200, { people: [], plots: [], reports: [], you: seat.who }) : reply(409, { error: 'empty' });
+        if (this.city === null) return body.action === 'people' || body.action === 'plots' || body.action === 'reports' ? reply(200, { people: [], areas: [], plots: [], reports: [], you: seat.who }) : reply(409, { error: 'empty' });
       }
       try {
+        if (typeof body.place === 'string') {
+          const { placeName } = await loadGround();
+          filter.plots = (plot) => placeName(plot) === body.place;
+        }
         switch (body.action) {
           case 'load': {
             const room = await this.open(city);
@@ -297,9 +301,9 @@ export class CityWork extends DurableObject<CityEnv> {
             return reply(200, room.stand);
           }
           case 'people': {
-            const people = (await this.open(city)).people(filter, now);
-            const [names, { placeName }] = await Promise.all([this.names(city), loadGround()]);
-            return reply(200, { you: seat.who, people: people.map(({ plot, ...p }) => ({ ...p, name: names.get(p.who) ?? null, place: plot ? placeName(plot) : null })) });
+            const { people, plots } = (await this.open(city)).people(filter, now);
+            const [names, { cityAreas, placeName }] = await Promise.all([this.names(city), loadGround()]);
+            return reply(200, { you: seat.who, people: people.map(({ plot, ...p }) => ({ ...p, name: names.get(p.who) ?? null, place: plot ? placeName(plot) : null })), areas: cityAreas(plots) });
           }
           case 'revert':
             if (typeof body.who !== 'string' || !(PERSON.test(body.who) || body.who === 'leitung' || body.who === '')) return reply(400, { error: 'body' });

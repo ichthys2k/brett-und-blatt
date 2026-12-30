@@ -137,7 +137,7 @@ describe('Gemeinsame Stadt am Server', () => {
     town.run(1, [again]);
     expect(again.text()).toBe(before);
     // Das Protokoll kennt die nachgerechneten Stiche genau einmal.
-    const people = town.room.people(all, town.now);
+    const { people } = town.room.people(all, town.now);
     expect(people.map((p) => p.who)).toEqual([ANNA]);
     expect(people[0]!.places).toBe(again.columns().length);
   });

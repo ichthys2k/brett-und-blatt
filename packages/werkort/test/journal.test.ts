@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JOURNAL_DAYS, planRevert, plotOf, pruned, summary, Journal, type Change, type JournalRow, type Value } from '../src/journal';
+import { changedPlots, JOURNAL_DAYS, planRevert, plotOf, pruned, summary, Journal, type Change, type JournalEntry, type JournalRow, type Value } from '../src/journal';
 
 /** Eine kleine Stadt: Schlüssel und Werte, jede Tat landet im Protokoll. */
 function town() {
@@ -88,6 +88,21 @@ describe('Protokoll der gemeinsamen Stadt', () => {
     expect(summary(t.journal, { from: 0, to: Infinity })).toEqual([{ who: 'ben', places: 2, last: 2 * HOUR, plot: '0,0' }, { who: 'anna', places: 1, last: HOUR, plot: '0,0' }]);
     expect(pruned(t.journal, JOURNAL_DAYS * 24 * HOUR + 1.5 * HOUR).map((e) => e.who)).toEqual(['ben']);
     expect([plotOf(-1, 0), plotOf(3199, 3200)]).toEqual(['-1,0', '0,1']);
+  });
+
+  it('zählt je Feld und nimmt auf Wunsch nur ein Gebiet zurück', () => {
+    const journal: JournalEntry[] = [
+      { who: 'anna', from: 1, to: 2, plot: '0,0', changes: [['a', null, '1'], ['b', null, '1']] },
+      { who: 'ben', from: 3, to: 4, plot: '0,0', changes: [['a', '1', '2']] },
+      { who: 'anna', from: 5, to: 6, plot: '9,9', changes: [['c', null, '1']] },
+    ];
+    const time = { from: 0, to: Infinity };
+    expect(changedPlots(journal, time)).toEqual([{ plot: '0,0', places: 2 }, { plot: '9,9', places: 1 }]);
+    expect(changedPlots(journal, { from: 5, to: 9 })).toEqual([{ plot: '9,9', places: 1 }]);
+    const far = { ...time, plots: (plot: string) => plot !== '0,0' };
+    expect(summary(journal, far).map((p) => [p.who, p.places])).toEqual([['anna', 1]]);
+    const now = (key: string) => ({ a: '2', b: '1', c: '1' })[key] ?? null;
+    expect(planRevert(journal, now, { ...far, who: 'anna' })).toEqual({ changes: [['c', '1', null]], kept: 0 });
   });
 
   it('im Zufall: Wessen Taten nicht gemeint sind, dessen letzter Stand bleibt; war es nur eine Person, ist alles wie vorher', () => {

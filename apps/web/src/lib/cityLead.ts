@@ -13,6 +13,14 @@ export interface CityPerson {
   until: number;
 }
 
+/** Gebiet um einen bekannten Ort, in dem etwas verändert wurde. */
+export interface CityArea {
+  place: string;
+  places: number;
+}
+/** Nur dort: ein ganzes Gebiet oder einzelne Felder. */
+export type CityWhere = { place: string } | { plots: readonly string[] };
+
 export const SPANS = {
   hour: { label: '1 Stunde', text: 'in der letzten Stunde', ms: 3_600_000 },
   day: { label: '24 Stunden', text: 'in den letzten 24 Stunden', ms: 86_400_000 },
@@ -41,11 +49,11 @@ async function ask<T>(city: City, key: string, action: string, more: Record<stri
   return answer.status === 413 ? 'range' : answer.status === 429 ? 'rate' : answer.status === 401 ? 'key' : 'other';
 }
 
-export const cityPeople = (city: City, key: string, from: number, to: number, plots?: readonly string[]) => ask<{ you: string; people: CityPerson[] }>(city, key, 'people', { from, to, plots });
+export const cityPeople = (city: City, key: string, from: number, to: number, where?: CityWhere) => ask<{ you: string; people: CityPerson[]; areas: CityArea[] }>(city, key, 'people', { from, to, ...where });
 
 /** `probe`: nur zählen, was zurückginge. */
-export const cityRevert = (city: City, key: string, who: string, from: number, to: number, probe: boolean, plots?: readonly string[]) =>
-  ask<{ places: number; kept: number }>(city, key, 'revert', { who, from, to, probe, plots });
+export const cityRevert = (city: City, key: string, who: string, from: number, to: number, probe: boolean, where?: CityWhere) =>
+  ask<{ places: number; kept: number }>(city, key, 'revert', { who, from, to, probe, ...where });
 
 /** `until` 0 hebt die Sperre auf. */
 export const cityBan = (city: City, key: string, who: string, until: number) => ask<{ ok: true }>(city, key, 'ban', { who, until });
@@ -76,6 +84,7 @@ export function around(plot: string): string[] {
 }
 
 const stellen = (n: number) => (n === 1 ? '1 Stelle' : `${n.toLocaleString('de-DE')} Stellen`);
+export const areaLabel = ({ place, places }: CityArea): string => `${place} (${stellen(places)})`;
 const when = (ms: number) => new Date(ms).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** Öffentlich lässt sich nicht unterscheiden, ob jemand gegangen ist oder nie einen Namen gewählt hat. */
