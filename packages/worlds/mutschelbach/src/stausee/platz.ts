@@ -2,13 +2,26 @@
  * Was am Stausee steht: die 32 Turmplätze auf dem Beckengrund, die Infotafel auf der Krone, Einlaufturm mit Brücke und
  * der Sendemast. Rein, ohne three und DOM.
  */
-import { AUSSEN, DAMM_HOEHE, INNEN, KRONE_Y, SEE, imStausee, seePunkt } from './form';
+import { AUSSEN, DAMM_HOEHE, GRUND_Y, INNEN, KRONE_Y, SEE, imStausee, seeLage, seePunkt } from './form';
 
 export { imStausee };
 
 export const SEE_PLAETZE = 32;
 /** Höhe eines Stockwerks in Metern; 24 Stockwerke reichen genau bis zur Krone. */
 export const STOCK_H = DAMM_HOEHE / 24;
+/** Höher als die Krone steigt das Wasser nie. */
+export const SEE_HOECHSTE = 24;
+
+/**
+ * Wasserspiegel (Welt-y) bei `(x, z)`, sonst `null`. `wasser` ist der angezeigte Stand in Stockwerken, so wie ihn die
+ * Zeichnung führt. Wer oben auf seinem Turm steht (`reitet`), schwimmt nicht.
+ */
+export function seeSpiegel(lage: { aktiv: boolean; reitet: boolean; wasserIst: number }, x: number, z: number): number | null {
+  if (!lage.aktiv || lage.reitet) return null;
+  const h = Math.min(SEE_HOECHSTE, lage.wasserIst) * STOCK_H;
+  if (h <= 0.02 || Math.abs(x - SEE.x) > 100 || Math.abs(z - SEE.z) > 100 || seeLage(x, z).d >= INNEN) return null;
+  return GRUND_Y + Math.max(h, 0.2);
+}
 
 const reif = (n: number, rx: number, rz: number, ab: number): [number, number][] =>
   Array.from({ length: n }, (_, i) => {
