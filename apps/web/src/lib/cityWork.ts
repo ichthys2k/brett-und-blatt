@@ -15,10 +15,16 @@ export type City = 'offen' | { klasse: string };
 const pathOf = (city: City): string => `/stadtwelt/${city === 'offen' ? city : `klasse/${encodeURIComponent(city.klasse)}`}`;
 
 /** `key`: in der Klasse der Klassenausweis, öffentlich ein eigener zufälliger Schlüssel des Passes. */
-export async function cityRequest(city: City, key: string, action: string, more: Record<string, unknown> = {}): Promise<GroupAnswer | null> {
+export const cityRequest = (city: City, key: string, action: string, more: Record<string, unknown> = {}): Promise<GroupAnswer | null> => post(pathOf(city), { ...more, key, action });
+
+/** Die Aufgaben der Leitung in der öffentlichen Stadt, mit dem Betreiber-Schlüssel (`OPERATOR_KEY`). */
+export const cityOperatorRequest = (key: string, action: string, more: Record<string, unknown>): Promise<GroupAnswer | null> =>
+  post('/betreiber/stadtwelt', { ...more, action }, { Authorization: `Bearer ${key.trim()}` });
+
+async function post(path: string, body: Record<string, unknown>, headers: Record<string, string> = {}): Promise<GroupAnswer | null> {
   if (!GAME_SERVER) return null;
   try {
-    const response = await fetch(GAME_SERVER + pathOf(city), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...more, key, action }) });
+    const response = await fetch(GAME_SERVER + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
     return { ok: response.ok, status: response.status, value: (await response.json()) as Record<string, unknown> };
   } catch {
     return null;

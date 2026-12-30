@@ -1,12 +1,13 @@
 import { KnsBanner, KnsButton, KnsActionRow, KnsChoiceRow, KnsDialog, KnsList, KnsListItem, KnsSection, askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { BAN_MS, CITY_PROBLEMS, LEAD_ID, SPANS, cityBan, cityPeople, cityRevert, personMeta, personName, revertText, type CityPerson, type CityProblem, type Span } from '../../lib/cityLead';
+import type { City } from '../../lib/cityWork';
 import { useFeature } from '../../lib/features';
 import { GAME_SERVER } from '../../lib/server';
 import { storage } from '../../lib/storage';
 
 /*
- * Für die Leitung einer Klassenstadt (#2577, Schalter `stadtwelt`): wer wo gegraben und gebaut hat, zurücknehmen und für einen Tag
+ * Für die Leitung einer Klassenstadt und den Betreiber der öffentlichen Stadt (#2577, Schalter `stadtwelt`): wer wo gegraben und gebaut hat, zurücknehmen und für einen Tag
  * vom Bauen ausschließen. Geladen wird erst auf Wunsch, damit nicht jeder Besuch der Seite die Stadt am Server weckt.
  */
 interface Shown {
@@ -20,14 +21,22 @@ interface Shown {
 
 export function CityLead({ code }: { code: string }) {
   const on = useFeature('stadtwelt', code) && Boolean(GAME_SERVER);
+  return on ? <Desk city={{ klasse: code }} accessKey={storage.deviceToken()} hint="Alle in der Klasse graben und bauen am selben Stand. Hier siehst du 30 Tage zurück, wer etwas verändert hat, und kannst es zurücknehmen. Das ist keine Bewertung: Nur Leitungen sehen die Liste." /> : null;
+}
+
+/** Auf der Betreiber-Seite; `operatorKey` bleibt nur dort im Speicher. */
+export function OperatorCityLead({ operatorKey }: { operatorKey: string }) {
+  const on = useFeature('stadtwelt') && Boolean(GAME_SERVER);
+  return on ? <Desk city="offen" accessKey={operatorKey} hint="Die öffentliche Stadt: Alle bauen am selben Stand, jede Person ändert nur Eigenes. Hier nimmst du zurück, was jemand kaputt gemacht hat." /> : null;
+}
+
+function Desk({ city, accessKey: key, hint }: { city: City; accessKey: string; hint: string }) {
+  const ready = key.trim().length >= 16;
   const [span, setSpan] = useState<Span>('day');
   const [shown, setShown] = useState<Shown | null>(null);
   const [problem, setProblem] = useState<CityProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<CityPerson | null>(null);
-  if (!on) return null;
-  const city = { klasse: code };
-  const key = storage.deviceToken();
 
   const run = async (what: () => Promise<CityProblem | null>) => {
     setBusy(true);
@@ -70,18 +79,18 @@ export function CityLead({ code }: { code: string }) {
   };
 
   return (
-    <KnsSection title="Gemeinsam gebaute Stadt" hint="Alle in der Klasse graben und bauen am selben Stand. Hier siehst du 30 Tage zurück, wer etwas verändert hat, und kannst es zurücknehmen. Das ist keine Bewertung: Nur Leitungen sehen die Liste.">
+    <KnsSection title="Gemeinsam gebaute Stadt" hint={hint}>
       {problem && <KnsBanner tone="warning">{CITY_PROBLEMS[problem]}</KnsBanner>}
-      <KnsChoiceRow label="Zeitraum" value={span} disabled={busy} choices={(Object.keys(SPANS) as Span[]).map((value) => ({ value, label: SPANS[value].label }))} onChange={(next) => {
+      <KnsChoiceRow label="Zeitraum" value={span} disabled={busy || !ready} choices={(Object.keys(SPANS) as Span[]).map((value) => ({ value, label: SPANS[value].label }))} onChange={(next) => {
         setSpan(next);
         if (shown) void run(() => look(next));
       }} />
-      <KnsActionRow label="Wer hat etwas verändert?" action={shown ? 'Neu laden' : 'Nachsehen'} disabled={busy} onAction={() => void run(() => look(span))} />
+      <KnsActionRow label="Wer hat etwas verändert?" action={shown ? 'Neu laden' : 'Nachsehen'} disabled={busy || !ready} onAction={() => void run(() => look(span))} />
       {shown && shown.people.length === 0 && <KnsBanner>{`Niemand hat ${SPANS[shown.span].text} etwas verändert.`}</KnsBanner>}
       {shown && shown.people.length > 0 && (
         <KnsList>
           {shown.people.map((person) => {
-            const name = personName(person);
+            const name = personName(person, city);
             const banned = person.until > shown.to;
             return (
               <KnsListItem key={person.who} leading={person.who === LEAD_ID ? '🔨' : banned ? '⛔' : '👤'} title={name} meta={personMeta(person, shown.to)} trailing="›" disabled={busy} onActivate={() => setOpen(person)} />
@@ -91,12 +100,12 @@ export function CityLead({ code }: { code: string }) {
       )}
       {shown && open && (
         <KnsDialog
-          title={personName(open)}
+          title={personName(open, city)}
           size="s"
           onClose={() => setOpen(null)}
           actions={
             <>
-              {open.who !== LEAD_ID && open.who !== shown.you && (open.name || open.until > shown.to) && (
+              {open.who !== LEAD_ID && open.who !== shown.you && (city === 'offen' || open.name || open.until > shown.to) && (
                 <KnsButton onClick={() => choose(() => ban(open, shown.span))}>{open.until > shown.to ? 'Bausperre aufheben' : 'Bausperre'}</KnsButton>
               )}
               {open.places > 0 && (

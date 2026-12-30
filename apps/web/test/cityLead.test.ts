@@ -10,7 +10,8 @@ describe('Ansicht der Leitung in der gemeinsamen Stadt', () => {
     expect(personMeta(mia, mia.last)).toMatch(/^1 Stelle · meist bei Kalkberg · zuletzt .+ Uhr$/);
     expect(personMeta({ ...mia, places: 1234, until: mia.last + 1 }, mia.last)).toMatch(/^Bausperre bis .+ Uhr · 1\.234 Stellen/);
     expect(personMeta({ ...mia, places: 0, last: 0, place: null }, mia.last)).toBe('Hat in dieser Zeit nichts verändert');
-    expect([mia, { ...mia, name: null }, { ...mia, who: LEAD_ID, name: null }].map(personName)).toEqual(['Mia', 'Nicht mehr dabei', 'Zurückgenommen von der Leitung']);
+    expect([mia, { ...mia, name: null }, { ...mia, who: LEAD_ID, name: null }].map((p) => personName(p))).toEqual(['Mia', 'Nicht mehr dabei', 'Zurückgenommen von der Leitung']);
+    expect(personName({ ...mia, name: null }, 'offen')).toBe('Ohne Namen (0a1b2c3d)');
   });
 
   it('sagt vor dem Zurücknehmen, was bleibt', () => {

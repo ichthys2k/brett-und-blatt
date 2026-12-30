@@ -15,6 +15,7 @@ import { operatorWhat, useOperator, type OperatorKind } from '../../lib/useOpera
 import { ImprintText, PrivacyText } from '../../components/LegalTexts';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleLoading } from '../ConsoleState';
+import { OperatorCityLead } from '../stadtwelt/CityLead';
 import { OperatorLibrary } from './OperatorLibrary';
 
 /*
@@ -103,6 +104,7 @@ export function ConsoleOperator() {
           </KnsSection>
         )}
         <OperatorLibrary operatorKey={op.key} />
+        <OperatorCityLead operatorKey={op.key} />
         <KnsSection title="Per Code">
           <KnsChoiceRow<OperatorKind>
             label="Was?"
