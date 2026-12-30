@@ -7,7 +7,7 @@ export function GroupsGone() {
   return (
     <ConsoleStatePage>
       <KnsEmpty
-        icon="🏗️" title="Gruppen gibt es nicht mehr"
+        icon="👥" title="Gruppen gibt es nicht mehr"
         text="Jetzt bauen alle zusammen an einer Stadt. Deine Klasse hat ihre eigene: Öffne sie und tippe auf „Gemeinsam graben und bauen“."
         action={
           <div className="kns-state-actions">
