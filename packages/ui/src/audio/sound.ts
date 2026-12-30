@@ -116,6 +116,8 @@ export interface SoundSettings {
   speechMode?: SpeechMode;
   /** Lautstärke der Vorlesestimme, 0 bis 1 (#1444). */
   speechVolume?: number;
+  /** Stimme der eigenen Figur in den Geschichten: weiblich oder männlich. */
+  playerVoice?: 'w' | 'm';
   /** Ansager der 3D-Spiele aus. */
   announcerOff?: boolean;
   /** Lautstärke des Ansagers, 0 bis 1; die Effekte-Lautstärke gilt zusätzlich. */
@@ -129,7 +131,7 @@ export const MUSIC_BASE = 25;
 /** Früherer Grundwert; er wurde beim Ändern anderer Ton-Einstellungen mitgespeichert. */
 const OLD_DEFAULT_MUSIC = 0.4;
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: MUSIC_BASE / 100, musicBase: MUSIC_BASE, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9, announcerOff: false, announcerVolume: 1, announcerStyle: 'normal' };
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { effectsOff: false, musicOff: false, effects: 0.7, music: MUSIC_BASE / 100, musicBase: MUSIC_BASE, clientMusic: false, chatter: 'sometimes', chatterVoices: true, chatterAutoDeal: false, speechMode: 'button', speechVolume: 0.9, playerVoice: 'w', announcerOff: false, announcerVolume: 1, announcerStyle: 'normal' };
 
 /** Liest gespeicherte Einstellungen; das frühere gemeinsame `muted` schaltet beides aus. */
 export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unknown }): SoundSettings {
@@ -146,6 +148,7 @@ export function soundSettingsFrom(saved: Partial<SoundSettings> & { muted?: unkn
     chatterAutoDeal: typeof saved.chatterAutoDeal === 'boolean' ? saved.chatterAutoDeal : false,
     chatter: saved.chatter === 'chatty' || saved.chatter === 'quiet' || saved.chatter === 'sometimes' ? saved.chatter : 'sometimes',
     speechMode: saved.speechMode === 'off' || saved.speechMode === 'auto' || saved.speechMode === 'button' ? saved.speechMode : DEFAULT_SOUND_SETTINGS.speechMode,
+    playerVoice: saved.playerVoice === 'm' ? 'm' : 'w',
     speechVolume: typeof saved.speechVolume === 'number' ? Math.max(0, Math.min(1, saved.speechVolume)) : (DEFAULT_SOUND_SETTINGS.speechVolume ?? 0.9),
     announcerOff: saved.announcerOff === true,
     announcerVolume: typeof saved.announcerVolume === 'number' ? Math.max(0, Math.min(1, saved.announcerVolume)) : 1,

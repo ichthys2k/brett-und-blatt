@@ -1,0 +1,247 @@
+/*
+ * Großprojekte in 3D (#2577, Z5): ein festes Netz je Bauplatz, das mit jedem Zehntel des laufenden Abschnitts neu entsteht, dazu
+ * die beweglichen Teile; höchstens drei Zeichenaufrufe. Ein weiteres Projekt bekommt hier seine Zeichnung (`PAINTERS`).
+ * Gezeichnet wird entlang +x vom unteren zum oberen Ende, 0 ist die Mitte der ersten Fläche; Höhen sind echte Höhen in Metern.
+ */
+import { kindOf, type ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
+import { Group, Mesh, MeshLambertMaterial, type BufferGeometry } from 'three';
+import { Koerper } from '../echazwerk/haeuser';
+import type { ProjectView } from './projectSite';
+
+const [WOOD, WOOD_LIGHT, STONE, STONE_LIGHT, ROPE, ROOF, RED, YELLOW, IRON, EARTH] =
+  ['#6b4426', '#c08a4f', '#a39c8f', '#ddd2ba', '#e6c27a', '#b8432c', '#d8432f', '#f4c542', '#4d4a52', '#9b7b52'];
+
+interface Stand {
+  /** Mitte der Fläche auf der x-Achse, halbe Kante, höchste und tiefste Stelle des Bodens. */
+  x: number;
+  half: number;
+  y: number;
+  low: number;
+}
+type Point = readonly [x: number, y: number, z: number];
+
+interface Painter {
+  /** `parts`: je Abschnitt 0 bis 1. `plain`: ohne Kleinteile. */
+  still(k: Koerper, stands: readonly Stand[], parts: readonly number[], plain: boolean): void;
+  /** Bewegliche Teile um ihren Aufhängepunkt; das zweite ist die Ladung. */
+  moving?: readonly ((k: Koerper) => void)[];
+  /** Wo sie im fertigen Projekt zu dieser Zeit (Sekunden) sind und ob Ladung dabei ist. */
+  ride?(stands: readonly Stand[], seconds: number): { at: Point; loaded: boolean };
+}
+
+/** Abgesteckte Fläche mit Schnur, Schild und Stapeln: so beginnt jede Baustelle. */
+function staked(k: Koerper, stands: readonly Stand[], plain: boolean): void {
+  for (const { x, half, y, low } of stands) {
+    const e = half - 0.15;
+    const corners = [[-e, -e], [e, -e], [e, e], [-e, e]] as const;
+    corners.forEach(([a, b], n) => {
+      const [c, d] = corners[(n + 1) % 4]!;
+      k.quader(x + a, low - 0.3, b, 0.16, y - low + 1.3, 0.16, RED);
+      k.latte([x + a, y + 0.75, b], [x + c, y + 0.75, d], 0.07, YELLOW);
+    });
+  }
+  const { x, y, half } = stands[0]!;
+  k.quader(x, y - 0.4, half + 0.3, 0.16, 2.2, 0.16, WOOD);
+  k.quader(x, y + 1.2, half + 0.42, 1.9, 0.8, 0.1, YELLOW);
+  if (plain) return;
+  // Ein Schild ohne Wörter: Pfeil nach oben.
+  k.quader(x, y + 1.3, half + 0.49, 0.14, 0.4, 0.04, IRON);
+  k.dreieck([x - 0.25, y + 1.62, half + 0.51], [x + 0.25, y + 1.62, half + 0.51], [x, y + 1.93, half + 0.51], IRON);
+  for (const [dx, h] of [[-0.8, 0.3], [0.5, 0.55]] as const) k.quader(x + dx, y - 0.4, -0.6, 0.9, h + 0.4, 0.6, STONE, STONE_LIGHT);
+  for (const n of [0, 1, 2]) k.quader(x - 0.2, y + 0.16 * n, 0.9, 2.4, 0.14, 0.3, WOOD_LIGHT);
+}
+
+/** Höhe des Seils über den drei Fundamenten; am Mast geht es am höchsten. */
+const HOLD = [4.6, 6.4, 4.6] as const;
+/** Seitlicher Abstand der beiden Seile: eines trägt den Korb. */
+const APART = 0.8;
+const FOOT = 0.5;
+/** Teile je Seilfeld. */
+const BITS = 6;
+
+/** Das Seil als Punkte vom unteren zum oberen Ende, leicht durchhängend. */
+function ropeOf(stands: readonly Stand[], z: number): Point[] {
+  const hold = stands.map((s, i): Point => [s.x, s.y + HOLD[i]!, z]);
+  return hold.slice(1).flatMap((to, i) => {
+    const from = hold[i]!;
+    return Array.from({ length: BITS + (i === hold.length - 2 ? 1 : 0) }, (_, n): Point => {
+      const t = n / BITS;
+      return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - Math.sin(Math.PI * t) * 0.35, z];
+    });
+  });
+}
+
+/** Stelle auf dem Seil, `t` von 0 bis 1. */
+function along(points: readonly Point[], t: number): Point {
+  const at = Math.min(points.length - 1.0001, Math.max(0, t * (points.length - 1)));
+  const [a, b] = [points[Math.floor(at)]!, points[Math.floor(at) + 1]!];
+  const part = at - Math.floor(at);
+  return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, a[2]];
+}
+
+/** Rad aus einem Stück, damit es auch von weitem eines ist, mit Nabe und dunklen Speichen. */
+function wheel(k: Koerper, x: number, y: number, z: number, r: number, thick: number, color: string): void {
+  k.zacken(x, y, z, r, r * 0.94, 7, thick, color);
+  k.rad(x, y, z, r * 0.8, thick + 0.06, 6, WOOD);
+}
+
+/** Der Korb, aufgehängt an diesem Punkt; `grown` unter 1: noch im Bau, ohne Seile. */
+function basket(k: Koerper, [x, y, z]: Point = [0, 0, 0], grown = 1): void {
+  const [bottom, h] = [y - 2.5, 0.8 * grown];
+  k.quader(x, bottom, z, 1.3, 0.12, 0.9, WOOD);
+  for (const s of [-1, 1]) {
+    k.quader(x, bottom, z + s * 0.42, 1.3, h, 0.09, WOOD_LIGHT);
+    k.quader(x + s * 0.62, bottom, z, 0.09, h, 0.9, WOOD_LIGHT);
+  }
+  if (grown < 1) return;
+  for (const s of [-1, 1]) for (const t of [-0.4, 0.4]) k.latte([x + s * 0.58, bottom + h, z + t], [x, y - 0.15, z], 0.07, ROPE);
+  wheel(k, x, y + 0.1, z, 0.26, 0.16, IRON);
+}
+
+/** Ein Weg hinauf oder hinunter und die Pause an jedem Ende (Sekunden). */
+const [TRIP, REST] = [9, 3];
+
+const PAINTERS: Record<ProjectId, Painter> = {
+  lift: {
+    still(k, stands, parts, plain) {
+      const [ground, mast, rope, box] = parts as [number, number, number, number];
+      if (ground < 1) staked(k, stands, plain);
+      // Fundament: wächst Schicht um Schicht aus dem Boden.
+      if (ground > 0) for (const { x, half, y, low } of stands) {
+        const tall = (y - low + 0.4 + FOOT) * ground;
+        k.quader(x, low - 0.4, 0, half * 2 - 0.3, tall, half * 2 - 0.3, STONE, STONE_LIGHT);
+      }
+      if (ground === 1 && mast < 1) for (const { x, half, y } of stands) for (const a of [-1, 1]) for (const b of [-1, 1]) k.quader(x + a * (half - 0.25), y, b * (half - 0.25), 0.12, 1.4 + 3.2 * mast, 0.12, YELLOW);
+      if (mast > 0) stands.forEach(({ x, y, half }, i) => {
+        const foot = y + FOOT;
+        const top = HOLD[i]! - FOOT + 0.35;
+        const tall = top * mast;
+        const wide = half - 0.55;
+        for (const a of [-1, 1]) for (const b of [-1, 1]) {
+          // Der Mast ist schmal: Der Korb fährt außen an ihm vorbei.
+          const [z, inner] = [b * (i === 1 ? 0.25 : wide), i === 1 ? 0.6 : wide];
+          k.latte([x + a * inner, foot, z], [x + a * (inner + ((i === 1 ? 0.12 : wide) - inner) * mast), foot + tall, z], 0.26, WOOD);
+          if (!plain && mast === 1 && a === 1) k.latte([x - inner, foot + 0.3, z], [x + inner * 0.8, foot + top * 0.7, z], 0.13, WOOD_LIGHT);
+        }
+        if (mast < 1) return;
+        const z = i === 1 ? APART : wide;
+        for (const a of i === 1 ? [0] : [-wide, 0, wide]) k.quader(x + a, foot + top - 0.12, 0, 0.26, 0.26, z * 2 + 0.6, WOOD);
+        for (const b of [-APART, APART]) wheel(k, x, y + HOLD[i]!, b, i === 1 ? 0.35 : 0.55, 0.16, WOOD_LIGHT);
+        if (i !== 1) k.dach(x, foot + top + 0.75, 0, half * 2 + 0.4, 1.3, half * 2 + 0.5, ROOF, WOOD_LIGHT);
+        if (i !== 1) for (const a of [-wide, wide]) for (const b of [-z, z]) k.quader(x + a, foot + top, b, 0.2, 0.8, 0.2, WOOD);
+      });
+      // Das Tretrad an der oberen Station zieht.
+      if (mast === 1 && !plain) {
+        const { x, y } = stands[2]!;
+        wheel(k, x + 0.5, y + FOOT + 1.25, -0.7, 1.15, 0.6, WOOD_LIGHT);
+      }
+      if (rope > 0) for (const [n, z] of [APART, -APART].entries()) {
+        // Erst das eine, dann das andere: vom Tal nach oben gezogen.
+        const pulled = Math.min(1, Math.max(0, rope * 2 - n));
+        const points = ropeOf(stands, z);
+        const count = Math.round(pulled * (points.length - 1));
+        for (let i = 0; i < count; i++) k.latte(points[i]!, points[i + 1]!, 0.15, ROPE);
+      }
+      if (box > 0 && box < 1) {
+        const { x, y } = stands[0]!;
+        basket(k, [x, y + FOOT + 2.5, APART], box);
+      }
+      if (box === 1) {
+        // Zum Richtfest eine Fahne auf dem Mast.
+        const { x, y } = stands[1]!;
+        const top = y + HOLD[1] + 0.3;
+        k.quader(x, top, 0, 0.12, 1.9, 0.12, WOOD);
+        k.platte([x, top + 1.8, 0], [x + 1.3, top + 1.45, 0], [x + 1.3, top + 1.4, 0], [x, top + 1, 0], RED);
+      }
+    },
+    moving: [(k) => basket(k), (k) => {
+      for (const [x, z, y] of [[-0.3, -0.18, 0], [0.3, -0.2, 0], [0, 0.2, 0], [0, 0, 0.42]] as const) k.quader(x, -2.36 + y, z, 0.5, 0.42, 0.38, STONE, STONE_LIGHT);
+    }],
+    ride(stands, seconds) {
+      const s = seconds % (2 * (TRIP + REST));
+      const up = s < TRIP + REST;
+      const t = Math.min(1, (up ? s : s - TRIP - REST) / TRIP);
+      const eased = t * t * (3 - 2 * t);
+      return { at: along(ropeOf(stands, APART), up ? eased : 1 - eased), loaded: up };
+    },
+  },
+};
+
+const EMPTY = 'leer';
+
+export class ProjectScene {
+  readonly root = new Group();
+  private readonly stuff = new MeshLambertMaterial({ vertexColors: true });
+  private readonly still = new Mesh<BufferGeometry, MeshLambertMaterial>(undefined, this.stuff);
+  private moving: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
+  private stands: Stand[] = [];
+  private painter: Painter | null = null;
+  private kind: ProjectId | null = null;
+  private key = EMPTY;
+  private done = false;
+
+  constructor(private readonly plain: boolean) {
+    this.root.visible = false;
+    this.root.add(this.still);
+  }
+
+  /** Zeigt diesen Stand; `null`: keine Baustelle. */
+  set(view: ProjectView | null): void {
+    // In Zehnteln: So wächst es sichtbar, ohne mit jeder Ware neu gebaut zu werden.
+    const parts = view?.progress.parts.map((p) => Math.floor(p * 10 + 1e-9) / 10) ?? [];
+    const key = view ? `${view.kind}|${Object.values(view.place).join()}|${view.pads.map((p) => `${p.level}:${p.low}`).join()}|${parts.join()}` : EMPTY;
+    if (key === this.key) return;
+    this.key = key;
+    this.root.visible = view !== null;
+    this.done = view?.progress.done ?? false;
+    if (!view) {
+      this.kind = null;
+      this.clear();
+      return;
+    }
+    if (this.kind !== view.kind) {
+      this.kind = view.kind;
+      this.clear();
+      this.painter = PAINTERS[view.kind];
+      this.moving = (this.painter.moving ?? []).map((draw) => new Mesh(form(draw), this.stuff));
+      if (this.moving.length > 0) this.root.add(...this.moving);
+    }
+    const { x, y, turn } = view.place;
+    this.root.position.set(x, 0, y);
+    this.root.rotation.y = (-turn * Math.PI) / 2;
+    this.stands = kindOf(view.kind).pads.map(({ along: at, size }, i) => ({ x: at, half: size / 2, y: view.pads[i]!.level / 100, low: view.pads[i]!.low / 100 }));
+    this.still.geometry.dispose();
+    this.still.geometry = form((k) => this.painter!.still(k, this.stands, parts, this.plain));
+    for (const mesh of this.moving) mesh.visible = false;
+  }
+
+  /** Einmal je Bild. `still`: Es fährt nichts, der Korb wartet beladen unten. */
+  update(tick: number, still: boolean): void {
+    const ride = this.done && this.painter?.ride?.(this.stands, still ? 0 : tick / 20);
+    if (!ride) return;
+    this.moving.forEach((mesh, i) => {
+      mesh.position.set(...ride.at);
+      mesh.visible = i === 0 || ride.loaded;
+    });
+  }
+
+  private clear(): void {
+    for (const mesh of this.moving) {
+      this.root.remove(mesh);
+      mesh.geometry.dispose();
+    }
+    this.moving = [];
+  }
+
+  dispose(): void {
+    this.clear();
+    this.still.geometry.dispose();
+    this.stuff.dispose();
+  }
+}
+
+function form(draw: (k: Koerper) => void): BufferGeometry {
+  const k = new Koerper();
+  draw(k);
+  return k.fertig();
+}

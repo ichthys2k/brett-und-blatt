@@ -11,7 +11,7 @@ import type { WegZiel } from './wegweiser';
  */
 
 /** Kartenziele, die im Menü unter „Mitmachen“ stehen statt unter „Orte“. */
-export const MITMACH_WEGE: ReadonlySet<string> = new Set(['minigolf', 'turmplatz', 'boot', 'feldflur']);
+export const MITMACH_WEGE: ReadonlySet<string> = new Set(['minigolf', 'turmplatz', 'boot', 'stocherkahn', 'feldflur']);
 
 export type OrtsGruppeId = 'stadt' | 'doerfer' | 'natur' | 'ferne';
 

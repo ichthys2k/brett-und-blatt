@@ -20,9 +20,18 @@ export interface VoiceItem {
   fallback?: boolean;
 }
 
+/** So heißt die eigene Figur in den Geschichten; sie spricht mit der unter Einstellungen → Ton gewählten Stimme. */
+export const PLAYER = 'Du';
+
+/** Name der Aufnahme ohne Ordner und Endung; `null`, wenn niemand mit eigener Stimme spricht. */
+function recording(speaker: string, text: string): string | null {
+  const key = speaker === PLAYER ? `spieler-${getSoundSettings().playerVoice ?? 'w'}` : QUEST_FIGURES[speaker]?.key;
+  return key ? `${key}-${lineKey(text)}` : null;
+}
+
 export function questVoiceFile(speaker: string, text: string): string | null {
-  const figure = QUEST_FIGURES[speaker];
-  return figure ? `${import.meta.env.BASE_URL}klaenge/quests/${figure.key}-${lineKey(text)}.mp3` : null;
+  const name = recording(speaker, text);
+  return name ? `${import.meta.env.BASE_URL}klaenge/quests/${name}.mp3` : null;
 }
 
 const itemKey = (item: VoiceItem) => `${item.speaker ?? ''}|${item.again ?? ''}|${item.text}`;
@@ -63,7 +72,7 @@ export function useQuestVoice(items: readonly VoiceItem[]): { speaks: boolean; s
     };
     const file = questVoiceFile(first.speaker, first.text);
     if (!file) return missing();
-    noteSpoken('quest', first.text, [`quests/${QUEST_FIGURES[first.speaker]!.key}-${lineKey(first.text)}`]);
+    noteSpoken('quest', first.text, [`quests/${recording(first.speaker, first.text)}`]);
     const sound = new Audio(file);
     sound.volume = getSoundSettings().speechVolume ?? 0.9;
     sound.onended = next;
