@@ -108,7 +108,7 @@ export function HillStage(props: StageProps) {
   const courses = works.lines().flatMap((l) => (l.from && l.to ? [{ key: `${l.draft.from.area}:${l.from.at}>${l.draft.to.area}:${l.to.at}:${l.route.ware}`, line: l }] : []));
   const coursesKey = courses.map((c) => c.key).join('|');
   useEffect(() => {
-    scene?.ground.setLines(courses.map(({ line }) => ({ points: works.course(line.draft.from, line.draft.to).samples.map((p) => ({ x: p.x / 100, z: p.z / 100 })), ware: line.route.ware })));
+    scene?.ground.setLines(courses.map(({ line }) => ({ points: works.course(line.draft.from, line.draft.to, line.draft.vehicle).samples.map((p) => ({ x: p.x / 100, z: p.z / 100 })), ware: line.route.ware })));
   }, [scene, coursesKey]);
 
   const meter = useMemo(() => new SecondMeter(), []);

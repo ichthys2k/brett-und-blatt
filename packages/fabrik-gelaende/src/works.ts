@@ -14,6 +14,7 @@ import { travelTicks, type Alignment } from '@brett-und-blatt/bahn';
 import { TILE_CELLS, heightAt } from '@brett-und-blatt/gelaende';
 import type { Zug } from './echazwerk/zug';
 import { FAR_SOURCES, HANG, Hill, TAL, exampleHill, fullHill, quarryRecipe, type Ground } from './hill';
+import { voyage, type Voyage } from './river';
 import { Builders, MAX_PLOTS, PLOTS_FULL, PLOTS_FULL_GROUP, areaOf, recordOf, taken, unpackGround, unpackRuns, type FoundMove } from './plots';
 import { Shares } from './shares';
 
@@ -40,7 +41,7 @@ export interface Draft {
   partial: boolean;
 }
 
-export const LINE_VEHICLES = ['porter', 'donkey', 'ox-cart'] as const;
+export const LINE_VEHICLES = ['porter', 'donkey', 'ox-cart', 'barge'] as const;
 export type LineVehicle = (typeof LINE_VEHICLES)[number];
 export const vehicleOf = (key: LineVehicle) => VEHICLE_LOADS.find((v) => v.key === key)!;
 export const MOST_VEHICLES = 12;
@@ -254,14 +255,19 @@ export class Works {
   }
 
   /** Der Verlauf am Boden: gerade von Mitte zu Mitte, alle 2 m ein Punkt. Wege und Brücken kommen später (T2). */
-  course(from: StoreRef, to: StoreRef): Alignment {
-    const [a, b] = [this.centre(from), this.centre(to)];
-    const length = Math.hypot(b.x - a.x, b.z - a.z);
-    const n = Math.max(1, Math.ceil(length / 2));
-    const samples = Array.from({ length: n + 1 }, (_, i) => {
-      const [x, z] = [a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n];
-      return { x: Math.round(x * 100), z: Math.round(z * 100), s: Math.round((length * 100 * i) / n), y: Math.round(this.heightAt(x, z) * 100), leg: 0 };
-    });
+  course(from: StoreRef, to: StoreRef, vehicle?: LineVehicle): Alignment {
+    const points = (vehicle === 'barge' ? this.voyage(from, to)?.points : null) ?? [this.centre(from), this.centre(to)];
+    const spots: { x: number; z: number; s: number }[] = [{ ...points[0]!, s: 0 }];
+    let length = 0;
+    for (let p = 1; p < points.length; p++) {
+      const [a, b] = [points[p - 1]!, points[p]!];
+      const part = Math.hypot(b.x - a.x, b.z - a.z);
+      const count = Math.max(1, Math.ceil(part / 2));
+      for (let i = 1; i <= count; i++) spots.push({ x: a.x + ((b.x - a.x) * i) / count, z: a.z + ((b.z - a.z) * i) / count, s: length + (part * i) / count });
+      length += part;
+    }
+    const n = spots.length - 1;
+    const samples = spots.map(({ x, z, s }) => ({ x: Math.round(x * 100), z: Math.round(z * 100), s: Math.round(s * 100), y: Math.round(this.heightAt(x, z) * 100), leg: 0 }));
     const rise = samples[n]!.y - samples[0]!.y;
     return { samples, legs: [{ from: 0, to: samples[n]!.s, length: samples[n]!.s, rise, grade: 0, build: 'ground', rack: false }], length: samples[n]!.s };
   }
@@ -290,8 +296,18 @@ export class Works {
     return { x: corner.x + (b.at % side) + b.type.width / 2, z: corner.z + Math.floor(b.at / side) + b.type.height / 2 };
   }
 
-  /** Reine Fahrzeit hin und zurück in Takten; `null`, wenn es unterwegs zu steil ist. Der Träger geht den Weg des Esels, aber ein Viertel langsamer. */
+  /** Die Fahrt übers Wasser, wenn an beiden Enden ein Anleger steht. */
+  voyage(from: StoreRef, to: StoreRef): Voyage | null {
+    if ([from, to].some((ref) => this.store(ref)?.type.id !== BUILDING.landing)) return null;
+    return voyage(this.centre(from), this.centre(to));
+  }
+
+  /** Reine Fahrzeit hin und zurück in Takten; `null`, wenn es unterwegs zu steil ist oder ein Kahn nicht fahren kann. Der Träger geht den Weg des Esels, aber ein Viertel langsamer. */
   travel(from: StoreRef, to: StoreRef, vehicle: LineVehicle): { there: number; back: number } | null {
+    if (vehicle === 'barge') {
+      const way = this.voyage(from, to);
+      return way && { there: way.there, back: way.back };
+    }
     const t = travelTicks(this.course(from, to), 'path', vehicle === 'porter' ? 'donkey' : vehicle);
     if (!t) return null;
     return vehicle === 'porter' ? { there: Math.ceil((t.there * 5) / 4), back: Math.ceil((t.back * 5) / 4) } : t;
@@ -305,7 +321,7 @@ export class Works {
     if (from.area === to.area) return 'Eine Linie führt auf einen anderen Platz. Auf demselben Platz helfen Bahnen und Träger.';
     if (!WARES[draft.ware]) return 'Wähle eine Ware.';
     const way = travel ?? this.travel(from, to, draft.vehicle);
-    if (!way) return 'Dazwischen ist es zu steil. Such ein anderes Ziel.';
+    if (!way) return draft.vehicle === 'barge' ? 'Ein Kahn fährt nur von Anleger zu Anleger.' : 'Dazwischen ist es zu steil. Such ein anderes Ziel.';
     if (Math.max(way.there, way.back) > TRAVEL_MAX) return 'Das ist zu weit: Eine Fahrt würde länger als eine halbe Stunde dauern. Leg dazwischen einen Platz mit einem Lager an.';
     return lineSpec({
       to: this.hills[to.area]!.site.id, ware: draft.ware, vehicle: draft.vehicle, count: draft.count,
@@ -380,7 +396,7 @@ export const COMMON_WARES: readonly number[] = [...new Set((['quarry', 'stonemas
   .flatMap((key) => RECIPES[defaultRecipe(BUILDING[key])]!.outputs.map(([ware]) => ware)))];
 
 /** Was es im Gelände zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
-export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip', 'trading-post', 'charcoal-pile', 'copper-works', 'foundry', 'rag-collector', 'paper-mill', 'print-shop', 'retort', 'ink-kitchen', 'flax-field', 'ropery', 'scaffold-works', 'pasture', 'spinning-room', 'loom', 'belt-maker', 'earth-loader'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
+export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip', 'trading-post', 'charcoal-pile', 'copper-works', 'foundry', 'rag-collector', 'paper-mill', 'print-shop', 'retort', 'ink-kitchen', 'flax-field', 'ropery', 'scaffold-works', 'pasture', 'spinning-room', 'loom', 'belt-maker', 'earth-loader', 'landing'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
 
 // ---------------------------------------------------------------- Fertige Fabriken
 

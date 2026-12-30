@@ -94,7 +94,7 @@ import { golfAnzeige, golfKartenTafel } from '../golf/vr';
 import { neueGolfApi, type GolfApi, type GolfStand } from '../golf/spiel';
 import { SOCKEL, TURM_START, sockelVon, turmColliders } from '../turm/platz';
 import { TURM_STANDARD, type TurmWahl } from '../turm/lauf';
-import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START } from '../stausee/platz';
+import { SEE_GERETTET, SEE_RAUS, SEE_SOCKEL, SEE_START, seeSpiegel } from '../stausee/platz';
 import { SEE_STANDARD, type SeeWahl } from '../stausee/lauf';
 import { FlussWasser } from './FlussWasser';
 import { neueSeeLage, type SeeLage } from './Stausee';
@@ -159,7 +159,8 @@ import { WELT_GRENZE, begrenze } from '../ferne';
 import { meldeAuftrag } from '../welt';
 import { wesenUmgebung } from '../wesenUmgebung';
 import { tierRaum } from '../tiere';
-import { bootsRunde, type Fahrt } from '../boot';
+import { bootsRunde, type BootsRunde, type Fahrt } from '../boot';
+import { faehren } from '../faehre';
 import { rathausDeckeCollider } from '../rathaus';
 import { AMMER_SCHILDER, erdhausDeckeCollider } from '../ammerauen';
 import { Ammerauen } from './Ammerauen';
@@ -583,6 +584,8 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
         erdhausDeckeCollider(),
       ], fest(), wildSource),
       sensors: [...wasserSensoren(), ...PARCOURS_SENSOREN, ...kartenSensoren(), GLEIT_ZONE],
+      // Das steigende Wasser im Stausee: Wer ausgeschieden ist und hineinspringt, schwimmt.
+      waterAt: (x, z) => seeSpiegel(see.lageRef.current, x, z),
       selfId: 'ich',
       // Stadtmaße: etwas flotter als im Jump'n'Run-Standard, Sprung und Klettern bleiben.
       character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -1021,6 +1024,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (eigeneParzelle.nr !== PARZELLEN[0]!.nr) warpRef.current(eigeneParzelle.x, eigeneParzelle.z - FELDFLUR.tiefe / 2 + 0.5, Math.PI);
   });
   const runde = useMemo(() => bootsRunde(welt, auenOrte(welt).orte.some((o) => o.id === 'entensteg')), [welt]);
+  const faehrenHier = useMemo(() => faehren(welt), [welt]);
   const muehlenBau = useMemo(() => baueMuehle(questWelt), [questWelt]);
   const marktBau = useMemo(() => baueMarktOrt(questWelt), [questWelt]);
   const glockenBau = useMemo(() => glockenOrt(questWelt), [questWelt]);
@@ -1176,7 +1180,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const gesammelt = useCollected(STEMPEL_WELT, STEMPEL_ABSCHNITT);
   const [stempel, setStempel] = useState<Stempelstelle | null>(null);
   const [gast, setGast] = useState<'tafel' | GastForm | null>(null);
-  const [beimBoot, setBeimBoot] = useState(false);
+  const [beimBoot, setBeimBoot] = useState<BootsRunde | null>(null);
+  /** Sitzt man gerade auf einer Fähre? */
+  const [ueberfahrt, setUeberfahrt] = useState(false);
   const fahrtRef = useRef<Fahrt | null>(null);
   const [faehrt, setFaehrt] = useState(false);
   const [fest, setFest] = useState(false);
@@ -1184,9 +1190,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [sammelOffen, setSammelOffen] = useState(false);
   // --- Feldflur: die eigene Parzelle ist in Etappe 1 die erste freie am Tor. ---
   const [feldAn, setFeldAn] = useState<FeldNah>(null);
-  const fahrtEnde = useCallback((angelegt: boolean) => {
+  const fahrtEnde = useCallback((angelegt: boolean, ueber?: boolean) => {
     setFaehrt(false);
-    if (angelegt) {
+    if (angelegt && ueber) pushRef.current('Am anderen Ufer.', 'info');
+    else if (angelegt) {
       pushRef.current('Wieder am Steg.', 'info');
       externRef.current({ art: 'boot' });
     }
@@ -1197,23 +1204,25 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     pushRef.current(alleStempel(neu) ? 'Alle neun Stempel! Komm zum Gasthof und feiere.' : `Stempel ${stelle.name} (${stempelZahl(neu)} von ${STEMPEL_LAENDER.length})`, 'info');
   };
   const einsteigen = () => {
-    if (!runde) return;
+    const fahrt = beimBoot;
+    if (!fahrt) return;
     golfEnde();
     setGolfFertig(null);
     parcoursApi.current?.abbrechen();
     aufstehen();
     setBlick(null);
-    fahrtRef.current = { runde, s: 0 };
-    setBeimBoot(false);
+    fahrtRef.current = { runde: fahrt, s: 0 };
+    setBeimBoot(null);
+    setUeberfahrt(!!fahrt.ziel);
     setFaehrt(true);
-    pushRef.current('Leinen los! Eine ruhige Runde auf der Echaz.', 'info');
+    pushRef.current(fahrt.ziel ? 'Leinen los! Ans andere Ufer.' : 'Leinen los! Eine ruhige Runde auf der Echaz.', 'info');
   };
   const aussteigen = () => {
     const steg = fahrtRef.current?.runde.steg;
     // Die Reise beendet die Fahrt und setzt zurück an den Steg.
     if (steg) warpRef.current?.(steg[0], steg[2], undefined, steg[1]);
   };
-  const fahrtPanel: PanelModell | null = faehrt ? { titel: 'Rundfahrt auf der Echaz', buttons: [{ label: 'Aussteigen', run: aussteigen, bleibt: true }] } : null;
+  const fahrtPanel: PanelModell | null = faehrt ? { titel: ueberfahrt ? 'Überfahrt' : 'Rundfahrt auf der Echaz', buttons: [{ label: 'Aussteigen', run: aussteigen, bleibt: true }] } : null;
   const mitmachPanel = (): PanelModell | null => {
     if (stempel) {
       const hat = gesammelt.has(stempel.id);
@@ -1245,6 +1254,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const g = gast ? gastAus?.gaeste.find((x) => x.id === gast) : null;
     if (g) return { titel: g.name, untertitel: g.herkunft, text: fest ? 'Hurra! Du warst wirklich überall!' : g.satz, buttons: [] };
     if (beimBoot) {
+      if (beimBoot.ziel) return { titel: 'Fähre', text: 'Das Boot bringt dich ans andere Ufer. Aussteigen geht jederzeit.', buttons: [{ label: 'Übersetzen', run: einsteigen, bleibt: true }] };
       return {
         titel: 'Boot',
         text: 'Eine ruhige Rundfahrt auf der Echaz. Aussteigen geht jederzeit.',
@@ -2864,7 +2874,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           frosch={{ bau: froschBau, story: froschStory }}
           auftraege={auftraege}
           geschichten={{ orte, onStelle: setOrtStelle }}
-          mitmachen={{ gasthof: gastAus, stellen, gesammelt, runde, fahrtRef, faehrt, fest, onStempel: setStempel, onGast: setGast, onAmBoot: setBeimBoot, onFahrtEnde: fahrtEnde }}
+          mitmachen={{ gasthof: gastAus, stellen, gesammelt, runde, faehren: faehrenHier, fahrtRef, faehrt, fest, onStempel: setStempel, onGast: setGast, onAmBoot: setBeimBoot, onFahrtEnde: fahrtEnde }}
           onNeben={setNebenId}
           dammStufe={dammStufe}
           vr={{ presenting: vrPresenting, walk: vrWalk, turn: vrLoco.turn, vignette: vrLoco.vignette, comfort: vrComfort, triggerSperre, traeger: vrTraeger }}
@@ -2902,7 +2912,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} pages={menuPages} footer={menuFooter} open={menuOffen} onOpenChange={setMenuOffen} />,
           people: <PeopleBand {...(people ?? { people: [] })} people={leute} onFollow={folge} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
           // In der Runde am Turm oder im Stausee steht dort der Stand bzw. der Pegel: Ortsanzeige und Minikarte weichen.
-          world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? 'Auf der Echaz' : district} {...(lager.note ? { note: lager.note } : notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
+          world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : faehrt ? (ueberfahrt ? 'Auf der Fähre' : 'Auf der Echaz') : district} {...(lager.note ? { note: lager.note } : notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
           minimap: rundeLaeuft ? null : nebenHier ? (
             <Minimap points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />
           ) : (

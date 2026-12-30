@@ -29,7 +29,7 @@ Ein Knick bis etwa 5° braucht keinen Bogen, mehr als 150° geht nicht. Tunnel g
 
 ## Fahrzeiten
 
-`travelTicks(line, kind, vehicle)` (mit `Survey.line`) gibt die Fahrzeit hin und zurück in Takten (20 je Sekunde), `null` heißt: fährt dort nicht. Höhe zählt als zusätzlicher Weg, bergauf doppelt so stark wie bergab; wie empfindlich ein Fahrzeug ist, steht in `VEHICLES` (`src/travel.ts`). Ladung, Halte und Durchsatz rechnen die Linien (T1). Holzrutsche, Floß und Kahn (T5) und die Greifenpost gibt es hier nicht.
+`travelTicks(line, kind, vehicle)` (mit `Survey.line`) gibt die Fahrzeit hin und zurück in Takten (20 je Sekunde), `null` heißt: fährt dort nicht. Höhe zählt als zusätzlicher Weg, bergauf doppelt so stark wie bergab; wie empfindlich ein Fahrzeug ist, steht in `VEHICLES` (`src/travel.ts`). Ladung, Halte und Durchsatz rechnen die Linien (T1). Holzrutsche und Greifenpost gibt es hier nicht; Kahn und Floß (T5) fahren dem Fluss nach und rechnen in `packages/fabrik-gelaende/src/river.ts`.
 
 ## Tempo und Wegwahl
 

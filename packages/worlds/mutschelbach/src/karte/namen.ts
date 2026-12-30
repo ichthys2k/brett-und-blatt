@@ -30,6 +30,7 @@ import { ORTSCHAFTEN, ortschaft } from '../ortschaften';
 import { STADTTEILE } from '../stadtteile';
 import { KARAWANSEREI, OASEN, TAFELFELS } from '../wueste';
 import { BOOT_PLATZ } from '../boot';
+import { FAEHRSTELLEN } from '../faehre';
 import { stempelStellen } from '../stempel';
 import { SEE, UNTERBECKEN } from '../stausee/form';
 import { TURM_ORT } from '../turm/sperre';
@@ -170,6 +171,7 @@ function sammleEintraege(welt: Welt): KartenEintrag[] {
     punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),
     punkt('ruebenacker', 'Rübenacker', TISCH.x, TISCH.z, 'flagge', '#9a4f86', { bis: 2, rang: 3 }),
     punkt('boot', 'Bootsanleger', BOOT_PLATZ[0], BOOT_PLATZ[1], 'tropfen', '#2b7bbd', { bis: 1.2 }),
+    ...FAEHRSTELLEN.map((f) => punkt(f.id, 'Fähre', f.x, f.z, 'tropfen', '#2b7bbd', { bis: 1.2 })),
     punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
     ...BERGE.map((b) => punkt(b.id, b.id === 'rossberg' ? 'Roßberg' : 'Georgenberg', b.x, b.z, 'berg', '#7a6a58', { bis: 13, rang: 2 })),
     ...(NEUE_LANDSCHAFT ? abbauberge() : []),

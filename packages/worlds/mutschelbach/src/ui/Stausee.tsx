@@ -11,7 +11,7 @@ import { AUSSEN, FUSS, GRUND_Y, KRONE_Y, SEE, seePunkt, seewegAbstand } from '..
 import { BELAG, MAUER_D, MAUER_H, MAUER_STUECKE, bahnNetz, band, bodenNetz, kronenNetz, mauerOffen, ring, stirnNetz, stuetzNetz, wandAbstand, wandNetze, winkel, type Netz, type Punkt } from '../stausee/netz';
 import { ACHALM } from '../geografie';
 import { landwegDistance } from '../kranz';
-import { BRUECKE, EINLAUF, MAST, SEE_PLAETZE, SEE_SOCKEL, SEE_TAFEL, STOCK_H } from '../stausee/platz';
+import { BRUECKE, EINLAUF, MAST, SEE_HOECHSTE, SEE_PLAETZE, SEE_SOCKEL, SEE_TAFEL, STOCK_H } from '../stausee/platz';
 import { inOrtschaft } from '../ortschaften';
 import { netz, type Teil } from './netz';
 import { betonBild, latteBild, pegelY, seeWasserStoff, wandStoff } from './stauseeStoffe';
@@ -19,7 +19,6 @@ import { betonBild, latteBild, pegelY, seeWasserStoff, wandStoff } from './staus
 /** Weiter weg wird nichts gezeichnet, ebenso wenig deutlich hinter dem Nebel (Brille, sparsam). */
 const SICHTWEITE = 700;
 const SEGMENTE = 96;
-const HOECHSTE = 24;
 const BAEUME = 700;
 
 export interface SeeLage {
@@ -238,7 +237,7 @@ export function Stausee({ y, lageRef, nebelEnde, schlicht }: { y: (x: number, z:
     return mesh;
   }, []);
   const bloecke = useMemo(() => {
-    const mesh = new InstancedMesh(new BoxGeometry(1.8, STOCK_H * 0.94, 1.8), new MeshLambertMaterial(), SEE_PLAETZE * HOECHSTE);
+    const mesh = new InstancedMesh(new BoxGeometry(1.8, STOCK_H * 0.94, 1.8), new MeshLambertMaterial(), SEE_PLAETZE * SEE_HOECHSTE);
     // Die Punktfarben müssen vor dem ersten Zeichnen angelegt sein.
     mesh.setColorAt(0, new Color('#ffffff'));
     mesh.count = 0;
@@ -289,9 +288,9 @@ export function Stausee({ y, lageRef, nebelEnde, schlicht }: { y: (x: number, z:
     const dt = Math.min(dtRaw, 0.05);
     // Wasser: gleitet dem Spielstand nach.
     lage.wasserIst += (lage.wasser - lage.wasserIst) * Math.min(1, dt * 1.5);
-    const h = Math.min(HOECHSTE, lage.wasserIst) * STOCK_H;
+    const h = Math.min(SEE_HOECHSTE, lage.wasserIst) * STOCK_H;
     const nass = lage.aktiv && h > 0.02;
-    stoff.pegel.value = nass ? pegelY(Math.min(HOECHSTE, lage.wasserIst)) : -1000;
+    stoff.pegel.value = nass ? pegelY(Math.min(SEE_HOECHSTE, lage.wasserIst)) : -1000;
     // Das feine Wasser steht still, wenn das Gerät weniger Bewegung wünscht.
     if (schlicht || !ruhig) stoff.zeit.value += dt;
     // Das Wasser leuchtet selbst; abends und nachts wird es mit dem Himmel dunkler.

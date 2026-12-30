@@ -2,6 +2,7 @@
  * Träger, Esel und Ochsenwagen der Linien als kleine Körper (#2577, Verkehr T4). Fünf Zeichenaufrufe für alle zusammen: je Art
  * ein Rumpf, dazu alle Beine und alle Lasten. Wer wo ist, sagt `carriers.ts`.
  */
+import { WASSER_Y } from '@brett-und-blatt/world-mutschelbach/geo';
 import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { Koerper, warenfarbe } from '../echazwerk/haeuser';
 import { carriersOf } from './carriers';
@@ -51,6 +52,29 @@ function oxCart(): BufferGeometry {
   return k.fertig();
 }
 
+/** Ein flacher Kahn mit Bordwänden, Mast und Schiffer. */
+function barge(): BufferGeometry {
+  const k = new Koerper();
+  const [wood, dark] = ['#8a5a2b', '#5a3d28'];
+  k.quader(0, 0, 0, 2.4, 0.16, 1.1, dark);
+  for (const z of [-0.55, 0.55]) k.quader(0, 0.14, z, 2.4, 0.3, 0.1, wood);
+  for (const x of [-1.25, 1.25]) k.quader(x, 0.1, 0, 0.3, 0.3, 0.8, wood);
+  k.quader(0.45, 0.16, 0, 0.09, 1.7, 0.09, dark);
+  k.quader(-0.85, 0.16, 0, 0.28, 0.62, 0.34, '#3f6fb0');
+  k.quader(-0.85, 0.78, 0, 0.28, 0.28, 0.28, '#e8b48c');
+  return k.fertig();
+}
+
+/** Zusammengebundene Stämme mit dem Flößer hinten. */
+function raft(): BufferGeometry {
+  const k = new Koerper();
+  for (let i = 0; i < 5; i++) k.quader(0, 0, -0.52 + i * 0.26, 2.6, 0.22, 0.23, i % 2 ? '#8a5a2b' : '#a8774a');
+  for (const x of [-0.9, 0.9]) k.quader(x, 0.2, 0, 0.14, 0.08, 1.3, '#5a3d28');
+  k.quader(-0.85, 0.22, 0, 0.28, 0.62, 0.34, '#3f6fb0');
+  k.quader(-0.85, 0.84, 0, 0.28, 0.28, 0.28, '#e8b48c');
+  return k.fertig();
+}
+
 interface Shape {
   body: () => BufferGeometry;
   /** Hüften als x und z; Beine paarweise über Kreuz. */
@@ -60,7 +84,13 @@ interface Shape {
   load: readonly (readonly [x: number, y: number, z: number, b: number, h: number, t: number])[];
 }
 
-const SHAPES: Readonly<Record<LineVehicle, Shape>> = {
+type Drawn = LineVehicle | 'raft';
+const DRAWN: readonly Drawn[] = [...LINE_VEHICLES, 'raft'];
+const STILL_LEG = { length: 0, thick: 0, color: '#000' };
+const SHAPES: Readonly<Record<Drawn, Shape>> = {
+  barge: { body: barge, hips: [], leg: STILL_LEG, load: [[-0.25, 0.16, 0, 0.7, 0.42, 0.6]] },
+  // Beim Floß ist das Floß selbst die Fracht.
+  raft: { body: raft, hips: [], leg: STILL_LEG, load: [] },
   porter: { body: porter, hips: [[0, -0.12], [0, 0.12]], leg: { length: 0.68, thick: 0.17, color: '#4a3a30' }, load: [[-0.3, 1.4, 0, 0.36, 0.32, 0.4]] },
   donkey: {
     body: donkey, hips: [[-0.4, -0.17], [-0.4, 0.17], [0.4, -0.17], [0.4, 0.17]], leg: { length: 0.58, thick: 0.15, color: '#6f6c69' },
@@ -73,12 +103,12 @@ export class CarrierScene {
   readonly root = new Group();
   private readonly stuff = new MeshLambertMaterial({ vertexColors: true });
   private readonly plain = new MeshLambertMaterial();
-  private readonly bodies: ReadonlyMap<LineVehicle, InstancedMesh>;
+  private readonly bodies: ReadonlyMap<Drawn, InstancedMesh>;
   private readonly legs: InstancedMesh;
   private readonly loads: InstancedMesh;
 
   constructor(private readonly works: Works, private readonly most: number = MOST_CARRIERS) {
-    this.bodies = new Map(LINE_VEHICLES.map((v) => [v, this.mesh(SHAPES[v].body(), this.stuff, most)]));
+    this.bodies = new Map(DRAWN.map((v) => [v, this.mesh(SHAPES[v].body(), this.stuff, most)]));
     // Das Bein hängt an der Hüfte: Ursprung oben.
     this.legs = this.mesh(new BoxGeometry(1, 1, 1).translate(0, -0.5, 0), this.plain, most * 4);
     this.loads = this.mesh(new BoxGeometry(1, 1, 1), this.plain, most * 2);
@@ -100,10 +130,13 @@ export class CarrierScene {
     const [up, side, color] = [new Vector3(0, 1, 0), new Vector3(0, 0, 1), new Color()];
     for (const mesh of [...this.bodies.values(), this.legs, this.loads]) mesh.count = 0;
     for (const c of carriersOf(this.works, tick).slice(0, this.most)) {
-      const shape = SHAPES[c.vehicle];
+      const kind: Drawn = c.raft ? 'raft' : c.vehicle;
+      const shape = SHAPES[kind];
       const step = c.walking && !still ? Math.sin(c.way * 4) : 0;
-      whole.compose(at.set(c.x, this.works.heightAt(c.x, c.z), c.z), turn.setFromAxisAngle(up, c.heading), size.setScalar(SCALE));
-      const body = this.bodies.get(c.vehicle)!;
+      // Kähne schwimmen auf dem Wasserspiegel.
+      const ground = this.works.heightAt(c.x, c.z);
+      whole.compose(at.set(c.x, c.vehicle === 'barge' ? Math.max(ground, WASSER_Y) : ground, c.z), turn.setFromAxisAngle(up, c.heading), size.setScalar(SCALE));
+      const body = this.bodies.get(kind)!;
       body.setMatrixAt(body.count++, m.copy(whole).multiply(part.makeTranslation(0, Math.abs(step) * 0.05, 0)));
       shape.hips.forEach(([x, z], i) => {
         part.compose(at.set(x, shape.leg.length, z), swing.setFromAxisAngle(side, step * (i % 3 === 0 ? 0.4 : -0.4)), size.set(shape.leg.thick, shape.leg.length, shape.leg.thick));

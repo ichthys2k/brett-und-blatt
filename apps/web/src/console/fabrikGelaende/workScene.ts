@@ -134,6 +134,7 @@ export const WORKS: Partial<Record<BuildingKey, Work>> = {
   'stack-yard': { rigs: [crate([0.4, 0.95, 0.45], 0.7, 0.48)] },
   warehouse: { rigs: [{ pivot: [0, 0.3, 1.06], motion: 'lift', amount: 0.85, pace: 0.6, boxes: [[[0, 0, 0], [0.42, 0.4, 0.42], KISTE], [[0, 0.42, 0], [0.05, 0.45, 0.05], DUNKEL]] }] },
   store: { rigs: [crate([0.35, 0.25, 1.1], 0.75)] },
+  landing: { rigs: [crate([0.35, 0.4, 0.95], 0.75)] },
   target: { rigs: [{ pivot: [0, 1.95, 0], motion: 'lift', amount: 0.55, pace: 1, boxes: [[[0, 0, 0], [0.38, 0.38, 0.16], GOLD, Math.PI / 4]] }] },
   tip: {
     rigs: [{ pivot: [0, 1.3, -0.75], motion: 'strike', amount: 0.9, pace: 0.6, axis: 'x', boxes: [[[0, 0.2, 0], [0.75, 0.32, 0.5], HOLZ], [[0, 0.38, 0], [0.6, 0.1, 0.4], '#8a6446']] }],
