@@ -9,6 +9,7 @@ import { Suspense } from 'react';
 import { TableBursts } from '../bausteine/Funken';
 import type { Backdrop, BackdropCamera, BackdropProps, Footprint } from '../types';
 import { LANDSCHAFT, LAND_FREE, LAND_PLATE, LAND_U } from './gelaende';
+import { Stoff } from '../../stoff';
 
 /** Freier Radius um das Spielfeld in Metern. */
 export const LAND_FREE_RADIUS = LAND_FREE * LAND_U;
@@ -51,16 +52,16 @@ export function Landschaft({ spec, footprint, worldScale = 1, yOffset = 0 }: Bac
           {/* Tischplatte und Holzrahmen der Landschaft, in u */}
           <mesh position={[0, -2.25, 0]} receiveShadow>
             <cylinderGeometry args={[LAND_PLATE + 1.1, LAND_PLATE + 1.1, 0.7, 64]} />
-            <meshStandardMaterial color="#6b4a2e" roughness={0.85} />
+            <Stoff color="#6b4a2e" roughness={0.85} />
           </mesh>
           <mesh position={[0, -1.75, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
             <torusGeometry args={[LAND_PLATE + 0.55, 0.42, 12, 96]} />
-            <meshStandardMaterial color="#7a5434" roughness={0.8} />
+            <Stoff color="#7a5434" roughness={0.8} />
           </mesh>
           {/* Wasserfarbe unter den durchscheinenden Wasserkacheln des Flusses (Flussbett liegt bei y = −0,5 u) */}
           <mesh position={[0, -0.97, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <circleGeometry args={[LAND_PLATE - 0.2, 64]} />
-            <meshStandardMaterial color="#3a9be0" roughness={0.3} />
+            <Stoff color="#3a9be0" roughness={0.3} />
           </mesh>
           <Suspense fallback={null}>
             <KenneyParts placements={LANDSCHAFT} castShadow receiveShadow />

@@ -28,6 +28,7 @@ import {
   WUNDER_U,
   WUNDER_WATER,
 } from './layout';
+import { Stoff } from '../../stoff';
 
 /** Drehung der Modelle gegenüber der Fahrtrichtung (Kenney zeigt je nach Paket mit +z oder −z nach vorn). */
 const TRAIN_FRONT = 0;
@@ -162,14 +163,14 @@ export function Wunderland({ spec, footprint, onInteract, worldScale = 1, yOffse
         {/* Holzplatte der Anlage */}
         <mesh position={[0, -0.034, 0]} receiveShadow>
           <boxGeometry args={[extent * 2 + 0.08, 0.05, extent * 2 + 0.08]} />
-          <meshStandardMaterial color="#6b4a2e" roughness={0.85} />
+          <Stoff color="#6b4a2e" roughness={0.85} />
         </mesh>
         <group position={[0, -0.004, 0]} scale={WUNDER_U}>
           {/* Wasser von Meer und See als Farbfläche, in u */}
           {WUNDER_WATER.map(([x, z, w, d], i) => (
             <mesh key={i} position={[x, -0.02, z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[w, d]} />
-              <meshStandardMaterial color="#2a8fdc" roughness={0.35} />
+              <Stoff color="#2a8fdc" roughness={0.35} />
             </mesh>
           ))}
           <Suspense fallback={null}>

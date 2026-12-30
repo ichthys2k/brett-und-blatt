@@ -20,6 +20,7 @@ import { TableBursts } from '../bausteine/Funken';
 import { flickerIntensity, reducedMotion, scalePointLight } from '../bausteine/licht';
 import { KenneyKulisse } from '../kenney/KenneyKulisse';
 import type { BackdropProps, Footprint } from '../types';
+import { Lampe, Stoff } from '../../stoff';
 
 /** Radius der Tischplatte: mindestens der bisherige Holztisch (0,62 m), sonst Grundfläche plus Rand. */
 export const tavernTableRadius = (footprint: Footprint): number => Math.max(0.62, footprint.radius + 0.12);
@@ -66,7 +67,7 @@ function Box({ at, size, color, rough = 0.85, surface }: { at: Vec3; size: Vec3;
   return (
     <mesh position={at} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <meshStandardMaterial {...surface} color={color} roughness={rough} />
+      <Stoff {...surface} color={color} roughness={rough} />
     </mesh>
   );
 }
@@ -87,10 +88,10 @@ function Fireplace({ z, env }: { z: number; env: number }) {
         <Box at={[0, 0.38, 0.1]} size={[0.7, 0.55, 0.3]} color="#1a120c" />
         <mesh position={[0, 0.2, 0.15]}>
           <coneGeometry args={[0.18, 0.3, 7]} />
-          <meshStandardMaterial color="#ffb347" emissive="#ff7a1a" emissiveIntensity={2.2} />
+          <Stoff color="#ffb347" emissive="#ff7a1a" emissiveIntensity={2.2} />
         </mesh>
       </Prop>
-      <pointLight ref={light} position={[0, 0.35, 0.45]} color="#ff8a33" intensity={fire.intensity} distance={fire.distance} decay={2} castShadow={false} />
+      <Lampe ref={light} position={[0, 0.35, 0.45]} color="#ff8a33" intensity={fire.intensity} distance={fire.distance} decay={2} castShadow={false} />
     </group>
   );
 }
@@ -107,23 +108,23 @@ function Chandelier({ env }: { env: number }) {
       <Prop model="wirtsstube.leuchter" position={[0, -0.05, 0]} height={0.32} diameter={0.95}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.42, 0.025, 8, 36]} />
-          <meshStandardMaterial color="#3a2616" roughness={0.8} />
+          <Stoff color="#3a2616" roughness={0.8} />
         </mesh>
         {Array.from({ length: 6 }, (_, i) => {
           const a = (i / 6) * Math.PI * 2;
           return (
             <mesh key={i} position={[Math.cos(a) * 0.42, 0.06, Math.sin(a) * 0.42]}>
               <cylinderGeometry args={[0.015, 0.015, 0.09, 8]} />
-              <meshStandardMaterial color="#f4ead2" emissive="#ffc46b" emissiveIntensity={0.9} />
+              <Stoff color="#f4ead2" emissive="#ffc46b" emissiveIntensity={0.9} />
             </mesh>
           );
         })}
       </Prop>
       <mesh position={[0, 0.5, 0]}>
         <cylinderGeometry args={[0.006, 0.006, 1, 6]} />
-        <meshStandardMaterial color="#2a2520" metalness={0.5} roughness={0.5} />
+        <Stoff color="#2a2520" metalness={0.5} roughness={0.5} />
       </mesh>
-      <pointLight position={[0, -0.05, 0]} color="#ffd59a" intensity={lamp.intensity} distance={lamp.distance} decay={2} />
+      <Lampe position={[0, -0.05, 0]} color="#ffd59a" intensity={lamp.intensity} distance={lamp.distance} decay={2} />
     </group>
   );
 }
@@ -140,18 +141,18 @@ function TableCandle({ position, env }: { position: Vec3; env: number }) {
       <Prop model="wirtsstube.kerze" position={[0, 0, 0]} height={0.17} diameter={0.08}>
         <mesh position={[0, 0.01, 0]}>
           <cylinderGeometry args={[0.035, 0.04, 0.02, 12]} />
-          <meshStandardMaterial color="#b88a3a" metalness={0.6} roughness={0.35} />
+          <Stoff color="#b88a3a" metalness={0.6} roughness={0.35} />
         </mesh>
         <mesh position={[0, 0.07, 0]}>
           <cylinderGeometry args={[0.013, 0.013, 0.11, 10]} />
-          <meshStandardMaterial color="#f6efe0" roughness={0.6} />
+          <Stoff color="#f6efe0" roughness={0.6} />
         </mesh>
         <mesh position={[0, 0.138, 0]}>
           <coneGeometry args={[0.007, 0.022, 8]} />
-          <meshStandardMaterial color="#ffd27a" emissive="#ffae3b" emissiveIntensity={2.5} />
+          <Stoff color="#ffd27a" emissive="#ffae3b" emissiveIntensity={2.5} />
         </mesh>
       </Prop>
-      <pointLight ref={light} position={[0, 0.17, 0]} color="#ffb85c" intensity={flame.intensity} distance={flame.distance} decay={2} />
+      <Lampe ref={light} position={[0, 0.17, 0]} color="#ffb85c" intensity={flame.intensity} distance={flame.distance} decay={2} />
     </group>
   );
 }
@@ -187,11 +188,11 @@ function TavernCat({ position, rotY, onInteract }: { position: Vec3; rotY: numbe
         <Prop model="wirtsstube.katze" position={[0, 0, 0]} height={0.2} diameter={0.42}>
           <mesh position={[0, 0.08, 0]} scale={[1.4, 0.75, 1]}>
             <sphereGeometry args={[0.12, 16, 12]} />
-            <meshStandardMaterial color="#d0843d" roughness={0.9} />
+            <Stoff color="#d0843d" roughness={0.9} />
           </mesh>
           <mesh position={[0.15, 0.1, 0.04]}>
             <sphereGeometry args={[0.065, 14, 10]} />
-            <meshStandardMaterial color="#d98f47" roughness={0.9} />
+            <Stoff color="#d98f47" roughness={0.9} />
           </mesh>
         </Prop>
       </group>
@@ -233,7 +234,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         {/* Dielenboden */}
         <mesh position={[0, FLOOR, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[wallX * 2, 4.4]} />
-          <meshStandardMaterial {...floor} color={floor ? '#b9a28c' : '#6a452a'} roughness={0.85} />
+          <Stoff {...floor} color={floor ? '#b9a28c' : '#6a452a'} roughness={0.85} />
         </mesh>
         {/* Wände: Holzvertäfelung unten, Putz oben */}
         {[
@@ -245,22 +246,22 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           <group key={i} position={wall.at} rotation={[0, wall.rot, 0]}>
             <mesh position={[0, FLOOR + 0.45, 0]} receiveShadow>
               <planeGeometry args={[wall.w, 0.9]} />
-              <meshStandardMaterial {...beam} color="#5a3a22" roughness={0.8} />
+              <Stoff {...beam} color="#5a3a22" roughness={0.8} />
             </mesh>
             <mesh position={[0, FLOOR + 0.92, 0.01]}>
               <boxGeometry args={[wall.w, 0.05, 0.04]} />
-              <meshStandardMaterial color="#35200f" roughness={0.8} />
+              <Stoff color="#35200f" roughness={0.8} />
             </mesh>
             <mesh position={[0, (FLOOR + 0.9 + ceiling) / 2, 0]} receiveShadow>
               <planeGeometry args={[wall.w, ceiling - FLOOR - 0.9]} />
-              <meshStandardMaterial {...plaster} color="#c9b38e" roughness={0.97} />
+              <Stoff {...plaster} color="#c9b38e" roughness={0.97} />
             </mesh>
           </group>
         ))}
         {/* Decke mit Balken */}
         <mesh position={[0, ceiling, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
           <planeGeometry args={[wallX * 2, 4.4]} />
-          <meshStandardMaterial color="#2e1d10" roughness={0.9} />
+          <Stoff color="#2e1d10" roughness={0.9} />
         </mesh>
         {[-1.4, -0.45, 0.5, 1.45].map((z) => (
           <Box key={z} at={[0, ceiling - 0.08, z]} size={[wallX * 2, 0.16, 0.18]} color="#4a2f1b" surface={beam} />
@@ -275,14 +276,14 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
             <Box at={[0, 1.02, 0]} size={[1.8, 0.06, 0.6]} color="#2f1b0d" />
             <mesh position={[0.5, 1.17, 0]} rotation={[0, 0, Math.PI / 2]}>
               <cylinderGeometry args={[0.13, 0.13, 0.28, 14]} />
-              <meshStandardMaterial color="#7a4b28" roughness={0.75} />
+              <Stoff color="#7a4b28" roughness={0.75} />
             </mesh>
           </Prop>
         </group>
         <Prop model="arena.laterne" position={[-wallX + 0.4, FLOOR + COUNTER_TOP, -0.92]} height={0.32} diameter={0.12}>
           <mesh position={[0, 0.12, 0]}>
             <cylinderGeometry args={[0.04, 0.035, 0.15, 6]} />
-            <meshStandardMaterial color="#ffcf70" emissive="#ff9f30" emissiveIntensity={1.6} />
+            <Stoff color="#ffcf70" emissive="#ff9f30" emissiveIntensity={1.6} />
           </mesh>
         </Prop>
 
@@ -295,7 +296,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
             {[-0.4, -0.1, 0.25].map((x, i) => (
               <mesh key={x} position={[x, 0.55 + (i % 2) * 0.45, 0]}>
                 <cylinderGeometry args={[0.06, 0.05, 0.16, 10]} />
-                <meshStandardMaterial color={i === 1 ? '#8e5a35' : '#b9a27c'} roughness={0.7} />
+                <Stoff color={i === 1 ? '#8e5a35' : '#b9a27c'} roughness={0.7} />
               </mesh>
             ))}
           </Prop>
@@ -305,13 +306,13 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         <Prop model="wirtsstube.krug" position={[-wallX + 0.4, FLOOR + COUNTER_TOP, -0.28]} rotY={0.6} height={0.2} diameter={0.16}>
           <mesh position={[0, 0.09, 0]}>
             <cylinderGeometry args={[0.06, 0.07, 0.18, 12]} />
-            <meshStandardMaterial color="#d9cbb0" roughness={0.6} />
+            <Stoff color="#d9cbb0" roughness={0.6} />
           </mesh>
         </Prop>
         <Prop model="wirtsstube.brezel" position={[-wallX + 0.42, FLOOR + COUNTER_TOP, -0.56]} rotY={-0.3} height={0.08} diameter={0.3}>
           <mesh position={[0, 0.05, 0]}>
             <cylinderGeometry args={[0.13, 0.1, 0.1, 14]} />
-            <meshStandardMaterial color="#a77b45" roughness={0.9} />
+            <Stoff color="#a77b45" roughness={0.9} />
           </mesh>
         </Prop>
 
@@ -330,7 +331,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           <Prop key={z} model="wirtsstube.kraeuter" position={[-wallX + 0.5, ceiling - 0.16 - 0.42, z]} rotY={i * 1.3} height={0.42} diameter={0.25}>
             <mesh position={[0, 0.2, 0]}>
               <coneGeometry args={[0.08, 0.36, 8]} />
-              <meshStandardMaterial color="#6f7a3c" roughness={0.95} />
+              <Stoff color="#6f7a3c" roughness={0.95} />
             </mesh>
           </Prop>
         ))}
@@ -339,13 +340,13 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         <Prop model="arena.fass" position={[-wallX + 0.45, FLOOR, 0.75]} rotY={0.4} height={0.6} diameter={0.5}>
           <mesh position={[0, 0.3, 0]}>
             <cylinderGeometry args={[0.22, 0.24, 0.6, 14]} />
-            <meshStandardMaterial color="#6e4427" roughness={0.8} />
+            <Stoff color="#6e4427" roughness={0.8} />
           </mesh>
         </Prop>
         <Prop model="arena.fass" position={[-wallX + 0.4, FLOOR, 1.3]} rotY={1.7} height={0.52} diameter={0.44}>
           <mesh position={[0, 0.26, 0]}>
             <cylinderGeometry args={[0.2, 0.21, 0.52, 14]} />
-            <meshStandardMaterial color="#6e4427" roughness={0.8} />
+            <Stoff color="#6e4427" roughness={0.8} />
           </mesh>
         </Prop>
         <Prop model="arena.kisten" position={[wallX - 0.45, FLOOR, 0.9]} rotY={-0.5} height={0.75} diameter={0.6}>
@@ -372,7 +373,7 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         <Prop model="arena.fass" position={[0.95, FLOOR, wallZ + 0.45]} rotY={0.9} height={0.5} diameter={0.42}>
           <mesh position={[0, 0.25, 0]}>
             <cylinderGeometry args={[0.2, 0.2, 0.5, 16]} />
-            <meshStandardMaterial color="#6b4322" roughness={0.85} />
+            <Stoff color="#6b4322" roughness={0.85} />
           </mesh>
         </Prop>
         <TavernCat position={[0.95, FLOOR + 0.5, wallZ + 0.45]} rotY={-0.4} onInteract={onInteract} />
@@ -391,17 +392,17 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
           <>
             <Tischplatte radius={tableR} cloth="#94433a" clothRadius={tableR * 0.68} />
             {/* Eigene Lampe über dem Würfeltisch, damit die Augen gut zu erkennen sind. */}
-            <pointLight position={[0, 0.55, 0.15]} color="#ffe6c2" intensity={0.7} distance={1.8} decay={2} />
+            <Lampe position={[0, 0.55, 0.15]} color="#ffe6c2" intensity={0.7} distance={1.8} decay={2} />
           </>
         )}
         {/* Mittelfuß bis zum Boden */}
         <mesh position={[0, (FLOOR * k) / 2, 0]} castShadow>
           <cylinderGeometry args={[0.07, 0.1, -FLOOR * k - 0.04, 12]} />
-          <meshStandardMaterial color="#4c2f19" roughness={0.8} />
+          <Stoff color="#4c2f19" roughness={0.8} />
         </mesh>
         <mesh position={[0, FLOOR * k + 0.03, 0]}>
           <cylinderGeometry args={[0.32, 0.36, 0.06, 20]} />
-          <meshStandardMaterial color="#3f2715" roughness={0.85} />
+          <Stoff color="#3f2715" roughness={0.85} />
         </mesh>
         <TableCandle position={[Math.sin(candleA) * (tableR - 0.07), 0, -Math.cos(candleA) * (tableR - 0.07)]} env={s} />
         <TableBursts spec={spec} />

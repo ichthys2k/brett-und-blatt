@@ -3,7 +3,8 @@
  * färbt es in die Spielerfarbe ein und zeigt während des Ladens oder bei Fehlern nahtlos den
  * Grundkörper (`fallback`).
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode, useContext } from 'react';
+import { matt, SchlichtContext } from '../stoff';
 import { Color, Mesh, MeshStandardMaterial, type Group, type Material } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -99,6 +100,8 @@ export function FigureModel({
   const [template, setTemplate] = useState<Group | null>(() => templateCache.get(modelUrl) ?? null);
   const [failed, setFailed] = useState(false);
 
+  const schlicht = useContext(SchlichtContext);
+
   useEffect(() => {
     let active = true;
     const cached = templateCache.get(modelUrl);
@@ -132,7 +135,7 @@ export function FigureModel({
     clone.traverse((node) => {
       if (!(node instanceof Mesh)) return;
       node.castShadow = castShadow;
-      if (!needsCustomMaterial) return;
+      if (!needsCustomMaterial && !schlicht) return;
       const updateMat = (mat: Material): Material => {
         const copy = mat.clone();
         if (copy instanceof MeshStandardMaterial) {
@@ -142,13 +145,15 @@ export function FigureModel({
           copy.roughness = Math.min(0.85, Math.max(0.32, copy.roughness));
           copy.needsUpdate = true;
         }
-        disposables.push(copy);
-        return copy;
+        const fertig = schlicht && copy instanceof MeshStandardMaterial ? matt(copy) : copy;
+        if (fertig !== copy) copy.dispose();
+        disposables.push(fertig);
+        return fertig;
       };
       node.material = Array.isArray(node.material) ? node.material.map(updateMat) : updateMat(node.material);
     });
     return { clone, disposables };
-  }, [template, color, glow, win, spec.tintable, castShadow]);
+  }, [template, color, glow, win, spec.tintable, castShadow, schlicht]);
 
   useEffect(() => {
     if (!instanceData) return;
