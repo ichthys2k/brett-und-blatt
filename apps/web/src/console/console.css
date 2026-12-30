@@ -6337,3 +6337,10 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   top: -0.6rem;
   transform: rotate(135deg);
 }
+
+/* Anmelde-Bilder: dieselbe Schrift wie im Fließtext, sonst sehen die Tasten anders aus als die gemerkten Bilder. */
+:root[data-shell='console'] .kns-keypad-six .kns-keypad-key,
+:root[data-shell='console'] .kns-keypad:has(.kns-keypad-six) .kns-keypad-slot {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}

@@ -14,7 +14,7 @@ import { SyncError } from './vault';
 export const LOGIN_PICTURES: readonly string[] = [
   ...PLAYER_EMOJIS,
   '🐼', '🦁', '🐘', '🦒', '🐙', '🐝', '🦋', '🐌', '🐳', '🦉',
-  '🍄', '🌵', '🍀', '🌙', '🔥', '⚽', '🎲', '🚲', '🏠', '👑',
+  '🍄', '🐟', '🍀', '🌙', '🔥', '⚽', '🎲', '🚲', '🏠', '👑',
 ];
 export const LOGIN_PICTURE_COUNT = 4;
 
