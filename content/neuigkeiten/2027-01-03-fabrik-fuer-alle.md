@@ -1,5 +1,6 @@
 titel: Deine eigene Fabrik in Mutschelbach
 wichtig: ja
+erst: datum
 link: #/welt/mutschelbach?fabrik=1
 auftrag: Tippe auf „Bauen“ und stell mit Mats einen Steinbruch auf.
 ---

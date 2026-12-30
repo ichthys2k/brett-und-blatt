@@ -52,7 +52,7 @@ const NEUE_STATIONEN: readonly GreifStation[] = [
   { id: 'mittelstadt', name: 'Mittelstadt', farbe: '#3f88a8', plaetze: [[216, -808], [215.5, -804], [215.5, -812]] },
   { id: 'goenningen', name: 'Gönningen', farbe: '#d14f7a', plaetze: [[-454.5, 756], [-455.5, 760], [-455.5, 765.5]] },
   { id: 'lichtenstein', name: 'Lichtenstein', farbe: '#6a86a8', plaetze: [[281, 989.5], [275.5, 991], [271.5, 992]] },
-  { id: 'stausee', name: 'Stausee Glems', farbe: '#2b7bbd', plaetze: [[908, 20], [908, 24], [832.5, 15]] },
+  { id: 'stausee', name: 'Stausee Glems', farbe: '#2b7bbd', plaetze: [[886, -24], [890, -23], [882, -25]] },
   { id: 'gestuet', name: 'Gestüt Marbach', farbe: '#a0522d', nur: 'marbach', plaetze: [[744, 672], [748, 672], [744.5, 676]] },
   { id: 'bodensee', name: 'Bodensee', farbe: '#3a6ea5', plaetze: [[-200, 2660], [-196, 2660], [-199.5, 2664]] },
   { id: 'schieferberg', name: 'Schieferberg', farbe: '#5f6670', plaetze: [[-636, -66], [-632, -66], [-635.5, -62]] },

@@ -14,6 +14,8 @@ export interface NewsEntry {
   task?: string;
   tech?: string;
   needs?: string;
+  /** `erst: datum`: vor dem eigenen Datum unsichtbar (Ankündigung, die früher veröffentlicht wird). */
+  held?: boolean;
 }
 
 export interface NewsWeek {
@@ -80,11 +82,15 @@ export function readNews(files: Readonly<Record<string, string>>): { entries: Ne
         important: head.wichtig === 'ja',
         ...(head.technik ? { tech: head.technik } : {}),
         ...(head.brauchst ? { needs: head.brauchst } : {}),
+        ...(head.erst === 'datum' ? { held: true } : {}),
       });
     }
   }
   return { entries, weeks };
 }
+
+/** Ohne die Einträge, deren Tag noch nicht gekommen ist (`erst: datum`). */
+export const released = (entries: readonly NewsEntry[], todayDate: string): NewsEntry[] => entries.filter((e) => !e.held || e.date <= todayDate);
 
 const DAY_MS = 86_400_000;
 const utc = (date: string) => Date.parse(`${date}T00:00:00Z`);

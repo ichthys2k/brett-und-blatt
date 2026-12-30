@@ -1,5 +1,9 @@
 import { FZ_MAX_PLAYERS } from '@brett-und-blatt/world-figurenzauber';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+vi.hoisted(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2027-01-03T12:00:00'));
+});
 import { DIRECT_GAMES } from '../src/lib/directGames';
 import { threeDGames, threeDMain } from '../src/lib/dreiD';
 import { paths, parseRoute } from '../src/lib/router';

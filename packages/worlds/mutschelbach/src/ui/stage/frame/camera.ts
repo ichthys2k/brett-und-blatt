@@ -19,6 +19,7 @@ import { STUBE_DECKE, imErdhaus } from '../../../ammerauen';
 import { ortMitId } from '../../../orte';
 import { TISCH_HOEHE } from '../../../tischSitze';
 import { WASSER_Y } from '../../../relief';
+import { seeSpiegel } from '../../../stausee/platz';
 import { kameraHoehe, standHoehe, tiefeKamera } from '../../../bruecke';
 import { KAMERA_FOV, KAMERA_UNTER_DECKE, imSeeBau, imBaustein, flugWeite } from '../constants';
 import type { Frame, FrameEnv, SceneRefs } from './types';
@@ -64,6 +65,9 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
         if (dort) return 0;
         // Unter Hängebrücken, Stegen und Plattformen zählt der Boden, nicht das Deck darüber.
         const deck = haengeWelt(x, z) ?? urwaldDeckWelt(x, z);
+        // Im vollaufenden Stausee bleibt die Kamera über dessen Spiegel.
+        const spiegel = taucht ? null : seeSpiegel(see.lageRef.current, x, z);
+        if (spiegel !== null) return Math.max(welt.relief.y(x, z), spiegel);
         if (taucht || schwimmt || (deck !== null && s.pos[1] < deck - 2)) return Math.max(welt.relief.y(x, z), taucht ? -Infinity : WASSER_Y);
         return Math.max(standHoehe(welt.relief, x, z), huegelY(ackerGrund, x, z), WASSER_Y);
       },
@@ -72,7 +76,9 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
     // In der Ich-Ansicht bleibt die Kamera am Auge (sonst blickte sie senkrecht nach unten).
     // Im Becken des Parcours bleibt die Kamera oben: Es liegt über dem Boden, nicht im Fluss.
     const imBecken = s.pos[0] > BECKEN.x0 && s.pos[0] < BECKEN.x1 && s.pos[2] > BECKEN.z0 && s.pos[2] < BECKEN.z1;
-    const tief = !flug && schwimmt && !imBecken && !kamera.hideFigure ? kameraHoehe(taucht, s.pos[0], s.pos[2]) : null;
+    // Auch im Stausee: Sein Wasser liegt weit über den Flüssen.
+    const imSee = seeSpiegel(see.lageRef.current, s.pos[0], s.pos[2]) !== null;
+    const tief = !flug && schwimmt && !imBecken && !imSee && !kamera.hideFigure ? kameraHoehe(taucht, s.pos[0], s.pos[2]) : null;
     if (tief !== null) {
       const figur: [number, number, number] = [s.pos[0], s.pos[1] + 0.7, s.pos[2]];
       camera.position.set(...tiefeKamera(welt.relief, kamera.position, figur, tief));
@@ -217,7 +223,9 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
     if (zoomRef.current === 0 && !flug && !beritten && !amBall && !reiter && !schlitten.lageRef.current.aktiv) pose.current.yaw = s.yaw + Math.PI;
   }
   warInVr.current = xrSession !== null;
-  const unter = !dort && xrSession === null && camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y;
+  const seeOben = seeSpiegel(see.lageRef.current, camera.position.x, camera.position.z);
+  const unterSee = seeOben !== null && camera.position.y < seeOben;
+  const unter = !dort && xrSession === null && (unterSee || (camera.position.y < WASSER_Y && welt.relief.y(camera.position.x, camera.position.z) < WASSER_Y));
   if (unter !== wasser.current.unter) {
     wasser.current.unter = unter;
     onUnterWasser(unter);

@@ -18,9 +18,8 @@ import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import { DEPOSITS, DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import { cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cityLive, cityRequest, type City } from '../src/lib/cityWork';
-import type { GroupLive, LiveState } from '../src/lib/groupLive';
-import { newToken } from '../src/lib/workGroups';
+import { cityLive, cityRequest, friendWorldCreate, type City } from '../src/lib/cityWork';
+import { newToken, type GroupLive, type LiveState } from '../src/lib/groupLive';
 
 const { server } = vi.hoisted(() => ({ server: process.env['STADT_SERVER'] ?? '' }));
 vi.mock('../src/lib/server', () => ({ GAME_SERVER: server }));
@@ -267,4 +266,47 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     await until(() => one.state === 'denied', 'vergessen');
     expect(JSON.stringify((await cityRequest('offen', stranger, 'load'))!.value)).not.toContain(`person:${one.you}`);
   }, 60_000);
+
+  it('private Welt: nur Eingeladene bauen, die Leitung nimmt zurück, und mit der letzten Person ist alles weg', async () => {
+    const [anna, tim, eve] = [newToken(), newToken(), newToken()] as [string, string, string];
+    expect((await friendWorldCreate(anna, ''))!.status).toBe(400);
+    const made = (await friendWorldCreate(anna, 'Anna'))!;
+    expect(made.status).toBe(201);
+    const world: City = { freunde: made.value.id as string };
+    const ask = (key: string, action: string, more: Record<string, unknown> = {}) => cityRequest(world, key, action, more);
+    // Eine erfundene Welt sieht von außen aus wie eine fremde.
+    for (const at of [world, { freunde: newToken() }]) expect(await cityRequest(at, eve, 'load')).toMatchObject({ status: 403, value: { error: 'denied' } });
+    const { invite } = (await ask(anna, 'invite'))!.value as { invite: string };
+    expect((await ask(eve, 'join', { name: 'Eve', invite: newToken() }))!.status).toBe(403);
+    expect((await ask(tim, 'join', { name: 'Tim', invite }))!.value).toMatchObject({ circle: { members: [{ name: 'Anna' }, { name: 'Tim' }], inviteUntil: null } });
+    const pair = [new Phone(world, anna), new Phone(world, tim)] as [Phone, Phone];
+    const spy = new Phone(world, eve);
+    phones.push(...pair, spy);
+    await until(() => spy.state === 'denied', 'Fremde abgewiesen');
+    await until(() => pair.every((p) => p.state === 'open' && p.online.length === 2), 'verbunden', 40_000);
+    pair.forEach((p, n) => (p.input = dig(n)));
+    await pause(2000);
+    pair.forEach((p) => (p.input = null));
+    await pause(500);
+    await expectSame(pair);
+    const [a, t] = pair;
+    expect((await ask(tim, 'people', day))!.status).toBe(403);
+    expect(((await ask(anna, 'people', day))!.value.people as { name: string }[]).map((p) => p.name).sort()).toEqual(['Anna', 'Tim']);
+    const before = a.columns();
+    const back = (await ask(anna, 'revert', { ...day, who: t.you, probe: false }))!.value.places as number;
+    expect(back).toBeGreaterThan(0);
+    await until(() => a.columns() === before - back, 'zurück');
+    // Die gesperrte Person bekommt die Leitung und kann danach wieder bauen.
+    await ask(anna, 'ban', { who: t.you, until: Date.now() + 600_000 });
+    await until(() => t.banned > 0, 'gesperrt');
+    expect((await ask(anna, 'lead', { who: t.you }))!.ok).toBe(true);
+    await until(() => t.banned === 0, 'wieder frei');
+    expect((await ask(tim, 'remove', { who: a.you }))!.ok).toBe(true);
+    await until(() => a.state === 'denied' && !t.text().includes(`person:${a.you}`), 'herausgenommen samt Beutel');
+    expect((await ask(anna, 'view'))!.status).toBe(403);
+    expect((await ask(tim, 'leave'))!.ok).toBe(true);
+    await until(() => t.state === 'denied', 'Welt weg');
+    expect((await ask(tim, 'load'))!.status).toBe(403);
+    expect(warnings).toEqual([]);
+  }, 90_000);
 });

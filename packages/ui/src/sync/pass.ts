@@ -57,7 +57,7 @@ export function deriveBlockKeys(passKey: string, name: string): Promise<VaultKey
  * Ein neuer Block gehört nur hierher, wenn ein Kind ihn zum Spielen braucht.
  */
 export const PLAY_BLOCK_NAMES: readonly string[] = [
-  'album', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
+  'album', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde', 'freundeswelten',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'klassenliste', 'klassenpakete', 'lernen', 'lob', 'narrenhof', 'partiebuch',
   'pferd', 'pokale', 'quests', 'stickerbuch', 'tafelrunde-rang', 'vr-partien', 'welten', 'welten-geteilt',
 ];
@@ -114,10 +114,10 @@ export const passPartName = (name: string, index: number): string => `${name}-te
 
 /**
  * Alle Blöcke, die es in der App gibt. Spiele melden ihren Block erst beim Laden an; beim Löschen des Passes müssen aber auch
- * die nicht geladenen getroffen werden. `tests/pass-bloecke.test.ts` prüft, dass keiner fehlt.
+ * die nicht geladenen getroffen werden, dazu das frühere `aufbau-gruppen`. `tests/pass-bloecke.test.ts` prüft, dass keiner fehlt.
  */
 export const ALL_PASS_BLOCK_NAMES: readonly string[] = [
-  'album', 'arbeitsblaetter', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde',
+  'album', 'arbeitsblaetter', 'aufbau-gruppen', 'bibliothek', 'brezelbach', 'chronik', 'drachenei', 'drachenspiel', 'einstellungen', 'freunde', 'freundeswelten',
   'geschichten', 'gruppenliste', 'hof', 'inventar', 'ki', 'klassen', 'klassenliste', 'klassenpakete', 'klassenschluessel', 'lernen',
   'lob', 'narrenhof', 'paketarchive', 'paketteilen', 'partiebuch', 'pferd', 'pokale', 'quests', 'stickerbuch', 'stunden', 'tafelrunde-rang', 'vr-partien',
   'welten', 'welten-geteilt',

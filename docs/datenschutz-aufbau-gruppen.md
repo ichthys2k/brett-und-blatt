@@ -1,8 +1,14 @@
 # Datenschutz-Beschreibung „Gruppen im Aufbauspiel“ (#2577)
 
-Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über einen Link. Der Schalter `aufbau-gruppen` ist an, seit Oberfläche und Mitbauen geprüft sind.
+**Seit 30.12.2026 gibt es die Gruppen nicht mehr**, ihre Stände sind gelöscht. Auf der Datenschutzseite steht statt des früheren Textes dieser Satz, freigegeben von Cornelius am 30.12.2026 (wortgleich übernehmen):
 
-## Text für die Datenschutzseite (wortgleich übernehmen)
+> Gruppen im Aufbauspiel gibt es nicht mehr. Ihre Stände sind gelöscht, technische Sicherungen bei Cloudflare spätestens nach 30 Tagen.
+
+Alles Folgende beschreibt den früheren Stand; nur der Abschnitt „Gemeinsame Abbauberge“ gilt weiter.
+
+Stand 29.12.2026. **Von Cornelius am 29.12.2026 freigegeben**, zuerst nur über einen Link. Der Schalter `aufbau-gruppen` ist mit den Gruppen entfallen.
+
+## Früherer Text der Datenschutzseite (bis 30.12.2026)
 
 > **Gruppen im Aufbauspiel.** Baust du mit anderen in einer Gruppe (zwei bis acht Personen; dazu kommst du mit einem Einladungslink, aus deiner Klasse oder aus einer privaten Lobby), speichert der Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, wann du beigetreten bist und was du abgebaut, gebaut und eingesammelt hast und welche Aufträge du erledigt hast, mit dem Zeitpunkt der letzten Sicherung. Sehen können das nur die Mitglieder der Gruppe; deine Klasse sieht außerdem, welche Gruppen es in ihr gibt und wer darin mitmacht, eine private Lobby nur, solange sie offen ist; der Betreiber könnte es technisch einsehen. Texte, Bilder oder Sprache speichert die Gruppe nicht. Verlässt du die Gruppe, wird dein Teil sofort gelöscht. Nimmt dich die Leitung heraus, kannst du deinen Werkort noch 30 Tage holen oder löschen, danach verschwindet er. Eine Gruppe, die 400 Tage niemand öffnet, wird ganz gelöscht. In den technischen Sicherungen des Anbieters Cloudflare bleiben gelöschte Stände höchstens 30 weitere Tage.
 

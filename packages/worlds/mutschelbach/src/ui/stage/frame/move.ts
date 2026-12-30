@@ -97,7 +97,7 @@ function moveBoat(env: FrameEnv, refs: SceneRefs, frame: Frame, fahrt: Fahrt): v
     s.yaw += Math.atan2(Math.sin(hinten - s.yaw), Math.cos(hinten - s.yaw)) * (1 - Math.exp(-dt * 1.2));
   }
   if (fertig) {
-    const [ax, ay, az] = fahrt.runde.steg;
+    const [ax, ay, az] = fahrt.runde.ziel ?? fahrt.runde.steg;
     mitmachen.fahrtRef.current = null;
     boote.current.delete('ich');
     s.pos = [ax, ay, az];
@@ -107,7 +107,7 @@ function moveBoat(env: FrameEnv, refs: SceneRefs, frame: Frame, fahrt: Fahrt): v
     meldeSprungBis.current = performance.now() + SPRUNG_MELDEN_MS;
     frame.clip = 'stehen';
     frame.vx = frame.vz = 0;
-    mitmachen.onFahrtEnde(true);
+    mitmachen.onFahrtEnde(true, !!fahrt.runde.ziel);
   }
 }
 

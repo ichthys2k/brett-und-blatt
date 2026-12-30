@@ -31,10 +31,14 @@ const KNOWN_OBJECTS: Record<string, string> = {
   PARTIES: 'PartyRoom',
   WORLD_VAULTS: 'WorldVault',
   BUILD_SITE: 'BuildSite',
-  WORK_GROUPS: 'WorkGroup',
   SHARED_MINES: 'MineSite',
   SHARED_WORLDS: 'SharedWorld',
   CITY_WORKS: 'CityWork',
+};
+/** Auf ausdrücklichen Wunsch des Betreibers gelöscht: Migration → Klassen. */
+const DELETED: Record<string, readonly string[]> = {
+  // Gruppen im Aufbauspiel, 30.12.2026 (#2577): An ihre Stelle trat die gemeinsame Stadt.
+  v25: ['WorkGroup'],
 };
 /** Bekannte R2-Buckets: Binding → Bucket und Rechtsraum. */
 const KNOWN_BUCKETS: Record<string, string> = {
@@ -75,7 +79,7 @@ function problems(config: Config): string[] {
     for (const change of Object.keys(m)) {
       if (change === 'tag') continue;
       if (change === 'new_sqlite_classes') created.push(...(m[change] as string[]));
-      else out.push(`Migration „${m.tag}“ enthält „${change}“. ${WARNING}`);
+      else if (change !== 'deleted_classes' || JSON.stringify(m[change]) !== JSON.stringify(DELETED[m.tag])) out.push(`Migration „${m.tag}“ enthält „${change}“. ${WARNING}`);
     }
   });
   for (const name of new Set(created.filter((c, i) => created.indexOf(c) !== i))) out.push(`Klasse ${name} wird in zwei Migrationen angelegt.`);
@@ -130,7 +134,7 @@ describe('wrangler.jsonc: Schutz der gespeicherten Daten', () => {
 
   it('lehnt das Entfernen von Klasse, Binding und Bucket ab und nennt den Ausweg', () => {
     expect(changed((c) => c.durable_objects.bindings.shift())).toMatch(/ROOMS.*wrangler-schutz\.test\.ts/s);
-    expect(changed((c) => c.migrations.pop())).toContain('CityWork');
+    expect(changed((c) => c.migrations.splice(-2))).toContain('CityWork');
     expect(changed((c) => c.r2_buckets.shift())).toContain('PACKAGES');
     expect(changed((c) => (c.r2_buckets[0]!.bucket_name = 'anders'))).toContain('PACKAGES');
   });

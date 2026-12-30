@@ -28,6 +28,7 @@ import type { DracheKlang } from '../useDracheKlang';
 import type { SchlittenKlang, SchlittenSchleife } from '../useSchlittenKlang';
 import type { AuenOrtId } from '../../auenOrte';
 import type { BootsRunde, Fahrt } from '../../boot';
+import type { Faehre } from '../../faehre';
 import type { Gasthof, GastForm } from '../../gasthof';
 import type { Stempelstelle } from '../../stempel';
 import type { KlangRuf } from '@brett-und-blatt/weltbau';
@@ -400,6 +401,7 @@ export interface MitmachSzene {
   stellen: readonly Stempelstelle[];
   gesammelt: ReadonlySet<string>;
   runde: BootsRunde | null;
+  faehren: readonly Faehre[];
   fahrtRef: RefObject<Fahrt | null>;
   /** Läuft eine Bootsfahrt? Solange ruht die Physik. */
   faehrt: boolean;
@@ -407,9 +409,9 @@ export interface MitmachSzene {
   fest: boolean;
   onStempel: (stelle: Stempelstelle | null) => void;
   onGast: (was: 'tafel' | GastForm | null) => void;
-  onAmBoot: (da: boolean) => void;
+  onAmBoot: (runde: BootsRunde | null) => void;
   /** Die Fahrt ist vorbei: angelegt (`true`) oder durch eine Reise abgebrochen. */
-  onFahrtEnde: (angelegt: boolean) => void;
+  onFahrtEnde: (angelegt: boolean, ueber?: boolean) => void;
 }
 
 /** Was die große VR-Tafel zeigt. */

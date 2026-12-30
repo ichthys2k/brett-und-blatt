@@ -4,6 +4,7 @@
  * fördern. Rutschen lässt sie nichts: Neben Gebautem bliebe es ohnehin aus (Schutzstreifen), und freies Graben gibt es hier noch nicht.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
+import { riverSpot } from './river';
 import { NO_SAMPLE, needsSample, tradeRecipe, tradeWare } from './trade';
 import {
   BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, RECIPES, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, checkEdit, createFactory, createSite, defaultRecipe, depositTrouble, heightsFrom,
@@ -32,6 +33,10 @@ export const SIDE = HANG_SITE.side;
 export const CORNER = { x: ORIGIN.i * CELL_M, z: ORIGIN.j * CELL_M } as const;
 
 /** Quellen, die es nur auf selbst angelegten Plätzen gibt: Am Hang und im Tal liegt kein Vorkommen für sie. */
+/** So viele Felder darf ein Anleger vom Wasser entfernt stehen. */
+const SHORE = 4;
+export const NO_RIVER = 'Ein Anleger steht am Ufer von Neckar, Echaz oder Erms.';
+
 export const FAR_SOURCES: readonly number[] = (['clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring'] as const).map((key) => BUILDING[key]);
 
 export const SPEC: BauSpec = {
@@ -334,6 +339,17 @@ export class Hill {
     return found;
   }
 
+  /** Steht ein Haus auf diesen Feldern am Ufer eines Flusses, auf dem Kähne fahren? */
+  private atRiver(at: number, width: number, height: number): boolean {
+    const { side, corner } = this.area;
+    const [x, y] = [at % side, Math.floor(at / side)];
+    if (!riverSpot(corner.x + x + width / 2, corner.z + y + height / 2)) return false;
+    return this.water.some((cell) => {
+      const [wx, wy] = [cell % side, Math.floor(cell / side)];
+      return wx >= x - SHORE && wx < x + width + SHORE && wy >= y - SHORE && wy < y + height + SHORE;
+    });
+  }
+
   /** Welche Ware dieses Haus aus einem Vorkommen holen müsste; `null`, wenn es keines braucht. */
   needs(type: number): number | null {
     const recipe = RECIPES[defaultRecipe(type)];
@@ -344,6 +360,8 @@ export class Hill {
   /** Lohnt sich dieses Haus hier? Quellen gibt es nur, wo ihr Vorkommen liegt oder der ganze Boden daraus ist. */
   offers(type: number): boolean {
     if (this.area.spec.gesperrt?.includes(type)) return false;
+    // Anleger nur, wo mehr Wasser liegt als eine Quelle.
+    if (type === BUILDING.landing) return this.water.length > 1;
     const ware = this.needs(type);
     return ware === null || !this.area.plot || [...this.site.deposits.values()].some((d) => d.ware === ware);
   }
@@ -454,6 +472,7 @@ export class Hill {
     if (this.onHeap(at, width, height)) return HEAP_KEEP;
     if (this.coversIntake(at, width, height)) return INTAKE_KEEP;
     if (type === BUILDING['trading-post'] && this.samples().length === 0) return NO_SAMPLE;
+    if (type === BUILDING.landing && !this.atRiver(at, width, height)) return NO_RIVER;
     if (type === BUILDING.tip && !this.heaps.some((h) => this.borders(at, width, height, h))) {
       return 'Eine Kippe gehört an den Rand einer Halde. Markiere zuerst mit „Halde“ eine Fläche.';
     }

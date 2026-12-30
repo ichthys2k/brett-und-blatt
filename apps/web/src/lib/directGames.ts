@@ -1,3 +1,4 @@
+import { fabrikOffen } from './fabrikStart';
 import { paths } from './router';
 
 /*
@@ -81,4 +82,4 @@ export const MEINE_FABRIK = {
   online: false,
 } as const;
 
-export const DIRECT_GAMES: readonly (typeof FIGURENZAUBER | typeof ECHAZWERK | typeof GEMEINSAME_STADT | typeof MEINE_FABRIK)[] = [FIGURENZAUBER, ECHAZWERK, GEMEINSAME_STADT, MEINE_FABRIK];
+export const DIRECT_GAMES: readonly (typeof FIGURENZAUBER | typeof ECHAZWERK | typeof GEMEINSAME_STADT | typeof MEINE_FABRIK)[] = [FIGURENZAUBER, ECHAZWERK, GEMEINSAME_STADT, ...(fabrikOffen() ? [MEINE_FABRIK] : [])];

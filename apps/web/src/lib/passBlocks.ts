@@ -1,4 +1,4 @@
-import { loadGroups, mergeGroups, sameGroups, sanitizeGroups, saveGroups, type GroupList } from './workGroups';
+import { loadFriendWorlds, mergeFriendWorlds, sameFriendWorlds, sanitizeFriendWorlds, saveFriendWorlds, type FriendWorldList } from './friendWorlds';
 import { loadSharedList, mergeSharedLists, sameSharedLists, sanitizeSharedList, saveSharedList, type SharedList } from './sharedWorlds';
 import { onPassSyncRequest, registerPassBlock } from '@brett-und-blatt/ui/sync';
 import { onFavoritesChanged } from './favorites';
@@ -422,14 +422,14 @@ export function registerWebPassBlocks(): void {
     merge: mergeSharedLists,
     same: sameSharedLists,
   });
-  // Gruppen im Aufbauspiel (#2577): Schlüssel je Gruppe, damit ein zweites Gerät dieselbe Person ist.
-  registerPassBlock<GroupList>({
-    name: 'aufbau-gruppen',
-    read: () => loadGroups(),
-    write: saveGroups,
-    sanitize: sanitizeGroups,
-    merge: mergeGroups,
-    same: sameGroups,
+  // Private Welten mit Freunden (#2577): Schlüssel je Welt, damit ein zweites Gerät dieselbe Person ist.
+  registerPassBlock<FriendWorldList>({
+    name: 'freundeswelten',
+    read: () => loadFriendWorlds(),
+    write: saveFriendWorlds,
+    sanitize: sanitizeFriendWorlds,
+    merge: mergeFriendWorlds,
+    same: sameFriendWorlds,
   });
   // Inventar der Welten (HUD H0, #1803): je Bereich und Gerät nur wachsende Zähler, je Zähler gilt das Maximum; nichts geht verloren.
   // Bleibt beim Pass (verschlüsselt), geht weder an Lehrkraft noch an Familie.
