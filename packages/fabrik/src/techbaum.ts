@@ -256,7 +256,7 @@ export const BUILDING_CHAPTER: Readonly<Partial<Record<BuildingKey, number>>> = 
   kiln: 2, 'madder-garden': 5, 'dye-works': 5, joinery: 5, lathe: 5,
   'sewing-room': 5, 'game-packer': 5, 'print-shop': 6, 'scaffold-works': 7, 'belt-maker': 8,
   'horse-gin': 2, 'undershot-wheel': 3, 'overshot-wheel': 3, channel: 3, flatrod: 5,
-  'mill-pond': 7, 'stack-yard': 2, warehouse: 3, landing: 4,
+  'mill-pond': 7, 'stack-yard': 2, warehouse: 3, landing: 4, 'griffin-roost': 6,
   'farm-field': 2, 'hen-run': 2, 'sheep-pen': 3, 'goat-pen': 2, 'cow-pen': 2, tip: 2, 'earth-loader': 2,
 };
 

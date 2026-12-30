@@ -57,7 +57,7 @@ const PAD_LT = 6;
  * Wer außerhalb der Plätze steht, kann dort einen neuen anlegen: `Works.found` bzw. in der Gruppe der Zug `found`.
  */
 export function useFactoryShell(
-  loaded: { runner: Runner; remove?: (siteId: number) => Promise<boolean> } | null, note: string, scope: string, warning?: string, group = false,
+  loaded: { runner: Runner; remove?: (siteId: number) => Promise<boolean>; restart?: () => Promise<boolean> } | null, note: string, scope: string, warning?: string, group = false,
   /** Spricht an Mats' Stelle (eigene Bahn). */
   guide?: (building: boolean) => ReactNode,
 ) {
@@ -235,7 +235,7 @@ export function useFactoryShell(
       {asked && loaded && <FoundDialog works={loaded.runner.works} tile={asked} group={group} onFound={found} onClose={() => setAsked(null)} />}
       {shown !== null && loaded && <SettlementDialog runner={loaded.runner} area={shown} onClose={() => setShown(null)} />}
       {project !== null && loaded && <ProjectDialog runner={loaded.runner} area={project} onClose={() => setProject(null)} />}
-      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, remove: group ? undefined : loaded.remove }} onDone={done} />}
+      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, remove: group ? undefined : loaded.remove, restart: group ? undefined : loaded.restart }} onDone={done} />}
     </>
   );
   return { solids, inhalt, building: building || asked !== null || shown !== null || project !== null, overlay, near, context, cleared, travel, reise, tasten: act ? KEYS : undefined };

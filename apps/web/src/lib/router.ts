@@ -427,6 +427,8 @@ export const paths = {
   /** `offen` oder der Code der Klasse. */
   /** `plot`: Feld (`plotOf`), auf dem man ankommt. */
   cityWorld: (city: string, plot?: string) => `#/welt/mutschelbach?stadtwelt=${encodeURIComponent(city)}${plot ? `&feld=${encodeURIComponent(plot)}` : ''}`,
+  /** Die eigene Fabrik zu Fuß in Mutschelbach (#2577): allein, gespeichert auf diesem Gerät. */
+  factory: '#/welt/mutschelbach?fabrik=1&bahn=1',
   /** Fabrik im Gelände (#2577). */
   hillFactory: '#/fabrik-gelaende',
   /** Echazwerk (#2577, A1): Bauansicht und der Weg zu Fuß durch die Stadt, allein und nur mit diesem Link. */

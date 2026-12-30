@@ -33,6 +33,9 @@ export interface GuideState {
 /** Der erste Schritt, den die Person noch nicht getan hat; `null`: alle. */
 export const currentStep = ({ done }: GuideState): (typeof STEPS)[number] | null => STEPS.find((s) => !done.includes(s.id)) ?? null;
 
+/** Wo Bauen nichts kostet (`purse === null`, die eigene Fabrik ohne Graben), entfällt der Satz vom Holz. */
+export const stepFor = (state: GuideState, purse: Purse | null): (typeof STEPS)[number] | null => currentStep(purse ? state : complete(state, ['wood']));
+
 export const complete = (state: GuideState, ids: readonly StepId[]): GuideState => (
   ids.every((id) => state.done.includes(id)) ? state : { ...state, done: [...new Set([...state.done, ...ids])] }
 );

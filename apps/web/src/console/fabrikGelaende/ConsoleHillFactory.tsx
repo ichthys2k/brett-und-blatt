@@ -55,7 +55,7 @@ export function ConsoleHillFactory() {
   );
 }
 
-function Factory({ welt, runner, note, technical }: { welt: Welt; runner: Loaded['runner']; note: string; technical: boolean }) {
+function Factory({ welt, runner, restart, note, technical }: { welt: Welt; runner: Loaded['runner']; restart?: Loaded['restart']; note: string; technical: boolean }) {
   const light = useLightGraphics();
   const fullDpr = useGrafikDpr();
   const dpr = light ? Math.min(1, fullDpr) : fullDpr;
@@ -64,7 +64,7 @@ function Factory({ welt, runner, note, technical }: { welt: Welt; runner: Loaded
   const { stufe, takt } = useGrafik();
   const griff = useRef<HillGrip | null>(null);
   const [second, setSecond] = useState<(Second & { counts: AreaScene['counts'] }) | null>(null);
-  const { stage, signs, tools } = useHillBuild(runner, note, griff);
+  const { stage, signs, tools } = useHillBuild(runner, note, griff, undefined, restart);
   const sites = runner.works.hills.map((h) => h.site);
   return (
     <>

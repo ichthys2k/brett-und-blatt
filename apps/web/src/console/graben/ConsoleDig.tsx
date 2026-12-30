@@ -1,4 +1,4 @@
-import { CROPS, FARM_TOOLS, REFUSAL_TEXT, TEND_TEXT, farmSummary, feedText, findFarms, herdSummary, nextStageAt, plotSummary, type CropKind, type Fed, type StrokeRefusal, type TendRefusal } from '@brett-und-blatt/farmen';
+import { CROPS, FARM_TOOLS, HOE_CHOICES, growTimes, hoeLabel, REFUSAL_TEXT, TEND_TEXT, farmSummary, feedText, findFarms, herdSummary, nextStageAt, plotSummary, type CropKind, type Fed, type HoeChoice, type StrokeRefusal, type TendRefusal } from '@brett-und-blatt/farmen';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import type { MaterialId } from '@brett-und-blatt/gelaende';
 import { BAR_MATERIALS, DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
@@ -27,8 +27,8 @@ import './graben.css';
 const DigStage = lazy(() => import('./DigStage'));
 /** Die Hacke liegt auf dem letzten Platz. */
 const HOE_SLOT = BAR_MATERIALS.length + FARM_TOOLS.findIndex((t) => t.piece === 'field');
-const SEEDS = Object.keys(CROPS) as CropKind[];
-const nextSeed = (now: CropKind, delta: -1 | 1): CropKind => SEEDS[(SEEDS.indexOf(now) + delta + SEEDS.length) % SEEDS.length]!;
+const SEEDS = HOE_CHOICES;
+const nextSeed = (now: HoeChoice, delta: -1 | 1): HoeChoice => SEEDS[(SEEDS.indexOf(now) + delta + SEEDS.length) % SEEDS.length]!;
 
 const colorOf = (material: MaterialId): number => Number.parseInt(MATERIAL_COLORS[keyOf(material)]!.slice(1), 16);
 
@@ -39,8 +39,10 @@ export function ConsoleDig() {
   /** Gewähltes Hofwerkzeug in der Leiste, `null` = ein Stoff ist gewählt. */
   const [tool, setTool] = useState<number | null>(null);
   const farm = useFarm();
-  const piece = tool === null ? null : FARM_TOOLS[tool]!.piece;
-  const [seed, setSeed] = useState<CropKind>('grain');
+  const [seed, setSeed] = useState<HoeChoice>('grain');
+  const held = tool === null ? null : FARM_TOOLS[tool]!.piece;
+  // Die Hacke stellt auch Brunnen und Bienenkörbe auf.
+  const piece = held === 'field' && (seed === 'well' || seed === 'hive') ? seed : held;
   const seedRef = useRef(seed);
   seedRef.current = seed;
   const hud = piece ? HOF_HUDS[seed] : PROBE_HUD;
@@ -90,25 +92,27 @@ export function ConsoleDig() {
     select(next);
   }, [select]);
   const onRefusal = useCallback((refusal: StrokeRefusal | TendRefusal | 'far') => push(
-    refusal === 'far' ? 'Das ist zu weit weg. Geh näher heran.' : refusal === 'unusable' ? TEND_TEXT[refusal] : REFUSAL_TEXT[refusal], 'warning'), [push]);
+    refusal === 'far' ? 'Das ist zu weit weg. Geh näher heran.' : refusal === 'unusable' || refusal === 'flowers' ? TEND_TEXT[refusal] : REFUSAL_TEXT[refusal], 'warning'), [push]);
   const dry = useMemo(() => (work ? { field: work, waterCm: -5000 } : null), [work]);
   const summary = useMemo(() => (dry ? farmSummary(findFarms(farm.cells, FARM_AREA, dry)) : null), [farm.cells, dry]);
   useEffect(() => pin('hof', summary ? { text: summary, tone: 'info' } : null), [summary, pin]);
+  const grow = useMemo(() => (dry ? growTimes(farm.cells, dry) : undefined), [farm.cells, dry]);
   /** Steht weiter, sobald etwas gewachsen ist. */
   const [clock, setClock] = useState(Date.now);
   useEffect(() => {
-    const at = nextStageAt(farm.plot, Date.now());
+    const at = nextStageAt(farm.plot, Date.now(), grow);
     if (at === null) return undefined;
     const timer = window.setTimeout(() => setClock(Date.now()), at - Date.now());
     return () => window.clearTimeout(timer);
-  }, [farm.plot, clock]);
-  const harvest = plotSummary(farm.plot, Math.max(clock, Date.now()));
+  }, [farm.plot, clock, grow]);
+  const harvest = plotSummary(farm.plot, Math.max(clock, Date.now()), grow);
   useEffect(() => pin('ernte', harvest ? { text: harvest, tone: 'info' } : null), [harvest, pin]);
   const animals = herdSummary(farm.herd);
   useEffect(() => pin('tiere', animals ? { text: animals, tone: 'info' } : null), [animals, pin]);
   const onFed = useCallback((fed: Exclude<Fed, { done: 'nothing' }>) => push(feedText(fed), fed.done === 'refused' ? 'warning' : 'info'), [push]);
-  const sowing = piece === 'field';
-  useEffect(() => pin('saat', sowing ? { text: `Hacke sät ${CROPS[seed]}. Noch einmal wählen: ${CROPS[nextSeed(seed, 1)]}.`, tone: 'info' } : null), [sowing, seed, pin]);
+  const tip = held !== 'field' ? null : seed === 'well' ? 'Ein Brunnen lässt Felder ringsum schneller wachsen.'
+    : seed === 'hive' ? 'Ein Bienenkorb gibt Honig, wenn Flachs oder Krapp in der Nähe wachsen.' : `Hacke sät ${CROPS[seed]}.`;
+  useEffect(() => pin('saat', tip ? { text: `${tip} Noch einmal wählen: ${hoeLabel(nextSeed(seed, 1)).replace('Hacke: ', '')}.`, tone: 'info' } : null), [tip, seed, pin]);
   const noAction = () => undefined;
   useHudKeys({ spec: hud, mode, onSlot: choose, onAction: noAction, enabled: !paused });
   useHudPad({ spec: hud, mode, onAction: noAction, enabled: !paused });

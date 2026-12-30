@@ -16,7 +16,7 @@ import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
 import { HEAP_KEEP, Hill, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
-import { Works, exampleWorks, type StoreRef } from '../works';
+import { GRIFFIN_SPEED, Works, exampleWorks, type StoreRef } from '../works';
 import { NO_PURSE, charge, lacking, refund, unload, type Bill, type Purse } from './cost';
 import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type Ref, type RestoredHouse, type UndoMove } from './moves';
 
@@ -263,11 +263,11 @@ function line(works: Works, move: Extract<FactoryMove, { k: 'line' }>): string |
 }
 
 /** Schneller als geradeaus in der Ebene geht es nicht. Nur ganze Zahlen: Strecke in halben Metern, zum Quadrat verglichen. */
-function plausible(works: Works, from: StoreRef, to: StoreRef, vehicle: keyof typeof VEHICLES | 'porter' | 'barge', ticks: number): boolean {
+function plausible(works: Works, from: StoreRef, to: StoreRef, vehicle: keyof typeof VEHICLES | 'porter' | 'barge' | 'griffin', ticks: number): boolean {
   const [a, b] = [works.centre(from), works.centre(to)];
   const [dx, dz] = [(a.x - b.x) * 2, (a.z - b.z) * 2];
   // Fünffaches Tempo, damit es ganz bleibt: Der Träger braucht ein Viertel länger als der Esel. Zwei Takte Luft fürs Runden.
-  const speed = vehicle === 'porter' ? VEHICLES.donkey.speed.path! * 4 : (vehicle === 'barge' ? DOWNSTREAM : VEHICLES[vehicle].speed.path!) * 5;
+  const speed = vehicle === 'porter' ? VEHICLES.donkey.speed.path! * 4 : (vehicle === 'barge' ? DOWNSTREAM : vehicle === 'griffin' ? GRIFFIN_SPEED : VEHICLES[vehicle].speed.path!) * 5;
   const [way, run] = [(ticks + 2) * speed, 50 * 100];
   return way * way >= run * run * (dx * dx + dz * dz);
 }

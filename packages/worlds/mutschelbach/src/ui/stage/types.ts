@@ -234,6 +234,8 @@ export interface MutschelbachWorldViewProps {
   people?: PeopleBandProps;
   /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
   menuExtra?: WorldMenuItem[];
+  /** Wege woandershin, als Zeilen auf der Hauptseite des Weltmenüs. */
+  menuDoors?: WorldMenuItem[];
   /** Öffnet den Stadt-Editor an der Stelle (Stadt-Koordinaten); nur auf dem Desktop gesetzt. */
   onEditCity?: (x: number, z: number) => void;
   /** Fenster der Web-App über der Stadt (Klassenchat in privaten Räumen). */

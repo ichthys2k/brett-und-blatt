@@ -847,7 +847,7 @@ function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fe
   return null;
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, graben, gebaut, onMitbauen, onLadeschritt, onStauseeFlach, onMinispiel, pferdSpeicher }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, menuDoors, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, graben, gebaut, onMitbauen, onLadeschritt, onStauseeFlach, onMinispiel, pferdSpeicher }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -2633,7 +2633,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     {
       id: 'zusammen',
       title: 'Zusammen spielen',
-      hint: 'Online-Tisch, Namen, Ruhe, Schutzblase',
+      hint: raum.length > 0 ? 'Online-Tisch, Namen, Ruhe, Schutzblase' : 'Namen, Ruhe, Schutzblase',
       sections: [
         { id: 'room', items: raum },
         {
@@ -2693,7 +2693,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       ],
     },
   ];
-  const menuFooter: WorldMenuItem[] = [{ id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }];
+  const menuFooter: WorldMenuItem[] = [...(menuDoors ?? []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }];
 
   const lage = useMemo(() => {
     const r = placement?.rects;

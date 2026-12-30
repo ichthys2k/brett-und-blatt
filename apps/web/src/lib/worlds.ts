@@ -71,6 +71,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   people?: PeopleBandProps;
   /** Weitere Einträge der Plattform für den Weltabschnitt des Weltmenüs (G1 #1966), z. B. die Welt-Plätze. */
   menuExtra?: WorldMenuItem[];
+  /** Nur Mutschelbach: Wege woandershin als Zeilen auf der Hauptseite des Weltmenüs („Meine Fabrik“, „Zurück in die Stadt“). */
+  menuDoors?: WorldMenuItem[];
   onCreateRoom?: () => void;
   onJoinRoom?: () => void;
   onCopyRoom?: () => void;

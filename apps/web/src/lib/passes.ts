@@ -2,6 +2,7 @@ import { cleanCrest } from '@brett-und-blatt/engine';
 import { TERRAIN_BOOK_KEY } from '@brett-und-blatt/hud/light';
 import { queueMapPurge } from '@brett-und-blatt/hud/map-data';
 import { MEDIA_BOOK_KEY, queueMediaPurge } from '../../../../packages/games/grosser-preis/src/mediaStore';
+import { FACTORY_KEY, queueFactoryPurge } from './factoryStore';
 import { WORKSITE_KEY, queueWorksitePurge } from './worksiteStore';
 import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
@@ -240,6 +241,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:preis-medien',
   // Kennung des Werkorts in der offenen Welt (Gruben, Fabrik, Beutel): Er liegt in IndexedDB, nur auf diesem Gerät.
   'brett-und-blatt:werkort',
+  // Kennung der eigenen Fabrik (`factoryStore.ts`), ebenso.
+  'brett-und-blatt:fabrik',
   'brett-und-blatt:blatt-links',
   // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
   'brett-und-blatt:blatt-abgabe',
@@ -251,7 +254,7 @@ export const SCOPED_KEYS = [
   ...LATE_SCOPED_KEYS,
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:werkort', 'brett-und-blatt:aufbau-gruppen', 'brett-und-blatt:freundeswelten', 'brett-und-blatt:welten-platz', 'brett-und-blatt:welten-geteilt', 'brett-und-blatt:welten-geteilt-stand', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:werkort', 'brett-und-blatt:fabrik', 'brett-und-blatt:aufbau-gruppen', 'brett-und-blatt:freundeswelten', 'brett-und-blatt:welten-platz', 'brett-und-blatt:welten-geteilt', 'brett-und-blatt:welten-geteilt-stand', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
 /**
  * Was eine Person nach außen ausweist: Kennung, Schlüssel zu Sicherung und Ausweis, Freundschaften, Verbindungen nach Hause und
  * Schlüssel der Leitung. Wer beim Trennen verschmolzener Pässe eine eigene Kennung bekommt, nimmt nichts davon mit.
@@ -431,6 +434,7 @@ export function createPassBook(store: Store) {
     queueMapPurge(store, `${prefix}${TERRAIN_BOOK_KEY}`);
     queueMediaPurge(store, `${prefix}${MEDIA_BOOK_KEY}`);
     queueWorksitePurge(store, `${prefix}${WORKSITE_KEY}`);
+    queueFactoryPurge(store, `${prefix}${FACTORY_KEY}`);
     for (const key of store.keys().filter((k) => k.startsWith(prefix))) store.remove(key);
     store.remove(`${BEFORE_SPLIT_PREFIX}${id}`);
   }
@@ -439,6 +443,7 @@ export function createPassBook(store: Store) {
     queueMapPurge(store);
     queueMediaPurge(store);
     queueWorksitePurge(store);
+    queueFactoryPurge(store);
     for (const key of store.keys().filter(isScoped)) store.remove(key);
   }
 
@@ -711,7 +716,7 @@ export function createPassBook(store: Store) {
 
   /**
    * Zwei Personen in einem einzigen Pass: Der bisherige bleibt, wie er ist (für die andere). Daneben entsteht ein Pass mit eigener
-   * Kennung und einer Kopie der Stempel und Stände. Er wird noch nicht aktiv. null: Die Höchstzahl ist erreicht.
+   * Kennung und einer Kopie der Stempel und Stände, aber ohne Fabrik: Sonst schrieben beide in dieselbe. Er wird noch nicht aktiv. null: Die Höchstzahl ist erreicht.
    */
   function copyBeside(current: { name: string; avatar: string; hasCode: boolean; crest?: string }, name: string, token: string): string | null {
     const source = leavingPass(current);
@@ -719,7 +724,7 @@ export function createPassBook(store: Store) {
     const before = list();
     if (before.length >= MAX_PASSES) return null;
     const id = randomId();
-    const data = store.keys().filter((key) => isScoped(key) && !IDENTITY_KEYS.includes(key)).map((key) => [key, store.get(key)!] as const);
+    const data = store.keys().filter((key) => isScoped(key) && !IDENTITY_KEYS.includes(key) && key !== FACTORY_KEY).map((key) => [key, store.get(key)!] as const);
     data.push([DEVICE_TOKEN_KEY, JSON.stringify(token)], ['brett-und-blatt:profil', JSON.stringify({ name, avatar: source.avatar, at: Date.now() })]);
     saveList([...before, { id, name, avatar: source.avatar, hasCode: false, scope: PASS_SCOPE, ...(source.crest ? { crest: source.crest } : {}) }]);
     if (!list().some((entry) => entry.id === id) || !data.every(([key, value]) => setChecked(`${STASH_PREFIX}${id}:${key}`, value))) {

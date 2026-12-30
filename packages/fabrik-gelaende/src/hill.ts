@@ -167,6 +167,8 @@ export interface Heap {
 /** Steinbruch mit oder ohne Abraum. Ohne ist die Vorgabe. */
 export const quarryRecipe = (soil: boolean): number =>
   (soil ? RECIPES.findIndex((r) => r.building === BUILDING.quarry && r.spoil !== undefined) : defaultRecipe(BUILDING.quarry));
+/** Die Erzgrube auf Kupfer (V3). */
+const COPPER_MINE = RECIPES.findIndex((r) => r.building === BUILDING['ore-mine'] && !r.retired && r.outputs[0]![0] === WARE['copper-ore']);
 export const givesSoil = (b: BuildingNode): boolean => b.recipe?.spoil !== undefined;
 
 export class Hill {
@@ -366,7 +368,14 @@ export class Hill {
     // Anleger nur, wo mehr Wasser liegt als eine Quelle.
     if (type === BUILDING.landing) return this.water.length > 1;
     const ware = this.needs(type);
-    return ware === null || !this.area.plot || [...this.site.deposits.values()].some((d) => d.ware === ware);
+    const wares = type === BUILDING['ore-mine'] ? [ware, WARE['copper-ore']] : [ware];
+    return ware === null || !this.area.plot || [...this.site.deposits.values()].some((d) => wares.includes(d.ware));
+  }
+
+  /** Steht diese Erzgrube auf Kupfer statt auf Bohnerz? */
+  private onCopper(type: number, at: number, width: number, height: number): boolean {
+    const iron = this.needs(type);
+    return type === BUILDING['ore-mine'] && iron !== null && !this.reaches(iron, at, width, height) && this.reaches(WARE['copper-ore'], at, width, height);
   }
 
   private coversIntake(at: number, width: number, height: number): boolean {
@@ -483,7 +492,7 @@ export class Hill {
       return 'Ein Erdlader gehört an den Rand einer Halde. Er lädt ihre Erde auf eine Bahn.';
     }
     const source = this.needs(type);
-    if (source !== null && !this.reaches(source, at, width, height)) {
+    if (source !== null && !this.reaches(source, at, width, height) && !this.onCopper(type, at, width, height)) {
       if (this.area.pit) return 'Ein Steinbruch braucht Kalkstein. Stell ihn an den Rand der hellen Fläche.';
       if (!this.area.plot) return 'Hier unten gibt es keinen Kalkstein. Brich ihn oben am Hang und bring ihn mit einer Linie her.';
       return this.offers(type)
@@ -514,6 +523,7 @@ export class Hill {
       const { width, height } = BUILDINGS[zug.type]!;
       this.grade(this.gradeFor(place.at, width, height) as Grade);
       zug = { ...zug, feld: place.at };
+      if (zug.recipe === undefined && this.onCopper(zug.type, place.at, width, height)) zug = { ...zug, recipe: COPPER_MINE };
       if (zug.type === BUILDING['trading-post']) {
         const ware = zug.recipe === undefined ? this.samples()[0]! : tradeWare(zug.recipe);
         if (ware === null || !this.samples().includes(ware)) return ware === null ? NO_SAMPLE : needsSample(ware);
