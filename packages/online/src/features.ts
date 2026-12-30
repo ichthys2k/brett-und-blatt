@@ -124,6 +124,11 @@ export const FEATURES = {
     detail: 'Eine Klasse oder die öffentliche Stadt baut an einem gemeinsamen Stand. Der Server hält 30 Tage fest, wer wann welche Stelle geändert hat, damit die Leitung es zurücknehmen kann. Datenschutztext in `docs/datenschutz-stadtwelt.md`: Text und Schalter für Klassen und die öffentliche Stadt am 30.12.2026 von Cornelius freigegeben.',
     issues: [2577],
   },
+  freundeswelt: {
+    label: 'Private Welt mit Freunden im Aufbauspiel',
+    detail: 'Bis zu acht Personen bauen auf Einladung an einem eigenen gemeinsamen Stand. Der Server speichert den selbst gewählten Namen, einen Prüfwert des Schlüssels, Beutel und Bauten und hält 30 Tage fest, wer wann welche Stelle geändert hat, damit die Leitung der Welt es zurücknehmen kann. Text in `docs/datenschutz-freundeswelt.md`: Freigabe ausstehend.',
+    issues: [2577],
+  },
   abbauberge: {
     label: 'Gemeinsame Abbauberge im Aufbauspiel',
     detail: 'Alle in der Stadt graben an denselben vier Bergen. Der Server speichert den Boden und je zufälligem Schlüssel eines Geräts, wie viel von welchem Stoff insgesamt gegraben wurde, und den Zeitpunkt des letzten Stichs, ohne Namen und ohne Verlauf. Löschen auf Knopfdruck und 90 Tage nach dem letzten Stich. Datenschutztext (`docs/datenschutz-aufbau-gruppen.md`) freigegeben am 28.12.2026.',

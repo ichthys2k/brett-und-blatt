@@ -1,15 +1,17 @@
 /*
- * Gemeinsamer Stand je Stadt (#2577, Schalter `stadtwelt`) als Durable Object, eines je Klassenstadt und eines für die öffentliche.
+ * Gemeinsamer Stand je Stadt (#2577, Schalter `stadtwelt`) als Durable Object, eines je Klassenstadt, eines für die öffentliche und
+ * eines je privater Welt mit Freunden (Schalter `freundeswelt`, Zugehörigkeit in `@brett-und-blatt/werkort/friends`).
  * Regeln, Rechnen und Rücknahme liegen in `CityRoom` (`@brett-und-blatt/werkort/live`); hier nur Verbindungen, Datenbank, Rechte
  * und Fristen. Plan docs/spiele/stadtwelt.md, Daten docs/datenschutz-stadtwelt.md (Entwurf).
  */
 import { DurableObject } from 'cloudflare:workers';
 import { MessageBudget, cleanPersonName } from '@brett-und-blatt/online';
 import { JOURNAL_DAYS, JOURNAL_MAX, Journal, type JournalRow, type RevertFilter } from '@brett-und-blatt/werkort';
+import { FRIEND_ACTIONS, FRIENDS_TTL_MS, friendAct, friendCreate, friendExpired, friendSeat, friendVisit, type FriendCircle, type FriendDeps, type FriendMeeting } from '@brett-und-blatt/werkort/friends';
 import { BEAT_MS, CITY_MAX_LINES, CityRoom, readToRoom, type CitySaved, type CityStore, type Entry, type Line, type QueueState } from '@brett-und-blatt/werkort/live';
 import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
 
-export const CITY_ACTIONS: ReadonlySet<string> = new Set(['load', 'people', 'revert', 'ban', 'plots', 'unplot', 'report', 'forget']);
+export const CITY_ACTIONS: ReadonlySet<string> = new Set(['load', 'people', 'revert', 'ban', 'plots', 'unplot', 'report', 'forget', ...FRIEND_ACTIONS]);
 /** Nur mit Betreiber-Schlüssel, für die öffentliche Stadt. */
 const OPERATOR_ACTIONS: ReadonlySet<string> = new Set(['reports', 'settle']);
 /** Aktionen einer Klasse, nach denen jemand nicht mehr dazugehört. */
@@ -54,6 +56,8 @@ const personOf = async (city: string, id: string): Promise<string> => short(awai
 
 /** Die Welt lädt erst, wer in einer Stadt baut: Sonst startete der Server für alle Räume langsamer. */
 const loadGround = () => import('@brett-und-blatt/fabrik-gelaende/stadt');
+
+const isFriends = (city: string): boolean => city.startsWith('freunde:');
 
 export class CityTooMuch extends Error {}
 
@@ -119,6 +123,8 @@ export class CityWork extends DurableObject<CityEnv> {
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** Wer heute wo gemeldet hat: nur im Speicher, damit niemand die Zahl hochtreibt. Abgelegt wird keine meldende Person. */
   private readonly reported = new Set<string>();
+  /** Wo sich die Freunde gerade sehen: nur im Speicher. */
+  private meeting: FriendMeeting | null = null;
 
   /** Erst, wenn jemand baut: Nach dem Abgleich mit einer Klasse ohne gemeinsame Stadt bleibt nichts liegen. */
   private tables(): void {
@@ -145,6 +151,57 @@ export class CityWork extends DurableObject<CityEnv> {
     return row ? (JSON.parse(row.text) as string) : null;
   }
 
+  private get circle(): FriendCircle | null {
+    if (this.city === null) return null;
+    const row = [...this.ctx.storage.sql.exec<{ text: string }>("SELECT text FROM kopf WHERE schluessel = 'kreis'")][0];
+    return row ? (JSON.parse(row.text) as FriendCircle) : null;
+  }
+
+  private setCircle(circle: FriendCircle): void {
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO kopf VALUES ('kreis', ?)", JSON.stringify(circle));
+  }
+
+  private friendDeps(city: string): FriendDeps {
+    return {
+      now: Date.now(),
+      proof: (text) => proofOf(city, text),
+      random: () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
+      cleanName: cleanPersonName,
+      meeting: { get: () => this.meeting, set: (place) => void (this.meeting = place) },
+    };
+  }
+
+  /** Legt eine private Welt an; `taken`, wenn es unter dieser Kennung schon eine gibt. */
+  async create(city: string, json: string): Promise<{ status: number; body: string } | 'taken'> {
+    return this.inTurn(async () => {
+      if (this.city !== null) return 'taken';
+      const { status, value, circle } = await friendCreate(JSON.parse(json) as Record<string, unknown>, this.friendDeps(city));
+      if (circle) {
+        this.tables();
+        this.ctx.storage.sql.exec("INSERT OR REPLACE INTO kopf VALUES ('stadt', ?)", JSON.stringify(city));
+        this.setCircle(circle);
+        await this.plan();
+      }
+      return { status, body: JSON.stringify(value) };
+    });
+  }
+
+  private async friends(city: string, body: Record<string, unknown>): Promise<[number, unknown]> {
+    const before = this.circle;
+    if (!before) return [403, { error: 'denied' }];
+    const { status, value, circle, gone } = await friendAct(before, body, this.friendDeps(city));
+    if (circle === null) await this.wipe();
+    else if (circle) {
+      this.setCircle(circle);
+      // Hat noch niemand gebaut, gibt es auch keinen Beutel; dafür soll nicht erst die Welt entstehen.
+      const built = this.room !== null || [...this.ctx.storage.sql.exec("SELECT 1 FROM kopf WHERE schluessel = 'fassung'")].length > 0;
+      if (gone && built) await this.forget(city, gone, Date.now());
+      // Wer die Leitung bekommt, könnte eine eigene Sperre sonst nicht aufheben.
+      if (built && circle.lead !== before.lead) (await this.open(city)).ban(circle.lead, 0, Date.now());
+    }
+    return [status, value];
+  }
+
   private classSeats(city: string): ClassSeats | null {
     if (!city.startsWith('klasse:')) return null;
     const { CLASSES } = this.env;
@@ -152,8 +209,17 @@ export class CityWork extends DurableObject<CityEnv> {
     return namespace.get(namespace.idFromName(city.slice('klasse:'.length))) as unknown as ClassSeats;
   }
 
-  /** Wer ist das? In der Klasse zählt die Mitgliedschaft, öffentlich der Schlüssel des Geräts. */
+  /** Wer ist das? In der Klasse und unter Freunden zählt die Mitgliedschaft, öffentlich der Schlüssel des Geräts. */
   private async seat(city: string, key: string): Promise<Seat | null> {
+    if (isFriends(city)) {
+      const proof = await proofOf(city, key);
+      const { circle } = this;
+      if (!circle || !friendSeat(circle, proof)) return null;
+      const visited = friendVisit(circle, Date.now());
+      if (visited) this.setCircle(visited);
+      await this.plan();
+      return { who: short(proof), proof, lead: circle.lead === short(proof) };
+    }
     const seats = this.classSeats(city);
     if (!seats) return PUBLIC_KEY.test(key) ? this.checked(await proofOf(city, key), false) : null;
     const member = await seats.cityMember(key);
@@ -194,7 +260,8 @@ export class CityWork extends DurableObject<CityEnv> {
   }
 
   private async plan(): Promise<void> {
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + DAY_MS);
+    const due = await this.ctx.storage.getAlarm();
+    if (due === null || due > Date.now() + DAY_MS) await this.ctx.storage.setAlarm(Date.now() + DAY_MS);
   }
 
   /** `operator`: Der Worker hat den Betreiber-Schlüssel geprüft. */
@@ -202,6 +269,14 @@ export class CityWork extends DurableObject<CityEnv> {
     return this.inTurn(async () => {
       const reply = (status: number, value: unknown) => ({ status, body: JSON.stringify(value) });
       const body = JSON.parse(json) as Record<string, unknown>;
+      if (FRIEND_ACTIONS.has(String(body.action))) {
+        if (!isFriends(city) || operator) return reply(400, { error: 'action' });
+        try {
+          return reply(...(await this.friends(city, body)));
+        } finally {
+          this.rest();
+        }
+      }
       const seat = operator ? { who: '', proof: '', lead: true } : await this.seat(city, String(body.key));
       if (!seat) return reply(403, { error: 'denied' });
       const now = Date.now();
@@ -306,6 +381,7 @@ export class CityWork extends DurableObject<CityEnv> {
   }
 
   private async names(city: string): Promise<Map<string, string>> {
+    if (isFriends(city)) return new Map(this.circle?.members.map(({ who, name }) => [who, name]));
     const seats = this.classSeats(city);
     if (!seats) return new Map([...this.ctx.storage.sql.exec<{ wer: string; name: string }>("SELECT wer, name FROM leute WHERE name != ''")].map((r) => [r.wer, r.name]));
     return new Map(await Promise.all(((await seats.cityMembers()) ?? []).map(async ({ id, name }) => [await personOf(city, id), name] as const)));
@@ -335,6 +411,7 @@ export class CityWork extends DurableObject<CityEnv> {
   private async wipe(): Promise<void> {
     this.room?.closeAll();
     this.room = null;
+    this.meeting = null;
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }
@@ -346,6 +423,8 @@ export class CityWork extends DurableObject<CityEnv> {
       if (!city) return;
       const { sql } = this.ctx.storage;
       const now = Date.now();
+      const { circle } = this;
+      if (circle && friendExpired(circle, now)) return this.wipe();
       sql.exec('DELETE FROM protokoll WHERE bis < ?', now - JOURNAL_DAYS * DAY_MS);
       sql.exec('DELETE FROM protokoll WHERE nr <= (SELECT nr FROM protokoll ORDER BY nr DESC LIMIT 1 OFFSET ?)', JOURNAL_MAX);
       const bans = [...sql.exec<{ text: string }>("SELECT text FROM kopf WHERE schluessel = 'sperren'")][0];
@@ -358,7 +437,9 @@ export class CityWork extends DurableObject<CityEnv> {
         for (const { wer } of [...sql.exec<{ wer: string }>('SELECT wer FROM leute WHERE zuletzt < ?', now - PUBLIC_DAYS * DAY_MS)]) await this.forget(city, wer, now);
       }
       this.rest();
-      await this.ctx.storage.setAlarm(now + DAY_MS);
+      // Eine verlassene private Welt hat nach 30 Tagen nichts mehr aufzuräumen und schläft bis zu ihrer Frist.
+      const idle = circle !== null && now - circle.usedAt > (JOURNAL_DAYS + 2) * DAY_MS;
+      await this.ctx.storage.setAlarm(idle ? circle.usedAt + FRIENDS_TTL_MS : now + DAY_MS);
     });
   }
 
