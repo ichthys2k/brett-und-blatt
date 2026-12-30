@@ -3,6 +3,7 @@
  * Zug in die gemeinsame Reihe und gilt erst, wenn er von dort zurückkommt; gerechnet wird in der Reihe (`GroupSite.tick`).
  * „Zurück“ und „Vor“ gelten nur für die eigenen Umbauten. Rein, ohne React und three.
  */
+import type { Track } from '@brett-und-blatt/bahn';
 import { quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { Runner } from '../fabrikGelaende/runner';
@@ -131,8 +132,16 @@ export class GroupRunner extends Runner {
     return this.send(lineMove(this.works, draft, old), 'other', done);
   }
 
-  override removeLine({ area, id }: { area: number; id: number }): void {
-    this.send({ k: 'unline', area: area as AreaIndex, id }, 'other');
+  override removeLine({ area, id }: { area: number; id: number }, done?: () => void): void {
+    this.send({ k: 'unline', area: area as AreaIndex, id }, 'other', done);
+  }
+
+  /** Das Gleis steht danach in `works.rails`; die Linie vergibt die Reihe. */
+  override saveRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, track: Track, done: (line: { area: number; id: number }) => void): boolean {
+    return this.send(
+      { k: 'rail', from: [from.area as AreaIndex, from.id], to: [to.area as AreaIndex, to.id], ware, travel: [travel.there, travel.back], track },
+      'other', () => done(this.works.rails.at(-1)!.line),
+    );
   }
 
   override undo(): boolean {

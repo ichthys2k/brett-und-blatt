@@ -16,9 +16,12 @@ export function needOf(works: Works, rails: number): RailNeed {
   const stores = works.stores();
   const filled = stores.some((s) => s.store.input.some((n) => n > 0));
   if (!filled && !works.hills.some((h) => [...h.site.buildings.values()].some((b) => b.type.id === BUILDING.quarry))) return 'quarry';
-  if (!stores.some((s) => s.ref.area === 0)) return 'store';
-  if (!filled && !works.hills[0]!.site.lanes.some((lane) => lane !== 0)) return 'belt';
-  return new Set(stores.map((s) => s.ref.area)).size < 2 ? 'valley' : 'rail';
+  // Ein Gleis verbindet zwei beliebige Plätze; die Schritte für den ersten Zug führen vom Hang ins Tal.
+  const places = new Set(stores.map((s) => s.ref.area));
+  if (places.size >= 2 && filled) return 'rail';
+  if (!places.has(0)) return 'store';
+  if (!filled && !works.hills.some((h) => h.site.lanes.some((lane) => lane !== 0))) return 'belt';
+  return places.size < 2 ? 'valley' : 'rail';
 }
 
 export const NEED_LINES: Readonly<Record<Exclude<RailNeed, 'rail' | 'running'>, string>> = {

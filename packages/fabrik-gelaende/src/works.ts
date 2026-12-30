@@ -3,6 +3,8 @@
  * zwischen ihren Lagern. Die Regeln der Linien stehen im Kern (`lines.ts`, `traffic.ts`); hier stehen nur Bedienung und Fahrzeit.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
+import { MAX_RAILS, type Rail } from './rails';
+import type { Track } from '@brett-und-blatt/bahn';
 import {
   BUILDING, BUILDINGS, RECIPES, VEHICLE_LOADS, WARES, applyFactoryCommand, createFactory, defaultRecipe, lineSpec, lineState,
   type BuildingNode, type Edit, type Factory, type Route, type RouteSpec, type Site,
@@ -79,6 +81,18 @@ export class Works {
   private lay(hill: Hill): void {
     const { tx, tz, tw, th } = hill.area.region;
     for (let z = tz; z < tz + th; z++) for (let x = tx; x < tx + tw; x++) if (hill.field.covers(x, z)) this.tiles.set(tileNumber(x, z), hill);
+  }
+
+  /** Eigene Bahnen im gemeinsamen Stand. Allein bleibt die Liste leer; dort stehen sie auf dem Gerät. */
+  rails: readonly Rail[] = [];
+
+  /** Linie und Gleis in einem; der Grund, wenn es nicht geht. */
+  addRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, track: Track): string | null {
+    if (this.rails.length >= MAX_RAILS) return `Mehr als ${MAX_RAILS} Gleise gehen nicht.`;
+    const line = this.saveRail(from, to, ware, travel);
+    if (typeof line === 'string') return line;
+    this.rails = [...this.rails, { track, from, to, line }];
+    return null;
   }
 
   /** Warum hier kein Platz mehr angelegt werden kann; `null`, wenn es geht. Was die Landschaft hergibt, sagt `areaAt`. */
@@ -316,6 +330,7 @@ export class Works {
   }
 
   removeLine({ area, id }: { area: number; id: number }): void {
+    this.rails = this.rails.filter((r) => r.line.area !== area || r.line.id !== id);
     applyFactoryCommand(this.factory, { site: this.hills[area]!.site.id, command: { kind: 'unroute', id } });
   }
 
