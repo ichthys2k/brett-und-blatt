@@ -5,9 +5,8 @@
  */
 import type { SiteCommand } from '@brett-und-blatt/fabrik-gelaende/shared/site';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
-import { GroupLive, type GroupLiveOptions, type LiveSite } from './groupLive';
+import { GroupLive, type GroupAnswer, type GroupLiveOptions, type LiveSite } from './groupLive';
 import { GAME_SERVER } from './server';
-import type { GroupAnswer } from './workGroups';
 
 /** `offen`: die öffentliche Stadt; sonst der Code der Klasse. */
 export type City = 'offen' | { klasse: string };

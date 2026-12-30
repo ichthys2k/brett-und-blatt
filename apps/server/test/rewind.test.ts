@@ -17,8 +17,6 @@ describe('Zurückspulen: Prüfung', () => {
     }
     expect(rewindTarget('baustelle', 'mutschelbach')).toBe('mutschelbach');
     expect(rewindTarget('baustelle', 'andere')).toBeNull();
-    expect(rewindTarget('gruppe', 'ab'.repeat(16))).toBe('ab'.repeat(16));
-    expect(rewindTarget('gruppe', 'ab')).toBeNull();
     expect(rewindTarget('abbauberg', 'kalkberg')).toBe('kalkberg');
     expect(rewindTarget('abbauberg', 'achalm')).toBeNull();
     expect(rewindTarget('stadt', 'offen')).toBe('offen');

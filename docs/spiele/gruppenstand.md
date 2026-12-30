@@ -1,6 +1,6 @@
 # Gruppenstand im Aufbauspiel
 
-> **Seit 30.12.2026 abgelöst** durch die gemeinsame Stadt ([stadtwelt.md](stadtwelt.md)). Der Schalter ist aus, die gespeicherten Gruppen werden auf Wunsch von Cornelius gelöscht. Die Verbindung (`packages/werkort/src/live`) nutzt die Stadt weiter.
+> **Nur noch zum Nachlesen.** Die Gruppen sind seit 30.12.2026 auf Wunsch von Cornelius gelöscht, Server und Oberfläche entfernt; an ihre Stelle trat die gemeinsame Stadt ([stadtwelt.md](stadtwelt.md)). Sie nutzt die Verbindung aus `packages/werkort/src/live` weiter.
 
 Masterplan B6 und B8 (#2577). Zwei bis acht Personen teilen auf Einladung einen Stand auf dem Server. Der Schalter `aufbau-gruppen` ist an (29.12.2026), zuerst nur über einen Link. Die Oberfläche liegt unverlinkt unter `#/aufbau-gruppen`, gebaut wird unter `#/welt/mutschelbach?gruppe=<Kennung>` (D5).
 
