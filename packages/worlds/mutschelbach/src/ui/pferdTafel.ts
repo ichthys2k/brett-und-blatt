@@ -6,7 +6,7 @@ import type { Ruf } from './usePferd';
 export const RUF_SATZ: Record<Ruf, string> = {
   kommt: 'Du pfeifst. Dein Pferd kommt.',
   weit: 'Zu weit weg: Dein Pferd hört dich nicht. Es wartet am Gestüt.',
-  fremd: 'Noch kennt dich kein Pferd. Eines wartet am Gestüt bei Eningen (Menü „Zum Gestüt“).',
+  fremd: 'Noch kennt dich kein Pferd. Eines wartet auf Gestüt Marbach (Menü „Zum Gestüt“).',
   'kein-platz': 'Hier ist kein Platz für dein Pferd.',
 };
 
