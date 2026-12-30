@@ -55,6 +55,7 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
 export class CitySite extends SharedSite {
   constructor(work: LiveDigWork, factory: SharedFactory | null, me: string, ground: Ground, world: WorldVersions, send: (command: SiteCommand) => void, private readonly own: boolean) {
     super(work, factory, me, ground, world, send);
+    work.keepsOwners = own;
   }
 
   protected override dig(who: string, c: DigCommand): void {

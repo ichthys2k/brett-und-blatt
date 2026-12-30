@@ -1,5 +1,6 @@
 /** Was beim Graben geschieht, als Meldungen für Klang, Anzeige und Quests. Nie, wie lange jemand braucht. */
 import type { StationKind } from '@brett-und-blatt/werkort';
+import type { WareId } from '@brett-und-blatt/fabrik';
 import type { Upgrade } from './tools';
 import { WILD_WOOD, type WildSpecies } from './wild';
 import { SPECIES, materialOf, type MaterialId, type SpeciesId, type Stage } from '@brett-und-blatt/gelaende';
@@ -22,6 +23,11 @@ export type Deed =
   /** Dasselbe draußen in der Welt; `x`, `z` in Metern. */
   | { kind: 'wildChopped'; x: number; z: number }
   | { kind: 'wildFelled'; x: number; z: number; species: WildSpecies; wood: number; saplings: number }
+  /** Neben sich abgelegt oder vom Boden aufgehoben; `left` liegt noch da, weil es nicht in den Beutel passt. */
+  | { kind: 'dropped'; ware: WareId; wares: number }
+  | { kind: 'picked'; ware: WareId; wares: number; left: number }
+  /** Hier liegt schon zu viel. */
+  | { kind: 'heapsFull' }
   | { kind: 'planted'; i: number; j: number; species: SpeciesId }
   | { kind: 'crafted'; upgrade: Upgrade }
   | { kind: 'built'; station: StationKind }

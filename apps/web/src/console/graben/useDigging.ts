@@ -42,7 +42,7 @@ function play(deed: Deed): void {
     shovelAt = now;
     sound.play('aufbau-graben', { rate });
   } else if (deed.kind === 'dug') sound.play(STONE[Math.floor(Math.random() * STONE.length)]!, { rate });
-  else sound.play(deed.kind === 'dumped' ? 'kenney-aufprall-weich' : 'kenney-hud-geht-nicht', { volume: 0.6 });
+  else sound.play(deed.kind === 'dumped' || deed.kind === 'dropped' || deed.kind === 'picked' ? 'kenney-aufprall-weich' : 'kenney-hud-geht-nicht', { volume: 0.6 });
 }
 
 export interface Digging {
@@ -59,7 +59,6 @@ export interface Digging {
   /** Nach jedem Bild mit Ereignissen: Klang, Beutel, Wahl. */
   dug(deeds: readonly Deed[]): void;
   make(make: (work: DigWork) => Deed | null): Deed | null;
-  dropWood(wares: number): void;
   choose(slot: number): void;
   step(delta: -1 | 1): void;
 }
@@ -100,11 +99,7 @@ export function useDigTools(work: DigWork | null): Omit<Digging, 'warning' | 'sa
     show();
     return deed;
   }, [work, show]);
-  const dropWood = useCallback((wares: number) => {
-    work?.discardWood(wares);
-    show();
-  }, [work, show]);
   const choose = useCallback((slot: number) => setChosen((now) => (work && choiceAt(slot, forest, work.bag, now)) ?? now), [work, forest]);
   const step = useCallback((delta: -1 | 1) => setChosen((now) => (work ? stepChoice(now, delta, forest, work.bag) : now)), [work, forest]);
-  return { work, bag, gear, make, dropWood, chosen, refresh: show, dug, choose, step };
+  return { work, bag, gear, make, chosen, refresh: show, dug, choose, step };
 }

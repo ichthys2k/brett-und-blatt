@@ -135,8 +135,6 @@ export interface DigBinding {
   chosen: Choice;
   /** Baut, was `make` am Werkort tut, und meldet es mit Klang; `null` = es ging nicht. */
   onMake(make: (work: DigWork) => Deed | null): Deed | null;
-  /** Legt so viel Holz ab, damit im Beutel Platz wird. */
-  onDropWood(wares: number): void;
   /** Platz der Leiste wählen. */
   onChoose(slot: number): void;
   onStep(delta: -1 | 1): void;
@@ -200,17 +198,22 @@ export const MUTSCHEL_DIG_HUD: HudSpec = {
   layouts: LAYOUTS,
 };
 
-const VARIANTS = [false, true].map((tree) => [false, true].map((plant): HudSpec => ({
+/** Was die Grabetaste gerade tut. */
+export type UseVerb = 'dig' | 'chop' | 'pick';
+
+const variants = (use: UseVerb) => [false, true].map((plant): HudSpec => ({
   ...MUTSCHEL_DIG_HUD,
   actions: MUTSCHEL_DIG_HUD.actions.map((a) => {
-    if (a.id === 'use' && tree) return { ...a, label: 'Fällen', verb: 'Fällen', icon: { kind: 'item', name: 'axt' } };
+    if (a.id === 'use' && use === 'pick') return { ...a, label: 'Aufheben', verb: 'Aufheben', icon: { kind: 'glyph', name: 'hand' } };
+    if (a.id === 'use' && use === 'chop') return { ...a, label: 'Fällen', verb: 'Fällen', icon: { kind: 'item', name: 'axt' } };
     if (a.id === 'secondary' && plant) return { ...a, label: 'Pflanzen', verb: 'Pflanzen' };
     return a;
   }),
-})));
+}));
+const VARIANTS = { dig: variants('dig'), chop: variants('chop'), pick: variants('pick') };
 
 /** Dasselbe HUD, aber die Knöpfe sagen, was sie gerade tun; immer dasselbe Objekt je Lage. */
-export const digHud = (tree: boolean, plant: boolean): HudSpec => VARIANTS[Number(tree)]![Number(plant)]!;
+export const digHud = (use: UseVerb, plant: boolean): HudSpec => VARIANTS[use][Number(plant)]!;
 
 /** Von Hand bleibt die Hand leer. */
 const HEADS = [null, '#8f8d84', '#cfd6dd'] as const;
