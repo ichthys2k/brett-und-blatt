@@ -1,0 +1,1 @@
+**30.12.2026 – Drache landet zuverlässig.** Jede Bodenberührung im Sinkflug setzt auf (nur im Himmelsrausch streift er flach weiter), ist der Fleck darunter belegt, weicht er bis 5 m daneben aus (`landestelle` in `packages/worlds/mutschelbach/src/drache/flug.ts`); beim Aufsetzen gibt es Klang, Staub und Stoß.

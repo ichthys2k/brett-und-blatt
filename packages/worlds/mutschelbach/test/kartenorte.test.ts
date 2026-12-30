@@ -40,6 +40,12 @@ describe('Kartenorte aus Figurenzauber in der Stadt', () => {
     expect(inKartenOrt(o.lage[0], o.lage[2] + 24.3, 1, 0.35)).toBe(false);
   });
 
+  it('hält das Gelände aus dem Spielgebiet heraus', () => {
+    for (const o of KARTEN_ORTE) {
+      for (let x = -24; x <= 24; x += 1) for (let z = -24; z <= 24; z += 1) expect(welt.relief.y(o.lage[0] + x, o.lage[2] + z) - o.lage[1], `${o.id} ${x}/${z}`).toBeLessThan(0.05);
+    }
+  });
+
   it('bringt den Link `?ziel=schule` vor das Schultor', () => {
     const a = linkAnkunft(welt, 'schule')!;
     expect([a.x, a.z]).toEqual(ankunftVon('portal-figurenzauber-schule'));

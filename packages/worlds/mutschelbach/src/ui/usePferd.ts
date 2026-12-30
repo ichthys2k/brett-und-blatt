@@ -5,6 +5,7 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { apfel, buerste, geritten, kennt, neueAkte, stufe, stufenWerte, waehle, type PferdAkte, type PferdSpeicher } from '../pferd/akte';
+import { GESTUET } from '../pferd/marbach';
 import { BREITE, gangBei, hinZu, neuesPferd, reite, type Halt, type Pferd, type PferdEreignis, type PferdLenkung, type PferdUmgebung } from '../pferd/reiten';
 
 export type PferdKnopf = 'schneller' | 'langsamer' | 'sprung';
@@ -16,8 +17,7 @@ export interface PferdStand {
   erschoepft: boolean;
 }
 
-/** Das Gestüt: die freie Wiese oberhalb von Eningen, nach dem Vorbild des Gestütshofs St. Johann. */
-export const GESTUET: readonly [number, number] = [600, 180];
+export { GESTUET };
 /** So weit muss man eine Gangart reiten, damit sie als geübt gilt (m). */
 const GANG_WEITE = 15;
 const GANG_TAT = ['', 'schritt', 'trab', '', 'galopp'] as const;

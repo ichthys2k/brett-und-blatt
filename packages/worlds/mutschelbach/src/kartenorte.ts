@@ -59,14 +59,16 @@ const ORTE_MIT_KARTE: readonly KartenOrt[] = [
   {
     id: 'altstadt',
     name: 'Altstadt',
-    lage: [-1095, 10, -905],
+    // Der Boden liegt knapp über dem höchsten Punkt des Hangs darunter, sonst ragt er in die Gassen.
+    lage: [-1095, 10.85, -895],
     map: { ...altstadt, solids: mitOsttor(altstadt.solids, OSTTOR), winches: [], secrets: [], doors: [] },
     zutaten: [
       // Neckarmauer: trägt die Stadt über dem Hang.
       box('mauer', [-24.6, 24.6, -24.6, 30], -14, -1),
-      ...treppe('stein', 24.6, 1, OSTTOR, 4, -8),
+      ...treppe('stein', 24.6, 1, OSTTOR, 4.2, -8),
     ],
-    eingang: { x: -1062, z: -898, drehung: 90 },
+    // Mittig vor dem Fuß der Treppe.
+    eingang: { x: -1061.5, z: -887, drehung: 90 },
   },
   {
     id: 'burg',

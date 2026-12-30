@@ -104,7 +104,7 @@ const ammerNamen = (): KartenEintrag[] => [
 ];
 
 const tuebingerNamen = (): KartenEintrag[] => [
-  punkt('altstadt', 'Altstadt', -1095, -905, 'ort', '#b5533c', { bis: 6, rang: 2 }),
+  punkt('altstadt', 'Altstadt', -1095, -895, 'ort', '#b5533c', { bis: 6, rang: 2 }),
   punkt('schlossberg', 'Schlossberg', -1128, -1004, 'berg', '#b5533c', { bis: 6, rang: 2 }),
   punkt('spitzberg', 'Spitzberg', -1365, -1235, 'berg', '#7a6a58', { bis: 6, rang: 3 }),
   punkt('wurmlinger-berg', 'Wurmlinger Berg', -1575, -1392, 'berg', '#7a6a58', { bis: 6, rang: 3 }),
