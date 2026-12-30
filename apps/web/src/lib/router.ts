@@ -87,6 +87,8 @@ export type Route =
   | { name: 'abbauProbe' }
   /** Graben von Hand auf der Probewiese (#2577, D1), unverlinkt über #/graben. */
   | { name: 'dig' }
+  /** Ein Abschnitt eines Großwerks zur Probe (#2577, Z3), unverlinkt über #/grosswerk. */
+  | { name: 'greatBuild' }
   /** Alte Links zu den Gruppen im Aufbauspiel (#2577): zeigt, dass es jetzt die gemeinsame Stadt gibt. */
   | { name: 'workGroups' }
   /** Private Welten mit Freunden (#2577, Schalter `freundeswelt`). */
@@ -236,6 +238,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'benchmark') return { name: 'benchmark' };
   if (parts[0] === 'abbau-probe') return { name: 'abbauProbe' };
   if (parts[0] === 'graben') return { name: 'dig' };
+  if (parts[0] === 'grosswerk') return { name: 'greatBuild' };
   if (parts[0] === 'aufbau-gruppen') return { name: 'workGroups' };
   if (parts[0] === 'freundeswelten') return { name: 'friendWorlds', ...(params.einladung ? { invite: params.einladung.slice(0, 80) } : {}) };
   if (parts[0] === 'fabrik-gelaende') return { name: 'hillFactory' };
@@ -420,6 +423,7 @@ export const paths = {
   /** Handy-Probe zum Abbauen (#2577). */
   abbauProbe: '#/abbau-probe',
   dig: '#/graben',
+  greatBuild: '#/grosswerk',
   workGroups: '#/aufbau-gruppen',
   friendWorlds: '#/freundeswelten',
   friendWorldInvite: (code: string) => `#/freundeswelten?einladung=${code}`,

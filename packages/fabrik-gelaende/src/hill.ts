@@ -1093,7 +1093,7 @@ export class Hill {
     if (b && isWheel(b)) {
       return `Wasserrad: ${b.flow > 0 ? `dreht sich und gibt ${b.points} Kraftpunkte. Werkstätten direkt daneben oder über Wellen laufen schneller.` : this.dryReason(b.at, b.type.id)}`;
     }
-    if (b && isYard(b.type.id)) return this.yardText(b);
+    if (b && isYard(b.type.id) && b.recipe?.herd) return this.yardText(b);
     if (b?.type.id === BUILDING.fence) return 'Zaun. Ringsum geschlossen wird daraus ein Gehege.';
     if (b?.type.id === BUILDING['field-plot']) return 'Ackerstück. Es zählt, wenn es an einem bestellten Acker hängt.';
     if (b?.type.kind === 'shaft') return 'Welle: bringt die Kraft vom Wasserrad zu den Werkstätten.';
