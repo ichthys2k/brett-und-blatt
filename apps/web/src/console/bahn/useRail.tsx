@@ -13,10 +13,17 @@ import { Sticker } from '../fabrikGelaende/sticker';
 const NONE: readonly { x0: number; z0: number; x1: number; z1: number }[] = [];
 
 /** Der Speicher der Bahn; Mats braucht die Zahl der Gleise schon, bevor es die Fabrik-Hülle gibt. */
-export function useRailStore(loaded: { runner: Runner } | null, scope: string) {
+export function useRailStore(loaded: { runner: Runner } | null, scope: string, shared = false) {
   const current = useRef(loaded);
   current.current = loaded;
-  const store = useMemo(() => createRailStore(scope, () => current.current?.runner.works ?? null), [scope]);
+  const store = useMemo(() => createRailStore(scope, () => current.current?.runner.works ?? null, shared), [scope, shared]);
+  const runner = loaded?.runner ?? null;
+  useEffect(() => {
+    if (!shared || !runner) return undefined;
+    const sync = () => store.sync(runner.works.rails);
+    sync();
+    return runner.subscribe(sync);
+  }, [store, runner, shared]);
   const rails = useSyncExternalStore(store.subscribe, () => store.get().rails.length);
   return { store, rails };
 }

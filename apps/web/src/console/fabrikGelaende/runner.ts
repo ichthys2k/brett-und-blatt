@@ -5,6 +5,7 @@
  * Das ist zugleich, was die Bedienung von der Fabrik braucht (umbauen, zurücknehmen, weiterrechnen). Allein geschieht das gleich
  * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
+import type { Track } from '@brett-und-blatt/bahn';
 import { TICKS_PER_SECOND, type Edit } from '@brett-und-blatt/fabrik';
 import type { Lauf, Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
@@ -180,7 +181,7 @@ export class Runner {
     });
   }
 
-  saveRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, done: (line: { area: number; id: number }) => void): boolean {
+  saveRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, _track: Track, done: (line: { area: number; id: number }) => void): boolean {
     let line: { area: number; id: number } | null = null;
     return this.change(() => {
       const made = this.works.saveRail(from, to, ware, travel);
@@ -190,11 +191,11 @@ export class Runner {
     }, () => done(line!));
   }
 
-  removeLine(line: { area: number; id: number }): void {
+  removeLine(line: { area: number; id: number }, done?: () => void): void {
     this.change(() => {
       this.works.removeLine(line);
       return null;
-    });
+    }, done);
   }
 
   lock(reason: string): void {

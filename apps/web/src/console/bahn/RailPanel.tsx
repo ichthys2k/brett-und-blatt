@@ -43,7 +43,7 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
   const build = (): void => {
     if (!ready || !travel) return;
     const [from, to, track] = [plan.from!, plan.to!, plan.track];
-    runner.saveRail(from, to, chosenWare, travel, (line) => {
+    runner.saveRail(from, to, chosenWare, travel, track, (line) => {
       sound.play('aufbau-band');
       store.add({ track, from, to, line });
     });
@@ -87,8 +87,7 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
           <div key={i} className="rail-reihe">
             <span className="ezw-schild">Gleis {i + 1}: {runner.works.storeName(rail.from)} → {runner.works.storeName(rail.to)}</span>
             <button type="button" className="ezw-knopf" onClick={() => {
-              runner.removeLine(rail.line);
-              store.remove(i);
+              runner.removeLine(rail.line, () => store.remove(i));
             }}>Abbauen</button>
           </div>
         ))}
