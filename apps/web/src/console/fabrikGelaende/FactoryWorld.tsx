@@ -14,7 +14,8 @@ import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
 import { useFactorySave } from './useFactorySave';
 import { NO_PURSE } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
-import { FACTORY_SPOT, useFactoryShell } from './useFactoryShell';
+import { FACTORY_SPOT } from './cleared';
+import { useFactoryShell } from './useFactoryShell';
 
 const TO_FACTORY = { id: 'fabrik', label: 'Zur Fabrik', ...FACTORY_SPOT };
 const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default: m.DigWorld })));

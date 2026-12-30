@@ -306,3 +306,24 @@ export function fingerprint(saved: SavedWorksite): string {
   }
   return `${(a >>> 0).toString(16)}-${(b >>> 0).toString(16)}`;
 }
+
+/** Wer was gebaut hat und wem wie viel im Lager gehört (`packages/fabrik-gelaende/src/save.ts`). */
+const WHOSE = /^fabrik:[^:]+:(erbauer|vorrat)$/;
+
+/** Der Stand zum bloßen Ansehen: was gegraben, gefällt und gebaut ist, ohne alles, was zu einer Person gehört. */
+export function shownEntries(saved: SavedWorksite): SavedWorksite {
+  const shown = Object.fromEntries(Object.entries(saved).filter(([key]) => !key.startsWith(HAND) && !WHOSE.test(key)));
+  if (shown[HEAPS]) shown[HEAPS] = JSON.stringify((JSON.parse(shown[HEAPS]) as Heap[]).map((heap) => heap.slice(0, 5)));
+  shown[HEAD] = JSON.stringify({ ...(JSON.parse(shown[HEAD]!) as object), entries: Object.keys(shown).length });
+  return shown;
+}
+
+/** Was sich an einer laufenden Fabrik ständig ändert, ohne dass jemand etwas gebaut hat. */
+const RUNNING = /^kopf$|^(gebiet|wald):[^:]+:kopf$|^fabrik:[^:]+:(kopf|verkehr|fahrplan|ort:\d+:(kopf|lauf:.*))$/;
+
+/** Sieht der zweite Stand anders aus als der erste? */
+export function looksChanged(before: SavedWorksite, after: SavedWorksite): boolean {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  // Kommt ein Gebiet dazu oder fällt weg, zählt auch dessen Kopf.
+  return [...keys].some((key) => before[key] !== after[key] && !(RUNNING.test(key) && before[key] !== undefined && after[key] !== undefined));
+}

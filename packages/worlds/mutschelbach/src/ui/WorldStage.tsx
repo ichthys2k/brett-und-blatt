@@ -232,6 +232,7 @@ import { settlePose } from './stage/frame/pose';
 import type { FrameEnv, SceneRefs } from './stage/frame/types';
 import { placeVrRig } from './stage/frame/vr';
 import { MountsLayer } from './stage/MountsLayer';
+import { ShownLand } from './stage/DugLand';
 import { DigLayer, type DigSpot, type DigStep } from './stage/DigLayer';
 import { PeopleLayer } from './stage/PeopleLayer';
 import { GameSitesLayer, StoryPlacesLayer } from './stage/PlacesLayer';
@@ -259,7 +260,7 @@ const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ de
 /** Am Ziel des Einstiegs meldet nichts eine Ankunft. */
 const KEINE_ANKUNFT = () => undefined;
 
-function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, pferd, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, pferd, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -425,8 +426,8 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
   // Legt jemand einen Bauplatz an, ist er für jeden Abschnitt frei, den die Physik danach lädt.
   const fernJetzt = useRef(fernKacheln);
   fernJetzt.current = fernKacheln;
-  // Nur wer gräbt, fällt auch: Sonst entsteht nichts.
-  const graebtHier = graben !== null;
+  // Nur wo gegraben wird oder wurde, ist auch gefällt: Sonst entsteht nichts.
+  const graebtHier = graben !== null || gebaut !== undefined;
   const schlichterWald = useSchlichterBoden();
   const wildWood = useMemo(() => (graebtHier ? new WildWood([...welt.teile, ...biome.gross], traufWald(traufRaster(schlichterWald)), welt.relief.y, fernKacheln) : null), [graebtHier, welt, biome, fernKacheln, schlichterWald]);
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
@@ -524,6 +525,8 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
   // Physik: Boden als Höhenfeld, Häuser, Mauern und Bäume als Quader, abschnittsweise rund um die Figur geladen.
   const grabenJetzt = useRef(graben);
   grabenJetzt.current = graben;
+  const gebautJetzt = useRef(gebaut);
+  gebautJetzt.current = gebaut;
   const werkKollision = useMemo(() => (werkBlocker ? new Kollision(werkBlocker) : null), [werkBlocker]);
   // Reitpferd: Gelände, Wasser und alles, woran es hängen bleibt. Fernes (Bäume, Felsen draußen) kommt kachelweise dazu.
   const biomKollision = useMemo(() => new Kollision(biome.blocker), [biome]);
@@ -567,7 +570,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       const fuesse = () => ({ x: state.current.pos[0], z: state.current.pos[2] });
       // Was sich beim Spielen ändert: Gegrabenes und, falls mitgegeben, die Bauten der Web-App.
       const fest = () => {
-        const graeben = digSolids(() => grabenJetzt.current?.binding.work ?? null, fuesse, welt.relief.y, ABSCHNITT);
+        const graeben = digSolids(() => grabenJetzt.current?.binding.work ?? gebautJetzt.current?.work ?? null, fuesse, welt.relief.y, ABSCHNITT);
         return werkSolids ? mergeSolids(graeben, werkSolids(fuesse, ABSCHNITT)) : graeben;
       };
       // Nach einem Umbau bleibt man, wo man steht; steckt man in etwas Neuem, geht es daneben weiter.
@@ -811,6 +814,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       </MountsLayer>
       <WorldPhysics paused={drache.stand !== null || drache.kommt || drache.huepft || pferd.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
       {graben && wildWood && <DigLayer {...graben} vr={vr.presenting} wood={wildWood} welt={welt} pose={pose} stepRef={digStep} />}
+      {!graben && gebaut && wildWood && <ShownLand {...gebaut} vr={vr.presenting} wood={wildWood} welt={welt} pose={pose} />}
       {neben && (
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
@@ -843,7 +847,7 @@ function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fe
   return null;
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, menuDoors, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, graben, onLadeschritt, onStauseeFlach, onMinispiel, pferdSpeicher }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onSoundLoop, onSoundPreload, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tables, placeInfo, onPlaceAction, feld, arrival, overlayOpen, people, menuExtra, menuDoors, chatSlot, onEditCity, onPickFigure, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied, muehle: story, markt: marktStory, glocke: glockeStory, auen: froschStory, auftraege: anbindungen, onPlaceMusic, turmOnline, werk, graben, gebaut, onMitbauen, onLadeschritt, onStauseeFlach, onMinispiel, pferdSpeicher }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const device = useInputDevice();
   const pushRef = useRef<(text: string, tone: 'info') => void>(() => {});
@@ -2574,6 +2578,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   };
   const mitmachZeile = (id: string, label: string, hint: string, go: () => void, wegId?: string) => ortZeile(id, label, { id, go }, wegId ? wege.get(wegId) : undefined, hint);
   const mitmachen: WorldMenuItem[] = [
+    ...(onMitbauen ? [{ id: 'mitbauen', label: 'Hier mitbauen', hint: 'Mit allen zusammen graben, bauen und die Fabrik betreiben', onSelect: onMitbauen, attrs: { 'data-option': 'mitbauen' } }] : []),
     mitmachZeile('minigolf', 'Minigolf-Park', 'Vor dem Nordtor, an die erste Bahn', () => golfGehe(1), 'minigolf'),
     mitmachZeile('glockenlauf', 'Glockenlauf (Parcours)', 'An den Start bei der Marienkirche', zumStart),
     mitmachZeile('schlitten', 'Schlittenbahn (Probefahrt)', 'Vom Mutschelhorn ins Tal gegen die Uhr', () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }),
@@ -2850,6 +2855,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         <Leuchten />
         <Szene
           {...(onLadeschritt ? { onLadeschritt: ladeSchritt } : {})}
+          gebaut={gebaut}
           werkInhalt={werk?.inhalt}
           werkBlocker={werk?.blocker}
           werkSolids={werk?.solids}
@@ -3127,7 +3133,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           Drache rufen{device === 'touch' || device === 'gamepad' ? '' : ' (V)'}
         </button>
       )}
-      {werk?.travel?.[0] && !drache.stand && !pferd.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {werk?.travel?.[0] && !gebaut && !drache.stand && !pferd.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf mutschelbach-werk-reise" data-werk={werk.travel[0].id} onClick={() => werkReise(werk.travel![0]!)}>
           {werk.travel[0].label}
         </button>

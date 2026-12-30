@@ -1,6 +1,6 @@
 # Eine gemeinsame Welt je Stadt
 
-Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Der Server rechnet Boden und Fabrik mit, schreibt Protokoll und nimmt zurück (Schalter `stadtwelt`, seit 30.12.2026 an). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Gespielt wird unter `#/welt/mutschelbach?stadtwelt=offen` bzw. `?stadtwelt=<Klassencode>`; solange der Schalter aus ist, steht dort nur ein Hinweis.** Den Datenschutztext (`docs/datenschutz-stadtwelt.md`) hat er am 30.12.2026 freigegeben, das Einschalten noch nicht.
+Schritte F4 und F5 im Masterplan (#2577). Entschieden von Cornelius am 29.12.2026: Statt vieler Gruppen gibt es je Stadt einen Stand, an dem alle graben und bauen. **Stand: Der Server rechnet Boden und Fabrik mit, schreibt Protokoll und nimmt zurück (Schalter `stadtwelt`, seit 30.12.2026 an). Die Leitung einer Klasse sieht im Reiter „Leitung“ nach, nimmt zurück und sperrt. Gespielt wird unter `#/welt/mutschelbach?stadtwelt=offen` bzw. `?stadtwelt=<Klassencode>`; solange der Schalter aus ist, steht dort nur ein Hinweis.** Den Datenschutztext (`docs/datenschutz-stadtwelt.md`) und das Einschalten hat er am 30.12.2026 freigegeben.
 
 ## Wer darf was
 
@@ -30,7 +30,8 @@ Bei den Gruppen ordnet der Server nur die Handgriffe, ein Gerät rechnet und sch
 
 ## Anschluss
 
-- **Adressen:** `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, mit `/runde` als WebSocket; Durable Object `CityWork` (`apps/server/src/stadtwelt.ts`), Client `apps/web/src/lib/cityWork.ts`, Welt `apps/web/src/console/stadtwelt/CityWorld.tsx`. Die Klassenseite verlinkt sie bei eingeschaltetem Schalter („Gemeinsam graben und bauen“); der gewöhnliche Besuch der Klassenstadt und der öffentlichen Stadt zeigt den gemeinsamen Stand noch nicht.
+- **Adressen:** `/stadtwelt/offen` und `/stadtwelt/klasse/<Code>`, mit `/runde` als WebSocket; Durable Object `CityWork` (`apps/server/src/stadtwelt.ts`), Client `apps/web/src/lib/cityWork.ts`, Welt `apps/web/src/console/stadtwelt/CityWorld.tsx`. Die Klassenseite verlinkt sie bei eingeschaltetem Schalter („Gemeinsam graben und bauen“).
+- **Gewöhnlicher Besuch:** Klassenstadt und öffentliche Stadt zeigen den gemeinsamen Stand zum Ansehen (`useCityView.ts`, `cityScene.tsx`; in der Bühne `gebaut` und `DugLand.tsx`). Der Server gibt über die Aktion `look` den zuletzt gesicherten Stand heraus (`shownEntries`: ohne Beutel, Kürzel und Anteile am Lager), in der Klasse nur Mitgliedern; er rechnet dafür nichts und merkt sich nicht, wer zusieht. Die Seite fragt alle zwei Minuten nach und baut nur neu, wenn sich etwas Sichtbares geändert hat (`looksChanged`). Die Fabrik läuft auf dem Gerät von diesem Stand aus weiter, nur fürs Auge; gesichert wird davon nichts. Zu sehen ist es bis zu etwa drei Minuten später; in VR fehlt die Fabrik wie überall. „Hier mitbauen“ im Weltmenü unter „Mitmachen“ führt hinein.
 - **Wer ist wer:** In der Klasse zählt die Mitgliedschaft, öffentlich ein zufälliger Schlüssel des Passes. Im Stand und im Protokoll steht nur ein Kürzel aus acht Zeichen; Namen holt der Server in der Klasse beim Nachsehen, öffentlich merkt er sich den selbst gewählten. Weil sich zu einem so kurzen Kürzel ein passender Schlüssel ausrechnen ließe, vergleicht er immer den ganzen Prüfwert.
 - **Fassung:** `CITY_RULES` in `packages/fabrik-gelaende/src/stadt.ts` erhöhen, sobald sich am gemeinsamen Rechnen etwas ändert. Geräte mit einer anderen Fassung müssen neu laden.
 - **Unveränderte Welt:** Der Server kennt keine Änderungen aus dem Welt-Editor. Die Geräte rechnen den Boden deshalb aus der unveränderten Welt (`holeUrWelt`). Unter Editor-Bauten lässt sich dadurch graben, obwohl sie dort stehen.
@@ -103,7 +104,7 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [x] Öffentliche Stadt: nur Eigenes abreißen, nur eigenes Material
 - [x] Bauen und Graben der Stadt in der Oberfläche; Anzeige des eigenen Materials; mit drei Browsern am lokalen Server geprüft
 - [ ] Auf echten Geräten prüfen
-- [ ] Der gewöhnliche Besuch der Klassenstadt und der öffentlichen Stadt zeigt den gemeinsamen Stand
+- [x] Der gewöhnliche Besuch der Klassenstadt und der öffentlichen Stadt zeigt den gemeinsamen Stand
 - [x] Bauplätze: Die Leitung kann einen Platz samt Bauten entfernen
 - [x] Öffentliche Stadt: Bauwerke melden, Liste für den Betreiber
 - [x] Ansicht für die Leitung einer Klasse: wer, wann, wo; Vorschau, Zurücknehmen, Bausperre für einen Tag

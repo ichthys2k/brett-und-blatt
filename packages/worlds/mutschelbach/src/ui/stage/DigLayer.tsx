@@ -4,20 +4,15 @@ import { prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/
 import type { Heap } from '@brett-und-blatt/werkort';
 import { EffektSchicht, EffektVorrat } from '@brett-und-blatt/welt3d/effekte';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { DoubleSide, Vector3, type Group, type Mesh, type MeshBasicMaterial } from 'three';
-import { terrainSource } from '../../abbau';
-import { forestSource, treePlace } from '../../forst';
+import { treePlace } from '../../forst';
 import { treesAround, type DigBinding, type UseVerb } from '../../graben';
 import { areaOf, digSiteAt } from '../../grabgebiete';
 import type { Welt } from '../../welt';
 import { wildSource, type WildWood } from '../../wildwald';
-import { Heaps } from './Heaps';
-import { Stumps } from './Stumps';
-import { Boulders } from './Boulders';
-import { JobsLayer } from './JobsLayer';
+import { DugLand } from './DugLand';
 import { FallingTrees } from './FallingTrees';
-import { OreRocks, Stations } from './Stations';
 import type { Frame } from './frame/types';
 
 /** Ein Bild lang graben: nach den Eingaben, vor der Bewegung der Figur. */
@@ -59,7 +54,6 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onVerb, bus
   stepRef: RefObject<DigStep | null>;
 }) {
   const { work, chosen } = binding;
-  const ground = binding.ground ?? work;
   const canvas = useThree((s) => s.gl.domElement);
   const camera = useThree((s) => s.camera);
   const pointer = useMemo(() => new DigPointer(), []);
@@ -74,18 +68,6 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onVerb, bus
   const falling = useRef<FallingTrees | null>(null);
   const verb = useRef<UseVerb>('dig');
 
-  useEffect(() => {
-    forestSource.set(work.forest, () => work.forestNow);
-    return () => forestSource.set(null);
-  }, [work]);
-  useEffect(() => {
-    wildSource.set(wood);
-    return () => wildSource.set(null);
-  }, [wood]);
-  useEffect(() => {
-    terrainSource.set(ground);
-    return () => terrainSource.set(null);
-  }, [ground]);
   useEffect(() => {
     const trees = new FallingTrees(fallingIn.current!, welt.relief.y, (at) => effects.staub(at, { staerke: 3, groesse: 0.35 }));
     falling.current = trees;
@@ -109,7 +91,6 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onVerb, bus
   };
 
   stepRef.current = ({ s, smp, dt, xrSession, flug, fahrt, rodelt, gondelt, ritt, offen }) => {
-    wildSource.update(work);
     const walks = !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
     const site = walks && (binding.near ? binding.near(s.pos[0], s.pos[2]) : digSiteAt(areaOf(work), s.pos[0], s.pos[2]) !== null);
     const atWood = walks && !site && !busy() && wildSource.spots({ x: s.pos[0], z: s.pos[2] }, near.current === 'tree' ? TREE_M.off : TREE_M.on).length > 0;
@@ -209,14 +190,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onVerb, bus
     <>
       <EffektSchicht vorrat={effects} />
       <group ref={fallingIn} />
-      <Boulders work={work} welt={welt} />
-      <Heaps work={work} welt={welt} pose={pose} />
-      <Stumps welt={welt} pose={pose} />
-      <JobsLayer work={work} pose={pose} vr={vr} />
-      <Suspense fallback={null}>
-        <Stations work={work} effects={effects} />
-        <OreRocks work={work} welt={welt} />
-      </Suspense>
+      <DugLand work={work} ground={binding.ground ?? work} wood={wood} welt={welt} pose={pose} effects={effects} vr={vr} />
       <mesh ref={ring} name="grabziel" rotation-x={-Math.PI / 2} renderOrder={2} visible={false}>
         <ringGeometry args={[0.8, 1, 32]} />
         <meshBasicMaterial transparent opacity={0.85} depthTest={false} side={DoubleSide} />

@@ -36,7 +36,8 @@ export const DIG_VERSIONS: WorldVersions = { ground: HEIGHT_VERSION, strata: HOM
 
 /** Gelände und Regeln fürs Graben; `welt` ist die gespielte Welt noch ohne Abbau. */
 export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
-  const refusal = digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]);
+  // Die Hindernisse der Länder kosten rund eine halbe Sekunde; wer nur zusieht, fragt nie danach.
+  let refusal: ReturnType<typeof digRefusal> | null = null;
   // Auf sichtbaren Felsen steht keine Werkbank.
   const cluttered = (i: number, j: number) => [...area.boulders, ...area.oreRocks].some((r) => r.i === i && r.j === j);
   // Das Rutschen fragt bei jedem Schritt, und die Welt darunter steht fest: jeden Punkt nur einmal rechnen.
@@ -44,7 +45,7 @@ export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
   const mayChange = (i: number, j: number): boolean => {
     const key = `${i},${j}`;
     let frei = gemerkt.get(key);
-    if (frei === undefined) gemerkt.set(key, (frei = refusal(i, j) === null));
+    if (frei === undefined) gemerkt.set(key, (frei = (refusal ??= digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]))(i, j) === null));
     return frei;
   };
   return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered, jobs: area.jobs, wildTree: (x, z) => wildSource.species(x, z) };

@@ -143,7 +143,21 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     const code = (await post('/klassen', { className: 'Leer', token: lead, name: 'Leitung', avatar: '🦊' })).code as string;
     expect((await cityRequest({ klasse: code }, lead, 'people', day))!.value).toMatchObject({ people: [] });
     expect((await cityRequest({ klasse: code }, lead, 'revert', { ...day, who: 'leitung' }))!.status).toBe(409);
+    expect((await cityRequest({ klasse: code }, lead, 'look', { have: 0 }))!.value).toEqual({ revision: 0 });
     await post(`/klassen/${encodeURIComponent(code)}`, { action: 'dissolve', token: lead });
+  });
+
+  it('wer die Stadt nur besucht, sieht den Stand ohne Kennungen, Fremde nicht', async () => {
+    const seen = (await cityRequest(city, lead, 'look', { have: 0 }))!;
+    expect(seen.status).toBe(200);
+    expect(seen.value.revision).toBeGreaterThan(0);
+    expect(Object.keys(seen.value.entries as object).filter((key) => /^person:|:erbauer$|:vorrat$/.test(key))).toEqual([]);
+    const people = (await cityRequest(city, lead, 'people', day))!.value.people as { name: string }[];
+    expect(people).toHaveLength(2);
+    // Zusehen zählt nicht als Mitbauen, und Unverändertes kommt kein zweites Mal.
+    const again = (await cityRequest(city, lead, 'look', { have: seen.value.revision }))!;
+    if (again.value.revision === seen.value.revision) expect(again.value.entries).toBeUndefined();
+    expect((await cityRequest(city, stranger, 'look', { have: 0 }))!.status).toBe(403);
   });
 
   it('Fremde kommen nicht hinein, und die Leitung kann nur, wer sie hat', async () => {

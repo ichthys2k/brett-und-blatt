@@ -1,3 +1,5 @@
+import type { LiveField } from '@brett-und-blatt/gelaende';
+import type { DigWork } from '@brett-und-blatt/graben';
 import type { PferdSpeicher } from '../../pferd/akte';
 import type { PferdKlang } from '../../pferd/klang';
 import type { FigureSpec } from '@brett-und-blatt/engine';
@@ -203,7 +205,7 @@ export interface MutschelbachWorldViewProps {
   /** Die eigenen Beete in der Feldflur vor dem Südtor (der Stand des Hofs); ohne sie gibt es dort nur die Pflöcke. */
   feld?: FeldflurBindung;
   /** Zutat der Web-App, die in Weltmaßen in der Stadt steht, und wo die Figur dafür beginnt (Echazwerk, #2577). */
-  werk?: { start: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[];
+  werk?: { /** Fehlt er, gilt der gewöhnliche Ankunftsort. */ start?: { x: number; z: number; yaw: number }; inhalt: ReactNode; /** Feste Körper der Zutat; ändern sie sich, lädt die Physik neu. */ blocker?: readonly Blocker[];
     /** Feste Körper, die nachgeladen werden (Fabrik, #2577): Die Physik fragt selbst nach. Muss dieselbe Funktion bleiben. */
     solids?: (feet: () => { x: number; z: number }, size: number) => LiveSolids;
     /** Flächen ohne fernes Pflanzenkleid. Eine neue Liste pflanzt neu; darum nur wechseln, wenn sich etwas ändert. */
@@ -224,6 +226,10 @@ export interface MutschelbachWorldViewProps {
   overlayOpen?: boolean;
   /** Graben am Probegebiet (#2577, D1); fehlt es, ist nirgends etwas zu graben. */
   graben?: DigBinding;
+  /** Was andere hier gegraben und gebaut haben, nur zum Ansehen; gilt nicht neben `graben`. */
+  gebaut?: ShownWork;
+  /** Von hier dorthin, wo alle zusammen bauen; steht im Weltmenü unter „Mitmachen“. */
+  onMitbauen?: () => void;
   /** Leuteband (Party, Raum, Stumm/Ausblenden/Melden) aus der Web-App. */
   people?: PeopleBandProps;
   /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
@@ -267,7 +273,14 @@ export interface FigureState {
   pitch: number;
 }
 
+/** `ground`: Höhen für Bild und Physik, mit der Fabrik daneben. */
+export interface ShownWork {
+  work: DigWork;
+  ground: LiveField;
+}
+
 export interface SceneProps {
+  gebaut: ShownWork | undefined;
   graben: DigSceneProps | null;
   onLadeschritt?: MutschelbachWorldViewProps['onLadeschritt'];
   werkInhalt?: ReactNode;

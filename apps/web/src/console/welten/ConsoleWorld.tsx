@@ -20,6 +20,7 @@ import { useWorldAmbience } from '../../lib/worldAmbience';
 import { useWorldMusic } from '../../lib/worldMusic';
 import { setMusicPrefs, useMusicPrefs } from '../../lib/music';
 import { useFeldflur } from './useFeldflur';
+import { useCityView } from '../stadtwelt/useCityView';
 import { useStadtTische } from '../stadt/useStadtTische';
 import { useTurmRunde } from './useTurmRunde';
 import { StadtChat } from './StadtChat';
@@ -219,6 +220,20 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const dorfWeg =
     worldId === 'dorf' &&
     (rawRoomState?.error === KLASSENDORF_WEG || (rawRoomState?.status === 'gone' && klassenFuerStadt().length > 0));
+  // Gewöhnlicher Besuch der öffentlichen Stadt oder der Klassenstadt: Was dort gemeinsam gebaut ist, steht auch hier.
+  const klassenstadt = worldId === LOBBY_WORLD_ID && !werk && !graben && rawRoomState?.room?.klassenstadt !== undefined;
+  const [stadtKlasse, setStadtKlasse] = useState<string | null>(null);
+  useEffect(() => {
+    setStadtKlasse(null);
+    if (!klassenstadt || !code) return undefined;
+    let gone = false;
+    void klasseDerStadt(code).then((klasse) => !gone && setStadtKlasse(klasse), () => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [klassenstadt, code]);
+  const gemeinsameStadt = klassenstadt ? stadtKlasse : worldId === LOBBY_WORLD_ID && !werk && !graben && publicDorf ? 'offen' : null;
+  const zuSehen = useCityView(gemeinsameStadt);
   const roomState = useMemo(
     () => (rawRoomState?.room && hiddenPeers.size > 0 ? { ...rawRoomState, room: withHiddenMembers(rawRoomState.room, hiddenPeers) } : rawRoomState),
     [rawRoomState, hiddenPeers],
@@ -623,6 +638,13 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
             : []),
         ]
       : [];
+  const mitbauen = useFeature('stadtwelt', stadtKlasse) && gemeinsameStadt;
+  const zumMitbauen = mitbauen
+    ? () => {
+        connection?.leave();
+        navigate(paths.cityWorld(mitbauen));
+      }
+    : undefined;
   const dorfNote = rawRoomState?.room?.klassenstadt ? `Klassenstadt${klassenstadtQuiet ? ' · Ruhe bitte' : ''}` : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
   // Die eigene Fabrik (#2577): Weg hin aus der Stadt und zurück, auf der Hauptseite des Weltmenüs.
   const fabrikTuer: WorldMenuItem[] = !stadt
@@ -849,7 +871,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           {...(stadt ? { chatSlot: <StadtChat state={rawRoomState} connection={connection} hidden={hiddenPeers} /> } : {})}
           {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, pferdSpeicher, muehle: geschichten.muehle, markt: geschichten.markt, glocke: geschichten.glocke, auen: geschichten.auen, auftraege: geschichten.auftraege, overlayOpen: geschichten.fenster !== null || dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null || figureInvite.open || covered } : {})}
           {...(stadt ? { feld } : {})}
-          {...(stadt && werk ? { werk } : {})}
+          {...(stadt && zumMitbauen ? { onMitbauen: zumMitbauen } : {})}
+          {...(stadt ? (werk ? { werk } : graben ? {} : zuSehen) : {})}
           {...(stadt && graben ? { graben } : {})}
           {...(stadt && turmOnline ? { turmOnline } : {})}
           {...(stadt
