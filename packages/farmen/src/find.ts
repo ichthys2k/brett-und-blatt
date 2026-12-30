@@ -86,7 +86,7 @@ export function findFarms(cells: FarmCells, area: FarmArea, ground: FarmGround):
           if (cells[near] === 'gate' && (!dx || !dz)) gates.add(near);
         }
       }
-      if (cells[key] === 'field') continue;
+      if (cells[key]) continue;
       const { rise, wet } = cellGround(ground, x, z);
       if (wet || rise > FENCE_MAX_RISE) continue;
       hillside++;
@@ -109,7 +109,7 @@ export function findFarms(cells: FarmCells, area: FarmArea, ground: FarmGround):
       if (neighbours < 2 && !bordering.has(key)) openEnds.push(key);
       continue;
     }
-    if (taken.has(key)) continue;
+    if (cells[key] !== 'field' || taken.has(key)) continue;
     const patch: [number, number][] = [[x, z]];
     taken.add(key);
     for (let k = 0; k < patch.length; k++) {

@@ -2,10 +2,11 @@
  * Was von Hand in der Welt steht: je Feld höchstens ein Stück. Die Sammlung ist reines JSON; Setzen und Wegnehmen geben eine neue
  * zurück, nichts wird nebenbei entfernt.
  */
-import { cellGround, FENCE_MAX_RISE, FIELD_MAX_RISE, type FarmGround } from './ground';
+import { cellGround, FENCE_MAX_RISE, FIELD_MAX_RISE, PASTURE_MAX_RISE, type FarmGround } from './ground';
 
-/** Zaunstück, Tor (hält Tiere wie ein Zaun) und gehacktes Ackerfeld. */
-export type Piece = 'fence' | 'gate' | 'field';
+/** Zaunstück, Tor (hält Tiere wie ein Zaun), gehacktes Ackerfeld, Brunnen und Bienenkorb. */
+export type Piece = 'fence' | 'gate' | 'field' | 'well' | 'hive';
+const PIECES: readonly unknown[] = ['fence', 'gate', 'field', 'well', 'hive'] satisfies Piece[];
 export type CellKey = `${number},${number}`;
 export type FarmCells = Readonly<Record<CellKey, Piece>>;
 
@@ -37,7 +38,7 @@ export function placeRefusal(cells: FarmCells, area: FarmArea, ground: FarmGroun
   if (old && !(isBarrier(old) && isBarrier(piece) && old !== piece)) return 'occupied';
   const { rise, wet, soil } = cellGround(ground, x, z);
   if (wet) return 'wet';
-  if (rise > (piece === 'field' ? FIELD_MAX_RISE : FENCE_MAX_RISE)) return 'steep';
+  if (rise > (piece === 'field' ? FIELD_MAX_RISE : isBarrier(piece) ? FENCE_MAX_RISE : PASTURE_MAX_RISE)) return 'steep';
   if (piece === 'field' && !soil) return 'soil';
   return null;
 }
@@ -59,6 +60,6 @@ export function validFarm(v: unknown, area: FarmArea): v is FarmCells {
   return Object.entries(v).every(([key, piece]) => {
     const [x, z] = key.split(',').map(Number) as [number, number];
     return Number.isInteger(x) && Number.isInteger(z) && key === cellKey(x, z) && inArea(area, x, z)
-      && (piece === 'fence' || piece === 'gate' || piece === 'field');
+      && PIECES.includes(piece);
   });
 }
