@@ -1,0 +1,1 @@
+**30.12. – Die 31 Tüftelrätsel sind spielbar (Refs #2577).** Neue Seite `#/tueftel` (`apps/web/src/console/tueftel/`) auf `packages/tueftelraetsel`: Teile wählen, Felder antippen, Probelauf, zwei Tipps, Vorlesen. Eintrag „Tüftelrätsel“ im Weltmenü beim Graben. Gelöste Rätsel je Pass auf dem Gerät (`brett-und-blatt:tueftel`). Plätze im Gelände fehlen noch.

@@ -73,7 +73,7 @@ export const DEPOSITS: DigArea = {
   claySpots,
   /*
    * Zuerst alles, was ohne Fabrikwaren geht. Diese Plätze nicht mehr verschieben: Sobald Kinder dort gebaut haben, läge ihr
-   * Bauwerk sonst neben dem Auftrag. Der Weg zum Markt braucht noch einen eigenen Hang.
+   * Bauwerk sonst neben dem Auftrag.
    */
   jobs: [
     jobSite('first-hut', 96, -54, 1),
@@ -88,12 +88,19 @@ export const DEPOSITS: DigArea = {
     jobSite('herb-terraces', 89, -20, 1),
     jobSite('flood-bank', 151, -111, 2),
     jobSite('town-park', 128, -86, 2),
-    // Mit Waren aus der Fabrik; ohne Fabrik bleiben diese Plätze leer (`needsFactory`).
+    // Von hier an meist mit Waren aus der Fabrik; ohne Fabrik bleiben diese Plätze leer (`needsFactory`).
     jobSite('shady-bench', 74, -54, 2),
     jobSite('wash-place', 68, -34, 1),
     jobSite('ditch-bridge', 52, -38, 2),
     jobSite('sheep-wash', 60, -20, 1),
     jobSite('woodpecker-grove', 88, -88, 3),
+    jobSite('market-lane', 50, -60, 2),
+    jobSite('news-hill', 132, -86, 3),
+    jobSite('rubble-hill', 84, -104, 2),
+    jobSite('tanner-water', 110, -110, 2),
+    jobSite('clear-water', 46, -76, 2),
+    jobSite('bell-pit', 124, -38, 3),
+    jobSite('sun-dial', 48, -34, 1),
   ],
   tree: (i, j) => (i >= 70 && i <= 84 && j >= -52 && j <= -24 ? grown(i, j, 0.45) : null),
 };
