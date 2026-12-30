@@ -123,6 +123,7 @@ import { useDracheKlang } from './useDracheKlang';
 import { useDrache } from './useDrache';
 import { GESTUET, usePferd } from './usePferd';
 import { NAMEN, kennt } from '../pferd/akte';
+import { PFERD_KLAENGE, hufBoden, type PferdKlang } from '../pferd/klang';
 import { pferdTafel, RUF_SATZ } from './pferdTafel';
 import { PferdHud } from './PferdHud';
 import type { PferdUmgebung } from '../pferd/reiten';
@@ -195,7 +196,7 @@ import { nebenAnkunft, nebenweltAn } from '../nebenwelt/index';
 import { baueNebenTore } from '../nebenwelt/tore';
 import type { Nebenwelt, NebenweltId } from '../nebenwelt/typen';
 import { NebenweltZeichnung, TorOeffnung } from './Nebenwelt';
-import { SPAWN, WELT_ID } from '../spec';
+import { SPAWN, STADT_R, WELT_ID } from '../spec';
 import { MUEHLE_ANKUNFT, MUEHLE_NAMEN, muehle as baueMuehle, muehleStationAn } from '../muehle';
 import { MARKT_ANKUNFT, MARKT_NAMEN, MARKT_START, markt as baueMarktOrt, marktStationAn } from '../markt';
 import { GLOCKE_ANKUNFT, GLOCKE_NAMEN, GLOCKE_START, glockeStationAn, glockenOrt } from '../glocke';
@@ -527,6 +528,7 @@ function Szene({ graben, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, sp
       boden: (x, z) => standHoehe(welt.relief, x, z),
       tiefe: (x, z) => Math.max(0, WASSER_Y - standHoehe(welt.relief, x, z)),
       art: (x, z) => untergrundArt(welt.relief, x, z),
+      huf: (x, z) => hufBoden(x, z, untergrundArt(welt.relief, x, z), WASSER_Y - standHoehe(welt.relief, x, z), Math.abs(x) <= STADT_R && Math.abs(z) <= STADT_R),
       blockiert: (x, z, radius, unten) => {
         const y = unten + radius;
         const hart = welt.kollision.blockedAt(x, z, radius, y) || biomKollision.blockedAt(x, z, radius, y) || Boolean(werkKollision?.blockedAt(x, z, radius, y));
@@ -1371,7 +1373,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   freundeApi.current = freunde.empfang;
   const drache = useDrache();
   const pferdTat = useCallback((teil: string) => externRef.current({ art: 'pferd', teil }), []);
-  const pferd = usePferd(pferdAn, pferdSpeicher, pferdTat);
+  const pferdKlang = useCallback((name: PferdKlang, volume: number) => onSound?.(name, { volume }), [onSound]);
+  const pferd = usePferd(pferdAn, pferdSpeicher, pferdTat, pferdKlang);
+  const vorladen = useRef(onSoundPreload);
+  vorladen.current = onSoundPreload;
+  useEffect(() => {
+    if (pferdAn) vorladen.current?.(PFERD_KLAENGE);
+  }, []);
   // Wer neben seinem Pferd steht, hat sein Vertrauen schon gewonnen (auch wenn das vor der Reitstunde war).
   const vertraut = pferd.nah && kennt(pferd.akte);
   useEffect(() => {
