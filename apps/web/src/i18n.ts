@@ -863,7 +863,7 @@ const de = {
   'playName.newPictures': 'Neue Bilder holen',
   'playName.remove': 'Anmeldung abschalten',
   'playName.removeElsewhere': 'Woanders eingerichtet? Abschalten',
-  'playName.removeAsk': 'Die Anmeldung „{name}“ abschalten? Dann kann sich niemand mehr neu damit anmelden. Geräte, die schon angemeldet sind, bleiben angemeldet.',
+  'playName.removeAsk': 'Die Anmeldung „{name}“ abschalten? Dann kann sich niemand mehr damit anmelden, und angemeldete Geräte melden sich ab, sobald sie die App online öffnen.',
   'playName.removed': 'Die Anmeldung ist abgeschaltet.',
   'playName.continue': 'Verstanden, weiter',
   'playName.setupTitle': 'Spielname und vier Bilder',

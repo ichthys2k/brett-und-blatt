@@ -51,6 +51,8 @@ export interface PlayLogin {
   secrets: LockSecrets;
   /** Geräte-Geheimnis des Servers. */
   device?: string;
+  /** Nummer der Anmeldung; ändert sie sich, meldet sich das Gerät ab (`checkPlayLogin`). */
+  gen?: string;
 }
 
 type Server = () => string | null;
@@ -106,7 +108,8 @@ export async function openPlayLogin(serverUrl: Server, playName: string, secrets
   }
   if (!pass) throw new SyncError('Die Anmeldung lässt sich nicht öffnen.');
   const fresh = typeof opened.device === 'string' ? opened.device : device;
-  return { pass, login: { playName, secrets, ...(fresh ? { device: fresh } : {}) }, missed: typeof opened.missed === 'number' ? opened.missed : 0 };
+  const gen = typeof opened.gen === 'string' ? opened.gen : undefined;
+  return { pass, login: { playName, secrets, ...(fresh ? { device: fresh } : {}), ...(gen ? { gen } : {}) }, missed: typeof opened.missed === 'number' ? opened.missed : 0 };
 }
 
 /** Schreibt Name, Bild und Schlüssel neu (auf dem Gerät mit dem ganzen Pass). */
@@ -119,6 +122,25 @@ export async function savePlayLogin(serverUrl: Server, login: PlayLogin, pass: P
 
 /** Gibt es zu diesem Spielnamen eine Anmeldung? */
 export const hasPlayLogin = (serverUrl: Server, playName: string): Promise<boolean> => hasPassLock(serverUrl, lockName(playName));
+
+/**
+ * Gilt die Anmeldung dieses Geräts noch? Nur eine klare Antwort des Servers zählt als `revoked` (abgeschaltet oder neue
+ * Bilder); ohne Netz, bei Fehlern oder ohne Nummer ist es `unknown`. Ohne Geheimnis und ohne Fehlversuch.
+ */
+export async function checkPlayLogin(serverUrl: Server, login: PlayLogin): Promise<'valid' | 'revoked' | 'unknown'> {
+  const server = serverUrl();
+  if (!server || !login.gen) return 'unknown';
+  try {
+    const res = await fetch(`${server}/schloss/${await lockId(lockName(login.playName))}?gen=${encodeURIComponent(login.gen)}`, { cache: 'no-store' });
+    if (!res.ok) return 'unknown';
+    const { exists, gen } = (await res.json()) as { exists?: unknown; gen?: unknown };
+    if (exists === false) return 'revoked';
+    if (exists !== true || typeof gen !== 'string') return 'unknown';
+    return gen === login.gen ? 'valid' : 'revoked';
+  } catch {
+    return 'unknown';
+  }
+}
 
 /** Entfernt die Anmeldung mit der Rettungskarte; der Spielname wird wieder frei. */
 export async function removePlayLogin(serverUrl: Server, playName: string, syncCode: string): Promise<void> {

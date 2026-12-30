@@ -79,6 +79,8 @@ export interface LockRecord {
   devices?: LockDevice[];
   /** Fehlversuche von anderen Geräten seit dem letzten richtigen Öffnen; die richtige Person erfährt die Zahl. */
   missed?: number;
+  /** Nur bei Spielnamen: wechselt mit jeder neuen Anmeldung (`newGen`). */
+  gen?: string;
   /** HMAC(Pfeffer, auth), Base64url. */
   authMac: string;
   /** HMAC(Pfeffer, recovery), Base64url. */
@@ -184,13 +186,16 @@ function failsAfterSuccess(record: { fails: number; until: number }, now: number
 }
 
 /** Neues Schloss. `body`: `{ auth, recovery }`. Antwort enthält den Serveranteil, damit der Browser den Inhalt verschlüsseln kann. */
+/** Zufallsnummer einer Spielnamen-Anmeldung; angemeldete Geräte erkennen daran, ob sie noch gilt. Kein Geheimnis. */
+const newGen = () => toBase64Url(crypto.getRandomValues(new Uint8Array(9)));
+
 export async function createLock(body: unknown, pepper: string | undefined, now: number): Promise<LockResult<{ record: LockRecord; share: string }>> {
   if (!pepper) return { status: 503, error: 'pepper' };
   const { auth, recovery, profile } = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   if (!validSecret(auth) || !validSecret(recovery)) return { status: 400, error: 'secret' };
   const share = crypto.getRandomValues(new Uint8Array(32));
   const record: LockRecord = {
-    ...(profile === 'name' ? { profile: 'name' as const, devices: [] } : {}),
+    ...(profile === 'name' ? { profile: 'name' as const, devices: [], gen: newGen() } : {}),
     authMac: await hmac(pepper, 'auth', auth),
     recoveryMac: await hmac(pepper, 'recovery', recovery),
     shareEnc: await sealShare(pepper, share),
@@ -247,14 +252,14 @@ export interface LockOutcome<T = object> {
 }
 
 /** Öffnen: bei richtigem `auth` kommen Serveranteil, Inhalt und `rev` heraus. */
-export async function openLock(record: LockRecord, body: unknown, pepper: string | undefined, now: number): Promise<LockOutcome<{ share: string; data: string; rev: number; device?: string; missed?: number }>> {
+export async function openLock(record: LockRecord, body: unknown, pepper: string | undefined, now: number): Promise<LockOutcome<{ share: string; data: string; rev: number; device?: string; missed?: number; gen?: string }>> {
   if (!pepper) return { record: null, result: { status: 503, error: 'pepper' } };
   const { auth, device } = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const checked = await check(record, auth, pepper, now, device);
   if (!checked.ok) return { record: checked.record, result: checked.result as LockResult<{ share: string; data: string; rev: number }> };
   const share = await openShare(pepper, record.shareEnc);
   const missed = record.profile === 'name' ? (record.missed ?? 0) : 0;
-  const opened = { status: 200 as const, share, data: record.data, rev: record.rev, ...(missed > 0 ? { missed } : {}) };
+  const opened = { status: 200 as const, share, data: record.data, rev: record.rev, ...(missed > 0 ? { missed } : {}), ...(record.gen ? { gen: record.gen } : {}) };
   if (record.profile !== 'name') return { record: checked.record, result: opened };
   checked.record = { ...checked.record, missed: 0 };
   // Ein neues Gerät bekommt sein Geheimnis erst jetzt, nach dem richtigen Beweis; das älteste fällt heraus.
@@ -300,7 +305,7 @@ export async function resetLock(record: LockRecord, body: unknown, pepper: strin
     // Die Notfallkarte ist lang und zufällig; Durchprobieren begrenzt der Absender-Zähler im Server.
     return { record: null, result: { status: 401, fails: record.fails, left: Math.max(0, LOCK_MAX_FAILS - record.fails) } };
   }
-  const next: LockRecord = { ...record, authMac: await hmac(pepper, 'auth', newAuth), data, rev: record.rev + 1, fails: 0, until: 0, at: now, ...(record.profile === 'name' ? { devices: [] } : {}) };
+  const next: LockRecord = { ...record, authMac: await hmac(pepper, 'auth', newAuth), data, rev: record.rev + 1, fails: 0, until: 0, at: now, ...(record.profile === 'name' ? { devices: [], gen: newGen() } : {}) };
   return { record: next, result: { status: 200, share: await openShare(pepper, record.shareEnc), rev: next.rev } };
 }
 

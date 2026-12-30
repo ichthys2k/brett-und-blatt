@@ -237,10 +237,10 @@ export const storage = {
   loadPlayKeys: (): BlockKeyring | null => sanitizeKeyring(read('brett-und-blatt:spiel-schluessel')),
   /** Spielname dieses Passes samt Beweis des Schlosses; die Bilder selbst werden nie gespeichert. */
   loadPlayLogin: (): { name: string; login: PlayLogin; sealed: string } | null => {
-    const value = read<{ name?: unknown; login?: { playName?: unknown; device?: unknown; secrets?: { auth?: unknown; wrap?: unknown } }; sealed?: unknown }>('brett-und-blatt:spielname');
+    const value = read<{ name?: unknown; login?: { playName?: unknown; device?: unknown; gen?: unknown; secrets?: { auth?: unknown; wrap?: unknown } }; sealed?: unknown }>('brett-und-blatt:spielname');
     const login = value?.login;
     return value && typeof value.name === 'string' && typeof login?.playName === 'string' && typeof login.secrets?.auth === 'string' && typeof login.secrets.wrap === 'string'
-      ? { name: value.name, login: { playName: login.playName, secrets: { auth: login.secrets.auth, wrap: login.secrets.wrap }, ...(typeof login.device === 'string' ? { device: login.device } : {}) }, sealed: typeof value.sealed === 'string' ? value.sealed : '' }
+      ? { name: value.name, login: { playName: login.playName, secrets: { auth: login.secrets.auth, wrap: login.secrets.wrap }, ...(typeof login.device === 'string' ? { device: login.device } : {}), ...(typeof login.gen === 'string' ? { gen: login.gen } : {}) }, sealed: typeof value.sealed === 'string' ? value.sealed : '' }
       : null;
   },
   savePlayLogin: (value: { name: string; login: PlayLogin; sealed: string } | null) => (value ? write('brett-und-blatt:spielname', value) : remove('brett-und-blatt:spielname')),

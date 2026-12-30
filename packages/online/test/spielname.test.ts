@@ -72,4 +72,13 @@ describe('Anmeldung mit Spielname und vier Bildern', () => {
     const { record, now } = await fail(made.record, 5, 0);
     expect(record.until).toBeGreaterThan(now);
   });
+
+  it('gibt jeder Anmeldung eine eigene Nummer und nennt sie beim Öffnen', async () => {
+    const first = await lock();
+    const second = await lock();
+    expect(first.gen).toBeTruthy();
+    expect(second.gen).not.toBe(first.gen);
+    const filled = (await saveLock(first, { auth: right, data: 'aGFsbG8=', rev: 0 }, pepper, 1)).record!;
+    expect((await attempt(filled, right, 2)).result).toMatchObject({ status: 200, gen: first.gen });
+  });
 });

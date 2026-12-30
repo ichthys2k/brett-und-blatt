@@ -1,4 +1,5 @@
 import {
+  checkPlayLogin,
   createPlayLogin,
   createSync,
   currentSyncCode,
@@ -11,6 +12,7 @@ import {
   playSecrets,
   removePlayLogin,
   savePlayLogin,
+  syncPassBlocks,
   SyncError,
   type BlockKeyring,
   type LockSecrets,
@@ -22,6 +24,7 @@ import { classAct, loadClasses } from './classes';
 import { adoptClassPass } from './classLogin';
 import { loadOrgs, orgAct } from './orgServer';
 import { passBlock, passServer, passSyncSoon, saveOwnProfile } from './playerPass';
+import { rawStorage } from './rawStorage';
 import { storage } from './storage';
 
 /*
@@ -168,4 +171,67 @@ function adoptPlayPass(pass: { token: string; name: string; avatar: string; keys
       'brett-und-blatt:konto-angebot': JSON.stringify({ state: 'nie' }),
     },
   );
+}
+
+/**
+ * Was beim Abmelden vom Gerät geht: die Kennung, die Schlüssel, die Anmeldung, Name und die Freunde samt Lob. Alles davon
+ * liegt gesichert beim Pass. Spielstände bleiben liegen, auch die, die es nur auf diesem Gerät gibt.
+ */
+const SIGN_OUT_KEYS = [
+  'brett-und-blatt:geraet',
+  'brett-und-blatt:spiel-schluessel',
+  'brett-und-blatt:spielname',
+  'brett-und-blatt:profil',
+  'brett-und-blatt:freunde',
+  'brett-und-blatt:lob',
+  'brett-und-blatt:anwesenheit',
+  'brett-und-blatt:party',
+  'brett-und-blatt:party-schluessel',
+];
+
+let checking = false;
+
+/**
+ * Nur auf Geräten, die mit den Bildern angemeldet wurden: Wurde die Anmeldung abgeschaltet oder gibt es neue Bilder, wird
+ * der Stand gesichert und das Gerät abgemeldet. Antwortet der Server nicht klar oder gelingt das Sichern nicht ganz,
+ * bleibt alles, wie es ist. Liefert, ob abgemeldet wurde.
+ */
+export async function signOutIfRevoked(): Promise<boolean> {
+  const stored = storage.loadPlayLogin();
+  const ring = storage.loadPlayKeys();
+  if (checking || !isPlayOnly() || !stored || !ring) return false;
+  checking = true;
+  try {
+    if ((await checkPlayLogin(passServer, stored.login)) !== 'revoked') return false;
+    const token = storage.deviceToken();
+    const synced = await syncPassBlocks(ring, passServer, { stillValid: () => storage.deviceToken() === token });
+    if (synced.aborted || synced.tooLarge.length > 0 || Object.keys(synced.failed).length > 0) return false;
+    // Inzwischen kann der Pass gewechselt oder mit der Rettungskarte geöffnet worden sein.
+    if (!isPlayOnly() || storage.deviceToken() !== token) return false;
+    for (const key of SIGN_OUT_KEYS) rawStorage.remove(key);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    checking = false;
+  }
+}
+
+/** Prüft beim Start, beim Zurückkommen in die App und alle fünf Minuten; nach dem Abmelden lädt die Seite neu. */
+export function watchPlayLogin(): () => void {
+  const check = () => {
+    if (document.visibilityState !== 'visible') return;
+    void signOutIfRevoked().then((out) => {
+      if (!out) return;
+      window.location.hash = '#/pass/holen';
+      window.location.reload();
+    });
+  };
+  check();
+  const timer = setInterval(check, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', check);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', check);
+  };
 }

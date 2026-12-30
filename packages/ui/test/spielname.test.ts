@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { deriveBlockKeys, importRawKeys, LOGIN_PICTURES, normalizePlayName, open, playKeyring, PLAY_BLOCK_NAMES, randomPassKey, randomPictures, sanitizeKeyring, seal, suggestPlayName } from '../src/sync';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { checkPlayLogin, deriveBlockKeys, importRawKeys, LOGIN_PICTURES, normalizePlayName, open, playKeyring, PLAY_BLOCK_NAMES, randomPassKey, randomPictures, sanitizeKeyring, seal, suggestPlayName } from '../src/sync';
 import { ALL_PASS_BLOCK_NAMES } from '../src/sync/pass';
 
 describe('Spielname', () => {
@@ -44,5 +44,26 @@ describe('Schlüssel nur zum Spielen', () => {
       expect(ring[name]).toBeUndefined();
     }
     expect(sanitizeKeyring({ klassen: { id: '0'.repeat(32), raw: `${'A'.repeat(43)}=` } })).toBeNull();
+  });
+});
+
+describe('Gilt die Anmeldung noch?', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const login = { playName: 'mia27', secrets: { auth: 'a', wrap: 'b' }, gen: 'eins' };
+  const answer = (status: number, body: unknown) => {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status }));
+    return checkPlayLogin(() => 'https://server.test', login);
+  };
+
+  it('sagt „revoked“ nur bei einer klaren Antwort', async () => {
+    expect(await answer(200, { exists: true, gen: 'eins' })).toBe('valid');
+    expect(await answer(200, { exists: true, gen: 'zwei' })).toBe('revoked');
+    expect(await answer(200, { exists: false })).toBe('revoked');
+    expect(await answer(200, { exists: true })).toBe('unknown');
+    expect(await answer(200, {})).toBe('unknown');
+    expect(await answer(429, {})).toBe('unknown');
+    expect(await answer(500, {})).toBe('unknown');
+    vi.stubGlobal('fetch', async () => Promise.reject(new Error('offline')));
+    expect(await checkPlayLogin(() => 'https://server.test', login)).toBe('unknown');
   });
 });

@@ -435,7 +435,10 @@ export function PrivacyText() {
         Spielen brauchst (nicht zu Klassenausweisen, KI-Schlüsseln, geteilten Paketen oder Unterrichtsmaterial). Dazu zählt er falsche Versuche und merkt sich
         höchstens zehn Geräte, die sich schon richtig angemeldet haben (nur Prüfwert, Fehlerzahl und Zeitpunkt). Nach zehn falschen Eingaben muss man warten,
         höchstens 15 Minuten. Wer deinen Spielnamen und deine Bilder kennt, kann als du spielen. Mit der Rettungskarte kannst du unter „Geräte &amp; Sicherheit“ jederzeit neue Bilder holen oder die Anmeldung
-        abschalten; beim Abschalten wird der Eintrag auf dem Server gelöscht. Geräte, die schon angemeldet sind, bleiben angemeldet. Auch „Pass überall
+        abschalten; beim Abschalten wird der Eintrag auf dem Server gelöscht. Ein mit den Bildern angemeldetes Gerät fragt beim Start und
+        zwischendurch nach, ob die Anmeldung noch gilt. Nach dem Abschalten oder nach neuen Bildern sichert es seinen Stand und meldet sich ab, sobald
+        es die App online öffnet: Anmeldung, Name und Freunde werden dort entfernt, Spielstände bleiben auf dem Gerät. Das hilft nicht gegen jemanden,
+        der die Schlüssel absichtlich aus einem Gerät kopiert hat. Auch „Pass überall
         löschen“ auf dem Gerät, auf dem du die Anmeldung eingerichtet hast, entfernt sie. Ungenutzt verfällt sie nach 400 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
       </p>
       <p>
