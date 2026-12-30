@@ -1,5 +1,5 @@
 /* Welcher Platz zuletzt offen war, nur auf diesem Gerät. Bauansicht und Fußweg zeigen denselben. */
-import { PLAETZE, type Speicherplatz } from './protokoll';
+import { PLAETZE, type Speicherplatz } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 
 const SCHLUESSEL = 'brett-und-blatt:echazwerk-platz';
 

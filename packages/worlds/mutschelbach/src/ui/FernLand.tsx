@@ -28,6 +28,7 @@ export interface FernLandProps {
   duenn?: boolean;
 }
 
+const LEER: readonly never[] = [];
 /** Erst so viel weiter weg fällt eine Kachel wieder weg. */
 const NACHLAUF = 48;
 const PAUSE_S = 0.08;
@@ -35,10 +36,9 @@ const PAUSE_S = 0.08;
 const BODEN_S = 2;
 
 const Kachel = memo(function Kachel({ ix, iz, art, kacheln, relief, fehlt, focusRef, zelle, weite, duenn }: { duenn?: boolean; relief: Relief; fehlt: string; ix: number; iz: number; art: 'gross' | 'klein'; kacheln: FernKacheln; focusRef: FernLandProps['focusRef']; zelle: number; weite: number }) {
-  const [alle] = useState(() => {
-    const roh = kacheln.at(ix, iz)?.[art] ?? [];
-    return mitFelsen(duenn ? duennerBambus(roh) : roh);
-  });
+  // Andere Flächen (ein neuer Bauplatz) geben neue Kacheln; unberührte sind dieselben und behalten ihre Netze.
+  const roh = kacheln.at(ix, iz)?.[art] ?? LEER;
+  const alle = useMemo(() => mitFelsen(duenn ? duennerBambus(roh) : roh), [roh, duenn]);
   const teile = useMemo(() => (fehlt ? alle.filter((p) => !bodenFehlt(relief, p.pos[0], p.pos[2])) : alle), [alle, relief, fehlt]);
   return teile.length > 0 ? <KenneyMerged placements={teile} cellSize={zelle} focusRef={focusRef} maxDistance={weite} gone={wildSource} /> : null;
 });

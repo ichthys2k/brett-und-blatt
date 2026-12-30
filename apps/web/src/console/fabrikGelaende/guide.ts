@@ -6,9 +6,9 @@
  * Die Sätze werden eingesprochen: Wer einen ändert, ändert auch die Liste in `docs/spiele/fabrik.md`.
  */
 import { BUILDING, BUILDINGS, neighbour } from '@brett-und-blatt/fabrik';
-import { lacking, type Purse } from './shared/cost';
-import type { FactoryMove } from './shared/moves';
-import type { Works } from './works';
+import { lacking, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Höchstens 90 Zeichen je Satz, ohne Tasten: Er gilt für Finger, Maus und Controller. */
 export const STEPS = [
@@ -41,6 +41,8 @@ export const complete = (state: GuideState, ids: readonly StepId[]): GuideState 
 export function stepsOf(move: FactoryMove, works: Works): StepId[] {
   if (move.k === 'line') return ['line'];
   if (move.k !== 'house' && move.k !== 'belt') return [];
+  // Mats führt durch Hang und Talplatz; auf eigenen Plätzen baut man frei.
+  if (move.area > 1) return [];
   const { site, area: { side } } = works.hills[move.area]!;
   const at = (cell: number) => site.buildings.get(site.owner[cell]!);
   if (move.k === 'belt') {

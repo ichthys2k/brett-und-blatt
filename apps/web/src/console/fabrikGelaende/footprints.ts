@@ -1,7 +1,7 @@
 /* Was auf den Bauplätzen steht, als Grundflächen in Weltmetern (ein Baufeld ist ein Meter): Aufträge in der Welt weichen aus. */
 import { BUILDINGS } from '@brett-und-blatt/fabrik';
 import type { Grundflaeche } from '@brett-und-blatt/world-mutschelbach';
-import type { Bau } from '../echazwerk/protokoll';
+import type { Bau } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 
 export interface BuiltArea {
   area: { corner: { x: number; z: number } };

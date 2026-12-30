@@ -10,10 +10,11 @@
  */
 import { BUILDING, RECIPES, WARES } from '@brett-und-blatt/fabrik';
 import { HANG, HEAP_SIZES, TAL } from '../hill';
-import { HOUSES, LINE_VEHICLES, MOST_VEHICLES, type LineVehicle } from '../works';
+import { MAX_PLOTS, isFoundMove, type FoundMove } from '../plots';
+import { HOUSES, LINE_VEHICLES, MOST_VEHICLES, TRAVEL_MAX, type LineVehicle } from '../works';
 
-/** Platz: 0 = Hang, 1 = Talplatz (Reihenfolge wie `Works.hills`). */
-export type AreaIndex = 0 | 1;
+/** Platz: 0 = Hang, 1 = Talplatz, danach die selbst angelegten (Reihenfolge wie `Works.hills`). */
+export type AreaIndex = number;
 /** Ein Lager oder eine Linie: Platz und Nummer darin. Nummern werden nie neu vergeben. */
 export type Ref = readonly [area: AreaIndex, id: number];
 
@@ -47,6 +48,8 @@ export type FactoryMove =
   | { k: 'unline'; area: AreaIndex; id: number }
   /** Baumaterial aus dem eigenen Beutel ins Baulager des Platzes legen. */
   | { k: 'unload'; area: AreaIndex }
+  /** Einen neuen Bauplatz anlegen (`plots.ts`). */
+  | FoundMove
   | UndoMove;
 
 /**
@@ -70,21 +73,20 @@ export type RestoredHouse = readonly [id: number, type: number, at: number, reci
 export const MOVE_CHARS = 4000;
 /** Längste Bahn und meiste Felder in einem Zug. */
 export const MOVE_CELLS = 600;
-/** Längste erlaubte Fahrzeit je Richtung: eine halbe Stunde. */
-export const TRAVEL_MAX = 36_000;
+export { TRAVEL_MAX };
 
-export const AREA_SIDES = [HANG.side, TAL.side] as const;
+const sideOf = (area: AreaIndex): number => (area === 0 ? HANG.side : TAL.side);
 /** Beim Zurückholen dazu: was beim Bahnbau und Graben von selbst entsteht. */
 const RESTORABLE = new Set<number>([...HOUSES, BUILDING.channel, BUILDING.splitter, BUILDING.merger]);
 
 type Raw = Record<string, unknown>;
 const isInt = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 const isId = (v: unknown): boolean => isInt(v, 1, 2 ** 31 - 1);
-const isArea = (v: unknown): v is AreaIndex => v === 0 || v === 1;
+const isArea = (v: unknown): v is AreaIndex => isInt(v, 0, 1 + MAX_PLOTS);
 const isRef = (v: unknown): v is Ref => Array.isArray(v) && v.length === 2 && isArea(v[0]) && isId(v[1]);
 const isWare = (v: unknown, min = 0): boolean => isInt(v, min, WARES.length - 1);
 const isRecipe = (v: unknown): boolean => isInt(v, 0, RECIPES.length - 1);
-const cellsOf = (area: AreaIndex): number => AREA_SIDES[area] * AREA_SIDES[area];
+const cellsOf = (area: AreaIndex): number => sideOf(area) ** 2;
 const isList = (v: unknown, ok: (entry: unknown) => boolean, max = MOVE_CELLS): v is unknown[] => Array.isArray(v) && v.length <= max && v.every(ok);
 
 /** Hat der Zug die richtige Form? Züge kommen von fremden Geräten. Ob er gerade geht, sagt erst `applyMove`. */
@@ -96,6 +98,7 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
       && typeof m.partial === 'boolean' && Array.isArray(m.travel) && m.travel.length === 2 && m.travel.every((t) => isInt(t, 1, TRAVEL_MAX))
       && (m.old === undefined || isRef(m.old));
   }
+  if (m.k === 'found') return isFoundMove(m);
   const { area } = m;
   if (!isArea(area)) return false;
   const isCell = (cell: unknown): boolean => isInt(cell, 0, cellsOf(area) - 1);

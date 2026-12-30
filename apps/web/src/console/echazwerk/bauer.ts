@@ -6,9 +6,9 @@ import { BUILDING, BUILDINGS, WARE, WARES, foldArea, neighbour, unfoldArea, type
 import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltParts, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
 import type { InputSourceMode } from '@brett-und-blatt/ui';
 import { HILFE } from './bedienung';
-import { inhalt, kopiere, lage, planPreis, type Bauplan, type HelferTeil } from './bauplan';
-import type { Hand } from './protokoll';
-import { FALT_GRUENDE, aenderungFuer, amBock, bretterZahl, leistung, wasEsTut, type Zug } from './zug';
+import { inhalt, kopiere, lage, planPreis, type Bauplan, type HelferTeil } from '@brett-und-blatt/fabrik-gelaende/echazwerk/bauplan';
+import type { Hand } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
+import { FALT_GRUENDE, aenderungFuer, amBock, bretterZahl, leistung, wasEsTut, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 export type Werkzeug =
   /** Ansicht schieben und nachsehen, was steht. */

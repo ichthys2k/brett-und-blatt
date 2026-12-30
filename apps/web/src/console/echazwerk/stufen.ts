@@ -1,6 +1,6 @@
 /* Detailstufen und Wege der Waren im Echazwerk. Rein, ohne DOM und three. */
 import { DX, DY, laneDir } from '@brett-und-blatt/fabrik';
-import type { StrangBau } from './protokoll';
+import type { StrangBau } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 
 /** 0 nah (Leisten, einzelne Waren), 1 mittel (fließendes Muster), 2 fern (ein Bild je Stück). */
 export type Stufe = 0 | 1 | 2;

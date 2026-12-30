@@ -3,13 +3,13 @@ import { RECIPES, TICKS_PER_SECOND, WARE, WARES, defaultRecipe } from '@brett-un
 import { KnsButton, KnsDialog, askConfirm } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { preis } from './bauplan';
-import type { StadtStand, StufenStand } from './protokoll';
+import { preis } from '@brett-und-blatt/fabrik-gelaende/echazwerk/bauplan';
+import type { StadtStand, StufenStand } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { mehrzahl, zielText, type Auftrag } from './auftrag';
 import { EPOCHEN, FAHRT_TAKTE, FALTEN_AB, SAEGE_BRETTER, ZUENFTE, ZUG_LADUNG, epoche, fertigeHaeuser } from './stufe';
 import { WARENFARBE } from './haeuser';
 import type { Werk } from './werk';
-import { ENINGEN, PFULLINGEN, bretterZahl, ortName } from './zug';
+import { ENINGEN, PFULLINGEN, bretterZahl, ortName } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 const ERFOLG = [
   '6 Mutscheln in einer Minute: Deine erste Kette läuft ganz von allein. Pfullingen riecht nach frischem Gebäck!',

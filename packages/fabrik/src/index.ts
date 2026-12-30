@@ -27,7 +27,7 @@ export type { Factory, FactoryCommand, FactoryResult } from './factory';
 export { siteFromImage, siteImage } from './image';
 export type { SiteImage } from './image';
 export { factoryFingerprint, siteFingerprint } from './hash';
-export { FORMAT, loadFactory, saveFactory, timetableOf } from './save';
+export { FORMAT, extraEntries, loadFactory, saveFactory, timetableOf } from './save';
 export type { LoadResult, SavedFactory } from './save';
 export { readTimetable, wagonAt } from './timetable';
 export type { Timetable, TimetableEntry, WagonPosition } from './timetable';

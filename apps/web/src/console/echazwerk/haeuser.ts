@@ -14,8 +14,10 @@ export const WARENFARBE: readonly string[] = [
   '#fffdf4', '#f7e58a', '#b5452f', '#c99a5b', '#7fae5a', '#e58fb0', '#8d6fc0', '#f0a93b',
 ];
 
-/** Waren aus dem Gelände, für die es oben keine Farbe gibt: Kalkstein, Quader, Schotter, Erde. */
-const GELAENDEFARBE: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf', [WARE.ashlar]: '#e0d6bb', [WARE.gravel]: '#a9a196', [WARE.soil]: '#8a6446' };
+/** Waren aus dem Gelände, für die es oben keine Farbe gibt: Steine, Sande, Erze und Erde. */
+const GELAENDEFARBE: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf', [WARE.ashlar]: '#e0d6bb', [WARE.gravel]: '#a9a196', [WARE.soil]: '#8a6446',
+  [WARE['river-sand']]: '#d9b877', [WARE['quartz-sand']]: '#f2d79a', [WARE['bog-iron']]: '#8f4a2e', [WARE['copper-ore']]: '#3f9d84', [WARE['oil-shale']]: '#4d4a52',
+};
 export const warenfarbe = (ware: number): string => WARENFARBE[ware] ?? GELAENDEFARBE[ware] ?? '#ffffff';
 
 export class Koerper {
@@ -597,6 +599,43 @@ function quelle(k: Koerper, key: BuildingKey, stufe: Stufe): void {
   }
 }
 
+/** Gruben und Brüche fürs Gelände: ein Stück freigelegter Boden in der Farbe der Ware, dazu je Art ein eigenes Gerüst. */
+const GRUBEN: ReadonlySet<BuildingKey> = new Set<BuildingKey>(['gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'trading-post']);
+function grube(k: Koerper, key: BuildingKey, type: number, stufe: Stufe): void {
+  const nah = stufe === 0;
+  const farbe = warenfarbe(RECIPES[defaultRecipe(type)]!.outputs[0]![0]);
+  k.quader(0, 0, 0, 1.92, 0.08, 1.92, HOLZ, farbe);
+  if (key === 'ore-mine') {
+    // Ein Stollen im Hügel mit hölzernem Tor, davor ein Haufen Erz.
+    k.rund(0, 0.08, -0.35, 0.92, 0.35, 1.35, nah ? 10 : 5, '#7d7466');
+    k.quader(0, 0.08, 0.42, 0.7, 0.85, 0.12, '#1d1712');
+    if (stufe < 2) for (const x of [-0.42, 0.42]) k.quader(x, 0.08, 0.46, 0.14, 0.98, 0.16, DUNKEL);
+    if (stufe < 2) k.quader(0, 1.02, 0.46, 1.06, 0.16, 0.2, HOLZ);
+    k.rund(0.62, 0.08, 0.7, 0.26, 0, 0.34, nah ? 7 : 4, farbe);
+    return;
+  }
+  if (key === 'trading-post') {
+    // Eine offene Hütte mit Körben voller Ware.
+    huette(k, stufe, -0.2, -0.35, 1.2, 0.95, 0.9, PUTZ, '#2f8a57');
+    if (stufe === 2) return k.quader(0, 0.08, 0.62, 1.6, 0.35, 0.44, HOLZ, farbe);
+    for (const x of [-0.6, 0, 0.6]) k.rund(x, 0.08, 0.62, 0.24, 0.17, 0.3, nah ? 8 : 4, HOLZ);
+    for (const x of [-0.6, 0, 0.6]) k.rund(x, 0.36, 0.62, 0.22, 0, 0.2, nah ? 8 : 4, farbe);
+    return;
+  }
+  // Haufen vorn; dahinter bei Sand und Kies ein schräges Sieb, beim Schiefer flache Platten.
+  k.rund(-0.4, 0.08, 0.3, 0.52, 0, 0.72, nah ? 11 : 5, farbe);
+  k.rund(0.5, 0.08, 0.55, 0.32, 0, 0.42, nah ? 9 : 4, farbe);
+  if (key === 'shale-quarry') {
+    for (let i = 0; i < (stufe === 2 ? 1 : 4); i++) k.quader(0.15 - i * 0.12, 0.08 + i * 0.24, -0.55, 1.3 - i * 0.2, stufe === 2 ? 0.9 : 0.2, 0.7 - i * 0.08, farbe, i % 2 ? '#6b6772' : '#5a5660');
+    return;
+  }
+  k.platte([-0.7, 0.2, -0.2], [0.7, 0.2, -0.2], [0.7, 1.35, -0.75], [-0.7, 1.35, -0.75], key === 'sand-pit' ? '#c9a26a' : '#9d978a');
+  if (stufe < 2) for (const x of [-0.7, 0.7]) {
+    k.latte([x, 0.08, -0.15], [x, 1.45, -0.78], 0.11, DUNKEL);
+    k.latte([x, 0.08, -0.88], [x, 1.2, -0.7], 0.09, DUNKEL);
+  }
+}
+
 function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
   const nah = stufe === 0;
   switch (key) {
@@ -711,7 +750,8 @@ export function hausGeometrie(type: number, stufe: Stufe, bewegt = false): Buffe
   const k = new Koerper();
   k.bewegt = bewegt;
   if (key === 'folded') gefaltet(k, stufe);
-  // Von den Gebäuden fürs Gelände haben nur Steinmetz und Brecher eine eigene Gestalt; die übrigen werden nirgends angeboten.
+  else if (GRUBEN.has(key)) grube(k, key, type, stufe);
+  // Von den Gebäuden fürs Gelände haben sonst nur Steinmetz und Brecher eine eigene Gestalt; die übrigen werden nirgends angeboten.
   else if (art.kind !== 'machine' || (art.terrain && !WERKSTATT[key])) sonst(k, key, stufe);
   else if (RECIPES[defaultRecipe(type)]!.inputs.length === 0) quelle(k, key, stufe);
   else werkstatt(k, key, type, stufe);

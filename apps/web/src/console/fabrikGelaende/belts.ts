@@ -4,7 +4,7 @@
  */
 import { canClimb, heightOf, laneDir, levelOf, neighbour, opposite, type Dir, type Site } from '@brett-und-blatt/fabrik';
 import { BufferAttribute, BufferGeometry, MeshLambertMaterial } from 'three';
-import type { Bau } from '../echazwerk/protokoll';
+import type { Bau } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { BRUECKE_Y, BAHN_Y, kurve } from '../echazwerk/stufen';
 
 /** So hoch liegt der Belag über der Feldmitte: Am Querhang schaut sonst der Boden durch. */

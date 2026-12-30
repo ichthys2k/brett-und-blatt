@@ -13,7 +13,7 @@ import { FLAECHE, ZU_FUSS } from './flaeche';
 import { koerperVon } from './koerper';
 import { gemerkterPlatz } from './platzMerker';
 import { holeWerk } from './werk';
-import { PFULLINGEN } from './zug';
+import { PFULLINGEN } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import './echazwerk.css';
 
 export function EchazwerkWelt() {

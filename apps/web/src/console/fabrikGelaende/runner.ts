@@ -6,20 +6,22 @@
  * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
 import { TICKS_PER_SECOND, type Edit } from '@brett-und-blatt/fabrik';
-import type { Lauf, Puls } from '../echazwerk/protokoll';
-import type { Zug } from '../echazwerk/zug';
-import type { FactoryMove } from './shared/moves';
-import type { Hill } from './hill';
-import { billOfEdit, billsOf } from './shared/factory';
-import { charge, lacking, refund, unload, type Bill, type Purse } from './shared/cost';
-import { lineMove, moveFor } from './shared/tools';
-import type { Draft, StoreRef, Works } from './works';
+import type { Lauf, Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
+import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
+import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
+import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { billOfEdit, billsOf } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
+import { charge, lacking, refund, unload, type Bill, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
+import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import type { Draft, StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Nach einer Pause des Fensters wird höchstens so viel nachgerechnet (Sekunden). */
 const CATCH_UP = 0.25;
 /** So oft sagt der Kern, was sich staut (Takte). */
 const PULSE = 10;
 
+const NONE: ReadonlySet<number> = new Set();
 const FREE: Bill = { houses: [], belts: 0 };
 
 export class Runner {
@@ -68,7 +70,7 @@ export class Runner {
     // Reicht die Zeit nicht, bleibt die Uhr stehen, statt der Rechnung davonzulaufen.
     this.time = Math.min(this.time, tick + 0.999);
     works.hills.forEach((hill, i) => {
-      const own = near[i]!;
+      const own = near[i] ?? NONE;
       if (tick !== before || own !== this.near[i] || (own.size > 0 && this.runs[i]?.fassung !== hill.bau.fassung)) this.runs[i] = own.size > 0 ? hill.ort.lauf(own) : null;
     });
     this.near = [...near];
@@ -99,9 +101,17 @@ export class Runner {
 
   build(area: number, zug: Zug, done?: () => void): boolean {
     // Vorher ausrechnen: Danach ist der Platz belegt.
-    const move = this.onOwn && !this.locked ? moveFor(this.works, area as 0 | 1, zug) : null;
+    const move = this.onOwn && !this.locked ? moveFor(this.works, area, zug) : null;
     return this.change(() => this.paid(area, zug.art === 'haus' ? { houses: [[zug.type, 1]], belts: 0 } : FREE, () => this.works.build(area, zug), (ort) => ort.gegen), () => {
       if (move && typeof move !== 'string') this.onOwn?.(move);
+      done?.();
+    });
+  }
+
+  /** Legt einen Bauplatz an. Der Zug kommt aus `foundingMove`; zurücknehmen lässt er sich nicht. */
+  found(move: FoundMove, done?: () => void): boolean {
+    return this.change(() => this.works.found(move), () => {
+      this.onOwn?.(move);
       done?.();
     });
   }

@@ -5,7 +5,7 @@
  */
 import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
 import { useState, type ReactNode } from 'react';
-import type { Price } from './shared/cost';
+import type { Price } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { Sticker, isArt, type ArtName } from './sticker';
 
 export const houseName = (type: number): string => (type === BUILDING['undershot-wheel'] ? 'Wasserrad' : BUILDINGS[type]!.name);
@@ -16,7 +16,7 @@ const houseArt = (type: number): ArtName => {
 
 interface Group { id: string; label: string; art: ArtName; houses: readonly BuildingKey[] }
 export const HOUSE_GROUPS: readonly Group[] = [
-  { id: 'holen', label: 'Holen', art: 'quarry', houses: ['quarry', 'woodlot', 'field', 'well'] },
+  { id: 'holen', label: 'Holen', art: 'quarry', houses: ['quarry', 'clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring', 'trading-post', 'woodlot', 'field', 'well'] },
   { id: 'machen', label: 'Machen', art: 'sawmill', houses: ['stonemason', 'crusher', 'sawmill', 'mill', 'kneading-room', 'oven'] },
   { id: 'lagern', label: 'Lagern', art: 'store', houses: ['stack-yard', 'warehouse', 'store'] },
   { id: 'kraft', label: 'Antrieb', art: 'undershot-wheel', houses: ['undershot-wheel', 'shaft'] },
@@ -85,8 +85,10 @@ export function PriceLine({ price, short, store, canUnload, onUnload }: {
   );
 }
 
-export function HousePicker({ selected, onPick, lacks, price }: {
+export function HousePicker({ selected, onPick, offers, lacks, price }: {
   selected: number; onPick: (type: number) => void;
+  /** Gibt es dieses Haus auf diesem Platz? */
+  offers: (type: number) => boolean;
   /** Reicht das Material für dieses Haus nicht? */
   lacks: (type: number) => boolean;
   price: ReactNode;
@@ -111,7 +113,7 @@ export function HousePicker({ selected, onPick, lacks, price }: {
           ))}
         </div>
         <div className="hfa-liste" role="group" aria-label="Haus wählen">
-          {group.houses.map((key) => {
+          {group.houses.filter((key) => offers(BUILDING[key])).map((key) => {
             const type = BUILDING[key];
             return (
               <button key={key} type="button" data-knopf={key} className="hfa-kachel" aria-pressed={type === selected} data-fehlt={lacks(type) ? '' : undefined} onClick={() => onPick(type)}>

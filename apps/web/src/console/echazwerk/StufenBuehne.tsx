@@ -8,11 +8,11 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Group, Mesh, MeshLambertMaterial } from 'three';
 import { FLAECHE } from './flaeche';
 import { Gueterbahn } from './Gueterbahn';
-import type { HelferTeil } from './bauplan';
+import type { HelferTeil } from '@brett-und-blatt/fabrik-gelaende/echazwerk/bauplan';
 import { WARENFARBE, hausGeometrie } from './haeuser';
 import { FALTEN_AB, epoche, fertigeHaeuser } from './stufe';
 import type { Werk } from './werk';
-import { BOCK, KANAL, PFULLINGEN, SPEC } from './zug';
+import { BOCK, KANAL, PFULLINGEN, SPEC } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 const BREITE = FLAECHE.x1 - FLAECHE.x0;
 

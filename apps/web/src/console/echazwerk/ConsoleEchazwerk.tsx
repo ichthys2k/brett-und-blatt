@@ -28,14 +28,14 @@ import { Traeger } from './Traeger';
 import { auftrag } from './auftrag';
 import { FALTEN_AB, bauten, epoche } from './stufe';
 import { gemerkterPlatz, merkePlatz } from './platzMerker';
-import { PLAETZE, platzName, type Hinweis, type Platz, type Speicherplatz } from './protokoll';
+import { PLAETZE, platzName, type Hinweis, type Platz, type Speicherplatz } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { Platzwahl } from './Platzwahl';
 import { Rueckkehrer } from './Rueckkehrer';
 import type { FabrikSzene } from './szene';
 import { WEIT, baueUmgebung, type Umgebung } from './umgebung';
 import type { KameraGriff } from './steuerung';
 import { holeWerk, type Werk } from './werk';
-import { BAHNSTUFE, ENINGEN, PFULLINGEN, SPEC, bauplatz, ortName, stufenSpec, type BauSpec } from './zug';
+import { BAHNSTUFE, ENINGEN, PFULLINGEN, SPEC, bauplatz, ortName, stufenSpec, type BauSpec } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './echazwerk.css';
 

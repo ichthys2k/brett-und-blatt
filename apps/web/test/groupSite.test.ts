@@ -4,7 +4,7 @@ import { LiveDigWork, type LiveClock } from '@brett-und-blatt/graben';
 import { EMPTY_BAG, EMPTY_GEAR, loadWorksite, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
-import { HANG } from '../src/console/fabrikGelaende/hill';
+import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { GroupSite, loadShared, withFactory, type FactoryNews, type GroupCommand } from '../src/console/gruppen/groupSite';
 
 const welt = holeSpielWelt();

@@ -45,6 +45,8 @@
     "packages/buehne2d/test",
     "packages/fabrik/src",
     "packages/fabrik/test",
+    "packages/fabrik-gelaende/src",
+    "packages/fabrik-gelaende/test",
     "packages/gelaende/src",
     "packages/gelaende/test",
     "packages/abbauberg/src",

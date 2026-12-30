@@ -8,9 +8,9 @@ import { siteImage } from '@brett-und-blatt/fabrik';
 import { loadWorksite, type SavedWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
-import type { Ground } from '../src/console/fabrikGelaende/hill';
-import { restoreWorks } from '../src/console/fabrikGelaende/save';
-import type { Works } from '../src/console/fabrikGelaende/works';
+import type { Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { restoreWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import stand from './fixtures/fabrik-gelaende-k9.json';
 
 const ground: Ground = digPlace(holeSpielWelt());

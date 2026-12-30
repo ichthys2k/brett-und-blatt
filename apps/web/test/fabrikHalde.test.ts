@@ -3,9 +3,9 @@ import { HEAP_STEP, heapCapacity } from '@brett-und-blatt/gelaende';
 import { createWorksite, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { describe, expect, it } from 'vitest';
-import { HANG, HEAP_FILLED, HEAP_KEEP, Hill, TAL, givesSoil, quarryRecipe, type Ground } from '../src/console/fabrikGelaende/hill';
-import { restoreWorks, storeWorks } from '../src/console/fabrikGelaende/save';
-import { Works } from '../src/console/fabrikGelaende/works';
+import { HANG, HEAP_FILLED, HEAP_KEEP, Hill, TAL, givesSoil, quarryRecipe, type Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
+import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const ground: Ground = digPlace(holeSpielWelt());
 const NOW = 1_800_000_000_000;

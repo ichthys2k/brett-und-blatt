@@ -3,7 +3,7 @@
  * den Fahrten im Kern (Abfahrts- und Ankunftstakt), darum zeigen alle Geräte einer Gruppe dasselbe. Rein, ohne three und DOM.
  */
 import { VEHICLE_LOADS, type TrainMessage } from '@brett-und-blatt/fabrik';
-import type { LineVehicle, Works } from './works';
+import type { LineVehicle, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 export interface Carrier {
   vehicle: LineVehicle;

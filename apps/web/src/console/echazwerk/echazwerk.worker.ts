@@ -4,11 +4,11 @@
  * Ruhezustand des Geräts, immer auf demselben Weg (`holeNach`).
  */
 import { TICKS_PER_SECOND, siteOf, type Site } from '@brett-und-blatt/fabrik';
-import { helferAus } from './bauplan';
-import { MELDEN_AB_MS, gesicherteZeit, takteZwischen } from './abwesenheit';
-import { Ort, leereFabrik, neueFabrik } from './ort';
-import { BAHNSTUFE, ENINGEN, PFULLINGEN, SPEC, stufenSpec } from './zug';
-import type { AnWerk, Platz, VomWerk } from './protokoll';
+import { helferAus } from '@brett-und-blatt/fabrik-gelaende/echazwerk/bauplan';
+import { MELDEN_AB_MS, gesicherteZeit, takteZwischen } from '@brett-und-blatt/fabrik-gelaende/echazwerk/abwesenheit';
+import { Ort, leereFabrik, neueFabrik } from '@brett-und-blatt/fabrik-gelaende/echazwerk/ort';
+import { BAHNSTUFE, ENINGEN, PFULLINGEN, SPEC, stufenSpec } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
+import type { AnWerk, Platz, VomWerk } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { DATENBANK, ladeStand, schreibeStand } from './speicher';
 import { FAHRT_TAKTE, HAEUSER, START_BRETTER, Stufe, ZUG_LADUNG } from './stufe';
 

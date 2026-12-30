@@ -11,9 +11,10 @@ import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
 import { useFactorySave } from './useFactorySave';
-import { NO_PURSE } from './shared/cost';
-import { CLEARED, FACTORY_SPOT, useFactoryShell } from './useFactoryShell';
+import { NO_PURSE } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { FACTORY_SPOT, useFactoryShell } from './useFactoryShell';
 
+const TO_FACTORY = { id: 'fabrik', label: 'Zur Fabrik', ...FACTORY_SPOT };
 const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default: m.DigWorld })));
 
 /** `rail`: eigene Bahn (`bahn=1`, nur ohne Graben). `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
@@ -28,17 +29,23 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   const railed = rail && !dig;
   const tracks = useRailStore(loaded, home ? homeId() : 'solo');
   const guide = railed && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} /> : undefined;
-  const { solids, inhalt, building, overlay, near, context } = useFactoryShell(loaded, note, home ? homeId() : 'solo', undefined, guide);
+  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise } = useFactoryShell(loaded, note, home ? homeId() : 'solo', undefined, false, guide);
   const railway = useRail(railed ? loaded : null, tracks.store, near && !building);
+  // Eine neue Liste pflanzt die Ferne neu, darum getrennt vom Rest.
+  const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const werk = useMemo(
-    () => ({ start: FACTORY_SPOT, frei: [...CLEARED, ...railway.cleared], solids, inhalt: <>{inhalt(false)}{railway.layer}</> }),
-    [inhalt, solids, railway.cleared, railway.layer],
+    () => ({
+      start: FACTORY_SPOT, frei, solids, reise, inhalt: <>{inhalt(false)}{railway.layer}</>,
+      // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
+      ...(travel.length > 0 ? { travel: near ? [...travel, TO_FACTORY] : [TO_FACTORY, ...travel] } : {}),
+    }),
+    [inhalt, solids, frei, travel, near, reise, railway.layer],
   );
   return (
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: CLEARED, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, onWork: setWork }} />
+          <DigWorld mine={mine} home={home} guest={{ inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}

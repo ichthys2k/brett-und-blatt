@@ -9,12 +9,12 @@ import stufe4alt from './fixtures/echazwerk-stufe4.json';
 import stufe6alt from './fixtures/echazwerk-stufe6.json';
 // Gesichert von der Fassung vor Stufe 6 (fünf Stufen, alle geschafft).
 import stufe5alt from './fixtures/echazwerk-stufe5.json';
-import { MAX_TEILE, helferAus, kopiere, planPreis, teileVon, type Bauplan } from '../src/console/echazwerk/bauplan';
+import { MAX_TEILE, helferAus, kopiere, planPreis, teileVon, type Bauplan } from '@brett-und-blatt/fabrik-gelaende/echazwerk/bauplan';
 import { auftrag } from '../src/console/echazwerk/auftrag';
 import { Bauer } from '../src/console/echazwerk/bauer';
-import { Ort, neueFabrik } from '../src/console/echazwerk/ort';
+import { Ort, neueFabrik } from '@brett-und-blatt/fabrik-gelaende/echazwerk/ort';
 import { FAHRT_TAKTE, ZUG_LADUNG, ESEL_LAST, HAEUSER, START_BRETTER, STAPEL_MAX, Stufe, ZUENFTE, bauten, fertigeHaeuser, verbindungen } from '../src/console/echazwerk/stufe';
-import { BAHNSTUFE, BOCK, ENINGEN, KANAL, PFULLINGEN, SPEC, aenderungFuer, bauplatz, bretterZahl, stufenSpec } from '../src/console/echazwerk/zug';
+import { BAHNSTUFE, BOCK, ENINGEN, KANAL, PFULLINGEN, SPEC, aenderungFuer, bauplatz, bretterZahl, stufenSpec } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 const B = SPEC.width;
 const feld = (x: number, y: number): number => y * B + x;

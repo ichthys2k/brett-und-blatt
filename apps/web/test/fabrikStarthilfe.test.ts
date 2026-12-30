@@ -6,9 +6,9 @@ import { loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DONE_LINE, OPEN_LINE, STEPS, complete, currentStep, goalMet, loadGuide, saveGuide, stepsOf, type GuideState } from '../src/console/fabrikGelaende/guide';
-import { HANG, Hill, TAL } from '../src/console/fabrikGelaende/hill';
+import { HANG, Hill, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { Runner } from '../src/console/fabrikGelaende/runner';
-import { Works } from '../src/console/fabrikGelaende/works';
+import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { GroupRunner, noMoves } from '../src/console/gruppen/groupRunner';
 import { GroupSite, loadShared, withFactory, type GroupCommand } from '../src/console/gruppen/groupSite';
 

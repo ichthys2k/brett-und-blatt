@@ -2,9 +2,9 @@
  * Die Anleitung der Spielstufen: kurze Schritte, jeder allein aus dem Bau abgeleitet. Gezeigt wird der erste offene. Rein.
  */
 import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe, type BuildingKey, type Fold } from '@brett-und-blatt/fabrik';
-import type { StufenStand } from './protokoll';
+import type { StufenStand } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { EPOCHEN, FALTEN_AB, HAEUSER, ZUENFTE, epoche } from './stufe';
-import { ENINGEN, PFULLINGEN, ortName, stufenSpec } from './zug';
+import { ENINGEN, PFULLINGEN, ortName, stufenSpec } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 export interface Auftrag {
   nummer: number;

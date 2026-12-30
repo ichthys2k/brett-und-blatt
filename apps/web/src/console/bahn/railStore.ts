@@ -3,7 +3,7 @@ import { MAX_RAILS, UP_MOST, evenOut, readRails, storageKey, type Peg, type Rail
 import { dockAt } from './railGuide';
 import { MAX_POINTS } from '@brett-und-blatt/bahn';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
-import type { Works } from '../fabrikGelaende/works';
+import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Lager weiter weg (Meter) gehören zu einer anderen Gegend. */
 const NEARBY = 400;

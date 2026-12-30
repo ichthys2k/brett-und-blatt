@@ -5,7 +5,7 @@
 import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { Koerper, warenfarbe } from '../echazwerk/haeuser';
 import { carriersOf } from './carriers';
-import { LINE_VEHICLES, type LineVehicle, type Works } from './works';
+import { LINE_VEHICLES, type LineVehicle, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** So viele werden höchstens gezeichnet; auf einfachen Geräten weniger. */
 export const MOST_CARRIERS = 64;
