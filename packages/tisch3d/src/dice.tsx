@@ -15,6 +15,7 @@ import { ContactShadow } from './boards';
 import { FigureModel } from './figures/FigureModel';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import type { Vec3 } from './layout';
+import { Stoff } from './stoff';
 
 const GOLD = '#e6b450';
 export const DIE = 0.05;
@@ -278,7 +279,7 @@ export function DieMesh({
       <mesh geometry={dieGeometry(size)}>
         {isStandardW6 ? (
           W6_SIDES.map((faceVal, idx) => (
-            <meshStandardMaterial
+            <Stoff
               key={idx}
               attach={`material-${idx}`}
               map={faceTexture(faceVal, held)}
@@ -289,12 +290,12 @@ export function DieMesh({
           ))
         ) : (
           <>
-            <meshStandardMaterial attach="material-0" color={baseColor} roughness={0.35} emissive={emColor} emissiveIntensity={emIntensity} />
-            <meshStandardMaterial attach="material-1" color={baseColor} roughness={0.35} emissive={emColor} emissiveIntensity={emIntensity} />
-            <meshStandardMaterial attach="material-2" map={faceTexture(value, held)} roughness={0.35} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? 0.2 : 0} />
-            <meshStandardMaterial attach="material-3" color={baseColor} roughness={0.35} />
-            <meshStandardMaterial attach="material-4" color={baseColor} roughness={0.35} emissive={emColor} emissiveIntensity={emIntensity} />
-            <meshStandardMaterial attach="material-5" color={baseColor} roughness={0.35} emissive={emColor} emissiveIntensity={emIntensity} />
+            <Stoff attach="material-0" color={baseColor} roughness={0.35} emissive={emColor} emissiveIntensity={emIntensity} />
+            <Stoff attach="material-1" color={baseColor} roughness={0.35} emissive={emColor} emissiveIntensity={emIntensity} />
+            <Stoff attach="material-2" map={faceTexture(value, held)} roughness={0.35} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? 0.2 : 0} />
+            <Stoff attach="material-3" color={baseColor} roughness={0.35} />
+            <Stoff attach="material-4" color={baseColor} roughness={0.35} emissive={emColor} emissiveIntensity={emIntensity} />
+            <Stoff attach="material-5" color={baseColor} roughness={0.35} emissive={emColor} emissiveIntensity={emIntensity} />
           </>
         )}
       </mesh>
@@ -501,7 +502,7 @@ export function CupMesh({ position, lit = false, covering = false, figureSet, on
   const fallback = (
     <mesh position={[0, h / 2, 0]} rotation={covering ? [Math.PI, 0, 0] : [0, 0, 0]}>
       <cylinderGeometry args={[covering ? 0.075 : 0.05, covering ? 0.06 : 0.062, h, 28, 1, !covering]} />
-      <meshStandardMaterial color="#5a3b22" roughness={0.6} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? (on ? 0.45 : 0.25) : 0} side={2} />
+      <Stoff color="#5a3b22" roughness={0.6} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? (on ? 0.45 : 0.25) : 0} side={2} />
     </mesh>
   );
   return (
@@ -562,15 +563,15 @@ export function BellMesh({ position, lit = false, onPress, hover }: { position: 
     >
       <mesh position={[0, 0.006, 0]}>
         <cylinderGeometry args={[0.05, 0.055, 0.012, 32]} />
-        <meshStandardMaterial color="#5a3b22" roughness={0.6} />
+        <Stoff color="#5a3b22" roughness={0.6} />
       </mesh>
       <mesh position={[0, 0.032, 0]}>
         <sphereGeometry args={[0.042, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color={glow ? '#ffd76a' : '#d9a441'} metalness={0.7} roughness={0.28} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.35 : 0} />
+        <Stoff color={glow ? '#ffd76a' : '#d9a441'} metalness={0.7} roughness={0.28} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.35 : 0} />
       </mesh>
       <mesh position={[0, 0.078, 0]}>
         <sphereGeometry args={[0.008, 14, 10]} />
-        <meshStandardMaterial color="#d9a441" metalness={0.7} roughness={0.3} />
+        <Stoff color="#d9a441" metalness={0.7} roughness={0.3} />
       </mesh>
     </group>
   );

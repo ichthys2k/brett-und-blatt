@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CanvasTexture, DoubleSide, SRGBColorSpace, type Mesh, type MeshBasicMaterial } from 'three';
 import { aroundTable, seatAngle } from './cards';
 import type { Vec3 } from './layout';
+import { Stoff } from './stoff';
 
 const GOLD = '#e6b450';
 /** Abstand der Sockel (m) und Abstand der Sockelreihe von der Mitte. */
@@ -141,7 +142,7 @@ export function Socket({ position, lit = false }: { position: Vec3; lit?: boolea
   return (
     <mesh position={[position[0], position[1] / 2, position[2]]}>
       <cylinderGeometry args={[0.034, 0.038, position[1], 28]} />
-      <meshStandardMaterial color={lit ? '#d9c28a' : '#8c7f6c'} roughness={0.9} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? 0.35 : 0} />
+      <Stoff color={lit ? '#d9c28a' : '#8c7f6c'} roughness={0.9} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? 0.35 : 0} />
     </mesh>
   );
 }
@@ -199,7 +200,7 @@ export function FigureMesh({ figure, position, facing, lit = false, selected = f
       {traits.has('taunt') && (
         <mesh position={[0, 0.03, 0.035]}>
           <circleGeometry args={[0.022, 6]} />
-          <meshStandardMaterial color="#9aa3ad" metalness={0.6} roughness={0.35} side={DoubleSide} transparent opacity={0.85} />
+          <Stoff color="#9aa3ad" metalness={0.6} roughness={0.35} side={DoubleSide} transparent opacity={0.85} />
         </mesh>
       )}
       {traits.has('bubble') && (
@@ -265,11 +266,11 @@ export function HeroMesh({ zone, position, facing, lit = false, selected = false
       <group position={[0, 0.05, 0]} rotation={[-0.25, 0, 0]}>
         <mesh>
           <cylinderGeometry args={[0.045, 0.045, 0.008, 6]} />
-          <meshStandardMaterial color="#7a1f1a" roughness={0.6} metalness={0.2} />
+          <Stoff color="#7a1f1a" roughness={0.6} metalness={0.2} />
         </mesh>
         <mesh position={[0, 0.0045, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[0.036, 6]} />
-          <meshStandardMaterial color={GOLD} roughness={0.5} metalness={0.4} />
+          <Stoff color={GOLD} roughness={0.5} metalness={0.4} />
         </mesh>
       </group>
       <mesh position={[0, 0.06, 0.012]} rotation={[-0.25, 0, 0]}>
@@ -294,14 +295,14 @@ export function ManaCrystals({ zone, position, facing }: { zone: ManaZone; posit
     <group position={position} rotation={[0, facing, 0]}>
       <mesh position={[0, 0.004, 0]}>
         <boxGeometry args={[0.13, 0.008, 0.035]} />
-        <meshStandardMaterial color="#5b3a1e" roughness={0.85} />
+        <Stoff color="#5b3a1e" roughness={0.85} />
       </mesh>
       {Array.from({ length: n }, (_, i) => {
         const full = i < zone.mana;
         return (
           <mesh key={i} position={[(i - 4.5) * 0.012, 0.018, (i % 2) * 0.01 - 0.005]} rotation={[0, i, 0]}>
             <octahedronGeometry args={[0.0065, 0]} />
-            <meshStandardMaterial color={full ? '#4aa8ff' : '#2c3a4d'} emissive={full ? '#2a7bff' : '#000000'} emissiveIntensity={full ? 0.9 : 0} roughness={0.3} />
+            <Stoff color={full ? '#4aa8ff' : '#2c3a4d'} emissive={full ? '#2a7bff' : '#000000'} emissiveIntensity={full ? 0.9 : 0} roughness={0.3} />
           </mesh>
         );
       })}

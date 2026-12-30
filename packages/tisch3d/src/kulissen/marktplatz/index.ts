@@ -12,5 +12,6 @@ export const marktplatz: Backdrop = {
   camera: marketCamera,
   // 2 Szenenlichter + 4 Laternen (nur Web; in VR keine).
   budget: { pointLights: 6 },
+  ersatzlicht: ['#ffcf94', '#8a5a34', 2.4],
   Component: Marktplatz,
 };

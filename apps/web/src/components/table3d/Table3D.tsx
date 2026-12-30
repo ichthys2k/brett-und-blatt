@@ -9,7 +9,7 @@
  */
 import { sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
-import { FullscreenIcon, TableHostProvider, TableView, signOnly, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, SchlichtContext, TableHostProvider, TableView, signOnly, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import '../../lib/kulissenBoden';
 import { GrafikRegler, grafikStand, schattenVertraeglich, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
@@ -615,6 +615,8 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   // Auf PowerVR (Pixel 10) nie: Die Schattenkarte bringt dort den Grafiktreiber zum Absturz.
   const [schatten] = useState(() => grafikStand().stufe >= 2 && schattenVertraeglich());
   const fullscreen = useFullscreen3D(root);
+  // Auf der sparsamsten Stufe matte Stoffe ohne Punktlichter (`tisch3d/src/stoff.tsx`), ebenfalls beim Start festgelegt.
+  const [schlicht] = useState(() => grafikStand().stufe === 0);
   const hub = useIntentHub();
   const [tableFocus, setTableFocus] = useState<TableFocus | null>(null);
   const [onHand, setOnHand] = useState(false);
@@ -640,24 +642,27 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       {spec ? (
         <Canvas className="bub-3d-canvas" camera={{ fov: 40, near: 0.02, far: 20 }} dpr={dpr} shadows={schatten}>
           <GrafikRegler />
-          {backdrop && (
-            <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
-          )}
-          <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={backdrop?.camera} />
-          {onStats && <SceneStatsProbe onStats={onStats} />}
-          <PhysicsEnabledContext.Provider value={physicsOn}>
-            {physicsOn ? (
-              <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>
-                <Suspense fallback={null}>
-                  <LazyPhysicsTable spec={spec} onImpact={playImpact}>
-                    {tableView}
-                  </LazyPhysicsTable>
-                </Suspense>
-              </PhysicsErrorBoundary>
-            ) : (
-              tableView
+          <SchlichtContext value={schlicht}>
+            {schlicht && backdrop?.backdrop.ersatzlicht && <hemisphereLight args={[...backdrop.backdrop.ersatzlicht]} />}
+            {backdrop && (
+              <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
             )}
-          </PhysicsEnabledContext.Provider>
+            <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={backdrop?.camera} />
+            {onStats && <SceneStatsProbe onStats={onStats} />}
+            <PhysicsEnabledContext.Provider value={physicsOn}>
+              {physicsOn ? (
+                <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>
+                  <Suspense fallback={null}>
+                    <LazyPhysicsTable spec={spec} onImpact={playImpact}>
+                      {tableView}
+                    </LazyPhysicsTable>
+                  </Suspense>
+                </PhysicsErrorBoundary>
+              ) : (
+                tableView
+              )}
+            </PhysicsEnabledContext.Provider>
+          </SchlichtContext>
         </Canvas>
       ) : (
         <p className="bub-3d-loading">3D-Tisch wird geladen …</p>

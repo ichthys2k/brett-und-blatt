@@ -7,6 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { Vector2, type CanvasTexture } from 'three';
 import { canvasTexture, faceSize, random } from '../../boards';
 import { useSurfaceMaps } from './platten';
+import { Stoff } from '../../stoff';
 
 const CLOTH = new Map<string, CanvasTexture>();
 
@@ -76,11 +77,11 @@ export function Tischplatte({ radius, cloth, clothRadius = radius - 0.028 }: { r
     <group>
       <mesh rotation={[0, Math.PI / 2, 0]} position={[0, -0.024, 0]} receiveShadow>
         <cylinderGeometry args={[radius - 0.01, radius - 0.04, 0.044, 72]} />
-        <meshStandardMaterial {...wood} color="#b08a6a" roughness={0.6} />
+        <Stoff {...wood} color="#b08a6a" roughness={0.6} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.0004, 0]} receiveShadow>
         <circleGeometry args={[inner, 72]} />
-        <meshStandardMaterial
+        <Stoff
           key={weave ? 'stoff' : 'glatt'}
           map={face}
           normalMap={weave?.normalMap ?? null}
@@ -91,12 +92,12 @@ export function Tischplatte({ radius, cloth, clothRadius = radius - 0.028 }: { r
       {framed && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.0001, 0]}>
           <ringGeometry args={[inner, inner + 0.006, 72]} />
-          <meshStandardMaterial color="#c9a45c" metalness={0.75} roughness={0.32} />
+          <Stoff color="#c9a45c" metalness={0.75} roughness={0.32} />
         </mesh>
       )}
       <mesh receiveShadow>
         <latheGeometry args={[profile, 72]} />
-        <meshStandardMaterial {...rim} color="#8a5a37" roughness={0.42} />
+        <Stoff {...rim} color="#8a5a37" roughness={0.42} />
       </mesh>
     </group>
   );
