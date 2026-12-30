@@ -41,6 +41,19 @@ const HILL_PRICES: Readonly<Record<number, Readonly<Record<string, number>>>> = 
   [BUILDING['charcoal-pile']]: { wood: 10 },
   [BUILDING['copper-works']]: { board: 20, ashlar: 20 },
   [BUILDING.foundry]: { board: 30, ashlar: 30 },
+  // Was aus Harz, Bambus und Kautschuk Flugblätter, Gerüste und Riemen macht (D8).
+  [BUILDING['rag-collector']]: { wood: 20 },
+  [BUILDING['flax-field']]: { wood: 20 },
+  [BUILDING.pasture]: { wood: 20 },
+  [BUILDING['paper-mill']]: { board: 20, ashlar: 10 },
+  [BUILDING['print-shop']]: { board: 20, ashlar: 10 },
+  [BUILDING.retort]: { ashlar: 30 },
+  [BUILDING['ink-kitchen']]: { board: 10, ashlar: 20 },
+  [BUILDING.ropery]: { board: 20 },
+  [BUILDING['scaffold-works']]: { board: 30, ashlar: 10 },
+  [BUILDING['spinning-room']]: { board: 20 },
+  [BUILDING.loom]: { board: 20 },
+  [BUILDING['belt-maker']]: { board: 30, ashlar: 20 },
   // Quellen auf selbst angelegten Plätzen: Was man bis dorthin tragen kann, ohne Waren, die es im Gelände noch nicht gibt.
   ...Object.fromEntries(FAR_SOURCES.map((type) => [type, { wood: 20 }])),
 };
@@ -92,6 +105,15 @@ export function charge(site: Site, purse: Purse, bill: Bill): void {
     if (open > 0) open -= purse.take(WARES[ware]!.key, open);
     for (const store of storesOf(site, purse)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
   }
+}
+
+/** Nimmt höchstens `n` einer Ware aus dem Baulager und den Lagern des Platzes. */
+export function withdraw(site: Site, ware: WareId, n: number): void {
+  let open = n;
+  const stock = Math.min(open, Math.max(0, site.stock[ware]!));
+  if (stock > 0) changeStock(site, ware, -stock);
+  open -= stock;
+  for (const store of storesOf(site, NO_PURSE)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
 }
 
 /** Legt den vollen Preis ins Baulager. */

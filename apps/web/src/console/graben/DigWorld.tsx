@@ -45,6 +45,8 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   /** `digging`: Die Grube ist da und stellt das gemeinsame Höhenfeld. */
   inhalt: (digging: boolean) => ReactNode;
   field: LiveField | null;
+  /** Die Lager der Fabrik, zum Abgeben für Aufträge. */
+  depot?: DigBinding['depot'];
   covered: boolean;
   /** Wo man an der Fabrik ankommt, ob man schon dort ist, und ob sie gerade LT für sich braucht. */
   spot: { x: number; z: number; yaw: number };
@@ -175,10 +177,11 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   // An der Fabrik spricht Mats über die Fabrik (`useFactoryGuide`), am Werkort über das Graben.
   const atFactory = guest?.near;
   const covered = guest?.covered;
+  const depot = guest?.depot;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
-    [work, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
+    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, depot, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;

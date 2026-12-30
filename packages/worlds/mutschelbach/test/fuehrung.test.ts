@@ -57,4 +57,10 @@ describe('Führung', () => {
   it('kennt die Spiele der Karte', () => {
     expect(kartenEintraege(welt).some((e) => e.id.startsWith('portal-'))).toBe(true);
   });
+
+  // Die Ansicht fragt bei jedem Neuzeichnen; die Suche nach den Plätzen darf je Welt nur einmal laufen.
+  it('sucht die Plätze der Orte je Welt nur einmal', () => {
+    expect(kartenEintraege(welt)).toBe(kartenEintraege(welt));
+    expect(kartenEintraege({ ...welt })).not.toBe(kartenEintraege(welt));
+  });
 });

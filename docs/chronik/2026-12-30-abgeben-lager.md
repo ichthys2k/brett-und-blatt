@@ -1,0 +1,1 @@
+**30.12.2026 – Abgeben aus dem Fabriklager.** `DigWork.bring(site, depot)` (`packages/graben`), `Runner.stored/withdraw` und `withdraw` in `fabrik-gelaende/shared/cost.ts`; nur allein (`?fabrik=1&graben=1`), Städte folgen.

@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshLambertMaterial, ShaderMaterial } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Object3D, ShaderMaterial } from 'three';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { WASSERFAELLE, wandZ } from '../geo/tafelberge';
 import type { Relief } from '../relief';
@@ -71,11 +71,14 @@ void main() {
   const gischt = new MeshLambertMaterial({ color: '#f4f8fb', transparent: true, opacity: 0.5, depthWrite: false, blending: AdditiveBlending });
   const wolke = new MeshLambertMaterial({ color: '#f4f6fa', transparent: true, opacity: 0.72, depthWrite: false });
   const geos: BufferGeometry[] = [puff];
+  // Alle Ballen eines Stoffs in einem Zeichenaufruf.
+  const ballen = new Map<MeshLambertMaterial, Matrix4[]>([[gischt, []], [wolke, []]]);
+  const lage = new Object3D();
   const setze = (m: MeshLambertMaterial, x: number, y: number, z: number, gx: number, gy: number, gz: number): void => {
-    const mesh = new Mesh(puff, m);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(gx, gy, gz);
-    gruppe.add(mesh);
+    lage.position.set(x, y, z);
+    lage.scale.set(gx, gy, gz);
+    lage.updateMatrix();
+    ballen.get(m)!.push(lage.matrix.clone());
   };
   WASSERFAELLE.forEach((x, n) => {
     const geo = band(relief, x);
@@ -89,10 +92,18 @@ void main() {
     const y = relief.y(x, z) - 6 + 30 * hash2(9315, i, 1);
     for (let k = 0; k < 3; k += 1) setze(wolke, x + (k - 1) * 34, y - Math.abs(k - 1) * 4, z + 20 * hash2(9316, i, k), 44 - Math.abs(k - 1) * 14, 13 - Math.abs(k - 1) * 3, 26);
   }
+  const netze = [...ballen].map(([stoff, lagen]) => {
+    const netz = new InstancedMesh(puff, stoff, lagen.length);
+    lagen.forEach((lagebild, i) => netz.setMatrixAt(i, lagebild));
+    netz.computeBoundingSphere();
+    gruppe.add(netz);
+    return netz;
+  });
   return {
     gruppe,
     wasser,
     raeumen: () => {
+      for (const netz of netze) netz.dispose();
       for (const g of geos) g.dispose();
       wasser.dispose();
       gischt.dispose();

@@ -72,4 +72,13 @@ describe('Baukosten im Gelände', () => {
     expect(runner.build(0, haus(BUILDING.quarry, 46, 40))).toBe(true);
     expect(site.stock[WARE.wood]).toBe(12);
   });
+
+  it('gibt für Aufträge aus dem Baulager, nie mehr als da ist', () => {
+    const { runner, site } = alone(0);
+    site.stock[WARE.wood] = 7;
+    expect(runner.stored('wood')).toBe(7);
+    expect(runner.withdraw('wood', 5)).toBe(5);
+    expect(runner.withdraw('wood', 5)).toBe(2);
+    expect([runner.stored('wood'), site.stock[WARE.wood], runner.changes > 0]).toEqual([0, 0, true]);
+  });
 });

@@ -117,7 +117,7 @@ Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen, noch ohne 
 ## Offen
 
 - Der Weg zum Markt braucht Gefälle, das keins der Grabgebiete hergibt: Er braucht ein neues Gebiet, und dort darf seit „Fabrik überall“ kein Bauplatz im Weg liegen.
-- Die übrigen 29 Aufträge brauchen Waren aus der Fabrik; es gibt noch keinen Weg, sie dort für einen Auftrag zu holen.
+- Die übrigen 29 Aufträge brauchen Waren aus der Fabrik; abgeben lässt sich auch direkt aus den Lagern der eigenen Fabrik (`?fabrik=1&graben=1`), ihre Plätze fehlen noch.
 - Eigene Modelle zu `leaves`: Die zwölf Bauwerke sind vorerst aus einfachen Formen gebaut.
 - 168 Sätze einsprechen. Die Liste schreibt `ANLIEGEN_STIMMEN=<Datei> corepack pnpm exec vitest run tests/anliegen-stimmen.test.ts`, erst nach der letzten Textänderung.
 - Mit Kindern nicht erprobt.
