@@ -173,6 +173,18 @@ function SoundCategory({ table, open }: { table?: TableSound; open: (section: Op
         {speech !== 'off' && (
           <KnsSliderRow label={t('sound.speechVolume')} value={Math.round((settings.speechVolume ?? 0.9) * 100)} min={0} max={100} step={5} format={percent} onChange={(value) => setSoundSettings({ speechVolume: value / 100 })} />
         )}
+        {speech !== 'off' && (
+          <KnsChoiceRow
+            label={t('sound.playerVoice')}
+            hint={t('sound.playerVoiceHint')}
+            value={settings.playerVoice ?? 'w'}
+            onChange={(playerVoice) => setSoundSettings({ playerVoice })}
+            choices={[
+              { value: 'w', label: t('sound.playerVoiceW') },
+              { value: 'm', label: t('sound.playerVoiceM') },
+            ]}
+          />
+        )}
         {vibrates && (
           <KnsToggleRow
             label={t('sound.vibration')}

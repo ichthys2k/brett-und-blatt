@@ -30,7 +30,7 @@ import { ohneOrt } from '../../lib/auftragOrt';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { richtigTon } from '../../lib/questSound';
-import { questVoiceFile, useQuestVoice } from '../../lib/questVoice';
+import { PLAYER, questVoiceFile, useQuestVoice } from '../../lib/questVoice';
 import { navigate, paths } from '../../lib/router';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { passBook } from '../../lib/passes';
@@ -155,7 +155,7 @@ function Lines({ lines, voice }: { lines: readonly StoryLine[]; voice: ReturnTyp
               <strong>{line.speaker}:</strong> <MathText text={line.text} />
             </p>
             {voice.speaks && questVoiceFile(line.speaker, line.text) && (
-              <KnsButton className="kns-story-say" aria-label={t('story.say', { name: line.speaker })} onClick={() => voice.say([line])}>
+              <KnsButton className="kns-story-say" aria-label={t('story.say', { name: line.speaker })} onClick={() => voice.say([{ ...line, fallback: true }])}>
                 🔊
               </KnsButton>
             )}
@@ -274,18 +274,21 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
   const tat = !done && step.deed && deedDone(chapter, state, step).length < step.deed.parts.length ? step.deed : null;
 
   // Alles, was gerade zu sehen ist, in Lesereihenfolge. Aufgabe, Hinweis und Frage spricht, wer die Geschichte vergibt,
-  // damit die Stimme nicht mitten darin wechselt; die Antworten zur Auswahl liest der Vorleser.
+  // damit die Stimme nicht mitten darin wechselt; die Antworten zur Auswahl spricht die eigene Figur.
   const vomGeber = (text: string) => ({ speaker: chapter.giver, text, fallback: true });
+  const vonMir = (text: string) => ({ speaker: PLAYER, text, fallback: true });
+  // Die gewählte Antwort sagt die eigene Figur, bevor die andere darauf eingeht.
+  const wahl = done ? step.choice?.options.find((o) => o.value === chosen) : undefined;
   const lines = visibleLines(chapter, state, step.lines);
   const after = done ? [...(reply ? [{ speaker: chapter.giver, text: reply }] : []), ...visibleLines(chapter, state, step.outro)] : [];
   const hint = note?.chapter === chapter && !note.right && note.text ? [{ ...vomGeber(note.text), again: attempt }] : [];
   const asked =
     !done && task
-      ? [vomGeber(task.prompt), ...(task.options ?? []).map((o) => ({ text: o.label }))]
+      ? [vomGeber(task.prompt), ...(task.options ?? []).map((o) => vonMir(o.label))]
       : !done && !tat && step.choice
-        ? [vomGeber(step.choice.question), ...step.choice.options.map((o) => ({ text: o.label }))]
+        ? [vomGeber(step.choice.question), ...step.choice.options.map((o) => vonMir(o.label))]
         : [];
-  const voice = useQuestVoice([...lines, ...after, ...hint, ...asked]);
+  const voice = useQuestVoice([...lines, ...(wahl ? [vonMir(wahl.label)] : []), ...after, ...hint, ...asked]);
   /** Erst das Gespräch, dann die Aufgabe: Satz für Satz; nach dem Schritt folgen die Sätze danach. */
   const talk = done && after.length > 0 ? after : lines;
   const [page, setPage] = useState({ done, at: 0, all: false, read: false });
@@ -389,7 +392,7 @@ export function StepStage({ chapter, step, state, onHold, onNext, inWorld = fals
           giver={chapter.giver}
           spricht={speaking}
           echo={echo}
-          onSay={voice.speaks ? (l) => questVoiceFile(l.speaker, l.text) && voice.say([l]) : undefined}
+          onSay={voice.speaks ? (l) => questVoiceFile(l.speaker, l.text) && voice.say([{ ...l, fallback: true }]) : undefined}
           onAll={() => setPage({ ...here, all: !here.all, read: true })}
         />}
         {/* Beim Rechnen steht alles Gesagte neben der Figur: Die Sprechblase zeigt nur einen Satz (Angaben stehen oft weiter vorn). */}

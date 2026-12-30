@@ -136,7 +136,7 @@ Etappe 1: Kapitel als Text im Quest-Buch, Seite „Geschichten“ (`?seite=gesch
 
 **Staffelung und Orte (29.12.2026):** Aufträge warten nicht alle auf einmal (`chapters/staffel.ts`: 4 am Start, weitere ab 2, 5, 9 und 12 geschafften; angefangene bleiben). Vorbild: Große Abenteuerspiele schalten Nebenaufträge nach Fortschritt frei und streuen sie über die Karte. Jeder neue Auftrag bekommt eine Stufe und einen passenden Ort außerhalb der Stadtmitte; nah beieinander Liegendes meiden.
 
-**Alles wird eingesprochen (Cornelius, 28.12.2026):** Jede neue oder geänderte Quest bekommt ohne Rückfrage ihre Aufnahmen: Figurenzeilen mit eigener Stimme (`questFigures.ts`, Klang-Repo `quests/`), Aufgaben, Hinweise und Antworten über den Vorleser (`scripts/vorleser/sammeln.mjs`, Klang-Repo `vorleser/`, Manifest).
+**Alles wird eingesprochen (Cornelius, 28.12.2026):** Jede neue oder geänderte Quest bekommt ohne Rückfrage ihre Aufnahmen: Figurenzeilen sowie Aufgabe, Hinweis und Auswahlfrage mit der Stimme der Figur (`questFigures.ts`, Klang-Repo `quests/`), die Zeilen der eigenen Figur und die Antwortknöpfe weiblich und männlich (`quests/spieler-w-…`, `spieler-m-…`), solange etwas fehlt über den Vorleser (`scripts/vorleser/sammeln.mjs`, Klang-Repo `vorleser/`, Manifest).
 
 ### Etappe 2: die Mühle in Mutschelbach
 
