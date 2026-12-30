@@ -5,7 +5,7 @@
  * sich nichts mehr ändert“ (`testing/oracle.ts`), denn ein Besuch ohne Anlass ändert nie etwas.
  * Jede Bahn nimmt je Takt höchstens eine Ware auf und gibt höchstens eine ab, deshalb endet jeder Takt.
  */
-import { dig, pile } from './deposits';
+import { dig, pile, unpile } from './deposits';
 import { durationOf, foldSteps, inputLimit, needOf, outputLimit, yieldOf } from './fold';
 import { pop, push, schedule, slotOf, wake } from './site';
 import type { BuildingNode, Loop, MachineStatus, Node, Site, Strand } from './site';
@@ -15,7 +15,7 @@ import { usedByLine } from './lines';
 import { visitTraffic } from './traffic';
 
 /** Bei jeder Änderung der Rechenregeln erhöhen. */
-export const KERNEL_VERSION = 10;
+export const KERNEL_VERSION = 11;
 
 /** Rechnet den Ort allein bis einschließlich `to`. Ankünfte bis dahin müssen schon im `inbox` liegen. */
 export function advanceSite(site: Site, to: Tick): void {
@@ -60,6 +60,7 @@ function visitBuilding(site: Site, b: BuildingNode): void {
     case 'yard': return visitYard(site, b);
     case 'target': return visitTarget(site, b);
     case 'tip': return visitTip(site, b);
+    case 'scoop': return visitScoop(site, b);
     // Antriebe und Wasser tun nichts im Takt, sie bestimmen nur das Tempo der Werkstätten.
     default: return;
   }
@@ -377,4 +378,14 @@ function visitTip(site: Site, b: BuildingNode): void {
     b.total++;
     return true;
   });
+}
+
+/** Der Erdlader legt Erde von der Halde auf seine Bahnen, so schnell sie sie nehmen. Ist die Halde leer, ruht er. */
+function visitScoop(site: Site, b: BuildingNode): void {
+  giveRound(site, b, () => {
+    if (!unpile(site, b)) return -1;
+    b.total++;
+    return WARE.soil;
+  });
+  if (b.deposit && b.deposit.amount > 0) scheduleOuts(site, b);
 }

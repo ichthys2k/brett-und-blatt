@@ -221,7 +221,8 @@ In der Probe `#/fabrik-gelaende` und im Baumodus der offenen Welt (`?fabrik=1`).
 - **Kippe und Sortierweiche** stehen in der Häuserauswahl; eine Kippe braucht eine Halde an ihrer Seite. Bei der Sortierweiche wählt man, was geradeaus fährt (Erde oder Kalkstein).
 - **Wachsen:** `Hill.pourHeaps` (`hill.ts`) formt einmal je Sekunde die Punkte im Innern nach `heapRise`; der Rand bleibt und gibt die Grundhöhe vor. Die Höhen stehen wie die Grube in den Säulen des Gebiets.
 - **Voll:** rotes Zeichen über der Kippe, Meldung in der Statuszeile und beim Antippen.
-- **Abreißen:** Nur eine leere Halde lässt sich entfernen (Karte beim Antippen), die ebene Fläche bleibt. Eine Halde mit Erde bleibt liegen, damit nichts still verschwindet; abtragen kann man sie noch nicht.
+- **Abreißen:** Nur eine leere Halde lässt sich entfernen (Karte beim Antippen), die ebene Fläche bleibt. Eine Halde mit Erde bleibt liegen, damit nichts still verschwindet.
+- **Abtragen (30.12.2026):** Der Erdlader (`earth-loader`, Art `scoop`, 2 × 2, 10 Holz) am Rand der Halde lädt ihre Erde auf eine Bahn, so schnell diese sie nimmt; eine Kippe schüttet sie auf eine andere Halde. Zuordnung wie bei der Kippe. Kippe und Erdlader an derselben Halde fahren die Erde nur im Kreis. `KERNEL_VERSION` 11, `CATALOG_VERSION` 12.
 - **Speichern:** nichts Neues im Werkort. Fläche und Menge stehen im Vorkommen des Kerns (`deposits`), die Fläche ist das Rechteck um seine Felder. Geprüft in `apps/web/test/fabrikHalde.test.ts`.
 - **Zuwachsen:** Eingeebnete und gegrabene Erde sieht nach etwa 15 Minuten wieder aus wie vorher (`regrow.ts`); nur fürs Bild, nichts davon steht im Spielstand. Unter Gebautem, auf Halden und in der Grube bleibt sie.
 

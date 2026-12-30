@@ -724,6 +724,14 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
       }
       k.rund(0, 0.08, 0.55, 0.5, 0, 0.4, nah ? 10 : 6, warenfarbe(WARE.soil));
       return;
+    case 'earth-loader':
+      // Ein Drehkran aus Balken auf einem Bohlenboden; die Schaufel daran bewegt `workScene.ts`.
+      k.quader(0, 0, 0, 1.92, 0.08, 1.92, HOLZ, '#c8a878');
+      k.quader(0, 0.08, 0, 0.3, 1.3, 0.3, DUNKEL);
+      if (stufe === 2) return;
+      for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]] as const) k.latte([x, 0.08, z], [0, 0.95, 0], 0.1, HOLZ);
+      k.rund(-0.65, 0.08, 0, 0.32, 0, 0.26, nah ? 10 : 6, warenfarbe(WARE.soil));
+      return;
     case 'shaft':
       // Ein Holzbalken auf zwei Böcken, in beide Richtungen, mit Zahnrad in der Mitte.
       k.latte([-0.5, 0.62, 0], [0.5, 0.62, 0], 0.2, HOLZ);

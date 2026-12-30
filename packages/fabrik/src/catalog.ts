@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 11;
+export const CATALOG_VERSION = 12;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -47,7 +47,7 @@ const WORKSHOP_COST = amounts({ board: 10 });
  * Mit 2 × 2 passt die Mutschelkette noch auf das Brett der Tüftelwerkstatt (8 × 10), und ein voller
  * Werkort ist zu rund 63 Prozent bebaut.
  */
-const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1, drive: 2, rod: 1, channel: 1, pond: 4, tip: 2 };
+const SIZES: Record<BuildingKind, number> = { machine: 2, router: 1, sorter: 1, store: 2, yard: 3, target: 2, wheel: 2, shaft: 1, drive: 2, rod: 1, channel: 1, pond: 4, tip: 2, scoop: 2 };
 
 const BUILDING_LIST = [
   ['field', 'Acker', 'machine'], ['well', 'Brunnen', 'machine'], ['woodlot', 'Holzplatz', 'machine'],
@@ -122,6 +122,8 @@ const BUILDING_LIST = [
   ['sand-pit', 'Sandgrube', 'machine', amounts({ board: 10, limestone: 10 })],
   // Abraum (D6): Die Kippe nimmt Erde von der Bahn und schüttet sie auf die Halde neben ihr.
   ['tip', 'Kippe', 'tip', amounts({ wood: 10 })],
+  // Halde abbauen: Der Erdlader lädt die Erde der Halde neben ihm wieder auf die Bahn.
+  ['earth-loader', 'Erdlader', 'scoop', amounts({ wood: 10 })],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];

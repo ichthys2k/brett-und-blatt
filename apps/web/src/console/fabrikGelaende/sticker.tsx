@@ -75,6 +75,7 @@ export const ART = {
   copper: p('M5 36l7-12h24l7 12v6H5z', '#c87a45') + p('M12 24l5-10h14l5 10z', '#e59a63') + line('M12 35h10'),
   bell: p('M24 8c10 0 12 9 13 19l5 8H6l5-8c1-10 3-19 13-19z', '#d8a53a') + c(24, 39, 5, BROWN) + r(21, 3, 6, 6, BROWN),
   'trading-post': house(GREEN) + r(9, 32, 9, 10, WOOD) + r(30, 32, 9, 10, WOOD) + c(13, 31, 4, '#3f9d84') + c(35, 31, 4, '#3f9d84'),
+  'earth-loader': p('M2 44c4-3 7-17 16-17s12 14 16 17z', BROWN) + line('M42 42V16L24 8') + p('M14 8h13l-2 13c-5 4-10 3-13-1z', METAL) + r(36, 38, 11, 6, WOOD) + c(17, 25, 3, BROWN),
   // Waren
   limestone: p('M5 36 11 18l13-7 14 7 5 18-10 7H14z', STONE) + line('M11 18l11 9 16-9M22 27l-2 14'),
   ashlar: p('M6 18l8-8h28l-8 8z', '#e7e3d8') + p('M34 18l8-8v20l-8 8z', STONE_DARK) + r(6, 18, 28, 20, STONE, 1),

@@ -126,6 +126,11 @@ export const WORKS: Partial<Record<BuildingKey, Work>> = {
     rigs: [{ pivot: [0, 1.3, -0.75], motion: 'strike', amount: 0.9, pace: 0.6, axis: 'x', boxes: [[[0, 0.2, 0], [0.75, 0.32, 0.5], HOLZ], [[0, 0.38, 0], [0.6, 0.1, 0.4], '#8a6446']] }],
     puffs: [{ at: [0, 0.4, 0.65], color: '#a9805a', rise: 0.8, size: 0.32 }],
   },
+  'earth-loader': {
+    // Eine Schaufel am langen Stiel schwenkt zwischen Halde und Bahn hin und her.
+    rigs: [{ pivot: [0, 1.25, 0], motion: 'sway', amount: 1.3, pace: 0.5, boxes: [[[0, 0.2, 0.5], [0.12, 0.12, 1.3], DUNKEL], [[0, 0, 1.1], [0.6, 0.36, 0.42], STAHL], [[0, 0.2, 1.1], [0.46, 0.12, 0.32], '#8a6446']] }],
+    puffs: [{ at: [0, 0.4, 0.7], color: '#a9805a', rise: 0.7, size: 0.28 }],
+  },
 };
 
 /** Lage eines Geräts in seiner Bewegung zur Zeit `t` (Sekunden); `t = 0` ist die Ausgangslage. */
