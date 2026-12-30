@@ -23,7 +23,7 @@ export const ALB_LIMESTONE = 2_000;
 
 /** Wo auf eigenen Grabungsgebieten von Hand gegraben wird (`mutschelbach/src/grabgebiete.ts`, geprüft in den Tests). */
 export const DIG_TILES: readonly Pick<Region, 'tx' | 'tz' | 'tw' | 'th'>[] = [
-  { tx: 1, tz: -4, tw: 4, th: 4 }, { tx: 7, tz: 3, tw: 2, th: 1 }, { tx: -2, tz: 3, tw: 2, th: 2 }, { tx: 8, tz: 4, tw: 2, th: 1 }, { tx: 1, tz: -9, tw: 1, th: 1 },
+  { tx: 1, tz: -4, tw: 4, th: 4 }, { tx: 7, tz: 3, tw: 2, th: 1 }, { tx: -2, tz: 3, tw: 2, th: 2 }, { tx: 8, tz: 4, tw: 2, th: 1 }, { tx: 5, tz: -5, tw: 3, th: 3 }, { tx: 1, tz: -9, tw: 1, th: 1 },
 ];
 
 /** Waren aus dem Boden: Es gibt sie nur, wo ein Vorkommen liegt, außer dort, wo der ganze Boden daraus ist. */
