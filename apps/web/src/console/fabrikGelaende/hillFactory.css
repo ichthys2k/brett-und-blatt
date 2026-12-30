@@ -176,6 +176,8 @@
 /* Bauplätze anlegen und wechseln. */
 .hfa-neu-text { margin: 10px 4px 0; font-size: 15px; line-height: 1.4; }
 .hfa-plaetze { display: grid; gap: 8px; }
+.hfa-platz { display: flex; gap: 8px; }
+.hfa-platz > :first-child { flex: 1; }
 .hfa-werkzeug.hfa-neu { grid-auto-flow: column; align-items: center; gap: 6px; min-height: 48px; padding: 2px 12px; }
 
 /* Siedlung: Bedarf und Stufen. */

@@ -4,9 +4,10 @@
  * läuft daneben das Graben, beide teilen sich den Boden. Ohne den Link ändert sich in der Stadt nichts.
  */
 import type { DigWork } from '@brett-und-blatt/graben';
-import { lazy, Suspense, useLayoutEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RailMats } from '../bahn/RailMats';
 import { useRail, useRailStore } from '../bahn/useRail';
+import type { RailStore } from '../bahn/railStore';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
@@ -19,7 +20,9 @@ const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default:
 
 /** `rail`: eigene Bahn (`bahn=1`, nur ohne Graben). `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
 export function FactoryWorld({ dig = false, mine, home = false, rail = false }: { dig?: boolean; mine?: string | undefined; home?: boolean; rail?: boolean }) {
-  const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined);
+  // Die Gleise stehen auf dem Gerät und nennen Plätze über ihre Nummer.
+  const rails = useRef<RailStore | null>(null);
+  const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined, (area) => rails.current?.forget(area));
   const [work, setWork] = useState<DigWork | null>(null);
   // Mit dem Graben daneben kostet Bauen Material; ohne Beutel (`?fabrik=1` allein) bleibt es frei.
   const runner = loaded?.runner;
@@ -28,6 +31,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   }, [runner, dig, work]);
   const railed = rail && !dig;
   const tracks = useRailStore(loaded, home ? homeId() : 'solo');
+  rails.current = tracks.store;
   const guide = railed && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} /> : undefined;
   const { solids, inhalt, building, overlay, near, context, cleared, travel, reise } = useFactoryShell(loaded, note, home ? homeId() : 'solo', undefined, false, guide);
   const railway = useRail(railed ? loaded : null, tracks.store, near && !building);
