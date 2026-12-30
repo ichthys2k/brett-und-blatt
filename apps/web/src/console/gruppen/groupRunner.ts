@@ -41,6 +41,8 @@ export class GroupRunner extends Runner {
   }
 
   /** Die Reihe rechnet; hier läuft nur die Uhr fürs Bild mit. */
+  override readonly projects: boolean = false;
+
   protected override advance(seconds: number): void {
     this.time = Math.max(this.time + seconds * 20, this.works.hills[0]!.site.tick);
   }

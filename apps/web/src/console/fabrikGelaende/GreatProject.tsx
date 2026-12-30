@@ -1,0 +1,151 @@
+/*
+ * Großprojekte (#2577, Z5): Schild mit dem, was die Baustelle gerade braucht, und das Fenster zum Beginnen, Beliefern und Abbauen.
+ * Gemeinsam für Baumodus und zu Fuß, nur mit `?grossprojekt=1`. Regeln in `projects.ts` und `projectSite.ts`.
+ */
+import { WARE, WARES, type WareKey } from '@brett-und-blatt/fabrik';
+import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { PROJECT_IDS, kindOf, progressOf } from '@brett-und-blatt/fabrik-gelaende/projects';
+import { goodsText } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { KnsButton, KnsDialog, askConfirm } from '@brett-und-blatt/ui';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { sound } from '../../lib/sound';
+import { num } from '../abbauProbe/measure';
+import { inStock, projectsOn } from './projectSite';
+import type { Runner } from './runner';
+import { sourceOf } from './Settlement';
+import { Sticker, isArt } from './sticker';
+
+/** „Lastenaufzug: Mast · braucht Holz (noch 12)“ */
+export function projectLine({ project, site }: Hill): string {
+  if (!project) return 'Großprojekt beginnen';
+  const { name, sections } = kindOf(project.kind);
+  const { section, done, needs } = progressOf(project, site.delivered);
+  if (done) return `${name}: fertig!`;
+  return `${name}: ${sections[section]!.name} · braucht ${needs.filter((n) => n.have < n.want).map((n) => `${WARES[n.ware]!.name} (noch ${num(n.want - n.have)})`).join(', ')}`;
+}
+
+/** Meldet einen fertigen Abschnitt und wenn die Baustelle ausweicht, während man zusieht. */
+export function useProjectNews(hill: Hill | null, tell: (text: string) => void): void {
+  const project = projectsOn() ? hill?.project ?? null : null;
+  const section = project ? progressOf(project, hill!.site.delivered).section : 0;
+  const at = project?.place ? `${project.place.x},${project.place.y}` : '';
+  const seen = useRef({ project, section, at });
+  const latest = useRef(tell);
+  latest.current = tell;
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { project, section, at };
+    if (!project || before.project !== project) return;
+    const { name, sections, perk } = kindOf(project.kind);
+    if (section > before.section) {
+      sound.play('aufbau-erz');
+      latest.current(section === sections.length ? `${name} fertig! ${perk}` : `${sections[section - 1]!.built} Als Nächstes: ${sections[section]!.name}.`);
+    } else if (at !== before.at) {
+      latest.current(at ? `${name}: Die Baustelle macht dir Platz und steht jetzt woanders. Es ging nichts verloren.` : `${name}: Für die Baustelle ist gerade kein Platz. Lass am Hang einen Streifen frei, dann kommt sie wieder.`);
+    }
+  }, [project, section, at]);
+}
+
+/** Knopf für unterwegs. */
+export function ProjectButton({ runner, area, onOpen }: { runner: Runner; area: number; onOpen: () => void }) {
+  useSyncExternalStore(runner.subscribe, () => runner.version);
+  const hill = runner.works.hills[area] ?? null;
+  useProjectNews(hill, () => undefined);
+  return hill && projectsOn() && runner.projects ? (
+    <button type="button" className="hfa-werkzeug hfa-neu hfa-siedlung" data-knopf="projekt" onClick={onOpen}>
+      <Sticker art="aufzug" size={26} />
+      {projectLine(hill)}
+    </button>
+  ) : null;
+}
+
+/** `onShow`: schließt das Fenster und zeigt die Baustelle (nur im Baumodus). */
+export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runner; area: number; onClose: () => void; onShow?: () => void }) {
+  useSyncExternalStore(runner.subscribe, () => runner.version);
+  const hill = runner.works.hills[area]!;
+  const { project, site } = hill;
+  const said = runner.message && <p role="alert"><b>{runner.message.text}</b></p>;
+  if (!project) {
+    return (
+      <KnsDialog title="Großprojekt" size="s" onClose={onClose} data-testid="projekt" actions={<KnsButton onClick={onClose}>Später</KnsButton>}>
+        {PROJECT_IDS.map((id, i) => {
+          const { name, why, sections } = kindOf(id);
+          return (
+            <div className="hfa-bedarf" key={id}>
+              <p><b>{name}.</b> {why}</p>
+              <ul>
+                {sections.map((s) => (
+                  <li key={s.name}><span className="hfa-bedarf-text"><span><b>{s.name}</b></span><small>{goodsText((Object.entries(s.needs) as [WareKey, number][]).map(([key, n]) => [WARE[key], n]))}</small></span></li>
+                ))}
+              </ul>
+              <p>Du hast alle Zeit der Welt, und du kannst nebenher weiterbauen.</p>
+              {said}
+              <KnsButton
+                variant="primary" data-knopf="projekt-start" data-bub-autofocus={i === 0 ? '' : undefined} disabled={runner.locked !== null}
+                onClick={() => runner.startProject(area, id, () => {
+                  sound.play('aufbau-graben');
+                  onShow?.();
+                })}
+              >
+                Baustelle eröffnen
+              </KnsButton>
+            </div>
+          );
+        })}
+      </KnsDialog>
+    );
+  }
+  const { name, sections, perk } = kindOf(project.kind);
+  const { section, done, needs } = progressOf(project, site.delivered);
+  const stock = inStock(hill);
+  const drop = async (): Promise<void> => {
+    const ok = await askConfirm({
+      title: `${name} abbauen?`, text: 'Die Baustelle verschwindet, und was schon verbaut ist, ist weg. Häuser, Bahnen, Lager und die Siedlung bleiben.', action: 'Abbauen', danger: true,
+    });
+    if (ok) runner.dropProject(area, onClose);
+  };
+  return (
+    <KnsDialog
+      title={name} size="s" onClose={onClose} data-testid="projekt"
+      actions={(
+        <>
+          <KnsButton data-knopf="projekt-weg" disabled={runner.locked !== null} onClick={() => void drop()}>Abbauen</KnsButton>
+          {onShow && project.place && <KnsButton onClick={onShow}>Zeig sie mir</KnsButton>}
+          <KnsButton variant="primary" data-bub-autofocus="" onClick={onClose}>Verstanden</KnsButton>
+        </>
+      )}
+    >
+      <div className="hfa-bedarf">
+        <ol aria-label="Abschnitte">
+          {sections.map((s, i) => <li key={s.name} aria-current={i === section ? 'step' : undefined} data-fertig={i < section ? '' : undefined}>{s.name}</li>)}
+        </ol>
+        {done ? <p><b>Geschafft!</b> {perk}</p> : (
+          <>
+            <p><b>{sections[section]!.name}:</b> Das fehlt noch.</p>
+            <ul>
+              {needs.map(({ ware, have, want }) => {
+                const { key, name: ware_ } = WARES[ware]!;
+                const full = have >= want;
+                return (
+                  <li key={ware} data-fertig={full ? '' : undefined}>
+                    {isArt(key) && <Sticker art={key} size={36} />}
+                    <span className="hfa-bedarf-text">
+                      <span><b>{ware_}</b> {full ? '✓ geschafft' : `${num(have)} von ${num(want)}`}</span>
+                      <progress max={want} value={have} aria-label={`${ware_}: ${have} von ${want}`} />
+                      {!full && <small>kommt aus: {sourceOf(ware)}</small>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <KnsButton data-knopf="projekt-bringen" disabled={stock.length === 0 || runner.locked !== null} onClick={() => runner.bringToProject(area, () => sound.play('block-setzen'))}>
+              {stock.length > 0 ? `Aus dem Vorrat bringen: ${goodsText(stock.map(({ ware, n }) => [ware, n]))}` : 'Im Vorrat liegt gerade nichts davon'}
+            </KnsButton>
+            <p>Oder führ eine Bahn ins Haus „Ziel“: Alles, was dort ankommt, zählt von selbst. Bleibt etwas übrig, gilt es für später.</p>
+          </>
+        )}
+        {!project.place && <p>Für die Baustelle ist gerade kein Platz. Lass am Hang einen Streifen frei, dann kommt sie wieder.</p>}
+      </div>
+    </KnsDialog>
+  );
+}

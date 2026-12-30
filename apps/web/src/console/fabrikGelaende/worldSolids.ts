@@ -6,6 +6,7 @@
 import { BUILDING, levelOf } from '@brett-und-blatt/fabrik';
 import type { LiveSolids } from '@brett-und-blatt/world-mutschelbach';
 import { LOT } from '@brett-und-blatt/fabrik-gelaende/settlement';
+import { projectAt } from './projectSite';
 import { villageAt, villagesKey } from './village';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -27,6 +28,20 @@ function villageOf(works: Works): Cuboid[] {
     const tall = (VILLAGE_TALL[kind] + ROOT_M) / 2;
     return { kind: 'cuboid', id: `siedlung-${area}-${lot.x}-${lot.y}`, position: [corner.x + lot.x + LOT / 2, lot.level / 100 - ROOT_M + tall, corner.z + lot.y + LOT / 2], half: [1.45, tall, 1.45] };
   }));
+}
+
+/** Gerüste eines Großprojekts, sobald der erste Abschnitt steht; auf den abgesteckten Platz darf man gehen. */
+const PROJECT_TALL = 4;
+function projectsOf(works: Works): Cuboid[] {
+  return works.hills.flatMap((hill, area) => {
+    const view = projectAt(hill);
+    if (!view || view.progress.section === 0) return [];
+    const { corner } = hill.area;
+    const tall = (PROJECT_TALL + ROOT_M) / 2;
+    return view.pads.map(({ x, y, size, level }): Cuboid => ({
+      kind: 'cuboid', id: `projekt-${area}-${x}-${y}`, position: [corner.x + x + size / 2, level / 100 - ROOT_M + tall, corner.z + y + size / 2], half: [size / 2 - 0.15, tall, size / 2 - 0.15],
+    }));
+  });
 }
 
 function cuboidsOf(works: Works): Cuboid[] {
@@ -65,7 +80,7 @@ export function factorySolids(works: () => Works | null, feet: () => { x: number
       seen = now;
       changed = change;
       count++;
-      const next = now ? [...cuboidsOf(now), ...villageOf(now)] : [];
+      const next = now ? [...cuboidsOf(now), ...villageOf(now), ...projectsOf(now)] : [];
       const wanted = new Set(next.map(keyOf));
       placed = placed.filter((c) => wanted.has(keyOf(c)));
       const there = new Set(placed.map(keyOf));

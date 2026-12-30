@@ -15,7 +15,7 @@ import { Sticker, isArt } from './sticker';
 import { villageAt } from './village';
 
 /** Wo die Ware herkommt: das Haus, das sie holt oder macht. */
-const sourceOf = (ware: WareId): string => houseName(RECIPES.find((r) => r.outputs[0]?.[0] === ware)!.building);
+export const sourceOf = (ware: WareId): string => houseName(RECIPES.find((r) => r.outputs[0]?.[0] === ware)!.building);
 
 /** „Siedlung: Weiler · braucht Brett (noch 12), Korn (noch 5)“ oder `null`, wo es noch keine gibt. */
 export function settlementLine(hill: Hill): string | null {

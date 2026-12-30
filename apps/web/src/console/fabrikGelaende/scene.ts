@@ -18,6 +18,8 @@ import { HANG, TAL, type Hill, type Trouble } from '@brett-und-blatt/fabrik-gela
 import { WaterScene } from './waterScene';
 import { villageAt } from './village';
 import { VillageScene } from './villageScene';
+import { ProjectScene } from './projectScene';
+import { projectAt } from './projectSite';
 import { WorkScene, type Spot } from './workScene';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -348,6 +350,7 @@ export class AreaScene {
   private readonly water: WaterScene;
   private readonly work: WorkScene;
   private readonly village: VillageScene;
+  private readonly project: ProjectScene;
   private readonly bases: InstancedMesh;
   /** Pflöcke rings um jede Halde, damit man auch die leere findet. */
   private readonly pegs: InstancedMesh;
@@ -376,6 +379,8 @@ export class AreaScene {
     this.plot.add(this.work.root);
     this.village = this.keep(new VillageScene(light));
     this.plot.add(this.village.root);
+    this.project = this.keep(new ProjectScene(light));
+    this.plot.add(this.project.root);
 
     this.bases = this.instances(this.keep(new BoxGeometry(1, 0.9, 1).translate(0, -0.45, 0)), this.keep(new MeshLambertMaterial(textures ? { map: textures.schotter } : { color: '#b9ad93' })), 600);
     this.pegs = this.instances(this.keep(new BoxGeometry(0.2, 0.9, 0.2).translate(0, 0.45, 0)), this.keep(new MeshLambertMaterial({ color: '#8a3b1d' })), 400);
@@ -530,8 +535,10 @@ export class AreaScene {
       if (!old || old.straenge.some((v, i) => v !== pulse.straenge[i])) this.paint();
       this.placeSigns();
       this.village.set(villageAt(this.hill), tick);
+      this.project.set(projectAt(this.hill));
     }
     this.village.update(tick, still, low);
+    this.project.update(tick, still);
     this.water.show(tick, still);
     this.work.update(tick, still);
     for (const mesh of this.signs) mesh.position.y = still ? 0 : Math.sin(tick / 6) * 0.12;

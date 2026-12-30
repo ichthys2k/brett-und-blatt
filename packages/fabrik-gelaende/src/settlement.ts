@@ -159,11 +159,11 @@ export class Village {
     return Array.from({ length: LOT * LOT }, (_, n) => (y + Math.floor(n / LOT)) * this.hill.area.side + x + (n % LOT));
   }
 
-  /** Die ersten `count` freien Stellen; die erste ist der Dorfplatz. Auf einem vollen Platz sind es weniger. */
-  lots(count: number): readonly Lot[] {
+  /** Die ersten `count` freien Stellen; die erste ist der Dorfplatz. Auf einem vollen Platz sind es weniger. `reserved`: Felder eines Großprojekts. */
+  lots(count: number, reserved: readonly number[] = []): readonly Lot[] {
     const { hill } = this;
     const { site } = hill;
-    const key = `${hill.bau.fassung}:${hill.groundVersion}:${site.deposits.size}:${count}`;
+    const key = `${hill.bau.fassung}:${hill.groundVersion}:${site.deposits.size}:${count}:${reserved.join()}`;
     if (this.known?.key === key) return this.known.lots;
     const heaps = hill.heaps;
     const lots: Lot[] = [];
@@ -171,7 +171,7 @@ export class Village {
       if (lots.length >= count) break;
       if (heaps.some((h) => x < h.x + h.width && x + LOT > h.x && y < h.y + h.height && y + LOT > h.y)) continue;
       const cells = this.cells(x, y);
-      if (cells.some((cell) => site.owner[cell] || site.lanes[cell * 2] || site.lanes[cell * 2 + 1])) continue;
+      if (cells.some((cell) => reserved.includes(cell) || site.owner[cell] || site.lanes[cell * 2] || site.lanes[cell * 2 + 1])) continue;
       const heights = cells.map((cell) => site.heights?.[cell] ?? 0);
       const level = Math.max(...heights);
       if (level - Math.min(...heights) > MAX_STEP) continue;

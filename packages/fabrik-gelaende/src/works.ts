@@ -16,6 +16,7 @@ import type { Zug } from './echazwerk/zug';
 import { FAR_SOURCES, HANG, Hill, TAL, exampleHill, fullHill, quarryRecipe, type Ground } from './hill';
 import { Builders, MAX_PLOTS, PLOTS_FULL, PLOTS_FULL_GROUP, areaOf, recordOf, taken, unpackGround, unpackRuns, type FoundMove } from './plots';
 import { Shares } from './shares';
+import { liftsLines } from './projects';
 
 /** Das Lager mit dieser Nummer, falls es steht. */
 function storeAt(site: Site, id: number): BuildingNode | null {
@@ -292,7 +293,10 @@ export class Works {
 
   /** Reine Fahrzeit hin und zurück in Takten; `null`, wenn es unterwegs zu steil ist. Der Träger geht den Weg des Esels, aber ein Viertel langsamer. */
   travel(from: StoreRef, to: StoreRef, vehicle: LineVehicle): { there: number; back: number } | null {
-    const t = travelTicks(this.course(from, to), 'path', vehicle === 'porter' ? 'donkey' : vehicle);
+    const course = this.course(from, to);
+    // Ein fertiger Lastenaufzug an einem der beiden Enden nimmt den Anstieg ab.
+    if ([from, to].some(({ area }) => liftsLines(this.hills[area]!))) course.samples.forEach((p) => { p.y = 0; });
+    const t = travelTicks(course, 'path', vehicle === 'porter' ? 'donkey' : vehicle);
     if (!t) return null;
     return vehicle === 'porter' ? { there: Math.ceil((t.there * 5) / 4), back: Math.ceil((t.back * 5) / 4) } : t;
   }
