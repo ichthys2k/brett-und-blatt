@@ -72,7 +72,7 @@ describe('Texte unter content/neuigkeiten', () => {
   it.each(entries)('$name', ({ name, source }) => {
     expect(name).toMatch(/^\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/);
     const { head, body } = parseNewsFile(source);
-    for (const key of Object.keys(head)) expect(['titel', 'wichtig', 'link', 'auftrag', 'technik', 'erst', 'brauchst']).toContain(key);
+    for (const key of Object.keys(head)) expect(['titel', 'wichtig', 'link', 'auftrag', 'technik', 'brauchst']).toContain(key);
     expect(head.titel?.length).toBeGreaterThan(0);
     expect(head.titel!.length).toBeLessThanOrEqual(70);
     expect(body.length).toBeGreaterThan(0);

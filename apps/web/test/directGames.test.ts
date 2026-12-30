@@ -1,9 +1,5 @@
 import { FZ_MAX_PLAYERS } from '@brett-und-blatt/world-figurenzauber';
-import { describe, expect, it, vi } from 'vitest';
-vi.hoisted(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2027-01-03T12:00:00'));
-});
+import { describe, expect, it } from 'vitest';
 import { DIRECT_GAMES } from '../src/lib/directGames';
 import { threeDGames, threeDMain } from '../src/lib/dreiD';
 import { paths, parseRoute } from '../src/lib/router';
@@ -30,7 +26,7 @@ describe('Eigenständige 3D-Spiele in der Bibliothek', () => {
     const kachel = threeDMain(threeDGames()).find((g) => g.id === 'meine-fabrik');
     expect(kachel?.href).toBe(paths.factory);
     expect(kachel?.online).toBe(false);
-    expect(parseRoute(paths.factory)).toEqual({ name: 'world', worldId: 'mutschelbach', fabrik: true });
+    expect(parseRoute(paths.factory)).toEqual({ name: 'world', worldId: 'mutschelbach', fabrik: true, bahn: true });
     expect(parseRoute(paths.world('mutschelbach'))).not.toHaveProperty('fabrik');
   });
 

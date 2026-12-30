@@ -1,4 +1,3 @@
-import { fabrikOffen } from './fabrikStart';
 import { paths } from './router';
 
 /*
@@ -68,7 +67,7 @@ export const GEMEINSAME_STADT = {
 export const MEINE_FABRIK = {
   id: 'meine-fabrik',
   name: 'Meine Fabrik',
-  symbol: '🏭',
+  symbol: '🏗',
   players: { min: 1, max: 1 },
   meta: '3D-Aufbauspiel in Mutschelbach · 1 Spieler',
   description: 'Deine eigene Fabrik am Hang in Mutschelbach: Steinbruch, Bahnen und Steinmetz. Maulwurf Mats zeigt dir die ersten Schritte.',
@@ -82,4 +81,4 @@ export const MEINE_FABRIK = {
   online: false,
 } as const;
 
-export const DIRECT_GAMES: readonly (typeof FIGURENZAUBER | typeof ECHAZWERK | typeof GEMEINSAME_STADT | typeof MEINE_FABRIK)[] = [FIGURENZAUBER, ECHAZWERK, GEMEINSAME_STADT, ...(fabrikOffen() ? [MEINE_FABRIK] : [])];
+export const DIRECT_GAMES: readonly (typeof FIGURENZAUBER | typeof ECHAZWERK | typeof GEMEINSAME_STADT | typeof MEINE_FABRIK)[] = [FIGURENZAUBER, ECHAZWERK, GEMEINSAME_STADT, MEINE_FABRIK];

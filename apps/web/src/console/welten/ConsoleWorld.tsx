@@ -1,5 +1,4 @@
 import type { WorldMenuItem } from '@brett-und-blatt/hud';
-import { fabrikOffen } from '../../lib/fabrikStart';
 import { ladeEinladung } from '../../lib/baustelle';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
@@ -630,7 +629,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
     ? []
     : factory
       ? [{ id: 'stadt-zurueck', label: 'Zurück in die Stadt', hint: 'Deine Fabrik bleibt auf diesem Gerät', onSelect: () => leaveFor(paths.world(LOBBY_WORLD_ID)), attrs: { 'data-option': 'stadt-zurueck' } }]
-      : !werk && !graben && fabrikOffen()
+      : !werk && !graben
         ? [{ id: 'meine-fabrik', label: 'Meine Fabrik', hint: 'Du baust allein, gespeichert auf diesem Gerät', onSelect: () => leaveFor(paths.factory), attrs: { 'data-option': 'meine-fabrik' } }]
         : [];
   // Party über die Figur einladen: nur in privaten Räumen der Stadt, sonst bleibt `invite` leer (Regel auch am Server).

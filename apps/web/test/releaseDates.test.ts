@@ -1,12 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { GameInfo } from '@brett-und-blatt/engine';
 import { libraryGames, parseFilter, releaseDate, releaseDateText, sortByRelease } from '../src/lib/gameCatalog';
 import releaseDates from '../src/lib/releaseDates.json';
-// Stand nach der Freischaltung der eigenen Fabrik (`lib/fabrikStart.ts`), deren Zeitpunkt schon eingetragen ist.
-vi.hoisted(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2027-01-03T23:00:00'));
-});
 import { DIRECT_GAMES } from '../src/lib/directGames';
 import { games } from '../src/lib/registry';
 import { publishedWorlds } from '../src/lib/worlds';

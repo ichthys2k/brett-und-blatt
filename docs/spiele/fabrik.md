@@ -32,7 +32,7 @@ Aus einem gemeinsamen Rechenkern entstehen zwei Spiele: die **Tüftelwerkstatt**
 | V1a | Kern: Vorkommen der Landschaft als Liste, Restader, Quarzsand als Quelle in der Wüste | gebaut 28.12.2026, nur Rechenkern und Daten; im Gelände erst mit V1b und V2 |
 | A3 | Echazwerk: Bauen im Gelände | Teile vorgezogen in der Probe (26.12.2026): Häuser und Bahnen setzen, drehen, abreißen, zurücknehmen, mit Finger, Maus, Tastatur und Controller; Häuser halten zu Fuß auf |
 | D4, erster Teil | Fabrik im Gelände `#/fabrik-gelaende`: Kern und Gelände verbunden, Häuser auf jeder Höhe, Bahnen am Hang, Stauanzeige, Steinbruch | Probe gebaut 28.12.2026, unverlinkt, eigene Bühne statt offener Welt; ganz mit Controller und Tastatur bedienbar, mit Steinmetz und Brecher; Bildraten auf echten Geräten offen |
-| D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026; „Meine Fabrik“ für alle vorbereitet (ab 03.01.2027); Häuser sind fest; echte Geräte offen |
+| D4, zweiter Teil | Die gespeicherte Fabrik zu Fuß in der offenen Welt, `#/welt/mutschelbach?fabrik=1` | gebaut 29.12.2026; „Meine Fabrik“ für alle seit 30.12.2026, mit eigener Bahn; Häuser sind fest; echte Geräte offen |
 | D4, dritter Teil | Bauen in der offenen Welt (Baumodus von oben), auch neben dem Graben | gebaut 29.12.2026, unverlinkt; in Chromium ohne Grafikkarte geprüft, echte Geräte und Controller offen |
 | D6, Teil 1 | Kern: Abraum, Kippe und Halde; Gelände: Schütthaufen auf markierter Fläche | gebaut 29.12.2026, nur Rechenkern; im Spiel nirgends angeboten |
 | D6, Teil 2 | Fabrik im Gelände: Steinbruch mit Abraum, Werkzeug „Halde“, Sortierweiche und Kippe; die Halde wächst sichtbar | Probe gebaut 29.12.2026, unverlinkt; echte Geräte offen |
@@ -497,7 +497,7 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 
 ## Fabrik in der offenen Welt (D4, zweiter und dritter Teil)
 
-Unter `#/welt/mutschelbach?fabrik=1` („Meine Fabrik“: Kachel und Menü der Stadt), nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
+Unter `#/welt/mutschelbach?fabrik=1` („Meine Fabrik“: Kachel und Menü der Stadt, dort mit `&bahn=1`), nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
 
 - **Zeichnung** (`FactoryInWorld.tsx`): nur `AreaScene` (Häuser, Bänder, Waren, Zeichen), `LineMarks` (Linien) und `CarrierScene` (wer darauf geht). Den Boden zeichnet die Welt: Die Fabrik setzt ihre Höhen als `terrainSource` und beim Verlassen wieder die alten. Ab 250 m Abstand ist sie ausgeblendet und rechnet nur noch, ohne Waren zu packen; in VR ist sie nie zu sehen.
 - **Bauen:** In der Nähe steht „Bauen“ (Klick, Tippen, Taste N, am Controller die Kontexttaste LT). Der Baumodus (`WorldBuild.tsx`) zeigt die Stadt von oben mit denselben Werkzeugen wie die Probe; gemeinsam ist `HillBuild.tsx` (`useHillBuild`), Kamera und Zeiger sind `HillCamera` und `Pointer` aus `HillStage.tsx`. Ein gelber Rand zeigt die Bauplätze. „Fertig“ (oder Start) führt zurück; mit Steuerkreuz und A kommt man über die Werkzeugleiste dorthin.

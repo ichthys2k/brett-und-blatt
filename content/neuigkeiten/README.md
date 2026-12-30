@@ -20,7 +20,6 @@ Du hüpfst jetzt über einen See zwischen Hügeln und Schneebergen. Neu sind Mü
 
 - `titel` und der Text sind Pflicht (höchstens 70 bzw. 320 Zeichen).
 - `wichtig: ja` für die paar Dinge, die auch Tage später noch erzählt werden.
-- `erst: datum`: erst am Tag im Dateinamen sichtbar, für eine Ankündigung, die früher veröffentlicht wird.
 - `auftrag` (höchstens 160 Zeichen) braucht immer `link`: der Knopf „Hin da“ springt genau dorthin.
 - `technik` (höchstens 200 Zeichen) nur, wenn es wirklich spannend ist; ein Satz ohne Fachwörter.
 - `brauchst` nur, wenn man etwas Besonderes braucht (Controller, VR-Brille, eine Klasse, eine zweite Person).
