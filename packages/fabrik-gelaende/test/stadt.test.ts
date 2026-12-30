@@ -1,14 +1,14 @@
 /* Boden und Fabrik einer gemeinsamen Stadt: Server und Geräte rechnen gleich, das Protokoll nimmt zurück, öffentlich gilt nur Eigenes. */
 import { BUILDING, WARE } from '@brett-und-blatt/fabrik';
 import { CELL_M } from '@brett-und-blatt/gelaende';
-import { EMPTY_GEAR, Journal, loadWorksite, planRevert, saveWorksite, type JournalRow, type SavedWorksite } from '@brett-und-blatt/werkort';
+import { EMPTY_GEAR, Journal, loadWorksite, looksChanged, planRevert, saveWorksite, shownEntries, type JournalRow, type SavedWorksite } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
 import { DIG_VERSIONS, cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { DEPOSITS } from '@brett-und-blatt/world-mutschelbach';
 import type * as Declared from '@brett-und-blatt/fabrik-gelaende/stadt';
 import { describe, expect, it } from 'vitest';
 import { areaAt } from '../src/area';
-import { citySite } from '../src/cityDevice';
+import { citySite, cityView } from '../src/cityDevice';
 import { FactoryCity } from '../src/cityWorld';
 import { HANG } from '../src/hill';
 import { foundMove } from '../src/plots';
@@ -105,6 +105,22 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
       expect(wood(ANNA) + wood(BEN)).toBe(own ? 3 : 11);
       town.expectSame();
     }
+  });
+
+  it('zeigt Besuchern, was gebaut ist, aber nicht, wem etwas gehört', () => {
+    const town = new Town(true);
+    const before = shownEntries(town.text);
+    expect(town.do(ANNA, house('stack-yard', 40, 40))).toBeNull();
+    const saved = town.text;
+    expect(JSON.stringify(saved)).toContain(ANNA);
+    const shown = shownEntries(saved);
+    expect(JSON.stringify(shown)).not.toMatch(new RegExp(`${ANNA}|${BEN}`));
+    expect(looksChanged(before, shown)).toBe(true);
+    const { work, works } = cityView(read(shown));
+    expect([...works!.hills[0]!.site.buildings.values()].map((b) => b.type.key)).toEqual(['stack-yard']);
+    expect(work.pitStates()).toEqual(town.open(saved).work.pitStates());
+    town.run(5);
+    expect(looksChanged(shown, shownEntries(town.text))).toBe(false);
   });
 
   it('hält, was die Typen für den Server versprechen', () => {

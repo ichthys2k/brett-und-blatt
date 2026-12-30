@@ -37,6 +37,7 @@ export { DIG_VERSIONS, digPlace, freshDigSite, withArea, MINE_STARTS, type DigBi
 export { TerrainSource, terrainSource, withTerrain } from './abbau';
 export { FremdBauten, fremdBauten, offenerAuftragIn, type Grundflaeche, type OffenerAuftrag } from './fremdbauten';
 export type { LiveSolids } from './grabenFest';
+export type { ShownWork } from './ui/stage/types';
 export { VORKOMMEN, bodenschatzAn, vorkommenRadius, type Bodenschatz, type Vorkommen } from './vorkommen';
 export * from './landschaften';
 export * from './auen';
