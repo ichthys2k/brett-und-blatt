@@ -346,7 +346,7 @@ function moveDismount(env: FrameEnv, refs: SceneRefs, frame: Frame, sprung: { t:
 
 /** Im Sattel: Das Pferd rechnet für sich, die Figur sitzt darauf. */
 function moveHorse(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
-  const { overlayRef, onMeldung, onSound, pferd, welt } = env;
+  const { overlayRef, onMeldung, pferd } = env;
   const { pose, fangAm, physikRef, teleportBis, meldeSprungBis } = refs;
   const { dt, s, smp } = frame;
   const ruht = overlayRef.current;
@@ -362,13 +362,10 @@ function moveHorse(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
     dt,
   );
   const p = pferd.ref.current.p!;
+  // Die Klänge spielt `usePferd` selbst.
   for (const e of ereignisse) {
-    if (e === 'huf') {
-      const name = schrittKlangAt(welt.relief, p.x, p.z);
-      if (name) onSound?.(name, { volume: Math.min(0.7, 0.3 + p.v * 0.025) });
-    } else if (e === 'landung') onSound?.('schritt-stein', { volume: 0.7 });
-    else if (e === 'erschoepft') onMeldung('Dein Pferd ist außer Puste und trabt erst einmal.');
-    else if (e !== 'sprung' && e !== 'steigen') onMeldung(HALT_SATZ[e]);
+    if (e === 'erschoepft') onMeldung('Dein Pferd ist außer Puste und trabt erst einmal.');
+    else if (e !== 'huf' && e !== 'landung' && e !== 'sprung' && e !== 'steigen') onMeldung(HALT_SATZ[e]);
   }
   s.pos = [p.x, p.y, p.z];
   [frame.vx, frame.vy, frame.vz] = [Math.sin(p.yaw) * p.v, p.luft ? p.vy : 0, Math.cos(p.yaw) * p.v];
