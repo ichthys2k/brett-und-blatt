@@ -18,9 +18,10 @@ interface Group { id: string; label: string; art: ArtName; houses: readonly Buil
 export const HOUSE_GROUPS: readonly Group[] = [
   { id: 'holen', label: 'Holen', art: 'quarry', houses: ['quarry', 'clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring', 'trading-post', 'woodlot', 'field', 'well'] },
   { id: 'machen', label: 'Machen', art: 'sawmill', houses: ['stonemason', 'crusher', 'sawmill', 'mill', 'kneading-room', 'oven', 'charcoal-pile', 'copper-works', 'foundry'] },
+  { id: 'werken', label: 'Werken', art: 'loom', houses: ['rag-collector', 'paper-mill', 'print-shop', 'retort', 'ink-kitchen', 'flax-field', 'ropery', 'scaffold-works', 'pasture', 'spinning-room', 'loom', 'belt-maker'] },
   { id: 'lagern', label: 'Lagern', art: 'store', houses: ['stack-yard', 'warehouse', 'store'] },
   { id: 'kraft', label: 'Antrieb', art: 'undershot-wheel', houses: ['undershot-wheel', 'shaft'] },
-  { id: 'extra', label: 'Extra', art: 'target', houses: ['target', 'sorter', 'tip'] },
+  { id: 'extra', label: 'Extra', art: 'target', houses: ['target', 'sorter', 'tip', 'earth-loader'] },
 ];
 const groupOf = (type: number): string => HOUSE_GROUPS.find((g) => g.houses.includes(BUILDINGS[type]!.key as BuildingKey))?.id ?? HOUSE_GROUPS[0]!.id;
 
@@ -34,6 +35,7 @@ const DOES: Partial<Record<BuildingKey, string>> = {
   target: 'Hier werden fertige Waren abgegeben. Sie versorgen die Siedlung.',
   sorter: 'Schickt eine Ware geradeaus und den Rest zur Seite.',
   tip: 'Kippt die Erde auf die Halde.',
+  'earth-loader': 'Lädt die Erde von der Halde auf eine Bahn.',
 };
 
 function Ware({ ware, n, always }: { ware: number; n: number; always?: boolean }) {
@@ -47,8 +49,8 @@ function Ware({ ware, n, always }: { ware: number; n: number; always?: boolean }
 }
 
 /** Was ein Haus braucht und was herauskommt. */
-function Recipe({ type }: { type: number }) {
-  const recipe = RECIPES[defaultRecipe(type)];
+function Recipe({ type, chosen }: { type: number; chosen?: number }) {
+  const recipe = RECIPES[chosen ?? defaultRecipe(type)];
   const does = DOES[BUILDINGS[type]!.key as BuildingKey];
   return (
     <p className="hfa-rezept" data-testid="hill-rezept">
@@ -63,9 +65,9 @@ function Recipe({ type }: { type: number }) {
   );
 }
 
-/** Was das gewählte Haus kostet, als Bilder mit Zahl; dazu, was fehlt und was im Baulager liegt. */
-export function PriceLine({ price, short, store, canUnload, onUnload }: {
-  price: Price; short: string | null; store: Price; canUnload: boolean; onUnload: () => void;
+/** Was das gewählte Haus kostet, als Bilder mit Zahl; dazu, was fehlt. Was da ist, steht im „Vorrat“ (`Supply.tsx`). */
+export function PriceLine({ price, short, canUnload, onUnload }: {
+  price: Price; short: string | null; canUnload: boolean; onUnload: () => void;
 }) {
   const goods = (list: Price) => list.map(([ware, n]) => <Ware key={ware} ware={ware} n={n} always />);
   return (
@@ -73,7 +75,6 @@ export function PriceLine({ price, short, store, canUnload, onUnload }: {
       <div role="status">
         <p><b>Kostet:</b> {price.length === 0 ? 'nichts' : goods(price)}</p>
         {short && <p className="hfa-fehlt">{short}</p>}
-        {store.length > 0 && <p className="hfa-lager"><b>Baulager:</b> {goods(store)}</p>}
       </div>
       {canUnload && (
         <button type="button" onClick={onUnload}>
@@ -85,8 +86,10 @@ export function PriceLine({ price, short, store, canUnload, onUnload }: {
   );
 }
 
-export function HousePicker({ selected, onPick, offers, lacks, price }: {
+export function HousePicker({ selected, recipe, onPick, offers, lacks, price }: {
   selected: number; onPick: (type: number) => void;
+  /** Gewähltes Rezept, wenn das Haus mehrere hat. */
+  recipe?: number;
   /** Gibt es dieses Haus auf diesem Platz? */
   offers: (type: number) => boolean;
   /** Reicht das Material für dieses Haus nicht? */
@@ -126,7 +129,7 @@ export function HousePicker({ selected, onPick, offers, lacks, price }: {
         </div>
       </div>
       {price}
-      <Recipe type={selected} />
+      <Recipe type={selected} chosen={recipe} />
     </div>
   );
 }

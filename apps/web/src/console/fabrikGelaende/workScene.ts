@@ -80,6 +80,19 @@ export const WORKS: Partial<Record<BuildingKey, Work>> = {
   'charcoal-pile': { rigs: [{ pivot: [0.1, 0.15, 0.95], motion: 'strike', amount: -0.9, pace: 0.6, boxes: tool(1.1, [0.3, 0.1, 0.1], EISEN) }], puffs: [{ at: [0, 1.2, 0], color: '#8d8a88', rise: 1.3, size: 0.34 }] },
   'copper-works': { rigs: [crate([0.75, 0.35, 0.75], 0.6, 0.36)], puffs: [{ at: [0, 1.9, -0.3], color: '#b9b2a8', rise: 1.2, size: 0.32 }] },
   foundry: { rigs: [{ pivot: [0.55, 0.15, 0.6], motion: 'strike', amount: 1.2, pace: 0.7, boxes: tool(1.15, [0.5, 0.3, 0.3], '#d8a53a') }], puffs: [{ at: [-0.3, 1.8, -0.2], color: '#cfc8bc', rise: 1.1, size: 0.3 }] },
+  // Harz, Bambus und Kautschuk: an Quellen und Werkstätten wird gehoben, geschlagen und gedreht.
+  'rag-collector': { rigs: [crate([0.6, 0.4, 0.7], 0.5, 0.36)] },
+  'flax-field': { rigs: [{ pivot: [0, 0.6, 0.15], motion: 'sway', amount: 1.1, pace: 0.7, boxes: [[[0, 0, 0.45], [0.1, 0.1, 0.95], DUNKEL], [[0.28, 0, 0.9], [0.68, 0.07, 0.18], STAHL]] }], puffs: [{ at: [0, 0.45, 0.8], color: '#7ea6e8', rise: 0.6, size: 0.16 }] },
+  pasture: { rigs: [{ pivot: [0.5, 0.2, 0.6], motion: 'lift', amount: 0.35, pace: 0.4, boxes: [[[0, 0, 0], [0.34, 0.3, 0.46], '#f4f1e6'], [[0.22, 0.14, 0], [0.16, 0.18, 0.18], '#2b2233']] }] },
+  'paper-mill': { rigs: [{ pivot: [0.4, 0.15, 0.75], motion: 'strike', amount: 1.2, pace: 1, boxes: tool(1.1, [0.5, 0.34, 0.3], '#b98a4a') }], puffs: [{ at: [-0.3, 1.8, -0.2], color: '#e8eef4', rise: 1, size: 0.26 }] },
+  'print-shop': { rigs: [crate([0.72, 0.35, 0.72], 0.45, 0.36)] },
+  retort: { rigs: [crate([0.75, 0.3, 0.75], 0.4, 0.3)], puffs: [{ at: [0, 1.6, -0.2], color: '#6b6772', rise: 1.3, size: 0.34 }] },
+  'ink-kitchen': { rigs: [{ pivot: [0.45, 0.15, 0.7], motion: 'strike', amount: -0.9, pace: 0.7, boxes: tool(1, [0.24, 0.12, 0.24], DUNKEL) }], puffs: [{ at: [-0.25, 1.8, -0.2], color: '#6a74b8', rise: 1, size: 0.24 }] },
+  ropery: { rigs: [roller(0.3, 1)] },
+  'scaffold-works': { rigs: [{ pivot: [0.45, 0.1, 0.65], motion: 'strike', amount: 1.3, pace: 0.9, boxes: tool(1.1, [0.36, 0.22, 0.22], STAHL) }] },
+  'spinning-room': { rigs: [roller(-0.3, 1)] },
+  loom: { rigs: [crate([0.7, 0.45, 0.75], 0.35, 0.3)] },
+  'belt-maker': { rigs: [roller(-0.35, -1), roller(0.3, -1)] },
   stonemason: {
     rigs: [{ pivot: [0.55, 0.15, 0.55], motion: 'strike', amount: 1.2, pace: 1.1, boxes: tool(1.15, [0.75, 0.5, 0.5], '#b98a4a') }],
     puffs: [{ at: [-0.35, 0.45, 0.62], color: '#e8e0c8', rise: 0.8, size: 0.26 }],
@@ -125,6 +138,11 @@ export const WORKS: Partial<Record<BuildingKey, Work>> = {
   tip: {
     rigs: [{ pivot: [0, 1.3, -0.75], motion: 'strike', amount: 0.9, pace: 0.6, axis: 'x', boxes: [[[0, 0.2, 0], [0.75, 0.32, 0.5], HOLZ], [[0, 0.38, 0], [0.6, 0.1, 0.4], '#8a6446']] }],
     puffs: [{ at: [0, 0.4, 0.65], color: '#a9805a', rise: 0.8, size: 0.32 }],
+  },
+  'earth-loader': {
+    // Eine Schaufel am langen Stiel schwenkt zwischen Halde und Bahn hin und her.
+    rigs: [{ pivot: [0, 1.25, 0], motion: 'sway', amount: 1.3, pace: 0.5, boxes: [[[0, 0.2, 0.5], [0.12, 0.12, 1.3], DUNKEL], [[0, 0, 1.1], [0.6, 0.36, 0.42], STAHL], [[0, 0.2, 1.1], [0.46, 0.12, 0.32], '#8a6446']] }],
+    puffs: [{ at: [0, 0.4, 0.7], color: '#a9805a', rise: 0.7, size: 0.28 }],
   },
 };
 

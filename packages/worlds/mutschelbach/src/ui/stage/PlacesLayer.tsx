@@ -133,7 +133,7 @@ export function StoryPlacesLayer({ welt, tag, schilder, vr, stadtFokus, mitmache
         {marktBau && marktStory && <MarktZeichnung markt={marktBau} ziele={marktStory.ziele} vr={vr.presenting} />}
         {glockenBau && glockeStory && <GlockeZeichnung ort={glockenBau} ziele={glockeStory.ziele} schuppen={glockeStory.schuppen} gefunden={glockeStory.gefunden} vr={vr.presenting} />}
         {auftraege.map((a) => (
-          <AuftragZeichnung key={a.bau.daten.id} bau={a.bau} erledigt={a.anbindung.tat} lage={a.lage} zeichen={a.anbindung.zeichen} figur={state} vr={vr.presenting} />
+          <AuftragZeichnung key={a.bau.daten.id} bau={a.bau} erledigt={a.anbindung.tat} lage={a.lage} zeichen={a.anbindung.zeichen} figur={state} vr={vr.presenting} welt={welt} />
         ))}
         <Mats relief={welt.relief} vr={vr.presenting} />
         {auftraege.map((a) => a.anbindung.fest && <FestSchmuck key="fest-schmuck" welt={welt} bild={a.anbindung.fest} vr={vr.presenting} />)}

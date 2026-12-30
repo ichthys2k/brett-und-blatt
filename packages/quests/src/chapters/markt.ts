@@ -332,7 +332,7 @@ const KNIFFLIG: NonNullable<StoryChapter['levels']>['knifflig'] = {
 export const MARKET_CHAPTER: StoryChapter = {
   id: 'markttag',
   title: 'Markttag in Mutschelbach',
-  text: 'Bäckerin Gans verkauft auf dem Markt frische Mutscheln. An ihrem Stand, bei Emmi Eichhorn und bei Herrn Igel gibt es etwas zu rechnen.',
+  text: 'Komm auf den Markt! Bäckerin Gans, Emmi Eichhorn und Herr Igel brauchen jemanden, der gut rechnen kann.',
   giver: 'Bäckerin Gans',
   learning: 'Mathe 6: Dezimalzahlen vergleichen und rechnen, Kassenbon, Überschlag, erste Prozente',
   stamp: 'Marktstempel',

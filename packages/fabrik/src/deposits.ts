@@ -12,7 +12,7 @@
  * `rest` teilbar ist, kommt vor allem anderen eine Ware dazu, aber nur, wenn nichts mehr da ist.
  *
  * Halden (D6): Ein Vorkommen der Ware Erde ohne Nachwachsen ist eine Halde. Eine Kippe schüttet Erde von der Bahn darauf, bis
- * `limit` erreicht ist; die Zuordnung ist dieselbe wie beim Abbauen und gilt an jedem Ort.
+ * `limit` erreicht ist, ein Erdlader nimmt sie wieder herunter, bis nichts mehr da ist; die Zuordnung ist dieselbe wie beim Abbauen und gilt an jedem Ort.
  *
  * Die Mengen liefert die Geländeschicht (`putDeposit`, `changeDeposit`); was Gebäude abgebaut haben, liest sie an `mined` ab.
  */
@@ -20,7 +20,7 @@ import { WARE, WARES } from './catalog';
 import { schedule, wake } from './site';
 import type { BuildingNode, Site } from './site';
 import { TICKS_PER_SECOND } from './types';
-import type { CellKey, Tick, WareId } from './types';
+import type { BuildingKind, CellKey, Tick, WareId } from './types';
 
 /** Vorkommen, wie es von außen kommt. */
 export interface DepositSpec {
@@ -101,7 +101,7 @@ function touches(site: Site, d: Deposit, b: BuildingNode): boolean {
   return false;
 }
 
-/** Halde: Erde, die nur durch Schütten mehr wird. */
+/** Halde: Erde, die nur durch Schütten mehr und nur durch Aufladen weniger wird. */
 export const isHeap = (ware: number, grow: number, rest = 0): boolean => ware === WARE.soil && grow === 0 && rest === 0;
 
 /** Von allen passenden Vorkommen am Gebäude das mit der kleinsten Kennung. */
@@ -111,11 +111,14 @@ function lowest(site: Site, b: BuildingNode, fits: (d: Deposit) => boolean): Dep
   return found;
 }
 
-/** Sucht das Vorkommen einer Quelle oder die Halde einer Kippe neu. */
+/** Schüttet oder lädt an einer Halde. */
+const atHeap = (b: BuildingNode): boolean => b.type.kind === 'tip' || b.type.kind === 'scoop';
+
+/** Sucht das Vorkommen einer Quelle oder die Halde von Kippe und Erdlader neu. */
 export function linkDeposit(site: Site, b: BuildingNode): void {
   const { mined } = site.spec;
   b.mines = mined !== undefined && b.recipe !== null && b.recipe.inputs.length === 0 && mined.includes(b.recipe.outputs[0]![0]);
-  if (b.type.kind === 'tip') b.deposit = lowest(site, b, (d) => isHeap(d.ware, d.grow, d.rest));
+  if (atHeap(b)) b.deposit = lowest(site, b, (d) => isHeap(d.ware, d.grow, d.rest));
   else b.deposit = b.mines ? lowest(site, b, (d) => d.ware === b.recipe!.outputs[0]![0]) : null;
 }
 
@@ -144,6 +147,21 @@ export function pile(site: Site, b: BuildingNode): boolean {
   if (d.amount >= d.limit) return false;
   d.amount++;
   if (d.amount > d.high) d.high = d.amount;
+  // Auf der leeren Halde liegt wieder etwas: Das weckt die Erdlader.
+  if (d.amount === 1) wakeLinked(site, d, 'scoop');
+  return true;
+}
+
+/** Lädt eine Ware von der Halde. `false`, wenn sie leer ist oder keine da ist. */
+export function unpile(site: Site, b: BuildingNode): boolean {
+  const d = b.deposit;
+  if (!d) return false;
+  settleDeposit(site, d);
+  if (d.amount <= 0) return false;
+  const full = d.amount >= d.limit;
+  change(site, d, -1);
+  // Auf der vollen Halde ist wieder Platz: Das weckt die Kippen.
+  if (full) wakeLinked(site, d, 'tip');
   return true;
 }
 
@@ -163,9 +181,9 @@ export function putBack(site: Site, b: BuildingNode): void {
   wakeLinked(site, d);
 }
 
-/** Weckt, wer an diesem Vorkommen schöpft oder darauf schüttet. */
-function wakeLinked(site: Site, d: Deposit): void {
-  for (const b of site.buildings.values()) if (b.deposit === d) wake(site, b);
+/** Weckt, wer an diesem Vorkommen schöpft oder darauf schüttet, mit `kind` nur Gebäude dieser Art. */
+function wakeLinked(site: Site, d: Deposit, kind?: BuildingKind): void {
+  for (const b of site.buildings.values()) if (b.deposit === d && (!kind || b.type.kind === kind)) wake(site, b);
 }
 
 /**
@@ -192,7 +210,7 @@ export function putDeposit(site: Site, spec: DepositSpec, mined = site.deposits.
   const d: Deposit = { id, ware, cells, amount, limit, grow, rest, mined, area: new Set(cells), at: site.tick, low: amount, high: amount };
   site.deposits.set(id, d);
   for (const b of site.buildings.values()) {
-    if (!(b.mines || b.type.kind === 'tip') || !((old && b.deposit === old) || touches(site, d, b))) continue;
+    if (!(b.mines || atHeap(b)) || !((old && b.deposit === old) || touches(site, d, b))) continue;
     linkDeposit(site, b);
     wake(site, b);
   }

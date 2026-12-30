@@ -154,7 +154,7 @@ export const validHerd = (recipe: number, herd: number): boolean =>
 
 export const validSetup = (type: BuildingType, recipe: number, filter: number, fold?: Fold | null): boolean =>
   (type.id === BUILDING.folded ? recipe === -1 && validFold(fold) : !fold && (type.kind === 'machine' ? RECIPES[recipe]?.building === type.id : recipe === -1))
-  && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router' && type.kind !== 'tip'));
+  && (filter === -1 || (isWare(filter) && type.kind !== 'machine' && type.kind !== 'router' && type.kind !== 'tip' && type.kind !== 'scoop'));
 
 /** Was die Prüfung vom Ort braucht: der Bau und seine Grenzen, ohne Stränge und Waren. */
 export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'heights' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>

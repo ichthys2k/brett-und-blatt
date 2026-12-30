@@ -40,6 +40,15 @@ describe('Aufträge der Leute am Werkort', () => {
     expect(later.snapshot().jobs).toEqual([{ id: 'first-hut', done: true, brought: [[WARE.wood, 10]] }]);
   });
 
+  it('nimmt zuerst aus dem Beutel und den Rest aus dem Lager', () => {
+    const work = start(wood(4));
+    const asked: number[] = [];
+    const depot = { count: () => 100, take: (_key: string, n: number) => (asked.push(n), n) };
+    expect(work.bring(hut, depot)).toMatchObject({ wares: 10 });
+    expect(asked).toEqual([6]);
+    expect(broughtTo(work.jobRecord('first-hut'))).toEqual({ wood: 10 });
+  });
+
   it('nimmt gegrabenen Kalkstein und lässt den Rest unter einer Ware im Beutel', () => {
     const work = start((w) => ({ ...w, bag: changeMaterial(w.bag, LIMESTONE, 13 * UNITS_PER_WARE + 7) }));
     expect(work.bring(well)).toMatchObject({ wares: 12 });

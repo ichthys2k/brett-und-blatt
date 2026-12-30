@@ -190,10 +190,96 @@ describe('Abraum', () => {
 });
 
 /**
+ * Zwei Halden: Der Erdlader an der linken (Kennung 2) lädt auf eine Bahn zur Kippe an der rechten (Kennung 3). Mit `ring` steht
+ * die Kippe an derselben Halde wie der Erdlader.
+ */
+function moveHeap({ from, to = 100_000, ring = false }: { from: number; to?: number; ring?: boolean }): Site {
+  const site = createSite(testSite(20, 8));
+  const { place, belt } = builder(site);
+  const soil = (id: number, cells: number[], amount: number, limit: number): void =>
+    expect(putDeposit(site, { id, ware: WARE.soil, cells, amount, limit, grow: 0 })).toBe(true);
+  place('earth-loader', 2, 2);
+  place('tip', 10, 2);
+  belt([[4, 2], [9, 2]]);
+  soil(2, ring ? [4 * 20 + 2, 4 * 20 + 10] : [4 * 20 + 2], from, 100_000);
+  if (!ring) soil(3, [4 * 20 + 10], 0, to);
+  return site;
+}
+
+describe('Erdlader', () => {
+  it('trägt eine Halde ab und bringt alles auf die andere', () => {
+    const site = moveHeap({ from: 500 });
+    advanceSite(site, TICKS_PER_MINUTE);
+    expect(heap(site)).toBeGreaterThan(300);
+    expect(countGoods(createFactory([site]))[WARE.soil]).toBe(500);
+    advanceSite(site, 6 * TICKS_PER_MINUTE);
+    expect([heap(site, 2), heap(site, 3), only(site, 'earth-loader').total, only(site, 'tip').total]).toEqual([0, 500, 500, 500]);
+    // Nichts davon gilt als hergestellt oder verbraucht.
+    expect([site.produced[WARE.soil], site.consumed[WARE.soil], site.delivered[WARE.soil]]).toEqual([0, 0, 0]);
+    // Kommt wieder Erde dazu, wacht er auf.
+    expect(changeDeposit(site, 2, 7)).toBe(7);
+    advanceSite(site, 7 * TICKS_PER_MINUTE);
+    expect([heap(site, 2), heap(site, 3)]).toEqual([0, 507]);
+  });
+
+  it('staut, wenn die andere Halde voll ist, und nimmt nichts an', () => {
+    const site = moveHeap({ from: 100, to: 10 });
+    advanceSite(site, 5 * TICKS_PER_MINUTE);
+    expect([heap(site, 2), heap(site, 3)]).toEqual([84, 10]);
+    const back = createSite(testSite(12, 6));
+    const { place, belt } = builder(back);
+    place('woodlot', 0, 2);
+    place('earth-loader', 6, 2);
+    belt([[2, 2], [5, 2]]);
+    putDeposit(back, { id: 1, ware: WARE.soil, cells: [1 * 12 + 6], amount: 5, limit: 9, grow: 0 });
+    advanceSite(back, 2 * TICKS_PER_MINUTE);
+    expect([heap(back, 1), only(back, 'woodlot').status]).toEqual([5, 'blocked']);
+  });
+
+  it('dreht sich mit einer Kippe an derselben Halde im Kreis, ohne dass etwas verloren geht', () => {
+    for (const from of [0, 1, 3, 200]) {
+      const [site, control] = [moveHeap({ from, ring: true }), moveHeap({ from, ring: true })];
+      const factory = catchUp(createFactory([site]), 8 * HOUR + 7).factory;
+      advanceSite(control, 8 * HOUR + 7);
+      expect(factoryFingerprint(factory), `${from} Erde`).toBe(factoryFingerprint(createFactory([control])));
+      expect(countGoods(factory)[WARE.soil]).toBe(from);
+      expect(countGoods(catchUp(createFactory([moveHeap({ from, ring: true })]), 8 * HOUR, { spent: () => 1 }).factory)[WARE.soil]).toBe(from);
+    }
+  });
+
+  it('macht auf einer vollen Halde Platz für die Kippe', () => {
+    const site = pit({ limit: 3 });
+    advanceSite(site, 20 * TICKS_PER_MINUTE);
+    expect(tipTrouble(site, only(site, 'tip'))).toBe('full');
+    const before = only(site, 'tip').total;
+    const { place, belt } = builder(site);
+    place('earth-loader', 12, 4);
+    place('store', 12, 8);
+    belt([[13, 6], [13, 7]]);
+    advanceSite(site, 40 * TICKS_PER_MINUTE);
+    expect(only(site, 'tip').total).toBeGreaterThan(before + 50);
+    balanced(createFactory([site]));
+  });
+
+  it('übersteht Sichern, Laden, Abreißen und Zurücknehmen', () => {
+    const site = moveHeap({ from: 500 });
+    advanceSite(site, 333);
+    const loaded = reload(createFactory([site])).sites[0]!;
+    expect(siteFingerprint(loaded)).toBe(siteFingerprint(site));
+    const removed = applyCommand(site, { kind: 'remove', cells: [2 * 20 + 2] });
+    if (!removed.ok) throw new Error(removed.reason);
+    must(site, { kind: 'edit', edit: removed.undo });
+    for (const s of [site, loaded]) advanceSite(s, 9000);
+    expect(siteFingerprint(site)).toBe(siteFingerprint(loaded));
+    expect(heap(site, 3)).toBe(500);
+  });
+});
+
+/**
  * Zufällige Abraumfabrik: bis zu vier Gruben untereinander, je mit Sortierweiche, Kippe, Sackgasse oder Ziel. Halden klein, groß
  * oder gar nicht, Gestein manchmal knapp oder nur noch Restader.
  */
-function randomPits(seed: number): Site {
+function randomPits(seed: number, loaders = false): Site {
   const random = randomFrom(seed);
   const width = 40;
   const site = createSite(testSite(width, 36, { mined: [WARE.limestone, WARE['river-sand']], stockLimit: 30 }));
@@ -216,6 +302,20 @@ function randomPits(seed: number): Site {
     if (random(8) > 0) {
       const limit = 1 + random([3, 40, 700, 50_000][random(4)]!);
       putDeposit(site, { id: 10 + k, ware: soil, cells: [(y + 2) * width + far], amount: random(4) === 0 ? random(limit + 1) : 0, limit, grow: 0 });
+      if (loaders && far < 32) {
+        // Rechts neben derselben Halde: weg ins Ziel oder Lager, auf die nächste Halde oder nirgendwohin.
+        place('earth-loader', far, y + 3);
+        const goal = random(5);
+        if (goal > 0) {
+          belt([[far + 2, y + 3], [far + 5, y + 3]], 0, random(3) === 0 ? 2 : 1);
+          place((['tip', 'store', 'target', 'tip'] as const)[goal - 1]!, far + 6, y + 3);
+          if (goal === 1 || goal === 4) {
+            const room = 1 + random([5, 60, 9000][random(3)]!);
+            const cell = (y + 5) * width + far + 6;
+            putDeposit(site, { id: 20 + k, ware: soil, cells: goal === 4 && random(2) ? [cell, (y + 5) * width + far] : [cell], amount: random(room + 1), limit: room, grow: 0 });
+          }
+        }
+      }
     }
     if (key !== 'ore-mine' && random(4) > 0) {
       const ware = key === 'quarry' ? WARE.limestone : WARE['river-sand'];
@@ -230,23 +330,23 @@ function randomPits(seed: number): Site {
 const startHeaps = (site: Site): number => [...site.deposits.values()].reduce((n, d) => n + (d.ware === WARE.soil ? d.amount : 0), 0);
 const sameBalance = (factory: Factory, start: number): void => expect(countGoods(factory)[WARE.soil]! - start).toBe(bookedGoods(factory)[WARE.soil]);
 
-describe('Abraum in Zufallsfabriken', () => {
+describe.each([['ohne Erdlader', false], ['mit Erdlader', true]])('Abraum in Zufallsfabriken %s', (_, loaders) => {
   it('rechnet im Kern wie in der Vergleichsrechnung', () => {
     let tipped = 0;
     for (let seed = 1; seed <= 150; seed++) {
-      const site = randomPits(seed);
+      const site = randomPits(seed, loaders);
       const start = startHeaps(site);
       const factory = createFactory([site]);
       expect(compareWithOracle(factory, 3000, 1 + (seed % 37)), `Startwert ${seed}`).toBeNull();
       tipped += startHeaps(factory.sites[0]!) - start;
       sameBalance(factory, start);
     }
-    expect(tipped).toBeGreaterThan(1000);
+    if (!loaders) expect(tipped).toBeGreaterThan(1000);
   });
 
   it('holt genau nach wie die volle Rechnung', () => {
     for (let seed = 1; seed <= 150; seed++) {
-      const [site, control] = [randomPits(seed), createFactory([randomPits(seed)])];
+      const [site, control] = [randomPits(seed, loaders), createFactory([randomPits(seed, loaders)])];
       const start = startHeaps(site);
       const ticks = (1 + (seed % 5)) * 20 * TICKS_PER_MINUTE + seed;
       const factory = catchUp(createFactory([site]), ticks).factory;
@@ -258,7 +358,7 @@ describe('Abraum in Zufallsfabriken', () => {
 
   it('erfindet und verliert beim Schätzen keine Erde', () => {
     for (let seed = 1; seed <= 200; seed++) {
-      const site = randomPits(seed);
+      const site = randomPits(seed, loaders);
       const start = startHeaps(site);
       const { factory } = catchUp(createFactory([site]), 8 * HOUR + seed, { spent: () => 1 });
       sameBalance(factory, start);

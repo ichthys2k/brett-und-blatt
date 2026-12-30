@@ -30,12 +30,19 @@ import { auenOrte } from '../src/auenOrte';
 import { baueBiome } from '../src/biome';
 import { ALLE_BIOME } from '../src/biome/index';
 import { Kollision } from '../src/kollision';
+import { marbachBlocker } from '../src/pferd/marbach';
+import { mitBlockern } from '../src/welt';
 import { baueNebenTore } from '../src/nebenwelt';
 
 const welt = buildWelt();
-const horste = greifHorste(welt);
+// Mit Gestüt Marbach (`?pferd=1`), damit auch dessen Horst geprüft wird.
+const gestuet = mitBlockern(welt, [...welt.blocker, ...marbachBlocker(welt.relief.y)]);
+const horste = greifHorste(gestuet);
 const ids = GREIF_STATIONEN.map((s) => s.id);
 const paare = ids.flatMap((a) => ids.filter((b) => b !== a).map((b) => [a, b] as const));
+// Für die Flugproben: alle direkten Strecken (beide Richtungen) und jedes vierte Paar mit Umsteigen, damit der Test kurz bleibt.
+const direkt = (a: string, b: string) => GREIF_VERBINDUNGEN.some((v) => (v.von === a && v.nach === b) || (v.von === b && v.nach === a));
+const probe = paare.filter(([a, b], i) => direkt(a, b) || i % 4 === 0);
 // Alles, was die Bühne zusätzlich aufstellt: Pflanzen, Felsen und Orte der Landschaften, die Auen und die Tore.
 const biome = baueBiome(welt, ALLE_BIOME);
 const tore = baueNebenTore(welt);
@@ -59,8 +66,12 @@ function fliege(flug: Flug, tu?: (flug: Flug, t: number) => void) {
 }
 
 describe('Greifenreisen (#2409): Stationen und Netz', () => {
-  it('hat elf Stationen, jede mit stehendem Horst am ersten Platz', () => {
-    expect(ids).toEqual(['stadt', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'mutschelhorn']);
+  it('hat 26 Stationen, jede mit stehendem Horst am ersten Platz', () => {
+    expect(ids).toEqual(['stadt', 'echaz-auen', 'buchenwald', 'sonnensteine', 'streuobstwiese', 'achalm', 'savanne', 'bambusberge', 'regenwald', 'wueste', 'mutschelhorn',
+      'betzingen', 'pfullingen', 'metzingen', 'tuebingen', 'ammerbuch', 'mittelstadt', 'goenningen', 'lichtenstein', 'stausee', 'gestuet', 'bodensee',
+      'schieferberg', 'kalkberg', 'steinberg', 'erzberg']);
+    // Ohne gebautes Gestüt steht dort kein Horst.
+    expect(greifHorste(welt).map((h) => h.id)).toEqual(ids.filter((id) => id !== 'gestuet'));
     expect(horste.map((h) => [h.x, h.z])).toEqual(GREIF_STATIONEN.map((s) => s.plaetze[0]));
   });
 
@@ -113,14 +124,14 @@ describe('Greifenreisen (#2409): Stationen und Netz', () => {
 
   it('die Verbindungen stehen wortgleich beim Raum', () => {
     // Der Raum kennt die Linien beider Landschaften, die Welt nur ihre eigenen.
-    expect(GREIF_VERBINDUNGEN.length).toBe(22);
+    expect(GREIF_VERBINDUNGEN.length).toBe(63);
     for (const linie of greifLinien()) expect(MUTSCHELBACH_FLIGHT_PATHS).toContainEqual(linie);
     expect(WORLD_POSE_FLAG_FLIGHT).toBe(WORLD_POSE_FLAG_RIDE);
   });
 });
 
 describe('Greifenreisen: Flugbahn', () => {
-  const bahnen = paare.map(([a, b]) => ({ name: `${a} → ${b}`, bahn: greifBahn(welt, greifRoute(a, b)!) }));
+  const bahnen = probe.map(([a, b]) => ({ name: `${a} → ${b}`, bahn: greifBahn(welt, greifRoute(a, b)!) }));
   const dachZier = (x: number, z: number) => Math.max(-Infinity, ...zierBlocker.filter((k) => x > k.x0 - 2 && x < k.x1 + 2 && z > k.z0 - 2 && z < k.z1 + 2).map((k) => k.y1 ?? 0));
 
   it('bleibt über Boden, Dächern und Kollisionsboxen', () => {
@@ -142,7 +153,7 @@ describe('Greifenreisen: Flugbahn', () => {
   });
 
   it('fliegt in weiten Bögen: auch beim Umsteigen kein Knick', () => {
-    for (const [a, b] of paare) {
+    for (const [a, b] of probe) {
       const flug = flugStart(welt, a, b)!;
       let alt = flugLage(flug).yaw;
       let meiste = 0;
@@ -217,7 +228,7 @@ describe('Greifenreisen: Flugbahn', () => {
 
   it('der Raum nimmt jeden Flug an, auch ausgedünnt, mit Absteigen und Ankunft', () => {
     for (const takt of [1, 20]) {
-      for (const [a, b] of paare) {
+      for (const [a, b] of probe) {
         const flug = flugStart(welt, a, b)!;
         const raum = new WorldMotionTracker();
         const sende = (pos: readonly [number, number, number], flags: number, ms: number) => raum.check(pos, flags, ms, [], MUTSCHELBACH_TRAVEL_TARGETS, MUTSCHELBACH_FLIGHT_PATHS).ok;

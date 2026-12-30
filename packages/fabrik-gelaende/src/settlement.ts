@@ -35,6 +35,10 @@ export const STAGES: readonly Stage[] = [
   { name: 'Handwerkerdorf', who: 'Handwerker bauen Fachwerkhäuser.', needs: { board: 100, mutschel: 40 }, houses: { town: 0, craft: 6, hut: 7 } },
   { name: 'Marktort', who: 'Die ersten Bürger kommen, und es gibt einen Markt.', needs: { ashlar: 60, mutschel: 100 }, houses: { town: 3, craft: 10, hut: 5 } },
   { name: 'Bürgerstadt', who: 'Bürger wohnen in hohen Steinhäusern rund um den Turm.', needs: { board: 250, ashlar: 150, mutschel: 200 }, houses: { town: 9, craft: 11, hut: 4 } },
+  // Ab hier braucht es Waren aus den Fernländern (D8). Nur hinten anhängen: So schrumpft keine Siedlung, die schon steht.
+  { name: 'Glockenstadt', who: 'Eine Glocke ruft alle auf den Platz.', needs: { bell: 10 }, houses: { town: 13, craft: 9, hut: 2 } },
+  { name: 'Gelehrtenstadt', who: 'Die Leute lesen Flugblätter und erzählen davon.', needs: { leaflet: 100 }, houses: { town: 18, craft: 6, hut: 0 } },
+  { name: 'Baumeisterstadt', who: 'Mit Gerüsten und Riemen bauen alle noch höher.', needs: { scaffold: 30, 'drive-belt': 20 }, houses: { town: 24, craft: 0, hut: 0 } },
 ];
 
 export interface Need {

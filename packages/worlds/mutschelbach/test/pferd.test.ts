@@ -21,6 +21,14 @@ function imGang(n: number, u = WIESE): Pferd {
 }
 
 describe('Reitpferd', () => {
+  it('läuft im Süden über die Grenze der anderen Ränder hinaus bis zur Südgrenze (Bodensee)', () => {
+    const u: PferdUmgebung = { ...WIESE, grenze: 2980, sued: 3480 };
+    const p = neuesPferd(0, 0, 2960, 0);
+    lauf(p, vor, 60, u);
+    expect(p.z).toBeGreaterThan(3000);
+    expect(p.z).toBeLessThanOrEqual(3480);
+  });
+
   it('geht im Schritt los und läuft je Antippen eine Gangart schneller', () => {
     expect(imGang(0).v).toBeCloseTo(TEMPO[SCHRITT], 1);
     expect(imGang(1).v).toBeCloseTo(TEMPO[TRAB], 1);

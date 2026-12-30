@@ -105,6 +105,8 @@ export interface Umgebung {
   hang: (x: number, z: number) => number;
   /** Begehbare Welt: |x| und |z| höchstens so groß. */
   grenze: number;
+  /** So weit reicht sie nach Süden (z), wenn weiter als `grenze`. */
+  sued?: number;
   /** Der nächste Punkt innerhalb der natürlichen Ränder der Welt. */
   rand?: (x: number, z: number) => [number, number];
 }
@@ -209,7 +211,7 @@ function amBoden(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis[]
     d.yaw += winkel(richtung - d.yaw) * (1 - Math.exp(-dt * 8));
     d.tempo = LAUF * staerke;
     const x = klemm(d.x + Math.sin(richtung) * d.tempo * dt, -u.grenze, u.grenze);
-    const z = klemm(d.z + Math.cos(richtung) * d.tempo * dt, -u.grenze, u.grenze);
+    const z = klemm(d.z + Math.cos(richtung) * d.tempo * dt, -u.grenze, u.sued ?? u.grenze);
     const drinnen = u.rand?.(x, z) ?? [x, z];
     if (drinnen[0] === x && drinnen[1] === z && u.frei(x, z) && !zuSteil(u, d, x, z, richtung)) {
       d.x = x;
@@ -231,7 +233,7 @@ function landestelle(d: Drache, u: Umgebung): [number, number] | null {
       const w = d.yaw + (i * Math.PI) / 4;
       const [x, z] = [d.x + Math.sin(w) * weit, d.z + Math.cos(w) * weit];
       const [rx, rz] = u.rand?.(x, z) ?? [x, z];
-      if (rx !== x || rz !== z || Math.abs(x) > u.grenze || Math.abs(z) > u.grenze) continue;
+      if (rx !== x || rz !== z || Math.abs(x) > u.grenze || z < -u.grenze || z > (u.sued ?? u.grenze)) continue;
       if (u.frei(x, z) && u.hang(x, z) <= STEIGUNG_MAX && Math.abs(u.boden(x, z) - hoch) < 2.5) return [x, z];
     }
   }
@@ -271,9 +273,10 @@ function inDerLuft(d: Drache, l: Lenkung, u: Umgebung, dt: number, aus: Ereignis
     d.neigung = Math.min(d.neigung, 0);
     d.zielNeigung = Math.min(d.zielNeigung, 0);
   }
-  if (Math.abs(d.x) > u.grenze || Math.abs(d.z) > u.grenze) {
+  const sued = u.sued ?? u.grenze;
+  if (Math.abs(d.x) > u.grenze || d.z < -u.grenze || d.z > sued) {
     d.x = klemm(d.x, -u.grenze, u.grenze);
-    d.z = klemm(d.z, -u.grenze, u.grenze);
+    d.z = klemm(d.z, -u.grenze, sued);
     // Am Rand der Welt kehrt der Drache um.
     d.zielYaw = Math.atan2(-d.x, -d.z);
     d.yaw += winkel(d.zielYaw - d.yaw) * Math.min(1, dt * 6);

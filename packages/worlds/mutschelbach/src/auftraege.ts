@@ -333,7 +333,21 @@ export function externerTeil(daten: AuftragsDaten, erledigt: ReadonlySet<string>
 export function lageHinweis(daten: AuftragsDaten, lage: Lage, erledigt?: ReadonlySet<string>): string | null {
   const m = daten.mechanik;
   if (istHandgriff(m)) return handgriffHinweis(m, lage, erledigt);
-  if (lage.traegt) return `Du trägst: ${dingName(daten, lage.traegt)}`;
+  if (m.art === 'reihenfolge') return 'Von der Quelle immer weiter flussabwärts.';
+  if (lage.traegt) {
+    // Wohin der Brief gehört und wie viele Stücke die Fuhre braucht, steht sonst nur an der Stelle selbst.
+    let dazu = '';
+    if (m.art === 'sortieren') {
+      const ding = m.dinge.find((d) => d.id === lage.traegt);
+      const richtung = m.ziele.find((z) => z.id === ding?.ziel)?.richtung;
+      if (richtung) dazu = ` · nach ${richtung}`;
+    }
+    if (m.art === 'laden') {
+      const anzahl = fuhre(daten, erledigt ?? new Set())?.anzahl;
+      if (anzahl) dazu = ` · die Fuhre braucht genau ${anzahl} Stücke`;
+    }
+    return `Du trägst: ${dingName(daten, lage.traegt)}${dazu}`;
+  }
   if (m.art === 'messen' && lage.strecke) return `Du zählst Schritte: ${m.strecken.find((s) => s.teil === lage.strecke)!.name}`;
   return null;
 }

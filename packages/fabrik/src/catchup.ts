@@ -331,7 +331,9 @@ class Part {
     this.factory.sites.forEach((site, i) => {
       if (site.deposits.size === 0) return;
       const need = new Map<object, number>();
+      const scooped = new Set<object>();
       for (const b of site.buildings.values()) if (b.mines && b.deposit) need.set(b.deposit, Math.max(need.get(b.deposit) ?? 0, bite(b)));
+      for (const b of site.buildings.values()) if (b.type.kind === 'scoop' && b.deposit) scooped.add(b.deposit);
       for (const [id, , amount, limit, grow, mined] of anchor.images[i]!.deposits!) {
         const d = site.deposits.get(id)!;
         settleDeposit(site, d);
@@ -340,9 +342,11 @@ class Part {
         const dry = d.rest > 0 && d.low === 0;
         const beat = dry ? d.rest : grow;
         if (d.amount === amount && (!beat || passed % beat === 0)) continue;
-        // Eine Halde füllt sich Umlauf für Umlauf gleich, bis sie voll ist.
-        if (d.amount > amount && isHeap(d.ware, d.grow, d.rest)) {
-          rounds = d.high >= d.limit ? 0 : Math.min(rounds, Math.floor((d.limit - d.high) / (d.amount - amount)));
+        // Eine Halde füllt oder leert sich Umlauf für Umlauf gleich, solange dabei nie eine Kippe vor der vollen oder ein
+        // Erdlader vor der leeren stand: Beides ändert den Ablauf.
+        if (isHeap(d.ware, d.grow, d.rest)) {
+          const way = d.amount > amount ? d.limit - d.high : d.low;
+          rounds = d.high >= d.limit || (scooped.has(d) && d.low === 0) ? 0 : Math.min(rounds, Math.floor(way / Math.abs(d.amount - amount)));
           continue;
         }
         const spare = d.low - (need.get(d) ?? 0);
@@ -448,10 +452,10 @@ function shifted(spec: SiteSpec, before: SiteImage, now: SiteImage, ticks: Tick,
     const [id, ware, amount, limit, grow, mined, cells, rest] = row;
     const [, , was, , , minedBefore] = before.deposits![i]!;
     if (isHeap(ware, grow, rest)) {
-      const full = Math.min(limit, amount + Math.max(0, scale(amount - was)));
-      gained[ware]! += full - amount;
+      const next = Math.max(0, Math.min(limit, amount + scale(amount - was)));
+      gained[ware]! += next - amount;
       const heap: DepositRow = [...row];
-      heap[2] = full;
+      heap[2] = next;
       return heap;
     }
     // Leer bis auf den Restader: Bis zum Ende des Sprungs kommt nur, was er hergibt, und nie mehr als ein Stück bleibt liegen.
@@ -517,6 +521,8 @@ function settle(before: readonly SiteImage[], jumped: readonly { image: SiteImag
     // Bei Erde zählt die Halde als Lager, auch ihr Zuwachs wird gekürzt statt etwas dazuerfunden.
     if ((lines || w === WARE.soil) && !mined.has(w)) jumped.forEach(({ image }, i) => (missing = missing > 0 ? shed(before[i]!, image, w, missing) : missing));
     if (mined.has(w)) jumped.forEach(({ image }, i) => (missing = missing > 0 ? shed(before[i]!, image, w, missing) : -giveBack(before[i]!, image, w, -missing)));
+    // Was ein Erdlader im Sprung zu viel aufgeladen hätte, bleibt auf der Halde.
+    if (w === WARE.soil) jumped.forEach(({ image }, i) => (missing = -leaveOnHeap(before[i]!, image, -missing)));
     lower('produced', -1);
     if (missing > 0) jumped[0]!.image.produced[w]! += missing;
     if (missing < 0) jumped[0]!.image.consumed[w]! -= missing;
@@ -552,6 +558,20 @@ function shed(before: SiteImage, image: SiteImage, ware: WareId, most: number): 
   return most;
 }
 
+/** Gibt Halden bis zu `most` Erde zurück, die im Sprung von ihnen verschwunden ist, und gibt, was noch zu viel ist. */
+function leaveOnHeap(before: SiteImage, image: SiteImage, most: number): number {
+  if (most <= 0) return most;
+  image.deposits = image.deposits?.map((row, i): DepositRow => {
+    const n = isHeap(row[1], row[4], row[7]) ? Math.max(0, Math.min(most, before.deposits![i]![2] - row[2])) : 0;
+    if (n === 0) return row;
+    most -= n;
+    const next: DepositRow = [...row];
+    next[2] = row[2] + n;
+    return next;
+  });
+  return most;
+}
+
 /** Legt bis zu `most` im Sprung abgebaute Waren zurück ins Vorkommen und gibt, was noch zu viel ist. */
 function giveBack(before: SiteImage, image: SiteImage, ware: WareId, most: number): number {
   image.deposits = image.deposits?.map((row, i): DepositRow => {
@@ -568,14 +588,14 @@ function giveBack(before: SiteImage, image: SiteImage, ware: WareId, most: numbe
   return most;
 }
 
-/** Takte, die das knappste Vorkommen bei gleichem Tempo noch reicht. Wo etwas nachwächst, zählt ein Schwanken um eine Ware nicht. */
+/** Takte, die das knappste Vorkommen bei gleichem Tempo noch reicht. Wo etwas nachwächst oder geschüttet wird, zählt ein Schwanken um eine Ware nicht. */
 function untilDry(before: readonly SiteImage[], now: readonly SiteImage[], measured: Tick): Tick {
   let first = Infinity;
-  now.forEach((image, s) => image.deposits?.forEach(([, , amount, , grow, , , rest], i) => {
+  now.forEach((image, s) => image.deposits?.forEach(([, ware, amount, , grow, , , rest], i) => {
     const loss = before[s]!.deposits![i]![2] - amount;
     // Was nur noch vom Restader lebt, ändert sein Tempo nicht mehr.
     if (rest !== undefined && amount <= 1) return;
-    if (loss > (grow ? 1 : 0)) first = Math.min(first, Math.floor((amount * measured) / loss));
+    if (loss > (grow || isHeap(ware, grow, rest) ? 1 : 0)) first = Math.min(first, Math.floor((amount * measured) / loss));
   }));
   return first;
 }

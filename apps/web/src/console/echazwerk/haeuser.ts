@@ -18,6 +18,8 @@ export const WARENFARBE: readonly string[] = [
 const GELAENDEFARBE: Partial<Record<number, string>> = { [WARE.limestone]: '#efe8cf', [WARE.ashlar]: '#e0d6bb', [WARE.gravel]: '#a9a196', [WARE.soil]: '#8a6446',
   [WARE['river-sand']]: '#d9b877', [WARE['quartz-sand']]: '#f2d79a', [WARE['bog-iron']]: '#8f4a2e', [WARE['copper-ore']]: '#3f9d84', [WARE['oil-shale']]: '#4d4a52',
   [WARE.charcoal]: '#3a3438', [WARE.copper]: '#c87a45', [WARE.bell]: '#d8a53a',
+  [WARE.resin]: '#e39a2e', [WARE.bamboo]: '#7fae5a', [WARE.rubber]: '#d8cdb6', [WARE.oil]: '#8a6a2a', [WARE.ink]: '#2f3f8f', [WARE.flax]: '#7ea6e8',
+  [WARE.rope]: '#d9b877', [WARE.scaffold]: '#e0a562', [WARE['drive-belt']]: '#5a4a3c',
 };
 export const warenfarbe = (ware: number): string => WARENFARBE[ware] ?? GELAENDEFARBE[ware] ?? '#ffffff';
 
@@ -723,6 +725,14 @@ function sonst(k: Koerper, key: BuildingKey, stufe: Stufe): void {
         k.latte([x, 1.15, -0.8], [x, 0.45, 0.65], 0.1, DUNKEL);
       }
       k.rund(0, 0.08, 0.55, 0.5, 0, 0.4, nah ? 10 : 6, warenfarbe(WARE.soil));
+      return;
+    case 'earth-loader':
+      // Ein Drehkran aus Balken auf einem Bohlenboden; die Schaufel daran bewegt `workScene.ts`.
+      k.quader(0, 0, 0, 1.92, 0.08, 1.92, HOLZ, '#c8a878');
+      k.quader(0, 0.08, 0, 0.3, 1.3, 0.3, DUNKEL);
+      if (stufe === 2) return;
+      for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]] as const) k.latte([x, 0.08, z], [0, 0.95, 0], 0.1, HOLZ);
+      k.rund(-0.65, 0.08, 0, 0.32, 0, 0.26, nah ? 10 : 6, warenfarbe(WARE.soil));
       return;
     case 'shaft':
       // Ein Holzbalken auf zwei Böcken, in beide Richtungen, mit Zahnrad in der Mitte.

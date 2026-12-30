@@ -2,6 +2,7 @@
  * Arbeitet ein Haus gerade? (#2577) Nur gelesen aus dem Kern, rein, ohne three und DOM. Danach bewegen sich die Häuser in 3D
  * (`workScene.ts`). Werkstätten und Quellen: ein Arbeitsgang läuft. Wasserrad: Es hat Wasser. Welle: Sie hängt an einem Antrieb,
  * der sich dreht. Lager, Sortierweiche, Kippe und Ziel: Eben kam eine Ware an (Lager auch: ging eine hinaus, oder der Träger lief).
+ * Erdlader: Eben ging eine Ware hinaus.
  */
 import { walkPower, type BuildingNode, type Site, type Strand } from '@brett-und-blatt/fabrik';
 
@@ -29,6 +30,7 @@ export function isBusy(b: BuildingNode, tick: number, shafts: ReadonlySet<number
     case 'sorter':
     case 'tip':
     case 'target': return b.ins.some((s) => fresh(s.lastOut, tick));
+    case 'scoop': return b.outs.some((s) => fresh(newest(s), tick));
     default: return false;
   }
 }

@@ -15,7 +15,7 @@ import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
 import { layAt } from './heaps';
-import { broughtTo, goodsLeft, jobPoints, type JobSite } from './jobs';
+import { type Depot, broughtTo, goodsLeft, jobPoints, type JobSite } from './jobs';
 import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
 import type { RestoreStation } from './chronicle';
 import { BUILDINGS, OVEN_MAX, SMELT, STATION_REACH_M, STATION_SLOPE_CM, centreOf, fieldsAhead, smelted, standsOn, turnTo } from './stations';
@@ -407,13 +407,18 @@ export class DigWork implements LiveField {
     return checkJob(site.job, site.at, this.sceneOf(site));
   }
 
-  /** Gibt ab, was der Beutel von den fehlenden Waren hergibt; `null` = nichts davon dabei. */
-  bring({ job }: JobSite): Deed | null {
+  /** Gibt ab, was Beutel und danach `depot` von den fehlenden Waren hergeben; `null` = nirgends etwas davon. */
+  bring({ job }: JobSite, depot?: Depot): Deed | null {
     const record = this.jobRecord(job.id) ?? { id: job.id, done: false, brought: [] };
     if (record.done) return null;
-    const given = goodsLeft(job, record).map((n) => ({ ...n, count: Math.min(n.count, waresOf(this.hand.bag, n.key)) })).filter(({ count }) => count > 0);
+    const left = goodsLeft(job, record);
+    const carried = left.map((n) => ({ ...n, count: Math.min(n.count, waresOf(this.hand.bag, n.key)) })).filter(({ count }) => count > 0);
+    if (carried.length > 0) this.hand.bag = pay(carried, this.hand.bag);
+    const given = left.map((n) => {
+      const own = carried.find(({ key }) => key === n.key)?.count ?? 0;
+      return { ...n, count: own + (own < n.count ? (depot?.take(n.key, n.count - own) ?? 0) : 0) };
+    }).filter(({ count }) => count > 0);
     if (given.length === 0) return null;
-    this.hand.bag = pay(given, this.hand.bag);
     this.keep({ ...record, brought: given.reduce((sum, { key, count }) => change(sum, WARES.find((w) => w.key === key)!.id, count), record.brought) });
     return { kind: 'brought', job: job.id, wares: given.reduce((sum, { count }) => sum + count, 0) };
   }

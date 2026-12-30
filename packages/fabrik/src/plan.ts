@@ -147,6 +147,7 @@ function planWhole(site: PlanGround, rules: PlanRules, path: readonly number[]):
     const building = ownerOf(site, cell);
     if (building) {
       if (isDrive(building.type.kind)) return fail(i, noBelt(building.type.kind));
+      if (building.type.kind === 'scoop') return fail(i, 'Ein Erdlader nimmt nichts an. Erde kommt über eine Kippe auf die Halde.');
       if (building === startBuilding) return fail(i, 'Die Bahn endet da, wo sie anfängt.');
       if (building.type.kind === 'machine' && building.recipe!.inputs.length === 0) return fail(i, 'Eine Quelle nimmt nichts an.');
       const leaves = path.findIndex((other, j) => j > i && site.owner[other] !== building.id);

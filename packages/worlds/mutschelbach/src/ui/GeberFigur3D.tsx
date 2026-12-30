@@ -4,10 +4,12 @@ import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { Vector3, type Group, type Object3D } from 'three';
+import { bummelSchritt, bummelStart } from '../bummel';
 
 /*
  * Ein Questgeber, wie er in der Welt steht: Er atmet und blinzelt, dreht sich zu einem um, wenn man näher kommt, winkt zur
- * Begrüßung und nickt ab und zu. Weit weg wird er nicht gezeichnet, etwas näher steht er still; das schont kleine Geräte.
+ * Begrüßung und nickt ab und zu. Weit weg wird er nicht gezeichnet, etwas näher steht er still; das schont kleine Geräte. Auf
+ * der sparsamen Stufe hat jedes Teil weniger Ecken: Am Marktplatz stehen ein Dutzend Geber zugleich im Bild.
  * In VR bleiben die Klötzchen (`figurenKloetze.ts`).
  */
 
@@ -31,9 +33,11 @@ export interface GeberFigur3DProps {
   z: number;
   /** Blickrichtung wie bei den Klötzchen: 0 schaut nach −x. */
   drehung?: number;
+  /** Mit Angabe bummelt die Person um ihren Platz: Bodenhöhe, wo frei ist, sonst `null`. */
+  boden?: ((x: number, z: number) => number | null) | undefined;
 }
 
-export function GeberFigur3D({ wer, x, y, z, drehung = 0 }: GeberFigur3DProps) {
+export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DProps) {
   const { sparsam } = useGrafik();
   const [ruhig] = useState(prefersReducedMotion);
   const [auge] = useState(() => new Vector3());
@@ -43,12 +47,18 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0 }: GeberFigur3DProps) {
   const teile = useRef<Teile>({ rand: undefined, umriss: undefined });
   const zustand = useRef({ geste: 'stehen', start: 0, zeit: 0, rest: 0, begruesst: false, naechstes: NICKEN_MS });
   const grund = drehung - Math.PI / 2;
+  const bummel = useRef(bummelStart(x, z));
+  useEffect(() => {
+    bummel.current = bummelStart(x, z);
+    halter.current?.position.set(x, y, z);
+    dreh.current?.position.set(0, 0, 0);
+  }, [x, y, z]);
 
   useEffect(() => {
     const gruppe = dreh.current;
     if (!gruppe) return;
     const stil = figureStyle();
-    const figure = buildGeberFigure(wer, isDrawnStyle(stil) ? stil : 'sticker');
+    const figure = buildGeberFigure(wer, isDrawnStyle(stil) ? stil : 'sticker', sparsam);
     const mass = EINHEIT * GEBER[wer].groesse;
     figure.root.scale.setScalar(mass);
     // Vögel stehen in den Daten etwas über dem Nullpunkt.
@@ -63,7 +73,7 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0 }: GeberFigur3DProps) {
       figure.dispose();
       figur.current = null;
     };
-  }, [wer]);
+  }, [wer, sparsam]);
 
   useFrame(({ camera }, dt) => {
     const figure = figur.current;
@@ -79,8 +89,19 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0 }: GeberFigur3DProps) {
 
     const s = zustand.current;
     const schritt = Math.min(dt, 0.1);
+    // Bummeln: ein watschelnder Gang, solange niemand in der Nähe ist (nur in Sichtweite, die sich bewegt).
+    let richtung: number | null = null;
+    if (boden && !ruhig && weg < BEWEGT) {
+      const b = bummel.current;
+      richtung = bummelSchritt(b, [x, z], weg, schritt, (px, pz) => boden(px, pz) !== null);
+      const hoehe = richtung === null && b.x === x && b.z === z ? y : (boden(b.x, b.z) ?? y);
+      halter.current.position.set(b.x, hoehe, b.z);
+      const phase = richtung === null ? 0 : performance.now() * 0.009;
+      dreh.current.position.y = Math.abs(Math.sin(phase)) * 0.07;
+      dreh.current.rotation.z = Math.sin(phase) * 0.07;
+    }
     // Zu einem umdrehen, wenn man da ist.
-    const ziel = weg < GRUSS && !ruhig ? Math.atan2(dx, dz) : grund;
+    const ziel = richtung !== null ? richtung : weg < GRUSS && !ruhig ? Math.atan2(dx, dz) : grund;
     const winkel = Math.atan2(Math.sin(ziel - dreh.current.rotation.y), Math.cos(ziel - dreh.current.rotation.y));
     dreh.current.rotation.y += winkel * (1 - Math.exp(-schritt * 5));
 
@@ -110,7 +131,7 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0 }: GeberFigur3DProps) {
   });
 
   return (
-    <group ref={halter} position={[x, y, z]}>
+    <group ref={halter}>
       <group ref={dreh} rotation-y={grund} />
     </group>
   );

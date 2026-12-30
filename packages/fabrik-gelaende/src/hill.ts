@@ -143,7 +143,7 @@ export const HEAP_SIZES = [
 /** Für eine Halde darf mehr abgetragen werden als für ein Haus: Sie braucht ebenen Grund. */
 const HEAP_CUT: Cm = 600;
 export const HEAP_KEEP = 'Hier liegt eine Halde. Auf ihr wird nicht gebaut.';
-export const HEAP_FILLED = 'Auf der Halde liegt Erde. Damit nichts verschwindet, bleibt sie liegen.';
+export const HEAP_FILLED = 'Auf der Halde liegt Erde. Stell einen Erdlader an ihren Rand: Er lädt sie auf eine Bahn, etwa zur Kippe einer anderen Halde. Erst die leere Halde lässt sich entfernen.';
 const HEAP_UNDO = 'Das geht nicht zurück: Dort liegt jetzt eine Halde. Entferne sie zuerst, solange sie leer ist.';
 
 /** Eine Halde: Vorkommen aus Erde. Gespeichert werden nur seine Felder und die Menge; die Form folgt daraus. */
@@ -456,6 +456,9 @@ export class Hill {
     if (type === BUILDING['trading-post'] && this.samples().length === 0) return NO_SAMPLE;
     if (type === BUILDING.tip && !this.heaps.some((h) => this.borders(at, width, height, h))) {
       return 'Eine Kippe gehört an den Rand einer Halde. Markiere zuerst mit „Halde“ eine Fläche.';
+    }
+    if (type === BUILDING['earth-loader'] && !this.heaps.some((h) => this.borders(at, width, height, h))) {
+      return 'Ein Erdlader gehört an den Rand einer Halde. Er lädt ihre Erde auf eine Bahn.';
     }
     const source = this.needs(type);
     if (source !== null && !this.reaches(source, at, width, height)) {
@@ -795,7 +798,7 @@ export class Hill {
     return this.heaps.some((h) => x < h.x + h.width && x + width > h.x && y < h.y + h.height && y + height > h.y);
   }
 
-  /** Grenzen die Felder an eine Seite der Halde (nicht nur über Eck), wie der Kern die Kippe zuordnet? */
+  /** Grenzen die Felder an eine Seite der Halde (nicht nur über Eck), wie der Kern Kippe und Erdlader zuordnet? */
   private borders(at: number, width: number, height: number, h: Heap): boolean {
     const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
     const across = x < h.x + h.width && x + width > h.x;
@@ -1008,12 +1011,23 @@ export class Hill {
     if (isWheel(b) && b.flow === 0) return 'dry';
     const tip = tipTrouble(this.site, b);
     if (tip) return tip === 'full' ? 'full' : 'noheap';
+    if (b.type.kind === 'scoop') return b.deposit ? null : 'noheap';
     if (b.type.kind !== 'machine') return null;
     const long = this.site.tick - b.since >= 200;
     if (b.status === 'blocked' && long) return 'blocked';
     const deposit = depositTrouble(this.site, b);
     if (deposit) return deposit === 'missing' ? 'missing' : 'empty';
     return b.status === 'starved' && long ? 'starved' : null;
+  }
+
+  /** Was ein Erdlader mit seiner Halde macht. */
+  private loading(b: BuildingNode): string {
+    const left = b.deposit!.amount;
+    // Auch der Abraum eines Steinbruchs kann dort ankommen; dass es im Kreis geht, wäre nur geraten.
+    const refilled = [...this.site.buildings.values()].some((t) => t.type.kind === 'tip' && t.deposit === b.deposit);
+    const note = refilled ? ' Auf dieselbe Halde schüttet auch eine Kippe. Solange dort Erde ankommt, wird sie nicht leer.' : '';
+    if (left === 0) return `Die Halde ist leer.${note || ' Du kannst sie jetzt entfernen.'}`;
+    return `lädt Erde von der Halde auf die Bahn, noch ${left} da.${b.outs.length === 0 ? ' Zieh eine Bahn von ihm weg.' : ''}${note}`;
   }
 
   /** Was die Hand beim Nachsehen liest. */
@@ -1041,7 +1055,8 @@ export class Hill {
         case 'empty': return this.area.plot
           ? `${what}Das Vorkommen (${digs(b)}) ist hier leer. Ganz langsam kommt noch etwas nach.`
           : `${what}Der Kalkstein ist hier zu Ende.`;
-        default: return `${what}${b.type.id === BUILDING.quarry
+        default: if (b.type.kind === 'scoop') return `${what}${this.loading(b)}`;
+          return `${what}${b.type.id === BUILDING.quarry
           ? `bricht Kalkstein${givesSoil(b) ? ' mit Abraum (jedes vierte Mal dazu 1 Erde)' : ''}, noch ${b.deposit?.amount ?? 0} im Berg`
           : `${wasEsTut(b.type.id)}${b.deposit ? `, noch ${b.deposit.amount} im Boden` : ''}`}.${driven(b)}`;
       }

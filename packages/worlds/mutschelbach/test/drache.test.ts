@@ -9,6 +9,18 @@ const flieg = (d: Drache, sek: number, l: Partial<Lenkung> = {}, u: Umgebung = F
 };
 
 describe('Drachenflug', () => {
+  it('fliegt und läuft im Süden bis zur Südgrenze (Bodensee), nicht nur bis 2980', () => {
+    const u: Umgebung = { ...FLACH, grenze: 2980, sued: 3480 };
+    const luft = neuerDrache(0, 100, 2950, 0, true);
+    luft.tempo = 45;
+    flieg(luft, 5, {}, u);
+    expect(luft.z).toBeGreaterThan(3100);
+    const boden = neuerDrache(0, 0, 2970, 0);
+    flieg(boden, 20, { vor: 1 }, u);
+    expect(boden.z).toBeGreaterThan(3000);
+    expect(boden.z).toBeLessThanOrEqual(3480);
+  });
+
   it('hebt mit Aufwind ab', () => {
     const d = neuerDrache(0, 0, 0, 0);
     expect(flieg(d, 1, { aufwind: true })).toContain('abgehoben');
