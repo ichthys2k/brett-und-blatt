@@ -190,7 +190,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onVerb, bus
     <>
       <EffektSchicht vorrat={effects} />
       <group ref={fallingIn} />
-      <DugLand work={work} ground={binding.ground ?? work} wood={wood} welt={welt} pose={pose} effects={effects} vr={vr} />
+      <DugLand work={work} ground={binding.ground ?? work} wood={wood} welt={welt} pose={pose} effects={effects} vr={vr} tafeln={binding.riddles?.list} />
       <mesh ref={ring} name="grabziel" rotation-x={-Math.PI / 2} renderOrder={2} visible={false}>
         <ringGeometry args={[0.8, 1, 32]} />
         <meshBasicMaterial transparent opacity={0.85} depthTest={false} side={DoubleSide} />

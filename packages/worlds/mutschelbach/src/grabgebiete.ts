@@ -54,10 +54,10 @@ const outcrop = new Set([...boulders, ...oreRocks, ...claySpots].flatMap(({ i, j
 
 /**
  * Kalk- und Lehmlager am Ostrand der Stadt samt Wäldchen, das Bohnerz auf der Kuppe dahinter, der Flusssand auf den Wiesen im Süden
- * und ein steiler Hang. Neue Gebiete nur anhängen: Ältere Stände bekommen sie beim Öffnen dazu (`withArea`).
+ * ein steiler Hang und östlich davon das Werkfeld für die großen Aufträge. Neue Gebiete nur anhängen: Ältere Stände bekommen sie beim Öffnen dazu (`withArea`).
  */
 export const DEPOSITS: DigArea = {
-  sites: [{ id: 'kalk-lehm', tx: 1, tz: -4, tw: 4, th: 4 }, { id: 'erz', tx: 7, tz: 3, tw: 2, th: 1 }, { id: 'sand', tx: -2, tz: 3, tw: 2, th: 2 }, { id: 'steilhang', tx: 8, tz: 4, tw: 2, th: 1 }],
+  sites: [{ id: 'kalk-lehm', tx: 1, tz: -4, tw: 4, th: 4 }, { id: 'erz', tx: 7, tz: 3, tw: 2, th: 1 }, { id: 'sand', tx: -2, tz: 3, tw: 2, th: 2 }, { id: 'steilhang', tx: 8, tz: 4, tw: 2, th: 1 }, { id: 'werkfeld', tx: 5, tz: -5, tw: 3, th: 3 }],
   oreSite: 'erz',
   // Zwischen Wäldchen (rechts) und Kalkfelsen (links), Blick nach Süden auf beide.
   start: { x: 178, z: -78, yaw: Math.PI },
@@ -101,6 +101,25 @@ export const DEPOSITS: DigArea = {
     jobSite('clear-water', 46, -76, 2),
     jobSite('bell-pit', 124, -38, 3),
     jobSite('sun-dial', 48, -34, 1),
+    jobSite('pancake-feast', 46, -14, 1),
+    jobSite('handcart-ramp', 48, -104, 3),
+    jobSite('two-gutters', 132, -112, 2),
+    jobSite('school-yard', 46, -126, 1),
+    jobSite('guild-feast', 158, -108, 1),
+    jobSite('inn-cellar', 122, -74, 2),
+    jobSite('glass-garden', 66, -2, 3),
+    // Das Werkfeld: die großen Aufträge der späteren Kapitel.
+    jobSite('three-steps', 194, -140, 1),
+    jobSite('engine-water', 178, -158, 1),
+    jobSite('railway-feast', 230, -148, 1),
+    jobSite('lookout-path', 174, -140, 1),
+    jobSite('reading-garden', 238, -156, 0),
+    jobSite('engine-shed', 174, -118, 1),
+    jobSite('platform', 230, -106, 0),
+    jobSite('jester-hill', 238, -130, 0),
+    jobSite('fire-pond', 174, -80, 2),
+    jobSite('crane-base', 186, -96, 1),
+    jobSite('smoke-house', 206, -132, 1),
   ],
   tree: (i, j) => (i >= 70 && i <= 84 && j >= -52 && j <= -24 ? grown(i, j, 0.45) : null),
 };

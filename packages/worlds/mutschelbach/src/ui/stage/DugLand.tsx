@@ -10,6 +10,8 @@ import type { Welt } from '../../welt';
 import { wildSource, type WildWood } from '../../wildwald';
 import { Boulders } from './Boulders';
 import { Heaps } from './Heaps';
+import type { TueftelTafel } from '../../tueftelOrte';
+import { TueftelLayer } from './TueftelLayer';
 import { JobsLayer } from './JobsLayer';
 import { OreRocks, Stations } from './Stations';
 import { Stumps } from './Stumps';
@@ -23,10 +25,12 @@ interface Land {
   welt: Welt;
   pose: RefObject<AvatarPoseRefState>;
   vr: boolean;
+  /** Tafeln der Tüftelrätsel; in der gezeigten Stadt fehlen sie. */
+  tafeln?: readonly TueftelTafel[] | undefined;
 }
 
 /** Was an einem Werkort anders ist als in der unberührten Welt: Boden, Wald, Abgelegtes, Werkbänke, Bauten der Aufträge. */
-export function DugLand({ work, ground, wood, welt, pose, effects, vr }: Land & { effects: EffektVorrat }) {
+export function DugLand({ work, ground, wood, welt, pose, effects, vr, tafeln }: Land & { effects: EffektVorrat }) {
   useEffect(() => {
     forestSource.set(work.forest, () => work.forestNow);
     return () => forestSource.set(null);
@@ -46,6 +50,7 @@ export function DugLand({ work, ground, wood, welt, pose, effects, vr }: Land & 
       <Heaps work={work} welt={welt} pose={pose} />
       <Stumps welt={welt} pose={pose} />
       <JobsLayer work={work} pose={pose} vr={vr} />
+      {tafeln && <TueftelLayer work={work} tafeln={tafeln} />}
       <Suspense fallback={null}>
         <Stations work={work} effects={effects} />
         <OreRocks work={work} welt={welt} />

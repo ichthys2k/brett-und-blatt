@@ -106,7 +106,7 @@ Neu ausgeben: `ANLIEGEN_TABELLE=1 corepack pnpm exec vitest run packages/anliege
 
 ## Im Spiel (Stand 30.12.2026)
 
-Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen und Hören. 24 Aufträge haben einen Platz, elf davon nur mit eigener Fabrik. Die übrigen 18 verlangen Waren, die in Mutschelbach noch niemand herstellen kann (Ziegel, Balken, Eisen, Nägel, Mörtel, Krüge, Glas, Spieleschachteln, Bücher, Fleisch, Eier, Milch). Am Ostrand der Stadt liegen Platz für die erste Hütte, Der Brunnen, Trockene Füße, Der Regen soll ums Haus, Der Ententeich, Die Tenne und Bäume gegen den Wind, am Flusssand südlich der Stadt Die Sandkuhle, am Hang südöstlich des Bohnerzes Der Karrenweg. Seit 30.12. dazu östlich der Stadt Zwei Stufen für Kräuter, Der Damm am Bach und Der neue Stadtpark.
+Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen und Hören. Alle 42 Aufträge haben einen Platz. Wo Waren aus der Fabrik verlangt werden, erscheinen sie nur mit eigener Fabrik (seit den zusätzlichen Werkstätten aus PR 3102 sind alle Waren herstellbar). Die ersten liegen am Ostrand der Stadt, die großen der späteren Kapitel im Werkfeld weiter östlich (eigenes Grabgebiet `werkfeld`, ältere Stände bekommen es beim Öffnen dazu).
 
 - **Plätze:** `DigArea.jobs` in `packages/worlds/mutschelbach/src/grabgebiete.ts`. Sie stehen in Spielständen und werden nicht mehr verschoben; neue kommen dazu. `test/auftragsplaetze.test.ts` prüft, dass jeder Platz frei liegt und wirklich Arbeit macht.
 - **Wann:** erst mit dem ersten Eisenwerkzeug, also nach Mats' letztem Schritt (`jobsOpen`). Vorher gibt es weder Figuren noch Kartenzeichen. Wer schon einen Auftrag begonnen hat, behält sie.
@@ -116,8 +116,6 @@ Zu sehen in der Grabeprobe `#/welt/mutschelbach?graben=1`, zum Lesen und Hören.
 
 ## Offen
 
-- Der Weg zum Markt braucht Gefälle, das keins der Grabgebiete hergibt: Er braucht ein neues Gebiet, und dort darf seit „Fabrik überall“ kein Bauplatz im Weg liegen.
-- Die übrigen 29 Aufträge brauchen Waren aus der Fabrik; abgeben lässt sich auch direkt aus den Lagern der eigenen Fabrik (`?fabrik=1&graben=1`), ihre Plätze fehlen noch.
 - Eigene Modelle zu `leaves`: Die Bauwerke sind vorerst aus einfachen Formen gebaut.
 - 168 Sätze einsprechen. Die Liste schreibt `ANLIEGEN_STIMMEN=<Datei> corepack pnpm exec vitest run tests/anliegen-stimmen.test.ts`, erst nach der letzten Textänderung.
 - Mit Kindern nicht erprobt.

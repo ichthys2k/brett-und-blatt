@@ -1,11 +1,12 @@
 /** Die festen Plätze der ersten Aufträge: frei, getrennt, am Anfang offen und mit dem echten Gestein zu schaffen. */
 import { describe, expect, it } from 'vitest';
-import { checkJob, needText, pointsOf, toWorld } from '@brett-und-blatt/anliegen';
+import { JOBS, checkJob, needText, pointsOf, toWorld } from '@brett-und-blatt/anliegen';
 import { TrialSite, solveJob } from '@brett-und-blatt/anliegen/testing';
 import { CELL_M, editable } from '@brett-und-blatt/gelaende';
 import { DigWork, giverSpot, jobPoints, needsFactory } from '@brett-und-blatt/graben';
 import { digPlace, freshDigSite } from '../src/graben';
 import { DEPOSITS } from '../src/grabgebiete';
+import { TUEFTEL_PLAETZE } from '../src/tueftelOrte';
 import { bodenschatzAn } from '../src/vorkommen';
 import { holeSpielWelt } from '../src/welt';
 
@@ -21,9 +22,15 @@ describe('Plätze der ersten Aufträge', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
+  it('hat für alle 42 Aufträge einen Platz, auf dem keine Rätseltafel steht', () => {
+    expect(DEPOSITS.jobs.map(({ job }) => job.id).sort()).toEqual(JOBS.map((j) => j.id).sort());
+    const points = new Set(DEPOSITS.jobs.flatMap(jobPoints).map(({ i, j }) => `${i},${j}`));
+    expect(Object.entries(TUEFTEL_PLAETZE).filter(([, [x, z]]) => points.has(`${Math.round(x / CELL_M)},${Math.round(z / CELL_M)}`))).toEqual([]);
+  });
+
   it('zeigt Aufträge mit Fabrikwaren nur, wo es eine Fabrik gibt', () => {
     const work = new DigWork(site, place);
-    expect(DEPOSITS.jobs.filter(needsFactory).map(({ job }) => job.id)).toEqual(['shady-bench', 'wash-place', 'ditch-bridge', 'sheep-wash', 'woodpecker-grove', 'news-hill', 'rubble-hill', 'tanner-water', 'clear-water', 'bell-pit', 'sun-dial']);
+    expect(DEPOSITS.jobs.filter(needsFactory).map(({ job }) => job.id)).toEqual(['shady-bench', 'wash-place', 'ditch-bridge', 'sheep-wash', 'woodpecker-grove', 'news-hill', 'rubble-hill', 'tanner-water', 'clear-water', 'bell-pit', 'sun-dial', 'pancake-feast', 'handcart-ramp', 'two-gutters', 'school-yard', 'guild-feast', 'inn-cellar', 'glass-garden', 'three-steps', 'engine-water', 'railway-feast', 'lookout-path', 'reading-garden', 'engine-shed', 'platform', 'jester-hill', 'fire-pond', 'crane-base', 'smoke-house']);
     expect(work.jobSites).toEqual(DEPOSITS.jobs.filter((at) => !needsFactory(at)));
     work.factory = true;
     expect(work.jobSites).toEqual(DEPOSITS.jobs);

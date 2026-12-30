@@ -48,7 +48,7 @@ describe('Grabgebiete auf den Lagern', () => {
     dig(work, 12);
     const before = work.snapshot();
     const after = withArea(welt, before, DEPOSITS);
-    expect(after.pits.map((p) => p.region.id)).toEqual(['kalk-lehm', 'erz', 'sand', 'steilhang']);
+    expect(after.pits.map((p) => p.region.id)).toEqual(['kalk-lehm', 'erz', 'sand', 'steilhang', 'werkfeld']);
     expect(after.pits.slice(0, 2)).toEqual(before.pits);
     expect({ ...after, pits: null }).toEqual({ ...before, pits: null });
     expect(withArea(welt, after, DEPOSITS)).toBe(after);

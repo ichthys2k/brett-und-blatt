@@ -13,6 +13,7 @@ import { MUTSCHEL_HUD } from './hud';
 import { Kollision } from './kollision';
 import type { Welt } from './welt';
 import { wildSource, type WildStand } from './wildwald';
+import type { TueftelTafel } from './tueftelOrte';
 
 /*
  * Graben und Fällen von Hand in Mutschelbach (#2577, Teilprojekte D1 bis D3): Werkort, Einstieg und HUD; wo gegraben wird, steht in
@@ -152,6 +153,8 @@ export interface DigBinding {
   near?(x: number, z: number): boolean;
   /** Der Einstieg: Bild der Figur und ihre Stimme. `onSay` bekommt jeden neuen Satz, `onRepeat` fehlt, wenn nicht vorgelesen wird. */
   guide?: { portrait: string; onSay(line: string): void; onRepeat?: (() => void) | undefined } | undefined;
+  /** Die Tüftelrätsel: ihre Tafeln stehen beim Graben in der Stadt, `open` führt zum Rätsel. */
+  riddles?: { list: readonly TueftelTafel[]; open(id: string): void } | undefined;
   /** Bild zum Namen einer Figur, für die Aufträge der Leute. */
   portrait?(name: string): string | undefined;
   /** Die Stimmen der Aufträge: `show` bekommt, was im Fenster gesagt wird (leer = still); `repeat` fehlt, wenn nicht vorgelesen wird. */
@@ -202,6 +205,9 @@ export const MUTSCHEL_DIG_HUD: HudSpec = {
   softWidgets: ['status', 'goal'],
   layouts: LAYOUTS,
 };
+
+/** Abseits vom Graben vor einer Tafel der Tüftelrätsel: Die Karte braucht den Platz oben, dafür darf die Minikarte weichen. */
+export const MUTSCHEL_TUEFTEL_HUD: HudSpec = { ...MUTSCHEL_HUD, widgets: [...MUTSCHEL_HUD.widgets, 'goal'], softWidgets: ['minimap', 'goal'], layouts: LAYOUTS };
 
 /** Was die Grabetaste gerade tut. */
 export type UseVerb = 'dig' | 'chop' | 'pick';
