@@ -2,7 +2,7 @@
 
 /** Hier wächst nichts, niemand baut oder gräbt. */
 export const KARTEN_SPERREN = [
-  { x0: -1121, z0: -931, x1: -1063, z1: -873, name: 'Altstadt' },
+  { x0: -1121, z0: -921, x1: -1059, z1: -863, name: 'Altstadt' },
   { x0: 275, z0: 1006, x1: 333, z1: 1077, name: 'Burg Lichtenstein' },
   { x0: -562, z0: -36, x1: -510, z1: 30, name: 'Schule' },
 ] as const;

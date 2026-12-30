@@ -41,14 +41,39 @@ async function ask<T>(city: City, key: string, action: string, more: Record<stri
   return answer.status === 413 ? 'range' : answer.status === 429 ? 'rate' : answer.status === 401 ? 'key' : 'other';
 }
 
-export const cityPeople = (city: City, key: string, from: number, to: number) => ask<{ you: string; people: CityPerson[] }>(city, key, 'people', { from, to });
+export const cityPeople = (city: City, key: string, from: number, to: number, plots?: readonly string[]) => ask<{ you: string; people: CityPerson[] }>(city, key, 'people', { from, to, plots });
 
 /** `probe`: nur zählen, was zurückginge. */
-export const cityRevert = (city: City, key: string, who: string, from: number, to: number, probe: boolean) =>
-  ask<{ places: number; kept: number }>(city, key, 'revert', { who, from, to, probe });
+export const cityRevert = (city: City, key: string, who: string, from: number, to: number, probe: boolean, plots?: readonly string[]) =>
+  ask<{ places: number; kept: number }>(city, key, 'revert', { who, from, to, probe, plots });
 
 /** `until` 0 hebt die Sperre auf. */
 export const cityBan = (city: City, key: string, who: string, until: number) => ask<{ ok: true }>(city, key, 'ban', { who, until });
+
+export interface CityPlot {
+  id: number;
+  name: string;
+  houses: number;
+  place: string;
+}
+export const cityPlots = (city: City, key: string) => ask<{ plots: CityPlot[] }>(city, key, 'plots', {});
+/** Entfernt einen Bauplatz samt Bauten, für immer. */
+export const cityUnplot = (city: City, key: string, id: number) => ask<{ ok: true }>(city, key, 'unplot', { id });
+
+/** Eine gemeldete Stelle der öffentlichen Stadt; wer gemeldet hat, weiß niemand. */
+export interface CityReport {
+  plot: string;
+  count: number;
+  last: number;
+  place: string;
+}
+export const cityReports = (key: string) => ask<{ reports: CityReport[] }>('offen', key, 'reports', {});
+export const citySettle = (key: string, plot: string) => ask<{ ok: true }>('offen', key, 'settle', { plot });
+/** Ein Feld samt Nachbarn: Wer meldet, steht oft daneben. */
+export function around(plot: string): string[] {
+  const [x, z] = plot.split(',').map(Number) as [number, number];
+  return [-1, 0, 1].flatMap((dz) => [-1, 0, 1].map((dx) => `${x + dx},${z + dz}`));
+}
 
 const stellen = (n: number) => (n === 1 ? '1 Stelle' : `${n.toLocaleString('de-DE')} Stellen`);
 const when = (ms: number) => new Date(ms).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -61,6 +86,11 @@ export function personMeta({ places, last, place, until }: CityPerson, now: numb
   if (until > now) parts.unshift(`Bausperre bis ${when(until)} Uhr`);
   return parts.join(' · ');
 }
+
+export const plotMeta = ({ houses, place }: CityPlot): string => `${houses === 0 ? 'Leer' : houses === 1 ? '1 Bauteil' : `${houses.toLocaleString('de-DE')} Bauteile`} · bei ${place}`;
+/** Vor dem Entfernen: wie viel auf dem Spiel steht. */
+export const unplotText = ({ houses }: CityPlot): string => (houses === 0 ? 'Dort steht noch nichts.' : houses === 1 ? 'Dort steht 1 Bauteil.' : `Dort stehen ${houses.toLocaleString('de-DE')} Bauteile.`);
+export const reportMeta = ({ count, last }: CityReport): string => `${count === 1 ? 'Einmal' : `${count}-mal`} gemeldet · zuletzt ${when(last)} Uhr`;
 
 export function revertText({ places, kept }: { places: number; kept: number }): string {
   const back = `${stellen(places)} ${places === 1 ? 'wird' : 'werden'} wieder so, wie sie vorher ${places === 1 ? 'war' : 'waren'}.`;

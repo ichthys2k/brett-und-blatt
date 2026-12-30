@@ -2118,7 +2118,7 @@ export default {
       const body = await readJson(request, 2048);
       if (!body) return json({ error: 'body' }, 400, noStore);
       const done = await cityStub(env, 'offen').act('offen', JSON.stringify(body), true);
-      if (body.action === 'revert' || body.action === 'ban') console.log(JSON.stringify({ betreiber: 'stadtwelt', aktion: body.action, am: new Date().toISOString() }));
+      if (['revert', 'ban', 'unplot'].includes(String(body.action))) console.log(JSON.stringify({ betreiber: 'stadtwelt', aktion: body.action, am: new Date().toISOString() }));
       return new Response(done.body, { status: done.status, headers: { ...noStore, 'Content-Type': 'application/json' } });
     }
 

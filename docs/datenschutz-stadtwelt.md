@@ -1,8 +1,8 @@
 # Datenschutz-Beschreibung „Gemeinsame Stadt“ (#2577)
 
-Stand 30.12.2026. **Entwurf, von Cornelius noch nicht freigegeben und nicht rechtlich geprüft.** Bis zu seinem Ja bleibt der Schalter `stadtwelt` aus, und der Text steht nicht auf der Datenschutzseite. Plan: `docs/spiele/stadtwelt.md`.
+Stand 30.12.2026. **Der Text ist von Cornelius am 30.12.2026 für Klassen und die öffentliche Stadt freigegeben, aber nicht rechtlich geprüft.** Das Einschalten von `stadtwelt` ist eine eigene Entscheidung; bis dahin steht der Text nicht auf der Datenschutzseite. Plan: `docs/spiele/stadtwelt.md`.
 
-## Text für die Datenschutzseite (Entwurf)
+## Text für die Datenschutzseite (freigegeben, wortgleich übernehmen)
 
 > **Gemeinsam bauen in der Stadt.** Bauen und graben alle an derselben Stadt, speichert der Spieleserver in der EU diesen gemeinsamen Stand: was gegraben und gebaut ist, was im gemeinsamen Lager liegt und was du im Beutel hast. Damit niemand auf Dauer etwas kaputt machen kann, hält der Server außerdem rund 30 Tage lang fest, wer wann an welcher Stelle etwas verändert hat. In deiner **Klassenstadt** steht dabei deine Kennung in der Klasse. Dieses Protokoll sehen nur die Leitung und die Mitleitung deiner Klasse; der Betreiber könnte es technisch einsehen. Die Leitung kann damit Änderungen zurücknehmen und jemanden für eine Zeit vom Bauen ausschließen. In der **öffentlichen Stadt** stehen dort eine zufällige Kennung und der Name, den du selbst gewählt hast; das sieht nur der Betreiber. Zu jedem Bauwerk merkt sich die öffentliche Stadt die Kennung, damit nur du es abreißen kannst. Texte, Bilder oder Sprache werden nicht gespeichert, und das Protokoll dient nicht zur Bewertung. Verlässt du die Klasse, wird dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen. Wird die Klasse aufgelöst, verschwindet ihre ganze Stadt. In der öffentlichen Stadt kannst du Beutel und Namen jederzeit löschen, sonst verschwindet der Name rund 30 und der Beutel rund 90 Tage nach deinem letzten Besuch; auch hier bleibt das Protokoll rund 30 Tage. Was du gebaut hast, bleibt ohne deine Kennung stehen. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
 
@@ -16,13 +16,14 @@ Stand 30.12.2026. **Entwurf, von Cornelius noch nicht freigegeben und nicht rech
 | Öffentlich: selbst gewählter Name und Tag des letzten Besuchs zur Kennung | Betreiber | Name 30 Tage, Rest 90 Tage nach dem letzten Besuch |
 | Öffentlich: Kennung am Bauwerk und am eigenen Anteil im Lager | niemand (Regel fürs Abreißen und Entnehmen) | 90 Tage nach dem letzten Besuch; danach kann nur der Betreiber abreißen |
 | Bausperre: Kennung und Ende | Leitung bzw. Betreiber, und die Person selbst | bis zum Ende der Sperre |
+| Öffentlich: gemeldete Stelle (Feld von 32 × 32 m), Zahl und Zeitpunkt der letzten Meldung, ohne die meldende Person | Betreiber | bis erledigt, höchstens 30 Tage nach der letzten Meldung |
 | Prüfwert des persönlichen Schlüssels | niemand | wie die Kennung |
 
 Nicht gespeichert: Alter, E-Mail, Chat, Sprache, Spielzeiten als eigene Angabe. **Ehrlich dazu:** Aus dem Protokoll lässt sich ablesen, wann ein Kind in den letzten 30 Tagen gebaut hat. Die Ansicht für die Leitung zeigt deshalb je Person nur, wie viele Stellen, wann zuletzt und bei welchem Ort, und keine weitere Auswertung.
 
 ## Stand beim Bauen
 
-Bauwerke, gemeinsames Lager, die Kennung am Bauwerk, der Knopf, mit dem man in der öffentlichen Stadt Beutel und Namen löscht, und die Ansicht für den Betreiber sind gebaut und noch ausgeschaltet. Weicht das Fertige vom Text ab, braucht der geänderte Text ein neues Ja.
+Bauwerke, gemeinsames Lager, die Kennung am Bauwerk, der Knopf, mit dem man in der öffentlichen Stadt Beutel und Namen löscht, die Ansicht für den Betreiber und das Melden einer Stelle sind gebaut und noch ausgeschaltet. Weicht das Fertige vom Text ab, braucht der geänderte Text ein neues Ja.
 
 ## Entscheidungen für Cornelius
 

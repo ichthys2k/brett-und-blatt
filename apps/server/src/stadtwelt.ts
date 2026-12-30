@@ -9,7 +9,9 @@ import { JOURNAL_DAYS, JOURNAL_MAX, Journal, type JournalRow, type RevertFilter 
 import { BEAT_MS, CITY_MAX_LINES, CityRoom, readToRoom, type CitySaved, type CityStore, type Entry, type Line, type QueueState } from '@brett-und-blatt/werkort/live';
 import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
 
-export const CITY_ACTIONS: ReadonlySet<string> = new Set(['load', 'people', 'revert', 'ban', 'forget']);
+export const CITY_ACTIONS: ReadonlySet<string> = new Set(['load', 'people', 'revert', 'ban', 'plots', 'unplot', 'report', 'forget']);
+/** Nur mit Betreiber-Schlüssel, für die öffentliche Stadt. */
+const OPERATOR_ACTIONS: ReadonlySet<string> = new Set(['reports', 'settle']);
 /** Aktionen einer Klasse, nach denen jemand nicht mehr dazugehört. */
 export const CITY_LEAVE: ReadonlySet<string> = new Set(['leave', 'remove', 'dissolve']);
 
@@ -21,6 +23,11 @@ const HELLO_MS = 10_000;
 /** Höchstens so viele Zeilen je Rücknahme, sonst reicht der Speicher nicht; die Leitung wählt dann einen kürzeren Zeitraum. */
 const ROWS_MAX = 4000;
 const BAN_MAX_MS = 30 * DAY_MS;
+/** Gemeldete Stellen der öffentlichen Stadt: so viele Felder höchstens, so viele Meldungen je Person und Tag. */
+const REPORTS_MAX = 200;
+const REPORTS_EACH = 10;
+const REPORT_DAYS = 30;
+const PLOT = /^-?\d{1,3},-?\d{1,3}$/;
 const PERSON = /^[0-9a-f]{8}$/;
 /** Öffentlich ist der Schlüssel der ganze Ausweis: Kurze oder ausgedachte gelten nicht. */
 const PUBLIC_KEY = /^[0-9a-f]{32,64}$/;
@@ -67,7 +74,7 @@ function cityStore(storage: DurableObjectStorage): CityStore {
       const entries = Object.fromEntries([...sql.exec<{ schluessel: string; text: string }>('SELECT schluessel, text FROM stand')].map((r) => [r.schluessel, r.text]));
       const queue = head('reihe') as QueueState;
       const log = [...sql.exec<{ text: string }>('SELECT text FROM reihe ORDER BY bis')].flatMap((r) => JSON.parse(r.text) as Entry<unknown>[]).filter(({ seq }) => seq > queue.base.seq);
-      return { revision, entries, queue, log, bans: (head('sperren') as Record<string, number> | null) ?? {} };
+      return { revision, entries, queue, log, bans: (head('sperren') as Record<string, number> | null) ?? {}, cut: (head('schnitt') as number | null) ?? 0 };
     },
     append(queue, entries) {
       storage.transactionSync(() => {
@@ -77,7 +84,7 @@ function cityStore(storage: DurableObjectStorage): CityStore {
         setHead('reihe', queue);
       });
     },
-    save({ revision, put, remove, queue, journal }) {
+    save({ revision, put, remove, queue, journal, cut }) {
       storage.transactionSync(() => {
         for (const key of remove) sql.exec('DELETE FROM stand WHERE schluessel = ?', key);
         for (const [key, text] of put) sql.exec('INSERT OR REPLACE INTO stand VALUES (?, ?)', key, text);
@@ -90,6 +97,7 @@ function cityStore(storage: DurableObjectStorage): CityStore {
         const last = journal.at(-1)?.id;
         if (last !== undefined) setHead('protokoll', Math.max(last, (head('protokoll') as number | null) ?? 0));
         setHead('fassung', revision);
+        if (cut !== undefined) setHead('schnitt', cut);
         setHead('reihe', queue);
       });
     },
@@ -109,6 +117,8 @@ export class CityWork extends DurableObject<CityEnv> {
   private queue: Promise<unknown> = Promise.resolve();
   private lines = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** Wer heute wo gemeldet hat: nur im Speicher, damit niemand die Zahl hochtreibt. Abgelegt wird keine meldende Person. */
+  private readonly reported = new Set<string>();
 
   /** Erst, wenn jemand baut: Nach dem Abgleich mit einer Klasse ohne gemeinsame Stadt bleibt nichts liegen. */
   private tables(): void {
@@ -120,6 +130,7 @@ export class CityWork extends DurableObject<CityEnv> {
     sql.exec('CREATE INDEX IF NOT EXISTS protokoll_wer ON protokoll (wer, bis)');
     sql.exec('CREATE INDEX IF NOT EXISTS protokoll_bis ON protokoll (bis)');
     sql.exec('CREATE TABLE IF NOT EXISTS leute (wer TEXT PRIMARY KEY, zuletzt INTEGER NOT NULL, name TEXT NOT NULL, pruefwert TEXT NOT NULL)');
+    sql.exec('CREATE TABLE IF NOT EXISTS meldungen (feld TEXT PRIMARY KEY, zahl INTEGER NOT NULL, zuletzt INTEGER NOT NULL)');
   }
 
   private inTurn<T>(run: () => Promise<T>): Promise<T> {
@@ -196,10 +207,11 @@ export class CityWork extends DurableObject<CityEnv> {
       const now = Date.now();
       const time = (v: unknown, other: number): number => (Number.isSafeInteger(v) ? (v as number) : other);
       const filter = { from: time(body.from, now - DAY_MS), to: time(body.to, now), ...(Array.isArray(body.plots) && body.plots.length > 0 ? { plots: body.plots.slice(0, 200).map(String) } : {}) };
-      if (body.action !== 'load' && body.action !== 'forget') {
+      if (OPERATOR_ACTIONS.has(String(body.action)) && !operator) return reply(403, { error: 'lead' });
+      if (body.action !== 'load' && body.action !== 'forget' && body.action !== 'report') {
         if (!seat.lead) return reply(403, { error: 'lead' });
         // Nachsehen legt keine Stadt an, in der noch niemand gebaut hat.
-        if (this.city === null) return body.action === 'people' ? reply(200, { people: [], you: seat.who }) : reply(409, { error: 'empty' });
+        if (this.city === null) return body.action === 'people' || body.action === 'plots' || body.action === 'reports' ? reply(200, { people: [], plots: [], reports: [], you: seat.who }) : reply(409, { error: 'empty' });
       }
       try {
         switch (body.action) {
@@ -220,6 +232,27 @@ export class CityWork extends DurableObject<CityEnv> {
             if (typeof body.who !== 'string' || !PERSON.test(body.who)) return reply(400, { error: 'body' });
             (await this.open(city)).ban(body.who, Math.min(time(body.until, 0), now + BAN_MAX_MS), now);
             return reply(200, { ok: true });
+          case 'plots': {
+            const { cityPlots } = await loadGround();
+            return reply(200, { plots: cityPlots((await this.open(city)).current(now)) });
+          }
+          case 'unplot':
+            return reply(...(await this.unplot(city, body.id, now)));
+          case 'report':
+            if (city !== 'offen' || operator || typeof body.plot !== 'string' || !PLOT.test(body.plot)) return reply(400, { error: 'body' });
+            if (this.city !== null) this.report(seat.who, body.plot, now);
+            return reply(200, { ok: true });
+          case 'reports': {
+            this.tables();
+            const { placeName } = await loadGround();
+            const rows = [...this.ctx.storage.sql.exec<{ feld: string; zahl: number; zuletzt: number }>('SELECT * FROM meldungen ORDER BY zuletzt DESC')];
+            return reply(200, { reports: rows.map(({ feld, zahl, zuletzt }) => ({ plot: feld, count: zahl, last: zuletzt, place: placeName(feld) })) });
+          }
+          case 'settle':
+            if (typeof body.plot !== 'string') return reply(400, { error: 'body' });
+            this.tables();
+            this.ctx.storage.sql.exec('DELETE FROM meldungen WHERE feld = ?', body.plot);
+            return reply(200, { ok: true });
           case 'forget':
             // In der Klasse geht das mit dem Verlassen der Klasse.
             if (city !== 'offen' || operator) return reply(400, { error: 'action' });
@@ -236,6 +269,40 @@ export class CityWork extends DurableObject<CityEnv> {
         this.rest();
       }
     });
+  }
+
+  /** Eine Leitung entfernt einen Bauplatz samt Bauten; danach laden alle Geräte neu. */
+  private async unplot(city: string, id: unknown, now: number): Promise<[number, unknown]> {
+    const { cityPlots, cityWithoutPlot, ofPlot } = await loadGround();
+    const room = await this.open(city);
+    if (typeof id !== 'number' || !cityPlots(room.current(now)).some((p) => p.id === id)) return [404, { error: 'plot' }];
+    const gone = ofPlot(id);
+    const done = room.edit((entries, revision) => cityWithoutPlot(entries, id, revision), () => this.scrubbed(gone), now);
+    // Der alte Raum kennt den Platz noch.
+    this.room = null;
+    return done ? [200, { ok: true }] : [500, { error: 'broken' }];
+  }
+
+  /** Protokollzeilen ohne die Stellen, die es nicht mehr gibt: Auf einem neuen Platz an derselben Stelle meinten sie etwas anderes. */
+  private scrubbed(gone: (key: string) => boolean): JournalRow[] {
+    const rows: JournalRow[] = [];
+    for (const r of this.ctx.storage.sql.exec<{ nr: number; wer: string; von: number; bis: number; feld: string; stellen: string }>(`SELECT * FROM protokoll WHERE stellen LIKE '%"haus:%' OR stellen LIKE '%"bahn:%' OR stellen LIKE '%"linie:%' ORDER BY nr`)) {
+      const all = JSON.parse(r.stellen) as JournalRow['changes'];
+      const changes = all.filter(([key]) => !gone(key));
+      if (changes.length < all.length) rows.push({ id: r.nr, who: r.wer, from: r.von, to: r.bis, plot: r.feld, changes });
+    }
+    return rows;
+  }
+
+  private report(who: string, plot: string, now: number): void {
+    const key = `${who}|${plot}`;
+    if (this.reported.has(key) || [...this.reported].filter((k) => k.startsWith(`${who}|`)).length >= REPORTS_EACH) return;
+    this.tables();
+    const { sql } = this.ctx.storage;
+    const known = [...sql.exec('SELECT 1 FROM meldungen WHERE feld = ?', plot)].length > 0;
+    if (!known && [...sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM meldungen')][0]!.n >= REPORTS_MAX) return;
+    this.reported.add(key);
+    sql.exec('INSERT INTO meldungen VALUES (?, 1, ?) ON CONFLICT (feld) DO UPDATE SET zahl = zahl + 1, zuletzt = excluded.zuletzt', plot, now);
   }
 
   private async names(city: string): Promise<Map<string, string>> {
@@ -283,6 +350,9 @@ export class CityWork extends DurableObject<CityEnv> {
       sql.exec('DELETE FROM protokoll WHERE nr <= (SELECT nr FROM protokoll ORDER BY nr DESC LIMIT 1 OFFSET ?)', JOURNAL_MAX);
       const bans = [...sql.exec<{ text: string }>("SELECT text FROM kopf WHERE schluessel = 'sperren'")][0];
       if (bans) sql.exec("UPDATE kopf SET text = ? WHERE schluessel = 'sperren'", JSON.stringify(running(JSON.parse(bans.text) as Record<string, number>)));
+      this.reported.clear();
+      this.tables();
+      sql.exec('DELETE FROM meldungen WHERE zuletzt < ?', now - REPORT_DAYS * DAY_MS);
       if (city === 'offen') {
         sql.exec("UPDATE leute SET name = '' WHERE zuletzt < ?", now - NAME_DAYS * DAY_MS);
         for (const { wer } of [...sql.exec<{ wer: string }>('SELECT wer FROM leute WHERE zuletzt < ?', now - PUBLIC_DAYS * DAY_MS)]) await this.forget(city, wer, now);

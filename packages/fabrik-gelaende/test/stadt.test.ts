@@ -3,13 +3,15 @@ import { BUILDING, WARE } from '@brett-und-blatt/fabrik';
 import { CELL_M } from '@brett-und-blatt/gelaende';
 import { EMPTY_GEAR, Journal, loadWorksite, planRevert, saveWorksite, type JournalRow, type SavedWorksite } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
-import { DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
+import { DIG_VERSIONS, cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { DEPOSITS } from '@brett-und-blatt/world-mutschelbach';
 import type * as Declared from '@brett-und-blatt/fabrik-gelaende/stadt';
 import { describe, expect, it } from 'vitest';
+import { areaAt } from '../src/area';
 import { citySite } from '../src/cityDevice';
 import { FactoryCity } from '../src/cityWorld';
 import { HANG } from '../src/hill';
+import { foundMove } from '../src/plots';
 import { stocked } from '../src/shared/cost';
 import { lineMove } from '../src/shared/tools';
 import type { StoreRef } from '../src/works';
@@ -277,6 +279,57 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
       expect(works.lines()).toEqual([]);
       town.expectSame();
     }
+  });
+
+  it('die Leitung entfernt einen Bauplatz: alles darauf ist fort, der Rest bleibt gleich und läuft gleich weiter', () => {
+    const tiles = Array.from({ length: 900 }, (_, k) => areaAt((k % 30) - 15, Math.floor(k / 30) - 15)).filter((a) => a.buildable && a.existing === null);
+    for (const own of [false, true]) {
+      const town = new Town(own, 200);
+      // Einer mit eigenem Gebiet am Werkort, einer ohne.
+      const [first, second] = [tiles.find((a) => !a.keepGround)!, tiles.find((a) => a.keepGround) ?? tiles.filter((a) => !a.keepGround)[1]!];
+      const third = tiles.find((a) => a !== first && a !== second)!;
+      const gone = `fabrik-${first.region.tx}-${first.region.tz}`;
+      for (const a of [first, second, third]) expect(town.do(ANNA, foundMove(a, cityPlace().base))).toBeNull();
+      const { works } = town.device.factory!;
+      const yard = (area: number): StoreRef => {
+        const { site, side } = { site: works.hills[area]!.site, side: works.hills[area]!.area.side };
+        for (let at = side * 6 + 6; at < side * side; at += 7) if (town.do(ANNA, { k: 'house', area, type: BUILDING['stack-yard']!, at, ware: -1 }) === null) return { area, id: [...site.buildings.keys()].at(-1)! };
+        throw new Error(`kein Platz auf ${area}`);
+      };
+      const [hang, a, b, c] = [yard(0), yard(2), yard(3), yard(4)];
+      // Fahrzeiten von Hand: Die Wege zwischen fernen Plätzen sind hier gleichgültig.
+      const line = (from: StoreRef, to: StoreRef) => works.saveLine({ from, to, ware: WARE.limestone!, vehicle: 'donkey', count: 1, partial: true }, undefined, { there: 9000, back: 9000 });
+      expect([line(hang, a), line(a, b), line(hang, c), line(c, b)]).toEqual([null, null, null, null]);
+      works.hills[0]!.site.buildings.get(hang.id)!.input[WARE.limestone!] = 20;
+      town.run(5);
+      works.rails = [[hang, a], [c, b]].map(([from, to], n) => ({ track: { format: 1, kind: 'rail', points: [{ x: n * 100, z: 0, y: 0 }, { x: n * 100, z: 6000, y: 0 }] }, from: from!, to: to!, line: { area: from!.area, id: 1 } }));
+      const before = town.text;
+      const plots = stadt.cityPlots(before);
+      expect(plots.map((p) => p.houses)).toEqual([1, 1, 1]);
+      const after = stadt.cityWithoutPlot(before, plots[0]!.id, 7)!;
+      expect(stadt.cityPlots(after)).toEqual(plots.slice(1));
+      expect(JSON.stringify(after)).not.toContain(`platz:${plots[0]!.id}`);
+      expect(read(after).pits.map((p) => p.region.id)).toEqual(read(before).pits.map((p) => p.region.id).filter((id) => id !== gone));
+      const next = town.open(after).factory!.works;
+      expect(next.lines().map(({ draft: { from, to } }) => [from.area, to.area])).toEqual([[0, 3], [3, 2]]);
+      expect(next.rails.map((r) => [r.from.area, r.to.area, r.line.area])).toEqual([[3, 2, 3]]);
+      expect(next.builders.house(plots[1]!.id, b.id)).toBe(own ? ANNA : null);
+      // Boden, Beutel und alles Übrige: Zeichen für Zeichen wie vorher.
+      const rest = (entries: SavedWorksite) => ({ ...read(entries), revision: 0, plants: [], pits: read(entries).pits.filter((p) => p.region.id !== gone) });
+      expect(rest(after)).toEqual(rest(before));
+      // Weiterrechnen auf zwei frisch geladenen Ständen, und an derselben Stelle ist wieder Platz.
+      const again = [town.open(after), stadt.buildCity(after, town.point, new Journal(), own) as unknown as FactoryCity];
+      const move = foundMove(first, cityPlace().base);
+      for (const w of again) {
+        for (let k = 1; k <= 600; k++) w.tick(town.now + k * 50);
+        w.act(BEN, { k: 'factory', move });
+      }
+      const texts = again.map((w) => saveWorksite({ ...w.snapshot({ seq: 0, tick: 0, ms: town.now + 30_000 }, false), revision: 0 }));
+      expect(texts[0]).toEqual(texts[1]);
+      expect(stadt.cityPlots(texts[0]!)).toHaveLength(3);
+      expect(stadt.cityWithoutPlot(before, 101, 7)).toBeNull();
+    }
+    expect(['haus:5:1', 'bahn:5:2', 'linie:5:1:6:1:2:x', 'linie:6:1:5:1:2:x', 'haus:55:5', 'linie:6:5:7:5:5:x', 'boden:5:5'].map(stadt.ofPlot(5))).toEqual([true, true, true, true, false, false, false]);
   });
 
   it('Mitglieder können sich nicht als Leitung ausgeben, und erfundene Plätze fallen durch', () => {

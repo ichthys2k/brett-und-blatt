@@ -5,6 +5,8 @@
  *   STADT_SERVER=http://127.0.0.1:8787 corepack pnpm exec vitest run apps/web/test/cityLive.test.ts
  */
 import { BUILDING } from '@brett-und-blatt/fabrik';
+import { areaAt } from '@brett-und-blatt/fabrik-gelaende/area';
+import { foundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { CitySite } from '@brett-und-blatt/fabrik-gelaende/shared/city';
 import type { FactoryNews, SiteCommand } from '@brett-und-blatt/fabrik-gelaende/shared/site';
@@ -14,6 +16,7 @@ import { carriedUnits, type WorkInput } from '@brett-und-blatt/graben';
 import { saveWorksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import { DEPOSITS, DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
+import { cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cityLive, cityRequest, type City } from '../src/lib/cityWork';
 import type { GroupLive, LiveState } from '../src/lib/groupLive';
@@ -199,6 +202,38 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     expect(warnings).toEqual([]);
   }, 60_000);
 
+  it('die Leitung entfernt einen Bauplatz, und alle laden von selbst neu', async () => {
+    const b = phones[1]!;
+    const hills = (p: Phone) => p.site!.factory!.works.hills.length;
+    const free = Array.from({ length: 100 }, (_, k) => areaAt((k % 10) - 14, Math.floor(k / 10) - 14)).filter((a) => a.buildable && a.existing === null).slice(0, 2);
+    for (const [n, a] of free.entries()) {
+      b.site!.build(foundMove(a, cityPlace().base));
+      await until(() => phones.every((p) => hills(p) === 3 + n), 'Platz da');
+    }
+    b.site!.build({ k: 'belt', area: 3, from: 40 * 56 + 20, way: '00' });
+    const lanes = (p: Phone, area: number) => p.site!.factory!.works.hills[area]?.site.lanes.filter((v) => v !== 0).length;
+    await until(() => phones.every((p) => lanes(p, 3) === 3), 'Bahn auf dem zweiten');
+    const plots = async () => (await cityRequest(city, lead, 'plots'))!.value.plots as { id: number; name: string }[];
+    const [one, two] = await plots();
+    expect((await cityRequest(city, ben, 'unplot', { id: one!.id }))!.status).toBe(403);
+    expect((await cityRequest(city, lead, 'unplot', { id: 101 }))!.status).toBe(404);
+    // Die Geräte sind gerade ohne Netz und bauen weiter: Ihr Zug träfe danach den falschen Platz und verfällt.
+    [...sockets].forEach((s) => s.close());
+    b.site!.build({ k: 'belt', area: 3, from: 30 * 56 + 20, way: '00' });
+    expect((await cityRequest(city, lead, 'unplot', { id: one!.id }))!.value).toEqual({ ok: true });
+    await until(() => phones.every((p) => p.state === 'open' && hills(p) === 3 && p.live.waiting === 0), 'neu geladen');
+    await expectSame(phones);
+    expect(lanes(b, 2)).toBe(3);
+    expect(await plots()).toMatchObject([{ id: two!.id }]);
+    // Danach geht es weiter wie sonst, auch das Zurücknehmen auf dem aufgerückten Platz.
+    b.site!.build({ k: 'belt', area: 2, from: 20 * 56 + 20, way: '00' });
+    await until(() => phones.every((p) => lanes(p, 2) === 6), 'weiterbauen');
+    expect((await cityRequest(city, lead, 'revert', { ...day, who: b.you, probe: false }))!.value).toMatchObject({ places: 6 });
+    await until(() => phones.every((p) => lanes(p, 2) === 0), 'zurück');
+    await expectSame(phones);
+    expect(warnings).toEqual([]);
+  }, 90_000);
+
   it('wer die Klasse verlässt, verschwindet samt Beutel; mit der Klasse verschwindet die Stadt', async () => {
     const [a, b] = phones as [Phone, Phone];
     expect(b.text()).toContain(`person:${a.you}`);
@@ -225,6 +260,9 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     one.input = null;
     expect((await cityRequest('offen', 'ausgedacht', 'load'))!.status).toBe(403);
     for (const action of ['people', 'revert', 'ban']) expect((await cityRequest('offen', stranger, action, day))!.status).toBe(403);
+    for (const action of ['plots', 'unplot', 'reports', 'settle']) expect((await cityRequest('offen', stranger, action, { id: 1, plot: '1,1' }))!.ok).toBe(false);
+    expect((await cityRequest('offen', stranger, 'report', { plot: '3,-5' }))!.ok).toBe(true);
+    expect((await cityRequest('offen', stranger, 'report', { plot: 'hier' }))!.status).toBe(400);
     expect((await cityRequest('offen', stranger, 'forget'))!.ok).toBe(true);
     await until(() => one.state === 'denied', 'vergessen');
     expect(JSON.stringify((await cityRequest('offen', stranger, 'load'))!.value)).not.toContain(`person:${one.you}`);
