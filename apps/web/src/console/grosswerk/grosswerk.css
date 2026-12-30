@@ -1,0 +1,22 @@
+.gw { display: grid; gap: 10px; padding: 10px; }
+.gw-seite { display: grid; gap: 8px; align-content: start; }
+@media (orientation: landscape) {
+  .gw { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+  .gw-plan { position: sticky; top: 4px; }
+}
+.gw-say { min-height: 3em; margin: 0; font-weight: 700; }
+.gw-plan { width: 100%; max-height: min(70vh, 520px); touch-action: manipulation; background: #dcecf7; border-radius: 12px; }
+.gw-ground { fill: #7fae53; }
+.gw-spot { fill: rgb(255 255 255 / 25%); stroke: #3d5a80; stroke-width: 1.2; stroke-dasharray: 4 3; cursor: pointer; }
+.gw-spot:hover { fill: rgb(255 255 255 / 60%); }
+.gw-spot:focus-visible { outline: none; stroke: #d9483b; stroke-width: 3; }
+.gw-spot[data-da] { stroke: #4a3526; stroke-width: 1.5; stroke-dasharray: none; }
+.gw-fundament[data-da], .gw-icon.gw-fundament { fill: #8f897d; }
+.gw-quader[data-da], .gw-icon.gw-quader { fill: #d8ceb4; }
+.gw-geruest[data-da], .gw-icon.gw-geruest { fill: #b9763f; }
+.gw-bogen[data-da], .gw-icon.gw-bogen { fill: #c9bd9f; }
+.gw-schluss[data-da], .gw-icon.gw-schluss { fill: #e8b44a; }
+.gw-balken[data-da], .gw-icon.gw-balken { fill: #8a5a33; }
+.gw-ziegel[data-da], .gw-icon.gw-ziegel { fill: #c9502f; }
+.gw-teile { display: flex; flex-wrap: wrap; gap: 8px; }
+.gw-icon { width: 28px; height: 28px; margin-inline-end: 6px; vertical-align: middle; stroke: #4a3526; }

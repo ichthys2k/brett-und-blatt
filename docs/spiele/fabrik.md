@@ -606,3 +606,7 @@ Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunf
 - **Harz, Bambus, Kautschuk:** Proben für Harz und Kautschuk im Regenwald, für Bambus in den Bambusbergen. Zwölf Häuser unter „Werken“. Druckerei und Handelsposten haben eine Rezeptwahl beim Bauen.
 - **Zweck:** Hinter der Bürgerstadt folgen Glockenstadt (Glocken), Gelehrtenstadt (Flugblätter) und Baumeisterstadt (Gerüste, Riemen). Sie machen aus Häusern bessere, nie mehr Häuser.
 - **Offen:** Probe mit Kindern, Mengen der neuen Stufen (Startwerte).
+
+## Großwerk selbst bauen (Z3, Probe)
+
+Unter `#/grosswerk` (unverlinkt, speichert nichts) setzt man ein steinernes Tor nach Bauplan: Fundament, Pfeiler, Lehrgerüst, Bogensteine, Schlussstein, dann Gerüst heraus, Mauer und Dach (`apps/web/src/console/grosswerk/`). Ohne Gerüst hält kein Bogenstein, und wer es vor dem Schlussstein wegnimmt, sieht den Bogen fallen. Die Probe soll zeigen, ob Kinder das gern tun; erst danach kommt es in die Fabrik (an die Großprojekte, ohne Liefermengen zu erhöhen).
