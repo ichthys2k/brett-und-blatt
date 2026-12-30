@@ -46,7 +46,7 @@ export function MountsLayer({ drachen, sitze, flieger, vr, wenig, drache, pferd,
       {!neben && <Greife horste={greif.horste} flieger={flieger} sitze={sitze} boden={(x, z) => standHoehe(welt.relief, x, z)} spieler={() => state.current.pos} schlicht={vr.presenting || wenig} brille={vr.presenting} />}
       {!neben && !vr.presenting && !prefersReducedMotion() && <Fahrtwind flieger={flieger} />}
       {children}
-      {!neben && <Boote runde={mitmachen.runde} boote={boote} />}
+      {!neben && <Boote runde={mitmachen.runde} faehren={mitmachen.faehren} boote={boote} />}
       {!neben && <Stempelstellen stellen={mitmachen.stellen} gesammelt={mitmachen.gesammelt} weit={vr.presenting ? 22 : undefined} />}
     </>
   );
