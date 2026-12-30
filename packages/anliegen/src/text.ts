@@ -1,8 +1,8 @@
 /** Die Liste zum Abhaken: ein kurzer Satz je Punkt, aus den Daten gerechnet, damit Text und Prüfung nie auseinanderlaufen. */
 import { WARES, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, MATERIALS, SPECIES } from '@brett-und-blatt/gelaende';
-import type { FlowStop, NeedState } from './check';
-import type { Area, Goods, Need } from './types';
+import { coverOn, type FlowStop, type NeedState } from './check';
+import type { Area, Goods, Job, Need } from './types';
 
 const metres = (cm: number): string => (cm < 100 ? `${cm} cm` : `${String(cm / 100).replace('.', ',')} m`);
 const sizeOf = ([[x0, y0], [x1, y1]]: Area): string => `${(x1 - x0 + 1) * CELL_M} × ${(y1 - y0 + 1) * CELL_M} m`;
@@ -61,3 +61,9 @@ const STOPS: Readonly<Record<FlowStop, string>> = {
 
 /** Was der Rinne gerade fehlt, in Worten. */
 export const flowText = (stop: FlowStop): string => STOPS[stop];
+
+/** „Schritt 1 von 2: “ vor dem Ebnen oder Graben, „Schritt 2 von 2: “ vor dem Belag darauf; sonst leer. */
+export function stepLabel(job: Pick<Job, 'needs'>, need: Need): string {
+  if (coverOn(job, need)) return 'Schritt 1 von 2: ';
+  return need.kind === 'cover' && job.needs.some((n) => coverOn(job, n) === need.material) ? 'Schritt 2 von 2: ' : '';
+}

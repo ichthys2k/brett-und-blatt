@@ -2,7 +2,7 @@
 import { GeberStage } from '@brett-und-blatt/figur3d';
 import { geberVon, gesteZu } from '@brett-und-blatt/figur3d/geber';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
-import { flowGuide, flowText, needLine, needText, plotOf, progressText, type Mark, type Need } from '@brett-und-blatt/anliegen';
+import { flowGuide, flowText, needLine, needText, plotOf, progressText, stepLabel, type Mark, type Need } from '@brett-und-blatt/anliegen';
 import { giverSpot, goodsHint, goodsLeft, needsText, waresOf, type Deed, type DigWork, type JobSite } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
@@ -42,7 +42,7 @@ export function AnliegenKarte({ lage: { site, state }, work, portrait, onOpen }:
   const { job } = site;
   useChanges(work);
   const next = state.needs.find((n) => !n.done);
-  const text = next ? needLine(next) : 'Alles stimmt! Sag Bescheid.';
+  const text = next ? stepLabel(job, next.need) + needLine(next) : 'Alles stimmt! Sag Bescheid.';
   const rat = next?.need.kind === 'goods' ? goodsHint(job, work.jobRecord(job.id), work.bag) : next ? rinnenRat(work, site, next.need) : null;
   return (
     <button type="button" className="mutschelbach-mats" data-anliegen={job.id} aria-label={`${job.giver}: ${job.title}. ${text}. ${rat ?? ''} Ansehen`} onClick={onOpen}>
@@ -99,7 +99,7 @@ export function AnliegenFenster({ work, id, portrait, hier, onMake, onWeg, onClo
             {state.needs.map((n, k) =>
               n.need.kind === 'goods' && !n.done ? (
                 <KnsActionRow
-                  key={k} label={needLine(n)}
+                  key={k} label={stepLabel(job, n.need) + needLine(n)}
                   hint={dabei.length > 0 ? `Du hast dabei: ${needsText(dabei)}.${hier ? ' Abgegebenes wird verbaut.' : ''}` : `Es fehlen noch: ${needsText(left)}. ${goodsHint(job, record, work.bag) ?? ''}`}
                   action="Abgeben" variant={hier && dabei.length > 0 ? 'primary' : 'secondary'} disabled={!hier || dabei.length === 0} onAction={() => onMake((w) => w.bring(site))}
                 />

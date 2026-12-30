@@ -57,14 +57,37 @@ export function plotOf(job: Pick<Job, 'size'>, spot: Spot, scene: Scene): Plot {
 
 export function checkJob(job: Job, spot: Spot, scene: Scene): JobState {
   const plot = plotOf(job, spot, scene);
-  const needs = job.needs.map((need) => checkNeed(need, plot));
+  const needs = job.needs.map((need) => checkNeed(need, plot, coverOn(job, need)));
   return { done: needs.every((n) => n.done), needs };
 }
 
-export function checkNeed(need: Need, plot: Plot): NeedState {
+/*
+ * Erst die Höhe, dann der Belag: Was danach als Schicht daraufkommt, soll das geschaffte Ebnen oder die Grube nicht wieder
+ * zunichtemachen. Ein frisch belegter Punkt darf darum um die Schichtdicke höher liegen.
+ */
+const LAYER_CM = 60;
+/** So tief bleibt eine belegte Grube mindestens. */
+const LINED_PIT_CM = 10;
+
+/** Der Belag, der auf derselben Fläche noch kommt. */
+export function coverOn(job: Pick<Job, 'needs'>, need: Need): MaterialKey | undefined {
+  if (need.kind !== 'flat' && need.kind !== 'pit') return undefined;
+  const area = JSON.stringify(need.area);
+  return job.needs.flatMap((n) => (n.kind === 'cover' && JSON.stringify(n.area) === area ? [n.material] : []))[0];
+}
+
+/** Liegt hier schon etwas vom Belag geschüttet? */
+function layered(plot: Plot, p: Point, cover: MaterialKey | undefined): boolean {
+  if (!cover) return false;
+  const { i, j } = toWorld(plot.spot, p);
+  const top = plot.scene.field.surface(i, j);
+  return top?.loose === true && top.material === materialId(cover);
+}
+
+export function checkNeed(need: Need, plot: Plot, cover?: MaterialKey): NeedState {
   switch (need.kind) {
-    case 'flat': return flat(need, plot);
-    case 'pit': return dent(need, plot, pointsOf(need.area), need.cells, (p) => plot.ground(p) - plot.cm(p) - need.depth, 'lower');
+    case 'flat': return flat(need, plot, cover);
+    case 'pit': return dent(need, plot, pointsOf(need.area), need.cells, (p) => plot.ground(p) - plot.cm(p) - (layered(plot, p, cover) ? Math.max(LINED_PIT_CM, need.depth - LAYER_CM) : need.depth), 'lower');
     case 'mound': return dent(need, plot, pointsOf(need.area), need.cells, (p) => plot.cm(p) - plot.ground(p) - need.height, 'raise');
     case 'flow': return flow(need, plot);
     case 'pool': return pool(need, plot);
@@ -108,23 +131,23 @@ const indexOf = (plot: Plot, [x, y]: Point): number => y * plot.width + x;
  * Die Höhe ist frei: Gesucht ist die, bei der schon die meisten Punkte passen. So zählt jeder Handgriff, egal ob jemand den Hang
  * abträgt oder auffüllt.
  */
-function flat(need: Extract<Need, { kind: 'flat' }>, plot: Plot): NeedState {
-  const points = pointsOf(need.area);
-  const heights = points.map((p) => plot.cm(p)).sort((a, b) => a - b);
-  let low = heights[0]!;
+function flat(need: Extract<Need, { kind: 'flat' }>, plot: Plot, cover: MaterialKey | undefined): NeedState {
+  const points = pointsOf(need.area).map((at) => ({ at, h: plot.cm(at), room: need.slack + (layered(plot, at, cover) ? LAYER_CM : 0) }));
+  const fits = (low: number) => points.filter(({ h, room }) => h >= low && h <= low + room).length;
+  const lows = [...points.map(({ h }) => h), ...points.filter(({ room }) => room > need.slack).map(({ h, room }) => h - room)].sort((a, b) => a - b);
+  let low = lows[0]!;
   let best = 0;
-  for (let from = 0, to = 0; from < heights.length; from++) {
-    while (to < heights.length && heights[to]! - heights[from]! <= need.slack) to++;
-    if (to - from > best) {
-      best = to - from;
-      low = heights[from]!;
+  for (const candidate of lows) {
+    const count = fits(candidate);
+    if (count > best) {
+      best = count;
+      low = candidate;
     }
   }
   const marks: Mark[] = [];
-  for (const at of points) {
-    const h = plot.cm(at);
+  for (const { at, h, room } of points) {
     if (h < low) marks.push({ at, fix: 'raise' });
-    else if (h > low + need.slack) marks.push({ at, fix: 'lower' });
+    else if (h > low + room) marks.push({ at, fix: 'lower' });
   }
   return state(need, best, points.length, marks);
 }

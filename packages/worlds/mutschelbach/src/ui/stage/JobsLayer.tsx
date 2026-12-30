@@ -1,4 +1,4 @@
-import { flowGuide, plotOf, toWorld, waterOn, wayOn, type Mark, type Point } from '@brett-und-blatt/anliegen';
+import { coverOn, flowGuide, plotOf, toWorld, waterOn, wayOn, type Mark, type Point } from '@brett-und-blatt/anliegen';
 import { CELL_M, heightAt } from '@brett-und-blatt/gelaende';
 import { giverSpot, jobCentre, placed, type DigWork, type JobSite, type Spot } from '@brett-und-blatt/graben';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
@@ -204,7 +204,10 @@ const SIGN: Readonly<Record<Mark['fix'], (x: number, y: number, z: number) => Te
 function marksGeometry(site: JobSite, work: DigWork): Geo | null {
   const seen = new Set<string>();
   const parts: Teil[] = [];
-  for (const { at, fix } of work.checkSite(site).needs.flatMap((n) => n.marks)) {
+  const { needs } = work.checkSite(site);
+  // Der Belag wird erst gezeigt, wenn die Fläche darunter stimmt.
+  const wartet = new Set(needs.flatMap((n) => (n.done ? [] : [coverOn(site.job, n.need)])));
+  for (const { at, fix } of needs.flatMap((n) => (n.need.kind === 'cover' && wartet.has(n.need.material) ? [] : n.marks))) {
     const { i, j } = toWorld(site.at, at);
     if (seen.has(`${i},${j}`)) continue;
     seen.add(`${i},${j}`);

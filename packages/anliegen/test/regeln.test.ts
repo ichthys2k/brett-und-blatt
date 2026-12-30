@@ -28,6 +28,21 @@ describe('Prüfregeln im Gelände', () => {
     expect(look(need, 30)).toMatchObject({ have: 8, marks: [{ at: [3, 3], fix: 'lower' }] });
   });
 
+  it('Tenne: der Lehm darauf macht das Ebnen nicht zunichte', () => {
+    const area: [Point, Point] = [[3, 3], [5, 5]];
+    const tenne: Job = { ...job({ kind: 'flat', area, slack: 20 }), needs: [{ kind: 'flat', area, slack: 20 }, { kind: 'cover', area, material: 'clay' }] };
+    const stand = () => checkJob(tenne, SPOT, trial.scene);
+    const floor = base([4, 4]) - 60;
+    const points: Point[] = [];
+    for (let y = 3; y <= 5; y++) for (let x = 3; x <= 5; x++) points.push([x, y]);
+    points.forEach((p) => trial.level(SPOT, p, floor));
+    for (const p of points) {
+      trial.dump(SPOT, p, 25, 'clay');
+      expect(stand().needs[0]!.done).toBe(true);
+    }
+    expect(stand().done).toBe(true);
+  });
+
   it('Grube: nur zusammenhängende Punkte zählen', () => {
     const need: Need = { kind: 'pit', area: [[2, 2], [8, 8]], depth: 100, cells: 2 };
     set([3, 3], -110);
