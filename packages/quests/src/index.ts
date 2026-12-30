@@ -10,6 +10,7 @@ export * from './custom';
 export * from './home';
 export * from './story';
 export * from './words';
+export * from './ways';
 export * from './chapters/auen';
 export * from './chapters/fest';
 export * from './chapters/auftraege';

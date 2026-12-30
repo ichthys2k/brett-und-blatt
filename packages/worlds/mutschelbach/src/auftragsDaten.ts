@@ -760,7 +760,7 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
       schaetze: [
         { teil: 'schatz1', feld: [1, 1], karte: 'Grabe im Planquadrat B2.', lob: 'Eine Muschel! Und darunter der nächste Hinweis.' },
         { teil: 'schatz2', feld: [3, 2], karte: 'Geh vom ersten Fund zwei Felder nach Osten und eins nach Süden.', lob: 'Ein alter Kompass! Darauf steht der letzte Hinweis.' },
-        { teil: 'schatz3', feld: [0, 0], karte: 'Geh vom zweiten Fund drei Felder nach Westen und zwei nach Norden.', lob: 'Die Schatzkiste! Voller glänzender Knöpfe.' },
+        { teil: 'schatz3', feld: [0, 0], karte: 'Geh vom Kompass drei Felder nach Westen und zwei nach Norden.', lob: 'Die Schatzkiste! Voller glänzender Knöpfe.' },
       ],
     },
   }),
