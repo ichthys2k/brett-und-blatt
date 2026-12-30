@@ -59,7 +59,8 @@ export class GroupSite implements LiveSite<GroupCommand> {
   act(who: string, c: GroupCommand): void {
     if (isDigCommand(c)) return this.work.apply(who, c);
     if (typeof c !== 'object' || c === null || c.k !== 'factory' || !this.shared) return;
-    const result = applyMove(this.shared, c.move, this.work.purseOf(who), who);
+    // Ohne Erbauer: Der freigegebene Text (`docs/datenschutz-aufbau-gruppen.md`) sagt zu, dass der Stand nicht festhält, wer was gebaut hat.
+    const result = applyMove(this.shared, c.move, this.work.purseOf(who));
     this.onFactory?.({ who, mine: who === this.me, move: c.move, result });
   }
 

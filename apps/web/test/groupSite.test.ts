@@ -56,6 +56,10 @@ describe('Gemeinsamer Werkort mit Fabrik', () => {
     }
     expect(news.map(({ who, mine }) => [who, mine])).toEqual([[ANNA, false], [BEN, true]]);
     expect(news.map(({ result }) => result.ok)).toEqual([true, true]);
+    // Der freigegebene Datenschutztext sagt zu, dass der Stand nicht festhält, wer was gebaut hat.
+    const plant = anna.snapshot(at(), false).plants[0]!.saved;
+    expect(Object.keys(plant)).not.toContain('erbauer');
+    for (const who of [ANNA, BEN]) expect(JSON.stringify(plant)).not.toContain(who);
     run(8);
     // Mitten in der Förderung kommt jemand dazu.
     const late = open(saveWorksite(anna.snapshot(at(), false)), '0000000c', ms, () => undefined);
