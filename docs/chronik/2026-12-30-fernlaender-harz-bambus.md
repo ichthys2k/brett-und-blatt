@@ -1,0 +1,1 @@
+**30.12.2026 – Fernländer: Harz, Bambus, Kautschuk (Refs #2577).** Proben im Regenwald und in den Bambusbergen, zwölf Häuser unter „Werken“, Rezeptwahl für Druckerei und Posten, drei neue Siedlungsstufen (`packages/fabrik-gelaende`, `apps/web/src/console/fabrikGelaende/`).

@@ -13,6 +13,7 @@ import { Bauer, type Werkzeug } from '../echazwerk/bauer';
 import type { Handlung } from '../echazwerk/bedienung';
 import { GRUENDE, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
+import { RecipeRow, recipeChoices } from './RecipeRow';
 import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { FoundDialog, PlacesDialog, plotAt, type Tile } from './Found';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
@@ -95,6 +96,10 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const [soil, setSoil] = useState(false);
   const soilRef = useRef(soil);
   soilRef.current = soil;
+  /** Gewähltes Rezept je Haus mit mehreren Rezepten. */
+  const [picks, setPicks] = useState<Readonly<Record<number, number>>>({});
+  const picksRef = useRef(picks);
+  picksRef.current = picks;
   /** Ware, die bei neuen Sortierweichen geradeaus fährt. */
   const [straight, setStraight] = useState<number>(WARE.soil);
   /** Kantenlänge neuer Halden in Geländeschritten. */
@@ -105,7 +110,9 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const count = works.hills.length;
   const bauers = useMemo(() => runner.works.hills.map((_, area) => {
     const hand: Bauer = new Bauer((made) => {
-      const zug: Zug = made.art === 'haus' && made.type === BUILDING.quarry && soilRef.current ? { ...made, recipe: quarryRecipe(true) } : made;
+      const picked = made.art === 'haus' ? picksRef.current[made.type] : undefined;
+      const zug: Zug = made.art === 'haus' && made.type === BUILDING.quarry && soilRef.current ? { ...made, recipe: quarryRecipe(true) }
+        : made.art !== 'haus' || picked === undefined ? made : { ...made, recipe: picked };
       runner.build(area, zug, () => {
         if (zug.art === 'haus') hand.steht(zug.feld);
         else if (zug.art === 'wellen') hand.steht(zug.felder.at(-1)!);
@@ -124,6 +131,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setDialog(null);
   }
   const bauer = bauers[active]!;
+  const choices = recipeChoices(house, works.samples);
   const hill = works.hills[active]!;
   const listen = useCallback((tell: () => void) => {
     const stop = bauers.map((b) => b.abonniere(tell));
@@ -419,6 +427,9 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
             />
           )}
           {tool === 'haus' && house === BUILDING.quarry && <div className="hfa-sorte hfa-abraum"><SoilRow value={soil} onChange={setSoil} /></div>}
+          {tool === 'haus' && choices.length > 1 && (
+            <div className="hfa-sorte"><RecipeRow choices={choices} value={picks[house] ?? choices[0]!} onChange={(recipe) => setPicks({ ...picks, [house]: recipe })} /></div>
+          )}
           {tool === 'haus' && BUILDINGS[house]!.kind === 'sorter' && (
             <div className="hfa-sorte">
               <KnsChoiceRow
@@ -441,6 +452,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           {tool === 'haus' && (
             <HousePicker
               selected={house}
+              recipe={choices.length > 1 ? picks[house] ?? choices[0] : undefined}
               onPick={(type) => choose('haus', type)}
               offers={(type) => hill.offers(type)}
               lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }) !== null}

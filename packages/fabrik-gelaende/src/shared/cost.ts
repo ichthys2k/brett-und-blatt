@@ -41,6 +41,19 @@ const HILL_PRICES: Readonly<Record<number, Readonly<Record<string, number>>>> = 
   [BUILDING['charcoal-pile']]: { wood: 10 },
   [BUILDING['copper-works']]: { board: 20, ashlar: 20 },
   [BUILDING.foundry]: { board: 30, ashlar: 30 },
+  // Was aus Harz, Bambus und Kautschuk Flugblätter, Gerüste und Riemen macht (D8).
+  [BUILDING['rag-collector']]: { wood: 20 },
+  [BUILDING['flax-field']]: { wood: 20 },
+  [BUILDING.pasture]: { wood: 20 },
+  [BUILDING['paper-mill']]: { board: 20, ashlar: 10 },
+  [BUILDING['print-shop']]: { board: 20, ashlar: 10 },
+  [BUILDING.retort]: { ashlar: 30 },
+  [BUILDING['ink-kitchen']]: { board: 10, ashlar: 20 },
+  [BUILDING.ropery]: { board: 20 },
+  [BUILDING['scaffold-works']]: { board: 30, ashlar: 10 },
+  [BUILDING['spinning-room']]: { board: 20 },
+  [BUILDING.loom]: { board: 20 },
+  [BUILDING['belt-maker']]: { board: 30, ashlar: 20 },
   // Quellen auf selbst angelegten Plätzen: Was man bis dorthin tragen kann, ohne Waren, die es im Gelände noch nicht gibt.
   ...Object.fromEntries(FAR_SOURCES.map((type) => [type, { wood: 20 }])),
 };
