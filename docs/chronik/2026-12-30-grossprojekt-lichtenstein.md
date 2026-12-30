@@ -1,0 +1,1 @@
+**30.12.2026 – Viertes Großprojekt: Schloss Lichtenstein (Refs #2577).** Hinter `?grossprojekt=1` gibt es zusätzlich Schloss Lichtenstein (`packages/fabrik-gelaende/src/projects.ts`, Zeichnung in `apps/web/src/console/fabrikGelaende/projectScene.ts`): Felsen, Mauern, Dächer, Turm und Zugbrücke; danach kreist ein Storch um den Turm. Mengen sind Startwerte.
