@@ -54,7 +54,7 @@ export function SupplyPanel({ hill, purse }: { hill: Hill; purse: Purse | null }
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
-        <dl>
+        <dl data-scroll-container="">
           <dt>{supply.own ? 'Dein Baulager' : 'Baulager'}</dt>
           <dd>
             {supply.yard.length > 0 ? <Goods list={supply.yard} /> : (
