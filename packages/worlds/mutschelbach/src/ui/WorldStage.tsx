@@ -80,7 +80,7 @@ import { Schlittenbahn } from './Schlitten';
 import { useSchlitten } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
-import { digHud, toolInHand, type UseVerb } from '../graben';
+import { MUTSCHEL_TUEFTEL_HUD, digHud, toolInHand, type UseVerb } from '../graben';
 import { WerkstattFenster } from './Werkstatt';
 import { MUTSCHEL_HUD } from '../hud';
 import { GolfKarte, GolfLeiste } from './GolfHud';
@@ -182,6 +182,8 @@ import { panelLage } from './panelLage';
 import { FELDFLUR, PARZELLEN, feldCodes, feldSatz, freieParzellen, parzellenVerteilung, type FeldNah, type Nachbarfeld } from '../feldflur';
 import { Feldflur } from './Feldflur';
 import { ankunftVon, ortMitId, type Ort } from '../orte';
+import { TUEFTEL_ABSTAND_M, TUEFTEL_ANKUNFT, TUEFTEL_PLAETZE, tueftelNah } from '../tueftelOrte';
+import { TueftelKarte, tueftelEintraege } from './Tueftel';
 import { TischGaeste } from './TischGaeste';
 import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from '../auskunft';
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
@@ -873,7 +875,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [werkstattOffen, setWerkstattOffen] = useState(false);
   /** Der Auftrag, dessen Fenster offen ist. */
   const [anliegenOffen, setAnliegenOffen] = useState<string | null>(null);
-  const hud = amGraben ? digHud(grabOrt === 'tree' && handgriff === 'dig' ? 'chop' : grabOrt === 'heap' ? 'pick' : handgriff, graben?.chosen === 'sapling') : MUTSCHEL_HUD;
+  // Steht man vor einer Tafel der Tüftelrätsel, bekommt das HUD auch draußen den Platz für die Karte.
+  const [tafelAmPlatz, setTafelAmPlatz] = useState(false);
+  const hud = amGraben ? digHud(grabOrt === 'tree' && handgriff === 'dig' ? 'chop' : grabOrt === 'heap' ? 'pick' : handgriff, graben?.chosen === 'sapling') : tafelAmPlatz ? MUTSCHEL_TUEFTEL_HUD : MUTSCHEL_HUD;
   const grabenRef = useRef(graben);
   grabenRef.current = graben;
   const modus = golfSpielt ? 'golf' : amGraben ? DIG_MODE.id : imWasser ? 'schwimmen' : imParcours ? 'parcours' : 'laufen';
@@ -881,6 +885,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   overlayRef.current = Boolean(overlayOpen);
   const werkStart = werk?.start;
   const start = useMemo(() => {
+    // Zurück von einem Tüftelrätsel: vor seiner Tafel, mit Blick auf sie.
+    const tafel = arrival?.startsWith(TUEFTEL_ANKUNFT) ? TUEFTEL_PLAETZE[arrival.slice(TUEFTEL_ANKUNFT.length)] : undefined;
+    if (tafel) return { x: tafel[0], z: tafel[1] + TUEFTEL_ABSTAND_M, yaw: 0 };
     if (werkStart) return { ...werkStart };
     // Aus dem Quest-Buch: vor der Mühle ankommen, mit Blick nach Osten auf sie.
     const vorMuehle = arrival === MUEHLE_ANKUNFT ? baueMuehle(holeSpielWelt())?.ankunft : null;
@@ -2096,7 +2103,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const zuFuss = figuren !== figurenStart.current && !flug && !faehrt && !drache.stand?.luft;
   const lager = useLager(graben?.work, zuFuss && !nebenHier ? figuren.eigen : null, erkundet, (text) => push(text, 'success'));
   const anliegen = useAnliegen(graben, zuFuss && !nebenHier && !vrPresenting ? figuren.eigen : null, (text) => push(text, 'success', 10_000));
-  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet, lager: [...lager.eintraege, ...anliegen.eintraege] }), [figuren, marke, ziele, erkundet, lager.eintraege, anliegen.eintraege]);
+  const tafeln = graben?.riddles?.list;
+  // Vor dem ersten Schritt steht die Figur am Startplatz: So zeigt sich die Karte gleich beim Zurückkommen.
+  const [tafelX, tafelZ] = figuren === figurenStart.current ? [start.x, start.z] : figuren.eigen;
+  const tafelNah = tafeln && !flug && !faehrt && !drache.stand?.luft && !nebenHier && !vrPresenting ? tueftelNah(tafeln, tafelX, tafelZ) : null;
+  useEffect(() => setTafelAmPlatz(tafelNah !== null), [tafelNah]);
+  const tafelEintraege = useMemo(() => tueftelEintraege(tafeln), [tafeln]);
+  const kartenLage = useMemo<KartenLage>(() => ({ ...figuren, marke, ziele, erkundet, lager: [...lager.eintraege, ...anliegen.eintraege, ...tafelEintraege] }), [figuren, marke, ziele, erkundet, lager.eintraege, anliegen.eintraege, tafelEintraege]);
 
   // --- Soziales und Schutz ---
   const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
@@ -2973,7 +2986,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             ? {
                 status: <StatusBars bars={[bagBar(graben.bag)]} />,
                 hotbar: <Hotbar slots={grabenLeiste} selected={slotOf(graben.chosen)} onSelect={graben.onChoose} label={FOREST_HOTBAR.label} items={FOREST_ITEMS} categories={hud.categories} />,
-                goal: mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : anliegen.nah ? <AnliegenKarte lage={anliegen.nah} work={graben.work} depot={graben.depot} portrait={graben.portrait} onOpen={() => setAnliegenOffen(anliegen.nah!.site.job.id)} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
+                goal: mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : anliegen.nah ? <AnliegenKarte lage={anliegen.nah} work={graben.work} depot={graben.depot} portrait={graben.portrait} onOpen={() => setAnliegenOffen(anliegen.nah!.site.job.id)} /> : tafelNah ? <TueftelKarte tafel={tafelNah} onOpen={() => graben.riddles!.open(tafelNah.id)} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
                 bagButton: (
                   <div className={mats.workshop ? 'mutschelbach-mats-knopf' : undefined}>
                     <HudActionButton spec={hud} mode={modus} action={hud.actions.find((a) => a.id === 'bag')} pressed={werkstattOffen} onPress={() => setWerkstattOffen(true)} />
@@ -2981,6 +2994,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
                 ),
               }
             : {}),
+          // Die Tafeln stehen auch dort, wo gerade nicht gegraben wird; beim Graben steht die Karte im Ziel oben.
+          ...(!amGraben && tafelNah && graben ? { goal: <TueftelKarte tafel={tafelNah} onOpen={() => graben.riddles!.open(tafelNah.id)} /> } : {}),
           radialButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
           keyLegend: drache.stand || pferd.stand ? null : <KeyLegend entries={tasten} />,
@@ -3127,17 +3142,17 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         <StocherHud stand={kahn.stand} geraet={device === 'touch' || touchShown ? 'touch' : device === 'gamepad' ? 'gamepad' : 'tastatur'} onStossen={(an) => (kahn.szene.knopf.current.stossen = an)} onRuder={(r) => (kahn.szene.knopf.current.ruder = r)} />
       )}
       {pferd.stand && <PferdHud stand={pferd.stand} geraet={device === 'touch' || touchShown ? 'touch' : device === 'gamepad' ? 'gamepad' : 'tastatur'} onKnopf={pferd.druecke} onAbsteigen={absteigenVomPferd} />}
-      {pferd.an && !pferd.stand && !amGraben && !drache.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {pferd.an && !pferd.stand && !amGraben && !tafelNah && !drache.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf mutschelbach-pferd-ruf" data-pferd="rufen" onClick={rufePferd}>
           Pferd rufen{device === 'touch' || device === 'gamepad' ? '' : ' (H)'}
         </button>
       )}
-      {!amGraben && !drache.stand && !pferd.stand && !drache.kommt && !folgen.wem && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {!amGraben && !tafelNah && !drache.stand && !pferd.stand && !drache.kommt && !folgen.wem && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf" data-drache="rufen" onClick={rufeDrachen}>
           Drache rufen{device === 'touch' || device === 'gamepad' ? '' : ' (V)'}
         </button>
       )}
-      {werk?.travel?.[0] && !gebaut && !drache.stand && !pferd.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {werk?.travel?.[0] && !gebaut && !tafelNah && !drache.stand && !pferd.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf mutschelbach-werk-reise" data-werk={werk.travel[0].id} onClick={() => werkReise(werk.travel![0]!)}>
           {werk.travel[0].label}
         </button>

@@ -182,7 +182,96 @@ function later(site: JobSite, work: DigWork): Teil[] {
     }).flat();
   };
   const around4 = (a: number, b: number, c: number, d: number): Teil[] => [...fence([a, b], [c, b]), ...fence([a, d], [c, d]), ...fence([a, b], [a, d]), ...fence([c, b], [c, d])];
+  const RED = '#8c4a2c';
+  /** Haus mit Tür: `(a, b)` die Mitte, `wide`/`deep` in Metern. */
+  const house = (a: number, b: number, wide: number, deep: number, high: number, wall: string, roof = RED): Teil[] => [
+    on(a, b, wide, high, deep, wall),
+    on(a, b, wide + 0.6, 0.3, deep + 0.6, roof, high + 0.15),
+    on(a, b, wide * 0.7, 0.4, deep * 0.6, roof, high + 0.5),
+    on(a, b + deep / CELL_M / 2, 0.9, 1.5, 0.12, DARK!, 0.75),
+  ];
+  /** Lange Tafel entlang `a` mit Bänken davor und dahinter. */
+  const feast = (a: number, b: number, length: number): Teil[] => [
+    on(a, b, length, 0.12, 1.1, WOOD!, 0.85),
+    ...[-0.45, 0.45].map((d) => on(a + (d * length) / CELL_M, b, 0.16, 0.8, 0.9, DARK!)),
+    ...[-0.7, 0.7].map((d) => on(a, b + d, length, 0.1, 0.35, WOOD!, 0.45)),
+    ...[-0.3, 0, 0.3].map((d) => on(a + (d * length) / CELL_M, b, 0.4, 0.22, 0.4, '#e0b25a', 1.02)),
+  ];
+  /** Mast mit Fähnchen. */
+  const banner = (a: number, b: number, color: string): Teil[] => [on(a, b, 0.12, 2.6, 0.12, DARK!), on(a + 0.35, b, 0.7, 0.45, 0.05, color, 2.3)];
   switch (site.job.id) {
+    case 'pancake-feast':
+      return [...feast(5.5, 3.5, 7), ...feast(5.5, 6.5, 7)];
+    case 'inn-cellar':
+      // Stufen hinab in die Grube, oben die Tür.
+      return [...[3, 4, 5, 6, 7].map((b, n) => on(5, b, 3, 0.25, 1.9, STONE!, 0.9 - n * 0.18)), on(3, 2.5, 0.3, 2.2, 0.3, STONE!), on(7, 2.5, 0.3, 2.2, 0.3, STONE!), on(5, 2.5, 8.4, 0.3, 0.4, STONE!, 2.3), on(5, 2.5, 3, 2, 0.15, DARK!)];
+    case 'crane-base':
+      return [on(5, 5, 3, 0.4, 3, STONE!), on(5, 5, 0.4, 5, 0.4, DARK!, 2.9), on(6.2, 5, 5, 0.3, 0.3, WOOD!, 5.3), on(4.4, 5, 1, 0.7, 0.8, STONE!, 5.1), on(7.3, 5, 0.06, 2.4, 0.06, '#d8cfa8', 4), on(7.3, 5, 0.9, 0.8, 0.9, WOOD!, 2.6)];
+    case 'fire-pond':
+      return [...around4(2, 2, 10, 10), ...[3.5, 4.5, 5.5, 6.5, 7.5, 8.5].map((a) => on(a, 10.8, 0.5, 0.55, 0.5, '#b0503a')), on(6, 10.8, 10.5, 0.1, 0.1, DARK!, 0.8)];
+    case 'lookout-path': {
+      const top = pt(18, 1);
+      return [...railing(site, work), box(2.2, 0.12, 0.6, WOOD!, top.x, top.y + 0.5, top.z, quarter), box(2.2, 0.5, 0.1, WOOD!, top.x, top.y + 0.9, top.z, quarter), box(0.14, 2.4, 0.14, DARK!, top.x + 1.6, top.y + 1.2, top.z)];
+    }
+    case 'guild-feast':
+      return [...feast(6.5, 3.5, 9), ...feast(6.5, 6, 9), ...banner(2, 2, '#d0362b'), ...banner(11, 2, '#2b6fd0'), ...banner(2, 7, '#e8b923'), ...banner(11, 7, '#3f8f4a')];
+    case 'glass-garden':
+      return [
+        ...[2, 5.5, 9].flatMap((a) => [2, 7].map((b) => on(a, b, 0.14, 2.2, 0.14, '#f4f0e4'))),
+        ...[2, 7].map((b) => on(5.5, b, 14.2, 0.14, 0.14, '#f4f0e4', 2.2)),
+        on(5.5, 4.5, 14.6, 0.1, 10.4, '#bfe3ee', 2.35),
+        ...[3, 4.5, 6, 7.5].flatMap((a) => [3.5, 5.5].map((b) => cone(a, b, 0.5, 0.9, '#3f8f4a', 0.45))),
+      ];
+    case 'smoke-house':
+      return [...house(5, 5, 3.6, 3.6, 2.4, '#b0503a', DARK!), on(6, 4, 0.7, 2, 0.7, STONE!, 3.4)];
+    case 'jester-hill': {
+      const top = pt(7, 7);
+      return [
+        box(4.6, 0.4, 3.4, WOOD!, top.x, top.y + 0.2, top.z, quarter),
+        ...[-2.1, 2.1].map((d): Teil => box(0.16, 2.6, 0.16, DARK!, top.x + d, top.y + 1.5, top.z - 1.4)),
+        box(4.4, 1.4, 0.08, '#8a4fa8', top.x, top.y + 1.9, top.z - 1.4),
+        [new ConeGeometry(0.35, 0.8, 8), '#e8b923', [top.x, top.y + 3.2, top.z - 1.4]],
+      ];
+    }
+    case 'school-yard':
+      // Klettergerüst, Schaukel und eine Bank.
+      return [
+        ...[3.5, 5.5].flatMap((a) => [3.5, 5.5].map((b) => on(a, b, 0.14, 2, 0.14, '#d0362b'))),
+        ...[3.5, 4.5, 5.5].map((b) => on(4.5, b, 4.1, 0.1, 0.1, '#e8b923', 2)),
+        ...[7.5, 10].map((a) => on(a, 5, 0.16, 2.4, 0.16, DARK!)),
+        on(8.75, 5, 5.2, 0.16, 0.16, DARK!, 2.4),
+        ...[8.2, 9.3].flatMap((a) => [on(a, 5, 0.05, 1.8, 0.05, DARK!, 1.45), on(a, 5, 0.7, 0.1, 0.35, WOOD!, 0.55)]),
+        ...bench(6.5, 9),
+      ];
+    case 'reading-garden':
+      return [...bench(7, 7.5), ...bench(9, 5.5), on(8, 4.8, 1.8, 1.8, 0.45, DARK!), ...[0.5, 1, 1.5].map((up) => on(8, 4.95, 1.5, 0.35, 0.3, up === 1 ? '#2b6fd0' : '#d0362b', up))];
+    case 'three-steps':
+      return [3, 8, 13].flatMap((b) => [4, 7.5, 11].flatMap((a) => house(a, b, 4.2, 2.6, 2, b === 8 ? '#f4ead0' : '#e8d3a8')));
+    case 'two-gutters':
+      return around4(6, 8, 14, 14);
+    case 'handcart-ramp':
+      return railing(site, work);
+    case 'platform':
+      return [
+        ...[5, 10, 15].map((a) => on(a, 5, 9.6, 0.14, 2, STONE!, 0.07)),
+        ...bench(6, 4.5),
+        ...bench(14, 4.5),
+        on(10, 4.5, 0.18, 3, 0.18, DARK!),
+        on(10, 4.5, 0.9, 0.9, 0.3, '#f4f0e4', 3.2),
+        on(10, 4.7, 0.08, 0.35, 0.04, DARK!, 3.35),
+      ];
+    case 'engine-shed':
+      return [
+        ...[[2.5, 6.5], [13.5, 6.5]].map(([a, b]) => on(a!, b!, 0.5, 4, 18, '#b0503a')),
+        on(8, 2.5, 22, 4, 0.5, '#b0503a'),
+        on(8, 6.5, 23, 0.4, 19, DARK!, 4.2),
+        on(8, 6.5, 18, 0.5, 13, RED, 4.65),
+        ...[4, 12].map((a) => on(a, 11, 5.4, 3.6, 0.3, WOOD!)),
+      ];
+    case 'engine-water':
+      return [...around4(5, 10, 11, 16), on(12, 13, 0.4, 3.6, 0.4, DARK!), on(10.9, 13, 2.4, 0.3, 0.3, DARK!, 3.5), on(9.9, 13, 0.25, 0.9, 0.25, '#5b6b76', 2.9)];
+    case 'railway-feast':
+      return [...feast(8.5, 6, 11), ...feast(8.5, 9.5, 11), ...[[3, 3, '#d0362b'], [14, 3, '#2b6fd0'], [3, 12, '#e8b923'], [14, 12, '#3f8f4a']].flatMap(([a, b, c]) => banner(a as number, b as number, c as string))];
     case 'shady-bench':
       return bench(5.5, 4.5);
     case 'wash-place':

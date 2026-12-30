@@ -1,0 +1,1 @@
+**30.12. – Alle 42 Aufträge haben einen Platz (Refs #2577).** 18 weitere Plätze in `grabgebiete.ts` samt neuem Grabgebiet `werkfeld` östlich der Stadt und je ein Bauwerk in `ui/stage/JobsLayer.tsx`; sie verlangen Waren aus der Fabrik und erscheinen nur mit eigener Fabrik.

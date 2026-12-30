@@ -8,6 +8,9 @@
 import { askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
 import type { LiveField } from '@brett-und-blatt/gelaende';
+import { RIDDLES } from '@brett-und-blatt/tueftelraetsel';
+import { weltAdresse } from '../../lib/grabenWeg';
+import { merkeHerkunft, readSolved } from '../tueftel/logic';
 import { GUIDE_SPEAKER, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { geberBild, geberVon } from '@brett-und-blatt/figur3d';
@@ -191,9 +194,20 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   const depot = guest?.depot;
   if (work) work.factory = depot !== undefined;
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
+  // Tüftelrätsel: ihre Tafeln stehen in der Stadt; gelöst wird auf der eigenen Seite.
+  const riddles = useMemo<DigBinding['riddles']>(() => {
+    const solved = readSolved();
+    return {
+      list: RIDDLES.map((r) => ({ id: r.id, title: r.title, done: solved.includes(r.id) })),
+      open: (id) => {
+        merkeHerkunft(id, weltAdresse(window.location.hash));
+        navigate(paths.tueftelRaetsel(id));
+      },
+    };
+  }, []);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, voice, near, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
-    [work, depot, voice, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
+    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, voice, near, riddles, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, depot, voice, riddles, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, other?.label, atFactory, covered],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;

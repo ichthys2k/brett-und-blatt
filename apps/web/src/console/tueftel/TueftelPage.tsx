@@ -6,11 +6,13 @@ import { WARE, WARES, laneDir, type BuildingKey, type WareKey } from '@brett-und
 import { LEVEL_CM, RIDDLES, act, goalWindow, riddleOf, runRiddle, startRiddle, undo, type Point, type Problem, type Riddle, type RunResult } from '@brett-und-blatt/tueftelraetsel';
 import { KnsButton, KnsInfoRow, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useMemo, useReducer, useState } from 'react';
+import { TUEFTEL_ANKUNFT } from '@brett-und-blatt/world-mutschelbach';
+import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { useQuestVoice } from '../../lib/questVoice';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { Sticker, isArt } from '../fabrikGelaende/sticker';
-import { bandFrom, cellsAlong, choicesFor, markSolved, nameOf, partsLeft, readSolved } from './logic';
+import { bandFrom, cellsAlong, choicesFor, herkunft, markSolved, nameOf, partsLeft, readSolved } from './logic';
 import './tueftel.css';
 
 const WHY: Partial<Record<Problem, string>> = {
@@ -116,6 +118,7 @@ function Play({ riddle }: { riddle: Riddle }) {
     setMessage(outcome.solved ? 'Geschafft!' : 'Noch kommt nicht genug an.');
   };
   const every = goalWindow(riddle.goals);
+  const platz = herkunft(riddle.id);
   const buildings = [...site.buildings.values()];
 
   return (
@@ -124,6 +127,7 @@ function Play({ riddle }: { riddle: Riddle }) {
       actions={
         <>
           {speaks && <KnsButton onClick={() => say(items)}>Vorlesen</KnsButton>}
+          {platz && <KnsButton onClick={() => { ankunftMerken(`${TUEFTEL_ANKUNFT}${riddle.id}`); navigate(platz); }}>Zurück zum Platz</KnsButton>}
           <KnsButton onClick={() => navigate(paths.tueftel)}>Alle Rätsel</KnsButton>
         </>
       }
