@@ -30,7 +30,7 @@ export function stumpfForm(): BufferGeometry {
 export function Forst({ relief }: { relief: Relief }) {
   const weite = BAUM_WEITE[useDetailStufe()];
   const gruppe = useRef<Group>(null);
-  const bau = useMemo(() => ({ formen: [stumpfForm(), buchenForm(), fichtenForm()] as const, stoff: baumStoff(FORST_NAH), laub: laubJetzt(), kacheln: new Map<string, { stand: string; netze: InstancedMesh[] }>() }), []);
+  const bau = useMemo(() => ({ formen: [stumpfForm(), buchenForm(), fichtenForm()] as const, stoff: baumStoff(FORST_NAH), laub: laubJetzt(), kacheln: new Map<string, { stand: string; boden: number; hoehen: string; netze: InstancedMesh[] }>() }), []);
 
   const raeume = (key: string): void => {
     for (const m of bau.kacheln.get(key)?.netze ?? []) {
@@ -63,9 +63,18 @@ export function Forst({ relief }: { relief: Relief }) {
       if (Math.hypot(camera.position.x - (tx + 0.5) * TILE_M, camera.position.z - (tz + 0.5) * TILE_M) > weite + TILE_M * 0.71) continue;
       const key = `${tx},${tz}`;
       gebraucht.add(key);
-      // Der Boden zählt mit: Bäume stehen auch nach dem Graben auf ihm.
-      const stand = `${epoch}:${forest.revision(tx, tz, now)}:${relief.abbau?.stand(tx, tz) ?? 0}`;
-      if (bau.kacheln.get(key)?.stand === stand) continue;
+      const stand = `${epoch}:${forest.revision(tx, tz, now)}`;
+      // Der Boden zählt mit: Bäume stehen auch nach dem Graben auf ihm. Neu gebaut wird nur, wenn er unter einem Baum anders liegt.
+      const boden = relief.abbau?.stand(tx, tz) ?? 0;
+      const alt = bau.kacheln.get(key);
+      const unter = () => forest.trees(tx, tz, now).map((t) => { const p = treePlace(t); return relief.y(p.x, p.z).toFixed(2); }).join();
+      if (alt?.stand === stand) {
+        if (alt.boden === boden) continue;
+        if (alt.hoehen === unter()) {
+          alt.boden = boden;
+          continue;
+        }
+      }
       raeume(key);
       const arten: Tree[][] = [[], [], []];
       for (const t of forest.trees(tx, tz, now)) arten[t.stage === 0 ? 0 : t.species]!.push(t);
@@ -91,7 +100,7 @@ export function Forst({ relief }: { relief: Relief }) {
         gruppe.current!.add(m);
         return [m];
       });
-      bau.kacheln.set(key, { stand, netze });
+      bau.kacheln.set(key, { stand, boden, hoehen: unter(), netze });
     }
     for (const key of [...bau.kacheln.keys()]) if (!gebraucht.has(key)) raeume(key);
   });
