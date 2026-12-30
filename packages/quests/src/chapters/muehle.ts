@@ -80,7 +80,7 @@ const LEICHT: NonNullable<StoryChapter['levels']>['leicht'] = {
         wrong: { '48': '48 klappt auch, aber die Striche treffen sich schon früher.', '14': '14 kommt in keiner der beiden Reihen vor. Schreib die Reihen auf.' },
       },
       runden: {
-        prompt: 'Wie oft hat sich das kleine Rad mit 6 Zähnen dann gedreht?',
+        prompt: 'Die Striche treffen sich nach 24 Zähnen wieder. Wie oft hat sich das kleine Rad mit 6 Zähnen dann gedreht?',
         answer: '4',
         hint: 'Zähl in 6er-Schritten bis 24. Wie viele Schritte sind das?',
       },
@@ -173,7 +173,7 @@ const KNIFFLIG: NonNullable<StoryChapter['levels']>['knifflig'] = {
         },
       },
       runden: {
-        prompt: 'Wie viele Umdrehungen haben beide Räder bis dahin zusammen gemacht?',
+        prompt: 'Die Striche treffen sich nach 72 Zähnen wieder. Wie viele Umdrehungen haben beide Räder bis dahin zusammen gemacht?',
         answer: '7',
         hint: 'Rechne für jedes Rad einzeln aus, wie oft seine Zähne in 72 passen. Zähl dann beides zusammen.',
         wrong: { '4': 'So oft dreht sich das kleine Rad. Das große dreht sich auch.', '3': 'So oft dreht sich das große Rad. Das kleine dreht sich auch.' },
@@ -352,7 +352,7 @@ export const MILL_CHAPTER: StoryChapter = {
         },
         {
           id: 'runden',
-          prompt: 'Wie oft hat sich das kleine Rad mit 12 Zähnen dann gedreht?',
+          prompt: 'Die Striche treffen sich nach 36 Zähnen wieder. Wie oft hat sich das kleine Rad mit 12 Zähnen dann gedreht?',
           answer: '3',
           hint: 'Wie oft passen 12 Zähne in die 36 Zähne?',
         },
