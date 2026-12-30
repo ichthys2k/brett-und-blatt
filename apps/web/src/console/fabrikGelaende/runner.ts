@@ -6,13 +6,13 @@
  * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
 import type { Track } from '@brett-und-blatt/bahn';
-import { TICKS_PER_SECOND, type Edit } from '@brett-und-blatt/fabrik';
+import { TICKS_PER_SECOND, WARES, type Edit } from '@brett-und-blatt/fabrik';
 import type { Lauf, Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { billOfEdit, billsOf } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
-import { charge, lacking, refund, unload, type Bill, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { NO_PURSE, available, charge, lacking, refund, unload, withdraw, type Bill, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import type { Draft, StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -162,6 +162,30 @@ export class Runner {
     refund(site, bills.removed);
     charge(site, purse, bills.built);
     return null;
+  }
+
+  /** So viel von einer Ware liegt in Baulagern und Lagerhäusern aller Plätze, für die Aufträge der Leute. */
+  stored(key: string): number {
+    const ware = WARES.find((w) => w.key === key);
+    return ware ? this.works.hills.reduce((n, { site }) => n + available(site, NO_PURSE, ware.id), 0) : 0;
+  }
+
+  /** Nimmt höchstens `n` davon heraus und sagt, wie viele es waren. */
+  withdraw(key: string, n: number): number {
+    const ware = WARES.find((w) => w.key === key);
+    let open = ware ? Math.min(n, this.stored(key)) : 0;
+    const taken = open;
+    if (taken > 0) {
+      this.change(() => {
+        for (const { site } of this.works.hills) {
+          const here = Math.min(open, available(site, NO_PURSE, ware!.id));
+          if (here > 0) withdraw(site, ware!.id, here);
+          open -= here;
+        }
+        return null;
+      });
+    }
+    return taken - open;
   }
 
   /** Legt Baumaterial aus dem Beutel ins Baulager des Platzes. */

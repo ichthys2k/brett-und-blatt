@@ -49,11 +49,19 @@ export function goodsLeft({ needs }: Job, record: JobRecord | undefined): Need[]
 /** Unter so viel freiem Platz (Waren) passt kein gefällter Baum mehr in den Beutel: die größte Buche gibt sechs Holz. */
 const ROOM_FOR_A_TREE = 6;
 
+/** Ein Lager außerhalb des Beutels, aus dem man auch abgeben kann: die eigene Fabrik. */
+export interface Depot {
+  count(key: string): number;
+  /** Nimmt höchstens `n` heraus und sagt, wie viele es waren. */
+  take(key: string, n: number): number;
+}
+
 /** Der nächste Schritt zu den fehlenden Waren, kurz; `null` = nichts fehlt oder es gibt nichts zu raten. */
-export function goodsHint({ needs }: Job, record: JobRecord | undefined, bag: Bag): string | null {
+export function goodsHint({ needs }: Job, record: JobRecord | undefined, bag: Bag, depot?: Depot): string | null {
   const left = goodsLeft({ needs } as Job, record);
   if (left.length === 0) return null;
   if (left.some(({ key }) => waresOf(bag, key) > 0)) return 'Du hast etwas dabei: hier „Abgeben“.';
+  if (left.some(({ key }) => (depot?.count(key) ?? 0) > 0)) return 'In deinem Fabriklager liegt etwas davon: hier „Abgeben“.';
   const wood = left.some(({ key }) => key === 'wood');
   if (wood && freeUnits(bag) < ROOM_FOR_A_TREE * UNITS_PER_WARE) return 'Beutel zu voll: Fach mit Inhalt wählen und ausschütten.';
   if (wood) return 'Holz: Fälle Bäume, etwa im Wäldchen.';
