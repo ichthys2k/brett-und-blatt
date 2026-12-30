@@ -181,7 +181,7 @@ export class Hill {
   readonly field: LiveField;
   /** Proben aus den Fernländern; `Works` setzt sie, sie gelten auf allen Plätzen. */
   samples: () => readonly number[] = () => [];
-  /** Großprojekt auf diesem Platz (`projects.ts`), bisher nur allein. */
+  /** Großprojekt auf diesem Platz (`projects.ts`). */
   project: Project | null = null;
   /** Steigt mit jeder Änderung am Boden der Baufläche. */
   groundVersion = 0;

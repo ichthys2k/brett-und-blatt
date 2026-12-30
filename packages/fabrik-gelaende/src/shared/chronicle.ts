@@ -2,13 +2,16 @@
  * Die Fabrik im Protokoll einer gemeinsamen Stadt (#2577): Schlüssel und Werte für Häuser, Bahnen und Linien, dazu die Züge, mit
  * denen die Leitung zurücknimmt. Nur der Server nutzt das. Rein, ohne React und three.
  *
- * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen und Halden. Ein zurückgeholtes Lager kommt leer zurück.
+ * Ein Großprojekt steht mit seiner Art darin, vor dem Abbauen ganz: So kommt zurück, was schon verbaut war.
+ *
+ * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen, Halden und was zu einer Baustelle gebracht wird. Ein zurückgeholtes Lager kommt leer zurück.
  */
 import type { Track } from '@brett-und-blatt/bahn';
 import type { Edit, Plot, PlacedBuilding } from '@brett-und-blatt/fabrik';
 import { plotAfter } from '@brett-und-blatt/fabrik/plan';
 import { plotOf, type Change, type Journal, type Value } from '@brett-und-blatt/werkort';
 import type { Area } from '../hill';
+import type { Project } from '../projects';
 import { MAX_RAILS } from '../rails';
 import type { Line, LineVehicle, Works } from '../works';
 import type { SharedFactory } from './factory';
@@ -16,6 +19,7 @@ import type { FactoryMove, RestoredHouse } from './moves';
 
 type Built = Pick<PlacedBuilding, 'type' | 'at' | 'recipe' | 'filter'>;
 const houseKey = (site: number, id: number): string => `haus:${site}:${id}`;
+const projectKey = (site: number): string => `projekt:${site}`;
 const laneKey = (site: number, lane: number): string => `bahn:${site}:${lane}`;
 const houseText = ({ type, at, recipe, filter }: Built): string => [type, at, recipe, filter].join(' ');
 
@@ -37,7 +41,7 @@ const lineText = (works: Works, line: Line): string => {
   return [draft.count, draft.partial ? 1 : 0, route.travelTicks, route.backTicks ?? route.travelTicks, ...(rail ? [rail] : [])].join(' ');
 };
 
-const isFactoryKey = (key: string): boolean => /^(haus|bahn|linie):/.test(key);
+const isFactoryKey = (key: string): boolean => /^(haus|bahn|linie|projekt):/.test(key);
 
 /** Jetziger Wert eines Schlüssels; `undefined`, wenn er nicht zur Fabrik gehört. */
 export function factoryValue(works: Works, key: string): Value | undefined {
@@ -49,6 +53,7 @@ export function factoryValue(works: Works, key: string): Value | undefined {
   const [kind, site, id] = key.split(':');
   const at = works.factory.sites.find((s) => s.id === Number(site));
   if (!at) return null;
+  if (kind === 'projekt') return works.hills.find((h) => h.site.id === at.id)?.project?.kind ?? null;
   if (kind === 'bahn') return at.lanes[Number(id)] ? String(at.lanes[Number(id)]) : null;
   const b = at.buildings.get(Number(id));
   return b ? houseText({ type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter }) : null;
@@ -60,6 +65,8 @@ const spotOf = ({ corner, side }: Area, cell: number): string => plotOf(Math.rou
 export function chronicled(shared: SharedFactory, journal: Journal, who: string, move: FactoryMove, run: () => boolean): void {
   const { works } = shared;
   // Linien und Einstellungen kennt die Gegenänderung nicht: vorher und nachher ansehen.
+  const project = move.k === 'project' || move.k === 'unproject' ? works.hills[move.area]?.project ?? null : null;
+  const projectWas = project && JSON.stringify(project);
   const lines = move.k === 'line' || move.k === 'rail' || move.k === 'unline' ? new Map(works.lines().map((l) => [lineKey(works, l), l])) : null;
   const setAt = move.k === 'set' ? works.hills[move.area]?.site.buildings.get(move.id) : undefined;
   const setKey = setAt && move.k === 'set' ? houseKey(works.hills[move.area]!.site.id, move.id) : null;
@@ -68,7 +75,15 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
   if (!run()) return;
 
   const note = (spot: string, changes: Change[]): void => journal.note(who, shared.ms, spot, changes);
-  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample') return;
+  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample' || move.k === 'bring') return;
+  if (move.k === 'project' || move.k === 'unproject') {
+    const { area, site, project: now } = works.hills[move.area]!;
+    // Nur eine andere Stelle ist kein neues Projekt.
+    if (project && now) return;
+    const at = (now ?? project)?.place;
+    note(spotOf(area, at ? at.y * area.side + at.x : 0), [[projectKey(site.id), projectWas, now?.kind ?? null]]);
+    return;
+  }
   if (lines && wasLines) {
     for (const l of works.lines()) lines.set(lineKey(works, l), l);
     for (const [key, l] of lines) {
@@ -113,11 +128,19 @@ export function restoreMoves(works: Works, changes: readonly Change[]): { moves:
   let stuck = 0;
   works.hills.forEach((hill, area) => {
     const { site } = hill;
+    /** Zuletzt, damit die Häuser schon wieder stehen; ist die Stelle belegt, wartet die Baustelle auf Platz. */
+    const restoreProject = (): void => {
+      const change = changes.find(([key]) => key === projectKey(site.id));
+      if (!change) return;
+      const then = change[2]?.startsWith('{') ? (JSON.parse(change[2]) as Project) : null;
+      if (hill.project) moves.push({ k: 'unproject', area });
+      if (then) moves.push({ k: 'project', area, kind: then.kind, place: then.place ?? { x: 0, y: 0, turn: 0 }, since: then.since });
+    };
     const mine = changes.flatMap(([key, , then]) => {
       const [kind, at, id] = key.split(':');
       return (kind === 'haus' || kind === 'bahn') && Number(at) === site.id ? [{ kind, id: Number(id), then }] : [];
     });
-    if (mine.length === 0) return;
+    if (mine.length === 0) return restoreProject();
     const houses = mine.filter((m) => m.kind === 'haus');
     const lanes = mine.filter((m) => m.kind === 'bahn').map(({ id, then }): LaneChange => [id, site.lanes[id]!, Number(then ?? 0)]);
     let plot: Plot = hill.plot(false);
@@ -169,6 +192,7 @@ export function restoreMoves(works: Works, changes: readonly Change[]): { moves:
       if (recipe >= 0 && recipe !== b.recipe?.id) moves.push({ k: 'set', area, id, recipe });
       if (filter !== b.filter) moves.push({ k: 'set', area, id, ware: filter });
     }
+    restoreProject();
   });
 
   let rails = works.rails.length;

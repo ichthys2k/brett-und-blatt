@@ -170,7 +170,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   useSettlementNews(hill, (text) => bauers[activeRef.current]!.melde(text));
   const settled = settlementLine(hill);
   useProjectNews(hill, (text) => bauers[activeRef.current]!.melde(text));
-  const great = projectsOn() && runner.projects;
+  const great = projectsOn();
   /** Schiebt die Baustelle ins Bild. */
   const showProject = (): void => {
     const { project } = runner.works.hills[active]!;

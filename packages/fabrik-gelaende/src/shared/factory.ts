@@ -16,6 +16,8 @@ import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
 import { HEAP_KEEP, Hill, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
+import { bringStock, counted } from '../projectWork';
+import { isClear, newProject } from '../projects';
 import { GRIFFIN_SPEED, Works, exampleWorks, type StoreRef } from '../works';
 import { NO_PURSE, charge, lacking, refund, unload, type Bill, type Purse } from './cost';
 import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type Ref, type RestoredHouse, type UndoMove } from './moves';
@@ -138,6 +140,11 @@ export function factoryChecksum(shared: SharedFactory): string {
 export function applyMove(shared: SharedFactory, move: unknown, purse?: Purse, who = ''): MoveResult {
   if (!isFactoryMove(move)) return { ok: false, reason: GRUENDE.unknown };
   settle(shared);
+  // Die neue Stelle einer verdrängten Baustelle sucht das Gerät, das dort gebaut hat (`GroupRunner`): Das Suchen rundet.
+  return counted(shared.works.hills, () => applied(shared, move, purse, who), () => null);
+}
+
+function applied(shared: SharedFactory, move: FactoryMove, purse: Purse | undefined, who: string): MoveResult {
   const { works } = shared;
   const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill) : null), purse ?? NO_PURSE);
   // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
@@ -162,6 +169,9 @@ const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'shafts', 'ditch',
 const isBuild = (move: FactoryMove): move is BuildMove => BUILDS.includes(move.k);
 
 type Pays = (site: Site, bill: Bill) => string | null;
+
+/** Unter dieser Nummer steht bei den Erbauern, wer das Großprojekt begonnen hat; Häuser zählen ab 1. */
+export const PROJECT_ID = 0;
 
 const NO_AREA = 'Diesen Bauplatz gibt es nicht.';
 
@@ -223,6 +233,27 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
     case 'heap': return hill.markHeap(move.cell, move.points);
     case 'unheap': return hill.removeHeap(hill.heapAt(move.cell)?.id ?? 0);
     case 'unload': return unload(site, purse);
+    case 'project': {
+      const { kind, since } = move;
+      const place = { x: move.place.x, y: move.place.y, turn: move.place.turn };
+      const clear = isClear(hill, kind, place);
+      const old = hill.project;
+      if (old && (old.place || old.kind !== kind || since)) return 'Hier gibt es schon ein Großprojekt.';
+      if (!clear && !since) return 'Dort ist inzwischen kein Platz mehr für die Baustelle. Versuch es noch einmal.';
+      if (old) old.place = place;
+      else {
+        hill.project = newProject(kind, place, site.delivered);
+        for (const ware of Object.keys(hill.project.since).map(Number)) hill.project.since[ware] = since?.[ware] ?? hill.project.since[ware]!;
+        if (!clear) hill.project.place = null;
+        if (!since) works.builders.mark(site.id, PROJECT_ID, who || null);
+      }
+      return null;
+    }
+    case 'bring': return bringStock(hill, purse);
+    case 'unproject':
+      if (!hill.project) return 'Hier gibt es kein Großprojekt mehr.';
+      hill.project = null;
+      return null;
     case 'unline':
       if (!openLine(works, [area, move.id])) return 'Diese Linie gibt es nicht mehr.';
       works.removeLine({ area, id: move.id });

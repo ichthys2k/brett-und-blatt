@@ -109,13 +109,13 @@ export function charge(site: Site, purse: Purse, bill: Bill): void {
   }
 }
 
-/** Nimmt höchstens `n` einer Ware aus dem Baulager und den Lagern des Platzes. */
-export function withdraw(site: Site, ware: WareId, n: number): void {
+/** Nimmt höchstens `n` einer Ware aus dem Baulager und den Lagern des Platzes, aus denen `purse` nehmen darf. */
+export function withdraw(site: Site, ware: WareId, n: number, purse: Purse = NO_PURSE): void {
   let open = n;
   const stock = Math.min(open, Math.max(0, site.stock[ware]!));
   if (stock > 0) changeStock(site, ware, -stock);
   open -= stock;
-  for (const store of storesOf(site, NO_PURSE)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
+  for (const store of storesOf(site, purse)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
 }
 
 /** Legt den vollen Preis ins Baulager. */
