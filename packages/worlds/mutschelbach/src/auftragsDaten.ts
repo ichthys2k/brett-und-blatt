@@ -4,6 +4,7 @@
  * Teile (`teil` bzw. die Kennung eines Dings) sind dort `deed.parts`. Neue Aufträge: hier ein Eintrag, dort ein Kapitel.
  * Rein, ohne three und DOM. Norden ist −z, Osten +x; der Marktbrunnen steht bei (0, 0).
  */
+import { GESTUET_ANKUNFT, STALLMEISTERIN } from './pferd/marbach';
 import type { KlotzFigur } from './ui/figurenKloetze';
 
 export type Ortspunkt = readonly [x: number, z: number];
@@ -1017,15 +1018,15 @@ export const FEST_AUFTRAEGE: readonly AuftragsDaten[] = [
 
 /*
  * „Reitstunde auf dem Gestüt“ (nur mit `?pferd=1`): eine Person am Gestüt für ein Kapitel mit mehreren Tat-Schritten; die
- * Teile meldet das Pferd. Der Platz richtet sich nach `GESTUET` (`ui/usePferd.ts`). Kennung wie das Kapitel.
+ * Teile meldet das Pferd. Die Plätze stehen in `pferd/marbach.ts`. Kennung wie das Kapitel.
  */
 export const PFERD_AUFTRAEGE: readonly AuftragsDaten[] = [
   {
     id: 'reitstunde',
     titel: 'Reitstunde',
-    hinweis: 'Zu Stallmeisterin Luchs auf das Gestüt bei Eningen',
-    ankunft: [602, 190, 0],
-    geber: { name: 'Stallmeisterin Luchs', figur: 'katze', platz: [606, 182] },
+    hinweis: 'Zu Stallmeisterin Luchs auf das Gestüt Marbach, oben auf der Alb',
+    ankunft: [GESTUET_ANKUNFT[0], GESTUET_ANKUNFT[1], Math.PI],
+    geber: { name: 'Stallmeisterin Luchs', figur: 'katze', platz: STALLMEISTERIN },
     mechanik: { art: 'extern', ausloeser: 'pferd', teile: ['vertraut', 'putzen', 'schritt', 'trab', 'galopp', 'sprung-1', 'sprung-2', 'sprung-3', 'pfiff'] },
   },
 ];
