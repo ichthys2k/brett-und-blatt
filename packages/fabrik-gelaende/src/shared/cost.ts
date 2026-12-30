@@ -57,6 +57,13 @@ const storesOf = (site: Site, purse: Purse) => [...site.buildings.values()].filt
 
 const stockOf = (site: Site, purse: Purse | null): readonly number[] => purse?.stock?.(site) ?? site.stock;
 
+/** Was in den Lagern auf dem Platz liegt, aus denen `purse` nehmen darf, je Ware zusammengezählt. */
+export function stored(site: Site, purse: Purse = NO_PURSE): { stores: number; goods: Price } {
+  const stores = storesOf(site, purse);
+  const goods = WARES.map((w) => [w.id, stores.reduce((n, b) => n + b.input[w.id]!, 0)] as const).filter(([, n]) => n > 0);
+  return { stores: stores.length, goods };
+}
+
 /** So viel ist auf diesem Platz für `purse` da. */
 export const available = (site: Site, purse: Purse, ware: WareId): number =>
   Math.max(0, stockOf(site, purse)[ware]!) + purse.count(WARES[ware]!.key) + storesOf(site, purse).reduce((n, b) => n + b.input[ware]!, 0);
