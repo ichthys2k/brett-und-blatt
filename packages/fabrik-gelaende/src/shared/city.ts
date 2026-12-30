@@ -12,7 +12,7 @@ import { LEAD } from '@brett-und-blatt/werkort/live';
 import type { Ground } from '../hill';
 import type { Works } from '../works';
 import type { Purse } from './cost';
-import { applyMove, type MoveResult, type SharedFactory } from './factory';
+import { PROJECT_ID, applyMove, type MoveResult, type SharedFactory } from './factory';
 import { isFactoryMove, type FactoryMove, type Ref } from './moves';
 import { SharedSite, type SiteCommand } from './site';
 
@@ -47,6 +47,7 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
     case 'turn': return cell(move.cell);
     case 'set': return house(move.id);
     case 'unline': return line([move.area, move.id]);
+    case 'unproject': return builders.house(site.id, PROJECT_ID) !== who;
     case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane));
     default: return false;
   }
@@ -76,6 +77,8 @@ export class CitySite extends SharedSite {
   protected override move(shared: SharedFactory, who: string, move: FactoryMove): MoveResult {
     // Die Rücknahme der Leitung kostet nichts und bringt nichts ein.
     if (who === LEAD) return applyMove(shared, move);
+    // Sonst könnte ein verändertes Gerät eine Baustelle fertig beginnen.
+    if (isFactoryMove(move) && move.k === 'project' && move.since) return { ok: false, reason: 'Das geht hier nicht.' };
     if (!this.own || !isFactoryMove(move)) return super.move(shared, who, move);
     const { works } = shared;
     if (touchesOthers(works, move, who)) return { ok: false, reason: NOT_YOURS };
