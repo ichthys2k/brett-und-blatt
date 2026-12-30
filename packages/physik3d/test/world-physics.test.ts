@@ -221,6 +221,20 @@ describe('physik3d W2: Rapier WorldPhysicsSimulation', () => {
     sim.dispose();
   });
 
+  it('hält an einer Plattform, die aus der Ferne herangefahren ist', async () => {
+    // Ferne Plattformen werden nicht je Schritt nachgerechnet; in der Nähe müssen die Abfragen sie trotzdem sehen.
+    const sim = await WorldPhysicsSimulation.create({
+      spawn: [0, 0, 0],
+      colliders: [{ kind: 'cuboid', half: [60, 0.5, 60], position: [0, -0.5, 0] }],
+      platforms: [{ id: 'wand', size: [1, 3, 6], start: [40, 1.5, 0], end: [3, 1.5, 0], speed: 0, positionAt: (t) => [t < 0.5 ? 40 : 3, 1.5, 0] }],
+    });
+    for (let i = 0; i < 180; i += 1) sim.step({ ...neutral, moveX: 1 }, 1 / 60);
+    const [x] = sim.getState().pos;
+    expect(x).toBeGreaterThan(1);
+    expect(x).toBeLessThan(2.5);
+    sim.dispose();
+  });
+
   it('setzt Figur bei Hazard-Sensor kinderfreundlich auf letzten Checkpoint zurück', async () => {
     const sim = await WorldPhysicsSimulation.create({
       spawn: [0, 0.1, 0],

@@ -39,7 +39,11 @@ export function landwegDistance(x: number, z: number): number {
     for (let i = 0; i + 1 < weg.length; i += 1) {
       const [ax, az] = weg[i]!;
       const [bx, bz] = weg[i + 1]!;
-      const [dx, dz] = [bx - ax, bz - az];
+      // Abschnitte, die schon als Kasten weiter weg sind, kosten sonst die Wurzel umsonst (je Bodenpunkt).
+      const fern = best + 1e-6;
+      if (Math.min(ax, bx) - x > fern || x - Math.max(ax, bx) > fern || Math.min(az, bz) - z > fern || z - Math.max(az, bz) > fern) continue;
+      const dx = bx - ax;
+      const dz = bz - az;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
       best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
     }

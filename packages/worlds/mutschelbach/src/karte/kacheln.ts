@@ -95,7 +95,7 @@ export class KartenKacheln {
     return { key, canvas, schritte, stand: this.bodenStand({ stufe, ix, iz }) };
   }
 
-  private plane(): void {
+  private plane(warte = 16): void {
     if (this.zeitgeber || (this.wartend.size === 0 && !this.arbeit) || this.horcher.size === 0) return;
     this.zeitgeber = window.setTimeout(() => {
       this.zeitgeber = 0;
@@ -125,8 +125,9 @@ export class KartenKacheln {
         this.veraltet.delete(alt);
       }
       if (fertig) for (const fn of this.horcher) fn();
-      this.plane();
-    }, 16);
+      // Hat ein Durchgang lange gedauert (schwaches Gerät), ruht die Karte doppelt so lang: Höchstens ein Drittel der Zeit gehört ihr.
+      this.plane(Math.max(16, 2 * (performance.now() - start)));
+    }, warte);
   }
 
   private hole(key: string): HTMLCanvasElement | undefined {
