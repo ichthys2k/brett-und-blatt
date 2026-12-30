@@ -380,7 +380,7 @@ export const COMMON_WARES: readonly number[] = [...new Set((['quarry', 'stonemas
   .flatMap((key) => RECIPES[defaultRecipe(BUILDING[key])]!.outputs.map(([ware]) => ware)))];
 
 /** Was es im Gelände zu bauen gibt: nur Häuser, die schon eine Gestalt haben. */
-export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip', 'trading-post'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
+export const HOUSES: readonly number[] = [...(['quarry', 'stonemason', 'crusher', 'undershot-wheel', 'shaft', 'stack-yard', 'warehouse', 'store', 'target', 'woodlot', 'sawmill', 'field', 'well', 'mill', 'kneading-room', 'oven', 'sorter', 'tip', 'trading-post', 'charcoal-pile', 'copper-works', 'foundry'] as const).map((key) => BUILDING[key]), ...FAR_SOURCES];
 
 // ---------------------------------------------------------------- Fertige Fabriken
 

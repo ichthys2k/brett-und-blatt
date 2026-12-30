@@ -557,3 +557,10 @@ Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunf
 - **Stand 28.12.2026:** 74 statt 130 Stunden (mit V1a; davor 75). Je Kapitel (1 bis 8) 0,2 · 3,4 · 6,6 · 12,7 · 11,8 · 11,5 · 12,2 · 15,6 h. Das Liefern allein dauert etwa so lange wie im Modell vorgesehen (halbe Kapitelzeit, 0 bis 30 % darüber, Kapitel 1 weit darunter, seit das Ziel dort nur noch 60 statt 240 Kalkstein verlangt); die andere Hälfte füllt im Testspieler nichts.
 - **Vorläufige Werte (änderbare Daten):** Fernware kostet 1 Mutschel je Stück, Probe 15 Minuten; Brücke 60 Quader, 40 Ziegel, 40 Nägel; von Hand 15 s je Stück, mit Steinwerkzeug (5 Holz, 5 Kalkstein) 10 s, mit Eisenwerkzeug (1 Werkzeug) 6 s. Ein Gebäude hat im Kern ein Rezept, darum steht je Fernware ein eigener Handelsposten. Quarzsand holt der Testspieler seit V1a ohne Handel und Probe aus der Sandgrube, sobald die Brücke steht.
 - **Offen:** Spieltempo (Raten oder Rechnungen anheben oder die zweite Hälfte mit Tätigkeiten füllen), Handelskurs, ob ein Posten alle Fernwaren liefern soll, 65 Stück Kalkstein von Hand am Kind prüfen.
+
+## Fernländer im Gelände (D8, erster Teil)
+
+- **Probe:** In den Bambusbergen erscheint „Probe mitnehmen: Kupfererz“ (`samplesAt`, `packages/fabrik-gelaende/src/trade.ts`). Die Probe gehört zur Fabrik (`works.samples`, im Stand als `proben`, Zug `sample`), in der Gruppe allen.
+- **Handelsposten:** auf jedem Platz baubar, sobald eine Probe da ist (10 Holz). Er liefert gegen eine Mutschel je Stück; die Mutscheln bringt man ihm wie jede Zutat. Die früheren freien Rezepte sind entfallen und laufen nur in bestehenden Fabriken weiter (`CATALOG_VERSION` 11).
+- **Verwendung:** Meiler (Holzkohle), Kupferhütte und Gießerei (Glocke) stehen in der Bauleiste unter „Machen“.
+- **Offen:** Harz, Bambus und Kautschuk (Regenwald, Bambusberge) mit ihren Häusern; eigene Gestalten für die drei neuen Häuser; Probe mit Kindern.

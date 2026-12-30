@@ -17,7 +17,7 @@ const houseArt = (type: number): ArtName => {
 interface Group { id: string; label: string; art: ArtName; houses: readonly BuildingKey[] }
 export const HOUSE_GROUPS: readonly Group[] = [
   { id: 'holen', label: 'Holen', art: 'quarry', houses: ['quarry', 'clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring', 'trading-post', 'woodlot', 'field', 'well'] },
-  { id: 'machen', label: 'Machen', art: 'sawmill', houses: ['stonemason', 'crusher', 'sawmill', 'mill', 'kneading-room', 'oven'] },
+  { id: 'machen', label: 'Machen', art: 'sawmill', houses: ['stonemason', 'crusher', 'sawmill', 'mill', 'kneading-room', 'oven', 'charcoal-pile', 'copper-works', 'foundry'] },
   { id: 'lagern', label: 'Lagern', art: 'store', houses: ['stack-yard', 'warehouse', 'store'] },
   { id: 'kraft', label: 'Antrieb', art: 'undershot-wheel', houses: ['undershot-wheel', 'shaft'] },
   { id: 'extra', label: 'Extra', art: 'target', houses: ['target', 'sorter', 'tip'] },

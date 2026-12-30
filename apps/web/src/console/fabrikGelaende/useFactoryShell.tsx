@@ -15,6 +15,8 @@ import { Sticker } from './sticker';
 import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
 import { HANG, TAL, type Area, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { samplesAt } from '@brett-und-blatt/fabrik-gelaende/trade';
+import { WARES } from '@brett-und-blatt/fabrik';
 import { factorySolids } from './worldSolids';
 import '../echazwerk/echazwerk.css';
 import './hillFactory.css';
@@ -168,6 +170,24 @@ export function useFactoryShell(
     return loaded ? <FactoryInWorld runner={loaded.runner} feet={feetAt} onHere={setHere} slot={slot} ownsGround={!digging} /> : null;
   }, [loaded, slot, feetAt]);
 
+  // In den Fernländern liegt die Probe für den Handelsposten (D8).
+  const [find, setFind] = useState<number | null>(null);
+  useEffect(() => {
+    const look = window.setInterval(() => {
+      const at = stands.current?.();
+      const works = current.current?.runner.works;
+      setFind((at && works && samplesAt(at.x, at.z).find((ware) => !works.samples.includes(ware))) ?? null);
+    }, 500);
+    return () => window.clearInterval(look);
+  }, []);
+  const take = (ware: number): void => {
+    const name = WARES[ware]!.name;
+    current.current?.runner.takeSample(ware, () => {
+      setFind(null);
+      void askAlert({ title: `Probe eingepackt: ${name}`, text: `Jetzt kann ein Handelsposten an deiner Fabrik ${name} liefern, für eine Mutschel je Stück.` });
+    });
+  };
+
   const newPlot = (hint: string): ReactNode => (
     <button type="button" className="hfa-werkzeug hfa-neu" data-knopf="bauplatz" onClick={ask}>
       <Sticker art="bauen" size={26} />
@@ -188,6 +208,14 @@ export function useFactoryShell(
         </div>
       )}
       {!offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : KEY_HINT[inputSource])}</div>}
+      {find !== null && !building && (
+        <div className="ezw-zu-fuss hill-probe">
+          <button type="button" className="hfa-werkzeug" data-knopf="probe" onClick={() => take(find)}>
+            <Sticker art="beutel" size={40} />
+            Probe mitnehmen: {WARES[find]!.name}
+          </button>
+        </div>
+      )}
       {asked && loaded && <FoundDialog works={loaded.runner.works} tile={asked} group={group} onFound={found} onClose={() => setAsked(null)} />}
       {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go }} onDone={done} />}
     </>

@@ -177,3 +177,7 @@
 .hfa-neu-text { margin: 10px 4px 0; font-size: 15px; line-height: 1.4; }
 .hfa-plaetze { display: grid; gap: 8px; }
 .hfa-werkzeug.hfa-neu { grid-auto-flow: column; align-items: center; gap: 6px; min-height: 48px; padding: 2px 12px; }
+
+/* Die Probe im Fernland steht über den übrigen Knöpfen, falls dort auch eine Fabrik ist. */
+.ezw-zu-fuss.hill-probe { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 210px); }
+.hill-probe .hfa-werkzeug { pointer-events: auto; }
