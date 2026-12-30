@@ -72,8 +72,8 @@ export const DEPOSITS: DigArea = {
   oreRocks,
   claySpots,
   /*
-   * Kapitel 1 und 2, soweit es ohne Fabrik geht. Diese Plätze nicht mehr verschieben: Sobald Kinder dort gebaut haben, läge ihr
-   * Bauwerk sonst neben dem Auftrag. Es fehlen Bank und Pfannkuchen (Bretter und Mehl aus der Fabrik).
+   * Alles, was ohne Fabrikwaren geht. Diese Plätze nicht mehr verschieben: Sobald Kinder dort gebaut haben, läge ihr
+   * Bauwerk sonst neben dem Auftrag. Der Weg zum Markt braucht einen eigenen Hang, die übrigen Aufträge Waren aus der Fabrik.
    */
   jobs: [
     jobSite('first-hut', 96, -54, 1),
@@ -85,6 +85,9 @@ export const DEPOSITS: DigArea = {
     jobSite('sand-box', -12, 100, 0),
     jobSite('cart-track', 301, 142, 2),
     jobSite('wind-hedge', 38, -56, 0),
+    jobSite('herb-terraces', 89, -20, 1),
+    jobSite('flood-bank', 151, -111, 2),
+    jobSite('town-park', 128, -86, 2),
   ],
   tree: (i, j) => (i >= 70 && i <= 84 && j >= -52 && j <= -24 ? grown(i, j, 0.45) : null),
 };
