@@ -77,8 +77,10 @@ function tooSteep(site: Ground, from: number, to: number): boolean {
   };
   return !canClimb(level(from), level(to));
 }
-const noBelt = (kind: string): string =>
-  (kind === 'channel' || kind === 'pond' ? 'Am Wasser schließt keine Bahn an.' : 'An Rad und Welle schließt keine Bahn an.');
+const noBelt = (kind: string): string => {
+  if (kind === 'fence') return 'An Zaun und Acker schließt keine Bahn an.';
+  return kind === 'channel' || kind === 'pond' ? 'Am Wasser schließt keine Bahn an.' : 'An Rad und Welle schließt keine Bahn an.';
+};
 const STEEP = 'Hier ist es zu steil für eine Bahn. Geh in Bögen oder ebne den Hang.';
 
 /** Führt die Spur ins Leere? */

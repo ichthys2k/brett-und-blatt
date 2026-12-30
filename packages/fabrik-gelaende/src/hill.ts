@@ -4,6 +4,7 @@
  * fördern. Rutschen lässt sie nichts: Neben Gebautem bliebe es ohnehin aus (Schutzstreifen), und freies Graben gibt es hier noch nicht.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
+import { ANIMAL_WORDS, isYard, settleYards, yards } from './farms';
 import type { Project } from './projects';
 import { riverSpot } from './river';
 import { NO_SAMPLE, needsSample, tradeRecipe, tradeWare } from './trade';
@@ -963,9 +964,15 @@ export class Hill {
 
   /** Neues Haus auf der Grube oder Rand geebnet: Dann ist weniger (oder wieder mehr) zu holen. */
   private rebuilt(): void {
+    this.farms();
     this.kept = null;
     this.drawn = null;
     if (this.area.pit) changeDeposit(this.site, PIT_ID, this.left() - this.stock);
+  }
+
+  /** Höfe zählen ihre Tiere und Äcker neu (`farms.ts`). */
+  farms(): void {
+    settleYards(this.ort.factory, this.site);
   }
 
   /** Gräbt ab, was die Steinbrüche gefördert haben, immer am höchsten freien Stück der Grube. */
@@ -1062,6 +1069,19 @@ export class Hill {
     return `lädt Erde von der Halde auf die Bahn, noch ${left} da.${b.outs.length === 0 ? ' Zieh eine Bahn von ihm weg.' : ''}${note}`;
   }
 
+  private yardText(b: BuildingNode): string {
+    const { taken } = yards(this.site).get(b.id)!;
+    const n = b.herd;
+    if (b.type.id === BUILDING['farm-field']) {
+      return n > 0 ? `${b.type.name}: ${n} ${n === 1 ? 'Ackerstück' : 'Ackerstücke'}. Mehr davon bringen mehr Ernte.`
+        : `${b.type.name}: Hier hängt noch kein Ackerstück. Leg welche direkt daneben.`;
+    }
+    const animals = ANIMAL_WORDS[b.type.id]!;
+    if (n > 0) return `${b.type.name}: ${n} ${animals} im Gehege. Ein größeres Gehege bringt mehr.`;
+    if (taken) return `${b.type.name}: Dieses Gehege gehört schon einem anderen Hof. Bau ein eigenes.`;
+    return `${b.type.name}: Hier sind noch keine ${animals}. Bau mit Zäunen ein Gehege daran, ringsum zu und mit Platz für zwei Tiere.`;
+  }
+
   /** Was die Hand beim Nachsehen liest. */
   explain(cell: number): string | null {
     const b = this.site.buildings.get(this.site.owner[cell]!);
@@ -1073,6 +1093,9 @@ export class Hill {
     if (b && isWheel(b)) {
       return `Wasserrad: ${b.flow > 0 ? `dreht sich und gibt ${b.points} Kraftpunkte. Werkstätten direkt daneben oder über Wellen laufen schneller.` : this.dryReason(b.at, b.type.id)}`;
     }
+    if (b && isYard(b.type.id)) return this.yardText(b);
+    if (b?.type.id === BUILDING.fence) return 'Zaun. Ringsum geschlossen wird daraus ein Gehege.';
+    if (b?.type.id === BUILDING['field-plot']) return 'Ackerstück. Es zählt, wenn es an einem bestellten Acker hängt.';
     if (b?.type.kind === 'shaft') return 'Welle: bringt die Kraft vom Wasserrad zu den Werkstätten.';
     if (b) {
       const what = `${b.type.name} auf ${metres(levelOf(this.site, b.at, b.type))}: `;

@@ -8,7 +8,7 @@ import type { InputSourceMode } from '@brett-und-blatt/ui';
 import { HILFE } from './bedienung';
 import { inhalt, kopiere, lage, planPreis, type Bauplan, type HelferTeil } from '@brett-und-blatt/fabrik-gelaende/echazwerk/bauplan';
 import type { Hand } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
-import { FALT_GRUENDE, aenderungFuer, amBock, bretterZahl, leistung, wasEsTut, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
+import { FALT_GRUENDE, STROKES, aenderungFuer, amBock, bretterZahl, leistung, wasEsTut, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 
 export type Werkzeug =
   /** Ansicht schieben und nachsehen, was steht. */
@@ -302,7 +302,7 @@ export class Bauer {
         this.zeiger = feld;
         break;
       case 'haus':
-        if (this.werkzeug.type === BUILDING.shaft) {
+        if (STROKES.includes(this.werkzeug.type)) {
           // Ein Zug Wellen: jedes überstrichene Feld, ohne Lücken.
           wandere(druck.felder, this.zeiger ?? [...druck.felder][0]!, feld, plot.width);
         }
@@ -346,7 +346,7 @@ export class Bauer {
       const felder = [...druck.felder].filter((f) => this.belegt(f));
       if (felder.length > 0) this.schicke({ art: 'abreissen', felder });
       else this.neu();
-    } else if (this.werkzeug.art === 'haus' && this.werkzeug.type === BUILDING.shaft) this.schicke({ art: 'wellen', felder: [...druck.felder] });
+    } else if (this.werkzeug.art === 'haus' && STROKES.includes(this.werkzeug.type)) this.schicke({ art: 'wellen', type: this.werkzeug.type, felder: [...druck.felder] });
     else this.tippe(feld);
   }
 

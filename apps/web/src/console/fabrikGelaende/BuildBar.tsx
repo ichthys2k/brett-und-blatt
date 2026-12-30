@@ -19,6 +19,7 @@ export const HOUSE_GROUPS: readonly Group[] = [
   { id: 'holen', label: 'Holen', art: 'quarry', houses: ['quarry', 'clay-pit', 'gravel-bank', 'sand-pit', 'ore-mine', 'shale-quarry', 'salt-spring', 'trading-post', 'woodlot', 'field', 'well'] },
   { id: 'machen', label: 'Machen', art: 'sawmill', houses: ['stonemason', 'crusher', 'sawmill', 'mill', 'kneading-room', 'oven', 'charcoal-pile', 'copper-works', 'foundry'] },
   { id: 'werken', label: 'Werken', art: 'loom', houses: ['rag-collector', 'paper-mill', 'print-shop', 'retort', 'ink-kitchen', 'flax-field', 'ropery', 'scaffold-works', 'pasture', 'spinning-room', 'loom', 'belt-maker'] },
+  { id: 'hof', label: 'Hof', art: 'sheep-pen', houses: ['farm-field', 'field-plot', 'hen-run', 'sheep-pen', 'goat-pen', 'cow-pen', 'fence'] },
   { id: 'lagern', label: 'Lagern', art: 'store', houses: ['stack-yard', 'warehouse', 'store', 'landing', 'griffin-roost'] },
   { id: 'kraft', label: 'Antrieb', art: 'undershot-wheel', houses: ['undershot-wheel', 'shaft'] },
   { id: 'extra', label: 'Extra', art: 'target', houses: ['target', 'sorter', 'tip', 'earth-loader'] },
@@ -33,6 +34,13 @@ const DOES: Partial<Record<BuildingKey, string>> = {
   landing: 'Ein Steg am Fluss. Von Anleger zu Anleger fährt ein Kahn.',
   'undershot-wheel': 'Dreht sich im Wasser und macht Häuser schneller.',
   shaft: 'Bringt die Drehung vom Wasserrad weiter.',
+  'farm-field': 'Erntet die Ackerstücke, die an ihm hängen: je mehr, desto schneller.',
+  'field-plot': 'Acker zum Hinziehen. Leg ihn an einen bestellten Acker.',
+  'hen-run': 'Zieh mit Zäunen ein Gehege daran. Je größer, desto mehr Hühner ziehen ein.',
+  'sheep-pen': 'Zieh mit Zäunen ein Gehege daran. Je größer, desto mehr Schafe ziehen ein.',
+  'goat-pen': 'Zieh mit Zäunen ein Gehege daran. Je größer, desto mehr Ziegen ziehen ein.',
+  'cow-pen': 'Zieh mit Zäunen ein Gehege daran. Je größer, desto mehr Kühe ziehen ein.',
+  fence: 'Zaun zum Hinziehen. Ein Gehege muss ringsum zu sein.',
   target: 'Hier werden fertige Waren abgegeben. Sie versorgen die Siedlung.',
   sorter: 'Schickt eine Ware geradeaus und den Rest zur Seite.',
   tip: 'Kippt die Erde auf die Halde.',
@@ -57,6 +65,7 @@ function Recipe({ type, chosen }: { type: number; chosen?: number }) {
     <p className="hfa-rezept" data-testid="hill-rezept">
       {recipe ? (
         <>
+          {does && recipe.herd ? <span>{does}</span> : null}
           {recipe.inputs.map(([ware, n]) => <Ware key={ware} ware={ware} n={n} />)}
           <span className="hfa-pfeil">{recipe.inputs.length > 0 ? 'wird zu' : 'holt'}</span>
           {recipe.outputs.map(([ware, n]) => <Ware key={ware} ware={ware} n={n} />)}

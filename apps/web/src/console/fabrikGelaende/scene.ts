@@ -10,6 +10,7 @@ import {
   Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Texture,
 } from 'three';
 import { hausGeometrie, warenfarbe } from '../echazwerk/haeuser';
+import { FarmScene } from './farmScene';
 import { STAU, STUECK, type Bau, type Lauf, type Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
 import { bakeLight } from './light';
@@ -349,6 +350,7 @@ export class AreaScene {
   private houseList: { instance: number; type: number; chunk: number }[] = [];
   private readonly water: WaterScene;
   private readonly work: WorkScene;
+  private readonly farm: FarmScene;
   private readonly village: VillageScene;
   private readonly project: ProjectScene;
   private readonly bases: InstancedMesh;
@@ -377,6 +379,8 @@ export class AreaScene {
     this.plot.add(this.water.root);
     this.work = this.keep(new WorkScene(hill.site, light ? 1 : 3));
     this.plot.add(this.work.root);
+    this.farm = this.keep(new FarmScene());
+    this.plot.add(this.farm.group);
     this.village = this.keep(new VillageScene(light));
     this.plot.add(this.village.root);
     this.project = this.keep(new ProjectScene(light));
@@ -469,7 +473,8 @@ export class AreaScene {
     this.bases.count = 0;
     for (const part of this.quarryParts) part.count = 0;
     // Steinbruch, Graben und Wasserrad haben eigene Formen.
-    const own = (type: number): boolean => type === BUILDING.quarry || type === BUILDING.channel || BUILDINGS[type]!.drive?.source === 'stream';
+    const flat = (type: number): boolean => type === BUILDING.fence || type === BUILDING['field-plot'];
+    const own = (type: number): boolean => type === BUILDING.quarry || type === BUILDING.channel || flat(type) || BUILDINGS[type]!.drive?.source === 'stream';
     const plain = bau.gebaeude.filter((b) => !own(b.type));
     const forms = [...new Set(plain.map((b) => b.type))].flatMap((type) => ([0, 1, 2] as const).map((level) => ({ type, level, form: hausGeometrie(type, level, true) })));
     if (forms.length > 0) {
@@ -483,7 +488,7 @@ export class AreaScene {
     }
     const spots: Spot[] = [];
     for (const b of bau.gebaeude) {
-      if (b.type === BUILDING.channel) continue;
+      if (b.type === BUILDING.channel || flat(b.type)) continue;
       const type = BUILDINGS[b.type]!;
       const [x, z] = [(b.at % this.side) + type.width / 2, Math.floor(b.at / this.side) + type.height / 2];
       const y = levelOf(this.hill.site, b.at, type) / 100 + 0.06;
@@ -497,6 +502,7 @@ export class AreaScene {
       }
     }
     this.work.set(spots);
+    this.farm.set(this.hill.site);
     for (const mesh of [this.bases, ...this.quarryParts]) mesh.instanceMatrix.needsUpdate = true;
   }
 

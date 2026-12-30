@@ -22,6 +22,8 @@ const DAY_MS = 86_400_000;
 const PUBLIC_DAYS = 90;
 const NAME_DAYS = JOURNAL_DAYS;
 const HELLO_MS = 10_000;
+/** So lange bleibt eine Stadt ohne Verbindung im Speicher: Kommt eine ganze Klasse auf einmal, soll sie nicht für jedes Kind neu aufgebaut werden. */
+const KEEP_MS = 20_000;
 /** Höchstens so viele Zeilen je Rücknahme, sonst reicht der Speicher nicht; die Leitung wählt dann einen kürzeren Zeitraum. */
 const ROWS_MAX = 4000;
 const BAN_MAX_MS = 30 * DAY_MS;
@@ -126,6 +128,7 @@ export class CityWork extends DurableObject<CityEnv> {
   private queue: Promise<unknown> = Promise.resolve();
   private lines = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private idle: ReturnType<typeof setTimeout> | undefined;
   /** Der anstehende Schlag ist schon vorgezogen. */
   private hurried = false;
   /** Wer heute wo gemeldet hat: nur im Speicher, damit niemand die Zahl hochtreibt. Abgelegt wird keine meldende Person. */
@@ -256,9 +259,13 @@ export class CityWork extends DurableObject<CityEnv> {
     return this.room;
   }
 
-  /** Ohne Verbindung hält niemand die Stadt im Speicher fest. */
+  /** Ohne Verbindung hält nach `KEEP_MS` niemand die Stadt im Speicher fest. */
   private rest(): void {
-    if (this.lines === 0 && this.timer === null) this.room = null;
+    clearTimeout(this.idle);
+    if (this.room === null || this.lines > 0 || this.timer !== null) return;
+    this.idle = setTimeout(() => void this.inTurn(async () => {
+      if (this.lines === 0 && this.timer === null) this.room = null;
+    }), KEEP_MS);
   }
 
   /** Wer da war, damit beim Verlassen alles verschwindet. In der Klasse ohne Zeitpunkt und Namen: Beides braucht hier niemand. */
