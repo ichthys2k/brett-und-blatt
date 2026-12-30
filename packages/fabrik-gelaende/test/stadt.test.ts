@@ -12,9 +12,10 @@ import { citySite, cityView } from '../src/cityDevice';
 import { FactoryCity } from '../src/cityWorld';
 import { HANG } from '../src/hill';
 import { foundMove } from '../src/plots';
+import { progressOf, type Place } from '../src/projects';
 import { stocked } from '../src/shared/cost';
 import { lineMove } from '../src/shared/tools';
-import type { StoreRef } from '../src/works';
+import type { StoreRef, Works } from '../src/works';
 import { NOT_YOURS, type CitySite } from '../src/shared/city';
 import type { FactoryMove } from '../src/shared/moves';
 import type { SiteCommand } from '../src/shared/site';
@@ -105,6 +106,75 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
       expect(wood(ANNA) + wood(BEN)).toBe(own ? 3 : 11);
       town.expectSame();
     }
+  });
+
+  const SPOT: Place = { x: 66, y: 48, turn: 2 };
+  const start: FactoryMove = { k: 'project', area: 0, kind: 'church', place: SPOT };
+  const have = (town: Town): number[] => progressOf(town.device.factory!.works.hills[0]!.project!, town.site.delivered).needs.map((n) => n.have);
+  /** Legt allen denselben Vorrat hin, öffentlich je Person. */
+  const give = (town: Town, who: string, ware: number, n: number): void => {
+    for (const works of [(town.server as unknown as { works: Works }).works, town.device.factory!.works]) {
+      const { site } = works.hills[0]!;
+      if (town.own) works.shares.during(site, who, () => { site.stock[ware]! += n; });
+      site.stock[ware]! += n;
+    }
+  };
+
+  it('baut zu mehreren am selben Großprojekt, und alle rechnen dasselbe', () => {
+    const town = new Town(false);
+    expect(town.do(ANNA, { k: 'bring', area: 0 })).toMatch(/kein Großprojekt/);
+    expect(town.do(ANNA, start)).toBeNull();
+    expect(town.do(BEN, start)).toMatch(/schon ein Großprojekt/);
+    give(town, ANNA, WARE.ashlar, 25);
+    expect(town.do(BEN, { k: 'bring', area: 0 })).toBeNull();
+    expect(town.do(ANNA, { k: 'bring', area: 0 })).toMatch(/nichts, was die Baustelle braucht/);
+    expect(have(town)[0]).toBe(25);
+    // Ben baut mitten auf die Baustelle: Sie wartet, bis ein Gerät eine neue Stelle schickt, und behält alles.
+    expect(town.do(BEN, house('stack-yard', SPOT.x, SPOT.y))).toBeNull();
+    const project = () => town.device.factory!.works.hills[0]!.project;
+    expect(project()!.place).toBeNull();
+    expect(town.do(ANNA, start)).toMatch(/kein Platz mehr/);
+    expect(town.do(BEN, demolish(SPOT.x, SPOT.y))).toBeNull();
+    expect(town.do(ANNA, start)).toBeNull();
+    expect(project()!.place).toEqual(SPOT);
+    expect(have(town)[0]).toBe(25);
+    town.expectSame();
+    expect(town.open(town.text).factory!.works.hills[0]!.project).toEqual(project());
+    // In der Klasse steht nirgends, wer die Baustelle eröffnet hat.
+    expect(Object.entries(town.text).filter(([key, text]) => !key.startsWith('person:') && String(text).includes(ANNA))).toEqual([]);
+  });
+
+  it('holt ein abgebautes Großprojekt mit allem zurück, was verbaut war', () => {
+    const town = new Town(false);
+    town.do(ANNA, start);
+    give(town, ANNA, WARE.ashlar, 25);
+    town.do(ANNA, { k: 'bring', area: 0 });
+    town.do(BEN, { k: 'unproject', area: 0 });
+    expect(town.device.factory!.works.hills[0]!.project).toBeNull();
+    expect(town.revert(BEN)).toEqual({ places: 1, kept: 0 });
+    expect(town.device.factory!.works.hills[0]!.project!.place).toEqual(SPOT);
+    expect(have(town)[0]).toBe(25);
+    expect(town.revert(ANNA)).toEqual({ places: 1, kept: 0 });
+    expect(town.device.factory!.works.hills[0]!.project).toBeNull();
+    town.expectSame();
+    // Von einem Gerät aus lässt sich keine halbfertige Baustelle beginnen.
+    expect(town.do(ANNA, { ...start, since: { [WARE.ashlar]: -60 } })).toBe('Das geht hier nicht.');
+  });
+
+  it('öffentlich bringt jede Person nur Eigenes, und abbauen darf nur, wer eröffnet hat', () => {
+    const town = new Town(true);
+    town.do(ANNA, start);
+    give(town, ANNA, WARE.ashlar, 10);
+    expect(town.do(BEN, { k: 'bring', area: 0 })).toMatch(/nichts, was die Baustelle braucht/);
+    give(town, BEN, WARE.ashlar, 5);
+    expect(town.do(BEN, { k: 'bring', area: 0 })).toBeNull();
+    expect(have(town)[0]).toBe(5);
+    expect(town.do(ANNA, { k: 'bring', area: 0 })).toBeNull();
+    expect(have(town)[0]).toBe(15);
+    expect(town.do(BEN, { k: 'unproject', area: 0 })).toBe(NOT_YOURS);
+    expect(JSON.stringify(shownEntries(town.text))).not.toMatch(new RegExp(`${ANNA}|${BEN}`));
+    expect(town.do(ANNA, { k: 'unproject', area: 0 })).toBeNull();
+    town.expectSame();
   });
 
   it('zeigt Besuchern, was gebaut ist, aber nicht, wem etwas gehört', () => {

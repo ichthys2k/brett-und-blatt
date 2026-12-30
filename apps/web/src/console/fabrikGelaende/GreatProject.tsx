@@ -5,12 +5,13 @@
 import { WARE, WARES, type WareKey } from '@brett-und-blatt/fabrik';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { PROJECT_IDS, kindOf, progressOf } from '@brett-und-blatt/fabrik-gelaende/projects';
+import { inStock } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { goodsText } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { KnsButton, KnsDialog, askConfirm } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { sound } from '../../lib/sound';
 import { num } from '../abbauProbe/measure';
-import { inStock, projectsOn } from './projectSite';
+import { projectsOn } from './projectSite';
 import type { Runner } from './runner';
 import { sourceOf } from './Settlement';
 import { Sticker, isArt } from './sticker';
@@ -51,7 +52,7 @@ export function ProjectButton({ runner, area, onOpen }: { runner: Runner; area: 
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const hill = runner.works.hills[area] ?? null;
   useProjectNews(hill, () => undefined);
-  return hill && projectsOn() && runner.projects ? (
+  return hill && projectsOn() ? (
     <button type="button" className="hfa-werkzeug hfa-neu hfa-siedlung" data-knopf="projekt" onClick={onOpen}>
       <Sticker art="aufzug" size={26} />
       {projectLine(hill)}
@@ -97,7 +98,7 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
   }
   const { name, sections, perk } = kindOf(project.kind);
   const { section, done, needs } = progressOf(project, site.delivered);
-  const stock = inStock(hill);
+  const stock = inStock(hill, runner.purse);
   const drop = async (): Promise<void> => {
     const ok = await askConfirm({
       title: `${name} abbauen?`, text: 'Die Baustelle verschwindet, und was schon verbaut ist, ist weg. Häuser, Bahnen, Lager und die Siedlung bleiben.', action: 'Abbauen', danger: true,
