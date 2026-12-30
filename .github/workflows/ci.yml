@@ -166,7 +166,6 @@ jobs:
           node apps/server/scripts/smoke.mjs || { tail -50 wrangler.log; exit 1; }
           node apps/cli/test/partie.mjs || { tail -50 wrangler.log; exit 1; }
           BERG_SERVER=http://127.0.0.1:8787 pnpm exec vitest run apps/web/test/bergAmServer.test.ts || { tail -50 wrangler.log; exit 1; }
-          GRUPPEN_SERVER=http://127.0.0.1:8787 pnpm exec vitest run apps/web/test/groupLive.test.ts || { tail -50 wrangler.log; exit 1; }
           STADT_SERVER=http://127.0.0.1:8787 pnpm exec vitest run apps/web/test/cityLive.test.ts || { tail -50 wrangler.log; exit 1; }
 
   # Web-App bauen (mit Klängen und SNES-ROM); auf main danach Bildschirmfotos und das Paket für GitHub Pages.
@@ -627,12 +626,6 @@ jobs:
           VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
           VAPID_SUBJECT: ${{ vars.VAPID_SUBJECT }}
           WRANGLER_SEND_METRICS: 'false'
-      # Einmalig, bis die Gruppen gelöscht sind (#2577): nur lesen, nur die Zahl.
-      - name: Gruppen im Aufbauspiel zählen
-        continue-on-error: true
-        run: node scripts/gruppen-zaehlen.mjs
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       # Probe am veröffentlichten Server: Startseite, eingetragene Freigaben, ein privater Raum mit Beitritt (steht in keiner
       # Liste und läuft von selbst ab). Scheitert sie, bleiben VR-App und Web-App auf dem alten Stand.
