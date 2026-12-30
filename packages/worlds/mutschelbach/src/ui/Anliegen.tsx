@@ -3,6 +3,7 @@ import { GeberStage } from '@brett-und-blatt/figur3d';
 import { geberVon, gesteZu } from '@brett-und-blatt/figur3d/geber';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { flowGuide, flowText, needLine, needText, plotOf, progressText, stepLabel, type Mark, type Need } from '@brett-und-blatt/anliegen';
+import type { DigBinding } from '../graben';
 import { giverSpot, goodsHint, goodsLeft, needsText, waresOf, type Deed, type Depot, type DigWork, type JobSite } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsDialog, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
@@ -55,9 +56,10 @@ export function AnliegenKarte({ lage: { site, state }, work, depot, portrait, on
 /** Was die bunten Zeichen am Platz bedeuten; nur die, die gerade dort stehen. */
 const LEGEND: Readonly<Record<Mark['fix'], string>> = { lower: 'Orange Spitze nach unten: hier graben', raise: 'Blaue Spitze nach oben: hier aufschütten', cover: 'Gelbe Scheibe: hier bedecken', plant: 'Grüner Kegel: hier pflanzen' };
 
-export function AnliegenFenster({ work, depot, id, portrait, hier, onMake, onWeg, onClose }: {
+export function AnliegenFenster({ work, depot, voice, id, portrait, hier, onMake, onWeg, onClose }: {
   work: DigWork;
   depot?: Depot | undefined;
+  voice?: DigBinding['voice'];
   id: string;
   portrait: Portrait;
   /** Man steht am Platz; nur dort gibt man etwas ab. */
@@ -69,6 +71,14 @@ export function AnliegenFenster({ work, depot, id, portrait, hier, onMake, onWeg
   useChanges(work);
   const [tipps, setTipps] = useState(0);
   const site = work.jobSites.find(({ job }) => job.id === id);
+  // Was gerade dasteht, wird gesprochen: der Auftrag oder der Dank, dazu jeder aufgedeckte Tipp.
+  const gesagt = site ? (work.jobRecord(id)?.done ? [site.job.done] : [site.job.task, ...site.job.hints.slice(0, tipps)]) : [];
+  const show = voice?.show;
+  const giver = site?.job.giver;
+  useEffect(() => {
+    if (giver) show?.(gesagt.map((text) => ({ speaker: giver, text })));
+  }, [show, giver, gesagt.join('\n')]);
+  useEffect(() => () => show?.([]), [show]);
   if (!site) return null;
   const { job } = site;
   const record = work.jobRecord(id);
@@ -87,6 +97,7 @@ export function AnliegenFenster({ work, depot, id, portrait, hier, onMake, onWeg
         <>
           {hier && !fertig && state.done && <KnsButton variant="primary" onClick={() => onMake((w) => w.finish(site))}>Fertig!</KnsButton>}
           {!hier && !fertig && <KnsButton variant="primary" onClick={weg}>Weg zeigen</KnsButton>}
+          {voice?.repeat && <KnsButton onClick={voice.repeat}>Vorlesen</KnsButton>}
           <KnsButton onClick={onClose}>{fertig ? 'Gern geschehen!' : 'Zurück'}</KnsButton>
         </>
       }
