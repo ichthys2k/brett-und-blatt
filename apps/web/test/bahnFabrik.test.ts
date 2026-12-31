@@ -5,7 +5,8 @@ import { locate } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import { offerAt } from '../src/console/fabrikGelaende/Found';
 import { PANEL_LINES, arrowsAt, canEase, dockAt, ease, needOf, panelLine } from '../src/console/bahn/railGuide';
-import { createRailStore } from '../src/console/bahn/railStore';
+import { solve } from '../src/console/bahn/railSuggest';
+import { createRailStore, type Seek } from '../src/console/bahn/railStore';
 import { TRAIN, earthwork, endNear, planRail, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
 import { HANG, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -91,6 +92,51 @@ describe('Bahn an der Fabrik', () => {
     const hang = own.centre(arrowsAt(own, planRail(own, [])).find((r) => r.area === 0)!);
     const start = [{ ...dockAt(own, [], hang.x, hang.z)!, up: 0, build: 'earth' as const }];
     expect(arrowsAt(own, planRail(own, start)).some((r) => r.area === plot)).toBe(true);
+  });
+
+  it('zwei Antipper, „Weg vorschlagen“, „Gleis bauen“: der Zug fährt', () => {
+    const own = exampleWorks(digPlace(holeSpielWelt()));
+    own.build(0, { art: 'haus', type: BUILDING['stack-yard'], feld: 4 * HANG.side + 20, ware: -1 });
+    const now: Seek = (job, done) => (done(solve(job)), () => {});
+    const store = createRailStore('test', () => own, true, now);
+    store.open();
+    for (const area of [0, 1]) {
+      const at = own.centre(arrowsAt(own, planRail(own, store.get().pegs)).find((r) => r.area === area)!);
+      store.tap(at.x, at.z);
+    }
+    store.suggest();
+    const { pegs, seek, radius, grade } = store.get();
+    expect(seek).toBeNull();
+    expect(pegs.length).toBeGreaterThan(2);
+    expect(store.get().chosen).toBe(pegs.length - 1);
+    const plan = planRail(own, pegs, { radius, grade });
+    expect(plan.problems).toEqual([]);
+    const [from, to] = [plan.from!, plan.to!];
+    expect(own.addRail(from, to, own.waresAt(from)[0]!, trainTravel(plan.survey.line!), plan.track)).toBeNull();
+    expect(own.hills[0]!.site.routes.get(own.rails[0]!.line.id)!.vehicle).toBe(TRAIN);
+  });
+
+  it('ein Vorschlag, der nichts findet oder zu spät kommt, lässt die Pflöcke stehen', () => {
+    let answer: Parameters<Seek>[1] | null = null;
+    let stopped = 0;
+    const later: Seek = (_, done) => {
+      answer = done;
+      return () => void stopped++;
+    };
+    const store = createRailStore('test', () => works, true, later);
+    store.open();
+    store.tap(...START);
+    store.tap(...END);
+    const pegs = store.get().pegs;
+    store.suggest();
+    expect(panelLine(works, planRail(works, pegs), pegs, store.get().seek)).toBe(PANEL_LINES.seeking);
+    answer!(null);
+    expect(store.get().seek).toBe('none');
+    expect(store.get().pegs).toBe(pegs);
+    store.suggest();
+    store.removePeg(1);
+    expect(stopped).toBe(1);
+    expect(store.get().seek).toBeNull();
   });
 
   it('der gewählte Halbmesser ändert den Verlauf', () => {

@@ -1,6 +1,6 @@
 /*
  * Was Bauen im Gelände kostet und woher es kommt (#2577). Bezahlt wird der Reihe nach aus dem Baulager des Platzes, dem Beutel der
- * bauenden Person und den Lagern auf dem Platz. Das Baulager ist der Bestand, den der Rechenkern je Ort ohnehin führt und sichert:
+ * bauenden Person und den Lagern auf dem Platz, danach aus Baulager und Lagern der Plätze in der Nachbarschaft (`around`). Das Baulager ist der Bestand, den der Rechenkern je Ort ohnehin führt und sichert:
  * Dorthin legt man seinen Beutel ab, und dorthin geht beim Abreißen und Zurücknehmen der volle Preis. Nur ganze Zahlen und feste
  * Reihenfolgen, damit in der Gruppe jedes Gerät dasselbe abbucht. Rein, ohne React, three und DOM.
  */
@@ -77,6 +77,30 @@ const storesOf = (site: Site, purse: Purse) => [...site.buildings.values()].filt
 
 const stockOf = (site: Site, purse: Purse | null): readonly number[] => purse?.stock?.(site) ?? site.stock;
 
+/** Aus Baulagern und Lagern so vieler Meter rund um einen Platz wird mitbezahlt. */
+export const NEAR_M = 128;
+
+interface Spot {
+  area: { corner: { x: number; z: number } };
+  site: Site;
+}
+
+/**
+ * Die anderen Plätze in der Nachbarschaft, die nächsten zuerst, bei gleichem Abstand die kleinere Kennung. Abstand in ganzen
+ * Metern ohne Wurzel (der größere Abstand der Kachelecken), damit jedes Gerät dieselbe Reihe bildet.
+ */
+export function around(works: { hills: readonly Spot[] }, here: Spot['area']): Site[] {
+  const far = ({ area }: Spot): number => Math.max(Math.abs(area.corner.x - here.corner.x), Math.abs(area.corner.z - here.corner.z));
+  return works.hills
+    .filter((spot) => far(spot) > 0 && far(spot) <= NEAR_M)
+    .sort((a, b) => far(a) - far(b) || a.site.id - b.site.id)
+    .map((spot) => spot.site);
+}
+
+/** Was in Baulager und Lagern dieses Platzes für `purse` liegt. */
+const there = (site: Site, purse: Purse, ware: WareId): number =>
+  Math.max(0, stockOf(site, purse)[ware]!) + storesOf(site, purse).reduce((n, b) => n + b.input[ware]!, 0);
+
 /** Was in den Lagern auf dem Platz liegt, aus denen `purse` nehmen darf, je Ware zusammengezählt. */
 export function stored(site: Site, purse: Purse = NO_PURSE): { stores: number; goods: Price } {
   const stores = storesOf(site, purse);
@@ -84,38 +108,54 @@ export function stored(site: Site, purse: Purse = NO_PURSE): { stores: number; g
   return { stores: stores.length, goods };
 }
 
-/** So viel ist auf diesem Platz für `purse` da. */
-export const available = (site: Site, purse: Purse, ware: WareId): number =>
-  Math.max(0, stockOf(site, purse)[ware]!) + purse.count(WARES[ware]!.key) + storesOf(site, purse).reduce((n, b) => n + b.input[ware]!, 0);
+/** So viel ist auf diesem Platz für `purse` da, mit `near` samt den Plätzen ringsum. */
+export const available = (site: Site, purse: Purse, ware: WareId, near: readonly Site[] = []): number =>
+  near.reduce((n, other) => n + there(other, purse, ware), purse.count(WARES[ware]!.key) + there(site, purse, ware));
+
+/** Was die Plätze ringsum hergeben, je Ware zusammengezählt. */
+export const nearby = (near: readonly Site[], purse: Purse = NO_PURSE): Price =>
+  WARES.map((w) => [w.id, near.reduce((n, site) => n + there(site, purse, w.id), 0)] as const).filter(([, n]) => n > 0);
 
 const list = (parts: readonly string[]): string => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)!}` : parts.join(''));
 export const goodsText = (price: Price): string => list(price.map(([ware, n]) => `${n} ${WARES[ware]!.name}`));
 
 /** Was für die Rechnung noch fehlt, in Worten; `null` = alles da. */
-export function lacking(site: Site, purse: Purse, bill: Bill): string | null {
-  const open = sum(bill).map(([ware, n]) => [ware, n - available(site, purse, ware)] as const).filter(([, n]) => n > 0);
+export function lacking(site: Site, purse: Purse, bill: Bill, near: readonly Site[] = []): string | null {
+  const open = sum(bill).map(([ware, n]) => [ware, n - available(site, purse, ware, near)] as const).filter(([, n]) => n > 0);
   return open.length === 0 ? null : `Es ${open.length === 1 && open[0]![1] === 1 ? 'fehlt' : 'fehlen'} noch ${goodsText(open)}.`;
 }
 
 /** Bucht ab. Nur, wenn nach `lacking` nichts fehlt. */
-export function charge(site: Site, purse: Purse, bill: Bill): void {
+export function charge(site: Site, purse: Purse, bill: Bill, near: readonly Site[] = []): void {
   for (const [ware, n] of sum(bill)) {
-    let open = n;
-    const stock = Math.min(open, Math.max(0, site.stock[ware]!));
-    if (stock > 0) changeStock(site, ware, -stock);
-    open -= stock;
+    let open = n - fromYard(site, ware, n);
     if (open > 0) open -= purse.take(WARES[ware]!.key, open);
-    for (const store of storesOf(site, purse)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
+    open -= fromStores(site, ware, open, purse);
+    for (const other of near) {
+      if (open <= 0) break;
+      open -= fromYard(other, ware, open);
+      open -= fromStores(other, ware, open, purse);
+    }
   }
+}
+
+/** Nimmt höchstens `n` aus dem Baulager und sagt, wie viele es waren. */
+function fromYard(site: Site, ware: WareId, n: number): number {
+  const taken = Math.min(n, Math.max(0, site.stock[ware]!));
+  if (taken > 0) changeStock(site, ware, -taken);
+  return taken;
+}
+
+/** Nimmt höchstens `n` aus den Lagern, aus denen `purse` nehmen darf, und sagt, wie viele es waren. */
+function fromStores(site: Site, ware: WareId, n: number, purse: Purse): number {
+  let open = n;
+  for (const store of storesOf(site, purse)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
+  return n - open;
 }
 
 /** Nimmt höchstens `n` einer Ware aus dem Baulager und den Lagern des Platzes, aus denen `purse` nehmen darf. */
 export function withdraw(site: Site, ware: WareId, n: number, purse: Purse = NO_PURSE): void {
-  let open = n;
-  const stock = Math.min(open, Math.max(0, site.stock[ware]!));
-  if (stock > 0) changeStock(site, ware, -stock);
-  open -= stock;
-  for (const store of storesOf(site, purse)) if (open > 0) open -= takeFromStore(site, store.id, ware, open);
+  fromStores(site, ware, n - fromYard(site, ware, n), purse);
 }
 
 /** Legt den vollen Preis ins Baulager. */

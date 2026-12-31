@@ -29,7 +29,7 @@ import { restartWarning } from './soloFactory';
 import { ProjectDialog, projectLine, useProjectNews } from './GreatProject';
 import { middleOf, onProject, projectsOn } from './projectSite';
 import { onVillage } from './village';
-import { goodsText, lacking, priceOf, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { around, goodsText, lacking, priceOf, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ArtName } from './sticker';
 import { SupplyPanel } from './Supply';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
@@ -489,8 +489,9 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const aim = tool === 'haus' ? mouse ?? pointed ?? undefined : undefined;
   // Preis des gewählten Hauses und was dafür auf diesem Platz noch fehlt.
   const { purse } = runner;
+  const near = useMemo(() => around(works, hill.area), [works, hill, count]);
   const price = tool === 'haus' && purse ? priceOf(house) : [];
-  const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }) : null;
+  const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }, near) : null;
   const carried = purse ? unloadable(purse) : [];
   const text = (typeof free?.result === 'string' ? free.result : null) ?? (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
     ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null)
@@ -514,7 +515,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
         </span>
         <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-siedlung" onClick={() => setDialog({ art: 'siedlung' })}>{settled ?? 'Siedlung: noch keine'}</button>
         {great && <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-projekt" onClick={() => setDialog({ art: 'projekt' })}>{projectLine(hill)}</button>}
-        <SupplyPanel key={active} hill={hill} purse={purse} />
+        <SupplyPanel key={active} hill={hill} purse={purse} near={near} />
       </>
     ),
     tools: (
@@ -564,7 +565,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               onPick={(type) => choose('haus', type)}
               info={<InfoButton type={house} recipe={choices.length > 1 ? picks[house] ?? choices[0] : chosen(house).recipe} />}
               offers={(type) => hill.offers(type)}
-              lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }) !== null}
+              lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }, near) !== null}
               price={purse && (
                 <PriceLine
                   price={price} short={short} canUnload={carried.length > 0}

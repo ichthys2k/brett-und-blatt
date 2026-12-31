@@ -3,7 +3,7 @@
  * ist. Nur ganze Zahlen und feste Reihenfolge, damit alle Geräte einer Gruppe dasselbe rechnen.
  */
 import { WARES, type WareId } from '@brett-und-blatt/fabrik';
-import { RESPROUT } from '@brett-und-blatt/gelaende';
+import { RESPROUT, isMaterial, type MaterialId } from '@brett-und-blatt/gelaende';
 
 /** Stelle in Dezimetern der Welt, Ware, Stück, Takt des letzten Ablegens (Uhr des Walds). `owner` schreibt zurzeit niemand: Dafür fehlt in der öffentlichen Stadt der passende Datenschutztext. */
 export type Heap = readonly [x: number, z: number, ware: WareId, count: number, since: number, owner?: string];
@@ -55,4 +55,32 @@ export function checkHeaps(v: unknown, member: RegExp): 'ok' | 'unknown' | 'brok
     return true;
   });
   return !sound ? 'broken' : (v as Heap[]).every((h) => WARES[h[2]]) ? 'ok' : 'unknown';
+}
+
+/**
+ * Erdhaufen: Aushub und Schüttgut der Geländeaufträge, je Stelle und Stoff, in Einheiten (25 = 1 Ware). Die Stelle ist ein
+ * Rasterpunkt. Anders als Waren verfallen sie nicht, sonst ginge Boden verloren.
+ */
+export type SoilHeap = readonly [i: number, j: number, material: MaterialId, units: number];
+
+/** Verschiedene Stellen und Stoffe an einem Werkort; die Menge je Haufen ist nicht begrenzt. */
+export const MAX_SOIL_HEAPS = 1024;
+
+const soilOrder = (a: SoilHeap, b: SoilHeap): number => a[1] - b[1] || a[0] - b[0] || a[2] - b[2];
+
+/** Ändert einen Haufen um `units`; `null` = dort liegt nicht genug, oder für einen neuen ist kein Platz. */
+export function changeSoil(soil: readonly SoilHeap[], i: number, j: number, material: MaterialId, units: number): readonly SoilHeap[] | null {
+  const there = soil.find((h) => h[0] === i && h[1] === j && h[2] === material);
+  const total = (there?.[3] ?? 0) + units;
+  if (!Number.isSafeInteger(total) || total < 0 || (!there && total > 0 && soil.length >= MAX_SOIL_HEAPS)) return null;
+  const rest = soil.filter((h) => h !== there);
+  return total === 0 ? rest : [...rest, [i, j, material, total] as const].sort(soilOrder);
+}
+
+/** `unknown`: heil, aber mit einem Stoff, den erst eine neuere App kennt. */
+export function checkSoil(v: unknown): 'ok' | 'unknown' | 'broken' {
+  if (!Array.isArray(v) || v.length > MAX_SOIL_HEAPS) return 'broken';
+  const sound = v.every((row: unknown, n) => Array.isArray(row) && row.length === 4 && row.every((e) => Number.isSafeInteger(e))
+    && row[2] >= 0 && row[3] >= 1 && (n === 0 || soilOrder(v[n - 1] as SoilHeap, row as unknown as SoilHeap) < 0));
+  return !sound ? 'broken' : (v as SoilHeap[]).every((h) => isMaterial(h[2])) ? 'ok' : 'unknown';
 }

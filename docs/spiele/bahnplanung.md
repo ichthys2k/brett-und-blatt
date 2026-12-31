@@ -61,15 +61,16 @@ Pfade, die von selbst durch häufiges Laufen entstehen, sind nur ein Vorschlag u
 - Gelesen wird nur der oberste Stoff. Weichere Schichten, die ein tiefer Einschnitt freilegt, sieht die Planung nicht.
 - Die Böschungen sind 2 cm je Feld flacher als die Grenze des Stoffs, damit frisch Geschüttetes nicht rutscht.
 
-## Streckenvorschlag (B1, noch ohne Knopf im Spiel)
+## Streckenvorschlag (B1, Knopf seit B2)
 
-`suggestTrack(site, start, end, {maxGrade, radius, maxPoints})` (`src/suggest.ts`) entwirft eine Eisenbahn zwischen zwei Punkten. Der Vorschlag ist eine gewöhnliche Strecke zum Weiterändern; gebaut wird dadurch nichts. Die Bedienung dazu ist Paket B2 im [Plan der Bahn](../plaene/fabrik/bahn.md).
+`suggestTrack(site, start, end, {maxGrade, radius, maxPoints})` (`src/suggest.ts`) entwirft eine Eisenbahn zwischen zwei Punkten. Der Vorschlag ist eine gewöhnliche Strecke zum Weiterändern; gebaut wird dadurch nichts. Im Spiel heißt der Knopf „Weg vorschlagen“ (B2 im [Plan der Bahn](../plaene/fabrik/bahn.md)).
 
 - Zurück kommt nur, was `surveyTrack` ohne Meldung annimmt, sonst `null`. `null` heißt „nichts gefunden“, nicht „unmöglich“: Suche und Vermessungen sind begrenzt.
 - `start` und `end` haben Lage und Gleishöhe in ganzen Zentimetern und bleiben genau so stehen. Steigung und Halbmesser dürfen strenger sein als die Regel der Eisenbahn, lockerer werden sie nie. Ohne Angabe höchstens 40 Punkte.
 - Gesucht wird auf einem Raster von 8 bis 16 m in 16 Richtungen, höchstens 200 bis 600 m neben den Enden. Danach fallen Knicke weg, die nichts sparen; das Höhenprofil gleicht Damm und Einschnitt etwa aus.
 - Über Wasser und ab 8 m Dammhöhe kommt eine Brücke, am Ufer und wo die Böschung nicht passt eine Mauer. Zahnstangen schlägt er nicht vor.
 - Gemessen am ausgelasteten Desktop, 120 zufällige Hügelfelder mit Häusern und Tümpeln, rund 450 m Luftlinie: 111 Vorschläge, meist 0,1 bis 0,6 s; ohne Ergebnis bis gut 4 s. Auf Handy und Tablet nicht gemessen, deshalb im Arbeitsfaden rechnen.
+- Bedienung (B2): „Weg vorschlagen“ erscheint, sobald erster und letzter Punkt an Lagern auf zwei Plätzen liegen, und ersetzt die Pflöcke dazwischen; höchstens 40 Punkte, mit dem gewählten Halbmesser und der gewählten Steigung. Gerechnet wird im Arbeitsfaden (`console/bahn/railSuggest.ts`, `railSuggest.worker.ts`), Gelände und Häuser gehen als Ausschnitt mit. Wer währenddessen Punkte oder Grenzen ändert, bricht die Suche ab.
 
 ## Die Bahn im Spiel (D7, erster Teil)
 
@@ -106,6 +107,8 @@ Die Sätze (zum Einsprechen):
 - Zu steil für den Zug! Tippe auf „Zahnrad einbauen“.
 - Auch mit Zahnrad zu steil. Nimm Punkte weg und fahr einen Umweg.
 - Dein Gleis passt! Tippe auf „Gleis bauen“.
+- Ich suche einen Weg. Das kann ein paar Sekunden dauern.
+- Ich habe keinen Weg gefunden. Setz selbst Punkte, vielleicht geht es doch.
 - Hallo! Für deinen Zug fehlt noch etwas. Tippe auf „Bauen“, ich zeige dir, was.
 - Alles da! Tippe auf „Fertig“ und dann auf „Gleise verlegen“.
 - Alles da! Tippe jetzt auf „Gleise verlegen“.

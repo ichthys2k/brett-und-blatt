@@ -9,7 +9,7 @@ import { areaAt } from '../area';
 import { Hill } from '../hill';
 import { areaOf, foundMove, recordOf, unpackGround, unpackRuns, type FoundMove } from '../plots';
 import type { Draft, Works } from '../works';
-import { lacking, type Purse } from './cost';
+import { around, lacking, type Purse } from './cost';
 import { isFactoryMove, type AreaIndex, type FactoryMove, type Ref } from './moves';
 
 const TOO_BIG = 'Das ist zu viel auf einmal. Mach es in zwei Teilen.';
@@ -118,7 +118,7 @@ export function foundingBuild(
   if (hill.area.spec.gesperrt?.includes(house.type)) return 'Das gibt es an diesem Ort nicht.';
   const place = hill.foresee(house.type, house.feld, house.ware);
   if (typeof place === 'string') return place;
-  const short = purse && lacking(hill.site, purse, { houses: [[house.type, 1]], belts: 0 });
+  const short = purse && lacking(hill.site, purse, { houses: [[house.type, 1]], belts: 0 }, around(works, hill.area));
   return short ?? { found: move, zug: { art: 'haus', ...house, feld: place.at }, level: place.level };
 }
 

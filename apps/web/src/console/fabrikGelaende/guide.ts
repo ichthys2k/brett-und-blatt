@@ -6,7 +6,7 @@
  * Die Sätze werden eingesprochen: Wer einen ändert, ändert auch die Liste in `docs/spiele/fabrik.md`.
  */
 import { BUILDING, BUILDINGS, neighbour } from '@brett-und-blatt/fabrik';
-import { lacking, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { around, lacking, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -78,7 +78,7 @@ export function goalMet(id: StepId, works: Works, purse: Purse | null = null): b
   const has = (site: typeof hang, fits: (type: number) => boolean): boolean => [...site.buildings.values()].some((b) => fits(b.type.id));
   const store = (type: number): boolean => BUILDINGS[type]!.kind === 'store';
   switch (id) {
-    case 'wood': return purse === null || goalMet('quarry', works) || lacking(hang, purse, { houses: [[BUILDING.quarry, 1]], belts: 0 }) === null;
+    case 'wood': return purse === null || goalMet('quarry', works) || lacking(hang, purse, { houses: [[BUILDING.quarry, 1]], belts: 0 }, around(works, works.hills[0]!.area)) === null;
     case 'quarry': return has(hang, (t) => t === BUILDING.quarry);
     case 'store': return has(hang, store);
     case 'belt': return hang.lanes.some((lane) => lane !== 0);
