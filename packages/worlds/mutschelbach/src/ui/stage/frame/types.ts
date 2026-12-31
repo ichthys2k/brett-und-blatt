@@ -1,5 +1,6 @@
 import type { Haustuer } from '../../../nebenwelt/stuben';
 import type { Kamera as RennKamera } from '../../../schlitten/kamera';
+import type { Pferd } from '../../../pferd/reiten';
 import type { CharacterMotionState, CharacterMoveInput } from '@brett-und-blatt/physik3d';
 import type { AvatarPoseRefState, ReitSitz, WorldVrWalkApi } from '@brett-und-blatt/welt3d';
 import type { RootState } from '@react-three/fiber';
@@ -34,6 +35,8 @@ export interface SceneRefs {
   nachbarKennung: RefObject<string | null>;
   flieger: RefObject<Map<string, GreifLage>>;
   drachen: RefObject<Map<string, DracheLage>>;
+  /** Die Pferde der anderen. */
+  rosse: RefObject<Map<string, Pferd>>;
   sitze: RefObject<Map<string, ReitSitz>>;
   flugSicht: RefObject<number>;
   weitwinkel: RefObject<number>;
