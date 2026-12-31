@@ -18,7 +18,8 @@ import { voyage, type Voyage } from './river';
 import { Builders, MAX_PLOTS, PLOTS_FULL, PLOTS_FULL_GROUP, areaOf, recordOf, taken, unpackGround, unpackRuns, type FoundMove } from './plots';
 import { Shares } from './shares';
 import { liftsLines } from './projects';
-import type { Fuhrwerk } from './fuhren';
+import type { Fuhrwerk, Waren } from './fuhren';
+import type { CityPlan } from './railPlans';
 import type { Erdarbeit } from './erdarbeit';
 
 /** Das Lager mit dieser Nummer, falls es steht. */
@@ -102,6 +103,9 @@ export class Works {
   /** Eigene Bahnen im gemeinsamen Stand. Allein bleibt die Liste leer; dort stehen sie auf dem Gerät. */
   rails: readonly Rail[] = [];
 
+  /** Geplante Gleise einer gemeinsamen Stadt (`railPlans.ts`), sonst leer. */
+  plans: readonly CityPlan[] = [];
+
   /** Arbeiter und ihre Fuhren (`baustellen.ts`). `null`: ohne Anlieferung, Häuser stehen sofort. */
   fuhrwerk: Fuhrwerk | null = null;
 
@@ -119,11 +123,11 @@ export class Works {
   }
 
   /** Linie und Gleis in einem; der Grund, wenn es nicht geht. */
-  addRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, track: Track): string | null {
+  addRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, track: Track, delivered?: Waren): string | null {
     if (this.rails.length >= MAX_RAILS) return `Mehr als ${MAX_RAILS} Gleise gehen nicht.`;
     const line = this.saveRail(from, to, ware, travel);
     if (typeof line === 'string') return line;
-    this.rails = [...this.rails, { track, from, to, line }];
+    this.rails = [...this.rails, { track, from, to, line, ...(delivered ? { delivered } : {}) }];
     return null;
   }
 

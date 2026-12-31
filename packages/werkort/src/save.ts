@@ -338,8 +338,8 @@ export function fingerprint(saved: SavedWorksite): string {
   return `${(a >>> 0).toString(16)}-${(b >>> 0).toString(16)}`;
 }
 
-/** Wer was gebaut hat, wem wie viel im Lager gehört und wer eine Baustelle gesetzt hat, samt ihren Fuhren (`packages/fabrik-gelaende/src/save.ts`). */
-const WHOSE = /^fabrik:[^:]+:(erbauer|vorrat|baustellen|fuhren)$/;
+/** Wer was gebaut hat, wem wie viel im Lager gehört und wer eine Baustelle gesetzt oder ein Gleis geplant hat, samt ihren Fuhren (`packages/fabrik-gelaende/src/save.ts`). */
+const WHOSE = /^fabrik:[^:]+:(erbauer|vorrat|baustellen|fuhren|gleisplaene)$/;
 
 /** Der Stand zum bloßen Ansehen: was gegraben, gefällt und gebaut ist, ohne alles, was zu einer Person gehört. */
 export function shownEntries(saved: SavedWorksite): SavedWorksite {

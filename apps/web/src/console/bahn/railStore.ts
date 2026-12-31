@@ -4,6 +4,7 @@ import { dockAt } from './railGuide';
 import { MAX_POINTS, type Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, railsWithout } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
+import { refOf } from '@brett-und-blatt/fabrik-gelaende/railPlans';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import type { RailEarth } from './railEarth';
 import type { SuggestJob } from './railSuggest';
@@ -22,7 +23,7 @@ export function frame(stores: readonly { x: number; z: number }[], x: number, z:
 
 export interface RailState {
   rails: readonly Rail[];
-  /** Gespeicherte, noch nicht gebaute Strecken; in der Gruppe keine. */
+  /** Gespeicherte, noch nicht gebaute Strecken; in der gemeinsamen Stadt die aller (`works.plans`). */
   plans: readonly RailPlan[];
   /** Planung, die gerade geändert wird, -1 = keine. */
   editing: number;
@@ -91,6 +92,7 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     set({ rails });
   };
   const keepPlans = (plans: readonly RailPlan[]): void => {
+    if (shared) return;
     write(planKey(scope), plans);
     set({ plans });
   };
@@ -169,9 +171,15 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       const c = state.camera;
       if (c) set({ camera: { ...c, height: clamp(c.height * factor, 50, 320) } });
     },
-    sync: (rails: readonly Rail[]): void => {
-      if (rails !== state.rails) set({ rails });
+    sync: (rails: readonly Rail[], plans: readonly RailPlan[] = []): void => {
+      if (rails === state.rails && plans === state.plans) return;
+      // Andere planen auch: Die Planung, die man gerade ändert, kann verrutscht oder verschwunden sein.
+      const old = state.plans[state.editing];
+      const editing = old ? plans.findIndex((plan) => plan === old || refOf(plan) === refOf(old)) : -1;
+      set({ rails, plans, editing });
     },
+    /** Die abgesteckte Strecke liegt als Planung in der Stadt. */
+    drafted: (): void => set({ pegs: [], chosen: -1, editing: -1 }),
     /** `planned`: die Planung, aus der die Strecke gebaut wurde; sie ist damit erledigt. */
     add: (rail: Rail, planned = -1): void => {
       set({ planning: false, pegs: [], chosen: -1, editing: -1 });

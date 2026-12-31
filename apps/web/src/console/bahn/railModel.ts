@@ -9,9 +9,11 @@ import { TRACK_RULES, surveyTrack, travelTicks, type Alignment, type Site, type 
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
 import { CELL_M, heightAt, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
 import { DOCK, type RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
+import { blockedBy, survey } from '@brett-und-blatt/fabrik-gelaende/railPlans';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { snapshot, type SuggestJob } from './railSuggest';
 
+export { blockedBy, survey };
 export { MAX_PLANS, MAX_RAILS, readRailPlans, readRails, type Rail, type RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 
 /** Ein abgesteckter Punkt in Metern; `up` hebt oder senkt das Gleis gegenüber dem Boden. */
@@ -103,32 +105,6 @@ export function evenOut(works: Works, pegs: readonly Peg[], field: LiveField = w
   const [a, b] = [level(pegs[0]!), level(pegs.at(-1)!)];
   return pegs.map((p, i) => (i === 0 || i === pegs.length - 1 ? p : { ...p, up: Math.round((a + ((b - a) * run[i]!) / (run.at(-1) || 1) - heightAt(field, p.x, p.z)) * 10) / 10 }));
 }
-
-/** Unter Häusern und Bändern wird nicht gebaut. Die Lager am Ende des Gleises zählen nicht. */
-export function blockedBy(works: Works): (i: number, j: number) => 'protected' | null {
-  return (i, j) => {
-    const x = i * CELL_M;
-    const z = j * CELL_M;
-    for (const hill of works.hills) {
-      const { corner, side } = hill.area;
-      const cx = Math.floor(x - corner.x);
-      const cz = Math.floor(z - corner.z);
-      for (let dz = -1; dz <= 0; dz++) {
-        for (let dx = -1; dx <= 0; dx++) {
-          const [a, b] = [cx + dx, cz + dz];
-          if (a < 0 || b < 0 || a >= side || b >= side) continue;
-          const cell = b * side + a;
-          const owner = hill.site.buildings.get(hill.site.owner[cell]!);
-          if (owner && owner.type.kind !== 'store') return 'protected';
-          if (hill.site.lanes[cell * 2]! || hill.site.lanes[cell * 2 + 1]!) return 'protected';
-        }
-      }
-    }
-    return null;
-  };
-}
-
-export const survey = (works: Works, track: Track): Survey => surveyTrack(track, { field: works.field, blocked: blockedBy(works) });
 
 const pct = (promille: number): string => `${(promille / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %`;
 const m = (cm: number): string => `${(cm / 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} m`;
