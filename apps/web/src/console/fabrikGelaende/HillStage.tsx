@@ -17,6 +17,7 @@ import type { Bauer } from '../echazwerk/bauer';
 import { ZEIGER } from '../echazwerk/bedienung';
 import { SecondMeter, type Second } from '../abbauProbe/measure';
 import { BED_Y } from './belts';
+import { BuildScene } from './buildScene';
 import { hitGround } from './figurZiel';
 import { useLightGraphics } from './light';
 import { HANG, TAL, type Area } from '@brett-und-blatt/fabrik-gelaende/hill';
@@ -90,7 +91,7 @@ export function HillStage(props: StageProps) {
   const phone = useMemo(() => matchMedia('(pointer: coarse)').matches, []);
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
-  const [scene, setScene] = useState<{ ground: GroundScene; areas: AreaScene[]; carriers: CarrierScene } | null>(null);
+  const [scene, setScene] = useState<{ ground: GroundScene; areas: AreaScene[]; carriers: CarrierScene; sites: BuildScene } | null>(null);
   const size = useThree((s) => s.size);
   useEffect(() => {
     const look = plain ? undefined : textures;
@@ -99,12 +100,14 @@ export function HillStage(props: StageProps) {
       // Die Probe zeichnet nur die Landschaft um Hang und Talplatz.
       areas: runner.works.hills.slice(0, 2).map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look, light)),
       carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
+      sites: new BuildScene(runner.works),
     };
     setScene(made);
     return () => {
       setScene(null);
       made.ground.dispose();
       made.carriers.dispose();
+      made.sites.dispose();
       for (const area of made.areas) area.dispose();
     };
   }, [runner, welt, crane, hopper, plain, light, textures]);
@@ -130,6 +133,7 @@ export function HillStage(props: StageProps) {
     scene.ground.update();
     camera.updateMatrixWorld();
     scene.carriers.update(tick, still);
+    scene.sites.update();
     scene.areas.forEach((area, i) => {
       area.setBuild(runner.works.hills[i]!.bau);
       area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i]!, runner.pulses[i]!, most / 2, still, building);
@@ -145,6 +149,7 @@ export function HillStage(props: StageProps) {
       {scene && <primitive object={scene.ground.root} />}
       {scene?.areas.map((area, i) => <primitive key={i} object={area.root} />)}
       {scene && <primitive object={scene.carriers.root} />}
+      {scene && <primitive object={scene.sites.root} />}
       <Rocks runner={runner} />
     </>
   );

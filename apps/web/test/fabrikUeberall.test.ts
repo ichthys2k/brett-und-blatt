@@ -1,7 +1,7 @@
 /* „Fabrik überall“ (#2577, F2): Bauplätze anlegen, festschreiben, sichern und laden, gleich auf allen Geräten. */
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { DEPOSITS, SLOPE } from '../../../packages/worlds/mutschelbach/src/grabgebiete';
-import { BUILDING, FORMAT, WARE, changeStock, loadFactory, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, WARE, changeStock, loadFactory, type WareKey } from '@brett-und-blatt/fabrik';
 import { DIG_TILES, areaSiteId } from '@brett-und-blatt/fabrik-gelaende/area';
 import { FAR_SOURCES, HANG, Hill, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { MAX_PLOTS, packGround, packRuns, plantSitesFrom, unpackGround, unpackRuns, verifyFound, type FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
@@ -135,7 +135,7 @@ describe('Einen Platz anlegen', () => {
     for (let n = 0; n < 8; n++) good(f, found(f, [x + (n % 4), z + Math.floor(n / 4)]));
     expect(formatOf()).toBe(2);
     good(f, found(f, [x, z + 2]));
-    expect(formatOf()).toBe(FORMAT);
+    expect(formatOf()).toBe(3);
     const back = restoreWorks(put(START, f), ground, DIG_VERSIONS);
     expect(back).toMatchObject({ ok: true });
     if (back.ok) expect(back.works.hills.slice(2).map((h) => h.area.name)).toEqual(f.works.hills.slice(2).map((h) => h.area.name));

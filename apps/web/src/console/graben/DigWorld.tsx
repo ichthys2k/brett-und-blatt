@@ -11,7 +11,7 @@ import type { LiveField } from '@brett-und-blatt/gelaende';
 import { RIDDLES } from '@brett-und-blatt/tueftelraetsel';
 import { weltAdresse } from '../../lib/grabenWeg';
 import { merkeHerkunft, readSolved } from '../tueftel/logic';
-import { GUIDE_SPEAKER, type Deed, type DigWork, type WorkPlace } from '@brett-und-blatt/graben';
+import { GUIDE_SPEAKER, type Deed, type DigWork, type OrderGround, type WorkPlace } from '@brett-und-blatt/graben';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { geberBild, geberVon } from '@brett-und-blatt/figur3d';
 import { QUEST_FIGURES } from '../../lib/questFigures';
@@ -56,6 +56,8 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   field: LiveField | null;
   /** Die Lager der Fabrik, zum Abgeben für Aufträge. */
   depot?: DigBinding['depot'];
+  /** Die Bauplätze, in die Geländeaufträge hineinreichen dürfen. */
+  grounds?: (() => readonly OrderGround[]) | undefined;
   covered: boolean;
   /** Wo man an der Fabrik ankommt, ob man schon dort ist, und ob sie gerade LT für sich braucht. */
   spot: { x: number; z: number; yaw: number };
@@ -201,6 +203,10 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   const covered = guest?.covered;
   const depot = guest?.depot;
   if (work) work.factory = depot !== undefined;
+  // Ohne Abhängigkeiten: Neue Plätze kommen dazu, ohne dass sich der Gast ändert; gleiche Listen kosten nichts.
+  useEffect(() => {
+    if (work) work.grounds = guest?.grounds?.() ?? [];
+  });
   const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
   // Tüftelrätsel: ihre Tafeln stehen in der Stadt; gelöst wird auf der eigenen Seite.
   const riddles = useMemo<DigBinding['riddles']>(() => {

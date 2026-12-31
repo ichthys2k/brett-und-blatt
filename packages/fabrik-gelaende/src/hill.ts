@@ -4,8 +4,10 @@
  * fördern. Rutschen lässt sie nichts: Neben Gebautem bliebe es ohnehin aus (Schutzstreifen), und freies Graben gibt es hier noch nicht.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
+import type { OrderGround } from '@brett-und-blatt/graben';
 import { ANIMAL_WORDS, isYard, settleYards, yards } from './farms';
 import type { Project } from './projects';
+import type { Baustelle } from './baustellen';
 import { aufSchauplatz } from '@brett-und-blatt/world-mutschelbach/schauplaetze';
 import { riverSpot } from './river';
 import { NO_SAMPLE, needsSample, tradeRecipe, tradeWare } from './trade';
@@ -153,6 +155,8 @@ export const HEAP_SIZES = [
 const HEAP_CUT: Cm = 600;
 export const HEAP_KEEP = 'Hier liegt eine Halde. Auf ihr wird nicht gebaut.';
 export const HEAP_FILLED = 'Auf der Halde liegt Erde. Stell einen Erdlader an ihren Rand: Er lädt sie auf eine Bahn, etwa zur Kippe einer anderen Halde. Erst die leere Halde lässt sich entfernen.';
+export const SITE_KEEP = 'Hier ist eine Baustelle. Bau daneben oder reiß sie ab.';
+const SITE_UNDO = 'Das geht nicht zurück: Dort ist jetzt eine Baustelle. Reiß sie zuerst ab.';
 const HEAP_UNDO = 'Das geht nicht zurück: Dort liegt jetzt eine Halde. Entferne sie zuerst, solange sie leer ist.';
 
 /** Eine Halde: Vorkommen aus Erde. Gespeichert werden nur seine Felder und die Menge; die Form folgt daraus. */
@@ -185,6 +189,8 @@ export class Hill {
   samples: () => readonly number[] = () => [];
   /** Großprojekt auf diesem Platz (`projects.ts`). */
   project: Project | null = null;
+  /** Häuser, für die noch Material kommt, in der Reihenfolge, in der sie gesetzt wurden (`baustellen.ts`). Ihre Felder sind gesperrt. */
+  baustellen: readonly Baustelle[] = [];
   /** Steigt mit jeder Änderung am Boden der Baufläche. */
   groundVersion = 0;
   private seq = 0;
@@ -281,6 +287,38 @@ export class Hill {
   }
 
   // ---------------------------------------------------------------- Boden
+
+  private shared: OrderGround | null = null;
+
+  /**
+   * Der Platz als Nachbar des offenen Lands: Geländeaufträge reichen ohne Stufe hinein (Paket G7). `null`, wo die Fabrik den Boden
+   * lässt (`keep`). Unter Gebautem, auf Halden, in der Grube, an der Quelle und auf Schauplätzen bleibt er.
+   */
+  get orderGround(): OrderGround | null {
+    const { area, dig } = this;
+    if (area.keep) return null;
+    const { origin, region } = area;
+    const pointAt = (i: number, j: number): number | null => {
+      const [a, b] = [i - origin.i, j - origin.j];
+      return a < 0 || b < 0 || a >= this.wide || b >= this.wide ? null : this.pointOf(a, b);
+    };
+    return (this.shared ??= {
+      site: dig,
+      covers: (tx, tz) => tx >= region.tx && tx < region.tx + region.tw && tz >= region.tz && tz < region.tz + region.th,
+      blocked: (i, j) => {
+        if (aufSchauplatz(i * CELL_M, j * CELL_M)) return true;
+        const p = pointAt(i, j);
+        return p !== null && (this.keptPoints()[p] === 1 || this.floor.has(p) || this.water.some((cell) => this.quad(cell).includes(p)));
+      },
+      changed: (i, j) => {
+        const p = pointAt(i, j);
+        const before = this.groundVersion;
+        if (p !== null) this.copyHeights([p]);
+        // Auch außerhalb der Baufläche neu zeichnen.
+        if (this.groundVersion === before) this.groundVersion++;
+      },
+    });
+  }
 
   private readHeights(): Int16Array | null {
     const { origin, side } = this.area;
@@ -470,16 +508,17 @@ export class Hill {
     const { site } = this;
     let { blocked } = site;
     const heaps = this.heaps;
-    if (heaps.length > 0) {
+    if (heaps.length + this.baustellen.length > 0) {
       blocked = blocked.slice();
       for (const h of heaps) for (const cell of this.heapCells(h)) blocked[cell] = 1;
+      for (const b of this.baustellen) for (const cell of this.heapCells(this.rectOf(b))) blocked[cell] = 1;
     }
     return { ...site, blocked, heights: flat ? null : site.heights };
   }
 
   /** Wo das Haus stünde und auf welcher Höhe, sonst der Grund. */
   foresee(type: number, cell: number, ware = -1): { at: number; level: Cm } | string {
-    // Ohne die Sperre der Halden prüfen, damit ihr eigener Grund genannt wird.
+    // Ohne die Sperre der Halden und Baustellen prüfen, damit ihr eigener Grund genannt wird.
     // Auch die Quelle sperrt der Kern; hier wird sie erst danach geprüft, mit eigenem Grund.
     let { blocked } = this.site;
     if (this.intake !== null) {
@@ -492,6 +531,7 @@ export class Hill {
     const { width, height } = BUILDINGS[type]!;
     if (this.onSchauplatz(at, width, height)) return ON_PLAYGROUND;
     if (this.onHeap(at, width, height)) return HEAP_KEEP;
+    if (this.onBaustelle(at, width, height)) return SITE_KEEP;
     if (this.coversIntake(at, width, height)) return INTAKE_KEEP;
     if (type === BUILDING['trading-post'] && this.samples().length === 0) return NO_SAMPLE;
     if (type === BUILDING.landing && !this.atRiver(at, width, height)) return NO_RIVER;
@@ -544,12 +584,14 @@ export class Hill {
     if (zug.art === 'wellen' || zug.art === 'bauplan' || zug.art === 'entfalten') {
       const added = aenderungFuer(this.site, zug).edit?.addBuildings ?? [];
       if (added.some((b) => this.onSchauplatz(b.at, BUILDINGS[b.type]!.width, BUILDINGS[b.type]!.height))) return ON_PLAYGROUND;
+      if (added.some((b) => this.onBaustelle(b.at, BUILDINGS[b.type]!.width, BUILDINGS[b.type]!.height))) return SITE_KEEP;
     }
     if (zug.art === 'bahn') {
       const edit = beltEdit(this.site, zug.teile);
       const cells = [...(edit.lanes ?? []).map(([lane]) => lane >> 1), ...(edit.addBuildings ?? []).map((b) => b.at)];
       if (cells.some((cell) => this.onSchauplatz(cell, 1, 1))) return ON_PLAYGROUND;
       if (cells.some((cell) => this.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
+      if (cells.some((cell) => this.baustelleAt(cell))) return SITE_KEEP;
       if (this.intake === null && cells.some((cell) => this.water.includes(cell))) return 'Hier ist Wasser. Führ die Bahn außen herum.';
       if (cells.some((cell) => cell === this.intake)) return 'Hier entspringt die Quelle. Führ die Bahn außen herum.';
     }
@@ -602,10 +644,11 @@ export class Hill {
 
   undo(): string | null {
     let reason = this.ort.nimmZurueck();
-    // Ein zurückgeholtes Haus oder Band darf nicht in einer Halde stehen.
-    if (!reason && this.buriedByHeap()) {
+    // Ein zurückgeholtes Haus oder Band darf nicht in einer Halde oder Baustelle stehen.
+    const buried = reason ? null : this.buried();
+    if (buried) {
       this.ort.wiederhole();
-      reason = HEAP_UNDO;
+      reason = buried;
     }
     this.rebuilt();
     return reason;
@@ -613,15 +656,30 @@ export class Hill {
 
   redo(): string | null {
     let reason = this.ort.wiederhole();
-    if (!reason && this.buriedByHeap()) {
+    const buried = reason ? null : this.buried();
+    if (buried) {
       this.ort.nimmZurueck();
-      reason = HEAP_UNDO;
+      reason = buried;
     }
     this.rebuilt();
     return reason;
   }
 
-  /** Wendet eine fertige Änderung an, die nicht in Halden oder auf die Quelle reicht. Der Boden bleibt, wie er ist. */
+  /** Wie `undo`, aber mit einer Gegenänderung, die sich `verlauf.ts` gemerkt hat. `back` kehrt sie um; `null`: Es war nichts zu ändern. */
+  revert(edit: Edit): { back: Edit | null } | string {
+    let reason = this.ort.aendere(edit);
+    if (reason === GRUENDE.nothing) return { back: null };
+    const buried = reason ? null : this.buried();
+    const back = this.ort.gegen;
+    if (buried) {
+      this.ort.nimmZurueck();
+      reason = buried;
+    }
+    this.rebuilt();
+    return reason ?? { back };
+  }
+
+  /** Wendet eine fertige Änderung an, die nicht in Halden, Baustellen oder auf die Quelle reicht. Der Boden bleibt, wie er ist. */
   change(edit: Edit): string | null {
     const trouble = checkEdit(this.plot(false), edit);
     if (trouble) return GRUENDE[trouble];
@@ -684,6 +742,7 @@ export class Hill {
       const b = site.buildings.get(site.owner[cell]!);
       if (b?.type.kind === 'channel') return 'Hier ist schon ein Graben.';
       if (b || site.lanes[cell * 2] || site.lanes[cell * 2 + 1]) return 'Hier steht schon etwas. Tippe auf eine freie Stelle.';
+      if (this.baustelleAt(cell)) return SITE_KEEP;
       const [x, y] = [cell % side, Math.floor(cell / side)];
       if (heaps.some((h) => x >= h.x && y >= h.y && x < h.x + h.width && y < h.y + h.height)) return HEAP_KEEP;
       return this.quad(cell).some((p) => this.floor.has(p)) ? 'Hier wird Kalkstein gebrochen. Grab daneben.' : null;
@@ -852,8 +911,13 @@ export class Hill {
 
   /** Liegt eines der Felder in einer Halde? */
   private onHeap(at: number, width: number, height: number): boolean {
+    return this.heaps.some((h) => this.covers(h, at, width, height));
+  }
+
+  /** Überdecken sich die Fläche und die Felder? */
+  private covers(h: { x: number; y: number; width: number; height: number }, at: number, width: number, height: number): boolean {
     const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
-    return this.heaps.some((h) => x < h.x + h.width && x + width > h.x && y < h.y + h.height && y + height > h.y);
+    return x < h.x + h.width && x + width > h.x && y < h.y + h.height && y + height > h.y;
   }
 
   /** Grenzen die Felder an eine Seite der Halde (nicht nur über Eck), wie der Kern Kippe und Erdlader zuordnet? */
@@ -864,9 +928,25 @@ export class Hill {
     return (across && (y + height === h.y || y === h.y + h.height)) || (along && (x + width === h.x || x === h.x + h.width));
   }
 
-  private buriedByHeap(): boolean {
+  private rectOf({ type, at }: Baustelle): { x: number; y: number; width: number; height: number } {
+    const { width, height } = BUILDINGS[type]!;
+    return { x: at % this.area.side, y: Math.floor(at / this.area.side), width, height };
+  }
+
+  baustelleAt(cell: number): Baustelle | null {
+    return this.baustellen.find((b) => this.covers(this.rectOf(b), cell, 1, 1)) ?? null;
+  }
+
+  private onBaustelle(at: number, width: number, height: number): boolean {
+    return this.baustellen.some((b) => this.covers(this.rectOf(b), at, width, height));
+  }
+
+  /** Warum Zurückgeholtes hier nicht stehen darf: Es läge in einer Halde oder Baustelle. */
+  private buried(): string | null {
     const { owner, lanes } = this.site;
-    return this.heaps.some((h) => this.heapCells(h).some((cell) => owner[cell] || lanes[cell * 2] || lanes[cell * 2 + 1]));
+    const used = (area: { x: number; y: number; width: number; height: number }): boolean => this.heapCells(area).some((cell) => owner[cell] || lanes[cell * 2] || lanes[cell * 2 + 1]);
+    if (this.heaps.some(used)) return HEAP_UNDO;
+    return this.baustellen.some((b) => used(this.rectOf(b))) ? SITE_UNDO : null;
   }
 
   /** Wo eine Halde dieser Größe läge, wenn man `cell` antippt: möglichst darum herum, auf ganzen Geländeschritten. */
@@ -889,6 +969,7 @@ export class Hill {
     if (this.area.keep) return KEEP_GROUND;
     if (this.onSchauplatz(at, size, size)) return ON_PLAYGROUND;
     if (this.onHeap(at, size, size)) return 'Hier liegt schon eine Halde.';
+    if (this.onBaustelle(at, size, size)) return 'Hier ist eine Baustelle. Such für die Halde eine freie Fläche.';
     const [x, y] = [at % side, Math.floor(at / side)];
     const limestone = this.area.pit ? this.site.deposits.get(PIT_ID)?.area : undefined;
     const wet = new Set(this.intake === null ? this.water : []);

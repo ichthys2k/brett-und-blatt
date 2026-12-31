@@ -11,7 +11,7 @@ import { setGrowOwner } from '../../lib/growStore';
 import { purgeWorksite } from '../../lib/worksiteStore';
 import { FactorySaver, GREETING, TROUBLE_TEXT, advanceWorks, awayText, locks, openSession, type Trouble } from './persist';
 import { Runner } from './runner';
-import { openSolo, type SoloPort } from './soloFactory';
+import { deliveryAsked, openSolo, type SoloPort } from './soloFactory';
 import { fullWorks, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** So lange liegen mindestens zwischen zwei Sicherungen nach Umbauten. */
@@ -46,6 +46,7 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
     let leave: (() => void) | null = null;
 
     const begin = async () => {
+      const delivery = deliveryAsked();
       const welt = holeSpielWelt();
       // Die Höhen ohne Abbau: In der offenen Welt zeigt das Relief sonst schon die Fabrik selbst.
       const ground = digPlace(welt.relief.abbau ? { ...welt, relief: welt.relief.abbau.grund } : welt);
@@ -59,7 +60,7 @@ export function useFactorySave(ready: boolean, full: boolean, open: (gone: Abort
       if (gone.signal.aborted) return store.release();
 
       setGrowOwner(store.id);
-      const session = openSession(read, store.alone, ground, Date.now(), store.id);
+      const session = openSession(read, store.alone, ground, Date.now(), store.id, delivery);
       const locked = session.trouble !== null && locks(session.trouble);
       let runner = new Runner(session.works, locked ? TROUBLE_TEXT[session.trouble!] : null);
       let generation = 0;

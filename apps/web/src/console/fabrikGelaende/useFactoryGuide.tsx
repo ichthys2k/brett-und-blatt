@@ -1,10 +1,10 @@
 /* Mats an der Fabrik (#2577): merkt sich die eigenen Handgriffe und zeigt den Satz, der gerade dran ist. */
 import { Icon } from '@brett-und-blatt/ui';
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useGeberBild } from '../../lib/useGeberBild';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { questVoiceFile, useQuestVoice } from '../../lib/questVoice';
-import { DONE_LINE, OPEN_LINE, complete, goalMet, loadGuide, saveGuide, stepFor, stepsOf, type GuideState } from './guide';
+import { CARRY_LINE, DONE_LINE, OPEN_LINE, carrying, complete, goalMet, loadGuide, openSites, saveGuide, stepFor, stepsBuilt, stepsOf, type GuideState } from './guide';
 import type { Runner } from './runner';
 
 const SPEAKER = 'Maulwurf Mats';
@@ -51,10 +51,19 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
     };
   }, [runner, change]);
   // Was andere bauen, ändert, ob „Weiter“ angeboten wird.
-  useSyncExternalStore(runner?.subscribe ?? NEVER, () => runner?.version ?? 0);
+  const version = useSyncExternalStore(runner?.subscribe ?? NEVER, () => runner?.version ?? 0);
+  // Baustellen beim letzten Stand; sie bleiben gemerkt, wenn nach einer Pause ein neuer Runner übernimmt.
+  const open = useRef<{ scope: string; sites: ReturnType<typeof openSites> }>({ scope, sites: [] });
+  useEffect(() => {
+    if (!runner) return;
+    const before = open.current.scope === scope ? open.current.sites : [];
+    open.current = { scope, sites: openSites(runner.works) };
+    const built = stepsBuilt(before, runner.works);
+    if (built.length > 0) change((old) => complete(old, built));
+  }, [runner, scope, version, change]);
 
   const step = stepFor(state, runner?.purse ?? null);
-  const line = step === null ? DONE_LINE : building ? step.line : OPEN_LINE;
+  const line = step === null ? DONE_LINE : runner && carrying(step.id, runner.works) ? CARRY_LINE : building ? step.line : OPEN_LINE;
   const shown = visible && runner !== null && !state.hidden;
   const items = useMemo(() => (shown ? [{ speaker: SPEAKER, text: line }] : []), [shown, line]);
   const { speaks, say } = useQuestVoice(items);
@@ -79,7 +88,7 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
       {speaks && recorded && (
         <button type="button" aria-label="Noch einmal vorlesen" onClick={() => say(items)}><Icon name="lautsprecher" size={20} /></button>
       )}
-      {building && step && goalMet(step.id, runner.works, runner.purse) && (
+      {building && step && line !== CARRY_LINE && goalMet(step.id, runner.works, runner.purse) && (
         <button type="button" data-weiter="" onClick={() => change((old) => complete(old, [step.id]))}>Weiter</button>
       )}
       <button type="button" aria-label={`${SPEAKER} wegschicken`} onClick={() => hide(true)}>✕</button>

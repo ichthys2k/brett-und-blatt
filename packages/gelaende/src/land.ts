@@ -48,8 +48,15 @@ export class Land {
   /** Fassungen aus früheren Zuschnitten, damit `revision` nie zurückläuft. */
   private readonly before = new Map<string, number>();
   private slidEarlier = 0;
+  private outside: ((tx: number, tz: number) => boolean) | null = null;
 
   constructor(private readonly strata: Strata, private readonly holds?: (i: number, j: number) => boolean) {}
+
+  /** Naht zu Nachbargebieten (`DigSite.seam`): Kacheln, die schon jemand anderes führt, halten den Rand nicht fest. */
+  seam(outside: (tx: number, tz: number) => boolean): void {
+    this.outside = outside;
+    for (const { site } of this.clusters) site.seam(outside);
+  }
 
   /** Lädt gespeicherte Stücke, ohne etwas neu anzustoßen. */
   load(pieces: readonly LandPiece[]): void {
@@ -88,7 +95,8 @@ export class Land {
 
   /** Darf sich der Punkt ändern? */
   canEdit(i: number, j: number): boolean {
-    return editableIn((tx, tz) => this.has(tx, tz), i, j);
+    const { tx, tz } = locate(i, j);
+    return this.has(tx, tz) && editableIn((a, b) => this.has(a, b) || this.outside?.(a, b) === true, i, j);
   }
 
   cm(i: number, j: number): Cm | null {
@@ -222,6 +230,7 @@ export class Land {
     }
     const open = new Set(group.flatMap((p) => [...tilesOf(p.region)]));
     const site = new DigSite(region, { width, height: th * TILE_CELLS, cm }, this.strata, { columns, sliding }, this.holds, (a, b) => open.has(tileKey(a, b)));
+    if (this.outside) site.seam(this.outside);
     return { site, pieces: group.map((p) => p.region) };
   }
 }

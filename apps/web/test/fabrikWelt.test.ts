@@ -43,7 +43,8 @@ describe('composeGround', () => {
 
   it('nimmt je Kachel das Feld, das sie führt', () => {
     expect([both.covers(0, 0), both.covers(3, 3), both.covers(1, 1)]).toEqual([true, true, false]);
-    expect([both.revision(0, 0), both.revision(3, 3)]).toEqual([1, 2]);
+    // Die Fassung zählt beide, damit sich die Nachbarkachel an der Naht neu zeichnet.
+    expect([both.revision(0, 0), both.revision(3, 3)]).toEqual([3, 3]);
     // Punkt 96 liegt in Kachel 3, Punkt 0 in Kachel 0.
     expect([both.cm(0, 0), both.cm(96, 96)]).toEqual([1, 2]);
   });

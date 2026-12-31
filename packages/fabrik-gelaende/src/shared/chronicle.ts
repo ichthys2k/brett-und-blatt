@@ -1,15 +1,18 @@
 /*
- * Die Fabrik im Protokoll einer gemeinsamen Stadt (#2577): Schlüssel und Werte für Häuser, Bahnen und Linien, dazu die Züge, mit
+ * Die Fabrik im Protokoll einer gemeinsamen Stadt (#2577): Schlüssel und Werte für Häuser, Bahnen, Linien und Lasttiere, dazu die Züge, mit
  * denen die Leitung zurücknimmt. Nur der Server nutzt das. Rein, ohne React und three.
  *
  * Ein Großprojekt steht mit seiner Art darin, vor dem Abbauen ganz: So kommt zurück, was schon verbaut war.
  *
- * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen, Halden, was zu einer Baustelle gebracht wird und das Umräumen von Hand. Ein zurückgeholtes Lager kommt leer zurück.
+ * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen, Halden, was zu einer Baustelle gebracht wird, „Zuerst bauen“ und das Umräumen von Hand. Ein zurückgeholtes Lager kommt leer zurück.
  */
 import type { Track } from '@brett-und-blatt/bahn';
 import type { Edit, Plot, PlacedBuilding } from '@brett-und-blatt/fabrik';
 import { plotAfter } from '@brett-und-blatt/fabrik/plan';
 import { plotOf, type Change, type Journal, type Value } from '@brett-und-blatt/werkort';
+import { CELL_M } from '@brett-und-blatt/gelaende';
+import { lasttiereAn } from '../baustellen';
+import type { StufeNr } from '../fuhren';
 import type { Area } from '../hill';
 import type { Project } from '../projects';
 import { MAX_RAILS } from '../rails';
@@ -20,6 +23,8 @@ import type { FactoryMove, RestoredHouse } from './moves';
 type Built = Pick<PlacedBuilding, 'type' | 'at' | 'recipe' | 'filter'>;
 const houseKey = (site: number, id: number): string => `haus:${site}:${id}`;
 const projectKey = (site: number): string => `projekt:${site}`;
+/** Wert ist die Stufe. */
+const animalKey = (id: number): string => `lasttier:${id}`;
 const laneKey = (site: number, lane: number): string => `bahn:${site}:${lane}`;
 const houseText = ({ type, at, recipe, filter }: Built): string => [type, at, recipe, filter].join(' ');
 
@@ -41,7 +46,7 @@ const lineText = (works: Works, line: Line): string => {
   return [draft.count, draft.partial ? 1 : 0, route.travelTicks, route.backTicks ?? route.travelTicks, ...(rail ? [rail] : [])].join(' ');
 };
 
-const isFactoryKey = (key: string): boolean => /^(haus|bahn|linie|projekt):/.test(key);
+const isFactoryKey = (key: string): boolean => /^(haus|bahn|linie|projekt|lasttier):/.test(key);
 
 /** Jetziger Wert eines Schlüssels; `undefined`, wenn er nicht zur Fabrik gehört. */
 export function factoryValue(works: Works, key: string): Value | undefined {
@@ -51,6 +56,10 @@ export function factoryValue(works: Works, key: string): Value | undefined {
     return line ? lineText(works, line) : null;
   }
   const [kind, site, id] = key.split(':');
+  if (kind === 'lasttier') {
+    const animal = works.fuhrwerk?.arbeiter.find((a) => a.id === Number(site));
+    return animal ? String(animal.stufe) : null;
+  }
   const at = works.factory.sites.find((s) => s.id === Number(site));
   if (!at) return null;
   if (kind === 'projekt') return works.hills.find((h) => h.site.id === at.id)?.project?.kind ?? null;
@@ -71,11 +80,17 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
   const setAt = move.k === 'set' ? works.hills[move.area]?.site.buildings.get(move.id) : undefined;
   const setKey = setAt && move.k === 'set' ? houseKey(works.hills[move.area]!.site.id, move.id) : null;
   const was = (setKey && factoryValue(works, setKey)) ?? null;
+  const animal = move.k === 'upgrade' ? works.fuhrwerk?.arbeiter.find((a) => a.id === move.id) : undefined;
+  const wasStage = animal?.stufe;
   const wasLines = lines && new Map([...lines].map(([key, l]) => [key, lineText(works, l)]));
   if (!run()) return;
 
   const note = (spot: string, changes: Change[]): void => journal.note(who, shared.ms, spot, changes);
-  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample' || move.k === 'bring' || move.k === 'placed' || move.k === 'stow' || move.k === 'fetch') return;
+  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample' || move.k === 'bring' || move.k === 'placed' || move.k === 'stow' || move.k === 'fetch' || move.k === 'rush') return;
+  if (move.k === 'upgrade') {
+    if (animal) note(plotOf(animal.heim.i * CELL_M * 100, animal.heim.j * CELL_M * 100), [[animalKey(animal.id), String(wasStage), String(animal.stufe)]]);
+    return;
+  }
   if (move.k === 'project' || move.k === 'unproject') {
     const { area, site, project: now } = works.hills[move.area]!;
     // Nur eine andere Stelle ist kein neues Projekt.
@@ -194,6 +209,14 @@ export function restoreMoves(works: Works, changes: readonly Change[]): { moves:
     }
     restoreProject();
   });
+
+  for (const [key, , then] of changes) {
+    if (!key.startsWith('lasttier:')) continue;
+    const id = Number(key.split(':')[1]);
+    const area = works.hills.findIndex((hill) => lasttiereAn(works, hill).some((a) => a.id === id));
+    if (area < 0 || then === null) stuck++;
+    else moves.push({ k: 'upgrade', area, id, stufe: Number(then) as StufeNr });
+  }
 
   let rails = works.rails.length;
   const areaOfSite = (id: string): number => works.hills.findIndex((h) => h.site.id === Number(id));

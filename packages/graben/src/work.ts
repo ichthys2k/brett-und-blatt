@@ -107,6 +107,18 @@ interface OpenPit {
   changes: number;
 }
 
+/**
+ * Boden, den ein anderer führt und in den Geländeaufträge hineinreichen dürfen, etwa ein Fabrikplatz (Paket G7). Von Hand wird
+ * dort nicht gegraben; `changed` meldet dem Besitzer jeden geänderten Punkt.
+ */
+export interface OrderGround {
+  covers(tx: number, tz: number): boolean;
+  site: DigSite;
+  /** Unter Gebautem, auf Halden und in der Grube bleibt der Boden. */
+  blocked(i: number, j: number): boolean;
+  changed(i: number, j: number): void;
+}
+
 export class DigWork implements LiveField {
   private readonly pits: OpenPit[] = [];
   /** Offene Kacheln und die Gruben, die an sie stoßen; ohne offenes Land leer. */
@@ -166,6 +178,34 @@ export class DigWork implements LiveField {
       if (inLand.has(pit.region.id)) this.pits.push(this.landEntry(pit));
       else this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, place.strata, pit, this.holds), changes: 0 });
     }
+  }
+
+  private groundsNow: readonly OrderGround[] = [];
+
+  /** Nachbargebiete für Aufträge; setzt die Naht auf beiden Seiten. */
+  set grounds(list: readonly OrderGround[]) {
+    if (list.length === this.groundsNow.length && list.every((g, n) => g === this.groundsNow[n])) return;
+    this.groundsNow = list;
+    this.seam();
+  }
+
+  private groundAtPoint(i: number, j: number): OrderGround | null {
+    const tx = Math.floor(i / TILE_CELLS);
+    const tz = Math.floor(j / TILE_CELLS);
+    return this.groundsNow.find((g) => g.covers(tx, tz)) ?? null;
+  }
+
+  private seam(): void {
+    this.land.seam((tx, tz) => this.groundsNow.some((g) => g.covers(tx, tz)));
+    for (const ground of this.groundsNow) ground.site.seam((tx, tz) => this.land.has(tx, tz));
+  }
+
+  /** Wo ein Auftrag an diesem Punkt arbeiten darf: eigene Grube oder ein Nachbargebiet. */
+  private orderEntry(i: number, j: number): { site: DigSite; done: () => void } | null {
+    const ground = this.groundAtPoint(i, j);
+    if (ground) return ground.site.canEdit(i, j) && !ground.blocked(i, j) ? { site: ground.site, done: () => (ground.changed(i, j), void this.count++) } : null;
+    const entry = this.entryAt(i, j);
+    return entry ? { site: entry.site, done: () => this.changed(entry) } : null;
   }
 
   /** Zufällige Kennung des Werkorts. */
@@ -525,9 +565,9 @@ export class DigWork implements LiveField {
   openLand({ tx, tz, tw, th }: Pick<Region, 'tx' | 'tz' | 'tw' | 'th'>): boolean {
     const rule = this.place.land;
     if (!rule || tw < 1 || th < 1) return false;
-    const covered = (a: number, b: number): boolean => this.pits.some(({ pit: { region: r } }) => a >= r.tx && a < r.tx + r.tw && b >= r.tz && b < r.tz + r.th);
-    // Ein Platz, der ans offene Land stößt, ginge darin auf; das kommt erst mit Paket G7.
-    const plots = this.pits.filter(({ pit }) => pit.region.id.startsWith('fabrik-'));
+    const covered = (a: number, b: number): boolean => this.groundsNow.some((g) => g.covers(a, b)) || this.pits.some(({ pit: { region: r } }) => a >= r.tx && a < r.tx + r.tw && b >= r.tz && b < r.tz + r.th);
+    // Ein eigener Platz unter den Gruben, der ans offene Land stößt, ginge darin auf. Kennt man ihn als Nachbargebiet, gibt es eine Naht.
+    const plots = this.pits.filter(({ pit: { region: r } }) => r.id.startsWith('fabrik-') && !this.groundsNow.some((g) => g.covers(r.tx, r.tz)));
     const closed = (a: number, b: number): boolean => rule.closed?.(a, b) === true || plots.some(({ pit: { region: r } }) => touches(r, { ...r, tx: a, tz: b, tw: 1, th: 1 }));
     const fresh: Pit[] = [];
     for (let b = tz - 1; b <= tz + th; b++) {
@@ -548,13 +588,14 @@ export class DigWork implements LiveField {
     this.land.add(fresh);
     for (const pit of fresh) this.pits.push(this.landEntry(pit));
     this.absorb();
+    this.seam();
     this.count++;
     return true;
   }
 
   /** Liegen alle Punkte schon dort, wo man arbeiten darf? Öffnet nichts. */
   protected canOrder(targets: readonly OrderPoint[]): boolean {
-    return this.orderIssues(targets).length === 0 && (this.place.land !== undefined || targets.every(({ i, j }) => this.entryAt(i, j) !== null));
+    return this.orderIssues(targets).length === 0 && (this.place.land !== undefined || targets.every(({ i, j }) => this.orderEntry(i, j) !== null));
   }
 
   /** Der Punkt, wenn man ihn ändern darf, samt Grube. */
@@ -589,6 +630,8 @@ export class DigWork implements LiveField {
 
   /** Lässt sich hier überhaupt graben, oder steht etwas darauf? */
   mayChange(i: number, j: number): boolean {
+    const ground = this.groundAtPoint(i, j);
+    if (ground) return !ground.blocked(i, j);
     return this.place.mayChange?.(i, j) !== false;
   }
 
@@ -633,11 +676,11 @@ export class DigWork implements LiveField {
    */
   giveOrder(targets: readonly OrderPoint[]): TerrainOrder | null {
     if (targets.length === 0 || this.orderIssues(targets).length > 0) return null;
-    if (targets.some(({ i, j }) => !this.entryAt(i, j))) {
+    if (targets.some(({ i, j }) => !this.orderEntry(i, j))) {
       const tiles = targets.map(({ i, j }) => ({ tx: Math.floor(i / TILE_CELLS), tz: Math.floor(j / TILE_CELLS) }));
       const [tx, tz] = [Math.min(...tiles.map((t) => t.tx)), Math.min(...tiles.map((t) => t.tz))];
       const [tw, th] = [Math.max(...tiles.map((t) => t.tx)) - tx + 1, Math.max(...tiles.map((t) => t.tz)) - tz + 1];
-      if (!this.openLand({ tx, tz, tw, th }) || targets.some(({ i, j }) => !this.entryAt(i, j))) return null;
+      if (!this.openLand({ tx, tz, tw, th }) || targets.some(({ i, j }) => !this.orderEntry(i, j))) return null;
     }
     const last = this.ordersNow.reduce((max, { id }) => Math.max(max, Number(/^auftrag-(\d+)$/.exec(id)?.[1] ?? 0)), 0);
     const order = newOrder(`auftrag-${last + 1}`, targets);
@@ -689,9 +732,9 @@ export class DigWork implements LiveField {
   private get orderSite(): OrderSite {
     return {
       cm: (i, j) => this.cm(i, j),
-      top: (i, j) => this.entryAt(i, j)?.site.top(i, j).material ?? null,
+      top: (i, j) => this.orderEntry(i, j)?.site.top(i, j).material ?? null,
       blocked: (kind, i, j) => {
-        const entry = this.entryAt(i, j);
+        const entry = this.orderEntry(i, j);
         if (!entry || !this.mayChange(i, j) || standsOn(this.stationsNow, i, j) || this.helpedAt(i, j)) return true;
         if (this.forest?.blocksDigging(i, j, this.forestNow)) return true;
         if (kind !== 'dig') return false;
@@ -703,7 +746,7 @@ export class DigWork implements LiveField {
   }
 
   private digForOrder({ order, i, j, units }: OrderJob): boolean {
-    const entry = this.entryAt(i, j)!;
+    const entry = this.orderEntry(i, j)!;
     const at = heapSpot(this.ordersNow.find((o) => o.id === order)!);
     // Vor dem Graben prüfen, ob der Haufen Platz hat: Verloren gehen darf nichts.
     let room = this.soilNow;
@@ -715,18 +758,18 @@ export class DigWork implements LiveField {
     const moved = entry.site.apply({ kind: 'dig', tick: this.tick, seq: this.nextSeq++, region: entry.site.region.id, i, j, units });
     if (moved.length === 0) return false;
     for (const [material, n] of moved) this.soilNow = changeSoil(this.soilNow, at.i, at.j, material, n)!;
-    this.changed(entry);
+    entry.done();
     this.uproot(i, j);
     return true;
   }
 
   private dumpForOrder({ i, j, units, from }: OrderJob): boolean {
-    const entry = this.entryAt(i, j)!;
+    const entry = this.orderEntry(i, j)!;
     const [a, b, material] = from!;
     const moved = entry.site.apply({ kind: 'dump', tick: this.tick, seq: this.nextSeq++, region: entry.site.region.id, i, j, units, material });
     if (moved.length === 0) return false;
     this.soilNow = changeSoil(this.soilNow, a, b, material, -moved[0]![1])!;
-    this.changed(entry);
+    entry.done();
     return true;
   }
 
@@ -778,7 +821,7 @@ export class DigWork implements LiveField {
   }
 
   cm(i: number, j: number): Cm {
-    return (this.siteAt(i, j) ?? this.sharedAt(i, j) ?? this.place.base).cm(i, j);
+    return (this.groundAtPoint(i, j)?.site ?? this.siteAt(i, j) ?? this.sharedAt(i, j) ?? this.place.base).cm(i, j);
   }
 
   surface(i: number, j: number): { material: MaterialId; loose: boolean } | null {

@@ -157,6 +157,8 @@
 .hfa-knoepfe > * { flex: 1 1 auto; }
 .hfa-linien { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .hfa-linien li { display: grid; gap: 2px; padding: 10px 12px; border: 2px solid rgba(128, 100, 70, 0.45); border-radius: 12px; }
+.hfa-tierpreis { display: flex; align-items: center; gap: 4px; }
+.hfa-tierpreis > span { flex: 1; }
 .hfa-zustand { font-weight: 700; }
 .hfa-zustand::before { content: '✓ '; }
 .hfa-zustand[data-gut='nein']::before { content: '! '; }

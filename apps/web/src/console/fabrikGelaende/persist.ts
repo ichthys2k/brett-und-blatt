@@ -9,6 +9,7 @@ import { OLD_FACTORY } from '../../lib/factoryStore';
 import type { LoadOutcome, SaveOutcome } from '../../lib/worksiteStore';
 import { dauer, MELDEN_AB_MS } from '@brett-und-blatt/fabrik-gelaende/echazwerk/abwesenheit';
 import type { Ground } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { starteAnlieferung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { restoreWorks, storeWorks, withoutPlot } from '@brett-und-blatt/fabrik-gelaende/save';
 import { exampleWorks, type Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -42,11 +43,14 @@ export interface Session {
   awayMs: number;
 }
 
-/** Was beim Öffnen gilt. `id`: Kennung für einen neuen Stand. `alone`: Nur dieses Fenster hat die Fabrik offen. Lässt sich ein Stand nicht lesen, läuft die Beispielfabrik. */
-export function openSession(read: LoadOutcome, alone: boolean, ground: Ground, now: number, id: string = SAVE_ID): Session {
-  const fresh = (trouble: Trouble | null, worksite = createWorksite(id)): Session => (
-    { works: exampleWorks(ground), worksite, stored: false, trouble, awayMs: 0 }
-  );
+/** Was beim Öffnen gilt. `id`: Kennung für einen neuen Stand. `alone`: Nur dieses Fenster hat die Fabrik offen. Lässt sich ein Stand nicht lesen, läuft die Beispielfabrik. `delivery`: Ein neuer Stand beginnt mit Anlieferung. */
+export function openSession(read: LoadOutcome, alone: boolean, ground: Ground, now: number, id: string = SAVE_ID, delivery = false): Session {
+  const fresh = (trouble: Trouble | null, worksite = createWorksite(id)): Session => {
+    const works = exampleWorks(ground);
+    // Nicht, wenn hier nur zugesehen wird, weil schon ein Stand da ist.
+    if (delivery && (trouble === null || !locks(trouble))) starteAnlieferung(works);
+    return { works, worksite, stored: false, trouble, awayMs: 0 };
+  };
   if (!read.ok) return fresh(read.reason);
   const other = alone ? null : 'foreign';
   if (!read.worksite) return fresh(other);

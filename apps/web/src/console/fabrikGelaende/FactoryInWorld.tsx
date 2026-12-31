@@ -15,6 +15,7 @@ import type { BuildSlot } from './buildSlot';
 import { FigurZeiger } from './FigurZeiger';
 import { clear } from './cleared';
 import { footprints, withVillage } from './footprints';
+import { BuildScene } from './buildScene';
 import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { HillCamera, Pointer } from './HillStage';
 import { useLightGraphics } from './light';
@@ -26,7 +27,7 @@ import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { villagesKey } from './village';
-import { AreaScenes, lineInSight, nearestArea } from './areaScenes';
+import { AreaScenes, SIGHT, lineInSight, nearestArea } from './areaScenes';
 
 /** Näher als das gilt man als „an der Fabrik“. */
 const NEAR = 30;
@@ -90,7 +91,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
   const size = useThree((s) => s.size);
-  const [scene, setScene] = useState<{ runner: Runner; areas: AreaScenes; lines: LineMarks; carriers: CarrierScene } | null>(null);
+  const [scene, setScene] = useState<{ runner: Runner; areas: AreaScenes; lines: LineMarks; carriers: CarrierScene; sites: BuildScene } | null>(null);
   const here = useRef<Here>(NOWHERE);
   const look = useRef({ wait: 0, lines: false });
 
@@ -109,12 +110,14 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
       areas: new AreaScenes(runner.works, (area) => new AreaScene(runner.works.hills[area]!, { crane, hopper }, look, light)),
       lines: new LineMarks(runner.works),
       carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
+      sites: new BuildScene(runner.works),
     };
     setScene(made);
     return () => {
       setScene(null);
       made.lines.dispose();
       made.carriers.dispose();
+      made.sites.dispose();
       made.areas.dispose();
     };
   }, [runner, assets, plain, light]);
@@ -137,13 +140,14 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
     if (scene?.runner !== runner) return;
     const { works } = runner;
     const { x, z } = camera.position;
-    const { areas, lines, carriers } = scene;
+    const { areas, lines, carriers, sites } = scene;
     look.current.wait -= dt;
     // Im Baumodus schaut die Kamera auch auf ferne Plätze, darum zählt fürs Bild sie und nicht die Figur.
     if (look.current.wait <= 0) {
       look.current.wait = LOOK;
       areas.follow(x, z);
-      look.current.lines = lineInSight(works, x, z);
+      // Die Träger der Baustellen gehen auch ohne Linie in der Nähe.
+      look.current.lines = lineInSight(works, x, z) || (works.fuhrwerk !== null && nearestArea(works, x, z).away < SIGHT);
       const at = feet() ?? { x, z };
       const now = hereAt(works, at.x, at.z);
       if (!same(now, here.current)) {
@@ -156,10 +160,12 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
     areas.root.visible = seen;
     lines.mesh.visible = seen && look.current.lines && lines.mesh.count > 0;
     carriers.root.visible = seen && look.current.lines;
+    sites.root.visible = seen;
     const tick = runner.frame(dt, works.hills.map((_, i) => (seen ? areas.drawn.get(i)?.near ?? NOTHING : NOTHING)));
     if (!seen) return;
     camera.updateMatrixWorld();
     if (look.current.lines) carriers.update(tick, still);
+    sites.update();
     for (const [i, area] of areas.drawn) {
       area.setBuild(works.hills[i]!.bau);
       area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i] ?? null, runner.pulses[i] ?? null, most / Math.max(2, areas.drawn.size), still, building);
@@ -170,6 +176,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
     <>
       <primitive object={scene.lines.mesh} />
       <primitive object={scene.carriers.root} />
+      <primitive object={scene.sites.root} />
       <primitive object={scene.areas.root} />
       {build && (
         <>
