@@ -68,7 +68,7 @@ import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeige
 import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { inKartenOrt, kartenColliders, kartenSensoren } from '../kartenorte';
 import { Kartenorte } from './Kartenorte';
 import { BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
@@ -190,6 +190,7 @@ import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { MITMACH_WEGE, ortsGruppen } from '../menueOrte';
 import { WASSER_Y } from '../relief';
 import { SPAETER, stadtSteht } from './spaeter';
+import { sparsameMatrizen } from './matrizen';
 import { lageSpeicher, neuerStand, type Lage as Standort } from './kartenLage';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { digSolids, mergeSolids } from '../grabenFest';
@@ -865,6 +866,13 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
  * Steht als Letztes in der Suspense-Grenze der Stadt, läuft also erst, wenn deren Modelle da sind. Meldet `fertig`,
  * sobald alle Kenney-Schichten ihre Netze gebaut haben und danach ein paar Bilder gezeichnet wurden.
  */
+/** Weltmatrizen nur dort nachrechnen, wo sich etwas bewegt hat (#2945). */
+function Matrizen() {
+  const scene = useThree((s) => s.scene);
+  useLayoutEffect(() => sparsameMatrizen(scene), [scene]);
+  return null;
+}
+
 function StadtFertig({ onLadeschritt }: { onLadeschritt: ((schritt: 'bauen' | 'fertig') => void) | undefined }) {
   const ruhig = useRef(0);
   useEffect(() => () => stadtSteht(false), []);
@@ -2959,6 +2967,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
         <GrafikRegler />
+        <Matrizen />
         <Leuchten />
         <Szene
           {...(onLadeschritt ? { onLadeschritt: ladeSchritt } : {})}
