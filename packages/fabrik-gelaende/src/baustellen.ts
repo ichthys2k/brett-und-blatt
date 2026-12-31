@@ -8,10 +8,10 @@
 import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARES, advanceFactory, changeStock, takeOutStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, UNITS_PER_WARE, inRegion } from '@brett-und-blatt/gelaende';
 import { GRUENDE } from './echazwerk/zug';
-import { bestelle, bestellt, bringeOhneWege, erreicht, geliefert, neuesFuhrwerk, readFuhrwerk, stelleEin, verteile, ziehZurueck, zuerst, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
+import { bestelle, bestellt, bringeOhneWege, erreicht, geliefert, istLasttier, naechsteStufe, neuesFuhrwerk, readFuhrwerk, stelleEin, verteile, ziehZurueck, zuerst, type Arbeiter, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
 import type { Area, Hill } from './hill';
 import { counted } from './projectWork';
-import { around, priceOf, type Purse } from './shared/cost';
+import { around, lackingGoods, pay, priceOf, upgradePrice, type Purse } from './shared/cost';
 import { needsSample, tradeWare } from './trade';
 import type { Works } from './works';
 
@@ -192,6 +192,30 @@ export function eile(works: Works, hill: Hill, id: number): string | null {
 
 export const eilt = (werk: Fuhrwerk, { bestellung }: Baustelle): boolean =>
   bestellung !== 0 && werk.auftraege.some((a) => a.art === 'tragen' && a.bestellung === bestellung && a.prio === 2);
+
+/** Die Lasttiere, die bis zu diesem Platz arbeiten, der Nummer nach. Auch Tiere eines Nachbarplatzes können dabei sein. */
+export function lasttiereAn({ fuhrwerk }: Works, { area }: Hill): Arbeiter[] {
+  return (fuhrwerk?.arbeiter ?? []).filter((a) => istLasttier(a) && erreicht(a.heim, lagerOrt(area))).sort((a, b) => a.id - b.id);
+}
+
+/**
+ * Wertet ein Lasttier auf, bezahlt wie ein Haus auf diesem Platz. Es behält, was es gerade trägt. `stufe` nennt, was die Person
+ * gesehen hat, damit zwei gleichzeitige Züge nicht zweimal aufwerten. Ohne `purse` kostet es nichts, und jede Stufe ist erlaubt: So
+ * nimmt die Leitung einer Stadt zurück. `null` oder warum es nicht geht.
+ */
+export function werteAuf(works: Works, hill: Hill, id: number, stufe: StufeNr, purse: Purse | undefined): string | null {
+  const tier = lasttiereAn(works, hill).find((a) => a.id === id);
+  if (!tier) return 'Dieses Lasttier arbeitet hier nicht.';
+  if (purse) {
+    if (naechsteStufe(tier.stufe) !== stufe) return 'Dieses Lasttier ist inzwischen schon aufgewertet.';
+    const [preis, near] = [upgradePrice(stufe), around(works, hill.area)];
+    const short = lackingGoods(hill.site, purse, preis, near);
+    if (short) return short;
+    pay(hill.site, purse, preis, near);
+  }
+  tier.stufe = stufe;
+  return null;
+}
 
 /** Warum hier nichts mehr kommt oder das Haus trotz allem nicht steht; `null`, solange es vorangeht. Ändert nichts. */
 export function warumWartet(works: Works, baustelle: Baustelle): string | null {

@@ -85,6 +85,19 @@ describe('Allein mit Anlieferung', () => {
     expect(f.runner.changes).toBe(before + 1);
   });
 
+  it('wertet ein Lasttier auf, sichert es und sagt, was fehlt', () => {
+    const f = alone(30);
+    f.runner.build(0, house('sawmill', AT));
+    const { id } = f.works.fuhrwerk!.arbeiter[2]!;
+    const [done, before] = [vi.fn(), f.runner.changes];
+    expect(f.runner.upgrade(0, id, 4, done)).toBe(false);
+    expect([f.runner.message?.text, f.runner.changes, done.mock.calls.length]).toEqual(['Es fehlen noch 20 Brett und 4 Zahnrad (Holz).', before, 0]);
+    changeStock(f.hill.site, WARE.board, 20);
+    changeStock(f.hill.site, WARE['wooden-gear'], 4);
+    expect(f.runner.upgrade(0, id, 4, done)).toBe(true);
+    expect([f.works.fuhrwerk!.arbeiter[2]!.stufe, f.runner.changes, done.mock.calls.length]).toEqual([4, before + 1, 1]);
+  });
+
   it('wartet ohne Material, bis der Beutel abgeladen ist', () => {
     const f = alone(0);
     expect(f.runner.build(0, house('sawmill', AT))).toBe(true);

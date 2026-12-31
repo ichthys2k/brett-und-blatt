@@ -6,10 +6,11 @@
  * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
 import type { Track } from '@brett-und-blatt/bahn';
-import { BAUSTELLE_WEG, brichBaustelleAb, eile } from '@brett-und-blatt/fabrik-gelaende/baustellen';
+import { BAUSTELLE_WEG, brichBaustelleAb, eile, werteAuf } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { TICKS_PER_SECOND, WARES, type Edit } from '@brett-und-blatt/fabrik';
 import type { Lauf, Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
+import type { StufeNr } from '@brett-und-blatt/fabrik-gelaende/fuhren';
 import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { laufe } from '@brett-und-blatt/fabrik-gelaende/baustellen';
@@ -148,6 +149,11 @@ export class Runner {
   /** „Zuerst bauen“ auf einer Baustelle. */
   rush(area: number, id: number): boolean {
     return this.change(() => eile(this.works, this.works.hills[area]!, id));
+  }
+
+  /** Wertet ein Lasttier auf die nächste Stufe auf. Zurücknehmen lässt es sich nicht. */
+  upgrade(area: number, id: number, stufe: StufeNr, done?: () => void): boolean {
+    return this.change(() => werteAuf(this.works, this.works.hills[area]!, id, stufe, this.purse ?? undefined), done);
   }
 
   /** Bricht eine Baustelle ab; was dort liegt, kommt ins Baulager. */

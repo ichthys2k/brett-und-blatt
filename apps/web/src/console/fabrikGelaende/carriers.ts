@@ -44,24 +44,30 @@ const drawn = (vehicle: number): LineVehicle => {
 /** Welche Figur ein Arbeiter der Baustellen bekommt. Die Tierart ist nur Darstellung. */
 const FIGURE: Readonly<Record<StufeNr, LineVehicle>> = { 1: 'porter', 3: 'donkey', 4: 'donkey', 6: 'ox-cart' };
 
+/** Wartende stehen Seite an Seite neben dem Baulager, je vier in einer Reihe. In Metern, der größte Karren ist 4,4 lang und 1,5 breit. */
+const YARD = { first: 2.6, beside: 2.2, row: 5.6 };
+/** Abstand zweier Wege, damit auch Karren aneinander vorbeikommen. */
+const LANE = 1.7;
+
 /** Träger und Lasttiere der Baustellen (`fuhren.ts`): unterwegs geradeaus, ohne Auftrag beim Baulager. */
 function workers({ fuhrwerk }: Works, tick: number, moving: Carrier[], standing: Carrier[]): void {
   if (!fuhrwerk) return;
-  const waiting = new Map<string, number>();
+  /** Jeder hat seinen Platz, auch wenn er unterwegs ist: So rückt niemand nach. */
+  const spots = new Map<string, number>();
   for (const { id, stufe, heim, ort, fuhre } of fuhrwerk.arbeiter) {
     const vehicle = FIGURE[stufe];
+    const key = `${heim.i},${heim.j}`;
+    const n = spots.get(key) ?? 0;
+    spots.set(key, n + 1);
     if (!fuhre) {
-      const key = `${heim.i},${heim.j}`;
-      const n = waiting.get(key) ?? 0;
-      waiting.set(key, n + 1);
-      standing.push({ vehicle, stufe, x: heim.i * CELL_M - 2 + (n % 4) * 1.4, z: heim.j * CELL_M + 2.4 + Math.floor(n / 4) * 1.8, heading: 0, ware: -1, walking: false, way: 0 });
+      standing.push({ vehicle, stufe, x: heim.i * CELL_M + Math.floor(n / 4) * YARD.row, z: heim.j * CELL_M + YARD.first + (n % 4) * YARD.beside, heading: 0, ware: -1, walking: false, way: 0 });
       continue;
     }
     const [dx, dz] = [(fuhre.zu.i - ort.i) * CELL_M, (fuhre.zu.j - ort.j) * CELL_M];
     const length = Math.hypot(dx, dz);
     const part = Math.max(0, Math.min(1, (tick - fuhre.ab) / Math.max(1, fuhre.an - fuhre.ab)));
     // Nebeneinander, damit zwei mit demselben Weg nicht ineinander laufen.
-    const side = ((id % 4) - 1.5) * 0.8;
+    const side = ((id % 4) - 1.5) * LANE;
     const [rx, rz] = length > 0 ? [-dz / length, dx / length] : [1, 0];
     const order = fuhre.phase === 'bringen' ? fuhrwerk.auftraege.find((a) => a.id === fuhre.auftrag) : undefined;
     moving.push({

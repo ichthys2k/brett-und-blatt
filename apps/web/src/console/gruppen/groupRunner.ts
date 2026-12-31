@@ -5,6 +5,7 @@
  */
 import type { Track } from '@brett-und-blatt/bahn';
 import { BAUSTELLE_WEG } from '@brett-und-blatt/fabrik-gelaende/baustellen';
+import type { StufeNr } from '@brett-und-blatt/fabrik-gelaende/fuhren';
 import { quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Purse, Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
@@ -112,6 +113,10 @@ export class GroupRunner extends Runner {
 
   override rush(area: number, id: number): boolean {
     return this.send({ k: 'rush', area: area as AreaIndex, id }, 'other');
+  }
+
+  override upgrade(area: number, id: number, stufe: StufeNr, done?: () => void): boolean {
+    return this.send({ k: 'upgrade', area: area as AreaIndex, id, stufe }, 'other', done);
   }
 
   override cancel(area: number, id: number): boolean {

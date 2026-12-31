@@ -26,6 +26,8 @@ export interface Stufe {
   weg: number;
   /** Takte zum Be- und Entladen, zählen zur Fahrt mit Last. */
   laden: number;
+  /** Was das Aufwerten auf diese Stufe kostet, in ganzen Waren. */
+  preis?: Waren;
 }
 
 const handling = (key: string): number => VEHICLE_LOADS.find((v) => v.key === key)!.handling;
@@ -37,10 +39,16 @@ const handling = (key: string): number => VEHICLE_LOADS.find((v) => v.key === ke
 export const STUFEN = {
   1: { name: 'Träger', ladung: 5, wiese: 12, weg: 12, laden: handling('porter') },
   3: { name: 'Esel', ladung: 10, wiese: 12, weg: 8, laden: handling('donkey') },
-  4: { name: 'Esel mit Anhänger', ladung: 20, wiese: 16, weg: 8, laden: 100 },
-  6: { name: 'Ochsenkarren', ladung: 40, wiese: 24, weg: 16, laden: handling('ox-cart') },
+  4: { name: 'Esel mit Anhänger', ladung: 20, wiese: 16, weg: 8, laden: 100, preis: { board: 20, 'wooden-gear': 4 } },
+  6: { name: 'Ochsenkarren', ladung: 40, wiese: 24, weg: 16, laden: handling('ox-cart'), preis: { ashlar: 20, 'wooden-gear': 8 } },
 } as const satisfies Record<number, Stufe>;
 export type StufeNr = keyof typeof STUFEN;
+
+/** Lasttiere vom ersten bis zum stärksten; aufgewertet wird immer um einen Schritt. Träger bleiben Träger. */
+export const LASTTIERE: readonly StufeNr[] = [3, 4, 6];
+export const istLasttier = ({ stufe }: Pick<Arbeiter, 'stufe'>): boolean => LASTTIERE.includes(stufe);
+/** Worauf sich ein Lasttier als Nächstes aufwerten lässt; `null` beim stärksten und bei Trägern. */
+export const naechsteStufe = (stufe: StufeNr): StufeNr | null => (LASTTIERE.includes(stufe) ? LASTTIERE[LASTTIERE.indexOf(stufe) + 1] ?? null : null);
 
 /** So weit vom eigenen Standplatz nimmt ein Arbeiter Aufträge an (Rasterschritte, 128 m). */
 export const REICHWEITE = 128 / CELL_M;

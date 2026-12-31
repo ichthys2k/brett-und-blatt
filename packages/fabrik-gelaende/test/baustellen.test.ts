@@ -1,17 +1,18 @@
 /* Baustellen mit Anlieferung: setzen, beliefern, bauen, abbrechen, auf allen Geräten gleich. Ohne Anlieferung bleibt alles wie vorher. */
-import { BUILDING, WARE, WARES, changeStock, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, RECIPES, WARE, WARES, changeStock, type WareKey } from '@brett-und-blatt/fabrik';
 import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
 import { createWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { describe, expect, it } from 'vitest';
-import { BAUSTELLE_WEG, MANNSCHAFT, eilt, gebracht, starteAnlieferung, warumWartet } from '../src/baustellen';
-import { STUFEN, standort } from '../src/fuhren';
+import { BAUSTELLE_WEG, MANNSCHAFT, eilt, gebracht, lasttiereAn, starteAnlieferung, warumWartet } from '../src/baustellen';
+import { LASTTIERE, STUFEN, naechsteStufe, standort } from '../src/fuhren';
 import { HANG, SITE_KEEP } from '../src/hill';
 import { newProject } from '../src/projects';
-import { priceOf, type Purse } from '../src/shared/cost';
+import { priceOf, upgradePrice, type Purse } from '../src/shared/cost';
 import { advanceTo, applyMove, factoryChecksum, openFactory, type SharedFactory } from '../src/shared/factory';
 import type { FactoryMove } from '../src/shared/moves';
 import { foundingMove } from '../src/shared/tools';
+import { HOUSES } from '../src/works';
 
 const ground = cityPlace();
 const NOW = 1_800_000_000_000;
@@ -324,5 +325,89 @@ describe('„Zuerst bauen“ und die Karte', () => {
     expect(why()).toBeNull();
     run(f, 2);
     expect(why()).toBeNull();
+  });
+});
+
+describe('Lasttiere aufwerten', () => {
+  const GEAR = WARE['wooden-gear'];
+  /** Eine wartende Baustelle, damit die Mannschaft da ist, und Material für beide Stufen. */
+  const crew = (stock = true): SharedFactory => {
+    const f = start();
+    good(f, house('sawmill', AT), purseOf());
+    if (stock) for (const [ware, n] of [[WARE.board, 20], [WARE.ashlar, 20], [GEAR, 12]] as const) changeStock(hang(f).site, ware, n);
+    return f;
+  };
+  const up = (f: SharedFactory, stufe: number, n = 0): FactoryMove => ({ k: 'upgrade', area: 0, id: lasttiereAn(f.works, hang(f))[n]!.id, stufe: stufe as 4 });
+  const stages = (f: SharedFactory) => f.works.fuhrwerk!.arbeiter.map((a) => a.stufe);
+
+  it('geht Stufe für Stufe und kostet genau den Preis', () => {
+    const f = crew();
+    good(f, up(f, 4), purseOf());
+    expect([stages(f), hang(f).site.stock[WARE.board], hang(f).site.stock[GEAR]]).toEqual([[1, 1, 4, 3], 0, 8]);
+    good(f, up(f, 6), purseOf());
+    expect([stages(f), hang(f).site.stock[WARE.ashlar], hang(f).site.stock[GEAR]]).toEqual([[1, 1, 6, 3], 0, 0]);
+    expect(naechsteStufe(6)).toBeNull();
+  });
+
+  it('nimmt auch, was im Beutel ist', () => {
+    const f = crew(false);
+    const purse = purseOf({ board: 20, 'wooden-gear': 5 });
+    good(f, up(f, 4), purse);
+    expect([stages(f), purse.goods]).toEqual([[1, 1, 4, 3], { board: 0, 'wooden-gear': 1 }]);
+  });
+
+  it('lehnt ab und ändert nichts: ohne Material, übersprungen, doppelt, Träger, fremder Platz, erfundene Stufe', () => {
+    const f = crew(false);
+    expect(applyMove(f, up(f, 4), purseOf({ board: 20 }))).toEqual({ ok: false, reason: 'Es fehlen noch 4 Zahnrad (Holz).' });
+    const rich = purseOf({ board: 99, ashlar: 99, 'wooden-gear': 99 });
+    const [porter] = f.works.fuhrwerk!.arbeiter;
+    const before = factoryChecksum(f);
+    const twice = up(f, 4);
+    const moves: unknown[] = [up(f, 6), up(f, 3), { ...up(f, 4), id: porter!.id }, { ...up(f, 4), id: 999 }, { ...up(f, 4), stufe: 2 }, { ...up(f, 4), stufe: 1 }, { ...up(f, 4), area: 9 }];
+    for (const move of moves) expect(applyMove(f, move, rich).ok, JSON.stringify(move)).toBe(false);
+    expect([factoryChecksum(f), rich.goods.board]).toEqual([before, 99]);
+    good(f, twice, rich);
+    expect(applyMove(f, twice, rich).ok).toBe(false);
+    expect(rich.goods.board).toBe(79);
+    // Ohne Anlieferung gibt es niemanden.
+    expect(applyMove(start(false), twice, rich).ok).toBe(false);
+  });
+
+  it('verliert unterwegs nichts, trägt danach mehr und rechnet in jeder Schrittweite gleich', () => {
+    const [a, b] = [crew(), crew()];
+    for (const f of [a, b]) changeStock(hang(f).site, WARE.wood, 120);
+    for (const f of [a, b]) {
+      const by = f === a ? 1 : 7;
+      const go = (ticks: number): void => { for (let left = ticks; left > 0; left -= by) advanceTo(f, f.ms + 50 * Math.min(by, left)); };
+      go(30);
+      expect(f.works.fuhrwerk!.arbeiter.some((w) => w.stufe === 3 && w.fuhre)).toBe(true);
+      good(f, up(f, 4), purseOf());
+      good(f, up(f, 6), purseOf());
+      expect(allWood(f)).toBe(120);
+      for (let n = 0; n < 4; n++) good(f, house('sawmill', cell(40 + n * 6, 70)), purseOf());
+      go(1200);
+      expect(allWood(f)).toBe(120);
+      expect(hang(f).baustellen).toEqual([]);
+    }
+    expect(factoryChecksum(a)).toBe(factoryChecksum(b));
+  });
+
+  it('lädt so viel, wie die Stufe trägt', () => {
+    const f = crew(false);
+    good(f, demolish(AT), purseOf());
+    const { fuhrwerk } = f.works;
+    fuhrwerk!.arbeiter = fuhrwerk!.arbeiter.slice(2);
+    good(f, up(f, 4), purseOf({ board: 20, 'wooden-gear': 4 }));
+    changeStock(hang(f).site, WARE.wood, 20);
+    good(f, house('sawmill', AT), purseOf());
+    run(f, 1);
+    expect(fuhrwerk!.arbeiter.map((w) => (w.fuhre?.menge ?? 0) / UNITS_PER_WARE)).toEqual([20, 0]);
+  });
+
+  it('kostet nur, was sich im Gelände herstellen lässt', () => {
+    for (const stufe of LASTTIERE.slice(1)) {
+      expect(upgradePrice(stufe).length).toBeGreaterThan(0);
+      for (const [ware] of upgradePrice(stufe)) expect(RECIPES.some((r) => HOUSES.includes(r.building) && r.outputs.some(([out]) => out === ware)), WARES[ware]!.name).toBe(true);
+    }
   });
 });

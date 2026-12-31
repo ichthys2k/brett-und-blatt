@@ -600,7 +600,7 @@ Grundlage für Baustellen mit Anlieferung (Plan `docs/plaene/fabrik/traeger-anli
 
 ## Baustellen mit Anlieferung (31.12.2026)
 
-Pakete P2 bis P4 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`. Gilt nur für Stände, in denen `starteAnlieferung(works)` das Fuhrwerk angelegt hat.
+Pakete P2 bis P5, P7 und P10 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`. Gilt nur für Stände, in denen `starteAnlieferung(works)` das Fuhrwerk angelegt hat.
 
 - **Einschalten (nur zum Erproben, unverlinkt):** `anlieferung=1` in der Adresse (`#/welt/mutschelbach?aufbau=1&anlieferung=1`), während eine eigene Fabrik neu beginnt (`deliveryAsked`, `openSession`). Danach steht es im Stand, die Adresse zählt nicht mehr; eine vorhandene Fabrik bleibt, wie sie ist. Ohne Beutel (`?fabrik=1` allein, `#/fabrik-gelaende`) ist Bauen weiter frei und sofort. Klassenstädte, private Welten und die öffentliche Stadt haben keine Anlieferung (P6).
 
@@ -620,6 +620,8 @@ Pakete P2 bis P4 desselben Plans, Regeln in `packages/fabrik-gelaende/src/bauste
 - **Bild (P5):** Gerüst und wachsende Stapel je Baustelle und ein Stapel beim Baulager, solange dort etwas liegt, in einem Zeichenaufruf (`buildScene.ts`). Arbeiter mit Auftrag gehen geradeaus, ohne Auftrag stehen sie beim Baulager und springen beim Wechsel dorthin (`carriers.ts`); bis P7 sehen Träger, Esel und Ochsenkarren aus wie die der Linien.
 - **Karte (P5):** Beim Ansehen angetippt zeigt sie je Ware, wie viel da ist, was im Lager fehlt (`warumWartet`), „Zuerst bauen“, „Abbrechen“ und „Schließen“ (`BuildSite.tsx`).
 - **Figuren (P7):** Die Stufe bestimmt den Körper (`WORKER_BODIES` in `carrierScene.ts`): Träger, Esel, Esel mit Anhänger, Ochsenkarren. Die Regeln kennen nur die Stufe.
+- **Aufwerten (P10):** Fenster „Lasttiere“ hinter „Mehr“ (`Animals.tsx`, nur mit Anlieferung). Jedes Lasttier einzeln und Schritt für Schritt (`LASTTIERE` in `fuhren.ts`): Esel → Esel mit Anhänger (20 Bretter, 4 Holzzahnräder) → Ochsenkarren (20 Quader, 8 Holzzahnräder); Preise sind Startwerte in `STUFEN`. Bezahlt wird wie ein Haus auf diesem Platz (`upgradePrice`, `lackingGoods`, `pay` in `cost.ts`), ein „Zurück“ gibt es nicht. Größere Stufen tragen mehr, gehen aber langsamer. Der Zug `upgrade` nennt Tier und neue Stufe, damit zwei gleichzeitige nicht doppelt zählen; wer unterwegs ist, behält seine Last. Gesichert ist die Stufe im Eintrag `fuhren`, der sie schon kannte; sind die Fuhren unlesbar, beginnen neue Esel. Für Städte vorbereitet, dort aber erst mit P6 nutzbar: aufwerten darf jede Person, öffentlich nur mit eigenem Material; im Protokoll steht es als `lasttier:<Nummer>`, und die Leitung kann es ohne Kosten und ohne Rückgabe zurücknehmen.
+- **Abstand:** Am Baulager hat jeder seinen festen Platz, vier nebeneinander (2,2 m), weitere in der Reihe davor (5,6 m); unterwegs gehen sie auf vier Spuren mit 1,7 m Abstand (`carriers.ts`).
 
 ## Starthilfe mit Maulwurf Mats (29.12.2026)
 

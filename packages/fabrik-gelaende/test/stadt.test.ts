@@ -8,8 +8,10 @@ import { DEPOSITS } from '@brett-und-blatt/world-mutschelbach';
 import type * as Declared from '@brett-und-blatt/fabrik-gelaende/stadt';
 import { describe, expect, it } from 'vitest';
 import { areaAt } from '../src/area';
+import { MANNSCHAFT, lagerOrt, starteAnlieferung } from '../src/baustellen';
 import { citySite, cityView } from '../src/cityDevice';
 import { FactoryCity } from '../src/cityWorld';
+import { stelleEin } from '../src/fuhren';
 import { HANG } from '../src/hill';
 import { foundMove } from '../src/plots';
 import { progressOf, type Place } from '../src/projects';
@@ -175,6 +177,35 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
     expect(JSON.stringify(shownEntries(town.text))).not.toMatch(new RegExp(`${ANNA}|${BEN}`));
     expect(town.do(ANNA, { k: 'unproject', area: 0 })).toBeNull();
     town.expectSame();
+  });
+
+  it('Lasttiere: jede Person darf aufwerten, öffentlich nur mit Eigenem, und die Leitung nimmt es zurück und holt es wieder', () => {
+    for (const own of [false, true]) {
+      const town = new Town(own);
+      // In Städten schaltet noch nichts die Anlieferung ein (P6); die Regeln für den Zug gelten schon.
+      for (const works of [(town.server as unknown as { works: Works }).works, town.device.factory!.works]) {
+        starteAnlieferung(works);
+        for (const stufe of MANNSCHAFT) stelleEin(works.fuhrwerk!, stufe, lagerOrt(works.hills[0]!.area));
+      }
+      const tiers = () => town.device.factory!.works.fuhrwerk!.arbeiter.map((a) => a.stufe);
+      const { id } = town.device.factory!.works.fuhrwerk!.arbeiter[2]!;
+      const boards = () => (own ? town.device.factory!.works.shares.of(town.site, ANNA) : town.site.stock)[WARE.board];
+      const up: FactoryMove = { k: 'upgrade', area: 0, id, stufe: 4 };
+      give(town, ANNA, WARE.board, 20);
+      give(town, ANNA, WARE['wooden-gear'], 4);
+      if (own) expect(town.do(BEN, up)).toMatch(/fehlen/);
+      const who = own ? ANNA : BEN;
+      expect(town.do(who, up)).toBeNull();
+      expect([tiers(), boards()]).toEqual([[1, 1, 4, 3], 0]);
+      town.expectSame();
+      expect(town.revert(who).kept).toBe(0);
+      // Kein Material zurück.
+      expect([tiers(), boards()]).toEqual([[1, 1, 3, 3], 0]);
+      town.expectSame();
+      expect(town.revert(LEAD).kept).toBe(0);
+      expect(tiers()).toEqual([1, 1, 4, 3]);
+      town.expectSame();
+    }
   });
 
   it('zeigt Besuchern, was gebaut ist, aber nicht, wem etwas gehört', () => {

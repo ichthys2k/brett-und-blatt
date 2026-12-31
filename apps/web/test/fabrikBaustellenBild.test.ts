@@ -54,6 +54,19 @@ describe('Baustellen im Bild', () => {
     expect([loaded, grown, hill.baustellen.length]).toEqual([true, true, 0]);
   });
 
+  it('stellt Wartende nebeneinander, auch die größten Karren berühren sich nicht', () => {
+    const { works, hill } = site();
+    starteAnlieferung(works);
+    for (let n = 0; n < 6; n++) stelleEin(works.fuhrwerk!, 6, { i: 100, j: 100 });
+    const spots = carriersOf(works, hill.site.tick);
+    // Der Ochsenkarren ist gezeichnet 4,4 m lang (x) und 1,5 m breit (z).
+    spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) > 4.4 || Math.abs(a.z - b.z) > 1.5).toBe(true)));
+    expect(new Set(spots.slice(0, 4).map((c) => c.x)).size).toBe(1);
+    // Geht einer los, bleiben die anderen stehen.
+    works.fuhrwerk!.arbeiter[0]!.fuhre = { auftrag: 0, phase: 'holen', von: { i: 90, j: 90 }, zu: { i: 90, j: 90 }, menge: 0, ab: 0, an: 1000 };
+    expect(carriersOf(works, hill.site.tick).filter((c) => !c.walking)).toEqual(spots.slice(1));
+  });
+
   it('zeichnet jede Stufe mit eigenem Körper, je Art ein Zeichenaufruf mehr', () => {
     const { works, hill } = site();
     starteAnlieferung(works);

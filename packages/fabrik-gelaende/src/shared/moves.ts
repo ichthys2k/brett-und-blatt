@@ -8,6 +8,7 @@
  * Ein Zug nennt genau das, was die Person gesehen hat. Passt es beim Anwenden nicht mehr, weil jemand schneller war, lehnen
  * ihn alle Geräte mit demselben Grund ab.
  */
+import { LASTTIERE, type StufeNr } from '../fuhren';
 import { FAR_WARES } from '../trade';
 import { PROJECTS, STEPS, type Place, type ProjectId } from '../projects';
 import type { Track } from '@brett-und-blatt/bahn';
@@ -72,6 +73,8 @@ export type FactoryMove =
   | { k: 'unproject'; area: AreaIndex }
   /** „Zuerst bauen“: Die Träger nehmen diese Baustelle (`id` aus `Hill.baustellen`) vor den anderen. */
   | { k: 'rush'; area: AreaIndex; id: number }
+  /** Das Lasttier `id` auf die nächste Stufe (`stufe`) aufwerten, bezahlt auf diesem Platz. */
+  | { k: 'upgrade'; area: AreaIndex; id: number; stufe: StufeNr }
   /** Einen neuen Bauplatz anlegen (`plots.ts`). */
   | FoundMove
   | UndoMove;
@@ -144,6 +147,7 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
     case 'heap': return isCell(m.cell) && HEAP_SIZES.some(({ points }) => points === m.points);
     case 'unline':
     case 'rush': return isId(m.id);
+    case 'upgrade': return isId(m.id) && LASTTIERE.includes(m.stufe as StufeNr);
     case 'stow': return (m.id === 0 || isId(m.id)) && isWare(m.ware) && isInt(m.n, 1, 10_000);
     case 'fetch': return isId(m.id) && isWare(m.ware) && isInt(m.n, 1, 10_000);
     case 'unload':

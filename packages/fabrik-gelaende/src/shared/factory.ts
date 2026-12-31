@@ -15,7 +15,7 @@ import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
-import { abriss, brichBaustelleAb, eile, hindernis, laufe, setzeBaustelle, wirdBaustelle } from '../baustellen';
+import { abriss, brichBaustelleAb, eile, hindernis, laufe, setzeBaustelle, werteAuf, wirdBaustelle } from '../baustellen';
 import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { bringStock, counted } from '../projectWork';
@@ -163,7 +163,7 @@ function applied(shared: SharedFactory, move: FactoryMove, purse: Purse | undefi
 /** Ein Zug am Rechenkern, der sofort gilt. */
 function built(shared: SharedFactory, move: FactoryMove, purse: Purse | undefined, who: string): MoveResult {
   const { works } = shared;
-  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill, around(works, works.hills.find((h) => h.site === site)!.area)) : null), purse ?? NO_PURSE);
+  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill, around(works, works.hills.find((h) => h.site === site)!.area)) : null), purse);
   // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
   settle(shared);
   if (reason !== null) return { ok: false, reason };
@@ -192,7 +192,8 @@ export const PROJECT_ID = 0;
 
 const NO_AREA = 'Diesen Bauplatz gibt es nicht.';
 
-function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Purse): string | null {
+function act(works: Works, move: FactoryMove, who: string, asks: Pays, given: Purse | undefined): string | null {
+  const purse = given ?? NO_PURSE;
   if (move.k === 'found') return works.found(move, who);
   if (move.k === 'line') return [move.from, move.to, ...(move.old ? [move.old] : [])].every(([area]) => works.hills[area]) ? line(works, move) : NO_AREA;
   if (move.k === 'rail') {
@@ -250,6 +251,7 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
     case 'stow': return stow(site, purse, move);
     case 'fetch': return fetchGoods(site, purse, move);
     case 'rush': return eile(works, hill, move.id);
+    case 'upgrade': return werteAuf(works, hill, move.id, move.stufe, given);
     case 'project': {
       const { kind, since } = move;
       const place = { x: move.place.x, y: move.place.y, turn: move.place.turn };
