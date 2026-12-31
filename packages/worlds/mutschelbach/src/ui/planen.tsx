@@ -84,7 +84,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
     setOpen(true);
   };
   const give = () => {
-    if (work?.giveOrder(preview!.targets)) {
+    if (work?.givePlan({ kind, a: a!, b: b!, step })) {
       reset();
       return;
     }
@@ -119,7 +119,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
           <KnsStepperRow label="Höhe" value={step} min={-20} max={20} onChange={setStep} format={(n) => `${n > 0 ? '+' : ''}${((n * PLAN_STEP) / 100).toLocaleString('de-DE')} m`} />
           <KnsInfoRow label="Abtragen" value={inWares(preview.cut)} />
           <KnsInfoRow label="Aufschütten" value={inWares(preview.fill)} />
-          {(why || failed) && <p role="status">{why ?? 'Hier darf nicht gegraben werden.'}</p>}
+          {(why || failed) && <p role="status">{why ?? 'Hier geht das gerade nicht.'}</p>}
         </>
       )}
       {work.orders.length > 0 && (
@@ -127,11 +127,12 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
           {work.orders.map((order, n) => {
             const left = orderProgress(order, work);
             const state = left.done ? 'fertig' : order.paused ? 'pausiert' : `noch ${inWares(left.cutLeft + left.fillLeft)}`;
+            const mine = work.mayChangeOrder(order);
             return (
               <div key={order.id}>
-                <KnsActionRow label={`Auftrag ${n + 1}`} hint={state} action={order.paused ? 'Weiter' : 'Pause'} disabled={left.done} onAction={() => work.changeOrder(order.id, { paused: !order.paused })} />
-                <KnsChoiceRow label="Vorrang" value={`${order.prio}`} choices={PRIOS} onChange={(prio) => work.changeOrder(order.id, { prio: Number(prio) as 0 | 1 | 2 })} />
-                <KnsActionRow label="Auftrag abbrechen" hint="Der Boden bleibt, wie er ist." action="Abbrechen" onAction={() => work.cancelOrder(order.id)} />
+                <KnsActionRow label={`Auftrag ${n + 1}`} hint={state} action={order.paused ? 'Weiter' : 'Pause'} disabled={left.done || !mine} onAction={() => work.changeOrder(order.id, { paused: !order.paused })} />
+                {mine && <KnsChoiceRow label="Vorrang" value={`${order.prio}`} choices={PRIOS} onChange={(prio) => work.changeOrder(order.id, { prio: Number(prio) as 0 | 1 | 2 })} />}
+                {mine && <KnsActionRow label="Auftrag abbrechen" hint="Der Boden bleibt, wie er ist." action="Abbrechen" onAction={() => work.cancelOrder(order.id)} />}
               </div>
             );
           })}
