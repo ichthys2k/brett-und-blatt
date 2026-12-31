@@ -13,7 +13,21 @@ export interface Rail {
   line: { area: number; id: number };
 }
 
+/** Lager am Ende einer Planung. Sie bleibt auf dem Gerät, darum über die Kennung des Platzes und nicht über seine Nummer. */
+export interface PlanEnd {
+  site: number;
+  id: number;
+}
+
+/** Eine gespeicherte Strecke, die noch nicht gebaut ist: ohne Linie und ohne Erdbau. */
+export interface RailPlan {
+  track: Track;
+  from: PlanEnd;
+  to: PlanEnd;
+}
+
 export const MAX_RAILS = 4;
+export const MAX_PLANS = 4;
 /** So viele Punkte passen in der Gruppe in einen Zug (`room.ts` nimmt kurze Nachrichten). */
 export const MAX_SHARED_POINTS = 40;
 
@@ -38,6 +52,22 @@ export function readRails(text: string | null | undefined): Rail[] {
     const list = JSON.parse(text ?? '[]') as unknown;
     if (!Array.isArray(list)) return [];
     return (list as Rail[]).filter((r) => r && isRailTrack(r.track) && isStoreRef(r.from) && isStoreRef(r.to) && isStoreRef(r.line)).slice(0, MAX_RAILS);
+  } catch {
+    return [];
+  }
+}
+
+const isPlanEnd = (v: unknown): v is PlanEnd => {
+  const end = v as PlanEnd | null;
+  return !!end && Number.isInteger(end.site) && Number.isInteger(end.id) && end.id >= 1;
+};
+
+/** Gespeicherte Planungen; Unlesbares fällt weg. */
+export function readRailPlans(text: string | null | undefined): RailPlan[] {
+  try {
+    const list = JSON.parse(text ?? '[]') as unknown;
+    if (!Array.isArray(list)) return [];
+    return (list as RailPlan[]).filter((p) => p && isRailTrack(p.track) && isPlanEnd(p.from) && isPlanEnd(p.to)).slice(0, MAX_PLANS);
   } catch {
     return [];
   }

@@ -6,7 +6,7 @@ import { topModal, useInputIntent } from '@brett-und-blatt/ui';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sound } from '../../lib/sound';
 import type { Runner } from '../fabrikGelaende/runner';
-import { BUILDS, GRADES, MAX_RAILS, RADII, UP_STEP, planRail, storeNear, trainTravel, warename, type Plan } from './railModel';
+import { BUILDS, GRADES, MAX_PLANS, MAX_RAILS, RADII, UP_STEP, asRailPlan, pegsOf, planRail, radiusOf, railPlanName, storeNear, trainTravel, warename, type Plan } from './railModel';
 import type { RailStore } from './railStore';
 import { Sticker, type ArtName } from '../fabrikGelaende/sticker';
 import { canEase, ease, panelLine } from './railGuide';
@@ -16,7 +16,7 @@ import './rail.css';
 const PAN = 16;
 
 export function RailPanel({ runner, store }: { runner: Runner; store: RailStore }) {
-  const { pegs, chosen, rails, camera, radius, grade, seek } = useSyncExternalStore(store.subscribe, store.get);
+  const { pegs, chosen, rails, plans, editing, camera, radius, grade, seek } = useSyncExternalStore(store.subscribe, store.get);
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const [ware, setWare] = useState<number | null>(null);
   const [more, setMore] = useState(false);
@@ -50,17 +50,33 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
   const plan = planRail(runner.works, pegs, { radius, grade });
   const wares = plan.from ? runner.works.waresAt(plan.from) : [];
   const chosenWare = ware !== null && wares.includes(ware) ? ware : wares[0];
-  const ready = plan.problems.length === 0 && pegs.length > 1 && !!plan.from && !!plan.to && chosenWare !== undefined;
+  const full = rails.length >= MAX_RAILS;
+  const ready = !full && plan.problems.length === 0 && pegs.length > 1 && !!plan.from && !!plan.to && chosenWare !== undefined;
+  const draft = store.shared ? null : asRailPlan(runner.works, plan);
+  const plansFull = editing < 0 && plans.length >= MAX_PLANS;
   const travel = ready && plan.survey.line ? trainTravel(plan.survey.line) : null;
   const peg = pegs[chosen];
 
-  const build = (): void => {
-    if (!ready || !travel) return;
-    const [from, to, track] = [plan.from!, plan.to!, plan.track];
-    runner.saveRail(from, to, chosenWare, travel, track, (line) => {
+  const lay = ({ from, to, track }: Plan, load: number, time: { there: number; back: number }, planned: number): void => {
+    runner.saveRail(from!, to!, load, time, track, (line) => {
       sound.play('aufbau-band');
-      store.add({ track, from, to, line });
+      store.add({ track, from: from!, to: to!, line }, planned);
     });
+  };
+  const build = (): void => {
+    if (ready && travel) lay(plan, chosenWare, travel, editing);
+  };
+  // Baut die Planung gleich; gibt es etwas zu melden oder zu wählen, öffnet sie sich stattdessen zum Ändern.
+  const buildPlan = (index: number): void => {
+    const { track } = plans[index]!;
+    const drafted = planRail(runner.works, pegsOf(runner.works, track), { radius: radiusOf(track) });
+    const loads = drafted.from ? runner.works.waresAt(drafted.from) : [];
+    if (!full && drafted.problems.length === 0 && drafted.survey.line && loads.length === 1) {
+      lay(drafted, loads[0]!, trainTravel(drafted.survey.line), index);
+      return;
+    }
+    store.editPlan(index);
+    setMore(false);
   };
 
   return (
@@ -121,6 +137,22 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
             }}>Abbauen</button>
           </div>
         ))}
+        {more && plans.map((saved, i) => (
+          <div key={i} className="rail-reihe" role="group" aria-label={`Planung ${i + 1}`}>
+            <span className="ezw-schild">Planung {i + 1}: {railPlanName(runner.works, saved)}</span>
+            <button type="button" className="ezw-knopf" aria-pressed={editing === i} onClick={() => {
+              store.editPlan(i);
+              setMore(false);
+            }}>Ändern</button>
+            <button type="button" className="ezw-knopf" onClick={() => store.dropPlan(i)}>Verwerfen</button>
+            <button type="button" className="ezw-knopf" disabled={full} onClick={() => buildPlan(i)}>Bauen</button>
+          </div>
+        ))}
+        {full && pegs.length > 1 && (
+          <div className="rail-reihe">
+            <span className="ezw-schild">Mehr als {MAX_RAILS} Gleise gehen nicht.</span>
+          </div>
+        )}
         {wares.length > 1 && (
           <div className="rail-reihe" role="group" aria-label="Ware">
             {wares.map((w) => (
@@ -136,7 +168,11 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
           )}
           {canEase(plan, pegs) && <Tool art="wooden-gear" label="Zahnrad einbauen" knopf="zahnrad" onPress={() => store.replace(ease(runner.works, pegs))} />}
           <Tool art="bahn" label="Gleis bauen" knopf="bauen-gleis" main disabled={!ready} onPress={build} />
+          {draft && (
+            <Tool art="paper" label={plansFull ? 'Planungen voll' : 'Planung speichern'} knopf="planung" disabled={plansFull} onPress={() => store.savePlan(draft)} />
+          )}
           <Tool art="mehr" label="Mehr" expanded={more} onPress={() => setMore(!more)} />
+          {editing >= 0 && <span className="ezw-schild">Du änderst Planung {editing + 1}</span>}
           {travel && plan.survey.line && (
             <span className="ezw-schild">{Math.round(plan.survey.line.length / 100)} m Gleis, Fahrt {Math.round((travel.there + 200) / 20)} s</span>
           )}

@@ -10,7 +10,7 @@ import { Raycaster, Vector2 } from 'three';
 import type { Runner } from '../fabrikGelaende/runner';
 import type { RailStore } from './railStore';
 import { arrowsAt } from './railGuide';
-import { CAR, arrowMeshes, disposeGroup, pegMeshes, railMeshes, trainMeshes } from './railScene';
+import { CAR, arrowMeshes, disposeGroup, ghostMeshes, pegMeshes, railMeshes, trainMeshes } from './railScene';
 import { TRAIN, earthwork, placeAt, planRail, survey } from './railModel';
 import { heightAt } from '@brett-und-blatt/gelaende';
 
@@ -18,7 +18,7 @@ import { heightAt } from '@brett-und-blatt/gelaende';
 const TAP = 10;
 
 export function RailLayer({ runner, store }: { runner: Runner; store: RailStore }) {
-  const { rails, planning, pegs, chosen, camera: view, surface } = useSyncExternalStore(store.subscribe, store.get);
+  const { rails, plans, editing, planning, pegs, chosen, camera: view, surface } = useSyncExternalStore(store.subscribe, store.get);
   const surveys = useMemo(() => rails.map((rail) => survey(runner.works, rail.track)), [runner, rails]);
   const field = useMemo(() => earthwork(runner.works.field, surveys), [runner, surveys]);
   const ground = useMemo(() => (x: number, z: number) => heightAt(field, x, z), [field]);
@@ -31,6 +31,11 @@ export function RailLayer({ runner, store }: { runner: Runner; store: RailStore 
 
   const tracks = useMemo(() => surveys.map((s) => (s.line ? railMeshes(s.line, ground) : null)), [surveys, ground]);
   useEffect(() => () => tracks.forEach((t) => t && disposeGroup(t)), [tracks]);
+  const ghosts = useMemo(() => plans.map((plan) => {
+    const { line } = survey(runner.works, plan.track);
+    return line ? ghostMeshes(line) : null;
+  }), [runner, plans]);
+  useEffect(() => () => ghosts.forEach((g) => g && disposeGroup(g)), [ghosts]);
   const trains = useMemo(() => rails.map(() => trainMeshes()), [rails]);
   useEffect(() => () => trains.forEach((t) => t.cars.forEach(disposeGroup)), [trains]);
   const posts = useMemo(() => (planning ? pegMeshes(pegs, ground, chosen) : null), [planning, pegs, ground, chosen]);
@@ -78,6 +83,7 @@ export function RailLayer({ runner, store }: { runner: Runner; store: RailStore 
   return (
     <>
       {tracks.map((t, i) => t && <primitive key={i} object={t} />)}
+      {ghosts.map((g, i) => g && i !== editing && <primitive key={`plan-${i}`} object={g} />)}
       {trains.flatMap((t, n) => t.cars.map((car, i) => <primitive key={`${n}-${i}`} object={car} />))}
       {posts && <primitive object={posts} />}
       {arrows && <primitive object={arrows} />}

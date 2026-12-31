@@ -14,6 +14,7 @@ import { WORKSITE_PURGE_KEY, WorksiteStore, hasWorksite, purgeWorksite, runWorks
 const mia = { name: 'Mia', avatar: '', hasCode: false };
 const ben = { name: 'Ben', avatar: '', hasCode: false };
 const RAILS = 'brett-und-blatt:bahn:';
+const PLANS = 'brett-und-blatt:bahnplan:';
 const GROWN = 'brett-und-blatt:fabrik:gruen:fabrik-hang';
 
 /** `saves`: Kennungen, unter denen schon ein Stand liegt. */
@@ -156,14 +157,14 @@ describe('Neu anfangen', () => {
   });
 
   it('nimmt Gleise, Starthilfe und Merker nur dieser Fabrik mit', () => {
-    const all = ['solo', 'zweite', 'gruppe'].flatMap((s) => [`${RAILS}${s}`, `brett-und-blatt:starthilfe-fabrik:${s}`]).concat(GROWN, `${GROWN}:zweite`);
+    const all = ['solo', 'zweite', 'gruppe'].flatMap((s) => [`${RAILS}${s}`, `${PLANS}${s}`, `brett-und-blatt:starthilfe-fabrik:${s}`]).concat(GROWN, `${GROWN}:zweite`);
     const after = (id: string) => {
       const left = new Set(all);
       removeBeside({ remove: (k) => void left.delete(k), keys: () => [...left] }, id);
       return all.filter((k) => !left.has(k));
     };
-    expect(after('zweite')).toEqual([`${RAILS}zweite`, 'brett-und-blatt:starthilfe-fabrik:zweite', `${GROWN}:zweite`]);
-    expect(after(OLD_FACTORY)).toEqual([`${RAILS}solo`, 'brett-und-blatt:starthilfe-fabrik:solo', GROWN]);
+    expect(after('zweite')).toEqual([`${RAILS}zweite`, `${PLANS}zweite`, 'brett-und-blatt:starthilfe-fabrik:zweite', `${GROWN}:zweite`]);
+    expect(after(OLD_FACTORY)).toEqual([`${RAILS}solo`, `${PLANS}solo`, 'brett-und-blatt:starthilfe-fabrik:solo', GROWN]);
   });
 
   it('merkt das Zuwachsen je Fabrik', () => {

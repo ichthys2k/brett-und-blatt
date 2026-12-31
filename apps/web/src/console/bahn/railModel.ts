@@ -8,10 +8,11 @@
 import { TRACK_RULES, surveyTrack, travelTicks, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
 import { CELL_M, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
+import type { RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { snapshot, type SuggestJob } from './railSuggest';
 
-export { MAX_RAILS, readRails, type Rail } from '@brett-und-blatt/fabrik-gelaende/rails';
+export { MAX_PLANS, MAX_RAILS, readRailPlans, readRails, type Rail, type RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 
 /** Ein abgesteckter Punkt in Metern; `up` hebt oder senkt das Gleis gegenüber dem Boden. */
 export interface Peg {
@@ -196,12 +197,31 @@ export function suggestJob(works: Works, from: Peg, to: Peg, { radius, grade }: 
   return snapshot({ field: works.field, blocked: blockedBy(works) }, start!, end!, radius * 100, grade);
 }
 
-/** Ein Vorschlag als Pflöcke, die man ändert wie selbst gesetzte. */
+/** Ein Vorschlag oder eine gespeicherte Planung als Pflöcke, die man ändert wie selbst gesetzte. */
 export function pegsOf(works: Works, track: Track): Peg[] {
   return track.points.map((p) => {
     const at = { x: p.x / 100, z: p.z / 100 };
-    return { ...at, up: Math.round(p.y - works.heightAt(at.x, at.z) * 100) / 100 + 0, build: p.build ?? 'earth' };
+    return { ...at, up: Math.round(p.y - works.heightAt(at.x, at.z) * 100) / 100 + 0, build: p.build ?? 'earth', ...(p.rack ? { rack: true } : {}) };
   });
+}
+
+/** Der Halbmesser, mit dem die Strecke abgesteckt wurde; ohne Knick steht keiner in ihr. */
+export const radiusOf = (track: Track): number => (track.points[1]?.radius ?? RADIUS * 100) / 100;
+
+/** Die Strecke als Planung; `null`, solange sie nicht von einem Lager zu einem auf einem anderen Platz führt. */
+export function asRailPlan(works: Works, { track, survey: s, from, to }: Plan): RailPlan | null {
+  if (!s.line || !from || !to || from.area === to.area) return null;
+  const end = ({ area, id }: StoreRef) => ({ site: works.hills[area]!.site.id, id });
+  return { track, from: end(from), to: end(to) };
+}
+
+/** „Hang: Stapelplatz 1 → Talplatz: Stapelplatz 1“, auch wenn ein Platz inzwischen weg ist. */
+export function railPlanName(works: Works, { from, to }: RailPlan): string {
+  const name = ({ site, id }: RailPlan['from']): string => {
+    const area = works.hills.findIndex((hill) => hill.site.id === site);
+    return area < 0 ? '(Platz entfernt)' : works.storeName({ area, id });
+  };
+  return `${name(from)} → ${name(to)}`;
 }
 
 /** Fahrzeit des Zugs aus der vermessenen Strecke. */
@@ -256,3 +276,5 @@ export function earthwork(base: LiveField, surveys: readonly Survey[]): LiveFiel
 // ---------------------------------------------------------------- Ablage
 
 export const storageKey = (scope: string): string => `brett-und-blatt:bahn:${scope}`;
+/** Planungen liegen für sich, damit die gebauten Strecken bleiben, wie sie sind. */
+export const planKey = (scope: string): string => `brett-und-blatt:bahnplan:${scope}`;

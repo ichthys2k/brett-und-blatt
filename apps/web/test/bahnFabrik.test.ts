@@ -2,12 +2,12 @@
 import { digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { BUILDING } from '@brett-und-blatt/fabrik';
 import { locate } from '@brett-und-blatt/gelaende';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { offerAt } from '../src/console/fabrikGelaende/Found';
 import { PANEL_LINES, arrowsAt, canEase, dockAt, ease, needOf, panelLine } from '../src/console/bahn/railGuide';
 import { solve } from '../src/console/bahn/railSuggest';
 import { createRailStore, type Seek } from '../src/console/bahn/railStore';
-import { TRAIN, earthwork, endNear, planRail, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
+import { TRAIN, asRailPlan, earthwork, endNear, planRail, railPlanName, readRailPlans, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
 import { HANG, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const works = exampleWorks(digPlace(holeSpielWelt()));
@@ -178,5 +178,49 @@ describe('Bahn an der Fabrik', () => {
     store.tap(END[0] - 5, END[1]);
     expect(store.get().pegs).toHaveLength(2);
     expect(store.get().chosen).toBe(0);
+  });
+
+  it('eine Planung übersteht das Neuladen, ohne Linie; alte Strecken laden unverändert', () => {
+    const old = JSON.stringify([{ track: planRail(works, [peg(...START), peg(...END)]).track, from: hang, to: tal, line: { area: 0, id: 1 } }]);
+    const data = new Map([['brett-und-blatt:bahn:test', old]]);
+    vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) });
+    const routes = () => works.hills.map((h) => h.site.routes.size);
+    const before = routes();
+
+    const store = createRailStore('test', () => works);
+    expect(store.get().rails).toEqual(JSON.parse(old));
+    // Mit Zahnstange, Bogen und Höhe, damit beim Ändern nichts davon verloren geht.
+    const drafted = planRail(works, [peg(...START), { ...peg(760, 910), up: 1.5 }, peg(...END)], { radius: 60 });
+    const draft = asRailPlan(works, drafted)!;
+    expect(asRailPlan(works, planRail(works, [peg(...START)]))).toBeNull();
+    store.open();
+    store.savePlan(draft);
+    expect(store.get().pegs).toEqual([]);
+
+    const again = createRailStore('test', () => works);
+    expect(again.get().plans).toEqual([draft]);
+    expect(again.get().rails).toEqual(JSON.parse(old));
+    expect(data.get('brett-und-blatt:bahn:test')).toBe(old);
+    expect(routes()).toEqual(before);
+    expect(railPlanName(works, draft)).toBe(`${works.storeName(hang)} → ${works.storeName(tal)}`);
+    expect(railPlanName(works, { ...draft, to: { site: -5, id: 1 } })).toContain('(Platz entfernt)');
+    expect(createRailStore('test', () => works, true).get().plans).toEqual([]);
+
+    again.open();
+    again.editPlan(0);
+    const { pegs, radius, editing } = again.get();
+    expect([radius, editing]).toEqual([60, 0]);
+    expect(planRail(works, pegs, { radius }).track).toEqual(draft.track);
+    again.savePlan(draft);
+    expect(again.get().plans).toEqual([draft]);
+    again.editPlan(0);
+    again.add({ track: draft.track, from: hang, to: tal, line: { area: 0, id: 2 } }, 0);
+    expect(again.get().plans).toEqual([]);
+    expect(again.get().rails).toHaveLength(2);
+    again.savePlan(draft);
+    again.dropPlan(0);
+    expect(createRailStore('test', () => works).get().plans).toEqual([]);
+    expect(readRailPlans('Unsinn')).toEqual([]);
+    vi.unstubAllGlobals();
   });
 });
