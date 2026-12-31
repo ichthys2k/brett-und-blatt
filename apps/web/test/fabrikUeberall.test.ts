@@ -1,7 +1,7 @@
 /* „Fabrik überall“ (#2577, F2): Bauplätze anlegen, festschreiben, sichern und laden, gleich auf allen Geräten. */
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { DEPOSITS, SLOPE } from '../../../packages/worlds/mutschelbach/src/grabgebiete';
-import { BUILDING, FORMAT, WARE, changeStock, loadFactory, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, WARE, changeStock, loadFactory, type WareKey } from '@brett-und-blatt/fabrik';
 import { DIG_TILES, areaSiteId } from '@brett-und-blatt/fabrik-gelaende/area';
 import { FAR_SOURCES, HANG, Hill, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { MAX_PLOTS, packGround, packRuns, plantSitesFrom, unpackGround, unpackRuns, verifyFound, type FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
@@ -218,7 +218,7 @@ describe('Sichern und Laden', () => {
     const stored = storeWorks(createWorksite('allein'), f.works, DIG_VERSIONS, f.ms);
     if (!stored.ok) throw new Error(stored.reason);
     const saved = saveWorksite(stored.worksite);
-    expect(JSON.parse(saved['fabrik:albtrauf:kopf']!)).toMatchObject({ format: FORMAT });
+    expect(JSON.parse(saved['fabrik:albtrauf:kopf']!)).toMatchObject({ format: 2 });
     // Ein anderes Gelände darunter ändert nichts: Höhen und Angaben kommen aus dem Stand.
     const other = { ...ground, base: { ...ground.base, cm: (i: number, j: number) => ground.base.cm(i, j) + 3 } };
     const r = restoreWorks(parsed(saved), other, DIG_VERSIONS);

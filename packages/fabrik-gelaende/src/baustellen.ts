@@ -5,10 +5,10 @@
  *
  * Quelle + unterwegs + Baustelle bleibt immer gleich viel. Nur ganze Zahlen und feste Reihenfolgen. Rein, ohne React, three und DOM.
  */
-import { BUILDINGS, TICKS_PER_SECOND, WARES, changeStock, takeOutStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
+import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARES, advanceFactory, changeStock, takeOutStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, UNITS_PER_WARE, inRegion } from '@brett-und-blatt/gelaende';
 import { GRUENDE } from './echazwerk/zug';
-import { bestelle, erreicht, geliefert, neuesFuhrwerk, stelleEin, verteile, ziehZurueck, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
+import { bestelle, bestellt, bringeOhneWege, erreicht, geliefert, neuesFuhrwerk, readFuhrwerk, stelleEin, verteile, ziehZurueck, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
 import type { Area, Hill } from './hill';
 import { counted } from './projectWork';
 import { around, priceOf, type Purse } from './shared/cost';
@@ -31,7 +31,7 @@ export interface Vorhaben {
 
 export interface Baustelle extends Vorhaben {
   id: number;
-  /** Was beim Setzen aus dem Beutel kam. Was die Träger bringen, zählt die Bestellung (`gebracht`). */
+  /** Was beim Setzen gleich da war, aus dem Beutel. Was die Träger bringen, zählt die Bestellung (`gebracht`). */
   da: Waren;
   /** Bestellung im Fuhrwerk; 0 = es fehlte nichts. */
   bestellung: number;
@@ -134,29 +134,42 @@ export function setzeBaustelle(works: Works, hill: Hill, haus: Vorhaben, purse: 
   if (no) return no;
   const probe = haus.recipe === undefined ? null : tradeWare(haus.recipe);
   if (probe !== null && !works.samples.includes(probe)) return needsSample(probe);
+  const id = werk.naechste++;
+  const material = decke(werk, hill, haus, (key, n) => purse.take(key, n));
+  const { type, at, ware, recipe } = haus;
+  hill.baustellen = [...hill.baustellen, { id, type, at, ware, ...(recipe === undefined ? {} : { recipe }), ...material, owner, grund: null }];
+  stelleMannschaft(werk, hill, haus);
+  return null;
+}
+
+/** Legt hin, was `nimm` für den Preis hergibt, und bestellt den Rest. */
+function decke(werk: Fuhrwerk, { area }: Hill, { type, at }: Vorhaben, nimm: (key: WareKey, n: number) => number): Pick<Baustelle, 'da' | 'bestellung'> {
   const da: Waren = {};
   const fehlt: Waren = {};
-  for (const [ware, n] of priceOf(haus.type)) {
+  for (const [ware, n] of priceOf(type)) {
     const { key } = WARES[ware]!;
-    const taken = purse.take(key, n);
+    const taken = nimm(key, n);
     if (taken > 0) da[key] = taken;
     if (taken < n) fehlt[key] = n - taken;
   }
-  const ort = hausOrt(hill.area, haus.type, haus.at);
-  const id = werk.naechste++;
-  const bestellung = Object.keys(fehlt).length > 0 ? bestelle(werk, ort, fehlt) : 0;
-  const { type, at, ware, recipe } = haus;
-  hill.baustellen = [...hill.baustellen, { id, type, at, ware, ...(recipe === undefined ? {} : { recipe }), da, bestellung, owner, grund: null }];
-  if (!werk.arbeiter.some(({ heim }) => erreicht(heim, ort))) for (const stufe of MANNSCHAFT) stelleEin(werk, stufe, lagerOrt(hill.area));
-  return null;
+  return { da, bestellung: Object.keys(fehlt).length > 0 ? bestelle(werk, hausOrt(area, type, at), fehlt) : 0 };
+}
+
+/** Kommt noch niemand bis hierher, kommen neue Arbeiter dazu. */
+function stelleMannschaft(werk: Fuhrwerk, { area }: Hill, { type, at }: Vorhaben): void {
+  const ort = hausOrt(area, type, at);
+  if (!werk.arbeiter.some(({ heim }) => erreicht(heim, ort))) for (const stufe of MANNSCHAFT) stelleEin(werk, stufe, lagerOrt(area));
+}
+
+function insBaulager(site: Site, waren: Waren): void {
+  for (const { id, key } of WARES) if (waren[key]) changeStock(site, id, waren[key]);
 }
 
 /** Räumt die Baustelle weg. Was dort liegt oder unterwegs ist, kommt ins Baulager des Platzes. */
 export function brichBaustelleAb(works: Works, hill: Hill, baustelle: Baustelle): void {
   hill.baustellen = hill.baustellen.filter((b) => b !== baustelle);
-  for (const waren of [baustelle.da, ziehZurueck(works.fuhrwerk!, baustelle.bestellung)]) {
-    for (const { id, key } of WARES) if (waren[key]) changeStock(hill.site, id, waren[key]);
-  }
+  insBaulager(hill.site, baustelle.da);
+  insBaulager(hill.site, ziehZurueck(works.fuhrwerk!, baustelle.bestellung));
 }
 
 /** Je Ware des Preises, wie viel schon auf der Baustelle liegt und wie viel es braucht. */
@@ -181,10 +194,36 @@ export function beliefere(works: Works): boolean {
   if (tick <= werk.tick) return false;
   verteile(werk, tick, quellenVon(works), KEINE_ZIELE);
   // Dazwischen nie: Sonst hinge der Zeitpunkt daran, in welchen Schritten ein Gerät rechnet.
-  if (tick % TICKS_PER_SECOND !== 0) return false;
+  return tick % TICKS_PER_SECOND === 0 && baueFertige(works, werk);
+}
+
+function baueFertige(works: Works, werk: Fuhrwerk): boolean {
   const fertig = works.hills.flatMap((hill) => hill.baustellen.filter((b) => gebracht(werk, b).every(({ da, braucht }) => da >= braucht)).map((b) => ({ hill, b })));
   if (fertig.length === 0) return false;
   return counted(works.hills, () => fertig.filter(({ hill, b }) => baue(works, werk, hill, b)).length > 0, () => null);
+}
+
+/** Rechnet Fabrik, Boden und Träger bis zum Takt `end`. Jede Schrittweite ergibt dasselbe. */
+export function laufe(works: Works, end: Tick): void {
+  const { factory, hills } = works;
+  const { site } = hills[0]!;
+  const settle = (): void => { for (const hill of hills) hill.settle(); };
+  while (site.tick < end) {
+    advanceFactory(factory, Math.min(end, (Math.floor(site.tick / TICKS_PER_SECOND) + 1) * TICKS_PER_SECOND));
+    if (site.tick % TICKS_PER_SECOND === 0) settle();
+    if (beliefere(works)) settle();
+  }
+}
+
+/**
+ * Nach einer langen Pause, wenn die Fabrik schon weitergerechnet ist: Jede Baustelle, für die alles da ist, wird fertig, ohne die Wege
+ * nachzurechnen. An den anderen geht es weiter, wo es stand; wer unterwegs war, kommt mit der nächsten vollen Sekunde an.
+ */
+export function vollende(works: Works): void {
+  const werk = works.fuhrwerk!;
+  werk.tick = works.hills[0]!.site.tick;
+  bringeOhneWege(werk, quellenVon(works));
+  baueFertige(works, werk);
 }
 
 /** Stellt das Haus hin und verbaut das Material. Geht es nicht, bleibt die Baustelle mit dem Grund stehen. */
@@ -201,4 +240,88 @@ function baue(works: Works, werk: Fuhrwerk, hill: Hill, baustelle: Baustelle): b
   works.builders.note(hill.site, hill.ort.gegen!, baustelle.owner, false);
   ziehZurueck(werk, baustelle.bestellung);
   return true;
+}
+
+// ---------------------------------------------------------------- Speichern
+
+/** Kürzere Pausen werden genau nachgerechnet (Takte). */
+const PAUSE = 60 * TICKS_PER_SECOND;
+
+type Row = Baustelle & { site: number };
+
+/** Die Einträge `anlieferung`, `fuhren` und `baustellen`; leer ohne Anlieferung. */
+export function anlieferungEntries({ fuhrwerk, hills }: Works): SavedFactory {
+  if (!fuhrwerk) return {};
+  const rows = hills.flatMap(({ site, baustellen }) => baustellen.map((b): Row => ({ site: site.id, ...b })));
+  return { anlieferung: '1', fuhren: JSON.stringify(fuhrwerk), ...(rows.length > 0 ? { baustellen: JSON.stringify(rows) } : {}) };
+}
+
+/** Das Fuhrwerk eines Stands, der bis `tick` gerechnet ist, `null` ohne Anlieferung. Sind die Fuhren nicht lesbar, beginnt es neu. */
+export function fuhrwerkOf(saved: SavedFactory, tick: Tick): Fuhrwerk | null {
+  if (saved.anlieferung === undefined) return null;
+  const werk = readFuhrwerk(saved.fuhren);
+  return werk && werk.tick <= tick ? werk : neuesFuhrwerk(tick);
+}
+
+export const kurzePause = (werk: Fuhrwerk, end: Tick): boolean => end - werk.tick <= PAUSE;
+
+/** Setzt Fuhrwerk und Baustellen in die geladenen Plätze. Unlesbares fällt weg; daran darf kein Stand scheitern. */
+export function readBaustellen(works: Works, werk: Fuhrwerk, text: string | undefined): void {
+  works.fuhrwerk = werk;
+  let rows: unknown = null;
+  try {
+    rows = JSON.parse(text ?? '[]');
+  } catch {
+    // Dann gibt es keine Baustellen; was für sie unterwegs war, kommt unten ins Baulager.
+  }
+  const vergeben = new Set<number>();
+  for (const row of Array.isArray(rows) ? rows as (Row | null)[] : []) {
+    const hill = works.hills.find(({ site }) => site.id === row?.site);
+    const b = hill && baustelleFrom(hill.area, row!);
+    if (!b || vergeben.has(b.id) || vergeben.has(b.bestellung)) continue;
+    vergeben.add(b.id);
+    if (b.bestellung !== 0) vergeben.add(b.bestellung);
+    hill.baustellen = [...hill.baustellen, b];
+    // Auch hinter die Bestellung: Eine neue mit ihrer Nummer hielte `gleicheAb` sonst für ihre.
+    werk.naechste = Math.max(werk.naechste, b.id + 1, b.bestellung + 1);
+  }
+  gleicheAb(works, werk);
+}
+
+function baustelleFrom({ side }: Area, { id, type, at, ware, recipe, da, bestellung, owner, grund }: Row): Baustelle | null {
+  const haus = BUILDINGS[type];
+  const zahl = (v: number, min: number, max = Number.MAX_SAFE_INTEGER): boolean => Number.isSafeInteger(v) && v >= min && v <= max;
+  if (!haus || !zahl(id, 1) || !zahl(at, 0) || (at % side) + haus.width > side || Math.floor(at / side) + haus.height > side || !zahl(ware, -1, WARES.length - 1)
+    || (recipe !== undefined && !RECIPES[recipe]) || !zahl(bestellung, 0) || typeof owner !== 'string') return null;
+  const waren = Object.fromEntries(Object.entries(da ?? {}).filter(([key, n]) => WARES.some((w) => w.key === key) && zahl(n, 1))) as Waren;
+  return { id, type, at, ware, ...(recipe === undefined ? {} : { recipe }), da: waren, bestellung, owner, grund: typeof grund === 'string' ? grund : null };
+}
+
+/**
+ * Bringt Baustellen und Bestellungen zusammen, wenn ein Eintrag beschädigt war, ein Platz wegfiel oder ein Preis sich geändert hat.
+ * Passt alles, ändert sich nichts. Bisher bestellen nur Baustellen; wer sonst bestellt, muss hier dazukommen.
+ */
+function gleicheAb(works: Works, werk: Fuhrwerk): void {
+  const gebraucht = new Set(works.hills.flatMap(({ baustellen }) => baustellen.map((b) => b.bestellung)));
+  const lose = new Map(werk.auftraege.flatMap((o) => (o.art === 'tragen' && o.bestellung !== 0 && !gebraucht.has(o.bestellung) ? [[o.bestellung, o.nach] as const] : [])));
+  for (const [id, ort] of lose) {
+    const waren = ziehZurueck(werk, id);
+    const hill = platzAn(works, ort);
+    if (hill) insBaulager(hill.site, waren);
+  }
+  for (const hill of works.hills) for (const b of hill.baustellen) {
+    const preis = new Map(priceOf(b.type));
+    const kommt = bestellt(werk, b.bestellung);
+    if (WARES.some(({ id, key }) => (b.da[key] ?? 0) + (kommt[key] ?? 0) !== (preis.get(id) ?? 0))) {
+      const da = { ...b.da };
+      for (const [key, n] of Object.entries(ziehZurueck(werk, b.bestellung)) as [WareKey, number][]) da[key] = (da[key] ?? 0) + n;
+      Object.assign(b, decke(werk, hill, b, (key, n) => {
+        const taken = Math.min(n, da[key] ?? 0);
+        if (taken > 0) da[key]! -= taken;
+        return taken;
+      }));
+      insBaulager(hill.site, da);
+    }
+    stelleMannschaft(werk, hill, b);
+  }
 }

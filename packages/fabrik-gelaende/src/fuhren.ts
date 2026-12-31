@@ -30,7 +30,10 @@ export interface Stufe {
 
 const handling = (key: string): number => VEHICLE_LOADS.find((v) => v.key === key)!.handling;
 
-/** Startwerte. Die Nummern stehen später im Spielstand: nie umsortieren. 2, 5, 7, 8, 9 und 10 sind freigehalten. */
+/**
+ * Startwerte. Die Nummern stehen im Spielstand: nie umsortieren. 2, 5, 7, 8, 9 und 10 sind freigehalten. Eine neue Nummer braucht eine
+ * neue Fassung (`FORMAT` im Rechenkern), sonst verwirft eine ältere App alle Fuhren (`readFuhrwerk`).
+ */
 export const STUFEN = {
   1: { name: 'Träger', ladung: 5, wiese: 12, weg: 12, laden: handling('porter') },
   3: { name: 'Esel', ladung: 10, wiese: 12, weg: 8, laden: handling('donkey') },
@@ -221,6 +224,10 @@ export function bestelle(werk: Fuhrwerk, ziel: Ort, waren: Waren, prio: Tragen['
 export const geliefert = (werk: Fuhrwerk, id: number): Waren =>
   Object.fromEntries(teile(werk, id).map(({ last, da }) => [WARES[last.ware]!.key, da / UNITS_PER_WARE]));
 
+/** Was die Bestellung insgesamt bringen soll, in ganzen Waren. */
+export const bestellt = (werk: Fuhrwerk, id: number): Waren =>
+  Object.fromEntries(teile(werk, id).map(({ last, menge }) => [WARES[last.ware]!.key, menge / UNITS_PER_WARE]));
+
 /**
  * Löst die Bestellung auf und gibt heraus, was geliefert oder unterwegs ist, in ganzen Waren. Wer abbricht, legt es ins Baulager; wer
  * fertig ist (alles geliefert), verbaut es.
@@ -247,6 +254,35 @@ export function verteile(werk: Fuhrwerk, tick: Tick, quellen: Quellen, ziele: Zi
     schicke(werk, quellen);
   }
   werk.tick = tick;
+}
+
+/** Erst der höchste Vorrang, dann die kleinste Nummer. */
+const nachVorrang = (a: Auftrag, b: Auftrag): number => b.prio - a.prio || a.id - b.id;
+
+/**
+ * Nach einer langen Pause: Jede Bestellung, für die alles da ist, ist sofort vollständig geliefert, ohne Wege. Reicht es nicht für die
+ * ganze, bleibt sie, wie sie ist, und die nächste kommt dran.
+ */
+export function bringeOhneWege(werk: Fuhrwerk, quellen: Quellen): void {
+  const reihe = new Set([...werk.auftraege].sort(nachVorrang).flatMap((o) => (o.art === 'tragen' && o.bestellung !== 0 ? [o.bestellung] : [])));
+  for (const id of reihe) {
+    const alle = teile(werk, id);
+    const griffe: [ort: Ort, last: Last, menge: number][] = [];
+    const reicht = alle.every((t) => {
+      let fehlt = t.menge - t.da;
+      for (const { fuhre } of werk.arbeiter) if (fuhre?.auftrag === t.id && fuhre.phase === 'bringen') fehlt -= fuhre.menge;
+      for (const ort of quellen.orte(t)) {
+        const menge = Math.min(fehlt, inGanzen(t.last, Math.max(0, quellen.vorrat(ort, t.last))));
+        if (menge > 0) griffe.push([ort, t.last, menge]);
+        fehlt -= menge;
+      }
+      return fehlt === 0;
+    });
+    if (!reicht) continue;
+    for (const griff of griffe) quellen.nimm(...griff);
+    lassFrei(werk, (n) => alle.some((t) => t.id === n), () => {});
+    for (const t of alle) t.da = t.menge;
+  }
 }
 
 const inGanzen = (last: Last, menge: number): number => ('ware' in last ? menge - (menge % UNITS_PER_WARE) : menge);
@@ -295,7 +331,7 @@ function schicke(werk: Fuhrwerk, quellen: Quellen): void {
   };
   for (const { fuhre } of werk.arbeiter) if (fuhre) merke(auftraege.get(fuhre.auftrag)!, fuhre);
 
-  const reihe = werk.auftraege.filter((o) => (o.art === 'tragen' ? o.da < o.menge : true)).sort((a, b) => b.prio - a.prio || a.id - b.id);
+  const reihe = werk.auftraege.filter((o) => (o.art === 'tragen' ? o.da < o.menge : true)).sort(nachVorrang);
   const fuhreFuer = (a: Arbeiter, o: Auftrag): Fuhre | null => {
     if (!erreicht(a.heim, o.nach)) return null;
     const ab = werk.tick;
@@ -316,5 +352,40 @@ function schicke(werk: Fuhrwerk, quellen: Quellen): void {
     a.fuhre = fuhre;
     merke(o, fuhre);
     break;
+  }
+}
+
+// ---------------------------------------------------------------- Speichern
+
+const istZahl = (v: number): boolean => Number.isSafeInteger(v) && v >= 0;
+
+function istAuftrag(o: Auftrag): boolean {
+  if (![0, 1, 2].includes(o.prio) || !istOrt(o.nach)) return false;
+  if (o.art !== 'tragen') return o.art === 'arbeiten';
+  return (o.von === null || istOrt(o.von)) && istMenge(o.last, o.menge) && (o.da === 0 || istMenge(o.last, o.da)) && istZahl(o.bestellung);
+}
+
+function istArbeiter({ stufe, heim, ort, fuhre }: Arbeiter, auftraege: ReadonlyMap<number, Auftrag>): boolean {
+  if (!Object.hasOwn(STUFEN, stufe) || !istOrt(heim) || !istOrt(ort)) return false;
+  if (fuhre === null) return true;
+  const o = auftraege.get(fuhre.auftrag);
+  return o !== undefined && istOrt(fuhre.von) && istOrt(fuhre.zu) && istZahl(fuhre.ab) && istZahl(fuhre.an)
+    && (o.art === 'arbeiten' ? fuhre.phase === 'arbeiten' : (fuhre.phase === 'holen' || fuhre.phase === 'bringen') && istMenge(o.last, fuhre.menge));
+}
+
+/** Das gesicherte Fuhrwerk (`JSON.stringify`), Zeichen für Zeichen dasselbe. `null`, wenn etwas daran nicht zusammenpasst. */
+export function readFuhrwerk(text: string | undefined): Fuhrwerk | null {
+  try {
+    const werk = JSON.parse(text ?? 'null') as Fuhrwerk;
+    const { tick, naechste, auftraege, arbeiter } = werk;
+    const nummern = [...auftraege, ...arbeiter].map(({ id }) => id);
+    const nach = new Map(auftraege.map((o) => [o.id, o]));
+    const passt = istZahl(tick) && istZahl(naechste) && new Set(nummern).size === nummern.length && nummern.every((id) => istZahl(id) && id > 0 && id < naechste)
+      && auftraege.every((o) => istAuftrag(o) && (o.art !== 'tragen' || o.bestellung < naechste)) && arbeiter.every((a) => istArbeiter(a, nach))
+      // Nie mehr geliefert und unterwegs als bestellt.
+      && auftraege.every((o) => o.art !== 'tragen' || arbeiter.reduce((n, { fuhre }) => n + (fuhre?.auftrag === o.id ? fuhre.menge : 0), o.da) <= o.menge);
+    return passt ? werk : null;
+  } catch {
+    return null;
   }
 }

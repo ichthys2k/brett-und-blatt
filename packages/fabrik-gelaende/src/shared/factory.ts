@@ -15,7 +15,7 @@ import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
-import { beliefere, brichBaustelleAb, hindernis, setzeBaustelle, wirdBaustelle } from '../baustellen';
+import { brichBaustelleAb, hindernis, laufe, setzeBaustelle, wirdBaustelle } from '../baustellen';
 import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { bringStock, counted } from '../projectWork';
@@ -26,8 +26,6 @@ import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove
 
 /** Ein Takt des Kerns, zugleich einer der gemeinsamen Reihe (`LIVE_TICK_MS`). */
 const TICK_MS = 50;
-/** So oft folgt der Boden der Förderung (Takte). */
-const SETTLE = 20;
 
 /** Die laufende Fabrik. `advanceTo` und `applyMove` ändern sie an Ort und Stelle. */
 export interface SharedFactory {
@@ -88,13 +86,7 @@ export function openFactory(worksite: Worksite, ground: Ground, world: WorldVers
 export function advanceTo(shared: SharedFactory, ms: number): void {
   const ticks = Math.floor((ms - shared.ms) / TICK_MS);
   if (ticks <= 0) return;
-  const { factory, hills } = shared.works;
-  const site = hills[0]!.site;
-  for (const end = site.tick + ticks; site.tick < end;) {
-    advanceFactory(factory, Math.min(end, (Math.floor(site.tick / SETTLE) + 1) * SETTLE));
-    if (site.tick % SETTLE === 0) settle(shared);
-    if (beliefere(shared.works)) settle(shared);
-  }
+  laufe(shared.works, shared.works.hills[0]!.site.tick + ticks);
   shared.ms += ticks * TICK_MS;
 }
 

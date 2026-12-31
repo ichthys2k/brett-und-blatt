@@ -94,7 +94,7 @@ export class Works {
   /** Eigene Bahnen im gemeinsamen Stand. Allein bleibt die Liste leer; dort stehen sie auf dem Gerät. */
   rails: readonly Rail[] = [];
 
-  /** Arbeiter und ihre Fuhren (`baustellen.ts`). `null`: ohne Anlieferung, Häuser stehen sofort. Wird noch nicht gesichert. */
+  /** Arbeiter und ihre Fuhren (`baustellen.ts`). `null`: ohne Anlieferung, Häuser stehen sofort. */
   fuhrwerk: Fuhrwerk | null = null;
 
   /** Waren der Fernländer, von denen eine Probe da ist. */

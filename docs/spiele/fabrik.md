@@ -589,7 +589,7 @@ Im Gelände von Mutschelbach (allein mit `?aufbau=1` und in Gruppen) kosten Häu
 
 ## Träger und Lasttiere: Zuteiler (31.12.2026)
 
-Grundlage für Baustellen mit Anlieferung (Plan `docs/plaene/fabrik/traeger-anlieferung.md`, Paket P1). Nur Regeln in `packages/fabrik-gelaende/src/fuhren.ts`, benutzt von den Baustellen (nächster Abschnitt), noch nicht gespeichert.
+Grundlage für Baustellen mit Anlieferung (Plan `docs/plaene/fabrik/traeger-anlieferung.md`, Paket P1). Nur Regeln in `packages/fabrik-gelaende/src/fuhren.ts`, benutzt von den Baustellen (nächster Abschnitt).
 
 - **Orte und Lasten** wie in `TerrainOrder`: Rasterpunkte der Welt `(i, j)`, keine Bauplätze; Mengen in Einheiten (25 = 1 Ware), Erde als Stoffnummer. Waren gehen nur in ganzen Stücken.
 - **Zuteilen:** `verteile(werk, tick, quellen, ziele)` arbeitet zu jeder vollen Sekunde. Freie Arbeiter nehmen der Nummer nach den Auftrag mit dem höchsten Vorrang, dann der kleinsten Nummer, wenn sein Ziel höchstens 128 m von ihrem Standplatz liegt (`erreicht`, gemessen wie beim Bezahlen: der größere Abstand der Kachelecken). Mehrere dürfen denselben Auftrag bedienen; was jemand abholen will, ist vorgemerkt. Laufen die Quellen von selbst weiter, muss man jede volle Sekunde aufrufen, sonst hängt das Ergebnis an der Schrittweite.
@@ -600,7 +600,7 @@ Grundlage für Baustellen mit Anlieferung (Plan `docs/plaene/fabrik/traeger-anli
 
 ## Baustellen mit Anlieferung (31.12.2026)
 
-Paket P2 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`. Gilt nur, wenn `starteAnlieferung(works)` das Fuhrwerk angelegt hat; das tut bisher nur der Test. **Noch nicht gesichert (P3):** Sichern, Laden und das Nachholen einer Pause (`skipTo`) verlieren offene Baustellen samt Material. Vorher darf die Anlieferung in keinem echten Stand an sein.
+Pakete P2 und P3 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`. Gilt nur, wenn `starteAnlieferung(works)` das Fuhrwerk angelegt hat; das tut bisher nur der Test, kein echter Stand hat sie an.
 
 - **Setzen:** Der Zug `house` mit Beutel legt für ein Haus mit Preis eine Baustelle an, auch wenn Material fehlt. Was im Beutel ist, liegt sofort dort, der Rest ist eine Bestellung. Kostenloses, Wellen, Zäune, Bahnen, Gräben und Züge ohne Beutel gelten wie bisher sofort, ebenso ein mit „Zurück“ zurückgeholtes Haus.
 - **Gesperrt:** Auf den Feldern geht nichts anderes (`SITE_KEEP`), ein Großprojekt weicht wie vor einem Haus. Geebnet wird erst beim Fertigwerden.
@@ -608,6 +608,11 @@ Paket P2 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`
 - **Arbeiter:** Reicht zu einer neuen Baustelle noch niemand hin, kommen zwei Träger und zwei Esel dazu (`MANNSCHAFT`, `LASTTIER`). Mehr Arbeiter durch Lagerhäuser gibt es noch nicht.
 - **Fertig:** zur vollen Sekunde, wenn alles da ist. Geht das Haus nicht mehr (etwa zu viele Werkstätten), bleibt die Baustelle mit `grund` stehen und versucht es jede Sekunde wieder.
 - **Abbrechen:** `demolish` auf eines ihrer Felder legt Geliefertes und Unterwegs ins Baulager des Platzes. `applyMove` gibt für Baustellen kein „Zurück“ (P4).
+- **Stand (P3):** Zusatzeinträge `anlieferung` (`'1'`, schaltet die Regel für diesen Stand ein), `fuhren` (das ganze `Fuhrwerk`) und `baustellen` (mit der Kennung des Werkorts, nicht der Platznummer). Nur damit schreibt `saveFactory` Format 3 (`FORMAT` in `packages/fabrik/src/save.ts`); alle anderen Stände bleiben bei 1 oder 2, Zeichen für Zeichen. Eine ältere App verlöre die Einträge beim Sichern; sie meldet bei Format 3 „neuere Version“ und schreibt nicht. Bestehende Stände werden nicht umgestellt.
+- **Pausen:** Bis zu einer Minute rechnen auch die Träger genau nach (`laufe`), mit demselben Ergebnis wie ohne Pause. War es länger, wird beim Wiederkommen jede Baustelle fertig, für die alles da ist (`vollende`, `bringeOhneWege`); was zu einer anderen Baustelle schon unterwegs war oder dort liegt, bleibt dort. Gemessen wird am Takt des Fuhrwerks, weil der Server nur die Fabrik nachholt (`absence.ts`). Wer einen Stand nur ansieht, holt nichts nach.
+- **Beschädigtes** macht den Stand nie unladbar: Sind die Fuhren unlesbar, beginnt das Fuhrwerk neu und die Baustellen bestellen, was ihnen fehlt; was geliefert oder unterwegs war, ist dann weg. Fehlt eine Baustelle, kommt ihr Bestelltes, soweit schon geholt, ins Baulager. `gleicheAb` passt auch an, wenn sich ein Preis ändert.
+- **Platz entfernen** nimmt seine Baustellen samt allem mit, was dort liegt oder dorthin unterwegs ist, wie bei den Linien. Die Arbeiter bleiben und helfen weiter in ihrem Umkreis.
+- **Besucher** einer Stadt bekommen `baustellen` und `fuhren` nicht (`shownEntries`), weil dort steht, wer gesetzt hat.
 
 ## Starthilfe mit Maulwurf Mats (29.12.2026)
 
