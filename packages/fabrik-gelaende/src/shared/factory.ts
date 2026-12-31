@@ -15,14 +15,14 @@ import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
-import { abriss, brichBaustelleAb, eile, hindernis, laufe, setzeBaustelle, werteAuf, wirdBaustelle } from '../baustellen';
+import { abriss, brichBaustelleAb, eile, hindernis, laufe, setzeBaustelle, werteAuf, wirdBaustelle, type Baustelle, type Vorhaben } from '../baustellen';
 import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { bringStock, placeSection, counted } from '../projectWork';
 import { isClear, newProject } from '../projects';
 import { GRIFFIN_SPEED, Works, exampleWorks, type StoreRef } from '../works';
 import { NO_PURSE, around, charge, fetchGoods, stow, lacking, refund, unload, type Bill, type Purse } from './cost';
-import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type Ref, type RestoredHouse, type UndoMove } from './moves';
+import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type PlannedHouse, type Ref, type RestoredHouse, type UndoMove } from './moves';
 
 /** Ein Takt des Kerns, zugleich einer der gemeinsamen Reihe (`LIVE_TICK_MS`). */
 const TICK_MS = 50;
@@ -47,8 +47,10 @@ export type MoveResult =
   | { ok: false; reason: string };
 
 const NO_BILL: Bill = { houses: [], belts: 0 };
-/** Eine Baustelle ist gesetzt oder abgebrochen: Gebaut ist noch nichts, und „Zurück“ gibt es dafür nur allein (`verlauf.ts`), in Städten erst mit P6. */
-const PLANNED: MoveResult = { ok: true, undo: null, built: NO_BILL, removed: NO_BILL };
+/** Nur Baustellen gesetzt oder abgebrochen: Am Rechenkern ändert sich nichts. */
+const planned = (area: AreaIndex): Extract<MoveResult, { ok: true }> => ({ ok: true, undo: { k: 'undo', area, lanes: [], gone: [], back: [] }, built: NO_BILL, removed: NO_BILL });
+const entryOf = ({ type, at, ware, recipe }: Vorhaben): PlannedHouse => [type, at, ware, recipe ?? -1];
+const houseOf = ([type, at, ware, recipe]: PlannedHouse): Vorhaben => ({ type, at, ware, ...(recipe < 0 ? {} : { recipe }) });
 const CHANGED = 'Das geht nicht zurück: Dort hat inzwischen jemand etwas geändert.';
 const GONE = 'Das steht hier nicht mehr.';
 
@@ -147,17 +149,55 @@ function applied(shared: SharedFactory, move: FactoryMove, purse: Purse | undefi
   if (move.k === 'house' && purse && wirdBaustelle(works, move.type)) {
     const hill = works.hills[move.area];
     const no = hill ? setzeBaustelle(works, hill, move, purse, who) : NO_AREA;
-    return no === null ? PLANNED : { ok: false, reason: no };
+    return no === null ? withSites(planned(move.area), { cancel: [move] }) : { ok: false, reason: no };
   }
   if (move.k === 'demolish' && works.hills[move.area]?.baustellen.length) {
     const hill = works.hills[move.area]!;
     const { offen, felder, steht } = abriss(hill, move.cells);
     // Erst, was schon steht: Lässt es sich nicht abreißen, bleiben auch die Baustellen.
-    const result = steht ? built(shared, { ...move, cells: felder }, purse, who) : PLANNED;
-    if (result.ok) for (const b of offen) brichBaustelleAb(works, hill, b);
-    return result;
+    const result = steht ? built(shared, { ...move, cells: felder }, purse, who) : planned(move.area);
+    if (!result.ok) return result;
+    for (const b of offen) brichBaustelleAb(works, hill, b);
+    return withSites(result, { plan: offen });
   }
+  if (move.k === 'undo' && (move.cancel || move.plan)) return undoSites(shared, move, purse, who);
   return built(shared, move, purse, who);
+}
+
+/** Ergänzt den Zug für „Zurück“ um Baustellen, die dabei wegkommen (`cancel`) oder wieder hinkommen (`plan`). */
+function withSites(result: Extract<MoveResult, { ok: true }>, { cancel = [], plan = [] }: { cancel?: readonly Vorhaben[]; plan?: readonly Vorhaben[] }): MoveResult {
+  if (!result.undo) return result;
+  const undo: UndoMove = { ...result.undo, ...(cancel.length > 0 ? { cancel: cancel.map(entryOf) } : {}), ...(plan.length > 0 ? { plan: plan.map(entryOf) } : {}) };
+  return { ...result, undo: isFactoryMove(undo) ? undo : null };
+}
+
+/** „Zurück“ mit Baustellen, wie allein in `verlauf.ts`: Offene werden abgebrochen, schon Fertiges abgerissen, Abgebrochenes neu gesetzt. */
+function undoSites(shared: SharedFactory, { cancel = [], plan = [], ...rest }: UndoMove, purse: Purse | undefined, who: string): MoveResult {
+  const { works } = shared;
+  const hill = works.hills[rest.area];
+  if (!hill) return { ok: false, reason: NO_AREA };
+  if (!works.fuhrwerk) return { ok: false, reason: CHANGED };
+  const open = new Set<Baustelle>();
+  const gone = new Set(rest.gone);
+  for (const [type, at] of cancel) {
+    const b = hill.baustelleAt(at);
+    const house = hill.site.buildings.get(hill.site.owner[at]!);
+    if (b?.type === type && b.at === at) open.add(b);
+    else if (house?.type.id === type && house.at === at) gone.add(house.id);
+    else return { ok: false, reason: CHANGED };
+  }
+  const again = plan.map(houseOf);
+  for (const house of again) {
+    const no = hindernis(hill, house);
+    if (no) return { ok: false, reason: no };
+  }
+  const kernel = rest.lanes.length + gone.size + rest.back.length > 0;
+  const result = kernel ? built(shared, { ...rest, gone: [...gone] }, purse, who) : planned(rest.area);
+  if (!result.ok) return result;
+  for (const b of open) brichBaustelleAb(works, hill, b);
+  // Was der zurückgeholte Nachbar nun doch verhindert, bleibt weg; sein Material liegt schon im Baulager.
+  const set = again.filter((house) => setzeBaustelle(works, hill, house, purse ?? NO_PURSE, who) === null);
+  return withSites(result, { cancel: set, plan: [...open] });
 }
 
 /** Ein Zug am Rechenkern, der sofort gilt. */

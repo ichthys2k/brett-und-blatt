@@ -21,7 +21,7 @@ export interface CityPlot {
 }
 
 /** Steigt, wenn sich am gemeinsamen Rechnen etwas ändert; ein Gerät mit einer anderen Fassung muss neu laden. */
-export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.20`;
+export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.21`;
 
 const readCity = (entries: SavedWorksite): Worksite => {
   const read = loadWorksite(entries, DIG_VERSIONS);
@@ -58,10 +58,11 @@ export function cityWithoutPlot(entries: SavedWorksite, id: number, revision: nu
 /** Gehört dieser Schlüssel des Protokolls zu dem Bauplatz? Auf derselben Kachel bekäme ein neuer dieselbe Kennung. */
 export const ofPlot = (id: number) => (key: string): boolean => {
   const [kind, a, , b] = key.split(':');
-  return ((kind === 'haus' || kind === 'bahn' || kind === 'linie' || kind === 'projekt') && Number(a) === id) || (kind === 'linie' && Number(b) === id);
+  return ((kind === 'haus' || kind === 'stelle' || kind === 'bahn' || kind === 'linie' || kind === 'projekt') && Number(a) === id) || (kind === 'linie' && Number(b) === id);
 };
 
-export const firstCity = (id: string): Worksite => withFactory(freshCity(id), cityPlace(), DIG_VERSIONS, Date.now());
+/** `delivery`: Träger bringen das Baumaterial (Schalter `stadt-anlieferung`). Das steht danach im Stand; bestehende Städte bleiben, wie sie sind. */
+export const firstCity = (id: string, delivery = false): Worksite => withFactory(freshCity(id), cityPlace(), DIG_VERSIONS, Date.now(), delivery);
 
 /** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. `orders: false`: keine Geländeaufträge (private Welten mit Freunden). */
 export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean, orders = true): CityWorld<unknown> {

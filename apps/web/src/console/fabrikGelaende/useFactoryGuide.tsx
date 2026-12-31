@@ -57,13 +57,13 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
   useEffect(() => {
     if (!runner) return;
     const before = open.current.scope === scope ? open.current.sites : [];
-    open.current = { scope, sites: openSites(runner.works) };
+    open.current = { scope, sites: openSites(runner.works, (id) => runner.isOwnSite(id)) };
     const built = stepsBuilt(before, runner.works);
     if (built.length > 0) change((old) => complete(old, built));
   }, [runner, scope, version, change]);
 
   const step = stepFor(state, runner?.purse ?? null);
-  const line = step === null ? DONE_LINE : runner && carrying(step.id, runner.works) ? CARRY_LINE : building ? step.line : OPEN_LINE;
+  const line = step === null ? DONE_LINE : runner && carrying(step.id, runner.works, (id) => runner.isOwnSite(id)) ? CARRY_LINE : building ? step.line : OPEN_LINE;
   const shown = visible && runner !== null && !state.hidden;
   const items = useMemo(() => (shown ? [{ speaker: SPEAKER, text: line }] : []), [shown, line]);
   const { speaks, say } = useQuestVoice(items);

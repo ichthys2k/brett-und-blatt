@@ -420,6 +420,15 @@ export class Hill {
     return type === BUILDING['ore-mine'] && iron !== null && !this.reaches(iron, at, width, height) && this.reaches(WARE['copper-ore'], at, width, height);
   }
 
+  /** Mit welchem Rezept dieses Haus hier entstünde; wie in `build`. */
+  recipeFor({ type, at, recipe }: Pick<Baustelle, 'type' | 'at' | 'recipe'>): number {
+    const { width, height } = BUILDINGS[type]!;
+    if (recipe !== undefined) return recipe;
+    if (this.onCopper(type, at, width, height)) return COPPER_MINE;
+    const [sample] = this.samples();
+    return type === BUILDING['trading-post'] && sample !== undefined ? tradeRecipe(sample) : defaultRecipe(type);
+  }
+
   private coversIntake(at: number, width: number, height: number): boolean {
     const { intake } = this;
     if (intake === null) return false;
@@ -530,15 +539,15 @@ export class Hill {
 
   // ---------------------------------------------------------------- Bauen
 
-  /** Der Bau, wie ihn die Hand prüft. Häuser prüft sie wie auf ebenem Grund, denn beim Setzen wird geebnet. */
-  plot(flat: boolean): Plot {
+  /** Der Bau, wie ihn die Hand prüft. Häuser prüft sie wie auf ebenem Grund, denn beim Setzen wird geebnet. `without`: Baustellen, die nicht sperren. */
+  plot(flat: boolean, without: readonly Baustelle[] = []): Plot {
     const { site } = this;
     let { blocked } = site;
     const heaps = this.heaps;
     if (heaps.length + this.baustellen.length > 0) {
       blocked = blocked.slice();
       for (const h of heaps) for (const cell of this.heapCells(h)) blocked[cell] = 1;
-      for (const b of this.baustellen) for (const cell of this.heapCells(this.rectOf(b))) blocked[cell] = 1;
+      for (const b of this.baustellen) if (!without.includes(b)) for (const cell of this.heapCells(this.rectOf(b))) blocked[cell] = 1;
     }
     return { ...site, blocked, heights: flat ? null : site.heights };
   }

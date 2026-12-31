@@ -30,6 +30,7 @@ export const NO_CLEANUP: Record<Exclude<Feature, Cleanup>, string> = {
   stadtbau: BUILDINGS,
   stadtwelt: BUILDINGS,
   freundeswelt: BUILDINGS,
+  'stadt-anlieferung': 'Die Kennung an einer Baustelle verschwindet mit dem Fertigwerden, dem Abbrechen oder dem Beutel; Baustellen sind Bauten der Kinder.',
   abbauberge: 'Die Konten enthalten nur Mengen ohne Namen und verfallen 90 Tage nach dem letzten Stich von selbst.',
   'welten-teilen': BUILDINGS,
   schulzuordnung: 'Die Zuordnung steht bei Klasse und Schule zugleich; sie wird in der App gelöst, damit beide Seiten zusammenpassen.',

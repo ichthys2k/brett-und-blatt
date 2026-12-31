@@ -14,7 +14,7 @@ export class FactoryCity implements CityWorld<SiteCommand> {
   private readonly site: CitySite;
 
   /** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. */
-  constructor(worksite: Worksite, private readonly place: WorkPlace, world: WorldVersions, base: LivePoint, readonly journal: Journal, own: boolean, private readonly orders = true) {
+  constructor(worksite: Worksite, private readonly place: WorkPlace, world: WorldVersions, base: LivePoint, readonly journal: Journal, private readonly own: boolean, private readonly orders = true) {
     this.dig = new DigCity(worksite, place, base, journal);
     this.site = new CitySite(this.dig.work, loadShared(worksite, place, world, base.ms), 'server', place, world, () => {}, own);
   }
@@ -70,7 +70,7 @@ export class FactoryCity implements CityWorld<SiteCommand> {
 
   restore(changes: readonly Change[]): { commands: SiteCommand[]; stuck: number } {
     const soil = this.dig.restore(changes);
-    const built = this.works ? restoreMoves(this.works, changes) : { moves: [], stuck: 0 };
+    const built = this.works ? restoreMoves(this.works, changes, this.own) : { moves: [], stuck: 0 };
     return { commands: [...soil.commands, ...built.moves.map((move): SiteCommand => ({ k: 'factory', move }))], stuck: soil.stuck + built.stuck };
   }
 }

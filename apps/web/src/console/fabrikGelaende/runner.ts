@@ -109,8 +109,13 @@ export class Runner {
     this.beat();
   }
 
-  private openSites(): number {
+  protected openSites(): number {
     return this.works.hills.reduce((n, hill) => n + hill.baustellen.length, 0);
+  }
+
+  /** Ist das eine eigene Baustelle? Allein sind es alle. */
+  isOwnSite(_id: number): boolean {
+    return true;
   }
 
   protected beat(): void {

@@ -32,27 +32,42 @@ export interface OwnMoves {
   /** `null`: dieser Umbau lässt sich nicht zurücknehmen. */
   undo: (UndoMove | null)[];
   redo: (UndoMove | null)[];
+  /** Offene Baustellen, die von hier aus gesetzt wurden (`Baustelle.id`): In der Klasse steht im Stand nicht, wessen es sind. */
+  sites: Set<number>;
   /** Abgeschickt und noch nicht zurück. */
   sent: { key: string; kind: Kind; done?: (() => void) | undefined }[];
 }
-export const noMoves = (): OwnMoves => ({ undo: [], redo: [], sent: [] });
+export const noMoves = (): OwnMoves => ({ undo: [], redo: [], sites: new Set(), sent: [] });
 
 export class GroupRunner extends Runner {
   /** `purse`: der eigene Beutel, nur zum Anzeigen; abgebucht wird in der Reihe. */
   constructor(private readonly site: Pick<GroupSite, 'factory' | 'build'>, private readonly own: OwnMoves, purse: Purse | null = null) {
     super(site.factory!.works);
     this.purse = purse;
+    this.open = this.openSites();
   }
+
+  /** Offene Baustellen beim letzten Hinsehen. */
+  private open: number;
 
   /** Die Reihe rechnet; hier läuft nur die Uhr fürs Bild mit. */
   protected override advance(seconds: number): void {
     this.time = Math.max(this.time + seconds * 20, this.works.hills[0]!.site.tick);
+    const open = this.openSites();
+    if (open === this.open) return;
+    // In der Reihe ist ein Haus fertig geworden: gleich zeigen.
+    this.open = open;
+    this.changes++;
+    this.beat();
   }
 
   /** Ein Zug an der Fabrik ist durch. Von den anderen ändert sich nur das Bild, ihre Ablehnungen bleiben bei ihnen. */
   receive({ mine, move, result }: FactoryNews): void {
     if (result.ok) this.changes++;
+    this.open = this.openSites();
     if (!mine) return this.beat();
+    const planned = result.ok && move.k === 'house' ? this.works.hills[move.area]!.baustelleAt(move.at) : null;
+    if (planned) this.own.sites.add(planned.id);
     const at = this.own.sent.findIndex((s) => s.key === JSON.stringify(move));
     // Nach dem Neuladen kommt an, was vorher abgeschickt wurde: Dann zählt nur, was für ein Zug es ist.
     const sent = at < 0 ? undefined : this.own.sent.splice(at, 1)[0];
@@ -93,6 +108,10 @@ export class GroupRunner extends Runner {
       const place = project && !project.place && placeFor(hill, project.kind);
       if (place) this.send({ k: 'project', area, kind: project.kind, place }, 'auto');
     });
+  }
+
+  override isOwnSite(id: number): boolean {
+    return this.own.sites.has(id);
   }
 
   private waiting(...kinds: Kind[]): boolean {

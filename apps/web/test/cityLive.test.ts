@@ -173,7 +173,7 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     const seen = (await cityRequest(city, lead, 'look', { have: 0 }))!;
     expect(seen.status).toBe(200);
     expect(seen.value.revision).toBeGreaterThan(0);
-    expect(Object.keys(seen.value.entries as object).filter((key) => /^person:|:erbauer$|:vorrat$/.test(key))).toEqual([]);
+    expect(Object.keys(seen.value.entries as object).filter((key) => /^person:|:(erbauer|vorrat|baustellen|fuhren)$/.test(key))).toEqual([]);
     const people = (await cityRequest(city, lead, 'people', day))!.value.people as { name: string }[];
     expect(people).toHaveLength(2);
     // Zusehen zählt nicht als Mitbauen, und Unverändertes kommt kein zweites Mal.
@@ -222,8 +222,14 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     const wood = () => b.site!.work.goods('wood');
     b.site!.build({ k: 'house', area: 0, type: BUILDING['stack-yard'], at: 46 * HANG.side + 46, ware: -1 });
     await until(() => b.news.length === 1, 'Antwort');
-    // Ohne Holz geht es nicht; dieselbe Absage rechnen alle.
-    expect([wood(), b.news[0]!.result]).toEqual([0, { ok: false, reason: expect.stringContaining('Holz') }]);
+    // Ohne Holz geht es nicht; dieselbe Absage rechnen alle. Mit dem Schalter `stadt-anlieferung` wartet dort eine Baustelle.
+    const sites = (p: Phone) => p.site!.factory!.works.hills[0]!.baustellen.length;
+    const delivery = b.site!.factory!.works.fuhrwerk !== null;
+    expect(wood()).toBe(0);
+    if (delivery) {
+      expect(b.news[0]!.result.ok).toBe(true);
+      await until(() => phones.every((p) => sites(p) === 1), 'Baustelle bei beiden');
+    } else expect(b.news[0]!.result).toEqual({ ok: false, reason: expect.stringContaining('Holz') });
     b.site!.build({ k: 'belt', area: 0, from: 40 * HANG.side + 40, way: '0000' });
     await until(() => b.news.length === 2, 'Bahn');
     expect(b.news[1]!.result).toMatchObject({ ok: true });
@@ -232,7 +238,7 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     expect([lanes(), houses(phones[0]!)]).toEqual([5, 0]);
     const ask = { ...day, who: b.you };
     expect((await cityRequest(city, lead, 'revert', { ...ask, probe: false }))!.value).toMatchObject({ kept: 0 });
-    await until(() => lanes() === 0, 'zurück');
+    await until(() => lanes() === 0 && sites(phones[0]!) === 0, 'zurück');
     await expectSame(phones);
     expect(warnings).toEqual([]);
   }, 60_000);

@@ -69,9 +69,12 @@ export function stepsOf(move: FactoryMove, works: Works): StepId[] {
 
 type House = Extract<FactoryMove, { k: 'house' }>;
 
-/** Die offenen Baustellen an Hang und Talplatz. Anlieferung gibt es bisher nur allein (P6), darum sind alle die eigenen. */
-export const openSites = (works: Works): House[] =>
-  ([0, 1] as const).flatMap((area) => works.hills[area]!.baustellen.map(({ type, at, ware }): House => ({ k: 'house', area, type, at, ware })));
+/** Ist das eine eigene Baustelle? Allein sind es alle. */
+type Mine = (id: number) => boolean;
+
+/** Die eigenen offenen Baustellen an Hang und Talplatz. */
+export const openSites = (works: Works, mine: Mine = () => true): House[] =>
+  ([0, 1] as const).flatMap((area) => works.hills[area]!.baustellen.filter((b) => mine(b.id)).map(({ type, at, ware }): House => ({ k: 'house', area, type, at, ware })));
 
 /** Die Schritte, die von den früher offenen Baustellen `before` die inzwischen fertigen erledigen. */
 export function stepsBuilt(before: readonly House[], works: Works): StepId[] {
@@ -82,7 +85,7 @@ export function stepsBuilt(before: readonly House[], works: Works): StepId[] {
 }
 
 /** Kommt gerade Material für das Haus, um das es in diesem Schritt geht? Stockt es, bleibt Mats beim Satz zum Schritt. */
-export function carrying(id: StepId, works: Works): boolean {
+export function carrying(id: StepId, works: Works, mine: Mine = () => true): boolean {
   const wanted = (area: number, type: number): boolean => {
     const store = BUILDINGS[type]!.kind === 'store';
     switch (id) {
@@ -94,7 +97,7 @@ export function carrying(id: StepId, works: Works): boolean {
       default: return false;
     }
   };
-  return [0, 1].some((area) => works.hills[area]!.baustellen.some((b) => wanted(area, b.type) && warumWartet(works, b) === null));
+  return [0, 1].some((area) => works.hills[area]!.baustellen.some((b) => mine(b.id) && wanted(area, b.type) && warumWartet(works, b) === null));
 }
 
 /** Liegt neben dem Haus mit der Ecke `cell` eine Bahn? */

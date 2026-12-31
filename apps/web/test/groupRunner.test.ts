@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { factoryChecksum } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { progressOf } from '@brett-und-blatt/fabrik-gelaende/projects';
+import { openSites } from '../src/console/fabrikGelaende/guide';
 import { GroupRunner, noMoves } from '../src/console/gruppen/groupRunner';
 import { GroupSite, loadShared, withFactory, type GroupCommand } from '../src/console/gruppen/groupSite';
 
@@ -20,8 +21,8 @@ const yard = { art: 'haus', type: BUILDING['stack-yard'], feld: cell(46, 46), wa
 /** Der Beutel fasst zwanzig Waren. */
 const full = (goods: readonly (readonly [number, number])[]) => ({ bag: { ...EMPTY_BAG, wares: goods }, gear: EMPTY_GEAR });
 
-function group(annas = full([[WARE.wood, 20]]), bens = full([[WARE.wood, 20]])) {
-  const base = withFactory(freshDigSite(welt, 'gemeinsam-probe', DEPOSITS), place, DIG_VERSIONS, START);
+function group(annas = full([[WARE.wood, 20]]), bens = full([[WARE.wood, 20]]), delivery = false) {
+  const base = withFactory(freshDigSite(welt, 'gemeinsam-probe', DEPOSITS), place, DIG_VERSIONS, START, delivery);
   const first = saveWorksite({ ...base, hands: [{ member: ANNA, ...annas }, { member: BEN, ...bens }] });
   const read = loadWorksite(first, DIG_VERSIONS);
   if (!read.ok) throw new Error(read.reason);
@@ -112,6 +113,40 @@ describe('Gemeinsame Fabrik bedienen', () => {
     expect([anna.runner.canUndo, count(ben)]).toEqual([true, before + 2]);
     same();
     expect(anna.runner.message).toBeNull();
+  });
+
+  it('mit Anlieferung: „Zurück“ und „Vor“ gelten für die eigene Baustelle, und ein fertiges Haus erscheint von selbst', () => {
+    const { anna, ben, deliver, count, same } = group(full([[WARE.wood, 4]]), full([]), true);
+    const sites = () => anna.runner.works.hills[0]!.baustellen;
+    let ms = START;
+    const wait = (seconds: number) => {
+      for (let k = 0; k < seconds * 20; k++) for (const d of [anna, ben]) d.site.tick(ms + (k + 1) * 50);
+      ms += seconds * 1000;
+    };
+    anna.runner.build(0, yard);
+    ben.runner.build(0, { ...yard, feld: cell(52, 46) });
+    deliver();
+    expect(sites()).toHaveLength(2);
+    const [mine, other] = sites();
+    // Mats begleitet nur die eigene Baustelle.
+    expect([anna.runner.isOwnSite(mine!.id), anna.runner.isOwnSite(other!.id), ben.runner.isOwnSite(other!.id)]).toEqual([true, false, true]);
+    expect(openSites(anna.runner.works, (id) => anna.runner.isOwnSite(id)).map((s) => s.at)).toEqual([cell(46, 46)]);
+    anna.runner.undo();
+    deliver();
+    expect([sites().map((b) => b.at), anna.runner.message]).toEqual([[cell(52, 46)], null]);
+    anna.runner.redo();
+    deliver();
+    expect(sites()).toHaveLength(2);
+    for (const d of [anna, ben]) d.site.factory!.works.hills[0]!.site.stock[WARE.wood]! += 20;
+    const before = [count(anna), anna.runner.version];
+    wait(60);
+    anna.runner.frame(0.05, [new Set(), new Set()]);
+    expect([count(anna), sites().length, anna.runner.version > before[1]!]).toEqual([before[0]! + 2, 0, true]);
+    // Das fertige Haus geht mit „Zurück“ ebenso weg.
+    anna.runner.undo();
+    deliver();
+    expect(count(anna)).toBe(before[0]! + 1);
+    same();
   });
 
   it('schickt auch Ebnen, Halde, Sortieren und Linien als Züge', () => {

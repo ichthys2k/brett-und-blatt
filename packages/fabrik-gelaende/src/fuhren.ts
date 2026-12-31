@@ -116,11 +116,14 @@ export interface Fuhrwerk {
 export interface Quellen {
   /** Woraus dieser Auftrag holen darf, in der Reihenfolge, in der geleert wird. Wie weit weg das sein darf, bestimmt der Aufrufer. */
   orte(auftrag: Tragen): readonly Ort[];
-  vorrat(ort: Ort, last: Last): number;
+  /** Was dort für diesen Auftrag liegt. */
+  vorrat(ort: Ort, last: Last, auftrag: Tragen): number;
   /** Nimmt genau so viel weg; nie mehr als `vorrat`. */
-  nimm(ort: Ort, last: Last, menge: number): void;
+  nimm(ort: Ort, last: Last, menge: number, auftrag: Tragen): void;
   /** Ein abgebrochener Auftrag bringt zurück, was unterwegs ist. Muss alles annehmen, auch wenn dort nichts mehr steht. */
   gib(ort: Ort, last: Last, menge: number): void;
+  /** Aus wessen Anteil dieser Auftrag holt; ohne Angabe teilen sich alle denselben Vorrat. */
+  wem?(auftrag: Tragen): string;
 }
 
 /** Wohin es geht, wenn der Auftrag zu keiner Bestellung gehört. */
@@ -280,13 +283,13 @@ export function bringeOhneWege(werk: Fuhrwerk, quellen: Quellen): void {
   const reihe = new Set([...werk.auftraege].sort(nachVorrang).flatMap((o) => (o.art === 'tragen' && o.bestellung !== 0 ? [o.bestellung] : [])));
   for (const id of reihe) {
     const alle = teile(werk, id);
-    const griffe: [ort: Ort, last: Last, menge: number][] = [];
+    const griffe: [ort: Ort, last: Last, menge: number, auftrag: Tragen][] = [];
     const reicht = alle.every((t) => {
       let fehlt = t.menge - t.da;
       for (const { fuhre } of werk.arbeiter) if (fuhre?.auftrag === t.id && fuhre.phase === 'bringen') fehlt -= fuhre.menge;
       for (const ort of quellen.orte(t)) {
-        const menge = Math.min(fehlt, inGanzen(t.last, Math.max(0, quellen.vorrat(ort, t.last))));
-        if (menge > 0) griffe.push([ort, t.last, menge]);
+        const menge = Math.min(fehlt, inGanzen(t.last, Math.max(0, quellen.vorrat(ort, t.last, t))));
+        if (menge > 0) griffe.push([ort, t.last, menge, t]);
         fehlt -= menge;
       }
       return fehlt === 0;
@@ -313,9 +316,9 @@ function komme(werk: Fuhrwerk, quellen: Quellen, ziele: Ziele): void {
       ziele.arbeite(auftrag);
     } else if (fuhre.phase === 'holen') {
       // Inzwischen kann eine Linie oder ein Bau dort etwas genommen haben.
-      const menge = Math.min(fuhre.menge, inGanzen(auftrag.last, Math.max(0, quellen.vorrat(fuhre.von, auftrag.last))));
+      const menge = Math.min(fuhre.menge, inGanzen(auftrag.last, Math.max(0, quellen.vorrat(fuhre.von, auftrag.last, auftrag))));
       if (menge === 0) continue;
-      quellen.nimm(fuhre.von, auftrag.last, menge);
+      quellen.nimm(fuhre.von, auftrag.last, menge, auftrag);
       a.fuhre = { ...fuhre, phase: 'bringen', zu: auftrag.nach, menge, ab: werk.tick, an: werk.tick + dauer(a, auftrag.nach) + STUFEN[a.stufe].laden };
     } else {
       auftrag.da += fuhre.menge;
@@ -328,7 +331,7 @@ function komme(werk: Fuhrwerk, quellen: Quellen, ziele: Ziele): void {
 
 const dauer = (a: Arbeiter, zu: Ort): Tick => wegLaenge(a.ort, zu) * STUFEN[a.stufe].wiese;
 
-const stelle = ({ i, j }: Ort, last: Last): string => `${i},${j},${'ware' in last ? `w${last.ware}` : `m${last.material}`}`;
+const stelle = ({ i, j }: Ort, last: Last, wem: string): string => `${i},${j},${'ware' in last ? `w${last.ware}` : `m${last.material}`},${wem}`;
 
 /** Freie Arbeiter nehmen der Nummer nach den offenen Auftrag mit dem höchsten Vorrang, dann der kleinsten Nummer. */
 function schicke(werk: Fuhrwerk, quellen: Quellen): void {
@@ -338,9 +341,12 @@ function schicke(werk: Fuhrwerk, quellen: Quellen): void {
   /** Je Auftrag, was schon jemand übernommen hat, und je Quelle, was dort jemand abholen will. */
   const vergeben = new Map<number, number>();
   const vorgemerkt = new Map<string, number>();
+  const wem = (o: Tragen): string => quellen.wem?.(o) ?? '';
   const merke = (o: Auftrag, { phase, von, menge }: Fuhre): void => {
     vergeben.set(o.id, (vergeben.get(o.id) ?? 0) + menge);
-    if (o.art === 'tragen' && phase === 'holen') vorgemerkt.set(stelle(von, o.last), (vorgemerkt.get(stelle(von, o.last)) ?? 0) + menge);
+    if (o.art !== 'tragen' || phase !== 'holen') return;
+    const dort = stelle(von, o.last, wem(o));
+    vorgemerkt.set(dort, (vorgemerkt.get(dort) ?? 0) + menge);
   };
   for (const { fuhre } of werk.arbeiter) if (fuhre) merke(auftraege.get(fuhre.auftrag)!, fuhre);
 
@@ -354,7 +360,7 @@ function schicke(werk: Fuhrwerk, quellen: Quellen): void {
     const rest = Math.min(o.menge - o.da - (vergeben.get(o.id) ?? 0), STUFEN[a.stufe].ladung * UNITS_PER_WARE);
     if (rest <= 0) return null;
     for (const von of o.von ? [o.von] : quellen.orte(o)) {
-      const menge = Math.min(rest, inGanzen(o.last, Math.max(0, quellen.vorrat(von, o.last) - (vorgemerkt.get(stelle(von, o.last)) ?? 0))));
+      const menge = Math.min(rest, inGanzen(o.last, Math.max(0, quellen.vorrat(von, o.last, o) - (vorgemerkt.get(stelle(von, o.last, wem(o))) ?? 0))));
       if (menge > 0) return { auftrag: o.id, phase: 'holen', von, zu: von, menge, ab, an: ab + dauer(a, von) };
     }
     return null;

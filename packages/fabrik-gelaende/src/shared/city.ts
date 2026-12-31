@@ -9,15 +9,18 @@ import type { DigCommand, LiveDigWork } from '@brett-und-blatt/graben';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Station } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
+import { baustellenVon, vergissBaustellen, wirdBaustelle } from '../baustellen';
 import type { Ground } from '../hill';
 import type { Works } from '../works';
-import type { Purse } from './cost';
 import { MAX_EMPTY_PLOTS, MAX_OWN_PLOTS, OWN_PLOTS_FULL } from '../plots';
-import { around } from './cost';
+import { NO_PURSE, around, type Purse } from './cost';
 import { PROJECT_ID, applyMove, type MoveResult, type SharedFactory } from './factory';
 import { isFactoryMove, type FactoryMove, type Ref } from './moves';
 import { SharedSite, type SiteCommand } from './site';
 
+/** In der öffentlichen Stadt hat jede Person höchstens so viele offene Baustellen: Sie kosten noch nichts und sperren doch ihre Felder. */
+export const MAX_SITES_EACH = 12;
+export const SITES_FULL = `Du hast schon ${MAX_SITES_EACH} Baustellen. Warte, bis eine fertig ist, oder brich eine ab.`;
 export const NOT_YOURS = 'Das hat jemand anders gebaut. In dieser Stadt darf es nur ändern, wer es gebaut hat.';
 
 /** Werkbank und Ofen stehen nicht in der Fabrik; bei den Erbauern liegen sie unter diesem Werkort. */
@@ -43,7 +46,8 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
   if (!site) return false;
   const house = (id: number): boolean => site.buildings.has(id) && builders.house(site.id, id) !== who;
   const lane = (key: number): boolean => (site.lanes[key] ?? 0) !== 0 && builders.lane(site.id, key) !== who;
-  const cell = (at: number): boolean => house(site.owner[at]!) || lane(at * 2) || lane(at * 2 + 1);
+  const planned = (at: number): boolean => (works.hills[move.area]!.baustelleAt(at)?.owner ?? who) !== who;
+  const cell = (at: number): boolean => planned(at) || house(site.owner[at]!) || lane(at * 2) || lane(at * 2 + 1);
   switch (move.k) {
     case 'demolish': return move.cells.some(cell);
     case 'turn': return cell(move.cell);
@@ -56,7 +60,7 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
     // Lasttiere gehören niemandem und helfen allen; bezahlt wird aus dem eigenen Teil.
     case 'upgrade': return false;
     case 'unproject': return builders.house(site.id, PROJECT_ID) !== who;
-    case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane));
+    case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane)) || (move.cancel?.some(([, at]) => cell(at)) ?? false);
     default: return false;
   }
 }
@@ -97,7 +101,10 @@ export class CitySite extends SharedSite {
 
   protected override move(shared: SharedFactory, who: string, move: FactoryMove): MoveResult {
     // Die Rücknahme der Leitung kostet nichts und bringt nichts ein.
-    if (who === LEAD) return applyMove(shared, move);
+    if (who === LEAD) {
+      // `house` schickt sie nur für eine abgebrochene Baustelle: Die wird wieder eine und bestellt neu.
+      return applyMove(shared, move, isFactoryMove(move) && move.k === 'house' ? NO_PURSE : undefined);
+    }
     // Sonst könnte ein verändertes Gerät eine Baustelle fertig beginnen.
     if (isFactoryMove(move) && move.k === 'project' && move.since) return { ok: false, reason: 'Das geht hier nicht.' };
     if (!this.own || !isFactoryMove(move)) return super.move(shared, who, move);
@@ -108,6 +115,8 @@ export class CitySite extends SharedSite {
       const no = mayFound(works, who);
       return no ? { ok: false, reason: no } : applyMove(shared, move);
     }
+    const sites = move.k === 'undo' ? (move.plan?.length ?? 0) : Number(move.k === 'house' && wirdBaustelle(works, move.type));
+    if (sites > 0 && baustellenVon(works, who) + sites > MAX_SITES_EACH) return { ok: false, reason: SITES_FULL };
     const purse = { ...this.work.purseOf(who), mine: (site: Site, store: number) => works.builders.house(site.id, store) === who };
     const run = () => applyMove(shared, move, purse, who);
     const hill = move.k === 'line' || move.k === 'rail' || move.k === 'sample' ? undefined : works.hills[move.area];
@@ -128,6 +137,7 @@ export class CitySite extends SharedSite {
 
   override left(who: string): void {
     super.left(who);
+    if (this.factory) vergissBaustellen(this.factory.works, who);
     this.factory?.works.builders.forget(who);
     this.factory?.works.shares.forget(who);
   }

@@ -129,6 +129,11 @@ export const FEATURES = {
     detail: 'Bis zu acht Personen bauen auf Einladung an einem eigenen gemeinsamen Stand. Der Server speichert den selbst gewählten Namen, einen Prüfwert des Schlüssels, Beutel und Bauten und hält 30 Tage fest, wer wann welche Stelle geändert hat, damit die Leitung der Welt es zurücknehmen kann. Text in `docs/datenschutz-freundeswelt.md`, freigegeben am 30.12.2026.',
     issues: [2577],
   },
+  'stadt-anlieferung': {
+    label: 'Baustellen und Träger in gemeinsamen Städten und privaten Welten',
+    detail: 'In Städten und Welten, die danach neu beginnen, ist ein Haus zuerst eine Baustelle, und Träger bringen das Material. Bestehende Stände bleiben, wie sie sind. In der öffentlichen Stadt steht bis zum Fertigwerden oder Abbrechen die Kennung der Person an der Baustelle, in Klassen und unter Freunden nicht. Datenschutztext: Freigabe ausstehend.',
+    issues: [2577],
+  },
   abbauberge: {
     label: 'Gemeinsame Abbauberge im Aufbauspiel',
     detail: 'Alle in der Stadt graben an denselben vier Bergen. Der Server speichert den Boden und je zufälligem Schlüssel eines Geräts, wie viel von welchem Stoff insgesamt gegraben wurde, und den Zeitpunkt des letzten Stichs, ohne Namen und ohne Verlauf. Löschen auf Knopfdruck und 90 Tage nach dem letzten Stich. Datenschutztext (`docs/datenschutz-aufbau-gruppen.md`) freigegeben am 28.12.2026.',

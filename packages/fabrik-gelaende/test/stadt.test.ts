@@ -1,91 +1,26 @@
 /* Boden und Fabrik einer gemeinsamen Stadt: Server und Geräte rechnen gleich, das Protokoll nimmt zurück, öffentlich gilt nur Eigenes. */
 import { BUILDING, WARE } from '@brett-und-blatt/fabrik';
 import { CELL_M } from '@brett-und-blatt/gelaende';
-import { EMPTY_GEAR, Journal, loadWorksite, looksChanged, planRevert, saveWorksite, shownEntries, type JournalRow, type SavedWorksite } from '@brett-und-blatt/werkort';
+import { Journal, looksChanged, saveWorksite, shownEntries, type SavedWorksite } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
-import { DIG_VERSIONS, cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
+import { cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { DEPOSITS } from '@brett-und-blatt/world-mutschelbach';
 import type * as Declared from '@brett-und-blatt/fabrik-gelaende/stadt';
 import { describe, expect, it } from 'vitest';
 import { areaAt } from '../src/area';
 import { MANNSCHAFT, lagerOrt, starteAnlieferung } from '../src/baustellen';
-import { citySite, cityView } from '../src/cityDevice';
-import { FactoryCity } from '../src/cityWorld';
+import { cityView } from '../src/cityDevice';
+import type { FactoryCity } from '../src/cityWorld';
 import { stelleEin } from '../src/fuhren';
-import { HANG } from '../src/hill';
 import { foundMove } from '../src/plots';
 import { progressOf, type Place } from '../src/projects';
 import { stocked } from '../src/shared/cost';
 import { lineMove } from '../src/shared/tools';
 import type { StoreRef, Works } from '../src/works';
-import { NOT_YOURS, type CitySite } from '../src/shared/city';
+import { NOT_YOURS } from '../src/shared/city';
 import type { FactoryMove } from '../src/shared/moves';
-import type { SiteCommand } from '../src/shared/site';
 import * as stadt from '../src/stadt';
-
-const [ANNA, BEN] = ['0000000a', '0000000b'] as const;
-const EMPTY = saveWorksite(stadt.firstCity('stadt'));
-const cell = (x: number, y: number): number => y * HANG.side + x;
-const read = (entries: SavedWorksite) => {
-  const loaded = loadWorksite(entries, DIG_VERSIONS);
-  if (!loaded.ok) throw new Error(loaded.reason);
-  return loaded.worksite;
-};
-const house = (type: keyof typeof BUILDING, x: number, y: number): FactoryMove => ({ k: 'house', area: 0, type: BUILDING[type]!, at: cell(x, y), ware: -1 });
-const demolish = (x: number, y: number): FactoryMove => ({ k: 'demolish', area: 0, cells: [cell(x, y)] });
-
-/** Server und ein Gerät, die dieselbe Reihe rechnen; Anna und Ben haben Material im Beutel. */
-class Town {
-  now = 0;
-  rows = new Map<number, JournalRow>();
-  readonly journal = new Journal();
-  readonly server: FactoryCity;
-  readonly device: CitySite;
-  reason: string | null = null;
-  constructor(readonly own: boolean, n = 90) {
-    const worksite = read(EMPTY);
-    this.now = worksite.plants[0]!.computedUntil!;
-    const bag = { materials: [], wares: [[WARE.wood, n], [WARE.limestone, n]].sort(([a], [b]) => a! - b!) as unknown as readonly (readonly [number, number])[] };
-    const entries = saveWorksite({ ...worksite, hands: [ANNA, BEN].map((member) => ({ member, bag, gear: EMPTY_GEAR })) });
-    this.server = stadt.buildCity(entries, this.point, this.journal, own) as unknown as FactoryCity;
-    this.device = this.open(entries);
-    this.device.onFactory = ({ result }) => { this.reason = result.ok ? null : result.reason; };
-  }
-  get point() { return { seq: 0, tick: 0, ms: this.now }; }
-  open(entries: SavedWorksite): CitySite {
-    return citySite(read(entries), ANNA, this.point, () => {}, this.own);
-  }
-  run(seconds: number): void {
-    for (let k = 0; k < seconds * 20; k++) {
-      this.now += 50;
-      for (const w of [this.server, this.device]) w.tick(this.now);
-    }
-  }
-  /** Der Grund einer Absage, sonst `null`. */
-  do(who: string, move: FactoryMove): string | null {
-    this.act(who, { k: 'factory', move });
-    return this.reason;
-  }
-  act(who: string, c: SiteCommand): void {
-    if (who !== LEAD) expect(this.server.accepts(who, c)).toBe(true);
-    for (const w of [this.server, this.device]) w.act(who, JSON.parse(JSON.stringify(c)) as SiteCommand);
-    this.run(0.1);
-  }
-  revert(who: string): { places: number; kept: number } {
-    for (const row of this.journal.take(this.now)) this.rows.set(row.id, row);
-    const plan = planRevert([...this.rows.values()].sort((a, b) => a.id - b.id), (key) => this.server.valueOf(key), { who, from: 0, to: this.now });
-    const { commands, stuck } = this.server.restore(plan.changes);
-    for (const c of commands) this.act(LEAD, c);
-    return { places: plan.changes.length - stuck, kept: plan.kept + stuck };
-  }
-  get site() { return this.device.factory!.works.hills[0]!.site; }
-  get kinds(): string[] { return [...this.site.buildings.values()].map((b) => b.type.key).sort(); }
-  get lanes(): number { return this.site.lanes.filter((v) => v !== 0).length; }
-  get text(): SavedWorksite { return saveWorksite({ ...this.device.snapshot(this.point, false), revision: 0 }); }
-  expectSame(): void {
-    expect(saveWorksite({ ...this.server.snapshot(this.point), revision: 0 })).toEqual(this.text);
-  }
-}
+import { ANNA, BEN, Town, cell, demolish, house, read } from './town';
 
 describe('Gemeinsame Stadt mit Fabrik', () => {
   it('lässt Abgelegtes in der Klasse für alle liegen; öffentlich ist es weg, und nirgends steht eine Kennung dabei', () => {
@@ -113,21 +48,12 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
   const SPOT: Place = { x: 66, y: 48, turn: 2 };
   const start: FactoryMove = { k: 'project', area: 0, kind: 'church', place: SPOT };
   const have = (town: Town): number[] => progressOf(town.device.factory!.works.hills[0]!.project!, town.site.delivered).needs.map((n) => n.have);
-  /** Legt allen denselben Vorrat hin, öffentlich je Person. */
-  const give = (town: Town, who: string, ware: number, n: number): void => {
-    for (const works of [(town.server as unknown as { works: Works }).works, town.device.factory!.works]) {
-      const { site } = works.hills[0]!;
-      if (town.own) works.shares.during(site, who, () => { site.stock[ware]! += n; });
-      site.stock[ware]! += n;
-    }
-  };
-
   it('baut zu mehreren am selben Großprojekt, und alle rechnen dasselbe', () => {
     const town = new Town(false);
     expect(town.do(ANNA, { k: 'bring', area: 0 })).toMatch(/kein Großprojekt/);
     expect(town.do(ANNA, start)).toBeNull();
     expect(town.do(BEN, start)).toMatch(/schon ein Großprojekt/);
-    give(town, ANNA, WARE.ashlar, 25);
+    town.give(ANNA, WARE.ashlar, 25);
     expect(town.do(BEN, { k: 'bring', area: 0 })).toBeNull();
     expect(town.do(ANNA, { k: 'bring', area: 0 })).toMatch(/nichts, was die Baustelle braucht/);
     expect(have(town)[0]).toBe(25);
@@ -149,7 +75,7 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
   it('holt ein abgebautes Großprojekt mit allem zurück, was verbaut war', () => {
     const town = new Town(false);
     town.do(ANNA, start);
-    give(town, ANNA, WARE.ashlar, 25);
+    town.give(ANNA, WARE.ashlar, 25);
     town.do(ANNA, { k: 'bring', area: 0 });
     town.do(BEN, { k: 'unproject', area: 0 });
     expect(town.device.factory!.works.hills[0]!.project).toBeNull();
@@ -166,9 +92,9 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
   it('öffentlich bringt jede Person nur Eigenes, und abbauen darf nur, wer eröffnet hat', () => {
     const town = new Town(true);
     town.do(ANNA, start);
-    give(town, ANNA, WARE.ashlar, 10);
+    town.give(ANNA, WARE.ashlar, 10);
     expect(town.do(BEN, { k: 'bring', area: 0 })).toMatch(/nichts, was die Baustelle braucht/);
-    give(town, BEN, WARE.ashlar, 5);
+    town.give(BEN, WARE.ashlar, 5);
     expect(town.do(BEN, { k: 'bring', area: 0 })).toBeNull();
     expect(have(town)[0]).toBe(5);
     expect(town.do(ANNA, { k: 'bring', area: 0 })).toBeNull();
@@ -182,7 +108,6 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
   it('Lasttiere: jede Person darf aufwerten, öffentlich nur mit Eigenem, und die Leitung nimmt es zurück und holt es wieder', () => {
     for (const own of [false, true]) {
       const town = new Town(own);
-      // In Städten schaltet noch nichts die Anlieferung ein (P6); die Regeln für den Zug gelten schon.
       for (const works of [(town.server as unknown as { works: Works }).works, town.device.factory!.works]) {
         starteAnlieferung(works);
         for (const stufe of MANNSCHAFT) stelleEin(works.fuhrwerk!, stufe, lagerOrt(works.hills[0]!.area));
@@ -191,8 +116,8 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
       const { id } = town.device.factory!.works.fuhrwerk!.arbeiter[2]!;
       const boards = () => (own ? town.device.factory!.works.shares.of(town.site, ANNA) : town.site.stock)[WARE.board];
       const up: FactoryMove = { k: 'upgrade', area: 0, id, stufe: 4 };
-      give(town, ANNA, WARE.board, 20);
-      give(town, ANNA, WARE['wooden-gear'], 4);
+      town.give(ANNA, WARE.board, 20);
+      town.give(ANNA, WARE['wooden-gear'], 4);
       if (own) expect(town.do(BEN, up)).toMatch(/fehlen/);
       const who = own ? ANNA : BEN;
       expect(town.do(who, up)).toBeNull();

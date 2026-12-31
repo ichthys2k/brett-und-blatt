@@ -10,6 +10,8 @@ const PERSON = /^[\w-]{1,40}$/;
 export class Shares {
   /** Werkort → Person → Menge je Ware. */
   private readonly sites = new Map<number, Map<string, number[]>>();
+  /** Wessen Bestand gerade auf einem Platz liegt. */
+  private readonly active = new Map<number, string>();
 
   /** Was `who` auf diesem Platz hat, je Ware. */
   of(site: Pick<Site, 'id'>, who: string): readonly number[] {
@@ -18,12 +20,17 @@ export class Shares {
 
   /** Führt `run` aus, als wäre der Bestand des Platzes der von `who`. */
   during<T>(site: Site, who: string, run: () => T): T {
+    const outer = this.active.get(site.id);
+    if (outer === who) return run();
+    this.active.set(site.id, who);
     const all = site.stock.slice();
     const put = (goods: readonly number[]): void => goods.forEach((n, ware) => { site.stock[ware] = n; });
     put(this.of(site, who));
     try {
       return run();
     } finally {
+      if (outer === undefined) this.active.delete(site.id);
+      else this.active.set(site.id, outer);
       const people = this.sites.get(site.id) ?? new Map<string, number[]>();
       if (site.stock.some((n) => n > 0)) people.set(who, site.stock.slice());
       else people.delete(who);

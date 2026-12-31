@@ -4,6 +4,10 @@
  *
  * Ein Großprojekt steht mit seiner Art darin, vor dem Abbauen ganz: So kommt zurück, was schon verbaut war.
  *
+ * Mit Anlieferung steht ein Haus erst als Baustelle und später von selbst da. Damit die Person verantwortlich bleibt, die gesetzt hat, ohne
+ * dass der Stand sie nennt, heißt der Schlüssel dort nach der Stelle (`stelle:`), und sein Wert ist für Baustelle und fertiges Haus derselbe;
+ * hinter `#` folgt nur beim fertigen die Nummer, unter der es zurückkommt.
+ *
  * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen, Halden, was zu einer Baustelle gebracht wird, „Zuerst bauen“ und das Umräumen von Hand. Ein zurückgeholtes Lager kommt leer zurück.
  */
 import type { Track } from '@brett-und-blatt/bahn';
@@ -11,9 +15,9 @@ import type { Edit, Plot, PlacedBuilding } from '@brett-und-blatt/fabrik';
 import { plotAfter } from '@brett-und-blatt/fabrik/plan';
 import { plotOf, type Change, type Journal, type Value } from '@brett-und-blatt/werkort';
 import { CELL_M } from '@brett-und-blatt/gelaende';
-import { lasttiereAn } from '../baustellen';
+import { lasttiereAn, type Baustelle } from '../baustellen';
 import type { StufeNr } from '../fuhren';
-import type { Area } from '../hill';
+import type { Area, Hill } from '../hill';
 import type { Project } from '../projects';
 import { MAX_RAILS } from '../rails';
 import type { Line, LineVehicle, Works } from '../works';
@@ -21,12 +25,18 @@ import type { SharedFactory } from './factory';
 import type { FactoryMove, RestoredHouse } from './moves';
 
 type Built = Pick<PlacedBuilding, 'type' | 'at' | 'recipe' | 'filter'>;
+type House = Built & Pick<PlacedBuilding, 'id'>;
 const houseKey = (site: number, id: number): string => `haus:${site}:${id}`;
+const spotKey = (site: number, at: number): string => `stelle:${site}:${at}`;
 const projectKey = (site: number): string => `projekt:${site}`;
 /** Wert ist die Stufe. */
 const animalKey = (id: number): string => `lasttier:${id}`;
 const laneKey = (site: number, lane: number): string => `bahn:${site}:${lane}`;
 const houseText = ({ type, at, recipe, filter }: Built): string => [type, at, recipe, filter].join(' ');
+const siteText = (hill: Hill, b: Baustelle): string => houseText({ type: b.type, at: b.at, recipe: hill.recipeFor(b), filter: b.ware });
+/** Schlüssel und Wert eines fertigen Hauses. */
+const noted = ({ fuhrwerk }: Works, site: number, b: House): [key: string, text: string] =>
+  (fuhrwerk ? [spotKey(site, b.at), `${houseText(b)}#${b.id}`] : [houseKey(site, b.id), houseText(b)]);
 
 const railOf = (works: Works, { area, id }: Line): string | null => {
   const rail = works.rails.find((r) => r.line.area === area && r.line.id === id);
@@ -46,7 +56,7 @@ const lineText = (works: Works, line: Line): string => {
   return [draft.count, draft.partial ? 1 : 0, route.travelTicks, route.backTicks ?? route.travelTicks, ...(rail ? [rail] : [])].join(' ');
 };
 
-const isFactoryKey = (key: string): boolean => /^(haus|bahn|linie|projekt|lasttier):/.test(key);
+const isFactoryKey = (key: string): boolean => /^(haus|stelle|bahn|linie|projekt|lasttier):/.test(key);
 
 /** Jetziger Wert eines Schlüssels; `undefined`, wenn er nicht zur Fabrik gehört. */
 export function factoryValue(works: Works, key: string): Value | undefined {
@@ -64,8 +74,15 @@ export function factoryValue(works: Works, key: string): Value | undefined {
   if (!at) return null;
   if (kind === 'projekt') return works.hills.find((h) => h.site.id === at.id)?.project?.kind ?? null;
   if (kind === 'bahn') return at.lanes[Number(id)] ? String(at.lanes[Number(id)]) : null;
-  const b = at.buildings.get(Number(id));
-  return b ? houseText({ type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter }) : null;
+  const b = kind === 'stelle' ? at.buildings.get(at.owner[Number(id)] ?? 0) : at.buildings.get(Number(id));
+  if (kind === 'stelle') {
+    const hill = works.hills.find((h) => h.site.id === at.id)!;
+    const open = hill.baustelleAt(Number(id));
+    if (open) return open.at === Number(id) ? siteText(hill, open) : null;
+    if (b?.at !== Number(id)) return null;
+  }
+  const text = b ? houseText({ type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter }) : null;
+  return b && kind === 'stelle' ? `${text}#${b.id}` : text;
 }
 
 const spotOf = ({ corner, side }: Area, cell: number): string => plotOf(Math.round((corner.x + (cell % side)) * 100), Math.round((corner.z + Math.floor(cell / side)) * 100));
@@ -78,11 +95,13 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
   const projectWas = project && JSON.stringify(project);
   const lines = move.k === 'line' || move.k === 'rail' || move.k === 'unline' ? new Map(works.lines().map((l) => [lineKey(works, l), l])) : null;
   const setAt = move.k === 'set' ? works.hills[move.area]?.site.buildings.get(move.id) : undefined;
-  const setKey = setAt && move.k === 'set' ? houseKey(works.hills[move.area]!.site.id, move.id) : null;
+  const setKey = setAt && move.k === 'set' ? (works.fuhrwerk ? spotKey(works.hills[move.area]!.site.id, setAt.at) : houseKey(works.hills[move.area]!.site.id, move.id)) : null;
   const was = (setKey && factoryValue(works, setKey)) ?? null;
   const animal = move.k === 'upgrade' ? works.fuhrwerk?.arbeiter.find((a) => a.id === move.id) : undefined;
   const wasStage = animal?.stufe;
   const wasLines = lines && new Map([...lines].map(([key, l]) => [key, lineText(works, l)]));
+  const place = 'area' in move ? works.hills[move.area] : undefined;
+  const [sites, last] = [place?.baustellen ?? [], place?.ort.gegen];
   if (!run()) return;
 
   const note = (spot: string, changes: Change[]): void => journal.note(who, shared.ms, spot, changes);
@@ -109,12 +128,14 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
     return;
   }
   if (move.k === 'line' || move.k === 'rail' || move.k === 'unline') return;
-  const { area, site, ort } = works.hills[move.area]!;
+  const hill = works.hills[move.area]!;
+  const { area, site, ort } = hill;
   if (move.k === 'set') {
     if (setKey && setAt) note(spotOf(area, setAt.at), [[setKey, was, factoryValue(works, setKey) ?? null]]);
     return;
   }
-  const back = ort.gegen!;
+  // Wer nur Baustellen setzt oder abbricht, ändert nichts am Rechenkern; dort steht dann noch ein früherer Umbau.
+  const back: Edit = ort.gegen === last ? {} : ort.gegen!;
   const spots = new Map<string, Change[]>();
   const add = (cell: number, change: Change): void => {
     const spot = spotOf(area, cell);
@@ -122,11 +143,14 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
     if (list) list.push(change);
     else spots.set(spot, [change]);
   };
-  for (const b of back.addBuildings ?? []) add(b.at, [houseKey(site.id, b.id), houseText(b), null]);
+  for (const b of sites) if (!hill.baustellen.includes(b)) add(b.at, [spotKey(site.id, b.at), siteText(hill, b), null]);
+  for (const b of back.addBuildings ?? []) add(b.at, [...noted(works, site.id, b), null]);
   for (const id of back.removeBuildings ?? []) {
-    const key = houseKey(site.id, id);
-    add(site.buildings.get(id)!.at, [key, null, factoryValue(works, key) ?? null]);
+    const b = site.buildings.get(id)!;
+    const [key, text] = noted(works, site.id, { id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter });
+    add(b.at, [key, null, text]);
   }
+  for (const b of hill.baustellen) if (!sites.includes(b)) add(b.at, [spotKey(site.id, b.at), null, siteText(hill, b)]);
   for (const [lane, before] of back.lanes ?? []) add(lane >> 1, [laneKey(site.id, lane), before ? String(before) : null, site.lanes[lane] ? String(site.lanes[lane]) : null]);
   for (const [spot, changes] of spots) note(spot, changes);
 }
@@ -137,8 +161,24 @@ const chunks = <T>(list: readonly T[], size: number): T[][] => Array.from({ leng
 
 type LaneChange = readonly [lane: number, now: number, then: number];
 
-/** Die Züge der Leitung. `stuck`: Stellen, an denen inzwischen etwas anderes steht oder der Boden nicht mehr passt. */
-export function restoreMoves(works: Works, changes: readonly Change[]): { moves: FactoryMove[]; stuck: number } {
+/**
+ * Was für eine Stelle zu tun ist: offene Baustelle abbrechen, Haus wegnehmen, Haus zurückholen oder umstellen, Baustelle wieder setzen.
+ * Ohne Nummer im Wert war dort nur eine Baustelle.
+ */
+function spotSteps(hill: Hill, at: number, then: Value): { cancel: Baustelle | null; houses: { id: number; then: Value }[]; plan: Built | null } {
+  const open = hill.baustellen.find((b) => b.at === at) ?? null;
+  const here = [...hill.site.buildings.values()].find((b) => b.at === at);
+  const [text = null, id] = then?.split('#') ?? [];
+  const houses: { id: number; then: Value }[] = [];
+  if (here && here.id !== Number(id)) houses.push({ id: here.id, then: null });
+  if (id !== undefined) houses.push({ id: Number(id), then: text });
+  if (text === null || id !== undefined) return { cancel: open, houses, plan: null };
+  const [type, , recipe, filter] = text.split(' ').map(Number) as [number, number, number, number];
+  return { cancel: open, houses, plan: { type, at, recipe, filter } };
+}
+
+/** Die Züge der Leitung. `own`: öffentliche Stadt; eine abgebrochene Baustelle kommt dort nicht wieder, weil niemand mehr weiß, wer sie beliefert. `stuck`: Stellen, an denen inzwischen etwas anderes steht oder der Boden nicht mehr passt. */
+export function restoreMoves(works: Works, changes: readonly Change[], own = false): { moves: FactoryMove[]; stuck: number } {
   const moves: FactoryMove[] = [];
   let stuck = 0;
   works.hills.forEach((hill, area) => {
@@ -155,10 +195,16 @@ export function restoreMoves(works: Works, changes: readonly Change[]): { moves:
       const [kind, at, id] = key.split(':');
       return (kind === 'haus' || kind === 'bahn') && Number(at) === site.id ? [{ kind, id: Number(id), then }] : [];
     });
-    if (mine.length === 0) return restoreProject();
-    const houses = mine.filter((m) => m.kind === 'haus');
+    const steps = changes.flatMap(([key, , then]) => {
+      const [kind, at, cell] = key.split(':');
+      return kind === 'stelle' && Number(at) === site.id ? [spotSteps(hill, Number(cell), then)] : [];
+    });
+    if (mine.length + steps.length === 0) return restoreProject();
+    const houses = [...mine.filter((m) => m.kind === 'haus'), ...steps.flatMap((s) => s.houses)];
+    const cancel = steps.flatMap((s) => s.cancel ?? []);
     const lanes = mine.filter((m) => m.kind === 'bahn').map(({ id, then }): LaneChange => [id, site.lanes[id]!, Number(then ?? 0)]);
-    let plot: Plot = hill.plot(false);
+    for (const part of chunks(cancel, PARTS.gone)) moves.push({ k: 'demolish', area, cells: part.map((b) => b.at) });
+    let plot: Plot = hill.plot(false, cancel);
 
     /** Prüft jeden Schritt am Bau, wie er dann dasteht; passt ein Bündel nicht, werden seine Teile einzeln versucht. */
     const place = <T>(list: readonly T[], size: number, edit: (part: readonly T[]) => Edit, move: (part: readonly T[]) => FactoryMove): void => {
@@ -206,6 +252,13 @@ export function restoreMoves(works: Works, changes: readonly Change[]): { moves:
       const [, , recipe, filter] = then.split(' ').map(Number) as [number, number, number, number];
       if (recipe >= 0 && recipe !== b.recipe?.id) moves.push({ k: 'set', area, id, recipe });
       if (filter !== b.filter) moves.push({ k: 'set', area, id, ware: filter });
+    }
+    for (const { plan } of steps) {
+      if (!plan) continue;
+      const { type, at, recipe, filter } = plan;
+      // Geebnet wird erst beim Bauen, darum ohne Höhen geprüft.
+      if (own || typeof plotAfter({ ...plot, heights: null }, { addBuildings: [{ id: site.nextBuilding, ...plan }] }) === 'string') stuck++;
+      else moves.push({ k: 'house', area, type, at, ware: filter, ...(recipe < 0 ? {} : { recipe }) });
     }
     restoreProject();
   });

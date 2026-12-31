@@ -7,6 +7,7 @@ import { isDigCommand, type DigCommand, type LiveDigWork } from '@brett-und-blat
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Worksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
+import { starteAnlieferung } from '../baustellen';
 import type { Ground } from '../hill';
 import { advanceTo, applyMove, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from './factory';
 import type { Purse } from './cost';
@@ -112,11 +113,12 @@ export function loadShared(worksite: Worksite, ground: Ground, world: WorldVersi
   return opened.fresh ? null : opened.factory;
 }
 
-/** Legt die erste Fabrik an, wo noch keine steht. Nur, wo der Stand gleich danach gesichert wird. */
-export function withFactory(worksite: Worksite, ground: Ground, world: WorldVersions, now: number): Worksite {
+/** Legt die erste Fabrik an, wo noch keine steht, auf Wunsch mit Anlieferung (`delivery`). Nur, wo der Stand gleich danach gesichert wird. */
+export function withFactory(worksite: Worksite, ground: Ground, world: WorldVersions, now: number, delivery = false): Worksite {
   const opened = openFactory(worksite, ground, world, now, 'empty');
   if (!opened.ok) throw new Error(`Die Fabrik lässt sich nicht laden: ${opened.reason}`);
   if (!opened.fresh) return worksite;
+  if (delivery) starteAnlieferung(opened.factory.works);
   const stored = putFactory(worksite, opened.factory, world);
   if (!stored.ok) throw new Error(`Die Fabrik lässt sich nicht anlegen: ${stored.reason}`);
   return stored.worksite;

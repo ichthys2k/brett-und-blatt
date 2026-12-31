@@ -95,7 +95,13 @@ export interface UndoMove {
   gone: readonly number[];
   /** Häuser, die unter ihrer alten Nummer zurückkommen; bei Lagern mit Inhalt, soweit er noch im Bestand liegt. */
   back: readonly RestoredHouse[];
+  /** Mit Anlieferung: Diese Häuser kommen weg, als offene Baustelle oder schon fertig. Gesucht wird nach der Stelle. */
+  cancel?: readonly PlannedHouse[];
+  /** Mit Anlieferung: Diese Baustellen kommen wieder hin. */
+  plan?: readonly PlannedHouse[];
 }
+/** `recipe` -1: wie vorgegeben. */
+export type PlannedHouse = readonly [type: number, at: number, ware: number, recipe: number];
 export type RestoredHouse = readonly [id: number, type: number, at: number, recipe: number, ware: number, goods: readonly (readonly [ware: number, n: number])[]];
 
 /** Ein Zug ist als JSON-Text kürzer als das. */
@@ -170,7 +176,10 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
       const isGoods = (g: unknown): boolean => Array.isArray(g) && g.length === 2 && isWare(g[0]) && isInt(g[1], 1, 10_000);
       const isHouse = (h: unknown): boolean => Array.isArray(h) && h.length === 6 && isId(h[0]) && RESTORABLE.has(h[1] as number) && isCell(h[2])
         && (h[3] === -1 || isRecipe(h[3])) && isWare(h[4], -1) && isList(h[5], isGoods, WARES.length);
-      return isList(m.lanes, isGroup) && isList(m.gone, isId) && isList(m.back, isHouse);
+      const isPlanned = (h: unknown): boolean => Array.isArray(h) && h.length === 4 && HOUSES.includes(h[0] as number) && isCell(h[1]) && isWare(h[2], -1)
+        && (h[3] === -1 || RECIPES[h[3] as number]?.building === h[0]);
+      return isList(m.lanes, isGroup) && isList(m.gone, isId) && isList(m.back, isHouse)
+        && (m.cancel === undefined || isList(m.cancel, isPlanned)) && (m.plan === undefined || isList(m.plan, isPlanned));
     }
     default: return false;
   }
