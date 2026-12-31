@@ -6,6 +6,7 @@ import { BUILDING, neighbour } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, type BeltParts } from '@brett-und-blatt/fabrik/plan';
 import { GRUENDE, STROKES, type Zug } from '../echazwerk/zug';
 import { areaAt } from '../area';
+import { wirdBaustelle } from '../baustellen';
 import { Hill } from '../hill';
 import { areaOf, foundMove, recordOf, unpackGround, unpackRuns, type FoundMove } from '../plots';
 import type { Draft, Works } from '../works';
@@ -118,8 +119,9 @@ export function foundingBuild(
   if (hill.area.spec.gesperrt?.includes(house.type)) return 'Das gibt es an diesem Ort nicht.';
   const place = hill.foresee(house.type, house.feld, house.ware);
   if (typeof place === 'string') return place;
-  const short = purse && lacking(hill.site, purse, { houses: [[house.type, 1]], belts: 0 }, around(works, hill.area));
-  return short ?? { found: move, zug: { art: 'haus', ...house, feld: place.at }, level: place.level };
+  // Eine Baustelle darf warten, bis Material da ist.
+  const short = purse && !wirdBaustelle(works, house.type) && lacking(hill.site, purse, { houses: [[house.type, 1]], belts: 0 }, around(works, hill.area));
+  return short || { found: move, zug: { art: 'haus', ...house, feld: place.at }, level: place.level };
 }
 
 /** Der Zug zum Linienfenster (`LineEditor`), samt der hier gerechneten Fahrzeit. */

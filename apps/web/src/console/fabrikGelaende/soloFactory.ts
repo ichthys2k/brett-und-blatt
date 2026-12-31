@@ -48,6 +48,9 @@ export async function findFactory(
   return mine() ?? take(crypto.randomUUID());
 }
 
+/** `?anlieferung=1`: Eine Fabrik, die jetzt neu beginnt, bekommt Baustellen und Träger. Eine vorhandene bleibt, wie sie ist. */
+export const deliveryAsked = (): boolean => /[?&]anlieferung=1\b/.test(globalThis.location?.hash ?? '');
+
 let asking: Promise<boolean> | null = null;
 /** Wer die Seite während der Frage verlässt und wiederkommt, bekommt dieselbe Frage, nicht eine zweite. */
 const askOld = (name: string): Promise<boolean> => (asking ??= askConfirm({

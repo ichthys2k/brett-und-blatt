@@ -632,6 +632,20 @@ export class Hill {
     return reason;
   }
 
+  /** Wie `undo`, aber mit einer Gegenänderung, die sich `verlauf.ts` gemerkt hat. `back` kehrt sie um; `null`: Es war nichts zu ändern. */
+  revert(edit: Edit): { back: Edit | null } | string {
+    let reason = this.ort.aendere(edit);
+    if (reason === GRUENDE.nothing) return { back: null };
+    const buried = reason ? null : this.buried();
+    const back = this.ort.gegen;
+    if (buried) {
+      this.ort.nimmZurueck();
+      reason = buried;
+    }
+    this.rebuilt();
+    return reason ?? { back };
+  }
+
   /** Wendet eine fertige Änderung an, die nicht in Halden, Baustellen oder auf die Quelle reicht. Der Boden bleibt, wie er ist. */
   change(edit: Edit): string | null {
     const trouble = checkEdit(this.plot(false), edit);

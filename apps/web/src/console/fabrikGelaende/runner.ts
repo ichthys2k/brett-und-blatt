@@ -11,13 +11,15 @@ import type { Lauf, Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/prot
 import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
-import { billOfEdit, billsOf } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
-import { NO_PURSE, around, available, charge, fetchGoods, lacking, refund, stow, unload, withdraw, type Bill, type Purse, type Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { laufe } from '@brett-und-blatt/fabrik-gelaende/baustellen';
+import { billOfEdit } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
+import { NO_PURSE, available, fetchGoods, stow, unload, withdraw, type Bill, type Purse, type Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { bringStock } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { countedHere, startProject } from './projectSite';
 import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import { Verlauf, bezahlt } from '@brett-und-blatt/fabrik-gelaende/verlauf';
 import type { Draft, StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Nach einer Pause des Fensters wird höchstens so viel nachgerechnet (Sekunden). */
@@ -52,8 +54,12 @@ export class Runner {
   /** Der eigene Beutel, aus dem Bauen bezahlt wird; `null` = Bauen ist frei (Proben). */
   purse: Purse | null = null;
 
+  /** „Zurück“ und „Vor“ mit Anlieferung; ohne sie merkt es sich `works`. */
+  private readonly verlauf: Verlauf;
+
   /** `locked`: Warum hier nicht gebaut werden kann; die Fabrik läuft trotzdem. */
   constructor(readonly works: Works, public locked: string | null = null) {
+    this.verlauf = new Verlauf(works);
     this.time = this.drawn = works.hills[0]!.site.tick;
     this.runs = works.hills.map(() => null);
     this.pulses = works.hills.map((hill) => hill.ort.puls());
@@ -87,7 +93,19 @@ export class Runner {
   /** Rechnet die Fabrik ein Bild weiter. */
   protected advance(seconds: number): void {
     this.time += seconds * TICKS_PER_SECOND;
-    this.works.run(Math.floor(this.time));
+    const { works } = this;
+    const end = Math.floor(this.time);
+    if (!works.fuhrwerk) return works.run(end);
+    const open = this.openSites();
+    laufe(works, end);
+    if (this.openSites() === open) return;
+    // Ein Haus ist fertig geworden: gleich zeigen und sichern.
+    this.changes++;
+    this.beat();
+  }
+
+  private openSites(): number {
+    return this.works.hills.reduce((n, hill) => n + hill.baustellen.length, 0);
   }
 
   protected beat(): void {
@@ -101,16 +119,21 @@ export class Runner {
   }
 
   get canUndo(): boolean {
-    return this.works.canUndo;
+    return this.works.fuhrwerk ? this.verlauf.canUndo : this.works.canUndo;
   }
 
   build(area: number, zug: Zug, done?: () => void): boolean {
     // Vorher ausrechnen: Danach ist der Platz belegt.
     const move = this.onOwn && !this.locked ? moveFor(this.works, area, zug) : null;
-    return this.change(() => this.paid(area, zug.art === 'haus' ? { houses: [[zug.type, 1]], belts: 0 } : FREE, () => this.works.build(area, zug), (ort) => ort.gegen), () => {
+    return this.change(() => this.place(area, zug), () => {
       if (move && typeof move !== 'string') this.onOwn?.(move);
       done?.();
     });
+  }
+
+  private place(area: number, zug: Zug): string | null {
+    if (this.works.fuhrwerk) return this.verlauf.baue(area, zug, this.purse);
+    return this.paid(area, zug.art === 'haus' ? { houses: [[zug.type, 1]], belts: 0 } : FREE, () => this.works.build(area, zug), (ort) => ort.gegen);
   }
 
   /** Legt einen Bauplatz an. Der Zug kommt aus `foundingMove`; zurücknehmen lässt er sich nicht. */
@@ -126,7 +149,7 @@ export class Runner {
   }
 
   dig(area: number, cell: number, done?: () => void): boolean {
-    return this.change(() => this.works.dig(area, cell), done);
+    return this.change(() => (this.works.fuhrwerk ? this.verlauf.grabe(area, cell) : this.works.dig(area, cell)), done);
   }
 
   markHeap(area: number, cell: number, points: number, done?: () => void): boolean {
@@ -150,23 +173,13 @@ export class Runner {
   }
 
   private turn(way: 'undo' | 'redo'): string | null {
+    if (this.works.fuhrwerk) return this.verlauf[way](this.purse);
     const next = this.works.next(way);
     return next ? this.paid(next.area, billOfEdit(next.edit), () => this.works[way](), (ort) => (way === 'undo' ? ort.kommend : ort.gegen)) : this.works[way]();
   }
 
-  /** Baut nur, wenn das Material reicht, und bucht danach ab, was wirklich entstanden ist. `backOf`: wo danach die Gegenänderung steht. */
   private paid(area: number, bill: Bill, act: () => string | null, backOf: (ort: Hill['ort']) => Edit | null): string | null {
-    const { purse } = this;
-    const { site, ort, area: here } = this.works.hills[area]!;
-    const near = around(this.works, here);
-    const reason = (purse && lacking(site, purse, bill, near)) ?? act();
-    if (reason !== null || !purse) return reason;
-    const back = backOf(ort);
-    if (!back) return null;
-    const bills = billsOf(site, back);
-    refund(site, bills.removed);
-    charge(site, purse, bills.built, near);
-    return null;
+    return bezahlt(this.works, area, this.purse, bill, act, backOf);
   }
 
   /** So viel von einer Ware liegt in Baulagern und Lagerhäusern aller Plätze, für die Aufträge der Leute. */

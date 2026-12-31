@@ -15,7 +15,7 @@ import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
-import { brichBaustelleAb, hindernis, laufe, setzeBaustelle, wirdBaustelle } from '../baustellen';
+import { abriss, brichBaustelleAb, hindernis, laufe, setzeBaustelle, wirdBaustelle } from '../baustellen';
 import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { bringStock, counted } from '../projectWork';
@@ -47,7 +47,7 @@ export type MoveResult =
   | { ok: false; reason: string };
 
 const NO_BILL: Bill = { houses: [], belts: 0 };
-/** Eine Baustelle ist gesetzt oder abgebrochen: Gebaut ist noch nichts, und „Zurück“ gibt es dafür erst mit P4. */
+/** Eine Baustelle ist gesetzt oder abgebrochen: Gebaut ist noch nichts, und „Zurück“ gibt es dafür nur allein (`verlauf.ts`), in Städten erst mit P6. */
 const PLANNED: MoveResult = { ok: true, undo: null, built: NO_BILL, removed: NO_BILL };
 const CHANGED = 'Das geht nicht zurück: Dort hat inzwischen jemand etwas geändert.';
 const GONE = 'Das steht hier nicht mehr.';
@@ -151,13 +151,10 @@ function applied(shared: SharedFactory, move: FactoryMove, purse: Purse | undefi
   }
   if (move.k === 'demolish' && works.hills[move.area]?.baustellen.length) {
     const hill = works.hills[move.area]!;
-    const { owner, lanes } = hill.site;
-    const open = new Set(move.cells.flatMap((cell) => hill.baustelleAt(cell) ?? []));
-    const cells = move.cells.filter((cell) => !hill.baustelleAt(cell));
+    const { offen, felder, steht } = abriss(hill, move.cells);
     // Erst, was schon steht: Lässt es sich nicht abreißen, bleiben auch die Baustellen.
-    const rest = open.size === 0 || cells.some((cell) => owner[cell] || lanes[cell * 2] || lanes[cell * 2 + 1]);
-    const result = rest ? built(shared, { ...move, cells }, purse, who) : PLANNED;
-    if (result.ok) for (const b of open) brichBaustelleAb(works, hill, b);
+    const result = steht ? built(shared, { ...move, cells: felder }, purse, who) : PLANNED;
+    if (result.ok) for (const b of offen) brichBaustelleAb(works, hill, b);
     return result;
   }
   return built(shared, move, purse, who);

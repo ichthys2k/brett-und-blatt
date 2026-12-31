@@ -172,6 +172,14 @@ export function brichBaustelleAb(works: Works, hill: Hill, baustelle: Baustelle)
   insBaulager(hill.site, ziehZurueck(works.fuhrwerk!, baustelle.bestellung));
 }
 
+/** Teilt die Felder eines Abrisses: offene Baustellen darauf und die übrigen Felder. `steht`: Es gibt auch etwas Fertiges abzureißen, oder gar nichts. */
+export function abriss(hill: Hill, cells: readonly number[]): { offen: Baustelle[]; felder: number[]; steht: boolean } {
+  const { owner, lanes } = hill.site;
+  const offen = [...new Set(cells.flatMap((cell) => hill.baustelleAt(cell) ?? []))];
+  const felder = cells.filter((cell) => !hill.baustelleAt(cell));
+  return { offen, felder, steht: offen.length === 0 || felder.some((cell) => owner[cell] || lanes[cell * 2] || lanes[cell * 2 + 1]) };
+}
+
 /** Je Ware des Preises, wie viel schon auf der Baustelle liegt und wie viel es braucht. */
 export function gebracht(werk: Fuhrwerk, { type, da, bestellung }: Baustelle): { ware: WareId; da: number; braucht: number }[] {
   const geholt = geliefert(werk, bestellung);
