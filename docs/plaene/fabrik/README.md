@@ -40,12 +40,13 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 | Oberfläche P0 | OpenCode | fertig: `scripts/fabrik-ui-probe.mjs`, Werte bestätigt |
 | Oberfläche P1 · Überall E1, E2 · Figurensicht 1, 2 · Gelände G1 · Bahn B1, B3 · Träger P1 | OpenCode | offen |
 | Figurensicht 3 | Claude (Thread „Baugrenzen“) | auf `main` |
-| Überall E5 (Welle 2) | Claude (Thread „Baugrenzen“) | gebaut, im Pull Request |
+| Überall E5 (Welle 2) | Claude (Thread „Baugrenzen“) | auf `main` |
 | Gelände G2 (Welle 2) | Claude (Thread „Abbau und Gelände“) | fertig; Messung auf einem Tablet offen |
 | Gelände G3 (Welle 3) | Claude (Thread „Abbau und Gelände“) | gebaut (`WORKSITE_FORMAT` 9, `CITY_RULES` erhöht), im Pull Request |
 | Inventar I1 | OpenCode | offen |
 | Inventar I2, I5 | OpenCode | wartet auf die Vorgänger |
-| Inventar I3, I4 (starkes Modell) | wird vergeben, wenn die Vorgänger auf `main` sind | wartet |
+| Inventar I3 (Welle 2) | Claude (Thread „Baugrenzen“) | gebaut, im Pull Request |
+| Inventar I4 (starkes Modell) | wird vergeben, wenn die Vorgänger auf `main` sind | wartet |
 
 Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2, P4, P5. Die übrigen Pakete werden verteilt, wenn Welle 1 auf `main` ist.
 
