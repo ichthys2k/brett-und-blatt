@@ -2,7 +2,7 @@ import { tischSlot, tischSpielAm, type TischRubrik } from '@brett-und-blatt/worl
 import { baueRathausSaal, BIBLIOTHEK_PORTAL, RATHAUS_FLAECHE } from './rathaus';
 import { Bau, platte, satteldach, turm } from './bau';
 import { baueFahnenmasten } from './fahnen';
-import { fachwerkhaus } from './haus';
+import { fachwerkhaus, type HausSpec } from './haus';
 import { ortschaft, type OrtschaftId } from './ortschaften';
 import { KARTEN_ORTE, type KartenOrt } from './kartenorte';
 import { PORTAL_DEKO, SCHNEEMAENNER } from './portalDeko';
@@ -456,6 +456,13 @@ function portalgalgen(b: Bau, x: number, z: number): void {
   b.put(TOWN, 'banner-red', [x, 3.3, z + 2.4], 0, CELL);
 }
 
+/** Die Häuser an der Brettgasse samt Gasthaus. Auch `fachwerk/` liest sie (neue Häuser unter `stadt=neu`). */
+export const BRETTGASSE_HAEUSER: readonly (HausSpec & { from: string })[] = [
+  ...[-48, -40, -32, -24, -16].map((cx, i) => ({ from: 'brettgasse-haeuser', cx, cz: -36.6, w: 6.8, d: 6, front: 's' as const, etagen: (i % 3 === 2 ? 1 : 2) as 1 | 2, dachH: 2.2 + (i % 2) * 0.5 })),
+  ...[-48, -40, -32, -24, -16, -8].map((cx, i) => ({ from: 'brettgasse-haeuser', cx, cz: -18.3, w: 6.8, d: 5.4, front: 'n' as const, etagen: (i % 2 ? 1 : 2) as 1 | 2, dachH: 2.2 + (i % 3) * 0.3 })),
+  { from: 'gasthaus', cx: -8.2, cz: -33.6, w: 8.2, d: 7.2, front: 's', dachH: 3.2 },
+];
+
 function baueBrettgasse(b: Bau): void {
   b.from = 'brettgasse';
   pflaster(b, -49.2, GASSE_Z - 4.8, -3.6, GASSE_Z + 4.8);
@@ -464,16 +471,7 @@ function baueBrettgasse(b: Bau): void {
   for (const x of [-51, -39.8, -28.2, -17, -8]) b.put(TOWN, 'lantern', [x, 0, GASSE_Z + 3], 0, CELL * 0.9);
   for (const x of [-51, -39.8, -28.2, -17, -8]) b.put(TOWN, 'lantern', [x, 0, GASSE_Z - 3], 0, CELL * 0.9);
   // Häuserzeilen beiderseits der Gasse (Fachwerk, Tür zur Gasse); am Ostende das Gasthaus.
-  b.from = 'brettgasse-haeuser';
-  const xs = [-48, -40, -32, -24, -16];
-  xs.forEach((x, i) => {
-    fachwerkhaus(b, { cx: x, cz: -36.6, w: 6.8, d: 6, front: 's', etagen: i % 3 === 2 ? 1 : 2, dachH: 2.2 + (i % 2) * 0.5 });
-  });
-  [-48, -40, -32, -24, -16, -8].forEach((x, i) => {
-    fachwerkhaus(b, { cx: x, cz: -18.3, w: 6.8, d: 5.4, front: 'n', etagen: i % 2 ? 1 : 2, dachH: 2.2 + (i % 3) * 0.3 });
-  });
-  b.from = 'gasthaus';
-  fachwerkhaus(b, { cx: -8.2, cz: -33.6, w: 8.2, d: 7.2, front: 's', dachH: 3.2 });
+  for (const h of BRETTGASSE_HAEUSER) fachwerkhaus(b, h);
   // Schachturm: Wahrzeichen der Brettgasse, vom Markt aus zu sehen.
   b.from = 'schachturm';
   const s = CELL * 1.6;
