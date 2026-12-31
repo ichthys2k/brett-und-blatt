@@ -1,0 +1,1 @@
+**31.12.2026 – Vorleser: Kopfrechensätze, Tüftelrätsel und Nachbesserungen.** `apps/web/src/lib/vorleser-manifest.json` nach Klang-PR 48 neu erzeugt, Nachbesserungen ohne Französisch in `scripts/vorleser/ersatz.json` übernommen.
