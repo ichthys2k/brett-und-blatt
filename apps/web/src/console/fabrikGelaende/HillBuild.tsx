@@ -121,6 +121,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   /** Angetippter Steinbruch oder Halde. */
   const [picked, setPicked] = useState<{ art: 'quarry' | 'heap'; area: number; id: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  /** Steigt mit jedem Druck auf „Haus“ und öffnet damit den Katalog wieder. */
+  const [asked, setAsked] = useState(0);
   const count = works.hills.length;
   /** Das gewählte Rezept, falls es nicht die Vorgabe ist. */
   const chosen = (type: number): { recipe?: number } => {
@@ -499,7 +501,11 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     ?? (tool !== 'schauen' && runner.locked === null && !Object.values(TROUBLE_TEXT).includes(note) ? TOOL_HELP[tool] : null);
 
   const toolButton = ({ id, label, art }: (typeof TOOLS)[number]): ToolButton => ({
-    id, label, art, pressed: tool === id, focus: tool === id, disabled: runner.locked !== null && id !== 'schauen', onPress: () => choose(id),
+    id, label, art, pressed: tool === id, focus: tool === id, disabled: runner.locked !== null && id !== 'schauen',
+    onPress: () => {
+      if (id === 'haus') setAsked(asked + 1);
+      choose(id);
+    },
   });
 
   return {
@@ -535,18 +541,6 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               }}
             />
           )}
-          {tool === 'haus' && house === BUILDING.quarry && <div className="hfa-sorte hfa-abraum"><SoilRow value={soil} onChange={setSoil} /></div>}
-          {tool === 'haus' && choices.length > 1 && (
-            <div className="hfa-sorte"><RecipeRow choices={choices} value={picks[house] ?? choices[0]!} onChange={(recipe) => setPicks({ ...picks, [house]: recipe })} /></div>
-          )}
-          {tool === 'haus' && BUILDINGS[house]!.kind === 'sorter' && (
-            <div className="hfa-sorte">
-              <KnsChoiceRow
-                label="Geradeaus fährt" mode="inline" className="hfa-zeile" value={String(straight)} onChange={(v) => choose('haus', house, sorted, Number(v))}
-                choices={[{ value: String(WARE.soil), label: 'Erde' }, { value: String(WARE.limestone), label: 'Kalkstein' }]}
-              />
-            </div>
-          )}
           {tool === 'halde' && (
             <div className="hfa-sorte">
               <KnsChoiceRow
@@ -555,11 +549,9 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               />
             </div>
           )}
-          {tool === 'haus' && BUILDINGS[house]!.kind === 'store' && (
-            <div className="hfa-sorte"><SortRow wares={[...new Set([...FAR_SOURCES.filter((type) => hill.offers(type)).map((type) => hill.needs(type) ?? sourceWare(type)), ...COMMON_WARES])]} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
-          )}
           {tool === 'haus' && (
             <HousePicker
+              key={asked}
               selected={house}
               recipe={choices.length > 1 ? picks[house] ?? choices[0] : undefined}
               onPick={(type) => choose('haus', type)}
@@ -571,6 +563,25 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
                   price={price} short={short} canUnload={carried.length > 0}
                   onUnload={() => runner.unload(active, () => bauer.melde(`Im Baulager abgelegt: ${goodsText(carried)}.`))}
                 />
+              )}
+              rare={house === BUILDING.quarry && <div className="hfa-sorte"><SoilRow value={soil} onChange={setSoil} /></div>}
+              setting={(
+                <>
+                  {choices.length > 1 && (
+                    <div className="hfa-sorte"><RecipeRow choices={choices} value={picks[house] ?? choices[0]!} onChange={(recipe) => setPicks({ ...picks, [house]: recipe })} /></div>
+                  )}
+                  {BUILDINGS[house]!.kind === 'sorter' && (
+                    <div className="hfa-sorte">
+                      <KnsChoiceRow
+                        label="Geradeaus fährt" mode="inline" className="hfa-zeile" value={String(straight)} onChange={(v) => choose('haus', house, sorted, Number(v))}
+                        choices={[{ value: String(WARE.soil), label: 'Erde' }, { value: String(WARE.limestone), label: 'Kalkstein' }]}
+                      />
+                    </div>
+                  )}
+                  {BUILDINGS[house]!.kind === 'store' && (
+                    <div className="hfa-sorte"><SortRow wares={[...new Set([...FAR_SOURCES.filter((type) => hill.offers(type)).map((type) => hill.needs(type) ?? sourceWare(type)), ...COMMON_WARES])]} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
+                  )}
+                </>
               )}
             />
           )}
