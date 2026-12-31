@@ -159,6 +159,8 @@ export interface DigBinding {
   portrait?(name: string): string | undefined;
   /** Die Stimmen der Aufträge: `show` bekommt, was im Fenster gesagt wird (leer = still); `repeat` fehlt, wenn nicht vorgelesen wird. */
   voice?: { show(lines: readonly { speaker: string; text: string }[]): void; repeat?: (() => void) | undefined } | undefined;
+  /** Geländeaufträge planen (`?auftrag=1`): Eintrag im Weltmenü. */
+  planning?: boolean | undefined;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
 }

@@ -195,6 +195,7 @@ import { digSolids, mergeSolids } from '../grabenFest';
 import { GuideCard, useDigGuide } from './DigGuide';
 import { AnliegenFenster, AnliegenKarte } from './Anliegen';
 import { useAnliegen } from './useAnliegen';
+import { usePlanning } from './planen';
 import { useTeilziele } from './useTeilziele';
 import { ABSCHNITT, blockColliders, dauerColliders, weltAbschnitte } from '../physik';
 import { aufbautenColliders, dachColliders, dingColliders, pfosten } from '../festigkeit';
@@ -870,6 +871,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // Am Grabungsgebiet gilt ein eigenes HUD mit Leiste und Beutel; ohne `graben` ist `amGraben` immer falsch.
   // Draußen gilt es auch an fällbaren Bäumen (`tree`).
   const [grabOrt, setGrabOrt] = useState<DigSpot>(null);
+  const planung = usePlanning(graben?.planning ? graben.work : undefined, () => ({ x: ownPos.current[0], z: ownPos.current[2] }));
   const amGraben = grabOrt !== null;
   const wasAnderes = useCallback(() => nearIdRef.current !== null, []);
   const [handgriff, setHandgriff] = useState<UseVerb>('dig');
@@ -878,7 +880,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [anliegenOffen, setAnliegenOffen] = useState<string | null>(null);
   // Steht man vor einer Tafel der Tüftelrätsel, bekommt das HUD auch draußen den Platz für die Karte.
   const [tafelAmPlatz, setTafelAmPlatz] = useState(false);
-  const hud = amGraben ? digHud(grabOrt === 'tree' && handgriff === 'dig' ? 'chop' : grabOrt === 'heap' ? 'pick' : handgriff, graben?.chosen === 'sapling') : tafelAmPlatz ? MUTSCHEL_TUEFTEL_HUD : MUTSCHEL_HUD;
+  const hud = amGraben ? digHud(grabOrt === 'tree' && handgriff === 'dig' ? 'chop' : grabOrt === 'heap' ? 'pick' : handgriff, graben?.chosen === 'sapling') : tafelAmPlatz || planung.card ? MUTSCHEL_TUEFTEL_HUD : MUTSCHEL_HUD;
   const grabenRef = useRef(graben);
   grabenRef.current = graben;
   const modus = golfSpielt ? 'golf' : amGraben ? DIG_MODE.id : imWasser ? 'schwimmen' : imParcours ? 'parcours' : 'laufen';
@@ -1936,7 +1938,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const imSpiel =
     schlitten.stand.aktiv || schlitten.ergebnis !== null || golfSpielt || golfFertig !== null || golfKarteOffen || laufStand.lauf.phase === 'running' || ergebnis !== null || turmLaeuft || seeLaeuft || gemeinsam?.status === 'spiel' || acker.partie !== null;
   useEffect(() => onMinispiel?.(imSpiel), [imSpiel, onMinispiel]);
-  const fensterOffen = werkstattOffen || anliegenOffen !== null || sammelOffen || buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
+  const fensterOffen = planung.open || werkstattOffen || anliegenOffen !== null || sammelOffen || buchOffen || flugkarte !== null || ansicht !== null || karteOffen || hilfeOffen || menuOffen || ergebnis !== null || golfKarteOffen || turmWahlOffen || turmLaeuft || gemeinsam !== null || seeWahlOffen || (seeLaeuft && seeLage.current.reitet);
   // Ohne offenes Fenster keine Leiste mit Menü-Tasten („A Auswählen“): In der Welt springt A, und die Leiste verdeckte Knöpfe
   // wie „Am nächsten Halt absteigen“. Die Welt nennt ihre Tasten selbst.
   usePromptItems(fensterOffen || overlayOpen ? null : KEINE_HINWEISE);
@@ -2715,6 +2717,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           items: [
             ...(menuExtra ?? []),
             ...(graben?.other ? [{ id: 'graben-anderer', ...graben.other }] : []),
+            ...(graben?.planning ? [{ id: 'gelaende-planen', label: 'Gelände planen', hint: 'Abtragen, aufschütten und Rampen in Auftrag geben', onSelect: planung.show }] : []),
             ...(graben?.onReport ? [{ id: 'bau-melden', label: 'Bauwerk hier melden', hint: 'Wenn an dieser Stelle etwas Gemeines gebaut oder gegraben ist', onSelect: () => graben.onReport?.(ownPos.current[0], ownPos.current[2]) }] : []),
             ...(graben?.onRestart ? [{ id: 'graben-neu', label: 'Neu anfangen', hint: 'Stellt Grube, Wald, Beutel und Werkzeug auf Anfang', danger: true, onSelect: graben.onRestart }] : []),
             ...(onEditCity && !neben ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []),
@@ -2913,7 +2916,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           zoomRef={zoomRef}
           onSound={onSound}
           manager={manager}
-          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen) || baut, verb: handgriff, busy: wasAnderes, onNear: setGrabOrt, onDeeds: gegraben, onVerb: setHandgriff } : null}
+          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen) || baut, verb: handgriff, busy: wasAnderes, onNear: setGrabOrt, onDeeds: gegraben, onVerb: setHandgriff, marks: planung.marks } : null}
           waehlRef={waehlRef}
           warpRef={warpRef}
           parcours={parcours}
@@ -2999,7 +3002,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             ? {
                 status: <StatusBars bars={[bagBar(graben.bag)]} />,
                 hotbar: <Hotbar slots={grabenLeiste} selected={slotOf(graben.chosen)} onSelect={graben.onChoose} label={FOREST_HOTBAR.label} items={FOREST_ITEMS} categories={hud.categories} />,
-                goal: mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : anliegen.nah ? <AnliegenKarte lage={anliegen.nah} work={graben.work} depot={graben.depot} portrait={graben.portrait} onOpen={() => setAnliegenOffen(anliegen.nah!.site.job.id)} /> : tafelNah ? <TueftelKarte tafel={tafelNah} onOpen={() => graben.riddles!.open(tafelNah.id)} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
+                goal: planung.started && planung.card ? planung.card : mats.line ? <GuideCard line={mats.line} guide={graben.guide} /> : anliegen.nah ? <AnliegenKarte lage={anliegen.nah} work={graben.work} depot={graben.depot} portrait={graben.portrait} onOpen={() => setAnliegenOffen(anliegen.nah!.site.job.id)} /> : tafelNah ? <TueftelKarte tafel={tafelNah} onOpen={() => graben.riddles!.open(tafelNah.id)} /> : grabenZiel && <GoalChip title={grabenZiel.title} lines={grabenZiel.lines} />,
                 bagButton: baut ? null : (
                   <div className={mats.workshop ? 'mutschelbach-mats-knopf' : undefined}>
                     <HudActionButton spec={hud} mode={modus} action={hud.actions.find((a) => a.id === 'bag')} pressed={werkstattOffen} onPress={() => setWerkstattOffen(true)} />
@@ -3009,6 +3012,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             : {}),
           // Die Tafeln stehen auch dort, wo gerade nicht gegraben wird; beim Graben steht die Karte im Ziel oben.
           ...(!amGraben && tafelNah && graben ? { goal: <TueftelKarte tafel={tafelNah} onOpen={() => graben.riddles!.open(tafelNah.id)} /> } : {}),
+          ...(!amGraben && planung.card ? { goal: planung.card } : {}),
           radialButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
           modeButton: <HudActionButton spec={hud} mode={modus} action={MUTSCHEL_HUD.actions.find((a) => a.id === 'mode')} onPress={() => (zoomRef.current = cycleOrbit(zoomRef.current))} />,
           keyLegend: drache.stand || pferd.stand ? null : <KeyLegend entries={tasten} />,
@@ -3112,6 +3116,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             }}
           />
         )}
+        {planung.window}
         {anliegenOffen && graben && (
           <AnliegenFenster depot={graben.depot} voice={graben.voice}
             work={graben.work} id={anliegenOffen} portrait={graben.portrait} hier={anliegen.nah?.site.job.id === anliegenOffen}
