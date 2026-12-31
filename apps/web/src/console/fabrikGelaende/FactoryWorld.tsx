@@ -4,7 +4,7 @@
  * „Bauen“ in den Baumodus von oben (`useFactoryShell.tsx`); gespeichert wird wie in der Probe `#/fabrik-gelaende`. Mit `graben=1`
  * läuft daneben das Graben, beide teilen sich den Boden.
  */
-import type { DigWork } from '@brett-und-blatt/graben';
+import type { DigWork, OrderGround } from '@brett-und-blatt/graben';
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RailMats } from '../bahn/RailMats';
 import { useRail, useRailStore } from '../bahn/useRail';
@@ -32,6 +32,18 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
     if (runner) runner.purse = !dig ? null : work ? { count: (key) => work.goods(key), take: (key, n) => work.takeGoods(key, n), give: (key, n) => work.giveGoods(key, n) } : NO_PURSE;
   }, [runner, dig, work]);
   const depot = useMemo(() => runner && { count: (key: string) => runner.stored(key), take: (key: string, n: number) => runner.withdraw(key, n) }, [runner]);
+  // Ändert ein Geländeauftrag einen Platz, muss die Fabrik das sichern.
+  const grounds = useMemo(() => {
+    if (!runner) return undefined;
+    const wrapped = new WeakMap<OrderGround, OrderGround>();
+    return () => runner.works.hills.flatMap((hill) => {
+      const ground = hill.orderGround;
+      if (!ground) return [];
+      let mine = wrapped.get(ground);
+      if (!mine) wrapped.set(ground, (mine = { ...ground, changed: (i, j) => (ground.changed(i, j), void runner.changes++) }));
+      return [mine];
+    });
+  }, [runner]);
   const railed = rail && !dig;
   const scope = home ? homeId() : loaded?.scope ?? 'solo';
   const tracks = useRailStore(loaded, scope);
@@ -53,7 +65,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} guest={{ depot, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, tasten, onWork: setWork }} />
+          <DigWorld mine={mine} home={home} guest={{ depot, grounds, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, tasten, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} factory werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}

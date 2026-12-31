@@ -94,3 +94,13 @@ Ein `TerrainOrder` hält die Sollhöhe je Rasterpunkt; Handplanung, Baustellen u
 - Wer ein Gebiet anlegt, trägt `HEIGHT_VERSION` und `HOME_STRATA.version` in dessen Stempel ein (D1).
 - Gebäude, Bäume und Personen in offenen Kacheln sinken nicht mit; Gebiete liegen vorerst auf freiem Gelände.
 - Karte und ferne Kulisse zeigen den Abbau nicht. Die Bildrate mit offener Grube ist auf echten Geräten noch nicht gemessen.
+
+## Naht zu Fabrikplätzen (Paket G7, 31.12.2026)
+
+- Geländeaufträge reichen vom offenen Land in eigene Bauplätze: `OrderGround` (`packages/graben/src/work.ts`), je Platz `Hill.orderGround`.
+- An der Naht hält keine Seite ihren Rand fest (`DigSite.seam`, `Land.seam`). Gerutscht wird nur im eigenen Gebiet.
+- Der Boden bleibt unter Gebautem, auf Halden, in der Grube, an der Quelle, auf Schauplätzen und auf Plätzen mit `keep`.
+- Jede Änderung geht sofort in die Höhen der Fabrik und in ihren Spielstand; das Speicherformat ist unverändert.
+- Boden des Platzes (Fabrikteil) und Erdhaufen (Grabteil) werden getrennt gesichert. Bricht das Gerät dazwischen ab, kann etwas Erde fehlen oder doppelt sein.
+- Nur am eigenen Stand (`?graben=1&auftrag=1`), nicht in der gemeinsamen Stadt: Dort gehören Plätze anderen Personen.
+

@@ -4,6 +4,7 @@
  * fördern. Rutschen lässt sie nichts: Neben Gebautem bliebe es ohnehin aus (Schutzstreifen), und freies Graben gibt es hier noch nicht.
  * Rein, ohne three und DOM. Den Speicherstand baut `save.ts`.
  */
+import type { OrderGround } from '@brett-und-blatt/graben';
 import { ANIMAL_WORDS, isYard, settleYards, yards } from './farms';
 import type { Project } from './projects';
 import { aufSchauplatz } from '@brett-und-blatt/world-mutschelbach/schauplaetze';
@@ -281,6 +282,38 @@ export class Hill {
   }
 
   // ---------------------------------------------------------------- Boden
+
+  private shared: OrderGround | null = null;
+
+  /**
+   * Der Platz als Nachbar des offenen Lands: Geländeaufträge reichen ohne Stufe hinein (Paket G7). `null`, wo die Fabrik den Boden
+   * lässt (`keep`). Unter Gebautem, auf Halden, in der Grube, an der Quelle und auf Schauplätzen bleibt er.
+   */
+  get orderGround(): OrderGround | null {
+    const { area, dig } = this;
+    if (area.keep) return null;
+    const { origin, region } = area;
+    const pointAt = (i: number, j: number): number | null => {
+      const [a, b] = [i - origin.i, j - origin.j];
+      return a < 0 || b < 0 || a >= this.wide || b >= this.wide ? null : this.pointOf(a, b);
+    };
+    return (this.shared ??= {
+      site: dig,
+      covers: (tx, tz) => tx >= region.tx && tx < region.tx + region.tw && tz >= region.tz && tz < region.tz + region.th,
+      blocked: (i, j) => {
+        if (aufSchauplatz(i * CELL_M, j * CELL_M)) return true;
+        const p = pointAt(i, j);
+        return p !== null && (this.keptPoints()[p] === 1 || this.floor.has(p) || this.water.some((cell) => this.quad(cell).includes(p)));
+      },
+      changed: (i, j) => {
+        const p = pointAt(i, j);
+        const before = this.groundVersion;
+        if (p !== null) this.copyHeights([p]);
+        // Auch außerhalb der Baufläche neu zeichnen.
+        if (this.groundVersion === before) this.groundVersion++;
+      },
+    });
+  }
 
   private readHeights(): Int16Array | null {
     const { origin, side } = this.area;
