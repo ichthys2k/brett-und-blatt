@@ -189,7 +189,7 @@ import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { MITMACH_WEGE, ortsGruppen } from '../menueOrte';
 import { WASSER_Y } from '../relief';
-import { gleicheLage } from './kartenLage';
+import { lageSpeicher, neuerStand, type Lage as Standort } from './kartenLage';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { digSolids, mergeSolids } from '../grabenFest';
 import { GuideCard, useDigGuide } from './DigGuide';
@@ -1004,10 +1004,20 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     setMarke(null);
     pushRef.current(`Du bist da: ${name}`, 'info');
   }, []);
-  const [figuren, setFiguren] = useState<{ eigen: readonly [number, number]; andere: readonly (readonly [number, number])[]; party: readonly (readonly [number, number])[]; yaw: number }>(() => ({ eigen: [SPAWN[0], SPAWN[1]], andere: [], party: [], yaw: 0 }));
-  // Wer steht, soll nicht viermal je Sekunde die ganze Oberfläche neu zeichnen.
-  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[], party: readonly (readonly [number, number])[], yaw: number) =>
-    setFiguren((alt) => (gleicheLage(alt, { eigen, andere, party, yaw }) ? alt : { eigen, andere, party, yaw })), []);
+  const [figuren, setFiguren] = useState<Standort>(() => ({ eigen: [SPAWN[0], SPAWN[1]], andere: [], party: [], yaw: 0 }));
+  // Wer steht oder sich nur umsieht, soll nicht viermal je Sekunde die ganze Oberfläche neu zeichnen.
+  const [standLive] = useState(() => lageSpeicher(figuren));
+  const stand = useRef({ lage: figuren, zeit: -Infinity });
+  /** Zeigt gerade etwas außer der Minikarte die Blickrichtung (große Karte, Flugkarte, VR-Tafel)? */
+  const standFein = useRef(false);
+  const onMap = useCallback((eigen: Standort['eigen'], andere: Standort['andere'], party: Standort['party'], yaw: number) => {
+    const neu = { eigen, andere, party, yaw };
+    standLive.setze(neu);
+    const jetzt = performance.now();
+    if (!neuerStand(stand.current.lage, neu, jetzt - stand.current.zeit, standFein.current)) return;
+    stand.current = { lage: neu, zeit: jetzt };
+    setFiguren(neu);
+  }, [standLive]);
   const flugRef = useRef<Flug | null>(null);
   const [flug, setFlug] = useState<{ ziel: string; halt: string } | null>(null);
   const [horst, setHorst] = useState<Horst | null>(null);
@@ -1941,6 +1951,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const [ansicht, setAnsicht] = useState<SozialAnsicht>(null);
   const [karteOffen, setKarteOffen] = useState(false);
+  standFein.current = vrPresenting || karteOffen || flugkarte !== null;
   const [hilfeOffen, setHilfeOffen] = useState(false);
   const [menuOffen, setMenuOffen] = useState(false);
   // --- Glockenlauf: Stand, Bestzeit, Mutscheln, Ergebnis ---
@@ -3013,7 +3024,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           minimap: rundeLaeuft ? null : nebenHier ? (
             <Minimap points={karte} areas={kartenBlatt.gebiete} bounds={kartenBlatt.grenzen} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />
           ) : (
-            <LandMinikarte welt={welt} lage={kartenLage} ruht={karteOffen} onOpen={() => setKarteOffen(true)} />
+            <LandMinikarte welt={welt} lage={kartenLage} live={standLive} ruht={karteOffen} onOpen={() => setKarteOffen(true)} />
           ),
           feed: <EventFeed lines={feed.lines} />,
           ...(amGraben && graben
