@@ -12,6 +12,7 @@ import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { NO_ROOM, placeFor, projectsOn } from '../fabrikGelaende/projectSite';
 import { Runner } from '../fabrikGelaende/runner';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
+import type { Rail } from '@brett-und-blatt/fabrik-gelaende/rails';
 import type { AreaIndex, FactoryMove, UndoMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import type { Draft, StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -192,6 +193,11 @@ export class GroupRunner extends Runner {
 
   override removeLine({ area, id }: { area: number; id: number }, done?: () => void): void {
     this.send({ k: 'unline', area: area as AreaIndex, id }, 'other', done);
+  }
+
+  /** Gemeinsame Gleise kosten nichts, also kommt auch nichts zurück. */
+  override removeRail({ line }: Rail, done: () => void): void {
+    this.removeLine(line, done);
   }
 
   /** Das Gleis steht danach in `works.rails`; die Linie vergibt die Reihe. */

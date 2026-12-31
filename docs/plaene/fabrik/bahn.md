@@ -137,6 +137,7 @@ Reihenfolge: B1 → B2; B3 und B4 unabhängig davon; B5 nach B4 und den Gelände
 ### B8 Gemeinsame Stadt (stark, nach B7)
 - **Dateien:** `shared/{moves,factory,city,chronicle}.ts`, `stadt.ts`, `bahnGruppe.test.ts`.
 - **Vorgehen:** Neue Züge für Planen, Verwerfen, Bauen. Der Server rechnet Preis, Erdbau und Fahrzeit selbst aus `track` (heute kommt `travel` vom Gerät: nicht übernehmen). Rechte und Zurücknehmen wie bei `rail`. `CITY_RULES` erhöhen.
+- **Offene Lücke (aus B7), gehört zu B8:** `shared/chronicle.ts` baut ein zurückgenommenes Gleis nur aus Strecke, Lagern, Ware und Fahrzeit neu, ohne Zusatzfelder; `Rail.delivered` ginge dabei verloren. Heute trägt kein Gleis einer Stadt das Feld. Bringt Träger P6 Material für Gleise in Städte, muss die Lücke **vorher** geschlossen sein. Befund als Test in `apps/web/test/bahnAltstand.test.ts`.
 - **Fertig, wenn:** Zwei Geräte sehen dieselbe Planung und denselben Baufortschritt; ein manipuliertes Gerät kann weder Preis noch Fahrzeit ändern; Zurücknehmen stellt Waren und Gleis her.
 
 ### B9 Verlängern und Abzweigen (stark, erst nach Entscheidung 3)

@@ -103,6 +103,8 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     shared,
     /** Gewählte Ware je Strecke (`refOf`), bis der Boden fertig ist. Nur für diesen Besuch; danach fragt das Bedienfeld. */
     wishes: new Map<string, number>(),
+    /** Materialbestellung je Strecke (`refOf`), nur für diesen Besuch; nach dem Laden findet `railGoods.ts` sie wieder. */
+    orders: new Map<string, number>(),
     get: (): RailState => state,
     subscribe(listener: () => void): () => void {
       listeners.add(listener);

@@ -8,7 +8,7 @@ import type { DigWork, OrderGround } from '@brett-und-blatt/graben';
 import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RailMats } from '../bahn/RailMats';
 import type { RailEarth } from '../bahn/railEarth';
-import { useRail, useRailGround, useRailStore } from '../bahn/useRail';
+import { useRail, useRailGoods, useRailGround, useRailStore } from '../bahn/useRail';
 import type { RailStore } from '../bahn/railStore';
 import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
@@ -63,11 +63,12 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false, pl
   const railEarth = useRef<RailEarth | null>(null);
   const tracks = useRailStore(loaded, scope, false, railEarth);
   rails.current = tracks.store;
-  const ground = useRailGround(runner ?? null, work, tracks.store, rail, planning && mine === undefined);
+  const goods = useRailGoods(runner ?? null, tracks.store);
+  const ground = useRailGround(runner ?? null, work, tracks.store, rail, planning && mine === undefined, goods);
   railEarth.current = ground?.earth ?? null;
-  const guide = rail && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} earth={() => ground?.earth.line(tracks.store.get().plans) ?? null} /> : undefined;
+  const guide = rail && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} earth={() => ground?.earth.line(tracks.store.get().plans, goods) ?? null} /> : undefined;
   const { solids, inhalt, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide);
-  const railway = useRail(rail && (!dig || ground) ? loaded : null, tracks.store, near && !building, ground);
+  const railway = useRail(rail && (!dig || ground) ? loaded : null, tracks.store, near && !building, ground, goods);
   // Eine neue Liste pflanzt die Ferne neu, darum getrennt vom Rest.
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const werk = useMemo(
