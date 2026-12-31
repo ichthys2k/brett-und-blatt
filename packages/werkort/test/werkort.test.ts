@@ -181,7 +181,7 @@ describe('Speichern und Laden', () => {
     const read = loadWorksite(FIRST, { ground: 2, strata: 1 });
     if (!read.ok) throw new Error(read.reason);
     const { pits: [pit], ...rest } = read.worksite;
-    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], wild: [], heaps: [], stations: [], jobs: [], plants: [], hands: [] });
+    expect(rest).toEqual({ id: 'alt', revision: 0, tick: 90, nextSeq: 12, bag: { materials: [[1, 130]], wares: [] }, gear: EMPTY_GEAR, credits: [], groves: [], wild: [], heaps: [], orders: [], soil: [], stations: [], jobs: [], plants: [], hands: [] });
     expect([...pit!.columns]).toEqual([[70, { firm: 1650, loose: [[2, 20]] }]]);
     expect(new Set(pit!.ground.cm)).toEqual(new Set([1700]));
   });

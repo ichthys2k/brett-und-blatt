@@ -32,6 +32,15 @@ describe('Graben im offenen Land', () => {
     expect(work.openLand({ tx: -20, tz: -20, tw: 7, th: 7 })).toBe(false);
   });
 
+  it('öffnet nichts, was an einen Fabrikplatz stößt', () => {
+    const region: Region = { id: 'fabrik-0-0', layer: 'group', owner: 'ich', tx: 0, tz: 0, tw: 1, th: 1 };
+    const work = new DigWork(createWorksite('ich'), place());
+    expect(work.open(openPit(region, freezeGround(region, () => 10), WORLD))).toBe(true);
+    expect(work.openLand({ tx: 1, tz: 0, tw: 1, th: 1 })).toBe(false);
+    expect(work.openLand({ tx: 3, tz: 0, tw: 1, th: 1 })).toBe(true);
+    expect(work.snapshot().pits.every((p) => p.region.id === 'fabrik-0-0' || p.region.tx >= 2)).toBe(true);
+  });
+
   it('gräbt ohne Stufe über eine Kachelgrenze und verliert nichts', () => {
     let work = new DigWork(createWorksite('ich'), place());
     expect(work.openLand({ tx: 0, tz: 0, tw: 2, th: 1 })).toBe(true);
@@ -63,6 +72,24 @@ describe('Graben im offenen Land', () => {
     run(grown, seam(16), 5);
     expect(grown.cm(rand.i, rand.j)).toBeLessThan(1000);
     expect(grown.snapshot().pits.find((p) => p.region.id === 'grube')!.region).toEqual(region);
+  });
+
+  it('speichert Säulen an den Nähten und rechnet nach dem Laden gleich weiter', () => {
+    const region: Region = { id: 'grube', layer: 'group', owner: 'ich', tx: 0, tz: 0, tw: 1, th: 1 };
+    const work = new DigWork(createWorksite('ich'), place());
+    expect(work.open(openPit(region, freezeGround(region, () => 10), WORLD))).toBe(true);
+    expect(work.openLand({ tx: 1, tz: 0, tw: 1, th: 1 })).toBe(true);
+    run(work, seam(16), 8);
+    const saved = saveWorksite(work.snapshot());
+    const loaded = loadWorksite(saved, WORLD);
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    expect(saveWorksite(loaded.worksite)).toEqual(saved);
+    const again = new DigWork(loaded.worksite, place());
+    for (let i = TILE_CELLS - 4; i <= TILE_CELLS + 4; i++) expect(again.cm(i, 8)).toBe(work.cm(i, 8));
+    // Vor Fassung 9 gab es keine Säulen an Nähten.
+    const old = { ...saved, kopf: JSON.stringify({ ...(JSON.parse(saved.kopf!) as object), format: 8 }) };
+    expect(loadWorksite(old, WORLD)).toEqual({ ok: false, reason: 'broken' });
   });
 
   it('lässt ohne offenes Land alles beim Alten, auch beim Speichern', () => {
