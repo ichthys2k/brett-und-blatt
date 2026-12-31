@@ -12,7 +12,7 @@ export { REST_EVERY, depositSpecOf } from './depositPlan';
 export type { DepositStage, PlannedDeposit } from './depositPlan';
 export { createSite } from './site';
 export type { BuildingNode, Loop, MachineStatus, Node, PowerNet, Route, Site, Strand } from './site';
-export { KERNEL_VERSION, advanceSite, changeStock, giveToMachine, takeFromMachine, takeFromStore } from './step';
+export { KERNEL_VERSION, advanceSite, changeStock, giveToMachine, putInStore, storeRoom, takeFromMachine, takeFromStore, takeOutStore } from './step';
 export { conducts, isDrive, walkPower } from './power';
 export { MAX_VEHICLES, VEHICLE_LOADS, gapOf, lineSpec, lineState, perMinute, specOf, vehiclesOf } from './lines';
 export type { LineState, VehicleLoad } from './lines';

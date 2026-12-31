@@ -47,6 +47,9 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
     case 'demolish': return move.cells.some(cell);
     case 'turn': return cell(move.cell);
     case 'set': return house(move.id);
+    // Ins Baulager legt jede Person ihren eigenen Teil.
+    case 'stow': return move.id !== 0 && house(move.id);
+    case 'fetch': return house(move.id);
     case 'unline': return line([move.area, move.id]);
     case 'unproject': return builders.house(site.id, PROJECT_ID) !== who;
     case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane));
