@@ -1,5 +1,5 @@
 import type { MapIconId } from '@brett-und-blatt/hud/light';
-import { bauSperren } from './bausperren';
+import { weltSperren } from './bausperren';
 import type { Kollision } from './kollision';
 import { kartenEintraege } from './karte/namen';
 import { ORTSCHAFTEN } from './ortschaften';
@@ -141,7 +141,7 @@ export interface PfostenWelt {
 }
 
 export function freierStand(welt: PfostenWelt, p: { x: number; z: number }, ziele: readonly { x: number; z: number }[] = [], hoeheAn: (x: number, z: number) => number = () => 0): readonly [number, number] | null {
-  const sperren = bauSperren();
+  const sperren = weltSperren();
   const nah = welt.teile.filter((t) => Math.abs(t.pos[0] - p.x) < SUCHE + 4 && Math.abs(t.pos[2] - p.z) < SUCHE + 4);
   // Auch die Bretter dürfen in keiner Wand, keinem Dach und keiner Krone stecken.
   const armeFrei = (x: number, z: number) =>

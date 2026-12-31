@@ -7,6 +7,7 @@ import { KARTEN_SPERREN } from './kartenSperren';
 import { GOLFPARK } from './golf/sperre';
 import { RUEBENACKER } from './ruebenacker/sperre';
 import { TURMPLATZ } from './turm/sperre';
+import { schauplatzSperren } from './schauplaetze';
 
 export interface Bausperre {
   x0: number;
@@ -88,6 +89,11 @@ export const PARCOURS_SPERREN: typeof BAUSPERREN_LISTE = [
 ];
 
 export function bauSperren(): Bausperre[] {
+  return [...weltSperren(), ...schauplatzSperren()];
+}
+
+/** Die Sperren um das, was schon in der Welt steht. Ohne die Schauplätze, damit die Wegweiser dort bleiben, wo sie sind. */
+export function weltSperren(): Bausperre[] {
   return [
     ...[...BAUSPERREN_LISTE, ...PARCOURS_SPERREN].map(([name, x, z, bx, bz]) => ({ x0: x - bx, z0: z - bz, x1: x + bx, z1: z + bz, name })),
     { ...GOLFPARK, name: 'Minigolf-Park', ganz: true },

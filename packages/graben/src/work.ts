@@ -64,6 +64,8 @@ export interface WorkPlace {
   strata: Strata;
   /** Darf sich dieser Punkt ändern? Nein bei Gebäuden, Wegen, Wasser. Fehlt die Abfrage, ist alles im Gebiet frei. */
   mayChange?: (i: number, j: number) => boolean;
+  /** Bleiben hier auch die Bäume stehen, die schon immer da waren (Meter)? */
+  guarded?: (x: number, z: number) => boolean;
   /** Liegt hier sichtbar etwas im Weg, wo sich zwar graben, aber nichts aufstellen lässt (Felsen)? */
   cluttered?: (i: number, j: number) => boolean;
   /** Aufträge der Leute und ihre Plätze; sie überschneiden sich nicht. */
@@ -864,6 +866,7 @@ export class DigWork implements LiveField {
     if (species === null || before?.[3] === 0) return;
     const at = { x: x / 10, z: z / 10 };
     if (Math.sqrt((at.x - feet.x) ** 2 + (at.z - feet.z) ** 2) > TREE_REACH_M) return tell({ kind: 'refused', reason: 'far' });
+    if (this.place.guarded?.(at.x, at.z)) return tell({ kind: 'refused', reason: 'kept' });
     const { wood, work, saplings } = WILD_WOOD[species];
     // Vor dem ersten Schlag, wie im Wäldchen.
     if (freeUnits(this.hand.bag) < wood * UNITS_PER_WARE) return tell({ kind: 'bagFull' });
