@@ -1,5 +1,5 @@
 /*
- * Geplante Gleise in einer gemeinsamen Stadt (Bahn B8, Schalter `stadt-gleisplan`): Sie stehen im Stand (`works.plans`, Eintrag
+ * Geplante Gleise in einer gemeinsamen Stadt oder privaten Welt (Bahn B8, Schalter `stadt-gleisplan`): Sie stehen im Stand (`works.plans`, Eintrag
  * `gleisplaene`), bis jemand sie baut oder verwirft. Allein liegen Planungen auf dem Gerät (`readRailPlans`). Hier steht, was
  * gespeichert wird und was eine Strecke kostet; die Züge dazu in `shared/plannedRails.ts`, die Lieferung in `baustellen.ts`.
  */

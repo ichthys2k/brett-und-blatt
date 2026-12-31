@@ -135,8 +135,8 @@ export const FEATURES = {
     issues: [2577],
   },
   'stadt-gleisplan': {
-    label: 'Gleise in gemeinsamen Städten erst planen, dann bauen',
-    detail: 'Eine geplante Strecke steht im Stand der Klassenstadt oder der öffentlichen Stadt, bis sie gebaut oder verworfen ist; Preis und Fahrzeit rechnet der Server. In der öffentlichen Stadt steht so lange die Kennung der Person an der Planung. Planen, Bauen und Verwerfen stehen 30 Tage im Protokoll. Nicht über die Testliste einzuschalten. Datenschutztext: Freigabe ausstehend.',
+    label: 'Gleise in gemeinsamen Städten und privaten Welten erst planen, dann bauen',
+    detail: 'Eine geplante Strecke steht im Stand der Klassenstadt, der öffentlichen Stadt oder der privaten Welt, bis sie gebaut oder verworfen ist; Preis und Fahrzeit rechnet der Server. In der öffentlichen Stadt steht so lange die Kennung der Person an der Planung. Planen, Bauen und Verwerfen stehen 30 Tage im Protokoll. Nicht über die Testliste einzuschalten. Datenschutztext: Freigabe ausstehend.',
     issues: [2577],
   },
   abbauberge: {

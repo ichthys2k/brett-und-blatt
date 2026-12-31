@@ -142,6 +142,8 @@ Reihenfolge: B1 → B2; B3 und B4 unabhängig davon; B5 nach B4 und den Gelände
 
 - **Rest gebaut am 31.12.2026, ausgeschaltet** (Schalter `stadt-gleisplan`, Chronik `2026-12-31-fabrik-bahn-b8b.md`, Regeln in `docs/spiele/stadtwelt.md`). **Nicht dabei:** wirklich gegrabener Boden. Die Stadt vermisst den Erdbau (geht die Strecke, wie viele Quader), zu sehen ist er aber weiter nur als Erdprofil über dem Gelände wie bisher. In Städten arbeitet noch niemand Geländeaufträge ab, und offenes Land geht dort nicht auf (`docs/spiele/stadtwelt.md`, „Geländeaufträge“).
 
+- **Private Welten dazu** (31.12.2026, Entscheidung „Gilt überall“, Chronik `2026-12-31-fabrik-bahn-b8c.md`): derselbe Schalter, Regeln wie in der Klassenstadt.
+
 #### Datenschutz: Vorschlag, noch nicht freigegeben
 
 Vor dem Einschalten von `stadt-gleisplan` in `docs/datenschutz-stadtwelt.md` und wortgleich in `LegalTexts.tsx`, nach dem Satz „Die Kennung am Auftrag wird gelöscht, …“:
@@ -157,6 +159,10 @@ Vor dem Einschalten von `stadt-gleisplan` in `docs/datenschutz-stadtwelt.md` und
 | Gelöschtes in Sicherungen des Anbieters | Cloudflare | höchstens 30 weitere Tage | niemand in der App |
 
 Am fertigen Gleis steht keine Kennung. Wem es gehört, folgt wie bisher aus dem Lager am Anfang.
+
+Ebenso vor dem Einschalten in `docs/datenschutz-freundeswelt.md` und wortgleich in `LegalTexts.tsx`, nach dem Satz „Damit niemand auf Dauer etwas kaputt machen kann, …“:
+
+> „Plant ihr in der privaten Welt ein Gleis, speichert der Spieleserver die Strecke, bis das Gleis liegt oder die Planung verworfen ist. An der Planung steht keine Kennung, und alle in der Welt dürfen sie bauen oder verwerfen. Wer ein Gleis geplant, gebaut oder verworfen hat und wann, steht wie alles andere rund 30 Tage im Protokoll.“
 
 ### B9 Verlängern und Abzweigen (stark, erst nach Entscheidung 3)
 Nicht beginnen, bevor entschieden ist. Ohne Kernänderung möglich wäre nur: eine vorhandene Strecke am Ende verlängern (als neue Fassung derselben Strecke).
