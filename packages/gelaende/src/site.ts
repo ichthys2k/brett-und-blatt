@@ -13,7 +13,7 @@ import { addLoose, columnTop, takeFirm, takeLoose, topMaterial, type Column, typ
 import type { TerrainCommand } from './commands';
 import type { HeightField } from './field';
 import { HEIGHT_MAX, HEIGHT_MIN, TILE_CELLS, type Cm } from './grid';
-import { editable, inRegion, regionIndex, type FrozenGround, type Region } from './layers';
+import { editable, editableIn, inRegion, regionIndex, type FrozenGround, type Region } from './layers';
 import { diagonalStep, materialOf, type MaterialId } from './material';
 
 /** So viele Punkte prüft das Rutschen höchstens je Takt. */
@@ -55,15 +55,19 @@ export class DigSite implements HeightField {
   /** Fassung je Kachel, mit einem Ring aus Nachbarkacheln: Deren Naht hängt an unserem Rand. */
   private readonly revisions: Int32Array;
 
-  /** `holds`: Diese Punkte bleiben beim Rutschen, wie sie sind (unter Bauten und Wegen). Muss überall dasselbe antworten. */
-  constructor(readonly region: Region, private readonly ground: FrozenGround, private readonly strata: Strata, state?: SiteState, private readonly holds?: (i: number, j: number) => boolean) {
+  /**
+   * `holds`: Diese Punkte bleiben beim Rutschen, wie sie sind (unter Bauten und Wegen). Muss überall dasselbe antworten.
+   * `open`: Nur diese Kacheln des Rechtecks sind offen (mitwachsendes Gebiet, `Land`). Dann rutscht es nach der Lage der Punkte
+   * statt nach ihrem Alter: Der Stand braucht so keine Reihenfolge und lässt sich in Kacheln zerlegen.
+   */
+  constructor(readonly region: Region, private readonly ground: FrozenGround, private readonly strata: Strata, state?: SiteState, private readonly holds?: (i: number, j: number) => boolean, private readonly open?: (tx: number, tz: number) => boolean) {
     this.width = ground.width;
     this.tops = Int16Array.from(ground.cm);
     this.queue = new Int32Array(ground.cm.length);
     this.queued = new Uint8Array(ground.cm.length);
     this.free = Uint8Array.from(ground.cm, (_, index) => {
       const { i, j } = this.point(index);
-      return editable(region, i, j) ? 1 : 0;
+      return (open ? editableIn(open, i, j) : editable(region, i, j)) ? 1 : 0;
     });
     this.revisions = new Int32Array((region.tw + 2) * (region.th + 2));
     for (const [index, column] of state?.columns ?? []) {
@@ -81,8 +85,24 @@ export class DigSite implements HeightField {
   state(): SiteState {
     return {
       columns: [...this.columns].sort(([a], [b]) => a - b),
-      sliding: Array.from({ length: this.count }, (_, k) => this.queue[(this.head + k) % this.queue.length]!),
+      sliding: this.open ? this.pending() : Array.from({ length: this.count }, (_, k) => this.queue[(this.head + k) % this.queue.length]!),
     };
+  }
+
+  /** Darf sich dieser Punkt ändern? */
+  canEdit(i: number, j: number): boolean {
+    return inRegion(this.region, i, j) && this.free[regionIndex(this.region, i, j)] === 1;
+  }
+
+  /** Lässt das Rutschen den Punkt noch einmal prüfen, etwa wenn daneben eine Kachel aufgegangen ist. */
+  wake(i: number, j: number): void {
+    if (this.canEdit(i, j)) this.enqueue(regionIndex(this.region, i, j));
+  }
+
+  private pending(): number[] {
+    const out: number[] = [];
+    for (let index = 0; out.length < this.count; index++) if (this.queued[index]) out.push(index);
+    return out;
   }
 
   /** Punkte, die das Rutschen noch prüft; 0 = alles liegt still. */
@@ -122,7 +142,7 @@ export class DigSite implements HeightField {
    */
   apply(command: TerrainCommand): LooseLayer[] {
     const { i, j, units } = command;
-    if (command.region !== this.region.id || !editable(this.region, i, j)) return [];
+    if (command.region !== this.region.id || !this.canEdit(i, j)) return [];
     const index = regionIndex(this.region, i, j);
     if (command.kind === 'dump') {
       const n = Math.min(units, HEIGHT_MAX - this.tops[index]!);
@@ -179,9 +199,15 @@ export class DigSite implements HeightField {
   /** Ein Takt Rutschen. Gibt zurück, wie viele Punkte geprüft wurden. */
   slide(budget = SLIDE_BUDGET): number {
     const steps = Math.min(this.count, budget);
+    // Offenes Land: Die Auswahl des Takts steht vorher fest und folgt allein aus der Menge der wartenden Punkte.
+    const chosen = this.open && steps > 0 ? this.pending().slice(0, steps) : null;
     for (let k = 0; k < steps; k++) {
-      const index = this.queue[this.head]!;
-      this.head = (this.head + 1) % this.queue.length;
+      let index: number;
+      if (chosen) index = chosen[k]!;
+      else {
+        index = this.queue[this.head]!;
+        this.head = (this.head + 1) % this.queue.length;
+      }
       this.count--;
       this.queued[index] = 0;
       this.slidePoint(index);
@@ -189,9 +215,12 @@ export class DigSite implements HeightField {
     return steps;
   }
 
-  /** Rechnet, bis alles still liegt, etwa beim Nachholen. Das Budget je Takt ändert am Ergebnis nichts. */
+  /**
+   * Rechnet, bis alles still liegt, etwa beim Nachholen. Im Rechteck ändert das Budget je Takt nichts am Ergebnis; im offenen Land
+   * zählt die Auswahl je Takt, darum wird dort mit demselben Budget nachgeholt wie im Spiel.
+   */
   settle(): void {
-    while (this.count > 0) this.slide(this.count);
+    while (this.count > 0) this.slide(this.open ? SLIDE_BUDGET : this.count);
   }
 
   private slidePoint(index: number): void {
@@ -270,7 +299,7 @@ export class DigSite implements HeightField {
   private enqueue(index: number): void {
     if (this.queued[index]) return;
     this.queued[index] = 1;
-    this.queue[(this.head + this.count) % this.queue.length] = index;
+    if (!this.open) this.queue[(this.head + this.count) % this.queue.length] = index;
     this.count++;
   }
 }

@@ -45,6 +45,17 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 - **Grabkraft:** `unitsFor` rechnet die Kraft eines Werkzeugs in Einheiten um; wer führt, setzt daraus den Befehl.
 - **Stand speichern:** Die Warteschlange gehört dazu, sonst läuft ein geladener Stand anders weiter.
 
+## Offenes Land (`src/land.ts`)
+
+Paket G2 der [Geländeaufträge](../plaene/fabrik/gelaende-auftraege.md). `Land` ist ein Gebiet aus einzelnen Kacheln, das wachsen kann.
+
+- **Veränderlich** ist ein Punkt, wenn alle Kacheln offen sind, die er und seine Nachbarn berühren (`editableIn`). In einem einzelnen Rechteck ist das die Regel `editable`.
+- **Stücke:** Gespeichert wird je Stück in dessen eigenen Punktnummern, neu je Kachel eines mit der Kennung `land-<tx>-<tz>` (`landId`, Minus als `m`). Kacheln, die sich berühren, rechnen zusammen in einem `DigSite`.
+- **Rutschen** geht hier nach der Lage der wartenden Punkte, nicht nach ihrem Alter. Der Stand braucht so keine Reihenfolge. Das Budget je Takt gehört damit zum Ergebnis: Nachgeholt wird mit demselben Budget.
+- **Öffnen** (`DigWork.openLand`): das Rechteck samt einer Kachel Rand. Die Welt muss es erlauben (`WorkPlace.land`) und nennt gesperrte Kacheln (Abbauberge, Fabrikplätze). Höchstens 64 offene Kacheln. Frühere Gruben, die an offene Kacheln stoßen, gehen darin auf; ohne offenes Land bleibt alles wie zuvor.
+- **Noch nicht erlaubt in der Welt:** Säulen an den Nähten weist `loadWorksite` ab. Erst die neue Speicherfassung (G3) liest sie; bis dahin setzt keine Welt `WorkPlace.land`. In der gemeinsamen Stadt fehlen Protokoll und Rücknahme dafür (G6), Fabrikplätze müssen gesperrt werden (G7 bzw. Überall E1).
+- **Gemessen** in Node auf einem Rechner in der Cloud: 64 Kacheln öffnen 37 ms, ein Takt mit 8.100 wartenden Punkten 0,3 ms. Auf einem Tablet ist nichts gemessen.
+
 ## Wald (C6, `src/forest.ts`)
 
 `Forest` hält die Bäume eines Gebiets: `apply` fällt und pflanzt, `trees` liefert, was in einer Kachel steht, `revision` sagt, wann neu gezeichnet werden muss.
