@@ -11,7 +11,7 @@ die Werte hoch.
 3. Hochladen; die Seite zeigt ein vierstelliges Kennzeichen des Laufs.
 
 **Vergleichsmessung** (zweiter Knopf, für langsame Geräte): 3D-Spieltisch und Mutschelbach je ganz und mit `&ohne=klein`
-(Pixeldichte 0,4), `&ohne=flach` (ein einfaches Material ohne Licht) und `&ohne=leer` (keine Szene). Wird es nur mit wenig
+(Pixeldichte 0,4), `&ohne=flach` (beleuchtete Stoffe gleichfarbig ohne Licht) und `&ohne=leer` (keine Szene). Wird es nur mit wenig
 Bildpunkten schnell, bremst die Füllrate; mit „flach“ die Shader; bleibt auch „leer“ langsam, liegt es nicht an der Szene.
 
 Damit Läufe vergleichbar sind, gilt in den Stationen (`?bench=1|weit|flug`, `packages/welt3d/src/grafik/bench.ts`) die Startstufe des Geräts
