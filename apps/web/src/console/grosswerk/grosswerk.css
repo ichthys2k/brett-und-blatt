@@ -37,3 +37,9 @@
 .gw-engel[data-da], .gw-icon.gw-engel { fill: #f2c94c; }
 .gw-teile { display: flex; flex-wrap: wrap; gap: 8px; }
 .gw-icon { width: 28px; height: 28px; margin-inline-end: 6px; vertical-align: middle; stroke: #4a3526; }
+/* Flache Schirme (Handy quer): Schrittliste in einer Zeile, der Plan ganz im Bild. */
+@media (max-height: 420px) {
+  .gw-schritte { flex-wrap: nowrap; overflow-x: auto; }
+  .gw-schritte li { white-space: nowrap; }
+  .gw-plan { max-height: 48vh; }
+}

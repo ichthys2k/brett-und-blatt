@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING, BUILDINGS, FORMAT, WARE, advanceFactory, advanceSite, applyCommand, applyFactoryCommand, createFactory, createSite, defaultRecipe,
-  factoryFingerprint, loadFactory, readTimetable, saveFactory, siteFingerprint, siteImage, wagonAt,
+  BUILDING, BUILDINGS, WARE, advanceFactory, advanceSite, applyCommand, applyFactoryCommand, createFactory, createSite, defaultRecipe,
+  FORMAT, factoryFingerprint, loadFactory, readTimetable, saveFactory, siteFingerprint, siteImage, wagonAt,
 } from '../src';
 import type { Factory, FactoryCommand, SavedFactory, Site } from '../src';
 import { feedOf, placeEdit, plotAfter } from '../src/plan';

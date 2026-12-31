@@ -2,6 +2,7 @@ import { randomSeed, timePresetsOf } from '@brett-und-blatt/engine';
 import { useEffect, useState } from 'react';
 import { startGame } from './activeGame';
 import { loadGame, type LoadedGame } from './registry';
+import { setzeSchachAnsicht } from '@brett-und-blatt/tisch3d/schachwahl';
 import { navigate, paths } from './router';
 import { ensureStartProfile } from './startProfile';
 import { startSheet } from './sheets';
@@ -38,6 +39,8 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
 
   useEffect(() => {
     let cancelled = false;
+    // Testschalter Schachgarten: `?schauplatz=tisch|miniatur` wählt die Umgebung am 3D-Schach, ohne Angabe gilt die übliche.
+    setzeSchachAnsicht(gameId === 'chess' ? params?.schauplatz : null);
     loadGame(gameId).then(
       async (loaded) => {
         if (cancelled) return;

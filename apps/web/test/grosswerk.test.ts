@@ -1,6 +1,7 @@
 /* Großwerk selbst bauen (#2577, Z3): die Abschnitte zur Probe. */
 import { describe, expect, it } from 'vitest';
 import { REMOVE, START, WORKS, currentStep, isFinished, place, type Build, type Work } from '../src/console/grosswerk/plan';
+import { planFor } from '../src/console/grosswerk/projectWorks';
 
 const [gate, lift, tower] = WORKS;
 
@@ -53,5 +54,16 @@ describe('Großwerke', () => {
     const half = set(tower, START, 'sockel', 'wand-l1', 'wand-l2', 'wand-r1', 'wand-r2');
     expect(place(tower, half, 'wand-l3', 'quader').kind).toBe('no');
     expect(place(tower, set(tower, half, 'stange'), 'stange', REMOVE).kind).toBe('no');
+  });
+});
+
+describe('Baupläne der Großprojekte', () => {
+  it('gibt es erst, wenn der passende Abschnitt steht', () => {
+    expect(planFor('wall', 2)).toBeNull();
+    expect(planFor('wall', 3)?.id).toBe('tor');
+    expect(planFor('church', 3)).toBeNull();
+    expect(planFor('church', 4)?.id).toBe('turm');
+    expect(planFor('lift', 4)?.id).toBe('aufzug');
+    expect(planFor('castle', 5)).toBeNull();
   });
 });

@@ -13,3 +13,4 @@ export { eigeneKulisse } from './diorama/eigene';
 export { PLAN_HALB, STIMMUNGEN, WETTER_NAMEN, mitWetter, VORLAGEN, WERKZEUGE, entferne, griffe, lesen, mitStimmung, setze, skaliere, stimmungVon, vergroesserbar, verschiebe, type Griff, type GriffRef } from './diorama/bauen';
 export { WETTER, type KulisseDoc, type Wetter } from './diorama/doc';
 export { setzeBodenkachel, type Bodenkachel } from './bausteine/bodenkachel';
+export { SCHACH_KULISSEN, schachDiorama, type SchachBlick } from './schachort/Schachort';
