@@ -1,12 +1,12 @@
 import type { NetRect } from '@brett-und-blatt/engine';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /** Raster mit den gelegten Flächen und den Plätzen, die man antippen kann. Alles sind Knöpfe (Finger, Maus, Controller). */
 export interface BoardPiece {
   rect: NetRect;
   label: string;
   tone?: 'face' | 'target' | 'marked' | 'picked';
-  text?: string;
+  text?: ReactNode;
   onClick?: () => void;
 }
 

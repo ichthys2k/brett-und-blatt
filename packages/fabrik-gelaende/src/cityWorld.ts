@@ -14,7 +14,7 @@ export class FactoryCity implements CityWorld<SiteCommand> {
   private readonly site: CitySite;
 
   /** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. */
-  constructor(worksite: Worksite, private readonly place: WorkPlace, world: WorldVersions, base: LivePoint, readonly journal: Journal, own: boolean) {
+  constructor(worksite: Worksite, private readonly place: WorkPlace, world: WorldVersions, base: LivePoint, readonly journal: Journal, own: boolean, private readonly orders = true) {
     this.dig = new DigCity(worksite, place, base, journal);
     this.site = new CitySite(this.dig.work, loadShared(worksite, place, world, base.ms), 'server', place, world, () => {}, own);
   }
@@ -29,7 +29,7 @@ export class FactoryCity implements CityWorld<SiteCommand> {
   }
 
   accepts(who: string, c: unknown): c is SiteCommand {
-    if (this.dig.accepts(who, c)) return true;
+    if (this.dig.accepts(who, c)) return this.orders || !(c as { k: string }).k.startsWith('order');
     const { k, move } = (typeof c === 'object' && c !== null ? c : {}) as { k?: unknown; move?: unknown };
     if (k !== 'factory' || !isFactoryMove(move)) return false;
     // Höhen und Vorkommen eines neuen Platzes rechnet das Gerät aus; hier fällt auf, wenn sie erfunden sind.

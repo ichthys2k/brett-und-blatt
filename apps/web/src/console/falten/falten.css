@@ -76,3 +76,24 @@ button.kns-falt-square { cursor: pointer; }
 .kns-falt-square-on { background: #e9c98f; border: 2px solid #6b5334; }
 .kns-falt-square-empty { border-color: transparent; background: none; }
 button.kns-falt-square:focus-visible { outline: 3px solid #1f6fd6; outline-offset: -3px; z-index: 1; }
+/* Würfel-Aufgaben. */
+.kns-falt-mark { opacity: 1; backface-visibility: hidden; }
+.kns-falt-mark-back { transform: rotateY(180deg); }
+.kns-falt-net { display: block; width: min(100%, 18rem); max-height: 30vh; margin: 0.5rem auto; }
+.kns-falt-cube { display: block; width: 6rem; height: 6rem; }
+.kns-falt-die { position: relative; display: grid; place-items: center; width: 100%; height: 100%; background: #f6e2b8; color: #2b2117; font-weight: 700; font-size: 1.25rem; }
+.kns-falt-letter-cube { display: block; width: min(100%, 11rem); margin: 0.25rem auto; }
+.kns-falt-points { position: relative; width: min(100%, calc(var(--falt-cols) * 4rem), calc(48vh * var(--falt-cols) / var(--falt-rows))); aspect-ratio: var(--falt-cols) / var(--falt-rows); margin: 0.5rem auto; }
+.kns-falt-point { position: absolute; width: 2.75rem; height: 2.75rem; translate: -50% -50%; margin: 0; padding: 0; border: 2px solid #4b3a22; border-radius: 50%; font: inherit; font-weight: 700; color: #2b2117; background: #fff; cursor: pointer; z-index: 1; }
+.kns-falt-point:disabled { cursor: default; }
+.kns-falt-point-given { background: #f6e2b8; width: 2rem; height: 2rem; }
+.kns-falt-point-active { background: #ffd166; border-width: 3px; }
+.kns-falt-point-right { background: #8fcf8a; }
+.kns-falt-point-wrong { background: #d9604c; color: #fff; }
+.kns-falt-tip { position: absolute; width: 50%; height: 50%; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgb(75 58 34 / 0.12); }
+button.kns-falt-tip { cursor: pointer; }
+button.kns-falt-tip:disabled { cursor: default; }
+.kns-falt-tip-on { background: #e8862a; }
+.kns-falt-tip-wrong { background: #d9604c; }
+.kns-falt-tip-missed { background: repeating-linear-gradient(45deg, #4b3a22 0 2px, transparent 2px 6px); }
+button.kns-falt-tip:focus-visible { background: #1f6fd6; }

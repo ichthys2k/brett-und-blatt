@@ -15,6 +15,8 @@ export interface Section {
   /** Was man sieht, sobald er steht. */
   built: string;
   needs: Partial<Record<WareKey, number>>;
+  /** Steht erst, wenn man ihn selbst nach Bauplan gebaut hat (`Project.toBuild`); der Bauplan liegt in der Web-App. */
+  byHand?: true;
 }
 
 /** Fläche, die frei sein muss: Mitte so viele Felder hinter dem Anfang, Kantenlänge gerade. */
@@ -48,7 +50,7 @@ export const PROJECTS = {
       { name: 'Fundament', built: 'Das Fundament liegt.', needs: { ashlar: 40, gravel: 30 } },
       { name: 'Mast', built: 'Mast und Gerüste stehen.', needs: { wood: 40, board: 60 } },
       { name: 'Seil', built: 'Das Seil ist gespannt.', needs: { rope: 20 } },
-      { name: 'Korb', built: 'Der Korb hängt am Seil und fährt.', needs: { board: 30, rope: 5 } },
+      { name: 'Korb', built: 'Der Korb hängt am Seil und fährt.', needs: { board: 30, rope: 5 }, byHand: true },
     ],
     pads: [{ along: 0, size: 4 }, { along: 10, size: 2 }, { along: 20, size: 4 }],
     uphill: true,
@@ -62,7 +64,7 @@ export const PROJECTS = {
       { name: 'Fundament', built: 'Das Fundament liegt.', needs: { ashlar: 60, gravel: 40 } },
       { name: 'Langhaus', built: 'Die Mauern des Langhauses stehen.', needs: { ashlar: 80, wood: 30 } },
       { name: 'Dach', built: 'Das Dach ist gedeckt.', needs: { board: 80, scaffold: 6 } },
-      { name: 'Turm', built: 'Der Turm ragt über die Stadt.', needs: { ashlar: 80, scaffold: 10 } },
+      { name: 'Turm', built: 'Der Turm ragt über die Stadt.', needs: { ashlar: 80, scaffold: 10 }, byHand: true },
       { name: 'Glocken', built: 'Die Glocken hängen.', needs: { bell: 3, rope: 10 } },
     ],
     pads: [{ along: 0, size: 6 }, { along: 6, size: 6 }, { along: 12, size: 4 }],
@@ -75,7 +77,7 @@ export const PROJECTS = {
     sections: [
       { name: 'Fundament', built: 'Das Fundament liegt.', needs: { ashlar: 50, gravel: 60 } },
       { name: 'Mauer', built: 'Die Mauer steht, mit Zinnen.', needs: { ashlar: 120 } },
-      { name: 'Tor', built: 'Das Tor ist eingehängt.', needs: { board: 40, wood: 30 } },
+      { name: 'Tor', built: 'Das Tor ist eingehängt.', needs: { board: 40, wood: 30 }, byHand: true },
       { name: 'Türme', built: 'Die Türme stehen.', needs: { ashlar: 80, scaffold: 8 } },
       { name: 'Fahnen', built: 'Die Fahnen wehen.', needs: { cloth: 6, rope: 6 } },
     ],
@@ -152,12 +154,17 @@ export interface Project {
   place: Place | null;
   /** Je Ware die Liefersumme, ab der gezählt wird. */
   since: Record<number, number>;
+  /** Der `byHand`-Abschnitt ist noch nicht selbst gebaut. Fehlt bei früher begonnenen Baustellen: Die wachsen wie bisher. */
+  toBuild?: true;
 }
 
 const waresOf = (kind: ProjectKind): number[] => [...new Set(kind.sections.flatMap((s) => Object.keys(s.needs)))].map((key) => WARE[key as WareKey]);
 
 export const newProject = (kind: ProjectId, place: Place, delivered: ArrayLike<number>): Project =>
-  ({ kind, place, since: Object.fromEntries(waresOf(kindOf(kind)).map((ware) => [ware, delivered[ware] ?? 0])) });
+  ({
+    kind, place, since: Object.fromEntries(waresOf(kindOf(kind)).map((ware) => [ware, delivered[ware] ?? 0])),
+    ...(kindOf(kind).sections.some((s) => s.byHand) ? { toBuild: true as const } : {}),
+  });
 
 export interface Progress {
   /** Abschnitt, an dem gebaut wird; so viele wie `sections`, wenn alles steht. */
@@ -167,9 +174,11 @@ export interface Progress {
   needs: Need[];
   /** Je Abschnitt 0 bis 1. */
   parts: number[];
+  /** Alles Material ist da, jetzt muss man den Abschnitt selbst bauen. */
+  byHand?: true;
 }
 
-export function progressOf({ kind, since }: Project, delivered: ArrayLike<number>): Progress {
+export function progressOf({ kind, since, toBuild }: Project, delivered: ArrayLike<number>): Progress {
   const { sections } = kindOf(kind);
   const left = new Map(waresOf(kindOf(kind)).map((ware) => [ware, Math.max(0, (delivered[ware] ?? 0) - (since[ware] ?? 0))]));
   const parts = sections.map(() => 0);
@@ -179,6 +188,8 @@ export function progressOf({ kind, since }: Project, delivered: ArrayLike<number
       parts[section] = bill.reduce((sum, n) => sum + n.have / n.want, 0) / bill.length;
       return { section, done: false, needs: bill, parts };
     }
+    // Er zeigt sich erst, wenn er selbst gebaut ist; das Gelieferte bleibt stehen und zählt dann.
+    if (toBuild && sections[section]!.byHand) return { section, done: false, needs: bill, parts, byHand: true };
     for (const n of bill) left.set(n.ware, left.get(n.ware)! - n.want);
     parts[section] = 1;
   }
@@ -277,11 +288,11 @@ export function findPlace(hill: Hill, kind: ProjectId, occupied: Occupied = () =
 
 // ---------------------------------------------------------------- Speichern
 
-type Row = { site: number; kind: ProjectId; place: Place | null; since: [ware: number, n: number][] };
+type Row = { site: number; kind: ProjectId; place: Place | null; since: [ware: number, n: number][]; toBuild?: true };
 
 /** Eintrag `projekte`; `null`, wenn es keine gibt. */
 export function projectsText(hills: readonly Hill[]): string | null {
-  const rows = hills.flatMap(({ site, project }): Row[] => (project ? [{ site: site.id, kind: project.kind, place: project.place, since: Object.entries(project.since).map(([ware, n]) => [Number(ware), n]) }] : []));
+  const rows = hills.flatMap(({ site, project }): Row[] => (project ? [{ site: site.id, kind: project.kind, place: project.place, since: Object.entries(project.since).map(([ware, n]) => [Number(ware), n]), ...(project.toBuild ? { toBuild: project.toBuild } : {}) }] : []));
   return rows.length > 0 ? JSON.stringify(rows) : null;
 }
 
@@ -294,10 +305,10 @@ const isPlace = (v: unknown): v is Place => {
 export function readProjects(text: string | null | undefined, hills: readonly Hill[]): void {
   try {
     const rows = JSON.parse(text ?? '[]') as Row[];
-    for (const { site, kind, place, since } of rows) {
+    for (const { site, kind, place, since, toBuild } of rows) {
       const hill = hills.find((h) => h.site.id === site);
       if (!hill || !Object.hasOwn(PROJECTS, kind) || !since.every(([ware, n]) => WARES[ware] && Number.isInteger(n))) continue;
-      hill.project = { kind, place: isPlace(place) && inside(hill, kind, place) ? { x: place.x, y: place.y, turn: place.turn } : null, since: Object.fromEntries(since) };
+      hill.project = { kind, place: isPlace(place) && inside(hill, kind, place) ? { x: place.x, y: place.y, turn: place.turn } : null, since: Object.fromEntries(since), ...(toBuild === true ? { toBuild } : {}) };
     }
   } catch {
     // Ohne lesbaren Eintrag gibt es keine Baustelle; die Fabrik lädt trotzdem.

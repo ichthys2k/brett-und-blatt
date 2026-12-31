@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sound } from '../../lib/sound';
 import { num } from '../abbauProbe/measure';
 import { Bauplan } from '../grosswerk/Bauplan';
-import { START, type Build, type Work } from '../grosswerk/plan';
+import { START, isFinished, type Build, type Work } from '../grosswerk/plan';
 import { planFor } from '../grosswerk/projectWorks';
 import { projectsOn } from './projectSite';
 import type { Runner } from './runner';
@@ -25,7 +25,8 @@ const STONE = new Set<number>([WARE.limestone, WARE.ashlar, WARE.gravel]);
 export function projectLine({ project, site }: Hill): string {
   if (!project) return 'Großprojekt beginnen';
   const { name, sections } = kindOf(project.kind);
-  const { section, done, needs } = progressOf(project, site.delivered);
+  const { section, done, needs, byHand } = progressOf(project, site.delivered);
+  if (byHand) return `${name}: ${sections[section]!.name} · alles da, jetzt selbst bauen`;
   if (done) return `${name}: fertig!`;
   return `${name}: ${sections[section]!.name} · braucht ${needs.filter((n) => n.have < n.want).map((n) => `${WARES[n.ware]!.name} (noch ${num(n.want - n.have)})`).join(', ')}`;
 }
@@ -33,26 +34,25 @@ export function projectLine({ project, site }: Hill): string {
 /** Meldet einen fertigen Abschnitt und wenn die Baustelle ausweicht, während man zusieht. */
 export function useProjectNews(hill: Hill | null, tell: (text: string) => void): void {
   const project = projectsOn() ? hill?.project ?? null : null;
-  const section = project ? progressOf(project, hill!.site.delivered).section : 0;
+  const { section, byHand = false } = project ? progressOf(project, hill!.site.delivered) : { section: 0 };
   const at = project?.place ? `${project.place.x},${project.place.y}` : '';
-  const seen = useRef({ project, section, at });
+  const seen = useRef({ project, section, at, byHand });
   const latest = useRef(tell);
   latest.current = tell;
   useEffect(() => {
     const before = seen.current;
-    seen.current = { project, section, at };
+    seen.current = { project, section, at, byHand };
     if (!project || before.project !== project) return;
     const { name, sections, perk } = kindOf(project.kind);
     if (section > before.section) {
       sound.play('aufbau-erz');
-      const plan = planFor(project.kind, section);
-      // Nur beim Abschnitt, der den Plan freischaltet.
-      const offer = plan && !planFor(project.kind, before.section) ? ` Im Schild der Baustelle kannst du „${plan.name}“ selbst nachbauen.` : '';
-      latest.current(`${section === sections.length ? `${name} fertig! ${perk}` : `${sections[section - 1]!.built} Als Nächstes: ${sections[section]!.name}.`}${offer}`);
+      latest.current(section === sections.length ? `${name} fertig! ${perk}` : `${sections[section - 1]!.built} Als Nächstes: ${sections[section]!.name}.`);
+    } else if (byHand && !before.byHand) {
+      latest.current(`${name}: Alles ist da. Jetzt bist du dran: Bau den Abschnitt „${sections[section]!.name}“ selbst, über das Schild der Baustelle.`);
     } else if (at !== before.at) {
       latest.current(at ? `${name}: Die Baustelle macht dir Platz und steht jetzt woanders. Es ging nichts verloren.` : `${name}: Für die Baustelle ist gerade kein Platz. Lass am Hang einen Streifen frei, dann kommt sie wieder.`);
     }
-  }, [project, section, at]);
+  }, [project, section, at, byHand]);
 }
 
 /** Knopf für unterwegs. */
@@ -108,13 +108,21 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
     );
   }
   const { name, sections, perk } = kindOf(project.kind);
-  const { section, done, needs } = progressOf(project, site.delivered);
+  const { section, done, needs, byHand } = progressOf(project, site.delivered);
   const stock = inStock(hill, runner.purse);
-  const plan = planFor(project.kind, section);
+  // Wartet der Abschnitt, gilt sein Plan; sonst darf man einen gebauten freiwillig noch einmal setzen.
+  const plan = planFor(project.kind, byHand ? section + 1 : section);
   if (open) {
     return (
       <KnsDialog title={open.name} size="l" onClose={() => setOpen(null)} data-testid="projekt-bauplan" actions={<KnsButton variant="primary" onClick={() => setOpen(null)}>Zurück</KnsButton>}>
-        <Bauplan key={open.id} work={open} build={build} onBuild={setBuild} />
+        <Bauplan
+          key={open.id} work={open} build={build}
+          onBuild={(next) => {
+            setBuild(next);
+            if (byHand && isFinished(open, next)) runner.placeProjectSection(area, () => sound.play('aufbau-erz'));
+          }}
+        />
+        {said}
       </KnsDialog>
     );
   }
@@ -139,8 +147,13 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
         <ol aria-label="Abschnitte">
           {sections.map((s, i) => <li key={s.name} aria-current={i === section ? 'step' : undefined} data-fertig={i < section ? '' : undefined}>{s.name}</li>)}
         </ol>
-        {plan && <KnsButton data-knopf="projekt-nachbauen" onClick={() => setOpen(plan)}>Selbst nachbauen: {plan.name}</KnsButton>}
-        {done ? <p><b>Geschafft!</b> {perk}</p> : (
+        {byHand && plan && <p><b>Alles ist da!</b> Jetzt bist du dran: Bau den Abschnitt „{sections[section]!.name}“ selbst, dann steht er hier.</p>}
+        {plan && (
+          <KnsButton variant={byHand ? 'primary' : undefined} data-knopf="projekt-nachbauen" onClick={() => { setBuild(START); setOpen(plan); }}>
+            {byHand ? 'Selbst bauen' : 'Noch einmal bauen'}: {plan.name}
+          </KnsButton>
+        )}
+        {done ? <p><b>Geschafft!</b> {perk}</p> : !byHand && (
           <>
             <p><b>{sections[section]!.name}:</b> Das fehlt noch.</p>
             <ul>

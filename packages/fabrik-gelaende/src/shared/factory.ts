@@ -16,7 +16,7 @@ import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
 import { HEAP_KEEP, Hill, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
-import { bringStock, counted } from '../projectWork';
+import { bringStock, placeSection, counted } from '../projectWork';
 import { isClear, newProject } from '../projects';
 import { GRIFFIN_SPEED, Works, exampleWorks, type StoreRef } from '../works';
 import { NO_PURSE, around, charge, fetchGoods, stow, lacking, refund, unload, type Bill, type Purse } from './cost';
@@ -247,11 +247,14 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
         hill.project = newProject(kind, place, site.delivered);
         for (const ware of Object.keys(hill.project.since).map(Number)) hill.project.since[ware] = since?.[ware] ?? hill.project.since[ware]!;
         if (!clear) hill.project.place = null;
+        // Die Rücknahme stellt auch wieder her, ob noch selbst gebaut werden muss.
+        if (since && !move.toBuild) delete hill.project.toBuild;
         if (!since) works.builders.mark(site.id, PROJECT_ID, who || null);
       }
       return null;
     }
     case 'bring': return bringStock(hill, purse);
+    case 'placed': return placeSection(hill);
     case 'unproject':
       if (!hill.project) return 'Hier gibt es kein Großprojekt mehr.';
       hill.project = null;

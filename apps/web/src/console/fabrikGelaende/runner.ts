@@ -14,7 +14,7 @@ import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { billOfEdit, billsOf } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { NO_PURSE, around, available, charge, fetchGoods, lacking, refund, stow, unload, withdraw, type Bill, type Purse, type Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
-import { bringStock } from '@brett-und-blatt/fabrik-gelaende/projectWork';
+import { bringStock, placeSection } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { countedHere, startProject } from './projectSite';
 import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
@@ -251,6 +251,11 @@ export class Runner {
   /** Bringt aus dem Vorrat des Platzes, was der laufende Abschnitt noch braucht. */
   bringToProject(area: number, done?: () => void): boolean {
     return this.change(() => bringStock(this.works.hills[area]!), done);
+  }
+
+  /** Der Abschnitt, den man selbst bauen musste, steht. */
+  placeProjectSection(area: number, done?: () => void): boolean {
+    return this.change(() => placeSection(this.works.hills[area]!), done);
   }
 
   /** Räumt die Baustelle weg; Häuser, Bahnen und Waren bleiben. */

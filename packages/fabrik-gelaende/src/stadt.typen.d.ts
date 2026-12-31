@@ -6,7 +6,7 @@ export const CITY_RULES: string;
 /** Der Anfang einer Stadt mit den Lagern am Start und einer leeren Fabrik; `id` ist frei wählbar. */
 export function firstCity(id: string): Worksite;
 /** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. */
-export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean): CityWorld<unknown>;
+export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean, orders?: boolean): CityWorld<unknown>;
 export interface CityPlot {
   id: number;
   name: string;

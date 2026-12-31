@@ -1,6 +1,6 @@
 /*
- * Welcher Bauplan zu welchem Großprojekt gehört (#2577, Z3): Steht der genannte Abschnitt, darf man ihn selbst nachbauen. Das ist ein
- * Angebot; die Baustelle wächst auch ohne und der Stand bleibt unverändert.
+ * Welcher Bauplan zu welchem Großprojekt gehört (#2577, Z3): Den Abschnitt mit `byHand` (`projects.ts`) muss man selbst bauen; danach
+ * darf man ihn freiwillig noch einmal setzen.
  */
 import { kindOf, type ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { WORKS, type Work } from './plan';

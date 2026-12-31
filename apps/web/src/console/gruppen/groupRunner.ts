@@ -143,6 +143,10 @@ export class GroupRunner extends Runner {
     return this.send({ k: 'bring', area }, 'other', done);
   }
 
+  override placeProjectSection(area: number, done?: () => void): boolean {
+    return this.send({ k: 'placed', area }, 'other', done);
+  }
+
   override dropProject(area: number, done?: () => void): boolean {
     return this.send({ k: 'unproject', area }, 'other', done);
   }

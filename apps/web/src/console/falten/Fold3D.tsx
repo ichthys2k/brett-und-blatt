@@ -1,5 +1,5 @@
 import { foldNet, type NetRect } from '@brett-und-blatt/engine';
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 
 /*
  * Ein Netz, das sich mit einem Schieber zum Körper faltet: verschachtelte Flächen mit CSS-3D, ohne three.js, damit es
@@ -8,7 +8,15 @@ import { useState, type CSSProperties } from 'react';
 
 const UNIT = 56;
 
-export function Fold3D({ faces }: { faces: readonly NetRect[] }) {
+interface Props {
+  faces: readonly NetRect[];
+  /** Nach hinten falten: Die bedruckte Seite liegt dann außen. */
+  outward?: boolean;
+  /** Bild auf einer Fläche statt der Farbe der Gegenseite. */
+  mark?: (face: number) => ReactNode;
+}
+
+export function Fold3D({ faces, outward = false, mark }: Props) {
   // Immer beim flachen Netz beginnen: Wie es sich faltet, soll erst der Regler zeigen.
   const [t, setT] = useState(0);
   const [spin, setSpin] = useState(30);
@@ -23,7 +31,7 @@ export function Fold3D({ faces }: { faces: readonly NetRect[] }) {
   const child = result.hinges.findIndex((h) => h?.parent === 0);
   const side = result.hinges[child]?.side;
   const depth = child < 0 ? 0 : side === 'right' || side === 'left' ? faces[child]!.w : faces[child]!.h;
-  const shift = [(minX + width / 2 - (root.x + root.w / 2)) * unit * t, (minY + height / 2 - (root.y + root.h / 2)) * unit * t, -(depth / 2) * unit * t];
+  const shift = [(minX + width / 2 - (root.x + root.w / 2)) * unit * t, (minY + height / 2 - (root.y + root.h / 2)) * unit * t, (outward ? 1 : -1) * (depth / 2) * unit * t];
   const color = (i: number) => {
     const side = result.sides[i];
     return t > 0.9 && result.doubled.includes(i) ? 'kns-falt-doubled' : `kns-falt-side${side === null || side === undefined ? 0 : side >> 1}`;
@@ -33,7 +41,7 @@ export function Fold3D({ faces }: { faces: readonly NetRect[] }) {
     const f = faces[i]!;
     const hinge = result.hinges[i];
     const p = hinge ? faces[hinge.parent]! : null;
-    const angle = 90 * t;
+    const angle = (outward ? -90 : 90) * t;
     const style: CSSProperties = {
       left: (f.x - (p ? p.x : minX)) * unit,
       top: (f.y - (p ? p.y : minY)) * unit,
@@ -52,7 +60,16 @@ export function Fold3D({ faces }: { faces: readonly NetRect[] }) {
     }
     return (
       <div key={i} className="kns-falt-fold-face" style={style}>
-        <div className={`kns-falt-paint ${color(i)}`} />
+        {mark ? (
+          // Bilder liegen auf beiden Seiten, sonst sähe man sie von außen gespiegelt.
+          ['kns-falt-mark', 'kns-falt-mark kns-falt-mark-back'].map((cls) => (
+            <div key={cls} className={`kns-falt-paint ${cls}`}>
+              {mark(i)}
+            </div>
+          ))
+        ) : (
+          <div className={`kns-falt-paint ${color(i)}`} />
+        )}
         {result.hinges.map((h, c) => (h?.parent === i ? face(c) : null))}
       </div>
     );
