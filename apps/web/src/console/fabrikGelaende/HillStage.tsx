@@ -17,12 +17,15 @@ import type { Bauer } from '../echazwerk/bauer';
 import { ZEIGER } from '../echazwerk/bedienung';
 import { SecondMeter, type Second } from '../abbauProbe/measure';
 import { BED_Y } from './belts';
+import { hitGround } from './figurZiel';
 import { useLightGraphics } from './light';
 import { HANG, TAL, type Area } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Runner } from './runner';
 import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { AreaScene, GroundScene } from './scene';
 import { reachOf, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
+
+export { hitGround };
 
 /** Ein Finger, der sich weniger bewegt, tippt. */
 const TAP_PX = 10;
@@ -300,31 +303,6 @@ export function HillCamera({ runner, active, building, griff, surface }: {
     camera.updateMatrixWorld();
     // Die Welt stellt ihre Kamera bei -1; danach, noch vor dem Zeichnen, kommt unsere.
   }, surface ? -0.9 : -1);
-  return null;
-}
-
-/** Wo der Strahl den Hang trifft, in Metern der Welt. Geht in Schritten und halbiert den letzten. */
-export function hitGround(field: Parameters<typeof heightAt>[0], from: Vector3, dir: Vector3, reach = 500): Vector3 | null {
-  const at = new Vector3();
-  const above = (t: number): number => {
-    at.copy(dir).multiplyScalar(t).add(from);
-    return at.y - heightAt(field, at.x, at.z);
-  };
-  let low = 0;
-  for (let t = 1; t < reach; t += Math.max(0.5, above(t) * 0.4)) {
-    if (above(t) > 0) {
-      low = t;
-      continue;
-    }
-    let high = t;
-    for (let i = 0; i < 12; i++) {
-      const mid = (low + high) / 2;
-      if (above(mid) > 0) low = mid;
-      else high = mid;
-    }
-    above(high);
-    return at.clone();
-  }
   return null;
 }
 
