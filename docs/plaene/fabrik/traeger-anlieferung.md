@@ -72,13 +72,13 @@ Wunsch des Auftraggebers: mehrere Stufen, etwa ein Esel, der später einen Anhä
 | 9 | Doppelgespann mit zwei Wagen | 60 | nur auf Wegen | Pflasterstraße |
 | 10 | Elefant | 80 | langsam / mittel | Handel mit Fernländern |
 
-Die Stufen sind eine Tabelle in `packages/fabrik-gelaende/src/fuhren.ts` (Traglast, Takte je Feld auf Wiese und Weg, Ladezeit, Preis); nie umsortieren, Nummern stehen im Spielstand. Das ersetzt Festlegung 8 (nur zwei Arten) und gehört von Anfang an in P1. Freischalten und Aufwerten ist ein neues Paket **P10** (braucht P4 und P5, stark): neuer Zug `{k:'upgrade'}` (Rechte in `shared/city.ts`, Eintrag in `shared/chronicle.ts`), Preis über `cost.ts`, Figuren je Stufe wie in P7. Erste Lieferung: Stufen 1, 3, 4; die übrigen folgen einzeln. Stufen, die Wege oder Gelände brauchen (5, 7, 8, 9), hängen an `RoadNet` bzw. den Geländeaufträgen. Nutzen Linien später dieselben Tiere, werden sie in `VEHICLE_LOADS` nur **hinten angehängt** (dann im Kern, mit Versionsregel). Figuren je Fuhre aus höchstens einem zusätzlichen Zeichenaufruf je Art.
+Die Stufen sind eine Tabelle in `packages/fabrik-gelaende/src/fuhren.ts` (Traglast, Takte je Feld auf Wiese und Weg, Ladezeit, Preis); nie umsortieren, Nummern stehen im Spielstand. Das ersetzt Festlegung 8 (nur zwei Arten) und gehört von Anfang an in P1. Freischalten und Aufwerten ist ein neues Paket **P10** (braucht P4 und P5, stark): neuer Zug `{k:'upgrade'}` (Rechte in `shared/city.ts`, Eintrag in `shared/chronicle.ts`), Preis über `cost.ts`, Figuren je Stufe wie in P7. **Entschieden:** Erste Lieferung sind die Stufen 1, 3, 4, 6, 7 und 8 (Träger, Esel, Esel mit Anhänger, Ochsenkarren, Riesenameise, Kippkäfer). Ameise und Käfer sind vor allem fürs Abtragen da (mit den Geländeaufträgen). Die Nummern 2, 5, 9 und 10 werden in der Tabelle freigehalten. Stufen, die Wege oder Gelände brauchen (5, 7, 8, 9), hängen an `RoadNet` bzw. den Geländeaufträgen. Nutzen Linien später dieselben Tiere, werden sie in `VEHICLE_LOADS` nur **hinten angehängt** (dann im Kern, mit Versionsregel). Figuren je Fuhre aus höchstens einem zusätzlichen Zeichenaufruf je Art.
 
 ## 4. Offene Fragen (für den Auftraggeber)
 
 | | Frage | Vorschlag |
 |---|---|---|
-| O1 | Welche der zehn Stufen (Abschnitt 3a) kommen ins Spiel? | Zuerst 1, 3, 4, dann 6, 7, 8; die übrigen später |
+| O1 | **Entschieden (31.12.2026):** zuerst die Stufen 1, 3, 4, 6, 7 und 8 | 2, 5, 9, 10 bleiben Ideen für später |
 | O2 | Wie viele Arbeiter je Bauplatz? | 2 Träger und 2 Lasttiere; später je Stapelplatz oder Lagerhaus ein Lasttier mehr (kein neues Gebäude nötig) |
 | O3 | Was passiert mit dem Beutel des Kindes? | Was man selbst dabeihat, liegt beim Setzen sofort auf der Baustelle; nur der Rest wird gebracht |
 | O4 | Gilt die Anlieferung auch in Klassenstädten und der öffentlichen Stadt? | Erst in eigenen Fabriken und privaten Welten erproben, dann Städte |
@@ -106,7 +106,7 @@ corepack pnpm exec vitest run packages/fabrik-gelaende apps/web/test/fabrik
 | P4 Alleinspiel und Zurück | P3 | stark |
 | P5 Bild und Anzeige | P2 | günstig |
 | P6 Städte und private Welten | P3, O4 | stark |
-| P7 Lasttier-Figuren (Stufen 1, 3, 4) | P5 | günstig |
+| P7 Lasttier-Figuren (Stufen 1, 3, 4, 6, 7, 8) | P5 | günstig |
 | P10 Stufen freischalten | P4, P5 | stark |
 | P8 Starthilfe, Texte, Doku | P4, P5 | günstig |
 | P9 Anschluss Gelände, Bahn, Großprojekte | P4, Geländeplan | stark |
