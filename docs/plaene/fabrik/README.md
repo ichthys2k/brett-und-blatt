@@ -39,7 +39,8 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 |---|---|---|
 | Oberfläche P0 | OpenCode | fertig: `scripts/fabrik-ui-probe.mjs`, Werte bestätigt |
 | Oberfläche P1 · Überall E1, E2 · Figurensicht 1, 2 · Gelände G1 · Bahn B1, B3 · Träger P1 | OpenCode | offen |
-| Figurensicht 3 | Claude (Thread „Baugrenzen“) | gebaut, im Pull Request |
+| Figurensicht 3 | Claude (Thread „Baugrenzen“) | auf `main` |
+| Überall E5 (Welle 2) | Claude (Thread „Baugrenzen“) | gebaut, im Pull Request |
 | Gelände G2 (Welle 2) | Claude (Thread „Abbau und Gelände“) | fertig; Messung auf einem Tablet offen |
 | Gelände G3 (Welle 3) | Claude (Thread „Abbau und Gelände“) | gebaut (`WORKSITE_FORMAT` 9, `CITY_RULES` erhöht), im Pull Request |
 | Inventar I1 | OpenCode | offen |

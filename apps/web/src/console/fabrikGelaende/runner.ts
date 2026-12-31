@@ -12,7 +12,7 @@ import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { billOfEdit, billsOf } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
-import { NO_PURSE, available, charge, lacking, refund, unload, withdraw, type Bill, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { NO_PURSE, around, available, charge, lacking, refund, unload, withdraw, type Bill, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { bringStock } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { countedHere, startProject } from './projectSite';
@@ -156,14 +156,15 @@ export class Runner {
   /** Baut nur, wenn das Material reicht, und bucht danach ab, was wirklich entstanden ist. `backOf`: wo danach die Gegenänderung steht. */
   private paid(area: number, bill: Bill, act: () => string | null, backOf: (ort: Hill['ort']) => Edit | null): string | null {
     const { purse } = this;
-    const { site, ort } = this.works.hills[area]!;
-    const reason = (purse && lacking(site, purse, bill)) ?? act();
+    const { site, ort, area: here } = this.works.hills[area]!;
+    const near = around(this.works, here);
+    const reason = (purse && lacking(site, purse, bill, near)) ?? act();
     if (reason !== null || !purse) return reason;
     const back = backOf(ort);
     if (!back) return null;
     const bills = billsOf(site, back);
     refund(site, bills.removed);
-    charge(site, purse, bills.built);
+    charge(site, purse, bills.built, near);
     return null;
   }
 

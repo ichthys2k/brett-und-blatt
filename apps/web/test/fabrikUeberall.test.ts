@@ -1,12 +1,13 @@
 /* „Fabrik überall“ (#2577, F2): Bauplätze anlegen, festschreiben, sichern und laden, gleich auf allen Geräten. */
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { DEPOSITS, SLOPE } from '../../../packages/worlds/mutschelbach/src/grabgebiete';
-import { BUILDING, FORMAT, WARE, loadFactory, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, FORMAT, WARE, changeStock, loadFactory, type WareKey } from '@brett-und-blatt/fabrik';
 import { DIG_TILES, areaSiteId } from '@brett-und-blatt/fabrik-gelaende/area';
 import { FAR_SOURCES, HANG, Hill, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { MAX_PLOTS, packGround, packRuns, plantSitesFrom, unpackGround, unpackRuns, verifyFound, type FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { applyMove, advanceTo, factoryChecksum, openFactory, putFactory, type SharedFactory } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { MOVE_CHARS, isFactoryMove, type FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
+import { around, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { foundingBuild, foundingMove, lineMove, previewPlot } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
 import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -373,5 +374,40 @@ describe('Einfach losbauen: erst prüfen, dann anlegen', () => {
     const before = saveWorksite(put(START, f));
     previewPlot(f.works, ...ALB);
     expect(saveWorksite(put(START, f))).toEqual(before);
+  });
+});
+
+describe('Bezahlen aus der Nachbarschaft (E5)', () => {
+  /** Zwei Plätze nebeneinander auf der Alb, im ersten ein Lager mit Holz. */
+  const paar = () => {
+    const f = start();
+    good(f, found(f, ALB));
+    good(f, found(f, [ALB[0] + 1, ALB[1]]));
+    const [a, b] = [f.works.hills[2]!, f.works.hills[3]!];
+    good(f, { k: 'house', area: 2, type: BUILDING['stack-yard'], at: spot(a, 'stack-yard'), ware: -1 });
+    const lager = [...a.site.buildings.values()][0]!;
+    lager.input[WARE.wood] = 100;
+    return { f, a, b, lager };
+  };
+  const leer: Purse = { count: () => 0, take: () => 0 };
+
+  it('nimmt aus dem Lager nebenan, erst vom eigenen Platz, und rechnet überall gleich', () => {
+    const run = () => {
+      const { f, b, lager } = paar();
+      expect(around(f.works, b.area)).toEqual([f.works.hills[2]!.site]);
+      changeStock(b.site, WARE.wood, 5);
+      const zug = { k: 'house', area: 3, type: BUILDING['stack-yard'], at: spot(b, 'stack-yard'), ware: -1 } as const;
+      expect(applyMove(f, zug, leer).ok).toBe(true);
+      expect([b.site.stock[WARE.wood], lager.input[WARE.wood]]).toEqual([0, 95]);
+      return factoryChecksum(f);
+    };
+    expect(run()).toBe(run());
+  });
+
+  it('reicht nur bis 128 m', () => {
+    const { f, a } = paar();
+    good(f, found(f, [ALB[0] + 3, ALB[1]]));
+    expect(around(f.works, f.works.hills[4]!.area)).not.toContain(a.site);
+    expect(applyMove(f, { k: 'house', area: 4, type: BUILDING['stack-yard'], at: spot(f.works.hills[4]!, 'stack-yard'), ware: -1 }, leer).ok).toBe(false);
   });
 });
