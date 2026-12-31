@@ -240,6 +240,11 @@ export function ziehZurueck(werk: Fuhrwerk, id: number): Waren {
   return Object.fromEntries([...alle.values()].map((t) => [WARES[t.last.ware]!.key, menge.get(t.id)! / UNITS_PER_WARE]));
 }
 
+/** Die Bestellung kommt vor den anderen dran. Wer schon unterwegs ist, bringt erst zu Ende. */
+export function zuerst(werk: Fuhrwerk, id: number): void {
+  for (const teil of teile(werk, id)) teil.prio = 2;
+}
+
 // ---------------------------------------------------------------- Zuteiler
 
 /**

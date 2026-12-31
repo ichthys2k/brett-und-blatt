@@ -4,6 +4,7 @@
  * „Zurück“ und „Vor“ gelten nur für die eigenen Umbauten. Rein, ohne React und three.
  */
 import type { Track } from '@brett-und-blatt/bahn';
+import { BAUSTELLE_WEG } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Purse, Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
@@ -107,6 +108,15 @@ export class GroupRunner extends Runner {
 
   override found(move: FoundMove, done?: () => void): boolean {
     return this.send(move, 'other', done);
+  }
+
+  override rush(area: number, id: number): boolean {
+    return this.send({ k: 'rush', area: area as AreaIndex, id }, 'other');
+  }
+
+  override cancel(area: number, id: number): boolean {
+    const baustelle = this.works.hills[area]!.baustellen.find((b) => b.id === id);
+    return this.send(baustelle ? { k: 'demolish', area: area as AreaIndex, cells: [baustelle.at] } : BAUSTELLE_WEG, 'other');
   }
 
   override level(area: number, cell: number, done?: () => void): boolean {

@@ -6,6 +6,7 @@
  * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
 import type { Track } from '@brett-und-blatt/bahn';
+import { BAUSTELLE_WEG, brichBaustelleAb, eile } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { TICKS_PER_SECOND, WARES, type Edit } from '@brett-und-blatt/fabrik';
 import type { Lauf, Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
@@ -141,6 +142,22 @@ export class Runner {
     return this.change(() => this.works.found(move), () => {
       this.onOwn?.(move);
       done?.();
+    });
+  }
+
+  /** „Zuerst bauen“ auf einer Baustelle. */
+  rush(area: number, id: number): boolean {
+    return this.change(() => eile(this.works, this.works.hills[area]!, id));
+  }
+
+  /** Bricht eine Baustelle ab; was dort liegt, kommt ins Baulager. */
+  cancel(area: number, id: number): boolean {
+    return this.change(() => {
+      const hill = this.works.hills[area]!;
+      const baustelle = hill.baustellen.find((b) => b.id === id);
+      if (!baustelle) return BAUSTELLE_WEG;
+      brichBaustelleAb(this.works, hill, baustelle);
+      return null;
     });
   }
 

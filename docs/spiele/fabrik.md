@@ -616,6 +616,9 @@ Pakete P2 bis P4 desselben Plans, Regeln in `packages/fabrik-gelaende/src/bauste
 - **Beschädigtes** macht den Stand nie unladbar: Sind die Fuhren unlesbar, beginnt das Fuhrwerk neu und die Baustellen bestellen, was ihnen fehlt; was geliefert oder unterwegs war, ist dann weg. Fehlt eine Baustelle, kommt ihr Bestelltes, soweit schon geholt, ins Baulager. `gleicheAb` passt auch an, wenn sich ein Preis ändert.
 - **Platz entfernen** nimmt seine Baustellen samt allem mit, was dort liegt oder dorthin unterwegs ist, wie bei den Linien. Die Arbeiter bleiben und helfen weiter in ihrem Umkreis.
 - **Besucher** einer Stadt bekommen `baustellen` und `fuhren` nicht (`shownEntries`), weil dort steht, wer gesetzt hat.
+- **Zuerst bauen (P5):** Der Zug `rush` gibt der Bestellung Vorrang 2; wer schon unterwegs ist, bringt erst zu Ende. Öffentlich nur für die eigene Baustelle (`city.ts`), nicht im Protokoll. Das Abbrechen fremder Baustellen ist dort noch nicht gesperrt (P6).
+- **Bild (P5):** Gerüst und wachsende Stapel je Baustelle und ein Stapel beim Baulager, solange dort etwas liegt, in einem Zeichenaufruf (`buildScene.ts`). Arbeiter mit Auftrag gehen geradeaus, ohne Auftrag stehen sie beim Baulager und springen beim Wechsel dorthin (`carriers.ts`); bis P7 sehen Träger, Esel und Ochsenkarren aus wie die der Linien.
+- **Karte (P5):** Beim Ansehen angetippt zeigt sie je Ware, wie viel da ist, was im Lager fehlt (`warumWartet`), „Zuerst bauen“, „Abbrechen“ und „Schließen“ (`BuildSite.tsx`).
 
 ## Starthilfe mit Maulwurf Mats (29.12.2026)
 
