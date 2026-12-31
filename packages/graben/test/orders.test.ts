@@ -92,6 +92,50 @@ describe('Geländeaufträge abarbeiten', () => {
     expect(shut.workOrder()).toBeNull();
   });
 
+  it('plant für mehrere zugleich und führt einen geplanten Handgriff nur aus, soweit er noch geht', () => {
+    const work = new DigWork(createWorksite('ich'), place());
+    const a = cut(work);
+    const b = dam(work);
+    const all = { soil: work.soil, free: () => true };
+    const first = work.nextOrderJob(all)!;
+    expect(first).toEqual(work.nextOrderJob());
+    const second = work.nextOrderJob({ ...all, free: (_kind, i, j) => i !== first.i || j !== first.j })!;
+    expect([second.kind, second.i === first.i && second.j === first.j]).toEqual(['dig', false]);
+    expect(work.workOrder(second)).toEqual(second);
+    expect(work.soil[0]![3]).toBe(second.units);
+    // Wer nur trägt, bekommt nur Schüttungen, und nur aus den genannten Haufen.
+    const carries = (kind: OrderJob['kind']): boolean => kind === 'dump';
+    expect(work.nextOrderJob({ soil: [], free: carries })).toBeNull();
+    const dump = work.nextOrderJob({ soil: work.soil, free: carries })!;
+    expect(dump.kind).toBe('dump');
+    expect(work.workOrder(dump)).toEqual(dump);
+    // Der Haufen ist leer, der Auftrag weg oder pausiert: Der alte Plan gilt nicht mehr.
+    expect(work.soil).toEqual([]);
+    expect(work.workOrder(dump)).toBeNull();
+    work.changeOrder(a.id, { paused: true });
+    expect(work.workOrder(first)).toBeNull();
+    work.changeOrder(a.id, { paused: false });
+    work.cancelOrder(b.id);
+    expect(work.workOrder(first)).toBeNull();
+    expect(balance(work)).toBe(0);
+  });
+
+  it('lässt niemanden unter einem Baum arbeiten, der nicht fällt', () => {
+    const work = new DigWork(createWorksite('ich'), place({ wildOn: (i, j) => (i === 3 && j === 3 ? [{ x: 60, z: 60, species: 0 }] : []) }));
+    cut(work);
+    dam(work);
+    const job = work.nextOrderJob({ soil: [], free: (kind) => kind !== 'fell' })!;
+    expect([job.kind, job.i === 3 && job.j === 3]).toEqual(['dig', false]);
+    expect(work.workOrder({ ...job, i: 3, j: 3 })).toBeNull();
+  });
+
+  it('kennt die Kacheln neben offenem Land', () => {
+    const work = new DigWork(createWorksite('ich'), place());
+    expect(work.nearLand(0, 0)).toBe(false);
+    cut(work);
+    expect([work.nearLand(0, 0), work.nearLand(2, 0), work.nearLand(3, 0)]).toEqual([true, true, false]);
+  });
+
   it('fällt zuerst den Baum auf der Fläche und legt das Holz daneben', () => {
     const extra: Partial<WorkPlace> = { wildOn: (i, j) => (i === 3 && j === 3 ? [{ x: 60, z: 60, species: 0 }] : []) };
     const work = new DigWork(createWorksite('ich'), place(extra));

@@ -1,11 +1,12 @@
 /*
  * Baustellen in 3D (#2577, Plan `docs/plaene/fabrik/traeger-anlieferung.md`, P5): je Baustelle ein Gerüst und Stapel, die mit dem
- * Gelieferten wachsen, dazu ein Stapel beim Baulager, solange dort etwas liegt. Alles Kisten in einem einzigen Zeichenaufruf.
+ * Gelieferten wachsen, dazu ein Stapel beim Baulager, solange dort etwas liegt, und die Erdhaufen der Geländeaufträge. Alles
+ * Kisten in einem einzigen Zeichenaufruf.
  */
-import { BUILDINGS, WARES } from '@brett-und-blatt/fabrik';
+import { BUILDINGS, WARE, WARES, type WareKey } from '@brett-und-blatt/fabrik';
 import { gebracht, lagerOrt } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
-import { CELL_M } from '@brett-und-blatt/gelaende';
+import { CELL_M, materialOf } from '@brett-und-blatt/gelaende';
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshLambertMaterial } from 'three';
 import { warenfarbe } from '../echazwerk/haeuser';
 
@@ -67,6 +68,15 @@ export class BuildScene {
         const ground = works.heightAt(x, z);
         for (let n = 0; n < Math.min(4, Math.ceil(site.stock[id]! / 10)); n++) this.box(x, ground + n * 0.4, z, 0.6, 0.38, 0.6, warenfarbe(id));
       });
+    }
+    const { erdarbeit } = works;
+    for (const [i, j, material, units] of erdarbeit?.haufen ?? []) {
+      // Je Stoff ein eigener Haufen; er wächst mit der Menge, bis er 3 m breit ist.
+      const [x, z] = [i * CELL_M + ((material % 3) - 1) * 1.2, j * CELL_M + ((material % 2) - 0.5) * 1.2];
+      const wide = Math.min(3, 0.6 + Math.sqrt(units) / 25);
+      const ground = erdarbeit!.heightAt(x, z);
+      const color = warenfarbe(WARE[(materialOf(material).ware ?? 'soil') as WareKey]);
+      for (let n = 0; n < 3; n++) this.box(x, ground + n * wide * 0.16 - 0.1, z, wide * (1 - n * 0.3), wide * 0.16 + 0.1, wide * (1 - n * 0.3), color);
     }
     this.root.visible = this.root.count > 0;
     this.root.instanceMatrix.needsUpdate = true;

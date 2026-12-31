@@ -3,10 +3,10 @@
  * den Fahrten im Kern (Abfahrts- und Ankunftstakt), darum zeigen alle Geräte einer Gruppe dasselbe. Dazu die Träger der
  * Baustellen aus ihren Fuhren. Rein, ohne three und DOM.
  */
-import { VEHICLE_LOADS, WARE, type TrainMessage } from '@brett-und-blatt/fabrik';
+import { VEHICLE_LOADS, WARE, type TrainMessage, type WareKey } from '@brett-und-blatt/fabrik';
 import type { StufeNr } from '@brett-und-blatt/fabrik-gelaende/fuhren';
 import type { LineVehicle, Works } from '@brett-und-blatt/fabrik-gelaende/works';
-import { CELL_M } from '@brett-und-blatt/gelaende';
+import { CELL_M, materialOf } from '@brett-und-blatt/gelaende';
 
 export interface Carrier {
   vehicle: LineVehicle;
@@ -49,16 +49,20 @@ const YARD = { first: 2.6, beside: 2.2, row: 5.6 };
 /** Abstand zweier Wege, damit auch Karren aneinander vorbeikommen. */
 const LANE = 1.7;
 
-/** Träger und Lasttiere der Baustellen (`fuhren.ts`): unterwegs geradeaus, ohne Auftrag beim Baulager. */
-function workers({ fuhrwerk }: Works, tick: number, moving: Carrier[], standing: Carrier[]): void {
+/** Träger und Lasttiere der Baustellen (`fuhren.ts`) und Geländeaufträge (`erdarbeit.ts`): unterwegs geradeaus, ohne Auftrag beim Baulager. */
+function workers({ fuhrwerk, erdarbeit }: Works, tick: number, moving: Carrier[], standing: Carrier[]): void {
   if (!fuhrwerk) return;
   /** Jeder hat seinen Platz, auch wenn er unterwegs ist: So rückt niemand nach. */
   const spots = new Map<string, number>();
-  for (const { id, stufe, heim, ort, fuhre } of fuhrwerk.arbeiter) {
+  for (const { id, stufe, heim, ort, fuhre } of erdarbeit?.arbeiter ?? fuhrwerk.arbeiter) {
     const vehicle = FIGURE[stufe];
     const key = `${heim.i},${heim.j}`;
     const n = spots.get(key) ?? 0;
     spots.set(key, n + 1);
+    if (!fuhre && erdarbeit?.draussen(id)) {
+      standing.push({ vehicle, stufe, x: ort.i * CELL_M, z: ort.j * CELL_M, heading: 0, ware: -1, walking: false, way: 0 });
+      continue;
+    }
     if (!fuhre) {
       standing.push({ vehicle, stufe, x: heim.i * CELL_M + Math.floor(n / 4) * YARD.row, z: heim.j * CELL_M + YARD.first + (n % 4) * YARD.beside, heading: 0, ware: -1, walking: false, way: 0 });
       continue;
@@ -69,10 +73,11 @@ function workers({ fuhrwerk }: Works, tick: number, moving: Carrier[], standing:
     // Nebeneinander, damit zwei mit demselben Weg nicht ineinander laufen.
     const side = ((id % 4) - 1.5) * LANE;
     const [rx, rz] = length > 0 ? [-dz / length, dx / length] : [1, 0];
+    const soil = erdarbeit?.traegt(id) ?? null;
     const order = fuhre.phase === 'bringen' ? fuhrwerk.auftraege.find((a) => a.id === fuhre.auftrag) : undefined;
     moving.push({
       vehicle, stufe, x: ort.i * CELL_M + dx * part + rx * side, z: ort.j * CELL_M + dz * part + rz * side, heading: Math.atan2(-dz, dx),
-      ware: order?.art === 'tragen' && 'ware' in order.last ? order.last.ware : -1, walking: length > 0 && part < 1, way: length * part,
+      ware: soil !== null ? WARE[(materialOf(soil).ware ?? 'soil') as WareKey] : order?.art === 'tragen' && 'ware' in order.last ? order.last.ware : -1, walking: length > 0 && part < 1, way: length * part,
     });
   }
 }
