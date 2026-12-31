@@ -126,7 +126,7 @@ import { NAMEN, kennt } from '../pferd/akte';
 import { PFERD_KLAENGE, hufBoden, type PferdKlang } from '../pferd/klang';
 import { pferdTafel, RUF_SATZ } from './pferdTafel';
 import { PferdHud } from './PferdHud';
-import type { PferdUmgebung } from '../pferd/reiten';
+import type { Pferd, PferdUmgebung } from '../pferd/reiten';
 import { untergrundArt } from '../wege';
 import { useFolgen } from './useFolgen';
 import { followLeader } from './stage/frame/folgen';
@@ -269,7 +269,7 @@ const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ de
 /** Am Ziel des Einstiegs meldet nichts eine Ankunft. */
 const KEINE_ANKUNFT = () => undefined;
 
-function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, pferd, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, pferd, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, rossAussehen, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -324,6 +324,8 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     [welt],
   );
   const sitze = useRef(new Map<string, ReitSitz>());
+  // Die Pferde der anderen, die gerade im Sattel sitzen.
+  const rosse = useRef(new Map<string, Pferd>());
   // 0 zu Fuß … 1 im Flug: Kamera und Blickfeld gleiten weich hinüber.
   const flugSicht = useRef(0);
   const weitwinkel = useRef(0);
@@ -745,7 +747,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   const getragenVon = useRef<(readonly [number, number, number])[]>([]);
 
   const digStep = useRef<DigStep | null>(null);
-  const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
+  const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, rosse, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
   const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, pferd, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
   useFrame((_, dtRaw, xrFrame) => {
@@ -827,7 +829,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         grundWetter={neben ? undefined : STADT_WETTER}
         onKlang={onKlang}
       />
-      <MountsLayer drachen={drachen} sitze={sitze} flieger={flieger} vr={vr} wenig={wenig} drache={drache} pferd={pferd} neben={neben} greif={greif} welt={welt} state={state} boote={boote} mitmachen={mitmachen}>
+      <MountsLayer drachen={drachen} rosse={rosse} rossAussehen={rossAussehen} sitze={sitze} flieger={flieger} vr={vr} wenig={wenig} drache={drache} pferd={pferd} neben={neben} greif={greif} welt={welt} state={state} boote={boote} mitmachen={mitmachen}>
         {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       </MountsLayer>
       <WorldPhysics paused={drache.stand !== null || drache.kommt || drache.huepft || pferd.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledIdsRef={plattenWeg} />
@@ -1948,6 +1950,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [golfFertig]);
   const transportRef = useRef<MeshHostTransport<MutschelEvent, unknown> | null>(null);
   const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  // Fell und Sattel der Pferde der anderen.
+  const rossAussehen = useRef(new Map<string, { f: number; s: number }>());
   const [remotes, setRemotes] = useState<readonly Remote[]>([]);
   const you = roomState?.you ?? null;
 
@@ -2315,6 +2319,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           if (namesRef.current.has(from)) freundeApi.current(from, ev);
           return;
         }
+        if (ev.type === 'pferd') {
+          if (namesRef.current.has(from)) rossAussehen.current.set(from, { f: ev.f, s: ev.s });
+          return;
+        }
         if (ev.type === 'golfkarte') {
           if (namesRef.current.has(from)) setGolfKarten((m) => new Map(m).set(from, ev.k));
           return;
@@ -2361,6 +2369,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           bubbles.forget(key);
           marks.forget(key);
           fades.current.delete(key);
+          rossAussehen.current.delete(key);
         }
         setRemotes(peers.map((m) => ({ id: m.id, spec: remoteSpec(m.figure, m.name, m.id) })));
       };
@@ -2397,6 +2406,21 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       window.clearInterval(oft);
     };
   }, [feldStand, you, rundeGroesse]);
+
+  // Fell und Sattel des eigenen Pferds an die Runde, solange man reitet (auch für neu Dazugekommene).
+  const reitet = pferd.stand !== null;
+  const { fell, sattel } = pferd.akte;
+  useEffect(() => {
+    if (!reitet || !you || rundeGroesse === 0) return;
+    const senden = () => transportRef.current?.sendEvent({ type: 'pferd', by: you, f: fell, s: sattel });
+    const bald = window.setTimeout(senden, 800);
+    const oft = window.setInterval(senden, 10_000);
+    senden();
+    return () => {
+      window.clearTimeout(bald);
+      window.clearInterval(oft);
+    };
+  }, [reitet, fell, sattel, you, rundeGroesse]);
 
   // --- Tasten und Controller des HUD ---
   const onHudAction = useCallback(
@@ -2940,6 +2964,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           transportRef={transportRef as RefObject<MeshHostTransport<unknown, unknown> | null>}
           remotes={remotes}
           poseRefs={poseRefs}
+          rossAussehen={rossAussehen}
           onNear={setNear}
           onBank={setBank}
           sitzRef={sitzRef}

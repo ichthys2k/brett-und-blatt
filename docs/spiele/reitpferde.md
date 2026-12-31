@@ -6,7 +6,7 @@ Leitplanken: gewaltfrei, kein Abwurf, kein Tod, nichts geht verloren, kein Druck
 
 ## Stand: Etappe 0 (Reitprobe) und Etappe 2 (Beziehung)
 
-Seit 31.12.2026 für alle in Mutschelbach (Weltmenü „Reittiere“), `?pferd=0` schaltet ab; `?pferd=1` startet wie bisher allein. Mitspieler sehen das Pferd noch nicht, nur die laufende Figur.
+Seit 31.12.2026 für alle in Mutschelbach (Weltmenü „Reittiere“), `?pferd=0` schaltet ab; `?pferd=1` startet wie bisher allein. Mitspieler im selben Raum sehen das Pferd, solange man im Sattel sitzt (`src/pferd/fremd.ts`).
 
 - Rechnung: `packages/worlds/mutschelbach/src/pferd/reiten.ts` (Gangarten, Wendekreis, Puste, Sprung, Steigen, Halt vor
   Wasser, Steilhang, Kante und Hindernis), Bewegungen `pferd/haltung.ts`, Test `test/pferd.test.ts`.
@@ -22,7 +22,7 @@ Seit 31.12.2026 für alle in Mutschelbach (Weltmenü „Reittiere“), `?pferd=0
 ## Offen
 
 Eigene Klänge (bisher die Schrittklänge), Schwimmen, Tänzeln und weitere Kunststücke, Untergrund-Gefühl (Etappe 1),
-Mitspieler (braucht Protokoll und höheres Tempolimit am Server), Wildpferde, VR.
+Wartende Pferde und Hufschlag der anderen, Wildpferde, VR.
 
 ## Reitstunde auf Gestüt Marbach (29./30.12.2026)
 

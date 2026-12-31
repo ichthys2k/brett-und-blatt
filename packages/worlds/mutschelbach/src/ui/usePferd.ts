@@ -1,7 +1,8 @@
 /*
  * Ablauf rund ums Reitpferd (`?pferd=0` schaltet es ab): kennenlernen, rufen, aufsteigen, reiten, pflegen, absteigen; gemerkte
  * Tastendrücke der Knöpfe und der Stand für die Anzeige. Die Rechnung liegt in `../pferd/reiten.ts`, Bindung und
- * Aussehen in `../pferd/akte.ts` (gespeichert über `PferdSpeicher`). Andere sehen das Pferd nicht.
+ * Aussehen in `../pferd/akte.ts` (gespeichert über `PferdSpeicher`). Andere sehen das Pferd, solange man im Sattel sitzt
+ * (`../pferd/fremd.ts`).
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { apfel, buerste, geritten, kennt, neueAkte, stufe, stufenWerte, waehle, type PferdAkte, type PferdSpeicher } from '../pferd/akte';
