@@ -7,11 +7,12 @@
  * Planung nicht mehr, kommt das Gelieferte ins Baulager.
  */
 import { TRACK_RULES, type Survey } from '@brett-und-blatt/bahn';
-import { WARE, WARES, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
+import { WARES, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
 import { fehltImLager, gleisBestellungen, lieferOrt, type GleisBestellung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { geliefert, type Ort, type Waren } from '@brett-und-blatt/fabrik-gelaende/fuhren';
+import { goodsOf, priceOfTrack } from '@brett-und-blatt/fabrik-gelaende/railPlans';
 import type { RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
-import { around, lackingGoods, type Price } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { around, lackingGoods } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 import type { Runner } from '../fabrikGelaende/runner';
 import { refOf } from './railEarth';
@@ -20,16 +21,8 @@ import type { RailStore } from './railStore';
 
 type Cost = Survey['cost'];
 
-/** Der Preis einer Strecke als Waren des Katalogs, in dessen Reihenfolge. */
-export function priceOf(cost: Cost): Price {
-  return cost.map(({ ware, count }): [WareId, number] => {
-    const id = (WARE as Readonly<Record<string, WareId | undefined>>)[ware];
-    if (id === undefined) throw new Error(`Unbekannte Ware im Gleispreis: ${ware}`);
-    return [id, count];
-  }).sort(([a], [b]) => a - b);
-}
-
-const waresOf = (cost: Cost): Waren => Object.fromEntries(priceOf(cost).map(([ware, n]) => [WARES[ware]!.key, n]));
+export { priceOfTrack as priceOf };
+const waresOf = (cost: Cost): Waren => goodsOf(priceOfTrack(cost));
 
 /** Hängt nur an Länge und Zahnstange. Quader für Brücken und Mauern hängen am Boden, und den ändert der Erdbau. */
 const FIXED = Object.keys({ ...TRACK_RULES.rail.way, ...TRACK_RULES.rail.rack }) as WareKey[];
@@ -93,7 +86,7 @@ export class RailGoods {
   missing(start: StoreRef, cost: Cost): string | null {
     const { works, purse } = this.runner;
     const hill = works.hills[start.area]!;
-    return purse && lackingGoods(hill.site, purse, priceOf(cost), around(works, hill.area));
+    return purse && lackingGoods(hill.site, purse, priceOfTrack(cost), around(works, hill.area));
   }
 
   /** Bestellt, was diese gespeicherte Planung kostet. `false`: Am Anfang fehlt das Lager. */

@@ -12,6 +12,7 @@ import { placeAt, survey } from './railModel';
 import { RailLayer } from './RailLayer';
 import { RailPanel } from './RailPanel';
 import { createRailStore, type RailStore } from './railStore';
+import type { GroupRunner } from '../gruppen/groupRunner';
 import { Sticker } from '../fabrikGelaende/sticker';
 
 const NONE: readonly { x0: number; z0: number; x1: number; z1: number }[] = [];
@@ -24,7 +25,7 @@ export function useRailStore(loaded: { runner: Runner } | null, scope: string, s
   const runner = loaded?.runner ?? null;
   useEffect(() => {
     if (!shared || !runner) return undefined;
-    const sync = () => store.sync(runner.works.rails);
+    const sync = () => store.sync(runner.works.rails, runner.works.plans);
     sync();
     return runner.subscribe(sync);
   }, [store, runner, shared]);
@@ -76,7 +77,8 @@ export function useRailGround(runner: Runner | null, work: DigWork | null, store
   return useMemo(() => (earth && shown ? { earth, shown } : null), [earth, shown]);
 }
 
-export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean, ground: RailGround | null = null, goods: RailGoods | null = null) {
+/** `city`: gemeinsame Stadt, in der Gleise erst geplant und dann gebaut werden. */
+export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean, ground: RailGround | null = null, goods: RailGoods | null = null, city: GroupRunner | null = null) {
   const planning = useSyncExternalStore(store.subscribe, () => store.get().planning);
   const rails = useSyncExternalStore(store.subscribe, () => store.get().rails);
   const [cleared, setCleared] = useState(NONE);
@@ -94,7 +96,7 @@ export function useRail(loaded: { runner: Runner } | null, store: RailStore, off
     }));
   }, [runner, rails]);
   const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} shown={ground?.shown} /> : null), [runner, store, ground?.shown]);
-  const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} goods={goods} /> : offered && (
+  const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} goods={goods} city={city} /> : offered && (
     <div className="ezw-zu-fuss rail-angebot">
       <button type="button" className="hfa-werkzeug" data-knopf="gleise" onClick={store.open}>
         <Sticker art="bahn" size={40} />
