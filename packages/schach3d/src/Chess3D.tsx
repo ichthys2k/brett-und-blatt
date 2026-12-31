@@ -1,5 +1,5 @@
-import { ChessFrame, FullscreenIcon, SCHACH_KULISSEN, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useGloss, useSquareWood, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
-import { schachAnsicht } from '@brett-und-blatt/tisch3d/schachwahl';
+import { ChessFrame, FullscreenIcon, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useGloss, useSquareWood, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
+import { schauplatzFuer } from '@brett-und-blatt/tisch3d/schauplatzwahl';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -1128,6 +1128,9 @@ function ChessClock3D({ turn, running }: { turn: 'w' | 'b'; running: boolean }) 
   );
 }
 
+/** Blick in die Miniaturwelt, in den Einheiten des 3D-Schachs (20 je Meter am Tisch). */
+const SCHAUPLATZ_BLICK: { position: [number, number, number]; target: [number, number, number]; fov: number; far: number; maxPolar: number } = { position: [0, 11.4, 13.8], target: [0, 0.4, -0.2], fov: 42, far: 600, maxPolar: 1.3 };
+
 /**
  * Kulisse des 3D-Schachs (#1498): über die Zuordnung (Spiel `chess`, Tischart Brett). Das Schachbrett hier
  * rechnet in Einheiten (×20 gegenüber dem Tisch-Baukasten), die Grundfläche entspricht 0,45 m.
@@ -1140,10 +1143,10 @@ function ChessBackdrop() {
   return <Kulisse footprint={CHESS_FOOTPRINT} options={options} worldScale={20} yOffset={-0.41} />;
 }
 
-/** Testschalter Schachgarten (`?schauplatz=tisch|miniatur`): eigene Kulisse und eigener Blick; sonst `null`. */
+/** Testschalter Spiel-Schauplatz (`?schauplatz=miniatur`): Miniaturwelt und weiterer Blick; sonst `null`. */
 function useSchachOrt() {
   return useMemo(() => {
-    const ansicht = schachAnsicht();
-    return ansicht ? SCHACH_KULISSEN[ansicht] : null;
+    const ort = schauplatzFuer('chess');
+    return ort ? { Component: ort.Component, blick: SCHAUPLATZ_BLICK } : null;
   }, []);
 }

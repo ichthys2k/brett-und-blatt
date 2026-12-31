@@ -220,7 +220,8 @@ import { forestSource, openForest } from '../forst';
 import { marbachBlocker } from '../pferd/marbach';
 import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
-import { amSchachTisch, mitSchachort, schachSchalter } from '../schachort';
+import { spielorteAn } from '../spielorte';
+import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
@@ -896,7 +897,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const bautRef = useRef(baut);
   bautRef.current = baut;
   const werkStart = werk?.start;
+  // Testschalter der Spiel-Schauplätze (`spielorte/`), gelesen einmal beim Betreten.
+  const spielorte = useMemo(() => spielorteAn(window.location.hash), []);
   const start = useMemo(() => {
+    const spielort = spielorte.find((o) => arrival === `spielort-${o.id}`);
+    if (spielort) return ortAnkunft(spielort);
     // Zurück von einem Tüftelrätsel: vor seiner Tafel, mit Blick auf sie.
     const tafel = arrival?.startsWith(TUEFTEL_ANKUNFT) ? TUEFTEL_PLAETZE[arrival.slice(TUEFTEL_ANKUNFT.length)] : undefined;
     if (tafel) return { x: tafel[0], z: tafel[1] + TUEFTEL_ABSTAND_M, yaw: 0 };
@@ -928,7 +933,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     if (!a || !o) return { x: SPAWN[0], z: SPAWN[1], yaw: Math.PI };
     // Die Figur blickt zum Ort: die Kamera steht hinter ihr, `yaw` zeigt von der Figur zur Kamera.
     return { x: a[0], z: a[1], yaw: Math.atan2(a[0] - o.x, a[1] - o.z) };
-  }, [arrival, werkStart]);
+  }, [arrival, werkStart, spielorte]);
   const [bank, setBank] = useState<Sitzplatz | null>(null);
   const [sitzt, setSitzt] = useState(false);
   const sitzRef = useRef<Sitzplatz | null>(null);
@@ -1019,12 +1024,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // Testzugang zu den Pferden; dann steht auch das Gestüt Marbach (`pferd/marbach.ts`).
   const pferdAn = useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []);
-  const schachAn = useMemo(() => schachSchalter(window.location.hash), []);
   const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
-    // Testschalter `schach=1`: der Schachgarten in Oferdingen kommt dazu.
-    const w = schachAn ? mitSchachort(mitPferd) : mitPferd;
+    // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
+    const w = mitSpielorten(mitPferd, spielorte);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1799,18 +1803,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     : pferd.nah && !drache.stand && !flug && !faehrt && !vrPresenting ? pferdTafel(pferd.akte, pferdWahl, { aufsteigen: () => aufsPferd(), fuettern: () => push(pferd.fuettern(), 'info'), buersten: () => push(pferd.buersten(), 'info'), wahl: setPferdWahl, aendere: pferd.aendereAussehen }) : null;
   const nachbar = nachbarn.find((n) => n.id === beiNachbar);
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
-  const schachPanel: PanelModell | null =
-    schachAn && onOpenGame && amSchachTisch(figuren.eigen[0], figuren.eigen[1])
-      ? {
-          titel: 'Schachgarten Oferdingen',
-          text: 'Setz dich an den Tisch: Wie soll die Umgebung am 3D-Brett aussehen?',
-          buttons: [
-            { label: 'Am Tisch sitzen', run: () => onOpenGame('chess', 'local', 'tisch') },
-            { label: 'Miniaturwelt', run: () => onOpenGame('chess', 'local', 'miniatur') },
-          ],
-        }
-      : null;
-  const panel = rufPanel ?? drachePanel ?? pferdPanel ?? flugPanel ?? fahrtPanel ?? kahnPanel ?? stegPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? schachPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, vr: vrPresenting, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
+  const amOrt = onOpenGame ? ortAmTisch(spielorte, figuren.eigen[0], figuren.eigen[1]) : undefined;
+  const ortPanel: PanelModell | null = amOrt
+    ? { titel: amOrt.name, text: amOrt.text, buttons: amOrt.spiele.map((g) => ({ label: g.knopf, run: () => onOpenGame!(g.id, 'local', g.params) })) }
+    : null;
+  const panel = rufPanel ?? drachePanel ?? pferdPanel ?? flugPanel ?? fahrtPanel ?? kahnPanel ?? stegPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? ortPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, vr: vrPresenting, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */
   const schlank = panel === flugPanel || panel === fahrtPanel || panel === kahnPanel || (golfSpielt && panel === golfPanel);
   // Feier am Gasthof: endet von selbst.
