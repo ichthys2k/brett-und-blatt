@@ -5,7 +5,7 @@
  */
 import type { SavedFactory } from '@brett-und-blatt/fabrik';
 import {
-  TILE_CELLS, TILE_SLOTS, checkRegion, connectedLand, editable, editableIn, locate, stampState, tileKey, validColumn, validForest, validForestState, validGround,
+  TILE_CELLS, TILE_SLOTS, checkRegion, connectedLand, editable, editableIn, isLandId, locate, stampState, tileKey, validColumn, validForest, validForestState, validGround,
   type Column, type ForestState, type FrozenForest, type FrozenGround, type LayerStamp, type Region, type WorldVersions,
 } from '@brett-und-blatt/gelaende';
 import { checkBag, type Bag } from './bag';
@@ -179,7 +179,10 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     const pits: Pit[] = [];
     const open = head.format < 9 ? undefined : openLand(saved, head.pits);
     for (const id of head.pits) {
-      const read = loadPit(saved, id, world, open?.ids.has(id) ? open.tiles : undefined);
+      // Bauplätze und offenes Land stoßen ohne festen Rand aneinander. Fehlt der Nachbar inzwischen (Bauplatz entfernt, Graben neu
+      // begonnen), bleibt dort eine Stufe; der Stand ist deshalb nicht beschädigt.
+      const seamed = open && (isLandId(id) || id.startsWith('fabrik-'));
+      const read = loadPit(saved, id, world, seamed ? () => true : open?.ids.has(id) ? open.tiles : undefined);
       if (typeof read === 'string') return read === 'newer' ? NEWER : BROKEN;
       const { region } = read;
       if (region.layer !== 'group' || region.owner !== head.id || checkRegion(pits.map((p) => p.region), region) !== null) return BROKEN;

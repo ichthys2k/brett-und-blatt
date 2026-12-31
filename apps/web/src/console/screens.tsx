@@ -165,7 +165,7 @@ export function consoleScreen(route: Route): ReactElement | null {
       if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
       if (route.stadtwelt && route.worldId === LOBBY_WORLD_ID) return later(<CityWorld key={route.stadtwelt} name={route.stadtwelt} rail={Boolean(route.bahn)} plot={route.feld} planning={route.auftrag} />);
       if (route.gruppe && route.worldId === LOBBY_WORLD_ID) return later(<GroupsGone />);
-      if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld key={route.abbauberg ?? ''} dig home mine={route.abbauberg} planning={route.auftrag} />);
+      if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld key={route.abbauberg ?? ''} dig home mine={route.abbauberg} rail={Boolean(route.bahn)} planning={route.auftrag} />);
       if (route.fabrik && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig={Boolean(route.graben)} rail={Boolean(route.bahn)} />);
       if ((route.graben || route.abbauberg) && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld key={route.abbauberg ?? ''} home mine={route.abbauberg} planning={route.auftrag} />);
       if (route.grabenProbe && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld key="probe" />);

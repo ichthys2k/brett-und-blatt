@@ -2,8 +2,11 @@
  * Die eigene Bahn als Gast neben der Fabrik (D7): „Bahn“ in der Nähe, das Bedienfeld zum Abstecken und die Gleise in der Welt.
  * Nur allein und nur mit `?fabrik=1&bahn=1`; ohne fertige Fabrik (`loaded === null`) geschieht nichts.
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import type { LiveField } from '@brett-und-blatt/gelaende';
+import type { DigWork } from '@brett-und-blatt/graben';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import type { Runner } from '../fabrikGelaende/runner';
+import { RailEarth, layReady } from './railEarth';
 import { placeAt, survey } from './railModel';
 import { RailLayer } from './RailLayer';
 import { RailPanel } from './RailPanel';
@@ -13,10 +16,10 @@ import { Sticker } from '../fabrikGelaende/sticker';
 const NONE: readonly { x0: number; z0: number; x1: number; z1: number }[] = [];
 
 /** Der Speicher der Bahn; Mats braucht die Zahl der Gleise schon, bevor es die Fabrik-Hülle gibt. */
-export function useRailStore(loaded: { runner: Runner } | null, scope: string, shared = false) {
+export function useRailStore(loaded: { runner: Runner } | null, scope: string, shared = false, earth?: RefObject<RailEarth | null>) {
   const current = useRef(loaded);
   current.current = loaded;
-  const store = useMemo(() => createRailStore(scope, () => current.current?.runner.works ?? null, shared), [scope, shared]);
+  const store = useMemo(() => createRailStore(scope, () => current.current?.runner.works ?? null, shared, undefined, () => earth?.current ?? null), [scope, shared, earth]);
   const runner = loaded?.runner ?? null;
   useEffect(() => {
     if (!shared || !runner) return undefined;
@@ -28,7 +31,38 @@ export function useRailStore(loaded: { runner: Runner } | null, scope: string, s
   return { store, rails };
 }
 
-export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean) {
+/** Der Boden der Bahn neben dem Graben: `earth` kennt die Aufträge, `shown` ist das Höhenfeld samt Erdprofilen der alten Strecken. */
+export interface RailGround {
+  earth: RailEarth;
+  shown: LiveField;
+}
+
+/**
+ * Hält Gleise und Geländeaufträge im Gleichschritt, auch wo man die Gleise nicht sieht (`visible`): Der Auftrag eines stehenden
+ * Gleises darf nicht abgebrochen werden. `planned`: Es gibt Geländeaufträge.
+ */
+export function useRailGround(runner: Runner | null, work: DigWork | null, store: RailStore, visible: boolean, planned: boolean): RailGround | null {
+  const earth = useMemo(() => (runner && work ? new RailEarth(runner.works, work, planned) : null), [runner, work, planned]);
+  const [shown, setShown] = useState<LiveField | null>(null);
+  useEffect(() => {
+    if (!earth || !runner) return undefined;
+    let busy = false;
+    const sync = (): void => {
+      if (busy) return;
+      busy = true;
+      if (visible) layReady(runner, store, earth);
+      earth.sync(store.get().rails, visible);
+      setShown(earth.shown);
+      busy = false;
+    };
+    sync();
+    const stops = [runner.subscribe(sync), store.subscribe(sync)];
+    return () => stops.forEach((stop) => stop());
+  }, [earth, runner, store, visible]);
+  return useMemo(() => (earth && shown ? { earth, shown } : null), [earth, shown]);
+}
+
+export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean, ground: RailGround | null = null) {
   const planning = useSyncExternalStore(store.subscribe, () => store.get().planning);
   const rails = useSyncExternalStore(store.subscribe, () => store.get().rails);
   const [cleared, setCleared] = useState(NONE);
@@ -45,8 +79,8 @@ export function useRail(loaded: { runner: Runner } | null, store: RailStore, off
       });
     }));
   }, [runner, rails]);
-  const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} /> : null), [runner, store]);
-  const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} /> : offered && (
+  const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} shown={ground?.shown} /> : null), [runner, store, ground?.shown]);
+  const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} /> : offered && (
     <div className="ezw-zu-fuss rail-angebot">
       <button type="button" className="hfa-werkzeug" data-knopf="gleise" onClick={store.open}>
         <Sticker art="bahn" size={40} />

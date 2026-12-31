@@ -27,12 +27,15 @@ export function MatsCard({ line, step }: { line: string; step?: string | undefin
 }
 
 /** Die Karte draußen und in der Bauansicht. */
-export function RailMats({ runner, rails, building }: {
+export function RailMats({ runner, rails, building, earth }: {
   runner: { subscribe: (l: () => void) => () => void; version: number; works: Parameters<typeof needOf>[0] };
   rails: number;
   building: boolean;
+  /** Was der Erdbau einer Planung gerade braucht; geht vor. */
+  earth?: (() => string | null) | undefined;
 }) {
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const need = needOf(runner.works, rails);
-  return <MatsCard line={nearLine(need, building)} step={need} />;
+  const line = earth?.();
+  return line ? <MatsCard line={line} /> : <MatsCard line={nearLine(need, building)} step={need} />;
 }

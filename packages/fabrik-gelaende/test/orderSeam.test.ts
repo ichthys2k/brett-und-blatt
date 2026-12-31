@@ -1,6 +1,6 @@
 import { CELL_M, TILE_CELLS, toCm, type HeightField, type Strata } from '@brett-und-blatt/gelaende';
 import { DigWork, type WorkPlace } from '@brett-und-blatt/graben';
-import { createWorksite } from '@brett-und-blatt/werkort';
+import { createWorksite, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
 import { Hill, TAL, TAL_REGION } from '../src/hill';
 import { restoreWorks, storeWorks } from '../src/save';
@@ -73,6 +73,26 @@ describe('Geländeaufträge über die Naht zum Fabrikplatz (G7)', () => {
     const again = back.works.hills[1]!;
     for (let i = WEST; i <= WEST + 6; i++) expect(again.orderGround!.site.cm(i, ROW)).toBe(hill.orderGround!.site.cm(i, ROW));
     expect(again.site.heights).toEqual(hill.site.heights);
+  });
+
+  it('bleibt lesbar, wenn ein Nachbar der Naht wegfällt: Graben neu begonnen, Bauplatz entfernt oder noch nicht gesichert', () => {
+    const ground = { base, strata };
+    const world = { ground: 1, strata: 1 };
+    const works = new Works(new Hill(ground), ground);
+    const work = new DigWork(createWorksite('probe'), place);
+    work.grounds = works.hills.map((hill) => hill.orderGround!);
+    work.giveOrder(pit());
+    work.giveOrder(damm());
+    run(work);
+    const dug = work.snapshot();
+    const alone = loadWorksite(saveWorksite(dug), world);
+    if (!alone.ok) throw new Error(alone.reason);
+    expect(saveWorksite(alone.worksite)).toEqual(saveWorksite(dug));
+    const stored = storeWorks(createWorksite('probe'), works, world, 0);
+    if (!stored.ok) throw new Error(stored.reason);
+    const factory = loadWorksite(saveWorksite(stored.worksite), world);
+    if (!factory.ok) throw new Error(factory.reason);
+    expect(restoreWorks(factory.worksite, ground, world).ok).toBe(true);
   });
 
   it('lässt ohne Nachbargebiet keinen Auftrag auf den Platz', () => {
