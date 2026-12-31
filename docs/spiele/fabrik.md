@@ -559,6 +559,16 @@ Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufz
 - **Ein weiteres Projekt:** Eintrag in `PROJECTS` und Zeichnung in `PAINTERS` (`projectScene.ts`); Fenster, Schild, Speichern und Stellensuche gelten für alle.
 - **Offen:** Probe mit Kindern, Mengen, Bildraten auf echten Geräten.
 
+## Bau-Oberfläche im Gelände und Gebäudeinfos (31.12.2026)
+
+Plan `docs/plaene/fabrik/oberflaeche.md` (P0 bis P5), Dateien in `apps/web/src/console/fabrikGelaende/`.
+
+- **Katalog** (`BuildBar.tsx`): „Haus“ öffnet ihn, die Wahl schließt ihn; beim Setzen bleibt das Kärtchen mit Preis, „Info“ und „anderes Haus“.
+- **Oberer Rand** (`Supply.tsx`): eine Meldungszeile und kurze Plaketten für Stand, Siedlung und Großprojekt.
+- **Info-Karte** (`BuildingInfo.tsx`, Daten `buildingInfo.ts`): Satz, braucht → macht je Minute, Preis, Kraft, Größe, „Wird gebraucht für“, „Kommt von“. Ein neues Haus in der Bauleiste braucht dort seinen Satz (`apps/web/test/fabrikInfo.test.ts`).
+- **Stehende Häuser:** Beim „Ansehen“ hat die Meldung zu einem angetippten Haus den Knopf „Info“, mit dem Rezept dieses Hauses. Häuser, die nicht in der Bauleiste stehen (gefaltete, Gräben), haben keine Karte. Mit dem Controller: A auf das Haus, B in die Leiste, hoch zu „Info“.
+- **Messen:** `node scripts/fabrik-ui-probe.mjs` am laufenden Dev-Server.
+
 ## Bedienung am Handy (27.12.2026)
 
 - Unten höchstens zwei Reihen: Werkzeuge, darunter Zurück, Vor, „Mehr“ (in der freien Fabrik auch „Zu Fuß“). Hinter „Mehr“ liegen Bauplan kopieren, Falten, Schnelle Bahn und in den Stufen „Neu anfangen“; die Liste steht als `SELTEN` in `Bauleiste.tsx`. Wer in der Anleitung eines davon nennt, nennt „Mehr“ mit.
