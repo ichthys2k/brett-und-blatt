@@ -4,6 +4,7 @@
  */
 import { BRETTGASSE_HAEUSER } from '../orte';
 import type { WeltTeil } from '../spec';
+import { STADT_NEU } from '../stadtNeu/an';
 import { rueck } from '../stadtNeu/raum';
 import { bauHaus, Netz, type Stufe } from './bauen';
 import { hausRezept, type HausRezept } from './rezept';
@@ -21,7 +22,7 @@ export const NEUE_HAEUSER: readonly NeuesHaus[] = BRETTGASSE_HAEUSER.map((h, i) 
   from: h.from,
   x: h.cx,
   // Die neue Stadt macht die Gasse breiter (`stadtNeu/raum.ts`); die Häuser rücken mit.
-  z: h.cz + rueck(h.cz),
+  z: h.cz + (STADT_NEU ? rueck(h.cz) : 0),
   drehung: h.front === 'n' ? Math.PI : 0,
   rezept: hausRezept(4100 + i * 37, h.w, h.d, h.etagen ?? 2),
 }));
