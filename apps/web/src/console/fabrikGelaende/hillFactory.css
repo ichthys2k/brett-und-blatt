@@ -1,4 +1,9 @@
-.hfa-stand { font-size: 13px; }
+/* Oberer Rand: eine Meldung und daneben kurze Plaketten. */
+.hfa-meldung.hfa-meldung { flex: 1 1 180px; min-width: 0; max-width: max-content; box-sizing: border-box; }
+.hfa-plakette { pointer-events: auto; box-sizing: border-box; display: flex; flex: none; gap: 3px; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 6px; border: 3px solid #2b2233; border-radius: 14px; background: #fffaf0; color: #2b2233; font: 800 14px/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
+.hfa-plakette:focus-visible { outline: 3px solid #c9502f; outline-offset: 2px; }
+.hfa-plakette[aria-expanded='true'] { background: #ffd36b; }
+.hfa-plakette[data-warnt] { background: #ffc9bb; }
 .hfa-technik {
   position: absolute;
   right: max(10px, env(safe-area-inset-right));
@@ -86,15 +91,18 @@
   /* Meldungen und Vorrat rücken neben die Spalte. */
   .ezw:has(.hfa-bauhaus) .ezw-oben { right: calc(max(10px, env(safe-area-inset-right)) + min(440px, 40vw) + 10px); }
 }
+/* Flach und quer: Neben dem offenen Katalog reicht die eine Reihe oben nicht für die Plaketten. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .ezw:has(.hfa-bauhaus) .hfa-plakette { display: none; }
+}
 @media (max-width: 420px) {
   .hfa-haupt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
   .hfa-werkzeug { min-width: 0; }
 }
-/* Handy: flachere Werkzeuge, und solange ein Haus dran ist, weichen Stand und Siedlung dem Bauplatz. */
+/* Handy: flachere Werkzeuge. */
 @media (max-width: 420px), (max-height: 420px) {
   .hfa-werkzeuge .hfa-werkzeug { min-width: 48px; min-height: 46px; padding: 0 4px; }
   .hfa-werkzeuge .hfa-sticker { width: 22px; height: 22px; }
-  .ezw:has(.hfa-bauhaus, .hfa-gewaehlt) .ezw-oben > .hfa-stand { display: none; }
 }
 /* Was Mats gerade meint, wackelt: der Knopf und, solange er noch nicht offen ist, der Weg dorthin. */
 .ezw:has([data-schritt='quarry']) :is([data-knopf='haus'][aria-pressed='false'], [data-knopf='quarry'][aria-pressed='false'], [data-katalog]:not([data-haus='quarry'])),
@@ -222,7 +230,6 @@
 
 /* Siedlung: Bedarf und Stufen. */
 .hfa-werkzeug.hfa-siedlung { max-width: 92vw; text-align: left; }
-.hfa-siedlung-schild { pointer-events: auto; min-height: 44px; border: 2px solid rgba(255, 244, 216, 0.6); font-family: inherit; text-align: left; cursor: pointer; }
 .hfa-bedarf { display: grid; gap: 10px; font-size: 15px; line-height: 1.4; }
 .hfa-bedarf p { margin: 0; }
 .hfa-bedarf ul,
