@@ -224,6 +224,7 @@ import { spielorteAn } from '../spielorte';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
 import { STADT_NEU } from '../stadtNeu/an';
 import { mitNeuerStadt } from '../stadtNeu/viertel';
+import { StadtHaeuser } from './StadtHaeuser';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -810,6 +811,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
+        {welt.zeilenHaeuser && <StadtHaeuser haeuser={welt.zeilenHaeuser} sieb={sieb?.current ?? undefined} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         {onLadeschritt && <StadtFertig onLadeschritt={onLadeschritt} />}

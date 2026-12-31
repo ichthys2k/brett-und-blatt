@@ -9,7 +9,7 @@ export type Sieb = { -readonly [K in keyof KenneySieve]: KenneySieve[K] };
 
 /** Stellt das Sieb der Kenney-Schichten nach dem Standort der Kamera ein (`stadtNeu/sicht.ts`). Der Boden der Stadt ist eben; auf dem Kirchberg steht das Auge über allen Stufen. */
 export function StadtSieb({ welt, siebRef }: { welt: Welt; siebRef: RefObject<Sieb | null> }) {
-  const tabelle = useMemo(() => new Sichttabelle(welt.teile), [welt]);
+  const tabelle = useMemo(() => new Sichttabelle(welt.teile, welt.zeilenHaeuser), [welt]);
   const stand = useRef<string | null>(null);
   const zelle = useRef<Zelle | null>(null);
   const auge = useMemo(() => new Vector3(), []);

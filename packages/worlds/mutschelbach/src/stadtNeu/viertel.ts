@@ -169,9 +169,10 @@ export function neueStadt(welt: Welt): NeueStadt {
   const stadt = stadtBauten();
   const teile = [...w1.teile, ...gasse.teile, ...stadt.teile];
   const blocker = [...w1.blocker, ...gasse.blocker, ...stadt.blocker];
-  const { bau, kuerzungen } = zeilenBau(freizuhalten(teile, blocker));
+  const { bau, haeuser, kuerzungen } = zeilenBau(freizuhalten(teile, blocker));
   // Zierde, die jetzt in einem Haus stünde, verschwindet.
-  const haeuserFlaechen = bau.blocker;
+  const hausBlocker: Blocker[] = haeuser.map((h) => ({ x0: h.cx - h.w / 2, z0: h.cz - h.d / 2, x1: h.cx + h.w / 2, z1: h.cz + h.d / 2, y0: 0, y1: 6, from: h.from }));
+  const haeuserFlaechen = [...bau.blocker, ...hausBlocker];
   const imHaus = (x0: number, z0: number, x1: number, z1: number) => haeuserFlaechen.some((h) => x0 < h.x1 && x1 > h.x0 && z0 < h.z1 && z1 > h.z0);
   const weicht = (t: WeltTeil): boolean => {
     if (!WEICHT.test(t.from) || t.from === 'stadtneu-wege' || t.from === 'strassen') return false;
@@ -183,8 +184,8 @@ export function neueStadt(welt: Welt): NeueStadt {
     .filter((t) => !weicht(t))
     // Bäume im Auslauf vor der Mauer stehen auf dem neuen Boden.
     .map((t): WeltTeil => (t.from === 'wald' ? { ...t, pos: [t.pos[0], t.pos[1] + boden.y(t.pos[0], t.pos[2]) - w1.relief.y(t.pos[0], t.pos[2]), t.pos[2]] } : t));
-  const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...bau.blocker];
-  return { welt: mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile] }, fest), boden), kuerzungen };
+  const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...haeuserFlaechen];
+  return { welt: mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile], zeilenHaeuser: haeuser }, fest), boden), kuerzungen };
 }
 
 export function mitNeuerStadt(welt: Welt, an: boolean): Welt {

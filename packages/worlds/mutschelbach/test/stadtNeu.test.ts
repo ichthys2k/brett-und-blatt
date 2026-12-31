@@ -13,6 +13,7 @@ import { FUELLHAUS, raeume } from '../src/stadtNeu/raum';
 import { mitNeuerStadt, stadtNeuAn, TORE_NEU } from '../src/stadtNeu/viertel';
 import { glockenOrt } from '../src/glocke';
 import { neuerBoden } from '../src/stadtNeu/boden';
+import { hausNetz } from '../src/stadtNeu/hausNetz';
 import { inMauer, KIRCHBERG, NEUE_TORE, QUARTIERE } from '../src/stadtNeu/plan';
 import { ohneNeueStadt } from '../src/stadtNeu/an';
 
@@ -105,7 +106,7 @@ describe('Stadt neu: Wirtshausviertel', () => {
   });
 
   it('Sichttabelle: in der Gasse fällt Verdecktes weg, Hohes und Nahes bleibt, von oben alles', () => {
-    const t = new Sichttabelle(neu.teile);
+    const t = new Sichttabelle(neu.teile, neu.zeilenHaeuser);
     const z = zelleAn(-31, 2, -27.5)!;
     expect(z.h).toBe(2.5);
     expect(zelleAn(-31, 5, -27.5)!.h).toBe(5.8);
@@ -171,6 +172,16 @@ describe('Stadt neu: Mauer, Viertel und Kirchberg', () => {
     expect(boden.y(-100, 80)).toBe(0);
     expect(inMauer(-100, 80)).toBe(true);
     expect(boden.y(-400, 300)).toBe(basis.relief.y(-400, 300));
+  });
+
+  it('die Zeilenhäuser sind sparsam: keine Kenney-Teile, je Haus unter 200 Dreiecke, fest als Hindernis', () => {
+    const haeuser = neu.zeilenHaeuser!;
+    expect(haeuser.length).toBeGreaterThan(40);
+    haeuser.forEach((h, i) => {
+      expect(hausNetz(h, i).p.length / 9).toBeLessThan(200);
+      expect(neu.kollision.blockedAt(h.cx, h.cz, RADIUS, 0.5)).toBe(true);
+    });
+    expect(neu.teile.filter((t) => t.from === 'stadtneu-zeile' && t.model !== 'wall')).toEqual([]);
   });
 
   it('die Glockengeschichte findet ihre Stellen am Glockenturm', () => {

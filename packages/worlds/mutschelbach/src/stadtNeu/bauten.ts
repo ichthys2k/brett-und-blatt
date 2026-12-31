@@ -2,8 +2,7 @@
  * Die Bauten der neuen Stadt (`stadt=neu`) nach `plan.ts`: Mauerring mit Ecktürmen und Torhäusern, gepflasterte Wege,
  * Kirchberg mit Stützmauern und Treppe, hölzerner Glockenturm und die Trennzeilen aus Häusern. Rein, ohne three und DOM.
  */
-import { Bau, platte, satteldach, turm } from '../bau';
-import { fachwerkhaus } from '../haus';
+import { Bau, platte, satteldach, turm, type Seite } from '../bau';
 import { CELL } from '../spec';
 import { torhaus } from '../wahrzeichen';
 import { KIRCHBERG, LUECKE, MAUER, NEUE_TORE, SCHUTZ_LANG, TIEFE, TREPPE, VERSATZ, WEG_BREIT, WEGE, ZEILEN, type Zeile } from './plan';
@@ -142,6 +141,18 @@ export function stadtBauten(): Bau {
   return b;
 }
 
+/** Ein Haus der Trennzeilen: Grundriss des Erdgeschosses, Türseite, Stockwerke und Herkunft (Form wie `BRETTGASSE_HAEUSER`). */
+export interface ZeilenHaus {
+  cx: number;
+  cz: number;
+  /** Breite (x) und Tiefe (z) in Metern. */
+  w: number;
+  d: number;
+  front: Seite;
+  etagen: 2;
+  from: string;
+}
+
 /** Eine freizuhaltende Fläche. */
 export interface Frei {
   x0: number;
@@ -168,7 +179,7 @@ export type Kuerzungen = Map<string, number>;
  * Häuser entlang einer Spanne auf der Linie `quer` (waagrecht: z, sonst x). Was eine freizuhaltende Fläche berührt,
  * wird ausgespart.
  */
-function haeuser(b: Bau, waagrecht: boolean, quer: number, von: number, bis: number, luecke: number | undefined, frei: readonly Frei[], kuerz: Kuerzungen, zaehler: { n: number }): void {
+function haeuser(out: ZeilenHaus[], waagrecht: boolean, quer: number, von: number, bis: number, luecke: number | undefined, frei: readonly Frei[], kuerz: Kuerzungen): void {
   let spannen: [number, number][] = [[von, bis]];
   if (luecke !== undefined) spannen = ohne(spannen, luecke - LUECKE / 2, luecke + LUECKE / 2);
   const rand = TIEFE / 2 + 0.5;
@@ -180,47 +191,40 @@ function haeuser(b: Bau, waagrecht: boolean, quer: number, von: number, bis: num
     const weg = vorher - spannen.reduce((n, [p, q]) => n + q - p, 0);
     if (weg > 0.2) kuerz.set(f.name, (kuerz.get(f.name) ?? 0) + weg);
   }
+  const rund = (v: number) => Math.round(v * 1000) / 1000;
   for (const [p, q] of spannen) {
     if (q - p < 3) continue;
     const n = Math.max(1, Math.round((q - p) / 8));
     const l = (q - p) / n;
     for (let i = 0; i < n; i += 1) {
-      const m = p + l * (i + 0.5);
-      const k = zaehler.n++;
-      fachwerkhaus(b, {
+      // Wand an Wand: Die Häuser einer Zeile stoßen ohne Spalt aneinander.
+      const m = rund(p + l * (i + 0.5));
+      const k = out.length;
+      out.push({
         cx: waagrecht ? m : quer,
         cz: waagrecht ? quer : m,
-        // Das Dach steht 0,4 m über; so bleiben Nachbarn bündig.
-        w: waagrecht ? l - 0.3 : TIEFE - 0.5,
-        d: waagrecht ? TIEFE - 0.5 : l - 0.3,
+        w: waagrecht ? rund(l) : TIEFE - 0.5,
+        d: waagrecht ? TIEFE - 0.5 : rund(l),
         front: waagrecht ? (k % 2 ? 'n' : 's') : k % 2 ? 'w' : 'o',
         etagen: 2,
-        dachH: 2 + (k % 3) * 0.4,
-        schornstein: k % 2 === 0,
-        schlicht: k % 3 !== 0,
+        from: `stadtneu-haus-${k}`,
       });
-      // Zwischen den Häusern bleibt kein Spalt.
-      if (i > 0 || q - p < 3) {
-        const s = p + l * i;
-        if (waagrecht) quader(b, s - 0.3, quer - 0.4, s + 0.3, quer + 0.4, 0, 3);
-        else quader(b, quer - 0.4, s - 0.3, quer + 0.4, s + 0.3, 0, 3);
-      }
     }
   }
 }
 
 /** Alle Trennzeilen samt Sichtschutzhaus hinter jedem Durchgang, an einem Ende zur Zeile geschlossen. */
-export function zeilenBau(frei: readonly Frei[], zeilen: readonly Zeile[] = ZEILEN): { bau: Bau; kuerzungen: Kuerzungen } {
+export function zeilenBau(frei: readonly Frei[], zeilen: readonly Zeile[] = ZEILEN): { bau: Bau; haeuser: ZeilenHaus[]; kuerzungen: Kuerzungen } {
   const b = new Bau();
   b.from = 'stadtneu-zeile';
   const kuerzungen: Kuerzungen = new Map();
-  const zaehler = { n: 0 };
+  const haus: ZeilenHaus[] = [];
   for (const z of zeilen) {
     const waagrecht = z.von[1] === z.bis[1];
     const [a, c, quer] = waagrecht ? [z.von[0], z.bis[0], z.von[1]] : [z.von[1], z.bis[1], z.von[0]];
-    haeuser(b, waagrecht, quer, a, c, z.durch, frei, kuerzungen, zaehler);
+    haeuser(haus, waagrecht, quer, a, c, z.durch, frei, kuerzungen);
     if (z.durch === undefined || !z.seite) continue;
-    haeuser(b, waagrecht, quer + z.seite * VERSATZ, z.durch - SCHUTZ_LANG / 2, z.durch + SCHUTZ_LANG / 2, undefined, frei, kuerzungen, zaehler);
+    haeuser(haus, waagrecht, quer + z.seite * VERSATZ, z.durch - SCHUTZ_LANG / 2, z.durch + SCHUTZ_LANG / 2, undefined, frei, kuerzungen);
     // Das Ende zwischen Zeile und Sichtschutzhaus schließen.
     const ende = z.durch + SCHUTZ_LANG / 2 - 0.8;
     const [p, q] = [quer + z.seite * (TIEFE / 2 - 0.3), quer + z.seite * (VERSATZ - TIEFE / 2 + 0.3)].sort((m, n) => m - n) as [number, number];
@@ -231,5 +235,5 @@ export function zeilenBau(frei: readonly Frei[], zeilen: readonly Zeile[] = ZEIL
       delete b.stoff;
     }
   }
-  return { bau: b, kuerzungen };
+  return { bau: b, haeuser: haus, kuerzungen };
 }

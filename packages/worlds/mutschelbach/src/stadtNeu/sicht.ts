@@ -7,6 +7,8 @@
  */
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import type { WeltTeil } from '../spec';
+import type { ZeilenHaus } from './bauten';
+import { HAUS_TRAUFE } from './hausNetz';
 import { inMauer, STADT_INNEN } from './plan';
 
 /**
@@ -28,8 +30,13 @@ export type Kasten = readonly [number, number, number, number, number, number];
  * lückenlos auf dem Boden (Torstürze zählen nicht): Nur dann genügt es, Strahlen vom höchsten Auge zur Oberseite eines
  * Blocks zu prüfen, denn tiefere Augen und Punkte sind dann erst recht verdeckt.
  */
-export function verdecker(teile: readonly WeltTeil[]): Kasten[] {
+export function verdecker(teile: readonly WeltTeil[], haeuser: readonly ZeilenHaus[] = []): Kasten[] {
   const out: Kasten[] = [];
+  for (const h of haeuser) {
+    out.push([h.cx - h.w / 2, 0, h.cz - h.d / 2, h.cx + h.w / 2, HAUS_TRAUFE, h.cz + h.d / 2]);
+    // Unter dem First liegt in der Mitte sicher Dach: ein Kern von halber Breite, 1,2 m hoch.
+    out.push([h.cx - h.w / 4, 0, h.cz - h.d / 4, h.cx + h.w / 4, HAUS_TRAUFE + 1.2, h.cz + h.d / 4]);
+  }
   for (const t of teile) {
     if (!VERDECKER.test(t.from)) continue;
     if (t.model !== 'wall-block' && t.model !== 'wall-wood-block' && t.model !== 'wall') continue;
@@ -101,8 +108,8 @@ export class Sichttabelle {
   private readonly zeilen = new Map<string, WeakMap<Kasten, boolean>>();
   private readonly kaesten: readonly Kasten[];
 
-  constructor(teile: readonly WeltTeil[]) {
-    this.kaesten = verdecker(teile);
+  constructor(teile: readonly WeltTeil[], haeuser: readonly ZeilenHaus[] = []) {
+    this.kaesten = verdecker(teile, haeuser);
   }
 
   /** Ist der Block von jeder Stelle der Zelle aus verdeckt? */
