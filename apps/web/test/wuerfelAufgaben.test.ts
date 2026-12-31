@@ -1,6 +1,6 @@
 import { cellsToRects, Rng } from '@brett-und-blatt/engine';
 import { describe, expect, it } from 'vitest';
-import { cornerPoint, CORNERS, frames, letterTask, matchTask, netPoints, pipTask, placeTask, possibleViews, tipTask, PATTERNS } from '../src/lib/wuerfelAufgaben';
+import { cornerPoint, CORNERS, frames, letterTask, matchTask, netPoints, pipTask, placeTask, possibleViews, tipTask, PATTERNS, edgeTask, lineTask, diagonalEnds, EDGE_NAMES } from '../src/lib/wuerfelAufgaben';
 import { CUBE_NET_LIST } from '../src/lib/faltAufgaben';
 
 // Kreuz mit der Vorderfläche in der Mitte: links, rechts, oben, unten und darunter hinten.
@@ -39,6 +39,37 @@ describe('Würfel-Aufgaben', () => {
       const f = frames(faces);
       expect(new Set(faces.flatMap((_, i) => CORNERS.map((at) => cornerPoint(f[i]!, at).join()))).size).toBe(8);
       expect(new Set(netPoints(faces).map((p) => p.letter)).size).toBe(8);
+    }
+  });
+
+  it('gibt jeder Körperkante im Netz ihren Buchstaben', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const task = edgeTask(Rng.fromSeed(String(seed)), 'schwer');
+      expect(new Set(task.sides.map((s) => s.edge))).toEqual(new Set(EDGE_NAMES));
+      expect(task.given.map((i) => task.sides[i]!.edge)).toEqual(['a', 'e']);
+      expect([...task.size].sort()).toEqual([2, 3, 4]);
+      // Gleiche Kante, gleiche Länge: a–c laufen quer, e–h senkrecht.
+      for (const s of task.sides) {
+        const flat = task.faces.find((f) => (s.y === f.y || s.y === f.y + f.h) && s.x === f.x + f.w / 2);
+        const upright = task.faces.find((f) => (s.x === f.x || s.x === f.x + f.w) && s.y === f.y + f.h / 2);
+        const length = flat ? flat.w : upright!.h;
+        const [w, h, d] = task.size;
+        const expected = 'aick'.includes(s.edge) ? w : 'efgh'.includes(s.edge) ? h : d;
+        expect(length).toBe(expected);
+      }
+    }
+  });
+
+  it('malt Diagonalen nur auf Flächen, die untere Fläche liegt unten', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const task = lineTask(Rng.fromSeed(String(seed)), seed % 2 ? 'leicht' : 'schwer');
+      const f = frames(task.faces);
+      expect(f[task.bottom]!.n).toEqual([0, -1, 0]);
+      for (const [i, slant] of Object.entries(task.lines)) {
+        const [p, q] = diagonalEnds(f[Number(i)]!, slant);
+        expect(p.filter((v, k) => v !== q[k])).toHaveLength(2);
+      }
+      expect(Object.keys(task.lines)).toHaveLength(seed % 2 ? 2 : 4);
     }
   });
 

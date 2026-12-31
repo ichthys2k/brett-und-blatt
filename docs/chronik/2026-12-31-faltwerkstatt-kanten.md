@@ -1,0 +1,1 @@
+**31.12.2026 – Faltwerkstatt: Kanten beschriften und Linien übertragen (Refs #2494).** Zwei weitere Aufgaben unter „3 Üben“: die Kanten a–l eines Quaders im Netz wiederfinden und Flächendiagonalen vom Würfel ins Netz übertragen, mit der Frage zur Linie quer durch den Körper (`apps/web/src/lib/wuerfelAufgaben.ts`, `console/falten/FaltKanten.tsx`).
