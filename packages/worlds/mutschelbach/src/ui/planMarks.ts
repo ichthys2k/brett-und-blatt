@@ -1,4 +1,5 @@
 /** Aus Sollpunkten wird, was im Bild und im Fenster steht. */
+import { RAIL_KEEPS } from '@brett-und-blatt/graben';
 import { CELL_M, ORDER_TOLERANCE, UNITS_PER_WARE, type HeightField, type OrderIssue, type OrderPoint } from '@brett-und-blatt/gelaende';
 
 export interface PlanMark {
@@ -36,4 +37,8 @@ const REASONS: Record<OrderIssue['kind'], string> = {
   shape: 'Hier geht es nicht.',
 };
 
-export const reasonText = (issues: readonly OrderIssue[]): string | null => (issues[0] ? REASONS[issues[0].kind] : null);
+export const reasonText = (issues: readonly OrderIssue[]): string | null => {
+  const [issue] = issues;
+  if (!issue) return null;
+  return issue.kind === 'blocked' && issue.reason === 'rail' ? RAIL_KEEPS : REASONS[issue.kind];
+};

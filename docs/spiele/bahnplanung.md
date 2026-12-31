@@ -74,19 +74,29 @@ Pfade, die von selbst durch häufiges Laufen entstehen, sind nur ein Vorschlag u
 
 ## Die Bahn im Spiel (D7, erster Teil)
 
-Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1` (allein, ohne `graben=1`) und in der Gruppe unter `#/welt/mutschelbach?gruppe=<Kennung>&bahn=1`. Code in `apps/web/src/console/bahn/`.
+Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1` (allein) und in der Gruppe unter `#/welt/mutschelbach?gruppe=<Kennung>&bahn=1`. Code in `apps/web/src/console/bahn/`.
 
 - **Abstecken:** In der Nähe der Fabrik „Gleise verlegen“. Antippen (oder „Punkt in die Mitte“) setzt Pflöcke; der erste und der letzte liegen höchstens 14 m neben einem Lager, eines am Hang, eines am Talplatz. Je Punkt „Höher“ und „Tiefer“, je Abschnitt Damm, Mauer, Brücke und Zahnstange; „Gleichmäßig steigen“ verteilt die Höhen. Unter „Mehr“ wählt man je Strecke den Bogenhalbmesser (40, 60 oder 90 m) und die größte Steigung (2, 3 oder 4 %). Die Steigung prüft nur strenger, gilt für Abschnitte ohne Zahnstange und wird nicht mit der Strecke gespeichert. Ein Pflock höchstens 8 m neben dem Ende einer gebauten Strecke rastet dort ein, samt Höhe. E und Q heben und senken den gewählten Punkt. Unter Häusern und Bändern wird nicht gebaut.
 - **Planung (B4, nur allein):** Führt die abgesteckte Strecke von einem Lager zu einem auf einem anderen Platz, legt „Planung speichern“ sie ab, auch mit Meldungen (etwa zu steil): ohne Linie, Zug und Erdbau, als durchsichtige Strecke in der Welt. Höchstens 4 Planungen. Unter „Mehr“ stehen sie mit „Ändern“ (ersetzt beim Speichern bzw. erledigt sich beim Bauen), „Verwerfen“ (ohne Rückfrage, wie „Abbauen“) und „Bauen“. „Bauen“ baut gleich, wenn es nichts zu melden und nur eine Ware gibt, sonst öffnet sich die Planung. Gespeichert wird je Gerät unter `brett-und-blatt:bahnplan:<Fabrik>` (`RailPlan {track, from, to}`, Lager als Kennung des Platzes und des Lagers); „Neu anfangen“ und das Entfernen des Passes löschen sie mit den Gleisen. Die gewählte Steigung wird auch hier nicht gespeichert, der Halbmesser steht nur in Strecken mit Knick. In der Gemeinsamen Stadt und in der Gruppe gibt es noch keine Planungen (B8).
-- **Bauen:** kostet noch nichts. Damm und Einschnitt werden nur über das Gelände gelegt (`earthwork`), der Boden des Spielstands bleibt.
+- **Erdbau als Auftrag (B5, nur allein):** Mit `?aufbau=1&anlieferung=1&auftrag=1&bahn=1` und einer Fabrik mit Trägern gibt „Gleis bauen“ zuerst den Boden in Auftrag (`TerrainOrder` mit `origin: 'rail'`, `console/bahn/railEarth.ts`). Die Strecke bleibt so lange Planung; unter „Mehr“ steht, wie viele Stellen fertig sind und woran es hängt. Ist der Boden fertig, entsteht das Gleis von selbst; gibt es am Start mehrere Waren und wurde beim Bauen keine gewählt (oder die Seite neu geladen), fragt das Bedienfeld danach. „Verwerfen“ und eine geänderte Strecke ziehen den Auftrag zurück, der Boden bleibt.
+  - Gespeichert wird nur der Auftrag samt Erdhaufen im Werkort. Planung und Gleis finden ihn über `refOf(track)`, eine Kennung aus den Punkten der Strecke; wie sie gerechnet wird, darf sich nie ändern.
+  - Böschungen sind höchstens `ORDER_STEP` steil (`Site.maxStep`), auch im Fels. Wege, Wasser und Häuser der Welt lassen sich nur mit einer Brücke queren. Stützmauern hält der Auftrag (`walled`), dort rutscht nichts.
+  - Strecken mit fertigem Bahnauftrag zeigen den echten Boden (höchstens 5 cm neben der Gleishöhe), alle anderen weiter das Erdprofil (`earthwork`). Gibt es den Auftrag nicht mehr (Graben neu begonnen), liegt wieder das Erdprofil darüber.
+  - Unter Gleisen und auf fertigem Bahnboden wird nicht gegraben, geschüttet, geebnet oder gebaut; der Auftrag lässt sich erst abbrechen, wenn das Gleis weg ist. „Abbauen“ nimmt ihn mit, der Boden bleibt.
+  - Noch nicht erspielt: Der Boden für 149 m Gleis zwischen Hang und Talplatz braucht rund 820 Waren Erde, die von anderswo kommen müssen.
+- **Material (B6, nur allein):** In einer Fabrik mit Anlieferung und Beutel (`?aufbau=1&anlieferung=1&bahn=1`) kostet jedes neue Gleis, was `Survey.cost` nennt. „Gleis bauen“ speichert die Planung und bestellt bei den Trägern (`console/bahn/railGoods.ts`); geliefert wird an das Lager am Anfang, geholt wie für Baustellen aus Baulagern und Lagern bis 128 m. Was im Beutel ist, liegt sofort dort; Baustellen gehen vor. Erst wenn alles da und mit B5 auch der Boden fertig ist, liegt das Gleis, und die Bestellung ist verbaut. Unter „Mehr“ steht je Ware, wie viel da ist und was im Lager fehlt.
+  - Gespeichert wird nur die Bestellung im vorhandenen Eintrag `fuhren`; sie nennt keine Planung. Im selben Besuch merkt sich `RailStore.orders` die Zuordnung. Nach dem Laden zählen Lieferort und die Mengen von Schienen, Schwellen, Schotter und Zahnrädern: Sie hängen nur an der Strecke, die Quader für Brücken und Mauern dagegen am Boden, den der Erdbau ändert.
+  - Passen nach dem Laden nicht gleich viele Planungen wie Bestellungen zusammen, ist die Planung verworfen oder geändert oder fehlt das Lager am Anfang, kommt alles ins Baulager (`gibGleisZurueck`). Dann steht an der Planung „Bauen“ oder „Material bestellen“. Wird der ganze Bauplatz entfernt, geht das Bestellte ins Baulager des nächsten Platzes.
+  - Bestellt bleibt bestellt: Der Preis gilt vom Tippen auf „Gleis bauen“ an. Wer erst nach dem Erdbau neu bestellt, zahlt für Mauern weniger, weil der Boden dort schon passt.
+  - **Abbauen (B7):** Ein Gleis merkt sich beim Verlegen, was wirklich geliefert wurde (`Rail.delivered`, optional). „Abbauen“ legt genau das ins Lager am Anfang zurück; was dort nicht passt (Größe oder Lagerware) oder wenn das Lager fehlt, kommt ins Baulager desselben Platzes. Unter „Mehr“ steht das schon vorher. Der Boden bleibt. Gleise ohne das Feld (alte und kostenlose) geben nichts zurück, nachgetragen wird nichts. Wird ein Bauplatz entfernt, verschwinden seine Gleise wie bisher ohne Rückgabe.
+- **Bauen:** kostet ohne Anlieferung nichts. Ohne Geländeaufträge oder Träger entsteht das Gleis wie bisher sofort. Damm und Einschnitt werden nur über das Gelände gelegt (`earthwork`), der Boden des Spielstands bleibt.
 - **Zug:** eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“, eine Lok mit zwei Wagen, mit „was da ist“. Ladung höchstens, was in die Lager passt. „Abbauen“ entfernt Gleis und Linie.
 - **Speichern:** die Strecken wie die Fabrik selbst je Gerät (nicht je Pass) unter `brett-und-blatt:bahn:solo`; Fabrikstand, Kern und Gruppenformat sind unverändert.
 - **In der Gruppe:** Linie und Gleis gehen als ein Zug (`rail`) in die gemeinsame Reihe und stehen im Stand der Gruppenfabrik (Eintrag `gleise` neben den Bauplätzen, `packages/fabrik-gelaende/src/rails.ts`). Abbauen ist der gewöhnliche Zug `unline`; alle in der Gruppe dürfen beides. Höchstens 40 Punkte, damit der Zug in eine Nachricht passt.
-- **Offen:** Gruppe, Kosten aus dem Beutel (nach dem Spieletest am 2.1.), Probe auf Kindle und mit Kindern. Wer nach dem Gleisbau dort baut, ändert die Strecke nicht.
+- **Offen:** Planungen und Kosten in der Gruppe (B8), Probe auf Kindle und mit Kindern. Wer nach dem Gleisbau dort baut, ändert die Strecke nicht.
 
 ## Offen bis zum Einbau
 
-- Die neuen Höhen in Grabe- und Schüttbefehle übersetzen und prüfen, ob sie in einem eigenen Gebiet liegen (Randreihe bleibt fest).
 - Schotter, Schwelle, Schiene, Quader und Eisenzahnrad im Warenkatalog (B2).
 - Ab welchem Kapitel es welche Wegart, Brücke und welches Fahrzeug gibt (Techbaum, B3).
 
@@ -114,3 +124,19 @@ Die Sätze (zum Einsprechen):
 - Alles da! Tippe auf „Fertig“ und dann auf „Gleise verlegen“.
 - Alles da! Tippe jetzt auf „Gleise verlegen“.
 - Dein Zug fährt! Lauf zu den Gleisen und schau ihm zu.
+- Deine Arbeiter machen gerade den Boden für dein Gleis fertig.
+- Es fehlt Erde für dein Gleis. Plane im Menü unter „Gelände planen“ eine tiefere Ebene, dort graben die Arbeiter sie aus.
+- Beim Graben bleibt Erde übrig. Plane im Menü unter „Gelände planen“ eine Kippe, dort kommt sie hin.
+- Hier kommen deine Arbeiter nicht hin. Leg näher am Gleis einen Bauplatz an.
+- Hier gibt es keine Arbeiter, die den Boden für dein Gleis fertig machen.
+- Hier kann gerade niemand graben. Etwas steht im Weg, oder das Erz ist noch zu hart für dein Werkzeug.
+- Der Auftrag für dein Gleis macht Pause. Im Menü unter „Gelände planen“ geht es weiter.
+- Der Boden ist fertig, aber mehr als 4 Gleise gehen nicht. Bau erst ein altes ab.
+- Der Boden ist fertig, aber an einem Ende fehlt das Lager. Stell dort wieder eins auf.
+- Der Boden ist fertig, aber im Lager am Anfang gibt es keine Ware.
+- Der Boden für dein Gleis ist fertig. Wähle unter „Gleise verlegen“ und „Mehr“, was der Zug fahren soll.
+- Hier steht oder liegt etwas, das bleiben muss. Führ das Gleis daran vorbei oder nimm eine Brücke.
+- Hier liegt schon ein Gleis, dessen Boden bleiben muss. Halte mehr Abstand oder bleib auf seiner Höhe.
+- Die Träger bringen das Material für dein Gleis.
+- Für dein Gleis fehlt Material. Unter „Gleise verlegen“ und „Mehr“ steht, was.
+- Für dein Gleis ist noch kein Material bestellt. Tippe unter „Gleise verlegen“ und „Mehr“ auf „Material bestellen“.

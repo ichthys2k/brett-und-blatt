@@ -5,9 +5,9 @@
  * Die Fabrik und ihr Spielstand bleiben, wie sie sind: Die Bahn steht in einem eigenen Eintrag auf dem Gerät, das Gelände wird
  * nur darübergelegt, und der Zug ist eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“.
  */
-import { TRACK_RULES, surveyTrack, travelTicks, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
+import { TRACK_RULES, surveyTrack, travelTicks, type Alignment, type Site, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
-import { CELL_M, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
+import { CELL_M, heightAt, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
 import type { RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { snapshot, type SuggestJob } from './railSuggest';
@@ -62,7 +62,7 @@ export function storeNear(works: Works, x: number, z: number): StoreRef | null {
 }
 
 /** Das nächste Ende einer gebauten Strecke als Lage und Höhe eines Pflocks. */
-export function endNear(works: Works, rails: readonly { track: Track }[], x: number, z: number): { x: number; z: number; up: number } | null {
+export function endNear(works: Works, rails: readonly { track: Track }[], x: number, z: number, field: LiveField = works.field): { x: number; z: number; up: number } | null {
   let best: TrackPoint | null = null;
   let bestD = END_SNAP;
   for (const { track } of rails) {
@@ -78,17 +78,18 @@ export function endNear(works: Works, rails: readonly { track: Track }[], x: num
   if (!best) return null;
   const at = { x: best.x / 100, z: best.z / 100 };
   // `+ 0` macht aus -0 eine 0, sonst stünde „-0 m“ am Punkt.
-  return { ...at, up: Math.round(best.y - works.heightAt(at.x, at.z) * 100) / 100 + 0 };
+  return { ...at, up: Math.round(best.y - heightAt(field, at.x, at.z) * 100) / 100 + 0 };
 }
 
-export function trackOf(works: Works, pegs: readonly Peg[], radius = RADIUS): Track {
+/** `field`: der Boden, zu dem die Höhen der Pflöcke zählen (`RailEarth.shown`); sonst der der Fabrik. */
+export function trackOf(works: Works, pegs: readonly Peg[], radius = RADIUS, field: LiveField = works.field): Track {
   return {
     format: 1,
     kind: 'rail',
     points: pegs.map((p, i): TrackPoint => ({
       x: Math.round(p.x * 100),
       z: Math.round(p.z * 100),
-      y: Math.round((works.heightAt(p.x, p.z) + p.up) * 100),
+      y: Math.round((heightAt(field, p.x, p.z) + p.up) * 100),
       build: p.build,
       ...(p.rack ? { rack: true } : {}),
       ...(i > 0 && i < pegs.length - 1 ? { radius: radius * 100 } : {}),
@@ -97,12 +98,12 @@ export function trackOf(works: Works, pegs: readonly Peg[], radius = RADIUS): Tr
 }
 
 /** Verteilt die Höhen der Zwischenpunkte so, dass das Gleis vom ersten zum letzten Punkt gleichmäßig steigt. */
-export function evenOut(works: Works, pegs: readonly Peg[]): Peg[] {
+export function evenOut(works: Works, pegs: readonly Peg[], field: LiveField = works.field): Peg[] {
   const run: number[] = [0];
   for (let i = 1; i < pegs.length; i++) run.push(run[i - 1]! + Math.hypot(pegs[i]!.x - pegs[i - 1]!.x, pegs[i]!.z - pegs[i - 1]!.z));
-  const level = (p: Peg): number => works.heightAt(p.x, p.z) + p.up;
+  const level = (p: Peg): number => heightAt(field, p.x, p.z) + p.up;
   const [a, b] = [level(pegs[0]!), level(pegs.at(-1)!)];
-  return pegs.map((p, i) => (i === 0 || i === pegs.length - 1 ? p : { ...p, up: Math.round((a + ((b - a) * run[i]!) / (run.at(-1) || 1) - works.heightAt(p.x, p.z)) * 10) / 10 }));
+  return pegs.map((p, i) => (i === 0 || i === pegs.length - 1 ? p : { ...p, up: Math.round((a + ((b - a) * run[i]!) / (run.at(-1) || 1) - heightAt(field, p.x, p.z)) * 10) / 10 }));
 }
 
 /** Unter Häusern und Bändern wird nicht gebaut. Die Lager am Ende des Gleises zählen nicht. */
@@ -149,7 +150,7 @@ export function issueText(issue: TrackIssue): string {
     case 'slide': return `Abschnitt ${issue.leg + 1}: Hier bliebe eine Wand stehen, die nicht hält.`;
     case 'bridge-low': return `Abschnitt ${issue.leg + 1}: Die Brücke läge im Boden. Hebe das Gleis oder wähle „Damm“.`;
     case 'bridge-high': return `Abschnitt ${issue.leg + 1}: Die Brücke wäre zu hoch.`;
-    case 'water': return `Abschnitt ${issue.leg + 1}: Über Wasser führt nur eine Brücke.`;
+    case 'water': return `Abschnitt ${issue.leg + 1}: Hier ist Wasser, ein Weg oder etwas Gebautes. Darüber führt nur eine Brücke.`;
     case 'protected': return `Abschnitt ${issue.leg + 1} geht durch ein Haus oder Band. Führe das Gleis daran vorbei.`;
     case 'build': return `Abschnitt ${issue.leg + 1} braucht Damm, Mauer oder Brücke.`;
     case 'step': return `An Punkt ${issue.point + 1} bliebe eine Stufe.`;
@@ -176,9 +177,17 @@ function stricter(s: Survey, max: number): Survey {
   return { ...s, issues: [...steep, ...s.issues.filter((i) => i.kind !== 'grade' || !replaced.has(i.leg))] };
 }
 
-export function planRail(works: Works, pegs: readonly Peg[], { radius = RADIUS, grade = GRADE }: { radius?: number; grade?: number } = {}): Plan {
-  const track = trackOf(works, pegs, radius);
-  const s = stricter(survey(works, track), grade);
+/** Führen Arbeiter den Erdbau aus, gelten ihr Boden, ihre Grenzen und die Regeln der Geländeaufträge (`railEarth.ts`). */
+export interface EarthRules {
+  site: Site & { field: LiveField };
+  problems(s: Survey, instead?: Track): string[];
+}
+
+/** `instead`: die Planung, die gerade geändert wird; ihr eigener Auftrag steht ihr nicht im Weg. */
+export function planRail(works: Works, pegs: readonly Peg[], { radius = RADIUS, grade = GRADE, earth, instead }: { radius?: number; grade?: number; earth?: EarthRules | null; instead?: Track | undefined } = {}): Plan {
+  const site = earth?.site;
+  const track = trackOf(works, pegs, radius, site?.field);
+  const s = stricter(site ? surveyTrack(track, site) : survey(works, track), grade);
   const first = pegs[0];
   const last = pegs.at(-1);
   const from = first ? storeNear(works, first.x, first.z) : null;
@@ -188,20 +197,21 @@ export function planRail(works: Works, pegs: readonly Peg[], { radius = RADIUS, 
   if (pegs.length > 1 && !to) problems.push('Der letzte Punkt muss an einem Lager auf dem anderen Platz liegen.');
   else if (from && to && from.area === to.area) problems.push('Das Gleis führt von einem Bauplatz zu einem anderen.');
   if (pegs.length < 2 && first && from) problems.push('Setze Punkte bis zu einem Lager auf dem anderen Platz.');
+  if (earth && problems.length === 0) problems.push(...earth.problems(s, instead));
   return { track, survey: s, from, to, problems };
 }
 
 /** Auftrag für „Weg vorschlagen“ zwischen zwei Pflöcken. */
-export function suggestJob(works: Works, from: Peg, to: Peg, { radius, grade }: { radius: number; grade: number }): SuggestJob {
-  const [start, end] = trackOf(works, [from, to]).points;
-  return snapshot({ field: works.field, blocked: blockedBy(works) }, start!, end!, radius * 100, grade);
+export function suggestJob(works: Works, from: Peg, to: Peg, { radius, grade }: { radius: number; grade: number }, site: Site & { field: LiveField } = { field: works.field, blocked: blockedBy(works) }): SuggestJob {
+  const [start, end] = trackOf(works, [from, to], RADIUS, site.field).points;
+  return snapshot(site, start!, end!, radius * 100, grade);
 }
 
 /** Ein Vorschlag oder eine gespeicherte Planung als Pflöcke, die man ändert wie selbst gesetzte. */
-export function pegsOf(works: Works, track: Track): Peg[] {
+export function pegsOf(works: Works, track: Track, field: LiveField = works.field): Peg[] {
   return track.points.map((p) => {
     const at = { x: p.x / 100, z: p.z / 100 };
-    return { ...at, up: Math.round(p.y - works.heightAt(at.x, at.z) * 100) / 100 + 0, build: p.build ?? 'earth', ...(p.rack ? { rack: true } : {}) };
+    return { ...at, up: Math.round(p.y - heightAt(field, at.x, at.z) * 100) / 100 + 0, build: p.build ?? 'earth', ...(p.rack ? { rack: true } : {}) };
   });
 }
 

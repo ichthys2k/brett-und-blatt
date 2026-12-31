@@ -125,7 +125,7 @@ export const available = (site: Site, purse: Purse, ware: WareId, near: readonly
 export const nearby = (near: readonly Site[], purse: Purse = NO_PURSE): Price =>
   WARES.map((w) => [w.id, near.reduce((n, site) => n + there(site, purse, w.id), 0)] as const).filter(([, n]) => n > 0);
 
-const list = (parts: readonly string[]): string => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)!}` : parts.join(''));
+export const list = (parts: readonly string[]): string => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)!}` : parts.join(''));
 export const goodsText = (price: Price): string => list(price.map(([ware, n]) => `${n} ${WARES[ware]!.name}`));
 
 /** Was für die Rechnung noch fehlt, in Worten; `null` = alles da. */

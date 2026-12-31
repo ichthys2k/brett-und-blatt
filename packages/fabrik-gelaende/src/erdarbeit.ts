@@ -113,7 +113,8 @@ export class Erdarbeit {
   private schicke(tick: Tick): void {
     const { boden, ruhe } = this;
     const offen = boden.orders.filter((o) => !o.done && !o.paused);
-    this.rufe(offen.map(({ targets }) => targets[0]!));
+    // Ein Gleis reicht von Platz zu Platz: An beiden Enden wird jemand gebraucht.
+    this.rufe(offen.flatMap(({ origin, targets }) => (origin === 'rail' ? [targets[0]!, targets.at(-1)!] : [targets[0]!])));
     const sucht = offen.length > 0 && (boden.changes !== ruhe.changes || tick >= ruhe.bis);
     // Wer viel trägt, zuerst: Dann bleibt den Trägern das Graben.
     const freie = [...this.works.fuhrwerk!.arbeiter, ...this.aushilfe]

@@ -3,23 +3,32 @@
  * Alles sind gewöhnliche Knöpfe, damit es mit Finger, Maus, Tastatur und Controller geht; „Punkt in die Mitte“ ersetzt das Antippen.
  */
 import { topModal, useInputIntent } from '@brett-und-blatt/ui';
+import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { gleisRueckgabe } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { sound } from '../../lib/sound';
+import { goodsText } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { Runner } from '../fabrikGelaende/runner';
-import { BUILDS, GRADES, MAX_PLANS, MAX_RAILS, RADII, UP_STEP, asRailPlan, pegsOf, planRail, radiusOf, railPlanName, storeNear, trainTravel, warename, type Plan } from './railModel';
+import { BUILDS, GRADES, MAX_PLANS, MAX_RAILS, RADII, UP_STEP, asRailPlan, pegsOf, planRail, radiusOf, railPlanName, storeNear, trainTravel, warename, type Plan, type Rail, type RailPlan } from './railModel';
+import { layPlan, refOf, type RailEarth } from './railEarth';
+import { priceOf, type RailGoods } from './railGoods';
 import type { RailStore } from './railStore';
 import { Sticker, type ArtName } from '../fabrikGelaende/sticker';
-import { canEase, ease, panelLine } from './railGuide';
+import { EARTH_LINES, GOODS_LINES, canEase, ease, panelLine } from './railGuide';
 import { MatsCard } from './RailMats';
 import './rail.css';
 
 const PAN = 16;
 
-export function RailPanel({ runner, store }: { runner: Runner; store: RailStore }) {
+/** `earth`: neben dem Graben; führen dort Arbeiter den Erdbau aus, wird „Bauen“ ein Geländeauftrag. `goods`: Mit Anlieferung kostet das Gleis Material, das Träger bringen. */
+export function RailPanel({ runner, store, earth: ground = null, goods = null }: { runner: Runner; store: RailStore; earth?: RailEarth | null; goods?: RailGoods | null }) {
   const { pegs, chosen, rails, plans, editing, camera, radius, grade, seek } = useSyncExternalStore(store.subscribe, store.get);
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const [ware, setWare] = useState<number | null>(null);
   const [more, setMore] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  useEffect(() => setRefusal(null), [pegs]);
+  const earth = ground?.ordering ? ground : null;
   const root = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -47,13 +56,15 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
     return () => window.removeEventListener('keydown', key);
   }, [store]);
 
-  const plan = planRail(runner.works, pegs, { radius, grade });
+  const old = plans[editing]?.track;
+  const plan = planRail(runner.works, pegs, { radius, grade, earth, instead: old });
   const wares = plan.from ? runner.works.waresAt(plan.from) : [];
   const chosenWare = ware !== null && wares.includes(ware) ? ware : wares[0];
   const full = rails.length >= MAX_RAILS;
   const ready = !full && plan.problems.length === 0 && pegs.length > 1 && !!plan.from && !!plan.to && chosenWare !== undefined;
   const draft = store.shared ? null : asRailPlan(runner.works, plan);
   const plansFull = editing < 0 && plans.length >= MAX_PLANS;
+  const priced = goods?.on ? goods : null;
   const travel = ready && plan.survey.line ? trainTravel(plan.survey.line) : null;
   const peg = pegs[chosen];
 
@@ -63,13 +74,45 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
       store.add({ track, from: from!, to: to!, line }, planned);
     });
   };
+  const others = plans.filter((_, i) => i !== editing);
+  const save = (): void => {
+    if (!draft) return;
+    if (earth?.taken(draft.track, others)) return setRefusal(EARTH_LINES.twice);
+    if (earth && old && refOf(old) !== refOf(draft.track)) earth.drop(old);
+    store.savePlan(draft);
+  };
+  /** Mit Arbeitern entsteht zuerst der Boden, und Träger bringen das Material; das Gleis folgt, wenn alles fertig ist (`layReady`). */
+  const order = (now: RailEarth, saved: RailPlan): void => {
+    if (plansFull) return setRefusal('Es sind schon 4 Strecken geplant. Verwirf erst eine.');
+    if (now.taken(saved.track, others)) return setRefusal(EARTH_LINES.twice);
+    if (now.ordering && now.needed(plan.survey)) {
+      const no = now.start(saved.track, old);
+      if (no) return setRefusal(no);
+    } else if (old && refOf(old) !== refOf(saved.track)) now.drop(old);
+    if (ware !== null && chosenWare !== undefined) store.wishes.set(refOf(saved.track), chosenWare);
+    store.savePlan(saved);
+    priced?.order(saved, plan.survey.cost);
+    store.close();
+  };
   const build = (): void => {
-    if (ready && travel) lay(plan, chosenWare, travel, editing);
+    if (!ready || !travel) return;
+    if (ground && draft && (priced || (earth && earth.needed(plan.survey)))) order(ground, draft);
+    else lay(plan, chosenWare, travel, editing);
   };
   // Baut die Planung gleich; gibt es etwas zu melden oder zu wählen, öffnet sie sich stattdessen zum Ändern.
   const buildPlan = (index: number): void => {
     const { track } = plans[index]!;
-    const drafted = planRail(runner.works, pegsOf(runner.works, track), { radius: radiusOf(track) });
+    const drafted = planRail(runner.works, pegsOf(runner.works, track, earth?.shown), { radius: radiusOf(track), earth, instead: track });
+    if (ground && priced && (ground.stateOf(track) || drafted.problems.length === 0)) {
+      const no = earth && earth.needed(drafted.survey) ? earth.start(track) : null;
+      if (no) setRefusal(no);
+      else if (!priced.order(plans[index]!, drafted.survey.cost)) setRefusal(EARTH_LINES.store);
+      return;
+    }
+    if (earth && drafted.problems.length === 0 && earth.needed(drafted.survey)) {
+      setRefusal(earth.start(track));
+      return;
+    }
     const loads = drafted.from ? runner.works.waresAt(drafted.from) : [];
     if (!full && drafted.problems.length === 0 && drafted.survey.line && loads.length === 1) {
       lay(drafted, loads[0]!, trainTravel(drafted.survey.line), index);
@@ -133,21 +176,47 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
           <div key={i} className="rail-reihe">
             <span className="ezw-schild">Gleis {i + 1}: {runner.works.storeName(rail.from)} → {runner.works.storeName(rail.to)}</span>
             <button type="button" className="ezw-knopf" onClick={() => {
-              runner.removeLine(rail.line, () => store.remove(i));
+              runner.removeRail(rail, () => store.remove(i));
             }}>Abbauen</button>
+            {rail.delivered && <BackNote runner={runner} rail={rail} />}
           </div>
         ))}
-        {more && plans.map((saved, i) => (
+        {more && plans.map((saved, i) => {
+          const state = ground?.stateOf(saved.track);
+          const load = goods?.stateOf(saved);
+          const done = ground?.ready(saved, goods) === true;
+          const waits = done ? ground!.waits(saved) : null;
+          const unpaid = !!priced && !load;
+          const loads = done && !waits ? runner.works.waresAt(ground!.endsOf(saved)!.from) : [];
+          return (
           <div key={i} className="rail-reihe" role="group" aria-label={`Planung ${i + 1}`}>
             <span className="ezw-schild">Planung {i + 1}: {railPlanName(runner.works, saved)}</span>
             <button type="button" className="ezw-knopf" aria-pressed={editing === i} onClick={() => {
               store.editPlan(i);
               setMore(false);
             }}>Ändern</button>
-            <button type="button" className="ezw-knopf" onClick={() => store.dropPlan(i)}>Verwerfen</button>
-            <button type="button" className="ezw-knopf" disabled={full} onClick={() => buildPlan(i)}>Bauen</button>
+            <button type="button" className="ezw-knopf" onClick={() => {
+              ground?.drop(saved.track);
+              store.dropPlan(i);
+            }}>Verwerfen</button>
+            {(unpaid || (!state && !done)) && <button type="button" className="ezw-knopf" disabled={full} onClick={() => buildPlan(i)}>{state && unpaid ? 'Material bestellen' : 'Bauen'}</button>}
+            {state && !state.done && <span className="ezw-schild">Boden: {state.level} von {state.points} Stellen fertig</span>}
+            {(state?.why ?? waits) && <span className="ezw-schild">{state?.why ?? waits}</span>}
+            {load && !load.done && <span className="ezw-schild">{load.goods.map(({ ware, da, braucht }) => `${warename(ware)} ${da} von ${braucht}`).join(' · ')}</span>}
+            {load?.why && <span className="ezw-schild">{load.why}</span>}
+            {load?.done && !done && <span className="ezw-schild">Material ist da</span>}
+            {loads.length > 0 && <span className="ezw-schild">{load ? 'Alles da.' : 'Boden fertig.'} Was soll der Zug fahren?</span>}
+            {loads.map((ware) => (
+              <button key={ware} type="button" className="ezw-knopf" onClick={() => layPlan(runner, store, ground!, i, ware, goods)}>{warename(ware)}</button>
+            ))}
           </div>
-        ))}
+          );
+        })}
+        {refusal && (
+          <div className="rail-reihe">
+            <span className="ezw-schild" role="status">{refusal}</span>
+          </div>
+        )}
         {full && pegs.length > 1 && (
           <div className="rail-reihe">
             <span className="ezw-schild">Mehr als {MAX_RAILS} Gleise gehen nicht.</span>
@@ -166,12 +235,14 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
           {plan.from && plan.to && plan.from.area !== plan.to.area && rails.length < MAX_RAILS && (
             <Tool art="linien" label={seek === 'busy' ? 'Suche läuft …' : 'Weg vorschlagen'} knopf="vorschlag" onPress={store.suggest} />
           )}
-          {canEase(plan, pegs) && <Tool art="wooden-gear" label="Zahnrad einbauen" knopf="zahnrad" onPress={() => store.replace(ease(runner.works, pegs))} />}
+          {canEase(plan, pegs) && <Tool art="wooden-gear" label="Zahnrad einbauen" knopf="zahnrad" onPress={() => store.replace(ease(runner.works, pegs, earth?.shown))} />}
           <Tool art="bahn" label="Gleis bauen" knopf="bauen-gleis" main disabled={!ready} onPress={build} />
           {draft && (
-            <Tool art="paper" label={plansFull ? 'Planungen voll' : 'Planung speichern'} knopf="planung" disabled={plansFull} onPress={() => store.savePlan(draft)} />
+            <Tool art="paper" label={plansFull ? 'Planungen voll' : 'Planung speichern'} knopf="planung" disabled={plansFull} onPress={save} />
           )}
           <Tool art="mehr" label="Mehr" expanded={more} onPress={() => setMore(!more)} />
+          {priced && ready && plan.from && <GoodsNote goods={priced} plan={plan} old={plans[editing]} />}
+          {earth && ready && <EarthNote cut={plan.survey.earth.cut} fill={plan.survey.earth.fill} />}
           {editing >= 0 && <span className="ezw-schild">Du änderst Planung {editing + 1}</span>}
           {travel && plan.survey.line && (
             <span className="ezw-schild">{Math.round(plan.survey.line.length / 100)} m Gleis, Fahrt {Math.round((travel.there + 200) / 20)} s</span>
@@ -191,6 +262,40 @@ function Tool({ art, label, knopf, main, disabled, expanded, onPress }: {
       {label}
     </button>
   );
+}
+
+/** Vor dem Bauen: was das Gleis kostet und was davon noch fehlt. `old`: die Planung, die gerade geändert wird. */
+function GoodsNote({ goods, plan, old }: { goods: RailGoods; plan: Plan; old: RailPlan | undefined }) {
+  const ordered = old && goods.orderOf(old) !== null;
+  if (ordered && refOf(old.track) === refOf(plan.track)) return null;
+  const price = goodsText(priceOf(plan.survey.cost));
+  const missing = ordered ? GOODS_LINES.back : goods.missing(plan.from!, plan.survey.cost);
+  // Ist noch gar nichts da, stünde dieselbe Liste zweimal.
+  const nothing = missing?.includes(price) === true;
+  return (
+    <>
+      <span className="ezw-schild">{nothing ? 'Material fehlt noch' : 'Material'}: {price}</span>
+      {missing && !nothing && <span className="ezw-schild">{missing}</span>}
+    </>
+  );
+}
+
+/** Vor dem Abbauen: was zurückkommt, und was davon nicht mehr ins Lager passt. */
+function BackNote({ runner, rail: { from, delivered } }: { runner: Runner; rail: Rail }) {
+  const { lager, baulager } = gleisRueckgabe(runner.works, from, delivered!);
+  return (
+    <>
+      {lager.length > 0 && <span className="ezw-schild">Beim Abbauen zurück ins Lager: {goodsText(lager)}</span>}
+      {baulager.length > 0 && <span className="ezw-schild">Passt nicht ins Lager und kommt beim Abbauen ins Baulager: {goodsText(baulager)}</span>}
+    </>
+  );
+}
+
+/** Vor dem Bauen: wie viel Erde bewegt wird, und ob welche fehlt oder übrig bleibt. */
+function EarthNote({ cut, fill }: { cut: number; fill: number }) {
+  const n = Math.round(Math.abs(cut - fill) / UNITS_PER_WARE);
+  if (cut + fill === 0) return null;
+  return <span className="ezw-schild">{n === 0 ? 'Die Erde geht genau auf' : cut < fill ? `Es fehlt Erde: ${n} Waren von anderswo` : `Erde übrig: ${n} Waren`}</span>;
 }
 
 /** Höhenprofil: braun der Boden, dunkel das Gleis; die Punkte sind die Pflöcke. */

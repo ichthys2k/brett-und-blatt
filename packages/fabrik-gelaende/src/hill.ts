@@ -103,6 +103,7 @@ export const MAX_CUT: Cm = 200;
 
 /** So hoch darf ein Sockel höchstens werden, wo der Boden bleibt. */
 const MAX_PLINTH: Cm = 150;
+const ON_RAIL = 'Hier liegt dein Gleis. Der Boden darunter bleibt, wie er ist. Such eine Stelle daneben oder bau das Gleis erst ab.';
 const ON_PLAYGROUND = 'Hier ist ein Platz zum Spielen. Bau daneben.';
 const KEEP_GROUND = 'Hier graben Leute von Hand. Darum lässt die Fabrik den Boden, wie er ist.';
 
@@ -433,6 +434,31 @@ export class Hill {
     return [this.pointOf(a, b), this.pointOf(a + 1, b), this.pointOf(a, b + 1), this.pointOf(a + 1, b + 1)];
   }
 
+  private railbed: ReadonlySet<string> | null = null;
+
+  /**
+   * Punkte (`i,j` der Welt) unter Gleisen, deren Boden als Geländeauftrag entstand: Auch die Fabrik lässt sie, wie sie sind. Nur
+   * am eigenen Stand; gemeinsame Städte setzen das nie.
+   */
+  keepRailbed(points: ReadonlySet<string>): void {
+    if (points === this.railbed) return;
+    this.railbed = points;
+    this.kept = null;
+  }
+
+  private onRailbed(p: number): boolean {
+    if (!this.railbed?.size || this.floor.has(p)) return false;
+    return this.railbed.has(`${this.area.origin.i + (p % this.wide)},${this.area.origin.j + Math.floor(p / this.wide)}`);
+  }
+
+  private railUnder(at: number, width: number, height: number): boolean {
+    const [x, y] = [at % this.area.side, Math.floor(at / this.area.side)];
+    for (let b = Math.floor(y / CELL_M); b <= Math.ceil((y + height) / CELL_M); b++) {
+      for (let a = Math.floor(x / CELL_M); a <= Math.ceil((x + width) / CELL_M); a++) if (this.onRailbed(this.pointOf(a, b))) return true;
+    }
+    return false;
+  }
+
   /** Punkte unter Gebautem: Ihre Höhe ist fest, auch für den Steinbruch. */
   private keptPoints(): Uint8Array {
     const { site } = this;
@@ -453,6 +479,7 @@ export class Hill {
     for (const h of this.heaps) {
       for (let b = h.y / CELL_M; b <= (h.y + h.height) / CELL_M; b++) for (let a = h.x / CELL_M; a <= (h.x + h.width) / CELL_M; a++) kept[this.pointOf(a, b)] = 1;
     }
+    if (this.railbed?.size) for (let p = 0; p < kept.length; p++) if (this.onRailbed(p)) kept[p] = 1;
     return (this.kept = kept);
   }
 
@@ -532,6 +559,7 @@ export class Hill {
     if (this.onSchauplatz(at, width, height)) return ON_PLAYGROUND;
     if (this.onHeap(at, width, height)) return HEAP_KEEP;
     if (this.onBaustelle(at, width, height)) return SITE_KEEP;
+    if (this.railUnder(at, width, height)) return ON_RAIL;
     if (this.coversIntake(at, width, height)) return INTAKE_KEEP;
     if (type === BUILDING['trading-post'] && this.samples().length === 0) return NO_SAMPLE;
     if (type === BUILDING.landing && !this.atRiver(at, width, height)) return NO_RIVER;
@@ -697,6 +725,7 @@ export class Hill {
     if (this.onSchauplatz(at, 4, 4)) return ON_PLAYGROUND;
     if (this.touchesPit(at, 4, 4)) return 'Hier wird Kalkstein gebrochen. Ebne daneben.';
     if (this.onHeap(at, 4, 4)) return 'Hier liegt eine Halde. Ebne daneben.';
+    if (this.railUnder(at, 4, 4)) return ON_RAIL;
     const grade = this.gradeFor(at, 4, 4);
     if (typeof grade === 'string') return grade;
     if (grade.points.size === 0) return 'Hier ist es schon eben.';
@@ -745,6 +774,7 @@ export class Hill {
       if (this.baustelleAt(cell)) return SITE_KEEP;
       const [x, y] = [cell % side, Math.floor(cell / side)];
       if (heaps.some((h) => x >= h.x && y >= h.y && x < h.x + h.width && y < h.y + h.height)) return HEAP_KEEP;
+      if (this.quad(cell).some((p) => this.onRailbed(p))) return ON_RAIL;
       return this.quad(cell).some((p) => this.floor.has(p)) ? 'Hier wird Kalkstein gebrochen. Grab daneben.' : null;
     };
     const no = taken(target);
@@ -969,6 +999,7 @@ export class Hill {
     if (this.area.keep) return KEEP_GROUND;
     if (this.onSchauplatz(at, size, size)) return ON_PLAYGROUND;
     if (this.onHeap(at, size, size)) return 'Hier liegt schon eine Halde.';
+    if (this.railUnder(at, size, size)) return ON_RAIL;
     if (this.onBaustelle(at, size, size)) return 'Hier ist eine Baustelle. Such für die Halde eine freie Fläche.';
     const [x, y] = [at % side, Math.floor(at / side)];
     const limestone = this.area.pit ? this.site.deposits.get(PIT_ID)?.area : undefined;

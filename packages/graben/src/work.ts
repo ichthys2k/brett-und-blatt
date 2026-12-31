@@ -4,7 +4,7 @@
  * sich immer im selben Schritt.
  */
 import {
-  CELL_M, DigSite, checkOrder, orderProgress, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
+  CELL_M, DigSite, MAX_ORDER_POINTS, checkOrder, orderProgress, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
   type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions, type OrderIssue, type OrderPoint, type TerrainOrder,
 } from '@brett-und-blatt/gelaende';
 import { amountOf, changeMaterial, changeSaplings, changeSoil, changeWare, creditDug, openPit, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
@@ -119,6 +119,24 @@ export interface OrderGround {
   changed(i: number, j: number): void;
 }
 
+/** Was ein Auftrag außer seinen Sollpunkten mitbringt; ohne Angabe ist er von Hand geplant. */
+export interface OrderExtras {
+  origin?: TerrainOrder['origin'];
+  /** Kennung dessen, wofür er ist (`[a-z0-9-]`, höchstens 40 Zeichen). */
+  ref?: string;
+  /** Von einer Stützmauer gehalten; hier rutscht nichts. */
+  walled?: TerrainOrder['walled'];
+}
+
+/** Ein gebautes Gleis: die Kennung seines Auftrags und die Punkte, auf denen es liegt. */
+export interface StandingRail {
+  ref: string;
+  points: readonly { i: number; j: number }[];
+}
+
+const REF = /^[a-z0-9-]{0,40}$/;
+const pointKey = (i: number, j: number): string => `${i},${j}`;
+
 export class DigWork implements LiveField {
   private readonly pits: OpenPit[] = [];
   /** Offene Kacheln und die Gruben, die an sie stoßen; ohne offenes Land leer. */
@@ -152,8 +170,8 @@ export class DigWork implements LiveField {
   /** Takt, ab dem das laufende Messfenster zählt. */
   private slideFrom = 0;
 
-  /** Unter Bauten und Wegen, unter den eigenen Stationen und auf fertigen Aufträgen rutscht nichts weg und nichts darüber. */
-  private readonly holds = (i: number, j: number): boolean => standsOn(this.stationsNow, i, j) || this.helpedAt(i, j) || this.place.mayChange?.(i, j) === false;
+  /** Unter Bauten, Wegen und Gleisen, an Stützmauern, unter den eigenen Stationen und auf fertigen Aufträgen rutscht nichts weg und nichts darüber. */
+  private readonly holds = (i: number, j: number): boolean => standsOn(this.stationsNow, i, j) || this.helpedAt(i, j) || this.railAt(i, j) || this.kept.walled.has(pointKey(i, j)) || this.place.mayChange?.(i, j) === false;
 
   constructor(protected readonly worksite: Worksite, protected readonly place: WorkPlace) {
     this.hand = newHand(worksite);
@@ -178,6 +196,44 @@ export class DigWork implements LiveField {
       if (inLand.has(pit.region.id)) this.pits.push(this.landEntry(pit));
       else this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, place.strata, pit, this.holds), changes: 0 });
     }
+  }
+
+  private railsNow: readonly StandingRail[] | null = null;
+  private railPoints: ReadonlySet<string> = new Set();
+  private keptNow: { orders: readonly TerrainOrder[]; bed: ReadonlySet<string>; walled: ReadonlySet<string> } | null = null;
+
+  /**
+   * Die Gleise, die gerade stehen; `null`, solange es niemand weiß. Ihre Punkte bleiben, und ihr Auftrag lässt sich nicht
+   * abbrechen. Verschwindet ein Gleis, geht sein Auftrag mit; der Boden bleibt, wie er ist.
+   */
+  set rails(list: readonly StandingRail[]) {
+    const gone = new Set((this.railsNow ?? []).map(({ ref }) => ref));
+    for (const { ref } of list) gone.delete(ref);
+    this.railsNow = list;
+    this.railPoints = new Set(list.flatMap(({ points }) => points.map(({ i, j }) => pointKey(i, j))));
+    for (const { id, origin, ref } of this.ordersNow) if (origin === 'rail' && gone.has(ref)) this.cancelOrder(id);
+  }
+
+  private get kept() {
+    if (this.keptNow?.orders === this.ordersNow) return this.keptNow;
+    const rails = this.ordersNow.filter((o) => o.origin === 'rail');
+    const keys = (points: readonly { i: number; j: number }[]): string[] => points.map(({ i, j }) => pointKey(i, j));
+    return (this.keptNow = {
+      orders: this.ordersNow,
+      bed: new Set(rails.filter((o) => o.done).flatMap((o) => keys(o.targets))),
+      walled: new Set(rails.flatMap((o) => keys(o.walled))),
+    });
+  }
+
+  /** Punkte (`i,j`) fertiger Bahnaufträge. Dasselbe Ding, bis sich an den Aufträgen etwas ändert. */
+  get railbed(): ReadonlySet<string> {
+    return this.kept.bed;
+  }
+
+  /** Liegt hier ein Gleis oder der fertige Boden dafür? Dann bleibt der Punkt, wie er ist. */
+  railAt(i: number, j: number): boolean {
+    const key = pointKey(i, j);
+    return this.kept.bed.has(key) || this.railPoints.has(key);
   }
 
   private groundsNow: readonly OrderGround[] = [];
@@ -400,7 +456,7 @@ export class DigWork implements LiveField {
   private free({ i, j }: { i: number; j: number }, corners: readonly (readonly [number, number])[]): boolean {
     if (!corners.every(([a, b]) => this.entryAt(a, b) !== null)) return false;
     if (corners.some(([a, b]) => this.place.mayChange?.(a, b) === false || this.place.cluttered?.(a, b) === true)) return false;
-    if (corners.some(([a, b]) => this.jobAt.has(`${a},${b}`))) return false;
+    if (corners.some(([a, b]) => this.jobAt.has(`${a},${b}`) || this.railAt(a, b))) return false;
     if (this.stationsNow.some((s) => Math.abs(s.i - i) < 2 && Math.abs(s.j - j) < 2)) return false;
     // Auch kein Setzling, der später hineinwüchse.
     const now = this.forestNow;
@@ -636,6 +692,7 @@ export class DigWork implements LiveField {
 
   /** Lässt sich hier überhaupt graben, oder steht etwas darauf? */
   mayChange(i: number, j: number): boolean {
+    if (this.railAt(i, j)) return false;
     const ground = this.groundAtPoint(i, j);
     if (ground) return !ground.blocked(i, j);
     return this.place.mayChange?.(i, j) !== false;
@@ -671,17 +728,19 @@ export class DigWork implements LiveField {
     return true;
   }
 
-  /** Was gegen diese Sollpunkte spricht; leer = sie lassen sich in Auftrag geben (ob Kacheln geschlossen sind, zeigt erst `giveOrder`). */
-  orderIssues(targets: readonly OrderPoint[]): OrderIssue[] {
-    return checkOrder(newOrder('neu', targets), this, (i, j) => (this.mayChange(i, j) ? null : 'built'), { others: this.ordersNow });
+  /** Was gegen diese Sollpunkte spricht; leer = sie lassen sich in Auftrag geben (ob Kacheln geschlossen sind, zeigt erst `giveOrder`). `instead`: Kennung des Auftrags, den sie ersetzen sollen. */
+  orderIssues(targets: readonly OrderPoint[], extras: OrderExtras = {}, instead = 'neu'): OrderIssue[] {
+    return checkOrder(newOrder(instead, targets, extras), this, (i, j) => (this.mayChange(i, j) ? null : this.railAt(i, j) ? 'rail' : 'built'), { others: this.ordersNow });
   }
 
   /**
    * Gibt die Sollpunkte in Auftrag und öffnet dafür Land, wo nötig. `null` = es geht nicht: Mängel nach `orderIssues`, keine
    * Punkte, oder dort bleibt der Boden zu (kein offenes Land, Abbauberg, Fabrikplatz, zu viele Kacheln).
    */
-  giveOrder(targets: readonly OrderPoint[]): TerrainOrder | null {
-    if (targets.length === 0 || this.orderIssues(targets).length > 0) return null;
+  giveOrder(targets: readonly OrderPoint[], extras: OrderExtras = {}): TerrainOrder | null {
+    if (targets.length === 0 || this.orderIssues(targets, extras).length > 0) return null;
+    // Was das Speicherformat nicht annimmt, machte den ganzen Stand unlesbar.
+    if (!REF.test(extras.ref ?? '') || (extras.walled?.length ?? 0) > MAX_ORDER_POINTS) return null;
     if (targets.some(({ i, j }) => !this.orderEntry(i, j))) {
       const tiles = targets.map(({ i, j }) => ({ tx: Math.floor(i / TILE_CELLS), tz: Math.floor(j / TILE_CELLS) }));
       const [tx, tz] = [Math.min(...tiles.map((t) => t.tx)), Math.min(...tiles.map((t) => t.tz))];
@@ -689,7 +748,7 @@ export class DigWork implements LiveField {
       if (!this.openLand({ tx, tz, tw, th }) || targets.some(({ i, j }) => !this.orderEntry(i, j))) return null;
     }
     const last = this.ordersNow.reduce((max, { id }) => Math.max(max, Number(/^auftrag-(\d+)$/.exec(id)?.[1] ?? 0)), 0);
-    const order = newOrder(`auftrag-${last + 1}`, targets);
+    const order = newOrder(`auftrag-${last + 1}`, targets, extras);
     this.ordersNow = [...this.ordersNow, order];
     this.count++;
     return order;
@@ -701,8 +760,14 @@ export class DigWork implements LiveField {
     this.count++;
   }
 
+  /** Lässt sich der Auftrag abbrechen? Nicht, solange sein Gleis steht. */
+  mayCancelOrder({ origin, ref, done }: TerrainOrder): boolean {
+    return origin !== 'rail' || !(this.railsNow ? this.railsNow.some((rail) => rail.ref === ref) : done);
+  }
+
   /** Nimmt den Auftrag zurück; der Boden bleibt, wie er gerade ist. */
   cancelOrder(id: string): void {
+    if (this.ordersNow.some((o) => o.id === id && !this.mayCancelOrder(o))) return;
     this.ordersNow = this.ordersNow.filter((o) => o.id !== id);
     this.count++;
   }
@@ -1061,6 +1126,7 @@ export class DigWork implements LiveField {
     const species = this.wantedSapling(i, j) ?? nextSapling(this.hand.gear);
     if (!forest || species === null) return tell({ kind: 'refused', reason: 'empty' });
     if (this.helpedAt(i, j)) return tell({ kind: 'refused', reason: 'job' });
+    if (this.railAt(i, j)) return tell({ kind: 'refused', reason: 'rail' });
     for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const) if (standsOn(this.stationsNow, i + a, j + b)) return tell({ kind: 'refused', reason: 'station' });
     const refusal = forest.plantRefusal(i, j, now);
     if (refusal) return tell({ kind: 'refused', reason: refusal === 'edge' ? 'bounds' : refusal === 'taken' ? 'taken' : 'kept' });
@@ -1104,6 +1170,10 @@ export class DigWork implements LiveField {
     for (const [di, dj] of AROUND) {
       const i = centre.i + di;
       const j = centre.j + dj;
+      if (this.railAt(i, j)) {
+        refusal = 'rail';
+        continue;
+      }
       const entry = this.entryAt(i, j);
       if (!entry) continue;
       const underFeet = !digs && Math.abs(i * CELL_M - feet.x) < CELL_M && Math.abs(j * CELL_M - feet.z) < CELL_M;
@@ -1149,8 +1219,8 @@ export class DigWork implements LiveField {
   }
 }
 
-const newOrder = (id: string, targets: readonly OrderPoint[]): TerrainOrder =>
-  ({ id, origin: 'manual', ref: '', by: '', prio: 1, paused: false, done: false, dumpMaterials: [], targets, walled: [] });
+const newOrder = (id: string, targets: readonly OrderPoint[], { origin = 'manual', ref = '', walled = [] }: OrderExtras = {}): TerrainOrder =>
+  ({ id, origin, ref, by: '', prio: 1, paused: false, done: false, dumpMaterials: [], targets, walled });
 
 /** Dieselbe Liste, `n`-mal so viel. */
 const times = (needs: readonly Need[], n: number): Need[] => needs.map((need) => ({ ...need, count: need.count * n })).filter(({ count }) => count > 0);
