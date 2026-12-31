@@ -1,0 +1,1 @@
+**31.12.2026 – Fabrik-Oberfläche: Messprobe (Refs #2577).** `scripts/fabrik-ui-probe.mjs` misst auf `#/fabrik-gelaende` in vier Bildschirmgrößen, wie viel die Bedienelemente verdecken (Plan `docs/plaene/fabrik/oberflaeche.md`, Paket P0).

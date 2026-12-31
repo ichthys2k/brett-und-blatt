@@ -37,9 +37,9 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 
 | Paket (Welle 1) | Wer baut es | Stand |
 |---|---|---|
-| Oberfläche P0 | OpenCode | gelaufen, noch nicht auf `main` geprüft |
+| Oberfläche P0 | OpenCode | fertig: `scripts/fabrik-ui-probe.mjs`, Werte bestätigt |
 | Oberfläche P1 · Überall E1, E2 · Figurensicht 1, 2 · Gelände G1 · Bahn B1, B3 · Träger P1 | OpenCode | offen |
-| Figurensicht 3 | Claude (Thread „Baugrenzen“) | offen |
+| Figurensicht 3 | Claude (Thread „Baugrenzen“) | gebaut, im Pull Request |
 | Gelände G2 (Welle 2) | Claude (Thread „Abbau und Gelände“) | gebaut, wird zusammengeführt; Messung auf einem Tablet offen |
 | Inventar I1 | OpenCode | offen |
 | Inventar I2, I5 | OpenCode | wartet auf die Vorgänger |
