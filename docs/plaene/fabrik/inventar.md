@@ -1,6 +1,6 @@
 # Plan: Inventar mit Plätzen und Stapeln in der Fabrik
 
-Stand: 31.12.2026. **Noch nicht genehmigt, noch nichts gebaut.** Vorher lesen: [`CLAUDE.md`](../../../CLAUDE.md), [`docs/spiele/hud-inventar.md`](../../spiele/hud-inventar.md), [`docs/spiele/graben.md`](../../spiele/graben.md) (Beutel) und in [`docs/spiele/fabrik.md`](../../spiele/fabrik.md) den Abschnitt „Baukosten“. Nachbarpläne: [`traeger-anlieferung.md`](traeger-anlieferung.md), [`grundriss.md`](grundriss.md), [`oberflaeche.md`](oberflaeche.md), [`figurensicht.md`](figurensicht.md).
+Stand: 31.12.2026. **Die vier Fragen sind entschieden, die Genehmigung des ganzen Plans steht noch aus. Noch nichts gebaut.** Vorher lesen: [`CLAUDE.md`](../../../CLAUDE.md), [`docs/spiele/hud-inventar.md`](../../spiele/hud-inventar.md), [`docs/spiele/graben.md`](../../spiele/graben.md) (Beutel) und in [`docs/spiele/fabrik.md`](../../spiele/fabrik.md) den Abschnitt „Baukosten“. Nachbarpläne: [`traeger-anlieferung.md`](traeger-anlieferung.md), [`grundriss.md`](grundriss.md), [`oberflaeche.md`](oberflaeche.md), [`figurensicht.md`](figurensicht.md).
 
 ## 1. Ziel
 
@@ -20,22 +20,22 @@ Wie in Minecraft: Man öffnet seinen Beutel und sieht Plätze mit Stapeln. Man �
 
 1. **Nichts neu bauen.** Fenster, Ziehen, Mengenleiste, Tasten und Controller kommen aus `packages/hud`.
 2. **Plätze sind nur die Anordnung.** Wie viel man hat, steht weiter als Zahl im Spielstand. Wo ein Stapel liegt, merkt sich jedes Gerät selbst (wie `brett-und-blatt:kloetzchenland:plaetze`). Geht das verloren, fehlt nichts. Kein neues Speicherformat.
-3. **Beutel:** 18 Plätze (2 Reihen zu 9), Stapel bis 10. Die Grenze von 20 Waren bleibt, solange O1 nicht anders entschieden wird.
+3. **Beutel:** 18 Plätze (2 Reihen zu 9), Stapel bis 10. Die Grenze von 20 Waren bleibt (O1).
 4. **Lager:** Plätze werden aus dem Inhalt gerechnet und sortiert, nichts wird gemerkt. Darüber steht „63 von 100“. Hat das Lager eine Lagerware eingestellt, passt nur diese hinein.
 5. **Reste unter einer Ware** (gegrabene Einheiten unter 25) sind kein Stapel; sie stehen als „angebrochen“ unter den Plätzen.
 6. **Ein Knopf für alles Eigene:** Y bzw. „Beutel“ öffnet ein Fenster mit den Plätzen; die Werkstatt ist darin die zweite Spalte (auf schmalen Geräten ein zweiter Reiter), wie Basteln in Minecraft.
 7. **Umräumen ist kein Liefern.** Waren von Hand ins Lager oder heraus zählen nicht für Ziele, Kapitel oder Großwerke. `takeFromStore` erhöht `delivered` und darf dafür nicht unverändert benutzt werden.
 
-## 4. Offene Fragen (für den Auftraggeber)
+## 4. Entschieden am 31.12.2026
 
-| | Frage | Vorschlag |
+Cornelius hat im Genehmigungs-Dokument bei allen vier Fragen „Ja, wie empfohlen“ gewählt.
+
+| | Frage | Entscheidung |
 |---|---|---|
-| O1 | Wie viel passt in den Beutel? | Es bleibt bei 20 Waren. Größer (etwa 18 Plätze zu je 10, also 180) fühlt sich mehr nach Minecraft an, nimmt aber den Trägern und dem Baulager viel Arbeit ab und ändert die Spielregel für bestehende Stände |
+| O1 | Wie viel passt in den Beutel? | Es bleibt bei 20 Waren. `BAG_WARES` wird nicht geändert |
 | O2 | Darf man aus einem Lager Waren in den Beutel nehmen? | Ja. In Städten nur den eigenen Anteil |
 | O3 | Darf man auch aus dem Baulager wieder herausnehmen? | Nein, wie heute: hinein ja, heraus nur durch Bauen |
 | O4 | Muss die Figur zum Umräumen beim Lager stehen? | Ja, höchstens 8 m. Ansehen geht von überall. „Beutel abladen“ bleibt wie heute |
-
-Bis zur Antwort gelten die Vorschläge. O1 nie ohne ausdrückliches Ja ändern.
 
 ## 5. Arbeitspakete
 
@@ -52,7 +52,7 @@ corepack pnpm exec vitest run packages/hud packages/graben packages/fabrik-gelae
 |---|---|---|---|
 | I1 Gegenstände und Plätze | – | 1 | günstig |
 | I2 Beutel-Fenster | I1, Figurensicht 3 | 2 | günstig |
-| I3 Züge „hineinlegen“ und „nehmen“ | Überall E5, O2 | 2 | stark |
+| I3 Züge „hineinlegen“ und „nehmen“ | Überall E5 | 2 | stark |
 | I4 Lager öffnen | I2, I3, Oberfläche P5, Träger P5 | 3 | stark |
 | I5 Texte und Doku | I4 | 3 | günstig |
 
@@ -80,4 +80,4 @@ Kein genehmigtes Paket muss auf das Inventar warten.
 
 ## 7. Nicht anfassen
 
-`WORKSITE_FORMAT` und das Format des Beutels, `BAG_WARES` (ohne Ja zu O1), Preise und Rezepte, das Inventar des Klötzchenlands, Freigabe-Schalter, Datenschutztexte, gespeicherte Stände.
+`WORKSITE_FORMAT` und das Format des Beutels, `BAG_WARES`, Preise und Rezepte, das Inventar des Klötzchenlands, Freigabe-Schalter, Datenschutztexte, gespeicherte Stände.
