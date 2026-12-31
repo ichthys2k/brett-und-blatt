@@ -139,6 +139,8 @@ function stork(k: Koerper): void {
 }
 
 const WATER = '#4a90c2';
+/** Fluss unter der Neckarbrücke: gedeckter als die Gefäße, damit er in der Wiese liegt. */
+const [DEEP, SHALLOW, FOAM, GRAVEL, REED] = ['#4f8598', '#6fa0a6', '#c5dde0', '#b0a484', '#5f7d3a'];
 const LEAF = '#4f8a3a';
 /** Höhe der Fahrbahn über dem Boden; so lange braucht der Kahn, ein Stamm und eine Schmetterlingsrunde (Sekunden). */
 const [DECK, PUNT, SLIDE, FLUTTER] = [3, 10, 5, 9];
@@ -166,6 +168,31 @@ function butterflies(k: Koerper): void {
 const CHUTE = [0.8, 1.8, 3] as const;
 const chuteAt = (stands: readonly Stand[]): Point[] => stands.map((s, i): Point => [s.x, s.y + CHUTE[i]!, 0]);
 
+/** Ein Flusslauf quer unter der Brücke: leicht geschwungen, an beiden Enden schmaler, mit unregelmäßigem Kiesufer. */
+function river(k: Koerper, middle: number, half: number, floor: number): void {
+  const END = 12;
+  const cut = (z: number) => {
+    const wide = half * (1 - 0.75 * Math.abs(z / END) ** 3);
+    const at = middle + Math.sin(z * 0.3) * 0.8;
+    return { left: at - wide, right: at + wide, at, wide };
+  };
+  const strip = (z0: number, z1: number, from: readonly [number, number], to: readonly [number, number], y: number, color: string) =>
+    k.viereck([from[1], y, z1], [to[1], y, z1], [to[0], y, z0], [from[0], y, z0], color);
+  for (let z = -END; z < END; z++) {
+    const [near, far] = [cut(z), cut(z + 1)];
+    const [pebble, next] = [0.5 + 0.3 * Math.abs(Math.sin(z * 2.3)), 0.5 + 0.3 * Math.abs(Math.sin((z + 1) * 2.3))];
+    strip(z, z + 1, [near.left - pebble, far.left - next], [near.right + pebble, far.right + next], floor - 0.3, GRAVEL);
+    strip(z, z + 1, [near.left, far.left], [near.right, far.right], floor - 0.27, SHALLOW);
+    strip(z, z + 1, [near.at - near.wide * 0.6, far.at - far.wide * 0.6], [near.at + near.wide * 0.6, far.at + far.wide * 0.6], floor - 0.26, DEEP);
+    // Glitzern auf dem Wasser.
+    if (z % 3 === 0) k.quader(near.at + Math.sin(z * 5) * near.wide * 0.7, floor - 0.27, z + 0.5, 1.2, 0.02, 0.08, FOAM);
+    // Schilf und Steine am Ufer, abwechselnd links und rechts.
+    const bank = z % 2 === 0 ? near.left - pebble : near.right + pebble;
+    if (z % 5 === 0) for (const d of [0, 0.25, 0.5]) k.quader(bank + d * 0.4, floor - 0.3, z + d, 0.07, 0.7 - d * 0.5, 0.07, REED);
+    else if (z % 4 === 0) k.quader(bank, floor - 0.35, z, 0.55, 0.3, 0.45, STONE, STONE_LIGHT);
+  }
+}
+
 const PAINTERS: Record<ProjectId, Painter> = {
   bridge: {
     still(k, stands, parts, plain) {
@@ -173,14 +200,7 @@ const PAINTERS: Record<ProjectId, Painter> = {
       if (piers < 1) staked(k, stands, plain);
       const floor = floorOf(stands);
       const [a, b, c] = stands as [Stand, Stand, Stand];
-      // Ein Flusslauf quer unter der Brücke, nach beiden Enden schmaler, mit Kiesufern.
-      if (piers === 1) {
-        const [middle, width] = [(a.x + c.x) / 2, c.x - a.x - 2];
-        for (const [z, depth, share] of [[0, 8, 1], [-5.5, 3, 0.86], [5.5, 3, 0.86], [-8, 2, 0.66], [8, 2, 0.66]] as const) {
-          k.quader(middle, floor - 0.35, z, width * share, 0.1, depth, WATER);
-          for (const side of [-1, 1]) k.quader(middle + side * (width * share / 2 + 0.3), floor - 0.32, z, 0.6, 0.14, depth, STONE_LIGHT);
-        }
-      }
+      if (piers === 1) river(k, (a.x + c.x) / 2, (c.x - a.x) / 2 - 1, floor);
       if (piers > 0) for (const { x, low } of stands) k.quader(x, low - 0.4, 0, 2, (floor - low + 0.4) + DECK * 0.75 * piers, 3, STONE, STONE_LIGHT);
       if (arches > 0) for (const [from, to] of [[a.x + 1, b.x - 1], [b.x + 1, c.x - 1]] as const) {
         const span = to - from;
