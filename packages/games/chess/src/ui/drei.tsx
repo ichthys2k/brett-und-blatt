@@ -1,6 +1,6 @@
 import { setBoard3D, setBoard3DUnavailable, useBoard3D, useBoard3DUnavailable, useInputIntent } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
-import { beiSchachAnsicht, schachAnsicht, setzeSchachAnsicht } from '@brett-und-blatt/tisch3d/schachwahl';
+import { beiSchauplatz, schauplatzFuer, setzeSchauplatz } from '@brett-und-blatt/tisch3d/schauplatzwahl';
 import type { Chess3DProps } from '@brett-und-blatt/schach3d';
 import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
 
@@ -12,8 +12,8 @@ import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
 export function useChess3D(): boolean {
   const on = useBoard3D('chess');
   const unavailable = useBoard3DUnavailable('chess');
-  // Testschalter Schachgarten: Seine Ansichten gibt es nur in 3D, ohne die gespeicherte Wahl zu ändern.
-  const ort = useSyncExternalStore(beiSchachAnsicht, schachAnsicht, () => null);
+  // Testschalter Schachgarten: Die Miniaturwelt gibt es nur in 3D, ohne die gespeicherte Wahl zu ändern.
+  const ort = useSyncExternalStore(beiSchauplatz, () => schauplatzFuer('chess'), () => null);
   return on || (ort !== null && !unavailable);
 }
 
@@ -27,7 +27,7 @@ export function Toggle3D({ on }: { on: boolean }) {
       setBoard3D('chess', true);
     } else {
       // Ausschalten beendet auch die Ansicht des Schachgartens.
-      if (on) setzeSchachAnsicht(null);
+      if (on) setzeSchauplatz(null);
       setBoard3D('chess', !on);
     }
   };
