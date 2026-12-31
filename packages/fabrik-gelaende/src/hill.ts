@@ -6,6 +6,7 @@
  */
 import { ANIMAL_WORDS, isYard, settleYards, yards } from './farms';
 import type { Project } from './projects';
+import { aufSchauplatz } from '@brett-und-blatt/world-mutschelbach/schauplaetze';
 import { riverSpot } from './river';
 import { NO_SAMPLE, needsSample, tradeRecipe, tradeWare } from './trade';
 import {
@@ -100,6 +101,7 @@ export const MAX_CUT: Cm = 200;
 
 /** So hoch darf ein Sockel höchstens werden, wo der Boden bleibt. */
 const MAX_PLINTH: Cm = 150;
+const ON_PLAYGROUND = 'Hier ist ein Platz zum Spielen. Bau daneben.';
 const KEEP_GROUND = 'Hier graben Leute von Hand. Darum lässt die Fabrik den Boden, wie er ist.';
 
 export interface Ground {
@@ -488,6 +490,7 @@ export class Hill {
     if (!edit) return grund;
     const { at } = edit.addBuildings![0]!;
     const { width, height } = BUILDINGS[type]!;
+    if (this.onSchauplatz(at, width, height)) return ON_PLAYGROUND;
     if (this.onHeap(at, width, height)) return HEAP_KEEP;
     if (this.coversIntake(at, width, height)) return INTAKE_KEEP;
     if (type === BUILDING['trading-post'] && this.samples().length === 0) return NO_SAMPLE;
@@ -537,9 +540,15 @@ export class Hill {
         zug = { ...zug, recipe: tradeRecipe(ware) };
       }
     }
+    // Mehrere Häuser auf einmal (Wellen, Baupläne, Auffalten).
+    if (zug.art === 'wellen' || zug.art === 'bauplan' || zug.art === 'entfalten') {
+      const added = aenderungFuer(this.site, zug).edit?.addBuildings ?? [];
+      if (added.some((b) => this.onSchauplatz(b.at, BUILDINGS[b.type]!.width, BUILDINGS[b.type]!.height))) return ON_PLAYGROUND;
+    }
     if (zug.art === 'bahn') {
       const edit = beltEdit(this.site, zug.teile);
       const cells = [...(edit.lanes ?? []).map(([lane]) => lane >> 1), ...(edit.addBuildings ?? []).map((b) => b.at)];
+      if (cells.some((cell) => this.onSchauplatz(cell, 1, 1))) return ON_PLAYGROUND;
       if (cells.some((cell) => this.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
       if (this.intake === null && cells.some((cell) => this.water.includes(cell))) return 'Hier ist Wasser. Führ die Bahn außen herum.';
       if (cells.some((cell) => cell === this.intake)) return 'Hier entspringt die Quelle. Führ die Bahn außen herum.';
@@ -547,6 +556,14 @@ export class Hill {
     const reason = this.ort.baue(zug);
     this.rebuilt();
     return reason;
+  }
+
+  /** Liegt eines der Felder auf einem Schauplatz? Gezählt wird die Feldmitte. */
+  private onSchauplatz(at: number, width: number, height: number): boolean {
+    const { side, corner } = this.area;
+    const [x, z] = [corner.x + (at % side), corner.z + Math.floor(at / side)];
+    for (let b = 0; b < height; b++) for (let a = 0; a < width; a++) if (aufSchauplatz(x + a + 0.5, z + b + 0.5)) return true;
+    return false;
   }
 
   /** Liegt ein Punkt der Grube unter den Feldern oder an ihrem Rand? */
@@ -619,6 +636,7 @@ export class Hill {
     const { side } = this.area;
     const [x, y] = [cell % side, Math.floor(cell / side)];
     const at = Math.min(side - 4, Math.max(0, x - 1 - ((x + 1) % 2))) + Math.min(side - 4, Math.max(0, y - 1 - ((y + 1) % 2))) * side;
+    if (this.onSchauplatz(at, 4, 4)) return ON_PLAYGROUND;
     if (this.touchesPit(at, 4, 4)) return 'Hier wird Kalkstein gebrochen. Ebne daneben.';
     if (this.onHeap(at, 4, 4)) return 'Hier liegt eine Halde. Ebne daneben.';
     const grade = this.gradeFor(at, 4, 4);
@@ -661,6 +679,7 @@ export class Hill {
     const height = (cell: number): Cm => site.heights?.[cell] ?? 0;
     const taken = (cell: number): string | null => {
       if (open.has(cell)) return 'Hier ist schon Wasser. Tippe auf die Stelle, bis zu der der Graben laufen soll.';
+      if (this.onSchauplatz(cell, 1, 1)) return ON_PLAYGROUND;
       if (cell === intake) return 'Das ist die Quelle. Tippe auf die Stelle, bis zu der der Graben laufen soll.';
       const b = site.buildings.get(site.owner[cell]!);
       if (b?.type.kind === 'channel') return 'Hier ist schon ein Graben.';
@@ -868,6 +887,7 @@ export class Hill {
   private heapGrade(at: number, size: number): Grade | string {
     const { side } = this.area;
     if (this.area.keep) return KEEP_GROUND;
+    if (this.onSchauplatz(at, size, size)) return ON_PLAYGROUND;
     if (this.onHeap(at, size, size)) return 'Hier liegt schon eine Halde.';
     const [x, y] = [at % side, Math.floor(at / side)];
     const limestone = this.area.pit ? this.site.deposits.get(PIT_ID)?.area : undefined;

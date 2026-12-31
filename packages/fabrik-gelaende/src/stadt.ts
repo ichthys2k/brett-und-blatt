@@ -21,7 +21,7 @@ export interface CityPlot {
 }
 
 /** Steigt, wenn sich am gemeinsamen Rechnen etwas ändert; ein Gerät mit einer anderen Fassung muss neu laden. */
-export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.14`;
+export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.17`;
 
 const readCity = (entries: SavedWorksite): Worksite => {
   const read = loadWorksite(entries, DIG_VERSIONS);
