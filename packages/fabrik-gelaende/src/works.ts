@@ -65,6 +65,13 @@ export interface Line {
   draft: Draft;
 }
 
+/**
+ * Reine Fahrzeit zurück aus der Fahrzeit einer Linie, die das Laden schon enthält. `lineSpec` macht daraus wieder genau dieselbe
+ * Zahl; ohne den Abzug käme das Laden ein zweites Mal dazu.
+ */
+export const wayTicks = (vehicle: LineVehicle, ticks: number): number =>
+  Math.max(1, ticks - VEHICLE_LOADS.find((v) => v.key === vehicle)!.handling);
+
 export class Works {
   /** Hang, Talplatz und danach die selbst angelegten Plätze in ihrer Reihenfolge. Die Liste wächst nur. */
   get hills(): readonly Hill[] {

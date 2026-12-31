@@ -20,7 +20,7 @@ import type { StufeNr, Waren } from '../fuhren';
 import type { Area, Hill } from '../hill';
 import type { Project } from '../projects';
 import { MAX_RAILS, railTravel, type Rail } from '../rails';
-import type { Line, LineVehicle, Works } from '../works';
+import { wayTicks, type Line, type LineVehicle, type Works } from '../works';
 import type { SharedFactory } from './factory';
 import type { FactoryMove, RestoredHouse } from './moves';
 
@@ -308,7 +308,7 @@ export function restoreMoves(works: Works, changes: readonly Change[], own = fal
         rails++;
         moves.push({ k: 'rail', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), ...rail });
       }
-    } else moves.push({ k: 'line', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), vehicle: vehicle as LineVehicle, count, partial: partial === 1, travel: [there, backTicks], ...(now ? { old: [now.area, now.id] as const } : {}) });
+    } else moves.push({ k: 'line', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), vehicle: vehicle as LineVehicle, count, partial: partial === 1, travel: [wayTicks(vehicle as LineVehicle, there), wayTicks(vehicle as LineVehicle, backTicks)], ...(now ? { old: [now.area, now.id] as const } : {}) });
   }
   return { moves, stuck };
 }
