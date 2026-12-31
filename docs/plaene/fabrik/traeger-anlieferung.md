@@ -51,6 +51,8 @@ Achtung: `(tx, tz)` heißt im Code schon die 64-m-Kachel, deshalb `(i, j)`. Erde
 
 **Zuteiler** (reine Funktion, einmal je Sekunde in `advanceTo` und im Alleinspiel): freie Arbeiter in Reihenfolge ihrer Nummer nehmen den offenen Auftrag mit höchster Priorität, dann kleinster Nummer. Weg in Feldern `max(dx,dy) + min(dx,dy) / 2` (abgerundet), Takte je Feld: 12 (Startwert), dazu Ladezeit aus `VEHICLE_LOADS`. Die Ware verlässt die Quelle beim Abholen und zählt bis zur Ankunft bei der Fuhre. **Immer gilt: Quelle + unterwegs + Baustelle = gleich viel.**
 
+**Bestellungen** (für Bahn, Großprojekte und andere, die nur Material brauchen): `bestelle(ziel: Ort, waren: Record<WareKey, number>) → id`, `geliefert(id) → Record<WareKey, number>`, `ziehZurueck(id)` (Geliefertes und Unterwegs gehen ins Baulager). Eine Baustelle ist selbst eine solche Bestellung; sie wird also einmal gebaut (P1/P2). Der Bahnplan ([`bahn.md`](bahn.md), Paket B6) liefert die Liste aus `Survey.cost` (`rail`, `sleeper`, `gravel`, `iron-gear`, `ashlar`) und das Endlager als Lieferort.
+
 **Schnittstelle zum Geländeplan:** Der Geländeplan liefert `openWork(order, field) → { kind: 'dig' | 'dump', i, j, material?, units }[]` in fester Reihenfolge. `dig` ist ein Auftrag `arbeiten` (Arbeiter verweilt am Punkt, der Stich läuft als vorhandener `TerrainCommand`, der Aushub liegt als Haufen am Feldrand und ist danach Quelle). `dump` heißt: erst `tragen` zum Punkt, dann `arbeiten`. Arbeiter, Wege und Zuteilung gehören diesem Plan, die Geländeaufträge dem anderen.
 
 ## 4. Offene Fragen (für den Auftraggeber)
@@ -105,7 +107,7 @@ corepack pnpm exec vitest run packages/fabrik-gelaende apps/web/test/fabrik
 
 **P8 Starthilfe, Texte, Doku.** `guide.ts`/`useFactoryGuide.tsx`: Schritte zählen erst, wenn das Gebäude steht; ein neuer Satz „Die Träger bringen jetzt alles hin.“ Geänderte Sätze brauchen neue Vorlese-Aufnahmen (nicht selbst erzeugen, Liste melden). Doku `docs/spiele/fabrik.md`, Neuigkeit unter `content/neuigkeiten/`, Chronik unter `docs/chronik/`. Danach `corepack pnpm check`.
 
-**P9 Anschluss.** Aufträge `arbeiten` und Haufen als Quelle für die Geländeaufträge; Baustoffe für Bahnabschnitte als Ziel; Großprojekte als Ziel (ersetzt nicht den Knopf „Aus dem Vorrat bringen“). Jeder Anschluss eigener PR, Abstimmung über die Typen aus Abschnitt 3.
+**P9 Anschluss.** Aufträge `arbeiten` und Haufen als Quelle für die Geländeaufträge; Bestellungen der Bahn (Paket B6 in `bahn.md`); Großprojekte als Ziel (ersetzt nicht den Knopf „Aus dem Vorrat bringen“). Jeder Anschluss eigener PR, Abstimmung über die Typen aus Abschnitt 3.
 
 ## 6. Nicht anfassen
 
