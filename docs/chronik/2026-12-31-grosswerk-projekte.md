@@ -1,0 +1,1 @@
+**31.12.2026 – Selberbauen an den Großprojekten (#2577, Z3):** Steht der passende Abschnitt (Lastenaufzug Korb, Marienkirche Turm, Stadtmauer Tor), bietet das Fenster der Baustelle „Selbst nachbauen“ mit Bauplan an (`apps/web/src/console/grosswerk/Bauplan.tsx`, `projectWorks.ts`, `fabrikGelaende/GreatProject.tsx`); nichts wird gespeichert. Nur mit `?grossprojekt=1`.

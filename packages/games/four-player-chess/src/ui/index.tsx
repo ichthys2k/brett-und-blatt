@@ -5,7 +5,7 @@ import { describeMove } from '../describe';
 import { legalMoves as engineLegalMoves, type LogEntry } from '../legacy/engine';
 import { COLORS, type Color, type FourChessMove, type FourChessState, type Piece } from '../rules';
 import { getCheckWarning, type CheckWarning } from './checkWarning';
-import { checks, replayStates, trophies, type CheckInfo } from './history';
+import { checks, groupTrophies, replayStates, trophies, type CheckInfo } from './history';
 import { pieceImage, TINTS } from './bilder';
 import { SandboxSetup } from './SandboxSetup';
 import './styles.css';
@@ -83,6 +83,8 @@ const CORNER_CENTER: Record<(typeof CORNERS)[number], { x: number; y: number }> 
 
 type MoveMove = Extract<FourChessMove, { t: 'm' }>;
 
+/** Ab so vielen Beutestücken steht jede Art nur noch einmal in der Ecke, mit Anzahl. */
+const TROPHIES_SINGLE_MAX = 10;
 /** Unter dieser Feldgröße (in Pixeln) wird die Lupe angeboten. */
 const ZOOM_BELOW = 36;
 function Glyph({ c, t, dead }: { c: Color; t: Piece['t']; dead?: boolean }) {
@@ -480,6 +482,7 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
               {sideColors.map((color, k) => {
                 const corner = CORNERS[k] ?? 'bl';
                 const list = [...won[color]].sort((a, b) => Number(Boolean(a.dead)) - Number(Boolean(b.dead)) || TROPHY_ORDER.indexOf(a.t) - TROPHY_ORDER.indexOf(b.t));
+                const chips = list.length > TROPHIES_SINGLE_MAX ? groupTrophies(list) : list.map((piece) => ({ piece, count: 1 }));
                 const out = shown.out[color];
                 return (
                   <div
@@ -492,9 +495,12 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
                       {view.mode === 'ffa' && <span className="fc-corner-score">{shown.scores[color]}</span>}
                     </div>
                     <div className="fc-corner-trophies" aria-hidden="true">
-                      {list.map((t, i) => (
-                        <span key={i} className={`fc-glyph fc-${t.dead ? 'dead' : t.c}`}>
-                          <PieceFace t={t.t} c={t.c} dead={t.dead} set={pieceSet} />
+                      {chips.map(({ piece: t, count }, i) => (
+                        <span key={i} className="fc-trophy">
+                          <span className={`fc-glyph fc-${t.dead ? 'dead' : t.c}`}>
+                            <PieceFace t={t.t} c={t.c} dead={t.dead} set={pieceSet} />
+                          </span>
+                          {count > 1 && <span className="fc-trophy-count">{count}</span>}
                         </span>
                       ))}
                     </div>

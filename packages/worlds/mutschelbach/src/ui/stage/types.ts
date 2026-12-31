@@ -178,7 +178,8 @@ export interface MutschelbachWorldViewProps {
   /** Tisch ohne Raumanbindung: öffnet das Spiel lokal (Web-App merkt sich den Rückweg). */
   /** Turmbau zu mehreren (nur mit Spieleserver); ohne gibt es am Turmplatz nur die Runde gegen Bots. */
   turmOnline?: TurmOnline | undefined;
-  onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
+  /** `schauplatz`: Ansicht am 3D-Brett eines Spiel-Schauplatzes (bisher nur Schach, `?schauplatz=…` der Einrichtung). */
+  onOpenGame?: (gameId: string, mode?: 'local' | 'online', schauplatz?: string) => void;
   /** Portale: Kennung und Anzeige (Name, Symbol, Text); fehlt ein Portal, ist es „noch verschlossen“. `onUsePortal` geht hindurch. */
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;

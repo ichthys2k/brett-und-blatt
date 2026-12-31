@@ -8,9 +8,12 @@ import { PROJECT_IDS, kindOf, progressOf } from '@brett-und-blatt/fabrik-gelaend
 import { inStock } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { goodsText } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { KnsButton, KnsDialog, askConfirm } from '@brett-und-blatt/ui';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sound } from '../../lib/sound';
 import { num } from '../abbauProbe/measure';
+import { Bauplan } from '../grosswerk/Bauplan';
+import { START, type Build, type Work } from '../grosswerk/plan';
+import { planFor } from '../grosswerk/projectWorks';
 import { projectsOn } from './projectSite';
 import type { Runner } from './runner';
 import { sourceOf } from './Settlement';
@@ -42,7 +45,10 @@ export function useProjectNews(hill: Hill | null, tell: (text: string) => void):
     const { name, sections, perk } = kindOf(project.kind);
     if (section > before.section) {
       sound.play('aufbau-erz');
-      latest.current(section === sections.length ? `${name} fertig! ${perk}` : `${sections[section - 1]!.built} Als Nächstes: ${sections[section]!.name}.`);
+      const plan = planFor(project.kind, section);
+      // Nur beim Abschnitt, der den Plan freischaltet.
+      const offer = plan && !planFor(project.kind, before.section) ? ` Im Schild der Baustelle kannst du „${plan.name}“ selbst nachbauen.` : '';
+      latest.current(`${section === sections.length ? `${name} fertig! ${perk}` : `${sections[section - 1]!.built} Als Nächstes: ${sections[section]!.name}.`}${offer}`);
     } else if (at !== before.at) {
       latest.current(at ? `${name}: Die Baustelle macht dir Platz und steht jetzt woanders. Es ging nichts verloren.` : `${name}: Für die Baustelle ist gerade kein Platz. Lass am Hang einen Streifen frei, dann kommt sie wieder.`);
     }
@@ -67,6 +73,9 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const hill = runner.works.hills[area]!;
   const { project, site } = hill;
+  // Der Nachbau lebt nur in diesem Fenster; gespeichert wird nichts.
+  const [open, setOpen] = useState<Work | null>(null);
+  const [build, setBuild] = useState<Build>(START);
   const said = runner.message && <p role="alert"><b>{runner.message.text}</b></p>;
   if (!project) {
     return (
@@ -101,6 +110,14 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
   const { name, sections, perk } = kindOf(project.kind);
   const { section, done, needs } = progressOf(project, site.delivered);
   const stock = inStock(hill, runner.purse);
+  const plan = planFor(project.kind, section);
+  if (open) {
+    return (
+      <KnsDialog title={open.name} size="l" onClose={() => setOpen(null)} data-testid="projekt-bauplan" actions={<KnsButton variant="primary" onClick={() => setOpen(null)}>Zurück</KnsButton>}>
+        <Bauplan key={open.id} work={open} build={build} onBuild={setBuild} />
+      </KnsDialog>
+    );
+  }
   const drop = async (): Promise<void> => {
     const ok = await askConfirm({
       title: `${name} abbauen?`, text: 'Die Baustelle verschwindet, und was schon verbaut ist, ist weg. Häuser, Bahnen, Lager und die Siedlung bleiben.', action: 'Abbauen', danger: true,
@@ -122,6 +139,7 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
         <ol aria-label="Abschnitte">
           {sections.map((s, i) => <li key={s.name} aria-current={i === section ? 'step' : undefined} data-fertig={i < section ? '' : undefined}>{s.name}</li>)}
         </ol>
+        {plan && <KnsButton data-knopf="projekt-nachbauen" onClick={() => setOpen(plan)}>Selbst nachbauen: {plan.name}</KnsButton>}
         {done ? <p><b>Geschafft!</b> {perk}</p> : (
           <>
             <p><b>{sections[section]!.name}:</b> Das fehlt noch.</p>

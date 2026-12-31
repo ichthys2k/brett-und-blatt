@@ -180,8 +180,21 @@ describe('Fassungen', () => {
 
   it('schreibt mit Anlieferung eine Fassung, die ältere Apps ablehnen, auch ohne Baustelle', () => {
     const stand = saved(start());
-    expect([formatOf(stand), entries(stand).anlieferung, entries(stand).baustellen]).toEqual([3, '1', undefined]);
+    expect([formatOf(stand), entries(stand).anlieferung, entries(stand).baustellen]).toEqual([4, '1', undefined]);
     expect(open(stand, NOW).works.fuhrwerk).toEqual(neuesFuhrwerk(0));
+  });
+
+  it('nimmt auch mit mehr als acht Plätzen die Fassung der Anlieferung und lädt beides', () => {
+    const f = start(5);
+    good(f, house('sawmill', AT));
+    for (let n = 0; n < 8; n++) good(f, foundingMove(f.works, 13 + 4 * n, 15));
+    const stand = saved(f);
+    expect(f.works.hills.length).toBeGreaterThan(8);
+    expect(formatOf(stand)).toBe(4);
+    const back = open(stand, f.ms);
+    expect(back.works.hills.length).toBe(f.works.hills.length);
+    expect(back.works.fuhrwerk).toEqual(f.works.fuhrwerk);
+    expect(back.works.hills[0]!.baustellen).toEqual(f.works.hills[0]!.baustellen);
   });
 
   it('zeigt Besuchern nicht, wer eine Baustelle gesetzt hat', () => {

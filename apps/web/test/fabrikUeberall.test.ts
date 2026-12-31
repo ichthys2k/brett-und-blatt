@@ -119,14 +119,27 @@ describe('Einen Platz anlegen', () => {
     for (const bad of [{ word: 'Dein Klo' }, { ground: 'AAAA' }, { water: '0,zzz' }, { tx: 0.5 }, { deposits: [[1, 5, 5, 0, 0, '']] }]) expect(isFactoryMove({ ...move, ...bad })).toBe(false);
   });
 
-  it('benennt mit festen Wörtern und zählt durch, höchstens acht', () => {
+  it('benennt mit festen Wörtern und zählt durch, höchstens vierundzwanzig', () => {
     const f = start();
     const [x, z] = DESERT;
     for (let n = 0; n < MAX_PLOTS; n++) good(f, found(f, [x + (n % 4), z + Math.floor(n / 4)]));
     expect(f.works.hills.slice(2, 4).map((h) => h.area.name)).toEqual(['Wüste', 'Wüste 2']);
-    expect(foundingMove(f.works, x, z + 3)).toMatch(/8 eigene Bauplätze/);
-    expect(applyMove(f, { ...found(start(), [x, z + 3]) })).toMatchObject({ ok: false });
+    expect(foundingMove(f.works, x, z + 6)).toMatch(/24 eigene Bauplätze/);
+    expect(applyMove(f, { ...found(start(), [x, z + 6]) })).toMatchObject({ ok: false });
   });
+
+  it('schreibt erst ab dem neunten Platz die höhere Speicherfassung und lädt ihn wieder', () => {
+    const f = start();
+    const [x, z] = DESERT;
+    const formatOf = () => (JSON.parse(put(START, f).plants[0]!.saved.kopf!) as { format: number }).format;
+    for (let n = 0; n < 8; n++) good(f, found(f, [x + (n % 4), z + Math.floor(n / 4)]));
+    expect(formatOf()).toBe(2);
+    good(f, found(f, [x, z + 2]));
+    expect(formatOf()).toBe(3);
+    const back = restoreWorks(put(START, f), ground, DIG_VERSIONS);
+    expect(back).toMatchObject({ ok: true });
+    if (back.ok) expect(back.works.hills.slice(2).map((h) => h.area.name)).toEqual(f.works.hills.slice(2).map((h) => h.area.name));
+  }, 60_000);
 
   it('kennt die eigenen Grabungsgebiete', () => {
     const plain = (list: readonly { tx: number; tz: number; tw: number; th: number }[]) => list.map(({ tx, tz, tw, th }) => ({ tx, tz, tw, th }));
