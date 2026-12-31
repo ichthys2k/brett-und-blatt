@@ -3,17 +3,18 @@
  * Gerät wendet sie mit `applyMove` (`factory.ts`) in derselben Reihenfolge an und kommt so zum selben Stand.
  *
  * Darum steht in einem Zug nur, was alle gleich lesen: ganze Zahlen und feste Wörter. Was ein Gerät mit Wurzeln oder Winkeln
- * ausrechnet (Fahrzeit einer Linie), rechnet einmal, wer den Zug schickt; die anderen prüfen nur die Grenzen.
+ * ausrechnet (Fahrzeit einer Linie), rechnet einmal, wer den Zug schickt; die anderen prüfen nur die Grenzen. Die Fahrzeit auf einem
+ * eigenen Gleis rechnen alle selbst aus der Strecke.
  *
  * Ein Zug nennt genau das, was die Person gesehen hat. Passt es beim Anwenden nicht mehr, weil jemand schneller war, lehnen
  * ihn alle Geräte mit demselben Grund ab.
  */
-import { LASTTIERE, type StufeNr } from '../fuhren';
+import { LASTTIERE, type StufeNr, type Waren } from '../fuhren';
 import { FAR_WARES } from '../trade';
 import { PROJECTS, STEPS, type Place, type ProjectId } from '../projects';
 import type { Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, isRailTrack } from '../rails';
-import { BUILDING, RECIPES, WARES } from '@brett-und-blatt/fabrik';
+import { BUILDING, RECIPES, WARE, WARES } from '@brett-und-blatt/fabrik';
 import { HANG, HEAP_SIZES, TAL } from '../hill';
 import { MAX_PLOTS, isFoundMove, type FoundMove } from '../plots';
 import { STROKES } from '../echazwerk/zug';
@@ -52,8 +53,8 @@ export type FactoryMove =
   /** Linie anlegen oder `old` umstellen. `travel`: reine Fahrzeit hin und zurück in Takten, aus `Works.travel`. */
   | { k: 'line'; from: Ref; to: Ref; ware: number; vehicle: LineVehicle; count: number; partial: boolean; travel: readonly [there: number, back: number]; old?: Ref }
   | { k: 'unline'; area: AreaIndex; id: number }
-  /** Eigene Bahn (D7): Linie mit Zug und das abgesteckte Gleis. `travel` wie bei `line`. Zum Abbauen reicht `unline`. */
-  | { k: 'rail'; from: Ref; to: Ref; ware: number; travel: readonly [there: number, back: number]; track: Track }
+  /** Eigene Bahn (D7): Linie mit Zug und das abgesteckte Gleis. Zum Abbauen reicht `unline`. `delivered` (`Rail.delivered`) gilt nur bei der Rücknahme der Leitung. */
+  | { k: 'rail'; from: Ref; to: Ref; ware: number; track: Track; delivered?: Waren }
   /** Probe aus einem Fernland mitgebracht (D8). Ob man dort stand, prüft nur das Gerät. */
   | { k: 'sample'; ware: number }
   /** Baumaterial aus dem eigenen Beutel ins Baulager des Platzes legen. */
@@ -137,7 +138,8 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
   if (m.k === 'sample') return FAR_WARES.includes(m.ware as number);
   if (m.k === 'rail') {
     return isRef(m.from) && isRef(m.to) && isWare(m.ware) && isRailTrack(m.track) && m.track.points.length <= MAX_SHARED_POINTS
-      && Array.isArray(m.travel) && m.travel.length === 2 && m.travel.every((t) => isInt(t, 1, TRAVEL_MAX));
+      && (m.delivered === undefined || (typeof m.delivered === 'object' && m.delivered !== null
+        && Object.entries(m.delivered).every(([key, n]) => Object.hasOwn(WARE, key) && isInt(n, 1, 2 ** 31 - 1))));
   }
   const { area } = m;
   if (!isArea(area)) return false;

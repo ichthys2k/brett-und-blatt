@@ -1,4 +1,5 @@
 /* Baustellen und Träger in gemeinsamen Städten (P6): ohne Schalter bleibt alles gleich, mit ihm gelten Rechte, Anteile, Protokoll und Rücknahme. */
+import { alignment, travelTicks } from '@brett-und-blatt/bahn';
 import { BUILDING, WARE, WARES } from '@brett-und-blatt/fabrik';
 import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
 import { fingerprint, saveWorksite, shownEntries, type SavedWorksite } from '@brett-und-blatt/werkort';
@@ -16,7 +17,7 @@ import type { FactoryMove } from '../src/shared/moves';
 import { lineMove } from '../src/shared/tools';
 import * as stadt from '../src/stadt';
 import { HOUSES, type StoreRef } from '../src/works';
-import { ANNA, BEN, Town, cell, demolish, house, read } from './town';
+import { ANNA, BEN, Town, cell, demolish, house, railMove, read } from './town';
 
 const NOW = 1_800_000_000_000;
 /** Der Anfang einer Stadt zu einer festen Uhrzeit. */
@@ -67,6 +68,29 @@ describe('Ohne Schalter', () => {
     expect(fingerprint(Object.fromEntries([...town.rows.values()].map((r) => [String(r.id), JSON.stringify(r)])))).toBe('3d2a6014-ede13b41');
   });
 
+  // Prüfzahlen aus der Fassung `CITY_RULES` .21, in der noch das Gerät die Fahrzeit mitschickte.
+  it.each([
+    [false, ['580fc988-24d08d9b', 'f1c53e6b-e0af7da7'], 'beeb4eac-823e32c4'],
+    [true, ['2270d8dc-1bfc2631', 'a24feaac-38636887'], '75c3d99-c400c39c'],
+  ])('ein Gleis fährt, liegt im Stand und steht im Protokoll wie vorher (öffentlich: %s)', (own, stand, protokoll) => {
+    const town = new Town(own, 90, first());
+    town.do(ANNA, yard(40));
+    town.do(ANNA, { k: 'house', area: 1, type: BUILDING['stack-yard'], at: 20 * 56 + 20, ware: -1 });
+    const move = railMove(town.works);
+    const line = alignment(move.track);
+    if (!line.ok) throw new Error('kein Verlauf');
+    const { there, back } = travelTicks(line.value, 'rail', 'train')!;
+    expect(town.do(ANNA, { ...move, travel: [there, back] } as FactoryMove)).toBeNull();
+    town.run(70);
+    const fahrend = fingerprint(town.text);
+    expect(town.do(own ? ANNA : BEN, { k: 'unline', area: 0, id: town.works.rails[0]!.line.id })).toBeNull();
+    town.run(5);
+    town.expectSame();
+    for (const row of town.journal.take(town.now)) town.rows.set(row.id, row);
+    expect([fahrend, fingerprint(town.text)]).toEqual(stand);
+    expect(fingerprint(Object.fromEntries([...town.rows.values()].map((r) => [String(r.id), JSON.stringify(r)])))).toBe(protokoll);
+  });
+
   it('kennt keine Baustellen, und eine bestehende Stadt bekommt auch später keine', () => {
     const town = new Town(false, 90, first(false));
     expect(town.do(ANNA, yard(40))).toBeNull();
@@ -104,12 +128,8 @@ describe('Mit Schalter: neue Klassenstadt und private Welt', () => {
     town.do(ANNA, { k: 'house', area: 1, type: BUILDING['stack-yard'], at: 20 * 56 + 20, ware: -1 });
     town.run(300);
     expect(town.works.stores()).toHaveLength(2);
-    const [from, to] = town.works.stores().map(({ ref }) => [ref.area, ref.id] as const);
     const stock = [...town.site.stock];
-    expect(town.do(ANNA, {
-      k: 'rail', from: from!, to: to!, ware: WARE.limestone!, travel: [400, 300],
-      track: { format: 1, kind: 'rail', points: [{ x: 73_900, z: 90_000, y: 1000 }, { x: 73_900, z: 96_000, y: 1000 }] },
-    })).toBeNull();
+    expect(town.do(ANNA, railMove(town.works))).toBeNull();
     expect([town.works.rails.length, [...town.site.stock]]).toEqual([1, stock]);
     town.expectSame();
   });

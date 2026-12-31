@@ -17,10 +17,11 @@ import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
 import { abriss, brichBaustelleAb, eile, hindernis, laufe, setzeBaustelle, werteAuf, wirdBaustelle, type Baustelle, type Vorhaben } from '../baustellen';
 import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
+import { railTravel } from '../rails';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { bringStock, placeSection, counted } from '../projectWork';
 import { isClear, newProject } from '../projects';
-import { GRIFFIN_SPEED, Works, exampleWorks, type StoreRef } from '../works';
+import { GRIFFIN_SPEED, TRAVEL_MAX, Works, exampleWorks, type StoreRef } from '../works';
 import { NO_PURSE, around, charge, fetchGoods, stow, lacking, refund, unload, type Bill, type Purse } from './cost';
 import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type PlannedHouse, type Ref, type RestoredHouse, type UndoMove } from './moves';
 
@@ -239,7 +240,9 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, given: Pu
   if (move.k === 'rail') {
     if (!works.hills[move.from[0]] || !works.hills[move.to[0]]) return NO_AREA;
     const [from, to] = [move.from, move.to].map(([area, id]) => ({ area, id }));
-    return works.addRail(from!, to!, move.ware, { there: move.travel[0], back: move.travel[1] }, move.track);
+    const travel = railTravel(move.track);
+    if (!travel || Math.max(travel.there, travel.back) > TRAVEL_MAX) return 'Auf dieser Strecke kann kein Zug fahren.';
+    return works.addRail(from!, to!, move.ware, travel, move.track);
   }
   if (move.k === 'sample') return works.takeSample(move.ware);
   const { area } = move;

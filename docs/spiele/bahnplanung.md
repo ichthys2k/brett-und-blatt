@@ -93,7 +93,9 @@ Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1` (allein) und in der Grupp
 - **Zug:** eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“, eine Lok mit zwei Wagen, mit „was da ist“. Ladung höchstens, was in die Lager passt. „Abbauen“ entfernt Gleis und Linie.
 - **Speichern:** die Strecken wie die Fabrik selbst je Gerät (nicht je Pass) unter `brett-und-blatt:bahn:solo`; Fabrikstand, Kern und Gruppenformat sind unverändert.
 - **In der Gruppe:** Linie und Gleis gehen als ein Zug (`rail`) in die gemeinsame Reihe und stehen im Stand der Gruppenfabrik (Eintrag `gleise` neben den Bauplätzen, `packages/fabrik-gelaende/src/rails.ts`). Abbauen ist der gewöhnliche Zug `unline`; alle in der Gruppe dürfen beides. Höchstens 40 Punkte, damit der Zug in eine Nachricht passt.
-- **Offen:** Planungen und Kosten in der Gruppe (B8), Probe auf Kindle und mit Kindern. Wer nach dem Gleisbau dort baut, ändert die Strecke nicht.
+  - **Fahrzeit (B8):** Der Zug `rail` nennt keine Fahrzeit mehr. Server und Geräte rechnen sie selbst aus der Strecke (`railTravel` in `rails.ts`); was ein Gerät trotzdem mitschickt, zählt nicht. In Städten muss das Gleis an seinen beiden Lagern beginnen und enden (`docksAt`, 14 m), sonst wäre ein kurzes Gleis irgendwo eine Abkürzung. Ob es zu steil ist oder durch ein Haus führt, prüft weiter nur das Gerät.
+  - **Zurücknehmen (B8):** Trägt ein Gleis `delivered`, steht das im Protokoll der Stadt hinter `#` und kommt mit dem Gleis zurück. Setzen darf das Feld nur die Rücknahme der Leitung (`CitySite`). Noch trägt kein Gleis einer Stadt das Feld.
+- **Offen:** Planungen, Erdbau und Kosten in der Stadt (Rest von B8, braucht neue Einträge im Stadtstand und eine Entscheidung zum Datenschutz), Probe auf Kindle und mit Kindern. Wer nach dem Gleisbau dort baut, ändert die Strecke nicht.
 
 ## Offen bis zum Einbau
 

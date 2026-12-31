@@ -8,7 +8,7 @@
 import { TRACK_RULES, surveyTrack, travelTicks, type Alignment, type Site, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
 import { CELL_M, heightAt, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
-import type { RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
+import { DOCK, type RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { snapshot, type SuggestJob } from './railSuggest';
 
@@ -25,8 +25,6 @@ export interface Peg {
   rack?: boolean;
 }
 
-/** So nah (Meter) an der Mitte eines Lagers beginnt oder endet ein Gleis. */
-export const DOCK = 14;
 export const UP_STEP = 0.5;
 export const UP_MOST = 10;
 /** Bogenhalbmesser in Metern; der kleinste, den die Eisenbahn kann. */
