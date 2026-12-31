@@ -16,8 +16,9 @@ import type { DigWork, OrderExtras, StandingRail } from '@brett-und-blatt/graben
 import { composeGround } from '../fabrikGelaende/ground';
 import type { Runner } from '../fabrikGelaende/runner';
 import { sound } from '../../lib/sound';
-import { EARTH_LINES } from './railGuide';
+import { EARTH_LINES, GOODS_LINES } from './railGuide';
 import { MAX_RAILS, blockedBy, earthwork, survey, trainTravel } from './railModel';
+import type { RailGoods } from './railGoods';
 import type { RailStore } from './railStore';
 
 const CELL_CM = CELL_M * 100;
@@ -76,6 +77,7 @@ export class RailEarth {
   private bed: ReadonlySet<string> | null = null;
   private readonly surveys = new WeakMap<Rail, Survey>();
   private above: readonly Survey[] = [];
+  private readonly wanted = new WeakMap<Track, boolean>();
   private stalled = { key: '', why: new Map<string, string | null>() };
 
   /** Strecken, aus denen von selbst kein Gleis wurde; von Hand geht es weiter. */
@@ -131,6 +133,22 @@ export class RailEarth {
   /** Ist der Boden dieser Strecke wirklich gegraben? Dann braucht sie kein Erdprofil darüber. */
   finished(track: Track): boolean {
     return this.orderOf(track)?.done === true;
+  }
+
+  /** Darf hier das Gleis liegen? Ein Auftrag muss fertig sein; ohne ihn nur, wo es keinen braucht. */
+  private bedded(track: Track): boolean {
+    const order = this.orderOf(track);
+    if (order || !this.ordering) return order?.done ?? true;
+    // Ob es unter dem Gleis Boden zu halten gibt, ändert sich nicht.
+    let wanted = this.wanted.get(track);
+    if (wanted === undefined) this.wanted.set(track, (wanted = this.needed(surveyTrack(track, this.site))));
+    return !wanted;
+  }
+
+  /** Ist alles da, was diese Planung zum Gleis macht? Mit `goods` auch das Material, sonst nur der bestellte Boden. */
+  ready(plan: RailPlan, goods: RailGoods | null = null): boolean {
+    if (!goods?.asks(plan)) return this.finished(plan.track);
+    return goods.stateOf(plan)?.done === true && this.bedded(plan.track);
   }
 
   // ---------------------------------------------------------------- Planen
@@ -312,43 +330,49 @@ export class RailEarth {
     return [...this.rails, ...others].some((other) => refOf(other.track) === ref);
   }
 
-  /** Was Mats über den Erdbau zu sagen hat; `null`: nichts. Woran es hängt, geht vor. */
-  line(plans: readonly RailPlan[]): string | null {
-    const lines = plans.flatMap((plan) => {
+  /** Was Mats über Boden und Material zu sagen hat; `null`: nichts. Woran es hängt, geht vor. */
+  line(plans: readonly RailPlan[], goods: RailGoods | null = null): string | null {
+    const lines = plans.flatMap((plan): string[] => {
       const state = this.stateOf(plan.track);
-      if (!state) return [];
-      return [state.done ? this.waits(plan) ?? EARTH_LINES.choose : state.why ?? EARTH_LINES.working];
+      const load = goods?.stateOf(plan) ?? null;
+      if (!state && !load) return [];
+      if (this.ready(plan, goods)) return [this.waits(plan) ?? EARTH_LINES.choose];
+      return [
+        ...(state && !state.done ? [state.why ?? EARTH_LINES.working] : []),
+        ...(load ? (load.done ? [] : [load.why ? GOODS_LINES.missing : GOODS_LINES.working]) : goods?.on ? [GOODS_LINES.order] : []),
+      ];
     });
-    return lines.find((line) => line !== EARTH_LINES.working) ?? lines[0] ?? null;
+    return lines.find((line) => line !== EARTH_LINES.working && line !== GOODS_LINES.working) ?? lines[0] ?? null;
   }
 }
 
-/** Fertiger Boden wird zum Gleis, sobald klar ist, was der Zug fährt: Es gibt nur eine Ware, oder sie wurde beim Bauen gewählt. */
-export function layReady(runner: Runner, store: RailStore, earth: RailEarth): void {
+/** Sind Boden und Material fertig, wird die Planung zum Gleis, sobald klar ist, was der Zug fährt: Es gibt nur eine Ware, oder sie wurde beim Bauen gewählt. */
+export function layReady(runner: Runner, store: RailStore, earth: RailEarth, goods: RailGoods | null = null): void {
   if (runner.locked !== null) return;
   const { plans, editing } = store.get();
-  const index = plans.findIndex((plan, n) => n !== editing && !earth.failed.has(refOf(plan.track)) && wareOf(runner.works, store, earth, plan) !== null);
+  const index = plans.findIndex((plan, n) => n !== editing && !earth.failed.has(refOf(plan.track)) && wareOf(runner.works, store, earth, goods, plan) !== null);
   if (index < 0) return;
   // Vorher vermerkt: Das Verlegen meldet sich bei allen, auch bei dem, der hier aufruft.
   const ref = refOf(plans[index]!.track);
   earth.failed.add(ref);
-  if (layPlan(runner, store, earth, index, wareOf(runner.works, store, earth, plans[index]!)!)) earth.failed.delete(ref);
+  if (layPlan(runner, store, earth, index, wareOf(runner.works, store, earth, goods, plans[index]!)!, goods)) earth.failed.delete(ref);
 }
 
-function wareOf(works: Works, store: RailStore, earth: RailEarth, plan: RailPlan): number | null {
-  if (!earth.finished(plan.track) || earth.waits(plan) !== null) return null;
+function wareOf(works: Works, store: RailStore, earth: RailEarth, goods: RailGoods | null, plan: RailPlan): number | null {
+  if (!earth.ready(plan, goods) || earth.waits(plan) !== null) return null;
   const wares = works.waresAt(earth.endsOf(plan)!.from);
   const wish = store.wishes.get(refOf(plan.track));
   return wish !== undefined && wares.includes(wish) ? wish : wares.length === 1 ? wares[0]! : null;
 }
 
-export function layPlan(runner: Runner, store: RailStore, earth: RailEarth, index: number, ware: number): boolean {
+export function layPlan(runner: Runner, store: RailStore, earth: RailEarth, index: number, ware: number, goods: RailGoods | null = null): boolean {
   const plan = store.get().plans[index];
-  const ends = plan && earth.endsOf(plan);
-  const line = plan && survey(runner.works, plan.track).line;
+  if (!plan || !earth.ready(plan, goods)) return false;
+  const ends = earth.endsOf(plan);
+  const line = survey(runner.works, plan.track).line;
   if (!ends || !line) return false;
   return runner.saveRail(ends.from, ends.to, ware, trainTravel(line), plan.track, (made) => {
     sound.play('aufbau-band');
     store.settle({ track: plan.track, ...ends, line: made }, index);
-  });
+  }, goods?.orderOf(plan)?.id);
 }

@@ -5,8 +5,8 @@ import { createWorksite, loadWorksite, saveWorksite, shownEntries, type Worksite
 import { DIG_VERSIONS, cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { describe, expect, it } from 'vitest';
 import { catchUpWorksite } from '../../werkort/src/absence';
-import { gebracht, starteAnlieferung } from '../src/baustellen';
-import { neuesFuhrwerk, readFuhrwerk, stelleEin, trage, type Fuhrwerk } from '../src/fuhren';
+import { bestelleGleis, gebracht, gibGleisZurueck, gleisBestellungen, starteAnlieferung } from '../src/baustellen';
+import { geliefert, neuesFuhrwerk, readFuhrwerk, stelleEin, trage, type Fuhrwerk } from '../src/fuhren';
 import { HANG } from '../src/hill';
 import { plantSitesFrom } from '../src/plots';
 import { restoreWorks, withoutPlot } from '../src/save';
@@ -313,5 +313,33 @@ describe('Platz entfernen', () => {
     expect(back.works.fuhrwerk!.auftraege).toHaveLength(1);
     advanceTo(back, back.ms + 90_000);
     expect([back.works.hills[2]!.site.buildings.size, back.works.hills[2]!.baustellen.length, wood(back, 2)]).toEqual([1, 0, 0]);
+  });
+
+  it('behält Bestellungen für Gleise beim Laden; ihr Material kommt mit dem Platz nicht weg', () => {
+    const f = start();
+    good(f, foundingMove(f.works, 13, 15));
+    const hill = f.works.hills[2]!;
+    const at = [...Array(hill.area.side ** 2).keys()].find((n) => {
+      const place = hill.foresee(BUILDING['stack-yard'], n);
+      return typeof place !== 'string' && place.at === n;
+    })!;
+    expect(hill.build({ art: 'haus', type: BUILDING['stack-yard'], feld: at, ware: -1 })).toBeNull();
+    const store = { area: 2, id: [...hill.site.buildings.values()][0]!.id };
+    changeStock(hill.site, WARE.rail, 20);
+    const id = bestelleGleis(f.works, store, { rail: 30, gravel: 4 }, purseOf({ rail: 3, gravel: 4 })) as number;
+    expect(geliefert(f.works.fuhrwerk!, id)).toEqual({ rail: 3, gravel: 4 });
+    untilCarrying(f);
+    const stand = saved(f);
+    const back = open(stand, f.ms);
+    expect(factoryChecksum(back)).toBe(factoryChecksum(f));
+    expect(gleisBestellungen(back.works)).toEqual(gleisBestellungen(f.works));
+    const rails = (g: SharedFactory): number => g.works.hills.reduce((n, { site }) => n + site.stock[WARE.rail]!, 0);
+    const left = rails(f);
+    const bare = open(withoutPlot(stand, hill.site.id, ground, DIG_VERSIONS)!, f.ms);
+    expect(gleisBestellungen(bare.works)).toEqual([]);
+    // Nur was noch im Baulager des Platzes lag, geht mit ihm.
+    expect(rails(bare)).toBe(23 - left);
+    gibGleisZurueck(back.works, gleisBestellungen(back.works)[0]!);
+    expect([rails(back), back.works.hills[2]!.site.stock[WARE.gravel]]).toEqual([23, 4]);
   });
 });

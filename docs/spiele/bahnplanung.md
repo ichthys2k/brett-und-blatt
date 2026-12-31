@@ -84,11 +84,16 @@ Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1` (allein) und in der Grupp
   - Strecken mit fertigem Bahnauftrag zeigen den echten Boden (höchstens 5 cm neben der Gleishöhe), alle anderen weiter das Erdprofil (`earthwork`). Gibt es den Auftrag nicht mehr (Graben neu begonnen), liegt wieder das Erdprofil darüber.
   - Unter Gleisen und auf fertigem Bahnboden wird nicht gegraben, geschüttet, geebnet oder gebaut; der Auftrag lässt sich erst abbrechen, wenn das Gleis weg ist. „Abbauen“ nimmt ihn mit, der Boden bleibt.
   - Noch nicht erspielt: Der Boden für 149 m Gleis zwischen Hang und Talplatz braucht rund 820 Waren Erde, die von anderswo kommen müssen.
-- **Bauen:** kostet noch nichts. Ohne Geländeaufträge oder Träger entsteht das Gleis wie bisher sofort. Damm und Einschnitt werden nur über das Gelände gelegt (`earthwork`), der Boden des Spielstands bleibt.
+- **Material (B6, nur allein):** In einer Fabrik mit Anlieferung und Beutel (`?aufbau=1&anlieferung=1&bahn=1`) kostet jedes neue Gleis, was `Survey.cost` nennt. „Gleis bauen“ speichert die Planung und bestellt bei den Trägern (`console/bahn/railGoods.ts`); geliefert wird an das Lager am Anfang, geholt wie für Baustellen aus Baulagern und Lagern bis 128 m. Was im Beutel ist, liegt sofort dort; Baustellen gehen vor. Erst wenn alles da und mit B5 auch der Boden fertig ist, liegt das Gleis, und die Bestellung ist verbaut. Unter „Mehr“ steht je Ware, wie viel da ist und was im Lager fehlt.
+  - Gespeichert wird nur die Bestellung im vorhandenen Eintrag `fuhren`; sie nennt keine Planung. Im selben Besuch merkt sich `RailStore.orders` die Zuordnung. Nach dem Laden zählen Lieferort und die Mengen von Schienen, Schwellen, Schotter und Zahnrädern: Sie hängen nur an der Strecke, die Quader für Brücken und Mauern dagegen am Boden, den der Erdbau ändert.
+  - Passen nach dem Laden nicht gleich viele Planungen wie Bestellungen zusammen, ist die Planung verworfen oder geändert oder fehlt das Lager am Anfang, kommt alles ins Baulager (`gibGleisZurueck`). Dann steht an der Planung „Bauen“ oder „Material bestellen“. Wird der ganze Bauplatz entfernt, geht das Bestellte ins Baulager des nächsten Platzes.
+  - Bestellt bleibt bestellt: Der Preis gilt vom Tippen auf „Gleis bauen“ an. Wer erst nach dem Erdbau neu bestellt, zahlt für Mauern weniger, weil der Boden dort schon passt.
+  - „Abbauen“ gibt noch nichts zurück (B7).
+- **Bauen:** kostet ohne Anlieferung nichts. Ohne Geländeaufträge oder Träger entsteht das Gleis wie bisher sofort. Damm und Einschnitt werden nur über das Gelände gelegt (`earthwork`), der Boden des Spielstands bleibt.
 - **Zug:** eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“, eine Lok mit zwei Wagen, mit „was da ist“. Ladung höchstens, was in die Lager passt. „Abbauen“ entfernt Gleis und Linie.
 - **Speichern:** die Strecken wie die Fabrik selbst je Gerät (nicht je Pass) unter `brett-und-blatt:bahn:solo`; Fabrikstand, Kern und Gruppenformat sind unverändert.
 - **In der Gruppe:** Linie und Gleis gehen als ein Zug (`rail`) in die gemeinsame Reihe und stehen im Stand der Gruppenfabrik (Eintrag `gleise` neben den Bauplätzen, `packages/fabrik-gelaende/src/rails.ts`). Abbauen ist der gewöhnliche Zug `unline`; alle in der Gruppe dürfen beides. Höchstens 40 Punkte, damit der Zug in eine Nachricht passt.
-- **Offen:** Gruppe, Kosten aus dem Beutel (nach dem Spieletest am 2.1.), Probe auf Kindle und mit Kindern. Wer nach dem Gleisbau dort baut, ändert die Strecke nicht.
+- **Offen:** Planungen und Kosten in der Gruppe (B8), Probe auf Kindle und mit Kindern. Wer nach dem Gleisbau dort baut, ändert die Strecke nicht.
 
 ## Offen bis zum Einbau
 
@@ -132,3 +137,6 @@ Die Sätze (zum Einsprechen):
 - Der Boden für dein Gleis ist fertig. Wähle unter „Gleise verlegen“ und „Mehr“, was der Zug fahren soll.
 - Hier steht oder liegt etwas, das bleiben muss. Führ das Gleis daran vorbei oder nimm eine Brücke.
 - Hier liegt schon ein Gleis, dessen Boden bleiben muss. Halte mehr Abstand oder bleib auf seiner Höhe.
+- Die Träger bringen das Material für dein Gleis.
+- Für dein Gleis fehlt Material. Unter „Gleise verlegen“ und „Mehr“ steht, was.
+- Für dein Gleis ist noch kein Material bestellt. Tippe unter „Gleise verlegen“ und „Mehr“ auf „Material bestellen“.

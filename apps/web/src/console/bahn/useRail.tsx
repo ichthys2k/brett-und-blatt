@@ -7,6 +7,7 @@ import type { DigWork } from '@brett-und-blatt/graben';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import type { Runner } from '../fabrikGelaende/runner';
 import { RailEarth, layReady } from './railEarth';
+import { RailGoods } from './railGoods';
 import { placeAt, survey } from './railModel';
 import { RailLayer } from './RailLayer';
 import { RailPanel } from './RailPanel';
@@ -31,6 +32,19 @@ export function useRailStore(loaded: { runner: Runner } | null, scope: string, s
   return { store, rails };
 }
 
+/** Ordnet die Materialbestellungen den Planungen zu, auch wo man die Gleise nicht sieht: Was zu keiner gehört, geht ins Baulager. */
+export function useRailGoods(runner: Runner | null, store: RailStore): RailGoods | null {
+  const goods = useMemo(() => (runner ? new RailGoods(runner, store) : null), [runner, store]);
+  useEffect(() => {
+    if (!goods || !runner) return undefined;
+    const sync = (): void => goods.sync();
+    sync();
+    const stops = [runner.subscribe(sync), store.subscribe(sync)];
+    return () => stops.forEach((stop) => stop());
+  }, [goods, runner, store]);
+  return goods;
+}
+
 /** Der Boden der Bahn neben dem Graben: `earth` kennt die Aufträge, `shown` ist das Höhenfeld samt Erdprofilen der alten Strecken. */
 export interface RailGround {
   earth: RailEarth;
@@ -39,9 +53,9 @@ export interface RailGround {
 
 /**
  * Hält Gleise und Geländeaufträge im Gleichschritt, auch wo man die Gleise nicht sieht (`visible`): Der Auftrag eines stehenden
- * Gleises darf nicht abgebrochen werden. `planned`: Es gibt Geländeaufträge.
+ * Gleises darf nicht abgebrochen werden. `planned`: Es gibt Geländeaufträge. `goods`: das Material, ohne das kein Gleis entsteht.
  */
-export function useRailGround(runner: Runner | null, work: DigWork | null, store: RailStore, visible: boolean, planned: boolean): RailGround | null {
+export function useRailGround(runner: Runner | null, work: DigWork | null, store: RailStore, visible: boolean, planned: boolean, goods: RailGoods | null = null): RailGround | null {
   const earth = useMemo(() => (runner && work ? new RailEarth(runner.works, work, planned) : null), [runner, work, planned]);
   const [shown, setShown] = useState<LiveField | null>(null);
   useEffect(() => {
@@ -50,7 +64,7 @@ export function useRailGround(runner: Runner | null, work: DigWork | null, store
     const sync = (): void => {
       if (busy) return;
       busy = true;
-      if (visible) layReady(runner, store, earth);
+      if (visible) layReady(runner, store, earth, goods);
       earth.sync(store.get().rails, visible);
       setShown(earth.shown);
       busy = false;
@@ -58,11 +72,11 @@ export function useRailGround(runner: Runner | null, work: DigWork | null, store
     sync();
     const stops = [runner.subscribe(sync), store.subscribe(sync)];
     return () => stops.forEach((stop) => stop());
-  }, [earth, runner, store, visible]);
+  }, [earth, runner, store, visible, goods]);
   return useMemo(() => (earth && shown ? { earth, shown } : null), [earth, shown]);
 }
 
-export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean, ground: RailGround | null = null) {
+export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean, ground: RailGround | null = null, goods: RailGoods | null = null) {
   const planning = useSyncExternalStore(store.subscribe, () => store.get().planning);
   const rails = useSyncExternalStore(store.subscribe, () => store.get().rails);
   const [cleared, setCleared] = useState(NONE);
@@ -80,7 +94,7 @@ export function useRail(loaded: { runner: Runner } | null, store: RailStore, off
     }));
   }, [runner, rails]);
   const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} shown={ground?.shown} /> : null), [runner, store, ground?.shown]);
-  const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} /> : offered && (
+  const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} goods={goods} /> : offered && (
     <div className="ezw-zu-fuss rail-angebot">
       <button type="button" className="hfa-werkzeug" data-knopf="gleise" onClick={store.open}>
         <Sticker art="bahn" size={40} />

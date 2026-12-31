@@ -228,6 +228,11 @@ export function bestelle(werk: Fuhrwerk, ziel: Ort, waren: Waren, prio: Tragen['
   return bestellung;
 }
 
+/** Legt gleich nach dem Bestellen hin, was `nimm` hergibt; nur der Rest wird gebracht. */
+export function legeHin(werk: Fuhrwerk, id: number, nimm: (key: WareKey, n: number) => number): void {
+  for (const teil of teile(werk, id)) teil.da += nimm(WARES[teil.last.ware]!.key, (teil.menge - teil.da) / UNITS_PER_WARE) * UNITS_PER_WARE;
+}
+
 /** Was von der Bestellung schon da ist, in ganzen Waren; leer, wenn es sie nicht gibt. */
 export const geliefert = (werk: Fuhrwerk, id: number): Waren =>
   Object.fromEntries(teile(werk, id).map(({ last, da }) => [WARES[last.ware]!.key, da / UNITS_PER_WARE]));
