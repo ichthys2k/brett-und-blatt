@@ -2,6 +2,7 @@
  * Großprojekte (#2577, Z5): Schild mit dem, was die Baustelle gerade braucht, und das Fenster zum Beginnen, Beliefern und Abbauen.
  * Gemeinsam für Baumodus und zu Fuß, nur mit `?grossprojekt=1`. Regeln in `projects.ts` und `projectSite.ts`.
  */
+import { cityChurchOn } from './cityChurch';
 import { WARE, WARES, type WareKey } from '@brett-und-blatt/fabrik';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { PROJECT_IDS, kindOf, progressOf } from '@brett-und-blatt/fabrik-gelaende/projects';
@@ -85,6 +86,7 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
           return (
             <div className="hfa-bedarf" key={id}>
               <p><b>{name}.</b> {why}</p>
+              {id === 'church' && cityChurchOn() && <p>Die Kirche entsteht auf dem Kirchberg in der Stadt. Hier lieferst du die Waren an.</p>}
               <ul>
                 {sections.map((s) => (
                   <li key={s.name}><span className="hfa-bedarf-text"><span><b>{s.name}</b></span><small>{goodsText((Object.entries(s.needs) as [WareKey, number][]).map(([key, n]) => [WARE[key], n]))}</small></span></li>
