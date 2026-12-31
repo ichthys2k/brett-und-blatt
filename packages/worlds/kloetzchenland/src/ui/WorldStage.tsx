@@ -65,7 +65,7 @@ import {
   type FeedTone,
   type HudPlacement,
 } from '@brett-und-blatt/hud';
-import { bringToSlot, reconcileSlots, slotContainer, type SlotLayout, type SlotPrefer, beutelToContainer, bulkIntents, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type Container, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
+import { bindingsFor, bringToSlot, reconcileSlots, slotContainer, type SlotLayout, type SlotPrefer, beutelToContainer, bulkIntents, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type Container, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
 import { askConfirm, KnsButton, type SoundName, padPointerActive } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -6554,6 +6554,25 @@ export function KloetzchenWorldView({
     else if (contextKind === 'leben') lifePrimaryRef.current?.();
     else if (contextKind === 'tisch' || contextKind === 'portal' || contextKind === 'ort') onHudAction('tisch');
   };
+  // Liegt der Beutel auf E, gehört die Taste ganz der Welt; vor einem Ding benutzt sie es (#2577). Sonst (Dorf) öffnet E
+  // das Menü, wenn es nichts zum Hinsetzen oder Benutzen gibt.
+  const eOnBag = bindingsFor(hudSpec, hudMode, 'keyboard').some((x) => x.action === 'bag' && x.input === 'key:KeyE');
+  const eKey = eOnBag ? (false as const) : () => contextKind !== null;
+  const eKindRef = useRef(contextKind);
+  eKindRef.current = contextKind;
+  useEffect(() => {
+    if (!eOnBag) return;
+    const onE = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyE' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[aria-modal="true"]')) return;
+      // Hinsetzen und Reiten bleiben auf O.
+      const kind = eKindRef.current;
+      if (kind === null || kind === 'sitzen' || kind === 'leben') return;
+      e.preventDefault();
+      contextRunRef.current?.();
+    };
+    window.addEventListener('keydown', onE, true);
+    return () => window.removeEventListener('keydown', onE, true);
+  }, [eOnBag]);
   /** Taste im Ereignisband: am Controller trägt nur der Anlass der Kontexttaste „LT“, sonst die Taste der Aktion. */
   const contextKey = (kind: NonNullable<typeof contextKind>, action: string): string | null => (device === 'gamepad' ? (contextKind === kind ? 'LT' : null) : (keyHint(hudSpec, hudMode, action, device) ?? (contextKind === kind ? keyHint(hudSpec, hudMode, 'benutzen', device) : null)));
   /** Beschriftung: „LT Tür öffnen“ am Controller, sonst „Tür öffnen (O)“. */
@@ -7128,7 +7147,7 @@ export function KloetzchenWorldView({
             feed: <EventFeed lines={feed.lines} />,
             radialButton: hasReactions ? <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} /> : null,
             // Weltmenü statt Kopfzeile (G1 #1966): alle früheren Kopfzeilen-Knöpfe stehen in `menuSections`.
-            menuButton: <WorldMenu title={variant.name} subtitle={zoneName ?? undefined} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
+            menuButton: <WorldMenu title={variant.name} subtitle={zoneName ?? undefined} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} eKey={eKey} />,
             world: chipOn ? (
               <WorldChipView place={zoneName ?? placeHere?.name ?? biomeName ?? variant.name} dayNight={dayNight} daySync={daySync} wetterRef={wetterOn ? wetterRef : null} note={worldNote ?? null} {...(variant.tableRooms ? { onHome: () => requestBackToSpawn() } : {})} />
             ) : null,

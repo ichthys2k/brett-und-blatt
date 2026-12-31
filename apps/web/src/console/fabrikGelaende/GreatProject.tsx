@@ -61,7 +61,7 @@ export function ProjectButton({ runner, area, onOpen }: { runner: Runner; area: 
   const hill = runner.works.hills[area] ?? null;
   useProjectNews(hill, () => undefined);
   return hill && projectsOn() ? (
-    <button type="button" className="hfa-werkzeug hfa-neu hfa-siedlung" data-knopf="projekt" onClick={onOpen}>
+    <button type="button" className="hfa-werkzeug hfa-neu hfa-siedlung" data-knopf="projekt" data-taste="K" onClick={onOpen}>
       <Sticker art="aufzug" size={26} />
       {projectLine(hill)}
     </button>

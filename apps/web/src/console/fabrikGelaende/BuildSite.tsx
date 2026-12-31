@@ -10,7 +10,7 @@ export function BuildSiteCard({ works, area, id, onRush, onCancel, onClose }: { 
   if (!site || !works.fuhrwerk) return null;
   const why = warumWartet(works, site);
   return (
-    <div className="hfa-karte" role="group" aria-label="Baustelle" data-testid="hill-baustelle">
+    <div className="hfa-karte" data-maus-frei="" role="group" aria-label="Baustelle" data-testid="hill-baustelle">
       <strong>Baustelle: {houseName(site.type)}</strong>
       <span>{gebracht(works.fuhrwerk, site).map(({ ware, da, braucht }) => `${WARES[ware]!.name} ${da} von ${braucht}`).join(' · ')}</span>
       {why && <span role="status">{why}</span>}

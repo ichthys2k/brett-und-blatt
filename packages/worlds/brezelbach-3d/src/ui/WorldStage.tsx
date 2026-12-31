@@ -2299,7 +2299,7 @@ export function Brezel3dWorldView({
           onPlaced={setPlacement}
           widgets={{
             goal: quest ? <QuestChip quest={quest} /> : null,
-            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
+            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} eKey={false} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             commandCard: (
               <CommandCard

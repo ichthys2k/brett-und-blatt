@@ -52,7 +52,7 @@ export function InfoButton({ type, recipe }: { type: number; recipe?: number | u
   };
   return (
     <>
-      <button ref={opener} type="button" data-knopf="info" aria-label={`Info: ${houseName(type)}`} aria-haspopup="dialog" onClick={() => setShown(type)}>Info</button>
+      <button ref={opener} type="button" data-knopf="info" data-taste="I" aria-label={`Info: ${houseName(type)}`} aria-haspopup="dialog" onClick={() => setShown(type)}>Info</button>
       {info && (
         // Je Haus ein neues Fenster: Es beginnt oben und hat den Fokus wieder bei sich.
         <KnsDialog

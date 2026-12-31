@@ -2067,7 +2067,7 @@ export function SammelWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
-            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
+            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} {...(mode === 'befehlen' ? { eKey: false as const } : {})} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             run:
               placement?.form === 'phone-landscape' && mode === 'befehlen' ? null : (

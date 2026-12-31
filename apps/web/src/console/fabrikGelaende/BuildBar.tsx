@@ -170,7 +170,7 @@ function Catalog({ selected, recipe, onPick, offers, lacks, rare, onClose }: Omi
   }
   const group = HOUSE_GROUPS.find((g) => g.id === open)!;
   return (
-    <div className="hfa-bauhaus" role="group" aria-label="Katalog der Häuser" data-testid="hill-katalog">
+    <div className="hfa-bauhaus" role="group" aria-label="Katalog der Häuser" data-testid="hill-katalog" data-maus-frei="">
       <div className="hfa-katalog-kopf">
         <div className="hfa-gruppen" role="group" aria-label="Art wählen">
           {HOUSE_GROUPS.map((g) => (
@@ -184,10 +184,10 @@ function Catalog({ selected, recipe, onPick, offers, lacks, rare, onClose }: Omi
       </div>
       <div className="hfa-regal">
         <div className="hfa-liste" role="group" aria-label="Haus wählen">
-          {group.houses.filter((key) => offers(BUILDING[key])).map((key) => {
+          {group.houses.filter((key) => offers(BUILDING[key])).map((key, i) => {
             const type = BUILDING[key];
             return (
-              <button key={key} type="button" data-knopf={key} className="hfa-taste hfa-kachel" aria-pressed={type === selected} data-fehlt={lacks(type) ? '' : undefined} onClick={() => onPick(type)}>
+              <button key={key} type="button" data-knopf={key} data-taste={tileKey(i)} className="hfa-taste hfa-kachel" aria-pressed={type === selected} data-fehlt={lacks(type) ? '' : undefined} onClick={() => onPick(type)}>
                 <Sticker art={houseArt(type)} size={44} />
                 {houseName(type)}
                 {lacks(type) && <span className="hfa-marke">fehlt</span>}
@@ -196,11 +196,16 @@ function Catalog({ selected, recipe, onPick, offers, lacks, rare, onClose }: Omi
           })}
         </div>
         <Recipe type={selected} chosen={recipe} />
+        <span className="hfa-tastenhilfe">Zahl wählt · Tab nächste Art · Pfeile und Enter · E schließt</span>
         {rare}
       </div>
     </div>
   );
 }
+
+const toolKey = (i: number): string | undefined => (i < 9 ? String(i + 1) : undefined);
+/** 1 bis 9 und 0, danach dasselbe mit Umschalt. */
+const tileKey = (i: number): string | undefined => (i < 20 ? `${i < 10 ? '' : '⇧'}${(i % 10 + 1) % 10}` : undefined);
 
 export interface ToolButton { id: string; label: string; art: ArtName; pressed?: boolean; disabled?: boolean; focus?: boolean; onPress: () => void }
 
@@ -208,18 +213,19 @@ export interface ToolButton { id: string; label: string; art: ArtName; pressed?:
 export function ToolRow({ tools, more }: { tools: readonly ToolButton[]; more: readonly ToolButton[] }) {
   const [wanted, setWanted] = useState(false);
   const open = wanted || more.some((t) => t.pressed);
-  const button = (t: ToolButton) => (
-    <button key={t.id} type="button" data-knopf={t.id} className="hfa-werkzeug" aria-pressed={t.pressed} disabled={t.disabled} data-bub-autofocus={t.focus ? '' : undefined} onClick={t.onPress}>
+  // Zahlen zählen, was man sieht; nach „Mehr“ gelten sie den Knöpfen darüber.
+  const button = (t: ToolButton, key: string | undefined) => (
+    <button key={t.id} type="button" data-knopf={t.id} data-taste={key} className="hfa-werkzeug" aria-pressed={t.pressed} disabled={t.disabled} data-bub-autofocus={t.focus ? '' : undefined} onClick={t.onPress}>
       <Sticker art={t.art} size={36} />
       {t.label}
     </button>
   );
   return (
     <div className="hfa-werkzeuge" role="group" aria-label="Werkzeuge">
-      {open && <div className="hfa-mehr">{more.map(button)}</div>}
+      {open && <div className="hfa-mehr" onClick={() => setWanted(false)}>{more.map((t, i) => button(t, wanted ? toolKey(i) : undefined))}</div>}
       <div className="hfa-haupt">
-        {tools.map(button)}
-        <button type="button" className="hfa-werkzeug" aria-expanded={open} onClick={() => setWanted(!open)}>
+        {tools.map((t, i) => button(t, wanted ? undefined : toolKey(i)))}
+        <button type="button" data-knopf="mehr" data-taste={wanted ? '0' : toolKey(tools.length)} className="hfa-werkzeug" aria-expanded={open} onClick={() => setWanted(!open)}>
           <Sticker art="mehr" size={36} />
           Mehr
         </button>

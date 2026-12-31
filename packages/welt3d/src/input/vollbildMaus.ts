@@ -251,6 +251,11 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
     };
     // Der angeklickte Knopf behält den Fokus: Leertaste (Springen) würde ihn sonst „drücken“ und die Maus wieder freigeben.
     const onKeyDown = (e: KeyboardEvent) => {
+      // Alt halten gibt die Maus frei, loslassen fängt sie wieder (#2577). Nicht Alt Gr (rechts).
+      if (e.code === 'AltLeft') {
+        if (e.repeat ? fang.zustand === 'bereit' : fang.halten()) e.preventDefault();
+        return;
+      }
       if (e.code !== 'Escape') void ersteGeste();
       // Steam Deck im Desktop-Modus (A sendet Enter, B sendet Esc und löst damit die Maus): Enter fängt sie wieder.
       if (e.code === 'Enter' && e.isTrusted !== false && erlaubtRef.current && !fensterOffen() && fang.zustand === 'bereit') {
@@ -265,7 +270,14 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
         e.preventDefault();
       }
     };
+    // Ohne `preventDefault` öffnet Alt unter Windows und in Firefox die Menüleiste.
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'AltLeft') return;
+      if (fang.zustand === 'gefangen' || fang.zustand === 'bereit') e.preventDefault();
+      fang.loslassen(fensterOffen());
+    };
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
     document.addEventListener('pointerlockchange', onLock);
     document.addEventListener('pointerlockerror', onError);
     document.addEventListener('visibilitychange', onHidden);
@@ -285,6 +297,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>, options
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
       shell?.removeEventListener('focusin', onFocusIn);
       shell?.removeEventListener('pointerdown', onDown, true);
       shell?.removeEventListener('pointerup', onUp, true);
@@ -433,7 +446,7 @@ export function immersionMenuItems(vm: VollbildMaus, mausHinweis = 'Blick mit de
           ? `${mausHinweis}. Nach dem Menü ist sie wieder gefangen.`
           : vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler'
             ? vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'
-            : `${mausHinweis}. Fenster und Menü geben sie frei.`,
+            : `${mausHinweis}. Fenster und Menü geben sie frei, Alt halten auch.`,
       onSelect: () => vm.toggleMaus(),
       attrs: { 'data-maus-fangen': '', 'data-maus-zustand': vm.mausZustand },
     });
