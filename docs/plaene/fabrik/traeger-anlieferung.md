@@ -30,7 +30,7 @@ Esel und Träger gibt es heute nur auf **Linien** von Lager zu Lager. Baustellen
 3. Nur Gebäude mit Preis werden Baustellen. Kostenloses (Bahnen, Wellen, Gräben, Weichen, Lager, Ziel, Holzplatz) steht wie heute sofort. So kann man sich nie festbauen.
 4. Die Baustelle **sperrt ihre Felder** (in `Hill.plot()` und `foresee` wie die Halden über `blocked`). Geebnet und in den Kern gesetzt wird erst beim Fertigwerden (`Hill.build`).
 5. **Die Regel hängt am Spielstand**, nicht an der Adresse: neuer Eintrag `anlieferung: '1'` im gesicherten Stand. Ohne ihn bleibt alles wie heute. Zum Ausprobieren setzt `?anlieferung=1` den Eintrag nur beim Anlegen eines eigenen neuen Stands. Bestehende Stände werden nicht umgestellt, ohne dass der Auftraggeber zustimmt.
-6. Fuhren nur **innerhalb eines Bauplatzes**. Waren von anderswo kommen wie heute über Linien in ein Lager des Platzes.
+6. Fuhren holen aus denselben Quellen, aus denen bezahlt wird. Solange es nur den eigenen Bauplatz gibt: dessen Baulager und Lager. Kommt Paket E5 aus [`grundriss.md`](grundriss.md) (Bezahlen aus Lagern bis 128 m, auch über Platzränder), gilt dieselbe Reichweite für die Fuhren; `Ort.area` ist dafür schon vorgesehen, die Weglänge wird dann in Weltkoordinaten gerechnet. Weiter Entferntes kommt wie heute über Linien.
 7. Das Baulager bekommt eine sichtbare Stelle (Mitte der unteren Kante der Baufläche, berechnet, nicht gespeichert). Dort holen die Träger ab, was in `site.stock` liegt.
 8. Die Tierart ist nur Darstellung: eine Tabelle in der Web-App, die Regeln kennen nur „Träger“ (5 Waren) und „Lasttier“ (10 Waren). So lässt sich das Tier jederzeit tauschen.
 
@@ -55,11 +55,30 @@ Achtung: `(tx, tz)` heißt im Code schon die 64-m-Kachel, deshalb `(i, j)`. Erde
 
 **Schnittstelle zum Geländeplan:** Der Geländeplan liefert `openWork(order, field) → { kind: 'dig' | 'dump', i, j, material?, units }[]` in fester Reihenfolge. `dig` ist ein Auftrag `arbeiten` (Arbeiter verweilt am Punkt, der Stich läuft als vorhandener `TerrainCommand`, der Aushub liegt als Haufen am Feldrand und ist danach Quelle). `dump` heißt: erst `tragen` zum Punkt, dann `arbeiten`. Arbeiter, Wege und Zuteilung gehören diesem Plan, die Geländeaufträge dem anderen.
 
+## 3a. Stufen der Lasttiere (Vorschlag)
+
+Wunsch des Auftraggebers: mehrere Stufen, etwa ein Esel, der später einen Anhänger bekommt. Alle Werte sind Startwerte; Traglast in Waren je Fuhre.
+
+| Nr. | Stufe | Traglast | Tempo Wiese / Weg | frei durch |
+|---|---|---|---|---|
+| 1 | Träger mit Kiepe | 5 | mittel / mittel | von Anfang an |
+| 2 | Packziege | 7 | mittel / mittel, klettert | Holz |
+| 3 | Esel | 10 | mittel / schnell | Bretter |
+| 4 | Esel mit Anhänger | 20 | langsam / schnell | Bretter, Zahnräder |
+| 5 | Maultier mit Planwagen | 28 | langsam / schnell | Zahnräder, Schotterweg |
+| 6 | Ochsenkarren | 40 | sehr langsam / langsam | Quader, Zahnräder |
+| 7 | Riesenameise | 15 | schnell / schnell, jede Rampe | eigenes Ameisennest |
+| 8 | Kippkäfer (Erde, Schotter) | 35 | langsam / mittel | Nest, Eisen |
+| 9 | Doppelgespann mit zwei Wagen | 60 | nur auf Wegen | Pflasterstraße |
+| 10 | Elefant | 80 | langsam / mittel | Handel mit Fernländern |
+
+Die Stufen sind eine Tabelle in `packages/fabrik-gelaende/src/fuhren.ts` (Traglast, Takte je Feld auf Wiese und Weg, Ladezeit, Preis); nie umsortieren, Nummern stehen im Spielstand. Das ersetzt Festlegung 8 (nur zwei Arten) und gehört von Anfang an in P1. Freischalten und Aufwerten ist ein neues Paket **P10** (braucht P4 und P5, stark): neuer Zug `{k:'upgrade'}` (Rechte in `shared/city.ts`, Eintrag in `shared/chronicle.ts`), Preis über `cost.ts`, Figuren je Stufe wie in P7. Erste Lieferung: Stufen 1, 3, 4; die übrigen folgen einzeln. Stufen, die Wege oder Gelände brauchen (5, 7, 8, 9), hängen an `RoadNet` bzw. den Geländeaufträgen. Nutzen Linien später dieselben Tiere, werden sie in `VEHICLE_LOADS` nur **hinten angehängt** (dann im Kern, mit Versionsregel). Figuren je Fuhre aus höchstens einem zusätzlichen Zeichenaufruf je Art.
+
 ## 4. Offene Fragen (für den Auftraggeber)
 
 | | Frage | Vorschlag |
 |---|---|---|
-| O1 | Welches Lasttier? A Riesenameise, B Lastkäfer, C Esel (vorhanden), D Ochse | A, die Menschen mit Kiepe bleiben |
+| O1 | Welche der zehn Stufen (Abschnitt 3a) kommen ins Spiel? | Zuerst 1, 3, 4, dann 6, 7, 8; die übrigen später |
 | O2 | Wie viele Arbeiter je Bauplatz? | 2 Träger und 2 Lasttiere; später je Stapelplatz oder Lagerhaus ein Lasttier mehr (kein neues Gebäude nötig) |
 | O3 | Was passiert mit dem Beutel des Kindes? | Was man selbst dabeihat, liegt beim Setzen sofort auf der Baustelle; nur der Rest wird gebracht |
 | O4 | Gilt die Anlieferung auch in Klassenstädten und der öffentlichen Stadt? | Erst in eigenen Fabriken und privaten Welten erproben, dann Städte |
@@ -87,7 +106,8 @@ corepack pnpm exec vitest run packages/fabrik-gelaende apps/web/test/fabrik
 | P4 Alleinspiel und Zurück | P3 | stark |
 | P5 Bild und Anzeige | P2 | günstig |
 | P6 Städte und private Welten | P3, O4 | stark |
-| P7 Lasttier-Figur | O1 | günstig |
+| P7 Lasttier-Figuren (Stufen 1, 3, 4) | P5 | günstig |
+| P10 Stufen freischalten | P4, P5 | stark |
 | P8 Starthilfe, Texte, Doku | P4, P5 | günstig |
 | P9 Anschluss Gelände, Bahn, Großprojekte | P4, Geländeplan | stark |
 
@@ -103,7 +123,7 @@ corepack pnpm exec vitest run packages/fabrik-gelaende apps/web/test/fabrik
 
 **P6 Städte und private Welten.** Ändern: `shared/city.ts` (öffentlich: nur eigene Baustelle abbrechen; Fuhren nehmen nur den Anteil und die Lager der Person, die gebaut hat, über `shares.during`), `shared/chronicle.ts` (Baustelle ins Protokoll, Leitung kann zurücknehmen), `stadt.ts` (`CITY_RULES` erhöhen). Neue Angaben je Person decken die Datenschutztexte evtl. nicht: vor dem Einschalten `docs/datenschutz-stadtwelt.md` vergleichen und fragen. Prüfen: F, `corepack pnpm exec vitest run apps/server`, lokaler Server (`corepack pnpm --filter @brett-und-blatt/server dev`) und `STADT_SERVER=http://127.0.0.1:8787 corepack pnpm exec vitest run apps/web/test/cityLive.test.ts` (wird ohne Variable still übersprungen).
 
-**P7 Lasttier-Figur.** Ändern: `carrierScene.ts`: Tabelle „Lasttier → Körper“, neue Körperfunktion aus `Koerper.quader` wie `donkey()`, laufende Beine wie bei den anderen. Nicht für Linien-Esel ändern. Fertig, wenn Bildschirmfoto von nah und von oben.
+**P7 Lasttier-Figuren.** Ändern: `carrierScene.ts`: Tabelle „Lasttier → Körper“, neue Körperfunktion aus `Koerper.quader` wie `donkey()`, laufende Beine wie bei den anderen. Nicht für Linien-Esel ändern. Fertig, wenn Bildschirmfoto von nah und von oben.
 
 **P8 Starthilfe, Texte, Doku.** `guide.ts`/`useFactoryGuide.tsx`: Schritte zählen erst, wenn das Gebäude steht; ein neuer Satz „Die Träger bringen jetzt alles hin.“ Geänderte Sätze brauchen neue Vorlese-Aufnahmen (nicht selbst erzeugen, Liste melden). Doku `docs/spiele/fabrik.md`, Neuigkeit unter `content/neuigkeiten/`, Chronik unter `docs/chronik/`. Danach `corepack pnpm check`.
 
