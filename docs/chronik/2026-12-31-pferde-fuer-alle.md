@@ -1,0 +1,1 @@
+**31. Dezember 2026 – Pferde für alle (Refs #2452).** Reitpferd, Gestüt Marbach und die Reitstunde sind ohne Testzugang da (Cornelius' Wort); `?pferd=0` schaltet ab (`packages/worlds/mutschelbach/src/ui/WorldStage.tsx`, `apps/web/src/console/welten/ConsoleWorld.tsx`, `packages/quests/src/chapters/reitstunde.ts`). Mitspieler sehen das Pferd noch nicht.

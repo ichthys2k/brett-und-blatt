@@ -199,7 +199,7 @@ export interface MutschelbachWorldViewProps {
     elsewhere?: (gameId: string, ortId: string) => { label: string; run: () => void } | null;
   };
   /** Auskunft und Knöpfe zu Rathaus, Turniertafel, Schwarzem Brett, Spiegel, Laden und Mats. `vr`: in der VR-Brille gelesen. */
-  /** Das eigene Pferd (nur mit `?pferd=1`): Bindung und Aussehen, gespeichert von der App. */
+  /** Das eigene Pferd (`?pferd=0` schaltet es ab): Bindung und Aussehen, gespeichert von der App. */
   pferdSpeicher?: PferdSpeicher;
   placeInfo?: (placeId: string, vr?: boolean) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
   onPlaceAction?: (placeId: string, actionId: string) => void;
@@ -352,7 +352,7 @@ export interface SceneProps {
   schlitten: SchlittenSzene;
   /** Der eigene Drache. */
   drache: DracheSzene;
-  /** Das Reitpferd der Reitprobe (`?pferd=1`). */
+  /** Das Reitpferd. */
   pferd: PferdSzene;
   folgen: FolgenSzene;
   /** Ein Tor zu einer Nebenwelt (oder zurück) ist in Reichweite. */

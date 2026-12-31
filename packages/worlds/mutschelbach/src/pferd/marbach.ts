@@ -1,5 +1,5 @@
 /*
- * Das Gestüt Marbach auf der Albhochfläche (30.12.2026, nur `?pferd=1`), nach dem Vorbild an der Lauter bei Gomadingen:
+ * Das Gestüt Marbach auf der Albhochfläche (30.12.2026), nach dem Vorbild an der Lauter bei Gomadingen:
  * Gestütshof mit Stutenbrunnen, weiße Ställe mit roten Dächern, Reithalle, Reitplatz, Koppeln mit der hellen Araberherde
  * und eine Allee von Norden. Rein als Daten in Metern (x nach Osten, z nach Süden), ohne three und DOM. Gebaut wird in
  * `../ui/Gestuet.tsx` auf dem vorhandenen Gelände; Höhen bleiben, wie sie sind.
