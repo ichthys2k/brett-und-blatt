@@ -50,7 +50,7 @@ function openSource(at: Place, planning: boolean): DigSource {
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */
-export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten'> {
+export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten' | 'benutzen'> {
   /** `digging`: Die Grube ist da und stellt das gemeinsame Höhenfeld. */
   inhalt: (digging: boolean) => ReactNode;
   field: LiveField | null;
@@ -232,6 +232,7 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   const plots = guest?.travel;
   const reise = guest?.reise;
   const tasten = guest?.tasten;
+  const benutzen = guest?.benutzen;
   // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
   const travel = useMemo(() => {
     if (!spot) return undefined;
@@ -239,8 +240,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
     return [...(atFactory ? ways.reverse() : ways), ...(plots ?? [])];
   }, [spot, start, atFactory, plots]);
   const werk = useMemo(
-    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}), tasten }),
-    [start, ready, inhalt, solids, frei, travel, context, reise, tasten],
+    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}), tasten, benutzen }),
+    [start, ready, inhalt, solids, frei, travel, context, reise, tasten, benutzen],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} />;
 }

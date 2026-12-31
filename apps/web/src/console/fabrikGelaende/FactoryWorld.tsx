@@ -49,23 +49,23 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   const tracks = useRailStore(loaded, scope);
   rails.current = tracks.store;
   const guide = railed && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} /> : undefined;
-  const { solids, inhalt, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide);
+  const { solids, inhalt, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide);
   const railway = useRail(railed ? loaded : null, tracks.store, near && !building);
   // Eine neue Liste pflanzt die Ferne neu, darum getrennt vom Rest.
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const werk = useMemo(
     () => ({
-      start: FACTORY_SPOT, frei, solids, reise, tasten, inhalt: <>{inhalt(false)}{railway.layer}</>,
+      start: FACTORY_SPOT, frei, solids, reise, tasten, benutzen, inhalt: <>{inhalt(false)}{railway.layer}</>,
       // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
       ...(travel.length > 0 ? { travel: near ? [...travel, TO_FACTORY] : [TO_FACTORY, ...travel] } : {}),
     }),
-    [inhalt, solids, frei, travel, near, reise, railway.layer, tasten],
+    [inhalt, solids, frei, travel, near, reise, railway.layer, tasten, benutzen],
   );
   return (
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} guest={{ depot, grounds, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, tasten, onWork: setWork }} />
+          <DigWorld mine={mine} home={home} guest={{ depot, grounds, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, benutzen, tasten, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} factory werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}

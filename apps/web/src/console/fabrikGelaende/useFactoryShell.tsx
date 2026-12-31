@@ -15,6 +15,8 @@ import { FoundDialog, plotAt, type Tile } from './Found';
 import type { Runner } from './runner';
 import { SettlementButton, SettlementDialog } from './Settlement';
 import { ProjectButton, ProjectDialog } from './GreatProject';
+import { InventoryDialog, useStoreBefore } from './Inventory';
+import { YARD } from './inventory';
 import { Sticker } from './sticker';
 import { useFactoryGuide } from './useFactoryGuide';
 import { WorldBuild } from './WorldBuild';
@@ -69,6 +71,8 @@ export function useFactoryShell(
   const [shown, setShown] = useState<number | null>(null);
   /** Platz, dessen Großprojekt gerade gezeigt wird. */
   const [project, setProject] = useState<number | null>(null);
+  /** Das Lager, das gerade offen ist. */
+  const [store, setStore] = useState<{ area: number; id: number } | null>(null);
   /** Der Platz, an dem der Baumodus beginnt. */
   const [start, setStart] = useState(0);
   const [wanted, setBuilding] = useState(false);
@@ -84,6 +88,7 @@ export function useFactoryShell(
     if (count < most) {
       setBuilding(false);
       setHere(NOWHERE);
+      setStore(null);
       setStart(0);
     }
   }
@@ -128,6 +133,18 @@ export function useFactoryShell(
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [act]);
+  /** Trägt die Welt ein: wo die eigene Figur steht. */
+  const stands = useRef<(() => { x: number; z: number }) | null>(null);
+  const feetAt = useCallback(() => stands.current?.() ?? null, []);
+  const before = useStoreBefore(loaded?.runner ?? null, feetAt, offered);
+  /** „Benutzen“ vor einem Lager: Klick, E und der Daumenknopf kommen aus der Welt, LT von hier. */
+  const openStore = useRef<(() => void) | null>(null);
+  openStore.current = before && offered ? () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setStore(before);
+  } : null;
+  const benutzen = useCallback(() => openStore.current?.(), []);
+  const closeStore = useCallback(() => setStore(null), []);
   // LT selbst abfragen: Die Absicht „hochrollen“ dazu meldet auch der rechte Stick, der hier nur umsieht.
   const held = useRef(false);
   useDirectGamepad(({ padIndex }) => {
@@ -135,7 +152,9 @@ export function useFactoryShell(
     const pressed = down && !held.current;
     held.current = down;
     // Abseits der Plätze gehört LT dem Graben, falls man eine Schaufel dabeihat; der Knopf geht auch mit dem Zeiger (R3).
-    if (pressed && act && (offered || !digs.current) && !topModal()) act();
+    if (!pressed || topModal()) return;
+    if (openStore.current) openStore.current();
+    else if (act && (offered || !digs.current)) act();
   });
   // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
   const starter = useFactoryGuide(loaded?.runner ?? null, scope, !guide && ((offered && nearest < 2) || building), building);
@@ -164,8 +183,6 @@ export function useFactoryShell(
 
   /** Trägt die Welt ein: setzt die Figur um. */
   const reise = useRef<((at: { x: number; z: number; yaw: number }) => void) | null>(null);
-  const stands = useRef<(() => { x: number; z: number }) | null>(null);
-  const feetAt = useCallback(() => stands.current?.() ?? null, []);
   const digs = useRef(false);
   /** Wechselt der Baumodus auf einen fernen Platz, geht die Figur mit: Nur um sie herum zeichnet die Welt den Boden genau. */
   const go = useCallback((area: number) => {
@@ -184,6 +201,8 @@ export function useFactoryShell(
 
   // Am Controller liegt „Bauen“ auf LT, sonst auf N.
   const hint = buildKeyHint(inputSource, finePointer());
+  // Vor einem Lager öffnet LT das Lager.
+  const padlessHint = buildKeyHint(inputSource, finePointer(), '');
   // In den Fernländern liegt die Probe für den Handelsposten (D8).
   const [find, setFind] = useState<number | null>(null);
   useEffect(() => {
@@ -214,10 +233,18 @@ export function useFactoryShell(
         <div className="ezw-zu-fuss hill-zu-fuss">
           {warning || !mats ? <span className="ezw-schild" role="status">{warning ?? note}</span> : null}
           {mats}
-          <button type="button" className="hfa-werkzeug" onClick={build}>
-            <Sticker art="bauen" size={40} />
-            Bauen{hint}
-          </button>
+          <div className="hfa-nebeneinander">
+            <button type="button" className="hfa-werkzeug" onClick={build}>
+              <Sticker art="bauen" size={40} />
+              Bauen{before ? padlessHint : hint}
+            </button>
+            {before && (
+              <button type="button" className="hfa-werkzeug" data-knopf="lager" onClick={benutzen}>
+                <Sticker art="stack-yard" size={40} />
+                {before.id === YARD ? 'Baulager' : 'Lager'} öffnen{inputSource === 'gamepad' ? ' (LT)' : hint && ' (E)'}
+              </button>
+            )}
+          </div>
           <SettlementButton runner={loaded.runner} area={nearest} onOpen={() => setShown(nearest)} />
           <ProjectButton runner={loaded.runner} area={nearest} onOpen={() => setProject(nearest)} />
           {vacant && newPlot('')}
@@ -234,9 +261,10 @@ export function useFactoryShell(
       )}
       {asked && loaded && <FoundDialog works={loaded.runner.works} tile={asked} group={group} onFound={found} onClose={() => setAsked(null)} />}
       {shown !== null && loaded && <SettlementDialog runner={loaded.runner} area={shown} onClose={() => setShown(null)} />}
+      {store && loaded && <InventoryDialog runner={loaded.runner} area={store.area} id={store.id} feet={feetAt} onClose={closeStore} />}
       {project !== null && loaded && <ProjectDialog runner={loaded.runner} area={project} onClose={() => setProject(null)} />}
-      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, remove: group ? undefined : loaded.remove, restart: group ? undefined : loaded.restart }} onDone={done} />}
+      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, feet: feetAt, remove: group ? undefined : loaded.remove, restart: group ? undefined : loaded.restart }} onDone={done} />}
     </>
   );
-  return { solids, inhalt, building: building || asked !== null || shown !== null || project !== null, overlay, near, context, cleared, travel, reise, tasten: act ? KEYS : undefined };
+  return { solids, inhalt, building: building || asked !== null || shown !== null || project !== null || store !== null, overlay, near, context, benutzen, cleared, travel, reise, tasten: act ? KEYS : undefined };
 }

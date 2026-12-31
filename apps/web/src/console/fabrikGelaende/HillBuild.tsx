@@ -14,6 +14,8 @@ import type { Handlung } from '../echazwerk/bedienung';
 import { GRUENDE, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
 import { AnimalsDialog } from './Animals';
+import { InventoryDialog, OpenStoreButton } from './Inventory';
+import { YARD } from './inventory';
 import { BuildSiteCard } from './BuildSite';
 import { RecipeRow, recipeChoices } from './RecipeRow';
 import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
@@ -41,7 +43,7 @@ import { foundingBuild, previewPlot, type NewHouse, type PlotPreview } from '@br
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
-type Dialog = { art: 'linien' } | { art: 'siedlung' } | { art: 'lasttiere' } | { art: 'projekt' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
+type Dialog = { art: 'linien' } | { art: 'siedlung' } | { art: 'lasttiere' } | { art: 'lager'; id: number } | { art: 'projekt' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
 const TOOLS: readonly { id: Tool; label: string; art: ArtName }[] = [
   { id: 'schauen', label: 'Ansehen', art: 'ansehen' },
   { id: 'haus', label: 'Haus', art: 'bauen' },
@@ -87,6 +89,8 @@ export interface Founding {
   start: number;
   /** Der Baumodus wechselt auf diesen Platz. */
   go: (area: number) => void;
+  /** Wo die eigene Figur steht: Umräumen geht nur beim Lager. */
+  feet?: () => { x: number; z: number } | null;
   /** Nur allein: entfernt den selbst angelegten Platz mit diesem Werkort. */
   remove?: ((siteId: number) => Promise<boolean>) | undefined;
   /** Nur bei der eigenen Fabrik des Passes: löscht sie und beginnt neu. */
@@ -127,6 +131,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const [dialog, setDialog] = useState<Dialog | null>(null);
   /** Steigt mit jedem Druck auf „Haus“ und öffnet damit den Katalog wieder. */
   const [asked, setAsked] = useState(0);
+  const closeDialog = useCallback(() => setDialog(null), []);
   const count = works.hills.length;
   /** Das gewählte Rezept, falls es nicht die Vorgabe ist. */
   const chosen = (type: number): { recipe?: number } => {
@@ -537,7 +542,12 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       <>
         <TopSigns
           message={text ?? about ?? runner.locked ?? note} hill={hill} area={active}
-          info={described && <InfoButton key={`${active}-${described.id}`} type={described.type.id} recipe={described.recipe ? RECIPES.indexOf(described.recipe) : undefined} />}
+          info={described && (
+            <>
+              <InfoButton key={`${active}-${described.id}`} type={described.type.id} recipe={described.recipe ? RECIPES.indexOf(described.recipe) : undefined} />
+              {described.type.kind === 'store' && <OpenStoreButton name={houseName(described.type.id)} onOpen={() => setDialog({ art: 'lager', id: described.id })} />}
+            </>
+          )}
           stand={[
             `${hill.area.name} · ${stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'}`,
             heaps.length > 0 && `Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`,
@@ -630,7 +640,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
                 : { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
               { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
             ]}
-            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...(works.fuhrwerk ? [{ id: 'lasttiere', label: 'Lasttiere', art: 'lasttiere' as const, onPress: () => setDialog({ art: 'lasttiere' }) }] : []), ...(great ? [{ id: 'projekt', label: 'Großprojekt', art: 'aufzug' as const, onPress: () => setDialog({ art: 'projekt' }) }] : []), ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : []), ...(restart ? [{ id: 'neu-anfangen', label: 'Neu anfangen', art: 'neu' as const, disabled: runner.locked !== null, onPress: () => void again() }] : [])]}
+            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...(purse ? [{ id: 'baulager', label: 'Baulager', art: 'stack-yard' as const, onPress: () => setDialog({ art: 'lager', id: YARD }) }] : []), ...(works.fuhrwerk ? [{ id: 'lasttiere', label: 'Lasttiere', art: 'lasttiere' as const, onPress: () => setDialog({ art: 'lasttiere' }) }] : []), ...(great ? [{ id: 'projekt', label: 'Großprojekt', art: 'aufzug' as const, onPress: () => setDialog({ art: 'projekt' }) }] : []), ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : []), ...(restart ? [{ id: 'neu-anfangen', label: 'Neu anfangen', art: 'neu' as const, disabled: runner.locked !== null, onPress: () => void again() }] : [])]}
           />
         </div>
         {dialog?.art === 'plaetze' && (
@@ -657,6 +667,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
         )}
         {dialog?.art === 'siedlung' && <SettlementDialog runner={runner} area={active} onClose={() => setDialog(null)} />}
         {dialog?.art === 'lasttiere' && <AnimalsDialog runner={runner} area={active} near={near} onClose={() => setDialog(null)} />}
+        {dialog?.art === 'lager' && <InventoryDialog runner={runner} area={active} id={dialog.id} feet={founding?.feet ?? noFeet} onClose={closeDialog} />}
         {dialog?.art === 'projekt' && <ProjectDialog runner={runner} area={active} onClose={() => setDialog(null)} onShow={showProject} />}
         {dialog?.art === 'linien' && (
           <LinesDialog
@@ -679,4 +690,5 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   };
 }
 
+const noFeet = (): null => null;
 const sourceWare = (type: number): number => RECIPES[defaultRecipe(type)]!.outputs[0]![0];
