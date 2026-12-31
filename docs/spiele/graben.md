@@ -98,3 +98,9 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 - Auf der Probewiese haben Bäume, Felsen, Werkbank und Ofen keine Kollision, in der Welt schon.
 - In der VR-Brille und in Räumen mit anderen wird nicht gegraben.
 - Rechenzeit und Bedienung auf echten Handys und mit echtem Controller.
+
+## Gelände planen (Probe)
+
+`#/welt/mutschelbach?graben=1&auftrag=1`, unverlinkt (Paket G4 der [Geländeaufträge](../plaene/fabrik/gelaende-auftraege.md)). Im Weltmenü unter „Einstellungen“ steht „Gelände planen“. Die beiden Ecken werden dort gesetzt, wo die Figur steht; dann wählt man Ebene, Rampe oder Kippe und die Höhe in halben Metern. Rot heißt abtragen, blau aufschütten, ein dunkles Kreuz geht nicht. Aufträge lassen sich pausieren, vorziehen und abbrechen; der Boden bleibt dabei, wie er ist. Noch arbeitet niemand die Aufträge ab (Paket G5), von Hand mitgraben zählt aber im Fortschritt.
+
+Beim Anlegen werden die Kacheln des Auftrags samt einer Kachel Rand als offenes Land festgeschrieben. An den gemeinsamen Bergen und an Fabrikplätzen bleibt der Boden zu. Wo schon offenes Land liegt, entsteht später kein neues Grabgebiet (`withArea` lässt es aus).
