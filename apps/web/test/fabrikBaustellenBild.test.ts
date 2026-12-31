@@ -1,11 +1,13 @@
 /* Was man von den Baustellen sieht: Träger und Lasttiere aus den Fuhren, Gerüst und Stapel. */
 import { BUILDING, WARE, changeStock } from '@brett-und-blatt/fabrik';
 import { setzeBaustelle, beliefere, starteAnlieferung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
+import { stelleEin } from '@brett-und-blatt/fabrik-gelaende/fuhren';
 import { openFactory } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { createWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { describe, expect, it } from 'vitest';
 import { BuildScene } from '../src/console/fabrikGelaende/buildScene';
+import { CarrierScene } from '../src/console/fabrikGelaende/carrierScene';
 import { carriersOf } from '../src/console/fabrikGelaende/carriers';
 
 function site() {
@@ -50,5 +52,16 @@ describe('Baustellen im Bild', () => {
       grown ||= hill.baustellen.length > 0 && scene.root.count > empty;
     }
     expect([loaded, grown, hill.baustellen.length]).toEqual([true, true, 0]);
+  });
+
+  it('zeichnet jede Stufe mit eigenem Körper, je Art ein Zeichenaufruf mehr', () => {
+    const { works, hill } = site();
+    starteAnlieferung(works);
+    for (const stufe of [1, 3, 4, 6] as const) stelleEin(works.fuhrwerk!, stufe, { i: 100, j: 100 });
+    const scene = new CarrierScene(works);
+    scene.update(hill.site.tick, true);
+    // Vier Rümpfe und die Beine; ohne Last kein Aufruf für Lasten.
+    expect(scene.root.children.filter((m) => m.visible)).toHaveLength(5);
+    scene.dispose();
   });
 });

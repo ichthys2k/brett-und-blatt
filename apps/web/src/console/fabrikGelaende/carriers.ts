@@ -24,6 +24,8 @@ export interface Carrier {
   lift?: number;
   /** Holz treibt flussab als Floß. */
   raft?: true;
+  /** Nur bei Arbeitern der Baustellen: ihre Stufe, danach richtet sich der Körper. */
+  stufe?: StufeNr;
 }
 
 /** Abstand vom Mittelpunkt der Lager, an dem die Wege beginnen und enden. */
@@ -52,7 +54,7 @@ function workers({ fuhrwerk }: Works, tick: number, moving: Carrier[], standing:
       const key = `${heim.i},${heim.j}`;
       const n = waiting.get(key) ?? 0;
       waiting.set(key, n + 1);
-      standing.push({ vehicle, x: heim.i * CELL_M - 2 + (n % 4) * 1.4, z: heim.j * CELL_M + 2.4 + Math.floor(n / 4) * 1.8, heading: 0, ware: -1, walking: false, way: 0 });
+      standing.push({ vehicle, stufe, x: heim.i * CELL_M - 2 + (n % 4) * 1.4, z: heim.j * CELL_M + 2.4 + Math.floor(n / 4) * 1.8, heading: 0, ware: -1, walking: false, way: 0 });
       continue;
     }
     const [dx, dz] = [(fuhre.zu.i - ort.i) * CELL_M, (fuhre.zu.j - ort.j) * CELL_M];
@@ -63,7 +65,7 @@ function workers({ fuhrwerk }: Works, tick: number, moving: Carrier[], standing:
     const [rx, rz] = length > 0 ? [-dz / length, dx / length] : [1, 0];
     const order = fuhre.phase === 'bringen' ? fuhrwerk.auftraege.find((a) => a.id === fuhre.auftrag) : undefined;
     moving.push({
-      vehicle, x: ort.i * CELL_M + dx * part + rx * side, z: ort.j * CELL_M + dz * part + rz * side, heading: Math.atan2(-dz, dx),
+      vehicle, stufe, x: ort.i * CELL_M + dx * part + rx * side, z: ort.j * CELL_M + dz * part + rz * side, heading: Math.atan2(-dz, dx),
       ware: order?.art === 'tragen' && 'ware' in order.last ? order.last.ware : -1, walking: length > 0 && part < 1, way: length * part,
     });
   }
