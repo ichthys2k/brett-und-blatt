@@ -4,6 +4,7 @@
  * diese eigenen Einträge; alles andere am Werkort bleibt, wie es ist. „Zurück“ wird nicht gesichert.
  * Rein; Ablegen und Laden macht `persist.ts` mit `useFactorySave.ts`.
  */
+import { anlieferungEntries, fuhrwerkOf, kurzePause, laufe, readBaustellen, vollende } from './baustellen';
 import { railsWithout, readRails } from './rails';
 import { readSamples } from './trade';
 import { projectsText, readProjects } from './projects';
@@ -107,6 +108,7 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
   if (works.samples.length > 0) extra.proben = JSON.stringify(works.samples);
   const projects = projectsText(works.hills);
   if (projects) extra.projekte = projects;
+  Object.assign(extra, anlieferungEntries(works));
 
   const entry: Plant = {
     id: TERRAIN_PLANT,
@@ -127,8 +129,9 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
 
 /**
  * Stellt alle Plätze aus dem Werkort wieder her. Der Werkort wird nur gelesen. Mit `now` arbeitet die Fabrik zuerst die Zeit
- * seit dem Sichern nach (höchstens 30 Tage), und die Grube folgt dem, was dabei gefördert wurde. `drop`: Kennung eines eigenen
- * Platzes, der wegfällt (`withoutPlot`).
+ * seit dem Sichern nach (höchstens 30 Tage), und die Grube folgt dem, was dabei gefördert wurde. Mit Anlieferung laufen bis zu
+ * einer Minute auch die Träger genau nach; war es länger, wird fertig, wofür alles da ist. `drop`: Kennung eines eigenen Platzes,
+ * der wegfällt (`withoutPlot`).
  */
 export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVersions, now?: number, drop?: number): RestoreResult {
   const plant = worksite.plants.find((p) => p.id === TERRAIN_PLANT);
@@ -145,7 +148,11 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   // Vor dem Nachholen merken: So viel ist im gesicherten Boden schon abgegraben.
   const mined = dugOf(read.factory, plant.saved);
   const ticks = now === undefined || plant.computedUntil === null ? 0 : takteZwischen(plant.computedUntil, now);
-  const whole = ticks > 0 ? catchUp(read.factory, ticks, { spent: (work) => work / WORK_LIMIT }).factory : read.factory;
+  const from = Math.min(...read.factory.sites.map((site) => site.tick));
+  const werk = fuhrwerkOf(plant.saved, from);
+  // Gemessen am Fuhrwerk: Der Server holt nur die Fabrik nach (`absence.ts`).
+  const exact = werk !== null && kurzePause(werk, from + ticks);
+  const whole = ticks > 0 && !exact ? catchUp(read.factory, ticks, { spent: (work) => work / WORK_LIMIT }).factory : read.factory;
   const factory = drop === undefined ? whole : withoutSite(whole, drop);
   const hills = areas.flatMap((area, n) => {
     if (area.spec.id === drop) return [];
@@ -162,6 +169,12 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   works.nearOpenLand = (tx, tz) => open.some(({ region }) => touches(region, { ...region, tx, tz, tw: 1, th: 1 }));
   readProjects(plant.saved.projekte, hills);
   if (drop !== undefined) forgetPlot(works, drop, areas.findIndex(({ spec }) => spec.id === drop));
+  if (werk) {
+    readBaustellen(works, werk, plant.saved.baustellen);
+    if (exact) laufe(works, from + ticks);
+    else if (now !== undefined) vollende(works);
+    for (const hill of hills) hill.settle();
+  }
   return { ok: true, works, computedUntil: plant.computedUntil, emptied: read.emptied };
 }
 

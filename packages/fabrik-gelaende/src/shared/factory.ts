@@ -4,7 +4,8 @@
  * jemand unterwegs aus einem Stand neu geladen hat. Darum hier: keine Uhr, kein Zufall, nichts, was Browser verschieden
  * runden. Rein, ohne React, three und DOM.
  *
- * Der Boden folgt der Förderung zu festen Zeitpunkten: jede volle Sekunde des Kerns, vor jedem Zug und beim Sichern.
+ * Der Boden folgt der Förderung zu festen Zeitpunkten: jede volle Sekunde des Kerns, vor jedem Zug und beim Sichern. Ebenfalls jede
+ * volle Sekunde gehen die Träger weiter, falls es Anlieferung gibt (`baustellen.ts`).
  */
 import { DOWNSTREAM } from '../river';
 import { needsSample, tradeWare } from '../trade';
@@ -14,7 +15,8 @@ import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
-import { HEAP_KEEP, Hill, type Ground } from '../hill';
+import { abriss, brichBaustelleAb, eile, hindernis, laufe, setzeBaustelle, werteAuf, wirdBaustelle } from '../baustellen';
+import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { bringStock, placeSection, counted } from '../projectWork';
 import { isClear, newProject } from '../projects';
@@ -24,8 +26,6 @@ import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove
 
 /** Ein Takt des Kerns, zugleich einer der gemeinsamen Reihe (`LIVE_TICK_MS`). */
 const TICK_MS = 50;
-/** So oft folgt der Boden der Förderung (Takte). */
-const SETTLE = 20;
 
 /** Die laufende Fabrik. `advanceTo` und `applyMove` ändern sie an Ort und Stelle. */
 export interface SharedFactory {
@@ -47,6 +47,8 @@ export type MoveResult =
   | { ok: false; reason: string };
 
 const NO_BILL: Bill = { houses: [], belts: 0 };
+/** Eine Baustelle ist gesetzt oder abgebrochen: Gebaut ist noch nichts, und „Zurück“ gibt es dafür nur allein (`verlauf.ts`), in Städten erst mit P6. */
+const PLANNED: MoveResult = { ok: true, undo: null, built: NO_BILL, removed: NO_BILL };
 const CHANGED = 'Das geht nicht zurück: Dort hat inzwischen jemand etwas geändert.';
 const GONE = 'Das steht hier nicht mehr.';
 
@@ -84,12 +86,7 @@ export function openFactory(worksite: Worksite, ground: Ground, world: WorldVers
 export function advanceTo(shared: SharedFactory, ms: number): void {
   const ticks = Math.floor((ms - shared.ms) / TICK_MS);
   if (ticks <= 0) return;
-  const { factory, hills } = shared.works;
-  const site = hills[0]!.site;
-  for (const end = site.tick + ticks; site.tick < end;) {
-    advanceFactory(factory, Math.min(end, (Math.floor(site.tick / SETTLE) + 1) * SETTLE));
-    if (site.tick % SETTLE === 0) settle(shared);
-  }
+  laufe(shared.works, shared.works.hills[0]!.site.tick + ticks);
   shared.ms += ticks * TICK_MS;
 }
 
@@ -120,10 +117,11 @@ export function putFactory(worksite: Worksite, shared: SharedFactory, world: Wor
   return { ok: true, worksite: { ...stored.worksite, pits } };
 }
 
-/** Prüfsumme über Fabrik und Boden aller Plätze: gleich, wenn zwei Geräte gleich gerechnet haben. */
+/** Prüfsumme über Fabrik und Boden aller Plätze, mit Anlieferung auch über Baustellen und Fuhren: gleich, wenn zwei Geräte gleich gerechnet haben. */
 export function factoryChecksum(shared: SharedFactory): string {
   settle(shared);
-  const text = JSON.stringify(shared.works.hills.map((hill) => hill.pitState().columns));
+  const { hills, fuhrwerk } = shared.works;
+  const text = JSON.stringify(hills.map((hill) => hill.pitState().columns)) + (fuhrwerk ? JSON.stringify([fuhrwerk, hills.map((hill) => hill.baustellen)]) : '');
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
   return `${factoryFingerprint(shared.works.factory)}-${(hash >>> 0).toString(16)}`;
@@ -146,7 +144,26 @@ export function applyMove(shared: SharedFactory, move: unknown, purse?: Purse, w
 
 function applied(shared: SharedFactory, move: FactoryMove, purse: Purse | undefined, who: string): MoveResult {
   const { works } = shared;
-  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill, around(works, works.hills.find((h) => h.site === site)!.area)) : null), purse ?? NO_PURSE);
+  if (move.k === 'house' && purse && wirdBaustelle(works, move.type)) {
+    const hill = works.hills[move.area];
+    const no = hill ? setzeBaustelle(works, hill, move, purse, who) : NO_AREA;
+    return no === null ? PLANNED : { ok: false, reason: no };
+  }
+  if (move.k === 'demolish' && works.hills[move.area]?.baustellen.length) {
+    const hill = works.hills[move.area]!;
+    const { offen, felder, steht } = abriss(hill, move.cells);
+    // Erst, was schon steht: Lässt es sich nicht abreißen, bleiben auch die Baustellen.
+    const result = steht ? built(shared, { ...move, cells: felder }, purse, who) : PLANNED;
+    if (result.ok) for (const b of offen) brichBaustelleAb(works, hill, b);
+    return result;
+  }
+  return built(shared, move, purse, who);
+}
+
+/** Ein Zug am Rechenkern, der sofort gilt. */
+function built(shared: SharedFactory, move: FactoryMove, purse: Purse | undefined, who: string): MoveResult {
+  const { works } = shared;
+  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill, around(works, works.hills.find((h) => h.site === site)!.area)) : null), purse);
   // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
   settle(shared);
   if (reason !== null) return { ok: false, reason };
@@ -175,7 +192,8 @@ export const PROJECT_ID = 0;
 
 const NO_AREA = 'Diesen Bauplatz gibt es nicht.';
 
-function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Purse): string | null {
+function act(works: Works, move: FactoryMove, who: string, asks: Pays, given: Purse | undefined): string | null {
+  const purse = given ?? NO_PURSE;
   if (move.k === 'found') return works.found(move, who);
   if (move.k === 'line') return [move.from, move.to, ...(move.old ? [move.old] : [])].every(([area]) => works.hills[area]) ? line(works, move) : NO_AREA;
   if (move.k === 'rail') {
@@ -191,11 +209,7 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
   const pays = (bill: Bill) => asks(site, bill);
   switch (move.k) {
     case 'house': {
-      const place = hill.foresee(move.type, move.at, move.ware);
-      if (typeof place === 'string') return place;
-      // Auf das gesehene Feld oder gar nicht: Ausweichen würde das Haus an eine andere Stelle setzen.
-      if (place.at !== move.at) return GRUENDE.occupied;
-      return pays({ houses: [[move.type, 1]], belts: 0 })
+      return hindernis(hill, move) ?? pays({ houses: [[move.type, 1]], belts: 0 })
         ?? hill.build({ art: 'haus', type: move.type, feld: move.at, ware: move.ware, ...(move.recipe === undefined ? {} : { recipe: move.recipe }) });
     }
     case 'belt': return belt(hill, move, pays);
@@ -203,6 +217,7 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
       const type = move.type ?? BUILDING.shaft;
       const cells = [...new Set(move.cells)];
       if (cells.some((cell) => hill.heapAt(cell))) return HEAP_KEEP;
+      if (cells.some((cell) => hill.baustelleAt(cell))) return SITE_KEEP;
       const free = cells.filter((cell) => !site.owner[cell] && !site.lanes[cell * 2] && !site.lanes[cell * 2 + 1]);
       return (free.length > 0 ? pays({ houses: [[type, free.length]], belts: 0 }) : null) ?? hill.build({ art: 'wellen', felder: cells, type });
     }
@@ -235,6 +250,8 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
     case 'unload': return unload(site, purse);
     case 'stow': return stow(site, purse, move);
     case 'fetch': return fetchGoods(site, purse, move);
+    case 'rush': return eile(works, hill, move.id);
+    case 'upgrade': return werteAuf(works, hill, move.id, move.stufe, given);
     case 'project': {
       const { kind, since } = move;
       const place = { x: move.place.x, y: move.place.y, turn: move.place.turn };
@@ -277,6 +294,7 @@ function belt(hill: Hill, move: Extract<FactoryMove, { k: 'belt' }>, pays: (bill
   }
   if (new Set(path).size < path.length) return GRUENDE.unknown;
   if (path.some((cell) => hill.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
+  if (path.some((cell) => hill.baustelleAt(cell))) return SITE_KEEP;
   const plan = planBelt(plot, {
     allowed: () => true,
     build: (parts) => {

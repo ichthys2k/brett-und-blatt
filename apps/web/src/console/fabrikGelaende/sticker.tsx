@@ -197,6 +197,8 @@ export const ART = {
     + line('M30 26 42 6') + p('M22 24l10-4 4 8c-4 5-10 5-14-4z', METAL),
   halde: p('M3 43 24 14l21 29z', BROWN) + c(21, 30, 2.5, WOOD_LIGHT) + c(29, 37, 2.5, WOOD_LIGHT) + r(31, 4, 3, 20, WOOD) + p('M34 5h11l-4 5 4 5H34z', ROOF),
   linien: r(4, 16, 27, 17, WOOD_LIGHT) + line('M13 16v17M22 16v17') + p('M31 20h8l5 7v6H31z', ROOF) + c(12, 36, 6, INK) + c(12, 36, 2, METAL) + c(35, 36, 6, INK) + c(35, 36, 2, METAL),
+  lasttiere: r(9, 22, 24, 13, METAL, 6) + p('M27 25l5-14h10l3 6-8 4-3 9z', METAL) + p('M33 12l-3-9 6 6zM39 11l1-9 3 9z', METAL) + r(14, 16, 13, 11, WOOD, 2)
+    + line('M13 35v9M29 35v9M9 25l-4 8') + c(38, 15, 1.5, INK),
   siedlung: r(4, 27, 17, 16, WALL) + p('M2 28 12 16l11 12z', YELLOW) + r(24, 18, 19, 25, WALL) + p('M21 19 33 5l13 14z', ROOF) + r(9, 34, 6, 9, BROWN) + r(30, 32, 7, 11, BROWN) + r(29, 22, 9, 6, WATER),
   aufzug: p('M2 44 46 18v26z', GREEN) + r(5, 14, 5, 28, WOOD) + r(37, 4, 5, 18, WOOD) + line('M7 15 39 6') + line('M22 11v9') + p('M14 20h16l-2 13H16z', WOOD_LIGHT) + r(18, 15, 8, 6, STONE),
   runter: c(24, 24, 20, GREEN) + p('M19 10h10v14h9L24 39 10 24h9z', '#fff'),

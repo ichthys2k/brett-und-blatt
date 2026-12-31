@@ -20,19 +20,24 @@ import { TICKS_PER_SECOND } from './types';
 import type { SiteSpec, TrainMessage } from './types';
 
 /**
+/**
  * Bei jeder Änderung des Speicherformats erhöhen. 2 = mit Zusatzeinträgen der Geländeschicht, 3 = mehr als `PLAIN_PLOTS` eigene
- * Plätze (ältere Fassungen hielten das sonst für beschädigt). Geschrieben wird immer die niedrigste passende Nummer, damit
- * unveränderte Stände Zeichen für Zeichen bleiben.
+ * Plätze (ältere Fassungen hielten das sonst für beschädigt), 4 = mit Anlieferung (eine ältere App kennt deren Einträge nicht und
+ * verlöre sie beim Sichern). Geschrieben wird immer die niedrigste passende Nummer, damit unveränderte Stände Zeichen für Zeichen
+ * bleiben.
  */
-export const FORMAT = 3;
+export const FORMAT = 4;
+const PLOTS_FORMAT = 3;
 const PLAIN_PLOTS = 8;
+const DELIVERY_KEYS = ['anlieferung', 'baustellen', 'fuhren'];
 const formatOf = (extra: SavedFactory): number => {
   const keys = Object.keys(extra);
-  if (keys.filter((key) => key.startsWith('platz:')).length > PLAIN_PLOTS) return FORMAT;
+  if (keys.some((key) => DELIVERY_KEYS.includes(key))) return FORMAT;
+  if (keys.filter((key) => key.startsWith('platz:')).length > PLAIN_PLOTS) return PLOTS_FORMAT;
   return keys.length > 0 ? 2 : 1;
 };
 /** Zusatzeinträge der Geländeschicht (`fabrik-gelaende/src/plots.ts`). Der Kern liest sie nicht; wer sichert, reicht sie weiter. */
-const EXTRA = /^(platz:\d+|erbauer|vorrat|abgegraben|gleise|proben|projekte)$/;
+const EXTRA = /^(platz:\d+|erbauer|vorrat|abgegraben|gleise|proben|projekte|anlieferung|baustellen|fuhren)$/;
 export const extraEntries = (saved: SavedFactory): SavedFactory => Object.fromEntries(Object.entries(saved).filter(([key]) => EXTRA.test(key)));
 const CHUNK = 16;
 
