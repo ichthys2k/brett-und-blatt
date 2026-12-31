@@ -1208,6 +1208,9 @@ importers:
       '@brett-und-blatt/schach3d':
         specifier: workspace:*
         version: link:../../schach3d
+      '@brett-und-blatt/tisch3d':
+        specifier: workspace:*
+        version: link:../../tisch3d
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui
@@ -2729,6 +2732,9 @@ importers:
       '@brett-und-blatt/physik3d':
         specifier: workspace:*
         version: link:../../physik3d
+      '@brett-und-blatt/tisch3d':
+        specifier: workspace:*
+        version: link:../../tisch3d
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui

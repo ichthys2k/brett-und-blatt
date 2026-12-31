@@ -1,4 +1,5 @@
-import { ChessFrame, FullscreenIcon, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useGloss, useSquareWood, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
+import { ChessFrame, FullscreenIcon, SCHACH_KULISSEN, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useGloss, useSquareWood, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
+import { schachAnsicht } from '@brett-und-blatt/tisch3d/schachwahl';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -68,6 +69,7 @@ export default function Chess3D(props: Chess3DProps) {
   const fullscreen = useFullscreen3D(wrapRef);
   const [busy, setBusyState] = useState(false);
   const [{ software, noShadows }] = useState(probeWebgl);
+  const blick = useSchachOrt()?.blick;
   const [ownCursor, setCursor] = useState<number | null>(null);
   const ownSkip = useRef<() => void>(() => {});
   const skipRef = props.skipRef ?? ownSkip;
@@ -111,7 +113,7 @@ export default function Chess3D(props: Chess3DProps) {
         <Canvas
           shadows={!software && !noShadows}
           dpr={software ? 0.5 : [1, 2]}
-          camera={{ position: [0, 11.4, 13.8], fov: 38, near: 0.2, far: 400 }}
+          camera={{ position: blick?.position ?? [0, 11.4, 13.8], fov: blick?.fov ?? 38, near: 0.2, far: blick?.far ?? 400 }}
           gl={{ antialias: !software }}
         >
           <Suspense fallback={null}>
@@ -801,30 +803,31 @@ const VIEW_HALF_WIDTH = 7.6;
 function Controls() {
   const { camera, gl, size } = useThree();
   const controls = useRef<OrbitControls | null>(null);
+  const blick = useSchachOrt()?.blick;
   // Schmales Spielfeld (Hochformat, Seitenleiste): Kamera so weit zurück, dass die Ablagebretter nicht abgeschnitten sind.
   useEffect(() => {
     const perspective = camera as THREE.PerspectiveCamera;
     if (!perspective.isPerspectiveCamera || size.height <= 0) return;
     const halfH = Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2));
     const need = VIEW_HALF_WIDTH / (halfH * (size.width / size.height));
-    const target = controls.current?.target ?? new THREE.Vector3(0, 0.4, -0.2);
+    const target = controls.current?.target ?? new THREE.Vector3(...(blick?.target ?? [0, 0.4, -0.2]));
     const offset = perspective.position.clone().sub(target);
     if (offset.length() < need) perspective.position.copy(target).add(offset.setLength(need));
     if (controls.current) controls.current.maxDistance = Math.max(24, need * 1.25);
-  }, [camera, size.width, size.height]);
+  }, [camera, size.width, size.height, blick]);
   useEffect(() => {
     const orbit = new OrbitControls(camera, gl.domElement);
     orbit.enablePan = false;
     orbit.enableDamping = true;
     orbit.minPolarAngle = 0.32;
-    orbit.maxPolarAngle = 1.18;
+    orbit.maxPolarAngle = blick?.maxPolar ?? 1.18;
     orbit.minDistance = 8.5;
     orbit.maxDistance = Math.max(24, orbit.getDistance() * 1.25);
-    orbit.target.set(0, 0.4, -0.2);
+    orbit.target.set(...(blick?.target ?? ([0, 0.4, -0.2] as const)));
     orbit.update();
     controls.current = orbit;
     return () => orbit.dispose();
-  }, [camera, gl]);
+  }, [camera, gl, blick]);
   useFrame(() => controls.current?.update());
   return null;
 }
@@ -1131,6 +1134,16 @@ function ChessClock3D({ turn, running }: { turn: 'w' | 'b'; running: boolean }) 
  */
 const CHESS_FOOTPRINT = squareFootprint(0.45);
 function ChessBackdrop() {
+  const ort = useSchachOrt();
   const { backdrop, options } = useMemo(() => backdropFor({ gameId: 'chess', kind: 'brett', footprint: CHESS_FOOTPRINT }), []);
-  return <backdrop.Component footprint={CHESS_FOOTPRINT} options={options} worldScale={20} yOffset={-0.41} />;
+  const Kulisse = ort?.Component ?? backdrop.Component;
+  return <Kulisse footprint={CHESS_FOOTPRINT} options={options} worldScale={20} yOffset={-0.41} />;
+}
+
+/** Testschalter Schachgarten (`?schauplatz=tisch|miniatur`): eigene Kulisse und eigener Blick; sonst `null`. */
+function useSchachOrt() {
+  return useMemo(() => {
+    const ansicht = schachAnsicht();
+    return ansicht ? SCHACH_KULISSEN[ansicht] : null;
+  }, []);
 }
