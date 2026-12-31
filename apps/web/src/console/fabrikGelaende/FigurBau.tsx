@@ -4,7 +4,9 @@
  */
 import { topModal, useDirectGamepad, usePromptItems, type PromptItem } from '@brett-und-blatt/ui';
 import { useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { finePointer, isBuildKey } from './buildKey';
+import { closePanels } from './buildKeys';
 import { crossY, type AimReport } from './FigurZeiger';
 import './figurBau.css';
 
@@ -28,7 +30,10 @@ const PROMPTS: readonly PromptItem[] = [
 /** Nummern im Standard-Controller. */
 const PAD = { b: 1, y: 3, lb: 4, rb: 5, lt: 6, rt: 7 } as const;
 
+/** Öffnet den Katalog, ein zweites Mal schließt ihn. */
 const openCatalog = (): void => {
+  const close = document.querySelector<HTMLElement>('.fab-figur [data-testid="hill-katalog"] .hfa-zu');
+  if (close) return close.click();
   const button = document.querySelector<HTMLElement>('[data-katalog]');
   if (button) button.click();
   // Ohne Katalogknopf (anderes Werkzeug in der Hand): erst „Haus“ nehmen.
@@ -52,7 +57,12 @@ export function FigurBau({ hand, aim, onDone }: { hand: BuildHand; aim: AimRepor
     };
     // Gebaut wird nur mit schon gefangener Maus: Der Klick, der sie fängt, baut nicht.
     const mouse = (e: PointerEvent): void => {
-      if (e.pointerType !== 'mouse' || !document.pointerLockElement || topModal()) return;
+      if (e.pointerType !== 'mouse' || topModal()) return;
+      if (!document.pointerLockElement) {
+        // Ein Klick ins Spiel legt Katalog und Karte weg, sonst finge er die Maus nicht wieder.
+        if (e.button === 0 && e.target instanceof HTMLCanvasElement) flushSync(() => closePanels('.fab-figur'));
+        return;
+      }
       if (e.button === 0) use();
       else if (e.button === 2) now.current.hand.cancel();
     };
@@ -95,7 +105,7 @@ export function FigurBau({ hand, aim, onDone }: { hand: BuildHand; aim: AimRepor
             <button type="button" className="hfa-werkzeug fab-setzen" data-knopf="setzen" onClick={() => now.current.hand.use(now.current.aim?.outside ?? null)}>Setzen</button>
         </div>
       )}
-      {fine && <span className="fab-tasten">Klick oder F setzt · Rechtsklick bricht ab · Q Haus wählen · Esc gibt die Maus frei</span>}
+      {fine && <span className="fab-tasten">Klick oder F setzt · Rechtsklick bricht ab · Q Haus wählen · E Menü · Alt halten: Maus frei</span>}
     </>
   );
 }

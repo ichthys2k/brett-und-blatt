@@ -48,7 +48,7 @@ export function StoreCard({ works, store, onLine, onSort, onClose }: {
   if (!building) return null;
   const served = works.served(store);
   return (
-    <div className="hfa-karte" role="group" aria-label={works.storeName(store)} data-testid="hill-lager">
+    <div className="hfa-karte" data-maus-frei="" role="group" aria-label={works.storeName(store)} data-testid="hill-lager">
       <strong>{works.storeName(store)}</strong>
       <span>Drin: {contentText(building)}</span>
       <span>

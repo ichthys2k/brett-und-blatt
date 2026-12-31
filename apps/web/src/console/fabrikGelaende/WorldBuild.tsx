@@ -73,7 +73,7 @@ export function WorldBuild({ runner, note, warning, guide, slot, founding, figur
         <button type="button" className="ezw-knopf" data-haupt="" onClick={onDone}>✓ Fertig{buildKeyHint(inputSource, finePointer(), '')}</button>
         {/* Mats erklärt die Beispielfabrik am Hang; anderswo passen seine Sätze nicht. */}
         {stage.active < 2 && guide}
-        <button type="button" className="ezw-knopf" data-knopf="ansicht" onClick={() => onView(!figur)}>{figur ? 'Von oben' : 'Zur Figur'}</button>
+        <button type="button" className="ezw-knopf" data-knopf="ansicht" data-taste="O" onClick={() => onView(!figur)}>{figur ? 'Von oben' : 'Zur Figur'}</button>
         {signs}
         {warning && <span className="ezw-schild" role="alert">{warning}</span>}
       </div>

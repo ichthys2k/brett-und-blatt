@@ -39,11 +39,12 @@ const still = (needs: readonly { have: number; want: number }[]): string => {
 };
 
 /** Bild und Zeichen; den ganzen Satz liest die Sprachausgabe, ein Tipp zeigt ihn. */
-function Plaque({ art, mark, text, testid, area, open, onPress }: {
-  art: ArtName; mark: string; text: string; testid: string; area?: number; open?: boolean; onPress: () => void;
+function Plaque({ art, mark, text, testid, area, open, taste, onPress }: {
+  /** Buchstabe auf der Tastatur. */
+  taste: string; art: ArtName; mark: string; text: string; testid: string; area?: number; open?: boolean; onPress: () => void;
 }) {
   return (
-    <button type="button" className="hfa-plakette" data-testid={testid} data-platz={area} data-warnt={mark === '!' ? '' : undefined} aria-expanded={open} onClick={onPress}>
+    <button type="button" className="hfa-plakette" data-testid={testid} data-taste={taste} data-platz={area} data-warnt={mark === '!' ? '' : undefined} aria-expanded={open} onClick={onPress}>
       <Sticker art={art} size={26} />
       {mark !== '' && <b aria-hidden="true">{mark}</b>}
       <span className="sr-only">{text}</span>
@@ -75,10 +76,10 @@ export function TopSigns({ message, info, hill, area, stand, trouble, settlement
           {!told && info}
         </div>
       )}
-      <Plaque art={trouble ?? 'bahn'} mark={trouble ? '!' : '✓'} text={stand} testid="hill-stand" area={area} open={told} onPress={() => setTold(!told)} />
-      <Plaque art="siedlung" mark={villageAt(hill) ? still(settlementOf(hill.site.delivered).needs) : ''} text={settlement} testid="hill-siedlung" onPress={onSettlement} />
+      <Plaque art={trouble ?? 'bahn'} mark={trouble ? '!' : '✓'} text={stand} testid="hill-stand" taste="U" area={area} open={told} onPress={() => setTold(!told)} />
+      <Plaque art="siedlung" mark={villageAt(hill) ? still(settlementOf(hill.site.delivered).needs) : ''} text={settlement} testid="hill-siedlung" taste="J" onPress={onSettlement} />
       {project !== null && (
-        <Plaque art="aufzug" mark={hill.project ? (progressOf(hill.project, hill.site.delivered).byHand ? '!' : still(progressOf(hill.project, hill.site.delivered).needs)) : ''} text={project} testid="hill-projekt" onPress={onProject} />
+        <Plaque art="aufzug" mark={hill.project ? (progressOf(hill.project, hill.site.delivered).byHand ? '!' : still(progressOf(hill.project, hill.site.delivered).needs)) : ''} text={project} testid="hill-projekt" taste="K" onPress={onProject} />
       )}
     </>
   );
@@ -95,7 +96,7 @@ export function SupplyPanel({ hill, purse, near }: { hill: Hill; purse: Purse | 
   const all = usable(supply);
   return (
     <section className="hfa-vorrat" data-testid="hill-vorrat" data-offen={open ? '' : undefined} aria-label={`Vorrat auf dem Platz ${hill.area.name}`}>
-      <button type="button" data-knopf="vorrat" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" data-knopf="vorrat" data-taste="L" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Sticker art="stack-yard" size={28} />
         <b>Vorrat</b>
         {!open && (

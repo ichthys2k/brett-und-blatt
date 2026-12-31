@@ -510,7 +510,7 @@ function Spiel({ code, roomState, connection, view, offsetRef, feed, playerFigur
             touch={touchShown}
             onPlaced={setPlacement}
             widgets={{
-              menuButton: <WorldMenu title={TITLE} onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
+              menuButton: <WorldMenu title={TITLE} onBack={() => navigate(worldReturnOr(paths.menu))} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} eKey={() => Boolean(latest.current.aim.use)} />,
               people: (
                 <PeopleBand
                   {...worldPeople}

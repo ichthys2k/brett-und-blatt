@@ -3017,7 +3017,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         touch={touchShown}
         onPlaced={setPlacement}
         widgets={{
-          menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} pages={menuPages} footer={menuFooter} open={menuOffen} onOpenChange={setMenuOffen} />,
+          menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} pages={menuPages} footer={menuFooter} open={menuOffen} onOpenChange={setMenuOffen} eKey={() => !baut && (golfSpielt || Boolean(panel?.buttons[0]))} />,
           people: <PeopleBand {...(people ?? { people: [] })} people={leute} onFollow={folge} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
           // In der Runde am Turm oder im Stausee steht dort der Stand bzw. der Pegel: Ortsanzeige und Minikarte weichen.
           world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : bootFaehrt ? (ueberfahrt ? 'Auf der Fähre' : 'Auf der Echaz') : kahn.an ? 'Auf dem Neckar' : district} {...(lager.note ? { note: lager.note } : notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,

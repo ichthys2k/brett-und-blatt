@@ -24,7 +24,7 @@ export function QuarryCard({ works, area, id, onSoil, onClose }: { works: Works;
   const building = works.hills[area]!.site.buildings.get(id);
   if (building?.type.id !== BUILDING.quarry) return null;
   return (
-    <div className="hfa-karte" role="group" aria-label="Steinbruch" data-testid="hill-steinbruch">
+    <div className="hfa-karte" data-maus-frei="" role="group" aria-label="Steinbruch" data-testid="hill-steinbruch">
       <strong>Steinbruch</strong>
       <SoilRow value={givesSoil(building)} onChange={onSoil} />
       <div className="hfa-knoepfe">
@@ -38,7 +38,7 @@ export function HeapCard({ works, area, id, onRemove, onClose }: { works: Works;
   const heap = works.hills[area]!.heaps.find((h) => h.id === id);
   if (!heap) return null;
   return (
-    <div className="hfa-karte" role="group" aria-label="Halde" data-testid="hill-halde">
+    <div className="hfa-karte" data-maus-frei="" role="group" aria-label="Halde" data-testid="hill-halde">
       <strong>Halde</strong>
       <span>{heap.amount} von {heap.limit} Erde{heap.amount >= heap.limit ? ': voll. Die Bahn zur Kippe staut sich. Markiere eine weitere Halde und stell dort eine Kippe auf.' : ''}</span>
       {heap.amount > 0 && <span>{HEAP_FILLED}</span>}

@@ -333,6 +333,10 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 - Startwerte: Eine Werkstatt kostet 10 Bretter, ein Lager fasst 100 Waren, der Bestand eines Orts 500 je Ware.
 - Noch nicht abgebildet: Ziegel als Baukosten, die ergiebigere Weide in Eningen, der handbetriebene Sägebock.
 
+## Bedienung im Gelände mit der Tastatur
+
+`fabrikGelaende/buildKeys.ts`: Zahlen und Buchstaben drücken den Knopf, der sie zeigt (`data-taste`); ein neuer Knopf bekommt eine. Im Katalog gehören die Zahlen den Häusern (Tab wechselt die Art). E (auch Tab) geht ins Menü, Pfeile wandern, Enter drückt, E oder Esc schließt. Katalog, Karten und Menü tragen `data-maus-frei`: Die Maus ist frei und kommt danach ohne Klick zurück.
+
 ## Bedienung der Tüftelwerkstatt (C2)
 
 - `src/path.ts` macht aus einem Fingerweg einen Bauzug, ohne Oberfläche: `dragPath` (Zacken glätten), `shortestPath` (Vorschlag beim Tippen), `planBelt` (Zug oder Grund). Der Zug wird nach dem Bau gegen die echten Anschlüsse des Kerns geprüft.

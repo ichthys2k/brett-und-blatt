@@ -226,7 +226,7 @@ export function GameHud(p: GameHudProps) {
       />
     </div>
   );
-  const menu = <WorldMenu title="Ameisenbau" subtitle="Prototyp" onBack={p.onBack} sections={p.menuSections} open={p.menuOpen} onOpenChange={p.onMenu} compact={phone} />;
+  const menu = <WorldMenu title="Ameisenbau" eKey={false} subtitle="Prototyp" onBack={p.onBack} sections={p.menuSections} open={p.menuOpen} onOpenChange={p.onMenu} compact={phone} />;
   const people = <PeopleBand {...(p.people ?? { people: [] })} />;
   const toggle = (id: string, label: string, icon: string, on: boolean | null, run: () => void, badge = 0) => (
     <button type="button" className="bub-game-button abu-touch-button" {...(on !== null ? { 'aria-pressed': on } : {})} data-abu-action={id} onMouseDown={(e) => e.preventDefault()} onClick={run}>

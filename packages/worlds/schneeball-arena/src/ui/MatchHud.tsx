@@ -255,7 +255,7 @@ export function MatchHud(p: MatchHudProps) {
           }
           topLeft={
             <div className="sba-corner">
-              <WorldMenu title="Schneeball-Arena" onBack={p.onBack} sections={sections} compact={phone} onOpenChange={setMenu} />
+              <WorldMenu title="Schneeball-Arena" eKey={false} onBack={p.onBack} sections={sections} compact={phone} onOpenChange={setMenu} />
               {allies}
               {!phone && tip}
             </div>
