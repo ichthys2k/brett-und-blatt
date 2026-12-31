@@ -1,10 +1,10 @@
 /* Zeichnet das Reitpferd und sagt der Figur, wo der Sattel gerade ist. */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Vector3 } from 'three';
 import type { ReitSitz } from '@brett-und-blatt/welt3d';
 import { FELLE, SAETTEL } from '../pferd/akte';
-import { gangBei, STEIG_DAUER } from '../pferd/reiten';
+import { gangBei, STEIG_DAUER, type Pferd } from '../pferd/reiten';
 import { haltung, steigHaltung } from '../pferd/haltung';
 import { GELENK_ORT, PFERD_SITZ, PFERD_TIERSITZ, pferdGeometrie, pferdKoerper } from './pferdModell';
 import type { PferdSzene } from './usePferd';
@@ -14,8 +14,33 @@ const RATE = 22;
 /** So weit hinter der Mitte stehen die Hinterhufe. */
 const HUFE = 0.6;
 
+/** Das eigene Pferd. */
 export function Reitpferd({ pferd, sitze }: { pferd: PferdSzene; sitze: RefObject<Map<string, ReitSitz>> }) {
-  const { fell, sattel } = pferd.akte;
+  return <PferdFigur fell={pferd.akte.fell} sattel={pferd.akte.sattel} lage={() => pferd.ref.current} reiter="ich" sitze={sitze} />;
+}
+
+/** Die Pferde der anderen, solange sie im Sattel sitzen und nah genug sind. */
+export function FremdePferde({ rosse, aussehen, sitze }: { rosse: RefObject<Map<string, Pferd>>; aussehen: RefObject<Map<string, { f: number; s: number }>>; sitze: RefObject<Map<string, ReitSitz>> }) {
+  const [liste, setListe] = useState<{ id: string; f: number; s: number }[]>([]);
+  const kennung = useRef('');
+  useFrame(() => {
+    const neu = [...rosse.current.keys()].map((id) => ({ id, f: aussehen.current.get(id)?.f ?? 0, s: aussehen.current.get(id)?.s ?? 0 }));
+    const k = neu.map((e) => `${e.id}:${e.f}:${e.s}`).join('|');
+    if (k !== kennung.current) {
+      kennung.current = k;
+      setListe(neu);
+    }
+  });
+  return (
+    <>
+      {liste.map((e) => (
+        <PferdFigur key={e.id} fell={e.f} sattel={e.s} lage={() => ({ p: rosse.current.get(e.id) ?? null, beritten: true })} reiter={e.id} sitze={sitze} />
+      ))}
+    </>
+  );
+}
+
+function PferdFigur({ fell, sattel, lage, reiter, sitze }: { fell: number; sattel: number; lage: () => { p: Pferd | null; beritten: boolean }; reiter: string; sitze: RefObject<Map<string, ReitSitz>> }) {
   const geometrie = useMemo(() => pferdGeometrie({ ...FELLE[fell]!, decke: SAETTEL[sattel]!.farbe }), [fell, sattel]);
   const koerper = useMemo(() => pferdKoerper(geometrie), [geometrie]);
   useEffect(
@@ -31,7 +56,7 @@ export function Reitpferd({ pferd, sitze }: { pferd: PferdSzene; sitze: RefObjec
   useFrame((_, dtRoh) => {
     const dt = Math.min(dtRoh, 0.1);
     zeit.current += dt;
-    const { p, beritten } = pferd.ref.current;
+    const { p, beritten } = lage();
     const { mesh, gelenke } = koerper;
     mesh.visible = p !== null;
     if (!p) return;
@@ -65,8 +90,8 @@ export function Reitpferd({ pferd, sitze }: { pferd: PferdSzene; sitze: RefObjec
     gelenke.rumpf.position.y = GELENK_ORT('rumpf')[1] + h.wippen;
     if (beritten) {
       mesh.updateMatrixWorld(true);
-      let sitz = sitze.current?.get('ich');
-      if (!sitz) sitze.current?.set('ich', (sitz = { pos: [0, 0, 0], tier: [0, 0, 0], yaw: 0, neigung: 0, rolle: 0 }));
+      let sitz = sitze.current?.get(reiter);
+      if (!sitz) sitze.current?.set(reiter, (sitz = { pos: [0, 0, 0], tier: [0, 0, 0], yaw: 0, neigung: 0, rolle: 0 }));
       if (sitz) {
         const ab = GELENK_ORT('rumpf');
         gelenke.rumpf.localToWorld(v.set(PFERD_SITZ[0] - ab[0], PFERD_SITZ[1] - ab[1], PFERD_SITZ[2] - ab[2])).toArray(sitz.pos);
