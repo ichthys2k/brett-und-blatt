@@ -79,7 +79,7 @@ Im Browser ansehen: 390 × 844, 815 × 312 und 1280 × 800.
 
 ## 7. Schnittstellen zu den anderen Plänen
 
-- **Geländeaufträge (Höhen, Rampen):** Die Bahn liefert `Survey.targets` (`{i, j, cm}[]`) und `walled`. Gebraucht wird: Auftrag aus genau dieser Punktmenge anlegen, Fortschritt abfragen (offene Punkte bzw. fertig), zurückziehen, speichern allein und in der Stadt. Das Format legt der Gelände-Plan fest; die Bahn erfindet kein eigenes.
+- **Geländeaufträge (Höhen, Rampen):** Plan `docs/plaene/fabrik/gelaende-auftraege.md`. Die Bahn baut kein eigenes Erdbauformat. Geplant ist in `packages/gelaende/src/order.ts` (noch nicht im Code): `TerrainOrder {id, origin: 'manual'|'rail'|'site', ref?, by, prio, paused, targets: {i,j,cm}[], walled: {i,j}[]}`. `targets` und `walled` aus `surveyTrack` gehen direkt hinein, Böschungen eingeschlossen; die Sollfläche muss rutschfest sein (`checkOrder`). `orderProgress(order, field)` liefert `{cutLeft, fillLeft, blocked, done}` in Einheiten (25 = 1 Ware), Toleranz 5 cm; `done` wird beim ersten Erreichen festgehalten, danach hält die Bahn die Punkte (`holds`). Aushub füllt zuerst den eigenen Damm. Gespeichert im Werkort; in der Stadt als Zug, den der Server mitrechnet. Vor dem Bauen den Stand im Code prüfen.
 - **Anlieferung von Baustoffen:** Die Bahn liefert die Materialliste (`Survey.cost`) und den Lieferort (die Endlager). Gebraucht wird: Bestellung anlegen, gelieferte Menge je Ware abfragen, zurückziehen.
 - **Lager und Linien, Fabrik-Oberfläche, Figurensicht:** Berührungen in `apps/web/src/console/fabrikGelaende/` (Werkzeug „Bahn“ dort meint Förderbänder) und in `works.ts`. Vor dem Ändern gemeinsamer Dateien `main` holen.
 
@@ -87,7 +87,7 @@ Im Browser ansehen: 390 × 844, 815 × 312 und 1280 × 800.
 
 Modell: **günstig** = klar umrissen, ein günstiges Modell reicht. **stark** = Entwurf, Rechenkern oder Server, starkes Modell.
 
-Reihenfolge: B1 → B2; B3 und B4 unabhängig davon; B5 nach B4 und dem Gelände-Plan; B6 nach B4 und der Anlieferung; B7 nach B5 und B6; B8 nach B7; B9 nur nach Entscheidung 3.
+Reihenfolge: B1 → B2; B3 und B4 unabhängig davon; B5 nach B4 und den Geländeaufträgen; B6 nach B4 und der Anlieferung; B7 nach B5 und B6; B8 nach B7; B9 nur nach Entscheidung 3.
 
 ### B1 Streckenvorschlag (stark)
 - **Dateien:** neu `packages/bahn/src/suggest.ts`, `index.ts`, Test `packages/bahn/test/suggest.test.ts`.
@@ -109,9 +109,9 @@ Reihenfolge: B1 → B2; B3 und B4 unabhängig davon; B5 nach B4 und dem Gelände
 - **Vorgehen:** „Planung speichern“ legt die Strecke ab, ohne Linie und Gelände. Liste mit „Ändern“, „Verwerfen“, „Bauen“. `Rail` selbst bleibt, wie es ist. Zuerst nur allein; in der Stadt folgt B8.
 - **Fertig, wenn:** Eine Planung übersteht das Neuladen, kein Zug fährt darauf, alte Speicherstände laden unverändert.
 
-### B5 Erdbau als Geländeauftrag (stark, nach B4 und Gelände-Plan)
+### B5 Erdbau als Geländeauftrag (stark, nach B4 und den Geländeaufträgen)
 - **Dateien:** `railModel.ts`, `RailPanel.tsx`, `RailLayer.tsx`, Anschluss an das Paket des Gelände-Plans.
-- **Vorgehen:** „Bauen“ einer Planung legt einen Auftrag aus `targets` an (`walled` darf nicht nachrutschen). Anzeige „Erde: x von y“. Erst wenn fertig, wird aus der Planung ein `Rail`. `earthwork` bleibt nur für Strecken, die vor diesem Paket gebaut wurden (an fehlendem Feld erkennbar).
+- **Vorgehen:** „Bauen“ einer Planung legt einen `TerrainOrder` mit `origin: 'rail'`, `ref` = Kennung der Planung, `targets` und `walled` an. Anzeige „Erde: x von y“ aus `orderProgress`. Erst bei `done` wird aus der Planung ein `Rail`, und die Bahn hält die Punkte (`holds`). „Verwerfen“ zieht den Auftrag zurück. `earthwork` bleibt nur für Strecken, die vor diesem Paket gebaut wurden (an fehlendem Feld erkennbar).
 - **Fertig, wenn:** Der Boden ändert sich sichtbar nach und nach, das Gleis erscheint erst danach, alte Strecken sehen aus wie zuvor.
 
 ### B6 Materialliste und Anlieferung (stark, nach B4 und Anlieferung; Entscheidung 1)
