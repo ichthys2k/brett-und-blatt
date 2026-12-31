@@ -1,9 +1,11 @@
-/* Großwerk selbst bauen (#2577, Z3): das Tor zur Probe. */
+/* Großwerk selbst bauen (#2577, Z3): die Abschnitte zur Probe. */
 import { describe, expect, it } from 'vitest';
-import { REMOVE, SPOTS, START, isFinished, place, type Build } from '../src/console/grosswerk/plan';
+import { REMOVE, START, WORKS, currentStep, isFinished, place, type Build, type Work } from '../src/console/grosswerk/plan';
 
-const set = (build: Build, ...ids: string[]): Build => ids.reduce((b, id) => {
-  const result = place(b, id, SPOTS.find((s) => s.id === id)!.part);
+const [gate, lift, tower] = WORKS;
+
+const set = (work: Work, build: Build, ...ids: string[]): Build => ids.reduce((b, id) => {
+  const result = place(work, b, id, work.spots.find((s) => s.id === id)!.part);
   expect(result.kind, `${id}: ${result.text}`).toBe('set');
   return result.build;
 }, build);
@@ -11,29 +13,45 @@ const set = (build: Build, ...ids: string[]): Build => ids.reduce((b, id) => {
 const stones = ['fund-l', 'fund-r', 'pfeiler-l1', 'pfeiler-l2', 'pfeiler-l3', 'pfeiler-r1', 'pfeiler-r2', 'pfeiler-r3'];
 const arch = ['bogen-l1', 'bogen-l2', 'bogen-l3', 'bogen-r1', 'bogen-r2', 'bogen-r3'];
 
-describe('Tor', () => {
-  it('lässt sich von unten nach oben fertig bauen', () => {
-    let build = set(START, ...stones, 'geruest', ...arch, 'schluss', 'mauer-l', 'mauer-r');
-    expect(place(build, 'balken-l', 'balken').kind).toBe('no');
-    const free = place(build, 'geruest', REMOVE);
-    expect(free.kind).toBe('free');
-    build = set(free.build, 'balken-l', 'balken-r', 'ziegel-l', 'ziegel-r');
-    expect(isFinished(build)).toBe(true);
+describe('Großwerke', () => {
+  it('lassen sich alle Schritt für Schritt nach der Schrittliste fertig bauen', () => {
+    for (const work of WORKS) {
+      let build = START;
+      work.steps.forEach((step, i) => {
+        expect(currentStep(work, build), `${work.id}: ${step.label}`).toBe(i);
+        if (step.spots.length === 0) {
+          const free = place(work, build, work.temp!.spot, REMOVE);
+          expect(free.kind).toBe('free');
+          build = free.build;
+        } else build = set(work, build, ...step.spots);
+      });
+      expect(isFinished(work, build), work.id).toBe(true);
+      expect(currentStep(work, build)).toBe(work.steps.length);
+    }
   });
 
   it('braucht das Gerüst, bis der Schlussstein sitzt', () => {
-    const open = set(START, ...stones);
-    expect(place(open, 'bogen-l1', 'bogen').kind).toBe('no');
-    const some = set(open, 'geruest', 'bogen-l1', 'bogen-l2');
-    const fallen = place(some, 'geruest', REMOVE);
+    const open = set(gate, START, ...stones);
+    expect(place(gate, open, 'bogen-l1', 'bogen').kind).toBe('no');
+    const some = set(gate, open, 'geruest', 'bogen-l1', 'bogen-l2');
+    const fallen = place(gate, some, 'geruest', REMOVE);
     expect(fallen.kind).toBe('fall');
     expect([...fallen.build.done].sort()).toEqual([...stones].sort());
-    expect(set(fallen.build, 'geruest', 'bogen-l1').done.has('bogen-l1')).toBe(true);
+    expect(set(gate, fallen.build, 'geruest', 'bogen-l1').done.has('bogen-l1')).toBe(true);
+  });
+
+  it('sagt vor dem Dach, dass das Gerüst heraus muss', () => {
+    const roofless = set(gate, START, ...stones, 'geruest', ...arch, 'schluss', 'mauer-l', 'mauer-r');
+    expect(place(gate, roofless, 'balken-l', 'ziegel').text).toContain('Wegnehmen');
   });
 
   it('nimmt nur das passende Teil und nur auf etwas Festes', () => {
-    expect(place(START, 'fund-l', 'quader').kind).toBe('no');
-    expect(place(START, 'pfeiler-l1', 'quader').kind).toBe('no');
-    expect(place(START, 'geruest', REMOVE).kind).toBe('no');
+    expect(place(gate, START, 'fund-l', 'quader').kind).toBe('no');
+    expect(place(gate, START, 'pfeiler-l1', 'quader').kind).toBe('no');
+    expect(place(gate, START, 'geruest', REMOVE).kind).toBe('no');
+    expect(place(lift, set(lift, START, 'platte', 'mast-1', 'mast-2', 'mast-3'), 'ausleger', 'ausleger').kind).toBe('no');
+    const half = set(tower, START, 'sockel', 'wand-l1', 'wand-l2', 'wand-r1', 'wand-r2');
+    expect(place(tower, half, 'wand-l3', 'quader').kind).toBe('no');
+    expect(place(tower, set(tower, half, 'stange'), 'stange', REMOVE).kind).toBe('no');
   });
 });
