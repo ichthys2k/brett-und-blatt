@@ -99,7 +99,10 @@ export class Runner {
     const end = Math.floor(this.time);
     if (!works.fuhrwerk) return works.run(end);
     const open = this.openSites();
+    const before = works.hills[0]!.site.tick;
     laufe(works, end);
+    const second = Math.floor(end / TICKS_PER_SECOND) * TICKS_PER_SECOND;
+    if (second > before && this.locked === null) works.erdarbeit?.schritt(second);
     if (this.openSites() === open) return;
     // Ein Haus ist fertig geworden: gleich zeigen und sichern.
     this.changes++;

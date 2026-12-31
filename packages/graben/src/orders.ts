@@ -40,6 +40,14 @@ export interface OrderSite {
   trees(i: number, j: number): readonly WildTree[];
 }
 
+/** Womit gerade geplant wird, wenn mehrere zugleich arbeiten; ohne diese Angabe gilt alles. */
+export interface OrderScope {
+  /** Haufen, aus denen geholt werden darf, mit dem, was dort noch niemandem versprochen ist. */
+  soil: readonly SoilHeap[];
+  /** Kommt dieser Handgriff an diesem Punkt infrage? */
+  free(kind: OrderJob['kind'], i: number, j: number): boolean;
+}
+
 interface Open {
   order: TerrainOrder;
   cuts: { i: number; j: number; over: number }[];
@@ -109,6 +117,32 @@ export function nextOrderJob(orders: readonly TerrainOrder[], soil: readonly Soi
     if (job) return job;
   }
   return null;
+}
+
+/** Dieselben Regeln, aber nur für das, was `scope` zulässt. Wer nicht fällt, lässt auch den Boden unter dem Baum. */
+export const scopedSite = (site: OrderSite, { free }: OrderScope): OrderSite => ({
+  ...site,
+  blocked: (kind, i, j) => !free(kind, i, j) || (!free('fell', i, j) && site.trees(i, j).length > 0) || site.blocked(kind, i, j),
+  trees: (i, j) => (free('fell', i, j) ? site.trees(i, j) : []),
+});
+
+/** Ein früher geplanter Handgriff, wie er jetzt noch geht; `null` = hinfällig, weil sich Boden, Haufen oder Aufträge geändert haben. */
+export function renewJob({ order: id, kind, i, j, units, from: planned }: OrderJob, orders: readonly TerrainOrder[], soil: readonly SoilHeap[], site: OrderSite): OrderJob | null {
+  const order = orders.find((o) => o.id === id && !o.done && !o.paused);
+  const point = order?.targets.find((p) => p.i === i && p.j === j);
+  if (!order || !point) return null;
+  const over = site.cm(i, j) - point.cm;
+  if (Math.abs(over) <= ORDER_TOLERANCE) return null;
+  const tree = site.trees(i, j)[0];
+  if (kind === 'fell') return tree ? { order: id, kind, i, j, units: 0, tree } : null;
+  if (tree || over > 0 !== (kind === 'dig') || site.blocked(kind, i, j)) return null;
+  if (kind === 'dump') {
+    const from = soil.find((h) => h[0] === planned?.[0] && h[1] === planned[1] && h[2] === planned[2]);
+    return from && accepts(order, from[2]) ? { order: id, kind, i, j, units: Math.min(-over, UNITS_PER_WARE, units, from[3]), from } : null;
+  }
+  const material = site.top(i, j);
+  const n = material === null ? 0 : Math.min(over, UNITS_PER_WARE, demand(ranked(orders, site), soil, material));
+  return n > 0 ? { order: id, kind, i, j, units: n } : null;
 }
 
 export function orderState(order: TerrainOrder, orders: readonly TerrainOrder[], soil: readonly SoilHeap[], site: OrderSite): OrderState {

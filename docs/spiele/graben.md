@@ -104,15 +104,16 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 
 ## Gelände planen (Probe)
 
-`#/welt/mutschelbach?graben=1&auftrag=1`, unverlinkt (Paket G4 der [Geländeaufträge](../plaene/fabrik/gelaende-auftraege.md)). Im Weltmenü unter „Einstellungen“ steht „Gelände planen“. Die beiden Ecken werden dort gesetzt, wo die Figur steht; dann wählt man Ebene, Rampe oder Kippe und die Höhe in halben Metern. Rot heißt abtragen, blau aufschütten, ein dunkles Kreuz geht nicht. Aufträge lassen sich pausieren, vorziehen und abbrechen; der Boden bleibt dabei, wie er ist. Noch arbeitet niemand die Aufträge ab (Paket G5), von Hand mitgraben zählt aber im Fortschritt.
+`#/welt/mutschelbach?graben=1&auftrag=1`, unverlinkt (Paket G4 der [Geländeaufträge](../plaene/fabrik/gelaende-auftraege.md)). Im Weltmenü unter „Einstellungen“ steht „Gelände planen“. Die beiden Ecken werden dort gesetzt, wo die Figur steht; dann wählt man Ebene, Rampe oder Kippe und die Höhe in halben Metern. Rot heißt abtragen, blau aufschütten, ein dunkles Kreuz geht nicht. Aufträge lassen sich pausieren, vorziehen und abbrechen; der Boden bleibt dabei, wie er ist. Von Hand mitgraben zählt im Fortschritt. Abgearbeitet werden die Aufträge nur neben einer eigenen Fabrik mit Anlieferung (`?aufbau=1&auftrag=1`, [`fabrik.md`](fabrik.md), „Arbeiter an Geländeaufträgen“), sonst bleiben sie liegen.
 
 Beim Anlegen werden die Kacheln des Auftrags samt einer Kachel Rand als offenes Land festgeschrieben. An den gemeinsamen Bergen und an Fabrikplätzen bleibt der Boden zu. Wo schon offenes Land liegt, entsteht später kein neues Grabgebiet (`withArea` lässt es aus).
 
 ## Geländeaufträge abarbeiten (Regeln)
 
-Paket G5, `packages/graben/src/orders.ts`. Noch ruft das niemand auf: Die Arbeiter schließt Träger P9 an.
+Paket G5, `packages/graben/src/orders.ts`. Aufgerufen wird es allein von den Arbeitern der Fabrik (`packages/fabrik-gelaende/src/erdarbeit.ts`, Träger P9), in der gemeinsamen Stadt noch von niemandem.
 
 - `DigWork.workOrder()` führt je Aufruf genau einen Handgriff aus (fällen, graben, schütten). Wie oft, bestimmt der Aufrufer; das Nachrutschen rechnet weiter `step`.
+- Für mehrere Arbeiter zugleich: `nextOrderJob(scope)` plant nur, was `scope` zulässt (Punkte, Art, freie Haufen), `workOrder(job)` führt genau diesen Handgriff aus, soweit er dann noch geht (`renewJob`), sonst `null`.
 - Aushub liegt als Erdhaufen links neben dem ersten Sollpunkt des Auftrags und wird von dort verschüttet, ohne Zwischenstand unterwegs.
 - Gegraben wird nur, solange eine Aufschüttung noch Platz für den Stoff hat. Sonst meldet `orderState` `no-destination`, ohne Erde zum Schütten `no-material`.
 - Reihenfolge: Vorrang, dann Aufträge mit eigenem Abtrag, dann das Alter. Innerhalb eines Auftrags erst Bäume, dann Schütten, dann Graben.

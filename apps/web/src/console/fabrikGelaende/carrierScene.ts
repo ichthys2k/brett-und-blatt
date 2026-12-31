@@ -179,7 +179,7 @@ export class CarrierScene {
       const shape = SHAPES[kind];
       const step = c.walking && !still ? Math.sin(c.way * 4) : 0;
       // Kähne schwimmen auf dem Wasserspiegel.
-      const ground = this.works.heightAt(c.x, c.z);
+      const ground = (this.works.erdarbeit ?? this.works).heightAt(c.x, c.z);
       whole.compose(at.set(c.x, c.vehicle === 'barge' ? Math.max(ground, WASSER_Y) : ground + (c.lift ?? 0), c.z), turn.setFromAxisAngle(up, c.heading), size.setScalar(SCALE));
       const body = this.bodies.get(kind)!;
       body.setMatrixAt(body.count++, m.copy(whole).multiply(part.makeTranslation(0, Math.abs(step) * 0.05, 0)));
