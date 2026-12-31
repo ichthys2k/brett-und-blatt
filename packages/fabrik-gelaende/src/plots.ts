@@ -14,8 +14,13 @@ import { AREA_SIDE, PLACE_WORDS, WATER_FLOW, areaAt, areaSiteId, type NewArea } 
 import type { BauSpec } from './echazwerk/zug';
 import { HANG, TAL, type Area } from './hill';
 
-/** So viele Plätze passen neben Hang und Talplatz in einen Stand. Voll bebaut wären es sonst mehr als `MAX_PLANT_CHARS` Zeichen. */
-export const MAX_PLOTS = 8;
+/** So viele Plätze passen neben Hang und Talplatz in einen Stand. Voll bebaut bleiben sie unter `MAX_PLANT_CHARS`. */
+export const MAX_PLOTS = 24;
+/** In der öffentlichen Stadt: auf so vielen Plätzen mit eigenen Häusern legt eine Person noch einen neuen an. Der Gründer selbst wird nicht gemerkt. */
+export const MAX_OWN_PLOTS = 6;
+export const OWN_PLOTS_FULL = `Du baust in dieser Stadt schon auf ${MAX_OWN_PLOTS} Bauplätzen. Einen neuen kannst du dort nicht anlegen.`;
+/** In der öffentlichen Stadt: so viele unbebaute Plätze dürfen gleichzeitig offen sein. */
+export const MAX_EMPTY_PLOTS = 3;
 export const PLOTS_FULL = `Du hast schon ${MAX_PLOTS} eigene Bauplätze. Mehr passen nicht in einen Spielstand.`;
 export const PLOTS_FULL_GROUP = `Hier gibt es schon ${MAX_PLOTS} eigene Bauplätze. Mehr passen nicht in einen Spielstand.`;
 const CELLS = AREA_SIDE * AREA_SIDE;
