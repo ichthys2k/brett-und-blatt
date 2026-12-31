@@ -25,7 +25,7 @@ function why(faces: readonly NetRect[], size = 6): string {
   const r = foldNet(faces);
   if (!r.connected) return 'Die Flächen hängen noch nicht alle an ganzen Kanten zusammen.';
   if (r.cycle) return 'Vier Flächen stoßen an einem Punkt zusammen. So lässt sich nicht falten, ohne zu schneiden.';
-  if (r.doubled.length) return 'Beim Falten liegen Flächen übereinander (rot). Dafür fehlt eine andere Seite.';
+  if (r.doubled.length) return 'Beim Falten liegen Flächen übereinander (nach dem Falten rot). Dafür fehlt eine andere Seite.';
   if (faces.length !== size) return `Es müssen ${size} Flächen sein.`;
   return 'Daraus entsteht kein Quader. Vergleiche die Kanten, die aufeinandertreffen.';
 }
@@ -34,7 +34,7 @@ function Verdict({ ok, text, faces, next }: { ok: boolean; text: string; faces: 
   return (
     <>
       <KnsBanner tone={ok ? 'success' : 'warning'}>{text}</KnsBanner>
-      <Fold3D key={JSON.stringify(faces)} faces={faces} start={1} />
+      <Fold3D key={JSON.stringify(faces)} faces={faces} />
       <KnsButton variant={ok ? 'primary' : 'secondary'} onClick={next}>
         Neue Aufgabe
       </KnsButton>
@@ -96,7 +96,7 @@ export function BuildTask({ level: _level, progress, onSolved, size = 6 }: TaskP
       {checked && (
         <>
           <KnsBanner tone={checked.ok ? 'success' : 'warning'}>{checked.text}</KnsBanner>
-          <Fold3D key={JSON.stringify(checked.faces)} faces={checked.faces} start={1} />
+          <Fold3D key={JSON.stringify(checked.faces)} faces={checked.faces} />
         </>
       )}
     </KnsSection>
@@ -209,7 +209,7 @@ export function JudgeTask({ onSolved }: TaskProps) {
           {opposite !== null && (
             <KnsBanner tone={opposite === right ? 'success' : 'warning'}>{opposite === right ? 'Richtig, das ist der Deckel.' : 'Nicht diese. Schieb den Regler und sieh nach: Gegenüber liegen dieselben Farben.'}</KnsBanner>
           )}
-          {(!askOpposite || opposite !== null) && <Fold3D key={JSON.stringify(task.faces)} faces={task.faces} start={1} />}
+          {(!askOpposite || opposite !== null) && <Fold3D key={JSON.stringify(task.faces)} faces={task.faces} />}
           <KnsButton variant="primary" onClick={next}>
             Neue Aufgabe
           </KnsButton>

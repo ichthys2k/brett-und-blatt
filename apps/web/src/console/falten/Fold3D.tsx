@@ -8,8 +8,9 @@ import { useState, type CSSProperties } from 'react';
 
 const UNIT = 56;
 
-export function Fold3D({ faces, start = 0 }: { faces: readonly NetRect[]; start?: number }) {
-  const [t, setT] = useState(start);
+export function Fold3D({ faces }: { faces: readonly NetRect[] }) {
+  // Immer beim flachen Netz beginnen: Wie es sich faltet, soll erst der Regler zeigen.
+  const [t, setT] = useState(0);
   const [spin, setSpin] = useState(30);
   const result = foldNet(faces);
   const minX = Math.min(...faces.map((f) => f.x));
@@ -25,7 +26,7 @@ export function Fold3D({ faces, start = 0 }: { faces: readonly NetRect[]; start?
   const shift = [(minX + width / 2 - (root.x + root.w / 2)) * unit * t, (minY + height / 2 - (root.y + root.h / 2)) * unit * t, -(depth / 2) * unit * t];
   const color = (i: number) => {
     const side = result.sides[i];
-    return result.doubled.includes(i) ? 'kns-falt-doubled' : `kns-falt-side${side === null || side === undefined ? 0 : side >> 1}`;
+    return t > 0.9 && result.doubled.includes(i) ? 'kns-falt-doubled' : `kns-falt-side${side === null || side === undefined ? 0 : side >> 1}`;
   };
 
   const face = (i: number) => {
