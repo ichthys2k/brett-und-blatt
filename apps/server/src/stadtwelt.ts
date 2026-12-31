@@ -5,7 +5,7 @@
  * und Fristen. Plan docs/spiele/stadtwelt.md, Daten docs/datenschutz-stadtwelt.md (Entwurf).
  */
 import { DurableObject } from 'cloudflare:workers';
-import { MessageBudget, cleanPersonName } from '@brett-und-blatt/online';
+import { MessageBudget, cleanPersonName, featuresFromEnv } from '@brett-und-blatt/online';
 import { JOURNAL_DAYS, JOURNAL_MAX, Journal, shownEntries, type JournalRow, type RevertFilter } from '@brett-und-blatt/werkort';
 import { FRIEND_ACTIONS, FRIENDS_TTL_MS, friendAct, friendCreate, friendExpired, friendSeat, friendVisit, type FriendCircle, type FriendDeps, type FriendMeeting } from '@brett-und-blatt/werkort/friends';
 import { BEAT_MS, CITY_MAX_LINES, CityRoom, readToRoom, type CitySaved, type CityStore, type Entry, type Line, type QueueState } from '@brett-und-blatt/werkort/live';
@@ -42,6 +42,7 @@ interface ClassSeats {
 }
 interface CityEnv {
   ROOM_JURISDICTION?: string;
+  FREIGABEN?: string;
   CLASSES: DurableObjectNamespace;
 }
 interface Seat {
@@ -252,7 +253,8 @@ export class CityWork extends DurableObject<CityEnv> {
     const journal = new Journal((lastRow ? (JSON.parse(lastRow.text) as number) : 0) + 1);
     this.room = CityRoom.open<unknown>(cityStore(storage), {
       version: CITY_RULES,
-      first: () => firstCity(crypto.randomUUID()),
+      // Zählt nur beim Anlegen, und nur der Schalter für alle, nicht die Testliste einzelner Klassen.
+      first: () => firstCity(crypto.randomUUID(), featuresFromEnv(this.env.FREIGABEN).has('stadt-anlieferung')),
       build: (entries, base) => buildCity(entries, base, journal, city === 'offen', !isFriends(city)),
     }, Date.now());
     storage.sql.exec("INSERT OR REPLACE INTO kopf VALUES ('stadt', ?)", JSON.stringify(city));
@@ -396,7 +398,7 @@ export class CityWork extends DurableObject<CityEnv> {
   /** Protokollzeilen ohne die Stellen, die es nicht mehr gibt: Auf einem neuen Platz an derselben Stelle meinten sie etwas anderes. */
   private scrubbed(gone: (key: string) => boolean): JournalRow[] {
     const rows: JournalRow[] = [];
-    for (const r of this.ctx.storage.sql.exec<{ nr: number; wer: string; von: number; bis: number; feld: string; stellen: string }>(`SELECT * FROM protokoll WHERE stellen LIKE '%"haus:%' OR stellen LIKE '%"bahn:%' OR stellen LIKE '%"linie:%' ORDER BY nr`)) {
+    for (const r of this.ctx.storage.sql.exec<{ nr: number; wer: string; von: number; bis: number; feld: string; stellen: string }>(`SELECT * FROM protokoll WHERE stellen LIKE '%"haus:%' OR stellen LIKE '%"stelle:%' OR stellen LIKE '%"bahn:%' OR stellen LIKE '%"linie:%' ORDER BY nr`)) {
       const all = JSON.parse(r.stellen) as JournalRow['changes'];
       const changes = all.filter(([key]) => !gone(key));
       if (changes.length < all.length) rows.push({ id: r.nr, who: r.wer, from: r.von, to: r.bis, plot: r.feld, changes });

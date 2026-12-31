@@ -131,3 +131,14 @@ Unter `#/welt/mutschelbach?stadtwelt=…&auftrag=1` (unverlinkt), in Klassenstä
 - Nur im schon erschlossenen Gelände (Grabgebiete). Offenes Land geht in der Stadt erst auf, wenn Protokoll und Rücknahme es kennen.
 - Noch arbeitet niemand die Aufträge ab. Wer Arbeiter anschließt (Träger P9), muss ihre Bodenänderungen unter der Kennung der Person ins Protokoll schreiben, so sagt es der Datenschutztext.
 
+## Baustellen mit Anlieferung (Träger P6, 31.12.2026)
+
+Schalter `stadt-anlieferung`, **in Produktion aus**. Er zählt nur in dem Augenblick, in dem eine Stadt oder private Welt neu angelegt wird (`firstCity` in `stadt.ts`, gelesen in `apps/server/src/stadtwelt.ts`); danach steht `anlieferung` im Stand und gilt auch weiter, wenn der Schalter wieder ausgeht. Bestehende Städte, auch die öffentliche, bleiben ohne Baustellen. Die Testliste `FREIGABEN_TEST` schaltet ihn nicht ein. Regeln der Baustellen: [`fabrik.md`](fabrik.md).
+
+- **Klasse und private Welt:** Alle dürfen jede Baustelle vorziehen und abbrechen, geholt wird aus dem gemeinsamen Vorrat. Im Stand steht nicht, wer sie gesetzt hat.
+- **Öffentlich:** Vorziehen und abbrechen darf nur, wer gesetzt hat; dafür steht die Kennung an der Baustelle (`owner`). Träger holen nur aus dem Anteil am Baulager und den Lagern dieser Person (`quellenVon` in `baustellen.ts`), Abgebrochenes geht in ihren Anteil zurück. Höchstens zwölf offene Baustellen je Person (`MAX_SITES_EACH`, Startwert), denn sie sperren Felder, ohne schon etwas zu kosten. Träger und Lasttiere gehören niemandem.
+- **Wer geht** (öffentlich): Offene Baustellen verschwinden samt Material, fertige Häuser bleiben ohne Kennung.
+- **Protokoll:** In Städten mit Anlieferung heißt der Schlüssel eines Hauses nach der Stelle (`stelle:<Werkort>:<Feld>`), sein Wert ist für Baustelle und fertiges Haus derselbe. So nimmt die Leitung ein Haus auch dann zurück, wenn es erst nach dem Setzen fertig wurde, ohne dass der Stand die Person nennt. Hinter `#` steht beim fertigen Haus die Nummer, unter der es zurückkommt; beim Vergleichen zählt sie nicht (`planRevert`).
+- **Zurücknehmen:** Eine offene Baustelle wird abgebrochen. Eine abgebrochene kommt in Klasse und privater Welt als neue Baustelle zurück; öffentlich nicht, weil niemand mehr weiß, wer sie beliefert.
+- **Unverändert:** Gleise kosten in Städten kein Material, und Geländeaufträge arbeitet dort niemand ab.
+- **Vor dem Einschalten:** Datenschutztext klären (Kennung an der Baustelle, Verschwinden beim Löschen).

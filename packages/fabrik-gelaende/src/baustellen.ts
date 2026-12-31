@@ -3,6 +3,8 @@
  * etwas kostet, nicht sofort. Träger und Lasttiere (`fuhren.ts`) holen das Material dort, woraus sonst bezahlt wird; ist alles da,
  * wird gebaut. Bis dahin sind die Felder gesperrt (`Hill.plot`), der Rechenkern weiß nichts davon.
  *
+ * In der öffentlichen Stadt holen die Träger nur aus dem Anteil und den Lagern der Person, die gesetzt hat (`owner`, `shares.ts`).
+ *
  * Quelle + unterwegs + Baustelle bleibt immer gleich viel. Nur ganze Zahlen und feste Reihenfolgen. Rein, ohne React, three und DOM.
  */
 import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARE, WARES, advanceFactory, changeStock, putInStore, storeRoom, takeOutStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
@@ -60,6 +62,9 @@ export function hausOrt({ origin, side }: Area, type: number, at: number): Ort {
 
 const platzAn = (works: Works, { i, j }: Ort): Hill | undefined => works.hills.find(({ area }) => inRegion(area.region, i, j));
 
+/** Führt `run` aus, als gehörte das Baulager `owner`; ohne Kennung gehört es allen. */
+const alsOwner = <T>({ shares }: Works, site: Site, owner: string, run: () => T): T => (owner ? shares.during(site, owner, run) : run());
+
 /** Baulager und Lager, wie sie beim Bezahlen an die Reihe kommen: erst der eigene Platz, dann die Nachbarschaft (`around`). */
 function quellenVon(works: Works): Quellen {
   /** `ids`: 0 = Baulager, sonst Lagerhaus. Steht ein Lager genau auf dem Baulager, sind beide eine Quelle. */
@@ -79,9 +84,15 @@ function quellenVon(works: Works): Quellen {
     }
     jePlatz.set(site.id, orte);
   }
-  const menge = (site: Site, id: number, ware: WareId): number => Math.max(0, id === 0 ? site.stock[ware]! : site.buildings.get(id)!.input[ware]!);
+  const owners = new Map(works.hills.flatMap(({ baustellen }) => baustellen.map((b) => [b.bestellung, b.owner] as const)));
+  const wem = ({ bestellung }: Tragen): string => owners.get(bestellung) ?? '';
+  const menge = (site: Site, id: number, ware: WareId, owner: string): number => {
+    if (id === 0) return Math.max(0, (owner ? works.shares.of(site, owner) : site.stock)[ware]!);
+    return owner && works.builders.house(site.id, id) !== owner ? 0 : Math.max(0, site.buildings.get(id)!.input[ware]!);
+  };
   const reihen = new Map<Hill, readonly Ort[]>();
   return {
+    wem,
     orte({ nach }: Tragen) {
       const hill = platzAn(works, nach);
       if (!hill) return [];
@@ -89,18 +100,19 @@ function quellenVon(works: Works): Quellen {
       if (!reihe) reihen.set(hill, (reihe = [hill.site, ...around(works, hill.area)].flatMap((site) => jePlatz.get(site.id)!)));
       return reihe;
     },
-    vorrat(ort: Ort, last: Last) {
+    vorrat(ort: Ort, last: Last, auftrag: Tragen) {
       const quelle = liegt.get(key(ort));
-      return quelle && 'ware' in last ? quelle.ids.reduce((n, id) => n + menge(quelle.site, id, last.ware), 0) * UNITS_PER_WARE : 0;
+      return quelle && 'ware' in last ? quelle.ids.reduce((n, id) => n + menge(quelle.site, id, last.ware, wem(auftrag)), 0) * UNITS_PER_WARE : 0;
     },
-    nimm(ort: Ort, last: Last, einheiten: number) {
+    nimm(ort: Ort, last: Last, einheiten: number, auftrag: Tragen) {
       const { site, ids } = liegt.get(key(ort))!;
       const { ware } = last as { ware: WareId };
+      const owner = wem(auftrag);
       let offen = einheiten / UNITS_PER_WARE;
       for (const id of ids) {
-        const n = Math.min(offen, menge(site, id, ware));
+        const n = Math.min(offen, menge(site, id, ware, owner));
         if (n <= 0) continue;
-        if (id === 0) changeStock(site, ware, -n);
+        if (id === 0) alsOwner(works, site, owner, () => changeStock(site, ware, -n));
         else takeOutStore(site, id, ware, n);
         offen -= n;
       }
@@ -164,11 +176,23 @@ function insBaulager(site: Site, waren: Waren): void {
   for (const { id, key } of WARES) if (waren[key]) changeStock(site, id, waren[key]);
 }
 
-/** Räumt die Baustelle weg. Was dort liegt oder unterwegs ist, kommt ins Baulager des Platzes. */
+/** Räumt die Baustelle weg. Was dort liegt oder unterwegs ist, kommt ins Baulager des Platzes, öffentlich zum Anteil der Person, die gesetzt hat. */
 export function brichBaustelleAb(works: Works, hill: Hill, baustelle: Baustelle): void {
   hill.baustellen = hill.baustellen.filter((b) => b !== baustelle);
-  insBaulager(hill.site, baustelle.da);
-  insBaulager(hill.site, ziehZurueck(works.fuhrwerk!, baustelle.bestellung));
+  const waren = ziehZurueck(works.fuhrwerk!, baustelle.bestellung);
+  alsOwner(works, hill.site, baustelle.owner, () => {
+    insBaulager(hill.site, baustelle.da);
+    insBaulager(hill.site, waren);
+  });
+}
+
+/** Die offenen Baustellen einer Person der öffentlichen Stadt. */
+export const baustellenVon = ({ hills }: Works, owner: string): number =>
+  hills.reduce((n, { baustellen }) => n + baustellen.filter((b) => b.owner === owner).length, 0);
+
+/** `owner` gehört nicht mehr dazu: Die offenen Baustellen fallen weg, denn beliefern oder abbrechen könnte sie niemand mehr. */
+export function vergissBaustellen(works: Works, owner: string): void {
+  for (const hill of works.hills) for (const b of hill.baustellen) if (b.owner === owner) brichBaustelleAb(works, hill, b);
 }
 
 /** Teilt die Felder eines Abrisses: offene Baustellen darauf und die übrigen Felder. `steht`: Es gibt auch etwas Fertiges abzureißen, oder gar nichts. */
@@ -228,7 +252,7 @@ export function fehltImLager(works: Works, bestellung: number): string | null {
   const quellen = quellenVon(works);
   const fehlt = auftraege.flatMap((a) => {
     if (a.art !== 'tragen' || !('ware' in a.last) || bestellung === 0 || a.bestellung !== bestellung || a.da >= a.menge) return [];
-    if (arbeiter.some(({ fuhre }) => fuhre?.auftrag === a.id) || quellen.orte(a).some((ort) => quellen.vorrat(ort, a.last) > 0)) return [];
+    if (arbeiter.some(({ fuhre }) => fuhre?.auftrag === a.id) || quellen.orte(a).some((ort) => quellen.vorrat(ort, a.last, a) > 0)) return [];
     return [WARES[a.last.ware]!.name];
   });
   return fehlt.length > 0 ? `Es fehlt ${list(fehlt)} im Lager.` : null;
@@ -454,7 +478,7 @@ function gleicheAb(works: Works, werk: Fuhrwerk): void {
         if (taken > 0) da[key]! -= taken;
         return taken;
       }));
-      insBaulager(hill.site, da);
+      alsOwner(works, hill.site, b.owner, () => insBaulager(hill.site, da));
     }
     stelleMannschaft(werk, hill, hausOrt(hill.area, b.type, b.at));
   }

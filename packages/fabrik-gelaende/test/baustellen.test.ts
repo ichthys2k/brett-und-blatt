@@ -72,7 +72,7 @@ describe('Baustellen mit Anlieferung', () => {
   it('bringt das Material und baut, der Vorrat ist genau um den Preis kleiner', () => {
     const f = start();
     changeStock(hang(f).site, WARE.wood, 50);
-    expect(good(f, house('sawmill', AT), purseOf())).toMatchObject({ undo: null, built: { houses: [], belts: 0 } });
+    expect(good(f, house('sawmill', AT), purseOf())).toMatchObject({ undo: { gone: [], back: [], cancel: [[BUILDING.sawmill, AT, -1, -1]] }, built: { houses: [], belts: 0 } });
     expect([hang(f).site.buildings.size, hang(f).baustellen.length, wood(f)]).toEqual([0, 1, 50]);
     let seconds = 0;
     for (; hang(f).site.buildings.size === 0 && seconds < 120; seconds++) {
@@ -214,6 +214,53 @@ describe('Baustellen mit Anlieferung', () => {
     // Erst der eigene Platz (4), dann das Lager nebenan (6); der dritte Platz liegt zu weit weg.
     expect(f.works.hills.map((h) => h.site.buildings.size)).toEqual([0, 0, 2, 1, 0]);
     expect([wood(f, 3), lager.input[WARE.wood]]).toEqual([0, 84]);
+  });
+});
+
+describe('„Zurück“ als Zug der gemeinsamen Reihe', () => {
+  const undoOf = (r: ReturnType<typeof good>): FactoryMove => {
+    if (!r.undo) throw new Error('kein Zurück');
+    return r.undo;
+  };
+
+  it('bricht eine offene Baustelle ab und setzt sie mit „Vor“ neu, ohne dass etwas verloren geht', () => {
+    const f = start();
+    changeStock(hang(f).site, WARE.wood, 40);
+    const placed = good(f, house('sawmill', AT), purseOf({ wood: 3 }));
+    run(f, 4);
+    const back = good(f, undoOf(placed), purseOf());
+    expect([hang(f).baustellen.length, allWood(f), wood(f)]).toEqual([0, 43, 43]);
+    const again = good(f, undoOf(back), purseOf());
+    expect(hang(f).baustellen.map((b) => b.at)).toEqual([AT]);
+    run(f, 60);
+    // Inzwischen fertig: Dann geht das Haus selbst weg, für den vollen Preis.
+    expect(hang(f).site.buildings.size).toBe(1);
+    const gone = good(f, undoOf(again), purseOf());
+    expect([hang(f).site.buildings.size, wood(f)]).toEqual([0, 43]);
+    good(f, undoOf(gone), purseOf());
+    expect([hang(f).site.buildings.size, wood(f)]).toEqual([1, 23]);
+  });
+
+  it('holt nach dem Abreißen Haus und Baustelle in einem zurück', () => {
+    const f = start();
+    changeStock(hang(f).site, WARE.wood, 40);
+    good(f, house('store', cell(64, 60)));
+    good(f, house('sawmill', AT), purseOf());
+    const torn = good(f, demolish(AT, cell(64, 60)), purseOf());
+    expect([hang(f).site.buildings.size, hang(f).baustellen.length]).toEqual([0, 0]);
+    good(f, undoOf(torn), purseOf({ wood: 99, board: 99, ashlar: 99 }));
+    expect([hang(f).site.buildings.size, hang(f).baustellen.length]).toEqual([1, 1]);
+  });
+
+  it('lehnt ab, wenn dort inzwischen etwas anderes steht, und ohne Anlieferung immer', () => {
+    const f = start();
+    const placed = undoOf(good(f, house('sawmill', AT), purseOf()));
+    good(f, demolish(AT), purseOf());
+    expect(applyMove(f, placed, purseOf())).toMatchObject({ ok: false, reason: expect.stringContaining('inzwischen') });
+    good(f, house('store', AT), purseOf());
+    expect(applyMove(f, placed, purseOf()).ok).toBe(false);
+    expect(applyMove(start(false), placed, purseOf()).ok).toBe(false);
+    expect(applyMove(f, { ...placed, cancel: [[BUILDING.sawmill, -1, -1, -1]] }, purseOf()).ok).toBe(false);
   });
 });
 

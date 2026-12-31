@@ -99,6 +99,7 @@ Funktionen, die für den Schuleinsatz eine Datenschutz-Freigabe brauchen (#1180)
 | `stadtbau` | Gemeinsame Baustelle in Mutschelbach (#2116); **in Produktion an** |
 | `stadtwelt` | Gemeinsamer Stand je Stadt (#2577): `/stadtwelt/offen`, `/stadtwelt/klasse/<Code>`, für den Betreiber `POST /betreiber/stadtwelt`, Durable Object `CityWork`. **In Produktion an**, für Klassen und die öffentliche Stadt (Freigabe 30.12.2026). Regeln: [`spiele/stadtwelt.md`](spiele/stadtwelt.md), [`datenschutz-stadtwelt.md`](datenschutz-stadtwelt.md) |
 | `freundeswelt` | Private Welt mit Freunden (#2577): `/stadtwelt/freunde`, `/stadtwelt/freunde/<Kennung>`, Durable Object `CityWork`. **In Produktion an** (Freigabe 30.12.2026, Text `docs/datenschutz-freundeswelt.md`). |
+| `stadt-anlieferung` | Baustellen und Träger in Städten und privaten Welten (#2577), die nach dem Einschalten neu angelegt werden; bestehende bleiben, wie sie sind, und begonnene behalten es nach dem Ausschalten. Nur global, nicht über `FREIGABEN_TEST`. **In Produktion aus**; vor dem Einschalten: Datenschutztext. Regeln: [`spiele/stadtwelt.md`](spiele/stadtwelt.md) |
 | `abbauberge` | Gemeinsame Abbauberge (#2577): `GET /abbauberge/<Kennung>` (WebSocket), Durable Object `MineSite`. Das eigene Konto löschen geht immer. Regeln: [`spiele/abbauberge.md`](spiele/abbauberge.md) |
 | `grosser-preis-freitext` | „Der große Preis“: Die Leitung darf getippte Kinder-Antworten ohne Namen an die Wand freigeben (#2297). Aus: nur Leitung und das Kind selbst sehen den Text; Schätzzahlen gehen weiterhin |
 | `schulzuordnung` | Klasse einer Schule zuordnen, Schulsicht, Klassenliste für Schulgeräte (#740–#744); Lösen und Ablehnen gehen immer |
@@ -146,6 +147,7 @@ Ein Schalter in `FREIGABEN` sperrt nur den Zugriff. Was die Funktion bis dahin g
 | `welten-speichern`, `stadtbau` | Bauten der Kinder | Weltspeicher, Klasse, Baustelle | Weltspeicher nach 400 Tagen ohne Zugriff | in der App (**bewusst kein Werkzeug**) |
 | `stadtwelt` | Bauten der Kinder, Protokoll, Beutel | `CityWork` | Protokoll nach 30 Tagen, Beutel beim Verlassen der Klasse bzw. nach 90 Tagen, alles mit der Klasse | in der App (**bewusst kein Werkzeug**) |
 | `freundeswelt` | Bauten, Protokoll, Beutel, selbst gewählte Namen | `CityWork` | Protokoll nach 30 Tagen, Name und Beutel beim Verlassen, alles mit der letzten Person oder nach 400 Tagen ohne Besuch | in der App (**bewusst kein Werkzeug**) |
+| `stadt-anlieferung` | öffentlich die Kennung an offenen Baustellen | `CityWork` | mit dem Fertigwerden oder Abbrechen, spätestens mit dem Beutel | keins nötig |
 | `abbauberge` | Boden der vier Berge, Mengen je zufälligem Schlüssel | `MineSite` | Konten 90 Tage nach dem letzten Stich | keins nötig, verfällt von selbst |
 | `bibliothek` | eingereichte Pakete | Bibliothek | nein | über `/betreiber/bibliothek` |
 

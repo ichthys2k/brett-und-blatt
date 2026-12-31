@@ -1,7 +1,7 @@
 /*
  * Protokoll einer gemeinsamen Stadt (#2577): wer wann was geändert hat, und wie die Leitung es zurücknimmt, ohne spätere Arbeit
  * anderer zu verlieren. Kennt weder Boden noch Häuser: Jede Änderung nennt einen Schlüssel mit dem Wert davor und danach, `null` heißt
- * „war nicht da“. Gerechnet wird überall gleich, ohne Uhr und Zufall. Regeln in docs/spiele/stadtwelt.md.
+ * „war nicht da“. Was in einem Wert hinter `#` steht, hilft nur beim Zurückholen und zählt beim Vergleichen nicht. Gerechnet wird überall gleich, ohne Uhr und Zufall. Regeln in docs/spiele/stadtwelt.md.
  */
 export type Value = string | null;
 export type Change = readonly [key: string, before: Value, after: Value];
@@ -114,6 +114,8 @@ export interface RevertPlan {
 export const matches = (e: JournalEntry, { who, from, to, plots }: RevertFilter): boolean =>
   (who === undefined || e.who === who) && e.to >= from && e.from <= to && (plots === undefined || (typeof plots === 'function' ? plots(e.plot) : plots.includes(e.plot)));
 
+const bare = (value: Value): Value => value && value.split('#', 1)[0]!;
+
 /** Plant die Rücknahme gegen den jetzigen Stand. Zurückgenommen wird nur, was noch so dasteht, wie die Person es hinterlassen hat. */
 export function planRevert(journal: readonly JournalEntry[], now: (key: string) => Value, filter: RevertFilter): RevertPlan {
   const planned = new Map<string, Value>();
@@ -123,11 +125,11 @@ export function planRevert(journal: readonly JournalEntry[], now: (key: string) 
     if (!matches(entry, filter)) continue;
     for (const [key, before, after] of entry.changes) {
       const value = planned.has(key) ? planned.get(key)! : now(key);
-      if (value === after) planned.set(key, before);
+      if (bare(value) === bare(after)) planned.set(key, before);
       else kept.add(key);
     }
   }
-  const changes = [...planned].map(([key, value]): Change => [key, now(key), value]).filter(([, before, after]) => before !== after);
+  const changes = [...planned].map(([key, value]): Change => [key, now(key), value]).filter(([, before, after]) => bare(before) !== bare(after));
   return { changes: changes.sort(([a], [b]) => (a < b ? -1 : 1)), kept: kept.size };
 }
 
