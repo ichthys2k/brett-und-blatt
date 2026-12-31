@@ -33,10 +33,13 @@ function targetAt(root: HTMLElement, x: number, y: number): { el: HTMLElement; t
 /**
  * Lauscht auf dem Fenster (`root`). `onDrop` gibt `false` zurück, wenn das Ziel den Stapel nicht nimmt. Wird ein Platz der
  * Leiste irgendwohin gezogen, wo kein Ziel ist (auch außerhalb des Fensters), heißt das Ziel `null`: aus der Leiste nehmen.
+ * Mit `onPull` meldet auch ein Platz eines Behälters, dass er aus dem Fenster gezogen wurde.
  */
-export function useDragItems(root: RefObject<HTMLElement | null>, onDrop: (from: DragSource, to: DragTarget | null) => boolean): void {
+export function useDragItems(root: RefObject<HTMLElement | null>, onDrop: (from: DragSource, to: DragTarget | null) => boolean, onPull?: (from: SlotRef) => boolean): void {
   const drop = useRef(onDrop);
   drop.current = onDrop;
+  const pull = useRef(onPull);
+  pull.current = onPull;
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -118,8 +121,11 @@ export function useDragItems(root: RefObject<HTMLElement | null>, onDrop: (from:
           ? { kind: 'hotbar', index: Number(source.dataset.hudSlot) - 1 }
           : { kind: 'slot', ref: { container: source.dataset.hudContainer!, index: Number(source.dataset.hudCell) } };
         const hit = targetAt(el, event.clientX, event.clientY);
-        if (hit?.el !== source && (hit || from.kind === 'hotbar')) {
-          if (!drop.current(from, hit?.target ?? null)) {
+        // Außerhalb heißt: neben dem Fenster losgelassen, nicht auf einer Lücke darin und nicht neben dem Browser.
+        const under = document.elementFromPoint(event.clientX, event.clientY);
+        const out = from.kind === 'slot' && pull.current !== undefined && under !== null && !under.closest('[data-hud-window]');
+        if (hit?.el !== source && (hit || from.kind === 'hotbar' || out)) {
+          if (!(out && from.kind === 'slot' ? pull.current!(from.ref) : drop.current(from, hit?.target ?? null))) {
             const bad = source;
             bad.setAttribute('data-hud-shake', '');
             window.setTimeout(() => bad.removeAttribute('data-hud-shake'), 400);

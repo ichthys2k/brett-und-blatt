@@ -1,10 +1,11 @@
 /* Was Bedienfeld (DOM) und Zeichenfläche gemeinsam über die Bahn wissen. Rein, ohne three und DOM-Zeichnung. */
-import { GRADE, MAX_RAILS, RADIUS, UP_MOST, endNear, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
+import { GRADE, MAX_RAILS, RADIUS, UP_MOST, endNear, evenOut, pegsOf, readRails, storageKey, suggestJob, type Peg, type Rail } from './railModel';
 import { dockAt } from './railGuide';
-import { MAX_POINTS } from '@brett-und-blatt/bahn';
+import { MAX_POINTS, type Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, railsWithout } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import type { SuggestJob } from './railSuggest';
 
 /** Lager weiter weg (Meter) gehören zu einer anderen Gegend. */
 const NEARBY = 400;
@@ -27,14 +28,31 @@ export interface RailState {
   /** Bogenhalbmesser (Meter) und größte Steigung (Promille) der Strecke, die gerade abgesteckt wird. */
   radius: number;
   grade: number;
+  /** „Weg vorschlagen“: läuft gerade bzw. hat nichts gefunden; gilt nur für die jetzigen Pflöcke und Grenzen. */
+  seek: 'busy' | 'none' | null;
   /** Blick beim Abstecken; `null`, bis er am eigenen Standort beginnt. */
   camera: { x: number; z: number; height: number } | null;
   /** Fläche, die Finger und Maus annimmt. */
   surface: HTMLElement | null;
 }
 
+/** Rechnet einen Vorschlag und meldet ihn an `done`; zurück kommt der Abbruch. */
+export type Seek = (job: SuggestJob, done: (track: Track | null) => void) => () => void;
+
+const seekInWorker: Seek = (job, done) => {
+  const worker = new Worker(new URL('./railSuggest.worker.ts', import.meta.url), { type: 'module' });
+  const finish = (track: Track | null): void => {
+    worker.terminate();
+    done(track);
+  };
+  worker.onmessage = (e: MessageEvent<Track | null>) => finish(e.data);
+  worker.onerror = () => finish(null);
+  worker.postMessage(job, [job.cm.buffer, job.top.buffer, job.tabu.buffer]);
+  return () => worker.terminate();
+};
+
 /** `shared`: Die Gleise gehören einer Gruppe und stehen in `works.rails`; dieses Gerät schreibt nichts, `sync` holt sie. */
-export function createRailStore(scope: string, works: () => Works | null, shared = false) {
+export function createRailStore(scope: string, works: () => Works | null, shared = false, seek: Seek = seekInWorker) {
   const read = (): string | null => {
     try {
       return localStorage.getItem(storageKey(scope));
@@ -42,10 +60,17 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       return null;
     }
   };
-  let state: RailState = { rails: shared ? [] : readRails(read()), planning: false, pegs: [], chosen: -1, radius: RADIUS, grade: GRADE, camera: null, surface: null };
+  let state: RailState = { rails: shared ? [] : readRails(read()), planning: false, pegs: [], chosen: -1, radius: RADIUS, grade: GRADE, seek: null, camera: null, surface: null };
   const listeners = new Set<() => void>();
+  let stop: (() => void) | null = null;
   const set = (next: Partial<RailState>): void => {
-    state = { ...state, ...next };
+    // Wer Pflöcke oder Grenzen ändert, will den alten Vorschlag nicht mehr.
+    const stale = (['pegs', 'radius', 'grade'] as const).some((key) => next[key] !== undefined && next[key] !== state[key]);
+    if (stale) {
+      stop?.();
+      stop = null;
+    }
+    state = { ...state, ...(stale ? { seek: null } : {}), ...next };
     for (const listener of listeners) listener();
   };
   const keep = (rails: readonly Rail[]): void => {
@@ -94,6 +119,19 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     curve: (radius: number): void => set({ radius }),
     steepest: (grade: number): void => set({ grade }),
     replace: (pegs: readonly Peg[]): void => set({ pegs }),
+    /** Sucht vom ersten zum letzten Pflock einen Weg; findet sich einer, ersetzt er die Pflöcke. */
+    suggest: (): void => {
+      const w = works();
+      const [from, to] = [state.pegs[0], state.pegs.at(-1)];
+      if (!w || !from || !to || from === to || state.seek === 'busy') return;
+      set({ seek: 'busy' });
+      stop = seek(suggestJob(w, from, to, state), (track) => {
+        stop = null;
+        if (!track) return set({ seek: 'none' });
+        const pegs = pegsOf(w, track);
+        set({ pegs, chosen: pegs.length - 1, seek: null });
+      });
+    },
     removePeg: (index: number): void => set({ pegs: state.pegs.filter((_, i) => i !== index), chosen: Math.min(index, state.pegs.length - 2) }),
     /** Der Blick von oben beginnt so, dass die Lager in der Nähe (wo man gerade steht) alle zu sehen sind. */
     look: (x: number, z: number): void => {

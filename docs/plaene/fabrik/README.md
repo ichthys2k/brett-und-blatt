@@ -40,14 +40,15 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 | Oberfläche P0 | OpenCode | fertig: `scripts/fabrik-ui-probe.mjs`, Werte bestätigt |
 | Oberfläche P1 · Überall E1, E2 · Figurensicht 1, 2 · Gelände G1 · Bahn B1, B3 | OpenCode | auf `main` |
 | Träger P1 | OpenCode | gebaut im Zweig `claude/project-thread-cp1it6-traeger-p1`, Pull Request mit den Folgepaketen |
-| Figurensicht 3 | Claude (Thread „Baugrenzen“) | gebaut, im Pull Request |
-| Gelände G2 (Welle 2) | Claude (Thread „Abbau und Gelände“) | gebaut, wird zusammengeführt; Messung auf einem Tablet offen |
-| Inventar I1 | OpenCode | auf `main` |
-| Inventar I2 | OpenCode | im Pull Request |
+| Figurensicht 3 | Claude (Thread „Baugrenzen“) | auf `main` |
+| Überall E5 (Welle 2) | Claude (Thread „Baugrenzen“) | auf `main` |
+| Gelände G2 (Welle 2) | Claude (Thread „Abbau und Gelände“) | fertig; Messung auf einem Tablet offen |
+| Gelände G3 (Welle 3) | Claude (Thread „Abbau und Gelände“) | auf `main` (`WORKSITE_FORMAT` 9, `CITY_RULES` erhöht) |
+| Inventar I1, I2 | OpenCode | auf `main` |
 | Inventar I5 | OpenCode | wartet auf die Vorgänger |
 | Inventar I3, I4 (starkes Modell) | wird vergeben, wenn die Vorgänger auf `main` sind | wartet |
 
-Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2 (auf `main`), P3 (im Pull Request), P4, P5; Bahn B2 (im Pull Request), B4; Träger P2 (nach Überall E5 und Inventar I3). Die übrigen Pakete werden verteilt, wenn Welle 1 auf `main` ist.
+Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2 (auf `main`), P3 (im Pull Request), P4, P5; Bahn B2 (auf `main`), B4; Träger P2 (nach Überall E5 und Inventar I3). Die übrigen Pakete werden verteilt, wenn Welle 1 auf `main` ist.
 
 ## Gemeinsame Schnittstellen
 
@@ -56,7 +57,7 @@ Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2 (auf `main`), P3 (im Pull
 - **Bestellungen** (`bestelle`, `geliefert`, `ziehZurueck`, Plan Träger, Paket P1): Bahn und Großprojekte fordern Material nur darüber an.
 - **Arbeiter** gibt es einmal (Plan Träger). Kein zweites System für Erde oder Gleise.
 - **Gebäudekatalog:** Das Element, das ihn öffnet, trägt `data-katalog` (Oberfläche P3, benutzt von der Figurensicht).
-- **Plätze und offene Gelände-Kacheln** dürfen sich nicht überschneiden. Weil Plätze künftig überall von selbst entstehen: Wer von Überall E1 und Gelände G2 als Zweiter zusammengeführt wird, ergänzt die Prüfung in beide Richtungen.
+- **Plätze und offene Gelände-Kacheln** dürfen sich nicht überschneiden. Weil Plätze künftig überall von selbst entstehen: Wer von Überall E1 und Gelände G2 als Zweiter zusammengeführt wird, ergänzt die Prüfung in beide Richtungen. Erledigt mit G3: `openLand` öffnet nichts an Fabrikplätzen, `Works.foreseeFound` legt keinen Platz an offenem Land an; wer das offene Land in einer Welt einschaltet (G5, G7), frischt `nearOpenLand` nach jedem Öffnen auf.
 - **Nachbarplätze:** Überall E5 (bezahlen bis 128 m) kommt vor Träger P2; die Träger sollen dieselben Quellen benutzen, nicht nur den eigenen Platz.
 - **Versionsnummern** nie gleichzeitig erhöhen; wer zuerst zusammenführt, nimmt die nächste:
 
@@ -65,7 +66,7 @@ Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2 (auf `main`), P3 (im Pull
 | Speicherformat der Fabrik (`packages/fabrik/src/save.ts`) | Überall E3, Träger P3 |
 | `WORKSITE_FORMAT` | Gelände G3 |
 | `KERNEL_VERSION`, `CATALOG_VERSION` | Überall E4 |
-| `CITY_RULES` | Überall E3–E5, Gelände G6, Träger P6, Bahn B8 |
+| `CITY_RULES` | Überall E3–E5, Gelände G3 und G6, Träger P6, Bahn B8 |
 
 ## Regeln für alle Pakete
 

@@ -620,3 +620,7 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
 .mutschelbach-stocher .mutschelbach-drache-balken[data-warnung] > div {
   background: #d9482f;
 }
+
+.mutschelbach-beutel-text {
+  margin: 0;
+}

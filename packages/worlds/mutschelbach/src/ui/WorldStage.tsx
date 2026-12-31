@@ -81,7 +81,7 @@ import { useSchlitten } from './useSchlitten';
 import { PLAETZE as BERG_PLAETZE } from '../gebirge';
 import { Parcours, geistSpeichern, type ParcoursApi, type ParcoursStand } from './Parcours';
 import { MUTSCHEL_TUEFTEL_HUD, digHud, toolInHand, type UseVerb } from '../graben';
-import { WerkstattFenster } from './Werkstatt';
+import { BeutelFenster } from './Werkstatt';
 import { MUTSCHEL_HUD } from '../hud';
 import { GolfKarte, GolfLeiste } from './GolfHud';
 import { useRuebenacker } from './useRuebenacker';
@@ -3102,7 +3102,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           </MinimapWindow>
         )}
         {werkstattOffen && graben && (
-          <WerkstattFenster
+          <BeutelFenster
+            werkstattZuerst={mats.workshop || anliegen.nah !== null || graben.work.near('oven', { x: drache.ortRef.current[0], z: drache.ortRef.current[2] }) !== null}
             work={graben.work} bag={graben.bag} gear={graben.gear} feet={{ x: drache.ortRef.current[0], z: drache.ortRef.current[2] }} yaw={drache.ortRef.current[3] + Math.PI}
             onMake={baue} onClose={() => setWerkstattOffen(false)}
             anliegen={anliegen} onAnliegen={(id) => {
