@@ -42,13 +42,14 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 | Träger P1 | OpenCode | gebaut im Zweig `claude/project-thread-cp1it6-traeger-p1`, Pull Request mit den Folgepaketen |
 | Figurensicht 3 | Claude (Thread „Baugrenzen“) | auf `main` |
 | Überall E5 (Welle 2) | Claude (Thread „Baugrenzen“) | auf `main` |
+| Überall E3 (Welle 2) | Claude (Thread „Baugrenzen“) | gebaut (24 Plätze, `FORMAT` 3 ab dem neunten, `CITY_RULES` .18), im Pull Request |
 | Gelände G2 (Welle 2) | Claude (Thread „Abbau und Gelände“) | fertig; Messung auf einem Tablet offen |
 | Gelände G3 (Welle 3) | Claude (Thread „Abbau und Gelände“) | auf `main` (`WORKSITE_FORMAT` 9, `CITY_RULES` erhöht) |
 | Gelände G4 (Welle 2) | Claude (Thread „Abbau und Gelände“) | gebaut hinter `?graben=1&auftrag=1`; mit Controller und auf echten Geräten ungeprüft |
 | Gelände G5 (Welle 3) | Claude (Thread „Abbau und Gelände“) | Regeln gebaut (`graben/src/orders.ts`), noch ohne Arbeiter und ohne Anzeige; Träger P9 schließt sie an |
 | Inventar I1, I2 | OpenCode | auf `main` |
 | Inventar I5 | OpenCode | wartet auf die Vorgänger |
-| Inventar I3 (Welle 2) | Claude (Thread „Baugrenzen“) | gebaut, im Pull Request |
+| Inventar I3 (Welle 2) | Claude (Thread „Baugrenzen“) | auf `main` |
 | Inventar I4 (starkes Modell) | wird vergeben, wenn die Vorgänger auf `main` sind | wartet |
 
 Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2 (auf `main`), P3 (auf `main`), P4, P5; Bahn B2 (auf `main`), B4; Träger P2 (nach Überall E5 und Inventar I3). Die übrigen Pakete werden verteilt, wenn Welle 1 auf `main` ist.
