@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { Vector3, type Group, type Object3D } from 'three';
 import { bummelSchritt, bummelStart } from '../bummel';
+import { darfFigurBauen } from './spaeter';
 
 /*
  * Ein Questgeber, wie er in der Welt steht: Er atmet und blinzelt, dreht sich zu einem um, wenn man näher kommt, winkt zur
@@ -21,6 +22,8 @@ const BEWEGT = 24;
 const GRUSS = 7;
 const WIEDER = 12;
 const NICKEN_MS = 9000;
+/** So nahe Geber werden immer sofort gebaut. */
+const SOFORT = 20;
 
 interface Teile {
   rand: Object3D | undefined;
@@ -86,7 +89,8 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DP
     const dx = auge.x - x;
     const dz = auge.z - z;
     const weg = Math.hypot(dx, dz);
-    if (!nah && weg < SICHT + 8) setNah(true);
+    // Ferne Geber warten mit dem Testschalter `spaeter=1`, bis das Ladebild weg ist, und kommen dann einzeln.
+    if (!nah && weg < SICHT + 8 && (weg < SOFORT || darfFigurBauen())) setNah(true);
     const figure = figur.current;
     if (!figure || !halter.current || !dreh.current) return;
     halter.current.visible = weg < SICHT;

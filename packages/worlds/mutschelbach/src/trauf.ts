@@ -13,6 +13,7 @@ import { hochwegDistance } from './geo/hochalb';
 import { albSteige, felsFrei, kanteAb, kantenAbstand, steigAnteil, traufAnteil, traufKante } from './geo/trauf';
 import { abdachung, aufFlaechenalb, suedAbstand } from './geo/suedkante';
 import { valueNoise } from './rng';
+import { ganz } from './bauplan';
 
 /* Die Höhen der Stufe stehen in `geo/trauf.ts`. */
 export { TRAUF_H, felsFrei, kanteAb, kantenAbstand, inDerAlb, steigAnteil, traufAnteil, traufKante, traufProfil } from './geo/trauf';
@@ -65,6 +66,11 @@ const belegt = (x: number, z: number): boolean => (x > 140 && x < 385 && z > 900
 
 /** Der Buchenwald an den Hängen: eine Krone je Rasterfeld, verwürfelt. */
 export function traufWald(raster = 6.2): Krone[] {
+  return ganz(waldSuche(raster));
+}
+
+/** Wie `traufWald`, aber mit Halt nach jeder Rasterspalte, für den Bau in Häppchen (`ui/spaeter.ts`). */
+export function* waldSuche(raster = 6.2): Generator<void, Krone[]> {
   const groesse = raster / 6.2;
   const out: Krone[] = [];
   const setze = (i: number, j: number, x: number, z: number) => {
@@ -89,8 +95,9 @@ export function traufWald(raster = 6.2): Krone[] {
       // Hang unter dem Fels und ein Waldsaum auf der Hochfläche; die Felswand bleibt frei.
       if ((d < -19 && valueNoise(99, x, d, 24) < 0.35 + (d + 120) / 80) || (d >= -19 && d <= 1 && !felsFrei(x, kante)) || (d > 1 && d < 90)) setze(i, j, x, kante + d);
     }
+    yield;
   }
-  if (NEUE_LANDSCHAFT) out.push(...albWald(raster * 1.6));
+  if (NEUE_LANDSCHAFT) out.push(...(yield* albWald(raster * 1.6)));
   for (const [n, b] of BERGE.entries()) {
     // Der Roßberg der neuen Landschaft steht auf der Hochfläche und trägt deren Wald.
     if (NEUE_LANDSCHAFT && n === 1) continue;
@@ -100,6 +107,7 @@ export function traufWald(raster = 6.2): Krone[] {
         const d = Math.hypot(x - b.x, z - b.z);
         if (d > b.kuppe + 8 && d < b.r * 0.82) setze(i + 1000 * (n + 1), j, x, z);
       }
+      yield;
     }
   }
   return out;
@@ -112,7 +120,7 @@ const ALB_FELD = { x0: NEU_AB, z0: -270, x1: 1260, z1: 1780 } as const;
 const amWeg = (x: number, z: number): boolean => belegt(x, z) || inOrtschaft(x, z, 5) || albwegDistance(x, z) < 9 || landwegDistance(x, z) < 9 || hochwegDistance(x, z) < 9 || seewegAbstand(x, z) < 7 || imStausee(x, z, 4) || flussDistance(x, z) < 14;
 
 /** Hangwald der neuen Alb und ein Saum oben an der Kante, eine Krone je Rasterfeld. */
-function albWald(raster: number): Krone[] {
+function* albWald(raster: number): Generator<void, Krone[]> {
   const out: Krone[] = [];
   const { x0, z0, x1, z1 } = ALB_FELD;
   for (let i = 0; x0 + i * raster < x1; i += 1) {
@@ -133,12 +141,13 @@ function albWald(raster: number): Krone[] {
       const nadel = valueNoise(97, x, z, 80) > (d > 0 ? 0.45 : 0.68) && w(98) > 0.35;
       out.push({ x, z, r: (3.1 + w(94) * 1.9) * (raster / 6.6) * rand, farbe: valueNoise(95, x, z, 34) * 0.6 + w(96) * 0.4, nadel });
     }
+    yield;
   }
   return out;
 }
 
 /** Felskranz der neuen Alb: Nadeln dicht vor der Kante, der Wand zugedreht. */
-function albFelsen(): Fels[] {
+function* albFelsen(): Generator<void, Fels[]> {
   const out: Fels[] = [];
   const schritt = 9;
   const { x0, z0, x1, z1 } = ALB_FELD;
@@ -159,6 +168,7 @@ function albFelsen(): Fels[] {
       if (amWeg(x, z) || Math.hypot(x, z) > 1120 + 400 * Math.max(0, z / 1000)) continue;
       out.push({ x, z, breite: 9 + w(74) * 7, hoehe: 10 + w(75) * 13, dreh: Math.atan2(-vor[0], -vor[1]) + (w(76) - 0.5) * 0.5, variante: (i + j * 3) % 4, vor });
     }
+    yield;
   }
   return out;
 }
@@ -166,14 +176,19 @@ function albFelsen(): Fels[] {
 /** Felsnadeln und Bänke entlang der Kante, mit Lücken: der Kranz aus Weißem Jura. */
 export function traufFelsen(): readonly Fels[] {
   // Felsen, Schutt und Schotter fragen beim Laden nacheinander; die Suche entlang der Kante ist teuer.
-  return (felsen ??= sucheFelsen());
+  return (felsen ??= ganz(sucheFelsen()));
+}
+
+/** Sucht den Felskranz in Häppchen und merkt ihn; danach liefert `traufFelsen` ihn sofort. */
+export function* felsenSuche(): Generator<void, readonly Fels[]> {
+  return (felsen ??= yield* sucheFelsen());
 }
 
 let felsen: readonly Fels[] | null = null;
 
-function sucheFelsen(): Fels[] {
+function* sucheFelsen(): Generator<void, Fels[]> {
   const out: Fels[] = [];
-  if (NEUE_LANDSCHAFT) out.push(...albFelsen());
+  if (NEUE_LANDSCHAFT) out.push(...(yield* albFelsen()));
   for (let i = 0; i < 200; i += 1) {
     const w = (k: number) => valueNoise(k, i * 3.77, 11, 1);
     const x = -900 + i * 9 + (w(71) - 0.5) * 5;
@@ -259,6 +274,10 @@ export interface Walddach {
  * steht, taucht sie in den Boden. Etwa ein Dreißigstel der Dreiecke der Bäume.
  */
 export function waldDach(kronen: readonly Krone[], y: (x: number, z: number) => number): Walddach[] {
+  return ganz(dachBau(kronen, y));
+}
+
+export function* dachBau(kronen: readonly Krone[], y: (x: number, z: number) => number): Generator<void, Walddach[]> {
   const s = DACH_RASTER;
   // Je Rasterpunkt die höchste Krone in seiner Umgebung.
   const punkte = new Map<string, number>();
@@ -269,7 +288,9 @@ export function waldDach(kronen: readonly Krone[], y: (x: number, z: number) => 
   });
   const felder = new Map<string, { ecken: Map<string, number>; pos: number[]; krone: number[]; indices: number[] }>();
   const gesehen = new Set<string>();
+  let zahl = 0;
   for (const key of punkte.keys()) {
+    if ((zahl += 1) % 64 === 0) yield;
     const [i, j] = key.split(',').map(Number) as [number, number];
     // Alle vier Vierecke um den Punkt, jedes einmal.
     for (const [a, b] of [[i, j], [i - 1, j], [i, j - 1], [i - 1, j - 1]] as const) {
