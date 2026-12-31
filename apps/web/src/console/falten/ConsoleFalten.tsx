@@ -8,6 +8,7 @@ import { DrawTask, ReadTask, RuleTask, type SketchKind } from './FaltSchraegbild
 import { paths } from '../../lib/router';
 import { BuildTask, CompleteTask, JudgeTask, LayTask, RepairTask, type TaskKind, type TaskProps } from './FaltAufgaben';
 import { FaltBoard } from './FaltBoard';
+import { EdgeTask, LineTask } from './FaltKanten';
 import { CubeMatchTask, LetterTask, PipTask, PlaceTask, TipTask } from './FaltWuerfel';
 import { Fold3D } from './Fold3D';
 import './falten.css';
@@ -39,6 +40,8 @@ const TASKS: { id: TaskKind; label: string; render: (props: TaskProps) => React.
   { id: 'place', label: 'Lage der Flächen', render: (p) => <PlaceTask {...p} /> },
   { id: 'letters', label: 'Ecken beschriften', render: (p) => <LetterTask {...p} /> },
   { id: 'tip', label: 'Ecke färben', render: (p) => <TipTask {...p} /> },
+  { id: 'edges', label: 'Kanten beschriften', render: (p) => <EdgeTask {...p} /> },
+  { id: 'lines', label: 'Linien übertragen', render: (p) => <LineTask {...p} /> },
 ];
 
 /** Ein Netz des Würfels als Kreuz und ein Quader 4 × 2 × 1 zum Anfassen. */
