@@ -57,6 +57,7 @@ export interface Result {
 export const isFinished = (build: Build): boolean => build.freed && SPOTS.every((s) => s.id === 'geruest' || build.done.has(s.id));
 
 const ROOF = new Set<PartId>(['balken', 'ziegel']);
+const SCAFFOLD_OUT = 'Wähle „Wegnehmen“ und tippe auf das braune Gerüst im Tor.';
 
 export function place(build: Build, id: string, choice: Choice): Result {
   const no = (text: string): Result => ({ build, kind: 'no', text });
@@ -75,12 +76,15 @@ export function place(build: Build, id: string, choice: Choice): Result {
   }
   if (build.done.has(id)) return no('Hier steht schon etwas.');
   if (build.freed && id === 'geruest') return no('Der Bogen steht schon von selbst, das Gerüst wird nicht mehr gebraucht.');
+  // Vor dem Dach muss das Gerüst heraus; das gilt, egal welches Teil gerade gewählt ist.
+  if (ROOF.has(target.part) && !build.freed && build.done.has('schluss')) return no(`Zuerst muss das Gerüst heraus, sonst bleibt es für immer im Tor. ${SCAFFOLD_OUT}`);
+  if (target.part === 'balken' && choice === 'ziegel') return no('Die Ziegel brauchen Halt. Leg zuerst die beiden Dachbalken.');
   if (choice !== target.part) return no(`Hier gehört kein Teil „${PARTS[choice].name}“ hin. Schau dir die Form an.`);
   const missing = target.on.find((on) => !build.done.has(on) && !(build.freed && on === 'geruest'));
   if (missing === 'geruest') return no('Ohne Gerüst fällt der Bogenstein herunter. Stell zuerst das Lehrgerüst ins Tor.');
   if (missing) return no('Darunter fehlt noch etwas. Bau von unten nach oben.');
-  if (ROOF.has(target.part) && !build.freed) return no('Nimm zuerst das Lehrgerüst heraus, sonst bleibt es für immer im Tor.');
   const next: Build = { done: new Set(build.done).add(id), freed: build.freed };
   if (isFinished(next)) return { build: next, kind: 'set', text: 'Geschafft! Das Tor steht.' };
-  return { build: next, kind: 'set', text: id === 'schluss' ? 'Der Schlussstein sitzt! Jetzt darf das Gerüst heraus.' : 'Sitzt.' };
+  if (!next.freed && next.done.has('schluss')) return { build: next, kind: 'set', text: `${id === 'schluss' ? 'Der Schlussstein sitzt!' : 'Sitzt.'} Jetzt darf das Gerüst heraus: ${SCAFFOLD_OUT}` };
+  return { build: next, kind: 'set', text: 'Sitzt.' };
 }

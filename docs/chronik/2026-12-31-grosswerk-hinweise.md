@@ -1,0 +1,1 @@
+**31.12.2026 – Großwerk-Probe verständlicher (#2577):** Cornelius kam nach dem Schlussstein nicht weiter. Der Hinweis nennt jetzt „Wegnehmen“ und das Gerüst, egal welches Teil gewählt ist, und die Ziegelstellen erscheinen erst, wenn beide Balken liegen, etwas breiter (`apps/web/src/console/grosswerk/plan.ts`, `ConsoleGreatBuild.tsx`).
