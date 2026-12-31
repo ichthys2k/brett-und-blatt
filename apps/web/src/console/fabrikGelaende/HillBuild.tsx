@@ -31,7 +31,7 @@ import { middleOf, onProject, projectsOn } from './projectSite';
 import { onVillage } from './village';
 import { around, goodsText, lacking, priceOf, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ArtName } from './sticker';
-import { SupplyPanel } from './Supply';
+import { SupplyPanel, TopSigns } from './Supply';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { AREA_SIDE } from '@brett-und-blatt/fabrik-gelaende/area';
@@ -512,15 +512,18 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: inputSource !== 'pointer' },
     signs: (
       <>
-        {(text ?? runner.locked ?? note) !== '' && <span className="ezw-schild" role="status">{text ?? runner.locked ?? note}</span>}
-        <span className="ezw-schild hfa-stand" data-testid="hill-stand" data-platz={active}>
-          {hill.area.name} · {stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'}
-          {heaps.length > 0 && ` · Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`}
-          {full > 0 && ' · Halde voll: Die Kippe nimmt nichts mehr an'}
-          {dryWheels > 0 && ` · ${dryWheels === 1 ? 'Ein Wasserrad bekommt' : `${dryWheels} Wasserräder bekommen`} kein Wasser`}
-        </span>
-        <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-siedlung" onClick={() => setDialog({ art: 'siedlung' })}>{settled ?? 'Siedlung: noch keine'}</button>
-        {great && <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-projekt" onClick={() => setDialog({ art: 'projekt' })}>{projectLine(hill)}</button>}
+        <TopSigns
+          message={text ?? runner.locked ?? note} hill={hill} area={active}
+          stand={[
+            `${hill.area.name} · ${stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'}`,
+            heaps.length > 0 && `Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`,
+            full > 0 && 'Halde voll: Die Kippe nimmt nichts mehr an',
+            dryWheels > 0 && `${dryWheels === 1 ? 'Ein Wasserrad bekommt' : `${dryWheels} Wasserräder bekommen`} kein Wasser`,
+          ].filter(Boolean).join(' · ')}
+          trouble={stuck > 0 ? 'bahn' : full > 0 ? 'halde' : dryWheels > 0 ? 'undershot-wheel' : null}
+          settlement={settled ?? 'Siedlung: noch keine'} project={great ? projectLine(hill) : null}
+          onSettlement={() => setDialog({ art: 'siedlung' })} onProject={() => setDialog({ art: 'projekt' })}
+        />
         <SupplyPanel key={active} hill={hill} purse={purse} near={near} />
       </>
     ),

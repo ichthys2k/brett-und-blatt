@@ -49,7 +49,7 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 | Inventar I5 | OpenCode | wartet auf die Vorgänger |
 | Inventar I3, I4 (starkes Modell) | wird vergeben, wenn die Vorgänger auf `main` sind | wartet |
 
-Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2 (auf `main`), P3 (im Pull Request), P4, P5; Bahn B2 (auf `main`), B4; Träger P2 (nach Überall E5 und Inventar I3). Die übrigen Pakete werden verteilt, wenn Welle 1 auf `main` ist.
+Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2 (auf `main`), P3 (auf `main`), P4, P5; Bahn B2 (auf `main`), B4; Träger P2 (nach Überall E5 und Inventar I3). Die übrigen Pakete werden verteilt, wenn Welle 1 auf `main` ist.
 
 ## Gemeinsame Schnittstellen
 
