@@ -9,6 +9,8 @@ import type { AreaScene } from './scene';
 
 /** Bis zu diesem Abstand (Meter vom Rand) ist ein Platz zu sehen; dahinter rechnet er nur noch. */
 export const SIGHT = 250;
+/** So viele Plätze höchstens zugleich, die nächsten zuerst: Mehr trägt ein Tablet nicht (Messung E2). */
+export const MOST_DRAWN = 12;
 /** Etwas mehr zum Loslassen, sonst entstünde er an der Grenze immer wieder neu. */
 const LEAVE = SIGHT + 60;
 
@@ -47,14 +49,14 @@ export class AreaScenes {
   /** Räumt auf und baut höchstens einen Platz, den nächsten zuerst. */
   follow(x: number, z: number): void {
     const list = this.works.hills.map(({ area }, i) => ({ i, away: distanceTo(area, x, z) })).sort((a, b) => a.away - b.away);
-    for (const { i, away } of list) {
+    for (const [rank, { i, away }] of list.entries()) {
       const scene = this.drawn.get(i);
-      if (!scene || away <= LEAVE) continue;
+      if (!scene || (away <= LEAVE && rank < MOST_DRAWN)) continue;
       this.root.remove(scene.root);
       scene.dispose();
       this.drawn.delete(i);
     }
-    const next = list.find(({ i, away }) => away < SIGHT && !this.drawn.has(i));
+    const next = list.slice(0, MOST_DRAWN).find(({ i, away }) => away < SIGHT && !this.drawn.has(i));
     if (!next) return;
     const scene = this.make(next.i);
     this.drawn.set(next.i, scene);
