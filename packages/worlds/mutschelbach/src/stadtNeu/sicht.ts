@@ -1,0 +1,147 @@
+/*
+ * Sichtbarkeitstabelle des neuen Viertels (`stadt=neu`): Der Innenraum ist in Standzellen geteilt. Je Zelle steht fest,
+ * welche Blöcke der Welt hinter Häusern und Mauern liegen; die werden nicht gezeichnet. Gerechnet wird aus den Teilen
+ * der Welt selbst (Sehstrahlen von Augpunkten der Zelle zu Punkten auf der Oberseite des Blocks), je Zelle einmal beim
+ * ersten Betreten und dann gemerkt. Von oben (Auge höher als `SIEB_AUGE_MAX`) und außerhalb des Viertels wird alles
+ * gezeichnet. Rein, ohne three und DOM.
+ */
+import { placementBox } from '@brett-und-blatt/kenney3d/light';
+import type { WeltTeil } from '../spec';
+import { VIERTEL_INNEN } from './viertel';
+
+/**
+ * Augenhöhen über dem Boden, für die je eine Tabelle gilt (Ich-Ansicht, nah, gewöhnliche Kamera): Je tiefer das Auge,
+ * desto mehr ist verdeckt. Höher als die letzte wird alles gezeichnet.
+ */
+export const SIEB_HOEHEN = [2.5, 4, 5.8] as const;
+export const SIEB_AUGE_MAX = SIEB_HOEHEN[SIEB_HOEHEN.length - 1]!;
+/** Kantenlänge einer Standzelle in Metern. */
+export const SIEB_ZELLE = 4;
+/** So weit reichen die Verdecker ringsum: Häuser des Viertels und die neuen Mauern. */
+const VERDECKER = /^(brettgasse-haeuser|gasthaus|viertel-wirtshaus-(mauer|tor))$/;
+
+/** `[x0, y0, z0, x1, y1, z1]` */
+export type Kasten = readonly [number, number, number, number, number, number];
+
+/**
+ * Verdeckende Kästen aus den Teilen der Welt: Hauskörper und Mauern, vom Dach nur ein schmaler Kern. Jeder Kasten steht
+ * lückenlos auf dem Boden (Torstürze zählen nicht): Nur dann genügt es, Strahlen vom höchsten Auge zur Oberseite eines
+ * Blocks zu prüfen, denn tiefere Augen und Punkte sind dann erst recht verdeckt.
+ */
+export function verdecker(teile: readonly WeltTeil[]): Kasten[] {
+  const out: Kasten[] = [];
+  for (const t of teile) {
+    if (!VERDECKER.test(t.from)) continue;
+    if (t.model !== 'wall-block' && t.model !== 'wall-wood-block' && t.model !== 'wall') continue;
+    // Mauerstücke ohne Bodenkontakt (Sturz über einem Tor): Darunter sieht man durch.
+    if (t.model === 'wall' && t.pos[1] > 0) continue;
+    const { min, max } = placementBox(t);
+    // Das Obergeschoss kragt 25 cm vor; gezählt wird nur, was über dem Erdgeschoss liegt.
+    const e = t.model === 'wall-wood-block' ? 0.25 : 0;
+    out.push([min[0] + e, 0, min[2] + e, max[0] - e, max[1], max[2] - e]);
+    // Unter dem First liegt in der Mitte sicher Dach: ein Kern von halber Breite, 1,2 m hoch.
+    if (t.model === 'wall-wood-block') {
+      const [w, d] = [max[0] - min[0], max[2] - min[2]];
+      const x = w < d ? w / 4 : 0.6;
+      const z = d <= w ? d / 4 : 0.6;
+      out.push([min[0] + x, 0, min[2] + z, max[0] - x, max[1] + 1.2, max[2] - z]);
+    }
+  }
+  return out;
+}
+
+/** Schneidet die Strecke von `a` nach `b` den Kasten? */
+function trifft(ax: number, ay: number, az: number, bx: number, by: number, bz: number, k: Kasten): boolean {
+  let t0 = 0;
+  let t1 = 1;
+  const d = [bx - ax, by - ay, bz - az];
+  const a = [ax, ay, az];
+  for (let i = 0; i < 3; i += 1) {
+    const v = d[i]!;
+    const p = a[i]!;
+    if (Math.abs(v) < 1e-9) {
+      if (p < k[i]! || p > k[i + 3]!) return false;
+      continue;
+    }
+    let u = (k[i]! - p) / v;
+    let w = (k[i + 3]! - p) / v;
+    if (u > w) [u, w] = [w, u];
+    if (u > t0) t0 = u;
+    if (w < t1) t1 = w;
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/** Punkte entlang einer Spanne, höchstens `schritt` auseinander, Enden eingeschlossen. */
+function reihe(a: number, b: number, schritt: number, hoechstens: number): number[] {
+  const n = Math.min(hoechstens, Math.max(1, Math.ceil((b - a) / schritt)));
+  return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+}
+
+export interface Zelle {
+  i: number;
+  k: number;
+  /** Augenhöhe der Stufe in Metern. */
+  h: number;
+}
+
+export const zellenName = (z: Zelle): string => `${z.i},${z.k},${z.h}`;
+
+/** Die Standzelle zu einem Auge; `null`, wenn alles gezeichnet werden muss. */
+export function zelleAn(x: number, y: number, z: number): Zelle | null {
+  const v = VIERTEL_INNEN;
+  if (x < v.x0 || x > v.x1 || z < v.z0 || z > v.z1 || y > SIEB_AUGE_MAX) return null;
+  return { i: Math.floor((x - v.x0) / SIEB_ZELLE), k: Math.floor((z - v.z0) / SIEB_ZELLE), h: SIEB_HOEHEN.find((h) => y <= h)! };
+}
+
+export class Sichttabelle {
+  private readonly zeilen = new Map<string, WeakMap<Kasten, boolean>>();
+  private readonly kaesten: readonly Kasten[];
+
+  constructor(teile: readonly WeltTeil[]) {
+    this.kaesten = verdecker(teile);
+  }
+
+  /** Ist der Block von jeder Stelle der Zelle aus verdeckt? */
+  verdeckt(zelle: Zelle, block: Kasten): boolean {
+    const key = zellenName(zelle);
+    let zeile = this.zeilen.get(key);
+    if (!zeile) this.zeilen.set(key, (zeile = new WeakMap()));
+    let out = zeile.get(block);
+    if (out === undefined) zeile.set(block, (out = this.rechne(zelle, block)));
+    return out;
+  }
+
+  private rechne({ i, k, h }: Zelle, [x0, , z0, x1, y1, z1]: Kasten): boolean {
+    const v = VIERTEL_INNEN;
+    const ax = v.x0 + i * SIEB_ZELLE;
+    const az = v.z0 + k * SIEB_ZELLE;
+    const bx = Math.min(v.x1, ax + SIEB_ZELLE);
+    const bz = Math.min(v.z1, az + SIEB_ZELLE);
+    // Was die Zelle berührt oder ihr nah ist, bleibt immer.
+    if (x1 > ax - 3 && x0 < bx + 3 && z1 > az - 3 && z0 < bz + 3) return false;
+    // Was selbst zum Block gehört, verdeckt ihn nicht (lieber zu viel zeichnen).
+    const davor = this.kaesten.filter((q) => !(q[0] < x1 + 0.1 && q[3] > x0 - 0.1 && q[2] < z1 + 0.1 && q[5] > z0 - 0.1));
+    const augenX = reihe(ax, bx, 2, 2);
+    const augenZ = reihe(az, bz, 2, 2);
+    const zielX = reihe(x0, x1, 1.5, 16);
+    const zielZ = reihe(z0, z1, 1.5, 16);
+    let letzter: Kasten | undefined;
+    for (const ex of augenX) {
+      for (const ez of augenZ) {
+        // Steckt der Augpunkt in einem Kasten (unter einem Überstand), zählt dieser nicht.
+        const hier = davor.filter((q) => !(ex > q[0] && ex < q[3] && ez > q[2] && ez < q[5] && h > q[1] && h < q[4]));
+        letzter = undefined;
+        for (const tx of zielX) {
+          for (const tz of zielZ) {
+            if (letzter && trifft(ex, h, ez, tx, y1, tz, letzter)) continue;
+            letzter = hier.find((q) => trifft(ex, h, ez, tx, y1, tz, q));
+            if (!letzter) return false;
+          }
+        }
+      }
+    }
+    return true;
+  }
+}

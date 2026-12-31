@@ -254,6 +254,73 @@ export interface KenneyGone {
   has(x: number, z: number): boolean;
 }
 
+/**
+ * Lässt ganze Blöcke eines Netzes weg, die man vom Standort aus nicht sehen kann: `hidden` bekommt den Kasten
+ * `[x0, y0, z0, x1, y1, z1]` eines Blocks (dasselbe Feld je Block, so lässt sich die Antwort merken); `version` steigt,
+ * sobald die Antworten sich ändern.
+ */
+export interface KenneySieve {
+  readonly version: number;
+  hidden(box: readonly [number, number, number, number, number, number]): boolean;
+}
+
+/** Kantenlänge der Blöcke eines Siebs in Metern; größere Teile bilden je einen eigenen. */
+const SIEB_BLOCK = 8;
+
+interface Block {
+  box: [number, number, number, number, number, number];
+  spans: Span[];
+}
+
+/** Die Teile eines Netzes, nach Blöcken gebündelt (einmal je Netz gerechnet). */
+function siebBloecke(geo: BufferGeometry, spans: readonly Span[], index: Uint32Array | Uint16Array): Block[] {
+  const pos = geo.getAttribute('position').array;
+  const out = new Map<string, Block>();
+  spans.forEach((s, n) => {
+    const box: Block['box'] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let i = s.from; i < s.from + s.count; i += 1) {
+      for (let a = 0; a < 3; a += 1) {
+        const v = pos[index[i]! * 3 + a]!;
+        if (v < box[a]!) box[a] = v;
+        if (v > box[a + 3]!) box[a + 3] = v;
+      }
+    }
+    const gross = box[3] - box[0] > SIEB_BLOCK || box[5] - box[2] > SIEB_BLOCK;
+    const key = gross ? `g${n}` : `${Math.floor(s.x / SIEB_BLOCK)},${Math.floor(s.z / SIEB_BLOCK)}`;
+    const block = out.get(key);
+    if (!block) out.set(key, { box, spans: [s] });
+    else {
+      block.spans.push(s);
+      for (let a = 0; a < 3; a += 1) {
+        block.box[a] = Math.min(block.box[a]!, box[a]!);
+        block.box[a + 3] = Math.max(block.box[a + 3]!, box[a + 3]!);
+      }
+    }
+  });
+  return [...out.values()];
+}
+
+/** Schreibt nur die sichtbaren Teile an den Anfang des Index; die Zeichenmenge schrumpft mit. */
+function applySieve(mesh: Mesh, sieve: KenneySieve, gone: KenneyGone | undefined): void {
+  const geo = mesh.geometry;
+  const index = geo.getIndex()!;
+  const array = index.array as Uint32Array;
+  const full = (geo.userData.full ??= array.slice()) as Uint32Array;
+  const blocks = (geo.userData.blocks ??= siebBloecke(geo, geo.userData.spans as Span[], full)) as Block[];
+  let n = 0;
+  for (const block of blocks) {
+    if (sieve.hidden(block.box)) continue;
+    for (const s of block.spans) {
+      if (gone?.has(s.x, s.z)) continue;
+      array.set(full.subarray(s.from, s.from + s.count), n);
+      n += s.count;
+    }
+  }
+  geo.setDrawRange(0, n);
+  index.needsUpdate = true;
+  mesh.visible = n > 0;
+}
+
 /** Wo ein Teil im Netz seiner Zelle liegt: erste Zahl und Anzahl im Index oder in den Kanten; `kept` hält, was dort stand. */
 interface Span {
   x: number;
@@ -392,6 +459,8 @@ export interface KenneyMergedProps {
   blenden?: boolean;
   /** Teile, die gerade fehlen (gefällte Bäume). Muss stabil bleiben. */
   gone?: KenneyGone;
+  /** Blöcke, die vom Standort aus verdeckt sind. Muss stabil bleiben. */
+  sieve?: KenneySieve | undefined;
 }
 
 let imBau = 0;
@@ -402,7 +471,7 @@ export function kenneyImBau(): number {
 }
 
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
-export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false, blenden = false, gone }: KenneyMergedProps) {
+export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false, blenden = false, gone, sieve }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => {
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
@@ -508,7 +577,19 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
   );
 
   const applied = useRef<{ group: Group | null; version: number }>({ group: null, version: 0 });
+  const gesiebt = useRef<{ group: Group | null; version: string }>({ group: null, version: '' });
   useFrame(() => {
+    if (group && sieve) {
+      const version = `${sieve.version}|${gone?.version ?? 0}`;
+      if (gesiebt.current.group === group && gesiebt.current.version === version) return;
+      gesiebt.current = { group, version };
+      for (const child of group.children) {
+        // Konturen bleiben stehen (nur Gefälltes verschwindet): weggelassen werden die Flächen.
+        if (!child.userData.outline) applySieve(child as Mesh, sieve, gone);
+        else if (gone) applyGone((child as Mesh).geometry.userData.spans as Span[], gone, ((child as Mesh).geometry.getAttribute('instanceStart') as InterleavedBufferAttribute).data, BELOW);
+      }
+      return;
+    }
     if (!group || !gone || (applied.current.group === group && applied.current.version === gone.version)) return;
     applied.current = { group, version: gone.version };
     for (const child of group.children) {
@@ -532,7 +613,7 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       const [cx, cz] = child.userData.cellCenter as [number, number];
       const limit = child.userData.outline && outline ? Math.min(reach2, (outline.maxDistance + cellSize * 0.71) ** 2) : reach2;
       const d2 = (cx - fx) ** 2 + (cz - fz) ** 2;
-      child.visible = d2 <= limit;
+      child.visible = d2 <= limit && (child as Mesh).geometry.drawRange.count !== 0;
       if (rand && !child.userData.outline) (child as Mesh).material = d2 > innen * innen ? rand.material : material;
     }
   });
