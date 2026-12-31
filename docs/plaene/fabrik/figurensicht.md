@@ -130,6 +130,7 @@ Im Browser: `corepack pnpm --filter @brett-und-blatt/web dev`, dann `http://loca
 - Abhängig von: 4.
 - Vorgehen: Zielstrahl höchstens 15-mal je Sekunde, keine neuen Objekte je Bild; Bildrate mit und ohne Bauen vergleichen, auf einem schwachen Tablet. Bei 815 × 312 darf nichts die Bildmitte und die Daumenknöpfe verdecken. Die Touch-Zonen der Welt und die Werkzeugzeile dürfen sich nicht überlappen (Abstimmung mit dem Oberflächen-Plan).
 - Fertig, wenn: Bildrate beim Bauen höchstens 5 % unter der ohne Bauen, Bildschirmfotos in den drei Größen.
+- Stand 31.12.2026: Messskript `scripts/fabrik-figur-messung.mjs`; Zielrate (höchstens 15 je Sekunde) und Handy quer (815 × 312, 844 × 390) erledigt. Offen: die Bildrate auf einem schwachen Tablet (ohne Grafikkarte lag Bauen je nach Werkzeug bis 35 % darunter, nur ein Vergleichswert). Zahlen: `docs/chronik/2026-12-31-fabrik-figurensicht-5.md`.
 
 ### Paket 6: Bahn aus der Figurensicht (starkes Modell, später)
 

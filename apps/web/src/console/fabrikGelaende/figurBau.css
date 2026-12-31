@@ -10,7 +10,7 @@
 .ezw.fab-figur > .ezw-oben > *,
 .ezw.fab-figur > .ezw-unten > * { pointer-events: auto; }
 /* Oben links und rechts stehen Menü, Karte und die Knöpfe der Welt. */
-.ezw.fab-figur > .ezw-oben { left: 245px; right: 125px; justify-content: center; }
+.ezw.fab-figur > .ezw-oben { left: 245px; right: 140px; justify-content: center; }
 @media (min-width: 1000px) {
   .ezw.fab-figur > .ezw-oben { left: 358px; right: 180px; }
 }
@@ -61,12 +61,22 @@
   .ezw.fab-figur > .ezw-unten { left: 10px; right: 10px; bottom: 200px; }
 }
 @media (max-height: 430px) {
-  .fab-knoepfe { bottom: 96px; }
+  /* Rechts stehen Leute, „Drache rufen“ und die Daumentasten: „Setzen“ und „Abbrechen“ als Reihe über der Werkzeugleiste. */
+  .fab-knoepfe { right: calc(180px + env(safe-area-inset-right)); bottom: 60px; flex-direction: row; align-items: stretch; }
+  .fab-knoepfe > .hfa-werkzeug { min-height: 44px; }
+  .fab-knoepfe .fab-setzen { min-width: 110px; }
   .ezw.fab-figur > .fab-tasten { display: none; }
   /* Mats steht schmal neben „Fertig“, alles Weitere eine Reihe tiefer: so bleibt das Fadenkreuz frei. */
   .ezw.fab-figur > .ezw-oben > .hfa-mats { flex: 1 1 260px; width: auto; min-width: 0; padding: 3px 6px; font-size: 12px; line-height: 1.2; }
   .ezw.fab-figur > .ezw-oben > .hfa-mats > img { display: none; }
   .ezw.fab-figur > .ezw-oben > :not([data-haupt], .hfa-mats) { order: 1; }
+  /* Die Meldung bleibt klein, sonst reicht sie bis über das Fadenkreuz. */
+  .ezw.fab-figur > .ezw-oben > .hfa-meldung { padding: 3px 6px; font-size: 12px; line-height: 1.2; }
+}
+/* Handy quer am Finger: Die Leiste lässt „Rennen“ frei, das Kärtchen „Gewählt“ rückt neben „Abbrechen“ und „Setzen“. */
+@media (pointer: coarse) and (min-width: 701px) and (max-height: 430px) {
+  .ezw.fab-figur > .ezw-unten { left: 134px; right: 180px; }
+  .ezw.fab-figur .hfa-gewaehlt { margin-right: auto; max-width: calc(100% - 210px); }
 }
 /* Am Rechner steht unten links die Legende der Welt. */
 @media (pointer: fine) and (min-height: 600px) {
