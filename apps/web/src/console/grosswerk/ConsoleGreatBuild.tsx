@@ -32,8 +32,8 @@ const SHAPES: Readonly<Record<string, string>> = {
   'mauer-r': `M290 56H200V60A90 90 0 0 1 290 150Z`,
   'balken-l': 'M96 56L200 14V28L130 56Z',
   'balken-r': 'M304 56L200 14V28L270 56Z',
-  'ziegel-l': 'M86 56L200 4V14L96 56Z',
-  'ziegel-r': 'M314 56L200 4V14L304 56Z',
+  'ziegel-l': 'M74 56L200 0V18L112 56Z',
+  'ziegel-r': 'M326 56L200 0V18L288 56Z',
 };
 
 /** Kleines Bild je Teil für die Auswahl. */
@@ -74,6 +74,8 @@ export function ConsoleGreatBuild() {
                 const there = build.done.has(id);
                 // Das herausgenommene Gerüst verschwindet ganz vom Plan.
                 if (id === 'geruest' && build.freed) return null;
+                // Die Ziegel erscheinen erst, wenn beide Balken liegen; vorher verdecken sie nur die Balkenstellen.
+                if (part === 'ziegel' && !(build.done.has('balken-l') && build.done.has('balken-r'))) return null;
                 return (
                   <path
                     key={id} d={SHAPES[id]} className={`gw-spot gw-${part}`} data-da={there ? '' : undefined} data-stelle={id}
