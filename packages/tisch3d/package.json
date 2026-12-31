@@ -13,8 +13,7 @@
     "./catalog": "./src/figures/catalog.ts",
     "./figures": "./src/figures/FigureModel.tsx",
     "./spectator": "./src/SpectatorTable.tsx",
-    "./schachort": "./src/kulissen/schachort/ort.ts",
-    "./schachwahl": "./src/kulissen/schachort/wahl.ts"
+    "./schauplatzwahl": "./src/kulissen/schauplatz/wahl.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

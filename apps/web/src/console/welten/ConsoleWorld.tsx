@@ -318,8 +318,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
 
   /** Dorf-Tisch (#1640): Spiel an diesem Gerät oder als Online-Partie in einem neuen privaten Raum; der Rückweg ins Dorf bleibt gemerkt. */
   const handleOpenGame = useCallback(
-    async (gameId: string, mode: 'local' | 'online' = 'local', schauplatz?: string) => {
-      let target: string = paths.setup(gameId) + (schauplatz ? `?schauplatz=${schauplatz}` : '');
+    async (gameId: string, mode: 'local' | 'online' = 'local', params?: Readonly<Record<string, string>>) => {
+      let target: string = paths.setup(gameId) + (params ? `?${new URLSearchParams(params)}` : '');
       if (lobby) for (const w of tischZaehlWelten(worldId)) countWorldEvent(w, 'tisch');
       if (mode === 'online') {
         if (!GAME_SERVER) return;
@@ -856,7 +856,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           onSoundPreload={(names) => sound.preload(names)}
           onGameEvent={(name) => countWorldEvent(worldId, name)}
           {...(questChip !== undefined ? { quest: questChip } : {})}
-          onOpenGame={(gameId: string, mode?: 'local' | 'online', schauplatz?: string) => void handleOpenGame(gameId, mode, schauplatz)}
+          onOpenGame={(gameId: string, mode?: 'local' | 'online', params?: Readonly<Record<string, string>>) => void handleOpenGame(gameId, mode, params)}
           onOpenPortal={handleOpenPortal}
           loadLearnItems={fetchWorldLearnItems}
           brezelbachBuildings={brezelbachBuildings}

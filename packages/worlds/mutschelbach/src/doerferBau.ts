@@ -3,7 +3,7 @@
  * Häuser weichen dem Weg und den Trassen von selbst aus; das Wahrzeichen steht im Norden hinter dem Portal. Die Häuser
  * sind schlichter als in den Kleinstädten (weniger Dreiecke). Kenney-Teile auf Höhe 0, rein, ohne three und DOM.
  */
-import { grossesBrett } from '@brett-und-blatt/tisch3d/schachort';
+import { grossesBrett } from './spielorte/schach';
 import { felsKante } from './albtrauf';
 import { platte, satteldach, turm, type Bau, type Seite } from './bau';
 import { fachwerkhaus } from './haus';
@@ -130,7 +130,7 @@ const WAHRZEICHEN: Readonly<Record<DorfId | WeilerId, Wahrzeichen>> = {
       for (const [px, py] of punkte) b.put(NATUR, 'stone_smallA', [x + dx + px! * s * 0.27, y + s * 0.5 + py! * s * 0.27 - 0.1, z + dz + s / 2], 0, s * 0.8);
     }
   },
-  // Schachfeld aus hellen und dunklen Platten mit zwei Türmen (Daten: Schachgarten in `tisch3d`).
+  // Schachfeld aus hellen und dunklen Platten mit zwei Türmen (Daten: `spielorte/schach.ts`).
   oferdingen: (b, x, z) => {
     for (const t of grossesBrett()) b.put(t.kit, t.model, [x + t.pos[0], t.pos[1], z + t.pos[2]], t.rotY, t.scale, t.solid);
   },

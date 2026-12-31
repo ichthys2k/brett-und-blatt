@@ -18,6 +18,8 @@
     "./fremdbauten": "./src/fremdbauten.ts",
     "./bausperren": "./src/bausperren.ts",
     "./schauplaetze": "./src/schauplaetze.ts",
+    "./spielorte": "./src/spielorte/index.ts",
+    "./spielorte-miniatur": "./src/spielorte/miniatur.ts",
     "./geo": "./src/geo/index.ts",
     "./vorkommen": "./src/vorkommen.ts",
     "./stadt-boden": "./src/stadtBoden.ts"
