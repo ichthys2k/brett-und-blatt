@@ -96,6 +96,41 @@ E1 und E2 gehen gleichzeitig.
 - **Dateien:** neuer Test `apps/web/test/fabrikViele.test.ts`, Probeadresse wie `#/fabrik-messung`.
 - **Fertig, wenn:** Für jede Stufe stehen Zahlen da, auf einem echten schwachen Tablet oder ausdrücklich als „am Rechner gemessen“ gekennzeichnet.
 
+#### Ergebnis E2 (31.12.2026, am Rechner gemessen)
+
+**Kein Tablet, keine Grafikkarte:** Chromium zeichnete in Software (SwiftShader), der Rechner war dabei mit Last 28 bis 46 auf 16 Kernen belegt. Zeichen, Zeichenaufrufe, Dreiecke und Netzdaten gelten unabhängig vom Gerät (die Aufrufe und Dreiecke für diese Fenstergröße). Zeiten sind nur grobe Anhaltswerte. **Bilder je Sekunde sind noch nicht gemessen** (hier 0,4 bis 3, schon bei 8 Plätzen).
+
+Aufbau: je Platz 12 Mutschelketten (108 Häuser, rund 1.260 Bahnfelder), angelaufen, dicht um die Kachel 24/−6; Hang und Talplatz leer. Nochmal messen: `FABRIK_VIELE=1 corepack pnpm exec vitest run apps/web/test/fabrikViele.test.ts --disable-console-intercept` (ohne die Variable nur 8 und 24) und im Browser `#/fabrik-messung?plaetze=8` (bis 64).
+
+Stand und Rechnen, je zwei Läufe in Node (Vitest) und ein Lauf je Stufe im Browser (8 mehrere):
+
+| Plätze | Häuser | Zeichen Fabrik | Zeichen Werkort | Laden Node / Browser | Takt im Mittel Node / Browser | Sichern Node / Browser |
+|---|---|---|---|---|---|---|
+| 8 | 864 | 285.359 | 410.132 | 260–340 / 100–290 ms | 1,1–2,2 / 0,3–0,7 ms | 33–98 / 22–61 ms |
+| 24 | 2.592 | 747.983 | 1.098.070 | 660–680 / 680 ms | 2,2–2,5 / 3,7 ms | 150–170 / 130 ms |
+| 48 | 5.184 | 1.436.269 | 2.108.348 | 1.300–1.800 / 720 ms | 3,8–5,8 / 3,0 ms | 390–470 / 180 ms |
+| 64 | 6.912 | 1.900.902 | 2.800.875 | 1.500–2.300 / 1.040 ms | 5,4–7,3 / 3,7 ms | 330–460 / 230 ms |
+
+Sichern heißt: Einträge bauen (`storeWorks` in einen leeren Werkort, `saveWorksite`), ohne das Schreiben in IndexedDB. Über 8 Plätzen liest das Spiel den Stand als beschädigt; dort lädt die Messung mit denselben Schritten ohne die Grenze (`loadUnlimited` in `apps/web/src/console/fabrikMessung/many.ts`).
+
+Zeichnen im Fenster 1280 × 800, Bauansicht (46 m Abstand) / weit (170 m), samt schlichtem Boden, ohne Bäume, Stadt, Figur und Anzeige:
+
+| Plätze | davon gezeichnet | Zeichenaufrufe | Dreiecke | Netzdaten | Speicher (JS) |
+|---|---|---|---|---|---|
+| 8 | 8 | 88 / 98 | 146.000 / 176.000 | 11 MB | 120–160 MB |
+| 24 | 24 | 150 / 202 | 354.000 / 464.000 | 34 MB | 170 / 190 MB |
+| 48 | 47 | 230 / 290 | 606.000 / 739.000 | 67 MB | 240 / 220 MB |
+| 64 | 57 | 261 / 320 | 722.000 / 851.000 | 81 MB | 280 / 260 MB |
+
+Speicher vor dem Aufbau: rund 100 MB. In 815 × 312 sind es bei 8 Plätzen 116 / 135 Aufrufe und 160.000 / 179.000 Dreiecke.
+
+Was daraus für E3 folgt:
+
+- **Zeichnen:** Schon 8 volle, dichte Plätze liegen über den Zielen der Messseite für Tablet und Handy (80 Aufrufe, 100.000 Dreiecke). Wie viel davon auf den Boden entfällt, ist nicht getrennt gemessen. Ob 48 gehen, lässt sich ohne Tablet nicht sagen.
+- **Server-Nachholen:** `MAX_PLANT_CHARS` (1 Million) ist zwischen 24 und 48 vollen Plätzen überschritten (hochgerechnet ab etwa 33).
+- **Stocken:** Sichern und Laden laufen am Stück. Ab 48 Plätzen sind es selbst am Rechner einige Zehntelsekunden je Sicherung, und gesichert wird nach Umbauten bis zu alle 2 Sekunden.
+- **Stand:** Auch 64 Plätze bleiben weit unter `CITY_MAX_CHARS` (16 Millionen).
+
 ### E3: Grenze anheben
 
 - **Vorgehen:**

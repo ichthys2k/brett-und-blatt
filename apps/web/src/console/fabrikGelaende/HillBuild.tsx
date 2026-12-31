@@ -18,6 +18,9 @@ import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hil
 import { FoundDialog, PlacesDialog, plotAt, unplotWarning, type Tile } from './Found';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
 import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
+import { InfoButton } from './BuildingInfo';
+import { TOOL_HELP } from './buildingInfo';
+import { TROUBLE_TEXT } from './persist';
 import { ghostHeight, type HillGrip, type StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
@@ -490,7 +493,9 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }) : null;
   const carried = purse ? unloadable(purse) : [];
   const text = (typeof free?.result === 'string' ? free.result : null) ?? (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
-    ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null);
+    ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null)
+    // „Ansehen“ ist der Ruhezustand. Sperre und Speicherstörung gehen der Werkzeughilfe vor.
+    ?? (tool !== 'schauen' && runner.locked === null && !Object.values(TROUBLE_TEXT).includes(note) ? TOOL_HELP[tool] : null);
 
   const toolButton = ({ id, label, art }: (typeof TOOLS)[number]): ToolButton => ({
     id, label, art, pressed: tool === id, focus: tool === id, disabled: runner.locked !== null && id !== 'schauen', onPress: () => choose(id),
@@ -557,6 +562,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               selected={house}
               recipe={choices.length > 1 ? picks[house] ?? choices[0] : undefined}
               onPick={(type) => choose('haus', type)}
+              info={<InfoButton type={house} recipe={choices.length > 1 ? picks[house] ?? choices[0] : chosen(house).recipe} />}
               offers={(type) => hill.offers(type)}
               lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }) !== null}
               price={purse && (
