@@ -14,6 +14,7 @@ import { WARE, WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
+import { planTargets, type PlanShape } from './plan';
 import { heapSpot, nextOrderJob, orderState, type OrderJob, type OrderSite, type OrderState } from './orders';
 import { layAt } from './heaps';
 import { type Depot, broughtTo, goodsLeft, jobPoints, needsFactory, type JobSite } from './jobs';
@@ -126,13 +127,13 @@ export class DigWork implements LiveField {
   protected arrived: Deed[] = [];
   private stationsNow: readonly Station[];
   private jobsNow: readonly JobRecord[];
-  private ordersNow: readonly TerrainOrder[];
+  protected ordersNow: readonly TerrainOrder[];
   private soilNow: readonly SoilHeap[];
   /** Rasterpunkt → Auftrag, dessen Platz er ist. */
   private readonly jobAt = new Map<string, string>();
   protected tick: number;
   private forestTick: number;
-  private nextSeq: number;
+  protected nextSeq: number;
   protected rest = 0;
   protected count = 0;
   private slidUnits = 0;
@@ -551,6 +552,11 @@ export class DigWork implements LiveField {
     return true;
   }
 
+  /** Liegen alle Punkte schon dort, wo man arbeiten darf? Öffnet nichts. */
+  protected canOrder(targets: readonly OrderPoint[]): boolean {
+    return this.orderIssues(targets).length === 0 && (this.place.land !== undefined || targets.every(({ i, j }) => this.entryAt(i, j) !== null));
+  }
+
   /** Der Punkt, wenn man ihn ändern darf, samt Grube. */
   private entryAt(i: number, j: number): OpenPit | null {
     return this.pits.find((entry) => inRegion(entry.pit.region, i, j) && entry.site.canEdit(i, j)) ?? null;
@@ -603,6 +609,17 @@ export class DigWork implements LiveField {
   /** Geländeaufträge dieses Werkorts, in der Reihenfolge ihres Anlegens. */
   get orders(): readonly TerrainOrder[] {
     return this.ordersNow;
+  }
+
+  /** Gibt in Auftrag, was in der Oberfläche geplant wurde; `false` = es geht nicht. */
+  givePlan(shape: PlanShape): boolean {
+    const targets = planTargets(this, shape);
+    return targets !== null && this.giveOrder(targets) !== null;
+  }
+
+  /** Darf diese Person den Auftrag anhalten, umstellen oder abbrechen? */
+  mayChangeOrder(_order: TerrainOrder): boolean {
+    return true;
   }
 
   /** Was gegen diese Sollpunkte spricht; leer = sie lassen sich in Auftrag geben (ob Kacheln geschlossen sind, zeigt erst `giveOrder`). */
@@ -731,11 +748,11 @@ export class DigWork implements LiveField {
   }
 
   /** Erreichte Aufträge bleiben fertig, auch wenn sich der Boden später wieder ändert; erst wenn nichts mehr rutscht. */
-  private finishOrders(): void {
+  protected finishOrders(): void {
     if (this.sliding > 0) return;
     for (const order of this.ordersNow) {
       if (order.done || !orderProgress(order, this).done) continue;
-      this.ordersNow = this.ordersNow.map((o) => (o.id === order.id ? { ...o, done: true } : o));
+      this.ordersNow = this.ordersNow.map((o) => (o.id === order.id ? { ...o, done: true, by: '' } : o));
       this.count++;
     }
   }

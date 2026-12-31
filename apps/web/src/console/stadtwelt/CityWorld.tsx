@@ -71,7 +71,7 @@ const LOADING = (
 );
 
 /** `rail`: eigene Bahn (`bahn=1`). `plot`: Feld, auf dem man ankommt (`feld=…`), etwa von einer Meldung aus. */
-export function CityWorld({ name, rail = false, plot }: { name: string; rail?: boolean; plot?: string | undefined }) {
+export function CityWorld({ name, rail = false, plot, planning = false }: { name: string; rail?: boolean; plot?: string | undefined; planning?: boolean | undefined }) {
   const city = useMemo(() => cityNamed(name), [name]);
   const klasse = city && city !== 'offen' && 'klasse' in city ? city.klasse : null;
   const friends = name.startsWith('freunde-');
@@ -85,7 +85,7 @@ export function CityWorld({ name, rail = false, plot }: { name: string; rail?: b
   }, [klasse, friends]);
   if (!city) return <EndPage {...(friends ? NOT_FRIEND : ENDS.denied!)} />;
   if (open === null) return LOADING;
-  return open ? <CityPlay city={city} name={name} rail={rail} plot={plot} /> : <EndPage {...CLOSED} />;
+  return open ? <CityPlay city={city} name={name} rail={rail} plot={plot} planning={planning} /> : <EndPage {...CLOSED} />;
 }
 
 /** `null`: So heißt keine Stadt. */
@@ -140,7 +140,7 @@ async function reportHere(x: number, z: number): Promise<void> {
 }
 const report = (x: number, z: number) => void reportHere(x, z);
 
-function CityPlay({ city, name: cityName, rail, plot }: { city: City; name: string; rail: boolean; plot: string | undefined }) {
+function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; name: string; rail: boolean; plot: string | undefined; planning: boolean }) {
   const open = city === 'offen';
   const friends = !open && 'freunde' in city;
   const [you, setYou] = useState('');
@@ -189,7 +189,7 @@ function CityPlay({ city, name: cityName, rail, plot }: { city: City; name: stri
   const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context, tasten };
   return (
     <>
-      <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} />
+      <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} planning={planning && !friends} />
       {railway.planning ? null : overlay}
       {railway.overlay}
     </>

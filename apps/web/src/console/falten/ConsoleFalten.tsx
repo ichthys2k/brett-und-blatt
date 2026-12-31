@@ -8,6 +8,7 @@ import { DrawTask, ReadTask, RuleTask, type SketchKind } from './FaltSchraegbild
 import { paths } from '../../lib/router';
 import { BuildTask, CompleteTask, JudgeTask, LayTask, RepairTask, type TaskKind, type TaskProps } from './FaltAufgaben';
 import { FaltBoard } from './FaltBoard';
+import { CubeMatchTask, LetterTask, PipTask, PlaceTask, TipTask } from './FaltWuerfel';
 import { Fold3D } from './Fold3D';
 import './falten.css';
 
@@ -33,6 +34,11 @@ const TASKS: { id: TaskKind; label: string; render: (props: TaskProps) => React.
   { id: 'repair', label: 'Netz reparieren', render: (p) => <RepairTask {...p} /> },
   { id: 'lay', label: 'Nach Maßen legen', render: (p) => <LayTask {...p} /> },
   { id: 'box', label: 'Offene Schachtel', render: (p) => <BuildTask {...p} size={5} /> },
+  { id: 'match', label: 'Würfel zuordnen', render: (p) => <CubeMatchTask {...p} /> },
+  { id: 'pips', label: 'Augenzahlen', render: (p) => <PipTask {...p} /> },
+  { id: 'place', label: 'Lage der Flächen', render: (p) => <PlaceTask {...p} /> },
+  { id: 'letters', label: 'Ecken beschriften', render: (p) => <LetterTask {...p} /> },
+  { id: 'tip', label: 'Ecke färben', render: (p) => <TipTask {...p} /> },
 ];
 
 /** Ein Netz des Würfels als Kreuz und ein Quader 4 × 2 × 1 zum Anfassen. */

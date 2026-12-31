@@ -147,6 +147,20 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     expect(warnings).toEqual([]);
   }, 90_000);
 
+  it('ein Geländeauftrag kommt bei allen gleich an und lässt sich abbrechen', async () => {
+    const [a, b] = phones as [Phone, Phone];
+    // Neben dem Start ist frei; ein Stück weiter stehen Häuser.
+    const spot = { i: Math.round(DEPOSITS.start.x / 2) - 6, j: Math.round(DEPOSITS.start.z / 2) - 6 };
+    expect(a.site!.work.givePlan({ kind: 'flat', a: spot, b: { i: spot.i + 2, j: spot.j + 2 }, step: -1 })).toBe(true);
+    await until(() => b.site!.work.orders.length === 1, 'Auftrag bei beiden');
+    await expectSame(phones);
+    // Selbst abgebrochen hebt sich im Protokoll auf; spätere Rücknahmen zählen dann nichts davon.
+    a.site!.work.cancelOrder(a.site!.work.orders[0]!.id);
+    await until(() => b.site!.work.orders.length === 0, 'abgebrochen');
+    await expectSame(phones);
+    expect(warnings).toEqual([]);
+  }, 60_000);
+
   it('wo noch niemand gebaut hat, sieht die Leitung eine leere Liste und legt nichts an', async () => {
     const code = (await post('/klassen', { className: 'Leer', token: lead, name: 'Leitung', avatar: '🦊' })).code as string;
     expect((await cityRequest({ klasse: code }, lead, 'people', day))!.value).toMatchObject({ people: [] });

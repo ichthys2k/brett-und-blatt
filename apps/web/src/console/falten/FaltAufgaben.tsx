@@ -10,7 +10,7 @@ import { Fold3D } from './Fold3D';
  * deshalb gilt jeder richtige Weg. „leicht“ und „schwer“ sind die beiden Wege nach Niveau.
  */
 
-export type TaskKind = 'build' | 'complete' | 'judge' | 'cuboid' | 'repair' | 'lay' | 'box';
+export type TaskKind = 'build' | 'complete' | 'judge' | 'cuboid' | 'repair' | 'lay' | 'box' | 'match' | 'pips' | 'place' | 'letters' | 'tip';
 
 export interface TaskProps {
   level: Level;

@@ -119,3 +119,15 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - [x] Gelegte Schrift in der öffentlichen Stadt: erlaubt, mit Melden-Knopf (Cornelius, 30.12.2026)
 - [x] Keine neuen Gruppen, alte Links führen zu einer Erklärung (`apps/web/src/console/gruppen/GroupsGone.tsx`)
 - [x] Bestehende Gruppen gelöscht (Cornelius, 30.12.2026): Migration `v25` in `apps/server/wrangler.jsonc`
+
+## Geländeaufträge (Paket G6, 31.12.2026)
+
+Unter `#/welt/mutschelbach?stadtwelt=…&auftrag=1` (unverlinkt), in Klassenstädten und der öffentlichen Stadt, nicht in Welten mit Freunden.
+
+- Ins Netz geht nur die Form (zwei Ecken, Art, Höhe); Sollpunkte rechnet jedes Gerät und der Server selbst.
+- Klassenstadt: Alle dürfen anhalten, umstellen, abbrechen. Öffentlich: nur die Person selbst, höchstens vier offene Aufträge je Person.
+- Angelegte und abgebrochene Aufträge stehen im Protokoll. „Zurücknehmen“ bricht sie ab; ein abgebrochener kommt nicht wieder.
+- Fertig, verlassen oder vergessen: Die Kennung am Auftrag wird gelöscht; öffentlich fällt ein offener Auftrag beim Vergessen ganz weg.
+- Nur im schon erschlossenen Gelände (Grabgebiete). Offenes Land geht in der Stadt erst auf, wenn Protokoll und Rücknahme es kennen.
+- Noch arbeitet niemand die Aufträge ab. Wer Arbeiter anschließt (Träger P9), muss ihre Bodenänderungen unter der Kennung der Person ins Protokoll schreiben, so sagt es der Datenschutztext.
+

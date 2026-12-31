@@ -253,7 +253,7 @@ export class CityWork extends DurableObject<CityEnv> {
     this.room = CityRoom.open<unknown>(cityStore(storage), {
       version: CITY_RULES,
       first: () => firstCity(crypto.randomUUID()),
-      build: (entries, base) => buildCity(entries, base, journal, city === 'offen'),
+      build: (entries, base) => buildCity(entries, base, journal, city === 'offen', !isFriends(city)),
     }, Date.now());
     storage.sql.exec("INSERT OR REPLACE INTO kopf VALUES ('stadt', ?)", JSON.stringify(city));
     return this.room;
