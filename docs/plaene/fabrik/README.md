@@ -7,7 +7,7 @@ Stand 31.12.2026. Sechs Pläne, noch nichts davon ist gebaut. Jeder ist so gesch
 | [Überall bauen](grundriss.md) | keine sichtbaren Bauplätze, mehr Platz, Bänder über Ränder | E1–E5 |
 | [Oberfläche und Gebäudeinfos](oberflaeche.md) | aufgeräumte Bauleiste, Info-Karten | P0–P6 |
 | [Figurensicht](figurensicht.md) | mit der Figur bauen | 1–6 |
-| [Träger und Anlieferung](traeger-anlieferung.md) | Baustellen, Arbeiter, Lasttiere | P1–P9 |
+| [Träger und Anlieferung](traeger-anlieferung.md) | Baustellen, Arbeiter, Lasttiere | P1–P10 |
 | [Geländeaufträge](gelaende-auftraege.md) | Höhen und Rampen planen, Abbau | G1–G7 |
 | [Bahn](bahn.md) | Strecken planen, Erdbau, Material | B1–B9 |
 
@@ -21,7 +21,7 @@ Zeilen einer Welle können gleichzeitig laufen, außer wo dieselbe Datei genannt
 |---|---|---|
 | 1 | Überall E1, E2 · Oberfläche P0, P1 · Figurensicht 1, 2, 3 · Gelände G1 · Träger P1 · Bahn B1, B3 | hängen an nichts |
 | 2 | Überall E3, E5 · Oberfläche P2–P5 · Figurensicht 4, 5 · Gelände G2, G4 · Träger P2–P4 · Bahn B2, B4 | bauen auf Welle 1 |
-| 3 | Überall E4 · Träger P5, P7, P8 · Gelände G3, G5 · Bahn B5, B6 | großer Umbau, neue Spielstände |
+| 3 | Überall E4 · Träger P5, P7, P8, P10 · Gelände G3, G5 · Bahn B5, B6 | großer Umbau, neue Spielstände |
 | 4 | Gelände G6, G7 · Träger P6, P9 · Bahn B7, B8 · Figurensicht 6 · Oberfläche P6 | gemeinsame Städte und Anschlüsse |
 
 Bahn B9 erst nach einer eigenen Entscheidung.
