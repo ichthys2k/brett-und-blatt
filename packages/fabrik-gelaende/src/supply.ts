@@ -2,9 +2,9 @@
  * Der Vorrat eines Bauplatzes für die Anzeige im Baumodus (#2577): was beim Bauen bezahlt werden kann (Baulager, Beutel, Lager;
  * dieselben Regeln wie `shared/cost.ts`) und was der Boden noch hergibt. Liest nur. Rein, ohne React, three und DOM.
  */
-import { BUILDING, RECIPES, WARE, defaultRecipe, type WareId } from '@brett-und-blatt/fabrik';
+import { BUILDING, RECIPES, WARE, defaultRecipe, type Site, type WareId } from '@brett-und-blatt/fabrik';
 import { FAR_SOURCES, type Hill } from './hill';
-import { stocked, stored, unloadable, type Price, type Purse } from './shared/cost';
+import { nearby, stocked, stored, unloadable, type Price, type Purse } from './shared/cost';
 
 /** Ein Vorkommen. `amount` ist `null`, wo der ganze Boden daraus ist. */
 export interface Ground {
@@ -25,12 +25,14 @@ export interface Supply {
   /** Anzahl der Lager und was darin liegt. */
   stores: number;
   stored: Price;
+  /** Baulager und Lager der Plätze ringsum (`shared/cost.ts`, `around`). */
+  near: Price;
   ground: readonly Ground[];
   /** Die Quelle oder das offene Wasser auf dem Platz; `null`, wenn es keines gibt. */
   water: 'spring' | 'open' | null;
 }
 
-export function supplyOf(hill: Hill, purse: Purse | null): Supply {
+export function supplyOf(hill: Hill, purse: Purse | null, near: readonly Site[] = []): Supply {
   const { site } = hill;
   const store = stored(site, purse ?? undefined);
   const ground = new Map<WareId, Ground>();
@@ -53,14 +55,15 @@ export function supplyOf(hill: Hill, purse: Purse | null): Supply {
     bag: purse ? unloadable(purse) : [],
     stores: store.stores,
     stored: store.goods,
+    near: purse ? nearby(near, purse) : [],
     ground: [...ground.values()],
     water: hill.water.length === 0 ? null : hill.intake === null ? 'open' : 'spring',
   };
 }
 
 /** Was fürs Bauen zusammen da ist: Baulager, Beutel und Lager. */
-export function usable({ yard, bag, stored: inStores }: Supply): Price {
+export function usable({ yard, bag, stored: inStores, near }: Supply): Price {
   const sum = new Map<WareId, number>();
-  for (const [ware, n] of [...yard, ...bag, ...inStores]) sum.set(ware, (sum.get(ware) ?? 0) + n);
+  for (const [ware, n] of [...yard, ...bag, ...inStores, ...near]) sum.set(ware, (sum.get(ware) ?? 0) + n);
   return [...sum].sort(([a], [b]) => a - b);
 }

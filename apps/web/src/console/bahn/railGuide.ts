@@ -51,6 +51,8 @@ export const PANEL_LINES = {
   steep: 'Zu steil für den Zug! Tippe auf „Zahnrad einbauen“.',
   detour: 'Auch mit Zahnrad zu steil. Nimm Punkte weg und fahr einen Umweg.',
   ready: 'Dein Gleis passt! Tippe auf „Gleis bauen“.',
+  seeking: 'Ich suche einen Weg. Das kann ein paar Sekunden dauern.',
+  none: 'Ich habe keinen Weg gefunden. Setz selbst Punkte, vielleicht geht es doch.',
 } as const;
 
 /** So nah (Meter) an einem Lager zählt ein Antippen als „dorthin“: Der Pfeil darüber liegt im Bild etwas daneben. */
@@ -101,7 +103,8 @@ export function ease(works: Works, pegs: readonly Peg[]): Peg[] {
   return racked.length > 2 ? evenOut(works, racked) : racked;
 }
 
-export function panelLine(works: Works, plan: Plan, pegs: readonly Peg[]): string {
+export function panelLine(works: Works, plan: Plan, pegs: readonly Peg[], seek: 'busy' | 'none' | null = null): string {
+  if (seek) return seek === 'busy' ? PANEL_LINES.seeking : PANEL_LINES.none;
   if (pegs.length === 0) return PANEL_LINES.start;
   if (!plan.from) return PANEL_LINES.away;
   if (works.waresAt(plan.from).length === 0) return PANEL_LINES.empty;

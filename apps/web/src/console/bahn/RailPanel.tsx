@@ -16,7 +16,7 @@ import './rail.css';
 const PAN = 16;
 
 export function RailPanel({ runner, store }: { runner: Runner; store: RailStore }) {
-  const { pegs, chosen, rails, camera, radius, grade } = useSyncExternalStore(store.subscribe, store.get);
+  const { pegs, chosen, rails, camera, radius, grade, seek } = useSyncExternalStore(store.subscribe, store.get);
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const [ware, setWare] = useState<number | null>(null);
   const [more, setMore] = useState(false);
@@ -68,7 +68,7 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
       <div ref={surface} className="hill-flaeche" data-testid="rail-flaeche" />
       <div className="ezw-oben">
         <button type="button" className="ezw-knopf" data-haupt="" onClick={store.close}>✓ Fertig</button>
-        <MatsCard line={panelLine(runner.works, plan, pegs)} />
+        <MatsCard line={panelLine(runner.works, plan, pegs, seek)} />
       </div>
       <div className="rail-schieben" role="group" aria-label="Ansicht">
         <button type="button" className="ezw-knopf" aria-label="Ansicht nach Norden" onClick={() => store.pan(0, -PAN)}>▲</button>
@@ -131,6 +131,9 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
         <div className="rail-reihe">
           <Tool art="graben" label="Punkt in die Mitte" disabled={rails.length >= MAX_RAILS} onPress={() => camera && store.tap(camera.x, camera.z)} />
           {peg && <Tool art="zurueck" label="Punkt weg" onPress={() => store.removePeg(chosen)} />}
+          {plan.from && plan.to && plan.from.area !== plan.to.area && rails.length < MAX_RAILS && (
+            <Tool art="linien" label={seek === 'busy' ? 'Suche läuft …' : 'Weg vorschlagen'} knopf="vorschlag" onPress={store.suggest} />
+          )}
           {canEase(plan, pegs) && <Tool art="wooden-gear" label="Zahnrad einbauen" knopf="zahnrad" onPress={() => store.replace(ease(runner.works, pegs))} />}
           <Tool art="bahn" label="Gleis bauen" knopf="bauen-gleis" main disabled={!ready} onPress={build} />
           <Tool art="mehr" label="Mehr" expanded={more} onPress={() => setMore(!more)} />

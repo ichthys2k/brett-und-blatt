@@ -112,10 +112,14 @@ export class Works {
     return null;
   }
 
+  /** Liegt an dieser Kachel offenes Land zum Graben? Dort entsteht kein Platz; sonst ginge er darin auf. */
+  nearOpenLand: (tx: number, tz: number) => boolean = () => false;
+
   /** Warum hier kein Platz mehr angelegt werden kann; `null`, wenn es geht. Was die Landschaft hergibt, sagt `areaAt`. */
   foreseeFound(tx: number, tz: number, group = false): string | null {
     const there = taken(this.all.map((hill) => hill.area), tx, tz);
     if (there) return `Hier ist schon ein Bauplatz: ${there.name}.`;
+    if (this.nearOpenLand(tx, tz)) return 'Hier wird im Gelände gegraben. Such ein paar Schritte weiter.';
     return this.all.length >= 2 + MAX_PLOTS ? (group ? PLOTS_FULL_GROUP : PLOTS_FULL) : null;
   }
 

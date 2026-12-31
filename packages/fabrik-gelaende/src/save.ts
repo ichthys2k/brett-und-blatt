@@ -8,7 +8,7 @@ import { railsWithout, readRails } from './rails';
 import { readSamples } from './trade';
 import { projectsText, readProjects } from './projects';
 import { TERRAIN_PLANT, catchUp, createFactory, saveFactory, type Factory, type SavedFactory, type TrainMessage } from '@brett-und-blatt/fabrik';
-import { checkRegion, newStamp, stampState, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
+import { checkRegion, connectedLand, newStamp, stampState, touches, type FrozenGround, type WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Pit, Plant, Worksite } from '@brett-und-blatt/werkort';
 import { takteZwischen } from './echazwerk/abwesenheit';
 import { HANG, Hill, PIT_ID, TAL, type Area, type Ground } from './hill';
@@ -157,6 +157,9 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   const works = new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer), Shares.from(plant.saved.vorrat));
   works.rails = readRails(plant.saved.gleise);
   works.samples = readSamples(plant.saved.proben);
+  const land = connectedLand(worksite.pits.map(({ region }) => region));
+  const open = worksite.pits.filter(({ region }) => land.has(region.id));
+  works.nearOpenLand = (tx, tz) => open.some(({ region }) => touches(region, { ...region, tx, tz, tw: 1, th: 1 }));
   readProjects(plant.saved.projekte, hills);
   if (drop !== undefined) forgetPlot(works, drop, areas.findIndex(({ spec }) => spec.id === drop));
   return { ok: true, works, computedUntil: plant.computedUntil, emptied: read.emptied };
