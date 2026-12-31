@@ -4,6 +4,7 @@ import { type Depot, DIG_ACTIONS, DIG_BAG, DIG_MODE, FOREST_CATEGORIES, FOREST_H
 import { DEFAULT_LAYOUTS, type HudLayout, type HudPlacement, type HudSpec } from '@brett-und-blatt/hud/light';
 import { createWorksite, openGrove, openPit, type Bag, type Gear, type Station, type Worksite } from '@brett-und-blatt/werkort';
 import { HOME_STRATA, digRefusal, groundField } from './abbau';
+import { aufSchauplatz } from './schauplaetze';
 import { baueBiome } from './biome'
 import { BIOME } from './biome/index';
 import { treePlace } from './forst';
@@ -49,7 +50,7 @@ export function digPlace(welt: Welt, area: DigArea = DEPOSITS): WorkPlace {
     if (frei === undefined) gemerkt.set(key, (frei = (refusal ??= digRefusal(welt.relief, [welt.kollision, new Kollision(baueBiome(welt, BIOME).blocker)]))(i, j) === null));
     return frei;
   };
-  return { base: groundField(welt.relief), strata: area.strata, mayChange, cluttered, jobs: area.jobs, wildTree: (x, z) => wildSource.species(x, z) };
+  return { base: groundField(welt.relief), strata: area.strata, mayChange, guarded: aufSchauplatz, cluttered, jobs: area.jobs, wildTree: (x, z) => wildSource.species(x, z) };
 }
 
 /** Neuer Werkort mit den unberührten Gebieten und dem Wäldchen. */
@@ -159,6 +160,8 @@ export interface DigBinding {
   portrait?(name: string): string | undefined;
   /** Die Stimmen der Aufträge: `show` bekommt, was im Fenster gesagt wird (leer = still); `repeat` fehlt, wenn nicht vorgelesen wird. */
   voice?: { show(lines: readonly { speaker: string; text: string }[]): void; repeat?: (() => void) | undefined } | undefined;
+  /** Geländeaufträge planen (`?auftrag=1`): Eintrag im Weltmenü. */
+  planning?: boolean | undefined;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
 }

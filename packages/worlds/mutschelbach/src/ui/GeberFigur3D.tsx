@@ -1,3 +1,4 @@
+import { fingerGeraet } from '@brett-und-blatt/welt3d/boden';
 import { buildGeberFigure, figurEffekte, figureStyle, isDrawnStyle, ruesteFigur, type GeberKey, GEBER } from '@brett-und-blatt/figur3d';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
@@ -9,7 +10,7 @@ import { bummelSchritt, bummelStart } from '../bummel';
 /*
  * Ein Questgeber, wie er in der Welt steht: Er atmet und blinzelt, dreht sich zu einem um, wenn man näher kommt, winkt zur
  * Begrüßung und nickt ab und zu. Weit weg wird er nicht gezeichnet, etwas näher steht er still; das schont kleine Geräte. Auf
- * der sparsamen Stufe hat jedes Teil weniger Ecken: Am Marktplatz stehen ein Dutzend Geber zugleich im Bild.
+ * der sparsamen Stufe sowie auf Handys und Tablets hat jedes Teil weniger Ecken: Am Marktplatz stehen ein Dutzend Geber zugleich im Bild.
  * In VR bleiben die Klötzchen (`figurenKloetze.ts`).
  */
 
@@ -39,6 +40,9 @@ export interface GeberFigur3DProps {
 
 export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DProps) {
   const { sparsam } = useGrafik();
+  // Handys und Tablets: Die Geber waren dort gut ein Drittel aller Dreiecke, also einfacher gebaut und früher ohne Kontur.
+  const [finger] = useState(fingerGeraet);
+  const schlicht = sparsam || finger;
   const [ruhig] = useState(prefersReducedMotion);
   const [auge] = useState(() => new Vector3());
   const halter = useRef<Group>(null);
@@ -60,7 +64,7 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DP
     const gruppe = dreh.current;
     if (!gruppe || !nah) return;
     const stil = figureStyle();
-    const figure = buildGeberFigure(wer, isDrawnStyle(stil) ? stil : 'sticker', sparsam);
+    const figure = buildGeberFigure(wer, isDrawnStyle(stil) ? stil : 'sticker', schlicht);
     const mass = EINHEIT * GEBER[wer].groesse;
     figure.root.scale.setScalar(mass);
     // Vögel stehen in den Daten etwas über dem Nullpunkt.
@@ -75,7 +79,7 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DP
       figure.dispose();
       figur.current = null;
     };
-  }, [wer, sparsam, nah]);
+  }, [wer, schlicht, nah]);
 
   useFrame(({ camera }, dt) => {
     camera.getWorldPosition(auge);
@@ -87,8 +91,8 @@ export function GeberFigur3D({ wer, x, y, z, drehung = 0, boden }: GeberFigur3DP
     if (!figure || !halter.current || !dreh.current) return;
     halter.current.visible = weg < SICHT;
     if (weg >= SICHT) return;
-    if (teile.current.rand) teile.current.rand.visible = !sparsam && weg < 16;
-    if (teile.current.umriss) teile.current.umriss.visible = weg < (sparsam ? 10 : 26);
+    if (teile.current.rand) teile.current.rand.visible = !schlicht && weg < 16;
+    if (teile.current.umriss) teile.current.umriss.visible = weg < (sparsam ? 10 : finger ? 14 : 26);
 
     const s = zustand.current;
     const schritt = Math.min(dt, 0.1);

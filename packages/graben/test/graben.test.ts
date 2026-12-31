@@ -2,12 +2,12 @@ import {
   MATERIALS, SPECIES, TILE_CELLS, UNITS_PER_WARE, columnTop, freezeForest, freezeGround, heightAt, toCm,
   type FirmBand, type HeightField, type Region, type Strata,
 } from '@brett-und-blatt/gelaende';
-import { hudContractChecks } from '@brett-und-blatt/hud/light';
+import { hudContractChecks, reconcileSlots } from '@brett-und-blatt/hud/light';
 import { amountOf, changeMaterial, changeSaplings, changeWare, createWorksite, loadWorksite, openGrove, openPit, saplingsOf, saveWorksite, setTool, cornersOf, type Station, type Worksite } from '@brett-und-blatt/werkort';
-import { WARE } from '@brett-und-blatt/fabrik';
+import { WARE, WARES } from '@brett-und-blatt/fabrik';
 import { describe, expect, it } from 'vitest';
 import { choiceAt, forestHotbar, slotOf, stepChoice,
-  BAG_UNITS, BAG_WARES, DIG_HUD, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
+  BAG_UNITS, BAG_WARES, DIG_HUD, DIG_ITEMS, pourContainer, DigPointer, DigWork, REACH_M, REST_MS, bagBar, bagContainer, carriedUnits, deedHint, hitGround, nextChoice, questDeeds, spotAhead, inReach, withinReach,
   UPGRADES, nextSapling, tappedTree, openUpgrades, treeInWay, treeOnWay, upgradeBlocker, upgradeOf, upgradeState, waresOf,
   GUIDE_LINES, SMELT, centreOf, guideStep, nextGoal, secondsLeft, smelted,
   type Deed, type WorkInput,
@@ -445,6 +445,23 @@ describe('Taten und Anzeige', () => {
     expect(bagContainer(bag, 'ich').slots).toEqual([{ item: 'clay', count: 3 }]);
     expect(bagBar(bag).value).toBe(4);
     expect(bagBar(changeMaterial(bag, SOIL, BAG_UNITS - carriedUnits(bag) - 1)).value).toBe(BAG_WARES - 1);
+  });
+
+  it('hat für jeden Stoff und jede Ware genau einen Eintrag mit Stapeln bis 10', () => {
+    const ids = DIG_ITEMS.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const { key } of [...MATERIALS, ...WARES]) expect(DIG_ITEMS.find((i) => i.id === key)?.maxStack).toBe(10);
+  });
+
+  it('legt Stoffe und Waren auf Plätze, ohne etwas zu verlieren; die Leiste zählt nur Gegrabenes', () => {
+    let bag = changeMaterial(createWorksite('ich').bag, CLAY, 9 * UNITS_PER_WARE + 3);
+    bag = changeWare(changeWare(bag, WARE.clay, 4), WARE.wood, 6);
+    const counts = Object.fromEntries(bagContainer(bag, 'ich').slots.map((s) => [s!.item, s!.count]));
+    expect(counts).toEqual({ clay: 13, wood: 6 });
+    const slots = reconcileSlots([], counts, DIG_ITEMS, {}, 18);
+    expect(slots).toHaveLength(18);
+    expect(slots.filter((s) => s !== null)).toEqual([{ item: 'clay', count: 10 }, { item: 'clay', count: 3 }, { item: 'wood', count: 6 }]);
+    expect(pourContainer(bag, 'ich').slots).toEqual([{ item: 'clay', count: 9 }]);
   });
 
   it('behält die Wahl, solange etwas davon da ist', () => {

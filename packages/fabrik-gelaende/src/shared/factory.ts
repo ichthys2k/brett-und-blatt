@@ -19,7 +19,7 @@ import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '..
 import { bringStock, counted } from '../projectWork';
 import { isClear, newProject } from '../projects';
 import { GRIFFIN_SPEED, Works, exampleWorks, type StoreRef } from '../works';
-import { NO_PURSE, charge, lacking, refund, unload, type Bill, type Purse } from './cost';
+import { NO_PURSE, around, charge, fetchGoods, stow, lacking, refund, unload, type Bill, type Purse } from './cost';
 import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type Ref, type RestoredHouse, type UndoMove } from './moves';
 
 /** Ein Takt des Kerns, zugleich einer der gemeinsamen Reihe (`LIVE_TICK_MS`). */
@@ -146,7 +146,7 @@ export function applyMove(shared: SharedFactory, move: unknown, purse?: Purse, w
 
 function applied(shared: SharedFactory, move: FactoryMove, purse: Purse | undefined, who: string): MoveResult {
   const { works } = shared;
-  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill) : null), purse ?? NO_PURSE);
+  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill, around(works, works.hills.find((h) => h.site === site)!.area)) : null), purse ?? NO_PURSE);
   // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
   settle(shared);
   if (reason !== null) return { ok: false, reason };
@@ -159,7 +159,7 @@ function applied(shared: SharedFactory, move: FactoryMove, purse: Purse | undefi
   const bills = billsOf(hill.site, back);
   if (purse) {
     refund(hill.site, bills.removed);
-    charge(hill.site, purse, bills.built);
+    charge(hill.site, purse, bills.built, around(works, hill.area));
   }
   return { ok: true, undo: undoMove(hill.site, move.area, back), ...bills };
 }
@@ -233,6 +233,8 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
     case 'heap': return hill.markHeap(move.cell, move.points);
     case 'unheap': return hill.removeHeap(hill.heapAt(move.cell)?.id ?? 0);
     case 'unload': return unload(site, purse);
+    case 'stow': return stow(site, purse, move);
+    case 'fetch': return fetchGoods(site, purse, move);
     case 'project': {
       const { kind, since } = move;
       const place = { x: move.place.x, y: move.place.y, turn: move.place.turn };

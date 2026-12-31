@@ -304,6 +304,34 @@ export function takeFromStore(site: Site, id: number, ware: number, n: number): 
   return taken;
 }
 
+/** So viele Waren dieser Art passen noch von Hand in das Lager: eingestellte Lagerware und Größe wie bei der Bahn. */
+export function storeRoom(site: Site, id: number, ware: number): number {
+  const store = site.buildings.get(id);
+  if (!store || store.type.kind !== 'store' || (store.filter >= 0 && ware !== store.filter)) return 0;
+  return Math.max(0, store.type.capacity! - store.input.reduce((sum, n) => sum + n, 0));
+}
+
+/** Legt Waren von Hand in ein Lager, höchstens so viele, wie passen. Ein Eingriff zwischen zwei Takten. Gibt die angenommene Zahl. */
+export function putInStore(site: Site, id: number, ware: number, n: number): number {
+  const given = Math.min(n, storeRoom(site, id, ware));
+  if (given <= 0) return 0;
+  const store = site.buildings.get(id)!;
+  store.input[ware]! += given;
+  wake(site, store);
+  return given;
+}
+
+/** Nimmt Waren von Hand aus einem Lager. Anders als `takeFromStore` zählt das nicht als geliefert: Es ist nur Umräumen. */
+export function takeOutStore(site: Site, id: number, ware: number, n: number): number {
+  const store = site.buildings.get(id);
+  if (!store || store.type.kind !== 'store') return 0;
+  const taken = Math.min(n, store.input[ware] ?? 0);
+  if (taken <= 0) return 0;
+  store.input[ware]! -= taken;
+  wake(site, store);
+  return taken;
+}
+
 /**
  * Tragen von Hand (Echazwerk, erste Stufe): nimmt bis zu `n` fertige Waren aus einer Quelle oder Werkstatt.
  * Wie `takeFromStore` ein Eingriff zwischen zwei Takten, keine Rechenregel.

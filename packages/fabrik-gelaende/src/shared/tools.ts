@@ -6,9 +6,10 @@ import { BUILDING, neighbour } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter, type BeltParts } from '@brett-und-blatt/fabrik/plan';
 import { GRUENDE, STROKES, type Zug } from '../echazwerk/zug';
 import { areaAt } from '../area';
-import type { Hill } from '../hill';
-import { foundMove, type FoundMove } from '../plots';
+import { Hill } from '../hill';
+import { areaOf, foundMove, recordOf, unpackGround, unpackRuns, type FoundMove } from '../plots';
 import type { Draft, Works } from '../works';
+import { around, lacking, type Purse } from './cost';
 import { isFactoryMove, type AreaIndex, type FactoryMove, type Ref } from './moves';
 
 const TOO_BIG = 'Das ist zu viel auf einmal. Mach es in zwei Teilen.';
@@ -76,6 +77,49 @@ export function foundingMove(works: Works, tx: number, tz: number, group = false
   if (area.existing !== null) return 'Hier ist schon ein Bauplatz.';
   const move = foundMove(area, works.hills[0]!.ground.base);
   return isFactoryMove(move) ? move : 'Dieser Platz ist zu zerklüftet. Such ein paar Schritte weiter.';
+}
+
+/** Ein Platz, wie er entstünde: der Zug dazu und der Boden mit seinen Vorkommen. */
+export interface PlotPreview {
+  move: FoundMove;
+  hill: Hill;
+}
+
+/** Baut den Platz dieser Kachel in eine eigene Fabrik; der Stand bleibt, wie er ist. */
+export function previewPlot(works: Works, tx: number, tz: number, group = false): PlotPreview | string {
+  const move = foundingMove(works, tx, tz, group);
+  if (typeof move === 'string') return move;
+  const area = areaOf(recordOf(move, works.hills.length - 2, '', works.hills.map((hill) => hill.area.name)));
+  const cells = area.side * area.side;
+  const deposits = move.deposits.map(([ware, amount, limit, grow, rest, runs], n) => ({ id: n + 1, ware, amount, limit, grow, rest, cells: unpackRuns(runs, cells)! }));
+  const fresh = { ground: unpackGround(move.ground)!, deposits };
+  // Ohne `factory` bekommt der Platz eine eigene.
+  const hill = new Hill(works.hills[0]!.ground, area, undefined, undefined, fresh);
+  hill.samples = () => works.samples;
+  return { move, hill };
+}
+
+export interface NewHouse {
+  type: number;
+  feld: number;
+  ware: number;
+  recipe?: number;
+}
+
+/**
+ * Ein Haus auf einer freien Kachel: der Zug `found` und danach der Bauzug, oder warum es nicht geht. Geprüft wird vorher,
+ * damit kein leerer Platz entsteht. `level`: Höhe, auf der das Haus stünde, in Zentimetern.
+ */
+export function foundingBuild(
+  works: Works, preview: PlotPreview | string, house: NewHouse, purse: Purse | null = null,
+): { found: FoundMove; zug: Zug; level: number } | string {
+  if (typeof preview === 'string') return preview;
+  const { move, hill } = preview;
+  if (hill.area.spec.gesperrt?.includes(house.type)) return 'Das gibt es an diesem Ort nicht.';
+  const place = hill.foresee(house.type, house.feld, house.ware);
+  if (typeof place === 'string') return place;
+  const short = purse && lacking(hill.site, purse, { houses: [[house.type, 1]], belts: 0 }, around(works, hill.area));
+  return short ?? { found: move, zug: { art: 'haus', ...house, feld: place.at }, level: place.level };
 }
 
 /** Der Zug zum Linienfenster (`LineEditor`), samt der hier gerechneten Fahrzeit. */

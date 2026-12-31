@@ -48,6 +48,14 @@ describe('Plätze mit Stapeln über dem Zählbeutel', () => {
     expect(at(bringToSlot(slots, DEFS, 'holz', 4), 4)).toBe('holz:40');
   });
 
+  it('eine kleinere Platzzahl gilt als Mindestzahl; Überzähliges bekommt ganze Reihen dazu', () => {
+    expect(reconcileSlots([], { holz: 5 }, DEFS, {}, 18)).toHaveLength(18);
+    const full = reconcileSlots([], { axt: 20 }, DEFS, {}, 18);
+    expect(full).toHaveLength(27);
+    expect(total(full, 'axt')).toBe(20);
+    expect(reconcileSlots(full, { axt: 1 }, DEFS, {}, 18)).toHaveLength(18);
+  });
+
   it('parseSlots nimmt nur brauchbare Einträge', () => {
     expect(parseSlots('kaputt', DEFS)).toBeNull();
     expect(parseSlots(JSON.stringify([{ item: 'holz', count: 3 }, { item: 'drache', count: 1 }, { item: 'stein', count: -1 }, null]), DEFS)).toEqual([{ item: 'holz', count: 3 }, null, null, null]);

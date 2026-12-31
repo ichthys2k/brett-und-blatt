@@ -55,7 +55,7 @@ export function FoundDialog({ works, tile, group, onFound, onClose }: {
   }
   return (
     <KnsDialog
-      title={`Bauplatz anlegen: ${offer.name}`} size="s" onClose={onClose} data-testid="bauplatz-neu"
+      title="Was gibt es hier?" size="s" onClose={onClose} data-testid="bauplatz-neu"
       actions={<KnsButton variant="primary" data-bub-autofocus="" onClick={() => onFound(offer.move)}>Bauplatz anlegen</KnsButton>}
     >
       <KnsInfoRow label="Im Boden" value={offer.soil} />
@@ -64,7 +64,7 @@ export function FoundDialog({ works, tile, group, onFound, onClose }: {
       {offer.quest && <p className="hfa-neu-text">Hier wartet noch der Auftrag „{offer.quest}“. Baust du darauf, zieht er ein Stück weiter.</p>}
       <p className="hfa-neu-text">
         {offer.keep ? 'An dieser Stelle graben Leute von Hand. Bauen geht, aber die Fabrik verändert den Boden nicht. ' : ''}
-        Holz, Korn und Brunnenwasser gibt es überall. {group ? 'Alle, die hier dabei sind, können mitbauen. Selbst entfernen kannst du den Bauplatz hier nicht.' : 'Unter „Plätze“ kannst du ihn später wieder entfernen.'}
+        Holz, Korn und Brunnenwasser gibt es überall. {group ? 'Alle, die hier dabei sind, können mitbauen. Selbst entfernen kannst du den Bauplatz hier nicht.' : 'Unter „Meine Orte“ kannst du ihn später wieder entfernen.'}
       </p>
     </KnsDialog>
   );
@@ -85,7 +85,7 @@ export function PlacesDialog({ works, active, onGo, onNew, onRemove, onClose }: 
   onRemove?: ((area: number) => void) | undefined;
 }) {
   return (
-    <KnsDialog title="Bauplätze" size="s" onClose={onClose} actions={<KnsButton onClick={onNew}>Neuer Bauplatz</KnsButton>}>
+    <KnsDialog title="Meine Orte" size="s" onClose={onClose} actions={<KnsButton onClick={onNew}>Neuer Bauplatz</KnsButton>}>
       <div className="hfa-plaetze">
         {works.hills.map(({ area, site }, i) => (
           <div key={area.name} className="hfa-platz">

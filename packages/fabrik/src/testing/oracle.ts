@@ -423,6 +423,23 @@ export class Oracle {
     return taken;
   }
 
+  /** Wie `putInStore` im Kern. */
+  putInStore(id: number, ware: number, n: number): number {
+    const house = this.spots.find((s) => s.house?.id === id)?.house;
+    if (house?.type.kind !== 'store' || (house.filter >= 0 && ware !== house.filter)) return 0;
+    const given = Math.max(0, Math.min(n, house.type.capacity! - [...house.goods.values()].reduce((sum, have) => sum + have, 0)));
+    if (given > 0) add(house.goods, ware, given);
+    return given;
+  }
+
+  /** Wie `takeOutStore` im Kern. */
+  takeOutStore(id: number, ware: number, n: number): number {
+    const house = this.spots.find((s) => s.house?.id === id)?.house;
+    const taken = Math.min(n, house?.goods.get(ware) ?? 0);
+    if (house && taken > 0) add(house.goods, ware, -taken);
+    return taken;
+  }
+
   /** Wie `takeFromMachine` im Kern. */
   takeFromMachine(id: number, n: number): { ware: number; n: number } | null {
     const house = this.spots.find((s) => s.house?.id === id)?.house;

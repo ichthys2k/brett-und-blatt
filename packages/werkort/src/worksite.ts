@@ -2,11 +2,11 @@
  * Ein Werkort im Gelände: Gruben, Fabrik und Beutel eines Spielers (später einer Gruppe). Gemeinsame Abbauberge gehören nicht dazu.
  */
 import type { SavedFactory } from '@brett-und-blatt/fabrik';
-import { newStamp, type Column, type ForestState, type FrozenForest, type FrozenGround, type LayerStamp, type Region, type WorldVersions } from '@brett-und-blatt/gelaende';
+import { newStamp, type Column, type ForestState, type FrozenForest, type FrozenGround, type LayerStamp, type Region, type TerrainOrder, type WorldVersions } from '@brett-und-blatt/gelaende';
 import { EMPTY_BAG, type Bag } from './bag';
 import type { Credit } from './credit';
 import { EMPTY_GEAR, type Gear } from './gear';
-import type { Heap } from './heaps';
+import type { Heap, SoilHeap } from './heaps';
 import type { JobRecord } from './jobs';
 import type { Station } from './stations';
 import type { WildCut } from './wild';
@@ -90,6 +90,10 @@ export interface Worksite {
   wild: readonly WildCut[];
   /** Abgelegte Waren, nach Zeit, dann Ort (`withHeap`). */
   heaps: readonly Heap[];
+  /** Geländeaufträge, in der Reihenfolge ihres Anlegens; jede Kennung einmal. */
+  orders: readonly TerrainOrder[];
+  /** Erdhaufen, nach `j`, `i`, Stoff (`changeSoil`). */
+  soil: readonly SoilHeap[];
   /** Werkbank und Ofen, mit verschiedenen Feldern. */
   stations: readonly Station[];
   /** Aufträge der Leute, an denen schon etwas gebracht oder die abgeschlossen sind; jede Kennung einmal. */
@@ -107,7 +111,7 @@ export interface MemberHand {
   gear: Gear;
 }
 
-export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], wild: [], heaps: [], stations: [], jobs: [], plants: [], hands: [] });
+export const createWorksite = (id: string): Worksite => ({ id, revision: 0, tick: 0, nextSeq: 0, bag: EMPTY_BAG, gear: EMPTY_GEAR, credits: [], pits: [], groves: [], wild: [], heaps: [], orders: [], soil: [], stations: [], jobs: [], plants: [], hands: [] });
 
 export const openGrove = (region: Region, natural: FrozenForest, now: number): Grove => {
   if (!PART_ID.test(region.id)) throw new Error(`Ungültige Kennung ${region.id}`);

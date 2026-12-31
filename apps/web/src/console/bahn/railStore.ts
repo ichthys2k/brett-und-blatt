@@ -1,10 +1,11 @@
 /* Was Bedienfeld (DOM) und Zeichenfläche gemeinsam über die Bahn wissen. Rein, ohne three und DOM-Zeichnung. */
-import { MAX_RAILS, UP_MOST, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
+import { GRADE, MAX_PLANS, MAX_RAILS, RADIUS, UP_MOST, endNear, evenOut, pegsOf, planKey, radiusOf, readRailPlans, readRails, storageKey, suggestJob, type Peg, type Rail, type RailPlan } from './railModel';
 import { dockAt } from './railGuide';
-import { MAX_POINTS } from '@brett-und-blatt/bahn';
+import { MAX_POINTS, type Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, railsWithout } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import type { SuggestJob } from './railSuggest';
 
 /** Lager weiter weg (Meter) gehören zu einer anderen Gegend. */
 const NEARBY = 400;
@@ -20,61 +21,104 @@ export function frame(stores: readonly { x: number; z: number }[], x: number, z:
 
 export interface RailState {
   rails: readonly Rail[];
+  /** Gespeicherte, noch nicht gebaute Strecken; in der Gruppe keine. */
+  plans: readonly RailPlan[];
+  /** Planung, die gerade geändert wird, -1 = keine. */
+  editing: number;
   planning: boolean;
   pegs: readonly Peg[];
   /** Gewählter Pflock, -1 = keiner. */
   chosen: number;
+  /** Bogenhalbmesser (Meter) und größte Steigung (Promille) der Strecke, die gerade abgesteckt wird. */
+  radius: number;
+  grade: number;
+  /** „Weg vorschlagen“: läuft gerade bzw. hat nichts gefunden; gilt nur für die jetzigen Pflöcke und Grenzen. */
+  seek: 'busy' | 'none' | null;
   /** Blick beim Abstecken; `null`, bis er am eigenen Standort beginnt. */
   camera: { x: number; z: number; height: number } | null;
   /** Fläche, die Finger und Maus annimmt. */
   surface: HTMLElement | null;
 }
 
+/** Rechnet einen Vorschlag und meldet ihn an `done`; zurück kommt der Abbruch. */
+export type Seek = (job: SuggestJob, done: (track: Track | null) => void) => () => void;
+
+const seekInWorker: Seek = (job, done) => {
+  const worker = new Worker(new URL('./railSuggest.worker.ts', import.meta.url), { type: 'module' });
+  const finish = (track: Track | null): void => {
+    worker.terminate();
+    done(track);
+  };
+  worker.onmessage = (e: MessageEvent<Track | null>) => finish(e.data);
+  worker.onerror = () => finish(null);
+  worker.postMessage(job, [job.cm.buffer, job.top.buffer, job.tabu.buffer]);
+  return () => worker.terminate();
+};
+
 /** `shared`: Die Gleise gehören einer Gruppe und stehen in `works.rails`; dieses Gerät schreibt nichts, `sync` holt sie. */
-export function createRailStore(scope: string, works: () => Works | null, shared = false) {
-  const read = (): string | null => {
+export function createRailStore(scope: string, works: () => Works | null, shared = false, seek: Seek = seekInWorker) {
+  const read = (key: string): string | null => {
     try {
-      return localStorage.getItem(storageKey(scope));
+      return localStorage.getItem(key);
     } catch {
       return null;
     }
   };
-  let state: RailState = { rails: shared ? [] : readRails(read()), planning: false, pegs: [], chosen: -1, camera: null, surface: null };
+  let state: RailState = { rails: shared ? [] : readRails(read(storageKey(scope))), plans: shared ? [] : readRailPlans(read(planKey(scope))), editing: -1, planning: false, pegs: [], chosen: -1, radius: RADIUS, grade: GRADE, seek: null, camera: null, surface: null };
   const listeners = new Set<() => void>();
+  let stop: (() => void) | null = null;
   const set = (next: Partial<RailState>): void => {
-    state = { ...state, ...next };
+    // Wer Pflöcke oder Grenzen ändert, will den alten Vorschlag nicht mehr.
+    const stale = (['pegs', 'radius', 'grade'] as const).some((key) => next[key] !== undefined && next[key] !== state[key]);
+    if (stale) {
+      stop?.();
+      stop = null;
+    }
+    state = { ...state, ...(stale ? { seek: null } : {}), ...next };
     for (const listener of listeners) listener();
   };
-  const keep = (rails: readonly Rail[]): void => {
-    if (shared) return;
+  const write = (key: string, value: unknown): void => {
     try {
-      localStorage.setItem(storageKey(scope), JSON.stringify(rails));
+      localStorage.setItem(key, JSON.stringify(value));
     } catch {
       // Ohne Speicher bleibt die Bahn bis zum Neuladen.
     }
+  };
+  const keep = (rails: readonly Rail[]): void => {
+    if (shared) return;
+    write(storageKey(scope), rails);
     set({ rails });
+  };
+  const keepPlans = (plans: readonly RailPlan[]): void => {
+    write(planKey(scope), plans);
+    set({ plans });
   };
   const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
   return {
+    shared,
     get: (): RailState => state,
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    open: (): void => set({ planning: true, pegs: [], chosen: -1, camera: null }),
-    close: (): void => set({ planning: false, pegs: [], chosen: -1 }),
+    open: (): void => set({ planning: true, pegs: [], chosen: -1, editing: -1, radius: RADIUS, grade: GRADE, camera: null }),
+    close: (): void => set({ planning: false, pegs: [], chosen: -1, editing: -1 }),
     surface: (surface: HTMLElement | null): void => set({ surface }),
-    /** Antippen: einen Pflock wählen oder einen neuen anhängen. An den Enden rückt er neben das angetippte Lager (`dockAt`). */
+    /**
+     * Antippen: einen Pflock wählen oder einen neuen anhängen. Nah am Ende einer gebauten Strecke rastet er dort ein, sonst rückt
+     * er am Anfang und Ende neben das angetippte Lager (`dockAt`).
+     */
     tap: (x: number, z: number): void => {
-      const near = state.pegs.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 4);
+      const w = works();
+      const end = w && endNear(w, state.rails, x, z);
+      const near = state.pegs.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 4 || (!!end && Math.hypot(p.x - end.x, p.z - end.z) < 4));
       if (near >= 0) {
         set({ chosen: near });
         return;
       }
       if (state.pegs.length >= (shared ? MAX_SHARED_POINTS : MAX_POINTS) || state.rails.length >= MAX_RAILS) return;
-      const w = works();
-      const at = (w && dockAt(w, state.pegs, x, z)) ?? { x, z };
-      set({ pegs: [...state.pegs, { ...at, up: 0, build: 'earth' }], chosen: state.pegs.length });
+      const at = end ?? { ...((w && dockAt(w, state.pegs, x, z)) ?? { x, z }), up: 0 };
+      set({ pegs: [...state.pegs, { ...at, build: 'earth' }], chosen: state.pegs.length });
     },
     change: (index: number, patch: Partial<Peg>): void => {
       set({ pegs: state.pegs.map((p, i) => (i === index ? { ...p, ...patch, up: clamp(patch.up ?? p.up, -UP_MOST, UP_MOST) } : p)) });
@@ -84,7 +128,22 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       if (w && state.pegs.length > 2) set({ pegs: evenOut(w, state.pegs) });
     },
     choose: (chosen: number): void => set({ chosen }),
+    curve: (radius: number): void => set({ radius }),
+    steepest: (grade: number): void => set({ grade }),
     replace: (pegs: readonly Peg[]): void => set({ pegs }),
+    /** Sucht vom ersten zum letzten Pflock einen Weg; findet sich einer, ersetzt er die Pflöcke. */
+    suggest: (): void => {
+      const w = works();
+      const [from, to] = [state.pegs[0], state.pegs.at(-1)];
+      if (!w || !from || !to || from === to || state.seek === 'busy') return;
+      set({ seek: 'busy' });
+      stop = seek(suggestJob(w, from, to, state), (track) => {
+        stop = null;
+        if (!track) return set({ seek: 'none' });
+        const pegs = pegsOf(w, track);
+        set({ pegs, chosen: pegs.length - 1, seek: null });
+      });
+    },
     removePeg: (index: number): void => set({ pegs: state.pegs.filter((_, i) => i !== index), chosen: Math.min(index, state.pegs.length - 2) }),
     /** Der Blick von oben beginnt so, dass die Lager in der Nähe (wo man gerade steht) alle zu sehen sind. */
     look: (x: number, z: number): void => {
@@ -104,9 +163,31 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     sync: (rails: readonly Rail[]): void => {
       if (rails !== state.rails) set({ rails });
     },
-    add: (rail: Rail): void => {
-      set({ planning: false, pegs: [], chosen: -1 });
+    /** `planned`: die Planung, aus der die Strecke gebaut wurde; sie ist damit erledigt. */
+    add: (rail: Rail, planned = -1): void => {
+      set({ planning: false, pegs: [], chosen: -1, editing: -1 });
       keep([...state.rails, rail]);
+      if (planned >= 0) keepPlans(state.plans.filter((_, i) => i !== planned));
+    },
+    /** Legt die abgesteckte Strecke ab bzw. ersetzt die Planung, die gerade geändert wird. */
+    savePlan: (plan: RailPlan): void => {
+      const { editing, plans } = state;
+      if (shared || (editing < 0 && plans.length >= MAX_PLANS)) return;
+      set({ pegs: [], chosen: -1, editing: -1 });
+      keepPlans(editing < 0 ? [...plans, plan] : plans.map((old, i) => (i === editing ? plan : old)));
+    },
+    editPlan: (index: number): void => {
+      const w = works();
+      const plan = state.plans[index];
+      if (!w || !plan) return;
+      const pegs = pegsOf(w, plan.track);
+      set({ pegs, chosen: pegs.length - 1, editing: index, radius: radiusOf(plan.track), grade: GRADE, camera: frame(pegs, pegs[0]!.x, pegs[0]!.z) });
+    },
+    dropPlan: (index: number): void => {
+      const { editing } = state;
+      if (index === editing) set({ pegs: [], chosen: -1, editing: -1 });
+      else if (index < editing) set({ editing: editing - 1 });
+      keepPlans(state.plans.filter((_, i) => i !== index));
     },
     remove: (index: number): void => keep(state.rails.filter((_, i) => i !== index)),
     /** Der Bauplatz mit dieser Nummer ist entfernt. */

@@ -15,6 +15,7 @@ import './fabrikMessung.css';
  */
 
 const Stage = lazy(() => import('./Stage'));
+const ManyPlots = lazy(() => import('./ManyPlots'));
 
 /** Spielzeit zum Anlaufen (füllt die Bahnen) und Spielzeit der Rechenmessung in Sekunden. */
 const WARM_SECONDS = 180;
@@ -69,7 +70,20 @@ function readDevice() {
   return { kind, dpr, lines };
 }
 
+/** `?plaetze=48` misst statt der Prüffabriken so viele Bauplätze. */
 export function ConsoleFabrikMeasure() {
+  const [plots] = useState(() => Number(/[?&]plaetze=(\d+)/.exec(window.location.hash)?.[1] ?? 0));
+  if (!plots) return <Factories />;
+  return (
+    <ConsoleFrame tab={null}>
+      <Suspense fallback={null}>
+        <ManyPlots count={Math.min(plots, 64)} />
+      </Suspense>
+    </ConsoleFrame>
+  );
+}
+
+function Factories() {
   const [device] = useState(readDevice);
   const [target, setTarget] = useState<DeviceClass>(device.kind);
   const [withLandscape, setWithLandscape] = useState(true);

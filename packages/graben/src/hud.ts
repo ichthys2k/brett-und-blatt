@@ -5,13 +5,13 @@
  * Gehalten wird überall gleich: Linksklick, F, RT, Daumenknopf oder ein ruhender Finger auf dem Boden graben; Rechtsklick, R, LT
  * oder der zweite Daumenknopf schütten den gewählten Stoff. Gewählt wird mit 1 bis 6, LB/RB oder durch Antippen.
  */
-import { WARES } from '@brett-und-blatt/fabrik';
+import { WARES, type WareKey } from '@brett-und-blatt/fabrik';
 import { MATERIALS, toWares, type MaterialId } from '@brett-und-blatt/gelaende';
 import type { ActionDef, Container, ContainerDef, Hotbar, HudMode, HudSpec, ItemDef } from '@brett-und-blatt/hud/light';
 import { HEAP_DAYS, amountOf, type Bag, type Gear } from '@brett-und-blatt/werkort';
 import { BAG_WARES, carriedUnits } from './carry';
 import type { Deed } from './deeds';
-import { lackText } from './recipes';
+import { lackText, waresOf } from './recipes';
 import { BUILDINGS } from './stations';
 import { UPGRADES, type Upgrade, type UpgradeState } from './tools';
 import type { Choice } from './work';
@@ -23,14 +23,32 @@ export const MATERIAL_COLORS: Readonly<Record<string, string>> = {
   soil: '#7b5a3a', clay: '#b0683f', 'river-sand': '#e2c27c', limestone: '#d3ccb6', 'oil-shale': '#4f5257', 'bog-iron': '#8c4a2c', 'quartz-sand': '#f0dcae', 'copper-ore': '#3f8a72', salt: '#e8dde0',
 };
 
-export const DIG_ITEMS: readonly ItemDef[] = MATERIALS.map(({ key, name, ware }) => ({
-  id: key,
-  name,
-  text: ware === null ? 'Zum Aufschütten und Ebnen.' : 'Rohstoff, auch zum Aufschütten.',
-  category: 'stoffe',
-  icon: { kind: 'swatch', color: MATERIAL_COLORS[key]! },
-  maxStack: BAG_WARES,
-}));
+/** So viele Waren liegen höchstens auf einem Platz. */
+const BAG_STACK = 10;
+
+/** Waren mit passendem farbigem Mini-Icon; alle übrigen zeigen bis auf Weiteres ein Paket. */
+const WARE_ICONS: Partial<Record<WareKey, string>> = {
+  grain: 'weizen', water: 'wasser', wood: 'holz', wool: 'wolle', flour: 'mehl', mutschel: 'brezel', brick: 'backstein', board: 'planken',
+  pouch: 'beutel', charcoal: 'kohle', iron: 'barren', nails: 'nagel', glass: 'glas', copper: 'kupfer', rope: 'seil', eggs: 'ei', milk: 'milch',
+};
+
+/** Ein Eintrag je Stoff und je Ware. Gleicher Schlüssel heißt dasselbe (`waresOf`), er steht nur einmal beim Stoff. */
+export const DIG_ITEMS: readonly ItemDef[] = [
+  ...MATERIALS.map(({ key, name, ware }): ItemDef => ({
+    id: key,
+    name,
+    text: ware === null ? 'Zum Aufschütten und Ebnen.' : 'Rohstoff, auch zum Aufschütten.',
+    category: 'stoffe',
+    icon: { kind: 'swatch', color: MATERIAL_COLORS[key]! },
+    maxStack: BAG_STACK,
+  })),
+  ...WARES.filter(({ key }) => !MATERIALS.some((m) => m.key === key)).map(({ key, name }): ItemDef => {
+    const icon = WARE_ICONS[key];
+    return { id: key, name, category: 'waren', icon: icon ? { kind: 'item', name: icon } : { kind: 'glyph', name: 'paket' }, maxStack: BAG_STACK };
+  }),
+];
+
+export const DIG_CATEGORIES = [{ id: 'stoffe', label: 'Stoffe' }, { id: 'waren', label: 'Waren' }] as const;
 
 /**
  * Die Stoffe der Heimat haben je einen festen Platz, damit Ziffern und Finger sie immer am selben Ort finden. Quarzsand,
@@ -61,7 +79,7 @@ export const DIG_MODE: HudMode = {
 export const DIG_HUD: HudSpec = {
   world: 'graben',
   items: DIG_ITEMS,
-  categories: [{ id: 'stoffe', label: 'Stoffe' }],
+  categories: DIG_CATEGORIES,
   containers: [DIG_BAG],
   hotbars: [DIG_HOTBAR],
   actions: [
@@ -76,18 +94,22 @@ export const DIG_HUD: HudSpec = {
   allowDrop: false,
 };
 
-/** Der Beutel, wie ihn die Leiste zählt: ganze Waren je Stoff. Der Rest darunter bleibt im Beutel und lässt sich ausschütten. */
+/** Alles im Beutel in ganzen Waren, gegrabene Stoffe und Waren gleichen Schlüssels zusammen. */
 export const bagContainer = (bag: Bag, owner: string): Container => ({
   id: BAG_CONTAINER,
   form: 'pouch',
-  slots: bag.materials.flatMap(([id, units]) => {
-    const count = toWares(units).wares;
-    return count > 0 ? [{ item: MATERIALS.find((m) => m.id === id)!.key, count }] : [];
+  slots: DIG_ITEMS.flatMap(({ id }) => {
+    const count = waresOf(bag, id);
+    return count > 0 ? [{ item: id, count }] : [];
   }),
   owner: { kind: 'player', id: owner },
   authority: 'host',
   rev: 0,
 });
+
+/** Der Beutel, wie ihn die Leiste zählt: nur Gegrabenes, denn nur das lässt sich ausschütten. */
+export const pourContainer = (bag: Bag, owner: string): Container =>
+  bagContainer({ materials: bag.materials, wares: [] }, owner);
 
 /** Balken „Beutel“ in ganzen Waren; voll zeigt er erst, wenn wirklich nichts mehr hineinpasst. */
 export const bagBar = (bag: Bag): { id: string; label: string; value: number; max: number } =>
@@ -129,7 +151,7 @@ export const FOREST_ITEMS: readonly ItemDef[] = [
   { id: SAPLING, name: 'Setzling', plural: 'Setzlinge', text: 'Daraus wächst ein neuer Baum.', category: 'wald', icon: { kind: 'glyph', name: 'keimling' }, maxStack: 999 },
 ];
 
-export const FOREST_CATEGORIES = [{ id: 'stoffe', label: 'Stoffe' }, { id: 'wald', label: 'Wald' }] as const;
+export const FOREST_CATEGORIES = [...DIG_CATEGORIES, { id: 'wald', label: 'Wald' }] as const;
 
 export const FOREST_HOTBAR: Hotbar = { ...DIG_HOTBAR, slots: [...DIG_HOTBAR.slots, { kind: 'item', item: SAPLING }] };
 
@@ -145,7 +167,7 @@ export const TOOLS_ACTION: ActionDef = { id: 'bag', label: 'Werkstatt', verb: 'W
 
 /** Beutel samt Setzlingen für die Leiste. */
 export const forestContainer = (bag: Bag, gear: Gear, owner: string): Container => {
-  const base = bagContainer(bag, owner);
+  const base = pourContainer(bag, owner);
   const saplings = gear.saplings.reduce((sum, [, n]) => sum + n, 0);
   return { ...base, slots: [...base.slots, ...(saplings > 0 ? [{ item: SAPLING, count: saplings }] : [])] };
 };

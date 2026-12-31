@@ -17,8 +17,11 @@ import { RecipeRow, recipeChoices } from './RecipeRow';
 import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { FoundDialog, PlacesDialog, plotAt, unplotWarning, type Tile } from './Found';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
-import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
-import type { HillGrip, StageProps } from './HillStage';
+import { HOUSE_GROUPS, HousePicker, PriceLine, ToolRow, houseName, type ToolButton } from './BuildBar';
+import { InfoButton } from './BuildingInfo';
+import { TOOL_HELP } from './buildingInfo';
+import { TROUBLE_TEXT } from './persist';
+import { ghostHeight, type HillGrip, type StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
 import { SettlementDialog, settlementLine, useSettlementNews } from './Settlement';
@@ -26,11 +29,13 @@ import { restartWarning } from './soloFactory';
 import { ProjectDialog, projectLine, useProjectNews } from './GreatProject';
 import { middleOf, onProject, projectsOn } from './projectSite';
 import { onVillage } from './village';
-import { goodsText, lacking, priceOf, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { around, goodsText, lacking, priceOf, unloadable } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ArtName } from './sticker';
-import { SupplyPanel } from './Supply';
+import { SupplyPanel, TopSigns } from './Supply';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
+import { AREA_SIDE } from '@brett-und-blatt/fabrik-gelaende/area';
+import { foundingBuild, previewPlot, type NewHouse, type PlotPreview } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
@@ -68,7 +73,8 @@ const DITCH_HINT = {
 const PLOT_DITCH_HINT = {
   pointer: 'Tippe auf die Stelle, bis zu der Wasser vom Ufer fließen soll.', gamepad: 'A gräbt bis hierher Wasser vom Ufer.', keyboard: 'Enter gräbt bis hierher Wasser vom Ufer.',
 } as const;
-const NEW_HINT = 'Tippe neben den gelben Rahmen, oder schieb die Ansicht dorthin und wähle noch einmal „Neuer Platz“.';
+const NEW_HINT = 'Tippe auf eine freie Stelle, oder schieb die Ansicht dorthin und wähle noch einmal „Neuer Platz“.';
+const STRIP = 'Auf dem schmalen Streifen neben einem Ort wird nicht gebaut. Geh ein Stück weiter.';
 const LEVEL_HINT = { pointer: 'Tippe auf den Hang: Dort entsteht ein ebener Platz.', gamepad: 'A ebnet hier einen Platz.', keyboard: 'Enter ebnet hier einen Platz.' } as const;
 
 /** Neue Bauplätze gibt es nur in der offenen Welt; die Probe zeichnet nur Hang und Talplatz. */
@@ -114,13 +120,27 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const [heapSize, setHeapSize] = useState<number>(HEAP_SIZES[0].points);
   /** Angetippter Steinbruch oder Halde. */
   const [picked, setPicked] = useState<{ art: 'quarry' | 'heap'; area: number; id: number } | null>(null);
+  /** Beim Ansehen angetipptes Haus; die Meldungszeile erklärt es und hat den Knopf „Info“. */
+  const [tapped, setTapped] = useState<{ area: number; id: number; cell: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  /** Steigt mit jedem Druck auf „Haus“ und öffnet damit den Katalog wieder. */
+  const [asked, setAsked] = useState(0);
   const count = works.hills.length;
+  /** Das gewählte Rezept, falls es nicht die Vorgabe ist. */
+  const chosen = (type: number): { recipe?: number } => {
+    const recipe = type === BUILDING.quarry && soilRef.current ? quarryRecipe(true) : picksRef.current[type];
+    return recipe === undefined ? {} : { recipe };
+  };
+  /** Maus oder letzter Tipp neben den Plätzen, in Metern der Welt. */
+  const [hover, setHover] = useState<{ x: number; z: number } | null>(null);
+  const aimAt = useCallback((at: { x: number; z: number } | null) => {
+    // Nur bei einem neuen Feld neu zeichnen.
+    const next = at && { x: Math.floor(at.x), z: Math.floor(at.z) };
+    setHover((old) => (old?.x === next?.x && old?.z === next?.z ? old : next));
+  }, []);
   const bauers = useMemo(() => runner.works.hills.map((_, area) => {
     const hand: Bauer = new Bauer((made) => {
-      const picked = made.art === 'haus' ? picksRef.current[made.type] : undefined;
-      const zug: Zug = made.art === 'haus' && made.type === BUILDING.quarry && soilRef.current ? { ...made, recipe: quarryRecipe(true) }
-        : made.art !== 'haus' || picked === undefined ? made : { ...made, recipe: picked };
+      const zug: Zug = made.art === 'haus' ? { ...made, ...chosen(made.type) } : made;
       runner.build(area, zug, () => {
         if (zug.art === 'haus') hand.steht(zug.feld);
         else if (zug.art === 'wellen') hand.steht(zug.felder.at(-1)!);
@@ -136,7 +156,9 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setShown(runner);
     setSelected(null);
     setPicked(null);
+    setTapped(null);
     setDialog(null);
+    setHover(null);
   }
   const bauer = bauers[active]!;
   const choices = recipeChoices(house, works.samples);
@@ -208,6 +230,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setTool(next);
     setSelected(null);
     setPicked(null);
+    setHover(null);
     if (next === 'haus') {
       setHouse(type);
       setSorted(ware);
@@ -246,6 +269,37 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setDialog({ art: 'neu', tile: { tx, tz } });
     return true;
   }, [runner]);
+  // Plätze, wie sie auf freien Kacheln entstünden; je Kachel nur einmal gerechnet.
+  const previews = useMemo(() => new Map<string, PlotPreview | string>(), [runner, count]);
+  /** Was das Haus in der Hand auf der freien Kachel an dieser Stelle täte. */
+  const outsideAt = (x: number, z: number) => {
+    const [tx, tz] = [Math.floor(x / (CELL_M * TILE_CELLS)), Math.floor(z / (CELL_M * TILE_CELLS))];
+    const corner = { x: (tx * TILE_CELLS + 2) * CELL_M, z: (tz * TILE_CELLS + 2) * CELL_M };
+    const [a, b] = [Math.floor(x - corner.x), Math.floor(z - corner.z)];
+    const spot = { x: Math.floor(x), z: Math.floor(z) };
+    if (taken(works.hills.map((h) => h.area), tx, tz) || a < 0 || b < 0 || a >= AREA_SIDE || b >= AREA_SIDE) return { spot, corner, result: STRIP };
+    let preview = previews.get(`${tx},${tz}`);
+    if (preview === undefined) previews.set(`${tx},${tz}`, (preview = previewPlot(works, tx, tz)));
+    const wanted: NewHouse = { type: house, feld: b * AREA_SIDE + a, ware: wareFor(house, sorted, straight), ...chosen(house) };
+    return { spot, corner, result: foundingBuild(works, preview, wanted, runner.purse) };
+  };
+  /** Ein Tipp neben die Plätze: erst den Platz anlegen, dann das Haus hineinbauen, ohne Fenster. */
+  const buildOutside = (x: number, z: number): void => {
+    if (runner.locked) return bauer.melde(runner.locked);
+    const { result } = outsideAt(x, z);
+    // Der Grund und das rote Geisterbild folgen aus dem gemerkten Ziel.
+    bauer.melde(null);
+    aimAt({ x, z });
+    if (typeof result === 'string') return;
+    const { found, zug } = result;
+    runner.found(found, () => {
+      const area = plotAt(runner.works, found);
+      setHover(null);
+      enter(area);
+      founding?.go(area);
+      runner.build(area, zug, () => sound.play(house === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen'));
+    });
+  };
   const newPlace = (): void => {
     const [x, y] = griff.current?.mitte() ?? [0, 0];
     const { corner } = hill.area;
@@ -312,6 +366,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     const b = at.site.buildings.get(at.site.owner[cell]!);
     const hand = bauers[area]!;
     const heap = b ? null : at.heapAt(cell);
+    setTapped(b ? { area, id: b.id, cell } : null);
     setPicked(b?.type.id === BUILDING.quarry ? { art: 'quarry', area, id: b.id } : heap ? { art: 'heap', area, id: heap.id } : null);
     if (b?.type.kind === 'store') {
       hand.melde(null);
@@ -423,32 +478,67 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const lines = works.lines().length;
   const other = works.hills[active === 0 ? 1 : 0]!.area;
   const places = founding ? count : 2;
+  // In der gemeinsamen Stadt entsteht ein Platz weiter nur über die Rückfrage.
+  // Mit Tasten und Controller gilt nur der Zeiger auf dem Platz.
+  const mouse = inputSource === 'pointer' ? hover : null;
+  const free = founding && !founding.group && tool === 'haus' && mouse && runner.locked === null ? outsideAt(mouse.x, mouse.z) : null;
+  const ghost = (() => {
+    if (!free) return undefined;
+    const { spot, corner, result } = free;
+    const { width, height } = BUILDINGS[house]!;
+    const tall = ghostHeight(house);
+    if (typeof result === 'string' || result.zug.art !== 'haus') return { ...spot, width, depth: height, tall, bottom: works.heightAt(spot.x, spot.z), good: false };
+    const at = result.zug.feld;
+    return { x: corner.x + (at % AREA_SIDE), z: corner.z + Math.floor(at / AREA_SIDE), width, depth: height, tall, bottom: result.level / 100, good: true };
+  })();
+  const pointed = bauer.zeiger === null ? null : { x: hill.area.corner.x + (bauer.zeiger % hill.area.side) + 0.5, z: hill.area.corner.z + Math.floor(bauer.zeiger / hill.area.side) + 0.5 };
+  const aim = tool === 'haus' ? mouse ?? pointed ?? undefined : undefined;
   // Preis des gewählten Hauses und was dafür auf diesem Platz noch fehlt.
   const { purse } = runner;
+  const near = useMemo(() => around(works, hill.area), [works, hill, count]);
   const price = tool === 'haus' && purse ? priceOf(house) : [];
-  const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }) : null;
+  const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }, near) : null;
   const carried = purse ? unloadable(purse) : [];
-  const text = (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
-    ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null);
+  const text = (typeof free?.result === 'string' ? free.result : null) ?? (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
+    ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null)
+    // „Ansehen“ ist der Ruhezustand. Sperre und Speicherstörung gehen der Werkzeughilfe vor.
+    ?? (tool !== 'schauen' && runner.locked === null && !Object.values(TROUBLE_TEXT).includes(note) ? TOOL_HELP[tool] : null);
+
+  // Ein Werkzeug in der Hand oder ein weitergeschobener Zeiger (Tasten, Controller) beendet das Ansehen des Hauses. Die Maus
+  // darf zum Knopf wandern, obwohl dabei die Meldung der Hand verfällt.
+  if (tapped && (tool !== 'schauen' || tapped.area !== active || (inputSource !== 'pointer' && bauer.zeiger !== null && bauer.zeiger !== tapped.cell))) setTapped(null);
+  const standing = tapped && tool === 'schauen' && tapped.area === active ? hill.site.buildings.get(tapped.id) : undefined;
+  // Nur Häuser aus der Bauleiste haben eine Karte.
+  const described = standing && HOUSE_GROUPS.some((g) => (g.houses as readonly string[]).includes(standing.type.key)) ? standing : undefined;
+  // Lager erklärt ihre eigene Karte unten, hier steht nur der Name.
+  const about = described ? (described.type.kind === 'store' ? houseName(described.type.id) : hill.explain(tapped!.cell)) : null;
 
   const toolButton = ({ id, label, art }: (typeof TOOLS)[number]): ToolButton => ({
-    id, label, art, pressed: tool === id, focus: tool === id, disabled: runner.locked !== null && id !== 'schauen', onPress: () => choose(id),
+    id, label, art, pressed: tool === id, focus: tool === id, disabled: runner.locked !== null && id !== 'schauen',
+    onPress: () => {
+      if (id === 'haus') setAsked(asked + 1);
+      choose(id);
+    },
   });
 
   return {
-    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: founding && tool === 'schauen' ? askNew : undefined, selected, griff, marker: inputSource !== 'pointer' },
+    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: inputSource !== 'pointer' },
     signs: (
       <>
-        {(text ?? runner.locked ?? note) !== '' && <span className="ezw-schild" role="status">{text ?? runner.locked ?? note}</span>}
-        <span className="ezw-schild hfa-stand" data-testid="hill-stand" data-platz={active}>
-          {hill.area.name} · {stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'}
-          {heaps.length > 0 && ` · Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`}
-          {full > 0 && ' · Halde voll: Die Kippe nimmt nichts mehr an'}
-          {dryWheels > 0 && ` · ${dryWheels === 1 ? 'Ein Wasserrad bekommt' : `${dryWheels} Wasserräder bekommen`} kein Wasser`}
-        </span>
-        <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-siedlung" onClick={() => setDialog({ art: 'siedlung' })}>{settled ?? 'Siedlung: noch keine'}</button>
-        {great && <button type="button" className="ezw-schild hfa-stand hfa-siedlung-schild" data-testid="hill-projekt" onClick={() => setDialog({ art: 'projekt' })}>{projectLine(hill)}</button>}
-        <SupplyPanel key={active} hill={hill} purse={purse} />
+        <TopSigns
+          message={text ?? about ?? runner.locked ?? note} hill={hill} area={active}
+          info={described && <InfoButton key={`${active}-${described.id}`} type={described.type.id} recipe={described.recipe ? RECIPES.indexOf(described.recipe) : undefined} />}
+          stand={[
+            `${hill.area.name} · ${stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'}`,
+            heaps.length > 0 && `Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`,
+            full > 0 && 'Halde voll: Die Kippe nimmt nichts mehr an',
+            dryWheels > 0 && `${dryWheels === 1 ? 'Ein Wasserrad bekommt' : `${dryWheels} Wasserräder bekommen`} kein Wasser`,
+          ].filter(Boolean).join(' · ')}
+          trouble={stuck > 0 ? 'bahn' : full > 0 ? 'halde' : dryWheels > 0 ? 'undershot-wheel' : null}
+          settlement={settled ?? 'Siedlung: noch keine'} project={great ? projectLine(hill) : null}
+          onSettlement={() => setDialog({ art: 'siedlung' })} onProject={() => setDialog({ art: 'projekt' })}
+        />
+        <SupplyPanel key={active} hill={hill} purse={purse} near={near} />
       </>
     ),
     tools: (
@@ -468,18 +558,6 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               }}
             />
           )}
-          {tool === 'haus' && house === BUILDING.quarry && <div className="hfa-sorte hfa-abraum"><SoilRow value={soil} onChange={setSoil} /></div>}
-          {tool === 'haus' && choices.length > 1 && (
-            <div className="hfa-sorte"><RecipeRow choices={choices} value={picks[house] ?? choices[0]!} onChange={(recipe) => setPicks({ ...picks, [house]: recipe })} /></div>
-          )}
-          {tool === 'haus' && BUILDINGS[house]!.kind === 'sorter' && (
-            <div className="hfa-sorte">
-              <KnsChoiceRow
-                label="Geradeaus fährt" mode="inline" className="hfa-zeile" value={String(straight)} onChange={(v) => choose('haus', house, sorted, Number(v))}
-                choices={[{ value: String(WARE.soil), label: 'Erde' }, { value: String(WARE.limestone), label: 'Kalkstein' }]}
-              />
-            </div>
-          )}
           {tool === 'halde' && (
             <div className="hfa-sorte">
               <KnsChoiceRow
@@ -488,21 +566,39 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               />
             </div>
           )}
-          {tool === 'haus' && BUILDINGS[house]!.kind === 'store' && (
-            <div className="hfa-sorte"><SortRow wares={[...new Set([...FAR_SOURCES.filter((type) => hill.offers(type)).map((type) => hill.needs(type) ?? sourceWare(type)), ...COMMON_WARES])]} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
-          )}
           {tool === 'haus' && (
             <HousePicker
+              key={asked}
               selected={house}
               recipe={choices.length > 1 ? picks[house] ?? choices[0] : undefined}
               onPick={(type) => choose('haus', type)}
+              info={<InfoButton type={house} recipe={choices.length > 1 ? picks[house] ?? choices[0] : chosen(house).recipe} />}
               offers={(type) => hill.offers(type)}
-              lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }) !== null}
+              lacks={(type) => purse !== null && lacking(hill.site, purse, { houses: [[type, 1]], belts: 0 }, near) !== null}
               price={purse && (
                 <PriceLine
                   price={price} short={short} canUnload={carried.length > 0}
                   onUnload={() => runner.unload(active, () => bauer.melde(`Im Baulager abgelegt: ${goodsText(carried)}.`))}
                 />
+              )}
+              rare={house === BUILDING.quarry && <div className="hfa-sorte"><SoilRow value={soil} onChange={setSoil} /></div>}
+              setting={(
+                <>
+                  {choices.length > 1 && (
+                    <div className="hfa-sorte"><RecipeRow choices={choices} value={picks[house] ?? choices[0]!} onChange={(recipe) => setPicks({ ...picks, [house]: recipe })} /></div>
+                  )}
+                  {BUILDINGS[house]!.kind === 'sorter' && (
+                    <div className="hfa-sorte">
+                      <KnsChoiceRow
+                        label="Geradeaus fährt" mode="inline" className="hfa-zeile" value={String(straight)} onChange={(v) => choose('haus', house, sorted, Number(v))}
+                        choices={[{ value: String(WARE.soil), label: 'Erde' }, { value: String(WARE.limestone), label: 'Kalkstein' }]}
+                      />
+                    </div>
+                  )}
+                  {BUILDINGS[house]!.kind === 'store' && (
+                    <div className="hfa-sorte"><SortRow wares={[...new Set([...FAR_SOURCES.filter((type) => hill.offers(type)).map((type) => hill.needs(type) ?? sourceWare(type)), ...COMMON_WARES])]} value={sorted} onChange={(ware) => choose('haus', house, ware)} /></div>
+                  )}
+                </>
               )}
             />
           )}
@@ -511,7 +607,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               ...TOOLS.filter((t) => !RARE.has(t.id)).map(toolButton),
               { id: 'linien', label: lines > 0 ? `Linien (${lines})` : 'Linien', art: 'linien', onPress: () => setDialog({ art: 'linien' }) },
               places > 2
-                ? { id: 'platz', label: 'Plätze', art: 'runter', onPress: () => setDialog({ art: 'plaetze' }) }
+                ? { id: 'platz', label: 'Meine Orte', art: 'runter', onPress: () => setDialog({ art: 'plaetze' }) }
                 : { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
               { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
             ]}

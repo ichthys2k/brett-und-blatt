@@ -75,6 +75,18 @@ export function editable(r: Region, i: number, j: number): boolean {
   return i > r.tx * TILE_CELLS && i < (r.tx + r.tw) * TILE_CELLS - 1 && j > r.tz * TILE_CELLS && j < (r.tz + r.th) * TILE_CELLS - 1;
 }
 
+/**
+ * Dieselbe Regel für offenes Land aus einzelnen Kacheln: Veränderlich ist ein Punkt, wenn alle Kacheln offen sind, die er und
+ * seine acht Nachbarn berühren. Für ein einzelnes Rechteck ergibt das genau `editable`.
+ */
+export function editableIn(open: (tx: number, tz: number) => boolean, i: number, j: number): boolean {
+  const west = Math.floor((i - 1) / TILE_CELLS);
+  const east = Math.floor((i + 1) / TILE_CELLS);
+  const north = Math.floor((j - 1) / TILE_CELLS);
+  const south = Math.floor((j + 1) / TILE_CELLS);
+  return open(west, north) && open(east, north) && open(west, south) && open(east, south);
+}
+
 /** Haben zwei Gebiete eine Kachel gemeinsam? */
 export const overlap = (a: Region, b: Region): boolean => a.tx < b.tx + b.tw && b.tx < a.tx + a.tw && a.tz < b.tz + b.th && b.tz < a.tz + a.th;
 

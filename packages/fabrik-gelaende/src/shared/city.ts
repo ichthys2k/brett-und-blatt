@@ -12,6 +12,7 @@ import { LEAD } from '@brett-und-blatt/werkort/live';
 import type { Ground } from '../hill';
 import type { Works } from '../works';
 import type { Purse } from './cost';
+import { around } from './cost';
 import { PROJECT_ID, applyMove, type MoveResult, type SharedFactory } from './factory';
 import { isFactoryMove, type FactoryMove, type Ref } from './moves';
 import { SharedSite, type SiteCommand } from './site';
@@ -46,6 +47,9 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
     case 'demolish': return move.cells.some(cell);
     case 'turn': return cell(move.cell);
     case 'set': return house(move.id);
+    // Ins Baulager legt jede Person ihren eigenen Teil.
+    case 'stow': return move.id !== 0 && house(move.id);
+    case 'fetch': return house(move.id);
     case 'unline': return line([move.area, move.id]);
     case 'unproject': return builders.house(site.id, PROJECT_ID) !== who;
     case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane));
@@ -86,8 +90,10 @@ export class CitySite extends SharedSite {
     if (move.k === 'found') return applyMove(shared, move);
     const purse = { ...this.work.purseOf(who), mine: (site: Site, store: number) => works.builders.house(site.id, store) === who };
     const run = () => applyMove(shared, move, purse, who);
-    const site = move.k === 'line' || move.k === 'rail' || move.k === 'sample' ? undefined : works.hills[move.area]?.site;
-    return site ? works.shares.during(site, who, run) : run();
+    const hill = move.k === 'line' || move.k === 'rail' || move.k === 'sample' ? undefined : works.hills[move.area];
+    if (!hill) return run();
+    // Auch aus der Nachbarschaft zählt nur der eigene Teil des Baulagers.
+    return [hill.site, ...around(works, hill.area)].reduceRight((inner, site) => () => works.shares.during(site, who, inner), run)();
   }
 
   override purse(): Purse {

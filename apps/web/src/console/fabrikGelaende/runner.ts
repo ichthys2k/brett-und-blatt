@@ -12,7 +12,7 @@ import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { billOfEdit, billsOf } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
-import { NO_PURSE, available, charge, lacking, refund, unload, withdraw, type Bill, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import { NO_PURSE, around, available, charge, fetchGoods, lacking, refund, stow, unload, withdraw, type Bill, type Purse, type Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { bringStock } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { countedHere, startProject } from './projectSite';
@@ -21,6 +21,7 @@ import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools
 import type { Draft, StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** Nach einer Pause des Fensters wird höchstens so viel nachgerechnet (Sekunden). */
+const NO_BAG = 'Hier hast du keinen Beutel.';
 const CATCH_UP = 0.25;
 /** So oft sagt der Kern, was sich staut (Takte). */
 const PULSE = 10;
@@ -156,14 +157,15 @@ export class Runner {
   /** Baut nur, wenn das Material reicht, und bucht danach ab, was wirklich entstanden ist. `backOf`: wo danach die Gegenänderung steht. */
   private paid(area: number, bill: Bill, act: () => string | null, backOf: (ort: Hill['ort']) => Edit | null): string | null {
     const { purse } = this;
-    const { site, ort } = this.works.hills[area]!;
-    const reason = (purse && lacking(site, purse, bill)) ?? act();
+    const { site, ort, area: here } = this.works.hills[area]!;
+    const near = around(this.works, here);
+    const reason = (purse && lacking(site, purse, bill, near)) ?? act();
     if (reason !== null || !purse) return reason;
     const back = backOf(ort);
     if (!back) return null;
     const bills = billsOf(site, back);
     refund(site, bills.removed);
-    charge(site, purse, bills.built);
+    charge(site, purse, bills.built, near);
     return null;
   }
 
@@ -194,6 +196,16 @@ export class Runner {
   /** Legt Baumaterial aus dem Beutel ins Baulager des Platzes. */
   unload(area: number, done?: () => void): boolean {
     return this.change(() => (this.purse ? unload(this.works.hills[area]!.site, this.purse) : 'Bauen ist hier kostenlos.'), done);
+  }
+
+  /** Legt Waren aus dem Beutel ins Lagerhaus (`id` 0 = Baulager). */
+  stow(area: number, what: Stow, done?: () => void): boolean {
+    return this.change(() => (this.purse ? stow(this.works.hills[area]!.site, this.purse, what) : NO_BAG), done);
+  }
+
+  /** Nimmt Waren aus einem Lagerhaus in den Beutel. */
+  fetch(area: number, what: Stow, done?: () => void): boolean {
+    return this.change(() => (this.purse ? fetchGoods(this.works.hills[area]!.site, this.purse, what) : NO_BAG), done);
   }
 
   sort(store: StoreRef, ware: number): boolean {

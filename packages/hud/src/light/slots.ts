@@ -20,11 +20,11 @@ export function slotContainer(id: ContainerId, layout: SlotLayout): Container {
   return { id, form: 'grid', slots: [...layout], owner: { kind: 'player', id: 'ich' }, authority: 'local', rev: 0 };
 }
 
-/** Auf mindestens `SLOT_COUNT` Plätze und ganze Reihen bringen; leere Reihen am Ende darüber hinaus fallen weg. */
-function sized(slots: (ItemStack | null)[]): (ItemStack | null)[] {
+/** Auf mindestens `size` Plätze und ganze Reihen bringen; leere Reihen am Ende darüber hinaus fallen weg. */
+function sized(slots: (ItemStack | null)[], size = SLOT_COUNT): (ItemStack | null)[] {
   let last = slots.length - 1;
   while (last >= 0 && !slots[last]) last -= 1;
-  const length = Math.max(SLOT_COUNT, Math.ceil((last + 1) / HOTBAR_SIZE) * HOTBAR_SIZE);
+  const length = Math.max(size, Math.ceil((last + 1) / HOTBAR_SIZE) * HOTBAR_SIZE);
   return Array.from({ length }, (_, i) => slots[i] ?? null);
 }
 
@@ -39,9 +39,10 @@ export interface SlotPrefer {
 
 /**
  * Gleicht die Plätze mit dem Bestand ab. Zu viel: zuerst vom Platz `take`, sonst von hinten. Neu: erst auf `put`, dann
- * angebrochene Stapel, dann freie Plätze, jeweils von vorn (die Leiste zuerst, wie beim Aufsammeln in Minecraft).
+ * angebrochene Stapel, dann freie Plätze, jeweils von vorn (die Leiste zuerst, wie beim Aufsammeln in Minecraft). `size` ist
+ * die Zahl der Plätze, die es mindestens gibt.
  */
-export function reconcileSlots(layout: SlotLayout, counts: Readonly<Partial<Record<ItemId, number>>>, defs: readonly ItemDef[], prefer: SlotPrefer = {}): (ItemStack | null)[] {
+export function reconcileSlots(layout: SlotLayout, counts: Readonly<Partial<Record<ItemId, number>>>, defs: readonly ItemDef[], prefer: SlotPrefer = {}, size = SLOT_COUNT): (ItemStack | null)[] {
   const slots: (ItemStack | null)[] = layout.map((s) => (s && s.count > 0 ? { ...s, count: Math.min(s.count, limitOf(defs, s.item)) } : null));
   const have = new Map<ItemId, number>();
   for (const s of slots) if (s) have.set(s.item, (have.get(s.item) ?? 0) + s.count);
@@ -90,7 +91,7 @@ export function reconcileSlots(layout: SlotLayout, counts: Readonly<Partial<Reco
       fill(slots.length - 1);
     }
   }
-  return sized(slots);
+  return sized(slots, size);
 }
 
 /** Verschieben innerhalb der Plätze: ablegen, verschmelzen, teilen oder tauschen; `null`, wenn es nicht geht. */

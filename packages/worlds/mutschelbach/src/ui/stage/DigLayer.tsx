@@ -14,6 +14,8 @@ import { wildSource, type WildWood } from '../../wildwald';
 import { DugLand } from './DugLand';
 import { FallingTrees } from './FallingTrees';
 import type { Frame } from './frame/types';
+import { OrderLayer } from './OrderLayer';
+import type { PlanMark } from '../planMarks';
 
 /** Ein Bild lang graben: nach den Eingaben, vor der Bewegung der Figur. */
 export type DigStep = (frame: Frame) => void;
@@ -34,6 +36,8 @@ export interface DigSceneProps {
   busy: () => boolean;
   onDeeds: (deeds: Deed[]) => void;
   onVerb: (verb: UseVerb) => void;
+  /** Marken der Geländeaufträge. */
+  marks?: readonly PlanMark[];
 }
 
 /** So weit sucht ein Zielstrahl den Boden (Meter). */
@@ -45,7 +49,7 @@ const WOOD = 0xd8b27a;
 const COLORS = new Map(MATERIALS.map(({ id, key }) => [id, Number.parseInt(MATERIAL_COLORS[key]!.slice(1), 16)]));
 
 /** Gräbt, schüttet, fällt und pflanzt am eigenen Gebiet und zeichnet Zielring, Brocken und fallende Bäume. */
-export function DigLayer({ binding, active, paused, onNear, onDeeds, onVerb, busy, wood, welt, pose, stepRef, vr }: DigSceneProps & {
+export function DigLayer({ binding, marks, active, paused, onNear, onDeeds, onVerb, busy, wood, welt, pose, stepRef, vr }: DigSceneProps & {
   vr: boolean;
   welt: Welt;
   /** Die Bäume der Welt, die man fällen darf. */
@@ -190,6 +194,7 @@ export function DigLayer({ binding, active, paused, onNear, onDeeds, onVerb, bus
     <>
       <EffektSchicht vorrat={effects} />
       <group ref={fallingIn} />
+      {marks && marks.length > 0 && <OrderLayer marks={marks} />}
       <DugLand work={work} ground={binding.ground ?? work} wood={wood} welt={welt} pose={pose} effects={effects} vr={vr} tafeln={binding.riddles?.list} />
       <mesh ref={ring} name="grabziel" rotation-x={-Math.PI / 2} renderOrder={2} visible={false}>
         <ringGeometry args={[0.8, 1, 32]} />

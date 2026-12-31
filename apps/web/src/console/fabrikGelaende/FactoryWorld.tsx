@@ -29,7 +29,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   // Mit dem Graben daneben kostet Bauen Material; ohne Beutel (`?fabrik=1` allein) bleibt es frei.
   const runner = loaded?.runner;
   useLayoutEffect(() => {
-    if (runner) runner.purse = !dig ? null : work ? { count: (key) => work.goods(key), take: (key, n) => work.takeGoods(key, n) } : NO_PURSE;
+    if (runner) runner.purse = !dig ? null : work ? { count: (key) => work.goods(key), take: (key, n) => work.takeGoods(key, n), give: (key, n) => work.giveGoods(key, n) } : NO_PURSE;
   }, [runner, dig, work]);
   const depot = useMemo(() => runner && { count: (key: string) => runner.stored(key), take: (key: string, n: number) => runner.withdraw(key, n) }, [runner]);
   const railed = rail && !dig;

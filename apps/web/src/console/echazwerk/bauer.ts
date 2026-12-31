@@ -182,6 +182,21 @@ export class Bauer {
     this.neu();
   }
 
+  /** Zielen ohne Drücken: Eine angefangene Bahn läuft als Vorschau bis dorthin. Ohne Weg bleibt der Entwurf. */
+  ziele(feld: number): void {
+    // Wird laufend gerufen; den Weg nur suchen, wenn das Ziel das Feld wechselt.
+    if (feld === this.zeiger) return;
+    const { plot, entwurf } = this;
+    if (plot && entwurf && this.ziehtBahn) {
+      const weg = shortestPath(plot, entwurf[0]!, feld);
+      if (weg) {
+        this.entwurf = weg;
+        this.meldung = null;
+      }
+    }
+    this.setzeZeiger(feld);
+  }
+
   /** Ein zweiter Finger oder ein Abbruch: Angefangenes fällt weg, ein hängender Bauplan bleibt. */
   brich(): void {
     if (!this.setzt) return void this.verwirf();

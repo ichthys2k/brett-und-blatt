@@ -5,12 +5,14 @@
  * Die Fabrik und ihr Spielstand bleiben, wie sie sind: Die Bahn steht in einem eigenen Eintrag auf dem Gerät, das Gelände wird
  * nur darübergelegt, und der Zug ist eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“.
  */
-import { surveyTrack, travelTicks, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
+import { TRACK_RULES, surveyTrack, travelTicks, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
 import { CELL_M, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
+import type { RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import { snapshot, type SuggestJob } from './railSuggest';
 
-export { MAX_RAILS, readRails, type Rail } from '@brett-und-blatt/fabrik-gelaende/rails';
+export { MAX_PLANS, MAX_RAILS, readRailPlans, readRails, type Rail, type RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 
 /** Ein abgesteckter Punkt in Metern; `up` hebt oder senkt das Gleis gegenüber dem Boden. */
 export interface Peg {
@@ -29,6 +31,12 @@ export const UP_STEP = 0.5;
 export const UP_MOST = 10;
 /** Bogenhalbmesser in Metern; der kleinste, den die Eisenbahn kann. */
 export const RADIUS = 40;
+export const RADII: readonly number[] = [RADIUS, 60, 90];
+/** Größte Steigung ohne Zahnstange in Promille; wählbar ist nur strenger als die Regel der Eisenbahn. */
+export const GRADE = TRACK_RULES.rail.grade;
+export const GRADES: readonly number[] = [20, 30, GRADE];
+/** So nah (Meter) am Ende einer gebauten Strecke rastet ein Pflock dort ein. */
+export const END_SNAP = 8;
 
 export const TRAIN = VEHICLE_LOADS.findIndex((v) => v.key === 'train') + 1;
 
@@ -53,7 +61,27 @@ export function storeNear(works: Works, x: number, z: number): StoreRef | null {
   return best;
 }
 
-export function trackOf(works: Works, pegs: readonly Peg[]): Track {
+/** Das nächste Ende einer gebauten Strecke als Lage und Höhe eines Pflocks. */
+export function endNear(works: Works, rails: readonly { track: Track }[], x: number, z: number): { x: number; z: number; up: number } | null {
+  let best: TrackPoint | null = null;
+  let bestD = END_SNAP;
+  for (const { track } of rails) {
+    for (const p of [track.points[0], track.points.at(-1)]) {
+      if (!p) continue;
+      const d = Math.hypot(p.x / 100 - x, p.z / 100 - z);
+      if (d <= bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+  }
+  if (!best) return null;
+  const at = { x: best.x / 100, z: best.z / 100 };
+  // `+ 0` macht aus -0 eine 0, sonst stünde „-0 m“ am Punkt.
+  return { ...at, up: Math.round(best.y - works.heightAt(at.x, at.z) * 100) / 100 + 0 };
+}
+
+export function trackOf(works: Works, pegs: readonly Peg[], radius = RADIUS): Track {
   return {
     format: 1,
     kind: 'rail',
@@ -63,7 +91,7 @@ export function trackOf(works: Works, pegs: readonly Peg[]): Track {
       y: Math.round((works.heightAt(p.x, p.z) + p.up) * 100),
       build: p.build,
       ...(p.rack ? { rack: true } : {}),
-      ...(i > 0 && i < pegs.length - 1 ? { radius: RADIUS * 100 } : {}),
+      ...(i > 0 && i < pegs.length - 1 ? { radius: radius * 100 } : {}),
     })),
   };
 }
@@ -138,9 +166,19 @@ export interface Plan {
   problems: string[];
 }
 
-export function planRail(works: Works, pegs: readonly Peg[]): Plan {
-  const track = trackOf(works, pegs);
-  const s = survey(works, track);
+/** Prüft die Abschnitte ohne Zahnstange gegen die gewählte Steigung; die Strecke selbst merkt sich die Wahl nicht. */
+function stricter(s: Survey, max: number): Survey {
+  if (!s.line || max >= GRADE) return s;
+  const steep = s.line.legs.flatMap((leg, n): TrackIssue[] =>
+    !leg.rack && Math.abs(leg.rise) * 1000 > max * leg.length ? [{ kind: 'grade', leg: n, grade: Math.ceil((Math.abs(leg.rise) * 1000) / leg.length), max }] : []);
+  if (steep.length === 0) return s;
+  const replaced = new Set(steep.map((i) => (i as { leg: number }).leg));
+  return { ...s, issues: [...steep, ...s.issues.filter((i) => i.kind !== 'grade' || !replaced.has(i.leg))] };
+}
+
+export function planRail(works: Works, pegs: readonly Peg[], { radius = RADIUS, grade = GRADE }: { radius?: number; grade?: number } = {}): Plan {
+  const track = trackOf(works, pegs, radius);
+  const s = stricter(survey(works, track), grade);
   const first = pegs[0];
   const last = pegs.at(-1);
   const from = first ? storeNear(works, first.x, first.z) : null;
@@ -151,6 +189,39 @@ export function planRail(works: Works, pegs: readonly Peg[]): Plan {
   else if (from && to && from.area === to.area) problems.push('Das Gleis führt von einem Bauplatz zu einem anderen.');
   if (pegs.length < 2 && first && from) problems.push('Setze Punkte bis zu einem Lager auf dem anderen Platz.');
   return { track, survey: s, from, to, problems };
+}
+
+/** Auftrag für „Weg vorschlagen“ zwischen zwei Pflöcken. */
+export function suggestJob(works: Works, from: Peg, to: Peg, { radius, grade }: { radius: number; grade: number }): SuggestJob {
+  const [start, end] = trackOf(works, [from, to]).points;
+  return snapshot({ field: works.field, blocked: blockedBy(works) }, start!, end!, radius * 100, grade);
+}
+
+/** Ein Vorschlag oder eine gespeicherte Planung als Pflöcke, die man ändert wie selbst gesetzte. */
+export function pegsOf(works: Works, track: Track): Peg[] {
+  return track.points.map((p) => {
+    const at = { x: p.x / 100, z: p.z / 100 };
+    return { ...at, up: Math.round(p.y - works.heightAt(at.x, at.z) * 100) / 100 + 0, build: p.build ?? 'earth', ...(p.rack ? { rack: true } : {}) };
+  });
+}
+
+/** Der Halbmesser, mit dem die Strecke abgesteckt wurde; ohne Knick steht keiner in ihr. */
+export const radiusOf = (track: Track): number => (track.points[1]?.radius ?? RADIUS * 100) / 100;
+
+/** Die Strecke als Planung; `null`, solange sie nicht von einem Lager zu einem auf einem anderen Platz führt. */
+export function asRailPlan(works: Works, { track, survey: s, from, to }: Plan): RailPlan | null {
+  if (!s.line || !from || !to || from.area === to.area) return null;
+  const end = ({ area, id }: StoreRef) => ({ site: works.hills[area]!.site.id, id });
+  return { track, from: end(from), to: end(to) };
+}
+
+/** „Hang: Stapelplatz 1 → Talplatz: Stapelplatz 1“, auch wenn ein Platz inzwischen weg ist. */
+export function railPlanName(works: Works, { from, to }: RailPlan): string {
+  const name = ({ site, id }: RailPlan['from']): string => {
+    const area = works.hills.findIndex((hill) => hill.site.id === site);
+    return area < 0 ? '(Platz entfernt)' : works.storeName({ area, id });
+  };
+  return `${name(from)} → ${name(to)}`;
 }
 
 /** Fahrzeit des Zugs aus der vermessenen Strecke. */
@@ -205,3 +276,5 @@ export function earthwork(base: LiveField, surveys: readonly Survey[]): LiveFiel
 // ---------------------------------------------------------------- Ablage
 
 export const storageKey = (scope: string): string => `brett-und-blatt:bahn:${scope}`;
+/** Planungen liegen für sich, damit die gebauten Strecken bleiben, wie sie sind. */
+export const planKey = (scope: string): string => `brett-und-blatt:bahnplan:${scope}`;
