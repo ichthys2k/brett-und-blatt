@@ -21,7 +21,7 @@ export function auftragPlan(chapter: StoryChapter): GeschichtsPlan<AuftragStelle
 
 export const AUFTRAG_PLAENE: readonly GeschichtsPlan<AuftragStelle>[] = ERRAND_CHAPTERS.map(auftragPlan);
 
-/** Die Reitstunde am Gestüt: eine Person für alle Schritte, nur mit `?pferd=1`. */
+/** Die Reitstunde am Gestüt: eine Person für alle Schritte. */
 export const REIT_PLAN: GeschichtsPlan<AuftragStelle> = auftragPlan(RIDING_CHAPTER);
 
 export interface AuftragStand {
