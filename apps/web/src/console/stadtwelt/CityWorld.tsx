@@ -163,8 +163,8 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   const loaded = useGroupFactory(site);
   const scope = `stadt:${cityName}:${you}`;
   const tracks = useRailStore(loaded, scope, true);
-  // Wie am Server nur global und nicht in privaten Welten.
-  const plansOn = useFeature('stadt-gleisplan') && !friends;
+  // Wie am Server nur global.
+  const plansOn = useFeature('stadt-gleisplan');
   const guide = rail && loaded ? (at: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={at} earth={plansOn ? () => cityLine(loaded.runner) : undefined} /> : undefined;
   const { solids, inhalt, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide);
   const railway = useRail(rail ? loaded : null, tracks.store, near && !building, null, null, plansOn ? (loaded?.runner ?? null) : null);
