@@ -1,10 +1,11 @@
 /*
- * Bauleiste der Fabrik mit Aufklebern: Häuser nach dem sortiert, was sie tun, mit Bild, Name und „was rein, was raus“, darunter
- * die Werkzeuge als große Bildknöpfe. Selten Gebrauchtes steckt hinter „Mehr“. Nur Darstellung; was ein Knopf tut, steht in
- * `HillBuild.tsx`.
+ * Bauleiste der Fabrik mit Aufklebern: der Katalog mit den Häusern, nach dem sortiert, was sie tun; nach der Wahl nur noch ein
+ * Kärtchen mit dem gewählten Haus; darunter die Werkzeuge als Bildknöpfe. Selten Gebrauchtes steckt hinter „Mehr“. Nur
+ * Darstellung; was ein Knopf tut, steht in `HillBuild.tsx`.
  */
 import { BUILDING, BUILDINGS, RECIPES, WARES, defaultRecipe, type BuildingKey } from '@brett-und-blatt/fabrik';
-import { useState, type ReactNode } from 'react';
+import { topModal, useInputIntent, useInputSource } from '@brett-und-blatt/ui';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Price } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { Sticker, isArt, type ArtName } from './sticker';
 
@@ -89,7 +90,7 @@ export function PriceLine({ price, short, canUnload, onUnload }: {
         {short && <p className="hfa-fehlt">{short}</p>}
       </div>
       {canUnload && (
-        <button type="button" onClick={onUnload}>
+        <button type="button" className="hfa-taste" onClick={onUnload}>
           <Sticker art="beutel" size={30} />
           Beutel abladen
         </button>
@@ -98,7 +99,7 @@ export function PriceLine({ price, short, canUnload, onUnload }: {
   );
 }
 
-export function HousePicker({ selected, recipe, onPick, offers, lacks, price, info }: {
+interface PickerProps {
   selected: number; onPick: (type: number) => void;
   /** Gewähltes Rezept, wenn das Haus mehrere hat. */
   recipe?: number;
@@ -109,7 +110,57 @@ export function HousePicker({ selected, recipe, onPick, offers, lacks, price, in
   price: ReactNode;
   /** Knopf „Info“ zum gewählten Haus, samt Karte. */
   info: ReactNode;
-}) {
+  /** Einstellung, die selten jemand braucht: steht nur im Katalog. */
+  rare: ReactNode;
+  /** Einstellung des gewählten Hauses, die beim Setzen sichtbar bleibt. */
+  setting: ReactNode;
+}
+
+/**
+ * Häuser wählen: erst der Katalog, nach der Wahl das Kärtchen, nie beides. Beginnt offen; ein neuer `key` öffnet wieder.
+ * `data-katalog` trägt der Knopf, der den Katalog öffnet, `data-haus` nennt das gewählte Haus (Starthilfe in `hillFactory.css`).
+ */
+export function HousePicker({ selected, recipe, onPick, offers, lacks, price, info, rare, setting }: PickerProps) {
+  const [open, setOpen] = useState(true);
+  const { inputSource } = useInputSource();
+  useEffect(() => {
+    // Erst nach dem Tastendruck, sonst wählt er gleich mit.
+    if (open && inputSource !== 'pointer') setTimeout(() => document.querySelector<HTMLElement>('.hfa-liste [aria-pressed="true"]')?.focus());
+    // Nur beim Öffnen: Ein Wechsel des Eingabegeräts verschiebt den Fokus nicht.
+  }, [open]);
+  // Vor der Steuerung der Baufläche (20): B und Esc schließen erst den Katalog, dann gelten sie dem Werkzeug.
+  useInputIntent((intent) => {
+    if (!open || intent !== 'cancel' || topModal()?.classList.contains('ezw') === false) return false;
+    setOpen(false);
+    return true;
+  }, 22);
+  if (open) {
+    return (
+      <Catalog
+        selected={selected} recipe={recipe} offers={offers} lacks={lacks} rare={rare} onClose={() => setOpen(false)}
+        onPick={(type) => {
+          setOpen(false);
+          onPick(type);
+        }}
+      />
+    );
+  }
+  return (
+    <div className="hfa-gewaehlt" role="group" aria-label="Gewähltes Haus" data-testid="hill-gewaehlt">
+      <div className="hfa-gewaehlt-kopf">
+        <button type="button" className="hfa-taste" data-katalog="" data-haus={BUILDINGS[selected]!.key} aria-expanded={false} onClick={() => setOpen(true)}>
+          <Sticker art={houseArt(selected)} size={32} />
+          <span><b>{houseName(selected)}</b> <span>anderes Haus</span></span>
+        </button>
+        {info}
+      </div>
+      {price}
+      {setting}
+    </div>
+  );
+}
+
+function Catalog({ selected, recipe, onPick, offers, lacks, rare, onClose }: Omit<PickerProps, 'price' | 'info' | 'setting'> & { onClose: () => void }) {
   const [open, setOpen] = useState(() => groupOf(selected));
   const [seen, setSeen] = useState(selected);
   // Wählt etwas anderes (Controller, Tasten) ein Haus, klappt seine Gruppe auf.
@@ -119,21 +170,24 @@ export function HousePicker({ selected, recipe, onPick, offers, lacks, price, in
   }
   const group = HOUSE_GROUPS.find((g) => g.id === open)!;
   return (
-    <div className="hfa-bauhaus">
-      <div className="hfa-wahl">
+    <div className="hfa-bauhaus" role="group" aria-label="Katalog der Häuser" data-testid="hill-katalog">
+      <div className="hfa-katalog-kopf">
         <div className="hfa-gruppen" role="group" aria-label="Art wählen">
           {HOUSE_GROUPS.map((g) => (
-            <button key={g.id} type="button" data-knopf={g.id} aria-pressed={g.id === open} onClick={() => setOpen(g.id)}>
+            <button key={g.id} type="button" className="hfa-taste" data-knopf={g.id} aria-pressed={g.id === open} onClick={() => setOpen(g.id)}>
               <Sticker art={g.art} size={26} />
               {g.label}
             </button>
           ))}
         </div>
+        <button type="button" className="hfa-taste hfa-zu" aria-label="Katalog schließen" onClick={onClose}>✕</button>
+      </div>
+      <div className="hfa-regal">
         <div className="hfa-liste" role="group" aria-label="Haus wählen">
           {group.houses.filter((key) => offers(BUILDING[key])).map((key) => {
             const type = BUILDING[key];
             return (
-              <button key={key} type="button" data-knopf={key} className="hfa-kachel" aria-pressed={type === selected} data-fehlt={lacks(type) ? '' : undefined} onClick={() => onPick(type)}>
+              <button key={key} type="button" data-knopf={key} className="hfa-taste hfa-kachel" aria-pressed={type === selected} data-fehlt={lacks(type) ? '' : undefined} onClick={() => onPick(type)}>
                 <Sticker art={houseArt(type)} size={44} />
                 {houseName(type)}
                 {lacks(type) && <span className="hfa-marke">fehlt</span>}
@@ -141,12 +195,9 @@ export function HousePicker({ selected, recipe, onPick, offers, lacks, price, in
             );
           })}
         </div>
+        <Recipe type={selected} chosen={recipe} />
+        {rare}
       </div>
-      <div className="hfa-fusszeile">
-        {price}
-        {info}
-      </div>
-      <Recipe type={selected} chosen={recipe} />
     </div>
   );
 }
