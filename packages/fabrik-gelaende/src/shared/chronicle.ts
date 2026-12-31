@@ -75,7 +75,7 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
   if (!run()) return;
 
   const note = (spot: string, changes: Change[]): void => journal.note(who, shared.ms, spot, changes);
-  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample' || move.k === 'bring' || move.k === 'stow' || move.k === 'fetch') return;
+  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample' || move.k === 'bring' || move.k === 'placed' || move.k === 'stow' || move.k === 'fetch') return;
   if (move.k === 'project' || move.k === 'unproject') {
     const { area, site, project: now } = works.hills[move.area]!;
     // Nur eine andere Stelle ist kein neues Projekt.
@@ -134,7 +134,7 @@ export function restoreMoves(works: Works, changes: readonly Change[]): { moves:
       if (!change) return;
       const then = change[2]?.startsWith('{') ? (JSON.parse(change[2]) as Project) : null;
       if (hill.project) moves.push({ k: 'unproject', area });
-      if (then) moves.push({ k: 'project', area, kind: then.kind, place: then.place ?? { x: 0, y: 0, turn: 0 }, since: then.since });
+      if (then) moves.push({ k: 'project', area, kind: then.kind, place: then.place ?? { x: 0, y: 0, turn: 0 }, since: then.since, ...(then.toBuild ? { toBuild: then.toBuild } : {}) });
     };
     const mine = changes.flatMap(([key, , then]) => {
       const [kind, at, id] = key.split(':');

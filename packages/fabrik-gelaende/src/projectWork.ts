@@ -26,6 +26,14 @@ export function bringStock(hill: Hill, purse: Purse | null = null): string | nul
   return null;
 }
 
+/** Der Abschnitt, auf den die Baustelle wartet, ist selbst gebaut. */
+export function placeSection(hill: Hill): string | null {
+  const { project, site } = hill;
+  if (!project || !progressOf(project, site.delivered).byHand) return 'Hier wartet nichts darauf, gebaut zu werden.';
+  delete project.toBuild;
+  return null;
+}
+
 /**
  * Führt einen Umbau aus und hält die Baustelle dabei richtig: Der Kern zählt auch als geliefert, was beim Bauen aus einem Lager
  * bezahlt wird; das soll hier nicht zählen. Und baut jemand auf die Baustelle, weicht sie an die Stelle, die `elsewhere` nennt.

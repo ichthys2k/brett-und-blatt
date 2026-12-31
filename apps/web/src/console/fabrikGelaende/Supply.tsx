@@ -78,7 +78,7 @@ export function TopSigns({ message, info, hill, area, stand, trouble, settlement
       <Plaque art={trouble ?? 'bahn'} mark={trouble ? '!' : '✓'} text={stand} testid="hill-stand" area={area} open={told} onPress={() => setTold(!told)} />
       <Plaque art="siedlung" mark={villageAt(hill) ? still(settlementOf(hill.site.delivered).needs) : ''} text={settlement} testid="hill-siedlung" onPress={onSettlement} />
       {project !== null && (
-        <Plaque art="aufzug" mark={hill.project ? still(progressOf(hill.project, hill.site.delivered).needs) : ''} text={project} testid="hill-projekt" onPress={onProject} />
+        <Plaque art="aufzug" mark={hill.project ? (progressOf(hill.project, hill.site.delivered).byHand ? '!' : still(progressOf(hill.project, hill.site.delivered).needs)) : ''} text={project} testid="hill-projekt" onPress={onProject} />
       )}
     </>
   );

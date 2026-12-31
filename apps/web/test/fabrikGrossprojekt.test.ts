@@ -1,6 +1,7 @@
 /* Großprojekte (#2577, Z5): Abschnitte und Rechnungen, Stelle am Hang, Zählung, Sichern, Abbauen und dass ohne den Link nichts zu sehen ist. */
 import { BUILDING, RECIPES, WARE, WARES, defaultRecipe, type WareKey } from '@brett-und-blatt/fabrik';
 import { HANG, TAL, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { placeSection } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { PROJECTS, PROJECT_IDS, cellsAt, isClear, kindOf, liftsLines, padsAt, progressOf } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
 import { settlementOf } from '@brett-und-blatt/fabrik-gelaende/settlement';
@@ -60,6 +61,11 @@ describe('Abschnitte', () => {
     // Das Seil lag schon bereit; zwei bleiben für den Korb.
     expect(now()).toMatchObject({ section: 3, needs: [{ ware: WARE.board, have: 0, want: 30 }, { ware: WARE.rope, have: 2, want: 5 }] });
     deliver(hill, { board: 30, rope: 3 });
+    // Der Korb wartet, bis er selbst gebaut ist.
+    expect(now()).toMatchObject({ section: 3, done: false, byHand: true, parts: [1, 1, 1, 0] });
+    expect(projectLine(hill)).toBe('Lastenaufzug: Korb · alles da, jetzt selbst bauen');
+    expect(runner.placeProjectSection(0)).toBe(true);
+    expect(runner.placeProjectSection(0)).toBe(false);
     expect(now()).toMatchObject({ section: lift.sections.length, done: true, needs: [], parts: [1, 1, 1, 1] });
     expect(projectLine(hill)).toBe('Lastenaufzug: fertig!');
   });
@@ -155,6 +161,8 @@ describe('Nutzen', () => {
     const [up, down] = [store(1), store(0)];
     const before = works.travel(up, down, 'donkey')!;
     deliver(hill, { ashlar: 40, gravel: 30, wood: 40, board: 90, rope: 25 });
+    expect(liftsLines(hill)).toBe(false);
+    expect(placeSection(hill)).toBeNull();
     expect(liftsLines(hill)).toBe(true);
     const after = works.travel(up, down, 'donkey')!;
     expect(after.there + after.back).toBeLessThan(before.there + before.back);
@@ -177,6 +185,21 @@ describe('Spielstand', () => {
     runner.dropProject(0);
     hill.site.delivered[WARE.ashlar]! -= 12;
     expect(JSON.stringify(saved(runner.works))).toBe(plain);
+  });
+
+  it('behält, dass noch selbst gebaut werden muss; früher begonnene Baustellen wachsen wie bisher', () => {
+    const { runner, hill } = begin();
+    deliver(hill, { ashlar: 40, gravel: 30, wood: 40, board: 90, rope: 25 });
+    const worksite = saved(runner.works);
+    const back = restoreWorks(worksite, ground, DIG_VERSIONS, 0);
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.works.hills[0]!.project?.toBuild).toBe(true);
+    worksite.plants[0]!.saved.projekte = (worksite.plants[0]!.saved.projekte as string).replace(',"toBuild":true', '');
+    const old = restoreWorks(worksite, ground, DIG_VERSIONS, 0);
+    if (!old.ok) throw new Error(old.reason);
+    const project = old.works.hills[0]!.project!;
+    expect(project.toBuild).toBeUndefined();
+    expect(progressOf(project, hill.site.delivered).done).toBe(true);
   });
 
   it('lädt auch mit einem unlesbaren Eintrag', () => {
@@ -203,6 +226,7 @@ describe('Bild', () => {
     shapes.add(look()[0]!.geometry.getAttribute('position').count);
     for (const { needs } of lift.sections) {
       deliver(hill, needs);
+      placeSection(hill);
       const meshes = look();
       shapes.add(meshes[0]!.geometry.getAttribute('position').count);
       expect(meshes.reduce((n, m) => n + m.geometry.getAttribute('position').count / 3, 0)).toBeLessThan(3000);
@@ -248,7 +272,10 @@ describe.each(['church', 'wall', 'castle', 'bridge', 'slide', 'terraces'] as con
       const hill = runner.works.hills[area]!;
       const { kind, place } = hill.project!;
       expect(isClear(hill, kind, place!)).toBe(true);
-      for (const s of kindOf(id).sections) deliver(hill, s.needs);
+      for (const s of kindOf(id).sections) {
+        deliver(hill, s.needs);
+        placeSection(hill);
+      }
       expect(progressOf(hill.project!, hill.site.delivered).done).toBe(true);
       expect(liftsLines(hill)).toBe(false);
       const scene = new ProjectScene(false);
