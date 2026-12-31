@@ -24,6 +24,21 @@ export function trophies(log: LogEntry[]): Record<Color, Trophy[]> {
 }
 
 /**
+ * Gleiche Beutestücke zu einem Zeichen mit Anzahl zusammenfassen, damit sie auch spät in der Partie
+ * noch in die Ecke passen. Tote Figuren sind alle grau, bei ihnen zählt nur die Art.
+ */
+export function groupTrophies(list: readonly Trophy[]): { piece: Trophy; count: number }[] {
+  const groups = new Map<string, { piece: Trophy; count: number }>();
+  for (const piece of list) {
+    const key = `${piece.dead ? 'dead' : piece.c}-${piece.t}`;
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else groups.set(key, { piece, count: 1 });
+  }
+  return [...groups.values()];
+}
+
+/**
  * Stellungen nach jedem Logeintrag mit Aktion – für den Rückblick. Index = Index im Log.
  * Gibt null zurück, wenn der Spielstand aus einer Version ohne gespeicherte Aktionen stammt.
  */
