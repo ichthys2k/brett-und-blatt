@@ -52,6 +52,7 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
     case 'stow': return move.id !== 0 && house(move.id);
     case 'fetch': return house(move.id);
     case 'unline': return line([move.area, move.id]);
+    case 'rush': return works.hills[move.area]!.baustellen.some((b) => b.id === move.id && b.owner !== who);
     case 'unproject': return builders.house(site.id, PROJECT_ID) !== who;
     case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane));
     default: return false;

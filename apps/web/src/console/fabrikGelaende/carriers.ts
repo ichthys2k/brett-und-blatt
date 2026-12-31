@@ -1,9 +1,12 @@
 /*
  * Wo die Träger, Esel und Ochsenwagen der Linien gerade sind (#2577, Verkehr T4). Nur fürs Bild und nur gelesen: Alles folgt aus
- * den Fahrten im Kern (Abfahrts- und Ankunftstakt), darum zeigen alle Geräte einer Gruppe dasselbe. Rein, ohne three und DOM.
+ * den Fahrten im Kern (Abfahrts- und Ankunftstakt), darum zeigen alle Geräte einer Gruppe dasselbe. Dazu die Träger der
+ * Baustellen aus ihren Fuhren. Rein, ohne three und DOM.
  */
 import { VEHICLE_LOADS, WARE, type TrainMessage } from '@brett-und-blatt/fabrik';
+import type { StufeNr } from '@brett-und-blatt/fabrik-gelaende/fuhren';
 import type { LineVehicle, Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import { CELL_M } from '@brett-und-blatt/gelaende';
 
 export interface Carrier {
   vehicle: LineVehicle;
@@ -21,6 +24,8 @@ export interface Carrier {
   lift?: number;
   /** Holz treibt flussab als Floß. */
   raft?: true;
+  /** Nur bei Arbeitern der Baustellen: ihre Stufe, danach richtet sich der Körper. */
+  stufe?: StufeNr;
 }
 
 /** Abstand vom Mittelpunkt der Lager, an dem die Wege beginnen und enden. */
@@ -36,7 +41,37 @@ const drawn = (vehicle: number): LineVehicle => {
   return key === 'porter' || key === 'ox-cart' || key === 'barge' || key === 'griffin' ? key : 'donkey';
 };
 
-/** Alle Fahrzeuge aller Linien zum Takt `tick` (mit Nachkommastellen): zuerst die fahrenden, dann die wartenden. */
+/** Welche Figur ein Arbeiter der Baustellen bekommt. Die Tierart ist nur Darstellung. */
+const FIGURE: Readonly<Record<StufeNr, LineVehicle>> = { 1: 'porter', 3: 'donkey', 4: 'donkey', 6: 'ox-cart' };
+
+/** Träger und Lasttiere der Baustellen (`fuhren.ts`): unterwegs geradeaus, ohne Auftrag beim Baulager. */
+function workers({ fuhrwerk }: Works, tick: number, moving: Carrier[], standing: Carrier[]): void {
+  if (!fuhrwerk) return;
+  const waiting = new Map<string, number>();
+  for (const { id, stufe, heim, ort, fuhre } of fuhrwerk.arbeiter) {
+    const vehicle = FIGURE[stufe];
+    if (!fuhre) {
+      const key = `${heim.i},${heim.j}`;
+      const n = waiting.get(key) ?? 0;
+      waiting.set(key, n + 1);
+      standing.push({ vehicle, stufe, x: heim.i * CELL_M - 2 + (n % 4) * 1.4, z: heim.j * CELL_M + 2.4 + Math.floor(n / 4) * 1.8, heading: 0, ware: -1, walking: false, way: 0 });
+      continue;
+    }
+    const [dx, dz] = [(fuhre.zu.i - ort.i) * CELL_M, (fuhre.zu.j - ort.j) * CELL_M];
+    const length = Math.hypot(dx, dz);
+    const part = Math.max(0, Math.min(1, (tick - fuhre.ab) / Math.max(1, fuhre.an - fuhre.ab)));
+    // Nebeneinander, damit zwei mit demselben Weg nicht ineinander laufen.
+    const side = ((id % 4) - 1.5) * 0.8;
+    const [rx, rz] = length > 0 ? [-dz / length, dx / length] : [1, 0];
+    const order = fuhre.phase === 'bringen' ? fuhrwerk.auftraege.find((a) => a.id === fuhre.auftrag) : undefined;
+    moving.push({
+      vehicle, stufe, x: ort.i * CELL_M + dx * part + rx * side, z: ort.j * CELL_M + dz * part + rz * side, heading: Math.atan2(-dz, dx),
+      ware: order?.art === 'tragen' && 'ware' in order.last ? order.last.ware : -1, walking: length > 0 && part < 1, way: length * part,
+    });
+  }
+}
+
+/** Alle Fahrzeuge aller Linien und die Arbeiter der Baustellen zum Takt `tick` (mit Nachkommastellen): zuerst die fahrenden, dann die wartenden. */
 export function carriersOf(works: Works, tick: number): Carrier[] {
   const moving: Carrier[] = [];
   const standing: Carrier[] = [];
@@ -113,5 +148,6 @@ export function carriersOf(works: Works, tick: number): Carrier[] {
       }
     }
   });
+  workers(works, tick, moving, standing);
   return [...moving, ...standing];
 }

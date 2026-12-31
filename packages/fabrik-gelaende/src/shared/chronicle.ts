@@ -4,7 +4,7 @@
  *
  * Ein Großprojekt steht mit seiner Art darin, vor dem Abbauen ganz: So kommt zurück, was schon verbaut war.
  *
- * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen, Halden, was zu einer Baustelle gebracht wird und das Umräumen von Hand. Ein zurückgeholtes Lager kommt leer zurück.
+ * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen, Halden, was zu einer Baustelle gebracht wird, „Zuerst bauen“ und das Umräumen von Hand. Ein zurückgeholtes Lager kommt leer zurück.
  */
 import type { Track } from '@brett-und-blatt/bahn';
 import type { Edit, Plot, PlacedBuilding } from '@brett-und-blatt/fabrik';
@@ -75,7 +75,7 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
   if (!run()) return;
 
   const note = (spot: string, changes: Change[]): void => journal.note(who, shared.ms, spot, changes);
-  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample' || move.k === 'bring' || move.k === 'placed' || move.k === 'stow' || move.k === 'fetch') return;
+  if (move.k === 'found' || move.k === 'level' || move.k === 'heap' || move.k === 'unheap' || move.k === 'unload' || move.k === 'sample' || move.k === 'bring' || move.k === 'placed' || move.k === 'stow' || move.k === 'fetch' || move.k === 'rush') return;
   if (move.k === 'project' || move.k === 'unproject') {
     const { area, site, project: now } = works.hills[move.area]!;
     // Nur eine andere Stelle ist kein neues Projekt.
