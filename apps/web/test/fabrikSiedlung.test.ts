@@ -4,7 +4,8 @@ import { TAL, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { HOUSE_KINDS, LOT, STAGES, settlementOf, type HouseKind } from '@brett-und-blatt/fabrik-gelaende/settlement';
 import { storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
 import { HOUSES, Works, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
-import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
+import { DIG_VERSIONS, digPlace, holeSpielWelt, ohneHaeuser } from '@brett-und-blatt/world-mutschelbach';
+import { clear } from '../src/console/fabrikGelaende/cleared';
 import { InstancedMesh, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { offerAt } from '../src/console/fabrikGelaende/Found';
@@ -124,7 +125,9 @@ describe('Häuser im Gelände', () => {
       const view = villageAt(hill)!;
       if (!view.square) continue;
       free(hill);
-      for (const { lot } of view.houses) expect(welt.kollision.blocked(hill.area.corner.x + lot.x + LOT / 2, hill.area.corner.z + lot.y + LOT / 2, LOT / 2)).toBe(false);
+      // Die Wohnhäuser unter dem Platz sind weg; alles andere bleibt im Weg.
+      const stadt = ohneHaeuser(welt, [clear(hill.area)]);
+      for (const { lot } of view.houses) expect(stadt.kollision.blocked(hill.area.corner.x + lot.x + LOT / 2, hill.area.corner.z + lot.y + LOT / 2, LOT / 2)).toBe(false);
     }
     expect(villageAt(works.hills[2]!)!.houses).toHaveLength(24);
     expect(villageAt(works.hills[3]!)!.houses).toHaveLength(24);
