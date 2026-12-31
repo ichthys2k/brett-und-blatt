@@ -196,7 +196,7 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     }
     const gear = head.format < 2 ? EMPTY_GEAR : (JSON.parse(saved[GEAR]!) as Gear);
     if (!validGear(gear)) return BROKEN;
-    const stations = head.format < 4 ? [] : readStations(JSON.parse(saved[STATIONS]!), pits.map((p) => p.region));
+    const stations = head.format < 4 ? [] : readStations(JSON.parse(saved[STATIONS]!), pits.map((p) => p.region), open ? pits.map((p) => p.region).filter((r) => isLandId(r.id) || r.id.startsWith('fabrik-')) : []);
     if (!stations) return BROKEN;
     const plants = head.plants.map((plant) => readPlant(plant, saved));
     const bag = JSON.parse(saved[BAG]!) as Bag | null;
