@@ -47,6 +47,8 @@ export interface ContainerWindowSlots {
   /** Vor einem Zug nach draußen oder herein: von welchem Platz genommen, wohin gelegt wird. */
   onPrefer: (prefer: SlotPrefer) => void;
   selected: number;
+  /** `false`: nur Beutelplätze, ohne Leistenreihe darunter (die Leiste der Welt zeigt dann etwas anderes). */
+  bar?: boolean;
 }
 
 export interface ContainerWindowProps {
@@ -63,7 +65,13 @@ export interface ContainerWindowProps {
    * Ablegen in die Welt (Item-System B): zeigt neben „Rüberlegen“ einen Knopf, der die in der Hand gewählte Menge ablegt
    * (nur wo `allowed` es für diesen Platz erlaubt). Gleiche Mengenleiste, kein eigener Tastendruck.
    */
-  drop?: { label?: string; allowed: (ref: SlotRef) => boolean; run: (ref: SlotRef, count: number) => void };
+  drop?: {
+    label?: string;
+    allowed: (ref: SlotRef) => boolean;
+    run: (ref: SlotRef, count: number) => void;
+    /** Auch wer einen Stapel aus dem Fenster zieht, legt ihn ab. */
+    pull?: boolean;
+  };
   /**
    * Sammelknöpfe zwischen Beutel und Kiste (Etappe 4). `actions`: nur was diese Kiste kann (Standard: alle drei); `limit`:
    * höchstens so viele Züge je Knopfdruck. Jeder Zug geht einzeln über `onIntent`.
@@ -160,7 +168,8 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
   const nameOf = (item: ItemId) => defOf(spec.items, item)?.name ?? item;
   // Ohne zweiten Behälter geht Schnellverschieben in die Leiste (Minecraft: Umschalt-Klick).
   const toHotbar = !quick && containers.length === 1 && Boolean(hotbar?.onAssign);
-  const within = Boolean(slotted) && containers.length === 1;
+  const bar = Boolean(slotted) && slotted!.bar !== false;
+  const within = bar && containers.length === 1;
   const two = containers.length > 1;
   // Zählen Mengen (zweiter Behälter oder echte Plätze), wirken Rechtsklick und X wie in Minecraft.
   const amounts = two || Boolean(slotted);
@@ -369,7 +378,14 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
     say(`${nameOf(stack.item)} abgelegt`);
     setHeld(null);
     return true;
-  });
+  }, drop?.pull ? (from: SlotRef) => {
+    const stack = stackAt(containers, from);
+    if (!stack || !drop.allowed(from)) return false;
+    dropStack(from, stack.count);
+    setHeld(null);
+    say(`${nameOf(stack.item)} abgelegt`);
+    return true;
+  } : undefined);
 
   /** Platz unter Zeiger oder Fokus, je nachdem, was zuletzt berührt wurde (Ziffern und `Q`). */
   const pointed = useRef<HTMLElement | null>(null);
@@ -460,12 +476,12 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
     }
     if (event.ctrlKey) return;
     const digit = /^Digit([1-9])$/.exec(event.code);
-    if (digit && slotted && atRef) {
-      const bar: SlotRef = { container: bagId, index: Number(digit[1]) - 1 };
+    if (digit && bar && atRef) {
+      const target: SlotRef = { container: bagId, index: Number(digit[1]) - 1 };
       event.preventDefault();
       // Leerer Platz unter dem Zeiger: Der Stapel kommt von der Leiste hierher.
-      if (stackAt(containers, atRef)) onIntent({ type: 'move', from: atRef, to: bar });
-      else if (stackAt(containers, bar)) onIntent({ type: 'move', from: bar, to: atRef });
+      if (stackAt(containers, atRef)) onIntent({ type: 'move', from: atRef, to: target });
+      else if (stackAt(containers, target)) onIntent({ type: 'move', from: target, to: atRef });
       setHeld(null);
       return;
     }
@@ -507,7 +523,7 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
 
   // Startziel für Steuerkreuz und Tastatur: der zuletzt benutzte Platz; ist im Beutel nichts, die Leiste.
   const last = lastSlot.get(bagId);
-  const startInBar = Boolean(slotted) && (last !== undefined ? last < HOTBAR_SIZE : !slotted!.layout.slice(HOTBAR_SIZE).some(Boolean));
+  const startInBar = bar && (last !== undefined ? last < HOTBAR_SIZE : !slotted!.layout.slice(HOTBAR_SIZE).some(Boolean));
 
   /** Doppelklick auf echte Plätze: gleiche Stapel auf diesen sammeln. */
   const collect = (ref: SlotRef) => {
@@ -522,7 +538,7 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
     categories: spec.categories,
     held: held?.ref ?? null,
     onSlot,
-    onQuick: (ref: SlotRef) => runQuick(ref),
+    ...(bar || two || quick ? { onQuick: (ref: SlotRef) => runQuick(ref) } : {}),
     onAlt,
     onDouble: collect,
     filter,
@@ -596,7 +612,7 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
           >
             {two && <h3 className="hud-window-part-title">{label}</h3>}
             {slotted && part === 0 ? (
-              <InventoryGrid {...slotGrid(HOTBAR_SIZE, slotted.layout.length)} label={label} autoFocus={startInBar ? false : (lastSlot.get(container.id) ?? true)} />
+              <InventoryGrid {...slotGrid(bar ? HOTBAR_SIZE : 0, slotted.layout.length)} label={label} autoFocus={startInBar ? false : (lastSlot.get(container.id) ?? true)} />
             ) : (
             <InventoryGrid
               container={container}
@@ -678,7 +694,7 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
       </div>
       {side && <div className="hud-column hud-column-side">{side.node}</div>}
       </div>
-      {slotted && (
+      {slotted && bar && (
         <div className="hud-window-hotbar">
           <InventoryGrid {...slotGrid(0, HOTBAR_SIZE)} label="Leiste" keys selected={slotted.selected} autoFocus={startInBar ? (lastSlot.get(bagId) ?? true) : false} />
         </div>
@@ -706,7 +722,7 @@ export function ContainerWindow({ title, spec, containers: counted, onIntent: se
         <p className="hud-window-legend" aria-hidden="true">
           {[
             ['A', held || heldSlot !== null ? 'Ablegen' : 'Aufnehmen'],
-            ['Y', 'Schnell'],
+            ...(slotted && !bar && !two && !quick ? [] : [['Y', 'Schnell']]),
             ['LB/RB', 'Reiter'],
             ['X', amounts ? (held ? 'Eins ablegen' : 'Hälfte') : 'Ansehen'],
             ...(held ? [['LT/RT', 'Menge']] : []),
