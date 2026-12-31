@@ -22,9 +22,10 @@ import { naechsterOrt } from '../../../orte';
 import { stadtteilAt } from '../../../stadtteile';
 import { STADT_NEU } from '../../../stadtNeu/an';
 import { viertelName } from '../../../stadtNeu/plan';
-import { nebenOrtName, nebenwelten } from '../../../nebenwelt/index';
+import { nebenOrtName, nebenwelten, stuben, TUER_REICHWEITE } from '../../../nebenwelt/index';
 import { TOR_PLAETZE, TOR_REICHWEITE, torFront } from '../../../nebenwelt/tore';
 import { TISCH_NAH, TISCH_NAH_WEG, TISCH_FERN, TISCH_FERN_MAX, TISCHE } from '../constants';
+import type { TorWeltId } from '../../../nebenwelt/typen';
 import type { TorNah, OrtStelle } from '../types';
 import type { Frame, FrameEnv, SceneRefs } from './types';
 
@@ -40,18 +41,24 @@ export function updateNearby(env: FrameEnv, refs: SceneRefs, frame: Frame): void
     // Unterwegs ist nichts in Reichweite.
   } else if (dort) {
     if (Math.hypot(dort.ausgang[0] - s.pos[0], dort.ausgang[1] - s.pos[2]) <= TOR_REICHWEITE) {
-      const draussen = tore.tore.find((t) => t.welt === dort.id);
-      const [fx, fz] = draussen?.front ?? torFront(TOR_PLAETZE[dort.id][0]!);
-      const [tx, tz] = draussen ? [draussen.x, draussen.z] : TOR_PLAETZE[dort.id][0]!;
-      tor = { welt: dort.id, drinnen: true, ziel: [fx, fz, Math.atan2(fx - tx, fz - tz)] };
+      if (dort.zurueck) {
+        tor = { welt: dort.id, drinnen: true, ziel: dort.zurueck };
+      } else if (dort.id !== 'stube') {
+        const draussen = tore.tore.find((t) => t.welt === dort.id);
+        const [fx, fz] = draussen?.front ?? torFront(TOR_PLAETZE[dort.id][0]!);
+        const [tx, tz] = draussen ? [draussen.x, draussen.z] : TOR_PLAETZE[dort.id][0]!;
+        tor = { welt: dort.id, drinnen: true, ziel: [fx, fz, Math.atan2(fx - tx, fz - tz)] };
+      }
     } else if (dort.spiel && Math.hypot(dort.spiel.x - s.pos[0], dort.spiel.z - s.pos[2]) <= dort.spiel.r) {
       tor = { welt: dort.id, drinnen: true, ziel: dort.ankunft, spiel: dort.spiel };
     }
   } else {
     const t = tore.tore.find((e) => Math.hypot(e.x - s.pos[0], e.z - s.pos[2]) <= TOR_REICHWEITE);
-    if (t) tor = { welt: t.welt, drinnen: false, ziel: nebenwelten()[t.welt].ankunft };
+    if (t) tor = { welt: t.welt, drinnen: false, ziel: nebenwelten()[t.welt as TorWeltId].ankunft };
+    const tuer = env.tueren.find((e) => Math.hypot(e.x - s.pos[0], e.z - s.pos[2]) <= TUER_REICHWEITE);
+    if (tuer) tor = { welt: 'stube', drinnen: false, ziel: stuben()[tuer.stube]!.ankunft };
   }
-  const torJetzt = tor ? `${tor.welt}:${tor.drinnen}:${tor.spiel?.id ?? ''}` : '';
+  const torJetzt = tor ? `${tor.welt}:${tor.drinnen}:${tor.ziel[1]}:${tor.spiel?.id ?? ''}` : '';
   if (torJetzt !== torKennung.current) {
     torKennung.current = torJetzt;
     onTor(tor);

@@ -9,7 +9,10 @@ import type { BiomTeil } from '../biome';
 import type { Schild } from '../schilder';
 import type { Blocker } from '../spec';
 
-export type NebenweltId = 'hoehlen' | 'miniatur';
+/** `stube`: die Räume hinter den Haustüren (`stuben.ts`), viele Szenen unter einer Kennung. */
+export type NebenweltId = 'hoehlen' | 'miniatur' | 'stube';
+/** Die Szenen hinter einem Tor. */
+export type TorWeltId = Exclude<NebenweltId, 'stube'>;
 
 /** Ein leuchtendes oder kleines Ding, das die Bühne selbst zeichnet (instanziert). */
 export interface Kleinding {
@@ -44,6 +47,10 @@ export interface Nebenwelt {
   ankunft: readonly [number, number, number];
   /** Rücktor (Mitte), dort erscheint „Hinausgehen“. */
   ausgang: readonly [number, number];
+  /** Stelle und Kamerawinkel draußen, wenn kein Tor zurückführt. */
+  zurueck?: readonly [number, number, number];
+  /** Nummer des Hauses, dessen Stube das ist. */
+  stube?: number;
   /** Höhe der Höhlendecke; fehlt unter freiem Himmel. */
   decke?: number;
   landschaft: Landschaft;

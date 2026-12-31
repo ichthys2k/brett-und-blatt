@@ -29,7 +29,7 @@ export const GASSE_SUED = -20.7 + WEITER_SUED;
 const RAMPE = 8;
 
 const mitte = (b: Blocker): [number, number] => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2];
-const rueck = (z: number): number => (z < GASSE_Z ? -WEITER_NORD : WEITER_SUED);
+export const rueck = (z: number): number => (z < GASSE_Z ? -WEITER_NORD : WEITER_SUED);
 
 /** Füllhäuser weg, Brettgasse breiter. */
 export function raeume(welt: Welt): Welt {

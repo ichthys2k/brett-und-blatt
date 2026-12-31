@@ -2,13 +2,15 @@
 import { NEBEN_AB_X } from '../spec';
 import { baueHoehlen } from './hoehlen';
 import { baueMiniatur } from './miniatur';
-import type { Nebenwelt, NebenweltId } from './typen';
+import { stuben } from './stuben';
+import type { Nebenwelt, TorWeltId } from './typen';
 
 export * from './typen';
 export * from './tore';
+export * from './stuben';
 
-let cache: Readonly<Record<NebenweltId, Nebenwelt>> | null = null;
-export function nebenwelten(): Readonly<Record<NebenweltId, Nebenwelt>> {
+let cache: Readonly<Record<TorWeltId, Nebenwelt>> | null = null;
+export function nebenwelten(): Readonly<Record<TorWeltId, Nebenwelt>> {
   cache ??= { hoehlen: baueHoehlen(), miniatur: baueMiniatur() };
   return cache;
 }
@@ -16,7 +18,7 @@ export function nebenwelten(): Readonly<Record<NebenweltId, Nebenwelt>> {
 /** Die Szene, in der `(x, z)` liegt, oder `null` für die Stadt und ihr Land. */
 export function nebenweltAn(x: number, z: number): Nebenwelt | null {
   if (x < NEBEN_AB_X) return null;
-  return Object.values(nebenwelten()).find((n) => Math.abs(x - n.mitte[0]) <= n.halb + 10 && Math.abs(z - n.mitte[1]) <= n.halb + 10) ?? null;
+  return [...Object.values(nebenwelten()), ...stuben()].find((n) => Math.abs(x - n.mitte[0]) <= n.halb + 10 && Math.abs(z - n.mitte[1]) <= n.halb + 10) ?? null;
 }
 
 /** Ankunfts-Kennung nach einem Spiel aus einer Nebenwelt (Vertrag mit `NEBEN_SPIELE` der Web-App). */

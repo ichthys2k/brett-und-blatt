@@ -307,6 +307,8 @@ export interface SceneProps {
   transportRef: RefObject<MeshHostTransport<unknown, unknown> | null>;
   remotes: readonly Remote[];
   poseRefs: RefObject<Map<string, RefObject<AvatarPoseRefState>>>;
+  /** Fell und Sattel der Pferde der anderen. */
+  rossAussehen: RefObject<Map<string, { f: number; s: number }>>;
   onNear: (ort: Ort | null) => void;
   /** Freier Bankplatz in Reichweite (nur ohne Ort in der Nähe und im Stehen). */
   onBank: (platz: Sitzplatz | null) => void;
