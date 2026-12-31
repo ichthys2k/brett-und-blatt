@@ -44,6 +44,7 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 | Überall E5 (Welle 2) | Claude (Thread „Baugrenzen“) | auf `main` |
 | Gelände G2 (Welle 2) | Claude (Thread „Abbau und Gelände“) | fertig; Messung auf einem Tablet offen |
 | Gelände G3 (Welle 3) | Claude (Thread „Abbau und Gelände“) | auf `main` (`WORKSITE_FORMAT` 9, `CITY_RULES` erhöht) |
+| Gelände G4 (Welle 2) | Claude (Thread „Abbau und Gelände“) | gebaut hinter `?graben=1&auftrag=1`; mit Controller und auf echten Geräten ungeprüft |
 | Inventar I1, I2 | OpenCode | auf `main` |
 | Inventar I5 | OpenCode | wartet auf die Vorgänger |
 | Inventar I3, I4 (starkes Modell) | wird vergeben, wenn die Vorgänger auf `main` sind | wartet |

@@ -35,6 +35,7 @@ export * from './sozial';
 export { MUTSCHEL_HUD } from './hud';
 export { DEPOSITS, SLOPE, areaOf, digSiteAt, type DigArea } from './grabgebiete';
 export { DIG_VERSIONS, digPlace, freshDigSite, withArea, MINE_STARTS, type DigBinding } from './graben';
+export { SHARED_MINE_REGIONS } from './abbauberge';
 export * from './tueftelOrte';
 export { TerrainSource, terrainSource, withTerrain } from './abbau';
 export { ohneHaeuser } from './haeuserWeichen';

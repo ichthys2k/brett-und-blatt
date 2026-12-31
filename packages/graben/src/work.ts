@@ -4,8 +4,8 @@
  * sich immer im selben Schritt.
  */
 import {
-  CELL_M, DigSite, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
-  type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions,
+  CELL_M, DigSite, checkOrder, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
+  type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions, type OrderIssue, type OrderPoint, type TerrainOrder,
 } from '@brett-und-blatt/gelaende';
 import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, openPit, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
   type Account, type Bag, type Credit, type Gear, type Grove, type Heap, type JobRecord, type Pit, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
@@ -121,6 +121,7 @@ export class DigWork implements LiveField {
   protected arrived: Deed[] = [];
   private stationsNow: readonly Station[];
   private jobsNow: readonly JobRecord[];
+  private ordersNow: readonly TerrainOrder[];
   /** Rasterpunkt → Auftrag, dessen Platz er ist. */
   private readonly jobAt = new Map<string, string>();
   protected tick: number;
@@ -142,6 +143,7 @@ export class DigWork implements LiveField {
     this.wildNow = worksite.wild;
     this.heapsNow = worksite.heaps;
     this.jobsNow = worksite.jobs;
+    this.ordersNow = worksite.orders;
     for (const site of place.jobs ?? []) for (const { i, j } of jobPoints(site)) this.jobAt.set(`${i},${j}`, site.job.id);
     const mayGrow = place.mayChange ?? (() => true);
     this.grove = worksite.groves[0] ?? null;
@@ -581,6 +583,47 @@ export class DigWork implements LiveField {
     return true;
   }
 
+  /** Geländeaufträge dieses Werkorts, in der Reihenfolge ihres Anlegens. */
+  get orders(): readonly TerrainOrder[] {
+    return this.ordersNow;
+  }
+
+  /** Was gegen diese Sollpunkte spricht; leer = sie lassen sich in Auftrag geben (ob Kacheln geschlossen sind, zeigt erst `giveOrder`). */
+  orderIssues(targets: readonly OrderPoint[]): OrderIssue[] {
+    return checkOrder(newOrder('neu', targets), this, (i, j) => (this.mayChange(i, j) ? null : 'built'), { others: this.ordersNow });
+  }
+
+  /**
+   * Gibt die Sollpunkte in Auftrag und öffnet dafür Land, wo nötig. `null` = es geht nicht: Mängel nach `orderIssues`, keine
+   * Punkte, oder dort bleibt der Boden zu (kein offenes Land, Abbauberg, Fabrikplatz, zu viele Kacheln).
+   */
+  giveOrder(targets: readonly OrderPoint[]): TerrainOrder | null {
+    if (targets.length === 0 || this.orderIssues(targets).length > 0) return null;
+    if (targets.some(({ i, j }) => !this.entryAt(i, j))) {
+      const tiles = targets.map(({ i, j }) => ({ tx: Math.floor(i / TILE_CELLS), tz: Math.floor(j / TILE_CELLS) }));
+      const [tx, tz] = [Math.min(...tiles.map((t) => t.tx)), Math.min(...tiles.map((t) => t.tz))];
+      const [tw, th] = [Math.max(...tiles.map((t) => t.tx)) - tx + 1, Math.max(...tiles.map((t) => t.tz)) - tz + 1];
+      if (!this.openLand({ tx, tz, tw, th }) || targets.some(({ i, j }) => !this.entryAt(i, j))) return null;
+    }
+    const last = this.ordersNow.reduce((max, { id }) => Math.max(max, Number(/^auftrag-(\d+)$/.exec(id)?.[1] ?? 0)), 0);
+    const order = newOrder(`auftrag-${last + 1}`, targets);
+    this.ordersNow = [...this.ordersNow, order];
+    this.count++;
+    return order;
+  }
+
+  /** Pause und Vorrang. */
+  changeOrder(id: string, change: Partial<Pick<TerrainOrder, 'paused' | 'prio'>>): void {
+    this.ordersNow = this.ordersNow.map((o) => (o.id === id ? { ...o, ...change } : o));
+    this.count++;
+  }
+
+  /** Nimmt den Auftrag zurück; der Boden bleibt, wie er gerade ist. */
+  cancelOrder(id: string): void {
+    this.ordersNow = this.ordersNow.filter((o) => o.id !== id);
+    this.count++;
+  }
+
   /** Der ganze Stand zum Sichern, Boden und Beutel vom selben Takt. */
   snapshot(): Worksite {
     return {
@@ -592,6 +635,7 @@ export class DigWork implements LiveField {
       gear: this.hand.gear,
       stations: this.stationsNow,
       jobs: this.jobsNow,
+      orders: this.ordersNow,
       wild: this.wildCuts,
       heaps: this.heaps,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
@@ -920,6 +964,9 @@ export class DigWork implements LiveField {
     return null;
   }
 }
+
+const newOrder = (id: string, targets: readonly OrderPoint[]): TerrainOrder =>
+  ({ id, origin: 'manual', ref: '', by: '', prio: 1, paused: false, done: false, dumpMaterials: [], targets, walled: [] });
 
 /** Dieselbe Liste, `n`-mal so viel. */
 const times = (needs: readonly Need[], n: number): Need[] => needs.map((need) => ({ ...need, count: need.count * n })).filter(({ count }) => count > 0);
