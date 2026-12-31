@@ -20,10 +20,17 @@ import { TICKS_PER_SECOND } from './types';
 import type { SiteSpec, TrainMessage } from './types';
 
 /**
- * Bei jeder Änderung des Speicherformats erhöhen. 2 = mit Zusatzeinträgen der Geländeschicht; ohne solche schreibt auch diese
- * Fassung 1, damit unveränderte Stände Zeichen für Zeichen bleiben.
+ * Bei jeder Änderung des Speicherformats erhöhen. 2 = mit Zusatzeinträgen der Geländeschicht, 3 = mehr als `PLAIN_PLOTS` eigene
+ * Plätze (ältere Fassungen hielten das sonst für beschädigt). Geschrieben wird immer die niedrigste passende Nummer, damit
+ * unveränderte Stände Zeichen für Zeichen bleiben.
  */
-export const FORMAT = 2;
+export const FORMAT = 3;
+const PLAIN_PLOTS = 8;
+const formatOf = (extra: SavedFactory): number => {
+  const keys = Object.keys(extra);
+  if (keys.filter((key) => key.startsWith('platz:')).length > PLAIN_PLOTS) return FORMAT;
+  return keys.length > 0 ? 2 : 1;
+};
 /** Zusatzeinträge der Geländeschicht (`fabrik-gelaende/src/plots.ts`). Der Kern liest sie nicht; wer sichert, reicht sie weiter. */
 const EXTRA = /^(platz:\d+|erbauer|vorrat|abgegraben|gleise|proben|projekte)$/;
 export const extraEntries = (saved: SavedFactory): SavedFactory => Object.fromEntries(Object.entries(saved).filter(([key]) => EXTRA.test(key)));
@@ -54,7 +61,7 @@ export function saveFactory(factory: Factory, extra: SavedFactory = {}): SavedFa
   const images = factory.sites.map((site) => ({ site, image: siteImage(site) }));
   const saved: SavedFactory = {};
   const put = (key: string, value: unknown): void => { saved[key] = JSON.stringify(value); };
-  put('kopf', { format: Object.keys(extra).length > 0 ? FORMAT : 1, kernel: KERNEL_VERSION, catalog: CATALOG_VERSION, sites: factory.sites.map((s) => s.id) } satisfies Head);
+  put('kopf', { format: formatOf(extra), kernel: KERNEL_VERSION, catalog: CATALOG_VERSION, sites: factory.sites.map((s) => s.id) } satisfies Head);
   for (const { site, image } of images) {
     const build = new Map<string, BuildChunk>();
     const run = new Map<string, RunChunk>();

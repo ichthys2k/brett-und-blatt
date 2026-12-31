@@ -12,6 +12,7 @@ import { LEAD } from '@brett-und-blatt/werkort/live';
 import type { Ground } from '../hill';
 import type { Works } from '../works';
 import type { Purse } from './cost';
+import { MAX_EMPTY_PLOTS, MAX_OWN_PLOTS, OWN_PLOTS_FULL } from '../plots';
 import { around } from './cost';
 import { PROJECT_ID, applyMove, type MoveResult, type SharedFactory } from './factory';
 import { isFactoryMove, type FactoryMove, type Ref } from './moves';
@@ -57,6 +58,18 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
   }
 }
 
+/**
+ * Damit niemand alle Plätze belegt, ohne zu merken, wer einen angelegt hat: Es zählen die Plätze mit eigenen Häusern, und nur
+ * wenige leere dürfen gleichzeitig offen sein.
+ */
+function mayFound(works: Works, who: string): string | null {
+  const plots = works.hills.slice(2);
+  const empty = plots.filter((hill) => hill.site.buildings.size === 0);
+  if (empty.length >= MAX_EMPTY_PLOTS) return `Baut erst auf einem leeren Bauplatz wie „${empty[0]!.area.name}“, dann gibt es einen neuen.`;
+  const mine = plots.filter(({ site }) => [...site.buildings.keys()].some((id) => works.builders.house(site.id, id) === who));
+  return mine.length >= MAX_OWN_PLOTS ? OWN_PLOTS_FULL : null;
+}
+
 export class CitySite extends SharedSite {
   constructor(work: LiveDigWork, factory: SharedFactory | null, me: string, ground: Ground, world: WorldVersions, send: (command: SiteCommand) => void, private readonly own: boolean) {
     super(work, factory, me, ground, world, send);
@@ -88,7 +101,10 @@ export class CitySite extends SharedSite {
     const { works } = shared;
     if (touchesOthers(works, move, who)) return { ok: false, reason: NOT_YOURS };
     // Wer einen Platz angelegt hat, zählt nirgends und wird deshalb nicht gemerkt.
-    if (move.k === 'found') return applyMove(shared, move);
+    if (move.k === 'found') {
+      const no = mayFound(works, who);
+      return no ? { ok: false, reason: no } : applyMove(shared, move);
+    }
     const purse = { ...this.work.purseOf(who), mine: (site: Site, store: number) => works.builders.house(site.id, store) === who };
     const run = () => applyMove(shared, move, purse, who);
     const hill = move.k === 'line' || move.k === 'rail' || move.k === 'sample' ? undefined : works.hills[move.area];
