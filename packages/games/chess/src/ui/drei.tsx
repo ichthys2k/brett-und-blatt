@@ -1,5 +1,6 @@
 import { setBoard3D, setBoard3DUnavailable, useBoard3D, useBoard3DUnavailable, useInputIntent } from '@brett-und-blatt/ui';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
+import { beiSchachAnsicht, schachAnsicht, setzeSchachAnsicht } from '@brett-und-blatt/tisch3d/schachwahl';
 import type { Chess3DProps } from '@brett-und-blatt/schach3d';
 import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
 
@@ -8,7 +9,13 @@ import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
  * animierten Figuren um (ebenso der Schalter in Optionen und „Partie einstellen“). Das 3D-Paket (three.js und
  * Modelle) wird erst beim Einschalten geladen; die Wahl gilt je Gerät (`useBoard3D` in `@brett-und-blatt/ui`).
  */
-export const useChess3D = () => useBoard3D('chess');
+export function useChess3D(): boolean {
+  const on = useBoard3D('chess');
+  const unavailable = useBoard3DUnavailable('chess');
+  // Testschalter Schachgarten: Seine Ansichten gibt es nur in 3D, ohne die gespeicherte Wahl zu ändern.
+  const ort = useSyncExternalStore(beiSchachAnsicht, schachAnsicht, () => null);
+  return on || (ort !== null && !unavailable);
+}
 
 export function Toggle3D({ on }: { on: boolean }) {
   const unavailable = useBoard3DUnavailable('chess');
@@ -18,7 +25,11 @@ export function Toggle3D({ on }: { on: boolean }) {
       // Neuer Versuch, etwa nachdem andere Tabs geschlossen wurden.
       setBoard3DUnavailable('chess', false);
       setBoard3D('chess', true);
-    } else setBoard3D('chess', !on);
+    } else {
+      // Ausschalten beendet auch die Ansicht des Schachgartens.
+      if (on) setzeSchachAnsicht(null);
+      setBoard3D('chess', !on);
+    }
   };
   return (
     <button type="button" className={`ch-3d-toggle ${on ? 'ch-3d-on' : ''} ${unavailable ? 'ch-3d-off' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={click}>
