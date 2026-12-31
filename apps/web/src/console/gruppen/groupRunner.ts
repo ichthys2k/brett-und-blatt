@@ -219,10 +219,10 @@ export class GroupRunner extends Runner {
     this.removeLine(line, done);
   }
 
-  /** Das Gleis steht danach in `works.rails`; die Linie vergibt die Reihe. */
-  override saveRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, track: Track, done: (line: { area: number; id: number }) => void): boolean {
+  /** Das Gleis steht danach in `works.rails`; Linie und Fahrzeit rechnet die Reihe selbst. */
+  override saveRail(from: StoreRef, to: StoreRef, ware: number, _travel: { there: number; back: number }, track: Track, done: (line: { area: number; id: number }) => void): boolean {
     return this.send(
-      { k: 'rail', from: [from.area as AreaIndex, from.id], to: [to.area as AreaIndex, to.id], ware, travel: [travel.there, travel.back], track },
+      { k: 'rail', from: [from.area as AreaIndex, from.id], to: [to.area as AreaIndex, to.id], ware, track },
       'other', () => done(this.works.rails.at(-1)!.line),
     );
   }

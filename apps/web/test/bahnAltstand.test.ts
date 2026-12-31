@@ -12,7 +12,7 @@ import { isFactoryMove, type FactoryMove } from '@brett-und-blatt/fabrik-gelaend
 import { createWorksite, type Change, type Journal } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { planRail, trainTravel, type Peg } from '../src/console/bahn/railModel';
+import { planRail, type Peg } from '../src/console/bahn/railModel';
 import { createRailStore } from '../src/console/bahn/railStore';
 
 const ground = digPlace(holeSpielWelt());
@@ -27,9 +27,8 @@ function town(extra: object = {}, delivery = false): SharedFactory {
   const f = r.factory;
   expect(applyMove(f, { k: 'house', area: 0, type: BUILDING['stack-yard'], at: 4 * HANG.side + 20, ware: -1 } satisfies FactoryMove).ok).toBe(true);
   if (delivery) starteAnlieferung(f.works);
-  const { from, to, track, survey } = planRail(f.works, [peg(729, 962), peg(731, 858)]);
-  const { there, back } = trainTravel(survey.line!);
-  const move = { k: 'rail', from: [from!.area as 0, from!.id], to: [to!.area as 0, to!.id], ware: f.works.waresAt(from!)[0]!, travel: [there, back], track, ...extra } as FactoryMove;
+  const { from, to, track } = planRail(f.works, [peg(729, 962), peg(731, 858)]);
+  const move = { k: 'rail', from: [from!.area as 0, from!.id], to: [to!.area as 0, to!.id], ware: f.works.waresAt(from!)[0]!, track, ...extra } as FactoryMove;
   expect(isFactoryMove(move)).toBe(true);
   expect(applyMove(f, move).ok).toBe(true);
   return f;
@@ -78,14 +77,17 @@ describe('Geliefertes Material an einem Gleis', () => {
     expect(reopen(reopen(f)).works.rails).toEqual(f.works.rails);
   });
 
-  it('BEFUND (B8): geht verloren, wenn die Stadt ein abgebautes Gleis aus dem Protokoll zurückholt', () => {
+  it('steht im Protokoll der Stadt, und nur die Leitung holt es damit zurück', () => {
     const f = paid();
     const changes: Change[] = [];
     const journal = { note: (_who: string, _ms: number, _spot: string, made: Change[]) => void changes.push(...made) } as unknown as Journal;
     const { line } = f.works.rails[0]!;
     const unline: FactoryMove = { k: 'unline', area: line.area as 0, id: line.id };
     chronicled(f, journal, 'wer', unline, () => applyMove(f, unline).ok);
-    for (const move of restoreMoves(f.works, changes.map(([key, was]) => [key, null, was])).moves) expect(applyMove(f, move).ok).toBe(true);
+    const { moves, stuck } = restoreMoves(f.works, changes.map(([key, was]) => [key, null, was]));
+    expect([moves, stuck]).toMatchObject([[{ k: 'rail', delivered }], 0]);
+    // Ohne die Leitung (`CitySite`, geprüft in `stadtGleis.test.ts`) bleibt das Feld weg.
+    expect(applyMove(f, moves[0]).ok).toBe(true);
     expect(f.works.rails).toHaveLength(1);
     expect(f.works.rails[0]).not.toHaveProperty('delivered');
   });
