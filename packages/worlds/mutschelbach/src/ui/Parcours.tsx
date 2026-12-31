@@ -59,6 +59,8 @@ import {
 import { PARCOURS_GROB_VR, fuell, parcoursTeile } from '../parcoursKenney';
 
 const SICHTWEITE = 90;
+/** So nah (m) am Parcours zählen die Bröckelplatten für die Physik. */
+const PLATTEN_NAH = 8;
 /** In der Brille wird erst näher am Parcours gezeichnet (Budget an Zeichenaufrufen, #1806). */
 const SICHTWEITE_VR = 25;
 /** Abstand zum Hof, ab dem die Brille Platten, Karren, Balken und Mutscheln weglässt. */
@@ -308,6 +310,7 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
     };
   }, [apiRef]);
 
+  const gemeldet = useRef('');
   const hilfe = useMemo(() => new Object3D(), []);
   const farben = useMemo(() => ({ fest: new Color('#ffffff'), warn: new Color('#ff8a6a') }), []);
   const matrix = useMemo(() => ({ welt: new Matrix4(), teil: new Matrix4() }), []);
@@ -322,8 +325,10 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
     // In der Brille sind die beweglichen Teile von weiter weg nur Punkte, kosten aber je einen Zeichenaufruf.
     if (beweglich.current) beweglich.current.visible = !vr || (!!pos && Math.hypot(Math.max(GEBIET.x0 - pos[0], 0, pos[0] - GEBIET.x1), Math.max(GEBIET.z0 - pos[2], 0, pos[2] - GEBIET.z1)) < BEWEGLICH_VR);
 
-    // Bröckelplatten: die Physik erfährt nur Änderungen.
-    const weg = fehlendePlatten(jetzt);
+    // Bröckelplatten: die Physik erfährt nur Änderungen, und nur, solange die Figur in der Nähe ist: Sie fallen reihum
+    // mehrmals je Sekunde, und jede Änderung kostet Rechenzeit.
+    const dabei = !!pos && pos[0] > GEBIET.x0 - PLATTEN_NAH && pos[0] < GEBIET.x1 + PLATTEN_NAH && pos[2] > GEBIET.z0 - PLATTEN_NAH && pos[2] < GEBIET.z1 + PLATTEN_NAH;
+    const weg = dabei ? fehlendePlatten(jetzt) : [];
     const kennung = weg.join();
     if (kennung !== fehlend.current) {
       fehlend.current = kennung;
@@ -376,7 +381,14 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
       if (jetzt - standAt.current > 100) {
         standAt.current = jetzt;
         const l = lauf.current;
-        onStand({ lauf: l, zeitMs: l.phase === 'running' ? jetzt - l.startMs : l.zeitMs, imGebiet: pos[0] > GEBIET.x0 && pos[0] < GEBIET.x1 && pos[2] > GEBIET.z0 && pos[2] < GEBIET.z1 });
+        const zeitMs = l.phase === 'running' ? jetzt - l.startMs : l.zeitMs;
+        const imGebiet = pos[0] > GEBIET.x0 && pos[0] < GEBIET.x1 && pos[2] > GEBIET.z0 && pos[2] < GEBIET.z1;
+        // Nur Sichtbares melden: Jede Meldung zeichnet die ganze Bühne neu.
+        const neu = `${l.phase}|${l.startMs}|${zeitMs}|${l.rast}|${l.stuerze}|${imGebiet}`;
+        if (neu !== gemeldet.current) {
+          gemeldet.current = neu;
+          onStand({ lauf: l, zeitMs, imGebiet });
+        }
       }
     }
     if (!nah) return;

@@ -956,6 +956,8 @@ export interface WorldPhysicsProps {
   onSensorEvent?: (event: WorldSensorEvent) => void;
   /** Optionale IDs statischer Collider, die aktuell deaktiviert bleiben (z. B. geschlossene Brücken/Abkürzungen). */
   disabledColliderIds?: readonly string[];
+  /** Wie `disabledColliderIds`, für oft wechselnde Körper: je Bild gelesen (neue Liste = Änderung), ohne Neuzeichnen. */
+  disabledIdsRef?: RefObject<readonly string[]>;
   paused?: boolean;
   /** Nahe Figuren (Posen aus dem Weltstand) für Stoßerkennung und weiche Kollision (#1763); Kennung in `options.selfId`. */
   neighborsRef?: RefObject<readonly PushNeighbor[] | null>;
@@ -990,6 +992,7 @@ export function WorldPhysics({
   platformRefs,
   onSensorEvent,
   disabledColliderIds,
+  disabledIdsRef,
   paused = false,
   neighborsRef,
   incomingPushRef,
@@ -1012,6 +1015,7 @@ export function WorldPhysics({
   const disabledRef = useRef(disabledColliderIds);
   disabledRef.current = disabledColliderIds;
   const prevDisabledRef = useRef<Set<string>>(new Set());
+  const appliedIdsRef = useRef<readonly string[] | null>(null);
 
   const optionsKey = JSON.stringify({
     spawn: options.spawn,
@@ -1040,7 +1044,8 @@ export function WorldPhysics({
         sim.dispose();
         return;
       }
-      const nextDisabled = new Set(disabledRef.current ?? []);
+      appliedIdsRef.current = disabledIdsRef?.current ?? null;
+      const nextDisabled = new Set(appliedIdsRef.current ?? disabledRef.current ?? []);
       sim.setColliders([], nextDisabled);
       prevDisabledRef.current = nextDisabled;
       simRef.current = sim;
@@ -1056,17 +1061,26 @@ export function WorldPhysics({
   }, [optionsKey, options.sections]);
 
   useEffect(() => {
+    // Mit `disabledIdsRef` führt das Bild die Liste, nicht diese Eigenschaft.
+    if (disabledIdsRef) return;
     const sim = simRef.current;
     const nextDisabled = new Set(disabledColliderIds ?? []);
     if (sim) {
       sim.setColliders([...prevDisabledRef.current].filter((id) => !nextDisabled.has(id)), nextDisabled);
     }
     prevDisabledRef.current = nextDisabled;
-  }, [disabledColliderIds]);
+  }, [disabledColliderIds, disabledIdsRef]);
 
   useFrame((_, dt) => {
     const sim = simRef.current;
     if (!sim || paused) return;
+    const ids = disabledIdsRef?.current;
+    if (ids && ids !== appliedIdsRef.current) {
+      appliedIdsRef.current = ids;
+      const next = new Set(ids);
+      sim.setColliders([...prevDisabledRef.current].filter((id) => !next.has(id)), next);
+      prevDisabledRef.current = next;
+    }
     // Fester 60-Hz-Schritt (#1759 M0): gleiche Eingaben ergeben unabhängig von der Bildrate denselben Lauf.
     const advance = advanceFixedSteps(accRef.current, dt);
     accRef.current = advance.accumulator;

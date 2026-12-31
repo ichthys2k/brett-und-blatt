@@ -610,7 +610,11 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   // Lage fürs Bild (zwischen den festen Physikschritten gemittelt).
   const viewPosRef = useRef<[number, number, number] | null>(null);
   const pushRef = useRef<PushEvent[]>([]);
-  const [plattenWeg, setPlattenWeg] = useState<readonly string[]>([]);
+  // Ohne Zustand: Die Platten fallen mehrmals je Sekunde, ein Neuzeichnen der ganzen Bühne wäre viel zu teuer.
+  const plattenWeg = useRef<readonly string[]>([]);
+  const plattenMelden = useCallback((ids: readonly string[]) => {
+    plattenWeg.current = ids;
+  }, []);
   const uhrRef = useRef<() => number>(() => Date.now() / 1000);
   // Bänke der gerade gültigen Welt (auch nach Änderungen aus dem Welt-Editor).
   const baenke = useMemo(() => sitzplaetze([...welt.teile, ...plaetze.teile, ...biome.gross, ...golfDeko.teile, ...(mitmachen.gasthof?.teile ?? [])]), [welt, plaetze, biome, golfDeko, mitmachen.gasthof]);
@@ -782,7 +786,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         vr={vr.presenting}
         gefunden={parcours.gefunden}
         onMutschel={parcours.onMutschel}
-        onPlatten={setPlattenWeg}
+        onPlatten={plattenMelden}
         onStand={parcours.onStand}
         onEreignis={(e, spur) => {
           // Zurück zum Rastplatz läuft wie eine Schnellreise, damit die Mitspieler den Sprung richtig lesen.
@@ -816,7 +820,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       <MountsLayer drachen={drachen} sitze={sitze} flieger={flieger} vr={vr} wenig={wenig} drache={drache} pferd={pferd} neben={neben} greif={greif} welt={welt} state={state} boote={boote} mitmachen={mitmachen}>
         {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       </MountsLayer>
-      <WorldPhysics paused={drache.stand !== null || drache.kommt || drache.huepft || pferd.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledColliderIds={plattenWeg} />
+      <WorldPhysics paused={drache.stand !== null || drache.kommt || drache.huepft || pferd.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledIdsRef={plattenWeg} />
       {graben && wildWood && <DigLayer {...graben} vr={vr.presenting} wood={wildWood} welt={welt} pose={pose} stepRef={digStep} />}
       {!graben && gebaut && wildWood && <ShownLand {...gebaut} vr={vr.presenting} wood={wildWood} welt={welt} pose={pose} />}
       {neben && (
