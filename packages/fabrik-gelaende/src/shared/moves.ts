@@ -57,6 +57,10 @@ export type FactoryMove =
   | { k: 'sample'; ware: number }
   /** Baumaterial aus dem eigenen Beutel ins Baulager des Platzes legen. */
   | { k: 'unload'; area: AreaIndex }
+  /** `n` Waren aus dem Beutel in ein Lagerhaus legen, `id` 0 = Baulager. Ob die Figur dabeisteht, prüft nur das Gerät. */
+  | { k: 'stow'; area: AreaIndex; id: number; ware: number; n: number }
+  /** `n` Waren aus einem Lagerhaus in den Beutel nehmen. */
+  | { k: 'fetch'; area: AreaIndex; id: number; ware: number; n: number }
   /**
    * Großprojekt beginnen; wartet dieselbe Baustelle auf Platz, stellt der Zug sie dorthin. Die Stelle sucht das Gerät (`findPlace`).
    * `since` nur bei der Rücknahme der Leitung: So steht wieder, was schon verbaut war.
@@ -137,6 +141,8 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
     case 'set': return isId(m.id) && (m.ware === undefined) !== (m.recipe === undefined) && (m.ware === undefined ? isRecipe(m.recipe) : isWare(m.ware, -1));
     case 'heap': return isCell(m.cell) && HEAP_SIZES.some(({ points }) => points === m.points);
     case 'unline': return isId(m.id);
+    case 'stow': return (m.id === 0 || isId(m.id)) && isWare(m.ware) && isInt(m.n, 1, 10_000);
+    case 'fetch': return isId(m.id) && isWare(m.ware) && isInt(m.n, 1, 10_000);
     case 'unload':
     case 'bring':
     case 'unproject': return true;

@@ -5,7 +5,7 @@
  */
 import type { Track } from '@brett-und-blatt/bahn';
 import { quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
-import type { Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
+import type { Purse, Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { NO_ROOM, placeFor, projectsOn } from '../fabrikGelaende/projectSite';
 import { Runner } from '../fabrikGelaende/runner';
@@ -145,6 +145,14 @@ export class GroupRunner extends Runner {
 
   override dropProject(area: number, done?: () => void): boolean {
     return this.send({ k: 'unproject', area }, 'other', done);
+  }
+
+  override stow(area: number, what: Stow, done?: () => void): boolean {
+    return this.send({ k: 'stow', area: area as AreaIndex, id: what.id, ware: what.ware, n: what.n }, 'other', done);
+  }
+
+  override fetch(area: number, what: Stow, done?: () => void): boolean {
+    return this.send({ k: 'fetch', area: area as AreaIndex, id: what.id, ware: what.ware, n: what.n }, 'other', done);
   }
 
   override unload(area: number, done?: () => void): boolean {

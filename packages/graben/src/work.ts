@@ -282,6 +282,16 @@ export class DigWork implements LiveField {
     return taken;
   }
 
+  /** Legt höchstens `n` ganze Waren hinein, so viel noch passt; zurück kommt, wie viele es waren. */
+  giveGoods(key: string, n: number): number {
+    const ware = WARES.find((w) => w.key === key)?.id;
+    const given = Math.min(n, Math.floor(freeUnits(this.hand.bag) / UNITS_PER_WARE));
+    if (ware === undefined || given <= 0) return 0;
+    this.hand.bag = changeWare(this.hand.bag, ware, given);
+    this.count++;
+    return given;
+  }
+
   /** Baut ein Werkzeug aus dem, was im Beutel ist; `null` = geht gerade nicht. */
   craft(upgrade: Upgrade, feet: Spot): Deed | null {
     if (upgradeState(upgrade, this.hand.bag, this.hand.gear, this.near('bench', feet) !== null) !== 'ready') return null;
