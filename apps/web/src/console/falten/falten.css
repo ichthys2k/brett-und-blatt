@@ -1,7 +1,7 @@
 /* Faltwerkstatt (`#/faltwerkstatt`): Raster, Flächen und das gefaltete Netz. */
 .kns-falt-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem; }
 .kns-falt-count { margin-block: 0.5rem; font-weight: 600; }
-.kns-falt-facts { list-style: disc; padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+.kns-falt-facts { list-style: disc; margin: 0; padding: 0.75rem 1rem 0.75rem 2rem; display: grid; gap: 0.5rem; }
 
 .kns-falt-board {
   position: relative;
@@ -48,3 +48,31 @@ button.kns-falt-piece:focus-visible { outline: 3px solid #1f6fd6; outline-offset
 .kns-falt-sheet li { display: grid; place-items: center; min-height: 7rem; border: 1px solid rgb(128 128 128 / 0.35); border-radius: 0.5rem; padding: 0.25rem; }
 .kns-falt-empty { font-size: 1.75rem; opacity: 0.4; }
 .kns-falt-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+
+/* Schrägbild: Karopapier mit antippbaren Gitterpunkten. */
+.kns-falt-sheet-paper { position: relative; margin: 0.5rem auto; background: #fffdf7; border: 1px solid rgb(128 128 128 / 0.35); border-radius: 4px; }
+.kns-falt-sheet-paper svg { display: block; width: 100%; height: 100%; }
+.kns-falt-karo { stroke: #c9d6e2; stroke-width: 1; }
+.kns-falt-given { stroke: #2b2117; stroke-width: 3.5; stroke-linecap: round; }
+.kns-falt-drawn { stroke: #1f5fb8; stroke-width: 3.5; stroke-linecap: round; }
+.kns-falt-dot { position: absolute; margin: 0; padding: 0; border: 0; background: none; border-radius: 50%; cursor: crosshair; touch-action: manipulation; }
+.kns-falt-dot::after { content: ''; position: absolute; inset: 40%; border-radius: 50%; }
+.kns-falt-dot:hover::after, .kns-falt-dot:focus-visible::after { background: #1f5fb8; inset: 30%; }
+.kns-falt-dot-on::after { background: #d9604c; inset: 22%; }
+.kns-falt-label { align-self: center; font-weight: 600; min-width: 5rem; }
+
+/* Drei Ansichten. */
+.kns-falt-building polygon.kns-falt-floor { fill: none; stroke: #9a8f7d; stroke-width: 1.5; }
+.kns-falt-building { display: block; width: min(100%, 16rem); max-height: 34vh; margin: 0.5rem auto; }
+.kns-falt-building polygon, .kns-falt-building rect { stroke: #4b3a22; stroke-width: 2; stroke-linejoin: round; }
+.kns-falt-cube-front { fill: #e9c98f; }
+.kns-falt-cube-top { fill: #f6e2b8; }
+.kns-falt-cube-side { fill: #c99f5e; }
+.kns-falt-options { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 1.25rem; margin-block: 0.75rem; }
+.kns-falt-option { display: grid; justify-items: center; gap: 0.4rem; }
+.kns-falt-view { display: grid; gap: 0; }
+.kns-falt-square { aspect-ratio: 1; margin: 0; padding: 0; font: inherit; font-weight: 700; color: #2b2117; border: 1px dashed rgb(128 128 128 / 0.55); border-radius: 0; background: rgb(128 128 128 / 0.06); }
+button.kns-falt-square { cursor: pointer; }
+.kns-falt-square-on { background: #e9c98f; border: 2px solid #6b5334; }
+.kns-falt-square-empty { border-color: transparent; background: none; }
+button.kns-falt-square:focus-visible { outline: 3px solid #1f6fd6; outline-offset: -3px; z-index: 1; }

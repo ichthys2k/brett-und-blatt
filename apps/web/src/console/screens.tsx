@@ -136,7 +136,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'backdropBuild':
       return later(<ConsoleBackdropBuild />);
     case 'faltwerkstatt':
-      return later(<ConsoleFalten />);
+      return later(<ConsoleFalten key={route.topic ?? ''} topic={route.topic} />);
     case 'learnTools':
       return later(<ConsoleLearnTools />);
     case 'figures':

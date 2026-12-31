@@ -3,6 +3,9 @@ import { KnsBanner, KnsButton, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { collect, CUBE_NET_LIST, EMPTY_PROGRESS, loadProgress, saveProgress, type FaltProgress, type Level } from '../../lib/faltAufgaben';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { BuildViewsTask, MatchTask, SketchViewsTask, type ViewKind } from './FaltAnsichten';
+import { DrawTask, ReadTask, RuleTask, type SketchKind } from './FaltSchraegbild';
+import { paths } from '../../lib/router';
 import { BuildTask, CompleteTask, JudgeTask, LayTask, RepairTask, type TaskKind, type TaskProps } from './FaltAufgaben';
 import { FaltBoard } from './FaltBoard';
 import { Fold3D } from './Fold3D';
@@ -10,7 +13,7 @@ import './falten.css';
 
 /*
  * Faltwerkstatt (`#/faltwerkstatt`): der Lernweg „Netze“ für Würfel und Quader in vier Schritten – entdecken, merken,
- * üben, sammeln. Alles rechnet auf dem Gerät, der Stand bleibt im Browser. Werkzeugseite, Texte deshalb nicht in i18n.ts.
+ * üben, sammeln. Dazu die Themen Schrägbild (`/schraegbild`) und Drei Ansichten (`/ansichten`). Alles rechnet auf dem Gerät, der Stand bleibt im Browser. Werkzeugseite, Texte deshalb nicht in i18n.ts.
  */
 
 type Step = 'entdecken' | 'merken' | 'ueben' | 'sammeln';
@@ -136,7 +139,82 @@ function Collection({ progress, onReset }: { progress: FaltProgress; onReset: ()
   );
 }
 
-export function ConsoleFalten() {
+type Topic = 'netze' | 'schraegbild' | 'ansichten';
+
+const TOPICS: { id: Topic; label: string }[] = [
+  { id: 'netze', label: '📦 Netze' },
+  { id: 'schraegbild', label: '📐 Schrägbild' },
+  { id: 'ansichten', label: '🧱 Drei Ansichten' },
+];
+
+interface Exercise {
+  id: string;
+  label: string;
+  render: (level: Level, solved: (kind: SketchKind | ViewKind) => void) => React.ReactNode;
+}
+
+const SKETCH: Exercise[] = [
+  { id: 'finish', label: 'Kanten ergänzen', render: (level, onSolved) => <DrawTask level={level} onSolved={onSolved} fromGiven /> },
+  { id: 'draw', label: 'Nach Maßen zeichnen', render: (level, onSolved) => <DrawTask level={level} onSolved={onSolved} fromGiven={false} /> },
+  { id: 'read', label: 'Maße ablesen', render: (level, onSolved) => <ReadTask level={level} onSolved={onSolved} /> },
+  { id: 'rules', label: 'Stimmt das?', render: (level, onSolved) => <RuleTask level={level} onSolved={onSolved} /> },
+];
+
+const VIEW_EXERCISES: Exercise[] = [
+  { id: 'match', label: 'Ansicht erkennen', render: (level, onSolved) => <MatchTask level={level} onSolved={onSolved} /> },
+  { id: 'sketch', label: 'Ansichten zeichnen', render: (level, onSolved) => <SketchViewsTask level={level} onSolved={onSolved} /> },
+  { id: 'build', label: 'Nach Ansichten bauen', render: (level, onSolved) => <BuildViewsTask level={level} onSolved={onSolved} /> },
+];
+
+function Exercises({ list, intro, progress, onSolved }: { list: Exercise[]; intro: React.ReactNode; progress: FaltProgress; onSolved: (kind: SketchKind | ViewKind) => void }) {
+  const [task, setTask] = useState(list[0]!.id);
+  const [level, setLevel] = useState<Level>('leicht');
+  const current = list.find((t) => t.id === task) ?? list[0]!;
+  return (
+    <>
+      {intro}
+      <div className="kns-falt-actions kns-falt-tasks" role="group" aria-label="Aufgabe">
+        {list.map((t) => (
+          <KnsButton key={t.id} variant={t.id === current.id ? 'primary' : 'secondary'} onClick={() => setTask(t.id)}>
+            {t.label}
+            {progress.solved[t.id] ? ` ✓ ${progress.solved[t.id]}` : ''}
+          </KnsButton>
+        ))}
+      </div>
+      <div className="kns-falt-actions" role="group" aria-label="Weg">
+        {(['leicht', 'schwer'] as const).map((l) => (
+          <KnsButton key={l} variant={l === level ? 'primary' : 'secondary'} onClick={() => setLevel(l)}>
+            {l === 'leicht' ? 'Leichter Weg' : 'Schwerer Weg'}
+          </KnsButton>
+        ))}
+      </div>
+      <div key={`${current.id}:${level}`}>{current.render(level, onSolved)}</div>
+    </>
+  );
+}
+
+const SKETCH_RULES = (
+  <KnsSection title="So zeichnest du ein Schrägbild">
+    <ul className="kns-falt-facts">
+      <li>Die Vorderfläche zeichnest du in wahrer Größe: 1 cm sind 2 Kästchen.</li>
+      <li>Kanten nach hinten laufen schräg nach rechts oben (45°) und werden auf die Hälfte verkürzt. Auf Karopapier: 1 cm nach hinten ist 1 Kästchendiagonale.</li>
+      <li>Kanten, die man nicht sieht, zeichnest du gestrichelt.</li>
+    </ul>
+  </KnsSection>
+);
+
+const VIEW_RULES = (
+  <KnsSection title="Ansichten">
+    <ul className="kns-falt-facts">
+      <li>Die Ansicht von oben heißt Grundriss, die Ansicht von vorne heißt Aufriss.</li>
+      <li>Dazu kommen die Ansichten von rechts und von links. Sie sind Spiegelbilder voneinander.</li>
+      <li>In einer Ansicht sieht man nicht, wie weit etwas hinten steht.</li>
+    </ul>
+  </KnsSection>
+);
+
+export function ConsoleFalten({ topic: initial }: { topic?: string }) {
+  const topic: Topic = TOPICS.find((t) => t.id === initial)?.id ?? 'netze';
   const [step, setStep] = useState<Step>('entdecken');
   const [progress, setProgress] = useState(loadProgress);
   const update = (next: FaltProgress) => {
@@ -147,20 +225,34 @@ export function ConsoleFalten() {
     const counted = collect(progress, faces).progress;
     update({ ...counted, solved: { ...counted.solved, [kind]: (counted.solved[kind] ?? 0) + 1 } });
   };
+  const count = (kind: SketchKind | ViewKind) => update({ ...progress, solved: { ...progress.solved, [kind]: (progress.solved[kind] ?? 0) + 1 } });
   return (
     <ConsoleFrame tab="learn">
-      <KnsPage title="Faltwerkstatt" subtitle="Netze von Würfel und Quader. Dein Stand bleibt auf diesem Gerät.">
-        <div className="kns-falt-actions" role="group" aria-label="Lernweg">
-          {STEPS.map((s) => (
-            <KnsButton key={s.id} variant={s.id === step ? 'primary' : 'secondary'} aria-pressed={s.id === step} onClick={() => setStep(s.id)}>
-              {s.label}
+      <KnsPage title="Faltwerkstatt" subtitle="Netze, Schrägbild und Ansichten. Dein Stand bleibt auf diesem Gerät.">
+        <div className="kns-falt-actions" role="group" aria-label="Thema">
+          {TOPICS.map((t) => (
+            <KnsButton key={t.id} variant={t.id === topic ? 'primary' : 'secondary'} aria-pressed={t.id === topic} onClick={() => (window.location.hash = t.id === 'netze' ? paths.faltwerkstatt : `${paths.faltwerkstatt}/${t.id}`)}>
+              {t.label}
             </KnsButton>
           ))}
         </div>
-        {step === 'entdecken' && <Discover />}
-        {step === 'merken' && <Remember />}
-        {step === 'ueben' && <Practice progress={progress} onSolved={solved} />}
-        {step === 'sammeln' && <Collection progress={progress} onReset={() => update(EMPTY_PROGRESS)} />}
+        {topic === 'schraegbild' && <Exercises list={SKETCH} intro={SKETCH_RULES} progress={progress} onSolved={count} />}
+        {topic === 'ansichten' && <Exercises list={VIEW_EXERCISES} intro={VIEW_RULES} progress={progress} onSolved={count} />}
+        {topic === 'netze' && (
+          <>
+            <div className="kns-falt-actions" role="group" aria-label="Lernweg">
+              {STEPS.map((s) => (
+                <KnsButton key={s.id} variant={s.id === step ? 'primary' : 'secondary'} aria-pressed={s.id === step} onClick={() => setStep(s.id)}>
+                  {s.label}
+                </KnsButton>
+              ))}
+            </div>
+            {step === 'entdecken' && <Discover />}
+            {step === 'merken' && <Remember />}
+            {step === 'ueben' && <Practice progress={progress} onSolved={solved} />}
+            {step === 'sammeln' && <Collection progress={progress} onReset={() => update(EMPTY_PROGRESS)} />}
+          </>
+        )}
       </KnsPage>
     </ConsoleFrame>
   );
