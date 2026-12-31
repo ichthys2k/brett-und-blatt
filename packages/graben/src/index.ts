@@ -4,6 +4,7 @@ export * from './deeds';
 export * from './shared';
 export * from './work';
 export * from './plan';
+export * from './orders';
 export * from './hud';
 export * from './pointer';
 export * from './recipes';
