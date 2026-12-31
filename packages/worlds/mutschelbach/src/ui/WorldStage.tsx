@@ -213,7 +213,8 @@ import { GEBER, LEERE_LAGE, auftragsBau, auftragsFlaeche, auftragsStationAn, auf
 import { AUFTRAEGE, FEST_AUFTRAEGE, PFERD_AUFTRAEGE, auftragMitId } from '../auftragsDaten';
 import { belegteFlaechen } from '../grasnarbe';
 import { groundField, terrainSource, withTerrain } from '../abbau';
-import { fremdBauten, offeneAuftraege } from '../fremdbauten';
+import { bauplaetze, fremdBauten, offeneAuftraege } from '../fremdbauten';
+import { ohneHaeuser } from '../haeuserWeichen';
 import { forestSource, openForest } from '../forst';
 import { marbachBlocker } from '../pferd/marbach';
 import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, weltStand, type Welt } from '../welt';
@@ -1007,13 +1008,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // Testzugang zu den Pferden; dann steht auch das Gestüt Marbach (`pferd/marbach.ts`).
   const pferdAn = useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []);
-  const welt = useMemo(() => {
+  const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const w = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stadtStand]);
+  // Unter Bauplätzen stehen keine Häuser (#2577). Gleiche Häuser ergeben dasselbe Objekt, sonst baute die Physik neu.
+  const plaetzeBelegt = useSyncExternalStore(bauplaetze.subscribe, bauplaetze.get);
+  const welt = useMemo(() => ohneHaeuser(ganzeWelt, plaetzeBelegt), [ganzeWelt, plaetzeBelegt]);
   const weltRef = useRef(welt);
   weltRef.current = welt;
   // Steht eine Fabrik im Weg, ziehen Aufträge um und die Orte der Geschichten nehmen ihren Ersatzplatz.

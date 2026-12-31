@@ -6,8 +6,9 @@ import { LOT, Village, hasSettlement, settlementOf, type HouseKind, type Lot, ty
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { cellsAt } from '@brett-und-blatt/fabrik-gelaende/projects';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
-import { holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
+import { holeSpielWelt, ohneHaeuser } from '@brett-und-blatt/world-mutschelbach';
 
+import { clear } from './cleared';
 import { projectAt, projectsOn } from './projectSite';
 
 export interface VillageView {
@@ -19,10 +20,10 @@ export interface VillageView {
 
 const villages = new WeakMap<Hill, Village>();
 
-/** Auf selbst angelegten Plätzen stehen womöglich noch Stadthäuser, und Straßen führen darüber. Hang und Talplatz sind frei. `half`: halbe Kante der Stelle. */
+/** Auf selbst angelegten Plätzen stehen womöglich Mauern und Wahrzeichen, und Straßen führen darüber; die Wohnhäuser dort sind weg. Hang und Talplatz sind frei. `half`: halbe Kante der Stelle. */
 export function occupiedAt(hill: Hill, half = 0.5): Occupied | undefined {
   if (!hill.area.plot) return undefined;
-  const { kollision, relief } = holeSpielWelt();
+  const { kollision, relief } = ohneHaeuser(holeSpielWelt(), [clear(hill.area)]);
   return (x, z) => kollision.blocked(x, z, half + 0.4) || [[0, 0], [half, half], [-half, half], [half, -half], [-half, -half]].some(([dx, dz]) => relief.boden?.(x + dx!, z + dz!) === 'weg');
 }
 

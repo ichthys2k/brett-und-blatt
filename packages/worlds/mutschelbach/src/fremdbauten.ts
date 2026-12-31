@@ -33,6 +33,9 @@ export class FremdBauten {
 /** Die Flächen der gespielten Welt. */
 export const fremdBauten = new FremdBauten();
 
+/** Die Bauplätze der Fabrik als ganze Flächen: Darunter weichen die Wohnhäuser (`haeuserWeichen.ts`). */
+export const bauplaetze = new FremdBauten();
+
 export const schneiden = (a: Grundflaeche, b: Grundflaeche): boolean => a.x1 > b.x0 && a.x0 < b.x1 && a.z1 > b.z0 && a.z0 < b.z1;
 
 /** Der Platz eines Auftrags, an dem noch etwas zu tun ist (die Welt meldet sie, der Bauzeiger fragt). */
