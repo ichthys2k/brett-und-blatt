@@ -24,6 +24,7 @@ import { stadtBauten, zeilenBau, type Frei, type Kuerzungen } from './bauten';
 import { neuerBoden } from './boden';
 import { NEUE_HAEUSER } from './haeuser';
 import { inMauer } from './plan';
+import { mitTorPfosten, ohneTorPfosten } from './pfosten';
 import { GASSE_NORD, GASSE_SUED, raeume, vorDerMauer } from './raum';
 import { hoheNachbarn, ohneSeitenplatten, spreuerhofBau, spreuerhofSchilder } from './spreuerhof';
 import { stadtNeuAn } from './an';
@@ -165,7 +166,7 @@ export interface NeueStadt {
 }
 
 export function neueStadt(welt: Welt): NeueStadt {
-  const w0 = raeume(welt);
+  const w0 = raeume(ohneTorPfosten(welt));
   const alt = (t: { from: string }, x: number, z: number) => ALT.test(t.from) || ((t.from === 'wald' || t.from === 'baum') && stadtFlaeche(x, z));
   const w1 = vorDerMauer(mitBlockern({ ...w0, teile: w0.teile.filter((t) => !alt(t, t.pos[0], t.pos[2])) }, w0.blocker.filter((q) => !alt(q, ...mitte(q)))));
   const gasse = viertelBau();
@@ -191,7 +192,8 @@ export function neueStadt(welt: Welt): NeueStadt {
     .map((t): WeltTeil => (t.from === 'wald' ? { ...t, pos: [t.pos[0], t.pos[1] + boden.y(t.pos[0], t.pos[2]) - w1.relief.y(t.pos[0], t.pos[2]), t.pos[2]] } : t));
   const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...haeuserFlaechen];
   const wegweiser = [...(w1.wegweiser ?? []), ...spreuerhofSchilder()];
-  return { welt: mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile], zeilenHaeuser: haeuser, wegweiser }, fest), boden), kuerzungen };
+  const fertig = mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile], zeilenHaeuser: haeuser, wegweiser }, fest), boden);
+  return { welt: mitTorPfosten(fertig), kuerzungen };
 }
 
 export function mitNeuerStadt(welt: Welt, an: boolean): Welt {

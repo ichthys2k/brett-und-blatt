@@ -121,3 +121,16 @@ export function abstandMauer(x: number, z: number): number {
   }
   return d;
 }
+
+/** Name des Viertels an `(x, z)` für die Ortsanzeige, grob entlang der Trennzeilen; außerhalb der Mauer `null`. */
+export function viertelName(x: number, z: number): string | null {
+  if (!inMauer(x, z)) return null;
+  const name = (id: (typeof QUARTIERE)[number]['id']) => QUARTIERE.find((q) => q.id === id)!.name;
+  // Die Spielgärten liegen nördlich der Brettgasse, der Kirchberg im Nordosten.
+  if (z < -55 && x < 7) return name('spielgaerten');
+  if (z < -28 && x > 30) return name('kirchberg');
+  if (x < -30) return name(z < 20 ? 'brettgasse' : 'gelehrte');
+  if (x > 30) return name('abenteuer');
+  if (z > 30) return name(x < -20 ? 'gelehrte' : 'tor');
+  return name(z < -28 ? 'brettgasse' : 'markt');
+}

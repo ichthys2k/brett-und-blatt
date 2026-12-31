@@ -17,7 +17,8 @@ import { inDerStrasse, laengsBlick, SPREUERHOF } from '../src/stadtNeu/spreuerho
 import { glockenOrt } from '../src/glocke';
 import { neuerBoden } from '../src/stadtNeu/boden';
 import { hausNetz } from '../src/stadtNeu/hausNetz';
-import { inMauer, KIRCHBERG, NEUE_TORE, QUARTIERE } from '../src/stadtNeu/plan';
+import { inMauer, KIRCHBERG, NEUE_TORE, QUARTIERE, viertelName } from '../src/stadtNeu/plan';
+import { TOR_PFOSTEN } from '../src/stadtNeu/pfosten';
 import { ohneNeueStadt } from '../src/stadtNeu/an';
 
 const basis = holeSpielWelt();
@@ -210,6 +211,16 @@ describe('Stadt neu: Mauer, Viertel und Kirchberg', () => {
       expect(neu.kollision.blockedAt(h.cx, h.cz, RADIUS, 0.5)).toBe(true);
     });
     expect(neu.teile.filter((t) => t.from === 'stadtneu-zeile' && t.model !== 'wall')).toEqual([]);
+  });
+
+  it('Wegweiser ziehen an die neuen Tore, und die Ortsanzeige kennt die neuen Viertel', () => {
+    for (const [id, [x, z]] of Object.entries(TOR_PFOSTEN)) {
+      const stand = mitOrten.wegweiser!.find((s) => s.id === `pfosten-${id}-0`)!.boden!;
+      expect(Math.hypot(stand[0] - x, stand[1] - z), id).toBeLessThan(8);
+      expect(mitOrten.wegweiser!.filter((s) => s.id === `pfosten-${id}-0`)).toHaveLength(1);
+    }
+    for (const q of QUARTIERE) expect(viertelName(q.ziel[0], q.ziel[1]), q.id).toBe(q.name);
+    expect(viertelName(300, 0)).toBeNull();
   });
 
   it('die Glockengeschichte findet ihre Stellen am Glockenturm', () => {
