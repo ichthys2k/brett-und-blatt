@@ -13,6 +13,8 @@ import { LOBBY_WORLD_ID } from '../../lib/worlds';
 import { ConsoleWorld } from '../welten/ConsoleWorld';
 import { homeFactory, homeId } from '../graben/homeSite';
 import { useFactorySave } from './useFactorySave';
+import { Erdarbeit } from '@brett-und-blatt/fabrik-gelaende/erdarbeit';
+import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { NO_PURSE } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { FACTORY_SPOT } from './cleared';
 import { useFactoryShell } from './useFactoryShell';
@@ -20,8 +22,8 @@ import { useFactoryShell } from './useFactoryShell';
 const TO_FACTORY = { id: 'fabrik', label: 'Zur Fabrik', ...FACTORY_SPOT };
 const DigWorld = lazy(() => import('../graben/DigWorld').then((m) => ({ default: m.DigWorld })));
 
-/** `rail`: eigene Bahn (`bahn=1`, nur ohne Graben). `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. */
-export function FactoryWorld({ dig = false, mine, home = false, rail = false }: { dig?: boolean; mine?: string | undefined; home?: boolean; rail?: boolean }) {
+/** `rail`: eigene Bahn (`bahn=1`, nur ohne Graben). `dig`: daneben graben (`?graben=1` bzw. `?abbauberg=`); `mine`: Berg, an dem es losgeht; `home`: beides am festen Stand dieses Passes. `planning`: Geländeaufträge planen (`auftrag=1`). */
+export function FactoryWorld({ dig = false, mine, home = false, rail = false, planning = false }: { dig?: boolean; mine?: string | undefined; home?: boolean; rail?: boolean; planning?: boolean | undefined }) {
   // Die Gleise stehen auf dem Gerät und nennen Plätze über ihre Nummer.
   const rails = useRef<RailStore | null>(null);
   const { loaded, note } = useFactorySave(true, false, home ? homeFactory : undefined, (area) => rails.current?.forget(area));
@@ -31,6 +33,18 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
   useLayoutEffect(() => {
     if (runner) runner.purse = !dig ? null : work ? { count: (key) => work.goods(key), take: (key, n) => work.takeGoods(key, n), give: (key, n) => work.giveGoods(key, n) } : NO_PURSE;
   }, [runner, dig, work]);
+  // Geländeaufträge arbeiten die Träger ab (nur mit Anlieferung); am gemeinsamen Berg sind andere dabei, dort nicht.
+  useLayoutEffect(() => {
+    if (!runner || !work) return undefined;
+    const { works } = runner;
+    works.nearOpenLand = (tx, tz) => work.nearLand(tx, tz);
+    works.erdarbeit = mine === undefined ? new Erdarbeit(works, work) : null;
+    return () => {
+      works.erdarbeit = null;
+    };
+  }, [runner, work, mine]);
+  // Auch wo die Fabrik den Boden lässt, darf über dem Platz kein offenes Land entstehen. Ist ihr Stand nicht lesbar, nirgends.
+  const plotAt = useMemo(() => runner && ((tx: number, tz: number) => runner.locked !== null || taken(runner.works.hills.map(({ area }) => area), tx, tz) !== null), [runner]);
   const depot = useMemo(() => runner && { count: (key: string) => runner.stored(key), take: (key: string, n: number) => runner.withdraw(key, n) }, [runner]);
   // Ändert ein Geländeauftrag einen Platz, muss die Fabrik das sichern.
   const grounds = useMemo(() => {
@@ -65,7 +79,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false }: 
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} guest={{ depot, grounds, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, tasten, onWork: setWork }} />
+          <DigWorld mine={mine} home={home} planning={planning} guest={{ depot, grounds, plotAt, inhalt, solids, frei: cleared, travel, reise, field: loaded?.runner.works.field ?? null, covered: building, spot: FACTORY_SPOT, near, context, tasten, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} factory werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}

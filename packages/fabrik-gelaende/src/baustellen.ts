@@ -112,7 +112,7 @@ function quellenVon(works: Works): Quellen {
   };
 }
 
-/** Alle Fuhren gehören zu Bestellungen; Arbeit im Gelände schließt erst P9 an. */
+/** Alle Fuhren gehören zu Bestellungen; Arbeit im Gelände steht nie im Fuhrwerk (`erdarbeit.ts`). */
 const KEINE_ZIELE: Ziele = { gib: () => {}, arbeite: () => {} };
 
 // ---------------------------------------------------------------- Setzen und abbrechen

@@ -15,7 +15,7 @@ import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
 import { planTargets, type PlanShape } from './plan';
-import { heapSpot, nextOrderJob, orderState, type OrderJob, type OrderSite, type OrderState } from './orders';
+import { heapSpot, nextOrderJob, orderState, renewJob, scopedSite, type OrderJob, type OrderScope, type OrderSite, type OrderState } from './orders';
 import { layAt } from './heaps';
 import { type Depot, broughtTo, goodsLeft, jobPoints, needsFactory, type JobSite } from './jobs';
 import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
@@ -593,6 +593,12 @@ export class DigWork implements LiveField {
     return true;
   }
 
+  /** Ist diese Kachel oder eine ihrer Nachbarn offenes Land? */
+  nearLand(tx: number, tz: number): boolean {
+    for (let b = tz - 1; b <= tz + 1; b++) for (let a = tx - 1; a <= tx + 1; a++) if (this.land.has(a, b)) return true;
+    return false;
+  }
+
   /** Liegen alle Punkte schon dort, wo man arbeiten darf? Öffnet nichts. */
   protected canOrder(targets: readonly OrderPoint[]): boolean {
     return this.orderIssues(targets).length === 0 && (this.place.land !== undefined || targets.every(({ i, j }) => this.orderEntry(i, j) !== null));
@@ -706,10 +712,10 @@ export class DigWork implements LiveField {
     return this.soilNow;
   }
 
-  /** Der nächste Handgriff an den Aufträgen (`orders.ts`); `null` = gerade ist nichts zu tun. */
-  nextOrderJob(): OrderJob | null {
+  /** Der nächste Handgriff an den Aufträgen (`orders.ts`); `null` = gerade ist nichts zu tun. `scope`: nur, was es zulässt. */
+  nextOrderJob(scope?: OrderScope): OrderJob | null {
     this.finishOrders();
-    return nextOrderJob(this.ordersNow, this.soilNow, this.orderSite);
+    return nextOrderJob(this.ordersNow, scope?.soil ?? this.soilNow, scope ? scopedSite(this.orderSite, scope) : this.orderSite);
   }
 
   orderState(id: string): OrderState | null {
@@ -720,10 +726,10 @@ export class DigWork implements LiveField {
 
   /**
    * Führt den nächsten Handgriff aus und gibt ihn zurück; `null` = nichts zu tun. Boden und Haufen ändern sich zusammen.
-   * Nachrutschen rechnet wie immer `step`.
+   * Nachrutschen rechnet wie immer `step`. `planned`: genau diesen Handgriff aus `nextOrderJob`, soweit er noch geht.
    */
-  workOrder(): OrderJob | null {
-    const job = this.nextOrderJob();
+  workOrder(planned?: OrderJob): OrderJob | null {
+    const job = planned ? renewJob(planned, this.ordersNow, this.soilNow, this.orderSite) : this.nextOrderJob();
     if (!job) return null;
     const done = job.kind === 'fell' ? this.fellForOrder(job.tree!) : job.kind === 'dig' ? this.digForOrder(job) : this.dumpForOrder(job);
     return done ? job : null;
