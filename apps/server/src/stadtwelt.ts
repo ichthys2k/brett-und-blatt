@@ -255,8 +255,8 @@ export class CityWork extends DurableObject<CityEnv> {
       version: CITY_RULES,
       // Zählt nur beim Anlegen, und nur der Schalter für alle, nicht die Testliste einzelner Klassen.
       first: () => firstCity(crypto.randomUUID(), featuresFromEnv(this.env.FREIGABEN).has('stadt-anlieferung')),
-      // Auch hier nur der Schalter für alle. Private Welten bleiben ohne Planungen: Ihr Datenschutztext nennt sie nicht.
-      build: (entries, base) => buildCity(entries, base, journal, city === 'offen', !isFriends(city), !isFriends(city) && featuresFromEnv(this.env.FREIGABEN).has('stadt-gleisplan')),
+      // Auch hier nur der Schalter für alle.
+      build: (entries, base) => buildCity(entries, base, journal, city === 'offen', !isFriends(city), featuresFromEnv(this.env.FREIGABEN).has('stadt-gleisplan')),
     }, Date.now());
     storage.sql.exec("INSERT OR REPLACE INTO kopf VALUES ('stadt', ?)", JSON.stringify(city));
     return this.room;

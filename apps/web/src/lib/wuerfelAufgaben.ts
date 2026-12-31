@@ -2,7 +2,7 @@
  * Würfel-Aufgaben der Faltwerkstatt: Würfel zuordnen, Augenzahlen, Lage der Flächen, Ecken beschriften, Ecke färben.
  * Grundlage ist die Lage jeder Netzfläche am gefalteten Würfel. Die bedruckte Seite zeigt nach außen.
  */
-import { cellsToRects, foldNet, hingeSide, Rng, type NetRect } from '@brett-und-blatt/engine';
+import { cellsToRects, cuboidNet, foldNet, hingeSide, Rng, type NetRect } from '@brett-und-blatt/engine';
 import { CUBE_NET_LIST, turn, type Level } from './faltAufgaben';
 
 export type Vec = readonly [number, number, number];
@@ -189,4 +189,86 @@ export function tipTask(rng: Rng): { faces: NetRect[]; wanted: FaceCorner[]; giv
   const start = cornerPoint(f[rng.int(6)]!, rng.pick(CORNERS));
   const wanted = faces.flatMap((_, i) => CORNERS.flatMap((at, c): FaceCorner[] => (same(cornerPoint(f[i]!, at), start) ? [`${i}:${c}`] : [])));
   return { faces, wanted, given: rng.pick(wanted) };
+}
+
+/* ---------- Kanten beschriften (Quader) ---------- */
+
+/** Die zwölf Kanten zwischen den Ecken A bis H: unten a–d, senkrecht e–h, oben i–l. */
+export const EDGES = {
+  a: 'AB',
+  b: 'BC',
+  c: 'CD',
+  d: 'AD',
+  e: 'AE',
+  f: 'BF',
+  g: 'CG',
+  h: 'DH',
+  i: 'EF',
+  j: 'FG',
+  k: 'GH',
+  l: 'EH',
+} as const;
+export type Edge = keyof typeof EDGES;
+export const EDGE_NAMES = Object.keys(EDGES) as Edge[];
+
+export interface NetSide {
+  /** Mitte der Seite im Netz. */
+  x: number;
+  y: number;
+  edge: Edge;
+}
+
+/** Alle Flächenseiten eines Quadernetzes (Faltkanten einmal) mit der Körperkante, die daraus wird. */
+export function netSides(faces: readonly NetRect[]): NetSide[] {
+  const f = frames(faces);
+  const sides = new Map<string, NetSide>();
+  faces.forEach((face, i) =>
+    CORNERS.forEach((from, c) => {
+      const to = CORNERS[(c + 1) % 4]!;
+      const x = face.x + ((from[0] + to[0]) / 2) * face.w;
+      const y = face.y + ((from[1] + to[1]) / 2) * face.h;
+      const ends = [letterAt(cornerPoint(f[i]!, from)), letterAt(cornerPoint(f[i]!, to))].sort().join('');
+      sides.set(`${x},${y}`, { x, y, edge: EDGE_NAMES.find((e) => EDGES[e] === ends)! });
+    }),
+  );
+  return [...sides.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+export function edgeTask(rng: Rng, level: Level): { faces: NetRect[]; size: [number, number, number]; sides: NetSide[]; given: number[]; asked: number[] } {
+  const cells = turn(rng.pick(CUBE_NET_LIST), rng);
+  const front = rng.int(cells.length);
+  const faces = cuboidNet([cells[front]!, ...cells.filter((_, i) => i !== front)], rng.shuffle([2, 3, 4]) as [number, number, number]);
+  // Tiefe: Die vier Nachbarn der Vorderfläche zeigen mit einer Kante nach hinten.
+  const near = faces.findIndex((face, i) => i > 0 && hingeSide(faces[0]!, face) !== null);
+  const side = hingeSide(faces[0]!, faces[near]!)!;
+  const depth = side === 'left' || side === 'right' ? faces[near]!.w : faces[near]!.h;
+  const sides = netSides(faces);
+  const { x, y, w, h } = faces[0]!;
+  const at = (px: number, py: number) => sides.findIndex((s) => s.x === px && s.y === py);
+  // a und e stehen an der Vorderfläche (unten und links).
+  const given = [at(x + w / 2, y + h), at(x, y + h / 2)];
+  const open = rng.shuffle(sides.map((_, i) => i).filter((i) => !given.includes(i)));
+  return { faces, size: [w, h, depth], sides, given, asked: (level === 'leicht' ? open.slice(0, 4) : open.slice(0, 9)).sort((a, b) => a - b) };
+}
+
+/* ---------- Linien übertragen ---------- */
+
+/** Diagonale auf einer Netzfläche: `/` von links unten nach rechts oben, `\` von links oben nach rechts unten. */
+export type Slant = '/' | '\\';
+
+/** Die beiden Raumecken der Diagonale. */
+export function diagonalEnds(frame: Frame, slant: Slant): [Vec, Vec] {
+  return slant === '/' ? [cornerPoint(frame, [0, 1]), cornerPoint(frame, [1, 0])] : [cornerPoint(frame, [0, 0]), cornerPoint(frame, [1, 1])];
+}
+
+/** Fläche 0 ist vorne; `lines` nennt je bemalter Fläche die Diagonale. */
+export function lineTask(rng: Rng, level: Level): { faces: NetRect[]; bottom: number; lines: Record<number, Slant> } {
+  const net = randomCubeNet(rng);
+  const front = rng.int(net.length);
+  const faces = [net[front]!, ...net.filter((_, i) => i !== front)];
+  const bottom = frames(faces).findIndex((f) => f.n[1] === -1);
+  const painted = rng.shuffle([0, 1, 2, 3, 4, 5]).slice(0, level === 'leicht' ? 2 : 4);
+  const lines: Record<number, Slant> = {};
+  for (const i of painted) lines[i] = rng.chance(0.5) ? '/' : '\\';
+  return { faces, bottom, lines };
 }
