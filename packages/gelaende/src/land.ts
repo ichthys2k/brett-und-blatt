@@ -23,6 +23,18 @@ export const isLandId = (id: string): boolean => /^land-m?\d+-m?\d+$/.test(id);
 /** Haben zwei Rechtecke eine gemeinsame Kante oder Ecke oder überdecken sie sich? */
 export const touches = (a: Region, b: Region): boolean => a.tx <= b.tx + b.tw && b.tx <= a.tx + a.tw && a.tz <= b.tz + b.th && b.tz <= a.tz + a.th;
 
+/**
+ * Kennungen der Gebiete, die zum offenen Land gehören: die Kacheln selbst und alle Gruben, die sie (auch über andere Gruben)
+ * berühren.
+ */
+export function connectedLand(regions: readonly Region[]): Set<string> {
+  const found = regions.filter(({ id }) => isLandId(id));
+  for (let n = 0; n < found.length; n++) {
+    for (const region of regions) if (!found.includes(region) && touches(region, found[n]!)) found.push(region);
+  }
+  return new Set(found.map(({ id }) => id));
+}
+
 interface Cluster {
   site: DigSite;
   pieces: Region[];

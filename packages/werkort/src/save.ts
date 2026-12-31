@@ -5,22 +5,24 @@
  */
 import type { SavedFactory } from '@brett-und-blatt/fabrik';
 import {
-  TILE_CELLS, TILE_SLOTS, checkRegion, editable, locate, stampState, tileKey, validColumn, validForest, validForestState, validGround,
+  TILE_CELLS, TILE_SLOTS, checkRegion, connectedLand, editable, editableIn, locate, stampState, tileKey, validColumn, validForest, validForestState, validGround,
   type Column, type ForestState, type FrozenForest, type FrozenGround, type LayerStamp, type Region, type WorldVersions,
 } from '@brett-und-blatt/gelaende';
 import { checkBag, type Bag } from './bag';
 import { checkCredits, type Credit } from './credit';
 import { EMPTY_GEAR, validGear, type Gear } from './gear';
-import { checkHeaps, type Heap } from './heaps';
+import { checkHeaps, checkSoil, type Heap, type SoilHeap } from './heaps';
 import { jobRows, readJobs } from './jobs';
+import { orderRows, readOrders } from './orders';
 import { readStations, stationRows } from './stations';
 import { validCuts, type WildCut } from './wild';
 import { PART_ID, type Grove, type Pit, type MemberHand, type Plant, type Worksite } from './worksite';
 
 /** Bei jeder Änderung des Formats erhöhen. Ältere Stände müssen lesbar bleiben. 2 = Werkzeuge und Wald, 3 = Gutschriften aus Abbaubergen,
  * 4 = Werkbank und Ofen, 5 = Aufträge der Leute, 6 = Holz aus der ganzen Welt,
- * 7 = Beutel und Werkzeug je Person in einer Gruppe, 8 = abgelegte Waren. */
-export const WORKSITE_FORMAT = 8;
+ * 7 = Beutel und Werkzeug je Person in einer Gruppe, 8 = abgelegte Waren, 9 = Geländeaufträge, Erdhaufen und offenes Land
+ * (Säulen an den Nähten zwischen Kacheln). */
+export const WORKSITE_FORMAT = 9;
 
 export type SavedWorksite = Record<string, string>;
 
@@ -50,6 +52,9 @@ const JOBS = 'anliegen';
 const WILD = 'wildholz';
 /** Seit Fassung 8; fehlt, solange nichts am Boden liegt. */
 const HEAPS = 'haufen';
+/** Seit Fassung 9; fehlen, solange es keine gibt. */
+const ORDERS = 'auftraege';
+const SOIL = 'erdhaufen';
 /** Je Person ein Eintrag `person:<Kennung>`, seit Fassung 7. */
 const HAND = 'person:';
 const MEMBER = /^[0-9a-f]{8}$/;
@@ -114,12 +119,14 @@ export function pitEntries(pit: Pit): SavedWorksite {
 }
 
 export function saveWorksite(worksite: Worksite): SavedWorksite {
-  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, wild, heaps, stations, jobs, plants, hands } = worksite;
+  const { id, revision, tick, nextSeq, bag, gear, credits, pits, groves, wild, heaps, orders, soil, stations, jobs, plants, hands } = worksite;
   const saved: SavedWorksite = { [BAG]: JSON.stringify(bag), [GEAR]: JSON.stringify(gear), [STATIONS]: JSON.stringify(stationRows(stations)) };
   if (credits.length) saved[CREDITS] = JSON.stringify(credits);
   if (jobs.length) saved[JOBS] = JSON.stringify(jobRows(jobs));
   if (wild.length) saved[WILD] = JSON.stringify(wild);
   if (heaps.length) saved[HEAPS] = JSON.stringify(heaps);
+  if (orders.length) saved[ORDERS] = JSON.stringify(orderRows(orders));
+  if (soil.length) saved[SOIL] = JSON.stringify(soil);
   for (const { member, bag: own, gear: tools } of hands) saved[HAND + member] = JSON.stringify({ bag: own, gear: tools });
   for (const pit of pits) Object.assign(saved, pitEntries(pit));
   for (const { region, natural, state, openedAt, tick: grown } of groves) {
@@ -168,10 +175,11 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     // Auch was der Kopf nicht nennt, wäre verloren.
     const groveIds = head.groves ?? [];
     const known = [...head.pits.map((id) => pitKey(id, '')), ...groveIds.map((id) => groveKey(id, '')), ...head.plants.map(({ id }) => plantKey(id))];
-    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !(key === JOBS && head.format >= 5) && !(key === WILD && head.format >= 6) && !(key === HEAPS && head.format >= 8) && !(key.startsWith(HAND) && head.format >= 7) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
+    if (Object.keys(saved).some((key) => key !== HEAD && key !== BAG && !(key === CREDITS && head.format >= 3) && !(key === GEAR && head.format >= 2) && !(key === STATIONS && head.format >= 4) && !(key === JOBS && head.format >= 5) && !(key === WILD && head.format >= 6) && !(key === HEAPS && head.format >= 8) && !((key === ORDERS || key === SOIL) && head.format >= 9) && !(key.startsWith(HAND) && head.format >= 7) && !known.some((prefix) => key.startsWith(prefix)))) return BROKEN;
     const pits: Pit[] = [];
+    const open = head.format < 9 ? undefined : openLand(saved, head.pits);
     for (const id of head.pits) {
-      const read = loadPit(saved, id, world);
+      const read = loadPit(saved, id, world, open?.ids.has(id) ? open.tiles : undefined);
       if (typeof read === 'string') return read === 'newer' ? NEWER : BROKEN;
       const { region } = read;
       if (region.layer !== 'group' || region.owner !== head.id || checkRegion(pits.map((p) => p.region), region) !== null) return BROKEN;
@@ -202,6 +210,11 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
     const heaps = JSON.parse(saved[HEAPS] ?? '[]') as Heap[];
     const lying = checkHeaps(heaps, MEMBER);
     if (lying !== 'ok') return lying === 'unknown' ? NEWER : BROKEN;
+    const orders = readOrders(JSON.parse(saved[ORDERS] ?? '[]'));
+    if (!Array.isArray(orders)) return orders === 'unknown' ? NEWER : BROKEN;
+    const soil = JSON.parse(saved[SOIL] ?? '[]') as SoilHeap[];
+    const piled = checkSoil(soil);
+    if (piled !== 'ok') return piled === 'unknown' ? NEWER : BROKEN;
     const hands: MemberHand[] = [];
     for (const key of Object.keys(saved).filter((k) => k.startsWith(HAND)).sort()) {
       const member = key.slice(HAND.length);
@@ -211,7 +224,7 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
       if (known !== 'ok' || !MEMBER.test(member) || !validGear(own.gear)) return BROKEN;
       hands.push({ member, bag: readBag(own.bag), gear: readGear(own.gear) });
     }
-    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: readBag(bag!), gear: readGear(gear), credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, wild: wild.map(([x, z, since, work]): WildCut => [x, z, since, work]), heaps, stations, jobs, plants, hands } };
+    return { ok: true, worksite: { id: head.id, revision: head.revision, tick: head.tick, nextSeq: head.nextSeq, bag: readBag(bag!), gear: readGear(gear), credits: credits.map(({ mine, serial, taken }) => ({ mine, serial, taken })), pits, groves, wild: wild.map(([x, z, since, work]): WildCut => [x, z, since, work]), heaps, orders, soil, stations, jobs, plants, hands } };
   } catch {
     return BROKEN;
   }
@@ -220,16 +233,29 @@ export function loadWorksite(saved: SavedWorksite, world: WorldVersions): Worksi
 const readBag = ({ materials, wares }: Bag): Bag => ({ materials, wares });
 const readGear = ({ tools: { hoe, axe }, saplings }: Gear): Gear => ({ tools: { hoe, axe }, saplings });
 
-/** Liest ein Gebiet aus `pitEntries`. Wirft bei fehlenden Einträgen. Wem es gehören darf, prüft der Aufrufer. */
-export function loadPit(saved: SavedWorksite, id: string, world: WorldVersions): Pit | 'newer' | 'broken' {
+/** Die Gebiete, die im offenen Land aufgehen (`connectedLand`), und dessen Kacheln. */
+function openLand(saved: SavedWorksite, ids: readonly string[]): { ids: Set<string>; tiles: Open } {
+  const regions = ids.map((id) => (JSON.parse(saved[pitKey(id, 'kopf')]!) as PitHead).region);
+  const land = connectedLand(regions);
+  const tiles = new Set(regions.filter((r) => land.has(r.id)).flatMap((r) => [...tilesOf(r)].map(({ key }) => key)));
+  return { ids: land, tiles: (tx, tz) => tiles.has(tileKey(tx, tz)) };
+}
+
+type Open = (tx: number, tz: number) => boolean;
+
+/**
+ * Liest ein Gebiet aus `pitEntries`. Wirft bei fehlenden Einträgen. Wem es gehören darf, prüft der Aufrufer.
+ * `open` für Stücke im offenen Land: Dort ist auch die Naht zum Nachbarstück veränderlich.
+ */
+export function loadPit(saved: SavedWorksite, id: string, world: WorldVersions, open?: Open): Pit | 'newer' | 'broken' {
   const head = JSON.parse(saved[pitKey(id, 'kopf')]!) as PitHead;
   const state = stampState(head.stamp, world);
   if (state === 'newer') return 'newer';
   if (state === 'invalid' || !PART_ID.test(id) || head.region.id !== id || checkRegion([], head.region) !== null) return 'broken';
-  return readPit(head, saved) ?? 'broken';
+  return readPit(head, saved, open) ?? 'broken';
 }
 
-function readPit(head: PitHead, saved: SavedWorksite): Pit | null {
+function readPit(head: PitHead, saved: SavedWorksite, open?: Open): Pit | null {
   const { sliding } = head;
   const { id, layer, owner, tx, tz, tw, th } = head.region;
   const region: Region = { id, layer, owner, tx, tz, tw, th };
@@ -251,7 +277,9 @@ function readPit(head: PitHead, saved: SavedWorksite): Pit | null {
       const loose = Array.from({ length: flat.length / 2 }, (_, k) => [flat[2 * k]!, flat[2 * k + 1]!] as const);
       const index = at(n);
       const column = { firm: firm!, loose };
-      if (!validColumn(column, heights[index]!) || !editable(region, region.tx * TILE_CELLS + (index % width), region.tz * TILE_CELLS + Math.floor(index / width))) return null;
+      const i = region.tx * TILE_CELLS + (index % width);
+      const j = region.tz * TILE_CELLS + Math.floor(index / width);
+      if (!validColumn(column, heights[index]!) || !(open ? editableIn(open, i, j) : editable(region, i, j))) return null;
       columns.push([index, column]);
     }
   }
@@ -313,6 +341,8 @@ const WHOSE = /^fabrik:[^:]+:(erbauer|vorrat)$/;
 /** Der Stand zum bloßen Ansehen: was gegraben, gefällt und gebaut ist, ohne alles, was zu einer Person gehört. */
 export function shownEntries(saved: SavedWorksite): SavedWorksite {
   const shown = Object.fromEntries(Object.entries(saved).filter(([key]) => !key.startsWith(HAND) && !WHOSE.test(key)));
+  // `by` (Spalte 4) sagt, wer den Auftrag gab.
+  if (shown[ORDERS]) shown[ORDERS] = JSON.stringify((JSON.parse(shown[ORDERS]) as unknown[][]).map((row) => row.map((v, n) => (n === 3 ? '' : v))));
   if (shown[HEAPS]) shown[HEAPS] = JSON.stringify((JSON.parse(shown[HEAPS]) as Heap[]).map((heap) => heap.slice(0, 5)));
   shown[HEAD] = JSON.stringify({ ...(JSON.parse(shown[HEAD]!) as object), entries: Object.keys(shown).length });
   return shown;

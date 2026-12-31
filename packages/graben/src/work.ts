@@ -4,7 +4,7 @@
  * sich immer im selben Schritt.
  */
 import {
-  CELL_M, DigSite, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, inRegion, isLandId, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
+  CELL_M, DigSite, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
   type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions,
 } from '@brett-und-blatt/gelaende';
 import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, openPit, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
@@ -150,7 +150,7 @@ export class DigWork implements LiveField {
     this.tick = worksite.tick;
     this.nextSeq = worksite.nextSeq;
     this.land = new Land(place.strata, this.holds);
-    const inLand = connected(worksite.pits);
+    const inLand = connectedLand(worksite.pits.map(({ region }) => region));
     this.land.load(worksite.pits.filter(({ region }) => inLand.has(region.id)));
     for (const pit of worksite.pits) {
       if (inLand.has(pit.region.id)) this.pits.push(this.landEntry(pit));
@@ -488,7 +488,7 @@ export class DigWork implements LiveField {
 
   /** Gruben, die an offenes Land stoßen, gehen darin auf: Sonst bliebe an der Naht ein Steg stehen. */
   private absorb(): void {
-    const inLand = connected(this.pits.map(({ pit }) => pit));
+    const inLand = connectedLand(this.pits.map(({ pit }) => pit.region));
     for (const entry of this.own) {
       if (!inLand.has(entry.pit.region.id)) continue;
       const { region, ground } = entry.pit;
@@ -499,18 +499,21 @@ export class DigWork implements LiveField {
 
   /**
    * Öffnet die Kacheln des Rechtecks und eine Kachel Rand ringsum, soweit noch nicht offen; ihre Höhen werden dabei
-   * festgeschrieben. Geschlossene Kacheln im Rand bleiben zu. `false` und nichts geschieht: Die Welt erlaubt kein offenes Land,
+   * festgeschrieben. Geschlossene Kacheln im Rand bleiben zu; geschlossen ist auch, was an einen Fabrikplatz stößt. `false` und nichts geschieht: Die Welt erlaubt kein offenes Land,
    * das Rechteck selbst berührt eine geschlossene Kachel, oder es würden mehr als `MAX_REGION_TILES` Kacheln.
    */
   openLand({ tx, tz, tw, th }: Pick<Region, 'tx' | 'tz' | 'tw' | 'th'>): boolean {
     const rule = this.place.land;
     if (!rule || tw < 1 || th < 1) return false;
     const covered = (a: number, b: number): boolean => this.pits.some(({ pit: { region: r } }) => a >= r.tx && a < r.tx + r.tw && b >= r.tz && b < r.tz + r.th);
+    // Ein Platz, der ans offene Land stößt, ginge darin auf; das kommt erst mit Paket G7.
+    const plots = this.pits.filter(({ pit }) => pit.region.id.startsWith('fabrik-'));
+    const closed = (a: number, b: number): boolean => rule.closed?.(a, b) === true || plots.some(({ pit: { region: r } }) => touches(r, { ...r, tx: a, tz: b, tw: 1, th: 1 }));
     const fresh: Pit[] = [];
     for (let b = tz - 1; b <= tz + th; b++) {
       for (let a = tx - 1; a <= tx + tw; a++) {
         if (covered(a, b)) continue;
-        if (rule.closed?.(a, b)) {
+        if (closed(a, b)) {
           if (a >= tx && a < tx + tw && b >= tz && b < tz + th) return false;
           continue;
         }
@@ -916,15 +919,6 @@ export class DigWork implements LiveField {
     for (const { pit, site } of this.pits) if (inRegion(pit.region, i, j)) return site;
     return null;
   }
-}
-
-/** Kennungen der Gruben, die zum offenen Land gehören: seine Kacheln und alles, was sie unmittelbar oder über andere berührt. */
-function connected(pits: readonly Pit[]): Set<string> {
-  const found = pits.filter(({ region }) => isLandId(region.id));
-  for (let n = 0; n < found.length; n++) {
-    for (const pit of pits) if (!found.includes(pit) && touches(pit.region, found[n]!.region)) found.push(pit);
-  }
-  return new Set(found.map(({ region }) => region.id));
 }
 
 /** Dieselbe Liste, `n`-mal so viel. */
