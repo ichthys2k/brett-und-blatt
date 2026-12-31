@@ -26,9 +26,10 @@ const GROWN = 'brett-und-blatt:fabrik:gruen:';
 /** Zusatz an den Schlüsseln fürs Zuwachsen; die alte Fabrik hat keinen. */
 export const grownSuffix = (id: string): string => (id === OLD_FACTORY ? '' : `:${id}`);
 
-/** Löscht, was neben dem Stand dieser Fabrik liegt: Gleise, Starthilfe und die Merker fürs Zuwachsen. */
+/** Löscht, was neben dem Stand dieser Fabrik liegt: Gleise, Planungen, Starthilfe und die Merker fürs Zuwachsen. */
 export function removeBeside(store: Pick<Store, 'remove' | 'keys'>, id: string): void {
   store.remove(`brett-und-blatt:bahn:${scopeOf(id)}`);
+  store.remove(`brett-und-blatt:bahnplan:${scopeOf(id)}`);
   store.remove(`brett-und-blatt:starthilfe-fabrik:${scopeOf(id)}`);
   // Hinter dem Gebiet steht ein Doppelpunkt nur, wenn der Merker zu einer Fabrik mit eigener Kennung gehört.
   const mine = (rest: string): boolean => (id === OLD_FACTORY ? !rest.includes(':') : rest.endsWith(grownSuffix(id)));
