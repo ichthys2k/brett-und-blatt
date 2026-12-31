@@ -5,65 +5,14 @@ import {
 import { WARES } from '@brett-und-blatt/fabrik';
 import { MATERIALS, UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
 import { ContainerWindow } from '@brett-und-blatt/hud';
-import { parseSlots, reconcileSlots, type SlotLayout, type SlotPrefer, type SlotRef } from '@brett-und-blatt/hud/light';
-import { inventoryWritable } from '@brett-und-blatt/hud/store';
+import type { SlotRef } from '@brett-und-blatt/hud/light';
 import { KnsActionRow, KnsInfoRow, KnsSection } from '@brett-und-blatt/ui';
 import { HEAP_DAYS, amountOf, type Bag, type Gear, type Station } from '@brett-und-blatt/werkort';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { usePlaetze } from './plaetze';
 import type { Anliegen } from './useAnliegen';
 
 const WORK = { axe: 'Bäume fällen', hoe: 'Graben' } as const;
-/** Zwei Reihen zu neun; mehr entstehen nur, wenn sonst etwas nicht hineinpasste. */
-const BAG_SLOTS = 18;
-/** Wo welcher Stapel liegt, merkt sich jedes Gerät selbst; wie viel man hat, steht allein im Beutel. */
-const PLAETZE_KEY = 'brett-und-blatt:mutschelbach:plaetze';
-
-function loadPlaetze(): SlotLayout {
-  try {
-    return parseSlots(window.localStorage.getItem(PLAETZE_KEY), DIG_ITEMS) ?? [];
-  } catch {
-    return [];
-  }
-}
-
-function savePlaetze(slots: SlotLayout): void {
-  // Ein Gast zeichnet nichts auf (#558).
-  if (!inventoryWritable()) return;
-  try {
-    window.localStorage.setItem(PLAETZE_KEY, JSON.stringify(slots));
-  } catch {
-    // Speicher gesperrt: Die Aufteilung gilt, bis das Fenster zugeht.
-  }
-}
-
-/** Die Plätze zum Beutel: bei jedem neuen Bestand abgeglichen. */
-function usePlaetze(bag: Bag) {
-  const counts = useMemo(() => Object.fromEntries(bagContainer(bag, 'ich').slots.map((s) => [s!.item, s!.count])), [bag]);
-  const [arrangement, setArrangement] = useState(loadPlaetze);
-  const preferRef = useRef<SlotPrefer>({});
-  const countsRef = useRef(counts);
-  const layout = useMemo(() => reconcileSlots(arrangement, counts, DIG_ITEMS, preferRef.current, BAG_SLOTS), [arrangement, counts]);
-  useEffect(() => {
-    // Der Wunsch gilt, bis sich der Bestand wirklich geändert hat (in der Gruppe erst mit der gemeinsamen Reihe).
-    if (countsRef.current !== counts) preferRef.current = {};
-    countsRef.current = counts;
-    if (JSON.stringify(layout) === JSON.stringify(arrangement)) return;
-    setArrangement(layout);
-    savePlaetze(layout);
-  }, [layout, arrangement, counts]);
-  return {
-    layout,
-    bar: false,
-    selected: -1,
-    onChange: (next: SlotLayout) => {
-      setArrangement(next);
-      savePlaetze(next);
-    },
-    onPrefer: (prefer: SlotPrefer) => {
-      preferRef.current = prefer;
-    },
-  };
-}
 
 export interface BeutelProps {
   work: DigWork;
@@ -85,7 +34,8 @@ export interface BeutelProps {
 /** Fenster „Beutel“: die Plätze mit ihren Stapeln, daneben (schmal: als zweiter Reiter) die Werkstatt. */
 export function BeutelFenster({ werkstattZuerst = false, ...props }: BeutelProps) {
   const { work, bag, feet, yaw, onMake, onClose } = props;
-  const slots = usePlaetze(bag);
+  const counts = useMemo(() => Object.fromEntries(bagContainer(bag, 'ich').slots.map((s) => [s!.item, s!.count])), [bag]);
+  const slots = usePlaetze(counts);
   const wareAt = (ref: SlotRef) => WARES.find((w) => w.key === slots.layout[ref.index]?.item)?.id;
   const rest = MATERIALS.filter((m) => amountOf(bag.materials, m.id) % UNITS_PER_WARE > 0);
   const dug = MATERIALS.some((m) => amountOf(bag.materials, m.id) >= UNITS_PER_WARE);

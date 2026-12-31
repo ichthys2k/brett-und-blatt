@@ -217,6 +217,8 @@ export interface MutschelbachWorldViewProps {
     reise?: { current: ((at: { x: number; z: number; yaw: number }) => void) | null };
     /** Bietet die Zutat gerade etwas an, das am Controller auf LT liegt? Dann schüttet LT nicht. */
     context?: () => boolean;
+    /** „Benutzen“, wo die Welt selbst nichts anbietet (Lager der Fabrik öffnen). */
+    benutzen?: (() => void) | undefined;
     /** Die Figur baut gerade selbst (Fabrik aus der Figurensicht): Klick, „Benutzen“, Ortstafel, Antippen von Figuren, Beutel und
      * Graben ruhen; Laufen, Springen, Zoom, Karte und Menü bleiben. */
     baut?: boolean;
