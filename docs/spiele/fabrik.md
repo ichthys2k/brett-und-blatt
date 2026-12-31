@@ -608,6 +608,9 @@ Paket P2 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`
 - **Arbeiter:** Reicht zu einer neuen Baustelle noch niemand hin, kommen zwei Träger und zwei Esel dazu (`MANNSCHAFT`, `LASTTIER`). Mehr Arbeiter durch Lagerhäuser gibt es noch nicht.
 - **Fertig:** zur vollen Sekunde, wenn alles da ist. Geht das Haus nicht mehr (etwa zu viele Werkstätten), bleibt die Baustelle mit `grund` stehen und versucht es jede Sekunde wieder.
 - **Abbrechen:** `demolish` auf eines ihrer Felder legt Geliefertes und Unterwegs ins Baulager des Platzes. `applyMove` gibt für Baustellen kein „Zurück“ (P4).
+- **Zuerst bauen (P5):** Der Zug `rush` gibt der Bestellung Vorrang 2; wer schon unterwegs ist, bringt erst zu Ende. Öffentlich nur für die eigene Baustelle (`city.ts`), nicht im Protokoll. Das Abbrechen fremder Baustellen ist dort noch nicht gesperrt (P6).
+- **Bild (P5):** Gerüst und wachsende Stapel je Baustelle und ein Stapel beim Baulager, solange dort etwas liegt, in einem Zeichenaufruf (`buildScene.ts`). Arbeiter mit Auftrag gehen geradeaus, ohne Auftrag stehen sie beim Baulager und springen beim Wechsel dorthin (`carriers.ts`); bis P7 sehen Träger, Esel und Ochsenkarren aus wie die der Linien.
+- **Karte (P5):** Beim Ansehen angetippt zeigt sie je Ware, wie viel da ist, was im Lager fehlt (`warumWartet`), „Zuerst bauen“, „Abbrechen“ und „Schließen“ (`BuildSite.tsx`). Allein entstehen erst mit P4 Baustellen.
 
 ## Starthilfe mit Maulwurf Mats (29.12.2026)
 

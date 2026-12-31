@@ -70,6 +70,8 @@ export type FactoryMove =
   | { k: 'bring'; area: AreaIndex }
   /** Das Großprojekt abbauen. */
   | { k: 'unproject'; area: AreaIndex }
+  /** „Zuerst bauen“: Die Träger nehmen diese Baustelle (`id` aus `Hill.baustellen`) vor den anderen. */
+  | { k: 'rush'; area: AreaIndex; id: number }
   /** Einen neuen Bauplatz anlegen (`plots.ts`). */
   | FoundMove
   | UndoMove;
@@ -140,7 +142,8 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
     case 'turn': return isCell(m.cell) && isInt(m.was, 1, 8);
     case 'set': return isId(m.id) && (m.ware === undefined) !== (m.recipe === undefined) && (m.ware === undefined ? isRecipe(m.recipe) : isWare(m.ware, -1));
     case 'heap': return isCell(m.cell) && HEAP_SIZES.some(({ points }) => points === m.points);
-    case 'unline': return isId(m.id);
+    case 'unline':
+    case 'rush': return isId(m.id);
     case 'stow': return (m.id === 0 || isId(m.id)) && isWare(m.ware) && isInt(m.n, 1, 10_000);
     case 'fetch': return isId(m.id) && isWare(m.ware) && isInt(m.n, 1, 10_000);
     case 'unload':

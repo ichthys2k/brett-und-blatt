@@ -1,10 +1,10 @@
 /* Baustellen mit Anlieferung: setzen, beliefern, bauen, abbrechen, auf allen Geräten gleich. Ohne Anlieferung bleibt alles wie vorher. */
-import { BUILDING, WARE, changeStock, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDING, WARE, WARES, changeStock, type WareKey } from '@brett-und-blatt/fabrik';
 import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
 import { createWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS, cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { describe, expect, it } from 'vitest';
-import { MANNSCHAFT, gebracht, starteAnlieferung } from '../src/baustellen';
+import { BAUSTELLE_WEG, MANNSCHAFT, eilt, gebracht, starteAnlieferung, warumWartet } from '../src/baustellen';
 import { STUFEN, standort } from '../src/fuhren';
 import { HANG, SITE_KEEP } from '../src/hill';
 import { newProject } from '../src/projects';
@@ -282,5 +282,47 @@ describe('Ohne Anlieferung', () => {
     expect(good(f, house('sawmill', AT), purseOf()).undo).not.toBeNull();
     expect([hang(f).site.buildings.size, hang(f).baustellen.length, wood(f), f.works.fuhrwerk]).toEqual([1, 0, 5, null]);
     expect(applyMove(f, house('sawmill', cell(70, 60)), purseOf())).toEqual({ ok: false, reason: 'Es fehlen noch 15 Holz.' });
+  });
+});
+
+describe('„Zuerst bauen“ und die Karte', () => {
+  const later = cell(70, 60);
+  const two = (): SharedFactory => {
+    const f = start();
+    changeStock(hang(f).site, WARE.wood, 100);
+    good(f, house('sawmill', AT), purseOf());
+    good(f, house('sawmill', later), purseOf());
+    return f;
+  };
+  const rush = (f: SharedFactory, id: number): FactoryMove => ({ k: 'rush', area: 0, id: id || hang(f).baustellen[0]!.id });
+
+  it('zieht die Baustelle vor, auf allen Geräten gleich', () => {
+    const [a, b] = [two(), two()];
+    for (const f of [a, b]) {
+      const second = hang(f).baustellen[1]!;
+      expect(eilt(f.works.fuhrwerk!, second)).toBe(false);
+      good(f, rush(f, second.id));
+      expect(eilt(f.works.fuhrwerk!, second)).toBe(true);
+    }
+    for (let s = 0; s < 120 && hang(a).site.buildings.size === 0; s++) run(a, 1);
+    for (let s = 0; s < 120 && hang(b).site.buildings.size === 0; s++) run(b, 1);
+    expect([...hang(a).site.buildings.values()].map((h) => h.at)).toEqual([later]);
+    expect(factoryChecksum(a)).toBe(factoryChecksum(b));
+  });
+
+  it('lehnt eine Baustelle ab, die es nicht gibt', () => {
+    expect(applyMove(start(), { k: 'rush', area: 0, id: 999 })).toEqual({ ok: false, reason: BAUSTELLE_WEG });
+    expect(applyMove(start(), { k: 'rush', area: 0, id: 0 }).ok).toBe(false);
+  });
+
+  it('sagt, was im Lager fehlt, und schweigt, solange etwas kommt', () => {
+    const f = start();
+    good(f, house('sawmill', AT), purseOf());
+    const why = () => warumWartet(f.works, hang(f).baustellen[0]!);
+    expect(why()).toBe(`Es fehlt ${WARES[WARE.wood]!.name} im Lager.`);
+    changeStock(hang(f).site, WARE.wood, 100);
+    expect(why()).toBeNull();
+    run(f, 2);
+    expect(why()).toBeNull();
   });
 });

@@ -8,7 +8,7 @@
 import { BUILDINGS, TICKS_PER_SECOND, WARES, changeStock, takeOutStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
 import { CELL_M, UNITS_PER_WARE, inRegion } from '@brett-und-blatt/gelaende';
 import { GRUENDE } from './echazwerk/zug';
-import { bestelle, erreicht, geliefert, neuesFuhrwerk, stelleEin, verteile, ziehZurueck, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
+import { bestelle, erreicht, geliefert, neuesFuhrwerk, stelleEin, verteile, ziehZurueck, zuerst, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
 import type { Area, Hill } from './hill';
 import { counted } from './projectWork';
 import { around, priceOf, type Purse } from './shared/cost';
@@ -157,6 +157,32 @@ export function brichBaustelleAb(works: Works, hill: Hill, baustelle: Baustelle)
   for (const waren of [baustelle.da, ziehZurueck(works.fuhrwerk!, baustelle.bestellung)]) {
     for (const { id, key } of WARES) if (waren[key]) changeStock(hill.site, id, waren[key]);
   }
+}
+
+export const BAUSTELLE_WEG = 'Diese Baustelle gibt es nicht mehr.';
+
+/** „Zuerst bauen“: Die Träger nehmen diese Baustelle vor den anderen. `null` oder warum es nicht geht. */
+export function eile(works: Works, hill: Hill, id: number): string | null {
+  const baustelle = hill.baustellen.find((b) => b.id === id);
+  if (!baustelle) return BAUSTELLE_WEG;
+  zuerst(works.fuhrwerk!, baustelle.bestellung);
+  return null;
+}
+
+export const eilt = (werk: Fuhrwerk, { bestellung }: Baustelle): boolean =>
+  bestellung !== 0 && werk.auftraege.some((a) => a.art === 'tragen' && a.bestellung === bestellung && a.prio === 2);
+
+/** Warum hier nichts mehr kommt oder das Haus trotz allem nicht steht; `null`, solange es vorangeht. Ändert nichts. */
+export function warumWartet(works: Works, baustelle: Baustelle): string | null {
+  if (baustelle.grund !== null) return baustelle.grund;
+  const { auftraege, arbeiter } = works.fuhrwerk!;
+  const quellen = quellenVon(works);
+  const fehlt = auftraege.flatMap((a) => {
+    if (a.art !== 'tragen' || !('ware' in a.last) || baustelle.bestellung === 0 || a.bestellung !== baustelle.bestellung || a.da >= a.menge) return [];
+    if (arbeiter.some(({ fuhre }) => fuhre?.auftrag === a.id) || quellen.orte(a).some((ort) => quellen.vorrat(ort, a.last) > 0)) return [];
+    return [WARES[a.last.ware]!.name];
+  });
+  return fehlt.length > 0 ? `Es fehlt ${fehlt.join(' und ')} im Lager.` : null;
 }
 
 /** Je Ware des Preises, wie viel schon auf der Baustelle liegt und wie viel es braucht. */

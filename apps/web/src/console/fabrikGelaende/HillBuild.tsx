@@ -13,6 +13,7 @@ import { Bauer, type Werkzeug } from '../echazwerk/bauer';
 import type { Handlung } from '../echazwerk/bedienung';
 import { GRUENDE, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
+import { BuildSiteCard } from './BuildSite';
 import { RecipeRow, recipeChoices } from './RecipeRow';
 import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { FoundDialog, PlacesDialog, plotAt, unplotWarning, type Tile } from './Found';
@@ -118,8 +119,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const [straight, setStraight] = useState<number>(WARE.soil);
   /** Kantenlänge neuer Halden in Geländeschritten. */
   const [heapSize, setHeapSize] = useState<number>(HEAP_SIZES[0].points);
-  /** Angetippter Steinbruch oder Halde. */
-  const [picked, setPicked] = useState<{ art: 'quarry' | 'heap'; area: number; id: number } | null>(null);
+  /** Angetippter Steinbruch, Halde oder Baustelle. */
+  const [picked, setPicked] = useState<{ art: 'quarry' | 'heap' | 'baustelle'; area: number; id: number } | null>(null);
   /** Beim Ansehen angetipptes Haus; die Meldungszeile erklärt es und hat den Knopf „Info“. */
   const [tapped, setTapped] = useState<{ area: number; id: number; cell: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -176,7 +177,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   useEffect(() => {
     works.hills.forEach((h, area) => {
       const b = bauers[area];
-      const key = `${tool === 'haus'}:${h.bau.fassung}:${h.groundVersion}`;
+      // Baustellen sperren Felder, ohne dass sich am Bau etwas ändert.
+      const key = `${tool === 'haus'}:${h.bau.fassung}:${h.groundVersion}:${h.baustellen.map((s) => s.id).join()}`;
       const old = set.current[area];
       if (!b || (old?.bauer === b && old.key === key)) return;
       set.current[area] = { bauer: b, key };
@@ -360,20 +362,25 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       bauers[area]!.melde(`Halde markiert: Platz für ${at.heaps.at(-1)!.limit} Erde. Stell eine Kippe an ihren Rand und führ die Erde mit einer Bahn dorthin.`);
     });
   }, [runner, bauers]);
-  /** Ein Lager, ein Steinbruch oder eine Halde wird angetippt gewählt, alles andere sagt, was dort ist. */
+  /** Ein Lager, ein Steinbruch, eine Halde oder eine Baustelle wird angetippt gewählt, alles andere sagt, was dort ist. */
   const inspect = useCallback((area: number, cell: number): boolean => {
     const at = runner.works.hills[area]!;
     const b = at.site.buildings.get(at.site.owner[cell]!);
     const hand = bauers[area]!;
     const heap = b ? null : at.heapAt(cell);
+    const site = b ? null : at.baustelleAt(cell);
     setTapped(b ? { area, id: b.id, cell } : null);
-    setPicked(b?.type.id === BUILDING.quarry ? { art: 'quarry', area, id: b.id } : heap ? { art: 'heap', area, id: heap.id } : null);
+    setPicked(b?.type.id === BUILDING.quarry ? { art: 'quarry', area, id: b.id } : site ? { art: 'baustelle', area, id: site.id } : heap ? { art: 'heap', area, id: heap.id } : null);
     if (b?.type.kind === 'store') {
       hand.melde(null);
       setSelected({ area, id: b.id });
       return true;
     }
     setSelected(null);
+    if (site) {
+      hand.melde(null);
+      return true;
+    }
     if (!b && !heap && onProject(at, cell)) {
       setDialog({ art: 'projekt' });
       return true;
@@ -401,7 +408,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       const done = inspect(active, cell);
       // Mit Tasten oder Controller geht es auf der Karte des Lagers weiter.
       const b = hill.site.buildings.get(hill.site.owner[cell]!);
-      if (done && (b?.type.kind === 'store' || b?.type.id === BUILDING.quarry || (!b && hill.heapAt(cell)))) setTimeout(() => document.querySelector<HTMLElement>('.hfa-karte [data-bauen]')?.focus());
+      if (done && (b?.type.kind === 'store' || b?.type.id === BUILDING.quarry || (!b && (hill.heapAt(cell) || hill.baustelleAt(cell))))) setTimeout(() => document.querySelector<HTMLElement>('.hfa-karte [data-bauen]')?.focus());
       return done;
     }
     // Was nur das Gelände verbietet (Steinbruch ohne Kalk, zu steil), weiß die Hand nicht.
@@ -507,6 +514,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   // Ein Werkzeug in der Hand oder ein weitergeschobener Zeiger (Tasten, Controller) beendet das Ansehen des Hauses. Die Maus
   // darf zum Knopf wandern, obwohl dabei die Meldung der Hand verfällt.
   if (tapped && (tool !== 'schauen' || tapped.area !== active || (inputSource !== 'pointer' && bauer.zeiger !== null && bauer.zeiger !== tapped.cell))) setTapped(null);
+  // Fertig oder abgebrochen: Die Karte ist weg, und B soll nicht ins Leere gehen.
+  if (picked?.art === 'baustelle' && !works.hills[picked.area]?.baustellen.some((s) => s.id === picked.id)) setPicked(null);
   const standing = tapped && tool === 'schauen' && tapped.area === active ? hill.site.buildings.get(tapped.id) : undefined;
   // Nur Häuser aus der Bauleiste haben eine Karte.
   const described = standing && HOUSE_GROUPS.some((g) => (g.houses as readonly string[]).includes(standing.type.key)) ? standing : undefined;
@@ -549,6 +558,15 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           )}
           {picked?.art === 'quarry' && (
             <QuarryCard works={works} area={picked.area} id={picked.id} onClose={() => setPicked(null)} onSoil={(on) => runner.setSoil({ area: picked.area, id: picked.id }, on)} />
+          )}
+          {picked?.art === 'baustelle' && (
+            <BuildSiteCard
+              works={works} area={picked.area} id={picked.id} onClose={() => setPicked(null)}
+              onRush={() => runner.rush(picked.area, picked.id)}
+              onCancel={() => {
+                if (runner.cancel(picked.area, picked.id)) setPicked(null);
+              }}
+            />
           )}
           {picked?.art === 'heap' && (
             <HeapCard

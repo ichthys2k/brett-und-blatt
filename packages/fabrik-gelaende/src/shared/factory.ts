@@ -15,7 +15,7 @@ import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
-import { beliefere, brichBaustelleAb, hindernis, setzeBaustelle, wirdBaustelle } from '../baustellen';
+import { beliefere, brichBaustelleAb, eile, hindernis, setzeBaustelle, wirdBaustelle } from '../baustellen';
 import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { bringStock, counted } from '../projectWork';
@@ -260,6 +260,7 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, purse: Pu
     case 'unload': return unload(site, purse);
     case 'stow': return stow(site, purse, move);
     case 'fetch': return fetchGoods(site, purse, move);
+    case 'rush': return eile(works, hill, move.id);
     case 'project': {
       const { kind, since } = move;
       const place = { x: move.place.x, y: move.place.y, turn: move.place.turn };
