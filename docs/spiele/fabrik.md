@@ -612,7 +612,7 @@ Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunf
 
 ## Großwerk selbst bauen (Z3, Probe)
 
-Unter `#/grosswerk` (unverlinkt, speichert nichts) setzt man ein steinernes Tor nach Bauplan: Fundament, Pfeiler, Lehrgerüst, Bogensteine, Schlussstein, dann Gerüst heraus, Mauer und Dach (`apps/web/src/console/grosswerk/`). Ohne Gerüst hält kein Bogenstein, und wer es vor dem Schlussstein wegnimmt, sieht den Bogen fallen. Die Probe soll zeigen, ob Kinder das gern tun; erst danach kommt es in die Fabrik (an die Großprojekte, ohne Liefermengen zu erhöhen).
+Unter `#/grosswerk` (unverlinkt, speichert nichts) setzt man Abschnitte großer Bauwerke nach Bauplan: Stadttor (mit Lehrgerüst und Schlussstein), Lastenaufzug (Strebe, Rolle, Seil) und Kirchturm (Baugerüst, Glockenstuhl, Engel). Über dem Plan steht die Schrittliste, der Schritt und seine Stellen sind gelb hervorgehoben, damit die Reihenfolge ohne Erklärung erkennbar ist (`apps/web/src/console/grosswerk/`; ein neues Bauwerk ist ein Eintrag in `WORKS` in `plan.ts`). Die Probe soll zeigen, ob Kinder das gern tun; erst danach kommt es in die Fabrik (an die Großprojekte, ohne Liefermengen zu erhöhen).
 
 ## Alle Werkstätten in der Bauleiste (30.12.2026)
 
