@@ -1,5 +1,5 @@
 /* Oberer Rand: eine Meldung und daneben kurze Plaketten. */
-.hfa-meldung.hfa-meldung { flex: 1 1 180px; min-width: 0; max-width: max-content; box-sizing: border-box; }
+.hfa-meldung.hfa-meldung { display: flex; flex: 1 1 180px; gap: 8px; align-items: center; min-width: 0; max-width: max-content; box-sizing: border-box; }
 .hfa-plakette { pointer-events: auto; box-sizing: border-box; display: flex; flex: none; gap: 3px; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 6px; border: 3px solid #2b2233; border-radius: 14px; background: #fffaf0; color: #2b2233; font: 800 14px/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
 .hfa-plakette:focus-visible { outline: 3px solid #c9502f; outline-offset: 2px; }
 .hfa-plakette[aria-expanded='true'] { background: #ffd36b; }
@@ -49,6 +49,7 @@
 .hfa-haupt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .hfa-taste,
 .hfa-gewaehlt [data-knopf='info'],
+.hfa-meldung > [data-knopf='info'],
 .hfa-werkzeug {
   display: grid;
   justify-items: center;
@@ -63,6 +64,7 @@
 }
 .hfa-taste:focus-visible,
 .hfa-gewaehlt [data-knopf='info']:focus-visible,
+.hfa-meldung > [data-knopf='info']:focus-visible,
 .hfa-werkzeug:focus-visible { outline: 3px solid #c9502f; outline-offset: 2px; }
 .hfa-taste[aria-pressed='true'],
 .hfa-werkzeug[aria-pressed='true'],
@@ -78,6 +80,7 @@
 .hfa-gewaehlt-kopf > [data-katalog] { flex: 1; grid-auto-flow: column; justify-content: start; justify-items: start; align-items: center; gap: 6px; text-align: left; }
 .hfa-gewaehlt-kopf b { display: block; }
 .hfa-gewaehlt-kopf span span { font-weight: 500; text-decoration: underline; }
+.hfa-meldung > [data-knopf='info'] { flex: none; min-width: 48px; min-height: 44px; padding: 0 8px; pointer-events: auto; }
 .hfa-preis { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 440px; padding: 0 4px; font-size: 14px; }
 .hfa-preis p { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; justify-content: center; margin: 0; }
 .hfa-preis .hfa-fehlt { font-weight: 700; color: #a3260f; }
@@ -120,7 +123,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ezw:has([data-schritt]) :is([data-knopf], [data-katalog]) { animation-direction: alternate; animation-duration: 4s; }
 }
-/* Info-Karte. Sie hängt in der unteren Leiste, die selbst keine Zeiger annimmt. */
+/* Info-Karte. Sie hängt in der unteren oder oberen Leiste, die selbst keine Zeiger annehmen. */
 .hfa-infokarte { pointer-events: auto; }
 .hfa-info { display: grid; gap: 10px; font-size: 15px; line-height: 1.4; text-align: left; }
 .hfa-info p { margin: 0; }

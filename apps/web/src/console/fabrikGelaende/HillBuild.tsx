@@ -17,7 +17,7 @@ import { RecipeRow, recipeChoices } from './RecipeRow';
 import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { FoundDialog, PlacesDialog, plotAt, unplotWarning, type Tile } from './Found';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
-import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
+import { HOUSE_GROUPS, HousePicker, PriceLine, ToolRow, houseName, type ToolButton } from './BuildBar';
 import { InfoButton } from './BuildingInfo';
 import { TOOL_HELP } from './buildingInfo';
 import { TROUBLE_TEXT } from './persist';
@@ -120,6 +120,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const [heapSize, setHeapSize] = useState<number>(HEAP_SIZES[0].points);
   /** Angetippter Steinbruch oder Halde. */
   const [picked, setPicked] = useState<{ art: 'quarry' | 'heap'; area: number; id: number } | null>(null);
+  /** Beim Ansehen angetipptes Haus; die Meldungszeile erklärt es und hat den Knopf „Info“. */
+  const [tapped, setTapped] = useState<{ area: number; id: number; cell: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   /** Steigt mit jedem Druck auf „Haus“ und öffnet damit den Katalog wieder. */
   const [asked, setAsked] = useState(0);
@@ -154,6 +156,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setShown(runner);
     setSelected(null);
     setPicked(null);
+    setTapped(null);
     setDialog(null);
     setHover(null);
   }
@@ -363,6 +366,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     const b = at.site.buildings.get(at.site.owner[cell]!);
     const hand = bauers[area]!;
     const heap = b ? null : at.heapAt(cell);
+    setTapped(b ? { area, id: b.id, cell } : null);
     setPicked(b?.type.id === BUILDING.quarry ? { art: 'quarry', area, id: b.id } : heap ? { art: 'heap', area, id: heap.id } : null);
     if (b?.type.kind === 'store') {
       hand.melde(null);
@@ -499,6 +503,15 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     // „Ansehen“ ist der Ruhezustand. Sperre und Speicherstörung gehen der Werkzeughilfe vor.
     ?? (tool !== 'schauen' && runner.locked === null && !Object.values(TROUBLE_TEXT).includes(note) ? TOOL_HELP[tool] : null);
 
+  // Ein Werkzeug in der Hand oder ein weitergeschobener Zeiger (Tasten, Controller) beendet das Ansehen des Hauses. Die Maus
+  // darf zum Knopf wandern, obwohl dabei die Meldung der Hand verfällt.
+  if (tapped && (tool !== 'schauen' || tapped.area !== active || (inputSource !== 'pointer' && bauer.zeiger !== null && bauer.zeiger !== tapped.cell))) setTapped(null);
+  const standing = tapped && tool === 'schauen' && tapped.area === active ? hill.site.buildings.get(tapped.id) : undefined;
+  // Nur Häuser aus der Bauleiste haben eine Karte.
+  const described = standing && HOUSE_GROUPS.some((g) => (g.houses as readonly string[]).includes(standing.type.key)) ? standing : undefined;
+  // Lager erklärt ihre eigene Karte unten, hier steht nur der Name.
+  const about = described ? (described.type.kind === 'store' ? houseName(described.type.id) : hill.explain(tapped!.cell)) : null;
+
   const toolButton = ({ id, label, art }: (typeof TOOLS)[number]): ToolButton => ({
     id, label, art, pressed: tool === id, focus: tool === id, disabled: runner.locked !== null && id !== 'schauen',
     onPress: () => {
@@ -512,7 +525,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     signs: (
       <>
         <TopSigns
-          message={text ?? runner.locked ?? note} hill={hill} area={active}
+          message={text ?? about ?? runner.locked ?? note} hill={hill} area={active}
+          info={described && <InfoButton key={`${active}-${described.id}`} type={described.type.id} recipe={described.recipe ? RECIPES.indexOf(described.recipe) : undefined} />}
           stand={[
             `${hill.area.name} · ${stuck > 0 ? `Stau auf ${stuck} ${stuck === 1 ? 'Bahn' : 'Bahnen'}` : 'Alles fließt'}`,
             heaps.length > 0 && `Erde auf der Halde: ${num(heaps.reduce((n, h) => n + h.amount, 0))} von ${num(heaps.reduce((n, h) => n + h.limit, 0))}`,

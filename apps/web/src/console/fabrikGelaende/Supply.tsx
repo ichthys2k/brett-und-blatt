@@ -51,8 +51,10 @@ function Plaque({ art, mark, text, testid, area, open, onPress }: {
   );
 }
 
-export function TopSigns({ message, hill, area, stand, trouble, settlement, project, onSettlement, onProject }: {
+export function TopSigns({ message, info, hill, area, stand, trouble, settlement, project, onSettlement, onProject }: {
   message: string; hill: Hill; area: number;
+  /** Knopf „Info“ in der Meldung, zum angetippten Haus. */
+  info?: ReactNode;
   stand: string;
   /** Bild zu dem, was gerade hakt, sonst `null`. */
   trouble: ArtName | null;
@@ -67,7 +69,12 @@ export function TopSigns({ message, hill, area, stand, trouble, settlement, proj
   const line = told ? stand : message;
   return (
     <>
-      {line !== '' && <span className="ezw-schild hfa-meldung" role="status">{line}</span>}
+      {line !== '' && (
+        <div className="ezw-schild hfa-meldung">
+          <span role="status">{line}</span>
+          {!told && info}
+        </div>
+      )}
       <Plaque art={trouble ?? 'bahn'} mark={trouble ? '!' : '✓'} text={stand} testid="hill-stand" area={area} open={told} onPress={() => setTold(!told)} />
       <Plaque art="siedlung" mark={villageAt(hill) ? still(settlementOf(hill.site.delivered).needs) : ''} text={settlement} testid="hill-siedlung" onPress={onSettlement} />
       {project !== null && (

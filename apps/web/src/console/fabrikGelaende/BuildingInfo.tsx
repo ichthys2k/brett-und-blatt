@@ -1,5 +1,5 @@
 /*
- * Info-Karte zum gewählten Haus (Plan `docs/plaene/fabrik/oberflaeche.md`, P2): der Knopf „Info“ und sein Fenster. Die Zahlen
+ * Info-Karte zum gewählten oder angetippten Haus (Plan `docs/plaene/fabrik/oberflaeche.md`, P2 und P5): der Knopf „Info“ und sein Fenster. Die Zahlen
  * kommen aus `buildingInfo.ts`; ein Tipp auf ein Haus davor oder danach wechselt auf dessen Karte.
  */
 import { BUILDINGS, WARES } from '@brett-und-blatt/fabrik';
