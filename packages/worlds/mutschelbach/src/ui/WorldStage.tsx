@@ -223,7 +223,8 @@ import { meta } from '../meta';
 import { spielorteAn } from '../spielorte';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
 import { mitNeuerStadt, stadtNeuAn } from '../stadtNeu/viertel';
-import { istErsetzt } from '../fachwerk/brettgasse';
+import { istErsetzt, stehendeHaeuser } from '../fachwerk/brettgasse';
+import { haustuer, type Haustuer } from '../nebenwelt/stuben';
 import { Fachwerk } from './Fachwerk';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
@@ -749,7 +750,8 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
 
   const digStep = useRef<DigStep | null>(null);
   const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
-  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, pferd, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
+  const tueren = useMemo(() => (siebAn ? stehendeHaeuser(welt.teile).map(haustuer) : []), [welt, siebAn]);
+  const env: FrameEnv = { tueren, welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, pferd, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
   useFrame((_, dtRaw, xrFrame) => {
     const frame = readInput(env, refs, dtRaw, xrFrame);
@@ -841,9 +843,12 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
           <Wesen wesen={KEINE_WESEN} zierde={neben.wesen} umgebung={nebenUmgebung!} boden={FLACH} fokus={atmoFokus} reagiert={!vr.presenting} />
-          <Suspense fallback={null}>
-            <TorOeffnung welt={neben.id} x={neben.ausgang[0]} y={0} z={neben.ausgang[1]} drehung={180} drinnen />
-          </Suspense>
+          {/* In der Stube ist die Tür Teil der Wand. */}
+          {neben.id !== 'stube' && (
+            <Suspense fallback={null}>
+              <TorOeffnung welt={neben.id} x={neben.ausgang[0]} y={0} z={neben.ausgang[1]} drehung={180} drinnen />
+            </Suspense>
+          )}
         </>
       )}
       <Suspense fallback={null}>

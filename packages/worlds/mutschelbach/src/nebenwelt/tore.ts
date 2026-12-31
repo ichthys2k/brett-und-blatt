@@ -8,7 +8,7 @@ import { baueBiome, namensSchild, type Biom, type BiomTeil } from '../biome';
 import type { Schild } from '../schilder';
 import type { Blocker } from '../spec';
 import { torFront, torTeile, torWand, VORN, type Platz } from './torTeile';
-import type { NebenweltId } from './typen';
+import type { NebenweltId, TorWeltId } from './typen';
 
 export interface NebenTor {
   welt: NebenweltId;
@@ -23,7 +23,7 @@ export interface NebenTor {
 
 export { torFront };
 
-export const TOR_PLAETZE: Record<NebenweltId, readonly Platz[]> = {
+export const TOR_PLAETZE: Record<TorWeltId, readonly Platz[]> = {
   hoehlen: [
     [-70, 566, 270],
     [-88, 590, 270],
@@ -43,14 +43,14 @@ export interface NebenTore {
   schilder: Schild[];
 }
 
-const TITEL: Record<NebenweltId, readonly [string, string]> = {
+const TITEL: Record<TorWeltId, readonly [string, string]> = {
   hoehlen: ['Albhöhlen', 'Eingang zur Tropfsteinhöhle'],
   miniatur: ['Schrumpftor', 'Werde klein wie ein Käfer'],
 };
 
 export function baueNebenTore(welt: AuenWelt): NebenTore {
   const out: NebenTore = { tore: [], teile: [], blocker: [], schilder: [] };
-  for (const id of Object.keys(TOR_PLAETZE) as NebenweltId[]) {
+  for (const id of Object.keys(TOR_PLAETZE) as TorWeltId[]) {
     for (const platz of TOR_PLAETZE[id]) {
       const [x, z, drehung] = platz;
       const v = VORN[drehung]!;

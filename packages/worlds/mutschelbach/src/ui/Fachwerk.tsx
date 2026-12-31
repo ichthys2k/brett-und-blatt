@@ -12,7 +12,7 @@ import { hausNetz, stehendeHaeuser, stufenJeHaus, type NeuesHaus } from '../fach
 import type { Welt } from '../welt';
 import { fachwerkAtlas } from './fachwerkAtlas';
 
-function geometrie(netze: readonly Netz[]): BufferGeometry {
+export function geometrie(netze: readonly Netz[]): BufferGeometry {
   const g = new BufferGeometry();
   const lege = (name: string, teil: 'p' | 'n' | 'c' | 't', breite: number) => {
     const alle = new Float32Array(netze.reduce((s, n) => s + n[teil].length, 0));
