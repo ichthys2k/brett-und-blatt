@@ -1900,6 +1900,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const knopf = panel?.buttons[0];
     // Hinsetzen und Aufstehen bleiben in der Welt, alles andere öffnet Seiten und beendet darum die VR-Sitzung.
     if (knopf) (bankPanel || knopf.bleibt ? knopf.run : () => nachVr(knopf.run))();
+    // In der Brille ist die Fabrik nicht zu sehen.
+    else if (!panel && !vrPresenting) werk?.benutzen?.();
   };
   useKey.current = baut ? null : act;
   // Der zweite Knopf der Ortstafel („Andere Pflanze“, „Karte“ …) ohne Maus: Taste R oder Steuerkreuz rechts.

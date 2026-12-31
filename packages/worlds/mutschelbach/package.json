@@ -10,6 +10,7 @@
     "./meta": "./src/meta.ts",
     "./pferd-akte": "./src/pferd/akte.ts",
     "./ui": "./src/ui/index.tsx",
+    "./plaetze": "./src/ui/plaetze.ts",
     "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
     "./karten-kulisse": "./src/ui/KartenKulisse.tsx",

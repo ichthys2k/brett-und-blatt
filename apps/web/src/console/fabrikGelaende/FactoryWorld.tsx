@@ -66,24 +66,24 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false, pl
   const ground = useRailGround(runner ?? null, work, tracks.store, rail, planning && mine === undefined);
   railEarth.current = ground?.earth ?? null;
   const guide = rail && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} earth={() => ground?.earth.line(tracks.store.get().plans) ?? null} /> : undefined;
-  const { solids, inhalt, baut, building, overlay, near, context, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide);
+  const { solids, inhalt, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide);
   const railway = useRail(rail && (!dig || ground) ? loaded : null, tracks.store, near && !building, ground);
   // Eine neue Liste pflanzt die Ferne neu, darum getrennt vom Rest.
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const werk = useMemo(
     () => ({
-      start: FACTORY_SPOT, frei, solids, reise, tasten, baut, inhalt: <>{inhalt(false)}{railway.layer}</>,
+      start: FACTORY_SPOT, frei, solids, reise, tasten, benutzen, baut, inhalt: <>{inhalt(false)}{railway.layer}</>,
       // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
       ...(travel.length > 0 ? { travel: near ? [...travel, TO_FACTORY] : [TO_FACTORY, ...travel] } : {}),
     }),
-    [inhalt, solids, frei, travel, near, reise, railway.layer, tasten, baut],
+    [inhalt, solids, frei, travel, near, reise, railway.layer, tasten, benutzen, baut],
   );
   const gast = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
   return (
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} planning={planning} guest={{ depot, grounds, plotAt, inhalt: gast, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, shown: rail ? ground?.shown : undefined, covered: building || railway.planning, spot: FACTORY_SPOT, near, context, tasten, baut, onWork: setWork }} />
+          <DigWorld mine={mine} home={home} planning={planning} guest={{ depot, grounds, plotAt, inhalt: gast, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, shown: rail ? ground?.shown : undefined, covered: building || railway.planning, spot: FACTORY_SPOT, near, context, benutzen, tasten, baut, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} factory werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}
