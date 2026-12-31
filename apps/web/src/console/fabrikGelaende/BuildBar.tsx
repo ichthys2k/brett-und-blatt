@@ -9,7 +9,7 @@ import type { Price } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { Sticker, isArt, type ArtName } from './sticker';
 
 export const houseName = (type: number): string => (type === BUILDING['undershot-wheel'] ? 'Wasserrad' : BUILDINGS[type]!.name);
-const houseArt = (type: number): ArtName => {
+export const houseArt = (type: number): ArtName => {
   const key = BUILDINGS[type]!.key;
   return isArt(key) ? key : 'bauen';
 };
@@ -98,7 +98,7 @@ export function PriceLine({ price, short, canUnload, onUnload }: {
   );
 }
 
-export function HousePicker({ selected, recipe, onPick, offers, lacks, price }: {
+export function HousePicker({ selected, recipe, onPick, offers, lacks, price, info }: {
   selected: number; onPick: (type: number) => void;
   /** Gewähltes Rezept, wenn das Haus mehrere hat. */
   recipe?: number;
@@ -107,6 +107,8 @@ export function HousePicker({ selected, recipe, onPick, offers, lacks, price }: 
   /** Reicht das Material für dieses Haus nicht? */
   lacks: (type: number) => boolean;
   price: ReactNode;
+  /** Knopf „Info“ zum gewählten Haus, samt Karte. */
+  info: ReactNode;
 }) {
   const [open, setOpen] = useState(() => groupOf(selected));
   const [seen, setSeen] = useState(selected);
@@ -140,7 +142,10 @@ export function HousePicker({ selected, recipe, onPick, offers, lacks, price }: 
           })}
         </div>
       </div>
-      {price}
+      <div className="hfa-fusszeile">
+        {price}
+        {info}
+      </div>
       <Recipe type={selected} chosen={recipe} />
     </div>
   );
