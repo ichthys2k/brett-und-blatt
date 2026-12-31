@@ -62,6 +62,7 @@ export class CitySite extends SharedSite {
     super(work, factory, me, ground, world, send);
     // Öffentlich bliebe Abgelegtes nur mit der Kennung am Haufen liegen; das deckt der freigegebene Text (docs/datenschutz-stadtwelt.md) nicht.
     work.heapRule = own ? 'gone' : 'all';
+    work.orderRule = own ? 'own' : 'all';
   }
 
   protected override dig(who: string, c: DigCommand): void {

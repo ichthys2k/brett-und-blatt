@@ -4,7 +4,8 @@
  */
 import { WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { EMPTY_BAG, EMPTY_GEAR, disownHeaps, type Heap, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
-import { MATERIALS } from '@brett-und-blatt/gelaende';
+import { MATERIALS, MAX_ORDER_POINTS, type TerrainOrder } from '@brett-und-blatt/gelaende';
+import { planTargets, type PlanShape } from './plan';
 import type { Spot } from './aim';
 import { LEAD, columnText, readColumn, readSoilKey, type Chronicle, type RestoreCommand, type RestoreStation } from './chronicle';
 import type { Deed } from './deeds';
@@ -28,6 +29,10 @@ export type DigCommand =
   /** Stelle in Dezimetern, wie im Stand. */
   | { k: 'drop'; ware: WareId; wares: number; x: number; z: number }
   | { k: 'pick'; ware: WareId; x: number; z: number; feet: Cms }
+  /** Geländeauftrag: Alle rechnen die Sollpunkte selbst aus der Form. */
+  | { k: 'order'; shape: PlanShape }
+  | { k: 'orderChange'; id: string; paused?: boolean; prio?: 0 | 1 | 2 }
+  | { k: 'orderCancel'; id: string }
   /** Gilt nur, wenn der Server ihn als `LEAD` in die Reihe stellt. */
   | RestoreCommand
   | RestoreStation;
@@ -43,6 +48,26 @@ const isWild = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.
 const isWare = (v: unknown): boolean => isInt(v) && WARES[v] !== undefined;
 
 const isStation = (c: Record<string, unknown>): boolean => (c.station === 'bench' || c.station === 'oven') && isInt(c.i) && isInt(c.j) && isInt(c.turn) && c.turn >= 0 && c.turn <= 3;
+
+/** In der öffentlichen Stadt hat jede Person höchstens so viele offene Aufträge. */
+export const MAX_ORDERS_EACH = 4;
+const ORDER_ID = /^[a-z0-9-]{1,40}$/;
+/** So oft wird in der gemeinsamen Reihe nachgesehen, ob ein Auftrag fertig ist (Takte). */
+const FINISH_TICKS = 20;
+/** Weiter als so weit reicht keine Ecke, damit niemand mit riesigen Zahlen rechnen lässt. */
+const GRID_MAX = 1_000_000;
+const PERSON = /^[0-9a-f]{8}$/;
+
+const isSpot = (v: unknown): boolean => {
+  const { i, j } = (typeof v === 'object' && v !== null ? v : {}) as { i?: unknown; j?: unknown };
+  return isInt(i) && isInt(j) && Math.abs(i) <= GRID_MAX && Math.abs(j) <= GRID_MAX;
+};
+
+const isShape = (v: unknown): boolean => {
+  const s = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+  return (s.kind === 'flat' || s.kind === 'ramp' || s.kind === 'dump') && isInt(s.step) && Math.abs(s.step) <= 20 && isSpot(s.a) && isSpot(s.b)
+    && Math.abs((s.a as { i: number }).i - (s.b as { i: number }).i) < MAX_ORDER_POINTS && Math.abs((s.a as { j: number }).j - (s.b as { j: number }).j) < MAX_ORDER_POINTS;
+};
 
 /** Handgriffe kommen von fremden Geräten; was hier nicht passt, übergehen alle gleichermaßen. */
 export function isDigCommand(v: unknown): v is DigCommand {
@@ -71,6 +96,12 @@ export function isDigCommand(v: unknown): v is DigCommand {
       return isWare(c.ware) && isInt(c.x) && isInt(c.z) && isPair(c.feet);
     case 'restoreStation':
       return isStation(c) && typeof c.stands === 'boolean';
+    case 'order':
+      return isShape(c.shape);
+    case 'orderChange':
+      return typeof c.id === 'string' && ORDER_ID.test(c.id) && (c.paused === undefined || typeof c.paused === 'boolean') && (c.prio === undefined || c.prio === 0 || c.prio === 1 || c.prio === 2);
+    case 'orderCancel':
+      return typeof c.id === 'string' && ORDER_ID.test(c.id);
     case 'restore':
       return typeof c.region === 'string' && Array.isArray(c.columns) && c.columns.every((v: unknown) => Array.isArray(v) && v.length === 2 && isInt(v[0]) && v[0] >= 0 && (v[1] === null || typeof v[1] === 'string'));
     default:
@@ -104,6 +135,11 @@ export class LiveDigWork extends DigWork {
    * die Kennung am Haufen. `gone`: Abgelegtes ist weg.
    */
   heapRule: 'all' | 'own' | 'gone' = 'all';
+  /**
+   * Geländeaufträge: `none` in Gruppen (ihr Datenschutztext nennt sie nicht), `all` in Klassenstädten, `own` in der öffentlichen
+   * Stadt, wo nur die Person selbst (und die Rücknahme) einen Auftrag anfasst.
+   */
+  orderRule: 'none' | 'all' | 'own' = 'none';
 
   constructor(worksite: Worksite, place: WorkPlace, private readonly clock: LiveClock, private readonly me: string, private readonly send: (command: DigCommand) => void) {
     super(worksite, { ...place, clock: () => clock.ms });
@@ -140,6 +176,7 @@ export class LiveDigWork extends DigWork {
     this.clock.ms = ms;
     this.chronicle?.acting(null, ms);
     this.settle(this.arrived);
+    if (this.tick % FINISH_TICKS === 0 && this.ordersNow.some((o) => !o.done)) this.finishOrders();
     if (this.sliding === 0) this.chronicle?.still();
   }
 
@@ -152,6 +189,10 @@ export class LiveDigWork extends DigWork {
     }
     if (command.k === 'restoreStation') {
       if (who === LEAD) this.restoreStation(command);
+      return;
+    }
+    if (command.k === 'order' || command.k === 'orderChange' || command.k === 'orderCancel') {
+      this.applyOrder(who, command);
       return;
     }
     const mine = this.hand;
@@ -179,7 +220,58 @@ export class LiveDigWork extends DigWork {
     return !quiet;
   }
 
-  private run(who: string, c: Exclude<DigCommand, RestoreCommand | RestoreStation>, deeds: Deed[]): Deed | null | void {
+  private applyOrder(who: string, c: Extract<DigCommand, { k: 'order' | 'orderChange' | 'orderCancel' }>): void {
+    if (this.orderRule === 'none') return;
+    const by = PERSON.test(who) ? who : '';
+    if (c.k === 'order') {
+      if (this.orderRule === 'own' && this.ordersNow.filter((o) => !o.done && o.by === by).length >= MAX_ORDERS_EACH) return;
+      const targets = planTargets(this, c.shape);
+      // Ohne etwas zu tun wäre der Auftrag sofort fertig; so füllte niemand die Liste.
+      if (!targets?.some(({ i, j, cm }) => this.cm(i, j) !== cm)) return;
+      const before = this.ordersNow;
+      this.ordersNow = before.filter((o) => !o.done);
+      const order = super.giveOrder(targets);
+      if (!order) {
+        this.ordersNow = before;
+        return;
+      }
+      // Die Nummer kommt nie wieder, sonst träfe eine Rücknahme einen fremden Auftrag.
+      const id = `auftrag-${this.nextSeq++}`;
+      this.ordersNow = this.ordersNow.map((o) => (o === order ? { ...o, id, by } : o));
+      return;
+    }
+    const order = this.ordersNow.find((o) => o.id === c.id);
+    if (!order || (who !== LEAD && !this.allows(order, who))) return;
+    if (c.k === 'orderCancel') super.cancelOrder(order.id);
+    else super.changeOrder(order.id, { ...(c.paused === undefined ? {} : { paused: c.paused }), ...(c.prio === undefined ? {} : { prio: c.prio }) });
+  }
+
+  private allows(order: TerrainOrder, who: string): boolean {
+    return this.orderRule === 'all' || (this.orderRule === 'own' && order.by !== '' && order.by === who);
+  }
+
+  override mayChangeOrder(order: TerrainOrder): boolean {
+    return this.allows(order, this.me);
+  }
+
+  /** Abschicken; gebaut wird, sobald es in der Reihe steht. `false`: Hier lässt sich das nicht in Auftrag geben. */
+  override givePlan(shape: PlanShape): boolean {
+    const targets = planTargets(this, shape);
+    if (this.orderRule === 'none' || !targets || !this.canOrder(targets)) return false;
+    if (this.orderRule === 'own' && this.ordersNow.filter((o) => !o.done && o.by === this.me).length >= MAX_ORDERS_EACH) return false;
+    this.send({ k: 'order', shape });
+    return true;
+  }
+
+  override changeOrder(id: string, { paused, prio }: Partial<Pick<TerrainOrder, 'paused' | 'prio'>>): void {
+    this.send({ k: 'orderChange', id, ...(paused === undefined ? {} : { paused }), ...(prio === undefined ? {} : { prio }) });
+  }
+
+  override cancelOrder(id: string): void {
+    this.send({ k: 'orderCancel', id });
+  }
+
+  private run(who: string, c: Exclude<DigCommand, RestoreCommand | RestoreStation | { k: 'order' | 'orderChange' | 'orderCancel' }>, deeds: Deed[]): Deed | null | void {
     switch (c.k) {
       case 'dig':
       case 'dump':
@@ -239,6 +331,11 @@ export class LiveDigWork extends DigWork {
   /** `who` hat die Gruppe verlassen: Beutel und Werkzeug gehen mit, Abgelegtes bleibt für alle liegen. */
   forget(who: string): void {
     this.hands.delete(who);
+    // Öffentlich könnte sonst niemand den Auftrag mehr abbrechen; in der Klasse bleibt er ohne Kennung stehen.
+    if (this.ordersNow.some((o) => o.by === who)) {
+      this.ordersNow = this.orderRule === 'own' ? this.ordersNow.filter((o) => o.by !== who) : this.ordersNow.map((o) => (o.by === who ? { ...o, by: '' } : o));
+      this.count++;
+    }
     if (this.heapsNow.some((h) => h[5] === who)) this.heapsNow = disownHeaps(this.heapsNow, who);
   }
 

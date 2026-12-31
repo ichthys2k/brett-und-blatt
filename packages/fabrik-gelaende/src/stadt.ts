@@ -21,7 +21,7 @@ export interface CityPlot {
 }
 
 /** Steigt, wenn sich am gemeinsamen Rechnen etwas ändert; ein Gerät mit einer anderen Fassung muss neu laden. */
-export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.17`;
+export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.18`;
 
 const readCity = (entries: SavedWorksite): Worksite => {
   const read = loadWorksite(entries, DIG_VERSIONS);
@@ -63,7 +63,7 @@ export const ofPlot = (id: number) => (key: string): boolean => {
 
 export const firstCity = (id: string): Worksite => withFactory(freshCity(id), cityPlace(), DIG_VERSIONS, Date.now());
 
-/** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. */
-export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean): CityWorld<unknown> {
-  return new FactoryCity(wholeCity(readCity(entries)), cityPlace(), DIG_VERSIONS, base, journal, own) as CityWorld<unknown>;
+/** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. `orders: false`: keine Geländeaufträge (private Welten mit Freunden). */
+export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean, orders = true): CityWorld<unknown> {
+  return new FactoryCity(wholeCity(readCity(entries)), cityPlace(), DIG_VERSIONS, base, journal, own, orders) as CityWorld<unknown>;
 }
