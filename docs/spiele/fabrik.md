@@ -614,7 +614,7 @@ Daten in `packages/fabrik/src/techbaum.ts` (Kapitel, Großwerke, Preise, Herkunf
 
 ## Großwerk selbst bauen (Z3, Probe)
 
-Unter `#/grosswerk` (unverlinkt, speichert nichts) setzt man Abschnitte großer Bauwerke nach Bauplan: Stadttor (mit Lehrgerüst und Schlussstein), Lastenaufzug (Strebe, Rolle, Seil) und Kirchturm (Baugerüst, Glockenstuhl, Engel). Über dem Plan steht die Schrittliste, der Schritt und seine Stellen sind gelb hervorgehoben, damit die Reihenfolge ohne Erklärung erkennbar ist (`apps/web/src/console/grosswerk/`; ein neues Bauwerk ist ein Eintrag in `WORKS` in `plan.ts`). Die Probe soll zeigen, ob Kinder das gern tun; erst danach kommt es in die Fabrik (an die Großprojekte, ohne Liefermengen zu erhöhen).
+Unter `#/grosswerk` (unverlinkt, speichert nichts) setzt man Abschnitte großer Bauwerke nach Bauplan: Stadttor (mit Lehrgerüst und Schlussstein), Lastenaufzug (Strebe, Rolle, Seil) und Kirchturm (Baugerüst, Glockenstuhl, Engel). Über dem Plan steht die Schrittliste, der Schritt und seine Stellen sind gelb hervorgehoben, damit die Reihenfolge ohne Erklärung erkennbar ist (`apps/web/src/console/grosswerk/`; ein neues Bauwerk ist ein Eintrag in `WORKS` in `plan.ts`). Die Probe soll zeigen, ob Kinder das gern tun; seit dem 31.12.2026 gibt es die Baupläne auch an den Großprojekten (`?grossprojekt=1`): Steht beim Lastenaufzug der Korb, bei der Marienkirche der Turm oder bei der Stadtmauer das Tor, bietet das Fenster der Baustelle „Selbst nachbauen“ an (`grosswerk/projectWorks.ts`). Das ist ein Angebot: Die Baustelle wächst auch ohne, Liefermengen und Speicherstände sind unverändert.
 
 ## Alle Werkstätten in der Bauleiste (30.12.2026)
 
