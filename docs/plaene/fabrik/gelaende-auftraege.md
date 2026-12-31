@@ -2,6 +2,20 @@
 
 Stand 31.12.2026. Nur Plan, noch nichts gebaut. Geschrieben so, dass man ihn ohne Vorwissen abarbeiten kann. Zuerst lesen: `CLAUDE.md`, [`gelaende-vertrag.md`](../../spiele/gelaende-vertrag.md), [`graben.md`](../../spiele/graben.md), [`werkort.md`](../../spiele/werkort.md), [`stadtwelt.md`](../../spiele/stadtwelt.md).
 
+## Genehmigt am 31.12.2026
+
+Der Auftraggeber hat diesen Plan zum Bauen freigegeben. Wo weiter unten etwas anderes oder noch „offen“ steht, gilt dieser Abschnitt.
+
+- Erdarbeiten laufen vorerst nur, solange jemand da ist.
+- Abbau an den vier gemeinsamen Bergen in Auftrag geben: erst später.
+- Aufträge dürfen gestreute Wildbäume fällen, Stadtbäume nie.
+- Kein Tagesmaß in der öffentlichen Stadt, vorerst nur Obergrenzen je Auftrag und Stadt.
+- G1 wird gemeinsam mit Träger P1 entworfen (Arbeitsorte sind Punkte der Welt) und liefert `blocked` bei `orderProgress` und `material` bei `openWork`.
+- G5 baut Boden, Haufen und Ziele; Träger P9 schließt nur die Arbeiter an.
+- G3 speichert die Erdhaufen gleich mit, damit es bei einer neuen Speicherfassung bleibt.
+- G7 kommt vor Bahn B5, weil Bahnhöfe auf Fabrikplätzen liegen.
+- Neue Speicherfassungen, Datenschutztexte und das Umstellen bestehender Stände werden weiterhin einzeln gefragt, sobald das Paket ansteht.
+
 ## Ziel
 
 Wie in Captain of Industry: Man plant in der offenen Welt Flächen, Höhen und Rampen und gibt Abbau oder Aufschüttung in Auftrag. Arbeiter und Lasttiere führen den Auftrag aus und schaffen das Material weg. Das geht überall, wo man heute bauen darf, auch ohne eigene Grube von Hand. Dämme, Einschnitte und Rampen der Bahn entstehen mit demselben Auftrag.

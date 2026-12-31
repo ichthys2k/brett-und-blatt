@@ -2,6 +2,17 @@
 
 Stand 31.12.2026. Nur Plan, noch nichts gebaut. Geschrieben so, dass man ihn ohne Vorwissen abarbeiten kann. Zuerst lesen: `CLAUDE.md`, die [README dieser Pläne](README.md), in [`fabrik.md`](../../spiele/fabrik.md) die Abschnitte „Fabrik in der offenen Welt“ und „Eigene Bauplätze überall“, dazu [`stadtwelt.md`](../../spiele/stadtwelt.md).
 
+## Genehmigt am 31.12.2026
+
+Der Auftraggeber hat diesen Plan zum Bauen freigegeben. Wo weiter unten etwas anderes oder noch „offen“ steht, gilt dieser Abschnitt.
+
+- Plätze entstehen unsichtbar beim ersten Bauteil.
+- Öffentliche Stadt: höchstens 6 Plätze je Person (Startwert).
+- Bauen und Beliefern aus Lagern bis 128 m (E5).
+- Vorerst keine Häuser im 8-m-Streifen zwischen zwei Plätzen.
+- Plätze und bearbeitbare Geländekacheln dürfen sich nicht überschneiden: Wer von E1 und Gelände G2 als Zweiter zusammengeführt wird, prüft in beide Richtungen.
+- Neue Speicherfassungen, Datenschutztexte und das Umstellen bestehender Stände werden weiterhin einzeln gefragt, sobald das Paket ansteht.
+
 ## Ziel
 
 Die offene Welt ist flexibel bebaubar. Man wählt ein Bauwerkzeug, tippt irgendwo hin und baut. Von Bauplätzen merkt man nichts: keine Rückfrage, keine gelben Rahmen, keine Grenze nach acht Plätzen, und ein Band läuft einfach weiter.
