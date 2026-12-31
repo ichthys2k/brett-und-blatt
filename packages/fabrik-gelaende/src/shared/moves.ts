@@ -65,7 +65,9 @@ export type FactoryMove =
    * Großprojekt beginnen; wartet dieselbe Baustelle auf Platz, stellt der Zug sie dorthin. Die Stelle sucht das Gerät (`findPlace`).
    * `since` nur bei der Rücknahme der Leitung: So steht wieder, was schon verbaut war.
    */
-  | { k: 'project'; area: AreaIndex; kind: ProjectId; place: Place; since?: Readonly<Record<number, number>> }
+  | { k: 'project'; area: AreaIndex; kind: ProjectId; place: Place; since?: Readonly<Record<number, number>>; toBuild?: true }
+  /** Den Abschnitt, der selbst gebaut werden muss, als gebaut melden. */
+  | { k: 'placed'; area: AreaIndex }
   /** Aus dem Vorrat des Platzes bringen, was der laufende Abschnitt braucht. */
   | { k: 'bring'; area: AreaIndex }
   /** Das Großprojekt abbauen. */
@@ -145,12 +147,14 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
     case 'fetch': return isId(m.id) && isWare(m.ware) && isInt(m.n, 1, 10_000);
     case 'unload':
     case 'bring':
-    case 'unproject': return true;
+    case 'unproject':
+    case 'placed': return true;
     case 'project': {
       const place = m.place as Raw | null;
       const isSum = ([ware, n]: [string, unknown]): boolean => /^\d{1,3}$/.test(ware) && isWare(Number(ware)) && Number.isSafeInteger(n);
       return typeof m.kind === 'string' && Object.hasOwn(PROJECTS, m.kind) && typeof place === 'object' && place !== null
         && isInt(place.x, 0, sideOf(area)) && isInt(place.y, 0, sideOf(area)) && isInt(place.turn, 0, STEPS.length - 1)
+        && (m.toBuild === undefined || m.toBuild === true)
         && (m.since === undefined || (typeof m.since === 'object' && m.since !== null && Object.entries(m.since).every(isSum)));
     }
     case 'undo': {
