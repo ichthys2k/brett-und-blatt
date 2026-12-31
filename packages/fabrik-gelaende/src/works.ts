@@ -292,7 +292,8 @@ export class Works {
   readonly field: Hill['field'] = {
     cm: (i, j) => (this.tileOf(i, j)?.field ?? this.all[0]!.ground.base).cm(i, j),
     surface: (i, j) => this.tileOf(i, j)?.field.surface(i, j) ?? null,
-    revision: (tx, tz) => this.tiles.get(tileNumber(tx, tz))?.field.revision(tx, tz) ?? 0,
+    // Neben einem Platz zählt auch dessen Rand: Ein Auftrag kann ihn ändern, und die Nachbarkachel zeichnet die Naht mit.
+    revision: (tx, tz) => this.tiles.get(tileNumber(tx, tz))?.field.revision(tx, tz) ?? this.all.reduce((sum, { area, dig }) => (area.keep ? sum : sum + dig.revision(tx, tz)), 0),
     covers: (tx, tz) => this.tiles.has(tileNumber(tx, tz)),
   };
 

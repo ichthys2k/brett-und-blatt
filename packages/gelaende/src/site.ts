@@ -77,6 +77,20 @@ export class DigSite implements HeightField {
     for (const index of state?.sliding ?? []) this.enqueue(index);
   }
 
+  /**
+   * Naht zu einem Nachbargebiet (Fabrikplatz neben offenem Land, Paket G7): Kacheln, die `outside` nennt, gelten für den Rand als
+   * offen. So lassen sich die äußersten Punkte ändern, und zwischen beiden bleibt keine Stufe. Rutschen bleibt im eigenen Gebiet.
+   */
+  seam(outside: (tx: number, tz: number) => boolean): void {
+    const { region } = this;
+    const own = this.open ?? ((tx: number, tz: number) => tx >= region.tx && tx < region.tx + region.tw && tz >= region.tz && tz < region.tz + region.th);
+    const either = (tx: number, tz: number): boolean => own(tx, tz) || outside(tx, tz);
+    for (let index = 0; index < this.free.length; index++) {
+      const { i, j } = this.point(index);
+      this.free[index] = own(Math.floor(i / TILE_CELLS), Math.floor(j / TILE_CELLS)) && editableIn(either, i, j) ? 1 : 0;
+    }
+  }
+
   /** Einheiten, die seit dem Laden gerutscht sind; nur für Klang und Anzeige, nicht Teil des Stands. */
   get slid(): number {
     return this.moved;
@@ -239,7 +253,8 @@ export class DigSite implements HeightField {
     for (let k = 0; k < NEIGHBOURS.length; k++) {
       const [di, dj] = NEIGHBOURS[k]!;
       const other = index + dj * this.width + di;
-      if (!this.free[other]) continue;
+      // An einer Naht liegt der Nachbar eines Randpunkts schon im anderen Gebiet.
+      if (!inRegion(this.region, i + di, j + dj) || !this.free[other]) continue;
       const holds = k < 4 ? step : diagonalStep(step);
       const limit = loose ? holds : Math.max(holds, this.ground.cm[index]! - this.ground.cm[other]! + ROOT_HOLD);
       const over = top - this.tops[other]! - limit;
@@ -286,7 +301,7 @@ export class DigSite implements HeightField {
     this.enqueue(index);
     for (const [di, dj] of NEIGHBOURS) {
       const other = index + dj * this.width + di;
-      if (this.free[other]) this.enqueue(other);
+      if (inRegion(region, i + di, j + dj) && this.free[other]) this.enqueue(other);
     }
     // Eine Kachel zeichnet auch die Punkte ihrer Naht und rechnet deren Neigung mit den Nachbarn dahinter.
     for (let tz = Math.ceil((j - TILE_CELLS - 1) / TILE_CELLS); tz <= Math.floor((j + 1) / TILE_CELLS); tz++) {
