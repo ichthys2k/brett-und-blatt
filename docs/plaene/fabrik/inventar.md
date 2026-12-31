@@ -1,6 +1,6 @@
 # Plan: Inventar mit Plätzen und Stapeln in der Fabrik
 
-Stand: 31.12.2026. **Die vier Fragen sind entschieden, die Genehmigung des ganzen Plans steht noch aus. Noch nichts gebaut.** Vorher lesen: [`CLAUDE.md`](../../../CLAUDE.md), [`docs/spiele/hud-inventar.md`](../../spiele/hud-inventar.md), [`docs/spiele/graben.md`](../../spiele/graben.md) (Beutel) und in [`docs/spiele/fabrik.md`](../../spiele/fabrik.md) den Abschnitt „Baukosten“. Nachbarpläne: [`traeger-anlieferung.md`](traeger-anlieferung.md), [`grundriss.md`](grundriss.md), [`oberflaeche.md`](oberflaeche.md), [`figurensicht.md`](figurensicht.md).
+Stand: 31.12.2026. **Genehmigt am 31.12.2026, noch nichts gebaut.** Vorher lesen: [`CLAUDE.md`](../../../CLAUDE.md), [`docs/spiele/hud-inventar.md`](../../spiele/hud-inventar.md), [`docs/spiele/graben.md`](../../spiele/graben.md) (Beutel) und in [`docs/spiele/fabrik.md`](../../spiele/fabrik.md) den Abschnitt „Baukosten“. Nachbarpläne: [`traeger-anlieferung.md`](traeger-anlieferung.md), [`grundriss.md`](grundriss.md), [`oberflaeche.md`](oberflaeche.md), [`figurensicht.md`](figurensicht.md).
 
 ## 1. Ziel
 
