@@ -222,6 +222,8 @@ import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, welt
 import { meta } from '../meta';
 import { spielorteAn } from '../spielorte';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
+import { mitNeuerStadt, stadtNeuAn } from '../stadtNeu/viertel';
+import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
@@ -379,6 +381,10 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     }
     return figurUnter(clientX, clientY, figuren);
   };
+  // Verdeckte Blöcke im neuen Viertel weglassen (nur mit `stadt=neu`, nicht in der Brille).
+  const [siebAn] = useState(() => stadtNeuAn(window.location.hash));
+  const siebRef = useRef<Sieb | null>(null);
+  const sieb = siebAn && !vr.presenting ? siebRef : null;
   const [ferne, nah] = useMemo(
     () => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))],
     [welt],
@@ -801,7 +807,8 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       <GroundLayer welt={welt} stadtFokus={stadtFokus} gelaendeWeite={gelaendeWeite} vr={vr} zierat={zierat} grasBelegt={grasBelegt} grafik={grafik} />
       <Suspense fallback={null}>
         <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
-        <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} />
+        <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
+        {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         {onLadeschritt && <StadtFertig onLadeschritt={onLadeschritt} />}
@@ -1024,11 +1031,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // Testzugang zu den Pferden; dann steht auch das Gestüt Marbach (`pferd/marbach.ts`).
   const pferdAn = useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []);
+  const stadtNeu = useMemo(() => stadtNeuAn(window.location.hash), []);
   const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
     // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
-    const w = mitSpielorten(mitPferd, spielorte);
+    // Testschalter `stadt=neu`: das geschlossene Wirtshausviertel (`stadtNeu/`).
+    const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), stadtNeu);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
     // eslint-disable-next-line react-hooks/exhaustive-deps
