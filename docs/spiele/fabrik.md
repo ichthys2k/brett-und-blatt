@@ -528,7 +528,8 @@ Neben Hang und Talplatz lassen sich bis zu acht eigene Plätze anlegen (`MAX_PLO
 - **Rohstoffe je Ort:** Sieben Häuser (`FAR_SOURCES`) gibt es nur auf eigenen Plätzen und nur, wo ihr Vorkommen liegt.
 - **Grabungsgebiete und die vier Berge** (`keep`): Bauen geht, Einebnen, Halde und Graben von Fabrikseite nicht; der sichtbare Boden bleibt der von Hand gegrabene.
 - **Zeichnung:** `AreaScenes` hält nur Plätze bis 250 m, höchstens einen neuen je Aufruf. Beim Sprung zu einem fernen Platz geht die Figur mit (`werk.reise`), weil die Landschaft der Figur folgt.
-- **Offen:** Stadthäuser unter einem Platz bleiben stehen; Hindernisse gerodeter Bäume verschwinden erst, wenn der Abschnitt neu lädt; Controller und Bildraten auf echten Geräten sind nicht geprüft.
+- **Häuser** (31.12.): Wohnhäuser unter einem Platz sind weg, zum Sehen und im Weg (`world-mutschelbach/src/haeuserWeichen.ts`, Flächen über `bauplaetze`); Wahrzeichen, Mauern und Tore bleiben stehen. Nichts davon wird gespeichert.
+- **Offen:** Hindernisse gerodeter Bäume verschwinden erst, wenn der Abschnitt neu lädt; Controller und Bildraten auf echten Geräten sind nicht geprüft.
 
 ## Wachsende Siedlung (D6, 30.12.2026)
 
@@ -536,7 +537,7 @@ Jeder Bauplatz mit einem „Ziel“ bekommt eine Siedlung. Sie wächst mit dem, 
 
 - **Regeln** (`packages/fabrik-gelaende/src/settlement.ts`): `settlementOf(site.delivered)` rechnet Stufe, Bedarf und Häuser nur aus den Liefersummen des Kerns. Gespeichert wird nichts, Stände bleiben Zeichen für Zeichen gleich, alle Geräte zeigen dasselbe, auch Früheres zählt.
 - **Stufen** (`STAGES`, Mengen insgesamt seit Anfang, Startwerte): Weiler 20 Holz, 20 Wasser · Bauerndorf 40 Bretter, 40 Korn · Handwerkerdorf 100 Bretter, 40 Mutscheln · Marktort 60 Quader, 100 Mutscheln · Bürgerstadt 250 Bretter, 150 Quader, 200 Mutscheln. Häuser kommen auch zwischen den Stufen dazu, jedes wird mit der Zeit nur besser. Wer Mengen ändert, verändert damit auch bestehende Siedlungen.
-- **Stellen** (`Village`): feste Reihenfolge rund um den Dorfplatz (Hang und Talplatz in `CENTRES`, sonst das flachste, trockenste Viertel des Platzes). Belegtes wird übersprungen: Baut jemand auf eine Hausstelle, zieht das Haus weiter. Es sperrt nie etwas; auf vollen Plätzen stehen weniger Häuser. Vorkommen kommen zuletzt dran, Stadthäuser und Wege unter eigenen Plätzen werden gemieden (`village.ts`).
+- **Stellen** (`Village`): feste Reihenfolge rund um den Dorfplatz (Hang und Talplatz in `CENTRES`, sonst das flachste, trockenste Viertel des Platzes). Belegtes wird übersprungen: Baut jemand auf eine Hausstelle, zieht das Haus weiter. Es sperrt nie etwas; auf vollen Plätzen stehen weniger Häuser. Vorkommen kommen zuletzt dran, Wahrzeichen und Wege unter eigenen Plätzen werden gemieden (`village.ts`).
 - **Bild** (`villageScene.ts`): höchstens vier Zeichenaufrufe je Platz (Hütte, Fachwerkhaus, Steinhaus, Dorfplatz). Mit einem Bauwerkzeug in der Hand ducken sich die Häuser, damit man dahinter sieht. In der Welt sind sie fest, Aufträge weichen ihnen aus.
 - **Bedarf** (`Settlement.tsx`): Schild oben im Baumodus, zu Fuß ein Knopf unter „Bauen“, dazu „Mehr“ → „Siedlung“ und ein Tipp auf ein Haus der Siedlung.
 - **Offen:** Mengen mit Kindern einmessen, Bewohner zu sehen, weitere Waren (Tuch, Krüge, Ziegel), Bildraten auf echten Geräten.
