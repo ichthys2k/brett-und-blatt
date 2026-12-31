@@ -2,12 +2,15 @@
  * Baumodus in der offenen Welt (#2577, D4): Die Werkzeuge stehen im DOM, Kamera und Zeiger in der Zeichenfläche der Welt. Darüber
  * reicht die Bedienung weiter, was die Bühne braucht. Rein, ohne three und DOM.
  */
+import type { AimReport } from './FigurZeiger';
 import type { BuildStage } from './HillBuild';
 
 export interface WorldStageSlot {
   stage: BuildStage;
   /** Fläche über der Welt, die Finger und Maus annimmt. */
   surface: HTMLElement;
+  /** Gesetzt, solange die Figur selbst baut: Die Kamera bleibt die der Welt. */
+  onAim?: ((report: AimReport) => void) | undefined;
 }
 
 export function createBuildSlot() {

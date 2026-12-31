@@ -1,0 +1,75 @@
+/* Bauen aus der Figurensicht: Die Welt bleibt sichtbar und bedienbar, nur Knöpfe und Fenster nehmen Zeiger an. */
+.ezw.fab-figur {
+  background: transparent;
+  pointer-events: none;
+}
+.ezw.fab-figur > * { pointer-events: auto; }
+.ezw.fab-figur > .hill-flaeche { display: none; }
+.ezw.fab-figur > .ezw-oben,
+.ezw.fab-figur > .ezw-unten { pointer-events: none; }
+.ezw.fab-figur > .ezw-oben > *,
+.ezw.fab-figur > .ezw-unten > * { pointer-events: auto; }
+/* Oben links und rechts stehen Menü, Karte und die Knöpfe der Welt. */
+.ezw.fab-figur > .ezw-oben { left: 245px; right: 125px; justify-content: center; }
+@media (min-width: 1000px) {
+  .ezw.fab-figur > .ezw-oben { left: 358px; right: 180px; }
+}
+/* Die Werkzeugleiste liegt über „Setzen“, damit der offene Katalog ganz bedienbar ist. */
+.ezw.fab-figur > .ezw-unten { z-index: 1; }
+.fab-kreuz {
+  position: absolute;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(38, 27, 16, 0.8);
+}
+.ezw.fab-figur > .fab-kreuz,
+.ezw.fab-figur > .fab-weit { pointer-events: none; }
+.fab-weit,
+.fab-tasten {
+  position: absolute;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(38, 27, 16, 0.75);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.fab-weit { left: 50%; transform: translate(-50%, 14px); }
+.ezw.fab-figur > .fab-tasten { left: 10px; bottom: 110px; pointer-events: none; }
+.ezw.fab-figur > .fab-knoepfe { pointer-events: none; }
+.fab-knoepfe {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.fab-knoepfe > * { pointer-events: auto; }
+.fab-knoepfe .fab-setzen { min-width: 88px; min-height: 64px; }
+/* Am Finger stehen links der Steuerknüppel und rechts die Daumentasten der Welt. */
+@media (pointer: coarse) {
+  .ezw.fab-figur > .ezw-unten { left: 150px; right: 120px; }
+}
+@media (max-width: 700px) {
+  .ezw.fab-figur > .ezw-oben { top: 150px; left: 10px; right: 10px; }
+  .ezw.fab-figur > .ezw-unten { left: 10px; right: 10px; bottom: 200px; }
+}
+@media (max-height: 430px) {
+  .fab-knoepfe { bottom: 96px; }
+  .ezw.fab-figur > .fab-tasten { display: none; }
+  /* Mats steht schmal neben „Fertig“, alles Weitere eine Reihe tiefer: so bleibt das Fadenkreuz frei. */
+  .ezw.fab-figur > .ezw-oben > .hfa-mats { flex: 1 1 260px; width: auto; min-width: 0; padding: 3px 6px; font-size: 12px; line-height: 1.2; }
+  .ezw.fab-figur > .ezw-oben > .hfa-mats > img { display: none; }
+  .ezw.fab-figur > .ezw-oben > :not([data-haupt], .hfa-mats) { order: 1; }
+}
+/* Am Rechner steht unten links die Legende der Welt. */
+@media (pointer: fine) and (min-height: 600px) {
+  .ezw.fab-figur > .ezw-unten { bottom: 96px; }
+  .ezw.fab-figur > .fab-tasten { bottom: 190px; }
+}

@@ -193,7 +193,7 @@
  */
 .ezw.hill-bau { background: none; }
 .hill-flaeche { position: absolute; inset: 0; touch-action: none; outline: none; }
-:root:has(.hill-bau) :is(.hud-root, .w3d-touch-layer, .w3d-touch-swipe) { visibility: hidden; }
+:root:has(.hill-bau:not(.fab-figur)) :is(.hud-root, .w3d-touch-layer, .w3d-touch-swipe) { visibility: hidden; }
 
 /* Starthilfe: Mats' Karte (Aussehen wie am Werkort, `mutschelbach-mats`) mit Knöpfen. */
 /* Doppelte Klasse: Das Stylesheet der Welt lädt später. */

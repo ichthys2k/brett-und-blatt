@@ -41,6 +41,7 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 | Oberfläche P1 · Überall E1, E2 · Figurensicht 1, 2 · Gelände G1 · Bahn B1, B3 | OpenCode | auf `main` |
 | Träger P1 | OpenCode | gebaut im Zweig `claude/project-thread-cp1it6-traeger-p1`, Pull Request mit den Folgepaketen |
 | Figurensicht 3 | Claude (Thread „Baugrenzen“) | auf `main` |
+| Figurensicht 4 | Claude (Thread „Baugrenzen“) | gebaut, PR offen; echte Geräte und echter Controller offen |
 | Überall E5 (Welle 2) | Claude (Thread „Baugrenzen“) | auf `main` |
 | Überall E3 (Welle 2) | Claude (Thread „Baugrenzen“) | gebaut (24 Plätze, `FORMAT` 3 ab dem neunten, `CITY_RULES` .18), im Pull Request |
 | Gelände G2 (Welle 2) | Claude (Thread „Abbau und Gelände“) | fertig; Messung auf einem Tablet offen |
