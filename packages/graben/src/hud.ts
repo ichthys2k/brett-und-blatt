@@ -10,6 +10,7 @@ import { MATERIALS, toWares, type MaterialId } from '@brett-und-blatt/gelaende';
 import type { ActionDef, Container, ContainerDef, Hotbar, HudMode, HudSpec, ItemDef } from '@brett-und-blatt/hud/light';
 import { HEAP_DAYS, amountOf, type Bag, type Gear } from '@brett-und-blatt/werkort';
 import { BAG_WARES, carriedUnits } from './carry';
+import { RAIL_KEEPS } from './orders';
 import type { Deed } from './deeds';
 import { lackText, waresOf } from './recipes';
 import { BUILDINGS } from './stations';
@@ -211,6 +212,7 @@ export function deedHint(deed: Deed): string | null {
     case 'tree': return 'Hier steht ein Baum. Fälle ihn zuerst.';
     case 'hard': return 'Dieses Erz ist zu hart für die Hände. Baue erst eine Steinhacke.';
     case 'job': return 'Das hast du für jemanden gebaut. Es bleibt, wie es ist.';
+    case 'rail': return RAIL_KEEPS;
     case 'station': return 'Hier steht schon etwas. Wegräumen kannst du es in der Werkstatt.';
     case 'floor': return 'Hier geht es nicht tiefer.';
     case 'cleared': return 'Hier ist alles abgetragen. Geh ein Stück weiter in den Berg hinein.';

@@ -5,6 +5,7 @@ import { MAX_POINTS, type Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, railsWithout } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import type { RailEarth } from './railEarth';
 import type { SuggestJob } from './railSuggest';
 
 /** Lager weiter weg (Meter) gehören zu einer anderen Gegend. */
@@ -55,8 +56,8 @@ const seekInWorker: Seek = (job, done) => {
   return () => worker.terminate();
 };
 
-/** `shared`: Die Gleise gehören einer Gruppe und stehen in `works.rails`; dieses Gerät schreibt nichts, `sync` holt sie. */
-export function createRailStore(scope: string, works: () => Works | null, shared = false, seek: Seek = seekInWorker) {
+/** `earth`: Führen Arbeiter den Erdbau aus, zählen Höhen und Sperren ihres Bodens. `shared`: Die Gleise gehören einer Gruppe und stehen in `works.rails`; dieses Gerät schreibt nichts, `sync` holt sie. */
+export function createRailStore(scope: string, works: () => Works | null, shared = false, seek: Seek = seekInWorker, earth: () => RailEarth | null = () => null) {
   const read = (key: string): string | null => {
     try {
       return localStorage.getItem(key);
@@ -93,9 +94,15 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     write(planKey(scope), plans);
     set({ plans });
   };
+  const rules = (): RailEarth | null => {
+    const now = earth();
+    return now?.ordering ? now : null;
+  };
   const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
   return {
     shared,
+    /** Gewählte Ware je Strecke (`refOf`), bis der Boden fertig ist. Nur für diesen Besuch; danach fragt das Bedienfeld. */
+    wishes: new Map<string, number>(),
     get: (): RailState => state,
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
@@ -110,14 +117,14 @@ export function createRailStore(scope: string, works: () => Works | null, shared
      */
     tap: (x: number, z: number): void => {
       const w = works();
-      const end = w && endNear(w, state.rails, x, z);
+      const end = w && endNear(w, state.rails, x, z, rules()?.shown);
       const near = state.pegs.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 4 || (!!end && Math.hypot(p.x - end.x, p.z - end.z) < 4));
       if (near >= 0) {
         set({ chosen: near });
         return;
       }
       if (state.pegs.length >= (shared ? MAX_SHARED_POINTS : MAX_POINTS) || state.rails.length >= MAX_RAILS) return;
-      const at = end ?? { ...((w && dockAt(w, state.pegs, x, z)) ?? { x, z }), up: 0 };
+      const at = end ?? { ...((w && dockAt(w, state.pegs, x, z, rules()?.site.blocked)) ?? { x, z }), up: 0 };
       set({ pegs: [...state.pegs, { ...at, build: 'earth' }], chosen: state.pegs.length });
     },
     change: (index: number, patch: Partial<Peg>): void => {
@@ -125,7 +132,7 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     },
     even: (): void => {
       const w = works();
-      if (w && state.pegs.length > 2) set({ pegs: evenOut(w, state.pegs) });
+      if (w && state.pegs.length > 2) set({ pegs: evenOut(w, state.pegs, rules()?.shown) });
     },
     choose: (chosen: number): void => set({ chosen }),
     curve: (radius: number): void => set({ radius }),
@@ -137,10 +144,10 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       const [from, to] = [state.pegs[0], state.pegs.at(-1)];
       if (!w || !from || !to || from === to || state.seek === 'busy') return;
       set({ seek: 'busy' });
-      stop = seek(suggestJob(w, from, to, state), (track) => {
+      stop = seek(suggestJob(w, from, to, state, rules()?.siteAlong(from, to)), (track) => {
         stop = null;
         if (!track) return set({ seek: 'none' });
-        const pegs = pegsOf(w, track);
+        const pegs = pegsOf(w, track, rules()?.shown);
         set({ pegs, chosen: pegs.length - 1, seek: null });
       });
     },
@@ -169,6 +176,13 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       keep([...state.rails, rail]);
       if (planned >= 0) keepPlans(state.plans.filter((_, i) => i !== planned));
     },
+    /** Auf fertigem Boden ist aus der Planung ein Gleis geworden; was gerade abgesteckt wird, bleibt. */
+    settle: (rail: Rail, planned: number): void => {
+      if (planned === state.editing) set({ pegs: [], chosen: -1, editing: -1 });
+      else if (planned < state.editing) set({ editing: state.editing - 1 });
+      keep([...state.rails, rail]);
+      keepPlans(state.plans.filter((_, i) => i !== planned));
+    },
     /** Legt die abgesteckte Strecke ab bzw. ersetzt die Planung, die gerade geändert wird. */
     savePlan: (plan: RailPlan): void => {
       const { editing, plans } = state;
@@ -180,7 +194,7 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       const w = works();
       const plan = state.plans[index];
       if (!w || !plan) return;
-      const pegs = pegsOf(w, plan.track);
+      const pegs = pegsOf(w, plan.track, rules()?.shown);
       set({ pegs, chosen: pegs.length - 1, editing: index, radius: radiusOf(plan.track), grade: GRADE, camera: frame(pegs, pegs[0]!.x, pegs[0]!.z) });
     },
     dropPlan: (index: number): void => {

@@ -20,6 +20,11 @@ export interface Site {
   field: Pick<HeightField, 'cm' | 'surface'>;
   /** Wasser, Wahrzeichen, Bauten anderer, Rand des eigenen Gebiets. */
   blocked?: (i: number, j: number) => Blocked | null;
+  /**
+   * Steilste Böschung je 2 m (schräg `diagonalStep`), auch wo der Stoff mehr hielte. Für Strecken, deren Erdbau als Geländeauftrag
+   * ausgeführt wird (`ORDER_STEP`); ohne Angabe gilt nur der Stoff.
+   */
+  maxStep?: Cm;
 }
 
 export type TrackIssue =
@@ -134,7 +139,8 @@ export function surveyTrack(track: Track, site: Site): Survey {
   const slopeAt = cutSteps(site);
   /** Abschnitt, der an einem Stützpunkt gilt: Am Ende einer Brücke schon der folgende, sonst fehlte dort der Boden. */
   const legAt = effectiveLegs(samples, legs);
-  const points = stamp(samples, legs, legAt, slopeAt);
+  const fillStep = Math.min(materialOf(FILL_MATERIAL).looseStep, site.maxStep ?? Infinity);
+  const points = stamp(samples, legs, legAt, slopeAt, fillStep - SLACK);
   levelCuts(points, slopeAt);
 
   /** Höhe, die der Punkt bekäme; `core` = Planum unter dem Gleis. */
@@ -204,7 +210,6 @@ export function surveyTrack(track: Track, site: Site): Survey {
     return !!p && legs[legAt[p.near]!]!.build === 'wall';
   };
   const walled: { i: number; j: number }[] = [];
-  const fillStep = materialOf(FILL_MATERIAL).looseStep;
   /** Stirnflächen dort, wo eine Mauer an Böschung oder Brücke stößt (Flügelmauern), in cm². */
   let wingArea = 0;
   for (const t of targets) {
@@ -312,16 +317,15 @@ function cutSteps(site: Site): (i: number, j: number) => Cm {
     if (step === undefined) {
       const top = site.field.surface(i, j);
       const m = materialOf(top?.material ?? FILL_MATERIAL);
-      known.set(at, (step = (top && !top.loose ? m.firmStep ?? ROCK_STEP : m.looseStep) - SLACK));
+      known.set(at, (step = Math.min(top && !top.loose ? m.firmStep ?? ROCK_STEP : m.looseStep, site.maxStep ?? Infinity) - SLACK));
     }
     return step;
   };
 }
 
 /** Trägt um jeden Stützpunkt die Kegel der Böschungen ein und merkt je Rasterpunkt den nächsten Teil der Strecke. */
-function stamp(samples: readonly Sample[], legs: readonly Leg[], legAt: readonly number[], cutStep: (i: number, j: number) => Cm): Map<number, Point> {
+function stamp(samples: readonly Sample[], legs: readonly Leg[], legAt: readonly number[], cutStep: (i: number, j: number) => Cm, fillStep: Cm): Map<number, Point> {
   const points = new Map<number, Point>();
-  const fillStep = materialOf(FILL_MATERIAL).looseStep - SLACK;
   samples.forEach((s, k) => {
     const earth = legs[legAt[k]!]!.build === 'earth';
     // Auch Mauer und Brücke zählen weit: Sie entscheiden, welcher Teil der Strecke einem Punkt am nächsten liegt.

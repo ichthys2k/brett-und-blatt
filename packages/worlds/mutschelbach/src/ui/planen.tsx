@@ -130,9 +130,10 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
             const mine = work.mayChangeOrder(order);
             return (
               <div key={order.id}>
-                <KnsActionRow label={`Auftrag ${n + 1}`} hint={state} action={order.paused ? 'Weiter' : 'Pause'} disabled={left.done || !mine} onAction={() => work.changeOrder(order.id, { paused: !order.paused })} />
+                <KnsActionRow label={`Auftrag ${n + 1}${order.origin === 'rail' ? ' (Gleis)' : ''}`} hint={state} action={order.paused ? 'Weiter' : 'Pause'} disabled={left.done || !mine} onAction={() => work.changeOrder(order.id, { paused: !order.paused })} />
                 {mine && <KnsChoiceRow label="Vorrang" value={`${order.prio}`} choices={PRIOS} onChange={(prio) => work.changeOrder(order.id, { prio: Number(prio) as 0 | 1 | 2 })} />}
-                {mine && <KnsActionRow label="Auftrag abbrechen" hint="Der Boden bleibt, wie er ist." action="Abbrechen" onAction={() => work.cancelOrder(order.id)} />}
+                {mine && !work.mayCancelOrder(order) && <KnsInfoRow label="Abbrechen geht nicht" value="Hier liegt dein Gleis. Bau es erst ab." />}
+                {mine && work.mayCancelOrder(order) && <KnsActionRow label="Auftrag abbrechen" hint="Der Boden bleibt, wie er ist." action="Abbrechen" onAction={() => work.cancelOrder(order.id)} />}
               </div>
             );
           })}

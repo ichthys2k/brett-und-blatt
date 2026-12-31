@@ -12,6 +12,8 @@ export interface SuggestJob {
   /** Halbmesser in Zentimetern, Steigung in Promille. */
   radius: number;
   grade: number;
+  /** Wie `Site.maxStep`. */
+  maxStep?: number;
   /** Erster Rasterpunkt und Größe des Ausschnitts. */
   i0: number;
   j0: number;
@@ -20,7 +22,7 @@ export interface SuggestJob {
   cm: Int32Array;
   /** 0 = unberührt, sonst 1 + 2 × Stoff + 1 für locker. */
   top: Uint16Array;
-  /** 1 = geschützt. */
+  /** 1 = geschützt, 2 = nur mit einer Brücke. */
   tabu: Uint8Array;
 }
 
@@ -43,10 +45,11 @@ export function snapshot(site: Site, start: Spot, end: Spot, radius: number, gra
       cm[at] = site.field.cm(i, j);
       const s = site.field.surface(i, j);
       if (s) top[at] = 1 + 2 * s.material + (s.loose ? 1 : 0);
-      if (site.blocked?.(i, j) === 'protected') tabu[at] = 1;
+      const shut = site.blocked?.(i, j);
+      if (shut) tabu[at] = shut === 'protected' ? 1 : 2;
     }
   }
-  return { start, end, radius, grade, i0, j0, wide, deep, cm, top, tabu };
+  return { start, end, radius, grade, ...(site.maxStep === undefined ? {} : { maxStep: site.maxStep }), i0, j0, wide, deep, cm, top, tabu };
 }
 
 /** `null` heißt „nichts gefunden“, nicht „unmöglich“. */
@@ -61,7 +64,8 @@ export function solve(job: SuggestJob): Track | null {
         return v ? { material: (v - 1) >> 1, loose: ((v - 1) & 1) === 1 } : null;
       },
     },
-    blocked: (i, j) => (job.tabu[at(i, j)] ? 'protected' : null),
+    blocked: (i, j) => ([null, 'protected', 'water'] as const)[job.tabu[at(i, j)]!]!,
+    ...(job.maxStep === undefined ? {} : { maxStep: job.maxStep }),
   };
   return suggestTrack(site, job.start, job.end, { radius: job.radius, maxGrade: job.grade, maxPoints: MAX_SHARED_POINTS });
 }

@@ -4,7 +4,7 @@
  * auch die Liste in `docs/spiele/bahnplanung.md`.
  */
 import { BUILDING } from '@brett-und-blatt/fabrik';
-import { CELL_M } from '@brett-und-blatt/gelaende';
+import { CELL_M, type LiveField } from '@brett-und-blatt/gelaende';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { blockedBy, evenOut, issueText, type Peg, type Plan } from './railModel';
 
@@ -55,6 +55,25 @@ export const PANEL_LINES = {
   none: 'Ich habe keinen Weg gefunden. Setz selbst Punkte, vielleicht geht es doch.',
 } as const;
 
+/** Führen Arbeiter den Erdbau aus: warum es nicht weitergeht oder noch kein Gleis liegt. */
+export const EARTH_LINES = {
+  working: 'Deine Arbeiter machen gerade den Boden für dein Gleis fertig.',
+  missing: 'Es fehlt Erde für dein Gleis. Plane im Menü unter „Gelände planen“ eine tiefere Ebene, dort graben die Arbeiter sie aus.',
+  spare: 'Beim Graben bleibt Erde übrig. Plane im Menü unter „Gelände planen“ eine Kippe, dort kommt sie hin.',
+  far: 'Hier kommen deine Arbeiter nicht hin. Leg näher am Gleis einen Bauplatz an.',
+  nobody: 'Hier gibt es keine Arbeiter, die den Boden für dein Gleis fertig machen.',
+  stuck: 'Hier kann gerade niemand graben. Etwas steht im Weg, oder das Erz ist noch zu hart für dein Werkzeug.',
+  paused: 'Der Auftrag für dein Gleis macht Pause. Im Menü unter „Gelände planen“ geht es weiter.',
+  full: 'Der Boden ist fertig, aber mehr als 4 Gleise gehen nicht. Bau erst ein altes ab.',
+  store: 'Der Boden ist fertig, aber an einem Ende fehlt das Lager. Stell dort wieder eins auf.',
+  empty: 'Der Boden ist fertig, aber im Lager am Anfang gibt es keine Ware.',
+  choose: 'Der Boden für dein Gleis ist fertig. Wähle unter „Gleise verlegen“ und „Mehr“, was der Zug fahren soll.',
+  kept: 'Hier steht oder liegt etwas, das bleiben muss. Führ das Gleis daran vorbei oder nimm eine Brücke.',
+  rail: 'Hier liegt schon ein Gleis, dessen Boden bleiben muss. Halte mehr Abstand oder bleib auf seiner Höhe.',
+  closed: 'So viel Land lässt sich hier nicht umgraben. Nimm eine kürzere Strecke.',
+  twice: 'Diese Strecke gibt es schon.',
+} as const;
+
 /** So nah (Meter) an einem Lager zählt ein Antippen als „dorthin“: Der Pfeil darüber liegt im Bild etwas daneben. */
 const SNAP = 20;
 const TURNS = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180];
@@ -62,8 +81,9 @@ const TURNS = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180];
 /**
  * Wer am Anfang oder Ende auf ein Lager (oder seinen Pfeil) tippt, muss nicht zielen: Der Punkt rückt neben das Lager, auf die
  * Seite zum nächsten Ziel und so, dass dort kein Haus und kein Band im Weg liegt. `null`: Der Punkt bleibt, wo getippt wurde.
+ * `blocked`: was im Weg liegt, wenn Arbeiter den Erdbau ausführen.
  */
-export function dockAt(works: Works, pegs: readonly Peg[], x: number, z: number): { x: number; z: number } | null {
+export function dockAt(works: Works, pegs: readonly Peg[], x: number, z: number, blocked: (i: number, j: number) => unknown = blockedBy(works)): { x: number; z: number } | null {
   const stores = works.stores().map((s) => ({ ref: s.ref, ...works.centre(s.ref) }));
   const dist = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
   const tapped = stores.filter((s) => dist(s, { x, z }) <= SNAP).sort((a, b) => dist(a, { x, z }) - dist(b, { x, z }))[0];
@@ -72,7 +92,6 @@ export function dockAt(works: Works, pegs: readonly Peg[], x: number, z: number)
   // Unterwegs bleibt jeder Punkt, wo man tippt: Nur der Anfang und ein Lager auf einem anderen Platz ziehen ihn an.
   if (pegs.length > 0 && (!first || first.ref.area === tapped.ref.area)) return null;
   const toward = pegs.at(-1) ?? stores.filter((s) => s.ref.area !== tapped.ref.area).sort((a, b) => dist(a, tapped) - dist(b, tapped))[0] ?? { x, z };
-  const blocked = blockedBy(works);
   const ahead = Math.atan2(toward.z - tapped.z, toward.x - tapped.x);
   for (const radius of [6, 8, 11]) {
     for (const turn of TURNS) {
@@ -98,9 +117,9 @@ export const canEase = (plan: Plan, pegs: readonly Peg[]): boolean =>
   plan.to !== null && plan.survey.issues.some((i) => i.kind === 'grade') && pegs.slice(0, -1).some((p) => !p.rack);
 
 /** „Zahnrad einbauen“: Zahnstange auf alle Abschnitte, und das Gleis steigt gleichmäßig. */
-export function ease(works: Works, pegs: readonly Peg[]): Peg[] {
+export function ease(works: Works, pegs: readonly Peg[], field?: LiveField): Peg[] {
   const racked = pegs.map((p) => ({ ...p, rack: true }));
-  return racked.length > 2 ? evenOut(works, racked) : racked;
+  return racked.length > 2 ? evenOut(works, racked, field) : racked;
 }
 
 export function panelLine(works: Works, plan: Plan, pegs: readonly Peg[], seek: 'busy' | 'none' | null = null): string {

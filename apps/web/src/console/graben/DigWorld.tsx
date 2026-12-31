@@ -55,6 +55,8 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   /** `digging`: Die Grube ist da und stellt das gemeinsame Höhenfeld. */
   inhalt: (digging: boolean) => ReactNode;
   field: LiveField | null;
+  /** Das ganze Höhenfeld, wenn noch etwas über dem Boden liegt (Erdprofile gebauter Gleise); sonst Grube und Fabrik. */
+  shown?: LiveField | undefined;
   /** Die Lager der Fabrik, zum Abgeben für Aufträge. */
   depot?: DigBinding['depot'];
   /** Die Bauplätze, in die Geländeaufträge hineinreichen dürfen. */
@@ -212,7 +214,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   useEffect(() => {
     if (work) work.grounds = guest?.grounds?.() ?? [];
   });
-  const ground = useMemo(() => (work && field ? composeGround(work, field) : undefined), [work, field]);
+  const shown = guest?.shown;
+  const ground = useMemo(() => shown ?? (work && field ? composeGround(work, field) : undefined), [work, field, shown]);
   // Tüftelrätsel: ihre Tafeln stehen in der Stadt; gelöst wird auf der eigenen Seite.
   const riddles = useMemo<DigBinding['riddles']>(() => {
     const solved = readSolved();

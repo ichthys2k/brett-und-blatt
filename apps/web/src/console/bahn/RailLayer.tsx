@@ -12,22 +12,24 @@ import type { RailStore } from './railStore';
 import { arrowsAt } from './railGuide';
 import { CAR, arrowMeshes, disposeGroup, ghostMeshes, pegMeshes, railMeshes, trainMeshes } from './railScene';
 import { TRAIN, earthwork, placeAt, planRail, survey } from './railModel';
-import { heightAt } from '@brett-und-blatt/gelaende';
+import { heightAt, type LiveField } from '@brett-und-blatt/gelaende';
 
 /** So weit darf der Finger wandern und es bleibt ein Antippen (Pixel). */
 const TAP = 10;
 
-export function RailLayer({ runner, store }: { runner: Runner; store: RailStore }) {
+/** `shown`: Der Boden samt Erdprofilen, wenn daneben gegraben wird; dann zeigt ihn die Welt schon selbst. */
+export function RailLayer({ runner, store, shown }: { runner: Runner; store: RailStore; shown?: LiveField | undefined }) {
   const { rails, plans, editing, planning, pegs, chosen, camera: view, surface } = useSyncExternalStore(store.subscribe, store.get);
   const surveys = useMemo(() => rails.map((rail) => survey(runner.works, rail.track)), [runner, rails]);
-  const field = useMemo(() => earthwork(runner.works.field, surveys), [runner, surveys]);
+  const field = useMemo(() => shown ?? earthwork(runner.works.field, surveys), [runner, surveys, shown]);
   const ground = useMemo(() => (x: number, z: number) => heightAt(field, x, z), [field]);
 
   // Nach der Fabrik gesetzt (sie ist das Geschwister davor) und ihr Feld beim Verlassen zurückgegeben.
   useEffect(() => {
+    if (shown) return undefined;
     terrainSource.set(field);
     return () => terrainSource.set(runner.works.field);
-  }, [runner, field]);
+  }, [runner, field, shown]);
 
   const tracks = useMemo(() => surveys.map((s) => (s.line ? railMeshes(s.line, ground) : null)), [surveys, ground]);
   useEffect(() => () => tracks.forEach((t) => t && disposeGroup(t)), [tracks]);

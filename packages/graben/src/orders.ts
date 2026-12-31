@@ -156,5 +156,8 @@ export function orderState(order: TerrainOrder, orders: readonly TerrainOrder[],
   return open.shut > 0 ? 'blocked' : 'ready';
 }
 
+/** Wer unter einem Gleis graben oder planen will. */
+export const RAIL_KEEPS = 'Hier liegt dein Gleis. Der Boden darunter bleibt, sonst entgleist der Zug. Bau das Gleis erst ab.';
+
 /** Wohin der Aushub eines Auftrags kommt: an den Rasterpunkt links neben seinem ersten Sollpunkt. */
 export const heapSpot = (order: TerrainOrder): { i: number; j: number } => ({ i: order.targets[0]!.i - 1, j: order.targets[0]!.j });
