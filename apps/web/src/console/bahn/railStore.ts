@@ -1,5 +1,5 @@
 /* Was Bedienfeld (DOM) und Zeichenfläche gemeinsam über die Bahn wissen. Rein, ohne three und DOM-Zeichnung. */
-import { MAX_RAILS, UP_MOST, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
+import { GRADE, MAX_RAILS, RADIUS, UP_MOST, endNear, evenOut, readRails, storageKey, type Peg, type Rail } from './railModel';
 import { dockAt } from './railGuide';
 import { MAX_POINTS } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, railsWithout } from '@brett-und-blatt/fabrik-gelaende/rails';
@@ -24,6 +24,9 @@ export interface RailState {
   pegs: readonly Peg[];
   /** Gewählter Pflock, -1 = keiner. */
   chosen: number;
+  /** Bogenhalbmesser (Meter) und größte Steigung (Promille) der Strecke, die gerade abgesteckt wird. */
+  radius: number;
+  grade: number;
   /** Blick beim Abstecken; `null`, bis er am eigenen Standort beginnt. */
   camera: { x: number; z: number; height: number } | null;
   /** Fläche, die Finger und Maus annimmt. */
@@ -39,7 +42,7 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       return null;
     }
   };
-  let state: RailState = { rails: shared ? [] : readRails(read()), planning: false, pegs: [], chosen: -1, camera: null, surface: null };
+  let state: RailState = { rails: shared ? [] : readRails(read()), planning: false, pegs: [], chosen: -1, radius: RADIUS, grade: GRADE, camera: null, surface: null };
   const listeners = new Set<() => void>();
   const set = (next: Partial<RailState>): void => {
     state = { ...state, ...next };
@@ -61,20 +64,24 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    open: (): void => set({ planning: true, pegs: [], chosen: -1, camera: null }),
+    open: (): void => set({ planning: true, pegs: [], chosen: -1, radius: RADIUS, grade: GRADE, camera: null }),
     close: (): void => set({ planning: false, pegs: [], chosen: -1 }),
     surface: (surface: HTMLElement | null): void => set({ surface }),
-    /** Antippen: einen Pflock wählen oder einen neuen anhängen. An den Enden rückt er neben das angetippte Lager (`dockAt`). */
+    /**
+     * Antippen: einen Pflock wählen oder einen neuen anhängen. Nah am Ende einer gebauten Strecke rastet er dort ein, sonst rückt
+     * er am Anfang und Ende neben das angetippte Lager (`dockAt`).
+     */
     tap: (x: number, z: number): void => {
-      const near = state.pegs.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 4);
+      const w = works();
+      const end = w && endNear(w, state.rails, x, z);
+      const near = state.pegs.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 4 || (!!end && Math.hypot(p.x - end.x, p.z - end.z) < 4));
       if (near >= 0) {
         set({ chosen: near });
         return;
       }
       if (state.pegs.length >= (shared ? MAX_SHARED_POINTS : MAX_POINTS) || state.rails.length >= MAX_RAILS) return;
-      const w = works();
-      const at = (w && dockAt(w, state.pegs, x, z)) ?? { x, z };
-      set({ pegs: [...state.pegs, { ...at, up: 0, build: 'earth' }], chosen: state.pegs.length });
+      const at = end ?? { ...((w && dockAt(w, state.pegs, x, z)) ?? { x, z }), up: 0 };
+      set({ pegs: [...state.pegs, { ...at, build: 'earth' }], chosen: state.pegs.length });
     },
     change: (index: number, patch: Partial<Peg>): void => {
       set({ pegs: state.pegs.map((p, i) => (i === index ? { ...p, ...patch, up: clamp(patch.up ?? p.up, -UP_MOST, UP_MOST) } : p)) });
@@ -84,6 +91,8 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       if (w && state.pegs.length > 2) set({ pegs: evenOut(w, state.pegs) });
     },
     choose: (chosen: number): void => set({ chosen }),
+    curve: (radius: number): void => set({ radius }),
+    steepest: (grade: number): void => set({ grade }),
     replace: (pegs: readonly Peg[]): void => set({ pegs }),
     removePeg: (index: number): void => set({ pegs: state.pegs.filter((_, i) => i !== index), chosen: Math.min(index, state.pegs.length - 2) }),
     /** Der Blick von oben beginnt so, dass die Lager in der Nähe (wo man gerade steht) alle zu sehen sind. */

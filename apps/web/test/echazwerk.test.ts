@@ -196,6 +196,30 @@ describe('Echazwerk: Bauen', () => {
     expect(bauer.tippe(feld(50, 50))).toBe(false);
   });
 
+  it('zeigt beim Zielen die Bahn bis zum Ziel und baut sie mit Antippen des Endes', () => {
+    for (const art of ['bahn', 'schnell'] as const) {
+      const { ort, bauer, gruende } = werkstatt();
+      bauer.nimm({ art });
+      bauer.ziele(feld(2, 2));
+      expect(bauer.entwurf).toBeNull();
+      expect(bauer.tippe(feld(2, 2))).toBe(true);
+      bauer.ziele(feld(5, 2));
+      expect(bauer.entwurf).toEqual([2, 3, 4, 5].map((x) => feld(x, 2)));
+      expect(bauer.zeiger).toBe(feld(5, 2));
+      expect(bauer.vorschau.bahn).toHaveLength(4);
+      // Auf den Anfang führt kein Weg, der Entwurf bleibt.
+      bauer.ziele(feld(2, 2));
+      expect(bauer.entwurf).toHaveLength(4);
+      bauer.ziele(feld(4, 2));
+      expect(bauer.entwurf).toHaveLength(3);
+      expect(ort.site.belts).toBe(0);
+      expect(bauer.tippe(feld(4, 2))).toBe(true);
+      expect(bauer.entwurf).toBeNull();
+      expect([2, 3, 4, 5].map((x) => ort.site.lanes[feld(x, 2) * 2] !== 0)).toEqual([true, true, true, false]);
+      expect(gruende).toEqual([]);
+    }
+  });
+
   it('verwirft mit dem zweiten Finger, ohne zu bauen', () => {
     const { ort, bauer } = werkstatt();
     bauer.nimm({ art: 'bahn' });
