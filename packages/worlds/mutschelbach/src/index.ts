@@ -68,3 +68,6 @@ export * from './trassen';
 export { seedNumber } from './rng';
 export * from './ammerauen';
 export { ammerNetze } from './ammerauenNetz';
+// Testschalter `stadt=neu`: In der neuen Stadt wird auf dem Gerät nicht gegraben, gefällt oder gebaut.
+export { ohneNeueStadt, STADT_NEU } from './stadtNeu/an';
+export { STADT_INNEN } from './stadtNeu/plan';

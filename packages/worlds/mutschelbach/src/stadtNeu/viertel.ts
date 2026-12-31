@@ -1,17 +1,33 @@
 /*
- * Die Stadt neu (Testschalter `stadt=neu`, #2577): Die Stadt wird weitläufiger (`raum.ts`: Füllhäuser weg, Brettgasse
- * breiter, Glockenlauf vor der Mauer). Das Wirtshausviertel an der Brettgasse ist geschlossen: Mauern füllen die Lücken
+ * Die Stadt neu (Testschalter `stadt=neu`, #2577): neuer Mauerring mit Torhäusern, sieben Viertel hinter Trennzeilen
+ * und der Kirchberg statt der Marienkirche (`plan.ts`, `bauten.ts`, `boden.ts`). Die Stadt wird weitläufiger
+ * (`raum.ts`: Füllhäuser weg, Brettgasse breiter, Glockenlauf vor der Mauer). Das Wirtshausviertel an der Brettgasse ist geschlossen: Mauern füllen die Lücken
  * zwischen den Häusern, an beiden Enden der Gasse steht ein Torhaus mit geknicktem Durchgang (äußeres Tor im Süden,
  * inneres im Norden), sodass man nicht geradeaus hindurchsieht. Ohne Schalter bleibt die Welt, wie sie ist. Rein,
  * ohne three und DOM.
  */
+import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { Bau, satteldach } from '../bau';
-import { mitBlockern, type Welt } from '../welt';
+import { auftragsFlaeche } from '../auftraege';
+import { AUFTRAEGE, FEST_AUFTRAEGE, PFERD_AUFTRAEGE } from '../auftragsDaten';
+import { GLOCKE_PLAETZE } from '../glocke';
+import { GOLFPARK } from '../golf/sperre';
+import { MARKT_PLAETZE } from '../markt';
+import { BRETTGASSE_FLAECHE, LABOR_FLAECHE, ORTE, PORTALPLATZ_FLAECHE } from '../orte';
+import { SCHAUPLAETZE } from '../schauplaetze';
+import type { Blocker, WeltTeil } from '../spec';
+import { TUEFTEL_PLAETZE } from '../tueftelOrte';
+import { TURMPLATZ } from '../turm/sperre';
+import { mitBlockern, mitRelief, type Welt } from '../welt';
+import { LAUF_PLATZ, stadtFlaeche } from './an';
+import { stadtBauten, zeilenBau, type Frei, type Kuerzungen } from './bauten';
+import { neuerBoden } from './boden';
+import { inMauer } from './plan';
 import { GASSE_NORD, GASSE_SUED, raeume, vorDerMauer } from './raum';
 import { stadtNeuAn } from './an';
 
 export { stadtNeuAn };
-export { LAUF_PLATZ } from './raum';
+export { LAUF_PLATZ };
 
 const CASTLE = 'castle-kit';
 const TOWN = 'fantasy-town-kit';
@@ -21,9 +37,6 @@ export const MAUER_HOCH = 6.2;
 const DICKE = 0.6;
 /** Unterkante des Torsturzes: Reiter samt Kamera passen darunter durch. */
 const STURZ = 3.8;
-
-/** Innenraum der Gasse: Nur von hier aus darf etwas weggelassen werden. */
-export const VIERTEL_INNEN = { x0: -53.5, z0: -38.9, x1: -4.5, z1: -20.4 } as const;
 
 /** Hausfronten der breiteren Brettgasse (Mitte der Füllmauern zwischen den Häusern). */
 const NORD = GASSE_NORD;
@@ -107,9 +120,73 @@ export function viertelBau(): Bau {
   return b;
 }
 
+/** Was in der neuen Stadt nicht mehr steht: alte Mauer, alte Tore, Marienkirche. */
+const ALT = /^(stadtmauer|tuebinger-tor|nordtor|gartentor|marienkirche)$/;
+/** Zierde, die einer Trennzeile weicht. Alles andere bleibt, und die Zeile wird dort gekürzt. */
+const WEICHT = /^((haus|fuell-haus)-.*|schmuck|fahnenmasten|wald|baum|strassen|stadtneu-wege)$/;
+
+const flaeche = (name: string, x: number, z: number, r: number): Frei => ({ name, x0: x - r, z0: z - r, x1: x + r, z1: z + r });
+
+/** Alles, was die Trennzeilen aussparen: Gebautes der Welt und die Plätze, an denen etwas geschieht. */
+export function freizuhalten(teile: readonly WeltTeil[], blocker: readonly Blocker[]): Frei[] {
+  const out: Frei[] = [];
+  for (const t of teile) {
+    if (WEICHT.test(t.from) || !inMauer(t.pos[0], t.pos[2])) continue;
+    const { min, max } = placementBox(t);
+    // Pflaster und Flaches darf unter den Häusern liegen.
+    if (max[1] < 0.45 || (t.rotY ?? 0) % 90 !== 0) continue;
+    out.push({ name: t.from, x0: min[0], z0: min[2], x1: max[0], z1: max[2] });
+  }
+  for (const q of blocker) if (!WEICHT.test(q.from) && inMauer(...mitte(q))) out.push({ name: q.from, x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1 });
+  out.push({ name: 'Minigolf-Park', ...GOLFPARK }, { name: 'Turmplatz', ...TURMPLATZ });
+  // Die Plätze der bestehenden Viertel bleiben als Ganzes frei: Häuser mitten darauf sähen falsch aus.
+  out.push({ name: 'Brettgasse', ...BRETTGASSE_FLAECHE }, { name: 'Portalplatz', ...PORTALPLATZ_FLAECHE }, { name: 'Forschungslabor', ...LABOR_FLAECHE });
+  for (const o of ORTE) out.push(flaeche(o.id, o.x, o.z, 2.5), flaeche(o.id, o.ankunft[0], o.ankunft[1], 1.2));
+  for (const d of [...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE]) {
+    const f = auftragsFlaeche(d);
+    if (inMauer(d.geber.platz[0], d.geber.platz[1])) out.push({ name: `auftrag-${d.id}`, ...f });
+  }
+  for (const [id, [x, z]] of Object.entries(TUEFTEL_PLAETZE)) out.push(flaeche(`raetsel-${id}`, x, z, 2.5));
+  for (const p of Object.values(GLOCKE_PLAETZE)) out.push(flaeche('geschichte-glocke', ...p[0]!, 1.2));
+  for (const p of Object.values(MARKT_PLAETZE)) out.push(flaeche('geschichte-markt', ...p[0]!, 1.2));
+  for (const p of SCHAUPLAETZE) if (inMauer(p.x, p.z)) out.push(flaeche(`schauplatz-${p.id}`, p.x, p.z, p.halb));
+  return out;
+}
+
+const mitte = (b: Blocker): [number, number] => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2];
+
+export interface NeueStadt {
+  welt: Welt;
+  /** Länge in Metern, um die die Zeilen je Hindernis gekürzt wurden. */
+  kuerzungen: Kuerzungen;
+}
+
+export function neueStadt(welt: Welt): NeueStadt {
+  const w0 = raeume(welt);
+  const alt = (t: { from: string }, x: number, z: number) => ALT.test(t.from) || ((t.from === 'wald' || t.from === 'baum') && stadtFlaeche(x, z));
+  const w1 = vorDerMauer(mitBlockern({ ...w0, teile: w0.teile.filter((t) => !alt(t, t.pos[0], t.pos[2])) }, w0.blocker.filter((q) => !alt(q, ...mitte(q)))));
+  const gasse = viertelBau();
+  const stadt = stadtBauten();
+  const teile = [...w1.teile, ...gasse.teile, ...stadt.teile];
+  const blocker = [...w1.blocker, ...gasse.blocker, ...stadt.blocker];
+  const { bau, kuerzungen } = zeilenBau(freizuhalten(teile, blocker));
+  // Zierde, die jetzt in einem Haus stünde, verschwindet.
+  const haeuserFlaechen = bau.blocker;
+  const imHaus = (x0: number, z0: number, x1: number, z1: number) => haeuserFlaechen.some((h) => x0 < h.x1 && x1 > h.x0 && z0 < h.z1 && z1 > h.z0);
+  const weicht = (t: WeltTeil): boolean => {
+    if (!WEICHT.test(t.from) || t.from === 'stadtneu-wege' || t.from === 'strassen') return false;
+    const { min, max } = placementBox(t);
+    return imHaus(min[0], min[2], max[0], max[2]);
+  };
+  const boden = neuerBoden(w1.relief);
+  const bleibt = teile
+    .filter((t) => !weicht(t))
+    // Bäume im Auslauf vor der Mauer stehen auf dem neuen Boden.
+    .map((t): WeltTeil => (t.from === 'wald' ? { ...t, pos: [t.pos[0], t.pos[1] + boden.y(t.pos[0], t.pos[2]) - w1.relief.y(t.pos[0], t.pos[2]), t.pos[2]] } : t));
+  const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...bau.blocker];
+  return { welt: mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile] }, fest), boden), kuerzungen };
+}
+
 export function mitNeuerStadt(welt: Welt, an: boolean): Welt {
-  if (!an) return welt;
-  const b = viertelBau();
-  const w = vorDerMauer(raeume(welt));
-  return mitBlockern({ ...w, teile: [...w.teile, ...b.teile] }, [...w.blocker, ...b.blocker]);
+  return an ? neueStadt(welt).welt : welt;
 }

@@ -8,6 +8,7 @@ import { Bau } from '../bau';
 import type { Relief } from '../relief';
 import type { Blocker, WeltTeil } from '../spec';
 import { mitBlockern, mitRelief, type Welt } from '../welt';
+import { imLaufPlatz, LAUF_PLATZ } from './an';
 
 /** Füllhäuser der erzeugten Stadt (`stadt.ts`, `fuellung.ts`); Dörfer heißen anders (`…-haus-3`). */
 export const FUELLHAUS = /^(haus|fuell-haus)-/;
@@ -24,11 +25,9 @@ const GASSE_Z = -27.6;
 export const GASSE_NORD = -34 - WEITER_NORD;
 export const GASSE_SUED = -20.7 + WEITER_SUED;
 
-/** Der eingeebnete Platz des Glockenlaufs; bis `RAMPE` Meter daneben läuft der Boden in das Gelände aus. */
-export const LAUF_PLATZ = { x0: 60, x1: 106, z0: 23, z1: 65 } as const;
+/** Bis so weit neben dem Platz des Glockenlaufs (`an.ts`) läuft der Boden in das Gelände aus. */
 const RAMPE = 8;
 
-const imPlatz = (x: number, z: number): boolean => x > LAUF_PLATZ.x0 && x < LAUF_PLATZ.x1 && z > LAUF_PLATZ.z0 && z < LAUF_PLATZ.z1;
 const mitte = (b: Blocker): [number, number] => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2];
 const rueck = (z: number): number => (z < GASSE_Z ? -WEITER_NORD : WEITER_SUED);
 
@@ -67,25 +66,27 @@ function eben(relief: Relief): Relief {
   return { ...relief, y: (x, z) => relief.y(x, z) * anteil(x, z) };
 }
 
-/** Der Weg vom Gartentor zum Startbogen, mit Fahnen und Laternen. */
+/** Der Weg vom neuen Gartentor zum Startbogen, mit Fahnen und Laternen. */
 function weg(): Bau {
   const b = new Bau();
   b.from = 'stadtneu-laufweg';
   const TOWN = 'fantasy-town-kit';
-  for (let z = 4.8; z <= 57.6; z += 2.4) b.put(TOWN, 'road', [61.2, 0.03, z], 0, [2.4, 1, 2.4]);
-  for (const x of [63.6]) b.put(TOWN, 'road', [x, 0.03, 57.6], 0, [2.4, 1, 2.4]);
-  for (const z of [9.6, 24, 38.4]) b.put(TOWN, 'lantern', [59.4, 0, z], 0, 2.4);
-  for (const z of [16.8, 31.2, 45.6]) {
-    b.put(TOWN, 'pillar-wood', [59.4, 0, z], 0, [3.4, 6.2, 3.4]);
-    b.put(TOWN, z === 31.2 ? 'banner-green' : 'banner-red', [59.4, 2.2, z], 90, 3.6);
+  const strasse = (x: number, z: number) => b.put(TOWN, 'road', [x, 0.03, z], 0, [4.8, 1, 4.8]);
+  for (let x = 116.4; x <= 124; x += 3.6) strasse(x, -6);
+  for (let z = -9.6; z >= -21; z -= 3.6) strasse(123.6, z);
+  strasse(127.2, -21);
+  for (const z of [-11, -17]) {
+    b.put(TOWN, 'pillar-wood', [120.8, 0, z], 0, [3.4, 6.2, 3.4]);
+    b.put(TOWN, z === -11 ? 'banner-green' : 'banner-red', [120.8, 2.2, z], 90, 3.6);
   }
+  b.put(TOWN, 'lantern', [126.4, 0, -12], 0, 2.4);
   return b;
 }
 
 /** Platz für den Glockenlauf: Boden eben, nichts Erzeugtes darauf, Weg vom Gartentor. */
 export function vorDerMauer(welt: Welt): Welt {
   const b = weg();
-  const teile = welt.teile.filter((t) => !imPlatz(t.pos[0], t.pos[2]));
-  const blocker = welt.blocker.filter((q) => !imPlatz(...mitte(q)));
+  const teile = welt.teile.filter((t) => !imLaufPlatz(t.pos[0], t.pos[2]));
+  const blocker = welt.blocker.filter((q) => !imLaufPlatz(...mitte(q)));
   return mitRelief(mitBlockern({ ...welt, teile: [...teile, ...b.teile] }, [...blocker, ...b.blocker]), eben(welt.relief));
 }

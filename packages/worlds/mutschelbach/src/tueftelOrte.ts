@@ -4,12 +4,15 @@
  * freien Platz hat. Verschieben ist erlaubt, gespeichert wird nur, was gelöst ist.
  */
 
+import { STADT_NEU } from './stadtNeu/an';
+
+// Mit `stadt=neu` rücken zwei Tafeln, die sonst im Kirchberg bzw. im Nordtor stünden.
 export const TUEFTEL_PLAETZE: Readonly<Record<string, readonly [number, number]>> = {
   'erste-bretter': [-61, 83],
   'flinke-saege': [-94, -13],
   'ueber-kreuz': [81, -33],
   'halbe-baeckerei': [-88, 57],
-  'luecke-in-der-mauer': [33, -87],
+  'luecke-in-der-mauer': STADT_NEU ? [29, -87] : [33, -87],
   'ein-esel-fuer-zwei': [101, -50],
   'stufe-am-steinbruch': [-82, 78],
   'holz-fuer-zwei-oefen': [51, -92],
@@ -17,7 +20,7 @@ export const TUEFTEL_PLAETZE: Readonly<Record<string, readonly [number, number]>
   'felsentor': [-98, -52],
   'platz-fuer-den-esel': [52, -111],
   'erdtreppe': [-107, 51],
-  'zwei-raeder': [-31, -111],
+  'zwei-raeder': STADT_NEU ? [-38, -113] : [-31, -111],
   'holz-fuer-zwei': [-72, 98],
   'kreuzung-am-ofen': [-112, -16],
   'wind-fuer-den-ofen': [23, -115],

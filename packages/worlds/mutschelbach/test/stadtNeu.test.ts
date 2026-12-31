@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MUTSCHELBACH_TRAVEL_TARGETS } from '../../../online/src/mutschelbach';
 import { auftragsBau } from '../src/auftraege';
 import { AUFTRAEGE, FEST_AUFTRAEGE, PFERD_AUFTRAEGE } from '../src/auftragsDaten';
 import { gasthof } from '../src/gasthof';
@@ -10,12 +11,18 @@ import { holeSpielWelt, type Welt } from '../src/welt';
 import { Sichttabelle, zelleAn } from '../src/stadtNeu/sicht';
 import { FUELLHAUS, raeume } from '../src/stadtNeu/raum';
 import { mitNeuerStadt, stadtNeuAn, TORE_NEU } from '../src/stadtNeu/viertel';
+import { glockenOrt } from '../src/glocke';
+import { neuerBoden } from '../src/stadtNeu/boden';
+import { inMauer, KIRCHBERG, NEUE_TORE, QUARTIERE } from '../src/stadtNeu/plan';
+import { ohneNeueStadt } from '../src/stadtNeu/an';
 
 const basis = holeSpielWelt();
 const neu = mitNeuerStadt(basis, true);
 const mitOrten = mitNeuerStadt(mitSpielorten(basis, SPIELORTE), true);
 
 const RASTER = 0.3;
+/** Der Boden in der Mauer ist unter dem Schalter eben: Höhen zählen beim Vergleich nicht. */
+const ohneHoehe = (wert: unknown): string => JSON.stringify(wert, (k, v) => (k === 'y' ? undefined : v));
 const RADIUS = 0.4;
 
 /** Alle Stellen, die man zu Fuß vom Start aus erreicht (Raster, Stadt und etwas darüber hinaus). */
@@ -66,7 +73,7 @@ describe('Stadt neu: Wirtshausviertel', () => {
       ...ORTE.filter((o) => Math.abs(o.x) < 60 && Math.abs(o.z) < 60).map((o) => [o.id, ...ankunftVon(o.id)!] as [string, number, number]),
       ...SPIELORTE.filter((o) => Math.abs(tischMitte(o).x) < 60 && Math.abs(tischMitte(o).z) < 60).map((o) => [`spielort-${o.id}`, ortAnkunft(o).x, ortAnkunft(o).z] as [string, number, number]),
       ...[...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].filter((d) => d.id !== 'botschaft').map((d) => [`geber-${d.id}`, d.geber.platz[0], d.geber.platz[1] + 1] as [string, number, number]).filter(([, x, z]) => Math.abs(x) < 57 && Math.abs(z) < 57),
-      ...(basis.wegweiser ?? []).filter((s) => Math.abs(s.x) < 57 && Math.abs(s.z) < 57).map((s) => [`schild-${s.id}`, s.x, s.z + 1] as [string, number, number]),
+      ...(basis.wegweiser ?? []).filter((s) => Math.abs(s.x) < 57 && Math.abs(s.z) < 57).map((s) => [`schild-${s.id}`, ...(s.boden ?? [s.x, s.z + 1])] as [string, number, number]),
     ];
     const vorher = erreichbar(mitSpielorten(basis, SPIELORTE));
     const nachher = erreichbar(mitOrten);
@@ -93,7 +100,8 @@ describe('Stadt neu: Wirtshausviertel', () => {
   it('gebaute Orte der Geschichten und Aufträge bleiben, wo sie sind', () => {
     expect(gasthof(neu)?.x).toBe(gasthof(basis)?.x);
     expect(gasthof(neu)?.z).toBe(gasthof(basis)?.z);
-    for (const d of [...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE]) expect(JSON.stringify(auftragsBau(neu, d)), d.id).toBe(JSON.stringify(auftragsBau(basis, d)));
+    // „Ernte“ liegt auf der neuen Ostmauer: Zwei Beete rücken um etwa einen Meter zur Seite.
+    for (const d of [...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].filter((a) => a.id !== 'ernte')) expect(ohneHoehe(auftragsBau(neu, d)), d.id).toBe(ohneHoehe(auftragsBau(basis, d)));
   });
 
   it('Sichttabelle: in der Gasse fällt Verdecktes weg, Hohes und Nahes bleibt, von oben alles', () => {
@@ -102,7 +110,7 @@ describe('Stadt neu: Wirtshausviertel', () => {
     expect(z.h).toBe(2.5);
     expect(zelleAn(-31, 5, -27.5)!.h).toBe(5.8);
     expect(zelleAn(-31, 20, -27.5)).toBeNull();
-    expect(zelleAn(0, 2, 0)).toBeNull();
+    expect(zelleAn(130, 2, 0)).toBeNull();
     // Niedriges weit hinter der Südzeile ist verdeckt, ein hoher Turm dort nicht.
     expect(t.verdeckt(z, [-34, 0, 15, -30, 1, 19])).toBe(true);
     expect(t.verdeckt(z, [-34, 0, 15, -30, 40, 19])).toBe(false);
@@ -110,5 +118,70 @@ describe('Stadt neu: Wirtshausviertel', () => {
     expect(t.verdeckt(zelleAn(-16, 2.3, -23)!, [-54.1, 0, -39.5, -53.5, 6.2, -24.2])).toBe(false);
     // Die Gasse selbst bleibt.
     expect(t.verdeckt(z, [-48, 0, -29, -44, 1, -26])).toBe(false);
+  });
+});
+
+/** Zu Fuß über die ganze neue Stadt und etwas davor: Hindernisse und zu steile Stufen zählen. */
+function weit(welt: Welt): (x: number, z: number) => boolean {
+  const [x0, z0, breit, hoch] = [-140, -135, 320, 270];
+  const s = 0.35;
+  const [nx, nz] = [Math.round(breit / s), Math.round(hoch / s)];
+  const da = new Uint8Array((nx + 1) * (nz + 1));
+  const ix = (x: number) => Math.round((x - x0) / s);
+  const iz = (z: number) => Math.round((z - z0) / s);
+  const offen = [ix(SPAWN[0]), iz(SPAWN[1])];
+  da[offen[1]! * (nx + 1) + offen[0]!] = 1;
+  while (offen.length) {
+    const k = offen.pop()!;
+    const i = offen.pop()!;
+    const hier = welt.relief.y(x0 + i * s, z0 + k * s);
+    for (const [a, b] of [[i + 1, k], [i - 1, k], [i, k + 1], [i, k - 1]] as const) {
+      if (a < 0 || b < 0 || a > nx || b > nz || da[b * (nx + 1) + a]) continue;
+      const [x, z] = [x0 + a * s, z0 + b * s];
+      const y = welt.relief.y(x, z);
+      if (y - hier > s || welt.kollision.blockedAt(x, z, RADIUS, y + 0.5)) continue;
+      da[b * (nx + 1) + a] = 1;
+      offen.push(a, b);
+    }
+  }
+  return (x, z) => [-1, 0, 1].some((di) => [-1, 0, 1].some((dk) => da[(iz(z) + dk) * (nx + 1) + ix(x) + di] === 1));
+}
+
+describe('Stadt neu: Mauer, Viertel und Kirchberg', () => {
+  const da = weit(mitOrten);
+  const vorher = weit(mitSpielorten(basis, SPIELORTE));
+
+  it('alle sieben Viertel, alle Tore und die Reiseziele sind zu Fuß erreichbar', () => {
+    for (const q of QUARTIERE) expect(da(q.ziel[0], q.ziel[1]), q.id).toBe(true);
+    const davor = { n: [0, -6], s: [0, 6], o: [6, 0], w: [-6, 0] } as const;
+    for (const t of NEUE_TORE) expect(da(t.x + davor[t.seite][0], t.z + davor[t.seite][1]), t.id).toBe(true);
+    const ziele = MUTSCHELBACH_TRAVEL_TARGETS.filter(([x, , z]) => x > -125 && x < 170 && Math.abs(z) < 125);
+    expect(ziele.filter(([x, , z]) => vorher(x, z) && !da(x, z))).toEqual([]);
+  });
+
+  it('die Marienkirche und die alte Mauer sind weg, der Kirchberg ist leer', () => {
+    for (const from of ['marienkirche', 'stadtmauer']) expect(neu.teile.some((t) => t.from === from), from).toBe(false);
+    const { x0, x1, z0, z1, hoch } = KIRCHBERG;
+    expect(neu.blocker.filter((q) => q.x0 < x1 - 0.5 && q.x1 > x0 + 0.5 && q.z0 < z1 - 0.5 && q.z1 > z0 + 0.5)).toEqual([]);
+    expect(neu.relief.y((x0 + x1) / 2, (z0 + z1) / 2)).toBe(hoch);
+  });
+
+  it('innerhalb der Mauer ist der Boden eben, außen weit weg unverändert', () => {
+    const boden = neuerBoden(basis.relief);
+    expect(boden.y(-100, 80)).toBe(0);
+    expect(inMauer(-100, 80)).toBe(true);
+    expect(boden.y(-400, 300)).toBe(basis.relief.y(-400, 300));
+  });
+
+  it('die Glockengeschichte findet ihre Stellen am Glockenturm', () => {
+    expect(glockenOrt(neu)?.stationen.turm).toEqual(glockenOrt(basis)?.stationen.turm);
+    expect(neu.teile.some((t) => t.from === 'stadtneu-glockenturm')).toBe(true);
+  });
+
+  it('auf dem Gerät wird in der neuen Stadt nicht gegraben', () => {
+    const ort = { mayChange: (_x: number, _z: number) => true };
+    expect(ohneNeueStadt(ort, 2, false)).toBe(ort);
+    expect(ohneNeueStadt(ort, 2, true).mayChange(10, 10)).toBe(false);
+    expect(ohneNeueStadt(ort, 2, true).mayChange(400, 10)).toBe(true);
   });
 });

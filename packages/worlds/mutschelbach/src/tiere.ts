@@ -19,6 +19,7 @@ import { bambusWegWelt, brueckeNah, urwaldWegWelt, wuestenWegWelt } from './land
 import { WASSER_Y } from './relief';
 import { hash2, seedNumber } from './rng';
 import { STADT_R, type Blocker } from './spec';
+import { neueStadtBelegt } from './stadtNeu/an';
 import { stempelStellen } from './stempel';
 import type { Welt } from './welt';
 
@@ -131,6 +132,7 @@ const FREI_HALTEN: readonly (readonly [x0: number, z0: number, x1: number, z1: n
 ];
 
 function aufWeg(x: number, z: number): boolean {
+  if (neueStadtBelegt(x, z)) return true;
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (Math.abs(x) < 9 && Math.abs(z - BRUECKE_Z) < BRUECKE_LANG + 6) return true;
   if (burgwegDistance(x, z) < 4 || albwegDistance(x, z) < 3 || bambusWegWelt(x, z) < 3 || urwaldWegWelt(x, z) < 3 || wuestenWegWelt(x, z) < 3) return true;

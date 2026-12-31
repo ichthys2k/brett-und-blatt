@@ -13,7 +13,7 @@ const TOWN = 'fantasy-town-kit';
 const CASTLE = 'castle-kit';
 
 /** Torhaus: zwei Türme beiderseits der Öffnung, Sturz und Satteldach darüber, Fahnen auf den Türmen. */
-function torhaus(b: Bau, tor: Tor, turmBreite: number, mitte: number, dach: boolean): void {
+export function torhaus(b: Bau, tor: Tor, turmBreite: number, mitte: number, dach: boolean): void {
   b.from = tor.id;
   const halbOffen = (TOR_ZELLEN * CELL) / 2;
   const off = halbOffen + turmBreite / 2;

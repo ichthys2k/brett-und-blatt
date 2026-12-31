@@ -1,13 +1,13 @@
 /*
- * Sichtbarkeitstabelle des neuen Viertels (`stadt=neu`): Der Innenraum ist in Standzellen geteilt. Je Zelle steht fest,
+ * Sichtbarkeitstabelle der neuen Stadt (`stadt=neu`): Der Innenraum ist in Standzellen geteilt. Je Zelle steht fest,
  * welche Blöcke der Welt hinter Häusern und Mauern liegen; die werden nicht gezeichnet. Gerechnet wird aus den Teilen
  * der Welt selbst (Sehstrahlen von Augpunkten der Zelle zu Punkten auf der Oberseite des Blocks), je Zelle einmal beim
- * ersten Betreten und dann gemerkt. Von oben (Auge höher als `SIEB_AUGE_MAX`) und außerhalb des Viertels wird alles
+ * ersten Betreten und dann gemerkt. Von oben (Auge höher als `SIEB_AUGE_MAX`) und außerhalb der Mauer wird alles
  * gezeichnet. Rein, ohne three und DOM.
  */
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import type { WeltTeil } from '../spec';
-import { VIERTEL_INNEN } from './viertel';
+import { inMauer, STADT_INNEN } from './plan';
 
 /**
  * Augenhöhen über dem Boden, für die je eine Tabelle gilt (Ich-Ansicht, nah, gewöhnliche Kamera): Je tiefer das Auge,
@@ -17,8 +17,8 @@ export const SIEB_HOEHEN = [2.5, 4, 5.8] as const;
 export const SIEB_AUGE_MAX = SIEB_HOEHEN[SIEB_HOEHEN.length - 1]!;
 /** Kantenlänge einer Standzelle in Metern. */
 export const SIEB_ZELLE = 4;
-/** So weit reichen die Verdecker ringsum: Häuser des Viertels und die neuen Mauern. */
-const VERDECKER = /^(brettgasse-haeuser|gasthaus|viertel-wirtshaus-(mauer|tor))$/;
+/** Verdecker: die Häuserzeilen, die Häuser der Brettgasse und die Mauern. */
+const VERDECKER = /^(brettgasse-haeuser|gasthaus|viertel-wirtshaus-(mauer|tor)|stadtneu-(zeile|mauer))$/;
 
 /** `[x0, y0, z0, x1, y1, z1]` */
 export type Kasten = readonly [number, number, number, number, number, number];
@@ -33,6 +33,8 @@ export function verdecker(teile: readonly WeltTeil[]): Kasten[] {
   for (const t of teile) {
     if (!VERDECKER.test(t.from)) continue;
     if (t.model !== 'wall-block' && t.model !== 'wall-wood-block' && t.model !== 'wall') continue;
+    // Schräg Stehendes zählt nicht: Sein umschließendes Rechteck wäre viel größer als die Mauer.
+    if ((t.rotY ?? 0) % 90 !== 0) continue;
     // Mauerstücke ohne Bodenkontakt (Sturz über einem Tor): Darunter sieht man durch.
     if (t.model === 'wall' && t.pos[1] > 0) continue;
     const { min, max } = placementBox(t);
@@ -90,8 +92,8 @@ export const zellenName = (z: Zelle): string => `${z.i},${z.k},${z.h}`;
 
 /** Die Standzelle zu einem Auge; `null`, wenn alles gezeichnet werden muss. */
 export function zelleAn(x: number, y: number, z: number): Zelle | null {
-  const v = VIERTEL_INNEN;
-  if (x < v.x0 || x > v.x1 || z < v.z0 || z > v.z1 || y > SIEB_AUGE_MAX) return null;
+  const v = STADT_INNEN;
+  if (y > SIEB_AUGE_MAX || !inMauer(x, z)) return null;
   return { i: Math.floor((x - v.x0) / SIEB_ZELLE), k: Math.floor((z - v.z0) / SIEB_ZELLE), h: SIEB_HOEHEN.find((h) => y <= h)! };
 }
 
@@ -114,7 +116,7 @@ export class Sichttabelle {
   }
 
   private rechne({ i, k, h }: Zelle, [x0, , z0, x1, y1, z1]: Kasten): boolean {
-    const v = VIERTEL_INNEN;
+    const v = STADT_INNEN;
     const ax = v.x0 + i * SIEB_ZELLE;
     const az = v.z0 + k * SIEB_ZELLE;
     const bx = Math.min(v.x1, ax + SIEB_ZELLE);
@@ -122,7 +124,9 @@ export class Sichttabelle {
     // Was die Zelle berührt oder ihr nah ist, bleibt immer.
     if (x1 > ax - 3 && x0 < bx + 3 && z1 > az - 3 && z0 < bz + 3) return false;
     // Was selbst zum Block gehört, verdeckt ihn nicht (lieber zu viel zeichnen).
-    const davor = this.kaesten.filter((q) => !(q[0] < x1 + 0.1 && q[3] > x0 - 0.1 && q[2] < z1 + 0.1 && q[5] > z0 - 0.1));
+    // Nur was zwischen Zelle und Block liegen kann, muss geprüft werden.
+    const [lx, hx, lz, hz] = [Math.min(ax, x0), Math.max(bx, x1), Math.min(az, z0), Math.max(bz, z1)];
+    const davor = this.kaesten.filter((q) => q[3] >= lx && q[0] <= hx && q[5] >= lz && q[2] <= hz && !(q[0] < x1 + 0.1 && q[3] > x0 - 0.1 && q[2] < z1 + 0.1 && q[5] > z0 - 0.1));
     const augenX = reihe(ax, bx, 2, 2);
     const augenZ = reihe(az, bz, 2, 2);
     const zielX = reihe(x0, x1, 1.5, 16);

@@ -7,7 +7,7 @@ import type { Welt } from '../welt';
 
 export type Sieb = { -readonly [K in keyof KenneySieve]: KenneySieve[K] };
 
-/** Stellt das Sieb der Kenney-Schichten nach dem Standort der Kamera ein (`stadtNeu/sicht.ts`). Der Boden der Stadt ist eben. */
+/** Stellt das Sieb der Kenney-Schichten nach dem Standort der Kamera ein (`stadtNeu/sicht.ts`). Der Boden der Stadt ist eben; auf dem Kirchberg steht das Auge über allen Stufen. */
 export function StadtSieb({ welt, siebRef }: { welt: Welt; siebRef: RefObject<Sieb | null> }) {
   const tabelle = useMemo(() => new Sichttabelle(welt.teile), [welt]);
   const stand = useRef<string | null>(null);
@@ -20,7 +20,7 @@ export function StadtSieb({ welt, siebRef }: { welt: Welt; siebRef: RefObject<Si
     const sieb = siebRef.current;
     if (!sieb) return;
     camera.getWorldPosition(auge);
-    const z = zelleAn(auge.x, auge.y - welt.relief.y(auge.x, auge.z), auge.z);
+    const z = zelleAn(auge.x, auge.y, auge.z);
     const neu = z ? zellenName(z) : '';
     zelle.current = z;
     if (neu === stand.current) return;

@@ -1,7 +1,7 @@
 import { bauSperren } from '@brett-und-blatt/world-mutschelbach/bausperren';
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { askConfirm, askText, useWorldIntentGuard } from '@brett-und-blatt/ui';
-import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
+import { MARKT_HALB, ORTE, SPAWN, STADT_INNEN, STADT_NEU, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
 import {
   HAUS_STANDARD,
   BODEN_ARTEN,
@@ -121,6 +121,8 @@ const SPERREN: readonly Rechteck[] = (() => {
   for (const o of ORTE) out.push({ x0: o.x - 2.5, z0: o.z - 2.5, x1: o.x + 2.5, z1: o.z + 2.5, name: o.name });
   // Ganz gesperrte Flächen (Minigolf-Park): Der Server nimmt dort nichts an, der Editor sagt es vorher.
   out.push(...bauSperren().filter((s) => s.ganz));
+  // Testschalter `stadt=neu`: In der neuen Stadt wird nicht gebaut.
+  if (STADT_NEU) out.push({ ...STADT_INNEN, name: 'Neue Stadt' });
   return out;
 })();
 
