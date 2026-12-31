@@ -4,16 +4,17 @@
  * sich immer im selben Schritt.
  */
 import {
-  CELL_M, DigSite, checkOrder, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
+  CELL_M, DigSite, checkOrder, orderProgress, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
   type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions, type OrderIssue, type OrderPoint, type TerrainOrder,
 } from '@brett-und-blatt/gelaende';
-import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, openPit, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
-  type Account, type Bag, type Credit, type Gear, type Grove, type Heap, type JobRecord, type Pit, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
+import { amountOf, changeMaterial, changeSaplings, changeSoil, changeWare, creditDug, openPit, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
+  type Account, type Bag, type Credit, type Gear, type Grove, type Heap, type JobRecord, type Pit, type SoilHeap, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
 import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
 import { WARE, WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
+import { heapSpot, nextOrderJob, orderState, type OrderJob, type OrderSite, type OrderState } from './orders';
 import { layAt } from './heaps';
 import { type Depot, broughtTo, goodsLeft, jobPoints, needsFactory, type JobSite } from './jobs';
 import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
@@ -64,12 +65,16 @@ export interface WorkPlace {
   strata: Strata;
   /** Darf sich dieser Punkt ändern? Nein bei Gebäuden, Wegen, Wasser. Fehlt die Abfrage, ist alles im Gebiet frei. */
   mayChange?: (i: number, j: number) => boolean;
+  /** Bleiben hier auch die Bäume stehen, die schon immer da waren (Meter)? */
+  guarded?: (x: number, z: number) => boolean;
   /** Liegt hier sichtbar etwas im Weg, wo sich zwar graben, aber nichts aufstellen lässt (Felsen)? */
   cluttered?: (i: number, j: number) => boolean;
   /** Aufträge der Leute und ihre Plätze; sie überschneiden sich nicht. */
   jobs?: readonly JobSite[];
   /** Was an dieser Stelle der Welt (Dezimeter) für ein Baum steht, den man fällen darf; `null` = keiner. */
   wildTree?: (x: number, z: number) => WildSpecies | null;
+  /** Fällbare Bäume, deren Stamm an diesem Rasterpunkt steht; Geländeaufträge fällen sie zuerst. */
+  wildOn?: (i: number, j: number) => readonly WildTree[];
   /** Uhrzeit in Millisekunden für den Wald, der auch ohne Spiel wächst. */
   clock?: () => number;
   /**
@@ -122,6 +127,7 @@ export class DigWork implements LiveField {
   private stationsNow: readonly Station[];
   private jobsNow: readonly JobRecord[];
   private ordersNow: readonly TerrainOrder[];
+  private soilNow: readonly SoilHeap[];
   /** Rasterpunkt → Auftrag, dessen Platz er ist. */
   private readonly jobAt = new Map<string, string>();
   protected tick: number;
@@ -144,6 +150,7 @@ export class DigWork implements LiveField {
     this.heapsNow = worksite.heaps;
     this.jobsNow = worksite.jobs;
     this.ordersNow = worksite.orders;
+    this.soilNow = worksite.soil;
     for (const site of place.jobs ?? []) for (const { i, j } of jobPoints(site)) this.jobAt.set(`${i},${j}`, site.job.id);
     const mayGrow = place.mayChange ?? (() => true);
     this.grove = worksite.groves[0] ?? null;
@@ -282,6 +289,16 @@ export class DigWork implements LiveField {
     this.hand.bag = pay([{ key, name: '', count: taken }], this.hand.bag);
     this.count++;
     return taken;
+  }
+
+  /** Legt höchstens `n` ganze Waren hinein, so viel noch passt; zurück kommt, wie viele es waren. */
+  giveGoods(key: string, n: number): number {
+    const ware = WARES.find((w) => w.key === key)?.id;
+    const given = Math.min(n, Math.floor(freeUnits(this.hand.bag) / UNITS_PER_WARE));
+    if (ware === undefined || given <= 0) return 0;
+    this.hand.bag = changeWare(this.hand.bag, ware, given);
+    this.count++;
+    return given;
   }
 
   /** Baut ein Werkzeug aus dem, was im Beutel ist; `null` = geht gerade nicht. */
@@ -624,6 +641,105 @@ export class DigWork implements LiveField {
     this.count++;
   }
 
+  /** Erdhaufen der Geländeaufträge. */
+  get soil(): readonly SoilHeap[] {
+    return this.soilNow;
+  }
+
+  /** Der nächste Handgriff an den Aufträgen (`orders.ts`); `null` = gerade ist nichts zu tun. */
+  nextOrderJob(): OrderJob | null {
+    this.finishOrders();
+    return nextOrderJob(this.ordersNow, this.soilNow, this.orderSite);
+  }
+
+  orderState(id: string): OrderState | null {
+    this.finishOrders();
+    const order = this.ordersNow.find((o) => o.id === id);
+    return order ? orderState(order, this.ordersNow, this.soilNow, this.orderSite) : null;
+  }
+
+  /**
+   * Führt den nächsten Handgriff aus und gibt ihn zurück; `null` = nichts zu tun. Boden und Haufen ändern sich zusammen.
+   * Nachrutschen rechnet wie immer `step`.
+   */
+  workOrder(): OrderJob | null {
+    const job = this.nextOrderJob();
+    if (!job) return null;
+    const done = job.kind === 'fell' ? this.fellForOrder(job.tree!) : job.kind === 'dig' ? this.digForOrder(job) : this.dumpForOrder(job);
+    return done ? job : null;
+  }
+
+  private get orderSite(): OrderSite {
+    return {
+      cm: (i, j) => this.cm(i, j),
+      top: (i, j) => this.entryAt(i, j)?.site.top(i, j).material ?? null,
+      blocked: (kind, i, j) => {
+        const entry = this.entryAt(i, j);
+        if (!entry || !this.mayChange(i, j) || standsOn(this.stationsNow, i, j) || this.helpedAt(i, j)) return true;
+        if (this.forest?.blocksDigging(i, j, this.forestNow)) return true;
+        if (kind !== 'dig') return false;
+        const top = entry.site.top(i, j);
+        return this.hand.gear.tools.hoe < ORE_TIER && ORES.has(top.material) && !top.loose;
+      },
+      trees: (i, j) => (this.mayChange(i, j) ? (this.place.wildOn?.(i, j) ?? []).filter(({ x, z }) => cutAt(this.wildCuts, x, z)?.[3] !== 0) : []),
+    };
+  }
+
+  private digForOrder({ order, i, j, units }: OrderJob): boolean {
+    const entry = this.entryAt(i, j)!;
+    const at = heapSpot(this.ordersNow.find((o) => o.id === order)!);
+    // Vor dem Graben prüfen, ob der Haufen Platz hat: Verloren gehen darf nichts.
+    let room = this.soilNow;
+    for (const material of MATERIALS) {
+      const next = changeSoil(room, at.i, at.j, material.id, 1);
+      if (!next) return false;
+      room = next;
+    }
+    const moved = entry.site.apply({ kind: 'dig', tick: this.tick, seq: this.nextSeq++, region: entry.site.region.id, i, j, units });
+    if (moved.length === 0) return false;
+    for (const [material, n] of moved) this.soilNow = changeSoil(this.soilNow, at.i, at.j, material, n)!;
+    this.changed(entry);
+    this.uproot(i, j);
+    return true;
+  }
+
+  private dumpForOrder({ i, j, units, from }: OrderJob): boolean {
+    const entry = this.entryAt(i, j)!;
+    const [a, b, material] = from!;
+    const moved = entry.site.apply({ kind: 'dump', tick: this.tick, seq: this.nextSeq++, region: entry.site.region.id, i, j, units, material });
+    if (moved.length === 0) return false;
+    this.soilNow = changeSoil(this.soilNow, a, b, material, -moved[0]![1])!;
+    this.changed(entry);
+    return true;
+  }
+
+  /** Wie ein Schlag mit dem einfachen Beil; das Holz bleibt als Haufen am Stumpf liegen. */
+  private fellForOrder({ x, z, species: said }: WildTree): boolean {
+    const species = said ?? this.place.wildTree?.(x, z) ?? null;
+    if (species === null) return false;
+    const now = this.forestNow;
+    const { wood, work } = WILD_WOOD[species];
+    const done = (cutAt(this.wildCuts, x, z)?.[3] ?? 0) + TOOL_POWER.axe[0]!;
+    if (done >= work) {
+      const heaps = withHeap(freshHeaps(this.heapsNow, now), [x, z, WARE.wood, wood, now]);
+      if (!heaps) return false;
+      this.heapsNow = heaps;
+    }
+    this.wildNow = withCut(this.wildNow, x, z, now, done >= work ? 0 : done);
+    this.count++;
+    return true;
+  }
+
+  /** Erreichte Aufträge bleiben fertig, auch wenn sich der Boden später wieder ändert; erst wenn nichts mehr rutscht. */
+  private finishOrders(): void {
+    if (this.sliding > 0) return;
+    for (const order of this.ordersNow) {
+      if (order.done || !orderProgress(order, this).done) continue;
+      this.ordersNow = this.ordersNow.map((o) => (o.id === order.id ? { ...o, done: true } : o));
+      this.count++;
+    }
+  }
+
   /** Der ganze Stand zum Sichern, Boden und Beutel vom selben Takt. */
   snapshot(): Worksite {
     return {
@@ -636,6 +752,7 @@ export class DigWork implements LiveField {
       stations: this.stationsNow,
       jobs: this.jobsNow,
       orders: this.ordersNow,
+      soil: this.soilNow,
       wild: this.wildCuts,
       heaps: this.heaps,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
@@ -854,6 +971,7 @@ export class DigWork implements LiveField {
     if (species === null || before?.[3] === 0) return;
     const at = { x: x / 10, z: z / 10 };
     if (Math.sqrt((at.x - feet.x) ** 2 + (at.z - feet.z) ** 2) > TREE_REACH_M) return tell({ kind: 'refused', reason: 'far' });
+    if (this.place.guarded?.(at.x, at.z)) return tell({ kind: 'refused', reason: 'kept' });
     const { wood, work, saplings } = WILD_WOOD[species];
     // Vor dem ersten Schlag, wie im Wäldchen.
     if (freeUnits(this.hand.bag) < wood * UNITS_PER_WARE) return tell({ kind: 'bagFull' });

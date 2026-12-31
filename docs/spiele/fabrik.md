@@ -524,6 +524,7 @@ Neben Hang und Talplatz lassen sich bis zu acht eigene Plätze anlegen (`MAX_PLO
 - **Anlegen:** `foundingMove(works, tx, tz, gruppe)` (`shared/tools.ts`) liefert den Zug `found` oder den Grund, warum es nicht geht; `Works.found(move, who)` legt den Platz an. **Hier haken Bahn und Quests ein**: Jeder Weg (allein, Gruppe, Server) kommt dort vorbei, Nummer des neuen Platzes ist `works.hills.length - 1`.
 - **Einfach losbauen (31.12.2026):** Allein setzt ein Tipp mit einem Haus in der Hand den Platz und das Haus in einem: `previewPlot` baut den Platz zur Probe, `foundingBuild` liefert `found` und den Bauzug oder den Grund (auch fehlendes Material). In Gruppen und gemeinsamen Städten bleibt es bei der Rückfrage. Offen: leere Plätze beim Laden wegräumen; mit Steuerkreuz neben den Platz zielen; Häuser wählen, die nur der Nachbarort hergibt.
 - **Bezahlen aus der Nachbarschaft (31.12.2026):** Nach dem eigenen Platz zahlen Baulager und Lager aller Plätze bis 128 m mit (`around`, `NEAR_M` in `shared/cost.ts`): die nächsten zuerst, bei gleichem Abstand die kleinere Kennung; Abstand ist der größere Unterschied der Kachelecken. Abreißen und „Zurück“ schreiben ins Baulager des Platzes, auf dem gebaut wurde. In der öffentlichen Stadt nur der eigene Anteil.
+- **Umräumen von Hand (31.12.2026, Inventar I3):** Züge `stow` (Beutel → Lagerhaus oder Baulager) und `fetch` (Lagerhaus → Beutel, nie aus dem Baulager; `shared/cost.ts`). Es wird bewegt, was passt; nichts zählt als geliefert (`putInStore`, `takeOutStore`), nichts steht im Protokoll der Stadt. In der öffentlichen Stadt nur eigene Lager und der eigene Anteil. Die Oberfläche (Fenster, 8 m Abstand) kommt mit I4.
 - **Festgeschrieben:** Kommazahlen sind je Gerät nicht bitgleich. Darum rechnet nur das anlegende Gerät; Höhen, Wasser, Vorkommen und Angaben stehen im Zug und im Stand und werden beim Laden nie neu gerechnet. `verifyFound` prüft einen Zug gegen das Gelände; der Server ordnet Züge nur und ruft das noch nicht auf.
 - **Stand:** `platz:<Werkort>` je Platz (Kachel, Name, Gründer, `SiteSpec`), `erbauer` (wer welches Haus und welche Bahn gebaut hat, Kennung aus dem `who` des Zuges; allein und in Gruppen leer, weil deren Datenschutztext das ausschließt), `abgegraben`. Nur mit solchen Einträgen schreibt `saveFactory` Format 2, sonst weiter Format 1, Zeichen für Zeichen gleich. Ältere Fassungen melden bei Format 2 „neuere Version“ und schreiben nicht. Ein Vorrat je Person kann als weiterer Eintrag dazukommen.
 - **Größe:** leerer Stand etwa 74 000 Zeichen, je leerem Platz 26 500 mehr, mit 100 Häusern 33 000; acht volle Plätze bleiben bei etwa 340 000 von 4 Millionen. Der längste Zug hat etwa 1 800 Zeichen.
@@ -557,6 +558,16 @@ Nur mit `?grossprojekt=1`, bis Kinder den ersten erprobt haben: der **Lastenaufz
 - **Durchgespielt (30.12.2026, nur gerechnet):** Die Marienkirche wurde neben der Beispielfabrik allein und mit drei nachgebauten Geräten samt Server (Klasse und öffentlich) in rund 85 Spielminuten fertig, mit Sichern und Laden nach jedem Abschnitt. Stadtmauer (rund 56 Spielminuten) und Schloss (rund 40) wurden ebenso fertig, fertig sahen beide im Browser richtig aus. Ebenso durchgerechnet: Neckarbrücke (rund 50 Spielminuten), Holzrutsche (rund 16) und Weinberg (rund 22), Raseneisenerz, Flusssand und Lehm mit Eseln von eigenen Bauplätzen, für die Brücke zusätzlich Kalk. Eine frische Kalkgrube am Hang hat 1.344 Kalkstein, das reicht für jedes der drei (rund 480 bis 560). Neben der Beispielfabrik geht er trotzdem jedes Mal aus, weil deren drei Steinbrüche weiterfördern; dann hilft ein zweiter Kalkplatz oder das Anhalten dieser Brüche.
 - **Ein weiteres Projekt:** Eintrag in `PROJECTS` und Zeichnung in `PAINTERS` (`projectScene.ts`); Fenster, Schild, Speichern und Stellensuche gelten für alle.
 - **Offen:** Probe mit Kindern, Mengen, Bildraten auf echten Geräten.
+
+## Bau-Oberfläche im Gelände und Gebäudeinfos (31.12.2026)
+
+Plan `docs/plaene/fabrik/oberflaeche.md` (P0 bis P5), Dateien in `apps/web/src/console/fabrikGelaende/`.
+
+- **Katalog** (`BuildBar.tsx`): „Haus“ öffnet ihn, die Wahl schließt ihn; beim Setzen bleibt das Kärtchen mit Preis, „Info“ und „anderes Haus“.
+- **Oberer Rand** (`Supply.tsx`): eine Meldungszeile und kurze Plaketten für Stand, Siedlung und Großprojekt.
+- **Info-Karte** (`BuildingInfo.tsx`, Daten `buildingInfo.ts`): Satz, braucht → macht je Minute, Preis, Kraft, Größe, „Wird gebraucht für“, „Kommt von“. Ein neues Haus in der Bauleiste braucht dort seinen Satz (`apps/web/test/fabrikInfo.test.ts`).
+- **Stehende Häuser:** Beim „Ansehen“ hat die Meldung zu einem angetippten Haus den Knopf „Info“, mit dem Rezept dieses Hauses. Häuser, die nicht in der Bauleiste stehen (gefaltete, Gräben), haben keine Karte. Mit dem Controller: A auf das Haus, B in die Leiste, hoch zu „Info“.
+- **Messen:** `node scripts/fabrik-ui-probe.mjs` am laufenden Dev-Server.
 
 ## Bedienung am Handy (27.12.2026)
 

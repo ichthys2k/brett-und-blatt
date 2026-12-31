@@ -104,3 +104,15 @@ Nur in Mutschelbach mit `?graben=1`: Menü → „Sammelbuch“. 71 Einträge in
 `#/welt/mutschelbach?graben=1&auftrag=1`, unverlinkt (Paket G4 der [Geländeaufträge](../plaene/fabrik/gelaende-auftraege.md)). Im Weltmenü unter „Einstellungen“ steht „Gelände planen“. Die beiden Ecken werden dort gesetzt, wo die Figur steht; dann wählt man Ebene, Rampe oder Kippe und die Höhe in halben Metern. Rot heißt abtragen, blau aufschütten, ein dunkles Kreuz geht nicht. Aufträge lassen sich pausieren, vorziehen und abbrechen; der Boden bleibt dabei, wie er ist. Noch arbeitet niemand die Aufträge ab (Paket G5), von Hand mitgraben zählt aber im Fortschritt.
 
 Beim Anlegen werden die Kacheln des Auftrags samt einer Kachel Rand als offenes Land festgeschrieben. An den gemeinsamen Bergen und an Fabrikplätzen bleibt der Boden zu. Wo schon offenes Land liegt, entsteht später kein neues Grabgebiet (`withArea` lässt es aus).
+
+## Geländeaufträge abarbeiten (Regeln)
+
+Paket G5, `packages/graben/src/orders.ts`. Noch ruft das niemand auf: Die Arbeiter schließt Träger P9 an.
+
+- `DigWork.workOrder()` führt je Aufruf genau einen Handgriff aus (fällen, graben, schütten). Wie oft, bestimmt der Aufrufer; das Nachrutschen rechnet weiter `step`.
+- Aushub liegt als Erdhaufen links neben dem ersten Sollpunkt des Auftrags und wird von dort verschüttet, ohne Zwischenstand unterwegs.
+- Gegraben wird nur, solange eine Aufschüttung noch Platz für den Stoff hat. Sonst meldet `orderState` `no-destination`, ohne Erde zum Schütten `no-material`.
+- Reihenfolge: Vorrang, dann Aufträge mit eigenem Abtrag, dann das Alter. Innerhalb eines Auftrags erst Bäume, dann Schütten, dann Graben.
+- Gesperrt wie beim Graben von Hand (`mayChange`), dazu Stationen, Aufträge der Leute, Wäldchenbäume und Erz ohne passende Hacke.
+- Gestreute Wildbäume kommen über `WorkPlace.wildOn`; keine Welt liefert das bisher. Das Holz bleibt als Haufen liegen, Setzlinge gibt es dabei keine.
+- Ein erreichter Auftrag wird `done`, sobald nichts mehr rutscht.

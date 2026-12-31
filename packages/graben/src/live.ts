@@ -215,7 +215,7 @@ export class LiveDigWork extends DigWork {
   }
 
   /** Der Beutel von `who`, zum Bezahlen aus der gemeinsamen Reihe. */
-  purseOf(who: string): { count(key: string): number; take(key: string, n: number): number } {
+  purseOf(who: string): { count(key: string): number; take(key: string, n: number): number; give(key: string, n: number): number } {
     const as = <T>(act: () => T): T => {
       const mine = this.hand;
       this.hand = this.handOf(who);
@@ -225,7 +225,7 @@ export class LiveDigWork extends DigWork {
         this.hand = mine;
       }
     };
-    return { count: (key) => as(() => this.goods(key)), take: (key, n) => as(() => this.takeGoods(key, n)) };
+    return { count: (key) => as(() => this.goods(key)), take: (key, n) => as(() => this.takeGoods(key, n)), give: (key, n) => as(() => this.giveGoods(key, n)) };
   }
 
   override get leavesHeaps(): boolean {

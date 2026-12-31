@@ -10,6 +10,7 @@ import { inDerAlb, traufAnteil } from './geo/trauf';
 import type { Kollision } from './kollision';
 import { TRAUF_STELLEN } from './trauf';
 import { inWueste, mitVorkommen } from './vorkommen';
+import { aufSchauplatz } from './schauplaetze';
 
 /*
  * Anschluss des abbaubaren Geländes (`packages/gelaende`) an Mutschelbach: das Grundgelände als Höhenfeld, das Gestein der Heimat,
@@ -190,7 +191,7 @@ export function digRefusal(grund: Relief, fest: readonly Pick<Kollision, 'blocke
     // Die Steintreppe auf die Alb liegt lose auf dem Gelände, ist also weder Bau noch gemalter Weg.
     if (Math.abs(x - treppe.x) < TREPPE_HALB && z > treppe.kante - 116 && z < treppe.kante + 4) return 'path';
     if (h < WASSER_Y + 0.5) return 'water';
-    if (fest.some((k) => k.blocked(x, z, BAU_ABSTAND))) return 'building';
+    if (aufSchauplatz(x, z) || fest.some((k) => k.blocked(x, z, BAU_ABSTAND))) return 'building';
     return (grund.boden?.(x, z) ?? bodenAt(seed, x, z, h, grund.steigung(x, z))) === 'weg' ? 'path' : null;
   };
 }

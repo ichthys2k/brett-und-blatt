@@ -5,13 +5,15 @@
  * Reihenfolgen, damit in der Gruppe jedes Gerät dasselbe abbucht. Rein, ohne React, three und DOM.
  */
 import { FAR_SOURCES } from '../hill';
-import { BUILDING, BUILDINGS, TERRAIN_COSTS, WARES, changeStock, takeFromStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, TERRAIN_COSTS, WARES, changeStock, putInStore, storeRoom, takeFromStore, takeOutStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
 
 /** Der Beutel einer Person. `key` ist der Schlüssel der Ware. */
 export interface Purse {
   count(key: string): number;
   /** Nimmt höchstens `n` heraus und sagt, wie viele es waren. */
   take(key: string, n: number): number;
+  /** Legt höchstens `n` hinein, so viel Platz ist, und sagt, wie viele es waren. Ohne Angabe kann man nichts herausnehmen. */
+  give?(key: string, n: number): number;
   /** Öffentliche Stadt: Aus welchen Lagern darf diese Person nehmen? Ohne Angabe aus allen. */
   mine?(site: Site, store: number): boolean;
   /** Öffentliche Stadt, nur fürs Anzeigen: der eigene Teil des Baulagers. Beim Rechnen liegt er schon im Bestand (`shares.ts`). */
@@ -174,6 +176,42 @@ export function unload(site: Site, purse: Purse): string | null {
   const goods = unloadable(purse);
   if (goods.length === 0) return 'In deinem Beutel ist kein Baumaterial.';
   for (const [ware, n] of goods) changeStock(site, ware, purse.take(WARES[ware]!.key, n));
+  return null;
+}
+
+/** Baulager (`id` 0) oder Lagerhaus, das eine Person von Hand füllt oder leert. */
+export interface Stow {
+  id: number;
+  ware: WareId;
+  n: number;
+}
+
+const NOT_HERE = 'Dieses Lager gibt es nicht mehr.';
+
+/** Umräumen vom Beutel ins Lager: bewegt, was da ist und passt. `null` oder warum gar nichts ging. Zählt nirgends als geliefert. */
+export function stow(site: Site, purse: Purse, { id, ware, n }: Stow): string | null {
+  const { key, name } = WARES[ware]!;
+  const store = id === 0 ? null : site.buildings.get(id);
+  if (id !== 0 && store?.type.kind !== 'store') return NOT_HERE;
+  if (store && store.filter >= 0 && store.filter !== ware) return `In dieses Lager kommt nur ${WARES[store.filter]!.name}.`;
+  const room = id === 0 ? n : storeRoom(site, id, ware);
+  if (room <= 0) return 'Dieses Lager ist voll.';
+  const taken = purse.take(key, Math.min(n, room));
+  if (taken <= 0) return `In deinem Beutel ist kein ${name}.`;
+  if (id === 0) changeStock(site, ware, taken);
+  else putInStore(site, id, ware, taken);
+  return null;
+}
+
+/** Umräumen aus einem Lagerhaus in den Beutel. Aus dem Baulager geht nichts heraus (nur durch Bauen). */
+export function fetchGoods(site: Site, purse: Purse, { id, ware, n }: Stow): string | null {
+  const store = site.buildings.get(id);
+  if (store?.type.kind !== 'store') return NOT_HERE;
+  const have = Math.min(n, store.input[ware] ?? 0);
+  if (have <= 0) return `Davon ist hier nichts mehr.`;
+  const given = purse.give?.(WARES[ware]!.key, have) ?? 0;
+  if (given <= 0) return 'Dein Beutel ist voll.';
+  takeOutStore(site, id, ware, given);
   return null;
 }
 
