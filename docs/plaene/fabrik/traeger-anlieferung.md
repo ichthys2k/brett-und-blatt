@@ -30,7 +30,7 @@ Esel und Träger gibt es heute nur auf **Linien** von Lager zu Lager. Baustellen
 3. Nur Gebäude mit Preis werden Baustellen. Kostenloses (Bahnen, Wellen, Gräben, Weichen, Lager, Ziel, Holzplatz) steht wie heute sofort. So kann man sich nie festbauen.
 4. Die Baustelle **sperrt ihre Felder** (in `Hill.plot()` und `foresee` wie die Halden über `blocked`). Geebnet und in den Kern gesetzt wird erst beim Fertigwerden (`Hill.build`).
 5. **Die Regel hängt am Spielstand**, nicht an der Adresse: neuer Eintrag `anlieferung: '1'` im gesicherten Stand. Ohne ihn bleibt alles wie heute. Zum Ausprobieren setzt `?anlieferung=1` den Eintrag nur beim Anlegen eines eigenen neuen Stands. Bestehende Stände werden nicht umgestellt, ohne dass der Auftraggeber zustimmt.
-6. Fuhren nur **innerhalb eines Bauplatzes**. Waren von anderswo kommen wie heute über Linien in ein Lager des Platzes.
+6. Fuhren holen aus denselben Quellen, aus denen bezahlt wird. Solange es nur den eigenen Bauplatz gibt: dessen Baulager und Lager. Kommt Paket E5 aus [`grundriss.md`](grundriss.md) (Bezahlen aus Lagern bis 128 m, auch über Platzränder), gilt dieselbe Reichweite für die Fuhren; `Ort.area` ist dafür schon vorgesehen, die Weglänge wird dann in Weltkoordinaten gerechnet. Weiter Entferntes kommt wie heute über Linien.
 7. Das Baulager bekommt eine sichtbare Stelle (Mitte der unteren Kante der Baufläche, berechnet, nicht gespeichert). Dort holen die Träger ab, was in `site.stock` liegt.
 8. Die Tierart ist nur Darstellung: eine Tabelle in der Web-App, die Regeln kennen nur „Träger“ (5 Waren) und „Lasttier“ (10 Waren). So lässt sich das Tier jederzeit tauschen.
 
