@@ -137,8 +137,26 @@ Reihenfolge: B1 → B2; B3 und B4 unabhängig davon; B5 nach B4 und den Gelände
 ### B8 Gemeinsame Stadt (stark, nach B7)
 - **Dateien:** `shared/{moves,factory,city,chronicle}.ts`, `stadt.ts`, `bahnGruppe.test.ts`.
 - **Vorgehen:** Neue Züge für Planen, Verwerfen, Bauen. Der Server rechnet Preis, Erdbau und Fahrzeit selbst aus `track` (heute kommt `travel` vom Gerät: nicht übernehmen). Rechte und Zurücknehmen wie bei `rail`. `CITY_RULES` erhöhen.
-- **Offene Lücke (aus B7), gehört zu B8:** `shared/chronicle.ts` baut ein zurückgenommenes Gleis nur aus Strecke, Lagern, Ware und Fahrzeit neu, ohne Zusatzfelder; `Rail.delivered` ginge dabei verloren. Heute trägt kein Gleis einer Stadt das Feld. Bringt Träger P6 Material für Gleise in Städte, muss die Lücke **vorher** geschlossen sein. Befund als Test in `apps/web/test/bahnAltstand.test.ts`. **Geschlossen am 31.12.2026**, ebenso rechnet die Stadt die Fahrzeit selbst; der Rest von B8 wartet auf Entscheidungen (Chronik `2026-12-31-fabrik-bahn-b8.md`).
+- **Offene Lücke (aus B7), gehört zu B8:** `shared/chronicle.ts` baut ein zurückgenommenes Gleis nur aus Strecke, Lagern, Ware und Fahrzeit neu, ohne Zusatzfelder; `Rail.delivered` ginge dabei verloren. Heute trägt kein Gleis einer Stadt das Feld. Bringt Träger P6 Material für Gleise in Städte, muss die Lücke **vorher** geschlossen sein. Befund als Test in `apps/web/test/bahnAltstand.test.ts`. **Geschlossen am 31.12.2026**, ebenso rechnet die Stadt die Fahrzeit selbst; der Rest folgte nach der Entscheidung „Planen, auch öffentlich“ (nächster Punkt).
 - **Fertig, wenn:** Zwei Geräte sehen dieselbe Planung und denselben Baufortschritt; ein manipuliertes Gerät kann weder Preis noch Fahrzeit ändern; Zurücknehmen stellt Waren und Gleis her.
+
+- **Rest gebaut am 31.12.2026, ausgeschaltet** (Schalter `stadt-gleisplan`, Chronik `2026-12-31-fabrik-bahn-b8b.md`, Regeln in `docs/spiele/stadtwelt.md`). **Nicht dabei:** wirklich gegrabener Boden. Die Stadt vermisst den Erdbau (geht die Strecke, wie viele Quader), zu sehen ist er aber weiter nur als Erdprofil über dem Gelände wie bisher. In Städten arbeitet noch niemand Geländeaufträge ab, und offenes Land geht dort nicht auf (`docs/spiele/stadtwelt.md`, „Geländeaufträge“).
+
+#### Datenschutz: Vorschlag, noch nicht freigegeben
+
+Vor dem Einschalten von `stadt-gleisplan` in `docs/datenschutz-stadtwelt.md` und wortgleich in `LegalTexts.tsx`, nach dem Satz „Die Kennung am Auftrag wird gelöscht, …“:
+
+> „Planst du in der Stadt ein Gleis, speichert der Spieleserver die Strecke, bis das Gleis liegt oder die Planung verworfen ist. Die anderen sehen die Planung, aber nicht, von wem sie ist. In der **öffentlichen Stadt** merkt sich der Server dazu deine Kennung, damit nur du und der Betreiber sie bauen oder verwerfen können und die Träger nur dein Material holen. In der Klassenstadt steht an der Planung keine Kennung, und alle dürfen sie bauen oder verwerfen. Die Kennung an der Planung wird gelöscht, sobald das Gleis liegt oder die Planung verworfen ist, spätestens zusammen mit deinem Beutel; dann verschwindet auch die offene Planung. Wer ein Gleis geplant, gebaut oder verworfen hat und wann, steht wie alles andere rund 30 Tage im Protokoll.“
+
+| Was je Person | Wo | Wie lange | Wer sieht es |
+|---|---|---|---|
+| Öffentlich: Kennung (8 Zeichen) an der offenen Planung, dazu Strecke, die beiden Lager, Ware und Bestellnummer | Stand der Stadt, Eintrag `gleisplaene` (`CityWork`, EU) | bis das Gleis liegt, die Planung verworfen oder der Beutel gelöscht ist, also spätestens 90 Tage nach dem letzten Besuch | in der App niemand; Besucher bekommen den Eintrag gar nicht. Die Geräte derer, die mitbauen, rechnen ihn mit (wie die Kennung am Bauwerk), der Betreiber könnte ihn technisch einsehen |
+| Klasse: nichts an der Planung, nur Strecke, Lager, Ware und Bestellnummer | wie oben | bis das Gleis liegt oder die Planung verworfen ist | alle, die mitbauen, ohne Person |
+| Protokoll zu Planen, Bauen und Verwerfen: Kennung, Uhrzeit, Feld (32 × 32 m), Strecke, Ware; beim Zurücknehmen und Abbauen auch das gelieferte Material | Tabelle `protokoll` (`CityWork`, EU) | rund 30 Tage, auch nach dem Löschen des Beutels oder dem Verlassen der Klasse | Klasse: Leitung und Mitleitung (nur wer, wie viele Stellen, wann zuletzt, welcher Ort); öffentlich: Betreiber |
+| Der Zug selbst mit Kennung und Gerätenummer | Reihe der Handgriffe (`reihe`) | bis zur nächsten Sicherung, meist etwa eine Minute | die Geräte derer, die mitbauen |
+| Gelöschtes in Sicherungen des Anbieters | Cloudflare | höchstens 30 weitere Tage | niemand in der App |
+
+Am fertigen Gleis steht keine Kennung. Wem es gehört, folgt wie bisher aus dem Lager am Anfang.
 
 ### B9 Verlängern und Abzweigen (stark, erst nach Entscheidung 3)
 Nicht beginnen, bevor entschieden ist. Ohne Kernänderung möglich wäre nur: eine vorhandene Strecke am Ende verlängern (als neue Fassung derselben Strecke).

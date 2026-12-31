@@ -173,7 +173,7 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     const seen = (await cityRequest(city, lead, 'look', { have: 0 }))!;
     expect(seen.status).toBe(200);
     expect(seen.value.revision).toBeGreaterThan(0);
-    expect(Object.keys(seen.value.entries as object).filter((key) => /^person:|:(erbauer|vorrat|baustellen|fuhren)$/.test(key))).toEqual([]);
+    expect(Object.keys(seen.value.entries as object).filter((key) => /^person:|:(erbauer|vorrat|baustellen|fuhren|gleisplaene)$/.test(key))).toEqual([]);
     const people = (await cityRequest(city, lead, 'people', day))!.value.people as { name: string }[];
     expect(people).toHaveLength(2);
     // Zusehen zählt nicht als Mitbauen, und Unverändertes kommt kein zweites Mal.

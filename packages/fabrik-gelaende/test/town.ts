@@ -38,13 +38,13 @@ export class Town {
   readonly server: FactoryCity;
   readonly device: CitySite;
   reason: string | null = null;
-  /** `n`: Holz und Kalkstein im Beutel; `first`: Anfang der Stadt. */
-  constructor(readonly own: boolean, n = 90, first = EMPTY) {
+  /** `n`: Holz und Kalkstein im Beutel; `first`: Anfang der Stadt; `plans`: Schalter `stadt-gleisplan`. */
+  constructor(readonly own: boolean, n = 90, first = EMPTY, plans = false) {
     const worksite = read(first);
     this.now = worksite.plants[0]!.computedUntil!;
     const bag = { materials: [], wares: n === 0 ? [] : [[WARE.wood, n], [WARE.limestone, n]].sort(([a], [b]) => a! - b!) as unknown as readonly (readonly [number, number])[] };
     const entries = saveWorksite({ ...worksite, hands: [ANNA, BEN].map((member) => ({ member, bag, gear: EMPTY_GEAR })) });
-    this.server = stadt.buildCity(entries, this.point, this.journal, own) as unknown as FactoryCity;
+    this.server = stadt.buildCity(entries, this.point, this.journal, own, true, plans) as unknown as FactoryCity;
     this.device = this.open(entries);
     this.device.onFactory = ({ result }) => { this.reason = result.ok ? null : result.reason; };
   }
@@ -65,7 +65,8 @@ export class Town {
   }
   act(who: string, c: SiteCommand): void {
     if (who !== LEAD) expect(this.server.accepts(who, c)).toBe(true);
-    for (const w of [this.server, this.device]) w.act(who, JSON.parse(JSON.stringify(c)) as SiteCommand);
+    const sent = who === LEAD ? c : this.server.stamped(who, c);
+    for (const w of [this.server, this.device]) w.act(who, JSON.parse(JSON.stringify(sent)) as SiteCommand);
     this.run(0.1);
   }
   revert(who: string): { places: number; kept: number } {

@@ -20,7 +20,7 @@ import { WaterScene } from './waterScene';
 import { villageAt } from './village';
 import { VillageScene } from './villageScene';
 import { ProjectScene } from './projectScene';
-import { projectAt } from './projectSite';
+import { sitePicture } from './cityChurch';
 import { WorkScene, type Spot } from './workScene';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -541,7 +541,7 @@ export class AreaScene {
       if (!old || old.straenge.some((v, i) => v !== pulse.straenge[i])) this.paint();
       this.placeSigns();
       this.village.set(villageAt(this.hill), tick);
-      this.project.set(projectAt(this.hill));
+      this.project.set(sitePicture(this.hill));
     }
     this.village.update(tick, still, low);
     this.project.update(tick, still);

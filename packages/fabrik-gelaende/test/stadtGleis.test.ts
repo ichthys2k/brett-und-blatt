@@ -68,7 +68,7 @@ describe('Fahrzeit eines Gleises', () => {
 });
 
 describe('Geliefertes Material eines Gleises', () => {
-  /** Kein Weg der Stadt trägt das Feld heute ein; hier steht es, als wäre so geliefert worden. */
+  /** Das Feld bekommen nur geplante Gleise (`stadtGleisplan.test.ts`); hier steht es, als wäre so geliefert worden. */
   const pay = (t: Town): void => {
     for (const works of worksOf(t)) works.rails = works.rails.map((rail) => ({ ...rail, delivered }));
   };

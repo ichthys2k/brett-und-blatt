@@ -15,7 +15,7 @@ import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import { createWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { GRUENDE } from '../echazwerk/zug';
-import { abriss, brichBaustelleAb, eile, hindernis, laufe, setzeBaustelle, werteAuf, wirdBaustelle, type Baustelle, type Vorhaben } from '../baustellen';
+import { abriss, brichBaustelleAb, eile, gibInStadtZurueck, hindernis, laufe, setzeBaustelle, werteAuf, wirdBaustelle, type Baustelle, type Vorhaben } from '../baustellen';
 import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
 import { railTravel } from '../rails';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
@@ -23,7 +23,9 @@ import { bringStock, placeSection, counted } from '../projectWork';
 import { isClear, newProject } from '../projects';
 import { GRIFFIN_SPEED, TRAVEL_MAX, Works, exampleWorks, type StoreRef } from '../works';
 import { NO_PURSE, around, charge, fetchGoods, stow, lacking, refund, unload, type Bill, type Purse } from './cost';
-import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, type AreaIndex, type FactoryMove, type PlannedHouse, type Ref, type RestoredHouse, type UndoMove } from './moves';
+import { applyPlanMove } from './plannedRails';
+import { plansText } from '../railPlans';
+import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, isRailPlanMove, type AreaIndex, type FactoryMove, type PlannedHouse, type RailPlanMove, type Ref, type RestoredHouse, type UndoMove } from './moves';
 
 /** Ein Takt des Kerns, zugleich einer der gemeinsamen Reihe (`LIVE_TICK_MS`). */
 const TICK_MS = 50;
@@ -123,8 +125,8 @@ export function putFactory(worksite: Worksite, shared: SharedFactory, world: Wor
 /** Prüfsumme über Fabrik und Boden aller Plätze, mit Anlieferung auch über Baustellen und Fuhren: gleich, wenn zwei Geräte gleich gerechnet haben. */
 export function factoryChecksum(shared: SharedFactory): string {
   settle(shared);
-  const { hills, fuhrwerk } = shared.works;
-  const text = JSON.stringify(hills.map((hill) => hill.pitState().columns)) + (fuhrwerk ? JSON.stringify([fuhrwerk, hills.map((hill) => hill.baustellen)]) : '');
+  const { hills, fuhrwerk, plans } = shared.works;
+  const text = JSON.stringify(hills.map((hill) => hill.pitState().columns)) + (fuhrwerk ? JSON.stringify([fuhrwerk, hills.map((hill) => hill.baustellen)]) : '') + (plansText(plans) ?? '');
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
   return `${factoryFingerprint(shared.works.factory)}-${(hash >>> 0).toString(16)}`;
@@ -147,6 +149,11 @@ export function applyMove(shared: SharedFactory, move: unknown, purse?: Purse, w
 
 function applied(shared: SharedFactory, move: FactoryMove, purse: Purse | undefined, who: string): MoveResult {
   const { works } = shared;
+  if (isRailPlanMove(move)) {
+    const reason = applyPlanMove(works, move, purse ?? NO_PURSE, who);
+    settle(shared);
+    return reason === null ? { ok: true, undo: null, built: NO_BILL, removed: NO_BILL } : { ok: false, reason };
+  }
   if (move.k === 'house' && purse && wirdBaustelle(works, move.type)) {
     const hill = works.hills[move.area];
     const no = hill ? setzeBaustelle(works, hill, move, purse, who) : NO_AREA;
@@ -202,7 +209,7 @@ function undoSites(shared: SharedFactory, { cancel = [], plan = [], ...rest }: U
 }
 
 /** Ein Zug am Rechenkern, der sofort gilt. */
-function built(shared: SharedFactory, move: FactoryMove, purse: Purse | undefined, who: string): MoveResult {
+function built(shared: SharedFactory, move: Exclude<FactoryMove, RailPlanMove>, purse: Purse | undefined, who: string): MoveResult {
   const { works } = shared;
   const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill, around(works, works.hills.find((h) => h.site === site)!.area)) : null), purse);
   // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
@@ -224,7 +231,7 @@ function built(shared: SharedFactory, move: FactoryMove, purse: Purse | undefine
 
 type BuildMove = Extract<FactoryMove, { k: 'house' | 'belt' | 'shafts' | 'ditch' | 'demolish' | 'turn' | 'undo' }>;
 const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'shafts', 'ditch', 'demolish', 'turn', 'undo'];
-const isBuild = (move: FactoryMove): move is BuildMove => BUILDS.includes(move.k);
+const isBuild = (move: Exclude<FactoryMove, RailPlanMove>): move is BuildMove => BUILDS.includes(move.k);
 
 type Pays = (site: Site, bill: Bill) => string | null;
 
@@ -233,7 +240,7 @@ export const PROJECT_ID = 0;
 
 const NO_AREA = 'Diesen Bauplatz gibt es nicht.';
 
-function act(works: Works, move: FactoryMove, who: string, asks: Pays, given: Purse | undefined): string | null {
+function act(works: Works, move: Exclude<FactoryMove, RailPlanMove>, who: string, asks: Pays, given: Purse | undefined): string | null {
   const purse = given ?? NO_PURSE;
   if (move.k === 'found') return works.found(move, who);
   if (move.k === 'line') return [move.from, move.to, ...(move.old ? [move.old] : [])].every(([area]) => works.hills[area]) ? line(works, move) : NO_AREA;
@@ -319,10 +326,13 @@ function act(works: Works, move: FactoryMove, who: string, asks: Pays, given: Pu
       if (!hill.project) return 'Hier gibt es kein Großprojekt mehr.';
       hill.project = null;
       return null;
-    case 'unline':
+    case 'unline': {
       if (!openLine(works, [area, move.id])) return 'Diese Linie gibt es nicht mehr.';
+      const rail = works.rails.find(({ line: at }) => at.area === area && at.id === move.id);
       works.removeLine({ area, id: move.id });
+      if (rail?.delivered) gibInStadtZurueck(works, rail.from, rail.delivered);
       return null;
+    }
   }
 }
 
