@@ -189,6 +189,7 @@ import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { MITMACH_WEGE, ortsGruppen } from '../menueOrte';
 import { WASSER_Y } from '../relief';
+import { SPAETER, stadtSteht } from './spaeter';
 import { lageSpeicher, neuerStand, type Lage as Standort } from './kartenLage';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { digSolids, mergeSolids } from '../grabenFest';
@@ -819,7 +820,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         {siebAn && <Fachwerk welt={welt} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
-        {onLadeschritt && <StadtFertig onLadeschritt={onLadeschritt} />}
+        {(onLadeschritt || SPAETER) && <StadtFertig onLadeschritt={onLadeschritt} />}
       </Suspense>
       </group>
       <Atmosphaere
@@ -864,14 +865,16 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
  * Steht als Letztes in der Suspense-Grenze der Stadt, läuft also erst, wenn deren Modelle da sind. Meldet `fertig`,
  * sobald alle Kenney-Schichten ihre Netze gebaut haben und danach ein paar Bilder gezeichnet wurden.
  */
-function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fertig') => void }) {
+function StadtFertig({ onLadeschritt }: { onLadeschritt: ((schritt: 'bauen' | 'fertig') => void) | undefined }) {
   const ruhig = useRef(0);
+  useEffect(() => () => stadtSteht(false), []);
   useFrame(() => {
     if (ruhig.current < 0) return;
     ruhig.current = kenneyImBau() === 0 ? ruhig.current + 1 : 0;
     if (ruhig.current < 4) return;
     ruhig.current = -1;
-    onLadeschritt('fertig');
+    stadtSteht(true);
+    onLadeschritt?.('fertig');
   });
   return null;
 }
