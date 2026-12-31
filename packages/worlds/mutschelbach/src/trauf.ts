@@ -164,7 +164,14 @@ function albFelsen(): Fels[] {
 }
 
 /** Felsnadeln und Bänke entlang der Kante, mit Lücken: der Kranz aus Weißem Jura. */
-export function traufFelsen(): Fels[] {
+export function traufFelsen(): readonly Fels[] {
+  // Felsen, Schutt und Schotter fragen beim Laden nacheinander; die Suche entlang der Kante ist teuer.
+  return (felsen ??= sucheFelsen());
+}
+
+let felsen: readonly Fels[] | null = null;
+
+function sucheFelsen(): Fels[] {
   const out: Fels[] = [];
   if (NEUE_LANDSCHAFT) out.push(...albFelsen());
   for (let i = 0; i < 200; i += 1) {

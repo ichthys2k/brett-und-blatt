@@ -1,5 +1,5 @@
 /*
- * Ablauf rund ums Reitpferd (nur mit `?pferd=1`): kennenlernen, rufen, aufsteigen, reiten, pflegen, absteigen; gemerkte
+ * Ablauf rund ums Reitpferd (`?pferd=0` schaltet es ab): kennenlernen, rufen, aufsteigen, reiten, pflegen, absteigen; gemerkte
  * Tastendrücke der Knöpfe und der Stand für die Anzeige. Die Rechnung liegt in `../pferd/reiten.ts`, Bindung und
  * Aussehen in `../pferd/akte.ts` (gespeichert über `PferdSpeicher`). Andere sehen das Pferd nicht.
  */

@@ -1040,8 +1040,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, []);
   // Die Stadt ändert sich, während man in ihr ist (gemeinsame Baustelle, #2116).
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
-  // Testzugang zu den Pferden; dann steht auch das Gestüt Marbach (`pferd/marbach.ts`).
-  const pferdAn = useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []);
+  // Die Pferde sind für alle da (31.12.2026), samt Gestüt Marbach (`pferd/marbach.ts`); `?pferd=0` schaltet sie ab.
+  const pferdAn = useMemo(() => !/[?&]pferd=0(&|$)/.test(window.location.hash), []);
   const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;

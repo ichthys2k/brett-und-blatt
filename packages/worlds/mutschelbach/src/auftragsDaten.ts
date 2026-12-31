@@ -1021,7 +1021,7 @@ export const FEST_AUFTRAEGE: readonly AuftragsDaten[] = [
 ];
 
 /*
- * „Reitstunde auf dem Gestüt“ (nur mit `?pferd=1`): eine Person am Gestüt für ein Kapitel mit mehreren Tat-Schritten; die
+ * „Reitstunde auf dem Gestüt“ eine Person am Gestüt für ein Kapitel mit mehreren Tat-Schritten; die
  * Teile meldet das Pferd. Die Plätze stehen in `pferd/marbach.ts`. Kennung wie das Kapitel.
  */
 export const PFERD_AUFTRAEGE: readonly AuftragsDaten[] = [
