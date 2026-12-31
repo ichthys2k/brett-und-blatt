@@ -627,6 +627,8 @@ Pakete P2 bis P5, P7 und P10 desselben Plans, Regeln in `packages/fabrik-gelaend
 
 An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz; an den Lagern spricht weiter der Einstieg ins Graben (`packages/graben/src/guide.ts`), nie beide. Regeln in `apps/web/src/console/fabrikGelaende/guide.ts`, Karte in `useFactoryGuide.tsx`. Ein Schritt ist erst erledigt, wenn die Person ihn selbst getan hat; steht das Ziel schon (etwa von anderen gebaut), gibt es zusätzlich „Weiter“. Gemerkt wird je Gerät und Stand (`brett-und-blatt:starthilfe-fabrik:…`). „✕“ schickt Mats weg, sein Bild holt ihn zurück.
 
+**Mit Anlieferung (P8):** Ein Haus zählt erst, wenn es steht, nicht schon als Baustelle (`stepsBuilt`; gemerkt werden die offenen Baustellen nur, solange die Seite offen ist). Solange zum Haus des laufenden Schritts Material unterwegs ist, sagt Mats „Die Träger bringen jetzt alles hin.“ (`carrying`); fehlt etwas im Lager, bleibt der Satz zum Schritt. Wird ein Haus fertig, während niemand zusieht (nach dem Neuladen), bietet die Karte „Weiter“ an. Anlieferung gibt es nur allein; mit P6 muss `openSites` fremde Baustellen auslassen.
+
 **Zum Einsprechen** (Sprecher Maulwurf Mats, Klang-Repo `quests/mats-<lineKey>.mp3`; Knopf zum Vorlesen erscheint erst, wenn die Aufnahme da ist):
 
 1. Hallo, ich bin Mats! Tippe auf „Bauen“, dann zeige ich dir die Fabrik.
@@ -638,6 +640,7 @@ An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz
 7. Der Steinmetz macht Quader. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.
 8. Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: Ein Esel trägt den Stein ins Tal.
 9. Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!
+10. (neu, 31.12., noch nicht eingesprochen) Die Träger bringen jetzt alles hin.
 
 ## Techbaum und Testspieler (B3)
 

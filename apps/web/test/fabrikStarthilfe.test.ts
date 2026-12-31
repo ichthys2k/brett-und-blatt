@@ -1,11 +1,12 @@
 /* Die Starthilfe der Fabrik: Schritte aus den eigenen Handgriffen, allein und zu zweit in der Gruppe. */
-import { BUILDING } from '@brett-und-blatt/fabrik';
+import { BUILDING, WARE } from '@brett-und-blatt/fabrik';
+import { starteAnlieferung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
 import { LiveDigWork, type LiveClock } from '@brett-und-blatt/graben';
 import { loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS, DIG_VERSIONS, digPlace, freshDigSite, holeSpielWelt } from '@brett-und-blatt/world-mutschelbach';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DONE_LINE, OPEN_LINE, STEPS, complete, currentStep, goalMet, loadGuide, saveGuide, stepFor, stepsOf, type GuideState } from '../src/console/fabrikGelaende/guide';
+import { CARRY_LINE, DONE_LINE, OPEN_LINE, STEPS, carrying, complete, currentStep, goalMet, loadGuide, openSites, saveGuide, stepFor, stepsBuilt, stepsOf, type GuideState } from '../src/console/fabrikGelaende/guide';
 import { HANG, Hill, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { Runner } from '../src/console/fabrikGelaende/runner';
 import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -69,7 +70,7 @@ describe('Starthilfe der Fabrik', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('hat kurze Sätze ohne Tasten', () => {
-    for (const line of [OPEN_LINE, DONE_LINE, ...STEPS.map((s) => s.line)]) expect(line.length).toBeLessThanOrEqual(90);
+    for (const line of [OPEN_LINE, DONE_LINE, CARRY_LINE, ...STEPS.map((s) => s.line)]) expect(line.length).toBeLessThanOrEqual(90);
   });
 
   it('verlangt ohne Baukosten kein Holz', () => {
@@ -107,6 +108,50 @@ describe('Starthilfe der Fabrik', () => {
     expect(heard).not.toHaveBeenCalled();
     for (const { id } of STEPS) expect(goalMet(id, ben!.runner.works)).toBe(true);
     play(ben!.runner, 8, deliver);
+  });
+
+  it('zählt mit Anlieferung ein Haus erst, wenn es steht', () => {
+    const works = new Works(new Hill(place), place);
+    starteAnlieferung(works);
+    const runner = new Runner(works);
+    runner.purse = { count: () => 0, take: () => 0 };
+    const { site } = works.hills[0]!;
+    const heard: string[] = [];
+    runner.onOwn = (move) => heard.push(...stepsOf(move, works));
+    const quarry = () => runner.build(0, { art: 'haus', type: BUILDING.quarry, feld: 40 * HANG.side + 46, ware: -1 });
+    const run = (seconds: number) => {
+      for (let n = 0; n < seconds * 4; n++) runner.frame(0.25, []);
+    };
+
+    // Ohne Holz kommt nichts: Mats bleibt beim Satz zum Schritt.
+    expect(quarry()).toBe(true);
+    const before = openSites(works);
+    expect(before).toHaveLength(1);
+    expect(heard).toEqual([]);
+    expect(carrying('wood', works)).toBe(false);
+    expect(goalMet('quarry', works)).toBe(false);
+
+    site.stock[WARE.wood] = 100;
+    expect(carrying('wood', works)).toBe(true);
+    expect(carrying('quarry', works)).toBe(true);
+    expect(carrying('store', works)).toBe(false);
+    expect(stepsBuilt(before, works)).toEqual([]);
+
+    run(60);
+    expect(works.hills[0]!.baustellen).toEqual([]);
+    expect(carrying('wood', works)).toBe(false);
+    expect(stepsBuilt(before, works)).toEqual(['wood', 'quarry']);
+  });
+
+  it('zählt eine abgebrochene Baustelle nicht', () => {
+    const works = new Works(new Hill(place), place);
+    starteAnlieferung(works);
+    const runner = new Runner(works);
+    runner.purse = { count: () => 0, take: () => 0 };
+    runner.build(0, { art: 'haus', type: BUILDING.quarry, feld: 40 * HANG.side + 46, ware: -1 });
+    const before = openSites(works);
+    runner.cancel(0, works.hills[0]!.baustellen[0]!.id);
+    expect(stepsBuilt(before, works)).toEqual([]);
   });
 
   it('merkt sich je Stand, was erledigt ist', () => {
