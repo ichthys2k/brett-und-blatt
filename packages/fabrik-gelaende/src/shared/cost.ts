@@ -4,6 +4,7 @@
  * Dorthin legt man seinen Beutel ab, und dorthin geht beim Abreißen und Zurücknehmen der volle Preis. Nur ganze Zahlen und feste
  * Reihenfolgen, damit in der Gruppe jedes Gerät dasselbe abbucht. Rein, ohne React, three und DOM.
  */
+import { STUFEN, type Stufe, type StufeNr } from '../fuhren';
 import { FAR_SOURCES } from '../hill';
 import { BUILDING, BUILDINGS, TERRAIN_COSTS, WARES, changeStock, putInStore, storeRoom, takeFromStore, takeOutStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
 
@@ -69,6 +70,12 @@ export function priceOf(type: number): Price {
   return own ? Object.entries(own).map(([key, n]) => [wareOf(key), n] as const) : b.cost;
 }
 
+/** Was es kostet, ein Lasttier auf diese Stufe aufzuwerten. */
+export function upgradePrice(stufe: StufeNr): Price {
+  const { preis = {} }: Stufe = STUFEN[stufe];
+  return Object.entries(preis).map(([key, n]) => [wareOf(key), n] as const);
+}
+
 function sum(bill: Bill): Price {
   const total = new Map<WareId, number>();
   for (const [type, n] of bill.houses) for (const [ware, each] of priceOf(type)) total.set(ware, (total.get(ware) ?? 0) + each * n);
@@ -122,14 +129,19 @@ const list = (parts: readonly string[]): string => (parts.length > 1 ? `${parts.
 export const goodsText = (price: Price): string => list(price.map(([ware, n]) => `${n} ${WARES[ware]!.name}`));
 
 /** Was für die Rechnung noch fehlt, in Worten; `null` = alles da. */
-export function lacking(site: Site, purse: Purse, bill: Bill, near: readonly Site[] = []): string | null {
-  const open = sum(bill).map(([ware, n]) => [ware, n - available(site, purse, ware, near)] as const).filter(([, n]) => n > 0);
+export const lacking = (site: Site, purse: Purse, bill: Bill, near: readonly Site[] = []): string | null => lackingGoods(site, purse, sum(bill), near);
+
+export function lackingGoods(site: Site, purse: Purse, price: Price, near: readonly Site[] = []): string | null {
+  const open = price.map(([ware, n]) => [ware, n - available(site, purse, ware, near)] as const).filter(([, n]) => n > 0);
   return open.length === 0 ? null : `Es ${open.length === 1 && open[0]![1] === 1 ? 'fehlt' : 'fehlen'} noch ${goodsText(open)}.`;
 }
 
 /** Bucht ab. Nur, wenn nach `lacking` nichts fehlt. */
-export function charge(site: Site, purse: Purse, bill: Bill, near: readonly Site[] = []): void {
-  for (const [ware, n] of sum(bill)) {
+export const charge = (site: Site, purse: Purse, bill: Bill, near: readonly Site[] = []): void => pay(site, purse, sum(bill), near);
+
+/** Wie `charge`, nur nach `lackingGoods`. */
+export function pay(site: Site, purse: Purse, price: Price, near: readonly Site[] = []): void {
+  for (const [ware, n] of price) {
     let open = n - fromYard(site, ware, n);
     if (open > 0) open -= purse.take(WARES[ware]!.key, open);
     open -= fromStores(site, ware, open, purse);

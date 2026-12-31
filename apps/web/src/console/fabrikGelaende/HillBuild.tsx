@@ -13,6 +13,7 @@ import { Bauer, type Werkzeug } from '../echazwerk/bauer';
 import type { Handlung } from '../echazwerk/bedienung';
 import { GRUENDE, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
+import { AnimalsDialog } from './Animals';
 import { BuildSiteCard } from './BuildSite';
 import { RecipeRow, recipeChoices } from './RecipeRow';
 import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
@@ -40,7 +41,7 @@ import { foundingBuild, previewPlot, type NewHouse, type PlotPreview } from '@br
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
-type Dialog = { art: 'linien' } | { art: 'siedlung' } | { art: 'projekt' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
+type Dialog = { art: 'linien' } | { art: 'siedlung' } | { art: 'lasttiere' } | { art: 'projekt' } | { art: 'plaetze' } | { art: 'neu'; tile: Tile } | { art: 'linie'; draft: Draft; old?: { area: number; id: number } };
 const TOOLS: readonly { id: Tool; label: string; art: ArtName }[] = [
   { id: 'schauen', label: 'Ansehen', art: 'ansehen' },
   { id: 'haus', label: 'Haus', art: 'bauen' },
@@ -629,7 +630,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
                 : { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
               { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
             ]}
-            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...(great ? [{ id: 'projekt', label: 'Großprojekt', art: 'aufzug' as const, onPress: () => setDialog({ art: 'projekt' }) }] : []), ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : []), ...(restart ? [{ id: 'neu-anfangen', label: 'Neu anfangen', art: 'neu' as const, disabled: runner.locked !== null, onPress: () => void again() }] : [])]}
+            more={[{ id: 'siedlung', label: 'Siedlung', art: 'siedlung', onPress: () => setDialog({ art: 'siedlung' }) }, ...(works.fuhrwerk ? [{ id: 'lasttiere', label: 'Lasttiere', art: 'lasttiere' as const, onPress: () => setDialog({ art: 'lasttiere' }) }] : []), ...(great ? [{ id: 'projekt', label: 'Großprojekt', art: 'aufzug' as const, onPress: () => setDialog({ art: 'projekt' }) }] : []), ...TOOLS.filter((t) => RARE.has(t.id)).map(toolButton), ...(founding ? [{ id: 'neu', label: 'Neuer Platz', art: 'bauen' as const, disabled: runner.locked !== null, onPress: newPlace }] : []), ...(restart ? [{ id: 'neu-anfangen', label: 'Neu anfangen', art: 'neu' as const, disabled: runner.locked !== null, onPress: () => void again() }] : [])]}
           />
         </div>
         {dialog?.art === 'plaetze' && (
@@ -655,6 +656,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
           />
         )}
         {dialog?.art === 'siedlung' && <SettlementDialog runner={runner} area={active} onClose={() => setDialog(null)} />}
+        {dialog?.art === 'lasttiere' && <AnimalsDialog runner={runner} area={active} near={near} onClose={() => setDialog(null)} />}
         {dialog?.art === 'projekt' && <ProjectDialog runner={runner} area={active} onClose={() => setDialog(null)} onShow={showProject} />}
         {dialog?.art === 'linien' && (
           <LinesDialog

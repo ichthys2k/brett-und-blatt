@@ -600,7 +600,7 @@ Grundlage für Baustellen mit Anlieferung (Plan `docs/plaene/fabrik/traeger-anli
 
 ## Baustellen mit Anlieferung (31.12.2026)
 
-Pakete P2 bis P4 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`. Gilt nur für Stände, in denen `starteAnlieferung(works)` das Fuhrwerk angelegt hat.
+Pakete P2 bis P5, P7 und P10 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`. Gilt nur für Stände, in denen `starteAnlieferung(works)` das Fuhrwerk angelegt hat.
 
 - **Einschalten (nur zum Erproben, unverlinkt):** `anlieferung=1` in der Adresse (`#/welt/mutschelbach?aufbau=1&anlieferung=1`), während eine eigene Fabrik neu beginnt (`deliveryAsked`, `openSession`). Danach steht es im Stand, die Adresse zählt nicht mehr; eine vorhandene Fabrik bleibt, wie sie ist. Ohne Beutel (`?fabrik=1` allein, `#/fabrik-gelaende`) ist Bauen weiter frei und sofort. Klassenstädte, private Welten und die öffentliche Stadt haben keine Anlieferung (P6).
 
@@ -620,10 +620,14 @@ Pakete P2 bis P4 desselben Plans, Regeln in `packages/fabrik-gelaende/src/bauste
 - **Bild (P5):** Gerüst und wachsende Stapel je Baustelle und ein Stapel beim Baulager, solange dort etwas liegt, in einem Zeichenaufruf (`buildScene.ts`). Arbeiter mit Auftrag gehen geradeaus, ohne Auftrag stehen sie beim Baulager und springen beim Wechsel dorthin (`carriers.ts`); bis P7 sehen Träger, Esel und Ochsenkarren aus wie die der Linien.
 - **Karte (P5):** Beim Ansehen angetippt zeigt sie je Ware, wie viel da ist, was im Lager fehlt (`warumWartet`), „Zuerst bauen“, „Abbrechen“ und „Schließen“ (`BuildSite.tsx`).
 - **Figuren (P7):** Die Stufe bestimmt den Körper (`WORKER_BODIES` in `carrierScene.ts`): Träger, Esel, Esel mit Anhänger, Ochsenkarren. Die Regeln kennen nur die Stufe.
+- **Aufwerten (P10):** Fenster „Lasttiere“ hinter „Mehr“ (`Animals.tsx`, nur mit Anlieferung). Jedes Lasttier einzeln und Schritt für Schritt (`LASTTIERE` in `fuhren.ts`): Esel → Esel mit Anhänger (20 Bretter, 4 Holzzahnräder) → Ochsenkarren (20 Quader, 8 Holzzahnräder); Preise sind Startwerte in `STUFEN`. Bezahlt wird wie ein Haus auf diesem Platz (`upgradePrice`, `lackingGoods`, `pay` in `cost.ts`), ein „Zurück“ gibt es nicht. Größere Stufen tragen mehr, gehen aber langsamer. Der Zug `upgrade` nennt Tier und neue Stufe, damit zwei gleichzeitige nicht doppelt zählen; wer unterwegs ist, behält seine Last. Gesichert ist die Stufe im Eintrag `fuhren`, der sie schon kannte; sind die Fuhren unlesbar, beginnen neue Esel. Für Städte vorbereitet, dort aber erst mit P6 nutzbar: aufwerten darf jede Person, öffentlich nur mit eigenem Material; im Protokoll steht es als `lasttier:<Nummer>`, und die Leitung kann es ohne Kosten und ohne Rückgabe zurücknehmen.
+- **Abstand:** Am Baulager hat jeder seinen festen Platz, vier nebeneinander (2,2 m), weitere in der Reihe davor (5,6 m); unterwegs gehen sie auf vier Spuren mit 1,7 m Abstand (`carriers.ts`).
 
 ## Starthilfe mit Maulwurf Mats (29.12.2026)
 
 An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz; an den Lagern spricht weiter der Einstieg ins Graben (`packages/graben/src/guide.ts`), nie beide. Regeln in `apps/web/src/console/fabrikGelaende/guide.ts`, Karte in `useFactoryGuide.tsx`. Ein Schritt ist erst erledigt, wenn die Person ihn selbst getan hat; steht das Ziel schon (etwa von anderen gebaut), gibt es zusätzlich „Weiter“. Gemerkt wird je Gerät und Stand (`brett-und-blatt:starthilfe-fabrik:…`). „✕“ schickt Mats weg, sein Bild holt ihn zurück.
+
+**Mit Anlieferung (P8):** Ein Haus zählt erst, wenn es steht, nicht schon als Baustelle (`stepsBuilt`; gemerkt werden die offenen Baustellen nur, solange die Seite offen ist). Solange zum Haus des laufenden Schritts Material unterwegs ist, sagt Mats „Die Träger bringen jetzt alles hin.“ (`carrying`); fehlt etwas im Lager, bleibt der Satz zum Schritt. Wird ein Haus fertig, während niemand zusieht (nach dem Neuladen), bietet die Karte „Weiter“ an. Anlieferung gibt es nur allein; mit P6 muss `openSites` fremde Baustellen auslassen.
 
 **Zum Einsprechen** (Sprecher Maulwurf Mats, Klang-Repo `quests/mats-<lineKey>.mp3`; Knopf zum Vorlesen erscheint erst, wenn die Aufnahme da ist):
 
@@ -636,6 +640,7 @@ An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz
 7. Der Steinmetz macht Quader. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.
 8. Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: Ein Esel trägt den Stein ins Tal.
 9. Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!
+10. (neu, 31.12., noch nicht eingesprochen) Die Träger bringen jetzt alles hin.
 
 ## Techbaum und Testspieler (B3)
 

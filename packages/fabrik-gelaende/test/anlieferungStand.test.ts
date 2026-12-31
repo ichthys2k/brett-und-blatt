@@ -254,6 +254,18 @@ describe('Beschädigte Einträge', () => {
     expect(allWood(back)).toBe(30 + 25);
   });
 
+  it('behält aufgewertete Lasttiere, ohne neue Fassung und ohne neuen Eintrag', () => {
+    const f = halfway();
+    const before = saved(f);
+    const tier = f.works.fuhrwerk!.arbeiter.find((w) => w.stufe === 3)!;
+    good(f, { k: 'upgrade', area: 0, id: tier.id, stufe: 4 }, purseOf({ board: 20, 'wooden-gear': 4 }));
+    const stand = saved(f);
+    expect([formatOf(stand), Object.keys(entries(stand))]).toEqual([formatOf(before), Object.keys(entries(before))]);
+    const back = open(stand, f.ms);
+    expect(back.works.fuhrwerk!.arbeiter.map((w) => w.stufe)).toEqual([1, 1, 4, 3]);
+    expect(factoryChecksum(back)).toBe(factoryChecksum(f));
+  });
+
   it('nimmt nur ein Fuhrwerk an, das in sich stimmt', () => {
     const werk = neuesFuhrwerk(40);
     stelleEin(werk, 1, { i: 0, j: 0 });

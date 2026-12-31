@@ -1,11 +1,13 @@
 /*
  * Starthilfe der Fabrik (#2577): Maulwurf Mats sagt zu jedem Handgriff einen Satz. Ein Schritt ist erledigt, wenn die eigene Person
  * ihn getan hat, nicht schon, weil in der Gruppe jemand schneller war; steht sein Ziel bereits, bietet die Karte „Weiter“ an.
+ * Mit Anlieferung zählt ein Haus erst, wenn es steht, nicht schon als Baustelle.
  * Gemerkt werden je Gerät und Stand nur die erledigten Schritte und ob Mats weggeschickt wurde. Rein, ohne React und three.
  * Ein neuer Schritt (etwa „Material holen“) ist ein Eintrag in `STEPS` samt seinem Ziel in `goalMet` und der Stelle, die ihn meldet.
  * Die Sätze werden eingesprochen: Wer einen ändert, ändert auch die Liste in `docs/spiele/fabrik.md`.
  */
 import { BUILDING, BUILDINGS, neighbour } from '@brett-und-blatt/fabrik';
+import { warumWartet } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { around, lacking, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -24,6 +26,8 @@ export type StepId = (typeof STEPS)[number]['id'];
 /** Vor der Bauansicht. */
 export const OPEN_LINE = 'Hallo, ich bin Mats! Tippe auf „Bauen“, dann zeige ich dir die Fabrik.';
 export const DONE_LINE = 'Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!';
+/** Statt des Satzes zum Schritt, solange zu dessen Haus Material unterwegs ist. */
+export const CARRY_LINE = 'Die Träger bringen jetzt alles hin.';
 
 export interface GuideState {
   done: readonly StepId[];
@@ -46,6 +50,7 @@ export function stepsOf(move: FactoryMove, works: Works): StepId[] {
   if (move.k !== 'house' && move.k !== 'belt') return [];
   // Mats führt durch Hang und Talplatz; auf eigenen Plätzen baut man frei.
   if (move.area > 1) return [];
+  if (move.k === 'house' && works.hills[move.area]!.baustelleAt(move.at)) return [];
   const { site, area: { side } } = works.hills[move.area]!;
   const at = (cell: number) => site.buildings.get(site.owner[cell]!);
   if (move.k === 'belt') {
@@ -60,6 +65,36 @@ export function stepsOf(move: FactoryMove, works: Works): StepId[] {
   // Ein Steinmetz zählt erst, wenn ihn ein Stapelplatz bedient oder eine Bahn zu ihm führt.
   const mason = move.type === BUILDING.stonemason ? at(move.at) : undefined;
   return mason && (mason.near.length > 0 || beside(works, move.area, move.at)) ? ['mason'] : [];
+}
+
+type House = Extract<FactoryMove, { k: 'house' }>;
+
+/** Die offenen Baustellen an Hang und Talplatz. Anlieferung gibt es bisher nur allein (P6), darum sind alle die eigenen. */
+export const openSites = (works: Works): House[] =>
+  ([0, 1] as const).flatMap((area) => works.hills[area]!.baustellen.map(({ type, at, ware }): House => ({ k: 'house', area, type, at, ware })));
+
+/** Die Schritte, die von den früher offenen Baustellen `before` die inzwischen fertigen erledigen. */
+export function stepsBuilt(before: readonly House[], works: Works): StepId[] {
+  return before.flatMap((move) => {
+    const { site } = works.hills[move.area]!;
+    return site.buildings.get(site.owner[move.at]!)?.type.id === move.type ? stepsOf(move, works) : [];
+  });
+}
+
+/** Kommt gerade Material für das Haus, um das es in diesem Schritt geht? Stockt es, bleibt Mats beim Satz zum Schritt. */
+export function carrying(id: StepId, works: Works): boolean {
+  const wanted = (area: number, type: number): boolean => {
+    const store = BUILDINGS[type]!.kind === 'store';
+    switch (id) {
+      case 'wood':
+      case 'quarry': return area === 0 && type === BUILDING.quarry;
+      case 'store': return area === 0 && store;
+      case 'mason': return area === 0 && type === BUILDING.stonemason;
+      case 'valley': return area === 1 && store;
+      default: return false;
+    }
+  };
+  return [0, 1].some((area) => works.hills[area]!.baustellen.some((b) => wanted(area, b.type) && warumWartet(works, b) === null));
 }
 
 /** Liegt neben dem Haus mit der Ecke `cell` eine Bahn? */
