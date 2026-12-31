@@ -6,12 +6,13 @@
  * hier; in der Gruppe schickt `gruppen/groupRunner.ts` stattdessen Züge. `done` läuft, sobald der Umbau wirklich geschehen ist.
  */
 import type { Track } from '@brett-und-blatt/bahn';
-import { BAUSTELLE_WEG, bestelleGleis, brichBaustelleAb, eile, gibGleisZurueck, werteAuf, type GleisBestellung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
+import { BAUSTELLE_WEG, bestelleGleis, brichBaustelleAb, eile, gibGleisZurueck, gibVerbautesZurueck, werteAuf, type GleisBestellung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { TICKS_PER_SECOND, WARES, type Edit } from '@brett-und-blatt/fabrik';
 import type { Lauf, Puls } from '@brett-und-blatt/fabrik-gelaende/echazwerk/protokoll';
 import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { ziehZurueck, type StufeNr, type Waren } from '@brett-und-blatt/fabrik-gelaende/fuhren';
 import type { FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
+import type { Rail } from '@brett-und-blatt/fabrik-gelaende/rails';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { laufe } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { billOfEdit } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
@@ -277,16 +278,17 @@ export class Runner {
     });
   }
 
-  /** `order`: vollständig gelieferte Bestellung, deren Material das Gleis verbaut. */
-  saveRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, _track: Track, done: (line: { area: number; id: number }) => void, order = 0): boolean {
+  /** `order`: vollständig gelieferte Bestellung, deren Material das Gleis verbaut; `done` bekommt es als `delivered`. */
+  saveRail(from: StoreRef, to: StoreRef, ware: number, travel: { there: number; back: number }, _track: Track, done: (line: { area: number; id: number }, delivered?: Waren) => void, order = 0): boolean {
     let line: { area: number; id: number } | null = null;
+    let delivered: Waren | undefined;
     return this.change(() => {
       const made = this.works.saveRail(from, to, ware, travel);
       if (typeof made === 'string') return made;
       line = made;
-      if (order !== 0) ziehZurueck(this.works.fuhrwerk!, order);
+      if (order !== 0) delivered = ziehZurueck(this.works.fuhrwerk!, order);
       return null;
-    }, () => done(line!));
+    }, () => done(line!, delivered));
   }
 
   takeSample(ware: number, done?: () => void): boolean {
@@ -299,6 +301,17 @@ export class Runner {
   removeLine(line: { area: number; id: number }, done?: () => void): void {
     this.change(() => {
       this.works.removeLine(line);
+      return null;
+    }, done);
+  }
+
+  /** Baut ein eigenes Gleis ab. Was dafür geliefert wurde, geht ins Lager am Anfang zurück; der Boden bleibt. */
+  removeRail(rail: Rail, done: () => void): void {
+    const { line, from, delivered } = rail;
+    if (!delivered) return this.removeLine(line, done);
+    this.change(() => {
+      this.works.removeLine(line);
+      gibVerbautesZurueck(this.works, from, delivered);
       return null;
     }, done);
   }

@@ -371,8 +371,8 @@ export function layPlan(runner: Runner, store: RailStore, earth: RailEarth, inde
   const ends = earth.endsOf(plan);
   const line = survey(runner.works, plan.track).line;
   if (!ends || !line) return false;
-  return runner.saveRail(ends.from, ends.to, ware, trainTravel(line), plan.track, (made) => {
+  return runner.saveRail(ends.from, ends.to, ware, trainTravel(line), plan.track, (made, delivered) => {
     sound.play('aufbau-band');
-    store.settle({ track: plan.track, ...ends, line: made }, index);
+    store.settle({ track: plan.track, ...ends, line: made, ...(delivered ? { delivered } : {}) }, index);
   }, goods?.orderOf(plan)?.id);
 }

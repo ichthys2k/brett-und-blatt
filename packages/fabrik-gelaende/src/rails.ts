@@ -3,6 +3,7 @@
  * Gerät (`apps/web/src/console/bahn/`), in der Gruppe im gemeinsamen Stand (`works.rails`).
  */
 import { validTrack, type Track } from '@brett-und-blatt/bahn';
+import type { Waren } from './fuhren';
 import type { StoreRef } from './works';
 
 export interface Rail {
@@ -11,6 +12,8 @@ export interface Rail {
   to: StoreRef;
   /** Linie des Kerns, die den Zug stellt. */
   line: { area: number; id: number };
+  /** Was für dieses Gleis wirklich geliefert und verbaut wurde. Fehlt, wenn es nichts gekostet hat. */
+  delivered?: Waren;
 }
 
 /** Lager am Ende einer Planung. Sie bleibt auf dem Gerät, darum über die Kennung des Platzes und nicht über seine Nummer. */

@@ -1,7 +1,7 @@
 /* Material für neue Gleise (Paket B6): Träger bringen es ans Lager am Anfang, erst dann liegt das Gleis. Nichts davon geht verloren. */
 import { TRACK_RULES } from '@brett-und-blatt/bahn';
 import { BUILDING, WARE, WARES, changeStock, type WareKey } from '@brett-und-blatt/fabrik';
-import { gleisBestellungen, starteAnlieferung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
+import { gleisBestellungen, gleisRueckgabe, starteAnlieferung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { Erdarbeit } from '@brett-und-blatt/fabrik-gelaende/erdarbeit';
 import { geliefert } from '@brett-und-blatt/fabrik-gelaende/fuhren';
 import type { Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RailEarth, layPlan, layReady } from '../src/console/bahn/railEarth';
 import { RailGoods, priceOf } from '../src/console/bahn/railGoods';
 import { EARTH_LINES, GOODS_LINES } from '../src/console/bahn/railGuide';
-import { asRailPlan, planRail, type Peg, type RailPlan } from '../src/console/bahn/railModel';
+import { asRailPlan, planRail, trainTravel, type Peg, type RailPlan } from '../src/console/bahn/railModel';
 import { createRailStore } from '../src/console/bahn/railStore';
 import { advanceWorks } from '../src/console/fabrikGelaende/persist';
 import { Runner } from '../src/console/fabrikGelaende/runner';
@@ -150,7 +150,7 @@ describe('Material für neue Gleise', () => {
     page.run(600);
     lay(page);
     expect(page.store.get().plans).toEqual([]);
-    expect(Object.keys(page.store.get().rails[0]!).sort()).toEqual(['from', 'line', 'to', 'track']);
+    expect(Object.keys(page.store.get().rails[0]!).sort()).toEqual(['delivered', 'from', 'line', 'to', 'track']);
     expect(gleisBestellungen(page.works)).toEqual([]);
     const price = Object.fromEntries(cost.map(({ ware, count }) => [ware, count]));
     for (const key of KEYS) expect(total(page)[key], key).toBe(before[key]! - (price[key] ?? 0));
@@ -299,6 +299,67 @@ describe('Material für neue Gleise', () => {
     page.store.orders.clear();
     expect(page.earth.ready(plan, page.goods)).toBe(false);
     expect(page.earth.line([plan], page.goods)).toBe(GOODS_LINES.order);
+  });
+
+  it('Abbauen gibt genau das Gelieferte zurück, auch mehrfach und nach dem Laden', () => {
+    let page = open(fresh());
+    const { cost } = draft(page);
+    supply(page, cost);
+    const all = total(page);
+    const price = Object.fromEntries(cost.map(({ ware, count }) => [ware, count]));
+    for (let round = 0; round < 3; round++) {
+      order(page);
+      page.run(900);
+      lay(page);
+      expect(page.store.get().rails[0]!.delivered).toEqual(price);
+      for (const key of KEYS) expect(total(page)[key], key).toBe(all[key]! - (price[key] ?? 0));
+      page = reload(page);
+      const rail = page.store.get().rails[0]!;
+      expect(rail.delivered).toEqual(price);
+      page.runner.removeRail(rail, () => page.store.remove(0));
+      expect(page.store.get().rails).toEqual([]);
+      expect(total(page), `Runde ${round}`).toEqual(all);
+    }
+  });
+
+  it('sagt vorher, was nicht ins Lager passt; das kommt ins Baulager', () => {
+    const page = open(fresh());
+    const { plan, cost } = order(page);
+    supply(page, cost);
+    page.run(900);
+    lay(page);
+    const rail = page.store.get().rails[0]!;
+    const { site } = page.works.hills[0]!;
+    const store = site.buildings.get(plan.from.id)!;
+    // Nur noch für fünf Waren Platz.
+    store.input.fill(0);
+    store.input[WARE.limestone] = store.type.capacity! - 5;
+    const back = gleisRueckgabe(page.works, rail.from, rail.delivered!);
+    expect(back.lager.reduce((n, [, count]) => n + count, 0)).toBe(5);
+    const before = total(page);
+    const inStore = [...store.input];
+    page.runner.removeRail(rail, () => page.store.remove(0));
+    for (const [ware, count] of back.lager) expect(store.input[ware]).toBe(inStore[ware]! + count);
+    for (const { ware, count } of cost) expect(total(page)[ware]).toBe(before[ware]! + count);
+    expect(back.baulager.length).toBeGreaterThan(0);
+  });
+
+  it('ein altes oder kostenloses Gleis gibt nichts zurück', () => {
+    const page = open(fresh(false));
+    // Wie „Gleis bauen“ im Bedienfeld ohne Material und ohne Geländeauftrag.
+    const made = planRail(page.works, PEGS);
+    const [from, to, track] = [made.from!, made.to!, made.track];
+    page.runner.saveRail(from, to, page.works.waresAt(from)[0]!, trainTravel(made.survey.line!), track, (line, delivered) => {
+      expect(delivered).toBeUndefined();
+      page.store.add({ track, from, to, line });
+    });
+    const rail = page.store.get().rails[0]!;
+    expect(rail).not.toHaveProperty('delivered');
+    const before = yard(page);
+    page.runner.removeRail(rail, () => page.store.remove(0));
+    expect(page.store.get().rails).toEqual([]);
+    expect(page.works.lines()).toEqual([]);
+    expect(yard(page)).toEqual(before);
   });
 
   it('ohne Anlieferung, ohne Beutel und in der Gruppe kostet das Gleis nichts', () => {

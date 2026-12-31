@@ -5,13 +5,13 @@
  *
  * Quelle + unterwegs + Baustelle bleibt immer gleich viel. Nur ganze Zahlen und feste Reihenfolgen. Rein, ohne React, three und DOM.
  */
-import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARE, WARES, advanceFactory, changeStock, takeOutStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARE, WARES, advanceFactory, changeStock, putInStore, storeRoom, takeOutStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, UNITS_PER_WARE, inRegion } from '@brett-und-blatt/gelaende';
 import { GRUENDE } from './echazwerk/zug';
 import { bestelle, bestellt, bringeOhneWege, erreicht, geliefert, istLasttier, legeHin, naechsteStufe, neuesFuhrwerk, readFuhrwerk, stelleEin, verteile, wegLaenge, ziehZurueck, zuerst, type Arbeiter, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
 import type { Area, Hill } from './hill';
 import { counted } from './projectWork';
-import { around, lackingGoods, list, pay, priceOf, upgradePrice, type Purse } from './shared/cost';
+import { around, lackingGoods, list, pay, priceOf, upgradePrice, type Price, type Purse } from './shared/cost';
 import { needsSample, tradeWare } from './trade';
 import type { StoreRef, Works } from './works';
 
@@ -285,6 +285,31 @@ export function gibGleisZurueck(works: Works, { id, nach }: GleisBestellung): vo
   const weit = ({ area }: Hill): number => wegLaenge(lagerOrt(area), nach);
   const hill = platzAn(works, nach) ?? [...works.hills].sort((a, b) => weit(a) - weit(b) || a.site.id - b.site.id)[0]!;
   insBaulager(hill.site, waren);
+}
+
+/** Wohin das Material eines abgebauten Gleises käme: ins Lager am Anfang, der Rest ins Baulager dort. Ändert nichts. */
+export function gleisRueckgabe(works: Works, ref: StoreRef, waren: Waren): { lager: Price; baulager: Price } {
+  const { site } = works.hills[ref.area]!;
+  const lager: [WareId, number][] = [];
+  const baulager: [WareId, number][] = [];
+  let belegt = 0;
+  for (const { id, key } of WARES) {
+    const n = waren[key] ?? 0;
+    if (!Number.isInteger(n) || n <= 0) continue;
+    const passt = Math.min(n, Math.max(0, storeRoom(site, ref.id, id) - belegt));
+    belegt += passt;
+    if (passt > 0) lager.push([id, passt]);
+    if (n > passt) baulager.push([id, n - passt]);
+  }
+  return { lager, baulager };
+}
+
+/** Gibt das verbaute Material eines abgebauten Gleises zurück, wie `gleisRueckgabe` es sagt. */
+export function gibVerbautesZurueck(works: Works, ref: StoreRef, waren: Waren): void {
+  const { lager, baulager } = gleisRueckgabe(works, ref, waren);
+  const { site } = works.hills[ref.area]!;
+  for (const [ware, n] of lager) putInStore(site, ref.id, ware, n);
+  for (const [ware, n] of baulager) changeStock(site, ware, n);
 }
 
 // ---------------------------------------------------------------- Laufen

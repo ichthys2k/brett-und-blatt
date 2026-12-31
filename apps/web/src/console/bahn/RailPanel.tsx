@@ -5,10 +5,11 @@
 import { topModal, useInputIntent } from '@brett-und-blatt/ui';
 import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { gleisRueckgabe } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { sound } from '../../lib/sound';
 import { goodsText } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { Runner } from '../fabrikGelaende/runner';
-import { BUILDS, GRADES, MAX_PLANS, MAX_RAILS, RADII, UP_STEP, asRailPlan, pegsOf, planRail, radiusOf, railPlanName, storeNear, trainTravel, warename, type Plan, type RailPlan } from './railModel';
+import { BUILDS, GRADES, MAX_PLANS, MAX_RAILS, RADII, UP_STEP, asRailPlan, pegsOf, planRail, radiusOf, railPlanName, storeNear, trainTravel, warename, type Plan, type Rail, type RailPlan } from './railModel';
 import { layPlan, refOf, type RailEarth } from './railEarth';
 import { priceOf, type RailGoods } from './railGoods';
 import type { RailStore } from './railStore';
@@ -175,8 +176,9 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null }:
           <div key={i} className="rail-reihe">
             <span className="ezw-schild">Gleis {i + 1}: {runner.works.storeName(rail.from)} → {runner.works.storeName(rail.to)}</span>
             <button type="button" className="ezw-knopf" onClick={() => {
-              runner.removeLine(rail.line, () => store.remove(i));
+              runner.removeRail(rail, () => store.remove(i));
             }}>Abbauen</button>
+            {rail.delivered && <BackNote runner={runner} rail={rail} />}
           </div>
         ))}
         {more && plans.map((saved, i) => {
@@ -274,6 +276,17 @@ function GoodsNote({ goods, plan, old }: { goods: RailGoods; plan: Plan; old: Ra
     <>
       <span className="ezw-schild">{nothing ? 'Material fehlt noch' : 'Material'}: {price}</span>
       {missing && !nothing && <span className="ezw-schild">{missing}</span>}
+    </>
+  );
+}
+
+/** Vor dem Abbauen: was zurückkommt, und was davon nicht mehr ins Lager passt. */
+function BackNote({ runner, rail: { from, delivered } }: { runner: Runner; rail: Rail }) {
+  const { lager, baulager } = gleisRueckgabe(runner.works, from, delivered!);
+  return (
+    <>
+      {lager.length > 0 && <span className="ezw-schild">Beim Abbauen zurück ins Lager: {goodsText(lager)}</span>}
+      {baulager.length > 0 && <span className="ezw-schild">Passt nicht ins Lager und kommt beim Abbauen ins Baulager: {goodsText(baulager)}</span>}
     </>
   );
 }
