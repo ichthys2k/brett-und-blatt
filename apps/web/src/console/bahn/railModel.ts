@@ -5,7 +5,7 @@
  * Die Fabrik und ihr Spielstand bleiben, wie sie sind: Die Bahn steht in einem eigenen Eintrag auf dem Gerät, das Gelände wird
  * nur darübergelegt, und der Zug ist eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“.
  */
-import { surveyTrack, travelTicks, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
+import { TRACK_RULES, surveyTrack, travelTicks, type Alignment, type Survey, type Track, type TrackIssue, type TrackPoint, type LegBuild } from '@brett-und-blatt/bahn';
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
 import { CELL_M, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -29,6 +29,12 @@ export const UP_STEP = 0.5;
 export const UP_MOST = 10;
 /** Bogenhalbmesser in Metern; der kleinste, den die Eisenbahn kann. */
 export const RADIUS = 40;
+export const RADII: readonly number[] = [RADIUS, 60, 90];
+/** Größte Steigung ohne Zahnstange in Promille; wählbar ist nur strenger als die Regel der Eisenbahn. */
+export const GRADE = TRACK_RULES.rail.grade;
+export const GRADES: readonly number[] = [20, 30, GRADE];
+/** So nah (Meter) am Ende einer gebauten Strecke rastet ein Pflock dort ein. */
+export const END_SNAP = 8;
 
 export const TRAIN = VEHICLE_LOADS.findIndex((v) => v.key === 'train') + 1;
 
@@ -53,7 +59,27 @@ export function storeNear(works: Works, x: number, z: number): StoreRef | null {
   return best;
 }
 
-export function trackOf(works: Works, pegs: readonly Peg[]): Track {
+/** Das nächste Ende einer gebauten Strecke als Lage und Höhe eines Pflocks. */
+export function endNear(works: Works, rails: readonly { track: Track }[], x: number, z: number): { x: number; z: number; up: number } | null {
+  let best: TrackPoint | null = null;
+  let bestD = END_SNAP;
+  for (const { track } of rails) {
+    for (const p of [track.points[0], track.points.at(-1)]) {
+      if (!p) continue;
+      const d = Math.hypot(p.x / 100 - x, p.z / 100 - z);
+      if (d <= bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+  }
+  if (!best) return null;
+  const at = { x: best.x / 100, z: best.z / 100 };
+  // `+ 0` macht aus -0 eine 0, sonst stünde „-0 m“ am Punkt.
+  return { ...at, up: Math.round(best.y - works.heightAt(at.x, at.z) * 100) / 100 + 0 };
+}
+
+export function trackOf(works: Works, pegs: readonly Peg[], radius = RADIUS): Track {
   return {
     format: 1,
     kind: 'rail',
@@ -63,7 +89,7 @@ export function trackOf(works: Works, pegs: readonly Peg[]): Track {
       y: Math.round((works.heightAt(p.x, p.z) + p.up) * 100),
       build: p.build,
       ...(p.rack ? { rack: true } : {}),
-      ...(i > 0 && i < pegs.length - 1 ? { radius: RADIUS * 100 } : {}),
+      ...(i > 0 && i < pegs.length - 1 ? { radius: radius * 100 } : {}),
     })),
   };
 }
@@ -138,9 +164,19 @@ export interface Plan {
   problems: string[];
 }
 
-export function planRail(works: Works, pegs: readonly Peg[]): Plan {
-  const track = trackOf(works, pegs);
-  const s = survey(works, track);
+/** Prüft die Abschnitte ohne Zahnstange gegen die gewählte Steigung; die Strecke selbst merkt sich die Wahl nicht. */
+function stricter(s: Survey, max: number): Survey {
+  if (!s.line || max >= GRADE) return s;
+  const steep = s.line.legs.flatMap((leg, n): TrackIssue[] =>
+    !leg.rack && Math.abs(leg.rise) * 1000 > max * leg.length ? [{ kind: 'grade', leg: n, grade: Math.ceil((Math.abs(leg.rise) * 1000) / leg.length), max }] : []);
+  if (steep.length === 0) return s;
+  const replaced = new Set(steep.map((i) => (i as { leg: number }).leg));
+  return { ...s, issues: [...steep, ...s.issues.filter((i) => i.kind !== 'grade' || !replaced.has(i.leg))] };
+}
+
+export function planRail(works: Works, pegs: readonly Peg[], { radius = RADIUS, grade = GRADE }: { radius?: number; grade?: number } = {}): Plan {
+  const track = trackOf(works, pegs, radius);
+  const s = stricter(survey(works, track), grade);
   const first = pegs[0];
   const last = pegs.at(-1);
   const from = first ? storeNear(works, first.x, first.z) : null;

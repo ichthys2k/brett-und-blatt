@@ -2,11 +2,11 @@
  * Bedienfeld zum Abstecken (D7): Punkte setzen, heben, Bauweise wählen, die Meldungen und das Höhenprofil lesen, bauen.
  * Alles sind gewöhnliche Knöpfe, damit es mit Finger, Maus, Tastatur und Controller geht; „Punkt in die Mitte“ ersetzt das Antippen.
  */
-import { useInputIntent } from '@brett-und-blatt/ui';
+import { topModal, useInputIntent } from '@brett-und-blatt/ui';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sound } from '../../lib/sound';
 import type { Runner } from '../fabrikGelaende/runner';
-import { BUILDS, MAX_RAILS, UP_STEP, planRail, storeNear, trainTravel, warename, type Plan } from './railModel';
+import { BUILDS, GRADES, MAX_RAILS, RADII, UP_STEP, planRail, storeNear, trainTravel, warename, type Plan } from './railModel';
 import type { RailStore } from './railStore';
 import { Sticker, type ArtName } from '../fabrikGelaende/sticker';
 import { canEase, ease, panelLine } from './railGuide';
@@ -16,7 +16,7 @@ import './rail.css';
 const PAN = 16;
 
 export function RailPanel({ runner, store }: { runner: Runner; store: RailStore }) {
-  const { pegs, chosen, rails, camera } = useSyncExternalStore(store.subscribe, store.get);
+  const { pegs, chosen, rails, camera, radius, grade } = useSyncExternalStore(store.subscribe, store.get);
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const [ware, setWare] = useState<number | null>(null);
   const [more, setMore] = useState(false);
@@ -32,8 +32,22 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
     store.close();
     return true;
   }, 25);
+  // E und Q heben und senken den gewählten Punkt. Die Welt ruht beim Abstecken und braucht die Tasten nicht.
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => {
+      const step = e.code === 'KeyE' ? UP_STEP : e.code === 'KeyQ' ? -UP_STEP : 0;
+      if (!step || e.ctrlKey || e.metaKey || e.altKey || topModal() !== root.current) return;
+      const { pegs: now, chosen: at } = store.get();
+      const picked = now[at];
+      if (!picked) return;
+      e.preventDefault();
+      store.change(at, { up: picked.up + step });
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [store]);
 
-  const plan = planRail(runner.works, pegs);
+  const plan = planRail(runner.works, pegs, { radius, grade });
   const wares = plan.from ? runner.works.waresAt(plan.from) : [];
   const chosenWare = ware !== null && wares.includes(ware) ? ware : wares[0];
   const ready = plan.problems.length === 0 && pegs.length > 1 && !!plan.from && !!plan.to && chosenWare !== undefined;
@@ -72,8 +86,8 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
             <button type="button" className="ezw-knopf" aria-label="Vorheriger Punkt" disabled={chosen === 0} onClick={() => store.choose(chosen - 1)}>‹</button>
             <span className="ezw-schild">Punkt {chosen + 1}{storeNear(runner.works, peg.x, peg.z) ? ' (Lager)' : ''}: {peg.up > 0 ? '+' : ''}{peg.up.toLocaleString('de-DE')} m</span>
             <button type="button" className="ezw-knopf" aria-label="Nächster Punkt" disabled={chosen === pegs.length - 1} onClick={() => store.choose(chosen + 1)}>›</button>
-            <button type="button" className="ezw-knopf" onClick={() => store.change(chosen, { up: peg.up + UP_STEP })}>Höher</button>
-            <button type="button" className="ezw-knopf" onClick={() => store.change(chosen, { up: peg.up - UP_STEP })}>Tiefer</button>
+            <button type="button" className="ezw-knopf" aria-keyshortcuts="E" onClick={() => store.change(chosen, { up: peg.up + UP_STEP })}>Höher</button>
+            <button type="button" className="ezw-knopf" aria-keyshortcuts="Q" onClick={() => store.change(chosen, { up: peg.up - UP_STEP })}>Tiefer</button>
             {chosen < pegs.length - 1 && BUILDS.map((b) => (
               <button key={b.id} type="button" className="ezw-knopf" aria-pressed={peg.build === b.id} onClick={() => store.change(chosen, { build: b.id })}>{b.name}</button>
             ))}
@@ -81,6 +95,22 @@ export function RailPanel({ runner, store }: { runner: Runner; store: RailStore 
               <button type="button" className="ezw-knopf" aria-pressed={peg.rack === true} onClick={() => store.change(chosen, { rack: !peg.rack })}>Zahnstange</button>
             )}
             {pegs.length > 2 && <button type="button" className="ezw-knopf" onClick={store.even}>Gleichmäßig steigen</button>}
+          </div>
+        )}
+        {more && (
+          <div className="rail-reihe">
+            <div className="rail-reihe" role="group" aria-label="Halbmesser der Bögen">
+              <span className="ezw-schild">Bogen</span>
+              {RADII.map((r) => (
+                <button key={r} type="button" className="ezw-knopf" aria-pressed={radius === r} onClick={() => store.curve(r)}>{r} m</button>
+              ))}
+            </div>
+            <div className="rail-reihe" role="group" aria-label="Größte Steigung">
+              <span className="ezw-schild">Steigung höchstens</span>
+              {GRADES.map((g) => (
+                <button key={g} type="button" className="ezw-knopf" aria-pressed={grade === g} onClick={() => store.steepest(g)}>{g / 10} %</button>
+              ))}
+            </div>
           </div>
         )}
         {more && rails.map((rail, i) => (

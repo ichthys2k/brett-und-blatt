@@ -5,7 +5,8 @@ import { locate } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import { offerAt } from '../src/console/fabrikGelaende/Found';
 import { PANEL_LINES, arrowsAt, canEase, dockAt, ease, needOf, panelLine } from '../src/console/bahn/railGuide';
-import { TRAIN, earthwork, planRail, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
+import { createRailStore } from '../src/console/bahn/railStore';
+import { TRAIN, earthwork, endNear, planRail, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
 import { HANG, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 
 const works = exampleWorks(digPlace(holeSpielWelt()));
@@ -90,5 +91,46 @@ describe('Bahn an der Fabrik', () => {
     const hang = own.centre(arrowsAt(own, planRail(own, [])).find((r) => r.area === 0)!);
     const start = [{ ...dockAt(own, [], hang.x, hang.z)!, up: 0, build: 'earth' as const }];
     expect(arrowsAt(own, planRail(own, start)).some((r) => r.area === plot)).toBe(true);
+  });
+
+  it('der gewählte Halbmesser ändert den Verlauf', () => {
+    const bent = [peg(...START), peg(760, 910), peg(...END)];
+    const tight = planRail(works, bent);
+    const wide = planRail(works, bent, { radius: 60 });
+    expect(tight.track.points[1]!.radius).toBe(4_000);
+    expect(wide.track.points[1]!.radius).toBe(6_000);
+    expect(wide.survey.line!.length).toBeLessThan(tight.survey.line!.length);
+  });
+
+  it('die gewählte Steigung meldet strenger, ohne die Strecke zu ändern', () => {
+    // Auf 100 m steigt das Gleis um 2,5 %: unter 4 und 3 %, über 2 %.
+    const flat = [peg(...START, false), peg(729, 862, false)];
+    const up = (works.heightAt(729, 962) + 2.5) - works.heightAt(729, 862);
+    const pegs = [flat[0]!, { ...flat[1]!, up }];
+    const grades = (grade?: number) => planRail(works, pegs, grade === undefined ? {} : { grade }).survey.issues.filter((i) => i.kind === 'grade');
+    expect(grades()).toEqual([]);
+    expect(grades(30)).toEqual([]);
+    expect(grades(20)).toEqual([{ kind: 'grade', leg: 0, grade: 25, max: 20 }]);
+    expect(planRail(works, pegs, { grade: 20 }).problems.join(' ')).toContain('höchstens 2 %');
+    expect(planRail(works, pegs, { grade: 20 }).track).toEqual(planRail(works, pegs).track);
+    // Die Zahnstange behält ihre eigene Grenze.
+    expect(planRail(works, pegs.map((p) => ({ ...p, rack: true })), { grade: 20 }).survey.issues.filter((i) => i.kind === 'grade')).toEqual([]);
+  });
+
+  it('Pflöcke rasten an den Enden vorhandener Strecken ein, samt Höhe', () => {
+    const built = planRail(works, [peg(...START), { ...peg(...END), up: 1.5 }]).track;
+    const rail = { track: built, from: hang, to: tal, line: { area: 0, id: 1 } };
+    expect(endNear(works, [rail], 800, 920)).toBeNull();
+    const store = createRailStore('test', () => works, true);
+    store.sync([rail]);
+    store.open();
+    store.tap(END[0] + 5, END[1]);
+    store.tap(START[0], START[1] + 6);
+    const again = planRail(works, store.get().pegs).track.points;
+    expect(again.map(({ x, z, y }) => ({ x, z, y }))).toEqual([built.points[1], built.points[0]].map((p) => ({ x: p!.x, z: p!.z, y: p!.y })));
+    // Ein zweiter Tipp auf dasselbe Ende wählt den Pflock, statt einen daraufzusetzen.
+    store.tap(END[0] - 5, END[1]);
+    expect(store.get().pegs).toHaveLength(2);
+    expect(store.get().chosen).toBe(0);
   });
 });
