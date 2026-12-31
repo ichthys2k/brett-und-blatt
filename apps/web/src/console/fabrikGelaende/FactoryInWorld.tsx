@@ -9,7 +9,7 @@ import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
 import { bauplaetze, fremdBauten, terrainSource } from '@brett-und-blatt/world-mutschelbach';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { BufferGeometry, LineBasicMaterial, LineLoop, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
+import { BufferGeometry, LineBasicMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BuildSlot } from './buildSlot';
 import { clear } from './cleared';
@@ -20,7 +20,7 @@ import { useLightGraphics } from './light';
 import { SCHIEBT } from '../echazwerk/BauZeiger';
 import type { Runner } from './runner';
 import { AreaScene, LineMarks, coursesOf, type Models } from './scene';
-import { inWorld } from '@brett-und-blatt/fabrik-gelaende/area';
+import { AREA_SIDE, inWorld } from '@brett-und-blatt/fabrik-gelaende/area';
 import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
@@ -174,7 +174,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
         <>
           <HillCamera runner={runner} active={build.stage.active} building={building} griff={build.stage.griff} surface={build.surface} />
           <Pointer {...build.stage} surface={build.surface} />
-          <Borders runner={runner} />
+          {build.stage.aim && <Borders runner={runner} at={build.stage.aim} />}
         </>
       )}
     </>
@@ -183,26 +183,34 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
 
 const coursesKey = (runner: Runner): string => runner.works.lines().map((l) => (l.from && l.to ? `${l.draft.from.area}:${l.from.at}>${l.draft.to.area}:${l.to.at}:${l.route.ware}` : '')).join('|');
 
-/** Wo gebaut werden darf: ein Rand um jeden Bauplatz, knapp über dem Boden. */
-function Borders({ runner }: { runner: Runner }) {
+/** So weit um den Zeiger wird der Streifen angedeutet, auf dem nicht gebaut wird (Meter). */
+const REACH = 10;
+
+/** Die Ränder der baubaren Flächen nahe am Zeiger, knapp über dem Boden: Dazwischen liegt der Streifen. */
+function Borders({ runner, at }: { runner: Runner; at: { x: number; z: number } }) {
   const count = runner.works.hills.length;
-  const loops = useMemo(() => {
-    const stuff = new LineBasicMaterial({ color: '#ffe14d' });
-    return runner.works.hills.map(({ area: { corner, side } }) => {
-      const corners = [[0, 0], [side, 0], [side, side], [0, side]] as const;
-      const points = corners.flatMap(([x, z], i) => {
-        const [nx, nz] = corners[(i + 1) % 4]!;
-        return Array.from({ length: side / 2 }, (_, n) => {
-          const [px, pz] = [corner.x + x + ((nx - x) * n * 2) / side, corner.z + z + ((nz - z) * n * 2) / side];
-          return new Vector3(px, runner.works.heightAt(px, pz) + 0.3, pz);
-        });
-      });
-      return new LineLoop(new BufferGeometry().setFromPoints(points), stuff);
-    });
-  }, [runner, count]);
-  useEffect(() => () => {
-    for (const loop of loops) loop.geometry.dispose();
-    loops[0]!.material.dispose();
-  }, [loops]);
-  return <>{loops.map((loop, i) => <primitive key={i} object={loop} />)}</>;
+  const stuff = useMemo(() => new LineBasicMaterial({ color: '#ffe14d' }), []);
+  const lines = useMemo(() => {
+    const areas = runner.works.hills.map((h) => h.area);
+    const squares = new Map<string, { x: number; z: number; side: number }>();
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const [tx, tz] = [Math.floor(at.x / TILE_M) + dx, Math.floor(at.z / TILE_M) + dz];
+      const own = taken(areas, tx, tz);
+      const square = own ? { ...own.corner, side: own.side } : { x: (tx * TILE_CELLS + 2) * CELL_M, z: (tz * TILE_CELLS + 2) * CELL_M, side: AREA_SIDE };
+      squares.set(`${square.x},${square.z}`, square);
+    }
+    const points: Vector3[] = [];
+    const point = (x: number, z: number): Vector3 => new Vector3(x, runner.works.heightAt(x, z) + 0.3, z);
+    for (const { x, z, side } of squares.values()) {
+      for (let n = 0; n < side; n += 2) {
+        for (const [ax, az, bx, bz] of [[n, 0, n + 2, 0], [n, side, n + 2, side], [0, n, 0, n + 2], [side, n, side, n + 2]] as const) {
+          if (Math.hypot(x + (ax + bx) / 2 - at.x, z + (az + bz) / 2 - at.z) <= REACH) points.push(point(x + ax, z + az), point(x + bx, z + bz));
+        }
+      }
+    }
+    return new BufferGeometry().setFromPoints(points);
+  }, [runner, count, at.x, at.z]);
+  useEffect(() => () => lines.dispose(), [lines]);
+  useEffect(() => () => stuff.dispose(), [stuff]);
+  return <lineSegments geometry={lines} material={stuff} frustumCulled={false} />;
 }

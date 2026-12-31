@@ -7,7 +7,7 @@ import { FAR_SOURCES, HANG, Hill, TAL } from '@brett-und-blatt/fabrik-gelaende/h
 import { MAX_PLOTS, packGround, packRuns, plantSitesFrom, unpackGround, unpackRuns, verifyFound, type FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { applyMove, advanceTo, factoryChecksum, openFactory, putFactory, type SharedFactory } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { MOVE_CHARS, isFactoryMove, type FactoryMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
-import { foundingMove, lineMove } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import { foundingBuild, foundingMove, lineMove, previewPlot } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import { restoreWorks, storeWorks } from '@brett-und-blatt/fabrik-gelaende/save';
 import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { createWorksite, loadWorksite, saveWorksite, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
@@ -328,4 +328,50 @@ it('im Alleinspiel rechnet eine Fabrik mit eigenem Platz einfach weiter', () => 
   works.run(works.hills[0]!.site.tick + 100, Infinity);
   expect(works.undo()).toBeNull();
   expect(works.hills[2]!.site.buildings.size).toBe(0);
+});
+
+describe('Einfach losbauen: erst prüfen, dann anlegen', () => {
+  const house = (feld: number, key: keyof typeof BUILDING = 'stack-yard') => ({ type: BUILDING[key], feld, ware: -1 });
+  const alone = (): Works => new Works(new Hill(ground), ground);
+  /** Das erste Feld der freien Kachel, auf dem dieses Haus geht. */
+  function free(works: Works, tile: readonly [number, number], key: keyof typeof BUILDING = 'stack-yard') {
+    const preview = previewPlot(works, ...tile);
+    if (typeof preview === 'string') throw new Error(preview);
+    return { preview, feld: spot(preview.hill, key) };
+  }
+
+  it('liefert Platz und Bauzug, die nacheinander aufgehen, und ändert vorher nichts', () => {
+    const works = alone();
+    const ticks = works.factory.sites.length;
+    const { preview, feld } = free(works, DESERT);
+    const result = foundingBuild(works, preview, house(feld));
+    if (typeof result === 'string') throw new Error(result);
+    expect([works.hills.length, works.factory.sites.length]).toEqual([2, ticks]);
+    expect(works.found(result.found)).toBeNull();
+    expect(works.build(2, result.zug)).toBeNull();
+    expect(works.hills[2]!.site.buildings.size).toBe(1);
+  });
+
+  it('nennt den Grund, wo das Haus nicht passt, und legt nichts an', () => {
+    const works = alone();
+    const { preview } = free(works, DESERT);
+    expect(foundingBuild(works, preview, house(500, 'quarry'))).toMatch(/Kalkstein/);
+    expect(foundingBuild(works, previewPlot(works, 5_000, 0), house(500))).toMatch(/Welt/);
+    expect(works.hills).toHaveLength(2);
+  });
+
+  it('prüft auch das Material, bevor ein Platz entsteht', () => {
+    const works = alone();
+    const { preview, feld } = free(works, DESERT);
+    expect(foundingBuild(works, preview, house(feld), { count: () => 0, take: () => 0 })).toEqual(expect.stringContaining('fehlen'));
+  });
+
+  it('lädt einen Stand von vorher mit denselben Häusern, Linien und Vorräten', () => {
+    const f = start();
+    good(f, found(f, DESERT));
+    build(f, 2, 'stack-yard');
+    const before = saveWorksite(put(START, f));
+    previewPlot(f.works, ...ALB);
+    expect(saveWorksite(put(START, f))).toEqual(before);
+  });
 });

@@ -18,7 +18,7 @@ import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hil
 import { FoundDialog, PlacesDialog, plotAt, unplotWarning, type Tile } from './Found';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
 import { HousePicker, PriceLine, ToolRow, type ToolButton } from './BuildBar';
-import type { HillGrip, StageProps } from './HillStage';
+import { ghostHeight, type HillGrip, type StageProps } from './HillStage';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
 import { SettlementDialog, settlementLine, useSettlementNews } from './Settlement';
@@ -31,6 +31,8 @@ import type { ArtName } from './sticker';
 import { SupplyPanel } from './Supply';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
+import { AREA_SIDE } from '@brett-und-blatt/fabrik-gelaende/area';
+import { foundingBuild, previewPlot, type NewHouse, type PlotPreview } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
@@ -68,7 +70,8 @@ const DITCH_HINT = {
 const PLOT_DITCH_HINT = {
   pointer: 'Tippe auf die Stelle, bis zu der Wasser vom Ufer fließen soll.', gamepad: 'A gräbt bis hierher Wasser vom Ufer.', keyboard: 'Enter gräbt bis hierher Wasser vom Ufer.',
 } as const;
-const NEW_HINT = 'Tippe neben den gelben Rahmen, oder schieb die Ansicht dorthin und wähle noch einmal „Neuer Platz“.';
+const NEW_HINT = 'Tippe auf eine freie Stelle, oder schieb die Ansicht dorthin und wähle noch einmal „Neuer Platz“.';
+const STRIP = 'Auf dem schmalen Streifen neben einem Ort wird nicht gebaut. Geh ein Stück weiter.';
 const LEVEL_HINT = { pointer: 'Tippe auf den Hang: Dort entsteht ein ebener Platz.', gamepad: 'A ebnet hier einen Platz.', keyboard: 'Enter ebnet hier einen Platz.' } as const;
 
 /** Neue Bauplätze gibt es nur in der offenen Welt; die Probe zeichnet nur Hang und Talplatz. */
@@ -116,11 +119,21 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const [picked, setPicked] = useState<{ art: 'quarry' | 'heap'; area: number; id: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const count = works.hills.length;
+  /** Das gewählte Rezept, falls es nicht die Vorgabe ist. */
+  const chosen = (type: number): { recipe?: number } => {
+    const recipe = type === BUILDING.quarry && soilRef.current ? quarryRecipe(true) : picksRef.current[type];
+    return recipe === undefined ? {} : { recipe };
+  };
+  /** Maus oder letzter Tipp neben den Plätzen, in Metern der Welt. */
+  const [hover, setHover] = useState<{ x: number; z: number } | null>(null);
+  const aimAt = useCallback((at: { x: number; z: number } | null) => {
+    // Nur bei einem neuen Feld neu zeichnen.
+    const next = at && { x: Math.floor(at.x), z: Math.floor(at.z) };
+    setHover((old) => (old?.x === next?.x && old?.z === next?.z ? old : next));
+  }, []);
   const bauers = useMemo(() => runner.works.hills.map((_, area) => {
     const hand: Bauer = new Bauer((made) => {
-      const picked = made.art === 'haus' ? picksRef.current[made.type] : undefined;
-      const zug: Zug = made.art === 'haus' && made.type === BUILDING.quarry && soilRef.current ? { ...made, recipe: quarryRecipe(true) }
-        : made.art !== 'haus' || picked === undefined ? made : { ...made, recipe: picked };
+      const zug: Zug = made.art === 'haus' ? { ...made, ...chosen(made.type) } : made;
       runner.build(area, zug, () => {
         if (zug.art === 'haus') hand.steht(zug.feld);
         else if (zug.art === 'wellen') hand.steht(zug.felder.at(-1)!);
@@ -137,6 +150,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setSelected(null);
     setPicked(null);
     setDialog(null);
+    setHover(null);
   }
   const bauer = bauers[active]!;
   const choices = recipeChoices(house, works.samples);
@@ -208,6 +222,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setTool(next);
     setSelected(null);
     setPicked(null);
+    setHover(null);
     if (next === 'haus') {
       setHouse(type);
       setSorted(ware);
@@ -246,6 +261,37 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     setDialog({ art: 'neu', tile: { tx, tz } });
     return true;
   }, [runner]);
+  // Plätze, wie sie auf freien Kacheln entstünden; je Kachel nur einmal gerechnet.
+  const previews = useMemo(() => new Map<string, PlotPreview | string>(), [runner, count]);
+  /** Was das Haus in der Hand auf der freien Kachel an dieser Stelle täte. */
+  const outsideAt = (x: number, z: number) => {
+    const [tx, tz] = [Math.floor(x / (CELL_M * TILE_CELLS)), Math.floor(z / (CELL_M * TILE_CELLS))];
+    const corner = { x: (tx * TILE_CELLS + 2) * CELL_M, z: (tz * TILE_CELLS + 2) * CELL_M };
+    const [a, b] = [Math.floor(x - corner.x), Math.floor(z - corner.z)];
+    const spot = { x: Math.floor(x), z: Math.floor(z) };
+    if (taken(works.hills.map((h) => h.area), tx, tz) || a < 0 || b < 0 || a >= AREA_SIDE || b >= AREA_SIDE) return { spot, corner, result: STRIP };
+    let preview = previews.get(`${tx},${tz}`);
+    if (preview === undefined) previews.set(`${tx},${tz}`, (preview = previewPlot(works, tx, tz)));
+    const wanted: NewHouse = { type: house, feld: b * AREA_SIDE + a, ware: wareFor(house, sorted, straight), ...chosen(house) };
+    return { spot, corner, result: foundingBuild(works, preview, wanted, runner.purse) };
+  };
+  /** Ein Tipp neben die Plätze: erst den Platz anlegen, dann das Haus hineinbauen, ohne Fenster. */
+  const buildOutside = (x: number, z: number): void => {
+    if (runner.locked) return bauer.melde(runner.locked);
+    const { result } = outsideAt(x, z);
+    // Der Grund und das rote Geisterbild folgen aus dem gemerkten Ziel.
+    bauer.melde(null);
+    aimAt({ x, z });
+    if (typeof result === 'string') return;
+    const { found, zug } = result;
+    runner.found(found, () => {
+      const area = plotAt(runner.works, found);
+      setHover(null);
+      enter(area);
+      founding?.go(area);
+      runner.build(area, zug, () => sound.play(house === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen'));
+    });
+  };
   const newPlace = (): void => {
     const [x, y] = griff.current?.mitte() ?? [0, 0];
     const { corner } = hill.area;
@@ -423,12 +469,27 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const lines = works.lines().length;
   const other = works.hills[active === 0 ? 1 : 0]!.area;
   const places = founding ? count : 2;
+  // In der gemeinsamen Stadt entsteht ein Platz weiter nur über die Rückfrage.
+  // Mit Tasten und Controller gilt nur der Zeiger auf dem Platz.
+  const mouse = inputSource === 'pointer' ? hover : null;
+  const free = founding && !founding.group && tool === 'haus' && mouse && runner.locked === null ? outsideAt(mouse.x, mouse.z) : null;
+  const ghost = (() => {
+    if (!free) return undefined;
+    const { spot, corner, result } = free;
+    const { width, height } = BUILDINGS[house]!;
+    const tall = ghostHeight(house);
+    if (typeof result === 'string' || result.zug.art !== 'haus') return { ...spot, width, depth: height, tall, bottom: works.heightAt(spot.x, spot.z), good: false };
+    const at = result.zug.feld;
+    return { x: corner.x + (at % AREA_SIDE), z: corner.z + Math.floor(at / AREA_SIDE), width, depth: height, tall, bottom: result.level / 100, good: true };
+  })();
+  const pointed = bauer.zeiger === null ? null : { x: hill.area.corner.x + (bauer.zeiger % hill.area.side) + 0.5, z: hill.area.corner.z + Math.floor(bauer.zeiger / hill.area.side) + 0.5 };
+  const aim = tool === 'haus' ? mouse ?? pointed ?? undefined : undefined;
   // Preis des gewählten Hauses und was dafür auf diesem Platz noch fehlt.
   const { purse } = runner;
   const price = tool === 'haus' && purse ? priceOf(house) : [];
   const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }) : null;
   const carried = purse ? unloadable(purse) : [];
-  const text = (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
+  const text = (typeof free?.result === 'string' ? free.result : null) ?? (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
     ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null);
 
   const toolButton = ({ id, label, art }: (typeof TOOLS)[number]): ToolButton => ({
@@ -436,7 +497,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   });
 
   return {
-    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: founding && tool === 'schauen' ? askNew : undefined, selected, griff, marker: inputSource !== 'pointer' },
+    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: inputSource !== 'pointer' },
     signs: (
       <>
         {(text ?? runner.locked ?? note) !== '' && <span className="ezw-schild" role="status">{text ?? runner.locked ?? note}</span>}
@@ -511,7 +572,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
               ...TOOLS.filter((t) => !RARE.has(t.id)).map(toolButton),
               { id: 'linien', label: lines > 0 ? `Linien (${lines})` : 'Linien', art: 'linien', onPress: () => setDialog({ art: 'linien' }) },
               places > 2
-                ? { id: 'platz', label: 'Plätze', art: 'runter', onPress: () => setDialog({ art: 'plaetze' }) }
+                ? { id: 'platz', label: 'Meine Orte', art: 'runter', onPress: () => setDialog({ art: 'plaetze' }) }
                 : { id: 'platz', label: other.name, art: active === 0 ? 'runter' : 'rauf', onPress: () => travel(1 - active) },
               { id: 'zurueck', label: 'Zurück', art: 'zurueck', disabled: !runner.canUndo, onPress: undo },
             ]}

@@ -4,10 +4,10 @@
  * sich immer im selben Schritt.
  */
 import {
-  CELL_M, DigSite, Forest, MATERIALS, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, editable, inRegion, nearestPoint, nearestSlot, regionIndex, validColumn,
-  type Cm, type Column, type HeightField, type LiveField, type MaterialId, type SpeciesId, type Strata, type TerrainCommand,
+  CELL_M, DigSite, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, inRegion, isLandId, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
+  type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions,
 } from '@brett-und-blatt/gelaende';
-import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
+import { amountOf, changeMaterial, changeSaplings, changeWare, creditDug, openPit, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
   type Account, type Bag, type Credit, type Gear, type Grove, type Heap, type JobRecord, type Pit, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
 import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
 import { WARE, WARES, type WareId } from '@brett-und-blatt/fabrik';
@@ -72,6 +72,11 @@ export interface WorkPlace {
   wildTree?: (x: number, z: number) => WildSpecies | null;
   /** Uhrzeit in Millisekunden für den Wald, der auch ohne Spiel wächst. */
   clock?: () => number;
+  /**
+   * Erlaubt, offenes Land anzulegen (`openLand`); `closed`: Kacheln, die nie aufgehen (Abbauberge, Fabrikplätze). Noch setzt das
+   * keine Welt: Speichern lässt sich offenes Land erst mit der neuen Fassung der Geländeaufträge (Paket G3).
+   */
+  land?: { world: WorldVersions; closed?: (tx: number, tz: number) => boolean };
 }
 
 /** Takte des Walds je Millisekunde. */
@@ -98,6 +103,9 @@ interface OpenPit {
 
 export class DigWork implements LiveField {
   private readonly pits: OpenPit[] = [];
+  /** Offene Kacheln und die Gruben, die an sie stoßen; ohne offenes Land leer. */
+  private readonly land: Land;
+  private readonly landed = new Set<string>();
   /** Erschlossen und bespielbar ist bisher ein Waldgebiet. */
   private readonly grove: Grove | null;
   readonly forest: Forest | null;
@@ -141,7 +149,13 @@ export class DigWork implements LiveField {
     this.forestTick = this.grove?.tick ?? 0;
     this.tick = worksite.tick;
     this.nextSeq = worksite.nextSeq;
-    for (const pit of worksite.pits) this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, place.strata, pit, this.holds), changes: 0 });
+    this.land = new Land(place.strata, this.holds);
+    const inLand = connected(worksite.pits);
+    this.land.load(worksite.pits.filter(({ region }) => inLand.has(region.id)));
+    for (const pit of worksite.pits) {
+      if (inLand.has(pit.region.id)) this.pits.push(this.landEntry(pit));
+      else this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, place.strata, pit, this.holds), changes: 0 });
+    }
   }
 
   /** Zufällige Kennung des Werkorts. */
@@ -324,7 +338,7 @@ export class DigWork implements LiveField {
   }
 
   private free({ i, j }: { i: number; j: number }, corners: readonly (readonly [number, number])[]): boolean {
-    if (!this.pits.some(({ pit }) => corners.every(([a, b]) => editable(pit.region, a, b)))) return false;
+    if (!corners.every(([a, b]) => this.entryAt(a, b) !== null)) return false;
     if (corners.some(([a, b]) => this.place.mayChange?.(a, b) === false || this.place.cluttered?.(a, b) === true)) return false;
     if (corners.some(([a, b]) => this.jobAt.has(`${a},${b}`))) return false;
     if (this.stationsNow.some((s) => Math.abs(s.i - i) < 2 && Math.abs(s.j - j) < 2)) return false;
@@ -447,17 +461,84 @@ export class DigWork implements LiveField {
 
   /** Die eigenen Gruben, wie sie gerade stehen. */
   pitStates(): Pick<Pit, 'region' | 'ground' | 'columns'>[] {
-    return this.pits.map(({ pit, site }) => ({ region: pit.region, ground: pit.ground, columns: site.state().columns }));
+    return this.states().map(({ pit, state }) => ({ region: pit.region, ground: pit.ground, columns: state.columns }));
   }
 
+  private states() {
+    const land = new Map<string, LandPiece>(this.land.states().map((p) => [p.region.id, p]));
+    return this.pits.map((entry) => ({ ...entry, state: land.get(entry.pit.region.id) ?? entry.site.state() }));
+  }
+
+  /** Gruben mit eigenem Feld. Offenes Land schreibt noch niemand ins Protokoll der gemeinsamen Stadt (Paket G6). */
   protected get sites(): readonly DigSite[] {
-    return this.pits.map(({ site }) => site);
+    return this.own.map(({ site }) => site);
+  }
+
+  private get own(): OpenPit[] {
+    return this.pits.filter(({ pit }) => !this.landed.has(pit.region.id));
+  }
+
+  /** Eintrag eines Stücks im offenen Land; sein Feld wechselt, wenn das Land wächst. */
+  private landEntry(pit: Pit): OpenPit {
+    const land = this.land;
+    const { tx, tz } = pit.region;
+    this.landed.add(pit.region.id);
+    return { pit, get site() { return land.siteAt(tx * TILE_CELLS, tz * TILE_CELLS)!; }, changes: 0 };
+  }
+
+  /** Gruben, die an offenes Land stoßen, gehen darin auf: Sonst bliebe an der Naht ein Steg stehen. */
+  private absorb(): void {
+    const inLand = connected(this.pits.map(({ pit }) => pit));
+    for (const entry of this.own) {
+      if (!inLand.has(entry.pit.region.id)) continue;
+      const { region, ground } = entry.pit;
+      this.land.add([{ region, ground, ...entry.site.state() }]);
+      this.pits[this.pits.indexOf(entry)] = { ...this.landEntry(entry.pit), changes: entry.changes };
+    }
+  }
+
+  /**
+   * Öffnet die Kacheln des Rechtecks und eine Kachel Rand ringsum, soweit noch nicht offen; ihre Höhen werden dabei
+   * festgeschrieben. Geschlossene Kacheln im Rand bleiben zu. `false` und nichts geschieht: Die Welt erlaubt kein offenes Land,
+   * das Rechteck selbst berührt eine geschlossene Kachel, oder es würden mehr als `MAX_REGION_TILES` Kacheln.
+   */
+  openLand({ tx, tz, tw, th }: Pick<Region, 'tx' | 'tz' | 'tw' | 'th'>): boolean {
+    const rule = this.place.land;
+    if (!rule || tw < 1 || th < 1) return false;
+    const covered = (a: number, b: number): boolean => this.pits.some(({ pit: { region: r } }) => a >= r.tx && a < r.tx + r.tw && b >= r.tz && b < r.tz + r.th);
+    const fresh: Pit[] = [];
+    for (let b = tz - 1; b <= tz + th; b++) {
+      for (let a = tx - 1; a <= tx + tw; a++) {
+        if (covered(a, b)) continue;
+        if (rule.closed?.(a, b)) {
+          if (a >= tx && a < tx + tw && b >= tz && b < tz + th) return false;
+          continue;
+        }
+        const region: Region = { id: landId(a, b), layer: 'group', owner: this.worksite.id, tx: a, tz: b, tw: 1, th: 1 };
+        const cm = Int16Array.from({ length: TILE_CELLS * TILE_CELLS }, (_, n) => this.place.base.cm(a * TILE_CELLS + (n % TILE_CELLS), b * TILE_CELLS + Math.floor(n / TILE_CELLS)));
+        fresh.push(openPit(region, { width: TILE_CELLS, height: TILE_CELLS, cm }, rule.world));
+      }
+    }
+    const open = this.pits.reduce((sum, { pit }) => (this.landed.has(pit.region.id) ? sum + pit.region.tw * pit.region.th : sum), 0);
+    if (open + fresh.length > MAX_REGION_TILES) return false;
+    if (fresh.length === 0) return true;
+    this.land.add(fresh);
+    for (const pit of fresh) this.pits.push(this.landEntry(pit));
+    this.absorb();
+    this.count++;
+    return true;
+  }
+
+  /** Der Punkt, wenn man ihn ändern darf, samt Grube. */
+  private entryAt(i: number, j: number): OpenPit | null {
+    return this.pits.find((entry) => inRegion(entry.pit.region, i, j) && entry.site.canEdit(i, j)) ?? null;
   }
 
   /** Setzt Säulen einer Grube zurück. Was unbekannt ist, nicht zum Boden passt oder unter einem Bau liegt, bleibt. */
   protected restore(region: string, columns: readonly (readonly [index: number, column: Column | null])[]): void {
     const entry = this.pits.find(({ pit }) => pit.region.id === region);
-    if (!entry) return;
+    // Offenes Land zählt seine Punkte anders; die Rücknahme dafür kommt mit der gemeinsamen Stadt (Paket G6).
+    if (!entry || this.landed.has(region)) return;
     for (const [index, column] of columns) {
       const ground = entry.site.groundAt(index);
       if (ground !== null && (column === null || validColumn(column, ground)) && entry.site.restore(index, column)) this.changed(entry);
@@ -485,13 +566,14 @@ export class DigWork implements LiveField {
 
   /** Punkte, die noch rutschen könnten. */
   get sliding(): number {
-    return this.pits.reduce((sum, { site }) => sum + site.waiting, 0);
+    return this.own.reduce((sum, { site }) => sum + site.waiting, this.land.waiting);
   }
 
   /** Erschließt ein Gebiet (`openPit`). `false`: Es passt nicht zu den vorhandenen oder gehört jemand anderem. */
   open(pit: Pit): boolean {
     if (pit.region.owner !== this.worksite.id || checkRegion(this.pits.map((p) => p.pit.region), pit.region) !== null) return false;
     this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, this.place.strata, pit, this.holds), changes: 0 });
+    this.absorb();
     this.count++;
     return true;
   }
@@ -510,7 +592,7 @@ export class DigWork implements LiveField {
       wild: this.wildCuts,
       heaps: this.heaps,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
-      pits: this.pits.map(({ pit, site, changes }) => ({ ...pit, ...site.state(), stamp: { ...pit.stamp, revision: pit.stamp.revision + changes } })),
+      pits: this.states().map(({ pit, state, changes }) => ({ ...pit, columns: state.columns, sliding: state.sliding, stamp: { ...pit.stamp, revision: pit.stamp.revision + changes } })),
     };
   }
 
@@ -523,7 +605,7 @@ export class DigWork implements LiveField {
   }
 
   revision(tx: number, tz: number): number {
-    return this.pits.reduce((sum, { site }) => sum + site.revision(tx, tz), (this.shared ?? this.place.base).revision(tx, tz));
+    return this.own.reduce((sum, { site }) => sum + site.revision(tx, tz), (this.shared ?? this.place.base).revision(tx, tz) + this.land.revision(tx, tz));
   }
 
   /** Kommen die Höhen dieser Kachel aus einer Grube oder dem gemeinsamen Berg? Gilt ab dem Öffnen, auch bei Fassung 0. */
@@ -559,15 +641,34 @@ export class DigWork implements LiveField {
 
   /** Ein Takt: Loses rutscht nach. */
   protected settle(deeds: Deed[]): void {
-    for (const entry of this.pits) {
+    for (const entry of this.own) {
       if (entry.site.waiting === 0) continue;
       const before = entry.site.slid;
       entry.site.slide();
       this.slidUnits += entry.site.slid - before;
       this.changed(entry);
     }
+    this.settleLand();
     this.tick++;
     this.tellSlide(deeds);
+  }
+
+  private settleLand(): void {
+    const { land } = this;
+    if (land.waiting === 0) return;
+    const pieces = this.pits.filter(({ pit }) => this.landed.has(pit.region.id));
+    const revisions = (): number[] => pieces.map(({ pit: { region }, site }) => {
+      let sum = 0;
+      for (let b = 0; b < region.th; b++) for (let a = 0; a < region.tw; a++) sum += site.revision(region.tx + a, region.tz + b);
+      return sum;
+    });
+    const before = revisions();
+    const slid = land.slid;
+    land.slide();
+    this.slidUnits += land.slid - slid;
+    revisions().forEach((now, n) => {
+      if (now !== before[n]) this.changed(pieces[n]!);
+    });
   }
 
   private tellSlide(deeds: Deed[]): void {
@@ -612,7 +713,7 @@ export class DigWork implements LiveField {
     const { entry, i, j } = target;
     const units = digs ? Math.min(entry.site.unitsFor(i, j, TOOL_POWER.hoe[this.hand.gear.tools.hoe]), freeUnits(this.hand.bag)) : Math.min(have, UNITS_PER_WARE);
     if (units === 0) return refuse('bounds');
-    const command = { tick: this.tick, seq: this.nextSeq++, region: entry.pit.region.id, i, j, units };
+    const command = { tick: this.tick, seq: this.nextSeq++, region: entry.site.region.id, i, j, units };
     const moved = entry.site.apply((digs ? { ...command, kind: 'dig' } : { ...command, kind: 'dump', material: dump as MaterialId }) satisfies TerrainCommand);
     if (moved.length === 0) return refuse('bounds');
     this.changed(entry);
@@ -772,7 +873,7 @@ export class DigWork implements LiveField {
     for (const [di, dj] of AROUND) {
       const i = centre.i + di;
       const j = centre.j + dj;
-      const entry = this.pits.find(({ pit }) => editable(pit.region, i, j));
+      const entry = this.entryAt(i, j);
       if (!entry) continue;
       const underFeet = !digs && Math.abs(i * CELL_M - feet.x) < CELL_M && Math.abs(j * CELL_M - feet.z) < CELL_M;
       if (underFeet || this.place.mayChange?.(i, j) === false) {
@@ -815,6 +916,15 @@ export class DigWork implements LiveField {
     for (const { pit, site } of this.pits) if (inRegion(pit.region, i, j)) return site;
     return null;
   }
+}
+
+/** Kennungen der Gruben, die zum offenen Land gehören: seine Kacheln und alles, was sie unmittelbar oder über andere berührt. */
+function connected(pits: readonly Pit[]): Set<string> {
+  const found = pits.filter(({ region }) => isLandId(region.id));
+  for (let n = 0; n < found.length; n++) {
+    for (const pit of pits) if (!found.includes(pit) && touches(pit.region, found[n]!.region)) found.push(pit);
+  }
+  return new Set(found.map(({ region }) => region.id));
 }
 
 /** Dieselbe Liste, `n`-mal so viel. */

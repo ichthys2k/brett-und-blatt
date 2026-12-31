@@ -49,6 +49,12 @@ export interface StageProps {
   onTap: (area: number, cell: number) => void;
   /** Antippen außerhalb der Bauplätze, in Metern der Welt. */
   onOutside?: ((x: number, z: number) => void) | undefined;
+  /** Maus außerhalb der Bauplätze, in Metern der Welt; `null`, sobald sie wieder auf einem ist. */
+  onHover?: ((at: { x: number; z: number } | null) => void) | undefined;
+  /** Wo mit einem Haus in der Hand gerade gezielt wird, in Metern der Welt. */
+  aim?: { x: number; z: number } | undefined;
+  /** Geisterbild eines Hauses auf einer freien Kachel: Ecke, Größe und Höhe in Metern. */
+  outside?: { x: number; z: number; width: number; depth: number; bottom: number; tall: number; good: boolean } | undefined;
   selected: StoreRef | null;
   /** Werkzeug „Halde“: Kantenlänge der Fläche, die am Zeiger gezeigt wird. */
   heap?: number | undefined;
@@ -338,6 +344,15 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     let moved = false;
     /** Gedrückt neben den Plätzen: wo. */
     let outside: [number, number] | null = null;
+    /**
+     * Ein Tipp daneben kann die Anzeige umbauen, noch bevor der Browser daraus einen Klick macht; der träfe dann den Knopf,
+     * der gerade unter den Finger gerückt ist.
+     */
+    let swallow = false;
+    const touchEnd = (e: Event): void => {
+      if (swallow) e.preventDefault();
+      swallow = false;
+    };
     /** Die Hand, mit der gerade gearbeitet wird; beim Drücken auf den anderen Platz wechselt sie. */
     let at = latest.current.active;
     const hand = (): Bauer => latest.current.bauers[at]!;
@@ -380,8 +395,9 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
       }
       at = latest.current.active;
       const s = e.button === 0 ? spot(e) : null;
-      outside = !s && e.button === 0 && pans() ? [e.clientX, e.clientY] : null;
+      outside = !s && e.button === 0 && latest.current.onOutside ? [e.clientX, e.clientY] : null;
       if (!s) return;
+      latest.current.onHover?.(null);
       // Beim Ansehen wechselt erst das Antippen den Platz, nicht schon das Schieben.
       if (!pans()) go(s.area);
       leads = e.pointerId;
@@ -396,6 +412,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
           const s = spot(e);
           if (s && !pans()) go(s.area);
           hand().setzeZeiger(s && s.area === at ? s.cell : null);
+          latest.current.onHover?.(s ? null : hitAt(e));
         }
         return;
       }
@@ -410,6 +427,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
       if (outside && leads === null) {
         const hit = Math.hypot(e.clientX - outside[0], e.clientY - outside[1]) <= TAP_PX ? hitAt(e) : null;
         outside = null;
+        swallow = hit !== null && e.pointerType === 'touch';
         if (hit) latest.current.onOutside?.(hit.x, hit.z);
         return;
       }
@@ -436,11 +454,13 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
       hand().brich();
     };
     el.addEventListener('pointerdown', down);
+    el.addEventListener('touchend', touchEnd, { passive: false });
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
     return () => {
       el.removeEventListener('pointerdown', down);
+      el.removeEventListener('touchend', touchEnd);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
@@ -476,8 +496,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     }
     const mesh = ghost.current;
     // `runner.version` steigt auch mit jedem Puls; so wandern die Marken über den bedienten Häusern mit.
-    const { heap, ditch } = latest.current;
-    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}:${ditch?.join()}`;
+    const { heap, ditch, outside } = latest.current;
+    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}:${ditch?.join()}:${outside && Object.values(outside).join()}`;
     if (!mesh || drawn.current === key) return;
     drawn.current = key;
     const m = new Matrix4();
@@ -507,6 +527,11 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
       for (const b of served) box(area, b.at, ground(area, b.at) + 2.6, 0.45, '#ffe14d', 0.6, 0.6, (b.type.width - 1) / 2, (b.type.height - 1) / 2);
     };
     const { bahn, haeuser, falsch, weg, anfang, zeiger } = bauer.vorschau;
+    if (outside) {
+      const { x, z, width, depth, bottom, tall, good } = outside;
+      mesh.setMatrixAt(n, m.makeScale(width - 0.08, tall, depth - 0.08).setPosition(x + width / 2, bottom, z + depth / 2));
+      mesh.setColorAt(n++, new Color(good ? '#35d07f' : '#ff4b3a'));
+    }
     for (const c of bahn) box(active, c.at, ground(active, c.at) + (c.bridge ? 0.5 : 0), 0.18, '#35d07f');
     for (const cell of falsch) box(active, cell, ground(active, cell), 0.2, '#ff4b3a');
     for (const cell of weg) box(active, cell, ground(active, cell), 0.3, '#ff9a2e');
@@ -518,7 +543,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
       const { width, height } = BUILDINGS[h.type]!;
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         const cell = h.at + y * side + x;
-        box(active, cell, place && typeof place !== 'string' ? place.level / 100 : ground(active, cell), h.type === BUILDING.quarry || h.type === BUILDING.warehouse ? 2.4 : h.type === BUILDING['stack-yard'] ? 0.8 : 1.5, good ? '#35d07f' : '#ff4b3a');
+        box(active, cell, place && typeof place !== 'string' ? place.level / 100 : ground(active, cell), ghostHeight(h.type), good ? '#35d07f' : '#ff4b3a');
       }
       const far = reachOf(h.type);
       if (far !== undefined && h.at % side <= side - width) {
@@ -552,6 +577,9 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
     </>
   );
 }
+
+/** So hoch zeichnet das Geisterbild ein Haus (Meter). */
+export const ghostHeight = (type: number): number => (type === BUILDING.quarry || type === BUILDING.warehouse ? 2.4 : type === BUILDING['stack-yard'] ? 0.8 : 1.5);
 
 /** Freie Felder zwischen zwei Häusern, wie der Kern sie für den Träger zählt. */
 function gap(a: number, sizeA: { width: number; height: number }, b: number, sizeB: { width: number; height: number }, side: number): number {

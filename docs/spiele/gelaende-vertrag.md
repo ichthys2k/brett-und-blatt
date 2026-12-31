@@ -45,6 +45,17 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 - **Grabkraft:** `unitsFor` rechnet die Kraft eines Werkzeugs in Einheiten um; wer führt, setzt daraus den Befehl.
 - **Stand speichern:** Die Warteschlange gehört dazu, sonst läuft ein geladener Stand anders weiter.
 
+## Offenes Land (`src/land.ts`)
+
+Paket G2 der [Geländeaufträge](../plaene/fabrik/gelaende-auftraege.md). `Land` ist ein Gebiet aus einzelnen Kacheln, das wachsen kann.
+
+- **Veränderlich** ist ein Punkt, wenn alle Kacheln offen sind, die er und seine Nachbarn berühren (`editableIn`). In einem einzelnen Rechteck ist das die Regel `editable`.
+- **Stücke:** Gespeichert wird je Stück in dessen eigenen Punktnummern, neu je Kachel eines mit der Kennung `land-<tx>-<tz>` (`landId`, Minus als `m`). Kacheln, die sich berühren, rechnen zusammen in einem `DigSite`.
+- **Rutschen** geht hier nach der Lage der wartenden Punkte, nicht nach ihrem Alter. Der Stand braucht so keine Reihenfolge. Das Budget je Takt gehört damit zum Ergebnis: Nachgeholt wird mit demselben Budget.
+- **Öffnen** (`DigWork.openLand`): das Rechteck samt einer Kachel Rand. Die Welt muss es erlauben (`WorkPlace.land`) und nennt gesperrte Kacheln (Abbauberge, Fabrikplätze). Höchstens 64 offene Kacheln. Frühere Gruben, die an offene Kacheln stoßen, gehen darin auf; ohne offenes Land bleibt alles wie zuvor.
+- **Noch nicht erlaubt in der Welt:** Säulen an den Nähten weist `loadWorksite` ab. Erst die neue Speicherfassung (G3) liest sie; bis dahin setzt keine Welt `WorkPlace.land`. In der gemeinsamen Stadt fehlen Protokoll und Rücknahme dafür (G6), Fabrikplätze müssen gesperrt werden (G7 bzw. Überall E1).
+- **Gemessen** in Node auf einem Rechner in der Cloud: 64 Kacheln öffnen 37 ms, ein Takt mit 8.100 wartenden Punkten 0,3 ms. Auf einem Tablet ist nichts gemessen.
+
 ## Wald (C6, `src/forest.ts`)
 
 `Forest` hält die Bäume eines Gebiets: `apply` fällt und pflanzt, `trees` liefert, was in einer Kachel steht, `revision` sagt, wann neu gezeichnet werden muss.
@@ -57,6 +68,16 @@ Die Geografie von Mutschelbach liegt in `packages/worlds/mutschelbach/src/geo/` 
 - Ausbeute, Schlagkraft und Zeiten sind Startwerte für B3. Artnummern nie umsortieren.
 - **Anschluss in Mutschelbach (`src/forst.ts`, `ui/Forst.tsx`):** `openForest` schreibt den Hangwald am Albtrauf in einem Gebiet fest, `forestSource.set(wald, uhr)` zeigt ihn. Dort blendet `Trauf.tsx` seine Bäume aus. Eine Kachel entsteht nur neu, wenn sich `revision` oder der Boden ändert. Zum Ausprobieren: `window.__mutschelGelaende.openForest` und `.forest`.
 - **Noch offen:** Nur der Hangwald ist angeschlossen; die Bäume rund um Stadt und Orte und die der Landschaften bleiben feste Hindernisse. Das Walddach in der Ferne, die Karte und die VR-Ansicht zeigen gefällte Flächen nicht. Bedienung, Werkzeuge und das Umfallen: `graben.md`.
+
+## Geländeaufträge (`src/order.ts`)
+
+Ein `TerrainOrder` hält die Sollhöhe je Rasterpunkt; Handplanung, Baustellen und Bahn benutzen dasselbe Format (Plan `docs/plaene/fabrik/gelaende-auftraege.md`, Paket G1). Es sind nur reine Regeln, noch nirgends angeschlossen und nicht gespeichert. Orte sind Rasterpunkte der Welt `(i, j)`, nicht Bauplätze.
+
+- **Eingabehilfen:** `flat` und `ramp` geben Sollpunkte, `withBatter` ergänzt die Böschung bis zum Gelände. Wo das Gelände selbst steiler als `ORDER_STEP` ist, kann ein Rest bleiben, den `checkOrder` meldet.
+- **Rutschfest:** Höchstens `ORDER_STEP` (110 cm, die flachste lockere Böschung aller Stoffe) zum geraden, `diagonalStep` davon zum schrägen Nachbarn, außer beide stehen in `walled`. `HeightField` sagt nicht, welcher Stoff nach dem Abtrag oben liegt; deshalb nicht die Böschung des einzelnen Stoffs. Wer ausführt, muss die Punkte aus `walled` halten (`holds` in `DigSite`).
+- **Prüfen:** `checkOrder(order, ground, blocked, { region, others })`. `blocked` liefert den Sperrgrund (etwa aus `digRefusal`). Gebiet und fester Rand werden nur mit `region` geprüft, Überschneidung und die Grenze von 32 offenen Aufträgen nur mit `others`. Höchstens 4.096 Punkte.
+- **Fortschritt:** `orderProgress(order, field, blocked)` liest das Gelände. `cutLeft`, `fillLeft` und `blocked` sind Einheiten; `blocked` ist der Teil der beiden an gesperrten Punkten. Ein Punkt ist bei höchstens 5 cm Abweichung fertig. `order.done` setzt, wer ausführt; es bleibt.
+- **Offene Arbeit:** `openWork(order, field, blocked)` gibt je Punkt höchstens eine Ware: erst Abtrag vom höchsten Überstand, dann Auftrag vom tiefsten Loch. `material` ist beim Abtrag der oberste Stoff, soweit `surface` ihn kennt (auf unberührtem Boden nicht), beim Schütten nur bei genau einem erlaubten Stoff. Gesperrte Punkte fehlen; ein ruhender oder fertiger Auftrag hat keine Arbeit. Ob Erde zum Schütten da ist, entscheidet, wer ausführt.
 
 ## Anschluss an Bühne und Physik
 
