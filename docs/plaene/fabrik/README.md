@@ -1,6 +1,6 @@
 # Pläne für die Fabrik in der offenen Welt
 
-Stand 31.12.2026. Sechs Pläne, noch nichts davon ist gebaut. Jeder ist so geschrieben, dass man ihn paketweise ohne Vorwissen abarbeiten kann.
+Stand 31.12.2026. Sechs Pläne, alle am 31.12.2026 zum Bauen freigegeben (je Plan steht oben der Abschnitt „Genehmigt“). Noch nichts davon ist gebaut. Jeder ist so geschrieben, dass man ihn paketweise ohne Vorwissen abarbeiten kann.
 
 | Plan | Worum es geht | Pakete |
 |---|---|---|
@@ -21,12 +21,24 @@ Zeilen einer Welle können gleichzeitig laufen, außer wo dieselbe Datei genannt
 |---|---|---|
 | 1 | Überall E1, E2 · Oberfläche P0, P1 · Figurensicht 1, 2, 3 · Gelände G1 · Träger P1 · Bahn B1, B3 | hängen an nichts |
 | 2 | Überall E3, E5 · Oberfläche P2–P5 · Figurensicht 4, 5 · Gelände G2, G4 · Träger P2–P4 · Bahn B2, B4 | bauen auf Welle 1 |
-| 3 | Überall E4 · Träger P5, P7, P8, P10 · Gelände G3, G5 · Bahn B5, B6 | großer Umbau, neue Spielstände |
-| 4 | Gelände G6, G7 · Träger P6, P9 · Bahn B7, B8 · Figurensicht 6 · Oberfläche P6 | gemeinsame Städte und Anschlüsse |
+| 3 | Überall E4 · Träger P5, P7, P8, P10 · Gelände G3, G5, G7 · Bahn B5 (nach G7), B6 | großer Umbau, neue Spielstände |
+| 4 | Gelände G6 · Träger P6, P9 · Bahn B7, B8 · Figurensicht 6 · Oberfläche P6 | gemeinsame Städte und Anschlüsse |
 
-Bahn B9 erst nach einer eigenen Entscheidung.
+Bahn B9 (Weichen) wird vorerst nicht gebaut. Bahn B5 kommt nach Gelände G7: G7 also vor B5 zusammenführen, beide in Welle 3. Träger P1 und Gelände G1 werden zusammen entworfen.
 
 **`HillBuild.tsx` ändern vier Pläne.** Dort nacheinander zusammenführen: Überall E1 → Oberfläche P2–P4 → Figurensicht 4 → Träger P5.
+
+## Wer baut was, und wie weit es ist
+
+Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut wird. Wer ein Paket beginnt oder fertig hat, pflegt seine Zeile.
+
+| Paket (Welle 1) | Wer baut es | Stand |
+|---|---|---|
+| Oberfläche P0 | OpenCode | gelaufen, noch nicht auf `main` geprüft |
+| Oberfläche P1 · Überall E1, E2 · Figurensicht 1, 2 · Gelände G1 · Bahn B1, B3 · Träger P1 | OpenCode | offen |
+| Figurensicht 3 | Claude (Thread „Baugrenzen“) | offen |
+
+Zusätzlich aus Welle 2 über OpenCode: Oberfläche P2, P4, P5. Die übrigen Pakete werden verteilt, wenn Welle 1 auf `main` ist.
 
 ## Gemeinsame Schnittstellen
 

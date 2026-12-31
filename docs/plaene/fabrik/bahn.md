@@ -2,6 +2,17 @@
 
 Stand: 31.12.2026. Noch nichts davon ist umgebaut. Der Plan ist so geschrieben, dass ihn ein Agent ohne Vorwissen paketweise abarbeiten kann.
 
+## Genehmigt am 31.12.2026
+
+Der Auftraggeber hat diesen Plan zum Bauen freigegeben. Wo weiter unten etwas anderes oder noch „offen“ steht, gilt dieser Abschnitt.
+
+- Neue Gleise kosten Material, alte bleiben gratis.
+- Das Gelände bleibt verändert, wenn man die Strecke abbaut.
+- Vorerst keine Weichen und Signale: B9 wird nicht gebaut.
+- B5 erst nach Gelände G7.
+- Die Materialbestellung baut nur B6 (nicht noch einmal in Träger P9).
+- Neue Speicherfassungen, Datenschutztexte und das Umstellen bestehender Stände werden weiterhin einzeln gefragt, sobald das Paket ansteht.
+
 ## 0. Vor dem Start lesen
 
 - Repo-Regeln: `CLAUDE.md` (deutsch: Kommentare, Doku, Commits, Oberfläche; Bezeichner englisch). Befehle immer mit `corepack pnpm …`.

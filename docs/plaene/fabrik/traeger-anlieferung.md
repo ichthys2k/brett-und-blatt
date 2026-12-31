@@ -2,6 +2,21 @@
 
 Stand: 31.12.2026. Noch nichts gebaut. Dieser Plan ist so geschrieben, dass ihn jemand ohne Vorwissen abarbeiten kann. Vorher lesen: [`CLAUDE.md`](../../../CLAUDE.md) (Regeln, Werkzeuge) und [`docs/spiele/fabrik.md`](../../spiele/fabrik.md) (Abschnitte „Baukosten“, „Verkehr“, „Fabrik in der offenen Welt“). Nachbarplan mit derselben Arbeiter-Logik: [`gelaende-auftraege.md`](gelaende-auftraege.md).
 
+## Genehmigt am 31.12.2026
+
+Der Auftraggeber hat diesen Plan zum Bauen freigegeben. Wo weiter unten etwas anderes oder noch „offen“ steht, gilt dieser Abschnitt.
+
+- Lasttier-Stufen: zuerst 1, 3, 4 und 6 (Träger, Esel, Esel mit Anhänger, Ochsenkarren). Riesenameise und Kippkäfer sind gestrichen.
+- Arbeiter hängen nicht an einem Bauplatz: 2 Träger und 2 Tiere je 128-m-Umkreis, mehr mit Lagerhäusern (ersetzt „je Bauplatz“ in O2).
+- Arbeitsorte sind Punkte der Welt, nicht Plätze. Das wird in P1 gemeinsam mit Gelände G1 festgelegt.
+- Was man im Beutel hat, liegt sofort auf der Baustelle.
+- Anlieferung zuerst in eigenen Fabriken erproben, Städte später.
+- Baustellen werden auch während der Abwesenheit fertig, wenn alles da ist. Erdarbeiten vorerst nicht.
+- Das Baulager zeigt sich nur, wenn dort etwas liegt, als Stapel ohne Bezug zur Platzkante (ersetzt Festlegung 7).
+- P9 schließt nur die Arbeiter an Geländeaufträge und Großprojekte an. Boden, Haufen und Ziele baut Gelände G5, die Materialbestellung der Bahn baut allein Bahn B6.
+- `openWork` liefert das Feld `material` (kommt aus Gelände G1).
+- Neue Speicherfassungen, Datenschutztexte und das Umstellen bestehender Stände werden weiterhin einzeln gefragt, sobald das Paket ansteht.
+
 ## 1. Ziel
 
 Wer in der Fabrik im Gelände ein Gebäude setzt, das Baustoffe kostet, bekommt zuerst eine **Baustelle**. Träger und Lasttiere holen die Baustoffe aus Baulager und Lagern und bringen sie hin, sichtbar auf dem Boden. Erst wenn alles da ist, steht das Gebäude. Vorbild: Captain of Industry. Dasselbe Arbeiter-System führt später auch die Geländeaufträge (Graben, Aufschütten) und den Bahnbau.
@@ -67,18 +82,16 @@ Wunsch des Auftraggebers: mehrere Stufen, etwa ein Esel, der später einen Anhä
 | 4 | Esel mit Anhänger | 20 | langsam / schnell | Bretter, Zahnräder |
 | 5 | Maultier mit Planwagen | 28 | langsam / schnell | Zahnräder, Schotterweg |
 | 6 | Ochsenkarren | 40 | sehr langsam / langsam | Quader, Zahnräder |
-| 7 | Riesenameise | 15 | schnell / schnell, jede Rampe | eigenes Ameisennest |
-| 8 | Kippkäfer (Erde, Schotter) | 35 | langsam / mittel | Nest, Eisen |
 | 9 | Doppelgespann mit zwei Wagen | 60 | nur auf Wegen | Pflasterstraße |
 | 10 | Elefant | 80 | langsam / mittel | Handel mit Fernländern |
 
-Die Stufen sind eine Tabelle in `packages/fabrik-gelaende/src/fuhren.ts` (Traglast, Takte je Feld auf Wiese und Weg, Ladezeit, Preis); nie umsortieren, Nummern stehen im Spielstand. Das ersetzt Festlegung 8 (nur zwei Arten) und gehört von Anfang an in P1. Freischalten und Aufwerten ist ein neues Paket **P10** (braucht P4 und P5, stark): neuer Zug `{k:'upgrade'}` (Rechte in `shared/city.ts`, Eintrag in `shared/chronicle.ts`), Preis über `cost.ts`, Figuren je Stufe wie in P7. **Entschieden:** Erste Lieferung sind die Stufen 1, 3, 4, 6, 7 und 8 (Träger, Esel, Esel mit Anhänger, Ochsenkarren, Riesenameise, Kippkäfer). Ameise und Käfer sind vor allem fürs Abtragen da (mit den Geländeaufträgen). Die Nummern 2, 5, 9 und 10 werden in der Tabelle freigehalten. Stufen, die Wege oder Gelände brauchen (5, 7, 8, 9), hängen an `RoadNet` bzw. den Geländeaufträgen. Nutzen Linien später dieselben Tiere, werden sie in `VEHICLE_LOADS` nur **hinten angehängt** (dann im Kern, mit Versionsregel). Figuren je Fuhre aus höchstens einem zusätzlichen Zeichenaufruf je Art.
+Die Stufen sind eine Tabelle in `packages/fabrik-gelaende/src/fuhren.ts` (Traglast, Takte je Feld auf Wiese und Weg, Ladezeit, Preis); nie umsortieren, Nummern stehen im Spielstand. Das ersetzt Festlegung 8 (nur zwei Arten) und gehört von Anfang an in P1. Freischalten und Aufwerten ist ein neues Paket **P10** (braucht P4 und P5, stark): neuer Zug `{k:'upgrade'}` (Rechte in `shared/city.ts`, Eintrag in `shared/chronicle.ts`), Preis über `cost.ts`, Figuren je Stufe wie in P7. **Entschieden:** Erste Lieferung sind die Stufen 1, 3, 4 und 6 (Träger, Esel, Esel mit Anhänger, Ochsenkarren). Riesenameise und Kippkäfer sind gestrichen. Die Nummern 2, 5, 7, 8, 9 und 10 werden in der Tabelle freigehalten. Stufen, die Wege oder Gelände brauchen (5, 9), hängen an `RoadNet` bzw. den Geländeaufträgen. Nutzen Linien später dieselben Tiere, werden sie in `VEHICLE_LOADS` nur **hinten angehängt** (dann im Kern, mit Versionsregel). Figuren je Fuhre aus höchstens einem zusätzlichen Zeichenaufruf je Art.
 
 ## 4. Offene Fragen (für den Auftraggeber)
 
 | | Frage | Vorschlag |
 |---|---|---|
-| O1 | **Entschieden (31.12.2026):** zuerst die Stufen 1, 3, 4, 6, 7 und 8 | 2, 5, 9, 10 bleiben Ideen für später |
+| O1 | **Entschieden (31.12.2026):** zuerst die Stufen 1, 3, 4 und 6 | 2, 5, 9, 10 bleiben Ideen für später |
 | O2 | Wie viele Arbeiter je Bauplatz? | 2 Träger und 2 Lasttiere; später je Stapelplatz oder Lagerhaus ein Lasttier mehr (kein neues Gebäude nötig) |
 | O3 | Was passiert mit dem Beutel des Kindes? | Was man selbst dabeihat, liegt beim Setzen sofort auf der Baustelle; nur der Rest wird gebracht |
 | O4 | Gilt die Anlieferung auch in Klassenstädten und der öffentlichen Stadt? | Erst in eigenen Fabriken und privaten Welten erproben, dann Städte |
@@ -106,7 +119,7 @@ corepack pnpm exec vitest run packages/fabrik-gelaende apps/web/test/fabrik
 | P4 Alleinspiel und Zurück | P3 | stark |
 | P5 Bild und Anzeige | P2 | günstig |
 | P6 Städte und private Welten | P3, O4 | stark |
-| P7 Lasttier-Figuren (Stufen 1, 3, 4, 6, 7, 8) | P5 | günstig |
+| P7 Lasttier-Figuren (Stufen 1, 3, 4, 6) | P5 | günstig |
 | P10 Stufen freischalten | P4, P5 | stark |
 | P8 Starthilfe, Texte, Doku | P4, P5 | günstig |
 | P9 Anschluss Gelände, Bahn, Großprojekte | P4, Geländeplan | stark |

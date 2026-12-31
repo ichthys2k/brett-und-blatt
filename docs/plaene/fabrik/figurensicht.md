@@ -2,6 +2,15 @@
 
 Stand: 31.12.2026. Nur Plan, noch nichts davon ist gebaut. Zeilenangaben und Dateinamen vor dem Arbeiten prüfen.
 
+## Genehmigt am 31.12.2026
+
+Der Auftraggeber hat diesen Plan zum Bauen freigegeben. Wo weiter unten etwas anderes oder noch „offen“ steht, gilt dieser Abschnitt.
+
+- „Bauen“ startet in der Figurensicht, mit Knopf „Von oben“.
+- Die Bahn mit der Figur abzustecken kommt später (Paket 6).
+- Das Losbauen ohne sichtbaren Platz kommt aus Überall E1: Die Figurensicht legt neue Plätze nicht über „Ansehen“ an, sondern übernimmt E1.
+- `HillBuild.tsx`: Paket 4 erst nach Überall E1 und Oberfläche P2 bis P4.
+
 ## Ziel
 
 In der Fabrik in Mutschelbach (`#/welt/mutschelbach?fabrik=1`) baut man wie in Satisfactory direkt mit der Figur: in der Ich-Ansicht und in der Ansicht hinter der Figur (Wechsel per Kamera-Zoom). Man läuft weiter herum, zielt mit einem Fadenkreuz, sieht eine Vorschau und setzt. Die heutige Bauansicht von oben bleibt zusätzlich erhalten.

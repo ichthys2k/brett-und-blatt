@@ -2,6 +2,15 @@
 
 Plan, noch nichts umgebaut. Geschrieben so, dass ihn eine KI ohne Vorwissen abarbeiten kann. Vorher `CLAUDE.md` lesen (Sprache: Code englisch; Kommentare, Doku und Oberfläche deutsch; `corepack pnpm …`).
 
+## Genehmigt am 31.12.2026
+
+Der Auftraggeber hat diesen Plan zum Bauen freigegeben. Wo weiter unten etwas anderes oder noch „offen“ steht, gilt dieser Abschnitt.
+
+- Der Katalog schließt nach der Wahl eines Hauses.
+- Die acht Gruppen werden erst nach einem Test mit Kindern zu fünf zusammengelegt.
+- Statuslampe über stehenden Häusern (P6): ja, aber zuletzt und nur, wenn die Messung passt.
+- `HillBuild.tsx` nacheinander zusammenführen: Überall E1, dann P2 bis P4, dann Figurensicht 4, dann Träger P5.
+
 ## Ziel
 
 Auf Tablet und Handy bleibt beim Bauen der größte Teil des Bildschirms Spielfläche. Zu jedem Haus und jedem Werkzeug steht in kurzen Worten: Was macht es, was braucht es, was stellt es her, was kostet es. Spielende sind auch jüngere Kinder.
