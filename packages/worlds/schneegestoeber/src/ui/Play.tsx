@@ -370,7 +370,7 @@ export function Play(p: PlayProps) {
         onPlaced={setPlacement}
         className="sng-hud"
         widgets={{
-          menuButton: <WorldMenu title="Schneeball Royale" onBack={p.onBack} sections={sections} onOpenChange={setMenuOpen} />,
+          menuButton: <WorldMenu title="Schneeball Royale" eKey={false} onBack={p.onBack} sections={sections} onOpenChange={setMenuOpen} />,
           people: alone ? undefined : <PeopleBand {...(p.people ?? { people: [] })} />,
           run: view && (
             <div className="sng-run bub-game-panel" role="status" aria-label={view.phase === 'over' ? stormText : `${stormText}. ${leftText}.`}>

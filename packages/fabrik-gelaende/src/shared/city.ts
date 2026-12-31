@@ -11,7 +11,8 @@ import type { Station } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
 import { baustellenVon, vergissBaustellen, wirdBaustelle } from '../baustellen';
 import type { Ground } from '../hill';
-import type { Works } from '../works';
+import type { StoreRef, Works } from '../works';
+import { docksAt } from '../rails';
 import { MAX_EMPTY_PLOTS, MAX_OWN_PLOTS, OWN_PLOTS_FULL } from '../plots';
 import { NO_PURSE, around, type Purse } from './cost';
 import { PROJECT_ID, applyMove, type MoveResult, type SharedFactory } from './factory';
@@ -65,6 +66,13 @@ function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
   }
 }
 
+/** Fehlt ein Lager, sagt das der Zug selbst. */
+function docked(works: Works, { from, to, track }: Extract<FactoryMove, { k: 'rail' }>): boolean {
+  const [a, b] = [from, to].map(([area, id]) => ({ area, id })) as [StoreRef, StoreRef];
+  if (![a, b].every((ref) => works.hills[ref.area] && works.store(ref))) return true;
+  return docksAt(track, works.centre(a), works.centre(b));
+}
+
 /**
  * Damit niemand alle Plätze belegt, ohne zu merken, wer einen angelegt hat: Es zählen die Plätze mit eigenen Häusern, und nur
  * wenige leere dürfen gleichzeitig offen sein.
@@ -103,10 +111,18 @@ export class CitySite extends SharedSite {
     // Die Rücknahme der Leitung kostet nichts und bringt nichts ein.
     if (who === LEAD) {
       // `house` schickt sie nur für eine abgebrochene Baustelle: Die wird wieder eine und bestellt neu.
-      return applyMove(shared, move, isFactoryMove(move) && move.k === 'house' ? NO_PURSE : undefined);
+      const result = applyMove(shared, move, isFactoryMove(move) && move.k === 'house' ? NO_PURSE : undefined);
+      // Von einem Gerät gilt `delivered` nie: Es könnte sich sonst Material erfinden.
+      if (result.ok && isFactoryMove(move) && move.k === 'rail' && move.delivered) {
+        const { works } = shared;
+        works.rails = [...works.rails.slice(0, -1), { ...works.rails.at(-1)!, delivered: move.delivered }];
+      }
+      return result;
     }
     // Sonst könnte ein verändertes Gerät eine Baustelle fertig beginnen.
     if (isFactoryMove(move) && move.k === 'project' && move.since) return { ok: false, reason: 'Das geht hier nicht.' };
+    // Aus der Strecke folgt die Fahrzeit; ein kurzes Gleis irgendwo wäre sonst eine Abkürzung.
+    if (isFactoryMove(move) && move.k === 'rail' && !docked(shared.works, move)) return { ok: false, reason: 'Das Gleis muss an seinen beiden Lagern beginnen und enden.' };
     if (!this.own || !isFactoryMove(move)) return super.move(shared, who, move);
     const { works } = shared;
     if (touchesOthers(works, move, who)) return { ok: false, reason: NOT_YOURS };

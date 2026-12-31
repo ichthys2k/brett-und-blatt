@@ -11,7 +11,7 @@ import type { CitySite } from '../src/shared/city';
 import type { FactoryMove } from '../src/shared/moves';
 import type { SiteCommand } from '../src/shared/site';
 import * as stadt from '../src/stadt';
-import type { Works } from '../src/works';
+import type { StoreRef, Works } from '../src/works';
 
 export const [ANNA, BEN] = ['0000000a', '0000000b'] as const;
 const EMPTY = saveWorksite(stadt.firstCity('stadt'));
@@ -22,6 +22,12 @@ export const read = (entries: SavedWorksite) => {
   return loaded.worksite;
 };
 export const house = (type: keyof typeof BUILDING, x: number, y: number): FactoryMove => ({ k: 'house', area: 0, type: BUILDING[type]!, at: cell(x, y), ware: -1 });
+/** Ein Gleis zwischen den beiden ersten Lagern, `shift` Meter neben ihrer Mitte. */
+export function railMove(works: Works, shift = 0): Extract<FactoryMove, { k: 'rail' }> {
+  const [from, to] = works.stores().map(({ ref }) => ref) as [StoreRef, StoreRef];
+  const points = [from, to].map((ref) => ({ x: Math.round((works.centre(ref).x + shift) * 100), z: Math.round(works.centre(ref).z * 100), y: 1000 }));
+  return { k: 'rail', from: [from.area, from.id], to: [to.area, to.id], ware: WARE.limestone!, track: { format: 1, kind: 'rail', points } };
+}
 export const demolish = (x: number, y: number): FactoryMove => ({ k: 'demolish', area: 0, cells: [cell(x, y)] });
 
 /** Server und ein Gerät, die dieselbe Reihe rechnen; Anna und Ben haben Material im Beutel. */

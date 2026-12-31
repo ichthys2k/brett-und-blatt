@@ -142,6 +142,8 @@ corepack pnpm exec vitest run packages/fabrik-gelaende apps/web/test/fabrik
 
 **P9 Anschluss.** Aufträge `arbeiten` und Haufen als Quelle für die Geländeaufträge; Bestellungen der Bahn (Paket B6 in `bahn.md`); Großprojekte als Ziel (ersetzt nicht den Knopf „Aus dem Vorrat bringen“). Jeder Anschluss eigener PR, Abstimmung über die Typen aus Abschnitt 3.
 
+**Satzvorschlag für `docs/datenschutz-stadtwelt.md` (vor dem Einschalten von `stadt-anlieferung`, noch nicht freigegeben):** „Solange eine Baustelle in der öffentlichen Stadt offen ist, merkt sich die Stadt, wer sie gesetzt hat: Nur diese Person und die Leitung können sie abbrechen, und die Träger holen nur ihr Material. Löschst du deinen Beutel, verschwinden deine offenen Baustellen.“
+
 ## 6. Nicht anfassen
 
 - `packages/fabrik` (Kern, `src/testing/oracle.ts`, `KERNEL_VERSION`), Reihenfolge von `VEHICLE_LOADS`.

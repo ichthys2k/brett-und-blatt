@@ -6,6 +6,7 @@ import { askAlert, topModal, useDirectGamepad, useInputSource } from '@brett-und
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { distanceTo } from './areaScenes';
+import { useBuildKeys } from './buildKeys';
 import { buildKeyHint, finePointer, isBuildKey } from './buildKey';
 import { createBuildSlot } from './buildSlot';
 import { CLEARED, FACTORY_SPOT, clear } from './cleared';
@@ -226,6 +227,9 @@ export function useFactoryShell(
     });
   };
 
+  // Zu Fuß haben die Knöpfe unten dieselben Buchstaben wie im Baumodus.
+  useBuildKeys('.hill-zu-fuss', !building);
+
   const newPlot = (hint: string): ReactNode => (
     <button type="button" className="hfa-werkzeug hfa-neu" data-knopf="bauplatz" onClick={ask}>
       <Sticker art="bauen" size={26} />
@@ -258,7 +262,7 @@ export function useFactoryShell(
       {!offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : hint)}</div>}
       {find !== null && !building && (
         <div className="ezw-zu-fuss hill-probe">
-          <button type="button" className="hfa-werkzeug" data-knopf="probe" onClick={() => take(find)}>
+          <button type="button" className="hfa-werkzeug" data-knopf="probe" data-taste="L" onClick={() => take(find)}>
             <Sticker art="beutel" size={40} />
             Probe mitnehmen: {WARES[find]!.name}
           </button>

@@ -349,7 +349,7 @@ export function GameHud(p: GameHudProps) {
       />
     </div>
   );
-  const menu = <WorldMenu title="Farbenland" subtitle={f ? `Ihr spielt für ${TEAM_INFO[s.team].name}` : ''} onBack={p.onBack} sections={p.menuSections} open={p.menuOpen} onOpenChange={p.onMenu} compact={phone} />;
+  const menu = <WorldMenu title="Farbenland" eKey={false} subtitle={f ? `Ihr spielt für ${TEAM_INFO[s.team].name}` : ''} onBack={p.onBack} sections={p.menuSections} open={p.menuOpen} onOpenChange={p.onMenu} compact={phone} />;
   const people = <PeopleBand {...(p.people ?? { people: [] })} />;
 
   const quick = (

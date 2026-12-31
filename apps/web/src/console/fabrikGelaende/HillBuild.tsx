@@ -21,6 +21,7 @@ import { RecipeRow, recipeChoices } from './RecipeRow';
 import { FAR_SOURCES, HEAP_KEEP, HEAP_SIZES, INTAKE_KEEP, quarryRecipe, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { FoundDialog, PlacesDialog, plotAt, unplotWarning, type Tile } from './Found';
 import { useSteuerung, useTasten } from '../echazwerk/steuerung';
+import { useBuildKeys } from './buildKeys';
 import { HOUSE_GROUPS, HousePicker, PriceLine, ToolRow, houseName, type ToolButton } from './BuildBar';
 import { InfoButton } from './BuildingInfo';
 import { TOOL_HELP } from './buildingInfo';
@@ -468,14 +469,10 @@ export function useHillBuild(
       case 'zoom':
         griff.current?.zoome(action.faktor);
         return;
-      case 'werkzeug': {
-        if (action.nummer < NUMBERED_TOOLS) choose(TOOLS[action.nummer]!.id);
-        else if (action.nummer === NUMBERED_TOOLS) setDialog({ art: 'linien' });
-        return;
-      }
     }
   }, [bauer, runner, choose, selected, picked]);
   useTasten(act);
+  useBuildKeys('.ezw');
   useSteuerung(bauer, act, griff, { breite: hill.area.side, tippe: use, schaut: () => tool === 'schauen', aus: figur });
 
   // Bei mehreren Plätzen zählt, was auf diesem staut.

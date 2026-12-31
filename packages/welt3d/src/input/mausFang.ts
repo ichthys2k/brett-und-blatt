@@ -34,6 +34,10 @@ export class MausFang {
   /** Ein Fenster hat die gefangene Maus freigegeben: Sie kommt zurück, sobald kein Fenster mehr offen ist (#2211). */
   kehrtZurueck = false;
   private leise = false;
+  /** Alt ist gedrückt: Die Maus ist solange frei. */
+  private gehalten = false;
+  /** Alt war schon los, bevor der Browser das Lösen gemeldet hat. */
+  private nachholen = false;
   private retried = false;
   private timer: unknown = null;
   private listeners = new Set<() => void>();
@@ -69,6 +73,8 @@ export class MausFang {
 
   /** Muss aus einer Benutzergeste (Klick) kommen. */
   fangen(): void {
+    this.gehalten = false;
+    this.nachholen = false;
     this.stopTimer();
     this.retried = false;
     this.leise = false;
@@ -87,6 +93,30 @@ export class MausFang {
     if (this.zustand !== 'bereit') return;
     this.leise = true;
     this.anfragen();
+  }
+
+  /** Alt gedrückt: Die Maus ist frei, bis `loslassen` kommt. `false`, wenn sie nicht gefangen war. */
+  halten(): boolean {
+    if (this.zustand !== 'gefangen' || !this.locked()) return false;
+    this.gehalten = true;
+    this.nachholen = false;
+    this.deps.doc.exitPointerLock();
+    return true;
+  }
+
+  /** Alt losgelassen: wieder fangen, ohne Klick. Mit offenem Fenster erst, wenn es zu ist. */
+  loslassen(fensterOffen = false): void {
+    if (!this.gehalten) return;
+    this.gehalten = false;
+    // Der Browser hat das Lösen noch nicht gemeldet.
+    if (this.zustand === 'gefangen') {
+      this.nachholen = !fensterOffen;
+      if (fensterOffen) this.kehrtZurueck = true;
+      return;
+    }
+    if (this.zustand !== 'bereit') return;
+    this.kehrtZurueck = true;
+    if (!fensterOffen) this.zurueckholen();
   }
 
   private anfragen(): void {
@@ -132,6 +162,8 @@ export class MausFang {
 
   /** Knopf „Maus freigeben“ oder Wunsch, die Maus nicht mehr zu fangen. */
   freigeben(): void {
+    this.gehalten = false;
+    this.nachholen = false;
     this.stopTimer();
     this.retried = false;
     this.kehrtZurueck = false;
@@ -149,13 +181,19 @@ export class MausFang {
       this.leise = false;
       this.set('gefangen');
     } else if (this.zustand === 'gefangen') {
-      this.kehrtZurueck = fensterOffen;
+      this.kehrtZurueck = fensterOffen || this.kehrtZurueck || this.nachholen;
       this.set('bereit');
+      if (this.nachholen) {
+        this.nachholen = false;
+        if (!fensterOffen) this.zurueckholen();
+      }
     }
   }
 
   /** Fokus wandert in ein Eingabefeld, Fenster verliert den Fokus, Tab wird verdeckt, Dialog geht auf. */
   unterbrechen(): void {
+    this.gehalten = false;
+    this.nachholen = false;
     if (this.locked()) this.deps.doc.exitPointerLock();
     else if (this.zustand === 'angefragt') {
       this.stopTimer();

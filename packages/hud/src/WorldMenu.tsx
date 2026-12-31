@@ -91,6 +91,12 @@ export interface WorldMenuProps {
   layout?: boolean;
   /** Escape und Start öffnen (Standard an). */
   hotkeys?: boolean;
+  /**
+   * Taste E, in allen 3D-Welten gleich (#2577): Hat die Welt etwas zu benutzen, benutzt E es, sonst öffnet E das Menü; ein
+   * zweites E schließt das oberste Fenster. Die Welt sagt mit der Funktion, ob E gerade ihr gehört. `false`: E ist hier
+   * ganz vergeben (Beutel, Befehlstasten).
+   */
+  eKey?: false | (() => boolean);
   /** Knopf selbst fest oben links setzen (Welten ohne `HudRoot`). */
   fixed?: boolean;
   /** Kleiner Knopf nur mit Symbolen (Handy). */
@@ -111,10 +117,21 @@ const typing = (target: EventTarget | null): boolean => {
   return Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable));
 };
 
+const topWindow = (): HTMLElement | null => {
+  const all = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].filter((el) => el.getClientRects().length > 0);
+  return all.at(-1) ?? null;
+};
+/** Wie Escape: der Schließen-Knopf, sonst die Taste selbst. */
+function closeWindow(win: HTMLElement): void {
+  const close = win.querySelector<HTMLElement>('.kns-dialog-close');
+  if (close) close.click();
+  else win.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+}
+
 /** Nach dem Lösen des Mausfangs zählt Escape nicht als „Menü öffnen“ (der Browser gibt die Maus mit Escape frei). */
 const LOCK_GRACE_MS = 400;
 
-export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sections, pages, footer, open: openProp, onOpenChange, layout = true, hotkeys = true, fixed = false, compact, className = '' }: WorldMenuProps) {
+export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sections, pages, footer, open: openProp, onOpenChange, layout = true, hotkeys = true, eKey, fixed = false, compact, className = '' }: WorldMenuProps) {
   const [openOwn, setOpenOwn] = useState(false);
   const open = openProp ?? openOwn;
   const latest = useRef({ open, onOpenChange });
@@ -179,6 +196,27 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
     };
   }, [hotkeys, setOpen]);
 
+  const eRef = useRef(eKey);
+  eRef.current = eKey;
+  useEffect(() => {
+    if (!hotkeys || typeof window === 'undefined') return;
+    const onE = (event: KeyboardEvent) => {
+      if (eRef.current === false || event.code !== 'KeyE' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return;
+      // Vor allen anderen merken, was jetzt gilt; gehandelt wird, nachdem die Welt ihr E hatte.
+      const before = topWindow();
+      const used = !before && !latest.current.open && eRef.current?.() === true;
+      setTimeout(() => {
+        if (event.defaultPrevented || used) return;
+        if (latest.current.open && topWindow()?.matches('[data-hud-menu]')) setOpen(false);
+        else if (before) {
+          if (before.isConnected && before === topWindow()) closeWindow(before);
+        } else if (!topWindow()) setOpen(true);
+      }, 0);
+    };
+    window.addEventListener('keydown', onE, true);
+    return () => window.removeEventListener('keydown', onE, true);
+  }, [hotkeys, setOpen]);
+
   // Start-Taste: öffnet und schließt das Weltmenü (vor dem Systemmenü der Plattform); über anderen Fenstern bleibt sie frei.
   useInputIntent((intent) => {
     if (!hotkeys || intent !== 'menu') return false;
@@ -198,7 +236,7 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
         {!small && <span>Menü</span>}
         {hotkeys && showsKeys && (
           <kbd className={`hud-key${small ? ' hud-key-corner' : ''}`} aria-hidden="true">
-            Esc
+            {eKey === false ? 'Esc' : 'E'}
           </kbd>
         )}
       </button>

@@ -20,7 +20,7 @@ import type { StoreRef, Works } from '../src/works';
 import { NOT_YOURS } from '../src/shared/city';
 import type { FactoryMove } from '../src/shared/moves';
 import * as stadt from '../src/stadt';
-import { ANNA, BEN, Town, cell, demolish, house, read } from './town';
+import { ANNA, BEN, Town, cell, demolish, house, railMove, read } from './town';
 
 describe('Gemeinsame Stadt mit Fabrik', () => {
   it('lässt Abgelegtes in der Klasse für alle liegen; öffentlich ist es weg, und nirgends steht eine Kennung dabei', () => {
@@ -263,13 +263,10 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
       const town = new Town(own);
       expect(town.do(ANNA, house('stack-yard', 40, 40))).toBeNull();
       expect(town.do(ANNA, { k: 'house', area: 1, type: BUILDING['stack-yard']!, at: 20 * town.device.factory!.works.hills[1]!.area.side + 20, ware: -1 })).toBeNull();
-      const [from, to] = town.device.factory!.works.hills.slice(0, 2).map(({ site }, area) => [area, [...site.buildings.keys()][0]!] as const);
-      const rail = (x: number): FactoryMove => ({
-        k: 'rail', from: from!, to: to!, ware: WARE.limestone!, travel: [400, 300],
-        track: { format: 1, kind: 'rail', points: [{ x, z: 90_000, y: 1000 }, { x, z: 96_000, y: 1000 }] },
-      });
-      expect(town.do(BEN, rail(72_900))).toBe(own ? NOT_YOURS : null);
-      expect(town.do(ANNA, rail(73_900))).toBeNull();
+      const rail = (shift: number) => railMove(town.works, shift);
+      const second = rail(5).track;
+      expect(town.do(BEN, rail(-5))).toBe(own ? NOT_YOURS : null);
+      expect(town.do(ANNA, rail(5))).toBeNull();
       const rails = () => town.device.factory!.works.rails;
       const lines = () => town.device.factory!.works.lines().length;
       const all = own ? 1 : 2;
@@ -278,7 +275,7 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
       if (!own) {
         // Zwei Gleise zwischen denselben Lagern: Nur Bens geht weg.
         expect(town.revert(BEN)).toEqual({ places: 1, kept: 0 });
-        expect(rails().map((r) => r.track.points[0]!.x)).toEqual([73_900]);
+        expect(rails().map((r) => r.track)).toEqual([second]);
       }
       const { line, track } = rails()[0]!;
       const away: FactoryMove = { k: 'unline', area: line.area, id: line.id };
@@ -291,6 +288,28 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
         expect(rails().map((r) => r.track)).toContainEqual(track);
         expect(lines()).toBe(rails().length);
       }
+      town.expectSame();
+    }
+  });
+
+  it.each(['porter', 'donkey', 'ox-cart'] as const)('eine Linie (%s) fährt nach dem Zurücknehmen so schnell wie vorher', (vehicle) => {
+    for (const own of [false, true]) {
+      const town = new Town(own);
+      expect(town.do(ANNA, house('stack-yard', 40, 40))).toBeNull();
+      expect(town.do(ANNA, { k: 'house', area: 1, type: BUILDING['stack-yard'], at: 20 * 56 + 20, ware: -1 })).toBeNull();
+      const [from, to] = town.works.stores().map(({ ref }) => ref) as [StoreRef, StoreRef];
+      expect(town.do(ANNA, lineMove(town.works, { from, to, ware: WARE.limestone!, vehicle, count: 1, partial: true }) as FactoryMove)).toBeNull();
+      const times = () => town.works.lines().map(({ route }) => [route.travelTicks, route.backTicks ?? route.travelTicks]);
+      const before = times();
+      const { area, id } = town.works.lines()[0]!;
+      town.run(70);
+      expect(town.do(ANNA, { k: 'unline', area: area as 0, id })).toBeNull();
+      // Nur den Abbau: Alles von Anna ergäbe wieder „keine Linie“.
+      const row = [...town.journal.take(town.now)].at(-1)!;
+      const { commands, stuck } = town.server.restore(row.changes.map(([key, was, now]) => [key, now, was]));
+      expect(stuck).toBe(0);
+      for (const c of commands) town.act(LEAD, c);
+      expect(times()).toEqual(before);
       town.expectSame();
     }
   });

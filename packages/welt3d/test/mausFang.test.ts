@@ -148,6 +148,38 @@ describe('MausFang', () => {
     expect(t.fang.zustand).toBe('frei');
   });
 
+  it('Alt halten gibt frei, loslassen fängt wieder, auch wenn der Browser noch nichts gemeldet hat (#2577)', () => {
+    const t = aufbau();
+    t.fang.fangen();
+    t.fang.lockGeaendert();
+    expect(t.fang.halten()).toBe(true);
+    t.fang.lockGeaendert(false);
+    expect(t.fang.zustand).toBe('bereit');
+    t.fang.loslassen();
+    t.fang.lockGeaendert();
+    expect(t.fang.zustand).toBe('gefangen');
+    // Schnelles Antippen: losgelassen, bevor das Lösen gemeldet ist.
+    t.fang.halten();
+    t.fang.loslassen();
+    t.fang.lockGeaendert(false);
+    t.fang.lockGeaendert();
+    expect(t.fang.zustand).toBe('gefangen');
+    expect(t.anfragen()).toBe(3);
+    // Mit offenem Fenster erst, wenn es zu ist.
+    t.fang.halten();
+    t.fang.lockGeaendert(false);
+    t.fang.loslassen(true);
+    expect(t.anfragen()).toBe(3);
+    expect(t.fang.kehrtZurueck).toBe(true);
+  });
+
+  it('ohne gefangene Maus tut Alt nichts', () => {
+    const t = aufbau();
+    expect(t.fang.halten()).toBe(false);
+    t.fang.loslassen();
+    expect(t.anfragen()).toBe(0);
+  });
+
   it('lehnt der Browser die Rückkehr ab, bleibt es ohne Meldung beim Klick ins Spiel', async () => {
     const t = aufbau();
     t.fang.fangen();

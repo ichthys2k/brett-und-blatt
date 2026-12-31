@@ -11,16 +11,16 @@
  * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen, Halden, was zu einer Baustelle gebracht wird, „Zuerst bauen“ und das Umräumen von Hand. Ein zurückgeholtes Lager kommt leer zurück.
  */
 import type { Track } from '@brett-und-blatt/bahn';
-import type { Edit, Plot, PlacedBuilding } from '@brett-und-blatt/fabrik';
+import { WARES, type Edit, type Plot, type PlacedBuilding } from '@brett-und-blatt/fabrik';
 import { plotAfter } from '@brett-und-blatt/fabrik/plan';
 import { plotOf, type Change, type Journal, type Value } from '@brett-und-blatt/werkort';
 import { CELL_M } from '@brett-und-blatt/gelaende';
 import { lasttiereAn, type Baustelle } from '../baustellen';
-import type { StufeNr } from '../fuhren';
+import type { StufeNr, Waren } from '../fuhren';
 import type { Area, Hill } from '../hill';
 import type { Project } from '../projects';
-import { MAX_RAILS } from '../rails';
-import type { Line, LineVehicle, Works } from '../works';
+import { MAX_RAILS, railTravel, type Rail } from '../rails';
+import { wayTicks, type Line, type LineVehicle, type Works } from '../works';
 import type { SharedFactory } from './factory';
 import type { FactoryMove, RestoredHouse } from './moves';
 
@@ -38,22 +38,32 @@ const siteText = (hill: Hill, b: Baustelle): string => houseText({ type: b.type,
 const noted = ({ fuhrwerk }: Works, site: number, b: House): [key: string, text: string] =>
   (fuhrwerk ? [spotKey(site, b.at), `${houseText(b)}#${b.id}`] : [houseKey(site, b.id), houseText(b)]);
 
-const railOf = (works: Works, { area, id }: Line): string | null => {
-  const rail = works.rails.find((r) => r.line.area === area && r.line.id === id);
-  return rail ? JSON.stringify(rail.track) : null;
+const railOf = (works: Works, { area, id }: Line): Rail | undefined => works.rails.find((r) => r.line.area === area && r.line.id === id);
+/** Hinter `#` steht, was für ein Gleis geliefert wurde: Es kommt mit zurück, zählt aber beim Vergleichen nicht. */
+const railText = ({ track, delivered }: Rail): string => {
+  const goods = delivered ? WARES.flatMap(({ key }) => (delivered[key] ? [`${key}:${delivered[key]}`] : [])) : [];
+  return `${JSON.stringify(track)}${goods.length > 0 ? `#${goods.join(' ')}` : ''}`;
 };
+function readRailText(text: string): { track: Track; delivered?: Waren } {
+  // Die Strecke endet mit der letzten Klammer; in den Waren kommt keine vor.
+  const end = text.lastIndexOf('}') + 1;
+  const track = JSON.parse(text.slice(0, end)) as Track;
+  if (end === text.length) return { track };
+  const goods = text.slice(end + 1).split(' ').map((part) => part.split(':') as [string, string]);
+  return { track, delivered: Object.fromEntries(goods.map(([key, n]) => [key, Number(n)])) as Waren };
+}
 const hash = (text: string): number => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 0);
 /** Linien bekommen nach dem Entfernen eine neue Nummer; darum zählt, was sie wohin bringt, bei einer eigenen Bahn auch auf welchem Gleis. */
 const lineKey = (works: Works, line: Line): string => {
   const { area, draft } = line;
   const rail = railOf(works, line);
-  return ['linie', works.hills[area]!.site.id, draft.from.id, works.hills[draft.to.area]?.site.id ?? 0, draft.to.id, draft.ware, draft.vehicle, ...(rail ? [hash(rail)] : [])].join(':');
+  return ['linie', works.hills[area]!.site.id, draft.from.id, works.hills[draft.to.area]?.site.id ?? 0, draft.to.id, draft.ware, draft.vehicle, ...(rail ? [hash(JSON.stringify(rail.track))] : [])].join(':');
 };
-/** Vier Zahlen, bei einer eigenen Bahn dahinter das Gleis. */
+/** Vier Zahlen, bei einer eigenen Bahn dahinter das Gleis (`railText`). */
 const lineText = (works: Works, line: Line): string => {
   const { route, draft } = line;
   const rail = railOf(works, line);
-  return [draft.count, draft.partial ? 1 : 0, route.travelTicks, route.backTicks ?? route.travelTicks, ...(rail ? [rail] : [])].join(' ');
+  return [draft.count, draft.partial ? 1 : 0, route.travelTicks, route.backTicks ?? route.travelTicks, ...(rail ? [railText(rail)] : [])].join(' ');
 };
 
 const isFactoryKey = (key: string): boolean => /^(haus|stelle|bahn|linie|projekt|lasttier):/.test(key);
@@ -283,21 +293,22 @@ export function restoreMoves(works: Works, changes: readonly Change[], own = fal
       if (now && railOf(works, now)) rails--;
       continue;
     }
-    const [numbers, track] = then.split(/ (?=\{)/) as [string, string?];
-    const [count, partial, there, backTicks] = numbers.split(' ').map(Number) as [number, number, number, number];
+    const brace = then.indexOf('{');
+    const rail = brace < 0 ? null : readRailText(then.slice(brace));
+    const [count, partial, there, backTicks] = then.split(' ', 4).map(Number) as [number, number, number, number];
     const [a, b] = [areaOfSite(from), areaOfSite(to)];
     // Die Lager kommen in derselben Rücknahme zurück oder bleiben stehen.
     const undos = moves.filter((m) => m.k === 'undo');
     const stands = (area: number, id: number): boolean => undos.some((m) => m.area === area && m.back.some(([house]) => house === id))
       || (works.hills[area]?.site.buildings.has(id) === true && !undos.some((m) => m.area === area && m.gone.includes(id)));
     if (!stands(a, Number(store)) || !stands(b, Number(stop))) stuck++;
-    else if (track) {
-      if (now || rails >= MAX_RAILS) stuck++;
+    else if (rail) {
+      if (now || rails >= MAX_RAILS || !railTravel(rail.track)) stuck++;
       else {
         rails++;
-        moves.push({ k: 'rail', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), travel: [there, backTicks], track: JSON.parse(track) as Track });
+        moves.push({ k: 'rail', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), ...rail });
       }
-    } else moves.push({ k: 'line', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), vehicle: vehicle as LineVehicle, count, partial: partial === 1, travel: [there, backTicks], ...(now ? { old: [now.area, now.id] as const } : {}) });
+    } else moves.push({ k: 'line', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), vehicle: vehicle as LineVehicle, count, partial: partial === 1, travel: [wayTicks(vehicle as LineVehicle, there), wayTicks(vehicle as LineVehicle, backTicks)], ...(now ? { old: [now.area, now.id] as const } : {}) });
   }
   return { moves, stuck };
 }

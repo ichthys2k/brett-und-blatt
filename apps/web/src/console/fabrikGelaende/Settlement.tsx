@@ -48,7 +48,7 @@ export function SettlementButton({ runner, area, onOpen }: { runner: Runner; are
   const line = hill && settlementLine(hill);
   useSettlementNews(hill ?? null, () => undefined);
   return line ? (
-    <button type="button" className="hfa-werkzeug hfa-neu hfa-siedlung" data-knopf="siedlung" onClick={onOpen}>
+    <button type="button" className="hfa-werkzeug hfa-neu hfa-siedlung" data-knopf="siedlung" data-taste="J" onClick={onOpen}>
       <Sticker art="siedlung" size={26} />
       {line}
     </button>
