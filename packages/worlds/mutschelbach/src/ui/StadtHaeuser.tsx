@@ -7,7 +7,7 @@ import { mitWetter } from '@brett-und-blatt/kenney3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Uint32BufferAttribute } from 'three';
-import type { ZeilenHaus } from '../stadtNeu/bauten';
+import type { ZeilenHaus } from '../stadtNeu/haeuser';
 import { hausNetz, type HausNetz } from '../stadtNeu/hausNetz';
 
 /** Kantenlänge der Zellen in Metern: wenige Zeichenaufrufe, und außer Sicht fällt eine ganze Zelle weg. */

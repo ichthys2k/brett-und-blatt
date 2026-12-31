@@ -72,3 +72,4 @@ export { ammerNetze } from './ammerauenNetz';
 export { ohneNeueStadt, STADT_NEU } from './stadtNeu/an';
 export { STADT_INNEN } from './stadtNeu/plan';
 export { KIRCHPLATZ } from './stadtNeu/kirchplatz';
+export { NEUE_HAEUSER, type ZeilenHaus } from './stadtNeu/haeuser';

@@ -2,9 +2,10 @@
  * Die Bauten der neuen Stadt (`stadt=neu`) nach `plan.ts`: Mauerring mit Ecktürmen und Torhäusern, gepflasterte Wege,
  * Kirchberg mit Stützmauern und Treppe, hölzerner Glockenturm und die Trennzeilen aus Häusern. Rein, ohne three und DOM.
  */
-import { Bau, platte, satteldach, turm, type Seite } from '../bau';
+import { Bau, platte, satteldach, turm } from '../bau';
 import { CELL } from '../spec';
 import { torhaus } from '../wahrzeichen';
+import type { ZeilenHaus } from './haeuser';
 import { KIRCHBERG, LUECKE, MAUER, NEUE_TORE, SCHUTZ_LANG, TIEFE, TREPPE, VERSATZ, WEG_BREIT, WEGE, ZEILEN, type Zeile } from './plan';
 
 const CASTLE = 'castle-kit';
@@ -139,18 +140,6 @@ export function stadtBauten(): Bau {
   kirchberg(b);
   glockenturm(b);
   return b;
-}
-
-/** Ein Haus der Trennzeilen: Grundriss des Erdgeschosses, Türseite, Stockwerke und Herkunft (Form wie `BRETTGASSE_HAEUSER`). */
-export interface ZeilenHaus {
-  cx: number;
-  cz: number;
-  /** Breite (x) und Tiefe (z) in Metern. */
-  w: number;
-  d: number;
-  front: Seite;
-  etagen: 2;
-  from: string;
 }
 
 /** Eine freizuhaltende Fläche. */

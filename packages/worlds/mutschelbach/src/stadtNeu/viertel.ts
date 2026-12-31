@@ -22,11 +22,13 @@ import { mitBlockern, mitRelief, type Welt } from '../welt';
 import { LAUF_PLATZ, stadtFlaeche } from './an';
 import { stadtBauten, zeilenBau, type Frei, type Kuerzungen } from './bauten';
 import { neuerBoden } from './boden';
+import { NEUE_HAEUSER } from './haeuser';
 import { inMauer } from './plan';
 import { GASSE_NORD, GASSE_SUED, raeume, vorDerMauer } from './raum';
 import { stadtNeuAn } from './an';
 
 export { stadtNeuAn };
+export { NEUE_HAEUSER };
 export { LAUF_PLATZ };
 
 const CASTLE = 'castle-kit';
@@ -169,7 +171,8 @@ export function neueStadt(welt: Welt): NeueStadt {
   const stadt = stadtBauten();
   const teile = [...w1.teile, ...gasse.teile, ...stadt.teile];
   const blocker = [...w1.blocker, ...gasse.blocker, ...stadt.blocker];
-  const { bau, haeuser, kuerzungen } = zeilenBau(freizuhalten(teile, blocker));
+  const { bau, kuerzungen } = zeilenBau(freizuhalten(teile, blocker));
+  const haeuser = NEUE_HAEUSER;
   // Zierde, die jetzt in einem Haus stünde, verschwindet.
   const hausBlocker: Blocker[] = haeuser.map((h) => ({ x0: h.cx - h.w / 2, z0: h.cz - h.d / 2, x1: h.cx + h.w / 2, z1: h.cz + h.d / 2, y0: 0, y1: 6, from: h.from }));
   const haeuserFlaechen = [...bau.blocker, ...hausBlocker];

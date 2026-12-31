@@ -7,7 +7,7 @@
  */
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import type { WeltTeil } from '../spec';
-import type { ZeilenHaus } from './bauten';
+import type { ZeilenHaus } from './haeuser';
 import { HAUS_TRAUFE } from './hausNetz';
 import { inMauer, STADT_INNEN } from './plan';
 

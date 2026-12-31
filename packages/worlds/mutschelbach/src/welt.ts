@@ -6,7 +6,7 @@ import { Kollision } from './kollision';
 import { freieRathausTueren, raeumeRathausSaal } from './rathaus';
 import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
 import { SPAWN, WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
-import type { ZeilenHaus } from './stadtNeu/bauten';
+import type { ZeilenHaus } from './stadtNeu/haeuser';
 import { baueOrte } from './orte';
 import { baueOrtschaften } from './ortschaftenBau';
 import { ammerBlocker, baumBlocker } from './ammerauen';

@@ -4,7 +4,7 @@
  * three und DOM.
  */
 import type { Seite } from '../bau';
-import type { ZeilenHaus } from './bauten';
+import type { ZeilenHaus } from './haeuser';
 
 /** Höhe der Traufe und Höhe des Erdgeschosses in Metern. */
 export const HAUS_TRAUFE = 6;
