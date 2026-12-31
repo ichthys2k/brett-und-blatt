@@ -46,6 +46,10 @@ const TOR_PANEL: Record<NebenweltId, { hinein: [titel: string, text: string, kno
     hinein: ['Albhöhlen', 'Hinter dem Felsentor liegt eine Tropfsteinhöhle mit Fledermäusen, Kristallen und einem See.', 'Hineingehen'],
     zurueck: ['Höhlenausgang', 'Hier geht es zurück ans Tageslicht.', 'Hinausgehen'],
   },
+  stube: {
+    hinein: ['Haustür', 'Schau dich drinnen um.', 'Eintreten'],
+    zurueck: ['Haustür', 'Hier geht es zurück auf die Gasse.', 'Hinausgehen'],
+  },
   miniatur: {
     hinein: ['Schrumpftor', 'Wer hindurchgeht, wird so klein wie ein Käfer. Zurück geht es durch dasselbe Tor.', 'Schrumpfen'],
     zurueck: ['Wachstumstor', 'Hier wirst du wieder so groß wie vorher.', 'Wieder groß werden'],

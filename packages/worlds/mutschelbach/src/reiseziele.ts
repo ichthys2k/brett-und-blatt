@@ -10,7 +10,7 @@ import { WASSER_Y } from './geo/hoehe';
 import { LAGEN, toWelt } from './lage';
 import { LANDSCHAFTEN } from './landschaften';
 import { ORTSCHAFTEN } from './ortschaften';
-import { baueNebenTore, nebenweltAn, type NebenTor, type NebenweltId } from './nebenwelt/index';
+import { baueNebenTore, nebenweltAn, type NebenTor, type TorWeltId } from './nebenwelt/index';
 import type { Welt } from './welt';
 
 /*
@@ -113,7 +113,7 @@ export const LANDSCHAFTSZIELE: readonly Landziel[] = [
   landschaft('wueste', 'wueste'),
 ];
 
-const TORE: Record<NebenweltId, { name: string; farbe: string }> = {
+const TORE: Record<TorWeltId, { name: string; farbe: string }> = {
   hoehlen: { name: 'Albhöhlen', farbe: '#5d5348' },
   miniatur: { name: 'Schrumpftor', farbe: '#d2562f' },
 };
@@ -129,7 +129,7 @@ export interface LandKnopf {
 /** Alle Ziele ins Land: erst die Landschaften, dann die Tore. */
 export const LANDZIELE: readonly LandKnopf[] = [
   ...LANDSCHAFTSZIELE,
-  ...(Object.keys(TORE) as NebenweltId[]).map((id) => ({ id: `tor-${id}`, blatt: 'umland' as const, ...TORE[id] })),
+  ...(Object.keys(TORE) as TorWeltId[]).map((id) => ({ id: `tor-${id}`, blatt: 'umland' as const, ...TORE[id] })),
 ];
 
 export interface Ankunft {

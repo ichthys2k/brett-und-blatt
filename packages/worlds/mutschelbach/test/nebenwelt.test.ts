@@ -6,6 +6,7 @@ import { gesperrt } from '../src/biome';
 import { albwegDistance, begrenze } from '../src/ferne';
 import { Kollision } from '../src/kollision';
 import { nebenAnkunft, nebenweltAn, nebenwelten, spielAnkunft } from '../src/nebenwelt/index';
+import type { TorWeltId } from '../src/nebenwelt/typen';
 import { TOR_PLAETZE, baueNebenTore, torFront } from '../src/nebenwelt/tore';
 import { ORTE } from '../src/orte';
 import { blattFuer, karteBauen } from '../src/schnellreise';
@@ -119,7 +120,7 @@ describe('Nebenwelten', () => {
 describe('Sprünge durch die Tore im Netz', () => {
   it('Raum und Empfänger lassen hinein und zurück zu, auch ohne den Ort je besucht zu haben', () => {
     for (const n of szenen) {
-      for (const platz of TOR_PLAETZE[n.id]) {
+      for (const platz of TOR_PLAETZE[n.id as TorWeltId]) {
         const [fx, fz] = torFront(platz);
         const draussen = [fx, welt.relief.y(fx, fz), fz] as const;
         const drinnen = [n.ankunft[0], 0, n.ankunft[1]] as const;

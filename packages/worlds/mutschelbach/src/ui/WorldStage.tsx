@@ -223,6 +223,9 @@ import { meta } from '../meta';
 import { spielorteAn } from '../spielorte';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
 import { mitNeuerStadt, stadtNeuAn } from '../stadtNeu/viertel';
+import { istErsetzt, stehendeHaeuser } from '../fachwerk/brettgasse';
+import { haustuer, type Haustuer } from '../nebenwelt/stuben';
+import { Fachwerk } from './Fachwerk';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -385,10 +388,11 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   const [siebAn] = useState(() => stadtNeuAn(window.location.hash));
   const siebRef = useRef<Sieb | null>(null);
   const sieb = siebAn && !vr.presenting ? siebRef : null;
-  const [ferne, nah] = useMemo(
-    () => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))],
-    [welt],
-  );
+  // Unter `stadt=neu` zeichnet `Fachwerk` die Häuser der Brettgasse; ihre alten Teile bleiben nur als Hindernis in der Welt.
+  const [ferne, nah] = useMemo(() => {
+    const teile = siebAn ? welt.teile.filter((p) => !istErsetzt(p)) : welt.teile;
+    return [teile.filter(istFerne), teile.filter((p) => !istFerne(p))];
+  }, [welt, siebAn]);
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   // Blickpunkt der Stadt: bleibt stehen, solange man in einer Nebenwelt ist, so ist sie beim Zurückkommen gleich da.
   const stadtFokus = useRef({ pos: [...state.current.pos] as [number, number, number] });
@@ -746,7 +750,8 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
 
   const digStep = useRef<DigStep | null>(null);
   const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
-  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, pferd, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
+  const tueren = useMemo(() => (siebAn ? stehendeHaeuser(welt.teile).map(haustuer) : []), [welt, siebAn]);
+  const env: FrameEnv = { tueren, welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, pferd, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
   useFrame((_, dtRaw, xrFrame) => {
     const frame = readInput(env, refs, dtRaw, xrFrame);
@@ -809,6 +814,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
+        {siebAn && <Fachwerk welt={welt} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         {onLadeschritt && <StadtFertig onLadeschritt={onLadeschritt} />}
@@ -837,9 +843,12 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
           <Wesen wesen={KEINE_WESEN} zierde={neben.wesen} umgebung={nebenUmgebung!} boden={FLACH} fokus={atmoFokus} reagiert={!vr.presenting} />
-          <Suspense fallback={null}>
-            <TorOeffnung welt={neben.id} x={neben.ausgang[0]} y={0} z={neben.ausgang[1]} drehung={180} drinnen />
-          </Suspense>
+          {/* In der Stube ist die Tür Teil der Wand. */}
+          {neben.id !== 'stube' && (
+            <Suspense fallback={null}>
+              <TorOeffnung welt={neben.id} x={neben.ausgang[0]} y={0} z={neben.ausgang[1]} drehung={180} drinnen />
+            </Suspense>
+          )}
         </>
       )}
       <Suspense fallback={null}>

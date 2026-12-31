@@ -1,3 +1,4 @@
+import type { Haustuer } from '../../../nebenwelt/stuben';
 import type { Kamera as RennKamera } from '../../../schlitten/kamera';
 import type { CharacterMotionState, CharacterMoveInput } from '@brett-und-blatt/physik3d';
 import type { AvatarPoseRefState, ReitSitz, WorldVrWalkApi } from '@brett-und-blatt/welt3d';
@@ -96,6 +97,8 @@ export interface FrameEnv
     | 'onAufstehen' | 'blickRef' | 'onBlickEnde' | 'onMeldung' | 'onAuenOrt' | 'onTor' | 'greif' | 'mitmachen' | 'golf'
     | 'turm' | 'see' | 'schlitten' | 'drache' | 'pferd' | 'feld' | 'folgen' | 'graben'
   > {
+  /** Haustüren, hinter denen eine Stube liegt (`stadt=neu`). */
+  tueren: readonly Haustuer[];
   /** Versetzt die Figur wie eine Schnellreise. */
   warp: SceneProps['warpRef'];
   orte: SceneProps['geschichten']['orte'];
