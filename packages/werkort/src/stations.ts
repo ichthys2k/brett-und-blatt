@@ -2,7 +2,7 @@
  * Was man selbst aufstellt: Werkbank und Lehmofen. Jede Stelle nimmt ein Feld des Rasters ein; dessen vier Ecken gräbt niemand an.
  * Der Ofen rechnet nach der Uhrzeit, er schmilzt also auch weiter, wenn niemand spielt.
  */
-import { editable, type Region } from '@brett-und-blatt/gelaende';
+import { editable, inRegion, type Region } from '@brett-und-blatt/gelaende';
 
 export type StationKind = 'bench' | 'oven';
 /** Vierteldrehungen; bei 0 blickt die Vorderseite nach +z. */
@@ -28,8 +28,11 @@ export const cornersOf = ({ i, j }: Pick<Station, 'i' | 'j'>): readonly (readonl
 const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const KINDS: readonly string[] = ['bench', 'oven'] satisfies StationKind[];
 
-/** Liest die gesicherten Zeilen; `null` = beschädigt. Jede Stelle muss ganz in einem der Gebiete liegen. */
-export function readStations(v: unknown, regions: readonly Region[]): Station[] | null {
+/**
+ * Liest die gesicherten Zeilen; `null` = beschädigt. Jede Stelle muss ganz in einem der Gebiete liegen. `seamed`: Gebiete ohne
+ * festen Rand (offenes Land und Bauplätze). Dort genügt eine Ecke: Etwas darf über die Naht reichen, auch wenn der Nachbar inzwischen fehlt.
+ */
+export function readStations(v: unknown, regions: readonly Region[], seamed: readonly Region[] = []): Station[] | null {
   if (!Array.isArray(v) || v.length > MAX_STATIONS) return null;
   const taken = new Set<string>();
   const out: Station[] = [];
@@ -40,7 +43,8 @@ export function readStations(v: unknown, regions: readonly Region[]): Station[] 
     if (kind !== 'oven' && load > 0) return null;
     const station: Station = { kind: kind as StationKind, i: i as number, j: j as number, turn: turn as Turn, load, since };
     const corners = cornersOf(station);
-    if (!regions.some((region) => corners.every(([a, b]) => editable(region, a, b)))) return null;
+    const onSeam = corners.some(([a, b]) => seamed.some((region) => inRegion(region, a, b)));
+    if (!onSeam && !regions.some((region) => corners.every(([a, b]) => editable(region, a, b)))) return null;
     if (taken.has(`${i},${j}`)) return null;
     taken.add(`${i},${j}`);
     out.push(station);
