@@ -1,7 +1,7 @@
 import { CROPS, FARM_TOOLS, HOE_CHOICES, growTimes, hoeLabel, REFUSAL_TEXT, TEND_TEXT, farmSummary, feedText, findFarms, herdSummary, nextStageAt, plotSummary, type CropKind, type Fed, type HoeChoice, type StrokeRefusal, type TendRefusal } from '@brett-und-blatt/farmen';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import type { MaterialId } from '@brett-und-blatt/gelaende';
-import { BAR_MATERIALS, DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, bagContainer, deedHint, slotOf, type Deed } from '@brett-und-blatt/graben';
+import { BAR_MATERIALS, DIG_ITEMS, DIG_MODE, MATERIAL_COLORS, bagBar, deedHint, pourContainer, slotOf, type Deed } from '@brett-und-blatt/graben';
 import {
   EventFeed, HudRoot, Hotbar, KeyLegend, StatusBars, WorldMenu, useEventFeed, useHudKeys, useHudPad, useInputDevice, type HudPlacement, type WorldMenuSection,
 } from '@brett-und-blatt/hud';
@@ -116,7 +116,7 @@ export function ConsoleDig() {
   const noAction = () => undefined;
   useHudKeys({ spec: hud, mode, onSlot: choose, onAction: noAction, enabled: !paused });
   useHudPad({ spec: hud, mode, onAction: noAction, enabled: !paused });
-  const slots = useMemo(() => resolveHotbar(PROBE_HOTBAR, bag ? { beutel: bagContainer(bag, PROBE_ID) } : {}, DIG_ITEMS, HOF_HUDS[seed].actions), [bag, seed]);
+  const slots = useMemo(() => resolveHotbar(PROBE_HOTBAR, bag ? { beutel: pourContainer(bag, PROBE_ID) } : {}, DIG_ITEMS, HOF_HUDS[seed].actions), [bag, seed]);
   const graphics = useGrafikMenue();
 
   const askRestart = async () => {
