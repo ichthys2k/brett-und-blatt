@@ -9,6 +9,7 @@ import { TRACK_RULES, surveyTrack, travelTicks, type Alignment, type Survey, typ
 import { VEHICLE_LOADS, WARES } from '@brett-und-blatt/fabrik';
 import { CELL_M, locate, tileKey, type LiveField } from '@brett-und-blatt/gelaende';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import { snapshot, type SuggestJob } from './railSuggest';
 
 export { MAX_RAILS, readRails, type Rail } from '@brett-und-blatt/fabrik-gelaende/rails';
 
@@ -187,6 +188,20 @@ export function planRail(works: Works, pegs: readonly Peg[], { radius = RADIUS, 
   else if (from && to && from.area === to.area) problems.push('Das Gleis führt von einem Bauplatz zu einem anderen.');
   if (pegs.length < 2 && first && from) problems.push('Setze Punkte bis zu einem Lager auf dem anderen Platz.');
   return { track, survey: s, from, to, problems };
+}
+
+/** Auftrag für „Weg vorschlagen“ zwischen zwei Pflöcken. */
+export function suggestJob(works: Works, from: Peg, to: Peg, { radius, grade }: { radius: number; grade: number }): SuggestJob {
+  const [start, end] = trackOf(works, [from, to]).points;
+  return snapshot({ field: works.field, blocked: blockedBy(works) }, start!, end!, radius * 100, grade);
+}
+
+/** Ein Vorschlag als Pflöcke, die man ändert wie selbst gesetzte. */
+export function pegsOf(works: Works, track: Track): Peg[] {
+  return track.points.map((p) => {
+    const at = { x: p.x / 100, z: p.z / 100 };
+    return { ...at, up: Math.round(p.y - works.heightAt(at.x, at.z) * 100) / 100 + 0, build: p.build ?? 'earth' };
+  });
 }
 
 /** Fahrzeit des Zugs aus der vermessenen Strecke. */
