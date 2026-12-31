@@ -90,6 +90,8 @@ export interface SteuerungOptionen {
   tippe?: (feld: number) => boolean;
   /** Das Werkzeug sieht nur nach: Schon ein A ohne Ergebnis führt in die Leiste. */
   schaut?: () => boolean;
+  /** Ruht: Die Figurensicht hat ihre eigene Belegung, Stick und Steuerkreuz gehören der Figur. */
+  aus?: boolean;
 }
 
 export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: RefObject<KameraGriff | null>, optionen: SteuerungOptionen = {}): void {
@@ -101,7 +103,7 @@ export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: Re
   const umsonst = useRef<number | null>(null);
 
   useDirectGamepad(({ rightStick: { x, y } }) => {
-    if (!x && !y && !stickAktiv.current) return;
+    if (optionen.aus || (!x && !y && !stickAktiv.current)) return;
     stickAktiv.current = x !== 0 || y !== 0;
     griff.current?.schiebe(x, y);
   });
@@ -124,7 +126,7 @@ export function useSteuerung(bauer: Bauer, tue: (h: Handlung) => void, griff: Re
   };
 
   useInputIntent((intent, quelle) => {
-    if (verdeckt() || intent === 'menu' || intent === 'toggleCursor') return false;
+    if (optionen.aus || verdeckt() || intent === 'menu' || intent === 'toggleCursor') return false;
     const taste = quelle === 'keyboard';
     if (taste && !istRichtung(intent) && intent !== 'confirm' && intent !== 'cancel') return false;
     const h = ABSICHTEN[intent];

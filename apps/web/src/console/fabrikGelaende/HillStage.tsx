@@ -312,13 +312,18 @@ export function HillCamera({ runner, active, building, griff, surface }: {
 }
 
 /** Finger und Maus auf dem Hang, dazu das Geisterbild. */
-export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surface?: HTMLElement | undefined }) {
-  const { runner, bauers, active, marker, selected, surface } = props;
+export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
+  surface?: HTMLElement | undefined;
+  /** Nur die Vorschau, ohne Zeiger-Ereignisse (Figurensicht). */
+  passiv?: boolean;
+}) {
+  const { runner, bauers, active, marker, selected, surface, passiv } = props;
   const { camera, gl } = useThree();
   const ghost = useRef<InstancedMesh>(null);
   const latest = useRef(props);
   latest.current = props;
   useEffect(() => {
+    if (passiv) return undefined;
     const el = surface ?? gl.domElement;
     const ray = new Raycaster();
     const fingers = new Set<number>();
@@ -448,7 +453,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & { surfac
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
     };
-  }, [camera, gl, runner, surface]);
+  }, [camera, gl, runner, surface, passiv]);
 
   const [form, stuff] = useMemo(() => [new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false })], []);
   useEffect(() => () => {

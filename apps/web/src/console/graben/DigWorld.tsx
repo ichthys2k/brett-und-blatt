@@ -41,16 +41,17 @@ const openGround: NonNullable<WorkPlace['land']> = {
   closed: (tx, tz) => SHARED_MINE_REGIONS.some((r) => tx >= r.tx && tx < r.tx + r.tw && tz >= r.tz && tz < r.tz + r.th),
 };
 
-function openSource(at: Place, planning: boolean): DigSource {
+/** `closed`: weitere Kacheln, die zu bleiben. */
+function openSource(at: Place, planning: boolean, closed: (tx: number, tz: number) => boolean): DigSource {
   const welt = holeSpielWelt();
   const id = at === 'home' ? homeId() : PROBE_IDS[at];
   const area = at === 'slope' ? SLOPE : DEPOSITS;
   const fresh = () => freshDigSite(welt, id, area);
-  return { id, world: DIG_VERSIONS, place: { ...digPlace(welt, area), ...(planning ? { land: openGround } : {}) }, fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
+  return { id, world: DIG_VERSIONS, place: { ...digPlace(welt, area), ...(planning ? { land: { ...openGround, closed: (tx: number, tz: number) => openGround.closed!(tx, tz) || closed(tx, tz) } } : {}) }, fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */
-export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten'> {
+export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten' | 'baut'> {
   /** `digging`: Die Grube ist da und stellt das gemeinsame Höhenfeld. */
   inhalt: (digging: boolean) => ReactNode;
   field: LiveField | null;
@@ -58,6 +59,8 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   depot?: DigBinding['depot'];
   /** Die Bauplätze, in die Geländeaufträge hineinreichen dürfen. */
   grounds?: (() => readonly OrderGround[]) | undefined;
+  /** Liegt auf dieser Kachel ein Bauplatz? Fehlt, solange die Fabrik lädt; dann öffnet sich nirgends Land. */
+  plotAt?: ((tx: number, tz: number) => boolean) | undefined;
   covered: boolean;
   /** Wo man an der Fabrik ankommt, ob man schon dort ist, und ob sie gerade LT für sich braucht. */
   spot: { x: number; z: number; yaw: number };
@@ -112,9 +115,11 @@ export function DigWorld({ mine, home = false, guest, planning = false }: { mine
 function DigPlay({ at, mine, room, other, guest, planning }: { at: Place; mine: string | undefined; room: CityRoom | null; other: DigBinding['other']; guest: DigGuest | undefined; planning: boolean }) {
   const together = mine !== undefined;
   const [source, setSource] = useState<DigSource | null>(null);
+  const guestRef = useRef(guest);
+  guestRef.current = guest;
   // Erst nach dem ersten Bild, sonst bliebe der Ladebildschirm aus, solange die Welt entsteht.
   useEffect(() => {
-    const timer = window.setTimeout(() => setSource(openSource(at, planning)));
+    const timer = window.setTimeout(() => setSource(openSource(at, planning, (tx, tz) => guestRef.current !== undefined && guestRef.current.plotAt?.(tx, tz) !== false)));
     return () => window.clearTimeout(timer);
   }, [at, planning]);
   const digging = useDigging(source);
@@ -232,6 +237,7 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   const plots = guest?.travel;
   const reise = guest?.reise;
   const tasten = guest?.tasten;
+  const baut = guest?.baut;
   // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
   const travel = useMemo(() => {
     if (!spot) return undefined;
@@ -239,8 +245,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
     return [...(atFactory ? ways.reverse() : ways), ...(plots ?? [])];
   }, [spot, start, atFactory, plots]);
   const werk = useMemo(
-    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}), tasten }),
-    [start, ready, inhalt, solids, frei, travel, context, reise, tasten],
+    () => ({ start, inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}), tasten, ...(baut ? { baut } : {}) }),
+    [start, ready, inhalt, solids, frei, travel, context, reise, tasten, baut],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} />;
 }

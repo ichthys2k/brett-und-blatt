@@ -1,6 +1,7 @@
 /* Allein mit Anlieferung (`?anlieferung=1`): Baustellen setzen, abbrechen, fertig werden lassen, „Zurück“ und „Vor“, nichts geht verloren. */
 import { BUILDING, WARE, WARES, changeStock, type WareId } from '@brett-und-blatt/fabrik';
 import { gebracht, starteAnlieferung } from '@brett-und-blatt/fabrik-gelaende/baustellen';
+import type { Erdarbeit } from '@brett-und-blatt/fabrik-gelaende/erdarbeit';
 import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { HANG, Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { newProject } from '@brett-und-blatt/fabrik-gelaende/projects';
@@ -83,6 +84,18 @@ describe('Allein mit Anlieferung', () => {
     expect(f.state()).toEqual({ sites: 0, houses: 1, yard: 15, bag: 0 });
     // Das fertige Haus wird gleich gesichert.
     expect(f.runner.changes).toBe(before + 1);
+  });
+
+  it('schickt die Arbeiter zu jeder vollen Sekunde an die Geländeaufträge, außer wo nur zugesehen wird', () => {
+    const f = alone(0);
+    const schritt = vi.fn();
+    f.works.erdarbeit = { schritt } as unknown as Erdarbeit;
+    f.run(3);
+    const tick = f.hill.site.tick;
+    expect(schritt.mock.calls.map(([t]) => t)).toEqual([tick - 40, tick - 20, tick]);
+    f.runner.lock('gesperrt');
+    f.run(2);
+    expect(schritt).toHaveBeenCalledTimes(3);
   });
 
   it('wertet ein Lasttier auf, sichert es und sagt, was fehlt', () => {

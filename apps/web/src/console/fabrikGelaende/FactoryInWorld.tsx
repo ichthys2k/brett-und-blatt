@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { BufferGeometry, LineBasicMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BuildSlot } from './buildSlot';
+import { FigurZeiger } from './FigurZeiger';
 import { clear } from './cleared';
 import { footprints, withVillage } from './footprints';
 import { BuildScene } from './buildScene';
@@ -179,8 +180,10 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
       <primitive object={scene.areas.root} />
       {build && (
         <>
-          <HillCamera runner={runner} active={build.stage.active} building={building} griff={build.stage.griff} surface={build.surface} />
-          <Pointer {...build.stage} surface={build.surface} />
+          {build.onAim
+            ? <FigurZeiger runner={runner} stage={build.stage} feet={feet} onAim={build.onAim} />
+            : <HillCamera runner={runner} active={build.stage.active} building={building} griff={build.stage.griff} surface={build.surface} />}
+          <Pointer {...build.stage} surface={build.surface} passiv={build.onAim !== undefined} />
           {build.stage.aim && <Borders runner={runner} at={build.stage.aim} />}
         </>
       )}

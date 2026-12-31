@@ -19,6 +19,7 @@ import { Builders, MAX_PLOTS, PLOTS_FULL, PLOTS_FULL_GROUP, areaOf, recordOf, ta
 import { Shares } from './shares';
 import { liftsLines } from './projects';
 import type { Fuhrwerk } from './fuhren';
+import type { Erdarbeit } from './erdarbeit';
 
 /** Das Lager mit dieser Nummer, falls es steht. */
 function storeAt(site: Site, id: number): BuildingNode | null {
@@ -96,6 +97,9 @@ export class Works {
 
   /** Arbeiter und ihre Fuhren (`baustellen.ts`). `null`: ohne Anlieferung, Häuser stehen sofort. */
   fuhrwerk: Fuhrwerk | null = null;
+
+  /** Arbeiter an Geländeaufträgen, nur am eigenen Stand mit Graben daneben. Wird nie gesichert. */
+  erdarbeit: Erdarbeit | null = null;
 
   /** Waren der Fernländer, von denen eine Probe da ist. */
   samples: readonly number[] = [];

@@ -24,6 +24,7 @@ import { InfoButton } from './BuildingInfo';
 import { TOOL_HELP } from './buildingInfo';
 import { TROUBLE_TEXT } from './persist';
 import { ghostHeight, type HillGrip, type StageProps } from './HillStage';
+import type { BuildHand } from './FigurBau';
 import { LineEditor, LinesDialog, NO_PAIR, SortRow, StoreCard, newDraft } from './Transport';
 import type { Runner } from './runner';
 import { SettlementDialog, settlementLine, useSettlementNews } from './Settlement';
@@ -100,7 +101,11 @@ export type BuildStage = Omit<StageProps, 'welt' | 'onMeasure'>;
  * Alles rund ums Bauen, solange der Aufrufer angezeigt wird (Tasten und Controller hängen daran). `note` steht da, solange nichts
  * anderes anliegt. `signs` gehört in die obere, `tools` (samt Fenstern) an das Ende der `.ezw`-Fläche.
  */
-export function useHillBuild(runner: Runner, note: string, griff: RefObject<HillGrip | null>, founding?: Founding, restart?: () => Promise<boolean>): { stage: BuildStage; signs: ReactNode; tools: ReactNode } {
+export function useHillBuild(
+  runner: Runner, note: string, griff: RefObject<HillGrip | null>, founding?: Founding, restart?: () => Promise<boolean>,
+  /** Die Figur baut selbst: eigene Belegung (`FigurBau.tsx`), und kein Knopf bekommt den Fokus. */
+  figur = false,
+): { stage: BuildStage; signs: ReactNode; tools: ReactNode; hand: BuildHand; window: boolean } {
   const { works } = runner;
   const [tool, setTool] = useState<Tool>('schauen');
   const [house, setHouse] = useState<number>(HOUSES[0]!);
@@ -229,7 +234,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     }
     // Nach der Wahl geht es auf dem Feld weiter; wer mit Tasten oder Controller „Haus“ wählt, kommt erst in die Häuserliste.
     (document.activeElement as HTMLElement | null)?.blur();
-    if (next === 'haus' && tool !== 'haus' && inputSource !== 'pointer') setTimeout(() => document.querySelector<HTMLElement>('.hfa-liste [aria-pressed="true"]')?.focus());
+    if (next === 'haus' && tool !== 'haus' && inputSource !== 'pointer' && !figur) setTimeout(() => document.querySelector<HTMLElement>('.hfa-liste [aria-pressed="true"]')?.focus());
     setTool(next);
     setSelected(null);
     setPicked(null);
@@ -240,7 +245,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
       setStraight(sorter);
     }
     for (const b of bauers) b.nimm(handFor(next, type, ware, sorter));
-  }, [runner, bauers, house, sorted, straight, tool, inputSource, handFor]);
+  }, [runner, bauers, house, sorted, straight, tool, inputSource, handFor, figur]);
   /** Zum anderen Bauplatz wechseln; Angefangenes bleibt nicht liegen. */
   const enter = useCallback((area: number) => {
     const before = bauers[activeRef.current]!;
@@ -402,14 +407,14 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     if (tool === 'halde') {
       const open = hill.heapAt(cell) !== null;
       const done = mark(active, cell, heapSize);
-      if (done && open) setTimeout(() => document.querySelector<HTMLElement>('.hfa-karte [data-bauen]')?.focus());
+      if (done && open && !figur) setTimeout(() => document.querySelector<HTMLElement>('.hfa-karte [data-bauen]')?.focus());
       return done;
     }
     if (tool === 'schauen') {
       const done = inspect(active, cell);
       // Mit Tasten oder Controller geht es auf der Karte des Lagers weiter.
       const b = hill.site.buildings.get(hill.site.owner[cell]!);
-      if (done && (b?.type.kind === 'store' || b?.type.id === BUILDING.quarry || (!b && (hill.heapAt(cell) || hill.baustelleAt(cell))))) setTimeout(() => document.querySelector<HTMLElement>('.hfa-karte [data-bauen]')?.focus());
+      if (done && !figur && (b?.type.kind === 'store' || b?.type.id === BUILDING.quarry || (!b && (hill.heapAt(cell) || hill.baustelleAt(cell))))) setTimeout(() => document.querySelector<HTMLElement>('.hfa-karte [data-bauen]')?.focus());
       return done;
     }
     // Was nur das Gelände verbietet (Steinbruch ohne Kalk, zu steil), weiß die Hand nicht.
@@ -466,7 +471,7 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     }
   }, [bauer, runner, choose, selected, picked]);
   useTasten(act);
-  useSteuerung(bauer, act, griff, { breite: hill.area.side, tippe: use, schaut: () => tool === 'schauen' });
+  useSteuerung(bauer, act, griff, { breite: hill.area.side, tippe: use, schaut: () => tool === 'schauen', aus: figur });
 
   // Bei mehreren Plätzen zählt, was auf diesem staut.
   const stuck = (hill.area.plot ? [runner.pulses[active]] : runner.pulses.slice(0, 2)).reduce((sum, p) => sum + (p?.straenge.reduce((n, v) => n + (v & 128 ? 1 : 0), 0) ?? 0), 0);
@@ -488,7 +493,8 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
   const places = founding ? count : 2;
   // In der gemeinsamen Stadt entsteht ein Platz weiter nur über die Rückfrage.
   // Mit Tasten und Controller gilt nur der Zeiger auf dem Platz.
-  const mouse = inputSource === 'pointer' ? hover : null;
+  // In der Figurensicht zeigt das Fadenkreuz wie eine Maus.
+  const mouse = figur || inputSource === 'pointer' ? hover : null;
   const free = founding && !founding.group && tool === 'haus' && mouse && runner.locked === null ? outsideAt(mouse.x, mouse.z) : null;
   const ghost = (() => {
     if (!free) return undefined;
@@ -531,8 +537,35 @@ export function useHillBuild(runner: Runner, note: string, griff: RefObject<Hill
     },
   });
 
+  const hand: BuildHand = {
+    use: (outside) => {
+      const cell = bauer.zeiger;
+      if (cell !== null) use(cell);
+      else if (outside && founding) {
+        if (tool === 'schauen') askNew(outside.x, outside.z);
+        else if (tool === 'haus' && !founding.group) buildOutside(outside.x, outside.z);
+      }
+    },
+    cancel: () => {
+      if (selected) setSelected(null);
+      else if (picked) setPicked(null);
+      else if (!bauer.verwirf()) {
+        if (tool === 'schauen') return false;
+        choose('schauen');
+      }
+      return true;
+    },
+    demolish: () => act({ art: 'abreissen' }),
+    cycle: (step) => {
+      const at = Math.max(0, TOOLS.findIndex((t) => t.id === tool));
+      choose(TOOLS[(at + step + NUMBERED_TOOLS) % NUMBERED_TOOLS]!.id);
+    },
+  };
+
   return {
-    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: inputSource !== 'pointer' },
+    hand,
+    window: dialog !== null,
+    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: !figur && inputSource !== 'pointer' },
     signs: (
       <>
         <TopSigns
