@@ -3,7 +3,7 @@
  * Boden liegt. Am Rechner und am Tablet offen, auf schmalen oder flachen Bildschirmen zugeklappt mit den Summen auf dem Knopf.
  * Was die Fabrik fördert und verbraucht, wird höchstens einmal je Sekunde nachgesehen.
  */
-import { WARE, WARES } from '@brett-und-blatt/fabrik';
+import { WARE, WARES, type Site } from '@brett-und-blatt/fabrik';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Price, Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { supplyOf, usable } from '@brett-und-blatt/fabrik-gelaende/supply';
@@ -28,14 +28,14 @@ const Goods = ({ list }: { list: Price }) => (
   <ul>{list.map(([ware, n]) => <Chip key={ware} ware={ware}>{num(n)} {WARES[ware]!.name}</Chip>)}</ul>
 );
 
-export function SupplyPanel({ hill, purse }: { hill: Hill; purse: Purse | null }) {
+export function SupplyPanel({ hill, purse, near }: { hill: Hill; purse: Purse | null; near: readonly Site[] }) {
   const [open, setOpen] = useState(() => matchMedia(ROOMY).matches);
   const [, setSeen] = useState('');
   useEffect(() => {
-    const timer = window.setInterval(() => setSeen(JSON.stringify(supplyOf(hill, purse))), 1000);
+    const timer = window.setInterval(() => setSeen(JSON.stringify(supplyOf(hill, purse, near))), 1000);
     return () => window.clearInterval(timer);
-  }, [hill, purse]);
-  const supply = supplyOf(hill, purse);
+  }, [hill, purse, near]);
+  const supply = supplyOf(hill, purse, near);
   const all = usable(supply);
   return (
     <section className="hfa-vorrat" data-testid="hill-vorrat" data-offen={open ? '' : undefined} aria-label={`Vorrat auf dem Platz ${hill.area.name}`}>
@@ -72,6 +72,12 @@ export function SupplyPanel({ hill, purse }: { hill: Hill; purse: Purse | null }
           )}
           <dt>{supply.own ? 'Deine Lager' : 'Lager'}</dt>
           <dd>{supply.stored.length > 0 ? <Goods list={supply.stored} /> : <p>{supply.stores === 0 ? 'noch keines gebaut' : 'leer'}</p>}</dd>
+          {supply.near.length > 0 && (
+            <>
+              <dt>{supply.own ? 'Deins in der Nachbarschaft' : 'In der Nachbarschaft'}</dt>
+              <dd><Goods list={supply.near} /></dd>
+            </>
+          )}
           <dt>Im Boden</dt>
           <dd>
             {supply.ground.length === 0 && !supply.water ? <p>kein Vorkommen</p> : (
