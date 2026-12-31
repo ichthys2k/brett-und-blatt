@@ -10,6 +10,7 @@ import type { WeltTeil } from '../spec';
 import type { ZeilenHaus } from './haeuser';
 import { HAUS_TRAUFE } from './hausNetz';
 import { inMauer, STADT_INNEN } from './plan';
+import { SPREUERHOF } from './spreuerhof';
 
 /**
  * Augenhöhen über dem Boden, für die je eine Tabelle gilt (Ich-Ansicht, nah, gewöhnliche Kamera): Je tiefer das Auge,
@@ -153,6 +154,39 @@ export class Sichttabelle {
         }
       }
     }
-    return true;
+    return !this.durchSchlitz(ax, az, bx, bz, h, zielX, zielZ, y1, davor);
+  }
+
+  /*
+   * Die Spreuerhofstraße ist schmaler als der Abstand der Augpunkte: Deshalb zusätzlich die Strahlen prüfen, die genau
+   * durch ihre Mitte gehen. Ist einer frei, wird der Block gezeichnet.
+   */
+  private durchSchlitz(ax: number, az: number, bx: number, bz: number, h: number, zielX: readonly number[], zielZ: readonly number[], y: number, davor: readonly Kasten[]): boolean {
+    const sz = (SPREUERHOF.z0 + SPREUERHOF.z1) / 2;
+    for (const sx of [SPREUERHOF.mitte - 0.35, SPREUERHOF.mitte, SPREUERHOF.mitte + 0.35]) {
+      for (const tx of zielX) {
+        for (const tz of zielZ) {
+          // Der Teil der Geraden vom Ziel durch den Schlitz, der hinter ihm in der Zelle liegt.
+          let von = 1;
+          let bis = 1e6;
+          for (const [t, s, p, q] of [[tx, sx, ax, bx], [tz, sz, az, bz]] as const) {
+            const d = s - t;
+            if (Math.abs(d) < 1e-9) {
+              if (s < p || s > q) bis = 0;
+              continue;
+            }
+            const [m, n] = [(p - t) / d, (q - t) / d].sort((u, v) => u - v) as [number, number];
+            von = Math.max(von, m);
+            bis = Math.min(bis, n);
+          }
+          if (von > bis) continue;
+          const mitte = (von + bis) / 2;
+          const ex = tx + (sx - tx) * mitte;
+          const ez = tz + (sz - tz) * mitte;
+          if (!davor.some((q) => !(ex > q[0] && ex < q[3] && ez > q[2] && ez < q[5] && h < q[4]) && trifft(ex, h, ez, tx, y, tz, q))) return true;
+        }
+      }
+    }
+    return false;
   }
 }

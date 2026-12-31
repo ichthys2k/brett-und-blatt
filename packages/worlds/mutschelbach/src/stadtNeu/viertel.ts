@@ -25,6 +25,7 @@ import { neuerBoden } from './boden';
 import { NEUE_HAEUSER } from './haeuser';
 import { inMauer } from './plan';
 import { GASSE_NORD, GASSE_SUED, raeume, vorDerMauer } from './raum';
+import { hoheNachbarn, ohneSeitenplatten, spreuerhofBau, spreuerhofSchilder } from './spreuerhof';
 import { stadtNeuAn } from './an';
 
 export { stadtNeuAn };
@@ -44,8 +45,8 @@ const STURZ = 3.8;
 const NORD = GASSE_NORD;
 const SUED = GASSE_SUED;
 
-/** Lücken zwischen den Häusern, als Spannen in x (mit etwas Überstand in die Häuser). */
-const LUECKEN_NORD: readonly (readonly [number, number])[] = [[-53.8, -51.2], [-44.8, -43.2], [-36.8, -35.2], [-28.8, -27.2], [-20.8, -19.2]];
+/** Lücken zwischen den Häusern, als Spannen in x (mit etwas Überstand in die Häuser). Bei x = -44 liegt die Spreuerhofstraße. */
+const LUECKEN_NORD: readonly (readonly [number, number])[] = [[-53.8, -51.2], [-36.8, -35.2], [-28.8, -27.2], [-20.8, -19.2]];
 const LUECKEN_SUED: readonly (readonly [number, number])[] = [[-53.8, -51.2], [-44.8, -43.2], [-36.8, -35.2], [-28.8, -27.2], [-20.8, -19.2], [-12.8, -11.2], [-4.8, -4.0]];
 
 /** Ein Tor quer zur Gasse: Mauer von `z0` bis `z1` bei `x`, mit einer Öffnung von `von` bis `bis`. */
@@ -114,7 +115,7 @@ export function viertelBau(): Bau {
     b.put(TOWN, 'road', [x, 0.03, -21.5], 0, [7.8, 1, 2.8]);
   }
   // Auf der gewonnenen Fläche: Bäume und Bänke entlang der Nordzeile.
-  for (const x of [-44, -28.2, -16.8]) b.put(TOWN, 'tree', [x, 0, -36.6], 0, 2.6, true);
+  for (const x of [-36, -28.2, -16.8]) b.put(TOWN, 'tree', [x, 0, -36.6], 0, 2.6, true);
   for (const x of [-39.8, -22.4]) b.put(TOWN, 'stall-bench', [x, 0, -37.6], 0, 2);
   b.from = 'viertel-wirtshaus-schmuck';
   // Fahnen am äußeren Tor zur Hauptstraße.
@@ -169,8 +170,9 @@ export function neueStadt(welt: Welt): NeueStadt {
   const w1 = vorDerMauer(mitBlockern({ ...w0, teile: w0.teile.filter((t) => !alt(t, t.pos[0], t.pos[2])) }, w0.blocker.filter((q) => !alt(q, ...mitte(q)))));
   const gasse = viertelBau();
   const stadt = stadtBauten();
-  const teile = [...w1.teile, ...gasse.teile, ...stadt.teile];
-  const blocker = [...w1.blocker, ...gasse.blocker, ...stadt.blocker];
+  const hof = spreuerhofBau();
+  const teile = [...w1.teile.filter(ohneSeitenplatten), ...gasse.teile, ...stadt.teile, ...hof.teile];
+  const blocker = [...w1.blocker.map(hoheNachbarn), ...gasse.blocker, ...stadt.blocker];
   const { bau, kuerzungen } = zeilenBau(freizuhalten(teile, blocker));
   const haeuser = NEUE_HAEUSER;
   // Zierde, die jetzt in einem Haus stünde, verschwindet.
@@ -188,7 +190,8 @@ export function neueStadt(welt: Welt): NeueStadt {
     // Bäume im Auslauf vor der Mauer stehen auf dem neuen Boden.
     .map((t): WeltTeil => (t.from === 'wald' ? { ...t, pos: [t.pos[0], t.pos[1] + boden.y(t.pos[0], t.pos[2]) - w1.relief.y(t.pos[0], t.pos[2]), t.pos[2]] } : t));
   const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...haeuserFlaechen];
-  return { welt: mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile], zeilenHaeuser: haeuser }, fest), boden), kuerzungen };
+  const wegweiser = [...(w1.wegweiser ?? []), ...spreuerhofSchilder()];
+  return { welt: mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile], zeilenHaeuser: haeuser, wegweiser }, fest), boden), kuerzungen };
 }
 
 export function mitNeuerStadt(welt: Welt, an: boolean): Welt {

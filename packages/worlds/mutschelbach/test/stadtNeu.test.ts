@@ -13,6 +13,7 @@ import { FUELLHAUS, raeume } from '../src/stadtNeu/raum';
 import { freizuhalten, mitNeuerStadt, stadtNeuAn, TORE_NEU } from '../src/stadtNeu/viertel';
 import { zeilenBau } from '../src/stadtNeu/bauten';
 import { NEUE_HAEUSER } from '../src/stadtNeu/haeuser';
+import { inDerStrasse, laengsBlick, SPREUERHOF } from '../src/stadtNeu/spreuerhof';
 import { glockenOrt } from '../src/glocke';
 import { neuerBoden } from '../src/stadtNeu/boden';
 import { hausNetz } from '../src/stadtNeu/hausNetz';
@@ -84,11 +85,30 @@ describe('Stadt neu: Wirtshausviertel', () => {
     expect(ziele.filter(([id]) => id.startsWith('tisch-') || id === 'spielort-wirtshaus').every(([, x, z]) => nachher(x, z))).toBe(true);
   });
 
-  it('die Gasse ist nur durch die zwei Torhäuser zu betreten', () => {
+  it('die Spreuerhofstraße: auch schräg angesteuert kommt man durch und bleibt nirgends hängen', () => {
+    const { mitte, z0, z1 } = SPREUERHOF;
+    for (const [x, winkel] of [[mitte, 0], [mitte - 0.15, 0.2], [mitte + 0.15, -0.2], [mitte, 0.15], [mitte, -0.15], [mitte - 0.8, 0.6], [mitte + 0.8, -0.6]] as const) {
+      // Nach Norden hinein und wieder zurück nach Süden.
+      for (const [start, richtung, fertig] of [[z1 + 0.6, -1, (z: number) => z < z0 - 0.4], [z0 - 0.6, 1, (z: number) => z > z1 + 0.4]] as const) {
+        let p: [number, number] = [x, start];
+        for (let i = 0; i < 400 && !fertig(p[1]); i += 1) p = mitOrten.gehe(p[0], p[1], Math.sin(winkel) * 0.07, richtung * Math.cos(winkel) * 0.07, RADIUS);
+        expect(fertig(p[1]), `x=${x} winkel=${winkel} richtung=${richtung} bei ${p}`).toBe(true);
+      }
+    }
+    // Quer zur Straße geschaut, dreht sich die Kamera zurück in die Längsrichtung.
+    let yaw = Math.PI / 2 + 0.2;
+    for (let i = 0; i < 120; i += 1) yaw = laengsBlick(yaw, 1 / 60);
+    expect(yaw).toBeCloseTo(Math.PI, 3);
+    expect(inDerStrasse(mitte, (z0 + z1) / 2)).toBe(true);
+    expect(mitOrten.wegweiser?.some((t) => t.text === 'Spreuerhofstraße')).toBe(true);
+    expect(mitOrten.teile.some((t) => t.from === 'brettgasse-haeuser' && t.model === 'wall-wood-block')).toBe(true);
+  });
+
+  it('die Gasse ist nur durch die zwei Torhäuser und die Spreuerhofstraße zu betreten', () => {
     const innen = ankunftVon('tisch-karten-1')!;
     expect(erreichbar(mitOrten)(...innen)).toBe(true);
     const tore = TORE_NEU.filter((t) => t.x === -4.2 || t.x === -53.8);
-    const zu = erreichbar(mitOrten, (x, z) => tore.some((t) => Math.abs(x - t.x) < 0.7 && z > t.von - 0.5 && z < t.bis + 0.5));
+    const zu = erreichbar(mitOrten, (x, z) => tore.some((t) => Math.abs(x - t.x) < 0.7 && z > t.von - 0.5 && z < t.bis + 0.5) || (Math.abs(x - SPREUERHOF.mitte) < 0.6 && z > SPREUERHOF.z0 && z < SPREUERHOF.z1));
     expect(zu(...innen)).toBe(false);
   });
 
@@ -119,6 +139,9 @@ describe('Stadt neu: Wirtshausviertel', () => {
     expect(t.verdeckt(z, [-34, 0, 15, -30, 40, 19])).toBe(false);
     // Unter den Torstürzen sieht man durch: Die Wand dahinter bleibt.
     expect(t.verdeckt(zelleAn(-16, 2.3, -23)!, [-54.1, 0, -39.5, -53.5, 6.2, -24.2])).toBe(false);
+    // Durch die Spreuerhofstraße gesehen bleibt auch Fernes dahinter.
+    const vor = zelleAn(SPREUERHOF.mitte, 2, SPREUERHOF.z1 + 3)!;
+    expect(t.verdeckt(vor, [SPREUERHOF.mitte - 0.5, 0, -52, SPREUERHOF.mitte + 0.5, 1, -51])).toBe(false);
     // Die Gasse selbst bleibt.
     expect(t.verdeckt(z, [-48, 0, -29, -44, 1, -26])).toBe(false);
   });

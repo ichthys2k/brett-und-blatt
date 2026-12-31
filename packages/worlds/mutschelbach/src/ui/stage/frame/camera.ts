@@ -1,3 +1,5 @@
+import { STADT_NEU } from '../../../stadtNeu/an';
+import { GASSE_ABSTAND, inDerStrasse, laengsBlick } from '../../../stadtNeu/spreuerhof';
 import { AUFSTIEG_AB, aufsitzKurs, BRUELLEN, figurOrt } from '../../../drache/ankunft';
 import { inKartenOrt } from '../../../kartenorte';
 import { prefersReducedMotion } from '@brett-und-blatt/welt3d';
@@ -50,12 +52,15 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
     const schwimmt = !flug && !fahrt && phys !== null && isInWater(phys);
     flugSicht.current += ((flug ? 1 : 0) - flugSicht.current) * (1 - Math.exp(-dt * 2.5));
     const hoch = flug ? flugSicht.current : 0;
+    // In der Spreuerhofstraße (`stadt=neu`) schaut die Kamera längs, sonst läge sie in den Hauswänden.
+    const gasse = STADT_NEU && !dort && !flug && inDerStrasse(s.pos[0], s.pos[2]);
+    if (gasse) s.yaw = laengsBlick(s.yaw, dt);
     const kamera = orbitCamera({
       feet: flug ? [s.pos[0], s.pos[1] + REITHOEHE * hoch, s.pos[2]] : beritten ? [s.pos[0], s.pos[1] + 0.25, s.pos[2]] : s.pos,
       yaw: s.yaw,
       elevation: s.pitch,
       // Im Flug weiter weg, damit der Greif ganz im Bild ist.
-      distance: flug ? abstand.current + (Math.max(10, abstand.current) * flugWeite(camera) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : beritten && abstand.current > 0 ? Math.max(7, abstand.current) + pferdTempo * 0.08 : abstand.current,
+      distance: flug ? abstand.current + (Math.max(10, abstand.current) * flugWeite(camera) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : beritten && abstand.current > 0 ? Math.max(7, abstand.current) + pferdTempo * 0.08 : gasse ? Math.min(abstand.current, GASSE_ABSTAND) : abstand.current,
       eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
       blocked: (x, z, y) =>
         dort
