@@ -617,6 +617,7 @@ Pakete P2 bis P5, P7 und P10 desselben Plans, Regeln in `packages/fabrik-gelaend
 - **Pausen:** Bis zu einer Minute rechnen auch die Träger genau nach (`laufe`), mit demselben Ergebnis wie ohne Pause. War es länger, wird beim Wiederkommen jede Baustelle fertig, für die alles da ist (`vollende`, `bringeOhneWege`); was zu einer anderen Baustelle schon unterwegs war oder dort liegt, bleibt dort. Gemessen wird am Takt des Fuhrwerks, weil der Server nur die Fabrik nachholt (`absence.ts`). Wer einen Stand nur ansieht, holt nichts nach.
 - **Beschädigtes** macht den Stand nie unladbar: Sind die Fuhren unlesbar, beginnt das Fuhrwerk neu und die Baustellen bestellen, was ihnen fehlt; was geliefert oder unterwegs war, ist dann weg. Fehlt eine Baustelle, kommt ihr Bestelltes, soweit schon geholt, ins Baulager. `gleicheAb` passt auch an, wenn sich ein Preis ändert.
 - **Platz entfernen** nimmt seine Baustellen samt allem mit, was dort liegt oder dorthin unterwegs ist, wie bei den Linien. Die Arbeiter bleiben und helfen weiter in ihrem Umkreis.
+- **Gleise** bestellen im selben Fuhrwerk mit Vorrang 0, also nach den Baustellen (`bestelleGleis`). Beim Laden bleiben Bestellungen mit Schienen stehen, bis die Web-App sie ihren Planungen zuordnet; fehlt ihr Platz, kommt das Material ins Baulager des nächsten.
 - **Besucher** einer Stadt bekommen `baustellen` und `fuhren` nicht (`shownEntries`), weil dort steht, wer gesetzt hat.
 - **Zuerst bauen (P5):** Der Zug `rush` gibt der Bestellung Vorrang 2; wer schon unterwegs ist, bringt erst zu Ende. Öffentlich nur für die eigene Baustelle (`city.ts`), nicht im Protokoll.
 - **Bild (P5):** Gerüst und wachsende Stapel je Baustelle und ein Stapel beim Baulager, solange dort etwas liegt, in einem Zeichenaufruf (`buildScene.ts`). Arbeiter mit Auftrag gehen geradeaus, ohne Auftrag stehen sie beim Baulager und springen beim Wechsel dorthin (`carriers.ts`); bis P7 sehen Träger, Esel und Ochsenkarren aus wie die der Linien.
@@ -628,7 +629,7 @@ Pakete P2 bis P5, P7 und P10 desselben Plans, Regeln in `packages/fabrik-gelaend
 
 ## Arbeiter an Geländeaufträgen (31.12.2026)
 
-Paket P9 desselben Plans, erster Anschluss: `packages/fabrik-gelaende/src/erdarbeit.ts`. Bahnbestellungen und Großprojekte fehlen noch.
+Paket P9 desselben Plans, erster Anschluss: `packages/fabrik-gelaende/src/erdarbeit.ts`. Bestellungen für Gleise stehen in `docs/spiele/bahnplanung.md` (B6), Großprojekte fehlen noch.
 
 - **Wo:** nur am eigenen Stand mit Anlieferung und Graben daneben, zum Erproben unverlinkt `#/welt/mutschelbach?aufbau=1&anlieferung=1&auftrag=1` (`auftrag=1` zeigt „Gelände planen“). Nicht am gemeinsamen Berg, nicht in Städten, nicht, wo nur zugesehen wird.
 - **Wer:** alle, die gerade keine Fuhre für eine Baustelle haben. Bekommt jemand eine, lässt er die Erdarbeit sofort liegen. Träger graben, fällen und tragen, Lasttiere tragen nur. Je Sekunde bricht höchstens einer auf.

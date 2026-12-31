@@ -7,15 +7,15 @@
  *
  * Quelle + unterwegs + Baustelle bleibt immer gleich viel. Nur ganze Zahlen und feste Reihenfolgen. Rein, ohne React, three und DOM.
  */
-import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARES, advanceFactory, changeStock, takeOutStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARE, WARES, advanceFactory, changeStock, putInStore, storeRoom, takeOutStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, UNITS_PER_WARE, inRegion } from '@brett-und-blatt/gelaende';
 import { GRUENDE } from './echazwerk/zug';
-import { bestelle, bestellt, bringeOhneWege, erreicht, geliefert, istLasttier, naechsteStufe, neuesFuhrwerk, readFuhrwerk, stelleEin, verteile, ziehZurueck, zuerst, type Arbeiter, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
+import { bestelle, bestellt, bringeOhneWege, erreicht, geliefert, istLasttier, legeHin, naechsteStufe, neuesFuhrwerk, readFuhrwerk, stelleEin, verteile, wegLaenge, ziehZurueck, zuerst, type Arbeiter, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
 import type { Area, Hill } from './hill';
 import { counted } from './projectWork';
-import { around, lackingGoods, pay, priceOf, upgradePrice, type Purse } from './shared/cost';
+import { around, lackingGoods, list, pay, priceOf, upgradePrice, type Price, type Purse } from './shared/cost';
 import { needsSample, tradeWare } from './trade';
-import type { Works } from './works';
+import type { StoreRef, Works } from './works';
 
 /** Womit die Lasttiere anfangen: Esel. */
 const LASTTIER: StufeNr = 3;
@@ -150,7 +150,7 @@ export function setzeBaustelle(works: Works, hill: Hill, haus: Vorhaben, purse: 
   const material = decke(werk, hill, haus, (key, n) => purse.take(key, n));
   const { type, at, ware, recipe } = haus;
   hill.baustellen = [...hill.baustellen, { id, type, at, ware, ...(recipe === undefined ? {} : { recipe }), ...material, owner, grund: null }];
-  stelleMannschaft(werk, hill, haus);
+  stelleMannschaft(werk, hill, hausOrt(hill.area, type, at));
   return null;
 }
 
@@ -168,8 +168,7 @@ function decke(werk: Fuhrwerk, { area }: Hill, { type, at }: Vorhaben, nimm: (ke
 }
 
 /** Kommt noch niemand bis hierher, kommen neue Arbeiter dazu. */
-function stelleMannschaft(werk: Fuhrwerk, { area }: Hill, { type, at }: Vorhaben): void {
-  const ort = hausOrt(area, type, at);
+function stelleMannschaft(werk: Fuhrwerk, { area }: Hill, ort: Ort): void {
   if (!werk.arbeiter.some(({ heim }) => erreicht(heim, ort))) for (const stufe of MANNSCHAFT) stelleEin(werk, stufe, lagerOrt(area));
 }
 
@@ -244,14 +243,19 @@ export function werteAuf(works: Works, hill: Hill, id: number, stufe: StufeNr, p
 /** Warum hier nichts mehr kommt oder das Haus trotz allem nicht steht; `null`, solange es vorangeht. Ändert nichts. */
 export function warumWartet(works: Works, baustelle: Baustelle): string | null {
   if (baustelle.grund !== null) return baustelle.grund;
+  return fehltImLager(works, baustelle.bestellung);
+}
+
+/** Was zu dieser Bestellung gerade niemand bringen kann, weil es nirgends liegt; `null`, solange es vorangeht. Ändert nichts. */
+export function fehltImLager(works: Works, bestellung: number): string | null {
   const { auftraege, arbeiter } = works.fuhrwerk!;
   const quellen = quellenVon(works);
   const fehlt = auftraege.flatMap((a) => {
-    if (a.art !== 'tragen' || !('ware' in a.last) || baustelle.bestellung === 0 || a.bestellung !== baustelle.bestellung || a.da >= a.menge) return [];
+    if (a.art !== 'tragen' || !('ware' in a.last) || bestellung === 0 || a.bestellung !== bestellung || a.da >= a.menge) return [];
     if (arbeiter.some(({ fuhre }) => fuhre?.auftrag === a.id) || quellen.orte(a).some((ort) => quellen.vorrat(ort, a.last, a) > 0)) return [];
     return [WARES[a.last.ware]!.name];
   });
-  return fehlt.length > 0 ? `Es fehlt ${fehlt.join(' und ')} im Lager.` : null;
+  return fehlt.length > 0 ? `Es fehlt ${list(fehlt)} im Lager.` : null;
 }
 
 /** Je Ware des Preises, wie viel schon auf der Baustelle liegt und wie viel es braucht. */
@@ -261,6 +265,75 @@ export function gebracht(werk: Fuhrwerk, { type, da, bestellung }: Baustelle): {
     const { key } = WARES[ware]!;
     return { ware, da: (da[key] ?? 0) + (geholt[key] ?? 0), braucht };
   });
+}
+
+// ---------------------------------------------------------------- Gleise
+
+/** Eine Bestellung für ein Gleis. Wofür sie ist, weiß nur, wer die Planungen kennt (`railGoods.ts` in der Web-App). */
+export interface GleisBestellung {
+  id: number;
+  nach: Ort;
+  braucht: Waren;
+}
+
+/** Jedes Gleis braucht Schienen; daran sind seine Bestellungen auch nach dem Laden zu erkennen. */
+export function gleisBestellungen({ fuhrwerk, hills }: Works): GleisBestellung[] {
+  if (!fuhrwerk) return [];
+  const haeuser = new Set(hills.flatMap(({ baustellen }) => baustellen.map((b) => b.bestellung)));
+  const orte = new Map(fuhrwerk.auftraege.flatMap((o) => (o.art === 'tragen' && o.bestellung !== 0 && !haeuser.has(o.bestellung) ? [[o.bestellung, o.nach] as const] : [])));
+  return [...orte].map(([id, nach]) => ({ id, nach, braucht: bestellt(fuhrwerk, id) })).filter(({ braucht }) => (braucht[WARES[WARE.rail]!.key] ?? 0) > 0);
+}
+
+/** Wohin Bestellungen für dieses Lager gehen; `null`, wenn es weg ist. */
+export function lieferOrt(works: Works, ref: StoreRef): Ort | null {
+  const lager = works.store(ref);
+  return lager && hausOrt(works.hills[ref.area]!.area, lager.type.id, lager.at);
+}
+
+/**
+ * Bestellt Material für ein Gleis an ein Lager: Was im Beutel ist, liegt gleich dort. Häuser gehen vor. Zurück kommt die Nummer der
+ * Bestellung oder warum es nicht geht.
+ */
+export function bestelleGleis(works: Works, ref: StoreRef, waren: Waren, purse: Purse): number | string {
+  const ort = lieferOrt(works, ref);
+  if (!works.fuhrwerk || !ort) return 'Hier fehlt das Lager für das Material.';
+  const id = bestelle(works.fuhrwerk, ort, waren, 0);
+  legeHin(works.fuhrwerk, id, (key, n) => purse.take(key, n));
+  stelleMannschaft(works.fuhrwerk, works.hills[ref.area]!, ort);
+  return id;
+}
+
+/** Löst eine Bestellung für ein Gleis auf: Geliefertes und Getragenes kommt ins Baulager. Ist der Platz weg, in das des nächsten. */
+export function gibGleisZurueck(works: Works, { id, nach }: GleisBestellung): void {
+  const waren = ziehZurueck(works.fuhrwerk!, id);
+  const weit = ({ area }: Hill): number => wegLaenge(lagerOrt(area), nach);
+  const hill = platzAn(works, nach) ?? [...works.hills].sort((a, b) => weit(a) - weit(b) || a.site.id - b.site.id)[0]!;
+  insBaulager(hill.site, waren);
+}
+
+/** Wohin das Material eines abgebauten Gleises käme: ins Lager am Anfang, der Rest ins Baulager dort. Ändert nichts. */
+export function gleisRueckgabe(works: Works, ref: StoreRef, waren: Waren): { lager: Price; baulager: Price } {
+  const { site } = works.hills[ref.area]!;
+  const lager: [WareId, number][] = [];
+  const baulager: [WareId, number][] = [];
+  let belegt = 0;
+  for (const { id, key } of WARES) {
+    const n = waren[key] ?? 0;
+    if (!Number.isInteger(n) || n <= 0) continue;
+    const passt = Math.min(n, Math.max(0, storeRoom(site, ref.id, id) - belegt));
+    belegt += passt;
+    if (passt > 0) lager.push([id, passt]);
+    if (n > passt) baulager.push([id, n - passt]);
+  }
+  return { lager, baulager };
+}
+
+/** Gibt das verbaute Material eines abgebauten Gleises zurück, wie `gleisRueckgabe` es sagt. */
+export function gibVerbautesZurueck(works: Works, ref: StoreRef, waren: Waren): void {
+  const { lager, baulager } = gleisRueckgabe(works, ref, waren);
+  const { site } = works.hills[ref.area]!;
+  for (const [ware, n] of lager) putInStore(site, ref.id, ware, n);
+  for (const [ware, n] of baulager) changeStock(site, ware, n);
 }
 
 // ---------------------------------------------------------------- Laufen
@@ -381,10 +454,13 @@ function baustelleFrom({ side }: Area, { id, type, at, ware, recipe, da, bestell
 
 /**
  * Bringt Baustellen und Bestellungen zusammen, wenn ein Eintrag beschädigt war, ein Platz wegfiel oder ein Preis sich geändert hat.
- * Passt alles, ändert sich nichts. Bisher bestellen nur Baustellen; wer sonst bestellt, muss hier dazukommen.
+ * Passt alles, ändert sich nichts. Bestellungen für Gleise bleiben, solange ihr Platz steht: Ob es ihre Planung noch gibt, weiß erst
+ * die Web-App (`railGoods.ts`).
  */
 function gleicheAb(works: Works, werk: Fuhrwerk): void {
-  const gebraucht = new Set(works.hills.flatMap(({ baustellen }) => baustellen.map((b) => b.bestellung)));
+  const gleise = gleisBestellungen(works);
+  for (const gleis of gleise) if (!platzAn(works, gleis.nach)) gibGleisZurueck(works, gleis);
+  const gebraucht = new Set([...works.hills.flatMap(({ baustellen }) => baustellen.map((b) => b.bestellung)), ...gleise.map(({ id }) => id)]);
   const lose = new Map(werk.auftraege.flatMap((o) => (o.art === 'tragen' && o.bestellung !== 0 && !gebraucht.has(o.bestellung) ? [[o.bestellung, o.nach] as const] : [])));
   for (const [id, ort] of lose) {
     const waren = ziehZurueck(werk, id);
@@ -404,6 +480,6 @@ function gleicheAb(works: Works, werk: Fuhrwerk): void {
       }));
       alsOwner(works, hill.site, b.owner, () => insBaulager(hill.site, da));
     }
-    stelleMannschaft(werk, hill, b);
+    stelleMannschaft(werk, hill, hausOrt(hill.area, b.type, b.at));
   }
 }

@@ -1,13 +1,14 @@
 import { drawMapMarker, useHud } from '@brett-und-blatt/hud';
 import { KnsButton, KnsDialog, useInputIntent } from '@brett-und-blatt/ui';
 import { grafikStand, useGrafik } from '@brett-und-blatt/welt3d/grafik';
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { begrenzeMpp, begrenzeSicht, entfernung, kartenInhalt, maleKarte, mppGanz, ortsName, WELT_KARTE, type KartenLage, type Marke } from '../karte/ansicht';
 import { flugAusschnitt, maleFlugnetz, stationAn, type FlugStation } from '../karte/flug';
 import { kachelnZu } from '../karte/kacheln';
 import { kartenEintraege, sichtbareEintraege } from '../karte/namen';
 import { STIL_GEMALT } from '../karte/stil';
 import type { Welt } from '../welt';
+import type { LageSpeicher } from './kartenLage';
 
 /*
  * Minikarte und große Karte von Mutschelbach (zoombar von der ganzen Welt bis zum Boden).
@@ -33,8 +34,11 @@ function richte(canvas: HTMLCanvasElement, breite: number, hoehe: number): { ctx
 }
 
 /** `ruht`: Die große Karte liegt darüber; dann zeichnet die kleine nicht und fordert keine Kacheln an. */
-export function LandMinikarte({ welt, lage, onOpen, ruht = false }: { welt: Welt; lage: KartenLage; onOpen: () => void; ruht?: boolean }) {
+export function LandMinikarte({ welt, lage: grob, live, onOpen, ruht = false }: { welt: Welt; lage: KartenLage; live: LageSpeicher; onOpen: () => void; ruht?: boolean }) {
   const hud = useHud();
+  // Standort und Blickrichtung kommen an der Bühne vorbei, damit nur die kleine Karte neu zeichnet.
+  const genau = useSyncExternalStore(live.abonniere, live.lies);
+  const lage = useMemo<KartenLage>(() => ({ ...grob, ...genau }), [grob, genau]);
   // Schwache Geräte zeichnen die Karte eine Stufe gröber: viel weniger Kacheln zu rechnen.
   const { sparsam } = useGrafik();
   const zone = hud.rects.minimap;

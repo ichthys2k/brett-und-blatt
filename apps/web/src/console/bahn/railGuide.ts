@@ -74,6 +74,14 @@ export const EARTH_LINES = {
   twice: 'Diese Strecke gibt es schon.',
 } as const;
 
+/** Bringen Träger das Material: wie weit es ist. Was genau fehlt, steht im Bedienfeld. */
+export const GOODS_LINES = {
+  working: 'Die Träger bringen das Material für dein Gleis.',
+  missing: 'Für dein Gleis fehlt Material. Unter „Gleise verlegen“ und „Mehr“ steht, was.',
+  order: 'Für dein Gleis ist noch kein Material bestellt. Tippe unter „Gleise verlegen“ und „Mehr“ auf „Material bestellen“.',
+  back: 'Was für die alte Strecke schon da ist, kommt zurück ins Baulager.',
+} as const;
+
 /** So nah (Meter) an einem Lager zählt ein Antippen als „dorthin“: Der Pfeil darüber liegt im Bild etwas daneben. */
 const SNAP = 20;
 const TURNS = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180];
