@@ -216,6 +216,9 @@ export interface MutschelbachWorldViewProps {
     reise?: { current: ((at: { x: number; z: number; yaw: number }) => void) | null };
     /** Bietet die Zutat gerade etwas an, das am Controller auf LT liegt? Dann schüttet LT nicht. */
     context?: () => boolean;
+    /** Die Figur baut gerade selbst (Fabrik aus der Figurensicht): Klick, „Benutzen“, Ortstafel, Antippen von Figuren, Beutel und
+     * Graben ruhen; Laufen, Springen, Zoom, Karte und Menü bleiben. */
+    baut?: boolean;
     /** Zusätzliche Einträge der Tastenleiste (nur Tastatur und Maus), etwa „N Bauen“ an der Fabrik. */
     tasten?: readonly { key: string; verb: string; action: null }[] | undefined };
   /** Ort-Kennung (`tisch-brett-1`, `portal-minigolf`, `ort-rathaus`), an der die eigene Figur beim Start steht. */
