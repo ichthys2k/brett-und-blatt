@@ -295,6 +295,28 @@ describe('Gemeinsame Stadt mit Fabrik', () => {
     }
   });
 
+  it.each(['porter', 'donkey', 'ox-cart'] as const)('eine Linie (%s) fährt nach dem Zurücknehmen so schnell wie vorher', (vehicle) => {
+    for (const own of [false, true]) {
+      const town = new Town(own);
+      expect(town.do(ANNA, house('stack-yard', 40, 40))).toBeNull();
+      expect(town.do(ANNA, { k: 'house', area: 1, type: BUILDING['stack-yard'], at: 20 * 56 + 20, ware: -1 })).toBeNull();
+      const [from, to] = town.works.stores().map(({ ref }) => ref) as [StoreRef, StoreRef];
+      expect(town.do(ANNA, lineMove(town.works, { from, to, ware: WARE.limestone!, vehicle, count: 1, partial: true }) as FactoryMove)).toBeNull();
+      const times = () => town.works.lines().map(({ route }) => [route.travelTicks, route.backTicks ?? route.travelTicks]);
+      const before = times();
+      const { area, id } = town.works.lines()[0]!;
+      town.run(70);
+      expect(town.do(ANNA, { k: 'unline', area: area as 0, id })).toBeNull();
+      // Nur den Abbau: Alles von Anna ergäbe wieder „keine Linie“.
+      const row = [...town.journal.take(town.now)].at(-1)!;
+      const { commands, stuck } = town.server.restore(row.changes.map(([key, was, now]) => [key, now, was]));
+      expect(stuck).toBe(0);
+      for (const c of commands) town.act(LEAD, c);
+      expect(times()).toEqual(before);
+      town.expectSame();
+    }
+  });
+
   it('Werkbank: öffentlich räumt sie nur weg, wer sie gebaut hat, und die Leitung kann es zurücknehmen', () => {
     for (const own of [false, true]) {
       const town = new Town(own, 5); // Mit vollem Beutel ließe sich nichts wegräumen.
