@@ -1,0 +1,1 @@
+- **31.12.2026 – Plan: Inventar der Fabrik.** Siebter Fabrik-Plan `docs/plaene/fabrik/inventar.md` (Plätze und Stapel für Beutel und Lager, Pakete I1–I5, vier offene Fragen). Noch nicht genehmigt, nichts gebaut.
