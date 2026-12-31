@@ -9,19 +9,22 @@ import type { DigCommand, LiveDigWork } from '@brett-und-blatt/graben';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Station } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
-import { baustellenVon, vergissBaustellen, wirdBaustelle } from '../baustellen';
+import { baustellenVon, verbaueWieder, vergissBaustellen, vergissPlanungen, wirdBaustelle } from '../baustellen';
 import type { Ground } from '../hill';
 import type { StoreRef, Works } from '../works';
 import { docksAt } from '../rails';
+import { MAX_PLANS_EACH } from '../railPlans';
 import { MAX_EMPTY_PLOTS, MAX_OWN_PLOTS, OWN_PLOTS_FULL } from '../plots';
 import { NO_PURSE, around, type Purse } from './cost';
 import { PROJECT_ID, applyMove, type MoveResult, type SharedFactory } from './factory';
-import { isFactoryMove, type FactoryMove, type Ref } from './moves';
+import { isFactoryMove, isRailPlanMove, type FactoryMove, type RailPlanMove, type Ref } from './moves';
+import { planAt } from './plannedRails';
 import { SharedSite, type SiteCommand } from './site';
 
 /** In der öffentlichen Stadt hat jede Person höchstens so viele offene Baustellen: Sie kosten noch nichts und sperren doch ihre Felder. */
 export const MAX_SITES_EACH = 12;
 export const SITES_FULL = `Du hast schon ${MAX_SITES_EACH} Baustellen. Warte, bis eine fertig ist, oder brich eine ab.`;
+export const PLANS_FULL = `Du hast schon ${MAX_PLANS_EACH} Gleise geplant. Bau oder verwirf erst eins.`;
 export const NOT_YOURS = 'Das hat jemand anders gebaut. In dieser Stadt darf es nur ändern, wer es gebaut hat.';
 
 /** Werkbank und Ofen stehen nicht in der Fabrik; bei den Erbauern liegen sie unter diesem Werkort. */
@@ -30,7 +33,7 @@ const HALF = 8192;
 const stationId = ({ i, j }: Pick<Station, 'i' | 'j'>): number => (i + HALF) * HALF * 2 + j + HALF;
 
 /** Rührt der Zug etwas an, das `who` nicht gebaut hat? */
-function touchesOthers(works: Works, move: FactoryMove, who: string): boolean {
+function touchesOthers(works: Works, move: Exclude<FactoryMove, RailPlanMove>, who: string): boolean {
   const { builders } = works;
   /** Eine Linie nimmt Waren aus ihrem Startlager, also entscheidet dessen Erbauer. */
   const line = ([area, id]: Ref): boolean => {
@@ -115,10 +118,13 @@ export class CitySite extends SharedSite {
       // Von einem Gerät gilt `delivered` nie: Es könnte sich sonst Material erfinden.
       if (result.ok && isFactoryMove(move) && move.k === 'rail' && move.delivered) {
         const { works } = shared;
-        works.rails = [...works.rails.slice(0, -1), { ...works.rails.at(-1)!, delivered: move.delivered }];
+        const rail = works.rails.at(-1)!;
+        works.rails = [...works.rails.slice(0, -1), { ...rail, delivered: move.delivered }];
+        verbaueWieder(works, rail.from, move.delivered);
       }
       return result;
     }
+    if (isFactoryMove(move) && isRailPlanMove(move)) return this.planned(shared, who, move);
     // Sonst könnte ein verändertes Gerät eine Baustelle fertig beginnen.
     if (isFactoryMove(move) && move.k === 'project' && move.since) return { ok: false, reason: 'Das geht hier nicht.' };
     // Aus der Strecke folgt die Fahrzeit; ein kurzes Gleis irgendwo wäre sonst eine Abkürzung.
@@ -136,8 +142,31 @@ export class CitySite extends SharedSite {
     const purse = { ...this.work.purseOf(who), mine: (site: Site, store: number) => works.builders.house(site.id, store) === who };
     const run = () => applyMove(shared, move, purse, who);
     const hill = move.k === 'line' || move.k === 'rail' || move.k === 'sample' ? undefined : works.hills[move.area];
-    if (!hill) return run();
-    // Auch aus der Nachbarschaft zählt nur der eigene Teil des Baulagers.
+    return hill ? this.withShare(works, hill, who, run) : run();
+  }
+
+  /** Klasse: Alle dürfen jede Planung bauen und verwerfen. Öffentlich nur, wer sie angelegt hat, mit dem eigenen Material. */
+  private planned(shared: SharedFactory, who: string, move: RailPlanMove): MoveResult {
+    if (!this.own) return applyMove(shared, move, this.work.purseOf(who));
+    const { works } = shared;
+    const { builders } = works;
+    const mine = (ref: string): boolean => (planAt(works, ref)?.owner ?? who) === who;
+    if (move.k === 'railPlan') {
+      const site = works.hills[move.from[0]]?.site;
+      // Der Zug nimmt Waren aus dem Startlager.
+      if ((site && builders.house(site.id, move.from[1]) !== who) || (move.instead !== undefined && !mine(move.instead))) return { ok: false, reason: NOT_YOURS };
+      const others = works.plans.filter((plan) => plan.owner === who && plan !== (move.instead === undefined ? undefined : planAt(works, move.instead)));
+      if (others.length >= MAX_PLANS_EACH) return { ok: false, reason: PLANS_FULL };
+    } else if (!mine(move.ref)) return { ok: false, reason: NOT_YOURS };
+    const purse = { ...this.work.purseOf(who), mine: (site: Site, store: number) => builders.house(site.id, store) === who };
+    const run = () => applyMove(shared, move, purse, who);
+    const from = move.k === 'railBuild' ? planAt(works, move.ref)?.from.site : undefined;
+    const hill = works.hills.find(({ site }) => site.id === from);
+    return hill ? this.withShare(works, hill, who, run) : run();
+  }
+
+  /** Aus Baulager und Nachbarschaft zählt nur der eigene Teil. */
+  private withShare(works: Works, hill: Works['hills'][number], who: string, run: () => MoveResult): MoveResult {
     return [hill.site, ...around(works, hill.area)].reduceRight((inner, site) => () => works.shares.during(site, who, inner), run)();
   }
 
@@ -153,7 +182,10 @@ export class CitySite extends SharedSite {
 
   override left(who: string): void {
     super.left(who);
-    if (this.factory) vergissBaustellen(this.factory.works, who);
+    if (this.factory) {
+      vergissBaustellen(this.factory.works, who);
+      vergissPlanungen(this.factory.works, who);
+    }
     this.factory?.works.builders.forget(who);
     this.factory?.works.shares.forget(who);
   }

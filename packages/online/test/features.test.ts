@@ -112,6 +112,17 @@ describe('Passtiere der Klasse (#1771)', () => {
   });
 });
 
+describe('Schalter, die nur global gelten (stadt-gleisplan)', () => {
+  it('schaltet keine Testliste ein, nur der Name in FREIGABEN', () => {
+    const code = '🦊🍀☀️🎲🐢🌙';
+    const list = testCodesFromEnv(code);
+    expect(featureOnFor(new Set(), list, 'stadt-gleisplan', [code])).toBe(false);
+    expect(featureOnForAll(new Set(), list, 'stadt-gleisplan', [code])).toBe(false);
+    expect(featureOnFor(new Set(), list, 'blatt-abgabe', [code])).toBe(true);
+    expect(featureOnFor(featuresFromEnv('stadt-gleisplan'), new Set(), 'stadt-gleisplan')).toBe(true);
+  });
+});
+
 describe('eigene Testliste je Schalter (freunde-mitteilung)', () => {
   const code = '🦊🍀☀️🎲🐢🌙';
   it('die allgemeine Liste schaltet die Mitteilung nicht ein', () => {

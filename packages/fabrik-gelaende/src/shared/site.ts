@@ -11,7 +11,7 @@ import { starteAnlieferung } from '../baustellen';
 import type { Ground } from '../hill';
 import { advanceTo, applyMove, openFactory, putFactory, skipTo, type MoveResult, type SharedFactory } from './factory';
 import type { Purse } from './cost';
-import type { FactoryMove } from './moves';
+import { isFactoryMove, isRailPlanMove, type FactoryMove } from './moves';
 
 export type SiteCommand = DigCommand | { k: 'factory'; move: FactoryMove };
 
@@ -75,6 +75,8 @@ export class SharedSite {
 
   /** Ohne Erbauer: Der freigegebene Text der Gruppen (`docs/datenschutz-aufbau-gruppen.md`) sagt zu, dass der Stand nicht festhält, wer was gebaut hat. */
   protected move(shared: SharedFactory, who: string, move: FactoryMove): MoveResult {
+    // Den Preis eines geplanten Gleises rechnet der Server der Stadt; hier gäbe es niemanden, der ihn prüft.
+    if (isFactoryMove(move) && isRailPlanMove(move)) return { ok: false, reason: 'Das geht hier nicht.' };
     return applyMove(shared, move, this.work.purseOf(who));
   }
 

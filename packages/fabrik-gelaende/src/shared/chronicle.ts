@@ -8,6 +8,9 @@
  * dass der Stand sie nennt, heißt der Schlüssel dort nach der Stelle (`stelle:`), und sein Wert ist für Baustelle und fertiges Haus derselbe;
  * hinter `#` folgt nur beim fertigen die Nummer, unter der es zurückkommt.
  *
+ * Ein geplantes Gleis und das, was daraus wird, stehen ebenso unter einem Schlüssel (`gleis:`): Der Wert ist die Strecke, hinter `#` folgen beim
+ * Bauen die Ware des Zugs und beim fertigen, was geliefert wurde. Gleise ohne geliefertes Material stehen bei den Linien.
+ *
  * Nicht im Protokoll: gegründete Bauplätze (sie bleiben für immer), Ebnen, Halden, was zu einer Baustelle gebracht wird, „Zuerst bauen“ und das Umräumen von Hand. Ein zurückgeholtes Lager kommt leer zurück.
  */
 import type { Track } from '@brett-und-blatt/bahn';
@@ -20,9 +23,11 @@ import type { StufeNr, Waren } from '../fuhren';
 import type { Area, Hill } from '../hill';
 import type { Project } from '../projects';
 import { MAX_RAILS, railTravel, type Rail } from '../rails';
+import { MAX_CITY_PLANS, railRef, refOf, trackHash } from '../railPlans';
 import { wayTicks, type Line, type LineVehicle, type Works } from '../works';
 import type { SharedFactory } from './factory';
-import type { FactoryMove, RestoredHouse } from './moves';
+import { isRailPlanMove, type FactoryMove, type RestoredHouse } from './moves';
+import { planAt, refOfMove } from './plannedRails';
 
 type Built = Pick<PlacedBuilding, 'type' | 'at' | 'recipe' | 'filter'>;
 type House = Built & Pick<PlacedBuilding, 'id'>;
@@ -39,38 +44,53 @@ const noted = ({ fuhrwerk }: Works, site: number, b: House): [key: string, text:
   (fuhrwerk ? [spotKey(site, b.at), `${houseText(b)}#${b.id}`] : [houseKey(site, b.id), houseText(b)]);
 
 const railOf = (works: Works, { area, id }: Line): Rail | undefined => works.rails.find((r) => r.line.area === area && r.line.id === id);
-/** Hinter `#` steht, was für ein Gleis geliefert wurde: Es kommt mit zurück, zählt aber beim Vergleichen nicht. */
-const railText = ({ track, delivered }: Rail): string => {
-  const goods = delivered ? WARES.flatMap(({ key }) => (delivered[key] ? [`${key}:${delivered[key]}`] : [])) : [];
-  return `${JSON.stringify(track)}${goods.length > 0 ? `#${goods.join(' ')}` : ''}`;
-};
-function readRailText(text: string): { track: Track; delivered?: Waren } {
-  // Die Strecke endet mit der letzten Klammer; in den Waren kommt keine vor.
-  const end = text.lastIndexOf('}') + 1;
-  const track = JSON.parse(text.slice(0, end)) as Track;
-  if (end === text.length) return { track };
-  const goods = text.slice(end + 1).split(' ').map((part) => part.split(':') as [string, string]);
-  return { track, delivered: Object.fromEntries(goods.map(([key, n]) => [key, Number(n)])) as Waren };
+const planKey = (ref: string): string => `gleis:${ref}`;
+/** `delivered` fehlt, solange das Gleis nicht liegt, `ware`, solange nichts bestellt ist. */
+interface Laid {
+  track: Track;
+  ware?: number;
+  delivered?: Waren;
 }
-const hash = (text: string): number => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 0);
+function laidText({ track, ware, delivered = {} }: Laid): string {
+  const notes = [...WARES.flatMap(({ key }) => (delivered[key] ? [`${key}:${delivered[key]}`] : [])), ...(ware === undefined ? [] : [`ware:${ware}`])];
+  return `${JSON.stringify(track)}${notes.length > 0 ? `#${notes.join(' ')}` : ''}`;
+}
+function readLaid(text: string): Laid {
+  // Die Strecke endet mit der letzten Klammer; dahinter kommt keine mehr vor.
+  const end = text.lastIndexOf('}') + 1;
+  const notes = new Map(text.slice(end + 1).split(' ').filter(Boolean).map((part) => part.split(':') as [string, string]).map(([key, n]) => [key, Number(n)]));
+  const ware = notes.get('ware');
+  notes.delete('ware');
+  return { track: JSON.parse(text.slice(0, end)) as Track, ...(ware === undefined ? {} : { ware }), ...(notes.size > 0 ? { delivered: Object.fromEntries(notes) as Waren } : {}) };
+}
+/** Jetziger Wert unter `gleis:`: das bezahlte Gleis, sonst die Planung. */
+function laidValue(works: Works, ref: string): Value {
+  const rail = works.rails.find((r) => r.delivered && railRef(works, r) === ref);
+  if (rail) return laidText({ track: rail.track, delivered: rail.delivered!, ware: works.hills[rail.line.area]!.site.routes.get(rail.line.id)!.ware });
+  const plan = planAt(works, ref);
+  return plan ? laidText({ track: plan.track, ...(plan.work ? { ware: plan.work.ware } : {}) }) : null;
+}
 /** Linien bekommen nach dem Entfernen eine neue Nummer; darum zählt, was sie wohin bringt, bei einer eigenen Bahn auch auf welchem Gleis. */
 const lineKey = (works: Works, line: Line): string => {
   const { area, draft } = line;
   const rail = railOf(works, line);
-  return ['linie', works.hills[area]!.site.id, draft.from.id, works.hills[draft.to.area]?.site.id ?? 0, draft.to.id, draft.ware, draft.vehicle, ...(rail ? [hash(JSON.stringify(rail.track))] : [])].join(':');
+  if (rail?.delivered) return planKey(railRef(works, rail));
+  return ['linie', works.hills[area]!.site.id, draft.from.id, works.hills[draft.to.area]?.site.id ?? 0, draft.to.id, draft.ware, draft.vehicle, ...(rail ? [trackHash(rail.track)] : [])].join(':');
 };
-/** Vier Zahlen, bei einer eigenen Bahn dahinter das Gleis (`railText`). */
+/** Vier Zahlen, bei einer eigenen Bahn dahinter die Strecke; ein bezahltes Gleis wie in `laidValue`. */
 const lineText = (works: Works, line: Line): string => {
   const { route, draft } = line;
   const rail = railOf(works, line);
-  return [draft.count, draft.partial ? 1 : 0, route.travelTicks, route.backTicks ?? route.travelTicks, ...(rail ? [railText(rail)] : [])].join(' ');
+  if (rail?.delivered) return laidValue(works, railRef(works, rail))!;
+  return [draft.count, draft.partial ? 1 : 0, route.travelTicks, route.backTicks ?? route.travelTicks, ...(rail ? [JSON.stringify(rail.track)] : [])].join(' ');
 };
 
-const isFactoryKey = (key: string): boolean => /^(haus|stelle|bahn|linie|projekt|lasttier):/.test(key);
+const isFactoryKey = (key: string): boolean => /^(haus|stelle|bahn|linie|gleis|projekt|lasttier):/.test(key);
 
 /** Jetziger Wert eines Schlüssels; `undefined`, wenn er nicht zur Fabrik gehört. */
 export function factoryValue(works: Works, key: string): Value | undefined {
   if (!isFactoryKey(key)) return undefined;
+  if (key.startsWith('gleis:')) return laidValue(works, key.slice('gleis:'.length));
   if (key.startsWith('linie:')) {
     const line = works.lines().filter((l) => lineKey(works, l) === key).at(-1);
     return line ? lineText(works, line) : null;
@@ -100,6 +120,17 @@ const spotOf = ({ corner, side }: Area, cell: number): string => plotOf(Math.rou
 /** Führt einen Zug aus und schreibt mit, was sich dabei geändert hat. */
 export function chronicled(shared: SharedFactory, journal: Journal, who: string, move: FactoryMove, run: () => boolean): void {
   const { works } = shared;
+  if (isRailPlanMove(move)) {
+    const refs = move.k === 'railPlan' ? [move.instead, refOfMove(works, move)].filter((ref) => ref != null) : [move.ref];
+    // An der Stelle, an der die Strecke beginnt: Nach dem Verwerfen steht sie nirgends mehr.
+    const before = refs.map((ref) => [ref, laidValue(works, ref), planAt(works, ref)?.track] as const);
+    if (!run()) return;
+    for (const [ref, was, track] of before) {
+      const at = (track ?? (move as { track: Track }).track).points[0]!;
+      journal.note(who, shared.ms, plotOf(at.x, at.z), [[planKey(ref), was, laidValue(works, ref)]]);
+    }
+    return;
+  }
   // Linien und Einstellungen kennt die Gegenänderung nicht: vorher und nachher ansehen.
   const project = move.k === 'project' || move.k === 'unproject' ? works.hills[move.area]?.project ?? null : null;
   const projectWas = project && JSON.stringify(project);
@@ -187,8 +218,8 @@ function spotSteps(hill: Hill, at: number, then: Value): { cancel: Baustelle | n
   return { cancel: open, houses, plan: { type, at, recipe, filter } };
 }
 
-/** Die Züge der Leitung. `own`: öffentliche Stadt; eine abgebrochene Baustelle kommt dort nicht wieder, weil niemand mehr weiß, wer sie beliefert. `stuck`: Stellen, an denen inzwischen etwas anderes steht oder der Boden nicht mehr passt. */
-export function restoreMoves(works: Works, changes: readonly Change[], own = false): { moves: FactoryMove[]; stuck: number } {
+/** Die Züge der Leitung. `own`: öffentliche Stadt; eine abgebrochene Baustelle oder eine verworfene Planung kommt dort nicht wieder, weil niemand mehr weiß, wer sie beliefert. Ohne `plans` entsteht nirgends eine Planung. `stuck`: Stellen, an denen inzwischen etwas anderes steht oder der Boden nicht mehr passt. */
+export function restoreMoves(works: Works, changes: readonly Change[], own = false, plans = false): { moves: FactoryMove[]; stuck: number } {
   const moves: FactoryMove[] = [];
   let stuck = 0;
   works.hills.forEach((hill, area) => {
@@ -282,11 +313,18 @@ export function restoreMoves(works: Works, changes: readonly Change[], own = fal
   }
 
   let rails = works.rails.length;
+  let planned = works.plans.length;
   const areaOfSite = (id: string): number => works.hills.findIndex((h) => h.site.id === Number(id));
   // Erst abbauen, damit unter der Höchstzahl der Gleise Platz wird.
   for (const [key, , then] of [...changes].sort(([, , a], [, , b]) => Number(a !== null) - Number(b !== null))) {
-    if (!key.startsWith('linie:')) continue;
+    if (!/^(linie|gleis):/.test(key)) continue;
     const [, from, store, to, stop, ware, vehicle] = key.split(':') as [string, string, string, string, string, string, string];
+    const plan = key.startsWith('gleis:') ? works.plans.find((p) => planKey(refOf(p)) === key) : undefined;
+    if (then === null && plan) {
+      moves.push({ k: 'railDrop', ref: refOf(plan) });
+      planned--;
+      continue;
+    }
     const now = works.lines().filter((l) => lineKey(works, l) === key).at(-1);
     if (then === null) {
       if (now) moves.push({ k: 'unline', area: now.area, id: now.id });
@@ -294,7 +332,7 @@ export function restoreMoves(works: Works, changes: readonly Change[], own = fal
       continue;
     }
     const brace = then.indexOf('{');
-    const rail = brace < 0 ? null : readRailText(then.slice(brace));
+    const rail = brace < 0 ? null : readLaid(then.slice(brace));
     const [count, partial, there, backTicks] = then.split(' ', 4).map(Number) as [number, number, number, number];
     const [a, b] = [areaOfSite(from), areaOfSite(to)];
     // Die Lager kommen in derselben Rücknahme zurück oder bleiben stehen.
@@ -302,11 +340,17 @@ export function restoreMoves(works: Works, changes: readonly Change[], own = fal
     const stands = (area: number, id: number): boolean => undos.some((m) => m.area === area && m.back.some(([house]) => house === id))
       || (works.hills[area]?.site.buildings.has(id) === true && !undos.some((m) => m.area === area && m.gone.includes(id)));
     if (!stands(a, Number(store)) || !stands(b, Number(stop))) stuck++;
-    else if (rail) {
+    else if (key.startsWith('gleis:') && !rail?.delivered) {
+      if (own || !plans || !rail || now || plan || planned >= MAX_CITY_PLANS) stuck++;
+      else {
+        planned++;
+        moves.push({ k: 'railPlan', from: [a, Number(store)], to: [b, Number(stop)], track: rail.track });
+      }
+    } else if (rail) {
       if (now || rails >= MAX_RAILS || !railTravel(rail.track)) stuck++;
       else {
         rails++;
-        moves.push({ k: 'rail', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), ...rail });
+        moves.push({ k: 'rail', from: [a, Number(store)], to: [b, Number(stop)], track: rail.track, ware: rail.ware ?? Number(ware), ...(rail.delivered ? { delivered: rail.delivered } : {}) });
       }
     } else moves.push({ k: 'line', from: [a, Number(store)], to: [b, Number(stop)], ware: Number(ware), vehicle: vehicle as LineVehicle, count, partial: partial === 1, travel: [wayTicks(vehicle as LineVehicle, there), wayTicks(vehicle as LineVehicle, backTicks)], ...(now ? { old: [now.area, now.id] as const } : {}) });
   }

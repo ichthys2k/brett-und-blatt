@@ -134,6 +134,11 @@ export const FEATURES = {
     detail: 'In Städten und Welten, die danach neu beginnen, ist ein Haus zuerst eine Baustelle, und Träger bringen das Material. Bestehende Stände bleiben, wie sie sind. In der öffentlichen Stadt steht bis zum Fertigwerden oder Abbrechen die Kennung der Person an der Baustelle, in Klassen und unter Freunden nicht. Datenschutztext: Freigabe ausstehend.',
     issues: [2577],
   },
+  'stadt-gleisplan': {
+    label: 'Gleise in gemeinsamen Städten erst planen, dann bauen',
+    detail: 'Eine geplante Strecke steht im Stand der Klassenstadt oder der öffentlichen Stadt, bis sie gebaut oder verworfen ist; Preis und Fahrzeit rechnet der Server. In der öffentlichen Stadt steht so lange die Kennung der Person an der Planung. Planen, Bauen und Verwerfen stehen 30 Tage im Protokoll. Nicht über die Testliste einzuschalten. Datenschutztext: Freigabe ausstehend.',
+    issues: [2577],
+  },
   abbauberge: {
     label: 'Gemeinsame Abbauberge im Aufbauspiel',
     detail: 'Alle in der Stadt graben an denselben vier Bergen. Der Server speichert den Boden und je zufälligem Schlüssel eines Geräts, wie viel von welchem Stoff insgesamt gegraben wurde, und den Zeitpunkt des letzten Stichs, ohne Namen und ohne Verlauf. Löschen auf Knopfdruck und 90 Tage nach dem letzten Stich. Datenschutztext (`docs/datenschutz-aufbau-gruppen.md`) freigegeben am 28.12.2026.',
@@ -243,6 +248,8 @@ export function classFeatureBlocked(body: Record<string, unknown>, state: { scho
 export const OWN_TEST_LIST = { 'freunde-mitteilung': 'FREIGABEN_TEST_MITTEILUNG' } as const satisfies Partial<Record<Feature, string>>;
 export type OwnTestFeature = keyof typeof OWN_TEST_LIST;
 const hasOwnList = (feature: string): feature is OwnTestFeature => Object.hasOwn(OWN_TEST_LIST, feature);
+/** Schalter für den Stand einer ganzen Stadt: Sie gelten nur global, auf keiner Testliste. */
+const GLOBAL_ONLY: ReadonlySet<Feature> = new Set<Feature>(['stadt-gleisplan']);
 const testKey = (feature: Feature, code: string): string => (hasOwnList(feature) ? `${feature}|${normalizeFeatureCode(code)}` : normalizeFeatureCode(code));
 
 /** Codes aus dem eigenen Secret eines Schalters, als Einträge für dieselbe Menge wie `testCodesFromEnv`. */
@@ -260,6 +267,7 @@ export function testCodesFromEnv(value: string | undefined): ReadonlySet<string>
 /** Ist der Schalter an, global oder für einen der Codes (Klasse, Schule) über die Testliste? */
 export function featureOnFor(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[] = []): boolean {
   if (features.has(feature)) return true;
+  if (GLOBAL_ONLY.has(feature)) return false;
   return codes.some((code) => typeof code === 'string' && code.length > 0 && testCodes.has(testKey(feature, code)));
 }
 
@@ -270,6 +278,7 @@ export function featureOnFor(features: Features, testCodes: ReadonlySet<string>,
  */
 export function featureOnForAll(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[]): boolean {
   if (features.has(feature)) return true;
+  if (GLOBAL_ONLY.has(feature)) return false;
   return codes.length > 0 && codes.every((code) => typeof code === 'string' && code.length > 0 && testCodes.has(testKey(feature, code)));
 }
 

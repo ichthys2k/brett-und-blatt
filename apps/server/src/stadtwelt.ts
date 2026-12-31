@@ -255,7 +255,8 @@ export class CityWork extends DurableObject<CityEnv> {
       version: CITY_RULES,
       // Zählt nur beim Anlegen, und nur der Schalter für alle, nicht die Testliste einzelner Klassen.
       first: () => firstCity(crypto.randomUUID(), featuresFromEnv(this.env.FREIGABEN).has('stadt-anlieferung')),
-      build: (entries, base) => buildCity(entries, base, journal, city === 'offen', !isFriends(city)),
+      // Auch hier nur der Schalter für alle. Private Welten bleiben ohne Planungen: Ihr Datenschutztext nennt sie nicht.
+      build: (entries, base) => buildCity(entries, base, journal, city === 'offen', !isFriends(city), !isFriends(city) && featuresFromEnv(this.env.FREIGABEN).has('stadt-gleisplan')),
     }, Date.now());
     storage.sql.exec("INSERT OR REPLACE INTO kopf VALUES ('stadt', ?)", JSON.stringify(city));
     return this.room;
@@ -398,7 +399,7 @@ export class CityWork extends DurableObject<CityEnv> {
   /** Protokollzeilen ohne die Stellen, die es nicht mehr gibt: Auf einem neuen Platz an derselben Stelle meinten sie etwas anderes. */
   private scrubbed(gone: (key: string) => boolean): JournalRow[] {
     const rows: JournalRow[] = [];
-    for (const r of this.ctx.storage.sql.exec<{ nr: number; wer: string; von: number; bis: number; feld: string; stellen: string }>(`SELECT * FROM protokoll WHERE stellen LIKE '%"haus:%' OR stellen LIKE '%"stelle:%' OR stellen LIKE '%"bahn:%' OR stellen LIKE '%"linie:%' ORDER BY nr`)) {
+    for (const r of this.ctx.storage.sql.exec<{ nr: number; wer: string; von: number; bis: number; feld: string; stellen: string }>(`SELECT * FROM protokoll WHERE stellen LIKE '%"haus:%' OR stellen LIKE '%"stelle:%' OR stellen LIKE '%"bahn:%' OR stellen LIKE '%"linie:%' OR stellen LIKE '%"gleis:%' ORDER BY nr`)) {
       const all = JSON.parse(r.stellen) as JournalRow['changes'];
       const changes = all.filter(([key]) => !gone(key));
       if (changes.length < all.length) rows.push({ id: r.nr, who: r.wer, from: r.von, to: r.bis, plot: r.feld, changes });
