@@ -8,6 +8,7 @@ import { SPIELORTE } from '../src/spielorte';
 import { mitSpielorten, ortAnkunft, tischMitte } from '../src/spielorte/welt';
 import { holeSpielWelt, type Welt } from '../src/welt';
 import { Sichttabelle, zelleAn } from '../src/stadtNeu/sicht';
+import { FUELLHAUS, raeume } from '../src/stadtNeu/raum';
 import { mitNeuerStadt, stadtNeuAn, TORE_NEU } from '../src/stadtNeu/viertel';
 
 const basis = holeSpielWelt();
@@ -47,16 +48,24 @@ describe('Stadt neu: Wirtshausviertel', () => {
     expect(mitNeuerStadt(basis, false)).toBe(basis);
   });
 
-  it('nimmt nichts weg und versetzt nichts', () => {
-    expect(neu.teile.slice(0, basis.teile.length)).toEqual(basis.teile);
-    expect(neu.blocker.slice(0, basis.blocker.length)).toEqual(basis.blocker);
-    expect(neu.teile.length).toBeGreaterThan(basis.teile.length);
+  it('nimmt nur Füllhäuser weg und versetzt nur die Brettgasse', () => {
+    const geraeumt = raeume(basis);
+    const bleibt = basis.teile.filter((t) => !FUELLHAUS.test(t.from) && t.from !== 'brettgasse-haeuser' && t.from !== 'schachturm');
+    const da = new Set(geraeumt.teile.map((t) => JSON.stringify(t)));
+    expect(bleibt.filter((t) => !da.has(JSON.stringify(t)))).toEqual([]);
+    expect(geraeumt.teile.filter((t) => FUELLHAUS.test(t.from)).every((t) => /^(tree|hedge)/.test(t.model))).toBe(true);
+    expect(geraeumt.teile.filter((t) => t.from === 'brettgasse-haeuser').length).toBe(basis.teile.filter((t) => t.from === 'brettgasse-haeuser').length);
+    // Fremde Herkunft (etwa von Spielern Gebautes) bleibt, auch an derselben Stelle wie ein Füllhaus.
+    const haus = basis.teile.find((t) => FUELLHAUS.test(t.from))!;
+    const eigen = { ...haus, from: 'eigenes' };
+    expect(raeume({ ...basis, teile: [...basis.teile, eigen] }).teile).toContain(eigen);
   });
 
   it('alle Orte der Stadt bleiben zu Fuß erreichbar, soweit sie es vorher waren', () => {
     const ziele: [string, number, number][] = [
       ...ORTE.filter((o) => Math.abs(o.x) < 60 && Math.abs(o.z) < 60).map((o) => [o.id, ...ankunftVon(o.id)!] as [string, number, number]),
       ...SPIELORTE.filter((o) => Math.abs(tischMitte(o).x) < 60 && Math.abs(tischMitte(o).z) < 60).map((o) => [`spielort-${o.id}`, ortAnkunft(o).x, ortAnkunft(o).z] as [string, number, number]),
+      ...[...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].filter((d) => d.id !== 'botschaft').map((d) => [`geber-${d.id}`, d.geber.platz[0], d.geber.platz[1] + 1] as [string, number, number]).filter(([, x, z]) => Math.abs(x) < 57 && Math.abs(z) < 57),
       ...(basis.wegweiser ?? []).filter((s) => Math.abs(s.x) < 57 && Math.abs(s.z) < 57).map((s) => [`schild-${s.id}`, s.x, s.z + 1] as [string, number, number]),
     ];
     const vorher = erreichbar(mitSpielorten(basis, SPIELORTE));
@@ -98,7 +107,7 @@ describe('Stadt neu: Wirtshausviertel', () => {
     expect(t.verdeckt(z, [-34, 0, 15, -30, 1, 19])).toBe(true);
     expect(t.verdeckt(z, [-34, 0, 15, -30, 40, 19])).toBe(false);
     // Unter den Torstürzen sieht man durch: Die Wand dahinter bleibt.
-    expect(t.verdeckt(zelleAn(-16, 2.3, -27.6)!, [-54.1, 0, -34.3, -53.5, 6.2, -24.4])).toBe(false);
+    expect(t.verdeckt(zelleAn(-16, 2.3, -23)!, [-54.1, 0, -39.5, -53.5, 6.2, -24.2])).toBe(false);
     // Die Gasse selbst bleibt.
     expect(t.verdeckt(z, [-48, 0, -29, -44, 1, -26])).toBe(false);
   });

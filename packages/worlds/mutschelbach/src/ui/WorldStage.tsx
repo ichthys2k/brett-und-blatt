@@ -222,7 +222,8 @@ import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, welt
 import { meta } from '../meta';
 import { spielorteAn } from '../spielorte';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
-import { mitNeuerStadt, stadtNeuAn } from '../stadtNeu/viertel';
+import { STADT_NEU } from '../stadtNeu/an';
+import { mitNeuerStadt } from '../stadtNeu/viertel';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -382,7 +383,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     return figurUnter(clientX, clientY, figuren);
   };
   // Verdeckte Blöcke im neuen Viertel weglassen (nur mit `stadt=neu`, nicht in der Brille).
-  const [siebAn] = useState(() => stadtNeuAn(window.location.hash));
+  const siebAn = STADT_NEU;
   const siebRef = useRef<Sieb | null>(null);
   const sieb = siebAn && !vr.presenting ? siebRef : null;
   const [ferne, nah] = useMemo(
@@ -1041,13 +1042,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // Testzugang zu den Pferden; dann steht auch das Gestüt Marbach (`pferd/marbach.ts`).
   const pferdAn = useMemo(() => /[?&]pferd=1(&|$)/.test(window.location.hash), []);
-  const stadtNeu = useMemo(() => stadtNeuAn(window.location.hash), []);
   const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
     // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
-    // Testschalter `stadt=neu`: das geschlossene Wirtshausviertel (`stadtNeu/`).
-    const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), stadtNeu);
+    // Testschalter `stadt=neu`: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
+    const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), STADT_NEU);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2649,7 +2649,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const mitmachen: WorldMenuItem[] = [
     ...(onMitbauen ? [{ id: 'mitbauen', label: 'Hier mitbauen', hint: 'Mit allen zusammen graben, bauen und die Fabrik betreiben', onSelect: onMitbauen, attrs: { 'data-option': 'mitbauen' } }] : []),
     mitmachZeile('minigolf', 'Minigolf-Park', 'Vor dem Nordtor, an die erste Bahn', () => golfGehe(1), 'minigolf'),
-    mitmachZeile('glockenlauf', 'Glockenlauf (Parcours)', 'An den Start bei der Marienkirche', zumStart),
+    mitmachZeile('glockenlauf', 'Glockenlauf (Parcours)', STADT_NEU ? 'An den Start vor der Mauer beim Gartentor' : 'An den Start bei der Marienkirche', zumStart),
     mitmachZeile('schlitten', 'Schlittenbahn (Probefahrt)', 'Vom Mutschelhorn ins Tal gegen die Uhr', () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }),
     mitmachZeile('schlittenrennen', 'Schlittenrennen', 'Gegen drei Computergegner', () => { golfEnde(); aufstehen(); schlitten.start('rennen'); }),
     ...(freundeDa && freunde.ruf.art === 'aus' && !schlitten.stand.aktiv

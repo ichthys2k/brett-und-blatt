@@ -56,6 +56,7 @@ import {
   type Lauf,
   type LaufEreignis,
 } from '../parcours';
+import { PARCOURS_VERSATZ } from '../stadtNeu/an';
 import { PARCOURS_GROB_VR, fuell, parcoursTeile } from '../parcoursKenney';
 
 const SICHTWEITE = 90;
@@ -67,7 +68,9 @@ const SICHTWEITE_VR = 25;
 const BEWEGLICH_VR = 15;
 /** Abstand der Geisterspur in Millisekunden. */
 const GEIST_TAKT = 200;
+/** Gespeichert wird in den Maßen der Strecke; so gilt derselbe Geist auch an ihrem neuen Platz (`stadt=neu`). */
 const GEIST_SPEICHER = 'brett-und-blatt:glockenlauf-geist-2';
+const [VX, VZ] = PARCOURS_VERSATZ;
 
 type Spur = readonly (readonly [number, number, number])[];
 
@@ -75,7 +78,7 @@ function spurLesen(): Spur {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(GEIST_SPEICHER) ?? '[]');
     if (!Array.isArray(raw)) return [];
-    return raw.filter((p): p is [number, number, number] => Array.isArray(p) && p.length === 3 && p.every((n) => Number.isFinite(n))).slice(0, 3000);
+    return raw.filter((p): p is [number, number, number] => Array.isArray(p) && p.length === 3 && p.every((n) => Number.isFinite(n))).slice(0, 3000).map((p) => [p[0] + VX, p[1], p[2] + VZ]);
   } catch {
     return [];
   }
@@ -84,7 +87,7 @@ function spurLesen(): Spur {
 /** Speichert die Spur eines neuen besten Laufs (nur dieses Gerät). */
 export function geistSpeichern(spur: Spur): void {
   try {
-    localStorage.setItem(GEIST_SPEICHER, JSON.stringify(spur));
+    localStorage.setItem(GEIST_SPEICHER, JSON.stringify(spur.map(([x, y, z]) => [+(x - VX).toFixed(2), y, +(z - VZ).toFixed(2)])));
   } catch {
     /* Speicher voll oder gesperrt: dann ohne Geist. */
   }
@@ -144,21 +147,23 @@ export interface Schild {
 const WEST = -Math.PI / 2;
 const OST = Math.PI / 2;
 const SUED = 0;
-const SCHILDER: readonly Schild[] = [
-  { text: 'Glockenlauf', pos: [START_X, 3.9, BAHN_Z], dreh: WEST },
-  { text: 'Stufen & Lücken', pos: [23, H + 3, BAHN_Z], dreh: WEST },
-  { text: 'Bröckelplatten', pos: [34, H + 3, BAHN_Z], dreh: WEST },
-  { text: 'Drehbalken: hüpfen!', pos: [42.5, H + 3, BAHN_Z], dreh: WEST },
+const SCHILDER_ORT: readonly Schild[] = [
+  { text: 'Glockenlauf', pos: [START_X - VX, 3.9, BAHN_Z - VZ], dreh: WEST },
+  { text: 'Stufen & Lücken', pos: [23, H + 3, BAHN_Z - VZ], dreh: WEST },
+  { text: 'Bröckelplatten', pos: [34, H + 3, BAHN_Z - VZ], dreh: WEST },
+  { text: 'Drehbalken: hüpfen!', pos: [42.5, H + 3, BAHN_Z - VZ], dreh: WEST },
   { text: 'Fässer: drüberhüpfen!', pos: [52, H + 3, -25], dreh: SUED },
   { text: 'Ducken: Z, B oder Knopf', pos: [52, H + 3.9, -36.9], dreh: SUED },
   { text: 'Rennen + Ducken: Rolle', pos: [52, H + 3.35, -36.9], dreh: SUED },
   { text: 'Trampolin: Sprung halten', pos: [52, H2 + 2.6, -43.5], dreh: SUED },
-  { text: 'Fahrende Karren', pos: [48.6, H2 + 3, NZ], dreh: OST },
-  { text: 'Klopfergasse', pos: [32, H2 + 3, NZ], dreh: OST },
-  { text: 'Zur Glocke hinauf', pos: [25.6, H2 + 4.6, NZ], dreh: OST },
+  { text: 'Fahrende Karren', pos: [48.6, H2 + 3, NZ - VZ], dreh: OST },
+  { text: 'Klopfergasse', pos: [32, H2 + 3, NZ - VZ], dreh: OST },
+  { text: 'Zur Glocke hinauf', pos: [25.6, H2 + 4.6, NZ - VZ], dreh: OST },
   { text: 'Aufwind', pos: [21.4, 2.4, -26.6], dreh: SUED },
-  { text: 'Gleite zurück!', pos: [GLOCKE[0], GLOCKE[1] + 3.2, GLOCKE[2]], dreh: OST },
+  { text: 'Gleite zurück!', pos: [GLOCKE[0] - VX, GLOCKE[1] + 3.2, GLOCKE[2] - VZ], dreh: OST },
 ];
+
+const SCHILDER: readonly Schild[] = SCHILDER_ORT.map((s) => ({ ...s, pos: [s.pos[0] + VX, s.pos[1], s.pos[2] + VZ] }));
 
 const SCHILD_B = 512;
 const SCHILD_H = 64;
@@ -219,7 +224,7 @@ const NABE = mitte('barrel', 0.8, 0.9, 0.8);
 const KLOPFER_TEILE = KLOPFER.map((p) => mitte('crate-strong', p.half[0] * 2, p.half[1] * 2, p.half[2] * 2));
 /** Eine Walze: vier liegende Fässer nebeneinander quer über die 5 m breite Bahn (Achse = x nach der Drehung um z). */
 const WALZE = [-1.875, -0.625, 0.625, 1.875].map((x) => fuell('barrel', [-0.24, 0.24], [x - 0.62, x + 0.62], [-0.24, 0.24]));
-const WALZEN_X = 52;
+const WALZEN_X = 52 + VX;
 
 /** Die Bröckelplatten als InstancedMesh aus dem Kenney-Steg (Lage je Bild, Warnfarbe je Platte). */
 function usePlatten(): InstancedMesh[] {
@@ -506,7 +511,7 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
         <planeGeometry args={[BECKEN.x1 - BECKEN.x0, BECKEN.z1 - BECKEN.z0]} />
       </mesh>
       {!vr && [0, 1, 2, 3].map((i) => (
-        <mesh key={i} ref={(m) => void (luft.current[i] = m)} geometry={ringGeo} material={mats.luft} position={[21.4, 0.3 + i * 2.5, -28]} />
+        <mesh key={i} ref={(m) => void (luft.current[i] = m)} geometry={ringGeo} material={mats.luft} position={[21.4 + VX, 0.3 + i * 2.5, -28 + VZ]} />
       ))}
       {!vr && <mesh geometry={schilder.geo} material={schilder.mat} />}
       <mesh ref={geist} geometry={geistGeo} material={mats.geist} visible={false} />
