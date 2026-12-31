@@ -573,6 +573,17 @@ Im Gelände von Mutschelbach (allein mit `?aufbau=1` und in Gruppen) kosten Häu
 - **Kostenlos:** Bahnen, Wellen, Gräben, Weichen, Lager, Ziel, Holzplatz, Esel.
 - **Preise** kommen aus dem Techbaum. Abweichend (Startwerte in `HILL_PRICES`), weil Ziegel, Balken und Zahnräder dort nicht herstellbar sind: Stapelplatz 10 Holz, Steinmetz 10 Holz und 10 Kalkstein, Brecher 20 Bretter und 10 Quader, Wasserrad 10 Holz und 10 Bretter. `apps/web/test/fabrikKosten.test.ts` prüft, dass sich alle angebotenen Häuser von null aus bezahlen lassen; ein neues Haus muss dort aufgehen.
 
+## Träger und Lasttiere: Zuteiler (31.12.2026)
+
+Grundlage für Baustellen mit Anlieferung (Plan `docs/plaene/fabrik/traeger-anlieferung.md`, Paket P1). Nur Regeln in `packages/fabrik-gelaende/src/fuhren.ts`, noch nirgends angeschlossen und nicht gespeichert.
+
+- **Orte und Lasten** wie in `TerrainOrder`: Rasterpunkte der Welt `(i, j)`, keine Bauplätze; Mengen in Einheiten (25 = 1 Ware), Erde als Stoffnummer. Waren gehen nur in ganzen Stücken.
+- **Zuteilen:** `verteile(werk, tick, quellen, ziele)` arbeitet zu jeder vollen Sekunde. Freie Arbeiter nehmen der Nummer nach den Auftrag mit dem höchsten Vorrang, dann der kleinsten Nummer, wenn sein Ziel höchstens 128 m von ihrem Standplatz liegt. Mehrere dürfen denselben Auftrag bedienen; was jemand abholen will, ist vorgemerkt. Laufen die Quellen von selbst weiter, muss man jede volle Sekunde aufrufen, sonst hängt das Ergebnis an der Schrittweite.
+- **Quellen und Ziele** gibt der Aufrufer: welche Lager ein Auftrag leeren darf, in welcher Reihenfolge und wie weit weg. An einem Rasterpunkt liegt höchstens eine Quelle.
+- **Bestellungen:** `bestelle`, `geliefert`, `ziehZurueck` in ganzen Waren. Das Gelieferte bleibt bei der Bestellung; `ziehZurueck` gibt Geliefertes und Unterwegs heraus, beim Abbrechen fürs Baulager, beim Fertigwerden zum Verbauen. `brichAb` bricht einen einzelnen Auftrag ab und legt die Last an die Quelle zurück.
+- **Arbeit im Gelände:** `arbeiteAn` schickt jemanden an einen Punkt aus `openWork`; nach dem Verweilen führt `Ziele.arbeite` den Stich aus.
+- **Stufen** (`STUFEN`, Startwerte, Nummern nie umsortieren): 1 Träger 5 Waren, 3 Esel 10, 4 Esel mit Anhänger 20, 6 Ochsenkarren 40. Gerechnet wird überall mit dem Tempo der Wiese.
+
 ## Starthilfe mit Maulwurf Mats (29.12.2026)
 
 An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz; an den Lagern spricht weiter der Einstieg ins Graben (`packages/graben/src/guide.ts`), nie beide. Regeln in `apps/web/src/console/fabrikGelaende/guide.ts`, Karte in `useFactoryGuide.tsx`. Ein Schritt ist erst erledigt, wenn die Person ihn selbst getan hat; steht das Ziel schon (etwa von anderen gebaut), gibt es zusätzlich „Weiter“. Gemerkt wird je Gerät und Stand (`brett-und-blatt:starthilfe-fabrik:…`). „✕“ schickt Mats weg, sein Bild holt ihn zurück.
