@@ -77,6 +77,9 @@ export function useFactoryShell(
   const [start, setStart] = useState(0);
   const [wanted, setBuilding] = useState(false);
   const building = wanted && loaded !== null;
+  /** „Bauen“ beginnt aus der Figurensicht; „Von oben“ ist die zweite Ansicht. */
+  const [figur, setFigur] = useState(true);
+  const [figurWindow, setFigurWindow] = useState(false);
   const current = useRef(loaded);
   current.current = loaded;
   const [slot] = useState(createBuildSlot);
@@ -98,6 +101,7 @@ export function useFactoryShell(
   const build = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
     setStart(nearest);
+    setFigur(true);
     setBuilding(true);
   }, [nearest]);
   // Nahe an einem Platz bleibt „Bauen“ die Hauptsache, der neue Platz ist dann nur ein Knopf.
@@ -115,6 +119,7 @@ export function useFactoryShell(
       founding.current = false;
       sound.play('aufbau-graben');
       setStart(plotAt(current.current!.runner.works, move));
+      setFigur(true);
       setBuilding(true);
     });
   };
@@ -263,8 +268,10 @@ export function useFactoryShell(
       {shown !== null && loaded && <SettlementDialog runner={loaded.runner} area={shown} onClose={() => setShown(null)} />}
       {store && loaded && <InventoryDialog runner={loaded.runner} area={store.area} id={store.id} feet={feetAt} onClose={closeStore} />}
       {project !== null && loaded && <ProjectDialog runner={loaded.runner} area={project} onClose={() => setProject(null)} />}
-      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, feet: feetAt, remove: group ? undefined : loaded.remove, restart: group ? undefined : loaded.restart }} onDone={done} />}
+      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, remove: group ? undefined : loaded.remove, restart: group ? undefined : loaded.restart }} figur={figur} onView={setFigur} onWindow={setFigurWindow} onDone={done} />}
     </>
   );
-  return { solids, inhalt, building: building || asked !== null || shown !== null || project !== null || store !== null, overlay, near, context, benutzen, cleared, travel, reise, tasten: act ? KEYS : undefined };
+  // Aus der Figurensicht läuft man weiter: Die Welt ruht nur, solange ein Fenster offen ist.
+  const baut = building && figur;
+  return { solids, inhalt, baut, building: (building && (!figur || figurWindow)) || asked !== null || shown !== null || project !== null || store !== null, overlay, near, context, benutzen, cleared, travel, reise, tasten: act ? KEYS : undefined };
 }

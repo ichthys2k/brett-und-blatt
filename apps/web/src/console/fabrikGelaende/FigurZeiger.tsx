@@ -1,0 +1,63 @@
+/*
+ * Bauen aus der Figurensicht (#2577), Teil in der Zeichenfläche: zielt je Bild durchs Fadenkreuz und führt die Hand dorthin.
+ */
+import { useFrame, useThree } from '@react-three/fiber';
+import { useMemo, useRef } from 'react';
+import { Raycaster, Vector2 } from 'three';
+import { aimAt } from './figurZiel';
+import type { BuildStage } from './HillBuild';
+import type { Runner } from './runner';
+
+/** So weit reicht die Figur (Meter). */
+const REACH = 30;
+/** Hinter der Figur steht das Fadenkreuz etwas über der Mitte (Bildkoordinate), damit sie nichts verdeckt. */
+export const CROSS_Y = 0.2;
+/** Auf sehr niedrigen Bildschirmen stehen oben die Leisten; dort zielt man in die Bildmitte. */
+export const crossY = (): number => (window.innerHeight <= 340 ? 0 : CROSS_Y);
+/** Näher als das ist die Kamera in der Ich-Ansicht (Meter). */
+const FIRST_M = 1.2;
+const EVERY = 0.06;
+
+export interface AimReport {
+  /** Ich-Ansicht? Dann steht das Fadenkreuz in der Mitte. */
+  first: boolean;
+  far: boolean;
+  /** Stelle neben allen Plätzen. */
+  outside: { x: number; z: number } | null;
+}
+
+export function FigurZeiger({ runner, stage, feet, onAim }: {
+  runner: Runner; stage: BuildStage; feet: () => { x: number; z: number } | null; onAim: (report: AimReport) => void;
+}) {
+  const camera = useThree((s) => s.camera);
+  const ray = useMemo(() => new Raycaster(), []);
+  const wait = useRef(0);
+  const told = useRef('');
+  useFrame((_, dt) => {
+    wait.current -= dt;
+    const at = feet();
+    if (wait.current > 0 || !at) return;
+    wait.current = EVERY;
+    const first = Math.hypot(camera.position.x - at.x, camera.position.z - at.z) < FIRST_M;
+    camera.updateMatrixWorld();
+    ray.setFromCamera(new Vector2(0, first ? 0 : crossY()), camera);
+    const aim = aimAt(runner.works, ray.ray.origin, ray.ray.direction, at, REACH);
+    const { bauers, active, onArea, onHover } = stage;
+    if (aim && 'cell' in aim) {
+      if (aim.area !== active) onArea(aim.area);
+      bauers[aim.area]?.ziele(aim.cell);
+      onHover?.(null);
+    } else {
+      const hand = bauers[active];
+      if (hand && hand.zeiger !== null) hand.setzeZeiger(null);
+      onHover?.(aim && 'outside' in aim ? aim.outside : null);
+    }
+    const outside = aim && 'outside' in aim ? { x: Math.floor(aim.outside.x), z: Math.floor(aim.outside.z) } : null;
+    const report: AimReport = { first, far: aim !== null && 'far' in aim, outside };
+    const key = JSON.stringify(report);
+    if (key === told.current) return;
+    told.current = key;
+    onAim(report);
+  });
+  return null;
+}
