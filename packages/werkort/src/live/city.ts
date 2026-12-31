@@ -5,18 +5,21 @@
  * Regeln in docs/spiele/stadtwelt.md.
  */
 import { changedPlots, planRevert, summary, type Change, type Journal, type JournalRow, type PersonSummary, type RevertFilter, type Value } from '../journal';
-import { changedEntries, fingerprint, saveWorksite, type SavedWorksite } from '../save';
+import { changedEntries, fingerprint, saveWorksite, splitPersonal, type SavedWorksite } from '../save';
 import type { Worksite } from '../worksite';
+import { Numbers } from './numbers';
 import { LiveQueue, newQueue, type QueueState } from './queue';
 import { LiveReplica, type LiveWorld } from './replica';
 import { say, send, type FromRoom, type Line } from './room';
-import type { Entry, LivePoint } from './types';
+import type { Beat, Entry, LivePoint } from './types';
 
 const SERVER = 'server';
 /** So viele Personen und Geräte zugleich; eine Klasse mit Zweitgeräten passt hinein. */
 export const CITY_MAX_LINES = 64;
 /** Größter Stand, den die Stadt annimmt (Zeichen). Darüber wird nichts mehr gesichert, sondern gemeldet. */
 export const CITY_MAX_CHARS = 16_000_000;
+/** So viele Sätze Ersatznummern bleiben höchstens im Speicher, auch für Geräte, die gerade keine Leitung haben. */
+const VIEWS_MAX = 2 * CITY_MAX_LINES;
 
 /** Die Rechnung des Servers samt allem, was er für Protokoll und Rücknahme braucht. */
 export interface CityWorld<C> extends LiveWorld<C> {
@@ -59,6 +62,8 @@ export interface CityHooks<C> {
   version: string;
   first(): Worksite;
   build(entries: SavedWorksite, base: LivePoint): CityWorld<C>;
+  /** Zufällige Hexadezimalzahl, mindestens acht Stellen, für die Ersatznummern. */
+  random(): string;
 }
 
 export interface RevertResult {
@@ -69,7 +74,9 @@ export interface RevertResult {
 }
 
 export class CityRoom<C> {
-  private readonly lines = new Map<Line, { who: string; dev: string }>();
+  private readonly lines = new Map<Line, { who: string; dev: string; view: Numbers }>();
+  /** Person und Gerät → Ersatznummern. Nur im Speicher; ist ein Satz fort, lädt das Gerät neu. */
+  private readonly views = new Map<string, Numbers>();
   /** Wem ein Gerät gehört: Seine Kennung steht in der Reihe, und Fremde sollen damit niemanden verdrängen. */
   private readonly owners = new Map<string, string>();
   private told = '';
@@ -78,6 +85,7 @@ export class CityRoom<C> {
   private constructor(
     private readonly store: CityStore,
     private readonly version: string,
+    private readonly random: () => string,
     private readonly queue: LiveQueue<C>,
     private readonly world: CityWorld<C>,
     private readonly replica: LiveReplica<C>,
@@ -102,7 +110,7 @@ export class CityRoom<C> {
     const queue = new LiveQueue<C>(state, log, now, SERVER);
     const world = hooks.build(from.entries, base);
     const replica = new LiveReplica<C>(world, SERVER, base, { send: () => {}, save: (point) => room.keep(point) });
-    const room: CityRoom<C> = new CityRoom(store, hooks.version, queue, world, replica, from.revision, from.entries, { ...from.bans }, from.cut);
+    const room: CityRoom<C> = new CityRoom(store, hooks.version, hooks.random, queue, world, replica, from.revision, from.entries, { ...from.bans }, from.cut);
     for (const { act } of log) if (act.k === 'do') room.owners.set(act.dev, act.who);
     replica.receive({ tick: state.announced, entries: log });
     room.advance(now);
@@ -117,9 +125,24 @@ export class CityRoom<C> {
     return [...new Set([...this.lines.values()].map(({ who }) => who))].sort();
   }
 
-  /** Der gesicherte Stand für ein Gerät, das gerade ankommt. */
-  get stand(): { revision: number; entries: SavedWorksite } {
-    return { revision: this.revision, entries: this.saved };
+  private viewOf(who: string, dev: string): Numbers {
+    const key = `${who}|${dev}`;
+    const view = this.views.get(key) ?? new Numbers(this.random(), this.random);
+    // Zuletzt Gebrauchtes steht hinten.
+    this.views.delete(key);
+    this.views.set(key, view);
+    const online = new Set([...this.lines.values()].map((at) => at.view));
+    for (const [old, other] of this.views) {
+      if (this.views.size <= VIEWS_MAX) break;
+      if (other !== view && !online.has(other)) this.views.delete(old);
+    }
+    return view;
+  }
+
+  /** Der gesicherte Stand für ein Gerät, das gerade ankommt, mit dessen Ersatznummern. Ohne `dev` gelten sie nur für diese Antwort. */
+  standFor(who: string, dev?: string): { revision: number; entries: SavedWorksite; view: string } {
+    const view = dev === undefined ? new Numbers(this.random(), this.random) : this.viewOf(who, dev);
+    return { revision: this.revision, entries: view.entries(this.saved), view: view.id };
   }
 
   hello(line: Line, who: string, { dev, version, cut }: { dev: string; version: string; cut?: number }, now: number): void {
@@ -143,8 +166,10 @@ export class CityRoom<C> {
       say(line, { t: 'version' });
       return line.close();
     }
-    this.lines.set(line, { who, dev });
-    say(line, { t: 'welcome', you: who, revision: this.revision, base: this.queue.state.base, welcome, online: this.online, cut: this.cut });
+    const view = this.viewOf(who, dev);
+    this.lines.set(line, { who, dev, view });
+    const log = welcome.log.map((entry) => view.row(entry, dev));
+    say(line, { t: 'welcome', you: view.of(who), revision: this.revision, base: this.queue.state.base, welcome: { ...welcome, log }, online: this.online.map(view.of).sort(), cut: this.cut, view: view.id });
     if (this.banned(who, now)) say(line, { t: 'banned', until: this.bans[who]! });
   }
 
@@ -178,6 +203,7 @@ export class CityRoom<C> {
       this.gone(line, now);
       line.close();
     }
+    for (const key of [...this.views.keys()]) if (key.startsWith(`${who}|`)) this.views.delete(key);
     this.queue.forget(who, now);
     delete this.bans[who];
     this.store.bans(this.bans);
@@ -199,10 +225,17 @@ export class CityRoom<C> {
     const online = this.online;
     const news = online.join() !== this.told;
     this.told = online.join();
-    const text = JSON.stringify({ t: 'beat', beat, ...(news ? { online } : {}) } satisfies FromRoom);
-    for (const line of this.lines.keys()) send(line, text);
+    this.tell(beat, news ? online : null);
     this.replica.receive(beat);
     this.advance(now);
+  }
+
+  private tell(beat: Beat<C>, online: readonly string[] | null): void {
+    // Die meisten Schläge bringen nichts Neues und lauten für alle gleich.
+    const quiet = beat.entries.length === 0 && !online ? JSON.stringify({ t: 'beat', beat } satisfies FromRoom) : null;
+    for (const [line, { dev, view }] of this.lines) {
+      send(line, quiet ?? JSON.stringify({ t: 'beat', beat: { ...beat, entries: beat.entries.map((entry) => view.row(entry, dev)) }, ...(online ? { online: online.map(view.of).sort() } : {}) } satisfies FromRoom));
+    }
   }
 
   private keep(point: LivePoint): void {
@@ -220,8 +253,11 @@ export class CityRoom<C> {
       this.store.save({ revision, ...changedEntries(this.saved, entries), queue: this.queue.state, drop, journal });
       this.revision = revision;
       this.saved = entries;
-      const text = JSON.stringify({ t: 'stored', seq: point.seq, revision, print: fingerprint(entries) } satisfies FromRoom);
-      for (const line of this.lines.keys()) send(line, text);
+      if (this.lines.size === 0) continue;
+      // Wie `cityPrint`, nur der persönliche Teil je Gerät.
+      const [common, personal] = splitPersonal(entries);
+      const print = fingerprint(common);
+      for (const [line, { view }] of this.lines) say(line, { t: 'stored', seq: point.seq, revision, print: `${print}.${fingerprint(view.entries(personal))}` });
     }
     this.saves = [];
   }

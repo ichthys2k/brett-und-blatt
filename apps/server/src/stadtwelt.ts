@@ -33,6 +33,7 @@ const REPORTS_EACH = 10;
 const REPORT_DAYS = 30;
 const PLOT = /^-?\d{1,3},-?\d{1,3}$/;
 const PERSON = /^[0-9a-f]{8}$/;
+const DEVICE = /^[0-9a-f]{16}$/;
 /** Öffentlich ist der Schlüssel der ganze Ausweis: Kurze oder ausgedachte gelten nicht. */
 const PUBLIC_KEY = /^[0-9a-f]{32,64}$/;
 
@@ -53,12 +54,15 @@ interface Seat {
 
 const proofOf = async (city: string, id: string): Promise<string> =>
   [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${city}|${id}`)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-/** Das Kürzel, das alle sehen. Es ist kurz genug, um einen passenden Schlüssel auszurechnen; deshalb zählt immer der ganze Prüfwert. */
+/** Das Kürzel in Stand und Protokoll; Geräte bekommen dafür Ersatznummern (`Numbers`). Es ist kurz genug, um einen passenden Schlüssel auszurechnen; deshalb zählt immer der ganze Prüfwert. */
 const short = (proof: string): string => proof.slice(0, 8);
 const personOf = async (city: string, id: string): Promise<string> => short(await proofOf(city, id));
 
 /** Die Welt lädt erst, wer in einer Stadt baut: Sonst startete der Server für alle Räume langsamer. */
 const loadGround = () => import('@brett-und-blatt/fabrik-gelaende/stadt');
+
+/** 16 zufällige Bytes als Hexadezimalzahl. */
+const randomHex = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 const isFriends = (city: string): boolean => city.startsWith('freunde:');
 
@@ -176,7 +180,7 @@ export class CityWork extends DurableObject<CityEnv> {
     return {
       now: Date.now(),
       proof: (text) => proofOf(city, text),
-      random: () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
+      random: randomHex,
       cleanName: cleanPersonName,
       meeting: { get: () => this.meeting, set: (place) => void (this.meeting = place) },
     };
@@ -257,6 +261,7 @@ export class CityWork extends DurableObject<CityEnv> {
       first: () => firstCity(crypto.randomUUID(), featuresFromEnv(this.env.FREIGABEN).has('stadt-anlieferung')),
       // Auch hier nur der Schalter für alle.
       build: (entries, base) => buildCity(entries, base, journal, city === 'offen', !isFriends(city), featuresFromEnv(this.env.FREIGABEN).has('stadt-gleisplan')),
+      random: randomHex,
     }, Date.now());
     storage.sql.exec("INSERT OR REPLACE INTO kopf VALUES ('stadt', ?)", JSON.stringify(city));
     return this.room;
@@ -315,8 +320,9 @@ export class CityWork extends DurableObject<CityEnv> {
           case 'load': {
             const room = await this.open(city);
             await this.plan();
-            return reply(200, room.stand);
+            return reply(200, room.standFor(seat.who, typeof body.dev === 'string' && DEVICE.test(body.dev) ? body.dev : undefined));
           }
+          // Nur für die Leitung: mit den Kennungen aus dem Protokoll, um zurückzunehmen und zu sperren.
           case 'people': {
             const { people, plots } = (await this.open(city)).people(filter, now);
             const [names, { cityAreas, placeName }] = await Promise.all([this.names(city), loadGround()]);

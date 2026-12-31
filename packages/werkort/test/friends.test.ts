@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { FRIENDS_MAX, FRIENDS_TTL_MS, FRIEND_INVITE_MS, friendAct, friendCreate, friendExpired, friendSeat, friendVisit, type FriendCircle, type FriendDeps, type FriendMeeting, type FriendStep, type FriendView } from '../src/friends';
+import { FRIENDS_MAX, FRIENDS_TTL_MS, FRIEND_INVITE_MS, friendAct, friendCreate, friendExpired, friendSeat, friendVisit, memberNumber, type FriendCircle, type FriendDeps, type FriendMeeting, type FriendStep, type FriendView } from '../src/friends';
 
 const DAY = 86_400_000;
 const keyOf = (n: number) => n.toString(16).padStart(32, '0');
 /** Umkehrbar statt sicher: Für die Regeln genügt, dass verschiedene Texte verschieden bleiben. */
-const proof = async (text: string) => [...new TextEncoder().encode(text)].reduce((h, b) => (h * 31 + b) >>> 0, 7).toString(16).padStart(8, '0') + text;
+const proof = async (text: string) => [31, 37].map((k) => [...new TextEncoder().encode(text)].reduce((h, b) => (h * k + b) >>> 0, 7).toString(16).padStart(8, '0')).join('') + text;
 
 class World {
   circle: FriendCircle | null = null;
@@ -26,6 +26,7 @@ class World {
 }
 const view = (step: FriendStep) => step.value.circle as FriendView;
 const who = (w: World, n: number) => w.circle!.members.find((m) => m.name === `P${n}`)!.who;
+const number = (w: World, n: number) => memberNumber(w.circle!.members.find((m) => m.name === `P${n}`)!);
 
 describe('Private Welt mit Freunden', () => {
   it('nur wer eingeladen ist, kommt hinein, und höchstens acht', async () => {
@@ -43,16 +44,18 @@ describe('Private Welt mit Freunden', () => {
     const w = new World();
     await w.create();
     await w.act(2, 'join', { invite: await w.invite() });
-    for (const action of ['view', 'leave', 'invite', 'meet', 'remove']) expect((await w.act(3, action, { who: who(w, 1) })).status).toBe(403);
-    for (const action of ['invite', 'lead', 'remove']) expect(await w.act(2, action, { who: who(w, 1) })).toMatchObject({ status: 403, value: { error: 'lead' } });
+    for (const action of ['view', 'leave', 'invite', 'meet', 'remove']) expect((await w.act(3, action, { who: number(w, 1) })).status).toBe(403);
+    for (const action of ['invite', 'lead', 'remove']) expect(await w.act(2, action, { who: number(w, 1) })).toMatchObject({ status: 403, value: { error: 'lead' } });
     expect(view(await w.act(1, 'view')).inviteUntil).toBe(w.now + FRIEND_INVITE_MS);
     expect(view(await w.act(2, 'view')).inviteUntil).toBeNull();
     // Schlüssel und Prüfwerte bleiben beim Server.
     expect(JSON.stringify((await w.act(2, 'view')).value)).not.toContain(keyOf(1));
-    await w.act(1, 'lead', { who: who(w, 2) });
+    // Die Kennung aus Stand und Protokoll gilt hier nicht.
+    expect((await w.act(1, 'lead', { who: who(w, 2) })).status).toBe(404);
+    await w.act(1, 'lead', { who: number(w, 2) });
     expect(w.circle!.lead).toBe(who(w, 2));
     expect((await w.act(1, 'invite')).status).toBe(403);
-    expect((await w.act(2, 'remove', { who: who(w, 2) })).status).toBe(404);
+    expect((await w.act(2, 'remove', { who: number(w, 2) })).status).toBe(404);
   });
 
   it('ein Link gilt einen Tag, ein neuer ersetzt ihn, und nach dem Herausnehmen gilt keiner mehr', async () => {
@@ -66,7 +69,7 @@ describe('Private Welt mit Freunden', () => {
     const third = await w.invite();
     await w.act(2, 'join', { invite: third });
     const out = who(w, 2);
-    await w.act(1, 'remove', { who: out });
+    await w.act(1, 'remove', { who: number(w, 2) });
     expect(w.gone).toEqual([out]);
     expect((await w.act(2, 'view')).status).toBe(403);
     expect((await w.act(2, 'join', { invite: third })).status).toBe(403);
@@ -84,6 +87,16 @@ describe('Private Welt mit Freunden', () => {
     expect(w.circle!.lead).toBe(who(w, 2));
     await w.act(2, 'leave');
     expect(w.circle).toBeNull();
+  });
+
+  it('die Mitgliederliste führt eigene Nummern, keine Kennungen aus dem Stand', async () => {
+    const w = new World();
+    const made = view(await w.create());
+    await w.act(2, 'join', { invite: await w.invite() });
+    const seen = view(await w.act(2, 'view'));
+    expect(seen).toMatchObject({ you: number(w, 2), lead: number(w, 1), members: [{ who: number(w, 1), name: 'P1' }, { who: number(w, 2), name: 'P2' }] });
+    expect(made.you).toBe(number(w, 1));
+    for (const n of [1, 2]) expect(JSON.stringify(seen)).not.toContain(who(w, n));
   });
 
   it('es zählt der ganze Prüfwert, nicht das Kürzel', async () => {
