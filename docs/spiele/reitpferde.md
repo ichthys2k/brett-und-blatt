@@ -6,7 +6,7 @@ Leitplanken: gewaltfrei, kein Abwurf, kein Tod, nichts geht verloren, kein Druck
 
 ## Stand: Etappe 0 (Reitprobe) und Etappe 2 (Beziehung)
 
-Nur mit `#/welt/mutschelbach?pferd=1` (allein, andere sehen das Pferd nicht).
+Seit 31.12.2026 für alle in Mutschelbach (Weltmenü „Reittiere“), `?pferd=0` schaltet ab; `?pferd=1` startet wie bisher allein. Mitspieler sehen das Pferd noch nicht, nur die laufende Figur.
 
 - Rechnung: `packages/worlds/mutschelbach/src/pferd/reiten.ts` (Gangarten, Wendekreis, Puste, Sprung, Steigen, Halt vor
   Wasser, Steilhang, Kante und Hindernis), Bewegungen `pferd/haltung.ts`, Test `test/pferd.test.ts`.
@@ -24,7 +24,7 @@ Nur mit `#/welt/mutschelbach?pferd=1` (allein, andere sehen das Pferd nicht).
 Eigene Klänge (bisher die Schrittklänge), Schwimmen, Tänzeln und weitere Kunststücke, Untergrund-Gefühl (Etappe 1),
 Mitspieler (braucht Protokoll und höheres Tempolimit am Server), Wildpferde, VR.
 
-## Reitstunde auf Gestüt Marbach (29./30.12.2026, nur `?pferd=1`)
+## Reitstunde auf Gestüt Marbach (29./30.12.2026)
 
 Das Gestüt Marbach ist auf der Albhochfläche südlich von Eningen nachgestellt (`MARBACH` in
 `packages/worlds/mutschelbach/src/pferd/marbach.ts`, gezeichnet in `ui/Gestuet.tsx`): Hof mit Stutenbrunnen, Ställe, Haupthaus

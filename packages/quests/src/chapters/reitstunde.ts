@@ -1,6 +1,6 @@
 // Questreihe „Reitstunde auf dem Gestüt“ (Pferde-Plan, 29.12.2026): das eigene Pferd kennenlernen, pflegen, reiten lernen.
 // Schauplatz ist das Haupt- und Landgestüt Marbach, nachgestellt auf der Alb (`worlds/mutschelbach/src/pferd/marbach.ts`);
-// die Figuren sind erfunden. Gezeigt wird sie nur mit dem Testzugang `?pferd=1` (`testOnly`).
+// die Figuren sind erfunden.
 // Die Taten meldet das Pferd selbst (`worlds/mutschelbach`), Kennungen wie in `PFERD_AUFTRAEGE`.
 
 import type { StoryChapter, StoryLine } from '../story';
@@ -10,7 +10,6 @@ const wo = 'Auf dem Gestüt Marbach, oben auf der Alb (Weltmenü „Zum Gestüt�
 
 export const RIDING_CHAPTER: StoryChapter = {
   id: 'reitstunde',
-  testOnly: true,
   title: 'Reitstunde auf dem Gestüt',
   text: 'Auf dem Gestüt wartet ein scheues Pferd auf dich. Lerne es kennen, pflege es und lerne reiten!',
   giver: 'Stallmeisterin Luchs',

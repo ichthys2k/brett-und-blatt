@@ -7,8 +7,13 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BackSide, Mesh, ShaderMaterial, SphereGeometry } from 'three';
 
 export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  // Die Kamera fragt jedes Bild: Die Abfrage nur einmal anlegen, `matches` bleibt von selbst aktuell.
+  if (frage?.fenster !== window || frage.stelle !== window.matchMedia) frage = { fenster: window, stelle: window.matchMedia, liste: window.matchMedia('(prefers-reduced-motion: reduce)') };
+  return frage.liste.matches === true;
 }
+
+let frage: { fenster: Window; stelle: Window['matchMedia']; liste: MediaQueryList } | null = null;
 
 const VIGNETTE_VERT = /* glsl */ `
 varying vec3 vDir;

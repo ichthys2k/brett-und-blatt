@@ -30,9 +30,13 @@ const blockVon = (key: string): string => {
 
 export class GelaendeBloecke {
   private bloecke = new Map<string, Block>();
+  // `fasse` läuft jedes Bild; ohne Änderung an den Kacheln gibt es dort nichts zu tun.
+  private offen = true;
+  private anzahl = 0;
 
   /** Vor dem Ersetzen oder Entfernen der Kachel `key` aufrufen: Ihr Block wird aufgelöst. */
   loese(key: string): void {
+    this.offen = true;
     const id = blockVon(key);
     const block = this.bloecke.get(id);
     if (!block) return;
@@ -42,8 +46,14 @@ export class GelaendeBloecke {
     this.bloecke.delete(id);
   }
 
-  /** Legt fehlende oder veraltete Blöcke an; `hoechstens` begrenzt die Arbeit je Aufruf. */
+  /**
+   * Legt fehlende oder veraltete Blöcke an; `hoechstens` begrenzt die Arbeit je Aufruf. Neue Kacheln erkennt es an der
+   * Zahl, ersetzte und entfernte daran, dass vorher `loese` lief.
+   */
   fasse(gruppe: Group, kacheln: ReadonlyMap<string, BlockKachel>, hoechstens = 2): void {
+    if (!this.offen && kacheln.size === this.anzahl) return;
+    this.anzahl = kacheln.size;
+    this.offen = false;
     const mitglieder = new Map<string, { key: string; mesh: Mesh }[]>();
     for (const [key, k] of kacheln) {
       if (k.stufe < BLOCK_AB_STUFE || k.abbau) continue;
@@ -57,7 +67,10 @@ export class GelaendeBloecke {
       if (liste.length < 2) continue;
       const alt = this.bloecke.get(id);
       if (alt && alt.teile.length === liste.length && liste.every((t) => alt.teile.includes(t.mesh))) continue;
-      if (gebaut >= hoechstens) break;
+      if (gebaut >= hoechstens) {
+        this.offen = true;
+        break;
+      }
       this.loese(liste[0]!.key);
       const geo = mergeGeometries(liste.map((t) => t.mesh.geometry));
       if (!geo) continue;
@@ -76,6 +89,7 @@ export class GelaendeBloecke {
   }
 
   leere(): void {
+    this.offen = true;
     for (const block of this.bloecke.values()) {
       for (const teil of block.teile) teil.visible = true;
       block.mesh.geometry.dispose();
