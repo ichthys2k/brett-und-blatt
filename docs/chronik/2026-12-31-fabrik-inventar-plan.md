@@ -1,0 +1,1 @@
+**31.12.2026 – Plan: Inventar der Fabrik (Refs #2577).** Siebter Fabrik-Plan `docs/plaene/fabrik/inventar.md`: Plätze und Stapel für Beutel und Lager, Pakete I1–I5, von Cornelius genehmigt, die vier Fragen sind entschieden. Nichts gebaut.

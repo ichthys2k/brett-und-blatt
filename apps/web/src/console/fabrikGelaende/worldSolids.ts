@@ -11,11 +11,11 @@ import { villageAt, villagesKey } from './village';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
 /** So weit steckt ein Körper im Boden. */
-const ROOT_M = 0.8;
+export const ROOT_M = 0.8;
 /** Halbmesser der Figur mit etwas Luft. */
 const BODY_M = 0.5;
 
-const heightOfType = (type: number): number => (type === BUILDING.quarry || type === BUILDING.warehouse ? 2.4 : type === BUILDING['stack-yard'] || type === BUILDING.shaft ? 0.8 : 1.5);
+export const heightOfType = (type: number): number => (type === BUILDING.quarry || type === BUILDING.warehouse ? 2.4 : type === BUILDING['stack-yard'] || type === BUILDING.shaft ? 0.8 : 1.5);
 
 type Cuboid = ReturnType<LiveSolids['at']>[number] & { kind: 'cuboid' };
 

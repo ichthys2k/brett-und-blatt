@@ -49,3 +49,12 @@
   padding: 0 0.75rem;
   text-align: center;
 }
+.fbm-report {
+  max-height: 45%;
+  overflow: auto;
+  width: 100%;
+  margin: 0;
+  padding: 0 0.75rem 4rem;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}

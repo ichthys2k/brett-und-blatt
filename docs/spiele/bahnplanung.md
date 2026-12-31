@@ -61,11 +61,21 @@ Pfade, die von selbst durch häufiges Laufen entstehen, sind nur ein Vorschlag u
 - Gelesen wird nur der oberste Stoff. Weichere Schichten, die ein tiefer Einschnitt freilegt, sieht die Planung nicht.
 - Die Böschungen sind 2 cm je Feld flacher als die Grenze des Stoffs, damit frisch Geschüttetes nicht rutscht.
 
+## Streckenvorschlag (B1, noch ohne Knopf im Spiel)
+
+`suggestTrack(site, start, end, {maxGrade, radius, maxPoints})` (`src/suggest.ts`) entwirft eine Eisenbahn zwischen zwei Punkten. Der Vorschlag ist eine gewöhnliche Strecke zum Weiterändern; gebaut wird dadurch nichts. Die Bedienung dazu ist Paket B2 im [Plan der Bahn](../plaene/fabrik/bahn.md).
+
+- Zurück kommt nur, was `surveyTrack` ohne Meldung annimmt, sonst `null`. `null` heißt „nichts gefunden“, nicht „unmöglich“: Suche und Vermessungen sind begrenzt.
+- `start` und `end` haben Lage und Gleishöhe in ganzen Zentimetern und bleiben genau so stehen. Steigung und Halbmesser dürfen strenger sein als die Regel der Eisenbahn, lockerer werden sie nie. Ohne Angabe höchstens 40 Punkte.
+- Gesucht wird auf einem Raster von 8 bis 16 m in 16 Richtungen, höchstens 200 bis 600 m neben den Enden. Danach fallen Knicke weg, die nichts sparen; das Höhenprofil gleicht Damm und Einschnitt etwa aus.
+- Über Wasser und ab 8 m Dammhöhe kommt eine Brücke, am Ufer und wo die Böschung nicht passt eine Mauer. Zahnstangen schlägt er nicht vor.
+- Gemessen am ausgelasteten Desktop, 120 zufällige Hügelfelder mit Häusern und Tümpeln, rund 450 m Luftlinie: 111 Vorschläge, meist 0,1 bis 0,6 s; ohne Ergebnis bis gut 4 s. Auf Handy und Tablet nicht gemessen, deshalb im Arbeitsfaden rechnen.
+
 ## Die Bahn im Spiel (D7, erster Teil)
 
 Unverlinkt unter `#/welt/mutschelbach?fabrik=1&bahn=1` (allein, ohne `graben=1`) und in der Gruppe unter `#/welt/mutschelbach?gruppe=<Kennung>&bahn=1`. Code in `apps/web/src/console/bahn/`.
 
-- **Abstecken:** In der Nähe der Fabrik „Gleise verlegen“. Antippen (oder „Punkt in die Mitte“) setzt Pflöcke; der erste und der letzte liegen höchstens 14 m neben einem Lager, eines am Hang, eines am Talplatz. Je Punkt „Höher“ und „Tiefer“, je Abschnitt Damm, Mauer, Brücke und Zahnstange; „Gleichmäßig steigen“ verteilt die Höhen. Bogenhalbmesser immer 40 m. Unter Häusern und Bändern wird nicht gebaut.
+- **Abstecken:** In der Nähe der Fabrik „Gleise verlegen“. Antippen (oder „Punkt in die Mitte“) setzt Pflöcke; der erste und der letzte liegen höchstens 14 m neben einem Lager, eines am Hang, eines am Talplatz. Je Punkt „Höher“ und „Tiefer“, je Abschnitt Damm, Mauer, Brücke und Zahnstange; „Gleichmäßig steigen“ verteilt die Höhen. Unter „Mehr“ wählt man je Strecke den Bogenhalbmesser (40, 60 oder 90 m) und die größte Steigung (2, 3 oder 4 %). Die Steigung prüft nur strenger, gilt für Abschnitte ohne Zahnstange und wird nicht mit der Strecke gespeichert. Ein Pflock höchstens 8 m neben dem Ende einer gebauten Strecke rastet dort ein, samt Höhe. E und Q heben und senken den gewählten Punkt. Unter Häusern und Bändern wird nicht gebaut.
 - **Bauen:** kostet noch nichts. Damm und Einschnitt werden nur über das Gelände gelegt (`earthwork`), der Boden des Spielstands bleibt.
 - **Zug:** eine gewöhnliche Linie (T1) mit dem Fahrzeug „Zug“, eine Lok mit zwei Wagen, mit „was da ist“. Ladung höchstens, was in die Lager passt. „Abbauen“ entfernt Gleis und Linie.
 - **Speichern:** die Strecken wie die Fabrik selbst je Gerät (nicht je Pass) unter `brett-und-blatt:bahn:solo`; Fabrikstand, Kern und Gruppenformat sind unverändert.

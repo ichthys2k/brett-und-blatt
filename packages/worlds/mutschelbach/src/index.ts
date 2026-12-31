@@ -37,7 +37,8 @@ export { DEPOSITS, SLOPE, areaOf, digSiteAt, type DigArea } from './grabgebiete'
 export { DIG_VERSIONS, digPlace, freshDigSite, withArea, MINE_STARTS, type DigBinding } from './graben';
 export * from './tueftelOrte';
 export { TerrainSource, terrainSource, withTerrain } from './abbau';
-export { FremdBauten, fremdBauten, offenerAuftragIn, type Grundflaeche, type OffenerAuftrag } from './fremdbauten';
+export { ohneHaeuser } from './haeuserWeichen';
+export { FremdBauten, bauplaetze, fremdBauten, offenerAuftragIn, type Grundflaeche, type OffenerAuftrag } from './fremdbauten';
 export type { LiveSolids } from './grabenFest';
 export type { ShownWork } from './ui/stage/types';
 export { VORKOMMEN, bodenschatzAn, vorkommenRadius, type Bodenschatz, type Vorkommen } from './vorkommen';

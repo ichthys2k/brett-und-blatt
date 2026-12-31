@@ -18,5 +18,22 @@
 .gw-schluss[data-da], .gw-icon.gw-schluss { fill: #e8b44a; }
 .gw-balken[data-da], .gw-icon.gw-balken { fill: #8a5a33; }
 .gw-ziegel[data-da], .gw-icon.gw-ziegel { fill: #c9502f; }
+.gw-spot[data-jetzt] { fill: rgb(255 214 102 / 55%); stroke: #b4540a; stroke-width: 2.4; }
+.gw-spot[data-jetzt][data-da] { stroke: #b4540a; stroke-width: 3; stroke-dasharray: 6 3; }
+.gw-werke, .gw-schritte { display: flex; flex-wrap: wrap; gap: 8px; }
+.gw-werke { margin-block-end: 8px; }
+.gw-schritte { gap: 4px; margin: 0; padding: 10px 10px 0; list-style: none; font-size: 0.85rem; }
+.gw-schritte li { padding: 2px 8px; border: 1px solid #c9bd9f; border-radius: 999px; }
+.gw-schritte li[data-da] { opacity: 0.6; }
+.gw-schritte li[aria-current='step'] { background: #ffd666; border-color: #b4540a; color: #222; font-weight: 700; }
+.gw-mast[data-da], .gw-icon.gw-mast, .gw-ausleger[data-da], .gw-icon.gw-ausleger, .gw-stuhl[data-da], .gw-icon.gw-stuhl { fill: #8a5a33; }
+.gw-strebe[data-da], .gw-icon.gw-strebe { fill: #a5713f; }
+.gw-rolle[data-da], .gw-icon.gw-rolle { fill: #6d7480; }
+.gw-seil[data-da], .gw-icon.gw-seil { fill: #c8a86b; }
+.gw-korb[data-da], .gw-icon.gw-korb { fill: #b9763f; }
+.gw-stange[data-da], .gw-icon.gw-stange { fill: #b9763f; }
+.gw-glocke[data-da], .gw-icon.gw-glocke { fill: #c99a2e; }
+.gw-spitze[data-da], .gw-icon.gw-spitze { fill: #c9502f; }
+.gw-engel[data-da], .gw-icon.gw-engel { fill: #f2c94c; }
 .gw-teile { display: flex; flex-wrap: wrap; gap: 8px; }
 .gw-icon { width: 28px; height: 28px; margin-inline-end: 6px; vertical-align: middle; stroke: #4a3526; }

@@ -6,12 +6,13 @@
 import { BODEN_SCHOTTER_URL, HOLZTRICHTER_URL, TRETRADKRAN_URL } from '@brett-und-blatt/fabrik/modelle';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
-import { fremdBauten, terrainSource } from '@brett-und-blatt/world-mutschelbach';
+import { bauplaetze, fremdBauten, terrainSource } from '@brett-und-blatt/world-mutschelbach';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { BufferGeometry, LineBasicMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BuildSlot } from './buildSlot';
+import { clear } from './cleared';
 import { footprints, withVillage } from './footprints';
 import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { HillCamera, Pointer } from './HillStage';
@@ -120,6 +121,9 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
   const builds = runner.works.hills.map((hill) => hill.bau.fassung).join() + villagesKey(runner.works);
   useEffect(() => fremdBauten.set(footprints(runner.works.hills.map(withVillage))), [runner, builds]);
   useEffect(() => () => fremdBauten.set([]), [runner]);
+  // Wo ein Bauplatz liegt, stehen in der Welt keine Wohnhäuser; ohne die Fabrik kommen sie wieder.
+  useEffect(() => bauplaetze.set(runner.works.hills.map(({ area }) => clear(area))), [runner, builds, runner.works.hills.length]);
+  useEffect(() => () => bauplaetze.set([]), [runner]);
   // Linien ändern sich beim Bauen.
   useEffect(() => scene?.lines.set(coursesOf(runner.works)), [scene, runner, courses]);
   useEffect(() => () => {
