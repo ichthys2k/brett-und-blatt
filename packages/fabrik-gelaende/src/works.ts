@@ -18,6 +18,7 @@ import { voyage, type Voyage } from './river';
 import { Builders, MAX_PLOTS, PLOTS_FULL, PLOTS_FULL_GROUP, areaOf, recordOf, taken, unpackGround, unpackRuns, type FoundMove } from './plots';
 import { Shares } from './shares';
 import { liftsLines } from './projects';
+import type { Fuhrwerk } from './fuhren';
 
 /** Das Lager mit dieser Nummer, falls es steht. */
 function storeAt(site: Site, id: number): BuildingNode | null {
@@ -92,6 +93,9 @@ export class Works {
 
   /** Eigene Bahnen im gemeinsamen Stand. Allein bleibt die Liste leer; dort stehen sie auf dem Gerät. */
   rails: readonly Rail[] = [];
+
+  /** Arbeiter und ihre Fuhren (`baustellen.ts`). `null`: ohne Anlieferung, Häuser stehen sofort. Wird noch nicht gesichert. */
+  fuhrwerk: Fuhrwerk | null = null;
 
   /** Waren der Fernländer, von denen eine Probe da ist. */
   samples: readonly number[] = [];

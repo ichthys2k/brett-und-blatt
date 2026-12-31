@@ -589,14 +589,25 @@ Im Gelände von Mutschelbach (allein mit `?aufbau=1` und in Gruppen) kosten Häu
 
 ## Träger und Lasttiere: Zuteiler (31.12.2026)
 
-Grundlage für Baustellen mit Anlieferung (Plan `docs/plaene/fabrik/traeger-anlieferung.md`, Paket P1). Nur Regeln in `packages/fabrik-gelaende/src/fuhren.ts`, noch nirgends angeschlossen und nicht gespeichert.
+Grundlage für Baustellen mit Anlieferung (Plan `docs/plaene/fabrik/traeger-anlieferung.md`, Paket P1). Nur Regeln in `packages/fabrik-gelaende/src/fuhren.ts`, benutzt von den Baustellen (nächster Abschnitt), noch nicht gespeichert.
 
 - **Orte und Lasten** wie in `TerrainOrder`: Rasterpunkte der Welt `(i, j)`, keine Bauplätze; Mengen in Einheiten (25 = 1 Ware), Erde als Stoffnummer. Waren gehen nur in ganzen Stücken.
-- **Zuteilen:** `verteile(werk, tick, quellen, ziele)` arbeitet zu jeder vollen Sekunde. Freie Arbeiter nehmen der Nummer nach den Auftrag mit dem höchsten Vorrang, dann der kleinsten Nummer, wenn sein Ziel höchstens 128 m von ihrem Standplatz liegt. Mehrere dürfen denselben Auftrag bedienen; was jemand abholen will, ist vorgemerkt. Laufen die Quellen von selbst weiter, muss man jede volle Sekunde aufrufen, sonst hängt das Ergebnis an der Schrittweite.
+- **Zuteilen:** `verteile(werk, tick, quellen, ziele)` arbeitet zu jeder vollen Sekunde. Freie Arbeiter nehmen der Nummer nach den Auftrag mit dem höchsten Vorrang, dann der kleinsten Nummer, wenn sein Ziel höchstens 128 m von ihrem Standplatz liegt (`erreicht`, gemessen wie beim Bezahlen: der größere Abstand der Kachelecken). Mehrere dürfen denselben Auftrag bedienen; was jemand abholen will, ist vorgemerkt. Laufen die Quellen von selbst weiter, muss man jede volle Sekunde aufrufen, sonst hängt das Ergebnis an der Schrittweite.
 - **Quellen und Ziele** gibt der Aufrufer: welche Lager ein Auftrag leeren darf, in welcher Reihenfolge und wie weit weg. An einem Rasterpunkt liegt höchstens eine Quelle.
 - **Bestellungen:** `bestelle`, `geliefert`, `ziehZurueck` in ganzen Waren. Das Gelieferte bleibt bei der Bestellung; `ziehZurueck` gibt Geliefertes und Unterwegs heraus, beim Abbrechen fürs Baulager, beim Fertigwerden zum Verbauen. `brichAb` bricht einen einzelnen Auftrag ab und legt die Last an die Quelle zurück.
 - **Arbeit im Gelände:** `arbeiteAn` schickt jemanden an einen Punkt aus `openWork`; nach dem Verweilen führt `Ziele.arbeite` den Stich aus.
 - **Stufen** (`STUFEN`, Startwerte, Nummern nie umsortieren): 1 Träger 5 Waren, 3 Esel 10, 4 Esel mit Anhänger 20, 6 Ochsenkarren 40. Gerechnet wird überall mit dem Tempo der Wiese.
+
+## Baustellen mit Anlieferung (31.12.2026)
+
+Paket P2 desselben Plans, Regeln in `packages/fabrik-gelaende/src/baustellen.ts`. Gilt nur, wenn `starteAnlieferung(works)` das Fuhrwerk angelegt hat; das tut bisher nur der Test. **Noch nicht gesichert (P3):** Sichern, Laden und das Nachholen einer Pause (`skipTo`) verlieren offene Baustellen samt Material. Vorher darf die Anlieferung in keinem echten Stand an sein.
+
+- **Setzen:** Der Zug `house` mit Beutel legt für ein Haus mit Preis eine Baustelle an, auch wenn Material fehlt. Was im Beutel ist, liegt sofort dort, der Rest ist eine Bestellung. Kostenloses, Wellen, Zäune, Bahnen, Gräben und Züge ohne Beutel gelten wie bisher sofort, ebenso ein mit „Zurück“ zurückgeholtes Haus.
+- **Gesperrt:** Auf den Feldern geht nichts anderes (`SITE_KEEP`), ein Großprojekt weicht wie vor einem Haus. Geebnet wird erst beim Fertigwerden.
+- **Woher:** Baulager und Lager des eigenen Platzes, dann die der Nachbarschaft (`around`). Holen ist Umräumen und zählt nicht als geliefert. Das Baulager liegt für die Wege in der Mitte der Baufläche (`lagerOrt`), dort stehen auch die Arbeiter.
+- **Arbeiter:** Reicht zu einer neuen Baustelle noch niemand hin, kommen zwei Träger und zwei Esel dazu (`MANNSCHAFT`, `LASTTIER`). Mehr Arbeiter durch Lagerhäuser gibt es noch nicht.
+- **Fertig:** zur vollen Sekunde, wenn alles da ist. Geht das Haus nicht mehr (etwa zu viele Werkstätten), bleibt die Baustelle mit `grund` stehen und versucht es jede Sekunde wieder.
+- **Abbrechen:** `demolish` auf eines ihrer Felder legt Geliefertes und Unterwegs ins Baulager des Platzes. `applyMove` gibt für Baustellen kein „Zurück“ (P4).
 
 ## Starthilfe mit Maulwurf Mats (29.12.2026)
 

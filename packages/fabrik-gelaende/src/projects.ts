@@ -212,7 +212,7 @@ function builtOn(hill: Hill): (cell: number) => boolean {
   const wet = new Set(water);
   return (cell) => {
     const [x, y] = [cell % side, Math.floor(cell / side)];
-    return Boolean(site.owner[cell] || site.lanes[cell * 2] || site.lanes[cell * 2 + 1] || site.blocked[cell]) || wet.has(cell)
+    return Boolean(site.owner[cell] || site.lanes[cell * 2] || site.lanes[cell * 2 + 1] || site.blocked[cell]) || wet.has(cell) || hill.baustelleAt(cell) !== null
       || heaps.some((h) => x >= h.x && x < h.x + h.width && y >= h.y && y < h.y + h.height);
   };
 }

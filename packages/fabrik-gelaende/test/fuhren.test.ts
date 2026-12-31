@@ -1,5 +1,5 @@
 import { WARE, type WareKey } from '@brett-und-blatt/fabrik';
-import { UNITS_PER_WARE, flat, freezeGround, openWork, DigSite, HEIGHT_MIN, type Region, type TerrainOrder } from '@brett-und-blatt/gelaende';
+import { TILE_CELLS, UNITS_PER_WARE, flat, freezeGround, openWork, DigSite, HEIGHT_MIN, type Region, type TerrainOrder } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
 import {
   ARBEIT_TAKTE, REICHWEITE, STUFEN, arbeiteAn, bestelle, brichAb, geliefert, neuesFuhrwerk, standort, stelleEin, trage, verteile, wegLaenge, ziehZurueck,
@@ -123,10 +123,11 @@ describe('Zuteiler', () => {
   it('nimmt nur Aufträge in Reichweite des Standplatzes', () => {
     const werk = werkMit(1);
     const lager = welt([[at(0, 0), WOOD, w(5)]]);
-    trage(werk, at(0, 0), at(REICHWEITE, 1), WOOD, w(5));
+    trage(werk, at(0, 0), at(REICHWEITE + TILE_CELLS, 0), WOOD, w(5));
     verteile(werk, 100, lager, lager);
     expect(zuweisung(werk)).toEqual([null]);
-    const near = trage(werk, at(0, 0), at(REICHWEITE, 0), WOOD, w(5));
+    // Es zählen die Ecken der Kacheln, wie beim Bezahlen, auch schräg.
+    const near = trage(werk, at(0, 0), at(REICHWEITE + TILE_CELLS - 1, -REICHWEITE), WOOD, w(5));
     verteile(werk, 120, lager, lager);
     expect(zuweisung(werk)).toEqual([near]);
   });

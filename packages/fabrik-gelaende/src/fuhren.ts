@@ -6,7 +6,7 @@
  * rechnet. Quelle + unterwegs + Ziel bleibt immer gleich viel. `Fuhrwerk` ist reines JSON. Rein, ohne `Hill`, React, three und DOM.
  */
 import { TICKS_PER_SECOND, VEHICLE_LOADS, WARE, WARES, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
-import { CELL_M, UNITS_PER_WARE, isMaterial, type MaterialId, type TerrainOrder } from '@brett-und-blatt/gelaende';
+import { CELL_M, TILE_CELLS, UNITS_PER_WARE, isMaterial, type MaterialId, type TerrainOrder } from '@brett-und-blatt/gelaende';
 
 /** Rasterpunkt der Welt (2 m). */
 export interface Ort {
@@ -128,9 +128,10 @@ export function wegLaenge(a: Ort, b: Ort): number {
   return Math.max(di, dj) + Math.floor(Math.min(di, dj) / 2);
 }
 
-function erreicht({ heim }: Arbeiter, { i, j }: Ort): boolean {
-  const [di, dj] = [heim.i - i, heim.j - j];
-  return di * di + dj * dj <= REICHWEITE * REICHWEITE;
+/** Nimmt ein Arbeiter mit diesem Standplatz dort Aufträge an? Gemessen wie beim Bezahlen (`around` in `shared/cost.ts`): der größere Abstand der Kachelecken. */
+export function erreicht(heim: Ort, ziel: Ort): boolean {
+  const kacheln = (a: number, b: number): number => Math.abs(Math.floor(a / TILE_CELLS) - Math.floor(b / TILE_CELLS));
+  return Math.max(kacheln(heim.i, ziel.i), kacheln(heim.j, ziel.j)) * TILE_CELLS <= REICHWEITE;
 }
 
 /** Rasterpunkt, an dem er gerade ist. */
@@ -296,7 +297,7 @@ function schicke(werk: Fuhrwerk, quellen: Quellen): void {
 
   const reihe = werk.auftraege.filter((o) => (o.art === 'tragen' ? o.da < o.menge : true)).sort((a, b) => b.prio - a.prio || a.id - b.id);
   const fuhreFuer = (a: Arbeiter, o: Auftrag): Fuhre | null => {
-    if (!erreicht(a, o.nach)) return null;
+    if (!erreicht(a.heim, o.nach)) return null;
     const ab = werk.tick;
     if (o.art === 'arbeiten') {
       return vergeben.has(o.id) ? null : { auftrag: o.id, phase: 'arbeiten', von: a.ort, zu: o.nach, menge: 0, ab, an: ab + dauer(a, o.nach) + ARBEIT_TAKTE };
