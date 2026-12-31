@@ -1,0 +1,1 @@
+**31.12.2026 – Schach zu viert: Punkte bleiben lesbar.** Viele Beutestücke schoben in den unteren Ecken die Punktzahl aus dem Feld. Die Kopfzeile der Ecke schrumpft nicht mehr, ab 11 Stücken fasst `groupTrophies` gleiche mit Anzahl zusammen (`packages/games/four-player-chess/src/ui/`).
