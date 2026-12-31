@@ -3,6 +3,8 @@
  * Welt selbst; sie bekommt dafür die Höhen der Fabrik (`terrainSource`) und beim Verlassen wieder die alten. Läuft daneben das
  * Graben, stellt dessen Ebene das gemeinsame Feld. Im Baumodus kommen Kamera, Zeiger und der Umriss der Bauplätze dazu.
  */
+import { CityChurch } from './CityChurch';
+import { cityChurchOn } from './cityChurch';
 import { BODEN_SCHOTTER_URL, HOLZTRICHTER_URL, TRETRADKRAN_URL } from '@brett-und-blatt/fabrik/modelle';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
@@ -91,6 +93,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
   const size = useThree((s) => s.size);
+  const church = useMemo(cityChurchOn, []);
   const [scene, setScene] = useState<{ runner: Runner; areas: AreaScenes; lines: LineMarks; carriers: CarrierScene; sites: BuildScene } | null>(null);
   const here = useRef<Here>(NOWHERE);
   const look = useRef({ wait: 0, lines: false });
@@ -178,6 +181,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
       <primitive object={scene.carriers.root} />
       <primitive object={scene.sites.root} />
       <primitive object={scene.areas.root} />
+      {church && <CityChurch runner={runner} light={light} still={still} />}
       {build && (
         <>
           {build.onAim

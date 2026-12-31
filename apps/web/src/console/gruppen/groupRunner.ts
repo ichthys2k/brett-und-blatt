@@ -12,7 +12,8 @@ import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { NO_ROOM, placeFor, projectsOn } from '../fabrikGelaende/projectSite';
 import { Runner } from '../fabrikGelaende/runner';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
-import type { Rail } from '@brett-und-blatt/fabrik-gelaende/rails';
+import type { Rail, RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
+import { cleanTrack, refOf } from '@brett-und-blatt/fabrik-gelaende/railPlans';
 import type { AreaIndex, FactoryMove, UndoMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
 import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import type { Draft, StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -39,6 +40,9 @@ export interface OwnMoves {
   sent: { key: string; kind: Kind; done?: (() => void) | undefined }[];
 }
 export const noMoves = (): OwnMoves => ({ undo: [], redo: [], sites: new Set(), sent: [] });
+
+/** Wie das Gerät den Zug abgeschickt hat: Den Preis eines geplanten Gleises setzt erst der Server ein. */
+const sentAs = (move: FactoryMove): string => JSON.stringify(move.k === 'railBuild' ? { k: move.k, ref: move.ref, ware: move.ware } : move);
 
 export class GroupRunner extends Runner {
   /** `purse`: der eigene Beutel, nur zum Anzeigen; abgebucht wird in der Reihe. */
@@ -69,7 +73,7 @@ export class GroupRunner extends Runner {
     if (!mine) return this.beat();
     const planned = result.ok && move.k === 'house' ? this.works.hills[move.area]!.baustelleAt(move.at) : null;
     if (planned) this.own.sites.add(planned.id);
-    const at = this.own.sent.findIndex((s) => s.key === JSON.stringify(move));
+    const at = this.own.sent.findIndex((s) => s.key === sentAs(move));
     // Nach dem Neuladen kommt an, was vorher abgeschickt wurde: Dann zählt nur, was für ein Zug es ist.
     const sent = at < 0 ? undefined : this.own.sent.splice(at, 1)[0];
     const kind = sent?.kind ?? (BUILDS.includes(move.k) ? 'build' : 'other');
@@ -214,7 +218,7 @@ export class GroupRunner extends Runner {
     this.send({ k: 'unline', area: area as AreaIndex, id }, 'other', done);
   }
 
-  /** Gemeinsame Gleise kosten nichts, also kommt auch nichts zurück. */
+  /** Was für das Gleis geliefert wurde, gibt die Reihe selbst zurück. */
   override removeRail({ line }: Rail, done: () => void): void {
     this.removeLine(line, done);
   }
@@ -225,6 +229,31 @@ export class GroupRunner extends Runner {
       { k: 'rail', from: [from.area as AreaIndex, from.id], to: [to.area as AreaIndex, to.id], ware, track },
       'other', () => done(this.works.rails.at(-1)!.line),
     );
+  }
+
+  /** Legt eine Planung in den gemeinsamen Stand; `instead`: die, die sie ersetzt. `done` bekommt ihre Kennung. */
+  planRail({ from, to, track }: Pick<Rail, 'from' | 'to' | 'track'>, instead?: RailPlan, done?: (ref: string) => void): boolean {
+    const clean = cleanTrack(track);
+    const site = (area: number): number => this.works.hills[area]!.site.id;
+    const ref = refOf({ track: clean, from: { site: site(from.area), id: from.id }, to: { site: site(to.area), id: to.id } });
+    return this.send(
+      { k: 'railPlan', from: [from.area, from.id], to: [to.area, to.id], track: clean, ...(instead ? { instead: refOf(instead) } : {}) },
+      'other', () => done?.(ref),
+    );
+  }
+
+  dropPlan(ref: string): boolean {
+    return this.send({ k: 'railDrop', ref }, 'other');
+  }
+
+  buildPlan(ref: string, ware: number): boolean {
+    return this.send({ k: 'railBuild', ref, ware }, 'other');
+  }
+
+  /** Darf man diese Planung ändern? Öffentlich plant man nur ab einem eigenen Lager, also sagt es das Lager. */
+  isOwnPlan({ from }: RailPlan): boolean {
+    const hill = this.works.hills.find(({ site }) => site.id === from.site);
+    return hill !== undefined && (this.purse?.mine?.(hill.site, from.id) ?? true);
   }
 
   override undo(): boolean {

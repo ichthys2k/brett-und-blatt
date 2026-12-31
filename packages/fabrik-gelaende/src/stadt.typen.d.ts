@@ -5,8 +5,8 @@ import type { CityWorld, LivePoint } from '@brett-und-blatt/werkort/live';
 export const CITY_RULES: string;
 /** Der Anfang einer Stadt mit den Lagern am Start und einer leeren Fabrik; `id` ist frei wählbar. `delivery`: mit Baustellen und Trägern. */
 export function firstCity(id: string, delivery?: boolean): Worksite;
-/** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. */
-export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean, orders?: boolean): CityWorld<unknown>;
+/** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. `plans`: Gleise erst planen, dann bauen. */
+export function buildCity(entries: SavedWorksite, base: LivePoint, journal: Journal, own: boolean, orders?: boolean, plans?: boolean): CityWorld<unknown>;
 export interface CityPlot {
   id: number;
   name: string;

@@ -140,5 +140,18 @@ Schalter `stadt-anlieferung`, **in Produktion aus**. Er zählt nur in dem Augenb
 - **Wer geht** (öffentlich): Offene Baustellen verschwinden samt Material, fertige Häuser bleiben ohne Kennung.
 - **Protokoll:** In Städten mit Anlieferung heißt der Schlüssel eines Hauses nach der Stelle (`stelle:<Werkort>:<Feld>`), sein Wert ist für Baustelle und fertiges Haus derselbe. So nimmt die Leitung ein Haus auch dann zurück, wenn es erst nach dem Setzen fertig wurde, ohne dass der Stand die Person nennt. Hinter `#` steht beim fertigen Haus die Nummer, unter der es zurückkommt; beim Vergleichen zählt sie nicht (`planRevert`).
 - **Zurücknehmen:** Eine offene Baustelle wird abgebrochen. Eine abgebrochene kommt in Klasse und privater Welt als neue Baustelle zurück; öffentlich nicht, weil niemand mehr weiß, wer sie beliefert.
-- **Unverändert:** Gleise kosten in Städten kein Material, und Geländeaufträge arbeitet dort niemand ab.
+- **Unverändert:** Gleise kosten in Städten ohne den Schalter `stadt-gleisplan` kein Material, und Geländeaufträge arbeitet dort niemand ab.
 - **Vor dem Einschalten:** Datenschutztext klären (Kennung an der Baustelle, Verschwinden beim Löschen).
+
+## Gleise planen (Bahn B8, 31.12.2026)
+
+Schalter `stadt-gleisplan`, **in Produktion aus**, nur global und auf keiner Testliste. Gilt in Klassenstädten und der öffentlichen Stadt, nicht in privaten Welten (deren Datenschutztext nennt Planungen nicht). Anders als bei `stadt-anlieferung` zählt er bei jedem Öffnen der Stadt, also auch in bestehenden.
+
+- **Züge:** `railPlan` (planen, mit `instead` eine ersetzen), `railDrop` (verwerfen), `railBuild` (bauen), Regeln in `packages/fabrik-gelaende/src/shared/plannedRails.ts`. Aus: Der Server nimmt sie nicht an, und auch „Zurücknehmen“ legt keine Planung an. An: Er nimmt dafür den alten Zug `rail` nicht mehr an, sonst käme man am Preis vorbei.
+- **Stand:** ein neuer, nur bei Bedarf vorhandener Eintrag `gleisplaene` neben `gleise` (`railPlans.ts`), keine neue Speicherfassung. Unlesbares fällt weg, bestelltes Material kommt dann ins Baulager. Eine ältere Fassung des Servers übergeht den Eintrag und verlöre die offenen Planungen beim Sichern.
+- **Preis:** Der Server vermisst die Strecke und schreibt den Preis selbst in den Zug (`FactoryCity.stamped`, `CityWorld.stamped` in `packages/werkort`); was ein Gerät einträgt, gilt nicht. Neben den Bauplätzen kommt der Boden aus der Landschaft, die Browser verschieden runden, darum rechnen die Geräte den Preis nur zur Anzeige. Lässt sich die Strecke nicht bauen, lehnen alle ab. Je Person vermisst er höchstens alle fünf Sekunden; die längste Strecke (6 km) braucht am Rechner rund eine Sekunde.
+- **Material:** Mit Anlieferung bringen es die Träger ans Lager am Anfang, danach liegt das Gleis. Ohne Anlieferung (alle bestehenden Städte) wird wie beim Hausbau sofort bezahlt. „Abbauen“ gibt es zurück (`Rail.delivered`).
+- **Rechte:** Klasse: Alle dürfen jede Planung ändern, bauen, verwerfen. Öffentlich nur, wer geplant hat, und die Leitung (über „Zurücknehmen“); geplant wird nur ab einem eigenen Lager, bezahlt aus Beutel, Anteil und eigenen Lagern.
+- **Grenzen (Startwerte):** öffentlich zwei offene Planungen je Person (`MAX_PLANS_EACH`), zwölf je Stadt (`MAX_CITY_PLANS`), weiter höchstens vier Gleise, im Bau befindliche zählen mit.
+- **Protokoll:** Planung und Gleis stehen unter demselben Schlüssel (`gleis:<Lager>:<Lager>:<Strecke>`). So nimmt die Leitung auch das inzwischen fertige Gleis zurück; das Material kommt dabei ins Lager, und nimmt sie das wieder zurück, geht es wieder ins Gleis, soweit es noch dort liegt. Verantwortlich ist, wer geplant hat: Nur das „Bauen“ einer anderen Person zurückzunehmen ändert nichts. Eine verworfene Planung kommt in der Klasse wieder, öffentlich nicht.
+- **Wer geht** (öffentlich): Offene Planungen verschwinden samt Kennung.

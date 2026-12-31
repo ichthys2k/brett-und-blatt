@@ -37,7 +37,7 @@ const formatOf = (extra: SavedFactory): number => {
   return keys.length > 0 ? 2 : 1;
 };
 /** Zusatzeinträge der Geländeschicht (`fabrik-gelaende/src/plots.ts`). Der Kern liest sie nicht; wer sichert, reicht sie weiter. */
-const EXTRA = /^(platz:\d+|erbauer|vorrat|abgegraben|gleise|proben|projekte|anlieferung|baustellen|fuhren)$/;
+const EXTRA = /^(platz:\d+|erbauer|vorrat|abgegraben|gleise|gleisplaene|proben|projekte|anlieferung|baustellen|fuhren)$/;
 export const extraEntries = (saved: SavedFactory): SavedFactory => Object.fromEntries(Object.entries(saved).filter(([key]) => EXTRA.test(key)));
 const CHUNK = 16;
 

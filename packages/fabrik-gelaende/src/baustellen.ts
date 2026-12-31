@@ -7,7 +7,7 @@
  *
  * Quelle + unterwegs + Baustelle bleibt immer gleich viel. Nur ganze Zahlen und feste Reihenfolgen. Rein, ohne React, three und DOM.
  */
-import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARE, WARES, advanceFactory, changeStock, putInStore, storeRoom, takeOutStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARE, WARES, advanceFactory, changeStock, putInStore, storeRoom, takeOutStore, takeFromStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, UNITS_PER_WARE, inRegion } from '@brett-und-blatt/gelaende';
 import { GRUENDE } from './echazwerk/zug';
 import { bestelle, bestellt, bringeOhneWege, erreicht, geliefert, istLasttier, legeHin, naechsteStufe, neuesFuhrwerk, readFuhrwerk, stelleEin, verteile, wegLaenge, ziehZurueck, zuerst, type Arbeiter, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
@@ -15,6 +15,8 @@ import type { Area, Hill } from './hill';
 import { counted } from './projectWork';
 import { around, lackingGoods, list, pay, priceOf, upgradePrice, type Price, type Purse } from './shared/cost';
 import { needsSample, tradeWare } from './trade';
+import { MAX_RAILS, railTravel } from './rails';
+import { planStores, type CityPlan } from './railPlans';
 import type { StoreRef, Works } from './works';
 
 /** Womit die Lasttiere anfangen: Esel. */
@@ -84,7 +86,10 @@ function quellenVon(works: Works): Quellen {
     }
     jePlatz.set(site.id, orte);
   }
-  const owners = new Map(works.hills.flatMap(({ baustellen }) => baustellen.map((b) => [b.bestellung, b.owner] as const)));
+  const owners = new Map([
+    ...works.hills.flatMap(({ baustellen }) => baustellen.map((b) => [b.bestellung, b.owner] as const)),
+    ...works.plans.flatMap(({ work, owner }) => (work ? [[work.order, owner] as const] : [])),
+  ]);
   const wem = ({ bestellung }: Tragen): string => owners.get(bestellung) ?? '';
   const menge = (site: Site, id: number, ware: WareId, owner: string): number => {
     if (id === 0) return Math.max(0, (owner ? works.shares.of(site, owner) : site.stock)[ware]!);
@@ -303,12 +308,12 @@ export function bestelleGleis(works: Works, ref: StoreRef, waren: Waren, purse: 
   return id;
 }
 
-/** Löst eine Bestellung für ein Gleis auf: Geliefertes und Getragenes kommt ins Baulager. Ist der Platz weg, in das des nächsten. */
-export function gibGleisZurueck(works: Works, { id, nach }: GleisBestellung): void {
+/** Löst eine Bestellung für ein Gleis auf: Geliefertes und Getragenes kommt ins Baulager, öffentlich zum Anteil von `owner`. Ist der Platz weg, in das des nächsten. */
+export function gibGleisZurueck(works: Works, { id, nach }: Pick<GleisBestellung, 'id' | 'nach'>, owner = ''): void {
   const waren = ziehZurueck(works.fuhrwerk!, id);
   const weit = ({ area }: Hill): number => wegLaenge(lagerOrt(area), nach);
   const hill = platzAn(works, nach) ?? [...works.hills].sort((a, b) => weit(a) - weit(b) || a.site.id - b.site.id)[0]!;
-  insBaulager(hill.site, waren);
+  alsOwner(works, hill.site, owner, () => insBaulager(hill.site, waren));
 }
 
 /** Wohin das Material eines abgebauten Gleises käme: ins Lager am Anfang, der Rest ins Baulager dort. Ändert nichts. */
@@ -336,6 +341,76 @@ export function gibVerbautesZurueck(works: Works, ref: StoreRef, waren: Waren): 
   for (const [ware, n] of baulager) changeStock(site, ware, n);
 }
 
+/** Wem das Material eines Gleises gehört: wer das Lager am Anfang gebaut hat, auch wenn es nicht mehr steht. Leer außer in der öffentlichen Stadt. */
+const besitzer = (works: Works, { area, id }: StoreRef): string => works.builders.house(works.hills[area]!.site.id, id) ?? '';
+
+/** Wie `gibVerbautesZurueck` in einer gemeinsamen Stadt: Was nicht ins Lager passt, kommt zum Anteil der Person, der es gehört. */
+export const gibInStadtZurueck = (works: Works, ref: StoreRef, waren: Waren): void =>
+  alsOwner(works, works.hills[ref.area]!.site, besitzer(works, ref), () => gibVerbautesZurueck(works, ref, waren));
+
+/** Das Gegenstück, wenn die Leitung einen Abbau zurücknimmt: Das Material geht wieder in das Gleis, soweit es noch dort liegt. */
+export function verbaueWieder(works: Works, ref: StoreRef, waren: Waren): void {
+  const { site } = works.hills[ref.area]!;
+  alsOwner(works, site, besitzer(works, ref), () => {
+    for (const { id, key } of WARES) {
+      const n = waren[key] ?? 0;
+      if (n <= 0) continue;
+      const rest = Math.min(n - (works.store(ref) ? takeFromStore(site, ref.id, id, n) : 0), Math.max(0, site.stock[id]!));
+      if (rest > 0) changeStock(site, id, -rest);
+    }
+  });
+}
+
+/** Nimmt eine Planung der gemeinsamen Stadt weg; was dafür geliefert oder unterwegs ist, geht zurück. */
+export function verwerfeGleis(works: Works, plan: CityPlan): void {
+  works.plans = works.plans.filter((p) => p !== plan);
+  if (!plan.work || !works.fuhrwerk) return;
+  const order = gleisBestellungen(works).find(({ id }) => id === plan.work!.order);
+  if (order) gibGleisZurueck(works, order, plan.owner);
+}
+
+/** `owner` gehört nicht mehr dazu: Die offenen Planungen fallen weg. */
+export function vergissPlanungen(works: Works, owner: string): void {
+  for (const plan of works.plans) if (plan.owner === owner) verwerfeGleis(works, plan);
+}
+
+/** Verlegt, wofür alles Material da ist. Fehlt ein Lager oder sind es schon zu viele Gleise, wartet die Planung. */
+function verlegeFertige(works: Works, werk: Fuhrwerk): boolean {
+  let done = false;
+  for (const plan of works.plans) {
+    if (!plan.work || works.rails.length >= MAX_RAILS) continue;
+    const { ware, order } = plan.work;
+    const [da, braucht] = [geliefert(werk, order), bestellt(werk, order)];
+    const ends = planStores(works, plan);
+    if (!ends || !WARES.every(({ key }) => (da[key] ?? 0) >= (braucht[key] ?? 0))) continue;
+    const travel = railTravel(plan.track);
+    if (!travel || works.addRail(ends.from, ends.to, ware, travel, plan.track, da) !== null) continue;
+    ziehZurueck(werk, order);
+    works.plans = works.plans.filter((p) => p !== plan);
+    done = true;
+  }
+  return done;
+}
+
+/**
+ * Bringt nach dem Laden Planungen und ihre Bestellungen zusammen. Ohne Platz fällt eine Planung weg; ohne lesbare Bestellung ist sie
+ * wieder nur geplant. Bestellungen, zu denen es keine Planung gibt, kommen ins Baulager.
+ */
+export function gleichePlanungenAb(works: Works): void {
+  const offen = new Map(gleisBestellungen(works).map((order) => [order.id, order]));
+  const plans: CityPlan[] = [];
+  for (const plan of works.plans) {
+    const { work, ...rest } = plan;
+    const order = work && offen.get(work.order);
+    const steht = [plan.from, plan.to].every(({ site }) => works.hills.some((hill) => hill.site.id === site));
+    if (order) offen.delete(order.id);
+    if (steht) plans.push(order ? plan : rest);
+    else if (order) gibGleisZurueck(works, order, plan.owner);
+  }
+  works.plans = plans;
+  for (const order of offen.values()) gibGleisZurueck(works, order);
+}
+
 // ---------------------------------------------------------------- Laufen
 
 /**
@@ -349,7 +424,9 @@ export function beliefere(works: Works): boolean {
   if (tick <= werk.tick) return false;
   verteile(werk, tick, quellenVon(works), KEINE_ZIELE);
   // Dazwischen nie: Sonst hinge der Zeitpunkt daran, in welchen Schritten ein Gerät rechnet.
-  return tick % TICKS_PER_SECOND === 0 && baueFertige(works, werk);
+  if (tick % TICKS_PER_SECOND !== 0) return false;
+  const gebaut = baueFertige(works, werk);
+  return verlegeFertige(works, werk) || gebaut;
 }
 
 function baueFertige(works: Works, werk: Fuhrwerk): boolean {
@@ -379,6 +456,7 @@ export function vollende(works: Works): void {
   werk.tick = works.hills[0]!.site.tick;
   bringeOhneWege(werk, quellenVon(works));
   baueFertige(works, werk);
+  verlegeFertige(works, werk);
 }
 
 /** Stellt das Haus hin und verbaut das Material. Geht es nicht, bleibt die Baustelle mit dem Grund stehen. */
@@ -459,7 +537,7 @@ function baustelleFrom({ side }: Area, { id, type, at, ware, recipe, da, bestell
  */
 function gleicheAb(works: Works, werk: Fuhrwerk): void {
   const gleise = gleisBestellungen(works);
-  for (const gleis of gleise) if (!platzAn(works, gleis.nach)) gibGleisZurueck(works, gleis);
+  for (const gleis of gleise) if (!platzAn(works, gleis.nach)) gibGleisZurueck(works, gleis, works.plans.find(({ work }) => work?.order === gleis.id)?.owner);
   const gebraucht = new Set([...works.hills.flatMap(({ baustellen }) => baustellen.map((b) => b.bestellung)), ...gleise.map(({ id }) => id)]);
   const lose = new Map(werk.auftraege.flatMap((o) => (o.art === 'tragen' && o.bestellung !== 0 && !gebraucht.has(o.bestellung) ? [[o.bestellung, o.nach] as const] : [])));
   for (const [id, ort] of lose) {

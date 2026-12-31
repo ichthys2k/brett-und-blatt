@@ -14,6 +14,7 @@ import { FAR_WARES } from '../trade';
 import { PROJECTS, STEPS, type Place, type ProjectId } from '../projects';
 import type { Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, isRailTrack } from '../rails';
+import { isPlanRef } from '../railPlans';
 import { BUILDING, RECIPES, WARE, WARES } from '@brett-und-blatt/fabrik';
 import { HANG, HEAP_SIZES, TAL } from '../hill';
 import { MAX_PLOTS, isFoundMove, type FoundMove } from '../plots';
@@ -55,6 +56,7 @@ export type FactoryMove =
   | { k: 'unline'; area: AreaIndex; id: number }
   /** Eigene Bahn (D7): Linie mit Zug und das abgesteckte Gleis. Zum Abbauen reicht `unline`. `delivered` (`Rail.delivered`) gilt nur bei der Rücknahme der Leitung. */
   | { k: 'rail'; from: Ref; to: Ref; ware: number; track: Track; delivered?: Waren }
+  | RailPlanMove
   /** Probe aus einem Fernland mitgebracht (D8). Ob man dort stand, prüft nur das Gerät. */
   | { k: 'sample'; ware: number }
   /** Baumaterial aus dem eigenen Beutel ins Baulager des Platzes legen. */
@@ -81,6 +83,15 @@ export type FactoryMove =
   /** Einen neuen Bauplatz anlegen (`plots.ts`). */
   | FoundMove
   | UndoMove;
+
+/** Geplante Gleise einer gemeinsamen Stadt (`plannedRails.ts`). `ref`: `refOf` in `railPlans.ts`. */
+export type RailPlanMove =
+  /** `instead`: die eigene Planung, die diese ersetzt. */
+  | { k: 'railPlan'; from: Ref; to: Ref; track: Track; instead?: string }
+  | { k: 'railDrop'; ref: string }
+  /** `cost` setzt allein der Server ein; was ein Gerät hier einträgt, überschreibt er. Leer: So lässt sich nicht bauen. */
+  | { k: 'railBuild'; ref: string; ware: number; cost?: readonly (readonly [ware: number, n: number])[] };
+export const isRailPlanMove = (move: FactoryMove): move is RailPlanMove => move.k === 'railPlan' || move.k === 'railDrop' || move.k === 'railBuild';
 
 /**
  * Den eigenen letzten Umbau zurücknehmen. Der Zug steht fertig in der Antwort von `applyMove`; das Gerät der Person hebt ihn auf
@@ -140,6 +151,14 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
     return isRef(m.from) && isRef(m.to) && isWare(m.ware) && isRailTrack(m.track) && m.track.points.length <= MAX_SHARED_POINTS
       && (m.delivered === undefined || (typeof m.delivered === 'object' && m.delivered !== null
         && Object.entries(m.delivered).every(([key, n]) => Object.hasOwn(WARE, key) && isInt(n, 1, 2 ** 31 - 1))));
+  }
+  if (m.k === 'railPlan') {
+    return isRef(m.from) && isRef(m.to) && isRailTrack(m.track) && m.track.points.length <= MAX_SHARED_POINTS && (m.instead === undefined || isPlanRef(m.instead));
+  }
+  if (m.k === 'railDrop') return isPlanRef(m.ref);
+  if (m.k === 'railBuild') {
+    return isPlanRef(m.ref) && isWare(m.ware)
+      && (m.cost === undefined || isList(m.cost, (row) => Array.isArray(row) && row.length === 2 && isWare(row[0]) && isInt(row[1], 1, 1_000_000), WARES.length));
   }
   const { area } = m;
   if (!isArea(area)) return false;

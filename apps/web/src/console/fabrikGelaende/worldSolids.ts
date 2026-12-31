@@ -6,7 +6,7 @@
 import { BUILDING, levelOf } from '@brett-und-blatt/fabrik';
 import type { LiveSolids } from '@brett-und-blatt/world-mutschelbach';
 import { LOT } from '@brett-und-blatt/fabrik-gelaende/settlement';
-import { projectAt } from './projectSite';
+import { churchSolids, sitePicture } from './cityChurch';
 import { villageAt, villagesKey } from './village';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 
@@ -34,7 +34,7 @@ function villageOf(works: Works): Cuboid[] {
 const PROJECT_TALL = 4;
 function projectsOf(works: Works): Cuboid[] {
   return works.hills.flatMap((hill, area) => {
-    const view = projectAt(hill);
+    const view = sitePicture(hill);
     if (!view || view.progress.section === 0) return [];
     const { corner } = hill.area;
     const tall = (PROJECT_TALL + ROOT_M) / 2;
@@ -80,7 +80,7 @@ export function factorySolids(works: () => Works | null, feet: () => { x: number
       seen = now;
       changed = change;
       count++;
-      const next = now ? [...cuboidsOf(now), ...villageOf(now), ...projectsOf(now)] : [];
+      const next = now ? [...cuboidsOf(now), ...villageOf(now), ...projectsOf(now), ...churchSolids(now.hills).map((c): Cuboid => ({ kind: 'cuboid', ...c }))] : [];
       const wanted = new Set(next.map(keyOf));
       placed = placed.filter((c) => wanted.has(keyOf(c)));
       const there = new Set(placed.map(keyOf));

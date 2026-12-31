@@ -24,6 +24,8 @@ export interface CityWorld<C> extends LiveWorld<C> {
   snapshot(point: LivePoint): Worksite;
   /** Darf `who` das hier? Was nicht, geschieht für niemanden. */
   accepts(who: string, c: unknown): c is C;
+  /** Ergänzt einen erlaubten Handgriff um das, was nur der Server ausrechnet. So kommt er in die Reihe aller. */
+  stamped?(who: string, c: C): C;
   /** Jetziger Wert eines Schlüssels aus dem Protokoll. */
   valueOf(key: string): Value;
   /** Handgriffe, mit denen der Server diese Änderungen vornimmt. `stuck`: Stellen, an denen das nicht mehr geht, weil dort etwas anderes steht. */
@@ -154,7 +156,7 @@ export class CityRoom<C> {
     const at = this.lines.get(line);
     if (!at) return;
     // Der Platz in der Zählung bleibt, sonst käme das Gerät aus dem Tritt; getan wird nichts.
-    const what = this.banned(at.who, now) || !this.world.accepts(at.who, c) ? null : c;
+    const what = this.banned(at.who, now) || !this.world.accepts(at.who, c) ? null : this.world.stamped?.(at.who, c) ?? c;
     if (!this.queue.act(at.dev, n, what as C, now)) {
       this.gone(line, now);
       line.close();

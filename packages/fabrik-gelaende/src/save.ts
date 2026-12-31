@@ -4,8 +4,9 @@
  * diese eigenen Einträge; alles andere am Werkort bleibt, wie es ist. „Zurück“ wird nicht gesichert.
  * Rein; Ablegen und Laden macht `persist.ts` mit `useFactorySave.ts`.
  */
-import { anlieferungEntries, fuhrwerkOf, kurzePause, laufe, readBaustellen, vollende } from './baustellen';
+import { anlieferungEntries, fuhrwerkOf, kurzePause, laufe, readBaustellen, gleichePlanungenAb, vollende } from './baustellen';
 import { railsWithout, readRails } from './rails';
+import { plansText, readCityPlans } from './railPlans';
 import { readSamples } from './trade';
 import { projectsText, readProjects } from './projects';
 import { TERRAIN_PLANT, catchUp, createFactory, saveFactory, type Factory, type SavedFactory, type TrainMessage } from '@brett-und-blatt/fabrik';
@@ -105,6 +106,8 @@ export function storeWorks(worksite: Worksite, works: Works, world: WorldVersion
   const shares = works.shares.text();
   if (shares) extra.vorrat = shares;
   if (works.rails.length > 0) extra.gleise = JSON.stringify(works.rails);
+  const plans = plansText(works.plans);
+  if (plans) extra.gleisplaene = plans;
   if (works.samples.length > 0) extra.proben = JSON.stringify(works.samples);
   const projects = projectsText(works.hills);
   if (projects) extra.projekte = projects;
@@ -163,6 +166,7 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   const [hang, tal, ...own] = hills;
   const works = new Works(hang!, tal!, own, Builders.from(plant.saved.erbauer), Shares.from(plant.saved.vorrat));
   works.rails = readRails(plant.saved.gleise);
+  works.plans = readCityPlans(plant.saved.gleisplaene);
   works.samples = readSamples(plant.saved.proben);
   const land = connectedLand(worksite.pits.map(({ region }) => region));
   const open = worksite.pits.filter(({ region }) => land.has(region.id));
@@ -171,10 +175,12 @@ export function restoreWorks(worksite: Worksite, ground: Ground, world: WorldVer
   if (drop !== undefined) forgetPlot(works, drop, areas.findIndex(({ spec }) => spec.id === drop));
   if (werk) {
     readBaustellen(works, werk, plant.saved.baustellen);
+    // Ohne den Eintrag gehören Bestellungen für Gleise einem Gerät allein (`railGoods.ts` in der Web-App).
+    if (plant.saved.gleisplaene !== undefined) gleichePlanungenAb(works);
     if (exact) laufe(works, from + ticks);
     else if (now !== undefined) vollende(works);
     for (const hill of hills) hill.settle();
-  }
+  } else gleichePlanungenAb(works);
   return { ok: true, works, computedUntil: plant.computedUntil, emptied: read.emptied };
 }
 
