@@ -32,6 +32,8 @@ const metres = (m: number): string => `${m.toLocaleString('de-DE', { maximumFrac
 
 export interface Planning {
   open: boolean;
+  /** Ist die Fläche gerade auf dem Boden zu zeigen? Dann gräbt ein Tippen nicht. `tapped`: gewählt, sonst nur darübergefahren. */
+  pick: ((x: number, z: number, tapped: boolean) => void) | undefined;
   /** Eine Ecke ist gesetzt: Die Karte am Rand führt weiter. */
   started: boolean;
   marks: readonly PlanMark[];
@@ -74,6 +76,9 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
   /** Feste Zielhöhe in halben Metern; `null` = so hoch wie der Boden an der Bezugsecke. */
   const [level, setLevel] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const [picking, setPicking] = useState(false);
+  /** Worüber Maus oder Zielkreuz gerade stehen, als zweite Ecke zur Probe. */
+  const [over, setOver] = useState<GridSpot | null>(null);
   const changes = useChanges(work);
 
   const here = (): GridSpot => {
@@ -85,17 +90,20 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
     setB(null);
     setLevel(null);
     setFailed(false);
+    setPicking(false);
+    setOver(null);
   };
 
+  const end = b ?? (picking && a ? over : null);
   // Bei der Rampe gilt die Höhe an der zweiten Ecke.
-  const corner = kind === 'ramp' ? b : a;
+  const corner = kind === 'ramp' ? end : a;
   const ground = work && corner ? work.cm(corner.i, corner.j) : 0;
   const base = Math.round(ground / PLAN_STEP);
   const height = level ?? base;
 
   const preview = useMemo(() => {
-    if (!work || !a || !b) return null;
-    const targets = planTargets(work, { kind, a, b, step: 0, level: height });
+    if (!work || !a || !end) return null;
+    const targets = planTargets(work, { kind, a, b: end, step: 0, level: height });
     if (!targets) return { targets: [], issues: [{ kind: 'too-many-points' } as const], cut: 0, fill: 0 };
     let cut = 0;
     let fill = 0;
@@ -105,19 +113,32 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
       else fill -= over;
     }
     return { targets, issues: work.orderIssues(targets), cut, fill };
-  }, [work, a, b, kind, height, changes]);
+  }, [work, a, end?.i, end?.j, kind, height, changes]);
 
   const marks = useMemo(() => {
     if (!work) return [];
     const running = work.orders.flatMap((o) => marksOf(work, o.targets));
-    return preview ? [...running, ...marksOf(work, preview.targets, preview.issues)] : running;
-  }, [work, preview, changes]);
+    // Die erste Ecke bleibt sichtbar, bis es eine Fläche gibt.
+    const first: PlanMark[] = a && !preview ? [{ x: a.i * CELL_M, y: work.cm(a.i, a.j) / 100 + 0.2, z: a.j * CELL_M, kind: 'cut' }] : [];
+    return preview ? [...running, ...marksOf(work, preview.targets, preview.issues)] : [...running, ...first];
+  }, [work, a, preview, changes]);
 
   const why = preview && (reasonText(preview.issues) ?? (preview.cut + preview.fill === 0 ? 'Hier gibt es nichts zu tun. Wähle eine andere Höhe.' : null));
-  const second = () => {
-    setB(here());
+  const second = (spot: GridSpot = here()) => {
+    setB(spot);
     setFailed(false);
+    setPicking(false);
     setOpen(true);
+  };
+  const point = () => {
+    setPicking(true);
+    setOpen(false);
+  };
+  const pick = (x: number, z: number, tapped: boolean) => {
+    const spot = { i: Math.round(x / CELL_M), j: Math.round(z / CELL_M) };
+    if (!tapped) setOver((old) => (old && old.i === spot.i && old.j === spot.j ? old : spot));
+    else if (a) second(spot);
+    else setA(spot);
   };
   const give = () => {
     if (work?.givePlan({ kind, a: a!, b: b!, step: 0, level: height })) {
@@ -127,9 +148,9 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
     setFailed(true);
   };
 
-  const card = !work || !a || open ? null : (
-    <button type="button" className="mutschelbach-mats" onClick={b ? () => setOpen(true) : second}>
-      {b ? 'Auftrag prüfen' : 'Zweite Ecke hier'}
+  const card = !work || open || (!a && !picking) ? null : (
+    <button type="button" className="mutschelbach-mats" onClick={picking ? () => { setPicking(false); setOpen(true); } : b ? () => setOpen(true) : () => second()}>
+      {picking ? `${a ? 'Zweite' : 'Erste'} Ecke antippen ✕` : b ? 'Auftrag prüfen' : 'Zweite Ecke hier'}
     </button>
   );
 
@@ -139,16 +160,17 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
       onClose={() => setOpen(false)}
       actions={
         <>
-          {!a && <KnsButton variant="primary" onClick={() => { setA(here()); setOpen(false); }}>Erste Ecke hier</KnsButton>}
-          {a && !b && <KnsButton variant="primary" onClick={second}>Zweite Ecke hier</KnsButton>}
+          {!b && <KnsButton variant="primary" onClick={point}>Auf dem Boden zeigen</KnsButton>}
+          {!a && <KnsButton onClick={() => { setA(here()); setOpen(false); }}>Erste Ecke hier</KnsButton>}
+          {a && !b && <KnsButton onClick={() => second()}>Zweite Ecke hier</KnsButton>}
           {preview && <KnsButton variant="primary" disabled={why !== null} onClick={give}>In Auftrag geben</KnsButton>}
           {a && <KnsButton onClick={reset}>Von vorn</KnsButton>}
           <KnsButton onClick={() => setOpen(false)}>Zurück</KnsButton>
         </>
       }
     >
-      {!a && <p>Stell dich an eine Ecke der Fläche.</p>}
-      {a && !b && <p>Lauf zur gegenüberliegenden Ecke.</p>}
+      {!a && <p>Tippe zwei gegenüberliegende Ecken auf dem Boden an, oder stell dich nacheinander dorthin.</p>}
+      {a && !b && <p>Jetzt die gegenüberliegende Ecke.</p>}
       {preview && (
         <>
           <KnsChoiceRow label="Form" hint={HINTS[kind]} value={kind} choices={KINDS} onChange={setKind} />
@@ -178,5 +200,5 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
     </KnsDialog>
   );
 
-  return { open, started: a !== null, marks, show: () => setOpen(true), hide: () => setOpen(false), card, window };
+  return { open, pick: picking && !open ? pick : undefined, started: a !== null || picking, marks, show: () => setOpen(true), hide: () => setOpen(false), card, window };
 }
