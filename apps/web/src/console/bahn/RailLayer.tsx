@@ -5,10 +5,12 @@
 import type { TrainMessage } from '@brett-und-blatt/fabrik';
 import { terrainSource } from '@brett-und-blatt/world-mutschelbach';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { Raycaster, Vector2 } from 'three';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { Raycaster, Vector2, Vector3 } from 'three';
 import type { Runner } from '../fabrikGelaende/runner';
 import type { RailStore } from './railStore';
+import { joined, preview } from './railAim';
+import type { RailEarth } from './railEarth';
 import { arrowsAt } from './railGuide';
 import { CAR, arrowMeshes, disposeGroup, ghostMeshes, pegMeshes, railMeshes, trainMeshes } from './railScene';
 import { TRAIN, earthwork, placeAt, planRail, survey } from './railModel';
@@ -18,8 +20,9 @@ import { heightAt, type LiveField } from '@brett-und-blatt/gelaende';
 const TAP = 10;
 
 /** `shown`: Der Boden samt Erdprofilen, wenn daneben gegraben wird; dann zeigt ihn die Welt schon selbst. */
-export function RailLayer({ runner, store, shown }: { runner: Runner; store: RailStore; shown?: LiveField | undefined }) {
-  const { rails, plans, editing, planning, pegs, chosen, camera: view, surface } = useSyncExternalStore(store.subscribe, store.get);
+export function RailLayer({ runner, store, shown, earth = null }: { runner: Runner; store: RailStore; shown?: LiveField | undefined; earth?: RailEarth | null }) {
+  const { rails, plans, editing, planning, pegs, chosen, camera: view, surface, radius, grade } = useSyncExternalStore(store.subscribe, store.get);
+  const aim = useSyncExternalStore(store.aim.subscribe, store.aim.get);
   const surveys = useMemo(() => rails.map((rail) => survey(runner.works, rail.track)), [runner, rails]);
   const field = useMemo(() => shown ?? earthwork(runner.works.field, surveys), [runner, surveys, shown]);
   const ground = useMemo(() => (x: number, z: number) => heightAt(field, x, z), [field]);
@@ -48,6 +51,17 @@ export function RailLayer({ runner, store, shown }: { runner: Runner; store: Rai
     [runner, planning, pegs, ground],
   );
   useEffect(() => () => (arrows ? disposeGroup(arrows) : undefined), [arrows]);
+
+  // Die Strecke bis zum Zeiger: blau passt sie, rot nicht. Fertig geplant zeigt sie ihren Verlauf samt Bögen.
+  const pull = useMemo(() => {
+    if (!planning) return null;
+    const options = { radius, grade, earth: earth?.ordering ? earth : null, instead: plans[editing]?.track };
+    const seen = aim && preview(runner.works, pegs, store.pegAt(aim.x, aim.z), options);
+    if (seen) return seen.plan.survey.line ? ghostMeshes(seen.plan.survey.line, seen.fits ? '#8fd3ff' : '#ff5a3c') : null;
+    const plan = planRail(runner.works, pegs, options);
+    return joined(plan) && plan.problems.length === 0 && plan.survey.line ? ghostMeshes(plan.survey.line) : null;
+  }, [runner, store, planning, aim, pegs, radius, grade, earth, plans, editing]);
+  useEffect(() => () => (pull ? disposeGroup(pull) : undefined), [pull]);
 
   useFrame(() => {
     const { works } = runner;
@@ -87,25 +101,35 @@ export function RailLayer({ runner, store, shown }: { runner: Runner; store: Rai
       {tracks.map((t, i) => t && <primitive key={i} object={t} />)}
       {ghosts.map((g, i) => g && i !== editing && <primitive key={`plan-${i}`} object={g} />)}
       {trains.flatMap((t, n) => t.cars.map((car, i) => <primitive key={`${n}-${i}`} object={car} />))}
+      {pull && <primitive object={pull} />}
       {posts && <primitive object={posts} />}
       {arrows && <primitive object={arrows} />}
-      {planning && <PlanCamera view={view} surface={surface} ground={ground} onTap={store.tap} onLook={store.look} onPan={store.pan} onZoom={store.zoom} />}
+      {planning && <PlanCamera view={view} surface={surface} ground={ground} last={pegs.at(-1)} onTap={store.tap} onAim={store.aim.set} onLook={store.look} onPan={store.pan} onZoom={store.zoom} />}
     </>
   );
 }
 
-/** Blick von schräg oben; Ziehen schiebt, Rad und zwei Finger zoomen, Antippen setzt einen Pflock. */
-function PlanCamera({ view, surface, ground, onTap, onLook, onPan, onZoom }: {
+/** So nah (Pixel) am letzten Pflock greift ein Finger die Strecke, statt die Karte zu schieben. */
+const GRAB = 44;
+
+/** Blick von schräg oben; Ziehen schiebt, Rad und zwei Finger zoomen, Antippen setzt einen Pflock. Die Strecke folgt der Maus oder dem Finger, der am letzten Pflock zieht. */
+function PlanCamera({ view, surface, ground, last, onTap, onAim, onLook, onPan, onZoom }: {
   view: { x: number; z: number; height: number } | null;
   surface: HTMLElement | null;
   ground: (x: number, z: number) => number;
+  last: { x: number; z: number; up: number } | undefined;
   onTap: (x: number, z: number) => void;
+  onAim: (at: { x: number; z: number } | null) => void;
   onLook: (x: number, z: number) => void;
   onPan: (dx: number, dz: number) => void;
   onZoom: (factor: number) => void;
 }) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
+  // Über Refs, damit ein Schieben die laufende Geste nicht abreißt.
+  const now = useRef({ view, last });
+  now.current = { view, last };
+  const ready = view !== null;
   // Nach der Kamera der Welt, wie beim Bauen (`HillCamera`).
   useFrame(() => {
     if (!view) {
@@ -119,9 +143,10 @@ function PlanCamera({ view, surface, ground, onTap, onLook, onPan, onZoom }: {
   }, -0.9);
 
   useEffect(() => {
-    if (!surface || !view) return undefined;
+    if (!surface || !ready) return undefined;
     const fingers = new Map<number, { x: number; y: number }>();
     let moved = 0;
+    let pulling = false;
     const ray = new Raycaster();
     /** Schnitt des Sehstrahls mit dem Boden: in Schritten hinab, dann halbieren. */
     const hit = (cx: number, cy: number): { x: number; z: number } | null => {
@@ -143,31 +168,45 @@ function PlanCamera({ view, surface, ground, onTap, onLook, onPan, onZoom }: {
       }
       return null;
     };
+    const onPeg = (cx: number, cy: number): boolean => {
+      const peg = now.current.last;
+      if (!peg) return false;
+      const r = gl.domElement.getBoundingClientRect();
+      const at = new Vector3(peg.x, ground(peg.x, peg.z) + peg.up + 0.6, peg.z).project(camera);
+      return Math.hypot(r.left + ((at.x + 1) / 2) * r.width - cx, r.top + ((1 - at.y) / 2) * r.height - cy) <= GRAB;
+    };
     const down = (e: PointerEvent): void => {
       surface.setPointerCapture(e.pointerId);
+      pulling = fingers.size === 0 && onPeg(e.clientX, e.clientY);
       if (fingers.size === 0) moved = 0;
       else moved = TAP + 1;
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
     const move = (e: PointerEvent): void => {
       const was = fingers.get(e.pointerId);
-      if (!was) return;
-      const now = { x: e.clientX, y: e.clientY };
+      // Ohne gedrückte Taste schwebt nur die Maus (oder ein Stift) über dem Boden.
+      if (!was) return void (e.pointerType !== 'touch' && onAim(hit(e.clientX, e.clientY)));
+      const to = { x: e.clientX, y: e.clientY };
       const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
-      fingers.set(e.pointerId, now);
-      moved += Math.hypot(now.x - was.x, now.y - was.y);
+      fingers.set(e.pointerId, to);
+      moved += Math.hypot(to.x - was.x, to.y - was.y);
       if (other) {
-        const [a, b] = [Math.hypot(was.x - other.x, was.y - other.y), Math.hypot(now.x - other.x, now.y - other.y)];
+        const [a, b] = [Math.hypot(was.x - other.x, was.y - other.y), Math.hypot(to.x - other.x, to.y - other.y)];
         if (a > 0 && b > 0) onZoom(a / b);
+      } else if (moved > TAP && pulling) {
+        onAim(hit(to.x, to.y));
       } else if (moved > TAP) {
-        const metres = (view.height * 1.4) / Math.max(1, surface.clientHeight);
-        onPan(-(now.x - was.x) * metres, -(now.y - was.y) * metres);
+        const metres = ((now.current.view?.height ?? 0) * 1.4) / Math.max(1, surface.clientHeight);
+        onPan(-(to.x - was.x) * metres, -(to.y - was.y) * metres);
       }
     };
     const up = (e: PointerEvent): void => {
-      if (!fingers.delete(e.pointerId) || fingers.size > 0 || moved > TAP || e.type !== 'pointerup') return;
+      if (!fingers.delete(e.pointerId) || fingers.size > 0 || (moved > TAP && !pulling) || e.type !== 'pointerup') return;
       const at = hit(e.clientX, e.clientY);
       if (at) onTap(at.x, at.z);
+    };
+    const leave = (e: PointerEvent): void => {
+      if (e.pointerType !== 'touch') onAim(null);
     };
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
@@ -178,13 +217,15 @@ function PlanCamera({ view, surface, ground, onTap, onLook, onPan, onZoom }: {
     surface.addEventListener('pointerup', up);
     surface.addEventListener('pointercancel', up);
     surface.addEventListener('wheel', wheel, { passive: false });
+    surface.addEventListener('pointerleave', leave);
     return () => {
       surface.removeEventListener('pointerdown', down);
       surface.removeEventListener('pointermove', move);
       surface.removeEventListener('pointerup', up);
       surface.removeEventListener('pointercancel', up);
       surface.removeEventListener('wheel', wheel);
+      surface.removeEventListener('pointerleave', leave);
     };
-  }, [surface, camera, gl, ground, view, onTap, onPan, onZoom]);
+  }, [surface, camera, gl, ground, ready, onTap, onAim, onPan, onZoom]);
   return null;
 }

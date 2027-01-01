@@ -11,6 +11,7 @@ import { CITY_NO_RAIL } from '@brett-und-blatt/fabrik-gelaende/stadtSperre';
 import { goodsText } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { Runner } from '../fabrikGelaende/runner';
 import { BUILDS, GRADES, MAX_PLANS, MAX_RAILS, RADII, UP_STEP, asRailPlan, pegsOf, planRail, radiusOf, railPlanName, storeNear, trainTravel, warename, type Plan, type Rail, type RailPlan } from './railModel';
+import { preview } from './railAim';
 import { layPlan, refOf, type RailEarth } from './railEarth';
 import { priceOf, type RailGoods } from './railGoods';
 import type { RailStore } from './railStore';
@@ -27,6 +28,7 @@ const PAN = 16;
 export function RailPanel({ runner, store, earth: ground = null, goods = null, city = null }: { runner: Runner; store: RailStore; earth?: RailEarth | null; goods?: RailGoods | null; city?: GroupRunner | null }) {
   const { pegs, chosen, rails, plans, editing, camera, radius, grade, seek } = useSyncExternalStore(store.subscribe, store.get);
   useSyncExternalStore(runner.subscribe, () => runner.version);
+  const aim = useSyncExternalStore(store.aim.subscribe, store.aim.get);
   const [ware, setWare] = useState<number | null>(null);
   const [more, setMore] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -64,6 +66,7 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null, c
 
   const old = plans[editing]?.track;
   const plan = planRail(runner.works, pegs, { radius, grade, earth, instead: old });
+  const pull = aim ? preview(runner.works, pegs, store.pegAt(aim.x, aim.z), { radius, grade, earth, instead: old }) : null;
   const wares = plan.from ? runner.works.waresAt(plan.from) : [];
   const chosenWare = ware !== null && wares.includes(ware) ? ware : wares[0];
   const full = rails.length >= MAX_RAILS;
@@ -248,6 +251,11 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null, c
             {wares.map((w) => (
               <button key={w} type="button" className="ezw-knopf" aria-pressed={w === chosenWare} onClick={() => setWare(w)}>{warename(w)}</button>
             ))}
+          </div>
+        )}
+        {pull && (
+          <div className="rail-reihe">
+            <span className="ezw-schild" data-testid="rail-zeiger">{pull.line}</span>
           </div>
         )}
         <div className="rail-reihe">
