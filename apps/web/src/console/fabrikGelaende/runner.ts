@@ -18,6 +18,7 @@ import { laufe } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { billOfEdit } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { NO_PURSE, available, fetchGoods, stow, unload, withdraw, type Bill, type Purse, type Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
+import type { Crossing } from '@brett-und-blatt/fabrik-gelaende/uebergabe';
 import { bringStock, placeSection } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { countedHere, startProject } from './projectSite';
 import { closeCity } from './citySperre';
@@ -145,6 +146,14 @@ export class Runner {
     const move = this.onOwn && !this.locked ? moveFor(this.works, area, zug) : null;
     return this.change(() => this.place(area, zug), () => {
       if (move && typeof move !== 'string') this.onOwn?.(move);
+      done?.();
+    });
+  }
+
+  /** Zieht ein Band auf den Platz gegenüber (`crossingTo`). */
+  cross(area: number, crossing: Crossing, done?: () => void): boolean {
+    return this.change(() => (this.works.fuhrwerk ? this.verlauf.quere(area, crossing) : this.works.cross(area, crossing)), () => {
+      this.onOwn?.({ k: 'cross', area, ...crossing });
       done?.();
     });
   }

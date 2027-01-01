@@ -1,7 +1,7 @@
 /*
  * Zielen aus der Figurensicht (#2577): Worauf zeigt der Strahl durchs Fadenkreuz? Rein, ohne DOM und Zeichenfläche.
  */
-import { levelOf, BUILDING } from '@brett-und-blatt/fabrik';
+import { levelOf, isHandover, BUILDING } from '@brett-und-blatt/fabrik';
 import { heightAt } from '@brett-und-blatt/gelaende';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { Box3, Ray, Vector3 } from 'three';
@@ -50,7 +50,7 @@ export function aimAt(works: Works, origin: Vector3, dir: Vector3, feet: { x: nu
   for (const [area, hill] of works.hills.entries()) {
     const { corner, side } = hill.area;
     for (const b of hill.site.buildings.values()) {
-      if (b.type.id === BUILDING.channel) continue;
+      if (b.type.id === BUILDING.channel || isHandover(b.type)) continue;
       const [x, y] = [b.at % side, Math.floor(b.at / side)];
       const { width, height } = b.type;
       const floor = levelOf(hill.site, b.at, b.type) / 100;

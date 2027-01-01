@@ -142,7 +142,9 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
   const wasStage = animal?.stufe;
   const wasLines = lines && new Map([...lines].map(([key, l]) => [key, lineText(works, l)]));
   const place = 'area' in move ? works.hills[move.area] : undefined;
-  const [sites, last] = [place?.baustellen ?? [], place?.ort.gegen];
+  const sites = place?.baustellen ?? [];
+  // Ein Band über den Rand ändert auch den Platz gegenüber.
+  const last = new Map(works.hills.map((h) => [h, h.ort.gegen]));
   if (!run()) return;
 
   const note = (spot: string, changes: Change[]): void => journal.note(who, shared.ms, spot, changes);
@@ -170,29 +172,34 @@ export function chronicled(shared: SharedFactory, journal: Journal, who: string,
   }
   if (move.k === 'line' || move.k === 'rail' || move.k === 'unline') return;
   const hill = works.hills[move.area]!;
-  const { area, site, ort } = hill;
+  const { area, site } = hill;
   if (move.k === 'set') {
     if (setKey && setAt) note(spotOf(area, setAt.at), [[setKey, was, factoryValue(works, setKey) ?? null]]);
     return;
   }
-  // Wer nur Baustellen setzt oder abbricht, ändert nichts am Rechenkern; dort steht dann noch ein früherer Umbau.
-  const back: Edit = ort.gegen === last ? {} : ort.gegen!;
   const spots = new Map<string, Change[]>();
-  const add = (cell: number, change: Change): void => {
-    const spot = spotOf(area, cell);
+  const add = (at: Area, cell: number, change: Change): void => {
+    const spot = spotOf(at, cell);
     const list = spots.get(spot);
     if (list) list.push(change);
     else spots.set(spot, [change]);
   };
-  for (const b of sites) if (!hill.baustellen.includes(b)) add(b.at, [spotKey(site.id, b.at), siteText(hill, b), null]);
-  for (const b of back.addBuildings ?? []) add(b.at, [...noted(works, site.id, b), null]);
-  for (const id of back.removeBuildings ?? []) {
-    const b = site.buildings.get(id)!;
-    const [key, text] = noted(works, site.id, { id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter });
-    add(b.at, [key, null, text]);
+  for (const b of sites) if (!hill.baustellen.includes(b)) add(area, b.at, [spotKey(site.id, b.at), siteText(hill, b), null]);
+  // Wer nur Baustellen setzt oder abbricht, ändert nichts am Rechenkern; dort steht dann noch ein früherer Umbau.
+  const changed = [hill, ...works.hills.filter((h) => h !== hill)].filter((h) => h.ort.gegen !== last.get(h));
+  for (const { area: where, site: at, ort: { gegen } } of changed) {
+    const back: Edit = gegen!;
+    for (const b of back.addBuildings ?? []) add(where, b.at, [...noted(works, at.id, b), null]);
+    for (const id of back.removeBuildings ?? []) {
+      const b = at.buildings.get(id)!;
+      const [key, text] = noted(works, at.id, { id, type: b.type.id, at: b.at, recipe: b.recipe?.id ?? -1, filter: b.filter });
+      add(where, b.at, [key, null, text]);
+    }
   }
-  for (const b of hill.baustellen) if (!sites.includes(b)) add(b.at, [spotKey(site.id, b.at), null, siteText(hill, b)]);
-  for (const [lane, before] of back.lanes ?? []) add(lane >> 1, [laneKey(site.id, lane), before ? String(before) : null, site.lanes[lane] ? String(site.lanes[lane]) : null]);
+  for (const b of hill.baustellen) if (!sites.includes(b)) add(area, b.at, [spotKey(site.id, b.at), null, siteText(hill, b)]);
+  for (const { area: where, site: at, ort: { gegen } } of changed) {
+    for (const [lane, before] of gegen!.lanes ?? []) add(where, lane >> 1, [laneKey(at.id, lane), before ? String(before) : null, at.lanes[lane] ? String(at.lanes[lane]) : null]);
+  }
   for (const [spot, changes] of spots) note(spot, changes);
 }
 

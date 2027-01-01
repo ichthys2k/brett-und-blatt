@@ -158,7 +158,7 @@ export const validSetup = (type: BuildingType, recipe: number, filter: number, f
 
 /** Was die Prüfung vom Ort braucht: der Bau und seine Grenzen, ohne Stränge und Waren. */
 export type Plot = Pick<Site, 'spec' | 'id' | 'width' | 'height' | 'blocked' | 'heights' | 'lanes' | 'owner' | 'belts' | 'machines' | 'stock' | 'nextBuilding' | 'routes'>
-  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'> & { fold?: Fold | null; herd?: number }> };
+  & { buildings: ReadonlyMap<number, Pick<BuildingNode, 'id' | 'type' | 'at' | 'recipe'> & { fold?: Fold | null; herd?: number; filter?: number }> };
 
 /** Warum sich die Änderung nicht anwenden lässt, `null`, wenn sie passt. */
 export function checkEdit(site: Plot, edit: Edit): Refusal | null {

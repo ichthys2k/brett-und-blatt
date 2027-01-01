@@ -20,6 +20,7 @@ import { PROJECT_ID, applyMove, type MoveResult, type SharedFactory } from './fa
 import { isFactoryMove, isRailPlanMove, type FactoryMove, type RailPlanMove, type Ref } from './moves';
 import { planAt } from './plannedRails';
 import { SharedSite, type SiteCommand } from './site';
+import { otherEnds } from '../uebergabe';
 
 /** In der öffentlichen Stadt hat jede Person höchstens so viele offene Baustellen: Sie kosten noch nichts und sperren doch ihre Felder. */
 export const MAX_SITES_EACH = 12;
@@ -53,7 +54,10 @@ function touchesOthers(works: Works, move: Exclude<FactoryMove, RailPlanMove>, w
   const planned = (at: number): boolean => (works.hills[move.area]!.baustelleAt(at)?.owner ?? who) !== who;
   const cell = (at: number): boolean => planned(at) || house(site.owner[at]!) || lane(at * 2) || lane(at * 2 + 1);
   switch (move.k) {
-    case 'demolish': return move.cells.some(cell);
+    case 'demolish': return move.cells.some(cell) || [...otherEnds(works.hills, move.area, move.cells)].some(([area, cells]) => cells.some((at) => {
+      const there = works.hills[area]!.site;
+      return builders.house(there.id, there.owner[at]!) !== who;
+    }));
     case 'turn': return cell(move.cell);
     case 'set': return house(move.id);
     // Ins Baulager legt jede Person ihren eigenen Teil.
@@ -64,7 +68,8 @@ function touchesOthers(works: Works, move: Exclude<FactoryMove, RailPlanMove>, w
     // Lasttiere gehören niemandem und helfen allen; bezahlt wird aus dem eigenen Teil.
     case 'upgrade': return false;
     case 'unproject': return builders.house(site.id, PROJECT_ID) !== who;
-    case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane)) || (move.cancel?.some(([, at]) => cell(at)) ?? false);
+    case 'undo': return move.gone.some(house) || move.lanes.some(([, , ...lanes]) => lanes.some(lane)) || (move.cancel?.some(([, at]) => cell(at)) ?? false)
+      || (move.over?.some((part) => touchesOthers(works, { k: 'undo', ...part }, who)) ?? false);
     default: return false;
   }
 }

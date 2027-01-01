@@ -14,6 +14,7 @@ import { heightOf, validHeight } from './heights';
 import { siteFromImage, siteImage } from './image';
 import type { BuildingRow, MachineRow, RouteRow, SiteImage } from './image';
 import type { Site } from './site';
+import { isBand } from './lines';
 import { KERNEL_VERSION } from './step';
 import type { Timetable, TimetableEntry } from './timetable';
 import { TICKS_PER_SECOND } from './types';
@@ -254,6 +255,8 @@ export function timetableOf(factory: Factory): Timetable {
   const entries: TimetableEntry[] = [];
   for (const site of factory.sites) {
     for (const route of site.routes.values()) {
+      // Ein Band über den Rand fährt nicht sichtbar.
+      if (isBand(route)) continue;
       const mine = (m: TrainMessage): boolean => m.owner === site.id && m.route === route.id;
       const travelling = factory.sites.flatMap((s) => s.inbox).filter(mine);
       const unloading = factory.sites.flatMap((s) => s.waiting).filter(mine);

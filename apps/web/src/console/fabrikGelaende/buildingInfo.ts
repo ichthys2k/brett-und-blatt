@@ -96,7 +96,7 @@ const SENTENCES: Partial<Record<BuildingKey, string>> = {
 export const TOOL_HELP = {
   schauen: 'Tippe etwas an und lies, was dort ist.',
   haus: 'Such ein Haus aus und setz es auf ein freies Feld.',
-  bahn: 'Verbinde Häuser mit einer Bahn. Darauf fahren die Waren.',
+  bahn: 'Verbinde Häuser mit einer Bahn. Sie geht auch hinüber zum Platz nebenan.',
   ebnen: 'Macht am Hang einen flachen Platz.',
   abreissen: 'Nimmt Häuser und Bahnen weg. Du bekommst zurück, was sie kosten.',
   linien: 'Eine Linie bringt Waren von einem Bauplatz zum anderen.',
