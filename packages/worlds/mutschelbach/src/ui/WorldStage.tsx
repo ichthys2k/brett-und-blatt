@@ -150,7 +150,7 @@ import { baueBiome } from '../biome';
 import { mitFelsen } from '../felsen';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
-import { WildWood, wildSource } from '../wildwald';
+import { WildWood, clearedTrees, wildSource } from '../wildwald';
 import { traufWald } from '../trauf';
 import { traufRaster } from './Trauf';
 import { REGEN_WELT } from '../lande';
@@ -452,6 +452,16 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   const graebtHier = graben !== null || gebaut !== undefined;
   const schlichterWald = useSchlichterBoden();
   const wildWood = useMemo(() => (graebtHier ? new WildWood([...welt.teile, ...biome.gross], traufWald(traufRaster(schlichterWald)), welt.relief.y, fernKacheln) : null), [graebtHier, welt, biome, fernKacheln, schlichterWald]);
+  // Auf Bauplätzen steht kein Baum, auch kein nachgewachsener.
+  useEffect(() => {
+    const frei = werkFrei ?? [];
+    forestSource.clear(frei);
+    wildSource.clear(clearedTrees([...welt.teile, ...biome.gross], frei.length ? traufWald(traufRaster(schlichterWald)) : [], frei));
+    return () => {
+      forestSource.clear([]);
+      wildSource.clear(new Set());
+    };
+  }, [werkFrei, welt, biome, schlichterWald]);
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
   const tiere = useMemo(() => tierRaum(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);

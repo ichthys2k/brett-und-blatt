@@ -12,6 +12,7 @@ export class ForestSource {
   private current: Forest | null = null;
   private clock: () => number = () => 0;
   private swaps = 0;
+  private free: readonly { x0: number; z0: number; x1: number; z1: number }[] = [];
 
   get forest(): Forest | null {
     return this.current;
@@ -31,6 +32,20 @@ export class ForestSource {
     if (forest === this.current) return;
     this.current = forest;
     this.swaps += 1;
+  }
+
+  /** Freie Flächen (Bauplätze): Dort zeigt sich nur, was selbst gepflanzt wurde. Der Stand des Walds bleibt, wie er ist. */
+  clear(frei: readonly { x0: number; z0: number; x1: number; z1: number }[]): void {
+    if (frei.length === 0 && this.free.length === 0) return;
+    this.free = frei;
+    this.swaps += 1;
+  }
+
+  /** Steht dieser Baum oder Stumpf gerade nicht da, weil dort gebaut ist? */
+  hides(t: Tree): boolean {
+    if (this.free.length === 0 || this.current?.planted(t.i, t.j)) return false;
+    const { x, z } = treePlace(t);
+    return this.free.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
   }
 
   /** Kommen die Bäume an dieser Stelle aus dem offenen Wald? Dann zeigt die Welt dort ihre eigenen nicht. */

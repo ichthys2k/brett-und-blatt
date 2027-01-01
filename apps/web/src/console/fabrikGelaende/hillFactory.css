@@ -222,6 +222,11 @@
   .ezw-zu-fuss.hill-zu-fuss:has(.hfa-mats) { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 120px); }
 }
 
+/* Über der Leiste steht, was man in der Hand hält („Setzling · 8“): Die Knöpfe lassen den Namen frei. Quer am Handy fehlt dafür die Höhe. */
+@media (min-height: 500px) {
+  :root:has(.hud-hotbar-name:not(:empty)) .ezw-zu-fuss.hill-zu-fuss { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 124px); }
+}
+
 /* Bauplätze anlegen und wechseln. */
 .hfa-neu-text { margin: 10px 4px 0; font-size: 15px; line-height: 1.4; }
 .hfa-plaetze { display: grid; gap: 8px; }
