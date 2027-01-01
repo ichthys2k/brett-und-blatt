@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { resolveBoardStyle, subscribeBoardStyle } from './boardStyle';
+import { chosenBoardStyle, resolveBoardStyle, subscribeBoardStyle } from './boardStyle';
 
 /**
  * 3D-Brett als Darstellungs-Option (#710): je Spiel und Gerät gespeichert, wechselt sofort, auch mitten in der
@@ -30,6 +30,32 @@ function read(gameId: string): boolean {
     cache.set(gameId, stored === '1' ? true : stored === '0' ? false : null);
   }
   return cache.get(gameId) ?? defaultOn(gameId);
+}
+
+/** Die ausdrücklich gespeicherte Wahl, `null` ohne eine. */
+export function useBoard3DChoice(gameId: string): boolean | null {
+  const get = () => (read(gameId), cache.get(gameId) ?? null);
+  return useSyncExternalStore(subscribe, get, () => null);
+}
+
+/** `'0'`: nicht von selbst in 3D starten (setzen die Browser-Proben, die das flache Brett prüfen). */
+const placeOff = () => {
+  try {
+    return window.localStorage.getItem('brett-und-blatt:ort-3d') === '0';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Soll das Spiel wegen seines Orts in Mutschelbach (#2577) in 3D starten? Ja ohne gespeicherte Wahl für 2D. Wer beim
+ * Schach oder der Dame selbst einen Brettstil gewählt hat, sieht ihn weiter auf dem flachen Brett.
+ */
+export function useBoard3DAtPlace(gameId: string): boolean {
+  const choice = useBoard3DChoice(gameId);
+  const style = useSyncExternalStore(subscribeBoardStyle, chosenBoardStyle, () => null);
+  const unavailable = useBoard3DUnavailable(gameId);
+  return !unavailable && (choice ?? (!placeOff() && (!BOARD_3D_DEFAULT_ON.includes(gameId) || (style ?? 'classic') === 'classic')));
 }
 
 export function setBoard3D(gameId: string, on: boolean): void {

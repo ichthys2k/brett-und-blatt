@@ -23,7 +23,6 @@ import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
 import { HandBar } from './HandBar';
 import { useTablePointers, type TablePointers } from './pointers';
-import { setzeSchauplatz } from '@brett-und-blatt/tisch3d/schauplatzwahl';
 import { useSchauplatz } from '../../lib/useSchauplatz';
 import { hatEntwurf, ladeEntwurf } from '../../lib/kulisseStore';
 import { setzeKulisse, useKulisseWahl } from '../../lib/kulisseWahl';
@@ -609,9 +608,11 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   // Eine gewählte eigene Kulisse muss geladen sein, bevor sie gezeichnet wird.
   useState(() => hatEntwurf() && ladeEntwurf());
   const [kulissenOffen, setKulissenOffen] = useState(false);
-  const zugeordnet = useBackdrop(gameId, spec, { choice: backdropChoice ?? backdropFromUrl() ?? eigeneWahl });
-  // Testschalter Spiel-Schauplatz: Die Miniaturwelt des Orts ersetzt Kulisse und Blick.
-  const ort = useSchauplatz(gameId);
+  const wunsch = backdropChoice ?? backdropFromUrl() ?? eigeneWahl;
+  const zugeordnet = useBackdrop(gameId, spec, { choice: wunsch });
+  // Ohne eigene Wahl ersetzt die Miniaturwelt des Orts in Mutschelbach Kulisse und Blick (#2577).
+  const ortDesSpiels = useSchauplatz(gameId);
+  const ort = wunsch ? null : ortDesSpiels;
   const backdrop = ort && zugeordnet ? { ...zugeordnet, backdrop: { ...zugeordnet.backdrop, id: 'schauplatz', Component: ort.Component, ersatzlicht: undefined }, options: {}, camera: ort.camera } : zugeordnet;
   const root = useRef<HTMLDivElement>(null);
   // Detailstufe wie in den 3D-Welten; Schatten legt der Start fest, ein Wechsel mitten in der Partie würde alles neu übersetzen.
@@ -686,7 +687,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       )}
       {kulissenOffen && backdrop && (
         <div className="bub-3d-kulissen" role="group" aria-label="Kulisse wählen">
-          {[{ id: null, name: 'Wie vorgesehen' }, ...backdropsForKind(backdrop.kind).filter((b) => b.id !== 'eigene' || hatEntwurf())].map((b) => (
+          {[{ id: null, name: ortDesSpiels ? 'Ort in Mutschelbach' : 'Wie vorgesehen' }, ...backdropsForKind(backdrop.kind).filter((b) => b.id !== 'eigene' || hatEntwurf())].map((b) => (
             <button
               key={b.id ?? ''}
               type="button"
@@ -703,7 +704,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
         </div>
       )}
       {/* Zurück zur flachen Ansicht, oben rechts, auch im Vollbild gut zu sehen. */}
-      <button type="button" className="bub-3d-switch bub-3d-flat" onClick={() => { setzeSchauplatz(null); setBoard3D(gameId, false); }} title="Flache Ansicht (2D)" aria-label="Zur flachen Ansicht (2D)">
+      <button type="button" className="bub-3d-switch bub-3d-flat" onClick={() => setBoard3D(gameId, false)} title="Flache Ansicht (2D)" aria-label="Zur flachen Ansicht (2D)">
         2D
       </button>
       <div className="bub-3d-tools">
@@ -715,7 +716,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             </svg>
           </button>
         )}
-        {!backdropChoice && !ort && backdrop && backdrop.kind !== 'ohne' && (
+        {!backdropChoice && backdrop && (ortDesSpiels || backdrop.kind !== 'ohne') && (
           <button type="button" className="bub-3d-tool bub-3d-scenery" onClick={() => setKulissenOffen((o) => !o)} title="Kulisse wählen" aria-label="Kulisse wählen" aria-expanded={kulissenOffen}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
               <circle cx="17" cy="6.5" r="2.5" />
