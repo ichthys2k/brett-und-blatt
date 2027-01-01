@@ -2709,7 +2709,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     ...(freundeDa && freunde.ruf.art === 'aus' && !schlitten.stand.aktiv
       ? [{ id: 'schlittenfreunde', label: 'Schlittenrennen mit Freunden', hint: 'Lädt die anderen im privaten Raum oder in deiner Party ein', onSelect: freunde.rufen, attrs: { 'data-option': 'schlittenfreunde' } }]
       : []),
-    mitmachZeile('turmplatz', 'Turmplatz (Turmbau)', 'Vor dem Gartentor, an die Tafel', hinZu([TURM_START.x, TURM_START.z, TURM_START.yaw]), 'turmplatz'),
+    ...(STADT_NEU ? [] : [mitmachZeile('turmplatz', 'Turmplatz (Turmbau)', 'Vor dem Gartentor, an die Tafel', hinZu([TURM_START.x, TURM_START.z, TURM_START.yaw]), 'turmplatz')]),
     mitmachZeile('ruebenacker', 'Königsgarten (Rübenacker)', 'Bei der Streuobstwiese, an den Spieltisch', hinZu([ACKER_ANKUNFT.x, ACKER_ANKUNFT.z, ACKER_ANKUNFT.yaw])),
     mitmachZeile('stausee', 'Stausee Glems', 'Auf die Alb an die Infotafel', hinZu([SEE_START.x, SEE_START.z, SEE_START.yaw])),
     mitmachZeile('gondel', 'Gondel (Talstation)', 'Zur Seilbahn aufs Mutschelhorn', hinZu([GONDEL_TAL[0] - 6, GONDEL_TAL[1] - 4])),

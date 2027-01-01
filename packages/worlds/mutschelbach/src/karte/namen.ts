@@ -28,6 +28,7 @@ import { ORTE } from '../orte';
 import { BERGFARBEN } from '../reiseziele';
 import { ORTSCHAFTEN, ortschaft } from '../ortschaften';
 import { STADTTEILE } from '../stadtteile';
+import { STADT_NEU } from '../stadtNeu/an';
 import { KARAWANSEREI, OASEN, TAFELFELS } from '../wueste';
 import { BOOT_PLATZ } from '../boot';
 import { STEG } from '../stocherkahn/strecke';
@@ -168,7 +169,7 @@ function sammleEintraege(welt: Welt): KartenEintrag[] {
     punkt('feldflur', 'Feldflur', FELDFLUR.x, FELDFLUR.z + (FELDFLUR.reihen * FELDFLUR.tiefe) / 2, 'baum', '#8a6b2f', { bis: 3, rang: 3 }),
     punkt('stausee', 'Stausee Glems', SEE.x, SEE.z, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }),
     ...(NEUE_LANDSCHAFT ? [punkt('unterbecken', 'Unterbecken Glems', UNTERBECKEN.x, UNTERBECKEN.z, 'tropfen', '#2b7bbd', { bis: 3, rang: 4 })] : []),
-    punkt('turmplatz', 'Turmplatz', TURM_ORT.x, TURM_ORT.z, 'flagge', '#8a4b9e', { bis: 3, rang: 3 }),
+    ...(STADT_NEU ? [] : [punkt('turmplatz', 'Turmplatz', TURM_ORT.x, TURM_ORT.z, 'flagge', '#8a4b9e', { bis: 3, rang: 3 })]),
     punkt('minigolf', 'Minigolf-Park', EINGANG.x, EINGANG.z, 'flagge', '#2f8a4c', { bis: 2, rang: 3 }),
     punkt('ruebenacker', 'Rübenacker', TISCH.x, TISCH.z, 'flagge', '#9a4f86', { bis: 2, rang: 3 }),
     ...(NEUE_LANDSCHAFT ? [punkt('stocherkahn', 'Stocherkahn', STEG.x1, STEG.z, 'tropfen', '#2b7bbd', { bis: 3, rang: 3 })] : []),

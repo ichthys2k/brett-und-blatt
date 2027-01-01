@@ -4,6 +4,7 @@
  * leitet sich davon ab; so lässt sich der Platz mit einer Zahl verschieben. Rein, ohne three und DOM.
  */
 import type { WorldStaticColliderSpec } from '@brett-und-blatt/physik3d';
+import { STADT_NEU } from '../stadtNeu/an';
 import { TURM_ORT, TURMPLATZ } from './sperre';
 
 export { TURM_ORT, TURMPLATZ };
@@ -31,11 +32,15 @@ export const TAFEL = { x: TURM_ORT.x - 12, z: TURM_ORT.z + 3 } as const;
 /** Ankunft per Schnellreise: vor der Tafel, die Kamera im Westen (Blick nach Osten auf die Sockel). */
 export const TURM_START = { x: TAFEL.x - 2.5, z: TAFEL.z, yaw: -Math.PI / 2 } as const;
 
-export const amTurmplatz = (x: number, z: number): boolean => x > TURMPLATZ.x0 && x < TURMPLATZ.x1 && z > TURMPLATZ.z0 && z < TURMPLATZ.z1;
-export const anTafel = (x: number, z: number): boolean => Math.hypot(x - TAFEL.x, z - TAFEL.z) < 3.2;
+/** In der neuen Stadt (`stadt=neu`) gibt es den Turmplatz nicht; Turmbau spielt man am Stausee. */
+export const TURMPLATZ_DA = !STADT_NEU;
+
+export const amTurmplatz = (x: number, z: number): boolean => TURMPLATZ_DA && x > TURMPLATZ.x0 && x < TURMPLATZ.x1 && z > TURMPLATZ.z0 && z < TURMPLATZ.z1;
+export const anTafel = (x: number, z: number): boolean => TURMPLATZ_DA && Math.hypot(x - TAFEL.x, z - TAFEL.z) < 3.2;
 
 /** Feste Teile: Sockel und Tafel, jeweils auf dem Gelände. */
 export function turmColliders(y: (x: number, z: number) => number): WorldStaticColliderSpec[] {
+  if (!TURMPLATZ_DA) return [];
   const sockel: WorldStaticColliderSpec[] = SOCKEL.map(([x, z], i) => ({
     kind: 'cuboid',
     id: `turm-sockel-${i}`,

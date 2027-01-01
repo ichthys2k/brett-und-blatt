@@ -18,6 +18,7 @@ import { ORTSCHAFTEN } from './ortschaften';
 import { ORTE } from './orte';
 import { LANDSCHAFTSZIELE, landzielAnkunft } from './reiseziele';
 import { ACKER_ANKUNFT } from './ruebenacker/huegel';
+import { SEE_START } from './stausee/platz';
 import { TURM_START } from './turm/platz';
 import type { Welt } from './welt';
 import { STADT_R } from './spec';
@@ -357,7 +358,8 @@ export function karteBauen(eigen: readonly [number, number], andere: readonly (r
  * einer Landschaft oder eines Tors. `null` bei allem anderen; dann gelten die übrigen Ankunftsorte der Bühne.
  */
 export function linkAnkunft(welt: Welt, ziel: string): { x: number; z: number; yaw: number } | null {
-  if (ziel === 'turmplatz') return { x: TURM_START.x, z: TURM_START.z, yaw: TURM_START.yaw };
+  // In der neuen Stadt führt der alte Link an den Stausee, wo man Turmbau spielt.
+  if (ziel === 'turmplatz') return STADT_NEU ? { ...SEE_START } : { x: TURM_START.x, z: TURM_START.z, yaw: TURM_START.yaw };
   if (ziel === 'ruebenacker') return { ...ACKER_ANKUNFT };
   // Auf dem Kahnsteg unter der Neckarbrücke, Blick aufs Wasser.
   if (ziel === 'stocherkahn') return { x: STEG.x1 + 0.4, z: STEG.z, yaw: Math.PI / 2 };
