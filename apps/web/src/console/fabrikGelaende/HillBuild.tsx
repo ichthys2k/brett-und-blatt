@@ -684,6 +684,7 @@ export function useHillBuild(
           {picked?.art === 'baustelle' && (
             <BuildSiteCard
               works={works} area={picked.area} id={picked.id} onClose={() => setPicked(null)}
+              foreign={(owner) => runner.foreignSite(owner)}
               onRush={() => runner.rush(picked.area, picked.id)}
               onCancel={() => {
                 if (runner.cancel(picked.area, picked.id)) setPicked(null);

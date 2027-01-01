@@ -101,6 +101,10 @@ export class CitySite extends SharedSite {
     work.orderRule = own ? 'own' : 'all';
   }
 
+  override foreignSite(owner: string): boolean {
+    return this.own && owner !== this.me;
+  }
+
   protected override dig(who: string, c: DigCommand): void {
     const builders = this.factory?.works.builders;
     if (!this.own || !builders) return super.dig(who, c);

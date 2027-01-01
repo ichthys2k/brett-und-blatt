@@ -30,6 +30,11 @@ export class SharedSite {
   onSkipped: (() => void) | null = null;
   private shared: SharedFactory | null;
 
+  /** Ob eine Baustelle mit diesem Eintrag jemand anderem gehört und hier nur die Person selbst an sie darf. */
+  foreignSite(_owner: string): boolean {
+    return false;
+  }
+
   constructor(
     readonly work: LiveDigWork,
     factory: SharedFactory | null,
