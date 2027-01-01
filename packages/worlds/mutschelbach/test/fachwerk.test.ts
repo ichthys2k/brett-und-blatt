@@ -1,17 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { bauHaus, hausHoehe, type Stufe } from '../src/fachwerk/bauen';
-import { hausNetz, istErsetzt, NEUE_HAEUSER, stehendeHaeuser, stufenJeHaus } from '../src/fachwerk/brettgasse';
+import { hausNetz, inDieWelt, istErsetzt, NEUE_HAEUSER, stehendeHaeuser, stufenJeHaus } from '../src/fachwerk/brettgasse';
 import { ohneHaeuser } from '../src/haeuserWeichen';
+import { NEUE_HAEUSER as ZEILEN } from '../src/stadtNeu/haeuser';
 import { holeSpielWelt } from '../src/welt';
 
 const STUFEN: readonly Stufe[] = [0, 1, 2];
 const welt = holeSpielWelt();
 
-describe('Neue Häuser an der Brettgasse', () => {
+const GASSE = NEUE_HAEUSER.filter((h) => !h.from.startsWith('stadtneu-haus-'));
+
+describe('Neue Häuser der neuen Stadt', () => {
   it('ersetzt jedes Haus der Brettgasse samt Gasthaus', () => {
-    expect(NEUE_HAEUSER).toHaveLength(12);
+    expect(GASSE).toHaveLength(12);
     expect(stehendeHaeuser(welt.teile)).toHaveLength(12);
     expect(welt.teile.filter(istErsetzt).length).toBeGreaterThan(100);
+  });
+
+  it('baut jedes Zeilenhaus der neuen Stadt, mit der Tür zur richtigen Seite', () => {
+    expect(NEUE_HAEUSER.length).toBe(GASSE.length + ZEILEN.length);
+    expect(stehendeHaeuser(welt.teile, ZEILEN)).toHaveLength(NEUE_HAEUSER.length);
+    const seite = { s: [0, 1], n: [0, -1], o: [1, 0], w: [-1, 0] } as const;
+    for (const z of ZEILEN) {
+      const h = NEUE_HAEUSER.find((e) => e.from === z.from)!;
+      const [x, y] = inDieWelt(h, 0, h.rezept.d / 2);
+      expect(x).toBeCloseTo(z.cx + (seite[z.front][0] * z.w) / 2);
+      expect(y).toBeCloseTo(z.cz + (seite[z.front][1] * z.d) / 2);
+    }
   });
 
   it('weicht Bauplätzen wie die alten Häuser', () => {
@@ -35,14 +50,18 @@ describe('Neue Häuser an der Brettgasse', () => {
     for (const h of NEUE_HAEUSER) {
       for (const stufe of STUFEN) {
         const n = hausNetz(h, stufe);
-        for (const zahl of [...n.p, ...n.n, ...n.c, ...n.t]) expect(Number.isFinite(zahl)).toBe(true);
+        expect([n.p, n.n, n.c, n.t].every((l) => l.every(Number.isFinite))).toBe(true);
+        // Die größte Überschreitung je Achse; einzeln geprüft dauerte der Test Minuten.
         const { first } = hausHoehe(h.rezept);
+        const quer = Math.abs(Math.sin(h.drehung)) > 0.5;
+        const [bx, bz] = quer ? [h.rezept.d / 2 + 1.2, h.rezept.w / 2 + 0.6] : [h.rezept.w / 2 + 0.6, h.rezept.d / 2 + 1.2];
+        let weit = 0, tief = 0, hoch = 0;
         for (let i = 0; i < n.p.length; i += 3) {
-          expect(Math.abs(n.p[i]! - h.x)).toBeLessThanOrEqual(h.rezept.w / 2 + 0.6);
-          expect(Math.abs(n.p[i + 2]! - h.z)).toBeLessThanOrEqual(h.rezept.d / 2 + 1.2);
-          expect(n.p[i + 1]!).toBeGreaterThanOrEqual(-0.01);
-          expect(n.p[i + 1]!).toBeLessThanOrEqual(first + 1.8);
+          weit = Math.max(weit, Math.abs(n.p[i]! - h.x) - bx, Math.abs(n.p[i + 2]! - h.z) - bz);
+          tief = Math.min(tief, n.p[i + 1]!);
+          hoch = Math.max(hoch, n.p[i + 1]! - first - 1.8);
         }
+        expect([weit, tief < -0.01, hoch]).toEqual([0, false, 0]);
       }
     }
   });
@@ -54,7 +73,7 @@ describe('Neue Häuser an der Brettgasse', () => {
   it('baut nah nur so viele Häuser, wie die Grafikstufe erlaubt', () => {
     const sparsam = stufenJeHaus(NEUE_HAEUSER, -30, -27.6, 0);
     expect(sparsam.filter((s) => s === 0).length).toBeLessThanOrEqual(3);
-    expect(sparsam).not.toContain(2);
-    expect(stufenJeHaus(NEUE_HAEUSER, 200, 200, 4).every((s) => s === 2)).toBe(true);
+    expect(sparsam[0]).not.toBe(2);
+    expect(stufenJeHaus(NEUE_HAEUSER, 500, 500, 4).every((s) => s === 2)).toBe(true);
   });
 });

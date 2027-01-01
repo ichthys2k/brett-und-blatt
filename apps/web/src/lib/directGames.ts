@@ -70,9 +70,10 @@ export const MEINE_FABRIK = {
   symbol: '🏗',
   players: { min: 1, max: 1 },
   meta: '3D-Aufbauspiel in Mutschelbach · 1 Spieler',
-  description: 'Deine eigene Fabrik am Hang in Mutschelbach: Steinbruch, Bahnen und Steinmetz. Maulwurf Mats zeigt dir die ersten Schritte.',
+  description: 'Deine eigene Fabrik in Mutschelbach: selbst graben und fällen, bauen, Träger bringen das Material. Maulwurf Mats zeigt dir die ersten Schritte.',
   howToPlay: [
-    'Gehe zur Fabrik und wähle „Bauen“. Mats sagt dir, was als Nächstes dran ist.',
+    'Grabe und fälle, was du brauchst. Mats sagt dir, was als Nächstes dran ist.',
+    'Gehe zur Fabrik und wähle „Bauen“. Häuser kosten Material, Träger bringen es zur Baustelle.',
     'Stelle Häuser auf und verbinde sie mit Bahnen. Die Beispielfabrik darfst du umbauen.',
     'Du baust allein. Dein Stand bleibt auf diesem Gerät und gilt für alle, die es benutzen.',
     'Zurück in die Stadt kommst du über das Menü.',

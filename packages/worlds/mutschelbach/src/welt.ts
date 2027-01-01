@@ -22,7 +22,7 @@ export interface Welt {
   /** Grundflächen von Gebautem außerhalb der Welt (Fabrik, `fremdbauten.ts`); Aufträge und Orte weichen aus. */
   fremd?: readonly { x0: number; z0: number; x1: number; z1: number }[];
   teile: WeltTeil[];
-  /** Häuser der Trennzeilen der neuen Stadt (`stadt=neu`); sie werden nicht aus Kenney-Teilen gebaut (`ui/StadtHaeuser.tsx`). */
+  /** Häuser der Trennzeilen der neuen Stadt (`stadt=neu`); sie werden nicht aus Kenney-Teilen gebaut (`ui/Fachwerk.tsx`). */
   zeilenHaeuser?: readonly ZeilenHaus[];
   blocker: Blocker[];
   kollision: Kollision;

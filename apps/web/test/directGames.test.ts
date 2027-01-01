@@ -26,7 +26,9 @@ describe('Eigenständige 3D-Spiele in der Bibliothek', () => {
     const kachel = threeDMain(threeDGames()).find((g) => g.id === 'meine-fabrik');
     expect(kachel?.href).toBe(paths.factory);
     expect(kachel?.online).toBe(false);
-    expect(parseRoute(paths.factory)).toEqual({ name: 'world', worldId: 'mutschelbach', fabrik: true, bahn: true });
+    expect(parseRoute(paths.factory)).toEqual({ name: 'world', worldId: 'mutschelbach', factoryDoor: true });
+    expect(parseRoute(paths.factoryHome)).toEqual({ name: 'world', worldId: 'mutschelbach', aufbau: true, auftrag: true, bahn: true });
+    expect(parseRoute(paths.factoryOld)).toEqual({ name: 'world', worldId: 'mutschelbach', fabrik: true, bahn: true });
     expect(parseRoute(paths.world('mutschelbach'))).not.toHaveProperty('fabrik');
   });
 

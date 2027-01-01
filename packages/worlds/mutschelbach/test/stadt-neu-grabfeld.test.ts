@@ -52,12 +52,14 @@ describe('Grabfeld in der neuen Stadt', () => {
   });
 
   it('lässt den Stand selbst, wie er ist, auch in der Sicht fürs Zeichnen', () => {
-    const work = new DigWork(site, place);
+    // Feste Uhr: Der Wald im Stand zählt sonst nach der Wanduhr weiter, unter Last um einen Schritt.
+    const still = { ...place, clock: () => 0 };
+    const work = new DigWork(site, still);
     const view = sicht(work, ohneGrabfeld(work, neu.relief.y, welt.relief.y));
     expect(view.cm(38, -34)).toBe(toCm(neu.relief.y(76, -68)));
-    expect(work.cm(38, -34)).toBe(place.base.cm(38, -34));
+    expect(work.cm(38, -34)).toBe(still.base.cm(38, -34));
     expect(view.jobSites).toEqual(work.jobSites);
-    expect(work.snapshot()).toEqual(new DigWork(site, place).snapshot());
+    expect(work.snapshot()).toEqual(new DigWork(site, still).snapshot());
   });
 });
 

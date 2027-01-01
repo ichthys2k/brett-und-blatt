@@ -7,7 +7,7 @@ import { HOME_STRATA, digRefusal, groundField } from './abbau';
 import { aufSchauplatz } from './schauplaetze';
 import { baueBiome } from './biome'
 import { BIOME } from './biome/index';
-import { treePlace } from './forst';
+import { forestSource, treePlace } from './forst';
 import { HEIGHT_VERSION } from './geo/hoehe';
 import { DEPOSITS, areaOf, type Boulder, type DigArea } from './grabgebiete';
 import { MUTSCHEL_HUD } from './hud';
@@ -90,7 +90,7 @@ export function treesAround(work: DigWork, height: (x: number, z: number) => num
   for (let b = -n; b <= n; b += 1) {
     for (let a = -n; a <= n; a += 1) {
       const tree = forest.at(mid.i + a * SLOT_CELLS, mid.j + b * SLOT_CELLS, now);
-      if (!tree || tree.stage < 2) continue;
+      if (!tree || tree.stage < 2 || forestSource.hides(tree)) continue;
       const { x, z, r } = treePlace(tree);
       if (Math.hypot(x - feet.x, z - feet.z) > reach) continue;
       const y = height(x, z);
@@ -162,6 +162,8 @@ export interface DigBinding {
   voice?: { show(lines: readonly { speaker: string; text: string }[]): void; repeat?: (() => void) | undefined } | undefined;
   /** Geländeaufträge planen (`?auftrag=1`): Eintrag im Weltmenü. */
   planning?: boolean | undefined;
+  /** Kommen Arbeiter der Fabrik an diesen Rasterpunkt? `null` oder ohne Angabe: Hier arbeiten keine. */
+  helpers?(i: number, j: number): boolean | null;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
 }

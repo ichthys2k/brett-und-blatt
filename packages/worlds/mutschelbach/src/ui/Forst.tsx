@@ -67,7 +67,8 @@ export function Forst({ relief }: { relief: Relief }) {
       // Der Boden zählt mit: Bäume stehen auch nach dem Graben auf ihm. Neu gebaut wird nur, wenn er unter einem Baum anders liegt.
       const boden = relief.abbau?.stand(tx, tz) ?? 0;
       const alt = bau.kacheln.get(key);
-      const unter = () => forest.trees(tx, tz, now).map((t) => { const p = treePlace(t); return relief.y(p.x, p.z).toFixed(2); }).join();
+      const stehen = () => forest.trees(tx, tz, now).filter((t) => !forestSource.hides(t));
+      const unter = () => stehen().map((t) => { const p = treePlace(t); return relief.y(p.x, p.z).toFixed(2); }).join();
       if (alt?.stand === stand) {
         if (alt.boden === boden) continue;
         if (alt.hoehen === unter()) {
@@ -77,7 +78,7 @@ export function Forst({ relief }: { relief: Relief }) {
       }
       raeume(key);
       const arten: Tree[][] = [[], [], []];
-      for (const t of forest.trees(tx, tz, now)) arten[t.stage === 0 ? 0 : t.species]!.push(t);
+      for (const t of stehen()) arten[t.stage === 0 ? 0 : t.species]!.push(t);
       const netze = arten.flatMap((baeume, art) => {
         if (baeume.length === 0) return [];
         const m = new InstancedMesh(bau.formen[art]!, bau.stoff, baeume.length);

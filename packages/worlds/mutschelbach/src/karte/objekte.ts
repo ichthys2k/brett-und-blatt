@@ -15,7 +15,7 @@ import { FELDFLUR, freieParzellen } from '../feldflur';
 import { LAGEN, rectWelt, type Lage } from '../lage';
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { CELL, type WeltTeil } from '../spec';
-import { BLOCK_B, SOCKEL, TAFEL } from '../turm/platz';
+import { BLOCK_B, SOCKEL, TAFEL, TURMPLATZ_DA } from '../turm/platz';
 import type { Welt } from '../welt';
 
 export interface Rechteck2 {
@@ -82,8 +82,8 @@ export class KartenObjekte {
     }
     // Feldflur: die abgesteckten Parzellen; Turmplatz: Sockel und Tafel.
     for (const p of freieParzellen(welt)) this.lege({ art: 'parzelle', x0: p.x - FELDFLUR.breite / 2 + 0.7, z0: p.z - FELDFLUR.tiefe / 2 + 0.7, x1: p.x + FELDFLUR.breite / 2 - 0.7, z1: p.z + FELDFLUR.tiefe / 2 - 0.7 });
-    for (const [x, z] of SOCKEL) this.lege({ art: 'mauer', x0: x - BLOCK_B / 2, z0: z - BLOCK_B / 2, x1: x + BLOCK_B / 2, z1: z + BLOCK_B / 2 });
-    this.lege({ art: 'bretter', x0: TAFEL.x - 0.4, z0: TAFEL.z - 1.3, x1: TAFEL.x + 0.4, z1: TAFEL.z + 1.3 });
+    for (const [x, z] of TURMPLATZ_DA ? SOCKEL : []) this.lege({ art: 'mauer', x0: x - BLOCK_B / 2, z0: z - BLOCK_B / 2, x1: x + BLOCK_B / 2, z1: z + BLOCK_B / 2 });
+    if (TURMPLATZ_DA) this.lege({ art: 'bretter', x0: TAFEL.x - 0.4, z0: TAFEL.z - 1.3, x1: TAFEL.x + 0.4, z1: TAFEL.z + 1.3 });
     const bruecke = (l: Lage, x: number, z: number, lang: number) => this.lege({ art: 'bretter', ...rectWelt(l, { x0: x - lang, z0: z - 1.6, x1: x + lang, z1: z + 1.6 }) });
     for (const z of HAENGEBRUECKEN) bruecke(LAGEN.bambus, SCHLUCHT.x, z, HB.lang);
     for (const b of REGENBRUECKEN) bruecke(LAGEN.regen, b.x, b.z, b.lang);
