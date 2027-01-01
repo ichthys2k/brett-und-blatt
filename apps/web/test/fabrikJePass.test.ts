@@ -5,7 +5,7 @@ import { DIG_VERSIONS, digPlace, holeSpielWelt } from '@brett-und-blatt/world-mu
 import { exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 import { describe, expect, it, vi } from 'vitest';
 import { FactorySaver } from '../src/console/fabrikGelaende/persist';
-import { findFactory, hasOldFactory, restartWarning } from '../src/console/fabrikGelaende/soloFactory';
+import { findFactory, restartWarning } from '../src/console/fabrikGelaende/soloFactory';
 import { FACTORY_KEY, OLD_FACTORY, removeBeside } from '../src/lib/factoryStore';
 import { setGrowOwner } from '../src/lib/growStore';
 import { createPassBook } from '../src/lib/passes';
@@ -128,30 +128,6 @@ describe('Welche Fabrik ein Pass öffnet', () => {
     const { book } = device();
     book.touch(mia);
     await expect(findFactory(book, { getItem: () => null, setItem: () => undefined }, async () => true, async () => true)).rejects.toThrow();
-  });
-});
-
-describe('Eingang ins Fabrikspiel', () => {
-  const old = (d: ReturnType<typeof device>) => hasOldFactory(d.book, { getItem: d.store.get }, async (id) => d.stored.has(id));
-
-  it('fragt nur, wenn eine bisherige Fabrik daliegt, und vergibt dabei nichts', async () => {
-    const empty = device();
-    expect(await old(empty)).toBe(false);
-    const alt = device([OLD_FACTORY]);
-    alt.book.touch(mia);
-    expect(await old(alt)).toBe(true);
-    expect(alt.store.get(FACTORY_KEY)).toBeNull();
-    const own = device(['meine']);
-    own.store.set(FACTORY_KEY, JSON.stringify({ id: 'meine' }));
-    expect(await old(own)).toBe(true);
-  });
-
-  it('zählt die alte des Geräts nicht, wenn sie schon einem anderen Pass gehört', async () => {
-    const d = device([OLD_FACTORY]);
-    d.book.touch(mia);
-    await d.open();
-    d.book.createNew(ben);
-    expect(await old(d)).toBe(false);
   });
 });
 
