@@ -8,6 +8,9 @@ import { farbe, FELD, Netz, uvVon } from '../fachwerk/bauen';
 import type { Blocker } from '../spec';
 import type { Decke } from '../stadtNeu/decken';
 
+/** Höhe und Halbmesser der beiden Zifferblätter (zur Vorstadt und zur Stadt). */
+const UHREN = { aussen: { y: 14.6, r: 1.35 }, stadt: { y: 9.4, r: 0.82 } } as const;
+
 /** Alle Maße in Metern; `x` quer zum Tor ab der Mitte, `z` nach außen (zur Vorstadt). */
 export const TOR_MASSE = {
   /** Halbe Breite und halbe Tiefe des Turms. */
@@ -186,7 +189,7 @@ class Bauwerk {
     this.rechteck(s, a - breit / 2, y, a + breit / 2, y + hoch, FELD.putz, DUNKEL, 0.06);
   }
 
-  /** Zifferblatt: rote Scheibe, zwölf weiße Stunden, goldene Zeiger auf zehn nach zehn. */
+  /** Zifferblatt: rote Scheibe und zwölf weiße Stunden. Die Zeiger kommen aus `bauZeiger`, weil sie sich drehen. */
   uhr(s: Flaeche, a: number, y: number, r: number): void {
     this.scheibe(s, a, y, r, ROT, 0.16, 24);
     this.scheibe(s, a, y, r * 0.62, SCHIEFER, 0.17, 24);
@@ -194,9 +197,18 @@ class Bauwerk {
       const w = (i / 12) * Math.PI * 2;
       this.strich(s, a + Math.sin(w) * r * 0.68, y + Math.cos(w) * r * 0.68, a + Math.sin(w) * r * 0.93, y + Math.cos(w) * r * 0.93, r * 0.09, 0.19, FELD.putz, PUTZ);
     }
-    for (const [w, l, b] of [[-Math.PI / 3, 0.55, 0.11], [Math.PI / 3, 0.85, 0.07]] as const)
-      this.strich(s, a, y, a + Math.sin(w) * r * l, y + Math.cos(w) * r * l, r * b, 0.22, FELD.putz, GOLD);
-    this.scheibe(s, a, y, r * 0.1, GOLD, 0.23, 10);
+  }
+
+  /** Stunden- und Minutenzeiger für `stunde:minute`, Winkel im Uhrzeigersinn ab der Zwölf. */
+  zeiger(s: Flaeche, y: number, r: number, stunde: number, minute: number): void {
+    const hand = (anteil: number, lang: number, breit: number, vor: number) => {
+      const w = anteil * Math.PI * 2;
+      const dx = Math.sin(w) * r, dy = Math.cos(w) * r;
+      this.strich(s, -dx * 0.14, y - dy * 0.14, dx * lang, y + dy * lang, r * breit, vor, FELD.putz, GOLD);
+    };
+    hand(((stunde % 12) + minute / 60) / 12, 0.55, 0.11, 0.215);
+    hand(minute / 60, 0.9, 0.07, 0.24);
+    this.scheibe(s, 0, y, r * 0.1, GOLD, 0.25, 10);
   }
 
   /** Fenster mit Läden und Holzrahmen. */
@@ -286,7 +298,7 @@ function turm(b: Bauwerk, x: number, z: number): void {
     b.dach(px - 0.5, z + ht - 0.2, px + 0.5, z + ht + 0.65, 11.07, spitze, spitze, FELD.stein, GRAU);
   }
   b.quader(a, -1.5, 13.1, 1.5, 16.1, 0, 0.12, FELD.putz, SCHIEFER);
-  b.uhr(a, 0, 14.6, 1.35);
+  b.uhr(a, 0, UHREN.aussen.y, UHREN.aussen.r);
   b.schlitz(a, 0, 12.2, 0.9, 0.35);
   for (const y of [17.6, 20.4]) b.schlitz(a, 0, y);
   for (const t of [s.ost, s.west]) for (const [p, y] of [[-1.6, 12], [1.6, 15.4], [-1.6, 18.6]] as const) b.schlitz(t, p, y);
@@ -367,7 +379,7 @@ function stadtseite(b: Bauwerk, s: Flaeche): void {
     for (const y of [11.75, 13.4, 14.9, 18]) b.rechteck(s, sg * 0.5 - 0.26, y, sg * 0.5 + 0.26, y + 0.62, FELD.glas, PUTZ, 0.06);
   }
   b.scheibe(s, 0, 9.4, 1.05, PUTZ, 0.14, 24);
-  b.uhr(s, 0, 9.4, 0.82);
+  b.uhr(s, 0, UHREN.stadt.y, UHREN.stadt.r);
 }
 
 /** Torhäuschen neben dem Turm, `sg` −1 westlich, +1 östlich. */
@@ -407,6 +419,24 @@ export function bauTor(x: number, z: number): Netz {
   haeuschen(b, x, z, -1);
   haeuschen(b, x, z, 1);
   return b.n;
+}
+
+/** Die Zeiger beider Uhren, als eigenes Netz, damit sie sich ohne das ganze Tor neu stellen lassen. */
+export function bauZeiger(x: number, z: number, stunde: number, minute: number): Netz {
+  const b = new Bauwerk();
+  const s = seiten(x, z, M.turmB, M.turmT);
+  b.zeiger(s.aussen, UHREN.aussen.y, UHREN.aussen.r, stunde, minute);
+  b.zeiger(s.stadt, UHREN.stadt.y, UHREN.stadt.r, stunde, minute);
+  return b.n;
+}
+
+const BERLIN = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** Wie spät es in Deutschland ist (Sommer- und Winterzeit eingerechnet). */
+export function deutscheZeit(ms: number): { stunde: number; minute: number } {
+  const teile = BERLIN.formatToParts(ms);
+  const wert = (art: 'hour' | 'minute') => Number(teile.find((t) => t.type === art)!.value);
+  return { stunde: wert('hour'), minute: wert('minute') };
 }
 
 /** Feste Teile: Pfeiler links und rechts der drei Durchgänge, Strebepfeiler. */
