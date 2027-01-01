@@ -65,6 +65,12 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     for (const [input, speech] of cases) expect(mathToSpeech(input), input).toBe(speech);
   });
 
+  it('das Zeichen ÷ heißt immer „geteilt durch“', () => {
+    expect(mathToSpeech('24 ÷ 2 = ?')).toBe('vierundzwanzig geteilt durch zwei ist gleich?');
+    expect(mathToSpeech('÷ 3')).toBe('geteilt durch drei');
+    expect(mathToSpeech('8 ÷ □')).toBe('acht geteilt durch Lücke');
+  });
+
   it('Vektoren', () => {
     const cases: [string, string][] = [
       ['\\(\\begin{pmatrix} 1 \\\\ -2 \\\\ 3 \\end{pmatrix}\\)', 'Vektor eins, minus zwei, drei'],

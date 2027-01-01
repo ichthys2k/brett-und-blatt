@@ -1,0 +1,1 @@
+**1.1.2027 – Vorleser liest „÷“.** `mathToSpeech` (`packages/engine/src/anki/speech.ts`) ließ das Zeichen „÷“ stehen, die Stimme übersprang es (Rechenkarten im Drachenei); es heißt jetzt immer „geteilt durch“.
