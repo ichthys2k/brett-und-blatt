@@ -21,6 +21,9 @@ Grafik-Einstellungen bleiben unberührt. Höchstens die Bildwiederholrate des Bi
 
 Nicht enthalten: Drachen- und Greifenflug, Online-Partien, Ton, VR.
 
+Nach jeder 3D-Station lädt die Seite neu und macht von selbst weiter, damit Safari den Speicher freigibt. Lädt sie mitten in
+einer Station neu, bekommt diese einen zweiten Versuch, danach zählt sie als nicht gestartet.
+
 Der letzte Lauf bleibt einen Tag auf dem Gerät (`brett-und-blatt:benchmark`). Lädt die Seite mitten im Lauf neu, zeigt sie beim
 nächsten Öffnen die gemessenen Stationen samt der, bei der er abbrach, und lädt sie hoch. Während eines Laufs lädt keine neue
 Version die Seite neu. Das Ergebnis steht zusätzlich in einem Textfeld zum Markieren und Kopieren.
