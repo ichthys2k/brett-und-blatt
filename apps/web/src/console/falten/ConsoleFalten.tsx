@@ -8,6 +8,7 @@ import { DrawTask, ReadTask, RuleTask, type SketchKind } from './FaltSchraegbild
 import { paths } from '../../lib/router';
 import { BuildTask, CompleteTask, JudgeTask, LayTask, RepairTask, type TaskKind, type TaskProps } from './FaltAufgaben';
 import { FaltBoard } from './FaltBoard';
+import { CheckNet, CountBody, ExploreBodies, NameBody, NetBody, SpinBody, type BodyKind } from './FaltKoerperTypen';
 import { EdgeTask, LineTask } from './FaltKanten';
 import { CubeMatchTask, LetterTask, PipTask, PlaceTask, TipTask } from './FaltWuerfel';
 import { Fold3D } from './Fold3D';
@@ -148,18 +149,21 @@ function Collection({ progress, onReset }: { progress: FaltProgress; onReset: ()
   );
 }
 
-type Topic = 'netze' | 'schraegbild' | 'ansichten';
+type Topic = 'netze' | 'schraegbild' | 'ansichten' | 'koerper';
 
 const TOPICS: { id: Topic; label: string }[] = [
   { id: 'netze', label: '📦 Netze' },
   { id: 'schraegbild', label: '📐 Schrägbild' },
   { id: 'ansichten', label: '🧱 Drei Ansichten' },
+  { id: 'koerper', label: '🔺 Körper' },
 ];
+
+type ExerciseKind = SketchKind | ViewKind | BodyKind;
 
 interface Exercise {
   id: string;
   label: string;
-  render: (level: Level, solved: (kind: SketchKind | ViewKind) => void) => React.ReactNode;
+  render: (level: Level, solved: (kind: ExerciseKind) => void) => React.ReactNode;
 }
 
 const SKETCH: Exercise[] = [
@@ -175,7 +179,7 @@ const VIEW_EXERCISES: Exercise[] = [
   { id: 'build', label: 'Nach Ansichten bauen', render: (level, onSolved) => <BuildViewsTask level={level} onSolved={onSolved} /> },
 ];
 
-function Exercises({ list, intro, progress, onSolved }: { list: Exercise[]; intro: React.ReactNode; progress: FaltProgress; onSolved: (kind: SketchKind | ViewKind) => void }) {
+function Exercises({ list, intro, progress, onSolved }: { list: Exercise[]; intro: React.ReactNode; progress: FaltProgress; onSolved: (kind: ExerciseKind) => void }) {
   const [task, setTask] = useState(list[0]!.id);
   const [level, setLevel] = useState<Level>('leicht');
   const current = list.find((t) => t.id === task) ?? list[0]!;
@@ -201,6 +205,25 @@ function Exercises({ list, intro, progress, onSolved }: { list: Exercise[]; intr
     </>
   );
 }
+
+const BODY_EXERCISES: Exercise[] = [
+  { id: 'explore', label: 'Entdecken', render: () => <ExploreBodies /> },
+  { id: 'body', label: 'Körper erkennen', render: (level, onSolved) => <NameBody level={level} onSolved={onSolved} /> },
+  { id: 'count', label: 'Ecken und Kanten', render: (level, onSolved) => <CountBody level={level} onSolved={onSolved} /> },
+  { id: 'net', label: 'Netz zuordnen', render: (level, onSolved) => <NetBody level={level} onSolved={onSolved} /> },
+  { id: 'netcheck', label: 'Passt das Netz?', render: (level, onSolved) => <CheckNet level={level} onSolved={onSolved} /> },
+  { id: 'spin', label: 'Drehkörper', render: (level, onSolved) => <SpinBody level={level} onSolved={onSolved} /> },
+];
+
+const BODY_RULES = (
+  <KnsSection title="Das merke ich mir">
+    <ul className="kns-falt-facts">
+      <li>Ein Prisma hat Grund- und Deckfläche: zwei gleiche Vielecke, die parallel liegen. Der Mantel besteht aus Rechtecken. Auch der Quader ist ein Prisma.</li>
+      <li>Eine Pyramide hat ein Vieleck als Grundfläche. Ihr Mantel besteht aus Dreiecken, die sich in der Spitze treffen.</li>
+      <li>Ein Zylinder hat zwei gleiche Kreise, ein Kegel einen Kreis und eine Spitze. Die Kugel hat kein Netz.</li>
+    </ul>
+  </KnsSection>
+);
 
 const SKETCH_RULES = (
   <KnsSection title="So zeichnest du ein Schrägbild">
@@ -234,10 +257,10 @@ export function ConsoleFalten({ topic: initial }: { topic?: string }) {
     const counted = collect(progress, faces).progress;
     update({ ...counted, solved: { ...counted.solved, [kind]: (counted.solved[kind] ?? 0) + 1 } });
   };
-  const count = (kind: SketchKind | ViewKind) => update({ ...progress, solved: { ...progress.solved, [kind]: (progress.solved[kind] ?? 0) + 1 } });
+  const count = (kind: ExerciseKind) => update({ ...progress, solved: { ...progress.solved, [kind]: (progress.solved[kind] ?? 0) + 1 } });
   return (
     <ConsoleFrame tab="learn">
-      <KnsPage title="Faltwerkstatt" subtitle="Netze, Schrägbild und Ansichten. Dein Stand bleibt auf diesem Gerät.">
+      <KnsPage title="Faltwerkstatt" subtitle="Netze, Schrägbild, Ansichten und Körper. Dein Stand bleibt auf diesem Gerät.">
         <div className="kns-falt-actions" role="group" aria-label="Thema">
           {TOPICS.map((t) => (
             <KnsButton key={t.id} variant={t.id === topic ? 'primary' : 'secondary'} aria-pressed={t.id === topic} onClick={() => (window.location.hash = t.id === 'netze' ? paths.faltwerkstatt : `${paths.faltwerkstatt}/${t.id}`)}>
@@ -245,6 +268,7 @@ export function ConsoleFalten({ topic: initial }: { topic?: string }) {
             </KnsButton>
           ))}
         </div>
+        {topic === 'koerper' && <Exercises list={BODY_EXERCISES} intro={BODY_RULES} progress={progress} onSolved={count} />}
         {topic === 'schraegbild' && <Exercises list={SKETCH} intro={SKETCH_RULES} progress={progress} onSolved={count} />}
         {topic === 'ansichten' && <Exercises list={VIEW_EXERCISES} intro={VIEW_RULES} progress={progress} onSolved={count} />}
         {topic === 'netze' && (
