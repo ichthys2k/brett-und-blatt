@@ -424,7 +424,7 @@ export function PrivacyText() {
         die Kennung, damit nur du es abreißen kannst. Gibst du in der Stadt einen Auftrag zum Abtragen oder Aufschütten, speichert der Spieleserver den Auftrag (wo, wie hoch, wie dringend) und die Erde, die dabei anfällt, und merkt sich dazu deine Kennung. Was Arbeiter für deinen Auftrag am Boden ändern, steht im Protokoll wie deine eigenen Änderungen. Die anderen sehen den Auftrag, aber nicht, von wem er ist. Anhalten und abbrechen können ihn in der Klassenstadt alle, in der öffentlichen Stadt nur du und der Betreiber. Die Kennung am Auftrag wird gelöscht, wenn er fertig oder abgebrochen ist, spätestens zusammen mit deinem Beutel. Die Geräte der anderen bekommen deine Kennung nicht, sondern nur eine Ersatznummer, die bei jedem Gerät anders ist und nach dem Besuch
         nicht weiter gilt. Unter dieser Nummer rechnen sie mit, was du baust und im Beutel hast; angezeigt wird ihnen dein Beutel nicht. Seid
         ihr nur wenige, können sie trotzdem erraten, was von dir ist.
-        Setzt du eine Baustelle oder planst du ein Gleis, speichert der Spieleserver sie, bis gebaut ist oder jemand sie abbricht. In der
+        Setzt du eine Baustelle oder planst du ein Gleis, speichert der Spieleserver sie, bis gebaut ist oder jemand sie abbricht. In der{' '}
         <strong>öffentlichen Stadt</strong> merkt sich der Server dazu deine Kennung, damit nur du und der Betreiber sie abbrechen oder das
         geplante Gleis bauen können und die Träger nur dein Material holen. In der Klassenstadt steht daran keine Kennung, und alle dürfen sie
         abbrechen oder bauen. Die Kennung an Baustelle oder Planung wird gelöscht, sobald gebaut oder abgebrochen ist, spätestens zusammen mit
