@@ -48,8 +48,8 @@ function laufen(kollision: Kollision) {
 
 describe('Stadt neu: Spieltische in den Vierteln', () => {
   it('erscheinen nur mit stadt=neu', () => {
-    expect(spielorteAn('#/welt/mutschelbach?allein=1&stadt=neu')).toEqual(STADT_ORTE);
-    expect(spielorteAn('#/welt/mutschelbach?allein=1')).toEqual([]);
+    expect(spielorteAn('#/welt/mutschelbach?allein=1&stadt=neu&spielorte=0')).toEqual(STADT_ORTE);
+    expect(spielorteAn('#/welt/mutschelbach?allein=1&spielorte=0')).toEqual([]);
     expect(SCHAUPLAETZE).toBe(schauplaetze(false));
     expect(SCHAUPLAETZE.some((p) => p.id.startsWith('stadt-'))).toBe(false);
   });
