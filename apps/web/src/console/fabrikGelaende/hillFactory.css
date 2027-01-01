@@ -327,4 +327,6 @@
   /* Fünf Plätze: schmaler, damit alle in eine Reihe passen. */
   .hfa-leiste { gap: 4px; }
   .hfa-leiste .hfa-werkzeug { min-width: 0; padding: 0 3px; font-size: 12px; }
+  /* Beim Graben liegt unten die Werkzeugleiste, oft zweireihig: Dann steht unsere oben, sonst verdeckt sie Plätze und Figur. */
+  :root:has(.hud-hotbar) .ezw-zu-fuss.hill-zu-fuss:has(> .hfa-leiste) { top: calc(env(safe-area-inset-top) + 178px); bottom: auto; margin-bottom: 0; }
 }
