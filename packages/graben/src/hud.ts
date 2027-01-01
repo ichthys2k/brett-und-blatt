@@ -219,5 +219,6 @@ export function deedHint(deed: Deed): string | null {
     case 'shared': return 'An diesem Berg graben alle. Schütten kannst du nur am eigenen Hang.';
     case 'offline': return 'Der Berg ist gerade nicht erreichbar.';
     case 'taken': return 'Hier wächst schon etwas.';
+    case 'plot': return 'Hier ist ein Bauplatz der Fabrik. Von Hand gräbst du nur daneben.';
   }
 }

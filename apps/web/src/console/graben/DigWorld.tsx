@@ -242,7 +242,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   if (work) work.factory = depot !== undefined;
   // Ohne Abhängigkeiten: Neue Plätze kommen dazu, ohne dass sich der Gast ändert; gleiche Listen kosten nichts.
   useEffect(() => {
-    if (work) work.grounds = guest?.grounds?.() ?? [];
+    // In einer gemeinsamen Stadt setzt `CitySite` die Nachbargebiete selbst.
+    if (work && guest?.grounds) work.grounds = guest.grounds();
   });
   const shown = guest?.shown;
   const ground = useMemo(() => shown ?? (work && field ? composeGround(work, field) : undefined), [work, field, shown]);

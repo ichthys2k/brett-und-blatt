@@ -87,6 +87,7 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 - **Unterwegsiges** von Geräten, die noch mit dem alten Stand rechnen, verfällt: Es träfe womöglich den falschen Platz.
 - **Protokoll:** Einträge zu dem Platz fallen weg, denn auf derselben Kachel bekäme ein neuer dieselbe Kennung.
 - Hang und Talplatz gehören zur Stadt und lassen sich nicht entfernen.
+- Der Boden der Fabrikplätze (`fabrik-…`) gehört allein der Fabrik (`cityDigPlace`, `WorkPlace.foreign`): Von Hand wird dort nicht gegraben, Geländeaufträge reichen über die Naht hinein, wie beim Spiel allein. Zwei Böden für denselben Platz gingen beim Sichern verloren.
 
 ## Melden (öffentlich)
 
