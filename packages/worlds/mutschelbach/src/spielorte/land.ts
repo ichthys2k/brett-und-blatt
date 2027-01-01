@@ -32,7 +32,7 @@ export const HIMMEL = { oben: '#78b6e8', horizont: '#e4eef0' };
 
 export function landOrt(v: LandVorgabe): SpielOrt {
   const mitte = { x: v.tisch[0], z: v.tisch[1], hoehe: 0.75 };
-  const spiele: OrtSpiel[] = v.spiele.map((g) => ({ id: g.id, knopf: g.knopf, params: g.flach ? {} : { schauplatz: 'miniatur' } }));
+  const spiele: OrtSpiel[] = v.spiele.map((g) => ({ id: g.id, knopf: g.knopf, params: (g.flach ? {} : { schauplatz: 'miniatur' }) as Readonly<Record<string, string>> }));
   return {
     id: v.id,
     platz: v.id,
