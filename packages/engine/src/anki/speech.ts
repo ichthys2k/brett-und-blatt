@@ -419,6 +419,8 @@ function speakPlain(input: string, context: string): string {
   t = t
     .replace(/\s*\+\s*/g, ' plus ')
     .replace(/\s*[·×]\s*/g, ' mal ')
+    // „÷“ heißt immer geteilt, auch ohne Zahl davor („÷ 2“ auf den Rechenkarten im Drachenei)
+    .replace(/\s*÷\s*/g, ' geteilt durch ')
     .replace(/\s*±\s*/g, ' plus minus ')
     .replace(/\s*∓\s*/g, ' minus plus ')
     // Mengen, Zahlbereiche und Grenzwerte
