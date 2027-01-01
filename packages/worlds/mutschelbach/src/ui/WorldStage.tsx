@@ -224,7 +224,9 @@ import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, welt
 import { meta } from '../meta';
 import { spielorteAn } from '../spielorte';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
-import { mitNeuerStadt, stadtNeuAn } from '../stadtNeu/viertel';
+import { STADT_NEU } from '../stadtNeu/an';
+import { mitNeuerStadt } from '../stadtNeu/viertel';
+import { StadtHaeuser } from './StadtHaeuser';
 import { istErsetzt, stehendeHaeuser } from '../fachwerk/brettgasse';
 import { haustuer, type Haustuer } from '../nebenwelt/stuben';
 import { Fachwerk } from './Fachwerk';
@@ -389,7 +391,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     return figurUnter(clientX, clientY, figuren);
   };
   // Verdeckte Blöcke im neuen Viertel weglassen (nur mit `stadt=neu`, nicht in der Brille).
-  const [siebAn] = useState(() => stadtNeuAn(window.location.hash));
+  const siebAn = STADT_NEU;
   const siebRef = useRef<Sieb | null>(null);
   const sieb = siebAn && !vr.presenting ? siebRef : null;
   // Unter `stadt=neu` zeichnet `Fachwerk` die Häuser der Brettgasse; ihre alten Teile bleiben nur als Hindernis in der Welt.
@@ -818,6 +820,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
+        {welt.zeilenHaeuser && <StadtHaeuser haeuser={welt.zeilenHaeuser} sieb={sieb?.current ?? undefined} />}
         {siebAn && <Fachwerk welt={welt} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
@@ -1063,13 +1066,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // Die Pferde sind für alle da (31.12.2026), samt Gestüt Marbach (`pferd/marbach.ts`); `?pferd=0` schaltet sie ab.
   const pferdAn = useMemo(() => !/[?&]pferd=0(&|$)/.test(window.location.hash), []);
-  const stadtNeu = useMemo(() => stadtNeuAn(window.location.hash), []);
   const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
     // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
-    // Testschalter `stadt=neu`: das geschlossene Wirtshausviertel (`stadtNeu/`).
-    const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), stadtNeu);
+    // Testschalter `stadt=neu`: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
+    const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), STADT_NEU);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2693,7 +2695,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const mitmachen: WorldMenuItem[] = [
     ...(onMitbauen ? [{ id: 'mitbauen', label: 'Hier mitbauen', hint: 'Mit allen zusammen graben, bauen und die Fabrik betreiben', onSelect: onMitbauen, attrs: { 'data-option': 'mitbauen' } }] : []),
     mitmachZeile('minigolf', 'Minigolf-Park', 'Vor dem Nordtor, an die erste Bahn', () => golfGehe(1), 'minigolf'),
-    mitmachZeile('glockenlauf', 'Glockenlauf (Parcours)', 'An den Start bei der Marienkirche', zumStart),
+    mitmachZeile('glockenlauf', 'Glockenlauf (Parcours)', STADT_NEU ? 'An den Start vor der Mauer beim Gartentor' : 'An den Start bei der Marienkirche', zumStart),
     mitmachZeile('schlitten', 'Schlittenbahn (Probefahrt)', 'Vom Mutschelhorn ins Tal gegen die Uhr', () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }),
     mitmachZeile('schlittenrennen', 'Schlittenrennen', 'Gegen drei Computergegner', () => { golfEnde(); aufstehen(); schlitten.start('rennen'); }),
     ...(freundeDa && freunde.ruf.art === 'aus' && !schlitten.stand.aktiv

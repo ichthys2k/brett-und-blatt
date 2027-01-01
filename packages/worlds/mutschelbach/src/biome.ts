@@ -22,6 +22,7 @@ import { HEIM_R, landwegDistance } from './kranz';
 import type { Kollision } from './kollision';
 import type { Schild } from './schilder';
 import { STADT_R, type Blocker } from './spec';
+import { neueStadtBelegt } from './stadtNeu/an';
 
 export type BiomTeil = KenneyPlacement & { id: string; from: string };
 
@@ -104,6 +105,7 @@ export interface BiomInhalt {
 
 /** Liegt `(x, z)` auf etwas, das frei bleiben muss: Stadt, Wege, Wasser, Burg? */
 export function gesperrt(x: number, z: number): boolean {
+  if (neueStadtBelegt(x, z)) return true;
   if (Math.max(Math.abs(x), Math.abs(z)) < STADT_R + 30) return true;
   if (flussDistance(x, z) < 22 || burgwegDistance(x, z) < 6 || albwegDistance(x, z) < 5) return true;
   // In der Heimat bleibt jede Pflanze, auch wo ein neuer Weg vorbeiführt.

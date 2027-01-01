@@ -5,6 +5,7 @@
  * gegraben oder gefällt: Baustelle (`bausperren.ts`), Graben (`abbau.ts`) und Fabrik (`fabrik-gelaende/src/hill.ts`).
  */
 
+import { STADT_NEU } from './stadtNeu/an';
 export interface Schauplatz {
   id: string;
   name: string;
@@ -42,7 +43,7 @@ export const SCHAUPLAETZE: readonly Schauplatz[] = [
   s('glems', 'Glems', 770, -170, 26, 'fruit-bell'),
   // Stadt innerhalb der Mauern: kleine Flächen an heutigen Stellen, ohne Rand.
   s('marktplatz', 'Marktplatz', 0, 0, 8, 'mutscheltag', 'grosser-preis', 'einer-gegen-alle'),
-  s('kirchplatz', 'Kirchplatz vor der Marienkirche', 17, -37, 6, 'bible-quiz'),
+  s('kirchplatz', STADT_NEU ? 'Kirchplatz am Glockenturm' : 'Kirchplatz vor der Marienkirche', 17, -37, 6, 'bible-quiz'),
   s('rathaus', 'Rathaus', -17.2, 0, 7, 'majority'),
   s('bibliothek', 'Bibliothek (Lesegarten)', -9.6, 33.6, 6, 'word-salad', 'scrabble'),
   s('schulhof', 'Schulhof', -44, 8, 7, 'number-wall', 'factor-grid', 'team-relay'),

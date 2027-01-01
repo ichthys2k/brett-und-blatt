@@ -171,12 +171,12 @@ export const BRETT = { lang: 2.8, hoch: 0.6, abstand: 0.66, unten: 2.5, ansatz: 
 const PFOSTEN_HALB = 0.14;
 
 /** Bretter und Pfosten als Schilder für die Bühne, dazu die Blocker der Pfosten. */
-export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => number): { schilder: Schild[]; blocker: Blocker[] } {
+export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => number, pfosten: readonly Pfosten[] = PFOSTEN): { schilder: Schild[]; blocker: Blocker[] } {
   const ziele = new Map(wegZiele(welt).map((z) => [z.id, z]));
   const schilder: Schild[] = [];
   const blocker: Blocker[] = [];
   const merker = neuerMerker();
-  for (const p of PFOSTEN) {
+  for (const p of pfosten) {
     const stand = freierStand(welt, p, p.ziele.flatMap((id) => ziele.get(id) ?? []), hoeheAn);
     if (!stand) continue;
     const [x, z] = stand;

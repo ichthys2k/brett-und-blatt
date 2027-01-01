@@ -6,8 +6,8 @@
  * graben alle, die gerade da sind. Dazu geht es in einen öffentlichen Raum der Stadt, dort sieht man sich.
  */
 import { askAlert, askConfirm } from '@brett-und-blatt/ui';
-import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SHARED_MINE_REGIONS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
-import type { LiveField } from '@brett-und-blatt/gelaende';
+import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SHARED_MINE_REGIONS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, ohneNeueStadt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
+import { CELL_M, type LiveField } from '@brett-und-blatt/gelaende';
 import { RIDDLES } from '@brett-und-blatt/tueftelraetsel';
 import { weltAdresse } from '../../lib/grabenWeg';
 import { merkeHerkunft, readSolved } from '../tueftel/logic';
@@ -47,7 +47,7 @@ function openSource(at: Place, planning: boolean, closed: (tx: number, tz: numbe
   const id = at === 'home' ? homeId() : PROBE_IDS[at];
   const area = at === 'slope' ? SLOPE : DEPOSITS;
   const fresh = () => freshDigSite(welt, id, area);
-  return { id, world: DIG_VERSIONS, place: { ...digPlace(welt, area), ...(planning ? { land: { ...openGround, closed: (tx: number, tz: number) => openGround.closed!(tx, tz) || closed(tx, tz) } } : {}) }, fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
+  return { id, world: DIG_VERSIONS, place: ohneNeueStadt({ ...digPlace(welt, area), ...(planning ? { land: { ...openGround, closed: (tx: number, tz: number) => openGround.closed!(tx, tz) || closed(tx, tz) } } : {}) }, CELL_M), fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */

@@ -20,6 +20,8 @@ import { stempelAn } from '../../../stempel';
 import { feldNah, imFeld, nachbarNah } from '../../../feldflur';
 import { naechsterOrt } from '../../../orte';
 import { stadtteilAt } from '../../../stadtteile';
+import { STADT_NEU } from '../../../stadtNeu/an';
+import { viertelName } from '../../../stadtNeu/plan';
 import { nebenOrtName, nebenwelten, stuben, TUER_REICHWEITE } from '../../../nebenwelt/index';
 import { TOR_PLAETZE, TOR_REICHWEITE, torFront } from '../../../nebenwelt/tore';
 import { TISCH_NAH, TISCH_NAH_WEG, TISCH_FERN, TISCH_FERN_MAX, TISCHE } from '../constants';
@@ -33,7 +35,7 @@ export function updateNearby(env: FrameEnv, refs: SceneRefs, frame: Frame): void
   const { stelleRef, turmNah, seeNah, golfNah, mitKennung, feldKennung, nachbarKennung, horstKennung, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, auenOrtRef, bankId, bankAt, stationNah } = refs;
   const { s, xrSession, flug, fahrt: boot0, rodelt, gondelt, ritt, golfApi, amBall, sitz, dort } = frame;
   const fahrt = boot0 ?? env.mitmachen.stocherkahn.ref.current;
-  const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : imAcker(s.pos[0], s.pos[2]) ? 'Königsgarten' : amTurmplatz(s.pos[0], s.pos[2]) ? 'Turmplatz' : imStausee(s.pos[0], s.pos[2], 0) ? 'Stausee Glems' : stadtteilAt(s.pos[0], s.pos[2])?.name ?? ortschaftAn(s.pos[0], s.pos[2])?.name ?? (imFeld(s.pos[0], s.pos[2]) ? 'Feldflur' : undefined) ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
+  const teil = dort ? nebenOrtName(dort, s.pos[0], s.pos[2]) : (imPark(s.pos[0], s.pos[2]) ? 'Minigolf-Park' : imAcker(s.pos[0], s.pos[2]) ? 'Königsgarten' : amTurmplatz(s.pos[0], s.pos[2]) ? 'Turmplatz' : imStausee(s.pos[0], s.pos[2], 0) ? 'Stausee Glems' : (STADT_NEU ? viertelName(s.pos[0], s.pos[2]) : null) ?? stadtteilAt(s.pos[0], s.pos[2])?.name ?? ortschaftAn(s.pos[0], s.pos[2])?.name ?? (imFeld(s.pos[0], s.pos[2]) ? 'Feldflur' : undefined) ?? landschaftAn(s.pos[0], s.pos[2])?.name ?? (bambusWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Westschlucht' : urwaldWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Nordschlucht' : wuestenWegWelt(s.pos[0], s.pos[2]) < 70 ? 'Sandschlucht' : 'Vor den Toren'));
   let tor: TorNah | null = null;
   if (flug || fahrt) {
     // Unterwegs ist nichts in Reichweite.

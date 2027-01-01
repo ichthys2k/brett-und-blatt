@@ -3,10 +3,12 @@
  * werden genau auf die Kollisionsboxen gestreckt, damit man steht, wo man etwas sieht. Reine Daten, gezeichnet von
  * `ui/Parcours.tsx`.
  */
+import { PARCOURS_VERSATZ } from './stadtNeu/an';
 import { kenneyModelBox, type KenneyPlacement, type KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import { BAHN_Z, BOXEN, GLOCKE, H, H2, NZ, RASTPLAETZE, START_X, type ParcoursBox } from './parcours';
 
 const PLATFORMER = 'platformer-kit';
+const [VX, VZ] = PARCOURS_VERSATZ;
 
 /** Ein Modell so strecken, dass es genau die Box füllt. `rotY` nur in Vierteln (bei 90 und 270 drehen die Maße mit). */
 export function fuell(model: string, x: readonly [number, number], y: readonly [number, number], z: readonly [number, number], rotY: 0 | 90 | 270 = 0, kit = PLATFORMER): KenneyPlacement {
@@ -93,6 +95,8 @@ function baustein(b: ParcoursBox, grob: number): KenneyPlacement[] {
 
 /** Baum, Blume, Fahne: nur Schmuck ohne Kollision, abseits der Laufwege. */
 const zier = (model: string, x: number, y: number, z: number, scale = 1.6, rotY: KenneyRotY = 0): KenneyPlacement => ({ kit: PLATFORMER, model, pos: [x, y, z], scale, rotY });
+/** Wie `zier`, aber an einer festen Stelle der Strecke (rückt mit ihr). */
+const zierFest = (model: string, x: number, y: number, z: number, scale = 1.6, rotY: KenneyRotY = 0): KenneyPlacement => zier(model, x + VX, y, z + VZ, scale, rotY);
 
 /** Startbogen aus Kistensäulen mit Holzbalken. */
 function startbogen(): KenneyPlacement[] {
@@ -113,17 +117,17 @@ function leiter(x: number, y0: number, y1: number): KenneyPlacement[] {
 
 /** Bäume, Blumen und Hecke am Rand der Bahn: reiner Schmuck. */
 const gruen = (): KenneyPlacement[] => [
-  zier('tree', 15, 0, BAHN_Z - 5, 1.8),
-  zier('tree-pine', 15, 0, BAHN_Z + 4.8, 1.8),
-  zier('flowers-tall', 17.6, 0, BAHN_Z - 4.6),
-  zier('flowers', 17.6, 0, BAHN_Z + 4.6),
-  zier('mushrooms', 27.5, 0, -16.6),
-  zier('plant', 36, 0, -16.6),
-  zier('rocks', 44.5, 0, -16.6),
-  zier('tree-pine', 56.4, 0, -20, 1.8),
-  zier('tree', 56.4, 0, -44, 1.8),
-  zier('flowers', 48.4, 0, -36),
-  zier('hedge', 48.3, 0, -40, 1.6, 90),
+  zierFest('tree', 15, 0, -26, 1.8),
+  zierFest('tree-pine', 15, 0, -16.2, 1.8),
+  zierFest('flowers-tall', 17.6, 0, -25.6),
+  zierFest('flowers', 17.6, 0, -16.4),
+  zierFest('mushrooms', 27.5, 0, -16.6),
+  zierFest('plant', 36, 0, -16.6),
+  zierFest('rocks', 44.5, 0, -16.6),
+  zierFest('tree-pine', 56.4, 0, -20, 1.8),
+  zierFest('tree', 56.4, 0, -44, 1.8),
+  zierFest('flowers', 48.4, 0, -36),
+  zierFest('hedge', 48.3, 0, -40, 1.6, 90),
 ];
 
 /** So viel größer sind die Bausteine in der Brille (Dreiecke je Auge, `welt-vr-messung.mjs`). */
@@ -133,10 +137,10 @@ export function parcoursTeile(grob = 1): KenneyPlacement[] {
   return [
     ...BOXEN.flatMap((b) => baustein(b, grob)),
     ...startbogen(),
-    ...leiter(19.5, 9.2, 12.7),
-    ...leiter(55, 0, H2),
+    ...leiter(VX + 19.5, 9.2, 12.7),
+    ...leiter(VX + 55, 0, H2),
     // Sprungfeder auf der ersten Gerüststufe.
-    ...[-1, 0, 1].map((dz) => fuell('spring', [22.3, 23.3], [5.7, 5.95], [NZ + dz - 0.5, NZ + dz + 0.5])),
+    ...[-1, 0, 1].map((dz) => fuell('spring', [VX + 22.3, VX + 23.3], [5.7, 5.95], [NZ + dz - 0.5, NZ + dz + 0.5])),
     // Glockengestell.
     ...[-0.9, 0.9].map((dz) => fuell('crate', [GLOCKE[0] - 0.12, GLOCKE[0] + 0.12], [GLOCKE[1], GLOCKE[1] + 2.2], [GLOCKE[2] + dz - 0.12, GLOCKE[2] + dz + 0.12])),
     fuell('platform', [GLOCKE[0] - 0.15, GLOCKE[0] + 0.15], [GLOCKE[1] + 2.2, GLOCKE[1] + 2.45], [GLOCKE[2] - 1.1, GLOCKE[2] + 1.1], 90),
@@ -145,7 +149,7 @@ export function parcoursTeile(grob = 1): KenneyPlacement[] {
     zier('flag', GLOCKE[0] - 0.9, GLOCKE[1], GLOCKE[2] + 2.2, 2.2),
     // Schmuck am Rand; das Grün lässt die Brille weg.
     ...(grob > 1 ? [] : gruen()),
-    zier('arrow', 48, H, BAHN_Z - 3.2, 1.8),
-    zier('sign', 54.2, H, BAHN_Z - 3, 1.8),
+    zier('arrow', VX + 48, H, BAHN_Z - 3.2, 1.8),
+    zier('sign', VX + 54.2, H, BAHN_Z - 3, 1.8),
   ];
 }

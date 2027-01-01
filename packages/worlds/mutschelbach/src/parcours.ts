@@ -7,6 +7,7 @@
  * Ausscheiden: Wer beim Lauf auf dem Boden landet, steht wieder am letzten Rastplatz, die Uhr läuft weiter.
  */
 import { ICE_FRICTION, type SurfaceProps, type WallTags, type WorldPlatformSpec, type WorldSensorSpec, type WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
+import { PARCOURS_VERSATZ } from './stadtNeu/an';
 import { PISTON_PUSH_STRENGTH, pistonHit, sweeperHit, tileState, type ObstacleHit, type Piston, type Sweeper, type Tile, type Vec3 } from '@brett-und-blatt/welt3d/light';
 
 export interface ParcoursBox {
@@ -35,6 +36,11 @@ export interface Mutschel {
   pos: Vec3;
 }
 
+/* Alle Lagen unten sind die des Kirchviertels; mit `stadt=neu` steht die ganze Strecke vor der Mauer (`stadtNeu/an.ts`). */
+const [VX, VZ] = PARCOURS_VERSATZ;
+const X = (x: number): number => x + VX;
+const Z = (z: number): number => z + VZ;
+
 const HOLZ = '#a9764a';
 const HELL = '#d9b77e';
 const STEIN = '#b9ad98';
@@ -47,12 +53,12 @@ const GELB = '#e3b23c';
 
 const box = (id: string, x: readonly [number, number], y: readonly [number, number], z: readonly [number, number], farbe: string, extra: Pick<ParcoursBox, 'surface' | 'wall'> = {}): ParcoursBox => ({
   id: `pk-${id}`,
-  x0: x[0],
-  x1: x[1],
+  x0: X(x[0]),
+  x1: X(x[1]),
   y0: y[0],
   y1: y[1],
-  z0: z[0],
-  z1: z[1],
+  z0: Z(z[0]),
+  z1: Z(z[1]),
   farbe,
   ...extra,
 });
@@ -63,15 +69,15 @@ export const H2 = 3.5;
 
 /** Südbahn: läuft nach Osten. */
 const S: readonly [number, number] = [-24.5, -17.5];
-export const BAHN_Z = -21;
+export const BAHN_Z = Z(-21);
 /** Ostbahn: läuft nach Norden. */
 const O: readonly [number, number] = [49.5, 54.5];
 /** Nordbahn: läuft nach Westen. */
 const N: readonly [number, number] = [-52.5, -46.5];
-export const NZ = -49.5;
+export const NZ = Z(-49.5);
 
 /** Die Startlinie: Wer sie ostwärts überquert, dessen Uhr läuft. */
-export const START_X = 19.5;
+export const START_X = X(19.5);
 
 export const BOXEN: readonly ParcoursBox[] = [
   // 1. Stufen und zwei Lücken.
@@ -115,7 +121,7 @@ export const BOXEN: readonly ParcoursBox[] = [
 ];
 
 /** Wasserbecken neben der Südbahn (Spiegel knapp unter dem Rand). */
-export const BECKEN = { x0: 30.4, x1: 37.6, z0: -29.2, z1: -26, spiegel: 1.35 } as const;
+export const BECKEN = { x0: X(30.4), x1: X(37.6), z0: Z(-29.2), z1: Z(-26), spiegel: 1.35 } as const;
 
 /** Bröckelplatten über der zweiten Lücke: in jeder Spalte sind immer mindestens zwei der drei Reihen fest. */
 export const PLATTEN: readonly Tile[] = [0, 1, 2, 3].flatMap((c) =>
@@ -123,7 +129,7 @@ export const PLATTEN: readonly Tile[] = [0, 1, 2, 3].flatMap((c) =>
     const tiefe = (S[1] - S[0]) / 3;
     return {
       id: `pk-platte-${c}-${r}`,
-      center: [34 + 1.5 * c + 0.75, H - 0.15, S[0] + tiefe * (r + 0.5)],
+      center: [X(34 + 1.5 * c + 0.75), H - 0.15, Z(S[0] + tiefe * (r + 0.5))],
       row: r,
       size: [1.45, 0.3, tiefe - 0.05],
       periodMs: 4500,
@@ -134,12 +140,12 @@ export const PLATTEN: readonly Tile[] = [0, 1, 2, 3].flatMap((c) =>
 );
 
 export const DREHBALKEN: readonly Sweeper[] = [
-  { id: 'pk-balken', x: 45.5, z: BAHN_Z, bottom: H, height: 0.55, length: 7, thickness: 0.4, periodMs: 4200, offsetMs: 0, dir: 1, color: '#e0a23a' },
+  { id: 'pk-balken', x: X(45.5), z: BAHN_Z, bottom: H, height: 0.55, length: 7, thickness: 0.4, periodMs: 4200, offsetMs: 0, dir: 1, color: '#e0a23a' },
 ];
 
 export const KLOPFER: readonly Piston[] = [
-  { id: 'pk-klopfer-1', x: 30.4, y: H2 + 0.5, z0: NZ, half: [0.5, 0.5, 0.6], amplitude: 2.2, periodMs: 3800, offsetMs: 0, color: '#d9694a' },
-  { id: 'pk-klopfer-2', x: 27.8, y: H2 + 0.5, z0: NZ, half: [0.5, 0.5, 0.6], amplitude: 2.2, periodMs: 3800, offsetMs: 1900, color: '#d9694a' },
+  { id: 'pk-klopfer-1', x: X(30.4), y: H2 + 0.5, z0: NZ, half: [0.5, 0.5, 0.6], amplitude: 2.2, periodMs: 3800, offsetMs: 0, color: '#d9694a' },
+  { id: 'pk-klopfer-2', x: X(27.8), y: H2 + 0.5, z0: NZ, half: [0.5, 0.5, 0.6], amplitude: 2.2, periodMs: 3800, offsetMs: 1900, color: '#d9694a' },
 ];
 
 /** Fässerwalze: liegt quer über die ganze Ostbahn, rollt dem Läufer entgegen (nach Süden, +z) und beginnt dann wieder oben. */
@@ -155,8 +161,8 @@ export interface Walze {
 }
 
 export const WALZEN: readonly Walze[] = [
-  { id: 'pk-walze-1', radius: 0.24, vonZ: -35.2, bisZ: -24.8, tempo: 2.2, versatz: 0 },
-  { id: 'pk-walze-2', radius: 0.24, vonZ: -35.2, bisZ: -24.8, tempo: 2.2, versatz: 5.2 },
+  { id: 'pk-walze-1', radius: 0.24, vonZ: Z(-35.2), bisZ: Z(-24.8), tempo: 2.2, versatz: 0 },
+  { id: 'pk-walze-2', radius: 0.24, vonZ: Z(-35.2), bisZ: Z(-24.8), tempo: 2.2, versatz: 5.2 },
 ];
 
 export function walzeZ(w: Walze, jetzt: number): number {
@@ -165,54 +171,54 @@ export function walzeZ(w: Walze, jetzt: number): number {
 }
 
 function walzeHit(w: Walze, jetzt: number, pos: Vec3): ObstacleHit | null {
-  if (pos[0] < O[0] - 0.3 || pos[0] > O[1] + 0.3 || pos[1] >= H + 2 * w.radius - 0.08 || pos[1] + 0.8 <= H) return null;
+  if (pos[0] < X(O[0]) - 0.3 || pos[0] > X(O[1]) + 0.3 || pos[1] >= H + 2 * w.radius - 0.08 || pos[1] + 0.8 <= H) return null;
   if (Math.abs(pos[2] - walzeZ(w, jetzt)) > w.radius + 0.25) return null;
   return { dir: [0, 1], strength: PISTON_PUSH_STRENGTH, by: w.id };
 }
 
 export const PLATTFORMEN: readonly WorldPlatformSpec[] = [
-  { id: 'pk-karren-1', size: [3, 0.4, 3], start: [46, H2 - 0.2, NZ], end: [43, H2 - 0.2, NZ], speed: 2, pauseSec: 0.8 },
-  { id: 'pk-karren-2', size: [3, 0.4, 3], start: [37, H2 - 0.2, NZ], end: [40, H2 - 0.2, NZ], speed: 2, pauseSec: 0.8 },
+  { id: 'pk-karren-1', size: [3, 0.4, 3], start: [X(46), H2 - 0.2, NZ], end: [X(43), H2 - 0.2, NZ], speed: 2, pauseSec: 0.8 },
+  { id: 'pk-karren-2', size: [3, 0.4, 3], start: [X(37), H2 - 0.2, NZ], end: [X(40), H2 - 0.2, NZ], speed: 2, pauseSec: 0.8 },
 ];
 
 export const SENSOREN: readonly WorldSensorSpec[] = [
   { id: 'pk-wasser', kind: 'water', position: [(BECKEN.x0 + BECKEN.x1) / 2, BECKEN.spiegel / 2, (BECKEN.z0 + BECKEN.z1) / 2], half: [(BECKEN.x1 - BECKEN.x0) / 2, BECKEN.spiegel / 2, (BECKEN.z1 - BECKEN.z0) / 2] },
   // Sprungfeder auf der ersten Gerüststufe.
-  { id: 'pk-feder', kind: 'spring', position: [22.8, 5.9, NZ], half: [0.55, 0.2, 1.6], boost: 14.5 },
-  { id: 'pk-leiter', kind: 'ladder', position: [19.85, 10.9, NZ], half: [0.35, 2, 0.9], normal: [1, 0, 0] },
+  { id: 'pk-feder', kind: 'spring', position: [X(22.8), 5.9, NZ], half: [0.55, 0.2, 1.6], boost: 14.5 },
+  { id: 'pk-leiter', kind: 'ladder', position: [X(19.85), 10.9, NZ], half: [0.35, 2, 0.9], normal: [1, 0, 0] },
   // Übungsleiter an der oberen Ecke.
-  { id: 'pk-leiter-ecke', kind: 'ladder', position: [55.35, 1.9, -49.5], half: [0.35, 2, 0.9], normal: [1, 0, 0] },
+  { id: 'pk-leiter-ecke', kind: 'ladder', position: [X(55.35), 1.9, Z(-49.5)], half: [0.35, 2, 0.9], normal: [1, 0, 0] },
   // Aufwind neben dem Ausguck.
-  { id: 'pk-aufwind', kind: 'wind', position: [21.4, 5, -28], half: [1, 5, 1], wind: [0, 40, 0] },
+  { id: 'pk-aufwind', kind: 'wind', position: [X(21.4), 5, Z(-28)], half: [1, 5, 1], wind: [0, 40, 0] },
   // Über dem Viertel darf man gleiten (Sprungtaste halten), etwa zurück von der Glocke.
-  { id: 'pk-gleiten', kind: 'glide', position: [33, 16, -33], half: [23, 10, 23] },
+  { id: 'pk-gleiten', kind: 'glide', position: [X(33), 16, Z(-33)], half: [23, 10, 23] },
 ];
 
 export const RASTPLAETZE: readonly Rastplatz[] = [
-  { name: 'Start', pos: [17, 0, BAHN_Z], halb: [2, 3.5] },
-  { name: 'Brunnenrast', pos: [41.2, H, BAHN_Z], halb: [1.25, 3.5] },
-  { name: 'Ostecke', pos: [52, H, BAHN_Z], halb: [3, 3.5] },
-  { name: 'Obere Ecke', pos: [52, H2, NZ], halb: [3.2, 3.2] },
-  { name: 'Am Gerüst', pos: [25.2, H2, NZ], halb: [0.8, 3] },
+  { name: 'Start', pos: [X(17), 0, BAHN_Z], halb: [2, 3.5] },
+  { name: 'Brunnenrast', pos: [X(41.2), H, BAHN_Z], halb: [1.25, 3.5] },
+  { name: 'Ostecke', pos: [X(52), H, BAHN_Z], halb: [3, 3.5] },
+  { name: 'Obere Ecke', pos: [X(52), H2, NZ], halb: [3.2, 3.2] },
+  { name: 'Am Gerüst', pos: [X(25.2), H2, NZ], halb: [0.8, 3] },
 ];
 
 /** Die Glocke oben auf dem Gerüst: Wer sie erreicht, ist im Ziel. */
-export const GLOCKE: Vec3 = [18.2, 12.5, NZ];
+export const GLOCKE: Vec3 = [X(18.2), 12.5, NZ];
 
 /** Acht versteckte Mutscheln (wie die acht Zacken). */
 export const MUTSCHELN: readonly Mutschel[] = [
-  { id: 'kamin', pos: [16.65, 5, -28.5] },
-  { id: 'becken', pos: [34, 0.2, -27.6] },
-  { id: 'wandlauf', pos: [55, 3.6, -32] },
-  { id: 'ausguck', pos: [24.2, 8.4, -28] },
-  { id: 'sims', pos: [31.5, 8, -28] },
-  { id: 'gerueest', pos: [20.7, 9.5, -51.8] },
-  { id: 'tunnel', pos: [53.8, H + 0.2, -38.8] },
-  { id: 'hinterhof', pos: [45, 0.2, -52] },
+  { id: 'kamin', pos: [X(16.65), 5, Z(-28.5)] },
+  { id: 'becken', pos: [X(34), 0.2, Z(-27.6)] },
+  { id: 'wandlauf', pos: [X(55), 3.6, Z(-32)] },
+  { id: 'ausguck', pos: [X(24.2), 8.4, Z(-28)] },
+  { id: 'sims', pos: [X(31.5), 8, Z(-28)] },
+  { id: 'gerueest', pos: [X(20.7), 9.5, Z(-51.8)] },
+  { id: 'tunnel', pos: [X(53.8), H + 0.2, Z(-38.8)] },
+  { id: 'hinterhof', pos: [X(45), 0.2, Z(-52)] },
 ];
 
 /** Grobe Fläche des Parcours (für Anzeige und Abbruch). */
-export const GEBIET = { x0: 12, x1: 57, z0: -56, z1: -13 } as const;
+export const GEBIET = { x0: X(12), x1: X(57), z0: Z(-56), z1: Z(-13) } as const;
 
 export const imGebiet = (x: number, z: number): boolean => x >= GEBIET.x0 && x <= GEBIET.x1 && z >= GEBIET.z0 && z <= GEBIET.z1;
 
