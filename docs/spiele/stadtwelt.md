@@ -129,7 +129,7 @@ Unter `#/welt/mutschelbach?stadtwelt=…&auftrag=1` (unverlinkt), in Klassenstä
 - Angelegte und abgebrochene Aufträge stehen im Protokoll. „Zurücknehmen“ bricht sie ab; ein abgebrochener kommt nicht wieder.
 - Fertig, verlassen oder vergessen: Die Kennung am Auftrag wird gelöscht; öffentlich fällt ein offener Auftrag beim Vergessen ganz weg.
 - Nur im schon erschlossenen Gelände (Grabgebiete). Offenes Land geht in der Stadt erst auf, wenn Protokoll und Rücknahme es kennen.
-- **Arbeiter:** Jede Sekunde tun sie einen Handgriff am dringendsten Auftrag (`labour` in `packages/graben/src/live.ts`), solange jemand in der Stadt ist; auf Bauplätzen der Fabrik nicht. Der Handgriff hängt nur am gemeinsamen Stand, deshalb rechnen Server und Geräte dasselbe und es wird nichts zusätzlich gesichert. Ins Protokoll kommt die Änderung unter der Kennung am Auftrag, so sagt es der Datenschutztext. Sie haben keine Eisenhacke (festes Erz bleibt liegen), tragen nichts ins Lager und sind noch nicht als Figuren zu sehen.
+- **Arbeiter:** Jede Sekunde tun vier Arbeiter je einen Handgriff, am dringendsten Auftrag zuerst und an keinem mehr, als dort eingestellt sind (`labour` in `packages/graben/src/live.ts`), solange jemand in der Stadt ist; auf Bauplätzen der Fabrik nicht. Der Handgriff hängt nur am gemeinsamen Stand, deshalb rechnen Server und Geräte dasselbe und es wird nichts zusätzlich gesichert. Ins Protokoll kommt die Änderung unter der Kennung am Auftrag, so sagt es der Datenschutztext. Sie haben keine Eisenhacke (festes Erz bleibt liegen), tragen nichts ins Lager und sind noch nicht als Figuren zu sehen.
 
 ## Baustellen mit Anlieferung (Träger P6, 31.12.2026)
 

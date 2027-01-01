@@ -22,7 +22,9 @@ import { PART_ID, type Grove, type Pit, type MemberHand, type Plant, type Worksi
  * 4 = Werkbank und Ofen, 5 = Aufträge der Leute, 6 = Holz aus der ganzen Welt,
  * 7 = Beutel und Werkzeug je Person in einer Gruppe, 8 = abgelegte Waren, 9 = Geländeaufträge, Erdhaufen und offenes Land
  * (Säulen an den Nähten zwischen Kacheln). */
-export const WORKSITE_FORMAT = 9;
+export const WORKSITE_FORMAT = 10;
+/** So heißt ein Stand, in dem kein Auftrag eine Arbeiterzahl hat: Er bleibt Zeichen für Zeichen wie bisher und für ältere Apps lesbar. */
+const PLAIN_FORMAT = 9;
 
 export type SavedWorksite = Record<string, string>;
 
@@ -139,7 +141,7 @@ export function saveWorksite(worksite: Worksite): SavedWorksite {
     for (const [key, text] of Object.entries(plant.saved)) saved[plantKey(plant.id) + key] = text;
   }
   saved[HEAD] = JSON.stringify({
-    format: WORKSITE_FORMAT, id, revision, tick, nextSeq,
+    format: worksite.orders.some((o) => o.workers !== undefined) ? WORKSITE_FORMAT : PLAIN_FORMAT, id, revision, tick, nextSeq,
     entries: Object.keys(saved).length + 1,
     pits: pits.map((p) => p.region.id),
     groves: groves.map((g) => g.region.id),

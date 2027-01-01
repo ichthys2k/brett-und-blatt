@@ -22,6 +22,12 @@ const ONLY: readonly { value: DumpOnly | 'all'; label: string }[] = [
   { value: 'sand', label: 'Sand' },
   { value: 'lime', label: 'Kalk' },
 ];
+const WORKERS = [
+  { value: '0', label: 'Alle' },
+  { value: '1', label: '1' },
+  { value: '2', label: '2' },
+  { value: '4', label: '4' },
+];
 const PRIOS = [
   { value: '0', label: 'später' },
   { value: '1', label: 'normal' },
@@ -207,6 +213,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
               <div key={order.id}>
                 <KnsActionRow label={`Auftrag ${n + 1}${order.origin === 'rail' ? ' (Gleis)' : ''}`} hint={state} action={order.paused ? 'Weiter' : 'Pause'} disabled={left.done || !mine} onAction={() => work.changeOrder(order.id, { paused: !order.paused })} />
                 {mine && <KnsChoiceRow label="Vorrang" value={`${order.prio}`} choices={PRIOS} onChange={(prio) => work.changeOrder(order.id, { prio: Number(prio) as 0 | 1 | 2 })} />}
+                {mine && !left.done && <KnsChoiceRow label="Arbeiter" hint="So viele höchstens zugleich." value={`${order.workers ?? 0}`} choices={WORKERS} onChange={(n) => work.changeOrder(order.id, { workers: Number(n) })} />}
                 {mine && !work.mayCancelOrder(order) && <KnsInfoRow label="Abbrechen geht nicht" value="Hier liegt dein Gleis. Bau es erst ab." />}
                 {mine && work.mayCancelOrder(order) && <KnsActionRow label="Auftrag abbrechen" hint="Der Boden bleibt, wie er ist." action="Abbrechen" onAction={() => work.cancelOrder(order.id)} />}
               </div>

@@ -4,7 +4,7 @@
  */
 import { WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { EMPTY_BAG, EMPTY_GEAR, disownHeaps, type Heap, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
-import { HEIGHT_MAX, HEIGHT_MIN, MATERIALS, MAX_ORDER_POINTS, type TerrainOrder } from '@brett-und-blatt/gelaende';
+import { HEIGHT_MAX, HEIGHT_MIN, MATERIALS, MAX_ORDER_POINTS, type TerrainOrder, MAX_ORDER_WORKERS } from '@brett-und-blatt/gelaende';
 import { PLAN_STEP, planTargets, type PlanShape, DUMP_ONLY, dumpMaterialsOf } from './plan';
 import type { Spot } from './aim';
 import { LEAD, columnText, readColumn, readSoilKey, type Chronicle, type RestoreCommand, type RestoreStation } from './chronicle';
@@ -31,7 +31,7 @@ export type DigCommand =
   | { k: 'pick'; ware: WareId; x: number; z: number; feet: Cms }
   /** Geländeauftrag: Alle rechnen die Sollpunkte selbst aus der Form. */
   | { k: 'order'; shape: PlanShape }
-  | { k: 'orderChange'; id: string; paused?: boolean; prio?: 0 | 1 | 2 }
+  | { k: 'orderChange'; id: string; paused?: boolean; prio?: 0 | 1 | 2; workers?: number }
   | { k: 'orderCancel'; id: string }
   /** Gilt nur, wenn der Server ihn als `LEAD` in die Reihe stellt. */
   | RestoreCommand
@@ -54,8 +54,10 @@ export const MAX_ORDERS_EACH = 4;
 const ORDER_ID = /^[a-z0-9-]{1,40}$/;
 /** So oft wird in der gemeinsamen Reihe nachgesehen, ob ein Auftrag fertig ist (Takte). */
 const FINISH_TICKS = 20;
-/** So oft tun die Arbeiter der Stadt einen Handgriff an den Geländeaufträgen. */
+/** So oft tun die Arbeiter der Stadt ihre Handgriffe an den Geländeaufträgen. */
 const CREW_TICKS = TICKS_PER_SECOND;
+/** So viele Arbeiter hat eine Stadt; jeder schafft je Sekunde einen Handgriff. */
+const CITY_CREW = 4;
 /** Weiter als so weit reicht keine Ecke, damit niemand mit riesigen Zahlen rechnen lässt. */
 const GRID_MAX = 1_000_000;
 const PERSON = /^[0-9a-f]{8}$/;
@@ -102,7 +104,8 @@ export function isDigCommand(v: unknown): v is DigCommand {
     case 'order':
       return isShape(c.shape);
     case 'orderChange':
-      return typeof c.id === 'string' && ORDER_ID.test(c.id) && (c.paused === undefined || typeof c.paused === 'boolean') && (c.prio === undefined || c.prio === 0 || c.prio === 1 || c.prio === 2);
+      return typeof c.id === 'string' && ORDER_ID.test(c.id) && (c.paused === undefined || typeof c.paused === 'boolean') && (c.prio === undefined || c.prio === 0 || c.prio === 1 || c.prio === 2)
+        && (c.workers === undefined || (isInt(c.workers) && c.workers >= 0 && c.workers <= MAX_ORDER_WORKERS));
     case 'orderCancel':
       return typeof c.id === 'string' && ORDER_ID.test(c.id);
     case 'restore':
@@ -185,7 +188,8 @@ export class LiveDigWork extends DigWork {
   }
 
   /**
-   * Die Arbeiter der Stadt: je Aufruf ein Handgriff am dringendsten Auftrag. Alles hängt nur am gemeinsamen Stand, so rechnen Server
+   * Die Arbeiter der Stadt: je Aufruf ein Handgriff je Arbeiter, am dringendsten Auftrag zuerst und an keinem mehr, als er haben
+   * darf. Alles hängt nur am gemeinsamen Stand, so rechnen Server
    * und alle Geräte dasselbe, ohne dass etwas dazu gesichert wird. Ins Protokoll kommt die Änderung unter der Kennung am Auftrag.
    */
   private labour(): void {
@@ -193,11 +197,18 @@ export class LiveDigWork extends DigWork {
     const mine = this.hand;
     // Mit leeren Händen, nicht mit dem Werkzeug dessen, der gerade rechnet.
     this.hand = newHand({ bag: EMPTY_BAG, gear: EMPTY_GEAR });
+    const used = new Map<string, number>();
+    const full = new Set<string>();
     try {
-      const job = this.nextOrderJob();
-      if (!job) return;
-      this.chronicle?.acting(this.ordersNow.find((o) => o.id === job.order)!.by || null, this.clock.ms);
-      this.workOrder(job);
+      for (let n = 0; n < CITY_CREW; n++) {
+        const job = this.nextOrderJob({ soil: this.soil, free: () => true, full });
+        if (!job) return;
+        const order = this.ordersNow.find((o) => o.id === job.order)!;
+        this.chronicle?.acting(order.by || null, this.clock.ms);
+        if (!this.workOrder(job)) return;
+        used.set(order.id, (used.get(order.id) ?? 0) + 1);
+        if (used.get(order.id)! >= (order.workers ?? CITY_CREW)) full.add(order.id);
+      }
     } finally {
       this.hand = mine;
       this.chronicle?.acting(null, this.clock.ms);
@@ -267,7 +278,7 @@ export class LiveDigWork extends DigWork {
     const order = this.ordersNow.find((o) => o.id === c.id);
     if (!order || (who !== LEAD && !this.allows(order, who))) return;
     if (c.k === 'orderCancel') super.cancelOrder(order.id);
-    else super.changeOrder(order.id, { ...(c.paused === undefined ? {} : { paused: c.paused }), ...(c.prio === undefined ? {} : { prio: c.prio }) });
+    else super.changeOrder(order.id, { ...(c.paused === undefined ? {} : { paused: c.paused }), ...(c.prio === undefined ? {} : { prio: c.prio }), ...(c.workers === undefined ? {} : { workers: c.workers }) });
   }
 
   private allows(order: TerrainOrder, who: string): boolean {
@@ -292,8 +303,8 @@ export class LiveDigWork extends DigWork {
     return true;
   }
 
-  override changeOrder(id: string, { paused, prio }: Partial<Pick<TerrainOrder, 'paused' | 'prio'>>): void {
-    this.send({ k: 'orderChange', id, ...(paused === undefined ? {} : { paused }), ...(prio === undefined ? {} : { prio }) });
+  override changeOrder(id: string, { paused, prio, workers }: Partial<Pick<TerrainOrder, 'paused' | 'prio' | 'workers'>>): void {
+    this.send({ k: 'orderChange', id, ...(paused === undefined ? {} : { paused }), ...(prio === undefined ? {} : { prio }), ...(workers === undefined ? {} : { workers }) });
   }
 
   override cancelOrder(id: string): void {

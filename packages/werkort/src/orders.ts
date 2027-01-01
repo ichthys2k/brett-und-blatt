@@ -2,15 +2,15 @@
  * Geländeaufträge im Speicherformat: je Auftrag eine Zeile, die Sollpunkte gepackt als Reihen. Ob ein Auftrag am Gelände
  * gilt, prüft `checkOrder` beim Anlegen; hier zählt nur, dass er heil ist.
  */
-import { HEIGHT_MAX, HEIGHT_MIN, MAX_ORDER_POINTS, isMaterial, type OrderPoint, type TerrainOrder } from '@brett-und-blatt/gelaende';
+import { HEIGHT_MAX, HEIGHT_MIN, MAX_ORDER_POINTS, MAX_ORDER_WORKERS, isMaterial, type OrderPoint, type TerrainOrder } from '@brett-und-blatt/gelaende';
 
 /** Nach Nummer gespeichert: nur hinten anhängen. */
 const ORIGINS = ['manual', 'rail', 'site'] as const;
 
 /** Nebeneinander liegende Punkte einer Zeile: `[j, i, Höhe, Unterschied, …]`. */
 type Run = number[];
-/** `[id, origin, ref, by, prio, paused, done, dumpMaterials, targets, walled]` */
-type OrderRow = [string, number, string, string, number, number, number, number[], Run[], number[]];
+/** `[id, origin, ref, by, prio, paused, done, dumpMaterials, targets, walled, workers?]`; die Arbeiterzahl seit Fassung 10. */
+type OrderRow = [string, number, string, string, number, number, number, number[], Run[], number[], number?];
 
 function packTargets(targets: readonly OrderPoint[]): Run[] {
   const runs: Run[] = [];
@@ -42,10 +42,11 @@ function unpackTargets(v: unknown): OrderPoint[] | null {
   return out;
 }
 
-export const orderRows = (orders: readonly TerrainOrder[]): unknown[] => orders.map((o): OrderRow => [
+export const orderRows = (orders: readonly TerrainOrder[]): unknown[] => orders.map((o) => [
   o.id, ORIGINS.indexOf(o.origin), o.ref, o.by, o.prio, o.paused ? 1 : 0, o.done ? 1 : 0, [...o.dumpMaterials], packTargets(o.targets),
   o.walled.flatMap(({ i, j }) => [i, j]),
-]);
+  ...(o.workers === undefined ? [] : [o.workers]),
+] as unknown as OrderRow);
 
 const ID = /^[a-z0-9-]{1,40}$/;
 const REF = /^[a-z0-9-]{0,40}$/;
@@ -58,8 +59,9 @@ export function readOrders(v: unknown): TerrainOrder[] | 'unknown' | 'broken' {
   const out: TerrainOrder[] = [];
   let unknown = false;
   for (const row of v as unknown[]) {
-    if (!Array.isArray(row) || row.length !== 10) return 'broken';
-    const [id, origin, ref, by, prio, paused, done, dump, packed, walled] = row as unknown[];
+    if (!Array.isArray(row) || (row.length !== 10 && row.length !== 11)) return 'broken';
+    const [id, origin, ref, by, prio, paused, done, dump, packed, walled, workers] = row as unknown[];
+    if (row.length === 11 && !(Number.isSafeInteger(workers) && (workers as number) >= 1 && (workers as number) <= MAX_ORDER_WORKERS)) return 'broken';
     if (typeof id !== 'string' || !ID.test(id) || out.some((o) => o.id === id)) return 'broken';
     if (typeof ref !== 'string' || !REF.test(ref) || typeof by !== 'string' || !BY.test(by)) return 'broken';
     if (!ORIGINS[origin as number] || ![0, 1, 2].includes(prio as number) || !isFlag(paused) || !isFlag(done)) return 'broken';
@@ -72,6 +74,7 @@ export function readOrders(v: unknown): TerrainOrder[] | 'unknown' | 'broken' {
       id, origin: ORIGINS[origin as number]!, ref, by, prio: prio as 0 | 1 | 2, paused: paused === 1, done: done === 1,
       dumpMaterials: dump as number[], targets,
       walled: Array.from({ length: walled.length / 2 }, (_, n) => ({ i: walled[2 * n] as number, j: walled[2 * n + 1] as number })),
+      ...(row.length === 11 ? { workers: workers as number } : {}),
     });
   }
   return unknown ? 'unknown' : out;

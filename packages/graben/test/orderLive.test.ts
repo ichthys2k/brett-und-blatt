@@ -104,4 +104,18 @@ describe('Geländeaufträge in der gemeinsamen Stadt', () => {
     for (let tick = 1; tick <= 100; tick++) live.liveTick(tick * 50);
     expect(live.cm(4, 4)).toBe(toCm(10));
   });
+
+  it('setzt an einen Auftrag nur so viele Arbeiter, wie er haben darf', () => {
+    const dug = (workers?: number): number => {
+      const { live } = work('all');
+      live.apply(ANNA, shape(4));
+      live.apply(ANNA, { k: 'order', shape: { kind: 'flat', a: { i: 10, j: 4 }, b: { i: 13, j: 7 }, step: 2 } });
+      if (workers !== undefined) live.apply(ANNA, { k: 'orderChange', id: live.orders[0]!.id, workers });
+      expect(live.orders[0]!.workers).toBe(workers);
+      for (let tick = 1; tick <= 20; tick++) live.liveTick(tick * 50);
+      return live.soil.reduce((n, h) => n + h[3], 0);
+    };
+    expect(dug(1)).toBeLessThan(dug());
+  });
 });
+

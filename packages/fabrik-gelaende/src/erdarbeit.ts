@@ -260,7 +260,11 @@ export class Erdarbeit {
     const besetzt = new Set([...this.gaenge.values()].flatMap(({ arbeiter, job }) => (job && arbeiter.id !== id ? [key(job.i, job.j)] : [])));
     const traegtNur = istLasttier({ stufe });
     if (traegtNur && soil.length === 0) return null;
-    return this.boden.nextOrderJob({ soil, free: (kind, i, j) => (kind === 'dump' || !traegtNur) && !besetzt.has(key(i, j)) && erreicht(heim, { i, j }) });
+    // Wie viele schon an jedem Auftrag sind, ohne den, der gerade sucht.
+    const dran = new Map<string, number>();
+    for (const { arbeiter, job } of this.gaenge.values()) if (job && arbeiter.id !== id) dran.set(job.order, (dran.get(job.order) ?? 0) + 1);
+    const full = new Set(this.boden.orders.filter((o) => o.workers !== undefined && (dran.get(o.id) ?? 0) >= o.workers).map((o) => o.id));
+    return this.boden.nextOrderJob({ soil, full, free: (kind, i, j) => (kind === 'dump' || !traegtNur) && !besetzt.has(key(i, j)) && erreicht(heim, { i, j }) });
   }
 
   /** Was in seiner Reichweite auf Haufen liegt und noch niemand abholen will. */

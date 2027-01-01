@@ -48,6 +48,8 @@ export interface OrderScope {
   soil: readonly SoilHeap[];
   /** Kommt dieser Handgriff an diesem Punkt infrage? */
   free(kind: OrderJob['kind'], i: number, j: number): boolean;
+  /** Aufträge, an denen schon so viele arbeiten, wie sie haben dürfen. */
+  full?: ReadonlySet<string>;
 }
 
 interface Open {
@@ -126,9 +128,10 @@ function jobOf(o: Open, all: readonly Open[], soil: readonly SoilHeap[], site: O
 }
 
 /** Der nächste Handgriff; `null` = gerade ist nichts zu tun. */
-export function nextOrderJob(orders: readonly TerrainOrder[], soil: readonly SoilHeap[], site: OrderSite): OrderJob | null {
+export function nextOrderJob(orders: readonly TerrainOrder[], soil: readonly SoilHeap[], site: OrderSite, full?: ReadonlySet<string>): OrderJob | null {
   const all = ranked(orders, site);
   for (const open of all) {
+    if (full?.has(open.order.id)) continue;
     const job = jobOf(open, all, soil, site);
     if (job) return job;
   }

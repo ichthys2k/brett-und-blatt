@@ -99,3 +99,18 @@ describe('Kippe nur für bestimmte Stoffe', () => {
   });
 });
 
+describe('Arbeiterzahl am Auftrag', () => {
+  it('steht im Stand, und nur dann trägt er die neue Fassung', () => {
+    const work = new DigWork(createWorksite('w'), place());
+    expect(work.givePlan(flatShape)).toBe(true);
+    const format = (): number => (JSON.parse(saveWorksite(work.snapshot())['kopf']!) as { format: number }).format;
+    expect(format()).toBe(9);
+    work.changeOrder(work.orders[0]!.id, { workers: 2 });
+    expect(format()).toBe(10);
+    const read = loadWorksite(saveWorksite(work.snapshot()), WORLD);
+    expect(read.ok && read.worksite.orders[0]!.workers).toBe(2);
+    work.changeOrder(work.orders[0]!.id, { workers: 0 });
+    expect(format()).toBe(9);
+  });
+});
+

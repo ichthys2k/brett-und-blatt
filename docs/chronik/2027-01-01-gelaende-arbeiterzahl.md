@@ -1,0 +1,1 @@
+**01.01.2027 – Arbeiterzahl je Geländeauftrag (Refs #2577).** Wählbar Alle, 1, 2 oder 4; Städte haben vier Arbeiter. Speicherfassung 10, nur für Stände mit gesetzter Zahl (`packages/werkort/src/orders.ts`, `packages/graben`), `CITY_RULES` .28.

@@ -5,8 +5,7 @@
  */
 import {
   CELL_M, DigSite, MAX_ORDER_POINTS, checkOrder, orderProgress, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
-  type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions, type OrderIssue, type OrderPoint, type TerrainOrder,
-} from '@brett-und-blatt/gelaende';
+  type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions, type OrderIssue, type OrderPoint, type TerrainOrder, MAX_ORDER_WORKERS } from '@brett-und-blatt/gelaende';
 import { amountOf, changeMaterial, changeSaplings, changeSoil, changeWare, creditDug, openPit, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
   type Account, type Bag, type Credit, type Gear, type Grove, type Heap, type JobRecord, type Pit, type SoilHeap, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
 import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
@@ -771,9 +770,14 @@ export class DigWork implements LiveField {
     return order;
   }
 
-  /** Pause und Vorrang. */
-  changeOrder(id: string, change: Partial<Pick<TerrainOrder, 'paused' | 'prio'>>): void {
-    this.ordersNow = this.ordersNow.map((o) => (o.id === id ? { ...o, ...change } : o));
+  /** Pause, Vorrang und Arbeiterzahl (0 = keine Grenze). */
+  changeOrder(id: string, { workers, ...change }: Partial<Pick<TerrainOrder, 'paused' | 'prio' | 'workers'>>): void {
+    this.ordersNow = this.ordersNow.map((o) => {
+      if (o.id !== id) return o;
+      const { workers: before, ...rest } = { ...o, ...change };
+      const limit = workers ?? before ?? 0;
+      return limit > 0 ? { ...rest, workers: Math.min(limit, MAX_ORDER_WORKERS) } : rest;
+    });
     this.count++;
   }
 
@@ -797,7 +801,7 @@ export class DigWork implements LiveField {
   /** Der nächste Handgriff an den Aufträgen (`orders.ts`); `null` = gerade ist nichts zu tun. `scope`: nur, was es zulässt. */
   nextOrderJob(scope?: OrderScope): OrderJob | null {
     this.finishOrders();
-    return nextOrderJob(this.ordersNow, scope?.soil ?? this.soilNow, scope ? scopedSite(this.orderSite, scope) : this.orderSite);
+    return nextOrderJob(this.ordersNow, scope?.soil ?? this.soilNow, scope ? scopedSite(this.orderSite, scope) : this.orderSite, scope?.full);
   }
 
   /** Welche Stoffe ein Lager nimmt; setzt, wer die Aufträge abarbeiten lässt. */
