@@ -3,6 +3,7 @@
  * Brunnen und Wahrzeichen stehen schon dort (`doerferBau.ts`) und bilden die Miniaturwelt.
  */
 import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
+import { fahnenTuch } from './land';
 import { KACHEL, NATUR, TOWN, baenke, teil, tisch, type OrtTeil, type SpielOrt } from './teile';
 
 const SURVIVAL = 'survival-kit';
@@ -30,7 +31,7 @@ const HIMMEL = { oben: '#78b6e8', horizont: '#e4eef0' };
 /** Fahnenmast mit Tuch. */
 const fahne = (x: number, z: number, farbe: 'red' | 'green'): Deko[] => [
   [TOWN, 'pillar-wood', x, z, [1.2, 2.8, 1.2], 0, true],
-  [TOWN, `banner-${farbe}`, x + 0.6, z, KACHEL * 0.7, 0, false, 1.6],
+  fahnenTuch(farbe, x, z),
 ];
 
 const DOERFER: readonly Dorf[] = [

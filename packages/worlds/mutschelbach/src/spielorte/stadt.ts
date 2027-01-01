@@ -3,7 +3,7 @@
  * Bänken und sparsamem Schmuck. Die Miniaturwelt ist ein Ausschnitt der neuen Stadt um den Tisch.
  */
 import { STADT_PLAETZE } from '../stadtNeu/spielPlaetze';
-import type { Deko } from './land';
+import { fahnenTuch, type Deko } from './land';
 import { KACHEL, NATUR, TOWN, baenke, teil, tisch, type SpielOrt } from './teile';
 
 const SURVIVAL = 'survival-kit';
@@ -21,7 +21,7 @@ interface Vorgabe {
 const laterne = (x: number, z: number): Deko => [TOWN, 'lantern', x, z, 2, 0, true];
 const fahne = (x: number, farbe: 'red' | 'green'): Deko[] => [
   [TOWN, 'pillar-wood', x, -2.6, [1.2, 2.8, 1.2], 0, true],
-  [TOWN, `banner-${farbe}`, x + 0.6, -2.6, KACHEL * 0.7, 0, false, 1.6],
+  fahnenTuch(farbe, x, -2.6),
 ];
 const blumen = (farbe: 'red' | 'yellow' | 'purple', z: number): Deko[] => [-2.4, -1.6, 1.6, 2.4].map((x): Deko => [NATUR, `flower_${farbe}A`, x, z, 2.4]);
 const fass = (x: number, z: number): Deko => [SURVIVAL, 'barrel', x, z, KACHEL * 1.2, 0, true];
