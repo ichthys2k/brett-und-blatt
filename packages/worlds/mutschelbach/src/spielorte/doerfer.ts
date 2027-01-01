@@ -141,6 +141,7 @@ function dorfOrt(d: Dorf): SpielOrt {
       umkreis: 44,
       halb: 10,
       frei: 15,
+      schmuckMass: 2,
       platte: 0.42,
       boden: d.boden ?? '#a99a80',
       himmel: d.himmel ?? HIMMEL,

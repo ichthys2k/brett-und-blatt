@@ -18,6 +18,10 @@ export interface Bauwerk {
   teile: OrtTeil[];
   /** Nur in der Welt: In der Miniaturwelt liegt dort das echte Spiel. */
   nurWelt?: boolean;
+  /** Nur in der Miniaturwelt: In der Welt steht es schon (anders gebaut). */
+  nurMiniatur?: boolean;
+  /** Steht auf der höchsten statt der tiefsten Stelle (Podest am Hang). */
+  oben?: boolean;
 }
 
 export interface OrtSpiel {
@@ -60,6 +64,8 @@ export interface Miniatur {
   platte: number;
   /** Ablagebretter für geschlagene Schachfiguren. */
   ablagen?: boolean;
+  /** So viel größer erscheint der Schmuck (Bauwerk `schmuck`) in der Miniaturwelt, damit man den Ort erkennt. */
+  schmuckMass?: number;
   boden: string;
   himmel: { oben: string; horizont: string };
   /** Gestreutes in der Ferne (nur Kulisse). */
