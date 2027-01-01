@@ -213,6 +213,8 @@ export interface MutschelbachWorldViewProps {
     frei?: readonly Rechteck[];
     /** Ziele der Zutat: im Weltmenü unter „Schnellreise“, das erste auch als Knopf in der Welt. */
     travel?: readonly { id: string; label: string; x: number; z: number; yaw: number }[];
+    /** `false`: Die Zutat bringt mit eigenen Knöpfen hin und her; die Welt zeigt keinen. */
+    wegKnopf?: boolean;
     /** Damit setzt die Zutat die Figur selbst an eine Stelle; die Welt trägt die Funktion ein. */
     reise?: { current: ((at: { x: number; z: number; yaw: number }) => void) | null };
     /** Bietet die Zutat gerade etwas an, das am Controller auf LT liegt? Dann schüttet LT nicht. */
