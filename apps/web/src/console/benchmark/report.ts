@@ -15,18 +15,34 @@ export interface Station {
   scroll?: true;
 }
 
-/** Feste Reihenfolge, damit Läufe vergleichbar sind; die Stadt kommt am Ende noch einmal (Wärme). */
+type Stadt = 'alt' | 'neu';
+
+/*
+ * Mutschelbach in beiden Fassungen. Die Adresse nennt die Stadt immer ausdrücklich, damit die Messung nicht davon abhängt,
+ * welche gerade ohne Zusatz geladen wird.
+ */
+const stadt = (id: BenchStation, title: string, welche: Stadt, bench: '1' | 'weit' | 'flug'): Station => ({
+  id,
+  title,
+  hash: `#/welt/mutschelbach?allein=1&bench=${bench}&stadt=${welche}`,
+  threeD: true,
+});
+
+/** Feste Reihenfolge, damit Läufe vergleichbar sind; die neue Stadt kommt am Ende noch einmal (Wärme). */
 export const STATIONS: readonly Station[] = [
   { id: 'bibliothek', title: 'Spieleliste', hash: '#/einzelspieler?bench=1', threeD: false, scroll: true },
-  { id: 'stadt', title: 'Mutschelbach', hash: '#/welt/mutschelbach?allein=1&bench=1', threeD: true },
-  { id: 'weit', title: 'Mutschelbach von oben', hash: '#/welt/mutschelbach?allein=1&bench=weit', threeD: true },
-  { id: 'flug', title: 'Greifenflug', hash: '#/welt/mutschelbach?allein=1&bench=flug', threeD: true },
+  stadt('stadt', 'Alte Stadt', 'alt', '1'),
+  stadt('stadt-neu', 'Neue Stadt', 'neu', '1'),
+  stadt('weit', 'Alte Stadt von oben', 'alt', 'weit'),
+  stadt('weit-neu', 'Neue Stadt von oben', 'neu', 'weit'),
+  stadt('flug', 'Greifenflug aus der alten Stadt', 'alt', 'flug'),
+  stadt('flug-neu', 'Greifenflug aus der neuen Stadt', 'neu', 'flug'),
   { id: 'fabrik', title: 'Große Fabrik', hash: '#/fabrik-gelaende?fabrik=gross&bench=1', threeD: true },
   { id: 'tisch', title: '3D-Spieltisch', hash: '#/kulissen?bench=1', threeD: true },
-  { id: 'stadt-warm', title: 'Mutschelbach, noch einmal', hash: '#/welt/mutschelbach?allein=1&bench=1', threeD: true },
+  stadt('stadt-neu-warm', 'Neue Stadt, noch einmal', 'neu', '1'),
 ];
 
-const variants = (id: 'tisch' | 'stadt'): Station[] => {
+const variants = (id: 'tisch' | 'stadt-neu'): Station[] => {
   const base = STATIONS.find((s) => s.id === id)!;
   return (
     [
@@ -37,8 +53,8 @@ const variants = (id: 'tisch' | 'stadt'): Station[] => {
   ).map(([ohne, label]) => ({ ...base, id: `${id}-${ohne}`, title: `${base.title}, ${label}`, hash: `${base.hash}&ohne=${ohne}` }));
 };
 
-/** Vergleichsmessung für langsame Geräte: Spieltisch und Stadt je einmal ganz und dreimal mit weniger Arbeit. */
-export const DIAGNOSIS: readonly Station[] = [STATIONS.find((s) => s.id === 'tisch')!, ...variants('tisch'), STATIONS.find((s) => s.id === 'stadt')!, ...variants('stadt')];
+/** Vergleichsmessung für langsame Geräte: Spieltisch und neue Stadt je einmal ganz und dreimal mit weniger Arbeit. */
+export const DIAGNOSIS: readonly Station[] = [STATIONS.find((s) => s.id === 'tisch')!, ...variants('tisch'), STATIONS.find((s) => s.id === 'stadt-neu')!, ...variants('stadt-neu')];
 
 const titleOf = (id: BenchStation) => [...STATIONS, ...DIAGNOSIS].find((s) => s.id === id)!.title;
 
