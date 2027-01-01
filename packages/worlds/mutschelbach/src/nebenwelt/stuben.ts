@@ -1,5 +1,5 @@
 /*
- * Stuben hinter den Haustüren der Brettgasse (#2577, Testschalter `stadt=neu`): Jede ist eine eigene kleine Szene wie die
+ * Stuben hinter den Haustüren der Brettgasse (#2577): Jede ist eine eigene kleine Szene wie die
  * Nebenwelten, etwas geräumiger als das Haus von außen. Gezeichnet wird sie nur, solange man darin ist. Rein.
  */
 import { inDieWelt, NEUE_HAEUSER, stehendeHaeuser, type NeuesHaus } from '../fachwerk/brettgasse';

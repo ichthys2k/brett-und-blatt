@@ -1,5 +1,5 @@
 /*
- * Was in der neuen Stadt (`stadt=neu`) über dem Kopf hängt: Stürze und Dächer der Torhäuser. Zu Fuß geht man darunter
+ * Was in der neuen Stadt über dem Kopf hängt: Stürze und Dächer der Torhäuser. Zu Fuß geht man darunter
  * durch, die Kamera aber muss davor bleiben, sonst sähe man beim Hereinkommen nur das Innere des Torhauses. Rein.
  */
 import type { Kollision } from '../kollision';

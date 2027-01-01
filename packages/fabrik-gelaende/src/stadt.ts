@@ -3,6 +3,7 @@
  * das Gegenstück auf den Geräten ist `cityDevice.ts`. Der Server sieht nur `stadt.typen.d.ts`: Sonst müsste seine
  * Typprüfung die Browser-Typen der halben Welt kennen.
  */
+import { STADT_NEU } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
 import { loadWorksite, plotOf, saveWorksite, type Journal, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import type { CityWorld, LivePoint } from '@brett-und-blatt/werkort/live';
 import { DIG_VERSIONS, cityPlace, freshCity, placeName, wholeCity } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
@@ -20,8 +21,11 @@ export interface CityPlot {
   place: string;
 }
 
-/** Steigt, wenn sich am gemeinsamen Rechnen etwas ändert; ein Gerät mit einer anderen Fassung muss neu laden. */
-export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.29`;
+/**
+ * Steigt, wenn sich am gemeinsamen Rechnen etwas ändert; ein Gerät mit einer anderen Fassung muss neu laden. Der Server
+ * rechnet mit der neuen Stadt (Schauplätze): Ein Gerät mit `stadt=alt` rechnet anders und bekommt keine Leitung.
+ */
+export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.30${STADT_NEU ? '' : '-alt'}`;
 
 const readCity = (entries: SavedWorksite): Worksite => {
   const read = loadWorksite(entries, DIG_VERSIONS);

@@ -1,5 +1,5 @@
 /*
- * Von Hand gewählte Häuser für die leeren Viertel der neuen Stadt (`stadt=neu`, #2577): mindestens 1 m Abstand, Türen und
+ * Von Hand gewählte Häuser für die leeren Viertel der neuen Stadt (#2577): mindestens 1 m Abstand, Türen und
  * Wege frei. `haeuser.ts` hängt sie an die Trennzeilen an; Begrünung und andere Streuung halten diese Flächen frei.
  */
 import type { ZeilenHaus } from './haeuser';

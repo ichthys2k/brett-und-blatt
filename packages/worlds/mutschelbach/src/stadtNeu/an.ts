@@ -1,10 +1,12 @@
 /*
- * Testschalter `stadt=neu` (#2577). Er gilt ab dem Laden der Seite, damit Stadt und Glockenlauf zusammenpassen.
+ * Die neue Stadt ist seit dem 1.1.2027 Standard (#2577); `stadt=alt` in der Adresse zeigt noch die alte (Vergleich,
+ * Rückfallweg). Die Wahl gilt ab dem Laden der Seite, damit Stadt und Glockenlauf zusammenpassen. Ohne Adresse
+ * (Spieleserver, Tests) gilt die neue.
  */
 import { abstandMauer } from './plan';
 
-/** Liest den Testschalter aus der Adresse. */
-export const stadtNeuAn = (hash: string): boolean => /[?&]stadt=neu(&|$)/.test(hash);
+/** Gilt für diese Adresse die neue Stadt? `stadt=neu` darf weiter darin stehen. */
+export const stadtNeuAn = (hash: string): boolean => !/[?&]stadt=alt(&|$)/.test(hash);
 
 export const STADT_NEU = stadtNeuAn((globalThis as { location?: { hash?: string } }).location?.hash ?? '');
 
@@ -23,10 +25,10 @@ const imNeuenFeld = (x: number, z: number): boolean => Math.abs(x) < 59 && z > N
 /** Gehört `(x, z)` zur neuen Stadt oder zum Platz des Glockenlaufs? Dort wächst und lebt nichts Wildes. */
 export const stadtFlaeche = (x: number, z: number, rand = 4): boolean => abstandMauer(x, z) <= rand || imLaufPlatz(x, z) || imNeuenFeld(x, z);
 
-/** Wie `stadtFlaeche`, aber nur mit dem Schalter. */
+/** Wie `stadtFlaeche`, aber nur in der neuen Stadt. */
 export const neueStadtBelegt = (x: number, z: number): boolean => STADT_NEU && stadtFlaeche(x, z);
 
-/** Graben, Fällen und Bauen auf dem Gerät: In der neuen Stadt geht es nicht (der Spieleserver bleibt unverändert). */
+/** Graben, Fällen und Bauen auf dem Gerät: In der neuen Stadt geht es nicht (gesperrt ist nur die Hand am Gerät, der Spieleserver prüft das nicht). */
 export function ohneNeueStadt<P extends { mayChange?: (i: number, j: number) => boolean }>(place: P, meterJeFeld: number, an = STADT_NEU): P {
   if (!an) return place;
   return { ...place, mayChange: (i: number, j: number) => !stadtFlaeche(i * meterJeFeld, j * meterJeFeld, 1) && (place.mayChange?.(i, j) ?? true) };

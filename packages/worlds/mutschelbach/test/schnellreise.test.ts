@@ -1,6 +1,11 @@
 import { MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS } from '@brett-und-blatt/online';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_ORTE, ORTE, SCHNELLREISE, SPAWN, STADTTEILE, WELT_R, buildWelt, karteBauen, schnellreiseZiel, stadtteilAt } from '../src';
+
+// Die fünf Stadtteile der alten Stadt; die neue prüft `stadtNeuReise.test.ts`.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 describe('Schnellreise', () => {
   const welt = buildWelt();

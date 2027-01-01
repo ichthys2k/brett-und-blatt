@@ -174,7 +174,7 @@ export function planRail(works: Works, pegs: readonly Peg[], { radius = RADIUS, 
   else if (from && to && from.area === to.area) problems.push('Das Gleis führt von einem Bauplatz zu einem anderen.');
   if (pegs.length < 2 && first && from) problems.push('Setze Punkte bis zu einem Lager auf dem anderen Platz.');
   if (earth && problems.length === 0) problems.push(...earth.problems(s, instead));
-  // Mit `stadt=neu` zuerst: Kein neues Gleis durch die neue Stadt.
+  // In der neuen Stadt zuerst: Kein neues Gleis durch die neue Stadt.
   const city = STADT_NEU ? cityRail(works, track, s) : null;
   if (city) problems.unshift(city);
   return { track, survey: s, from, to, problems };
@@ -187,7 +187,7 @@ export const cityRail = (works: Works, track: Track, { line }: Survey = survey(w
 /** Auftrag für „Weg vorschlagen“ zwischen zwei Pflöcken. */
 export function suggestJob(works: Works, from: Peg, to: Peg, { radius, grade }: { radius: number; grade: number }, site: Site & { field: LiveField } = { field: works.field, blocked: blockedBy(works) }): SuggestJob {
   const [start, end] = trackOf(works, [from, to], RADIUS, site.field).points;
-  // Mit `stadt=neu` sucht der Vorschlag gleich außen herum.
+  // In der neuen Stadt sucht der Vorschlag gleich außen herum.
   const open: typeof site = STADT_NEU ? { ...site, blocked: (i, j) => (cityPoint(i * CELL_M, j * CELL_M) ? 'protected' : site.blocked?.(i, j) ?? null) } : site;
   return snapshot(open, start!, end!, radius * 100, grade);
 }

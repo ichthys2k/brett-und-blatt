@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FELDFLUR, PARZELLEN, beetPlatz, FRUCHT_FARBEN, beeteAusCodes, feldCodes, feldSatz, istFeldEreignis, nachbarNah, parzellenVerteilung, feldHoehe, feldNah, freieParzellen, imFeld, schildPlatz } from '../src/feldflur';
 import { LANDSTRASSE_HALB } from '../src/geografie';
 import { holeSpielWelt } from '../src/welt';
+
+// Die flache Flur vor dem alten Südtor; die neue Flur prüft `stadtNeu.test.ts`.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 describe('Feldflur', () => {
   it('hat 64 Parzellen vor dem Südtor, die die Straße frei lassen und sich nicht überlappen', () => {

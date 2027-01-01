@@ -11,7 +11,7 @@ import type { Welt } from './welt';
 export const FELDFLUR = {
   /** Mitte der Südstraße und Nordrand der Flur. */
   x: 0,
-  /** Mit `stadt=neu` liegt die Flur hinter der neuen Südmauer (`stadtNeu/an.ts`); die Parzellen behalten ihre Nummern. */
+  /** In der neuen Stadt liegt die Flur hinter der neuen Südmauer (`stadtNeu/an.ts`); die Parzellen behalten ihre Nummern. */
   z: STADT_NEU ? NEUE_FLUR_Z : 70,
   /** Abstand der inneren Parzellen von der Straßenmitte. */
   gasse: 5,

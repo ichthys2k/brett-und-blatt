@@ -5,6 +5,7 @@
 import { citySite } from '@brett-und-blatt/fabrik-gelaende/cityDevice';
 import type { CitySite } from '@brett-und-blatt/fabrik-gelaende/shared/city';
 import { CITY_RULES } from '@brett-und-blatt/fabrik-gelaende/stadt';
+import { STADT_NEU } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
 import { parseClassCode } from '@brett-und-blatt/online';
 import { KnsButton, KnsEmpty, askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { plotCentre, plotOf } from '@brett-und-blatt/werkort';
@@ -43,7 +44,9 @@ const WAIT_MS = 8_000;
 
 type End = { title: string; text: string; reload?: true };
 const ENDS: Partial<Record<LiveState, End>> = {
-  version: { title: 'Bitte neu laden', text: 'Es gibt eine neue Fassung. Lade die Seite einmal neu.', reload: true },
+  version: STADT_NEU
+    ? { title: 'Bitte neu laden', text: 'Es gibt eine neue Fassung. Lade die Seite einmal neu.', reload: true }
+    : { title: 'Nicht in der alten Stadt', text: 'Gemeinsam gebaut wird nur in der neuen Stadt. Nimm „stadt=alt“ aus der Adresse und lade die Seite neu.' },
   denied: { title: 'Hier kannst du nicht mitbauen', text: 'In einer Klassenstadt bauen nur Mitglieder der Klasse.' },
   broken: { title: 'Der Stand lässt sich nicht lesen', text: 'Er bleibt unverändert liegen. Lade die Seite neu oder versuche es später noch einmal.', reload: true },
 };

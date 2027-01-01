@@ -1080,7 +1080,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
     // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
-    // Testschalter `stadt=neu`: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
+    // Neue Stadt: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
     const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), STADT_NEU);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
@@ -1858,7 +1858,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
   const amOrt = onOpenGame ? ortAmTisch(spielorte, figuren.eigen[0], figuren.eigen[1]) : undefined;
   const ortPanel: PanelModell | null = amOrt
-    ? { titel: amOrt.name, text: amOrt.text, buttons: amOrt.spiele.map((g) => ({ label: g.knopf, run: () => onOpenGame!(g.id, 'local', g.params) })) }
+    ? { titel: amOrt.name, text: amOrt.text, buttons: amOrt.spiele.map((g) => ({ label: g.knopf, run: () => onOpenGame!(g.id, 'local', g.params, amOrt.id.startsWith('stadt-') ? `spielort-${amOrt.id}` : undefined) })) }
     : null;
   const panel = rufPanel ?? drachePanel ?? pferdPanel ?? flugPanel ?? fahrtPanel ?? kahnPanel ?? stegPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? ortPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, vr: vrPresenting, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */

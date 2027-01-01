@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bauHaus, hausHoehe, type Stufe } from '../src/fachwerk/bauen';
 import { hausNetz, inDieWelt, istErsetzt, NEUE_HAEUSER, stehendeHaeuser, stufenJeHaus } from '../src/fachwerk/brettgasse';
 import { ohneHaeuser } from '../src/haeuserWeichen';
 import { NEUE_HAEUSER as ZEILEN } from '../src/stadtNeu/haeuser';
 import { holeSpielWelt } from '../src/welt';
+
+// Die Häuser der Brettgasse gibt es so nur in der alten Stadt.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 const STUFEN: readonly Stufe[] = [0, 1, 2];
 const welt = holeSpielWelt();

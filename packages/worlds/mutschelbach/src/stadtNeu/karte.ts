@@ -1,5 +1,5 @@
 /*
- * Die neue Stadt auf den Karten (`stadt=neu`, #2577): die sieben Viertel als Namen und Farbflächen und der Mauerring mit
+ * Die neue Stadt auf den Karten (#2577): die sieben Viertel als Namen und Farbflächen und der Mauerring mit
  * seinen Lücken an den Toren. Alles aus `plan.ts` gerechnet, rein; ob es gezeigt wird, entscheidet der Schalter.
  */
 import type { MinimapArea } from '@brett-und-blatt/hud';

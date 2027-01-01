@@ -11,6 +11,11 @@ import { BAMBUS_WELT, REGEN_WELT, WUESTE_WELT } from '../src/lande';
 import { LANDSCHAFTEN } from '../src/landschaften';
 import { buildWelt } from '../src/welt';
 
+// Ortsnamen der alten Stadt.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
+
 const welt = buildWelt();
 
 describe('Karte von Mutschelbach', () => {
