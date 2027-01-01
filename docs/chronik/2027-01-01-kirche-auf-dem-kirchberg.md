@@ -1,0 +1,1 @@
+**01.01.2027 – Marienkirche steht auf dem Kirchberg (#2577):** Die Kirche aus dem Großprojekt liest ihre Lage jetzt aus `KIRCHPLATZ` der neuen Stadt (`packages/worlds/mutschelbach/src/stadtNeu/kirchplatz.ts`) statt aus einem vorläufigen Wert (`apps/web/src/console/fabrikGelaende/cityChurch.ts`). Nur mit `stadt=neu` und `grossprojekt=1`.

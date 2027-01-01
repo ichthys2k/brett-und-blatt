@@ -1,7 +1,8 @@
 /* Die Kirche auf dem Kirchberg (`cityChurch.ts`). */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
-import { CHURCH_SCALE, KIRCHPLATZ, churchProgress, churchView } from './cityChurch';
+import { KIRCHPLATZ } from '@brett-und-blatt/world-mutschelbach';
+import { CHURCH_SCALE, churchProgress, churchView } from './cityChurch';
 import { ProjectScene } from './projectScene';
 import type { Runner } from './runner';
 
