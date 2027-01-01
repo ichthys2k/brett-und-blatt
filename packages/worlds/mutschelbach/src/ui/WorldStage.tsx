@@ -150,7 +150,7 @@ import { baueBiome } from '../biome';
 import { mitFelsen } from '../felsen';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
-import { WildWood, wildSource } from '../wildwald';
+import { WildWood, clearedTrees, wildSource } from '../wildwald';
 import { traufWald } from '../trauf';
 import { traufRaster } from './Trauf';
 import { REGEN_WELT } from '../lande';
@@ -452,6 +452,16 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   const graebtHier = graben !== null || gebaut !== undefined;
   const schlichterWald = useSchlichterBoden();
   const wildWood = useMemo(() => (graebtHier ? new WildWood([...welt.teile, ...biome.gross], traufWald(traufRaster(schlichterWald)), welt.relief.y, fernKacheln) : null), [graebtHier, welt, biome, fernKacheln, schlichterWald]);
+  // Auf Bauplätzen steht kein Baum, auch kein nachgewachsener.
+  useEffect(() => {
+    const frei = werkFrei ?? [];
+    forestSource.clear(frei);
+    wildSource.clear(clearedTrees([...welt.teile, ...biome.gross], frei.length ? traufWald(traufRaster(schlichterWald)) : [], frei));
+    return () => {
+      forestSource.clear([]);
+      wildSource.clear(new Set());
+    };
+  }, [werkFrei, welt, biome, schlichterWald]);
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
   const tiere = useMemo(() => tierRaum(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
@@ -907,7 +917,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // Am Grabungsgebiet gilt ein eigenes HUD mit Leiste und Beutel; ohne `graben` ist `amGraben` immer falsch.
   // Draußen gilt es auch an fällbaren Bäumen (`tree`).
   const [grabOrt, setGrabOrt] = useState<DigSpot>(null);
-  const planung = usePlanning(graben?.planning ? graben.work : undefined, () => ({ x: ownPos.current[0], z: ownPos.current[2] }));
+  const planung = usePlanning(graben?.planning ? graben.work : undefined, () => ({ x: ownPos.current[0], z: ownPos.current[2] }), graben?.helpers);
   const amGraben = grabOrt !== null;
   const wasAnderes = useCallback(() => nearIdRef.current !== null, []);
   const [handgriff, setHandgriff] = useState<UseVerb>('dig');
@@ -2732,6 +2742,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
     ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
   ];
+  // Steht vorn im Menü, nicht unter den Einstellungen: Dort fand es niemand.
+  if (graben?.planning) gerade.unshift({ id: 'gelaende-planen', label: 'Gelände planen', hint: 'Abtragen, aufschütten und Rampen in Auftrag geben', onSelect: planung.show, attrs: { 'data-option': 'gelaende-planen' } });
   const menuSections: WorldMenuSection[] = gerade.length > 0 ? [{ id: 'world', title: 'Gerade', items: gerade }] : [];
   const buecher: WorldMenuItem[] = [
     { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
@@ -2807,7 +2819,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           items: [
             ...(menuExtra ?? []),
             ...(graben?.other ? [{ id: 'graben-anderer', ...graben.other }] : []),
-            ...(graben?.planning ? [{ id: 'gelaende-planen', label: 'Gelände planen', hint: 'Abtragen, aufschütten und Rampen in Auftrag geben', onSelect: planung.show }] : []),
             ...(graben?.onReport ? [{ id: 'bau-melden', label: 'Bauwerk hier melden', hint: 'Wenn an dieser Stelle etwas Gemeines gebaut oder gegraben ist', onSelect: () => graben.onReport?.(ownPos.current[0], ownPos.current[2]) }] : []),
             ...(graben?.onRestart ? [{ id: 'graben-neu', label: 'Neu anfangen', hint: 'Stellt Grube, Wald, Beutel und Werkzeug auf Anfang', danger: true, onSelect: graben.onRestart }] : []),
             ...(onEditCity && !neben ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []),

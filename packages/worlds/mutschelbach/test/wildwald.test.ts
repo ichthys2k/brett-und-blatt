@@ -10,7 +10,7 @@ import { ABSCHNITT, weltAbschnitte } from '../src/physik';
 import { STADT_R } from '../src/spec';
 import { traufWald } from '../src/trauf';
 import { buildWelt } from '../src/welt';
-import { WildWood, mayFell, wildSource } from '../src/wildwald';
+import { WildWood, clearedTrees, mayFell, wildSource } from '../src/wildwald';
 
 const welt = buildWelt();
 const biome = baueBiome(welt, BIOME);
@@ -19,7 +19,10 @@ const wald = welt.teile.filter((t) => t.from === 'wald');
 const target = wald.find((t) => mayFell(t.pos[0], t.pos[2]))!;
 const [x, , z] = target.pos;
 
-afterEach(() => wildSource.set(null));
+afterEach(() => {
+  wildSource.set(null);
+  wildSource.clear(new Set());
+});
 
 function open() {
   wildSource.set(wood);
@@ -89,5 +92,27 @@ describe('Holz überall', () => {
   it('kennt ohne Holzschlag keinen Baum', () => {
     expect(digPlace(welt).wildTree!(toWild(x, z).x, toWild(x, z).z)).toBeNull();
     expect(createWorksite('leer').wild).toEqual([]);
+  });
+});
+
+describe('Bauplätze', () => {
+  const frei = [{ x0: x - 5, z0: z - 5, x1: x + 5, z1: z + 5 }];
+
+  it('zeigt dort keinen Baum, auch wenn er nachgewachsen ist, und stellt ihn ohne Bauplatz wieder hin', () => {
+    wildSource.set(wood);
+    const before = wildSource.version;
+    wildSource.clear(clearedTrees([...welt.teile, ...biome.gross], [], frei));
+    expect(wildSource.version).toBeGreaterThan(before);
+    expect(wildSource.has(x, z)).toBe(true);
+    expect(wildSource.spots({ x, z }, 3)).toEqual([]);
+    wildSource.clear(new Set());
+    expect(wildSource.has(x, z)).toBe(false);
+  });
+
+  it('rührt nichts außerhalb an und nichts, was kein Baum ist', () => {
+    const gone = clearedTrees([...welt.teile, ...biome.gross], [], frei);
+    expect(gone.size).toBeGreaterThan(0);
+    const trees = [...welt.teile, ...biome.gross].filter((t) => /^tree/.test(t.model) && Math.abs(t.pos[0] - x) < 5 && Math.abs(t.pos[2] - z) < 5);
+    expect(gone.size).toBeLessThanOrEqual(trees.length);
   });
 });
