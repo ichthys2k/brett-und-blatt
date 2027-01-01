@@ -96,13 +96,13 @@ export function useRail(loaded: { runner: Runner } | null, store: RailStore, off
     }));
   }, [runner, rails]);
   const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} shown={ground?.shown} earth={ground?.earth ?? null} /> : null), [runner, store, ground?.shown, ground?.earth]);
-  const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} goods={goods} city={city} /> : offered && (
-    <div className="ezw-zu-fuss rail-angebot">
-      <button type="button" className="hfa-werkzeug" data-knopf="gleise" onClick={store.open}>
-        <Sticker art="bahn" size={40} />
-        Gleise verlegen
-      </button>
-    </div>
-  ));
-  return { layer, overlay, planning: runner !== null && planning, cleared };
+  const overlay: ReactNode = runner && planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} goods={goods} city={city} /> : null;
+  /** Der Knopf zu Fuß; die Fabrik-Hülle stellt ihn neben „Bauen“. */
+  const offer: ReactNode = runner && !planning && offered ? (
+    <button type="button" className="hfa-werkzeug" data-knopf="gleise" onClick={store.open}>
+      <Sticker art="bahn" size={40} />
+      Gleise verlegen
+    </button>
+  ) : null;
+  return { layer, overlay, offer, planning: runner !== null && planning, cleared };
 }
