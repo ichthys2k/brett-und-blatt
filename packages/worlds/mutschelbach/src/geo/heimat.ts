@@ -32,7 +32,10 @@ export const LICHTUNGEN: readonly (readonly [x0: number, z0: number, x1: number,
     [-7, 68, 11, 85],
     [-62, -145, -12, -118],
   ] as const
-).map(([x0, z0, x1, z1]) => [...amBerg(x0, z0), ...amBerg(x1, z1)] as const);
+)
+  .map(([x0, z0, x1, z1]) => [...amBerg(x0, z0), ...amBerg(x1, z1)] as const)
+  // Lichtung um den Schönbergturm bei Pfullingen (`../schoenberg/plan.ts`), nach Norden mit Blick auf die Stadt.
+  .concat([[-6, 610, 42, 664] as const]);
 
 /** Weitere Berge: Mitte, halbe Breite der Kuppe, Radius des Kegels und Höhe in Metern. */
 export const BERGE = [

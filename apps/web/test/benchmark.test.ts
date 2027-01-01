@@ -2,7 +2,7 @@ import { BENCH_STATIONS, parseBenchReport, type BenchReport } from '@brett-und-b
 import { benchAusAdresse, ohneAusAdresse } from '../../../packages/welt3d/src/grafik/bench';
 import { describe, expect, it } from 'vitest';
 import { DIAGNOSIS, STATIONS, emptyResult, frameNumbers, reportText, runCode } from '../src/console/benchmark/report';
-import { closeRun, loadRun, saveRun } from '../src/console/benchmark/saved';
+import { closeRun, loadRun, restoreRun, saveRun } from '../src/console/benchmark/saved';
 import { parseRoute } from '../src/lib/router';
 
 const report: BenchReport = {
@@ -68,5 +68,24 @@ describe('Gemerkter Lauf', () => {
     const store = memory();
     saveRun({ at: 0, report, current: null, uploaded: true }, store);
     expect(loadRun(25 * 60 * 60 * 1000, store)).toBeNull();
+  });
+});
+
+describe('Weiterlaufen nach dem Neuladen', () => {
+  const queue = ['stadt', 'stadt-neu', 'weit'] as const;
+  const saved = { at: 0, report, current: null, uploaded: false, queue: [...queue] };
+
+  it('macht zwischen zwei Stationen einfach weiter', () => {
+    expect(restoreRun(saved, 1000)).toMatchObject({ resume: true, brokeAt: null, run: { current: null } });
+  });
+  it('versucht eine abgebrochene Station einmal neu und überspringt sie dann', () => {
+    const first = restoreRun({ ...saved, current: 'stadt-neu' }, 1000);
+    expect(first).toMatchObject({ resume: true, run: { retried: 'stadt-neu' } });
+    const second = restoreRun({ ...first.run, current: 'stadt-neu' }, 2000);
+    expect(second.resume).toBe(true);
+    expect(second.run.report.stations.map((s) => [s.id, s.ok])).toEqual([['stadt', true], ['stadt-neu', false]]);
+  });
+  it('setzt einen alten Lauf nicht mehr fort', () => {
+    expect(restoreRun({ ...saved, current: 'stadt-neu' }, 60 * 60 * 1000)).toMatchObject({ resume: false, brokeAt: 'stadt-neu' });
   });
 });
