@@ -2,14 +2,15 @@ import { useThree } from '@react-three/fiber';
 import { MAP_ICON_PATHS, type MapIconId } from '@brett-und-blatt/hud/light';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { packeRegale, schildPpm, zellGroesse } from '../atlas';
+import { ATLAS_MAX_HOEHE, packeSeiten, schildPpm, zellGroesse } from '../atlas';
 import { tischSchildLage, type Ort } from '../orte';
 import { SCHILDER, type Schild } from '../schilder';
 import type { Relief } from '../relief';
 
 /*
  * Schilder und Fahnen der Stadt (Feinschliff, #2161): alle Texte stehen in einem Atlas und werden als ein Netz mit zwei Flächen
- * je Schild (Vorder- und Rückseite) in einem Zeichenaufruf gezeichnet. Das ersetzt die Einzel-Sprites der ersten Fassung.
+ * je Schild (Vorder- und Rückseite) gezeichnet. Passt nicht alles auf eine Seite von 4096 Pixeln Höhe (Texturgrenze alter
+ * Tablets), beginnt eine zweite Seite mit eigenem Netz, also ein Zeichenaufruf je Seite.
  */
 
 const ATLAS_BREITE = 2048;
@@ -228,8 +229,8 @@ function tischSchilder(tische: readonly { o: Ort; name: string }[]): Schild[] {
   });
 }
 
-/** Baut Atlas und Netz für alle Schilder (und die Tischschilder des Tages). */
-export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], hoeheAn: (x: number, z: number) => number, weitere: readonly Schild[] = [], mitStadt = true): { canvas: HTMLCanvasElement; geo: THREE.BufferGeometry } {
+/** Baut Atlas-Seiten und Netze für alle Schilder (und die Tischschilder des Tages). */
+export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], hoeheAn: (x: number, z: number) => number, weitere: readonly Schild[] = [], mitStadt = true): { canvas: HTMLCanvasElement; geo: THREE.BufferGeometry }[] {
   const alle: Schild[] = [...(mitStadt ? SCHILDER : []), ...tischSchilder(tische), ...weitere];
   // Die Rückseite eines Wegweisers braucht die gespiegelte Spitze, also eine eigene Zelle.
   const quellen: Quelle[] = alle.map((schild) => ({ schild, vorn: schild.text, hinten: schild.textRueck ?? schild.text, rueck: schild.pfeil ? { ...schild, sub: 'rechts' } : schild }));
@@ -237,22 +238,24 @@ export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], ho
   const zellen = new Map<string, { s: Schild; text: string; w: number; h: number }>();
   const zelleVon = (s: Schild, text: string) => {
     const key = schlussel(s, text);
-    if (!zellen.has(key)) zellen.set(key, { s, text, // Wegweiser gibt es viele verschiedene: etwas gröber, damit der Atlas bei 2048 × 2048 bleibt.
+    if (!zellen.has(key)) zellen.set(key, { s, text, // Wegweiser gibt es viele verschiedene: etwas gröber, damit der Atlas klein bleibt.
       ...zellGroesse(s.breite, s.hoehe, schildPpm(s)) });
     return key;
   };
   const keys = quellen.map((q) => [zelleVon(q.schild, q.vorn), zelleVon(q.rueck, q.hinten)] as const);
   const liste = [...zellen.entries()];
-  const { plaetze, hoehe } = packeRegale(liste.map(([, z]) => ({ w: z.w, h: z.h })), ATLAS_BREITE);
-  const H = Math.min(4096, 2 ** Math.ceil(Math.log2(Math.max(64, hoehe))));
-  const canvas = document.createElement('canvas');
-  canvas.width = ATLAS_BREITE;
-  canvas.height = H;
-  const g = canvas.getContext('2d')!;
-  const platz = new Map<string, { x: number; y: number; w: number; h: number }>();
+  const { plaetze, hoehen } = packeSeiten(liste.map(([, z]) => ({ w: z.w, h: z.h })), ATLAS_BREITE, ATLAS_MAX_HOEHE);
+  const seiten = hoehen.map((hoehe) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = ATLAS_BREITE;
+    canvas.height = 2 ** Math.ceil(Math.log2(Math.max(64, hoehe)));
+    return { canvas, g: canvas.getContext('2d')!, pos: [] as number[], uv: [] as number[], idx: [] as number[] };
+  });
+  const platz = new Map<string, { x: number; y: number; w: number; h: number; seite: number }>();
   liste.forEach(([key, z], i) => {
     const p = plaetze[i]!;
-    platz.set(key, { x: p.x, y: p.y, w: z.w, h: z.h });
+    platz.set(key, { x: p.x, y: p.y, w: z.w, h: z.h, seite: p.seite });
+    const g = seiten[p.seite]!.g;
     g.save();
     g.translate(p.x, p.y);
     g.beginPath();
@@ -261,11 +264,10 @@ export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], ho
     zeichnerFuer(z.s)(g, z.w, z.h, z.text, z.s.sub);
     g.restore();
   });
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const idx: number[] = [];
   const flaeche = (s: Schild, key: string, rueck: boolean) => {
     const p = platz.get(key)!;
+    const { canvas, pos, uv, idx } = seiten[p.seite]!;
+    const H = canvas.height;
     const rad = (s.drehung * Math.PI) / 180;
     let nx = Math.sin(rad);
     let nz = Math.cos(rad);
@@ -300,33 +302,44 @@ export function baueSchilderNetz(tische: readonly { o: Ort; name: string }[], ho
     flaeche(s, keys[i]![0], false);
     if (!s.einseitig) flaeche(s, keys[i]![1], true);
   });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  geo.computeBoundingSphere();
-  return { canvas, geo };
+  return seiten.map(({ canvas, pos, uv, idx }) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeBoundingSphere();
+    return { canvas, geo };
+  });
 }
 
 export function SchilderZeichnung({ relief, tische, weitere, mitStadt = true }: { relief: Pick<Relief, 'y'>; tische: readonly { o: Ort; name: string }[]; weitere?: readonly Schild[] | undefined; mitStadt?: boolean }) {
   const gl = useThree((s) => s.gl);
-  const { tex, geo } = useMemo(() => {
-    const { canvas, geo } = baueSchilderNetz(tische, (x, z) => relief.y(x, z), weitere, mitStadt);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy());
-    return { tex, geo };
-  }, [relief, tische, weitere, mitStadt, gl]);
+  const seiten = useMemo(
+    () =>
+      baueSchilderNetz(tische, (x, z) => relief.y(x, z), weitere, mitStadt).map(({ canvas, geo }) => {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy());
+        return { tex, geo };
+      }),
+    [relief, tische, weitere, mitStadt, gl],
+  );
   useEffect(
     () => () => {
-      tex.dispose();
-      geo.dispose();
+      for (const { tex, geo } of seiten) {
+        tex.dispose();
+        geo.dispose();
+      }
     },
-    [tex, geo],
+    [seiten],
   );
   return (
-    <mesh geometry={geo} frustumCulled={false}>
-      <meshBasicMaterial map={tex} alphaTest={0.4} toneMapped={false} />
-    </mesh>
+    <>
+      {seiten.map(({ tex, geo }) => (
+        <mesh key={geo.uuid} geometry={geo} frustumCulled={false}>
+          <meshBasicMaterial map={tex} alphaTest={0.4} toneMapped={false} />
+        </mesh>
+      ))}
+    </>
   );
 }
