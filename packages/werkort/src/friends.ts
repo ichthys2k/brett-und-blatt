@@ -21,7 +21,7 @@ export const FRIEND_ACTIONS: ReadonlySet<string> = new Set(['view', 'join', 'lea
 export const friendActionAlwaysAllowed = (action: unknown): boolean => action === 'leave';
 
 export interface FriendMember {
-  /** Kürzel, das alle sehen: der Anfang des Prüfwerts. */
+  /** Kennung in Stand und Protokoll: der Anfang des Prüfwerts. Mitglieder sehen stattdessen `memberNumber`. */
   who: string;
   name: string;
   proof: string;
@@ -36,6 +36,7 @@ export interface FriendCircle {
   usedAt: number;
 }
 
+/** `you`, `lead` und `who` sind Nummern aus `memberNumber`; mit ihnen nennt die Leitung auch, wen sie meint. */
 export interface FriendView {
   you: string;
   lead: string;
@@ -69,13 +70,23 @@ export interface FriendStep {
   gone?: string;
 }
 
+/**
+ * Nummer in der Mitgliederliste, aus einem anderen Stück des Prüfwerts als die Kennung: Beide lassen sich nicht ineinander umrechnen,
+ * und in Stand und Reihe kommt sie nicht vor.
+ */
+export const memberNumber = ({ proof }: Pick<FriendMember, 'proof'>): string => proof.slice(8, 16);
+
 const refuse = (status: number, error: string): FriendStep => ({ status, value: { error } });
 const DENIED = refuse(403, 'denied');
 
 export function friendView(circle: FriendCircle, you: string, now: number): FriendView {
+  const number = (who: string): string => {
+    const member = circle.members.find((m) => m.who === who);
+    return member ? memberNumber(member) : '';
+  };
   return {
-    you, lead: circle.lead,
-    members: circle.members.map(({ who, name }) => ({ who, name })),
+    you: number(you), lead: number(circle.lead),
+    members: circle.members.map((m) => ({ who: memberNumber(m), name: m.name })),
     inviteUntil: circle.lead === you && circle.invite && circle.invite.until > now ? circle.invite.until : null,
   };
 }
@@ -112,7 +123,7 @@ export async function friendAct(circle: FriendCircle, body: Record<string, unkno
   if (body.action === 'join') return join(circle, you, body, deps);
   if (!you) return DENIED;
   const leads = circle.lead === you.who;
-  const other = circle.members.find((m) => m.who === body.who && m !== you);
+  const other = circle.members.find((m) => memberNumber(m) === body.who && m !== you);
   const done = (next: FriendCircle, value: Record<string, unknown> = {}, gone?: string): FriendStep => ({
     status: 200, value: { ...value, circle: friendView(next, you.who, now) }, circle: next, ...(gone ? { gone } : {}),
   });
@@ -165,7 +176,7 @@ async function join(circle: FriendCircle, known: FriendMember | null, body: Reco
   if (circle.members.length >= FRIENDS_MAX) return refuse(409, 'full');
   const person = await newcomer(body, deps);
   if (!person) return refuse(400, 'body');
-  if (circle.members.some((m) => m.who === person.who)) return refuse(409, 'again');
+  if (circle.members.some((m) => m.who === person.who || memberNumber(m) === memberNumber(person))) return refuse(409, 'again');
   const next: FriendCircle = { ...circle, members: [...circle.members, person], usedAt: now };
   return { status: 200, value: { circle: friendView(next, person.who, now) }, circle: next };
 }

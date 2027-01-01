@@ -1,6 +1,6 @@
 /* Die gemeinsame Stadt am Server: rechnet wie die Geräte, sichert, schreibt mit, nimmt zurück und sperrt. */
 import { MATERIALS, freezeGround, toCm, type HeightField, type Region, type Strata } from '@brett-und-blatt/gelaende';
-import { Journal, createWorksite, fingerprint, loadWorksite, openPit, saveWorksite, type JournalRow, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { Journal, cityPrint, createWorksite, loadWorksite, openPit, saveWorksite, type JournalRow, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { CityRoom, LiveReplica, type CitySaved, type CityStore, type Entry, type FromRoom, type Line, type LivePoint } from '@brett-und-blatt/werkort/live';
 import { describe, expect, it } from 'vitest';
 import { DigCity, LiveDigWork, carriedUnits, type DigCommand, type LiveClock } from '../src';
@@ -48,7 +48,7 @@ class Town {
   room = this.open();
   open(): CityRoom<DigCommand> {
     const next = Math.max(0, ...this.store.rows.keys()) + 1;
-    return CityRoom.open<DigCommand>(this.store, { version: 'a', first, build: (entries, at) => new DigCity(read(entries), place, at, new Journal(next)) }, this.now);
+    return CityRoom.open<DigCommand>(this.store, { version: 'a', first, build: (entries, at) => new DigCity(read(entries), place, at, new Journal(next)), random: () => crypto.randomUUID() }, this.now);
   }
   run(seconds: number, phones: Phone[] = []): void {
     for (let k = 0; k < seconds * 5; k++) {
@@ -59,7 +59,14 @@ class Town {
   }
 }
 
+/** Jedes Gerät hat andere Nummern für die Personen; verglichen wird, was sie haben. */
+const text = (worksite: Worksite): string => {
+  const hands = worksite.hands.map(({ bag, gear }) => JSON.stringify({ bag, gear })).sort();
+  return JSON.stringify([hands, saveWorksite({ ...worksite, hands: [], revision: 0, tick: 0 })]);
+};
+
 class Phone {
+  you = '';
   work!: LiveDigWork;
   replica: LiveReplica<DigCommand> | null = null;
   got: FromRoom[] = [];
@@ -68,13 +75,14 @@ class Phone {
   private mark: { point: LivePoint; worksite: Worksite } | null = null;
   readonly line: Line = { send: (text) => this.receive(JSON.parse(text) as FromRoom), close: () => { this.closed = true; } };
   constructor(readonly town: Town, readonly who: string, private readonly dev = `geraet-${who}`, version = 'a') {
-    this.entries = town.room.stand.entries;
+    this.entries = town.room.standFor(who, dev).entries;
     town.room.hello(this.line, who, { dev, version }, town.now);
   }
   private entries: SavedWorksite;
   private receive(m: FromRoom): void {
     this.got.push(m);
     if (m.t === 'welcome') {
+      this.you = m.you;
       const clock: LiveClock = { ms: m.base.ms };
       this.work = new LiveDigWork(read(this.entries), place, clock, m.you, (c) => this.replica!.act(c));
       this.replica = new LiveReplica<DigCommand>(
@@ -86,20 +94,20 @@ class Phone {
     else if (m.t === 'stored') {
       this.replica!.catchUp();
       expect(this.mark!.point.seq).toBe(m.seq);
-      expect(fingerprint(saveWorksite({ ...this.mark!.worksite, revision: m.revision }))).toBe(m.print);
+      expect(cityPrint(saveWorksite({ ...this.mark!.worksite, revision: m.revision }))).toBe(m.print);
     }
   }
   dig(x: number, z: number): void {
     this.replica!.act({ k: 'dig', aim: [x * 100, z * 100], feet: [x * 100 - 200, z * 100] });
   }
   text(): string {
-    return JSON.stringify(saveWorksite({ ...this.work.snapshot(), revision: 0, tick: 0 }));
+    return text(this.work.snapshot());
   }
   columns(): readonly unknown[] {
     return this.work.pitStates()[0]!.columns;
   }
 }
-const stored = (town: Town): string => JSON.stringify(saveWorksite({ ...read(town.store.saved!.entries), revision: 0, tick: 0 }));
+const stored = (town: Town): string => text(read(town.store.saved!.entries));
 const all = { from: 0, to: Number.MAX_SAFE_INTEGER };
 
 describe('Gemeinsame Stadt am Server', () => {
@@ -220,12 +228,13 @@ describe('Gemeinsame Stadt am Server', () => {
     phones[0]!.dig(40, 40);
     town.run(1, phones);
     town.room.ban(ANNA, town.now + 60_000, town.now);
-    expect(phones[1]!.text()).toContain(`person:${ANNA}`);
+    const hands = () => phones[1]!.work.snapshot().hands.length;
+    expect(hands()).toBe(1);
     town.room.forget(ANNA, town.now);
     town.run(1, [phones[1]!]);
     expect(phones[0]!.got.at(-1)).toEqual({ t: 'denied' });
     expect(phones[0]!.closed).toBe(true);
-    expect(phones[1]!.text()).not.toContain(`person:${ANNA}`);
+    expect(hands()).toBe(0);
     expect(Object.keys(town.store.saved!.entries).some((key) => key.includes(ANNA))).toBe(false);
     expect(town.store.saved!.bans).toEqual({});
     const old = new Phone(town, ANNA, 'alt', 'b');

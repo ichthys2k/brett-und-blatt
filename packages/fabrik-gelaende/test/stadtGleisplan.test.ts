@@ -247,7 +247,7 @@ describe('Im Raum des Servers', () => {
       expect(t.do(ANNA, planMove(t))).toBeNull();
       const store: CityStore = { load: () => null, append: () => {}, save: () => {}, bans: () => {}, journal: () => [] };
       let now = t.now;
-      const room = CityRoom.open<unknown>(store, { version: 'x', first: () => read(t.text), build: (entries, base) => stadt.buildCity(entries, base, new Journal(), false, true, plans) }, now);
+      const room = CityRoom.open<unknown>(store, { version: 'x', first: () => read(t.text), build: (entries, base) => stadt.buildCity(entries, base, new Journal(), false, true, plans), random: () => crypto.randomUUID() }, now);
       const got: FromRoom<SiteCommand>[] = [];
       const line = { send: (text: string) => void got.push(JSON.parse(text) as FromRoom<SiteCommand>), close: () => {} };
       room.hello(line, ANNA, { dev: '0123456789abcdef', version: 'x' }, now);

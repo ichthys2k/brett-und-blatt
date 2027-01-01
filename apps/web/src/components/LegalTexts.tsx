@@ -421,7 +421,10 @@ export function PrivacyText() {
         Dieses Protokoll sehen nur die Leitung und die Mitleitung deiner Klasse; der Betreiber könnte es technisch einsehen. Die Leitung kann damit
         Änderungen zurücknehmen und jemanden für eine Zeit vom Bauen ausschließen. In der <strong>öffentlichen Stadt</strong> stehen dort eine
         zufällige Kennung und der Name, den du selbst gewählt hast; das sieht nur der Betreiber. Zu jedem Bauwerk merkt sich die öffentliche Stadt
-        die Kennung, damit nur du es abreißen kannst. Gibst du in der Stadt einen Auftrag zum Abtragen oder Aufschütten, speichert der Spieleserver den Auftrag (wo, wie hoch, wie dringend) und die Erde, die dabei anfällt, und merkt sich dazu deine Kennung. Was Arbeiter für deinen Auftrag am Boden ändern, steht im Protokoll wie deine eigenen Änderungen. Die anderen sehen den Auftrag, aber nicht, von wem er ist. Anhalten und abbrechen können ihn in der Klassenstadt alle, in der öffentlichen Stadt nur du und der Betreiber. Die Kennung am Auftrag wird gelöscht, wenn er fertig oder abgebrochen ist, spätestens zusammen mit deinem Beutel. Texte, Bilder oder Sprache werden nicht gespeichert, und das Protokoll dient nicht zur
+        die Kennung, damit nur du es abreißen kannst. Gibst du in der Stadt einen Auftrag zum Abtragen oder Aufschütten, speichert der Spieleserver den Auftrag (wo, wie hoch, wie dringend) und die Erde, die dabei anfällt, und merkt sich dazu deine Kennung. Was Arbeiter für deinen Auftrag am Boden ändern, steht im Protokoll wie deine eigenen Änderungen. Die anderen sehen den Auftrag, aber nicht, von wem er ist. Anhalten und abbrechen können ihn in der Klassenstadt alle, in der öffentlichen Stadt nur du und der Betreiber. Die Kennung am Auftrag wird gelöscht, wenn er fertig oder abgebrochen ist, spätestens zusammen mit deinem Beutel. Die Geräte der anderen bekommen deine Kennung nicht, sondern nur eine Ersatznummer, die bei jedem Gerät anders ist und nach dem Besuch
+        nicht weiter gilt. Unter dieser Nummer rechnen sie mit, was du baust und im Beutel hast; angezeigt wird ihnen dein Beutel nicht. Seid
+        ihr nur wenige, können sie trotzdem erraten, was von dir ist.
+        Texte, Bilder oder Sprache werden nicht gespeichert, und das Protokoll dient nicht zur
         Bewertung. Verlässt du die Klasse, wird dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen. Wird die Klasse
         aufgelöst, verschwindet ihre ganze Stadt. In der öffentlichen Stadt kannst du Beutel und Namen jederzeit löschen, sonst verschwindet der
         Name rund 30 und der Beutel rund 90 Tage nach deinem letzten Besuch; auch hier bleibt das Protokoll rund 30 Tage. Was du gebaut hast, bleibt
@@ -436,7 +439,10 @@ export function PrivacyText() {
         Lager liegt und was du im Beutel hast. Damit niemand auf Dauer etwas kaputt machen kann, hält der Server außerdem rund 30 Tage lang fest,
         wer wann an welcher Stelle etwas verändert hat. Sehen können den Stand und die Namen nur die Personen in der Welt, das Protokoll nur die
         Person, die sie leitet; der Betreiber könnte beides technisch einsehen. Wer leitet, kann damit Änderungen zurücknehmen, jemanden für eine
-        Zeit vom Bauen ausschließen und Personen herausnehmen. Texte, Bilder oder Sprache werden nicht gespeichert. Verlässt du die Welt oder wirst
+        Zeit vom Bauen ausschließen und Personen herausnehmen. Die Geräte der anderen bekommen zu dem, was du baust und im Beutel hast, nur eine Ersatznummer, die bei jedem Gerät anders ist und nach
+        dem Besuch nicht weiter gilt. In der Mitgliederliste steht neben deinem Namen eine andere Nummer, sodass sich beides nicht über die
+        Nummern verbinden lässt. Seid ihr nur wenige, können die anderen trotzdem erraten, was von dir ist.
+        Texte, Bilder oder Sprache werden nicht gespeichert. Verlässt du die Welt oder wirst
         du herausgenommen, werden dein Name und dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen; was du gebaut hast,
         bleibt stehen. Geht die letzte Person oder kommt 400 Tage niemand, wird die ganze Welt gelöscht. In den technischen Sicherungen des
         Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.

@@ -12,13 +12,13 @@ const MAX_CHARS = 4200;
 
 /** Vom Gerät: `hello` einmal nach dem Verbinden, dann `act` je Handgriff. */
 export type ToRoom = { t: 'hello'; key: string; dev: string; version: string; name?: string; cut?: number } | { t: 'act'; n: number; c: unknown };
-/** `version`: Hier wird mit einer anderen Fassung der App gespielt. `denied`: nicht in der Gruppe. */
+/** `version`: Hier wird mit einer anderen Fassung der App gespielt. `denied`: nicht in der Gruppe. `view`: Satz Ersatznummern einer Stadt (`numbers.ts`). */
 export type FromRoom<C = unknown> =
-  | { t: 'welcome'; you: string; revision: number; base: LivePoint; welcome: Welcome<C>; online: string[]; cut?: number }
+  | { t: 'welcome'; you: string; revision: number; base: LivePoint; welcome: Welcome<C>; online: string[]; cut?: number; view?: string }
   /** Der Server hat den Stand außer der Reihe geändert (`CityRoom.edit`): alles neu laden, Unterwegsiges verfällt. */
   | { t: 'again' }
   | { t: 'beat'; beat: Beat<C>; online?: string[] }
-  /** Der Stand an der Stelle `seq` liegt jetzt beim Server; `print` ist sein Fingerabdruck (`fingerprint`). */
+  /** Der Stand an der Stelle `seq` liegt jetzt beim Server; `print` ist sein Fingerabdruck (`cityPrint`). */
   | { t: 'stored'; seq: number; revision: number; print: string }
   /** Bis dahin (Uhrzeit in Millisekunden) baut diese Person in der Stadt nicht mit; 0 = wieder frei. */
   | { t: 'banned'; until: number }

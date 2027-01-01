@@ -341,6 +341,64 @@ export function fingerprint(saved: SavedWorksite): string {
 /** Wer was gebaut hat, wem wie viel im Lager gehört und wer eine Baustelle gesetzt oder ein Gleis geplant hat, samt ihren Fuhren (`packages/fabrik-gelaende/src/save.ts`). */
 const WHOSE = /^fabrik:[^:]+:(erbauer|vorrat|baustellen|fuhren|gleisplaene)$/;
 
+const isPersonal = (key: string): boolean => key.startsWith(HAND) || key === ORDERS || key === HEAPS || WHOSE.test(key);
+
+/** Teilt einen Stand: was für alle gleich ist, und die Einträge, in denen Kennungen stehen können. */
+export function splitPersonal(saved: SavedWorksite): [common: SavedWorksite, personal: SavedWorksite] {
+  const part = (personal: boolean): SavedWorksite => Object.fromEntries(Object.entries(saved).filter(([key]) => isPersonal(key) === personal));
+  return [part(false), part(true)];
+}
+
+/** Fingerabdruck einer gemeinsamen Stadt in zwei Teilen: Der Server rechnet den ersten einmal für alle, den zweiten je Gerät. */
+export const cityPrint = (saved: SavedWorksite): string => splitPersonal(saved).map(fingerprint).join('.');
+
+type ByPerson<T> = [who: string, value: T][];
+const byKey = <T>(rows: ByPerson<T>): ByPerson<T> => rows.sort(([a], [b]) => (a < b ? -1 : 1));
+
+/**
+ * Derselbe Stand mit anderen Kennungen (`name`), Zeichen für Zeichen so, wie ein Gerät ihn sichert, das mit ihnen rechnet: Was nach
+ * Personen geordnet ist, wird neu geordnet.
+ */
+export function renamedEntries(saved: SavedWorksite, name: (who: string) => string): SavedWorksite {
+  const out: SavedWorksite = {};
+  const hands: ByPerson<string> = [];
+  for (const [key, text] of Object.entries(saved)) {
+    if (key.startsWith(HAND)) hands.push([HAND + name(key.slice(HAND.length)), text]);
+    else out[key] = isPersonal(key) ? renamedText(key, text, name) : text;
+  }
+  return Object.assign(out, Object.fromEntries(byKey(hands)));
+}
+
+function renamedText(key: string, text: string, name: (who: string) => string): string {
+  const people = (all: Record<string, unknown>) => Object.fromEntries(byKey(Object.entries(all).map(([who, v]) => [name(who), v])));
+  const row = (v: unknown): unknown => {
+    switch (key === ORDERS || key === HEAPS ? key : WHOSE.exec(key)![1]) {
+      case ORDERS: return (v as unknown[]).map((cell, n) => (n === 3 ? name(cell as string) : cell));
+      case HEAPS: return (v as unknown[]).map((cell, n) => (n === 5 ? name(cell as string) : cell));
+      case 'erbauer': {
+        const [site, houses, lanes] = v as [number, Record<string, unknown>, Record<string, unknown>];
+        return [site, people(houses), people(lanes)];
+      }
+      case 'vorrat': {
+        const [site, shares] = v as [number, ByPerson<unknown>];
+        return [site, byKey(shares.map(([who, goods]) => [name(who), goods]))];
+      }
+      default: {
+        const { owner } = v as { owner?: string };
+        return owner ? { ...(v as object), owner: name(owner) } : v;
+      }
+    }
+  };
+  try {
+    const rows: unknown = JSON.parse(text);
+    // Die Fuhren sind kein Verzeichnis und nennen niemanden.
+    return Array.isArray(rows) ? JSON.stringify(rows.map(row)) : text;
+  } catch {
+    // Beschädigtes zählt beim Laden als leer.
+    return '[]';
+  }
+}
+
 /** Der Stand zum bloßen Ansehen: was gegraben, gefällt und gebaut ist, ohne alles, was zu einer Person gehört. */
 export function shownEntries(saved: SavedWorksite): SavedWorksite {
   const shown = Object.fromEntries(Object.entries(saved).filter(([key]) => !key.startsWith(HAND) && !WHOSE.test(key)));
