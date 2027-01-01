@@ -6,8 +6,9 @@
  * graben alle, die gerade da sind. Dazu geht es in einen öffentlichen Raum der Stadt, dort sieht man sich.
  */
 import { askAlert, askConfirm } from '@brett-und-blatt/ui';
-import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SHARED_MINE_REGIONS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, ohneNeueStadt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
+import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SHARED_MINE_REGIONS, SLOPE, auftragsPlaetze, digPlace, digSiteAt, freshDigSite, holeSpielWelt, ohneNeueStadt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
 import { CELL_M, type LiveField } from '@brett-und-blatt/gelaende';
+import type { Worksite } from '@brett-und-blatt/werkort';
 import { RIDDLES } from '@brett-und-blatt/tueftelraetsel';
 import { weltAdresse } from '../../lib/grabenWeg';
 import { merkeHerkunft, readSolved } from '../tueftel/logic';
@@ -41,13 +42,36 @@ const openGround: NonNullable<WorkPlace['land']> = {
   closed: (tx, tz) => SHARED_MINE_REGIONS.some((r) => tx >= r.tx && tx < r.tx + r.tw && tz >= r.tz && tz < r.tz + r.th),
 };
 
+/** Welche Aufträge dieses Gerät für welchen Werkort schon an den Ersatzplatz gelegt hat (`stadt=neu`). */
+const MOVED_KEY = 'brett-und-blatt:anliegen-ersatz';
+
+function movedJobs(worksite: Worksite, place: WorkPlace): WorkPlace {
+  let all: Record<string, string[]> = {};
+  try {
+    all = JSON.parse(localStorage.getItem(MOVED_KEY) ?? '{}') as Record<string, string[]>;
+  } catch {
+    // Ohne Speicher entscheidet nur der Stand selbst.
+  }
+  const before = all[worksite.id] ?? [];
+  const { place: moved, gemerkt } = auftragsPlaetze(worksite, place, before);
+  if (gemerkt.join() !== before.join()) {
+    try {
+      localStorage.setItem(MOVED_KEY, JSON.stringify({ ...all, [worksite.id]: gemerkt }));
+    } catch {
+      // wie oben
+    }
+  }
+  return moved;
+}
+
 /** `closed`: weitere Kacheln, die zu bleiben. */
 function openSource(at: Place, planning: boolean, closed: (tx: number, tz: number) => boolean): DigSource {
   const welt = holeSpielWelt();
   const id = at === 'home' ? homeId() : PROBE_IDS[at];
   const area = at === 'slope' ? SLOPE : DEPOSITS;
   const fresh = () => freshDigSite(welt, id, area);
-  return { id, world: DIG_VERSIONS, place: ohneNeueStadt({ ...digPlace(welt, area), ...(planning ? { land: { ...openGround, closed: (tx: number, tz: number) => openGround.closed!(tx, tz) || closed(tx, tz) } } : {}) }, CELL_M), fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
+  const source: DigSource = { id, world: DIG_VERSIONS, place: ohneNeueStadt({ ...digPlace(welt, area), ...(planning ? { land: { ...openGround, closed: (tx: number, tz: number) => openGround.closed!(tx, tz) || closed(tx, tz) } } : {}) }, CELL_M), fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
+  return { ...source, placeFor: (worksite) => movedJobs(worksite, source.place) };
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */
