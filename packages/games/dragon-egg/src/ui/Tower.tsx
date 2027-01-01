@@ -48,6 +48,20 @@ const cardKind: Record<TowerCard['op'], { kind: string; text: string; tone: Hand
   times: { kind: 'Vielfaches', text: 'Vervielfache die Länge.', tone: 'habit' },
 };
 
+/** Eigene Komponente: Der Vorlese-Hook darf nicht hinter den frühen Rückgaben von `TowerBoard` stehen. */
+function Question({ question, onAnswer, onBack }: { question: string; onAnswer: (text: string) => void; onBack: () => void }) {
+  const speech = useSpokenParts([question], question);
+  return (
+    <div className="degg-calc">
+      <SpeakButton speak={speech.speak} label="Aufgabe vorlesen" />
+      <TypedAnswer numeric label={question} maxLength={12} onSubmit={onAnswer} />
+      <button type="button" className="bub-game-button degg-end" onClick={onBack}>
+        Zurück
+      </button>
+    </div>
+  );
+}
+
 export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, humanSeats }: BoardProps<TowerView, TowerMove>) {
   const count = view.players.length;
   const reduced = useReducedMotion();
@@ -196,8 +210,6 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
     return hasEquations(me!.grade) ? step.question : `${step.question} = ?`;
   })();
 
-  const speech = useSpokenParts(question === null ? null : [question], question ?? '');
-
   const answer = (text: string) => {
     if (!pick) return;
     if (pick.feather) act({ type: 'feather', foe: pick.foe!, amount: pick.amount!, answer: text });
@@ -304,13 +316,7 @@ export function TowerBoard({ view, legalMoves, onMove, hint, viewer, seatNames, 
       </p>
       {switcher}
       {question !== null ? (
-        <div className="degg-calc">
-          <SpeakButton speak={speech.speak} label="Aufgabe vorlesen" />
-          <TypedAnswer key={question} numeric label={question} maxLength={12} onSubmit={answer} />
-          <button type="button" className="bub-game-button degg-end" onClick={() => setPicked(null)}>
-            Zurück
-          </button>
-        </div>
+        <Question key={question} question={question} onAnswer={answer} onBack={() => setPicked(null)} />
       ) : (
         fighter && (
           <>
