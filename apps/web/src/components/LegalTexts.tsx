@@ -424,6 +424,12 @@ export function PrivacyText() {
         die Kennung, damit nur du es abreißen kannst. Gibst du in der Stadt einen Auftrag zum Abtragen oder Aufschütten, speichert der Spieleserver den Auftrag (wo, wie hoch, wie dringend) und die Erde, die dabei anfällt, und merkt sich dazu deine Kennung. Was Arbeiter für deinen Auftrag am Boden ändern, steht im Protokoll wie deine eigenen Änderungen. Die anderen sehen den Auftrag, aber nicht, von wem er ist. Anhalten und abbrechen können ihn in der Klassenstadt alle, in der öffentlichen Stadt nur du und der Betreiber. Die Kennung am Auftrag wird gelöscht, wenn er fertig oder abgebrochen ist, spätestens zusammen mit deinem Beutel. Die Geräte der anderen bekommen deine Kennung nicht, sondern nur eine Ersatznummer, die bei jedem Gerät anders ist und nach dem Besuch
         nicht weiter gilt. Unter dieser Nummer rechnen sie mit, was du baust und im Beutel hast; angezeigt wird ihnen dein Beutel nicht. Seid
         ihr nur wenige, können sie trotzdem erraten, was von dir ist.
+        Setzt du eine Baustelle oder planst du ein Gleis, speichert der Spieleserver sie, bis gebaut ist oder jemand sie abbricht. In der
+        <strong>öffentlichen Stadt</strong> merkt sich der Server dazu deine Kennung, damit nur du und der Betreiber sie abbrechen oder das
+        geplante Gleis bauen können und die Träger nur dein Material holen. In der Klassenstadt steht daran keine Kennung, und alle dürfen sie
+        abbrechen oder bauen. Die Kennung an Baustelle oder Planung wird gelöscht, sobald gebaut oder abgebrochen ist, spätestens zusammen mit
+        deinem Beutel; dann verschwinden auch deine offenen Baustellen und Planungen. Wer etwas gesetzt, geplant, gebaut oder abgebrochen hat
+        und wann, steht wie alles andere rund 30 Tage im Protokoll.
         Texte, Bilder oder Sprache werden nicht gespeichert, und das Protokoll dient nicht zur
         Bewertung. Verlässt du die Klasse, wird dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen. Wird die Klasse
         aufgelöst, verschwindet ihre ganze Stadt. In der öffentlichen Stadt kannst du Beutel und Namen jederzeit löschen, sonst verschwindet der
@@ -442,6 +448,9 @@ export function PrivacyText() {
         Zeit vom Bauen ausschließen und Personen herausnehmen. Die Geräte der anderen bekommen zu dem, was du baust und im Beutel hast, nur eine Ersatznummer, die bei jedem Gerät anders ist und nach
         dem Besuch nicht weiter gilt. In der Mitgliederliste steht neben deinem Namen eine andere Nummer, sodass sich beides nicht über die
         Nummern verbinden lässt. Seid ihr nur wenige, können die anderen trotzdem erraten, was von dir ist.
+        Setzt ihr eine Baustelle oder plant ihr ein Gleis, speichert der Spieleserver sie, bis gebaut ist oder jemand sie abbricht. Daran steht
+        keine Kennung, und alle in der Welt dürfen sie abbrechen oder bauen. Wer etwas gesetzt, geplant, gebaut oder abgebrochen hat und wann,
+        steht wie alles andere rund 30 Tage im Protokoll.
         Texte, Bilder oder Sprache werden nicht gespeichert. Verlässt du die Welt oder wirst
         du herausgenommen, werden dein Name und dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen; was du gebaut hast,
         bleibt stehen. Geht die letzte Person oder kommt 400 Tage niemand, wird die ganze Welt gelöscht. In den technischen Sicherungen des
