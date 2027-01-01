@@ -4,6 +4,8 @@
  */
 import { counted } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { CITY_CLOSED, cityBars } from '@brett-und-blatt/fabrik-gelaende/stadtSperre';
+import { STADT_NEU } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
 import { STEPS, cellsAt, findPlace, kindOf, newProject, padsAt, progressOf, type Place, type Progress, type ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { occupiedAt, onVillage } from './village';
 
@@ -55,14 +57,27 @@ export const NO_ROOM = 'Hier ist kein Platz mehr für die Baustelle. Lass am Han
 /** Beginnt das Projekt; der Grund, wenn es nicht geht. */
 export function startProject(hill: Hill, kind: ProjectId): string | null {
   if (hill.project) return 'Hier gibt es schon ein Großprojekt.';
-  const place = placeFor(hill, kind);
-  if (!place) return NO_ROOM;
+  const place = newPlace(hill, kind);
+  if (typeof place === 'string') return place;
   hill.project = newProject(kind, place, hill.site.delivered);
   return null;
 }
 
-/** Eine freie Stelle, an der weder Stadt noch Siedlung stört. */
-export const placeFor = (hill: Hill, kind: ProjectId): Place | null => findPlace(hill, kind, occupiedAt(hill), (cell) => onVillage(hill, cell));
+/** Eine freie Stelle, an der weder Siedlung noch `barred` stört. */
+const search = (hill: Hill, kind: ProjectId, barred: (x: number, z: number) => boolean = () => false): Place | null => {
+  const occupied = occupiedAt(hill);
+  return findPlace(hill, kind, (x, z) => occupied?.(x, z) === true || barred(x, z), (cell) => onVillage(hill, cell));
+};
+
+/** Wo ein neues Projekt beginnt; sonst der Grund. Mit `stadt=neu` nicht in der neuen Stadt, außer der Kirche. */
+export function newPlace(hill: Hill, kind: ProjectId): Place | string {
+  const place = search(hill, kind, STADT_NEU ? cityBars(kind) : undefined);
+  if (place) return place;
+  return STADT_NEU && search(hill, kind) ? CITY_CLOSED : NO_ROOM;
+}
+
+/** Wohin eine begonnene Baustelle ausweicht: lieber vor die Stadt, sonst wie bisher überallhin, damit keine verloren geht. */
+export const placeFor = (hill: Hill, kind: ProjectId): Place | null => (STADT_NEU ? search(hill, kind, cityBars(kind)) : null) ?? search(hill, kind);
 
 /** `counted` fürs Alleinspiel: Baut jemand auf die Baustelle, zieht sie gleich ein Stück weiter, statt zu sperren. */
 export const countedHere = (hills: readonly Hill[], act: () => string | null): string | null => counted(hills, act, (hill, { kind }) => placeFor(hill, kind));

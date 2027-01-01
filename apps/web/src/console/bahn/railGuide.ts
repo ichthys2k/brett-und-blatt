@@ -3,6 +3,7 @@
  * abgesteckt ist; gemerkt wird nichts. Rein, ohne React, three und DOM. Die Sätze werden eingesprochen: Wer einen ändert, ändert
  * auch die Liste in `docs/spiele/bahnplanung.md`.
  */
+import { CITY_NO_RAIL } from '@brett-und-blatt/fabrik-gelaende/stadtSperre';
 import { BUILDING } from '@brett-und-blatt/fabrik';
 import { CELL_M, type LiveField } from '@brett-und-blatt/gelaende';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -133,6 +134,7 @@ export function ease(works: Works, pegs: readonly Peg[], field?: LiveField): Peg
 export function panelLine(works: Works, plan: Plan, pegs: readonly Peg[], seek: 'busy' | 'none' | null = null): string {
   if (seek) return seek === 'busy' ? PANEL_LINES.seeking : PANEL_LINES.none;
   if (pegs.length === 0) return PANEL_LINES.start;
+  if (plan.problems[0] === CITY_NO_RAIL) return CITY_NO_RAIL;
   if (!plan.from) return PANEL_LINES.away;
   if (works.waresAt(plan.from).length === 0) return PANEL_LINES.empty;
   const other = plan.survey.issues.find((i) => i.kind !== 'grade' && i.kind !== 'too-few');

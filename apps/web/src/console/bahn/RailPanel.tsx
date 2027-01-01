@@ -7,6 +7,7 @@ import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { gleisRueckgabe } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { sound } from '../../lib/sound';
+import { CITY_NO_RAIL } from '@brett-und-blatt/fabrik-gelaende/stadtSperre';
 import { goodsText } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { Runner } from '../fabrikGelaende/runner';
 import { BUILDS, GRADES, MAX_PLANS, MAX_RAILS, RADII, UP_STEP, asRailPlan, pegsOf, planRail, radiusOf, railPlanName, storeNear, trainTravel, warename, type Plan, type Rail, type RailPlan } from './railModel';
@@ -83,6 +84,7 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null, c
   const save = (): void => {
     if (!draft) return;
     if (city) return void city.planRail({ from: plan.from!, to: plan.to!, track: draft.track }, plans[editing], store.drafted);
+    if (plan.problems[0] === CITY_NO_RAIL) return setRefusal(CITY_NO_RAIL);
     if (earth?.taken(draft.track, others)) return setRefusal(EARTH_LINES.twice);
     if (earth && old && refOf(old) !== refOf(draft.track)) earth.drop(old);
     store.savePlan(draft);
