@@ -20,6 +20,7 @@ import { CELL, type Blocker, type WeltTeil } from '../spec';
 import { TUEFTEL_PLAETZE } from '../tueftelOrte';
 import { TURMPLATZ } from '../turm/sperre';
 import { TOR_ZELLEN } from '../stadt';
+import { torUeberhang } from '../tor/bauen';
 import { mitBlockern, mitRelief, type Welt } from '../welt';
 import { LAUF_PLATZ, stadtFlaeche } from './an';
 import { stadtBauten, zeilenBau, type Frei, type Kuerzungen } from './bauten';
@@ -207,11 +208,12 @@ export function neueStadt(welt: Welt): NeueStadt {
 export function torDecken(): Decke[] {
   const halb = (TOR_ZELLEN * CELL) / 2;
   const tief = (CELL * 1.9 * 0.8) / 2;
-  const ring = NEUE_TORE.map((t): Decke => {
+  const ring = NEUE_TORE.filter((t) => t.id !== 'tuebinger-tor').map((t): Decke => {
     const [rx, rz] = t.seite === 'n' || t.seite === 's' ? [halb, tief] : [tief, halb];
     return { x0: t.x - rx, z0: t.z - rz, x1: t.x + rx, z1: t.z + rz, von: STURZ, bis: 8 };
   });
-  return [...ring, ...TORE_NEU.map((t): Decke => ({ x0: t.x - DICKE / 2, z0: t.von, x1: t.x + DICKE / 2, z1: t.bis, von: STURZ, bis: MAUER_HOCH + 1 }))];
+  const sued = NEUE_TORE.find((t) => t.id === 'tuebinger-tor')!;
+  return [...ring, ...torUeberhang(sued.x, sued.z), ...TORE_NEU.map((t): Decke => ({ x0: t.x - DICKE / 2, z0: t.von, x1: t.x + DICKE / 2, z1: t.bis, von: STURZ, bis: MAUER_HOCH + 1 }))];
 }
 
 /** Füllt die leeren Viertel (`gruen.ts`); was steht, ein Weg ist oder freizuhalten ist, bleibt frei. */
