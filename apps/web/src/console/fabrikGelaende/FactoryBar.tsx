@@ -9,7 +9,10 @@ export interface FactoryBarProps {
   /** Wo man steht: an einem Platz der Fabrik, an der Grabstelle oder unterwegs. */
   at: 'factory' | 'dig' | 'away';
   toDig: () => void;
-  toFactory: () => void;
+  /** Von unterwegs: hinreisen und den Baumodus, die Gleise bzw. den Weg zum Lager gleich öffnen. */
+  toBuild: () => void;
+  toRail: () => void;
+  toStore: () => void;
   /** „Bauen“ am Platz. */
   build: (() => void) | null;
   /** Vor einem Lager: es öffnen. */
@@ -23,7 +26,7 @@ export interface FactoryBarProps {
   storeHint: string;
 }
 
-export function FactoryBar({ at, toDig, toFactory, build, store, hasRail, rail, buildHint, storeHint }: FactoryBarProps) {
+export function FactoryBar({ at, toDig, toBuild, toRail, toStore, build, store, hasRail, rail, buildHint, storeHint }: FactoryBarProps) {
   const slot = (art: ArtName, label: string, onPress: (() => void) | null, knopf: string, here = false): ReactNode => (
     <button type="button" className="hfa-werkzeug" data-knopf={knopf} aria-current={here ? 'location' : undefined} disabled={!onPress && !here} onClick={onPress ?? undefined}>
       <Sticker art={art} size={32} />
@@ -33,9 +36,9 @@ export function FactoryBar({ at, toDig, toFactory, build, store, hasRail, rail, 
   return (
     <nav className="hfa-leiste" aria-label="Fabrikspiel">
       {slot('graben', 'Graben', at === 'dig' ? null : toDig, 'zum-graben', at === 'dig')}
-      {slot('bauen', `Bauen${build ? buildHint : ''}`, build ?? toFactory, 'zum-bauen')}
-      {rail ?? (hasRail && at !== 'factory' && slot('bahn', 'Gleise verlegen', toFactory, 'zu-den-gleisen'))}
-      {slot('stack-yard', `Lager${store ? storeHint : ''}`, store ?? (at === 'factory' ? null : toFactory), 'lager')}
+      {slot('bauen', `Bauen${build ? buildHint : ''}`, build ?? toBuild, 'zum-bauen')}
+      {rail ?? (hasRail && at !== 'factory' && slot('bahn', 'Gleise verlegen', toRail, 'zu-den-gleisen'))}
+      {slot('stack-yard', `Lager${store ? storeHint : ''}`, store ?? (at === 'factory' ? null : toStore), 'lager')}
     </nav>
   );
 }
