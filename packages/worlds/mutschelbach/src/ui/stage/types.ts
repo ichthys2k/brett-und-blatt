@@ -179,7 +179,8 @@ export interface MutschelbachWorldViewProps {
   /** Turmbau zu mehreren (nur mit Spieleserver); ohne gibt es am Turmplatz nur die Runde gegen Bots. */
   turmOnline?: TurmOnline | undefined;
   /** `params`: Angaben für die Einrichtung, etwa die Miniaturwelt eines Spiel-Schauplatzes (`schauplatz=miniatur`). */
-  onOpenGame?: (gameId: string, mode?: 'local' | 'online', params?: Readonly<Record<string, string>>) => void;
+  /** `zurueckAn`: Ankunftsort nach der Partie, nur von den Spieltischen der neuen Stadt (`stadt=neu`). */
+  onOpenGame?: (gameId: string, mode?: 'local' | 'online', params?: Readonly<Record<string, string>>, zurueckAn?: string) => void;
   /** Portale: Kennung und Anzeige (Name, Symbol, Text); fehlt ein Portal, ist es „noch verschlossen“. `onUsePortal` geht hindurch. */
   portals?: readonly { id: string; name: string; symbol: string; text: string }[];
   onUsePortal?: (portalId: string) => void;

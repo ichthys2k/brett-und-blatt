@@ -11,7 +11,7 @@ import { TUEBINGEN_ORTE } from './land-tuebingen';
 import { PYRAMIDEN } from './pyramiden';
 import { SCHACH } from './schach';
 import { STADT_ORTE } from './stadt';
-import { stadtNeuAn } from '../stadtNeu/an';
+import { STADT_NEU, stadtNeuAn } from '../stadtNeu/an';
 import type { SpielOrt } from './teile';
 import { WIRTSHAUS } from './wirtshaus';
 
@@ -23,6 +23,7 @@ export const SPIELORTE: readonly SpielOrt[] = [SCHACH, WIRTSHAUS, PYRAMIDEN, ...
 /** Welche Orte die Adresse einschaltet. */
 export function spielorteAn(hash: string): readonly SpielOrt[] {
   const schalter = /[?&]spielorte=1(&|$)/.test(hash) ? SPIELORTE : /[?&]schach=1(&|$)/.test(hash) ? [SCHACH] : [];
-  // Mit `stadt=neu` stehen die Tische in den Vierteln immer.
-  return stadtNeuAn(hash) ? [...schalter, ...STADT_ORTE] : schalter;
+  // Mit `stadt=neu` stehen die Tische in den Vierteln immer, auch wenn der Rückweg aus einem Spiel den Schalter nicht mehr in
+  // der Adresse hat: Die neue Stadt selbst gilt ab dem Laden (`STADT_NEU`).
+  return STADT_NEU || stadtNeuAn(hash) ? [...schalter, ...STADT_ORTE] : schalter;
 }
