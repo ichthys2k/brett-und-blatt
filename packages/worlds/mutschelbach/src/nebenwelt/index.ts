@@ -18,7 +18,9 @@ export function nebenwelten(): Readonly<Record<TorWeltId, Nebenwelt>> {
 /** Die Szene, in der `(x, z)` liegt, oder `null` für die Stadt und ihr Land. */
 export function nebenweltAn(x: number, z: number): Nebenwelt | null {
   if (x < NEBEN_AB_X) return null;
-  return [...Object.values(nebenwelten()), ...stuben()].find((n) => Math.abs(x - n.mitte[0]) <= n.halb + 10 && Math.abs(z - n.mitte[1]) <= n.halb + 10) ?? null;
+  // Die Stuben liegen dicht beieinander, darum ein schmaler Rand.
+  const drin = (n: Nebenwelt, rand: number) => Math.abs(x - n.mitte[0]) <= n.halb + rand && Math.abs(z - n.mitte[1]) <= n.halb + rand;
+  return Object.values(nebenwelten()).find((n) => drin(n, 10)) ?? stuben().find((n) => drin(n, 2)) ?? null;
 }
 
 /** Ankunfts-Kennung nach einem Spiel aus einer Nebenwelt (Vertrag mit `NEBEN_SPIELE` der Web-App). */
