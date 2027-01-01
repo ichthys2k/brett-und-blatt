@@ -3,7 +3,7 @@ import { KnsBanner, KnsButton, KnsEmpty, KnsList, KnsListItem, KnsSection, KnsTe
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { builtinChain, BUILTIN_CHAIN_IDS } from '../../lib/escapeQuests';
-import { deleteChain, importChain, runOf, saveChain, useChains } from '../../lib/raetsel';
+import { deleteChain, importChain, loadChains, runOf, saveChain, useChains } from '../../lib/raetsel';
 import { paths } from '../../lib/router';
 import { LinkDialog } from '../LinkDialog';
 import { emptyChain } from './riddleDraft';
@@ -20,7 +20,8 @@ export function chainLink(chain: LockChain): string | null {
 
 function startView(chain: string | undefined): { view: View; bad: boolean } {
   if (!chain) return { view: { name: 'list' }, bad: false };
-  const own = BUILTIN_CHAIN_IDS.includes(chain) ? builtinChain(chain) : importChain(chain);
+  // `chain` ist die Kennung einer eingebauten oder gespeicherten Kette, sonst der Text einer geteilten.
+  const own = BUILTIN_CHAIN_IDS.includes(chain) ? builtinChain(chain) : (loadChains().find((c) => c.id === chain) ?? importChain(chain));
   return own ? { view: { name: 'play', chain: own }, bad: false } : { view: { name: 'list' }, bad: true };
 }
 
