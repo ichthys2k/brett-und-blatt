@@ -60,7 +60,7 @@ export const SCHACH: SpielOrt = {
   text: 'Eine Partie Schach am Gartentisch.',
   tisch: TISCH,
   reichweite: 3.2,
-  ankunft: [-2.2, 0.6],
+  ankunft: [1.4, 2.4],
   spiele: [{ id: 'chess', knopf: 'Schach spielen', params: { schauplatz: 'miniatur' } }],
   bauwerke: () => [
     { name: 'tisch', teile: [...tisch(TISCH), ...baenke(TISCH, 1.15), ...tischBrett()], nurWelt: true },

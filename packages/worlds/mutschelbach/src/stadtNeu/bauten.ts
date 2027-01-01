@@ -228,7 +228,10 @@ export function zeilenBau(frei: readonly Frei[], zeilen: readonly Zeile[] = ZEIL
     const [a, c, quer] = waagrecht ? [z.von[0], z.bis[0], z.von[1]] : [z.von[1], z.bis[1], z.von[0]];
     haeuser(haus, waagrecht, quer, a, c, z.durch, frei, kuerzungen);
     if (z.durch === undefined || !z.seite) continue;
+    const davor = haus.length;
     haeuser(haus, waagrecht, quer + z.seite * VERSATZ, z.durch - SCHUTZ_LANG / 2, z.durch + SCHUTZ_LANG / 2, undefined, frei, kuerzungen);
+    // Steht dort kein Haus (Straße zum Nordtor), gibt es auch nichts zu schließen: Das Ende ragte sonst in die Straße.
+    if (haus.length === davor) continue;
     // Das Ende zwischen Zeile und Sichtschutzhaus schließen.
     const ende = z.durch + SCHUTZ_LANG / 2 - 0.8;
     const [p, q] = [quer + z.seite * (TIEFE / 2 - 0.3), quer + z.seite * (VERSATZ - TIEFE / 2 + 0.3)].sort((m, n) => m - n) as [number, number];
