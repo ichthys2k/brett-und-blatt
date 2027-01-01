@@ -73,4 +73,35 @@ describe('Geländeaufträge in der gemeinsamen Stadt', () => {
     expect(city.work.orders).toEqual([]);
     expect(city.valueOf(key)).toBeNull();
   });
+
+  it('lässt die Arbeiter der Stadt abtragen und aufschütten, auf jedem Gerät gleich und unter der Kennung am Auftrag', () => {
+    const journal = new Journal();
+    const city = new DigCity(site(), place, { seq: 0, ms: 0, tick: 0 }, journal);
+    const device = work('all', BEN).live;
+    city.work.orderRule = 'all';
+    const dam: DigCommand = { k: 'order', shape: { kind: 'flat', a: { i: 10, j: 4 }, b: { i: 11, j: 5 }, step: 2 } };
+    for (const c of [shape(4), dam]) {
+      city.act(ANNA, c);
+      device.apply(ANNA, c);
+    }
+    journal.take(0);
+    for (let tick = 1; tick <= 6000; tick++) {
+      city.tick(tick * 50);
+      device.liveTick(tick * 50);
+    }
+    expect(city.work.orders.map((o) => o.done)).toEqual([true, true]);
+    expect(city.work.cm(4, 4)).toBeLessThan(toCm(10));
+    expect(device.snapshot()).toEqual(city.work.snapshot());
+    const noted = journal.take(6000 * 50);
+    expect(noted.length).toBeGreaterThan(0);
+    expect([...new Set(noted.map((entry) => entry.who))]).toEqual([ANNA]);
+  });
+
+  it('arbeitet in Gruppen und an angehaltenen Aufträgen nicht', () => {
+    const { live } = work('all');
+    live.apply(ANNA, shape(4));
+    live.apply(ANNA, { k: 'orderChange', id: live.orders[0]!.id, paused: true });
+    for (let tick = 1; tick <= 100; tick++) live.liveTick(tick * 50);
+    expect(live.cm(4, 4)).toBe(toCm(10));
+  });
 });

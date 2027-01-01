@@ -54,6 +54,8 @@ export const MAX_ORDERS_EACH = 4;
 const ORDER_ID = /^[a-z0-9-]{1,40}$/;
 /** So oft wird in der gemeinsamen Reihe nachgesehen, ob ein Auftrag fertig ist (Takte). */
 const FINISH_TICKS = 20;
+/** So oft tun die Arbeiter der Stadt einen Handgriff an den Geländeaufträgen. */
+const CREW_TICKS = TICKS_PER_SECOND;
 /** Weiter als so weit reicht keine Ecke, damit niemand mit riesigen Zahlen rechnen lässt. */
 const GRID_MAX = 1_000_000;
 const PERSON = /^[0-9a-f]{8}$/;
@@ -177,8 +179,29 @@ export class LiveDigWork extends DigWork {
     this.clock.ms = ms;
     this.chronicle?.acting(null, ms);
     this.settle(this.arrived);
+    if (this.tick % CREW_TICKS === 0) this.labour();
     if (this.tick % FINISH_TICKS === 0 && this.ordersNow.some((o) => !o.done)) this.finishOrders();
     if (this.sliding === 0) this.chronicle?.still();
+  }
+
+  /**
+   * Die Arbeiter der Stadt: je Aufruf ein Handgriff am dringendsten Auftrag. Alles hängt nur am gemeinsamen Stand, so rechnen Server
+   * und alle Geräte dasselbe, ohne dass etwas dazu gesichert wird. Ins Protokoll kommt die Änderung unter der Kennung am Auftrag.
+   */
+  private labour(): void {
+    if (this.orderRule === 'none' || !this.ordersNow.some((o) => !o.done && !o.paused)) return;
+    const mine = this.hand;
+    // Mit leeren Händen, nicht mit dem Werkzeug dessen, der gerade rechnet.
+    this.hand = newHand({ bag: EMPTY_BAG, gear: EMPTY_GEAR });
+    try {
+      const job = this.nextOrderJob();
+      if (!job) return;
+      this.chronicle?.acting(this.ordersNow.find((o) => o.id === job.order)!.by || null, this.clock.ms);
+      this.workOrder(job);
+    } finally {
+      this.hand = mine;
+      this.chronicle?.acting(null, this.clock.ms);
+    }
   }
 
   /** Ein Handgriff aus der gemeinsamen Reihe, auch der eigene. */
