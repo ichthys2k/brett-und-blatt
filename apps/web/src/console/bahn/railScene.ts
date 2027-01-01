@@ -112,11 +112,11 @@ export function railMeshes(line: Alignment, height: Height): Group {
 }
 
 /** Eine Planung: Schotterbett und Schienen durchsichtig, schwach auch dort, wo Boden davor liegt. */
-export function ghostMeshes(line: Alignment): Group {
+export function ghostMeshes(line: Alignment, tint = '#8fd3ff'): Group {
   const group = new Group();
   const bed = ribbon(line, -HALF, HALF, 0.12);
   const rails = [...ribbon(line, -GAUGE - 0.12, -GAUGE + 0.12, 0.3), ...ribbon(line, GAUGE - 0.12, GAUGE + 0.12, 0.3)];
-  for (const [points, color] of [[bed, '#8fd3ff'], [rails, '#ffffff']] as const) {
+  for (const [points, color] of [[bed, tint], [rails, '#ffffff']] as const) {
     for (const [opacity, depthTest] of [[0.45, true], [0.18, false]] as const) {
       const made = mesh(points, color);
       Object.assign(made.material as MeshLambertMaterial, { transparent: true, opacity, depthTest, depthWrite: false });

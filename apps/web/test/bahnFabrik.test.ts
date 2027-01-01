@@ -5,6 +5,7 @@ import { locate } from '@brett-und-blatt/gelaende';
 import { describe, expect, it, vi } from 'vitest';
 import { offerAt } from '../src/console/fabrikGelaende/Found';
 import { PANEL_LINES, arrowsAt, canEase, dockAt, ease, needOf, panelLine } from '../src/console/bahn/railGuide';
+import { preview } from '../src/console/bahn/railAim';
 import { solve } from '../src/console/bahn/railSuggest';
 import { createRailStore, type Seek } from '../src/console/bahn/railStore';
 import { TRAIN, asRailPlan, earthwork, endNear, planRail, railPlanName, readRailPlans, readRails, trainTravel, type Peg } from '../src/console/bahn/railModel';
@@ -137,6 +138,43 @@ describe('Bahn an der Fabrik', () => {
     store.removePeg(1);
     expect(stopped).toBe(1);
     expect(store.get().seek).toBeNull();
+  });
+
+  it('die Strecke folgt dem Zeiger und sagt, ob der Boden passt', () => {
+    const start = [peg(...START)];
+    expect(preview(works, [], peg(...END))).toBeNull();
+    expect(preview(works, start, peg(...END))).toMatchObject({ fits: true, line: expect.stringContaining('bis zum Lager, passt') });
+    expect(preview(works, [peg(...START, false)], peg(...END, false))).toMatchObject({ fits: false, line: expect.stringContaining('zu steil') });
+    // Unterwegs fehlt nur das Ende; führt die Strecke schon von Lager zu Lager, hängt nichts mehr am Zeiger.
+    expect(preview(works, start, peg(729, 912))).toMatchObject({ fits: true });
+    expect(preview(works, [peg(...START), peg(...END)], peg(729, 912))).toBeNull();
+    const store = createRailStore('zeiger', () => works, true);
+    store.open();
+    store.tap(...START);
+    store.aim.set({ x: END[0] + 0.2, z: END[1] - 0.3 });
+    expect(store.aim.get()).toEqual({ x: END[0], z: END[1] });
+    const pegs = store.get().pegs;
+    expect(preview(works, pegs, store.pegAt(...END))?.plan.to).not.toBeNull();
+    store.tap(...END);
+    expect(store.aim.get()).toBeNull();
+    expect(store.get().pegs).toHaveLength(2);
+  });
+
+  it('passt der zweite Tipp am Lager nicht, wird still ein Weg gesucht', () => {
+    const answers: Parameters<Seek>[1][] = [];
+    const store = createRailStore('suche', () => works, true, (_, done) => {
+      answers.push(done);
+      return () => undefined;
+    });
+    store.open();
+    store.tap(...START);
+    expect(answers).toHaveLength(0);
+    store.tap(...END);
+    // Am Start ohne Zahnstange ist die gerade Strecke zu steil.
+    expect(answers).toHaveLength(1);
+    const pegs = store.get().pegs;
+    answers[0]!(null);
+    expect(store.get()).toMatchObject({ seek: null, pegs });
   });
 
   it('der gewählte Halbmesser ändert den Verlauf', () => {
