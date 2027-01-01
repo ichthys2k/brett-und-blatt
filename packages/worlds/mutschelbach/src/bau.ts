@@ -61,6 +61,20 @@ export function turm(b: Bau, x: number, z: number, s: number, mitte: number, sol
 
 export type Seite = 'n' | 's' | 'o' | 'w';
 const OUTWARD_ROT: Record<Seite, KenneyRotY> = { o: 0, n: 90, w: 180, s: 270 };
+/** Richtung (x, z), in die eine Seite von einer Wand weg zeigt. */
+const NACH: Record<Seite, readonly [number, number]> = { o: [1, 0], n: [0, -1], w: [-1, 0], s: [0, 1] };
+
+/**
+ * Wo `banner-red`/`banner-green` stehen muss, damit seine Stange an der Fläche bei `(x, z)` (Wand oder Mast) anliegt und
+ * das Tuch nach `seite` hängt. Im Modell sitzt das Tuch 0,4 Einheiten neben dem Ursprung; wer `pos` einfach auf den Mast
+ * setzt, lässt die Fahne in der Luft hängen.
+ */
+export function bannerLage(x: number, z: number, seite: Seite, scale: number): { x: number; z: number; rotY: KenneyRotY } {
+  const [nx, nz] = NACH[seite];
+  const zurueck = 0.375 * scale - 0.01;
+  return { x: x - nx * zurueck, z: z - nz * zurueck, rotY: OUTWARD_ROT[seite] };
+}
+
 /** Dicke der Wandplatten: Modell 0,1 tief, gestreckt auf 0,24 m (wie im Dorf). */
 const PLATTE = 2.4;
 
