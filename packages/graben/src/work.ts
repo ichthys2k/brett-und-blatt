@@ -849,6 +849,12 @@ export class DigWork implements LiveField {
     return order ? orderState(order, this.ordersNow, this.soilNow, this.orderSite) : null;
   }
 
+  /** Wie `orderState`, schreibt aber nichts mit: für die gemeinsame Stadt, in der nur die Reihe den Stand ändert. */
+  peekOrderState(id: string): OrderState | null {
+    const order = this.ordersNow.find((o) => o.id === id);
+    return order ? orderState(order, this.ordersNow, this.soilNow, this.orderSite) : null;
+  }
+
   /**
    * Führt den nächsten Handgriff aus und gibt ihn zurück; `null` = nichts zu tun. Boden und Haufen ändern sich zusammen.
    * Nachrutschen rechnet wie immer `step`. `planned`: genau diesen Handgriff aus `nextOrderJob`, soweit er noch geht.

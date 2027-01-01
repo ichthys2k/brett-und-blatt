@@ -136,6 +136,8 @@ export class LiveDigWork extends DigWork {
   private done = false;
   private told = false;
   private chronicle: Chronicle | null = null;
+  /** Wo die Arbeiter der Stadt zuletzt Hand angelegt haben, nur zum Zeigen: gehört nicht zum Stand und ändert nichts am Rechnen. */
+  crew: readonly { order: string; i: number; j: number }[] = [];
   /**
    * `all`: Abgelegtes liegt für alle da, der Stand merkt sich niemanden. `own`: Nur wer es hingelegt hat, hebt es auf; dafür steht
    * die Kennung am Haufen. `gone`: Abgelegtes ist weg.
@@ -193,6 +195,8 @@ export class LiveDigWork extends DigWork {
    * und alle Geräte dasselbe, ohne dass etwas dazu gesichert wird. Ins Protokoll kommt die Änderung unter der Kennung am Auftrag.
    */
   private labour(): void {
+    const at: { order: string; i: number; j: number }[] = [];
+    this.crew = at;
     if (this.orderRule === 'none' || !this.ordersNow.some((o) => !o.done && !o.paused)) return;
     const mine = this.hand;
     // Mit leeren Händen, nicht mit dem Werkzeug dessen, der gerade rechnet.
@@ -206,6 +210,7 @@ export class LiveDigWork extends DigWork {
         const order = this.ordersNow.find((o) => o.id === job.order)!;
         this.chronicle?.acting(order.by || null, this.clock.ms);
         if (!this.workOrder(job)) return;
+        at.push({ order: job.order, i: job.i, j: job.j });
         used.set(order.id, (used.get(order.id) ?? 0) + 1);
         if (used.get(order.id)! >= (order.workers ?? CITY_CREW)) full.add(order.id);
       }

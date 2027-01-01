@@ -66,20 +66,25 @@ function stateText(work: DigWork, order: TerrainOrder, helpers: Helpers): string
   if (order.paused) return 'pausiert';
   const rest = `noch ${inWares(left.cutLeft + left.fillLeft)}`;
   const reach = order.targets.map(({ i, j }) => helpers?.(i, j) ?? null);
-  // Ohne Arbeiter, auch in der gemeinsamen Stadt, darf hier nichts am Auftrag gerechnet werden (`orderState` schreibt mit).
-  if (reach[0] === null) return `${rest}. Hier helfen keine Arbeiter.`;
-  if (!reach.includes(true)) return `${rest}. Zu weit von deiner Fabrik für die Arbeiter.`;
-  switch (work.orderState(order.id)) {
+  // In der gemeinsamen Stadt packen ihre eigenen Arbeiter an (`LiveDigWork.crew`). Dort darf zwischen den Takten nichts am
+  // Stand gerechnet werden, sonst rechnen Gerät und Server verschieden: deshalb nur nachsehen (`peekOrderState`).
+  const city = reach[0] === null && 'crew' in work && 'orderRule' in work && work.orderRule !== 'none';
+  if (!city && reach[0] === null) return `${rest}. Hier helfen keine Arbeiter.`;
+  if (!city && !reach.includes(true)) return `${rest}. Zu weit von deiner Fabrik für die Arbeiter.`;
+  switch (city ? work.peekOrderState(order.id) : work.orderState(order.id)) {
     case 'no-destination':
-      return `${rest}. Wohin damit? Gib eine Kippe in Auftrag oder baue ein Lagerhaus (Erde nimmt es nicht).`;
+      return `${rest}. Wohin damit? Gib eine Kippe in Auftrag${city ? '' : ' oder baue ein Lagerhaus (Erde nimmt es nicht)'}.`;
     case 'no-material':
       return order.dumpMaterials.length > 0
         ? `${rest}. Es fehlt, was auf diese Kippe darf (${wanted(order)}). Gib dazu ein Abtragen in Auftrag.`
         : `${rest}. Es fehlt Erde. Gib dazu ein Abtragen in Auftrag.`;
     case 'blocked':
       return `${rest}. Der Rest liegt unter etwas, das bleiben muss, oder braucht eine bessere Hacke.`;
-    default:
-      return rest;
+    default: {
+      if (!city) return rest;
+      const busy = (work.crew as readonly { order: string }[]).some((c) => c.order === order.id);
+      return `${rest}. ${busy ? 'Die Arbeiter der Stadt sind dran.' : 'Die Arbeiter der Stadt kommen noch.'}`;
+    }
   }
 }
 
