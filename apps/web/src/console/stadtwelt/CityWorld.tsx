@@ -198,7 +198,7 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.covered, spot, near, context, benutzen, tasten, baut: baut || railway.baut };
   return (
     <>
-      <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} planning={planning && !friends} />
+      <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} planning={!friends && (planning || !open)} />
       {railway.planning ? null : overlay(railway.offer)}
       {railway.overlay}
     </>

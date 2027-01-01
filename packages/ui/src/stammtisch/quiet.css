@@ -447,3 +447,10 @@
   background: radial-gradient(circle at 50% 40%, #4a3320, #24180e 75%);
   font-size: clamp(2rem, 8cqh, 4.5rem);
 }
+
+/* Sehr niedrig (Handy quer im Browser): ohne die Zeile des Gastgebers verdecken sich Ansagen, Einsätze und Namensschilder nicht. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .bub-quiet-host {
+    display: none;
+  }
+}

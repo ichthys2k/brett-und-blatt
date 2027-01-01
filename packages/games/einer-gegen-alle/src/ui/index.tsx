@@ -1,4 +1,4 @@
-import { answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionBody, QuestionStem, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { intoViewOnMount, answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionBody, QuestionStem, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { answerMsOf, CLASS_LEARN_MIN, challengerOf, classLearningReport, classSize, type ClassMove, type ClassQuestion, type ClassState } from '../rules';
 import './styles.css';
@@ -244,7 +244,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         <>
           <Outcome view={view} me={me} question={question} speakingKind={revealKind} />
           {canNext && (
-            <button type="button" className="egk-next bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
+            <button ref={intoViewOnMount} type="button" className="egk-next bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
               Weiter ▸
             </button>
           )}

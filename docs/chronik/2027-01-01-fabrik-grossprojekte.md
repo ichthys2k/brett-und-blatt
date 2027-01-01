@@ -1,0 +1,1 @@
+**1.1.2027 – Fabrik, Großprojekte im Spiel (Refs #2577).** In der eigenen Fabrik (`aufbau=1`) gehören die sieben Großprojekte dazu, ohne `grossprojekt=1` (`fabrikGelaende/projectSite.ts`); unterwegs zeigt sich der Knopf erst, wenn eines läuft, begonnen wird unter „Bauen → Mehr“. Gemeinsame Städte und die Kirche auf dem Kirchberg bleiben hinter dem Adresszusatz.

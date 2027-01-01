@@ -1379,7 +1379,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       <main
         ref={tableRef}
         data-human-moves={0}
-        className={`bub-table relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain ${fullBleed ? 'p-0' : collapsedSide ? 'px-1 py-0' : 'px-3 side:py-2 side:px-4'}`}
+        className={`bub-table relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain ${fullBleed ? 'p-0' : collapsedSide ? 'p-1' : 'px-3 side:py-2 side:px-4'}`}
         data-category={categoryOf(info.id)}
         data-collapsed={collapsedSide || undefined}
         data-paused={(session.paused && !result) || undefined}

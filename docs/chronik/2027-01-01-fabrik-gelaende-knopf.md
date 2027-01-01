@@ -1,0 +1,1 @@
+**1.1.2027 – Fabrik, „Gelände“ in der gemeinsamen Leiste (Refs #2577).** Öffnet „Gelände planen“ direkt (`FactoryBar.tsx`, `DigBinding.planOpener`, `WorldStage.tsx`); hochkant sind die Plätze der Leiste schmaler.

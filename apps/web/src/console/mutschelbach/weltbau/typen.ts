@@ -94,6 +94,8 @@ export interface EditorZustand {
   basis: (x: number, z: number) => number;
   vorlage: Vorlage | null;
   viertel: number;
+  /** Vorlage beim Stempeln spiegeln. */
+  gespiegelt: boolean;
   doc: WeltBau;
   teile: readonly AufgeloestesTeil[];
   boxen: ReadonlyArray<KenneyBox | null>;

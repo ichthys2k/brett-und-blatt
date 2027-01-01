@@ -1,4 +1,4 @@
-import { AnswerPad, answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, QuestionStem, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { intoViewOnMount, AnswerPad, answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, QuestionStem, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { RELAY_LEARN_MIN, relayLearningReport, writerOf, type RelayGroup, type RelayMove, type RelayState } from '../rules';
 import './styles.css';
@@ -140,7 +140,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
                   </button>
                 ))}
               </div>
-              <button type="button" className="trl-submit bub-game-button bub-game-primary" disabled={!canPick || chosen === null} onClick={() => chosen !== null && onMove({ type: 'pick', option: chosen })}>
+              <button ref={chosen !== null ? intoViewOnMount : undefined} type="button" className="trl-submit bub-game-button bub-game-primary" disabled={!canPick || chosen === null} onClick={() => chosen !== null && onMove({ type: 'pick', option: chosen })}>
                 Das ist unsere Antwort
               </button>
             </>
@@ -158,7 +158,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
               </p>
               {question.info && <p className="trl-info bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>{math(question.info)}</p>}
               {canNext && (
-                <button type="button" className="trl-submit bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
+                <button ref={intoViewOnMount} type="button" className="trl-submit bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
                   Weiter ▸
                 </button>
               )}

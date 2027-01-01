@@ -16,6 +16,7 @@ import type { GroundLayer, GroundMark, StageApi, StageLive } from '@brett-und-bl
 import { LAND_GROUPS } from '../hud';
 import { freshRows, readLandFx } from '../rules';
 import { DUTIES, GROUND_PARTS, MAP_SIZE, UNIT_KINDS, type BuildingKind, type Duty, type LandAbility, type LandFrame, type UnitKind } from '../types';
+import { Hinter, pushArea, type TeamStand } from './hints';
 import { LEAD_ORDER, buildingOf, unitOf } from './kinds';
 
 /*
@@ -72,6 +73,9 @@ export class LandSession {
   formation: Formation = 'haufen';
   buildPage = false;
   pings: PingView[] = [];
+  /** Flächenanteil des eigenen Teams über die Runde (Prozent). */
+  area = { t: 0, values: [] as number[] };
+  hinter = new Hinter();
   /** Eigene Beiträge der Runde (nur für den Text am Ende, kein Vergleich). */
   deeds = { orders: 0, builds: 0, trains: 0 };
 
@@ -128,6 +132,8 @@ export class LandSession {
     this.ghost = null;
     this.buildPage = false;
     this.pings = [];
+    this.area = { t: 0, values: [] };
+    this.hinter = new Hinter();
     this.deeds = { orders: 0, builds: 0, trains: 0 };
     this.seen = { fx: { last: 0 }, news: { last: 0 }, pings: { last: 0 }, phrases: { last: 0 } };
     this.started = false;
@@ -141,6 +147,7 @@ export class LandSession {
     this.started = true;
     this.frame = f;
     this.book.apply(rows, now);
+    pushArea(this.area, f.t, (f.s[f.team - 1] ?? 0) / 10);
     const cells = this.ground.paint!;
     const part = cells.length / GROUND_PARTS;
     unpackGrid(f.g.d, cells.subarray(f.g.i * part, (f.g.i + 1) * part));
@@ -325,6 +332,25 @@ export class LandSession {
   stock(): { color: number; wood: number; used: number; supply: number; perMinute: number } {
     const [color, wood, used, supply, perMinute] = this.frame?.v ?? [0, 0, 0, 0, 0];
     return { color, wood, used, supply, perMinute };
+  }
+  /** Was das eigene Team gerade hat und braucht (für die Hinweise). */
+  teamStand(): TeamStand {
+    const workers = this.ownUnits('bauer').map((v) => this.note(v.id));
+    const carrying = (kind: 0 | 1) => workers.filter((n) => n.load > 0 && n.loadKind === kind).length;
+    const buildings = this.ownBuildings();
+    const faded = buildings.find((b) => !(b.flags & FLAG_UNBUILT) && b.dry < 0.7);
+    const { color, wood, used, supply } = this.stock();
+    return {
+      color,
+      wood,
+      used,
+      supply,
+      idle: workers.filter((n) => n.duty === 'frei').length,
+      carryColor: carrying(0),
+      carryWood: carrying(1),
+      hutComing: buildings.some((b) => buildingOf(b.kind) === 'huette' && !!(b.flags & FLAG_UNBUILT)),
+      faded: faded ? buildingOf(faded.kind) : null,
+    };
   }
   isRemembered(v: ActorView): boolean {
     return (v.flags & FLAG_REMEMBERED) !== 0;

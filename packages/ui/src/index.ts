@@ -238,3 +238,4 @@ export { useFigureWalk, walkPlan, type FigureWalkOptions, type FigureWalkState, 
 export { figureSvg, FIGURE_VIEWS, type FigureView, type FigureSvgOptions } from './figure/figureSvg';
 export { buildTopicCatalog, displayVariant, type CatalogTopic, type DisplayVariant } from './packs/learnTopics';
 export { ClassLevelChooser, RiddleVoice, loadClassRiddles, setClassLevel, useClassLevel, useRiddleStock, type RiddleStock } from './classLevel';
+export { intoViewOnMount } from './intoView';

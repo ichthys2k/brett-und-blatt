@@ -1,6 +1,7 @@
 /*
- * Das Großprojekt eines Bauplatzes, wie es in der Welt steht (#2577, Z5). Bis zur Probe mit Kindern nur mit `?grossprojekt=1` zu
- * sehen; ohne den Link bleibt ein begonnenes im Stand liegen. Regeln in `projects.ts`. Ohne three und React.
+ * Das Großprojekt eines Bauplatzes, wie es in der Welt steht (#2577, Z5). Im Fabrikspiel (`aufbau=1`) gehört es dazu; in den
+ * gemeinsamen Städten nur mit `?grossprojekt=1`, sonst bleibt ein begonnenes im Stand liegen. Regeln in `projects.ts`. Ohne
+ * three und React.
  */
 import { counted } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
@@ -10,7 +11,8 @@ import { STEPS, cellsAt, findPlace, kindOf, newProject, padsAt, progressOf, type
 import { occupiedAt, onVillage } from './village';
 
 /** Der Adressteil wird jedes Mal gelesen: Er kann sich ohne Neuladen ändern. */
-export const projectsOn = (): boolean => /[?&]grossprojekt=1\b/.test(globalThis.location?.hash ?? '');
+export const projectsAsked = (): boolean => /[?&]grossprojekt=1\b/.test(globalThis.location?.hash ?? '');
+export const projectsOn = (): boolean => projectsAsked() || /[?&]aufbau=1\b/.test(globalThis.location?.hash ?? '');
 
 export interface ProjectPad {
   x: number;
