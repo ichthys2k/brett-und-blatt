@@ -72,6 +72,11 @@ export const ZEILEN: readonly Zeile[] = [
   { von: [-30, 20], bis: [-30, 30] },
   { von: [-20, 30], bis: [-20, 114], durch: 72, seite: -1 },
   { von: [30, 30], bis: [30, 114], durch: 62, seite: 1 },
+  // Am Portalplatz sind die Zeilen unterbrochen: Riegel dahinter, damit man nicht gerade hindurchsieht. Im Osten bleibt der
+  // Weg zum Ostbahnhof (z = 43) frei.
+  { von: [62, 14.6], bis: [62, 40.4] },
+  { von: [62, 45.6], bis: [62, 58] },
+  { von: [12, 57.5], bis: [27.2, 57.5] },
 ];
 
 /** Torlücke der Durchgänge, Abstand und Länge des Sichtschutzhauses, Tiefe der Häuser. */

@@ -31,7 +31,8 @@ describe('Glockenlauf vor der Mauer', () => {
   it('der Start ist vom Gartentor aus zu Fuß zu erreichen', () => {
     const [sx, , sz] = RASTPLAETZE[0]!.pos;
     let p: [number, number] = [54, 0];
-    for (const [zx, zz] of [[61.2, 0], [61.2, 57], [sx, sz]] as const) {
+    // Östlich am Riegel hinter dem Portalplatz (x = 62) vorbei.
+    for (const [zx, zz] of [[68, 0], [68, 57], [sx, sz]] as const) {
       for (let i = 0; i < 4000 && Math.hypot(zx - p[0], zz - p[1]) > 0.3; i += 1) {
         const d = Math.hypot(zx - p[0], zz - p[1]);
         p = welt.gehe(p[0], p[1], ((zx - p[0]) / d) * 0.1, ((zz - p[1]) / d) * 0.1, 0.4);

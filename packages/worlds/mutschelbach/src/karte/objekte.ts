@@ -13,7 +13,8 @@ import { gasthof } from '../gasthof';
 import { muehle, RAD_R } from '../muehle';
 import { FELDFLUR, freieParzellen } from '../feldflur';
 import { LAGEN, rectWelt, type Lage } from '../lage';
-import { CELL } from '../spec';
+import { placementBox } from '@brett-und-blatt/kenney3d/light';
+import { CELL, type WeltTeil } from '../spec';
 import { BLOCK_B, SOCKEL, TAFEL } from '../turm/platz';
 import type { Welt } from '../welt';
 
@@ -29,8 +30,9 @@ export type KartenDing =
   | { art: 'baum' | 'fels' | 'zelt' | 'kaktus'; x: number; z: number; r: number; farbe?: readonly [number, number, number] };
 
 /** Blocker, die auf der Karte als Gebäude bzw. Mauer erscheinen. */
-const DACH = /^(haus|fuell-haus|brettgasse-haeuser|rathaus|gasthaus|laden|marienkirche|schachturm|labor$|markt)/;
-const MAUER = /^(stadtmauer|achalm|tuebinger-tor|nordtor|gartentor)/;
+const DACH = /^(haus|fuell-haus|brettgasse-haeuser|rathaus|gasthaus|laden|marienkirche|schachturm|labor$|markt|stadtneu-haus|stadtneu-glockenturm)/;
+/* Die Herkünfte `stadtneu-…`, `viertel-wirtshaus-…` und die Bahnhofstore gibt es nur in der neuen Stadt (`stadt=neu`). */
+const MAUER = /^(stadtmauer|achalm|tuebinger-tor|nordtor|gartentor|bahnhofstor|stadtneu-(mauer|zeile|kirchberg)|viertel-wirtshaus-(mauer|tor))/;
 
 /** Kantenlänge eines Ablagefelds in Metern. */
 const FELD = 128;
@@ -59,7 +61,11 @@ export class KartenObjekte {
     }
     for (const t of welt.teile) {
       if (t.from === 'wald') this.lege(ausTeil(t));
-      else if (t.model === 'road') this.lege({ art: 'strasse', x0: t.pos[0]! - CELL / 2, z0: t.pos[2]! - CELL / 2, x1: t.pos[0]! + CELL / 2, z1: t.pos[2]! + CELL / 2 });
+      // Die neuen Wege sind lange, gestreckte Platten: ihr ganzer Grundriss zählt.
+      else if (t.from === 'stadtneu-wege') {
+        const { min, max } = placementBox(t as WeltTeil);
+        this.lege({ art: 'strasse', x0: min[0], z0: min[2], x1: max[0], z1: max[2] });
+      } else if (t.model === 'road') this.lege({ art: 'strasse', x0: t.pos[0]! - CELL / 2, z0: t.pos[2]! - CELL / 2, x1: t.pos[0]! + CELL / 2, z1: t.pos[2]! + CELL / 2 });
       else if (t.from === 'schmuck') this.lege(ausTeil(t));
     }
     const orte = baueBiome(welt, ALLE_BIOME, { ohneStreuung: true, gebaut: welt.kollision });
