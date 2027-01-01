@@ -1,6 +1,6 @@
 /* Arbeiter an Geländeaufträgen (P9): Baustellen zuerst, nichts geht verloren, nichts davon wird gesichert. */
 import { BUILDING, WARE, changeStock } from '@brett-und-blatt/fabrik';
-import { TILE_CELLS, flat, toCm, type HeightField, type OrderPoint, type Strata } from '@brett-und-blatt/gelaende';
+import { ORDER_TOLERANCE, TILE_CELLS, UNITS_PER_WARE, flat, toCm, type HeightField, type OrderPoint, type Strata } from '@brett-und-blatt/gelaende';
 import { DigWork, type WorkPlace } from '@brett-und-blatt/graben';
 import { createWorksite, loadWorksite, saveWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { describe, expect, it } from 'vitest';
@@ -163,5 +163,68 @@ describe('Arbeiter an Geländeaufträgen', () => {
     expect(far.work.giveOrder(rect(WEST - 410, WEST - 406, 100))).not.toBeNull();
     far.run(60);
     expect([far.work.soil.length, far.erde.arbeiter.length]).toEqual([0, 0]);
+  });
+});
+
+describe('Aushub, den keine Aufschüttung braucht', () => {
+  const schicht = (material: 2 | 4): Strata => ({ version: 1, bands: () => [{ material, bottom: -5000 }] });
+
+  function grube(strataHier: Strata, baue?: (works: Works) => void) {
+    const dort = { base, strata: strataHier };
+    const works = new Works(new Hill(dort), dort);
+    // Ohne Anlieferung steht das Haus sofort.
+    baue?.(works);
+    starteAnlieferung(works);
+    const work = new DigWork(createWorksite('probe'), { ...place, strata: strataHier });
+    work.grounds = works.hills.flatMap((hill) => hill.orderGround ?? []);
+    const erde = (works.erdarbeit = new Erdarbeit(works, work));
+    const run = (seconds: number): void => {
+      for (let s = 0; s < seconds; s++) {
+        laufe(works, works.hills[0]!.site.tick + 20);
+        erde.schritt(works.hills[0]!.site.tick);
+        for (let n = 0; n < 20; n++) work.step(0.05, IDLE);
+      }
+    };
+    const lager = (ware: number): number => works.hills.reduce((n, { site }) => n + (site.stock[ware] ?? 0)
+      + [...site.buildings.values()].reduce((m, b) => m + (b.type.kind === 'store' ? (b.input[ware] ?? 0) : 0), 0), 0);
+    return { work, run, lager };
+  }
+
+  /** Was der Aushub an Einheiten ergab, steckt ganz im Lager oder (unter einer Ware) noch im Haufen. */
+  function traegtEin(material: 2 | 4, ware: number, baue?: (works: Works) => void): void {
+    const { work, run, lager } = grube(schicht(material), baue);
+    const vorher = lager(ware);
+    expect(work.giveOrder(PIT)).not.toBeNull();
+    run(900);
+    expect(work.orders.map((o) => o.done)).toEqual([true]);
+    const rest = work.soil.reduce((n, h) => n + h[3], 0);
+    expect(rest).toBeLessThan(UNITS_PER_WARE);
+    const geholt = (lager(ware) - vorher) * UNITS_PER_WARE + rest;
+    // Die Wände rutschen nach: Aus der Grube kommt mindestens, was die Sollpunkte tiefer liegen.
+    expect(geholt).toBeGreaterThanOrEqual(PIT.length * (100 - ORDER_TOLERANCE));
+  }
+
+  it('wird als Baustoff ins Baulager getragen', () => traegtEin(4, WARE.limestone));
+
+  it('kommt ins Lagerhaus, wenn sich damit nicht bauen lässt', () => traegtEin(2, WARE.clay, (works) => {
+    // Auf dem Talplatz: Bis dorthin kommt, wer an der Grube arbeitet.
+    const { side } = works.hills[1]!.area;
+    expect(works.build(1, { art: 'haus', type: BUILDING.store, feld: 30 * side + 30, ware: -1 })).toBeNull();
+  }));
+
+  it('bleibt ohne Lager im Boden', () => {
+    const { work, run } = grube(schicht(2));
+    const order = work.giveOrder(PIT)!;
+    run(60);
+    expect(work.soil).toEqual([]);
+    expect(work.orderState(order.id)).toBe('no-destination');
+  });
+
+  it('bleibt bei Erde aus: sie ist keine Ware', () => {
+    const { work, run } = grube(strata);
+    const order = work.giveOrder(PIT)!;
+    run(60);
+    expect(work.soil).toEqual([]);
+    expect(work.orderState(order.id)).toBe('no-destination');
   });
 });

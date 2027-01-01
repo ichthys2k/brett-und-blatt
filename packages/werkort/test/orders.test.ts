@@ -1,6 +1,6 @@
 import { MATERIALS, type TerrainOrder } from '@brett-und-blatt/gelaende';
 import { describe, expect, it } from 'vitest';
-import { changeSoil, createWorksite, loadWorksite, orderRows, readOrders, saveWorksite, shownEntries, type SavedWorksite, type Worksite } from '../src';
+import { WORKSITE_FORMAT, changeSoil, createWorksite, loadWorksite, orderRows, readOrders, saveWorksite, shownEntries, type SavedWorksite, type Worksite } from '../src';
 
 const WORLD = { ground: 1, strata: 1 };
 const [SOIL, CLAY] = MATERIALS.map((m) => m.id) as [number, number];
@@ -33,7 +33,7 @@ describe('Geländeaufträge im Speicherstand', () => {
     expect(Object.keys(saved)).not.toContain('erdhaufen');
     expect(loaded(head(saved, 8))).toMatchObject({ orders: [], soil: [] });
     expect(loadWorksite(head(saveWorksite(worksite()), 8), WORLD)).toEqual({ ok: false, reason: 'broken' });
-    expect(loadWorksite(head(saved, 10), WORLD)).toEqual({ ok: false, reason: 'newer' });
+    expect(loadWorksite(head(saved, WORKSITE_FORMAT + 1), WORLD)).toEqual({ ok: false, reason: 'newer' });
   });
 
   it('nimmt nichts Beschädigtes an und hält Unbekanntes für neuer', () => {

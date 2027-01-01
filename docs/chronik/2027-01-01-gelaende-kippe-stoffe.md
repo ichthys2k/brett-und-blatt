@@ -1,0 +1,1 @@
+**01.01.2027 – Kippe nur für bestimmte Stoffe (Refs #2577).** Beim Planen einer Kippe wählbar: alles, Erde, Lehm, Sand oder Kalk (`packages/graben/src/plan.ts`, `ui/planen.tsx`). Keine neue Speicherfassung, `CITY_RULES` .28.

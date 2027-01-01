@@ -5,8 +5,7 @@
  */
 import {
   CELL_M, DigSite, MAX_ORDER_POINTS, checkOrder, orderProgress, Forest, Land, MATERIALS, MAX_REGION_TILES, SLOT_CELLS, SPECIES, TILE_CELLS, UNITS_PER_WARE, checkRegion, connectedLand, inRegion, landId, nearestPoint, nearestSlot, regionIndex, touches, validColumn,
-  type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions, type OrderIssue, type OrderPoint, type TerrainOrder,
-} from '@brett-und-blatt/gelaende';
+  type Cm, type Column, type HeightField, type LandPiece, type LiveField, type MaterialId, type Region, type SpeciesId, type Strata, type TerrainCommand, type WorldVersions, type OrderIssue, type OrderPoint, type TerrainOrder, MAX_ORDER_WORKERS } from '@brett-und-blatt/gelaende';
 import { amountOf, changeMaterial, changeSaplings, changeSoil, changeWare, creditDug, openPit, putDug, saplingsOf, setTool, MAX_STATIONS, change, cornersOf, cutAt, freshCuts, freshHeaps, heapAt, withCut, withHeap, withoutHeap,
   type Account, type Bag, type Credit, type Gear, type Grove, type Heap, type JobRecord, type Pit, type SoilHeap, type Station, type StationKind, type WildCut, type Worksite } from '@brett-und-blatt/werkort';
 import { checkJob, type JobState, type Scene } from '@brett-und-blatt/anliegen';
@@ -14,8 +13,8 @@ import { WARE, WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
-import { planTargets, type PlanShape } from './plan';
-import { heapSpot, nextOrderJob, orderState, renewJob, scopedSite, type OrderJob, type OrderScope, type OrderSite, type OrderState } from './orders';
+import { planTargets, type PlanShape, isBatter, dumpMaterialsOf } from './plan';
+import { heapSpot, nextOrderJob, orderState, renewJob, scopedSite, type OrderJob, type OrderScope, type OrderSite, type OrderState, spareUnits } from './orders';
 import { layAt } from './heaps';
 import { type Depot, broughtTo, goodsLeft, jobPoints, needsFactory, type JobSite } from './jobs';
 import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
@@ -126,6 +125,8 @@ export interface OrderExtras {
   ref?: string;
   /** Von einer Stützmauer gehalten; hier rutscht nichts. */
   walled?: TerrainOrder['walled'];
+  /** Was beim Aufschütten darauf darf; leer = alles. */
+  dumpMaterials?: TerrainOrder['dumpMaterials'];
 }
 
 /** Ein gebautes Gleis: die Kennung seines Auftrags und die Punkte, auf denen es liegt. */
@@ -720,7 +721,7 @@ export class DigWork implements LiveField {
   /** Gibt in Auftrag, was in der Oberfläche geplant wurde; `false` = es geht nicht. */
   givePlan(shape: PlanShape): boolean {
     const targets = planTargets(this, shape);
-    return targets !== null && this.giveOrder(targets) !== null;
+    return targets !== null && this.giveOrder(targets, { dumpMaterials: dumpMaterialsOf(shape) }) !== null;
   }
 
   /** Darf diese Person den Auftrag anhalten, umstellen oder abbrechen? */
@@ -728,9 +729,24 @@ export class DigWork implements LiveField {
     return true;
   }
 
+  /** Darf eine neue Fläche diesem Auftrag Punkte seiner Böschung abnehmen? */
+  protected yields(_order: TerrainOrder): boolean {
+    return true;
+  }
+
+  /** Die Aufträge, wie sie neben diesen Sollpunkten weiterliefen: Wo die neue Fläche in eine Böschung reicht, gilt nur noch sie. */
+  private clearedFor(targets: readonly OrderPoint[]): readonly TerrainOrder[] {
+    const taken = new Set(targets.map(({ i, j }) => `${i},${j}`));
+    return this.ordersNow.flatMap((order) => {
+      if (order.done || order.origin === 'rail' || !this.yields(order) || !order.targets.some(({ i, j }) => taken.has(`${i},${j}`))) return [order];
+      const left = order.targets.filter((p) => !taken.has(`${p.i},${p.j}`) || !isBatter(this, order, p));
+      return left.length === 0 ? [] : [left.length === order.targets.length ? order : { ...order, targets: left }];
+    });
+  }
+
   /** Was gegen diese Sollpunkte spricht; leer = sie lassen sich in Auftrag geben (ob Kacheln geschlossen sind, zeigt erst `giveOrder`). `instead`: Kennung des Auftrags, den sie ersetzen sollen. */
   orderIssues(targets: readonly OrderPoint[], extras: OrderExtras = {}, instead = 'neu'): OrderIssue[] {
-    return checkOrder(newOrder(instead, targets, extras), this, (i, j) => (this.mayChange(i, j) ? null : this.railAt(i, j) ? 'rail' : 'built'), { others: this.ordersNow });
+    return checkOrder(newOrder(instead, targets, extras), this, (i, j) => (this.mayChange(i, j) ? null : this.railAt(i, j) ? 'rail' : 'built'), { others: this.clearedFor(targets) });
   }
 
   /**
@@ -749,14 +765,19 @@ export class DigWork implements LiveField {
     }
     const last = this.ordersNow.reduce((max, { id }) => Math.max(max, Number(/^auftrag-(\d+)$/.exec(id)?.[1] ?? 0)), 0);
     const order = newOrder(`auftrag-${last + 1}`, targets, extras);
-    this.ordersNow = [...this.ordersNow, order];
+    this.ordersNow = [...this.clearedFor(targets), order];
     this.count++;
     return order;
   }
 
-  /** Pause und Vorrang. */
-  changeOrder(id: string, change: Partial<Pick<TerrainOrder, 'paused' | 'prio'>>): void {
-    this.ordersNow = this.ordersNow.map((o) => (o.id === id ? { ...o, ...change } : o));
+  /** Pause, Vorrang und Arbeiterzahl (0 = keine Grenze). */
+  changeOrder(id: string, { workers, ...change }: Partial<Pick<TerrainOrder, 'paused' | 'prio' | 'workers'>>): void {
+    this.ordersNow = this.ordersNow.map((o) => {
+      if (o.id !== id) return o;
+      const { workers: before, ...rest } = { ...o, ...change };
+      const limit = workers ?? before ?? 0;
+      return limit > 0 ? { ...rest, workers: Math.min(limit, MAX_ORDER_WORKERS) } : rest;
+    });
     this.count++;
   }
 
@@ -780,7 +801,25 @@ export class DigWork implements LiveField {
   /** Der nächste Handgriff an den Aufträgen (`orders.ts`); `null` = gerade ist nichts zu tun. `scope`: nur, was es zulässt. */
   nextOrderJob(scope?: OrderScope): OrderJob | null {
     this.finishOrders();
-    return nextOrderJob(this.ordersNow, scope?.soil ?? this.soilNow, scope ? scopedSite(this.orderSite, scope) : this.orderSite);
+    return nextOrderJob(this.ordersNow, scope?.soil ?? this.soilNow, scope ? scopedSite(this.orderSite, scope) : this.orderSite, scope?.full);
+  }
+
+  /** Welche Stoffe ein Lager nimmt; setzt, wer die Aufträge abarbeiten lässt. */
+  keeps: ((material: MaterialId, i: number, j: number) => boolean) | null = null;
+
+  /** So viele Einheiten dieses Stoffs liegen übrig und können ins Lager. */
+  spare(material: MaterialId): number {
+    return spareUnits(this.ordersNow, this.soilNow, this.orderSite, material);
+  }
+
+  /** Nimmt höchstens `units` aus einem Aushubhaufen; zurück kommt, wie viele es waren. */
+  takeSoil(i: number, j: number, material: MaterialId, units: number): number {
+    const there = this.soilNow.find((h) => h[0] === i && h[1] === j && h[2] === material)?.[3] ?? 0;
+    const taken = Math.min(units, there);
+    if (taken <= 0) return 0;
+    this.soilNow = changeSoil(this.soilNow, i, j, material, -taken)!;
+    this.count++;
+    return taken;
   }
 
   orderState(id: string): OrderState | null {
@@ -804,6 +843,7 @@ export class DigWork implements LiveField {
     return {
       cm: (i, j) => this.cm(i, j),
       top: (i, j) => this.orderEntry(i, j)?.site.top(i, j).material ?? null,
+      keeps: (material, i, j) => this.keeps?.(material, i, j) ?? false,
       blocked: (kind, i, j) => {
         const entry = this.orderEntry(i, j);
         if (!entry || !this.mayChange(i, j) || standsOn(this.stationsNow, i, j) || this.helpedAt(i, j)) return true;
@@ -1219,8 +1259,8 @@ export class DigWork implements LiveField {
   }
 }
 
-const newOrder = (id: string, targets: readonly OrderPoint[], { origin = 'manual', ref = '', walled = [] }: OrderExtras = {}): TerrainOrder =>
-  ({ id, origin, ref, by: '', prio: 1, paused: false, done: false, dumpMaterials: [], targets, walled });
+const newOrder = (id: string, targets: readonly OrderPoint[], { origin = 'manual', ref = '', walled = [], dumpMaterials = [] }: OrderExtras = {}): TerrainOrder =>
+  ({ id, origin, ref, by: '', prio: 1, paused: false, done: false, dumpMaterials, targets, walled });
 
 /** Dieselbe Liste, `n`-mal so viel. */
 const times = (needs: readonly Need[], n: number): Need[] => needs.map((need) => ({ ...need, count: need.count * n })).filter(({ count }) => count > 0);
