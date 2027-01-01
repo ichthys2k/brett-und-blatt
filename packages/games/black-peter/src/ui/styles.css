@@ -38,6 +38,11 @@
 }
 
 .bp-name {
+  /* Viele Mitspielende am Handy quer: lange Namen kürzen statt in den Nachbarplatz zu laufen. */
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.85rem;
   font-weight: 600;
 }
