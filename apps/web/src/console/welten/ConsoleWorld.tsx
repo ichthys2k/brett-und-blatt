@@ -41,6 +41,7 @@ import { gameInfos } from '../../lib/modules';
 import { stadtFensterFuer, stadtOrtAuskunft } from '../../lib/stadtOrte';
 import { tischOrtVonSpiel, tischZaehlWelten } from '../../lib/stadtTische';
 import { vomGraben, weltAdresse, zumGraben } from '../../lib/grabenWeg';
+import { standortVergessen } from '@brett-und-blatt/world-mutschelbach/standort';
 import { stadtRueckwegMerken } from '../../lib/stadtRueckweg';
 import { StadtFenster, useStadtFenster } from '../stadt/StadtFenster';
 import { KlassenstadtKnoepfe } from '../stadt/StadtEinstieg';
@@ -183,7 +184,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const [arrival, setArrival] = useState<string | null>(null);
   useEffect(() => {
     if (worldId !== LOBBY_WORLD_ID) return;
-    const ort = ankunftNehmen() ?? ziel;
+    const gemerkt = ankunftNehmen();
+    // Ein Ziel aus einem Link geht dem gemerkten Standort vor.
+    if (!gemerkt && ziel) standortVergessen();
+    const ort = gemerkt ?? ziel;
     if (ort) setArrival(ort);
   }, [worldId, ziel]);
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
@@ -874,6 +878,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
             ? {
                 onStauseeFlach: () => {
                   chooseStausee(false);
+                  stadtRueckwegMerken(null);
                   connection?.leave();
                   navigate(paths.setup(STAUSEE_GAME));
                 },
