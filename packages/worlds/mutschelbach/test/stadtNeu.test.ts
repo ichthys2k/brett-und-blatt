@@ -20,6 +20,8 @@ import { hausNetz } from '../src/stadtNeu/hausNetz';
 import { inMauer, KIRCHBERG, NEUE_TORE, QUARTIERE, viertelName } from '../src/stadtNeu/plan';
 import { TOR_PFOSTEN } from '../src/stadtNeu/pfosten';
 import { ohneNeueStadt } from '../src/stadtNeu/an';
+import { kartenEintraege } from '../src/karte/namen';
+import { mauerFlaechen, NEUE_GEBIETE, neueViertelEintraege } from '../src/stadtNeu/karte';
 
 const basis = holeSpielWelt();
 const neu = mitNeuerStadt(basis, true);
@@ -233,5 +235,35 @@ describe('Stadt neu: Mauer, Viertel und Kirchberg', () => {
     expect(ohneNeueStadt(ort, 2, false)).toBe(ort);
     expect(ohneNeueStadt(ort, 2, true).mayChange(10, 10)).toBe(false);
     expect(ohneNeueStadt(ort, 2, true).mayChange(400, 10)).toBe(true);
+  });
+});
+
+describe('Stadt neu: Karten und Portalplatz', () => {
+  it('die Karten zeigen die sieben Viertel und den Mauerring mit offenen Toren', () => {
+    const namen = neueViertelEintraege(kartenEintraege(neu)).filter((e) => e.art === 'viertel').map((e) => e.name);
+    expect(namen).toEqual(QUARTIERE.map((q) => q.name));
+    const in_ = (x: number, z: number, name: string) => NEUE_GEBIETE.some((g) => g.name === name && x >= g.x0 && x <= g.x1 && z >= g.z0 && z <= g.z1);
+    for (const q of QUARTIERE) expect(in_(q.ziel[0], q.ziel[1], q.name), q.id).toBe(true);
+    const mauer = mauerFlaechen().filter((g) => g.name === 'Stadtmauer');
+    for (const t of NEUE_TORE) expect(mauer.some((g) => t.x >= g.x0 && t.x <= g.x1 && t.z >= g.z0 && t.z <= g.z1), t.id).toBe(false);
+    expect(mauer.some((g) => g.x0 <= -115 && g.x1 >= -115 && g.z0 <= 0 && g.z1 >= 0)).toBe(true);
+  });
+
+  /** Trifft die Sichtlinie in Augenhöhe auf etwas Festes? */
+  const verdeckt = (ax: number, az: number, bx: number, bz: number): boolean => {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2);
+    return Array.from({ length: n + 1 }, (_, i) => i / n).some((t) => mitOrten.kollision.blockedAt(ax + (bx - ax) * t, az + (bz - az) * t, 0.01, 2.4));
+  };
+
+  it('am Portalplatz sieht man nicht gerade durch die unterbrochenen Zeilen', () => {
+    for (let x = 16; x <= 27; x += 0.5) expect(verdeckt(x, 16, x, 75), `nach Süden bei x=${x}`).toBe(true);
+    // Von West nach Ost, bis auf den Weg zum Ostbahnhof.
+    for (let z = 16; z <= 56; z += 0.5) if (z < 40 || z > 46) expect(verdeckt(20, z, 68, z), `nach Osten bei z=${z}`).toBe(true);
+  });
+
+  it('die Riegel sperren nichts ab: Portale, Wege und Tore bleiben erreichbar', () => {
+    const da = weit(mitOrten);
+    for (const o of ORTE.filter((q) => q.art === 'portal' && inMauer(q.x, q.z))) expect(da(...ankunftVon(o.id)!), o.id).toBe(true);
+    for (const [x, z] of [[62, 12], [62, 43], [68, 28], [56, 28], [20, 53], [20, 64], [6, 64], [9.5, 57.5], [62, 66], [112, 43]] as const) expect(da(x, z), `${x},${z}`).toBe(true);
   });
 });

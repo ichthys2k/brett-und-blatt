@@ -93,4 +93,11 @@ export const NEUE_HAEUSER: readonly ZeilenHaus[] = [
   { cx: 30, cz: 109.958, w: 5.5, d: 8.083, front: 'w', etagen: 2, from: 'stadtneu-haus-73' },
   { cx: 40, cz: 59.247, w: 5.5, d: 8.835, front: 'o', etagen: 2, from: 'stadtneu-haus-74' },
   { cx: 40, cz: 68.082, w: 5.5, d: 8.835, front: 'w', etagen: 2, from: 'stadtneu-haus-75' },
+  { cx: 62, cz: 18.9, w: 5.5, d: 8.6, front: 'o', etagen: 2, from: 'stadtneu-haus-76' },
+  { cx: 62, cz: 27.5, w: 5.5, d: 8.6, front: 'w', etagen: 2, from: 'stadtneu-haus-77' },
+  { cx: 62, cz: 36.1, w: 5.5, d: 8.6, front: 'o', etagen: 2, from: 'stadtneu-haus-78' },
+  { cx: 62, cz: 48.7, w: 5.5, d: 6.2, front: 'w', etagen: 2, from: 'stadtneu-haus-79' },
+  { cx: 62, cz: 54.9, w: 5.5, d: 6.2, front: 'o', etagen: 2, from: 'stadtneu-haus-80' },
+  { cx: 15.8, cz: 57.5, w: 7.6, d: 5.5, front: 'n', etagen: 2, from: 'stadtneu-haus-81' },
+  { cx: 23.4, cz: 57.5, w: 7.6, d: 5.5, front: 's', etagen: 2, from: 'stadtneu-haus-82' },
 ];

@@ -10,6 +10,9 @@ import { drawMapMarker, drawSelfArrow } from '@brett-und-blatt/hud';
 import { landschaftAn } from '../landschaften';
 import { WELT_R, WELT_SUED } from '../spec';
 import { stadtteilAt } from '../stadtteile';
+import { STADT_NEU } from '../stadtNeu/an';
+import { neueViertelEintraege } from '../stadtNeu/karte';
+import { viertelName } from '../stadtNeu/plan';
 import type { KartenKacheln, Sicht } from './kacheln';
 import { maleEintraege, sichtbareEintraege, type KartenEintrag } from './namen';
 
@@ -30,7 +33,7 @@ export const mppGanz = (breite: number, hoehe: number): number =>
 
 /** Wo ist das? Stadtviertel, Landschaft oder „Unterwegs“. */
 export function ortsName(x: number, z: number): string {
-  return stadtteilAt(x, z)?.name ?? (amTurmplatz(x, z) ? 'Turmplatz' : imStausee(x, z, 0) ? 'Stausee Glems' : imFeld(x, z) ? 'Feldflur' : undefined) ?? landschaftAn(x, z)?.name ?? 'Mutschelland';
+  return (STADT_NEU ? viertelName(x, z) : null) ?? stadtteilAt(x, z)?.name ?? (amTurmplatz(x, z) ? 'Turmplatz' : imStausee(x, z, 0) ? 'Stausee Glems' : imFeld(x, z) ? 'Feldflur' : undefined) ?? landschaftAn(x, z)?.name ?? 'Mutschelland';
 }
 
 export { entfernung } from './entfernung';
@@ -63,7 +66,7 @@ export function bekannteEintraege(alle: readonly KartenEintrag[], erkundet: Erku
 
 /** Was die Karte in dieser Lage kennt: Orte und Lager. */
 export const kartenInhalt = (alle: readonly KartenEintrag[], { lager = [], erkundet }: Pick<KartenLage, 'lager' | 'erkundet'>): readonly KartenEintrag[] =>
-  bekannteEintraege(lager.length > 0 ? [...alle, ...lager] : alle, erkundet);
+  bekannteEintraege(lager.length > 0 ? [...(STADT_NEU ? neueViertelEintraege(alle) : alle), ...lager] : STADT_NEU ? neueViertelEintraege(alle) : alle, erkundet);
 
 function flagge(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.save();

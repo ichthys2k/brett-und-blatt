@@ -21,6 +21,9 @@ import { ACKER_ANKUNFT } from './ruebenacker/huegel';
 import { TURM_START } from './turm/platz';
 import type { Welt } from './welt';
 import { STADT_R } from './spec';
+import { STADT_NEU } from './stadtNeu/an';
+import { NEUE_GEBIETE, NEUE_GRENZEN, NEUER_HINWEIS } from './stadtNeu/karte';
+import { inMauer } from './stadtNeu/plan';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
 import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTENWEGE } from './wueste';
 
@@ -91,9 +94,9 @@ export const STADTPLAN: KartenBlatt = {
   id: 'stadt',
   titel: 'Stadtplan',
   kurz: 'Stadt',
-  hinweis: 'Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party.',
-  grenzen: KARTE_GRENZEN,
-  gebiete: KARTE_GEBIETE,
+  hinweis: STADT_NEU ? NEUER_HINWEIS : 'Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party.',
+  grenzen: STADT_NEU ? NEUE_GRENZEN : KARTE_GRENZEN,
+  gebiete: STADT_NEU ? NEUE_GEBIETE : KARTE_GEBIETE,
   orte: KARTE_ORTE,
 };
 
@@ -277,7 +280,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
         return ziel ? [{ ...l.gebiet, color: ziel.farbe, name: l.name }] : [];
       }),
       ...ORTSCHAFTEN.map((o) => ({ x0: o.x - o.halb, z0: o.z - o.halb, x1: o.x + o.halb, z1: o.z + o.halb, color: o.farbe, name: o.name })),
-      { x0: -STADT_R, z0: -STADT_R, x1: STADT_R, z1: STADT_R, color: '#6f6a62', name: 'Stadt' },
+      ...(STADT_NEU ? NEUE_GEBIETE.map((g) => (g.name === 'Stadtmauer' ? g : { ...g, color: '#6f6a62' })) : [{ x0: -STADT_R, z0: -STADT_R, x1: STADT_R, z1: STADT_R, color: '#6f6a62', name: 'Stadt' }]),
       { x0: GOLFPARK.x0, z0: GOLFPARK.z0, x1: GOLFPARK.x1, z1: GOLFPARK.z1, color: '#7ccf8e', name: 'Minigolf-Park' },
       { x0: RUEBENACKER.x0, z0: RUEBENACKER.z0, x1: RUEBENACKER.x1, z1: RUEBENACKER.z1, color: '#c99a5b', name: 'Königsgarten' },
     ],
@@ -304,7 +307,7 @@ export function blattFuer(x: number, z: number, tore: readonly Pick<NebenTor, 'w
   const neben = nebenweltAn(x, z);
   if (neben) return nebenPlan(neben);
   if (inFerne(x, z)) return { fern: FERNPLAN, bambus: BAMBUSPLAN, regenwald: REGENWALDPLAN, wueste: WUESTENPLAN }[fernBlatt(x, z)];
-  return Math.max(Math.abs(x), Math.abs(z)) <= KARTE_GRENZEN.maxX ? STADTPLAN : umlandPlan(tore);
+  return (STADT_NEU ? inMauer(x, z) : Math.max(Math.abs(x), Math.abs(z)) <= KARTE_GRENZEN.maxX) ? STADTPLAN : umlandPlan(tore);
 }
 
 /** Blätter zur Wahl im Kartenfenster: Stadt, Umland, Savanne und, falls man dort ist, die Nebenwelt. */
