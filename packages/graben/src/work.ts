@@ -63,6 +63,11 @@ export interface WorkPlace {
   /** Grundgelände außerhalb der Gruben. */
   base: HeightField;
   strata: Strata;
+  /**
+   * Gebiete, die ein anderer führt, etwa Fabrikplätze in einer gemeinsamen Stadt: Das Graben hält dort keinen eigenen Boden, sonst
+   * gäbe es zwei Stände, und beim Sichern ginge einer verloren.
+   */
+  foreign?: (region: Region) => boolean;
   /** Darf sich dieser Punkt ändern? Nein bei Gebäuden, Wegen, Wasser. Fehlt die Abfrage, ist alles im Gebiet frei. */
   mayChange?: (i: number, j: number) => boolean;
   /** Bleiben hier auch die Bäume stehen, die schon immer da waren (Meter)? */
@@ -191,14 +196,18 @@ export class DigWork implements LiveField {
     this.tick = worksite.tick;
     this.nextSeq = worksite.nextSeq;
     this.land = new Land(place.strata, this.holds);
-    const inLand = connectedLand(worksite.pits.map(({ region }) => region));
-    this.land.load(worksite.pits.filter(({ region }) => inLand.has(region.id)));
-    for (const pit of worksite.pits) {
+    this.foreign = worksite.pits.filter(({ region }) => place.foreign?.(region) === true);
+    const own = worksite.pits.filter((pit) => !this.foreign.includes(pit));
+    const inLand = connectedLand(own.map(({ region }) => region));
+    this.land.load(own.filter(({ region }) => inLand.has(region.id)));
+    for (const pit of own) {
       if (inLand.has(pit.region.id)) this.pits.push(this.landEntry(pit));
       else this.pits.push({ pit, site: new DigSite(pit.region, pit.ground, place.strata, pit, this.holds), changes: 0 });
     }
   }
 
+  /** Gruben, die ein anderer führt (`WorkPlace.foreign`): Sie gehen unverändert wieder in den Stand, gegraben wird dort nur über `grounds`. */
+  private readonly foreign: readonly Pit[];
   private railsNow: readonly StandingRail[] | null = null;
   private railPoints: ReadonlySet<string> = new Set();
   private keptNow: { orders: readonly TerrainOrder[]; bed: ReadonlySet<string>; walled: ReadonlySet<string> } | null = null;
@@ -927,7 +936,7 @@ export class DigWork implements LiveField {
       wild: this.wildCuts,
       heaps: this.heaps,
       groves: this.worksite.groves.map((g) => (g === this.grove ? { ...g, state: this.forest!.state(), tick: this.forestNow } : g)),
-      pits: this.states().map(({ pit, state, changes }) => ({ ...pit, columns: state.columns, sliding: state.sliding, stamp: { ...pit.stamp, revision: pit.stamp.revision + changes } })),
+      pits: [...this.states().map(({ pit, state, changes }) => ({ ...pit, columns: state.columns, sliding: state.sliding, stamp: { ...pit.stamp, revision: pit.stamp.revision + changes } })), ...this.foreign],
     };
   }
 

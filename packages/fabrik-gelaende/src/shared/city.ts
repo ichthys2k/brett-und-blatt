@@ -5,7 +5,7 @@
  * Entschieden von Cornelius am 29.12.2026, Regeln in docs/spiele/stadtwelt.md. Rein, ohne React und three.
  */
 import type { Site } from '@brett-und-blatt/fabrik';
-import type { DigCommand, LiveDigWork } from '@brett-und-blatt/graben';
+import type { DigCommand, LiveDigWork, WorkPlace } from '@brett-und-blatt/graben';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
 import type { Station } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
@@ -93,12 +93,39 @@ function mayFound(works: Works, who: string): string | null {
   return mine.length >= MAX_OWN_PLOTS ? OWN_PLOTS_FULL : null;
 }
 
+/** Der Grabplatz einer Stadt: Die Gebiete der Fabrik (`fabrik-…`, wie in `worksiteHub.ts`) gräbt das Graben nicht selbst. */
+export const cityDigPlace = (place: WorkPlace): WorkPlace => ({ ...place, foreign: (region) => region.id.startsWith('fabrik-') });
+
 export class CitySite extends SharedSite {
   constructor(work: LiveDigWork, factory: SharedFactory | null, me: string, ground: Ground, world: WorldVersions, send: (command: SiteCommand) => void, private readonly own: boolean) {
     super(work, factory, me, ground, world, send);
     // Öffentlich bliebe Abgelegtes nur mit der Kennung am Haufen liegen; das deckt der freigegebene Text (docs/datenschutz-stadtwelt.md) nicht.
     work.heapRule = own ? 'gone' : 'all';
     work.orderRule = own ? 'own' : 'all';
+    this.border();
+  }
+
+  /**
+   * Der Boden der Plätze gehört allein der Fabrik (`foreignPlots`); Aufträge reichen über die Naht hinein, wie beim Spiel allein.
+   * Plätze kommen und gehen mit den Zügen, darum wird nach jedem nachgesehen.
+   */
+  private border(): void {
+    this.work.grounds = this.factory?.works.hills.flatMap((hill) => hill.orderGround ?? []) ?? [];
+  }
+
+  override tick(ms: number): void {
+    this.border();
+    super.tick(ms);
+  }
+
+  override act(who: string, c: SiteCommand | null): void {
+    super.act(who, c);
+    this.border();
+  }
+
+  override away(from: number, to: number): void {
+    super.away(from, to);
+    this.border();
   }
 
   protected override dig(who: string, c: DigCommand): void {
