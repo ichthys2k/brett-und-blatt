@@ -4,6 +4,7 @@
  */
 import { Bau, platte, satteldach, turm } from '../bau';
 import { CELL } from '../spec';
+import { torBlocker } from '../tor/bauen';
 import { torhaus } from '../wahrzeichen';
 import type { ZeilenHaus } from './haeuser';
 import { KIRCHBERG, LUECKE, MAUER, NEUE_TORE, SCHUTZ_LANG, TIEFE, TREPPE, VERSATZ, WEG_BREIT, WEGE, ZEILEN, type Zeile } from './plan';
@@ -15,6 +16,7 @@ export const RING_HOCH = 6.2;
 const RING_DICK = 1.2;
 /** Halbe Breite eines Torhauses: halbe Öffnung und ein Turm; so weit bleibt der Ring offen. */
 const TOR_HALB = 6 + CELL * 1.9 - 0.2;
+// Das Tübinger Tor füllt mit seinen Torhäuschen dieselbe Lücke (`TOR_MASSE.hausB`).
 
 /** Eine Mauer mit achsparallelem Grundriss. */
 function quader(b: Bau, x0: number, z0: number, x1: number, z1: number, y0 = 0, y1 = RING_HOCH, solid = true): void {
@@ -64,8 +66,11 @@ function ring(b: Bau): void {
   }
   b.from = 'stadtneu-mauer';
   for (const [x, z] of MAUER) turm(b, x, z, CELL * 1.9, 2);
-  for (const t of NEUE_TORE) torhaus(b, t, CELL * 1.9, 2, true);
+  for (const t of NEUE_TORE) if (t.id !== 'tuebinger-tor') torhaus(b, t, CELL * 1.9, 2, true);
   delete b.stoff;
+  // Das Tübinger Tor ist ein eigenes Bauwerk (`tor/bauen.ts`, gezeichnet von `ui/TuebingerTor.tsx`); hier nur das Feste.
+  const sued = NEUE_TORE.find((t) => t.id === 'tuebinger-tor')!;
+  b.blocker.push(...torBlocker(sued.x, sued.z, sued.id));
 }
 
 function wege(b: Bau): void {

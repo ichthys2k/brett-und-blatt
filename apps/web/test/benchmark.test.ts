@@ -2,6 +2,7 @@ import { BENCH_STATIONS, parseBenchReport, type BenchReport } from '@brett-und-b
 import { benchAusAdresse, ohneAusAdresse } from '../../../packages/welt3d/src/grafik/bench';
 import { describe, expect, it } from 'vitest';
 import { DIAGNOSIS, STATIONS, emptyResult, frameNumbers, reportText, runCode } from '../src/console/benchmark/report';
+import { closeRun, loadRun, saveRun } from '../src/console/benchmark/saved';
 import { parseRoute } from '../src/lib/router';
 
 const report: BenchReport = {
@@ -45,5 +46,27 @@ describe('Vergleichsmessung', () => {
       expect(benchAusAdresse(station.hash)).toBe('1');
       expect(ohneAusAdresse(station.hash)).toBe(/-(klein|flach|leer)$/.exec(station.id)?.[1] ?? null);
     }
+  });
+});
+
+describe('Gemerkter Lauf', () => {
+  const memory = () => {
+    const map = new Map<string, string>();
+    return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) };
+  };
+
+  it('schließt einen mitten im Lauf abgebrochenen Lauf ab, den der Server annimmt', () => {
+    const store = memory();
+    saveRun({ at: 1000, report, current: 'stadt-neu', uploaded: false }, store);
+    const closed = closeRun(loadRun(2000, store)!);
+    expect(closed.current).toBeNull();
+    expect(closed.report.stations.map((s) => [s.id, s.ok])).toEqual([['stadt', true], ['stadt-neu', false]]);
+    expect(parseBenchReport(closed.report)).not.toBeNull();
+  });
+
+  it('vergisst Läufe nach einem Tag', () => {
+    const store = memory();
+    saveRun({ at: 0, report, current: null, uploaded: true }, store);
+    expect(loadRun(25 * 60 * 60 * 1000, store)).toBeNull();
   });
 });

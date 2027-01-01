@@ -21,6 +21,7 @@ import { inMauer, KIRCHBERG, NEUE_TORE, QUARTIERE, viertelName } from '../src/st
 import { TOR_PFOSTEN } from '../src/stadtNeu/pfosten';
 import { ohneNeueStadt } from '../src/stadtNeu/an';
 import { kartenEintraege } from '../src/karte/namen';
+import { TOR_MASSE, bauTor } from '../src/tor/bauen';
 import { mauerFlaechen, NEUE_GEBIETE, neueViertelEintraege } from '../src/stadtNeu/karte';
 
 const basis = holeSpielWelt();
@@ -277,5 +278,25 @@ describe('Stadt neu: Karten und Portalplatz', () => {
     const da = weit(mitOrten);
     for (const o of ORTE.filter((q) => q.art === 'portal' && inMauer(q.x, q.z))) expect(da(...ankunftVon(o.id)!), o.id).toBe(true);
     for (const [x, z] of [[62, 12], [62, 43], [68, 28], [56, 28], [20, 53], [20, 64], [6, 64], [9.5, 57.5], [62, 66], [112, 43]] as const) expect(da(x, z), `${x},${z}`).toBe(true);
+  });
+});
+
+describe('Stadt neu: Tübinger Tor', () => {
+  const tor = NEUE_TORE.find((t) => t.id === 'tuebinger-tor')!;
+  const zu = (dx: number, y = 0.5) => neu.kollision.blockedAt(tor.x + dx, tor.z, RADIUS, y);
+
+  it('ist ein eigenes Bauwerk mit drei offenen Durchgängen zwischen festen Pfeilern', () => {
+    expect(neu.teile.some((t) => t.from === tor.id)).toBe(false);
+    for (const dx of [0, -TOR_MASSE.tuerMitte, TOR_MASSE.tuerMitte]) expect(zu(dx), `${dx}`).toBe(false);
+    for (const dx of [-3.6, 3.6, -5.4, 5.4, -9.9, 9.9]) expect(zu(dx), `${dx}`).toBe(true);
+    // Über dem Durchgang hängt der Turm: Davor bleibt die Kamera.
+    expect(zu(0, 8)).toBe(true);
+  });
+
+  it('bleibt sparsam und über dem Boden', () => {
+    const netz = bauTor(tor.x, tor.z);
+    expect(netz.dreiecke).toBeLessThan(14_000);
+    expect(netz.p.every(Number.isFinite)).toBe(true);
+    expect(Math.min(...netz.p.filter((_, i) => i % 3 === 1))).toBeGreaterThan(-0.1);
   });
 });

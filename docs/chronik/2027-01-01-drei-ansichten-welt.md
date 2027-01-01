@@ -1,0 +1,1 @@
+**01.01.2027 – „Drei Ansichten“ im Klötzchenland (Refs #2494).** `#/welt/kloetzchenland?ansichten=1`: 3 × 3 Feld vor der Figur, Vorgaben von vorne, rechts und oben, Prüfung am Gebauten; im Baukasten ohne Sammeln, auf einer eigenen ebenen Übungswiese, die nie gespeichert wird (`packages/worlds/kloetzchenland/src/ansichten.ts`, `uebungswiese.ts`, `ui/Ansichten.tsx`).

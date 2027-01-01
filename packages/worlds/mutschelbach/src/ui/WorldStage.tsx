@@ -229,6 +229,7 @@ import { mitNeuerStadt } from '../stadtNeu/viertel';
 import { istErsetzt } from '../fachwerk/brettgasse';
 import { haustueren, type Haustuer } from '../nebenwelt/stuben';
 import { Fachwerk } from './Fachwerk';
+import { TuebingerTor } from './TuebingerTor';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -830,6 +831,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
         {siebAn && <Fachwerk welt={welt} sieb={sieb?.current ?? undefined} state={state} />}
+        {siebAn && <TuebingerTor />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         {(onLadeschritt || SPAETER) && <StadtFertig onLadeschritt={onLadeschritt} />}

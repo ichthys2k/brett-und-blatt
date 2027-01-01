@@ -437,6 +437,9 @@ import { useKarte, useWegpunkte, type KartenQuelle } from './useKarte';
 import { WorldLichtsaeule, type Lichtsaeule } from './WorldLichtsaeule';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './kloetzchenland.css';
+import { AnsichtenFeld, AnsichtenTafel, Blickrichtung } from './Ansichten';
+import { ansichtenAn, type Feld } from '../ansichten';
+import { UEBUNGSWIESE_VARIANT } from '../variante';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
   const win = window as unknown as { __worldContext?: WorldContext };
@@ -4340,6 +4343,10 @@ export function KloetzchenStage({
   }, [kreislauf]);
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
 
+  const [ansichtenOn] = useState(() => typeof window !== 'undefined' && ansichtenAn(window.location));
+  const [ansichtenFeld, setAnsichtenFeld] = useState<Feld | null>(null);
+  const ansichtenBlick = useRef<[number, number]>([0, -1]);
+
   const dpr = useGrafikDpr();
   return (
     <div className="kzl-viewport">
@@ -4348,6 +4355,8 @@ export function KloetzchenStage({
         dpr={dpr}
       >
         <GrafikRegler />
+        {ansichtenOn && <Blickrichtung blickRef={ansichtenBlick} />}
+        {ansichtenFeld && <AnsichtenFeld feld={ansichtenFeld} />}
         <Leuchten />
         <VoxelSceneContent
           chunkMeshes={chunkList}
@@ -4390,7 +4399,7 @@ export function KloetzchenStage({
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
           bandLayer={{ zusammenRef, poseOf, ownId: you, hiddenRef, overlayRef: bandOverlayRef }}
           pointMarks={pointMarks}
-          platz={platzOn ? { karteRef: sitzKarteRef, onKarte: () => undefined, angeln: angelnOn ? { karteRef: angelKarteRef, laufRef: angelRef } : null, parcoursKarteRef: parcoursOn ? parcoursKarteRef : null } : null}
+          platz={platzOn && !ansichtenOn ? { karteRef: sitzKarteRef, onKarte: () => undefined, angeln: angelnOn ? { karteRef: angelKarteRef, laufRef: angelRef } : null, parcoursKarteRef: parcoursOn ? parcoursKarteRef : null } : null}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -4485,6 +4494,16 @@ export function KloetzchenStage({
           </Suspense>
         )}
       </Canvas>
+
+      {ansichtenOn && (
+        <AnsichtenTafel
+          feld={ansichtenFeld}
+          onFeld={setAnsichtenFeld}
+          fest={(x, y, z) => getVoxelBlockDef(gridRef.current.getBlock(x, y, z)).solid}
+          posRef={playerPoseRef}
+          blickRef={ansichtenBlick}
+        />
+      )}
 
       {/* Blasen über den Köpfen (#1868): nur Katalogtexte, höchstens sechs Plätze, per useFrame verschoben. */}
       <div className="kzl-blasen" ref={bubbleOverlayRef} aria-hidden="true">
@@ -4687,7 +4706,7 @@ export function KloetzchenWorldView({
   voice,
   tradeOn = false,
 }: KloetzchenWorldViewProps) {
-  const variant = variantProp ?? KLOETZCHEN_VARIANT;
+  const variant = variantProp ?? (!code && typeof window !== 'undefined' && ansichtenAn(window.location) ? UEBUNGSWIESE_VARIANT : KLOETZCHEN_VARIANT);
   // HUD-Belegung: eine Ausprägung (z. B. das Dorf, G2 #1967) bringt ihre eigene mit; sonst die von Klötzchenland.
   // Im Überlebensmodus (#2230) kommen Mut und Hunger dazu (`KLOETZCHEN_HUD_UEBERLEBEN`, dieselben Tasten).
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
@@ -4696,6 +4715,8 @@ export function KloetzchenWorldView({
   const kreislaufOn = useMemo(() => {
     // In der Lobby (Dorf) wird nicht geschürft oder gebastelt
     if (typeof window === 'undefined' || variant.lobby) return false;
+    // „Drei Ansichten“ baut im Baukasten: alle Blöcke, ohne vorher zu sammeln.
+    if (ansichtenAn(window.location)) return false;
     let stored: string | null = null;
     try {
       stored = window.localStorage.getItem(KREISLAUF_SWITCH_KEY);

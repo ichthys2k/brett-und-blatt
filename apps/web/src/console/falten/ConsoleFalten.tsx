@@ -256,6 +256,9 @@ const VIEW_RULES = (
       <li>Dazu kommen die Ansichten von rechts und von links. Sie sind Spiegelbilder voneinander.</li>
       <li>In einer Ansicht sieht man nicht, wie weit etwas hinten steht.</li>
     </ul>
+    <p>
+      <a href="#/welt/kloetzchenland?ansichten=1">Auch in 3D: nach drei Ansichten im Klötzchenland bauen ›</a>
+    </p>
   </KnsSection>
 );
 

@@ -529,3 +529,24 @@
   stroke-linecap: round;
   transition: stroke-dashoffset 0.3s linear;
 }
+
+/* „Drei Ansichten“ (?ansichten=1): kleine Tafel links, lässt sich einklappen. */
+.kzl-ansichten { position: absolute; left: 0.75rem; top: 9.75rem; z-index: 13; width: min(14rem, 60vw); max-height: calc(100% - 10rem); overflow: auto; padding: 0.4rem; border-radius: 0.6rem; background: #fffdf7f0; color: #2a2218; font-size: 0.75rem; line-height: 1.25; box-shadow: 0 2px 8px #0005; }
+.kzl-ansichten-kopf { width: 100%; min-height: 44px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+.kzl-ansichten-reihe { display: flex; justify-content: space-between; gap: 0.25rem; }
+.kzl-ansicht { display: grid; justify-items: center; gap: 0.2rem; }
+.kzl-ansicht b { border-bottom: 3px solid; white-space: nowrap; font-size: 0.68rem; }
+.kzl-ansicht-bild { display: grid; grid-template-columns: repeat(3, 1.1rem); grid-auto-rows: 1.1rem; gap: 1px; }
+.kzl-ansicht-bild i { border: 1px dashed #8a7a60; }
+.kzl-ansicht-bild i.an { background: #e9c98f; border: 1px solid #4b3a22; }
+.kzl-ansichten p { margin: 0.35rem 0; }
+.kzl-ansichten-knoepfe { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.kzl-ansichten-knoepfe .kzl-btn { min-height: 44px; flex: 1; }
+@media (orientation: portrait) {
+  .kzl-ansichten { top: 14rem; }
+}
+@media (max-height: 500px) {
+  .kzl-ansichten { left: 7rem; top: 3.9rem; max-height: calc(100% - 9rem); padding: 0.2rem 0.4rem; }
+  .kzl-ansicht-bild { grid-template-columns: repeat(3, 0.8rem); grid-auto-rows: 0.8rem; }
+  .kzl-ansichten p { margin: 0.2rem 0; font-size: 0.68rem; }
+}
