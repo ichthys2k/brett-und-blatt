@@ -7,6 +7,7 @@ import { LEVEL_CM, RIDDLES, act, goalWindow, riddleOf, runRiddle, startRiddle, u
 import { KnsButton, KnsInfoRow, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import { useMemo, useReducer, useState } from 'react';
 import { TUEFTEL_ANKUNFT } from '@brett-und-blatt/world-mutschelbach';
+import { standortVergessen } from '@brett-und-blatt/world-mutschelbach/standort';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { useQuestVoice } from '../../lib/questVoice';
 import { navigate, paths } from '../../lib/router';
@@ -127,7 +128,7 @@ function Play({ riddle }: { riddle: Riddle }) {
       actions={
         <>
           {speaks && <KnsButton onClick={() => say(items)}>Vorlesen</KnsButton>}
-          {platz && <KnsButton onClick={() => { ankunftMerken(`${TUEFTEL_ANKUNFT}${riddle.id}`); navigate(platz); }}>Zurück zum Platz</KnsButton>}
+          {platz && <KnsButton onClick={() => { standortVergessen(); ankunftMerken(`${TUEFTEL_ANKUNFT}${riddle.id}`); navigate(platz); }}>Zurück zum Platz</KnsButton>}
           <KnsButton onClick={() => navigate(paths.tueftel)}>Alle Rätsel</KnsButton>
         </>
       }

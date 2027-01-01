@@ -183,6 +183,7 @@ import { panelLage } from './panelLage';
 import { FELDFLUR, PARZELLEN, feldCodes, feldSatz, freieParzellen, parzellenVerteilung, type FeldNah, type Nachbarfeld } from '../feldflur';
 import { Feldflur } from './Feldflur';
 import { ankunftVon, ortMitId, type Ort } from '../orte';
+import { standortArt, standortLesen, standortMerken } from '../standort';
 import { TUEFTEL_ABSTAND_M, TUEFTEL_ANKUNFT, TUEFTEL_PLAETZE, tueftelNah } from '../tueftelOrte';
 import { TueftelKarte, tueftelEintraege } from './Tueftel';
 import { TischGaeste } from './TischGaeste';
@@ -405,7 +406,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     const { rest, gruppen } = trenneSpielorte(siebAn ? welt.teile.filter((p) => !istErsetzt(p)) : welt.teile, SPIELORTE.map((o) => o.id));
     return [rest.filter(istFerne), rest.filter((p) => !istFerne(p)), gruppen];
   }, [welt, siebAn]);
-  const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
+  const state = useRef({ pos: [start.x, start.y ?? welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   // Blickpunkt der Stadt: bleibt stehen, solange man in einer Nebenwelt ist, so ist sie beim Zurückkommen gleich da.
   const stadtFokus = useRef({ pos: [...state.current.pos] as [number, number, number] });
   const figurFokus = useRef(state.current);
@@ -503,7 +504,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   const schilder = useMemo(() => [...biome.schilder, ...(mitmachen.gasthof?.schilder ?? []), ...AMMER_SCHILDER, ...(welt.wegweiser ?? [])], [biome, mitmachen.gasthof, welt.wegweiser]);
   const abstand = useRef(zoomRef.current);
   const [ichAnsicht, setIchAnsicht] = useState(false);
-  const pose = useRef<AvatarPoseRefState>({ pos: [start.x, welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });
+  const pose = useRef<AvatarPoseRefState>({ pos: [start.x, start.y ?? welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });
   const mapAt = useRef(0);
   const lastSent = useRef(0);
   const lastClip = useRef('');
@@ -687,6 +688,23 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     },
     [onNeben],
   );
+
+  // Standort merken, wenn die Bühne verlassen wird. Die Welt-Art gilt vom Betreten an: beim Verlassen steht die Adresse schon woanders.
+  const luft = useRef<() => boolean>(() => false);
+  luft.current = () => Boolean(drache.ref.current.d || greif.flugRef.current);
+  useEffect(() => {
+    const art = standortArt(window.location.hash);
+    const figur = state;
+    const merke = () => {
+      const [x, y, z] = figur.current.pos;
+      standortMerken(art, { x, ...(luft.current() ? {} : { y }), z, yaw: figur.current.yaw });
+    };
+    window.addEventListener('pagehide', merke);
+    return () => {
+      window.removeEventListener('pagehide', merke);
+      merke();
+    };
+  }, []);
 
   // Prüfhaken für Bildschirmfotos und Proben: setzt die Figur und die Kameradrehung.
   useEffect(() => {
@@ -949,7 +967,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const werkStart = werk?.start;
   // Die Spiel-Schauplätze (`spielorte/`), gelesen einmal beim Betreten.
   const spielorte = useMemo(() => spielorteAn(window.location.hash), []);
-  const start = useMemo(() => {
+  const start = useMemo((): { x: number; y?: number; z: number; yaw: number } => {
+    // Wer in diesem Tab schon hier war, steht wieder an derselben Stelle.
+    const zuletzt = standortLesen(standortArt(window.location.hash));
+    if (zuletzt) return zuletzt;
     const spielort = spielorte.find((o) => arrival === `spielort-${o.id}`);
     if (spielort) return ortAnkunft(spielort);
     // Zurück von einem Tüftelrätsel: vor seiner Tafel, mit Blick auf sie.
@@ -2753,6 +2774,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
   ];
   // Steht vorn im Menü, nicht unter den Einstellungen: Dort fand es niemand.
+  if (graben?.planOpener) graben.planOpener.current = graben.planning ? planung.show : null;
   if (graben?.planning) gerade.unshift({ id: 'gelaende-planen', label: 'Gelände planen', hint: 'Abtragen, aufschütten und Rampen in Auftrag geben', onSelect: planung.show, attrs: { 'data-option': 'gelaende-planen' } });
   const menuSections: WorldMenuSection[] = gerade.length > 0 ? [{ id: 'world', title: 'Gerade', items: gerade }] : [];
   const buecher: WorldMenuItem[] = [

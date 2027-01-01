@@ -172,6 +172,8 @@ const WAHRZEICHEN: Readonly<Record<DorfId | WeilerId, Wahrzeichen>> = {
     b.put(TOWN, 'wall-wood-block', [x, 4.2, z], 0, [4.4, 0.4, 0.6]);
     satteldach(b, TOWN, 'roof-high', x - 2.6, z - 1.2, x + 2.6, z + 1.2, 4.6, 1.8);
     b.put('survival-kit', 'bucket', [x, 2.6, z], 0, CELL * 2.6);
+    // Das Seil, an dem die Glocke (der Eimer) vom Balken hängt.
+    b.put(TOWN, 'pillar-wood', [x, 3.7, z], 0, [0.4, 0.55, 0.4]);
     for (const [dx, dz] of [[-9, -2], [-6, 4], [6, 4], [9, -2], [-4, -5], [4, -5]] as const) {
       b.put(NATUR, 'tree_fat', [x + dx, 0, z + dz], 0, 4, true);
       b.put(NATUR, 'flower_redA', [x + dx + 1.1, 0, z + dz + 1], 0, 2.4);

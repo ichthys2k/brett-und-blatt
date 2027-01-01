@@ -262,6 +262,17 @@ export function FarbenlandView(props: FarbenlandViewProps) {
   const over = running ? (session.frame?.over ?? null) : null;
   const share = session.frame?.s[session.team - 1] ?? 0;
   const { done: tipDone } = tips;
+  // Engpasshinweise: nur aus der Sicht des eigenen Teams, gebremst durch den `Hinter`.
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => {
+      const f = session.frame;
+      if (!f || f.over) return;
+      const hint = session.hinter.next(session.teamStand(), f.t);
+      if (hint) alert({ text: hint.text, tone: hint.tone, kind: `engpass-${hint.kind}`, ttlMs: 7000 });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [running, session, alert]);
   useEffect(() => {
     if (running && share >= 100) tipDone('flaeche');
   }, [running, share >= 100, tipDone]);

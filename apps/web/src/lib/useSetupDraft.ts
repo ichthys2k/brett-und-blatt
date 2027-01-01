@@ -2,7 +2,6 @@ import { randomSeed, timePresetsOf } from '@brett-und-blatt/engine';
 import { useEffect, useState } from 'react';
 import { startGame } from './activeGame';
 import { loadGame, type LoadedGame } from './registry';
-import { setzeSchauplatz } from '@brett-und-blatt/tisch3d/schauplatzwahl';
 import { navigate, paths } from './router';
 import { ensureStartProfile } from './startProfile';
 import { startSheet } from './sheets';
@@ -39,11 +38,8 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
 
   useEffect(() => {
     let cancelled = false;
-    // Testschalter Spiel-Schauplatz: `?schauplatz=miniatur` legt den Ort um den 3D-Tisch, ohne Angabe gilt die übliche Umgebung.
-    setzeSchauplatz(null);
-    const ort = params?.schauplatz === 'miniatur' ? import('./spielortKulisse').then((m) => !cancelled && m.waehleSpielort(gameId)) : undefined;
-    Promise.all([loadGame(gameId), ort]).then(
-      async ([loaded]) => {
+    loadGame(gameId).then(
+      async (loaded) => {
         if (cancelled) return;
         const restored = restoreDraft(loaded, params);
         setGame(loaded);

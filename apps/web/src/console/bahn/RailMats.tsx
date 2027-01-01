@@ -5,7 +5,8 @@ import { useGeberBild } from '../../lib/useGeberBild';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { useQuestVoice } from '../../lib/questVoice';
 import { useRecorded } from '../fabrikGelaende/useFactoryGuide';
-import { nearLine, needOf } from './railGuide';
+import { projectsOn } from '../fabrikGelaende/projectSite';
+import { PROJECT_LINE, nearLine, needOf } from './railGuide';
 
 const SPEAKER = 'Maulwurf Mats';
 
@@ -37,5 +38,8 @@ export function RailMats({ runner, rails, building, earth }: {
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const need = needOf(runner.works, rails);
   const line = earth?.();
-  return line ? <MatsCard line={line} /> : <MatsCard line={nearLine(need, building)} step={need} />;
+  if (line) return <MatsCard line={line} />;
+  // Fährt der Zug, zeigt Mats das nächste große Ziel.
+  if (need === 'running' && projectsOn() && !runner.works.hills.some((h) => h.project)) return <MatsCard line={PROJECT_LINE} />;
+  return <MatsCard line={nearLine(need, building)} step={need} />;
 }

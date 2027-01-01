@@ -51,19 +51,19 @@ import { usePassRecorder } from '../lib/passRecorder';
 import { markResigned } from '../lib/resigned';
 import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
-import { askAlert, BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
+import { askAlert, BOARD_3D_DEFAULT_ON, BOARD_STYLE_GAMES, GameMenuProvider, Icon, knsLayout, useBoard3D, useBoard3DAtPlace, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
 import { LinkDialog } from '../console/LinkDialog';
 import { SystemMenu } from '../console/SystemMenu';
+import { worldReturnLabel, worldReturnOr } from '../console/ConsoleFrame';
 import { BrezelbachBar } from '../console/BrezelbachBar';
 import { PieceSetQuick } from '../components/PieceSetQuick';
 import { SettingsDialog } from '../console/ConsoleOptions';
 import { QuickTiles, useDarkTile } from '../console/QuickMenu';
-import { KnsNavRow, KnsSection, setBoard3D, useBoard3DUnavailable } from '@brett-und-blatt/ui';
-import { setzeSchauplatz } from '@brett-und-blatt/tisch3d/schauplatzwahl';
-import { useSchauplatz } from '../lib/useSchauplatz';
+import { KnsNavRow, KnsSection, setBoard3D } from '@brett-und-blatt/ui';
+import { useSchauplatz, useSpielort } from '../lib/useSchauplatz';
 import { useDismiss } from '../components/useDismiss';
 import { t } from '../i18n';
 import { getActiveGame, resumeGame, saveProgress, startGame, type ActiveGame } from '../lib/activeGame';
@@ -404,11 +404,13 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   // 3D-Modus (Tisch-Baukasten S2, #965): Umschalter je Spiel und Gerät, nicht am Tisch-Bildschirm.
   // Spiele mit 3D als Standard (z. B. Dame) laufen auch am Handy im Hochformat in 3D; übrige Tisch-3D-Spiele bleiben im Hochformat flach.
   const viewport3D = useViewportSize();
-  // Am Spiel-Schauplatz (Testschalter) gilt 3D auch ohne gespeicherte Wahl, bis man auf 2D schaltet.
-  const amOrt = useSchauplatz(info.id) !== null;
-  const unavailable3D = useBoard3DUnavailable(info.id);
-  const can3D = has3DTable(info.id) && (amOrt || BOARD_3D_DEFAULT_ON.includes(info.id) || knsLayout(viewport3D.width, viewport3D.height) === 'landscape');
-  const table3D = (useBoard3D(info.id) || (amOrt && !unavailable3D)) && can3D && !online?.display && !handOnly;
+  // Am Ort des Spiels (#2577) gilt 3D auch ohne gespeicherte Wahl, bis man auf 2D schaltet. Im Hochformat nur bei reinen
+  // Brettspielen: Dort, wo eine Hand unten liegt, verdeckt sie hochkant den Tisch oder wird abgeschnitten.
+  const dreiDAmOrt = useBoard3DAtPlace(info.id);
+  const ortBereit = useSpielort(info.id, dreiDAmOrt && (has3DTable(info.id) || info.id === 'chess') && !online?.display && !handOnly);
+  const amOrt = useSchauplatz(info.id) !== null && dreiDAmOrt;
+  const can3D = has3DTable(info.id) && ((amOrt && BOARD_STYLE_GAMES.includes(info.id) && info.id !== 'battleship') || BOARD_3D_DEFAULT_ON.includes(info.id) || knsLayout(viewport3D.width, viewport3D.height) === 'landscape');
+  const table3D = (useBoard3D(info.id) || amOrt) && can3D && !online?.display && !handOnly;
   const moveLabels3D = useMemo(() => {
     if (!table3D) return [];
     const describe = game.module.describeMove as ((v: unknown, m: unknown) => string) | undefined;
@@ -605,6 +607,10 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       online.display || afterBar ? null : <p className="text-sm text-muted">{online.finishedNote ?? t('online.waitForHost')}</p>
     )
   ) : null;
+  // Aus der Stadt oder dem Dorf gestartet: Verlassen führt dorthin zurück.
+  const weltZurueck = worldReturnLabel();
+  const verlassen = () => (online ? online.onLeave() : navigate(worldReturnOr(paths.home)));
+  const leave = online?.display ? undefined : { label: online ? t('online.leave') : (weltZurueck ?? t('play.back')), onLeave: verlassen };
   const resultActionsBase = online ? (
     <>
       {afterBar}
@@ -622,6 +628,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         </Button>
       )}
       <Button onClick={() => navigate(paths.setup(info.id))}>{t('play.settings')}</Button>
+      {weltZurueck && <Button onClick={verlassen}>‹ {weltZurueck}</Button>}
       <Button variant="ghost" onClick={() => navigate(paths.home)}>
         {t('play.menu')}
       </Button>
@@ -682,7 +689,6 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       className="bub-3d-switch"
       aria-label={table3D ? 'Zur flachen Ansicht (2D)' : 'Zur 3D-Ansicht'}
       onClick={() => {
-        setzeSchauplatz(null);
         setBoard3D(info.id, !table3D);
         setSideOpen(false);
         if (!table3D && !can3D) void askAlert('Dreh das Handy quer, dann siehst du den Tisch in 3D. Falls sich nichts dreht, schalte die Drehsperre aus.');
@@ -696,7 +702,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const flatFullscreen = layout.mode === 'rail' && rootSize.height < COMPACT_SHORT_SIDE && !table3D && !online?.display && <FlatFullscreenButton />;
   const tableTile = toStausee
     ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: false, onToggle: toStausee }
-    : can3D && !online?.display ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: board3d || amOrt, onToggle: () => { setzeSchauplatz(null); setBoard3D(info.id, !(board3d || amOrt)); } } : undefined;
+    : can3D && !online?.display ? { icon: 'schachfigur', label: t('console.quick.table3d'), on: board3d || amOrt, onToggle: () => setBoard3D(info.id, !(board3d || amOrt)) } : undefined;
   const confirmSetting = useConfirmMoves();
   const canConfirm = Boolean(info.confirmMoves) && !online?.display;
   const confirmOn = canConfirm && confirmSetting;
@@ -1137,7 +1143,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {systemOpen && (
         <SystemMenu
           inGame
-          leave={online?.display ? undefined : { label: online ? t('online.leave') : t('play.back'), ...(online ? {} : { hint: t('console.quick.leaveLocal') }), onLeave: () => (online ? online.onLeave() : navigate(paths.home)) }}
+          leave={online?.display ? undefined : { label: online ? t('online.leave') : (weltZurueck ?? t('play.back')), ...(online ? {} : { hint: t('console.quick.leaveLocal') }), onLeave: verlassen }}
           onClose={() => setSystemOpen(false)}
           contextTitle={t('play.systemContext')}
           tile={tableTile}
@@ -1246,7 +1252,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       >
         <header className={`bub-play-head flex h-14 flex-none items-center gap-2 px-3 ${around ? 'relative z-30' : collapsedSide ? 'sticky top-0 z-10 bg-surface' : ''}`}>
           {!online?.display && (
-            <Button variant="ghost" className="px-3" aria-label={online ? t('online.leave') : t('play.back')} onClick={() => (online ? online.onLeave() : navigate(paths.home))}>
+            <Button variant="ghost" className="px-3" aria-label={online ? t('online.leave') : (weltZurueck ?? t('play.back'))} onClick={verlassen}>
               ←
             </Button>
           )}
@@ -1391,12 +1397,15 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           />
         )}
         <Fill3DContext.Provider value={!result && handoverSeat === null && !session.paused && !confirm.pending}>
-        {table3D ? (
+        {!ortBereit ? (
+          <p className="bub-3d-loading">3D-Tisch wird geladen …</p>
+        ) : table3D ? (
           <>
           <Table3DReactions seats={seats} memberIds={online?.memberIds} figures={online?.figures} />
           <Suspense fallback={<p className="bub-3d-loading">3D-Tisch wird geladen …</p>}>
             <Table3D
               gameId={info.id}
+              leave={leave}
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}
               legalMoves={table3DMoves}
@@ -1413,6 +1422,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           </>
         ) : (
         <ui.Board
+          leave={leave}
           view={session.view(viewer)}
           // Mit den Zügen außer der Reihe (`offTurnMoves`, etwa Dazwischenlegen).
           legalMoves={table3DMoves}
@@ -1523,17 +1533,36 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               >
                 {t('play.handoverReveal', { name: seats[handoverSeat]?.name ?? '' })}
               </Button>
+              {leave && (
+                <div>
+                  <Button variant="ghost" onClick={leave.onLeave}>
+                    ‹ {leave.label}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         ) : session.paused && !result && !chatter?.table?.dealPending && (
           online && !leadState ? (
             <div className="absolute inset-0 z-40 grid place-items-center bg-bg/80 px-6 text-center text-xl font-semibold backdrop-blur-sm" role="status">
               ⏸ {t('play.leadPaused')}
+              {leave && (
+                <Button variant="ghost" className="absolute left-2 top-2" onClick={leave.onLeave}>
+                  ‹ {leave.label}
+                </Button>
+              )}
             </div>
           ) : (
+          <>
+          {leave && (
+            <Button variant="ghost" className="absolute left-2 top-2 z-[41]" onClick={leave.onLeave}>
+              ‹ {leave.label}
+            </Button>
+          )}
           <button type="button" className="absolute inset-0 z-40 grid place-items-center bg-bg/80 text-xl font-semibold backdrop-blur-sm" onClick={() => session.resume()}>
             ▶ {t('play.resume')}
           </button>
+          </>
           )
         )}
         {shareOpen && sheet.link && (

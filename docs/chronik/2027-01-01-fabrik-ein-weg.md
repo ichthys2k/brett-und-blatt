@@ -1,0 +1,1 @@
+**1.1.2027 – Fabrik, ein durchgehender Weg (Refs #2577).** Mats führt erst durch die Starthilfe (bauen), dann zum Zug, dann zum ersten Großprojekt (`useFactoryGuide.tsx`, `RailMats.tsx`); vorher verdeckte der Zug-Hinweis die Starthilfe ganz. Der neue Satz ist noch nicht eingesprochen.

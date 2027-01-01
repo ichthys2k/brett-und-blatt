@@ -617,6 +617,9 @@ export function useHillBuild(
   });
 
   const hand: BuildHand = {
+    // Beim Ansehen gibt es nichts zu setzen und, ohne Auswahl, auch nichts abzubrechen.
+    looking: tool === 'schauen' && !across,
+    idle: tool === 'schauen' && !across && !selected && !picked,
     use: (outside) => {
       if (across) {
         cross();

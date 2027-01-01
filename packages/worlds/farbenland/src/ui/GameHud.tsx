@@ -8,6 +8,7 @@ import {
   ProductionPanel,
   ResourceBar,
   ScoreBar,
+  StatSpark,
   StratFrame,
   StrategyMap,
   UnitCards,
@@ -349,6 +350,13 @@ export function GameHud(p: GameHudProps) {
       />
     </div>
   );
+  // Kurve erst ab zwei Messpunkten; im Querformat am Handy ist kein Platz frei.
+  const area = s.area.values.length > 1 && (
+    <div className="fbl-area bub-game-panel" data-fbl-area="">
+      <small aria-hidden="true">Eure Fläche</small>
+      <StatSpark label="Eure Fläche in Prozent" values={s.area.values} ceiling={25} width={phone ? 80 : 140} height={phone ? 22 : 36} />
+    </div>
+  );
   const menu = <WorldMenu title="Farbenland" eKey={false} subtitle={f ? `Ihr spielt für ${TEAM_INFO[s.team].name}` : ''} onBack={p.onBack} sections={p.menuSections} open={p.menuOpen} onOpenChange={p.onMenu} compact={phone} />;
   const people = <PeopleBand {...(p.people ?? { people: [] })} />;
 
@@ -416,6 +424,7 @@ export function GameHud(p: GameHudProps) {
           <div className="hud-stack fbl-topleft">
             {menu}
             {resources}
+            {area}
             {tipCard}
           </div>
         )
@@ -425,6 +434,7 @@ export function GameHud(p: GameHudProps) {
           <div className="hud-stack fbl-topmid">
             {score}
             {resources}
+            {area}
           </div>
         ) : (
           score

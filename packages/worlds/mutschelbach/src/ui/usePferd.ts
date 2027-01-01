@@ -54,16 +54,25 @@ export interface PferdEingabe {
 
 const NICHTS = (): Record<PferdKnopf, boolean> => ({ schneller: false, langsamer: false, sprung: false });
 
-/** Ein freier Platz für das Pferd in `abstand` Metern, zuerst hinter der Blickrichtung `yaw`. */
+/**
+ * Ein freier Platz für das Pferd in `abstand` Metern, zuerst hinter der Blickrichtung `yaw`. Lieber einer, von dem es
+ * geradeaus herlaufen kann (in den Gassen der Stadt läge er sonst oft hinter einer Häuserzeile).
+ */
 export function pferdPlatz(u: PferdUmgebung, x: number, z: number, yaw: number, abstand: number): [number, number] | null {
-  for (const weit of [abstand, abstand * 0.6, abstand * 1.4]) {
+  const unten = u.boden(x, z) + 0.35;
+  let verdeckt: [number, number] | null = null;
+  for (const weit of [abstand, abstand * 0.6, abstand * 1.4, abstand * 0.3]) {
     for (let i = 0; i < 12; i += 1) {
       const w = yaw + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6);
       const [px, pz] = [x + Math.sin(w) * weit, z + Math.cos(w) * weit];
-      if (u.tiefe(px, pz) === 0 && !u.blockiert(px, pz, BREITE * 2, u.boden(px, pz) + 0.35)) return [px, pz];
+      if (u.tiefe(px, pz) !== 0 || u.blockiert(px, pz, BREITE * 2, u.boden(px, pz) + 0.35)) continue;
+      let frei = true;
+      for (let s = 0.6; frei && s < weit; s += 0.6) frei = !u.blockiert(x + Math.sin(w) * s, z + Math.cos(w) * s, BREITE, unten);
+      if (frei) return [px, pz];
+      verdeckt ??= [px, pz];
     }
   }
-  return null;
+  return verdeckt;
 }
 
 export function usePferd(an: boolean, speicher?: PferdSpeicher, onTat?: (teil: string) => void, onKlang?: (name: PferdKlang, laut: number) => void) {

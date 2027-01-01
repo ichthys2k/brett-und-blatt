@@ -112,6 +112,7 @@ async function measureGameSize(browser, id, size, customSeats = null, takeScreen
     let page;
     try {
       context = await browser.newContext({ viewport: { width: size.width, height: size.height } });
+      await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
       if (customSeats) {
         await context.addInitScript(
           ([game, s]) => {

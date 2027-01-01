@@ -26,6 +26,11 @@ interface Dorf {
   deko: readonly Deko[];
 }
 
+/** Blumenreihe am Platzrand. */
+const beet = (x: number, z: number): Deko[] =>
+  (['flower_redA', 'flower_yellowA', 'flower_purpleA', 'flower_yellowB', 'flower_redB'] as const).map((m, i): Deko => [NATUR, m, x + i * 0.55, z, 2.4]);
+const busch = (x: number, z: number): Deko => [NATUR, 'plant_bushLarge', x, z, 2.6];
+
 const HIMMEL = { oben: '#78b6e8', horizont: '#e4eef0' };
 
 /** Fahnenmast mit Tuch. */
@@ -59,7 +64,7 @@ const DOERFER: readonly Dorf[] = [
   },
   {
     id: 'wannweil', name: 'Schatztisch Wannweil', text: 'Die Truhe steht bereit, wer klettert zuerst?', tisch: [-0.5, 4], spiel: 'treasure-ladder', knopf: 'Die Schatzleiter spielen', flach: true,
-    deko: [[SURVIVAL, 'chest', -3.2, 0, KACHEL * 1.3, 0, true], [SURVIVAL, 'chest', -3.4, 1.6, KACHEL, 90, true], [TOWN, 'stairs-wood', -5, -1.5, KACHEL * 0.8, 90, true], [SURVIVAL, 'resource-planks', -3, -2.6, KACHEL, 0, true], [TOWN, 'lantern', -3.4, 4, KACHEL, 0, true]],
+    deko: [[SURVIVAL, 'barrel', 3.4, -2.4, KACHEL * 1.2, 0, true], [SURVIVAL, 'box', 4.2, -2.4, KACHEL, 0, true], [NATUR, 'rock_smallA', -4.4, 3, 2.4], [NATUR, 'rock_smallC', -5.2, 0.4, 2.4], ...beet(-2, -3.6), busch(-4.8, 2), busch(-5, -3), [SURVIVAL, 'chest', -3.2, 0, KACHEL * 1.3, 0, true], [SURVIVAL, 'chest', -3.4, 1.6, KACHEL, 90, true], [TOWN, 'stairs-wood', -5, -1.5, KACHEL * 0.8, 90, true], [SURVIVAL, 'resource-planks', -3, -2.6, KACHEL, 0, true], [TOWN, 'lantern', -3.4, 4, KACHEL, 0, true]],
   },
   {
     id: 'rommelsbach', name: 'Narrentisch Rommelsbach', text: 'Hier regiert der Narr.', tisch: [-0.5, 4], spiel: 'color-sorter', knopf: 'Narrenhof spielen',
@@ -67,11 +72,11 @@ const DOERFER: readonly Dorf[] = [
   },
   {
     id: 'sondelfingen', name: 'Grafentisch Sondelfingen', text: 'Unter den Wimpeln wird die Grafschaft verteilt.', tisch: [0, 4.5], spiel: 'grafschaft', knopf: 'Grafschaft spielen',
-    deko: [[TOWN, 'wall-broken', -4, 0, KACHEL * 0.8, 90, true], ...fahne(-3.8, -2.4, 'red'), ...fahne(3.8, -2.4, 'green'), [SURVIVAL, 'barrel', -3.4, 3, KACHEL * 1.2, 0, true]],
+    deko: [...fahne(-3.8, 2.2, 'green'), ...fahne(3.8, 0, 'red'), ...beet(-3.2, -3.6), ...beet(-0.6, -4.4), [TOWN, 'stall-bench', 3.8, 2.4, 1.6, 90, true], busch(-4.4, 1.2), busch(-4.4, -1.2), [TOWN, 'wall-broken', -4, 0, KACHEL * 0.8, 90, true], ...fahne(-3.8, -2.4, 'red'), ...fahne(3.8, -2.4, 'green'), [SURVIVAL, 'barrel', -3.4, 3, KACHEL * 1.2, 0, true]],
   },
   {
     id: 'ohmenhausen', name: 'Feuertisch Ohmenhausen', text: 'Am Feuer wartet der Schwarze Peter.', tisch: [-0.5, 4.5], spiel: 'black-peter', knopf: 'Schwarzer Peter spielen', himmel: { oben: '#5f7fb8', horizont: '#f0c9a0' },
-    deko: [[SURVIVAL, 'campfire-pit', -3.6, 0.5, KACHEL, 0, true], [NATUR, 'log', -5, 0.5, 2.2, 90, true], [NATUR, 'log_stack', -3.4, -2.6, 2, 0, true], [TOWN, 'lantern', -3, 3.6, KACHEL, 0, true], [TOWN, 'lantern', 3, -2.6, KACHEL, 0, true]],
+    deko: [[NATUR, 'stump_round', -2.8, 1.8, 2.4, 0, true], [NATUR, 'stump_round', -2.8, -0.8, 2.4, 0, true], [SURVIVAL, 'bedroll', -5, 2.4, KACHEL, 90], [SURVIVAL, 'box', -4.4, -2.6, KACHEL, 0, true], [SURVIVAL, 'bucket', -4.6, -1.2, KACHEL, 0, true], ...beet(0.6, -3.4), busch(-5, -3.4), busch(-5, 3.6), [SURVIVAL, 'campfire-pit', -3.6, 0.5, KACHEL, 0, true], [NATUR, 'log', -5, 0.5, 2.2, 90, true], [NATUR, 'log_stack', -3.4, -2.6, 2, 0, true], [TOWN, 'lantern', -3, 3.6, KACHEL, 0, true], [TOWN, 'lantern', 3, -2.6, KACHEL, 0, true]],
   },
   {
     id: 'goenningen', name: 'Gartentisch Gönningen', text: 'Zwischen Tulpen wird der Garten geplant.', tisch: [-0.5, 4.5], spiel: 'monastery-garden', knopf: 'Klostergarten spielen', boden: '#83a857',
@@ -94,7 +99,7 @@ const DOERFER: readonly Dorf[] = [
   },
   {
     id: 'hohbuch', name: 'Studiertisch Hohbuch', text: 'Zwischen den Hörsälen dreht sich das Wissensrad.', tisch: [-0.5, 5], spiel: 'knowledge-wheel', knopf: 'Wissensrad spielen', flach: true,
-    deko: [[TOWN, 'wheel', -3.8, 0, KACHEL * 1.6, 0, true], ['furniture-kit', 'bookcaseClosedWide', -3.8, -2.4, 2, 90, true], ['furniture-kit', 'bench', -3.6, 3.2, 2, 90, true], [TOWN, 'lantern', 3.2, -2.6, KACHEL, 0, true], ['furniture-kit', 'books', -0.4, 0, 1.6, 0, false, 0.75]],
+    deko: [['furniture-kit', 'bookcaseClosedWide', -3.8, 1.6, 2, 90, true], ['furniture-kit', 'bench', -5.2, 0.8, 2, 90, true], ...beet(-2, -3.6), ...beet(0.8, -3.6), busch(-4.6, 3.4), busch(-4.6, -3.6), [TOWN, 'wheel', -3.8, 0, KACHEL * 1.6, 0, true], ['furniture-kit', 'bookcaseClosedWide', -3.8, -2.4, 2, 90, true], ['furniture-kit', 'bench', -3.6, 3.2, 2, 90, true], [TOWN, 'lantern', 3.2, -2.6, KACHEL, 0, true], ['furniture-kit', 'books', -0.4, 0, 1.6, 0, false, 0.75]],
   },
   {
     id: 'orschelhagen', name: 'Würfeltisch Orschel-Hagen', text: 'Unter dem Riesenwürfel rollen die kleinen.', tisch: [0.5, 5.5], spiel: 'kniffel', knopf: 'Würfelblock spielen',
@@ -114,7 +119,7 @@ const DOERFER: readonly Dorf[] = [
   },
   {
     id: 'bronnweiler', name: 'Runde Bank Bronnweiler', text: 'In der Runde fragt jeder jeden.', tisch: [1.5, 4.5], spiel: 'who-has', knopf: 'Wer hat …? spielen',
-    deko: [[TOWN, 'stall-stool', 3.6, -0.8, KACHEL * 0.8, 0, true], [TOWN, 'stall-stool', 3.8, 1.2, KACHEL * 0.8, 0, true], [SURVIVAL, 'signpost', 3.4, -2.8, KACHEL, 0, true], [TOWN, 'lantern', -2.8, -2.8, KACHEL, 0, true]],
+    deko: [[TOWN, 'stall-stool', 3.6, 3, KACHEL * 0.8, 0, true], ...beet(-2, -3.4), ...beet(0.8, -3.4), busch(4.8, -1.8), busch(4.8, 2), busch(4.8, 0.2), [TOWN, 'stall-stool', 3.6, -0.8, KACHEL * 0.8, 0, true], [TOWN, 'stall-stool', 3.8, 1.2, KACHEL * 0.8, 0, true], [SURVIVAL, 'signpost', 3.4, -2.8, KACHEL, 0, true], [TOWN, 'lantern', -2.8, -2.8, KACHEL, 0, true]],
   },
   {
     id: 'glems', name: 'Obsttisch Glems', text: 'Unter den Obstbäumen wartet die Glocke.', tisch: [-1.5, 4.5], spiel: 'fruit-bell', knopf: 'Obstglocke spielen', boden: '#7fa84e',

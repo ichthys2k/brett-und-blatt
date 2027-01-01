@@ -325,7 +325,7 @@ export interface SceneProps {
   /** Die Kamera ist unter dem Wasserspiegel (blauer Schleier). */
   onUnterWasser: (unter: boolean) => void;
   overlayRef: RefObject<boolean>;
-  start: { x: number; z: number; yaw: number };
+  start: { x: number; y?: number; z: number; yaw: number };
   useKey: RefObject<(() => void) | null>;
   /** Gewünschter Kameraabstand (0 = Ich-Ansicht), von Rad, Fingern und Modus-Taste gesetzt. */
   zoomRef: RefObject<number>;

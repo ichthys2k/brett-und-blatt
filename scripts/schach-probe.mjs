@@ -38,6 +38,7 @@ let checked = 0;
 async function open(view, storage, fen, bot = true) {
   const browser = await launch();
   const context = await browser.newContext(view);
+  await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   await page.addInitScript((items) => {
@@ -153,6 +154,8 @@ async function fourPlayer(name, view) {
   const label = `Vier-Personen-Schach ${name}`;
   const browser = await launch();
   const page = await (await browser.newContext(view)).newPage();
+    await page.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
+  await page.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
   page.setDefaultTimeout(20_000);
   try {
     checked++;

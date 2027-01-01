@@ -307,7 +307,24 @@
   height: 32px;
 }
 
+/* Quer ohne Werkzeugleiste (in der Fabrik) rückt die Leiste ganz nach unten: Die Bildmitte gehört der Figur. */
+@media (orientation: landscape) {
+  :root:not(:has(.hud-hotbar)) .ezw-zu-fuss.hill-zu-fuss:has(> .hfa-leiste) { bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  .hill-zu-fuss:has(> .hfa-leiste) { gap: 4px; }
+  .hill-zu-fuss:has(> .hfa-leiste) > .hfa-neu { min-height: 40px; font-size: 13px; }
+  .hfa-leiste .hfa-werkzeug { min-height: 44px; padding: 0 6px; font-size: 13px; }
+  .hfa-leiste button > :first-child { width: 24px; height: 24px; }
+  .hill-zu-fuss:has(> .hfa-leiste) .hfa-siedlung { min-height: 40px; font-size: 13px; }
+  .hill-zu-fuss:has(> .hfa-leiste) > .hfa-mats { width: min(480px, 60vw); padding: 2px 8px; font-size: 13px; line-height: 1.2; }
+  .hill-zu-fuss:has(> .hfa-leiste) > .hfa-mats > img { display: none; }
+}
+
 /* Handy hoch: Die Leiste steht über dem Daumenknopf rechts. */
 @media (orientation: portrait) and (max-width: 500px) {
   .hill-zu-fuss:has(> .hfa-leiste) { margin-bottom: 64px; }
+  /* Fünf Plätze: schmaler, damit alle in eine Reihe passen. */
+  .hfa-leiste { gap: 4px; }
+  .hfa-leiste .hfa-werkzeug { min-width: 0; padding: 0 3px; font-size: 12px; }
 }

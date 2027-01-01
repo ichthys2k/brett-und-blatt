@@ -1081,6 +1081,13 @@ body {
   color: var(--color-ink);
   cursor: pointer;
 }
+.bub-3d-leave {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3;
+  white-space: nowrap;
+}
 .bub-3d-flat {
   position: absolute;
   top: 0.5rem;

@@ -130,6 +130,7 @@ Die Sätze (zum Einsprechen):
 - Alles da! Tippe auf „Fertig“ und dann auf „Gleise verlegen“.
 - Alles da! Tippe jetzt auf „Gleise verlegen“.
 - Dein Zug fährt! Lauf zu den Gleisen und schau ihm zu.
+- Dein Zug fährt! Jetzt etwas Großes: „Bauen“, „Mehr“, „Großprojekt“.
 - Deine Arbeiter machen gerade den Boden für dein Gleis fertig.
 - Es fehlt Erde für dein Gleis. Plane im Menü unter „Gelände planen“ eine tiefere Ebene, dort graben die Arbeiter sie aus.
 - Beim Graben bleibt Erde übrig. Plane im Menü unter „Gelände planen“ eine Kippe, dort kommt sie hin.

@@ -7,16 +7,18 @@ export interface StatSparkProps {
   values: readonly number[];
   width?: number;
   height?: number;
+  /** Mindestens so hoch reicht die Achse, damit kleine Werte nicht am oberen Rand kleben. */
+  ceiling?: number;
 }
 
-export function sparkPoints(values: readonly number[], w: number, h: number, pad = 4): { x: number; y: number }[] {
+export function sparkPoints(values: readonly number[], w: number, h: number, pad = 4, ceiling = 1): { x: number; y: number }[] {
   if (values.length < 2) return [];
-  const max = Math.max(1, ...values);
+  const max = Math.max(1, ceiling, ...values);
   return values.map((v, i) => ({ x: pad + (i / (values.length - 1)) * (w - 2 * pad), y: h - pad - (Math.max(0, v) / max) * (h - 2 * pad) }));
 }
 
-export function StatSpark({ label, values, width = 150, height = 40 }: StatSparkProps) {
-  const pts = sparkPoints(values, width, height);
+export function StatSpark({ label, values, width = 150, height = 40, ceiling = 1 }: StatSparkProps) {
+  const pts = sparkPoints(values, width, height, 4, ceiling);
   const last = values[values.length - 1];
   return (
     <svg className="hud-spark" role="img" aria-label={`${label}: ${last === undefined ? 'noch kein Wert' : Math.round(last)}`} width={width} height={height} viewBox={`0 0 ${width} ${height}`} data-hud-spark="">

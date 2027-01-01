@@ -29,6 +29,7 @@ export {
   setBoard3DUnavailable,
   setTable3DFigureSet,
   useBoard3D,
+  useBoard3DAtPlace,
   useBoard3DUnavailable,
   usePhysics3DActive,
   usePrefersReducedMotion,

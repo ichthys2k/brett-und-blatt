@@ -46,8 +46,8 @@ const doneIds = () => Object.keys(loadQuests().done).sort();
 describe('Eingebaute Quests (#1664)', () => {
   for (const check of questContractChecks(BUILTIN_QUESTS)) it(check.name, check.run);
 
-  it('es sind sechsunddreißig (drei aus Q2 dazu: Bot-Stufen und Turnier; zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Mutschelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen, eine aus G5 #1970), alle eingebaut', () => {
-    expect(BUILTIN_QUESTS).toHaveLength(36);
+  it('es sind vierzig (vier für neuere Welten; drei aus Q2 dazu: Bot-Stufen und Turnier; zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Mutschelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen, eine aus G5 #1970), alle eingebaut', () => {
+    expect(BUILTIN_QUESTS).toHaveLength(40);
     // Q2 (#1654) verlangt mindestens zwanzig; gezählt werden ausdrücklich alle eingebauten, auch Welten, Bewohner, Rätsel und Stand.
     expect(BUILTIN_QUESTS.length).toBeGreaterThanOrEqual(20);
     expect(BUILTIN_QUESTS.every((q) => q.source === 'builtin' && !q.binding)).toBe(true);

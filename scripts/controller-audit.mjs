@@ -89,6 +89,7 @@ const settings = (mode) =>
 
 async function openGame(id, mode) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
   const page = await context.newPage();
   await page.addInitScript(
     ({ value, seed }) => {
