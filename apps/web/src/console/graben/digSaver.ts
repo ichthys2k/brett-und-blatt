@@ -18,6 +18,8 @@ export interface DigSource {
   open?(gone: AbortSignal): Promise<WorksitePort>;
   /** Ergänzt einem älteren Stand, was es inzwischen gibt. */
   upgrade?(saved: Worksite): Worksite;
+  /** Regeln für genau diesen Stand, wenn sie von ihm abhängen (verlegte Aufträge, `stadt=neu`); sonst `place`. */
+  placeFor?(worksite: Worksite): DigSource['place'];
 }
 
 /** Liegt unter dieser Kennung ein Stand, der sich öffnen lässt? */
@@ -50,10 +52,14 @@ export class DigSaver {
   }
 
   private begin(worksite: Worksite, state: SaveState): void {
-    this.work = new DigWork(worksite, this.source.place);
+    this.work = this.start(worksite);
     this.saved = this.work.changes;
     this.onWork(this.work);
     this.onState(state);
+  }
+
+  private start(worksite: Worksite): DigWork {
+    return new DigWork(worksite, this.source.placeFor?.(worksite) ?? this.source.place);
   }
 
   /** Sichert, wenn sich etwas geändert hat. Der Stand wird sofort abgenommen, geschrieben wird der Reihe nach. */
@@ -71,7 +77,7 @@ export class DigSaver {
   }
 
   restart(): void {
-    this.work = new DigWork(this.source.fresh(), this.source.place);
+    this.work = this.start(this.source.fresh());
     this.saved = -1;
     this.onWork(this.work);
     this.save();

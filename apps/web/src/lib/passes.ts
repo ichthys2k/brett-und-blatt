@@ -245,6 +245,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:werkort',
   // Kennung der eigenen Fabrik (`factoryStore.ts`), ebenso.
   'brett-und-blatt:fabrik',
+  // Welche Aufträge am Ersatzplatz vor der neuen Stadt liegen (`stadt=neu`, `console/graben/DigWorld.tsx`), ebenso.
+  'brett-und-blatt:anliegen-ersatz',
   'brett-und-blatt:blatt-links',
   // Einwilligung je Klasse, Antworten abzugeben (#2247, Weg C); die Abgaben selbst liegen nicht auf dem Gerät.
   'brett-und-blatt:blatt-abgabe',
@@ -256,7 +258,7 @@ export const SCOPED_KEYS = [
   ...LATE_SCOPED_KEYS,
 ] as const;
 /** Gehören zum Pass, verlassen aber nie das Gerät: auch nicht beim Übertragen eines Passes (#732). */
-export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:werkort', 'brett-und-blatt:fabrik', 'brett-und-blatt:aufbau-gruppen', 'brett-und-blatt:freundeswelten', 'brett-und-blatt:welten-platz', 'brett-und-blatt:welten-geteilt', 'brett-und-blatt:welten-geteilt-stand', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
+export const DEVICE_ONLY_KEYS: readonly string[] = ['brett-und-blatt:blatt-antworten', 'brett-und-blatt:blatt-empfangen', 'brett-und-blatt:karte-punkte', 'brett-und-blatt:karte-dungeons', 'brett-und-blatt:karte-mutschelland', 'brett-und-blatt:preis-tafeln', 'brett-und-blatt:preis-medien', 'brett-und-blatt:werkort', 'brett-und-blatt:fabrik', 'brett-und-blatt:anliegen-ersatz', 'brett-und-blatt:aufbau-gruppen', 'brett-und-blatt:freundeswelten', 'brett-und-blatt:welten-platz', 'brett-und-blatt:welten-geteilt', 'brett-und-blatt:welten-geteilt-stand', 'brett-und-blatt:vr-verbindung', 'brett-und-blatt:pass-loeschen', ...LATE_SCOPED_KEYS.filter((key) => !Object.values(SYNCED_KEYS).includes(key))];
 /**
  * Was eine Person nach außen ausweist: Kennung, Schlüssel zu Sicherung und Ausweis, Freundschaften, Verbindungen nach Hause und
  * Schlüssel der Leitung. Wer beim Trennen verschmolzener Pässe eine eigene Kennung bekommt, nimmt nichts davon mit.

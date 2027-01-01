@@ -4,6 +4,7 @@ import { ORTSCHAFTEN, ortschaft, type DorfId } from './ortschaften';
 import { RATHAUS_TUEREN } from './rathaus';
 import type { MapIconId } from '@brett-und-blatt/hud/light';
 import { ORTE } from './orte';
+import { STADT_NEU } from './stadtNeu/an';
 
 /*
  * Schilder und Fahnen der Stadt als reine Daten (Feinschliff, #2161): Die Bühne packt alle Texte in einen Atlas und zeichnet sie
@@ -135,7 +136,8 @@ function portalSchilder(): Schild[] {
     out.push({
       id: `schild-${o.id}`,
       text: o.name,
-      sub: experiment ? 'Experiment' : undefined,
+      // In der neuen Stadt reicht das Schild am Eingang des Forschungslabors.
+      sub: experiment && !STADT_NEU ? 'Experiment' : undefined,
       x: o.x + nx * (experiment ? 0.62 : kloetz ? 0.2 : 0.9),
       y: PORTAL_SCHILD_Y[o.ziel] ?? (experiment ? 5.2 : 6.1),
       z: o.z + nz * (experiment ? 0.62 : kloetz ? 0.2 : 0.9),
@@ -193,7 +195,8 @@ function sonstige(): Schild[] {
     { id: 'laden', text: 'Laden', sub: 'Neues zum Anziehen', x: 45.6, y: 3.7, z: -8.7, drehung: 0, breite: 3, hoehe: 0.9, stil: '#8d6bb5' },
     { id: 'graben', text: 'Graben', sub: 'mit Maulwurf Mats', x: 53.4, y: 2.5, z: 5.3, drehung: 180, breite: 2.6, hoehe: 0.8, stil: '#a0672e' },
     { id: 'bibliothek-haus', text: 'Lesegarten', sub: 'Die Bibliothek ist im Rathaus', x: -11.4, y: 5.2, z: 33.6, drehung: 90, breite: 4.2, hoehe: 1.2, stil: STIL_FARBEN.buch! },
-    ...RATHAUS_TUEREN.map((z, i): Schild => ({ id: `rathaus-tuer-${i}`, text: 'Bibliothek', x: -11.85, y: 3.15, z, drehung: 90, breite: 2.2, hoehe: 0.55, stil: STIL_FARBEN.buch! })),
+    // In der neuen Stadt steht „Bibliothek“ schon im großen Rathausschild.
+    ...(STADT_NEU ? [] : RATHAUS_TUEREN).map((z, i): Schild => ({ id: `rathaus-tuer-${i}`, text: 'Bibliothek', x: -11.85, y: 3.15, z, drehung: 90, breite: 2.2, hoehe: 0.55, stil: STIL_FARBEN.buch! })),
   ];
 }
 
