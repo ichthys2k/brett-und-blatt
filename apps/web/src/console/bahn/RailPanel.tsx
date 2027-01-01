@@ -2,9 +2,9 @@
  * Bedienfeld zum Abstecken (D7): Punkte setzen, heben, Bauweise wählen, die Meldungen und das Höhenprofil lesen, bauen.
  * Alles sind gewöhnliche Knöpfe, damit es mit Finger, Maus, Tastatur und Controller geht; „Punkt in die Mitte“ ersetzt das Antippen.
  */
-import { topModal, useInputIntent } from '@brett-und-blatt/ui';
+import { topModal, useInputIntent, type PromptItem } from '@brett-und-blatt/ui';
 import { UNITS_PER_WARE } from '@brett-und-blatt/gelaende';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { gleisRueckgabe } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { sound } from '../../lib/sound';
 import { CITY_NO_RAIL } from '@brett-und-blatt/fabrik-gelaende/stadtSperre';
@@ -18,7 +18,10 @@ import type { RailStore } from './railStore';
 import type { GroupRunner } from '../gruppen/groupRunner';
 import { CityPlans, CityPrice, plansFull as cityFull } from './CityPlans';
 import { Sticker, type ArtName } from '../fabrikGelaende/sticker';
-import { EARTH_LINES, GOODS_LINES, canEase, ease, panelLine } from './railGuide';
+import { FigurBau, type BuildHand } from '../fabrikGelaende/FigurBau';
+import { finePointer } from '../fabrikGelaende/buildKey';
+import { useBuildKeys } from '../fabrikGelaende/buildKeys';
+import { EARTH_LINES, FIGUR_LINES, GOODS_LINES, canEase, ease, panelLine } from './railGuide';
 import { MatsCard } from './RailMats';
 import './rail.css';
 
@@ -26,9 +29,10 @@ const PAN = 16;
 
 /** `earth`: neben dem Graben; führen dort Arbeiter den Erdbau aus, wird „Bauen“ ein Geländeauftrag. `goods`: Mit Anlieferung kostet das Gleis Material, das Träger bringen. `city`: Hier plant und baut die gemeinsame Stadt. */
 export function RailPanel({ runner, store, earth: ground = null, goods = null, city = null }: { runner: Runner; store: RailStore; earth?: RailEarth | null; goods?: RailGoods | null; city?: GroupRunner | null }) {
-  const { pegs, chosen, rails, plans, editing, camera, radius, grade, seek } = useSyncExternalStore(store.subscribe, store.get);
+  const { pegs, chosen, rails, plans, editing, figur, camera, radius, grade, seek } = useSyncExternalStore(store.subscribe, store.get);
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const aim = useSyncExternalStore(store.aim.subscribe, store.aim.get);
+  const sight = useSyncExternalStore(store.sight.subscribe, store.sight.get);
   const [ware, setWare] = useState<number | null>(null);
   const [more, setMore] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -40,20 +44,26 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null, c
   const root = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    // Mit der Figur bekommt kein Knopf den Fokus: Die Leertaste springt dort.
+    if (figur) return void (document.activeElement as HTMLElement | null)?.blur();
     store.surface(surface.current);
     root.current?.querySelector<HTMLElement>('[data-haupt]')?.focus({ preventScroll: true });
     return () => store.surface(null);
-  }, [store]);
+  }, [store, figur]);
   useInputIntent((intent) => {
-    if (intent !== 'menu') return false;
+    if (figur || intent !== 'menu') return false;
     store.close();
     return true;
   }, 25);
-  // E und Q heben und senken den gewählten Punkt. Die Welt ruht beim Abstecken und braucht die Tasten nicht.
+  // Die Tasten der Leiste (`data-taste`) und E fürs Menü; von oben heben und senken E und Q.
+  useBuildKeys('.rail-bau.fab-figur', figur);
+  // E und Q (mit der Figur Bild auf und ab) heben und senken den gewählten Punkt. Von oben ruht die Welt und braucht die Tasten nicht.
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
-      const step = e.code === 'KeyE' ? UP_STEP : e.code === 'KeyQ' ? -UP_STEP : 0;
-      if (!step || e.ctrlKey || e.metaKey || e.altKey || topModal() !== root.current) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || topModal() !== (figur ? null : root.current)) return;
+      if (!figur && e.code === 'KeyO' && !e.repeat) return store.view(true);
+      const step = e.code === (figur ? 'PageUp' : 'KeyE') ? UP_STEP : e.code === (figur ? 'PageDown' : 'KeyQ') ? -UP_STEP : 0;
+      if (!step) return;
       const { pegs: now, chosen: at } = store.get();
       const picked = now[at];
       if (!picked) return;
@@ -62,11 +72,11 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null, c
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [store]);
+  }, [store, figur]);
 
   const old = plans[editing]?.track;
   const plan = planRail(runner.works, pegs, { radius, grade, earth, instead: old });
-  const pull = aim ? preview(runner.works, pegs, store.pegAt(aim.x, aim.z), { radius, grade, earth, instead: old }) : null;
+  const pull = aim ? preview(runner.works, pegs, store.pegAt(aim.x, aim.z), { radius, grade, earth, instead: old, figur }) : null;
   const wares = plan.from ? runner.works.waresAt(plan.from) : [];
   const chosenWare = ware !== null && wares.includes(ware) ? ware : wares[0];
   const full = rails.length >= MAX_RAILS;
@@ -142,14 +152,58 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null, c
     setMore(false);
   };
 
+  const eases = canEase(plan, pegs);
+  const giveRack = (): void => store.replace(ease(runner.works, pegs, earth?.shown));
+  const cannotBuild = !ready || (city !== null && plansFull);
+  const next = eases ? 'Zahnrad einbauen' : cannotBuild ? null : 'Gleis bauen';
+  const cancel = (): boolean => {
+    if (!peg) return false;
+    store.removePeg(chosen);
+    return true;
+  };
+  const hand: BuildHand = {
+    use: store.tapHere,
+    cancel,
+    demolish: cancel,
+    cycle: (step) => peg && store.change(chosen, { up: peg.up + step * UP_STEP }),
+  };
+  const prompts = useMemo<readonly PromptItem[]>(() => [
+    { key: 'RT', label: 'Punkt setzen' },
+    ...(peg ? [{ key: 'LT', label: 'Punkt weg' }, { key: 'LB/RB', label: 'Tiefer/Höher' }] : []),
+    ...(next ? [{ key: 'Y', label: next }] : []),
+    { key: 'B', label: peg ? 'Zurück' : 'Fertig' },
+  ], [peg !== undefined, next]);
+  const line = panelLine(runner.works, plan, pegs, seek);
+  // Am Finger stehen „Punkt hier setzen“ und „Punkt weg“ groß am Daumen (`FigurBau`).
+  const thumbs = figur && !finePointer();
+  const notes = (
+    <>
+      {priced && ready && plan.from && <GoodsNote goods={priced} plan={plan} old={plans[editing]} />}
+      {city && ready && <CityPrice runner={city} plan={plan} />}
+      {earth && ready && <EarthNote cut={plan.survey.earth.cut} fill={plan.survey.earth.fill} />}
+      {editing >= 0 && <span className="ezw-schild">Du änderst Planung {editing + 1}</span>}
+      {travel && plan.survey.line && (
+        <span className="ezw-schild">{Math.round(plan.survey.line.length / 100)} m Gleis, Fahrt {Math.round((travel.there + 200) / 20)} s</span>
+      )}
+    </>
+  );
+  const taste = (key: string): string | undefined => (figur ? key : undefined);
+
   return (
-    <div ref={root} className="ezw hill-bau rail-bau" role="dialog" aria-modal="true" aria-label="Gleise verlegen">
+    <div
+      ref={root} className={figur ? 'ezw hill-bau rail-bau fab-figur' : 'ezw hill-bau rail-bau'} role={figur ? 'group' : 'dialog'} aria-modal={figur ? undefined : true} aria-label="Gleise verlegen"
+      // Ein angeklickter Knopf behielte den Fokus, und die Leertaste (Springen) drückte ihn wieder.
+      onClick={figur ? () => {
+        if (!topModal() && !root.current?.hasAttribute('data-maus-frei')) (document.activeElement as HTMLElement | null)?.blur();
+      } : undefined}
+    >
       <div ref={surface} className="hill-flaeche" data-testid="rail-flaeche" />
       <div className="ezw-oben">
         <button type="button" className="ezw-knopf" data-haupt="" onClick={store.close}>✓ Fertig</button>
-        <MatsCard line={panelLine(runner.works, plan, pegs, seek)} />
+        <MatsCard line={(figur && FIGUR_LINES[line]) || line} />
+        <button type="button" className="ezw-knopf" data-knopf="ansicht" data-taste="O" onClick={() => store.view(!figur)}>{figur ? 'Von oben' : 'Zur Figur'}</button>
       </div>
-      <div className="rail-schieben" role="group" aria-label="Ansicht">
+      {!figur && <div className="rail-schieben" role="group" aria-label="Ansicht">
         <button type="button" className="ezw-knopf" aria-label="Ansicht nach Norden" onClick={() => store.pan(0, -PAN)}>▲</button>
         <button type="button" className="ezw-knopf" aria-label="Ansicht nach Westen" onClick={() => store.pan(-PAN, 0)}><span>▲</span></button>
         <button type="button" className="ezw-knopf" aria-label="Ansicht nach Osten" onClick={() => store.pan(PAN, 0)}><span>▲</span></button>
@@ -157,16 +211,17 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null, c
         <button type="button" className="ezw-knopf" aria-label="Näher" onClick={() => store.zoom(1 / 1.25)}>＋</button>
         <button type="button" className="ezw-knopf" aria-label="Weiter weg" onClick={() => store.zoom(1.25)}>－</button>
         <span className="rail-kreuz" aria-hidden="true">+</span>
-      </div>
-      <div className="rail-unten">
+      </div>}
+      {/* Zum Auswählen unter „Mehr“ gibt die Welt die Maus frei. */}
+      <div className="rail-unten" data-maus-frei={figur && more ? '' : undefined}>
         {more && pegs.length > 1 && plan.survey.line && <Profile plan={plan} />}
         {more && peg && (
           <div className="rail-reihe">
             <button type="button" className="ezw-knopf" aria-label="Vorheriger Punkt" disabled={chosen === 0} onClick={() => store.choose(chosen - 1)}>‹</button>
             <span className="ezw-schild">Punkt {chosen + 1}{storeNear(runner.works, peg.x, peg.z) ? ' (Lager)' : ''}: {peg.up > 0 ? '+' : ''}{peg.up.toLocaleString('de-DE')} m</span>
             <button type="button" className="ezw-knopf" aria-label="Nächster Punkt" disabled={chosen === pegs.length - 1} onClick={() => store.choose(chosen + 1)}>›</button>
-            <button type="button" className="ezw-knopf" aria-keyshortcuts="E" onClick={() => store.change(chosen, { up: peg.up + UP_STEP })}>Höher</button>
-            <button type="button" className="ezw-knopf" aria-keyshortcuts="Q" onClick={() => store.change(chosen, { up: peg.up - UP_STEP })}>Tiefer</button>
+            <button type="button" className="ezw-knopf" aria-keyshortcuts={figur ? 'PageUp' : 'E'} onClick={() => store.change(chosen, { up: peg.up + UP_STEP })}>Höher</button>
+            <button type="button" className="ezw-knopf" aria-keyshortcuts={figur ? 'PageDown' : 'Q'} onClick={() => store.change(chosen, { up: peg.up - UP_STEP })}>Tiefer</button>
             {chosen < pegs.length - 1 && BUILDS.map((b) => (
               <button key={b.id} type="button" className="ezw-knopf" aria-pressed={peg.build === b.id} onClick={() => store.change(chosen, { build: b.id })}>{b.name}</button>
             ))}
@@ -258,36 +313,38 @@ export function RailPanel({ runner, store, earth: ground = null, goods = null, c
             <span className="ezw-schild" data-testid="rail-zeiger">{pull.line}</span>
           </div>
         )}
-        <div className="rail-reihe">
-          <Tool art="graben" label="Punkt in die Mitte" disabled={rails.length >= MAX_RAILS} onPress={() => camera && store.tap(camera.x, camera.z)} />
-          {peg && <Tool art="zurueck" label="Punkt weg" onPress={() => store.removePeg(chosen)} />}
+        {figur && (ready || editing >= 0) && <div className="rail-reihe">{notes}</div>}
+        <div className={figur ? 'rail-reihe hfa-werkzeuge' : 'rail-reihe'}>
+          {!thumbs && <Tool art="graben" label={figur ? 'Punkt hier setzen' : 'Punkt in die Mitte'} taste={taste('1')} disabled={full} onPress={() => (figur ? store.tapHere() : camera && store.tap(camera.x, camera.z))} />}
+          {peg && !thumbs && <Tool art="zurueck" label="Punkt weg" taste={taste('2')} onPress={() => store.removePeg(chosen)} />}
           {plan.from && plan.to && plan.from.area !== plan.to.area && rails.length < MAX_RAILS && (
-            <Tool art="linien" label={seek === 'busy' ? 'Suche läuft …' : 'Weg vorschlagen'} knopf="vorschlag" onPress={store.suggest} />
+            <Tool art="linien" label={seek === 'busy' ? 'Suche läuft …' : 'Weg vorschlagen'} knopf="vorschlag" taste={taste('3')} onPress={store.suggest} />
           )}
-          {canEase(plan, pegs) && <Tool art="wooden-gear" label="Zahnrad einbauen" knopf="zahnrad" onPress={() => store.replace(ease(runner.works, pegs, earth?.shown))} />}
-          <Tool art="bahn" label="Gleis bauen" knopf="bauen-gleis" main disabled={!ready || (city !== null && plansFull)} onPress={build} />
+          {eases && <Tool art="wooden-gear" label="Zahnrad einbauen" knopf="zahnrad" taste={taste('4')} onPress={giveRack} />}
+          <Tool art="bahn" label="Gleis bauen" knopf="bauen-gleis" taste={taste('5')} main disabled={cannotBuild} onPress={build} />
           {draft && (
-            <Tool art="paper" label={plansFull ? 'Planungen voll' : 'Planung speichern'} knopf="planung" disabled={plansFull} onPress={save} />
+            <Tool art="paper" label={plansFull ? 'Planungen voll' : 'Planung speichern'} knopf="planung" taste={taste('6')} disabled={plansFull} onPress={save} />
           )}
-          <Tool art="mehr" label="Mehr" expanded={more} onPress={() => setMore(!more)} />
-          {priced && ready && plan.from && <GoodsNote goods={priced} plan={plan} old={plans[editing]} />}
-          {city && ready && <CityPrice runner={city} plan={plan} />}
-          {earth && ready && <EarthNote cut={plan.survey.earth.cut} fill={plan.survey.earth.fill} />}
-          {editing >= 0 && <span className="ezw-schild">Du änderst Planung {editing + 1}</span>}
-          {travel && plan.survey.line && (
-            <span className="ezw-schild">{Math.round(plan.survey.line.length / 100)} m Gleis, Fahrt {Math.round((travel.there + 200) / 20)} s</span>
-          )}
+          <Tool art="mehr" label="Mehr" knopf="mehr" taste={taste('0')} expanded={more} onPress={() => setMore(!more)} />
+          {!figur && notes}
         </div>
       </div>
+      {figur && (
+        <FigurBau
+          hand={hand} aim={sight} onDone={store.close} prompts={prompts} onField={() => setMore(false)}
+          pick={() => (eases ? giveRack() : !cannotBuild && build())}
+          labels={{ set: 'Punkt hier setzen', cancel: peg ? 'Punkt weg' : null, keys: 'Klick oder F setzt einen Punkt · Rechtsklick nimmt ihn weg · Bild ↑ ↓ höher, tiefer · E Menü · Alt halten: Maus frei' }}
+        />
+      )}
     </div>
   );
 }
 
-function Tool({ art, label, knopf, main, disabled, expanded, onPress }: {
-  art: ArtName; label: string; knopf?: string; main?: boolean; disabled?: boolean; expanded?: boolean; onPress: () => void;
+function Tool({ art, label, knopf, taste, main, disabled, expanded, onPress }: {
+  art: ArtName; label: string; knopf?: string; taste?: string | undefined; main?: boolean; disabled?: boolean; expanded?: boolean; onPress: () => void;
 }) {
   return (
-    <button type="button" className="hfa-werkzeug" data-knopf={knopf} data-haupt={main ? '' : undefined} disabled={disabled} aria-expanded={expanded} onClick={onPress}>
+    <button type="button" className="hfa-werkzeug" data-knopf={knopf} data-taste={taste} data-haupt={main ? '' : undefined} disabled={disabled} aria-expanded={expanded} onClick={onPress}>
       <Sticker art={art} size={36} />
       {label}
     </button>

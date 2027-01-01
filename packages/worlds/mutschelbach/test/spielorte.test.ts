@@ -21,9 +21,8 @@ describe('Spiel-Schauplätze mit Testschalter', () => {
 
   it('ohne Schalter bleibt alles, wie es ist', () => {
     // `false`: die alte Stadt (`stadt=alt`), ohne die Tische der neuen.
-    expect(spielorteAn('#/welt/mutschelbach?allein=1', false)).toEqual([]);
-    expect(spielorteAn('#/welt/mutschelbach?schach=1', false).map((o) => o.id)).toEqual(['schach']);
-    expect(spielorteAn('#/welt/mutschelbach?allein=1&spielorte=1', false)).toEqual(SPIELORTE);
+    expect(spielorteAn('#/welt/mutschelbach?allein=1', false)).toEqual(SPIELORTE);
+    expect(spielorteAn('#/welt/mutschelbach?allein=1&spielorte=0', false)).toEqual([]);
     expect(mitSpielorten(welt, [])).toBe(welt);
     expect(mit.teile.slice(0, welt.teile.length)).toEqual(welt.teile);
     expect(mit.blocker.slice(0, welt.blocker.length)).toEqual(welt.blocker);

@@ -138,6 +138,7 @@ Im Browser: `corepack pnpm --filter @brett-und-blatt/web dev`, dann `http://loca
 - Dateien: `bahn/useRail.tsx`, `RailPanel.tsx`, `RailLayer.tsx`, `railStore.ts`.
 - Vorgehen: zweiter Weg neben `PlanCamera`: „Punkt hier setzen“ nimmt das Bodenziel unter dem Fadenkreuz und ruft dasselbe wie `store.tap`. Punkte, Preis und Speicherung bleiben. Reichweite großzügiger (100 m).
 - Fertig, wenn: eine Strecke ganz zu Fuß abgesteckt und gebaut wird und gleich aussieht wie von oben abgesteckt.
+- Stand 1.1.2027: gebaut. „Gleise verlegen“ beginnt von oben, „Zur Figur“ wechselt. Offen: echte Geräte und echter Controller. Näheres: `docs/chronik/2027-01-01-fabrik-figurensicht-6.md`.
 
 ## Reihenfolge
 

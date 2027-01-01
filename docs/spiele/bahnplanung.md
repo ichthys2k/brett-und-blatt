@@ -117,6 +117,9 @@ Die Sätze (zum Einsprechen):
 - Das ist zu weit weg. Tippe „Punkt weg“ und dann dichter an einen Pfeil.
 - In diesem Lager gibt es keine Ware. Beginne bei einem anderen Pfeil.
 - Sehr gut! Schieb die Karte und setze Punkte bis zum Pfeil am anderen Lager.
+- Ziel auf einen gelben Pfeil und setz dort den ersten Punkt. (mit der Figur)
+- Das ist zu weit weg. Nimm den Punkt weg und ziel auf einen Pfeil. (mit der Figur)
+- Sehr gut! Lauf weiter und setz Punkte bis zum Pfeil am anderen Lager. (mit der Figur)
 - Da steht etwas im Weg. Tippe „Punkt weg“ und führ das Gleis daran vorbei.
 - Zu steil für den Zug! Tippe auf „Zahnrad einbauen“.
 - Auch mit Zahnrad zu steil. Nimm Punkte weg und fahr einen Umweg.
