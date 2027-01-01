@@ -162,6 +162,8 @@ export interface DigBinding {
   voice?: { show(lines: readonly { speaker: string; text: string }[]): void; repeat?: (() => void) | undefined } | undefined;
   /** Geländeaufträge planen (`?auftrag=1`): Eintrag im Weltmenü. */
   planning?: boolean | undefined;
+  /** Kommen Arbeiter der Fabrik an diesen Rasterpunkt? `null` oder ohne Angabe: Hier arbeiten keine. */
+  helpers?(i: number, j: number): boolean | null;
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
 }

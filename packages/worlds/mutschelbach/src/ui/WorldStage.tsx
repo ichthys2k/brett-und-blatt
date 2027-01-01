@@ -226,9 +226,8 @@ import { spielorteAn } from '../spielorte';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
 import { STADT_NEU } from '../stadtNeu/an';
 import { mitNeuerStadt } from '../stadtNeu/viertel';
-import { StadtHaeuser } from './StadtHaeuser';
-import { istErsetzt, stehendeHaeuser } from '../fachwerk/brettgasse';
-import { haustuer, type Haustuer } from '../nebenwelt/stuben';
+import { istErsetzt } from '../fachwerk/brettgasse';
+import { haustueren, type Haustuer } from '../nebenwelt/stuben';
 import { Fachwerk } from './Fachwerk';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
@@ -756,7 +755,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
 
   const digStep = useRef<DigStep | null>(null);
   const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, rosse, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
-  const tueren = useMemo(() => (siebAn ? stehendeHaeuser(welt.teile).map(haustuer) : []), [welt, siebAn]);
+  const tueren = useMemo(() => (siebAn ? haustueren(welt) : []), [welt, siebAn]);
   const env: FrameEnv = { tueren, welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, pferd, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
   useFrame((_, dtRaw, xrFrame) => {
@@ -820,8 +819,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
-        {welt.zeilenHaeuser && <StadtHaeuser haeuser={welt.zeilenHaeuser} sieb={sieb?.current ?? undefined} />}
-        {siebAn && <Fachwerk welt={welt} />}
+        {siebAn && <Fachwerk welt={welt} sieb={sieb?.current ?? undefined} state={state} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         {(onLadeschritt || SPAETER) && <StadtFertig onLadeschritt={onLadeschritt} />}
@@ -909,7 +907,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   // Am Grabungsgebiet gilt ein eigenes HUD mit Leiste und Beutel; ohne `graben` ist `amGraben` immer falsch.
   // Draußen gilt es auch an fällbaren Bäumen (`tree`).
   const [grabOrt, setGrabOrt] = useState<DigSpot>(null);
-  const planung = usePlanning(graben?.planning ? graben.work : undefined, () => ({ x: ownPos.current[0], z: ownPos.current[2] }));
+  const planung = usePlanning(graben?.planning ? graben.work : undefined, () => ({ x: ownPos.current[0], z: ownPos.current[2] }), graben?.helpers);
   const amGraben = grabOrt !== null;
   const wasAnderes = useCallback(() => nearIdRef.current !== null, []);
   const [handgriff, setHandgriff] = useState<UseVerb>('dig');
@@ -2734,6 +2732,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     // Während des Laufs: aufhören, ohne wegzureisen; dann setzt ein Sturz nicht mehr zurück.
     ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
   ];
+  // Steht vorn im Menü, nicht unter den Einstellungen: Dort fand es niemand.
+  if (graben?.planning) gerade.unshift({ id: 'gelaende-planen', label: 'Gelände planen', hint: 'Abtragen, aufschütten und Rampen in Auftrag geben', onSelect: planung.show, attrs: { 'data-option': 'gelaende-planen' } });
   const menuSections: WorldMenuSection[] = gerade.length > 0 ? [{ id: 'world', title: 'Gerade', items: gerade }] : [];
   const buecher: WorldMenuItem[] = [
     { id: 'stempelbuch', label: `Stempelbuch (${stempelZahl(gesammelt)} von ${STEMPEL_LAENDER.length})`, hint: 'In jedem Land wartet ein Stempel', onSelect: () => setBuchOffen(true), attrs: { 'data-action': 'stempelbuch' } },
@@ -2809,7 +2809,6 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           items: [
             ...(menuExtra ?? []),
             ...(graben?.other ? [{ id: 'graben-anderer', ...graben.other }] : []),
-            ...(graben?.planning ? [{ id: 'gelaende-planen', label: 'Gelände planen', hint: 'Abtragen, aufschütten und Rampen in Auftrag geben', onSelect: planung.show }] : []),
             ...(graben?.onReport ? [{ id: 'bau-melden', label: 'Bauwerk hier melden', hint: 'Wenn an dieser Stelle etwas Gemeines gebaut oder gegraben ist', onSelect: () => graben.onReport?.(ownPos.current[0], ownPos.current[2]) }] : []),
             ...(graben?.onRestart ? [{ id: 'graben-neu', label: 'Neu anfangen', hint: 'Stellt Grube, Wald, Beutel und Werkzeug auf Anfang', danger: true, onSelect: graben.onRestart }] : []),
             ...(onEditCity && !neben ? [{ id: 'stadt-bearbeiten', label: 'Stadt bearbeiten', hint: 'Öffnet den Editor dort, wo du stehst (nur auf diesem Gerät sichtbar, solange du nichts veröffentlichst)', onSelect: () => onEditCity(ownPos.current[0], ownPos.current[2]) }] : []),
