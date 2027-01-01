@@ -10,7 +10,10 @@ export const BENCH_KEEP = 300;
 export const BENCH_KEEP_DAYS = 90;
 
 export const BENCH_STATIONS = ['bibliothek', 'stadt', 'weit', 'flug', 'fabrik', 'tisch', 'stadt-warm',
+  // Die neue Stadt Mutschelbach (`stadt=neu`); die Stationen ohne „neu“ messen die alte.
+  'stadt-neu', 'weit-neu', 'flug-neu', 'stadt-neu-warm',
   // Vergleichsmessung für langsame Geräte.
+  'stadt-neu-klein', 'stadt-neu-flach', 'stadt-neu-leer',
   'stadt-klein', 'stadt-flach', 'stadt-leer', 'tisch-klein', 'tisch-flach', 'tisch-leer'] as const;
 export type BenchStation = (typeof BENCH_STATIONS)[number];
 

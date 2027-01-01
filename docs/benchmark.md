@@ -1,16 +1,17 @@
 # Benchmark für alle Geräte
 
-Unverlinkte Seite <https://spiele.lipponer.de/#/benchmark>: ein Knopf, dann läuft alles ohne Eingabe (vier bis sechs Minuten) und lädt
+Unverlinkte Seite <https://spiele.lipponer.de/#/benchmark>: ein Knopf, dann läuft alles ohne Eingabe (sechs bis acht Minuten) und lädt
 die Werte hoch.
 
 ## Ablauf
 
 1. Rechenkern der Fabrik (große und wilde Fabrik, Millisekunden je Spielsekunde).
-2. Stationen, jede frisch in einem Rahmen geladen, 6 s Einschwingen, 20 s Messung: Spieleliste (rollt), Mutschelbach (Kamera dreht
-   sich), Mutschelbach von oben (Kamera 45 m entfernt, 35 m hoch), Greifenflug (von der Stadt zum Mutschelhorn), große Fabrik, 3D-Spieltisch (`#/kulissen`), Mutschelbach noch einmal (Wärme).
+2. Stationen, jede frisch in einem Rahmen geladen, 6 s Einschwingen, 20 s Messung: Spieleliste (rollt), alte und neue Stadt Mutschelbach (Kamera
+   dreht sich), beide von oben (Kamera 45 m entfernt, 35 m hoch), Greifenflug aus beiden (zum Mutschelhorn), große Fabrik, 3D-Spieltisch (`#/kulissen`), neue Stadt noch einmal (Wärme). Jede Adresse nennt die Stadt (`stadt=alt` bzw. `stadt=neu`);
+   im Ergebnis heißen die Stationen der neuen Stadt `…-neu…`, die ohne „neu“ messen die alte.
 3. Hochladen; die Seite zeigt ein vierstelliges Kennzeichen des Laufs.
 
-**Vergleichsmessung** (zweiter Knopf, für langsame Geräte): 3D-Spieltisch und Mutschelbach je ganz und mit `&ohne=klein`
+**Vergleichsmessung** (zweiter Knopf, für langsame Geräte): 3D-Spieltisch und neue Stadt je ganz und mit `&ohne=klein`
 (Pixeldichte 0,4), `&ohne=flach` (beleuchtete Stoffe gleichfarbig ohne Licht) und `&ohne=leer` (keine Szene). Wird es nur mit wenig
 Bildpunkten schnell, bremst die Füllrate; mit „flach“ die Shader; bleibt auch „leer“ langsam, liegt es nicht an der Szene.
 
