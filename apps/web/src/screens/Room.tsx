@@ -196,7 +196,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
     if (!(await askConfirm(t('online.leaveConfirm')))) return;
     forgetRoom(room.code);
     connection.leave();
-    navigate(room.match ? worldReturnOr(paths.tournament(room.match.tournament)) : paths.online);
+    navigate(worldReturnOr(room.match ? paths.tournament(room.match.tournament) : paths.online));
   };
   /** Name am Lobby-Platz, für den Stand einer Serie. */
   const seatName = (index: number) => {

@@ -27,6 +27,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { ohneOrt } from '../../lib/auftragOrt';
+import { standortVergessen } from '@brett-und-blatt/world-mutschelbach/standort';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { QUEST_FIGURES } from '../../lib/questFigures';
 import { richtigTon } from '../../lib/questSound';
@@ -96,6 +97,7 @@ function WorldLink({ chapter }: { chapter: StoryChapter }) {
   const ankunft = ankunftVon(chapter);
   if (!ankunft) return null;
   const go = () => {
+    standortVergessen();
     ankunftMerken(ankunft);
     // Das Pferd gibt es vorerst nur mit dem Testzugang.
     navigate(`${paths.world(LOBBY_WORLD_ID)}${chapter.testOnly ? '?pferd=1' : ''}`);

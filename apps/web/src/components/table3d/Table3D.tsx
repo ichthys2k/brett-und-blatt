@@ -66,6 +66,8 @@ export interface Table3DProps {
   events?: readonly GameEvent[];
   /** Zeiger am Spieltisch (nur online): eigene Stelle senden, die der anderen zeigen. */
   pointers?: TablePointers;
+  /** Knopf oben links, der aus dem Spiel führt (zurück in die Stadt, ins Menü, vom Tisch). */
+  leave?: { label: string; onLeave: () => void };
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -557,7 +559,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -702,6 +704,22 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             </button>
           ))}
         </div>
+      )}
+      {/* Das Spielfeld verlassen, oben links: Im Vollbild sind Kopfzeile und Menü verdeckt. */}
+      {leave && (
+        <button
+          type="button"
+          className="bub-3d-switch bub-3d-leave"
+          aria-label={leave.label}
+          title={leave.label}
+          onClick={() => {
+            // Rückfragen lägen sonst hinter dem Vollbild.
+            if (document.fullscreenElement) void document.exitFullscreen();
+            leave.onLeave();
+          }}
+        >
+          ‹ {leave.label}
+        </button>
       )}
       {/* Zurück zur flachen Ansicht, oben rechts, auch im Vollbild gut zu sehen. */}
       <button type="button" className="bub-3d-switch bub-3d-flat" onClick={() => setBoard3D(gameId, false)} title="Flache Ansicht (2D)" aria-label="Zur flachen Ansicht (2D)">

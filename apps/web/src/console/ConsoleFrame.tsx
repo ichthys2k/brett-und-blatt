@@ -82,6 +82,12 @@ export function worldReturnOr(fallback: string): string {
   return readWorldReturn() ?? fallback;
 }
 
+/** Beschriftung des Rückwegs („Zurück in die Stadt“), `null` ohne gemerkte Welt. */
+export function worldReturnLabel(): string | null {
+  const target = readWorldReturn();
+  return target ? t(worldIdOf(target) === 'mutschelbach' ? 'console.worldReturn.stadt' : 'console.worldReturn') : null;
+}
+
 /** Welt-Id aus dem Rückweg (`#/welt/<id>[/<code>]`). */
 function worldIdOf(hash: string): string | null {
   const m = /^#\/welt\/([^/?]+)/.exec(hash);
@@ -120,7 +126,7 @@ function WorldReturn() {
           window.location.hash = target;
         }}
       >
-        ‹ {t(worldIdOf(target) === 'mutschelbach' ? 'console.worldReturn.stadt' : 'console.worldReturn')}
+        ‹ {worldReturnLabel()}
       </button>
     </div>
   );

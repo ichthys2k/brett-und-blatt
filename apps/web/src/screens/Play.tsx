@@ -57,6 +57,7 @@ import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
 import { LinkDialog } from '../console/LinkDialog';
 import { SystemMenu } from '../console/SystemMenu';
+import { worldReturnLabel, worldReturnOr } from '../console/ConsoleFrame';
 import { BrezelbachBar } from '../console/BrezelbachBar';
 import { PieceSetQuick } from '../components/PieceSetQuick';
 import { SettingsDialog } from '../console/ConsoleOptions';
@@ -606,6 +607,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       online.display || afterBar ? null : <p className="text-sm text-muted">{online.finishedNote ?? t('online.waitForHost')}</p>
     )
   ) : null;
+  // Aus der Stadt oder dem Dorf gestartet: Verlassen führt dorthin zurück.
+  const weltZurueck = worldReturnLabel();
+  const verlassen = () => (online ? online.onLeave() : navigate(worldReturnOr(paths.home)));
   const resultActionsBase = online ? (
     <>
       {afterBar}
@@ -623,6 +627,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         </Button>
       )}
       <Button onClick={() => navigate(paths.setup(info.id))}>{t('play.settings')}</Button>
+      {weltZurueck && <Button onClick={verlassen}>‹ {weltZurueck}</Button>}
       <Button variant="ghost" onClick={() => navigate(paths.home)}>
         {t('play.menu')}
       </Button>
@@ -1137,7 +1142,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       {systemOpen && (
         <SystemMenu
           inGame
-          leave={online?.display ? undefined : { label: online ? t('online.leave') : t('play.back'), ...(online ? {} : { hint: t('console.quick.leaveLocal') }), onLeave: () => (online ? online.onLeave() : navigate(paths.home)) }}
+          leave={online?.display ? undefined : { label: online ? t('online.leave') : (weltZurueck ?? t('play.back')), ...(online ? {} : { hint: t('console.quick.leaveLocal') }), onLeave: verlassen }}
           onClose={() => setSystemOpen(false)}
           contextTitle={t('play.systemContext')}
           tile={tableTile}
@@ -1246,7 +1251,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       >
         <header className={`bub-play-head flex h-14 flex-none items-center gap-2 px-3 ${around ? 'relative z-30' : collapsedSide ? 'sticky top-0 z-10 bg-surface' : ''}`}>
           {!online?.display && (
-            <Button variant="ghost" className="px-3" aria-label={online ? t('online.leave') : t('play.back')} onClick={() => (online ? online.onLeave() : navigate(paths.home))}>
+            <Button variant="ghost" className="px-3" aria-label={online ? t('online.leave') : (weltZurueck ?? t('play.back'))} onClick={verlassen}>
               ←
             </Button>
           )}
@@ -1399,6 +1404,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           <Suspense fallback={<p className="bub-3d-loading">3D-Tisch wird geladen …</p>}>
             <Table3D
               gameId={info.id}
+              leave={online?.display ? undefined : { label: online ? t('online.leave') : (weltZurueck ?? t('play.back')), onLeave: verlassen }}
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}
               legalMoves={table3DMoves}
