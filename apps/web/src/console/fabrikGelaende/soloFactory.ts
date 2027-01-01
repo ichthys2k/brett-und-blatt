@@ -20,6 +20,23 @@ export interface SoloPort extends WorksitePort {
   id?: string;
 }
 
+/** Darf dieser Pass die Fabrik aus der Zeit vor den Pässen noch bekommen? */
+function oldFree(book: Book, storage: Pick<globalThis.Storage, 'getItem'>): boolean {
+  const active = book.activeId();
+  return !book.activeIsGuest()
+    && !book.list().some((entry) => !entry.guest && entry.id !== active && factoryIdAt(book.readStored(entry.id, FACTORY_KEY)) === OLD_FACTORY)
+    && !pendingIds({ get: (key) => storage.getItem(key), set: () => undefined }, WORKSITE_PURGE_KEY).includes(OLD_FACTORY);
+}
+
+/** Liegt eine bisherige Fabrik da, die dieser Pass öffnen kann? Nur gelesen, nichts wird vergeben. */
+export async function hasOldFactory(
+  book: Book = passBook, storage: Pick<globalThis.Storage, 'getItem'> = window.localStorage, exists: (id: string) => Promise<boolean> = hasWorksite,
+): Promise<boolean> {
+  const known = factoryIdAt(storage.getItem(FACTORY_KEY));
+  if (known && (await exists(known))) return true;
+  return oldFree(book, storage) && (await exists(OLD_FACTORY));
+}
+
 /** Sucht oder vergibt die Kennung. Wirft, wenn sich nichts lesen oder merken lässt; dann ist nichts vergeben. */
 export async function findFactory(
   book: Book, storage: Pick<globalThis.Storage, 'getItem' | 'setItem'>, exists: (id: string) => Promise<boolean>, ask: (name: string) => Promise<boolean>,
@@ -36,10 +53,7 @@ export async function findFactory(
 
   const active = book.activeId();
   const others = book.list().filter((entry) => !entry.guest && entry.id !== active);
-  const free = !book.activeIsGuest()
-    && !others.some((entry) => factoryIdAt(book.readStored(entry.id, FACTORY_KEY)) === OLD_FACTORY)
-    && !pendingIds({ get: (key) => storage.getItem(key), set: () => undefined }, WORKSITE_PURGE_KEY).includes(OLD_FACTORY);
-  if (free) {
+  if (oldFree(book, storage)) {
     const old = await exists(OLD_FACTORY);
     const alone = others.length === 0 && !known;
     if (old ? alone || (await ask(book.list().find((entry) => entry.id === active)?.name ?? '')) : active === null && alone) return take(OLD_FACTORY);
