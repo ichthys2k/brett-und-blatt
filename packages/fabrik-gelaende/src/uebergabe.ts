@@ -14,6 +14,7 @@ import {
 import { beltEdit, isLooseEnd, planBelt, plotAfter, shortestPath, waresInto } from '@brett-und-blatt/fabrik/plan';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { GRUENDE } from './echazwerk/zug';
+import { NEW_EDGE_BANDS } from './edgeBands';
 import type { Area, Hill } from './hill';
 
 const [OUT, IN] = [BUILDING['handover-out'], BUILDING['handover-in']];
@@ -27,6 +28,7 @@ const NO_WARE = 'Hier kommt noch keine Ware an. Fang das Band bei einer Quelle o
 const CORNER = 'An der Ecke geht es nicht hinüber. Geh ein Feld von ihr weg.';
 const TAKEN_THERE = 'Drüben ist an dieser Stelle kein Platz. Versuch es ein Stück weiter.';
 const NO_PLOT = 'Hier liegt drüben kein Bauplatz.';
+const SWITCHED_OFF = 'Neue Bänder über den Rand sind gerade abgeschaltet.';
 const TOO_MANY = `Mehr als ${MAX_BANDS} Bänder über Ränder gehen nicht.`;
 const TOO_STEEP = 'Zwischen den beiden Plätzen ist es hier zu steil für ein Band.';
 export const START_EARLIER = 'Fang das Band ein Stück vor dem Rand an.';
@@ -275,6 +277,7 @@ export interface Part {
 
 /** Der Umbau zum Zug: erst alles prüfen, dann ist jeder Teil für sich anwendbar. */
 export function crossingParts(hills: readonly Hill[], area: number, crossing: Crossing): Part[] | string {
+  if (!NEW_EDGE_BANDS) return SWITCHED_OFF;
   const hill = hills[area]!;
   const path = walk(hill.plot(false), crossing.from, crossing.way);
   if (!path) return GRUENDE.unknown;

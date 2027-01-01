@@ -550,6 +550,7 @@ Zieht man eine Bahn über den Rand eines Platzes, geht sie drüben weiter. Plan:
 - **Keine Lager für die Bedienung** (`isHandover`): nicht im Vorrat, nicht zum Umräumen, nicht für Linien, Gleise und Träger.
 - **Bedienung:** Ziehen; Anfang und zweimal das Ziel antippen; mit Pfeilen oder Steuerkreuz am Rand weiterdrücken, dann A oder Enter. Wellen, Wasser und Träger bleiben auf ihrem Platz.
 - **Fassung:** `KERNEL_VERSION` 12, `CATALOG_VERSION` 16, `CITY_RULES` .25. Alle Fabriken bekommen die Nummern beim nächsten Sichern; ohne Band ändert sich sonst nichts (`test/fassungKern12.test.ts`). **Zurück auf ein Programm mit Kern 11 geht danach nicht mehr einfach:** Es öffnet die Stände nicht, lässt sie aber unberührt. Eine Rückfallfassung muss `packages/fabrik` mit Kern 12 behalten und darf nur die Bedienung (`cross`) weglassen.
+- **Notschalter:** In `packages/fabrik-gelaende/src/edgeBands.ts` `NEW_EDGE_BANDS` auf `false` setzen **und** `CITY_RULES` (`src/stadt.ts`) erhöhen, damit offene Geräte neu laden; dann veröffentlichen. Neue Bänder entstehen nicht mehr (der Server lehnt `cross` ab, Ziehen geht nicht); gebaute laden, rechnen und lassen sich entfernen, „Zurück“ nach dem Abreißen stellt sie wieder her. Auf die vorige Fassung zurücksetzen geht nicht: Ein Programm mit Kern 11 öffnet die umgestellten Stände nicht.
 
 ## Wachsende Siedlung (D6, 30.12.2026)
 

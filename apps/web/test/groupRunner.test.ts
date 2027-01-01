@@ -14,6 +14,10 @@ import { openSites } from '../src/console/fabrikGelaende/guide';
 import { GroupRunner, noMoves } from '../src/console/gruppen/groupRunner';
 import { GroupSite, loadShared, withFactory, type GroupCommand } from '../src/console/gruppen/groupSite';
 
+/** Der Notschalter für Bänder über den Rand, hier umlegbar. */
+const edge = vi.hoisted(() => ({ off: false }));
+vi.mock('@brett-und-blatt/fabrik-gelaende/edgeBands', () => ({ get NEW_EDGE_BANDS() { return !edge.off; } }));
+
 const welt = holeSpielWelt();
 const place = digPlace(welt, DEPOSITS);
 const START = 1_800_000_000_000;
@@ -239,4 +243,18 @@ it('Band über den Rand: entsteht erst in der Reihe, auf beiden Geräten gleich,
   deliver();
   expect([anna, ben].map((d) => bandsOf(d.runner.works.hills).length)).toEqual([1, 1]);
   same();
+});
+
+it('Notschalter aus: Ein Band über den Rand wird gar nicht erst losgeschickt', () => {
+  const { anna, line, deliver } = group();
+  const runner = anna.runner;
+  const move = foundingMove(runner.works, 13, 15, true);
+  if (typeof move === 'string') throw new Error(move);
+  runner.found(move);
+  deliver();
+  edge.off = true;
+  const done = vi.fn();
+  expect(runner.cross(0, { from: cell(100, 20), way: '0', on: '' }, done)).toBe(false);
+  expect([line.length, done.mock.calls.length, runner.message?.text]).toEqual([0, 0, 'Neue Bänder über den Rand sind gerade abgeschaltet.']);
+  edge.off = false;
 });

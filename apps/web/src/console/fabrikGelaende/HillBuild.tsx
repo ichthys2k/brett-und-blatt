@@ -41,6 +41,7 @@ import { SupplyPanel, TopSigns } from './Supply';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { AREA_SIDE } from '@brett-und-blatt/fabrik-gelaende/area';
+import { NEW_EDGE_BANDS } from '@brett-und-blatt/fabrik-gelaende/edgeBands';
 import { GAP, beyond, cellAt, crossingTo, handoverText, planCrossing, tileAt, type Crossing } from '@brett-und-blatt/fabrik-gelaende/uebergabe';
 import { foundingBuild, previewPlot, type NewHouse, type PlotPreview } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import { foreseeHere, plotClosed } from './citySperre';
@@ -174,7 +175,7 @@ export function useHillBuild(
         else if (zug.art === 'haus') sound.play(zug.type === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen');
       });
     });
-    hand.hinaus = (feld) => {
+    if (NEW_EDGE_BANDS) hand.hinaus = (feld) => {
       const spot = feld === null ? null : beyond(runner.works.hills[area]!.area, feld);
       if (feld !== null && !spot) hand.melde(CROSS_CORNER);
       setAcross(spot && { x: spot.x + 0.5, z: spot.z + 0.5 });
@@ -647,7 +648,7 @@ export function useHillBuild(
   return {
     hand,
     window: dialog !== null,
-    stage: { runner, bauers, active, onArea: enter, onAcross: aimAcross, onCross: cross, crossing: !passage || !across ? undefined : typeof passage === 'string' ? { spots: [{ ...across, y: works.heightAt(across.x, across.z) }], good: false } : { spots: passage.spots, good: true }, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: !figur && inputSource !== 'pointer' },
+    stage: { runner, bauers, active, onArea: enter, onAcross: NEW_EDGE_BANDS ? aimAcross : undefined, onCross: cross, crossing: !passage || !across ? undefined : typeof passage === 'string' ? { spots: [{ ...across, y: works.heightAt(across.x, across.z) }], good: false } : { spots: passage.spots, good: true }, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: !figur && inputSource !== 'pointer' },
     signs: (
       <>
         <TopSigns

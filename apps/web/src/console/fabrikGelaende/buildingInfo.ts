@@ -3,6 +3,7 @@
  * Satz je Werkzeug. Alle Zahlen kommen aus dem Katalog und den Geländepreisen; nur die Sätze sind von Hand geschrieben.
  */
 import { BUILDING, BUILDINGS, RECIPES, defaultRecipe, loadOf, type BuildingKey, type WareId } from '@brett-und-blatt/fabrik';
+import { NEW_EDGE_BANDS } from '@brett-und-blatt/fabrik-gelaende/edgeBands';
 import { priceOf, type Price } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import { HOUSE_GROUPS, houseName } from './BuildBar';
 
@@ -96,7 +97,7 @@ const SENTENCES: Partial<Record<BuildingKey, string>> = {
 export const TOOL_HELP = {
   schauen: 'Tippe etwas an und lies, was dort ist.',
   haus: 'Such ein Haus aus und setz es auf ein freies Feld.',
-  bahn: 'Verbinde Häuser mit einer Bahn. Sie geht auch hinüber zum Platz nebenan.',
+  bahn: `Verbinde Häuser mit einer Bahn. ${NEW_EDGE_BANDS ? 'Sie geht auch hinüber zum Platz nebenan.' : 'Darauf fahren die Waren.'}`,
   ebnen: 'Macht am Hang einen flachen Platz.',
   abreissen: 'Nimmt Häuser und Bahnen weg. Du bekommst zurück, was sie kosten.',
   linien: 'Eine Linie bringt Waren von einem Bauplatz zum anderen.',

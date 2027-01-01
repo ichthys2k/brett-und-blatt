@@ -3,7 +3,7 @@ import { BUILDING, RECIPES, WARE, VEHICLE_LOADS, defaultRecipe, factoryFingerpri
 import { createWorksite, loadWorksite, saveWorksite } from '@brett-und-blatt/werkort';
 import { LEAD } from '@brett-und-blatt/werkort/live';
 import { DIG_VERSIONS, cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { starteAnlieferung } from '../src/baustellen';
 import { Hill } from '../src/hill';
 import { plantSitesFrom } from '../src/plots';
@@ -18,6 +18,13 @@ import { Verlauf } from '../src/verlauf';
 import { Works } from '../src/works';
 import { ANNA, BEN, Town } from './town';
 import * as stadt from '../src/stadt';
+
+/** Der Notschalter, hier umlegbar; ohne Umlegen steht er wie im Programm. */
+const edge = vi.hoisted(() => ({ off: false }));
+vi.mock('../src/edgeBands', async (original) => {
+  const real = await original<typeof import('../src/edgeBands')>();
+  return { get NEW_EDGE_BANDS() { return !edge.off && real.NEW_EDGE_BANDS; } };
+});
 
 const ground = cityPlace();
 const NOW = 1_800_000_000_000;
@@ -284,22 +291,80 @@ describe('Was nicht geht', () => {
   });
 });
 
-describe('Gemeinsame Stadt', () => {
-  function town(own: boolean) {
-    const t = new Town(own, 200);
-    for (const [tx, tz] of [WEST, [WEST[0] + 1, WEST[1]]] as const) expect(t.do(ANNA, foundingMove(t.works, tx, tz, true) as FactoryMove)).toBeNull();
-    const laid = houses(t.works, (area, type, at) => {
-      expect(t.do(ANNA, { k: 'house', area, type: BUILDING[type], at, ware: -1 })).toBeNull();
-    }, 'stack-yard', 'stack-yard');
-    // Im Startlager liegt Holz, auf Gerät und Server gleich.
-    for (const works of [(t.server as unknown as { works: Works }).works, t.works]) {
-      const { site } = works.hills[2]!;
-      site.buildings.get(site.owner[laid.source]!)!.input[WARE.wood] = 60;
-    }
-    return { t, laid };
+function town(own: boolean) {
+  const t = new Town(own, 200);
+  for (const [tx, tz] of [WEST, [WEST[0] + 1, WEST[1]]] as const) expect(t.do(ANNA, foundingMove(t.works, tx, tz, true) as FactoryMove)).toBeNull();
+  const laid = houses(t.works, (area, type, at) => {
+    expect(t.do(ANNA, { k: 'house', area, type: BUILDING[type], at, ware: -1 })).toBeNull();
+  }, 'stack-yard', 'stack-yard');
+  // Im Startlager liegt Holz, auf Gerät und Server gleich.
+  for (const works of [(t.server as unknown as { works: Works }).works, t.works]) {
+    const { site } = works.hills[2]!;
+    site.buildings.get(site.owner[laid.source]!)!.input[WARE.wood] = 60;
   }
-  const arrived = (t: Town, goal: number) => { const { site } = t.works.hills[3]!; return site.buildings.get(site.owner[goal]!)!.input[WARE.wood]!; };
+  return { t, laid };
+}
+const arrived = (t: Town, goal: number) => { const { site } = t.works.hills[3]!; return site.buildings.get(site.owner[goal]!)!.input[WARE.wood]!; };
 
+describe('Notschalter aus', () => {
+  const OFF = /gerade abgeschaltet/;
+  afterEach(() => {
+    edge.off = false;
+  });
+
+  it('steht im Programm auf an', async () => {
+    expect((await vi.importActual<typeof import('../src/edgeBands')>('../src/edgeBands')).NEW_EDGE_BANDS).toBe(true);
+  });
+
+  it('lässt allein kein neues Band entstehen, mit und ohne Anlieferung', () => {
+    const works = pair();
+    const { crossing } = houses(works, alone(works));
+    const before = print(works);
+    edge.off = true;
+    expect(works.cross(2, crossing)).toMatch(OFF);
+    expect(new Verlauf(works).quere(2, crossing)).toMatch(OFF);
+    expect(crossMove(works, 2, crossing)).toMatch(OFF);
+    expect([print(works), bandsOf(works.hills)]).toEqual([before, []]);
+  });
+
+  it('lädt ein gebautes Band, rechnet es weiter und lässt es entfernen', () => {
+    const built = pair();
+    const { crossing } = houses(built, alone(built));
+    expect(built.cross(2, crossing)).toBeNull();
+    edge.off = true;
+    const works = reload(built);
+    expect(bandsOf(works.hills)).toHaveLength(1);
+    works.run(works.hills[0]!.site.tick + 20 * 60 * 5, Infinity);
+    expect(made(works)).toBeGreaterThan(0);
+    const { from } = bandsOf(works.hills)[0]!;
+    expect(works.build(2, { art: 'abreissen', felder: [from.at] })).toBeNull();
+    expect([handovers(works), bandsOf(works.hills)]).toEqual([[0, 0, 0, 0], []]);
+    // „Zurück“ stellt nur wieder her, was schon gebaut war.
+    expect(works.undo()).toBeNull();
+    expect(bandsOf(works.hills)).toHaveLength(1);
+  });
+
+  it.each([false, true])('lehnt den Zug am Server ab und lässt gebaute Bänder abreißen (öffentlich: %s)', (own) => {
+    const { t, laid } = town(own);
+    const move: FactoryMove = { k: 'cross', area: 2, ...laid.crossing };
+    const before = print(t.works);
+    edge.off = true;
+    // So schickt es ein Gerät, das den Schalter nicht kennt.
+    expect(t.do(ANNA, move)).toMatch(OFF);
+    expect([print(t.works), bandsOf(t.works.hills)]).toEqual([before, []]);
+    t.expectSame();
+    edge.off = false;
+    expect(t.do(ANNA, move)).toBeNull();
+    edge.off = true;
+    t.run(75);
+    expect(arrived(t, laid.goal)).toBeGreaterThan(0);
+    expect(t.do(ANNA, { k: 'demolish', area: 3, cells: [bandsOf(t.works.hills)[0]!.to.b.at] })).toBeNull();
+    expect([handovers(t.works), bandsOf(t.works.hills)]).toEqual([[0, 0, 0, 0], []]);
+    t.expectSame();
+  });
+});
+
+describe('Gemeinsame Stadt', () => {
   it.each([false, true])('baut, liefert und nimmt zurück, auf Server, Gerät und nach spätem Dazukommen gleich (öffentlich: %s)', (own) => {
     const { t, laid } = town(own);
     const before = print(t.works);
