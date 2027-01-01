@@ -3,8 +3,8 @@
  * der Mauer. Angefangene und fertige bleiben, wo sie sind. Der Speicherstand kennt keine Orte und bleibt unverändert; welches
  * Gerät den Ersatzplatz schon gezeigt hat, merkt sich die App daneben (`gemerkt`).
  *
- * Nur für den eigenen Werkort auf diesem Gerät: In gemeinsamen Städten prüft der Spieleserver die Aufträge an den alten
- * Plätzen (`stadtBoden.ts`), dort wird nichts verlegt.
+ * `auftragsPlaetze` verlegt nur am eigenen Werkort auf diesem Gerät. In gemeinsamen Städten zählen beide Plätze
+ * (`stadtBoden.ts`, `jobsElsewhere`), weil sich eine Stadt auch Geräte ohne den Schalter teilen.
  */
 import { DigWork, jobPoints, jobSite, type JobSite, type WorkPlace } from '@brett-und-blatt/graben';
 import type { Worksite } from '@brett-und-blatt/werkort';

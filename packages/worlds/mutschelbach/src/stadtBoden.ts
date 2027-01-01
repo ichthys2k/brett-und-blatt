@@ -6,6 +6,7 @@ import { plotCentre, type Worksite } from '@brett-und-blatt/werkort';
 import { DEPOSITS } from './grabgebiete';
 import { DIG_VERSIONS, digPlace, freshDigSite, withArea } from './graben';
 import { LANDSCHAFTSZIELE } from './reiseziele';
+import { ERSATZPLAETZE } from './stadtNeu/anliegen';
 import { STADT_R } from './spec';
 import { holeUrWelt } from './welt';
 
@@ -16,7 +17,8 @@ let ground: { welt: ReturnType<typeof holeUrWelt>; place: ReturnType<typeof digP
 function home() {
   if (!ground) {
     const welt = holeUrWelt();
-    ground = { welt, place: digPlace(welt, DEPOSITS) };
+    // Die Aufträge, die in der neuen Stadt lägen, zählen auch an ihrem Ersatzplatz davor (`stadt=neu`).
+    ground = { welt, place: { ...digPlace(welt, DEPOSITS), jobsElsewhere: ERSATZPLAETZE } };
   }
   return ground;
 }

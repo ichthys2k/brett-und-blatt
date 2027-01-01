@@ -12,6 +12,7 @@ import { ERSATZPLAETZE, auftragsPlaetze } from '../src/stadtNeu/anliegen';
 import { ohneGrabfeld, sicht } from '../src/stadtNeu/grabfeld';
 import { abstandMauer } from '../src/stadtNeu/plan';
 import { mitNeuerStadt } from '../src/stadtNeu/viertel';
+import { cityPlace, freshCity } from '../src/stadtBoden';
 import { TUEFTEL_PLAETZE } from '../src/tueftelOrte';
 import { bodenschatzAn } from '../src/vorkommen';
 import { holeSpielWelt } from '../src/welt';
@@ -114,4 +115,36 @@ describe('Aufträge, die in der neuen Stadt lägen', () => {
       expect(checkJob(at.job, at.at, trial.scene).done).toBe(true);
     });
   }
+});
+
+describe('Aufträge in gemeinsamen Städten', () => {
+  const shared = cityPlace();
+  const city = freshCity('stadt');
+
+  it('kennt am Server und auf den Geräten beide Plätze, und am zweiten lässt sich graben', () => {
+    expect(shared.jobsElsewhere).toBe(ERSATZPLAETZE);
+    for (const { i, j } of ERSATZPLAETZE.flatMap(jobPoints)) expect(shared.mayChange!(i, j), `${i},${j}`).toBe(true);
+  });
+
+  it('zeigt die zweiten Plätze nur mit dem Schalter', () => {
+    const ids = (work: DigWork) => work.jobSites.map(({ at }) => at);
+    expect(ids(new DigWork(city, shared))).toEqual(ids(new DigWork(city, { ...shared, jobsElsewhere: [] })));
+    const neuSites = new DigWork(city, { ...shared, showElsewhere: true }).jobSites;
+    expect(neuSites.find(({ job }) => job.id === 'sand-box')).toEqual(ERSATZPLAETZE.find((s) => s.job.id === 'sand-box'));
+    expect(neuSites.find(({ job }) => job.id === 'first-hut')).toEqual(oldSite('first-hut'));
+  });
+
+  it('wird auch am zweiten Platz fertig, auf jedem Gerät gleich', () => {
+    const other = ERSATZPLAETZE.find((s) => s.job.id === 'sand-box')!;
+    const index = city.pits.findIndex(({ region }) => jobPoints(other).every(({ i, j }) => editable(region, i, j)));
+    const pit = city.pits[index]!;
+    const trial = new TrialSite(pit.region, pit.ground, DEPOSITS.strata, (i, j) => !shared.mayChange!(i, j));
+    solveJob(other.job, trial, other.at);
+    const built = { ...city, pits: city.pits.map((p, n) => (n === index ? { ...p, columns: trial.site.state().columns } : p)) };
+    for (const showElsewhere of [false, true]) {
+      expect(new DigWork(built, { ...shared, showElsewhere }).finish(oldSite('sand-box'))).toMatchObject({ kind: 'helped', job: 'sand-box' });
+    }
+    expect(new DigWork(built, { ...shared, jobsElsewhere: [] }).finish(oldSite('sand-box'))).toBeNull();
+    expect(new DigWork(city, shared).finish(oldSite('sand-box'))).toBeNull();
+  });
 });
