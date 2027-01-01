@@ -1,7 +1,7 @@
 /* Was Bedienfeld (DOM) und Zeichenfläche gemeinsam über die Bahn wissen. Rein, ohne three und DOM-Zeichnung. */
 import { GRADE, MAX_PLANS, MAX_RAILS, RADIUS, UP_MOST, endNear, evenOut, pegsOf, planKey, radiusOf, readRailPlans, readRails, planRail, storageKey, suggestJob, type Peg, type Rail, type RailPlan } from './railModel';
 import { dockAt } from './railGuide';
-import { createAim } from './railAim';
+import { createAim, createSight } from './railAim';
 import { MAX_POINTS, type Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, railsWithout } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
@@ -29,6 +29,8 @@ export interface RailState {
   /** Planung, die gerade geändert wird, -1 = keine. */
   editing: number;
   planning: boolean;
+  /** Steckt die Figur die Strecke selbst ab (Fadenkreuz)? Sonst der Blick von oben. */
+  figur: boolean;
   pegs: readonly Peg[];
   /** Gewählter Pflock, -1 = keiner. */
   chosen: number;
@@ -71,7 +73,7 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       return null;
     }
   };
-  let state: RailState = { rails: shared ? [] : readRails(read(storageKey(scope))), plans: shared ? [] : readRailPlans(read(planKey(scope))), editing: -1, planning: false, pegs: [], chosen: -1, radius: RADIUS, grade: GRADE, seek: null, camera: null, surface: null };
+  let state: RailState = { rails: shared ? [] : readRails(read(storageKey(scope))), plans: shared ? [] : readRailPlans(read(planKey(scope))), editing: -1, planning: false, figur: false, pegs: [], chosen: -1, radius: RADIUS, grade: GRADE, seek: null, camera: null, surface: null };
   const listeners = new Set<() => void>();
   let stop: (() => void) | null = null;
   const set = (next: Partial<RailState>): void => {
@@ -107,6 +109,7 @@ export function createRailStore(scope: string, works: () => Works | null, shared
   };
   const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
   const aim = createAim();
+  const sight = createSight();
   /** Der Pflock, den ein Antippen bei `(x, z)` setzt; eine Zahl: dort steht schon der Pflock; `null`: Mehr geht nicht. */
   const pegAt = (x: number, z: number): Peg | number | null => {
     const w = works();
@@ -143,10 +146,20 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     const { from, to, problems } = planRail(w, state.pegs, { radius: state.radius, grade: state.grade, earth: rules() });
     if (from && to && from.area !== to.area && problems.length > 0) suggest(true);
   };
+  const tap = (x: number, z: number): void => {
+    const at = pegAt(x, z);
+    aim.set(null);
+    if (typeof at === 'number') return set({ chosen: at });
+    if (!at) return;
+    set({ pegs: [...state.pegs, at], chosen: state.pegs.length });
+    findWay();
+  };
   return {
     shared,
     /** Wohin die Strecke gerade zeigt; für sich, damit nicht bei jeder Mausbewegung die ganze Bahn nachrechnet. */
     aim,
+    /** Was die Figur mit dem Fadenkreuz trifft. */
+    sight,
     pegAt,
     /** Gewählte Ware je Strecke (`refOf`), bis der Boden fertig ist. Nur für diesen Besuch; danach fragt das Bedienfeld. */
     wishes: new Map<string, number>(),
@@ -157,21 +170,21 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    open: (): void => (aim.set(null), set({ planning: true, pegs: [], chosen: -1, editing: -1, radius: RADIUS, grade: GRADE, camera: null })),
+    open: (): void => (aim.set(null), set({ planning: true, figur: false, pegs: [], chosen: -1, editing: -1, radius: RADIUS, grade: GRADE, camera: null })),
     close: (): void => set({ planning: false, pegs: [], chosen: -1, editing: -1 }),
     surface: (surface: HTMLElement | null): void => set({ surface }),
     /**
      * Antippen: einen Pflock wählen oder einen neuen anhängen. Nah am Ende einer gebauten Strecke rastet er dort ein, sonst rückt
      * er am Anfang und Ende neben das angetippte Lager (`dockAt`). Passt der zweite Punkt am Lager nicht, wird ein Weg gesucht.
      */
-    tap: (x: number, z: number): void => {
-      const at = pegAt(x, z);
-      aim.set(null);
-      if (typeof at === 'number') return set({ chosen: at });
-      if (!at) return;
-      set({ pegs: [...state.pegs, at], chosen: state.pegs.length });
-      findWay();
+    tap,
+    /** „Punkt hier setzen“: dasselbe an der Stelle unter dem Fadenkreuz der Figur. */
+    tapHere: (): void => {
+      const at = sight.at();
+      if (at) tap(at.x, at.z);
     },
+    /** Wechselt zwischen Figur und Blick von oben; der beginnt wieder dort, wo man steht. */
+    view: (figur: boolean): void => (aim.set(null), set(figur ? { figur } : { figur, camera: null })),
     change: (index: number, patch: Partial<Peg>): void => {
       set({ pegs: state.pegs.map((p, i) => (i === index ? { ...p, ...patch, up: clamp(patch.up ?? p.up, -UP_MOST, UP_MOST) } : p)) });
     },

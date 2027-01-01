@@ -172,8 +172,8 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   // Wie am Server nur global.
   const plansOn = useFeature('stadt-gleisplan');
   const guide = rail && loaded ? (at: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={at} earth={plansOn ? () => cityLine(loaded.runner) : undefined} /> : undefined;
-  const { solids, inhalt, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide);
-  const railway = useRail(rail ? loaded : null, tracks.store, near && !building && !baut, null, null, plansOn ? (loaded?.runner ?? null) : null);
+  const { solids, inhalt, feet, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide, tracks.planning);
+  const railway = useRail(rail ? loaded : null, tracks.store, near && !building && !baut, feet, null, null, plansOn ? (loaded?.runner ?? null) : null);
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
   const closedRoom = useClosedRoom(city);
@@ -195,7 +195,7 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   const end = friends && state === 'denied' ? NOT_FRIEND : ENDS[state];
   if (end) return <EndPage {...end} />;
   if (!work || room === 'wait') return LOADING;
-  const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context, benutzen, tasten, baut };
+  const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.covered, spot, near, context, benutzen, tasten, baut: baut || railway.baut };
   return (
     <>
       <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} planning={planning && !friends} />

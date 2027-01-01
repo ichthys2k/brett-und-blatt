@@ -12,6 +12,7 @@ import type { RailStore } from './railStore';
 import { joined, preview } from './railAim';
 import type { RailEarth } from './railEarth';
 import { arrowsAt } from './railGuide';
+import { RailZeiger } from './RailZeiger';
 import { CAR, arrowMeshes, disposeGroup, ghostMeshes, pegMeshes, railMeshes, trainMeshes } from './railScene';
 import { TRAIN, earthwork, placeAt, planRail, survey } from './railModel';
 import { heightAt, type LiveField } from '@brett-und-blatt/gelaende';
@@ -20,8 +21,8 @@ import { heightAt, type LiveField } from '@brett-und-blatt/gelaende';
 const TAP = 10;
 
 /** `shown`: Der Boden samt Erdprofilen, wenn daneben gegraben wird; dann zeigt ihn die Welt schon selbst. */
-export function RailLayer({ runner, store, shown, earth = null }: { runner: Runner; store: RailStore; shown?: LiveField | undefined; earth?: RailEarth | null }) {
-  const { rails, plans, editing, planning, pegs, chosen, camera: view, surface, radius, grade } = useSyncExternalStore(store.subscribe, store.get);
+export function RailLayer({ runner, store, feet, shown, earth = null }: { runner: Runner; store: RailStore; feet: () => { x: number; z: number } | null; shown?: LiveField | undefined; earth?: RailEarth | null }) {
+  const { rails, plans, editing, planning, figur, pegs, chosen, camera: view, surface, radius, grade } = useSyncExternalStore(store.subscribe, store.get);
   const aim = useSyncExternalStore(store.aim.subscribe, store.aim.get);
   const surveys = useMemo(() => rails.map((rail) => survey(runner.works, rail.track)), [runner, rails]);
   const field = useMemo(() => shown ?? earthwork(runner.works.field, surveys), [runner, surveys, shown]);
@@ -46,10 +47,8 @@ export function RailLayer({ runner, store, shown, earth = null }: { runner: Runn
   const posts = useMemo(() => (planning ? pegMeshes(pegs, ground, chosen) : null), [planning, pegs, ground, chosen]);
   useEffect(() => () => (posts ? disposeGroup(posts) : undefined), [posts]);
 
-  const arrows = useMemo(
-    () => (planning ? arrowMeshes(arrowsAt(runner.works, planRail(runner.works, pegs)).map((ref) => runner.works.centre(ref)), ground) : null),
-    [runner, planning, pegs, ground],
-  );
+  const marked = useMemo(() => (planning ? arrowsAt(runner.works, planRail(runner.works, pegs)).map((ref) => runner.works.centre(ref)) : null), [runner, planning, pegs]);
+  const arrows = useMemo(() => marked && arrowMeshes(marked, ground), [marked, ground]);
   useEffect(() => () => (arrows ? disposeGroup(arrows) : undefined), [arrows]);
 
   // Die Strecke bis zum Zeiger: blau passt sie, rot nicht. Fertig geplant zeigt sie ihren Verlauf samt Bögen.
@@ -104,7 +103,8 @@ export function RailLayer({ runner, store, shown, earth = null }: { runner: Runn
       {pull && <primitive object={pull} />}
       {posts && <primitive object={posts} />}
       {arrows && <primitive object={arrows} />}
-      {planning && <PlanCamera view={view} surface={surface} ground={ground} last={pegs.at(-1)} onTap={store.tap} onAim={store.aim.set} onLook={store.look} onPan={store.pan} onZoom={store.zoom} />}
+      {planning && figur && <RailZeiger works={runner.works} field={field} arrows={marked ?? []} feet={feet} store={store} />}
+      {planning && !figur && <PlanCamera view={view} surface={surface} ground={ground} last={pegs.at(-1)} onTap={store.tap} onAim={store.aim.set} onLook={store.look} onPan={store.pan} onZoom={store.zoom} />}
     </>
   );
 }

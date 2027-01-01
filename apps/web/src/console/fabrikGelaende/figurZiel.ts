@@ -38,12 +38,12 @@ export function hitGround(field: Parameters<typeof heightAt>[0], from: Vector3, 
  */
 export type Aim = { area: number; cell: number; x: number; y: number } | { outside: { x: number; z: number } } | { far: true };
 
-/** Häuser verdecken den Boden dahinter; `reach` zählt waagrecht ab `feet`. `null`: nichts getroffen. */
-export function aimAt(works: Works, origin: Vector3, dir: Vector3, feet: { x: number; z: number }, reach: number): Aim | null {
+/** Häuser verdecken den Boden dahinter; `reach` zählt waagrecht ab `feet`. `field`: der Boden, wie man ihn sieht. `null`: nichts getroffen. */
+export function aimAt(works: Works, origin: Vector3, dir: Vector3, feet: { x: number; z: number }, reach: number, field: Parameters<typeof heightAt>[0] = works.field): Aim | null {
   const ray = new Ray(origin, dir);
   const box = new Box3();
   const point = new Vector3();
-  let hit = hitGround(works.field, origin, dir);
+  let hit = hitGround(field, origin, dir);
   let nearest = hit ? hit.distanceToSquared(origin) : Infinity;
   /** Das getroffene Haus: sein Platz und seine Felder. */
   let house: { area: number; x: number; y: number; width: number; height: number } | null = null;
