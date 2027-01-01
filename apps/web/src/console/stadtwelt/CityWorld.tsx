@@ -2,6 +2,7 @@
  * `#/welt/mutschelbach?stadtwelt=<offen, Klassencode oder freunde-Kennung>`: Alle in der Stadt graben und bauen am selben Stand (#2577, Schalter
  * `stadtwelt`, private Welten `freundeswelt`). In der Klassenstadt und unter Freunden darf jeder alles, öffentlich nur Eigenes ändern. Regeln in docs/spiele/stadtwelt.md.
  */
+import { CrewFigures } from './CrewFigures';
 import { citySite } from '@brett-und-blatt/fabrik-gelaende/cityDevice';
 import type { CitySite } from '@brett-und-blatt/fabrik-gelaende/shared/city';
 import { CITY_RULES } from '@brett-und-blatt/fabrik-gelaende/stadt';
@@ -175,7 +176,8 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   const { solids, inhalt, feet, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide, tracks.planning);
   const railway = useRail(rail ? loaded : null, tracks.store, near && !building && !baut, feet, null, null, plansOn ? (loaded?.runner ?? null) : null);
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
-  const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
+  const crew = site?.work ?? null;
+  const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}{crew ? <CrewFigures work={crew} /> : null}</>, [inhalt, railway.layer, crew]);
   const closedRoom = useClosedRoom(city);
   const cityRoom = useCityRoom(open);
   const room = !open ? closedRoom : cityRoom === 'wait' ? cityRoom : (cityRoom?.code ?? null);
