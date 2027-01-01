@@ -493,6 +493,16 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
   [data-eigene-wege] :is([data-drache='rufen'], [data-pferd='rufen']) { display: none; }
 }
 
+/* Handy: Am rechten Rand liegen Kamera und Handknopf. Quer rücken die Rufknöpfe nebeneinander links daneben, hoch an den linken Rand. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  :is([data-drache='rufen'], [data-pferd='rufen']) { top: 60px; right: calc(max(10px, env(safe-area-inset-right)) + 100px); }
+  [data-pferd='rufen'] { right: calc(max(10px, env(safe-area-inset-right)) + 224px); }
+}
+@media (orientation: portrait) and (max-width: 500px) and (pointer: coarse) {
+  :is([data-drache='rufen'], [data-pferd='rufen']) { right: auto; left: max(10px, env(safe-area-inset-left)); top: 132px; }
+  [data-pferd='rufen'] { top: 184px; }
+}
+
 /* „Du folgst …“: oben zwischen den Menüknöpfen und der Minikarte, dort liegen keine Daumenknöpfe. */
 .mutschelbach-folgen {
   right: auto;
