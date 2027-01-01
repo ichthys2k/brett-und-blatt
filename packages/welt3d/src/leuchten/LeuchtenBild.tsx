@@ -39,6 +39,28 @@ const TAG = new Color(1, 1, 1);
 const ABEND = new Color(1.08, 1.0, 0.9);
 const NACHT = new Color(0.9, 0.96, 1.14);
 
+/** Heller als das ist in keiner Welt etwas mit Absicht; ein solcher Bildpunkt ist ein Rechenfehler des Grafikchips. */
+const UNSINN = 64;
+/** Mehr als so viel trägt ein einzelner Bildpunkt nicht zum Schein bei. */
+const HELLSTE = 8;
+
+/**
+ * Nimmt dem Schein kaputte Bildpunkte: Ein einzelner mit ungültigem oder riesigem Wert (etwa aus einer entarteten Fläche)
+ * bliese sich sonst zu einem hellen Fleck über den halben Bildschirm auf, der beim Laufen aufflackert (#2945).
+ * Wählt außerdem nach dem hellsten Farbkanal statt nach der Helligkeit, sonst strahlen Violett und Rot nie.
+ */
+export function zaehmeSchein(filter: string): string {
+  return filter
+    .replace(
+      /vec4 texel = [^;]*texture2D\( tDiffuse, vUv \)[^;]*;/,
+      `vec4 texel = texture2D( tDiffuse, vUv );
+      float staerkstes = max( texel.r, max( texel.g, texel.b ) );
+      if ( any( isnan( texel.rgb ) ) || !( staerkstes < ${UNSINN.toFixed(1)} ) ) texel = vec4( 0.0, 0.0, 0.0, 1.0 );
+      texel.rgb = clamp( texel.rgb, 0.0, ${HELLSTE.toFixed(1)} );`,
+    )
+    .replace('luminance( texel.xyz )', 'max( texel.r, max( texel.g, texel.b ) )');
+}
+
 type Leuchtstoff = Material & { color?: Color; emissive?: Color; emissiveIntensity?: number; isShaderMaterial?: boolean; isRawShaderMaterial?: boolean; fragmentShader?: string };
 
 /*
@@ -105,9 +127,8 @@ export default function LeuchtenBild() {
       gemessen.triangles = gl.info.render.triangles;
     };
     const schein = new UnrealBloomPass(new Vector2(256, 256), 0.55, 0.35, SCHWELLE);
-    // Nach dem hellsten Farbkanal wählen, nicht nach der Helligkeit: sonst strahlen Violett und Rot nie.
     const filter = schein.materialHighPassFilter;
-    filter.fragmentShader = filter.fragmentShader.replace('luminance( texel.xyz )', 'max( texel.r, max( texel.g, texel.b ) )');
+    filter.fragmentShader = zaehmeSchein(filter.fragmentShader);
     filter.needsUpdate = true;
     const ausgabe = new OutputPass();
     const stimmung = new ShaderPass(STIMMUNG);

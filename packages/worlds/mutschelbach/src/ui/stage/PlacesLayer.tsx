@@ -6,6 +6,7 @@ import { parkDeko } from '../../golf/deko';
 import { parkLage } from '../../golf/park';
 import { Stausee } from '../Stausee';
 import { Turm } from '../Turm';
+import { TURMPLATZ_DA } from '../../turm/platz';
 import { RathausInnen } from '../RathausInnen';
 import { Gaeste, Konfetti } from '../Rundgang';
 import { OrteZeichnung } from '../Orte';
@@ -79,7 +80,7 @@ export function GameSitesLayer({ golf, acker, turm, see, sozial, vr, spec, zoomR
         />
       </Suspense>
       <Ruebenacker partie={acker.partie} hoehe={welt.relief.y} figur={state} vr={vr.presenting} onNah={acker.setNah} onWeg={acker.ende} onHase={acker.zieh ? (hare) => acker.zieh?.({ type: 'hop', hare }) : undefined} />
-      <Turm y={welt.relief.y} lageRef={turm.lageRef} />
+      {TURMPLATZ_DA && <Turm y={welt.relief.y} lageRef={turm.lageRef} />}
       <Stausee y={welt.relief.y} lageRef={see.lageRef} nebelEnde={sicht.nebel[1]} schlicht={vr.presenting || sparsam} />
     </>
   );
