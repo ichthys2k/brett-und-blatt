@@ -67,3 +67,24 @@ describe('Feste Höhe und nur abtragen', () => {
     expect(targets.every((p) => p.cm < ground.cm(p.i, p.j))).toBe(true);
   });
 });
+
+describe('Anschluss an einen Auftrag', () => {
+  const flatGround: HeightField = { cm: () => 1000, surface: () => null, revision: () => 0 };
+
+  it('beginnt die Rampe auf der geplanten Höhe und lässt gemeinsame Punkte beim älteren Auftrag', () => {
+    const work = new DigWork(createWorksite('w'), place());
+    const pit = work.giveOrder(planTargets(work, { kind: 'flat', a: { i: 10, j: 10 }, b: { i: 14, j: 14 }, step: 0, level: 17 })!)!;
+    expect(pit).toBeTruthy();
+    const ramp = planTargets(work, { kind: 'ramp', a: { i: 14, j: 11 }, b: { i: 22, j: 13 }, step: 0, level: 20 })!;
+    // Die Kante der Fläche bleibt beim älteren Auftrag, erst dahinter liegt die Rampe.
+    expect(ramp.some((p) => p.i === 14 && p.j === 12)).toBe(false);
+    expect(Math.abs(ramp.find((p) => p.i === 15 && p.j === 12)!.cm - 850)).toBeLessThan(50);
+    expect(work.orderIssues(ramp)).toEqual([]);
+    // Die Rampe übernimmt die Böschung, über die sie läuft; die Fläche selbst bleibt.
+    expect(work.giveOrder(ramp)).toBeTruthy();
+    const [kept] = work.orders;
+    expect(kept!.targets.some((p) => p.i === 15 && p.j === 12)).toBe(false);
+    expect(kept!.targets.filter((p) => p.i >= 10 && p.i <= 14 && p.j >= 10 && p.j <= 14)).toHaveLength(25);
+    expect(planTargets(flatGround, { kind: 'flat', a: { i: 0, j: 0 }, b: { i: 2, j: 2 }, step: 0 })).toHaveLength(9);
+  });
+});

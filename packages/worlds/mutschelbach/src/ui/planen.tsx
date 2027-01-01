@@ -3,7 +3,7 @@
  * darunter die laufenden Aufträge. Alles geht über gewöhnliche Knöpfe und Fenster, also mit Finger, Maus und Controller.
  */
 import { CELL_M, orderProgress, type TerrainOrder } from '@brett-und-blatt/gelaende';
-import { PLAN_STEP, planTargets, type DigWork, type GridSpot, type PlanKind } from '@brett-und-blatt/graben';
+import { PLAN_STEP, planTargets, plannedCm, type DigWork, type GridSpot, type PlanKind } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsSection, KnsStepperRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
 import { inWares, marksOf, reasonText, type PlanMark } from './planMarks';
@@ -97,7 +97,9 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
   const end = b ?? (picking && a ? over : null);
   // Bei der Rampe gilt die Höhe an der zweiten Ecke.
   const corner = kind === 'ramp' ? end : a;
-  const ground = work && corner ? work.cm(corner.i, corner.j) : 0;
+  // Liegt die Ecke auf einem Auftrag, schließt die neue Fläche an dessen Höhe an.
+  const joins = work && corner ? plannedCm(work, corner) : undefined;
+  const ground = work && corner ? (joins ?? work.cm(corner.i, corner.j)) : 0;
   const base = Math.round(ground / PLAN_STEP);
   const height = level ?? base;
 
@@ -174,7 +176,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
       {preview && (
         <>
           <KnsChoiceRow label="Form" hint={HINTS[kind]} value={kind} choices={KINDS} onChange={setKind} />
-          <KnsStepperRow label="Zielhöhe" hint={`Boden an der ${kind === 'ramp' ? 'zweiten' : 'ersten'} Ecke: ${metres(ground / 100)}`} value={height} min={Math.min(base - RANGE, height)} max={Math.max(base + RANGE, height)} onChange={setLevel} format={(n) => metres((n * PLAN_STEP) / 100)} />
+          <KnsStepperRow label="Zielhöhe" hint={`${joins === undefined ? 'Boden' : 'Auftrag'} an der ${kind === 'ramp' ? 'zweiten' : 'ersten'} Ecke: ${metres(ground / 100)}`} value={height} min={Math.min(base - RANGE, height)} max={Math.max(base + RANGE, height)} onChange={setLevel} format={(n) => metres((n * PLAN_STEP) / 100)} />
           <KnsInfoRow label="Abtragen" value={inWares(preview.cut)} />
           <KnsInfoRow label="Aufschütten" value={inWares(preview.fill)} />
           {(why || failed) && <p role="status">{why ?? 'Hier geht das gerade nicht.'}</p>}

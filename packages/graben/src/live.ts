@@ -251,6 +251,11 @@ export class LiveDigWork extends DigWork {
     return this.orderRule === 'all' || (this.orderRule === 'own' && order.by !== '' && order.by === who);
   }
 
+  /** In der gemeinsamen Stadt bleibt jeder Auftrag, wie er gegeben wurde. */
+  protected override yields(order: TerrainOrder): boolean {
+    return this.orderRule === 'none' && super.yields(order);
+  }
+
   override mayChangeOrder(order: TerrainOrder): boolean {
     return this.allows(order, this.me);
   }

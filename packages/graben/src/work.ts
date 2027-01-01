@@ -14,7 +14,7 @@ import { WARE, WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
-import { planTargets, type PlanShape } from './plan';
+import { planTargets, type PlanShape, isBatter } from './plan';
 import { heapSpot, nextOrderJob, orderState, renewJob, scopedSite, type OrderJob, type OrderScope, type OrderSite, type OrderState } from './orders';
 import { layAt } from './heaps';
 import { type Depot, broughtTo, goodsLeft, jobPoints, needsFactory, type JobSite } from './jobs';
@@ -728,9 +728,24 @@ export class DigWork implements LiveField {
     return true;
   }
 
+  /** Darf eine neue Fläche diesem Auftrag Punkte seiner Böschung abnehmen? */
+  protected yields(_order: TerrainOrder): boolean {
+    return true;
+  }
+
+  /** Die Aufträge, wie sie neben diesen Sollpunkten weiterliefen: Wo die neue Fläche in eine Böschung reicht, gilt nur noch sie. */
+  private clearedFor(targets: readonly OrderPoint[]): readonly TerrainOrder[] {
+    const taken = new Set(targets.map(({ i, j }) => `${i},${j}`));
+    return this.ordersNow.flatMap((order) => {
+      if (order.done || order.origin === 'rail' || !this.yields(order) || !order.targets.some(({ i, j }) => taken.has(`${i},${j}`))) return [order];
+      const left = order.targets.filter((p) => !taken.has(`${p.i},${p.j}`) || !isBatter(this, order, p));
+      return left.length === 0 ? [] : [left.length === order.targets.length ? order : { ...order, targets: left }];
+    });
+  }
+
   /** Was gegen diese Sollpunkte spricht; leer = sie lassen sich in Auftrag geben (ob Kacheln geschlossen sind, zeigt erst `giveOrder`). `instead`: Kennung des Auftrags, den sie ersetzen sollen. */
   orderIssues(targets: readonly OrderPoint[], extras: OrderExtras = {}, instead = 'neu'): OrderIssue[] {
-    return checkOrder(newOrder(instead, targets, extras), this, (i, j) => (this.mayChange(i, j) ? null : this.railAt(i, j) ? 'rail' : 'built'), { others: this.ordersNow });
+    return checkOrder(newOrder(instead, targets, extras), this, (i, j) => (this.mayChange(i, j) ? null : this.railAt(i, j) ? 'rail' : 'built'), { others: this.clearedFor(targets) });
   }
 
   /**
@@ -749,7 +764,7 @@ export class DigWork implements LiveField {
     }
     const last = this.ordersNow.reduce((max, { id }) => Math.max(max, Number(/^auftrag-(\d+)$/.exec(id)?.[1] ?? 0)), 0);
     const order = newOrder(`auftrag-${last + 1}`, targets, extras);
-    this.ordersNow = [...this.ordersNow, order];
+    this.ordersNow = [...this.clearedFor(targets), order];
     this.count++;
     return order;
   }
