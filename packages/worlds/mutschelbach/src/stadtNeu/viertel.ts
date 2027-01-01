@@ -22,6 +22,7 @@ import { mitBlockern, mitRelief, type Welt } from '../welt';
 import { LAUF_PLATZ, stadtFlaeche } from './an';
 import { stadtBauten, zeilenBau, type Frei, type Kuerzungen } from './bauten';
 import { neuerBoden } from './boden';
+import { entfaellt } from './entruempeln';
 import { NEUE_HAEUSER } from './haeuser';
 import { inMauer } from './plan';
 import { mitTorPfosten, ohneTorPfosten } from './pfosten';
@@ -187,7 +188,7 @@ export function neueStadt(welt: Welt): NeueStadt {
   };
   const boden = neuerBoden(w1.relief);
   const bleibt = teile
-    .filter((t) => !weicht(t))
+    .filter((t) => !weicht(t) && !entfaellt(t))
     // Bäume im Auslauf vor der Mauer stehen auf dem neuen Boden.
     .map((t): WeltTeil => (t.from === 'wald' ? { ...t, pos: [t.pos[0], t.pos[1] + boden.y(t.pos[0], t.pos[2]) - w1.relief.y(t.pos[0], t.pos[2]), t.pos[2]] } : t));
   const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...haeuserFlaechen];
