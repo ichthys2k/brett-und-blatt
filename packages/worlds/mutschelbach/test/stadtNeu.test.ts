@@ -12,7 +12,7 @@ import { Sichttabelle, zelleAn } from '../src/stadtNeu/sicht';
 import { FUELLHAUS, raeume } from '../src/stadtNeu/raum';
 import { freizuhalten, mitNeuerStadt, stadtNeuAn, TORE_NEU } from '../src/stadtNeu/viertel';
 import { zeilenBau } from '../src/stadtNeu/bauten';
-import { NEUE_HAEUSER } from '../src/stadtNeu/haeuser';
+import { NEUE_HAEUSER, TRENNZEILEN_HAEUSER } from '../src/stadtNeu/haeuser';
 import { inDerStrasse, laengsBlick, SPREUERHOF } from '../src/stadtNeu/spreuerhof';
 import { glockenOrt } from '../src/glocke';
 import { neuerBoden } from '../src/stadtNeu/boden';
@@ -209,7 +209,7 @@ describe('Stadt neu: Mauer, Viertel und Kirchberg', () => {
     const haeuser = neu.zeilenHaeuser!;
     // Die Liste in `haeuser.ts` muss zum Plan passen.
     expect(haeuser).toBe(NEUE_HAEUSER);
-    expect(zeilenBau(freizuhalten(neu.teile.filter((t) => t.from !== 'stadtneu-zeile'), neu.blocker.filter((q) => !/^stadtneu-(zeile|haus)/.test(q.from)))).haeuser).toEqual(NEUE_HAEUSER);
+    expect(zeilenBau(freizuhalten(neu.teile.filter((t) => t.from !== 'stadtneu-zeile'), neu.blocker.filter((q) => !/^stadtneu-(zeile|haus)/.test(q.from)))).haeuser).toEqual(TRENNZEILEN_HAEUSER);
     expect(haeuser.length).toBeGreaterThan(40);
     haeuser.forEach((h, i) => {
       expect(hausNetz(h, i).p.length / 9).toBeLessThan(200);

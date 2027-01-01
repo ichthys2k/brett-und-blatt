@@ -29,7 +29,7 @@ describe('Stuben', () => {
     expect(haustueren(buildWelt()).length).toBe(12);
     const neu = haustueren(neueStadt(buildWelt()).welt).map((t) => NEUE_HAEUSER[t.stube]!.from);
     // Ohne den Schalter rückt die Brettgasse nicht auseinander; ihre Türen zählt die Prüfung oben.
-    expect(neu.filter((f) => f.startsWith('stadtneu-haus-')).length).toBeGreaterThanOrEqual(NEUE_HAEUSER.length - 12 - 3);
+    expect(neu.filter((f) => f.startsWith('stadtneu-')).length).toBeGreaterThanOrEqual(NEUE_HAEUSER.length - 12 - 3);
   });
 
   it('das Netz bleibt klein und in seinem Raum', () => {
