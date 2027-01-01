@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { echazAuen } from '../src/auen';
 import { bambusWegDistance } from '../src/bambus';
 import { baueBiome, type Biom } from '../src/biome';
@@ -15,6 +15,11 @@ import { urwaldWegDistance } from '../src/regenwald';
 import { seedNumber } from '../src/rng';
 import { buildWelt } from '../src/welt';
 import { wuestenWegDistance } from '../src/wueste';
+
+// Die Prüfsummen der Teile stammen aus der Welt der alten Stadt.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 const welt = buildWelt();
 const relief = buildRelief();

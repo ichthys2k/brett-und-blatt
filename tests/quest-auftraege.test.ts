@@ -30,6 +30,8 @@ import { feldName, felder, glockenId, laufend, PFLEGE, steinId, UHR_WAHL } from 
 import { AUFTRAEGE, auftragMitId } from '../packages/worlds/mutschelbach/src/auftragsDaten';
 import { ECHAZ } from '../packages/worlds/mutschelbach/src/geografie';
 import { BOXEN, RASTPLAETZE } from '../packages/worlds/mutschelbach/src/parcours';
+import { PARCOURS_VERSATZ } from '../packages/worlds/mutschelbach/src/stadtNeu/an';
+import { mitNeuerStadt } from '../packages/worlds/mutschelbach/src/stadtNeu/viertel';
 import { holeSpielWelt } from '../packages/worlds/mutschelbach/src/welt';
 import { AUFTRAG_PLAENE, auftragStand } from '../apps/web/src/lib/auftragWelt';
 
@@ -477,7 +479,10 @@ describe('Aufträge in der Stadt', () => {
     const daten = auftragMitId('botschaft')!;
     const m = daten.mechanik;
     if (m.art !== 'extern') throw new Error('falsche Art');
-    const bau = auftragsBau(welt, daten)!;
+    // In der neuen Stadt steht alles um `PARCOURS_VERSATZ` versetzt vor der östlichen Mauer.
+    const stadt = mitNeuerStadt(welt, true);
+    const [vx] = PARCOURS_VERSATZ;
+    const bau = auftragsBau(stadt, daten)!;
     expect(m.boden!.map((b) => b.teil)).toEqual(m.teile);
     // Zu Fuß von der Person aus erreichbar: Flutfüllung im halben Meter über ebenen Boden, ohne Stufe und ohne Sprung.
     const start = bau.stationen[GEBER]!;
@@ -491,7 +496,7 @@ describe('Aufträge in der Stadt', () => {
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const n: [number, number] = [i + a, k + b];
         const [x, z] = punkt(n);
-        if (gesehen.has(`${n}`) || x < 8 || x > 30 || z < -46 || z > -12 || welt.kollision.blockedAt(x, z, 0.3, 0) || imParcours(x, z)) continue;
+        if (gesehen.has(`${n}`) || x < 8 + vx || x > 30 + vx || z < -46 || z > -12 || stadt.kollision.blockedAt(x, z, 0.3, 0) || imParcours(x, z)) continue;
         gesehen.add(`${n}`);
         offen.push(n);
       }

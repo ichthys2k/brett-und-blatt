@@ -1,5 +1,5 @@
 /*
- * Die Stadt neu (Testschalter `stadt=neu`, #2577): neuer Mauerring mit Torhäusern, sieben Viertel hinter Trennzeilen
+ * Die Stadt neu (#2577): neuer Mauerring mit Torhäusern, sieben Viertel hinter Trennzeilen
  * und der Kirchberg statt der Marienkirche (`plan.ts`, `bauten.ts`, `boden.ts`). Die Stadt wird weitläufiger
  * (`raum.ts`: Füllhäuser weg, Brettgasse breiter, Glockenlauf vor der Mauer). Das Wirtshausviertel an der Brettgasse ist geschlossen: Mauern füllen die Lücken
  * zwischen den Häusern, an beiden Enden der Gasse steht ein Torhaus mit geknicktem Durchgang (äußeres Tor im Süden,
@@ -31,7 +31,8 @@ import { gruenBau } from './gruen';
 import { NEUE_HAEUSER, type ZeilenHaus } from './haeuser';
 import { inMauer, NEUE_TORE } from './plan';
 import { mitTorPfosten, ohneTorPfosten } from './pfosten';
-import { GASSE_NORD, GASSE_SUED, raeume, vorDerMauer } from './raum';
+import { GASSE_NORD, GASSE_SUED } from './gasse';
+import { raeume, vorDerMauer } from './raum';
 import { hoheNachbarn, ohneSeitenplatten, spreuerhofBau, spreuerhofSchilder } from './spreuerhof';
 import { stadtNeuAn } from './an';
 

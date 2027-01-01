@@ -90,7 +90,10 @@ export function wegZiele(welt: Welt): WegZiel[] {
     const neu = STADT_NEU && e.art === 'viertel' ? QUARTIERE.find((q) => `viertel-${q.kennung}` === e.id) : undefined;
     const viertel = neu ? { farbe: QUARTIER_FARBEN[neu.id] } : e.art === 'viertel' ? STADTTEILE.find((s) => `viertel-${s.id}` === e.id) : undefined;
     // Der Markt liegt auf der Stadtmitte, sein Rechteck auch.
-    return [{ id: e.id, name: e.name, x: e.x, z: e.z, zeichen: eigen[0], farbe: eigen[1] ?? viertel?.farbe ?? landFarbe(e.id) ?? e.farbe ?? '#2f8a4c' }];
+    // Der Kartenpunkt der neuen Brettgasse liegt hinter den Häuserzeilen, zu Fuß kommt man dort kaum hin: Führung und Bretter
+    // zeigen auf den Ankunftspunkt in der Gasse.
+    const [x, z] = neu?.id === 'brettgasse' ? neu.ankunft : [e.x, e.z];
+    return [{ id: e.id, name: e.name, x, z, zeichen: eigen[0], farbe: eigen[1] ?? viertel?.farbe ?? landFarbe(e.id) ?? e.farbe ?? '#2f8a4c' }];
   });
 }
 
@@ -139,7 +142,7 @@ const ALTE_PFOSTEN: readonly Pfosten[] = [
   { id: 'glems', x: 777, z: -164, ziele: ['viertel-markt', 'dorf-metzingen', 'dorf-eningen'] },
 ];
 
-/** Mit `stadt=neu` zeigen zwei Pfosten auch auf die neuen Viertel Spielgärten und Torviertel. */
+/** In der neuen Stadt zeigen zwei Pfosten auch auf die neuen Viertel Spielgärten und Torviertel. */
 const NEUE_ZIELE: Readonly<Record<string, readonly string[]>> = {
   nord: ['viertel-spielgaerten', 'viertel-kirche', 'viertel-markt', 'minigolf', 'land-buchenwald'],
   sued: ['viertel-tor', 'viertel-gelehrte', 'viertel-markt', 'portal-bibliothek', 'land-echaz-auen'],

@@ -1,5 +1,5 @@
 /*
- * Aufräumen im Stadtkern (`stadt=neu`, #2577): Zierde ohne Zweck kommt weg, damit der Markt offen und lesbar ist.
+ * Aufräumen im Stadtkern (#2577): Zierde ohne Zweck kommt weg, damit der Markt offen und lesbar ist.
  * Alles mit Aufgabe bleibt: Brunnenschale, Turniertafel, Schwarzes Brett, Rathaus, Wegweiser, Tische und Portale.
  * Rein, ohne three und DOM.
  */

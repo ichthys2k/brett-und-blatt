@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MUTSCHELBACH_TRAVEL_TARGETS } from '../../../online/src/mutschelbach';
 import { auftragsBau } from '../src/auftraege';
+import { feldHoehe, freieParzellen, PARZELLEN } from '../src/feldflur';
 import { AUFTRAEGE, FEST_AUFTRAEGE, PFERD_AUFTRAEGE } from '../src/auftragsDaten';
 import { gasthof } from '../src/gasthof';
 import { ankunftVon, ORTE } from '../src/orte';
@@ -11,8 +12,7 @@ import { holeSpielWelt, type Welt } from '../src/welt';
 import { Sichttabelle, zelleAn } from '../src/stadtNeu/sicht';
 import { FUELLHAUS, raeume } from '../src/stadtNeu/raum';
 import { freizuhalten, mitNeuerStadt, stadtNeuAn, TORE_NEU } from '../src/stadtNeu/viertel';
-import { zeilenBau } from '../src/stadtNeu/bauten';
-import { NEUE_HAEUSER, TRENNZEILEN_HAEUSER } from '../src/stadtNeu/haeuser';
+import { NEUE_HAEUSER } from '../src/stadtNeu/haeuser';
 import { inDerStrasse, laengsBlick, SPREUERHOF } from '../src/stadtNeu/spreuerhof';
 import { glockenOrt } from '../src/glocke';
 import { neuerBoden } from '../src/stadtNeu/boden';
@@ -54,11 +54,21 @@ function erreichbar(welt: Welt, sperre: (x: number, z: number) => boolean = () =
   return (x, z) => [-1, 0, 1].some((di) => [-1, 0, 1].some((dk) => da[(index(z) + dk) * (n + 1) + index(x) + di] === 1));
 }
 
+describe('Stadt neu: Feldflur vor der Südmauer', () => {
+  it('hat alle 64 Parzellen frei, auch wo das Gelände nach Süden ansteigt', () => {
+    expect(freieParzellen(neu)).toHaveLength(64);
+    for (const p of PARZELLEN) expect(Math.abs(feldHoehe(neu, p.x, p.z))).toBeLessThan(5);
+  });
+});
+
 describe('Stadt neu: Wirtshausviertel', () => {
-  it('ohne Schalter bleibt die Welt dieselbe', () => {
-    expect(stadtNeuAn('#/welt/mutschelbach?allein=1')).toBe(false);
-    expect(stadtNeuAn('#/welt/mutschelbach?stadt=neue')).toBe(false);
+  it('die neue Stadt ist Standard, nur `stadt=alt` lässt die Welt dieselbe', () => {
+    expect(stadtNeuAn('')).toBe(true);
+    expect(stadtNeuAn('#/welt/mutschelbach?allein=1')).toBe(true);
     expect(stadtNeuAn('#/welt/mutschelbach?allein=1&stadt=neu')).toBe(true);
+    expect(stadtNeuAn('#/welt/mutschelbach?stadt=alte')).toBe(true);
+    expect(stadtNeuAn('#/welt/mutschelbach?stadt=alt')).toBe(false);
+    expect(stadtNeuAn('#/welt/mutschelbach?allein=1&stadt=alt&pferd=0')).toBe(false);
     expect(mitNeuerStadt(basis, false)).toBe(basis);
   });
 
@@ -207,9 +217,8 @@ describe('Stadt neu: Mauer, Viertel und Kirchberg', () => {
 
   it('die Zeilenhäuser sind sparsam: keine Kenney-Teile, je Haus unter 200 Dreiecke, fest als Hindernis', () => {
     const haeuser = neu.zeilenHaeuser!;
-    // Die Liste in `haeuser.ts` muss zum Plan passen.
+    // Ob die Liste in `haeuser.ts` noch zum Plan passt, prüft `stadtNeuHaeuser.test.ts`.
     expect(haeuser).toBe(NEUE_HAEUSER);
-    expect(zeilenBau(freizuhalten(neu.teile.filter((t) => t.from !== 'stadtneu-zeile'), neu.blocker.filter((q) => !/^stadtneu-(zeile|haus)/.test(q.from)))).haeuser).toEqual(TRENNZEILEN_HAEUSER);
     expect(haeuser.length).toBeGreaterThan(40);
     haeuser.forEach((h, i) => {
       expect(hausNetz(h, i).p.length / 9).toBeLessThan(200);

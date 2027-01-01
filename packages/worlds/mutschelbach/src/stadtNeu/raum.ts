@@ -1,5 +1,5 @@
 /*
- * Platz in der neuen Stadt (`stadt=neu`, #2577). Nur abgeleitet aus der erzeugten Welt: Füllhäuser ohne Aufgabe (kein
+ * Platz in der neuen Stadt (#2577). Nur abgeleitet aus der erzeugten Welt: Füllhäuser ohne Aufgabe (kein
  * Tor, kein Auftrag, kein Tisch, kein Laden) verschwinden, ihre Bäume bleiben; die Häuserzeilen der Brettgasse rücken
  * auseinander; vor der Mauer südlich vom Gartentor wird der Boden für den Glockenlauf eingeebnet und ein Weg gelegt.
  * Von Spielern Gebautes (eigene Herkunft) bleibt unberührt. Rein, ohne three und DOM.
@@ -9,28 +9,18 @@ import type { Relief } from '../relief';
 import type { Blocker, WeltTeil } from '../spec';
 import { mitBlockern, mitRelief, type Welt } from '../welt';
 import { imLaufPlatz, LAUF_PLATZ } from './an';
+import { rueck } from './gasse';
+
 
 /** Füllhäuser der erzeugten Stadt (`stadt.ts`, `fuellung.ts`); Dörfer heißen anders (`…-haus-3`). */
 export const FUELLHAUS = /^(haus|fuell-haus)-/;
 /** Was von einem Grundstück bleibt. */
 const GRUEN = /^(tree|hedge)/;
 
-/**
- * So weit rücken die Häuserzeilen der Brettgasse nach außen. Nach Süden nur ein Stück: Dahinter stehen die Stände eines
- * Auftrags (`wortkisten`) und das Rathaus.
- */
-export const WEITER_NORD = 5.2;
-export const WEITER_SUED = 0.6;
-const GASSE_Z = -27.6;
-export const GASSE_NORD = -34 - WEITER_NORD;
-export const GASSE_SUED = -20.7 + WEITER_SUED;
-
 /** Bis so weit neben dem Platz des Glockenlaufs (`an.ts`) läuft der Boden in das Gelände aus. */
 const RAMPE = 8;
 
 const mitte = (b: Blocker): [number, number] => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2];
-export const rueck = (z: number): number => (z < GASSE_Z ? -WEITER_NORD : WEITER_SUED);
-
 /** Füllhäuser weg, Brettgasse breiter. */
 export function raeume(welt: Welt): Welt {
   const gruen: WeltTeil[] = [];

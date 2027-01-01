@@ -121,7 +121,7 @@ const SPERREN: readonly Rechteck[] = (() => {
   for (const o of ORTE) out.push({ x0: o.x - 2.5, z0: o.z - 2.5, x1: o.x + 2.5, z1: o.z + 2.5, name: o.name });
   // Ganz gesperrte Flächen (Minigolf-Park): Der Server nimmt dort nichts an, der Editor sagt es vorher.
   out.push(...bauSperren().filter((s) => s.ganz));
-  // Testschalter `stadt=neu`: In der neuen Stadt wird nicht gebaut.
+  // In der neuen Stadt wird nicht gebaut.
   if (STADT_NEU) out.push({ ...STADT_INNEN, name: 'Neue Stadt' });
   return out;
 })();

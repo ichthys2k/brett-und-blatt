@@ -1,5 +1,5 @@
 /*
- * Aufträge der Leute, die in der neuen Stadt lägen (`stadt=neu`, #2577): Wer noch nicht angefangen hat, findet sie vor
+ * Aufträge der Leute, die in der neuen Stadt lägen (#2577): Wer noch nicht angefangen hat, findet sie vor
  * der Mauer. Angefangene und fertige bleiben, wo sie sind. Der Speicherstand kennt keine Orte und bleibt unverändert; welches
  * Gerät den Ersatzplatz schon gezeigt hat, merkt sich die App daneben (`gemerkt`).
  *

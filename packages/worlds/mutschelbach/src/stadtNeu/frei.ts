@@ -1,5 +1,5 @@
 /*
- * Was in der neuen Stadt (`stadt=neu`, #2577) frei bleiben muss: Gebautes, Wege, Tore, Durchgänge, Wegweiser und die
+ * Was in der neuen Stadt (#2577) frei bleiben muss: Gebautes, Wege, Tore, Durchgänge, Wegweiser und die
  * Plätze für Gemeinschaftsdinge. Die Begrünung (`gruen.ts`) fragt das ab, bevor sie etwas hinstellt. Rein.
  */
 import type { Schild } from '../schilder';

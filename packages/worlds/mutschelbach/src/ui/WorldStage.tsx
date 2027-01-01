@@ -1078,7 +1078,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
     // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
-    // Testschalter `stadt=neu`: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
+    // Neue Stadt: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
     const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), STADT_NEU);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));

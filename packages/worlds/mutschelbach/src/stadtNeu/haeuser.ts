@@ -1,5 +1,5 @@
 /*
- * Die Häuser der Trennzeilen der neuen Stadt (`stadt=neu`, #2577), eine Quelle für Darstellung (`ui/Fachwerk.tsx`),
+ * Die Häuser der Trennzeilen der neuen Stadt (#2577), eine Quelle für Darstellung (`ui/Fachwerk.tsx`),
  * Kollision und Sichtsieb. Schönere Häuser lesen diese Liste (Form wie `BRETTGASSE_HAEUSER` in `orte.ts`). Sie ist aus
  * Plan und freizuhaltenden Flächen gerechnet (`zeilenBau`); ändert sich dort etwas, meldet es `test/stadtNeu.test.ts`.
  */

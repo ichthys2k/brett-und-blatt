@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { type CharacterMoveInput, type CharacterMotionState } from '@brett-und-blatt/physik3d/character';
 import { WorldPhysicsSimulation } from '../../../physik3d/src/WorldPhysics';
 import {
@@ -25,8 +25,13 @@ import { buecherNah, rathausMoebel } from '../src/rathaus';
 import { PARCOURS_VERSATZ, STADT_NEU } from '../src/stadtNeu/an';
 import { mitNeuerStadt } from '../src/stadtNeu/viertel';
 
+// Hier der alte Platz im Kirchviertel; `parcoursNeu.test.ts` setzt vorher `stadt=neu` und prüft den neuen.
+vi.hoisted(() => {
+  if (!('location' in globalThis)) Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
+
 const DT = 1 / 60;
-// Mit `stadt=neu` (`parcoursNeu.test.ts`) steht die Strecke versetzt; die Wege hier sind in ihren eigenen Maßen.
+// In der neuen Stadt steht die Strecke versetzt; die Wege hier sind in ihren eigenen Maßen.
 const [VX, VZ] = PARCOURS_VERSATZ;
 const BAHN_Z = BAHN_Z_WELT - VZ;
 /** Lage in der Strecke → Lage in der Welt. */

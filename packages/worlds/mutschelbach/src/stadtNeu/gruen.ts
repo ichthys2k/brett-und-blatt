@@ -1,5 +1,5 @@
 /*
- * Begrünung und Kleinkram der leeren Viertel (`stadt=neu`, #2577): Spielgärten, Höfe, Brunnenplätze, Mauerreste und
+ * Begrünung und Kleinkram der leeren Viertel (#2577): Spielgärten, Höfe, Brunnenplätze, Mauerreste und
  * Lagerplätze. Je Viertel ein paar Motive auf einem lockeren Raster; ein Motiv steht nur, wo nichts Gebautes, kein Weg
  * und kein freigehaltener Platz liegt. Gezeichnet über dieselben Kenney-Teile wie die übrige Welt. Rein.
  */

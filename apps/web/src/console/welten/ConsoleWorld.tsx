@@ -339,7 +339,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
       }
       // Stadt: nach der Partie wieder am selben Tisch stehen (Paket D1, #2161).
       if (worldId === LOBBY_WORLD_ID) {
-        // Von einem Spieltisch der neuen Stadt (`stadt=neu`) zurück an genau diesen.
+        // Von einem Spieltisch der neuen Stadt zurück an genau diesen.
         const ort = zurueckAn ?? tischOrtVonSpiel(gameId);
         if (ort) ankunftMerken(ort);
       }

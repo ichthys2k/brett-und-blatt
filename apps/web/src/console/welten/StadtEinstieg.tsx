@@ -1,3 +1,4 @@
+import { mitWahl } from '../../lib/grabenWeg';
 import { ankunftMerken } from '../../lib/mutschelbachPortale';
 import { useEffect, useState, type ReactNode } from 'react';
 import { enterMutschelbach, mutschelbachOeffentlich } from '../../lib/mutschelbachInstanz';
@@ -23,7 +24,7 @@ export function StadtEinstieg({ allein, forceFallback, ziel, children }: { allei
         if (!alive) return;
         // Ankunftsort aus dem Link über die Weiterleitung in die öffentliche Stadt retten.
         if (ziel) ankunftMerken(ziel);
-        window.location.replace(paths.worldRoom('mutschelbach', entry.code, forceFallback ? { fallback: true } : undefined));
+        window.location.replace(mitWahl(paths.worldRoom('mutschelbach', entry.code, forceFallback ? { fallback: true } : undefined), window.location.hash));
       })
       .catch(() => {
         if (alive) setAufgegeben(true);
