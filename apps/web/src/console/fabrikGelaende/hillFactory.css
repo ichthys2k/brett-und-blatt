@@ -324,4 +324,7 @@
 /* Handy hoch: Die Leiste steht über dem Daumenknopf rechts. */
 @media (orientation: portrait) and (max-width: 500px) {
   .hill-zu-fuss:has(> .hfa-leiste) { margin-bottom: 64px; }
+  /* Fünf Plätze: schmaler, damit alle in eine Reihe passen. */
+  .hfa-leiste { gap: 4px; }
+  .hfa-leiste .hfa-werkzeug { min-width: 0; padding: 0 3px; font-size: 12px; }
 }

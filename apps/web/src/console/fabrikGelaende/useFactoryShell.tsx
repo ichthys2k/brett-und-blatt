@@ -267,7 +267,7 @@ export function useFactoryShell(
     </button>
   );
   /** `extra`: ein Knopf eines Gasts (Gleise), der neben „Bauen“ steht statt frei über dem Bild. */
-  const overlay = (extra?: ReactNode, /** Die gemeinsame Leiste des Fabrikspiels (`FactoryBar`); `dig`: die Grabstelle. */ game?: { dig: { current: { x: number; z: number; yaw: number } | null }; hasRail: boolean; openRail: () => void }): ReactNode => {
+  const overlay = (extra?: ReactNode, /** Die gemeinsame Leiste des Fabrikspiels (`FactoryBar`); `dig`: die Grabstelle. */ game?: { dig: { current: { x: number; z: number; yaw: number } | null }; hasRail: boolean; openRail: () => void; plan?: (() => void) | null }): ReactNode => {
     openRail.current = game?.openRail ?? null;
     return (
     <>
@@ -287,6 +287,7 @@ export function useFactoryShell(
             build={offered ? build : null}
             store={before && offered ? benutzen : null}
             hasRail={game.hasRail}
+            plan={game.plan ?? null}
             rail={extra}
             buildHint={before ? padlessHint : hint}
             storeHint={inputSource === 'gamepad' ? ' (LT)' : hint && ' (E)'}
