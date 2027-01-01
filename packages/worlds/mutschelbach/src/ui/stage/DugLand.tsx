@@ -6,7 +6,9 @@ import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, type RefObject } from 'react';
 import { terrainSource } from '../../abbau';
 import { forestSource } from '../../forst';
-import type { Welt } from '../../welt';
+import { STADT_NEU } from '../../stadtNeu/an';
+import { ohneGrabfeld, sicht } from '../../stadtNeu/grabfeld';
+import { holeSpielWelt, type Welt } from '../../welt';
 import { wildSource, type WildWood } from '../../wildwald';
 import { Boulders } from './Boulders';
 import { Heaps } from './Heaps';
@@ -39,20 +41,25 @@ export function DugLand({ work, ground, wood, welt, pose, effects, vr, tafeln }:
     wildSource.set(wood);
     return () => wildSource.set(null);
   }, [wood]);
+  // In der neuen Stadt gilt ihr Boden, nicht der eingefrorene der Gruben (`stadtNeu/grabfeld.ts`).
+  const neu = welt.relief.abbau?.grund;
+  const land = useMemo(() => (STADT_NEU && neu ? ohneGrabfeld(ground, neu.y, holeSpielWelt().relief.y) : ground), [ground, neu]);
+  /** Was auf dem Boden steht (Aufträge, Werkbänke, Tafeln), liest dieselben Höhen wie das Bild. */
+  const shown = useMemo(() => (land === ground ? work : sicht(work, land)), [work, ground, land]);
   useEffect(() => {
-    terrainSource.set(ground);
+    terrainSource.set(land);
     return () => terrainSource.set(null);
-  }, [ground]);
+  }, [land]);
   useFrame(() => wildSource.update(work));
   return (
     <>
       <Boulders work={work} welt={welt} />
       <Heaps work={work} welt={welt} pose={pose} />
       <Stumps welt={welt} pose={pose} />
-      <JobsLayer work={work} pose={pose} vr={vr} />
-      {tafeln && <TueftelLayer work={work} tafeln={tafeln} />}
+      <JobsLayer work={shown} pose={pose} vr={vr} />
+      {tafeln && <TueftelLayer work={shown} tafeln={tafeln} />}
       <Suspense fallback={null}>
-        <Stations work={work} effects={effects} />
+        <Stations work={shown} effects={effects} />
         <OreRocks work={work} welt={welt} />
       </Suspense>
     </>

@@ -3,15 +3,18 @@ import { DigWork, LiveDigWork } from '@brett-und-blatt/graben';
 import type { Worksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import { DIG_VERSIONS, cityPlace, wholeCity } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
+import { STADT_NEU } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
 import { CitySite } from './shared/city';
 import { loadShared, type SiteCommand } from './shared/site';
 import { restoreWorks } from './save';
+import { cityStroke } from './stadtSperre';
 import type { Works } from './works';
 
 /** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. */
 export function citySite(worksite: Worksite, you: string, base: LivePoint, send: (command: SiteCommand) => void, own: boolean): CitySite {
   const place = cityPlace();
-  return new CitySite(new LiveDigWork(wholeCity(worksite), place, { ms: base.ms }, you, send), loadShared(worksite, place, DIG_VERSIONS, base.ms), you, place, DIG_VERSIONS, send, own);
+  const out = STADT_NEU ? (command: SiteCommand) => void (cityStroke(command) || send(command)) : send;
+  return new CitySite(new LiveDigWork(wholeCity(worksite), place, { ms: base.ms }, you, out), loadShared(worksite, place, DIG_VERSIONS, base.ms), you, place, DIG_VERSIONS, out, own);
 }
 
 /** Der gesicherte Stand einer Stadt nur zum Ansehen (`shownEntries`): Niemand gräbt, und nachgeholt wird nichts. */
