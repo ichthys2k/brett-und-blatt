@@ -62,7 +62,8 @@ export const SCHNELLREISE: readonly Reiseziel[] = VIERTEL.map((s) => ({
 
 /**
  * Nimmt ein Raum den Sprung zu diesem Punkt an? Der Spieleserver kennt nur feste Reiseziele; anderswohin würde er Reisende
- * zurücksetzen. Betrifft nur die Viertel unter `stadt=neu`, für die es noch kein Ziel auf dem Server gibt.
+ * zurücksetzen. Unter `stadt=neu` prüft das die Viertel; ein Viertel ohne Ziel in `MUTSCHELBACH_TRAVEL_TARGETS` wird im Raum
+ * nicht angeboten.
  */
 export function imRaumErreichbar(x: number, y: number, z: number): boolean {
   return MUTSCHELBACH_TRAVEL_TARGETS.some((t) => Math.hypot(t[0] - x, t[1] - y, t[2] - z) <= TELEPORT_TARGET_RADIUS);
