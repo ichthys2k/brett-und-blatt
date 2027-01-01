@@ -2,6 +2,7 @@
  * Die Fabrik als Gast der offenen Stadt (#2577): ihre Körper und ihr Bild, „Bauen“ in der Nähe und der Baumodus von oben.
  * Gemeinsam für die eigene Fabrik (`FactoryWorld.tsx`) und die einer Gruppe (`gruppen/GroupWorld.tsx`).
  */
+import { FactoryBar } from './FactoryBar';
 import { askAlert, topModal, useDirectGamepad, useInputSource } from '@brett-und-blatt/ui';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -237,9 +238,29 @@ export function useFactoryShell(
     </button>
   );
   /** `extra`: ein Knopf eines Gasts (Gleise), der neben „Bauen“ steht statt frei über dem Bild. */
-  const overlay = (extra?: ReactNode): ReactNode => (
+  const overlay = (extra?: ReactNode, /** Die gemeinsame Leiste des Fabrikspiels (`FactoryBar`); `dig`: die Grabstelle. */ game?: { dig: { current: { x: number; z: number; yaw: number } | null }; hasRail: boolean }): ReactNode => (
     <>
-      {offered && (
+      {game && !building && loaded && (
+        <div className="ezw-zu-fuss hill-zu-fuss">
+          {offered && (warning || !mats ? <span className="ezw-schild" role="status">{warning ?? note}</span> : null)}
+          {offered && mats}
+          {offered && <SettlementButton runner={loaded.runner} area={nearest} onOpen={() => setShown(nearest)} />}
+          {offered && <ProjectButton runner={loaded.runner} area={nearest} onOpen={() => setProject(nearest)} />}
+          {vacant && newPlot(offered || (inputSource === 'gamepad' && digs.current) ? '' : hint)}
+          <FactoryBar
+            at={near ? 'factory' : digs.current ? 'dig' : 'away'}
+            toDig={() => game.dig.current && reise.current?.(game.dig.current)}
+            toFactory={() => reise.current?.(FACTORY_SPOT)}
+            build={offered ? build : null}
+            store={before && offered ? benutzen : null}
+            hasRail={game.hasRail}
+            rail={extra}
+            buildHint={before ? padlessHint : hint}
+            storeHint={inputSource === 'gamepad' ? ' (LT)' : hint && ' (E)'}
+          />
+        </div>
+      )}
+      {!game && offered && (
         <div className="ezw-zu-fuss hill-zu-fuss">
           {warning || !mats ? <span className="ezw-schild" role="status">{warning ?? note}</span> : null}
           {mats}
@@ -261,7 +282,7 @@ export function useFactoryShell(
           {vacant && newPlot('')}
         </div>
       )}
-      {!offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : hint)}</div>}
+      {!game && !offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : hint)}</div>}
       {find !== null && !building && (
         <div className="ezw-zu-fuss hill-probe">
           <button type="button" className="hfa-werkzeug" data-knopf="probe" data-taste="L" onClick={() => take(find)}>
