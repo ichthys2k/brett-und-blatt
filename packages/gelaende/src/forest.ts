@@ -164,6 +164,13 @@ export class Forest {
     return s ? { i, j, species: s.species, stage: stageOf(s, now) } : null;
   }
 
+  /** Steht auf diesem Platz ein selbst gepflanzter Baum (kein ursprünglicher und kein nachgewachsener)? */
+  planted(i: number, j: number): boolean {
+    const n = this.slotIndex(i, j);
+    const s = n === null ? undefined : this.slots.get(n);
+    return s !== undefined && s.species !== 0 && !s.felled && s.since > ALWAYS;
+  }
+
   /** Alle Bäume und Stümpfe einer Kachel, in fester Reihenfolge. */
   trees(tx: number, tz: number, now: number): Tree[] {
     const out: Tree[] = [];

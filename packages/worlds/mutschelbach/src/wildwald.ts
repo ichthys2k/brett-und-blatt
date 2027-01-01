@@ -142,11 +142,35 @@ export class WildWood {
   }
 }
 
-/** Was gerade gefällt ist. Zeichnung, Physik und Werkort lesen hier; ohne `wood` steht jeder Baum. */
+/** Fläche in Weltmetern, auf der keine Bäume stehen (Bauplätze der Fabrik, Trasse der Bahn). */
+export interface TreeFreeRect {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
+
+const inside = (r: TreeFreeRect, x: number, z: number, margin: number): boolean => x > r.x0 - margin && x < r.x1 + margin && z > r.z0 - margin && z < r.z1 + margin;
+
+/**
+ * Die Bäume der Welt, die auf freien Flächen stehen, als Schlüssel wie im Stand. Kronen zählen schon, wenn sie halb hineinragen.
+ * Fernes pflanzt `FernKacheln` dort gar nicht erst.
+ */
+export function clearedTrees(parts: readonly Part[], kronen: readonly Krone[], frei: readonly TreeFreeRect[]): ReadonlySet<string> {
+  const out = new Set<string>();
+  if (frei.length === 0) return out;
+  for (const { model, pos: [x, , z] } of parts) if (TREE.test(model) && frei.some((r) => inside(r, x, z, 0))) out.add(keyOf(x, z));
+  for (const k of kronen) if (frei.some((r) => inside(r, k.x, k.z, k.r / 2))) out.add(keyOf(k.x, k.z));
+  return out;
+}
+
+/** Was gerade gefällt oder geräumt ist. Zeichnung, Physik und Werkort lesen hier; ohne `wood` steht jeder Baum. */
 export class WildSource {
   private wood: WildWood | null = null;
   private seen: readonly WildCut[] = [];
   private gone = new Set<string>();
+  /** Unter Gebautem: nur ausgeblendet, nichts davon kommt in den Stand. */
+  private cleared: ReadonlySet<string> = new Set();
   private changes = 0;
   private readonly sections = new Map<string, number>();
 
@@ -172,6 +196,17 @@ export class WildSource {
     const changed = [...next].filter((k) => !this.gone.has(k)).concat([...this.gone].filter((k) => !next.has(k)));
     if (changed.length === 0) return;
     this.gone = next;
+    this.touch(changed);
+  }
+
+  /** Bäume auf freien Flächen (`clearedTrees`) verschwinden, solange dort gebaut ist. */
+  clear(cleared: ReadonlySet<string>): void {
+    const changed = [...cleared].filter((k) => !this.cleared.has(k)).concat([...this.cleared].filter((k) => !cleared.has(k)));
+    this.cleared = cleared;
+    if (changed.length > 0) this.touch(changed);
+  }
+
+  private touch(changed: readonly string[]): void {
     this.changes += 1;
     for (const key of changed) {
       const [x, z] = key.split(',').map(Number) as [number, number];
@@ -182,7 +217,11 @@ export class WildSource {
 
   /** Ist der Baum an dieser Stelle (Meter) gefällt? */
   has(x: number, z: number): boolean {
-    return this.gone.size > 0 && this.gone.has(keyOf(x, z));
+    return this.gone.size + this.cleared.size > 0 && this.missing(keyOf(x, z));
+  }
+
+  private missing(key: string): boolean {
+    return this.gone.has(key) || this.cleared.has(key);
   }
 
   /** Für die Physik: steigt, sobald sich in diesem Abschnitt etwas ändert. */
@@ -201,13 +240,13 @@ export class WildSource {
   /** Stehende Bäume um die Figur, die man fällen darf. */
   spots(feet: Spot, reach: number): (TreeSpot & { stand: WildStand })[] {
     return (this.wood?.around(feet.x, feet.z, reach) ?? [])
-      .filter((s) => !this.gone.has(s.key))
+      .filter((s) => !this.missing(s.key))
       .map((s) => ({ ...nearestPoint(s.x, s.z), x: s.x, z: s.z, y: s.y, crown: s.crown, r: s.r, wild: toWild(s.x, s.z), stand: s }));
   }
 
   /** Stümpfe im Umkreis. */
   stumps(x: number, z: number, reach: number): WildStand[] {
-    return this.seen.flatMap(([wx, wz, , left]) => (left === 0 && Math.hypot(wx / 10 - x, wz / 10 - z) <= reach ? (this.wood?.at(wx, wz) ?? []) : []));
+    return this.seen.flatMap(([wx, wz, , left]) => (left === 0 && !this.cleared.has(`${wx},${wz}`) && Math.hypot(wx / 10 - x, wz / 10 - z) <= reach ? (this.wood?.at(wx, wz) ?? []) : []));
   }
 }
 

@@ -12,7 +12,11 @@ export const GRABEN_HEIMWEG_KEY = 'brett-und-blatt:graben-heimweg';
 export const GRABEN_ORT = 'ort-graben';
 
 /** Steht hier die Welt zum Graben? */
-export const amGraben = (hash: string): boolean => new URLSearchParams(hash.split('?')[1] ?? '').get('graben') === '1';
+export const amGraben = (hash: string): boolean => {
+  const query = new URLSearchParams(hash.split('?')[1] ?? '');
+  // Auch im Fabrikspiel (`aufbau=1`) wird am eigenen Grabplatz gegraben.
+  return query.get('graben') === '1' || query.get('aufbau') === '1';
+};
 
 /** Der gemeinsame Berg, an dem man hier gräbt. */
 const bergHier = (hash: string): string | null => new URLSearchParams(hash.split('?')[1] ?? '').get('abbauberg');
