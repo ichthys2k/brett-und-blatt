@@ -1,8 +1,9 @@
 /*
  * Die Miniaturwelt ist ein Ausschnitt der Welt um den Tisch: dieselben Teile, auf den Tisch bezogen. Die Spielfläche
- * bleibt frei, nahe Bauwerke rücken als Ganzes nach außen, und vorn bleibt alles unter der Sichtlinie der Kamera.
+ * bleibt frei, nahe Bauwerke rücken als Ganzes nach außen, vorn bleibt alles unter der Sichtlinie der Kamera, und im
+ * Sichtkeil zu den Plätzen steht nichts.
  */
-import { placementBox, type KenneyBox, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+import { placementBox, type KenneyBox, type KenneyPlacement, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { holeSpielWelt, type Welt } from '../welt';
 import { mitNeuerStadt } from '../stadtNeu/viertel';
 import { STADT_PLAETZE } from '../stadtNeu/spielPlaetze';
@@ -20,6 +21,46 @@ export function verdeckt(box: KenneyBox, halb: number): boolean {
   if (box.min[0] > halb * 1.25 || box.max[0] < -halb * 1.25) return false;
   return box.max[1] > Math.max(0, box.min[2] - halb) * SICHT + 0.2;
 }
+
+/*
+ * Sichtkeil: was zwischen der Tischkamera und dem Spiel steht. Die Kamera ist der Blick am Tisch-Baukasten (`BLICK` in
+ * `apps/web/src/lib/spielortKulisse.ts`) in Metern der Miniaturwelt, an Kartentischen auch näher dran. Ziele sind die
+ * Spielfläche und die Hände der Plätze gegenüber, links und rechts (0,44 m am Tisch, also etwa 15 m der Miniatur).
+ */
+const KAMERAS: readonly KenneyVec3[] = [[0, 23.8, 36.2], [0, 19.8, 29.8]];
+const ZIELE: readonly KenneyVec3[] = (() => {
+  const out: KenneyVec3[] = [];
+  const feld = (x0: number, x1: number, z0: number, z1: number) => {
+    for (let x = x0; x <= x1; x += 1) for (let z = z0; z <= z1; z += 1) for (const y of [1.2, 3.5]) out.push([x, y, z]);
+  };
+  feld(-9, 9, -9, 9);
+  feld(-6, 6, -16, -10);
+  for (const s of [-1, 1]) feld(Math.min(10 * s, 16 * s), Math.max(10 * s, 16 * s), -5, 5);
+  return out;
+})();
+
+function trifft(box: KenneyBox, von: KenneyVec3, bis: KenneyVec3): boolean {
+  let t0 = 0;
+  let t1 = 1;
+  for (let a = 0; a < 3; a++) {
+    const d = bis[a]! - von[a]!;
+    if (d === 0) {
+      if (von[a]! < box.min[a]! || von[a]! > box.max[a]!) return false;
+      continue;
+    }
+    const u = (box.min[a]! - von[a]!) / d;
+    const v = (box.max[a]! - von[a]!) / d;
+    t0 = Math.max(t0, Math.min(u, v));
+    t1 = Math.min(t1, Math.max(u, v));
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/** Steht das Teil zwischen Kamera und Spielfläche oder einem Platz? */
+export const imSichtkeil = (box: KenneyBox): boolean => KAMERAS.some((k) => ZIELE.some((z) => trifft(box, k, z)));
+
+const verschoben = (b: KenneyBox, dx: number, dz: number): KenneyBox => ({ min: [b.min[0] + dx, b.min[1], b.min[2] + dz], max: [b.max[0] + dx, b.max[1], b.max[2] + dz] });
 
 /** Teile der Miniaturwelt, Ursprung = Tischmitte, y = 0 am Boden des Tischs. `welt` ist die Welt ohne Schauplätze. */
 export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
@@ -61,16 +102,34 @@ export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
       dx = cz < 0 && Math.abs(cx) < -cz ? 0 : (cx / l) * (frei - nah);
       dz = dx === 0 && cz < 0 ? -(frei - nah) : (cz / l) * (frei - nah);
     }
+    // Steht es im Sichtkeil, rückt das Bauwerk weiter nach außen; der Schmuck (lauter einzelne Dinge) bleibt beisammen.
+    const schmuck = name === `spielort-${ort.id}-schmuck`;
+    // Auch große Bauwerke, die ganz hinter dem Tisch stehen, dürfen weiter nach hinten.
+    const klein = Math.max(alle.max[0] - alle.min[0], alle.max[2] - alle.min[2]) < (alle.max[2] + dz < 0 ? 40 : 30);
+    if (!schmuck && klein && teile.some((t) => imSichtkeil(verschoben(t.box, dx, dz)))) {
+      const cx = (alle.min[0] + alle.max[0]) / 2 + dx;
+      const cz = (alle.min[2] + alle.max[2]) / 2 + dz;
+      const l = Math.hypot(cx, cz) || 1;
+      const hinten = cz < 0 && Math.abs(cx) < -cz;
+      for (let weg = 2; weg <= 24; weg += 2) {
+        const x = dx + (hinten ? 0 : (cx / l) * weg);
+        const z = dz + (hinten ? -weg : (cz / l) * weg);
+        if (teile.some((t) => imSichtkeil(verschoben(t.box, x, z)))) continue;
+        dx = x;
+        dz = z;
+        break;
+      }
+    }
     // Häuser der Orte kommen ganz oder gar nicht: Halbe Häuser sähen wie Ruinen aus.
     const haus = /-haus-\d+$/.test(name);
     const bleiben: KenneyPlacement[] = [];
     for (const { teil, box } of teile) {
-      const verschoben: KenneyBox = { min: [box.min[0] + dx, box.min[1], box.min[2] + dz], max: [box.max[0] + dx, box.max[1], box.max[2] + dz] };
+      const neu = verschoben(box, dx, dz);
       // Unter der Spielfläche bleibt es leer.
       const drunter = Math.abs(teil.pos[0] + dx) < halb && Math.abs(teil.pos[2] + dz) < halb;
       // Hohes, das mehr als 2 m über die Spielfläche ragt (lange Wehrgang-Dächer mit fernem Mittelpunkt), fällt weg.
-      const ragt = verschoben.max[1] > 3 && Math.min(verschoben.max[0], halb) - Math.max(verschoben.min[0], -halb) > 2 && Math.min(verschoben.max[2], halb) - Math.max(verschoben.min[2], -halb) > 2;
-      if (drunter || ragt || verdeckt(verschoben, halb)) continue;
+      const ragt = neu.max[1] > 3 && Math.min(neu.max[0], halb) - Math.max(neu.min[0], -halb) > 2 && Math.min(neu.max[2], halb) - Math.max(neu.min[2], -halb) > 2;
+      if (drunter || ragt || verdeckt(neu, halb) || imSichtkeil(neu)) continue;
       bleiben.push({ ...teil, pos: [teil.pos[0] + dx, teil.pos[1], teil.pos[2] + dz] });
     }
     if (!haus || bleiben.length === teile.length) out.push(...bleiben);
