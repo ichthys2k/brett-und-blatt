@@ -4,6 +4,7 @@
  * Plan und freizuhaltenden Flächen gerechnet (`zeilenBau`); ändert sich dort etwas, meldet es `test/stadtNeu.test.ts`.
  */
 import type { Seite } from '../bau';
+import { WUNSCH_HAEUSER } from './wunsch';
 
 /** Grundriss des Erdgeschosses (Mitte, Breite x, Tiefe z in Metern), Türseite, Stockwerke und Herkunft. */
 export interface ZeilenHaus {
@@ -16,7 +17,8 @@ export interface ZeilenHaus {
   from: string;
 }
 
-export const NEUE_HAEUSER: readonly ZeilenHaus[] = [
+/** Die gerechneten Häuser der Trennzeilen. */
+export const TRENNZEILEN_HAEUSER: readonly ZeilenHaus[] = [
   { cx: 1.25, cz: -28, w: 5.5, d: 5.5, front: 's', etagen: 2, from: 'stadtneu-haus-0' },
   { cx: 7.25, cz: -28, w: 6.5, d: 5.5, front: 'n', etagen: 2, from: 'stadtneu-haus-1' },
   { cx: 28, cz: -28, w: 4, d: 5.5, front: 's', etagen: 2, from: 'stadtneu-haus-2' },
@@ -101,3 +103,6 @@ export const NEUE_HAEUSER: readonly ZeilenHaus[] = [
   { cx: 15.8, cz: 57.5, w: 7.6, d: 5.5, front: 'n', etagen: 2, from: 'stadtneu-haus-81' },
   { cx: 23.4, cz: 57.5, w: 7.6, d: 5.5, front: 's', etagen: 2, from: 'stadtneu-haus-82' },
 ];
+
+/** Alle Häuser; neue nur hinten anhängen, die Stelle in der Liste legt Aussehen und Stube fest. */
+export const NEUE_HAEUSER: readonly ZeilenHaus[] = [...TRENNZEILEN_HAEUSER, ...WUNSCH_HAEUSER];

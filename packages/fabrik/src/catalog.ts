@@ -6,7 +6,7 @@
 import type { Amount, BuildingKind, BuildingType, DriveSpec, Recipe, SiteSpec, WareId } from './types';
 
 /** Bei jeder Änderung an Waren, Gebäuden oder Rezepten erhöhen. */
-export const CATALOG_VERSION = 15;
+export const CATALOG_VERSION = 16;
 
 const WARE_LIST = [
   ['grain', 'Korn'], ['water', 'Wasser'], ['wood', 'Holz'], ['clay', 'Lehm'],
@@ -129,6 +129,8 @@ const BUILDING_LIST = [
   // Höfe in der Fabrik: Aus Zäunen und Ackerstücken liest die Geländefabrik die Zahl der Tiere oder Felder (`farms.ts`).
   ['fence', 'Zaun', 'fence', amounts({ wood: 1 })],
   ['field-plot', 'Ackerstück', 'fence'],
+  // Bänder über den Rand (E4): die beiden Enden eines Bands von Platz zu Platz. Sie entstehen nur beim Ziehen und kosten nichts.
+  ['handover-out', 'Übergabe (Abgang)', 'store'], ['handover-in', 'Übergabe (Ankunft)', 'store'],
 ] as const satisfies readonly (readonly [string, string, BuildingKind, (readonly Amount[])?])[];
 
 export type BuildingKey = (typeof BUILDING_LIST)[number][0];
@@ -157,12 +159,16 @@ const STOPS: Partial<Record<BuildingKey, { capacity: number; reach: number; peri
   'griffin-roost': { capacity: 100, reach: 3, period: 10 },
 };
 
+/** Kleines Lager von einem Feld: Es puffert nur, was auf das nächste Fahrzeug des Bands wartet. */
+const HANDOVER = { capacity: 60, size: 1 };
+const handover = (key: BuildingKey): boolean => key === 'handover-out' || key === 'handover-in';
+
 export const BUILDINGS: readonly BuildingType[] = BUILDING_LIST.map((entry, id) => {
   const [key, name, kind] = entry;
-  const { size = SIZES[kind], ...drive } = DRIVES[key] ?? {};
+  const { size = handover(key) ? HANDOVER.size : SIZES[kind], ...drive } = DRIVES[key] ?? {};
   return {
     id, key, name, kind, width: size, height: size, cost: entry[3] ?? [],
-    ...(kind === 'store' ? (STOPS[key] ?? { capacity: 100 }) : {}),
+    ...(kind === 'store' ? (STOPS[key] ?? { capacity: handover(key) ? HANDOVER.capacity : 100 }) : {}),
     // Der Werkhof reicht Waren ohne Bahn weiter. Mehr davon würden das Bahnenlegen aushebeln.
     ...(kind === 'yard' ? { maxPerSite: 4 } : {}),
     ...('source' in drive ? { drive } : {}),
@@ -170,6 +176,8 @@ export const BUILDINGS: readonly BuildingType[] = BUILDING_LIST.map((entry, id) 
   };
 });
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.key, b.id])) as Record<BuildingKey, number>;
+/** Ein Ende eines Bands über den Rand. Im Kern ein Lager, für die Bedienung keines. */
+export const isHandover = (type: Pick<BuildingType, 'id'>): boolean => type.id === BUILDING['handover-out'] || type.id === BUILDING['handover-in'];
 
 type Goods = Partial<Record<WareKey, number>>;
 /**

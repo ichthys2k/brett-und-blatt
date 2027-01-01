@@ -81,7 +81,9 @@ describe('Stadt neu: Begrünung und Wege', () => {
   it('die gewünschten Häuser lassen Abstand, Türen und Wege frei', () => {
     expect(WUNSCH_HAEUSER.length).toBeLessThanOrEqual(60);
     const flaechen = WUNSCH_HAEUSER.map(haus);
-    const stehen = [...welt.zeilenHaeuser!.map((h) => haus(h)), ...welt.blocker];
+    /* Die Wunschhäuser stehen inzwischen selbst in der Welt; geprüft wird jedes gegen alles andere. */
+    const eigen = (from?: string) => from?.startsWith('stadtneu-wunsch-') ?? false;
+    const stehen = [...welt.zeilenHaeuser!.filter((h) => !eigen(h.from)).map((h) => haus(h)), ...welt.blocker.filter((b) => !eigen(b.from))];
     for (const [i, f] of flaechen.entries()) {
       expect([...stehen, ...flaechen.filter((_, k) => k !== i), ...PLAETZE].filter((r) => trifft(f, r, 1)), JSON.stringify(WUNSCH_HAEUSER[i])).toEqual([]);
     }

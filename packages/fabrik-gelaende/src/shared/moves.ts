@@ -35,6 +35,11 @@ export type FactoryMove =
    * Bahn. Weichen, Zusammenführungen und Brücken plant jedes Gerät beim Anwenden selbst.
    */
   | { k: 'belt'; area: AreaIndex; from: number; way: string }
+  /**
+   * Band auf den Platz gegenüber (`uebergabe.ts`): `from` und `way` wie bei `belt`, das letzte Feld liegt am Rand und wird der
+   * Abgang. `on`: wie es drüben von der Ankunft aus weitergeht, leer = gar nicht. Ware und Gegenüber findet jedes Gerät selbst.
+   */
+  | { k: 'cross'; area: AreaIndex; from: number; way: string; on: string }
   /** Wellen, Zäune oder Ackerstücke (`type`, ohne: Wellen) auf diese Felder; belegte werden übersprungen. */
   | { k: 'shafts'; area: AreaIndex; cells: readonly number[]; type?: number }
   /** Wassergraben bis hierher, von der Quelle oder dem nächsten nassen Graben. */
@@ -98,8 +103,17 @@ export const isRailPlanMove = (move: FactoryMove): move is RailPlanMove => move.
  * und schickt ihn bei „Zurück“. So muss der Stand sich nichts merken, und Sichern, Laden und spätes Dazukommen stören nicht.
  * Hat dort inzwischen jemand etwas geändert, wird er abgelehnt.
  */
-export interface UndoMove {
+export interface UndoMove extends UndoPart {
   k: 'undo';
+  /** Was derselbe Umbau auf anderen Plätzen geändert hat (Bänder über den Rand). Geht nur zusammen zurück. */
+  over?: readonly UndoPart[];
+  /** Mit Anlieferung: Diese Häuser kommen weg, als offene Baustelle oder schon fertig. Gesucht wird nach der Stelle. */
+  cancel?: readonly PlannedHouse[];
+  /** Mit Anlieferung: Diese Baustellen kommen wieder hin. */
+  plan?: readonly PlannedHouse[];
+}
+/** Die Rücknahme auf einem Platz. */
+export interface UndoPart {
   area: AreaIndex;
   /** Je Gruppe: Wert jetzt, Wert danach, dann die Spuren (Feld × 2, Brücke + 1). */
   lanes: readonly (readonly number[])[];
@@ -107,10 +121,6 @@ export interface UndoMove {
   gone: readonly number[];
   /** Häuser, die unter ihrer alten Nummer zurückkommen; bei Lagern mit Inhalt, soweit er noch im Bestand liegt. */
   back: readonly RestoredHouse[];
-  /** Mit Anlieferung: Diese Häuser kommen weg, als offene Baustelle oder schon fertig. Gesucht wird nach der Stelle. */
-  cancel?: readonly PlannedHouse[];
-  /** Mit Anlieferung: Diese Baustellen kommen wieder hin. */
-  plan?: readonly PlannedHouse[];
 }
 /** `recipe` -1: wie vorgegeben. */
 export type PlannedHouse = readonly [type: number, at: number, ware: number, recipe: number];
@@ -124,7 +134,7 @@ export { TRAVEL_MAX };
 
 const sideOf = (area: AreaIndex): number => (area === 0 ? HANG.side : TAL.side);
 /** Beim Zurückholen dazu: was beim Bahnbau und Graben von selbst entsteht. */
-const RESTORABLE = new Set<number>([...HOUSES, ...STROKES, BUILDING.channel, BUILDING.splitter, BUILDING.merger]);
+const RESTORABLE = new Set<number>([...HOUSES, ...STROKES, BUILDING.channel, BUILDING.splitter, BUILDING.merger, BUILDING['handover-out'], BUILDING['handover-in']]);
 
 type Raw = Record<string, unknown>;
 const isInt = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -135,6 +145,25 @@ const isWare = (v: unknown, min = 0): boolean => isInt(v, min, WARES.length - 1)
 const isRecipe = (v: unknown): boolean => isInt(v, 0, RECIPES.length - 1);
 const cellsOf = (area: AreaIndex): number => sideOf(area) ** 2;
 const isList = (v: unknown, ok: (entry: unknown) => boolean, max = MOVE_CELLS): v is unknown[] => Array.isArray(v) && v.length <= max && v.every(ok);
+
+/** An so vielen anderen Plätzen ändert ein Zug höchstens etwas: Ein Platz hat vier Seiten, am Hang liegen je zwei Kacheln daneben. */
+const MAX_PARTS = 8;
+
+function isUndoPart(v: unknown): v is UndoPart {
+  const m = (typeof v === 'object' && v !== null ? v : {}) as Raw;
+  const { area } = m;
+  if (!isArea(area)) return false;
+  const isLane = (lane: unknown): boolean => isInt(lane, 0, cellsOf(area) * 2 - 1);
+  const isGroup = (g: unknown): boolean => Array.isArray(g) && g.length > 2 && isInt(g[0], 0, 8) && isInt(g[1], 0, 8) && g.slice(2).every(isLane);
+  const isGoods = (g: unknown): boolean => Array.isArray(g) && g.length === 2 && isWare(g[0]) && isInt(g[1], 1, 10_000);
+  const isHouse = (h: unknown): boolean => Array.isArray(h) && h.length === 6 && isId(h[0]) && RESTORABLE.has(h[1] as number) && isInt(h[2], 0, cellsOf(area) - 1)
+    && (h[3] === -1 || isRecipe(h[3])) && isWare(h[4], -1) && isList(h[5], isGoods, WARES.length);
+  return isList(m.lanes, isGroup) && isList(m.gone, isId) && isList(m.back, isHouse);
+}
+
+/** Auf anderen Plätzen kommt nur zurück, was nichts kostet: Bezahlt wird allein auf dem ersten. */
+const FREE = new Set<number>([BUILDING.splitter, BUILDING.merger, BUILDING['handover-out'], BUILDING['handover-in']]);
+const isOtherPart = (v: unknown): v is UndoPart => isUndoPart(v) && v.back.every(([, type]) => FREE.has(type));
 
 /** Hat der Zug die richtige Form? Züge kommen von fremden Geräten. Ob er gerade geht, sagt erst `applyMove`. */
 export function isFactoryMove(v: unknown): v is FactoryMove {
@@ -166,6 +195,7 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
   switch (m.k) {
     case 'house': return HOUSES.includes(m.type as number) && isCell(m.at) && isWare(m.ware, -1) && (m.recipe === undefined || RECIPES[m.recipe as number]?.building === m.type);
     case 'belt': return isCell(m.from) && typeof m.way === 'string' && m.way.length <= MOVE_CELLS && /^[0-3]+$/.test(m.way);
+    case 'cross': return isCell(m.from) && [m.way, m.on].every((way) => typeof way === 'string' && way.length <= MOVE_CELLS && /^[0-3]*$/.test(way));
     case 'shafts': return isList(m.cells, isCell) && m.cells.length > 0 && (m.type === undefined || STROKES.includes(m.type as number));
     case 'demolish': return isList(m.cells, isCell) && m.cells.length > 0;
     case 'ditch':
@@ -192,14 +222,9 @@ export function isFactoryMove(v: unknown): v is FactoryMove {
         && (m.since === undefined || (typeof m.since === 'object' && m.since !== null && Object.entries(m.since).every(isSum)));
     }
     case 'undo': {
-      const isLane = (lane: unknown): boolean => isInt(lane, 0, cellsOf(area) * 2 - 1);
-      const isGroup = (g: unknown): boolean => Array.isArray(g) && g.length > 2 && isInt(g[0], 0, 8) && isInt(g[1], 0, 8) && g.slice(2).every(isLane);
-      const isGoods = (g: unknown): boolean => Array.isArray(g) && g.length === 2 && isWare(g[0]) && isInt(g[1], 1, 10_000);
-      const isHouse = (h: unknown): boolean => Array.isArray(h) && h.length === 6 && isId(h[0]) && RESTORABLE.has(h[1] as number) && isCell(h[2])
-        && (h[3] === -1 || isRecipe(h[3])) && isWare(h[4], -1) && isList(h[5], isGoods, WARES.length);
       const isPlanned = (h: unknown): boolean => Array.isArray(h) && h.length === 4 && HOUSES.includes(h[0] as number) && isCell(h[1]) && isWare(h[2], -1)
         && (h[3] === -1 || RECIPES[h[3] as number]?.building === h[0]);
-      return isList(m.lanes, isGroup) && isList(m.gone, isId) && isList(m.back, isHouse)
+      return isUndoPart(m) && (m.over === undefined || isList(m.over, isOtherPart, MAX_PARTS))
         && (m.cancel === undefined || isList(m.cancel, isPlanned)) && (m.plan === undefined || isList(m.plan, isPlanned));
     }
     default: return false;

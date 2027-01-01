@@ -7,9 +7,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { HANG } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { factoryChecksum } from '@brett-und-blatt/fabrik-gelaende/shared/factory';
 import { progressOf } from '@brett-und-blatt/fabrik-gelaende/projects';
+import { foundingMove } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import { bandsOf, crossingTo } from '@brett-und-blatt/fabrik-gelaende/uebergabe';
+import { bandTiles } from '../src/console/fabrikGelaende/bandScene';
 import { openSites } from '../src/console/fabrikGelaende/guide';
 import { GroupRunner, noMoves } from '../src/console/gruppen/groupRunner';
 import { GroupSite, loadShared, withFactory, type GroupCommand } from '../src/console/gruppen/groupSite';
+
+/** Der Notschalter für Bänder über den Rand, hier umlegbar. */
+const edge = vi.hoisted(() => ({ off: false }));
+vi.mock('@brett-und-blatt/fabrik-gelaende/edgeBands', () => ({ get NEW_EDGE_BANDS() { return !edge.off; } }));
 
 const welt = holeSpielWelt();
 const place = digPlace(welt, DEPOSITS);
@@ -200,4 +207,54 @@ describe('Gemeinsame Fabrik bedienen', () => {
     same();
     vi.unstubAllGlobals();
   });
+});
+
+it('Band über den Rand: entsteht erst in der Reihe, auf beiden Geräten gleich, und „Zurück“ nimmt alles zusammen', () => {
+  const { anna, ben, line, deliver, same } = group();
+  const runner = anna.runner;
+  const move = foundingMove(runner.works, 13, 15, true);
+  if (typeof move === 'string') throw new Error(move);
+  runner.found(move);
+  deliver();
+  const hang = runner.works.hills[0]!;
+  // Ein Lager am Ostrand, auf Holz eingestellt, und der Platz gegenüber.
+  const spot = Array.from({ length: 80 }, (_, n) => cell(112, 20 + n)).find((at) => {
+    const place = hang.foresee(BUILDING['stack-yard'], at);
+    return typeof place !== 'string' && place.at === at && typeof crossingTo(hang, runner.works.hills[2]!, [at + 1], 56 * (Math.floor(at / HANG.side) % 56) + 3) === 'string';
+  })!;
+  runner.build(0, { art: 'haus', type: BUILDING['stack-yard'], feld: spot, ware: WARE.wood });
+  deliver();
+  const crossing = crossingTo(hang, runner.works.hills[2]!, [spot + 1], 56 * Math.floor(spot / HANG.side) + 3);
+  if (typeof crossing === 'string') throw new Error(crossing);
+  const done = vi.fn();
+  expect(runner.cross(0, crossing, done)).toBe(true);
+  expect([line.length, done.mock.calls.length, bandsOf(runner.works.hills).length]).toEqual([1, 0, 0]);
+  deliver();
+  expect([done.mock.calls.length, ...[anna, ben].map((d) => bandsOf(d.runner.works.hills).length)]).toEqual([1, 1, 1]);
+  same();
+  const tiles = bandTiles(runner.works, bandsOf(runner.works.hills)[0]!);
+  expect([tiles.heading, tiles.tiles.length]).toEqual([-0, 10]);
+  // Ohne Stufen: Jedes Feld beginnt, wo das vorige aufhört.
+  for (let n = 1; n < tiles.tiles.length; n++) expect(tiles.tiles[n]!.ramp[0]).toBe(tiles.tiles[n - 1]!.ramp[2]);
+  runner.undo();
+  deliver();
+  expect([anna, ben].map((d) => bandsOf(d.runner.works.hills).length)).toEqual([0, 0]);
+  runner.redo();
+  deliver();
+  expect([anna, ben].map((d) => bandsOf(d.runner.works.hills).length)).toEqual([1, 1]);
+  same();
+});
+
+it('Notschalter aus: Ein Band über den Rand wird gar nicht erst losgeschickt', () => {
+  const { anna, line, deliver } = group();
+  const runner = anna.runner;
+  const move = foundingMove(runner.works, 13, 15, true);
+  if (typeof move === 'string') throw new Error(move);
+  runner.found(move);
+  deliver();
+  edge.off = true;
+  const done = vi.fn();
+  expect(runner.cross(0, { from: cell(100, 20), way: '0', on: '' }, done)).toBe(false);
+  expect([line.length, done.mock.calls.length, runner.message?.text]).toEqual([0, 0, 'Neue Bänder über den Rand sind gerade abgeschaltet.']);
+  edge.off = false;
 });

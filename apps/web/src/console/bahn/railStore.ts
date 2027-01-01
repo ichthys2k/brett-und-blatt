@@ -1,6 +1,7 @@
 /* Was Bedienfeld (DOM) und Zeichenfläche gemeinsam über die Bahn wissen. Rein, ohne three und DOM-Zeichnung. */
-import { GRADE, MAX_PLANS, MAX_RAILS, RADIUS, UP_MOST, endNear, evenOut, pegsOf, planKey, radiusOf, readRailPlans, readRails, storageKey, suggestJob, type Peg, type Rail, type RailPlan } from './railModel';
+import { GRADE, MAX_PLANS, MAX_RAILS, RADIUS, UP_MOST, endNear, evenOut, pegsOf, planKey, radiusOf, readRailPlans, readRails, planRail, storageKey, suggestJob, type Peg, type Rail, type RailPlan } from './railModel';
 import { dockAt } from './railGuide';
+import { createAim } from './railAim';
 import { MAX_POINTS, type Track } from '@brett-und-blatt/bahn';
 import { MAX_SHARED_POINTS, railsWithout } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { begrenze } from '@brett-und-blatt/world-mutschelbach';
@@ -46,6 +47,10 @@ export interface RailState {
 export type Seek = (job: SuggestJob, done: (track: Track | null) => void) => () => void;
 
 const seekInWorker: Seek = (job, done) => {
+  if (typeof Worker === 'undefined') {
+    done(null);
+    return () => undefined;
+  }
   const worker = new Worker(new URL('./railSuggest.worker.ts', import.meta.url), { type: 'module' });
   const finish = (track: Track | null): void => {
     worker.terminate();
@@ -101,8 +106,48 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     return now?.ordering ? now : null;
   };
   const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+  const aim = createAim();
+  /** Der Pflock, den ein Antippen bei `(x, z)` setzt; eine Zahl: dort steht schon der Pflock; `null`: Mehr geht nicht. */
+  const pegAt = (x: number, z: number): Peg | number | null => {
+    const w = works();
+    const end = w && endNear(w, state.rails, x, z, rules()?.shown);
+    const near = state.pegs.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 4 || (!!end && Math.hypot(p.x - end.x, p.z - end.z) < 4));
+    if (near >= 0) return near;
+    if (state.pegs.length >= (shared ? MAX_SHARED_POINTS : MAX_POINTS) || state.rails.length >= MAX_RAILS) return null;
+    return { ...(end ?? { ...((w && dockAt(w, state.pegs, x, z, rules()?.site.blocked)) ?? { x, z }), up: 0 }), build: 'earth' };
+  };
+  let quiet = false;
+  /** Sucht vom ersten zum letzten Pflock einen Weg; `unasked`: ohne Fund bleibt es still bei der eigenen Strecke. */
+  const suggest = (unasked = false): void => {
+    const w = works();
+    const [from, to] = [state.pegs[0], state.pegs.at(-1)];
+    if (!w || !from || !to || from === to) return;
+    if (state.seek === 'busy') {
+      // Wer während der stillen Suche selbst fragt, bekommt auch eine Antwort.
+      quiet &&= unasked;
+      return;
+    }
+    quiet = unasked;
+    set({ seek: 'busy' });
+    stop = seek(suggestJob(w, from, to, state, rules()?.siteAlong(from, to)), (track) => {
+      stop = null;
+      if (!track) return set({ seek: quiet ? null : 'none' });
+      const pegs = pegsOf(w, track, rules()?.shown);
+      set({ pegs, chosen: pegs.length - 1, seek: null });
+    });
+  };
+  /** Führt die gerade Strecke von Lager zu Lager, passt aber nicht, wird gleich ein Weg gesucht. */
+  const findWay = (): void => {
+    const w = works();
+    if (!w || state.pegs.length !== 2) return;
+    const { from, to, problems } = planRail(w, state.pegs, { radius: state.radius, grade: state.grade, earth: rules() });
+    if (from && to && from.area !== to.area && problems.length > 0) suggest(true);
+  };
   return {
     shared,
+    /** Wohin die Strecke gerade zeigt; für sich, damit nicht bei jeder Mausbewegung die ganze Bahn nachrechnet. */
+    aim,
+    pegAt,
     /** Gewählte Ware je Strecke (`refOf`), bis der Boden fertig ist. Nur für diesen Besuch; danach fragt das Bedienfeld. */
     wishes: new Map<string, number>(),
     /** Materialbestellung je Strecke (`refOf`), nur für diesen Besuch; nach dem Laden findet `railGoods.ts` sie wieder. */
@@ -112,24 +157,20 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    open: (): void => set({ planning: true, pegs: [], chosen: -1, editing: -1, radius: RADIUS, grade: GRADE, camera: null }),
+    open: (): void => (aim.set(null), set({ planning: true, pegs: [], chosen: -1, editing: -1, radius: RADIUS, grade: GRADE, camera: null })),
     close: (): void => set({ planning: false, pegs: [], chosen: -1, editing: -1 }),
     surface: (surface: HTMLElement | null): void => set({ surface }),
     /**
      * Antippen: einen Pflock wählen oder einen neuen anhängen. Nah am Ende einer gebauten Strecke rastet er dort ein, sonst rückt
-     * er am Anfang und Ende neben das angetippte Lager (`dockAt`).
+     * er am Anfang und Ende neben das angetippte Lager (`dockAt`). Passt der zweite Punkt am Lager nicht, wird ein Weg gesucht.
      */
     tap: (x: number, z: number): void => {
-      const w = works();
-      const end = w && endNear(w, state.rails, x, z, rules()?.shown);
-      const near = state.pegs.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 4 || (!!end && Math.hypot(p.x - end.x, p.z - end.z) < 4));
-      if (near >= 0) {
-        set({ chosen: near });
-        return;
-      }
-      if (state.pegs.length >= (shared ? MAX_SHARED_POINTS : MAX_POINTS) || state.rails.length >= MAX_RAILS) return;
-      const at = end ?? { ...((w && dockAt(w, state.pegs, x, z, rules()?.site.blocked)) ?? { x, z }), up: 0 };
-      set({ pegs: [...state.pegs, { ...at, build: 'earth' }], chosen: state.pegs.length });
+      const at = pegAt(x, z);
+      aim.set(null);
+      if (typeof at === 'number') return set({ chosen: at });
+      if (!at) return;
+      set({ pegs: [...state.pegs, at], chosen: state.pegs.length });
+      findWay();
     },
     change: (index: number, patch: Partial<Peg>): void => {
       set({ pegs: state.pegs.map((p, i) => (i === index ? { ...p, ...patch, up: clamp(patch.up ?? p.up, -UP_MOST, UP_MOST) } : p)) });
@@ -143,18 +184,7 @@ export function createRailStore(scope: string, works: () => Works | null, shared
     steepest: (grade: number): void => set({ grade }),
     replace: (pegs: readonly Peg[]): void => set({ pegs }),
     /** Sucht vom ersten zum letzten Pflock einen Weg; findet sich einer, ersetzt er die Pflöcke. */
-    suggest: (): void => {
-      const w = works();
-      const [from, to] = [state.pegs[0], state.pegs.at(-1)];
-      if (!w || !from || !to || from === to || state.seek === 'busy') return;
-      set({ seek: 'busy' });
-      stop = seek(suggestJob(w, from, to, state, rules()?.siteAlong(from, to)), (track) => {
-        stop = null;
-        if (!track) return set({ seek: 'none' });
-        const pegs = pegsOf(w, track, rules()?.shown);
-        set({ pegs, chosen: pegs.length - 1, seek: null });
-      });
-    },
+    suggest: (): void => suggest(),
     removePeg: (index: number): void => set({ pegs: state.pegs.filter((_, i) => i !== index), chosen: Math.min(index, state.pegs.length - 2) }),
     /** Der Blick von oben beginnt so, dass die Lager in der Nähe (wo man gerade steht) alle zu sehen sind. */
     look: (x: number, z: number): void => {
@@ -166,6 +196,7 @@ export function createRailStore(scope: string, works: () => Works | null, shared
       if (!c) return;
       const [x, z] = begrenze(c.x + dx, c.z + dz);
       set({ camera: { ...c, x, z } });
+      aim.set({ x, z });
     },
     zoom: (factor: number): void => {
       const c = state.camera;

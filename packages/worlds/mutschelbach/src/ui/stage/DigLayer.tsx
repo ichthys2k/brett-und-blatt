@@ -1,5 +1,5 @@
 import { MATERIALS } from '@brett-und-blatt/gelaende';
-import { DigPointer, GRAB_M, distance, heapAhead, heapsNear, tappedHeap, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeInWay, treeOnWay, withinReach, type Deed, type Spot } from '@brett-und-blatt/graben';
+import { DigPointer, GRAB_M, REST_PX, distance, heapAhead, heapsNear, tappedHeap, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeInWay, treeOnWay, withinReach, type Deed, type Spot } from '@brett-und-blatt/graben';
 import { prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import type { Heap } from '@brett-und-blatt/werkort';
 import { EffektSchicht, EffektVorrat } from '@brett-und-blatt/welt3d/effekte';
@@ -38,6 +38,8 @@ export interface DigSceneProps {
   onVerb: (verb: UseVerb) => void;
   /** Marken der Geländeaufträge. */
   marks?: readonly PlanMark[];
+  /** Beim Planen: Ecken auf dem Boden zeigen statt graben (Meter). `tapped`: gewählt, sonst nur darübergefahren. */
+  pick?: ((x: number, z: number, tapped: boolean) => void) | undefined;
 }
 
 /** So weit sucht ein Zielstrahl den Boden (Meter). */
@@ -49,7 +51,7 @@ const WOOD = 0xd8b27a;
 const COLORS = new Map(MATERIALS.map(({ id, key }) => [id, Number.parseInt(MATERIAL_COLORS[key]!.slice(1), 16)]));
 
 /** Gräbt, schüttet, fällt und pflanzt am eigenen Gebiet und zeichnet Zielring, Brocken und fallende Bäume. */
-export function DigLayer({ binding, marks, active, paused, onNear, onDeeds, onVerb, busy, wood, welt, pose, stepRef, vr }: DigSceneProps & {
+export function DigLayer({ binding, marks, pick, active, paused, onNear, onDeeds, onVerb, busy, wood, welt, pose, stepRef, vr }: DigSceneProps & {
   vr: boolean;
   welt: Welt;
   /** Die Bäume der Welt, die man fällen darf. */
@@ -93,6 +95,43 @@ export function DigLayer({ binding, marks, active, paused, onNear, onDeeds, onVe
     ray.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
     return [camera.position.toArray(), ray.toArray()] as const;
   };
+  /** Boden unter einer Stelle im Fenster; `null` = Bildmitte (gefangene Maus). */
+  const groundAt = (at: { x: number; y: number } | null): Spot | null => {
+    const box = canvas.getBoundingClientRect();
+    return hitGround(work, ...(at ? through(((at.x - box.left) / box.width) * 2 - 1, 1 - ((at.y - box.top) / box.height) * 2) : through(0, 0)), RAY_M);
+  };
+
+  const picks = useRef({ pick, groundAt });
+  picks.current = { pick, groundAt };
+  const hover = useRef<{ x: number; y: number } | null>(null);
+  const picking = pick !== undefined && !paused;
+  useEffect(() => {
+    if (!picking) return undefined;
+    const onScene = (t: EventTarget | null) => t === canvas || (t instanceof Element && t.classList.contains('w3d-touch-swipe'));
+    let press: { id: number; x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => {
+      press = e.button === 0 && onScene(e.target) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') hover.current = onScene(e.target) ? { x: e.clientX, y: e.clientY } : null;
+    };
+    // Ziehen dreht die Kamera; gewählt ist nur, was kurz angetippt wurde.
+    const up = (e: PointerEvent) => {
+      if (press?.id !== e.pointerId || Math.hypot(e.clientX - press.x, e.clientY - press.y) > REST_PX) return;
+      press = null;
+      const spot = picks.current.groundAt(document.pointerLockElement ? null : { x: e.clientX, y: e.clientY });
+      if (spot) picks.current.pick?.(spot.x, spot.z, true);
+    };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+    return () => {
+      hover.current = null;
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+    };
+  }, [picking, canvas]);
 
   stepRef.current = ({ s, smp, dt, xrSession, flug, fahrt, rodelt, gondelt, ritt, offen }) => {
     const walks = !xrSession && !flug && !fahrt && !rodelt && !gondelt && !ritt;
@@ -106,7 +145,11 @@ export function DigLayer({ binding, marks, active, paused, onNear, onDeeds, onVe
       onNear(here);
     }
     const now = performance.now();
-    const free = works && here !== null && !offen;
+    const free = works && here !== null && !offen && !picking;
+    if (picking && (document.pointerLockElement || hover.current)) {
+      const spot = groundAt(document.pointerLockElement ? null : hover.current);
+      if (spot) pick!(spot.x, spot.z, false);
+    }
     const held = free ? pointer.held(now) : null;
     const feet: Spot = { x: s.pos[0], z: s.pos[2] };
     const ahead = spotAhead(feet, s.yaw);

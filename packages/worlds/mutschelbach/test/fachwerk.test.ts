@@ -8,7 +8,7 @@ import { holeSpielWelt } from '../src/welt';
 const STUFEN: readonly Stufe[] = [0, 1, 2];
 const welt = holeSpielWelt();
 
-const GASSE = NEUE_HAEUSER.filter((h) => !h.from.startsWith('stadtneu-haus-'));
+const GASSE = NEUE_HAEUSER.filter((h) => !h.from.startsWith('stadtneu-'));
 
 describe('Neue Häuser der neuen Stadt', () => {
   it('ersetzt jedes Haus der Brettgasse samt Gasthaus', () => {
