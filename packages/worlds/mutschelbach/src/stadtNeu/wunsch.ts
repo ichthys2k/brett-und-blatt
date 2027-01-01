@@ -45,3 +45,11 @@ export const WUNSCH_HAEUSER: readonly ZeilenHaus[] = [
   { cx: 18, cz: -81.6, w: 5.5, d: 8, front: 'o', etagen: 2, from: 'stadtneu-wunsch-41' },
   { cx: 18, cz: -72.4, w: 5.5, d: 8, front: 'o', etagen: 2, from: 'stadtneu-wunsch-42' },
 ];
+
+/** Plätze, die leer bleiben, weil ein Haus dort Wege versperrt hätte; auch die Begrünung hält sie frei. */
+export const FREIE_PLAETZE: readonly Pick<ZeilenHaus, 'cx' | 'cz' | 'w' | 'd' | 'front'>[] = [
+  { cx: 64.5, cz: 66, w: 5.5, d: 8, front: 'w' },
+  { cx: 64.5, cz: 75.2, w: 5.5, d: 8, front: 'w' },
+  { cx: 78, cz: 52, w: 8, d: 5.5, front: 'n' },
+  { cx: 87.2, cz: 30, w: 8, d: 5.5, front: 'n' },
+];
