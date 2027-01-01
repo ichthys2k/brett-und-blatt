@@ -83,6 +83,8 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   shown?: LiveField | undefined;
   /** Die Lager der Fabrik, zum Abgeben für Aufträge. */
   depot?: DigBinding['depot'];
+  /** Die Arbeiter der Fabrik für Geländeaufträge. */
+  helpers?: DigBinding['helpers'];
   /** Die Bauplätze, in die Geländeaufträge hineinreichen dürfen. */
   grounds?: (() => readonly OrderGround[]) | undefined;
   /** Liegt auf dieser Kachel ein Bauplatz? Fehlt, solange die Fabrik lädt; dann öffnet sich nirgends Land. */
@@ -233,6 +235,7 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   const atFactory = guest?.near;
   const covered = guest?.covered;
   const depot = guest?.depot;
+  const helpers = guest?.helpers;
   if (work) work.factory = depot !== undefined;
   // Ohne Abhängigkeiten: Neue Plätze kommen dazu, ohne dass sich der Gast ändert; gleiche Listen kosten nichts.
   useEffect(() => {
@@ -252,8 +255,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
     };
   }, []);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, voice, near, riddles, planning, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
-    [work, depot, voice, riddles, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, planning, other?.label, atFactory, covered],
+    () => (work && bag && gear ? { work, depot, helpers, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, voice, near, riddles, planning, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, depot, helpers, voice, riddles, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, planning, other?.label, atFactory, covered],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;

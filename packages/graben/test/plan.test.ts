@@ -51,3 +51,19 @@ describe('Gelände planen', () => {
     expect(shut.snapshot().pits).toEqual([]);
   });
 });
+
+describe('Feste Höhe und nur abtragen', () => {
+  const ground: HeightField = { cm: (i) => 1000 + i * 10, surface: () => null, revision: () => 0 };
+  const shape = { a: { i: 0, j: 0 }, b: { i: 6, j: 2 }, step: 0, level: 21 };
+
+  it('nimmt die feste Höhe, gleich wie hoch die Ecke liegt', () => {
+    const inside = planTargets(ground, { ...shape, kind: 'flat' })!.filter((p) => p.i >= 0 && p.i <= 6 && p.j >= 0 && p.j <= 2);
+    expect(inside.every((p) => p.cm === 1050)).toBe(true);
+  });
+
+  it('trägt beim Abtragen nur ab', () => {
+    const targets = planTargets(ground, { ...shape, kind: 'dig', level: 20 })!;
+    expect(targets.length).toBeGreaterThan(0);
+    expect(targets.every((p) => p.cm < ground.cm(p.i, p.j))).toBe(true);
+  });
+});

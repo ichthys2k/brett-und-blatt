@@ -2,7 +2,7 @@
  * Gelände planen (#2577, Paket G4): Zwei Ecken dort setzen, wo die Figur steht, Form und Höhe wählen und in Auftrag geben;
  * darunter die laufenden Aufträge. Alles geht über gewöhnliche Knöpfe und Fenster, also mit Finger, Maus und Controller.
  */
-import { CELL_M, orderProgress } from '@brett-und-blatt/gelaende';
+import { CELL_M, orderProgress, type TerrainOrder } from '@brett-und-blatt/gelaende';
 import { PLAN_STEP, planTargets, type DigWork, type GridSpot, type PlanKind } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsSection, KnsStepperRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
@@ -12,6 +12,7 @@ import { useChanges } from './useAnliegen';
 const KINDS: readonly { value: PlanKind; label: string }[] = [
   { value: 'flat', label: 'Ebene' },
   { value: 'ramp', label: 'Rampe' },
+  { value: 'dig', label: 'Abtragen' },
   { value: 'dump', label: 'Kippe' },
 ];
 const PRIOS = [
@@ -22,8 +23,12 @@ const PRIOS = [
 const HINTS: Record<PlanKind, string> = {
   flat: 'Alles auf eine Höhe, gemessen an der ersten Ecke.',
   ramp: 'Von der ersten Ecke schräg zur zweiten.',
+  dig: 'Nur abtragen, hinunter bis auf diese Höhe.',
   dump: 'Nur aufschütten, höchstens bis zu dieser Höhe.',
 };
+/** So weit über oder unter dem Boden der Ecke lässt sich die Höhe wählen, in halben Metern. */
+const RANGE = 20;
+const metres = (m: number): string => `${m.toLocaleString('de-DE', { maximumFractionDigits: 1 })} m`;
 
 export interface Planning {
   open: boolean;
@@ -36,13 +41,38 @@ export interface Planning {
   window: React.ReactNode;
 }
 
+/** Warum an einem Auftrag gerade niemand weiterkommt, oder was noch fehlt. */
+function stateText(work: DigWork, order: TerrainOrder, helpers: Helpers): string {
+  const left = orderProgress(order, work);
+  if (left.done) return 'fertig';
+  if (order.paused) return 'pausiert';
+  const rest = `noch ${inWares(left.cutLeft + left.fillLeft)}`;
+  const reach = order.targets.map(({ i, j }) => helpers?.(i, j) ?? null);
+  // Ohne Arbeiter, auch in der gemeinsamen Stadt, darf hier nichts am Auftrag gerechnet werden (`orderState` schreibt mit).
+  if (reach[0] === null) return `${rest}. Hier helfen keine Arbeiter.`;
+  if (!reach.includes(true)) return `${rest}. Zu weit von deiner Fabrik für die Arbeiter.`;
+  switch (work.orderState(order.id)) {
+    case 'no-destination':
+      return `${rest}. Wohin mit der Erde? Gib dazu eine Kippe in Auftrag.`;
+    case 'no-material':
+      return `${rest}. Es fehlt Erde. Gib dazu ein Abtragen in Auftrag.`;
+    case 'blocked':
+      return `${rest}. Der Rest liegt unter etwas, das bleiben muss, oder braucht eine bessere Hacke.`;
+    default:
+      return rest;
+  }
+}
+
+type Helpers = ((i: number, j: number) => boolean | null) | undefined;
+
 /** `feet`: wo die Figur gerade steht (Meter). Ohne `work` geschieht nichts. */
-export function usePlanning(work: DigWork | undefined, feet: () => { x: number; z: number }): Planning {
+export function usePlanning(work: DigWork | undefined, feet: () => { x: number; z: number }, helpers?: Helpers): Planning {
   const [open, setOpen] = useState(false);
   const [a, setA] = useState<GridSpot | null>(null);
   const [b, setB] = useState<GridSpot | null>(null);
   const [kind, setKind] = useState<PlanKind>('flat');
-  const [step, setStep] = useState(0);
+  /** Feste Zielhöhe in halben Metern; `null` = so hoch wie der Boden an der Bezugsecke. */
+  const [level, setLevel] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const changes = useChanges(work);
 
@@ -53,13 +83,19 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
   const reset = () => {
     setA(null);
     setB(null);
-    setStep(0);
+    setLevel(null);
     setFailed(false);
   };
 
+  // Bei der Rampe gilt die Höhe an der zweiten Ecke.
+  const corner = kind === 'ramp' ? b : a;
+  const ground = work && corner ? work.cm(corner.i, corner.j) : 0;
+  const base = Math.round(ground / PLAN_STEP);
+  const height = level ?? base;
+
   const preview = useMemo(() => {
     if (!work || !a || !b) return null;
-    const targets = planTargets(work, { kind, a, b, step });
+    const targets = planTargets(work, { kind, a, b, step: 0, level: height });
     if (!targets) return { targets: [], issues: [{ kind: 'too-many-points' } as const], cut: 0, fill: 0 };
     let cut = 0;
     let fill = 0;
@@ -69,7 +105,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
       else fill -= over;
     }
     return { targets, issues: work.orderIssues(targets), cut, fill };
-  }, [work, a, b, kind, step, changes]);
+  }, [work, a, b, kind, height, changes]);
 
   const marks = useMemo(() => {
     if (!work) return [];
@@ -84,7 +120,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
     setOpen(true);
   };
   const give = () => {
-    if (work?.givePlan({ kind, a: a!, b: b!, step })) {
+    if (work?.givePlan({ kind, a: a!, b: b!, step: 0, level: height })) {
       reset();
       return;
     }
@@ -116,7 +152,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
       {preview && (
         <>
           <KnsChoiceRow label="Form" hint={HINTS[kind]} value={kind} choices={KINDS} onChange={setKind} />
-          <KnsStepperRow label="Höhe" value={step} min={-20} max={20} onChange={setStep} format={(n) => `${n > 0 ? '+' : ''}${((n * PLAN_STEP) / 100).toLocaleString('de-DE')} m`} />
+          <KnsStepperRow label="Zielhöhe" hint={`Boden an der ${kind === 'ramp' ? 'zweiten' : 'ersten'} Ecke: ${metres(ground / 100)}`} value={height} min={Math.min(base - RANGE, height)} max={Math.max(base + RANGE, height)} onChange={setLevel} format={(n) => metres((n * PLAN_STEP) / 100)} />
           <KnsInfoRow label="Abtragen" value={inWares(preview.cut)} />
           <KnsInfoRow label="Aufschütten" value={inWares(preview.fill)} />
           {(why || failed) && <p role="status">{why ?? 'Hier geht das gerade nicht.'}</p>}
@@ -126,7 +162,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
         <KnsSection title="Aufträge">
           {work.orders.map((order, n) => {
             const left = orderProgress(order, work);
-            const state = left.done ? 'fertig' : order.paused ? 'pausiert' : `noch ${inWares(left.cutLeft + left.fillLeft)}`;
+            const state = stateText(work, order, helpers);
             const mine = work.mayChangeOrder(order);
             return (
               <div key={order.id}>
