@@ -1,4 +1,5 @@
 import type { MinimapArea } from '@brett-und-blatt/hud';
+import { SCHOENBERG } from './schoenberg/plan';
 import { STEG } from './stocherkahn/strecke';
 import type { MinimapBounds, MinimapKind, MinimapPoint } from '@brett-und-blatt/hud/light';
 import { AUSSICHT, BAMBUSWEGE, HAENGEBRUECKEN, HB, SCHLUCHT, schluchtX } from './bambus';
@@ -363,6 +364,8 @@ export function linkAnkunft(welt: Welt, ziel: string): { x: number; z: number; y
   if (ziel === 'ruebenacker') return { ...ACKER_ANKUNFT };
   // Auf dem Kahnsteg unter der Neckarbrücke, Blick aufs Wasser.
   if (ziel === 'stocherkahn') return { x: STEG.x1 + 0.4, z: STEG.z, yaw: Math.PI / 2 };
+  // Vor dem Eingang des Schönbergturms, Blick nach Norden auf den Turm und Pfullingen.
+  if (ziel === 'schoenbergturm') return { x: SCHOENBERG.x, z: SCHOENBERG.z + 16, yaw: 0 };
   if (ziel === 'schule') {
     // Vor dem Portal am Schultor, Blick nach Norden auf die Schule.
     const [x, z] = ORTE.find((o) => o.id === 'portal-figurenzauber-schule')!.ankunft;
