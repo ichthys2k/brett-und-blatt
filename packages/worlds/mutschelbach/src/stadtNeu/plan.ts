@@ -6,15 +6,19 @@
 
 export type Punkt = readonly [number, number];
 
-/** Die sieben Viertel; `ziel` ist ein Punkt darin, den man zu Fuß erreichen muss. */
+/**
+ * Die sieben Viertel; `ziel` ist ein Punkt darin, den man zu Fuß erreichen muss (Karte und Wegweiser), `ankunft` der Punkt
+ * der Schnellreise. `kennung` heißt wie beim alten Viertel an seiner Stelle, damit Links (`reise-kirche`) weiter gelten.
+ * Markt, Brettgasse, Spielgärten und Abenteuer kommen nahe an Reiseziele, die der Spieleserver schon kennt.
+ */
 export const QUARTIERE = [
-  { id: 'markt', name: 'Markt', ziel: [0, 8] },
-  { id: 'brettgasse', name: 'Brettgasse', ziel: [-66, -20] },
-  { id: 'spielgaerten', name: 'Spielgärten', ziel: [-70, -82] },
-  { id: 'kirchberg', name: 'Kirchberg', ziel: [56, -70] },
-  { id: 'abenteuer', name: 'Abenteuerviertel', ziel: [70, 40] },
-  { id: 'gelehrte', name: 'Gelehrtenhof', ziel: [-68, 68] },
-  { id: 'tor', name: 'Torviertel', ziel: [6, 80] },
+  { id: 'markt', kennung: 'markt', name: 'Markt', ziel: [0, 8], ankunft: [0, 5.4] },
+  { id: 'brettgasse', kennung: 'brettgasse', name: 'Brettgasse', ziel: [-66, -20], ankunft: [-16.5, -28.6] },
+  { id: 'spielgaerten', kennung: 'spielgaerten', name: 'Spielgärten', ziel: [-70, -82], ankunft: [-11.3, -66] },
+  { id: 'kirchberg', kennung: 'kirche', name: 'Kirchberg', ziel: [56, -70], ankunft: [54, -65] },
+  { id: 'abenteuer', kennung: 'abenteuer', name: 'Abenteuerviertel', ziel: [70, 40], ankunft: [33.6, 21] },
+  { id: 'gelehrte', kennung: 'gelehrte', name: 'Gelehrtenhof', ziel: [-68, 68], ankunft: [-68, 68] },
+  { id: 'tor', kennung: 'tor', name: 'Torviertel', ziel: [6, 80], ankunft: [6, 80] },
 ] as const;
 
 /** Ecken des Mauerrings, im Uhrzeigersinn ab Nordwesten. */

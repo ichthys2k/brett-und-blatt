@@ -105,7 +105,7 @@ import type { VrBruecke, VrRundenTafel } from '../vrTurm';
 import { KnsPraise, usePromptItems } from '@brett-und-blatt/ui';
 import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
-import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, linkAnkunft, type BlattId } from '../schnellreise';
+import { KARTE_NAMEN, SCHNELLREISE, blattFuer, imRaumErreichbar, karteBauen, kartenBlaetter, schnellreiseZiel, linkAnkunft, type BlattId } from '../schnellreise';
 import { KartenReise, ReiseListe } from './KartenReise';
 import { LandMinikarte, Landkarte } from './Landkarte';
 import { kartenInhalt, type KartenLage, type Marke } from '../karte/ansicht';
@@ -1232,7 +1232,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             {
               id: 'glocke' as const,
               label: 'Die verschwundene Glocke',
-              hint: 'Zu Küsterin Eule ins Kirchviertel',
+              hint: STADT_NEU ? 'Zu Küsterin Eule am Glockenturm' : 'Zu Küsterin Eule ins Kirchviertel',
               ankunft: GLOCKE_START,
               stationen: glockenBau.stationen,
               namen: GLOCKE_NAMEN,
@@ -2633,10 +2633,18 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     window.addEventListener('keydown', taste);
     return () => window.removeEventListener('keydown', taste);
   }, []);
+  const nurZuFuss = (id: string) => {
+    const z = STADT_NEU && roomState?.room ? schnellreiseZiel(id) : null;
+    return z !== null && !imRaumErreichbar(z.x, welt.relief.y(z.x, z.z), z.z);
+  };
   const reisen = (id: string) => {
     parcoursApi.current?.abbrechen();
     const z = schnellreiseZiel(id) ?? landzielAnkunft(welt, id, tore);
-    if (z) warpRef.current?.(z.x, z.z, z.yaw);
+    // Im Raum geht es zu manchen neuen Vierteln (`stadt=neu`) nur zu Fuß: dann zeigt die Fahne den Weg.
+    if (z && nurZuFuss(id)) {
+      const weg = wege.get(`viertel-${id}`);
+      if (weg) zeigeWeg(weg);
+    } else if (z) warpRef.current?.(z.x, z.z, z.yaw);
     else push('Dort ist gerade alles verbaut.', 'warning');
   };
   const werkReise = (z: { x: number; z: number; yaw: number }) => {
@@ -2674,7 +2682,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const orteNachGruppe = ortsGruppen(
     [
       ...(werk?.travel ?? []).map((z) => ({ id: `werk-${z.id}`, name: z.label, go: () => werkReise(z) })),
-      ...SCHNELLREISE.map((z) => ({ id: z.id, name: z.name, go: () => reisen(z.id) })),
+      ...SCHNELLREISE.filter((z) => !nurZuFuss(z.id)).map((z) => ({ id: z.id, name: z.name, go: () => reisen(z.id) })),
       ...LANDZIELE.map((z) => ({ id: z.id, name: z.name, go: () => reisen(z.id) })),
     ],
     [...wege.values()].filter((z) => !MITMACH_WEGE.has(z.id)),

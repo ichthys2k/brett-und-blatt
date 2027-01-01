@@ -19,7 +19,7 @@ export const QUARTIER_FARBEN: Record<(typeof QUARTIERE)[number]['id'], string> =
 
 /** Die Namen der sieben Viertel anstelle der alten fünf. */
 export function neueViertelEintraege(alle: readonly KartenEintrag[]): KartenEintrag[] {
-  const viertel: KartenEintrag[] = QUARTIERE.map((q) => ({ id: `viertel-${q.id}`, name: q.name, x: q.ziel[0], z: q.ziel[1], von: 0.14, bis: 0.7, rang: 2, art: 'viertel' }));
+  const viertel: KartenEintrag[] = QUARTIERE.map((q) => ({ id: `viertel-${q.kennung}`, name: q.name, x: q.ziel[0], z: q.ziel[1], von: 0.14, bis: 0.7, rang: 2, art: 'viertel' }));
   return [...viertel, ...alle.filter((e) => e.art !== 'viertel')];
 }
 

@@ -23,7 +23,9 @@ import type { Welt } from './welt';
 import { STADT_R } from './spec';
 import { STADT_NEU } from './stadtNeu/an';
 import { NEUE_GEBIETE, NEUE_GRENZEN, NEUER_HINWEIS } from './stadtNeu/karte';
-import { inMauer } from './stadtNeu/plan';
+import { MUTSCHELBACH_TRAVEL_TARGETS, TELEPORT_TARGET_RADIUS } from '@brett-und-blatt/online';
+import { inMauer, QUARTIERE } from './stadtNeu/plan';
+import { QUARTIER_FARBEN } from './stadtNeu/karte';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
 import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTENWEGE } from './wueste';
 
@@ -34,7 +36,7 @@ import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTENWEGE } from './wuest
  */
 
 export interface Reiseziel {
-  id: StadtteilId;
+  id: StadtteilId | 'spielgaerten' | 'tor';
   name: string;
   farbe: string;
   x: number;
@@ -43,8 +45,13 @@ export interface Reiseziel {
   yaw: number;
 }
 
-/** Ziele der Schnellreise in der Reihenfolge der Stadtteile. */
-export const SCHNELLREISE: readonly Reiseziel[] = STADTTEILE.map((s: Stadtteil) => ({
+/** Kennung, Name, Farbe und Ankunft je Viertel: die fünf alten, mit `stadt=neu` die sieben neuen. */
+const VIERTEL: readonly { id: Reiseziel['id']; name: string; farbe: string; ankunft: readonly [number, number] }[] = STADT_NEU
+  ? QUARTIERE.map((q) => ({ id: q.kennung, name: q.name, farbe: QUARTIER_FARBEN[q.id], ankunft: q.ankunft }))
+  : STADTTEILE.map((s: Stadtteil) => s);
+
+/** Ziele der Schnellreise in der Reihenfolge der Viertel. */
+export const SCHNELLREISE: readonly Reiseziel[] = VIERTEL.map((s) => ({
   id: s.id,
   name: s.name,
   farbe: s.farbe,
@@ -52,6 +59,14 @@ export const SCHNELLREISE: readonly Reiseziel[] = STADTTEILE.map((s: Stadtteil) 
   z: s.ankunft[1],
   yaw: s.id === 'markt' ? Math.PI : Math.atan2(s.ankunft[0], s.ankunft[1]),
 }));
+
+/**
+ * Nimmt ein Raum den Sprung zu diesem Punkt an? Der Spieleserver kennt nur feste Reiseziele; anderswohin würde er Reisende
+ * zurücksetzen. Betrifft nur die Viertel unter `stadt=neu`, für die es noch kein Ziel auf dem Server gibt.
+ */
+export function imRaumErreichbar(x: number, y: number, z: number): boolean {
+  return MUTSCHELBACH_TRAVEL_TARGETS.some((t) => Math.hypot(t[0] - x, t[1] - y, t[2] - z) <= TELEPORT_TARGET_RADIUS);
+}
 
 /** Ziel einer Schnellreise; `null` bei unbekannter Kennung. */
 export function schnellreiseZiel(id: string): Reiseziel | null {
