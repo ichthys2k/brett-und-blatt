@@ -349,6 +349,40 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     goals: [{ id: 'tisch', text: 'Öffne 1 Tischspiel im Dorf', match: { kind: 'worldEvent', worldId: 'dorf', name: 'tisch' }, target: 1 }],
   },
+  // Neuere Welten (Refs #1648): Sammelfieber meldet eigene Lieferungen (`delivered`), Farbenland das Rundenende (`runde`), die beiden
+  // Schneeball-Welten den Rundenstart (`round`). Alle ohne Belohnung und ohne Siegbedingung, mitmachen genügt.
+  {
+    id: 'welt:sammelfieber:liefern',
+    title: 'Körbe voller Mutscheln',
+    text: 'Bäckerin Gans braucht Nachschub. Sammle im Sammelfieber Mutscheln ein und bring sie ein paarmal zum Korb, allein oder im Team.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'liefern', text: 'Liefere 10-mal Mutscheln im Sammelfieber ab', match: { kind: 'worldEvent', worldId: 'sammelfieber', name: 'delivered' }, target: 10 }],
+  },
+  {
+    id: 'welt:farbenland:runde',
+    title: 'Bunte Wiesen',
+    text: 'Krämerin Fuchs hätte das Land gern farbiger. Spiel im Farbenland eine Runde zu Ende, egal welche Farbe am Schluss vorn liegt.',
+    giver: 'Krämerin Fuchs',
+    source: 'builtin',
+    goals: [{ id: 'runde', text: 'Spiele 1 Runde Farbenland zu Ende', match: { kind: 'worldEvent', worldId: 'farbenland', name: 'runde' }, target: 1 }],
+  },
+  {
+    id: 'welt:schneeball-arena:runde',
+    title: 'Schnee im Hof',
+    text: 'Der Hofnarr hat die Fäustlinge schon an. Mach in der Schneeball-Arena bei einer Runde mit.',
+    giver: 'Der Hofnarr',
+    source: 'builtin',
+    goals: [{ id: 'runde', text: 'Starte 1 Runde in der Schneeball-Arena', match: { kind: 'worldEvent', worldId: 'schneeball-arena', name: 'round' }, target: 1 }],
+  },
+  {
+    id: 'welt:schneegestoeber:runden',
+    title: 'Ins Schneegestöber',
+    text: 'Baumeister Biber baut gern Schneemänner. Mach bei ein paar Runden Schneeball Royale mit, in welcher Spielart du magst.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'runden', text: 'Starte 3 Runden in Schneeball Royale', match: { kind: 'worldEvent', worldId: 'schneegestoeber', name: 'round' }, target: 3 }],
+  },
   // Rätselkette (#1770): „Die verschlossene Backstube“ mit drei Schlössern (Aufgaben aus Mathe-Paketen der Klasse 3 und Wortschloss);
   // gezählt wird jedes aufgegangene Schloss (`lockOpened`), nie ein Fehlversuch. Teile der Preisstufen schlicht und schön, die sonst keine Quest vergibt.
   {

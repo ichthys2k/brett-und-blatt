@@ -287,6 +287,8 @@ Eigener Nachbau der Idee „Tiere kommen, solange es leise ist“ (Vorbild Shy S
 - **Oberfläche:** Seite „Offen“ des Quest-Buchs zeigt oben „Heute“ und „Zeit der Feste“ (`console/quests/QuestTimed.tsx`, Zeilen wie sonst, Steuerkreuz und A; ohne laufende Festzeit ein ruhiger Hinweis auf die nächste, ohne Zählwerk). Die Quellen (`QuestSource`) bekommen jetzt einen Kontext (`QuestContext`: Pass-Kennung und Fertiges des Passes); `questDefsNow` liefert die Quests des aktiven Passes, `countQuestEvents` reicht den Kontext des jeweiligen Passes weiter (Hot-Seat).
 - **Grenzen:** Der Stand reicht je Pass bis 2000 Quests (`sanitizeQuestState`); wer jeden Tag eine oder zwei Quests schafft, erreicht die Grenze nach etwa drei bis fünf Jahren; dann müsste Altes zusammengefasst werden (nicht gebaut). Tagesvorlagen aus Welten setzen voraus, dass das Kind die Welt spielt; sie bleiben freiwillig. Nicht gebaut: die Erzeugungshilfe mit KI-Sichtung. Tests: `packages/quests/test/timed.test.ts`, `tests/quest-zeit.test.ts`.
 
+**Neuere Welten (1.1.2027):** Sammelfieber (`delivered`), Farbenland (`runde`, am Rundenende), Schneeball-Arena und Schneeball Royale (`round`, beim Rundenstart) haben je eine Quest ohne Belohnung; damit sind es 40 eingebaute Quests. Ameisenbau bleibt ohne, solange es Entwurf ist.
+
 ## Phasen und Issues
 
 Vorhaben #1648 mit Unter-Issues (Q1.1 #1649, Q1.2 #1650, Q1.3 #1651, Q1.4 #1652, Q1.5 #1653, Q2 #1654, Q3 #1655, Q4 #1656, Q5 #1657, Q6 #1658, Q7 #1659). Q1 wird sofort umgesetzt (freigegeben von Cornelius am 17.12.2026), alles danach steht auf `status: Idee`.
