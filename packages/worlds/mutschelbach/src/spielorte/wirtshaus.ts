@@ -2,16 +2,20 @@
  * Wirtshaus: Der Biertisch steht vor der Tür des vorhandenen Gasthauses am Ostende der Brettgasse (`orte.ts`,
  * `from = 'gasthaus'`; Tür bei x ≈ -0,2, Hauswand bei z = 3, Gassenlaternen bei x = 0).
  */
+import { fahnenTuch } from './land';
 import { KACHEL, NATUR, TOWN, baenke, teil, tisch, type OrtTeil, type SpielOrt } from './teile';
 
 const TISCH = { x: -3.2, z: 4.9, hoehe: 0.75 } as const;
 
+const [kit, model, sx, sz, scale, rotY, , y] = fahnenTuch('green', 1.9, 3.6, KACHEL * 0.7, 1.6, 0.08 * KACHEL * 0.5);
+const schild = [kit, model, sx, y ?? 0, sz, scale, rotY] as const;
+
 /** Wirtshausschild, Fässer, Blumen und ein zweiter Hocker rechts der Tür. */
 function davor(): OrtTeil[] {
   const out: OrtTeil[] = [
-    // Ausleger mit Fahne als Wirtshausschild.
+    // Mast mit Fahne als Wirtshausschild.
     teil(TOWN, 'pillar-wood', 1.9, 0, 3.6, [KACHEL * 0.5, 3.4, KACHEL * 0.5], 0, true),
-    teil(TOWN, 'banner-green', 1.0, 2.3, 3.6, KACHEL),
+    teil(...schild),
     teil('survival-kit', 'barrel', 2.8, 0, 3.6, KACHEL * 1.2, 0, true),
     teil('survival-kit', 'barrel', 3.6, 0, 3.6, KACHEL * 1.2, 0, true),
     teil('survival-kit', 'barrel', 3.2, 0, 4.4, KACHEL, 0, true),
