@@ -1863,6 +1863,7 @@ const de = {
   'quests.guest': 'Als Gast wird hier nichts gezählt. Mit einem eigenen Pass sammelst du Fortschritt und Belohnungen.',
   'quests.startFailed': 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal oder frag deine Lehrkraft.',
   'quests.notice': 'Quest geschafft: {title}',
+  'quests.notice.many': '{count} Quests geschafft',
   'quests.notice.open': 'Zum Quest-Buch',
   'console.sub.account': 'Geräte & Sicherheit',
   'console.quick': 'Menü',
