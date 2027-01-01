@@ -33,6 +33,7 @@ import { createParaglider, type Paraglider } from './paraglider';
 import type { Vec3 } from '../light/types';
 import { prefersReducedMotion } from '../camera/WorldCameraRig';
 import { figurEffekte, ruesteFigur, type FigurEffekte } from '../stoffe/figur';
+import { sparGeraet } from '../grafik/store';
 import {
   createHeldBlockAttachment,
   handBoneOf,
@@ -158,6 +159,12 @@ function applyAppearanceOverride(root: Group, opacity: number, tintColor?: strin
   return cloned;
 }
 
+const ohneRand = (root: Object3D): void => {
+  root.traverse((o) => {
+    if (o.name === 'figur.rand.umriss') o.visible = false;
+  });
+};
+
 /** Baut Kind + optionales Passtier einmalig als wiederverwendbare Three.js-Laufzeit. */
 export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRuntimeOptions = {}): AvatarRigRuntime {
   const height = options.height ?? 1.35;
@@ -171,6 +178,8 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   const petConfig = options.petConfig ?? {};
   const opacity = options.opacity ?? 1;
   const tintColor = options.tintColor;
+  // Auf schwachen Geräten weniger Ecken und kein weißer Sticker-Rand: Figuren sind dort ein großer Teil der Dreiecke.
+  const grob = sparGeraet();
 
   const person = buildFigure3d(spec, {
     who: 'person',
@@ -178,6 +187,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
     outline,
     tusche,
     merge: true,
+    grob,
     ...(options.head ? { head: options.head } : {}),
     ...(options.bot ? { bot: true } : {}),
   });
@@ -193,6 +203,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   // Nach den Kopien: `clone` nimmt den Shader-Zusatz nicht mit.
   const effekte = figurEffekte();
   ruesteFigur(person.root, effekte);
+  if (grob) ohneRand(person.root);
   const personGroup = new Group();
   personGroup.name = 'welt3d-avatar-person';
   personGroup.position.set(initialPos[0], initialPos[1], initialPos[2]);
@@ -205,10 +216,11 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   let petFollow: PetFollowState | null = null;
 
   if (options.showPet !== false && spec.pet.kind !== 'keins') {
-    const builtPet = buildFigure3d(spec, { who: 'pet', quality, outline, tusche, merge: true });
+    const builtPet = buildFigure3d(spec, { who: 'pet', quality, outline, tusche, merge: true, grob });
     // Die gezeichneten Stile liefern keine Klötzchen-Teile, nur Netze.
     if (builtPet.root.children.length > 0) {
       pet = builtPet;
+      if (grob) ohneRand(builtPet.root);
       const petOffset = measureFit(builtPet, scale);
       builtPet.root.scale.setScalar(scale);
       builtPet.root.position.set(petOffset[0], petOffset[1], petOffset[2]);
