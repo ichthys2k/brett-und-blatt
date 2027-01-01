@@ -1,3 +1,4 @@
+import { drinImSchoenberg, imSchoenberg } from '../../../schoenberg/plan';
 import { STADT_NEU } from '../../../stadtNeu/an';
 import { GASSE_ABSTAND, inDerStrasse, laengsBlick } from '../../../stadtNeu/spreuerhof';
 import { AUFSTIEG_AB, aufsitzKurs, BRUELLEN, figurOrt } from '../../../drache/ankunft';
@@ -60,12 +61,12 @@ export function placeCamera(env: FrameEnv, refs: SceneRefs, frame: Frame): void 
       yaw: s.yaw,
       elevation: s.pitch,
       // Im Flug weiter weg, damit der Greif ganz im Bild ist.
-      distance: flug ? abstand.current + (Math.max(10, abstand.current) * flugWeite(camera) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : beritten && abstand.current > 0 ? Math.max(7, abstand.current) + pferdTempo * 0.08 : gasse ? Math.min(abstand.current, GASSE_ABSTAND) : abstand.current,
+      distance: !flug && !dort && drinImSchoenberg(s.pos, welt.relief) ? 0 : flug ? abstand.current + (Math.max(10, abstand.current) * flugWeite(camera) - abstand.current) * hoch : fahrt ? Math.max(6.5, abstand.current) : beritten && abstand.current > 0 ? Math.max(7, abstand.current) + pferdTempo * 0.08 : gasse ? Math.min(abstand.current, GASSE_ABSTAND) : abstand.current,
       eye: phys && isDucking(phys) ? ORBIT_EYE_CROUCHED : ORBIT_EYE,
       blocked: (x, z, y) =>
         dort
           ? nebenKollision!.blockedAt(x, z, 0.2, y) || (dort.decke !== undefined && y > dort.decke - KAMERA_UNTER_DECKE)
-          : (imRathausSaal(s.pos[0], s.pos[2]) && y > RATHAUS_DECKE - 0.4) || (imErdhaus(s.pos[0], s.pos[2]) && y > STUBE_DECKE - 0.4) || welt.kollision.blockedAt(x, z, 0.2, y) || Boolean(werkKollision?.blockedAt(x, z, 0.2, y)) || imBaustein(x, z, y) || imTor(x, z, y) || imSeeBau(x, z, y) || inKartenOrt(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
+          : (imRathausSaal(s.pos[0], s.pos[2]) && y > RATHAUS_DECKE - 0.4) || (imErdhaus(s.pos[0], s.pos[2]) && y > STUBE_DECKE - 0.4) || welt.kollision.blockedAt(x, z, 0.2, y) || Boolean(werkKollision?.blockedAt(x, z, 0.2, y)) || imBaustein(x, z, y) || imTor(x, z, y) || imSchoenberg(x, z, y, welt.relief) || imSeeBau(x, z, y) || inKartenOrt(x, z, y) || (imPark(x, z) && golfVerstellt(x, z, y)) || Boolean(mitmachen.gasthof?.kollision.blockedAt(x, z, 0.2, y)),
       // Über Wasser bleibt die Kamera über Spiegel und Steg; im Wasser zählt der Steg nicht (man ist darunter).
       ground: (x, z) => {
         if (dort) return 0;
