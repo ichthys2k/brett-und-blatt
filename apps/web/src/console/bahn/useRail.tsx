@@ -1,6 +1,6 @@
 /*
  * Die eigene Bahn als Gast neben der Fabrik (D7): „Bahn“ in der Nähe, das Bedienfeld zum Abstecken und die Gleise in der Welt.
- * Nur allein und nur mit `?fabrik=1&bahn=1`; ohne fertige Fabrik (`loaded === null`) geschieht nichts.
+ * In der eigenen Fabrik nur mit `bahn=1`; ohne fertige Fabrik (`loaded === null`) geschieht nichts.
  */
 import type { LiveField } from '@brett-und-blatt/gelaende';
 import type { DigWork } from '@brett-und-blatt/graben';

@@ -1,5 +1,5 @@
 /*
- * Welche Fabrik (allein, `?fabrik=1` und `#/fabrik-gelaende`) zum Pass gehört. Bis zum 30.12.2026 gab es eine je Gerät, unter
+ * Welche Fabrik (`#/fabrik-gelaende`) zum Pass gehört. Bis zum 30.12.2026 gab es eine je Gerät, unter
  * `OLD_FACTORY`; seither merkt sich jeder Pass unter `FACTORY_KEY` die Kennung seiner eigenen. Die alte bleibt unter ihrer Kennung
  * liegen, wo sie ist: Ein Pass bekommt nur den Verweis darauf (`console/fabrikGelaende/soloFactory.ts`).
  */

@@ -46,8 +46,10 @@ async function open({ width, height }, query) {
   page.setDefaultTimeout(180_000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${values.server}/#/welt/mutschelbach?fabrik=1${query}`);
+  await page.goto(`${values.server}/#/welt/mutschelbach?aufbau=1&anlieferung=1&auftrag=1&bahn=1${query}`);
   await page.getByRole('button', { name: /^Bauen/ }).waitFor();
+  // Man beginnt an der Grabstelle; dort bringt „Bauen“ zuerst zur Fabrik.
+  await page.getByRole('button', { name: /^Bauen/ }).evaluate((element) => element.click());
   await page.waitForTimeout(8000);
   return { context, page, errors };
 }

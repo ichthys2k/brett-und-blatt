@@ -103,8 +103,6 @@ export interface ConsoleWorldProps {
   werk?: NonNullable<WorldUiComponentProps['werk']> | undefined;
   /** Graben am Probegebiet der Stadt (#2577, D1). */
   graben?: WorldUiComponentProps['graben'];
-  /** Die Stadt ist hier die eigene Fabrik (#2577): allein, ohne Online-Tisch, mit dem Weg zurück im Menü. */
-  factory?: boolean;
   /** Über der Stadt liegt eine eigene Fläche der Web-App (Baumodus der Fabrik): Figur und HUD ruhen. */
   covered?: boolean | undefined;
 }
@@ -130,7 +128,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
   return collected;
 }
 
-export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk, graben, factory = false, covered = false }: ConsoleWorldProps) {
+export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte, ziel, einstieg, werk, graben, covered = false }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const roomOptions = useMemo(() => ({ ...(forceFallback ? { fallback: true } : {}), ...(mode ? { mode } : {}), ...(karte ? { karte } : {}) }), [forceFallback, mode, karte]);
   useHudSounds();
@@ -646,14 +644,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
       }
     : undefined;
   const dorfNote = rawRoomState?.room?.klassenstadt ? `Klassenstadt${klassenstadtQuiet ? ' · Ruhe bitte' : ''}` : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
-  // Die eigene Fabrik (#2577): Weg hin aus der Stadt und zurück, auf der Hauptseite des Weltmenüs.
-  const fabrikTuer: WorldMenuItem[] = !stadt
-    ? []
-    : factory
-      ? [{ id: 'stadt-zurueck', label: 'Zurück in die Stadt', hint: 'Deine Fabrik bleibt auf diesem Gerät', onSelect: () => leaveFor(paths.world(LOBBY_WORLD_ID)), attrs: { 'data-option': 'stadt-zurueck' } }]
-      : !werk && !graben
-        ? [{ id: 'meine-fabrik', label: 'Meine Fabrik', hint: 'Du baust allein, gespeichert auf diesem Gerät', onSelect: () => leaveFor(paths.factory), attrs: { 'data-option': 'meine-fabrik' } }]
-        : [];
+  // Die eigene Fabrik (#2577): der Weg dorthin, auf der Hauptseite des Weltmenüs.
+  const fabrikTuer: WorldMenuItem[] = stadt && !werk && !graben
+    ? [{ id: 'meine-fabrik', label: 'Meine Fabrik', hint: 'Du baust allein, gespeichert auf diesem Gerät', onSelect: () => leaveFor(paths.factory), attrs: { 'data-option': 'meine-fabrik' } }]
+    : [];
   // Party über die Figur einladen: nur in privaten Räumen der Stadt, sonst bleibt `invite` leer (Regel auch am Server).
   const figureInvite = useFigureInvite(rawRoomState, connection, hiddenPeers);
   const people = useWorldPeople({
@@ -844,9 +838,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
             : {})}
           {...(worldId === 'dorf' ? { worldNote: dorfNote } : stadt && dorfNote ? { worldNote: dorfNote } : worldSync.note ? { worldNote: worldSync.note } : {})}
           {...(fabrikTuer.length > 0 ? { menuDoors: fabrikTuer } : {})}
-          onCreateRoom={GAME_SERVER && !factory ? handleCreateRoom : undefined}
+          onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
           {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
-          onJoinRoom={GAME_SERVER && !factory ? handleJoinRoom : undefined}
+          onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
           onCopyRoom={publicDorf ? undefined : handleCopyRoom}
           onLeaveRoom={handleLeaveRoom}
           roomBusy={roomBusy}

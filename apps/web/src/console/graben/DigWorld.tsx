@@ -74,7 +74,7 @@ function openSource(at: Place, planning: boolean, closed: (tx: number, tz: numbe
   return { ...source, placeFor: (worksite) => movedJobs(worksite, source.place) };
 }
 
-/** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */
+/** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?aufbau=1`). */
 export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten' | 'benutzen' | 'baut'> {
   /** Das Fabrikspiel mit eigener Leiste merkt sich hier die Grabstelle; dann braucht die Welt keinen Knopf für den Weg. */
   dig?: { current: { x: number; z: number; yaw: number } | null };
