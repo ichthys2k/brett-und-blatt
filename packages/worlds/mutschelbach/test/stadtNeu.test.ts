@@ -127,7 +127,10 @@ describe('Stadt neu: Wirtshausviertel', () => {
     expect(gasthof(neu)?.x).toBe(gasthof(basis)?.x);
     expect(gasthof(neu)?.z).toBe(gasthof(basis)?.z);
     // „Ernte“ liegt auf der neuen Ostmauer: Zwei Beete rücken um etwa einen Meter zur Seite.
-    for (const d of [...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].filter((a) => a.id !== 'ernte')) expect(ohneHoehe(auftragsBau(neu, d)), d.id).toBe(ohneHoehe(auftragsBau(basis, d)));
+    // „Stadtpost“: Ohne die Marktstände liegen zwei Briefe wieder auf ihrem Wunschplatz.
+    const post = auftragsBau(neu, AUFTRAEGE.find((a) => a.id === 'stadtpost')!)!.stationen;
+    for (const id of ['dachsin', 'kauz']) expect(post[id]?.z, id).toBe(10.8);
+    for (const d of [...AUFTRAEGE, ...FEST_AUFTRAEGE, ...PFERD_AUFTRAEGE].filter((a) => a.id !== 'ernte' && a.id !== 'stadtpost')) expect(ohneHoehe(auftragsBau(neu, d)), d.id).toBe(ohneHoehe(auftragsBau(basis, d)));
   });
 
   it('Sichttabelle: in der Gasse fällt Verdecktes weg, Hohes und Nahes bleibt, von oben alles', () => {
