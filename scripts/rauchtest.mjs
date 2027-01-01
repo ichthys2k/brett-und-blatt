@@ -78,11 +78,11 @@ const firstSteps = {
   },
 };
 
-async function startGame(page, id) {
+async function startGame(page, id, query = '') {
   // Gleicher Start-Zufall beim frischen Laden und nach den anderen Spielen: Sonst vergleicht die CSS-Prüfung zwei
   // verschiedene Partien (Teamstaffel: eine Flaggenfrage mit Bild ist 672 px hoch, eine kurze Textfrage nur 464 px).
   await page.evaluate(() => window.__reseed?.());
-  await page.goto(`${base}#/neu/${id}?autostart=1`);
+  await page.goto(`${base}#/neu/${id}?autostart=1${query}`);
   await page.waitForURL(/#\/partie/, { timeout: 10_000 });
   await page.waitForTimeout(1_200);
   // Tempospiele zählen 3-2-1 an (#2313): Erst danach ist das Spielfeld bedienbar.
@@ -437,7 +437,9 @@ try {
     // Obstglocke: Die Uhr der Seite ist steuerbar, damit sie im offenen Zugfenster angehalten werden kann (siehe unten).
     if (id === 'fruit-bell') await page3d.clock.install();
     await page3d.goto(base);
-    await startGame(page3d, id);
+    // Ohne Zeitlimit: Quizrunden (Zeitstrahl u. a.) lösen sonst nach 45 s auf, während ein langsamer Rechner noch die
+    // Einträge antippt – die Eingabe verschwindet dann, und der Klick wartet vergeblich.
+    await startGame(page3d, id, '&seconds=none');
     // Hot-Seat-Spiele (Wölfe im Schafspelz u. a.) zeigen erst nach „… – zeigen“ den Tisch des Platzes.
     // Hot-Seat-Spiele (Wölfe im Schafspelz u. a.) zeigen erst nach „… – zeigen“ den Tisch des Platzes.
     await sleep(800);
