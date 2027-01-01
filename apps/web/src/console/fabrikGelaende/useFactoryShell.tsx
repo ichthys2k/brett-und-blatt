@@ -64,6 +64,8 @@ export function useFactoryShell(
   loaded: { runner: Runner; remove?: (siteId: number) => Promise<boolean>; restart?: () => Promise<boolean> } | null, note: string, scope: string, warning?: string, group = false,
   /** Spricht an Mats' Stelle (eigene Bahn). */
   guide?: (building: boolean) => ReactNode,
+  /** Ein Gast (Gleise) hat gerade die Bedienung: Dann ruhen „Bauen“, neuer Bauplatz und Lager samt ihren Tasten. */
+  busy = false,
 ) {
   const [here, setHere] = useState<Here>(NOWHERE);
   const near = here.area !== null;
@@ -98,7 +100,7 @@ export function useFactoryShell(
     }
   }
   const { inputSource } = useInputSource();
-  const offered = near && !building && loaded !== null;
+  const offered = near && !building && !busy && loaded !== null;
   const nearest = here.area ?? 0;
   const build = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -107,7 +109,7 @@ export function useFactoryShell(
     setBuilding(true);
   }, [nearest]);
   // Nahe an einem Platz bleibt „Bauen“ die Hauptsache, der neue Platz ist dann nur ein Knopf.
-  const vacant = !building && loaded !== null && loaded.runner.locked === null ? here.free : null;
+  const vacant = !building && !busy && loaded !== null && loaded.runner.locked === null ? here.free : null;
   const ask = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
     setAsked(vacant);
@@ -300,5 +302,5 @@ export function useFactoryShell(
   );
   // Aus der Figurensicht läuft man weiter: Die Welt ruht nur, solange ein Fenster offen ist.
   const baut = building && figur;
-  return { solids, inhalt, baut, building: (building && (!figur || figurWindow)) || asked !== null || shown !== null || project !== null || store !== null, overlay, near, context, benutzen, cleared, travel, reise, tasten: act ? KEYS : undefined };
+  return { solids, inhalt, feet: feetAt, baut, building: (building && (!figur || figurWindow)) || asked !== null || shown !== null || project !== null || store !== null, overlay, near, context, benutzen, cleared, travel, reise, tasten: act ? KEYS : undefined };
 }
