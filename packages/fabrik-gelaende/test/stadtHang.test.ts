@@ -172,15 +172,17 @@ describe.each([['Klassenstadt', false], ['öffentliche Stadt', true]])('Fabrikha
 
   it('lässt dort, wie beim Spiel allein, nicht von Hand graben', () => {
     const city = new City(own);
-    const anna = new Phone(city, ANNA, '1'.repeat(16));
-    city.run(1, [anna]);
+    // Cem hat einen leeren Beutel: Mit vollem käme die Hacke gar nicht bis zum Boden.
+    const cem = new Phone(city, CEM, '4'.repeat(16));
+    city.run(1, [cem]);
     const before = heights(server(city));
     for (const [i, j] of HANG_POINTS) {
       for (let k = 0; k < 3; k++) {
-        anna.replica!.act({ k: 'dig', aim: [i * 200, j * 200], feet: [i * 200, j * 200 + 200] });
-        city.run(0.4, [anna]);
+        cem.replica!.act({ k: 'dig', aim: [i * 200, j * 200], feet: [i * 200, j * 200 + 200] });
+        city.run(0.4, [cem]);
       }
     }
     expect(heights(server(city))).toEqual(before);
+    expect(cem.site.work.step(0, { dig: false, dump: null, aim: null, feet: { x: 0, z: 0 } })).toContainEqual({ kind: 'refused', reason: 'plot' });
   });
 });

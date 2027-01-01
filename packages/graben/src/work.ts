@@ -1224,7 +1224,11 @@ export class DigWork implements LiveField {
         continue;
       }
       const entry = this.entryAt(i, j);
-      if (!entry) continue;
+      if (!entry) {
+        // Dort führt die Fabrik den Boden.
+        if (this.groundAtPoint(i, j)) refusal = 'plot';
+        continue;
+      }
       const underFeet = !digs && Math.abs(i * CELL_M - feet.x) < CELL_M && Math.abs(j * CELL_M - feet.z) < CELL_M;
       if (underFeet || this.place.mayChange?.(i, j) === false) {
         refusal = 'kept';

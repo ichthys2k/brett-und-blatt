@@ -10,7 +10,7 @@ import { SPECIES, materialOf, type MaterialId, type SpeciesId, type Stage } from
  * Hände. `station`: Hier steht Werkbank oder Ofen. `job`: Hier steht, was man für jemanden gebaut hat.
  * `rail`: Hier liegt ein Gleis oder der fertige Boden dafür.
  * Am gemeinsamen Berg: `floor`: Sohle oder Rand erreicht. `shared`: Hier wird nur gegraben. `offline`: keine Verbindung. */
-export type Refusal = 'bounds' | 'kept' | 'far' | 'empty' | 'tree' | 'taken' | 'hard' | 'station' | 'job' | 'rail' | 'floor' | 'cleared' | 'shared' | 'offline';
+export type Refusal = 'bounds' | 'kept' | 'far' | 'empty' | 'tree' | 'taken' | 'hard' | 'station' | 'job' | 'rail' | 'floor' | 'cleared' | 'shared' | 'offline' | 'plot';
 /** Warum vor der Figur nichts stehen kann. */
 export type BuildRefusal = 'steep' | 'blocked';
 
