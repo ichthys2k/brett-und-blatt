@@ -1,8 +1,11 @@
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
 import { CELL } from '../src/spec';
+import { linienAbstand } from '../src/linie';
+import { ORTSCHAFTEN } from '../src/ortschaften';
 import { SPIELORTE, grossesBrett, GROSSES_BRETT, KACHEL, spielorteAn } from '../src/spielorte';
 import { miniaturTeile, verdeckt } from '../src/spielorte/miniatur';
+import { DORF_ORTE } from '../src/spielorte/doerfer';
 import { mitSpielorten, ortAmTisch, ortAnkunft, platzVon, tischMitte } from '../src/spielorte/welt';
 import { buildWelt } from '../src/welt';
 
@@ -39,6 +42,20 @@ describe('Spiel-Schauplätze mit Testschalter', () => {
           expect(hasKenneyModel(t), `${t.kit}/${t.model}`).toBe(true);
           const b = placementBox(t);
           for (const v of [b.min[0], b.max[0], b.min[2], b.max[2]]) expect(Math.abs(v), `${t.model} ${t.pos}`).toBeLessThanOrEqual(platz.halb + 0.5);
+        }
+      });
+
+      it('der Testschalter baut nichts in Vorhandenes und nicht auf den Weg', () => {
+        const ortschaftWeg = ORTSCHAFTEN.find((o) => o.id === ort.platz)?.weg;
+        // Die drei ersten Orte haben eigene, von Hand gesetzte Lagen.
+        if (!ortschaftWeg || !DORF_ORTE.includes(ort)) return;
+        const alt = welt.teile.map((t) => ({ t, b: placementBox(t) })).filter(({ b }) => b.max[1] - b.min[1] > 0.25);
+        for (const t of ort.bauwerke().flatMap((w) => w.teile)) {
+          if (!t.solid) continue;
+          const b = placementBox({ ...t, pos: [platz.x + t.pos[0], t.pos[1], platz.z + t.pos[2]] });
+          const treffer = alt.filter((a) => a.b.min[0] < b.max[0] - 0.05 && a.b.max[0] > b.min[0] + 0.05 && a.b.min[2] < b.max[2] - 0.05 && a.b.max[2] > b.min[2] + 0.05);
+          expect(treffer.map((a) => a.t.model), `${t.model} ${t.pos}`).toEqual([]);
+          expect(linienAbstand((b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2, ortschaftWeg), `${t.model} ${t.pos} auf dem Weg`).toBeGreaterThan(1.8);
         }
       });
 

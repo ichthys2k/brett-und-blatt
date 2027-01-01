@@ -41,7 +41,7 @@ export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
     g.push({ teil, box, mit: bauwerk !== from });
   }
   const out: KenneyPlacement[] = [];
-  for (const teile of gruppen.values()) {
+  for (const [name, teile] of gruppen) {
     let dx = 0;
     let dz = 0;
     // Häuser und Bauwerke rücken geschlossen; was um den Tisch herum reicht (Laternenreihen, Lager), bleibt stehen.
@@ -57,13 +57,17 @@ export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
       dx = cz < 0 && Math.abs(cx) < -cz ? 0 : (cx / l) * (frei - nah);
       dz = dx === 0 && cz < 0 ? -(frei - nah) : (cz / l) * (frei - nah);
     }
+    // Häuser der Orte kommen ganz oder gar nicht: Halbe Häuser sähen wie Ruinen aus.
+    const haus = /-haus-\d+$/.test(name);
+    const bleiben: KenneyPlacement[] = [];
     for (const { teil, box } of teile) {
       const verschoben: KenneyBox = { min: [box.min[0] + dx, box.min[1], box.min[2] + dz], max: [box.max[0] + dx, box.max[1], box.max[2] + dz] };
       // Unter der Spielfläche bleibt es leer.
       const drunter = Math.abs(teil.pos[0] + dx) < halb && Math.abs(teil.pos[2] + dz) < halb;
       if (drunter || verdeckt(verschoben, halb)) continue;
-      out.push({ ...teil, pos: [teil.pos[0] + dx, teil.pos[1], teil.pos[2] + dz] });
+      bleiben.push({ ...teil, pos: [teil.pos[0] + dx, teil.pos[1], teil.pos[2] + dz] });
     }
+    if (!haus || bleiben.length === teile.length) out.push(...bleiben);
   }
   return out;
 }
