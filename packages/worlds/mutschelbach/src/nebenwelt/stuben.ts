@@ -2,16 +2,17 @@
  * Stuben hinter den Haustüren der Brettgasse (#2577, Testschalter `stadt=neu`): Jede ist eine eigene kleine Szene wie die
  * Nebenwelten, etwas geräumiger als das Haus von außen. Gezeichnet wird sie nur, solange man darin ist. Rein.
  */
-import { NEUE_HAEUSER, type NeuesHaus } from '../fachwerk/brettgasse';
+import { inDieWelt, NEUE_HAEUSER, stehendeHaeuser, type NeuesHaus } from '../fachwerk/brettgasse';
 import { FELD, farbe, Netz } from '../fachwerk/bauen';
 import { zufall } from '../fachwerk/rezept';
 import type { Blocker } from '../spec';
+import type { Welt } from '../welt';
 import type { Nebenwelt } from './typen';
 
 /** Östlich aller Nebenwelten, noch innerhalb dessen, was die Stadt an Posen annimmt. */
 const MITTE_X = 3685;
 const ERSTE_Z = 300;
-const ABSTAND = 60;
+const ABSTAND = 20;
 export const HAUSSTUBE_DECKE = 3.2;
 /** So nah muss man vor der Haustür stehen (Meter). */
 export const TUER_REICHWEITE = 1.5;
@@ -27,11 +28,19 @@ export interface Haustuer {
 export function haustuer(haus: NeuesHaus): Haustuer {
   const { w, d, vorne } = haus.rezept;
   const k = vorne[0]?.length ?? (w > 7.5 ? 5 : 3);
-  const s = haus.drehung === 0 ? 1 : -1;
-  return { x: haus.x + s * ((Math.floor(k / 2) + 0.5) * (w / k) - w / 2), z: haus.z + s * (d / 2 + 0.45), stube: NEUE_HAEUSER.indexOf(haus) };
+  const [x, z] = inDieWelt(haus, (Math.floor(k / 2) + 0.5) * (w / k) - w / 2, d / 2 + 0.45);
+  return { x, z, stube: NEUE_HAEUSER.indexOf(haus) };
 }
 
-const masse = (haus: NeuesHaus) => ({ w: haus.rezept.w + 1.4, d: haus.rezept.d + 1.4 });
+/** Etwas geräumiger als das Haus; breite Häuser werden gedeckelt, damit jede Stube bis x = 3700 passt. */
+/** Die Türen der stehenden Häuser. Wo eine Zeile an ein Nachbarhaus stößt, ist kein Platz und damit keine Tür. */
+export function haustueren(welt: Pick<Welt, 'teile' | 'zeilenHaeuser' | 'kollision'>): Haustuer[] {
+  return stehendeHaeuser(welt.teile, welt.zeilenHaeuser)
+    .map(haustuer)
+    .filter((t) => !welt.kollision.blocked(t.x, t.z, 0.3));
+}
+
+const masse = (haus: NeuesHaus) => ({ w: Math.min(haus.rezept.w + 1.4, 11), d: Math.min(haus.rezept.d + 1.4, 11) });
 
 interface Moebel {
   x: number;
@@ -73,7 +82,8 @@ export function stuben(): readonly Nebenwelt[] {
       halb: Math.max(w, d) / 2,
       ankunft: [MITTE_X, mz + d / 2 - 1.1, 0],
       ausgang: [MITTE_X, mz + d / 2 - 0.3],
-      zurueck: [tuer.x, tuer.z, Math.PI / 2],
+      // Die Kamera schaut an der Hauswand entlang, nicht ins Haus.
+      zurueck: [tuer.x, tuer.z, haus.drehung + Math.PI / 2],
       stube: i,
       decke: HAUSSTUBE_DECKE,
       landschaft: { id: 'stube', name: 'Stube', gebiet: { x0: MITTE_X - 20, z0: mz - 20, x1: MITTE_X + 20, z1: mz + 20 }, rand: 0, farbe: [46, 32, 22], hemi: 1.1, sonne: 0.3, sicht: 1 },

@@ -52,6 +52,13 @@ export class Erdarbeit {
     });
   }
 
+  /** Kommt von einem Platz jemand an diesen Rasterpunkt? `null`: Noch trägt niemand (ohne Anlieferung). */
+  reicht(i: number, j: number): boolean | null {
+    const { fuhrwerk, hills } = this.works;
+    if (!fuhrwerk) return null;
+    return fuhrwerk.arbeiter.some(({ heim }) => erreicht(heim, { i, j })) || hills.some(({ area }) => erreicht(lagerOrt(area), { i, j }));
+  }
+
   /** Steht er gerade draußen, statt beim Baulager zu warten? */
   draussen(id: number): boolean {
     return this.gaenge.has(id);

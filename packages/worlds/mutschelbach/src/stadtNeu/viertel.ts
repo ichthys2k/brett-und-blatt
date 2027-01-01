@@ -15,15 +15,20 @@ import { GOLFPARK } from '../golf/sperre';
 import { MARKT_PLAETZE } from '../markt';
 import { BRETTGASSE_FLAECHE, LABOR_FLAECHE, ORTE, PORTALPLATZ_FLAECHE } from '../orte';
 import { SCHAUPLAETZE } from '../schauplaetze';
-import type { Blocker, WeltTeil } from '../spec';
+import { CELL, type Blocker, type WeltTeil } from '../spec';
 import { TUEFTEL_PLAETZE } from '../tueftelOrte';
 import { TURMPLATZ } from '../turm/sperre';
+import { TOR_ZELLEN } from '../stadt';
 import { mitBlockern, mitRelief, type Welt } from '../welt';
 import { LAUF_PLATZ, stadtFlaeche } from './an';
 import { stadtBauten, zeilenBau, type Frei, type Kuerzungen } from './bauten';
 import { neuerBoden } from './boden';
-import { NEUE_HAEUSER } from './haeuser';
-import { inMauer } from './plan';
+import { hindernisEntfaellt, teilEntfaellt } from './entruempeln';
+import { mitDecken, type Decke } from './decken';
+import { gesperrt } from './frei';
+import { gruenBau } from './gruen';
+import { NEUE_HAEUSER, type ZeilenHaus } from './haeuser';
+import { inMauer, NEUE_TORE } from './plan';
 import { mitTorPfosten, ohneTorPfosten } from './pfosten';
 import { GASSE_NORD, GASSE_SUED, raeume, vorDerMauer } from './raum';
 import { hoheNachbarn, ohneSeitenplatten, spreuerhofBau, spreuerhofSchilder } from './spreuerhof';
@@ -187,13 +192,36 @@ export function neueStadt(welt: Welt): NeueStadt {
   };
   const boden = neuerBoden(w1.relief);
   const bleibt = teile
-    .filter((t) => !weicht(t))
+    .filter((t) => !weicht(t) && !teilEntfaellt(t))
     // Bäume im Auslauf vor der Mauer stehen auf dem neuen Boden.
     .map((t): WeltTeil => (t.from === 'wald' ? { ...t, pos: [t.pos[0], t.pos[1] + boden.y(t.pos[0], t.pos[2]) - w1.relief.y(t.pos[0], t.pos[2]), t.pos[2]] } : t));
-  const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...haeuserFlaechen];
+  const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...haeuserFlaechen].filter((q) => !hindernisEntfaellt(q));
   const wegweiser = [...(w1.wegweiser ?? []), ...spreuerhofSchilder()];
   const fertig = mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile], zeilenHaeuser: haeuser, wegweiser }, fest), boden);
-  return { welt: mitTorPfosten(fertig), kuerzungen };
+  return { welt: mitDecken(begruenen(mitTorPfosten(fertig), haeuser), torDecken()), kuerzungen };
+}
+
+/** Über den Öffnungen der Torhäuser: Sturz und Dach, erst am Mauerring, dann an der Brettgasse. */
+export function torDecken(): Decke[] {
+  const halb = (TOR_ZELLEN * CELL) / 2;
+  const tief = (CELL * 1.9 * 0.8) / 2;
+  const ring = NEUE_TORE.map((t): Decke => {
+    const [rx, rz] = t.seite === 'n' || t.seite === 's' ? [halb, tief] : [tief, halb];
+    return { x0: t.x - rx, z0: t.z - rz, x1: t.x + rx, z1: t.z + rz, von: STURZ, bis: 8 };
+  });
+  return [...ring, ...TORE_NEU.map((t): Decke => ({ x0: t.x - DICKE / 2, z0: t.von, x1: t.x + DICKE / 2, z1: t.bis, von: STURZ, bis: MAUER_HOCH + 1 }))];
+}
+
+/** Füllt die leeren Viertel (`gruen.ts`); was steht, ein Weg ist oder freizuhalten ist, bleibt frei. */
+function begruenen(welt: Welt, haeuser: readonly ZeilenHaus[]): Welt {
+  const maass = (t: WeltTeil) => {
+    const { min, max } = placementBox(t);
+    // Auch flaches Pflaster bleibt frei.
+    return { x0: min[0], z0: min[2], x1: max[0], z1: max[2], hoch: t.model.startsWith('road') ? 1 : max[1] - min[1] };
+  };
+  const belegt = [...gesperrt(welt.teile, welt.blocker, haeuser, welt.wegweiser ?? [], maass), ...freizuhalten(welt.teile, welt.blocker)];
+  const gruen = gruenBau(belegt, (x, z) => welt.relief.y(x, z));
+  return mitBlockern({ ...welt, teile: [...welt.teile, ...gruen.teile] }, [...welt.blocker, ...gruen.blocker]);
 }
 
 export function mitNeuerStadt(welt: Welt, an: boolean): Welt {

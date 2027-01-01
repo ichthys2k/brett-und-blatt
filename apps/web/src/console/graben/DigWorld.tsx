@@ -6,8 +6,9 @@
  * graben alle, die gerade da sind. Dazu geht es in einen öffentlichen Raum der Stadt, dort sieht man sich.
  */
 import { askAlert, askConfirm } from '@brett-und-blatt/ui';
-import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SHARED_MINE_REGIONS, SLOPE, digPlace, digSiteAt, freshDigSite, holeSpielWelt, ohneNeueStadt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
+import { DEPOSITS, DIG_VERSIONS, MINE_STARTS, SHARED_MINE_REGIONS, SLOPE, auftragsPlaetze, digPlace, digSiteAt, freshDigSite, holeSpielWelt, ohneNeueStadt, withArea, type DigBinding } from '@brett-und-blatt/world-mutschelbach';
 import { CELL_M, type LiveField } from '@brett-und-blatt/gelaende';
+import type { Worksite } from '@brett-und-blatt/werkort';
 import { RIDDLES } from '@brett-und-blatt/tueftelraetsel';
 import { weltAdresse } from '../../lib/grabenWeg';
 import { merkeHerkunft, readSolved } from '../tueftel/logic';
@@ -41,13 +42,36 @@ const openGround: NonNullable<WorkPlace['land']> = {
   closed: (tx, tz) => SHARED_MINE_REGIONS.some((r) => tx >= r.tx && tx < r.tx + r.tw && tz >= r.tz && tz < r.tz + r.th),
 };
 
+/** Welche Aufträge dieses Gerät für welchen Werkort schon an den Ersatzplatz gelegt hat (`stadt=neu`). */
+const MOVED_KEY = 'brett-und-blatt:anliegen-ersatz';
+
+function movedJobs(worksite: Worksite, place: WorkPlace): WorkPlace {
+  let all: Record<string, string[]> = {};
+  try {
+    all = JSON.parse(localStorage.getItem(MOVED_KEY) ?? '{}') as Record<string, string[]>;
+  } catch {
+    // Ohne Speicher entscheidet nur der Stand selbst.
+  }
+  const before = all[worksite.id] ?? [];
+  const { place: moved, gemerkt } = auftragsPlaetze(worksite, place, before);
+  if (gemerkt.join() !== before.join()) {
+    try {
+      localStorage.setItem(MOVED_KEY, JSON.stringify({ ...all, [worksite.id]: gemerkt }));
+    } catch {
+      // wie oben
+    }
+  }
+  return moved;
+}
+
 /** `closed`: weitere Kacheln, die zu bleiben. */
 function openSource(at: Place, planning: boolean, closed: (tx: number, tz: number) => boolean): DigSource {
   const welt = holeSpielWelt();
   const id = at === 'home' ? homeId() : PROBE_IDS[at];
   const area = at === 'slope' ? SLOPE : DEPOSITS;
   const fresh = () => freshDigSite(welt, id, area);
-  return { id, world: DIG_VERSIONS, place: ohneNeueStadt({ ...digPlace(welt, area), ...(planning ? { land: { ...openGround, closed: (tx: number, tz: number) => openGround.closed!(tx, tz) || closed(tx, tz) } } : {}) }, CELL_M), fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
+  const source: DigSource = { id, world: DIG_VERSIONS, place: ohneNeueStadt({ ...digPlace(welt, area), ...(planning ? { land: { ...openGround, closed: (tx: number, tz: number) => openGround.closed!(tx, tz) || closed(tx, tz) } } : {}) }, CELL_M), fresh, upgrade: (saved) => withArea(welt, saved, area), ...(at === 'home' ? { open: homeDig } : {}) };
+  return { ...source, placeFor: (worksite) => movedJobs(worksite, source.place) };
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */
@@ -59,6 +83,8 @@ export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, '
   shown?: LiveField | undefined;
   /** Die Lager der Fabrik, zum Abgeben für Aufträge. */
   depot?: DigBinding['depot'];
+  /** Die Arbeiter der Fabrik für Geländeaufträge. */
+  helpers?: DigBinding['helpers'];
   /** Die Bauplätze, in die Geländeaufträge hineinreichen dürfen. */
   grounds?: (() => readonly OrderGround[]) | undefined;
   /** Liegt auf dieser Kachel ein Bauplatz? Fehlt, solange die Fabrik lädt; dann öffnet sich nirgends Land. */
@@ -209,6 +235,7 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   const atFactory = guest?.near;
   const covered = guest?.covered;
   const depot = guest?.depot;
+  const helpers = guest?.helpers;
   if (work) work.factory = depot !== undefined;
   // Ohne Abhängigkeiten: Neue Plätze kommen dazu, ohne dass sich der Gast ändert; gleiche Listen kosten nichts.
   useEffect(() => {
@@ -228,8 +255,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
     };
   }, []);
   const graben = useMemo<DigBinding | undefined>(
-    () => (work && bag && gear ? { work, depot, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, voice, near, riddles, planning, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
-    [work, depot, voice, riddles, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, planning, other?.label, atFactory, covered],
+    () => (work && bag && gear ? { work, depot, helpers, ground, bag, gear, chosen, onMake, warning, onChoose: choose, onStep: step, onDeeds, onRestart, onReport, portrait: portraitOf, voice, near, riddles, planning, ...(alone && !atFactory && !covered ? { guide } : {}), other: otherRef.current && { ...otherRef.current, onSelect: () => otherRef.current?.onSelect() } } : undefined),
+    [work, depot, helpers, voice, riddles, ground, bag, gear, onMake, chosen, warning, choose, step, onDeeds, guide, onRestart, onReport, near, alone, planning, other?.label, atFactory, covered],
   );
   const ready = graben !== undefined;
   const inhalt = guest?.inhalt;

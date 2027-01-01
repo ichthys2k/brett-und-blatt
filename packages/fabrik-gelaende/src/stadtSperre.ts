@@ -9,11 +9,13 @@
 import type { Track } from '@brett-und-blatt/bahn';
 import { BUILDINGS } from '@brett-und-blatt/fabrik';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
+import type { DigCommand } from '@brett-und-blatt/graben';
 import { stadtFlaeche } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
 import { AREA_SIDE } from './area';
 import { aenderungFuer, type Zug } from './echazwerk/zug';
 import type { Hill } from './hill';
 import type { ProjectId } from './projects';
+import type { SiteCommand } from './shared/site';
 
 export const CITY_CLOSED = 'Hier steht jetzt die neue Stadt. Bau außerhalb der Mauer.';
 export const CITY_NO_RAIL = 'Hier steht jetzt die neue Stadt. Leg das Gleis außen um die Mauer.';
@@ -87,4 +89,24 @@ export function cityDitch(hill: Hill, cell: number): string | null {
 export function cityHeap(hill: Hill, cell: number, points: number): string | null {
   const { at, size } = hill.heapPlace(cell, points);
   return cityCovers(hill, at, size, size) ? CITY_CLOSED : null;
+}
+
+/** Ein Punkt beim Graben (Meter), mit demselben Rand wie `ohneNeueStadt`. */
+const dug = (x: number, z: number): boolean => stadtFlaeche(x, z, 1);
+
+/**
+ * Ginge dieser Handgriff in der neuen Stadt an den Boden? Für die gemeinsame Stadt: Der Server gräbt dort weiter (er kennt den
+ * Schalter nicht), darum schickt das Gerät ihn nicht ab. Sonst grübe man unsichtbar, denn das Grabfeld ist dort ausgeblendet.
+ */
+export function cityStroke(command: SiteCommand): boolean {
+  const c = command as DigCommand;
+  if (c.k === 'dig' || c.k === 'dump') {
+    const [x, z] = c.aim ?? c.feet;
+    return dug(x / 100, z / 100);
+  }
+  if (c.k === 'put') return dug(c.i * CELL_M, c.j * CELL_M);
+  if (c.k !== 'order') return false;
+  const { a, b } = c.shape;
+  for (let i = Math.min(a.i, b.i); i <= Math.max(a.i, b.i); i++) for (let j = Math.min(a.j, b.j); j <= Math.max(a.j, b.j); j++) if (dug(i * CELL_M, j * CELL_M)) return true;
+  return false;
 }

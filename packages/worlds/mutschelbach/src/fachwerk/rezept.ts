@@ -95,7 +95,8 @@ export function hausRezept(seed: number, w: number, d: number, etagen: 1 | 2): H
   return {
     seed, w, d, stock,
     vor: 0.2 + r() * 0.1,
-    neig: 0.95 + r() * 0.2,
+    // Breite Häuser bekommen ein flacheres Dach, sonst ragt der Giebel weit über die Nachbarn.
+    neig: Math.min(0.95 + r() * 0.2, 7 / w),
     putz: pick(PUTZ), laden: pick(LADEN), holz: pick(HOLZTON),
     tuer: Math.floor(nx / 2),
     blumen: r() < 0.7,

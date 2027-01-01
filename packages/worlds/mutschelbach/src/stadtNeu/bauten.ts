@@ -126,6 +126,13 @@ function glockenturm(b: Bau): void {
   const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
   b.put(TOWN, 'wall-wood-block', [mx, 0, mz], 0, [x1 - x0, 6.4, z1 - z0], true);
   platte(b, 'wall-wood-doorway-round', 'w', x0, mz, 2.2, 0, 3);
+  // Gebälk: Eckpfosten und zwei Gurte, darüber Fenster, damit der Turm nicht als brauner Klotz dasteht.
+  for (const x of [x0, x1]) for (const z of [z0, z1]) b.put(TOWN, 'pillar-wood', [x, 0, z], 0, [1.8, 6.4, 1.8]);
+  for (const y of [3.1, 6.2]) b.put(TOWN, 'wall-wood-block', [mx, y, mz], 0, [x1 - x0 + 0.3, 0.22, z1 - z0 + 0.3]);
+  platte(b, 'wall-wood-window-shutters', 'w', x0, mz, 2.2, 3.6, 2.2);
+  platte(b, 'wall-wood-window-shutters', 'o', x1, mz, 2.2, 3.6, 2.2);
+  platte(b, 'wall-wood-window-shutters', 's', mx, z1, 2.2, 3.6, 2.2);
+  platte(b, 'wall-wood-window-shutters', 'n', mx, z0, 2.2, 3.6, 2.2);
   // Offene Glockenstube: vier Pfosten, darin die Glocke, darüber das Dach.
   for (const x of [x0 + 0.35, x1 - 0.35]) for (const z of [z0 + 0.35, z1 - 0.35]) b.put(TOWN, 'pillar-wood', [x, 6.4, z], 0, [2.4, 2.4, 2.4]);
   b.put('platformer-kit', 'coin-gold', [mx, 6.8, mz], 0, 2);

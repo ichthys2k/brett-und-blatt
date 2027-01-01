@@ -46,3 +46,21 @@ describe('Hangwald zum Fällen', () => {
     expect([source.covers(x, z), source.epoch]).toEqual([false, 2]);
   });
 });
+
+describe('Bauplätze im Wald', () => {
+  it('blendet Ursprüngliches und Nachgewachsenes aus, Gepflanztes nicht', () => {
+    const source = new ForestSource();
+    const { forest } = openForest(region, () => true);
+    source.set(forest);
+    const [a, b] = forest.trees(tx, tz, 0);
+    const day = 30 * 20 * 60 * 60;
+    forest.apply({ kind: 'chop', region: 'hang', tick: 1, seq: 0, i: a!.i, j: a!.j, power: 200 });
+    forest.apply({ kind: 'chop', region: 'hang', tick: 1, seq: 1, i: b!.i, j: b!.j, power: 200 });
+    forest.apply({ kind: 'plant', region: 'hang', tick: 2, seq: 2, i: b!.i, j: b!.j, species: 1 });
+    source.clear([{ x0: -1e5, z0: -1e5, x1: 1e5, z1: 1e5 }]);
+    expect(source.hides(forest.at(a!.i, a!.j, day)!)).toBe(true);
+    expect(source.hides(forest.at(b!.i, b!.j, day)!)).toBe(false);
+    source.clear([]);
+    expect(source.hides(forest.at(a!.i, a!.j, day)!)).toBe(false);
+  });
+});

@@ -1,5 +1,6 @@
 import { CELL_M, TILE_CELLS, TILE_M, heightAt, locate, nearestPoint, tileKey, toCm, type Cm, type FirmBand, type HeightField, type LiveField, type MaterialId, type Strata } from '@brett-und-blatt/gelaende';
 import type { Relief } from './relief';
+import type { TeilFeld } from './stadtNeu/grabfeld';
 import { bodenAt } from './umland';
 import { seedNumber } from './rng';
 import { WELT_SEED } from './spec';
@@ -69,7 +70,7 @@ export function withTerrain(grund: Relief, source: TerrainSource = terrainSource
   };
   const y = (x: number, z: number): number => {
     const field = source.field;
-    return field?.covers(Math.floor(x / TILE_M), Math.floor(z / TILE_M)) ? heightAt(field, x, z) : grund.y(x, z);
+    return field?.covers(Math.floor(x / TILE_M), Math.floor(z / TILE_M)) && !(field as TeilFeld).hides?.(x, z) ? heightAt(field, x, z) : grund.y(x, z);
   };
   return {
     ...grund,
