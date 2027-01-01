@@ -117,7 +117,7 @@ Von Cornelius gewählt: „Kartenbilder und Länder“ (Vorschlag: https://claud
 
 ## Stile der Gegenüber (23.12.2026)
 
-Cornelius fand die Gegenüber zu kindlich und wollte alle drei Entwürfe wählbar: sanft (`svg.ts`), kantig und wild (`buehne2d/src/stile/`). Ein neues Gegenüber braucht alle drei Zeichnungen (Test). In 3D entsteht kantig/wild als Relief aus der Zeichnung; in VR stehen die sanften Figuren.
+Cornelius fand die Gegenüber zu kindlich und wollte alle drei Entwürfe wählbar: sanft (`svg.ts`), kantig und wild (`buehne2d/src/stile/`). Ein neues Gegenüber braucht alle drei Zeichnungen (Test). In 3D stehen bei kantig/wild dieselben Körper wie bei sanft, mit strengerem Blick und dunkleren Farben (`toughen` in `three.ts`); in VR stehen die sanften Figuren.
 
 ## Dritter Akt: Gezeitenbucht (23.12.2026)
 

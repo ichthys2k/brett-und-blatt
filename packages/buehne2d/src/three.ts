@@ -22,7 +22,6 @@ import {
   Vector3,
 } from 'three';
 import type { Pose } from './pose';
-import { relief } from './relief';
 import { STYLE_FIGURES } from './stile';
 import { MATH_BUILDERS } from './threeMath';
 import { SEA_BUILDERS } from './threeSea';
@@ -48,7 +47,8 @@ export interface Figure3d {
 
 type Vec = [number, number, number];
 
-export function kit() {
+/** `edge` gibt den Gegenübern der Stile „kantig“ und „wild“ ihren Blick; die Heldinnen und Helden bleiben sanft. */
+export function kit(edge?: 'kantig' | 'wild') {
   const make = (geometry: BufferGeometry, color: string, position: Vec, parent: Group, scale: Vec = [1, 1, 1], rz = 0, rx = 0) => {
     const mesh = new Mesh(geometry, new MeshLambertMaterial({ color }));
     mesh.position.set(...position);
@@ -69,14 +69,27 @@ export function kit() {
     make(new TorusGeometry(radius, thickness, 8, 20, Math.PI), INK, position, parent, [1, 1, 1], up ? 0 : Math.PI);
   /** Offener, lachender Mund als Halbscheibe. */
   const laugh = (radius: number, position: Vec, parent: Group) => make(new CircleGeometry(radius, 24, Math.PI, Math.PI), '#7a3b52', position, parent);
+  /** Ersetzt den Stoff durch einen, der kein Licht braucht. */
+  const glow = (mesh: Mesh) => {
+    const { color } = mesh.material as MeshLambertMaterial;
+    (mesh as Mesh<BufferGeometry, MeshBasicMaterial>).material = new MeshBasicMaterial({ color });
+  };
   const eyes = (mood: Mood, parent: Group, dx: number, y: number, z: number, size: number, lid: string) => {
     for (const x of [-dx, dx]) {
       if (mood === 'won') {
         bow(size * 0.85, [x, y - size * 0.3, z + size * 0.75], parent, true, size * 0.28);
         continue;
       }
-      ball(size, '#fff', [x, y, z], parent, [1, 1, 0.7]);
-      ball(size * 0.62, INK, [x, y, z + size * 0.75], parent, [1, 1, 0.6]);
+      if (edge === 'wild') {
+        // Glühende Schlitze statt Augapfel und Pupille; das Leuchten braucht kein Licht.
+        glow(ball(size, '#ffd23f', [x, y, z], parent, [1.1, 0.7, 0.7]));
+        glow(ball(size * 0.3, '#fff', [x, y, z + size * 0.65], parent));
+      } else {
+        ball(size, '#fff', [x, y, z], parent, [1, 1, 0.7]);
+        ball(size * 0.62, INK, [x, y, z + size * 0.75], parent, [1, 1, 0.6]);
+      }
+      // Schräges Lid, zur Mitte hin gesenkt.
+      if (edge && mood === 'normal') make(new SphereGeometry(size * 1.16, 22, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), lid, [x, y, z], parent, [1, 1, 1.15], 0.5 * Math.sign(x), 0.25);
       if (mood === 'down') make(new SphereGeometry(size * 1.08, 22, 8, 0, Math.PI * 2, 0, Math.PI / 2), lid, [x, y, z], parent, [1, 1, 1.2]);
     }
   };
@@ -1120,18 +1133,33 @@ function hatchling(k: Kit, mood: Mood, root: Group): Parts {
 
 const BUILDERS: Record<FigureId, (k: Kit, mood: Mood, root: Group) => Parts> = { bear, mushroom, crow, hedgehog, frog, goat, badger, squirrel, owl, 'yawn-dragon': yawnDragon, fox, hare, beaver, snail, goose, mole, sheep, peacock, hatchling, ...SEA_BUILDERS, ...MATH_BUILDERS };
 
+/** Dunklere, sattere Farben für „kantig“, noch mehr für „wild“; Leuchtendes und Augenweiß bleiben. */
+function toughen(model: Group, edge: 'kantig' | 'wild'): void {
+  const [saturation, lightness] = edge === 'wild' ? [1.15, 0.7] : [1.05, 0.82];
+  const hsl = { h: 0, s: 0, l: 0 };
+  model.traverse((object) => {
+    if (!(object instanceof Mesh) || !(object.material instanceof MeshLambertMaterial)) return;
+    const { color } = object.material;
+    color.getHSL(hsl);
+    if (hsl.l < 0.98) color.setHSL(hsl.h, Math.min(1, hsl.s * saturation), hsl.l * lightness);
+  });
+}
+
 /**
  * Baut eine Figur in der gewünschten Stimmung; `ground` legt die runde Standfläche darunter. Die Stile „kantig“ und
- * „wild“ entstehen als Relief aus ihrer Zeichnung (braucht den `DOMParser` des Browsers).
+ * „wild“ nutzen dieselben Körper mit strengerem Blick und dunkleren Farben, damit die Gegenüber so plastisch sind
+ * wie die Heldinnen und Helden.
  */
 export function buildFigure(id: FigureId, mood: Mood = 'normal', { ground = true, style = 'sanft' }: { ground?: boolean; style?: FigureStyle } = {}): Figure3d {
   if (!FIGURE_IDS.includes(id) || !MOODS.includes(mood)) throw new Error('Unbekannte Figur oder Stimmung');
-  const tools = kit();
+  // Nur Figuren mit eigener Zeichnung je Stil (die Gegenüber) ändern sich; die Helden bleiben, wie sie sind.
+  const edge = style !== 'sanft' && STYLE_FIGURES[style][id] ? style : undefined;
+  const tools = kit(edge);
   const group = new Group();
   const rig = tools.sub([0, 0, 0], group);
   const model = tools.sub([0, 0, 0], rig);
-  const own = style === 'sanft' ? undefined : STYLE_FIGURES[style][id];
-  const { head, arm, yaw } = own ? relief(own(mood), model) : BUILDERS[id](tools, mood, model);
+  const { head, arm, yaw } = BUILDERS[id](tools, mood, model);
+  if (edge) toughen(model, edge);
   model.rotation.y = yaw;
   if (ground) tools.make(new CircleGeometry(id === 'yawn-dragon' || id === 'hatchling' ? 1.7 : 1.1, 32), '#4d5d3a', [0, 0, 0], group, [1, 1, 1], 0, -Math.PI / 2);
 
