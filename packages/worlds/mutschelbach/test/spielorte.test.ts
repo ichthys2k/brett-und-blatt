@@ -6,8 +6,14 @@ import { ORTSCHAFTEN } from '../src/ortschaften';
 import { SPIELORTE, grossesBrett, GROSSES_BRETT, KACHEL, spielorteAn } from '../src/spielorte';
 import { miniaturTeile, verdeckt } from '../src/spielorte/miniatur';
 import { DORF_ORTE } from '../src/spielorte/doerfer';
+import { ALB_ORTE } from '../src/spielorte/land-alb';
+import { BODENSEE_ORTE } from '../src/spielorte/land-bodensee';
+import { FERN_ORTE } from '../src/spielorte/land-fern';
+import { TUEBINGEN_ORTE } from '../src/spielorte/land-tuebingen';
 import { mitSpielorten, ortAmTisch, ortAnkunft, platzVon, tischMitte } from '../src/spielorte/welt';
 import { buildWelt } from '../src/welt';
+
+const LAND = [...ALB_ORTE, ...TUEBINGEN_ORTE, ...BODENSEE_ORTE, ...FERN_ORTE];
 
 describe('Spiel-Schauplätze mit Testschalter', () => {
   const welt = buildWelt();
@@ -48,15 +54,23 @@ describe('Spiel-Schauplätze mit Testschalter', () => {
       it('der Testschalter baut nichts in Vorhandenes und nicht auf den Weg', () => {
         const ortschaftWeg = ORTSCHAFTEN.find((o) => o.id === ort.platz)?.weg;
         // Die drei ersten Orte haben eigene, von Hand gesetzte Lagen.
-        if (!ortschaftWeg || !DORF_ORTE.includes(ort)) return;
+        if (!DORF_ORTE.includes(ort) && !LAND.includes(ort)) return;
         const alt = welt.teile.map((t) => ({ t, b: placementBox(t) })).filter(({ b }) => b.max[1] - b.min[1] > 0.25);
-        for (const t of ort.bauwerke().flatMap((w) => w.teile)) {
+        for (const t of ort.bauwerke().filter((w) => !w.nurMiniatur).flatMap((w) => w.teile)) {
           if (!t.solid) continue;
           const b = placementBox({ ...t, pos: [platz.x + t.pos[0], t.pos[1], platz.z + t.pos[2]] });
           const treffer = alt.filter((a) => a.b.min[0] < b.max[0] - 0.05 && a.b.max[0] > b.min[0] + 0.05 && a.b.min[2] < b.max[2] - 0.05 && a.b.max[2] > b.min[2] + 0.05);
           expect(treffer.map((a) => a.t.model), `${t.model} ${t.pos}`).toEqual([]);
-          expect(linienAbstand((b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2, ortschaftWeg), `${t.model} ${t.pos} auf dem Weg`).toBeGreaterThan(1.8);
+          expect(ortschaftWeg ? linienAbstand((b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2, ortschaftWeg) : Infinity, `${t.model} ${t.pos} auf dem Weg`).toBeGreaterThan(1.8);
         }
+      });
+
+      it('der Tisch steht auf ebenem Boden', () => {
+        // Am Hang trägt ein Podest den Tisch.
+        if (ort.bauwerke().some((w) => w.oben)) return;
+        const m = tischMitte(ort);
+        const h = [-2, 0, 2].flatMap((dx) => [-2, 0, 2].map((dz) => welt.relief.y(m.x + dx, m.z + dz)));
+        expect(Math.max(...h) - Math.min(...h)).toBeLessThan(0.4);
       });
 
       it('am Tisch kommt man frei an', () => {

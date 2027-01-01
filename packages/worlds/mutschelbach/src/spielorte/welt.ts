@@ -28,17 +28,20 @@ export function ortAnkunft(ort: SpielOrt): { x: number; z: number; yaw: number }
   return { x: m.x + dx, z: m.z + dz, yaw: Math.atan2(dx, dz) };
 }
 
-export function mitSpielorten(welt: Welt, orte: readonly SpielOrt[]): Welt {
+export function mitSpielorten(welt: Welt, orte: readonly SpielOrt[], miniatur = false): Welt {
   if (!orte.length) return welt;
   const b = new Bau();
   for (const ort of orte) {
     const p = platzVon(ort);
     for (const werk of ort.bauwerke()) {
-      // Ein Bauwerk steht auf seiner tiefsten Stelle, damit am Hang nichts schwebt.
+      if (werk.nurMiniatur && !miniatur) continue;
+      if (!werk.teile.length) continue;
+      // Ein Bauwerk steht auf seiner tiefsten Stelle, damit am Hang nichts schwebt (außer dem Tisch auf einem Podest).
       const boxen = werk.teile.map((t) => placementBox(t));
       const xs = [Math.min(...boxen.map((q) => q.min[0])), Math.max(...boxen.map((q) => q.max[0]))];
       const zs = [Math.min(...boxen.map((q) => q.min[2])), Math.max(...boxen.map((q) => q.max[2]))];
-      const boden = Math.min(...xs.flatMap((x) => zs.map((z) => welt.relief.y(p.x + x, p.z + z))));
+      const hoehen = xs.flatMap((x) => zs.map((z) => welt.relief.y(p.x + x, p.z + z)));
+      const boden = werk.oben ? Math.max(...hoehen) : Math.min(...hoehen);
       b.from = `spielort-${ort.id}-${werk.name}`;
       for (const t of werk.teile) {
         const gesetzt = b.put(t.kit, t.model, [p.x + t.pos[0], boden + t.pos[1], p.z + t.pos[2]], t.rotY, t.scale, t.solid);
