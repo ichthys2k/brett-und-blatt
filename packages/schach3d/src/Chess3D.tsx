@@ -1,7 +1,7 @@
 import { ChessFrame, FullscreenIcon, SQUARE_VARIANTS, backdropFor, squareFootprint, squareGeometries, useFullscreen3D, useGloss, useSquareWood, useSurfaceMaps } from '@brett-und-blatt/tisch3d';
-import { schauplatzFuer } from '@brett-und-blatt/tisch3d/schauplatzwahl';
+import { beiSchauplatz, schauplatzFuer } from '@brett-und-blatt/tisch3d/schauplatzwahl';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -1143,10 +1143,8 @@ function ChessBackdrop() {
   return <Kulisse footprint={CHESS_FOOTPRINT} options={options} worldScale={20} yOffset={-0.41} />;
 }
 
-/** Testschalter Spiel-Schauplatz (`?schauplatz=miniatur`): Miniaturwelt und weiterer Blick; sonst `null`. */
+/** Ort des Schachs in Mutschelbach (#2577): Miniaturwelt und weiterer Blick; sonst `null`. */
 function useSchachOrt() {
-  return useMemo(() => {
-    const ort = schauplatzFuer('chess');
-    return ort ? { Component: ort.Component, blick: SCHAUPLATZ_BLICK } : null;
-  }, []);
+  const wahl = useSyncExternalStore(beiSchauplatz, () => schauplatzFuer('chess'), () => null);
+  return useMemo(() => (wahl ? { Component: wahl.Component, blick: SCHAUPLATZ_BLICK } : null), [wahl]);
 }

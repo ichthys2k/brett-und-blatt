@@ -10,6 +10,7 @@ import { csp } from './csp.ts';
 import { kenney } from './kenney.ts';
 import { klaenge } from './klaenge.ts';
 import { snes } from './snes.ts';
+import { spielorte } from './spielorte.ts';
 import { themeCss } from './theme-css.ts';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -52,6 +53,7 @@ export default defineConfig({
     klaenge(),
     kenney(),
     snes(),
+    spielorte(),
     kataloge(),
     inhaltsbilder(),
     VitePWA({

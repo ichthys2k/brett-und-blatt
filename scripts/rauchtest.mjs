@@ -122,6 +122,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const contextOptions = { viewport, colorScheme: process.env.RAUCHTEST_FARBE === 'dark' ? 'dark' : 'light' };
 const newPage = async () => {
   const page = await browser.newPage(contextOptions);
+  await page.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
   // Jede Verletzung der Content-Security-Policy (#322) mitschreiben; sie gilt als Fehler.
   await page.addInitScript(() => {
     // Fester Zufall (mulberry32), zurücksetzbar je Spielstart; `randomSeed` der Engine liest `crypto.getRandomValues`.
@@ -284,6 +285,7 @@ try {
     const sizes = [[1024, 768], [1280, 800], [768, 1024], [390, 844], [1440, 900], [1920, 1080]];
     for (const [width, height, seatCount = count] of [...sizes, ...sizes.slice(4).map(([w, h]) => [w, h, 3])]) {
       const context = await browser.newContext({ viewport: { width, height } });
+      await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
       const ringPage = await context.newPage();
       await ringPage.goto(base);
       await ringPage.evaluate(
@@ -326,6 +328,7 @@ try {
   if (ids.includes('poker')) {
     for (const [width, height, count] of [[1280, 800, 10], [768, 1024, 10], [1024, 768, 6], [1280, 800, 2]]) {
       const context = await browser.newContext({ viewport: { width, height } });
+      await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
       const pokerPage = await context.newPage();
       await pokerPage.goto(base);
       await pokerPage.evaluate(
@@ -354,6 +357,7 @@ try {
     // Handy-Querformat (#378): Seitenleiste in ☰-Schublade, kein Überlauf in .poker-controls (auch bei eigenem Zug).
     for (const [width, height, count] of [[844, 390, 2], [740, 360, 2], [667, 375, 2], [667, 320, 2], [844, 390, 10]]) {
       const context = await browser.newContext({ viewport: { width, height } });
+      await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
       const pokerPage = await context.newPage();
       await pokerPage.goto(base);
       await pokerPage.evaluate(
@@ -382,6 +386,7 @@ try {
   for (const id of railGames.filter((game) => ids.includes(game))) {
     for (const [width, height] of [[844, 390], [740, 360], [667, 375], [667, 320]]) {
       const context = await browser.newContext({ viewport: { width, height } });
+      await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
       const railPage = await context.newPage();
       await railPage.goto(base);
       await startGame(railPage, id);
@@ -420,13 +425,15 @@ try {
   // Tisch, hat eine Zugliste und lässt sich per Tastatur ziehen; im Hochformat bleibt es beim flachen Spielfeld.
   // Schach hat in der Web-App sein eigenes 3D-Brett (`schach3d`), Turmbau den Stausee in Mutschelbach.
   const OWN_3D = new Set(['chess', 'tower-climb']);
+  // Wie `can3D` in `screens/Play.tsx`: die Brettspiele mit Brettstil außer Schiffe versenken.
+  const PORTRAIT_3D = new Set(['checkers', 'mill', 'reversi', 'go', 'gomoku', 'four-in-a-row', 'tic-tac-toe', 'ultimate-tic-tac-toe', 'ludo', 'chinese-checkers']);
   const tableGames = ids.filter((id) => !OWN_3D.has(id) && existsSync(new URL(`packages/games/${id}/src/tisch.ts`, root)));
   for (const id of tableGames) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page3d = await context.newPage();
     const errors = [];
     page3d.on('pageerror', (error) => errors.push(error.message));
-    await page3d.addInitScript((game) => localStorage.setItem(`brett-und-blatt:brett-3d:${game}`, '1'), id);
+    // Ohne gespeicherte Wahl: Jedes Spiel mit 3D-Tisch startet an seinem Ort in Mutschelbach von selbst in 3D (#2577).
     // Obstglocke: Die Uhr der Seite ist steuerbar, damit sie im offenen Zugfenster angehalten werden kann (siehe unten).
     if (id === 'fruit-bell') await page3d.clock.install();
     await page3d.goto(base);
@@ -603,14 +610,15 @@ try {
     }
     if (errors.length > 0) problems.push(`${where}: ${errors[0]}`);
     await context.close();
-    // Hochformat: Spiele mit 3D als Standard (z. B. Dame) laufen auch im Hochformat in 3D,
+    // Hochformat: Brettspiele (und die Dame als Standard) laufen mit gewählter 3D-Ansicht auch im Hochformat in 3D,
     // übrige Tisch-3D-Spiele bleiben im Hochformat flach.
     const portrait = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await portrait.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
     const pagePortrait = await portrait.newPage();
     await pagePortrait.addInitScript((game) => localStorage.setItem(`brett-und-blatt:brett-3d:${game}`, '1'), id);
     await pagePortrait.goto(base);
     await startGame(pagePortrait, id);
-    if (id === 'checkers') {
+    if (PORTRAIT_3D.has(id)) {
       await pagePortrait.locator('.bub-3d-canvas canvas').waitFor({ timeout: 20_000 });
       const widePortrait = await pagePortrait.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (widePortrait > 2) problems.push(`${id}: 3D im Hochformat ragt ${widePortrait}px über den Rand`);
@@ -647,6 +655,7 @@ try {
   // Pass-Seite (#145, #644): im Handy-Hochformat rollt nichts waagerecht, es gibt keine Fehler; Stufenkarte im „Stickerbuch“, Teilen-Dialog in der Übersicht.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -666,6 +675,7 @@ try {
   // Spielhelfer (#106): Übersicht und alle 5 Werkzeuge ohne Fehler und ohne waagerechtes Rollen.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));

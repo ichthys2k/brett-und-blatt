@@ -216,6 +216,7 @@ try {
   for (const [width, height] of SIZES) {
     for (const mode of ['controller', 'finger']) {
       const context = await browser.newContext({ viewport: { width, height }, hasTouch: mode === 'finger', isMobile: mode === 'finger' && width < 900 });
+      await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', (err) => errors.push(err.message));

@@ -162,6 +162,7 @@ async function toWebp(converter, png) {
 
 async function shoot(browser, converter, id, format, scheme) {
   const context = await browser.newContext({ ...FORMATS[format], colorScheme: SCHEMES[scheme], reducedMotion: 'reduce' });
+  await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
   try {
     const page = await context.newPage();
     const moves = MOVES[id] ?? DEFAULT_MOVES;
@@ -189,6 +190,7 @@ async function record(browser, id, scheme) {
   const dir = mkdtempSync(`${tmpdir()}/bub-clip-`);
   const size = FORMATS.tv.viewport;
   const context = await browser.newContext({ viewport: size, colorScheme: SCHEMES[scheme], recordVideo: { dir, size } });
+  await context.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
   const opened = Date.now();
   try {
     const page = await context.newPage();

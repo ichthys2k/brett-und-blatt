@@ -1,6 +1,6 @@
-import { setBoard3D, setBoard3DUnavailable, useBoard3D, useBoard3DUnavailable, useInputIntent } from '@brett-und-blatt/ui';
+import { setBoard3D, setBoard3DUnavailable, useBoard3D, useBoard3DAtPlace, useBoard3DUnavailable, useInputIntent } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
-import { beiSchauplatz, schauplatzFuer, setzeSchauplatz } from '@brett-und-blatt/tisch3d/schauplatzwahl';
+import { beiSchauplatz, schauplatzFuer } from '@brett-und-blatt/tisch3d/schauplatzwahl';
 import type { Chess3DProps } from '@brett-und-blatt/schach3d';
 import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
 
@@ -11,10 +11,10 @@ import { stepCursor } from '@brett-und-blatt/schach3d/choreo';
  */
 export function useChess3D(): boolean {
   const on = useBoard3D('chess');
-  const unavailable = useBoard3DUnavailable('chess');
-  // Testschalter Schachgarten: Die Miniaturwelt gibt es nur in 3D, ohne die gespeicherte Wahl zu ändern.
+  const amOrt = useBoard3DAtPlace('chess');
+  // Am Ort in Mutschelbach (#2577) startet das Brett in 3D, außer man hat 2D gewählt.
   const ort = useSyncExternalStore(beiSchauplatz, () => schauplatzFuer('chess'), () => null);
-  return on || (ort !== null && !unavailable);
+  return on || (ort !== null && amOrt);
 }
 
 export function Toggle3D({ on }: { on: boolean }) {
@@ -26,8 +26,6 @@ export function Toggle3D({ on }: { on: boolean }) {
       setBoard3DUnavailable('chess', false);
       setBoard3D('chess', true);
     } else {
-      // Ausschalten beendet auch die Ansicht des Schachgartens.
-      if (on) setzeSchauplatz(null);
       setBoard3D('chess', !on);
     }
   };
