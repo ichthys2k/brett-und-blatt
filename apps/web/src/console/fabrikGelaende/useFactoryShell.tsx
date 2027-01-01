@@ -66,6 +66,8 @@ export function useFactoryShell(
   guide?: (building: boolean) => ReactNode,
   /** Ein Gast (Gleise) hat gerade die Bedienung: Dann ruhen „Bauen“, neuer Bauplatz und Lager samt ihren Tasten. */
   busy = false,
+  /** Erst die Starthilfe (bauen), dann führt `guide` weiter. */
+  starterFirst = false,
 ) {
   const [here, setHere] = useState<Here>(NOWHERE);
   const near = here.area !== null;
@@ -166,9 +168,13 @@ export function useFactoryShell(
     else if (act && (offered || !digs.current)) act();
   });
   // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
-  const starter = useFactoryGuide(loaded?.runner ?? null, scope, !guide && ((offered && nearest < 2) || building), building);
-  // Die eigene Bahn führt an jedem Platz, die Starthilfe nur an Hang und Talplatz.
-  const mats = guide && loaded && (offered || building) ? guide(building) : starter;
+  // Die eigene Bahn führt an jedem Platz, die Starthilfe allein nur an Hang und Talplatz.
+  const ahead = guide && loaded && (offered || building) ? () => guide(building) : undefined;
+  const starter = useFactoryGuide(
+    loaded?.runner ?? null, scope, (!guide || starterFirst) && ((offered && (nearest < 2 || starterFirst)) || building), building,
+    starterFirst ? ahead : undefined,
+  );
+  const mats = ahead && !starterFirst ? ahead() : starter;
   const offer = useRef(offered);
   offer.current = offered;
   const context = useCallback(() => offer.current, []);
@@ -261,7 +267,7 @@ export function useFactoryShell(
     </button>
   );
   /** `extra`: ein Knopf eines Gasts (Gleise), der neben „Bauen“ steht statt frei über dem Bild. */
-  const overlay = (extra?: ReactNode, /** Die gemeinsame Leiste des Fabrikspiels (`FactoryBar`); `dig`: die Grabstelle. */ game?: { dig: { current: { x: number; z: number; yaw: number } | null }; hasRail: boolean; openRail: () => void }): ReactNode => {
+  const overlay = (extra?: ReactNode, /** Die gemeinsame Leiste des Fabrikspiels (`FactoryBar`); `dig`: die Grabstelle. */ game?: { dig: { current: { x: number; z: number; yaw: number } | null }; hasRail: boolean; openRail: () => void; plan?: (() => void) | null }): ReactNode => {
     openRail.current = game?.openRail ?? null;
     return (
     <>
@@ -281,6 +287,7 @@ export function useFactoryShell(
             build={offered ? build : null}
             store={before && offered ? benutzen : null}
             hasRail={game.hasRail}
+            plan={game.plan ?? null}
             rail={extra}
             buildHint={before ? padlessHint : hint}
             storeHint={inputSource === 'gamepad' ? ' (LT)' : hint && ' (E)'}

@@ -125,7 +125,7 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 
 ## Geländeaufträge (Paket G6, 31.12.2026)
 
-Unter `#/welt/mutschelbach?stadtwelt=…&auftrag=1` (unverlinkt), in Klassenstädten und der öffentlichen Stadt, nicht in Welten mit Freunden.
+In Klassenstädten gehören Geländeaufträge seit dem 1.1.2027 dazu (Entscheidung Cornelius); in der öffentlichen Stadt nur unter `?stadtwelt=offen&auftrag=1` (unverlinkt), nicht in Welten mit Freunden.
 
 - Ins Netz geht nur die Form (zwei Ecken, Art, Höhe); Sollpunkte rechnet jedes Gerät und der Server selbst.
 - Klassenstadt: Alle dürfen anhalten, umstellen, abbrechen. Öffentlich: nur die Person selbst, höchstens vier offene Aufträge je Person.

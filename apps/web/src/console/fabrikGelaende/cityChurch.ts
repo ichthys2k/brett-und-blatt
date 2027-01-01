@@ -7,14 +7,14 @@ import { PROJECTS, progressOf, type Progress } from '@brett-und-blatt/fabrik-gel
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { KIRCHPLATZ } from '@brett-und-blatt/world-mutschelbach';
 import { stadtNeuAn } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
-import { projectAt, projectsOn, type ProjectView } from './projectSite';
+import { projectAt, projectsAsked, type ProjectView } from './projectSite';
 
 /** So viel größer als auf der Baustelle: rund 25 m lang und 27 m hoch. */
 export const CHURCH_SCALE = 1.5;
 /** Mitte zwischen Westwand und Ostende des Turms, in den Maßen der Zeichnung. */
 const MIDDLE = 5.5;
 
-export const cityChurchOn = (): boolean => projectsOn() && stadtNeuAn(globalThis.location?.hash ?? '');
+export const cityChurchOn = (): boolean => projectsAsked() && stadtNeuAn(globalThis.location?.hash ?? '');
 
 const sum = (parts: readonly number[]): number => parts.reduce((a, b) => a + b, 0);
 
