@@ -21,7 +21,7 @@ import { inMauer, KIRCHBERG, NEUE_TORE, QUARTIERE, viertelName } from '../src/st
 import { TOR_PFOSTEN } from '../src/stadtNeu/pfosten';
 import { ohneNeueStadt } from '../src/stadtNeu/an';
 import { kartenEintraege } from '../src/karte/namen';
-import { TOR_MASSE, bauTor } from '../src/tor/bauen';
+import { TOR_MASSE, bauTor, bauZeiger, deutscheZeit } from '../src/tor/bauen';
 import { mauerFlaechen, NEUE_GEBIETE, neueViertelEintraege } from '../src/stadtNeu/karte';
 
 const basis = holeSpielWelt();
@@ -298,5 +298,20 @@ describe('Stadt neu: Tübinger Tor', () => {
     expect(netz.dreiecke).toBeLessThan(14_000);
     expect(netz.p.every(Number.isFinite)).toBe(true);
     expect(Math.min(...netz.p.filter((_, i) => i % 3 === 1))).toBeGreaterThan(-0.1);
+  });
+
+  it('die Uhren gehen nach deutscher Zeit, auch in der Sommerzeit', () => {
+    expect(deutscheZeit(Date.UTC(2027, 0, 1, 15, 32))).toEqual({ stunde: 16, minute: 32 });
+    expect(deutscheZeit(Date.UTC(2027, 6, 1, 22, 5))).toEqual({ stunde: 0, minute: 5 });
+  });
+
+  it('die Zeiger drehen sich mit der Zeit und bleiben an den Zifferblättern', () => {
+    const drei = bauZeiger(0, 0, 3, 0);
+    expect(drei.p).not.toEqual(bauZeiger(0, 0, 9, 30).p);
+    expect(drei.p.every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < drei.p.length; i += 3) {
+      expect(Math.abs(drei.p[i]!)).toBeLessThanOrEqual(1.35);
+      expect(Math.abs(Math.abs(drei.p[i + 2]!) - TOR_MASSE.turmT)).toBeLessThanOrEqual(0.3);
+    }
   });
 });

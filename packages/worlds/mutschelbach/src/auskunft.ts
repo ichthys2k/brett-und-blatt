@@ -2,6 +2,7 @@
  * Die Auskunft am Markt (Etappe 3 des Wegweiser-Plans): eine Figur, die man „Wo ist …?“ fragt. Nur feste Auswahl, kein
  * Freitext. Die Ziele kommen wie bei den Wegweisern aus den Einträgen der Karte. Rein, ohne three, React und DOM.
  */
+import { STADT_NEU } from './stadtNeu/an';
 import { kartenEintraege } from './karte/namen';
 import { freierStand, wegZiele, type WegZiel } from './wegweiser';
 import type { Welt } from './welt';
@@ -27,7 +28,8 @@ export function auskunftStand(welt: Welt, hoeheAn: (x: number, z: number) => num
 export function auskunftZiele(welt: Welt, gruppe: Gruppe): WegZiel[] {
   if (gruppe === 'spiele')
     return kartenEintraege(welt).flatMap((e) =>
-      e.id.startsWith('portal-') && e.id !== 'portal-bibliothek' && e.id !== 'portal-vr-app' ? [{ id: e.id, name: e.name, x: e.x, z: e.z, zeichen: 'portal' as const, farbe: e.farbe ?? '#8a2c9e' }] : [],
+      // Das Minigolf hat in der neuen Stadt kein Tor; dafür steht der Park selbst da.
+      (e.id === 'minigolf' && STADT_NEU) || (e.id.startsWith('portal-') && e.id !== 'portal-bibliothek' && e.id !== 'portal-vr-app') ? [{ id: e.id, name: e.name, x: e.x, z: e.z, zeichen: 'portal' as const, farbe: e.farbe ?? '#8a2c9e' }] : [],
     );
   // Am Markt steht man schon.
   return wegZiele(welt).filter((z) => z.id !== 'viertel-markt' && z.id.startsWith('land-') === (gruppe === 'laender'));

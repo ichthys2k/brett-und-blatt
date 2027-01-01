@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ankunftVon, buildWelt, naechsterOrt, ORTE, SPAWN, STADT_R, stadtteilAt, STADTTEILE, tischSpiel } from '../src';
 
 const PORTALE = [
-  'kloetzchenland', 'schneeball', 'minigolf', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer',
+  'kloetzchenland', 'schneeball', 'rumpelpfad', 'sammelfieber', 'gipfelhuepfer',
   'farbenland', 'schneeball-arena',
   'brezelbach-3d', 'dorf', 'spielwiese', 'bewegungslabor', 'vr-app', 'bibliothek', 'pairs', 'whisper-wood', 'color-and-shape',
   'marketplace', 'treasure-ladder', 'color-sorter', 'grafschaft', 'black-peter', 'monastery-garden', 'mill', 'duck-rally', 'figurenzauber', 'figurenzauber-altstadt', 'figurenzauber-schule', 'knowledge-wheel',
@@ -11,11 +11,13 @@ const PORTALE = [
 
 describe('Orte der Stadt', () => {
   const welt = buildWelt();
-  it('hat alle fünfunddreißig Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
+  it('hat alle vierunddreißig Portal-Kennungen genau einmal, in den richtigen Gruppen', () => {
     const portale = ORTE.filter((o) => o.art === 'portal');
     expect(portale.map((o) => (o.art === 'portal' ? o.ziel : '')).sort()).toEqual([...PORTALE].sort());
     const gruppe = (g: string) => portale.filter((o) => o.art === 'portal' && o.gruppe === g).length;
-    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen'), gruppe('ortschaft')]).toEqual([8, 5, 1, 22]);
+    expect([gruppe('abenteuer'), gruppe('experiment'), gruppe('lernen'), gruppe('ortschaft')]).toEqual([7, 5, 1, 22]);
+    // In der neuen Stadt liegt der Minigolf-Park vor dem Tor: Schneeball Royale steht an der Stelle des früheren Golftors.
+    expect(ORTE.find((o) => o.id === 'portal-schneeball')).toMatchObject({ x: 21.6, z: 36.6 });
   });
 
   it('hat eindeutige Kennungen und zwölf Tische, vier je Rubrik', () => {

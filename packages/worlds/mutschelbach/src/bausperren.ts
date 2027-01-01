@@ -74,6 +74,7 @@ export const BAUSPERREN_LISTE: ReadonlyArray<readonly [string, number, number, n
   ['Marktstände', 151, -645, 2.5, 2.5],
   ['Wer hat …?', -650, 503, 2.5, 2.5],
   ['Obstglocke', 770, -177, 2.5, 2.5],
+  ['Schönbergturm', 18, 640, 7, 6],
   ['Turniertafel', 5.2, -5.2, 2.5, 2.5],
   ['Schwarzes Brett', -5.2, -5.2, 2.5, 2.5],
   ['Spiegel', 33, -9.4, 2.5, 2.5],

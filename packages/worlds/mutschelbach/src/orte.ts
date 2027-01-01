@@ -1,4 +1,5 @@
 import { tischSlot, tischSpielAm, type TischRubrik } from '@brett-und-blatt/world-dorf/tische';
+import { STADT_NEU } from './stadtNeu/an';
 import { baueRathausSaal, BIBLIOTHEK_PORTAL, RATHAUS_FLAECHE } from './rathaus';
 import { Bau, bannerLage, platte, satteldach, turm } from './bau';
 import { baueFahnenmasten } from './fahnen';
@@ -105,10 +106,10 @@ function brettgasseTische(): Ort[] {
 }
 
 /* ------------------------------------------------------------------------------------------------ */
-/* Abenteuerviertel (Südosten): Portalplatz, acht Tore ringsum; im Norden bleibt in der Mitte der Zugang frei.          */
+/* Abenteuerviertel (Südosten): Portalplatz, Tore ringsum; im Norden bleibt in der Mitte der Zugang frei.          */
 /* ------------------------------------------------------------------------------------------------ */
 
-const ABENTEUER: readonly { ziel: string; name: string; stil: string; x: number; z: number; drehung: 0 | 90 | 180 | 270 }[] = [
+const ABENTEUER_ALT: readonly { ziel: string; name: string; stil: string; x: number; z: number; drehung: 0 | 90 | 180 | 270 }[] = [
   { ziel: 'schneeball', name: 'Schneeball Royale: Arena', stil: 'schnee', x: 21.6, z: 27, drehung: 90 },
   { ziel: 'minigolf', name: 'Minigolf', stil: 'gruen', x: 21.6, z: 36.6, drehung: 90 },
   { ziel: 'kloetzchenland', name: 'Klötzchenland', stil: 'nether', x: 33.6, z: 45.6, drehung: 180 },
@@ -119,6 +120,13 @@ const ABENTEUER: readonly { ziel: string; name: string; stil: string; x: number;
   { ziel: 'farbenland', name: 'Farbenland', stil: 'farbe', x: 26.4, z: 18, drehung: 0 },
   { ziel: 'schneeball-arena', name: 'Schneeball-Arena', stil: 'arena', x: 40.8, z: 18, drehung: 0 },
 ];
+
+/* In der neuen Stadt liegt der Minigolf-Park direkt vor dem Nordtor: Sein Tor entfällt, das Tor von Schneeball Royale rückt an
+   dessen Platz. */
+const GOLFTOR = ABENTEUER_ALT.find((p) => p.ziel === 'minigolf')!;
+const ABENTEUER = STADT_NEU
+  ? ABENTEUER_ALT.filter((p) => p !== GOLFTOR).map((p) => (p.ziel === 'schneeball' ? { ...p, x: GOLFTOR.x, z: GOLFTOR.z, drehung: GOLFTOR.drehung } : p))
+  : ABENTEUER_ALT;
 
 /* ------------------------------------------------------------------------------------------------ */
 /* Forschungslabor (Gelehrtenviertel im Südwesten): Fachwerkhaus als Fassade, dahinter eine offene Laborhalle.            */

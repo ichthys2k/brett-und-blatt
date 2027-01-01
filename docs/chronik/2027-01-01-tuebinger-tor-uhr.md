@@ -1,0 +1,1 @@
+**1.1.2027 – Uhren am Tübinger Tor gehen richtig.** Die beiden Zifferblätter des Tors (neue Stadt) zeigen die deutsche Uhrzeit (Europe/Berlin), nicht die Spielzeit von Himmel und Licht. Die Zeiger sind ein eigenes Netz (`bauZeiger` und `deutscheZeit` in `packages/worlds/mutschelbach/src/tor/bauen.ts`), `ui/TuebingerTor.tsx` stellt sie jede Minute. Refs #2577.
