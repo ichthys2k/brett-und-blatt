@@ -5,7 +5,7 @@
 import { WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { EMPTY_BAG, EMPTY_GEAR, disownHeaps, type Heap, type Pit, type Station, type StationKind, type Worksite } from '@brett-und-blatt/werkort';
 import { HEIGHT_MAX, HEIGHT_MIN, MATERIALS, MAX_ORDER_POINTS, type TerrainOrder } from '@brett-und-blatt/gelaende';
-import { PLAN_STEP, planTargets, type PlanShape } from './plan';
+import { PLAN_STEP, planTargets, type PlanShape, DUMP_ONLY, dumpMaterialsOf } from './plan';
 import type { Spot } from './aim';
 import { LEAD, columnText, readColumn, readSoilKey, type Chronicle, type RestoreCommand, type RestoreStation } from './chronicle';
 import type { Deed } from './deeds';
@@ -68,7 +68,7 @@ const isSpot = (v: unknown): boolean => {
 const isShape = (v: unknown): boolean => {
   const s = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
   return (s.kind === 'flat' || s.kind === 'ramp' || s.kind === 'dig' || s.kind === 'dump') && isInt(s.step) && Math.abs(s.step) <= 20
-    && (s.level === undefined || (isInt(s.level) && s.level * PLAN_STEP >= HEIGHT_MIN && s.level * PLAN_STEP <= HEIGHT_MAX)) && isSpot(s.a) && isSpot(s.b)
+    && (s.level === undefined || (isInt(s.level) && s.level * PLAN_STEP >= HEIGHT_MIN && s.level * PLAN_STEP <= HEIGHT_MAX)) && (s.only === undefined || (typeof s.only === 'string' && Object.hasOwn(DUMP_ONLY, s.only))) && isSpot(s.a) && isSpot(s.b)
     && Math.abs((s.a as { i: number }).i - (s.b as { i: number }).i) < MAX_ORDER_POINTS && Math.abs((s.a as { j: number }).j - (s.b as { j: number }).j) < MAX_ORDER_POINTS;
 };
 
@@ -254,7 +254,7 @@ export class LiveDigWork extends DigWork {
       if (!targets?.some(({ i, j, cm }) => this.cm(i, j) !== cm)) return;
       const before = this.ordersNow;
       this.ordersNow = before.filter((o) => !o.done);
-      const order = super.giveOrder(targets);
+      const order = super.giveOrder(targets, { dumpMaterials: dumpMaterialsOf(c.shape) });
       if (!order) {
         this.ordersNow = before;
         return;

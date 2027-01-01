@@ -14,7 +14,7 @@ import { WARE, WARES, type WareId } from '@brett-und-blatt/fabrik';
 import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
-import { planTargets, type PlanShape, isBatter } from './plan';
+import { planTargets, type PlanShape, isBatter, dumpMaterialsOf } from './plan';
 import { heapSpot, nextOrderJob, orderState, renewJob, scopedSite, type OrderJob, type OrderScope, type OrderSite, type OrderState, spareUnits } from './orders';
 import { layAt } from './heaps';
 import { type Depot, broughtTo, goodsLeft, jobPoints, needsFactory, type JobSite } from './jobs';
@@ -126,6 +126,8 @@ export interface OrderExtras {
   ref?: string;
   /** Von einer Stützmauer gehalten; hier rutscht nichts. */
   walled?: TerrainOrder['walled'];
+  /** Was beim Aufschütten darauf darf; leer = alles. */
+  dumpMaterials?: TerrainOrder['dumpMaterials'];
 }
 
 /** Ein gebautes Gleis: die Kennung seines Auftrags und die Punkte, auf denen es liegt. */
@@ -720,7 +722,7 @@ export class DigWork implements LiveField {
   /** Gibt in Auftrag, was in der Oberfläche geplant wurde; `false` = es geht nicht. */
   givePlan(shape: PlanShape): boolean {
     const targets = planTargets(this, shape);
-    return targets !== null && this.giveOrder(targets) !== null;
+    return targets !== null && this.giveOrder(targets, { dumpMaterials: dumpMaterialsOf(shape) }) !== null;
   }
 
   /** Darf diese Person den Auftrag anhalten, umstellen oder abbrechen? */
@@ -1253,8 +1255,8 @@ export class DigWork implements LiveField {
   }
 }
 
-const newOrder = (id: string, targets: readonly OrderPoint[], { origin = 'manual', ref = '', walled = [] }: OrderExtras = {}): TerrainOrder =>
-  ({ id, origin, ref, by: '', prio: 1, paused: false, done: false, dumpMaterials: [], targets, walled });
+const newOrder = (id: string, targets: readonly OrderPoint[], { origin = 'manual', ref = '', walled = [], dumpMaterials = [] }: OrderExtras = {}): TerrainOrder =>
+  ({ id, origin, ref, by: '', prio: 1, paused: false, done: false, dumpMaterials, targets, walled });
 
 /** Dieselbe Liste, `n`-mal so viel. */
 const times = (needs: readonly Need[], n: number): Need[] => needs.map((need) => ({ ...need, count: need.count * n })).filter(({ count }) => count > 0);

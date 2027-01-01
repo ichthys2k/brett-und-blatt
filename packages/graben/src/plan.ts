@@ -2,7 +2,7 @@
  * Eingabehilfen für Geländeaufträge (#2577, Paket G4): Aus zwei Ecken und einer Höhe werden Sollpunkte. Rein und ganzzahlig;
  * was davon geht, sagt `checkOrder`.
  */
-import { MAX_ORDER_POINTS, ORDER_STEP, ORDER_TOLERANCE, diagonalStep, flat, ramp, withBatter, type Cm, type HeightField, type OrderPoint, type RampSide, type TerrainOrder } from '@brett-und-blatt/gelaende';
+import { MAX_ORDER_POINTS, ORDER_STEP, ORDER_TOLERANCE, diagonalStep, flat, ramp, withBatter, type Cm, type HeightField, type OrderPoint, type RampSide, type TerrainOrder, type MaterialId } from '@brett-und-blatt/gelaende';
 
 /** Ebene, Rampe, nur abtragen (`dig`) oder nur aufschütten (`dump`), beides höchstens bis zur gewählten Höhe. */
 export type PlanKind = 'flat' | 'ramp' | 'dig' | 'dump';
@@ -20,7 +20,16 @@ export interface PlanShape {
   step: number;
   /** Feste Zielhöhe in halben Metern, bei der Rampe am Ende an der zweiten Ecke; dann zählt `step` nicht. */
   level?: number;
+  /** Nur bei der Kippe: Was darauf darf; ohne Angabe alles. */
+  only?: DumpOnly;
 }
+
+/** Wonach sich eine Kippe einschränken lässt, mit den Stoffnummern des Höhenvertrags. */
+export const DUMP_ONLY = { soil: [1], clay: [2], sand: [3, 7], lime: [4] } as const satisfies Record<string, readonly MaterialId[]>;
+export type DumpOnly = keyof typeof DUMP_ONLY;
+
+/** Die Stoffe, die auf diesen Auftrag dürfen; leer = alle. */
+export const dumpMaterialsOf = ({ kind, only }: PlanShape): readonly MaterialId[] => (kind === 'dump' && only ? DUMP_ONLY[only] : []);
 
 export const PLAN_STEP: Cm = 50;
 

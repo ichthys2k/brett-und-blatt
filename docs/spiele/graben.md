@@ -114,6 +114,7 @@ Paket G5, `packages/graben/src/orders.ts`. Aufgerufen wird es allein von den Arb
 
 - `DigWork.workOrder()` führt je Aufruf genau einen Handgriff aus (fällen, graben, schütten). Wie oft, bestimmt der Aufrufer; das Nachrutschen rechnet weiter `step`.
 - Für mehrere Arbeiter zugleich: `nextOrderJob(scope)` plant nur, was `scope` zulässt (Punkte, Art, freie Haufen), `workOrder(job)` führt genau diesen Handgriff aus, soweit er dann noch geht (`renewJob`), sonst `null`.
+- Bei einer Kippe lässt sich wählen, was darauf darf: alles, nur Erde, Lehm, Sand oder Kalk (`only` in `plan.ts`). Was ein Auftrag erlaubt, stand schon immer im Stand.
 - Aushub liegt als Erdhaufen links neben dem ersten Sollpunkt des Auftrags und wird von dort verschüttet, ohne Zwischenstand unterwegs.
 - Was keine Aufschüttung braucht und eine Ware ist (Lehm, Sand, Kalk, Erze, Salz), tragen die Arbeiter der eigenen Fabrik in ganzen Waren ins Lager: in ein Lagerhaus, das sie nimmt, sonst ins Baulager, wenn sich damit bauen lässt. Ohne passendes Lager in Reichweite bleibt es im Boden. Erde nimmt kein Lager.
 - Gegraben wird nur, solange eine Aufschüttung noch Platz für den Stoff hat. Sonst meldet `orderState` `no-destination`, ohne Erde zum Schütten `no-material`.

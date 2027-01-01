@@ -88,3 +88,14 @@ describe('Anschluss an einen Auftrag', () => {
     expect(planTargets(flatGround, { kind: 'flat', a: { i: 0, j: 0 }, b: { i: 2, j: 2 }, step: 0 })).toHaveLength(9);
   });
 });
+
+describe('Kippe nur für bestimmte Stoffe', () => {
+  it('nimmt die Auswahl in den Auftrag mit und lässt sie beim Laden stehen', () => {
+    const work = new DigWork(createWorksite('w'), place());
+    expect(work.givePlan({ kind: 'dump', a: { i: 10, j: 10 }, b: { i: 11, j: 11 }, step: 2, only: 'sand' })).toBe(true);
+    expect(work.orders[0]!.dumpMaterials).toEqual([3, 7]);
+    const read = loadWorksite(saveWorksite(work.snapshot()), { ground: 1, strata: 1 });
+    expect(read.ok && read.worksite.orders[0]!.dumpMaterials).toEqual([3, 7]);
+  });
+});
+

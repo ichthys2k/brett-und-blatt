@@ -2,8 +2,8 @@
  * Gelände planen (#2577, Paket G4): Zwei Ecken dort setzen, wo die Figur steht, Form und Höhe wählen und in Auftrag geben;
  * darunter die laufenden Aufträge. Alles geht über gewöhnliche Knöpfe und Fenster, also mit Finger, Maus und Controller.
  */
-import { CELL_M, orderProgress, type TerrainOrder } from '@brett-und-blatt/gelaende';
-import { PLAN_STEP, planTargets, plannedCm, type DigWork, type GridSpot, type PlanKind } from '@brett-und-blatt/graben';
+import { CELL_M, orderProgress, type TerrainOrder, MATERIALS } from '@brett-und-blatt/gelaende';
+import { PLAN_STEP, planTargets, plannedCm, type DigWork, type GridSpot, type PlanKind, type DumpOnly } from '@brett-und-blatt/graben';
 import { KnsActionRow, KnsButton, KnsChoiceRow, KnsDialog, KnsInfoRow, KnsSection, KnsStepperRow } from '@brett-und-blatt/ui';
 import { useMemo, useState } from 'react';
 import { inWares, marksOf, reasonText, type PlanMark } from './planMarks';
@@ -14,6 +14,13 @@ const KINDS: readonly { value: PlanKind; label: string }[] = [
   { value: 'ramp', label: 'Rampe' },
   { value: 'dig', label: 'Abtragen' },
   { value: 'dump', label: 'Kippe' },
+];
+const ONLY: readonly { value: DumpOnly | 'all'; label: string }[] = [
+  { value: 'all', label: 'Alles' },
+  { value: 'soil', label: 'Erde' },
+  { value: 'clay', label: 'Lehm' },
+  { value: 'sand', label: 'Sand' },
+  { value: 'lime', label: 'Kalk' },
 ];
 const PRIOS = [
   { value: '0', label: 'später' },
@@ -43,6 +50,9 @@ export interface Planning {
   window: React.ReactNode;
 }
 
+/** Die erlaubten Stoffe einer Kippe, zum Lesen. */
+const wanted = ({ dumpMaterials }: TerrainOrder): string => MATERIALS.filter((m) => dumpMaterials.includes(m.id)).map((m) => m.name).join(', ');
+
 /** Warum an einem Auftrag gerade niemand weiterkommt, oder was noch fehlt. */
 function stateText(work: DigWork, order: TerrainOrder, helpers: Helpers): string {
   const left = orderProgress(order, work);
@@ -57,7 +67,9 @@ function stateText(work: DigWork, order: TerrainOrder, helpers: Helpers): string
     case 'no-destination':
       return `${rest}. Wohin damit? Gib eine Kippe in Auftrag oder baue ein Lagerhaus (Erde nimmt es nicht).`;
     case 'no-material':
-      return `${rest}. Es fehlt Erde. Gib dazu ein Abtragen in Auftrag.`;
+      return order.dumpMaterials.length > 0
+        ? `${rest}. Es fehlt, was auf diese Kippe darf (${wanted(order)}). Gib dazu ein Abtragen in Auftrag.`
+        : `${rest}. Es fehlt Erde. Gib dazu ein Abtragen in Auftrag.`;
     case 'blocked':
       return `${rest}. Der Rest liegt unter etwas, das bleiben muss, oder braucht eine bessere Hacke.`;
     default:
@@ -76,6 +88,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
   /** Feste Zielhöhe in halben Metern; `null` = so hoch wie der Boden an der Bezugsecke. */
   const [level, setLevel] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const [only, setOnly] = useState<DumpOnly | 'all'>('all');
   const [picking, setPicking] = useState(false);
   /** Worüber Maus oder Zielkreuz gerade stehen, als zweite Ecke zur Probe. */
   const [over, setOver] = useState<GridSpot | null>(null);
@@ -89,6 +102,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
     setA(null);
     setB(null);
     setLevel(null);
+    setOnly('all');
     setFailed(false);
     setPicking(false);
     setOver(null);
@@ -143,7 +157,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
     else setA(spot);
   };
   const give = () => {
-    if (work?.givePlan({ kind, a: a!, b: b!, step: 0, level: height })) {
+    if (work?.givePlan({ kind, a: a!, b: b!, step: 0, level: height, ...(kind === 'dump' && only !== 'all' ? { only } : {}) })) {
       reset();
       return;
     }
@@ -177,6 +191,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
         <>
           <KnsChoiceRow label="Form" hint={HINTS[kind]} value={kind} choices={KINDS} onChange={setKind} />
           <KnsStepperRow label="Zielhöhe" hint={`${joins === undefined ? 'Boden' : 'Auftrag'} an der ${kind === 'ramp' ? 'zweiten' : 'ersten'} Ecke: ${metres(ground / 100)}`} value={height} min={Math.min(base - RANGE, height)} max={Math.max(base + RANGE, height)} onChange={setLevel} format={(n) => metres((n * PLAN_STEP) / 100)} />
+          {kind === 'dump' && <KnsChoiceRow label="Was darf darauf?" value={only} choices={ONLY} onChange={setOnly} />}
           <KnsInfoRow label="Abtragen" value={inWares(preview.cut)} />
           <KnsInfoRow label="Aufschütten" value={inWares(preview.fill)} />
           {(why || failed) && <p role="status">{why ?? 'Hier geht das gerade nicht.'}</p>}
