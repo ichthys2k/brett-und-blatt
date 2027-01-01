@@ -31,7 +31,7 @@ export type KartenDing =
 
 /** Blocker, die auf der Karte als Gebäude bzw. Mauer erscheinen. */
 const DACH = /^(haus|fuell-haus|brettgasse-haeuser|rathaus|gasthaus|laden|marienkirche|schachturm|labor$|markt|stadtneu-haus|stadtneu-glockenturm)/;
-/* Die Herkünfte `stadtneu-…`, `viertel-wirtshaus-…` und die Bahnhofstore gibt es nur in der neuen Stadt (`stadt=neu`). */
+/* Die Herkünfte `stadtneu-…`, `viertel-wirtshaus-…` und die Bahnhofstore gibt es nur in der neuen Stadt. */
 const MAUER = /^(stadtmauer|achalm|tuebinger-tor|nordtor|gartentor|bahnhofstor|stadtneu-(mauer|zeile|kirchberg)|viertel-wirtshaus-(mauer|tor))/;
 
 /** Kantenlänge eines Ablagefelds in Metern. */

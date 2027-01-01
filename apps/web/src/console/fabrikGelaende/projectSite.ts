@@ -69,7 +69,7 @@ const search = (hill: Hill, kind: ProjectId, barred: (x: number, z: number) => b
   return findPlace(hill, kind, (x, z) => occupied?.(x, z) === true || barred(x, z), (cell) => onVillage(hill, cell));
 };
 
-/** Wo ein neues Projekt beginnt; sonst der Grund. Mit `stadt=neu` nicht in der neuen Stadt, außer der Kirche. */
+/** Wo ein neues Projekt beginnt; sonst der Grund. In der neuen Stadt nicht in der neuen Stadt, außer der Kirche. */
 export function newPlace(hill: Hill, kind: ProjectId): Place | string {
   const place = search(hill, kind, STADT_NEU ? cityBars(kind) : undefined);
   if (place) return place;

@@ -12,9 +12,14 @@ import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { createWorksite } from '@brett-und-blatt/werkort';
 import { DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import { cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { closeCity } from '../src/console/fabrikGelaende/citySperre';
 import { Runner } from '../src/console/fabrikGelaende/runner';
+
+// Der Stand mit Bauten in der Sperrfläche entsteht in der alten Stadt; die Sperre schaltet die Probe selbst ein.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 const TYPE = BUILDING['stack-yard']!;
 

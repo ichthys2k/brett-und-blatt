@@ -148,6 +148,7 @@ import { Rutschbahn } from './Rutschbahn';
 import { landschaftenFuer, STADT_WETTER } from '../landschaften';
 import { baueBiome } from '../biome';
 import { mitFelsen } from '../felsen';
+import { FERNSICHT } from './fernDunst';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
 import { WildWood, clearedTrees, wildSource } from '../wildwald';
@@ -222,7 +223,9 @@ import { forestSource, openForest } from '../forst';
 import { marbachBlocker } from '../pferd/marbach';
 import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
-import { spielorteAn } from '../spielorte';
+import { SPIELORTE, spielorteAn } from '../spielorte';
+import { trenneSpielorte } from '../spielorte/schichten';
+import { SpielortSchicht } from './SpielortSchicht';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
 import { STADT_NEU } from '../stadtNeu/an';
 import { mitNeuerStadt } from '../stadtNeu/viertel';
@@ -230,6 +233,8 @@ import { istErsetzt } from '../fachwerk/brettgasse';
 import { haustueren, type Haustuer } from '../nebenwelt/stuben';
 import { Fachwerk } from './Fachwerk';
 import { TuebingerTor } from './TuebingerTor';
+import { Schoenbergturm } from './Schoenbergturm';
+import { imSchoenberg, schoenbergColliders } from '../schoenberg/plan';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -395,9 +400,10 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   const siebRef = useRef<Sieb | null>(null);
   const sieb = siebAn && !vr.presenting ? siebRef : null;
   // Unter `stadt=neu` zeichnet `Fachwerk` die Häuser der Brettgasse; ihre alten Teile bleiben nur als Hindernis in der Welt.
-  const [ferne, nah] = useMemo(() => {
-    const teile = siebAn ? welt.teile.filter((p) => !istErsetzt(p)) : welt.teile;
-    return [teile.filter(istFerne), teile.filter((p) => !istFerne(p))];
+  // Die Schauplätze draußen zeichnet `SpielortSchicht` erst in ihrer Nähe.
+  const [ferne, nah, ortsGruppen] = useMemo(() => {
+    const { rest, gruppen } = trenneSpielorte(siebAn ? welt.teile.filter((p) => !istErsetzt(p)) : welt.teile, SPIELORTE.map((o) => o.id));
+    return [rest.filter(istFerne), rest.filter((p) => !istFerne(p)), gruppen];
   }, [welt, siebAn]);
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   // Blickpunkt der Stadt: bleibt stehen, solange man in einer Nebenwelt ist, so ist sie beim Zurückkommen gleich da.
@@ -573,7 +579,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       blockiert: (x, z, radius, unten) => {
         const y = unten + radius;
         const hart = welt.kollision.blockedAt(x, z, radius, y) || biomKollision.blockedAt(x, z, radius, y) || Boolean(werkKollision?.blockedAt(x, z, radius, y));
-        if (hart || inKartenOrt(x, z, unten + radius, radius) || imBaustein(x, z, unten) || imTor(x, z, unten) || imSeeBau(x, z, unten)) return true;
+        if (hart || inKartenOrt(x, z, unten + radius, radius) || imBaustein(x, z, unten) || imTor(x, z, unten) || imSeeBau(x, z, unten) || imSchoenberg(x, z, unten + radius, welt.relief, radius)) return true;
         const fern = fernKacheln.at(Math.floor(x / ABSCHNITT), Math.floor(z / ABSCHNITT));
         if (!fern) return false;
         let k = fernKollision.current.get(fern);
@@ -612,7 +618,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y), ...kartenColliders()],
+      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y), ...kartenColliders(), ...schoenbergColliders(welt.relief)],
       platforms: PLATTFORMEN,
       sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker, ...(werkBlocker ?? [])] }, undefined, (ix, iz) => fernJetzt.current.at(ix, iz)?.blocker ?? [], [
         // Dächer, Obergeschosse und Dinge ohne eigenen Block (`../festigkeit.ts`).
@@ -829,9 +835,11 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       <Suspense fallback={null}>
         <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
+        {!vr.presenting && <SpielortSchicht gruppen={ortsGruppen} focusRef={stadtFokus} sicht={orteSicht} outline={kontur} blenden={FERNSICHT} />}
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
         {siebAn && <Fachwerk welt={welt} sieb={sieb?.current ?? undefined} state={state} />}
         {siebAn && <TuebingerTor />}
+        <Schoenbergturm relief={welt.relief} sparsam={sparsam} />
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         {(onLadeschritt || SPAETER) && <StadtFertig onLadeschritt={onLadeschritt} />}
@@ -939,7 +947,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const bautRef = useRef(baut);
   bautRef.current = baut;
   const werkStart = werk?.start;
-  // Testschalter der Spiel-Schauplätze (`spielorte/`), gelesen einmal beim Betreten.
+  // Die Spiel-Schauplätze (`spielorte/`), gelesen einmal beim Betreten.
   const spielorte = useMemo(() => spielorteAn(window.location.hash), []);
   const start = useMemo(() => {
     const spielort = spielorte.find((o) => arrival === `spielort-${o.id}`);
@@ -959,7 +967,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     // Von der Spielseite Turmbau: auf die Dammkrone, das Fenster zur Runde geht gleich auf.
     if (arrival === 'stausee') return { x: SEE_START.x, z: SEE_START.z, yaw: SEE_START.yaw };
     // Aus einem Link („Hin da“ unter „Was ist neu?“): Turmplatz oder ein Ziel der Schnellreise.
-    const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival === 'schule' || arrival === 'stocherkahn' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
+    const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival === 'schule' || arrival === 'stocherkahn' || arrival === 'schoenbergturm' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
     if (link) return { x: link.x, z: link.z, yaw: link.yaw };
     // Zurück vom Hof: am Schild der eigenen Parzelle, die Beete vor sich. Weiter nördlich stünde die Kamera in der Mauer.
     if (arrival === 'feldflur') {
@@ -1079,8 +1087,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
-    // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
-    // Testschalter `stadt=neu`: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
+    // Die Spiel-Schauplätze (`spielorte=0` lässt die draußen weg).
+    // Neue Stadt: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
     const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), STADT_NEU);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
@@ -1858,7 +1866,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const nachbarPanel: PanelModell | null = nachbar ? { titel: `Feld von ${nachbar.name}`, text: feldSatz(nachbar.codes), buttons: [] } : null;
   const amOrt = onOpenGame ? ortAmTisch(spielorte, figuren.eigen[0], figuren.eigen[1]) : undefined;
   const ortPanel: PanelModell | null = amOrt
-    ? { titel: amOrt.name, text: amOrt.text, buttons: amOrt.spiele.map((g) => ({ label: g.knopf, run: () => onOpenGame!(g.id, 'local', g.params) })) }
+    ? { titel: amOrt.name, text: amOrt.text, buttons: amOrt.spiele.map((g) => ({ label: g.knopf, run: () => onOpenGame!(g.id, 'local', g.params, amOrt.id.startsWith('stadt-') ? `spielort-${amOrt.id}` : undefined) })) }
     : null;
   const panel = rufPanel ?? drachePanel ?? pferdPanel ?? flugPanel ?? fahrtPanel ?? kahnPanel ?? stegPanel ?? (golfSpielt || golfFertig ? golfPanel : null) ?? acker.panel ?? blickPanel ?? bankPanel ?? torPanel ?? ortPanel ?? golfPanel ?? gondelPanel ?? turmPanel ?? seePanel ?? (near ? panelFor(near, { portals, ...(onUsePortal ? { onUsePortal: golfPortal } : {}), tableStatus, onSitAtTable, tables, onBlick: setBlick, vr: vrPresenting, placeInfo, onPlaceAction, onOpenGame }) : (greifPanel ?? mitPanel ?? geschichtsPanel ?? feldPanel ?? nachbarPanel ?? auenPanel ?? auskunftPanel ?? wegPanel));
   /** Nur der Knopf, ohne Tafel: Flug, Bootsfahrt und Spiel am Ball sollen zu sehen bleiben. */

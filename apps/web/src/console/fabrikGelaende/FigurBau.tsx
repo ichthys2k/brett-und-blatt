@@ -27,6 +27,7 @@ const PROMPTS: readonly PromptItem[] = [
   { key: 'LB/RB', label: 'Werkzeug' },
   { key: 'Y', label: 'Haus wählen' },
 ];
+const LABELS = { set: 'Setzen', cancel: 'Abbrechen', keys: 'Klick oder F setzt · Rechtsklick bricht ab · Q Haus wählen · E Menü · Alt halten: Maus frei' };
 /** Nummern im Standard-Controller. */
 const PAD = { b: 1, y: 3, lb: 4, rb: 5, lt: 6, rt: 7 } as const;
 
@@ -40,10 +41,14 @@ const openCatalog = (): void => {
   else document.querySelector<HTMLElement>('.fab-figur [data-knopf="haus"]')?.click();
 };
 
-export function FigurBau({ hand, aim, onDone }: { hand: BuildHand; aim: AimReport | null; onDone: () => void }) {
-  usePromptItems(PROMPTS);
-  const now = useRef({ hand, aim, onDone });
-  now.current = { hand, aim, onDone };
+/** `pick`: was Q und Y tun. `onField`: ein Klick ins Spiel, während die Maus noch frei ist. `labels.cancel` `null`: nichts abzubrechen. */
+export function FigurBau({ hand, aim, onDone, pick = openCatalog, onField, prompts = PROMPTS, labels = LABELS }: {
+  hand: BuildHand; aim: AimReport | null; onDone: () => void;
+  pick?: () => void; onField?: () => void; prompts?: readonly PromptItem[]; labels?: { set: string; cancel: string | null; keys: string };
+}) {
+  usePromptItems(prompts);
+  const now = useRef({ hand, aim, onDone, pick, onField });
+  now.current = { hand, aim, onDone, pick, onField };
   useEffect(() => {
     const use = (): void => now.current.hand.use(now.current.aim?.outside ?? null);
     const key = (e: KeyboardEvent): void => {
@@ -52,7 +57,7 @@ export function FigurBau({ hand, aim, onDone }: { hand: BuildHand; aim: AimRepor
       if (name !== 'f' && name !== 'q' && !isBuildKey(e)) return;
       e.preventDefault();
       if (name === 'f') use();
-      else if (name === 'q') openCatalog();
+      else if (name === 'q') now.current.pick();
       else now.current.onDone();
     };
     // Gebaut wird nur mit schon gefangener Maus: Der Klick, der sie fängt, baut nicht.
@@ -60,7 +65,12 @@ export function FigurBau({ hand, aim, onDone }: { hand: BuildHand; aim: AimRepor
       if (e.pointerType !== 'mouse' || topModal()) return;
       if (!document.pointerLockElement) {
         // Ein Klick ins Spiel legt Katalog und Karte weg, sonst finge er die Maus nicht wieder.
-        if (e.button === 0 && e.target instanceof HTMLCanvasElement) flushSync(() => closePanels('.fab-figur'));
+        if (e.button === 0 && e.target instanceof HTMLCanvasElement) {
+          flushSync(() => {
+            closePanels('.fab-figur');
+            now.current.onField?.();
+          });
+        }
         return;
       }
       if (e.button === 0) use();
@@ -88,7 +98,7 @@ export function FigurBau({ hand, aim, onDone }: { hand: BuildHand; aim: AimRepor
     else if (pressed(PAD.lt)) h.demolish();
     else if (pressed(PAD.lb)) h.cycle(-1);
     else if (pressed(PAD.rb)) h.cycle(1);
-    else if (pressed(PAD.y)) openCatalog();
+    else if (pressed(PAD.y)) now.current.pick();
     else if (pressed(PAD.b) && !h.cancel()) done();
   });
 
@@ -101,11 +111,11 @@ export function FigurBau({ hand, aim, onDone }: { hand: BuildHand; aim: AimRepor
       {aim?.far && <span className="fab-weit" style={{ top }} role="status">Zu weit weg, geh näher ran.</span>}
       {!fine && (
         <div className="fab-knoepfe">
-            <button type="button" className="hfa-werkzeug" data-knopf="abbrechen" onClick={() => now.current.hand.cancel()}>Abbrechen</button>
-            <button type="button" className="hfa-werkzeug fab-setzen" data-knopf="setzen" onClick={() => now.current.hand.use(now.current.aim?.outside ?? null)}>Setzen</button>
+            {labels.cancel && <button type="button" className="hfa-werkzeug" data-knopf="abbrechen" onClick={() => now.current.hand.cancel()}>{labels.cancel}</button>}
+            <button type="button" className="hfa-werkzeug fab-setzen" data-knopf="setzen" onClick={() => now.current.hand.use(now.current.aim?.outside ?? null)}>{labels.set}</button>
         </div>
       )}
-      {fine && <span className="fab-tasten">Klick oder F setzt · Rechtsklick bricht ab · Q Haus wählen · E Menü · Alt halten: Maus frei</span>}
+      {fine && <span className="fab-tasten">{labels.keys}</span>}
     </>
   );
 }

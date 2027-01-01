@@ -1,5 +1,5 @@
 /*
- * Die Bauten der neuen Stadt (`stadt=neu`) nach `plan.ts`: Mauerring mit Ecktürmen und Torhäusern, gepflasterte Wege,
+ * Die Bauten der neuen Stadt nach `plan.ts`: Mauerring mit Ecktürmen und Torhäusern, gepflasterte Wege,
  * Kirchberg mit Stützmauern und Treppe, hölzerner Glockenturm und die Trennzeilen aus Häusern. Rein, ohne three und DOM.
  */
 import { Bau, platte, satteldach, turm } from '../bau';
@@ -141,6 +141,9 @@ function glockenturm(b: Bau): void {
   // Offene Glockenstube: vier Pfosten, darin die Glocke, darüber das Dach.
   for (const x of [x0 + 0.35, x1 - 0.35]) for (const z of [z0 + 0.35, z1 - 0.35]) b.put(TOWN, 'pillar-wood', [x, 6.4, z], 0, [2.4, 2.4, 2.4]);
   b.put('platformer-kit', 'coin-gold', [mx, 6.8, mz], 0, 2);
+  // Das Gebälk, an dem die Glocke hängt: je ein Holm von Pfosten zu Pfosten und quer darüber der Glockenbalken.
+  for (const x of [x0 + 0.35, x1 - 0.35]) b.put(TOWN, 'wall-wood-block', [x, 7.55, mz], 0, [0.22, 0.22, z1 - z0 - 0.7]);
+  b.put(TOWN, 'wall-wood-block', [mx, 7.55, mz], 0, [x1 - x0 - 0.7, 0.22, 0.22]);
   satteldach(b, TOWN, 'roof-high', x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2, 8.8, 2.4);
 }
 

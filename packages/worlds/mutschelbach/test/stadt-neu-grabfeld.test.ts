@@ -12,6 +12,7 @@ import { ERSATZPLAETZE, auftragsPlaetze } from '../src/stadtNeu/anliegen';
 import { ohneGrabfeld, sicht } from '../src/stadtNeu/grabfeld';
 import { abstandMauer } from '../src/stadtNeu/plan';
 import { mitNeuerStadt } from '../src/stadtNeu/viertel';
+import { cityPlace, freshCity } from '../src/stadtBoden';
 import { TUEFTEL_PLAETZE } from '../src/tueftelOrte';
 import { bodenschatzAn } from '../src/vorkommen';
 import { holeSpielWelt } from '../src/welt';
@@ -70,7 +71,7 @@ describe('Aufträge, die in der neuen Stadt lägen', () => {
 
   it('ziehen um, solange niemand angefangen hat, und bleiben danach dort', () => {
     const first = auftragsPlaetze(site, place, [], true);
-    expect(first.gemerkt).toEqual(ERSATZPLAETZE.map((s) => s.job.id));
+    expect([...first.gemerkt].sort()).toEqual(ERSATZPLAETZE.map((s) => s.job.id).sort());
     for (const other of ERSATZPLAETZE) expect(first.place.jobs).toContain(other);
     const begun = { ...site, jobs: [{ id: 'sun-dial', done: false, brought: [] }] };
     expect(auftragsPlaetze(begun, place, first.gemerkt, true).gemerkt).toContain('sun-dial');
@@ -81,12 +82,17 @@ describe('Aufträge, die in der neuen Stadt lägen', () => {
       const begun = { ...site, jobs: [{ id: 'sun-dial', done, brought: [] }] };
       const { place: kept, gemerkt } = auftragsPlaetze(begun, place, [], true);
       expect(kept.jobs).toContain(oldSite('sun-dial'));
-      expect(gemerkt).toEqual(['ditch-bridge', 'pancake-feast']);
+      expect([...gemerkt].sort()).toEqual(ERSATZPLAETZE.map((s) => s.job.id).filter((id) => id !== 'sun-dial').sort());
     }
     const { i, j } = jobPoints(oldSite('pancake-feast'))[5]!;
     const dugAt = { ...site, pits: site.pits.map((pit) => (editable(pit.region, i, j) ? { ...pit, columns: new Map([[(j - pit.region.tz * 32) * pit.ground.width + i - pit.region.tx * 32, { top: pit.ground.cm[(j - pit.region.tz * 32) * pit.ground.width + i - pit.region.tx * 32]! - 100, loose: [] }]]) } : pit)) };
     expect(new DigWork(dugAt as typeof site, place).cm(i, j)).not.toBe(place.base.cm(i, j));
     expect(auftragsPlaetze(dugAt as typeof site, place, [], true).gemerkt).not.toContain('pancake-feast');
+  });
+
+  it('hat für jeden Auftrag, der in die neue Stadt reicht, einen Ersatzplatz', () => {
+    const inside = DEPOSITS.jobs.filter((at) => [giverSpot(at), ...jobPoints(at).map(({ i, j }) => ({ x: i * CELL_M, z: j * CELL_M }))].some(({ x, z }) => stadtFlaeche(x, z, 1)));
+    expect(ERSATZPLAETZE.map((s) => s.job.id).sort()).toEqual(inside.map((s) => s.job.id).sort());
   });
 
   for (const at of ERSATZPLAETZE) {
@@ -97,7 +103,7 @@ describe('Aufträge, die in der neuen Stadt lägen', () => {
       expect(pit, 'liegt nicht ganz in einem Gebiet').toBeDefined();
       for (const { i, j } of jobPoints(at)) {
         const [x, z] = [i * CELL_M, j * CELL_M];
-        expect(x > 112 && abstandMauer(x, z) > 9 && !stadtFlaeche(x, z), `${i},${j} vor der Mauer`).toBe(true);
+        expect(abstandMauer(x, z) > 9 && !stadtFlaeche(x, z), `${i},${j} vor der Mauer`).toBe(true);
         expect(place.mayChange!(i, j) && !neu.kollision.blocked(x, z, 1) && !rocks.has(`${i},${j}`) && !others.has(`${i},${j}`) && !bodenschatzAn(x, z) && DEPOSITS.tree(i, j) === null, `${i},${j}`).toBe(true);
       }
       const { x, z } = giverSpot(at);
@@ -109,4 +115,36 @@ describe('Aufträge, die in der neuen Stadt lägen', () => {
       expect(checkJob(at.job, at.at, trial.scene).done).toBe(true);
     });
   }
+});
+
+describe('Aufträge in gemeinsamen Städten', () => {
+  const shared = cityPlace();
+  const city = freshCity('stadt');
+
+  it('kennt am Server und auf den Geräten beide Plätze, und am zweiten lässt sich graben', () => {
+    expect(shared.jobsElsewhere).toBe(ERSATZPLAETZE);
+    for (const { i, j } of ERSATZPLAETZE.flatMap(jobPoints)) expect(shared.mayChange!(i, j), `${i},${j}`).toBe(true);
+  });
+
+  it('zeigt die zweiten Plätze nur mit dem Schalter', () => {
+    const ids = (work: DigWork) => work.jobSites.map(({ at }) => at);
+    expect(ids(new DigWork(city, shared))).toEqual(ids(new DigWork(city, { ...shared, jobsElsewhere: [] })));
+    const neuSites = new DigWork(city, { ...shared, showElsewhere: true }).jobSites;
+    expect(neuSites.find(({ job }) => job.id === 'sand-box')).toEqual(ERSATZPLAETZE.find((s) => s.job.id === 'sand-box'));
+    expect(neuSites.find(({ job }) => job.id === 'first-hut')).toEqual(oldSite('first-hut'));
+  });
+
+  it('wird auch am zweiten Platz fertig, auf jedem Gerät gleich', () => {
+    const other = ERSATZPLAETZE.find((s) => s.job.id === 'sand-box')!;
+    const index = city.pits.findIndex(({ region }) => jobPoints(other).every(({ i, j }) => editable(region, i, j)));
+    const pit = city.pits[index]!;
+    const trial = new TrialSite(pit.region, pit.ground, DEPOSITS.strata, (i, j) => !shared.mayChange!(i, j));
+    solveJob(other.job, trial, other.at);
+    const built = { ...city, pits: city.pits.map((p, n) => (n === index ? { ...p, columns: trial.site.state().columns } : p)) };
+    for (const showElsewhere of [false, true]) {
+      expect(new DigWork(built, { ...shared, showElsewhere }).finish(oldSite('sand-box'))).toMatchObject({ kind: 'helped', job: 'sand-box' });
+    }
+    expect(new DigWork(built, { ...shared, jobsElsewhere: [] }).finish(oldSite('sand-box'))).toBeNull();
+    expect(new DigWork(city, shared).finish(oldSite('sand-box'))).toBeNull();
+  });
 });

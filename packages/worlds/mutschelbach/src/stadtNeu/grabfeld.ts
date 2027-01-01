@@ -1,5 +1,5 @@
 /*
- * Das Grabfeld in der neuen Stadt (`stadt=neu`, #2577): Die Gruben behalten ihre eingefrorenen Höhen von früher, die hier nicht
+ * Das Grabfeld in der neuen Stadt (#2577): Die Gruben behalten ihre eingefrorenen Höhen von früher, die hier nicht
  * mehr stimmen. Darum zeigen Bild und Gehen in der Stadtfläche den neuen Boden, und im Auslauf vor der Mauer liegt das
  * Gegrabene auf dem neuen statt auf dem alten Boden. Nur Anzeige: Gruben, Beutel und Speicherstand bleiben, wie sie sind,
  * ohne den Schalter ist alles wieder da. Rein, ohne three.

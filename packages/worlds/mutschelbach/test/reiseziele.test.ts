@@ -1,5 +1,5 @@
 import { MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WorldMotionTracker, WORLD_POSE_FLAG_TELEPORT } from '@brett-und-blatt/online';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LANDSCHAFTSZIELE, LANDZIELE, STADTPLAN, blattFuer, buildWelt, karteBauen, kartenBlaetter, landzielAnkunft, standHoehe, umlandPlan } from '../src';
 import { SHARED_MINES } from '../src/abbauberge';
 import { baueBiome } from '../src/biome';
@@ -15,6 +15,11 @@ import { SOCKEL, TURM_START } from '../src/turm/platz';
 import { TerrainSource, groundField, withTerrain } from '../src/abbau';
 import { tileKey, type LiveField, type MaterialId } from '@brett-und-blatt/gelaende';
 import { WASSER_Y } from '../src/relief';
+
+// Das Umland mit der alten Stadt als einer Fläche.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 const welt = buildWelt();
 // Alles, was die Bühne zusätzlich an Körpern aufstellt: Pflanzen, Felsen und Orte der Landschaften und die Tore.

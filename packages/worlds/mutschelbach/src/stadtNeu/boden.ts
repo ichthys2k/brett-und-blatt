@@ -1,5 +1,5 @@
 /*
- * Boden der neuen Stadt (`stadt=neu`): innerhalb der Mauer eben, nach außen weich ins Gelände, dazu der Kirchberg mit
+ * Boden der neuen Stadt: innerhalb der Mauer eben, nach außen weich ins Gelände, dazu der Kirchberg mit
  * ebener Kuppe und der Rampe der Treppe. Nur Darstellung und Gehen unter dem Schalter; die Höhenfunktion der Welt
  * (`geo/hoehe.ts`, `HEIGHT_VERSION`) bleibt, wie sie ist. Rein, ohne three und DOM.
  */

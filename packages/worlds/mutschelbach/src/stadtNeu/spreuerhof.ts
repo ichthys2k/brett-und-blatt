@@ -7,7 +7,7 @@
 import { Bau } from '../bau';
 import type { Schild } from '../schilder';
 import type { Blocker, WeltTeil } from '../spec';
-import { GASSE_NORD } from './raum';
+import { GASSE_NORD } from './gasse';
 
 /** Lage der Straße: die Lücke zwischen den Häusern bei x = -48 und x = -40, von der Gasse (`z1`) in den Hof (`z0`). */
 export const SPREUERHOF = { x0: -44.6, x1: -43.4, z0: GASSE_NORD - 5.6, z1: GASSE_NORD + 0.4, mitte: -44 } as const;

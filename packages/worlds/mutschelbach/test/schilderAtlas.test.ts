@@ -1,6 +1,6 @@
 /*
  * Alle Schilder der Stadt haben Platz auf den Atlas-Seiten (je höchstens 2048 × 4096 Pixel, Texturgrenze alter Tablets),
- * ohne und mit `stadt=neu`: dieselbe Sammlung wie in der Bühne, gezeichnet auf eine Leinwand ohne Bild.
+ * neue und alte (`stadt=alt`): dieselbe Sammlung wie in der Bühne, gezeichnet auf eine Leinwand ohne Bild.
  */
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
@@ -12,8 +12,8 @@ const pinsel: unknown = new Proxy({} as Record<string | symbol, unknown>, {
 afterAll(() => vi.unstubAllGlobals());
 
 describe.each([
-  ['ohne Schalter', ''],
-  ['mit stadt=neu', '#/welt/mutschelbach?stadt=neu'],
+  ['der neuen (ohne Zusatz)', ''],
+  ['der alten (stadt=alt)', '#/welt/mutschelbach?stadt=alt'],
 ])('Schilderatlas der Stadt %s', (_name, hash) => {
   it('hat Platz für jedes Schild', async () => {
     vi.resetModules();
@@ -34,7 +34,7 @@ describe.each([
     const { ORTE } = await import('../src/orte');
     const { SCHILDER } = await import('../src/schilder');
 
-    expect(STADT_NEU).toBe(hash !== '');
+    expect(STADT_NEU).toBe(!hash.includes('stadt=alt'));
     const welt = mitNeuerStadt(holeSpielWelt(), STADT_NEU);
     const weitere = [...baueBiome(welt, BIOME).schilder, ...fernOrte(welt).schilder, ...baueNebenTore(welt).schilder, ...(gasthof(welt)?.schilder ?? []), ...AMMER_SCHILDER, ...(welt.wegweiser ?? [])];
     // Lange, verschiedene Namen: die ungünstigsten Tischschilder.

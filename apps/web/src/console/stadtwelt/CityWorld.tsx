@@ -5,6 +5,7 @@
 import { citySite } from '@brett-und-blatt/fabrik-gelaende/cityDevice';
 import type { CitySite } from '@brett-und-blatt/fabrik-gelaende/shared/city';
 import { CITY_RULES } from '@brett-und-blatt/fabrik-gelaende/stadt';
+import { STADT_NEU } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
 import { parseClassCode } from '@brett-und-blatt/online';
 import { KnsButton, KnsEmpty, askAlert, askConfirm } from '@brett-und-blatt/ui';
 import { plotCentre, plotOf } from '@brett-und-blatt/werkort';
@@ -43,7 +44,9 @@ const WAIT_MS = 8_000;
 
 type End = { title: string; text: string; reload?: true };
 const ENDS: Partial<Record<LiveState, End>> = {
-  version: { title: 'Bitte neu laden', text: 'Es gibt eine neue Fassung. Lade die Seite einmal neu.', reload: true },
+  version: STADT_NEU
+    ? { title: 'Bitte neu laden', text: 'Es gibt eine neue Fassung. Lade die Seite einmal neu.', reload: true }
+    : { title: 'Nicht in der alten Stadt', text: 'Gemeinsam gebaut wird nur in der neuen Stadt. Nimm „stadt=alt“ aus der Adresse und lade die Seite neu.' },
   denied: { title: 'Hier kannst du nicht mitbauen', text: 'In einer Klassenstadt bauen nur Mitglieder der Klasse.' },
   broken: { title: 'Der Stand lässt sich nicht lesen', text: 'Er bleibt unverändert liegen. Lade die Seite neu oder versuche es später noch einmal.', reload: true },
 };
@@ -169,8 +172,8 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   // Wie am Server nur global.
   const plansOn = useFeature('stadt-gleisplan');
   const guide = rail && loaded ? (at: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={at} earth={plansOn ? () => cityLine(loaded.runner) : undefined} /> : undefined;
-  const { solids, inhalt, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide);
-  const railway = useRail(rail ? loaded : null, tracks.store, near && !building && !baut, null, null, plansOn ? (loaded?.runner ?? null) : null);
+  const { solids, inhalt, feet, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide, tracks.planning);
+  const railway = useRail(rail ? loaded : null, tracks.store, near && !building && !baut, feet, null, null, plansOn ? (loaded?.runner ?? null) : null);
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
   const closedRoom = useClosedRoom(city);
@@ -192,7 +195,7 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   const end = friends && state === 'denied' ? NOT_FRIEND : ENDS[state];
   if (end) return <EndPage {...end} />;
   if (!work || room === 'wait') return LOADING;
-  const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.planning, spot, near, context, benutzen, tasten, baut };
+  const guest = { inhalt: szene, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, covered: building || railway.covered, spot, near, context, benutzen, tasten, baut: baut || railway.baut };
   return (
     <>
       <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} planning={planning && !friends} />

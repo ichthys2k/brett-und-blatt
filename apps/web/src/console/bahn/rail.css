@@ -100,3 +100,46 @@ body:has([data-schritt='rail']) [data-knopf='gleise'],
     right: 170px;
   }
 }
+
+/* Mit der Figur (`figurBau.css` stellt die obere Leiste): Die Welt bleibt bedienbar, und die Leiste reicht nie bis zum Fadenkreuz. */
+.ezw.rail-bau.fab-figur > .rail-unten {
+  z-index: 1;
+  max-height: calc(50% - 40px);
+  align-items: center;
+  pointer-events: none;
+}
+.rail-bau.fab-figur > .rail-unten > * { flex-shrink: 0; justify-content: center; }
+.rail-bau.fab-figur > .rail-unten > * > * { pointer-events: auto; }
+/* Ragt „Mehr“ über den Platz hinaus, bleiben die Werkzeuge beim Rollen stehen. */
+.rail-bau.fab-figur .hfa-werkzeuge { display: flex; position: sticky; bottom: 0; }
+/* Am Rechner steht unten links die Legende der Welt. */
+@media (pointer: fine) and (min-height: 600px) {
+  .ezw.rail-bau.fab-figur > .rail-unten { bottom: 96px; max-height: calc(50% - 130px); }
+  .ezw.rail-bau.fab-figur > .fab-tasten { top: 78px; bottom: auto; left: 50%; width: max-content; max-width: calc(100% - 400px); transform: translateX(-50%); text-align: center; white-space: normal; }
+}
+/* Am Finger stehen links der Steuerknüppel und rechts die Daumentasten der Welt, darüber „Punkt hier setzen“ und „Punkt weg“. */
+@media (pointer: coarse) {
+  .ezw.rail-bau.fab-figur > .rail-unten { left: 150px; right: 120px; }
+}
+@media (max-width: 700px) {
+  .ezw.rail-bau.fab-figur > .rail-unten { left: 10px; right: 10px; bottom: 226px; max-height: calc(50% - 266px); }
+  .rail-bau.fab-figur > .fab-knoepfe { flex-direction: row; align-items: stretch; }
+  /* „Fertig“ und „Von oben“ nebeneinander, Mats darunter: So bleibt Abstand zum Fadenkreuz. */
+  .rail-bau.fab-figur > .ezw-oben > .hfa-mats { order: 1; }
+}
+/* Handy quer: Werkzeuge in einer Reihe ohne Bilder, die Hinweise links neben den Daumenknöpfen und unter dem Fadenkreuz. */
+@media (min-width: 701px) and (max-height: 430px) {
+  .ezw.rail-bau.fab-figur > .ezw-oben { flex-wrap: nowrap; }
+  .ezw.rail-bau.fab-figur > .ezw-oben > .hfa-mats { flex-basis: 120px; }
+  .ezw.rail-bau.fab-figur > .ezw-oben > .ezw-knopf { flex: none; order: 0; padding: 0 10px; font-size: 14px; }
+  .ezw.rail-bau.fab-figur > .rail-unten { left: 134px; right: 180px; max-height: calc(50% - 30px); align-items: stretch; gap: 4px; }
+  .rail-bau.fab-figur > .rail-unten > * { justify-content: flex-start; gap: 4px; }
+  .rail-bau.fab-figur > .rail-unten .ezw-schild { padding: 3px 8px; font-size: 12px; line-height: 1.25; }
+  .rail-bau.fab-figur .hfa-werkzeuge { flex-wrap: nowrap; }
+  .rail-bau.fab-figur .hfa-werkzeuge .hfa-werkzeug { flex: 0 1 92px; min-height: 44px; font-size: 12px; }
+  .rail-bau.fab-figur .hfa-werkzeuge .hfa-sticker { display: none; }
+  .rail-bau.fab-figur .fab-knoepfe > .hfa-werkzeug { min-width: 0; width: 84px; font-size: 12px; }
+  /* Offen braucht „Mehr“ die ganze Breite; gesetzt wird danach wieder. */
+  .rail-bau.fab-figur:has([data-knopf='mehr'][aria-expanded='true']) > .fab-knoepfe { display: none; }
+  .rail-bau.fab-figur:not(:has([data-knopf='mehr'][aria-expanded='true'])) > .rail-unten > :not(.hfa-werkzeuge) { max-width: calc(100% - 184px); }
+}

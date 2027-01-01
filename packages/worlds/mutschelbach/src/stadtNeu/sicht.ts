@@ -1,5 +1,5 @@
 /*
- * Sichtbarkeitstabelle der neuen Stadt (`stadt=neu`): Der Innenraum ist in Standzellen geteilt. Je Zelle steht fest,
+ * Sichtbarkeitstabelle der neuen Stadt: Der Innenraum ist in Standzellen geteilt. Je Zelle steht fest,
  * welche Blöcke der Welt hinter Häusern und Mauern liegen; die werden nicht gezeichnet. Gerechnet wird aus den Teilen
  * der Welt selbst (Sehstrahlen von Augpunkten der Zelle zu Punkten auf der Oberseite des Blocks), je Zelle einmal beim
  * ersten Betreten und dann gemerkt. Von oben (Auge höher als `SIEB_AUGE_MAX`) und außerhalb der Mauer wird alles

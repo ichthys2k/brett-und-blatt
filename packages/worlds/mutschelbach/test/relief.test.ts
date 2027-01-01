@@ -102,6 +102,10 @@ describe('Relief (Gelände, glatt)', () => {
     expect(schrittKlangAt(r, 60, 286)).toBeNull();
     expect(aufLandstrasse(0, 150)).toBe(true);
     expect(aufLandstrasse(40, 150)).toBe(false);
+    // Neue Stadt: Vor dem Südtor (x = 6) liegt die Straße unter dem Hauptbogen und schwenkt bis zur Flur auf x = 0.
+    expect(aufLandstrasse(9, 115)).toBe(true);
+    expect(aufLandstrasse(-1, 115)).toBe(false);
+    expect(aufLandstrasse(-3, 124)).toBe(true);
     expect(aufLandstrasse(150, 0)).toBe(true);
     expect(aufLandstrasse(-150, 0)).toBe(false);
   });

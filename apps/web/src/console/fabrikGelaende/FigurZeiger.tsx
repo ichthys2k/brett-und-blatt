@@ -3,7 +3,7 @@
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { Raycaster, Vector2 } from 'three';
+import { Raycaster, Vector2, type Camera } from 'three';
 import { aimAt } from './figurZiel';
 import type { BuildStage } from './HillBuild';
 import type { Runner } from './runner';
@@ -16,7 +16,17 @@ export const CROSS_Y = 0.2;
 export const crossY = (): number => (window.innerHeight <= 340 ? 0 : CROSS_Y);
 /** Näher als das ist die Kamera in der Ich-Ansicht (Meter). */
 const FIRST_M = 1.2;
-const EVERY = 0.06;
+/** So oft wird gezielt (Sekunden). */
+export const EVERY = 0.06;
+const SPOT = new Vector2();
+
+/** Richtet den Strahl durchs Fadenkreuz. `true`: Ich-Ansicht. */
+export function throughCross(ray: Raycaster, camera: Camera, feet: { x: number; z: number }): boolean {
+  const first = Math.hypot(camera.position.x - feet.x, camera.position.z - feet.z) < FIRST_M;
+  camera.updateMatrixWorld();
+  ray.setFromCamera(SPOT.set(0, first ? 0 : crossY()), camera);
+  return first;
+}
 
 export interface AimReport {
   /** Ich-Ansicht? Dann steht das Fadenkreuz in der Mitte. */
@@ -38,9 +48,7 @@ export function FigurZeiger({ runner, stage, feet, onAim }: {
     const at = feet();
     if (wait.current > 0 || !at) return;
     wait.current = EVERY;
-    const first = Math.hypot(camera.position.x - at.x, camera.position.z - at.z) < FIRST_M;
-    camera.updateMatrixWorld();
-    ray.setFromCamera(new Vector2(0, first ? 0 : crossY()), camera);
+    const first = throughCross(ray, camera, at);
     const aim = aimAt(runner.works, ray.ray.origin, ray.ray.direction, at, REACH);
     const { bauers, active, onArea, onHover, onAcross } = stage;
     // Eine angefangene Bahn führt über den Rand, statt dass der Platz wechselt.

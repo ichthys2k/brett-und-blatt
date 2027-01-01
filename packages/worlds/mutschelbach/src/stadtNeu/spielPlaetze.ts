@@ -1,5 +1,5 @@
 /*
- * Die Spieltisch-Plätze der neuen Stadt (`stadt=neu`, #2577), über die sieben Viertel verteilt; der Markt bleibt frei.
+ * Die Spieltisch-Plätze der neuen Stadt (#2577), über die sieben Viertel verteilt; der Markt bleibt frei.
  * Reine Daten ohne Importe (auch `schauplaetze.ts` liest sie). Was auf den Tischen steht: `spielorte/stadt.ts`.
  */
 

@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AM_ZIEL, WARTE_AB, schritt, planeStrecke, starte, zwischenziel, type Fuehrung, type Punkt } from '../src/fuehrung';
 import { kartenEintraege } from '../src/karte/namen';
 import { STADT_R } from '../src/spec';
 import { wegZiele } from '../src/wegweiser';
 import { holeSpielWelt } from '../src/welt';
+
+// Ziele und Wege der alten Stadt.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 const welt = holeSpielWelt();
 const abstand = (a: Punkt, b: Punkt) => Math.hypot(a[0] - b[0], a[1] - b[1]);

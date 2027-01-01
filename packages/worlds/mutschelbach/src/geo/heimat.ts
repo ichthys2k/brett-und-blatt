@@ -5,6 +5,8 @@
 import { linienAbstand } from '../linie';
 import { valueNoise } from '../rng';
 import { NEUE_LANDSCHAFT } from './landschaft';
+import { STADT_NEU } from '../stadtNeu/an';
+import { NEUE_TORE } from '../stadtNeu/plan';
 
 /** Mittelpunkt des Achalm-Kegels (östlich der Stadt, wie in Reutlingen) und Radius der Kachelringe. */
 export const ACHALM = { x: 420, z: -35, ringe: 3 } as const;
@@ -30,7 +32,10 @@ export const LICHTUNGEN: readonly (readonly [x0: number, z0: number, x1: number,
     [-7, 68, 11, 85],
     [-62, -145, -12, -118],
   ] as const
-).map(([x0, z0, x1, z1]) => [...amBerg(x0, z0), ...amBerg(x1, z1)] as const);
+)
+  .map(([x0, z0, x1, z1]) => [...amBerg(x0, z0), ...amBerg(x1, z1)] as const)
+  // Lichtung um den Schönbergturm bei Pfullingen (`../schoenberg/plan.ts`), nach Norden mit Blick auf die Stadt.
+  .concat([[-6, 610, 42, 664] as const]);
 
 /** Weitere Berge: Mitte, halbe Breite der Kuppe, Radius des Kegels und Höhe in Metern. */
 export const BERGE = [
@@ -318,15 +323,28 @@ export const LANDSTRASSE_HALB = 3.6;
 /** Halbe Seite der Stadt in Metern (Mauer); die Landstraßen beginnen an den Toren. */
 const TOR_R = 57.6;
 
+/**
+ * Mitte der Landstraße quer zu ihrer Richtung: In der neuen Stadt steht das Südtor 6 m weiter östlich; die Straße kommt aus
+ * seinem Hauptbogen und schwenkt bis zur Feldflur wieder auf x = 0. Nur Farbe und Bewuchs, keine Höhen.
+ */
+function mitteNordSued(z: number): number {
+  if (!STADT_NEU || z <= 0) return 0;
+  const t = Math.min(1, Math.max(0, (SCHWENK_BIS - z) / (SCHWENK_BIS - SCHWENK_AB)));
+  return SUEDTOR_X * t * t * (3 - 2 * t);
+}
+const SUEDTOR_X = NEUE_TORE.find((t) => t.id === 'tuebinger-tor')!.x;
+const SCHWENK_AB = 115;
+const SCHWENK_BIS = 123;
+
 /** Liegt `(x, z)` auf einer Landstraße vor Nordtor, Tübinger Tor (Süden) oder Gartentor (Osten)? */
 export function aufLandstrasse(x: number, z: number): boolean {
-  if (Math.abs(x) <= LANDSTRASSE_HALB && Math.abs(z) > TOR_R && Math.abs(z) <= LANDSTRASSE) return true;
+  if (Math.abs(x - mitteNordSued(z)) <= LANDSTRASSE_HALB && Math.abs(z) > TOR_R && Math.abs(z) <= LANDSTRASSE) return true;
   return Math.abs(z) <= LANDSTRASSE_HALB && x > TOR_R && x <= LANDSTRASSE;
 }
 
 /** Abstand zur Mittellinie der Landstraße in Metern, `Infinity` abseits ihrer Länge. */
 export function landstrasseAbstand(x: number, z: number): number {
-  const nordSued = Math.abs(z) > TOR_R && Math.abs(z) <= LANDSTRASSE ? Math.abs(x) : Infinity;
+  const nordSued = Math.abs(z) > TOR_R && Math.abs(z) <= LANDSTRASSE ? Math.abs(x - mitteNordSued(z)) : Infinity;
   const ost = x > TOR_R && x <= LANDSTRASSE ? Math.abs(z) : Infinity;
   return Math.min(nordSued, ost);
 }

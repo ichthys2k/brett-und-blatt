@@ -32,7 +32,7 @@ export const TAFEL = { x: TURM_ORT.x - 12, z: TURM_ORT.z + 3 } as const;
 /** Ankunft per Schnellreise: vor der Tafel, die Kamera im Westen (Blick nach Osten auf die Sockel). */
 export const TURM_START = { x: TAFEL.x - 2.5, z: TAFEL.z, yaw: -Math.PI / 2 } as const;
 
-/** In der neuen Stadt (`stadt=neu`) gibt es den Turmplatz nicht; Turmbau spielt man am Stausee. */
+/** In der neuen Stadt gibt es den Turmplatz nicht; Turmbau spielt man am Stausee. */
 export const TURMPLATZ_DA = !STADT_NEU;
 
 export const amTurmplatz = (x: number, z: number): boolean => TURMPLATZ_DA && x > TURMPLATZ.x0 && x < TURMPLATZ.x1 && z > TURMPLATZ.z0 && z < TURMPLATZ.z1;

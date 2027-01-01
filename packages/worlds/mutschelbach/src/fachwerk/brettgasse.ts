@@ -1,5 +1,5 @@
 /*
- * Die neuen Häuser der neuen Stadt (#2577, Testschalter `stadt=neu`): die Brettgasse (`orte.ts`) und alle Zeilenhäuser
+ * Die neuen Häuser der neuen Stadt (#2577): die Brettgasse (`orte.ts`) und alle Zeilenhäuser
  * (`stadtNeu/haeuser.ts`). In der Brettgasse ersetzen sie nur das Aussehen der Kenney-Häuser; die alten Teile bleiben in der
  * Welt (Hindernisse, Dächer, Bauplätze). Rein, ohne three und DOM.
  */
@@ -8,7 +8,7 @@ import { BRETTGASSE_HAEUSER } from '../orte';
 import type { WeltTeil } from '../spec';
 import { STADT_NEU } from '../stadtNeu/an';
 import { NEUE_HAEUSER as ZEILEN_HAEUSER } from '../stadtNeu/haeuser';
-import { rueck } from '../stadtNeu/raum';
+import { rueck } from '../stadtNeu/gasse';
 import { bauHaus, Netz, type Stufe } from './bauen';
 import { hausRezept, type HausRezept } from './rezept';
 

@@ -68,7 +68,7 @@ export class Runner {
     this.time = this.drawn = works.hills[0]!.site.tick;
     this.runs = works.hills.map(() => null);
     this.pulses = works.hills.map((hill) => hill.ort.puls());
-    // Mit `stadt=neu` steht vor jedem neuen Setzen die Sperre der neuen Stadt, auch vor den Zügen der Gruppe.
+    // In der neuen Stadt steht vor jedem neuen Setzen die Sperre der neuen Stadt, auch vor den Zügen der Gruppe.
     closeCity(this, (reason) => {
       this.message = { text: reason };
       this.beat();

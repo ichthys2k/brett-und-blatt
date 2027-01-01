@@ -1,5 +1,5 @@
 /*
- * Zeichnet die neuen Häuser der neuen Stadt (`fachwerk/`, Testschalter `stadt=neu`). Mittlere und ferne Stufe liegen je
+ * Zeichnet die neuen Häuser der neuen Stadt (`fachwerk/`). Mittlere und ferne Stufe liegen je
  * Rasterzelle als feste Netze bereit; beim Laufen wird nur ihr Index umgeschrieben, nichts neu gebaut. Nahe Häuser sind
  * eigene feine Netze, höchstens eines entsteht je Bild, die zuletzt gebrauchten bleiben liegen. Verdeckte Häuser fallen
  * über das Sichtsieb weg.

@@ -1,4 +1,4 @@
-/** Die Kirche in der neuen Stadt (`stadt=neu`): Platz leer, bis das Großprojekt wächst; der Stand bleibt unangetastet. */
+/** Die Kirche in der neuen Stadt (Standard, nicht mit `stadt=alt`): Platz leer, bis das Großprojekt wächst; der Stand bleibt unangetastet. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { PROJECTS, newProject } from '@brett-und-blatt/fabrik-gelaende/projects';
@@ -26,11 +26,15 @@ describe('Kirchberg', () => {
     expect(churchProgress([hill(1), bare, hill(3)])!.section).toBe(3);
   });
 
-  it('nimmt die Baustelle nur mit beiden Schaltern das Gebäude ab', () => {
-    at('#/welt/mutschelbach?fabrik=1&grossprojekt=1');
+  it('nimmt der Baustelle das Gebäude nur mit Großprojekt und in der neuen Stadt ab', () => {
+    at('#/welt/mutschelbach?fabrik=1');
+    expect(sitePicture(hill(2))).toBeNull();
+    at('#/welt/mutschelbach?fabrik=1&grossprojekt=1&stadt=alt');
     expect(sitePicture(hill(2))!.progress.section).toBe(2);
     expect(churchSolids([hill(2)])).toEqual([]);
     at('#/welt/mutschelbach?fabrik=1&grossprojekt=1&stadt=neu');
+    expect(churchSolids([hill(2)]).map((c) => c.id)).toEqual(['kirche-langhaus']);
+    at('#/welt/mutschelbach?fabrik=1&grossprojekt=1');
     const h = hill(2);
     expect(sitePicture(h)!.progress.parts.every((p) => p === 0)).toBe(true);
     expect(churchSolids([h]).map((c) => c.id)).toEqual(['kirche-langhaus']);

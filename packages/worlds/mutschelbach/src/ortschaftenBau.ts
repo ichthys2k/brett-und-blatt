@@ -3,7 +3,7 @@
  * Alles sind Kenney-Teile in `Welt.teile`; die Bühne fasst sie wie in der Stadt zu wenigen Netzen zusammen. Die Orte
  * liegen auf Höhe 0. Portale stehen in `orte.ts`. Rein, ohne three und DOM.
  */
-import { Bau, platte, satteldach, turm, type Seite } from './bau';
+import { Bau, bannerLage, platte, satteldach, turm, type Seite } from './bau';
 import { baueDorf } from './doerferBau';
 import { fachwerkhaus } from './haus';
 import { ORTSCHAFTEN, PLATZ_HALB, ortschaft, type DorfId, type WeilerId, type Ortschaft, type OrtsFlaeche } from './ortschaften';
@@ -115,7 +115,9 @@ function pfullingen(b: Bau, o: Ortschaft): void {
   for (const s of [-1, 1]) {
     b.put('mini-shop', 'mannequin', [x + s * 5, 0, z - 31.6], 0, 2.4);
     b.put('mini-shop', 'clothing-rack', [x + s * 7.6, 0, z - 31.8], 0, 2.2);
-    b.put(TOWN, 'banner-red', [x + s * 3.2, 0, z - 32.4], 90, CELL);
+    // Flach an der Südwand (Fensterläden stehen 24 cm vor dem Mauerblock).
+    const fahne = bannerLage(x + s * 3.2, z - 32.76, 's', CELL);
+    b.put(TOWN, 'banner-red', [fahne.x, 0, fahne.z], fahne.rotY, CELL);
   }
   // Mühlen an der Echaz im Osten.
   b.from = 'pfullingen-muehlen';

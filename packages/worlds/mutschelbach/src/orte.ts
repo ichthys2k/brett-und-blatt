@@ -1,6 +1,6 @@
 import { tischSlot, tischSpielAm, type TischRubrik } from '@brett-und-blatt/world-dorf/tische';
 import { baueRathausSaal, BIBLIOTHEK_PORTAL, RATHAUS_FLAECHE } from './rathaus';
-import { Bau, platte, satteldach, turm } from './bau';
+import { Bau, bannerLage, platte, satteldach, turm } from './bau';
 import { baueFahnenmasten } from './fahnen';
 import { fachwerkhaus, type HausSpec } from './haus';
 import { ortschaft, type OrtschaftId } from './ortschaften';
@@ -391,7 +391,10 @@ function portalKenney(b: Bau, o: Ort & { art: 'portal' }): void {
       bogen(b, o.x, o.z, laengsX, 4.2);
       for (const sg of [-1, 1]) {
         put('mini-shop', 'mannequin', sg * 3.4, 0, 0.6, 2.4, true);
-        put(TOWN, 'banner-red', sg * 2.4, 0.2, 0.4, CELL, false, lang);
+        // Vorn am Pfeiler (Mitte 2,3 neben dem Tor, einen halben Meter tief).
+        const [px, pz] = at(sg * 2.3, vor(0.5));
+        const fahne = bannerLage(px, pz, laengsX ? (v[1] > 0 ? 's' : 'n') : v[0] > 0 ? 'o' : 'w', CELL);
+        b.put(TOWN, 'banner-red', [fahne.x, 0.2, fahne.z], fahne.rotY, CELL);
       }
       break;
     case 'whisper-wood':

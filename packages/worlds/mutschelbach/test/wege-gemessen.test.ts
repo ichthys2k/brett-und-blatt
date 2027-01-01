@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wegeMerker } from '../src/fuehrung';
+import { neueStadt } from '../src/stadtNeu/viertel';
 import { WEGE_GEMESSEN } from '../src/wegeGemessen';
 import { holeUrWelt } from '../src/welt';
 
@@ -17,7 +18,8 @@ const process = (globalThis as unknown as { process: Proc }).process;
 describe('Ausgemessene Fußwege der Wegweiser', () => {
   it('stimmen mit der heutigen Welt überein', () => {
     wegeMerker.vergessen();
-    holeUrWelt();
+    // Die neue Stadt baut auf der alten auf und stellt Wegweiser um: beide ausmessen, in der Reihenfolge wie beim Laden.
+    neueStadt(holeUrWelt());
     const jetzt = wegeMerker.alle();
     if (process.env.WEGE_SCHREIBEN) {
       const zeilen = Object.entries(jetzt).map(([k, m]) => `  '${k}': ${m},`);

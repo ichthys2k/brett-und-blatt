@@ -13,6 +13,9 @@ import type { DrawnStyle } from './stile';
 
 export const INK = '#1d1524';
 
+/** So viel größer als in Ruhe darf eine Figur in ihrer Haltung werden (Sprung, ausgestreckte Arme, Liegen). */
+const HALTUNG = 2;
+
 export interface Put {
   at?: readonly [number, number, number];
   rot?: readonly [number, number, number];
@@ -196,10 +199,12 @@ export class Kit {
       this.geometries.push(merged);
       const mesh = new SkinnedMesh(merged, material);
       mesh.name = name;
-      // Die Hülle des ruhenden Netzes passt nicht zu jeder Haltung.
-      mesh.frustumCulled = false;
       holder.add(mesh);
       mesh.bind(skeleton, new Matrix4());
+      // Was hinter der Kamera steht, wird nicht gezeichnet. Die Kugel ist großzügig, damit sie zu jeder Haltung passt.
+      merged.computeBoundingSphere();
+      mesh.boundingSphere = merged.boundingSphere!.clone();
+      mesh.boundingSphere.radius *= HALTUNG;
     };
     add(all, this.surface(), 'figur.haut');
     add(inked, this.hull(this.style.ink, INK), 'figur.umriss');

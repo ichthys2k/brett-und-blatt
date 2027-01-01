@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildWelt } from '../src/welt';
 import { bauSperren } from '../src/bausperren';
 import { BLOCK_B, SOCKEL, TAFEL, TURMPLATZ, TURM_PLAETZE, TURM_START, amTurmplatz, anTafel } from '../src/turm/platz';
@@ -6,6 +6,11 @@ import { TURM_STANDARD, turmSitzung } from '../src/turm/lauf';
 import { SEE_TISCH, TURM_TISCH, turmOptionen, turmPlaetze } from '../src/turm/gemeinsam';
 import { gameModule } from '@brett-und-blatt/game-tower-climb';
 import { isTableOrt } from '../../../online/src/protocol';
+
+// Den Turmplatz gibt es nur in der alten Stadt.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 describe('Turmplatz', () => {
   it('liegt auf freier, fast ebener Wiese', () => {

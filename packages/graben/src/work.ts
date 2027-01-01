@@ -76,6 +76,13 @@ export interface WorkPlace {
   cluttered?: (i: number, j: number) => boolean;
   /** Aufträge der Leute und ihre Plätze; sie überschneiden sich nicht. */
   jobs?: readonly JobSite[];
+  /**
+   * Zweite Plätze einiger Aufträge (neue Stadt, `stadt=neu`, in gemeinsamen Städten). Gemeinsame Regel, auf Server und Geräten
+   * gleich: Fertig wird ein Auftrag auch, wenn er dort stimmt. Den Boden hält ein fertiger Auftrag weiter nur am ersten Platz.
+   */
+  jobsElsewhere?: readonly JobSite[];
+  /** Nur Anzeige: Dieses Gerät zeigt und prüft die zweiten Plätze. */
+  showElsewhere?: boolean;
   /** Was an dieser Stelle der Welt (Dezimeter) für ein Baum steht, den man fällen darf; `null` = keiner. */
   wildTree?: (x: number, z: number) => WildSpecies | null;
   /** Fällbare Bäume, deren Stamm an diesem Rasterpunkt steht; Geländeaufträge fällen sie zuerst. */
@@ -519,7 +526,9 @@ export class DigWork implements LiveField {
   }
 
   get jobSites(): readonly JobSite[] {
-    return (this.place.jobs ?? []).filter((site) => this.factory || !needsFactory(site) || this.jobRecord(site.job.id));
+    const { jobs = [], jobsElsewhere = [], showElsewhere } = this.place;
+    const shown = showElsewhere ? jobs.map((site) => jobsElsewhere.find(({ job }) => job.id === site.job.id) ?? site) : jobs;
+    return shown.filter((site) => this.factory || !needsFactory(site) || this.jobRecord(site.job.id));
   }
 
   jobRecord(id: string): JobRecord | undefined {
@@ -570,7 +579,10 @@ export class DigWork implements LiveField {
   finish(site: JobSite): Deed | null {
     const { job } = site;
     const record = this.jobRecord(job.id);
-    if (record?.done || !this.checkSite(site).done) return null;
+    // Beide Plätze zählen, egal welchen das Gerät zeigt: So rechnen alle dasselbe.
+    const second = this.place.jobsElsewhere?.find((other) => other.job.id === job.id);
+    const first = second && this.place.jobs?.find((other) => other.job.id === job.id);
+    if (record?.done || !(first && second ? [first, second] : [site]).some((s) => this.checkSite(s).done)) return null;
     this.keep({ id: job.id, brought: record?.brought ?? [], done: true });
     return { kind: 'helped', job: job.id, title: job.title };
   }

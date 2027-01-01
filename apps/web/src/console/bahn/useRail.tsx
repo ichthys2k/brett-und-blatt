@@ -30,7 +30,8 @@ export function useRailStore(loaded: { runner: Runner } | null, scope: string, s
     return runner.subscribe(sync);
   }, [store, runner, shared]);
   const rails = useSyncExternalStore(store.subscribe, () => store.get().rails.length);
-  return { store, rails };
+  const planning = useSyncExternalStore(store.subscribe, () => store.get().planning);
+  return { store, rails, planning: loaded !== null && planning };
 }
 
 /** Ordnet die Materialbestellungen den Planungen zu, auch wo man die Gleise nicht sieht: Was zu keiner gehört, geht ins Baulager. */
@@ -77,9 +78,10 @@ export function useRailGround(runner: Runner | null, work: DigWork | null, store
   return useMemo(() => (earth && shown ? { earth, shown } : null), [earth, shown]);
 }
 
-/** `city`: gemeinsame Stadt, in der Gleise erst geplant und dann gebaut werden. */
-export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean, ground: RailGround | null = null, goods: RailGoods | null = null, city: GroupRunner | null = null) {
+/** `feet`: wo die eigene Figur steht. `city`: gemeinsame Stadt, in der Gleise erst geplant und dann gebaut werden. */
+export function useRail(loaded: { runner: Runner } | null, store: RailStore, offered: boolean, feet: () => { x: number; z: number } | null, ground: RailGround | null = null, goods: RailGoods | null = null, city: GroupRunner | null = null) {
   const planning = useSyncExternalStore(store.subscribe, () => store.get().planning);
+  const figur = useSyncExternalStore(store.subscribe, () => store.get().figur);
   const rails = useSyncExternalStore(store.subscribe, () => store.get().rails);
   const [cleared, setCleared] = useState(NONE);
   const runner = loaded?.runner ?? null;
@@ -95,7 +97,7 @@ export function useRail(loaded: { runner: Runner } | null, store: RailStore, off
       });
     }));
   }, [runner, rails]);
-  const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} shown={ground?.shown} earth={ground?.earth ?? null} /> : null), [runner, store, ground?.shown, ground?.earth]);
+  const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} feet={feet} shown={ground?.shown} earth={ground?.earth ?? null} /> : null), [runner, store, feet, ground?.shown, ground?.earth]);
   const overlay: ReactNode = runner && planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} goods={goods} city={city} /> : null;
   /** Der Knopf zu Fuß; die Fabrik-Hülle stellt ihn neben „Bauen“. */
   const offer: ReactNode = runner && !planning && offered ? (
@@ -104,5 +106,7 @@ export function useRail(loaded: { runner: Runner } | null, store: RailStore, off
       Gleise verlegen
     </button>
   ) : null;
-  return { layer, overlay, offer, planning: runner !== null && planning, cleared };
+  const busy = runner !== null && planning;
+  // Mit der Figur läuft die Welt weiter, von oben ruht sie.
+  return { layer, overlay, offer, planning: busy, covered: busy && !figur, baut: busy && figur, cleared };
 }

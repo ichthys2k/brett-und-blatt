@@ -131,6 +131,13 @@ export function ease(works: Works, pegs: readonly Peg[], field?: LiveField): Peg
   return racked.length > 2 ? evenOut(works, racked, field) : racked;
 }
 
+/** Dieselben Schritte, wenn die Figur mit dem Fadenkreuz absteckt. */
+export const FIGUR_LINES: Partial<Record<string, string>> = {
+  [PANEL_LINES.start]: 'Ziel auf einen gelben Pfeil und setz dort den ersten Punkt.',
+  [PANEL_LINES.away]: 'Das ist zu weit weg. Nimm den Punkt weg und ziel auf einen Pfeil.',
+  [PANEL_LINES.onward]: 'Sehr gut! Lauf weiter und setz Punkte bis zum Pfeil am anderen Lager.',
+};
+
 export function panelLine(works: Works, plan: Plan, pegs: readonly Peg[], seek: 'busy' | 'none' | null = null): string {
   if (seek) return seek === 'busy' ? PANEL_LINES.seeking : PANEL_LINES.none;
   if (pegs.length === 0) return PANEL_LINES.start;

@@ -42,6 +42,8 @@ const ferngesteuert = (): boolean => ausAdresse() !== 'auto' && typeof navigator
 
 const GERAET = geraet();
 export const ZIEL: Ziel = zielFuer(GERAET);
+/** Einfaches Tablet oder Handy (`istSparGeraet`): Dort werden Figuren einfacher gebaut. */
+export const sparGeraet = (): boolean => Boolean(GERAET.sparen);
 
 /** `?takt=30` oder `?takt=frei` übersteuert die Grenze der Bildrate (Vergleich auf echten Geräten). */
 const TAKT_ADRESSE = /[?&]takt=(\d{1,3}|frei)\b/.exec(adresse())?.[1];
