@@ -145,7 +145,7 @@ const NEUE_ZIELE: Readonly<Record<string, readonly string[]>> = {
   sued: ['viertel-tor', 'viertel-gelehrte', 'viertel-markt', 'portal-bibliothek', 'land-echaz-auen'],
 };
 
-export const PFOSTEN: readonly Pfosten[] = STADT_NEU ? ALTE_PFOSTEN.map((p) => ({ ...p, ziele: NEUE_ZIELE[p.id] ?? p.ziele })) : ALTE_PFOSTEN;
+export const PFOSTEN: readonly Pfosten[] = STADT_NEU ? ALTE_PFOSTEN.map((p) => ({ ...p, ziele: (NEUE_ZIELE[p.id] ?? p.ziele).filter((z) => z !== 'turmplatz') })) : ALTE_PFOSTEN;
 
 export const SUCHE = 6;
 /** Laternen und Bäume ragen in die Bretter: Sie brauchen mehr Abstand als der Pfosten selbst. */
