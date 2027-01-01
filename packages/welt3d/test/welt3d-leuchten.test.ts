@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial } from 'three';
 import { leuchtenGewuenscht } from '../src/leuchten/Leuchten';
-import { anzuenden } from '../src/leuchten/LeuchtenBild';
+import { LuminosityHighPassShader } from 'three/examples/jsm/shaders/LuminosityHighPassShader.js';
+import { anzuenden, zaehmeSchein } from '../src/leuchten/LeuchtenBild';
 
 describe('welt3d/leuchten', () => {
   it('ist an, bis die Adresse es abschaltet', () => {
@@ -40,5 +41,16 @@ describe('welt3d/leuchten: Stoffe', () => {
     expect(lampe.color.equals(farbe)).toBe(true);
     for (const zurueckstellen of zurueck.values()) zurueckstellen();
     expect(lampe.emissiveIntensity).toBeCloseTo(1.2);
+  });
+});
+
+describe('Schein ohne Rechenfehler', () => {
+  it('ersetzt in three’s Filter das Auslesen und die Auswahl', () => {
+    const neu = zaehmeSchein(LuminosityHighPassShader.fragmentShader);
+    expect(neu).toContain('isnan( texel.rgb )');
+    expect(neu).toContain('clamp( texel.rgb, 0.0, 8.0 )');
+    expect(neu).not.toContain('65504');
+    expect(neu).toContain('max( texel.r, max( texel.g, texel.b ) )');
+    expect(neu).not.toContain('luminance( texel.xyz )');
   });
 });
