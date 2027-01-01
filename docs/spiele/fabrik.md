@@ -507,6 +507,10 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 - **Fahrzeuge (T4):** Träger, Esel und Ochsenwagen gehen die Linie entlang, auf der Probe und in der offenen Welt (auch in der Gruppe). Hin mit Kisten oder Säcken in der Warenfarbe, zurück leer; wer lädt, wartet am Start, wer nicht entladen kann, am Ziel. Die Stelle folgt nur aus Abfahrts- und Ankunftstakt des Kerns (`carriers.ts`), gezeichnet in `carrierScene.ts` (fünf Zeichenaufrufe, höchstens 64, auf einfachen Geräten 32). Laden und Entladen stecken in der Fahrzeit, darum gehen sie auf kurzen Linien gemächlich.
 - **Offen:** Wege und Straßen, die der Linie folgen; Probe mit echtem Gerät und Controller.
 
+## Ein Spiel: der Eingang (seit 1.1.2027)
+
+„Meine Fabrik“ führt nach `?fabrik=wahl`. Ohne bisherige Fabrik geht es direkt ins Fabrikspiel (`?aufbau=1&anlieferung=1&auftrag=1&bahn=1`: ein Werkort für Graben und Fabrik, Baukosten aus dem Beutel, Träger, Geländeaufträge). Liegt eine bisherige Fabrik da, wählt man; sie bleibt samt Regeln unter `?fabrik=1&bahn=1`. Bestehende Stände werden nur mit Zustimmung des Auftraggebers umgestellt.
+
 ## Fabrik in der offenen Welt (D4, zweiter und dritter Teil)
 
 Unter `#/welt/mutschelbach?fabrik=1` („Meine Fabrik“: Kachel und Menü der Stadt, dort mit `&bahn=1`), nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
