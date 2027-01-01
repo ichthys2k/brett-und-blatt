@@ -44,6 +44,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false, pl
       works.erdarbeit = null;
     };
   }, [runner, work, mine]);
+  const helpers = useMemo(() => runner && ((i: number, j: number) => runner.works.erdarbeit?.reicht(i, j) ?? null), [runner]);
   // Auch wo die Fabrik den Boden lässt, darf über dem Platz kein offenes Land entstehen. Ist ihr Stand nicht lesbar, nirgends.
   const plotAt = useMemo(() => runner && ((tx: number, tz: number) => runner.locked !== null || taken(runner.works.hills.map(({ area }) => area), tx, tz) !== null), [runner]);
   const depot = useMemo(() => runner && { count: (key: string) => runner.stored(key), take: (key: string, n: number) => runner.withdraw(key, n) }, [runner]);
@@ -84,7 +85,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false, pl
     <>
       {dig ? (
         <Suspense fallback={null}>
-          <DigWorld mine={mine} home={home} planning={planning} guest={{ depot, grounds, plotAt, inhalt: gast, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, shown: rail ? ground?.shown : undefined, covered: building || railway.planning, spot: FACTORY_SPOT, near, context, benutzen, tasten, baut, onWork: setWork }} />
+          <DigWorld mine={mine} home={home} planning={planning} guest={{ depot, helpers, grounds, plotAt, inhalt: gast, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, shown: rail ? ground?.shown : undefined, covered: building || railway.planning, spot: FACTORY_SPOT, near, context, benutzen, tasten, baut, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} factory werk={werk} covered={building || railway.planning} />}
       {railway.planning ? null : overlay}
