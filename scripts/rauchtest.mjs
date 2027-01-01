@@ -432,6 +432,10 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page3d = await context.newPage();
     const errors = [];
+    // Der Prüfserver zeichnet 3D ohne Grafikkarte; mit dem Ort in Mutschelbach als Kulisse (#2577) dauert ein Bild dort so
+    // lange, dass Klicks in die Zeitüberschreitung liefen (Zeitstrahl). Deshalb Sparstufe und mehr Geduld je Klick.
+    await page3d.addInitScript(() => localStorage.setItem('brett-und-blatt:grafik', 'sparsam'));
+    page3d.setDefaultTimeout(90_000);
     page3d.on('pageerror', (error) => errors.push(error.message));
     // Ohne gespeicherte Wahl: Jedes Spiel mit 3D-Tisch startet an seinem Ort in Mutschelbach von selbst in 3D (#2577).
     // Obstglocke: Die Uhr der Seite ist steuerbar, damit sie im offenen Zugfenster angehalten werden kann (siehe unten).
@@ -608,6 +612,8 @@ try {
     } catch (error) {
       if (process.env.RAUCHTEST_FEHLERBILD) console.log(where, 'Knöpfe:', JSON.stringify(await page3d.locator('button').allTextContents().catch(() => [])), 'Größe:', JSON.stringify(await page3d.evaluate(() => [window.innerWidth, window.innerHeight, document.documentElement.dataset.knsLayout, document.querySelector('.bub-3d-table') ? 'tisch' : 'kein Tisch']).catch(() => null)));
       if (process.env.RAUCHTEST_FEHLERBILD) await page3d.screenshot({ path: `${process.env.RAUCHTEST_FEHLERBILD}/${id}-3d.png` }).catch(() => {});
+      // Das volle Protokoll nennt, worauf Playwright gewartet hat (verdeckt, gesperrt, noch in Bewegung …).
+      console.log(where, String(error?.stack ?? error));
       problems.push(`${where}: 3D-Tisch erscheint nicht (${String(error?.message ?? error).split('\n')[0]})`);
     }
     if (errors.length > 0) problems.push(`${where}: ${errors[0]}`);
