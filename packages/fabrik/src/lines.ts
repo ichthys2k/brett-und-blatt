@@ -30,7 +30,16 @@ export const VEHICLE_LOADS: readonly VehicleLoad[] = [
   { key: 'barge', name: 'Kahn', load: 80, handling: 300 },
   { key: 'train', name: 'Zug', load: 100, handling: 200 },
   { key: 'griffin', name: 'Greifenpost', load: 8, handling: 60 },
+  // Zwölf davon tragen mit der Mindestfahrzeit so viel wie eine einfache Bahn.
+  { key: 'belt', name: 'Band', load: 14, handling: 0 },
 ];
+
+/** Das Band über den Rand: eine Linie zwischen zwei Übergaben, die wie eine Bahn aussieht. */
+const BAND = VEHICLE_LOADS.findIndex((v) => v.key === 'belt') + 1;
+const BAND_VEHICLES = 12;
+export const isBand = (route: Pick<RouteSpec, 'vehicle'>): boolean => route.vehicle === BAND;
+export const bandSpec = ({ to, ware, from, stop }: Required<Pick<RouteSpec, 'to' | 'ware' | 'from' | 'stop'>>): RouteSpec =>
+  lineSpec({ to, ware, vehicle: 'belt', count: BAND_VEHICLES, travel: { there: 0, back: 0 }, partial: true, from, stop })!;
 
 export const vehiclesOf = (route: RouteSpec): number => route.vehicles ?? 1;
 /** Kleinster Abstand zweier Abfahrten, 0 bei einem Fahrzeug. */

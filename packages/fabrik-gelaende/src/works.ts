@@ -7,7 +7,7 @@ import { FAR_WARES } from './trade';
 import { MAX_RAILS, type Rail } from './rails';
 import type { Track } from '@brett-und-blatt/bahn';
 import {
-  BUILDING, BUILDINGS, RECIPES, VEHICLE_LOADS, WARES, applyFactoryCommand, createFactory, defaultRecipe, lineSpec, lineState,
+  BUILDING, BUILDINGS, RECIPES, VEHICLE_LOADS, WARES, applyFactoryCommand, createFactory, defaultRecipe, isBand, isHandover, lineSpec, lineState,
   type BuildingNode, type Edit, type Factory, type Route, type RouteSpec, type Site,
 } from '@brett-und-blatt/fabrik';
 import { travelTicks, type Alignment } from '@brett-und-blatt/bahn';
@@ -21,11 +21,14 @@ import { liftsLines } from './projects';
 import type { Fuhrwerk, Waren } from './fuhren';
 import type { CityPlan } from './railPlans';
 import type { Erdarbeit } from './erdarbeit';
+import { applyParts, crossingParts, otherEnds, weave, type Crossing } from './uebergabe';
 
+/** Ein Lager, in das man selbst legt und aus dem Linien fahren; die Übergaben der Bänder gehören nicht dazu. */
+const isStore = (b: BuildingNode): boolean => b.type.kind === 'store' && !isHandover(b.type);
 /** Das Lager mit dieser Nummer, falls es steht. */
 function storeAt(site: Site, id: number): BuildingNode | null {
   const b = site.buildings.get(id);
-  return b?.type.kind === 'store' ? b : null;
+  return b && isStore(b) ? b : null;
 }
 
 /** Ein Lager auf einem der Bauplätze. */
@@ -81,9 +84,9 @@ export class Works {
   private readonly all: Hill[];
   /** Je Kachel der Platz, der dort den sichtbaren Boden führt. */
   private readonly tiles = new Map<number, Hill>();
-  /** In welchem Platz die Umbauten lagen, jüngste zuletzt: „Zurück“ gilt über beide. */
-  private readonly done: number[] = [];
-  private readonly undone: number[] = [];
+  /** Auf welchen Plätzen die Umbauten lagen, jüngste zuletzt: „Zurück“ gilt über alle. Zuerst steht der, an dem gebaut wurde. */
+  private readonly done: (readonly number[])[] = [];
+  private readonly undone: (readonly number[])[] = [];
 
   /**
    * `tal`: der wiederhergestellte Talplatz aus derselben Fabrik; sonst wird er auf `tal` als Grund neu angelegt. `plots`: die
@@ -160,20 +163,31 @@ export class Works {
   }
 
   build(area: number, zug: Zug): string | null {
+    const ends = zug.art === 'abreissen' ? otherEnds(this.hills, area, zug.felder) : new Map<number, number[]>();
     const reason = this.hills[area]!.build(zug);
-    if (reason === null) {
-      this.done.push(area);
-      this.undone.length = 0;
-    }
+    if (reason !== null) return reason;
+    for (const [other, felder] of ends) this.hills[other]!.build({ art: 'abreissen', felder });
+    this.built([area, ...ends.keys()]);
+    return null;
+  }
+
+  /** Zieht ein Band auf den Platz gegenüber: beide Übergaben und die Linie dazwischen entstehen von selbst. */
+  cross(area: number, crossing: Crossing): string | null {
+    const parts = crossingParts(this.hills, area, crossing);
+    const reason = typeof parts === 'string' ? parts : applyParts(this.hills, parts);
+    if (reason === null) this.built((parts as Exclude<typeof parts, string>).map((part) => part.area));
     return reason;
+  }
+
+  private built(areas: readonly number[]): void {
+    this.done.push(areas);
+    this.undone.length = 0;
+    weave(this);
   }
 
   dig(area: number, cell: number): string | null {
     const reason = this.hills[area]!.digDitch(cell);
-    if (reason === null) {
-      this.done.push(area);
-      this.undone.length = 0;
-    }
+    if (reason === null) this.built([area]);
     return reason;
   }
 
@@ -189,20 +203,27 @@ export class Works {
     return this.turn(this.undone, this.done, (hill) => hill.redo()) ?? null;
   }
 
-  /** Was „Zurück“ bzw. „Vor“ ändern würde, und auf welchem Platz. */
+  /** Was „Zurück“ bzw. „Vor“ ändern würde, und auf welchem Platz. Übergaben auf anderen Plätzen kosten nichts und fehlen hier. */
   next(way: 'undo' | 'redo'): { area: number; edit: Edit } | null {
-    const area = (way === 'undo' ? this.done : this.undone).at(-1);
+    const area = (way === 'undo' ? this.done : this.undone).at(-1)?.[0];
     if (area === undefined) return null;
     const { ort } = this.hills[area]!;
     const edit = way === 'undo' ? ort.gegen : ort.kommend;
     return edit && { area, edit };
   }
 
-  private turn(from: number[], to: number[], act: (hill: Hill) => string | null): string | null {
-    const area = from.pop();
-    if (area === undefined) return from === this.done ? 'Es gibt nichts zurückzunehmen.' : 'Es gibt nichts zu wiederholen.';
-    const reason = act(this.hills[area]!);
-    if (reason === null) to.push(area);
+  private turn(from: (readonly number[])[], to: (readonly number[])[], act: (hill: Hill) => string | null): string | null {
+    const areas = from.pop();
+    if (!areas) return from === this.done ? 'Es gibt nichts zurückzunehmen.' : 'Es gibt nichts zu wiederholen.';
+    const turned: number[] = [];
+    let reason: string | null = null;
+    for (const area of areas) {
+      reason = act(this.hills[area]!);
+      if (reason !== null) break;
+      turned.push(area);
+    }
+    if (turned.length > 0) to.push(turned);
+    weave(this);
     return reason;
   }
 
@@ -226,7 +247,7 @@ export class Works {
 
   stores(): { ref: StoreRef; store: BuildingNode; name: string }[] {
     return this.hills.flatMap((hill, area) => [...hill.site.buildings.values()]
-      .filter((b) => b.type.kind === 'store')
+      .filter(isStore)
       .sort((a, b) => a.id - b.id)
       .map((store) => ({ ref: { area, id: store.id }, store, name: this.storeName({ area, id: store.id }) })));
   }
@@ -247,6 +268,9 @@ export class Works {
 
   /** Legt fest, welche Ware ein Lager annimmt, `-1` = alles. */
   sort({ area, id }: StoreRef, ware: number): string | null {
+    // Die Ware eines Bands über den Rand steht an beiden Enden fest.
+    const b = this.hills[area]!.site.buildings.get(id);
+    if (b && isHandover(b.type)) return 'Das geht hier nicht.';
     const r = applyFactoryCommand(this.factory, { site: this.hills[area]!.site.id, command: { kind: 'configure', id, filter: ware < 0 ? null : ware } });
     return r.ok || r.reason === 'nothing' ? null : 'Das geht hier nicht.';
   }
@@ -269,8 +293,9 @@ export class Works {
 
   // ---------------------------------------------------------------- Linien
 
+  /** Alle Linien, die man selbst einstellt. Die Bänder über Ränder stehen nicht darin (`uebergabe.ts`). */
   lines(): Line[] {
-    return this.hills.flatMap((hill, area) => [...hill.site.routes.values()].filter((r) => !r.closed).map((route) => {
+    return this.hills.flatMap((hill, area) => [...hill.site.routes.values()].filter((r) => !r.closed && !isBand(r)).map((route) => {
       const to = this.hills.findIndex((h) => h.site.id === route.to);
       const draft: Draft = {
         from: { area, id: route.from! }, to: { area: to, id: route.stop! }, ware: route.ware,

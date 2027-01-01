@@ -42,8 +42,12 @@ export function FigurZeiger({ runner, stage, feet, onAim }: {
     camera.updateMatrixWorld();
     ray.setFromCamera(new Vector2(0, first ? 0 : crossY()), camera);
     const aim = aimAt(runner.works, ray.ray.origin, ray.ray.direction, at, REACH);
-    const { bauers, active, onArea, onHover } = stage;
-    if (aim && 'cell' in aim) {
+    const { bauers, active, onArea, onHover, onAcross } = stage;
+    // Eine angefangene Bahn führt über den Rand, statt dass der Platz wechselt.
+    const goal = aim && 'cell' in aim ? { x: runner.works.hills[aim.area]!.area.corner.x + aim.x, z: runner.works.hills[aim.area]!.area.corner.z + aim.y } : aim && 'outside' in aim ? aim.outside : null;
+    const across = onAcross?.(goal) ?? false;
+    if (across) onHover?.(null);
+    else if (aim && 'cell' in aim) {
       if (aim.area !== active) onArea(aim.area);
       bauers[aim.area]?.ziele(aim.cell);
       onHover?.(null);

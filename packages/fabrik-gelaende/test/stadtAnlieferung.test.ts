@@ -35,6 +35,12 @@ const yard = (x: number, y = 40): FactoryMove => house('stack-yard', x, y);
 /** Was `who` öffentlich im Baulager am Hang hat, sonst der gemeinsame Vorrat. */
 const wood = (town: Town, who = ''): number => (who ? town.works.shares.of(town.site, who) : town.site.stock)[WARE.wood]!;
 
+/** Mit den Nummern des Kerns von damals im Kopf: Mit Kern 12 (Bänder über den Rand) hat sich an bestehenden Ständen nur das geändert. */
+const print = (entries: SavedWorksite): string => {
+  const head = JSON.parse(entries[`${FACTORY}kopf`]!) as object;
+  return fingerprint({ ...entries, [`${FACTORY}kopf`]: JSON.stringify({ ...head, kernel: 11, catalog: 15 }) });
+};
+
 describe('Ohne Schalter', () => {
   /** Ein bunter Nachmittag: bauen, abreißen, umstellen, Linie, Rücknahme der Leitung. */
   function afternoon(own: boolean): Town {
@@ -62,9 +68,9 @@ describe('Ohne Schalter', () => {
 
   // Die Prüfzahlen stammen aus der Fassung vor P6 (`CITY_RULES` .20). Wer das gemeinsame Rechnen absichtlich ändert, trägt neue ein.
   it.each([[false, '304031c5-af3dd99b'], [true, '4950596b-e809f109']])('rechnet, sichert und schreibt Zeichen für Zeichen wie vorher (öffentlich: %s)', (own, stand) => {
-    expect(fingerprint(first())).toBe('2f8f4c81-84f19690');
+    expect(print(first())).toBe('2f8f4c81-84f19690');
     const town = afternoon(own);
-    expect(fingerprint(town.text)).toBe(stand);
+    expect(print(town.text)).toBe(stand);
     expect(fingerprint(Object.fromEntries([...town.rows.values()].map((r) => [String(r.id), JSON.stringify(r)])))).toBe('3d2a6014-ede13b41');
   });
 
@@ -82,12 +88,12 @@ describe('Ohne Schalter', () => {
     const { there, back } = travelTicks(line.value, 'rail', 'train')!;
     expect(town.do(ANNA, { ...move, travel: [there, back] } as FactoryMove)).toBeNull();
     town.run(70);
-    const fahrend = fingerprint(town.text);
+    const fahrend = print(town.text);
     expect(town.do(own ? ANNA : BEN, { k: 'unline', area: 0, id: town.works.rails[0]!.line.id })).toBeNull();
     town.run(5);
     town.expectSame();
     for (const row of town.journal.take(town.now)) town.rows.set(row.id, row);
-    expect([fahrend, fingerprint(town.text)]).toEqual(stand);
+    expect([fahrend, print(town.text)]).toEqual(stand);
     expect(fingerprint(Object.fromEntries([...town.rows.values()].map((r) => [String(r.id), JSON.stringify(r)])))).toBe(protokoll);
   });
 

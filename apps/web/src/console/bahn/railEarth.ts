@@ -5,6 +5,7 @@
  * Gespeichert wird allein der Auftrag im Werkort. Planung und Gleis bleiben, wie sie sind, und finden ihn über eine Kennung, die
  * aus der Strecke gerechnet wird (`refOf`).
  */
+import { isHandover } from '@brett-und-blatt/fabrik';
 import { HALF_WIDTH, surveyTrack, type Alignment, type Site, type Survey, type Track } from '@brett-und-blatt/bahn';
 import { lagerOrt } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { erreicht, type Ort } from '@brett-und-blatt/fabrik-gelaende/fuhren';
@@ -217,7 +218,7 @@ export class RailEarth {
       for (let x = Math.max(0, at.x - CELL_M); x < Math.min(side, at.x + CELL_M); x++) {
         const cell = y * side + x;
         const owner = site.buildings.get(site.owner[cell]!);
-        if (owner?.type.kind === 'store') store = true;
+        if (owner?.type.kind === 'store' && !isHandover(owner.type)) store = true;
         else if (owner || site.lanes[cell * 2] || site.lanes[cell * 2 + 1]) return 'house';
       }
     }

@@ -3,7 +3,7 @@
  * Plätzen liegt und welche Züge aus dem Verschieben im Fenster werden. Rein, ohne React, three und DOM. Bewegt wird allein über
  * `Runner.stow` und `Runner.fetch`; wo ein Stapel liegt, ist nur Anzeige.
  */
-import { WARES, type Site } from '@brett-und-blatt/fabrik';
+import { WARES, isHandover, type Site } from '@brett-und-blatt/fabrik';
 import { lagerOrt } from '@brett-und-blatt/fabrik-gelaende/baustellen';
 import { NO_PURSE, stocked, unloadable, type Purse } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -33,7 +33,7 @@ export function awayFrom(works: Works, area: number, id: number, { x, z }: Feet)
     return Math.hypot(x - i * CELL_M, z - j * CELL_M);
   }
   const store = hill.site.buildings.get(id);
-  if (store?.type.kind !== 'store') return null;
+  if (store?.type.kind !== 'store' || isHandover(store.type)) return null;
   const { corner, side } = hill.area;
   const [left, top] = [corner.x + (store.at % side), corner.z + Math.floor(store.at / side)];
   return Math.hypot(Math.max(left - x, 0, x - left - store.type.width), Math.max(top - z, 0, z - top - store.type.height));
@@ -44,7 +44,7 @@ export function storeBefore(works: Works, feet: Feet, yard: boolean): { area: nu
   let best: { area: number; id: number } | null = null;
   let nearest = USE_M;
   works.hills.forEach((hill, area) => {
-    const ids = [...hill.site.buildings.values()].filter((b) => b.type.kind === 'store').map((b) => b.id);
+    const ids = [...hill.site.buildings.values()].filter((b) => b.type.kind === 'store' && !isHandover(b.type)).map((b) => b.id);
     for (const id of yard ? [...ids, YARD] : ids) {
       const away = awayFrom(works, area, id, feet);
       if (away === null || away > nearest || (away === nearest && best)) continue;

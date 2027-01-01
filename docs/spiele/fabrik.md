@@ -544,6 +544,18 @@ Neben Hang und Talplatz lassen sich bis zu 24 eigene Plätze anlegen (`MAX_PLOTS
 - **Häuser** (31.12.): Wohnhäuser unter einem Platz sind weg, zum Sehen und im Weg (`world-mutschelbach/src/haeuserWeichen.ts`, Flächen über `bauplaetze`); Wahrzeichen, Mauern und Tore bleiben stehen. Nichts davon wird gespeichert.
 - **Offen:** Hindernisse gerodeter Bäume verschwinden erst, wenn der Abschnitt neu lädt; Controller und Bildraten auf echten Geräten sind nicht geprüft.
 
+## Bänder über den Rand (E4, 31.12.2026)
+
+Zieht man eine Bahn über den Rand eines Platzes, geht sie drüben weiter. Plan: [`grundriss.md`](../plaene/fabrik/grundriss.md), Code `packages/fabrik-gelaende/src/uebergabe.ts`.
+
+- **Im Kern** sind es zwei Lager von einem Feld (`handover-out`, `handover-in`, je 60 Waren) genau gegenüber und eine Linie mit dem Fahrzeug `belt`. Keine neue Rechenregel. **Die Linie wird nie von Hand gepflegt:** `weave` leitet sie nach jedem Umbau aus den beiden Übergaben ab. Wer Häuser auf einem neuen Weg setzt oder entfernt, ruft danach `weave` auf.
+- **Eine Ware je Band:** `waresInto` (`packages/fabrik/src/plan.ts`) verfolgt zurück, was ankommen kann. Zwei Waren oder eine später dazugeführte lehnt der Zug ab; hängt nach anderen Umbauten (Drehen, Umstellen) etwas Falsches davor, sagt es „Ansehen“.
+- **Zusammen gebaut, zusammen weg:** Der Zug `cross` ändert zwei Plätze. Abreißen eines Endes nimmt das andere mit; `UndoMove.over` trägt die Rücknahme auf den anderen Plätzen, dort nur Kostenloses.
+- **Keine Lager für die Bedienung** (`isHandover`): nicht im Vorrat, nicht zum Umräumen, nicht für Linien, Gleise und Träger.
+- **Bedienung:** Ziehen; Anfang und zweimal das Ziel antippen; mit Pfeilen oder Steuerkreuz am Rand weiterdrücken, dann A oder Enter. Wellen, Wasser und Träger bleiben auf ihrem Platz.
+- **Fassung:** `KERNEL_VERSION` 12, `CATALOG_VERSION` 16, `CITY_RULES` .25. Alle Fabriken bekommen die Nummern beim nächsten Sichern; ohne Band ändert sich sonst nichts (`test/fassungKern12.test.ts`). **Zurück auf ein Programm mit Kern 11 geht danach nicht mehr einfach:** Es öffnet die Stände nicht, lässt sie aber unberührt. Eine Rückfallfassung muss `packages/fabrik` mit Kern 12 behalten und darf nur die Bedienung (`cross`) weglassen.
+- **Notschalter:** In `packages/fabrik-gelaende/src/edgeBands.ts` `NEW_EDGE_BANDS` auf `false` setzen **und** `CITY_RULES` (`src/stadt.ts`) erhöhen, damit offene Geräte neu laden; dann veröffentlichen. Neue Bänder entstehen nicht mehr (der Server lehnt `cross` ab, Ziehen geht nicht); gebaute laden, rechnen und lassen sich entfernen, „Zurück“ nach dem Abreißen stellt sie wieder her. Auf die vorige Fassung zurücksetzen geht nicht: Ein Programm mit Kern 11 öffnet die umgestellten Stände nicht.
+
 ## Wachsende Siedlung (D6, 30.12.2026)
 
 Jeder Bauplatz mit einem „Ziel“ bekommt eine Siedlung. Sie wächst mit dem, was dort ankommt; fehlt etwas, wartet nur das Wachsen (kein Brand, kein Auszug, kein Unterhalt). Allein, in Gruppen und in der gemeinsamen Stadt gleich.

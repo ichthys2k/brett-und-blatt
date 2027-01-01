@@ -92,7 +92,7 @@ export function carriersOf(works: Works, tick: number): Carrier[] {
   let lane = 0;
   works.hills.forEach((hill, area) => {
     for (const route of hill.site.routes.values()) {
-      // Züge fahren auf ihrer eigenen Bahn (`bahn/`), nicht neben der Linie.
+      // Züge fahren auf ihrer eigenen Bahn (`bahn/`), nicht neben der Linie. Übergaben (`bandScene.ts`) sind keine Lager.
       if (route.from === undefined || !works.store({ area, id: route.from }) || route.vehicle === TRAIN) continue;
       const goal = works.hills.findIndex((h) => h.site.id === route.to);
       if (goal < 0) continue;
