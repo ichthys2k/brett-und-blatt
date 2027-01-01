@@ -176,11 +176,8 @@ describe('Sammeln in der Brille', () => {
     expect(xr.loadVrGames(NOW + VR_GAMES_TTL_MS + 1)).toEqual([]);
     for (let i = 2; i < 70; i++) xr.recordVrGame(link, { ...entry, sessionId: `${CODE}/${i}`, endedAt: NOW + i }, NOW + 100);
     expect(xr.loadVrGames(NOW + 100)).toHaveLength(VR_GAMES_MAX);
-    // `otherLinkCount` liest die echte Uhr: Ohne sie zu stellen, wären die Einträge sieben Tage nach `NOW` abgelaufen.
-    vi.useFakeTimers({ toFake: ['Date'], now: NOW + 100 });
     expect(xr.otherLinkCount('B'.repeat(22))).toBeGreaterThan(0);
     expect(xr.otherLinkCount(link)).toBe(0);
-    vi.useRealTimers();
   });
 });
 
