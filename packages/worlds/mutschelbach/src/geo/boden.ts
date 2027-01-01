@@ -3,6 +3,8 @@
  * und DOM; die Bäume selbst stellt `../umland.ts`, die Farben `../gelaende.ts`.
  */
 import { hash2, valueNoise } from '../rng';
+import { STADT_NEU } from '../stadtNeu/an';
+import { inMauer } from '../stadtNeu/plan';
 import { albwegDistance } from './ferne';
 import { ACHALM, BERGE, burgwegDistance, flussDistance, LANDSTRASSE_HALB, landstrasseAbstand } from './heimat';
 import { HEIM_R, landwegDistance } from './kranz';
@@ -83,6 +85,8 @@ export function bodenFelder(seed: number, x: number, z: number, h: number, steig
   weg = Math.max(weg, Math.min(ortsPflaster(x, z, zelle * 0.75), ueberWasser));
   // Gassen und Plätze der Ammerauen.
   weg = Math.max(weg, Math.min(ammerPflaster(x, z, zelle * 0.75), ueberWasser));
+  // Neue Stadt (`stadt=neu`): In der Mauer sind die Wege Pflaster. Die Erde alter Straßen liefe daneben ins Nichts.
+  if (STADT_NEU && inMauer(x, z)) weg = -1;
   // Fels: steil, hoch oder der nackte Gipfel der Achalm rund um die Burg.
   // Jenseits der Heimat trägt die Albhochfläche im Süden Wiese: Fels nur, wo es steil ist oder die Gipfel aufragen.
   const felsAb = NEUE_LANDSCHAFT && inDerAlb(x, z) ? 125 : z > 850 ? 70 + 42 * Math.min(1, Math.max(0, (Math.hypot(x, z) - HEIM_R) / 90)) : 70;
