@@ -15,6 +15,7 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 
 ## Regeln
 
+- **Einmaliger Neuanfang (1.1.2027):** `BUILT_RESET` (`packages/werkort/src/reset.ts`) leert alles Gebaute der offenen Welt einmal, auf Geräten beim Start, in Städten, Bergen und Baustelle beim nächsten Zugriff. Nur auf Cornelius' Auftrag erhöhen.
 - **Ein Werkort je Pass.** Die Kennung liegt unter `brett-und-blatt:werkort` und verlässt das Gerät nie. Wird der Pass entfernt, löscht der nächste Start den Werkort.
 - **Ganz oder gar nicht:** Boden und Beutel werden in einem Vorgang geschrieben. Bricht er ab, gilt der vorige Satz. Geschrieben werden nur geänderte Einträge.
 - **Nie überschreiben, was man nicht kennt:** Gesichert wird nur, wenn der gespeicherte Kopf noch der zuletzt gelesene ist. Ein zweites Fenster bekommt `foreign`, neuere und beschädigte Stände bleiben liegen. Wer den Werkort spielt, sollte ihn zusätzlich mit einer Fenstersperre halten wie das Echazwerk (`alleinAmStand`), sonst merkt das zweite Fenster es erst beim Sichern.

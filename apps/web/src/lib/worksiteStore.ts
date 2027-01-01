@@ -117,7 +117,14 @@ function database(): Promise<IDBDatabase> {
   opening ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(WORKSITE_DB, 1);
     request.onupgradeneeded = () => void request.result.createObjectStore(WORKSITE_STORE);
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      // Löscht ein anderes Fenster die Ablage, macht dieses Platz, statt sie zu blockieren.
+      request.result.onversionchange = () => {
+        request.result.close();
+        opening = null;
+      };
+      resolve(request.result);
+    };
     request.onerror = () => reject(request.error ?? new Error('IndexedDB'));
   }).catch((error: unknown) => {
     opening = null;
