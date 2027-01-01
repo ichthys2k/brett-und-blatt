@@ -148,6 +148,7 @@ import { Rutschbahn } from './Rutschbahn';
 import { landschaftenFuer, STADT_WETTER } from '../landschaften';
 import { baueBiome } from '../biome';
 import { mitFelsen } from '../felsen';
+import { FERNSICHT } from './fernDunst';
 import { BIOME, GLEIT_ZONE } from '../biome/index';
 import { FernKacheln, fernOrte } from '../fernKacheln';
 import { WildWood, clearedTrees, wildSource } from '../wildwald';
@@ -222,7 +223,9 @@ import { forestSource, openForest } from '../forst';
 import { marbachBlocker } from '../pferd/marbach';
 import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
-import { spielorteAn } from '../spielorte';
+import { SPIELORTE, spielorteAn } from '../spielorte';
+import { trenneSpielorte } from '../spielorte/schichten';
+import { SpielortSchicht } from './SpielortSchicht';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
 import { STADT_NEU } from '../stadtNeu/an';
 import { mitNeuerStadt } from '../stadtNeu/viertel';
@@ -395,9 +398,10 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   const siebRef = useRef<Sieb | null>(null);
   const sieb = siebAn && !vr.presenting ? siebRef : null;
   // Unter `stadt=neu` zeichnet `Fachwerk` die Häuser der Brettgasse; ihre alten Teile bleiben nur als Hindernis in der Welt.
-  const [ferne, nah] = useMemo(() => {
-    const teile = siebAn ? welt.teile.filter((p) => !istErsetzt(p)) : welt.teile;
-    return [teile.filter(istFerne), teile.filter((p) => !istFerne(p))];
+  // Die Schauplätze draußen zeichnet `SpielortSchicht` erst in ihrer Nähe.
+  const [ferne, nah, ortsGruppen] = useMemo(() => {
+    const { rest, gruppen } = trenneSpielorte(siebAn ? welt.teile.filter((p) => !istErsetzt(p)) : welt.teile, SPIELORTE.map((o) => o.id));
+    return [rest.filter(istFerne), rest.filter((p) => !istFerne(p)), gruppen];
   }, [welt, siebAn]);
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   // Blickpunkt der Stadt: bleibt stehen, solange man in einer Nebenwelt ist, so ist sie beim Zurückkommen gleich da.
@@ -829,6 +833,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       <Suspense fallback={null}>
         <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
+        {!vr.presenting && <SpielortSchicht gruppen={ortsGruppen} focusRef={stadtFokus} sicht={orteSicht} outline={kontur} blenden={FERNSICHT} />}
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
         {siebAn && <Fachwerk welt={welt} sieb={sieb?.current ?? undefined} state={state} />}
         {siebAn && <TuebingerTor />}
@@ -939,7 +944,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const bautRef = useRef(baut);
   bautRef.current = baut;
   const werkStart = werk?.start;
-  // Testschalter der Spiel-Schauplätze (`spielorte/`), gelesen einmal beim Betreten.
+  // Die Spiel-Schauplätze (`spielorte/`), gelesen einmal beim Betreten.
   const spielorte = useMemo(() => spielorteAn(window.location.hash), []);
   const start = useMemo(() => {
     const spielort = spielorte.find((o) => arrival === `spielort-${o.id}`);
@@ -1079,7 +1084,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
-    // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
+    // Die Spiel-Schauplätze (`spielorte=0` lässt die draußen weg).
     // Neue Stadt: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
     const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), STADT_NEU);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.

@@ -48,8 +48,8 @@ function laufen(kollision: Kollision) {
 
 describe('Stadt neu: Spieltische in den Vierteln', () => {
   it('erscheinen in der neuen Stadt ohne Schalter, in der alten nicht', () => {
-    expect(spielorteAn('#/welt/mutschelbach?allein=1')).toEqual(STADT_ORTE);
-    expect(spielorteAn('#/welt/mutschelbach?allein=1&stadt=alt', false)).toEqual([]);
+    expect(spielorteAn('#/welt/mutschelbach?allein=1&spielorte=0')).toEqual(STADT_ORTE);
+    expect(spielorteAn('#/welt/mutschelbach?allein=1&stadt=alt&spielorte=0', false)).toEqual([]);
     expect(SCHAUPLAETZE).toEqual(schauplaetze(true));
     expect(SCHAUPLAETZE.some((p) => p.id.startsWith('stadt-'))).toBe(true);
     expect(schauplaetze(false).some((p) => p.id.startsWith('stadt-'))).toBe(false);
