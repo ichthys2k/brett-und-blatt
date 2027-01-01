@@ -12,10 +12,11 @@ import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { newPlace, placeFor, projectsOn } from '../fabrikGelaende/projectSite';
 import { Runner } from '../fabrikGelaende/runner';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
+import type { Crossing } from '@brett-und-blatt/fabrik-gelaende/uebergabe';
 import type { Rail, RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { cleanTrack, refOf } from '@brett-und-blatt/fabrik-gelaende/railPlans';
 import type { AreaIndex, FactoryMove, UndoMove } from '@brett-und-blatt/fabrik-gelaende/shared/moves';
-import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import { crossMove, lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import type { Draft, StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 import type { Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import type { FactoryNews, GroupSite } from './groupSite';
@@ -27,7 +28,7 @@ const TOO_BIG = 'Das lässt sich nicht zurücknehmen.';
 
 /** `build`: ein neuer Umbau; `undo`, `redo`: über die Knöpfe; `other`: Einstellungen, Linien, Halden, Ebnen; `auto`: schickt das Gerät von sich aus. */
 type Kind = 'build' | 'undo' | 'redo' | 'other' | 'auto';
-const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'shafts', 'ditch', 'demolish', 'turn'];
+const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'cross', 'shafts', 'ditch', 'demolish', 'turn'];
 
 /** Was die eigene Person getan hat. Nur Züge, keine Teile der Fabrik; darum bleibt es, wenn eine neue die alte ablöst. */
 export interface OwnMoves {
@@ -129,6 +130,10 @@ export class GroupRunner extends Runner {
 
   override build(area: number, zug: Zug, done?: () => void): boolean {
     return this.send(moveFor(this.works, area as AreaIndex, zug), 'build', done);
+  }
+
+  override cross(area: number, crossing: Crossing, done?: () => void): boolean {
+    return this.send(crossMove(this.works, area as AreaIndex, crossing), 'build', done);
   }
 
   override found(move: FoundMove, done?: () => void): boolean {

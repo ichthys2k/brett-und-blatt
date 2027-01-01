@@ -9,7 +9,7 @@
  */
 import { DOWNSTREAM } from '../river';
 import { needsSample, tradeWare } from '../trade';
-import { BUILDING, advanceFactory, applyFactoryCommand, factoryFingerprint, neighbour, type Edit, type Site } from '@brett-und-blatt/fabrik';
+import { BUILDING, advanceFactory, checkEdit, isHandover, applyFactoryCommand, factoryFingerprint, neighbour, type Edit, type Site } from '@brett-und-blatt/fabrik';
 import { beltEdit, planBelt, plotAfter } from '@brett-und-blatt/fabrik/plan';
 import { VEHICLES } from '@brett-und-blatt/bahn';
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
@@ -20,12 +20,13 @@ import { HEAP_KEEP, Hill, SITE_KEEP, type Ground } from '../hill';
 import { railTravel } from '../rails';
 import { restoreWorks, storeWorks, type SaveTrouble, type StoreResult } from '../save';
 import { bringStock, placeSection, counted } from '../projectWork';
+import { applyParts, crossingParts, otherEnds, weave, type Part } from '../uebergabe';
 import { isClear, newProject } from '../projects';
 import { GRIFFIN_SPEED, TRAVEL_MAX, Works, exampleWorks, type StoreRef } from '../works';
 import { NO_PURSE, around, charge, fetchGoods, stow, lacking, refund, unload, type Bill, type Purse } from './cost';
 import { applyPlanMove } from './plannedRails';
 import { plansText } from '../railPlans';
-import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, isRailPlanMove, type AreaIndex, type FactoryMove, type PlannedHouse, type RailPlanMove, type Ref, type RestoredHouse, type UndoMove } from './moves';
+import { MOVE_CELLS, MOVE_CHARS, isFactoryMove, isRailPlanMove, type AreaIndex, type FactoryMove, type PlannedHouse, type RailPlanMove, type Ref, type RestoredHouse, type UndoMove, type UndoPart } from './moves';
 
 /** Ein Takt des Kerns, zugleich einer der gemeinsamen Reihe (`LIVE_TICK_MS`). */
 const TICK_MS = 50;
@@ -199,7 +200,7 @@ function undoSites(shared: SharedFactory, { cancel = [], plan = [], ...rest }: U
     const no = hindernis(hill, house);
     if (no) return { ok: false, reason: no };
   }
-  const kernel = rest.lanes.length + gone.size + rest.back.length > 0;
+  const kernel = rest.lanes.length + gone.size + rest.back.length + (rest.over?.length ?? 0) > 0;
   const result = kernel ? built(shared, { ...rest, gone: [...gone] }, purse, who) : planned(rest.area);
   if (!result.ok) return result;
   for (const b of open) brichBaustelleAb(works, hill, b);
@@ -211,26 +212,31 @@ function undoSites(shared: SharedFactory, { cancel = [], plan = [], ...rest }: U
 /** Ein Zug am Rechenkern, der sofort gilt. */
 function built(shared: SharedFactory, move: Exclude<FactoryMove, RailPlanMove>, purse: Purse | undefined, who: string): MoveResult {
   const { works } = shared;
-  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill, around(works, works.hills.find((h) => h.site === site)!.area)) : null), purse);
+  /** Andere Plätze, auf denen dieser Zug auch etwas ändert. Dort stehen nur Übergaben und Bahnen; beides kostet nichts. */
+  const others = new Set<AreaIndex>();
+  const reason = act(works, move, who, (site, bill) => (purse ? lacking(site, purse, bill, around(works, works.hills.find((h) => h.site === site)!.area)) : null), purse, others);
+  if (reason === null && isBuild(move)) weave(works);
   // Nach jedem Zug, auch einem abgelehnten, stehen alle da wie frisch geladen.
   settle(shared);
   if (reason !== null) return { ok: false, reason };
   if (!isBuild(move)) return { ok: true, undo: null, built: NO_BILL, removed: NO_BILL };
   const hill = works.hills[move.area]!;
-  // Zurückgeholte Häuser haben alte Nummern. In dieser Ordnung stünden sie nach dem Laden, und danach sucht der Graben seinen Weg.
-  if (move.k === 'undo') hill.site.buildings = new Map([...hill.site.buildings].sort(([a], [b]) => a - b));
+  for (const { site, ort } of [hill, ...[...others].map((area) => works.hills[area]!)]) {
+    // Zurückgeholte Häuser haben alte Nummern. In dieser Ordnung stünden sie nach dem Laden, und danach sucht der Graben seinen Weg.
+    if (move.k === 'undo') site.buildings = new Map([...site.buildings].sort(([a], [b]) => a - b));
+    works.builders.note(site, ort.gegen!, who, move.k === 'undo');
+  }
   const back = hill.ort.gegen!;
-  works.builders.note(hill.site, back, who, move.k === 'undo');
   const bills = billsOf(hill.site, back);
   if (purse) {
     refund(hill.site, bills.removed);
     charge(hill.site, purse, bills.built, around(works, hill.area));
   }
-  return { ok: true, undo: undoMove(hill.site, move.area, back), ...bills };
+  return { ok: true, undo: undoMove(works, move.area, [...others]), ...bills };
 }
 
-type BuildMove = Extract<FactoryMove, { k: 'house' | 'belt' | 'shafts' | 'ditch' | 'demolish' | 'turn' | 'undo' }>;
-const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'shafts', 'ditch', 'demolish', 'turn', 'undo'];
+type BuildMove = Extract<FactoryMove, { k: 'house' | 'belt' | 'cross' | 'shafts' | 'ditch' | 'demolish' | 'turn' | 'undo' }>;
+const BUILDS: readonly FactoryMove['k'][] = ['house', 'belt', 'cross', 'shafts', 'ditch', 'demolish', 'turn', 'undo'];
 const isBuild = (move: Exclude<FactoryMove, RailPlanMove>): move is BuildMove => BUILDS.includes(move.k);
 
 type Pays = (site: Site, bill: Bill) => string | null;
@@ -240,7 +246,7 @@ export const PROJECT_ID = 0;
 
 const NO_AREA = 'Diesen Bauplatz gibt es nicht.';
 
-function act(works: Works, move: Exclude<FactoryMove, RailPlanMove>, who: string, asks: Pays, given: Purse | undefined): string | null {
+function act(works: Works, move: Exclude<FactoryMove, RailPlanMove>, who: string, asks: Pays, given: Purse | undefined, others: Set<AreaIndex>): string | null {
   const purse = given ?? NO_PURSE;
   if (move.k === 'found') return works.found(move, who);
   if (move.k === 'line') return [move.from, move.to, ...(move.old ? [move.old] : [])].every(([area]) => works.hills[area]) ? line(works, move) : NO_AREA;
@@ -263,6 +269,13 @@ function act(works: Works, move: Exclude<FactoryMove, RailPlanMove>, who: string
         ?? hill.build({ art: 'haus', type: move.type, feld: move.at, ware: move.ware, ...(move.recipe === undefined ? {} : { recipe: move.recipe }) });
     }
     case 'belt': return belt(hill, move, pays);
+    case 'cross': {
+      const parts = crossingParts(works.hills, area, move);
+      if (typeof parts === 'string') return parts;
+      const reason = pays(billOfEdit(parts[0]!.edit)) ?? applyParts(works.hills, parts);
+      if (reason === null) for (const part of parts.slice(1)) others.add(part.area);
+      return reason;
+    }
     case 'shafts': {
       const type = move.type ?? BUILDING.shaft;
       const cells = [...new Set(move.cells)];
@@ -276,15 +289,27 @@ function act(works: Works, move: Exclude<FactoryMove, RailPlanMove>, who: string
       if (typeof plan === 'string') return plan;
       return pays({ houses: [[BUILDING.channel, plan.cells.length]], belts: 0 }) ?? hill.digDitch(move.cell);
     }
-    case 'demolish': return hill.build({ art: 'abreissen', felder: [...new Set(move.cells)] });
+    case 'demolish': {
+      const felder = [...new Set(move.cells)];
+      const ends = otherEnds(works.hills, area, felder);
+      const reason = hill.build({ art: 'abreissen', felder });
+      if (reason === null) for (const [other, cells] of ends) if (works.hills[other]!.build({ art: 'abreissen', felder: cells }) === null) others.add(other);
+      return reason;
+    }
     case 'turn': {
       const now = site.lanes[move.cell * 2 + 1] || site.lanes[move.cell * 2];
       return now === move.was ? hill.build({ art: 'drehen', feld: move.cell }) : 'Diese Bahn hat inzwischen jemand geändert.';
     }
-    case 'undo': return pays(costOfUndo(move)) ?? undo(hill, move);
+    case 'undo': {
+      const reason = pays(costOfUndo(move)) ?? undo(works, move);
+      if (reason === null) for (const part of move.over ?? []) others.add(part.area);
+      return reason;
+    }
     case 'set': {
       const b = site.buildings.get(move.id);
       if (!b) return GONE;
+      // Die Ware eines Bands über den Rand steht an beiden Enden fest.
+      if (isHandover(b.type)) return GRUENDE.unknown;
       const wanted = move.recipe === undefined ? null : tradeWare(move.recipe);
       if (wanted !== null && !works.samples.includes(wanted)) return needsSample(wanted);
       if (b.type.kind === 'sorter' && move.ware === -1) return 'Eine Sortierweiche braucht eine Ware, die geradeaus fährt.';
@@ -384,8 +409,25 @@ function plausible(works: Works, from: StoreRef, to: StoreRef, vehicle: keyof ty
 
 // ---------------------------------------------------------------- Zurücknehmen
 
-function undo(hill: Hill, { lanes, gone, back }: UndoMove): string | null {
-  const { site } = hill;
+/** Erst wird jeder Teil geprüft: Ein halb zurückgenommenes Band ließe drüben eine Übergabe ohne Gegenstück. */
+function undo(works: Works, move: UndoMove): string | null {
+  const parts: Part[] = [];
+  for (const part of [move, ...(move.over ?? [])]) {
+    const hill = works.hills[part.area];
+    const edit = hill ? undoEdit(hill, part) : CHANGED;
+    if (typeof edit === 'string') return edit;
+    parts.push({ area: part.area, edit });
+  }
+  if (new Set(parts.map((part) => part.area)).size < parts.length) return CHANGED;
+  if (parts.length > 1 && parts.some(({ area, edit }) => checkEdit(works.hills[area]!.plot(false), edit) !== null)) return CHANGED;
+  for (const { area, edit } of parts) {
+    const reason = works.hills[area]!.change(edit);
+    if (reason !== null) return reason === GRUENDE.nothing ? reason : CHANGED;
+  }
+  return null;
+}
+
+function undoEdit({ site }: Hill, { lanes, gone, back }: UndoPart): Edit | string {
   const edit: Required<Pick<Edit, 'lanes' | 'removeBuildings' | 'addBuildings'>> = { lanes: [], removeBuildings: [...new Set(gone)], addBuildings: [] };
   for (const [now, then, ...group] of lanes) for (const lane of group) {
     if (site.lanes[lane] !== now) return CHANGED;
@@ -398,12 +440,19 @@ function undo(hill: Hill, { lanes, gone, back }: UndoMove): string | null {
     const state = { input: goods, output: [], remaining: -1, turnIn: 0, turnOut: 0, counters: [0, 0, 0, 0] as [number, number, number, number] };
     edit.addBuildings.push({ id, type, at, recipe, filter, ...(goods.length > 0 ? { state: { ...state, input: [...goods] } } : {}) });
   }
-  const reason = hill.change(edit);
-  return reason === null || reason === GRUENDE.nothing ? reason : CHANGED;
+  return edit;
 }
 
-/** Der Zug, der die Änderung zurücknimmt, zu der `back` die Gegenänderung ist. */
-function undoMove(site: Site, area: AreaIndex, back: Edit): UndoMove | null {
+/** Der Zug, der den jüngsten Umbau auf diesen Plätzen zurücknimmt. */
+function undoMove(works: Works, area: AreaIndex, others: readonly AreaIndex[]): UndoMove | null {
+  const over = others.map((other) => undoPart(works, other));
+  const move: UndoMove = { k: 'undo', ...undoPart(works, area), ...(over.length > 0 ? { over } : {}) };
+  return JSON.stringify(move).length < MOVE_CHARS && [move, ...over].every(({ gone, back }) => Math.max(gone.length, back.length) <= MOVE_CELLS) && isFactoryMove(move) ? move : null;
+}
+
+function undoPart(works: Works, area: AreaIndex): UndoPart {
+  const { site, ort } = works.hills[area]!;
+  const back = ort.gegen!;
   const groups = new Map<string, number[]>();
   for (const [lane, then] of back.lanes ?? []) {
     const now = site.lanes[lane]!;
@@ -413,8 +462,7 @@ function undoMove(site: Site, area: AreaIndex, back: Edit): UndoMove | null {
     else groups.set(key, [now, then, lane]);
   }
   const houses = (back.addBuildings ?? []).map((b): RestoredHouse => [b.id, b.type, b.at, b.recipe, b.filter, b.recipe < 0 ? b.state?.input ?? [] : []]);
-  const move: UndoMove = { k: 'undo', area, lanes: [...groups.values()], gone: back.removeBuildings ?? [], back: houses };
-  return JSON.stringify(move).length < MOVE_CHARS && Math.max(move.gone.length, houses.length) <= MOVE_CELLS && isFactoryMove(move) ? move : null;
+  return { area, lanes: [...groups.values()], gone: back.removeBuildings ?? [], back: houses };
 }
 
 function count(types: readonly number[]): Bill['houses'] {

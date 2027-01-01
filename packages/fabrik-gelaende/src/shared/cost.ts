@@ -6,7 +6,7 @@
  */
 import { STUFEN, type Stufe, type StufeNr } from '../fuhren';
 import { FAR_SOURCES } from '../hill';
-import { BUILDING, BUILDINGS, TERRAIN_COSTS, WARES, changeStock, putInStore, storeRoom, takeFromStore, takeOutStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, TERRAIN_COSTS, WARES, changeStock, isHandover, putInStore, storeRoom, takeFromStore, takeOutStore, type Site, type WareId } from '@brett-und-blatt/fabrik';
 
 /** Der Beutel einer Person. `key` ist der Schlüssel der Ware. */
 export interface Purse {
@@ -82,7 +82,8 @@ function sum(bill: Bill): Price {
   return [...total].sort(([a], [b]) => a - b);
 }
 
-const storesOf = (site: Site, purse: Purse) => [...site.buildings.values()].filter((b) => b.type.kind === 'store' && (purse.mine?.(site, b.id) ?? true)).sort((a, b) => a.id - b.id);
+/** Was auf einem Band über den Rand wartet, gehört zu keinem Vorrat. */
+const storesOf = (site: Site, purse: Purse) => [...site.buildings.values()].filter((b) => b.type.kind === 'store' && !isHandover(b.type) && (purse.mine?.(site, b.id) ?? true)).sort((a, b) => a.id - b.id);
 
 const stockOf = (site: Site, purse: Purse | null): readonly number[] => purse?.stock?.(site) ?? site.stock;
 
@@ -204,7 +205,7 @@ const NOT_HERE = 'Dieses Lager gibt es nicht mehr.';
 export function stow(site: Site, purse: Purse, { id, ware, n }: Stow): string | null {
   const { key, name } = WARES[ware]!;
   const store = id === 0 ? null : site.buildings.get(id);
-  if (id !== 0 && store?.type.kind !== 'store') return NOT_HERE;
+  if (id !== 0 && (store?.type.kind !== 'store' || isHandover(store.type))) return NOT_HERE;
   if (store && store.filter >= 0 && store.filter !== ware) return `In dieses Lager kommt nur ${WARES[store.filter]!.name}.`;
   const room = id === 0 ? n : storeRoom(site, id, ware);
   if (room <= 0) return 'Dieses Lager ist voll.';
@@ -218,7 +219,7 @@ export function stow(site: Site, purse: Purse, { id, ware, n }: Stow): string | 
 /** Umräumen aus einem Lagerhaus in den Beutel. Aus dem Baulager geht nichts heraus (nur durch Bauen). */
 export function fetchGoods(site: Site, purse: Purse, { id, ware, n }: Stow): string | null {
   const store = site.buildings.get(id);
-  if (store?.type.kind !== 'store') return NOT_HERE;
+  if (store?.type.kind !== 'store' || isHandover(store.type)) return NOT_HERE;
   const have = Math.min(n, store.input[ware] ?? 0);
   if (have <= 0) return `Davon ist hier nichts mehr.`;
   const given = purse.give?.(WARES[ware]!.key, have) ?? 0;

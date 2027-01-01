@@ -4,7 +4,7 @@
  * gespeichert wird und was eine Strecke kostet; die Züge dazu in `shared/plannedRails.ts`, die Lieferung in `baustellen.ts`.
  */
 import { surveyTrack, type Survey, type Track, type TrackPoint } from '@brett-und-blatt/bahn';
-import { WARE, WARES, type WareId } from '@brett-und-blatt/fabrik';
+import { WARE, WARES, isHandover, type WareId } from '@brett-und-blatt/fabrik';
 import { CELL_M } from '@brett-und-blatt/gelaende';
 import type { Waren } from './fuhren';
 import { MAX_SHARED_POINTS, isRailTrack, type PlanEnd, type Rail, type RailPlan } from './rails';
@@ -67,7 +67,7 @@ export function blockedBy(works: Works): (i: number, j: number) => 'protected' |
           if (a < 0 || b < 0 || a >= side || b >= side) continue;
           const cell = b * side + a;
           const owner = hill.site.buildings.get(hill.site.owner[cell]!);
-          if (owner && owner.type.kind !== 'store') return 'protected';
+          if (owner && (owner.type.kind !== 'store' || isHandover(owner.type))) return 'protected';
           if (hill.site.lanes[cell * 2]! || hill.site.lanes[cell * 2 + 1]!) return 'protected';
         }
       }

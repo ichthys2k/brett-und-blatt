@@ -12,6 +12,7 @@ import type { Zug } from './echazwerk/zug';
 import type { Hill } from './hill';
 import { NO_PURSE, around, charge, lacking, refund, type Bill, type Purse } from './shared/cost';
 import { billOfEdit, billsOf } from './shared/factory';
+import { applyParts, crossingParts, otherEnds, weave, type Crossing, type Part } from './uebergabe';
 import type { Works } from './works';
 
 const MERKEN = 200;
@@ -23,6 +24,8 @@ interface Schritt {
   area: number;
   /** Änderung am Rechenkern. */
   edit: Edit | null;
+  /** Was derselbe Handgriff auf anderen Plätzen änderte (Bänder über den Rand). Dort kostet nichts etwas. */
+  auch?: readonly Part[];
   /** Diese Häuser kommen weg, als offene Baustelle oder schon fertig. Gesucht wird nach der Stelle: Neu gesetzt bekommen sie neue Nummern. */
   weg: readonly Vorhaben[];
   /** Diese Baustellen kommen wieder hin. */
@@ -69,15 +72,31 @@ export class Verlauf {
     }
     const { offen, felder, steht } = zug.art === 'abreissen' ? abriss(hill, zug.felder) : { offen: [], felder: [], steht: true };
     let edit: Edit | null = null;
+    const auch: Part[] = [];
     if (steht) {
+      const ends = zug.art === 'abreissen' ? otherEnds(works.hills, area, felder) : new Map<number, number[]>();
       const bill: Bill = zug.art === 'haus' ? { houses: [[zug.type, 1]], belts: 0 } : FREE;
       const reason = bezahlt(works, area, purse, bill, () => hill.build(zug.art === 'abreissen' ? { ...zug, felder } : zug), (ort) => ort.gegen);
       if (reason !== null) return reason;
       edit = hill.ort.gegen;
+      for (const [other, cells] of ends) {
+        const there = works.hills[other]!;
+        if (there.build({ art: 'abreissen', felder: cells }) === null) auch.push({ area: other, edit: there.ort.gegen! });
+      }
     }
     for (const b of offen) brichBaustelleAb(works, hill, b);
-    this.merke({ area, edit, weg: [], hin: offen.map(vorhaben) });
+    this.merke({ area, edit, auch, weg: [], hin: offen.map(vorhaben) });
     return null;
+  }
+
+  /** Zieht ein Band auf den Platz gegenüber. Es kostet nichts. */
+  quere(area: number, crossing: Crossing): string | null {
+    const { hills } = this.works;
+    const parts = crossingParts(hills, area, crossing);
+    if (typeof parts === 'string') return parts;
+    const reason = applyParts(hills, parts);
+    if (reason === null) this.merke({ area, edit: hills[area]!.ort.gegen, auch: parts.slice(1).map((part) => ({ area: part.area, edit: hills[part.area]!.ort.gegen! })), weg: [], hin: [] });
+    return reason;
   }
 
   /** Gräbt Wasser bis zum Feld. */
@@ -99,6 +118,7 @@ export class Verlauf {
   private merke(schritt: Schritt): void {
     this.getan = [...this.getan.slice(1 - MERKEN), schritt];
     this.genommen.length = 0;
+    weave(this.works);
   }
 
   private wende(von: Schritt[], nach: Schritt[], purse: Purse | null, leer: string): string | null {
@@ -116,7 +136,7 @@ export class Verlauf {
   }
 
   /** Führt den Schritt aus; zurück kommt, was ihn seinerseits umkehrt, oder der Grund, warum nichts geschah. */
-  private kehreUm({ area, edit, weg, hin }: Schritt, purse: Purse | null): Schritt | string {
+  private kehreUm({ area, edit, auch = [], weg, hin }: Schritt, purse: Purse | null): Schritt | string {
     const { works } = this;
     const hill = works.hills[area]!;
     const offen: Baustelle[] = [];
@@ -144,9 +164,14 @@ export class Verlauf {
       }, () => back);
       if (reason !== null) return reason;
     }
+    const drueben = auch.flatMap((part): Part[] => {
+      const done = works.hills[part.area]!.revert(part.edit);
+      return typeof done === 'string' || !done.back ? [] : [{ area: part.area, edit: done.back }];
+    });
+    weave(works);
     for (const b of offen) brichBaustelleAb(works, hill, b);
     // Was der zurückgeholte Nachbar nun doch verhindert, bleibt weg; sein Material liegt schon im Baulager.
     const gesetzt = hin.filter((haus) => setzeBaustelle(works, hill, haus, purse ?? NO_PURSE, '') === null);
-    return { area, edit: back, weg: gesetzt, hin: offen.map(vorhaben) };
+    return { area, edit: back, auch: drueben, weg: gesetzt, hin: offen.map(vorhaben) };
   }
 }

@@ -2,7 +2,7 @@
  * Die Fabrik am Hang in 3D: Boden aus dem Geländefeld, Bänder, Häuser, Waren und Hinweise als wenige instanzierte Netze. Häuser und
  * Hilfen kommen aus dem Echazwerk; die flachen Teile seiner Szene (Fernbild, Schatten, Zaun) passen nicht an einen Hang.
  */
-import { BUILDING, BUILDINGS, laneDir, laneTier, levelOf, type BuildingNode } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, isHandover, laneDir, laneTier, levelOf, type BuildingNode } from '@brett-und-blatt/fabrik';
 import { CELL_M } from '@brett-und-blatt/gelaende';
 import { TerrainSource, KACHEL, WELT_SEED, baueKachel, seedNumber, withTerrain, zieheAbbauNach, type KachelNetz, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import {
@@ -98,7 +98,7 @@ function groundMaterial(grid: { value: number }, light: boolean, textures?: Grou
   return material;
 }
 
-interface Tile {
+export interface Tile {
   chunk: number;
   strand: number;
   bend: Bend;
@@ -126,7 +126,7 @@ function netGeometry(net: KachelNetz): BufferGeometry {
 }
 
 /** Eine Schar gleicher Bänder: Form, Lage und Zustand je Exemplar. */
-class BeltSet {
+export class BeltSet {
   readonly mesh: InstancedMesh;
   readonly tiles: Tile[] = [];
   private readonly ramp: InstancedBufferAttribute;
@@ -473,7 +473,8 @@ export class AreaScene {
     this.bases.count = 0;
     for (const part of this.quarryParts) part.count = 0;
     // Steinbruch, Graben und Wasserrad haben eigene Formen.
-    const flat = (type: number): boolean => type === BUILDING.fence || type === BUILDING['field-plot'];
+    // Übergaben zeichnet `bandScene.ts` als Teil ihres Bands.
+    const flat = (type: number): boolean => type === BUILDING.fence || type === BUILDING['field-plot'] || isHandover({ id: type });
     const own = (type: number): boolean => type === BUILDING.quarry || type === BUILDING.channel || flat(type) || BUILDINGS[type]!.drive?.source === 'stream';
     const plain = bau.gebaeude.filter((b) => !own(b.type));
     const forms = [...new Set(plain.map((b) => b.type))].flatMap((type) => ([0, 1, 2] as const).map((level) => ({ type, level, form: hausGeometrie(type, level, true) })));

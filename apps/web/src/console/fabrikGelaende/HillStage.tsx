@@ -17,6 +17,7 @@ import type { Bauer } from '../echazwerk/bauer';
 import { ZEIGER } from '../echazwerk/bedienung';
 import { SecondMeter, type Second } from '../abbauProbe/measure';
 import { BED_Y } from './belts';
+import { BandScene } from './bandScene';
 import { BuildScene } from './buildScene';
 import { hitGround } from './figurZiel';
 import { useLightGraphics } from './light';
@@ -56,6 +57,12 @@ export interface StageProps {
   onOutside?: ((x: number, z: number) => void) | undefined;
   /** Maus außerhalb der Bauplätze, in Metern der Welt; `null`, sobald sie wieder auf einem ist. */
   onHover?: ((at: { x: number; z: number } | null) => void) | undefined;
+  /** Ziel einer angefangenen Bahn, in Metern der Welt. `true`: Es liegt jenseits des Rands, und dorthin soll sie. */
+  onAcross?: ((at: { x: number; z: number } | null) => boolean) | undefined;
+  /** Baut das Band über den Rand, das gerade gezeigt wird. */
+  onCross?: (() => void) | undefined;
+  /** Geisterbild dieses Bands: Mitte der Felder in Metern der Welt. */
+  crossing?: { spots: readonly { x: number; y: number; z: number }[]; good: boolean } | undefined;
   /** Wo mit einem Haus in der Hand gerade gezielt wird, in Metern der Welt. */
   aim?: { x: number; z: number } | undefined;
   /** Geisterbild eines Hauses auf einer freien Kachel: Ecke, Größe und Höhe in Metern. */
@@ -92,7 +99,7 @@ export function HillStage(props: StageProps) {
   const phone = useMemo(() => matchMedia('(pointer: coarse)').matches, []);
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const most = sparsam ? 600 : phone ? 1500 : 3000;
-  const [scene, setScene] = useState<{ ground: GroundScene; areas: AreaScene[]; carriers: CarrierScene; sites: BuildScene } | null>(null);
+  const [scene, setScene] = useState<{ ground: GroundScene; areas: AreaScene[]; carriers: CarrierScene; sites: BuildScene; bands: BandScene } | null>(null);
   const size = useThree((s) => s.size);
   useEffect(() => {
     const look = plain ? undefined : textures;
@@ -102,6 +109,7 @@ export function HillStage(props: StageProps) {
       areas: runner.works.hills.slice(0, 2).map((hill) => new AreaScene(hill, { crane: crane!.scene, hopper: hopper!.scene }, look, light)),
       carriers: new CarrierScene(runner.works, light ? MOST_CARRIERS_LIGHT : MOST_CARRIERS),
       sites: new BuildScene(runner.works),
+      bands: new BandScene(runner.works),
     };
     setScene(made);
     return () => {
@@ -109,6 +117,7 @@ export function HillStage(props: StageProps) {
       made.ground.dispose();
       made.carriers.dispose();
       made.sites.dispose();
+      made.bands.dispose();
       for (const area of made.areas) area.dispose();
     };
   }, [runner, welt, crane, hopper, plain, light, textures]);
@@ -135,6 +144,7 @@ export function HillStage(props: StageProps) {
     camera.updateMatrixWorld();
     scene.carriers.update(tick, still);
     scene.sites.update();
+    scene.bands.update(tick, still);
     scene.areas.forEach((area, i) => {
       area.setBuild(runner.works.hills[i]!.bau);
       area.show(camera as PerspectiveCamera, size.height, tick, runner.runs[i]!, runner.pulses[i]!, most / 2, still, building);
@@ -151,6 +161,7 @@ export function HillStage(props: StageProps) {
       {scene?.areas.map((area, i) => <primitive key={i} object={area.root} />)}
       {scene && <primitive object={scene.carriers.root} />}
       {scene && <primitive object={scene.sites.root} />}
+      {scene && <primitive object={scene.bands.root} />}
       <Rocks runner={runner} />
     </>
   );
@@ -331,6 +342,11 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
     let leads: number | null = null;
     let from: [number, number] = [0, 0];
     let moved = false;
+    /** Der gezogene Weg ist über den Rand hinaus. */
+    let across = false;
+    /** Gedrückt jenseits des Rands, während eine Bahn angefangen ist: wo. */
+    let beyond: [number, number] | null = null;
+    let ready = false;
     /** Gedrückt neben den Plätzen: wo. */
     let outside: [number, number] | null = null;
     /**
@@ -368,6 +384,12 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
       }
       return null;
     };
+    /** Führt die angefangene Bahn über den Rand dorthin? */
+    const crosses = (e: PointerEvent): boolean => {
+      // Auch Wellen und Zäune melden sich, wenn man sie über den Rand zieht: Sie gehen nicht hinüber, und das steht dann da.
+      const hit = hand().weg || (leads !== null && hand().werkzeug.art === 'haus') ? hitAt(e) : null;
+      return hit !== null && (latest.current.onAcross?.(hit) ?? false);
+    };
     const pans = (): boolean => latest.current.levelling || SCHIEBT.has(hand().werkzeug.art);
     const tap = (cell: number): void => {
       if (latest.current.levelling) latest.current.onLevel(at, cell);
@@ -380,9 +402,19 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
         if (leads !== null) hand().brich();
         leads = null;
         outside = null;
+        beyond = null;
+        across = false;
         return;
       }
       at = latest.current.active;
+      const shown = latest.current.crossing;
+      if (e.button === 0 && crosses(e)) {
+        beyond = [e.clientX, e.clientY];
+        // Der erste Tipp zeigt das Band, der zweite dorthin baut es; mit der Maus ist es schon beim Zeigen zu sehen.
+        const [goal, hit] = [shown?.spots.at(-1), hitAt(e)];
+        ready = goal !== undefined && hit !== null && Math.hypot(hit.x - goal.x, hit.z - goal.z) < 1.5;
+        return;
+      }
       const s = e.button === 0 ? spot(e) : null;
       outside = !s && e.button === 0 && latest.current.onOutside ? [e.clientX, e.clientY] : null;
       if (!s) return;
@@ -398,6 +430,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
       if (leads === null) {
         if (e.pointerType === 'mouse' && e.buttons === 0 && e.target === el) {
           at = latest.current.active;
+          if (crosses(e)) return;
           const s = spot(e);
           if (s && !pans()) go(s.area);
           hand().setzeZeiger(s && s.area === at ? s.cell : null);
@@ -409,10 +442,20 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
       if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) > TAP_PX) moved = true;
       if (!moved || pans()) return;
       const s = spot(e, true);
-      if (s) hand().ziehe(s.cell, s.x, s.y);
+      const over = crosses(e);
+      // Beim Verlassen noch bis zum Rand; danach bleibt der Weg hier, wie er ist.
+      if (s && !(over && across)) hand().ziehe(s.cell, s.x, s.y);
+      if (over && !across) crosses(e);
+      across = over;
     };
     const up = (e: PointerEvent): void => {
       fingers.delete(e.pointerId);
+      if (beyond && leads === null) {
+        const tapped = Math.hypot(e.clientX - beyond[0], e.clientY - beyond[1]) <= TAP_PX;
+        beyond = null;
+        if (tapped && ready) latest.current.onCross?.();
+        return;
+      }
       if (outside && leads === null) {
         const hit = Math.hypot(e.clientX - outside[0], e.clientY - outside[1]) <= TAP_PX ? hitAt(e) : null;
         outside = null;
@@ -422,6 +465,11 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
       }
       if (e.pointerId !== leads) return;
       leads = null;
+      if (across) {
+        across = false;
+        latest.current.onCross?.();
+        return;
+      }
       if (pans()) {
         const s = moved ? null : spot(e);
         if (s) {
@@ -438,6 +486,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
     const cancel = (e: PointerEvent): void => {
       fingers.delete(e.pointerId);
       outside = null;
+      beyond = null;
+      across = false;
       if (e.pointerId !== leads) return;
       leads = null;
       hand().brich();
@@ -485,8 +535,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
     }
     const mesh = ghost.current;
     // `runner.version` steigt auch mit jedem Puls; so wandern die Marken über den bedienten Häusern mit.
-    const { heap, ditch, outside } = latest.current;
-    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}:${ditch?.join()}:${outside && Object.values(outside).join()}`;
+    const { heap, ditch, outside, crossing } = latest.current;
+    const key = `${active}:${bauer.stand}:${selected?.area}:${selected?.id}:${runner.version}:${heap}:${ditch?.join()}:${outside && Object.values(outside).join()}:${crossing && crossing.spots.map((s) => `${s.x},${s.z}`).join()}:${crossing?.good}`;
     if (!mesh || drawn.current === key) return;
     drawn.current = key;
     const m = new Matrix4();
@@ -520,6 +570,11 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
       const { x, z, width, depth, bottom, tall, good } = outside;
       mesh.setMatrixAt(n, m.makeScale(width - 0.08, tall, depth - 0.08).setPosition(x + width / 2, bottom, z + depth / 2));
       mesh.setColorAt(n++, new Color(good ? '#35d07f' : '#ff4b3a'));
+    }
+    for (const { x, y, z } of crossing?.spots ?? []) {
+      if (n >= MAX_GHOST) break;
+      mesh.setMatrixAt(n, m.makeScale(0.94, 0.2, 0.94).setPosition(x, y + BED_Y, z));
+      mesh.setColorAt(n++, new Color(crossing!.good ? '#35d07f' : '#ff4b3a'));
     }
     for (const c of bahn) box(active, c.at, ground(active, c.at) + (c.bridge ? 0.5 : 0), 0.18, '#35d07f');
     for (const cell of falsch) box(active, cell, ground(active, cell), 0.2, '#ff4b3a');
