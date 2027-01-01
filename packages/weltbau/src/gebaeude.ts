@@ -144,14 +144,18 @@ export function vorlageAus(sel: readonly AufgeloestesTeil[], name: string, id: s
   return { id, name: name.slice(0, 40) || 'Vorlage', teile };
 }
 
-/** Stempelt eine Vorlage an `(x, z)` um `viertel` mal 90° gedreht. */
-export function stempeln(v: Vorlage, x: number, z: number, viertel = 0): TeilSpec[] {
+/**
+ * Stempelt eine Vorlage an `(x, z)` um `viertel` mal 90° gedreht. `gespiegelt` vertauscht zuerst links und rechts (x): Plätze und
+ * Blickrichtungen werden gespiegelt, die einzelnen Modelle selbst nicht. Die gespeicherte Vorlage bleibt unverändert.
+ */
+export function stempeln(v: Vorlage, x: number, z: number, viertel = 0, gespiegelt = false): TeilSpec[] {
   const n = ((viertel % 4) + 4) % 4;
   return v.teile.map((t) => {
-    let px = t.pos[0];
+    let px = gespiegelt ? -t.pos[0] : t.pos[0];
+    const rot = gespiegelt ? 180 - t.rotY : t.rotY;
     let pz = t.pos[2];
     for (let i = 0; i < n; i += 1) [px, pz] = drehePunkt(px, pz, 0, 0, 90);
-    const s: TeilSpec = { ...t, pos: [x + px, t.pos[1], z + pz], rotY: ((((t.rotY + 90 * n) % 360) + 360) % 360) as KenneyRotY };
+    const s: TeilSpec = { ...t, pos: [x + px, t.pos[1], z + pz], rotY: ((((rot + 90 * n) % 360) + 360) % 360) as KenneyRotY };
     return s;
   });
 }

@@ -291,6 +291,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   const [vorlagen, setVorlagen] = useState<Vorlage[]>(() => ladeVorlagen());
   const [vorlageId, setVorlageId] = useState<string | null>(null);
   const [viertel, setViertel] = useState(0);
+  const [gespiegelt, setGespiegelt] = useState(false);
   const [suche, setSuche] = useState('');
   const [offen, setOffen] = useState<ReadonlySet<string>>(new Set(['Wände']));
   const [hinweis, setHinweis] = useState<{ text: string; weich: boolean } | null>(null);
@@ -322,7 +323,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
   }, [angew, auswahl]);
 
   const zustand = useRef<EditorZustand>(null as unknown as EditorZustand);
-  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, wirk, leben, auftrag, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
+  zustand.current = { werkzeug, palette: paletteWahl, fest, rotY, hoehe, skalaFaktor, raster, haus, pinsel, gebiet, wirk, leben, auftrag, feld: hoehenFeld, basis: welt.relief.y, vorlage, viertel, gespiegelt, doc, teile: angew.teile, boxen, indexVonId, auswahl: new Set(auswahl), blocker: angew.blocker, sperren: SPERREN };
   const punkte = useMemo<MinimapPoint[]>(() => {
     const gewaehlt = new Set(auswahl);
     const out: MinimapPoint[] = [];
@@ -1241,6 +1242,11 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
                   </>
                 )}
               </span>
+            )}
+            {werkzeug === 'vorlage' && (
+              <button type="button" style={{ ...knopf(gespiegelt), minHeight: 44 }} aria-pressed={gespiegelt} title="Vorlage beim Stempeln spiegeln" onClick={() => setGespiegelt((g) => !g)}>
+                Spiegeln
+              </button>
             )}
             {werkzeug === 'wahlen' && (
               <>

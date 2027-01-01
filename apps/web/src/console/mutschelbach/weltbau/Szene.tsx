@@ -719,7 +719,7 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer,
     setVorschau({ ...v, x, z: zz });
     hinweisMelden(v);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [werkzeug, zustand.current.palette, zustand.current.haus, zustand.current.rotY, zustand.current.viertel, zustand.current.raster, zustand.current.hoehe, zustand.current.skalaFaktor, zustand.current.fest, zustand.current.vorlage]);
+  }, [werkzeug, zustand.current.palette, zustand.current.haus, zustand.current.rotY, zustand.current.viertel, zustand.current.gespiegelt, zustand.current.raster, zustand.current.hoehe, zustand.current.skalaFaktor, zustand.current.fest, zustand.current.vorlage]);
 
   /** Pinselring (außen: Wirkung, innen: volle Stärke) und Rampenlinie, dem Boden folgend. */
   function zeigeRinge() {
