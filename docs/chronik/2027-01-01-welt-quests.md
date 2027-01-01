@@ -1,0 +1,1 @@
+**1.1.2027 – Quests für die neueren Welten (Refs #1648).** Vier eingebaute Quests ohne Belohnung in `apps/web/src/lib/questCatalog.ts` für Sammelfieber (`delivered`), Farbenland (`runde`), Schneeball-Arena und Schneeball Royale (`round`); die Welten meldeten diese Ereignisse schon, es wartete nur keine Quest darauf. Kein neues Feld im Stand.
