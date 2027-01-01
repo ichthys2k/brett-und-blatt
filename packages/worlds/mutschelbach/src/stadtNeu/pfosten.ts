@@ -9,23 +9,34 @@ import { baueWegweiser, PFOSTEN } from '../wegweiser';
 export const TOR_PFOSTEN: Readonly<Record<string, readonly [number, number]>> = { nordtor: [-3, -104], suedtor: [1.5, 106], gartentor: [104, -11] };
 
 const IDS = Object.keys(TOR_PFOSTEN);
+/** Pfosten in der Stadt, die stehen bleiben; ihre Bretter rechnen auf der neuen Stadt neu. */
+const INNEN = ['markt', 'nord', 'sued', 'ost', 'west'];
 
-/** Nimmt die Pfosten an den alten Toren weg, samt Brettern und Hindernis: Die Häuserzeilen weichen ihnen nicht. */
-export function ohneTorPfosten(welt: Welt): Welt {
+const standVon = (welt: Welt, id: string) => welt.wegweiser?.find((s) => s.id === `pfosten-${id}-0`)?.boden;
+
+/** Nimmt Pfosten samt Brettern und Hindernis weg. */
+function ohnePfosten(welt: Welt, ids: readonly string[]): Welt {
   if (!welt.wegweiser) return welt;
-  const alt = welt.wegweiser.filter((s) => IDS.some((id) => s.id === `pfosten-${id}-0`)).map((s) => s.boden!);
-  const wegweiser = welt.wegweiser.filter((s) => !IDS.some((id) => s.id.startsWith(`pfosten-${id}-`) || s.id.startsWith(`wegweiser-${id}-`)));
+  const alt = ids.flatMap((id) => (standVon(welt, id) ? [standVon(welt, id)!] : []));
+  const wegweiser = welt.wegweiser.filter((s) => !ids.some((id) => s.id.startsWith(`pfosten-${id}-`) || s.id.startsWith(`wegweiser-${id}-`)));
   const blocker = welt.blocker.filter((q) => !(q.from === 'wegweiser' && alt.some(([x, z]) => Math.hypot((q.x0 + q.x1) / 2 - x, (q.z0 + q.z1) / 2 - z) < 0.3)));
   return { ...mitBlockern(welt, blocker), wegweiser };
 }
 
-/** Stellt die Pfosten an den neuen Toren auf; `welt` ist die fertige neue Stadt. */
+/** Nimmt die Pfosten an den alten Toren weg: Die Häuserzeilen weichen ihnen nicht. */
+export const ohneTorPfosten = (welt: Welt): Welt => ohnePfosten(welt, IDS);
+
+/**
+ * Stellt die Pfosten an den neuen Toren auf und rechnet die Bretter der inneren Pfosten an ihrem Platz neu (Pfeile und
+ * Fußwege durch die Häuserzeilen); `welt` ist die fertige neue Stadt.
+ */
 export function mitTorPfosten(welt: Welt): Welt {
   if (!welt.wegweiser) return welt;
-  const neu = baueWegweiser(
-    welt,
-    (x, z) => welt.relief.y(x, z),
-    PFOSTEN.filter((p) => IDS.includes(p.id)).map((p) => ({ ...p, x: TOR_PFOSTEN[p.id]![0], z: TOR_PFOSTEN[p.id]![1] })),
-  );
-  return { ...mitBlockern(welt, [...welt.blocker, ...neu.blocker]), wegweiser: [...welt.wegweiser, ...neu.schilder] };
+  const wunsch = PFOSTEN.flatMap((p) => {
+    const stand = IDS.includes(p.id) ? TOR_PFOSTEN[p.id] : INNEN.includes(p.id) ? standVon(welt, p.id) : undefined;
+    return stand ? [{ ...p, x: stand[0], z: stand[1] }] : [];
+  });
+  const frei = ohnePfosten(welt, INNEN);
+  const neu = baueWegweiser(frei, (x, z) => frei.relief.y(x, z), wunsch);
+  return { ...mitBlockern(frei, [...frei.blocker, ...neu.blocker]), wegweiser: [...frei.wegweiser!, ...neu.schilder] };
 }

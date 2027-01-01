@@ -25,6 +25,7 @@ import type { Runner } from './runner';
 import { CarrierScene, MOST_CARRIERS, MOST_CARRIERS_LIGHT } from './carrierScene';
 import { AreaScene, GroundScene } from './scene';
 import { reachOf, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
+import { foreseeHere } from './citySperre';
 
 export { hitGround };
 
@@ -526,7 +527,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
     if (anfang !== null) box(active, anfang, ground(active, anfang), 0.35, '#ffe14d');
     const { side } = hill.area;
     for (const h of haeuser) {
-      const place = h.geht && zeiger !== null && bauer.werkzeug.art === 'haus' ? hill.foresee(h.type, zeiger, bauer.werkzeug.ware) : null;
+      const place = h.geht && zeiger !== null && bauer.werkzeug.art === 'haus' ? foreseeHere(hill, h.type, zeiger, bauer.werkzeug.ware) : null;
       const good = h.geht && typeof place !== 'string';
       const { width, height } = BUILDINGS[h.type]!;
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {

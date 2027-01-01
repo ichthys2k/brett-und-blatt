@@ -20,6 +20,7 @@ import { NO_PURSE, available, fetchGoods, stow, unload, withdraw, type Bill, typ
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { bringStock, placeSection } from '@brett-und-blatt/fabrik-gelaende/projectWork';
 import { countedHere, startProject } from './projectSite';
+import { closeCity } from './citySperre';
 import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
 import { lineMove, moveFor } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import { Verlauf, bezahlt } from '@brett-und-blatt/fabrik-gelaende/verlauf';
@@ -66,6 +67,12 @@ export class Runner {
     this.time = this.drawn = works.hills[0]!.site.tick;
     this.runs = works.hills.map(() => null);
     this.pulses = works.hills.map((hill) => hill.ort.puls());
+    // Mit `stadt=neu` steht vor jedem neuen Setzen die Sperre der neuen Stadt, auch vor den Zügen der Gruppe.
+    closeCity(this, (reason) => {
+      this.message = { text: reason };
+      this.beat();
+      return false;
+    });
   }
 
   subscribe = (listener: () => void): (() => void) => {
