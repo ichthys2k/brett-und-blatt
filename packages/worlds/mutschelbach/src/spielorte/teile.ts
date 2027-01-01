@@ -29,7 +29,7 @@ export interface OrtSpiel {
 }
 
 export interface SpielOrt {
-  id: 'schach' | 'wirtshaus' | 'pyramiden';
+  id: string;
   /** Kennung in `schauplaetze.ts`. */
   platz: string;
   name: string;

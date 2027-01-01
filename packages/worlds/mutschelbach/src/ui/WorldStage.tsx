@@ -3019,7 +3019,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           zoomRef={zoomRef}
           onSound={onSound}
           manager={manager}
-          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen) || baut, verb: handgriff, busy: wasAnderes, onNear: setGrabOrt, onDeeds: gegraben, onVerb: setHandgriff, marks: planung.marks } : null}
+          graben={graben ? { binding: graben, active: amGraben, paused: fensterOffen || Boolean(overlayOpen) || baut, verb: handgriff, busy: wasAnderes, onNear: setGrabOrt, onDeeds: gegraben, onVerb: setHandgriff, marks: planung.marks, pick: planung.pick } : null}
           waehlRef={waehlRef}
           warpRef={warpRef}
           parcours={parcours}

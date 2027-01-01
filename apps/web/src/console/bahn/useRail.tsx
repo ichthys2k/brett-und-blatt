@@ -95,7 +95,7 @@ export function useRail(loaded: { runner: Runner } | null, store: RailStore, off
       });
     }));
   }, [runner, rails]);
-  const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} shown={ground?.shown} /> : null), [runner, store, ground?.shown]);
+  const layer = useMemo(() => (runner ? <RailLayer runner={runner} store={store} shown={ground?.shown} earth={ground?.earth ?? null} /> : null), [runner, store, ground?.shown, ground?.earth]);
   const overlay: ReactNode = runner && (planning ? <RailPanel runner={runner} store={store} earth={ground?.earth ?? null} goods={goods} city={city} /> : offered && (
     <div className="ezw-zu-fuss rail-angebot">
       <button type="button" className="hfa-werkzeug" data-knopf="gleise" onClick={store.open}>
