@@ -2,15 +2,17 @@
 
 Stand 30.12.2026. **Freigegeben von Cornelius am 30.12.2026, nicht rechtlich geprüft.** Der Schalter `freundeswelt` ist in Produktion an. Ein geänderter Text braucht ein neues Ja. Plan: `docs/spiele/stadtwelt.md`.
 
+Die Sätze zur Ersatznummer hat Cornelius am 1.1.2027 per Karte freigegeben.
+
 ## Text für die Datenschutzseite (wortgleich in `LegalTexts.tsx`)
 
-> **Private Welt mit Freunden.** Baust du mit Freunden in einer privaten Welt (bis zu acht Personen, hinein kommt man nur mit einem Einladungslink), speichert der Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, was gegraben und gebaut ist, was im gemeinsamen Lager liegt und was du im Beutel hast. Damit niemand auf Dauer etwas kaputt machen kann, hält der Server außerdem rund 30 Tage lang fest, wer wann an welcher Stelle etwas verändert hat. Sehen können den Stand und die Namen nur die Personen in der Welt, das Protokoll nur die Person, die sie leitet; der Betreiber könnte beides technisch einsehen. Wer leitet, kann damit Änderungen zurücknehmen, jemanden für eine Zeit vom Bauen ausschließen und Personen herausnehmen. Texte, Bilder oder Sprache werden nicht gespeichert. Verlässt du die Welt oder wirst du herausgenommen, werden dein Name und dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen; was du gebaut hast, bleibt stehen. Geht die letzte Person oder kommt 400 Tage niemand, wird die ganze Welt gelöscht. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
+> **Private Welt mit Freunden.** Baust du mit Freunden in einer privaten Welt (bis zu acht Personen, hinein kommt man nur mit einem Einladungslink), speichert der Spieleserver in der EU euren gemeinsamen Stand: den Namen, den du im Spiel gewählt hast, was gegraben und gebaut ist, was im gemeinsamen Lager liegt und was du im Beutel hast. Damit niemand auf Dauer etwas kaputt machen kann, hält der Server außerdem rund 30 Tage lang fest, wer wann an welcher Stelle etwas verändert hat. Sehen können den Stand und die Namen nur die Personen in der Welt, das Protokoll nur die Person, die sie leitet; der Betreiber könnte beides technisch einsehen. Wer leitet, kann damit Änderungen zurücknehmen, jemanden für eine Zeit vom Bauen ausschließen und Personen herausnehmen. Die Geräte der anderen bekommen zu dem, was du baust und im Beutel hast, nur eine Ersatznummer, die bei jedem Gerät anders ist und nach dem Besuch nicht weiter gilt. In der Mitgliederliste steht neben deinem Namen eine andere Nummer, sodass sich beides nicht über die Nummern verbinden lässt. Seid ihr nur wenige, können die anderen trotzdem erraten, was von dir ist. Texte, Bilder oder Sprache werden nicht gespeichert. Verlässt du die Welt oder wirst du herausgenommen, werden dein Name und dein Beutel sofort gelöscht, deine Einträge im Protokoll nach rund 30 Tagen; was du gebaut hast, bleibt stehen. Geht die letzte Person oder kommt 400 Tage niemand, wird die ganze Welt gelöscht. In den technischen Sicherungen des Anbieters Cloudflare bleibt Gelöschtes höchstens 30 weitere Tage.
 
 ## Was genau gespeichert wird
 
 | Was | Wer sieht es | Wie lange |
 |---|---|---|
-| Selbst gewählter Name und Kürzel | alle in der Welt | bis zum Verlassen oder Herausnehmen |
+| Selbst gewählter Name und Nummer in der Mitgliederliste | alle in der Welt | bis zum Verlassen oder Herausnehmen |
 | Prüfwert des persönlichen Schlüssels, nicht der Schlüssel selbst | niemand | wie der Name |
 | Wer leitet, Reihenfolge des Beitritts (ohne Zeitpunkt) | alle in der Welt | bis sich etwas ändert |
 | Boden, Bauwerke, Lager, ohne Personen | alle in der Welt | bis die Welt endet |
