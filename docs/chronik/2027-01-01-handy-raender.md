@@ -1,5 +1,1 @@
-## Handy: Ränder und „Weiter“-Knöpfe (1.1.2027)
-
-- Eingeklappter Spieltisch (`apps/web/src/screens/Play.tsx`, `styles.css`): 4 px Innenabstand, der Zugrahmen pulsiert dort nur noch im Schein und verdeckt nichts mehr.
-- Quizspiele rollen „Weiter“ bzw. „Das ist unsere Antwort“ ins Bild (`intoViewOnMount`, `packages/ui/src/intoView.ts`).
-- Schiffe versenken quer: eigene Flotte mit Überschrift statt Knopf, dadurch ganz sichtbar. Wörter-Legespiel: Abstand zum Rand. Staffellauf: Vorlese-Knopf klein.
+**1.1.2027 – Handy: Ränder und „Weiter“-Knöpfe.** Der eingeklappte Spieltisch hat 4 px Innenabstand und der Zugrahmen pulsiert dort nur noch im Schein (`apps/web/src/screens/Play.tsx`, `apps/web/src/styles.css`). Quizspiele rollen „Weiter“ bzw. „Das ist unsere Antwort“ ins Bild (`intoViewOnMount`, `packages/ui/src/intoView.ts`), Schiffe versenken zeigt quer die eigene Flotte ganz, dazu Abstand im Wörter-Legespiel und ein kleiner Vorlese-Knopf im Staffellauf.
