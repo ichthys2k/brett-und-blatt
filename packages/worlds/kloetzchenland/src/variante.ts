@@ -4,6 +4,7 @@ import type { VoxelHideBox } from '@brett-und-blatt/welt3d/light';
 import { DORF_TISCHE, type DorfPlace, type DorfTisch } from './dorfTische';
 import { KLOETZCHEN_ORTE } from './orte';
 import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
+import { UEBUNGSWIESE_SEED } from './uebungswiese';
 
 /*
  * Ausprägung der Voxel-Bühne (#1836): Dieselbe Bühne trägt Klötzchenland (Zufallsgelände, frei bauen) und
@@ -46,6 +47,8 @@ export interface KloetzchenVariant {
   places?: readonly DorfPlace[];
   /** Ortsname an einer Stelle (Kopfzeile), falls die Welt Orte kennt. */
   zoneAt?: (x: number, z: number) => string;
+  /** Übungswelt: immer frisch, nichts wird gespeichert. */
+  ephemeral?: boolean;
   resetTitle: string;
   resetText: string;
   /**
@@ -142,3 +145,14 @@ export function startHeightFromSearch(search: string = typeof location !== 'unde
   const m = /[?&]start=-?\d{1,4},-?\d{1,4},(\d{1,2})(?:[&#]|$)/.exec(search);
   return m ? Number(m[1]) : null;
 }
+
+/** „Drei Ansichten“: ebene Wiese ohne Orte und Tische, immer frisch. */
+export const UEBUNGSWIESE_VARIANT: KloetzchenVariant = {
+  ...KLOETZCHEN_VARIANT,
+  name: 'Übungswiese',
+  seed: UEBUNGSWIESE_SEED,
+  ephemeral: true,
+  tableSites: [],
+  tables: [],
+  places: [],
+};
