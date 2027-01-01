@@ -4,6 +4,7 @@
  * Teile (`teil` bzw. die Kennung eines Dings) sind dort `deed.parts`. Neue Aufträge: hier ein Eintrag, dort ein Kapitel.
  * Rein, ohne three und DOM. Norden ist −z, Osten +x; der Marktbrunnen steht bei (0, 0).
  */
+import { PARCOURS_VERSATZ } from './stadtNeu/an';
 import { GESTUET_ANKUNFT, STALLMEISTERIN } from './pferd/marbach';
 import type { KlotzFigur } from './ui/figurenKloetze';
 
@@ -371,6 +372,9 @@ const versetze = (wert: unknown, dx: number, dz: number): unknown => {
 /** Stellt einen Auftrag samt allem, was dazugehört, so um, dass die Person bei `(x, z)` steht (#2452: übers Land verteilt). */
 export const nach = (x: number, z: number, daten: AuftragsDaten): AuftragsDaten => versetze(daten, x - daten.geber.platz[0], z - daten.geber.platz[1]) as AuftragsDaten;
 
+/** Der Auftrag am Glockenlauf rückt mit der Strecke (`stadt=neu`). */
+const [VX, VZ] = PARCOURS_VERSATZ;
+
 export const AUFTRAEGE: readonly AuftragsDaten[] = [
   {
     id: 'mehlsaecke',
@@ -495,15 +499,15 @@ export const AUFTRAEGE: readonly AuftragsDaten[] = [
     id: 'botschaft',
     titel: 'Botschaft am Glockenlauf',
     hinweis: 'Zu Spatz Sprosse an den Start des Glockenlaufs',
-    ankunft: [14, -17, -Math.PI / 2],
-    geber: { name: 'Spatz Sprosse', figur: 'spatz', platz: [16, -15] },
+    ankunft: [14 + VX, -17 + VZ, -Math.PI / 2],
+    geber: { name: 'Spatz Sprosse', figur: 'spatz', platz: [16 + VX, -15 + VZ] },
     mechanik: {
       art: 'extern',
       ausloeser: 'rast',
       teile: ['rast1', 'rast2', 'rast3', 'rast4'],
       buchstaben: 'BELL',
       // Zu ebener Erde südlich vom Glockengerüst, abseits der Bahnen; von Süden gesehen liest man von links nach rechts.
-      boden: [15, 18, 21, 24].map((x, i) => ({ id: `boden${i + 1}`, teil: `rast${i + 1}`, platz: [x, -44] as const })),
+      boden: [15, 18, 21, 24].map((x, i) => ({ id: `boden${i + 1}`, teil: `rast${i + 1}`, platz: [x + VX, -44 + VZ] as const })),
     },
   },
   {

@@ -21,6 +21,11 @@ import { ACKER_ANKUNFT } from './ruebenacker/huegel';
 import { TURM_START } from './turm/platz';
 import type { Welt } from './welt';
 import { STADT_R } from './spec';
+import { STADT_NEU } from './stadtNeu/an';
+import { NEUE_GEBIETE, NEUE_GRENZEN, NEUER_HINWEIS } from './stadtNeu/karte';
+import { MUTSCHELBACH_TRAVEL_TARGETS, TELEPORT_TARGET_RADIUS } from '@brett-und-blatt/online';
+import { inMauer, QUARTIERE } from './stadtNeu/plan';
+import { QUARTIER_FARBEN } from './stadtNeu/karte';
 import { STADTTEILE, type Stadtteil, type StadtteilId } from './stadtteile';
 import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTENWEGE } from './wueste';
 
@@ -31,7 +36,7 @@ import { FELSBOEGEN, KARAWANSEREI, OASEN, TAFELFELS, WUESTENWEGE } from './wuest
  */
 
 export interface Reiseziel {
-  id: StadtteilId;
+  id: StadtteilId | 'spielgaerten' | 'tor';
   name: string;
   farbe: string;
   x: number;
@@ -40,8 +45,13 @@ export interface Reiseziel {
   yaw: number;
 }
 
-/** Ziele der Schnellreise in der Reihenfolge der Stadtteile. */
-export const SCHNELLREISE: readonly Reiseziel[] = STADTTEILE.map((s: Stadtteil) => ({
+/** Kennung, Name, Farbe und Ankunft je Viertel: die fünf alten, mit `stadt=neu` die sieben neuen. */
+const VIERTEL: readonly { id: Reiseziel['id']; name: string; farbe: string; ankunft: readonly [number, number] }[] = STADT_NEU
+  ? QUARTIERE.map((q) => ({ id: q.kennung, name: q.name, farbe: QUARTIER_FARBEN[q.id], ankunft: q.ankunft }))
+  : STADTTEILE.map((s: Stadtteil) => s);
+
+/** Ziele der Schnellreise in der Reihenfolge der Viertel. */
+export const SCHNELLREISE: readonly Reiseziel[] = VIERTEL.map((s) => ({
   id: s.id,
   name: s.name,
   farbe: s.farbe,
@@ -49,6 +59,15 @@ export const SCHNELLREISE: readonly Reiseziel[] = STADTTEILE.map((s: Stadtteil) 
   z: s.ankunft[1],
   yaw: s.id === 'markt' ? Math.PI : Math.atan2(s.ankunft[0], s.ankunft[1]),
 }));
+
+/**
+ * Nimmt ein Raum den Sprung zu diesem Punkt an? Der Spieleserver kennt nur feste Reiseziele; anderswohin würde er Reisende
+ * zurücksetzen. Unter `stadt=neu` prüft das die Viertel; ein Viertel ohne Ziel in `MUTSCHELBACH_TRAVEL_TARGETS` wird im Raum
+ * nicht angeboten.
+ */
+export function imRaumErreichbar(x: number, y: number, z: number): boolean {
+  return MUTSCHELBACH_TRAVEL_TARGETS.some((t) => Math.hypot(t[0] - x, t[1] - y, t[2] - z) <= TELEPORT_TARGET_RADIUS);
+}
 
 /** Ziel einer Schnellreise; `null` bei unbekannter Kennung. */
 export function schnellreiseZiel(id: string): Reiseziel | null {
@@ -91,9 +110,9 @@ export const STADTPLAN: KartenBlatt = {
   id: 'stadt',
   titel: 'Stadtplan',
   kurz: 'Stadt',
-  hinweis: 'Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party.',
-  grenzen: KARTE_GRENZEN,
-  gebiete: KARTE_GEBIETE,
+  hinweis: STADT_NEU ? NEUER_HINWEIS : 'Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz, Stern: deine Party.',
+  grenzen: STADT_NEU ? NEUE_GRENZEN : KARTE_GRENZEN,
+  gebiete: STADT_NEU ? NEUE_GEBIETE : KARTE_GEBIETE,
   orte: KARTE_ORTE,
 };
 
@@ -277,7 +296,7 @@ export function umlandPlan(tore: readonly Pick<NebenTor, 'welt' | 'x' | 'z'>[] =
         return ziel ? [{ ...l.gebiet, color: ziel.farbe, name: l.name }] : [];
       }),
       ...ORTSCHAFTEN.map((o) => ({ x0: o.x - o.halb, z0: o.z - o.halb, x1: o.x + o.halb, z1: o.z + o.halb, color: o.farbe, name: o.name })),
-      { x0: -STADT_R, z0: -STADT_R, x1: STADT_R, z1: STADT_R, color: '#6f6a62', name: 'Stadt' },
+      ...(STADT_NEU ? NEUE_GEBIETE.map((g) => (g.name === 'Stadtmauer' ? g : { ...g, color: '#6f6a62' })) : [{ x0: -STADT_R, z0: -STADT_R, x1: STADT_R, z1: STADT_R, color: '#6f6a62', name: 'Stadt' }]),
       { x0: GOLFPARK.x0, z0: GOLFPARK.z0, x1: GOLFPARK.x1, z1: GOLFPARK.z1, color: '#7ccf8e', name: 'Minigolf-Park' },
       { x0: RUEBENACKER.x0, z0: RUEBENACKER.z0, x1: RUEBENACKER.x1, z1: RUEBENACKER.z1, color: '#c99a5b', name: 'Königsgarten' },
     ],
@@ -304,7 +323,7 @@ export function blattFuer(x: number, z: number, tore: readonly Pick<NebenTor, 'w
   const neben = nebenweltAn(x, z);
   if (neben) return nebenPlan(neben);
   if (inFerne(x, z)) return { fern: FERNPLAN, bambus: BAMBUSPLAN, regenwald: REGENWALDPLAN, wueste: WUESTENPLAN }[fernBlatt(x, z)];
-  return Math.max(Math.abs(x), Math.abs(z)) <= KARTE_GRENZEN.maxX ? STADTPLAN : umlandPlan(tore);
+  return (STADT_NEU ? inMauer(x, z) : Math.max(Math.abs(x), Math.abs(z)) <= KARTE_GRENZEN.maxX) ? STADTPLAN : umlandPlan(tore);
 }
 
 /** Blätter zur Wahl im Kartenfenster: Stadt, Umland, Savanne und, falls man dort ist, die Nebenwelt. */

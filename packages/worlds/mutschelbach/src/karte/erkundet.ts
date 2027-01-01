@@ -5,6 +5,8 @@
  */
 import { STADT_R, WELT_R, WELT_SUED } from '../spec';
 import { stadtteilAt } from '../stadtteile';
+import { STADT_NEU } from '../stadtNeu/an';
+import { inMauer } from '../stadtNeu/plan';
 
 export const ERKUNDET_KEY = 'brett-und-blatt:karte-mutschelland';
 export const FELD = 24;
@@ -56,7 +58,8 @@ export class Erkundung {
   feld(i: number, j: number): boolean {
     if (i < 0 || j < 0 || i >= FELDER || j >= ZEILEN) return false;
     const n = j * FELDER + i;
-    return (this.bits[n >> 3]! & (1 << (n & 7))) !== 0;
+    // Die neue Stadt ist wie die alte bekannt; gemerkt wird das nicht, der Stand auf dem Gerät bleibt, wie er war.
+    return (this.bits[n >> 3]! & (1 << (n & 7))) !== 0 || (STADT_NEU && inMauer(mitte(i), mitte(j)));
   }
 
   kennt(x: number, z: number): boolean {

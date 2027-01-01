@@ -5,7 +5,10 @@
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Matrix4, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, SphereGeometry, Vector3, type InstancedMesh, type Material, type Group } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, SphereGeometry, Vector3, type InstancedMesh, type Material, type Group } from 'three';
+import { stubenNetz } from '../nebenwelt/stuben';
+import { geometrie } from './Fachwerk';
+import { fachwerkAtlas } from './fachwerkAtlas';
 import type { Bahn, Kleinding, Nebenwelt } from '../nebenwelt/typen';
 import type { NebenTor } from '../nebenwelt/tore';
 import { SchilderZeichnung } from './Schilder';
@@ -222,6 +225,23 @@ function Ameisen({ ameisen }: { ameisen: NonNullable<Nebenwelt['ameisen']> }) {
 
 const leuchtend = () => new MeshBasicMaterial({ toneMapped: false });
 
+/** Das Innere eines Hauses (`nebenwelt/stuben.ts`): ein Netz mit dem Atlas der Fachwerkhäuser. */
+function Stube({ nummer }: { nummer: number }) {
+  const netz = useMemo(() => {
+    const g = geometrie([stubenNetz(nummer)]);
+    const m = new Mesh(g, new MeshStandardMaterial({ map: fachwerkAtlas(), vertexColors: true, side: DoubleSide, roughness: 1 }));
+    return m;
+  }, [nummer]);
+  useEffect(
+    () => () => {
+      netz.geometry.dispose();
+      netz.material.dispose();
+    },
+    [netz],
+  );
+  return <primitive object={netz} />;
+}
+
 export function NebenweltZeichnung({ welt, focusRef }: { welt: Nebenwelt; focusRef: RefObject<{ pos: readonly [number, number, number] } | null> }) {
   const formen = useMemo(() => {
     const kristall = new OctahedronGeometry(0.45, 0);
@@ -265,6 +285,7 @@ export function NebenweltZeichnung({ welt, focusRef }: { welt: Nebenwelt; focusR
           <meshBasicMaterial color={w.farbe} transparent opacity={0.6} depthWrite={false} />
         </mesh>
       ))}
+      {welt.stube !== undefined && <Stube nummer={welt.stube} />}
       <Haufen dinge={welt.kristalle} geo={formen.kristall} material={formen.kristallMat} />
       <Haufen dinge={welt.glimmen} geo={formen.pilz} material={formen.pilzMat} />
       <Haufen dinge={welt.zapfen} geo={formen.zapfen} material={formen.zapfenMat} />

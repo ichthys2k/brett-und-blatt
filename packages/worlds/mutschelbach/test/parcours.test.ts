@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { type CharacterMoveInput, type CharacterMotionState } from '@brett-und-blatt/physik3d/character';
 import { WorldPhysicsSimulation } from '../../../physik3d/src/WorldPhysics';
 import {
-  BAHN_Z,
+  BAHN_Z as BAHN_Z_WELT,
   BOXEN,
   H,
   H2,
@@ -22,8 +22,15 @@ import { aufbautenColliders, dachColliders, dingColliders } from '../src/festigk
 import { holeSpielWelt } from '../src/welt';
 import { PARCOURS_GROB_VR, parcoursTeile } from '../src/parcoursKenney';
 import { buecherNah, rathausMoebel } from '../src/rathaus';
+import { PARCOURS_VERSATZ, STADT_NEU } from '../src/stadtNeu/an';
+import { mitNeuerStadt } from '../src/stadtNeu/viertel';
 
 const DT = 1 / 60;
+// Mit `stadt=neu` (`parcoursNeu.test.ts`) steht die Strecke versetzt; die Wege hier sind in ihren eigenen Maßen.
+const [VX, VZ] = PARCOURS_VERSATZ;
+const BAHN_Z = BAHN_Z_WELT - VZ;
+/** Lage in der Strecke → Lage in der Welt. */
+const inWelt = (p: readonly [number, number, number]): [number, number, number] => [p[0] + VX, p[1], p[2] + VZ];
 
 beforeAll(async () => {
   const sim = await WorldPhysicsSimulation.create({});
@@ -31,13 +38,13 @@ beforeAll(async () => {
 });
 
 // Die festen Dächer, Säulen und Dinge der Stadt stehen mit in der Bahn.
-const welt = holeSpielWelt();
+const welt = mitNeuerStadt(holeSpielWelt(), STADT_NEU);
 const STADT = [...dachColliders(welt.teile), ...dingColliders(welt.teile, welt.blocker), ...aufbautenColliders(welt)];
 
 async function neueSim(spawn: [number, number, number]) {
   return WorldPhysicsSimulation.create({
-    spawn,
-    colliders: [{ kind: 'cuboid', id: 'boden', position: [33, -1, -33], half: [60, 1, 60] }, ...STADT, ...parcoursColliders()],
+    spawn: inWelt(spawn),
+    colliders: [{ kind: 'cuboid', id: 'boden', position: inWelt([33, -1, -33]), half: [60, 1, 60] }, ...STADT, ...parcoursColliders()],
     platforms: PLATTFORMEN,
     sensors: SENSOREN,
     character: { walkSpeed: 5.5, sprintSpeed: 9.5 },
@@ -62,7 +69,8 @@ class Bot {
     for (const p of PLATTEN) if (weg.has(p.id) !== this.fehlend.has(p.id)) this.sim.setColliderEnabled(p.id, !weg.has(p.id));
     this.fehlend = weg;
     const r = this.sim.step({ moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, ...inp }, DT, [], this.t);
-    this.s = r.state;
+    // `s` steht in den Maßen der Strecke.
+    this.s = { ...r.state, pos: [r.state.pos[0] - VX, r.state.pos[1], r.state.pos[2] - VZ] };
     const l = laufSchritt(this.lauf, { pos: r.state.pos, grounded: r.state.grounded, jetzt });
     this.lauf = l.lauf;
     const hit = parcoursTreffer(r.state.pos, jetzt);
@@ -78,7 +86,7 @@ class Bot {
       if (d < 0.25 && (this.s.grounded || o.climb)) return;
       const k = Math.min(1, d / 0.4) / (d || 1);
       // Kurz bevor ein Balken träfe, abspringen.
-      const bald = !!o.huepfen && this.s.grounded && [80, 140, 200].some((ms) => parcoursTreffer([this.s.pos[0] + (dx / d) * (ms / 1000) * 5.5, this.s.pos[1], this.s.pos[2] + (dz / d) * (ms / 1000) * 5.5], this.t * 1000 + ms));
+      const bald = !!o.huepfen && this.s.grounded && [80, 140, 200].some((ms) => parcoursTreffer(inWelt([this.s.pos[0] + (dx / d) * (ms / 1000) * 5.5, this.s.pos[1], this.s.pos[2] + (dz / d) * (ms / 1000) * 5.5]), this.t * 1000 + ms));
       if (bald) this.luft = 30;
       if (this.luft > 0) this.luft -= 1;
       this.tick({ moveX: dx * k, moveZ: dz * k, jumpHeld: !!o.sprung || this.luft > 0, jumpPressed: (!!o.sprung && i === 1) || bald, sprintHeld: !!o.sprint, crouchHeld: !!o.duck, climbAxis: o.climb ? 1 : 0 });
@@ -141,7 +149,7 @@ describe('Glockenlauf', () => {
     expect(b.y).toBeCloseTo(H2, 1);
     expect(b.lauf.rast).toBe(3);
     // Fahrende Karren.
-    const karre = (i: number) => sim.getPlatformPositions().get(PLATTFORMEN[i]!.id)!;
+    const karre = (i: number) => sim.getPlatformPositions().get(PLATTFORMEN[i]!.id)![0] - VX;
     /** Springt nach Westen und mitten auf das Ziel (das fahren darf). */
     const hopp = (ziel: () => number) => {
       for (let i = 0; i < 90; i += 1) {
@@ -151,16 +159,16 @@ describe('Glockenlauf', () => {
       }
     };
     b.zu(49, -49.5);
-    b.warte(() => karre(0)[0] > 45.7);
-    hopp(() => karre(0)[0]);
-    b.warte(() => karre(0)[0] < 43.4 && karre(1)[0] > 39.4);
-    hopp(() => karre(1)[0]);
-    b.warte(() => karre(1)[0] < 37.6);
+    b.warte(() => karre(0) > 45.7);
+    hopp(() => karre(0));
+    b.warte(() => karre(0) < 43.4 && karre(1) > 39.4);
+    hopp(() => karre(1));
+    b.warte(() => karre(1) < 37.6);
     hopp(() => 34);
     expect(b.y).toBeCloseTo(H2, 1);
     // Klopfer: warten, bis beide nicht im Weg sind.
     b.zu(32.4, -49.5);
-    b.warte(() => [0, 200, 400, 600, 800].every((d) => !parcoursTreffer([32 - d / 200 * 1.1, H2, -49.5], b.t * 1000 + d)));
+    b.warte(() => [0, 200, 400, 600, 800].every((d) => !parcoursTreffer(inWelt([32 - d / 200 * 1.1, H2, -49.5]), b.t * 1000 + d)));
     b.zu(25.2, -49.5);
     expect(b.lauf.rast).toBe(4);
     // Gerüst: Kante greifen, Sprungfeder, Leiter.
@@ -205,17 +213,17 @@ describe('Glockenlauf', () => {
     expect(buecherNah(0, 6)).toBe(false);
   });
   it('setzt nach einem Sturz an den letzten Rastplatz und bricht außerhalb ab', () => {
-    let l = laufSchritt({ ...neuerLauf(), vorX: 19 }, { pos: [19.8, 0, BAHN_Z], grounded: true, jetzt: 1000 }).lauf;
+    let l = laufSchritt({ ...neuerLauf(), vorX: 19 + VX }, { pos: inWelt([19.8, 0, BAHN_Z]), grounded: true, jetzt: 1000 }).lauf;
     expect(l.phase).toBe('running');
-    const sturz = laufSchritt(l, { pos: [25, 0, BAHN_Z], grounded: true, jetzt: 2000 });
+    const sturz = laufSchritt(l, { pos: inWelt([25, 0, BAHN_Z]), grounded: true, jetzt: 2000 });
     expect(sturz.ereignisse).toContainEqual({ art: 'sturz', ziel: RASTPLAETZE[0]!.pos });
-    l = laufSchritt(sturz.lauf, { pos: [0, 0, 0], grounded: true, jetzt: 3000 }).lauf;
+    l = laufSchritt(sturz.lauf, { pos: inWelt([0, 0, 0]), grounded: true, jetzt: 3000 }).lauf;
     expect(l.phase).toBe('ready');
   });
 
   const nah = (p: readonly number[], id: string) => {
     const m = MUTSCHELN.find((x) => x.id === id)!;
-    return Math.hypot(p[0]! - m.pos[0], p[2]! - m.pos[2]) < 0.9 && Math.abs(p[1]! + 0.7 - m.pos[1]) < 1.2;
+    return Math.hypot(p[0]! + VX - m.pos[0], p[2]! + VZ - m.pos[2]) < 0.9 && Math.abs(p[1]! + 0.7 - m.pos[1]) < 1.2;
   };
 
   it('Kamin: per Wandsprung zur Mutschel', async () => {

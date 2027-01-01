@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
+import { kantenAbstand } from '../geo/trauf';
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { felsNetz } from '../felsen/form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -15,8 +16,9 @@ import { bahnNaehe } from '../schlitten/bahn';
 import { hochalbZinnen } from '../gebirge';
 import { seedNumber } from '../rng';
 import { WELT_SEED } from '../spec';
-import { laubNachMonat, traufFelsen, traufSchotter, traufSchutt, traufWald, waldDach, type Krone } from '../trauf';
+import { dachBau, felsenSuche, laubNachMonat, traufSchotter, traufSchutt, traufWald, waldSuche, type Krone } from '../trauf';
 import { blickZiel } from './blickZiel';
+import { useSpaeter } from './spaeter';
 import { mitFernDunst } from './fernDunst';
 
 /*
@@ -231,6 +233,11 @@ function raeume(netze: readonly Mesh[], relief: Relief): void {
 /** So viele Bilder liegen zwischen zwei Prüfungen, ob abgebaut wurde. */
 const RAEUM_TAKT = 48;
 
+const KEINE: Mesh[] = [];
+/** So nah vor der Kante (Meter) wird mit dem Testschalter nicht mehr gewartet. Die Alb-Karte reicht nur bis −127 m. */
+const TRAUF_NAH = 100;
+const nahAmTrauf = (x: number, z: number): boolean => kantenAbstand(x, z) > -TRAUF_NAH;
+
 export function Trauf({ relief }: { relief: Relief }) {
   const detail = useDetailStufe();
   const { weite } = useGrafik();
@@ -239,7 +246,7 @@ export function Trauf({ relief }: { relief: Relief }) {
   dachWeite.current.value = baumWeite;
   // Handy und „Sparsam“: weniger, dafür größere Kronen.
   const schlicht = useSchlichterBoden();
-  const netze = useMemo(() => {
+  const netze = useSpaeter<Mesh[]>(function* () {
     const out: Mesh[] = [];
     const laub = laubJetzt();
     const stoff = baumStoff();
@@ -247,7 +254,7 @@ export function Trauf({ relief }: { relief: Relief }) {
     const fichte = fichtenForm();
     const o = new Object3D();
     const streifen = new Map<string, Krone[]>();
-    const wald = traufWald(traufRaster(schlicht));
+    const wald = yield* waldSuche(traufRaster(schlicht));
     for (const k of wald) {
       const key = NEUE_LANDSCHAFT ? `${Math.floor(k.x / BAUM_FELD)},${Math.floor(k.z / BAUM_FELD)},${k.nadel ? 1 : 0}` : `${Math.floor(k.x / STREIFEN)},${k.nadel ? 1 : 0}`;
       streifen.set(key, [...(streifen.get(key) ?? []), k]);
@@ -266,21 +273,23 @@ export function Trauf({ relief }: { relief: Relief }) {
         m.userData.sicht = { x: (i + 0.5) * BAUM_FELD, z: (j + 0.5) * BAUM_FELD, r: BAUM_FELD * 0.71, art: 'baum', fern: false } satisfies FeldSicht;
       }
       out.push(m);
+      yield;
     }
     if (NEUE_LANDSCHAFT) {
       const dachStoff = mitDachWeite(mitFernDunst(mitAlbblau(new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true, emissive: '#0c1608' }))), dachWeite.current);
-      for (const d of waldDach(wald, relief.y)) {
+      for (const d of yield* dachBau(wald, relief.y)) {
         const g = new BufferGeometry();
         g.setAttribute('position', new BufferAttribute(d.positions, 3));
         g.setAttribute('color', new BufferAttribute(Float32Array.from([...d.krone].flatMap((n) => kronenFarbe(wald[n]!, laub).toArray())), 3));
         g.setIndex(new BufferAttribute(d.indices, 1));
         g.computeVertexNormals();
         out.push(new Mesh(g, dachStoff));
+        yield;
       }
     }
 
     const kalk = mitFernDunst(mitAlbblau(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, emissive: '#7a7564' })));
-    const felsen = traufFelsen();
+    const felsen = yield* felsenSuche();
     const zinnenNetze: InstancedMesh[] = [];
     const felsForm = (v: number, stufe: number): BufferGeometry => {
       const netz = felsNetz({ form: 'turm', stufe, farbe: [236, 230, 212], moos: 0.3, variante: v + 3 });
@@ -303,7 +312,11 @@ export function Trauf({ relief }: { relief: Relief }) {
       if (sicht) m.userData.sicht = sicht;
       out.push(m);
     };
-    const formen = [0, 1, 2, 3].map((v) => felsForm(v, NEUE_LANDSCHAFT && schlicht ? 1 : 2));
+    const formen: BufferGeometry[] = [];
+    for (let v = 0; v < 4; v += 1) {
+      formen.push(felsForm(v, NEUE_LANDSCHAFT && schlicht ? 1 : 2));
+      yield;
+    }
     const fernForm = NEUE_LANDSCHAFT ? felsForm(0, schlicht ? 0 : 1) : null;
     for (const { sicht, teile } of inFeldern(felsen)) {
       formen.forEach((form, v) => {
@@ -312,10 +325,12 @@ export function Trauf({ relief }: { relief: Relief }) {
       });
       // In der Ferne genügt eine grobe Form für alle.
       if (sicht && fernForm) felsNetze(fernForm, teile, { ...sicht, fern: true });
+      yield;
     }
     // Hochalb: Felszinnen an den Flanken, in denselben Formen.
     const aufPiste = bahnNaehe(schlittenBahn(), 26);
     const zinnen = hochalbZinnen(seedNumber(WELT_SEED), relief.y, schlicht ? 90 : 66).filter((f) => !aufPiste(f.x, f.z));
+    yield;
     const zinnenStoff = mitNaheSicht(mitFernDunst(mitAlbblau(new MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, ...(NEUE_LANDSCHAFT ? { color: '#a8694a', emissive: '#3c2519' } : { emissive: '#7a7564' }) }))), 520);
     for (let v = 0; v < 4; v += 1) {
       const teile = zinnen.filter((f) => f.variante === v);
@@ -331,6 +346,7 @@ export function Trauf({ relief }: { relief: Relief }) {
       zinnenNetze.push(m);
     }
     out.push(...zinnenNetze);
+    yield;
     // Schutthalde am Fuß, auf dem Handy nur jeder zweite Brocken.
     const schutt = [...traufSchutt(), ...traufSchotter()].filter((_, i) => !schlicht || i % 2 === 0);
     const brocken = new IcosahedronGeometry(1, 0);
@@ -347,6 +363,7 @@ export function Trauf({ relief }: { relief: Relief }) {
       halde.userData.orte = teile;
       if (sicht) halde.userData.sicht = sicht;
       out.push(halde);
+      yield;
     }
 
     for (const m of out) {
@@ -356,7 +373,7 @@ export function Trauf({ relief }: { relief: Relief }) {
       else m.geometry.computeBoundingSphere();
     }
     return out;
-  }, [relief, schlicht]);
+  }, [relief, schlicht], KEINE, nahAmTrauf);
 
   useEffect(
     () => () => {

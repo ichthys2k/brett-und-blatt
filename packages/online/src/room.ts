@@ -312,6 +312,8 @@ export function worldEventAllowed(
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
   // Feldflur (Etappe 2): je Beet eine kleine Zahl aus Stufe und Farbe, sonst keine Felder; der Absender muss stimmen.
   if (e.type === 'feld') return e.by === senderId && Object.keys(e).length === 3 && Array.isArray(e.b) && e.b.length <= 4 && e.b.every((c) => Number.isInteger(c) && (c as number) >= 0 && (c as number) < 20);
+  // Reitpferd: nur Fell und Sattel als Nummern aus den festen Listen; der Absender muss stimmen.
+  if (e.type === 'pferd') return e.by === senderId && Object.keys(e).length === 4 && [e.f, e.s].every((n) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 16);
   // Werkzeug in der Hand: nur eine kurze Kennung wie `axt-stein` oder leer, sonst keine Felder; der Absender muss stimmen.
   if (e.type === 'hand') return e.by === senderId && typeof e.i === 'string' && /^([a-z]{1,16}-[a-z]{1,8})?$/.test(e.i) && Object.keys(e).length === 3;
   // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.

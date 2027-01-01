@@ -9,7 +9,7 @@ import type { StufeNr } from '@brett-und-blatt/fabrik-gelaende/fuhren';
 import { quarryRecipe } from '@brett-und-blatt/fabrik-gelaende/hill';
 import type { Purse, Stow } from '@brett-und-blatt/fabrik-gelaende/shared/cost';
 import type { ProjectId } from '@brett-und-blatt/fabrik-gelaende/projects';
-import { NO_ROOM, placeFor, projectsOn } from '../fabrikGelaende/projectSite';
+import { newPlace, placeFor, projectsOn } from '../fabrikGelaende/projectSite';
 import { Runner } from '../fabrikGelaende/runner';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import type { Rail, RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
@@ -174,8 +174,8 @@ export class GroupRunner extends Runner {
 
   override startProject(area: number, kind: ProjectId, done?: () => void): boolean {
     const hill = this.works.hills[area]!;
-    const place = hill.project ? null : placeFor(hill, kind);
-    return this.send(place ? { k: 'project', area, kind, place } : hill.project ? 'Hier gibt es schon ein Großprojekt.' : NO_ROOM, 'other', done);
+    const place = hill.project ? 'Hier gibt es schon ein Großprojekt.' : newPlace(hill, kind);
+    return this.send(typeof place === 'string' ? place : { k: 'project', area, kind, place }, 'other', done);
   }
 
   override bringToProject(area: number, done?: () => void): boolean {

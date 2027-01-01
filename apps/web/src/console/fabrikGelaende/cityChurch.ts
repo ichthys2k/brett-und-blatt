@@ -5,10 +5,9 @@
  */
 import { PROJECTS, progressOf, type Progress } from '@brett-und-blatt/fabrik-gelaende/projects';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { KIRCHPLATZ } from '@brett-und-blatt/world-mutschelbach';
 import { projectAt, projectsOn, type ProjectView } from './projectSite';
 
-/** Vorläufig, bis der Kirchberg steht (dann von dort): Mitte des Plateaus in Metern, das Langhaus läuft nach +x (Osten). */
-export const KIRCHPLATZ = { x: 56, y: 0, z: -70 } as const;
 /** So viel größer als auf der Baustelle: rund 25 m lang und 27 m hoch. */
 export const CHURCH_SCALE = 1.5;
 /** Mitte zwischen Westwand und Ostende des Turms, in den Maßen der Zeichnung. */

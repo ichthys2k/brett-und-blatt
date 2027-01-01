@@ -35,8 +35,14 @@ export const MUTSCHELBACH_TRAVEL_TARGETS: readonly (readonly [number, number, nu
   [33.6, 0, 21],
   [-27, 0, 9],
   [33, 0, -5.5],
-  // Start des Glockenlaufs (Parcours im Kirchviertel).
+  // Start des Glockenlaufs (Parcours im Kirchviertel; mit `stadt=neu` vor der östlichen Mauer).
   [17, 0, -21],
+  [129, 0, -21],
+  // Neue Stadt (`stadt=neu`): Kirchberg (oben auf der 4 m hohen Kuppe), Gelehrtenhof und Torviertel. Ohne den Schalter
+  // liegen die Punkte als freies Land vor der alten Mauer.
+  [54, 4, -65],
+  [-68, 0, 68],
+  [6, 0, 80],
   // Minigolf-Park vor dem Nordtor (#2112): Eingang und die Abschläge der Bahnen 2 bis 9.
   [-11.3, 0, -69],
   [-25.3, 0, -69],

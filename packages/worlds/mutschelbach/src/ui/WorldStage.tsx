@@ -68,7 +68,7 @@ import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeige
 import { MUTSCHELBACH_FLIGHT_PATHS, MUTSCHELBACH_SCENE_MAX_X, MUTSCHELBACH_TRAVEL_TARGETS, WORLD_NET_RADIUS, phraseText } from '@brett-und-blatt/online';
 import { Canvas, addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { inKartenOrt, kartenColliders, kartenSensoren } from '../kartenorte';
 import { Kartenorte } from './Kartenorte';
 import { BESTZEIT_KEY, MUTSCHELN, PLATTFORMEN, RASTPLAETZE, RICHTZEIT_MS, SENSOREN as PARCOURS_SENSOREN, mutschelnLesen, mutschelnSchreiben, neuerLauf, parcoursColliders } from '../parcours';
@@ -105,7 +105,7 @@ import type { VrBruecke, VrRundenTafel } from '../vrTurm';
 import { KnsPraise, usePromptItems } from '@brett-und-blatt/ui';
 import './mutschelbach.css';
 import { LANDZIELE, landzielAnkunft } from '../reiseziele';
-import { KARTE_NAMEN, SCHNELLREISE, blattFuer, karteBauen, kartenBlaetter, schnellreiseZiel, linkAnkunft, type BlattId } from '../schnellreise';
+import { KARTE_NAMEN, SCHNELLREISE, blattFuer, imRaumErreichbar, karteBauen, kartenBlaetter, schnellreiseZiel, linkAnkunft, type BlattId } from '../schnellreise';
 import { KartenReise, ReiseListe } from './KartenReise';
 import { LandMinikarte, Landkarte } from './Landkarte';
 import { kartenInhalt, type KartenLage, type Marke } from '../karte/ansicht';
@@ -126,7 +126,7 @@ import { NAMEN, kennt } from '../pferd/akte';
 import { PFERD_KLAENGE, hufBoden, type PferdKlang } from '../pferd/klang';
 import { pferdTafel, RUF_SATZ } from './pferdTafel';
 import { PferdHud } from './PferdHud';
-import type { PferdUmgebung } from '../pferd/reiten';
+import type { Pferd, PferdUmgebung } from '../pferd/reiten';
 import { untergrundArt } from '../wege';
 import { useFolgen } from './useFolgen';
 import { followLeader } from './stage/frame/folgen';
@@ -189,6 +189,8 @@ import { AUSKUNFT_NAH, GRUPPEN, auskunftSeite, auskunftZiele, type Gruppe } from
 import { wegZiele, pfostenBei, type WegZiel } from '../wegweiser';
 import { MITMACH_WEGE, ortsGruppen } from '../menueOrte';
 import { WASSER_Y } from '../relief';
+import { SPAETER, stadtSteht } from './spaeter';
+import { sparsameMatrizen } from './matrizen';
 import { lageSpeicher, neuerStand, type Lage as Standort } from './kartenLage';
 import { istFerne, standHoehe, wasserSensoren } from '../bruecke';
 import { digSolids, mergeSolids } from '../grabenFest';
@@ -222,7 +224,12 @@ import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, welt
 import { meta } from '../meta';
 import { spielorteAn } from '../spielorte';
 import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
-import { mitNeuerStadt, stadtNeuAn } from '../stadtNeu/viertel';
+import { STADT_NEU } from '../stadtNeu/an';
+import { mitNeuerStadt } from '../stadtNeu/viertel';
+import { StadtHaeuser } from './StadtHaeuser';
+import { istErsetzt, stehendeHaeuser } from '../fachwerk/brettgasse';
+import { haustuer, type Haustuer } from '../nebenwelt/stuben';
+import { Fachwerk } from './Fachwerk';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -269,7 +276,7 @@ const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ de
 /** Am Ziel des Einstiegs meldet nichts eine Ankunft. */
 const KEINE_ANKUNFT = () => undefined;
 
-function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, pferd, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, onLadeschritt }: SceneProps) {
+function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, start, useKey, zoomRef, onSound, manager, sozial, warpRef, onMap, vr, onBank, sitzRef, onAufstehen, tables, blickRef, onBlickEnde, onMeldung, onAuenOrt, dammStufe, parcours, onTor, greif, mitmachen, onNeben, waehlRef, golf, acker, turm, see, schlitten, drache, pferd, folgen, feld, marke, onDa, fuehrt, muehle: { bau: muehlenBau, story }, markt: { bau: marktBau, story: marktStory }, glocke: { bau: glockenBau, story: glockeStory }, frosch: { bau: froschBau, story: froschStory }, auftraege, geschichten: { orte, onStelle }, rossAussehen, onLadeschritt }: SceneProps) {
   useEffect(() => onLadeschritt?.('bauen'), [onLadeschritt]);
   const stelleRef = useRef('');
   const turmNah = useRef(false);
@@ -324,6 +331,8 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     [welt],
   );
   const sitze = useRef(new Map<string, ReitSitz>());
+  // Die Pferde der anderen, die gerade im Sattel sitzen.
+  const rosse = useRef(new Map<string, Pferd>());
   // 0 zu Fuß … 1 im Flug: Kamera und Blickfeld gleiten weich hinüber.
   const flugSicht = useRef(0);
   const weitwinkel = useRef(0);
@@ -382,13 +391,14 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     return figurUnter(clientX, clientY, figuren);
   };
   // Verdeckte Blöcke im neuen Viertel weglassen (nur mit `stadt=neu`, nicht in der Brille).
-  const [siebAn] = useState(() => stadtNeuAn(window.location.hash));
+  const siebAn = STADT_NEU;
   const siebRef = useRef<Sieb | null>(null);
   const sieb = siebAn && !vr.presenting ? siebRef : null;
-  const [ferne, nah] = useMemo(
-    () => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))],
-    [welt],
-  );
+  // Unter `stadt=neu` zeichnet `Fachwerk` die Häuser der Brettgasse; ihre alten Teile bleiben nur als Hindernis in der Welt.
+  const [ferne, nah] = useMemo(() => {
+    const teile = siebAn ? welt.teile.filter((p) => !istErsetzt(p)) : welt.teile;
+    return [teile.filter(istFerne), teile.filter((p) => !istFerne(p))];
+  }, [welt, siebAn]);
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: ORBIT_ELEVATION_START });
   // Blickpunkt der Stadt: bleibt stehen, solange man in einer Nebenwelt ist, so ist sie beim Zurückkommen gleich da.
   const stadtFokus = useRef({ pos: [...state.current.pos] as [number, number, number] });
@@ -745,8 +755,9 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
   const getragenVon = useRef<(readonly [number, number, number])[]>([]);
 
   const digStep = useRef<DigStep | null>(null);
-  const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
-  const env: FrameEnv = { welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, pferd, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
+  const refs: SceneRefs = { stelleRef, turmNah, seeNah, golfNah, boote, mitKennung, feldKennung, nachbarKennung, flieger, drachen, rosse, sitze, flugSicht, weitwinkel, horstKennung, flugKurs, flugSitz, flugDreh, spaeter, blickZeit, nebenRef, torKennung, tischNah, tischAt, fernKennung, tablesRef, nearId, districtId, klangOrtId, wasser, schritt, state, stadtFokus, auenOrtRef, abstand, pose, mapAt, lastSent, lastClip, warInVr, naeheAt, fangAm, physikRef, viewPosRef, bankId, bankAt, eingabeRef, teleportRef, teleportBis, meldeSprungBis, gemeldetFuer, sprungLatch, aktionLatch, sprungGehalten, warSchlitten, stationNah, warFov, rennRef, dracheSicht, vorigesPhys, getragenVon };
+  const tueren = useMemo(() => (siebAn ? stehendeHaeuser(welt.teile).map(haustuer) : []), [welt, siebAn]);
+  const env: FrameEnv = { tueren, welt, transportRef, remotes, poseRefs, onNear, onDistrict, onMusikOrt, onWasser, onUnterWasser, overlayRef, useKey, zoomRef, onSound, manager, sozial, onMap, vr, onBank, sitzRef, onAufstehen, blickRef, onBlickEnde, onMeldung, onAuenOrt, onTor, greif, mitmachen, golf, turm, see, schlitten, drache, pferd, folgen, warp: warpRef, feld, orte, onStelle, golfLage, golfVerstellt, ackerGrund, dracheUmgebung, tore, graben, nebenKollision, plaetze, werkKollision, baenke, wechsle, setFern, camera, gl, ichAnsicht, setIchAnsicht, naehe, setNaehe };
 
   useFrame((_, dtRaw, xrFrame) => {
     const frame = readInput(env, refs, dtRaw, xrFrame);
@@ -809,9 +820,11 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
+        {welt.zeilenHaeuser && <StadtHaeuser haeuser={welt.zeilenHaeuser} sieb={sieb?.current ?? undefined} />}
+        {siebAn && <Fachwerk welt={welt} />}
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
-        {onLadeschritt && <StadtFertig onLadeschritt={onLadeschritt} />}
+        {(onLadeschritt || SPAETER) && <StadtFertig onLadeschritt={onLadeschritt} />}
       </Suspense>
       </group>
       <Atmosphaere
@@ -827,7 +840,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         grundWetter={neben ? undefined : STADT_WETTER}
         onKlang={onKlang}
       />
-      <MountsLayer drachen={drachen} sitze={sitze} flieger={flieger} vr={vr} wenig={wenig} drache={drache} pferd={pferd} neben={neben} greif={greif} welt={welt} state={state} boote={boote} mitmachen={mitmachen}>
+      <MountsLayer drachen={drachen} rosse={rosse} rossAussehen={rossAussehen} sitze={sitze} flieger={flieger} vr={vr} wenig={wenig} drache={drache} pferd={pferd} neben={neben} greif={greif} welt={welt} state={state} boote={boote} mitmachen={mitmachen}>
         {!neben && <Feldflur welt={welt} parzellen={feld.parzellen} eigene={feld.eigene} beete={feld.beete} nachbarn={feld.nachbarn} zaeune={!vr.presenting} />}
       </MountsLayer>
       <WorldPhysics paused={drache.stand !== null || drache.kommt || drache.huepft || pferd.stand !== null || greif.fliegt || mitmachen.faehrt || turm.aktiv} options={physikOptions} inputRef={eingabeRef} stateRef={physikRef} viewRef={viewPosRef} teleportRef={teleportRef} incomingPushRef={pushRef} platformClockRef={uhrRef} disabledIdsRef={plattenWeg} />
@@ -837,9 +850,12 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <>
           <NebenweltZeichnung welt={neben} focusRef={figurFokus} />
           <Wesen wesen={KEINE_WESEN} zierde={neben.wesen} umgebung={nebenUmgebung!} boden={FLACH} fokus={atmoFokus} reagiert={!vr.presenting} />
-          <Suspense fallback={null}>
-            <TorOeffnung welt={neben.id} x={neben.ausgang[0]} y={0} z={neben.ausgang[1]} drehung={180} drinnen />
-          </Suspense>
+          {/* In der Stube ist die Tür Teil der Wand. */}
+          {neben.id !== 'stube' && (
+            <Suspense fallback={null}>
+              <TorOeffnung welt={neben.id} x={neben.ausgang[0]} y={0} z={neben.ausgang[1]} drehung={180} drinnen />
+            </Suspense>
+          )}
         </>
       )}
       <Suspense fallback={null}>
@@ -853,14 +869,23 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
  * Steht als Letztes in der Suspense-Grenze der Stadt, läuft also erst, wenn deren Modelle da sind. Meldet `fertig`,
  * sobald alle Kenney-Schichten ihre Netze gebaut haben und danach ein paar Bilder gezeichnet wurden.
  */
-function StadtFertig({ onLadeschritt }: { onLadeschritt: (schritt: 'bauen' | 'fertig') => void }) {
+/** Weltmatrizen nur dort nachrechnen, wo sich etwas bewegt hat (#2945). */
+function Matrizen() {
+  const scene = useThree((s) => s.scene);
+  useLayoutEffect(() => sparsameMatrizen(scene), [scene]);
+  return null;
+}
+
+function StadtFertig({ onLadeschritt }: { onLadeschritt: ((schritt: 'bauen' | 'fertig') => void) | undefined }) {
   const ruhig = useRef(0);
+  useEffect(() => () => stadtSteht(false), []);
   useFrame(() => {
     if (ruhig.current < 0) return;
     ruhig.current = kenneyImBau() === 0 ? ruhig.current + 1 : 0;
     if (ruhig.current < 4) return;
     ruhig.current = -1;
-    onLadeschritt('fertig');
+    stadtSteht(true);
+    onLadeschritt?.('fertig');
   });
   return null;
 }
@@ -1041,13 +1066,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // Die Pferde sind für alle da (31.12.2026), samt Gestüt Marbach (`pferd/marbach.ts`); `?pferd=0` schaltet sie ab.
   const pferdAn = useMemo(() => !/[?&]pferd=0(&|$)/.test(window.location.hash), []);
-  const stadtNeu = useMemo(() => stadtNeuAn(window.location.hash), []);
   const ganzeWelt = useMemo(() => {
     const stadt = holeSpielWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
     // Testschalter `spielorte=1` bzw. `schach=1`: die Spiel-Schauplätze kommen dazu.
-    // Testschalter `stadt=neu`: das geschlossene Wirtshausviertel (`stadtNeu/`).
-    const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), stadtNeu);
+    // Testschalter `stadt=neu`: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
+    const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), STADT_NEU);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1208,7 +1232,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             {
               id: 'glocke' as const,
               label: 'Die verschwundene Glocke',
-              hint: 'Zu Küsterin Eule ins Kirchviertel',
+              hint: STADT_NEU ? 'Zu Küsterin Eule am Glockenturm' : 'Zu Küsterin Eule ins Kirchviertel',
               ankunft: GLOCKE_START,
               stationen: glockenBau.stationen,
               namen: GLOCKE_NAMEN,
@@ -1948,6 +1972,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   }, [golfFertig]);
   const transportRef = useRef<MeshHostTransport<MutschelEvent, unknown> | null>(null);
   const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  // Fell und Sattel der Pferde der anderen.
+  const rossAussehen = useRef(new Map<string, { f: number; s: number }>());
   const [remotes, setRemotes] = useState<readonly Remote[]>([]);
   const you = roomState?.you ?? null;
 
@@ -2315,6 +2341,10 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           if (namesRef.current.has(from)) freundeApi.current(from, ev);
           return;
         }
+        if (ev.type === 'pferd') {
+          if (namesRef.current.has(from)) rossAussehen.current.set(from, { f: ev.f, s: ev.s });
+          return;
+        }
         if (ev.type === 'golfkarte') {
           if (namesRef.current.has(from)) setGolfKarten((m) => new Map(m).set(from, ev.k));
           return;
@@ -2361,6 +2391,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           bubbles.forget(key);
           marks.forget(key);
           fades.current.delete(key);
+          rossAussehen.current.delete(key);
         }
         setRemotes(peers.map((m) => ({ id: m.id, spec: remoteSpec(m.figure, m.name, m.id) })));
       };
@@ -2397,6 +2428,21 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       window.clearInterval(oft);
     };
   }, [feldStand, you, rundeGroesse]);
+
+  // Fell und Sattel des eigenen Pferds an die Runde, solange man reitet (auch für neu Dazugekommene).
+  const reitet = pferd.stand !== null;
+  const { fell, sattel } = pferd.akte;
+  useEffect(() => {
+    if (!reitet || !you || rundeGroesse === 0) return;
+    const senden = () => transportRef.current?.sendEvent({ type: 'pferd', by: you, f: fell, s: sattel });
+    const bald = window.setTimeout(senden, 800);
+    const oft = window.setInterval(senden, 10_000);
+    senden();
+    return () => {
+      window.clearTimeout(bald);
+      window.clearInterval(oft);
+    };
+  }, [reitet, fell, sattel, you, rundeGroesse]);
 
   // --- Tasten und Controller des HUD ---
   const onHudAction = useCallback(
@@ -2587,10 +2633,18 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     window.addEventListener('keydown', taste);
     return () => window.removeEventListener('keydown', taste);
   }, []);
+  const nurZuFuss = (id: string) => {
+    const z = STADT_NEU && roomState?.room ? schnellreiseZiel(id) : null;
+    return z !== null && !imRaumErreichbar(z.x, welt.relief.y(z.x, z.z), z.z);
+  };
   const reisen = (id: string) => {
     parcoursApi.current?.abbrechen();
     const z = schnellreiseZiel(id) ?? landzielAnkunft(welt, id, tore);
-    if (z) warpRef.current?.(z.x, z.z, z.yaw);
+    // Im Raum geht es zu manchen neuen Vierteln (`stadt=neu`) nur zu Fuß: dann zeigt die Fahne den Weg.
+    if (z && nurZuFuss(id)) {
+      const weg = wege.get(`viertel-${id}`);
+      if (weg) zeigeWeg(weg);
+    } else if (z) warpRef.current?.(z.x, z.z, z.yaw);
     else push('Dort ist gerade alles verbaut.', 'warning');
   };
   const werkReise = (z: { x: number; z: number; yaw: number }) => {
@@ -2628,7 +2682,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const orteNachGruppe = ortsGruppen(
     [
       ...(werk?.travel ?? []).map((z) => ({ id: `werk-${z.id}`, name: z.label, go: () => werkReise(z) })),
-      ...SCHNELLREISE.map((z) => ({ id: z.id, name: z.name, go: () => reisen(z.id) })),
+      ...SCHNELLREISE.filter((z) => !nurZuFuss(z.id)).map((z) => ({ id: z.id, name: z.name, go: () => reisen(z.id) })),
       ...LANDZIELE.map((z) => ({ id: z.id, name: z.name, go: () => reisen(z.id) })),
     ],
     [...wege.values()].filter((z) => !MITMACH_WEGE.has(z.id)),
@@ -2649,7 +2703,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const mitmachen: WorldMenuItem[] = [
     ...(onMitbauen ? [{ id: 'mitbauen', label: 'Hier mitbauen', hint: 'Mit allen zusammen graben, bauen und die Fabrik betreiben', onSelect: onMitbauen, attrs: { 'data-option': 'mitbauen' } }] : []),
     mitmachZeile('minigolf', 'Minigolf-Park', 'Vor dem Nordtor, an die erste Bahn', () => golfGehe(1), 'minigolf'),
-    mitmachZeile('glockenlauf', 'Glockenlauf (Parcours)', 'An den Start bei der Marienkirche', zumStart),
+    mitmachZeile('glockenlauf', 'Glockenlauf (Parcours)', STADT_NEU ? 'An den Start vor der Mauer beim Gartentor' : 'An den Start bei der Marienkirche', zumStart),
     mitmachZeile('schlitten', 'Schlittenbahn (Probefahrt)', 'Vom Mutschelhorn ins Tal gegen die Uhr', () => { golfEnde(); aufstehen(); schlitten.start('zeit'); }),
     mitmachZeile('schlittenrennen', 'Schlittenrennen', 'Gegen drei Computergegner', () => { golfEnde(); aufstehen(); schlitten.start('rennen'); }),
     ...(freundeDa && freunde.ruf.art === 'aus' && !schlitten.stand.aktiv
@@ -2923,6 +2977,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
         <GrafikRegler />
+        <Matrizen />
         <Leuchten />
         <Szene
           {...(onLadeschritt ? { onLadeschritt: ladeSchritt } : {})}
@@ -2940,6 +2995,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           transportRef={transportRef as RefObject<MeshHostTransport<unknown, unknown> | null>}
           remotes={remotes}
           poseRefs={poseRefs}
+          rossAussehen={rossAussehen}
           onNear={setNear}
           onBank={setBank}
           sitzRef={sitzRef}

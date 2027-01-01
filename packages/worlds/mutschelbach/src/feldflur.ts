@@ -3,6 +3,7 @@
  * des Hofs (`#/hof`) zum Säen, Gießen und Ernten. Den Stand führt die Web-App; die Welt zeigt ihn nur an. Die Lage steht
  * allein in `FELDFLUR` und lässt sich dort verschieben. Rein, ohne three, React und DOM.
  */
+import { NEUE_FLUR_Z, STADT_NEU } from './stadtNeu/an';
 import { standHoehe } from './bruecke';
 import { platzFrei } from './greifen';
 import type { Welt } from './welt';
@@ -10,7 +11,8 @@ import type { Welt } from './welt';
 export const FELDFLUR = {
   /** Mitte der Südstraße und Nordrand der Flur. */
   x: 0,
-  z: 70,
+  /** Mit `stadt=neu` liegt die Flur hinter der neuen Südmauer (`stadtNeu/an.ts`); die Parzellen behalten ihre Nummern. */
+  z: STADT_NEU ? NEUE_FLUR_Z : 70,
   /** Abstand der inneren Parzellen von der Straßenmitte. */
   gasse: 5,
   /** Parzellen je Straßenseite und Reihen nach Süden: 2 × 4 × 8 = 64, so viele wie eine Stadt fasst. */

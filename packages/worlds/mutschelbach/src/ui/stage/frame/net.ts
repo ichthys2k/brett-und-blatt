@@ -6,6 +6,7 @@ import { GRUND_Y } from '../../../stausee/form';
 import { REITHOEHE } from '../../Greifen';
 import { fremdeDarstellung } from '../../../sozial';
 import { imBoot } from '../../../boot';
+import { fremdesPferd, istPferdPose, PFERD_FLAGS } from '../../../pferd/fremd';
 import { fremderKahn } from '../../../stocherkahn/fahrt';
 import { aufFaehrlinie } from '../../../faehre';
 import { FREMDE_FIGUREN_MAX, FREMDE_BEGLEITER_MAX, FREMDE_REICHWEITE, SPRUNG_MELDEN_MS } from '../constants';
@@ -14,8 +15,8 @@ import type { Frame, FrameEnv, SceneRefs } from './types';
 /** Sendet die eigene Lage und übernimmt die der anderen. */
 export function syncPoses(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { welt, transportRef, poseRefs, sozial, mitmachen, turm, see } = env;
-  const { boote, flieger, drachen, sitze, pose, lastSent, lastClip, meldeSprungBis, gemeldetFuer } = refs;
-  const { s, flug, ritt, sprint, gelandet, clip, grounded, sitz } = frame;
+  const { boote, flieger, drachen, rosse, sitze, pose, lastSent, lastClip, meldeSprungBis, gemeldetFuer } = refs;
+  const { s, flug, ritt, beritten, sprint, gelandet, clip, grounded, sitz } = frame;
   const transport = transportRef.current;
   if (transport) {
     const now = performance.now();
@@ -27,7 +28,7 @@ export function syncPoses(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
     if (clip !== lastClip.current || ((clip !== 'stehen' || !grounded) && now - lastSent.current > 100) || now - lastSent.current > 250) {
       lastSent.current = now;
       lastClip.current = clip;
-      const flags = (mitmachen.fahrtRef.current || mitmachen.stocherkahn.ref.current?.tour ? WORLD_POSE_FLAG_SIT : 0) | (flug && !gelandet ? WORLD_POSE_FLAG_RIDE | WORLD_POSE_FLAG_SIT : 0) | (ritt ? WORLD_POSE_FLAG_DRAGON | WORLD_POSE_FLAG_SIT : 0) | (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < meldeSprungBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0);
+      const flags = (mitmachen.fahrtRef.current || mitmachen.stocherkahn.ref.current?.tour ? WORLD_POSE_FLAG_SIT : 0) | (flug && !gelandet ? WORLD_POSE_FLAG_RIDE | WORLD_POSE_FLAG_SIT : 0) | (ritt ? WORLD_POSE_FLAG_DRAGON | WORLD_POSE_FLAG_SIT : 0) | (grounded ? WORLD_POSE_FLAG_GROUNDED : 0) | (sprint ? WORLD_POSE_FLAG_SPRINT : 0) | (performance.now() < meldeSprungBis.current ? WORLD_POSE_FLAG_TELEPORT : 0) | (sitz ? WORLD_POSE_FLAG_SIT : 0) | (beritten ? PFERD_FLAGS : 0);
       // Am Turm sehen die anderen keinen Turm: Für sie bleibt die Figur unten auf dem Sockel.
       const amTurm = turm.lageRef.current.aktiv ? turm.lageRef.current.ich : null;
       const sockel = amTurm === null ? null : sockelVon(amTurm);
@@ -68,10 +69,13 @@ export function syncPoses(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
         flieger.current.set(id, { x: remote.pos[0], y: remote.pos[1] - REITHOEHE, z: remote.pos[2], yaw: remote.yaw, neigung: Math.atan2(remote.vel[1], Math.hypot(remote.vel[0], remote.vel[2]) || 1) * 0.6, fliegt: true });
       } else {
         flieger.current.delete(id);
-        if (!aufDrache) sitze.current.delete(id);
+        if (!aufDrache && !istPferdPose(remote.flags)) sitze.current.delete(id);
       }
+      const zuPferd = istPferdPose(remote.flags);
+      if (zuPferd) rosse.current.set(id, fremdesPferd(rosse.current.get(id), remote, env.welt.relief.y, frame.dt));
+      else if (rosse.current.delete(id)) sitze.current.delete(id);
       // Wer sitzend (ohne Flug) auf der Bootsrunde ist, sitzt in einem Boot.
-      if (imBoot(remote.pos, (remote.flags & WORLD_POSE_FLAG_SIT) !== 0 && (remote.flags & WORLD_POSE_FLAG_RIDE) === 0, (x, z) => aufFaehrlinie(env.mitmachen.faehren, x, z))) boote.current.set(id, { x: remote.pos[0], z: remote.pos[2], yaw: remote.yaw });
+      if (imBoot(remote.pos, (remote.flags & WORLD_POSE_FLAG_SIT) !== 0 && (remote.flags & WORLD_POSE_FLAG_RIDE) === 0 && !zuPferd, (x, z) => aufFaehrlinie(env.mitmachen.faehren, x, z))) boote.current.set(id, { x: remote.pos[0], z: remote.pos[2], yaw: remote.yaw });
       else boote.current.delete(id);
       const kahn = fremderKahn(remote.pos, remote.yaw);
       if (kahn) mitmachen.stocherkahn.fremde.current.set(id, kahn);
@@ -84,14 +88,14 @@ export function syncPoses(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
 /** Wählt die fremden Figuren in der Nähe und die Punkte der Minikarte. */
 export function updateProximity(env: FrameEnv, refs: SceneRefs, frame: Frame): void {
   const { remotes, poseRefs, sozial, onMap, naehe, setNaehe } = env;
-  const { boote, flieger, drachen, sitze, mapAt, naeheAt } = refs;
+  const { boote, flieger, drachen, rosse, sitze, mapAt, naeheAt } = refs;
   const { s } = frame;
   // Nahbereich: welche fremden Figuren (und Begleiter) gezeichnet werden.
   const jetzt = performance.now();
   if (jetzt - naeheAt.current > 500) {
     naeheAt.current = jetzt;
     // Gegangene nehmen ihren Greif mit.
-    for (const map of [flieger.current, drachen.current, boote.current, sitze.current, env.mitmachen.stocherkahn.fremde.current]) for (const id of map.keys()) if (id !== 'ich' && id !== 'weg' && !remotes.some((r) => r.id === id)) map.delete(id);
+    for (const map of [flieger.current, drachen.current, rosse.current, boote.current, sitze.current, env.mitmachen.stocherkahn.fremde.current]) for (const id of map.keys()) if (id !== 'ich' && id !== 'weg' && !remotes.some((r) => r.id === id)) map.delete(id);
     const nahe = remotes
       .map((r) => {
         const p = poseRefs.current.get(r.id)?.current.pos;

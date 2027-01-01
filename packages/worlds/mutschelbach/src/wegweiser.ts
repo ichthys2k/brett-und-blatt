@@ -10,6 +10,9 @@ import { fusswegFest, neuerMerker } from './fuehrung';
 import { zeigtAuf } from './route';
 import type { Blocker, WeltTeil } from './spec';
 import { STADTTEILE } from './stadtteile';
+import { STADT_NEU } from './stadtNeu/an';
+import { neueViertelEintraege, QUARTIER_FARBEN } from './stadtNeu/karte';
+import { QUARTIERE } from './stadtNeu/plan';
 import type { Welt } from './welt';
 
 export { zeigtAuf } from './route';
@@ -37,6 +40,9 @@ const ZEICHEN: Record<string, readonly [MapIconId, string?]> = {
   'viertel-abenteuer': ['portal'],
   'viertel-gelehrte': ['stern'],
   'viertel-kirche': ['flagge'],
+  // Nur mit `stadt=neu`.
+  'viertel-spielgaerten': ['baum'],
+  'viertel-tor': ['haus'],
   'ort-rathaus': ['haus', '#d9a441'],
   'ort-laden': ['herz', '#d9a441'],
   'ort-graben': ['berg', '#a0672e'],
@@ -76,11 +82,13 @@ const landFarbe = (id: string): string | undefined => LANDSCHAFTSZIELE.find((l) 
 export function wegZiele(welt: Welt): WegZiel[] {
   // Im Weltmenü stehen die nahen Viertel vor den Orten, die weiten Länder zuletzt.
   const reihe = { viertel: 0, ort: 1, land: 2 } as const;
-  const eintraege = [...kartenEintraege(welt)].sort((a, b) => reihe[a.art] - reihe[b.art]);
+  const alle = kartenEintraege(welt);
+  const eintraege = [...(STADT_NEU ? neueViertelEintraege(alle) : alle)].sort((a, b) => reihe[a.art] - reihe[b.art]);
   return eintraege.flatMap((e) => {
     const eigen = ZEICHEN[e.id];
     if (!eigen) return [];
-    const viertel = e.art === 'viertel' ? STADTTEILE.find((s) => `viertel-${s.id}` === e.id) : undefined;
+    const neu = STADT_NEU && e.art === 'viertel' ? QUARTIERE.find((q) => `viertel-${q.kennung}` === e.id) : undefined;
+    const viertel = neu ? { farbe: QUARTIER_FARBEN[neu.id] } : e.art === 'viertel' ? STADTTEILE.find((s) => `viertel-${s.id}` === e.id) : undefined;
     // Der Markt liegt auf der Stadtmitte, sein Rechteck auch.
     return [{ id: e.id, name: e.name, x: e.x, z: e.z, zeichen: eigen[0], farbe: eigen[1] ?? viertel?.farbe ?? landFarbe(e.id) ?? e.farbe ?? '#2f8a4c' }];
   });
@@ -95,7 +103,7 @@ export interface Pfosten {
   ziele: readonly string[];
 }
 
-export const PFOSTEN: readonly Pfosten[] = [
+const ALTE_PFOSTEN: readonly Pfosten[] = [
   { id: 'markt', x: 2, z: -9.2, ziele: ['viertel-brettgasse', 'viertel-kirche', 'viertel-abenteuer', 'viertel-gelehrte', 'ort-rathaus'] },
   { id: 'nord', x: 2.8, z: -34, ziele: ['viertel-brettgasse', 'viertel-kirche', 'viertel-markt', 'minigolf', 'land-buchenwald'] },
   { id: 'sued', x: -2.8, z: 30, ziele: ['viertel-abenteuer', 'viertel-gelehrte', 'viertel-markt', 'portal-bibliothek', 'land-echaz-auen'] },
@@ -130,6 +138,14 @@ export const PFOSTEN: readonly Pfosten[] = [
   { id: 'bronnweiler', x: -643, z: 516, ziele: ['viertel-markt', 'dorf-goenningen', 'dorf-ohmenhausen'] },
   { id: 'glems', x: 777, z: -164, ziele: ['viertel-markt', 'dorf-metzingen', 'dorf-eningen'] },
 ];
+
+/** Mit `stadt=neu` zeigen zwei Pfosten auch auf die neuen Viertel Spielgärten und Torviertel. */
+const NEUE_ZIELE: Readonly<Record<string, readonly string[]>> = {
+  nord: ['viertel-spielgaerten', 'viertel-kirche', 'viertel-markt', 'minigolf', 'land-buchenwald'],
+  sued: ['viertel-tor', 'viertel-gelehrte', 'viertel-markt', 'portal-bibliothek', 'land-echaz-auen'],
+};
+
+export const PFOSTEN: readonly Pfosten[] = STADT_NEU ? ALTE_PFOSTEN.map((p) => ({ ...p, ziele: NEUE_ZIELE[p.id] ?? p.ziele })) : ALTE_PFOSTEN;
 
 export const SUCHE = 6;
 /** Laternen und Bäume ragen in die Bretter: Sie brauchen mehr Abstand als der Pfosten selbst. */
@@ -171,12 +187,12 @@ export const BRETT = { lang: 2.8, hoch: 0.6, abstand: 0.66, unten: 2.5, ansatz: 
 const PFOSTEN_HALB = 0.14;
 
 /** Bretter und Pfosten als Schilder für die Bühne, dazu die Blocker der Pfosten. */
-export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => number): { schilder: Schild[]; blocker: Blocker[] } {
+export function baueWegweiser(welt: Welt, hoeheAn: (x: number, z: number) => number, pfosten: readonly Pfosten[] = PFOSTEN): { schilder: Schild[]; blocker: Blocker[] } {
   const ziele = new Map(wegZiele(welt).map((z) => [z.id, z]));
   const schilder: Schild[] = [];
   const blocker: Blocker[] = [];
   const merker = neuerMerker();
-  for (const p of PFOSTEN) {
+  for (const p of pfosten) {
     const stand = freierStand(welt, p, p.ziele.flatMap((id) => ziele.get(id) ?? []), hoeheAn);
     if (!stand) continue;
     const [x, z] = stand;
