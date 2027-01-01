@@ -5,7 +5,7 @@ import type { Works } from '@brett-und-blatt/fabrik-gelaende/works';
 import { KnsButton } from '@brett-und-blatt/ui';
 import { houseName } from './BuildBar';
 
-export function BuildSiteCard({ works, area, id, onRush, onCancel, onClose }: { works: Works; area: number; id: number; onRush: () => void; onCancel: () => void; onClose: () => void }) {
+export function BuildSiteCard({ works, area, id, foreign, onRush, onCancel, onClose }: { works: Works; area: number; id: number; foreign: (owner: string) => boolean; onRush: () => void; onCancel: () => void; onClose: () => void }) {
   const site = works.hills[area]!.baustellen.find((b) => b.id === id);
   if (!site || !works.fuhrwerk) return null;
   const why = warumWartet(works, site);
@@ -15,8 +15,8 @@ export function BuildSiteCard({ works, area, id, onRush, onCancel, onClose }: { 
       <span>{gebracht(works.fuhrwerk, site).map(({ ware, da, braucht }) => `${WARES[ware]!.name} ${da} von ${braucht}`).join(' · ')}</span>
       {why && <span role="status">{why}</span>}
       <div className="hfa-knoepfe">
-        {site.bestellung !== 0 && <KnsButton onClick={onRush}>{eilt(works.fuhrwerk, site) ? 'Kommt zuerst ✓' : 'Zuerst bauen'}</KnsButton>}
-        <KnsButton variant="danger" onClick={onCancel}>Abbrechen</KnsButton>
+        {!foreign(site.owner) && site.bestellung !== 0 && <KnsButton onClick={onRush}>{eilt(works.fuhrwerk, site) ? 'Kommt zuerst ✓' : 'Zuerst bauen'}</KnsButton>}
+        {!foreign(site.owner) && <KnsButton variant="danger" onClick={onCancel}>Abbrechen</KnsButton>}
         <KnsButton data-bauen="" onClick={onClose}>Schließen</KnsButton>
       </div>
     </div>

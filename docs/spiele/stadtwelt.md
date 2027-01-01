@@ -135,7 +135,7 @@ Unter `#/welt/mutschelbach?stadtwelt=…&auftrag=1` (unverlinkt), in Klassenstä
 
 ## Baustellen mit Anlieferung (Träger P6, 31.12.2026)
 
-Schalter `stadt-anlieferung`, **in Produktion aus**. Er zählt nur in dem Augenblick, in dem eine Stadt oder private Welt neu angelegt wird (`firstCity` in `stadt.ts`, gelesen in `apps/server/src/stadtwelt.ts`); danach steht `anlieferung` im Stand und gilt auch weiter, wenn der Schalter wieder ausgeht. Bestehende Städte, auch die öffentliche, bleiben ohne Baustellen. Die Testliste `FREIGABEN_TEST` schaltet ihn nicht ein. Regeln der Baustellen: [`fabrik.md`](fabrik.md).
+Schalter `stadt-anlieferung`, **in Produktion an seit 1.1.2027**. Er zählt nur in dem Augenblick, in dem eine Stadt oder private Welt neu angelegt wird (`firstCity` in `stadt.ts`, gelesen in `apps/server/src/stadtwelt.ts`); danach steht `anlieferung` im Stand und gilt auch weiter, wenn der Schalter wieder ausgeht. Bestehende Städte, auch die öffentliche, bleiben ohne Baustellen. Die Testliste `FREIGABEN_TEST` schaltet ihn nicht ein. Regeln der Baustellen: [`fabrik.md`](fabrik.md).
 
 - **Klasse und private Welt:** Alle dürfen jede Baustelle vorziehen und abbrechen, geholt wird aus dem gemeinsamen Vorrat. Im Stand steht nicht, wer sie gesetzt hat.
 - **Öffentlich:** Vorziehen und abbrechen darf nur, wer gesetzt hat; dafür steht die Kennung an der Baustelle (`owner`). Träger holen nur aus dem Anteil am Baulager und den Lagern dieser Person (`quellenVon` in `baustellen.ts`), Abgebrochenes geht in ihren Anteil zurück. Höchstens zwölf offene Baustellen je Person (`MAX_SITES_EACH`, Startwert), denn sie sperren Felder, ohne schon etwas zu kosten. Träger und Lasttiere gehören niemandem.
@@ -147,7 +147,7 @@ Schalter `stadt-anlieferung`, **in Produktion aus**. Er zählt nur in dem Augenb
 
 ## Gleise planen (Bahn B8, 31.12.2026)
 
-Schalter `stadt-gleisplan`, **in Produktion aus**, nur global und auf keiner Testliste. Gilt in Klassenstädten, der öffentlichen Stadt und privaten Welten (Entscheidung „Gilt überall“, 31.12.2026). Anders als bei `stadt-anlieferung` zählt er bei jedem Öffnen, also auch in bestehenden Ständen. Private Welten verhalten sich wie die Klassenstadt: keine Kennung an der Planung, alle dürfen bauen und verwerfen; das Protokoll mit Kennung sieht dort, wer die Welt leitet.
+Schalter `stadt-gleisplan`, **in Produktion an seit 1.1.2027**, nur global und auf keiner Testliste. Gilt in Klassenstädten, der öffentlichen Stadt und privaten Welten (Entscheidung „Gilt überall“, 31.12.2026). Anders als bei `stadt-anlieferung` zählt er bei jedem Öffnen, also auch in bestehenden Ständen. Private Welten verhalten sich wie die Klassenstadt: keine Kennung an der Planung, alle dürfen bauen und verwerfen; das Protokoll mit Kennung sieht dort, wer die Welt leitet.
 
 - **Züge:** `railPlan` (planen, mit `instead` eine ersetzen), `railDrop` (verwerfen), `railBuild` (bauen), Regeln in `packages/fabrik-gelaende/src/shared/plannedRails.ts`. Aus: Der Server nimmt sie nicht an, und auch „Zurücknehmen“ legt keine Planung an. An: Er nimmt dafür den alten Zug `rail` nicht mehr an, sonst käme man am Preis vorbei.
 - **Stand:** ein neuer, nur bei Bedarf vorhandener Eintrag `gleisplaene` neben `gleise` (`railPlans.ts`), keine neue Speicherfassung. Unlesbares fällt weg, bestelltes Material kommt dann ins Baulager. Eine ältere Fassung des Servers übergeht den Eintrag und verlöre die offenen Planungen beim Sichern.
