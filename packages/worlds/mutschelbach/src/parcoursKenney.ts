@@ -42,10 +42,10 @@ export function kacheln(model: string, x: readonly [number, number], y: readonly
   return out;
 }
 
-type Stil = 'wiese' | 'stein' | 'kisten' | 'turm' | 'ziegel' | 'eis' | 'band' | 'feder' | 'hecke' | 'gold';
+export type Stil = 'wiese' | 'stein' | 'kisten' | 'turm' | 'ziegel' | 'eis' | 'band' | 'feder' | 'hecke' | 'gold';
 
 /** Welcher Baustein wie aussieht (ohne `pk-`). */
-const STIL: Readonly<Record<string, Stil>> = {
+export const STIL: Readonly<Record<string, Stil>> = {
   'stufe-1': 'wiese', 'stufe-2': 'wiese', 'deck-1': 'wiese', 'deck-2': 'wiese', 'deck-3': 'wiese',
   'rast-1': 'wiese', 'balken-deck': 'kisten', 'ecke-so': 'wiese', eis: 'eis', band: 'band', 'tunnel-boden': 'kisten',
   'tunnel-decke': 'ziegel', trampolin: 'feder', 'ecke-no': 'wiese', 'karren-ziel': 'kisten', 'klopfer-deck': 'kisten', 'rast-4': 'wiese',
@@ -129,6 +129,23 @@ const gruen = (): KenneyPlacement[] => [
   zierFest('flowers', 48.4, 0, -36),
   zierFest('hedge', 48.3, 0, -40, 1.6, 90),
 ];
+
+/**
+ * Pfosten unter den Schildern, damit sie nicht in der Luft hängen: je zwei, vom Schild bis auf die Strecke darunter (oder
+ * den Boden). Nur gezeichnet, ohne Hindernis. Ein Schild ist `4,2 · gross` m breit und `0,54 · gross` m hoch.
+ */
+export function schildPfosten(schilder: readonly { pos: readonly [number, number, number]; dreh: number; gross?: number }[]): KenneyPlacement[] {
+  return schilder.flatMap((s, i) => {
+    const gross = s.gross ?? (i === 0 ? 1.5 : 1);
+    const unten = s.pos[1] - 0.27 * gross;
+    return [-1, 1].flatMap((seite) => {
+      const x = s.pos[0] + seite * Math.cos(s.dreh) * 1.8 * gross;
+      const z = s.pos[2] - seite * Math.sin(s.dreh) * 1.8 * gross;
+      const fuss = Math.max(0, ...BOXEN.filter((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= unten).map((b) => b.y1));
+      return unten - fuss < 0.08 ? [] : [fuell('crate', [x - 0.07, x + 0.07], [fuss, unten + 0.04], [z - 0.07, z + 0.07])];
+    });
+  });
+}
 
 /** So viel größer sind die Bausteine in der Brille (Dreiecke je Auge, `welt-vr-messung.mjs`). */
 export const PARCOURS_GROB_VR = 2;

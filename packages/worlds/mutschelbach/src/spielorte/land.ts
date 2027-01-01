@@ -3,10 +3,17 @@
  * Schmuck zum Spiel und die Wahrzeichen des Orts. Die Orte selbst stehen in `land-*.ts`.
  */
 import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
-import { TOWN, baenke, teil, tisch, type Bauwerk, type OrtSpiel, type SpielOrt } from './teile';
+import { bannerLage } from '../bau';
+import { KACHEL, TOWN, baenke, teil, tisch, type Bauwerk, type OrtSpiel, type SpielOrt } from './teile';
 
 /** Ein Teil vom Tisch aus gesehen: Bausatz, Modell, x, z, Größe, Drehung, im Weg, Höhe. */
 export type Deko = readonly [kit: string, model: string, x: number, z: number, scale: number | KenneyVec3, rotY?: KenneyRotY, solid?: boolean, y?: number];
+
+/** Fahnentuch an der Ostseite eines Holzmasts bei `(x, z)`; die Stange bleibt unter der Mastspitze (2,8 m). */
+export function fahnenTuch(farbe: 'red' | 'green', x: number, z: number, scale = KACHEL * 0.7, y = 1.05, halb = 0.08 * 1.2): Deko {
+  const l = bannerLage(x + halb, z, 'o', scale);
+  return [TOWN, `banner-${farbe}`, l.x, l.z, scale, l.rotY, false, y];
+}
 
 export interface LandVorgabe {
   /** Kennung in `schauplaetze.ts`. */

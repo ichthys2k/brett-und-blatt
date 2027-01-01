@@ -2,13 +2,15 @@
  * Zeichnet den „Glockenlauf“ (`../parcours.ts`) und führt den Lauf: Uhr, Rastplätze, Stöße, Bröckelplatten, versteckte
  * Mutscheln und den Geist des eigenen besten Laufs. Die Optik kommt aus den Kenney-Paketen (`../parcoursKenney.ts`): alles
  * Feste als ein `KenneyMerged`-Netz, die Bröckelplatten als InstancedMesh, alle Schilder eine gemeinsame Textur; in der Brille
- * entfallen Schilder und Geist. Weiter weg als `SICHTWEITE` wird nichts gezeichnet.
+ * entfallen Schilder und Geist. Weiter weg als `SICHTWEITE` und vom Drachen
+ * aus steht dort nur eine Skizze aus Kästen (`../parcoursSkizze.ts`).
  */
 import { KenneyMerged, KenneyParts, loadKenneyModel, placementMatrix, type KenneyMeshPart } from '@brett-und-blatt/kenney3d';
 import { EffektSchicht, EffektVorrat, ruettle } from '@brett-und-blatt/welt3d/effekte';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
+  BoxGeometry,
   BufferGeometry,
   CanvasTexture,
   CapsuleGeometry,
@@ -56,10 +58,16 @@ import {
   type Lauf,
   type LaufEreignis,
 } from '../parcours';
+import { skizzenKaesten } from '../parcoursSkizze';
 import { PARCOURS_VERSATZ } from '../stadtNeu/an';
-import { PARCOURS_GROB_VR, fuell, parcoursTeile } from '../parcoursKenney';
+import { PARCOURS_GROB_VR, fuell, parcoursTeile, schildPfosten } from '../parcoursKenney';
 
 const SICHTWEITE = 90;
+/** So weit sieht man die Strecke als Skizze, wenn sie nicht voll gezeichnet wird. */
+const SKIZZE_WEITE = 600;
+/** Zu Pferd (ohne Figur in der Physik) bleibt die volle Strecke, solange die Kamera so nah und so tief ist (m). */
+const REITEN_NAH = 25;
+const REITEN_HOCH = 12;
 /** So nah (m) am Parcours zählen die Bröckelplatten für die Physik. */
 const PLATTEN_NAH = 8;
 /** In der Brille wird erst näher am Parcours gezeichnet (Budget an Zeichenaufrufen, #1806). */
@@ -213,10 +221,40 @@ export function schilderBauen(schilder: readonly Schild[] = SCHILDER): { geo: Bu
   return { geo, tex };
 }
 
+/** Alle Kästen der Skizze in einem Netz mit Farben an den Ecken: ein Zeichenaufruf, 12 Dreiecke je Kasten. */
+function skizzeBauen(): BufferGeometry {
+  const pos: number[] = [];
+  const normal: number[] = [];
+  const farbe: number[] = [];
+  for (const k of skizzenKaesten()) {
+    const box = new BoxGeometry(k.max[0] - k.min[0], k.max[1] - k.min[1], k.max[2] - k.min[2]);
+    box.translate((k.min[0] + k.max[0]) / 2, (k.min[1] + k.max[1]) / 2, (k.min[2] + k.max[2]) / 2);
+    const g = box.toNonIndexed();
+    const seiten = new Color(k.farbe);
+    const oben = new Color(k.oben ?? k.farbe);
+    pos.push(...g.getAttribute('position').array);
+    normal.push(...g.getAttribute('normal').array);
+    // `BoxGeometry` ohne Index: je Seite sechs Ecken, die dritte Seite (12 bis 17) ist oben.
+    for (let i = 0; i < g.getAttribute('position').count; i += 1) {
+      const c = i >= 12 && i < 18 ? oben : seiten;
+      farbe.push(c.r, c.g, c.b);
+    }
+    box.dispose();
+    g.dispose();
+  }
+  const out = new BufferGeometry();
+  out.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new Float32BufferAttribute(normal, 3));
+  out.setAttribute('color', new Float32BufferAttribute(farbe, 3));
+  return out;
+}
+
 /* Bewegte Teile: je einmal als Platzierungen um den eigenen Ursprung, bewegt wird die Gruppe darum. */
 const TEILE = parcoursTeile();
 /** In der Brille größere Bausteine (Dreiecke je Auge); Kollision bleibt dieselbe. */
 const TEILE_VR = parcoursTeile(PARCOURS_GROB_VR);
+/** Die Strecke samt den Pfosten der Schilder (in der Brille gibt es beides nicht). */
+const TEILE_MIT_PFOSTEN = [...TEILE, ...schildPfosten(SCHILDER)];
 const mitte = (model: string, w: number, h: number, d: number) => [fuell(model, [-w / 2, w / 2], [-h / 2, h / 2], [-d / 2, d / 2])];
 const KARREN = PLATTFORMEN.map((p) => mitte('block-moving-large', p.size[0], p.size[1], p.size[2]));
 const BALKEN = DREHBALKEN.map((sw) => mitte('platform-fortified', sw.length, sw.height * 0.8, sw.thickness));
@@ -277,6 +315,15 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
   const seq = useRef(0);
   const laeutet = useRef(0);
 
+  const skizze = useRef<Mesh>(null);
+  const skizzeNetz = useMemo(() => ({ geo: skizzeBauen(), mat: new MeshLambertMaterial({ vertexColors: true, emissive: '#222222' }) }), []);
+  useEffect(
+    () => () => {
+      skizzeNetz.geo.dispose();
+      skizzeNetz.mat.dispose();
+    },
+    [skizzeNetz],
+  );
   const stern = useMemo(mutschelGeometrie, []);
   const glockeGeo = useMemo(() => new CylinderGeometry(0.28, 0.62, 0.9, 16), []);
   const geistGeo = useMemo(() => new CapsuleGeometry(0.28, 0.8, 4, 8), []);
@@ -320,13 +367,17 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
   const farben = useMemo(() => ({ fest: new Color('#ffffff'), warn: new Color('#ff8a6a') }), []);
   const matrix = useMemo(() => ({ welt: new Matrix4(), teil: new Matrix4() }), []);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const jetzt = Date.now();
     const s = physikRef.current;
     const pos = s?.pos;
     const weit = vr ? SICHTWEITE_VR : SICHTWEITE;
-    const nah = !!pos && pos[0] > GEBIET.x0 - weit && pos[0] < GEBIET.x1 + weit && pos[2] > GEBIET.z0 - weit && pos[2] < GEBIET.z1 + weit;
+    // Auf Drache, Pferd oder Greif gibt es keine Figur in der Physik: Dann zählt die Kamera.
+    const [ax, ay, az] = pos ?? [camera.position.x, camera.position.y, camera.position.z];
+    const abstand = Math.hypot(Math.max(GEBIET.x0 - ax, 0, ax - GEBIET.x1), Math.max(GEBIET.z0 - az, 0, az - GEBIET.z1));
+    const nah = pos ? ax > GEBIET.x0 - weit && ax < GEBIET.x1 + weit && az > GEBIET.z0 - weit && az < GEBIET.z1 + weit : abstand < REITEN_NAH && ay < REITEN_HOCH;
     if (wurzel.current) wurzel.current.visible = nah;
+    if (skizze.current) skizze.current.visible = !nah && abstand < SKIZZE_WEITE;
     // In der Brille sind die beweglichen Teile von weiter weg nur Punkte, kosten aber je einen Zeichenaufruf.
     if (beweglich.current) beweglich.current.visible = !vr || (!!pos && Math.hypot(Math.max(GEBIET.x0 - pos[0], 0, pos[0] - GEBIET.x1), Math.max(GEBIET.z0 - pos[2], 0, pos[2] - GEBIET.z1)) < BEWEGLICH_VR);
 
@@ -463,8 +514,10 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
   const setzeNutzung = (m: InstancedMesh | null) => m?.instanceMatrix.setUsage(DynamicDrawUsage);
 
   return (
+    <>
+    <mesh ref={skizze} name="parcours-skizze" geometry={skizzeNetz.geo} material={skizzeNetz.mat} visible={false} />
     <group ref={wurzel}>
-      <KenneyMerged placements={vr ? TEILE_VR : TEILE} cellSize={64} />
+      <KenneyMerged placements={vr ? TEILE_VR : TEILE_MIT_PFOSTEN} cellSize={64} />
       <EffektSchicht vorrat={effekte} />
       <group ref={beweglich}>
       {platten.map((m) => (
@@ -516,5 +569,6 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
       {!vr && <mesh geometry={schilder.geo} material={schilder.mat} />}
       <mesh ref={geist} geometry={geistGeo} material={mats.geist} visible={false} />
     </group>
+    </>
   );
 }

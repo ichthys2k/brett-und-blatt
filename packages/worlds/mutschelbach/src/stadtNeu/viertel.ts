@@ -23,6 +23,7 @@ import { TOR_ZELLEN } from '../stadt';
 import { torUeberhang } from '../tor/bauen';
 import { mitBlockern, mitRelief, type Welt } from '../welt';
 import { LAUF_PLATZ, stadtFlaeche } from './an';
+import { befestige } from './befestigen';
 import { stadtBauten, zeilenBau, type Frei, type Kuerzungen } from './bauten';
 import { neuerBoden } from './boden';
 import { hindernisEntfaellt, teilEntfaellt } from './entruempeln';
@@ -197,12 +198,41 @@ export function neueStadt(welt: Welt): NeueStadt {
   const boden = neuerBoden(w1.relief);
   const bleibt = teile
     .filter((t) => !weicht(t) && !teilEntfaellt(t))
-    // Bäume im Auslauf vor der Mauer stehen auf dem neuen Boden.
-    .map((t): WeltTeil => (t.from === 'wald' ? { ...t, pos: [t.pos[0], t.pos[1] + boden.y(t.pos[0], t.pos[2]) - w1.relief.y(t.pos[0], t.pos[2]), t.pos[2]] } : t));
+    // Bäume im Auslauf vor der Mauer stehen auf dem neuen Boden (verglichen mit dem Boden, auf den sie gesetzt wurden).
+    .map((t): WeltTeil => (t.from === 'wald' ? { ...t, pos: [t.pos[0], t.pos[1] + boden.y(t.pos[0], t.pos[2]) - welt.relief.y(t.pos[0], t.pos[2]), t.pos[2]] } : t));
   const fest = [...blocker.filter((q) => !(WEICHT.test(q.from) && imHaus(q.x0, q.z0, q.x1, q.z1))), ...haeuserFlaechen].filter((q) => !hindernisEntfaellt(q));
   const wegweiser = [...(w1.wegweiser ?? []), ...spreuerhofSchilder()];
-  const fertig = mitRelief(mitBlockern({ ...w1, teile: [...bleibt, ...bau.teile], zeilenHaeuser: haeuser, wegweiser }, fest), boden);
-  return { welt: mitDecken(begruenen(mitTorPfosten(fertig), haeuser), torDecken()), kuerzungen };
+  const tische = aufNeuemBoden(bleibt, fest, boden.y);
+  const fertig = mitRelief(mitBlockern({ ...w1, teile: [...tische.teile, ...bau.teile], zeilenHaeuser: haeuser, wegweiser }, tische.blocker), boden);
+  const gruen = begruenen(mitTorPfosten(fertig), haeuser);
+  return { welt: mitDecken({ ...gruen, teile: befestige(gruen.teile) }, torDecken()), kuerzungen };
+}
+
+/**
+ * Die Spieltische der neuen Stadt (`spielorte/stadt.ts`) werden vor dem Umbau auf die Höhe des alten Bodens gesetzt und
+ * stünden sonst eine Handbreit in der Luft: Jedes Bauwerk rückt mit seinem tiefsten Teil auf den neuen Boden.
+ */
+function aufNeuemBoden(teile: readonly WeltTeil[], blocker: readonly Blocker[], boden: (x: number, z: number) => number): { teile: WeltTeil[]; blocker: Blocker[] } {
+  const tisch = (from: string) => from.startsWith('spielort-stadt-');
+  const werke = new Map<string, WeltTeil[]>();
+  for (const t of teile) {
+    if (!tisch(t.from)) continue;
+    const da = werke.get(t.from);
+    if (da) da.push(t);
+    else werke.set(t.from, [t]);
+  }
+  const hub = new Map<string, number>();
+  for (const [from, liste] of werke) {
+    const mittel = (i: 0 | 2) => liste.reduce((n, t) => n + t.pos[i], 0) / liste.length;
+    hub.set(from, boden(mittel(0), mittel(2)) - Math.min(...liste.map((t) => t.pos[1])));
+  }
+  return {
+    teile: teile.map((t): WeltTeil => (hub.has(t.from) ? { ...t, pos: [t.pos[0], t.pos[1] + hub.get(t.from)!, t.pos[2]] } : t)),
+    blocker: blocker.map((q) => {
+      const dy = hub.get(q.from);
+      return dy === undefined ? q : { ...q, ...(q.y0 === undefined ? {} : { y0: q.y0 + dy }), ...(q.y1 === undefined ? {} : { y1: q.y1 + dy }) };
+    }),
+  };
 }
 
 /** Über den Öffnungen der Torhäuser: Sturz und Dach, erst am Mauerring, dann an der Brettgasse. */

@@ -4,7 +4,7 @@
  * Kräheneck), steht die Nachbildung nur in der Miniaturwelt.
  */
 import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
-import { landOrt, type Deko } from './land';
+import { fahnenTuch, landOrt, type Deko } from './land';
 import { KACHEL, NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
 
 type Farbe = readonly [number, number, number];
@@ -133,7 +133,7 @@ const HOHENTUEBINGEN = landOrt({
   schmuck: [
     // Ein kleiner Zeitstrahl aus Pfosten und Fähnchen.
     [TOWN, 'planks', 0, -3.4, [7.6, 1.6, 0.18], 0, false, 0.02],
-    ...[-3.4, -1.7, 0, 1.7, 3.4].flatMap((x, i): Deko[] => [[TOWN, 'pillar-wood', x, -3.4, [1, 1.1, 1]], [TOWN, i % 2 ? 'banner-green' : 'banner-red', x - 0.62, -3.4, 1.6, 0, false, 0.2]]),
+    ...[-3.4, -1.7, 0, 1.7, 3.4].flatMap((x, i): Deko[] => [[TOWN, 'pillar-wood', x, -3.4, [1, 1.9, 1]], fahnenTuch(i % 2 ? 'green' : 'red', x, -3.4, 1.6, 0.2, 0.08)]),
     ['survival-kit', 'chest', -4.6, -0.6, KACHEL * 1.3, 90, true],
     ['survival-kit', 'workbench', 4.6, -0.8, KACHEL * 1.2, 270, true],
     [TOWN, 'lantern', -4.6, 2.4, KACHEL * 0.9, 0, true],
@@ -199,7 +199,7 @@ const ROSECK = landOrt({
     // Vier Fähnchen für die vier Karten eines Quartetts.
     ...([[-3.8, -3, 'banner-red'], [3.8, -3, 'banner-green'], [-3.8, 3.4, 'banner-green'], [5.4, 3, 'banner-red']] as const).flatMap(([x, z, m]): Deko[] => [
       [TOWN, 'pillar-wood', x, z, [1.2, 2.8, 1.2], 0, true],
-      [TOWN, m, x - 0.6, z, KACHEL * 0.7, 0, false, 1.6],
+      fahnenTuch(m === 'banner-red' ? 'red' : 'green', x, z),
     ]),
     ['survival-kit', 'barrel', 5.2, -1, KACHEL * 1.2, 0, true],
     ['survival-kit', 'barrel', 5.3, 0, KACHEL * 1.2, 0, true],
