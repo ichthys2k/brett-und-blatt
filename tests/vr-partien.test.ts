@@ -1,6 +1,6 @@
 /** Belohnungen aus der VR-Brille (Weg A): Format, Sammeln in der Brille, Übernehmen in den Spielerpass. */
 import { ROOM_EMOJIS } from '../packages/online/src/codes';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import type { GameMessage } from '../packages/online/src/index';
 import { randomVrLink, sanitizeVrGames, sanitizeVrGamesPayload, VR_GAMES_MAX, VR_GAMES_TTL_MS, type VrGame } from '../packages/online/src/vr-games';
 
@@ -53,6 +53,11 @@ const take = (games: VrGame[]) => bookVrGames(reviewVrGames(payload(games), NOW)
 beforeEach(() => {
   data.clear();
   tab.clear();
+  // Die Uhr steht auf NOW: Funktionen, die selbst Date.now() fragen, ließen die Einträge sonst nach sieben Tagen ablaufen.
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('Format', () => {
