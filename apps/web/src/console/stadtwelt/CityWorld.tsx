@@ -170,7 +170,7 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   const plansOn = useFeature('stadt-gleisplan');
   const guide = rail && loaded ? (at: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={at} earth={plansOn ? () => cityLine(loaded.runner) : undefined} /> : undefined;
   const { solids, inhalt, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide);
-  const railway = useRail(rail ? loaded : null, tracks.store, near && !building, null, null, plansOn ? (loaded?.runner ?? null) : null);
+  const railway = useRail(rail ? loaded : null, tracks.store, near && !building && !baut, null, null, plansOn ? (loaded?.runner ?? null) : null);
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
   const closedRoom = useClosedRoom(city);
@@ -196,7 +196,7 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   return (
     <>
       <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} planning={planning && !friends} />
-      {railway.planning ? null : overlay}
+      {railway.planning ? null : overlay(railway.offer)}
       {railway.overlay}
     </>
   );
