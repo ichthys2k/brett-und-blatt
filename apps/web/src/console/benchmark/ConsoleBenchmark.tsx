@@ -3,12 +3,14 @@ import { parseBuildMeta } from '../../lib/buildVersion';
 import { KnsBanner, KnsButton, KnsPage, KnsSection } from '@brett-und-blatt/ui';
 import type { BenchReport, BenchStationResult } from '@brett-und-blatt/online';
 import { useEffect, useRef, useState } from 'react';
+import { setReloadHold } from '../../lib/reloadHold';
 import { GAME_SERVER } from '../../lib/server';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { measureCompute, warmUp } from '../fabrikMessung/measure';
 import { deviceInfo } from './device';
 import { DIAGNOSIS, STATIONS, frameNumbers, reportText, runCode, stationLine, titleOf, type Station } from './report';
 import { Cancelled, frameTimes, measureStation, wait } from './run';
+import { closeRun, forgetRun, loadRun, saveRun, type SavedRun } from './saved';
 import './benchmark.css';
 
 /*
@@ -30,24 +32,49 @@ async function send(report: BenchReport): Promise<boolean> {
 }
 
 export function ConsoleBenchmark() {
+  // Nach einem Neuladen steht der letzte Lauf wieder da; einer, der mittendrin abbrach, wird abgeschlossen.
+  const [restored] = useState(() => {
+    const saved = loadRun();
+    return saved && { saved: closeRun(saved), brokeAt: saved.current };
+  });
   const [busy, setBusy] = useState('');
-  const [done, setDone] = useState<BenchStationResult[]>([]);
-  const [report, setReport] = useState<BenchReport | null>(null);
-  const [upload, setUpload] = useState<Upload | null>(null);
-  const [note, setNote] = useState('');
+  const [done, setDone] = useState<BenchStationResult[]>(restored?.saved.report.stations ?? []);
+  const [report, setReport] = useState<BenchReport | null>(restored?.saved.report ?? null);
+  const [upload, setUpload] = useState<Upload | null>(restored?.saved.uploaded ? 'gesendet' : null);
+  const [note, setNote] = useState(restored?.brokeAt ? `Der Lauf ist bei „${titleOf(restored.brokeAt)}“ abgebrochen, die Seite wurde neu geladen. Bis dahin Gemessenes steht unten.` : '');
   const frame = useRef<HTMLIFrameElement>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
-  const deliver = async (result: BenchReport) => {
+  const deliver = async (saved: SavedRun) => {
     setUpload('sendet');
-    setUpload((await send(result)) ? 'gesendet' : 'fehlt');
+    const uploaded = await send(saved.report);
+    saveRun({ ...saved, uploaded });
+    setUpload(uploaded ? 'gesendet' : 'fehlt');
   };
+
+  const show = (saved: SavedRun) => {
+    setReport(saved.report);
+    setDone(saved.report.stations);
+    setBusy('');
+    saveRun(saved);
+    void deliver(saved);
+  };
+
+  // Einen abgebrochenen oder noch nicht gesendeten Lauf gleich nachreichen.
+  const sent = useRef(false);
+  useEffect(() => {
+    if (sent.current || !restored || restored.saved.uploaded) return;
+    sent.current = true;
+    saveRun(restored.saved);
+    void deliver(restored.saved);
+  });
 
   const run = async (list: readonly Station[]) => {
     const control = new AbortController();
     abort.current = control;
     const { signal } = control;
+    forgetRun();
     setReport(null);
     setUpload(null);
     setNote('');
@@ -57,8 +84,11 @@ export function ConsoleBenchmark() {
       if (document.visibilityState !== 'visible') hidden = true;
     };
     document.addEventListener('visibilitychange', watch);
+    // Eine neue Version darf die Seite nicht mitten im Lauf neu laden.
+    setReloadHold('benchmark', true);
     // Der Bildschirm soll nicht ausgehen.
     const lock = await navigator.wakeLock?.request('screen').catch(() => null);
+    let saved: SavedRun | null = null;
     try {
       setBusy('Gerät wird angesehen …');
       const device = await deviceInfo();
@@ -73,27 +103,36 @@ export function ConsoleBenchmark() {
       await wait(100, signal);
       const wild = wildFactory(1);
       const computeWild = compute(wild.factory, wild.edit);
-      const stations: BenchStationResult[] = [];
+      const version = parseBuildMeta(document.querySelector('meta[name="bub-build"]')?.getAttribute('content'))?.id ?? 'dev';
+      saved = {
+        at: Date.now(),
+        current: null,
+        uploaded: false,
+        report: { v: 1, run: runCode(), version, ...device, refresh: Math.min(1000, refresh), computeLarge, computeWild, hidden, stations: [] },
+      };
       for (const [i, station] of list.entries()) {
+        saved = { ...saved, current: station.id, report: { ...saved.report, hidden } };
+        saveRun(saved);
         const result = await measureStation(frame.current!, station, signal, (text) => setBusy(`Station ${i + 1} von ${list.length}: ${station.title} ${text}`));
-        stations.push(result);
-        setDone([...stations]);
+        saved = { ...saved, current: null, report: { ...saved.report, hidden, stations: [...saved.report.stations, result] } };
+        saveRun(saved);
+        setDone(saved.report.stations);
         // Grafikspeicher der letzten Station freigeben, bevor die nächste lädt.
         frame.current!.src = 'about:blank';
         await wait(1500, signal);
       }
-      const version = parseBuildMeta(document.querySelector('meta[name="bub-build"]')?.getAttribute('content'))?.id ?? 'dev';
-      const result: BenchReport = { v: 1, run: runCode(), version, ...device, refresh: Math.min(1000, refresh), computeLarge, computeWild, hidden, stations };
-      setReport(result);
-      setBusy('');
-      await deliver(result);
+      show(saved);
     } catch (error) {
-      if (!(error instanceof Cancelled)) {
+      setBusy('');
+      if (error instanceof Cancelled) {
+        forgetRun();
+      } else {
         console.error(error);
         setNote('Die Messung ist abgebrochen. Bitte die Seite neu laden und noch einmal starten.');
+        if (saved) show(closeRun(saved));
       }
-      setBusy('');
     } finally {
+      setReloadHold('benchmark', false);
       document.removeEventListener('visibilitychange', watch);
       void lock?.release().catch(() => undefined);
     }
@@ -111,6 +150,23 @@ export function ConsoleBenchmark() {
   return (
     <ConsoleFrame tab={null}>
       <KnsPage title="Benchmark" subtitle="Wie gut läuft Brett & Blatt auf diesem Gerät?">
+        {note && <KnsBanner>{note}</KnsBanner>}
+        {report && (
+          <KnsSection title={`Lauf ${report.run}`}>
+            <p role="status">
+              {upload === 'gesendet' ? `Hochgeladen. Kennzeichen dieses Laufs: ${report.run}` : upload === 'fehlt' ? 'Das Hochladen hat nicht geklappt.' : 'Wird hochgeladen …'}
+            </p>
+            {upload === 'fehlt' && (
+              <KnsButton size="l" onClick={() => void deliver({ at: Date.now(), report, current: null, uploaded: false })}>
+                Noch einmal hochladen
+              </KnsButton>
+            )}
+            <KnsButton size="l" onClick={() => void copy()}>
+              Ergebnis kopieren
+            </KnsButton>
+            <textarea className="bmk-text" readOnly rows={8} aria-label="Ergebnis als Text" value={reportText(report)} onFocus={(e) => e.currentTarget.select()} />
+          </KnsSection>
+        )}
         <p>Der Lauf misst die alte und die neue Stadt. Er dauert sechs bis acht Minuten und braucht keine Eingabe. Lass den Bildschirm an, wechsle nicht die App und dreh das Gerät nicht.</p>
         <p className="bmk-klein">
           Am Ende werden die Messwerte an den Spieleserver geschickt: Bildraten, Ladezeiten, Rechenzeiten, Browser, Gerätemodell, Grafikchip und Bildschirmgröße. Keine Namen,
@@ -126,22 +182,6 @@ export function ConsoleBenchmark() {
         <KnsButton size="l" disabled={busy !== ''} onClick={() => void run(DIAGNOSIS)}>
           Vergleichsmessung starten
         </KnsButton>
-        {note && <KnsBanner>{note}</KnsBanner>}
-        {report && (
-          <KnsSection title={`Lauf ${report.run}`}>
-            <p role="status">
-              {upload === 'gesendet' ? `Hochgeladen. Kennzeichen dieses Laufs: ${report.run}` : upload === 'fehlt' ? 'Das Hochladen hat nicht geklappt.' : 'Wird hochgeladen …'}
-            </p>
-            {upload === 'fehlt' && (
-              <KnsButton size="l" onClick={() => void deliver(report)}>
-                Noch einmal hochladen
-              </KnsButton>
-            )}
-            <KnsButton size="l" onClick={() => void copy()}>
-              Ergebnis kopieren
-            </KnsButton>
-          </KnsSection>
-        )}
         {done.length > 0 && (
           <KnsSection title="Stationen">
             <ul className="bmk-liste">
