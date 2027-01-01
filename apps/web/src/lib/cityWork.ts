@@ -48,6 +48,6 @@ export function cityLive<S extends LiveSite<SiteCommand>>({ city, ...options }: 
     ...options, group: '', path: `${pathOf(city)}/runde`,
     // Den Anfang legt der Server an, und nur er sichert.
     first: () => { throw new Error('Den Anfang einer Stadt legt der Server an'); },
-    call: (action) => (action === 'siteLoad' ? cityRequest(city, options.key, 'load') : Promise.resolve(null)),
+    call: (action, { dev }) => (action === 'siteLoad' ? cityRequest(city, options.key, 'load', { dev }) : Promise.resolve(null)),
   });
 }

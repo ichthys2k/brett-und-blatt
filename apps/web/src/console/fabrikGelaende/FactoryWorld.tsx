@@ -69,7 +69,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false, pl
   railEarth.current = ground?.earth ?? null;
   const guide = rail && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} earth={() => ground?.earth.line(tracks.store.get().plans, goods) ?? null} /> : undefined;
   const { solids, inhalt, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide);
-  const railway = useRail(rail && (!dig || ground) ? loaded : null, tracks.store, near && !building, ground, goods);
+  const railway = useRail(rail && (!dig || ground) ? loaded : null, tracks.store, near && !building && !baut, ground, goods);
   // Eine neue Liste pflanzt die Ferne neu, darum getrennt vom Rest.
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const werk = useMemo(
@@ -88,7 +88,7 @@ export function FactoryWorld({ dig = false, mine, home = false, rail = false, pl
           <DigWorld mine={mine} home={home} planning={planning} guest={{ depot, helpers, grounds, plotAt, inhalt: gast, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, shown: rail ? ground?.shown : undefined, covered: building || railway.planning, spot: FACTORY_SPOT, near, context, benutzen, tasten, baut, onWork: setWork }} />
         </Suspense>
       ) : <ConsoleWorld worldId={LOBBY_WORLD_ID} factory werk={werk} covered={building || railway.planning} />}
-      {railway.planning ? null : overlay}
+      {railway.planning ? null : overlay(railway.offer)}
       {railway.overlay}
     </>
   );

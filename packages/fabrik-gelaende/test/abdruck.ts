@@ -43,4 +43,5 @@ export type Art = 'offen' | 'klasse' | 'freunde';
 export const raum = (store: CityStore, art: Art, now: number, version = stadt.CITY_RULES, first?: CityHooks<unknown>['first']): CityRoom<unknown> => CityRoom.open<unknown>(store, {
   version, first: first ?? (() => { throw new Error('Diese Stadt gibt es schon'); }),
   build: (entries, base) => stadt.buildCity(entries, base, new Journal(), art === 'offen', art !== 'freunde', false),
+  random: () => crypto.randomUUID(),
 }, now);

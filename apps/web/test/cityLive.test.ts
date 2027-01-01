@@ -13,7 +13,7 @@ import type { FactoryNews, SiteCommand } from '@brett-und-blatt/fabrik-gelaende/
 import { citySite } from '@brett-und-blatt/fabrik-gelaende/cityDevice';
 import { CITY_RULES } from '@brett-und-blatt/fabrik-gelaende/stadt';
 import { carriedUnits, type WorkInput } from '@brett-und-blatt/graben';
-import { saveWorksite } from '@brett-und-blatt/werkort';
+import { renamedEntries, saveWorksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import { DEPOSITS, DIG_VERSIONS } from '@brett-und-blatt/world-mutschelbach';
 import { cityPlace } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
@@ -29,7 +29,11 @@ const RealSocket = globalThis.WebSocket;
 const realFetch = globalThis.fetch;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const sockets = new Set<WebSocket>();
+/** Kein Netz: Neue Leitungen fallen sofort wieder zu. */
+let offline = false;
 const warnings: string[] = [];
+/** Alles, was über die Leitungen kam. */
+const heard: string[] = [];
 
 class Phone {
   site: CitySite | null = null;
@@ -62,7 +66,14 @@ class Phone {
       this.site?.work.step(0.05, this.input ?? { dig: false, dump: null, aim: null, feet: { x: 0, z: 0 } });
     }, 50);
   }
-  text(): string { return JSON.stringify(saveWorksite({ ...this.site!.snapshot(this.live.point!, false), revision: 0, tick: 0 })); }
+  /** Jedes Gerät hat andere Nummern für die Personen; verglichen wird, was sie haben. Den Rest vergleicht der Fingerabdruck. */
+  text(): string {
+    const worksite = this.site!.snapshot(this.live.point!, false);
+    const hands = worksite.hands.map(({ bag, gear }) => JSON.stringify({ bag, gear })).sort();
+    return JSON.stringify([hands, renamedEntries(saveWorksite({ ...worksite, hands: [], revision: 0, tick: 0 }), (who) => who && 'jemand')]);
+  }
+  /** So viele Personen haben etwas im Beutel. */
+  hands(): number { return this.site!.snapshot(this.live.point!, false).hands.length; }
   columns(): number { return this.site!.work.pitStates().reduce((sum, { columns }) => sum + columns.length, 0); }
   stop(): void { this.live.close(); clearInterval(this.timer); }
 }
@@ -78,12 +89,23 @@ async function expectSame(phones: Phone[]): Promise<void> {
     phones.forEach((p) => p.live.catchUp());
     return phones.every((p) => samePoint(p.live.point, phones[0]!.live.point));
   }, 'gleicher Takt');
-  for (const p of phones) expect(p.text()).toBe(phones[0]!.text());
+  const [hands, entries] = JSON.parse(phones[0]!.text()) as [string[], Record<string, string>];
+  for (const p of phones) {
+    const [mine, own] = JSON.parse(p.text()) as [string[], Record<string, string>];
+    // Nur die abweichenden Einträge nennen; der ganze Stand ist zu lang zum Lesen.
+    expect(Object.keys({ ...entries, ...own }).filter((key) => entries[key] !== own[key]).map((key) => [key, entries[key]?.slice(0, 400), own[key]?.slice(0, 400)])).toEqual([]);
+    expect(mine).toEqual(hands);
+  }
 }
 /** Jede Person gräbt an einer anderen Stelle am Start. */
 const dig = (n: number): WorkInput => {
   const feet = { x: DEPOSITS.start.x + n * 4, z: DEPOSITS.start.z };
   return { dig: true, dump: null, aim: { x: feet.x + 1, z: feet.z + 2 }, feet };
+};
+/** Kennung aus dem Protokoll, wie die Leitung sie sieht. */
+const whoIs = async (city: City, key: string, name: string): Promise<string> => {
+  const { people } = (await cityRequest(city, key, 'people', { from: Date.now() - 600_000, to: Date.now() + 60_000 }))!.value as { people: { who: string; name: string }[] };
+  return people.find((p) => p.name === name)!.who;
 };
 const post = async (path: string, body: unknown) => {
   const response = await fetch(server + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -104,7 +126,9 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
       constructor(url: string) {
         super(url, { headers: { Origin: ORIGIN } } as never);
         sockets.add(this);
+        if (offline) this.addEventListener('open', () => this.close());
         this.addEventListener('close', () => sockets.delete(this));
+        this.addEventListener('message', ({ data }) => heard.push(String(data)));
       }
     });
     vi.spyOn(console, 'warn').mockImplementation((text) => void warnings.push(String(text)));
@@ -131,6 +155,15 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     for (const p of phones) expect(carriedUnits(p.site!.work.bag)).toBeGreaterThan(0);
     // Wer nachsieht, lässt den Server sichern; weicht ein Gerät von ihm ab, meldet es das.
     const people = (await cityRequest(city, lead, 'people', day))!;
+    // Geräte bekommen Ersatznummern, jedes andere; die Kennungen sieht nur die Leitung.
+    const load = JSON.stringify((await cityRequest(city, mia, 'load'))!.value);
+    for (const { who } of people.value.people as { who: string }[]) {
+      expect(load).not.toContain(who);
+      expect(heard.filter((text) => text.includes(who))).toEqual([]);
+      for (const p of phones) expect(p.online).not.toContain(who);
+    }
+    expect(phones[0]!.online).toContain(phones[0]!.you);
+    expect(phones[1]!.online).not.toContain(phones[0]!.you);
     expect(people.status).toBe(200);
     expect((people.value.people as { name: string }[]).map((p) => p.name).sort()).toEqual(['Ben', 'Mia']);
     for (const p of people.value.people as { place: string | null }[]) expect(p.place).toBeTruthy();
@@ -141,7 +174,7 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     expect(ofPlace.areas).toEqual(areas);
     expect((ofPlace.people as unknown[]).length).toBeGreaterThan(0);
     expect((await cityRequest(city, lead, 'people', { ...day, place: 'Nirgendwo' }))!.value).toMatchObject({ people: [], areas });
-    expect((await cityRequest(city, lead, 'revert', { ...day, who: phones[0]!.you, probe: true, place: 'Nirgendwo' }))!.value).toEqual({ places: 0, kept: 0 });
+    expect((await cityRequest(city, lead, 'revert', { ...day, who: await whoIs(city, lead, 'Mia'), probe: true, place: 'Nirgendwo' }))!.value).toEqual({ places: 0, kept: 0 });
     await pause(1000);
     await expectSame(phones);
     expect(warnings).toEqual([]);
@@ -193,7 +226,8 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
   it('die Leitung nimmt zurück, was Mia gegraben hat, und sperrt sie', async () => {
     const [a, b] = phones as [Phone, Phone];
     const before = a.columns();
-    const ask = { ...day, who: a.you };
+    const who = await whoIs(city, lead, 'Mia');
+    const ask = { ...day, who };
     const probe = (await cityRequest(city, lead, 'revert', ask))!;
     expect(probe.value.places).toBeGreaterThan(0);
     await pause(500);
@@ -201,11 +235,11 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     expect((await cityRequest(city, lead, 'revert', { ...ask, probe: false }))!.value).toEqual(probe.value);
     await until(() => b.columns() === before - (probe.value.places as number), 'zurück');
     await expectSame(phones);
-    expect((await cityRequest(city, lead, 'ban', { who: a.you, until: Date.now() + 600_000 }))!.ok).toBe(true);
+    expect((await cityRequest(city, lead, 'ban', { who, until: Date.now() + 600_000 }))!.ok).toBe(true);
     await until(() => a.banned > 0, 'gesperrt');
     // Auch wer in der Zeit nichts getan hat, bleibt zu finden, solange die Sperre gilt; die Rücknahme steht selbst in der Liste.
     const later = (await cityRequest(city, lead, 'people', { from: Date.now() + 1e6, to: Date.now() + 2e6 }))!.value.people;
-    expect(later).toMatchObject([{ who: a.you, name: 'Mia', places: 0 }]);
+    expect(later).toMatchObject([{ who, name: 'Mia', places: 0 }]);
     expect((await cityRequest(city, lead, 'people', day))!.value.people).toContainEqual(expect.objectContaining({ who: 'leitung', places: probe.value.places }));
     const left = b.columns();
     a.input = dig(5);
@@ -236,7 +270,7 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     await expectSame(phones);
     const lanes = () => phones[0]!.site!.factory!.works.hills[0]!.site.lanes.filter((v) => v !== 0).length;
     expect([lanes(), houses(phones[0]!)]).toEqual([5, 0]);
-    const ask = { ...day, who: b.you };
+    const ask = { ...day, who: await whoIs(city, lead, 'Ben') };
     expect((await cityRequest(city, lead, 'revert', { ...ask, probe: false }))!.value).toMatchObject({ kept: 0 });
     await until(() => lanes() === 0 && sites(phones[0]!) === 0, 'zurück');
     await expectSame(phones);
@@ -269,7 +303,7 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     // Danach geht es weiter wie sonst, auch das Zurücknehmen auf dem aufgerückten Platz.
     b.site!.build({ k: 'belt', area: 2, from: 20 * 56 + 20, way: '00' });
     await until(() => phones.every((p) => lanes(p, 2) === 6), 'weiterbauen');
-    expect((await cityRequest(city, lead, 'revert', { ...day, who: b.you, probe: false }))!.value).toMatchObject({ places: 6 });
+    expect((await cityRequest(city, lead, 'revert', { ...day, who: await whoIs(city, lead, 'Ben'), probe: false }))!.value).toMatchObject({ places: 6 });
     await until(() => phones.every((p) => lanes(p, 2) === 0), 'zurück');
     await expectSame(phones);
     expect(warnings).toEqual([]);
@@ -277,10 +311,10 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
 
   it('wer die Klasse verlässt, verschwindet samt Beutel; mit der Klasse verschwindet die Stadt', async () => {
     const [a, b] = phones as [Phone, Phone];
-    expect(b.text()).toContain(`person:${a.you}`);
+    expect(b.hands()).toBe(2);
     await post(klass, { action: 'leave', token: mia });
     await until(() => a.state === 'denied', 'abgemeldet');
-    await until(() => !b.text().includes(`person:${a.you}`), 'Beutel weg');
+    await until(() => b.hands() === 1, 'Beutel weg');
     b.stop();
     await pause(1500);
     const back = new Phone(city, ben);
@@ -304,10 +338,32 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     for (const action of ['plots', 'unplot', 'reports', 'settle']) expect((await cityRequest('offen', stranger, action, { id: 1, plot: '1,1' }))!.ok).toBe(false);
     expect((await cityRequest('offen', stranger, 'report', { plot: '3,-5' }))!.ok).toBe(true);
     expect((await cityRequest('offen', stranger, 'report', { plot: 'hier' }))!.status).toBe(400);
+    const hands = async () => Object.keys((await cityRequest('offen', stranger, 'load'))!.value.entries as object).filter((key) => key.startsWith('person:')).length;
+    const before = await hands();
     expect((await cityRequest('offen', stranger, 'forget'))!.ok).toBe(true);
     await until(() => one.state === 'denied', 'vergessen');
-    expect(JSON.stringify((await cityRequest('offen', stranger, 'load'))!.value)).not.toContain(`person:${one.you}`);
+    // Der Stand mit Beutel war womöglich noch nicht gesichert.
+    expect(await hands()).toBeLessThanOrEqual(before);
   }, 60_000);
+
+  it('kennt der Server die Nummern nach langer Pause nicht mehr, lädt das Gerät von selbst neu, und Unterwegsiges kommt an', async () => {
+    const phone = new Phone('offen', newToken());
+    phones.push(phone);
+    await until(() => phone.state === 'open', 'öffentlich');
+    const { you, site } = phone;
+    offline = true;
+    [...sockets].forEach((s) => s.close());
+    await until(() => phone.state === 'lost', 'ohne Netz');
+    // Länger, als der Server eine leere Stadt im Speicher hält.
+    await pause(24_000);
+    phone.site!.build({ k: 'belt', area: 0, from: 20 * HANG.side + 20, way: '00' });
+    offline = false;
+    await until(() => phone.state === 'open' && phone.live.waiting === 0 && phone.news.length === 1, 'wieder da', 40_000);
+    expect(phone.site).not.toBe(site);
+    expect(phone.you).not.toBe(you);
+    expect(phone.news[0]!.result.ok).toBe(true);
+    phone.stop();
+  }, 90_000);
 
   it('private Welt: nur Eingeladene bauen, die Leitung nimmt zurück, und mit der letzten Person ist alles weg', async () => {
     const [anna, tim, eve] = [newToken(), newToken(), newToken()] as [string, string, string];
@@ -334,17 +390,30 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     const [a, t] = pair;
     expect((await ask(tim, 'people', day))!.status).toBe(403);
     expect(((await ask(anna, 'people', day))!.value.people as { name: string }[]).map((p) => p.name).sort()).toEqual(['Anna', 'Tim']);
+    // Drei Sorten Nummern: Kennung im Protokoll, Mitgliederliste, Handgriffe auf jedem Gerät.
+    const who = { anna: await whoIs(world, anna, 'Anna'), tim: await whoIs(world, anna, 'Tim') };
+    const circle = async (key: string) => (await ask(key, 'view'))!.value.circle as { you: string; lead: string; members: { who: string; name: string }[] };
+    const listed = await circle(tim);
+    expect(await circle(anna)).toMatchObject({ you: listed.lead, lead: listed.lead, members: listed.members });
+    const [one, two] = listed.members.map((m) => m.who) as [string, string];
+    expect([listed.lead, listed.you]).toEqual([one, two]);
+    const played = pair.flatMap((p) => [p.you, ...p.online]);
+    expect(new Set([one, two, who.anna, who.tim]).size).toBe(4);
+    for (const id of [one, two, who.anna, who.tim]) {
+      expect(played).not.toContain(id);
+      expect(heard.filter((text) => text.includes(id))).toEqual([]);
+    }
     const before = a.columns();
-    const back = (await ask(anna, 'revert', { ...day, who: t.you, probe: false }))!.value.places as number;
+    const back = (await ask(anna, 'revert', { ...day, who: who.tim, probe: false }))!.value.places as number;
     expect(back).toBeGreaterThan(0);
     await until(() => a.columns() === before - back, 'zurück');
     // Die gesperrte Person bekommt die Leitung und kann danach wieder bauen.
-    await ask(anna, 'ban', { who: t.you, until: Date.now() + 600_000 });
+    await ask(anna, 'ban', { who: who.tim, until: Date.now() + 600_000 });
     await until(() => t.banned > 0, 'gesperrt');
-    expect((await ask(anna, 'lead', { who: t.you }))!.ok).toBe(true);
+    expect((await ask(anna, 'lead', { who: two }))!.ok).toBe(true);
     await until(() => t.banned === 0, 'wieder frei');
-    expect((await ask(tim, 'remove', { who: a.you }))!.ok).toBe(true);
-    await until(() => a.state === 'denied' && !t.text().includes(`person:${a.you}`), 'herausgenommen samt Beutel');
+    expect((await ask(tim, 'remove', { who: one }))!.ok).toBe(true);
+    await until(() => a.state === 'denied' && t.hands() === 1, 'herausgenommen samt Beutel');
     expect((await ask(anna, 'view'))!.status).toBe(403);
     expect((await ask(tim, 'leave'))!.ok).toBe(true);
     await until(() => t.state === 'denied', 'Welt weg');

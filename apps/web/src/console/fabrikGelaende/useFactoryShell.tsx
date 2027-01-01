@@ -236,7 +236,8 @@ export function useFactoryShell(
       Bauplatz hier anlegen{hint}
     </button>
   );
-  const overlay: ReactNode = (
+  /** `extra`: ein Knopf eines Gasts (Gleise), der neben „Bauen“ steht statt frei über dem Bild. */
+  const overlay = (extra?: ReactNode): ReactNode => (
     <>
       {offered && (
         <div className="ezw-zu-fuss hill-zu-fuss">
@@ -253,6 +254,7 @@ export function useFactoryShell(
                 {before.id === YARD ? 'Baulager' : 'Lager'} öffnen{inputSource === 'gamepad' ? ' (LT)' : hint && ' (E)'}
               </button>
             )}
+            {extra}
           </div>
           <SettlementButton runner={loaded.runner} area={nearest} onOpen={() => setShown(nearest)} />
           <ProjectButton runner={loaded.runner} area={nearest} onOpen={() => setProject(nearest)} />

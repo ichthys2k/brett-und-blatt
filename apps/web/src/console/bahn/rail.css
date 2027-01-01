@@ -69,19 +69,12 @@ body:has([data-schritt='rail']) [data-knopf='gleise'],
 .rail-bau [data-knopf='bauen-gleis']:not(:disabled) {
   animation: hfa-hier 1.2s ease-in-out infinite;
 }
-/* Links unter der Ortsanzeige: Oben stehen Menü und Leute, unten „Bauen“ und Mats. */
-.rail-angebot {
-  left: max(12px, env(safe-area-inset-left));
-  top: calc(max(12px, env(safe-area-inset-top)) + 140px);
-  bottom: auto;
-  transform: none;
-}
 .rail-bau .ezw-knopf {
   min-height: 44px;
   padding: 0 12px;
 }
 .rail-bau .hfa-werkzeug,
-.rail-angebot .hfa-werkzeug {
+.hill-zu-fuss [data-knopf='gleise'] {
   pointer-events: auto;
 }
 /* Hochkant: Die Pfeile rücken unter die Meldung. */
@@ -99,11 +92,6 @@ body:has([data-schritt='rail']) [data-knopf='gleise'],
   }
   .rail-unten {
     right: calc(max(10px, env(safe-area-inset-right)) + 150px);
-  }
-  /* Oben neben der Ortsanzeige: Links liegt die Minikarte, in der Mitte Mats. */
-  .rail-angebot {
-    left: calc(max(12px, env(safe-area-inset-left)) + 244px);
-    top: max(10px, env(safe-area-inset-top));
   }
   .rail-profil {
     height: 36px;

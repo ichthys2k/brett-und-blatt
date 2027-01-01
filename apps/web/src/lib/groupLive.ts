@@ -6,7 +6,7 @@
  * angekommen sind, gehen danach hinaus.
  */
 import type { WorldVersions } from '@brett-und-blatt/gelaende';
-import { changedEntries, fingerprint, loadWorksite, saveWorksite, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
+import { changedEntries, cityPrint, loadWorksite, saveWorksite, type SavedWorksite, type Worksite } from '@brett-und-blatt/werkort';
 import { LiveReplica, type FromRoom, type LivePoint, type LiveWorld, type ToRoom } from '@brett-und-blatt/werkort/live';
 import { GAME_SERVER } from './server';
 
@@ -51,7 +51,7 @@ export interface GroupLiveOptions<C, S extends LiveSite<C>> {
   /** Eine neue Rechnung ersetzt die bisherige. */
   onSite(site: S): void;
   onState?(state: LiveState): void;
-  /** Kennungen aller, die gerade da sind. */
+  /** Alle, die gerade da sind, mit den Nummern dieses Geräts. */
   onOnline?(people: readonly string[]): void;
 }
 
@@ -79,6 +79,9 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
   private closed = false;
   /** Letzter Eingriff des Servers außer der Reihe (`CityRoom.edit`), den die eigene Rechnung schon kennt; bei Gruppen nie. */
   private cut: number | undefined;
+
+  /** Satz Ersatznummern, mit dem geladen wurde (`Numbers` in `@brett-und-blatt/werkort/live`). */
+  private view: string | undefined;
 
   constructor(private readonly options: GroupLiveOptions<C, S>) {}
 
@@ -150,7 +153,7 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
   /** `true`, sobald ein Stand da ist. */
   private async load(): Promise<boolean> {
     const { call, first, world } = this.options;
-    const answer = await call('siteLoad', { site: SHARED_SITE });
+    const answer = await call('siteLoad', { site: SHARED_SITE, dev: this.dev });
     if (!answer || this.closed) return false;
     if (answer.status === 404 && answer.value.error === 'site') {
       const worksite = first();
@@ -170,6 +173,7 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
       return false;
     }
     this.stored = { revision: answer.value.revision as number, entries, worksite: read.worksite };
+    this.view = answer.value.view as string | undefined;
     return true;
   }
 
@@ -213,6 +217,8 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
     if (m.t === 'again') return this.restart(true);
     if (m.t === 'stored') return this.confirm(m);
     if (m.t === 'banned') return this.options.onBanned?.(m.until);
+    // Der Server kennt die Nummern nicht mehr, etwa nach einem Neustart.
+    if (m.view !== this.view) return this.restart();
     if (!this.run) {
       // Zwischen Laden und Verbinden hat jemand gesichert.
       if (m.revision !== this.stored!.revision) return this.restart();
@@ -271,7 +277,7 @@ export class GroupLive<C, S extends LiveSite<C> = LiveSite<C>> {
     }
     const worksite = { ...mark.worksite, revision };
     const entries = saveWorksite(worksite);
-    if (fingerprint(entries) !== print) {
+    if (cityPrint(entries) !== print) {
       console.warn('Gruppe: Dieses Gerät wich ab und lädt den gemeinsamen Stand neu.');
       return this.restart();
     }

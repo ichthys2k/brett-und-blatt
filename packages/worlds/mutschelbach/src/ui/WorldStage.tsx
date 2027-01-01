@@ -3264,12 +3264,12 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         <StocherHud stand={kahn.stand} geraet={device === 'touch' || touchShown ? 'touch' : device === 'gamepad' ? 'gamepad' : 'tastatur'} onStossen={(an) => (kahn.szene.knopf.current.stossen = an)} onRuder={(r) => (kahn.szene.knopf.current.ruder = r)} />
       )}
       {pferd.stand && <PferdHud stand={pferd.stand} geraet={device === 'touch' || touchShown ? 'touch' : device === 'gamepad' ? 'gamepad' : 'tastatur'} onKnopf={pferd.druecke} onAbsteigen={absteigenVomPferd} />}
-      {pferd.an && !pferd.stand && !amGraben && !tafelNah && !drache.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {pferd.an && !pferd.stand && !amGraben && !baut && !gebaut && !tafelNah && !drache.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf mutschelbach-pferd-ruf" data-pferd="rufen" onClick={rufePferd}>
           Pferd rufen{device === 'touch' || device === 'gamepad' ? '' : ' (H)'}
         </button>
       )}
-      {!amGraben && !tafelNah && !drache.stand && !pferd.stand && !drache.kommt && !folgen.wem && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {!amGraben && !baut && !gebaut && !tafelNah && !drache.stand && !pferd.stand && !drache.kommt && !folgen.wem && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf" data-drache="rufen" onClick={rufeDrachen}>
           Drache rufen{device === 'touch' || device === 'gamepad' ? '' : ' (V)'}
         </button>

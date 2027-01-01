@@ -16,6 +16,7 @@ import { friendWorldKey } from '../../lib/friendWorlds';
 import type { LiveState } from '../../lib/groupLive';
 import { enterKlassenstadt } from '../../lib/klassenstadt';
 import { forgetCity } from '../../lib/minePurge';
+import { passBook } from '../../lib/passes';
 import { navigate, paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
 import { cityKey, dropCityKey } from '../../lib/worksiteStore';
@@ -152,7 +153,8 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
       ? cityLive<CitySite>({
           city, key, version: CITY_RULES, world: DIG_VERSIONS, ...(name && open ? { name } : {}), ...hooks,
           build: (worksite, me, base, send) => {
-            setYou(me);
+            // Nach einem Neuladen des Stands kann die Nummer eine andere sein; der Platz am Start bleibt.
+            setYou((known) => known || me);
             return citySite(worksite, me, base, send, open);
           },
         })
@@ -161,13 +163,14 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   const until = banned > Date.now() ? new Date(banned).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : null;
   const warning = state === 'lost' ? NOTE_LOST : until ? `Die Leitung hat das Bauen für dich bis ${until} Uhr angehalten. Zuschauen geht.` : undefined;
   const loaded = useGroupFactory(site);
-  const scope = `stadt:${cityName}:${you}`;
+  // Die Nummer aus der Stadt gilt nur für diesen Besuch.
+  const scope = useMemo(() => `stadt:${cityName}:${passBook.activeId() ?? ''}`, [cityName]);
   const tracks = useRailStore(loaded, scope, true);
   // Wie am Server nur global.
   const plansOn = useFeature('stadt-gleisplan');
   const guide = rail && loaded ? (at: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={at} earth={plansOn ? () => cityLine(loaded.runner) : undefined} /> : undefined;
   const { solids, inhalt, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, open ? NOTE_OPEN : friends ? NOTE_FRIENDS : NOTE_CLASS, scope, warning, true, guide);
-  const railway = useRail(rail ? loaded : null, tracks.store, near && !building, null, null, plansOn ? (loaded?.runner ?? null) : null);
+  const railway = useRail(rail ? loaded : null, tracks.store, near && !building && !baut, null, null, plansOn ? (loaded?.runner ?? null) : null);
   const frei = useMemo(() => [...cleared, ...railway.cleared], [cleared, railway.cleared]);
   const szene = useCallback((digging: boolean) => <>{inhalt(digging)}{railway.layer}</>, [inhalt, railway.layer]);
   const closedRoom = useClosedRoom(city);
@@ -193,7 +196,7 @@ function CityPlay({ city, name: cityName, rail, plot, planning }: { city: City; 
   return (
     <>
       <DigView digging={digging} start={start} code={room ?? undefined} warning={warning} other={other} onReport={open ? report : undefined} guest={guest} planning={planning && !friends} />
-      {railway.planning ? null : overlay}
+      {railway.planning ? null : overlay(railway.offer)}
       {railway.overlay}
     </>
   );
