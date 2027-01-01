@@ -28,12 +28,14 @@ export function ortAnkunft(ort: SpielOrt): { x: number; z: number; yaw: number }
   return { x: m.x + dx, z: m.z + dz, yaw: Math.atan2(dx, dz) };
 }
 
-export function mitSpielorten(welt: Welt, orte: readonly SpielOrt[]): Welt {
+export function mitSpielorten(welt: Welt, orte: readonly SpielOrt[], miniatur = false): Welt {
   if (!orte.length) return welt;
   const b = new Bau();
   for (const ort of orte) {
     const p = platzVon(ort);
     for (const werk of ort.bauwerke()) {
+      if (werk.nurMiniatur && !miniatur) continue;
+      if (!werk.teile.length) continue;
       // Ein Bauwerk steht auf seiner tiefsten Stelle, damit am Hang nichts schwebt.
       const boxen = werk.teile.map((t) => placementBox(t));
       const xs = [Math.min(...boxen.map((q) => q.min[0])), Math.max(...boxen.map((q) => q.max[0]))];

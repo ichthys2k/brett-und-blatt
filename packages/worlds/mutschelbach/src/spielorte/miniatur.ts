@@ -27,11 +27,13 @@ export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
   const nurWelt = new Set(ort.bauwerke().filter((w) => w.nurWelt).map((w) => `spielort-${ort.id}-${w.name}`));
   // `mit`: mitgenommene Teile eines anderen; wohin es rückt, bestimmt das Bauwerk selbst.
   const gruppen = new Map<string, { teil: KenneyPlacement; box: KenneyBox; mit: boolean }[]>();
-  for (const t of mitSpielorten(welt, [ort]).teile) {
+  for (const t of mitSpielorten(welt, [ort], true).teile) {
     if (nurWelt.has(t.from)) continue;
     if (Math.hypot(t.pos[0] - m.x, t.pos[2] - m.z) > umkreis) continue;
     const { from, solid: _solid, ...rest } = t;
-    const teil: KenneyPlacement = { ...rest, pos: [t.pos[0] - m.x, t.pos[1] - boden, t.pos[2] - m.z] };
+    const k = from === `spielort-${ort.id}-schmuck` ? (ort.miniatur.schmuckMass ?? 1) : 1;
+    const maß = typeof rest.scale === 'number' ? rest.scale * k : ([rest.scale![0] * k, rest.scale![1] * k, rest.scale![2] * k] as const);
+    const teil: KenneyPlacement = { ...rest, scale: maß, pos: [(t.pos[0] - m.x) * k, (t.pos[1] - boden) * k, (t.pos[2] - m.z) * k] };
     const box = placementBox(teil);
     // Flache Wege und Pflaster übernimmt die Bodenfarbe.
     if (box.max[1] < 0.12) continue;

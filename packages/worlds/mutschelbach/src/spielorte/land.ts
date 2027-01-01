@@ -1,0 +1,62 @@
+/*
+ * Baustein für die Spiel-Schauplätze draußen im Land (Alb, Tübingen, Bodensee, ferne Länder): Tisch mit Bänken, etwas
+ * Schmuck zum Spiel und die Wahrzeichen des Orts. Die Orte selbst stehen in `land-*.ts`.
+ */
+import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
+import { baenke, teil, tisch, type Bauwerk, type OrtSpiel, type SpielOrt } from './teile';
+
+/** Ein Teil vom Tisch aus gesehen: Bausatz, Modell, x, z, Größe, Drehung, im Weg, Höhe. */
+export type Deko = readonly [kit: string, model: string, x: number, z: number, scale: number | KenneyVec3, rotY?: KenneyRotY, solid?: boolean, y?: number];
+
+export interface LandVorgabe {
+  /** Kennung in `schauplaetze.ts`. */
+  id: string;
+  name: string;
+  text: string;
+  /** Tischmitte, von der Mitte des Schauplatzes aus. */
+  tisch: readonly [number, number];
+  /** Kennung aus `packages/games`, Knopftext; `flach` ohne 3D-Tisch (kein `src/tisch.ts`). */
+  spiele: readonly { id: string; knopf: string; flach?: boolean }[];
+  /** Kleiner Schmuck am Tisch (in der Miniaturwelt doppelt so groß). */
+  schmuck: readonly Deko[];
+  /** Wahrzeichen, relativ zur Mitte des Schauplatzes; jedes steht auf seiner tiefsten Stelle. */
+  bauten: () => Bauwerk[];
+  boden: string;
+  himmel?: SpielOrt['miniatur']['himmel'];
+  /** Gestreutes in der Ferne der Miniaturwelt. */
+  streu?: SpielOrt['miniatur']['streu'];
+  gras?: number;
+}
+
+export const HIMMEL = { oben: '#78b6e8', horizont: '#e4eef0' };
+
+export function landOrt(v: LandVorgabe): SpielOrt {
+  const mitte = { x: v.tisch[0], z: v.tisch[1], hoehe: 0.75 };
+  const spiele: OrtSpiel[] = v.spiele.map((g) => ({ id: g.id, knopf: g.knopf, params: g.flach ? {} : { schauplatz: 'miniatur' } }));
+  return {
+    id: v.id,
+    platz: v.id,
+    name: v.name,
+    text: v.text,
+    tisch: mitte,
+    reichweite: 3,
+    ankunft: [1.4, 2.4],
+    spiele,
+    bauwerke: () => [
+      { name: 'tisch', teile: [...tisch(mitte, 1.4), ...baenke(mitte, 1.1)], nurWelt: true },
+      { name: 'schmuck', teile: v.schmuck.map(([kit, model, x, z, scale, rotY = 0, solid = false, y = 0]) => teil(kit, model, mitte.x + x, y, mitte.z + z, scale, rotY, solid)) },
+      ...v.bauten(),
+    ],
+    miniatur: {
+      umkreis: 55,
+      halb: 10,
+      frei: 15,
+      schmuckMass: 2,
+      platte: 0.42,
+      boden: v.boden,
+      himmel: v.himmel ?? HIMMEL,
+      streu: v.streu ?? [{ modelle: ['nature-kit/tree_default', 'nature-kit/tree_oak', 'nature-kit/tree_fat'], anzahl: 45, groesse: [3.5, 5.2], saat: v.id.length * 7 + v.id.charCodeAt(0), ring: [36, 60] }],
+      gras: v.gras ?? 0,
+    },
+  };
+}
