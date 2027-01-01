@@ -4,7 +4,7 @@
  * Gebäude oder eine Bahn liegt. `planBelt` macht daraus Bahn, Brücken, Weiche und Zusammenführung
  * oder sagt, warum es nicht geht. Liest nur den Bau, nie Stränge und Waren.
  */
-import { BUILDING, BUILDINGS, RECIPES } from './catalog';
+import { BUILDING, BUILDINGS, RECIPES, WARE } from './catalog';
 import { checkEdit } from './commands';
 import { foldRecipe } from './fold';
 import { isDrive } from './power';
@@ -84,7 +84,7 @@ const noBelt = (kind: string): string => {
 const STEEP = 'Hier ist es zu steil für eine Bahn. Geh in Bögen oder ebne den Hang.';
 
 /** Führt die Spur ins Leere? */
-const isLooseEnd = (site: Ground, lane: LaneKey): boolean => nextLane(site, lane) < 0 && !leadsInto(site, lane);
+export const isLooseEnd = (site: Ground, lane: LaneKey): boolean => nextLane(site, lane) < 0 && !leadsInto(site, lane);
 
 /** Bahnen, die in das Feld eines Gebäudes hinein- und aus ihm herausführen. */
 function portsAt(site: Ground, cell: number): { ins: number; outs: number } {
@@ -275,6 +275,56 @@ export function shortestPath(site: PlanGround, from: number, to: number): number
   return null;
 }
 
+// ---------------------------------------------------------------- Welche Waren kommen an?
+
+/** Gebäude, wie sie der Plan kennt; nur ein wirklich stehendes hat Inhalt und einen Träger mit Nachbarn. */
+type Source = Plot['buildings'] extends ReadonlyMap<number, infer B> ? B & Partial<Pick<BuildingNode, 'input' | 'near'>> : never;
+
+/**
+ * Alle Waren, die auf Bahnen beim Gebäude `id` ankommen können: rückwärts bis zu den Quellen und Werkstätten. Ein Lager ohne
+ * Sortierung gibt auch her, was schon darin liegt und was sein Träger holt. Nur Zahlen und der Bau, darum auf jedem Gerät gleich.
+ */
+export function waresInto(plot: Plot, id: number): number[] {
+  const seenLanes = new Map<LaneKey, Set<number>>();
+  const seenStores = new Set<number>();
+  const into = (b: Source): LaneKey[] => footprint(plot, b.at, b.type)!.flatMap((cell) => [0, 1, 2, 3].flatMap((dir) => {
+    const near = neighbour(cell, dir, plot.width, plot.height);
+    return near < 0 ? [] : [near * 2, near * 2 + 1].filter((lane) => plot.lanes[lane] && laneDir(plot.lanes[lane]!) === opposite(dir) && leadsInto(plot, lane) === b.id);
+  }));
+  const on = (lane: LaneKey): Set<number> => {
+    const known = seenLanes.get(lane);
+    if (known) return known;
+    const wares = new Set<number>();
+    seenLanes.set(lane, wares);
+    const feed = feedOf(plot, lane);
+    if (!feed) return wares;
+    for (const ware of feed.lane >= 0 ? on(feed.lane) : from(plot.buildings.get(feed.building)! as Source, feed.dir)) wares.add(ware);
+    return wares;
+  };
+  /** Was das Gebäude auf seiner Seite `side` abgibt. */
+  const from = (b: Source, side: Dir): Iterable<number> => {
+    const { filter = -1 } = b;
+    const all = (): number[] => into(b).flatMap((lane) => [...on(lane)]);
+    switch (b.type.kind) {
+      case 'machine': return b.recipe?.outputs.map(([ware]) => ware) ?? [];
+      case 'scoop': return [WARE.soil];
+      case 'yard': return filter >= 0 ? [filter] : [];
+      case 'store': {
+        if (filter >= 0) return [filter];
+        if (seenStores.has(b.id)) return [];
+        seenStores.add(b.id);
+        return [...(b.input ?? []).flatMap((n, ware) => (n > 0 ? [ware] : [])), ...(b.near ?? []).flatMap((m) => m.recipe!.outputs.map(([ware]) => ware)), ...all()];
+      }
+      case 'router': return all();
+      // Die gewählte Ware fährt geradeaus, alles andere biegt ab.
+      case 'sorter': return into(b).flatMap((lane) => [...on(lane)].filter((ware) => filter < 0 || (ware === filter) === (laneDir(plot.lanes[lane]!) === side)));
+      default: return [];
+    }
+  };
+  const b = plot.buildings.get(id) as Source | undefined;
+  return b ? [...new Set(into(b).flatMap((lane) => [...on(lane)]))].sort((x, y) => x - y) : [];
+}
+
 // ---------------------------------------------------------------- Änderungen am Ort
 
 const routerEdit = (plot: Plot, routers: readonly { at: number; part: 'splitter' | 'merger' | 'sorter'; filter?: number }[], lanes: [LaneKey, number][]): Edit => ({
@@ -343,7 +393,7 @@ export function plotAfter(plot: Plot, edit: Edit): Plot | Refusal {
   for (const b of edit.addBuildings ?? []) {
     const type = BUILDINGS[b.type]!;
     for (const cell of footprint(plot, b.at, type)!) owner[cell] = b.id;
-    buildings.set(b.id, { id: b.id, type, at: b.at, recipe: b.fold ? foldRecipe(b.fold) : (RECIPES[b.recipe] ?? null), fold: b.fold ?? null, herd: b.herd ?? 0 });
+    buildings.set(b.id, { id: b.id, type, at: b.at, recipe: b.fold ? foldRecipe(b.fold) : (RECIPES[b.recipe] ?? null), fold: b.fold ?? null, herd: b.herd ?? 0, filter: b.filter });
   }
   return { ...plot, heights, lanes, owner, buildings };
 }

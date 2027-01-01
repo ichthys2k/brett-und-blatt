@@ -7,7 +7,7 @@
  *
  * Quelle + unterwegs + Baustelle bleibt immer gleich viel. Nur ganze Zahlen und feste Reihenfolgen. Rein, ohne React, three und DOM.
  */
-import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARE, WARES, advanceFactory, changeStock, putInStore, storeRoom, takeOutStore, takeFromStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
+import { BUILDINGS, RECIPES, TICKS_PER_SECOND, WARE, WARES, advanceFactory, changeStock, isHandover, putInStore, storeRoom, takeOutStore, takeFromStore, type SavedFactory, type Site, type Tick, type WareId, type WareKey } from '@brett-und-blatt/fabrik';
 import { CELL_M, UNITS_PER_WARE, inRegion } from '@brett-und-blatt/gelaende';
 import { GRUENDE } from './echazwerk/zug';
 import { bestelle, bestellt, bringeOhneWege, erreicht, geliefert, istLasttier, legeHin, naechsteStufe, neuesFuhrwerk, readFuhrwerk, stelleEin, verteile, wegLaenge, ziehZurueck, zuerst, type Arbeiter, type Fuhrwerk, type Last, type Ort, type Quellen, type StufeNr, type Tragen, type Waren, type Ziele } from './fuhren';
@@ -75,7 +75,7 @@ function quellenVon(works: Works): Quellen {
   const key = ({ i, j }: Ort): string => `${i},${j}`;
   for (const { site, area } of works.hills) {
     const orte: Ort[] = [];
-    const lager = [...site.buildings.values()].filter((b) => b.type.kind === 'store').sort((a, b) => a.id - b.id);
+    const lager = [...site.buildings.values()].filter((b) => b.type.kind === 'store' && !isHandover(b.type)).sort((a, b) => a.id - b.id);
     for (const [id, ort] of [[0, lagerOrt(area)] as const, ...lager.map((b) => [b.id, hausOrt(area, b.type.id, b.at)] as const)]) {
       const schon = liegt.get(key(ort));
       if (schon) schon.ids.push(id);

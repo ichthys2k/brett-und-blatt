@@ -9,6 +9,7 @@ import { areaAt } from '../area';
 import { wirdBaustelle } from '../baustellen';
 import { Hill } from '../hill';
 import { areaOf, foundMove, recordOf, unpackGround, unpackRuns, type FoundMove } from '../plots';
+import { crossingParts, type Crossing } from '../uebergabe';
 import type { Draft, Works } from '../works';
 import { around, lacking, type Purse } from './cost';
 import { isFactoryMove, type AreaIndex, type FactoryMove, type Ref } from './moves';
@@ -65,6 +66,12 @@ function beltMove(hill: Hill, area: AreaIndex, parts: BeltParts): FactoryMove | 
     return fits({ k: 'belt', area, from: path[0]!, way });
   }
   return GRUENDE.unknown;
+}
+
+/** Der Zug zu einem Band auf den Platz gegenüber (`crossingTo`), oder warum es nicht geht. */
+export function crossMove(works: Works, area: AreaIndex, { from, way, on }: Crossing): FactoryMove | string {
+  const parts = crossingParts(works.hills, area, { from, way, on });
+  return typeof parts === 'string' ? parts : fits({ k: 'cross', area, from, way, on });
 }
 
 const ref = ({ area, id }: { area: number; id: number }): Ref => [area as AreaIndex, id];

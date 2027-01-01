@@ -23,6 +23,7 @@ import type { Bau } from './echazwerk/protokoll';
 import { GRUENDE, aenderungFuer, wasEsTut, type BauSpec, type Zug } from './echazwerk/zug';
 import type { PlotRecord } from './plots';
 import { Regrowth } from './regrow';
+import { mixedBy } from './uebergabe';
 
 /** Gebiet eines Platzes; `owner` setzt beim Sichern der Werkort. */
 function regionOf({ region, tx, tz, tw, th }: TerrainSite): Region {
@@ -625,16 +626,22 @@ export class Hill {
     }
     if (zug.art === 'bahn') {
       const edit = beltEdit(this.site, zug.teile);
-      const cells = [...(edit.lanes ?? []).map(([lane]) => lane >> 1), ...(edit.addBuildings ?? []).map((b) => b.at)];
-      if (cells.some((cell) => this.onSchauplatz(cell, 1, 1))) return ON_PLAYGROUND;
-      if (cells.some((cell) => this.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
-      if (cells.some((cell) => this.baustelleAt(cell))) return SITE_KEEP;
-      if (this.intake === null && cells.some((cell) => this.water.includes(cell))) return 'Hier ist Wasser. Führ die Bahn außen herum.';
-      if (cells.some((cell) => cell === this.intake)) return 'Hier entspringt die Quelle. Führ die Bahn außen herum.';
+      const trouble = this.beltTrouble([...(edit.lanes ?? []).map(([lane]) => lane >> 1), ...(edit.addBuildings ?? []).map((b) => b.at)]) ?? mixedBy(this, edit);
+      if (trouble) return trouble;
     }
     const reason = this.ort.baue(zug);
     this.rebuilt();
     return reason;
+  }
+
+  /** Warum auf diesen Feldern keine Bahn liegen darf, auch wenn sie frei sind. */
+  beltTrouble(cells: readonly number[]): string | null {
+    if (cells.some((cell) => this.onSchauplatz(cell, 1, 1))) return ON_PLAYGROUND;
+    if (cells.some((cell) => this.heapAt(cell))) return 'Hier liegt eine Halde. Führ die Bahn außen herum.';
+    if (cells.some((cell) => this.baustelleAt(cell))) return SITE_KEEP;
+    if (this.intake === null && cells.some((cell) => this.water.includes(cell))) return 'Hier ist Wasser. Führ die Bahn außen herum.';
+    if (cells.some((cell) => cell === this.intake)) return 'Hier entspringt die Quelle. Führ die Bahn außen herum.';
+    return null;
   }
 
   /** Liegt eines der Felder auf einem Schauplatz? Gezählt wird die Feldmitte. */

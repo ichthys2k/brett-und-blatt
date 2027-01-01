@@ -7,7 +7,7 @@ import { Bau } from '../bau';
 import type { Seite } from '../bau';
 import { PLAETZE, type Rechteck } from './frei';
 import { inMauer } from './plan';
-import { WUNSCH_HAEUSER } from './wunsch';
+import { FREIE_PLAETZE, WUNSCH_HAEUSER } from './wunsch';
 
 const TOWN = 'fantasy-town-kit';
 const NATUR = 'nature-kit';
@@ -220,7 +220,7 @@ const vorDerTuer = (cx: number, cz: number, w: number, d: number, front: Seite):
 /** Die Begrünung; `gesperrt` sind die Flächen, auf denen schon etwas steht oder geschieht, `y` die Bodenhöhe. */
 export function gruenBau(gesperrt: readonly Rechteck[], y: Hoehe): Bau {
   const b = new Bau();
-  const belegt: Rechteck[] = [...gesperrt, ...PLAETZE, ...WUNSCH_HAEUSER.map((h) => vorDerTuer(h.cx, h.cz, h.w, h.d, h.front))];
+  const belegt: Rechteck[] = [...gesperrt, ...PLAETZE, ...[...WUNSCH_HAEUSER, ...FREIE_PLAETZE].map((h) => vorDerTuer(h.cx, h.cz, h.w, h.d, h.front))];
   /** Frei, innerhalb der Mauer mit etwas Abstand und eben (keine Kante des Kirchbergs darunter). */
   const passt = (f: Rechteck): boolean => {
     const ecken = [[f.x0, f.z0], [f.x1, f.z0], [f.x0, f.z1], [f.x1, f.z1]] as const;

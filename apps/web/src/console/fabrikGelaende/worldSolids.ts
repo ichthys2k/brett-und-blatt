@@ -3,7 +3,7 @@
  * Figur gerade steht, wartet ein Haus, bis sie weg ist (wie `grabenFest.ts`). Bänder sind flach, über sie geht man hinweg.
  * Rein, ohne three und DOM.
  */
-import { BUILDING, levelOf } from '@brett-und-blatt/fabrik';
+import { BUILDING, isHandover, levelOf } from '@brett-und-blatt/fabrik';
 import type { LiveSolids } from '@brett-und-blatt/world-mutschelbach';
 import { LOT } from '@brett-und-blatt/fabrik-gelaende/settlement';
 import { churchSolids, sitePicture } from './cityChurch';
@@ -45,7 +45,7 @@ function projectsOf(works: Works): Cuboid[] {
 }
 
 function cuboidsOf(works: Works): Cuboid[] {
-  return works.hills.flatMap((hill, area) => [...hill.site.buildings.values()].filter((b) => b.type.id !== BUILDING.channel).map((b): Cuboid => {
+  return works.hills.flatMap((hill, area) => [...hill.site.buildings.values()].filter((b) => b.type.id !== BUILDING.channel && !isHandover(b.type)).map((b): Cuboid => {
     const { corner, side } = hill.area;
     const [w, d] = [b.type.width / 2, b.type.height / 2];
     const floor = levelOf(hill.site, b.at, b.type) / 100;

@@ -90,6 +90,8 @@ export class Bauer {
   private planGrund: string | null = null;
   /** Mitte der Ansicht in Feldern; dort erscheint ein kopierter Plan zuerst. */
   mitte: () => readonly [number, number] = () => [0, 0];
+  /** Im Gelände: Die angefangene Bahn soll am Rand des Platzes weiter (`feld` = ihr letztes Feld); `null`, wenn doch nicht. */
+  hinaus: (feld: number | null) => void = () => {};
   private readonly hoerer = new Set<() => void>();
 
   /** `trage`, `weichen` und `esel` brauchen nur die Stufen: dort trägt man selbst, Weichen gibt es erst ab Stufe 2. */
@@ -160,6 +162,11 @@ export class Bauer {
     this.neu();
   }
 
+  /** Der angefangene Weg einer Bahn, auch wenn erst sein Anfang gedrückt ist. */
+  get weg(): readonly number[] | null {
+    return this.ziehtBahn ? this.entwurf ?? this.druck?.weg ?? null : null;
+  }
+
   /** Verwirft alles Angefangene; `true`, wenn es etwas zu verwerfen gab. */
   verwirf(): boolean {
     const offen = this.entwurf !== null || this.druck !== null || this.ecke !== null || this.setzt !== null;
@@ -170,6 +177,7 @@ export class Bauer {
     this.meldung = null;
     this.druck = null;
     this.zieht = false;
+    this.hinaus(null);
     this.neu();
     return offen;
   }
@@ -460,7 +468,11 @@ export class Bauer {
     if (!plot || this.zeiger === null) return;
     if (setzt) return void this.schiebe(setzt.x + [1, 0, -1, 0][dir]!, setzt.y + [0, 1, 0, -1][dir]!);
     const feld = neighbour(entwurf ? entwurf[entwurf.length - 1]! : this.zeiger, dir, plot.width, plot.height);
-    if (feld < 0) return;
+    if (feld < 0) {
+      if (entwurf) this.hinaus(entwurf[entwurf.length - 1]!);
+      return;
+    }
+    this.hinaus(null);
     if (entwurf) this.entwurf = extendPath(entwurf, feld);
     this.meldung = null;
     this.zeiger = feld;

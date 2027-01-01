@@ -4,14 +4,14 @@
  * Liest die Fabrik nur: Jede Änderung geht über den `Runner`, in der Gruppe erst als Zug auf die Reise. Löst ein neuer Runner den
  * alten ab (die Gruppe lädt neu), bleiben Werkzeug, Bauplatz und Zeiger; weg ist nur, was auf Dinge im alten Stand zeigt.
  */
-import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, RECIPES, WARE, WARES, defaultRecipe, isHandover } from '@brett-und-blatt/fabrik';
 import { KnsChoiceRow, askAlert, askConfirm, useInputSource, type PromptItem } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { sound } from '../../lib/sound';
 import { num } from '../abbauProbe/measure';
 import { Bauer, type Werkzeug } from '../echazwerk/bauer';
 import type { Handlung } from '../echazwerk/bedienung';
-import { GRUENDE, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
+import { GRUENDE, STROKES, type Zug } from '@brett-und-blatt/fabrik-gelaende/echazwerk/zug';
 import { HeapCard, QuarryCard, SoilRow } from './Soil';
 import { AnimalsDialog } from './Animals';
 import { InventoryDialog, OpenStoreButton } from './Inventory';
@@ -41,6 +41,8 @@ import { SupplyPanel, TopSigns } from './Supply';
 import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { AREA_SIDE } from '@brett-und-blatt/fabrik-gelaende/area';
+import { NEW_EDGE_BANDS } from '@brett-und-blatt/fabrik-gelaende/edgeBands';
+import { GAP, beyond, cellAt, crossingTo, handoverText, planCrossing, tileAt, type Crossing } from '@brett-und-blatt/fabrik-gelaende/uebergabe';
 import { foundingBuild, previewPlot, type NewHouse, type PlotPreview } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
 import { foreseeHere, plotClosed } from './citySperre';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
@@ -81,6 +83,13 @@ const PLOT_DITCH_HINT = {
   pointer: 'Tippe auf die Stelle, bis zu der Wasser vom Ufer fließen soll.', gamepad: 'A gräbt bis hierher Wasser vom Ufer.', keyboard: 'Enter gräbt bis hierher Wasser vom Ufer.',
 } as const;
 const NEW_HINT = 'Tippe auf eine freie Stelle, oder schieb die Ansicht dorthin und wähle noch einmal „Neuer Platz“.';
+/** Solange das Band über den Rand als Geisterbild zu sehen ist. */
+const CROSS_HINT = { pointer: 'Das Band geht hinüber. Tippe noch einmal dorthin, dann wird gebaut.', gamepad: 'A zieht das Band hinüber.', keyboard: 'Enter zieht das Band hinüber.' } as const;
+const CROSS_NEW = 'Drüben entsteht dabei ein neuer Bauplatz. ';
+const CROSS_NO_PLOT = 'Drüben ist noch kein Bauplatz. Leg ihn zuerst an.';
+const CROSS_DONE = 'Das Band geht über den Rand. Es dauert knapp eine Minute, bis drüben das Erste ankommt.';
+const CROSS_CORNER = 'An der Ecke geht es nicht hinüber. Geh ein Feld von ihr weg.';
+const STAYS = 'Über den Rand gehen nur Bahnen. Wellen, Zäune und Äcker enden hier, auch Wasserkraft und Träger bleiben auf ihrem Platz.';
 const STRIP = 'Auf dem schmalen Streifen neben einem Ort wird nicht gebaut. Geh ein Stück weiter.';
 const LEVEL_HINT = { pointer: 'Tippe auf den Hang: Dort entsteht ein ebener Platz.', gamepad: 'A ebnet hier einen Platz.', keyboard: 'Enter ebnet hier einen Platz.' } as const;
 
@@ -152,6 +161,10 @@ export function useHillBuild(
     const next = at && { x: Math.floor(at.x), z: Math.floor(at.z) };
     setHover((old) => (old?.x === next?.x && old?.z === next?.z ? old : next));
   }, []);
+  /** Wohin eine angefangene Bahn jenseits des Rands soll, in Metern der Welt. */
+  const [across, setAcross] = useState<{ x: number; z: number } | null>(null);
+  /** Eben ging ein Band hinüber; die Zeile sagt, wie es weitergeht. */
+  const [crossed, setCrossed] = useState(false);
   const bauers = useMemo(() => runner.works.hills.map((_, area) => {
     const hand: Bauer = new Bauer((made) => {
       const zug: Zug = made.art === 'haus' ? { ...made, ...chosen(made.type) } : made;
@@ -162,6 +175,11 @@ export function useHillBuild(
         else if (zug.art === 'haus') sound.play(zug.type === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen');
       });
     });
+    if (NEW_EDGE_BANDS) hand.hinaus = (feld) => {
+      const spot = feld === null ? null : beyond(runner.works.hills[area]!.area, feld);
+      if (feld !== null && !spot) hand.melde(CROSS_CORNER);
+      setAcross(spot && { x: spot.x + 0.5, z: spot.z + 0.5 });
+    };
     return hand;
   }), [runner, count]);
   // Gewähltes und offene Fenster noch vor dem Zeichnen schließen: Was sie nennen, gibt es im neuen Stand vielleicht nicht.
@@ -173,6 +191,7 @@ export function useHillBuild(
     setTapped(null);
     setDialog(null);
     setHover(null);
+    setAcross(null);
   }
   const bauer = bauers[active]!;
   const choices = recipeChoices(house, works.samples);
@@ -243,6 +262,7 @@ export function useHillBuild(
     (document.activeElement as HTMLElement | null)?.blur();
     if (next === 'haus' && tool !== 'haus' && inputSource !== 'pointer' && !figur) setTimeout(() => document.querySelector<HTMLElement>('.hfa-liste [aria-pressed="true"]')?.focus());
     setTool(next);
+    setCrossed(false);
     setSelected(null);
     setPicked(null);
     setHover(null);
@@ -315,6 +335,59 @@ export function useHillBuild(
       runner.build(area, zug, () => sound.play(house === BUILDING.quarry ? 'aufbau-steinbruch' : 'block-setzen'));
     });
   };
+  /** Der Platz an dieser Stelle, zu dem ein Band hinüberkönnte: ein anderer oder einer, der dafür erst entsteht. */
+  const placeAcross = (x: number, z: number): { hill: Hill; found: PlotPreview | null } | string | null => {
+    const there = works.hills.findIndex(({ area }) => cellAt(area, { x, z }) >= 0);
+    if (there >= 0) return there === activeRef.current ? null : { hill: works.hills[there]!, found: null };
+    const { tx, tz, inside } = tileAt(x, z);
+    if (!founding || !inside || taken(works.hills.map((h) => h.area), tx, tz)) return null;
+    if (founding.group) return CROSS_NO_PLOT;
+    let preview = previews.get(`${tx},${tz}`);
+    if (preview === undefined) previews.set(`${tx},${tz}`, (preview = previewPlot(works, tx, tz)));
+    return plotClosed(tx, tz) ?? (typeof preview === 'string' ? preview : { hill: preview.hill, found: preview });
+  };
+  const aimAcross = (at: { x: number; z: number } | null): boolean => {
+    const hand = bauers[activeRef.current]!;
+    const off = at !== null && runner.locked === null && placeAcross(at.x, at.z) !== null;
+    if (off && tool === 'haus' && STROKES.includes(house)) hand.melde(STAYS);
+    const over = off && hand.weg !== null;
+    // Nur bei einem neuen Feld neu zeichnen.
+    const next = over ? { x: Math.floor(at.x) + 0.5, z: Math.floor(at.z) + 0.5 } : null;
+    setAcross((old) => (old?.x === next?.x && old?.z === next?.z ? old : next));
+    return over;
+  };
+  const draft = bauer.weg;
+  /** Was das Band über den Rand täte: sein Weg auf beiden Plätzen oder der Grund, warum es nicht geht. */
+  const passage = useMemo((): { crossing: Crossing; found: PlotPreview | null; spots: { x: number; y: number; z: number }[] } | string | null => {
+    if (!across || !draft) return null;
+    const there = placeAcross(across.x, across.z);
+    if (!there || typeof there === 'string') return there;
+    const crossing = crossingTo(hill, there.hill, draft, cellAt(there.hill.area, across));
+    const plan = typeof crossing === 'string' ? crossing : planCrossing(hill, there.hill, crossing);
+    if (typeof crossing === 'string' || typeof plan === 'string') return plan as string;
+    const middle = ({ area }: Hill, cell: number) => ({ x: area.corner.x + (cell % area.side) + 0.5, z: area.corner.z + Math.floor(cell / area.side) + 0.5 });
+    const [edge, entry] = [middle(hill, plan.cells.out.at(-1)!), middle(there.hill, plan.cells.in[0]!)];
+    const strip = Array.from({ length: GAP }, (_, n) => ({ x: edge.x + ((entry.x - edge.x) * (n + 1)) / (GAP + 1), z: edge.z + ((entry.z - edge.z) * (n + 1)) / (GAP + 1) }));
+    const spots = [...plan.cells.out.map((cell) => middle(hill, cell)), ...strip, ...plan.cells.in.map((cell) => middle(there.hill, cell))];
+    return { crossing, found: there.found, spots: spots.map((s) => ({ ...s, y: works.heightAt(s.x, s.z) })) };
+  }, [across, draft, hill, hill.bau, previews, works, bauer.stand]);
+  const cross = (): boolean => {
+    const [goal, way] = [across, passage];
+    bauer.verwirf();
+    setCrossed(false);
+    if (!goal || !way) return false;
+    if (typeof way === 'string') {
+      bauer.melde(way);
+      if (way === CROSS_NO_PLOT) askNew(goal.x, goal.z);
+      return false;
+    }
+    const lay = (): boolean => runner.cross(active, way.crossing, () => {
+      sound.play('aufbau-band');
+      // Nicht als Meldung der Hand: Entsteht drüben ein Platz, löst eine neue Hand sie gleich ab.
+      setCrossed(true);
+    });
+    return way.found ? runner.found(way.found.move, lay) : lay();
+  };
   const newPlace = (): void => {
     const [x, y] = griff.current?.mitte() ?? [0, 0];
     const { corner } = hill.area;
@@ -384,7 +457,7 @@ export function useHillBuild(
     const site = b ? null : at.baustelleAt(cell);
     setTapped(b ? { area, id: b.id, cell } : null);
     setPicked(b?.type.id === BUILDING.quarry ? { art: 'quarry', area, id: b.id } : site ? { art: 'baustelle', area, id: site.id } : heap ? { art: 'heap', area, id: heap.id } : null);
-    if (b?.type.kind === 'store') {
+    if (b?.type.kind === 'store' && !isHandover(b.type)) {
       hand.melde(null);
       setSelected({ area, id: b.id });
       return true;
@@ -402,13 +475,14 @@ export function useHillBuild(
       setDialog({ art: 'siedlung' });
       return true;
     }
-    const found = at.explain(cell);
+    const found = handoverText(runner.works.hills, area, cell) ?? at.explain(cell);
     hand.melde(found);
     return found !== null;
   }, [runner, bauers]);
 
   /** A bzw. Enter auf dem Feld; `false`, wenn nichts daraus wurde. */
   const use = (cell: number): boolean => {
+    if (across) return cross();
     if (tool === 'ebnen') return level(active, cell);
     if (tool === 'graben') return ditch(active, cell);
     if (tool === 'halde') {
@@ -421,7 +495,7 @@ export function useHillBuild(
       const done = inspect(active, cell);
       // Mit Tasten oder Controller geht es auf der Karte des Lagers weiter.
       const b = hill.site.buildings.get(hill.site.owner[cell]!);
-      if (done && !figur && (b?.type.kind === 'store' || b?.type.id === BUILDING.quarry || (!b && (hill.heapAt(cell) || hill.baustelleAt(cell))))) setTimeout(() => document.querySelector<HTMLElement>('.hfa-karte [data-bauen]')?.focus());
+      if (done && !figur && ((b?.type.kind === 'store' && !isHandover(b.type)) || b?.type.id === BUILDING.quarry || (!b && (hill.heapAt(cell) || hill.baustelleAt(cell))))) setTimeout(() => document.querySelector<HTMLElement>('.hfa-karte [data-bauen]')?.focus());
       return done;
     }
     // Was nur das Gelände verbietet (Steinbruch ohne Kalk, zu steil), weiß die Hand nicht.
@@ -516,8 +590,10 @@ export function useHillBuild(
   const price = tool === 'haus' && purse ? priceOf(house) : [];
   const short = purse && tool === 'haus' ? lacking(hill.site, purse, { houses: [[house, 1]], belts: 0 }, near) : null;
   const carried = purse ? unloadable(purse) : [];
-  const text = (typeof free?.result === 'string' ? free.result : null) ?? (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
+  const over = typeof passage === 'string' ? passage : passage && `${passage.found ? CROSS_NEW : ''}${bauer.zieht ? 'Loslassen zieht das Band hinüber.' : CROSS_HINT[inputSource]}`;
+  const text = over ?? (typeof free?.result === 'string' ? free.result : null) ?? (typeof place === 'string' ? place : null) ?? spring ?? (typeof plan === 'string' ? plan : null) ?? said ?? heapTrouble ?? dry
     ?? (tool === 'ebnen' ? LEVEL_HINT[inputSource] : tool === 'halde' ? HEAP_HINT[inputSource] : tool === 'graben' ? (hill.area.plot ? PLOT_DITCH_HINT : DITCH_HINT)[inputSource] : null)
+    ?? (tool === 'bahn' && crossed ? CROSS_DONE : null)
     // „Ansehen“ ist der Ruhezustand. Sperre und Speicherstörung gehen der Werkzeughilfe vor.
     ?? (tool !== 'schauen' && runner.locked === null && !Object.values(TROUBLE_TEXT).includes(note) ? TOOL_HELP[tool] : null);
 
@@ -542,6 +618,10 @@ export function useHillBuild(
 
   const hand: BuildHand = {
     use: (outside) => {
+      if (across) {
+        cross();
+        return;
+      }
       const cell = bauer.zeiger;
       if (cell !== null) use(cell);
       else if (outside && founding) {
@@ -568,7 +648,7 @@ export function useHillBuild(
   return {
     hand,
     window: dialog !== null,
-    stage: { runner, bauers, active, onArea: enter, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: !figur && inputSource !== 'pointer' },
+    stage: { runner, bauers, active, onArea: enter, onAcross: NEW_EDGE_BANDS ? aimAcross : undefined, onCross: cross, crossing: !passage || !across ? undefined : typeof passage === 'string' ? { spots: [{ ...across, y: works.heightAt(across.x, across.z) }], good: false } : { spots: passage.spots, good: true }, levelling: tool === 'ebnen' || tool === 'halde' || tool === 'graben', heap: tool === 'halde' ? heapSize : undefined, ditch: typeof plan === 'object' ? plan?.cells : undefined, onLevel: tool === 'halde' ? (area, cell) => void mark(area, cell, heapSize) : tool === 'graben' ? (area, cell) => void ditch(area, cell) : level, onTap: inspect, onOutside: !founding ? undefined : tool === 'schauen' ? askNew : tool === 'haus' && !founding.group ? buildOutside : undefined, onHover: founding && tool === 'haus' ? aimAt : undefined, aim, outside: ghost, selected, griff, marker: !figur && inputSource !== 'pointer' },
     signs: (
       <>
         <TopSigns
