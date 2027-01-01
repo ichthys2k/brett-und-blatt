@@ -22,7 +22,8 @@
     "./spielorte-miniatur": "./src/spielorte/miniatur.ts",
     "./geo": "./src/geo/index.ts",
     "./vorkommen": "./src/vorkommen.ts",
-    "./stadt-boden": "./src/stadtBoden.ts"
+    "./stadt-boden": "./src/stadtBoden.ts",
+    "./stadt-neu": "./src/stadtNeu/an.ts"
   },
   "dependencies": {
     "@brett-und-blatt/abbauberg": "workspace:*",

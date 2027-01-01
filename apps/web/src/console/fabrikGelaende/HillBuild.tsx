@@ -42,6 +42,7 @@ import { CELL_M, TILE_CELLS } from '@brett-und-blatt/gelaende';
 import { taken } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { AREA_SIDE } from '@brett-und-blatt/fabrik-gelaende/area';
 import { foundingBuild, previewPlot, type NewHouse, type PlotPreview } from '@brett-und-blatt/fabrik-gelaende/shared/tools';
+import { foreseeHere, plotClosed } from './citySperre';
 import { COMMON_WARES, HOUSES, type Draft, type StoreRef } from '@brett-und-blatt/fabrik-gelaende/works';
 
 type Tool = 'schauen' | 'haus' | 'bahn' | 'ebnen' | 'abreissen' | 'halde' | 'graben';
@@ -295,7 +296,7 @@ export function useHillBuild(
     let preview = previews.get(`${tx},${tz}`);
     if (preview === undefined) previews.set(`${tx},${tz}`, (preview = previewPlot(works, tx, tz)));
     const wanted: NewHouse = { type: house, feld: b * AREA_SIDE + a, ware: wareFor(house, sorted, straight), ...chosen(house) };
-    return { spot, corner, result: foundingBuild(works, preview, wanted, runner.purse) };
+    return { spot, corner, result: plotClosed(tx, tz) ?? foundingBuild(works, preview, wanted, runner.purse) };
   };
   /** Ein Tipp neben die Plätze: erst den Platz anlegen, dann das Haus hineinbauen, ohne Fenster. */
   const buildOutside = (x: number, z: number): void => {
@@ -424,7 +425,7 @@ export function useHillBuild(
       return done;
     }
     // Was nur das Gelände verbietet (Steinbruch ohne Kalk, zu steil), weiß die Hand nicht.
-    const reason = tool === 'haus' ? hill.foresee(house, cell, wareFor(house, sorted, straight)) : null;
+    const reason = tool === 'haus' ? foreseeHere(hill, house, cell, wareFor(house, sorted, straight)) : null;
     if (typeof reason === 'string') {
       bauer.melde(reason);
       return false;
@@ -477,7 +478,7 @@ export function useHillBuild(
 
   // Bei mehreren Plätzen zählt, was auf diesem staut.
   const stuck = (hill.area.plot ? [runner.pulses[active]] : runner.pulses.slice(0, 2)).reduce((sum, p) => sum + (p?.straenge.reduce((n, v) => n + (v & 128 ? 1 : 0), 0) ?? 0), 0);
-  const place = tool === 'haus' && bauer.zeiger !== null && !bauer.ebenGebaut ? hill.foresee(house, bauer.zeiger, wareFor(house, sorted, straight)) : null;
+  const place = tool === 'haus' && bauer.zeiger !== null && !bauer.ebenGebaut ? foreseeHere(hill, house, bauer.zeiger, wareFor(house, sorted, straight)) : null;
   const heapTrouble = tool === 'halde' && bauer.zeiger !== null && !hill.heapAt(bauer.zeiger) ? hill.foreseeHeap(bauer.zeiger, heapSize) : null;
   // Die Sperre einer Halde meldet der Kern als Ende der Baufläche.
   // Was „Graben“ am Zeiger täte; nur neu gerechnet, wenn sich Zeiger oder Bau ändern.
