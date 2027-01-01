@@ -11,6 +11,8 @@ import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { QUEST_PAGES, backzeitNote, doneEntries, parseQuestPage, plainOpenEntries, rewardLabel, todayEntries, type QuestPage } from './questBook';
 import { QuestDoneList, QuestOpenList } from './QuestLists';
+import { OpenChainList, unfinishedChains } from './OpenChains';
+import { useChains } from '../../lib/raetsel';
 import { QuestSeasons, QuestToday } from './QuestTimed';
 import { CustomQuestPage } from './CustomQuestPage';
 import { RiddlePage } from './RiddlePage';
@@ -80,6 +82,7 @@ export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: 
   // Gibt es „Heute“-Aufgaben, braucht „Offen“ den Leerhinweis nicht.
   const hasToday = todayEntries(entries, now).length > 0;
   const done = doneEntries(entries, state.done);
+  const chains = unfinishedChains(useChains());
   return (
     <ConsoleFrame tab="learn">
       <div className="kns-page kns-quest-book">
@@ -109,7 +112,8 @@ export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: 
                   {home.firstTask && hasOpenHomeQuest(home, state.done) && <KnsBanner tone="info" title={t('quests.homeFirst.banner')} />}
                   <QuestToday entries={entries} now={now} onProblem={setProblem} />
                   <QuestSeasons entries={entries} now={now} onProblem={setProblem} />
-                  {(open.length > 0 || !hasToday) && <QuestOpenList entries={open} onProblem={setProblem} />}
+                  {(open.length > 0 || (!hasToday && chains.length === 0)) && <QuestOpenList entries={open} onProblem={setProblem} />}
+                  <OpenChainList chains={chains} />
                 </>
               )}
               {current === 'geschichten' && <StoryPage />}

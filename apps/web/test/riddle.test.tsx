@@ -31,6 +31,7 @@ const draft = await import('../src/console/quests/riddleDraft');
 const { RiddlePlayer } = await import('../src/console/quests/RiddlePlayer');
 const { RiddleEditor } = await import('../src/console/quests/RiddleEditor');
 const { RiddlePage, readCode, chainLink } = await import('../src/console/quests/RiddlePage');
+const { OpenChainList, unfinishedChains } = await import('../src/console/quests/OpenChains');
 const { questChainId, questLockHref, parseQuestPage } = await import('../src/console/quests/questBook');
 const { parseRoute, paths } = await import('../src/lib/router');
 const { KnsCodeLock, turnCode } = await import('@brett-und-blatt/ui');
@@ -283,6 +284,32 @@ describe('Oberfläche', () => {
 });
 
 describe('Verbindung zum Quest-Buch und zur Adresse', () => {
+  it('„Offen“ zeigt nur unfertige gespeicherte Ketten; der Link öffnet die Kette', () => {
+    data.clear();
+    store.resetRaetselCache();
+    const tasks = [1, 2, 3].map((n) => ({ prompt: `${n} + 1`, answer: String(n + 1), part: String(n + 1) }));
+    const lock = { kind: 'zahl' as const, title: 'Tür', tasks };
+    const chain: LockChain = { id: 'r-offen1', title: 'Dachboden', author: { by: 'teacher', label: 'Frau Meier' }, locks: [lock, lock, lock] };
+    const solved: LockChain = { ...chain, id: 'r-fertig', title: 'Keller' };
+    store.saveChain(chain);
+    store.saveChain(solved);
+    store.saveRun(chain, { opened: 1, parts: {} });
+    store.saveRun(solved, { opened: 3, parts: {} });
+    const html = renderToStaticMarkup(createElement(OpenChainList, { chains: unfinishedChains(store.loadChains()) }));
+    expect(html).toContain('Dachboden');
+    expect(html).toContain('von Frau Meier');
+    expect(html).toContain('1 von 3 Schlössern offen');
+    expect(html).not.toContain('Keller');
+    expect(html).toContain(`href="${paths.riddle(chain.id).replace('&', '&amp;')}"`);
+    const page = renderToStaticMarkup(createElement(RiddlePage, { chain: chain.id }));
+    expect(page).toContain('Dachboden');
+    expect(page).toContain('Schloss 2 von 3');
+    expect(page).not.toContain('Neues Rätsel bauen');
+    expect(renderToStaticMarkup(createElement(OpenChainList, { chains: [] }))).toBe('');
+    data.clear();
+    store.resetRaetselCache();
+  });
+
   it('die Backstube-Quest führt zu den Schlössern, nur solange sie offen ist', () => {
     const def = BUILTIN_QUESTS.find((q) => q.id === 'raetsel:backstube')!;
     expect(questChainId(def)).toBe(BACKSTUBE_ID);
