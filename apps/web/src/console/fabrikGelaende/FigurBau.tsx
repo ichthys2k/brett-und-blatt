@@ -12,6 +12,9 @@ import './figurBau.css';
 
 /** Was Knöpfe und Tasten mit der Hand tun. */
 export interface BuildHand {
+  /** Nur ansehen: Der große Knopf heißt dann „Ansehen“, und ohne Auswahl (`idle`) entfällt „Abbrechen“. */
+  looking?: boolean;
+  idle?: boolean;
   /** Setzen bzw. das Werkzeug am Ziel benutzen. */
   use: (outside: { x: number; z: number } | null) => void;
   /** `false`, wenn nichts angefangen und nichts in der Hand war. */
@@ -111,8 +114,8 @@ export function FigurBau({ hand, aim, onDone, pick = openCatalog, onField, promp
       {aim?.far && <span className="fab-weit" style={{ top }} role="status">Zu weit weg, geh näher ran.</span>}
       {!fine && (
         <div className="fab-knoepfe">
-            {labels.cancel && <button type="button" className="hfa-werkzeug" data-knopf="abbrechen" onClick={() => now.current.hand.cancel()}>{labels.cancel}</button>}
-            <button type="button" className="hfa-werkzeug fab-setzen" data-knopf="setzen" onClick={() => now.current.hand.use(now.current.aim?.outside ?? null)}>{labels.set}</button>
+            {labels.cancel && !hand.idle && <button type="button" className="hfa-werkzeug" data-knopf="abbrechen" onClick={() => now.current.hand.cancel()}>{labels.cancel}</button>}
+            <button type="button" className="hfa-werkzeug fab-setzen" data-knopf="setzen" onClick={() => now.current.hand.use(now.current.aim?.outside ?? null)}>{hand.looking ? 'Ansehen' : labels.set}</button>
         </div>
       )}
       {fine && <span className="fab-tasten">{labels.keys}</span>}

@@ -66,6 +66,8 @@
   .fab-knoepfe > .hfa-werkzeug { min-height: 44px; }
   .fab-knoepfe .fab-setzen { min-width: 110px; }
   .ezw.fab-figur > .fab-tasten { display: none; }
+  /* Sonst liegt die Ortsplakette der Welt auf „Fertig“. */
+  @media (min-width: 701px) { .ezw.fab-figur > .ezw-oben { left: 280px; } }
   /* Mats steht schmal neben „Fertig“, alles Weitere eine Reihe tiefer: so bleibt das Fadenkreuz frei. */
   .ezw.fab-figur > .ezw-oben > .hfa-mats { flex: 1 1 260px; width: auto; min-width: 0; padding: 3px 6px; font-size: 12px; line-height: 1.2; }
   .ezw.fab-figur > .ezw-oben > .hfa-mats > img { display: none; }

@@ -77,7 +77,7 @@ export function FactoryWorld({ mine, rail = false, planning = false }: { mine?: 
       <Suspense fallback={null}>
         <DigWorld mine={mine} home planning={planning} guest={{ depot, helpers, grounds, plotAt, inhalt: gast, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, shown: rail ? ground?.shown : undefined, covered: building || railway.covered, spot: FACTORY_SPOT, dig: digSpot, near, context, benutzen, tasten, baut: baut || railway.baut, onWork: setWork }} />
       </Suspense>
-      {railway.planning ? null : overlay(railway.offer, { dig: digSpot, hasRail: rail })}
+      {railway.planning ? null : overlay(railway.offer, { dig: digSpot, hasRail: rail, openRail: tracks.store.open })}
       {railway.overlay}
     </>
   );
