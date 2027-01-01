@@ -1,0 +1,1 @@
+**01.01.2027 – Benchmark läuft nach dem Neuladen weiter (Refs #2945).** Auf dem iPad lud Safari beim dritten Stadtaufbau neu. Jetzt lädt die Seite nach jeder 3D-Station selbst neu und setzt den gemerkten Lauf fort; eine abgebrochene Station bekommt einen zweiten Versuch (`console/benchmark/saved.ts`, `ConsoleBenchmark.tsx`).
