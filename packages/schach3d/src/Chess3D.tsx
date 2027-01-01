@@ -48,6 +48,8 @@ export interface Chess3DProps {
   /** 3D geht auf diesem Gerät nicht (kein WebGL o. Ä.). */
   onUnavailable?: () => void;
   figureSet?: FigureSet;
+  /** Knopf oben links, der aus der Partie führt; im Vollbild ist er der einzige Ausgang. */
+  leave?: { label: string; onLeave: () => void };
   /** Kennung eines Figurensatzes aus `FIGURE_SETS` (z. B. `fabel`), wenn `figureSet` fehlt. */
   figureSetId?: string;
   /**
@@ -123,6 +125,19 @@ export default function Chess3D(props: Chess3DProps) {
         {busy && (
           <button type="button" className="s3d-skip bub-game-button" onClick={() => skipRef.current()}>
             Überspringen
+          </button>
+        )}
+        {props.leave && (
+          <button
+            type="button"
+            className="s3d-tool s3d-leave"
+            onClick={() => {
+              // Rückfragen lägen sonst hinter dem Vollbild.
+              if (document.fullscreenElement) void document.exitFullscreen();
+              props.leave!.onLeave();
+            }}
+          >
+            ‹ {props.leave.label}
           </button>
         )}
         <div className="s3d-tools">
