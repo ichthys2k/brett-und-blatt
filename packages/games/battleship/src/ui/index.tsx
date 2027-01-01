@@ -378,9 +378,13 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, events, hint }: Bo
   );
   const ownSea = (
     <section className={`bs-side bs-own ${!wide && !ownBig ? 'bs-mini' : ''}`}>
-      <button type="button" className="bs-toggle bub-game-button" disabled={wide} onClick={() => setOwnBig(!ownBig)} aria-expanded={wide || ownBig}>
-        Deine Flotte {wide ? '' : ownBig ? '▴' : '▾'}
-      </button>
+      {wide ? (
+        <h3>Deine Flotte</h3>
+      ) : (
+        <button type="button" className="bs-toggle bub-game-button" onClick={() => setOwnBig(!ownBig)} aria-expanded={ownBig}>
+          Deine Flotte {ownBig ? '▴' : '▾'}
+        </button>
+      )}
       <Sea size={small} coords={view.coords} label="Dein Meer" look={ownLook(view, viewer)} />
     </section>
   );
