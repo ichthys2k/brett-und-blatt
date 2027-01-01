@@ -49,6 +49,7 @@ let worldBrowser = null;
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
@@ -182,6 +183,7 @@ try {
 
   // 5. Es gibt nur noch die Konsole (#695): Ein früher gespeichertes „Klassisch“ wird entfernt und wirkt nicht mehr.
   const oldPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await oldPage.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
   oldPage.on('pageerror', (err) => errors.push(err.message));
   await oldPage.addInitScript(() => {
     if (!sessionStorage.getItem('probe-alt')) {
@@ -198,6 +200,7 @@ try {
   {
     worldBrowser = await chromium.launch({ ...executable, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
     const page = await worldBrowser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
     page.on('pageerror', (err) => errors.push(err.message));
     await installVirtualPad(page);
     await page.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' });

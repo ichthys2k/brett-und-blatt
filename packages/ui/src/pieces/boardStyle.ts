@@ -39,6 +39,9 @@ function load(): BoardStyleId | null {
 
 let chosen = load();
 
+/** Nur die ausdrücklich gewählte, sonst `null`. */
+export const chosenBoardStyle = (): BoardStyleId | null => chosen;
+
 /** Eigene Wahl vor allem; sonst bei erhöhtem Kontrast oder im Aussehen „Schlicht“ wie früher, sonst der Standard. */
 export function resolveBoardStyle(): BoardStyleId {
   if (chosen) return chosen;

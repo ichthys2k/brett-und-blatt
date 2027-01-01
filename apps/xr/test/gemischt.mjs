@@ -27,6 +27,7 @@ await xr.getByRole('button', { name: 'Hinsetzen' }).first().click();
 await xr.waitForTimeout(400);
 
 const phone = await browser.newPage({ ...devices['Pixel 7'] });
+await phone.addInitScript(() => localStorage.setItem('brett-und-blatt:ort-3d', '0'));
 phone.on('pageerror', (e) => errors.push(`Handy: ${e}`));
 await phone.goto(`http://localhost:4173/#/raum/${encodeURIComponent(code)}?einladung=${invite}`);
 await phone.getByPlaceholder('z. B. Anna').fill('Handy');
