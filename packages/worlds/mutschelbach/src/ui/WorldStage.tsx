@@ -2982,7 +2982,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   };
 
   return (
-    <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ background: '#bfe3f2' }}>
+    <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} data-eigene-wege={werk?.wegKnopf === false ? '' : undefined} style={{ background: '#bfe3f2' }}>
       <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
         <GrafikRegler />
@@ -3274,7 +3274,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           Drache rufen{device === 'touch' || device === 'gamepad' ? '' : ' (V)'}
         </button>
       )}
-      {werk?.travel?.[0] && !baut && !gebaut && !tafelNah && !drache.stand && !pferd.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
+      {werk?.travel?.[0] && werk.wegKnopf !== false && !baut && !gebaut && !tafelNah && !drache.stand && !pferd.stand && !drache.kommt && !flug && !faehrt && !nebenHier && !rundeLaeuft && !turmLaeuft && !golfSpielt && !schlitten.stand.aktiv && !schlitten.inGondel && !vrPresenting && !overlayOpen && !fensterOffen && (
         <button type="button" className="mutschelbach-drache-ruf mutschelbach-werk-reise" data-werk={werk.travel[0].id} onClick={() => werkReise(werk.travel![0]!)}>
           {werk.travel[0].label}
         </button>

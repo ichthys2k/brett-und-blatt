@@ -295,3 +295,19 @@
   .ezw:has([data-testid='hill-katalog']) .hfa-werkzeuge [data-taste]::after { content: none; }
   .hfa-tastenhilfe { display: block; font-size: 13px; text-align: center; }
 }
+
+/* Die eine Leiste des Fabrikspiels (`FactoryBar`): vier Plätze, überall an derselben Stelle. */
+.hfa-leiste { display: flex; gap: 6px; max-width: 92vw; }
+.hfa-leiste .hfa-werkzeug { pointer-events: auto; min-width: 76px; min-height: 52px; }
+.hfa-leiste .hfa-werkzeug[aria-current] { background: #ffd36b; }
+.hfa-leiste .hfa-werkzeug:disabled { opacity: 0.6; }
+
+.hfa-leiste button > :first-child {
+  width: 32px;
+  height: 32px;
+}
+
+/* Handy hoch: Die Leiste steht über dem Daumenknopf rechts. */
+@media (orientation: portrait) and (max-width: 500px) {
+  .hill-zu-fuss:has(> .hfa-leiste) { margin-bottom: 64px; }
+}

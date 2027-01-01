@@ -171,6 +171,11 @@ export class Runner {
     });
   }
 
+  /** Ob diese Baustelle jemand anderem gehört; allein ist alles das eigene. */
+  foreignSite(_owner: string): boolean {
+    return false;
+  }
+
   /** „Zuerst bauen“ auf einer Baustelle. */
   rush(area: number, id: number): boolean {
     return this.change(() => eile(this.works, this.works.hills[area]!, id));

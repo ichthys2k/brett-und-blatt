@@ -511,6 +511,8 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 
 „Meine Fabrik“ führt nach `?fabrik=wahl`. Ohne bisherige Fabrik geht es direkt ins Fabrikspiel (`?aufbau=1&anlieferung=1&auftrag=1&bahn=1`: ein Werkort für Graben und Fabrik, Baukosten aus dem Beutel, Träger, Geländeaufträge). Liegt eine bisherige Fabrik da, wählt man; sie bleibt samt Regeln unter `?fabrik=1&bahn=1`. Bestehende Stände werden nur mit Zustimmung des Auftraggebers umgestellt.
 
+**Eine Leiste (`FactoryBar.tsx`):** Im Fabrikspiel zu Fuß stehen „Graben“, „Bauen“, „Gleise verlegen“ und „Lager“ an der Grabstelle, in der Fabrik und unterwegs an derselben Stelle unten; wo man gerade ist, ist gelb. Wer nicht dort steht, wo ein Knopf wirkt, wird hingebracht; die früheren Wege „Zur Fabrik“ und „Zur Grabstelle“ entfallen dort. „Lager“ öffnet nur vor einem Lager. Alles Weitere (Siedlung, Großprojekt, neuer Bauplatz) steht darüber.
+
 ## Fabrik in der offenen Welt (D4, zweiter und dritter Teil)
 
 Unter `#/welt/mutschelbach?fabrik=1` („Meine Fabrik“: Kachel und Menü der Stadt, dort mit `&bahn=1`), nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.

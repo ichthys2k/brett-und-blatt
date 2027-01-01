@@ -484,7 +484,13 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
 /* Handy quer: rechts stehen Leuteband und Daumenknöpfe. Der Weg rückt oben daneben; Drache und Pferd ruft man dann im Menü. */
 @media (orientation: landscape) and (max-height: 500px) {
   .mutschelbach-werk-reise { top: 92px; right: calc(max(10px, env(safe-area-inset-right)) + 100px); }
-  *:has(> .mutschelbach-werk-reise) > :is([data-drache='rufen'], [data-pferd='rufen']) { display: none; }
+  *:has(> .mutschelbach-werk-reise) > :is([data-drache='rufen'], [data-pferd='rufen']),
+  [data-eigene-wege] :is([data-drache='rufen'], [data-pferd='rufen']) { display: none; }
+}
+
+/* Handy hoch mit eigener Leiste (Fabrik): Dort liegen die Rufknöpfe auf Kamera und Hand; man ruft im Menü. */
+@media (orientation: portrait) and (max-width: 500px) {
+  [data-eigene-wege] :is([data-drache='rufen'], [data-pferd='rufen']) { display: none; }
 }
 
 /* „Du folgst …“: oben zwischen den Menüknöpfen und der Minikarte, dort liegen keine Daumenknöpfe. */

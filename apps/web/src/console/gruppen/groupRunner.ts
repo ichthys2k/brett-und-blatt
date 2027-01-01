@@ -47,7 +47,7 @@ const sentAs = (move: FactoryMove): string => JSON.stringify(move.k === 'railBui
 
 export class GroupRunner extends Runner {
   /** `purse`: der eigene Beutel, nur zum Anzeigen; abgebucht wird in der Reihe. */
-  constructor(private readonly site: Pick<GroupSite, 'factory' | 'build'>, private readonly own: OwnMoves, purse: Purse | null = null) {
+  constructor(private readonly site: Pick<GroupSite, 'factory' | 'build' | 'foreignSite'>, private readonly own: OwnMoves, purse: Purse | null = null) {
     super(site.factory!.works);
     this.purse = purse;
     this.open = this.openSites();
@@ -138,6 +138,10 @@ export class GroupRunner extends Runner {
 
   override found(move: FoundMove, done?: () => void): boolean {
     return this.send(move, 'other', done);
+  }
+
+  override foreignSite(owner: string): boolean {
+    return this.site.foreignSite(owner);
   }
 
   override rush(area: number, id: number): boolean {
