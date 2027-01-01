@@ -15,7 +15,7 @@ import { REACH_M, distance, inReach, withinReach, type Spot } from './aim';
 import { freeUnits } from './carry';
 import type { BuildRefusal, Deed, Refusal } from './deeds';
 import { planTargets, type PlanShape, isBatter } from './plan';
-import { heapSpot, nextOrderJob, orderState, renewJob, scopedSite, type OrderJob, type OrderScope, type OrderSite, type OrderState } from './orders';
+import { heapSpot, nextOrderJob, orderState, renewJob, scopedSite, type OrderJob, type OrderScope, type OrderSite, type OrderState, spareUnits } from './orders';
 import { layAt } from './heaps';
 import { type Depot, broughtTo, goodsLeft, jobPoints, needsFactory, type JobSite } from './jobs';
 import { canPay, give, pay, sizeOf, waresOf, type Need } from './recipes';
@@ -798,6 +798,24 @@ export class DigWork implements LiveField {
     return nextOrderJob(this.ordersNow, scope?.soil ?? this.soilNow, scope ? scopedSite(this.orderSite, scope) : this.orderSite);
   }
 
+  /** Welche Stoffe ein Lager nimmt; setzt, wer die Aufträge abarbeiten lässt. */
+  keeps: ((material: MaterialId, i: number, j: number) => boolean) | null = null;
+
+  /** So viele Einheiten dieses Stoffs liegen übrig und können ins Lager. */
+  spare(material: MaterialId): number {
+    return spareUnits(this.ordersNow, this.soilNow, this.orderSite, material);
+  }
+
+  /** Nimmt höchstens `units` aus einem Aushubhaufen; zurück kommt, wie viele es waren. */
+  takeSoil(i: number, j: number, material: MaterialId, units: number): number {
+    const there = this.soilNow.find((h) => h[0] === i && h[1] === j && h[2] === material)?.[3] ?? 0;
+    const taken = Math.min(units, there);
+    if (taken <= 0) return 0;
+    this.soilNow = changeSoil(this.soilNow, i, j, material, -taken)!;
+    this.count++;
+    return taken;
+  }
+
   orderState(id: string): OrderState | null {
     this.finishOrders();
     const order = this.ordersNow.find((o) => o.id === id);
@@ -819,6 +837,7 @@ export class DigWork implements LiveField {
     return {
       cm: (i, j) => this.cm(i, j),
       top: (i, j) => this.orderEntry(i, j)?.site.top(i, j).material ?? null,
+      keeps: (material, i, j) => this.keeps?.(material, i, j) ?? false,
       blocked: (kind, i, j) => {
         const entry = this.orderEntry(i, j);
         if (!entry || !this.mayChange(i, j) || standsOn(this.stationsNow, i, j) || this.helpedAt(i, j)) return true;

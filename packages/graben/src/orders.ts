@@ -3,8 +3,8 @@
  * Erdhaufen im selben Schritt. So liegt nie etwas unterwegs, und Neuladen ändert nichts. Wer die Handgriffe ausführt und wie
  * schnell (Arbeiter, Lasttiere), bestimmt der Aufrufer; hier steht nur, was als Nächstes dran ist.
  *
- * Aushub kommt als Erdhaufen an den Rand des Auftrags und wird von dort verschüttet. Gegraben wird nur, solange eine
- * Aufschüttung (auch eine Kippe) noch Platz für den Stoff hat. Rein, ohne three und DOM.
+ * Aushub kommt als Erdhaufen an den Rand des Auftrags und wird von dort verschüttet oder ins Lager getragen. Gegraben wird nur,
+ * solange eine Aufschüttung (auch eine Kippe) noch Platz für den Stoff hat oder ein Lager ihn nimmt (`keeps`; Erde nimmt keines). Rein, ohne three und DOM.
  */
 import { ORDER_TOLERANCE, UNITS_PER_WARE, type MaterialId, type TerrainOrder } from '@brett-und-blatt/gelaende';
 import type { SoilHeap } from '@brett-und-blatt/werkort';
@@ -38,6 +38,8 @@ export interface OrderSite {
   blocked(kind: 'dig' | 'dump', i: number, j: number): boolean;
   /** Fällbare Bäume an diesem Punkt, die noch stehen. */
   trees(i: number, j: number): readonly WildTree[];
+  /** Nimmt ein Lager diesen Stoff? Dann wird auch gegraben, wenn ihn keine Aufschüttung braucht. */
+  keeps?(material: MaterialId, i: number, j: number): boolean;
 }
 
 /** Womit gerade geplant wird, wenn mehrere zugleich arbeiten; ohne diese Angabe gilt alles. */
@@ -88,6 +90,20 @@ function demand(all: readonly Open[], soil: readonly SoilHeap[], material: Mater
   return wanted - soil.reduce((sum, h) => (takers.some((o) => accepts(o.order, h[2])) ? sum + h[3] : sum), 0);
 }
 
+/** So viele Einheiten dürfen jetzt ausgehoben werden: für Aufschüttungen, sonst fürs Lager. */
+function wanted(all: readonly Open[], soil: readonly SoilHeap[], site: OrderSite, material: MaterialId, i: number, j: number): number {
+  const needed = demand(all, soil, material);
+  return needed > 0 ? needed : site.keeps?.(material, i, j) ? UNITS_PER_WARE : 0;
+}
+
+/** So viele Einheiten dieses Stoffs liegen in Haufen übrig, die keine Aufschüttung braucht. */
+export function spareUnits(orders: readonly TerrainOrder[], soil: readonly SoilHeap[], site: OrderSite, material: MaterialId): number {
+  const there = soil.reduce((n, h) => (h[2] === material ? n + h[3] : n), 0);
+  const all = ranked(orders, site);
+  // Nimmt kein offener Auftrag den Stoff mehr, ist alles übrig.
+  return all.some((o) => accepts(o.order, material) && o.fills.length > 0) ? Math.max(0, Math.min(there, -demand(all, soil, material))) : there;
+}
+
 function jobOf(o: Open, all: readonly Open[], soil: readonly SoilHeap[], site: OrderSite): OrderJob | null {
   const order = o.order.id;
   // Bäume zuerst: Unter einem Stamm wird weder gegraben noch geschüttet.
@@ -103,7 +119,7 @@ function jobOf(o: Open, all: readonly Open[], soil: readonly SoilHeap[], site: O
   for (const { i, j, over } of o.cuts) {
     const material = site.top(i, j);
     if (material === null) continue;
-    const units = Math.min(over, UNITS_PER_WARE, demand(all, soil, material));
+    const units = Math.min(over, UNITS_PER_WARE, wanted(all, soil, site, material, i, j));
     if (units > 0) return { order, kind: 'dig', i, j, units };
   }
   return null;
@@ -141,7 +157,7 @@ export function renewJob({ order: id, kind, i, j, units, from: planned }: OrderJ
     return from && accepts(order, from[2]) ? { order: id, kind, i, j, units: Math.min(-over, UNITS_PER_WARE, units, from[3]), from } : null;
   }
   const material = site.top(i, j);
-  const n = material === null ? 0 : Math.min(over, UNITS_PER_WARE, demand(ranked(orders, site), soil, material));
+  const n = material === null ? 0 : Math.min(over, UNITS_PER_WARE, wanted(ranked(orders, site), soil, site, material, i, j));
   return n > 0 ? { order: id, kind, i, j, units: n } : null;
 }
 

@@ -1,0 +1,1 @@
+**01.01.2027 – Geländeaufträge: Aushub ins Lager (Refs #2577).** Was keine Aufschüttung braucht und eine Ware ist, tragen die Arbeiter ins Lagerhaus bzw. Baulager (`packages/graben/src/orders.ts`, `keeps`; `packages/fabrik-gelaende/src/erdarbeit.ts`). Keine neue Speicherfassung.

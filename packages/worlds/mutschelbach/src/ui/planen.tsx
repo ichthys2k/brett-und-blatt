@@ -55,7 +55,7 @@ function stateText(work: DigWork, order: TerrainOrder, helpers: Helpers): string
   if (!reach.includes(true)) return `${rest}. Zu weit von deiner Fabrik für die Arbeiter.`;
   switch (work.orderState(order.id)) {
     case 'no-destination':
-      return `${rest}. Wohin mit der Erde? Gib dazu eine Kippe in Auftrag.`;
+      return `${rest}. Wohin damit? Gib eine Kippe in Auftrag oder baue ein Lagerhaus (Erde nimmt es nicht).`;
     case 'no-material':
       return `${rest}. Es fehlt Erde. Gib dazu ein Abtragen in Auftrag.`;
     case 'blocked':

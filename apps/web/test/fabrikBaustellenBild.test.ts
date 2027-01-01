@@ -76,6 +76,7 @@ describe('Baustellen im Bild', () => {
     const erdarbeit = new Erdarbeit(works, {
       orders: [{ id: 'a', origin: 'manual', ref: '', by: '', prio: 1, paused: false, done: false, dumpMaterials: [], targets: [{ i: i + 6, j, cm: 0 }], walled: [] }],
       soil: [job.from], changes: 0, cm: (a, b) => works.field.cm(a, b), nextOrderJob: () => job, workOrder: () => job,
+      keeps: null, spare: () => 0, takeSoil: () => 0,
     });
     scene.update();
     const bare = scene.root.count;
