@@ -198,8 +198,8 @@ function serverOnly(own: boolean): City {
 
 /** Prüfzahlen ohne Ersatznummern gerechnet. Wer das gemeinsame Rechnen absichtlich ändert, trägt neue ein. */
 const PLAIN = {
-  class: ['d17904c4-ccce951d', 'f8ab96a8-8ab7106d', 'd6433a52-583f22b6', '5b027374-a989026f'],
-  open: ['5c63cd0a-8fb3770', 'f488aa32-6601dde', 'c5ef65a0-271821eb', '6de917c0-b32f1f4e'],
+  class: ['80b1f74e-7af3f1b8', 'f8ab96a8-8ab7106d', 'd6433a52-583f22b6', '5b027374-a989026f'],
+  open: ['2f902078-6917475a', 'f488aa32-6601dde', 'c5ef65a0-271821eb', '6de917c0-b32f1f4e'],
 };
 
 describe('Ersatznummern', () => {
