@@ -2,12 +2,12 @@
  * Die Fabrik am Hang in 3D: Boden aus dem Geländefeld, Bänder, Häuser, Waren und Hinweise als wenige instanzierte Netze. Häuser und
  * Hilfen kommen aus dem Echazwerk; die flachen Teile seiner Szene (Fernbild, Schatten, Zaun) passen nicht an einen Hang.
  */
-import { BUILDING, BUILDINGS, isHandover, laneDir, laneTier, levelOf, type BuildingNode } from '@brett-und-blatt/fabrik';
+import { BUILDING, BUILDINGS, isHandover, laneDir, laneTier, levelOf } from '@brett-und-blatt/fabrik';
 import { CELL_M } from '@brett-und-blatt/gelaende';
 import { TerrainSource, KACHEL, WELT_SEED, baueKachel, seedNumber, withTerrain, zieheAbbauNach, type KachelNetz, type Welt } from '@brett-und-blatt/world-mutschelbach';
 import {
   BatchedMesh, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, Frustum, Group, InstancedBufferAttribute, InstancedMesh,
-  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Texture,
+  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Sphere, Vector3, type Material, type Object3D, type PerspectiveCamera, type Texture,
 } from 'three';
 import { hausGeometrie, warenfarbe } from '../echazwerk/haeuser';
 import { FarmScene } from './farmScene';
@@ -15,7 +15,8 @@ import { STAU, STUECK, type Bau, type Lauf, type Puls } from '@brett-und-blatt/f
 import { punktAufStrang, pxJeFeld, stufeFuer, wegDerWare, type Stufe } from '../echazwerk/stufen';
 import { bakeLight } from './light';
 import { EMPTY, FLOWS, STUCK, beltGeometry, beltMaterial, bendOf, heightOn, rampsOf, type Bend } from './belts';
-import { HANG, TAL, type Hill, type Trouble } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { HANG, TAL, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
+import { lampGeometry, lampHeight, lampMaterial, lampOf } from './lamps';
 import { WaterScene } from './waterScene';
 import { villageAt } from './village';
 import { VillageScene } from './villageScene';
@@ -175,15 +176,61 @@ export interface Models {
   hopper: Object3D;
 }
 
-const SIGNS: Record<Trouble, { shape: 0 | 1; color: string }> = {
-  blocked: { shape: 0, color: '#e2331f' },
-  missing: { shape: 0, color: '#8d8d95' },
-  empty: { shape: 0, color: '#8d8d95' },
-  starved: { shape: 1, color: '#f5b81f' },
-  full: { shape: 0, color: '#e2331f' },
-  noheap: { shape: 0, color: '#8d8d95' },
-  dry: { shape: 1, color: '#2f9bff' },
-};
+/** Die Statuslampen eines Bauplatzes: ein Netz, ein Zeichenaufruf. */
+export class LampLayer {
+  readonly mesh: Mesh;
+  private readonly form;
+  private readonly height = { value: 1 };
+  private readonly bob = { value: 0 };
+
+  constructor(private readonly hill: Hill) {
+    // Jedes Haus mit Lampe ist mindestens 2 × 2 Felder groß.
+    this.form = lampGeometry(Math.ceil(hill.area.side ** 2 / 4));
+    this.mesh = new Mesh(this.form.geometry, lampMaterial(this.height, this.bob));
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+  }
+
+  /** Liest den Zustand der Häuser ab; auf die Grafikkarte geht nur, was sich geändert hat. */
+  read(): void {
+    const { geometry, lamps } = this.form;
+    const { site, area: { side } } = this.hill;
+    const list = lamps.array;
+    let n = 0;
+    let changed = false;
+    const put = (i: number, value: number): void => {
+      const exact = Math.fround(value);
+      if (list[i] === exact) return;
+      list[i] = exact;
+      changed = true;
+    };
+    for (const b of site.buildings.values()) {
+      const lamp = lampOf(this.hill, b);
+      if (lamp === null) continue;
+      put(n, (b.at % side) + b.type.width / 2);
+      put(n + 1, levelOf(site, b.at, b.type) / 100 + lampHeight(b.type.id));
+      put(n + 2, Math.floor(b.at / side) + b.type.height / 2);
+      put(n + 3, lamp);
+      n += 4;
+    }
+    geometry.instanceCount = n / 4;
+    this.mesh.visible = n > 0;
+    if (!changed) return;
+    lamps.addUpdateRange(0, n);
+    lamps.needsUpdate = true;
+  }
+
+  /** Einmal je Bild. `pixels` ist die Höhe des Bilds. */
+  show(pixels: number, tick: number, still: boolean): void {
+    this.height.value = pixels;
+    this.bob.value = still ? 0 : Math.sin(tick / 6) * 0.12;
+  }
+
+  dispose(): void {
+    this.form.geometry.dispose();
+    (this.mesh.material as Material).dispose();
+  }
+}
 
 /** Ein Stück Linie am Boden: Punkte in Metern der Welt. */
 export interface Course {
@@ -357,7 +404,7 @@ export class AreaScene {
   /** Pflöcke rings um jede Halde, damit man auch die leere findet. */
   private readonly pegs: InstancedMesh;
   private readonly goods: InstancedMesh;
-  private readonly signs: readonly InstancedMesh[];
+  private readonly lamps: LampLayer;
   private readonly quarryParts: InstancedMesh[] = [];
   private bau: Bau | null = null;
   private tiles: Tile[] = [];
@@ -392,9 +439,8 @@ export class AreaScene {
     this.goods.instanceMatrix.setUsage(DynamicDrawUsage);
     this.goods.setColorAt(0, COLORS[0]!);
     this.goods.instanceColor!.setUsage(DynamicDrawUsage);
-    const glow = this.keep(new MeshBasicMaterial());
-    // Rotes Achteck: steht still. Gelber Kegel, Spitze nach unten: wartet auf etwas.
-    this.signs = [new OctahedronGeometry(0.42), new ConeGeometry(0.4, 0.75, 4).rotateX(Math.PI)].map((g) => this.instances(this.keep(g), glow, 600));
+    this.lamps = this.keep(new LampLayer(hill));
+    this.plot.add(this.lamps.mesh);
     for (const model of [models.crane, models.hopper]) {
       model.traverse((o) => {
         if (o instanceof Mesh) this.quarryParts.push(this.instances(o.geometry as BufferGeometry, o.material as Material, 60));
@@ -540,7 +586,7 @@ export class AreaScene {
       const old = this.pulse;
       this.pulse = pulse;
       if (!old || old.straenge.some((v, i) => v !== pulse.straenge[i])) this.paint();
-      this.placeSigns();
+      this.lamps.read();
       this.village.set(villageAt(this.hill), tick);
       this.project.set(sitePicture(this.hill));
     }
@@ -548,7 +594,7 @@ export class AreaScene {
     this.project.update(tick, still);
     this.water.show(tick, still);
     this.work.update(tick, still);
-    for (const mesh of this.signs) mesh.position.y = still ? 0 : Math.sin(tick / 6) * 0.12;
+    this.lamps.show(pixels, tick, still);
     this.placeGoods(run, tick, most);
   }
 
@@ -603,25 +649,6 @@ export class AreaScene {
       set.state.needsUpdate = true;
     }
     this.counts.stuck = this.pulse?.straenge.reduce((n, v) => n + (v & STAU ? 1 : 0), 0) ?? 0;
-  }
-
-  /** Zeichen über Häusern, die stehen oder warten. */
-  private placeSigns(): void {
-    for (const mesh of this.signs) mesh.count = 0;
-    for (const b of this.hill.site.buildings.values() as Iterable<BuildingNode>) {
-      const trouble = this.hill.trouble(b);
-      if (!trouble) continue;
-      const { shape, color } = SIGNS[trouble];
-      const mesh = this.signs[shape]!;
-      const top = b.type.id === BUILDING.quarry ? 3.6 : 3;
-      mesh.setMatrixAt(mesh.count, this.matrix.makeTranslation((b.at % this.side) + b.type.width / 2, levelOf(this.hill.site, b.at, b.type) / 100 + top, Math.floor(b.at / this.side) + b.type.height / 2));
-      mesh.setColorAt(mesh.count++, new Color(color));
-    }
-    for (const mesh of this.signs) {
-      mesh.visible = mesh.count > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    }
   }
 
   private placeGoods(run: Lauf | null, tick: number, most: number): void {

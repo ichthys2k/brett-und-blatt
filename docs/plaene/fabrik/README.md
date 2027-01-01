@@ -39,6 +39,7 @@ Stand 31.12.2026. Vor dem Anfangen hier nachsehen, damit nichts doppelt gebaut w
 |---|---|---|
 | Oberfläche P0 | OpenCode | fertig: `scripts/fabrik-ui-probe.mjs`, Werte bestätigt |
 | Oberfläche P1 · Überall E1, E2 · Figurensicht 1, 2 · Gelände G1 · Bahn B1, B3 | OpenCode | auf `main` |
+| Oberfläche P6 | OpenCode | gebaut, noch nicht zusammengeführt; Messung auf echten Geräten offen |
 | Träger P1 | OpenCode | gebaut im Zweig `claude/project-thread-cp1it6-traeger-p1`, Pull Request mit den Folgepaketen |
 | Figurensicht 3 | Claude (Thread „Baugrenzen“) | auf `main` |
 | Figurensicht 4 | Claude (Thread „Baugrenzen“) | gebaut, PR offen; echte Geräte und echter Controller offen |
