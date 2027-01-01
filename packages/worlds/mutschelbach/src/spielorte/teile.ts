@@ -20,6 +20,8 @@ export interface Bauwerk {
   nurWelt?: boolean;
   /** Nur in der Miniaturwelt: In der Welt steht es schon (anders gebaut). */
   nurMiniatur?: boolean;
+  /** Steht auf der höchsten statt der tiefsten Stelle (Podest am Hang). */
+  oben?: boolean;
 }
 
 export interface OrtSpiel {

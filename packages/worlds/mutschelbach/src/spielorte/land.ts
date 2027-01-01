@@ -3,7 +3,7 @@
  * Schmuck zum Spiel und die Wahrzeichen des Orts. Die Orte selbst stehen in `land-*.ts`.
  */
 import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
-import { baenke, teil, tisch, type Bauwerk, type OrtSpiel, type SpielOrt } from './teile';
+import { TOWN, baenke, teil, tisch, type Bauwerk, type OrtSpiel, type SpielOrt } from './teile';
 
 /** Ein Teil vom Tisch aus gesehen: Bausatz, Modell, x, z, Größe, Drehung, im Weg, Höhe. */
 export type Deko = readonly [kit: string, model: string, x: number, z: number, scale: number | KenneyVec3, rotY?: KenneyRotY, solid?: boolean, y?: number];
@@ -21,6 +21,8 @@ export interface LandVorgabe {
   schmuck: readonly Deko[];
   /** Wahrzeichen, relativ zur Mitte des Schauplatzes; jedes steht auf seiner tiefsten Stelle. */
   bauten: () => Bauwerk[];
+  /** Am Hang: Tisch auf einem Steinpodest. */
+  podest?: boolean;
   boden: string;
   himmel?: SpielOrt['miniatur']['himmel'];
   /** Gestreutes in der Ferne der Miniaturwelt. */
@@ -43,7 +45,12 @@ export function landOrt(v: LandVorgabe): SpielOrt {
     ankunft: [1.4, 2.4],
     spiele,
     bauwerke: () => [
-      { name: 'tisch', teile: [...tisch(mitte, 1.4), ...baenke(mitte, 1.1)], nurWelt: true },
+      {
+        name: 'tisch',
+        teile: [...tisch(mitte, 1.4), ...baenke(mitte, 1.1), ...(v.podest ? [teil(TOWN, 'wall-block', mitte.x, -1.2, mitte.z, [4.2, 1.2, 4.2])] : [])],
+        nurWelt: true,
+        ...(v.podest ? { oben: true } : {}),
+      },
       { name: 'schmuck', teile: v.schmuck.map(([kit, model, x, z, scale, rotY = 0, solid = false, y = 0]) => teil(kit, model, mitte.x + x, y, mitte.z + z, scale, rotY, solid)) },
       ...v.bauten(),
     ],
