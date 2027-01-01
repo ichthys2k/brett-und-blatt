@@ -2,6 +2,7 @@
  * Schrift und Zeichen der Karte: Namen der Länder, Viertel und Orte, je Zoomstufe nur die passenden und nie übereinander.
  * Die Auswahl (`sichtbareEintraege`) ist rein; gezeichnet wird mit `maleEintraege`.
  */
+import { SCHOENBERG } from '../schoenberg/plan';
 import { MAP_ICON_PATHS, type MapIconId } from '@brett-und-blatt/hud/light';
 import { SHARED_MINES } from '../abbauberge';
 import { TEEHAUS } from '../biome/bambusberge';
@@ -178,6 +179,7 @@ function sammleEintraege(welt: Welt): KartenEintrag[] {
     punkt('burg', 'Burg Achalm', ACHALM.x, ACHALM.z + 12, 'dungeon', '#7a6a58', { bis: 3 }),
     ...BERGE.map((b) => punkt(b.id, b.id === 'rossberg' ? 'Roßberg' : 'Georgenberg', b.x, b.z, 'berg', '#7a6a58', { bis: 13, rang: 2 })),
     ...(NEUE_LANDSCHAFT ? abbauberge() : []),
+    punkt('schoenbergturm', 'Schönbergturm', SCHOENBERG.x, SCHOENBERG.z, 'berg', '#5f9a80', { bis: 6, rang: 3 }),
     punkt('echaz', 'Echaz', ...ECHAZ[2]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 }),
     punkt('neckar', 'Neckar', ...NECKAR.find(([x]) => x === 170)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }),
     ...(NEUE_LANDSCHAFT ? [punkt('donau', 'Donau', ...DONAU.find(([x]) => x === 280)!, 'tropfen', '#2b7bbd', { bis: 13, rang: 2 }), punkt('erms', 'Erms', ...ERMS[5]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 3 }), punkt('wiesaz', 'Wiesaz', ...WIESAZ[4]!, 'tropfen', '#2b7bbd', { bis: 6, rang: 4 })] : []),

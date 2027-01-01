@@ -233,6 +233,8 @@ import { istErsetzt } from '../fachwerk/brettgasse';
 import { haustueren, type Haustuer } from '../nebenwelt/stuben';
 import { Fachwerk } from './Fachwerk';
 import { TuebingerTor } from './TuebingerTor';
+import { Schoenbergturm } from './Schoenbergturm';
+import { imSchoenberg, schoenbergColliders } from '../schoenberg/plan';
 import { StadtSieb, type Sieb } from './StadtSieb';
 import { HANDY_FERN, HANDY_SICHT, ORTS_SICHT_HANDY, REGEN_GELAENDE, handyTeile, istOrtsTeil } from '../sicht';
 import { SPARSAM_FERN, SPARSAM_KLEIN, SPARSAM_SICHT, weiterSehen } from '../grafik';
@@ -577,7 +579,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       blockiert: (x, z, radius, unten) => {
         const y = unten + radius;
         const hart = welt.kollision.blockedAt(x, z, radius, y) || biomKollision.blockedAt(x, z, radius, y) || Boolean(werkKollision?.blockedAt(x, z, radius, y));
-        if (hart || inKartenOrt(x, z, unten + radius, radius) || imBaustein(x, z, unten) || imTor(x, z, unten) || imSeeBau(x, z, unten)) return true;
+        if (hart || inKartenOrt(x, z, unten + radius, radius) || imBaustein(x, z, unten) || imTor(x, z, unten) || imSeeBau(x, z, unten) || imSchoenberg(x, z, unten + radius, welt.relief, radius)) return true;
         const fern = fernKacheln.at(Math.floor(x / ABSCHNITT), Math.floor(z / ABSCHNITT));
         if (!fern) return false;
         let k = fernKollision.current.get(fern);
@@ -616,7 +618,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       state.current.pos = [sx, Math.max(sy, state.current.pos[1]), sz];
       return {
       spawn: [sx, state.current.pos[1] + 0.05, sz] as [number, number, number],
-      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y), ...kartenColliders()],
+      colliders: [...dauerColliders(welt), ...plaetze.colliders, ...(mitmachen.gasthof?.colliders ?? []), ...(muehlenBau?.colliders ?? []), ...parcoursColliders(), ...turmColliders(welt.relief.y), ...parkColliders(golfLage, welt.relief.y, golfDeko), ...huegelColliders(welt.relief.y), ...kartenColliders(), ...schoenbergColliders(welt.relief)],
       platforms: PLATTFORMEN,
       sections: weltAbschnitte({ relief: welt.relief, blocker: [...welt.blocker, ...biome.blocker, ...(werkBlocker ?? [])] }, undefined, (ix, iz) => fernJetzt.current.at(ix, iz)?.blocker ?? [], [
         // Dächer, Obergeschosse und Dinge ohne eigenen Block (`../festigkeit.ts`).
@@ -837,6 +839,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
         {siebAn && <Fachwerk welt={welt} sieb={sieb?.current ?? undefined} state={state} />}
         {siebAn && <TuebingerTor />}
+        <Schoenbergturm relief={welt.relief} sparsam={sparsam} />
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
         {(onLadeschritt || SPAETER) && <StadtFertig onLadeschritt={onLadeschritt} />}
@@ -964,7 +967,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     // Von der Spielseite Turmbau: auf die Dammkrone, das Fenster zur Runde geht gleich auf.
     if (arrival === 'stausee') return { x: SEE_START.x, z: SEE_START.z, yaw: SEE_START.yaw };
     // Aus einem Link („Hin da“ unter „Was ist neu?“): Turmplatz oder ein Ziel der Schnellreise.
-    const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival === 'schule' || arrival === 'stocherkahn' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
+    const link = arrival && (arrival === 'turmplatz' || arrival === 'ruebenacker' || arrival === 'schule' || arrival === 'stocherkahn' || arrival === 'schoenbergturm' || arrival.startsWith('reise-')) ? linkAnkunft(holeSpielWelt(), arrival) : null;
     if (link) return { x: link.x, z: link.z, yaw: link.yaw };
     // Zurück vom Hof: am Schild der eigenen Parzelle, die Beete vor sich. Weiter nördlich stünde die Kamera in der Mauer.
     if (arrival === 'feldflur') {
