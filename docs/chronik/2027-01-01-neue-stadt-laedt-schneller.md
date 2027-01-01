@@ -1,0 +1,1 @@
+**01.01.2027 – Neue Stadt lädt schneller (Refs #2945).** Die Begrünung suchte jede Stelle gegen alle belegten Flächen ab und rechnete dieselben Geländehöhen viele Male. Belegtes liegt jetzt in Kacheln, Höhen werden gemerkt (`packages/worlds/mutschelbach/src/stadtNeu/gruen.ts`); die Stadt ist Teil für Teil dieselbe. Ihr Aufbau dauert auf dem Prüfrechner 0,4 statt 2,0 s.

@@ -12,6 +12,7 @@ import { runMinePurge } from './lib/minePurge';
 import { runWorksitePurge } from './lib/worksiteStore';
 import { runMediaPurge } from '../../../packages/games/grosser-preis/src/mediaStore';
 import { startAppUpdates } from './lib/appUpdate';
+import { inOwnBenchmark } from './lib/frameGuard';
 import './lib/look';
 import './lib/shell';
 import './lib/figureCalmStore';
@@ -62,7 +63,8 @@ void runMinePurge();
 startExtensionBridge();
 
 // Service Worker: speichert die App für die Nutzung ohne Internet; Updates holt und meldet `appUpdate` (#175).
-startAppUpdates();
+// Nicht in den Stationen des Benchmarks: Ein Update aus dem Rahmen würde die Seite darüber mitten im Lauf neu laden.
+if (!inOwnBenchmark()) startAppUpdates();
 
 // Pinch-to-Zoom unterbinden, damit sich das Layout nicht versehentlich verschiebt (#267).
 disablePinchZoom();

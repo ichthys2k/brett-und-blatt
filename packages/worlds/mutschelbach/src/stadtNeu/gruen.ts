@@ -208,6 +208,10 @@ const VIERTEL: readonly { id: string; gebiet: Rechteck; motive: readonly Motiv[]
   { id: 'abenteuer', gebiet: { x0: 44, z0: -24, x1: 110, z1: 110 }, motive: [LAGER, FELSEN, ALTER_BAUM, WIESE], hoechstens: 28 },
 ];
 
+/** Kantenlänge der Such-Kacheln und Mindestabstand eines Motivs zu Belegtem, in Metern. */
+const KACHEL = 8;
+const ABSTAND = 0.9;
+
 const trifft = (a: Rechteck, b: Rechteck, p: number): boolean => a.x0 - p < b.x1 && a.x1 + p > b.x0 && a.z0 - p < b.z1 && a.z1 + p > b.z0;
 
 const vorDerTuer = (cx: number, cz: number, w: number, d: number, front: Seite): Rechteck => ({
@@ -221,12 +225,43 @@ const vorDerTuer = (cx: number, cz: number, w: number, d: number, front: Seite):
 export function gruenBau(gesperrt: readonly Rechteck[], y: Hoehe): Bau {
   const b = new Bau();
   const belegt: Rechteck[] = [...gesperrt, ...PLAETZE, ...[...WUNSCH_HAEUSER, ...FREIE_PLAETZE].map((h) => vorDerTuer(h.cx, h.cz, h.w, h.d, h.front))];
+  // Belegtes in Kacheln einsortiert: Die Suche fragt nur nach, was in der Nähe steht (sonst braucht sie Sekunden beim Laden).
+  const kacheln = new Map<number, Rechteck[]>();
+  const schluessel = (i: number, j: number): number => (i + 512) * 1024 + j + 512;
+  const merke = (o: Rechteck): void => {
+    for (let i = Math.floor(o.x0 / KACHEL); i <= Math.floor(o.x1 / KACHEL); i += 1) {
+      for (let j = Math.floor(o.z0 / KACHEL); j <= Math.floor(o.z1 / KACHEL); j += 1) {
+        const k = schluessel(i, j);
+        const da = kacheln.get(k);
+        if (da) da.push(o);
+        else kacheln.set(k, [o]);
+      }
+    }
+  };
+  for (const o of belegt) merke(o);
+  const frei = (f: Rechteck): boolean => {
+    for (let i = Math.floor((f.x0 - ABSTAND) / KACHEL); i <= Math.floor((f.x1 + ABSTAND) / KACHEL); i += 1) {
+      for (let j = Math.floor((f.z0 - ABSTAND) / KACHEL); j <= Math.floor((f.z1 + ABSTAND) / KACHEL); j += 1) {
+        if (kacheln.get(schluessel(i, j))?.some((o) => trifft(f, o, ABSTAND))) return false;
+      }
+    }
+    return true;
+  };
+  // Dieselben Punkte werden viele Male geprüft; die Geländehöhe ist teuer.
+  const erhoeht = new Map<string, boolean>();
+  const hoch = (x: number, z: number): boolean => {
+    const k = `${x},${z}`;
+    let h = erhoeht.get(k);
+    if (h === undefined) erhoeht.set(k, (h = y(x, z) > 0.05));
+    return h;
+  };
   /** Frei, innerhalb der Mauer mit etwas Abstand und eben (keine Kante des Kirchbergs darunter). */
   const passt = (f: Rechteck): boolean => {
+    if (!frei(f)) return false;
     const ecken = [[f.x0, f.z0], [f.x1, f.z0], [f.x0, f.z1], [f.x1, f.z1]] as const;
     if (!ecken.every(([x, z]) => inMauer(x - 2, z) && inMauer(x + 2, z) && inMauer(x, z - 2) && inMauer(x, z + 2))) return false;
-    for (let x = f.x0; x <= f.x1; x += 1) for (let z = f.z0; z <= f.z1; z += 1) if (y(x, z) > 0.05) return false;
-    return !belegt.some((o) => trifft(f, o, 0.9));
+    for (let x = f.x0; x <= f.x1; x += 1) for (let z = f.z0; z <= f.z1; z += 1) if (hoch(x, z)) return false;
+    return true;
   };
   for (const v of VIERTEL) {
     b.from = `stadtneu-gruen-${v.id}`;
@@ -250,7 +285,7 @@ export function gruenBau(gesperrt: readonly Rechteck[], y: Hoehe): Bau {
                 b.blocker.push({ x0: x + dx - rx, z0: z + dz - rz, x1: x + dx + rx, z1: z + dz + rz, y0: 0, y1: hoch, from: b.from });
               },
             });
-            belegt.push(flaeche);
+            merke(flaeche);
             n += 1;
             break;
           }

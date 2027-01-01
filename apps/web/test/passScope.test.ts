@@ -32,6 +32,7 @@ const DEVICE_KEYS: Record<string, readonly string[]> = {
   'Nur diese Sitzung (sessionStorage)': ['party-stimme', 'raum-einladungen', 'raum-spiel', 'konto-vorgang', 'nachladefehler', 'lernhub-stapel', 'lernwahl', 'preis-tafelwahl', 'stadt-ankunft', 'welt-rueckweg', 'figurenzauber-karte:*', 'graben-heimweg', 'tueftel-herkunft', 'hinweise-gesperrt', 'fehlermeldungen', 'pass-geloescht'],
   'Neben einer Fabrik, nach deren Kennung (gehört damit zum Pass, `factoryStore.ts`): wann Boden verändert wurde, fürs Zuwachsen der Erde': ['fabrik:gruen:', 'fabrik:gruen:*'],
   '„Vorleser prüfen“ (nur Betreiber-Geräte): Markier-Schlüssel und Vorgemerktes, für alle Pässe am Gerät': ['vorleser-pruefung', 'vorleser-markiert'],
+  'Letzter Lauf des Benchmarks: misst das Gerät, ohne Namen oder Pass': ['benchmark'],
   'Prüf- und Rückschalter': ['angeln', 'bauen', 'bauwerkzeuge', 'beute', 'formen', 'gross', 'katalog', 'kenneybrezelbach', 'kenneydorf', 'kenneyklotz', 'kenneykulisse', 'kreislauf', 'landschaften', 'licht', 'orte', 'parcours', 'platz', 'tag', 'tiere', 'tische', 'ueberleben', 'umgebung', 'wasser', 'weltklaenge', 'werkzeug', 'wetter', 'zaehmen'],
   'Klassenstufe der eingebauten Rätsel: bewusst nur auf dem Gerät gemerkt, nicht im Pass': ['klassenstufe'],
   'Stufe der Aufgaben in den Geschichten: Einstellung dieses Geräts, nicht im Pass und nie verschickt': ['geschichten-stufe'],
