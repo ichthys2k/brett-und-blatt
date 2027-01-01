@@ -1,5 +1,5 @@
 /*
- * Die Spieltische der neuen Stadt (`stadt=neu`, #2577): je Platz aus `stadtNeu/spielPlaetze.ts` ein Tisch mit zwei
+ * Die Spieltische der neuen Stadt (#2577): je Platz aus `stadtNeu/spielPlaetze.ts` ein Tisch mit zwei
  * Bänken und sparsamem Schmuck. Die Miniaturwelt ist ein Ausschnitt der neuen Stadt um den Tisch.
  */
 import { STADT_PLAETZE } from '../stadtNeu/spielPlaetze';

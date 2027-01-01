@@ -1,5 +1,5 @@
 /*
- * Die Hand in der neuen Stadt (`stadt=neu`, #2577): Neues Setzen lehnt schon das Gerät ab, allein wie in der Gruppe. Regeln
+ * Die Hand in der neuen Stadt (#2577): Neues Setzen lehnt schon das Gerät ab, allein wie in der Gruppe. Regeln
  * und Gründe in `fabrik-gelaende/src/stadtSperre.ts`; ohne den Schalter bleibt alles, wie es ist.
  */
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';

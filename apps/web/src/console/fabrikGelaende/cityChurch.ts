@@ -1,11 +1,12 @@
 /*
- * Die Marienkirche in der neuen Stadt (#2577, nur mit `stadt=neu` und `grossprojekt=1`): Der Kirchplatz bleibt leer, bis jemand
+ * Die Marienkirche in der neuen Stadt (#2577, nur mit `grossprojekt=1`, nicht mit `stadt=alt`): Der Kirchplatz bleibt leer, bis jemand
  * an seinem Bauplatz das Großprojekt „church“ beliefert; die Kirche wächst dann auf dem Kirchberg statt auf der Baustelle. Nur
  * die Anzeige ändert sich, Regeln und Spielstand bleiben. Ohne three und React.
  */
 import { PROJECTS, progressOf, type Progress } from '@brett-und-blatt/fabrik-gelaende/projects';
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { KIRCHPLATZ } from '@brett-und-blatt/world-mutschelbach';
+import { stadtNeuAn } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
 import { projectAt, projectsOn, type ProjectView } from './projectSite';
 
 /** So viel größer als auf der Baustelle: rund 25 m lang und 27 m hoch. */
@@ -13,7 +14,7 @@ export const CHURCH_SCALE = 1.5;
 /** Mitte zwischen Westwand und Ostende des Turms, in den Maßen der Zeichnung. */
 const MIDDLE = 5.5;
 
-export const cityChurchOn = (): boolean => projectsOn() && /[?&]stadt=neu(&|$)/.test(globalThis.location?.hash ?? '');
+export const cityChurchOn = (): boolean => projectsOn() && stadtNeuAn(globalThis.location?.hash ?? '');
 
 const sum = (parts: readonly number[]): number => parts.reduce((a, b) => a + b, 0);
 

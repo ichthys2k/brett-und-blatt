@@ -1,5 +1,5 @@
 /*
- * Zeichnet das Tübinger Tor der neuen Stadt (`tor/bauen.ts`, Testschalter `stadt=neu`): ein Netz, ein Zeichenaufruf.
+ * Zeichnet das Tübinger Tor der neuen Stadt (`tor/bauen.ts`, #2577): ein Netz, ein Zeichenaufruf.
  */
 import { mitWetter } from '@brett-und-blatt/kenney3d';
 import { useEffect, useMemo } from 'react';

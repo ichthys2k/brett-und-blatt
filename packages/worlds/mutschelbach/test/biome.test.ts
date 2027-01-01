@@ -1,7 +1,7 @@
 import { hasKenneyModel } from '@brett-und-blatt/kenney3d/light';
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { istWesenArt, tierInfo } from '@brett-und-blatt/weltbau';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { baueBiome, gesperrt } from '../src/biome';
 import { BIOME, GLEIT_ZONE } from '../src/biome/index';
 import { ACHALM } from '../src/geografie';
@@ -10,6 +10,11 @@ import { weltColliders } from '../src/physik';
 import { WASSER_Y } from '../src/relief';
 import { SITZ_REICHWEITE, sitzplaetze } from '../src/sitzen';
 import { buildWelt } from '../src/welt';
+
+// Geprüft wird die alte Stadt (in der neuen stehen zwei Pfosten der Streuobstwiese in der Ostmauer).
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 const welt = buildWelt();
 const alles = baueBiome(welt, BIOME);

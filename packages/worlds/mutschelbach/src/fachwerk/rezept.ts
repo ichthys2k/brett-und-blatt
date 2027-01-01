@@ -1,5 +1,5 @@
 /*
- * Mittelalterliche Häuser aus einem Rezept (#2577, Testschalter `stadt=neu`): Gefache als Balkenlisten, dazu je Haus Maße,
+ * Mittelalterliche Häuser aus einem Rezept (#2577): Gefache als Balkenlisten, dazu je Haus Maße,
  * Farben und Belegung. Aus demselben Rezept baut `bauen.ts` alle Detailstufen, und der Texturatlas wird aus denselben
  * Balkenlisten gemalt. Rein, ohne three und DOM.
  */

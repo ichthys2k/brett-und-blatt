@@ -6,7 +6,7 @@
 
 import { STADT_NEU } from './stadtNeu/an';
 
-// Mit `stadt=neu` rücken zwei Tafeln, die sonst im Kirchberg bzw. im Nordtor stünden.
+// In der neuen Stadt rücken zwei Tafeln, die sonst im Kirchberg bzw. im Nordtor stünden.
 export const TUEFTEL_PLAETZE: Readonly<Record<string, readonly [number, number]>> = {
   'erste-bretter': [-61, 83],
   'flinke-saege': [-94, -13],

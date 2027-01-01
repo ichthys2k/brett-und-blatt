@@ -1,5 +1,5 @@
 /*
- * Der Stadtplan der neuen Stadt (`stadt=neu`, #2577) nach dem genehmigten Modell: Viertel, Mauerring, Tore, Trennzeilen
+ * Der Stadtplan der neuen Stadt (#2577) nach dem genehmigten Modell: Viertel, Mauerring, Tore, Trennzeilen
  * mit geknickten Durchgängen und der Kirchberg. Nur Daten und kleine Rechnungen in Spielmetern (x Ost, z Süd), ohne
  * Abhängigkeiten, weil auch `an.ts` sie liest.
  */

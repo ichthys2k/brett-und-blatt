@@ -1,5 +1,5 @@
 /*
- * Die Bauten der neuen Stadt (`stadt=neu`) nach `plan.ts`: Mauerring mit Ecktürmen und Torhäusern, gepflasterte Wege,
+ * Die Bauten der neuen Stadt nach `plan.ts`: Mauerring mit Ecktürmen und Torhäusern, gepflasterte Wege,
  * Kirchberg mit Stützmauern und Treppe, hölzerner Glockenturm und die Trennzeilen aus Häusern. Rein, ohne three und DOM.
  */
 import { Bau, platte, satteldach, turm } from '../bau';

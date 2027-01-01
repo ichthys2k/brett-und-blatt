@@ -91,7 +91,7 @@ const ALLE: readonly Schauplatz[] = [
 ];
 
 /**
- * In der neuen Stadt (`stadt=neu`) weichen die Plätze der alten Stadt denen in den sieben Vierteln
+ * In der neuen Stadt weichen die Plätze der alten Stadt denen in den sieben Vierteln
  * (`stadtNeu/spielPlaetze.ts`); das Wirtshaus behält seinen Skattisch.
  */
 export const schauplaetze = (neu: boolean): readonly Schauplatz[] =>

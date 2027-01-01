@@ -19,7 +19,7 @@ Vier Rastplätze, eigene Bestzeit, Geist des eigenen besten Laufs, drei Sterne a
 Wandsprung-Kamin, Wasserbecken, Wandlauf-Wand, Ausguck über dem Aufwind, Hecht-Sims und drei Verstecke. An der oberen Ecke
 führt eine Leiter zum Üben direkt hinauf.
 
-Mit dem Testschalter `stadt=neu` steht dieselbe Strecke vor der Mauer, südlich vom Gartentor (`src/stadtNeu/an.ts`,
+In der neuen Stadt (Standard, nicht mit `stadt=alt`) steht dieselbe Strecke vor der Mauer, südlich vom Gartentor (`src/stadtNeu/an.ts`,
 `PARCOURS_VERSATZ`); alle Maße in `parcours.ts` bleiben die des Kirchviertels und werden beim Laden verschoben.
 
 ## Umbau am 25.12.2026

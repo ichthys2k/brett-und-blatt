@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NEUE_HAEUSER } from '../src/fachwerk/brettgasse';
 import { nebenweltAn } from '../src/nebenwelt/index';
 import { haustueren, stuben, stubenNetz, HAUSSTUBE_DECKE } from '../src/nebenwelt/stuben';
 import { neueStadt } from '../src/stadtNeu/viertel';
 import { buildWelt } from '../src/welt';
+
+// Die zwölf Haustüren der Brettgasse werden an der alten Stadt gezählt.
+vi.hoisted(() => {
+  Object.assign(globalThis, { location: { hash: '#/welt/mutschelbach?stadt=alt' } });
+});
 
 const trifft = (b: { x0: number; z0: number; x1: number; z1: number }, x: number, z: number, r = 0.35) =>
   x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r;
