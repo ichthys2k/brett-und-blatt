@@ -30,8 +30,9 @@ export function useRecorded(text: string | null): boolean {
 /**
  * `scope`: Stand, zu dem der Fortschritt gehört. `visible`: Mats steht gerade da. `building`: in der Bauansicht.
  * Zurück kommt seine Karte, weggeschickt der Knopf, der ihn zurückholt; `null`, wenn er nichts zu sagen hat.
+ * `then`: wer nach der Starthilfe weiterführt (der Zug); dann entfällt der Satz „Deine Fabrik läuft!“.
  */
-export function useFactoryGuide(runner: Runner | null, scope: string, visible: boolean, building: boolean): ReactNode {
+export function useFactoryGuide(runner: Runner | null, scope: string, visible: boolean, building: boolean, then?: () => ReactNode): ReactNode {
   const [saved, setSaved] = useState<{ scope: string; state: GuideState }>(() => ({ scope, state: loadGuide(scope) }));
   if (saved.scope !== scope) setSaved({ scope, state: loadGuide(scope) });
   const { state } = saved;
@@ -64,13 +65,15 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
 
   const step = stepFor(state, runner?.purse ?? null);
   const line = step === null ? DONE_LINE : runner && carrying(step.id, runner.works, (id) => runner.isOwnSite(id)) ? CARRY_LINE : building ? step.line : OPEN_LINE;
-  const shown = visible && runner !== null && !state.hidden;
+  const handsOver = step === null && then !== undefined;
+  const shown = visible && runner !== null && !state.hidden && !handsOver;
   const items = useMemo(() => (shown ? [{ speaker: SPEAKER, text: line }] : []), [shown, line]);
   const { speaks, say } = useQuestVoice(items);
   const recorded = useRecorded(shown ? line : null);
   const bild = useGeberBild(SPEAKER, true, QUEST_FIGURES[SPEAKER]!.portrait);
 
   if (!visible || !runner) return null;
+  if (handsOver) return then();
   const portrait = bild!;
   const hide = (hidden: boolean) => change((old) => ({ ...old, hidden }));
   if (state.hidden) {

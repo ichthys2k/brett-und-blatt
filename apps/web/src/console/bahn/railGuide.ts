@@ -35,6 +35,7 @@ export const OPEN_RAIL_LINE = 'Hallo! Für deinen Zug fehlt noch etwas. Tippe au
 export const DONE_BUILDING_LINE = 'Alles da! Tippe auf „Fertig“ und dann auf „Gleise verlegen“.';
 export const READY_LINE = 'Alles da! Tippe jetzt auf „Gleise verlegen“.';
 export const RUNNING_LINE = 'Dein Zug fährt! Lauf zu den Gleisen und schau ihm zu.';
+export const PROJECT_LINE = 'Dein Zug fährt! Jetzt etwas Großes: „Bauen“, „Mehr“, „Großprojekt“.';
 
 /** `building`: in der Bauansicht. */
 export function nearLine(need: RailNeed, building: boolean): string {
