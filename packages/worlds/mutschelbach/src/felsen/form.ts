@@ -120,10 +120,15 @@ function block(seed: number): V[] {
   return out;
 }
 
-/** Ein fertiges Netz im Einheitskasten. */
-export function felsNetz({ form, stufe, farbe, moos, variante }: FelsArt): FelsNetz {
-  const seed = variante * 17 + form.length;
-  const ecken = form === 'block' ? block(seed) : kugel(Math.max(0, Math.min(3, stufe))).map(verbeulen(form, seed));
+/** Die Form ohne Farbe je Art: Felsen gleicher Form in anderer Farbe rechnen sie nicht neu. */
+const formen = new Map<string, Float32Array>();
+
+/** Ecken der verbeulten Kugel oder des Blocks, in den Einheitskasten eingepasst. */
+function felsForm(form: FelsForm, stufe: number, seed: number): Float32Array {
+  const art = `${form}.${stufe}.${seed}`;
+  const fertig = formen.get(art);
+  if (fertig) return fertig;
+  const ecken = form === 'block' ? block(seed) : einmalJeEcke(kugel(Math.max(0, Math.min(3, stufe))), verbeulen(form, seed));
   // Genau in den Einheitskasten einpassen.
   const min: V = [Infinity, Infinity, Infinity];
   const max: V = [-Infinity, -Infinity, -Infinity];
@@ -132,6 +137,26 @@ export function felsNetz({ form, stufe, farbe, moos, variante }: FelsArt): FelsN
   ecken.forEach((p, i) => {
     for (let k = 0; k < 3; k += 1) positions[i * 3 + k] = (p[k]! - min[k]!) / (max[k]! - min[k]! || 1) - (k === 1 ? 0 : 0.5);
   });
+  formen.set(art, positions);
+  return positions;
+}
+
+/** Jede Ecke liegt in mehreren Dreiecken; die Verformung (Rauschen) rechnet je Ort nur einmal. */
+function einmalJeEcke(ecken: readonly V[], verforme: (v: V) => V): V[] {
+  const neu = new Map<string, V>();
+  return ecken.map((v) => {
+    const k = `${v[0]},${v[1]},${v[2]}`;
+    let p = neu.get(k);
+    if (!p) neu.set(k, (p = verforme(v)));
+    return p;
+  });
+}
+
+/** Ein fertiges Netz im Einheitskasten. */
+export function felsNetz({ form, stufe, farbe, moos, variante }: FelsArt): FelsNetz {
+  const seed = variante * 17 + form.length;
+  // Eine eigene Kopie: Aufrufer dürfen ihr Netz verändern.
+  const positions = felsForm(form, stufe, seed).slice();
   const normals = new Float32Array(positions.length);
   const colors = new Float32Array(positions.length);
   const MOOS = [88, 122, 52];

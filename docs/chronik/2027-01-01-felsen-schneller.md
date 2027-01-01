@@ -1,0 +1,1 @@
+**01.01.2027 – Felsen in Mutschelbach entstehen schneller (Refs #2945).** `packages/worlds/mutschelbach/src/felsen/form.ts` rechnet die Verformung je Ecke nur einmal und je Felsform nur einmal über alle Farben; die Netze sind Zahl für Zahl dieselben. Im Rechentest etwa halb so lange.
