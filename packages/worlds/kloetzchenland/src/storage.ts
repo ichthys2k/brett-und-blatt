@@ -133,6 +133,8 @@ export interface KloetzchenStoreProfile {
   storageKey: string;
   seed: string;
   allowGuestsBuild: boolean;
+  /** Übungswelt: immer frisch, nichts wird gespeichert. */
+  ephemeral?: boolean;
 }
 
 export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED, allowGuestsBuild = true, gen: VoxelGeneratorVersion = 1): KloetzchenDocument {
@@ -319,7 +321,7 @@ const readStoredText = (key: string): string | null =>
 /** Lädt den gespeicherten Stand; ohne Stand eine frische Welt (mit `freshGen` 2: Landschaften, 3.F; 3: tiefe Höhlen). */
 export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile, freshGen: VoxelGeneratorVersion = 1): KloetzchenDocument {
   const fresh = (): KloetzchenDocument => createStarterKloetzchenDoc(profile?.seed, profile?.allowGuestsBuild, freshGen);
-  if (typeof window === 'undefined') return fresh();
+  if (typeof window === 'undefined' || profile?.ephemeral) return fresh();
   try {
     const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
     const raw = readStoredText(key);
@@ -365,8 +367,8 @@ export function isRoomOfWorld(profile: Pick<KloetzchenStoreProfile, 'storageKey'
 }
 
 /** Speichert das Dokument; `false`, wenn der Speicher des Geräts es nicht aufnimmt (voll oder privater Modus). */
-export function saveStoredKloetzchenDoc(doc: KloetzchenDocument, profile?: Pick<KloetzchenStoreProfile, 'storageKey'>): boolean {
-  if (typeof window === 'undefined') return true;
+export function saveStoredKloetzchenDoc(doc: KloetzchenDocument, profile?: Pick<KloetzchenStoreProfile, 'storageKey' | 'ephemeral'>): boolean {
+  if (typeof window === 'undefined' || profile?.ephemeral) return true;
   try {
     const key = profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY;
     const text = serializeKloetzchenDoc(doc);
