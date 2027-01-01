@@ -165,3 +165,8 @@
   .trl-card { min-height: 2.75rem; padding: 0.2rem 0.6rem; font-size: 1rem; }
   .trl-submit { min-height: 2.5rem; }
 }
+
+/* Der Vorlese-Knopf bleibt klein, statt eine ganze Zeile zu füllen (Handy quer). */
+.trl .bub-game-button-icon {
+  align-self: center;
+}

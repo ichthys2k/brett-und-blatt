@@ -1,5 +1,5 @@
 import type { CompanionReaction } from '@brett-und-blatt/engine';
-import { SharedGoalBar, answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionBody, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { intoViewOnMount, SharedGoalBar, answerPartKind, answerSpeechParts, type BoardProps, type GameUi, LearnPicker, math, optionOfPart, QuestionBody, questionSpeechParts, RoundWall, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { answerMsOf, BUTTON_LEARN_MIN, buttonLearningReport, type ButtonMove, type ButtonState } from '../rules';
 import './styles.css';
@@ -145,7 +145,7 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
           </p>
           {question.info && <p className="bqz-info bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>{math(question.info)}</p>}
           {next && (
-            <button type="button" className="bqz-next bub-game-button bub-game-primary" onClick={() => next.onMove({ type: 'next' })}>
+            <button ref={intoViewOnMount} type="button" className="bqz-next bub-game-button bub-game-primary" onClick={() => next.onMove({ type: 'next' })}>
               Weiter ▸
             </button>
           )}

@@ -111,8 +111,9 @@ function MissionNotice({ minutes, onClose }: { minutes: number; onClose: () => v
 }
 
 /** Ruhiger Hinweis, dass eine Quest geschafft ist (#1652): kein Vollbild, kein Klang, kein Fokus. */
-function QuestNotice({ title, onClose }: { title: string; onClose: () => void }) {
-  const text = t('quests.notice', { title });
+function QuestNotice({ titles, onClose }: { titles: string[]; onClose: () => void }) {
+  // Mehrere auf einmal als eine Meldung: Gestapelt verdecken sie am Handy das Siegerfenster samt „Revanche“.
+  const text = titles.length === 1 ? t('quests.notice', { title: titles[0]! }) : t('quests.notice.many', { count: titles.length });
   useAnnounceOnce(text);
   return (
     <KnsBanner
@@ -130,12 +131,14 @@ function QuestNotice({ title, onClose }: { title: string; onClose: () => void })
           {t('quests.notice.open')}
         </KnsButton>
       }
-    />
+    >
+      {titles.length > 1 ? <p>{titles.join(' · ')}</p> : null}
+    </KnsBanner>
   );
 }
 
 /** Neu geschaffte Quests des aktiven Passes als Titel; bei ausgeblendetem Quest-Buch bleibt es still. */
-function useQuestNotices(): { titles: string[]; close: (title: string) => void } {
+function useQuestNotices(): { titles: string[]; close: () => void } {
   const [titles, setTitles] = useState<string[]>([]);
   useEffect(() => {
     const collect = () => {
@@ -149,7 +152,7 @@ function useQuestNotices(): { titles: string[]; close: (title: string) => void }
     collect();
     return onQuestCompleted(collect);
   }, []);
-  return { titles, close: (title) => setTitles((prev) => prev.filter((x) => x !== title)) };
+  return { titles, close: () => setTitles([]) };
 }
 
 /**
@@ -176,7 +179,7 @@ export function ConsoleNotices() {
   if (storageFull) notices.push(<StorageFullNotice key="storage-full" />);
   if (updateReady) notices.push(<UpdateNotice key="update" />);
   if (mission.count > 0 && missionClosed !== missionKey && MISSION_ROUTES.has(route.name)) notices.push(<MissionNotice key="mission" minutes={mission.minutes} onClose={() => setMissionClosed(missionKey)} />);
-  for (const title of quests.titles) notices.push(<QuestNotice key={`quest:${title}`} title={title} onClose={() => quests.close(title)} />);
+  if (quests.titles.length > 0) notices.push(<QuestNotice key="quests" titles={quests.titles} onClose={quests.close} />);
   if (reward && REWARD_ROUTES.has(route.name)) notices.push(<RewardNoticeBanner key="reward" notice={reward} onClose={() => setReward(null)} />);
 
   return (
