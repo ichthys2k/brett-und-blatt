@@ -156,7 +156,7 @@ const TOPICS: { id: Topic; label: string }[] = [
   { id: 'netze', label: '📦 Netze' },
   { id: 'schraegbild', label: '📐 Schrägbild' },
   { id: 'ansichten', label: '🧱 Drei Ansichten' },
-  { id: 'koerper', label: '🔺 Körper' },
+  { id: 'koerper', label: '▲ Körper' },
   { id: 'kopf', label: '🧠 Kopfgeometrie' },
 ];
 
