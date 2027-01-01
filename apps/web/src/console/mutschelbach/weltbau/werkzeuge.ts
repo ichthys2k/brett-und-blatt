@@ -29,7 +29,7 @@ export function specsFuer(z: EditorZustand, x: number, zz: number): TeilSpec[] {
     return [spec];
   }
   if (z.werkzeug === 'haus') return haus({ ...z.haus, x, z: zz, y: hoehe });
-  if (z.werkzeug === 'vorlage' && z.vorlage) return stempeln(z.vorlage, x, zz, z.viertel).map((t) => ({ ...t, pos: [t.pos[0], t.pos[1] + hoehe, t.pos[2]] as [number, number, number] }));
+  if (z.werkzeug === 'vorlage' && z.vorlage) return stempeln(z.vorlage, x, zz, z.viertel, z.gespiegelt).map((t) => ({ ...t, pos: [t.pos[0], t.pos[1] + hoehe, t.pos[2]] as [number, number, number] }));
   return [];
 }
 

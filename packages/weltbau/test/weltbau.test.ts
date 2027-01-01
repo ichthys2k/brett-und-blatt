@@ -253,6 +253,13 @@ describe('Hausbau', () => {
     expect(haus({ x: 0, z: 0, breite: 2, tiefe: 2, etagen: 1, tuer: 'n', stil: 'holz', dach: 'keins', kamin: true }).some((t) => t.model === 'chimney')).toBe(false);
   });
 
+  it('Vorlage gespiegelt stempeln: Plätze und Blickrichtung links/rechts vertauscht, Vorlage unverändert', () => {
+    const v = { id: 'v', name: 'V', teile: [{ kit: 'fantasy-town-kit', model: 'wall', pos: [2, 0, 1] as [number, number, number], rotY: 0 as const }] };
+    expect(stempeln(v, 10, 10, 0, true)[0]).toMatchObject({ pos: [8, 0, 11], rotY: 180 });
+    expect(stempeln(v, 10, 10, 0)[0]).toMatchObject({ pos: [12, 0, 11], rotY: 0 });
+    expect(v.teile[0]!.pos).toEqual([2, 0, 1]);
+  });
+
   it('Dach über Auswahl und Vorlage stempeln', () => {
     const doc = setzen(leer, haus({ x: 0, z: 0, breite: 3, tiefe: 3, etagen: 1, tuer: 's', stil: 'holz', dach: 'keins', kamin: false })).doc;
     const sel = angewendet(doc).teile.filter((t) => t.neuImDokument);

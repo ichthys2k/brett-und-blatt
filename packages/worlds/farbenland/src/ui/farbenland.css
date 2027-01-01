@@ -721,3 +721,6 @@
 .fbl-phone-portrait .hud-alert {
   font-size: 0.8rem;
 }
+
+/* Kurve des eigenen Flächenanteils */
+.fbl-area { display: flex; align-items: center; gap: 6px; padding: 2px 8px; font-weight: 700; pointer-events: none; }

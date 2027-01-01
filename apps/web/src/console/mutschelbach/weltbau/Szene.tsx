@@ -700,14 +700,26 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, camera]);
 
-  // Werkzeugwechsel räumt Vorschau und Hover auf.
+  /*
+   * Werkzeugwechsel räumt Vorschau und Hover auf. Beim Setzen bleibt das Geisterbild dagegen an der Zeigerstelle und folgt
+   * Drehen, Höhe, Größe und Wahl sofort, nicht erst bei der nächsten Mausbewegung.
+   */
   const werkzeug = zustand.current.werkzeug;
   useEffect(() => {
-    setVorschau(null);
     setHover(null);
-    hinweisMelden(null);
+    const z = zustand.current;
+    const p = (z.werkzeug === 'setzen' || z.werkzeug === 'haus' || z.werkzeug === 'vorlage') && zeiger.current ? gelaendePunkt(zeiger.current) : null;
+    if (!p) {
+      setVorschau(null);
+      hinweisMelden(null);
+      return;
+    }
+    const [x, zz] = gerastet(z, p[0], p[1]);
+    const v = vorschauFuer(z, x, zz);
+    setVorschau({ ...v, x, z: zz });
+    hinweisMelden(v);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [werkzeug, zustand.current.palette, zustand.current.haus, zustand.current.rotY, zustand.current.viertel, zustand.current.raster, zustand.current.hoehe]);
+  }, [werkzeug, zustand.current.palette, zustand.current.haus, zustand.current.rotY, zustand.current.viertel, zustand.current.gespiegelt, zustand.current.raster, zustand.current.hoehe, zustand.current.skalaFaktor, zustand.current.fest, zustand.current.vorlage]);
 
   /** Pinselring (außen: Wirkung, innen: volle Stärke) und Rampenlinie, dem Boden folgend. */
   function zeigeRinge() {
