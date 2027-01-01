@@ -8,6 +8,7 @@ import { DrawTask, ReadTask, RuleTask, type SketchKind } from './FaltSchraegbild
 import { paths } from '../../lib/router';
 import { BuildTask, CompleteTask, JudgeTask, LayTask, RepairTask, type TaskKind, type TaskProps } from './FaltAufgaben';
 import { FaltBoard } from './FaltBoard';
+import { CubesTask, PickTask, WalkTask, type HeadKind } from './FaltKopf';
 import { CheckNet, CountBody, ExploreBodies, NameBody, NetBody, SpinBody, type BodyKind } from './FaltKoerperTypen';
 import { EdgeTask, LineTask } from './FaltKanten';
 import { CubeMatchTask, LetterTask, PipTask, PlaceTask, TipTask } from './FaltWuerfel';
@@ -149,16 +150,17 @@ function Collection({ progress, onReset }: { progress: FaltProgress; onReset: ()
   );
 }
 
-type Topic = 'netze' | 'schraegbild' | 'ansichten' | 'koerper';
+type Topic = 'netze' | 'schraegbild' | 'ansichten' | 'koerper' | 'kopf';
 
 const TOPICS: { id: Topic; label: string }[] = [
   { id: 'netze', label: '📦 Netze' },
   { id: 'schraegbild', label: '📐 Schrägbild' },
   { id: 'ansichten', label: '🧱 Drei Ansichten' },
   { id: 'koerper', label: '🔺 Körper' },
+  { id: 'kopf', label: '🧠 Kopfgeometrie' },
 ];
 
-type ExerciseKind = SketchKind | ViewKind | BodyKind;
+type ExerciseKind = SketchKind | ViewKind | BodyKind | HeadKind;
 
 interface Exercise {
   id: string;
@@ -225,6 +227,18 @@ const BODY_RULES = (
   </KnsSection>
 );
 
+const HEAD_EXERCISES: Exercise[] = [
+  { id: 'walk', label: 'Käfer auf Kanten', render: (level, onSolved) => <WalkTask level={level} onSolved={onSolved} /> },
+  { id: 'cubes', label: 'Würfel zählen', render: (level, onSolved) => <CubesTask level={level} onSolved={onSolved} /> },
+  { id: 'pick', label: 'Gebäude finden', render: (level, onSolved) => <PickTask level={level} onSolved={onSolved} /> },
+];
+
+const HEAD_RULES = (
+  <KnsSection title="So gehst du vor">
+    <p>Stell dir alles erst im Kopf vor und antworte dann. Wenn es nicht klappt, nimm Würfel oder eine Schachtel in die Hand und probier es nach.</p>
+  </KnsSection>
+);
+
 const SKETCH_RULES = (
   <KnsSection title="So zeichnest du ein Schrägbild">
     <ul className="kns-falt-facts">
@@ -260,7 +274,7 @@ export function ConsoleFalten({ topic: initial }: { topic?: string }) {
   const count = (kind: ExerciseKind) => update({ ...progress, solved: { ...progress.solved, [kind]: (progress.solved[kind] ?? 0) + 1 } });
   return (
     <ConsoleFrame tab="learn">
-      <KnsPage title="Faltwerkstatt" subtitle="Netze, Schrägbild, Ansichten und Körper. Dein Stand bleibt auf diesem Gerät.">
+      <KnsPage title="Faltwerkstatt" subtitle="Netze, Schrägbild, Ansichten, Körper und Kopfgeometrie. Dein Stand bleibt auf diesem Gerät.">
         <div className="kns-falt-actions" role="group" aria-label="Thema">
           {TOPICS.map((t) => (
             <KnsButton key={t.id} variant={t.id === topic ? 'primary' : 'secondary'} aria-pressed={t.id === topic} onClick={() => (window.location.hash = t.id === 'netze' ? paths.faltwerkstatt : `${paths.faltwerkstatt}/${t.id}`)}>
@@ -269,6 +283,7 @@ export function ConsoleFalten({ topic: initial }: { topic?: string }) {
           ))}
         </div>
         {topic === 'koerper' && <Exercises list={BODY_EXERCISES} intro={BODY_RULES} progress={progress} onSolved={count} />}
+        {topic === 'kopf' && <Exercises list={HEAD_EXERCISES} intro={HEAD_RULES} progress={progress} onSolved={count} />}
         {topic === 'schraegbild' && <Exercises list={SKETCH} intro={SKETCH_RULES} progress={progress} onSolved={count} />}
         {topic === 'ansichten' && <Exercises list={VIEW_EXERCISES} intro={VIEW_RULES} progress={progress} onSolved={count} />}
         {topic === 'netze' && (
