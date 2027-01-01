@@ -2,10 +2,11 @@
 import { placementBox } from '@brett-und-blatt/kenney3d/light';
 import { Bau } from '../bau';
 import { SCHAUPLAETZE } from '../schauplaetze';
+import { STADT_PLAETZE } from '../stadtNeu/spielPlaetze';
 import { mitBlockern, type Welt } from '../welt';
 import type { SpielOrt } from './teile';
 
-export const platzVon = (ort: SpielOrt) => SCHAUPLAETZE.find((p) => p.id === ort.platz)!;
+export const platzVon = (ort: SpielOrt) => SCHAUPLAETZE.find((p) => p.id === ort.platz) ?? STADT_PLAETZE.find((p) => p.id === ort.platz)!;
 
 /** Mitte des Spieltischs in Weltmetern. */
 export function tischMitte(ort: SpielOrt): { x: number; z: number } {

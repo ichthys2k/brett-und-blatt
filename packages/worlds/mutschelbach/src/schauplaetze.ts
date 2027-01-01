@@ -6,6 +6,7 @@
  */
 
 import { STADT_NEU } from './stadtNeu/an';
+import { ALTE_STADTPLAETZE, STADT_PLAETZE } from './stadtNeu/spielPlaetze';
 export interface Schauplatz {
   id: string;
   name: string;
@@ -20,7 +21,7 @@ export interface Schauplatz {
 
 const s = (id: string, name: string, x: number, z: number, halb: number, ...spiele: string[]): Schauplatz => ({ id, name, x, z, halb, spiele });
 
-export const SCHAUPLAETZE: readonly Schauplatz[] = [
+const ALLE: readonly Schauplatz[] = [
   // Ortschaften der Ortsportale (`orte.ts`): Platz der Ortschaft, halbe Seite = Platz + 20 m, wo keine Bahntrasse oder Wasser im Weg ist.
   s('betzingen', 'Betzingen', -420, -70, 33, 'pairs'),
   s('pfullingen', 'Pfullingen', 170, 375, 33, 'whisper-wood'),
@@ -88,6 +89,15 @@ export const SCHAUPLAETZE: readonly Schauplatz[] = [
   s('nebelschlucht', 'Nebelschlucht an der Hängebrücke', -1438, -122, 25, 'four-in-a-row'),
   s('wolkenstadt', 'Wolkenstadt an den Tafelbergen', -900, -2594, 35, 'six-player-chess', 'category-sprint'),
 ];
+
+/**
+ * In der neuen Stadt (`stadt=neu`) weichen die Plätze der alten Stadt denen in den sieben Vierteln
+ * (`stadtNeu/spielPlaetze.ts`); das Wirtshaus behält seinen Skattisch.
+ */
+export const schauplaetze = (neu: boolean): readonly Schauplatz[] =>
+  neu ? [...ALLE.filter((p) => !ALTE_STADTPLAETZE.includes(p.id)).map((p) => (p.id === 'wirtshaus' ? { ...p, spiele: ['skat'] } : p)), ...STADT_PLAETZE] : ALLE;
+
+export const SCHAUPLAETZE: readonly Schauplatz[] = schauplaetze(STADT_NEU);
 
 export function schauplatzSperren(): { x0: number; z0: number; x1: number; z1: number; name: string; ganz: true }[] {
   return SCHAUPLAETZE.map((p) => ({ x0: p.x - p.halb, z0: p.z - p.halb, x1: p.x + p.halb, z1: p.z + p.halb, name: p.name, ganz: true }));
