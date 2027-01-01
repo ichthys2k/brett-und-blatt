@@ -68,7 +68,9 @@ export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
       const verschoben: KenneyBox = { min: [box.min[0] + dx, box.min[1], box.min[2] + dz], max: [box.max[0] + dx, box.max[1], box.max[2] + dz] };
       // Unter der Spielfläche bleibt es leer.
       const drunter = Math.abs(teil.pos[0] + dx) < halb && Math.abs(teil.pos[2] + dz) < halb;
-      if (drunter || verdeckt(verschoben, halb)) continue;
+      // Hohes, das mehr als 2 m über die Spielfläche ragt (lange Wehrgang-Dächer mit fernem Mittelpunkt), fällt weg.
+      const ragt = verschoben.max[1] > 3 && Math.min(verschoben.max[0], halb) - Math.max(verschoben.min[0], -halb) > 2 && Math.min(verschoben.max[2], halb) - Math.max(verschoben.min[2], -halb) > 2;
+      if (drunter || ragt || verdeckt(verschoben, halb)) continue;
       bleiben.push({ ...teil, pos: [teil.pos[0] + dx, teil.pos[1], teil.pos[2] + dz] });
     }
     if (!haus || bleiben.length === teile.length) out.push(...bleiben);
