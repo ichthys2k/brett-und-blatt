@@ -5,6 +5,9 @@
 import type { Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { CITY_CLOSED, cityDitch, cityHeap, cityLevel, cityPlot, cityTrouble } from '@brett-und-blatt/fabrik-gelaende/stadtSperre';
 import { STADT_NEU } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
+import { refOf } from '@brett-und-blatt/fabrik-gelaende/railPlans';
+import { cityRail } from '../bahn/railModel';
+import type { GroupRunner } from '../gruppen/groupRunner';
 import type { Runner } from './runner';
 
 /** Wie `hill.foresee`, für Geisterbild und Meldung: in der neuen Stadt gleich mit dem Grund. */
@@ -26,4 +29,15 @@ export function closeCity(runner: Runner, refuse: (reason: string) => false, on 
   runner.level = (area, cell, done) => check(cityLevel(hill(area), cell), () => level(area, cell, done));
   runner.dig = (area, cell, done) => check(cityDitch(hill(area), cell), () => dig(area, cell, done));
   runner.markHeap = (area, cell, points, done) => check(cityHeap(hill(area), cell, points), () => markHeap(area, cell, points, done));
+  if ('planRail' in runner) closeCityRails(runner as GroupRunner, check);
+}
+
+/** Die Gleisplanung der gemeinsamen Stadt: Neues planen und Geplantes bauen. Fertige Gleise und laufende Arbeiten bleiben. */
+function closeCityRails(runner: GroupRunner, check: (reason: string | null, act: () => boolean) => boolean): void {
+  const [planRail, buildPlan] = [runner.planRail.bind(runner), runner.buildPlan.bind(runner)];
+  runner.planRail = (rail, instead, done) => check(cityRail(runner.works, rail.track), () => planRail(rail, instead, done));
+  runner.buildPlan = (ref, ware) => {
+    const plan = runner.works.plans.find((p) => refOf(p) === ref);
+    return check(plan ? cityRail(runner.works, plan.track) : null, () => buildPlan(ref, ware));
+  };
 }

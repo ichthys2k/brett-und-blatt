@@ -11,6 +11,8 @@ import { CELL_M, heightAt, locate, tileKey, type LiveField } from '@brett-und-bl
 import { DOCK, type RailPlan } from '@brett-und-blatt/fabrik-gelaende/rails';
 import { blockedBy, survey } from '@brett-und-blatt/fabrik-gelaende/railPlans';
 import type { StoreRef, Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import { CITY_NO_RAIL, cityPoint, cityTrack } from '@brett-und-blatt/fabrik-gelaende/stadtSperre';
+import { STADT_NEU } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
 import { snapshot, type SuggestJob } from './railSuggest';
 
 export { blockedBy, survey };
@@ -172,13 +174,22 @@ export function planRail(works: Works, pegs: readonly Peg[], { radius = RADIUS, 
   else if (from && to && from.area === to.area) problems.push('Das Gleis führt von einem Bauplatz zu einem anderen.');
   if (pegs.length < 2 && first && from) problems.push('Setze Punkte bis zu einem Lager auf dem anderen Platz.');
   if (earth && problems.length === 0) problems.push(...earth.problems(s, instead));
+  // Mit `stadt=neu` zuerst: Kein neues Gleis durch die neue Stadt.
+  const city = STADT_NEU ? cityRail(works, track, s) : null;
+  if (city) problems.unshift(city);
   return { track, survey: s, from, to, problems };
 }
+
+/** Warum diese Strecke nicht an der neuen Stadt vorbeikommt, sonst `null`. */
+export const cityRail = (works: Works, track: Track, { line }: Survey = survey(works, track)): string | null =>
+  (cityTrack(track, line?.samples) ? CITY_NO_RAIL : null);
 
 /** Auftrag für „Weg vorschlagen“ zwischen zwei Pflöcken. */
 export function suggestJob(works: Works, from: Peg, to: Peg, { radius, grade }: { radius: number; grade: number }, site: Site & { field: LiveField } = { field: works.field, blocked: blockedBy(works) }): SuggestJob {
   const [start, end] = trackOf(works, [from, to], RADIUS, site.field).points;
-  return snapshot(site, start!, end!, radius * 100, grade);
+  // Mit `stadt=neu` sucht der Vorschlag gleich außen herum.
+  const open: typeof site = STADT_NEU ? { ...site, blocked: (i, j) => (cityPoint(i * CELL_M, j * CELL_M) ? 'protected' : site.blocked?.(i, j) ?? null) } : site;
+  return snapshot(open, start!, end!, radius * 100, grade);
 }
 
 /** Ein Vorschlag oder eine gespeicherte Planung als Pflöcke, die man ändert wie selbst gesetzte. */
