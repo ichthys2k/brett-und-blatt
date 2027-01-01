@@ -14,7 +14,8 @@ import { GLOCKE_PLAETZE } from '../glocke';
 import { GOLFPARK } from '../golf/sperre';
 import { MARKT_PLAETZE } from '../markt';
 import { BRETTGASSE_FLAECHE, LABOR_FLAECHE, ORTE, PORTALPLATZ_FLAECHE } from '../orte';
-import { SCHAUPLAETZE } from '../schauplaetze';
+import { schauplaetze } from '../schauplaetze';
+import { STADT_PLAETZE } from './spielPlaetze';
 import { CELL, type Blocker, type WeltTeil } from '../spec';
 import { TUEFTEL_PLAETZE } from '../tueftelOrte';
 import { TURMPLATZ } from '../turm/sperre';
@@ -158,7 +159,8 @@ export function freizuhalten(teile: readonly WeltTeil[], blocker: readonly Block
   for (const [id, [x, z]] of Object.entries(TUEFTEL_PLAETZE)) out.push(flaeche(`raetsel-${id}`, x, z, 2.5));
   for (const p of Object.values(GLOCKE_PLAETZE)) out.push(flaeche('geschichte-glocke', ...p[0]!, 1.2));
   for (const p of Object.values(MARKT_PLAETZE)) out.push(flaeche('geschichte-markt', ...p[0]!, 1.2));
-  for (const p of SCHAUPLAETZE) if (inMauer(p.x, p.z)) out.push(flaeche(`schauplatz-${p.id}`, p.x, p.z, p.halb));
+  // Die alten Plätze der Stadt bleiben frei (die Häuserzeilen sind darum herum gerechnet), dazu die neuen Spieltische.
+  for (const p of [...schauplaetze(false), ...STADT_PLAETZE]) if (inMauer(p.x, p.z)) out.push(flaeche(`schauplatz-${p.id}`, p.x, p.z, p.halb));
   return out;
 }
 

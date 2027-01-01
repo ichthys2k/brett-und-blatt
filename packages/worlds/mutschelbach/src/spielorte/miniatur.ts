@@ -3,7 +3,9 @@
  * bleibt frei, nahe Bauwerke rücken als Ganzes nach außen, und vorn bleibt alles unter der Sichtlinie der Kamera.
  */
 import { placementBox, type KenneyBox, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
-import type { Welt } from '../welt';
+import { holeSpielWelt, type Welt } from '../welt';
+import { mitNeuerStadt } from '../stadtNeu/viertel';
+import { STADT_PLAETZE } from '../stadtNeu/spielPlaetze';
 import type { SpielOrt } from './teile';
 import { mitSpielorten, tischMitte } from './welt';
 
@@ -73,4 +75,10 @@ export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
   }
   return out;
 }
-export { holeSpielWelt } from '../welt';
+let neueStadtWelt: Welt | undefined;
+/** Die Welt ohne Schauplätze, aus der die Miniatur eines Orts geschnitten wird: für die Tische der neuen Stadt die neue. */
+export function miniaturWelt(ort: SpielOrt): Welt {
+  if (!STADT_PLAETZE.some((p) => p.id === ort.platz)) return holeSpielWelt();
+  return (neueStadtWelt ??= mitNeuerStadt(holeSpielWelt(), true));
+}
+export { holeSpielWelt };
