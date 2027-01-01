@@ -6,7 +6,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { MessageBudget, cleanPersonName, featuresFromEnv } from '@brett-und-blatt/online';
-import { JOURNAL_DAYS, JOURNAL_MAX, Journal, shownEntries, type JournalRow, type RevertFilter } from '@brett-und-blatt/werkort';
+import { BUILT_RESET, JOURNAL_DAYS, JOURNAL_MAX, Journal, shownEntries, type JournalRow, type RevertFilter } from '@brett-und-blatt/werkort';
 import { FRIEND_ACTIONS, FRIENDS_TTL_MS, friendAct, friendCreate, friendExpired, friendSeat, friendVisit, type FriendCircle, type FriendDeps, type FriendMeeting } from '@brett-und-blatt/werkort/friends';
 import { BEAT_MS, CITY_MAX_LINES, CityRoom, readToRoom, type CitySaved, type CityStore, type Entry, type Line, type QueueState } from '@brett-und-blatt/werkort/live';
 import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
@@ -141,6 +141,30 @@ export class CityWork extends DurableObject<CityEnv> {
   /** Wo sich die Freunde gerade sehen: nur im Speicher. */
   private meeting: FriendMeeting | null = null;
 
+  constructor(ctx: DurableObjectState, env: CityEnv) {
+    super(ctx, env);
+    this.resetBuilt();
+  }
+
+  /**
+   * Einmal je Stadt: alles Gebaute löschen (`BUILT_RESET`), samt Protokoll und Meldungen. Name, Freundeskreis, Leute und
+   * Sperren bleiben. Steht im Konstruktor, damit kein Zugriff den alten Stand noch sieht.
+   */
+  private resetBuilt(): void {
+    const { sql } = this.ctx.storage;
+    if ([...sql.exec("SELECT 1 FROM sqlite_master WHERE name = 'kopf'")].length === 0) return;
+    const row = [...sql.exec<{ text: string }>("SELECT text FROM kopf WHERE schluessel = 'baureset'")][0];
+    if (row && Number(row.text) >= BUILT_RESET) return;
+    this.tables();
+    this.ctx.storage.transactionSync(() => {
+      const entries = [...sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM stand')][0]!.n;
+      for (const table of ['stand', 'reihe', 'protokoll', 'meldungen']) sql.exec(`DELETE FROM ${table}`);
+      sql.exec("DELETE FROM kopf WHERE schluessel IN ('fassung', 'reihe', 'schnitt', 'protokoll')");
+      sql.exec("INSERT OR REPLACE INTO kopf VALUES ('baureset', ?)", String(BUILT_RESET));
+      console.log(JSON.stringify({ baureset: 'stadt', eintraege: entries }));
+    });
+  }
+
   /** Erst, wenn jemand baut: Nach dem Abgleich mit einer Klasse ohne gemeinsame Stadt bleibt nichts liegen. */
   private tables(): void {
     const { sql } = this.ctx.storage;
@@ -152,6 +176,8 @@ export class CityWork extends DurableObject<CityEnv> {
     sql.exec('CREATE INDEX IF NOT EXISTS protokoll_bis ON protokoll (bis)');
     sql.exec('CREATE TABLE IF NOT EXISTS leute (wer TEXT PRIMARY KEY, zuletzt INTEGER NOT NULL, name TEXT NOT NULL, pruefwert TEXT NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS meldungen (feld TEXT PRIMARY KEY, zahl INTEGER NOT NULL, zuletzt INTEGER NOT NULL)');
+    // Eine neu angelegte Stadt ist schon leer; eine ältere hat der Konstruktor vorher geleert.
+    sql.exec("INSERT OR IGNORE INTO kopf VALUES ('baureset', ?)", String(BUILT_RESET));
   }
 
   private inTurn<T>(run: () => Promise<T>): Promise<T> {

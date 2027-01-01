@@ -33,6 +33,15 @@ export interface Umgebung {
   zufall: () => string;
   /** Womit eine noch leere Baustelle beginnt (die bisher veröffentlichte Stadt). */
   saat: () => Promise<WeltBau | null>;
+  /** Ein Stand mit kleinerer Zahl wird beim Laden einmal geleert (`BUILT_RESET`). */
+  baureset: number;
+}
+
+interface Meta {
+  stopp?: boolean;
+  zaehler?: number;
+  letzteSicherung?: number;
+  baureset?: number;
 }
 
 export const EINLADUNGEN_MAX = 100;
@@ -77,13 +86,20 @@ export class Baustelle {
 
   private async lade(): Promise<void> {
     this.stand = new Map();
-    const meta = (await this.ablage.get('meta')) as { stopp?: boolean; zaehler?: number; letzteSicherung?: number } | undefined;
+    const meta = (await this.ablage.get('meta')) as Meta | undefined;
     this.einladungen = ((await this.ablage.get('einladungen')) as Einladung[] | undefined) ?? [];
     this.stopp = meta?.stopp === true;
     this.zaehler = meta?.zaehler ?? 0;
     this.letzteSicherung = meta?.letzteSicherung ?? 0;
+    const leeren = meta !== undefined && (meta.baureset ?? 0) < this.umgebung.baureset;
+    if (leeren) {
+      // Alles Gebaute samt Verlauf und Sicherungen; Einladungen, Baustopp und Zähler bleiben.
+      for (const vorsilbe of [EINTRAG, 'j:', 's:', 'sd:']) await this.ablage.delete([...(await this.ablage.list(vorsilbe)).keys()]);
+      this.letzteSicherung = 0;
+    }
     for (const [k, v] of await this.ablage.list(EINTRAG)) this.stand.set(k.slice(EINTRAG.length), v as Eintrag);
-    if (!meta) {
+    // Nach dem Leeren steht wie beim ersten Mal die veröffentlichte Standardstadt da, falls es eine gibt.
+    if (!meta || leeren) {
       const doc = await this.umgebung.saat();
       if (doc) await this.speichere(zerlegen(doc), [...zerlegen(doc).keys()]);
       await this.speichereMeta();
@@ -99,7 +115,7 @@ export class Baustelle {
   }
 
   private speichereMeta(): Promise<void> {
-    return this.ablage.put({ meta: { stopp: this.stopp, zaehler: this.zaehler, letzteSicherung: this.letzteSicherung } });
+    return this.ablage.put({ meta: { stopp: this.stopp, zaehler: this.zaehler, letzteSicherung: this.letzteSicherung, baureset: this.umgebung.baureset } });
   }
 
   private async speichere(neu: Map<string, Eintrag>, geaendert: readonly string[]): Promise<void> {

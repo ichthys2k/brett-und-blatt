@@ -1,0 +1,1 @@
+**01.01.2027 – Arbeiter für Geländeaufträge in Städten (Refs #2577).** Klassenstädte, öffentliche Stadt und private Welten arbeiten Aufträge ab, ein Handgriff je Sekunde, aus der gemeinsamen Reihe gerechnet (`packages/graben/src/live.ts`). Keine neue Speicherfassung, `CITY_RULES` .27.

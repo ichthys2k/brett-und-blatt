@@ -4,6 +4,7 @@
  * wer einen Einladungslink hat. Der Link kommt in der ersten Nachricht, nie in der Adresse.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { BUILT_RESET } from '@brett-und-blatt/werkort';
 import { MessageBudget, senderKey } from '@brett-und-blatt/online';
 import { BUILD_SITE_GUEST_MESSAGE_MAX, buildSiteAccepts, buildSiteHello, buildSiteWatcherAccepts } from './attachments';
 import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
@@ -45,6 +46,7 @@ function ablage(storage: DurableObjectStorage): Ablage {
 export class BuildSite extends DurableObject<BaustellenEnv> {
   private site = new Baustelle(ablage(this.ctx.storage), {
     sperren: bauSperren(),
+    baureset: BUILT_RESET,
     jetzt: () => Date.now(),
     hash: hex,
     zufall: () => [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join(''),

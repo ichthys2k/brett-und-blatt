@@ -194,6 +194,25 @@ describe.runIf(server)('Gemeinsame Stadt am lokalen Spieleserver', () => {
     expect(warnings).toEqual([]);
   }, 60_000);
 
+  it('die Arbeiter der Stadt tragen ab und schütten auf, bei allen und am Server gleich', async () => {
+    const [a, b] = phones as [Phone, Phone];
+    // Östlich vom Start ist freie Wiese; westlich steht Wald, dort ruht ein Auftrag.
+    const spot = { i: Math.round(DEPOSITS.start.x / 2) + 10, j: Math.round(DEPOSITS.start.z / 2) };
+    const dam = { i: spot.i + 8, j: spot.j };
+    const before = a.site!.work.cm(spot.i + 1, spot.j + 1);
+    for (const [at, step] of [[spot, -1], [dam, 1]] as const) expect(b.site!.work.givePlan({ kind: 'flat', a: at, b: { i: at.i + 2, j: at.j + 2 }, step })).toBe(true);
+    await until(() => a.site!.work.cm(spot.i + 1, spot.j + 1) < before, 'die Arbeiter graben', 40_000);
+    await pause(3000);
+    await expectSame(phones);
+    // Wer nachsieht, lässt den Server sichern; weicht ein Gerät von ihm ab, meldet es das.
+    expect((await cityRequest(city, lead, 'people', day))!.status).toBe(200);
+    for (const { id } of a.site!.work.orders.filter((o) => !o.done)) b.site!.work.cancelOrder(id);
+    await until(() => a.site!.work.orders.every((o) => o.done), 'abgebrochen');
+    await pause(1000);
+    await expectSame(phones);
+    expect(warnings).toEqual([]);
+  }, 90_000);
+
   it('wo noch niemand gebaut hat, sieht die Leitung eine leere Liste und legt nichts an', async () => {
     const code = (await post('/klassen', { className: 'Leer', token: lead, name: 'Leitung', avatar: '🦊' })).code as string;
     expect((await cityRequest({ klasse: code }, lead, 'people', day))!.value).toMatchObject({ people: [] });

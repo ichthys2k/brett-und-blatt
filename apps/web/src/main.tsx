@@ -1,6 +1,7 @@
 import './lib/testDate';
 // Vor allem, was den Speicher liest: Ein Fenster mit veraltetem Pass darf nichts mehr lesen oder schreiben.
 import './lib/passGuard';
+import { runBuiltReset } from './lib/builtReset';
 import { initFigureStyle } from '@brett-und-blatt/figur3d/light';
 import { runMapPurge } from '@brett-und-blatt/hud/map-data';
 import { StrictMode } from 'react';
@@ -37,6 +38,8 @@ import './styles.css';
 
 // Zuerst, damit auch Fehler beim Start gezählt werden (anonym, siehe `errorReport.ts`).
 startErrorReports();
+// Gebautes der offenen Welt einmal leeren, bevor etwas die Ablage öffnet.
+runBuiltReset();
 // 3D-Ansichten zeigen das ganze Bild, auch wenn der Browser die Zeichenfläche kleiner anlegt (sehr hohe Auflösungen).
 zeichenflaechePassendHalten();
 // Figurstil dieses Geräts (#1851): Klötzchen oder Kenney, aus `?figurstil=` bzw. Speicher.

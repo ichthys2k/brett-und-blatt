@@ -34,7 +34,11 @@ export interface TerrainOrder {
   targets: readonly OrderPoint[];
   /** Von einer Stützmauer gehalten. */
   walled: readonly { i: number; j: number }[];
+  /** So viele Arbeiter höchstens zugleich; fehlt = so viele, wie frei sind. */
+  workers?: number;
 }
+
+export const MAX_ORDER_WORKERS = 8;
 
 export const MAX_ORDER_POINTS = 4096;
 /** Offene (nicht fertige) Aufträge je Stadt. */
