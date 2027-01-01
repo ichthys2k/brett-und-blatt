@@ -10,3 +10,4 @@ export * from './wild';
 export * from './heaps';
 export * from './orders';
 export * from './journal';
+export * from './reset';

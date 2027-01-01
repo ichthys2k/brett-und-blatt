@@ -14,7 +14,7 @@ function speicher(): Ablage {
 const teil = (x: number): TeilSpec => ({ kit: 'car-kit', model: 'ambulance', pos: [x, 0, 0], rotY: 0 });
 let uhr = 1_000_000;
 let n = 0;
-const umgebung = { sperren: [], jetzt: () => (uhr += 1000), hash: async (t: string) => `h-${t}`, zufall: () => `token-${String((n += 1)).padStart(20, '0')}`, saat: async () => null };
+const umgebung = { sperren: [], jetzt: () => (uhr += 1000), hash: async (t: string) => `h-${t}`, zufall: () => `token-${String((n += 1)).padStart(20, '0')}`, saat: async () => null, baureset: 0 };
 const baut = (praefix: string, ...teile: TeilSpec[]) => unterschied(new Map(), zerlegen(setzen({ ...leeresBau('mutschelbach', 'x'), praefix }, teile).doc));
 
 describe('Baustelle auf dem Server', () => {
@@ -75,6 +75,22 @@ describe('Baustelle auf dem Server', () => {
     expect(site.alles()).toEqual([]);
     expect((await site.einladungFuer('alter-einladungslink'))?.id).toBe('e1');
     expect(await ablage.get('e:t:e1-1-n1')).toEqual(alt);
+  });
+
+  it('leert sich nach einem Zurücksetzen einmal und behält Einladungen und Baustopp', async () => {
+    const ablage = speicher();
+    const alt = new Baustelle(ablage, umgebung);
+    const { id, token } = (await alt.einladen('CL'))!;
+    await alt.baue(id, baut('a', teil(1)));
+    const neu = new Baustelle(ablage, { ...umgebung, baureset: 1 });
+    await neu.laden();
+    expect(neu.alles()).toEqual([]);
+    expect((await ablage.list('j:')).size + (await ablage.list('s')).size).toBe(0);
+    expect((await neu.einladungFuer(token))?.id).toBe(id);
+    await neu.baue(id, baut('b', teil(2)));
+    const wieder = new Baustelle(ablage, { ...umgebung, baureset: 1 });
+    await wieder.laden();
+    expect(wieder.alles().map(([k]) => k)).toEqual(['t:b-n1']);
   });
 
   it('bringt zwei Bauende auf denselben Stand, mit eigenem Rückgängig', async () => {

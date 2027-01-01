@@ -8,7 +8,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MessageBudget, senderKey } from '@brett-und-blatt/online';
 import { SharedMine, accountExpired, mineMessage, readToMine, type AccountView, type FromMine, type MineAccount, type Stroke, type StrokeRefusal } from '@brett-und-blatt/abbauberg';
-import { changedEntries, type SavedWorksite } from '@brett-und-blatt/werkort';
+import { BUILT_RESET, changedEntries, type SavedWorksite } from '@brett-und-blatt/werkort';
 import { MINE_WORLD, mineGround, sharedMine } from '@brett-und-blatt/world-mutschelbach/abbauberge';
 import { buildSiteAccepts } from './attachments';
 import { rewindLook, rewindPrepare, type RewindPoint } from './rewind';
@@ -18,6 +18,8 @@ const ACCOUNT = 'konto:';
 /** Kennung des Bergs, damit auch der Wecker weiß, wo er ist. */
 const NAME = 'kennung';
 const ACCOUNTS = 'konten';
+/** Bis zu welchem `BUILT_RESET` dieser Berg geleert ist. */
+const RESET = 'baureset';
 const MAX_ACCOUNTS = 20_000;
 /** Grenze des Durable Objects je Aufruf. */
 const BATCH = 128;
@@ -55,6 +57,24 @@ export class MineSite extends DurableObject<unknown> {
   private readonly pending = new Map<WebSocket, { key: string; stroke: Stroke }>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(ctx: DurableObjectState, env: unknown) {
+    super(ctx, env);
+    void ctx.blockConcurrencyWhile(() => this.resetBuilt());
+  }
+
+  /** Einmal je Berg: Gegrabenes und die Konten dazu löschen (`BUILT_RESET`). */
+  private async resetBuilt(): Promise<void> {
+    const { storage } = this.ctx;
+    if (((await storage.get<number>(RESET)) ?? 0) >= BUILT_RESET) return;
+    const ground = [...(await storage.list({ prefix: GROUND })).keys()];
+    const accounts = [...(await storage.list({ prefix: ACCOUNT })).keys()];
+    const gone = [...ground, ...accounts];
+    for (let i = 0; i < gone.length; i += BATCH) await storage.delete(gone.slice(i, i + BATCH));
+    await storage.delete(ACCOUNTS);
+    await storage.put(RESET, BUILT_RESET);
+    if (gone.length > 0) console.log(JSON.stringify({ baureset: 'abbauberg', bloecke: ground.length, konten: accounts.length }));
+  }
 
   /** Eins nach dem anderen: Jede Runde baut auf dem geschriebenen Stand der vorigen auf. */
   private inTurn<T>(run: () => Promise<T>): Promise<T> {

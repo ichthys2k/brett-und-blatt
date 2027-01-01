@@ -7,7 +7,7 @@
  * dieses Fenster zuletzt gelesen oder geschrieben hat. So überschreibt nie ein zweites Fenster das erste, und ein Stand, der sich
  * nicht lesen ließ, bleibt immer liegen. Läuft auch im Arbeitsfaden; dort gibt die Seite die Kennung hinein.
  */
-import type { SavedWorksite, Worksite, WorksiteResult } from '@brett-und-blatt/werkort';
+import { BUILT_RESET, type SavedWorksite, type Worksite, type WorksiteResult } from '@brett-und-blatt/werkort';
 
 /** Steht in `SCOPED_KEYS` und `DEVICE_ONLY_KEYS` (`passes.ts`): je Pass, verlässt das Gerät nie. */
 export const WORKSITE_KEY = 'brett-und-blatt:werkort';
@@ -16,7 +16,10 @@ export const WORKSITE_PURGE_KEY = 'brett-und-blatt:werkort-loeschen';
 export const MINE_OWNER_PURGE_KEY = 'brett-und-blatt:berg-kennungen-loeschen';
 /** Konten beim Spieleserver, die noch zu löschen sind, als `<Berg oder „stadt“>:<Schlüssel>` (`minePurge.ts`). */
 export const MINE_PURGE_KEY = 'brett-und-blatt:berg-loeschen';
-export const WORKSITE_DB = 'brett-und-blatt-werkort';
+/** Mit jedem Neuanfang (`BUILT_RESET`) eine neue Datenbank: Alte Stände liest so niemand mehr, auch wenn sie noch nicht gelöscht sind. */
+export const WORKSITE_DB = `brett-und-blatt-werkort-${BUILT_RESET}`;
+/** Die Datenbanken früherer Anfänge; sie werden beim Start gelöscht. */
+export const OLD_WORKSITE_DBS = ['brett-und-blatt-werkort', ...Array.from({ length: BUILT_RESET - 1 }, (_, i) => `brett-und-blatt-werkort-${i + 1}`)];
 /** Schlüssel `[Kennung, Eintrag]`, Wert der JSON-Text. */
 export const WORKSITE_STORE = 'eintraege';
 
