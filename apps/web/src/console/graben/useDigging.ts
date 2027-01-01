@@ -79,6 +79,11 @@ export function useDigTools(work: DigWork | null): Omit<Digging, 'warning' | 'sa
     setGear(work?.gear ?? null);
   }, [work]);
   useEffect(show, [show]);
+  // Auch die Fabrik nimmt aus dem Beutel und legt hinein („Beutel abladen“), ohne sich hier zu melden. Unverändertes zeichnet nichts neu.
+  useEffect(() => {
+    const look = setInterval(show, 300);
+    return () => clearInterval(look);
+  }, [show]);
   const forest = Boolean(work?.forest);
 
   const dug = useCallback((deeds: readonly Deed[]) => {
