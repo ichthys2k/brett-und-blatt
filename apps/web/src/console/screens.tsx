@@ -67,8 +67,8 @@ const EchazwerkWelt = lazy(() => import('./echazwerk/EchazwerkWelt').then((m) =>
 const ConsoleFriendWorlds = lazy(() => import('./freundeswelt/ConsoleFriendWorlds').then((m) => ({ default: m.ConsoleFriendWorlds })));
 const CityWorld = lazy(() => import('./stadtwelt/CityWorld').then((m) => ({ default: m.CityWorld })));
 const GroupsGone = lazy(() => import('./gruppen/GroupsGone').then((m) => ({ default: m.GroupsGone })));
-const FactoryDoor = lazy(() => import('./fabrikGelaende/FactoryDoor').then((m) => ({ default: m.FactoryDoor })));
-const DigOrFactory = lazy(() => import('./fabrikGelaende/FactoryDoor').then((m) => ({ default: m.DigOrFactory })));
+const OldFactoryAddress = lazy(() => import('./fabrikGelaende/FactoryEntry').then((m) => ({ default: m.OldFactoryAddress })));
+const DigOrFactory = lazy(() => import('./fabrikGelaende/FactoryEntry').then((m) => ({ default: m.DigOrFactory })));
 const ConsoleDig = lazy(() => import('./graben/ConsoleDig').then((m) => ({ default: m.ConsoleDig })));
 const ConsoleGreatBuild = lazy(() => import('./grosswerk/ConsoleGreatBuild').then((m) => ({ default: m.ConsoleGreatBuild })));
 const ConsoleHillFactory = lazy(() => import('./fabrikGelaende/ConsoleHillFactory').then((m) => ({ default: m.ConsoleHillFactory })));
@@ -167,9 +167,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       if (route.echazwerk && route.worldId === LOBBY_WORLD_ID) return later(<EchazwerkWelt />);
       if (route.stadtwelt && route.worldId === LOBBY_WORLD_ID) return later(<CityWorld key={route.stadtwelt} name={route.stadtwelt} rail={Boolean(route.bahn)} plot={route.feld} planning={route.auftrag} />);
       if (route.gruppe && route.worldId === LOBBY_WORLD_ID) return later(<GroupsGone />);
-      if (route.factoryDoor && route.worldId === LOBBY_WORLD_ID) return later(<FactoryDoor />);
-      if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld key={route.abbauberg ?? ''} dig home mine={route.abbauberg} rail={Boolean(route.bahn)} planning={route.auftrag} />);
-      if (route.fabrik && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld dig={Boolean(route.graben)} rail={Boolean(route.bahn)} />);
+      if (route.oldFactory && route.worldId === LOBBY_WORLD_ID) return later(<OldFactoryAddress />);
+      if (route.aufbau && route.worldId === LOBBY_WORLD_ID) return later(<FactoryWorld key={route.abbauberg ?? ''} mine={route.abbauberg} rail={Boolean(route.bahn)} planning={route.auftrag} />);
       // Wer schon im Fabrikspiel gebaut hat, gräbt dort weiter: Die Fabrik steht dann mit in der Welt.
       if (route.graben && !route.abbauberg && route.worldId === LOBBY_WORLD_ID) return later(<DigOrFactory planning={route.auftrag} />);
       if ((route.graben || route.abbauberg) && route.worldId === LOBBY_WORLD_ID) return later(<DigWorld key={route.abbauberg ?? ''} home mine={route.abbauberg} planning={route.auftrag} />);

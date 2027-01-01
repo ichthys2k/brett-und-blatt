@@ -5,7 +5,7 @@ import type { Change, Journal, Value, Worksite } from '@brett-und-blatt/werkort'
 import type { CityWorld, LivePoint } from '@brett-und-blatt/werkort/live';
 import { verifyFound } from './plots';
 import { chronicled, factoryValue, restoreMoves } from './shared/chronicle';
-import { CitySite } from './shared/city';
+import { CitySite, cityDigPlace } from './shared/city';
 import { priceOfTrack, survey } from './railPlans';
 import { isFactoryMove, isRailPlanMove } from './shared/moves';
 import { planAt } from './shared/plannedRails';
@@ -23,7 +23,7 @@ export class FactoryCity implements CityWorld<SiteCommand> {
   /** `own`: öffentliche Stadt, jede Person ändert nur Eigenes. `plans`: Gleise werden erst geplant, dann gebaut; ohne ihn gibt es keine Planungen. */
   constructor(worksite: Worksite, private readonly place: WorkPlace, world: WorldVersions, base: LivePoint, readonly journal: Journal, private readonly own: boolean, private readonly orders = true, private readonly plans = false) {
     this.ms = base.ms;
-    this.dig = new DigCity(worksite, place, base, journal);
+    this.dig = new DigCity(worksite, cityDigPlace(place), base, journal);
     this.site = new CitySite(this.dig.work, loadShared(worksite, place, world, base.ms), 'server', place, world, () => {}, own);
   }
 

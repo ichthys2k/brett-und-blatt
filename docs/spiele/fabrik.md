@@ -509,13 +509,13 @@ Auf der Probe `#/fabrik-gelaende`, ohne Kosten für den Betrieb.
 
 ## Ein Spiel: der Eingang (seit 1.1.2027)
 
-„Meine Fabrik“ führt nach `?fabrik=wahl`. Ohne bisherige Fabrik geht es direkt ins Fabrikspiel (`?aufbau=1&anlieferung=1&auftrag=1&bahn=1`: ein Werkort für Graben und Fabrik, Baukosten aus dem Beutel, Träger, Geländeaufträge). Liegt eine bisherige Fabrik da, wählt man; sie bleibt samt Regeln unter `?fabrik=1&bahn=1`. Bestehende Stände werden nur mit Zustimmung des Auftraggebers umgestellt.
+„Meine Fabrik“ führt ins Fabrikspiel (`?aufbau=1&anlieferung=1&auftrag=1&bahn=1`: ein Werkort für Graben und Fabrik, Baukosten aus dem Beutel, Träger, Geländeaufträge). Seit dem Neuanfang vom 1.1.2027 gibt es keine zweite Fabrik ohne Baukosten mehr; `?fabrik=1` und `?fabrik=wahl` führen ins selbe Spiel (`FactoryEntry.tsx`).
 
 **Eine Leiste (`FactoryBar.tsx`):** Im Fabrikspiel zu Fuß stehen „Graben“, „Bauen“, „Gleise verlegen“ und „Lager“ an der Grabstelle, in der Fabrik und unterwegs an derselben Stelle unten; wo man gerade ist, ist gelb. Wer nicht dort steht, wo ein Knopf wirkt, wird hingebracht; die früheren Wege „Zur Fabrik“ und „Zur Grabstelle“ entfallen dort. „Lager“ öffnet nur vor einem Lager. Alles Weitere (Siedlung, Großprojekt, neuer Bauplatz) steht darüber.
 
 ## Fabrik in der offenen Welt (D4, zweiter und dritter Teil)
 
-Unter `#/welt/mutschelbach?fabrik=1` („Meine Fabrik“: Kachel und Menü der Stadt, dort mit `&bahn=1`), nur allein; mit `&graben=1` läuft daneben das Graben. Ohne Stand steht dort die Beispielfabrik.
+Unter `#/welt/mutschelbach?aufbau=1` („Meine Fabrik“: Kachel und Menü der Stadt), nur allein; daneben läuft das Graben. Ohne Stand steht dort die Beispielfabrik.
 
 - **Zeichnung** (`FactoryInWorld.tsx`): nur `AreaScene` (Häuser, Bänder, Waren, Zeichen), `LineMarks` (Linien) und `CarrierScene` (wer darauf geht). Den Boden zeichnet die Welt: Die Fabrik setzt ihre Höhen als `terrainSource` und beim Verlassen wieder die alten. Ab 250 m Abstand ist sie ausgeblendet und rechnet nur noch, ohne Waren zu packen; in VR ist sie nie zu sehen.
 - **Bauen:** In der Nähe steht „Bauen“ (Klick, Tippen, Taste N, am Controller die Kontexttaste LT). Der Baumodus (`WorldBuild.tsx`) zeigt die Stadt von oben mit denselben Werkzeugen wie die Probe; gemeinsam ist `HillBuild.tsx` (`useHillBuild`), Kamera und Zeiger sind `HillCamera` und `Pointer` aus `HillStage.tsx`. Ein gelber Rand zeigt die Bauplätze. „Fertig“ (oder Start) führt zurück; mit Steuerkreuz und A kommt man über die Werkzeugleiste dorthin.

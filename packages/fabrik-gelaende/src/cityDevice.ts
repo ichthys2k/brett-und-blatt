@@ -4,7 +4,7 @@ import type { Worksite } from '@brett-und-blatt/werkort';
 import type { LivePoint } from '@brett-und-blatt/werkort/live';
 import { DIG_VERSIONS, cityPlace, wholeCity } from '@brett-und-blatt/world-mutschelbach/stadt-boden';
 import { STADT_NEU } from '@brett-und-blatt/world-mutschelbach/stadt-neu';
-import { CitySite } from './shared/city';
+import { CitySite, cityDigPlace } from './shared/city';
 import { loadShared, type SiteCommand } from './shared/site';
 import { restoreWorks } from './save';
 import { cityStroke } from './stadtSperre';
@@ -17,7 +17,7 @@ const devicePlace = () => (STADT_NEU ? { ...cityPlace(), showElsewhere: true } :
 export function citySite(worksite: Worksite, you: string, base: LivePoint, send: (command: SiteCommand) => void, own: boolean): CitySite {
   const place = devicePlace();
   const out = STADT_NEU ? (command: SiteCommand) => void (cityStroke(command) || send(command)) : send;
-  return new CitySite(new LiveDigWork(wholeCity(worksite), place, { ms: base.ms }, you, out), loadShared(worksite, place, DIG_VERSIONS, base.ms), you, place, DIG_VERSIONS, out, own);
+  return new CitySite(new LiveDigWork(wholeCity(worksite), cityDigPlace(place), { ms: base.ms }, you, out), loadShared(worksite, place, DIG_VERSIONS, base.ms), you, place, DIG_VERSIONS, out, own);
 }
 
 /** Der gesicherte Stand einer Stadt nur zum Ansehen (`shownEntries`): Niemand gräbt, und nachgeholt wird nichts. */
@@ -28,5 +28,5 @@ export function cityView(saved: Worksite): { work: DigWork; works: Works | null 
   const jobs = (place.jobs ?? []).filter(({ job }) => worksite.jobs.some((record) => record.id === job.id && record.done));
   const read = restoreWorks(worksite, place, DIG_VERSIONS);
   if (!read.ok && read.reason !== 'none') throw new Error(`Die Fabrik der Stadt lässt sich nicht zeigen: ${read.reason}`);
-  return { work: new DigWork(worksite, { ...place, jobs }), works: read.ok ? read.works : null };
+  return { work: new DigWork(worksite, { ...cityDigPlace(place), jobs }), works: read.ok ? read.works : null };
 }

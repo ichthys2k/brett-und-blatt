@@ -106,3 +106,24 @@ button.kns-falt-tip:focus-visible { background: #1f6fd6; }
 .kns-falt-diagonal { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke: #1f5fb8; stroke-width: 0.6; stroke-linecap: round; }
 .kns-falt-diagonal-wrong { stroke: #c0392b; }
 .kns-falt-diagonal-missed { stroke-dasharray: 1.2 1; }
+
+/* Körper: Prisma, Pyramide, Zylinder, Kegel. */
+.kns-falt-solid { display: block; width: min(100%, 12rem); height: 10rem; margin: 0.5rem auto; }
+.kns-falt-solid line, .kns-falt-spin line { stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.kns-falt-solid line.kns-falt-solid-hidden, .kns-falt-spin line.kns-falt-solid-hidden { stroke-dasharray: 5 4; opacity: 0.7; }
+.kns-falt-spin { display: block; width: 8rem; height: 10rem; margin: 0.5rem auto; }
+.kns-falt-flat { display: block; width: min(100%, 18rem); max-height: 34vh; margin: 0.5rem auto; }
+.kns-falt-poly { display: block; width: min(100%, 20rem); margin: 0 auto; }
+.kns-falt-poly-side, .kns-falt-poly-base { stroke: #4b3a22; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; fill-opacity: 0.92; }
+.kns-falt-poly-side { fill: #e9c98f; }
+.kns-falt-poly-base { fill: #8fc3a0; }
+.kns-falt-actions > .kns-falt-label { flex-basis: 100%; font-weight: 600; }
+
+/* Kopfgeometrie: Käfer auf dem Quader. */
+.kns-falt-walk { display: block; width: min(100%, 18rem); margin: 0.5rem auto; overflow: visible; }
+.kns-falt-walk line { stroke: currentColor; stroke-width: 2; }
+.kns-falt-walk line.kns-falt-solid-hidden { stroke-dasharray: 5 4; opacity: 0.7; }
+.kns-falt-walk text { font-weight: 700; font-size: 13px; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #fffdf7; stroke-width: 5px; fill: #2a2218; }
+.kns-falt-walk-start { fill: #8fc3a0; stroke: #2a2218; }
+.kns-falt-walk-end { fill: #e9c98f; stroke: #2a2218; }
+.kns-falt-walk text { pointer-events: none; }

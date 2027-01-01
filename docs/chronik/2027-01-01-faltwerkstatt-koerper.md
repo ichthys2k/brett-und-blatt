@@ -1,0 +1,1 @@
+**01.01.2027 – Faltwerkstatt: Prisma, Pyramide, Zylinder, Kegel, Kugel (Refs #2494).** Neues Thema „Körper“ unter `#/faltwerkstatt/koerper` mit Merkkasten, faltbaren Netzen, Körper erkennen, Ecken und Kanten zählen, Netze beurteilen und Drehkörpern (`apps/web/src/lib/koerper.ts` mit allgemeinem Abwickeln, `console/falten/PolyFold.tsx`, `FaltKoerperTypen.tsx`).

@@ -1,0 +1,1 @@
+**01.01.2027 – Geschichte „Die Körperwerkstatt“ (Refs #2494, #2452).** Neues Kapitel zu Mathe 6, Kapitel Körper (`packages/quests/src/chapters/koerper.ts`, Lösungswege in `ways.ts`), nur im Quest-Buch. Aufnahmen folgen über den Vorleser.

@@ -74,7 +74,7 @@ function openSource(at: Place, planning: boolean, closed: (tx: number, tz: numbe
   return { ...source, placeFor: (worksite) => movedJobs(worksite, source.place) };
 }
 
-/** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?fabrik=1&graben=1`). */
+/** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?aufbau=1`). */
 export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten' | 'benutzen' | 'baut'> {
   /** Das Fabrikspiel mit eigener Leiste merkt sich hier die Grabstelle; dann braucht die Welt keinen Knopf für den Weg. */
   dig?: { current: { x: number; z: number; yaw: number } | null };
@@ -242,7 +242,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   if (work) work.factory = depot !== undefined;
   // Ohne Abhängigkeiten: Neue Plätze kommen dazu, ohne dass sich der Gast ändert; gleiche Listen kosten nichts.
   useEffect(() => {
-    if (work) work.grounds = guest?.grounds?.() ?? [];
+    // In einer gemeinsamen Stadt setzt `CitySite` die Nachbargebiete selbst.
+    if (work && guest?.grounds) work.grounds = guest.grounds();
   });
   const shown = guest?.shown;
   const ground = useMemo(() => shown ?? (work && field ? composeGround(work, field) : undefined), [work, field, shown]);

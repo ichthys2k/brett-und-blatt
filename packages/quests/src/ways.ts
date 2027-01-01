@@ -1,6 +1,36 @@
 // Kurze Lösungswege zu den Quest-Aufgaben, Schlüssel ist der Aufgabentext.
 // Sie erscheinen nach drei Fehlversuchen über „Lösung zeigen“.
 export const TASK_WAYS: Readonly<Record<string, string>> = {
+  "Aus wie vielen Rechtecken besteht das Netz eines Quaders?":
+    "Unten, oben, vorne, hinten, links und rechts. Das sind 6 Rechtecke.",
+  "Aus wie vielen Quadraten besteht das Netz eines Würfels?":
+    "Ein Würfel hat unten, oben, vorne, hinten, links und rechts eine Fläche. Das sind 6 Quadrate.",
+  "Ich klebe an jede Kante des Würfels ein Band. Wie viele Kanten hat er?":
+    "Unten sind 4 Kanten, oben 4 und dazwischen 4. Zusammen sind das 12 Kanten.",
+  "Jede Kante ist 5 cm lang. Wie viele Zentimeter Band brauche ich für alle Kanten?":
+    "Der Würfel hat 12 Kanten zu je 5 cm. 12 · 5 = 60. Du brauchst 60 cm Band.",
+  "Im Schrägbild zeichnet man Kanten nach hinten schräg und nur halb so lang. Wie viele Zentimeter zeichne ich für die Tiefe von 4 cm?":
+    "Halb so lang heißt 4 : 2 = 2. Du zeichnest 2 cm.",
+  "Wie zeichne ich eine Kante, die man nicht sieht?":
+    "Verdeckte Kanten zeichnet man gestrichelt. So sieht man, dass sie hinten liegen.",
+  "Wie viele Flächen hat ein Dreiecksprisma?":
+    "Ein Dreieck vorne, eines hinten und 3 Rechtecke. Das sind 5 Flächen.",
+  "Für jede Kante brauche ich eine Stange. Wie viele Stangen sind das?":
+    "3 Kanten vorne, 3 hinten und 3 dazwischen. 3 · 3 = 9 Stangen.",
+  "Wie viele Dreiecke hat der Mantel dieser Sechseckspyramide?":
+    "Das Sechseck hat 6 Seiten. Auf jeder steht ein Dreieck, also sind es 6.",
+  "Für jede Kante brauche ich einen Balken. Wie viele Balken sind das?":
+    "6 Kanten rund um den Boden und 6 zur Spitze. 6 + 6 = 12 Balken.",
+  "Aus welchen Teilen besteht das Netz eines Zylinders?":
+    "Boden und Deckel sind Kreise. Die runde Wand wird flach zu einem Rechteck.",
+  "Die Dose steht auf dem Tisch. Welche Form siehst du genau von oben?":
+    "Von oben siehst du den Deckel. Er ist ein Kreis.",
+  "Wie viele Würfel passen in die ganze Kiste?":
+    "Eine Schicht hat 3 · 4 = 12 Würfel. Zwei Schichten sind 24.",
+  "Bisher liegen 17 Würfel darin. Wie viele fehlen noch?":
+    "24 minus 17 ist 7. Es fehlen 7 Würfel.",
+  "Ein Quader ist auch ein Prisma. Wie viele Ecken hat er?":
+    "Das Rechteck unten hat 4 Ecken, das oben auch. Das sind 8 Ecken.",
   "Der Strahl zeigt Viertelmeter: 4 Stücke sind 1 m. Wo liegt \\(\\frac{3}{4}\\) m? Setze den Marker dorthin.":
     "Ein Meter hat hier 4 gleiche Stücke. Die 3 unten am Bruch ist oben: Du nimmst 3 Stücke von 4. Der Marker gehört auf den 3. Strich nach der 0, also auf \\(\\frac{3}{4}\\) m.",
   "\\(\\frac{1}{2}\\) m sind 2 Viertel. Das Rad braucht 3 Viertel. Wie viele Meter fehlen? Antworte als Bruch.":

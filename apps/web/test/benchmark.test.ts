@@ -22,10 +22,19 @@ describe('Benchmark', () => {
       expect(parseRoute(station.hash).name, station.id).not.toBe('menu');
     }
   });
+  it('misst beide Städte und nennt in jeder Adresse, welche', () => {
+    for (const station of [...STATIONS, ...DIAGNOSIS].filter((s) => s.hash.includes('/welt/'))) {
+      const welche = station.id.includes('neu') ? 'neu' : 'alt';
+      expect(station.hash, station.id).toMatch(new RegExp(`[?&]stadt=${welche}(&|$)`));
+      expect(station.title, station.id).toMatch(welche === 'neu' ? /neue|Neue/ : /alte|Alte/);
+      expect(BENCH_STATIONS).toContain(station.id);
+    }
+    expect(parseBenchReport({ ...report, stations: STATIONS.map((s) => emptyResult(s.id)) })).not.toBeNull();
+  });
   it('erzeugt ein Ergebnis, das der Server annimmt', () => {
     expect(parseBenchReport(report)).toEqual(report);
     expect(parseBenchReport({ ...report, run: runCode() })).not.toBeNull();
-    expect(reportText(report)).toContain('Mutschelbach: 12,3 Bilder/s');
+    expect(reportText(report)).toContain('Alte Stadt: 12,3 Bilder/s');
   });
 });
 
@@ -34,7 +43,7 @@ describe('Vergleichsmessung', () => {
     for (const station of DIAGNOSIS) {
       expect(BENCH_STATIONS).toContain(station.id);
       expect(benchAusAdresse(station.hash)).toBe('1');
-      expect(ohneAusAdresse(station.hash)).toBe(station.id.split('-')[1] ?? null);
+      expect(ohneAusAdresse(station.hash)).toBe(/-(klein|flach|leer)$/.exec(station.id)?.[1] ?? null);
     }
   });
 });

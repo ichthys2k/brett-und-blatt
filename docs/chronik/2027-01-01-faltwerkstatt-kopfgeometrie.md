@@ -1,0 +1,1 @@
+**01.01.2027 – Faltwerkstatt: Kopfgeometrie (Refs #2494).** Thema `#/faltwerkstatt/kopf`: Käfer auf den Kanten eines Quaders, Würfel zählen bzw. zum Quader ergänzen, Gebäude zu drei Ansichten finden (`apps/web/src/lib/kopfgeometrie.ts`, `console/falten/FaltKopf.tsx`).

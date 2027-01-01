@@ -28,15 +28,6 @@ function oldFree(book: Book, storage: Pick<globalThis.Storage, 'getItem'>): bool
     && !pendingIds({ get: (key) => storage.getItem(key), set: () => undefined }, WORKSITE_PURGE_KEY).includes(OLD_FACTORY);
 }
 
-/** Liegt eine bisherige Fabrik da, die dieser Pass öffnen kann? Nur gelesen, nichts wird vergeben. */
-export async function hasOldFactory(
-  book: Book = passBook, storage: Pick<globalThis.Storage, 'getItem'> = window.localStorage, exists: (id: string) => Promise<boolean> = hasWorksite,
-): Promise<boolean> {
-  const known = factoryIdAt(storage.getItem(FACTORY_KEY));
-  if (known && (await exists(known))) return true;
-  return oldFree(book, storage) && (await exists(OLD_FACTORY));
-}
-
 /** Sucht oder vergibt die Kennung. Wirft, wenn sich nichts lesen oder merken lässt; dann ist nichts vergeben. */
 export async function findFactory(
   book: Book, storage: Pick<globalThis.Storage, 'getItem' | 'setItem'>, exists: (id: string) => Promise<boolean>, ask: (name: string) => Promise<boolean>,

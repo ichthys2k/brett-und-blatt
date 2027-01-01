@@ -111,7 +111,7 @@ export function ConsoleBenchmark() {
   return (
     <ConsoleFrame tab={null}>
       <KnsPage title="Benchmark" subtitle="Wie gut läuft Brett & Blatt auf diesem Gerät?">
-        <p>Der Lauf dauert fünf bis sieben Minuten und braucht keine Eingabe. Lass den Bildschirm an, wechsle nicht die App und dreh das Gerät nicht.</p>
+        <p>Der Lauf misst die alte und die neue Stadt. Er dauert sechs bis acht Minuten und braucht keine Eingabe. Lass den Bildschirm an, wechsle nicht die App und dreh das Gerät nicht.</p>
         <p className="bmk-klein">
           Am Ende werden die Messwerte an den Spieleserver geschickt: Bildraten, Ladezeiten, Rechenzeiten, Browser, Gerätemodell, Grafikchip und Bildschirmgröße. Keine Namen,
           kein Pass, keine Geräte-Kennung. Die Liste der Läufe ist offen abrufbar und wird nach 90 Tagen gelöscht.
