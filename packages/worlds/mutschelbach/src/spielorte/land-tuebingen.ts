@@ -5,7 +5,7 @@
  */
 import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { fahnenTuch, landOrt, type Deko } from './land';
-import { KACHEL, NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
+import { KACHEL, NATUR, TOWN, teil, werkTeil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
 
 type Farbe = readonly [number, number, number];
 const CASTLE = 'castle-kit';
@@ -50,23 +50,12 @@ function weide(x: number, z: number, s = 4.2): OrtTeil[] {
 
 /* ---------- Neckarfront ---------- */
 
+/* Die Mitte des Schauplatzes liegt am Hang hinter den Häusern (Stiftskirche); Ufer und Tisch bleiben, wo sie waren. */
+const NECKAR_Z = 10.5;
+const nachSueden = (bauten: Bauwerk[]): Bauwerk[] => bauten.map((b) => ({ ...b, teile: b.teile.map((t) => ({ ...t, pos: [t.pos[0], t.pos[1], t.pos[2] + NECKAR_Z] as const })) }));
+
 function neckarufer(): Bauwerk {
-  const teile: OrtTeil[] = [klotz(0, 0, -7.4, 27, 0.3, 5, WASSER), klotz(0, 0, -10.2, 27, 0.55, 0.6, MAUER, true)];
-  const haeuser: readonly [hoch: number, farbe: Farbe][] = [
-    [6.2, [217, 118, 74]],
-    [7.6, [234, 223, 196]],
-    [5.6, [127, 163, 184]],
-    [7, [201, 83, 75]],
-    [6, [185, 201, 138]],
-    [7.4, [233, 192, 106]],
-  ];
-  haeuser.forEach(([h, farbe], i) => {
-    const x = -10.6 + i * 3.3;
-    teile.push(klotz(x, 0, -12.1, 3.2, h, 3, farbe, true), dach(x, h, -12.1, 3.5, 2.6, 3.4, i % 2 ? ZIEGEL : [150, 70, 52]));
-    for (let y = 1.4; y < h - 1; y += 1.8) for (const s of [-1, 1]) teile.push(klotz(x + s * 0.75, y, -10.55, 0.7, 0.95, 0.12, DUNKEL));
-  });
-  // Der Hölderlinturm, gelb und rund.
-  teile.push(...rundturm(10.8, -11.4, 3.8, [238, 200, 98], SCHIEFER));
+  const teile: OrtTeil[] = [klotz(0, 0, -7.4, 27, 0.3, 5, WASSER), werkTeil('neckarfront', 0, 0)];
   // Stocherkähne mit Stocherer und Stange.
   for (const [x, z, f] of [[-5, -6.4, HOLZ], [6.5, -8.2, [150, 108, 70]]] as const) {
     teile.push(ding(NATUR, 'canoe', x, 0.26, z, [4.4, 2.6, 5.4], f, 90));
@@ -81,7 +70,7 @@ const NECKARFRONT = landOrt({
   id: 'neckarfront',
   name: 'Neckarfront',
   text: 'Unter den Trauerweiden, mit Blick auf die bunten Häuser.',
-  tisch: [2, 6],
+  tisch: [2, 6 + NECKAR_Z],
   spiele: [{ id: 'describe-duel', knopf: 'Verboten! spielen' }],
   schmuck: [
     ['survival-kit', 'signpost', -4.4, -1.4, KACHEL, 0, true],
@@ -93,7 +82,7 @@ const NECKARFRONT = landOrt({
     [NATUR, 'lily_large', -3, -12.6, 3, 0, false, 0.15],
     [NATUR, 'lily_small', 1.4, -11.8, 3, 0, false, 0.15],
   ],
-  bauten: () => [neckarufer(), { name: 'weiden', teile: [...weide(-11, -1.5), ...weide(11.2, -2, 4), ...weide(-11.4, 7, 3.6)] }],
+  bauten: () => nachSueden([neckarufer(), { name: 'weiden', teile: [...weide(-11, -1.5), ...weide(11.2, -2, 4), ...weide(-11.4, 7, 3.6)] }]),
   boden: '#8aa45c',
 });
 

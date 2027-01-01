@@ -20,6 +20,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   SRGBColorSpace,
+  LinearSRGBColorSpace,
   Vector3,
   type Material,
   type Texture,
@@ -223,8 +224,9 @@ function bakeModel(key: string, data: KenneyModelData): BakedPart[] {
       } else tmpColor.setRGB(1, 1, 1);
       tmpColor.multiply(base);
       // Erzeugte Modelle bringen ihre Farbe je Ecke mit (sRGB).
-      const ecke = part.geometry.userData.fels ? geo.getAttribute('color') : null;
-      if (ecke) tmpColor.setRGB(ecke.getX(i), ecke.getY(i), ecke.getZ(i), SRGBColorSpace);
+      const ecke = part.geometry.userData.fels || part.geometry.userData.eckFarben ? geo.getAttribute('color') : null;
+      // Felsen nennen sRGB, Werke liefern schon linear.
+      if (ecke) tmpColor.setRGB(ecke.getX(i), ecke.getY(i), ecke.getZ(i), part.geometry.userData.fels ? SRGBColorSpace : LinearSRGBColorSpace);
       colors.set([tmpColor.r, tmpColor.g, tmpColor.b], i * 3);
     }
     const index = geo.getIndex();

@@ -4,6 +4,9 @@
  * Kollision. Welten beschreiben ihre Strecken als Liste von Platzierungen; der React-Teil (`.`) zeichnet sie instanziert.
  */
 import manifest from './kits.json';
+import { WERK_KIT, hatWerk, werkNetz } from './werke';
+
+export { WERK_KIT, WERK_NAMEN } from './werke';
 
 export type KenneyVec3 = readonly [number, number, number];
 
@@ -67,6 +70,7 @@ export function kenneyKit(kit: string): KenneyKitEntry | undefined {
 }
 
 export function hasKenneyModel(ref: KenneyPartRef): boolean {
+  if (ref.kit === WERK_KIT) return hatWerk(ref.model);
   const kit = kenneyKit(ref.kit);
   return !!kit && Object.prototype.hasOwnProperty.call(kit.models, ref.model);
 }
@@ -74,7 +78,7 @@ export function hasKenneyModel(ref: KenneyPartRef): boolean {
 /** Modellbox aus dem Manifest; wirft bei unbekanntem Teil (Tippfehler sollen in Tests auffallen). */
 export function kenneyModelBox(ref: KenneyPartRef): KenneyBox {
   if (!hasKenneyModel(ref)) throw new Error(`Unbekanntes Kenney-Teil ${ref.kit}/${ref.model}`);
-  const m = KENNEY_MANIFEST.kits[ref.kit]!.models[ref.model]!;
+  const m = ref.kit === WERK_KIT ? werkNetz(ref.model) : KENNEY_MANIFEST.kits[ref.kit]!.models[ref.model]!;
   return { min: [...m.min], max: [...m.max] };
 }
 

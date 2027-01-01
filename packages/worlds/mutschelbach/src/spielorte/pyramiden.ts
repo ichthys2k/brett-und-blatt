@@ -1,42 +1,12 @@
-/* Pyramiden und Sphinx in der Wüste: gestufte Blöcke in Sandfarbe (vorhandene Kenney-Teile, eingefärbt). */
-import { KACHEL, NATUR, TOWN, baenke, teil, tisch, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
+/* Pyramiden und Sphinx in der Wüste: eigene Modelle (`kenney3d/src/werke/giza.ts`), dazu Lager aus Kenney-Teilen. */
+import { KACHEL, NATUR, TOWN, baenke, teil, tisch, type Bauwerk, type OrtTeil, type SpielOrt, werkTeil } from './teile';
 
 const TISCH = { x: 1, z: 13, hoehe: 0.75 } as const;
 type Farbe = readonly [number, number, number];
 const SAND: Farbe = [222, 188, 122];
-const SAND_DUNKEL: Farbe = [200, 162, 100];
-const STEIN: Farbe = [190, 148, 92];
-const GOLD: Farbe = [236, 190, 70];
 
-/** Ein Quader in Sandfarbe: Mitte (x, z), Unterkante y, Kanten w × h × d. */
-const quader = (x: number, y: number, z: number, w: number, h: number, d: number, farbe: Farbe = SAND, solid = false): OrtTeil => ({ ...teil(TOWN, 'wall-block', x, y, z, [w, h, d], 0, solid), farbe });
-
-/** Stufenpyramide mit goldener Spitze. Die unteren zwei Stufen stehen im Weg. */
-function pyramide(name: string, x: number, z: number, kante: number, stufen: number, hoehe: number): Bauwerk {
-  const h = hoehe / stufen;
-  const teile = Array.from({ length: stufen }, (_, i) => {
-    const k = kante * (1 - i / stufen);
-    return quader(x, i * h, z, k, h, k, i % 2 === 0 ? SAND : SAND_DUNKEL, i < 2);
-  });
-  teile.push(quader(x, hoehe, z, kante / stufen / 2, h * 0.6, kante / stufen / 2, GOLD));
-  return { name, teile };
-}
-
-/** Liegende Sphinx, Blick nach Süden. */
-function sphinx(x: number, z: number): Bauwerk {
-  const teile: OrtTeil[] = [
-    quader(x, 0, z, 6.4, 0.6, 12, STEIN, true),
-    quader(x, 0.6, z - 2, 4.2, 2.6, 7, SAND, true),
-    quader(x, 0.6, z - 4.6, 5, 2.2, 2.6, SAND_DUNKEL),
-    quader(x, 0.6, z + 1.8, 3.4, 3.4, 2, SAND),
-  ];
-  for (const s of [-1, 1]) teile.push(quader(x + s * 1.3, 0.6, z + 3.9, 1.1, 0.9, 3.6, SAND, true));
-  // Kopftuch, Gesicht, Augen und Nase.
-  teile.push(quader(x, 4, z + 1.6, 4.4, 2.4, 1.6, GOLD), quader(x, 6.4, z + 1.8, 3, 0.7, 2, GOLD), quader(x, 4, z + 2.6, 2.6, 2.4, 1, SAND));
-  for (const s of [-1, 1]) teile.push(quader(x + s * 0.6, 5.4, z + 3.1, 0.5, 0.25, 0.1, [70, 52, 40]));
-  teile.push(quader(x, 4.7, z + 3.2, 0.4, 0.8, 0.25, SAND_DUNKEL));
-  return { name: 'sphinx', teile };
-}
+/** Die Pyramiden und die Sphinx (Blick nach Süden) als eigene Modelle. */
+const werk = (name: string, model: string, x: number, z: number): Bauwerk => ({ name, teile: [werkTeil(model, x, z)] });
 
 /** Obelisken, Palmen und ein Zelt am Spielplatz. */
 function lager(): OrtTeil[] {
@@ -64,10 +34,10 @@ export const PYRAMIDEN: SpielOrt = {
   ],
   bauwerke: () => [
     { name: 'tisch', teile: [...tisch(TISCH, 1.4), ...baenke(TISCH, 1.1)], nurWelt: true },
-    pyramide('cheops', -13, -12, 21, 8, 10),
-    pyramide('chephren', -25, 11, 13, 6, 7.5),
-    pyramide('mykerinos', 7, -27, 11, 5, 6),
-    sphinx(12, -5),
+    werk('cheops', 'cheops', -13, -12),
+    werk('chephren', 'chephren', -25, 11),
+    werk('mykerinos', 'mykerinos', 7, -27),
+    werk('sphinx', 'sphinx', 12, -9),
     { name: 'lager', teile: lager() },
   ],
   miniatur: {

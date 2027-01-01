@@ -2,7 +2,7 @@
  * Die Miniaturwelt ist ein Ausschnitt der Welt um den Tisch: dieselben Teile, auf den Tisch bezogen. Die Spielfläche
  * bleibt frei, nahe Bauwerke rücken als Ganzes nach außen, und vorn bleibt alles unter der Sichtlinie der Kamera.
  */
-import { placementBox, type KenneyBox, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+import { placementBox, WERK_KIT, type KenneyBox, type KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 import { holeSpielWelt, type Welt } from '../welt';
 import { mitNeuerStadt } from '../stadtNeu/viertel';
 import { STADT_PLAETZE } from '../stadtNeu/spielPlaetze';
@@ -67,7 +67,9 @@ export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
     for (const { teil, box } of teile) {
       const verschoben: KenneyBox = { min: [box.min[0] + dx, box.min[1], box.min[2] + dz], max: [box.max[0] + dx, box.max[1], box.max[2] + dz] };
       // Unter der Spielfläche bleibt es leer.
-      const drunter = Math.abs(teil.pos[0] + dx) < halb && Math.abs(teil.pos[2] + dz) < halb;
+      // Eigene Wahrzeichen haben ihren Ursprung in der Mitte des Schauplatzes, nicht im Bauwerk: Dort zählt die Box.
+      const [mx, mz] = teil.kit === WERK_KIT ? [(verschoben.min[0] + verschoben.max[0]) / 2, (verschoben.min[2] + verschoben.max[2]) / 2] : [teil.pos[0] + dx, teil.pos[2] + dz];
+      const drunter = Math.abs(mx) < halb && Math.abs(mz) < halb;
       // Hohes, das mehr als 2 m über die Spielfläche ragt (lange Wehrgang-Dächer mit fernem Mittelpunkt), fällt weg.
       const ragt = verschoben.max[1] > 3 && Math.min(verschoben.max[0], halb) - Math.max(verschoben.min[0], -halb) > 2 && Math.min(verschoben.max[2], halb) - Math.max(verschoben.min[2], -halb) > 2;
       if (drunter || ragt || verdeckt(verschoben, halb)) continue;

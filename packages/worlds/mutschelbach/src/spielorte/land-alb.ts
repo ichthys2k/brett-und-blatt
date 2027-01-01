@@ -4,7 +4,7 @@
  */
 import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { HIMMEL, landOrt } from './land';
-import { KACHEL, NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
+import { KACHEL, NATUR, TOWN, teil, werkTeil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
 
 const CASTLE = 'castle-kit';
 const SURVIVAL = 'survival-kit';
@@ -173,23 +173,11 @@ function schaefereiBauten(): Bauwerk[] {
   ];
 }
 
-// ---------- Hohenzollern: viele Spitzen und vier Fahnen ----------
-const ZOLLERN: Farbe = [214, 188, 152];
-const SCHIEFER: Farbe = [80, 92, 120];
+// ---------- Hohenzollern: Burg nach Fotos, vier Fahnen ----------
 const zollernBurg = (): Bauwerk[] => [
-  werk(
-    'hochburg',
-    ...haus(-8, -24, 12, 10, 9, ZOLLERN, SCHIEFER),
-    ...haus(8, -24, 12, 8, 9, ZOLLERN, SCHIEFER),
-    ...turm(0, -27, 6.4, 3, ZOLLERN, SCHIEFER, 0, 5.2),
-    ...turm(-17, -27, 5, 3, ZOLLERN, SCHIEFER, 0, 4),
-    ...turm(17, -27, 5, 3, ZOLLERN, SCHIEFER, 0, 3.6),
-    ...turm(-16, -17, 4, 2, ZOLLERN, SCHIEFER, 0, 3.6),
-    ...turm(16, -17, 4, 2, ZOLLERN, SCHIEFER, 0, 3.6),
-    ...mast(0, -20, 12, DUNKEL),
-  ),
-  werk('westflanke', ...turm(-27, -8, 5.6, 2, ZOLLERN, SCHIEFER, 0, 4.2), q(-27, 0, 2, 1.6, 4, 13, ZOLLERN, true), ...turm(-27, 12, 4.4, 1, ZOLLERN, SCHIEFER, 0, 3.4)),
-  werk('ostflanke', ...turm(27, -8, 5.6, 2, ZOLLERN, SCHIEFER, 0, 4.2), q(27, 0, 2, 1.6, 4, 13, ZOLLERN, true), ...turm(27, 12, 4.4, 1, ZOLLERN, SCHIEFER, 0, 3.4)),
+  werk('hochburg', werkTeil('burg-hohenzollern', 0, 0)),
+  werk('westflanke', werkTeil('zollern-mauer', -27, 2)),
+  werk('ostflanke', werkTeil('zollern-mauer', 27, 2)),
   werk('fahne-rot', ...mast(-13, -6, 9, ROT, 180)),
   werk('fahne-blau', ...mast(13, -6, 9, BLAU)),
   werk('fahne-gelb', ...mast(-16, 10, 7, GELB, 180)),
@@ -224,57 +212,21 @@ const hoehlenBauten = (): Bauwerk[] => [
   fackel('fackel-4', 16, 8),
 ];
 
-// ---------- Ulm: Münster mit Gerüst am höchsten Turm ----------
-function muenster(): Bauwerk {
-  const teile: OrtTeil[] = [
-    // Westturm nach Süden: drei Absätze, Achteck und Helm.
-    q(0, 0, -12, 9, 16, 9, SANDSTEIN, true),
-    q(0, 16, -12, 7.6, 10, 7.6, SANDSTEIN_DUNKEL),
-    q(0, 26, -12, 6, 8, 6, SANDSTEIN),
-    bunt(teil(CASTLE, 'tower-square-roof', 0, 34, -12, [5.6, 10, 5.6]), SANDSTEIN_DUNKEL),
-    q(0, 54, -12, 0.5, 2.4, 0.5, GOLD),
-    // Portal, Rosette, Schallfenster.
-    q(0, 0, -7.4, 3.4, 6, 0.4, DUNKEL),
-    q(0, 8.5, -7.4, 3, 3, 0.3, BLAU),
-    q(0, 18.5, -8.1, 1.4, 5.5, 0.3, DUNKEL),
-    q(0, 28, -8.9, 1.2, 4.5, 0.3, DUNKEL),
-    ...haus(0, -25, 13, 11, 17, SANDSTEIN, DACH).slice(0, 2),
-  ];
-  for (const s of [-1, 1]) {
-    for (const [y, b] of [[16, 4.2], [26, 3.4]] as const) teile.push(bunt(teil(CASTLE, 'tower-square-roof', s * b, y, -8, [1.2, 3, 1.2]), SANDSTEIN_DUNKEL));
-    // Strebepfeiler am Langhaus und Chortürme.
-    for (const z of [-19, -24, -29]) teile.push(q(s * 7.4, 0, z, 1.4, 9, 1.2, SANDSTEIN_DUNKEL, true), bunt(teil(CASTLE, 'tower-square-roof', s * 7.4, 9, z, [1.2, 1.8, 1.2]), SANDSTEIN_DUNKEL), q(s * 6.55, 3, z + 2.4, 0.3, 5, 1.6, BLAU));
-    teile.push(...turm(s * 8, -31, 3.6, 4, SANDSTEIN, SANDSTEIN_DUNKEL, 0, 4));
-  }
-  return werk('muenster', ...teile);
-}
-/** Holzgerüst vor dem Turm: Stangen und Bretterlagen, dazu ein Kran. */
+// ---------- Ulm: Münster nach Fotos, mit Gerüst am Turm ----------
+const muenster = (): Bauwerk => werk('muenster', werkTeil('ulmer-muenster', 0, 0));
+/** Holzgerüst an der Ostseite des Turms: Stangen und Bretterlagen, dazu ein Kran. */
 function geruest(): Bauwerk {
   const teile: OrtTeil[] = [];
-  for (const x of [-5.6, -2.8, 2.8, 5.6]) teile.push(teil(TOWN, 'pillar-wood', x, 0, -6.4, [1.8, 30, 1.8], 0, true));
-  for (let y = 5; y <= 30; y += 5) for (const x of [-4.2, 4.2]) teile.push(bunt(teil(TOWN, 'planks', x, y, -6.6, [3.4, 5, 1.4]), HOLZ));
-  teile.push(q(0, 30, -6.6, 11.6, 0.3, 0.5, HOLZ), q(5.6, 30, -6.4, 0.4, 4, 0.4, HOLZ), q(8.2, 33.6, -6.4, 6, 0.4, 0.4, HOLZ), q(10.8, 27, -6.4, 0.12, 6.6, 0.12, DUNKEL), q(10.8, 25.8, -6.4, 1.6, 1.2, 1.2, SANDSTEIN));
+  for (const x of [6.6, 8.8]) teile.push(teil(TOWN, 'pillar-wood', x, 0, -9.4, [1.4, 30, 1.4], 0, true));
+  for (let y = 5; y <= 30; y += 5) teile.push(bunt(teil(TOWN, 'planks', 7.7, y, -9.6, [2.6, 5, 1.4]), HOLZ));
+  teile.push(q(8.8, 30, -9.4, 0.4, 4, 0.4, HOLZ), q(11.4, 33.6, -9.4, 6, 0.4, 0.4, HOLZ), q(14, 27, -9.4, 0.12, 6.6, 0.12, DUNKEL), q(14, 25.8, -9.4, 1.6, 1.2, 1.2, SANDSTEIN));
   return werk('geruest', ...teile);
 }
 
 // ---------- Sigmaringen: Schloss auf dem Fels über der Donau ----------
-const SCHLOSS: Farbe = [238, 226, 200];
 function schlossSigmaringen(): Bauwerk[] {
-  const fels = [-18, -12, -6, 0, 6, 12, 18].map((x, i) => bunt(teil(NATUR, 'cliff_block_rock', x, 0, -20, [6.2, 7 + (i % 3) * 0.4, 13], 0, true), KALK));
-  const y = 7.4;
   return [
-    werk(
-      'schloss',
-      ...fels,
-      ...haus(-8, -21, 13, 8, 9, SCHLOSS, DACH, y),
-      ...haus(7, -20, 10, 6, 8, SCHLOSS, DACH, y),
-      ...turm(-18, -19, 5, 2, SCHLOSS, DACH, y, 4.6),
-      ...turm(1, -25, 5.6, 3, SCHLOSS, DACH, y, 5),
-      ...turm(15, -19, 4.6, 1, SCHLOSS, DACH, y, 4.6),
-      ...turm(19, -22, 3, 3, SCHLOSS, DACH, y, 3),
-      ...mast(1, -18, 9, ROT, 0, y),
-      ...[-22, 22].map((x) => natur('rock_tallA', x, -18, [4, 6, 6], true)),
-    ),
+    werk('schloss', werkTeil('schloss-sigmaringen', 0, 0)),
     werk(
       'donau',
       ...[-28, -20, -12, -4, 4, 12, 20, 28].map((x) => q(x, 0, -2, 8, 0.2, 7, WASSER)),

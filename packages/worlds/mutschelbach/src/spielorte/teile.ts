@@ -80,6 +80,9 @@ export const KACHEL = 2.4;
 
 export const teil = (kit: string, model: string, x: number, y: number, z: number, scale: number | KenneyVec3, rotY: KenneyRotY = 0, solid = false): OrtTeil => ({ kit, model, pos: [x, y, z], rotY, scale, solid });
 
+/** Eigenes Wahrzeichen-Modell (`kenney3d/src/werke/`), Maße in Metern. */
+export const werkTeil = (model: string, x: number, z: number, solid = true, y = 0, rotY: KenneyRotY = 0): OrtTeil => teil('werk', model, x, y, z, 1, rotY, solid);
+
 /** Tischplatte auf Steinfuß. */
 export function tisch({ x, z, hoehe }: SpielOrt['tisch'], breite = 1): OrtTeil[] {
   const platte = 0.09;

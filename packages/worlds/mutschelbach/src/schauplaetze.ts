@@ -63,7 +63,7 @@ const ALLE: readonly Schauplatz[] = [
   s('hochalbhuette', 'Hütte in der Hochalb', -1350, 1800, 20, 'doppelkopf', 'speed'),
   s('sonnensteine', 'Sonnensteine', -237, 133, 14, 'reversi'),
   // Tübingen und Ammertal.
-  s('neckarfront', 'Neckarfront', -1082, -819, 14, 'describe-duel'),
+  s('neckarfront', 'Neckarfront', -1082, -829.5, 19, 'describe-duel'),
   s('hohentuebingen', 'Schloss Hohentübingen', -1124, -1004, 20, 'timeline'),
   s('roseck', 'Schloss Roseck', -1432, -1545, 22, 'quartett'),
   s('festwiese-entringen', 'Festwiese Entringen', -1565, -1722, 18, 'bingo', 'ten-stages'),
