@@ -3,7 +3,7 @@
  * öffnet. Die Kennungen des Passes (`brett-und-blatt:werkort`) bleiben; Echazwerk, Klötzchenland, Aufträge und Lernstände auch.
  */
 import { BUILT_RESET } from '@brett-und-blatt/werkort';
-import { WORKSITE_DB } from './worksiteStore';
+import { OLD_WORKSITE_DBS } from './worksiteStore';
 
 export const BUILT_RESET_KEY = 'brett-und-blatt:baureset';
 
@@ -21,24 +21,26 @@ export function isBuiltKey(key: string): boolean {
   return KEYS.includes(name) || PREFIXES.some((prefix) => name.startsWith(prefix));
 }
 
-/** `deleteDb` meldet über `done`, dass die Datenbank weg ist: Erst dann gilt das Gerät als geleert. */
+/**
+ * Die alten Datenbanken werden bei jedem Start zum Löschen angemeldet; hält ein altes Fenster eine offen, geschieht es später.
+ * Das ist ungefährlich, weil der neue Stand in einer anderen liegt (`WORKSITE_DB`). So genügt die Marke sofort, und nie wird
+ * etwas Neugebautes noch einmal gelöscht.
+ */
 export function resetBuilt(
   store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'length' | 'key'>,
-  deleteDb: (name: string, done: () => void) => void,
+  deleteDb: (name: string) => void,
 ): void {
+  for (const name of OLD_WORKSITE_DBS) deleteDb(name);
   if (Number(store.getItem(BUILT_RESET_KEY) ?? 0) >= BUILT_RESET) return;
   const keys = Array.from({ length: store.length }, (_, i) => store.key(i)!);
   for (const key of keys) if (isBuiltKey(key)) store.removeItem(key);
-  deleteDb(WORKSITE_DB, () => store.setItem(BUILT_RESET_KEY, String(BUILT_RESET)));
+  store.setItem(BUILT_RESET_KEY, String(BUILT_RESET));
 }
 
 /** Im Browser; ohne Speicher gibt es nichts zu löschen. */
 export function runBuiltReset(): void {
   try {
-    // Die Löschung steht vor jedem späteren Öffnen in der Warteschlange der Datenbank.
-    resetBuilt(window.localStorage, (name, done) => {
-      indexedDB.deleteDatabase(name).onsuccess = done;
-    });
+    resetBuilt(window.localStorage, (name) => void indexedDB.deleteDatabase(name));
   } catch {
     /* Kein Speicher, kein Stand. */
   }

@@ -9,7 +9,7 @@ Masterplan B5 (#2577). Speichert, was ein Spieler im Gelände hat: Gruben, Fabri
 | `packages/werkort/src/credit.ts` | Gutschrift aus gemeinsamen Abbaubergen |
 | `packages/werkort/src/save.ts` | Speicherformat |
 | `packages/werkort/src/adopt.ts` | Übernahme einer alten Fabrik, reine Logik |
-| `apps/web/src/lib/worksiteStore.ts` | Ablage in IndexedDB `brett-und-blatt-werkort` |
+| `apps/web/src/lib/worksiteStore.ts` | Ablage in IndexedDB `brett-und-blatt-werkort-<BUILT_RESET>` |
 | `apps/web/src/lib/worksiteHub.ts` | ein Stand für Graben und Fabrik: eine Ablage, eine Fenstersperre, jeder Teil ändert nur Eigenes |
 | `apps/web/src/console/echazwerk/uebernahme.ts` | alte Plätze auflisten und übernehmen |
 

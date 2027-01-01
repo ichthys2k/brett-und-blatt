@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_RESET_KEY, isBuiltKey, resetBuilt } from '../src/lib/builtReset';
-import { WORKSITE_DB } from '../src/lib/worksiteStore';
+import { OLD_WORKSITE_DBS, WORKSITE_DB } from '../src/lib/worksiteStore';
 
 function storage(entries: Record<string, string>) {
   const map = new Map(Object.entries(entries));
@@ -33,25 +33,15 @@ describe('Gebautes neu beginnen', () => {
     expect(kept.filter(isBuiltKey)).toEqual([]);
   });
 
-  it('löscht einmal und merkt es sich erst, wenn die Ablage weg ist', () => {
+  it('löscht einmal; die alten Ablagen meldet jeder Start, die neue nie', () => {
     const store = storage(Object.fromEntries([...built, ...kept].map((k) => [k, 'x'])));
     const dropped: string[] = [];
-    let done: () => void = () => undefined;
-    const drop = (name: string, after: () => void) => {
-      dropped.push(name);
-      done = after;
-    };
-    resetBuilt(store, drop);
-    expect([...store.map.keys()].sort()).toEqual([...kept].sort());
-    expect(dropped).toEqual([WORKSITE_DB]);
-    // Noch nicht gemeldet: Beim nächsten Start wird es wieder versucht.
-    resetBuilt(store, drop);
-    expect(dropped).toHaveLength(2);
-    done();
-    expect(store.getItem(BUILT_RESET_KEY)).not.toBeNull();
+    resetBuilt(store, (name) => dropped.push(name));
+    expect([...store.map.keys()].sort()).toEqual([...kept, BUILT_RESET_KEY].sort());
+    expect(dropped).toEqual(OLD_WORKSITE_DBS);
     store.setItem('brett-und-blatt:fabrik', 'neu');
-    resetBuilt(store, drop);
-    expect(dropped).toHaveLength(2);
+    resetBuilt(store, (name) => dropped.push(name));
     expect(store.getItem('brett-und-blatt:fabrik')).toBe('neu');
+    expect(dropped).not.toContain(WORKSITE_DB);
   });
 });
