@@ -362,6 +362,7 @@ interface Framing {
 
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
+  if (cardGrid(spec)) return cardGridFraming(spec);
   const framing = baseFraming(spec, camera);
   // Nur eine Tafel: näher heran, damit die Frage groß und ganz zu lesen ist.
   if (signOnly(spec)) return { azimuth: 0, polar: 1.0, radius: 0.92, lookY: 0.09, lookZ: -0.03 };
@@ -377,6 +378,14 @@ export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   // Wertige Bretter etwas näher heran, damit Maserung und Steine zu sehen sind.
   if (spec.zones.some((z) => (z.kind === 'points' || z.kind === 'grid') && z.finish && !(z.kind === 'points' && z.shape === 'hex')) && !spec.zones.some((z) => z.kind === 'supply' && (z.style === 'bowl' || z.style === 'lid'))) return { ...framing, radius: framing.radius * 0.86, lookZ: (framing.lookZ ?? 0) + 0.02 };
   return framing;
+}
+
+/** Memory: Karten fast von oben, damit jedes Motiv ganz und unverzerrt zu sehen ist. */
+const cardGrid = (spec: TableSpec) => spec.objects.some((o) => o.kind === 'tile' && o.shape === 'card');
+
+function cardGridFraming(spec: TableSpec): Framing {
+  const plate = spec.zones.flatMap((z) => (z.kind === 'grid' ? [z.plate] : []))[0] ?? [0.6, 0.5];
+  return { azimuth: 0, polar: 0.34, radius: Math.max(0.62, plate[1] * 1.5, plate[0] * 0.95), lookY: 0.02, lookZ: 0.015 };
 }
 
 function baseFraming(spec: TableSpec, camera?: BackdropCamera): Framing {
@@ -655,7 +664,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             {backdrop && (
               <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
             )}
-            <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={backdrop?.camera} />
+            <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={cardGrid(spec) ? undefined : backdrop?.camera} />
             {onStats && <SceneStatsProbe onStats={onStats} />}
             <PhysicsEnabledContext.Provider value={physicsOn}>
               {physicsOn ? (
