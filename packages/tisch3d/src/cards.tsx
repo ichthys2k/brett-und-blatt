@@ -5,8 +5,10 @@
  */
 import type { CardFace, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace, TextureLoader, Vector2, type Group, type Texture } from 'three';
+import { tableImage } from './images';
+import { drawMotif } from './motif';
 import { useSurfaceMaps } from './kulissen/bausteine/platten';
 import type { Vec3 } from './layout';
 import { benchSlot } from './tiles';
@@ -76,9 +78,107 @@ function drawSuitFace(ctx: CanvasRenderingContext2D, center: string, color: stri
   return true;
 }
 
+/** Farbe aufhellen (`by` > 0) oder abdunkeln (`by` < 0), für `#rrggbb`. */
+function shade(color: string, by: number): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+  const to = by > 0 ? 255 : 0;
+  const mix = (i: number) => {
+    const v = parseInt(color.slice(i, i + 2), 16);
+    return Math.round(v + (to - v) * Math.abs(by));
+  };
+  return `rgb(${mix(1)}, ${mix(3)}, ${mix(5)})`;
+}
+
+/**
+ * Quartettkarte im Aufbau der Drachenspiel-Karten: Rahmen in der Gruppenfarbe, Edelstein mit der Nummer, das ganze
+ * Motiv, Namensband und alle Werte auf Pergament. Doppelte Auflösung, damit die Werte scharf bleiben.
+ */
+function drawStatCard(canvas: HTMLCanvasElement, face: CardFace, onReady?: () => void): HTMLCanvasElement {
+  canvas.width = 512;
+  canvas.height = 768;
+  const ctx = canvas.getContext('2d')!;
+  const box = (x: number, y: number, w: number, h: number, r: number) => {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+  };
+  const gradient = (y0: number, y1: number, ...colors: string[]) => {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
+    return g;
+  };
+  /** Text in die Breite einpassen: erst kleiner, notfalls gestaucht. */
+  const text = (value: string, x: number, y: number, max: number, px: number, weight: number, family = 'system-ui') => {
+    const plain = mathToPlain(value);
+    let size = px;
+    ctx.font = `${weight} ${size}px ${family}, "Noto Color Emoji", sans-serif`;
+    while (ctx.measureText(plain).width > max && size > px * 0.7) {
+      size -= 2;
+      ctx.font = `${weight} ${size}px ${family}, "Noto Color Emoji", sans-serif`;
+    }
+    ctx.fillText(plain, x, y, max);
+  };
+  ctx.fillStyle = gradient(0, 768, shade(face.color, 0.45), face.color, shade(face.color, -0.35));
+  box(0, 0, 512, 768, 36);
+  ctx.fill();
+  ctx.save();
+  box(14, 14, 484, 740, 24);
+  ctx.clip();
+  ctx.fillStyle = gradient(0, 768, '#f3e4c2', '#dcc28e');
+  ctx.fillRect(14, 14, 484, 740);
+  const stats = face.stats ?? [];
+  const row = Math.min(50, 260 / Math.max(1, stats.length));
+  const first = 744 - stats.length * row;
+  const band = first - 96;
+  ctx.fillStyle = shade(face.color, -0.7);
+  ctx.fillRect(14, 14, 484, band - 14);
+  const motif = tableImage(face.image, onReady);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (motif) drawMotif(ctx, motif, { x: 14, y: 14, w: 484, h: band - 14 }, 0);
+  else {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 180px system-ui, "Noto Color Emoji", sans-serif';
+    ctx.fillText(mathToPlain(face.center), 256, band / 2 + 10);
+  }
+  ctx.fillStyle = gradient(band, band + 84, shade(face.color, -0.25), shade(face.color, -0.6));
+  ctx.fillRect(14, band, 484, 84);
+  ctx.fillStyle = '#c99a5b';
+  ctx.fillRect(14, band - 4, 484, 5);
+  ctx.fillRect(14, band + 82, 484, 5);
+  ctx.fillStyle = '#ffffff';
+  text(face.caption ?? '', 256, band + 33, 456, 44, 700, 'Georgia');
+  text(face.header ?? '', 256, band + 66, 440, 22, 500);
+  stats.forEach((stat, i) => {
+    const y = first + i * row;
+    ctx.fillStyle = stat.chosen ? '#ffd45e' : 'rgba(110,75,30,0.1)';
+    box(28, y, 456, row - 4, 10);
+    ctx.fill();
+    ctx.fillStyle = '#2b1f14';
+    ctx.textAlign = 'left';
+    text(stat.label, 42, y + row / 2 - 1, 236, 30, 500);
+    ctx.textAlign = 'right';
+    text(stat.value, 472, y + row / 2 - 1, 196, 33, 800);
+  });
+  ctx.restore();
+  // Edelstein oben links mit der Nummer.
+  ctx.beginPath();
+  [[64, 18], [108, 42], [108, 92], [64, 116], [20, 92], [20, 42]].forEach(([x, y], i) => (i ? ctx.lineTo(x!, y!) : ctx.moveTo(x!, y!)));
+  ctx.closePath();
+  ctx.fillStyle = gradient(18, 116, shade(face.color, 0.5), face.color, shade(face.color, -0.45));
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  text(face.corner, 64, 68, 76, 40, 800);
+  return canvas;
+}
+
 /** Das Bild einer Karte bzw. ihres Rückens als Canvas. */
-function cardCanvas(face: CardFace | null): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
+function cardCanvas(face: CardFace | null, target?: HTMLCanvasElement, onReady?: () => void): HTMLCanvasElement {
+  const canvas = target ?? document.createElement('canvas');
+  if (face?.stats) return drawStatCard(canvas, face, onReady);
   canvas.width = 256;
   canvas.height = 384;
   const ctx = canvas.getContext('2d')!;
@@ -127,13 +227,17 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
     round(11, 11, 234, 362, 14);
     ctx.stroke();
     ctx.restore();
+    const motif = tableImage(face.image, onReady);
+    if (motif) {
+      drawMotif(ctx, motif, { x: 14, y: 14, w: 228, h: face.caption || face.text ? 240 : 356 });
+    }
     ctx.fillStyle = face.color;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = '700 54px system-ui, "Noto Color Emoji", sans-serif';
-    ctx.fillText(mathToPlain(face.corner), 18, 16);
+    if (!motif) ctx.fillText(mathToPlain(face.corner), 18, 16);
     // Unten rechts dasselbe auf dem Kopf, wie bei echten Karten (nicht, wenn dort Text steht).
-    if (!face.caption && !face.text) {
+    if (!motif && !face.caption && !face.text) {
       ctx.save();
       ctx.translate(256, 384);
       ctx.rotate(Math.PI);
@@ -143,7 +247,7 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     // Französisches Blatt: Augenkarten mit Zeichen wie beim echten Deck, Bilder und Ass im Rahmen.
-    if (!face.caption && !face.text && drawSuitFace(ctx, face.center, face.color)) return canvas;
+    if (!motif && !face.caption && !face.text && drawSuitFace(ctx, face.center, face.color)) return canvas;
     let size = 120;
     ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     // Formeln aus Lernstoff als lesbarer Text (#1181)
@@ -152,7 +256,7 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
       size -= 6;
       ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     }
-    ctx.fillText(center, 128, 190);
+    if (!motif) ctx.fillText(center, 128, 190);
     if (face.caption || face.text) {
       const wrap = (text: string, font: string, max: number, lines: number): string[] => {
         ctx.font = font;
@@ -191,14 +295,29 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
 }
 
 /** Dasselbe Bild für Flächen außerhalb der 3D-Szene (2D-Hand unter dem Tisch). */
-export function cardImage(face: CardFace | null): string {
+export function cardImage(face: CardFace | null, onReady?: () => void): string {
   const key = keyOf(face);
   let url = imageCache.get(key);
   if (!url) {
     if (imageCache.size > 200) imageCache.clear();
+    const waits = Boolean(face?.image) && !tableImage(face?.image, onReady);
     url = cardCanvas(face).toDataURL();
-    imageCache.set(key, url);
+    // Ohne Motiv noch nicht merken: Beim nächsten Aufruf ist es vielleicht da.
+    if (!waits) imageCache.set(key, url);
   }
+  return url;
+}
+
+/** `cardImage` für React: zeichnet neu, sobald das Motiv geladen ist. */
+export function useCardImage(face: CardFace | null): string {
+  const [, setLoaded] = useState(0);
+  const key = keyOf(face);
+  const url = cardImage(face);
+  useEffect(() => {
+    if (face?.image) tableImage(face.image, () => setLoaded((n) => n + 1));
+    // Nur bei anderer Karte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return url;
 }
 
@@ -206,7 +325,13 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
   const key = keyOf(face);
   const hit = faceCache.get(key);
   if (hit) return hit;
-  const texture = new CanvasTexture(cardCanvas(face));
+  const canvas = document.createElement('canvas');
+  const texture: CanvasTexture = new CanvasTexture(
+    cardCanvas(face, canvas, () => {
+      cardCanvas(face, canvas);
+      texture.needsUpdate = true;
+    }),
+  );
   texture.colorSpace = SRGBColorSpace;
   if (faceCache.size > 200) {
     // Grafikspeicher freigeben; eine noch sichtbare Textur lädt three.js beim nächsten Bild neu hoch.
@@ -347,11 +472,11 @@ export function DrawMark({ at, label, active, onPress }: { at: readonly [number,
 }
 
 /** Eine Karte: Vorderseite oben (bzw. zum Betrachter), Rückseite auf der anderen Seite. */
-export function CardMesh({ face, position, rotation, lit = false, selected = false, onPress, hover }: { face: CardFace | null; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
+export function CardMesh({ face, position, rotation, lit = false, selected = false, scale = 1, onPress, hover }: { scale?: number; face: CardFace | null; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
   const lift = selected ? 0.012 : on && onPress ? 0.006 : 0;
   const group = useRef<Group>(null);
-  const size = selected ? 1.12 : on && onPress ? 1.08 : 1;
+  const size = scale * (selected ? 1.12 : on && onPress ? 1.08 : 1);
   const target: Vec3 = [position[0], position[1] + lift, position[2]];
   // Die Karte federt ihrem Platz hinterher; beim ersten Bild liegt sie schon dort.
   const [start] = useState(target);
@@ -365,7 +490,7 @@ export function CardMesh({ face, position, rotation, lit = false, selected = fal
     g.scale.setScalar(g.scale.x + (size - g.scale.x) * k);
   });
   return (
-    <group ref={group} position={start} rotation={rotation}>
+    <group ref={group} position={start} rotation={rotation} scale={scale}>
       {!rotation?.[0] && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.003, -0.0009, 0.004]} raycast={() => null}>
           <planeGeometry args={[CARD_W * 1.22, CARD_H * 1.16]} />
@@ -464,7 +589,7 @@ export function aroundTable(p: Vec3, angle: number): Vec3 {
 }
 
 /** Karte i einer offenen Reihe ab `at`. */
-export const rowSlot = (at: [number, number], i: number): Vec3 => [at[0] + i * (CARD_W + 0.008), 0.002, at[1]];
+export const rowSlot = (at: [number, number], i: number, scale = 1): Vec3 => [at[0] + i * (CARD_W + 0.008) * scale, 0.002, at[1]];
 
 /** Knopf i von n ohne feste Lage: in einer Reihe vor dem eigenen Platz, zwischen Mitte und Hand. */
 export function buttonSlot(i: number, n: number): Vec3 {
@@ -488,7 +613,7 @@ export function cardSpotPosition(zone: Zone, at: number, spec: TableSpec): Vec3 
     case 'stock':
       return [zone.at[0], 0.004 + Math.min(zone.count, 40) * 0.0004, zone.at[1]];
     case 'row':
-      return rowSlot(zone.at, at);
+      return rowSlot(zone.at, at, zone.scale);
     case 'seat-hand':
       return aroundTable(seatHandSlot(at, zone.count).position, seatAngle(zone.seat, spec.seating?.me ?? null, spec.seating?.count ?? 1));
     case 'bench':
