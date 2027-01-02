@@ -679,7 +679,7 @@ export function useHillBuild(
       <>
         <div className="ezw-unten">
           {selected && (
-            <StoreCard works={works} store={selected} onClose={() => setSelected(null)} onLine={() => newLine(selected)} onSort={(ware) => runner.sort(selected, ware)} />
+            <StoreCard works={works} store={selected} onClose={() => { setSelected(null); setTapped(null); }} onLine={() => newLine(selected)} onSort={(ware) => runner.sort(selected, ware)} />
           )}
           {picked?.art === 'quarry' && (
             <QuarryCard works={works} area={picked.area} id={picked.id} onClose={() => setPicked(null)} onSoil={(on) => runner.setSoil({ area: picked.area, id: picked.id }, on)} />

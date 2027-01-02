@@ -88,6 +88,29 @@ export interface PointsZone {
   takeLabel?: string;
   /** Wertiges Holzbrett im 3D-Tisch: gemalte Oberseite mit Intarsien, gefaste Kanten, Schatten. */
   finish?: BoardFinish;
+  /** Statt der Platte ein gewachsener Berg: Die Punkte liegen auf seiner Oberfläche (Rübenacker). */
+  hill?: HillSpec;
+}
+
+/**
+ * Runder Berg als Spielfeld, Mitte in (0, 0); Maße in Metern. Am Fuß bis `plate[0] / 2` liegt eine flache Wiese.
+ * Alles Veränderliche (Klappen, Maulwurfshügel, Drehung der Rübe) steht hier und damit in der Tischbeschreibung.
+ */
+export interface HillSpec {
+  /** Radius am Fuß, Radius der Kuppe und Höhe. */
+  foot: number;
+  top: number;
+  height: number;
+  /** Punkte des Wegs in Laufrichtung; er wird als Pfad mit Trittsteinen gezeichnet (Anfang und Ende ohne Stein). */
+  path: number[];
+  /** Klappen über Löchern: offen zeigt das Loch. */
+  doors?: { at: number; open: boolean }[];
+  /** Erdhügel neben Punkten (`size` 1 = gerade aufgeworfen, kleiner = kündigt sich an). */
+  mounds?: { at: number; size: number }[];
+  /** Zaunpfähle neben Punkten. */
+  posts?: number[];
+  /** Riesenrübe auf der Kuppe, `turned` = gedrehte Zwölftel. */
+  turnip?: { at: [number, number]; turned: number };
 }
 
 /** Verzierungen eines wertigen Bretts; Maße in Metern, [x, z] ab der Brettmitte. */
@@ -183,6 +206,8 @@ export interface RowZone {
   kind: 'row';
   id: string;
   at: [number, number];
+  /** Vergrößerung der Karten und ihres Abstands (aufgedeckte Quartettkarten); ohne Angabe 1. */
+  scale?: number;
 }
 
 /**
@@ -406,10 +431,19 @@ export interface CardFace {
   corner: string;
   color: string;
   background: string;
+  /**
+   * Gemaltes Motiv (Bildschlüssel, z. B. `quartett:tiere/…`): füllt die Karte, ganz zu sehen; `center` und `corner`
+   * bleiben Ersatz, wo das Bild fehlt (VR, Ladefehler).
+   */
+  image?: string;
   /** Name unten auf der Karte (klein, bis zu zwei Zeilen) – als „Großansicht“ ohne eigenes Fenster. */
   caption?: string;
   /** Regeltext unter dem Namen (kurz, bis zu drei Zeilen). */
   text?: string;
+  /** Quartettkarte: Kopfzeile (Gruppe) neben der Ecke. Zusammen mit `stats` zeichnet die Darstellung Kopf, Bild, Name und Werte. */
+  header?: string;
+  /** Quartettkarte: Werte unter dem Namen; `chosen` hebt den verglichenen hervor. */
+  stats?: { label: string; value: string; chosen?: boolean }[];
   /** Sonderkarte: Die 3D-Ansicht feiert ihr Ablegen mit einem Lichtring. */
   special?: boolean;
 }
@@ -476,8 +510,17 @@ export interface TileObject {
   kind: 'tile';
   id: string;
   spot: Spot;
-  /** `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser). */
-  shape?: 'square' | 'hex' | 'domino';
+  /**
+   * `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser).
+   * `card`: gestaltete Spielkarte im Raster (Memory), mit `down` verdeckt; sie dreht sich beim Auf- und Zudecken.
+   */
+  shape?: 'square' | 'hex' | 'domino' | 'card';
+  /** Nur `card`: Die Rückseite liegt oben; `label` und `image` sind dann leer. */
+  down?: boolean;
+  /** Nur `card`: Bildschlüssel des Motivs (ganz zu sehen); ohne Bild steht `label` groß auf der Karte. */
+  image?: string;
+  /** Nur `card`: Name unter dem Motiv. */
+  caption?: string;
   halves?: [number, number];
   /** Quer zur Reihe gelegt (Doppelsteine beim Domino). */
   across?: boolean;
