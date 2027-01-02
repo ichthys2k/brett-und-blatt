@@ -4,7 +4,7 @@
  */
 import { canUseWebGL } from '@brett-und-blatt/dice3d/light';
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { isHelperMove, sheetLeader, sheetTotals, LIFE_STEPS, MAX_POINTS, type HelperMove, type HelperState } from '../index';
+import { isHelperMove, sheetLeader, sheetTotals, turnSeat, LIFE_STEPS, MAX_POINTS, WHEEL_TABLES, type HelperMove, type HelperState } from '../index';
 import './styles.css';
 
 const HelperScene = lazy(() => import('./Scene3d'));
@@ -68,13 +68,16 @@ export function HelperPanel({ helpers, legalMoves, onMove, seatNames, active, du
   const webgl = useMemo(() => canUseWebGL(), []);
   const name = (seat: number) => seatNames[seat] ?? `Platz ${seat + 1}`;
   const canAct = legalMoves.some((m) => isHelperMove(m));
-  const { dice, glass, sheet, life, coin, starter } = helpers;
+  const { dice, glass, sheet, life, coin, starter, wheel, turns } = helpers;
   const remaining = useRemaining(glass, dueAt);
   const totals = sheet ? sheetTotals(sheet, active.length) : [];
   const roll = () => canAct && onMove({ type: 'roll' });
   const flip = () => canAct && onMove({ type: 'glass', action: 'start' });
   const toss = () => canAct && onMove({ type: 'flip' });
   const pick = () => canAct && onMove({ type: 'starter' });
+  const spin = () => canAct && onMove({ type: 'spin' });
+  const next = () => canAct && onMove({ type: 'next' });
+  const may = (type: HelperMove['type']) => legalMoves.some((m) => m.type === type);
   return (
     <div className="bub-hlf">
       {webgl && (
@@ -90,6 +93,10 @@ export function HelperPanel({ helpers, legalMoves, onMove, seatNames, active, du
                 onGlass={flip}
                 onCoin={toss}
                 onStarter={pick}
+                onWheel={spin}
+                onTurns={next}
+                turn={turns ? turnSeat(turns, active) : null}
+                active={active}
               />
             </Suspense>
           </SceneBoundary>
@@ -108,6 +115,47 @@ export function HelperPanel({ helpers, legalMoves, onMove, seatNames, active, du
         {result && children}
         {/* Nur versteckt, damit ein angefangener Punkte-Eintrag beim Umschalten bleibt. */}
         <div className="bub-hlf-tools" hidden={result && !!children}>
+        {turns && (
+          <section className="bub-hlf-box" aria-label="Reihenfolge">
+            <p className="bub-hlf-starter" role="status">
+              Runde {turns.round}: {name(turnSeat(turns, active))} ist dran
+            </p>
+            <ol className="bub-hlf-order">
+              {turns.order.map((seat) =>
+                active[seat] ? (
+                  <li key={seat} aria-current={seat === turnSeat(turns, active) ? 'step' : undefined}>
+                    {name(seat)}
+                  </li>
+                ) : null,
+              )}
+            </ol>
+            {canAct && (
+              <div className="bub-hlf-row bub-hlf-turnbuttons">
+                <button type="button" className="bub-game-button bub-game-button-primary" onClick={next}>
+                  Weiter
+                </button>
+                <button type="button" className="bub-game-button" disabled={!may('back')} onClick={() => onMove({ type: 'back' })}>
+                  Zurück
+                </button>
+                <button type="button" className="bub-game-button" onClick={() => onMove({ type: 'shuffle' })}>
+                  Neu auslosen
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+        {wheel && (
+          <section className="bub-hlf-line" aria-label="Glücksrad">
+            <p className="bub-hlf-value" role="status">
+              {wheel.index === null ? '–' : WHEEL_TABLES[wheel.table]?.entries[wheel.index]}
+            </p>
+            {canAct && (
+              <button type="button" className="bub-game-button" onClick={spin}>
+                Glücksrad drehen
+              </button>
+            )}
+          </section>
+        )}
         {dice && (
           <section className="bub-hlf-line" aria-label="Würfel">
             <p className="bub-hlf-value" role="status">

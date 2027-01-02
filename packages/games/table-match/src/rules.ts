@@ -42,7 +42,7 @@ export function legalMoves(state: TableMatchState, actor: Actor): TableMatchMove
   if (state.done) return [];
   if (actor === 'system') return helperNeedsSystem(state.helpers) ? [{ type: 'glassEnd' }] : [];
   if (!state.active[actor]) return [];
-  const helpers = helperMoves(state.helpers, state.active.length);
+  const helpers = helperMoves(state.helpers, state.active);
   const give: TableMatchMove = { type: 'give' };
   const claim = state.claim;
   if (claim) return [...(claim.agreed.includes(actor) ? [] : [{ type: 'agree' } as const]), { type: 'reject' }, give, ...helpers];
@@ -57,7 +57,7 @@ function sameMove(a: TableMatchMove, b: TableMatchMove): boolean {
 
 /** Ist der Zug gerade erlaubt? Nötig, weil nicht jede Runde des Punktezettels in `legalMoves` steht. */
 export function isLegal(state: TableMatchState, actor: Actor, move: TableMatchMove): boolean {
-  if (move.type === 'round') return actor !== 'system' && !state.done && !!state.active[actor] && helperLegal(state.helpers, state.active.length, move);
+  if (move.type === 'round') return actor !== 'system' && !state.done && !!state.active[actor] && helperLegal(state.helpers, state.active, move);
   return legalMoves(state, actor).some((m) => sameMove(m, move));
 }
 

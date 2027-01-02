@@ -57,6 +57,29 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+.bub-hlf-box > .bub-hlf-starter {
+  flex: none;
+}
+.bub-hlf-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bub-hlf-order li {
+  padding: 0.15rem 0.6rem;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 999px;
+}
+.bub-hlf-order li[aria-current] {
+  border-color: currentColor;
+  font-weight: 700;
+}
+.bub-hlf-turnbuttons > * {
+  flex-basis: 6rem;
+}
 .bub-hlf-life {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 2.6rem repeat(4, 44px);
