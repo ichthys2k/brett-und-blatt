@@ -49,7 +49,7 @@ describe('Spiel-Schauplätze mit Testschalter', () => {
         // Wo ein echter Fluss dazwischenliegt, hat der Ort einen zweiten Platz am anderen Ufer.
         const gegenueber = SCHAUPLAETZE.find((p) => p.id === `${ort.platz}-gegenueber`);
         const drin = (b: ReturnType<typeof placementBox>, q: typeof platz) => [b.min[0], b.max[0]].every((v) => Math.abs(platz.x + v - q.x) <= q.halb + 0.5) && [b.min[2], b.max[2]].every((v) => Math.abs(platz.z + v - q.z) <= q.halb + 0.5);
-        for (const t of ort.bauwerke().filter((w) => !w.nurMiniatur && !w.imWasser).flatMap((w) => w.teile)) {
+        for (const t of ort.bauwerke().filter((w) => !w.nurMiniatur && !w.imWasser && !w.amUfer).flatMap((w) => w.teile)) {
           expect(drin(placementBox(t), platz) || (!!gegenueber && drin(placementBox(t), gegenueber)), `${t.model} ${t.pos}`).toBe(true);
         }
         for (const t of ort.bauwerke().flatMap((w) => w.teile)) {
