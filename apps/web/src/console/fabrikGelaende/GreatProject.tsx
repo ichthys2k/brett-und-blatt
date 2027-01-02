@@ -146,10 +146,10 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
       )}
     >
       <div className="hfa-bedarf">
-        {/* Ganz oben: Am Handy läge der Knopf sonst unter dem Fensterrand. */}
-        {!done && !byHand && (
-          <KnsButton variant={stock.length > 0 ? 'primary' : undefined} data-knopf="projekt-bringen" disabled={stock.length === 0 || runner.locked !== null} onClick={() => runner.bringToProject(area, () => sound.play('block-setzen'))}>
-            {stock.length > 0 ? `Aus dem Vorrat bringen: ${goodsText(stock.map(({ ware, n }) => [ware, n]))}` : 'Im Vorrat liegt gerade nichts davon'}
+        {/* Ganz oben, wenn es etwas zu bringen gibt: Am Handy läge der Knopf sonst unter dem Fensterrand. */}
+        {!done && !byHand && stock.length > 0 && (
+          <KnsButton variant="primary" data-knopf="projekt-bringen" disabled={runner.locked !== null} onClick={() => runner.bringToProject(area, () => sound.play('block-setzen'))}>
+            Aus dem Vorrat bringen: {goodsText(stock.map(({ ware, n }) => [ware, n]))}
           </KnsButton>
         )}
         <ol aria-label="Abschnitte">
@@ -180,6 +180,7 @@ export function ProjectDialog({ runner, area, onClose, onShow }: { runner: Runne
                 );
               })}
             </ul>
+            {stock.length === 0 && <KnsButton data-knopf="projekt-bringen" disabled>Im Vorrat liegt gerade nichts davon</KnsButton>}
             {needs.some(({ ware, have, want }) => have < want && STONE.has(ware)) && <p>Wenn deine Kalkgrube leer ist: Tippe auf „Fertig“, geh an eine andere Stelle mit Kalk, wähle „Bauplatz hier anlegen“ und bring die Steine mit einer Linie her.</p>}
             <p>Oder führ eine Bahn ins Haus „Ziel“: Alles, was dort ankommt, zählt von selbst. Bleibt etwas übrig, gilt es für später.</p>
           </>
