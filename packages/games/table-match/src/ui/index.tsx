@@ -19,6 +19,8 @@ function Board(props: BoardProps<TableMatchState, TableMatchMove>) {
       seatNames={seatNames}
       active={view.active}
       dueAt={systemDueAt}
+      resultLabel="Wer gewinnt?"
+      showResult={!!view.claim || !!view.done}
       onSuggestWinner={legalMoves.some((m) => m.type === 'claim') ? (seat) => onMove(claimOf(seat)!) : undefined}
     >
       {result}
@@ -93,6 +95,6 @@ function SeatSymbol({ seat, className = '' }: { seat: number; className?: string
 export const gameUi: GameUi<TableMatchState, TableMatchMove> = {
   Board,
   SeatSymbol,
-  sounds: { roll: 'wuerfeln', glassEnd: 'zeit-um' },
+  sounds: { roll: 'wuerfeln', glassEnd: 'zeit-um', flip: 'wuerfel-einzeln', starter: 'wuerfel-halten' },
   seatLabel: (seat) => `Platz ${seat + 1}`,
 };

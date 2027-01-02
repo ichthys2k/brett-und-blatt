@@ -1,5 +1,6 @@
 /*
- * Der Helfertisch in 3D: Würfel, Sanduhr mit rieselndem Sand und Klemmbrett mit dem Punktestand. Nur Darstellung –
+ * Der Helfertisch in 3D: Würfel, Sanduhr mit rieselndem Sand, Klemmbrett mit dem Punktestand, Münze, Startzeiger und
+ * Lebenssäulen. Nur Darstellung –
  * Wurf, Uhr und Punkte kommen aus dem Spielstand. Wird erst beim Anzeigen nachgeladen (three.js).
  */
 import { poseAt, type DieThrow } from '@brett-und-blatt/dice3d/motion';
@@ -17,6 +18,8 @@ export interface HelperSceneProps {
   totals: readonly number[];
   onDice: () => void;
   onGlass: () => void;
+  onCoin: () => void;
+  onStarter: () => void;
 }
 
 /*
@@ -267,39 +270,210 @@ function Clipboard({ names, totals }: { names: readonly string[]; totals: readon
   );
 }
 
+function Coin({ coin, onTap }: { coin: NonNullable<HelperState['coin']>; onTap: () => void }) {
+  const group = useRef<Group>(null);
+  const seen = useRef(coin.flips);
+  const t = useRef(1);
+  const faces = useMemo(
+    () =>
+      ['Kopf', 'Zahl'].map((text) =>
+        canvasTexture(256, 256, (g) => {
+          g.fillStyle = '#e7b93c';
+          g.fillRect(0, 0, 256, 256);
+          g.strokeStyle = g.fillStyle = '#6d4c0c';
+          g.lineWidth = 10;
+          g.beginPath();
+          g.arc(128, 128, 104, 0, Math.PI * 2);
+          g.stroke();
+          g.font = '800 74px system-ui, sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(text, 128, 132);
+        }),
+      ),
+    [],
+  );
+  useEffect(() => () => faces.forEach((f) => f.dispose()), [faces]);
+  const rest = coin.heads === false ? Math.PI : 0;
+  useLayoutEffect(() => {
+    if (coin.flips !== seen.current && !calm()) t.current = 0;
+    seen.current = coin.flips;
+  }, [coin.flips]);
+  useFrame(({ invalidate }, dt) => {
+    if (!group.current) return;
+    if (t.current < 1) invalidate();
+    t.current = Math.min(1, t.current + Math.min(dt, 0.05) / 1);
+    const u = t.current;
+    group.current.position.y = 0.13 + 16 * 0.2 * u * (1 - u);
+    group.current.rotation.x = rest + (1 - u) * (1 - u) * Math.PI * 8;
+  });
+  return (
+    <group ref={group} onClick={onTap}>
+      <mesh>
+        <cylinderGeometry args={[1.05, 1.05, 0.2, 40]} />
+        <meshStandardMaterial color="#c9962a" metalness={0.5} roughness={0.35} />
+      </mesh>
+      {faces.map((map, i) => (
+        <mesh key={i} position={[0, i ? -0.105 : 0.105, 0]} rotation={[i ? Math.PI / 2 : -Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[1.02, 40]} />
+          <meshBasicMaterial map={map} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Scheibe mit den Namen und einem Zeiger, der auf den ausgelosten Platz zeigt. */
+function Starter({ starter, names, onTap }: { starter: NonNullable<HelperState['starter']>; names: readonly string[]; onTap: () => void }) {
+  const needle = useRef<Group>(null);
+  const seen = useRef(starter.picks);
+  const t = useRef(1);
+  const key = JSON.stringify(names);
+  const texture = useMemo(
+    () =>
+      canvasTexture(512, 512, (g) => {
+        g.fillStyle = '#fbf7ea';
+        g.fillRect(0, 0, 512, 512);
+        g.fillStyle = '#2b2620';
+        g.font = `700 ${names.length > 5 ? 34 : 44}px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        names.forEach((name, i) => {
+          const a = (i / names.length) * Math.PI * 2;
+          g.fillText(name.length > 9 ? `${name.slice(0, 8)}…` : name, 256 + Math.sin(a) * 175, 256 - Math.cos(a) * 185);
+        });
+      }),
+    // `key` steht für die Namen.
+    [key],
+  );
+  useEffect(() => () => texture.dispose(), [texture]);
+  // Platz 0 liegt hinten (−Z), weiter im Uhrzeigersinn.
+  const angle = -((starter.seat ?? 0) / names.length) * Math.PI * 2;
+  useLayoutEffect(() => {
+    if (starter.picks !== seen.current && !calm()) t.current = 0;
+    seen.current = starter.picks;
+  }, [starter.picks]);
+  useFrame(({ invalidate }, dt) => {
+    if (!needle.current) return;
+    if (t.current < 1) invalidate();
+    t.current = Math.min(1, t.current + Math.min(dt, 0.05) / 1.4);
+    needle.current.rotation.y = angle + Math.pow(1 - t.current, 3) * Math.PI * 6;
+  });
+  return (
+    <group onClick={onTap}>
+      <mesh position={[0, 0.08, 0]}>
+        <cylinderGeometry args={[1.9, 1.9, 0.16, 48]} />
+        <meshStandardMaterial color="#9a6a3c" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.17, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.75, 48]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+      {starter.seat !== null && (
+        <group ref={needle} position={[0, 0.3, 0]}>
+          <mesh position={[0, 0, -0.5]} rotation={[-Math.PI / 2, 0, 0]}>
+            <coneGeometry args={[0.24, 1.1, 16]} />
+            <meshStandardMaterial color="#c0392b" />
+          </mesh>
+        </group>
+      )}
+      <mesh position={[0, 0.34, 0]}>
+        <sphereGeometry args={[0.2, 16, 12]} />
+        <meshStandardMaterial color="#b9c0c6" metalness={0.6} roughness={0.35} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Je Platz eine Säule, so hoch wie die Lebenspunkte; bei 0 bleibt ein grauer Stein. */
+function Life({ life, names }: { life: NonNullable<HelperState['life']>; names: readonly string[] }) {
+  return (
+    <>
+      {life.points.map((points, seat) => (
+        <Tower key={seat} x={(seat - (life.points.length - 1) / 2) * 1.5} points={points} share={Math.min(1.5, points / life.start)} name={names[seat] ?? ''} />
+      ))}
+    </>
+  );
+}
+
+function Tower({ x, points, share, name }: { x: number; points: number; share: number; name: string }) {
+  const texture = useMemo(
+    () =>
+      canvasTexture(192, 192, (g) => {
+        g.fillStyle = points === 0 ? '#c9c4bc' : '#fbf7ea';
+        g.fillRect(0, 0, 192, 192);
+        g.fillStyle = points === 0 ? '#8c1d18' : '#2b2620';
+        g.textAlign = 'center';
+        g.font = '800 92px system-ui, sans-serif';
+        g.fillText(String(points), 96, 108);
+        g.font = '700 34px system-ui, sans-serif';
+        g.fillText(name.length > 9 ? `${name.slice(0, 8)}…` : name, 96, 166);
+      }),
+    [points, name],
+  );
+  useEffect(() => () => texture.dispose(), [texture]);
+  const height = points === 0 ? 0.14 : 0.25 + share * 1.9;
+  return (
+    <group position={[x, 0, 0]}>
+      <mesh position={[0, height / 2, -0.3]}>
+        <cylinderGeometry args={[0.45, 0.5, height, 24]} />
+        <meshStandardMaterial color={points === 0 ? '#77726b' : '#c0392b'} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.46, 0.75]} rotation={[-0.9, 0, 0]}>
+        <planeGeometry args={[1.35, 1.35]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 /** Rückt die Kamera so weit weg, dass alle gewählten Gegenstände ins Bild passen. */
-function Rig({ width }: { width: number }) {
+function Rig({ width, rows }: { width: number; rows: number }) {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
     const cam = camera as PerspectiveCamera;
     const half = Math.tan(((cam.fov / 2) * Math.PI) / 180);
-    const distance = Math.max(width / 2 / (half * (size.width / Math.max(1, size.height))), 2.9 / half) + 1;
+    const distance = Math.max(width / 2 / (half * (size.width / Math.max(1, size.height))), (rows > 1 ? 4.6 : 2.9) / half) + 1;
     cam.position.set(0, 1 + distance * 0.62, distance * 0.78);
     cam.lookAt(0, 1, 0);
     cam.updateProjectionMatrix();
     invalidate();
-  }, [camera, size, width, invalidate]);
+  }, [camera, size, width, rows, invalidate]);
   return null;
 }
 
-export default function HelperScene({ helpers, progress, names, totals, onDice, onGlass }: HelperSceneProps) {
+export default function HelperScene({ helpers, progress, names, totals, onDice, onGlass, onCoin, onStarter }: HelperSceneProps) {
   const dpr = useMemo(maxDpr, []);
-  const { dice, glass, sheet } = helpers;
+  const { dice, glass, sheet, life, coin, starter } = helpers;
   const parts = [
     dice && { id: 'dice', width: Math.max(2.4, Math.min(3, dice.count) * 1.75) },
     glass && { id: 'glass', width: 2.5 },
     sheet && { id: 'sheet', width: 3.4 },
+    coin && { id: 'coin', width: 2.4 },
+    starter && { id: 'starter', width: 4 },
+    life && { id: 'life', width: life.points.length * 1.5 },
   ].filter((p) => !!p);
-  const width = parts.reduce((sum, p) => sum + p.width, 0) + 0.4 * (parts.length - 1);
-  let left = -width / 2;
-  const at: Record<string, number> = {};
-  for (const part of parts) {
-    at[part.id] = left + part.width / 2;
-    left += part.width + 0.4;
+  const total = (list: typeof parts) => list.reduce((sum, p) => sum + p.width, 0) + 0.4 * Math.max(0, list.length - 1);
+  // Wird es zu breit, liegen die Sachen in zwei Reihen hintereinander.
+  let split = parts.length;
+  if (total(parts) > 11 && parts.length > 1) {
+    split = 1;
+    for (let i = 2; i < parts.length; i++) if (Math.max(total(parts.slice(0, i)), total(parts.slice(i))) < Math.max(total(parts.slice(0, split)), total(parts.slice(split)))) split = i;
   }
+  const rows = [parts.slice(0, split), parts.slice(split)].filter((row) => row.length);
+  const at: Record<string, [number, number]> = {};
+  rows.forEach((row, r) => {
+    let left = -total(row) / 2;
+    for (const part of row) {
+      at[part.id] = [left + part.width / 2, rows.length > 1 ? (r ? 2.4 : -2.6) : 0];
+      left += part.width + 0.4;
+    }
+  });
+  const width = Math.max(...rows.map(total));
+  const place = (id: string, dy = 0, dz = 0): [number, number, number] => [at[id]![0], dy, at[id]![1] + dz];
   return (
     <Canvas frameloop="demand" dpr={dpr} camera={{ fov: 32 }} gl={{ powerPreference: 'low-power' }}>
-      <Rig width={width + 0.6} />
+      <Rig width={width + 0.6} rows={rows.length} />
       <color attach="background" args={['#24352b']} />
       <hemisphereLight args={['#fff6e0', '#3b2c1c', 1.4]} />
       <directionalLight position={[3, 8, 5]} intensity={1.6} />
@@ -308,18 +482,33 @@ export default function HelperScene({ helpers, progress, names, totals, onDice, 
         <meshStandardMaterial color="#2f5d3a" roughness={1} />
       </mesh>
       {dice && (
-        <group position={[at.dice!, 0, 0.3]}>
+        <group position={place('dice', 0, 0.3)}>
           <Dice dice={dice} onTap={onDice} />
         </group>
       )}
       {glass && (
-        <group position={[at.glass!, 0, -0.2]}>
+        <group position={place('glass', 0, -0.2)}>
           <Hourglass glass={glass} progress={progress} onTap={onGlass} />
         </group>
       )}
       {sheet && (
-        <group position={[at.sheet!, -0.9, 0.2]}>
+        <group position={place('sheet', -0.9, 0.2)}>
           <Clipboard names={names} totals={totals} />
+        </group>
+      )}
+      {coin && (
+        <group position={place('coin', 0, 0.3)}>
+          <Coin coin={coin} onTap={onCoin} />
+        </group>
+      )}
+      {starter && (
+        <group position={place('starter')}>
+          <Starter starter={starter} names={names} onTap={onStarter} />
+        </group>
+      )}
+      {life && (
+        <group position={place('life')}>
+          <Life life={life} names={names} />
         </group>
       )}
     </Canvas>

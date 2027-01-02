@@ -3,7 +3,7 @@ import type { GameInfo } from '@brett-und-blatt/engine';
 export const meta: GameInfo = {
   id: 'table-match',
   name: 'Tischpartie',
-  description: 'Ihr spielt am echten Tisch und haltet hier fest, wer gewonnen hat. Oder die Münze entscheidet. Mit Würfeln, Sanduhr und Punktezettel, wenn ihr wollt.',
+  description: 'Ihr spielt am echten Tisch und haltet hier fest, wer gewonnen hat. Oder die Münze entscheidet. Mit Würfeln, Sanduhr, Punktezettel und weiteren Helfern, wenn ihr wollt.',
   emoji: '🪑',
   players: { min: 2, max: 8 },
   modes: ['hotseat', 'online'],
@@ -16,8 +16,9 @@ export const meta: GameInfo = {
     'Spielt am echten Tisch, was ihr wollt.',
     'Danach tippt jemand an, wer gewonnen hat (oder Unentschieden). Alle anderen müssen zustimmen.',
     'Statt zu spielen, könnt ihr auch gemeinsam die Münze werfen: Dann entscheidet der Zufall.',
-    'Fehlt euch etwas am Tisch? Beim Einrichten lassen sich Würfel, Sanduhr und Punktezettel dazuholen. Alle sehen denselben Wurf, dieselbe Uhr und dieselben Punkte.',
+    'Fehlt euch etwas am Tisch? Beim Einrichten lassen sich Würfel, Sanduhr, Punktezettel, Lebenspunkte, Münze und Startspieler einzeln dazuholen. Alle sehen dasselbe.',
     'Punktezettel: Tippt je Runde die Punkte jedes Platzes ein. „Als Sieger vorschlagen“ nimmt, wer vorn liegt; auch dann müssen alle zustimmen.',
+    'Lebenspunkte: Jeder Platz beginnt mit dem gewählten Startwert; ±1 und ±5. Bei 0 wird der Platz markiert, scheidet hier aber nicht aus.',
     'Wer nicht spielen möchte, schenkt den Sieg. Zu zweit gewinnt sofort die andere Person, zu mehreren scheidet ihr aus.',
   ],
 };

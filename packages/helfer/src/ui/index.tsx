@@ -4,7 +4,7 @@
  */
 import { canUseWebGL } from '@brett-und-blatt/dice3d/light';
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { isHelperMove, sheetLeader, sheetTotals, MAX_POINTS, type HelperMove, type HelperState } from '../index';
+import { isHelperMove, sheetLeader, sheetTotals, LIFE_STEPS, MAX_POINTS, type HelperMove, type HelperState } from '../index';
 import './styles.css';
 
 const HelperScene = lazy(() => import('./Scene3d'));
@@ -54,19 +54,27 @@ export interface HelperPanelProps {
   dueAt?: number | null;
   /** „Als Sieger vorschlagen“ am Punktezettel; fehlt, wenn gerade kein Vorschlag möglich ist. */
   onSuggestWinner?: (seat: number) => void;
-  /** Eigene Inhalte des Spiels unter den Helfern. */
+  /** Eigene Inhalte des Spiels (Ergebnis), eigener Reiter neben den Helfern, damit niemand weit scrollen muss. */
   children?: ReactNode;
+  /** Beschriftung des Reiters für `children`. */
+  resultLabel?: string;
+  /** Wird dieser Wert wahr (offener Vorschlag, Ende), springt die Ansicht auf den Reiter für `children`. */
+  showResult?: boolean;
 }
 
-export function HelperPanel({ helpers, legalMoves, onMove, seatNames, active, dueAt, onSuggestWinner, children }: HelperPanelProps) {
+export function HelperPanel({ helpers, legalMoves, onMove, seatNames, active, dueAt, onSuggestWinner, children, resultLabel = 'Ergebnis', showResult = false }: HelperPanelProps) {
+  const [result, setResult] = useState(showResult);
+  useEffect(() => setResult(showResult), [showResult]);
   const webgl = useMemo(() => canUseWebGL(), []);
   const name = (seat: number) => seatNames[seat] ?? `Platz ${seat + 1}`;
   const canAct = legalMoves.some((m) => isHelperMove(m));
-  const { dice, glass, sheet } = helpers;
+  const { dice, glass, sheet, life, coin, starter } = helpers;
   const remaining = useRemaining(glass, dueAt);
   const totals = sheet ? sheetTotals(sheet, active.length) : [];
   const roll = () => canAct && onMove({ type: 'roll' });
   const flip = () => canAct && onMove({ type: 'glass', action: 'start' });
+  const toss = () => canAct && onMove({ type: 'flip' });
+  const pick = () => canAct && onMove({ type: 'starter' });
   return (
     <div className="bub-hlf">
       {webgl && (
@@ -80,14 +88,28 @@ export function HelperPanel({ helpers, legalMoves, onMove, seatNames, active, du
                 totals={totals}
                 onDice={roll}
                 onGlass={flip}
+                onCoin={toss}
+                onStarter={pick}
               />
             </Suspense>
           </SceneBoundary>
         </div>
       )}
       <div className="bub-hlf-side">
+        {children && (
+          <div className="bub-hlf-row bub-hlf-tabs">
+            {[false, true].map((tab) => (
+              <button key={String(tab)} type="button" className={`bub-game-button ${result === tab ? 'bub-game-button-primary' : ''}`} aria-pressed={result === tab} onClick={() => setResult(tab)}>
+                {tab ? `🏁 ${resultLabel}` : 'Helfer'}
+              </button>
+            ))}
+          </div>
+        )}
+        {result && children}
+        {/* Nur versteckt, damit ein angefangener Punkte-Eintrag beim Umschalten bleibt. */}
+        <div className="bub-hlf-tools" hidden={result && !!children}>
         {dice && (
-          <section className="bub-hlf-box" aria-label="Würfel">
+          <section className="bub-hlf-line" aria-label="Würfel">
             <p className="bub-hlf-value" role="status">
               {dice.values ? (
                 <>
@@ -106,7 +128,7 @@ export function HelperPanel({ helpers, legalMoves, onMove, seatNames, active, du
           </section>
         )}
         {glass && (
-          <section className="bub-hlf-box" aria-label="Sanduhr">
+          <section className="bub-hlf-line" aria-label="Sanduhr">
             <p className="bub-hlf-value" role="timer">
               ⏳ {clockText(remaining)}
               {glass.finished && !glass.running && <span className="bub-hlf-sum"> abgelaufen</span>}
@@ -126,7 +148,56 @@ export function HelperPanel({ helpers, legalMoves, onMove, seatNames, active, du
           </section>
         )}
         {sheet && <Sheet sheet={sheet} totals={totals} name={name} active={active} canAct={canAct} onMove={onMove} onSuggestWinner={onSuggestWinner} />}
-        {children}
+        {coin && (
+          <section className="bub-hlf-line" aria-label="Münze">
+            <p className="bub-hlf-value" role="status">
+              🪙 {coin.heads === null ? '–' : coin.heads ? 'Kopf' : 'Zahl'}
+            </p>
+            {canAct && (
+              <button type="button" className="bub-game-button" onClick={toss}>
+                Kopf oder Zahl
+              </button>
+            )}
+          </section>
+        )}
+        {starter && (
+          <section className="bub-hlf-line" aria-label="Startspieler">
+            <p className="bub-hlf-starter" role="status">
+              {starter.seat === null ? 'Wer fängt an?' : `${name(starter.seat)} fängt an`}
+            </p>
+            {canAct && (
+              <button type="button" className="bub-game-button" onClick={pick}>
+                Startspieler auslosen
+              </button>
+            )}
+          </section>
+        )}
+        {life && (
+          <section className="bub-hlf-box" aria-label="Lebenspunkte">
+            {life.points.map((points, seat) => (
+              <div key={seat} className={`bub-hlf-life ${points === 0 ? 'bub-hlf-zero' : ''}`} role="group" aria-label={`Lebenspunkte ${name(seat)}: ${points}`}>
+                <span className="bub-hlf-who">
+                  {points === 0 ? '✖' : '♥'} {name(seat)}
+                </span>
+                <strong className="bub-hlf-total">{points}</strong>
+                {canAct &&
+                  LIFE_STEPS.map((by) => (
+                    <button
+                      key={by}
+                      type="button"
+                      className="bub-game-button"
+                      aria-label={`${name(seat)} ${by > 0 ? 'plus' : 'minus'} ${Math.abs(by)} Leben`}
+                      aria-disabled={by < 0 && points === 0}
+                      onClick={() => legalMoves.some((m) => isHelperMove(m) && m.type === 'life' && m.seat === seat && m.by === by) && onMove({ type: 'life', seat, by })}
+                    >
+                      {by > 0 ? `+${by}` : `−${-by}`}
+                    </button>
+                  ))}
+              </div>
+            ))}
+          </section>
+        )}
+        </div>
       </div>
     </div>
   );

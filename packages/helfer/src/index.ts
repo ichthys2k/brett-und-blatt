@@ -1,5 +1,5 @@
 /*
- * Spielhelfer im Spielstand: Würfel, Sanduhr und Punktezettel als Züge, damit alle am Tisch dasselbe sehen (online und an
+ * Spielhelfer im Spielstand: Würfel, Sanduhr, Punktezettel, Lebenspunkte, Münze und Startspieler als Züge, damit alle am Tisch dasselbe sehen (online und an
  * einem Gerät). Reine Regeln ohne Browser; Oberfläche und 3D-Tisch unter `@brett-und-blatt/helfer/ui`.
  *
  * So bindet ein Spiel sie ein: `helperOptions` in die Optionen, `helpers?: HelperState` in den Spielstand (`createHelpers`
@@ -33,10 +33,31 @@ export interface SheetState {
   rounds: number[][];
 }
 
+export interface LifeState {
+  start: number;
+  /** Je Platz; 0 wird nur markiert, niemand scheidet dadurch aus. */
+  points: number[];
+}
+
+export interface CoinState {
+  flips: number;
+  /** Letzter Wurf: Kopf (true) oder Zahl; null, solange nicht geworfen wurde. */
+  heads: boolean | null;
+}
+
+export interface StarterState {
+  picks: number;
+  /** Ausgeloster Platz; null, solange nicht gelost wurde. */
+  seat: number | null;
+}
+
 export interface HelperState {
   dice?: DiceState;
   glass?: GlassState;
   sheet?: SheetState;
+  life?: LifeState;
+  coin?: CoinState;
+  starter?: StarterState;
 }
 
 export type HelperMove =
@@ -44,10 +65,15 @@ export type HelperMove =
   | { type: 'glass'; action: 'start' | 'stop' }
   | { type: 'glassEnd' }
   | { type: 'round'; points: number[] }
-  | { type: 'dropRound' };
+  | { type: 'dropRound' }
+  | { type: 'life'; seat: number; by: number }
+  | { type: 'flip' }
+  | { type: 'starter' };
 
 export const MAX_ROUNDS = 50;
 export const MAX_POINTS = 999;
+export const LIFE_STEPS = [-5, -1, 1, 5];
+const LIFE_STARTS = [5, 10, 20, 30, 40, 100];
 
 const DICE_CHOICES: Record<string, { count: number; sides: number; label: string }> = {
   '1w6': { count: 1, sides: 6, label: '1 Würfel' },
@@ -60,7 +86,7 @@ const DICE_CHOICES: Record<string, { count: number; sides: number; label: string
 const GLASS_SECONDS = [30, 60, 120, 180, 300];
 const secondsLabel = (s: number) => (s < 60 ? `${s} s` : `${s / 60} min`);
 
-/** Die drei Auswahlen beim Einrichten; alle stehen zuerst auf „aus“. */
+/** Die Auswahlen beim Einrichten, je Helfer eine; alle stehen zuerst auf „aus“. */
 export const helperOptions: OptionSpec[] = [
   {
     id: 'dice',
@@ -87,20 +113,45 @@ export const helperOptions: OptionSpec[] = [
       { value: 'low', label: 'Wenige Punkte gewinnen' },
     ],
   },
+  {
+    id: 'life',
+    label: 'Lebenspunkte',
+    description: 'Je Platz ein Zähler, den alle sehen.',
+    default: 'off',
+    choices: [{ value: 'off', label: 'Aus' }, ...LIFE_STARTS.map((n) => ({ value: String(n), label: `Start ${n}` }))],
+  },
+  {
+    id: 'coin',
+    label: 'Münze',
+    description: 'Kopf oder Zahl, so oft ihr wollt.',
+    default: 'off',
+    choices: [{ value: 'off', label: 'Aus' }, { value: 'on', label: 'Dabei' }],
+  },
+  {
+    id: 'starter',
+    label: 'Startspieler',
+    description: 'Lost aus, wer anfängt.',
+    default: 'off',
+    choices: [{ value: 'off', label: 'Aus' }, { value: 'on', label: 'Dabei' }],
+  },
 ];
 
 /** Helfer nach den gewählten Optionen; `undefined`, wenn keiner gewählt ist. */
-export function createHelpers(options: Options): HelperState | undefined {
+export function createHelpers(options: Options, seats: number): HelperState | undefined {
   const state: HelperState = {};
   const dice = DICE_CHOICES[String(options.dice)];
   if (dice) state.dice = { count: dice.count, sides: dice.sides, values: null, rolls: 0 };
   const seconds = Number(options.hourglass);
   if (GLASS_SECONDS.includes(seconds)) state.glass = { seconds, running: false, run: 0, finished: false };
   if (options.sheet === 'high' || options.sheet === 'low') state.sheet = { goal: options.sheet, rounds: [] };
+  const life = Number(options.life);
+  if (LIFE_STARTS.includes(life)) state.life = { start: life, points: Array<number>(seats).fill(life) };
+  if (options.coin === 'on') state.coin = { flips: 0, heads: null };
+  if (options.starter === 'on') state.starter = { picks: 0, seat: null };
   return Object.keys(state).length ? state : undefined;
 }
 
-export const isHelperMove = (move: { type: string }): move is HelperMove => ['roll', 'glass', 'glassEnd', 'round', 'dropRound'].includes(move.type);
+export const isHelperMove = (move: { type: string }): move is HelperMove => ['roll', 'glass', 'glassEnd', 'round', 'dropRound', 'life', 'flip', 'starter'].includes(move.type);
 
 /**
  * Züge für einen Platz, der mitspielt. Beim Punktezettel steht nur ein Beispiel (lauter Nullen) in der Liste; jede andere
@@ -117,6 +168,11 @@ export function helperMoves(helpers: HelperState | undefined, seats: number): He
     if (helpers.sheet.rounds.length < MAX_ROUNDS) moves.push({ type: 'round', points: Array<number>(seats).fill(0) });
     if (helpers.sheet.rounds.length > 0) moves.push({ type: 'dropRound' });
   }
+  helpers?.life?.points.forEach((points, seat) => {
+    for (const by of LIFE_STEPS) if (lifeAfter(points, by) !== points) moves.push({ type: 'life', seat, by });
+  });
+  if (helpers?.coin) moves.push({ type: 'flip' });
+  if (helpers?.starter) moves.push({ type: 'starter' });
   return moves;
 }
 
@@ -124,6 +180,12 @@ export function helperLegal(helpers: HelperState | undefined, seats: number, mov
   if (move.type === 'roll') return !!helpers?.dice;
   if (move.type === 'glass') return !!helpers?.glass && (move.action === 'start' || (move.action === 'stop' && helpers.glass.running));
   if (move.type === 'glassEnd') return false;
+  if (move.type === 'flip') return !!helpers?.coin;
+  if (move.type === 'starter') return !!helpers?.starter;
+  if (move.type === 'life') {
+    const points = helpers?.life?.points[move.seat];
+    return points !== undefined && LIFE_STEPS.includes(move.by) && lifeAfter(points, move.by) !== points;
+  }
   const sheet = helpers?.sheet;
   if (!sheet) return false;
   if (move.type === 'dropRound') return sheet.rounds.length > 0;
@@ -135,12 +197,35 @@ export function helperLegal(helpers: HelperState | undefined, seats: number, mov
   );
 }
 
+const lifeAfter = (points: number, by: number) => Math.max(0, Math.min(MAX_POINTS, points + by));
+
 export const helperNeedsSystem = (helpers: HelperState | undefined): boolean => !!helpers?.glass?.running;
 export const helperDelayMs = (helpers: HelperState | undefined): number => (helpers?.glass?.running ? helpers.glass.seconds * 1000 : 0);
 export const helperTimerKey = (helpers: HelperState | undefined): string => (helpers?.glass ? `glass-${helpers.glass.run}-${helpers.glass.running}` : '');
 
 /** Führt einen erlaubten Helferzug aus. Gewürfelt wird nur aus dem Startwert der Partie. */
-export function applyHelperMove(helpers: HelperState, move: HelperMove, seed: string): { helpers: HelperState; events: GameEvent[] } {
+export function applyHelperMove(
+  helpers: HelperState,
+  move: HelperMove,
+  seed: string,
+  active: readonly boolean[],
+): { helpers: HelperState; events: GameEvent[] } {
+  if (move.type === 'life') {
+    const life = helpers.life!;
+    const points = life.points.map((p, seat) => (seat === move.seat ? lifeAfter(p, move.by) : p));
+    return { helpers: { ...helpers, life: { ...life, points } }, events: [] };
+  }
+  if (move.type === 'flip') {
+    const coin = helpers.coin!;
+    const heads = new Rng(hashSeed(`${seed}/kopfzahl/${coin.flips}`)).int(2) === 0;
+    return { helpers: { ...helpers, coin: { flips: coin.flips + 1, heads } }, events: [{ type: 'flip' }] };
+  }
+  if (move.type === 'starter') {
+    const starter = helpers.starter!;
+    const seats = active.flatMap((on, seat) => (on ? [seat] : []));
+    const seat = seats[new Rng(hashSeed(`${seed}/start/${starter.picks}`)).int(seats.length)]!;
+    return { helpers: { ...helpers, starter: { picks: starter.picks + 1, seat } }, events: [{ type: 'starter', seat }] };
+  }
   if (move.type === 'roll') {
     const dice = helpers.dice!;
     const rng = new Rng(hashSeed(`${seed}/wuerfel/${dice.rolls}`));
@@ -184,5 +269,11 @@ export function describeHelperMove(helpers: HelperState | undefined, move: Helpe
       return `Runde eintragen: ${move.points.join(', ')}`;
     case 'dropRound':
       return 'Letzte Runde streichen';
+    case 'life':
+      return `Lebenspunkte Platz ${move.seat + 1}: ${move.by > 0 ? '+' : '−'}${Math.abs(move.by)}`;
+    case 'flip':
+      return 'Kopf oder Zahl werfen';
+    case 'starter':
+      return 'Startspieler auslosen';
   }
 }

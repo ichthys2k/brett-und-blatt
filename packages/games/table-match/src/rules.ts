@@ -21,12 +21,12 @@ export interface TableMatchState {
   done: { winner: SeatId | null; coin: boolean; given: boolean } | null;
   /** Startwert für den Münzwurf; in Sichten geleert, damit niemand vorausschauen kann. */
   seed: string;
-  /** Gewählte Helfer (Würfel, Sanduhr, Punktezettel); fehlt ohne Helfer und in älteren Spielständen. */
+  /** Gewählte Helfer (`packages/helfer`); fehlt ohne Helfer und in älteren Spielständen. */
   helpers?: HelperState;
 }
 
 export function setup(seats: number, options: Options, seed: string): TableMatchState {
-  const helpers = createHelpers(options);
+  const helpers = createHelpers(options, seats);
   return { active: Array<boolean>(seats).fill(true), claim: null, rejectedBy: null, done: null, seed, ...(helpers ? { helpers } : {}) };
 }
 
@@ -51,6 +51,7 @@ export function legalMoves(state: TableMatchState, actor: Actor): TableMatchMove
 
 function sameMove(a: TableMatchMove, b: TableMatchMove): boolean {
   if (a.type === 'glass') return b.type === 'glass' && a.action === b.action;
+  if (a.type === 'life') return b.type === 'life' && a.seat === b.seat && a.by === b.by;
   return a.type === b.type && (a.type !== 'claim' || a.outcome === (b as { outcome: Outcome }).outcome);
 }
 
@@ -75,7 +76,7 @@ function settle(state: TableMatchState, events: GameEvent[]): TableMatchState {
 export function applyMove(state: TableMatchState, actor: Actor, move: TableMatchMove): MoveResult<TableMatchState> {
   if (!isLegal(state, actor, move)) throw new Error('Das geht gerade nicht.');
   if (isHelperMove(move)) {
-    const step = applyHelperMove(state.helpers!, move, state.seed);
+    const step = applyHelperMove(state.helpers!, move, state.seed, state.active);
     // Ein geänderter Zettel verwirft den offenen Vorschlag: Zugestimmt wurde dem alten Stand.
     const changed = move.type === 'round' || move.type === 'dropRound';
     return { state: { ...state, helpers: step.helpers, ...(changed ? { claim: null, rejectedBy: null } : {}) }, events: step.events };
