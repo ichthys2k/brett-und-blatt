@@ -22,6 +22,8 @@ export interface LandVorgabe {
   text: string;
   /** Tischmitte, von der Mitte des Schauplatzes aus. */
   tisch: readonly [number, number];
+  /** Wo man ankommt, vom Tisch aus; nördlich des Tischs (z < 0) schaut man nach Süden. */
+  ankunft?: readonly [number, number];
   /** Kennung aus `packages/games`, Knopftext; `flach` ohne 3D-Tisch (kein `src/tisch.ts`). */
   spiele: readonly { id: string; knopf: string; flach?: boolean }[];
   /** Kleiner Schmuck am Tisch (in der Miniaturwelt doppelt so groß). */
@@ -49,7 +51,7 @@ export function landOrt(v: LandVorgabe): SpielOrt {
     text: v.text,
     tisch: mitte,
     reichweite: 3,
-    ankunft: [1.4, 2.4],
+    ankunft: v.ankunft ?? [1.4, 2.4],
     spiele,
     bauwerke: () => [
       {

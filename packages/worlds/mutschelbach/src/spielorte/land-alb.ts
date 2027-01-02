@@ -226,31 +226,24 @@ function geruest(): Bauwerk {
 // ---------- Sigmaringen: Schloss auf dem Fels über der Donau ----------
 const SCHLOSS: Farbe = [238, 226, 200];
 
+/** Das Schloss steht in der Welt am Südufer der echten Donau, mit der Schauseite zum Fluss (#2577). */
+const SCHLOSS_Z = 71.3;
+/** Die Miniaturwelt am Spieltisch hat kein Gelände: Dort steht das Schloss samt Fluss hinter dem Tisch. */
+const MINI_Z = 9;
+
 function schlossSigmaringen(): Bauwerk[] {
-  const fels = [-18, -12, -6, 0, 6, 12, 18].map((x, i) => bunt(teil(NATUR, 'cliff_block_rock', x, 0, -20, [6.2, 7 + (i % 3) * 0.4, 13], 0, true), KALK));
-  // Die niedrigsten Felsblöcke sind 7 m hoch: So steht nichts über ihnen in der Luft.
-  const y = 7;
+  const mini = (name: string, ...teile: OrtTeil[]): Bauwerk => ({ name, teile, nurMiniatur: true });
   return [
-    werk(
-      'schloss',
-      ...fels,
-      ...haus(-8, -21, 13, 8, 9, SCHLOSS, DACH, y),
-      ...haus(7, -20, 10, 6, 8, SCHLOSS, DACH, y),
-      ...turm(-18, -19, 5, 2, SCHLOSS, DACH, y, 4.6),
-      ...turm(1, -25, 5.6, 3, SCHLOSS, DACH, y, 5),
-      ...turm(15, -19, 4.6, 1, SCHLOSS, DACH, y, 4.6),
-      ...turm(19, -22, 3, 3, SCHLOSS, DACH, y, 3),
-      ...mast(1, -18, 9, ROT, 0, y),
-      ...[-22, 22].map((x) => natur('rock_tallA', x, -18, [4, 6, 6], true)),
-    ),
-    werk(
+    { name: 'schloss-ufer', teile: [werkTeil('schloss-sigmaringen', 0, SCHLOSS_Z, true, 0, 180)], nurWelt: true },
+    mini('schloss', werkTeil('schloss-sigmaringen', 0, MINI_Z)),
+    mini(
       'donau',
-      ...[-28, -20, -12, -4, 4, 12, 20, 28].map((x) => q(x, 0, -2, 8, 0.2, 7, WASSER)),
-      ...[-22, -9, 6, 19].map((x, i) => q(x, 0.2, -2 + (i % 2 ? 1.6 : -1.4), 3, 0.04, 0.3, GISCHT)),
+      ...[-28, -20, -12, -4, 4, 12, 20, 28].map((x) => q(x, 0, MINI_Z - 2, 8, 0.2, 7, WASSER)),
+      ...[-22, -9, 6, 19].map((x, i) => q(x, 0.2, MINI_Z - 2 + (i % 2 ? 1.6 : -1.4), 3, 0.04, 0.3, GISCHT)),
     ),
-    werk('bruecke', q(-16, 0.9, -2, 4, 0.4, 10, KALK_DUNKEL), ...[-5, -1, 3].map((z) => q(-16, 0, z, 3.4, 0.9, 1.2, KALK_DUNKEL, true)), ...[-1, 1].map((s) => q(-16 + s * 1.85, 1.3, -2, 0.3, 0.9, 10, KALK))),
-    werk('kahn', teil(NATUR, 'canoe', 13, 0.2, -2, 3.6, 90)),
-    werk('ufer', ...[-24, -10, 10, 24].map((x) => natur('tree_fat', x, -9.5, 4.2, true)), ...[-29, 28].map((x) => natur('tree_oak', x, 7, 4.6, true))),
+    mini('bruecke', q(-16, 0.9, MINI_Z - 2, 4, 0.4, 10, KALK_DUNKEL), ...[-5, -1, 3].map((z) => q(-16, 0, MINI_Z + z, 3.4, 0.9, 1.2, KALK_DUNKEL, true)), ...[-1, 1].map((s) => q(-16 + s * 1.85, 1.3, MINI_Z - 2, 0.3, 0.9, 10, KALK))),
+    mini('kahn', teil(NATUR, 'canoe', 13, 0.2, MINI_Z - 2, 3.6, 90)),
+    werk('ufer', ...[-24, 24].map((x) => natur('tree_fat', x, 14, 4.2, true)), ...[-26, 26].map((x) => natur('tree_oak', x, 24, 4.6, true))),
   ];
 }
 
@@ -375,7 +368,7 @@ export const ALB_ORTE: readonly SpielOrt[] = [
     boden: '#a9a294',
   }),
   landOrt({
-    id: 'sigmaringen', name: 'Thronsaal über der Donau', text: 'Unter dem Schloss an der Donau wird um den Thron gespielt.', tisch: [0, 13],
+    id: 'sigmaringen', name: 'Thronsaal über der Donau', text: 'Gegenüber vom Schloss, direkt an der Donau, wird um den Thron gespielt.', tisch: [0, 22], ankunft: [-1.4, -2.4],
     spiele: [{ id: 'president', knopf: 'Präsident spielen' }],
     schmuck: [[MOEBEL, 'rugRectangle', -6, 0, 2.4, 90], [SURVIVAL, 'chest', -5.4, 3.4, KACHEL * 1.2, 90, true], [TOWN, 'lantern', -5.4, -3, KACHEL, 0, true], [TOWN, 'lantern', 5.4, -4, KACHEL, 0, true], [CASTLE, 'flag-banner-long', 5.4, -2, 1.6, 180, true], [CASTLE, 'flag-banner-long', 5.4, 2, 1.6, 180, true]],
     bauten: () => [...schlossSigmaringen(), thron(-7, 13)],
