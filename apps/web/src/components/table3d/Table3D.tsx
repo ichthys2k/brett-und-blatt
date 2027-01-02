@@ -47,6 +47,8 @@ class PhysicsErrorBoundary extends Component<{ onError: () => void; children: Re
 }
 
 export interface Table3DProps {
+  /** Frist, deren Restzeit über dem Tisch steht. */
+  deadline?: number | null;
   gameId: string;
   view: unknown;
   legalMoves: readonly unknown[];
@@ -586,7 +588,22 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, players, hud, handCard, figureInspect }: Table3DProps) {
+/** Restzeit einer öffentlichen Frist über dem 3D-Tisch (`GameUi.showDeadlineIn3D`). */
+function DeadlineBadge({ dueAt }: { dueAt: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, []);
+  const s = Math.max(0, Math.ceil((dueAt - now) / 1000));
+  return (
+    <p className="bub-3d-switch bub-3d-deadline" role="timer">
+      ⏳ {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
+    </p>
+  );
+}
+
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, players, hud, handCard, figureInspect, deadline = null }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -748,6 +765,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       )}
       {players && !hud && fullscreen.active && <div className={spec && cardGrid(spec) ? 'bub-3d-players bub-3d-players-side' : 'bub-3d-players'} aria-label="Mitspieler">{players}</div>}
       {/* Das Spielfeld verlassen, oben links: Im Vollbild sind Kopfzeile und Menü verdeckt. */}
+      {deadline !== null && <DeadlineBadge dueAt={deadline} />}
       {leave && (
         <button
           type="button"

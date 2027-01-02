@@ -148,7 +148,31 @@ describe('Regeln', () => {
   });
 });
 
+describe('Sanduhr je Runde', () => {
+  it('ohne sie bleibt alles wie bisher', () => {
+    const state = start();
+    expect(state).not.toHaveProperty('limit');
+    expect(gameModule.currentPlayers(state)).toEqual([0, 1, 2]);
+    expect(gameModule.systemDelayMs!(state)).toBe(0);
+    expect(gameModule.legalMoves(state, 'system')).toEqual([]);
+  });
+
+  it('deckt nach Ablauf auf und läuft in der nächsten Runde neu', () => {
+    let state = start({ limit: '60' }, 2);
+    expect(gameModule.currentPlayers(state)).toContain('system');
+    expect(gameModule.systemDelayMs!(state)).toBe(60_000);
+    expect(gameModule.playerView(state, 0).letters).toEqual([state.letters[0]]);
+    const first = gameModule.systemTimerKey!(state);
+    state = gameModule.applyMove(state, 'system', { type: 'timeUp' }).state;
+    expect(state).toMatchObject({ phase: 'review', timedOut: true });
+    expect(gameModule.systemDelayMs!(state)).toBe(0);
+    for (const seat of [0, 1]) state = gameModule.applyMove(state, seat, { type: 'review', verdicts: [] }).state;
+    expect(state).toMatchObject({ phase: 'write', round: 1, timedOut: false });
+    expect(gameModule.systemTimerKey!(state)).not.toBe(first);
+  });
+});
+
 describe('Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 3], randomGames: 16, extraOptionSets: [{ ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n') }] })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 3], randomGames: 16, extraOptionSets: [{ limit: '60' }, { ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n') }] })) test(check.name, check.run);
 });
 

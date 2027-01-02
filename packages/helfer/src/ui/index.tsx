@@ -8,6 +8,7 @@ import { isHelperMove, sheetLeader, sheetTotals, turnSeat, LIFE_STEPS, MAX_POINT
 import './styles.css';
 
 const HelperScene = lazy(() => import('./Scene3d'));
+const ShowScene = lazy(() => import('./Scene3d').then((m) => ({ default: m.ShowScene })));
 
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -20,7 +21,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 /** Restzeit der laufenden Sanduhr in Millisekunden; steht sie, die volle Dauer bzw. 0 nach dem Ablauf. */
-function useRemaining(glass: HelperState['glass'], dueAt: number | null | undefined): number {
+export function useRemaining(glass: HelperState['glass'], dueAt: number | null | undefined): number {
   const [now, setNow] = useState(() => Date.now());
   const kept = useRef(0);
   useEffect(() => {
@@ -37,10 +38,35 @@ function useRemaining(glass: HelperState['glass'], dueAt: number | null | undefi
   return dueAt != null ? kept.current : kept.current || full;
 }
 
-const clockText = (ms: number) => {
+export const clockText = (ms: number) => {
   const s = Math.ceil(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/**
+ * Reine Anzeige für Spiele mit eigenem Zufall: Das Rad dreht auf das schon gezogene Feld, daneben auf Wunsch die
+ * Sanduhr der Rundenfrist. Bei reduzierter Bewegung oder ohne WebGL erscheint nichts. Nimmt keine Eingaben an.
+ */
+export function WheelShow({ entries, entry, spins, glass, remaining = 0 }: { entries: readonly string[]; entry: string; spins: number; glass?: { seconds: number; run: number }; remaining?: number }) {
+  const shown = useMemo(() => canUseWebGL() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
+  if (!shown) return null;
+  const all = entries.includes(entry) ? entries : [...entries, entry];
+  return (
+    <div className="bub-hlf-show" aria-hidden="true">
+      <SceneBoundary>
+        <Suspense fallback={null}>
+          <ShowScene
+            entries={all}
+            index={all.indexOf(entry)}
+            spins={spins}
+            glass={glass && { ...glass, running: remaining > 0, finished: remaining <= 0 }}
+            progress={glass ? 1 - remaining / (glass.seconds * 1000) : 0}
+          />
+        </Suspense>
+      </SceneBoundary>
+    </div>
+  );
+}
 
 export interface HelperPanelProps {
   helpers: HelperState;

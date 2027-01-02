@@ -38,6 +38,12 @@
   font-size: 5rem;
 }
 
+.ks-time {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .ks-round {
   margin: 0;
   font-size: 0.8rem;

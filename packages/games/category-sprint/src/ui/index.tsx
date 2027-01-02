@@ -2,10 +2,12 @@
  * Oberfläche des Kategorien-Sprints: Schreibbogen, Fortschritt der anderen, Auflösung mit
  * Abstimmung und eine Tafelansicht für Zuschauer (Beamer im Klassenzimmer).
  */
-import { initialLetter, type SeatId } from '@brett-und-blatt/engine';
+import { cleanEntry, initialLetter, type SeatId } from '@brett-und-blatt/engine';
+import { clockText, useRemaining, WheelShow } from '@brett-und-blatt/helfer/ui';
 import { LearnPicker, WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  ALL_LETTERS,
   SPRINT_LEARN_KINDS,
   SPRINT_LEARN_MIN,
   currentLetter,
@@ -75,12 +77,21 @@ function Progress({ view, names }: { view: SprintState; names: string[] }) {
   );
 }
 
-function Sheet({ view, seat, legal, onMove }: { view: SprintState; seat: SeatId; legal: SprintMove[]; onMove: (move: SprintMove) => void }) {
+function Sheet({ view, seat, legal, onMove, ending }: { view: SprintState; seat: SeatId; legal: SprintMove[]; onMove: (move: SprintMove) => void; ending: boolean }) {
   const letter = currentLetter(view);
   const sheet = view.answers[seat] ?? [];
   const canAct = legal.length > 0;
   const complete = (view.filled[seat] ?? 0) === view.categoryIds.length;
   const check = (text: string) => (initialLetter(text) === letter ? null : `Das Wort muss mit ${letter} anfangen.`);
+  // Kurz bevor die Sanduhr abläuft, zählt auch, was noch nicht abgeschickt ist.
+  const drafts = useRef<string[]>([]);
+  useEffect(() => {
+    if (!ending || !canAct) return;
+    drafts.current.forEach((draft, category) => {
+      const text = cleanEntry(draft ?? '');
+      if (text && text !== sheet[category] && !check(text)) onMove({ type: 'answer', category, text });
+    });
+  }, [ending]);
 
   return (
     <div className="ks-sheet">
@@ -99,6 +110,7 @@ function Sheet({ view, seat, legal, onMove }: { view: SprintState; seat: SeatId;
             submitOnBlur
             hideButton
             check={check}
+            onChange={(text) => (drafts.current[category] = text)}
             onSubmit={(text) => text !== sheet[category] && onMove({ type: 'answer', category, text })}
           />
         </label>
@@ -135,6 +147,7 @@ function Review({ view, viewer, names, legal, onMove }: { view: SprintState; vie
     <div className="ks-review">
       <p className="ks-hint">
         {view.stoppedBy !== null ? `${names[view.stoppedBy] ?? ''} hat „Stopp!“ gerufen. ` : ''}
+        {view.timedOut ? 'Die Sanduhr ist durchgelaufen. ' : ''}
         {view.disputed.length > 0 ? 'Gelten diese Wörter? Stimmt über die Fragezeichen ab.' : 'Alle Antworten liegen offen.'}
       </p>
       {view.categoryNames.map((name, category) => (
@@ -221,7 +234,10 @@ function Summary({ summary, view, names }: { summary: RoundSummary; view: Sprint
   );
 }
 
-function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<SprintState, SprintMove>) {
+function Board({ view, viewer, legalMoves, onMove, seatNames, systemDueAt }: BoardProps<SprintState, SprintMove>) {
+  const writing = view.phase === 'write';
+  const glass = view.limit && writing ? { seconds: view.limit, running: true, run: view.round, finished: false } : undefined;
+  const remaining = useRemaining(glass, systemDueAt);
   const names = seatNames.length === view.seats ? seatNames : Array.from({ length: view.seats }, (_, i) => `Platz ${i + 1}`);
   const letter = currentLetter(view);
   const isBoard = viewer === 'spectator';
@@ -237,13 +253,21 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<Sprin
           <p className="ks-title">
             {view.phase === 'write' ? `Alles mit ${letter}!` : view.phase === 'review' ? 'Auflösung' : 'Spielende'}
           </p>
+          {glass && (
+            <p className="ks-time" role="timer">
+              ⏳ {clockText(remaining)}
+            </p>
+          )}
         </div>
+        {writing && (
+          <WheelShow key={view.round} entries={ALL_LETTERS} entry={letter} spins={view.round + 1} glass={glass} remaining={remaining} />
+        )}
       </header>
 
       {view.phase === 'write' && (
         <>
           {typeof viewer === 'number' ? (
-            <Sheet view={view} seat={viewer} legal={legalMoves} onMove={onMove} />
+            <Sheet key={view.round} view={view} seat={viewer} legal={legalMoves} onMove={onMove} ending={!!glass && systemDueAt != null && remaining <= 1500} />
           ) : (
             <ul className="ks-board-cats">
               {view.categoryNames.map((name) => (
@@ -264,6 +288,7 @@ function Board({ view, viewer, legalMoves, onMove, seatNames }: BoardProps<Sprin
 
 export const gameUi: GameUi<SprintState, SprintMove> = {
   Board,
+  showDeadlineIn3D: true,
   // Eigener Lernstoff (#1138): Kategorien und Bonuswörter aus dem Stapel, Meldung an den Karteikasten.
   SetupExtra: ({ options, setOption }) => (
     <LearnPicker options={options} setOption={setOption} kind={SPRINT_LEARN_KINDS} min={SPRINT_LEARN_MIN} />
@@ -280,5 +305,6 @@ export const gameUi: GameUi<SprintState, SprintMove> = {
     voted: 'bingo-stempel',
     roundScored: 'punkte-sammeln',
     newLetter: 'los-pfiff',
+    timeUp: 'zeit-um',
   },
 };

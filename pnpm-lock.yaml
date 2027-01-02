@@ -1179,6 +1179,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
+      '@brett-und-blatt/helfer':
+        specifier: workspace:*
+        version: link:../../helfer
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui

@@ -67,11 +67,17 @@ export interface SprintState {
   ownWords?: Record<string, string[]>;
   ownRows?: Record<string, Record<string, string>>;
   learned?: { row: string; seat: SeatId; sure: boolean }[];
+  /** Rundenlimit in Sekunden; fehlt ohne Limit und in älteren Spielständen. */
+  limit?: number;
+  /** Diese Auflösung kam durch den Ablauf der Sanduhr. */
+  timedOut?: boolean;
 }
 
 export type SprintMove =
   | { type: 'answer'; category: number; text: string }
   | { type: 'finish' }
+  /** Systemzug: Die Sanduhr der Runde ist abgelaufen. */
+  | { type: 'timeUp' }
   /** Je Zweifelsfall: 1 = gilt, 0 = gilt nicht, null = Enthaltung. */
   | { type: 'review'; verdicts: (number | null)[] };
 
@@ -143,6 +149,18 @@ export const options: OptionSpec[] = [
       { value: 'vote', label: 'Die Runde stimmt ab' },
       { value: 'list', label: 'Nur Wörter aus der Liste' },
       { value: 'trust', label: 'Alles mit dem richtigen Buchstaben' },
+    ],
+  },
+  {
+    id: 'limit',
+    label: 'Sanduhr je Runde',
+    description: 'Läuft sie ab, wird aufgedeckt. Sie gilt für alle gemeinsam, an einem Gerät also für alle zusammen.',
+    default: 'off',
+    choices: [
+      { value: 'off', label: 'Ohne' },
+      { value: '60', label: '1 min' },
+      { value: '120', label: '2 min' },
+      { value: '180', label: '3 min' },
     ],
   },
   learnOptionSpec(SPRINT_LEARN_KINDS, SPRINT_LEARN_MIN),
@@ -278,6 +296,7 @@ export function setup(seats: number, opts: Options, seed: string): SprintState {
     ...(ownSelected && decoded && ownWords && ownRows
       ? { own: decoded.name, ownWords, ownRows, learned: [] }
       : {}),
+    ...(['60', '120', '180'].includes(String(opts.limit)) ? { limit: Number(opts.limit) } : {}),
   };
 }
 
@@ -295,7 +314,10 @@ export function currentLetter(state: SprintState): string {
 }
 
 export function currentPlayers(state: SprintState): Actor[] {
-  if (state.phase === 'write') return state.finished.flatMap((done, seat) => (done ? [] : [seat]));
+  if (state.phase === 'write') {
+    const writing: Actor[] = state.finished.flatMap((done, seat) => (done ? [] : [seat]));
+    return state.limit ? [...writing, 'system'] : writing;
+  }
   if (state.phase === 'review' && state.vote) return state.vote.voters.filter((seat) => state.vote!.ballots[seat] === null);
   return [];
 }
@@ -305,7 +327,12 @@ export function wordsFor(categoryId: string, letter: string): string[] {
   return (categoryById(categoryId)?.words ?? []).filter((w) => initialLetter(w) === letter);
 }
 
+/** Läuft eine Rundenfrist, wartet die Spielleitung so lange mit dem Systemzug. */
+export const systemDelayMs = (state: SprintState): number => (state.phase === 'write' && state.limit ? state.limit * 1000 : 0);
+export const systemTimerKey = (state: SprintState): string => `runde-${state.round}-${state.phase}`;
+
 export function isLegal(state: SprintState, actor: Actor, move: SprintMove): boolean {
+  if (actor === 'system') return move?.type === 'timeUp' && state.phase === 'write' && !!state.limit;
   if (typeof actor !== 'number' || !move || typeof move !== 'object') return false;
   if (state.phase === 'write') {
     if (state.finished[actor] !== false) return false;
@@ -322,6 +349,7 @@ export function isLegal(state: SprintState, actor: Actor, move: SprintMove): boo
 }
 
 export function legalMoves(state: SprintState, actor: Actor): SprintMove[] {
+  if (actor === 'system') return state.phase === 'write' && state.limit ? [{ type: 'timeUp' }] : [];
   if (typeof actor !== 'number') return [];
   if (state.phase === 'write') {
     if (state.finished[actor] !== false) return [];
@@ -464,13 +492,18 @@ function finishReview(state: SprintState, events: GameEvent[]): SprintState {
     vote: null,
     scores,
     lastRound,
+    ...(state.limit ? { timedOut: false } : {}),
   };
 }
 
 export function applyMove(state: SprintState, actor: Actor, move: SprintMove): MoveResult<SprintState> {
   if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug im Kategorien-Sprint.');
-  const seat = actor as SeatId;
   const events: GameEvent[] = [];
+  if (move.type === 'timeUp') {
+    events.push({ type: 'timeUp' });
+    return { state: startReview({ ...state, finished: state.finished.map(() => true), timedOut: true }, events), events };
+  }
+  const seat = actor as SeatId;
 
   if (move.type === 'answer') {
     const answers = state.answers.map((sheet, s) => (s === seat ? sheet.map((t, c) => (c === move.category ? move.text : t)) : sheet));
