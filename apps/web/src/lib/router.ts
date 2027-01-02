@@ -105,6 +105,8 @@ export type Route =
   | { name: 'figures' }
   | { name: 'learnTools' }
   | { name: 'faltwerkstatt'; topic?: string }
+  /** Lernmodule (`#/module`), ein Modul (`id`) oder der Lernweg eines Links (`id: 'weg'`). */
+  | { name: 'lernmodule'; id?: string; list?: string; title?: string }
   /** Demo der 3D-Welt-Funktionen (17.12.2026), nur für die Abnahme, unverlinkt. */
   | { name: 'demo' }
   /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
@@ -249,6 +251,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'werkzeuge') return { name: 'learnTools' };
   if (parts[0] === 'faltwerkstatt') return { name: 'faltwerkstatt', ...(parts[1] ? { topic: parts[1] } : {}) };
+  if (parts[0] === 'module') return { name: 'lernmodule', ...(parts[1] ? { id: parts[1] } : {}), ...(params.m ? { list: params.m.slice(0, 600) } : {}), ...(params.t ? { title: params.t.slice(0, 60) } : {}) };
   if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'dorf') return { name: 'dorf' };
   if (parts[0] === 'mutschelbach' && parts[1] === 'bauen') {
@@ -453,6 +456,8 @@ export const paths = {
   learnTools: '#/werkzeuge',
   /** Lernweg zu Würfel- und Quadernetzen. */
   faltwerkstatt: '#/faltwerkstatt',
+  /** Lernmodule und Lernwege. */
+  modules: '#/module',
   demo: '#/demo',
   /** Eingang ins öffentliche Dorf (#1837). */
   dorf: '#/dorf',

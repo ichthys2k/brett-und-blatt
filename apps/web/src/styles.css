@@ -1149,6 +1149,14 @@ body {
 .bub-3d-players .bub-chip {
   flex: 0 0 auto;
 }
+/* Memory füllt mit seinem Kartenraster die Höhe: Die Mitspieler stehen dort links untereinander. */
+.bub-3d-players.bub-3d-players-side {
+  top: 4.4rem;
+  left: 0.4rem;
+  translate: none;
+  flex-direction: column;
+  max-width: 22%;
+}
 @media (max-height: 480px) {
   .bub-3d-players {
     zoom: 0.8;

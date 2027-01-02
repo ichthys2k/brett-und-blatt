@@ -9,6 +9,7 @@ import { useMemo, useRef, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace, type Group } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ContactShadow } from './boards';
+import { MemoryCard } from './memoryCard';
 import type { Vec3 } from './layout';
 import { mathToPlain } from '@brett-und-blatt/engine';
 import { Stoff } from './stoff';
@@ -231,7 +232,12 @@ function useGlide(target: Vec3) {
 }
 
 /** Ein Plättchen flach in der Ebene; Unterkante bei y = 0. `size`: Kantenlänge bzw. Durchmesser. */
-export function TileMesh({ tile, size, position, rotation, lit = false, selected = false, onPress, hover }: { tile: TileObject; size: number; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
+export function TileMesh(props: { tile: TileObject; size: number; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
+  // Gestaltete Spielkarten (Memory) drehen sich und haben ihr eigenes Bild.
+  return props.tile.shape === 'card' ? <MemoryCard {...props} /> : <FlatTile {...props} />;
+}
+
+function FlatTile({ tile, size, position, rotation, lit = false, selected = false, onPress, hover }: Parameters<typeof TileMesh>[0]) {
   const [on, setOn] = useState(false);
   const hex = tile.shape === 'hex';
   const domino = tile.shape === 'domino';

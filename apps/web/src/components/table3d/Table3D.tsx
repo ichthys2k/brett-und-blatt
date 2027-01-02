@@ -22,6 +22,7 @@ import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
 import { HandBar } from './HandBar';
+import './formulaPainter';
 import { useTablePointers, type TablePointers } from './pointers';
 import { useAutoFraming } from './autoFraming';
 import { useSchauplatz } from '../../lib/useSchauplatz';
@@ -369,6 +370,7 @@ interface Framing {
 
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
+  if (cardGrid(spec)) return cardGridFraming(spec);
   const framing = baseFraming(spec, camera);
   // Nur eine Tafel: näher heran, damit die Frage groß und ganz zu lesen ist.
   if (signOnly(spec)) return { azimuth: 0, polar: 1.0, radius: 0.92, lookY: 0.09, lookZ: -0.03 };
@@ -384,6 +386,14 @@ export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   // Wertige Bretter etwas näher heran, damit Maserung und Steine zu sehen sind.
   if (spec.zones.some((z) => (z.kind === 'points' || z.kind === 'grid') && z.finish && !(z.kind === 'points' && z.shape === 'hex')) && !spec.zones.some((z) => z.kind === 'supply' && (z.style === 'bowl' || z.style === 'lid'))) return { ...framing, radius: framing.radius * 0.86, lookZ: (framing.lookZ ?? 0) + 0.02 };
   return framing;
+}
+
+/** Memory: Karten fast von oben, damit jedes Motiv ganz und unverzerrt zu sehen ist. */
+const cardGrid = (spec: TableSpec) => spec.objects.some((o) => o.kind === 'tile' && o.shape === 'card');
+
+function cardGridFraming(spec: TableSpec): Framing {
+  const plate = spec.zones.flatMap((z) => (z.kind === 'grid' ? [z.plate] : []))[0] ?? [0.6, 0.5];
+  return { azimuth: 0, polar: 0.34, radius: Math.max(0.62, plate[1] * 1.5, plate[0] * 0.95), lookY: 0.02, lookZ: 0.015 };
 }
 
 function baseFraming(spec: TableSpec, camera?: BackdropCamera): Framing {
@@ -648,8 +658,8 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     return false;
   }, 5);
   const content = useRef<Group>(null);
-  // Bringt das Spiel seine eigene Leiste mit, ist auch sein Bildausschnitt darauf abgestimmt.
-  const framing = useAutoFraming(root, content, spec, spec ? framingFor(spec, backdrop?.camera) : null, backdrop?.camera ?? FREE_LIMITS, spec ? framingFor(spec).polar : 0.9, viewReady && !hud);
+  // Bringt das Spiel seine eigene Leiste mit, ist auch sein Bildausschnitt darauf abgestimmt; das Kartenraster (Memory) rechnet seinen selbst.
+  const framing = useAutoFraming(root, content, spec, spec ? framingFor(spec, backdrop?.camera) : null, backdrop?.camera ?? FREE_LIMITS, spec ? framingFor(spec).polar : 0.9, viewReady && !hud && !(spec && cardGrid(spec)));
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
       <TableView spec={spec} events={events} onFocus={pointers ? setTableFocus : undefined} markers={[...pointer.markers, ...hintMarkers]} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
@@ -665,7 +675,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             {backdrop && (
               <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
             )}
-            {framing && <TableCamera resetKey={resetKey} home={framing.home} limits={framing.limits} />}
+            {framing && <TableCamera resetKey={resetKey} home={framing.home} limits={cardGrid(spec) ? undefined : framing.limits} />}
             {onStats && <SceneStatsProbe onStats={onStats} />}
             <group ref={content}>
             <PhysicsEnabledContext.Provider value={physicsOn}>
@@ -718,7 +728,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
           ))}
         </div>
       )}
-      {players && !hud && fullscreen.active && <div className="bub-3d-players" aria-label="Mitspieler">{players}</div>}
+      {players && !hud && fullscreen.active && <div className={spec && cardGrid(spec) ? 'bub-3d-players bub-3d-players-side' : 'bub-3d-players'} aria-label="Mitspieler">{players}</div>}
       {/* Das Spielfeld verlassen, oben links: Im Vollbild sind Kopfzeile und Menü verdeckt. */}
       {leave && (
         <button

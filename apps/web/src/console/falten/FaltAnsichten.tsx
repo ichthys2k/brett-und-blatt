@@ -1,6 +1,6 @@
 import { randomSeed, Rng } from '@brett-und-blatt/engine';
 import { KnsBanner, KnsButton, KnsSection } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { emptyHeights, matchesViews, MAX_HEIGHT, randomBuilding, sameView, VIEWS, viewOf, type Heights, type View } from '../../lib/ansichten';
 import type { Level } from '../../lib/faltAufgaben';
 
@@ -124,6 +124,7 @@ export function SketchViewsTask({ level, onSolved }: ViewProps) {
   const [building, setBuilding] = useState(() => make(level));
   const [drawn, setDrawn] = useState(() => blank(building));
   const [checked, setChecked] = useState<boolean[] | null>(null);
+  const counted = useRef(false);
   const ok = checked?.every(Boolean) ?? false;
   return (
     <KnsSection title="Zeichne die Ansichten" hint="Tippe die Kästchen an, die man aus der jeweiligen Richtung sieht. Beim Grundriss ist vorne unten.">
@@ -151,7 +152,10 @@ export function SketchViewsTask({ level, onSolved }: ViewProps) {
           onClick={() => {
             const next = VIEWS.map((v, i) => sameView(drawn[i]!, viewOf(building, v.id)));
             setChecked(next);
-            if (!ok && next.every(Boolean)) onSolved('sketch');
+            if (!counted.current && next.every(Boolean)) {
+              counted.current = true;
+              onSolved('sketch');
+            }
           }}
         >
           Prüfen
@@ -159,6 +163,7 @@ export function SketchViewsTask({ level, onSolved }: ViewProps) {
         <KnsButton
           onClick={() => {
             const next = make(level);
+            counted.current = false;
             setBuilding(next);
             setDrawn(blank(next));
             setChecked(null);
@@ -179,11 +184,15 @@ export function BuildViewsTask({ level, onSolved }: ViewProps) {
   const [target, setTarget] = useState(() => make(level));
   const [built, setBuilt] = useState(() => emptyHeights(cols, rows));
   const [solved, setSolved] = useState(false);
+  const counted = useRef(false);
   const tap = (z: number, x: number) => {
     const next = built.map((row, i) => row.map((v, j) => (i === z && j === x ? (v + 1) % (MAX_HEIGHT + 1) : v)));
     setBuilt(next);
     const ok = matchesViews(next, target, views);
-    if (ok && !solved) onSolved('build');
+    if (ok && !counted.current) {
+      counted.current = true;
+      onSolved('build');
+    }
     setSolved(ok);
   };
   return (
@@ -218,6 +227,7 @@ export function BuildViewsTask({ level, onSolved }: ViewProps) {
       {solved && <KnsBanner tone="success">Passt zu allen Ansichten. Vielleicht gibt es auch eine Lösung mit weniger Würfeln?</KnsBanner>}
       <KnsButton
         onClick={() => {
+          counted.current = false;
           setTarget(make(level));
           setBuilt(emptyHeights(cols, rows));
           setSolved(false);
