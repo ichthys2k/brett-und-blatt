@@ -331,8 +331,8 @@ export function CardInspectProvider({ children }: { children: ReactNode }) {
   return (
     <InspectContext.Provider value={api}>
       {children}
-      {portal && float && !dialog && createPortal(<InspectFloat content={float.content} rect={float.rect} />, document.body)}
-      {portal && dialog && createPortal(<InspectDialog content={dialog.content} onClose={closeDialog} />, document.body)}
+      {portal && float && !dialog && createPortal(<InspectFloat content={float.content} rect={float.rect} />, document.fullscreenElement ?? document.body)}
+      {portal && dialog && createPortal(<InspectDialog content={dialog.content} onClose={closeDialog} />, document.fullscreenElement ?? document.body)}
     </InspectContext.Provider>
   );
 }

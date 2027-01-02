@@ -9,14 +9,14 @@
  */
 import { sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
-import { FullscreenIcon, SchlichtContext, TableHostProvider, TableView, signOnly, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
+import { FullscreenIcon, SchlichtContext, TableHostProvider, TableView, signOnly, gameHasFigureModels, useBackdrop, useFullscreen3D, fitView, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import '../../lib/kulissenBoden';
 import { GrafikRegler, grafikStand, schattenVertraeglich, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { setBoard3D, math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
+import { setBoard3D, math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useCardCosmetics, useInputIntent, useInspect, usePhysics3DActive, useTable3DFigureSet, type CardCosmetics, type InspectContent } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
+import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3, type Group } from 'three';
 import { reportError } from '../../lib/errorReport';
 import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
@@ -24,6 +24,7 @@ import { loadTable } from './tables';
 import { HandBar } from './HandBar';
 import './formulaPainter';
 import { useTablePointers, type TablePointers } from './pointers';
+import { useAutoFraming } from './autoFraming';
 import { useSchauplatz } from '../../lib/useSchauplatz';
 import { hatEntwurf, ladeEntwurf } from '../../lib/kulisseStore';
 import { setzeKulisse, useKulisseWahl } from '../../lib/kulisseWahl';
@@ -69,10 +70,14 @@ export interface Table3DProps {
   pointers?: TablePointers;
   /** Knopf oben links, der aus dem Spiel führt (zurück in die Stadt, ins Menü, vom Tisch). */
   leave?: { label: string; onLeave: () => void };
+  /** Die Mitspieler (Plättchen wie in der flachen Ansicht), im Vollbild oben über dem Tisch. */
+  players?: ReactNode;
   /** Eigene Leiste des Spiels (`GameUi.Hud3D`) statt der allgemeinen Handleiste. */
   hud?: ReactNode;
   /** Das Spiel zeichnet seine Handkarten selbst (`GameUi.HandCard3D`). */
   handCard?: (card: string) => ReactNode;
+  /** Großansicht einer Figur auf dem Tisch (`GameUi.figureInspect`). */
+  figureInspect?: (figure: string, cosmetics: CardCosmetics) => InspectContent | undefined;
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -363,6 +368,8 @@ interface Framing {
   lookY: number;
   /** Punkt, auf den die Kamera schaut, Richtung eigener Platz verschoben (Kartenspiele: Fächer über der Leiste). */
   lookZ?: number;
+  /** Aus dem Gezeichneten gemessen (`useAutoFraming`): Seitenverhältnis und Ränder sind schon berücksichtigt. */
+  measured?: boolean;
 }
 
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
@@ -393,7 +400,13 @@ function cardGridFraming(spec: TableSpec): Framing {
   return { azimuth: 0, polar: 0.34, radius: Math.max(0.62, plate[1] * 1.5, plate[0] * 0.95), lookY: 0.02, lookZ: 0.015 };
 }
 
+/** Kampftisch: fester Blick. Nach dem Inhalt gemessen läge der Tisch über der Handleiste am Handy quer nur noch winzig da. */
+const arenaTable = (spec: TableSpec) => spec.zones.some((z) => z.kind === 'arena');
+
 function baseFraming(spec: TableSpec, camera?: BackdropCamera): Framing {
+  // Kampftisch (Drachenspiel): nah heran, damit die Karten auf dem Feld auch am Handy quer zu erkennen sind, und
+  // so weit nach vorn geschaut, dass die eigene Reihe über der Handleiste bleibt.
+  if (arenaTable(spec)) return { azimuth: 0, polar: 0.72, radius: 0.97, lookY: 0.03, lookZ: 0.1 };
   // Eigener Blick der Kulisse (#1498), z. B. Tabletop-Perspektive des Marktplatzes (#1482).
   if (camera && !camera.followGame) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
   if (camera) {
@@ -509,9 +522,9 @@ function TableCamera({ resetKey, home, limits = FREE_LIMITS }: { resetKey: numbe
     const bogen = limitsRef.current.maxAzimuth;
     if (bogen !== undefined) o.azimuth = Math.min(bogen, Math.max(-bogen, o.azimuth));
     // Im Hochformat auf Mobilgeräten schrumpft der waagerechte Bildwinkel; etwas weiter herauszoomen,
-    // damit Brett und seitliche Ablagebretter komplett im Bild bleiben.
+    // damit Brett und seitliche Ablagebretter komplett im Bild bleiben. Ein gemessener Ausschnitt kennt das Seitenverhältnis schon.
     const portraitScale =
-      size.width > 0 && size.height > 0 && size.width < size.height
+      !homeRef.current.measured && size.width > 0 && size.height > 0 && size.width < size.height
         ? Math.min(1.65, 1 / Math.max(0.58, size.width / size.height))
         : 1;
     const r = o.radius * portraitScale;
@@ -573,7 +586,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, hud, handCard }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, players, hud, handCard, figureInspect }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -640,6 +653,14 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   // Auf der sparsamsten Stufe matte Stoffe ohne Punktlichter (`tisch3d/src/stoff.tsx`), ebenfalls beim Start festgelegt.
   const [schlicht] = useState(() => grafikStand().stufe === 0);
   const hub = useIntentHub();
+  const inspect = useInspect();
+  const cosmetics = useCardCosmetics();
+  const inspectFigure = figureInspect
+    ? (id: string) => {
+        const content = figureInspect(id, cosmetics);
+        if (content) inspect.open(content);
+      }
+    : undefined;
   const [tableFocus, setTableFocus] = useState<TableFocus | null>(null);
   const [onHand, setOnHand] = useState(false);
   // Die eigene Hand liegt als 2D-Leiste unten: nur „in der Hand“, nie welche Karte.
@@ -654,9 +675,12 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
     if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right' || intent === 'confirm' || intent === 'cancel') return hub.emit(intent);
     return false;
   }, 5);
+  const content = useRef<Group>(null);
+  // Bringt das Spiel seine eigene Leiste mit, ist auch sein Bildausschnitt darauf abgestimmt; das Kartenraster (Memory) rechnet seinen selbst.
+  const framing = useAutoFraming(root, content, spec, spec ? framingFor(spec, backdrop?.camera) : null, backdrop?.camera ?? FREE_LIMITS, spec ? framingFor(spec).polar : 0.9, viewReady && !hud && !(spec && (cardGrid(spec) || arenaTable(spec))));
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} events={events} onFocus={pointers ? setTableFocus : undefined} markers={[...pointer.markers, ...hintMarkers]} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
+      <TableView onInspectFigure={inspectFigure} spec={spec} events={events} onFocus={pointers ? setTableFocus : undefined} markers={[...pointer.markers, ...hintMarkers]} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
     </TableHostProvider>
   ) : null;
   return (
@@ -669,8 +693,9 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             {backdrop && (
               <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
             )}
-            <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={cardGrid(spec) ? undefined : backdrop?.camera} />
+            {framing && <TableCamera resetKey={resetKey} home={framing.home} limits={cardGrid(spec) ? undefined : framing.limits} />}
             {onStats && <SceneStatsProbe onStats={onStats} />}
+            <group ref={content}>
             <PhysicsEnabledContext.Provider value={physicsOn}>
               {physicsOn ? (
                 <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>
@@ -684,6 +709,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
                 tableView
               )}
             </PhysicsEnabledContext.Provider>
+            </group>
           </SchlichtContext>
         </Canvas>
       ) : (
@@ -720,6 +746,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
           ))}
         </div>
       )}
+      {players && !hud && fullscreen.active && <div className={spec && cardGrid(spec) ? 'bub-3d-players bub-3d-players-side' : 'bub-3d-players'} aria-label="Mitspieler">{players}</div>}
       {/* Das Spielfeld verlassen, oben links: Im Vollbild sind Kopfzeile und Menü verdeckt. */}
       {leave && (
         <button

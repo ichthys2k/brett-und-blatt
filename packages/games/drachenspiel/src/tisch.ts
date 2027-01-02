@@ -7,6 +7,7 @@
  * - Startkarten tauschen: Karten in beliebiger Reihenfolge antippen, dann „Fertig“.
  * - Alles Übrige (Zug beenden, Hauskraft, Wahl, Tauschen, Bau nutzen, Deckwahl) sind Knöpfe mit Zugtext.
  */
+import { mathToPlain } from '@brett-und-blatt/engine';
 import type { ButtonsZone, CardFace, FigureTrait, Spot, TableAction, TableObject, TableQuestion, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { BOARD_LIMIT } from './core/effects';
 import { cardDefOf } from './carddefs';
@@ -140,7 +141,11 @@ export function table(view: DrachenspielView, moves: readonly DrachenspielMove[]
   const question: TableQuestion | undefined = asked
     ? { text: asked.question, ...(asked.image ? { image: asked.image } : {}), ...(typed ? { typed: { type: 'learnTyped', ...(asked.tool ? { tool: asked.tool } : {}), ...(asked.form ? { form: asked.form } : {}), ...(asked.hint ? { hint: asked.hint } : {}), ...(asked.signs ? { signs: true } : {}), ...(asked.numeric ? { numeric: true } : {}) } } : {}) }
     : undefined;
+  // Rückmeldung zur letzten Aufgabe, solange man am Zug ist (wie das Band in der flachen Ansicht).
+  const last = me !== null && view.activeSeat === me ? learn?.last : null;
+  const feedback = last ? (last.right ? '✓ Richtig: ein Knappe mehr.' : `✗ Falsch – richtig war „${mathToPlain(last.question.options[last.question.correct] ?? '?')}“.`) : null;
   const enemy = view.players[1 - own]!;
-  const hint = view.phase === 'mulligan' ? 'Startkarten: zum Tauschen antippen, dann „Fertig“' : `Deck ${mine?.deckCount ?? '–'} · Gegner: ${enemy.handCount} Karten, Deck ${enemy.deckCount}`;
+  const status = view.phase === 'mulligan' ? 'Startkarten: zum Tauschen antippen, dann „Fertig“' : `Deck ${mine?.deckCount ?? '–'} · Gegner: ${enemy.handCount} Karten, Deck ${enemy.deckCount}`;
+  const hint = feedback ? `${feedback} · ${status}` : status;
   return { zones, objects, actions, seating: { count: 2, me }, ...(mulligan ? { unordered: ['hand'] } : {}), ...(question ? { question } : {}), hint };
 }

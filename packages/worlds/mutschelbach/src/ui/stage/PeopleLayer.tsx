@@ -11,7 +11,6 @@ import type { Welt } from '../../welt';
 import { Kiepe } from './Kiepe';
 import { seedOf, NIEMAND_REF } from './constants';
 import type { SceneProps, FigureState } from './types';
-import type { KenneyOutline } from '@brett-und-blatt/kenney3d';
 
 export interface PeopleLayerProps {
   vr: SceneProps['vr'];
@@ -23,7 +22,7 @@ export interface PeopleLayerProps {
   marke: SceneProps['marke'];
   ichAnsicht: boolean;
   amAbschlag: ReadonlySet<string>;
-  kontur: KenneyOutline | undefined;
+  figurKontur: boolean;
   remotes: SceneProps['remotes'];
   naehe: { fig: ReadonlySet<string>; pet: ReadonlySet<string> };
   schlitten: SceneProps['schlitten'];
@@ -42,12 +41,12 @@ export interface PeopleLayerProps {
 }
 
 /** Die eigene Figur, die Mitspieler, Begleiter, Marken, Sprechblasen und Namen. */
-export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAnsicht, amAbschlag, kontur, remotes, naehe, schlitten, poseRefs, sozial, welt, state, boden, onDa, neben, graebt, werkzeug }: PeopleLayerProps) {
+export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAnsicht, amAbschlag, figurKontur, remotes, naehe, schlitten, poseRefs, sozial, welt, state, boden, onDa, neben, graebt, werkzeug }: PeopleLayerProps) {
   const hand = useRef<Object3D | null>(null);
   return (
     <>
       {/* In VR steht der Kopf in der eigenen Figur: dort wird sie nicht gezeichnet (andere sehen sie weiter). */}
-      {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} heldTool={werkzeug} handBoneRef={hand} hidePerson={ichAnsicht || amAbschlag.has('')} outline={Boolean(kontur)} />}
+      {!vr.presenting && <AvatarRig3D spec={spec} poseRef={{ get current() { return pose.current; } } as RefObject<AvatarPoseRefState>} quality="einfach" showPet={!golf.spielt && !acker.partie && !(fuehrt && marke)} heldTool={werkzeug} handBoneRef={hand} hidePerson={ichAnsicht || amAbschlag.has('')} outline={figurKontur} />}
       {graebt && !vr.presenting && (
         <Suspense fallback={null}>
           <Kiepe spec={spec} bone={hand} />
@@ -59,12 +58,12 @@ export function PeopleLayer({ vr, spec, pose, golf, acker, fuehrt, marke, ichAns
           ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
           poseRefs.current.set(r.id, ref);
         }
-        return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} hidePerson={amAbschlag.has(r.id)} outline={Boolean(kontur)} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
+        return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={naehe.pet.has(r.id) && r.spec.pet.kind !== 'keins'} hidePerson={amAbschlag.has(r.id)} outline={figurKontur} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
       })}
       <ZeigeMarken marks={sozial.marks} />
       <ZielMarke welt={welt} marke={marke} figur={state} hoehe={boden} onDa={onDa} />
       {!neben && <AuskunftFigur welt={welt} figur={state} />}
-      {fuehrt && marke && <Lotse welt={welt} spec={spec} marke={marke} figur={state} outline={Boolean(kontur)} />}
+      {fuehrt && marke && <Lotse welt={welt} spec={spec} marke={marke} figur={state} outline={figurKontur} />}
       <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} liftRef={sozial.namenHoehe} />
       <XrBubbles bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} />
       <MitspielerNamen

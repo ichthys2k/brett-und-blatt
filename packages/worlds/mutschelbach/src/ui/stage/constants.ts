@@ -1,5 +1,4 @@
 import { DEFAULT_FIGURE, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
-import type { KenneyOutline } from '@brett-und-blatt/kenney3d';
 import type { WorldCameraTarget } from '@brett-und-blatt/welt3d/light';
 import { PerspectiveCamera } from 'three';
 import type { RefObject } from 'react';
@@ -19,9 +18,6 @@ export const KAMERA_FOV = 55;
 export const KEINE_WESEN: readonly never[] = [];
 export const KEIN_ZIEL: RefObject<WorldCameraTarget | null> = { current: null };
 export const FLACH = () => 0;
-/** Kontur im Aussehen „Sticker“: alles außer Straßen- und Bodenkacheln. */
-export const KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 70, matches: (p) => p.kit !== 'city-kit-roads' && p.kit !== 'hexagon-kit' && p.kit !== 'felsen' && !/road|floor|ground|planks|grass|flower/.test(p.model) };
-
 /** Höhe des Bodens: in den Nebenwelten (#2258) eben, sonst das Relief. */
 export const hoeheBei = (welt: Welt, x: number, z: number): number => (nebenweltAn(x, z) ? 0 : welt.relief.y(x, z));
 

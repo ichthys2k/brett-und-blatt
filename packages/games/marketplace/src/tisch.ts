@@ -5,7 +5,7 @@
  * alles Übrige sind Knöpfe mit Zugtext (mehr als acht blättern).
  */
 import { isChargeMove, moveButtons, routeActions, type PieceLook, type Route, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
-import { FIELD_COUNT } from './board';
+import { FIELD_COUNT, FIELD_ICONS, FIELD_NAMES, GUILDS, NEWS_TEXT, guildOf } from './board';
 import { describeMove } from './describe';
 import type { MarketMove, MarketView } from './rules';
 
@@ -13,11 +13,27 @@ const SEAT: PieceLook['color'][] = ['red', 'blue', 'yellow', 'green', 'purple', 
 const CSS = ['#a32a1c', '#1e5bb8', '#d9a400', '#2e7d32', '#7b2fa8', '#d9731a'];
 
 export function table(view: MarketView, moves: readonly MarketMove[], seat: number | null): TableSpec {
-  const points: [number, number][] = Array.from({ length: FIELD_COUNT }, (_, i): [number, number] => [Math.sin((2 * Math.PI * i) / FIELD_COUNT) * 0.3, -Math.cos((2 * Math.PI * i) / FIELD_COUNT) * 0.3]);
+  const points: [number, number][] = Array.from({ length: FIELD_COUNT }, (_, i): [number, number] => [Math.sin((2 * Math.PI * i) / FIELD_COUNT) * 0.33, -Math.cos((2 * Math.PI * i) / FIELD_COUNT) * 0.33]);
   const spots = view.owner.map((o, i) => ({ color: o >= 0 ? CSS[o % CSS.length]! : '#d9c7a2', ring: view.mortgaged[i] }));
-  const zones: Zone[] = [{ kind: 'points', id: 'ring', points, lines: [], plate: [0.78, 0.78], shape: 'round', color: '#efe3c8', spots, cell: 0.04, finish: {} }];
+  const zones: Zone[] = [{ kind: 'points', id: 'ring', points, lines: [], plate: [0.76, 0.76], shape: 'round', color: '#efe3c8', spots, cell: 0.052, finish: {} }];
   const objects: TableObject[] = view.players.flatMap((p, s) => (p.gone ? [] : [{ id: `figur-${s}`, shape: 'peg' as const, color: SEAT[s % SEAT.length]!, spot: { zone: 'ring', at: p.pos } }]));
-  zones.push({ kind: 'sign', id: 'kasse', lines: [view.players.map((p, s) => `P${s + 1} ${p.cash}`).join(' · '), view.news ? `Meldung: ${view.news}` : `Runde ${view.round}`], at: [0, -0.5] });
+  // Jedes Feld zeigt sein Zeichen in der Zunftfarbe; der Rand gehört dem Besitzer.
+  for (let i = 0; i < FIELD_COUNT; i++) {
+    const guild = guildOf(i);
+    const o = view.owner[i]!;
+    objects.push({
+      kind: 'tile',
+      id: `feld-${i}`,
+      spot: { zone: 'ring', at: i },
+      label: FIELD_ICONS[i]!,
+      description: FIELD_NAMES[i]!,
+      background: guild === null || guild < 0 ? '#fbf5e6' : GUILDS[guild]!.color,
+      color: guild === null || guild < 0 ? '#1d1510' : GUILDS[guild]!.ink,
+      ...(o >= 0 ? { ring: CSS[o % CSS.length]! } : {}),
+    });
+  }
+  const news = view.news ? NEWS_TEXT[view.news] : null;
+  zones.push({ kind: 'sign', id: 'kasse', lines: [...(news ? [news.title, news.text] : [`Runde ${view.round}`]), view.players.map((p, s) => `Platz ${s + 1}: ${p.cash} Taler`).join(' · ')], at: [0, -0.5] });
   const routes: Route[] = [];
   moves.forEach((m, i) => {
     const field = (m as { field?: number | null }).field;

@@ -38,6 +38,9 @@ describe('Tisch', () => {
     const spec = table(view as never, gameModule.legalMoves(state, seat) as never, seat);
     expect(spec.question?.text).toBe(view.learn!.current!.question);
     expect(spec.zones.find((z) => z.kind === 'buttons' && z.id === 'aktionen')).toBeDefined();
+    const answer = gameModule.legalMoves(state, seat).find((m) => m.type === 'learnAnswer')!;
+    const after = gameModule.applyMove(state, seat, answer).state;
+    expect(table(gameModule.playerView(after, seat) as never, [], seat).hint).toMatch(/Richtig|Falsch/);
     const other = gameModule.playerView(state, 1 - seat);
     expect(table(other as never, [], 1 - seat).question).toBeUndefined();
   });

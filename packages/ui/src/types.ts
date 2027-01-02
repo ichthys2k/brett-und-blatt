@@ -1,6 +1,8 @@
 import type { ClockReading, CompanionReaction, FigureSpec, GameEvent, LessonSet, Options, Result, SeatId } from '@brett-und-blatt/engine';
 import type { ComponentType, ReactNode } from 'react';
 import type { HapticMap, SoundMap } from './audio/sound';
+import type { CardCosmetics } from './cards/CardCosmeticsContext';
+import type { InspectContent } from './inspect/CardInspect';
 
 /** Stand eines Kurses auf der Spielseite (`GameUi.course`). */
 export interface CourseView {
@@ -183,6 +185,8 @@ export interface GameUi<V = unknown, M = unknown> {
    * des allgemeinen Kartenbilds. Antippen, Ziehen und Auswahl bleiben bei der Leiste. `card` ist `CardObject.card`.
    */
   HandCard3D?: ComponentType<{ view: V; card: string }>;
+  /** Großansicht einer Figur am 3D-Tisch (`TableObject.id`), nur aus der Sicht. */
+  figureInspect?: (view: V, figure: string, cosmetics: CardCosmetics) => InspectContent | undefined;
   /** Kurze Zeilen in der Siegerehrung, etwa wie gezählt wurde (#2381). Nur aus der Sicht; `null` = nichts. */
   resultNote?: (view: V, seatNames: string[]) => string[] | null;
   /** Kleines Zeichen für einen Platz, z. B. Kreuz oder roter Stein. */

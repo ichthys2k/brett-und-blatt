@@ -20,7 +20,7 @@ describe('Wasser am Stausee', () => {
 
   it('fein spiegelt den Himmel und setzt Wellen und Schaum ein', () => {
     const shader = uebersetzt(stoff(true));
-    for (const teil of ['vec3 stHimmel', 'vec4 stWellen', 'vec2 stSchaum', 'reflect(-blick, n)']) expect(shader.fragmentShader).toContain(teil);
+    for (const teil of ['vec3 stHimmel', 'vec4 stWellen', 'float stSchaum', 'reflect(-blick, n)']) expect(shader.fragmentShader).toContain(teil);
     expect(shader.uniforms.uHimmelHorizont).toBe(HIMMEL_SPIEGEL.uHimmelHorizont);
   });
 
