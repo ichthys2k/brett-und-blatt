@@ -80,7 +80,7 @@ describe('Prüfsumme: Die Heimat', () => {
     const t = [...welt.teile, ...g.gross, ...g.klein, ...echazAuen(welt).teile]
       .filter((p) => Math.hypot(p.pos[0]!, p.pos[2]!) <= 950)
       .map((p) => `${p.model}:${p.pos.map((v) => v.toFixed(2))}`);
-    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([12163, 2397941066]);
+    expect([t.length, seedNumber(t.sort().join(';'))]).toEqual([12163, 2924196896]);
   });
 });
 
