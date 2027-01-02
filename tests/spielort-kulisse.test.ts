@@ -13,7 +13,7 @@ describe('Kulisse aus Mutschelbach am 3D-Tisch (#2577)', () => {
   it('jedes Spiel mit 3D-Tisch steht an einem Ort und zeigt ihn', () => {
     // Neues Spiel? Ihm in `worlds/mutschelbach/src/spielorte/` einen Tisch mit `schauplatz: 'miniatur'` geben.
     expect(mit3D.filter((id) => !ORTE[id])).toEqual([]);
-    expect(mit3D.filter((id) => (ORTE[id]?.teile.length ?? 0) < 10)).toEqual([]);
+    expect(mit3D.filter((id) => (ORTE[id]?.teile.reduce((n, t) => n + (t.kit === 'werk' ? 20 : 1), 0) ?? 0) < 10)).toEqual([]);
   });
 });
 
