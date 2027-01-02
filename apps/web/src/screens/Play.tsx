@@ -399,6 +399,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   else viewer = revealedFor !== null && revealedFor === turnSeat ? revealedFor : 'spectator';
   const legalMoves = actingSeat !== undefined ? session.legalMoves(actingSeat) : [];
   // Echtzeit-Spiele wie Obstglocke erlauben Züge auch außerhalb von `currentPlayers` (z. B. jederzeit läuten, #1393).
+  const Own3DCard = ui.HandCard3D;
   const table3DSeat = actingSeat !== undefined ? actingSeat : handoverSeat === null && typeof viewer === 'number' && humans.includes(viewer) ? viewer : null;
   const table3DMoves = legalMoves.length > 0 ? legalMoves : table3DSeat !== null ? session.legalMoves(table3DSeat) : [];
   // 3D-Modus (Tisch-Baukasten S2, #965): Umschalter je Spiel und Gerät, nicht am Tisch-Bildschirm.
@@ -1436,6 +1437,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <Table3D
               gameId={info.id}
               leave={leave}
+              handCard={Own3DCard ? (card) => <Own3DCard view={session.view(viewer)} card={card} /> : undefined}
               hud={ui.Hud3D ? <ui.Hud3D {...boardProps} onMove={(move) => void playMove(table3DSeat ?? (typeof viewer === 'number' ? viewer : undefined), move)} /> : undefined}
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}

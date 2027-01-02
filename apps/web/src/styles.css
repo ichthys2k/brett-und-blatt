@@ -1204,6 +1204,38 @@ body {
 .bub-3d-slot:last-child {
   flex: 0 0 3.5rem;
 }
+/* Richtige Karten eines Spiels (`GameUi.HandCard3D`): etwas größer, Format 5:7. */
+.bub-3d-fan[data-own] {
+  --hand: clamp(4.2rem, 13vh, 7rem);
+}
+/* Handy quer: klein genug, dass die eigene Reihe frei bleibt; groß ansehen geht mit langem Drücken. */
+@media (max-height: 480px) {
+  .bub-3d-fan[data-own] {
+    --hand: 3.1rem;
+  }
+}
+.bub-3d-fan[data-own] .bub-3d-slot {
+  flex: 0 1 var(--hand);
+  height: calc(var(--hand) * 1.4 + 0.1rem);
+}
+.bub-3d-fan[data-own] .bub-3d-slot:last-child {
+  flex: 0 0 var(--hand);
+}
+.bub-3d-fan[data-own] .bub-3d-card {
+  width: var(--hand);
+  height: calc(var(--hand) * 1.4);
+}
+/* Auch nicht spielbare Karten bleiben tipp- und haltbar, damit man sie groß ansehen kann. */
+.bub-3d-own-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  text-align: left;
+}
+.bub-3d-card[data-playable] .bub-3d-own-card {
+  box-shadow: 0 0 0 2px #e6b450;
+}
 .bub-3d-hand-choices {
   margin-top: 0.9rem;
   display: flex;
