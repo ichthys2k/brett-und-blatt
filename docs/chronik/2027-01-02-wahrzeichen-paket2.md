@@ -1,0 +1,1 @@
+**02.01.2027 – Wahrzeichen nach Vorbildern, Paket 2 (Refs #2577).** Heuneburg (Lehmziegelmauer mit Wehrgang, rechteckige Strohhäuser), Pfahlbauten nach Unteruhldingen, El Castillo statt der Maya-Stufenpyramide, Pagode mit geschwungenen Dächern und das Untere Tor von Schloss Hohentübingen als eigene Netze in `packages/kenney3d/src/werke/` (`vorzeit.ts`, `ferne.ts`, `portal.ts`).

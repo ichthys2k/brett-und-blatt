@@ -2,11 +2,14 @@
  * Eigene Wahrzeichen-Modelle (#2577) im Bausatz `werk`: erzeugt statt geladen, sonst wie Kenney-Teile platziert und
  * mit ihnen zu einem Netz je Zelle zusammengefasst (keine zusätzlichen Zeichenaufrufe). Rein, ohne three und DOM.
  */
+import { castillo, pagode } from './ferne';
 import { pyramide, sphinx } from './giza';
 import { neckar } from './neckar';
 import { Netz } from './netz';
+import { hohentuebingen } from './portal';
 import { sigmaringen } from './sigmaringen';
 import { ulm } from './ulm';
+import { heuneburgMauerWerk, keltenhaus, pfahlbauten } from './vorzeit';
 import { zollern, zollernMauer } from './zollern';
 
 export const WERK_KIT = 'werk';
@@ -21,6 +24,12 @@ const WERKE = {
   chephren: (b: Netz) => pyramide(b, 16, 10.6, 0.24),
   mykerinos: (b: Netz) => pyramide(b, 11, 6.9),
   sphinx,
+  pfahlbauten,
+  'heuneburg-mauer': heuneburgMauerWerk,
+  keltenhaus,
+  'el-castillo': castillo,
+  pagode,
+  hohentuebingen,
 } satisfies Record<string, (b: Netz) => void>;
 
 export type WerkName = keyof typeof WERKE;

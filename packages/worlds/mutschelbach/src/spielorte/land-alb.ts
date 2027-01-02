@@ -252,39 +252,9 @@ const thron = (x: number, z: number): Bauwerk =>
 
 // ---------- Heuneburg: Lehmziegelmauer und Rundhäuser ----------
 const LEHMWEISS: Farbe = [240, 232, 212];
-const LEHM: Farbe = [184, 134, 86];
-function heuneburgMauer(): Bauwerk[] {
-  const stueck = (name: string, x0: number, x1: number): Bauwerk => {
-    const teile: OrtTeil[] = [];
-    const b = x1 - x0;
-    const x = (x0 + x1) / 2;
-    teile.push(q(x, 0, -24, b, 1.6, 2.6, KALK_DUNKEL, true), q(x, 1.6, -24, b, 3.4, 2.2, LEHMWEISS), bunt(teil(TOWN, 'roof-gable', x, 6.6, -24, [b, 2.4, 3.2]), HOLZ));
-    for (let i = 0; i < 4; i += 1) teile.push(q(x0 + ((i + 0.5) * b) / 4, 5, -23, 0.35, 1.6, 0.35, HOLZ));
-    return werk(name, ...teile);
-  };
-  const wachturm = (name: string, x: number): Bauwerk => werk(name, q(x, 0, -23, 4.4, 2, 4.4, KALK_DUNKEL, true), q(x, 2, -23, 4, 6.5, 4, LEHMWEISS), q(x, 5.6, -20.9, 0.8, 1.4, 0.2, DUNKEL), bunt(teil(TOWN, 'roof-point', x, 8.5, -23, [4.4, 6, 4.4]), STROH));
-  return [
-    wachturm('turm-west', -28),
-    stueck('mauer-1', -25.8, -17),
-    stueck('mauer-2', -17, -8.2),
-    wachturm('turm-mitte-west', -6),
-    wachturm('turm-mitte-ost', 6),
-    stueck('mauer-3', 8.2, 17),
-    stueck('mauer-4', 17, 25.8),
-    wachturm('turm-ost', 28),
-    // Das Tor zwischen den mittleren Türmen.
-    werk('tor', q(0, 4.4, -23.6, 7.8, 1.2, 2, HOLZ), ...[-2.6, 2.6].map((x) => q(x, 0, -23, 0.7, 4.4, 0.7, HOLZ, true)), bunt(teil(TOWN, 'roof-gable', 0, 5.6, -23.6, [7.8, 3.6, 3]), STROH)),
-  ];
-}
-/** Keltisches Rundhaus: sechseckige Lehmwand, hohes Strohdach. */
-const rundhaus = (name: string, x: number, z: number, b: number): Bauwerk =>
-  werk(
-    name,
-    bunt(teil(CASTLE, 'tower-hexagon-base', x, 0, z, [b, b * 0.38, b], 0, true), LEHM),
-    bunt(teil(CASTLE, 'tower-hexagon-roof', x, b * 0.48, z, [b * 1.25, b * 0.9, b * 1.25]), STROH),
-    q(x, 0, z + b * 0.41, b * 0.18, b * 0.36, 0.25, DUNKEL),
-    q(x, b * 1.2, z, 0.25, 0.9, 0.25, HOLZ),
-  );
+const heuneburgMauer = (): Bauwerk[] => [werk('mauer', werkTeil('heuneburg-mauer', 0, 0))];
+/** Keltisches Pfostenhaus mit Strohdach; `b` ist die Breite in Metern. */
+const rundhaus = (name: string, x: number, z: number, b: number): Bauwerk => werk(name, { ...werkTeil('keltenhaus', x, z), scale: b / 7 });
 
 // ---------- Hütte in der Hochalb ----------
 const LICHT: Farbe = [255, 198, 96];

@@ -88,22 +88,10 @@ const NECKARFRONT = landOrt({
 
 /* ---------- Schloss Hohentübingen ---------- */
 
-/** Das Schlossportal und der Museumssaal mit seinen Funden unter offenem Säulengang. */
+/** Die Funde des Museums auf Sockeln vor dem Portal. */
 function museumssaal(): Bauwerk {
-  const ocker: Farbe = [226, 200, 150];
   const elfenbein: Farbe = [238, 226, 194];
   const teile: OrtTeil[] = [];
-  for (const s of [-1, 1]) {
-    teile.push(klotz(2 + s * 7.4, 0, -16.5, 9, 6.4, 3.4, ocker, true));
-    for (let i = 0; i < 3; i += 1) {
-      const x = 2 + s * (4.4 + i * 2.8);
-      teile.push(dach(x, 6.4, -16.5, 3.1, 2.8, 3.8, ZIEGEL), klotz(x, 3.4, -14.75, 0.9, 1.5, 0.12, DUNKEL), klotz(x, 1, -14.75, 0.9, 1.3, 0.12, DUNKEL));
-    }
-  }
-  // Das Portal: zwei Säulenpaare, Gebälk, Wappen und Giebel.
-  for (const s of [-1, 1]) for (const dx of [2.2, 3.1]) teile.push(ding(TOWN, 'pillar-stone', 2 + s * dx, 0, -14.6, [3.4, 5.6, 3.4], KALK, 0, true));
-  teile.push(klotz(2, 5.6, -15.2, 7.4, 1.1, 2, KALK), klotz(2, 6.7, -15.2, 5, 1.6, 1.6, ocker), klotz(2, 8.3, -15.2, 2.8, 0.8, 1.4, KALK));
-  teile.push(klotz(2, 6.9, -14.35, 1.6, 1.2, 0.15, GOLD), klotz(2, 0, -17, 4.6, 5.6, 2, DUNKEL, true), dach(2, 9.1, -15.2, 2.4, 2, 1.8, SCHIEFER));
   // Funde auf Sockeln: Mammut, Löwe, Pferd (Hirsch), Bär (Koala) aus Elfenbein, dazu Säule und Tontöpfe.
   (['animal-elephant', 'animal-lion', 'animal-deer', 'animal-koala'] as const).forEach((m, i) => {
     const x = [-9.5, -5, 8.5, 12.5][i]!;
@@ -129,13 +117,8 @@ const HOHENTUEBINGEN = landOrt({
     [TOWN, 'lantern', 4.6, 2.4, KACHEL * 0.9, 0, true],
   ],
   bauten: () => [
+    { name: 'schloss', teile: [werkTeil('hohentuebingen', 0, 0)] },
     museumssaal(),
-    { name: 'turm-west', teile: rundturm(-14, -15.5, 5, [226, 200, 150], ZIEGEL) },
-    { name: 'turm-ost', teile: rundturm(17, -15.5, 4.6, [226, 200, 150], ZIEGEL) },
-    {
-      name: 'westfluegel',
-      teile: [-9, -5.4, -1.8].flatMap((z) => [klotz(-15.5, 0, z, 3.2, 5.6, 3.6, CREME, true), dach(-15.5, 5.6, z, 3.6, 2.6, 3.8, ZIEGEL), klotz(-13.85, 2.4, z, 0.12, 1.4, 0.9, DUNKEL)]),
-    },
   ],
   boden: '#b6a684',
 });
