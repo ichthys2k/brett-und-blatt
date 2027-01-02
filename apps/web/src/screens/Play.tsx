@@ -1438,6 +1438,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               gameId={info.id}
               leave={leave}
               handCard={Own3DCard ? (card) => <Own3DCard view={session.view(viewer)} card={card} /> : undefined}
+              figureInspect={ui.figureInspect ? (id, cosmetics) => ui.figureInspect!(session.view(viewer), id, cosmetics) : undefined}
               hud={ui.Hud3D ? <ui.Hud3D {...boardProps} onMove={(move) => void playMove(table3DSeat ?? (typeof viewer === 'number' ? viewer : undefined), move)} /> : undefined}
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}

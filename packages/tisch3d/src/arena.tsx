@@ -298,30 +298,81 @@ export function Socket({ position, lit = false }: { position: Vec3; lit?: boolea
   );
 }
 
+/** So lange (ms) muss man drücken, so weit (px) darf der Zeiger dabei wandern. */
+const HOLD_MS = 450;
+const HOLD_TOLERANCE = 8;
+
+/** Langes Drücken und Rechtsklick (ohne Ziehen, das dreht den Blick) auf eine Figur öffnen die Großansicht. */
+function useHoldInspect(onInspect: (() => void) | undefined) {
+  const opened = useRef(false);
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), []);
+  return {
+    used: () => opened.current,
+    down: (e: { nativeEvent: PointerEvent }) => {
+      opened.current = false;
+      stop.current?.();
+      if (!onInspect) return;
+      const start = e.nativeEvent;
+      if (start.button !== 0) return;
+      const end = () => {
+        window.clearTimeout(timer);
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+      };
+      const move = (m: PointerEvent) => {
+        if (Math.hypot(m.clientX - start.clientX, m.clientY - start.clientY) > HOLD_TOLERANCE) end();
+      };
+      const timer = window.setTimeout(() => {
+        end();
+        opened.current = true;
+        onInspect();
+      }, HOLD_MS);
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+      stop.current = end;
+    },
+    menu: (e: { stopPropagation: () => void; delta: number }) => {
+      if (!onInspect || e.delta > HOLD_TOLERANCE) return;
+      e.stopPropagation();
+      stop.current?.();
+      onInspect();
+    },
+  };
+}
+
 /**
  * Tier auf dem Sockel: aufrechter Aufsteller mit Bild, Angriff links, Leben rechts. `facing` dreht ihn zum
  * Besitzer hin (Rücken zur Tischmitte wäre falsch – man soll beide Seiten sehen: Aufsteller schauen nach außen).
  * Fähigkeiten sichtbar: Schild davor (Spott), Blase, halb durchsichtig (getarnt), Eis, Zzz (schläft).
  */
-export function FigureMesh({ figure, position, facing, lit = false, selected = false, onPress, hover }: { figure: FigureObject; position: Vec3; facing: number; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
+export function FigureMesh({ figure, position, facing, lit = false, selected = false, onPress, hover, onInspect }: { figure: FigureObject; position: Vec3; facing: number; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void; /** Groß ansehen: lange drücken, Rechtsklick, oder Antippen, wenn die Figur nichts tun kann. */ onInspect?: () => void }) {
   const [on, setOn] = useState(false);
   const traits = new Set(figure.traits ?? []);
   const opacity = traits.has('stealth') ? 0.45 : 1;
   const lift = selected ? 0.025 : 0;
   const image = useTableImage(figure.image);
+  const inspect = useHoldInspect(onInspect);
   return (
     <group
       position={[position[0], position[1] + lift, position[2]]}
       rotation={[0, facing, 0]}
       scale={on && onPress ? 1.08 : 1}
       onClick={
-        onPress
+        onPress || onInspect
           ? (e) => {
               e.stopPropagation();
-              onPress();
+              // Nach dem langen Drücken wählt das Loslassen nichts aus.
+              if (inspect.used()) return;
+              if (onPress) onPress();
+              else onInspect?.();
             }
           : undefined
       }
+      onPointerDown={inspect.down}
+      onContextMenu={inspect.menu}
       onPointerOver={(e) => {
         if (!onPress) return;
         e.stopPropagation();

@@ -6,7 +6,7 @@ import { SetupExtra } from './DeckBuilder';
 import { endAction, markCustomDeck, prepareOptions } from './SoloHub';
 import { DeckSelection, MulliganPhase } from './phases';
 import { PlayBoard } from './PlayBoard';
-import { HandCard3D } from './tischkarte';
+import { figureInspect, HandCard3D } from './tischkarte';
 import { DRACHENSPIEL_HAPTICS } from './haptics';
 import './styles.css';
 import './feldkarte.css';
@@ -53,6 +53,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 export const gameUi: GameUi<DrachenspielView, DrachenspielMove> = {
   Board,
   HandCard3D,
+  figureInspect,
   album: albumSpec,
   SeatSymbol,
   SetupExtra: (props) => (

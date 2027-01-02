@@ -13,7 +13,7 @@ import { FullscreenIcon, SchlichtContext, TableHostProvider, TableView, signOnly
 import '../../lib/kulissenBoden';
 import { GrafikRegler, grafikStand, schattenVertraeglich, useGrafikDpr } from '@brett-und-blatt/welt3d/grafik';
 import { RACK_Z } from '@brett-und-blatt/tisch3d/layout';
-import { setBoard3D, math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useInputIntent, usePhysics3DActive, useTable3DFigureSet } from '@brett-und-blatt/ui';
+import { setBoard3D, math, QuestionBody, QuizDock, setTable3DFigureSet, SpeakButton, useSpokenParts, useCardCosmetics, useInputIntent, useInspect, usePhysics3DActive, useTable3DFigureSet, type CardCosmetics, type InspectContent } from '@brett-und-blatt/ui';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
@@ -73,6 +73,8 @@ export interface Table3DProps {
   hud?: ReactNode;
   /** Das Spiel zeichnet seine Handkarten selbst (`GameUi.HandCard3D`). */
   handCard?: (card: string) => ReactNode;
+  /** Großansicht einer Figur auf dem Tisch (`GameUi.figureInspect`). */
+  figureInspect?: (figure: string, cosmetics: CardCosmetics) => InspectContent | undefined;
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -394,6 +396,9 @@ function cardGridFraming(spec: TableSpec): Framing {
 }
 
 function baseFraming(spec: TableSpec, camera?: BackdropCamera): Framing {
+  // Kampftisch (Drachenspiel): nah heran, damit die Karten auf dem Feld auch am Handy quer zu erkennen sind, und
+  // so weit nach vorn geschaut, dass die eigene Reihe über der Handleiste bleibt.
+  if (spec.zones.some((z) => z.kind === 'arena')) return { azimuth: 0, polar: 0.72, radius: 0.92, lookY: 0.03, lookZ: 0.14 };
   // Eigener Blick der Kulisse (#1498), z. B. Tabletop-Perspektive des Marktplatzes (#1482).
   if (camera && !camera.followGame) return { azimuth: 0, polar: camera.polar, radius: camera.radius, lookY: camera.lookY, lookZ: camera.lookZ };
   if (camera) {
@@ -573,7 +578,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, hud, handCard }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, hud, handCard, figureInspect }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -640,6 +645,14 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   // Auf der sparsamsten Stufe matte Stoffe ohne Punktlichter (`tisch3d/src/stoff.tsx`), ebenfalls beim Start festgelegt.
   const [schlicht] = useState(() => grafikStand().stufe === 0);
   const hub = useIntentHub();
+  const inspect = useInspect();
+  const cosmetics = useCardCosmetics();
+  const inspectFigure = figureInspect
+    ? (id: string) => {
+        const content = figureInspect(id, cosmetics);
+        if (content) inspect.open(content);
+      }
+    : undefined;
   const [tableFocus, setTableFocus] = useState<TableFocus | null>(null);
   const [onHand, setOnHand] = useState(false);
   // Die eigene Hand liegt als 2D-Leiste unten: nur „in der Hand“, nie welche Karte.
@@ -656,7 +669,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   }, 5);
   const tableView = spec ? (
     <TableHostProvider value={hostValue}>
-      <TableView spec={spec} events={events} onFocus={pointers ? setTableFocus : undefined} markers={[...pointer.markers, ...hintMarkers]} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
+      <TableView onInspectFigure={inspectFigure} spec={spec} events={events} onFocus={pointers ? setTableFocus : undefined} markers={[...pointer.markers, ...hintMarkers]} hideOwnHand labels={spec.secretMoves ? [] : tableMoves.labels} intents={hub} onSelection={setSelection} floatingButtons={false} onReady={() => setViewReady(true)} seatFigures={seatFigures} onMove={(i, set) => tableMoves.moves[i] !== undefined && onMove(set ? withSet(tableMoves.moves[i], set) : tableMoves.moves[i])} />
     </TableHostProvider>
   ) : null;
   return (
