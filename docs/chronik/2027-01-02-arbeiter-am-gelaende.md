@@ -1,0 +1,1 @@
+**2.1.2027 – Arbeiter für Geländeaufträge in jeder eigenen Fabrik (Refs #2577).** Fabriken ohne Anlieferung hatten keine Arbeiter (`erdarbeit.ts` lief nur mit Fuhrwerk). Sie kommen jetzt als Aushilfen vom Bauplatz, ohne Änderung am Speicherstand. Das Fenster „Gelände planen“ sagt, wie viele an einem Auftrag sind (`planen.tsx`).

@@ -8,7 +8,8 @@
  *
  * Nichts davon wird gesichert, und am `Fuhrwerk` ändert sich nichts: Aushub liegt sofort im Haufen, und was jemand vom Haufen
  * wegträgt, zählt dort, bis es verschüttet oder eingelagert ist. Nach dem Laden gehen alle neu los. Braucht eine Baustelle jemanden, lässt er die
- * Erdarbeit liegen. Nur für den eigenen Stand, nicht für gemeinsame Städte. Rein, ohne React, three und DOM.
+ * Erdarbeit liegen. Nur für den eigenen Stand, nicht für gemeinsame Städte. Auch eine Fabrik ohne Anlieferung
+ * bekommt sie, als Aushilfen vom nächsten Platz. Rein, ohne React, three und DOM.
  */
 import { BUILDINGS, TICKS_PER_SECOND, WARES, changeStock, isHandover, putInStore, storeRoom, type Site, type Tick, type WareId } from '@brett-und-blatt/fabrik';
 import { MATERIALS, TILE_CELLS, UNITS_PER_WARE, heightAt, type MaterialId } from '@brett-und-blatt/gelaende';
@@ -73,7 +74,7 @@ export class Erdarbeit {
 
   /** Kann jemand, der an diesen Punkt kommt, die Ware von dort in ein Lager bringen? */
   private traegbar(ware: WareId, ort: Ort): boolean {
-    const heime = [...this.works.hills.map(({ area }) => lagerOrt(area)), ...(this.works.fuhrwerk?.arbeiter ?? []).map(({ heim }) => heim)];
+    const heime = [...this.works.hills.map(({ area }) => lagerOrt(area)), ...this.echte.map(({ heim }) => heim)];
     return heime.some((heim) => erreicht(heim, ort) && this.lager(ware, heim) !== null);
   }
 
@@ -95,17 +96,27 @@ export class Erdarbeit {
 
   /** Alle Arbeiter, wie man sie sieht: wer gräbt oder Erde trägt, mit seinem Weg im Gelände. */
   get arbeiter(): readonly Arbeiter[] {
-    return [...(this.works.fuhrwerk?.arbeiter ?? []), ...this.aushilfe].map((a) => {
+    return [...this.echte, ...this.aushilfe].map((a) => {
       const gang = a.fuhre ? undefined : this.gaenge.get(a.id);
       return gang ? { ...gang.arbeiter, stufe: a.stufe } : a;
     });
   }
 
-  /** Kommt von einem Platz jemand an diesen Rasterpunkt? `null`: Noch trägt niemand (ohne Anlieferung). */
-  reicht(i: number, j: number): boolean | null {
-    const { fuhrwerk, hills } = this.works;
-    if (!fuhrwerk) return null;
-    return fuhrwerk.arbeiter.some(({ heim }) => erreicht(heim, { i, j })) || hills.some(({ area }) => erreicht(lagerOrt(area), { i, j }));
+  /** Die Träger der Baustellen; ohne Anlieferung gibt es keine, dann kommen alle als Aushilfen. */
+  private get echte(): readonly Arbeiter[] {
+    return this.works.fuhrwerk?.arbeiter ?? [];
+  }
+
+  /** Kommt von einem Platz jemand an diesen Rasterpunkt? */
+  reicht(i: number, j: number): boolean {
+    return this.echte.some(({ heim }) => erreicht(heim, { i, j })) || this.works.hills.some(({ area }) => erreicht(lagerOrt(area), { i, j }));
+  }
+
+  /** So viele sind gerade an diesem Auftrag. */
+  dran(order: string): number {
+    let n = 0;
+    for (const { job } of this.gaenge.values()) if (job?.order === order) n++;
+    return n;
   }
 
   /** Steht er gerade draußen, statt beim Baulager zu warten? */
@@ -131,9 +142,7 @@ export class Erdarbeit {
 
   /** Einmal zu jeder vollen Sekunde, nachdem die Baustellen ihre Arbeiter verteilt haben. */
   schritt(tick: Tick): void {
-    const { fuhrwerk } = this.works;
-    if (!fuhrwerk) return;
-    for (const { id, fuhre } of fuhrwerk.arbeiter) if (fuhre) this.gaenge.delete(id);
+    for (const { id, fuhre } of this.echte) if (fuhre) this.gaenge.delete(id);
     for (const gang of this.gaenge.values()) if (gang.arbeiter.fuhre && gang.arbeiter.fuhre.an <= tick) this.komme(gang, tick);
     this.schicke(tick);
   }
@@ -215,7 +224,7 @@ export class Erdarbeit {
     this.rufe([...offen.flatMap(({ origin, targets }) => (origin === 'rail' ? [targets[0]!, targets.at(-1)!] : [targets[0]!])), ...this.uebrig()]);
     const sucht = (offen.length > 0 || boden.soil.length > 0) && (boden.changes !== ruhe.changes || tick >= ruhe.bis);
     // Wer viel trägt, zuerst: Dann bleibt den Trägern das Graben.
-    const freie = [...this.works.fuhrwerk!.arbeiter, ...this.aushilfe]
+    const freie = [...this.echte, ...this.aushilfe]
       .filter(({ id, fuhre }) => !fuhre && !this.gaenge.get(id)?.job && !this.gaenge.get(id)?.lager)
       .sort((a, b) => ladung(b) - ladung(a) || a.id - b.id);
     // Findet einer nichts, findet auch keiner etwas, der dasselbe kann und vom selben Platz kommt.
@@ -280,7 +289,7 @@ export class Erdarbeit {
   /** Aushilfen kommen vom nächsten Platz, solange bis zu einem Auftrag kein Arbeiter aus dem Fuhrwerk reicht. */
   private rufe(orte: readonly Ort[]): void {
     const { works } = this;
-    const echte = works.fuhrwerk!.arbeiter;
+    const { echte } = this;
     const noetig = new Map<number, Ort>();
     for (const ort of orte) {
       if (echte.some(({ heim }) => erreicht(heim, ort))) continue;
