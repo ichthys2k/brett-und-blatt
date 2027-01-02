@@ -1,6 +1,7 @@
 import type { SpeciesId, Stage } from '@brett-und-blatt/gelaende';
 import { InstancedMesh, Matrix4, Object3D, Quaternion, Vector3, MeshStandardMaterial, type BufferGeometry, type Group } from 'three';
 import { kenneyPartGeometry } from '@brett-und-blatt/kenney3d';
+import { sparGeraet } from '@brett-und-blatt/welt3d/grafik';
 import { treePlace } from '../../forst';
 import type { Krone } from '../../trauf';
 import type { WildStand } from '../../wildwald';
@@ -53,7 +54,7 @@ export class FallingTrees {
   }
 
   private addCrown(place: Pick<Krone, 'x' | 'z' | 'r' | 'nadel' | 'farbe'>, turn: number, from: { x: number; z: number }): void {
-    this.kit ??= { shapes: { 1: buchenForm(), 2: fichtenForm() }, material: baumStoff(FORST_NAH), leaves: laubJetzt() };
+    this.kit ??= { shapes: { 1: buchenForm(), 2: fichtenForm() }, material: baumStoff(FORST_NAH, { muster: !sparGeraet() }), leaves: laubJetzt() };
     const { shapes, material, leaves } = this.kit;
     const ground = this.height(place.x, place.z);
     const o = new Object3D();
