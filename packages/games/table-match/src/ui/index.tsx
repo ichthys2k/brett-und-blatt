@@ -95,6 +95,6 @@ function SeatSymbol({ seat, className = '' }: { seat: number; className?: string
 export const gameUi: GameUi<TableMatchState, TableMatchMove> = {
   Board,
   SeatSymbol,
-  sounds: { roll: 'wuerfeln', glassEnd: 'zeit-um', flip: 'wuerfel-einzeln', starter: 'wuerfel-halten' },
+  sounds: { roll: 'wuerfeln', glassEnd: 'zeit-um', flip: 'wuerfel-einzeln', starter: 'wuerfel-halten', spin: 'wuerfel-einzeln' },
   seatLabel: (seat) => `Platz ${seat + 1}`,
 };

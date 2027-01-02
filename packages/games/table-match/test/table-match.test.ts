@@ -1,5 +1,5 @@
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
-import { sheetLeader, sheetTotals } from '@brett-und-blatt/helfer';
+import { sheetLeader, sheetTotals, turnSeat, WHEEL_TABLES } from '@brett-und-blatt/helfer';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule, type TableMatchMove, type TableMatchState } from '../src';
 
@@ -43,7 +43,7 @@ describe('Tischpartie', () => {
 });
 
 describe('Helfer', () => {
-  const all = { dice: '2w6', hourglass: '60', sheet: 'low', life: '10', coin: 'on', starter: 'on' };
+  const all = { dice: '2w6', hourglass: '60', sheet: 'low', life: '10', coin: 'on', starter: 'on', wheel: 'farben', turns: 'on' };
   const start = () => gameModule.setup(2, all, 'helfer');
 
   it('ohne Helfer bleibt der Spielstand wie früher', () => {
@@ -105,6 +105,34 @@ describe('Helfer', () => {
     expect([...heads].sort()).toEqual([false, true]);
     expect([...seats].sort()).toEqual([0, 1]);
     expect(gameModule.result(state)).toBeNull();
+  });
+
+  it('Glücksrad trifft nur Felder der festen Tabelle, freie Werte gibt es nicht', () => {
+    let state = start();
+    for (let i = 0; i < 20; i++) {
+      state = gameModule.applyMove(state, 0, { type: 'spin' }).state;
+      expect(WHEEL_TABLES.farben!.entries[state.helpers!.wheel!.index!]).toBeDefined();
+    }
+    expect(gameModule.setup(2, { wheel: 'Eigenes' }, 'x')).not.toHaveProperty('helpers');
+  });
+
+  it('die Reihenfolge zählt Runden, geht zurück und überspringt Ausgeschiedene', () => {
+    let state = gameModule.setup(3, { turns: 'on' }, 'x');
+    const move = (type: 'next' | 'back' | 'give', seat = 0) => (state = gameModule.applyMove(state, seat, { type }).state);
+    const now = () => [turnSeat(state.helpers!.turns!, state.active), state.helpers!.turns!.round];
+    expect(gameModule.isLegal!(state, 0, { type: 'back' })).toBe(false);
+    move('next');
+    expect(now()).toEqual([1, 1]);
+    move('give', 2);
+    move('next');
+    expect(now()).toEqual([0, 2]);
+    move('back');
+    expect(now()).toEqual([1, 1]);
+  });
+
+  it('der ausgeloste Startspieler führt die Reihenfolge an, solange sie am Anfang steht', () => {
+    const state = gameModule.applyMove(gameModule.setup(4, { starter: 'on', turns: 'on' }, 'y'), 0, { type: 'starter' }).state;
+    expect(turnSeat(state.helpers!.turns!, state.active)).toBe(state.helpers!.starter!.seat);
   });
 
   for (const check of gameContractChecks({ ...gameModule, savedOptions: all, options: gameModule.options.map((o) => ({ ...o, default: all[o.id as keyof typeof all] })) })) test(`mit Helfern: ${check.name}`, check.run);
