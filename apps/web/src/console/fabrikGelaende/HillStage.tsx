@@ -465,6 +465,8 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
       }
       if (e.pointerId !== leads) return;
       leads = null;
+      // Auch ein Tipp auf den Platz öffnet Karten (etwa die eines Lagers) unter dem Finger: der Klick danach träfe sie.
+      swallow = e.pointerType === 'touch';
       if (across) {
         across = false;
         latest.current.onCross?.();

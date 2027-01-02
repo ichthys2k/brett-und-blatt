@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CARRY_LINE, DONE_LINE, OPEN_LINE, STEPS, carrying, complete, currentStep, goalMet, loadGuide, openSites, saveGuide, stepFor, stepsBuilt, stepsOf, type GuideState } from '../src/console/fabrikGelaende/guide';
 import { HANG, Hill, TAL } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { Runner } from '../src/console/fabrikGelaende/runner';
-import { Works } from '@brett-und-blatt/fabrik-gelaende/works';
+import { Works, exampleWorks } from '@brett-und-blatt/fabrik-gelaende/works';
 import { GroupRunner, noMoves } from '../src/console/gruppen/groupRunner';
 import { GroupSite, loadShared, withFactory, type GroupCommand } from '../src/console/gruppen/groupSite';
 
@@ -81,6 +81,12 @@ describe('Starthilfe der Fabrik', () => {
 
   it('führt allein durch alle Schritte', () => {
     play(new Runner(new Works(new Hill(place), place)), 0);
+  });
+
+  it('bietet für die Beispielfabrik kein „Weiter“ an', () => {
+    const works = exampleWorks(place);
+    // Ohne Baukosten gilt das Holz als erledigt, darum ohne diesen Schritt.
+    for (const { id } of STEPS.slice(1)) expect(goalMet(id, works), id).toBe(false);
   });
 
   it('führt in der Gruppe auch die zweite Person durch alle Schritte, obwohl alles schon steht', () => {
