@@ -5,7 +5,7 @@ import { urwaldTeile } from '../regenwald';
 import { SCHAUPLAETZE } from '../schauplaetze';
 import { landOrt } from './land';
 import { BURG, LAGERKIT, TIERE, biomKopie, bunt, dach, imPlatz, natur, quader, saeule, type Farbe } from './land-fern-teile';
-import { NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
+import { werkTeil, NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
 
 const KALK: Farbe = [188, 180, 154];
 const KALK_DUNKEL: Farbe = [150, 146, 122];
@@ -26,31 +26,7 @@ const urwaldbaum = (i: number, x: number, z: number, g: number): Bauwerk => ({
   teile: [natur(i % 2 ? 'tree_detailed' : 'tree_tall', x, z, g, i * 90, i % 2 ? LAUB : LAUB_HELL, 0, true), natur('plant_flatTall', x + 1.6, z + 0.8, 7, 0, LAUB_HELL)],
 });
 
-function mayaPyramide(x: number, z: number): Bauwerk[] {
-  const stufen = 7;
-  const h = 2;
-  const teile: OrtTeil[] = [];
-  for (let i = 0; i < stufen; i += 1) {
-    const k = 26 - i * 2.8;
-    teile.push(quader(i % 2 ? KALK_DUNKEL : KALK, x, i * h, z, k, h, k, i < 2), quader(KALK, x, i * h + h - 0.25, z, k + 0.5, 0.25, k + 0.5));
-  }
-  // Die große Treppe an der Südseite.
-  for (let i = 0; i < 14; i += 1) {
-    const tiefe = 13 - (i * 9.2) / 13;
-    teile.push(quader(KALK, x, i, z + tiefe, 4, 1, 1.2, i < 2));
-    for (const s of [-1, 1]) teile.push(quader(MOOS, x + s * 2.4, i, z + tiefe, 0.8, 1.35, 1.2));
-  }
-  const oben = stufen * h;
-  teile.push(
-    quader(KALK, x, oben, z - 0.5, 7, 3, 5),
-    quader([50, 44, 36], x, oben, z + 2.05, 2, 2.2, 0.1),
-    quader(ROT, x, oben + 3, z - 0.5, 7.6, 0.6, 5.6),
-    quader(KALK, x, oben + 3.6, z - 0.5, 6, 2, 2),
-    quader(ROT, x, oben + 5.6, z - 0.5, 6.4, 0.4, 2.4),
-    ...[-2, 0, 2].map((dx) => quader(KALK_DUNKEL, x + dx, oben + 6, z - 0.5, 1, 1, 1.4)),
-  );
-  return [{ name: 'pyramide', teile }];
-}
+const mayaPyramide = (x: number, z: number): Bauwerk[] => [{ name: 'pyramide', teile: [werkTeil('el-castillo', x, z)] }];
 
 const stele = (i: number, x: number, z: number): Bauwerk => ({ name: `stele-${i}`, teile: [quader(KALK_DUNKEL, x, 0, z, 1.8, 0.4, 1.4, true), natur('statue_obelisk', x, z, [4, 4, 3], 0, KALK, 0.35), quader(MOOS, x, 2.2, z + 0.5, 0.8, 0.8, 0.15)] });
 

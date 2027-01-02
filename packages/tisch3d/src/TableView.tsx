@@ -1146,7 +1146,8 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
     const p = arenaPos(zone, spot.at) ?? cardSpotPosition(zone, spot.at, spec) ?? spotPosition(zone, spot.at);
     return [p[0], Math.max(p[1], BOARD_TOP) + 0.004, p[2]];
   };
-  const cursorPos = focusKey ? above(parse(focusKey)) : null;
+  // Liegt die eigene Hand als 2D-Leiste da, zeigt die Leiste den Fokus selbst – kein Ring ins Leere am Tischrand.
+  const cursorPos = focusKey && !(hideOwnHand && zoneById.get(parse(focusKey).zone)?.kind === 'hand') ? above(parse(focusKey)) : null;
   /** Lage eines fremden Zeigers; `null`, wenn es die Stelle an diesem Tisch nicht gibt. */
   const markerPos = (marker: TableMarker): Vec3 | null => {
     if (marker.zone === 'hand') {

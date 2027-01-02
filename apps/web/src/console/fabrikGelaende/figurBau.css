@@ -60,6 +60,10 @@
   .ezw.fab-figur > .ezw-oben { top: 150px; left: 10px; right: 10px; }
   .ezw.fab-figur > .ezw-unten { left: 10px; right: 10px; bottom: 200px; }
 }
+/* Handy hoch: Die Leiste liegt 200 px über dem Rand; „Abbrechen“ und „Setzen“ darunter als Reihe, links neben den Daumentasten. */
+@media (max-width: 700px) and (min-height: 431px) {
+  .fab-knoepfe { right: 74px; bottom: 124px; flex-direction: row; align-items: stretch; }
+}
 @media (max-height: 430px) {
   /* Rechts stehen Leute, „Drache rufen“ und die Daumentasten: „Setzen“ und „Abbrechen“ als Reihe über der Werkzeugleiste. */
   .fab-knoepfe { right: calc(180px + env(safe-area-inset-right)); bottom: 60px; flex-direction: row; align-items: stretch; }

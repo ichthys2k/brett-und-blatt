@@ -6,6 +6,7 @@
 import type {} from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Float32BufferAttribute,
   type AnimationClip,
   Euler,
   Group,
@@ -15,15 +16,16 @@ import {
   Mesh,
   Quaternion,
   Vector3,
-  type BufferGeometry,
+  BufferGeometry,
   type Material,
-  type MeshStandardMaterial,
+  MeshStandardMaterial,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { groupPlacements, kenneyKey, kenneyScale, type KenneyPartRef, type KenneyPlacement } from './light';
 import { KenneyMerged } from './KenneyMerged';
 import { kenneyKitUrls } from './urls';
+import { WERK_KIT, hatWerk, werkNetz } from './werke';
 
 /** Ein Teilnetz eines geladenen Modells mit seiner Lage im Modell. */
 export interface KenneyMeshPart {
@@ -96,11 +98,27 @@ export function registriereKenneyErzeuger(kit: string, baue: Erzeuger): void {
   erzeuger.set(kit, baue);
 }
 
+let werkStoff: MeshStandardMaterial | undefined;
+/** Eigene Wahrzeichen (`werke/`): Netz mit Farbe je Ecke. */
+function baueWerk(model: string): KenneyModelData {
+  if (!hatWerk(model)) throw new Error(`Unbekanntes Werk ${model}`);
+  const { netz } = werkNetz(model);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(netz.p, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(netz.n, 3));
+  // Die Werke nennen sRGB-Töne, Ecken-Farben sind in three linear.
+  const linear = netz.c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  geometry.setAttribute('color', new Float32BufferAttribute(linear, 3));
+  geometry.userData.eckFarben = true;
+  werkStoff ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+  return { parts: [{ geometry, material: werkStoff, matrix: new Matrix4() }] };
+}
+
 /** Lädt ein Modell einmal (Cache über alle Komponenten) und zerlegt es in Teilnetze mit Lage. */
 export function loadKenneyModel(ref: KenneyPartRef): Promise<KenneyModelData> {
   const key = kenneyKey(ref);
   let pending = modelCache.get(key);
-  const baue = erzeuger.get(ref.kit);
+  const baue = ref.kit === WERK_KIT ? baueWerk : erzeuger.get(ref.kit);
   if (!pending && baue) {
     pending = Promise.resolve(baue(ref.model));
     modelCache.set(key, pending);
