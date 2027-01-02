@@ -1,11 +1,11 @@
 /*
- * El Castillo in Chichén Itzá (neun Terrassen, vier Treppen, Tempel, Schlangenköpfe) und eine ostasiatische Pagode mit
- * geschwungenen Dächern und aufgebogenen Ecken.
+ * El Castillo in Chichén Itzá (neun Terrassen, vier Treppen, Tempel, Schlangenköpfe) und eine Pagode nach der hölzernen
+ * Achteck-Pagode von Yingxian.
  */
 import { Netz, rauschen, ton, type F, type V3 } from './netz';
 
-const KALK: F = [204, 194, 168];
-const KALK_HELL: F = [224, 216, 192];
+const KALK: F = [194, 188, 170];
+const KALK_HELL: F = [216, 210, 192];
 const MOOS: F = [128, 138, 96];
 const LOCH: F = [48, 42, 36];
 
@@ -60,62 +60,86 @@ export function castillo(b: Netz): void {
   }
 }
 
-/** Geschwungenes Walmdach einer Etage: flache Traufe, steiler Ansatz, Ecken aufgebogen. */
-function schirm(b: Netz, y: number, innen: number, aussen: number, h: number, ziegel: F, holz: F): void {
-  const ring = (r: number, yy: number, ecke: number): V3[] =>
-    [[-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0]].map(([sx, sz]) => [sx! * r, yy + (sx && sz ? ecke : 0), sz! * r] as const);
-  const traufe = ring(aussen, y, 0.75);
-  const knick = ring((innen + aussen) / 2, y + h * 0.35, 0.18);
-  const first = ring(innen, y + h, 0);
-  const unten = ring(innen, y - 0.1, 0);
+/** Achteckiger Ring mit Eckradius `r`, eine Seite zeigt nach Süden. */
+function achteck(r: number, y: number): V3[] {
+  return Array.from({ length: 8 }, (_, i) => {
+    const a = ((i + 0.5) * Math.PI) / 4;
+    return [Math.sin(a) * r, y, Math.cos(a) * r] as const;
+  });
+}
+
+/** Achteckiges Ziegeldach mit weitem, an den Ecken leicht aufgebogenem Überstand und Konsolen darunter. */
+function schirm(b: Netz, y: number, innen: number, aussen: number, h: number): void {
+  const ziegel: F = [98, 98, 96];
+  const holz: F = [106, 62, 40];
+  const traufe = achteck(aussen, y + 0.22);
+  const knick = achteck((innen + aussen) / 2, y + h * 0.4);
+  const first = achteck(innen, y + h);
+  const unten = achteck(innen, y - 0.5);
   for (let i = 0; i < 8; i += 1) {
     const j = (i + 1) % 8;
     b.quad(traufe[i]!, traufe[j]!, knick[j]!, knick[i]!, ziegel);
-    b.quad(knick[i]!, knick[j]!, first[j]!, first[i]!, ton(ziegel, 1.1));
-    b.quad(unten[i]!, unten[j]!, traufe[j]!, traufe[i]!, holz);
-    b.stab(traufe[i]!, traufe[j]!, 0.18, [214, 168, 74]);
-  }
-  for (const i of [0, 2, 4, 6]) {
-    b.stab(first[i]!, knick[i]!, 0.26, ton(ziegel, 0.6));
-    b.stab(knick[i]!, traufe[i]!, 0.26, ton(ziegel, 0.6));
-    b.prisma(traufe[i]![0], traufe[i]![1] - 0.55, traufe[i]![2], 6, 0.14, 0.2, 0.35, [214, 168, 74]);
+    b.quad(knick[i]!, knick[j]!, first[j]!, first[i]!, ton(ziegel, 1.12));
+    b.quad(unten[i]!, unten[j]!, traufe[j]!, traufe[i]!, ton(holz, 0.75));
+    b.stab(traufe[i]!, traufe[j]!, 0.16, ton(ziegel, 0.65));
+    b.stab(first[i]!, knick[i]!, 0.22, ton(ziegel, 0.65));
+    b.stab(knick[i]!, [traufe[i]![0] * 1.04, y + 0.55, traufe[i]![2] * 1.04], 0.22, ton(ziegel, 0.65));
+    b.stab(unten[i]!, traufe[i]!, 0.2, holz);
   }
 }
 
+/** Nach der Holzpagode von Yingxian (1056): achteckig, fünf Dächer, Galerien, dunkelrotes Holz. */
 export function pagode(b: Netz): void {
-  const stein: F = [168, 158, 140];
-  const weiss: F = [236, 228, 210];
-  const rot: F = [166, 52, 40];
-  const ziegel: F = [74, 84, 92];
-  const holz: F = [110, 48, 36];
-  const gold: F = [222, 180, 74];
-  b.box(0, 0, 0, 13, 0.7, 13, stein);
-  b.box(0, 0.7, 0, 11.4, 0.6, 11.4, ton(stein, 1.08));
-  for (let i = 0; i < 3; i += 1) b.box(0, 0, 7.6 - i * 0.45, 3.4, 0.35 + i * 0.35, 0.6, stein);
-  let y = 1.3;
+  const stein: F = [172, 160, 140];
+  const holz: F = [146, 82, 50];
+  const pfosten: F = [112, 54, 36];
+  const feld: F = [196, 150, 104];
+  const eisen: F = [84, 74, 66];
+  b.prisma(0, 0, 0, 8, 8.2, 8, 0.8, stein);
+  b.prisma(0, 0.8, 0, 8, 7, 6.8, 0.8, ton(stein, 1.08));
+  for (let i = 0; i < 3; i += 1) b.box(0, 0, 8.4 - i * 0.5, 3.4, 0.4 + i * 0.4, 0.7, stein);
+  let y = 1.6;
   for (let i = 0; i < 5; i += 1) {
-    const w = 7.4 - i * 0.95;
-    const hoch = i === 0 ? 3.4 : 2.4;
-    b.box(0, y, 0, w, hoch, w, weiss);
-    for (const a of [-1, -1 / 3, 1 / 3, 1]) {
-      b.box((a * w) / 2, y, w / 2, 0.3, hoch, 0.3, rot);
-      b.box(w / 2, y, (a * w) / 2, 0.3, hoch, 0.3, rot);
-      b.box(-w / 2, y, (a * w) / 2, 0.3, hoch, 0.3, rot);
+    const r = 4.9 - i * 0.5;
+    const hoch = i === 0 ? 3.6 : 2.3;
+    b.prisma(0, y, 0, 8, r, r, hoch, holz);
+    const ecken = achteck(r + 0.04, y);
+    for (let k = 0; k < 8; k += 1) {
+      const [x0, , z0] = ecken[k]!;
+      const [x1, , z1] = ecken[(k + 1) % 8]!;
+      for (const t of [0, 1 / 3, 2 / 3]) {
+        const x = x0 + (x1 - x0) * t;
+        const z = z0 + (z1 - z0) * t;
+        b.stab([x, y, z], [x, y + hoch, z], t ? 0.17 : 0.28, pfosten);
+      }
+      // Helle Füllungen und Galerie mit Geländer.
+      const mx = (x0 + x1) / 2;
+      const mz = (z0 + z1) / 2;
+      const tx = (x1 - x0) / 7;
+      const tz = (z1 - z0) / 7;
+      const auf = 1.004;
+      b.quad([(mx - tx) * auf, y + 0.9, (mz - tz) * auf], [(mx + tx) * auf, y + 0.9, (mz + tz) * auf], [(mx + tx) * auf, y + hoch - 0.6, (mz + tz) * auf], [(mx - tx) * auf, y + hoch - 0.6, (mz - tz) * auf], feld);
+      if (i) {
+        const g = (r + 0.75) / (r + 0.04);
+        b.stab([x0 * g, y + 0.75, z0 * g], [x1 * g, y + 0.75, z1 * g], 0.13, holz);
+        for (const t of [0, 0.25, 0.5, 0.75]) {
+          const x = (x0 + (x1 - x0) * t) * g;
+          const z = (z0 + (z1 - z0) * t) * g;
+          b.stab([x, y, z], [x, y + 0.75, z], 0.1, pfosten);
+        }
+      }
     }
-    b.fenster(0, y + (i ? 0.5 : 0), w / 2, w * 0.24, hoch * (i ? 0.55 : 0.75), holz);
-    for (const s of [-1, 1]) b.fenster((s * w) / 3, y + 0.8, w / 2, w * 0.14, hoch * 0.32, LOCH);
-    b.box(0, y + hoch - 0.35, 0, w + 0.5, 0.35, w + 0.5, rot);
-    if (i) {
-      for (const dx of [-1, 1]) b.stab([(dx * (w + 0.9)) / 2, y + 0.75, (w + 0.9) / 2], [(dx * w) / 6, y + 0.75, (w + 0.9) / 2], 0.14, rot);
-      for (let a = -w / 2; a <= w / 2; a += w / 5) b.box(a, y, (w + 0.9) / 2, 0.12, 0.75, 0.12, rot);
-    }
+    if (i) b.prisma(0, y - 0.15, 0, 8, r + 0.85, r + 0.85, 0.18, pfosten);
+    b.prisma(0, y + hoch - 0.3, 0, 8, r + 0.35, r + 0.35, 0.3, pfosten);
+    if (i === 0) b.fenster(0, y, r * 0.93, 1.4, 2.4, [58, 34, 26]);
     y += hoch;
-    schirm(b, y, w / 2 - 0.5, w / 2 + 1.9, 1.35, ziegel, holz);
-    y += 1.1;
+    schirm(b, y + 0.35, r - 0.5, r + (i ? 1.5 : 2.4), i === 4 ? 2.2 : 1.1);
+    y += i === 4 ? 2.4 : 1.35;
   }
-  b.prisma(0, y, 0, 8, 1.2, 0.5, 1, ziegel);
-  b.prisma(0, y + 1, 0, 6, 0.16, 0.12, 4.6, gold);
-  for (let i = 0; i < 6; i += 1) b.prisma(0, y + 1.6 + i * 0.52, 0, 10, 0.8 - i * 0.09, 0.8 - i * 0.09, 0.18, gold);
-  b.prisma(0, y + 5, 0, 8, 0.1, 0.42, 0.45, gold);
-  b.prisma(0, y + 5.45, 0, 8, 0.42, 0, 0.9, gold);
+  b.prisma(0, y, 0, 8, 1.3, 0.8, 0.8, eisen);
+  b.prisma(0, y + 0.8, 0, 8, 0.45, 0.95, 0.5, eisen);
+  b.prisma(0, y + 1.3, 0, 6, 0.14, 0.1, 3.4, eisen);
+  for (let i = 0; i < 5; i += 1) b.prisma(0, y + 1.7 + i * 0.4, 0, 10, 0.55 - i * 0.07, 0.55 - i * 0.07, 0.14, eisen);
+  b.prisma(0, y + 3.8, 0, 8, 0.1, 0.38, 0.35, eisen);
+  b.prisma(0, y + 4.15, 0, 8, 0.38, 0, 0.8, eisen);
 }
