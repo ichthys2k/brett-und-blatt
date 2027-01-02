@@ -1,4 +1,4 @@
-import { cleanEntry, encodeLearnOption, resolveOptions, sprintCatalogFromText, type Options, type TermItem } from '@brett-und-blatt/engine';
+import { cleanEntry, encodeLearnOption, pendingEntries, resolveOptions, sprintCatalogFromText, type Options, type TermItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import katalogText from '../../../../content/wortspiele/kategorien.txt';
@@ -148,7 +148,44 @@ describe('Regeln', () => {
   });
 });
 
+describe('Sanduhr je Runde', () => {
+  it('ohne sie bleibt alles wie bisher', () => {
+    const state = start();
+    expect(state).not.toHaveProperty('limit');
+    expect(gameModule.currentPlayers(state)).toEqual([0, 1, 2]);
+    expect(gameModule.systemDelayMs!(state)).toBe(0);
+    expect(gameModule.legalMoves(state, 'system')).toEqual([]);
+  });
+
+  it('deckt nach Ablauf auf und läuft in der nächsten Runde neu', () => {
+    let state = start({ limit: '60' }, 2);
+    expect(gameModule.currentPlayers(state)).toContain('system');
+    expect(gameModule.systemDelayMs!(state)).toBe(60_000);
+    expect(gameModule.playerView(state, 0).letters).toEqual([state.letters[0]]);
+    const first = gameModule.systemTimerKey!(state);
+    state = gameModule.applyMove(state, 'system', { type: 'timeUp' }).state;
+    expect(state).toMatchObject({ phase: 'review', timedOut: true });
+    expect(gameModule.systemDelayMs!(state)).toBe(0);
+    for (const seat of [0, 1]) state = gameModule.applyMove(state, seat, { type: 'review', verdicts: [] }).state;
+    expect(state).toMatchObject({ phase: 'write', round: 1, timedOut: false });
+    expect(gameModule.systemTimerKey!(state)).not.toBe(first);
+  });
+});
+
+describe('Nicht abgeschickte Wörter beim Ablauf', () => {
+  it('schickt nur, was neu und nicht leer ist, und die Züge sind erlaubt', () => {
+    const letter = (state: SprintState) => state.letters[state.round]!;
+    let state = start({ limit: '60' }, 2);
+    const drafts = [`  ${letter(state)}orfbach `, '', undefined, `${letter(state)}amster`];
+    const pending = pendingEntries(drafts, ['', '', '', `${letter(state)}amster`]);
+    expect(pending).toEqual([{ category: 0, text: `${letter(state)}orfbach` }]);
+    for (const entry of pending) state = gameModule.applyMove(state, 0, { type: 'answer', ...entry }).state;
+    state = gameModule.applyMove(state, 'system', { type: 'timeUp' }).state;
+    expect(state.answers[0]![0]).toBe(`${letter(state)}orfbach`);
+  });
+});
+
 describe('Vertrag', () => {
-  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 3], randomGames: 16, extraOptionSets: [{ ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n') }] })) test(check.name, check.run);
+  for (const check of gameContractChecks(gameModule, { seatCounts: [1, 3], randomGames: 16, extraOptionSets: [{ limit: '60' }, { ownWords: Array.from({ length: 12 }, (_, i) => `Wort${'abcdefghijkl'[i]}`).join('\n') }] })) test(check.name, check.run);
 });
 

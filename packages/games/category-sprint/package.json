@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/helfer": "workspace:*",
     "@brett-und-blatt/ui": "workspace:*"
   },
   "peerDependencies": {

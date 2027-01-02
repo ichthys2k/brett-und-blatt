@@ -171,7 +171,7 @@ const PROFILE = [
 
 const SAND = '#e0a845';
 
-function Hourglass({ glass, progress, onTap }: { glass: NonNullable<HelperState['glass']>; progress: number; onTap: () => void }) {
+function Hourglass({ glass, progress, onTap }: { glass: NonNullable<HelperState['glass']>; progress: number; onTap?: () => void }) {
   const turn = useRef<Group>(null);
   const seen = useRef(glass.run);
   const angle = useRef(0);
@@ -434,11 +434,14 @@ function Tower({ x, points, share, name }: { x: number; points: number; share: n
 
 const SEGMENTS = ['#e4574c', '#f29d38', '#f2cf4a', '#6fae5a', '#4e8fc9', '#9a6fc0'];
 
-function Wheel({ wheel, onTap }: { wheel: NonNullable<HelperState['wheel']>; onTap: () => void }) {
+function Wheel({ wheel, onTap, own, spinOnMount = false }: { wheel: NonNullable<HelperState['wheel']>; onTap?: () => void; own?: readonly string[]; spinOnMount?: boolean }) {
   const disc = useRef<Group>(null);
-  const seen = useRef(wheel.spins);
+  const seen = useRef(spinOnMount ? -1 : wheel.spins);
   const t = useRef(1);
-  const entries = WHEEL_TABLES[wheel.table]?.entries ?? [];
+  const entries = own ?? WHEEL_TABLES[wheel.table]?.entries ?? [];
+  // Eigene Felder (Buchstabenrad): größere Schrift und kürzerer Dreh, es ist klein im Bild.
+  const size = own ? 58 : 40;
+  const seconds = own ? 1.2 : 1.8;
   const texture = useMemo(
     () =>
       canvasTexture(512, 512, (g) => {
@@ -458,7 +461,7 @@ function Wheel({ wheel, onTap }: { wheel: NonNullable<HelperState['wheel']>; onT
           g.textBaseline = 'middle';
           // Kurze Einträge aufrecht am Rand, lange Wörter entlang der Speiche.
           if (entry.length <= 2) {
-            g.font = '800 40px system-ui, sans-serif';
+            g.font = `800 ${size}px system-ui, sans-serif`;
             g.fillText(entry, 0, -210);
           } else {
             g.font = '700 32px system-ui, sans-serif';
@@ -469,7 +472,7 @@ function Wheel({ wheel, onTap }: { wheel: NonNullable<HelperState['wheel']>; onT
           g.restore();
         });
       }),
-    [wheel.table],
+    [entries.join('|')],
   );
   useEffect(() => () => texture.dispose(), [texture]);
   const angle = wheel.index === null ? 0 : ((wheel.index + 0.5) / entries.length) * Math.PI * 2;
@@ -480,7 +483,7 @@ function Wheel({ wheel, onTap }: { wheel: NonNullable<HelperState['wheel']>; onT
   useFrame(({ invalidate }, dt) => {
     if (!disc.current) return;
     if (t.current < 1) invalidate();
-    t.current = Math.min(1, t.current + Math.min(dt, 0.05) / 1.8);
+    t.current = Math.min(1, t.current + Math.min(dt, 0.05) / seconds);
     disc.current.rotation.y = angle - Math.pow(1 - t.current, 3) * Math.PI * 8;
   });
   return (
@@ -559,18 +562,39 @@ function Tile({ lines, position }: { lines: readonly string[]; position: [number
 }
 
 /** Rückt die Kamera so weit weg, dass alle gewählten Gegenstände ins Bild passen. */
-function Rig({ width, rows }: { width: number; rows: number }) {
+function Rig({ width, rows, min = 1.2 + rows * 1.7, aim = 1 }: { width: number; rows: number; min?: number; aim?: number }) {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
     const cam = camera as PerspectiveCamera;
     const half = Math.tan(((cam.fov / 2) * Math.PI) / 180);
-    const distance = Math.max(width / 2 / (half * (size.width / Math.max(1, size.height))), (1.2 + rows * 1.7) / half) + 1;
-    cam.position.set(0, 1 + distance * 0.62, distance * 0.78);
-    cam.lookAt(0, 1, 0);
+    const distance = Math.max(width / 2 / (half * (size.width / Math.max(1, size.height))), min / half) + 1;
+    cam.position.set(0, aim + distance * 0.62, distance * 0.78);
+    cam.lookAt(0, aim, 0);
     cam.updateProjectionMatrix();
     invalidate();
-  }, [camera, size, width, rows, invalidate]);
+  }, [camera, size, width, min, aim, invalidate]);
   return null;
+}
+
+/** Nur zum Ansehen, für Spiele mit eigenem Zufall und eigener Frist: ein Rad mit eigenen Feldern und dazu die Sanduhr. */
+export function ShowScene({ entries, index, spins, glass, progress }: { entries: readonly string[]; index: number; spins: number; glass?: NonNullable<HelperState['glass']>; progress: number }) {
+  const dpr = useMemo(maxDpr, []);
+  return (
+    <Canvas frameloop="demand" dpr={dpr} camera={{ fov: 32 }} gl={{ powerPreference: 'low-power' }}>
+      <Rig width={glass ? 6.6 : 4} rows={1} min={glass ? 2.4 : 1.6} aim={glass ? 1.25 : 0.2} />
+      <color attach="background" args={['#24352b']} />
+      <hemisphereLight args={['#fff6e0', '#3b2c1c', 1.4]} />
+      <directionalLight position={[3, 8, 5]} intensity={1.6} />
+      <group position={[glass ? -1.2 : 0, 0, 0]}>
+        <Wheel wheel={{ table: '', index, spins }} own={entries} spinOnMount />
+      </group>
+      {glass && (
+        <group position={[2.05, 0, 0]}>
+          <Hourglass glass={glass} progress={progress} />
+        </group>
+      )}
+    </Canvas>
+  );
 }
 
 export default function HelperScene({ helpers, progress, names, totals, onDice, onGlass, onCoin, onStarter, onWheel, onTurns, turn, active }: HelperSceneProps) {

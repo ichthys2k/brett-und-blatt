@@ -18,6 +18,7 @@ export const meta: GameInfo = {
   howToPlay: [
     'Jede Runde gibt einen Anfangsbuchstaben vor. Findet zu jeder Kategorie ein Wort mit diesem Buchstaben – alle schreiben gleichzeitig.',
     'Wer alle Felder gefüllt hat, kann „Stopp!“ rufen: Dann endet die Runde für alle (je nach Einstellung gibt auch jeder einzeln ab).',
+    'Wer mag, stellt eine Sanduhr je Runde ein: Läuft sie ab, wird aufgedeckt, was dasteht.',
     'Danach liegen alle Antworten offen. Steht ein Wort nicht in der Liste, stimmen die anderen ab, ob es gilt.',
     'Punkte: 20, wenn nur du in der Kategorie etwas Gültiges hast, 10 für ein eigenes Wort, 5, wenn jemand dasselbe Wort hat.',
   ],

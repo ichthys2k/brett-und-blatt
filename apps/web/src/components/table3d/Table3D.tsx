@@ -7,7 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
-import { sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
+import { FLUSH_BEFORE_MS, pendingEntries, sameValue, baseGameId, isCard, isQuizHullId, parseFractionEntry, spotKey, withSet, type EntryZone, type FigureSpec, type GameEvent, type QuizView, type TableFocus, type Spot, type TableOf, type TableQuestion, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, SchlichtContext, TableHostProvider, TableView, signOnly, gameHasFigureModels, useBackdrop, useFullscreen3D, fitView, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3, backdropsForKind } from '@brett-und-blatt/tisch3d';
 import '../../lib/kulissenBoden';
@@ -47,6 +47,8 @@ class PhysicsErrorBoundary extends Component<{ onError: () => void; children: Re
 }
 
 export interface Table3DProps {
+  /** Frist, deren Restzeit über dem Tisch steht. */
+  deadline?: number | null;
   gameId: string;
   view: unknown;
   legalMoves: readonly unknown[];
@@ -586,7 +588,22 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, players, hud, handCard, figureInspect }: Table3DProps) {
+/** Restzeit einer öffentlichen Frist über dem 3D-Tisch (`GameUi.showDeadlineIn3D`). */
+function DeadlineBadge({ dueAt }: { dueAt: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, []);
+  const s = Math.max(0, Math.ceil((dueAt - now) / 1000));
+  return (
+    <p className="bub-3d-switch bub-3d-deadline" role="timer">
+      ⏳ {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
+    </p>
+  );
+}
+
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, players, hud, handCard, figureInspect, deadline = null }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -717,7 +734,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       )}
       {spec && (
         <div className="bub-3d-bars">
-          {!spec.question?.typed && <EntryBar spec={spec} onEnter={(move, field, value) => tableMoves.moves[move] !== undefined && onMove(withSet(tableMoves.moves[move], { field, value }))} />}
+          {!spec.question?.typed && <EntryBar spec={spec} deadline={deadline} onEnter={(move, field, value) => tableMoves.moves[move] !== undefined && onMove(withSet(tableMoves.moves[move], { field, value }))} />}
           {!hud && <HandBar renderCard={handCard} spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} onBusy={setOnHand} />}
         </div>
       )}
@@ -748,6 +765,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       )}
       {players && !hud && fullscreen.active && <div className={spec && cardGrid(spec) ? 'bub-3d-players bub-3d-players-side' : 'bub-3d-players'} aria-label="Mitspieler">{players}</div>}
       {/* Das Spielfeld verlassen, oben links: Im Vollbild sind Kopfzeile und Menü verdeckt. */}
+      {deadline !== null && <DeadlineBadge dueAt={deadline} />}
       {leave && (
         <button
           type="button"
@@ -865,7 +883,7 @@ function TableQuestionCard({ question, onTyped }: { question: TableQuestion; onT
  */
 type EntryValue = number | string | number[] | number[][] | Record<string, unknown>;
 
-function EntryBar({ spec, onEnter }: { spec: TableSpec; onEnter: (move: number, field: string, value: EntryValue) => void }) {
+function EntryBar({ spec, deadline, onEnter }: { spec: TableSpec; deadline: number | null; onEnter: (move: number, field: string, value: EntryValue) => void }) {
   const zone = spec.zones.find((z): z is EntryZone => z.kind === 'entry');
   const action = zone ? spec.actions.find((a) => a.kind === 'enter' && a.path[0]?.zone === zone.id && a.set) : undefined;
   if (!zone || !action?.set) return null;
@@ -874,7 +892,7 @@ function EntryBar({ spec, onEnter }: { spec: TableSpec; onEnter: (move: number, 
   return (
     <form className="bub-3d-entry" aria-label={zone.prompt} onSubmit={(e) => e.preventDefault()} key={`${zone.mode}:${zone.prompt}`}>
       <p className="bub-3d-hint">{zone.prompt}</p>
-      {zone.mode === 'order' ? <OrderEntry zone={zone} send={send} /> : zone.mode === 'numbers' ? <NumbersEntry zone={zone} send={send} /> : zone.mode === 'calc' ? <CalcEntry zone={zone} send={send} /> : zone.mode === 'texts' ? <TextsEntry zone={zone} send={send} /> : zone.mode === 'fleet' ? <FleetEntry zone={zone} send={send} /> : <LineEntry zone={zone} send={send} />}
+      {zone.mode === 'order' ? <OrderEntry zone={zone} send={send} /> : zone.mode === 'numbers' ? <NumbersEntry zone={zone} send={send} /> : zone.mode === 'calc' ? <CalcEntry zone={zone} send={send} /> : zone.mode === 'texts' ? <TextsEntry zone={zone} send={send} deadline={deadline} /> : zone.mode === 'fleet' ? <FleetEntry zone={zone} send={send} /> : <LineEntry zone={zone} send={send} />}
     </form>
   );
 }
@@ -1090,9 +1108,22 @@ function FleetEntry({ zone, send }: EntryProps) {
 }
 
 /** Kategorien-Sprint: ein Feld je Kategorie, jedes einzeln abschicken. */
-function TextsEntry({ zone, send }: EntryProps) {
+function TextsEntry({ zone, send, deadline }: EntryProps & { deadline: number | null }) {
   const labels = zone.labels ?? [];
   const [texts, setTexts] = useState<string[]>(() => labels.map(() => ''));
+  const sent = useRef<string[]>([]);
+  const submit = (category: number, text: string) => {
+    sent.current[category] = text;
+    send({ category, text });
+  };
+  const flush = useRef(() => {});
+  flush.current = () => pendingEntries(texts, sent.current).forEach(({ category, text }) => submit(category, text));
+  // Läuft eine Rundenfrist ab, zählt auch, was getippt, aber noch nicht abgeschickt ist.
+  useEffect(() => {
+    if (deadline === null) return;
+    const id = window.setTimeout(() => flush.current(), Math.max(0, deadline - FLUSH_BEFORE_MS - Date.now()));
+    return () => window.clearTimeout(id);
+  }, [deadline]);
   return (
     <div className="bub-3d-hand-cards">
       {labels.map((label, i) => (
@@ -1107,11 +1138,11 @@ function TextsEntry({ zone, send }: EntryProps) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                if ((texts[i] ?? '').trim()) send({ category: i, text: texts[i]!.trim() });
+                if ((texts[i] ?? '').trim()) submit(i, texts[i]!.trim());
               }
             }}
           />
-          <button type="button" className="bub-3d-choice" onClick={() => (texts[i] ?? '').trim() && send({ category: i, text: texts[i]!.trim() })}>
+          <button type="button" className="bub-3d-choice" onClick={() => (texts[i] ?? '').trim() && submit(i, texts[i]!.trim())}>
             ✓
           </button>
         </span>

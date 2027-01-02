@@ -205,6 +205,8 @@ export interface GameUi<V = unknown, M = unknown> {
   companionReaction?: (prev: V, view: V, seat: SeatId) => CompanionReaction | undefined;
   /** Das Passtier des Spielers ist der Spielstein (Rübenacker): `BoardProps.seatFigures` wird gefüllt. */
   companionPieces?: boolean;
+  /** Im 3D-Modus steht die Restzeit einer öffentlichen Frist (`systemDueAt`) über dem Tisch. */
+  showDeadlineIn3D?: boolean;
   /** Punktestand eines Platzes, der in der Spielerleiste immer sichtbar bleibt (auch bei laufender Uhr). */
   seatScore?: (view: V, seat: SeatId) => number | string | null;
   /**
