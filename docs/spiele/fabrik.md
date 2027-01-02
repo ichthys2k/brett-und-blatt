@@ -678,7 +678,7 @@ An der Fabrik (allein und in der Gruppe) sagt Mats zu jedem Handgriff einen Satz
 6. Jetzt rollt der Stein! Stell einen „Steinmetz“ direkt neben den Stapelplatz.
 7. Der Steinmetz macht Quader. Tippe auf „Talplatz“ und bau dort einen Stapelplatz.
 8. Tippe auf „Linien“, „Neue Linie“ und „Linie starten“: Ein Esel trägt den Stein ins Tal.
-9. Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!
+9. (neu, 2.1., noch nicht eingesprochen) Deine Fabrik läuft! Jetzt das Große: Tippe beim Bauen auf „Mehr“, dann „Großprojekt“.
 10. (neu, 31.12., noch nicht eingesprochen) Die Träger bringen jetzt alles hin.
 
 ## Techbaum und Testspieler (B3)

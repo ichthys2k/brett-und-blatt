@@ -3,7 +3,7 @@
  * Tastatur und Controller denselben Weg gehen und die Tests auch. Gesten wie auf dem Brett der Tüftelwerkstatt.
  */
 import { BUILDING, BUILDINGS, WARE, WARES, foldArea, neighbour, unfoldArea, type Dir, type Plot } from '@brett-und-blatt/fabrik';
-import { dragPath, extendPath, planBelt, plotAfter, shortestPath, beltEdit, type BeltParts, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
+import { dragPath, extendPath, planBelt, plotAfter, shortestPath, wayBlocked, beltEdit, type BeltParts, type BeltPlan, type PlanCell } from '@brett-und-blatt/fabrik/plan';
 import type { InputSourceMode } from '@brett-und-blatt/ui';
 import { HILFE } from './bedienung';
 import { inhalt, kopiere, lage, planPreis, type Bauplan, type HelferTeil } from '@brett-und-blatt/fabrik-gelaende/echazwerk/bauplan';
@@ -458,7 +458,7 @@ export class Bauer {
     }
     const weg = shortestPath(plot, entwurf[0]!, feld);
     if (weg) this.entwurf = weg;
-    this.melde(weg ? null : 'Da führt kein freier Weg hin.');
+    this.melde(weg ? null : `Da führt kein freier Weg hin. ${wayBlocked(plot, entwurf[0]!, feld)}`);
     return weg !== null;
   }
 
