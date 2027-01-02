@@ -1,6 +1,8 @@
 /*
  * Bauen aus der Figurensicht (#2577), Teil in der Zeichenfläche: zielt je Bild durchs Fadenkreuz und führt die Hand dorthin.
  */
+import { CELL_M } from '@brett-und-blatt/gelaende';
+import { gesehenesFeld } from '@brett-und-blatt/welt3d/kruemmung';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Raycaster, Vector2, type Camera } from 'three';
@@ -49,7 +51,7 @@ export function FigurZeiger({ runner, stage, feet, onAim }: {
     if (wait.current > 0 || !at) return;
     wait.current = EVERY;
     const first = throughCross(ray, camera, at);
-    const aim = aimAt(runner.works, ray.ray.origin, ray.ray.direction, at, REACH);
+    const aim = aimAt(runner.works, ray.ray.origin, ray.ray.direction, at, REACH, gesehenesFeld(runner.works.field, ray.ray.origin, CELL_M));
     const { bauers, active, onArea, onHover, onAcross } = stage;
     // Eine angefangene Bahn führt über den Rand, statt dass der Platz wechselt.
     const goal = aim && 'cell' in aim ? { x: runner.works.hills[aim.area]!.area.corner.x + aim.x, z: runner.works.hills[aim.area]!.area.corner.z + aim.y } : aim && 'outside' in aim ? aim.outside : null;

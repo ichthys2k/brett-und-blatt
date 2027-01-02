@@ -1,13 +1,12 @@
 /*
- * Weltkrümmung (Probe): nur mit dem Testlink `kruemmung=…`, sonst wird nichts angefasst. Gekrümmt wird allein das Bild
+ * Weltkrümmung (Mutschelbach, auf starken Geräten; Testlink `kruemmung=…` zum Vergleichen). Gekrümmt wird allein das Bild
  * (`gl_Position`); Licht, Nebel, Schatten, Bewegung und Zusammenstöße rechnen mit der flachen Welt weiter. Wer einen
  * Punkt auf den Bildschirm projiziert oder mit der Maus in die Welt zielt, nimmt `kruemme` bzw. `absenkung`.
  * Ganze Objekte hinter dem Horizont werden nicht gezeichnet.
  */
 
 import { Frustum, ShaderChunk, ShaderLib, ShaderMaterial, Sphere, Vector3, type Camera, type Object3D, type Scene, type Sprite } from 'three';
-// Meldet `ShaderLib.line` an, damit dicke Linien (Tuschekontur) mitgekrümmt werden können.
-import 'three/examples/jsm/lines/LineMaterial.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { hinterHorizont } from './rechnung';
 
 export * from './rechnung';
@@ -71,6 +70,8 @@ export function installiereKruemmung(): void {
   }
 
   // Dicke Linien haben einen eigenen Vertex-Shader; Stoffe entstehen erst später aus dieser Vorlage.
+  // Die Vorlage meldet erst das Modul von `LineMaterial` an. Nur ein benutzter Import bleibt im Build erhalten.
+  new LineMaterial().dispose();
   const linie = ShaderLib.line!;
   linie.vertexShader =
     GLSL +
@@ -149,6 +150,14 @@ export function folgeAuge(scene: Scene): () => void {
 /** Um wie viel Meter der Punkt (x, z) von dieser Kamera aus gerade abgesenkt gezeichnet wird. */
 export function absenkung(x: number, z: number, kamera: { x: number; z: number }): number {
   return wkK[0]! * ((x - kamera.x) ** 2 + (z - kamera.z) ** 2);
+}
+
+/**
+ * Ein Höhenfeld, wie es zu sehen ist: zum Zielen mit dem Sehstrahl, in der Ferne abgesenkt. `zelleM` ist der Abstand
+ * seiner Punkte in Metern.
+ */
+export function gesehenesFeld(feld: { cm(i: number, j: number): number }, kamera: { x: number; z: number }, zelleM: number): { cm(i: number, j: number): number } {
+  return { cm: (i, j) => feld.cm(i, j) - Math.round(absenkung(i * zelleM, j * zelleM, kamera) * 100) };
 }
 
 /** Weltpunkt dorthin schieben, wo er gezeichnet wird (vor `project`). */

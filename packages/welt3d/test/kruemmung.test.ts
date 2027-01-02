@@ -1,7 +1,7 @@
 import { Frustum, Matrix4, Mesh, PerspectiveCamera, Scene, ShaderChunk, ShaderLib, SphereGeometry } from 'three';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { describe, expect, it } from 'vitest';
-import { absenkung, folgeAuge, hinterHorizont, installiereKruemmung, kVon, setzeKruemmung, stufeAusAdresse } from '../src/kruemmung';
+import { absenkung, folgeAuge, hinterHorizont, installiereKruemmung, kVon, setzeKruemmung, stufeAusAdresse, wirksameStufe } from '../src/kruemmung';
 
 describe('Weltkrümmung', () => {
   it('greift nur mit Testlink', () => {
@@ -9,6 +9,14 @@ describe('Weltkrümmung', () => {
     expect(stufeAusAdresse('https://x/#/welt/mutschelbach?kruemmung')).toBe('mittel');
     expect(stufeAusAdresse('https://x/#/welt/mutschelbach?allein=1&kruemmung=stark')).toBe('stark');
     expect(stufeAusAdresse('https://x/#/welt/mutschelbach?kruemmung=4')).toBe('kugel');
+  });
+
+  it('ist ohne Testlink nur auf starken Geräten an', () => {
+    expect(wirksameStufe('mittel', false, 2, false)).toBe('mittel');
+    expect(wirksameStufe('mittel', false, 1, false)).toBe('aus');
+    expect(wirksameStufe('stark', true, 1, false)).toBe('stark');
+    expect(wirksameStufe('stark', true, 0, false)).toBe('stark');
+    expect(wirksameStufe('mittel', false, 4, true)).toBe('aus');
   });
 
   it('versteckt Flaches hinter dem Horizont, Hohes und den Blick von oben nicht', () => {

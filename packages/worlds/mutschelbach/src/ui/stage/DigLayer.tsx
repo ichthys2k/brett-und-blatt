@@ -1,6 +1,6 @@
 import { MATERIALS } from '@brett-und-blatt/gelaende';
 import { CELL_M } from '@brett-und-blatt/gelaende';
-import { absenkung } from '@brett-und-blatt/welt3d/kruemmung';
+import { gesehenesFeld } from '@brett-und-blatt/welt3d/kruemmung';
 import { DigPointer, GRAB_M, REST_PX, distance, heapAhead, heapsNear, tappedHeap, MATERIAL_COLORS, REACH_M, hitGround, inReach, spotAhead, tappedTree, treeInWay, treeOnWay, withinReach, type Deed, type Spot } from '@brett-und-blatt/graben';
 import { prefersReducedMotion, type AvatarPoseRefState } from '@brett-und-blatt/welt3d';
 import type { Heap } from '@brett-und-blatt/werkort';
@@ -98,7 +98,7 @@ export function DigLayer({ binding, marks, pick, active, paused, onNear, onDeeds
     return [camera.position.toArray(), ray.toArray()] as const;
   };
   /** Der Boden, wie er zu sehen ist: Mit Weltkrümmung (Probe) liegt er in der Ferne tiefer, sonst unverändert. */
-  const aimField = () => ({ cm: (i: number, j: number) => work.cm(i, j) - Math.round(absenkung(i * CELL_M, j * CELL_M, camera.position) * 100) });
+  const aimField = () => gesehenesFeld(work, camera.position, CELL_M);
   /** Boden unter einer Stelle im Fenster; `null` = Bildmitte (gefangene Maus). */
   const groundAt = (at: { x: number; y: number } | null): Spot | null => {
     const box = canvas.getBoundingClientRect();

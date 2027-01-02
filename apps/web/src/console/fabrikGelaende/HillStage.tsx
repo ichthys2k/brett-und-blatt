@@ -1,7 +1,8 @@
 /* Bühne der Fabrik im Gelände: Kamera, Zeiger auf dem Hang, Geisterbild und Messwerte. */
 import { BUILDING, BUILDINGS, heightOf, type BuildingNode } from '@brett-und-blatt/fabrik';
 import { BODEN_GRAS_URL, BODEN_KALK_URL, BODEN_LEHM_URL, BODEN_SCHOTTER_URL, HOLZTRICHTER_URL, TRETRADKRAN_URL } from '@brett-und-blatt/fabrik/modelle';
-import { heightAt } from '@brett-und-blatt/gelaende';
+import { CELL_M, heightAt } from '@brett-und-blatt/gelaende';
+import { gesehenesFeld } from '@brett-und-blatt/welt3d/kruemmung';
 import { KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
 import { useSchlichterBoden } from '@brett-und-blatt/welt3d/boden';
 import { useGrafik } from '@brett-und-blatt/welt3d/grafik';
@@ -369,7 +370,7 @@ export function Pointer(props: Omit<StageProps, 'welt' | 'onMeasure'> & {
     const hitAt = (e: PointerEvent): Vector3 | null => {
       const r = el.getBoundingClientRect();
       ray.setFromCamera(new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
-      return hitGround(runner.works.field, ray.ray.origin, ray.ray.direction);
+      return hitGround(gesehenesFeld(runner.works.field, ray.ray.origin, CELL_M), ray.ray.origin, ray.ray.direction);
     };
     /** Feld unter dem Finger. Ohne `inside` auf irgendeinem Platz, sonst auf den jetzigen begrenzt. */
     const spot = (e: PointerEvent, inside = false): { area: number; x: number; y: number; cell: number } | null => {

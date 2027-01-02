@@ -2,6 +2,7 @@
  * Die Bahn in der offenen Welt (D7): Gleise, Gelände und Züge, beim Abstecken dazu die Kamera von oben und das Antippen.
  * Liegt neben der Fabrik in derselben Zeichenfläche und liest deren laufenden Stand.
  */
+import { absenkung, kruemme } from '@brett-und-blatt/welt3d/kruemmung';
 import type { TrainMessage } from '@brett-und-blatt/fabrik';
 import { terrainSource } from '@brett-und-blatt/world-mutschelbach';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -153,13 +154,15 @@ function PlanCamera({ view, surface, ground, last, onTap, onAim, onLook, onPan, 
       const r = gl.domElement.getBoundingClientRect();
       ray.setFromCamera(new Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
       const { origin: o, direction: d } = ray.ray;
+      // Gezielt wird auf den Boden, wie er zu sehen ist (Weltkrümmung).
+      const seen = (x: number, z: number): number => ground(x, z) - absenkung(x, z, o);
       let low = 0;
       for (let t = 2; t < 2000; t += 2) {
-        if (o.y + d.y * t <= ground(o.x + d.x * t, o.z + d.z * t)) {
+        if (o.y + d.y * t <= seen(o.x + d.x * t, o.z + d.z * t)) {
           let [a, b] = [low, t];
           for (let n = 0; n < 8; n++) {
             const mid = (a + b) / 2;
-            if (o.y + d.y * mid <= ground(o.x + d.x * mid, o.z + d.z * mid)) b = mid;
+            if (o.y + d.y * mid <= seen(o.x + d.x * mid, o.z + d.z * mid)) b = mid;
             else a = mid;
           }
           return { x: o.x + d.x * b, z: o.z + d.z * b };
@@ -172,7 +175,7 @@ function PlanCamera({ view, surface, ground, last, onTap, onAim, onLook, onPan, 
       const peg = now.current.last;
       if (!peg) return false;
       const r = gl.domElement.getBoundingClientRect();
-      const at = new Vector3(peg.x, ground(peg.x, peg.z) + peg.up + 0.6, peg.z).project(camera);
+      const at = kruemme(new Vector3(peg.x, ground(peg.x, peg.z) + peg.up + 0.6, peg.z), camera.position).project(camera);
       return Math.hypot(r.left + ((at.x + 1) / 2) * r.width - cx, r.top + ((1 - at.y) / 2) * r.height - cy) <= GRAB;
     };
     const down = (e: PointerEvent): void => {
