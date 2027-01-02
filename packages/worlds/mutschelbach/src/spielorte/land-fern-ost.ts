@@ -3,7 +3,7 @@ import { haengeTeile } from '../bambus';
 import { BAMBUSBERGE } from '../biome/bambusberge';
 import { landOrt } from './land';
 import { biomKopie, bunt, dach, imPlatz, natur, platte, quader, saeule, type Farbe } from './land-fern-teile';
-import { NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
+import { werkTeil, NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
 
 const FELS: Farbe = [128, 140, 134];
 const FELS_DUNKEL: Farbe = [100, 112, 112];
@@ -84,19 +84,7 @@ const teehaus = (): SpielOrt =>
     streu: STREU_BERG(61),
   });
 
-function pagodeTurm(x: number, z: number): Bauwerk {
-  const teile: OrtTeil[] = [quader(INKA, x, 0, z, 13, 1.2, 13, true), quader(INKA, x, 0, z + 7, 4, 0.6, 1.2)];
-  let y = 1.2;
-  for (let i = 0; i < 5; i += 1) {
-    const b = 7.6 - i * 1.15;
-    teile.push(quader(WEISS, x, y, z, b, 2.6, b, i === 0), quader([70, 40, 30], x, y + 0.2, z + b / 2 + 0.02, b * 0.25, 1.6, 0.1));
-    for (const dx of [-1, 1]) for (const dz of [-1, 1]) teile.push(saeule(ROT, x + (dx * b) / 2, y, z + (dz * b) / 2, 0.45, 2.6));
-    teile.push(quader(ROT, x, y + 2.6, z, b + 1.4, 0.25, b + 1.4), dach(ZIEGEL, x, y + 2.75, z, b + 4, 1.7));
-    y += 3.6;
-  }
-  teile.push(saeule(GOLD, x, y, z, 0.5, 4), ...[1, 2, 3].map((k) => quader(GOLD, x, y + k, z, 1.6 - k * 0.3, 0.25, 1.6 - k * 0.3)));
-  return { name: 'pagode', teile };
-}
+const pagodeTurm = (x: number, z: number): Bauwerk => ({ name: 'pagode', teile: [werkTeil('pagode', x, z)] });
 
 /** Sechszackiger Stern aus farbigen Pflastersteinen, wie das Brett der Sternhalma. */
 function sternpflaster(x: number, z: number): Bauwerk {

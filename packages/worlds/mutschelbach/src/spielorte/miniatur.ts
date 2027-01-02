@@ -3,7 +3,7 @@
  * bleibt frei, nahe Bauwerke rücken als Ganzes nach außen, vorn bleibt alles unter der Sichtlinie der Kamera, und im
  * Sichtkeil zu den Plätzen steht nichts.
  */
-import { placementBox, type KenneyBox, type KenneyPlacement, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
+import { placementBox, WERK_KIT, type KenneyBox, type KenneyPlacement, type KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { holeSpielWelt, type Welt } from '../welt';
 import { mitNeuerStadt } from '../stadtNeu/viertel';
 import { STADT_PLAETZE } from '../stadtNeu/spielPlaetze';
@@ -126,7 +126,9 @@ export function miniaturTeile(welt: Welt, ort: SpielOrt): KenneyPlacement[] {
     for (const { teil, box } of teile) {
       const neu = verschoben(box, dx, dz);
       // Unter der Spielfläche bleibt es leer.
-      const drunter = Math.abs(teil.pos[0] + dx) < halb && Math.abs(teil.pos[2] + dz) < halb;
+      // Eigene Wahrzeichen haben ihren Ursprung in der Mitte des Schauplatzes, nicht im Bauwerk: Dort zählt die Box.
+      const [mx, mz] = teil.kit === WERK_KIT ? [(neu.min[0] + neu.max[0]) / 2, (neu.min[2] + neu.max[2]) / 2] : [teil.pos[0] + dx, teil.pos[2] + dz];
+      const drunter = Math.abs(mx) < halb && Math.abs(mz) < halb;
       // Hohes, das mehr als 2 m über die Spielfläche ragt (lange Wehrgang-Dächer mit fernem Mittelpunkt), fällt weg.
       const ragt = neu.max[1] > 3 && Math.min(neu.max[0], halb) - Math.max(neu.min[0], -halb) > 2 && Math.min(neu.max[2], halb) - Math.max(neu.min[2], -halb) > 2;
       if (drunter || ragt || verdeckt(neu, halb) || imSichtkeil(neu)) continue;
