@@ -5,8 +5,10 @@
  */
 import type { CardFace, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace, TextureLoader, Vector2, type Group, type Texture } from 'three';
+import { tableImage } from './images';
+import { drawMotif } from './motif';
 import { useSurfaceMaps } from './kulissen/bausteine/platten';
 import type { Vec3 } from './layout';
 import { benchSlot } from './tiles';
@@ -77,8 +79,8 @@ function drawSuitFace(ctx: CanvasRenderingContext2D, center: string, color: stri
 }
 
 /** Das Bild einer Karte bzw. ihres Rückens als Canvas. */
-function cardCanvas(face: CardFace | null): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
+function cardCanvas(face: CardFace | null, target?: HTMLCanvasElement, onReady?: () => void): HTMLCanvasElement {
+  const canvas = target ?? document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 384;
   const ctx = canvas.getContext('2d')!;
@@ -127,13 +129,17 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
     round(11, 11, 234, 362, 14);
     ctx.stroke();
     ctx.restore();
+    const motif = tableImage(face.image, onReady);
+    if (motif) {
+      drawMotif(ctx, motif, { x: 14, y: 14, w: 228, h: face.caption || face.text ? 240 : 356 });
+    }
     ctx.fillStyle = face.color;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = '700 54px system-ui, "Noto Color Emoji", sans-serif';
-    ctx.fillText(mathToPlain(face.corner), 18, 16);
+    if (!motif) ctx.fillText(mathToPlain(face.corner), 18, 16);
     // Unten rechts dasselbe auf dem Kopf, wie bei echten Karten (nicht, wenn dort Text steht).
-    if (!face.caption && !face.text) {
+    if (!motif && !face.caption && !face.text) {
       ctx.save();
       ctx.translate(256, 384);
       ctx.rotate(Math.PI);
@@ -143,7 +149,7 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     // Französisches Blatt: Augenkarten mit Zeichen wie beim echten Deck, Bilder und Ass im Rahmen.
-    if (!face.caption && !face.text && drawSuitFace(ctx, face.center, face.color)) return canvas;
+    if (!motif && !face.caption && !face.text && drawSuitFace(ctx, face.center, face.color)) return canvas;
     let size = 120;
     ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     // Formeln aus Lernstoff als lesbarer Text (#1181)
@@ -152,7 +158,7 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
       size -= 6;
       ctx.font = `700 ${size}px system-ui, "Noto Color Emoji", sans-serif`;
     }
-    ctx.fillText(center, 128, 190);
+    if (!motif) ctx.fillText(center, 128, 190);
     if (face.caption || face.text) {
       const wrap = (text: string, font: string, max: number, lines: number): string[] => {
         ctx.font = font;
@@ -191,14 +197,29 @@ function cardCanvas(face: CardFace | null): HTMLCanvasElement {
 }
 
 /** Dasselbe Bild für Flächen außerhalb der 3D-Szene (2D-Hand unter dem Tisch). */
-export function cardImage(face: CardFace | null): string {
+export function cardImage(face: CardFace | null, onReady?: () => void): string {
   const key = keyOf(face);
   let url = imageCache.get(key);
   if (!url) {
     if (imageCache.size > 200) imageCache.clear();
+    const waits = Boolean(face?.image) && !tableImage(face?.image, onReady);
     url = cardCanvas(face).toDataURL();
-    imageCache.set(key, url);
+    // Ohne Motiv noch nicht merken: Beim nächsten Aufruf ist es vielleicht da.
+    if (!waits) imageCache.set(key, url);
   }
+  return url;
+}
+
+/** `cardImage` für React: zeichnet neu, sobald das Motiv geladen ist. */
+export function useCardImage(face: CardFace | null): string {
+  const [, setLoaded] = useState(0);
+  const key = keyOf(face);
+  const url = cardImage(face);
+  useEffect(() => {
+    if (face?.image) tableImage(face.image, () => setLoaded((n) => n + 1));
+    // Nur bei anderer Karte.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return url;
 }
 
@@ -206,7 +227,13 @@ export function cardTexture(face: CardFace | null): CanvasTexture {
   const key = keyOf(face);
   const hit = faceCache.get(key);
   if (hit) return hit;
-  const texture = new CanvasTexture(cardCanvas(face));
+  const canvas = document.createElement('canvas');
+  const texture: CanvasTexture = new CanvasTexture(
+    cardCanvas(face, canvas, () => {
+      cardCanvas(face, canvas);
+      texture.needsUpdate = true;
+    }),
+  );
   texture.colorSpace = SRGBColorSpace;
   if (faceCache.size > 200) {
     // Grafikspeicher freigeben; eine noch sichtbare Textur lädt three.js beim nächsten Bild neu hoch.

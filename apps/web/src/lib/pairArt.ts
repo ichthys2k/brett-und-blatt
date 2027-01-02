@@ -1,4 +1,5 @@
 import { setPairClipResolver, setPairImageResolver } from '../../../../packages/games/pairs/src/ui/imageResolver';
+import { setTableImageResolver } from '@brett-und-blatt/tisch3d/images';
 import { avatarClipUrls, avatarUrl } from './avatarArt';
 
 function indexByBasename(glob: Record<string, string>): Record<string, string> {
@@ -83,6 +84,8 @@ export function pairImageUrl(key: string): string | undefined {
 }
 
 setPairImageResolver(pairImageUrl);
+// Dieselben Motive auf den Karten am 3D-Tisch.
+setTableImageResolver(pairImageUrl);
 
 // Tierbilder im Memory bewegen sich wie die Profilbilder (nur Schlüssel `avatar:`); andere Bilder bleiben Standbilder.
 setPairClipResolver((key) => (key.startsWith('avatar:') ? avatarClipUrls(key.slice('avatar:'.length)) : []));

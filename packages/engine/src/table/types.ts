@@ -406,6 +406,11 @@ export interface CardFace {
   corner: string;
   color: string;
   background: string;
+  /**
+   * Gemaltes Motiv (Bildschlüssel, z. B. `quartett:tiere/…`): füllt die Karte, ganz zu sehen; `center` und `corner`
+   * bleiben Ersatz, wo das Bild fehlt (VR, Ladefehler).
+   */
+  image?: string;
   /** Name unten auf der Karte (klein, bis zu zwei Zeilen) – als „Großansicht“ ohne eigenes Fenster. */
   caption?: string;
   /** Regeltext unter dem Namen (kurz, bis zu drei Zeilen). */
@@ -476,8 +481,17 @@ export interface TileObject {
   kind: 'tile';
   id: string;
   spot: Spot;
-  /** `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser). */
-  shape?: 'square' | 'hex' | 'domino';
+  /**
+   * `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser).
+   * `card`: gestaltete Spielkarte im Raster (Memory), mit `down` verdeckt; sie dreht sich beim Auf- und Zudecken.
+   */
+  shape?: 'square' | 'hex' | 'domino' | 'card';
+  /** Nur `card`: Die Rückseite liegt oben; `label` und `image` sind dann leer. */
+  down?: boolean;
+  /** Nur `card`: Bildschlüssel des Motivs (ganz zu sehen); ohne Bild steht `label` groß auf der Karte. */
+  image?: string;
+  /** Nur `card`: Name unter dem Motiv. */
+  caption?: string;
   halves?: [number, number];
   /** Quer zur Reihe gelegt (Doppelsteine beim Domino). */
   across?: boolean;

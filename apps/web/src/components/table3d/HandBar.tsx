@@ -15,6 +15,9 @@ const PLAY_DISTANCE = 56;
 
 export function HandBar({ spec, selection, onTap, onBusy }: { spec: TableSpec; selection: { path: Spot[]; lit: Spot[]; cursor: Spot | null }; onTap: (spot: Spot) => void; /** Zeiger, Fokus oder Zug in der eigenen Hand (für den Zeiger am Tisch). */ onBusy?: (busy: boolean) => void }) {
   const [allChoices, setAllChoices] = useState(false);
+  // Motive auf Karten laden nach: dann die Leiste neu zeichnen.
+  const [, setLoaded] = useState(0);
+  const redraw = () => setLoaded((n) => n + 1);
   const hand = spec.zones.find((z) => z.kind === 'hand');
   const lit = new Set(selection.lit.map(spotKey));
   const picked = new Set(selection.path.map(spotKey));
@@ -69,7 +72,7 @@ export function HandBar({ spec, selection, onTap, onBusy }: { spec: TableSpec; s
                 style={{ ...style, touchAction: playable ? 'none' : undefined }}
                 onClick={() => onTap(o.spot)}
               >
-                <img src={cardImage(o.face)} alt="" draggable={false} />
+                <img src={cardImage(o.face, redraw)} alt="" draggable={false} />
               </button>
             </span>
           );
