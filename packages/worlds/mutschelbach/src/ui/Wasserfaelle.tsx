@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Object3D, ShaderMaterial } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Object3D, ShaderMaterial, UniformsLib, UniformsUtils } from 'three';
 import { NEUE_LANDSCHAFT } from '../geo/landschaft';
 import { WASSERFAELLE, wandZ } from '../geo/tafelberge';
 import type { Relief } from '../relief';
@@ -12,6 +12,13 @@ import { hash2 } from '../rng';
  */
 
 const BREIT = 16;
+
+/*
+ * Wasser und Gischt verlieren sich im Dunst: Bis zur ersten Entfernung (Meter) sind sie ganz zu sehen, ab der zweiten gar
+ * nicht mehr. Ohne das leuchten sie als weiße Striche vom anderen Ende der Karte.
+ */
+const SICHT = [260, 620] as const;
+const VERBLASSEN = `(1.0 - smoothstep(${SICHT[0].toFixed(1)}, ${SICHT[1].toFixed(1)}, vFogDepth))`;
 
 /** Das Band eines Wasserfalls: dem Relief von der Kante bis zum Fuß nach, ein Stück vor der Wand. */
 function band(relief: Pick<Relief, 'y'>, x: number): BufferGeometry {
@@ -50,14 +57,19 @@ function baue(relief: Pick<Relief, 'y'>): { gruppe: Group; wasser: ShaderMateria
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
-    uniforms: { uZeit: { value: 0 } },
+    fog: true,
+    uniforms: UniformsUtils.merge([UniformsLib.fog, { uZeit: { value: 0 } }]),
     vertexShader: `varying vec2 vUv;
+#include <fog_pars_vertex>
 void main() {
   vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
 }`,
     fragmentShader: `uniform float uZeit;
 varying vec2 vUv;
+#include <fog_pars_fragment>
 void main() {
   float spur = floor(vUv.y * 9.0);
   float zug = fract(vUv.x * 0.05 - uZeit * (0.5 + 0.13 * mod(spur * 7.0, 5.0)) + spur * 0.37);
@@ -65,10 +77,16 @@ void main() {
   float rand = smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
   gl_FragColor = vec4(mix(vec3(0.62, 0.79, 0.9), vec3(0.97), hell), rand * 0.92);
   #include <colorspace_fragment>
+  #include <fog_fragment>
+  gl_FragColor.a *= ${VERBLASSEN};
 }`,
   });
   const puff = new IcosahedronGeometry(1, 1);
   const gischt = new MeshLambertMaterial({ color: '#f4f8fb', transparent: true, opacity: 0.5, depthWrite: false, blending: AdditiveBlending });
+  gischt.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>\n  gl_FragColor.a *= ${VERBLASSEN};`);
+  };
+  gischt.customProgramCacheKey = () => 'wasserfall-gischt';
   const wolke = new MeshLambertMaterial({ color: '#f4f6fa', transparent: true, opacity: 0.72, depthWrite: false });
   const geos: BufferGeometry[] = [puff];
   // Alle Ballen eines Stoffs in einem Zeichenaufruf.

@@ -381,7 +381,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
         <directionalLight ref={sonne} position={[120, 220, 80]} intensity={1.9} />
       </group>
       {schatten && <Sonnenschatten sonne={sonne} traeger={lichtTraeger} fokus={fokus} />}
-      {/* Mit den Strahlen aus der Nachbearbeitung (Testlink) entfallen die schlichten Bänder. */}
+      {/* Die schlichten Bänder nur, wenn die Strahlen der Nachbearbeitung mit `?strahlen=0` abgeschaltet sind. */}
       {wolken && grafik.stufe >= 3 && !amFinger && !strahlenGewaehlt() && (
         <Lichtbahnen
           fokus={fokus}
