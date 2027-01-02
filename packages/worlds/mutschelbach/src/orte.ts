@@ -614,15 +614,8 @@ function baueMarktOrte(b: Bau): void {
   satteldach(b, TOWN, 'roof-high', r.x0 - 0.4 - 2.2, -7.4, r.x1 - 2.4 - 0.1, 7.4, hr, 4.2);
   const top = turm(b, -14, 0, CELL * 1.9, 3);
   b.put(CASTLE, 'flag', [-14, top, 0], 0, CELL * 1.3);
-  for (const m of [-4.8, 4.8]) {
-    platte(b, 'wall-window-shutters', 'o', r.x1 - 2.4, m, 2.4, 3.6, 3);
-    platte(b, 'wall-window-shutters', 'o', r.x1 - 2.4, m, 2.4, 6.9, 3);
-  }
-  for (const m of [-7.8, 7.8, -2.4 - 0, 2.4]) {
-    if (Math.abs(m) < 3) continue;
-    platte(b, 'wall-window-shutters', 'o', r.x1 - 2.4, m, 2.4, 3.6, 3);
-  }
-  for (const m of [-6.2, 6.2]) platte(b, 'wall-window-shutters', 'o', r.x1 - 2.4, m, 2.4, 6.9, 3);
+  // Je Turmseite zwei Fenster nebeneinander, bündig bis zur Hausecke (7,2 m); breiter ragten sie als lose Wandteile hinaus.
+  for (const m of [-6, -3.6, 3.6, 6]) for (const y of [3.6, 6.9]) platte(b, 'wall-window-shutters', 'o', r.x1 - 2.4, m, 2.4, y, 3);
   for (const s of [-1, 1]) b.put(TOWN, 'banner-red', [r.x1 - 2.1, 0, s * 8.4], 0, CELL);
   // Rahmen um das Lernportal.
   b.from = 'rathaus-bibliothek';
