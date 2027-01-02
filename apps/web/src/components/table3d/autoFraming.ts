@@ -85,12 +85,20 @@ export function useAutoFraming(root: RefObject<HTMLElement | null>, content: Ref
         const box = node.getBoundingClientRect();
         return box.height > 0 && box.width > 0 ? Math.max(most, floor - box.top) : most;
       }, 0);
+      // Oben liegen die Knöpfe bzw. die Mitspieler.
+      const heads = el.querySelector('.bub-3d-players')?.getBoundingClientRect();
+      const top = heads ? Math.min(0.3, (heads.bottom - el.getBoundingClientRect().top + 4) / size.height) : 0.09;
       if (covered.current.key !== key) covered.current = { key, bottom: 0 };
-      covered.current.bottom = Math.max(covered.current.bottom, Math.min(0.42, (bars + 6) / size.height));
-      const next = fitView(contentPoints(group), { polar, fov: FOV, aspect: size.width / size.height, lookY, insets: { top: 0.09, bottom: Math.max(0.05, covered.current.bottom), side: 0.03 } });
+      covered.current.bottom = Math.max(covered.current.bottom, Math.min(0.42, (bars + size.height * 0.09) / size.height));
+      const next = fitView(contentPoints(group), { polar, fov: FOV, aspect: size.width / size.height, lookY, insets: { top: Math.max(0.09, top), bottom: Math.max(0.05, covered.current.bottom), side: 0.03 } });
       if (!next) return;
       const radius = Math.max(MIN_RADIUS, next.radius);
-      setFit((old) => (old && old.key === key && radius < old.radius * 1.05 ? old : { key, radius, lookZ: next.lookZ }));
+      setFit((old) => {
+        const same = old?.key === key ? old : null;
+        // Nie wieder heranrücken; kleine Schwankungen bleiben ohne Wirkung.
+        if (same && radius <= same.radius * 1.03 && Math.abs(next.lookZ - same.lookZ) < 0.02) return same;
+        return { key, radius: Math.max(radius, same?.radius ?? 0), lookZ: next.lookZ };
+      });
     };
     // Zweimal: gleich, und wenn Modelle geladen und Karten gelandet sind.
     const timers = [window.setTimeout(measure, 250), window.setTimeout(measure, 1600)];

@@ -1408,6 +1408,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               leave={leave}
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}
+              players={seats.map((_, index) => seatChip(index))}
               legalMoves={table3DMoves}
               hint={shownHint}
               events={eventsRef.current}

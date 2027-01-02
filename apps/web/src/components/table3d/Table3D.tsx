@@ -69,6 +69,8 @@ export interface Table3DProps {
   pointers?: TablePointers;
   /** Knopf oben links, der aus dem Spiel führt (zurück in die Stadt, ins Menü, vom Tisch). */
   leave?: { label: string; onLeave: () => void };
+  /** Die Mitspieler (Plättchen wie in der flachen Ansicht), im Vollbild oben über dem Tisch. */
+  players?: ReactNode;
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -562,7 +564,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, players }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -712,6 +714,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
           ))}
         </div>
       )}
+      {players && fullscreen.active && <div className="bub-3d-players" aria-label="Mitspieler">{players}</div>}
       {/* Das Spielfeld verlassen, oben links: Im Vollbild sind Kopfzeile und Menü verdeckt. */}
       {leave && (
         <button
