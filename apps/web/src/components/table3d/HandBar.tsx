@@ -17,10 +17,11 @@ const PLAY_DISTANCE = 56;
 
 export function HandBar({ spec, selection, onTap, onBusy, renderCard }: { /** Richtige Karte des Spiels statt des allgemeinen Kartenbilds. */ renderCard?: (card: string) => ReactNode; spec: TableSpec; selection: { path: Spot[]; lit: Spot[]; cursor: Spot | null }; onTap: (spot: Spot) => void; /** Zeiger, Fokus oder Zug in der eigenen Hand (für den Zeiger am Tisch). */ onBusy?: (busy: boolean) => void }) {
   const [allChoices, setAllChoices] = useState(false);
+  const [swapping, setSwapping] = useState(false);
+  const [many] = useState(() => (globalThis.matchMedia?.('(max-height: 480px)').matches ? MANY_CHOICES_LOW : MANY_CHOICES));
   // Motive auf Karten laden nach: dann die Leiste neu zeichnen.
   const [, setLoaded] = useState(0);
   const redraw = () => setLoaded((n) => n + 1);
-  const [many] = useState(() => (globalThis.matchMedia?.('(max-height: 480px)').matches ? MANY_CHOICES_LOW : MANY_CHOICES));
   const hand = spec.zones.find((z) => z.kind === 'hand');
   const lit = new Set(selection.lit.map(spotKey));
   const picked = new Set(selection.path.map(spotKey));
@@ -46,8 +47,13 @@ export function HandBar({ spec, selection, onTap, onBusy, renderCard }: { /** Ri
   if (!hand && buttons.length === 0 && !spec.hint) return null;
   const middle = (cards.length - 1) / 2;
   const turn = Math.min(3, 30 / Math.max(1, cards.length));
+  // Nur eine Tafel zum Lesen: Die Antworten werden zu großen Karten.
+  const answers = !hand && spec.zones.some((z) => z.kind === 'sign') && spec.zones.every((z) => z.kind === 'sign' || z.kind === 'buttons' || z.kind === 'meter');
+  // Viele Tauschmöglichkeiten (Farbe und Form, Wortgitter) verdecken sonst den Tisch.
+  const swaps = buttons.filter((b) => b.label.startsWith('Tauschen'));
+  const collapsed = swaps.length > 2 && !swapping ? buttons.filter((b) => !b.label.startsWith('Tauschen')) : buttons;
   return (
-    <div className="bub-3d-hand" aria-label="Deine Hand">
+    <div className={answers ? 'bub-3d-hand bub-3d-answers' : 'bub-3d-hand'} aria-label="Deine Hand">
       {spec.hint && <p className="bub-3d-hint">{spec.hint}</p>}
       <div className="bub-3d-fan" data-own={renderCard ? true : undefined} onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={(e) => setFocused(e.target.matches(':focus-visible'))} onBlur={() => setFocused(false)} data-idle={cards.every((o) => !lit.has(spotKey(o.spot)) && !picked.has(spotKey(o.spot))) || undefined}>
         {cards.map((o, i) => {
@@ -84,14 +90,19 @@ export function HandBar({ spec, selection, onTap, onBusy, renderCard }: { /** Ri
         })}
       </div>
       <div className="bub-3d-hand-choices">
-        {(allChoices || buttons.length <= many ? buttons : buttons.slice(0, many - 2)).map((b) => (
+        {(allChoices || collapsed.length <= many ? collapsed : collapsed.slice(0, many - 2)).map((b) => (
           <button key={spotKey(b.spot)} type="button" className="bub-3d-choice" onClick={() => onTap(b.spot)}>
             {math(b.label)}
           </button>
         ))}
-        {buttons.length > many && (
+        {swaps.length > 2 && (
+          <button type="button" className="bub-3d-choice" aria-expanded={swapping} onClick={() => setSwapping((v) => !v)}>
+            {swapping ? 'Tauschen schließen' : `Tauschen … (${swaps.length})`}
+          </button>
+        )}
+        {collapsed.length > many && (
           <button type="button" className="bub-3d-choice" aria-expanded={allChoices} onClick={() => setAllChoices((a) => !a)}>
-            {allChoices ? 'weniger' : `… weitere (${buttons.length - (many - 2)})`}
+            {allChoices ? 'weniger' : `… weitere (${collapsed.length - (many - 2)})`}
           </button>
         )}
       </div>

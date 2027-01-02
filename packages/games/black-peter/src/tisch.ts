@@ -8,7 +8,10 @@ import { PETER, faceOf } from './content';
 import { sourceOf, type BlackPeterMove, type BlackPeterState } from './rules';
 
 function face(view: BlackPeterState, pair: number, side: 'a' | 'b'): CardFace {
-  return { center: faceOf(view.set, pair, side, view.custom), corner: '', color: '#1d1510', background: pair === PETER ? '#e9d7b0' : '#fbf5e6' };
+  const center = faceOf(view.set, pair, side, view.custom);
+  // Gemalte Motive: der Kater auf der Peter-Karte, beim Satz „Tiere“ die Tierbilder.
+  const image = pair === PETER ? 'schwarzerpeter:kater' : view.set === 'tiere' && !view.custom ? `avatar:${center.replace(/\uFE0F/g, '')}` : undefined;
+  return { center, corner: '', color: '#1d1510', background: pair === PETER ? '#e9d7b0' : '#fbf5e6', ...(image ? { image } : {}) };
 }
 
 /** Kennung einer offenen Karte: Paar und Seite gibt es nur einmal. */

@@ -8,7 +8,8 @@ import { describeMove } from './describe';
 import { HIDDEN, starsOf, wareOf, type MarketStallsMove, type MarketStallsState } from './rules';
 
 const EMOJI = ['🍞', '🧀', '🍎', '🐟'];
-const face = (card: number): CardFace => ({ center: EMOJI[wareOf(card)] ?? '?', corner: '★'.repeat(starsOf(card)) || String(card), color: '#1d1510', background: '#fbf5e6' });
+const WARE_IDS = ['bread', 'cheese', 'apples', 'fish'];
+const face = (card: number): CardFace => ({ image: `marktstaende:${WARE_IDS[wareOf(card)]}`, center: EMOJI[wareOf(card)] ?? '?', badge: '★'.repeat(starsOf(card)), corner: '★'.repeat(starsOf(card)) || String(card), color: '#1d1510', background: '#fbf5e6' });
 
 export function table(view: MarketStallsState, moves: readonly MarketStallsMove[], seat: number | null): TableSpec {
   const zones: Zone[] = [];
