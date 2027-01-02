@@ -410,7 +410,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const dreiDAmOrt = useBoard3DAtPlace(info.id);
   const ortBereit = useSpielort(info.id, dreiDAmOrt && (has3DTable(info.id) || info.id === 'chess') && !online?.display && !handOnly);
   const amOrt = useSchauplatz(info.id) !== null && dreiDAmOrt;
-  const can3D = has3DTable(info.id) && ((amOrt && BOARD_STYLE_GAMES.includes(info.id) && info.id !== 'battleship') || BOARD_3D_DEFAULT_ON.includes(info.id) || knsLayout(viewport3D.width, viewport3D.height) === 'landscape');
+  const can3D = has3DTable(info.id) && !ui.ownStage?.() && ((amOrt && BOARD_STYLE_GAMES.includes(info.id) && info.id !== 'battleship') || BOARD_3D_DEFAULT_ON.includes(info.id) || knsLayout(viewport3D.width, viewport3D.height) === 'landscape');
   const table3D = (useBoard3D(info.id) || amOrt) && can3D && !online?.display && !handOnly;
   const moveLabels3D = useMemo(() => {
     if (!table3D) return [];
@@ -684,7 +684,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     </button>
   );
   // Sichtbarer 2D/3D-Umschalter am Tisch; im Hochformat sagt er, dass 3D das Querformat braucht.
-  const view3DSwitch = stauseeSwitch || has3DTable(info.id) && !online?.display && !handOnly && (
+  const view3DSwitch = !ui.ownStage?.() && (stauseeSwitch || has3DTable(info.id)) && !online?.display && !handOnly && (
     <button
       type="button"
       className="bub-3d-switch"

@@ -83,6 +83,11 @@ export function toSeatConfigs(seats: SeatDraft[], gameId: string, module?: Loade
 export async function launchGame(game: LoadedGame, draft: SetupDraft): Promise<void> {
   const { info, module, ui } = game;
   ensureStartProfile();
+  try {
+    sessionStorage.removeItem('brett-und-blatt:poker-buehne');
+  } catch {
+    /* ohne Speicher */
+  }
   storage.saveSetup(info.id, withoutHidden(module, draft));
   await startGame({
     gameId: info.id,

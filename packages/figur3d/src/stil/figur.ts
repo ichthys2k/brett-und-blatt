@@ -150,6 +150,7 @@ export function buildDrawnFigure(spec: FigureSpec, style: DrawnStyleId, options:
       : {}),
     bounds,
     pose,
+    ...(human ? { face: human.face.set.bind(human.face) } : {}),
     dispose() {
       props?.dispose();
       human?.face.dispose();

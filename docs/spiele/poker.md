@@ -146,3 +146,20 @@ type PokerMove =
 ## Menü im Handy-Querformat (14.11.2026, #378)
 
 `GameUi.seatsOnBoard` meldet, dass die Spieler schon auf dem Spielfeld stehen. Im niedrigen Querformat (Höhe bis 540 px) klappt die Seitenleiste des Spielrahmens dann zu einem Menüknopf ☰ ein und öffnet sich als Schublade über dem Spielfeld (Tipp daneben oder Escape schließt); ein Punkt am Knopf zeigt, dass man dran ist. Der Tisch bekommt dadurch die volle Breite. Desktop, Tablet und Hochformat bleiben unverändert.
+
+## Poker-Bühne: Figuren in 3D (ab 2.1.2027)
+
+Vorbild Poker Night at the Inventory: Man sitzt am Tisch, die Gäste sitzen als 3D-Figuren im Halbkreis und schauspielern. Vorerst nur hinter dem Testlink
+`#/neu/poker?autostart=1&buehne=1&figuren=wolf,rotkaeppchen,muenchhausen,seehas`.
+
+- **Aufbau:** Das Bild ist `ui/buehne/Stage.tsx` (three.js, nachgeladen). Namen, Chips, Gemeinschaftskarten, Sprechblasen und Knöpfe sind gewöhnliches HTML darüber bzw. darunter; Regeln, Bedienung und Controller bleiben unverändert. Ohne WebGL bleibt der bisherige Tisch.
+- **Figuren:** `packages/figur3d/src/gaeste.ts` (Tiere = umgefärbte Questgeber, Menschen = Figurenbaukasten). Platzhalter, bis jede Figur ein eigenes Modell bekommt.
+- **Regie:** `ui/buehne/regie.ts` wählt je Zeile Bewegung und Ausdruck; `REGIE` nimmt eigene Anweisungen für einzelne Sätze auf. Mund und Maul bewegen sich bisher in einem Silbenrhythmus, nicht nach dem Ton.
+
+### Wünsche Cornelius (2.1.2027) und Reihenfolge danach
+
+1. **Mundbewegungen** nach dem echten Ton: Mundformen aus den vorhandenen Lippensync-Daten des Stammtischs (`packages/ui/src/stammtisch/lippensync/`) bzw. aus der Lautstärke.
+2. **Mimik und Gestik** feiner: Blickrichtung (wen die Figur ansieht), Brauen einzeln, Arme auf dem Tisch, Karten in der Hand, Reaktionen der anderen Gäste.
+3. **Regieanweisungen** je Satz in `REGIE` (Geste, Ausdruck, Blick, Pause), dazu Kameraschnitte.
+4. **Taverne** statt Keller-Platzhalter, mit eigener Geschichte und Tür in Mutschelbach.
+5. **Story und Dialoge:** zuerst die vorhandenen Stammtisch-Gespräche, dann Handlungsbögen über mehrere Abende, Figuren reden miteinander, Running Gags.

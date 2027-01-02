@@ -406,8 +406,8 @@ function hut(look: Geber, kit: Kit, head: Group, R: number): void {
 
 
 /** Die Figur eines Questgebers; dieselben Clips wie bei den Kindern, dazu `talk`. */
-export function buildGeberFigure(key: GeberKey, style: DrawnStyleId = 'sticker', grob = false): GeberFigur {
-  const look: Geber = GEBER[key];
+export function buildGeberFigure(who: GeberKey | Geber, style: DrawnStyleId = 'sticker', grob = false): GeberFigur {
+  const look: Geber = typeof who === 'string' ? GEBER[who] : who;
   const maul: { current?: Maul } = {};
   const figure = buildDrawnFigure(DEFAULT_FIGURE, style, { who: 'person', grob }, (kit, holder) => geberRig(look, kit, holder, maul));
   return {
