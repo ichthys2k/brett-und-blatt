@@ -88,7 +88,8 @@ export function questWorldId(def: Pick<QuestDef, 'goals'>): string | null {
 /** Adresse „Zur Welt“: nur bei offenen Quests mit Welt-Ziel (nicht gesperrt, nicht fertig); sonst `null`. */
 export function questWorldHref(entry: Pick<QuestEntry, 'def' | 'view'>): string | null {
   if (entry.view.status !== 'open') return null;
-  const worldId = questWorldId(entry.def);
+  // Bei mehreren Aufgaben führt der Knopf zur ersten Welt, in der noch etwas offen ist.
+  const worldId = questWorldId({ goals: entry.def.goals.filter((goal, i) => (entry.view.goals[i]?.n ?? 0) < goal.target) });
   return worldId ? paths.world(worldId) : null;
 }
 

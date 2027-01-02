@@ -1,8 +1,9 @@
-import { CUSTOM_BACKZEIT_CHOICES, CUSTOM_FROM_MAX, CUSTOM_STAMPS, CUSTOM_TEMPLATES, CUSTOM_TEXT_MAX, CUSTOM_TITLE_MAX, customTemplate, type CustomAuthor, type CustomQuest } from '@brett-und-blatt/quests';
+import { CUSTOM_BACKZEIT_CHOICES, CUSTOM_FROM_MAX, CUSTOM_STAMPS, CUSTOM_TEXT_MAX, CUSTOM_TITLE_MAX, customTasks, type CustomAuthor, type CustomQuest } from '@brett-und-blatt/quests';
 import { KnsBanner, KnsButton, KnsChoiceRow, KnsList, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../../i18n';
-import { coopFor, draftProblem, previewEntry, setAuthor, setCoop, setReward, setTemplate, withReward } from './customDraft';
+import { addTask, canAddTask, coopFor, draftProblem, previewEntry, removeTask, setAuthor, setCoop, setReward, setTask, setTemplate, withReward } from './customDraft';
+import { CustomTaskRows } from './CustomTaskRows';
 import { QuestRow } from './QuestLists';
 
 const AUTHORS: readonly { value: CustomAuthor; label: string }[] = [
@@ -18,7 +19,7 @@ const AUTHORS: readonly { value: CustomAuthor; label: string }[] = [
  */
 export function CustomQuestEditor({ initial, onSave, onCancel }: { initial: CustomQuest; onSave: (quest: CustomQuest) => void; onCancel: () => void }) {
   const [quest, setQuest] = useState<CustomQuest>(initial);
-  const tpl = customTemplate(quest.tpl)!;
+  const tasks = customTasks(quest);
   const problem = draftProblem(quest);
   const scope = coopFor(quest.by);
   const rewardKind = quest.reward?.kind ?? 'none';
@@ -28,14 +29,23 @@ export function CustomQuestEditor({ initial, onSave, onCancel }: { initial: Cust
       <KnsBanner tone="info" title={t('quests.custom.hint')} />
       <KnsSection title={`✏️ ${t('quests.custom.quest')}`}>
         <KnsChoiceRow label={t('quests.custom.by')} hint={t('quests.custom.byHint')} value={quest.by} choices={AUTHORS} onChange={(by) => setQuest(setAuthor(quest, by))} />
-        <KnsChoiceRow
-          label={t('quests.custom.template')}
-          value={quest.tpl}
-          choices={CUSTOM_TEMPLATES.map((x) => ({ value: x.id, label: x.goalText[1].replace('{n}', '…') }))}
-          onChange={(id) => setQuest(setTemplate(quest, id))}
-          hint={tpl.hint}
-        />
-        <KnsStepperRow label={t('quests.custom.target')} value={quest.n} min={tpl.min} max={tpl.max} step={quest.n >= 50 ? 10 : quest.n >= 20 ? 5 : 1} onChange={(n) => setQuest({ ...quest, n })} />
+      </KnsSection>
+      {tasks.map((task, i) => (
+        <KnsSection key={i} title={`🎯 ${tasks.length > 1 ? t('quests.custom.taskN', { n: i + 1 }) : t('quests.custom.template')}`}>
+          <CustomTaskRows task={task} onTask={(next) => setQuest(setTask(quest, i, next))} onTemplate={(id) => setQuest(setTemplate(quest, id, i))} />
+          {i > 0 && (
+            <KnsButton className="kns-riddle-action" variant="quiet" onClick={() => setQuest(removeTask(quest, i))}>
+              🗑 {t('quests.custom.removeTask', { n: i + 1 })}
+            </KnsButton>
+          )}
+        </KnsSection>
+      ))}
+      {canAddTask(quest) && (
+        <KnsButton className="kns-riddle-action" onClick={() => setQuest(addTask(quest))}>
+          ＋ {t('quests.custom.addTask')}
+        </KnsButton>
+      )}
+      <KnsSection title={`🏷️ ${t('quests.custom.naming')}`}>
         <KnsTextRow label={t('quests.custom.title')} value={quest.title} maxLength={CUSTOM_TITLE_MAX} onChange={(title) => setQuest({ ...quest, title })} />
         <KnsTextRow label={t('quests.custom.text')} hint={t('quests.custom.textHint')} value={quest.text ?? ''} maxLength={CUSTOM_TEXT_MAX} onChange={(text) => setQuest(text ? { ...quest, text } : (({ text: _t, ...rest }) => rest)(quest))} />
         <KnsTextRow label={t('quests.custom.from')} hint={t('quests.custom.fromHint')} value={quest.from ?? ''} maxLength={CUSTOM_FROM_MAX} onChange={(from) => setQuest(from ? { ...quest, from } : (({ from: _f, ...rest }) => rest)(quest))} />
@@ -58,7 +68,7 @@ export function CustomQuestEditor({ initial, onSave, onCancel }: { initial: Cust
       </KnsSection>
       {scope && (
         <KnsSection title={`🤝 ${t('quests.custom.group')}`}>
-          <KnsToggleRow label={t(scope === 'class' ? 'quests.custom.coopClass' : 'quests.custom.coopFamily')} hint={t(scope === 'class' ? 'quests.custom.coopClassHint' : 'quests.custom.coopFamilyHint')} checked={quest.coop !== undefined} onChange={(on) => setQuest(setCoop(quest, on))} />
+          <KnsToggleRow label={t(scope === 'class' ? 'quests.custom.coopClass' : 'quests.custom.coopFamily')} hint={t(tasks.length > 1 ? 'quests.custom.coopOneTask' : scope === 'class' ? 'quests.custom.coopClassHint' : 'quests.custom.coopFamilyHint')} disabled={tasks.length > 1} checked={quest.coop !== undefined} onChange={(on) => setQuest(setCoop(quest, on))} />
         </KnsSection>
       )}
       <KnsSection title={`👀 ${t('quests.custom.preview')}`} hint={t('quests.custom.previewHint')}>

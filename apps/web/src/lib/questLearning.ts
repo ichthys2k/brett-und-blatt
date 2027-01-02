@@ -39,12 +39,12 @@ export function learnAnswerTargets(seats: readonly SeatConfig[], online?: { your
 }
 
 /** Die Ereignisse einer Partie für einen Platz: je „sicherer“ Karte eines. Leer ohne Lernstoff. */
-export function answerEventsFor(rows: readonly { sure: boolean }[], options: Readonly<Record<string, unknown>> | undefined, at: number): QuestEvent[] {
+export function answerEventsFor(rows: readonly { sure: boolean }[], options: Readonly<Record<string, unknown>> | undefined, at: number, gameId?: string): QuestEvent[] {
   const summary = learnOptionSummary(options?.lern);
   if (!summary) return [];
   const topic = topicKey(summary.name);
   const right = rows.filter((row) => row.sure).length;
-  return Array.from({ length: right }, (): QuestEvent => ({ kind: 'answerCorrect', at, ...(topic ? { topic } : {}) }));
+  return Array.from({ length: right }, (): QuestEvent => ({ kind: 'answerCorrect', at, ...(topic ? { topic } : {}), ...(gameId ? { gameId } : {}) }));
 }
 
 /**
@@ -57,13 +57,15 @@ export function countLearnAnswers(input: {
   report: (seat: number) => ({ sure: boolean } & Partial<GameResult>)[];
   online?: { yourSeat: number | null; tournament: boolean };
   at: number;
+  /** Spiel der Partie, für Quests mit bestimmtem Spiel. */
+  gameId?: string;
 }): void {
   const guestId = passBook.activeIsGuest() ? passBook.activeId() : undefined;
   for (const target of learnAnswerTargets(input.seats, input.online)) {
     if (guestId !== undefined && (target.passId === null || target.passId === guestId)) continue;
     try {
       const rows = input.report(target.seat);
-      const events = answerEventsFor(rows, input.options, input.at);
+      const events = answerEventsFor(rows, input.options, input.at, input.gameId);
       countQuestEvents(target.passId, events);
       noteAnswers(events);
       const summary = learnOptionSummary(input.options?.lern);
