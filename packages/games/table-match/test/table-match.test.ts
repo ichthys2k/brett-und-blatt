@@ -43,7 +43,7 @@ describe('Tischpartie', () => {
 });
 
 describe('Helfer', () => {
-  const all = { dice: '2w6', hourglass: '60', sheet: 'low' };
+  const all = { dice: '2w6', hourglass: '60', sheet: 'low', life: '10', coin: 'on', starter: 'on' };
   const start = () => gameModule.setup(2, all, 'helfer');
 
   it('ohne Helfer bleibt der Spielstand wie früher', () => {
@@ -80,6 +80,31 @@ describe('Helfer', () => {
     expect(sheetLeader(state.helpers!.sheet!, state.active)).toBe(1);
     expect(gameModule.isLegal!(state, 0, { type: 'round', points: [1] })).toBe(false);
     expect(gameModule.isLegal!(state, 0, { type: 'round', points: [1.5, 0] })).toBe(false);
+  });
+
+  it('Lebenspunkte: bei 0 ist Schluss nach unten, niemand scheidet aus', () => {
+    let state = start();
+    for (let i = 0; i < 2; i++) state = gameModule.applyMove(state, 0, { type: 'life', seat: 1, by: -5 }).state;
+    expect(state.helpers!.life!.points).toEqual([10, 0]);
+    expect(state.active).toEqual([true, true]);
+    expect(gameModule.isLegal!(state, 0, { type: 'life', seat: 1, by: -1 })).toBe(false);
+    expect(gameModule.isLegal!(state, 0, { type: 'life', seat: 2, by: 1 })).toBe(false);
+    expect(gameModule.applyMove(state, 1, { type: 'life', seat: 1, by: 5 }).state.helpers!.life!.points[1]).toBe(5);
+  });
+
+  it('Münze und Startspieler kommen aus dem Startwert und treffen alle Seiten', () => {
+    const heads = new Set<boolean | null>();
+    const seats = new Set<number | null>();
+    let state = start();
+    for (let i = 0; i < 20; i++) {
+      state = gameModule.applyMove(state, 0, { type: 'flip' }).state;
+      state = gameModule.applyMove(state, 1, { type: 'starter' }).state;
+      heads.add(state.helpers!.coin!.heads);
+      seats.add(state.helpers!.starter!.seat);
+    }
+    expect([...heads].sort()).toEqual([false, true]);
+    expect([...seats].sort()).toEqual([0, 1]);
+    expect(gameModule.result(state)).toBeNull();
   });
 
   for (const check of gameContractChecks({ ...gameModule, savedOptions: all, options: gameModule.options.map((o) => ({ ...o, default: all[o.id as keyof typeof all] })) })) test(`mit Helfern: ${check.name}`, check.run);

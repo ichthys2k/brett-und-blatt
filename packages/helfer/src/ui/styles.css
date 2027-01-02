@@ -8,7 +8,7 @@
 }
 .bub-hlf-stage {
   position: relative;
-  height: clamp(140px, 27dvh, 280px);
+  height: clamp(140px, 24dvh, 280px);
   border-radius: 0.75rem;
   overflow: hidden;
   background: #24352b;
@@ -27,6 +27,55 @@
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+}
+.bub-hlf-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.bub-hlf-tools[hidden] {
+  display: none;
+}
+/* Anzeige und Knöpfe in einer Zeile, damit wenig gescrollt wird. */
+.bub-hlf-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+.bub-hlf-line > .bub-game-button {
+  flex: 1 1 9rem;
+}
+.bub-hlf-line > .bub-hlf-row {
+  flex: 1 1 12rem;
+}
+.bub-hlf-line > .bub-hlf-row > * {
+  flex-basis: 6rem;
+}
+.bub-hlf-starter {
+  flex: 1 1 9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.bub-hlf-life {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.6rem repeat(4, 44px);
+  align-items: center;
+  gap: 0.3rem;
+}
+.bub-hlf-life .bub-game-button {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 0;
+}
+.bub-hlf-life .bub-hlf-who {
+  grid-column: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bub-hlf-zero {
+  color: #b3261e;
 }
 .bub-hlf-value {
   font-size: 1.6rem;
