@@ -7,7 +7,8 @@ import { CardInspectProvider, useCardCosmetics, useInspect, type BoardProps } fr
 import { useEffect, useState, type CSSProperties } from 'react';
 import { setOf, type QuartettMove, type QuartettState } from '../rules';
 import { CARD_SETS, cardOf, formatWithUnit, groupOf, valueOf, type CardId, type CardSet } from '../sets';
-import { AskText, GROUP_COLORS, QCard, SEAT_COLORS, TrickText, nameOf, useTrickQueue } from './shared';
+import { AskText, GROUP_COLORS, SEAT_COLORS, TrickText, nameOf, useTrickQueue } from './shared';
+import { FrameCard } from './framecard';
 import './styles.css';
 import './hud3d.css';
 
@@ -67,7 +68,7 @@ function TrumpHud({ view, legalMoves, onMove, viewer, seatNames, events, hint }:
             {shown.plays.map((play) => (
               <div key={play.seat} className="qt-play">
                 <span className="qt-hud-who">{play.seat === viewer ? 'Du' : nameOf(seatNames, play.seat)}</span>
-                <QCard set={set} card={play.card} size="small" highlight={shown.property} winner={play.seat === shown.winner} />
+                <FrameCard wide={shown.plays.length <= 2} set={set} card={play.card} highlight={shown.property} winner={play.seat === shown.winner} />
               </div>
             ))}
           </div>
@@ -77,7 +78,7 @@ function TrumpHud({ view, legalMoves, onMove, viewer, seatNames, events, hint }:
           <p className="qt-hud-said">
             {canChoose ? 'Wähle einen Wert auf deiner Karte.' : own ? `${nameOf(seatNames, view.turn)} wählt …` : viewer === 'spectator' ? `${nameOf(seatNames, view.turn)} wählt …` : 'Du hast keine Karten mehr.'}
           </p>
-          {own && <QCard set={set} card={own} onPick={canChoose ? (property) => onMove({ type: 'chooseProperty', property }) : undefined} hint={hint?.type === 'chooseProperty' ? hint.property : null} />}
+          {own && <FrameCard wide set={set} card={own} onPick={canChoose ? (property) => onMove({ type: 'chooseProperty', property }) : undefined} hint={hint?.type === 'chooseProperty' ? hint.property : null} />}
         </div>
       )}
     </div>

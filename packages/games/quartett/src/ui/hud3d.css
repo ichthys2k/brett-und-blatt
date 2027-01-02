@@ -81,40 +81,18 @@ button.qt-hud-seat {
   align-self: flex-start;
 }
 
+/* Eigene Karte: so hoch wie der Platz, Seitenverhältnis wie eine Spielkarte. Nur Quartettkarten aus eigenen
+   Anki-Vorlagen nutzen noch `.qt-card`. */
 .qt-hud .qt-card {
   background: #fbf5e6;
   pointer-events: auto;
 }
 
-.qt-hud-own .qt-card {
+.qt-hud-own .qt-fc {
+  flex: 1 1 0;
   min-height: 0;
-  flex: 0 1 auto;
-  width: 100%;
-  overflow-y: auto;
-}
-
-/* Das ganze Motiv über die Kartenbreite. */
-:root:not([data-look='plain']) .qt-hud .qt-card .qt-card-face.qt-has-image {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.15rem;
-  padding: 0 0 0.2rem;
-}
-
-:root:not([data-look='plain']) .qt-hud .qt-card .qt-has-image .qt-image {
-  width: 100%;
-  height: auto;
-  max-height: 32vh;
-  aspect-ratio: 4 / 3;
-  object-fit: contain;
-  border-radius: 0;
-  box-shadow: none;
-  background: color-mix(in srgb, var(--qt-group) 14%, #fbf5e6);
-}
-
-.qt-hud .qt-name {
-  padding: 0 0.4rem;
-  text-align: center;
+  max-height: 31rem;
+  align-self: flex-start;
 }
 
 .qt-hud-reveal {
@@ -127,22 +105,29 @@ button.qt-hud-seat {
 }
 
 .qt-hud-plays {
-  padding: 8px;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  gap: 0.4rem;
+  gap: 0.9rem;
+  flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  max-height: 31rem;
+  padding: 8px;
 }
 
 .qt-hud-plays .qt-play {
-  flex: 0 1 14rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 auto;
+  height: 100%;
   min-width: 0;
 }
 
-.qt-hud-plays .qt-card {
-  width: 100%;
+/* So groß, wie Höhe und Zahl der Karten es erlauben. */
+.qt-hud-plays .qt-fc {
+  flex: none;
+  width: min(17rem, calc((100vh - 13rem) * 5 / 7), calc(94vw / var(--qt-plays) - 1rem));
 }
 
 .qt-hud-who {
@@ -257,72 +242,46 @@ button.qt-hud-seat {
   cursor: default;
 }
 
-/* Handy quer: Karte zweispaltig (Bild links, Werte rechts), alles knapper. */
+/* Handy quer: alles knapper. */
 @media (max-height: 520px) {
   .qt-hud {
     gap: 0.2rem;
-  }
-
-  .qt-hud-own {
-    width: min(100%, 25rem);
   }
 
   .qt-hud-own .qt-hud-said {
     display: none;
   }
 
-  .qt-hud-own .qt-card .bub-game-card-front {
-    display: grid;
-    grid-template-columns: 9.5rem minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-
-  .qt-hud-own .qt-card-head {
-    grid-column: 1 / -1;
-    padding-block: 0;
-  }
-
-  .qt-hud-own .qt-values {
-    display: flex;
-    gap: 0;
-    padding-block: 0.15rem;
-  }
-
-  .qt-hud-own .qt-card .qt-value {
-    min-height: 0;
-    padding-block: 0.1rem;
-    border-width: 1px;
-    font-size: 0.8rem;
-  }
-
   .qt-hud-reveal {
     gap: 0.15rem;
   }
 
-  :root:not([data-look='plain']) .qt-hud-plays .qt-has-image .qt-image {
-    max-height: max(3.5rem, calc(100vh - 17.5rem));
-  }
-
-  .qt-hud-plays .qt-card-head,
-  .qt-hud-plays .qt-values {
-    padding-block: 0;
-  }
-
-  .qt-hud-plays .qt-card .qt-value {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: baseline;
-    padding-block: 0.1rem;
-  }
-
-  .qt-hud-plays .qt-name {
-    font-size: 0.8rem;
+  .qt-hud-plays {
+    gap: 0.5rem;
+    padding: 5px;
   }
 
   .qt-hud-said {
     font-size: 0.8rem;
   }
+}
 
+@media (max-height: 420px) {
+  .qt-hud-plays .qt-fc.qt-fc-wide {
+    width: min(calc((100vh - 9.5rem) * 8 / 5), 46vw);
+  }
+
+  .qt-hud-own {
+    width: min(100%, 27rem, calc((100vh - 7rem) * 8 / 5));
+  }
+
+  .qt-hud-own .qt-fc {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
+@media (max-height: 520px) {
   .qt-hud-groupname {
     display: none;
   }

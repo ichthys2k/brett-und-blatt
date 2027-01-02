@@ -78,7 +78,21 @@ function drawSuitFace(ctx: CanvasRenderingContext2D, center: string, color: stri
   return true;
 }
 
-/** Quartettkarte: Kopf mit Nummer und Gruppe, das ganze Motiv, Name und alle Werte. Doppelte Auflösung, damit die Werte scharf bleiben. */
+/** Farbe aufhellen (`by` > 0) oder abdunkeln (`by` < 0), für `#rrggbb`. */
+function shade(color: string, by: number): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+  const to = by > 0 ? 255 : 0;
+  const mix = (i: number) => {
+    const v = parseInt(color.slice(i, i + 2), 16);
+    return Math.round(v + (to - v) * Math.abs(by));
+  };
+  return `rgb(${mix(1)}, ${mix(3)}, ${mix(5)})`;
+}
+
+/**
+ * Quartettkarte im Aufbau der Drachenspiel-Karten: Rahmen in der Gruppenfarbe, Edelstein mit der Nummer, das ganze
+ * Motiv, Namensband und alle Werte auf Pergament. Doppelte Auflösung, damit die Werte scharf bleiben.
+ */
 function drawStatCard(canvas: HTMLCanvasElement, face: CardFace, onReady?: () => void): HTMLCanvasElement {
   canvas.width = 512;
   canvas.height = 768;
@@ -87,60 +101,77 @@ function drawStatCard(canvas: HTMLCanvasElement, face: CardFace, onReady?: () =>
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, r);
   };
+  const gradient = (y0: number, y1: number, ...colors: string[]) => {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
+    return g;
+  };
   /** Text in die Breite einpassen: erst kleiner, notfalls gestaucht. */
-  const text = (value: string, x: number, y: number, max: number, px: number, weight: number) => {
+  const text = (value: string, x: number, y: number, max: number, px: number, weight: number, family = 'system-ui') => {
     const plain = mathToPlain(value);
     let size = px;
-    ctx.font = `${weight} ${size}px system-ui, "Noto Color Emoji", sans-serif`;
+    ctx.font = `${weight} ${size}px ${family}, "Noto Color Emoji", sans-serif`;
     while (ctx.measureText(plain).width > max && size > px * 0.7) {
       size -= 2;
-      ctx.font = `${weight} ${size}px system-ui, "Noto Color Emoji", sans-serif`;
+      ctx.font = `${weight} ${size}px ${family}, "Noto Color Emoji", sans-serif`;
     }
     ctx.fillText(plain, x, y, max);
   };
-  ctx.fillStyle = face.color;
-  box(0, 0, 512, 768, 40);
+  ctx.fillStyle = gradient(0, 768, shade(face.color, 0.45), face.color, shade(face.color, -0.35));
+  box(0, 0, 512, 768, 36);
   ctx.fill();
-  ctx.fillStyle = face.background;
-  box(12, 12, 488, 744, 30);
-  ctx.fill();
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = face.color;
-  box(12, 12, 488, 72, 28);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'left';
-  text(face.corner, 34, 50, 100, 50, 800);
-  ctx.textAlign = 'right';
-  text(face.header ?? '', 478, 50, 320, 36, 600);
-  ctx.textAlign = 'center';
-  const picture = { x: 24, y: 94, w: 464, h: 348 };
-  const motif = tableImage(face.image, onReady);
-  if (motif) drawMotif(ctx, motif, picture, 18);
-  else {
-    ctx.fillStyle = 'rgba(0,0,0,0.06)';
-    box(picture.x, picture.y, picture.w, picture.h, 18);
-    ctx.fill();
-    ctx.fillStyle = face.color;
-    ctx.font = '700 200px system-ui, "Noto Color Emoji", sans-serif';
-    ctx.fillText(mathToPlain(face.center), 256, 272);
-  }
-  ctx.fillStyle = '#1d1510';
-  text(face.caption ?? '', 256, 476, 456, 44, 800);
+  ctx.save();
+  box(14, 14, 484, 740, 24);
+  ctx.clip();
+  ctx.fillStyle = gradient(0, 768, '#f3e4c2', '#dcc28e');
+  ctx.fillRect(14, 14, 484, 740);
   const stats = face.stats ?? [];
-  const row = Math.min(52, 240 / Math.max(1, stats.length));
+  const row = Math.min(50, 260 / Math.max(1, stats.length));
+  const first = 744 - stats.length * row;
+  const band = first - 96;
+  ctx.fillStyle = shade(face.color, -0.7);
+  ctx.fillRect(14, 14, 484, band - 14);
+  const motif = tableImage(face.image, onReady);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (motif) drawMotif(ctx, motif, { x: 14, y: 14, w: 484, h: band - 14 }, 0);
+  else {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 180px system-ui, "Noto Color Emoji", sans-serif';
+    ctx.fillText(mathToPlain(face.center), 256, band / 2 + 10);
+  }
+  ctx.fillStyle = gradient(band, band + 84, shade(face.color, -0.25), shade(face.color, -0.6));
+  ctx.fillRect(14, band, 484, 84);
+  ctx.fillStyle = '#c99a5b';
+  ctx.fillRect(14, band - 4, 484, 5);
+  ctx.fillRect(14, band + 82, 484, 5);
+  ctx.fillStyle = '#ffffff';
+  text(face.caption ?? '', 256, band + 33, 456, 44, 700, 'Georgia');
+  text(face.header ?? '', 256, band + 66, 440, 22, 500);
   stats.forEach((stat, i) => {
-    const y = 508 + i * row;
-    ctx.fillStyle = stat.chosen ? '#ffd45e' : i % 2 ? 'rgba(0,0,0,0)' : 'rgba(70,40,10,0.07)';
-    box(24, y, 464, row - 3, 10);
+    const y = first + i * row;
+    ctx.fillStyle = stat.chosen ? '#ffd45e' : 'rgba(110,75,30,0.1)';
+    box(28, y, 456, row - 4, 10);
     ctx.fill();
-    ctx.fillStyle = stat.chosen ? '#1d1510' : '#5a4a3a';
+    ctx.fillStyle = '#2b1f14';
     ctx.textAlign = 'left';
-    text(stat.label, 38, y + row / 2, 240, 30, 600);
-    ctx.fillStyle = '#1d1510';
+    text(stat.label, 42, y + row / 2 - 1, 236, 30, 500);
     ctx.textAlign = 'right';
-    text(stat.value, 476, y + row / 2, 190, 32, 800);
+    text(stat.value, 472, y + row / 2 - 1, 196, 33, 800);
   });
+  ctx.restore();
+  // Edelstein oben links mit der Nummer.
+  ctx.beginPath();
+  [[64, 18], [108, 42], [108, 92], [64, 116], [20, 92], [20, 42]].forEach(([x, y], i) => (i ? ctx.lineTo(x!, y!) : ctx.moveTo(x!, y!)));
+  ctx.closePath();
+  ctx.fillStyle = gradient(18, 116, shade(face.color, 0.5), face.color, shade(face.color, -0.45));
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  text(face.corner, 64, 68, 76, 40, 800);
   return canvas;
 }
 
