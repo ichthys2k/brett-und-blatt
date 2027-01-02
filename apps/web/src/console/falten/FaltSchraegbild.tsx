@@ -1,6 +1,6 @@
 import { randomSeed, Rng } from '@brett-und-blatt/engine';
 import { KnsBanner, KnsButton, KnsSection } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Level } from '../../lib/faltAufgaben';
 import { checkDrawing, cuboidLines, givenLines, ruleDrawing, RULES, SHEET, sketchDims, type Line, type Point, type Rule } from '../../lib/schraegbild';
 
@@ -72,6 +72,8 @@ export function DrawTask({ level, onSolved, fromGiven }: SketchProps & { fromGiv
   const [dashed, setDashed] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof checkDrawing> | null>(null);
   const [solution, setSolution] = useState(false);
+  // Jede Aufgabe zählt nur einmal, auch wenn man noch einmal auf „Prüfen“ tippt.
+  const counted = useRef(false);
   const given = fromGiven ? givenLines(dims, level) : [];
   const [a, b, c] = dims;
   const point = (p: Point) => {
@@ -89,7 +91,10 @@ export function DrawTask({ level, onSolved, fromGiven }: SketchProps & { fromGiv
   const check = () => {
     const r = checkDrawing([...given, ...lines], cuboidLines(dims), !fromGiven);
     setResult(r);
-    if (r.ok && !solution) onSolved(fromGiven ? 'finish' : 'draw');
+    if (r.ok && !solution && !counted.current) {
+      counted.current = true;
+      onSolved(fromGiven ? 'finish' : 'draw');
+    }
   };
   return (
     <KnsSection
@@ -127,6 +132,7 @@ export function DrawTask({ level, onSolved, fromGiven }: SketchProps & { fromGiv
         </KnsButton>
         <KnsButton
           onClick={() => {
+            counted.current = false;
             setDims(make());
             clear();
           }}
