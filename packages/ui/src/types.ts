@@ -89,6 +89,8 @@ export interface BoardProps<V, M> {
     seats: Partial<Record<SeatId, string>>;
     host: string | null;
     speaking?: SeatId | 'host' | null;
+    /** Läuft gerade eine Aufnahme: Mundformen je Bild (`mouthTrack`) ab `startedAt` (`performance.now()`). */
+    voice?: { seat: SeatId; track: Uint8Array; startedAt: number } | null;
     /** So heißt der Gastgeber gerade (F6: bis das Geheimnis gelüftet ist „Der Gastgeber“). */
     hostName?: string;
     table?: QuietTable;
