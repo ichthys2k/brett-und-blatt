@@ -24,6 +24,7 @@ import {
   type Points,
 } from 'three';
 import { useGrafik } from '../grafik';
+import { strahlenGewaehlt, WALDLICHT } from '../leuchten/strahlen';
 import { HIMMEL_SPIEGEL, himmelLicht } from '../stoffe/himmel';
 import { Himmel } from './Himmel';
 import { Lichtbahnen } from './Lichtbahnen';
@@ -54,6 +55,8 @@ export interface AtmosphaereProps {
   grundWetter?: LandWetter | undefined;
   /** Echte Sonnenschatten um den Fokus (nur hohe Grafikstufen). */
   schatten?: boolean;
+  /** Wie dicht hier Bäume stehen (0…1), für Lichtstrahlen außerhalb der Landschaften mit `lichtbahnen`. */
+  walddichte?: ((x: number, z: number) => number) | undefined;
 }
 
 /** Dunst am Blickpunkt (0…1) für Bodennebel und Nebelmeer; `Atmosphaere` schreibt ihn. */
@@ -197,7 +200,7 @@ function gleichHell(c: Color): void {
   c.multiplyScalar(1 / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
 }
 
-export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter, schatten = false }: AtmosphaereProps) {
+export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, nebel, weite = 90, onKlang, niederschlag = 1, wolken = true, grundWetter, schatten = false, walddichte }: AtmosphaereProps) {
   const scene = useThree((s) => s.scene);
   const grafik = useGrafik();
   const tonOben = useMemo(() => new Color(), []);
@@ -224,6 +227,7 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
       BODEN_WETTER.uNass.value = BODEN_WETTER.uSchneeDecke.value = BODEN_WETTER.uWolkenSchatten.value = BODEN_WETTER.uWetterAn.value = 0;
       KENNEY_WIND.uWind.value.set(0, 0);
       DUNST.uDunst.value = 0;
+      WALDLICHT.wald = 0;
     };
   }, [scene, farbe, fog]);
 
@@ -331,6 +335,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
     const [wx, wy, wz] = h.sonnenOrt;
     wald.current.staerke = imWald * h.tag * (1 - grauDa) * (wy > 0.1 ? 1 : 0);
     wald.current.sonne = [wx, Math.max(0.5, wy), wz];
+    const strahlenWald = wolken ? Math.max(imWald, walddichte?.(x, z) ?? 0) * Math.max(0, 1 - h.nacht) * (1 - grauDa) * (wy > 0.1 ? 1 : 0) : 0;
+    WALDLICHT.wald += (strahlenWald - WALDLICHT.wald) * k;
     // Dunst: Länder mit trockenem Sandwetter bleiben klar.
     const trocken = (landschaften ?? []).reduce((m, l) => (l.wetter?.sand ? Math.max(m, landschaftsAnteil(l, x, z)) : m), 0);
     const duenst = wolken ? dunst({ nebel: Math.max(wetter.nebel, land?.nebel ?? 0), daemmer, nacht: nachtAnteil, nass: BODEN_WETTER.uNass.value, sand: Math.max(sandDa, trocken), schnee: schneeDa }) : 0;
@@ -375,7 +381,8 @@ export function Atmosphaere({ stimmung, wirkungen, landschaften, zierde, fokus, 
         <directionalLight ref={sonne} position={[120, 220, 80]} intensity={1.9} />
       </group>
       {schatten && <Sonnenschatten sonne={sonne} traeger={lichtTraeger} fokus={fokus} />}
-      {wolken && grafik.stufe >= 3 && !amFinger && (
+      {/* Mit den Strahlen aus der Nachbearbeitung (Testlink) entfallen die schlichten Bänder. */}
+      {wolken && grafik.stufe >= 3 && !amFinger && !strahlenGewaehlt() && (
         <Lichtbahnen
           fokus={fokus}
           lies={(s) => {

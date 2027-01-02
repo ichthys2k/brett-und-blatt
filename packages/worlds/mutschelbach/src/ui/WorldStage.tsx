@@ -139,6 +139,8 @@ import type { SchlittenNachricht } from '../schlitten/gemeinsam';
 import { useSchlittenFreunde } from './useSchlittenFreunde';
 import { useSchlittenKlang } from './useSchlittenKlang';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
+import { strahlenGewaehlt } from '@brett-und-blatt/welt3d/strahlen';
+import { istBaum, walddichteAus } from '../walddichte';
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { STIMMUNG_TAG, WIRKUNGEN, type Wirkung } from '@brett-und-blatt/weltbau';
@@ -468,6 +470,11 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       wildSource.clear(new Set());
     };
   }, [werkFrei, welt, biome, schlichterWald]);
+  // Nur für den Testlink der Lichtstrahlen: wo außer in den Waldländern noch Bäume dicht stehen.
+  const walddichte = useMemo(
+    () => (strahlenGewaehlt() ? walddichteAus([{ orte: [...welt.teile, ...biome.gross].filter((p) => istBaum(p.model)).map((p) => ({ x: p.pos[0], z: p.pos[2] })), je: 1 }, { orte: traufWald(12), je: 4 }]) : undefined),
+    [welt, biome],
+  );
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
   const tiere = useMemo(() => tierRaum(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
@@ -862,6 +869,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       </group>
       <Atmosphaere
         schatten={zierat}
+        walddichte={neben ? undefined : walddichte}
         stimmung={neben ? STIMMUNG_TAG : welt.stimmung}
         wirkungen={neben ? neben.wirkungen : schauer ? [...(wirkungen ?? []), SCHAUER] : festWirkungen}
         niederschlag={schauer ? (wenig ? 0.25 : 0.45) : 1}
