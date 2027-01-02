@@ -54,17 +54,3 @@ export function mitWind<M extends Material>(material: M): M {
   material.customProgramCacheKey = () => `${schluessel}|wind`;
   return material;
 }
-
-/** Dasselbe für die Tuschekontur (`LineMaterial`), damit die Linien am Baum bleiben. */
-export function mitWindKontur<M extends Material>(material: M): M {
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, KENNEY_WIND);
-    shader.vertexShader =
-      `attribute float instanceWiegenStart;\nattribute float instanceWiegenEnd;\n${GLSL_KOPF}\n` +
-      shader.vertexShader
-        .replace('vec4( instanceStart, 1.0 )', 'vec4( instanceStart + windVersatz( instanceStart, instanceWiegenStart ), 1.0 )')
-        .replace('vec4( instanceEnd, 1.0 )', 'vec4( instanceEnd + windVersatz( instanceEnd, instanceWiegenEnd ), 1.0 )');
-  };
-  material.customProgramCacheKey = () => 'kontur-wind';
-  return material;
-}
