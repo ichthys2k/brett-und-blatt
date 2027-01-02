@@ -6,6 +6,7 @@ packages:
   - packages/rtc
   - packages/brezelbach
   - packages/hof
+  - packages/helfer
   - packages/quests
   - packages/hud
   - packages/schach3d

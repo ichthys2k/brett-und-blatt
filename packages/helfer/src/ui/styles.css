@@ -1,0 +1,111 @@
+.bub-hlf {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+.bub-hlf-stage {
+  position: relative;
+  height: clamp(140px, 27dvh, 280px);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #24352b;
+}
+.bub-hlf-loading {
+  padding: 1rem;
+  color: #fff;
+}
+.bub-hlf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.bub-hlf-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.bub-hlf-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bub-hlf-sum {
+  font-size: 1rem;
+  font-weight: 400;
+}
+.bub-hlf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.bub-hlf-row > * {
+  flex: 1 1 8rem;
+}
+.bub-hlf-sheet {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.bub-hlf-sheet caption {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.bub-hlf-sheet tr {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.bub-hlf-sheet th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bub-hlf-last {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+.bub-hlf-total {
+  text-align: right;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.bub-hlf-out {
+  opacity: 0.5;
+}
+.bub-hlf-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.bub-hlf-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: 0.3rem;
+}
+.bub-hlf-who {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+.bub-hlf-stepper button {
+  min-height: 44px;
+}
+/* Quer auf dem Handy: Tisch links, Knöpfe rechts daneben. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bub-hlf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .bub-hlf-stage {
+    position: sticky;
+    top: 0;
+    height: min(62dvh, 280px);
+  }
+  .bub-hlf-stage + .bub-hlf-side {
+    grid-column: 2;
+  }
+  .bub-hlf-side:only-child {
+    grid-column: 1 / -1;
+  }
+}

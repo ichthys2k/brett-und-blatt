@@ -1,4 +1,5 @@
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
+import { sheetLeader, sheetTotals } from '@brett-und-blatt/helfer';
 import { describe, expect, it, test } from 'vitest';
 import { gameModule, type TableMatchMove, type TableMatchState } from '../src';
 
@@ -39,6 +40,49 @@ describe('Tischpartie', () => {
     expect([...winners].sort()).toEqual([0, 1]);
     expect(gameModule.playerView(play(2, []), 0).seed).toBe('');
   });
+});
+
+describe('Helfer', () => {
+  const all = { dice: '2w6', hourglass: '60', sheet: 'low' };
+  const start = () => gameModule.setup(2, all, 'helfer');
+
+  it('ohne Helfer bleibt der Spielstand wie früher', () => {
+    const state = gameModule.setup(2, { dice: 'off', hourglass: 'off', sheet: 'off' }, 'x');
+    expect(state).not.toHaveProperty('helpers');
+    expect(gameModule.legalMoves(state, 0).map((m) => m.type)).toEqual(['claim', 'claim', 'claim', 'claim', 'give']);
+  });
+
+  it('würfelt aus dem Startwert, für alle gleich', () => {
+    const roll = () => gameModule.applyMove(start(), 1, { type: 'roll' }).state;
+    expect(roll().helpers!.dice!.values).toEqual(roll().helpers!.dice!.values);
+    expect(roll().helpers!.dice!.values!.every((v) => v >= 1 && v <= 6)).toBe(true);
+    expect(gameModule.playerView(roll(), 0).helpers).toEqual(roll().helpers);
+  });
+
+  it('die Sanduhr läuft über einen verzögerten Systemzug ab', () => {
+    const running = gameModule.applyMove(start(), 0, { type: 'glass', action: 'start' }).state;
+    expect(gameModule.currentPlayers(running)).toContain('system');
+    expect(gameModule.systemDelayMs!(running)).toBe(60_000);
+    const again = gameModule.applyMove(running, 1, { type: 'glass', action: 'start' }).state;
+    expect(gameModule.systemTimerKey!(again)).not.toBe(gameModule.systemTimerKey!(running));
+    const done = gameModule.applyMove(again, 'system', { type: 'glassEnd' }).state;
+    expect(done.helpers!.glass).toMatchObject({ running: false, finished: true });
+    expect(gameModule.currentPlayers(done)).not.toContain('system');
+  });
+
+  it('der Zettel sammelt Runden, prüft Eingaben und verwirft einen offenen Vorschlag', () => {
+    let state = gameModule.applyMove(start(), 0, { type: 'claim', outcome: 0 }).state;
+    state = gameModule.applyMove(state, 0, { type: 'round', points: [5, -2] }).state;
+    expect(state.claim).toBeNull();
+    state = gameModule.applyMove(state, 1, { type: 'round', points: [1, 1] }).state;
+    expect(sheetTotals(state.helpers!.sheet!, 2)).toEqual([6, -1]);
+    // Wenige Punkte gewinnen.
+    expect(sheetLeader(state.helpers!.sheet!, state.active)).toBe(1);
+    expect(gameModule.isLegal!(state, 0, { type: 'round', points: [1] })).toBe(false);
+    expect(gameModule.isLegal!(state, 0, { type: 'round', points: [1.5, 0] })).toBe(false);
+  });
+
+  for (const check of gameContractChecks({ ...gameModule, savedOptions: all, options: gameModule.options.map((o) => ({ ...o, default: all[o.id as keyof typeof all] })) })) test(`mit Helfern: ${check.name}`, check.run);
 });
 
 describe('Vertrag für Spielmodule', () => {
