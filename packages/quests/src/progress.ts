@@ -28,6 +28,8 @@ export function goalMatches(match: GoalMatch, event: QuestEvent): boolean {
       const e = event as Extract<QuestEvent, { kind: 'answerCorrect' }>;
       if (match.packId !== undefined && match.packId !== e.packId) return false;
       if (match.topic !== undefined && match.topic !== e.topic) return false;
+      if (match.topics && (!e.topic || !match.topics.includes(e.topic))) return false;
+      if (match.gameIds && (!e.gameId || !match.gameIds.includes(e.gameId))) return false;
       return true;
     }
     case 'worldEvent': {

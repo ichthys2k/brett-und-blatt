@@ -4774,6 +4774,28 @@ body:has(.bub-3d-table, .ch-3d-board) .kns-reward-layer {
   display: none;
 }
 
+/* Eigene Quests mit mehreren Aufgaben (#1658): im Hochformat stehen „Bearbeiten“ und die Knöpfe darunter, sonst bliebe für den Text ein schmaler Streifen. */
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-custom-quest {
+  flex-direction: column;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-custom-quest .kns-list-main {
+  flex-wrap: wrap;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-custom-quest .kns-list-text {
+  flex: 1 1 70%;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-custom-quest .kns-list-trailing {
+  margin-left: auto;
+}
+
+:root[data-shell='console'][data-kns-layout='portrait'] .kns-custom-quest .kns-list-actions {
+  justify-content: flex-end;
+  padding: 0 calc(1 * var(--kns-u)) calc(1 * var(--kns-u));
+}
+
 /* Auch der Titel einer Quest darf umbrechen (Klassenaufgaben tragen Spiel und Paketname): sonst steht auf dem Handy nur „Schach mit „Rö…“. */
 :root[data-shell='console'] .kns-list-text:has(.kns-quest-meta) .kns-list-title {
   overflow: visible;

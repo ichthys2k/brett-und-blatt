@@ -410,7 +410,7 @@ export function usePassRecorder(options: {
     }
     // Quests (#1667): richtig beantwortete Lernfragen zählen als Ereignis `answerCorrect` im eigenen Pass (nur Zähler und Themen-Schlüssel).
     try {
-      if (learning) countLearnAnswers({ seats, options: session.config.options, report: (seat) => learning.report(view, seat), ...(online ? { online: { yourSeat: online.yourSeat, tournament: online.tournament } } : {}), at: now });
+      if (learning) countLearnAnswers({ gameId, seats, options: session.config.options, report: (seat) => learning.report(view, seat), ...(online ? { online: { yourSeat: online.yourSeat, tournament: online.tournament } } : {}), at: now });
     } catch {
       // Zugabe, darf nie stören
     }

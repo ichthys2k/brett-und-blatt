@@ -13,7 +13,7 @@ export type QuestEvent =
       botLevel?: 'easy' | 'medium' | 'hard';
     }
   /** `topic`: Schlüssel des Themas aus `topicKey` (nie der Stoff selbst, nie die Frage oder Antwort). */
-  | { kind: 'answerCorrect'; at: number; packId?: string; topic?: string }
+  | { kind: 'answerCorrect'; at: number; packId?: string; topic?: string; gameId?: string }
   | { kind: 'worldEvent'; at: number; worldId: string; name: string; count?: number }
   | { kind: 'familyConfirmed'; at: number; questId: string }
   /** Ein Schloss einer Rätselkette ist aufgegangen (#1770); `lock` zählt ab 1. Nie ein Fehlversuch, nie eine Zeit. */
@@ -36,7 +36,7 @@ export type GoalMatch =
       /** Mindeststufe des Bots: `medium` erfüllen medium und hard. */
       minBotLevel?: 'medium' | 'hard';
     }
-  | { kind: 'answerCorrect'; packId?: string; topic?: string }
+  | { kind: 'answerCorrect'; packId?: string; topic?: string; /** Eines dieser Themen. */ topics?: string[]; /** Nur in diesen Spielen (der Karteikasten hat keines). */ gameIds?: string[] }
   | { kind: 'worldEvent'; worldId?: string; name: string }
   | { kind: 'familyConfirmed' }
   | { kind: 'lockOpened'; chainId: string; lock?: number }

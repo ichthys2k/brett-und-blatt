@@ -172,3 +172,64 @@ describe('Gemeinsames Ziel (Q6)', () => {
     expect(mergeContributions(mergeContributions(a, b), a)).toEqual(mergeContributions(a, b));
   });
 });
+
+describe('Genauere Quests (#1658): mehrere Aufgaben, Spiele, Welten, Themen', () => {
+  const detailed: CustomQuest = {
+    ...base,
+    id: 'genau-1',
+    by: 'teacher',
+    tpl: 'partien',
+    n: 2,
+    games: ['chess', 'mill'],
+    more: [
+      { tpl: 'welt', n: 3, deed: 'gipfelhuepfer/star' },
+      { tpl: 'antworten', n: 2, topic: { name: 'Brüche' }, games: ['treasure-ladder'] },
+    ],
+  };
+  for (const check of customContractChecks([detailed, { v: 1, id: 'genau-2', tpl: 'antworten', n: 4, title: 'Mein Stoff', by: 'family', topic: { name: 'Bruchheft', own: true, also: ['Kürzen'] } }])) it(check.name, check.run);
+
+  it('nennt Spiele, Welt und Thema und verlangt alle Aufgaben', () => {
+    const def = customQuestDef(detailed, 'eigen', { game: (id) => ({ chess: 'Schach', mill: 'Mühle', 'treasure-ladder': 'Schatzleiter' })[id] ?? id });
+    expect(def.goals.map((g) => g.text)).toEqual(['Spiele 2 Partien in Schach oder Mühle zu Ende', 'Sammle 3 Sterne im Gipfelhüpfer', 'Beantworte 2 Fragen zu „Brüche“ in Schatzleiter richtig']);
+    expect(def.goals.map((g) => g.id)).toEqual(['ziel', 'ziel2', 'ziel3']);
+    const finish = (gameId: string) => ({ kind: 'gameFinished' as const, at: 1, gameId, mode: 'solo' as const, outcome: 'win' as const, rated: false });
+    let state = emptyQuestState();
+    for (const event of [finish('go'), finish('chess'), finish('mill'), { kind: 'worldEvent' as const, at: 2, worldId: 'gipfelhuepfer', name: 'star', count: 3 }]) state = applyQuestEvent(state, [def], event).state;
+    expect(state.progress[def.id]).toMatchObject({ ziel: { n: 2 }, ziel2: { n: 3 } });
+    expect(state.done[def.id]).toBeUndefined();
+    for (let i = 0; i < 2; i++) state = applyQuestEvent(state, [def], { kind: 'answerCorrect', at: 3, topic: 'brueche', gameId: 'treasure-ladder' }).state;
+    expect(state.done[def.id]).toBe(3);
+  });
+
+  it('teilt neue Felder nur als 2q~, alte Quests unverändert als 1q~', () => {
+    const code = encodeCustomQuest(detailed)!;
+    expect(code.startsWith('2q~')).toBe(true);
+    expect(decodeCustomQuest(code)).toEqual(detailed);
+    expect(encodeCustomQuest(base)!.startsWith('1q~')).toBe(true);
+    expect(decodeCustomQuest('2q~kaputt')).toBeNull();
+  });
+
+  it('Kinder geben keine Namen aus eigenen Paketen weiter', () => {
+    const child: CustomQuest = { v: 1, id: 'kind-9', tpl: 'antworten', n: 5, title: 'Kluge Antworten', by: 'child', topic: { name: 'Mein Heft', own: true } };
+    expect(customProblem(child)).toBeNull();
+    expect(customShareProblem(child)).toMatch(/eigenen Paketen/);
+    expect(encodeCustomQuest(child)).toBeNull();
+    expect(customShareProblem({ ...child, topic: { name: 'Brüche' } })).toBeNull();
+  });
+
+  it('lehnt Unpassendes ab', () => {
+    const bad: Partial<CustomQuest>[] = [
+      { more: [{ tpl: 'partien', n: 1 }, { tpl: 'partien', n: 1 }, { tpl: 'partien', n: 1 }] },
+      { more: [] },
+      { more: [{ tpl: 'welt', n: 1 }] },
+      { more: [{ tpl: 'welt', n: 1, deed: 'kloetzchenland/erfunden' }] },
+      { more: [{ tpl: 'partien', n: 1 }], coop: 'family' },
+      { games: ['a', 'a'] },
+      { games: [] },
+      { topic: { name: 'Brüche' } },
+      { tpl: 'antworten', topic: { name: 'mail@x.de' } },
+      { tpl: 'antworten', games: ['chess', 'mill'] },
+    ];
+    for (const extra of bad) expect(customProblem({ ...base, ...extra }), JSON.stringify(extra)).not.toBeNull();
+  });
+});
