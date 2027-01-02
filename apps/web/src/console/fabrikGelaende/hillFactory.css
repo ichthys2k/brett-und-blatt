@@ -172,7 +172,9 @@
 .hfa-zustand::before { content: '✓ '; }
 .hfa-zustand[data-gut='nein']::before { content: '! '; }
 @media (max-height: 420px) {
-  .hfa-karte { max-height: 40vh; }
+  /* Bis unter die Plaketten oben; die Knöpfe unten bleiben beim Rollen stehen, sonst sind sie abgeschnitten. */
+  .hfa-karte { max-height: max(40vh, calc(100dvh - 180px)); }
+  .hfa-karte .hfa-knoepfe { position: sticky; bottom: -10px; margin-bottom: -10px; padding: 4px 0 10px; background: var(--color-bg, #f3eee5); }
   .hfa-bauhaus { padding: 4px; gap: 2px; }
   /* Bild neben dem Namen, so passen mehr Häuser übereinander. */
   .hfa-kachel { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 4px; min-height: 46px; text-align: left; }
@@ -338,4 +340,6 @@
   .hfa-leiste .hfa-werkzeug { min-width: 0; padding: 0 3px; font-size: 12px; }
   /* Beim Graben liegt unten die Werkzeugleiste, oft zweireihig: Dann steht unsere oben, sonst verdeckt sie Plätze und Figur. */
   :root:has(.hud-hotbar) .ezw-zu-fuss.hill-zu-fuss:has(> .hfa-leiste) { top: calc(env(safe-area-inset-top) + 178px); bottom: auto; margin-bottom: 0; }
+  /* Spricht Mats, ruht der neue Bauplatz: Sonst reicht der Stapel bis über das Questkärtchen. */
+  :root:has(.hud-hotbar) .hill-zu-fuss:has(> .hfa-mats) > .hfa-neu { display: none; }
 }
