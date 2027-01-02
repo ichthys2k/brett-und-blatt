@@ -546,7 +546,14 @@
   .kzl-ansichten { top: 14rem; }
 }
 @media (max-height: 500px) {
-  .kzl-ansichten { left: 7rem; top: 3.9rem; max-height: calc(100% - 9rem); padding: 0.2rem 0.4rem; }
+  .kzl-ansichten { left: 7rem; top: 3.9rem; width: 15rem; max-height: calc(100% - 4.4rem); padding: 0.2rem 0.4rem; display: grid; grid-template-columns: 1fr 5rem; align-content: start; column-gap: 0.25rem; }
+  .kzl-ansichten-knoepfe { grid-area: 1 / 2; }
+  .kzl-ansichten-kopf { grid-area: 1 / 1; }
+  .kzl-ansichten-reihe, .kzl-ansichten p { grid-column: 1 / -1; }
   .kzl-ansicht-bild { grid-template-columns: repeat(3, 0.8rem); grid-auto-rows: 0.8rem; }
   .kzl-ansichten p { margin: 0.2rem 0; font-size: 0.68rem; }
+}
+/* Mit offenem Baukasten (E ist die Taste, die die Maus freigibt) bleiben Tipp und „Nächster Bau“ anklickbar, wo beides nebeneinander passt. */
+@media (min-width: 1100px) {
+  body:has(.hud-window-layer) .kzl-ansichten { z-index: 61; }
 }

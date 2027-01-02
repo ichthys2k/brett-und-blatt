@@ -31,24 +31,6 @@ export function feldBlock({ origin, vor }: Feld, u: number, h: number, d: number
 
 const seite = [0, 1, 2] as const;
 
-/** Der Platz ist frei (auch eine Schicht darüber) und hat festen Boden. */
-export function feldFrei(feld: Feld, fest: (x: number, y: number, z: number) => boolean): boolean {
-  return seite.every((u) => seite.every((d) => fest(...feldBlock(feld, u, -1, d)) && [0, 1, 2, 3].every((h) => !fest(...feldBlock(feld, u, h, d)))));
-}
-
-/** Der nächste ebene, freie Platz vor der Figur (auch ein paar Blöcke weiter, seitlich, eine Stufe höher oder tiefer). */
-export function feldSuchen(pos: readonly [number, number, number], blick: readonly [number, number], fest: (x: number, y: number, z: number) => boolean): Feld | null {
-  const basis = feldVor(pos, blick);
-  const [vx, vz] = basis.vor;
-  for (const weit of [0, 1, 2, 3, 4])
-    for (const quer of [0, -1, 1, -2, 2, -3, 3])
-      for (const hoch of [0, -1, 1]) {
-        const feld: Feld = { vor: basis.vor, origin: [basis.origin[0] + vx * weit - vz * quer, basis.origin[1] + hoch, basis.origin[2] + vz * weit + vx * quer] };
-        if (feldFrei(feld, fest)) return feld;
-      }
-  return null;
-}
-
 export interface Ansichten {
   /** Zeilen von oben nach unten. */
   vorne: boolean[][];
@@ -69,12 +51,20 @@ export function ansichtenVon(belegt: (u: number, h: number, d: number) => boolea
 
 export const gleicheAnsicht = (a: boolean[][], b: boolean[][]): boolean => a.every((row, r) => row.every((v, c) => v === b[r]![c]));
 
-/** Eine neue Aufgabe: vier bis sechs Türme verschiedener Höhe (`hoehen[d][u]`). */
-export function neueHoehen(random: () => number): number[][] {
+/** Wie viele Türme ein Bau hat und wie hoch sie höchstens sind: erst leicht, dann wie in der Aufgabe im Heft. */
+const STUFEN = [
+  { min: 3, max: 3, hoehe: 2 },
+  { min: 4, max: 4, hoehe: ANSICHTEN_HOEHE },
+  { min: 5, max: 6, hoehe: ANSICHTEN_HOEHE },
+] as const;
+
+/** Eine neue Aufgabe für Bau `stufe` (ab 1): Türme verschiedener Höhe (`hoehen[d][u]`). */
+export function neueHoehen(random: () => number, stufe = 3): number[][] {
+  const { min, max, hoehe } = STUFEN[Math.min(stufe, STUFEN.length) - 1]!;
   for (;;) {
-    const h = seite.map(() => seite.map(() => (random() < 0.5 ? 1 + Math.floor(random() * ANSICHTEN_HOEHE) : 0)));
+    const h = seite.map(() => seite.map(() => (random() < 0.5 ? 1 + Math.floor(random() * hoehe) : 0)));
     const tuerme = h.flat().filter((v) => v > 0);
-    if (tuerme.length >= 4 && tuerme.length <= 6 && new Set(tuerme).size >= 2) return h;
+    if (tuerme.length >= min && tuerme.length <= max && new Set(tuerme).size >= 2) return h;
   }
 }
 

@@ -57,6 +57,7 @@ import { t } from '../../i18n';
 import { pageAddress, navigate, paths } from '../../lib/router';
 import { countWorldEvent } from '../../lib/questStore';
 import { useWorldQuestChip } from '../../lib/questChip';
+import { useQuestVoice, type VoiceItem } from '../../lib/questVoice';
 import { useHudSounds } from '../../lib/hudSound';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
@@ -87,6 +88,8 @@ const ConsoleFigure = lazy(() => import('../pass/ConsoleFigure').then((m) => ({ 
  * Lädt die jeweilige 3D-Bühne (`WorldUiComponent`) erst bei Bedarf, damit `three` und `rapier`
  * außerhalb des Hauptbundles bleiben.
  */
+
+const KEINE_ZEILEN: readonly VoiceItem[] = [];
 
 export interface ConsoleWorldProps {
   /** Ankunftsort in der Stadt aus dem Link (`?ziel=…`). */
@@ -139,6 +142,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
   const tradeOn = useFeature('welten-tausch');
   const playerFigure = useFigure();
   const questChip = useWorldQuestChip(worldId);
+  // „Drei Ansichten“: Der Biber spricht mit seiner Stimme; fehlt die Aufnahme, liest der Vorleser.
+  const stimme = useQuestVoice(KEINE_ZEILEN);
   // Geschichten (#2452): die Mühle an der Echaz und der Markttag in der Stadt.
   const pferde = useMemo(() => !/[?&]pferd=0(&|$)/.test(window.location.hash), []);
   const geschichten = useGeschichten(worldId === LOBBY_WORLD_ID, pferde);
@@ -856,6 +861,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false, mode, karte
           onSoundLoop={(name, volume) => sound.setLoop(name, volume)}
           onSoundPreload={(names) => sound.preload(names)}
           onGameEvent={(name) => countWorldEvent(worldId, name)}
+          onSagt={(speaker: string, text: string) => stimme.speaks && stimme.say([{ speaker, text, fallback: true }])}
           {...(questChip !== undefined ? { quest: questChip } : {})}
           onOpenGame={(gameId: string, mode?: 'local' | 'online', params?: Readonly<Record<string, string>>, zurueckAn?: string) => void handleOpenGame(gameId, mode, params, zurueckAn)}
           onOpenPortal={handleOpenPortal}
