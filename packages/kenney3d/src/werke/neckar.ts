@@ -12,6 +12,9 @@ const WEISS: F = [244, 240, 230];
 const MAUER: F = [172, 156, 128];
 const LAUB: F = [86, 128, 56];
 
+/** So weit reichen Ufermauer, Turm und Weidenstamm unter die Standfläche: am Ufer fällt der Boden bis ins Flussbett. */
+const FUSS = 4.5;
+
 /** Ein Haus: Wand, Fenster mit Rahmen (und Läden), Dach als Giebel zum Fluss (`z`) oder Traufe zum Fluss (`x`). */
 function haus(b: Netz, x: number, y: number, z: number, w: number, h: number, d: number, wand: F, dach: F, form: 'x' | 'z' | 'walm', firsthoehe: number, laden?: F): void {
   b.box(x, y, z, w, h, d, wand);
@@ -73,7 +76,7 @@ function stiftskirche(b: Netz): void {
 }
 
 function weide(b: Netz, x: number, z: number): void {
-  b.prisma(x, 0, z, 6, 0.45, 0.3, 3.2, [102, 82, 58]);
+  b.prisma(x, -FUSS, z, 6, 0.45, 0.3, 3.2 + FUSS, [102, 82, 58]);
   b.loft([[x, 2.6, z, 2.3, 1.7], [x, 4, z, 2.5, 1.9], [x, 5.2, z, 1.6, 1.3], [x, 5.9, z, 0.2, 0.2]], 10, [126, 164, 72], 0.12, 3);
   // Hängende Zweige.
   for (let i = 0; i < 46; i += 1) {
@@ -87,9 +90,9 @@ function weide(b: Netz, x: number, z: number): void {
 
 export function neckar(b: Netz): void {
   // Ufermauer und Hecken.
-  b.box(0, 0, -10.8, 28.6, 1.7, 1, MAUER);
+  b.box(0, -FUSS, -10.8, 28.6, 1.7 + FUSS, 1, MAUER);
   b.box(0, 1.7, -10.8, 28.6, 0.18, 1.2, [196, 182, 156]);
-  b.box(0, 0, -17, 28.6, 1.7, 11.4, [118, 132, 84]);
+  b.box(0, -FUSS, -17, 28.6, 1.7 + FUSS, 11.4, [118, 132, 84]);
   for (let i = 0; i < 22; i += 3) {
     const x = -13.6 + i * 1.3;
     b.loft([[x, 0.3 + rauschen(i) * 0.4, -10.25, 0.6, 0.3], [x, 1 + rauschen(i + 4) * 0.4, -10.3, 0.65, 0.35], [x, 1.4 + rauschen(i + 8) * 0.5, -10.5, 0.2, 0.15]], 6, LAUB, 0.25, i);
@@ -101,7 +104,7 @@ export function neckar(b: Netz): void {
   gaube(b, -10.2, u + 3, -12.4);
   // Hölderlinturm: gelbes Haus mit rundem Turm zum Fluss.
   haus(b, -5.6, u - 1, -13.8, 5.4, 5.4, 3.8, [240, 204, 98], ZIEGEL_ALT, 'x', 2.6, [128, 138, 128]);
-  b.prisma(-3.1, 0, -11.6, 12, 1.75, 1.75, 6.3, [240, 204, 98]);
+  b.prisma(-3.1, -FUSS, -11.6, 12, 1.75, 1.75, 6.3 + FUSS, [240, 204, 98]);
   for (const y of [2.6, 4.5]) for (const s of [-0.65, 0.65]) { b.fenster(-3.1 + s, y, -9.98 - Math.abs(s) * 0.12, 0.6, 1.1, WEISS); b.fenster(-3.1 + s, y + 0.08, -9.96 - Math.abs(s) * 0.12, 0.44, 0.94, GLAS); }
   b.prisma(-3.1, 6.3, -11.6, 12, 2.15, 1.25, 1.1, SCHIEFER);
   b.prisma(-3.1, 7.4, -11.6, 12, 1.25, 0.12, 2.9, SCHIEFER);
