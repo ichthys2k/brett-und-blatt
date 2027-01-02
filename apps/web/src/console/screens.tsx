@@ -56,6 +56,7 @@ const ConsoleWeltbau = lazy(() => import('./mutschelbach/weltbau/ConsoleWeltbau'
 const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ default: m.ConsoleDorf })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
 const ConsoleFalten = lazy(() => import('./falten/ConsoleFalten').then((m) => ({ default: m.ConsoleFalten })));
+const ConsoleModule = lazy(() => import('./module/ConsoleModule').then((m) => ({ default: m.ConsoleModule })));
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleBackdropBuild = lazy(() => import('./kulissen/ConsoleBackdropBuild').then((m) => ({ default: m.ConsoleBackdropBuild })));
@@ -137,6 +138,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleBackdrops />);
     case 'backdropBuild':
       return later(<ConsoleBackdropBuild />);
+    case 'lernmodule':
+      return later(<ConsoleModule key={route.id ?? ''} {...(route.id ? { id: route.id } : {})} {...(route.list ? { list: route.list } : {})} {...(route.title ? { title: route.title } : {})} />);
     case 'faltwerkstatt':
       return later(<ConsoleFalten key={route.topic ?? ''} topic={route.topic} />);
     case 'learnTools':

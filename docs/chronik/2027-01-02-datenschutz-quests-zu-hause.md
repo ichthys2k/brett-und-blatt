@@ -1,0 +1,1 @@
+**2.1.2027 – Datenschutztext „Quests von zu Hause“ freigegeben (Refs #1655).** Cornelius hat den Text freigegeben und die Datenschutzseite als Ort gewählt. Der Absatz stand dort schon als nicht freigegebener Stand; ergänzt sind, was nicht gemeldet wird und was beim Lösen der Verbindung passiert (`apps/web/src/components/LegalTexts.tsx`, `docs/datenschutz-quest-familie.md`).

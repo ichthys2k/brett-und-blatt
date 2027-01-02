@@ -1,4 +1,5 @@
 import { setPairClipResolver, setPairImageResolver } from '../../../../packages/games/pairs/src/ui/imageResolver';
+import { setTableImageResolver } from '@brett-und-blatt/tisch3d/images';
 import { avatarClipUrls, avatarUrl } from './avatarArt';
 
 function indexByBasename(glob: Record<string, string>): Record<string, string> {
@@ -16,6 +17,9 @@ const DRACHENSPIEL_KARTEN = indexByBasename(
 );
 const DRACHENSPIEL_CHAMPIONS = indexByBasename(
   import.meta.glob<string>('../../../../packages/games/drachenspiel/src/ui/champions/*.webp', { eager: true, query: '?url', import: 'default' }),
+);
+const DRACHENSPIEL_TISCHE = indexByBasename(
+  import.meta.glob<string>('../../../../packages/games/drachenspiel/src/ui/tische/*.webp', { eager: true, query: '?url', import: 'default' }),
 );
 const BOTS = indexByBasename(
   import.meta.glob<string>('../../../../packages/ui/src/bots/portraits/bot-*.webp', { eager: true, query: '?url', import: 'default' }),
@@ -59,6 +63,8 @@ export function pairImageUrl(key: string): string | undefined {
       return DRACHENSPIEL_KARTEN[`bub-ds-${id}`];
     case 'drachenspiel-champ':
       return DRACHENSPIEL_CHAMPIONS[id];
+    case 'drachenspiel-tisch':
+      return DRACHENSPIEL_TISCHE[`tisch-${id}-quer`];
     case 'bot':
       return BOTS[`bot-${id}`];
     case 'jahrmarkt':
@@ -83,6 +89,8 @@ export function pairImageUrl(key: string): string | undefined {
 }
 
 setPairImageResolver(pairImageUrl);
+// Dieselben Motive auf den Karten am 3D-Tisch.
+setTableImageResolver(pairImageUrl);
 
 // Tierbilder im Memory bewegen sich wie die Profilbilder (nur Schlüssel `avatar:`); andere Bilder bleiben Standbilder.
 setPairClipResolver((key) => (key.startsWith('avatar:') ? avatarClipUrls(key.slice('avatar:'.length)) : []));

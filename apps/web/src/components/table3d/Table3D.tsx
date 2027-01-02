@@ -22,6 +22,7 @@ import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
 import { HandBar } from './HandBar';
+import './formulaPainter';
 import { useTablePointers, type TablePointers } from './pointers';
 import { useSchauplatz } from '../../lib/useSchauplatz';
 import { hatEntwurf, ladeEntwurf } from '../../lib/kulisseStore';
@@ -68,6 +69,10 @@ export interface Table3DProps {
   pointers?: TablePointers;
   /** Knopf oben links, der aus dem Spiel führt (zurück in die Stadt, ins Menü, vom Tisch). */
   leave?: { label: string; onLeave: () => void };
+  /** Eigene Leiste des Spiels (`GameUi.Hud3D`) statt der allgemeinen Handleiste. */
+  hud?: ReactNode;
+  /** Das Spiel zeichnet seine Handkarten selbst (`GameUi.HandCard3D`). */
+  handCard?: (card: string) => ReactNode;
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -362,6 +367,7 @@ interface Framing {
 
 /** Bildausschnitt nach dem Inhalt: flache Bretter von schräg oben, ein Gestell eher von vorn. */
 export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
+  if (cardGrid(spec)) return cardGridFraming(spec);
   const framing = baseFraming(spec, camera);
   // Nur eine Tafel: näher heran, damit die Frage groß und ganz zu lesen ist.
   if (signOnly(spec)) return { azimuth: 0, polar: 1.0, radius: 0.92, lookY: 0.09, lookZ: -0.03 };
@@ -377,6 +383,14 @@ export function framingFor(spec: TableSpec, camera?: BackdropCamera): Framing {
   // Wertige Bretter etwas näher heran, damit Maserung und Steine zu sehen sind.
   if (spec.zones.some((z) => (z.kind === 'points' || z.kind === 'grid') && z.finish && !(z.kind === 'points' && z.shape === 'hex')) && !spec.zones.some((z) => z.kind === 'supply' && (z.style === 'bowl' || z.style === 'lid'))) return { ...framing, radius: framing.radius * 0.86, lookZ: (framing.lookZ ?? 0) + 0.02 };
   return framing;
+}
+
+/** Memory: Karten fast von oben, damit jedes Motiv ganz und unverzerrt zu sehen ist. */
+const cardGrid = (spec: TableSpec) => spec.objects.some((o) => o.kind === 'tile' && o.shape === 'card');
+
+function cardGridFraming(spec: TableSpec): Framing {
+  const plate = spec.zones.flatMap((z) => (z.kind === 'grid' ? [z.plate] : []))[0] ?? [0.6, 0.5];
+  return { azimuth: 0, polar: 0.34, radius: Math.max(0.62, plate[1] * 1.5, plate[0] * 0.95), lookY: 0.02, lookZ: 0.015 };
 }
 
 function baseFraming(spec: TableSpec, camera?: BackdropCamera): Framing {
@@ -559,7 +573,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, hud, handCard }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -634,7 +648,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const [selection, setSelection] = useState<{ path: Spot[]; lit: Spot[]; cursor: Spot | null }>({ path: [], lit: [], cursor: null });
   useInputIntent((intent) => {
     const active = typeof document !== 'undefined' ? document.activeElement : null;
-    if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves, .bub-3d-question')) return false;
+    if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves, .bub-3d-question, .bub-3d-gamehud')) return false;
     // Auf einem Werkzeugknopf drückt A bzw. Eingabe den Knopf, nicht das Ziel auf dem Tisch.
     if (intent === 'confirm' && active.closest('.bub-3d-tools')) return false;
     if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right' || intent === 'confirm' || intent === 'cancel') return hub.emit(intent);
@@ -655,7 +669,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             {backdrop && (
               <backdrop.backdrop.Component spec={spec} footprint={backdrop.footprint} options={backdrop.options} onInteract={() => sound.play('stein-setzen')} />
             )}
-            <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={backdrop?.camera} />
+            <TableCamera resetKey={resetKey} home={framingFor(spec, backdrop?.camera)} limits={cardGrid(spec) ? undefined : backdrop?.camera} />
             {onStats && <SceneStatsProbe onStats={onStats} />}
             <PhysicsEnabledContext.Provider value={physicsOn}>
               {physicsOn ? (
@@ -678,9 +692,10 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       {spec && (
         <div className="bub-3d-bars">
           {!spec.question?.typed && <EntryBar spec={spec} onEnter={(move, field, value) => tableMoves.moves[move] !== undefined && onMove(withSet(tableMoves.moves[move], { field, value }))} />}
-          <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} onBusy={setOnHand} />
+          {!hud && <HandBar renderCard={handCard} spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} onBusy={setOnHand} />}
         </div>
       )}
+      {spec && hud && <div className="bub-3d-gamehud">{hud}</div>}
       {(spec?.question || (hull && quiz)) && (
         <div className="bub-3d-question">
           {spec?.question && <TableQuestionCard question={spec.question} onTyped={(text) => onMove({ type: spec.question!.typed!.type, text })} />}

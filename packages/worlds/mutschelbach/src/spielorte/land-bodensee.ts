@@ -4,7 +4,7 @@
  */
 import type { KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { landOrt, type Deko } from './land';
-import { KACHEL, NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt } from './teile';
+import { werkTeil, KACHEL, NATUR, TOWN, teil, type Bauwerk, type OrtTeil, type SpielOrt, nurMini } from './teile';
 
 type Farbe = readonly [number, number, number];
 const CASTLE = 'castle-kit';
@@ -118,22 +118,11 @@ const HAFEN = landOrt({
 /* ---------- Pfahlbauten ---------- */
 
 /** Haus auf Pfählen mit Schilfdach; der Boden liegt 1,6 m über dem Wasser. */
-function pfahlhaus(x: number, z: number, w: number, d: number): OrtTeil[] {
-  const out: OrtTeil[] = [];
-  for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) out.push(ding(TOWN, 'pillar-wood', x + sx * (w / 2 + 0.2), 0, z + sz * (d / 2 + 0.2), [1.6, 1.6, 1.6], HOLZ_DUNKEL, 0, true));
-  out.push(klotz(x, 1.6, z, w + 1, 0.22, d + 1, HOLZ_HELL), klotz(x, 1.82, z, w, 1.9, d, HOLZ), klotz(x, 1.82, z + d / 2 + 0.03, 0.9, 1.3, 0.1, DUNKEL));
-  out.push(dach(x, 3.72, z, w + 1.2, 3.2, d + 1.2, STROH), klotz(x, 6.6, z, 0.16, 0.9, 0.16, HOLZ_DUNKEL));
-  return out;
-}
+/** Ursprung des Pfahldorfs im See, von der Mitte des Schauplatzes aus. */
+const SEE_Z = 37;
 
 function pfahldorf(): Bauwerk {
-  const teile: OrtTeil[] = [klotz(0, 0, -15.5, 48, 0.14, 17, WASSER)];
-  const haeuser: readonly [x: number, z: number, w: number, d: number][] = [[-17, -13, 4, 3.4], [-9, -19, 4.4, 3.6], [0, -14, 5, 4], [9, -19.5, 4, 3.4], [17, -14, 4.4, 3.6]];
-  for (const [x, z, w, d] of haeuser) teile.push(...pfahlhaus(x, z, w, d));
-  // Stege: vom Ufer zum mittleren Haus und quer zwischen den Häusern.
-  for (let z = -6.5; z >= -11; z -= 1.5) teile.push(klotz(0, 1.45 - (z === -6.5 ? 1 : 0), z, 1.6, 0.18, 1.4, HOLZ_HELL));
-  for (let x = -16; x <= 16; x += 2) if (Math.abs(x) > 3) teile.push(klotz(x, 1.35, -13.4, 1.9, 0.18, 1.3, HOLZ_HELL));
-  for (let x = -16; x <= 16; x += 4) teile.push(klotz(x, 0, -13.4, 0.3, 1.35, 0.3, HOLZ_DUNKEL));
+  const teile: OrtTeil[] = [klotz(0, 0, -15.5, 48, 0.14, 17, WASSER), werkTeil('pfahlbauten', 0, 0)];
   teile.push(ding(NATUR, 'canoe', -6, 0.12, -9, 4, HOLZ_DUNKEL, 90), ding(NATUR, 'canoe', 12, 0.12, -9.5, 3.6, HOLZ, 90));
   return { name: 'dorf', teile };
 }
@@ -151,7 +140,8 @@ const PFAHLBAUTEN = landOrt({
   id: 'pfahlbauten',
   name: 'Pfahlbauten',
   text: 'Stege, Schilfdächer und der Geruch von Lagerfeuer.',
-  tisch: [0, 8],
+  tisch: [0, 22],
+  ankunft: [-1.4, -2.4],
   spiele: [{ id: 'mau-mau', knopf: 'Mau-Mau spielen' }],
   schmuck: [
     ['survival-kit', 'campfire-pit', -4.4, -0.4, KACHEL * 1.2, 0, true],
@@ -167,7 +157,14 @@ const PFAHLBAUTEN = landOrt({
   bauten: () => {
     // Palisade als Rahmen.
     const zaun = (x: number): Bauwerk => ({ name: x < 0 ? 'palisade-west' : 'palisade-ost', teile: Array.from({ length: 10 }, (_, i) => ding(TOWN, 'pillar-wood', x, 0, -4 + i * 1.1, [2.2, 2 + (i % 3) * 0.35, 2.2], HOLZ_DUNKEL, 0, true)) });
-    return [pfahldorf(), schilf(), zaun(-19), zaun(19)];
+    // In der Welt stehen die Häuser im echten Bodensee und schauen zum Ufer; der Tisch steht am Strand.
+    const imSee: Bauwerk = {
+      name: 'dorf-im-see',
+      teile: [werkTeil('pfahlbauten', 0, SEE_Z, true, 0, 180), ding(NATUR, 'canoe', -12, 0.9, 42, 4, HOLZ_DUNKEL, 90), ding(NATUR, 'canoe', 14, 0.9, 41.5, 3.6, HOLZ, 90)],
+      nurWelt: true,
+      imWasser: true,
+    };
+    return [imSee, ...nurMini([pfahldorf(), schilf()], 0, 14), zaun(-19), zaun(19)];
   },
   boden: '#9a9c68',
 });

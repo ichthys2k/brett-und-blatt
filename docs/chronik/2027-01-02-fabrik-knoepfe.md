@@ -1,0 +1,1 @@
+**2.1.2027 – Fabrik: zwei kleine Handy-Punkte (Refs #2577).** „Gelände planen“ stapelt hochkant seine Knöpfe (`planen.tsx`, `mutschelbach.css`); „Schließen“ auf der Lagerkarte hebt auch die Auswahl oben auf (`HillBuild.tsx`).

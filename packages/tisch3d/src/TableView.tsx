@@ -20,7 +20,7 @@ import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
 import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
-import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
+import { FigureMesh, HeroMesh, ManaCrystals, Playmat, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, DrawMark, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { CardFlights, useCardFlights } from './flights';
 import { HillBoard } from './hill';
@@ -1364,12 +1364,12 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
   };
   const cardsAt = new Map(spec.objects.filter(isCard).map((o) => [spotKey(o.spot), o]));
   /** Eine Karte in einer Kartenzone: antippbar, wenn sie gerade wählbar ist; gewählt = angehoben. */
-  const renderCard = (spot: Spot, face: CardObject['face'], position: Vec3, rotation: Vec3, key: string) => {
+  const renderCard = (spot: Spot, face: CardObject['face'], position: Vec3, rotation: Vec3, key: string, scale = 1) => {
     const k = spotKey(spot);
     // Noch in der Luft: Am Ziel liegt die Karte erst nach der Landung.
     if (cardFlights.pending(spot, cardsAt.get(k)?.card)) return null;
     const active = litKeys.has(k) || pathKeys.has(k);
-    const card = <CardMesh key={key} face={face} position={position} rotation={rotation} lit={litKeys.has(k)} selected={pathKeys.has(k)} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
+    const card = <CardMesh key={key} scale={scale} face={face} position={position} rotation={rotation} lit={litKeys.has(k)} selected={pathKeys.has(k)} onPress={active ? () => tap(spot) : undefined} hover={host.hover} />;
     if (!onFocus || !host.screenPointer) return card;
     return (
       <group key={key} onPointerOver={(e) => (e.stopPropagation(), point(k)(active))} onPointerOut={() => point(k)(false)}>
@@ -1418,7 +1418,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         return spec.objects
           .filter(isCard)
           .filter((o) => o.spot.zone === z.id)
-          .map((o) => renderCard(o.spot, o.face, rowSlot(z.at, o.spot.at), [0, 0, 0], o.id));
+          .map((o) => renderCard(o.spot, o.face, rowSlot(z.at, o.spot.at, z.scale), [0, 0, 0], o.id, z.scale));
       case 'trick':
         return spec.objects
           .filter(isCard)
@@ -1449,6 +1449,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
           const figure = figuresAt.get(spotKey(spot));
           return (
             <group key={`${z.id}-${i}`}>
+              {i === 0 && z.mat && z.id === zones.find((o) => o.kind === 'arena' && o.mat)?.id && <Playmat image={z.mat} />}
               <Socket position={p} lit={!figure && litKeys.has(spotKey(spot))} />
               {figure && renderFigure(figure, p)}
             </group>

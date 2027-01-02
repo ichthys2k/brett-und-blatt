@@ -173,6 +173,16 @@ export interface GameUi<V = unknown, M = unknown> {
   /** Zusätzliche Knöpfe im Anleitungsfenster, z. B. „Führung erneut zeigen“; das Fenster schließt danach. */
   helpActions?: readonly { label: string; run: () => void }[];
   Board: ComponentType<BoardProps<V, M>>;
+  /**
+   * Eigene Leiste über dem 3D-Tisch statt der allgemeinen Handleiste (Quartett): dieselben Angaben wie `Board`.
+   * Der Tisch (`tisch.ts`) zeigt die Karten, hier liegen Lesbares und Bedienung.
+   */
+  Hud3D?: ComponentType<BoardProps<V, M>>;
+  /**
+   * Eigene Karte in der Handleiste unter dem 3D-Tisch: das Spiel zeichnet seine richtige Karte (DOM, samt Großansicht) statt
+   * des allgemeinen Kartenbilds. Antippen, Ziehen und Auswahl bleiben bei der Leiste. `card` ist `CardObject.card`.
+   */
+  HandCard3D?: ComponentType<{ view: V; card: string }>;
   /** Kurze Zeilen in der Siegerehrung, etwa wie gezählt wurde (#2381). Nur aus der Sicht; `null` = nichts. */
   resultNote?: (view: V, seatNames: string[]) => string[] | null;
   /** Kleines Zeichen für einen Platz, z. B. Kreuz oder roter Stein. */

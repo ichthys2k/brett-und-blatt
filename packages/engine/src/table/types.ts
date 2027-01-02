@@ -206,6 +206,8 @@ export interface RowZone {
   kind: 'row';
   id: string;
   at: [number, number];
+  /** Vergrößerung der Karten und ihres Abstands (aufgedeckte Quartettkarten); ohne Angabe 1. */
+  scale?: number;
 }
 
 /**
@@ -370,11 +372,15 @@ export interface ArenaZone {
   id: string;
   seat: number;
   slots: number;
+  /** Bildschlüssel einer gemalten Spielmatte unter dem ganzen Kampftisch (einmal gezeichnet, vom ersten Sockel mit Matte). */
+  mat?: string;
 }
 
 /** Held eines Platzes als Wappenschild; Stelle 0 = der Held selbst (Angreifer oder Ziel). */
 export interface HeroZone {
   kind: 'hero';
+  /** Bildschlüssel eines Porträts; ohne bzw. bis es geladen ist, zeigt das Schild das Emoji. */
+  image?: string;
   id: string;
   seat: number;
   emoji: string;
@@ -429,10 +435,19 @@ export interface CardFace {
   corner: string;
   color: string;
   background: string;
+  /**
+   * Gemaltes Motiv (Bildschlüssel, z. B. `quartett:tiere/…`): füllt die Karte, ganz zu sehen; `center` und `corner`
+   * bleiben Ersatz, wo das Bild fehlt (VR, Ladefehler).
+   */
+  image?: string;
   /** Name unten auf der Karte (klein, bis zu zwei Zeilen) – als „Großansicht“ ohne eigenes Fenster. */
   caption?: string;
   /** Regeltext unter dem Namen (kurz, bis zu drei Zeilen). */
   text?: string;
+  /** Quartettkarte: Kopfzeile (Gruppe) neben der Ecke. Zusammen mit `stats` zeichnet die Darstellung Kopf, Bild, Name und Werte. */
+  header?: string;
+  /** Quartettkarte: Werte unter dem Namen; `chosen` hebt den verglichenen hervor. */
+  stats?: { label: string; value: string; chosen?: boolean }[];
   /** Sonderkarte: Die 3D-Ansicht feiert ihr Ablegen mit einem Lichtring. */
   special?: boolean;
 }
@@ -467,6 +482,10 @@ export type FigureTrait = 'taunt' | 'bubble' | 'stealth' | 'poison' | 'frozen' |
 
 /** Figur auf einem Sockel (Kampftisch, S8): Tier mit Bild, Angriff und Leben. */
 export interface FigureObject {
+  /** Bildschlüssel des Kartenbilds: Die Figur steht dann als gerahmte Karte auf dem Sockel. */
+  image?: string;
+  /** Kosten der Karte (Edelstein oben links auf der Figurenkarte). */
+  cost?: number;
   kind: 'figure';
   id: string;
   spot: Spot;
@@ -499,8 +518,17 @@ export interface TileObject {
   kind: 'tile';
   id: string;
   spot: Spot;
-  /** `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser). */
-  shape?: 'square' | 'hex' | 'domino';
+  /**
+   * `domino`: zwei Hälften nebeneinander (Augenzahlen in `halves`, Schrift `label` für Bildschirmleser).
+   * `card`: gestaltete Spielkarte im Raster (Memory), mit `down` verdeckt; sie dreht sich beim Auf- und Zudecken.
+   */
+  shape?: 'square' | 'hex' | 'domino' | 'card';
+  /** Nur `card`: Die Rückseite liegt oben; `label` und `image` sind dann leer. */
+  down?: boolean;
+  /** Nur `card`: Bildschlüssel des Motivs (ganz zu sehen); ohne Bild steht `label` groß auf der Karte. */
+  image?: string;
+  /** Nur `card`: Name unter dem Motiv. */
+  caption?: string;
   halves?: [number, number];
   /** Quer zur Reihe gelegt (Doppelsteine beim Domino). */
   across?: boolean;

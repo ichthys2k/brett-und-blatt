@@ -10,6 +10,7 @@
     "./fill": "./src/fill.ts",
     "./fullscreen": "./src/fullscreen.tsx",
     "./layout": "./src/layout.ts",
+    "./images": "./src/images.ts",
     "./catalog": "./src/figures/catalog.ts",
     "./figures": "./src/figures/FigureModel.tsx",
     "./spectator": "./src/SpectatorTable.tsx",

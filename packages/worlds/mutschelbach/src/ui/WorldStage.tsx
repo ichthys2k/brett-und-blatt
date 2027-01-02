@@ -222,18 +222,16 @@ import { bauplaetze, fremdBauten, offeneAuftraege } from '../fremdbauten';
 import { ohneHaeuser } from '../haeuserWeichen';
 import { forestSource, openForest } from '../forst';
 import { marbachBlocker } from '../pferd/marbach';
-import { abonniereWelt, freierPlatz, holeSpielWelt, mitBlockern, mitRelief, weltStand, type Welt } from '../welt';
+import { abonniereWelt, bearbeitet, freierPlatz, holeSpielWelt, holeUrWelt, mitBlockern, mitRelief, weltStand, type Welt } from '../welt';
 import { meta } from '../meta';
 import { SPIELORTE, spielorteAn } from '../spielorte';
 import { trenneSpielorte } from '../spielorte/schichten';
 import { SpielortSchicht } from './SpielortSchicht';
-import { mitSpielorten, ortAmTisch, ortAnkunft } from '../spielorte/welt';
+import { ortAmTisch, ortAnkunft } from '../spielorte/welt';
 import { STADT_NEU } from '../stadtNeu/an';
-import { mitNeuerStadt } from '../stadtNeu/viertel';
+import { spielStadt, StadtBauten } from './stadt';
 import { istErsetzt } from '../fachwerk/brettgasse';
 import { haustueren, type Haustuer } from '../nebenwelt/stuben';
-import { Fachwerk } from './Fachwerk';
-import { TuebingerTor } from './TuebingerTor';
 import { Schoenbergturm } from './Schoenbergturm';
 import { imSchoenberg, schoenbergColliders } from '../schoenberg/plan';
 import { StadtSieb, type Sieb } from './StadtSieb';
@@ -855,8 +853,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
         {!vr.presenting && <SpielortSchicht gruppen={ortsGruppen} focusRef={stadtFokus} sicht={orteSicht} outline={kontur} blenden={FERNSICHT} />}
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
-        {siebAn && <Fachwerk welt={welt} sieb={sieb?.current ?? undefined} state={state} />}
-        {siebAn && <TuebingerTor />}
+        <StadtBauten welt={welt} sieb={sieb?.current ?? undefined} state={state} />
         <Schoenbergturm relief={welt.relief} sparsam={sparsam} />
         {plaetze.rutsche && <Rutschbahn rutsche={plaetze.rutsche} />}
         {tables && !vr.presenting && <TischGaeste welt={welt} tische={TISCHE} watched={tables.watched} fern={fern} blickRef={blickRef} />}
@@ -1105,16 +1102,21 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   const stadtStand = useSyncExternalStore(abonniereWelt, weltStand, weltStand);
   // Die Pferde sind für alle da (31.12.2026), samt Gestüt Marbach (`pferd/marbach.ts`); `?pferd=0` schaltet sie ab.
   const pferdAn = useMemo(() => !/[?&]pferd=0(&|$)/.test(window.location.hash), []);
-  const ganzeWelt = useMemo(() => {
-    const stadt = holeSpielWelt();
+  // Die Stadt ohne die Änderungen des Editors; sie ändert sich während des Besuchs nicht und wird nur einmal gebaut.
+  const grundStadt = useMemo(() => {
+    const stadt = holeUrWelt();
     const mitPferd = pferdAn ? mitBlockern(stadt, [...stadt.blocker, ...marbachBlocker(stadt.relief.y)]) : stadt;
-    // Die Spiel-Schauplätze (`spielorte=0` lässt die draußen weg).
-    // Neue Stadt: die weitere Stadt mit geschlossenem Wirtshausviertel (`stadtNeu/`).
-    const w = mitNeuerStadt(mitSpielorten(mitPferd, spielorte), STADT_NEU);
+    // Die Spiel-Schauplätze (`spielorte=0` lässt die draußen weg) und die neue Stadt (`stadtNeu/`).
+    return spielStadt(mitPferd, spielorte);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const ganzeWelt = useMemo(() => {
+    const w = bearbeitet(grundStadt);
     // Offene Abbaugebiete liegen über dem Gelände; ohne Feld bleibt die Welt, wie sie ist.
     return mitRelief(w, withTerrain(w.relief));
+    // `stadtStand` steht für die Änderungen des Editors, die `bearbeitet` liest.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stadtStand]);
+  }, [grundStadt, stadtStand]);
   // Unter Bauplätzen stehen keine Häuser (#2577). Gleiche Häuser ergeben dasselbe Objekt, sonst baute die Physik neu.
   const plaetzeBelegt = useSyncExternalStore(bauplaetze.subscribe, bauplaetze.get);
   const welt = useMemo(() => ohneHaeuser(ganzeWelt, plaetzeBelegt), [ganzeWelt, plaetzeBelegt]);
@@ -3123,7 +3125,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         touch={touchShown}
         onPlaced={setPlacement}
         widgets={{
-          menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} pages={menuPages} footer={menuFooter} open={menuOffen} onOpenChange={setMenuOffen} eKey={() => !baut && (golfSpielt || Boolean(panel?.buttons[0]))} />,
+          menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} pages={menuPages} footer={menuFooter} open={menuOffen} onOpenChange={setMenuOffen} eKey={() => baut || golfSpielt || Boolean(panel?.buttons[0])} onTools={werk?.werkzeuge} />,
           people: <PeopleBand {...(people ?? { people: [] })} people={leute} onFollow={folge} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
           // In der Runde am Turm oder im Stausee steht dort der Stand bzw. der Pegel: Ortsanzeige und Minikarte weichen.
           world: rundeLaeuft ? null : <WorldChip place={flug ? `Flug: ${greifStation(flug.ziel)!.name}` : bootFaehrt ? (ueberfahrt ? 'Auf der Fähre' : 'Auf der Echaz') : kahn.an ? 'Auf dem Neckar' : district} {...(lager.note ? { note: lager.note } : notizOrt ? { note: notizOrt.story.hinweis! } : you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,

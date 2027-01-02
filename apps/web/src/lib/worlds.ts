@@ -38,6 +38,8 @@ export interface WorldRoomConnectionLike {
 }
 
 export interface WorldUiComponentProps extends WorldRunHooks {
+  /** „Drei Ansichten“ im Klötzchenland: eine Zeile des Bibers vorlesen. */
+  onSagt?: ((sprecher: string, satz: string) => void) | undefined;
   /** Mutschelbach, für den Ladebildschirm: `bauen`, sobald die Bühne steht; `fertig`, sobald die Stadt gezeichnet ist. */
   onLadeschritt?: (schritt: 'bauen' | 'fertig') => void;
   playerFigure: FigureSpec;
@@ -56,7 +58,7 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   karte?: string;
   onBack: () => void;
   /** Mutschelbach: Zutat der Web-App in der Stadt und Startpunkt dazu (Echazwerk, #2577). */
-  werk?: { start?: { x: number; z: number; yaw: number }; inhalt: ReactNode; blocker?: readonly { x0: number; z0: number; x1: number; z1: number; y1?: number; from: string }[]; solids?: (feet: () => { x: number; z: number }, size: number) => import('@brett-und-blatt/world-mutschelbach').LiveSolids; frei?: readonly { x0: number; z0: number; x1: number; z1: number }[]; /** Ziele der Zutat: im Weltmenü unter „Schnellreise“, das erste auch als Knopf in der Welt. */ travel?: readonly { id: string; label: string; x: number; z: number; yaw: number }[]; /** Damit setzt die Zutat die Figur selbst an eine Stelle; die Welt trägt die Funktion ein. */ reise?: { current: ((at: { x: number; z: number; yaw: number }) => void) | null }; /** Bietet die Zutat gerade etwas an, das am Controller auf LT liegt? Dann schüttet LT nicht. */ context?: () => boolean; /** „Benutzen“, wo die Welt selbst nichts anbietet. */ benutzen?: (() => void) | undefined; /** Die Figur baut gerade selbst (Fabrik aus der Figurensicht). */ baut?: boolean; /** Zusätzliche Einträge der Tastenleiste (nur Tastatur und Maus). */ tasten?: readonly { key: string; verb: string; action: null }[] | undefined; };
+  werk?: { start?: { x: number; z: number; yaw: number }; inhalt: ReactNode; blocker?: readonly { x0: number; z0: number; x1: number; z1: number; y1?: number; from: string }[]; solids?: (feet: () => { x: number; z: number }, size: number) => import('@brett-und-blatt/world-mutschelbach').LiveSolids; frei?: readonly { x0: number; z0: number; x1: number; z1: number }[]; /** Ziele der Zutat: im Weltmenü unter „Schnellreise“, das erste auch als Knopf in der Welt. */ travel?: readonly { id: string; label: string; x: number; z: number; yaw: number }[]; /** Damit setzt die Zutat die Figur selbst an eine Stelle; die Welt trägt die Funktion ein. */ reise?: { current: ((at: { x: number; z: number; yaw: number }) => void) | null }; /** Bietet die Zutat gerade etwas an, das am Controller auf LT liegt? Dann schüttet LT nicht. */ context?: () => boolean; /** „Benutzen“, wo die Welt selbst nichts anbietet. */ benutzen?: (() => void) | undefined; /** E, wenn nichts davor liegt: das Bau- und Werkzeugmenü der Fabrik. */ werkzeuge?: (() => void) | undefined; /** Die Figur baut gerade selbst (Fabrik aus der Figurensicht). */ baut?: boolean; /** Zusätzliche Einträge der Tastenleiste (nur Tastatur und Maus). */ tasten?: readonly { key: string; verb: string; action: null }[] | undefined; };
   /** Mutschelbach: Graben am Probegebiet (#2577, D1). */
   graben?: DigBinding | undefined;
   /** Mutschelbach: der gemeinsame Stand der Stadt, nur zum Ansehen (`console/stadtwelt/useCityView.ts`). */

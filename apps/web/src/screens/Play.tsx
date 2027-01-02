@@ -399,6 +399,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   else viewer = revealedFor !== null && revealedFor === turnSeat ? revealedFor : 'spectator';
   const legalMoves = actingSeat !== undefined ? session.legalMoves(actingSeat) : [];
   // Echtzeit-Spiele wie Obstglocke erlauben Züge auch außerhalb von `currentPlayers` (z. B. jederzeit läuten, #1393).
+  const Own3DCard = ui.HandCard3D;
   const table3DSeat = actingSeat !== undefined ? actingSeat : handoverSeat === null && typeof viewer === 'number' && humans.includes(viewer) ? viewer : null;
   const table3DMoves = legalMoves.length > 0 ? legalMoves : table3DSeat !== null ? session.legalMoves(table3DSeat) : [];
   // 3D-Modus (Tisch-Baukasten S2, #965): Umschalter je Spiel und Gerät, nicht am Tisch-Bildschirm.
@@ -1130,6 +1131,36 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   );
 
   // Großansicht (#418/#422) für Spielfeld, Spielerchips und Sitzring; Spiele mit eigenem Provider dürfen ihn ersetzen.
+  // Dieselben Angaben für das flache Brett und die Leiste eines Spiels am 3D-Tisch.
+  const boardProps = {
+    leave: leave,
+    view: session.view(viewer),
+    // Mit den Zügen außer der Reihe (`offTurnMoves`, etwa Dazwischenlegen).
+    legalMoves: table3DMoves,
+    onMove: (move: unknown) => playMove(moveSeat, move),
+    events: eventsRef.current,
+    clock: session.timed && current[0] !== undefined ? session.clock(current[0]) : null,
+    systemDueAt: session.systemDueAt?.() ?? null,
+    activeSeat: current[0] ?? null,
+    hint: shownHint,
+    viewer: viewer,
+    seatNames: seats.map((seat) => seat.name),
+    seatFigures: ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined,
+    audio: { muted: soundSettings.effectsOff && soundSettings.musicOff, music: playMusic ? soundSettings.music : 0, effects: soundSettings.effectsOff ? 0 : soundSettings.effects },
+    invite: online?.invite,
+    table: around && !handOnly ? { seatChip, status: statusContent } : undefined,
+    handOnly: handOnly,
+    display: online?.display,
+    chatter: chatter,
+    canJoinSeat: session.canJoinSeat ? (seat: number) => session.canJoinSeat!(seat) : undefined,
+    onJoinSeat: session.joinSeat ? (seat: number, kind: Parameters<NonNullable<typeof session.joinSeat>>[1], name: Parameters<NonNullable<typeof session.joinSeat>>[2]) => session.joinSeat!(seat, kind, name) : undefined,
+    canLeaveSeat: session.canLeaveSeat ? (seat: number) => session.canLeaveSeat!(seat) : undefined,
+    onLeaveSeat: session.leaveSeat ? (seat: number) => session.leaveSeat!(seat) : undefined,
+    humanSeats:
+    !online && !needsHandover && humans.length > 1
+    ? humans.map((seat) => ({ seat, legalMoves: session.isAway(seat) || session.paused ? [] : session.legalMoves(seat), onMove: (move: unknown) => countHumanMove(session.submit(seat, move)) }))
+    : undefined,
+  };
   return (
     <CardInspectProvider>
     <GameMenuProvider host={menuHost}>
@@ -1406,6 +1437,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <Table3D
               gameId={info.id}
               leave={leave}
+              handCard={Own3DCard ? (card) => <Own3DCard view={session.view(viewer)} card={card} /> : undefined}
+              hud={ui.Hud3D ? <ui.Hud3D {...boardProps} onMove={(move) => void playMove(table3DSeat ?? (typeof viewer === 'number' ? viewer : undefined), move)} /> : undefined}
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}
               legalMoves={table3DMoves}
@@ -1421,36 +1454,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           </Suspense>
           </>
         ) : (
-        <ui.Board
-          leave={leave}
-          view={session.view(viewer)}
-          // Mit den Zügen außer der Reihe (`offTurnMoves`, etwa Dazwischenlegen).
-          legalMoves={table3DMoves}
-          onMove={(move) => playMove(moveSeat, move)}
-          events={eventsRef.current}
-          clock={session.timed && current[0] !== undefined ? session.clock(current[0]) : null}
-          systemDueAt={session.systemDueAt?.() ?? null}
-          activeSeat={current[0] ?? null}
-          hint={shownHint}
-          viewer={viewer}
-          seatNames={seats.map((seat) => seat.name)}
-          seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}
-          audio={{ muted: soundSettings.effectsOff && soundSettings.musicOff, music: playMusic ? soundSettings.music : 0, effects: soundSettings.effectsOff ? 0 : soundSettings.effects }}
-          invite={online?.invite}
-          table={around && !handOnly ? { seatChip, status: statusContent } : undefined}
-          handOnly={handOnly}
-          display={online?.display}
-          chatter={chatter}
-          canJoinSeat={session.canJoinSeat ? (seat) => session.canJoinSeat!(seat) : undefined}
-          onJoinSeat={session.joinSeat ? (seat, kind, name) => session.joinSeat!(seat, kind, name) : undefined}
-          canLeaveSeat={session.canLeaveSeat ? (seat) => session.canLeaveSeat!(seat) : undefined}
-          onLeaveSeat={session.leaveSeat ? (seat) => session.leaveSeat!(seat) : undefined}
-          humanSeats={
-            !online && !needsHandover && humans.length > 1
-              ? humans.map((seat) => ({ seat, legalMoves: session.isAway(seat) || session.paused ? [] : session.legalMoves(seat), onMove: (move: unknown) => countHumanMove(session.submit(seat, move)) }))
-              : undefined
-          }
-        />
+        <ui.Board {...boardProps} />
         )}
         </Fill3DContext.Provider>
         {notesOpen && notesSeat !== null && handoverSeat === null && <Notes gameKey={gameKey} seat={notesSeat} owner={noteOwner} onClose={() => setNotesOpen(false)} />}
