@@ -56,6 +56,17 @@ export function isBlockedText(text: string): boolean {
   return words.some(hit) || (words.length > 1 && words.every((w) => w.length <= 2) && hit(whole));
 }
 
+/** So lange vor Ablauf einer Rundenfrist werden getippte, noch nicht abgeschickte Wörter mitgeschickt. */
+export const FLUSH_BEFORE_MS = 1_500;
+
+/** Die Entwürfe, die beim Ablauf noch fehlen: bereinigt, nicht leer und anders als schon abgeschickt. */
+export function pendingEntries(drafts: readonly (string | undefined)[], sent: readonly (string | undefined)[]): { category: number; text: string }[] {
+  return Array.from(drafts).flatMap((draft, category) => {
+    const text = cleanEntry(draft ?? '');
+    return text && text !== (sent[category] ?? '') ? [{ category, text }] : [];
+  });
+}
+
 /**
  * Bereinigt eine Eingabe: Steuerzeichen raus, Leerraum zusammenfassen, höchstens
  * `maxLength` Zeichen. null, wenn nichts übrig bleibt oder der Text unpassend ist.

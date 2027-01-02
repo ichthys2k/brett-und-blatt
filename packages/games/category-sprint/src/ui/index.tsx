@@ -2,7 +2,7 @@
  * Oberfläche des Kategorien-Sprints: Schreibbogen, Fortschritt der anderen, Auflösung mit
  * Abstimmung und eine Tafelansicht für Zuschauer (Beamer im Klassenzimmer).
  */
-import { cleanEntry, initialLetter, type SeatId } from '@brett-und-blatt/engine';
+import { FLUSH_BEFORE_MS, initialLetter, pendingEntries, type SeatId } from '@brett-und-blatt/engine';
 import { clockText, useRemaining, WheelShow } from '@brett-und-blatt/helfer/ui';
 import { LearnPicker, WordInput, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -87,10 +87,9 @@ function Sheet({ view, seat, legal, onMove, ending }: { view: SprintState; seat:
   const drafts = useRef<string[]>([]);
   useEffect(() => {
     if (!ending || !canAct) return;
-    drafts.current.forEach((draft, category) => {
-      const text = cleanEntry(draft ?? '');
-      if (text && text !== sheet[category] && !check(text)) onMove({ type: 'answer', category, text });
-    });
+    for (const { category, text } of pendingEntries(drafts.current, sheet)) {
+      if (!check(text)) onMove({ type: 'answer', category, text });
+    }
   }, [ending]);
 
   return (
@@ -267,7 +266,7 @@ function Board({ view, viewer, legalMoves, onMove, seatNames, systemDueAt }: Boa
       {view.phase === 'write' && (
         <>
           {typeof viewer === 'number' ? (
-            <Sheet key={view.round} view={view} seat={viewer} legal={legalMoves} onMove={onMove} ending={!!glass && systemDueAt != null && remaining <= 1500} />
+            <Sheet key={view.round} view={view} seat={viewer} legal={legalMoves} onMove={onMove} ending={!!glass && systemDueAt != null && remaining <= FLUSH_BEFORE_MS} />
           ) : (
             <ul className="ks-board-cats">
               {view.categoryNames.map((name) => (

@@ -1,4 +1,4 @@
-import { cleanEntry, encodeLearnOption, resolveOptions, sprintCatalogFromText, type Options, type TermItem } from '@brett-und-blatt/engine';
+import { cleanEntry, encodeLearnOption, pendingEntries, resolveOptions, sprintCatalogFromText, type Options, type TermItem } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
 import katalogText from '../../../../content/wortspiele/kategorien.txt';
@@ -169,6 +169,19 @@ describe('Sanduhr je Runde', () => {
     for (const seat of [0, 1]) state = gameModule.applyMove(state, seat, { type: 'review', verdicts: [] }).state;
     expect(state).toMatchObject({ phase: 'write', round: 1, timedOut: false });
     expect(gameModule.systemTimerKey!(state)).not.toBe(first);
+  });
+});
+
+describe('Nicht abgeschickte Wörter beim Ablauf', () => {
+  it('schickt nur, was neu und nicht leer ist, und die Züge sind erlaubt', () => {
+    const letter = (state: SprintState) => state.letters[state.round]!;
+    let state = start({ limit: '60' }, 2);
+    const drafts = [`  ${letter(state)}orfbach `, '', undefined, `${letter(state)}amster`];
+    const pending = pendingEntries(drafts, ['', '', '', `${letter(state)}amster`]);
+    expect(pending).toEqual([{ category: 0, text: `${letter(state)}orfbach` }]);
+    for (const entry of pending) state = gameModule.applyMove(state, 0, { type: 'answer', ...entry }).state;
+    state = gameModule.applyMove(state, 'system', { type: 'timeUp' }).state;
+    expect(state.answers[0]![0]).toBe(`${letter(state)}orfbach`);
   });
 });
 
