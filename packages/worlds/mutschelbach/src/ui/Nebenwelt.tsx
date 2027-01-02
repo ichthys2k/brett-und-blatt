@@ -2,7 +2,7 @@
  * Zeichnet eine Nebenwelt (#2258) und die Öffnungen der Tore. Alles Eigene ist instanziert (ein Zeichenaufruf je Art),
  * die Kenney-Teile verschmelzen zu wenigen Netzen; so bleibt jede Szene weit unter dem Budget der Brille.
  */
-import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { BaumMerged } from './baumErsatz';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, SphereGeometry, Vector3, type InstancedMesh, type Material, type Group } from 'three';
@@ -298,7 +298,7 @@ export function NebenweltZeichnung({ welt, focusRef }: { welt: Nebenwelt; focusR
         <pointLight key={`${l.x},${l.z}`} position={[l.x, l.y, l.z]} color={l.farbe} intensity={l.stark} distance={l.weite} />
       ))}
       <Suspense fallback={null}>
-        <KenneyMerged placements={welt.teile} cellSize={400} focusRef={focusRef} />
+        <BaumMerged fern placements={welt.teile} cellSize={400} focusRef={focusRef} />
         <SchilderZeichnung relief={EBEN} tische={KEINE_TISCHE} weitere={welt.schilder} mitStadt={false} />
       </Suspense>
     </group>

@@ -10,7 +10,8 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 /** `hoch`: Rechner ab hoher Grafikstufe. `spar`: Fire-Tablets, „Sparsam“ und Brille. */
 export type Guete = 'hoch' | 'normal' | 'spar';
 export type Ferne = 'nah' | 'mittel' | 'fern';
-export type Art = 'buche' | 'fichte';
+/** `schirm`: flache, breite Krone (Akazie und Verwandte). */
+export type Art = 'buche' | 'fichte' | 'schirm';
 
 type V = readonly [number, number, number];
 
@@ -197,8 +198,11 @@ const ETAGEN: Readonly<Record<Guete, Record<Ferne, Etagen>>> = {
 };
 
 function fichte(ferne: Ferne, guete: Guete): BufferGeometry {
+  return fichteAus(ETAGEN[guete][ferne], ferne === 'nah' ? 0.16 : 0.14, ferne === 'nah' && guete !== 'spar' ? 6 : 3);
+}
+
+function fichteAus({ zahl, ecken, ring, unten }: Etagen, stamm: number, seiten: number): BufferGeometry {
   const netz = new Netz();
-  const { zahl, ecken, ring, unten } = ETAGEN[guete][ferne];
   /** Höhe 0..1 über die ganze Krone, für Verlauf und Normalen. */
   const anteil = (y: number) => stufe(-1.25, 1.35, y);
   for (let e = 0; e < zahl; e += 1) {
@@ -246,11 +250,51 @@ function fichte(ferne: Ferne, guete: Guete): BufferGeometry {
     for (let i = 0; i < ecken; i += 1) netz.dreieck(mitte, rand[i]!, rand[(i + 1) % ecken]!);
   }
   // Länger als nötig: Auch gestreckt oder gestaucht steht der Stamm im Boden.
-  ast(netz, [0, -2, 0], [0, -0.7, 0], ferne === 'nah' ? 0.16 : 0.14, 0.09, ferne === 'nah' && guete !== 'spar' ? 6 : 3, FICHTEN_RINDE);
+  ast(netz, [0, -2, 0], [0, -0.7, 0], stamm, 0.09, seiten, FICHTEN_RINDE);
   return netz.fertig();
 }
 
-export const baumForm = (art: Art, ferne: Ferne, guete: Guete): BufferGeometry => (art === 'buche' ? buche(ferne, guete) : fichte(ferne, guete));
+/** Drückt die Krone flach; der Stamm bleibt. */
+function alsSchirm(g: BufferGeometry): BufferGeometry {
+  const ort = g.getAttribute('position');
+  const laub = g.getAttribute('aLeaf');
+  for (let i = 0; i < ort.count; i += 1) if (laub.getX(i) > 0.5) ort.setY(i, ort.getY(i) * 0.55 + 0.1);
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** Etagen der sparsamen Nadelbäume, reichste zuerst. */
+const SPAR_ETAGEN: readonly Etagen[] = [
+  { zahl: 5, ecken: 9, ring: 1, unten: true },
+  { zahl: 5, ecken: 7, ring: 1, unten: true },
+  { zahl: 6, ecken: 9, ring: 0, unten: true },
+  { zahl: 5, ecken: 8, ring: 0, unten: true },
+  { zahl: 4, ecken: 8, ring: 0, unten: true },
+  { zahl: 5, ecken: 9, ring: 0, unten: false },
+  { zahl: 4, ecken: 9, ring: 0, unten: false },
+  { zahl: 3, ecken: 7, ring: 0, unten: false },
+];
+const etagenDreiecke = ({ zahl, ecken, ring, unten }: Etagen): number => zahl * ecken * (1 + 2 * ring + (unten ? 1 : 0));
+
+/**
+ * Die reichste Form mit höchstens `hoechstens` Dreiecken (ab 40): Damit ersetzt ein runder Baum ein Kenney-Modell, ohne
+ * dass ein schwaches Gerät mehr zu tun bekommt.
+ */
+export function sparForm(art: Art, hoechstens: number): BufferGeometry {
+  /** Der Stamm aus drei Seiten. */
+  const frei = Math.max(34, hoechstens - 6);
+  if (art === 'fichte') return fichteAus(SPAR_ETAGEN.find((e) => etagenDreiecke(e) <= frei) ?? SPAR_ETAGEN[SPAR_ETAGEN.length - 1]!, 0.15, 3);
+  const netz = new Netz();
+  const gross = Math.max(1, Math.min(5, Math.floor((frei - 24) / 20)));
+  const klein = Math.max(0, Math.min(6 - gross, Math.floor((frei - gross * 20) / 8)));
+  for (let nr = 0; nr < gross; nr += 1) bueschel(netz, nr, kugel(0), gross === 1 ? 1.1 : 1.12, 0.17, BUESCHEL.slice(0, gross));
+  for (let nr = gross; nr < gross + klein; nr += 1) bueschel(netz, nr, OKTAEDER, 1.3, 0.14, []);
+  ast(netz, [0, -1.7, 0], [0, -0.3, 0], 0.17, 0.1, 3, BUCHEN_RINDE);
+  const g = netz.fertig();
+  return art === 'schirm' ? alsSchirm(g) : g;
+}
+
+export const baumForm = (art: Art, ferne: Ferne, guete: Guete): BufferGeometry => (art === 'fichte' ? fichte(ferne, guete) : art === 'schirm' ? alsSchirm(buche(ferne, guete)) : buche(ferne, guete));
 
 const cache = new Map<string, BufferGeometry>();
 /** Wie `baumForm`, je Art, Ferne und Güte nur einmal gerechnet und von allen geteilt. */
@@ -267,4 +311,30 @@ export const dreiecke = (g: BufferGeometry): number => (g.getIndex()?.count ?? g
 export function baumEigen(x: number, z: number): { dreh: number; breit: number; hoch: number; hell: number; warm: number } {
   const w = (n: number) => zufall(x * 0.13 + n, z * 0.17, n * 3.1);
   return { dreh: w(1) * Math.PI * 2, breit: 0.92 + w(2) * 0.16, hoch: 0.9 + w(3) * 0.22, hell: 0.86 + w(4) * 0.28, warm: w(5) - 0.5 };
+}
+
+/**
+ * Tanne der fernen Wand (Höhe 1 ab dem Boden, Halbmesser 1): gezackte Etagen mit weichen Normalen. Eine Etage hat `ecken`
+ * Dreiecke; die Vertexfarben sind nur Helligkeit, die Farbe kommt je Baum.
+ */
+export function wandTanne(etagen: number, ecken: number): BufferGeometry {
+  const netz = new Netz();
+  for (let e = 0; e < etagen; e += 1) {
+    const t = e / etagen;
+    const [unten, oben, r] = [t * 0.82, e === etagen - 1 ? 1 : t * 0.82 + 1.5 / etagen, 1 - t * 0.62];
+    const hell = (y: number): V => {
+      const h = misch(0.62, 1.5, y);
+      return [h * misch(0.9, 1.1, y), h, h * misch(1.14, 0.9, y)];
+    };
+    const rand = Array.from({ length: ecken }, (_, i) => {
+      const w = ((i + e * 0.5) / ecken) * Math.PI * 2;
+      // Lange Zweigspitzen und Kerben im Wechsel, die Spitzen hängen.
+      const lang = i % 2 ? 0.74 : 1.06;
+      const y = unten + (i % 2 ? 0.06 : 0) / etagen;
+      return netz.ecke([Math.cos(w) * r * lang, y, Math.sin(w) * r * lang], [Math.cos(w), 0.5, Math.sin(w)], hell(y), 1);
+    });
+    const spitze = netz.ecke([0, oben, 0], [0, 1, 0], hell(Math.min(1, oben + 0.1)), 1);
+    for (let i = 0; i < ecken; i += 1) netz.dreieck(spitze, rand[(i + 1) % ecken]!, rand[i]!);
+  }
+  return netz.fertig();
 }

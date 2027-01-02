@@ -13,6 +13,7 @@ export {
   type KenneyPartsProps,
 } from './KenneyParts';
 export { KenneyMerged, kenneyImBau, kenneyPartGeometry, type KenneyGone, type KenneyMergedProps, type KenneySieve } from './KenneyMerged';
+export { mitLoch, type KenneyErsatz, type KenneyErsatzTeil, type KenneyLoch } from './ersatz';
 export { mitBodenDetail } from './bodenDetail';
 export { mitFels, mitKalkmauer } from './fels';
 export { BLENDE_BREITE, BLENDE_RASTER, mitBlende, type Blende } from './blende';

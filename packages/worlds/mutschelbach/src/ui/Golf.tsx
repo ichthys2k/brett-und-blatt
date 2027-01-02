@@ -10,7 +10,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { FigureSpec } from '@brett-und-blatt/engine';
 import { BoxGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Quaternion, SphereGeometry, Vector3 } from 'three';
-import { KenneyMerged, KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
+import { BaumMerged } from './baumErsatz';
+import { KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
 import { XR_VIBRATION_STORE } from '@brett-und-blatt/hud/light';
 import { ROLL_HZ, moverPose, rollAt, type RollRun, type RollVec } from '@brett-und-blatt/physik3d/roll';
 import { orbitCamera } from '@brett-und-blatt/welt3d/light';
@@ -864,7 +865,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
 
   return (
     <group ref={wurzel} name="golfpark" visible={false}>
-      <KenneyMerged placements={teile} cellSize={27} />
+      <BaumMerged placements={teile} cellSize={27} />
       {bewegtTeile.map((p, i) => (
         <group key={i} ref={(g) => void (beweglich.current[i] = g)}>
           <KenneyParts placements={p} merge={p[0]!.farbe ? 64 : false} />
@@ -891,7 +892,7 @@ export function Golf({ apiRef, lage, deko, hoehe, figur, zoomRef, warp, poseOf, 
       {vr && <primitive object={schlaeger.gruppe} />}
       <mesh geometry={schildDaten.geo} material={schildDaten.mat} />
       <group ref={schmuck}>
-        {brillenDeko && <KenneyMerged placements={brillenDeko} cellSize={45} />}
+        {brillenDeko && <BaumMerged placements={brillenDeko} cellSize={45} />}
         <GolfSchmuck deko={deko} />
       </group>
       <EffektSchicht vorrat={vorrat} />
