@@ -16,6 +16,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { kruemmungUniform } from '../kruemmung';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { STRAHLEN_STAERKEN, WALDLICHT, type StrahlenStufe } from './strahlen';
 
@@ -36,6 +37,7 @@ uniform mat4 uProjektionZurueck;
 uniform mat4 uKameraWelt;
 uniform vec3 uKamera;
 uniform vec3 uSonne;
+uniform float wkK[1];
 varying vec2 vUv;
 void main() {
   float d = texture2D(uTiefe, vUv).x;
@@ -51,7 +53,11 @@ void main() {
   float dunkel = 0.0;
   for (int i = 0; i < ${schritte}; i++) {
     float t = (float(i) + versatz) * schritt;
-    vec4 s = uSchattenMatrix * vec4(uKamera + blick * t, 1.0);
+    vec3 p = uKamera + blick * t;
+    // Mit Weltkrümmung ist das Bild abgesenkt, die Schattenkarte bleibt flach.
+    vec2 weit = p.xz - uKamera.xz;
+    p.y += wkK[0] * dot(weit, weit);
+    vec4 s = uSchattenMatrix * vec4(p, 1.0);
     vec3 k = s.xyz / s.w;
     vec2 rand = abs(k.xy - 0.5) * 2.0;
     float innen = 1.0 - smoothstep(0.8, 1.0, max(rand.x, rand.y));
@@ -116,6 +122,7 @@ export class StrahlenPass extends Pass {
         uKameraWelt: { value: new Matrix4() },
         uKamera: { value: null },
         uSonne: { value: null },
+        wkK: kruemmungUniform,
       },
       vertexShader: VERTEX,
       fragmentShader: abtasten(STRAHLEN_STAERKEN[stufe].schritte),

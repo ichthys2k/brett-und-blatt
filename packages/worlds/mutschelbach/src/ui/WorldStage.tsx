@@ -472,10 +472,10 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
       wildSource.clear(new Set());
     };
   }, [werkFrei, welt, biome, schlichterWald]);
-  // Nur für den Testlink der Lichtstrahlen: wo außer in den Waldländern noch Bäume dicht stehen.
+  // Für die Lichtstrahlen (nur wo es Sonnenschatten gibt): wo außer in den Waldländern noch Bäume dicht stehen.
   const walddichte = useMemo(
-    () => (strahlenGewaehlt() ? walddichteAus([{ orte: [...welt.teile, ...biome.gross].filter((p) => istBaum(p.model)).map((p) => ({ x: p.pos[0], z: p.pos[2] })), je: 1 }, { orte: traufWald(12), je: 4 }]) : undefined),
-    [welt, biome],
+    () => (zierat && strahlenGewaehlt() ? walddichteAus([{ orte: [...welt.teile, ...biome.gross].filter((p) => istBaum(p.model)).map((p) => ({ x: p.pos[0], z: p.pos[2] })), je: 1 }, { orte: traufWald(12), je: 4 }]) : undefined),
+    [zierat, welt, biome],
   );
   const umgebung = useMemo(() => wesenUmgebung(welt, biome.blocker, fernKacheln), [welt, biome, fernKacheln]);
   const auen = useMemo(() => echazAuen(welt), [welt]);
