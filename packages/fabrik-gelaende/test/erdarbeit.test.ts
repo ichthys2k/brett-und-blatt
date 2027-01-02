@@ -27,8 +27,8 @@ const rect = (i0: number, i1: number, up: number): OrderPoint[] => flat({ i0, j0
 const PIT = rect(WEST - 20, WEST - 16, -100);
 const DAM = rect(WEST - 10, WEST - 6, 100);
 
-function setup(worksite: Worksite = createWorksite('probe'), works = new Works(new Hill(ground), ground)) {
-  starteAnlieferung(works);
+function setup(worksite: Worksite = createWorksite('probe'), works = new Works(new Hill(ground), ground), delivery = true) {
+  if (delivery) starteAnlieferung(works);
   const work = new DigWork(worksite, place);
   work.grounds = works.hills.flatMap((hill) => hill.orderGround ?? []);
   const erde = (works.erdarbeit = new Erdarbeit(works, work));
@@ -36,7 +36,8 @@ function setup(worksite: Worksite = createWorksite('probe'), works = new Works(n
   /** Wie im Spiel: Takt für Takt das Graben, jede Sekunde Baustellen, dann Erdarbeit. */
   const run = (seconds: number, each: () => void = () => {}): void => {
     for (let s = 0; s < seconds; s++) {
-      laufe(works, site.tick + 20);
+      if (delivery) laufe(works, site.tick + 20);
+      else works.run(site.tick + 20);
       works.erdarbeit?.schritt(site.tick);
       for (let n = 0; n < 20; n++) work.step(0.05, IDLE);
       each();
@@ -144,6 +145,26 @@ describe('Arbeiter an Geländeaufträgen', () => {
     for (let n = 0; n < 200 && again.open() > 0; n++) again.run(5);
     expect(again.open()).toBe(0);
     expect(again.balance()).toBe(start);
+  });
+
+  it('kommen auch ohne Anlieferung, als Aushilfen vom Bauplatz', () => {
+    const { works, work, erde, run, open, balance } = setup(undefined, undefined, false);
+    for (const targets of [PIT, DAM]) expect(work.giveOrder(targets)).not.toBeNull();
+    const start = balance();
+    const order = work.orders[0]!.id;
+    expect(erde.reicht(WEST - 20, ROW)).toBe(true);
+    let dran = 0;
+    // Auch ohne Fuhrwerk gibt es Figuren mit Wegen zum Zeichnen.
+    let walking = false;
+    for (let s = 0; s < 900 && open() > 0; s++) run(1, () => {
+      dran = Math.max(dran, erde.dran(order));
+      walking ||= erde.arbeiter.some(({ fuhre }) => fuhre !== null);
+    });
+    expect(walking).toBe(true);
+    expect(open()).toBe(0);
+    expect(balance()).toBe(start);
+    expect(dran).toBeGreaterThan(0);
+    expect(works.fuhrwerk).toBeFalsy();
   });
 
   it('ruht bei Pause, ohne Ziel für die Erde und außer Reichweite', () => {

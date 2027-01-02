@@ -154,7 +154,7 @@ export function FactoryInWorld({ runner, feet, onHere, slot, ownsGround }: {
       look.current.wait = LOOK;
       areas.follow(x, z);
       // Die Träger der Baustellen gehen auch ohne Linie in der Nähe.
-      look.current.lines = lineInSight(works, x, z) || (works.fuhrwerk !== null && nearestArea(works, x, z).away < SIGHT);
+      look.current.lines = lineInSight(works, x, z) || ((works.fuhrwerk !== null || Boolean(works.erdarbeit?.arbeiter.length)) && nearestArea(works, x, z).away < SIGHT);
       const at = feet() ?? { x, z };
       const now = hereAt(works, at.x, at.z);
       if (!same(now, here.current)) {

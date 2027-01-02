@@ -51,10 +51,9 @@ const LANE = 1.7;
 
 /** Träger und Lasttiere der Baustellen (`fuhren.ts`) und Geländeaufträge (`erdarbeit.ts`): unterwegs geradeaus, ohne Auftrag beim Baulager. */
 function workers({ fuhrwerk, erdarbeit }: Works, tick: number, moving: Carrier[], standing: Carrier[]): void {
-  if (!fuhrwerk) return;
   /** Jeder hat seinen Platz, auch wenn er unterwegs ist: So rückt niemand nach. */
   const spots = new Map<string, number>();
-  for (const { id, stufe, heim, ort, fuhre } of erdarbeit?.arbeiter ?? fuhrwerk.arbeiter) {
+  for (const { id, stufe, heim, ort, fuhre } of erdarbeit?.arbeiter ?? fuhrwerk?.arbeiter ?? []) {
     const vehicle = FIGURE[stufe];
     const key = `${heim.i},${heim.j}`;
     const n = spots.get(key) ?? 0;
@@ -74,7 +73,7 @@ function workers({ fuhrwerk, erdarbeit }: Works, tick: number, moving: Carrier[]
     const side = ((id % 4) - 1.5) * LANE;
     const [rx, rz] = length > 0 ? [-dz / length, dx / length] : [1, 0];
     const soil = erdarbeit?.traegt(id) ?? null;
-    const order = fuhre.phase === 'bringen' ? fuhrwerk.auftraege.find((a) => a.id === fuhre.auftrag) : undefined;
+    const order = fuhre.phase === 'bringen' ? fuhrwerk?.auftraege.find((a) => a.id === fuhre.auftrag) : undefined;
     moving.push({
       vehicle, stufe, x: ort.i * CELL_M + dx * part + rx * side, z: ort.j * CELL_M + dz * part + rz * side, heading: Math.atan2(-dz, dx),
       ware: soil !== null ? WARE[(materialOf(soil).ware ?? 'soil') as WareKey] : order?.art === 'tragen' && 'ware' in order.last ? order.last.ware : -1, walking: length > 0 && part < 1, way: length * part,

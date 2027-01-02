@@ -107,3 +107,12 @@ describe('Esel auf den Linien', () => {
     scene.dispose();
   });
 });
+
+describe('Arbeiter ohne Anlieferung', () => {
+  it('werden gezeichnet, auch ohne Fuhrwerk', () => {
+    const { works } = filled();
+    const heim = { i: 0, j: 0 };
+    works.erdarbeit = { arbeiter: [{ id: 1, stufe: 1, heim, ort: heim, fuhre: { auftrag: 0, phase: 'arbeiten', von: heim, zu: { i: 8, j: 0 }, menge: 0, ab: 0, an: 100 } }], draussen: () => true, traegt: () => null } as unknown as Works['erdarbeit'];
+    expect(carriersOf(works, 50)).toMatchObject([{ vehicle: 'porter', walking: true }]);
+  });
+});

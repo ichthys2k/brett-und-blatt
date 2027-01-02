@@ -165,7 +165,7 @@ export interface DigBinding {
   /** Trägt die Welt ein, solange geplant werden darf: öffnet „Gelände planen“ auch von außerhalb des Menüs. */
   planOpener?: { current: (() => void) | null };
   /** Kommen Arbeiter der Fabrik an diesen Rasterpunkt? `null` oder ohne Angabe: Hier arbeiten keine. */
-  helpers?(i: number, j: number): boolean | null;
+  helpers?: ((i: number, j: number) => boolean | null) & { dran?: (order: string) => number };
   /** Bleibt im Ereignisband stehen, etwa wenn nichts gesichert wird. */
   warning?: string | undefined;
 }

@@ -70,7 +70,7 @@ function stateText(work: DigWork, order: TerrainOrder, helpers: Helpers): string
   // Stand gerechnet werden, sonst rechnen Gerät und Server verschieden: deshalb nur nachsehen (`peekOrderState`).
   const city = reach[0] === null && 'crew' in work && 'orderRule' in work && work.orderRule !== 'none';
   if (!city && reach[0] === null) return `${rest}. Hier helfen keine Arbeiter.`;
-  if (!city && !reach.includes(true)) return `${rest}. Zu weit von deiner Fabrik für die Arbeiter.`;
+  if (!city && !reach.includes(true)) return `${rest}. Zu weit weg: Die Arbeiter gehen nur etwa 128 Meter vom Bauplatz.`;
   switch (city ? work.peekOrderState(order.id) : work.orderState(order.id)) {
     case 'no-destination':
       return `${rest}. Wohin damit? Gib eine Kippe in Auftrag${city ? '' : ' oder baue ein Lagerhaus (Erde nimmt es nicht)'}.`;
@@ -81,14 +81,18 @@ function stateText(work: DigWork, order: TerrainOrder, helpers: Helpers): string
     case 'blocked':
       return `${rest}. Der Rest liegt unter etwas, das bleiben muss, oder braucht eine bessere Hacke.`;
     default: {
-      if (!city) return rest;
+      if (!city) {
+        const n = helpers?.dran?.(order.id) ?? 0;
+        return `${rest}. ${n === 0 ? 'Die Arbeiter kommen noch.' : n === 1 ? 'Ein Arbeiter ist dran.' : `${n} Arbeiter sind dran.`}`;
+      }
       const busy = (work.crew as readonly { order: string }[]).some((c) => c.order === order.id);
       return `${rest}. ${busy ? 'Die Arbeiter der Stadt sind dran.' : 'Die Arbeiter der Stadt kommen noch.'}`;
     }
   }
 }
 
-type Helpers = ((i: number, j: number) => boolean | null) | undefined;
+/** Die Arbeiter der eigenen Fabrik: ob einer an den Punkt kommt, und wie viele gerade an einem Auftrag sind. */
+type Helpers = (((i: number, j: number) => boolean | null) & { dran?: (order: string) => number }) | undefined;
 
 /** `feet`: wo die Figur gerade steht (Meter). Ohne `work` geschieht nichts. */
 export function usePlanning(work: DigWork | undefined, feet: () => { x: number; z: number }, helpers?: Helpers): Planning {

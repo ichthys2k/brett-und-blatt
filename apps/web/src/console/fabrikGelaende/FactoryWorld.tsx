@@ -41,7 +41,7 @@ export function FactoryWorld({ mine, rail = false, planning = false }: { mine?: 
       works.erdarbeit = null;
     };
   }, [runner, work, mine]);
-  const helpers = useMemo(() => runner && ((i: number, j: number) => runner.works.erdarbeit?.reicht(i, j) ?? null), [runner]);
+  const helpers = useMemo(() => runner && Object.assign((i: number, j: number) => runner.works.erdarbeit?.reicht(i, j) ?? null, { dran: (order: string) => runner.works.erdarbeit?.dran(order) ?? 0 }), [runner]);
   // Auch wo die Fabrik den Boden lässt, darf über dem Platz kein offenes Land entstehen. Ist ihr Stand nicht lesbar, nirgends.
   const plotAt = useMemo(() => runner && ((tx: number, tz: number) => runner.locked !== null || taken(runner.works.hills.map(({ area }) => area), tx, tz) !== null), [runner]);
   const depot = useMemo(() => runner && { count: (key: string) => runner.stored(key), take: (key: string, n: number) => runner.withdraw(key, n) }, [runner]);
