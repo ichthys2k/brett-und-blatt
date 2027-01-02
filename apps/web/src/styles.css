@@ -1156,6 +1156,13 @@ body {
     padding-inline: 13rem;
   }
 }
+/* Eigene Leiste eines Spiels über dem 3D-Tisch: füllt die Fläche zwischen den Eckknöpfen, nur ihre Teile fangen Zeiger. */
+.bub-3d-gamehud {
+  position: absolute;
+  inset: 3.6rem 0.5rem 0.5rem;
+  z-index: 2;
+  pointer-events: none;
+}
 .bub-3d-hint {
   margin: 0 0 0.35rem;
   color: #fff;

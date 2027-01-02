@@ -78,9 +78,76 @@ function drawSuitFace(ctx: CanvasRenderingContext2D, center: string, color: stri
   return true;
 }
 
+/** Quartettkarte: Kopf mit Nummer und Gruppe, das ganze Motiv, Name und alle Werte. Doppelte Auflösung, damit die Werte scharf bleiben. */
+function drawStatCard(canvas: HTMLCanvasElement, face: CardFace, onReady?: () => void): HTMLCanvasElement {
+  canvas.width = 512;
+  canvas.height = 768;
+  const ctx = canvas.getContext('2d')!;
+  const box = (x: number, y: number, w: number, h: number, r: number) => {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+  };
+  /** Text in die Breite einpassen: erst kleiner, notfalls gestaucht. */
+  const text = (value: string, x: number, y: number, max: number, px: number, weight: number) => {
+    const plain = mathToPlain(value);
+    let size = px;
+    ctx.font = `${weight} ${size}px system-ui, "Noto Color Emoji", sans-serif`;
+    while (ctx.measureText(plain).width > max && size > px * 0.7) {
+      size -= 2;
+      ctx.font = `${weight} ${size}px system-ui, "Noto Color Emoji", sans-serif`;
+    }
+    ctx.fillText(plain, x, y, max);
+  };
+  ctx.fillStyle = face.color;
+  box(0, 0, 512, 768, 40);
+  ctx.fill();
+  ctx.fillStyle = face.background;
+  box(12, 12, 488, 744, 30);
+  ctx.fill();
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = face.color;
+  box(12, 12, 488, 72, 28);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  text(face.corner, 34, 50, 100, 50, 800);
+  ctx.textAlign = 'right';
+  text(face.header ?? '', 478, 50, 320, 36, 600);
+  ctx.textAlign = 'center';
+  const picture = { x: 24, y: 94, w: 464, h: 348 };
+  const motif = tableImage(face.image, onReady);
+  if (motif) drawMotif(ctx, motif, picture, 18);
+  else {
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    box(picture.x, picture.y, picture.w, picture.h, 18);
+    ctx.fill();
+    ctx.fillStyle = face.color;
+    ctx.font = '700 200px system-ui, "Noto Color Emoji", sans-serif';
+    ctx.fillText(mathToPlain(face.center), 256, 272);
+  }
+  ctx.fillStyle = '#1d1510';
+  text(face.caption ?? '', 256, 476, 456, 44, 800);
+  const stats = face.stats ?? [];
+  const row = Math.min(52, 240 / Math.max(1, stats.length));
+  stats.forEach((stat, i) => {
+    const y = 508 + i * row;
+    ctx.fillStyle = stat.chosen ? '#ffd45e' : i % 2 ? 'rgba(0,0,0,0)' : 'rgba(70,40,10,0.07)';
+    box(24, y, 464, row - 3, 10);
+    ctx.fill();
+    ctx.fillStyle = stat.chosen ? '#1d1510' : '#5a4a3a';
+    ctx.textAlign = 'left';
+    text(stat.label, 38, y + row / 2, 240, 30, 600);
+    ctx.fillStyle = '#1d1510';
+    ctx.textAlign = 'right';
+    text(stat.value, 476, y + row / 2, 190, 32, 800);
+  });
+  return canvas;
+}
+
 /** Das Bild einer Karte bzw. ihres Rückens als Canvas. */
 function cardCanvas(face: CardFace | null, target?: HTMLCanvasElement, onReady?: () => void): HTMLCanvasElement {
   const canvas = target ?? document.createElement('canvas');
+  if (face?.stats) return drawStatCard(canvas, face, onReady);
   canvas.width = 256;
   canvas.height = 384;
   const ctx = canvas.getContext('2d')!;
@@ -374,11 +441,11 @@ export function DrawMark({ at, label, active, onPress }: { at: readonly [number,
 }
 
 /** Eine Karte: Vorderseite oben (bzw. zum Betrachter), Rückseite auf der anderen Seite. */
-export function CardMesh({ face, position, rotation, lit = false, selected = false, onPress, hover }: { face: CardFace | null; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
+export function CardMesh({ face, position, rotation, lit = false, selected = false, scale = 1, onPress, hover }: { scale?: number; face: CardFace | null; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
   const lift = selected ? 0.012 : on && onPress ? 0.006 : 0;
   const group = useRef<Group>(null);
-  const size = selected ? 1.12 : on && onPress ? 1.08 : 1;
+  const size = scale * (selected ? 1.12 : on && onPress ? 1.08 : 1);
   const target: Vec3 = [position[0], position[1] + lift, position[2]];
   // Die Karte federt ihrem Platz hinterher; beim ersten Bild liegt sie schon dort.
   const [start] = useState(target);
@@ -392,7 +459,7 @@ export function CardMesh({ face, position, rotation, lit = false, selected = fal
     g.scale.setScalar(g.scale.x + (size - g.scale.x) * k);
   });
   return (
-    <group ref={group} position={start} rotation={rotation}>
+    <group ref={group} position={start} rotation={rotation} scale={scale}>
       {!rotation?.[0] && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.003, -0.0009, 0.004]} raycast={() => null}>
           <planeGeometry args={[CARD_W * 1.22, CARD_H * 1.16]} />
@@ -491,7 +558,7 @@ export function aroundTable(p: Vec3, angle: number): Vec3 {
 }
 
 /** Karte i einer offenen Reihe ab `at`. */
-export const rowSlot = (at: [number, number], i: number): Vec3 => [at[0] + i * (CARD_W + 0.008), 0.002, at[1]];
+export const rowSlot = (at: [number, number], i: number, scale = 1): Vec3 => [at[0] + i * (CARD_W + 0.008) * scale, 0.002, at[1]];
 
 /** Knopf i von n ohne feste Lage: in einer Reihe vor dem eigenen Platz, zwischen Mitte und Hand. */
 export function buttonSlot(i: number, n: number): Vec3 {
@@ -515,7 +582,7 @@ export function cardSpotPosition(zone: Zone, at: number, spec: TableSpec): Vec3 
     case 'stock':
       return [zone.at[0], 0.004 + Math.min(zone.count, 40) * 0.0004, zone.at[1]];
     case 'row':
-      return rowSlot(zone.at, at);
+      return rowSlot(zone.at, at, zone.scale);
     case 'seat-hand':
       return aroundTable(seatHandSlot(at, zone.count).position, seatAngle(zone.seat, spec.seating?.me ?? null, spec.seating?.count ?? 1));
     case 'bench':
