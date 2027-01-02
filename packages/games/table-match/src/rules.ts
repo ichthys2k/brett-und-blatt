@@ -3,11 +3,12 @@
  * Unentschieden oder Münzwurf) gilt erst, wenn alle zugestimmt haben, die noch dabei sind. Den Sieg verschenken
  * darf jeder allein, denn damit schadet man nur sich selbst.
  */
-import { Rng, hashSeed, type Actor, type GameEvent, type MoveResult, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, hashSeed, type Actor, type GameEvent, type MoveResult, type Options, type Result, type SeatId } from '@brett-und-blatt/engine';
+import { applyHelperMove, createHelpers, helperLegal, helperMoves, helperNeedsSystem, isHelperMove, type HelperMove, type HelperState } from '@brett-und-blatt/helfer';
 
 export type Outcome = SeatId | 'draw' | 'coin';
 
-export type TableMatchMove = { type: 'claim'; outcome: Outcome } | { type: 'agree' } | { type: 'reject' } | { type: 'give' };
+export type TableMatchMove = { type: 'claim'; outcome: Outcome } | { type: 'agree' } | { type: 'reject' } | { type: 'give' } | HelperMove;
 
 export interface TableMatchState {
   /** Je Platz: noch dabei (nicht „Sieg verschenkt“). */
@@ -20,28 +21,43 @@ export interface TableMatchState {
   done: { winner: SeatId | null; coin: boolean; given: boolean } | null;
   /** Startwert für den Münzwurf; in Sichten geleert, damit niemand vorausschauen kann. */
   seed: string;
+  /** Gewählte Helfer (Würfel, Sanduhr, Punktezettel); fehlt ohne Helfer und in älteren Spielständen. */
+  helpers?: HelperState;
 }
 
-export function setup(seats: number, _options: unknown, seed: string): TableMatchState {
-  return { active: Array<boolean>(seats).fill(true), claim: null, rejectedBy: null, done: null, seed };
+export function setup(seats: number, options: Options, seed: string): TableMatchState {
+  const helpers = createHelpers(options);
+  return { active: Array<boolean>(seats).fill(true), claim: null, rejectedBy: null, done: null, seed, ...(helpers ? { helpers } : {}) };
 }
 
 export const activeSeats = (state: TableMatchState): SeatId[] => state.active.flatMap((on, seat) => (on ? [seat] : []));
 
 export function currentPlayers(state: TableMatchState): Actor[] {
-  return state.done ? [] : activeSeats(state);
+  if (state.done) return [];
+  // Läuft die Sanduhr, wartet zusätzlich die Spielleitung auf ihr Ende.
+  return helperNeedsSystem(state.helpers) ? [...activeSeats(state), 'system'] : activeSeats(state);
 }
 
 export function legalMoves(state: TableMatchState, actor: Actor): TableMatchMove[] {
-  if (actor === 'system' || state.done || !state.active[actor]) return [];
+  if (state.done) return [];
+  if (actor === 'system') return helperNeedsSystem(state.helpers) ? [{ type: 'glassEnd' }] : [];
+  if (!state.active[actor]) return [];
+  const helpers = helperMoves(state.helpers, state.active.length);
   const give: TableMatchMove = { type: 'give' };
   const claim = state.claim;
-  if (claim) return claim.agreed.includes(actor) ? [{ type: 'reject' }, give] : [{ type: 'agree' }, { type: 'reject' }, give];
-  return [...activeSeats(state).map((seat): TableMatchMove => ({ type: 'claim', outcome: seat })), { type: 'claim', outcome: 'draw' }, { type: 'claim', outcome: 'coin' }, give];
+  if (claim) return [...(claim.agreed.includes(actor) ? [] : [{ type: 'agree' } as const]), { type: 'reject' }, give, ...helpers];
+  return [...activeSeats(state).map((seat): TableMatchMove => ({ type: 'claim', outcome: seat })), { type: 'claim', outcome: 'draw' }, { type: 'claim', outcome: 'coin' }, give, ...helpers];
 }
 
 function sameMove(a: TableMatchMove, b: TableMatchMove): boolean {
+  if (a.type === 'glass') return b.type === 'glass' && a.action === b.action;
   return a.type === b.type && (a.type !== 'claim' || a.outcome === (b as { outcome: Outcome }).outcome);
+}
+
+/** Ist der Zug gerade erlaubt? Nötig, weil nicht jede Runde des Punktezettels in `legalMoves` steht. */
+export function isLegal(state: TableMatchState, actor: Actor, move: TableMatchMove): boolean {
+  if (move.type === 'round') return actor !== 'system' && !state.done && !!state.active[actor] && helperLegal(state.helpers, state.active.length, move);
+  return legalMoves(state, actor).some((m) => sameMove(m, move));
 }
 
 /** Alle noch Dabeien haben zugestimmt: Vorschlag ausführen. */
@@ -57,7 +73,18 @@ function settle(state: TableMatchState, events: GameEvent[]): TableMatchState {
 }
 
 export function applyMove(state: TableMatchState, actor: Actor, move: TableMatchMove): MoveResult<TableMatchState> {
-  if (actor === 'system' || !legalMoves(state, actor).some((m) => sameMove(m, move))) throw new Error('Das geht gerade nicht.');
+  if (!isLegal(state, actor, move)) throw new Error('Das geht gerade nicht.');
+  if (isHelperMove(move)) {
+    const step = applyHelperMove(state.helpers!, move, state.seed);
+    // Ein geänderter Zettel verwirft den offenen Vorschlag: Zugestimmt wurde dem alten Stand.
+    const changed = move.type === 'round' || move.type === 'dropRound';
+    return { state: { ...state, helpers: step.helpers, ...(changed ? { claim: null, rejectedBy: null } : {}) }, events: step.events };
+  }
+  // Alle übrigen Züge kommen von einem Platz.
+  return seatMove(state, actor as SeatId, move);
+}
+
+function seatMove(state: TableMatchState, actor: SeatId, move: Exclude<TableMatchMove, HelperMove>): MoveResult<TableMatchState> {
   const events: GameEvent[] = [];
   if (move.type === 'claim') {
     events.push({ type: 'claim', seat: actor });

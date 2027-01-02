@@ -25,6 +25,7 @@
     "packages/rtc/src",
     "packages/brezelbach/src",
     "packages/brezelbach/test",
+    "packages/helfer/src",
     "packages/hof/src",
     "packages/hof/test",
     "packages/quests/src",
