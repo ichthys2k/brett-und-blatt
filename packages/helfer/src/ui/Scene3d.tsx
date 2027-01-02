@@ -1,6 +1,6 @@
 /*
- * Der Helfertisch in 3D: Würfel, Sanduhr mit rieselndem Sand, Klemmbrett mit dem Punktestand, Münze, Startzeiger und
- * Lebenssäulen. Nur Darstellung –
+ * Der Helfertisch in 3D: Würfel, Sanduhr mit rieselndem Sand, Klemmbrett mit dem Punktestand, Münze, Startzeiger,
+ * Lebenssäulen, Glücksrad und Reihenfolge. Nur Darstellung –
  * Wurf, Uhr und Punkte kommen aus dem Spielstand. Wird erst beim Anzeigen nachgeladen (three.js).
  */
 import { poseAt, type DieThrow } from '@brett-und-blatt/dice3d/motion';
@@ -8,7 +8,7 @@ import { buildDieShape, restHeight, restingQuaternion, type DieShape } from '@br
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, DoubleSide, Group, Matrix4, Mesh, PerspectiveCamera, Quaternion, SRGBColorSpace, Vector2, Vector3 } from 'three';
-import type { HelperState } from '../index';
+import { WHEEL_TABLES, type HelperState } from '../index';
 
 export interface HelperSceneProps {
   helpers: HelperState;
@@ -20,6 +20,11 @@ export interface HelperSceneProps {
   onGlass: () => void;
   onCoin: () => void;
   onStarter: () => void;
+  onWheel: () => void;
+  onTurns: () => void;
+  /** Platz, der laut Reihenfolge dran ist. */
+  turn: number | null;
+  active: readonly boolean[];
 }
 
 /*
@@ -427,13 +432,139 @@ function Tower({ x, points, share, name }: { x: number; points: number; share: n
   );
 }
 
+const SEGMENTS = ['#e4574c', '#f29d38', '#f2cf4a', '#6fae5a', '#4e8fc9', '#9a6fc0'];
+
+function Wheel({ wheel, onTap }: { wheel: NonNullable<HelperState['wheel']>; onTap: () => void }) {
+  const disc = useRef<Group>(null);
+  const seen = useRef(wheel.spins);
+  const t = useRef(1);
+  const entries = WHEEL_TABLES[wheel.table]?.entries ?? [];
+  const texture = useMemo(
+    () =>
+      canvasTexture(512, 512, (g) => {
+        const step = (Math.PI * 2) / entries.length;
+        entries.forEach((entry, i) => {
+          g.save();
+          g.translate(256, 256);
+          g.rotate(i * step);
+          g.fillStyle = SEGMENTS[i % SEGMENTS.length]!;
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.arc(0, 0, 256, -Math.PI / 2, -Math.PI / 2 + step);
+          g.fill();
+          g.rotate(step / 2);
+          g.fillStyle = '#1d1a16';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          // Kurze Einträge aufrecht am Rand, lange Wörter entlang der Speiche.
+          if (entry.length <= 2) {
+            g.font = '800 40px system-ui, sans-serif';
+            g.fillText(entry, 0, -210);
+          } else {
+            g.font = '700 32px system-ui, sans-serif';
+            g.translate(0, -148);
+            g.rotate(-Math.PI / 2);
+            g.fillText(entry, 0, 0);
+          }
+          g.restore();
+        });
+      }),
+    [wheel.table],
+  );
+  useEffect(() => () => texture.dispose(), [texture]);
+  const angle = wheel.index === null ? 0 : ((wheel.index + 0.5) / entries.length) * Math.PI * 2;
+  useLayoutEffect(() => {
+    if (wheel.spins !== seen.current && !calm()) t.current = 0;
+    seen.current = wheel.spins;
+  }, [wheel.spins]);
+  useFrame(({ invalidate }, dt) => {
+    if (!disc.current) return;
+    if (t.current < 1) invalidate();
+    t.current = Math.min(1, t.current + Math.min(dt, 0.05) / 1.8);
+    disc.current.rotation.y = angle - Math.pow(1 - t.current, 3) * Math.PI * 8;
+  });
+  return (
+    <group onClick={onTap}>
+      <group ref={disc}>
+        <mesh position={[0, 0.1, 0]}>
+          <cylinderGeometry args={[1.9, 1.9, 0.2, 48]} />
+          <meshStandardMaterial color="#7a4a24" roughness={0.6} />
+        </mesh>
+        <mesh position={[0, 0.21, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[1.8, 48]} />
+          <meshBasicMaterial map={texture} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 0.3, 0]}>
+          <sphereGeometry args={[0.22, 16, 12]} />
+          <meshStandardMaterial color="#b9c0c6" metalness={0.6} roughness={0.35} />
+        </mesh>
+      </group>
+      {/* Fester Zeiger am hinteren Rand. */}
+      <mesh position={[0, 0.5, -1.85]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.24, 0.7, 16]} />
+        <meshStandardMaterial color="#fbf7ea" />
+      </mesh>
+    </group>
+  );
+}
+
+/** Spielsteine in Reihenfolge; wer dran ist, steht erhöht auf einem goldenen Sockel. Davor die Runde. */
+function Turns({ order, round, turn, names, onTap }: { order: readonly number[]; round: number; turn: number; names: readonly string[]; onTap: () => void }) {
+  return (
+    <group onClick={onTap}>
+      {order.map((seat, i) => {
+        const now = seat === turn;
+        return (
+          <group key={seat} position={[(i - (order.length - 1) / 2) * 1.5, 0, 0]}>
+            <mesh position={[0, now ? 0.35 : 0.04, -0.3]}>
+              <cylinderGeometry args={[0.55, 0.6, now ? 0.7 : 0.08, 24]} />
+              <meshStandardMaterial color={now ? '#e7b93c' : '#7a4a24'} roughness={0.5} />
+            </mesh>
+            <mesh position={[0, now ? 1.15 : 0.5, -0.3]}>
+              <coneGeometry args={[0.38, 0.9, 20]} />
+              <meshStandardMaterial color={SEGMENTS[seat % SEGMENTS.length]!} roughness={0.5} />
+            </mesh>
+            <Tile lines={[names[seat] ?? '']} position={[0, 0.3, 0.7]} />
+          </group>
+        );
+      })}
+      <Tile lines={[`Runde ${round}`]} position={[0, 0.3, 1.9]} />
+    </group>
+  );
+}
+
+function Tile({ lines, position }: { lines: readonly string[]; position: [number, number, number] }) {
+  const key = JSON.stringify(lines);
+  const texture = useMemo(
+    () =>
+      canvasTexture(192, 96 * lines.length, (g) => {
+        g.fillStyle = '#fbf7ea';
+        g.fillRect(0, 0, 192, 96 * lines.length);
+        g.fillStyle = '#2b2620';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = '700 36px system-ui, sans-serif';
+        lines.forEach((line, i) => g.fillText(line.length > 9 ? `${line.slice(0, 8)}…` : line, 96, 48 + i * 96));
+      }),
+    // `key` steht für die Zeilen.
+    [key],
+  );
+  useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <mesh position={position} rotation={[-0.9, 0, 0]}>
+      <planeGeometry args={[1.35, 0.68 * lines.length]} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
+    </mesh>
+  );
+}
+
 /** Rückt die Kamera so weit weg, dass alle gewählten Gegenstände ins Bild passen. */
 function Rig({ width, rows }: { width: number; rows: number }) {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
     const cam = camera as PerspectiveCamera;
     const half = Math.tan(((cam.fov / 2) * Math.PI) / 180);
-    const distance = Math.max(width / 2 / (half * (size.width / Math.max(1, size.height))), (rows > 1 ? 4.6 : 2.9) / half) + 1;
+    const distance = Math.max(width / 2 / (half * (size.width / Math.max(1, size.height))), (1.2 + rows * 1.7) / half) + 1;
     cam.position.set(0, 1 + distance * 0.62, distance * 0.78);
     cam.lookAt(0, 1, 0);
     cam.updateProjectionMatrix();
@@ -442,9 +573,10 @@ function Rig({ width, rows }: { width: number; rows: number }) {
   return null;
 }
 
-export default function HelperScene({ helpers, progress, names, totals, onDice, onGlass, onCoin, onStarter }: HelperSceneProps) {
+export default function HelperScene({ helpers, progress, names, totals, onDice, onGlass, onCoin, onStarter, onWheel, onTurns, turn, active }: HelperSceneProps) {
   const dpr = useMemo(maxDpr, []);
-  const { dice, glass, sheet, life, coin, starter } = helpers;
+  const { dice, glass, sheet, life, coin, starter, wheel, turns } = helpers;
+  const order = turns?.order.filter((seat) => active[seat]) ?? [];
   const parts = [
     dice && { id: 'dice', width: Math.max(2.4, Math.min(3, dice.count) * 1.75) },
     glass && { id: 'glass', width: 2.5 },
@@ -452,20 +584,24 @@ export default function HelperScene({ helpers, progress, names, totals, onDice, 
     coin && { id: 'coin', width: 2.4 },
     starter && { id: 'starter', width: 4 },
     life && { id: 'life', width: life.points.length * 1.5 },
+    wheel && { id: 'wheel', width: 4 },
+    turns && { id: 'turns', width: Math.max(1.6, order.length * 1.5) },
   ].filter((p) => !!p);
   const total = (list: typeof parts) => list.reduce((sum, p) => sum + p.width, 0) + 0.4 * Math.max(0, list.length - 1);
-  // Wird es zu breit, liegen die Sachen in zwei Reihen hintereinander.
-  let split = parts.length;
-  if (total(parts) > 11 && parts.length > 1) {
-    split = 1;
-    for (let i = 2; i < parts.length; i++) if (Math.max(total(parts.slice(0, i)), total(parts.slice(i))) < Math.max(total(parts.slice(0, split)), total(parts.slice(split)))) split = i;
+  // Wird es zu breit, liegen die Sachen in bis zu drei Reihen hintereinander.
+  const wanted = Math.min(3, Math.ceil(total(parts) / 11), parts.length);
+  const aim = total(parts) / Math.max(1, wanted);
+  const rows: (typeof parts)[] = [[]];
+  for (const part of parts) {
+    const row = rows[rows.length - 1]!;
+    if (row.length && rows.length < wanted && total(row) + part.width / 2 > aim) rows.push([part]);
+    else row.push(part);
   }
-  const rows = [parts.slice(0, split), parts.slice(split)].filter((row) => row.length);
   const at: Record<string, [number, number]> = {};
   rows.forEach((row, r) => {
     let left = -total(row) / 2;
     for (const part of row) {
-      at[part.id] = [left + part.width / 2, rows.length > 1 ? (r ? 2.4 : -2.6) : 0];
+      at[part.id] = [left + part.width / 2, (r - (rows.length - 1) / 2) * 4.8];
       left += part.width + 0.4;
     }
   });
@@ -504,6 +640,16 @@ export default function HelperScene({ helpers, progress, names, totals, onDice, 
       {starter && (
         <group position={place('starter')}>
           <Starter starter={starter} names={names} onTap={onStarter} />
+        </group>
+      )}
+      {wheel && (
+        <group position={place('wheel')}>
+          <Wheel wheel={wheel} onTap={onWheel} />
+        </group>
+      )}
+      {turns && turn !== null && (
+        <group position={place('turns', 0, -0.4)}>
+          <Turns order={order} round={turns.round} turn={turn} names={names} onTap={onTurns} />
         </group>
       )}
       {life && (
