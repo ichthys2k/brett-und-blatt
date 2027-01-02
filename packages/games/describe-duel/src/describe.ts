@@ -4,7 +4,7 @@ import type { DuelMove, DuelState } from './rules';
 export function describeMove(_view: DuelState, move: DuelMove): string {
   switch (move.type) {
     case 'block':
-      return `Sperren: ${move.words.join(', ')}`;
+      return move.words.length ? `Sperren: ${move.words.join(', ')}` : 'Nichts sperren';
     case 'clue':
       return `Hinweis: ${move.text}`;
     case 'guess':
