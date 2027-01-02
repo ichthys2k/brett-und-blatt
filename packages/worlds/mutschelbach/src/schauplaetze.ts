@@ -58,12 +58,16 @@ const ALLE: readonly Schauplatz[] = [
   s('hohenzollern', 'Burg Hohenzollern', -810, 627, 35, 'four-player-chess'),
   s('nebelhoehle', 'Nebelhöhle', 472, 1146, 25, 'symbol-match'),
   s('ulm', 'Ulmer Münster', 1010, 1710, 35, 'tower-climb'),
-  s('sigmaringen', 'Schloss Sigmaringen', -606, 1709, 35, 'president'),
+  // Sigmaringen liegt beiderseits der Donau: der Tisch am Nordufer, gegenüber am Südufer das Schloss.
+  s('sigmaringen', 'Schloss Sigmaringen', -620, 1722, 29, 'president'),
+  s('sigmaringen-gegenueber', 'Schlossfelsen Sigmaringen', -620, 1832, 29),
   s('heuneburg', 'Keltenstadt Heuneburg', 141, 1728, 35, 'ludo'),
   s('hochalbhuette', 'Hütte in der Hochalb', -1350, 1800, 20, 'doppelkopf', 'speed'),
   s('sonnensteine', 'Sonnensteine', -237, 133, 14, 'reversi'),
   // Tübingen und Ammertal.
-  s('neckarfront', 'Neckarfront', -1082, -819, 14, 'describe-duel'),
+  // Neckarfront: Tisch am Westufer, die Häuser gegenüber direkt am Fluss.
+  s('neckarfront', 'Neckarfront', -1170, -836, 15, 'describe-duel'),
+  s('neckarfront-gegenueber', 'Häuser am Neckar', -1099, -836, 15),
   s('hohentuebingen', 'Schloss Hohentübingen', -1124, -1004, 20, 'timeline'),
   s('roseck', 'Schloss Roseck', -1432, -1545, 22, 'quartett'),
   s('festwiese-entringen', 'Festwiese Entringen', -1565, -1722, 18, 'bingo', 'ten-stages'),
@@ -71,7 +75,8 @@ const ALLE: readonly Schauplatz[] = [
   s('kraeheneck', 'Ruine Kräheneck', -1883, -1890, 18, 'drachenspiel'),
   // Bodensee und Schwarzwaldrand.
   s('bodenseehafen', 'Hafen von Friedrichshafen', 360, 3152, 30, 'battleship', 'hangman'),
-  s('pfahlbauten', 'Pfahlbauten', -661, 2979, 30, 'mau-mau'),
+  // Die Pfahlbauten stehen südlich davon im Bodensee.
+  s('pfahlbauten', 'Pfahlbauten', -661, 3070, 26, 'mau-mau'),
   s('blumeninsel', 'Blumeninsel', -364, 3054, 14, 'ligretto'),
   s('uhrmacherhof', 'Uhrmacherhof an der Westschlucht', -2146, -270, 25, 'target-number'),
   // Ferne Länder.
