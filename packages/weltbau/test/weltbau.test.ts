@@ -303,6 +303,11 @@ describe('Hexkacheln und Straßen', () => {
 });
 
 describe('gesperrte Teile', () => {
+  it('Spieltische sind gesperrt', () => {
+    expect(istGesperrt({ from: 'spielort-stadt-schach-tisch' })).toBe(true);
+    expect(istGesperrt({ from: 'spielortx' })).toBe(false);
+  });
+
   it('die Brücke in Mutschelbach lässt sich weder löschen noch verschieben, das Dokument bleibt gültig', () => {
     const vorher = anwenden(welt.teile, welt.blocker, leer);
     const bruecke = vorher.teile.filter(istGesperrt);

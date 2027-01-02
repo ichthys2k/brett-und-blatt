@@ -374,15 +374,15 @@ export function PrivacyText() {
         „Verbindung lösen“ löschst du beim Server auch Passbild, Aussehen des Tierbegleiters, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten
         deine Eltern ab. Nach 13 Monaten ohne Zugriff löscht der Server alles von selbst.
       </p>
-      {/* Quests von zu Hause (#1655), Entwurf in docs/datenschutz-quest-familie.md – von Cornelius noch freizugeben. */}
+      {/* Quests von zu Hause (#1655), docs/datenschutz-quest-familie.md – von Cornelius am 2.1.2027 freigegeben. */}
       <p>
         <strong>Quests von zu Hause:</strong> Über einen verbundenen Briefkasten können Eltern aus ihrer Hausautomation eine Aufgabe schicken (Titel, kurzer Text
         und auf Wunsch ein Absender), sie als erledigt bestätigen und „erst die Aufgabe, dann das Spiel“ ein- oder ausschalten (Standard: aus). Die
         Hausautomation unterschreibt jede Nachricht. In Titel und Text gehören keine Namen von Kindern, Adressen oder Telefonnummern. Aufgaben und
         Bestätigungen liegen beim Spieleserver, bis deine App sie abgeholt hat. Deine App meldet zurück nur je Aufgabe von zu Hause ihre Kennung und wie viele
-        Schritte geschafft sind. Diese Zahlen und der Schalter bleiben im Briefkasten, bis sie geändert werden oder der Briefkasten gelöscht wird (spätestens
+        Schritte geschafft sind – keinen Namen des Kindes, keine Spielstände und keine Ergebnisse. Diese Zahlen und der Schalter bleiben im Briefkasten, bis sie geändert werden oder der Briefkasten gelöscht wird (spätestens
         nach 13 Monaten ohne Zugriff). Auf dem Gerät liegen die Aufgaben und der Schalter beim Pass; in die Sicherung für andere Geräte kommen sie
-        nicht. Rechtsgrundlage ist die Einwilligung der Eltern, die die Funktion einrichten (Art. 6 Abs. 1 lit. a, Art. 8 DSGVO).
+        nicht. Wird die Verbindung gelöst („Verbindung lösen“, das kann auch das Kind), ist der Schalter sofort aus und es werden keine Zahlen mehr gemeldet. Rechtsgrundlage ist die Einwilligung der Eltern, die die Funktion einrichten (Art. 6 Abs. 1 lit. a, Art. 8 DSGVO).
       </p>
       {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Welt-Plätze #1850, Schalter `welten-speichern`) – freigegeben von Cornelius am 19.12.2026. */}
       <p>

@@ -74,6 +74,8 @@ export interface Table3DProps {
   players?: ReactNode;
   /** Eigene Leiste des Spiels (`GameUi.Hud3D`) statt der allgemeinen Handleiste. */
   hud?: ReactNode;
+  /** Das Spiel zeichnet seine Handkarten selbst (`GameUi.HandCard3D`). */
+  handCard?: (card: string) => ReactNode;
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -576,7 +578,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, players, hud }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, players, hud, handCard }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -700,7 +702,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       {spec && (
         <div className="bub-3d-bars">
           {!spec.question?.typed && <EntryBar spec={spec} onEnter={(move, field, value) => tableMoves.moves[move] !== undefined && onMove(withSet(tableMoves.moves[move], { field, value }))} />}
-          {!hud && <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} onBusy={setOnHand} />}
+          {!hud && <HandBar renderCard={handCard} spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} onBusy={setOnHand} />}
         </div>
       )}
       {spec && hud && <div className="bub-3d-gamehud">{hud}</div>}

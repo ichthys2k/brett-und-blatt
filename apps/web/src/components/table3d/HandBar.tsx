@@ -6,7 +6,7 @@
 import { isCard, spotKey, type CardObject, type Spot, type TableSpec } from '@brett-und-blatt/engine';
 import { cardImage } from '@brett-und-blatt/tisch3d';
 import { dragTilt, math, usePointerDrag } from '@brett-und-blatt/ui';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 /** Ab so vielen Knöpfen (Reizwerte im Skat) zeigt die Leiste nur die ersten und „weitere“ zum Aufklappen. */
 const MANY_CHOICES = 8;
@@ -15,7 +15,7 @@ const MANY_CHOICES_LOW = 6;
 /** So weit nach oben (px) muss eine Karte gezogen werden, damit sie als ausgespielt gilt. */
 const PLAY_DISTANCE = 56;
 
-export function HandBar({ spec, selection, onTap, onBusy }: { spec: TableSpec; selection: { path: Spot[]; lit: Spot[]; cursor: Spot | null }; onTap: (spot: Spot) => void; /** Zeiger, Fokus oder Zug in der eigenen Hand (für den Zeiger am Tisch). */ onBusy?: (busy: boolean) => void }) {
+export function HandBar({ spec, selection, onTap, onBusy, renderCard }: { /** Richtige Karte des Spiels statt des allgemeinen Kartenbilds. */ renderCard?: (card: string) => ReactNode; spec: TableSpec; selection: { path: Spot[]; lit: Spot[]; cursor: Spot | null }; onTap: (spot: Spot) => void; /** Zeiger, Fokus oder Zug in der eigenen Hand (für den Zeiger am Tisch). */ onBusy?: (busy: boolean) => void }) {
   const [allChoices, setAllChoices] = useState(false);
   const [swapping, setSwapping] = useState(false);
   const [many] = useState(() => (globalThis.matchMedia?.('(max-height: 480px)').matches ? MANY_CHOICES_LOW : MANY_CHOICES));
@@ -55,7 +55,7 @@ export function HandBar({ spec, selection, onTap, onBusy }: { spec: TableSpec; s
   return (
     <div className={answers ? 'bub-3d-hand bub-3d-answers' : 'bub-3d-hand'} aria-label="Deine Hand">
       {spec.hint && <p className="bub-3d-hint">{spec.hint}</p>}
-      <div className="bub-3d-fan" onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={(e) => setFocused(e.target.matches(':focus-visible'))} onBlur={() => setFocused(false)} data-idle={cards.every((o) => !lit.has(spotKey(o.spot)) && !picked.has(spotKey(o.spot))) || undefined}>
+      <div className="bub-3d-fan" data-own={renderCard ? true : undefined} onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={(e) => setFocused(e.target.matches(':focus-visible'))} onBlur={() => setFocused(false)} data-idle={cards.every((o) => !lit.has(spotKey(o.spot)) && !picked.has(spotKey(o.spot))) || undefined}>
         {cards.map((o, i) => {
           const key = spotKey(o.spot);
           const playable = lit.has(key) || picked.has(key);
@@ -75,13 +75,15 @@ export function HandBar({ spec, selection, onTap, onBusy }: { spec: TableSpec; s
                 data-picked={picked.has(key) || undefined}
                 data-cursor={(selection.cursor && spotKey(selection.cursor) === key) || undefined}
                 data-dragged={dragged || undefined}
-                disabled={!playable}
+                // Eigene Karten bleiben auch ohne Zug anfassbar (Großansicht).
+                disabled={!renderCard && !playable}
+                aria-disabled={!playable}
                 aria-label={[o.face?.corner, o.face?.center, o.face?.caption, o.face?.text].filter((t, n, all) => t && all.indexOf(t) === n).join(' ')}
                 {...(playable ? bindDrag(o) : {})}
                 style={{ ...style, touchAction: playable ? 'none' : undefined }}
-                onClick={() => onTap(o.spot)}
+                onClick={() => playable && onTap(o.spot)}
               >
-                <img src={cardImage(o.face, redraw)} alt="" draggable={false} />
+                {renderCard && o.card ? <span className="bub-3d-own-card">{renderCard(o.card)}</span> : <img src={cardImage(o.face, redraw)} alt="" draggable={false} />}
               </button>
             </span>
           );

@@ -1,6 +1,7 @@
 /** Kampftisch (Tisch-Baukasten S8, #971): jede Handlung ist genau ein Zug, Wege eindeutig, nur aus der Sicht. */
 import { tableContractChecks } from '@brett-und-blatt/engine/testing';
-import type { TableOf } from '@brett-und-blatt/engine';
+import { resolveOptions, type TableOf } from '@brett-und-blatt/engine';
+import { sampleLearnOptions } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it } from 'vitest';
 import { gameModule } from '../src';
 import { table } from '../src/tisch';
@@ -25,5 +26,19 @@ describe('Tisch', () => {
     expect(spec.objects.filter((o) => o.kind === 'card' && o.spot.zone !== 'hand')).toEqual([]);
     expect(spec.zones.filter((z) => z.kind === 'arena')).toHaveLength(2);
     expect(spec.zones.filter((z) => z.kind === 'hero')).toHaveLength(2);
+  });
+
+  it('Lernmodus: Die Aufgabe steht über dem Tisch, die Antworten sind Knöpfe', () => {
+    let state = gameModule.setup(2, resolveOptions(gameModule, sampleLearnOptions('choice', 12, { knappen: 'quiz', deckSelection: 'forest' })), 'lerntisch');
+    while (state.phase === 'mulligan') state = gameModule.applyMove(state, gameModule.currentPlayers(state)[0]!, { type: 'mulligan', discardIndices: [] }).state;
+    // Im ersten Zug gibt es nichts zu verdienen: Züge beenden, bis eine Aufgabenphase beginnt.
+    for (let i = 0; i < 6 && !state.learn?.earning; i++) state = gameModule.applyMove(state, state.activeSeat, { type: 'endTurn' }).state;
+    const seat = state.activeSeat;
+    const view = gameModule.playerView(state, seat);
+    const spec = table(view as never, gameModule.legalMoves(state, seat) as never, seat);
+    expect(spec.question?.text).toBe(view.learn!.current!.question);
+    expect(spec.zones.find((z) => z.kind === 'buttons' && z.id === 'aktionen')).toBeDefined();
+    const other = gameModule.playerView(state, 1 - seat);
+    expect(table(other as never, [], 1 - seat).question).toBeUndefined();
   });
 });

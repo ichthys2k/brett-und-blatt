@@ -9,6 +9,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { CanvasTexture, DoubleSide, SRGBColorSpace, type Mesh, type MeshBasicMaterial } from 'three';
 import { aroundTable, seatAngle } from './cards';
+import { tableImage } from './images';
 import type { Vec3 } from './layout';
 import { Stoff } from './stoff';
 
@@ -135,15 +136,165 @@ function ChangePop({ health, y }: { health: number; y: number }) {
   );
 }
 
+/** Zeichnet ein Bild formatfüllend in ein Feld (wie `object-fit: cover`). */
+function cover(ctx: CanvasRenderingContext2D, image: HTMLImageElement, x: number, y: number, w: number, h: number): void {
+  const iw = image.naturalWidth || image.width || 1;
+  const ih = image.naturalHeight || image.height || 1;
+  const scale = Math.max(w / iw, h / ih);
+  ctx.drawImage(image, x + (w - iw * scale) / 2, y + (h - ih * scale) / 2, iw * scale, ih * scale);
+}
+
+/** Das geladene Bild zu einem Schlüssel; lädt es noch, wird neu gezeichnet, sobald es da ist. */
+function useTableImage(key: string | undefined): HTMLImageElement | null {
+  const [, setLoaded] = useState(0);
+  return tableImage(key, () => setLoaded((n) => n + 1));
+}
+
+const figureCards = new Map<string, CanvasTexture>();
+
+/** Die Karte eines Tiers: Holzrahmen, gemaltes Bild, Namensband, oben links die Kosten. */
+function figureCardTexture(figure: FigureObject, image: HTMLImageElement): CanvasTexture {
+  const key = `${figure.image}|${figure.name}|${figure.cost ?? ''}|${figure.traits?.includes('building') ? 'bau' : ''}`;
+  const hit = figureCards.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d')!;
+  const building = figure.traits?.includes('building');
+  const box = (x: number, y: number, w: number, h: number, r: number) => {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+  };
+  const frame = ctx.createLinearGradient(0, 0, 0, 360);
+  frame.addColorStop(0, building ? '#a7b0bb' : '#c99a5b');
+  frame.addColorStop(1, building ? '#555c66' : '#6a4526');
+  ctx.fillStyle = frame;
+  box(0, 0, 256, 360, building ? 10 : 26);
+  ctx.fill();
+  ctx.save();
+  box(12, 12, 232, 336, building ? 6 : 18);
+  ctx.clip();
+  ctx.fillStyle = '#f3e4c2';
+  ctx.fillRect(12, 12, 232, 336);
+  cover(ctx, image, 12, 12, 232, 268);
+  ctx.fillStyle = '#3e2714';
+  ctx.fillRect(12, 280, 232, 68);
+  ctx.fillStyle = '#c99a5b';
+  ctx.fillRect(12, 276, 232, 5);
+  ctx.restore();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff7e4';
+  ctx.font = '700 30px Georgia, serif';
+  ctx.fillText(figure.name, 128, 308, 216);
+  if (figure.cost !== undefined) {
+    ctx.fillStyle = '#2a6fd6';
+    ctx.beginPath();
+    ctx.arc(36, 36, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 38px system-ui, sans-serif';
+    ctx.fillText(String(figure.cost), 36, 39);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  if (figureCards.size > 120) {
+    for (const old of figureCards.values()) old.dispose();
+    figureCards.clear();
+  }
+  figureCards.set(key, texture);
+  return texture;
+}
+
+const medallions = new Map<string, CanvasTexture>();
+
+/** Porträt im Sechseck für das Wappenschild. */
+function medallionTexture(key: string, image: HTMLImageElement): CanvasTexture {
+  const hit = medallions.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  ctx.beginPath();
+  ctx.arc(128, 128, 122, 0, Math.PI * 2);
+  ctx.save();
+  ctx.clip();
+  cover(ctx, image, 6, 6, 244, 244);
+  ctx.restore();
+  ctx.strokeStyle = '#7a4f26';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  medallions.set(key, texture);
+  return texture;
+}
+
+const mats = new Map<string, CanvasTexture>();
+/** Breite und Tiefe der Spielmatte (m): Sockelreihen, Helden und Stapel liegen darauf. */
+export const MAT_W = 0.86;
+export const MAT_D = 0.64;
+
+/** Gemalte Spielmatte mit Holzrand unter dem Kampftisch. */
+export function Playmat({ image: key }: { image: string }) {
+  const image = useTableImage(key);
+  if (!image) return null;
+  let texture = mats.get(key);
+  if (!texture) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1032;
+    canvas.height = 768;
+    const ctx = canvas.getContext('2d')!;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 1032, 768, 46);
+    ctx.fillStyle = '#5b3a1e';
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(18, 18, 996, 732, 32);
+    ctx.clip();
+    cover(ctx, image, 18, 18, 996, 732);
+    ctx.restore();
+    ctx.strokeStyle = '#e6b450';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(18, 18, 996, 732, 32);
+    ctx.stroke();
+    texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    mats.set(key, texture);
+  }
+  return (
+    <mesh position={[0, 0.0012, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+      <planeGeometry args={[MAT_W, MAT_D]} />
+      {/* Deckend statt durchsichtig: sonst malt die Matte beim Sortieren über die hinteren Mulden. */}
+      <meshBasicMaterial map={texture} alphaTest={0.5} toneMapped={false} />
+    </mesh>
+  );
+}
+
 // --- Bausteine ---------------------------------------------------------------
 
-/** Ein freier oder belegter Sockel (Steinsockel). */
+/** Ein freier oder belegter Platz: flache Mulde mit Messingring, die auf der Matte kaum aufträgt; leuchtet als Ziel. */
 export function Socket({ position, lit = false }: { position: Vec3; lit?: boolean }) {
   return (
-    <mesh position={[position[0], position[1] / 2, position[2]]}>
-      <cylinderGeometry args={[0.034, 0.038, position[1], 28]} />
-      <Stoff color={lit ? '#d9c28a' : '#8c7f6c'} roughness={0.9} emissive={lit ? GOLD : '#000000'} emissiveIntensity={lit ? 0.35 : 0} />
-    </mesh>
+    <group position={[position[0], position[1], position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 0, -0.009]}>
+        <circleGeometry args={[0.035, 36]} />
+        <meshBasicMaterial color={lit ? GOLD : '#14080a'} transparent opacity={lit ? 0.45 : 0.28} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0, -0.0085]}>
+        <ringGeometry args={[0.033, lit ? 0.04 : 0.036, 36]} />
+        <meshBasicMaterial color={GOLD} transparent opacity={lit ? 0.95 : 0.45} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
   );
 }
 
@@ -157,6 +308,7 @@ export function FigureMesh({ figure, position, facing, lit = false, selected = f
   const traits = new Set(figure.traits ?? []);
   const opacity = traits.has('stealth') ? 0.45 : 1;
   const lift = selected ? 0.025 : 0;
+  const image = useTableImage(figure.image);
   return (
     <group
       position={[position[0], position[1] + lift, position[2]]}
@@ -186,15 +338,22 @@ export function FigureMesh({ figure, position, facing, lit = false, selected = f
           <meshBasicMaterial color={selected ? '#7fd18b' : GOLD} transparent opacity={0.95} toneMapped={false} />
         </mesh>
       )}
-      <mesh position={[0, 0.042, 0]}>
-        <planeGeometry args={[0.07, 0.07]} />
-        <meshBasicMaterial map={emojiTexture(figure.emoji)} transparent opacity={opacity} toneMapped={false} side={DoubleSide} alphaTest={0.05} />
-      </mesh>
+      {image ? (
+        <mesh position={[0, 0.052, 0]} rotation={[-0.22, 0, 0]}>
+          <planeGeometry args={[0.07, 0.0985]} />
+          <meshBasicMaterial map={figureCardTexture(figure, image)} transparent opacity={opacity} toneMapped={false} side={DoubleSide} alphaTest={0.05} />
+        </mesh>
+      ) : (
+        <mesh position={[0, 0.042, 0]}>
+          <planeGeometry args={[0.07, 0.07]} />
+          <meshBasicMaterial map={emojiTexture(figure.emoji)} transparent opacity={opacity} toneMapped={false} side={DoubleSide} alphaTest={0.05} />
+        </mesh>
+      )}
       {/* Trefferfläche, damit man nicht genau das Bild treffen muss */}
       <mesh position={[0, 0.04, 0]} visible={false}>
         <boxGeometry args={[0.07, 0.08, 0.05]} />
       </mesh>
-      <ChangePop health={figure.health} y={0.1} />
+      <ChangePop health={figure.health} y={0.12} />
       <Stat value={figure.attack} color="#c9900f" position={[-0.03, 0.012, 0.03]} />
       <Stat value={figure.health} color="#b3261e" position={[0.03, 0.012, 0.03]} hurt={figure.health < figure.maxHealth} />
       {traits.has('taunt') && (
@@ -234,11 +393,12 @@ export function FigureMesh({ figure, position, facing, lit = false, selected = f
 /** Held als Wappenschild mit Bild und Leben (Rüstung als graue Zahl daneben, Angriff mit Rüstzeug gelb). */
 export function HeroMesh({ zone, position, facing, lit = false, selected = false, onPress, hover }: { zone: HeroZone; position: Vec3; facing: number; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
+  const portrait = useTableImage(zone.image);
   return (
     <group
       position={position}
       rotation={[0, facing, 0]}
-      scale={on && onPress ? 1.06 : 1}
+      scale={on && onPress ? 1.42 : 1.35}
       onClick={
         onPress
           ? (e) => {
@@ -274,8 +434,8 @@ export function HeroMesh({ zone, position, facing, lit = false, selected = false
         </mesh>
       </group>
       <mesh position={[0, 0.06, 0.012]} rotation={[-0.25, 0, 0]}>
-        <planeGeometry args={[0.05, 0.05]} />
-        <meshBasicMaterial map={emojiTexture(zone.emoji)} transparent toneMapped={false} alphaTest={0.05} />
+        <planeGeometry args={portrait ? [0.07, 0.07] : [0.05, 0.05]} />
+        <meshBasicMaterial map={portrait ? medallionTexture(zone.image!, portrait) : emojiTexture(zone.emoji)} transparent toneMapped={false} alphaTest={0.05} />
       </mesh>
       <ChangePop health={zone.health} y={0.11} />
       <Stat value={zone.health} color="#b3261e" position={[0.04, 0.02, 0.03]} hurt={zone.health < zone.maxHealth} />

@@ -372,11 +372,15 @@ export interface ArenaZone {
   id: string;
   seat: number;
   slots: number;
+  /** Bildschlüssel einer gemalten Spielmatte unter dem ganzen Kampftisch (einmal gezeichnet, vom ersten Sockel mit Matte). */
+  mat?: string;
 }
 
 /** Held eines Platzes als Wappenschild; Stelle 0 = der Held selbst (Angreifer oder Ziel). */
 export interface HeroZone {
   kind: 'hero';
+  /** Bildschlüssel eines Porträts; ohne bzw. bis es geladen ist, zeigt das Schild das Emoji. */
+  image?: string;
   id: string;
   seat: number;
   emoji: string;
@@ -480,6 +484,10 @@ export type FigureTrait = 'taunt' | 'bubble' | 'stealth' | 'poison' | 'frozen' |
 
 /** Figur auf einem Sockel (Kampftisch, S8): Tier mit Bild, Angriff und Leben. */
 export interface FigureObject {
+  /** Bildschlüssel des Kartenbilds: Die Figur steht dann als gerahmte Karte auf dem Sockel. */
+  image?: string;
+  /** Kosten der Karte (Edelstein oben links auf der Figurenkarte). */
+  cost?: number;
   kind: 'figure';
   id: string;
   spot: Spot;

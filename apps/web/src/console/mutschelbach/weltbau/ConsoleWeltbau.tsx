@@ -1,7 +1,8 @@
 import { bauSperren } from '@brett-und-blatt/world-mutschelbach/bausperren';
 import { hasKenneyModel, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { askConfirm, askText, useWorldIntentGuard } from '@brett-und-blatt/ui';
-import { MARKT_HALB, ORTE, SPAWN, STADT_INNEN, STADT_NEU, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, buildWelt, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
+import { MARKT_HALB, ORTE, SPAWN, TORE, TOR_ZELLEN, WELT_ID, WELT_SEED, Kollision, wesenUmgebung } from '@brett-und-blatt/world-mutschelbach';
+import { editorStadt, istErsetzt } from '@brett-und-blatt/world-mutschelbach/stadt-ui';
 import {
   HAUS_STANDARD,
   BODEN_ARTEN,
@@ -121,8 +122,6 @@ const SPERREN: readonly Rechteck[] = (() => {
   for (const o of ORTE) out.push({ x0: o.x - 2.5, z0: o.z - 2.5, x1: o.x + 2.5, z1: o.z + 2.5, name: o.name });
   // Ganz gesperrte Flächen (Minigolf-Park): Der Server nimmt dort nichts an, der Editor sagt es vorher.
   out.push(...bauSperren().filter((s) => s.ganz));
-  // In der neuen Stadt wird nicht gebaut.
-  if (STADT_NEU) out.push({ ...STADT_INNEN, name: 'Neue Stadt' });
   return out;
 })();
 
@@ -239,7 +238,8 @@ function Baustellenwahl({ geteilt, start, einladung }: { geteilt?: string; start
 }
 
 function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; start?: { x: number; z: number }; einladung: string | null; onVerlassen: () => void }) {
-  const welt = useMemo(() => buildWelt(WELT_SEED), []);
+  // Dieselbe Stadt, die auch gespielt wird; die Änderungen liegen darüber.
+  const welt = useMemo(() => editorStadt(window.location.hash), []);
   const bau = useBauDoc(einladung);
   const { doc, live } = bau;
   // Ein lebendes Höhenfeld: die Fläche malt hinein; Rückgängig, Import und Laden bringen es auf den Stand des Dokuments.
@@ -254,7 +254,9 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
     const r = anwenden(welt.teile, welt.blocker, doc, relief.y);
     return { ...r, teile: folgeGelaende(r.teile, hoehenFeld, folgtDemGelaende(doc.bewegt)) };
   }, [welt, doc, hoehenFeld, relief]);
-  const boxen = useMemo(() => angew.teile.map((t) => (hasKenneyModel(t) ? placementBox(t) : null)), [angew]);
+  // Die alten Häuser der Brettgasse sind nur noch Hindernis (`StadtBauten` zeichnet die neuen): nicht zeigen, nicht wählen.
+  const sichtbar = useMemo(() => angew.teile.filter((t) => !istErsetzt(t)), [angew]);
+  const boxen = useMemo(() => angew.teile.map((t) => (hasKenneyModel(t) && !istErsetzt(t) ? placementBox(t) : null)), [angew]);
   const karte = useMemo(() => {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const b of boxen) {
@@ -265,7 +267,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
     return { minX, maxX, minZ, maxZ };
   }, [boxen]);
   const indexVonId = useMemo(() => new Map(angew.teile.map((t, i) => [t.id, i] as const)), [angew]);
-  const zellen = useZellen(angew.teile);
+  const zellen = useZellen(sichtbar);
 
   const [auswahl, setAuswahl] = useState<string[]>([]);
   const [werkzeug, setWerkzeug] = useState<Werkzeug>('wahlen');
@@ -783,7 +785,7 @@ function Editor({ geteilt, start, einladung, onVerlassen }: { geteilt?: string; 
         <Canvas camera={{ fov: 50, near: 0.5, far: 5000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
           <GrafikRegler />
           <Leuchten />
-          <Szene zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} relief={relief} umgebung={umgebung} mitbauer={live?.leute} />
+          <Szene stadt={welt} zustand={zustand} aktionen={aktionen} zellen={zellen} kameraZiel={kameraZiel} relief={relief} umgebung={umgebung} mitbauer={live?.leute} />
         </Canvas>
       </div>
 

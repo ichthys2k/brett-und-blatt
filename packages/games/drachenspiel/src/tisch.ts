@@ -7,7 +7,7 @@
  * - Startkarten tauschen: Karten in beliebiger Reihenfolge antippen, dann „Fertig“.
  * - Alles Übrige (Zug beenden, Hauskraft, Wahl, Tauschen, Bau nutzen, Deckwahl) sind Knöpfe mit Zugtext.
  */
-import type { ButtonsZone, CardFace, FigureTrait, Spot, TableAction, TableObject, TableSpec, Zone } from '@brett-und-blatt/engine';
+import type { ButtonsZone, CardFace, FigureTrait, Spot, TableAction, TableObject, TableQuestion, TableSpec, Zone } from '@brett-und-blatt/engine';
 import { BOARD_LIMIT } from './core/effects';
 import { cardDefOf } from './carddefs';
 import { describeMove } from './describe';
@@ -16,6 +16,8 @@ import type { DrachenspielMove, DrachenspielView, HiddenPlayerView, Minion } fro
 
 const arenaId = (seat: number) => `sockel-${seat}`;
 const heroId = (seat: number) => `held-${seat}`;
+/** Gemaltes Kartenbild; ohne Bild bleibt es beim Emoji. */
+const artKey = (cardId: string) => `drachenspiel:${cardId}`;
 
 function traitsOf(m: Minion): FigureTrait[] {
   const t: FigureTrait[] = [];
@@ -42,15 +44,17 @@ export function table(view: DrachenspielView, moves: readonly DrachenspielMove[]
   const minionSpot = new Map<string, Spot>();
 
   for (const p of view.players) {
-    zones.push({ kind: 'arena', id: arenaId(p.seat), seat: p.seat, slots: BOARD_LIMIT });
+    zones.push({ kind: 'arena', id: arenaId(p.seat), seat: p.seat, slots: BOARD_LIMIT, mat: 'drachenspiel-tisch:arena' });
     p.board.forEach((m, i) => {
       const spot = { zone: arenaId(p.seat), at: i };
       minionSpot.set(m.id, spot);
-      objects.push({ kind: 'figure', id: `tier-${m.id}`, spot, emoji: m.emoji, name: m.name, attack: m.attack, health: m.health, maxHealth: m.maxHealth, traits: traitsOf(m) });
+      objects.push({ kind: 'figure', id: `tier-${m.id}`, spot, emoji: m.emoji, image: artKey(m.cardId), ...(cardDefOf(view, m.cardId) ? { cost: cardDefOf(view, m.cardId)!.cost } : {}), name: m.name, attack: m.attack, health: m.health, maxHealth: m.maxHealth, traits: traitsOf(m) });
     });
     const attack = (p.gear?.attack ?? 0) + p.heroAttackBonus;
-    zones.push({ kind: 'hero', id: heroId(p.seat), seat: p.seat, emoji: heroEmoji(p), health: p.health, maxHealth: p.maxHealth, ...(p.armor > 0 ? { armor: p.armor } : {}), ...(attack > 0 ? { attack } : {}) });
+    zones.push({ kind: 'hero', id: heroId(p.seat), seat: p.seat, emoji: heroEmoji(p), ...(p.deckTheme && p.deckTheme !== 'mixed' ? { image: `drachenspiel-champ:${p.deckTheme}` } : {}), health: p.health, maxHealth: p.maxHealth, ...(p.armor > 0 ? { armor: p.armor } : {}), ...(attack > 0 ? { attack } : {}) });
     zones.push({ kind: 'mana', id: `mana-${p.seat}`, seat: p.seat, mana: p.mana, max: p.maxMana });
+    // Nachziehstapel am rechten Rand des eigenen bzw. linken des gegnerischen Platzes.
+    zones.push({ kind: 'stock', id: `deck-${p.seat}`, count: p.deckCount, at: p.seat === own ? [0.36, 0.16] : [-0.36, -0.16] });
     if (p.seat !== me) zones.push({ kind: 'seat-hand', id: `hand-${p.seat}`, seat: p.seat, count: p.handCount });
   }
   const mine = me === null ? null : view.players[me];
@@ -63,7 +67,7 @@ export function table(view: DrachenspielView, moves: readonly DrachenspielMove[]
         corner: `${def?.cost ?? '?'}`,
         color: '#1d1510',
         background: def?.isSpell ? '#dfe9f7' : '#fbf5e6',
-        ...(def ? { caption: def.name } : {}),
+        ...(def ? { caption: def.name, image: artKey(def.id) } : {}),
         ...(def && 'text' in def && def.text ? { text: String(def.text) } : {}),
       };
       objects.push({ kind: 'card', id: `karte-${card.uid}`, spot: { zone: 'hand', at: i }, face, card: card.uid });
@@ -129,7 +133,14 @@ export function table(view: DrachenspielView, moves: readonly DrachenspielMove[]
   if (mulligan) zones.push({ kind: 'buttons', id: 'tauschen', buttons: [{ label: 'Fertig (gewählte tauschen)' }] });
   if (buttons.buttons.length) zones.push(buttons);
 
+  // Lernmodus (#2075): Die Frage steht über dem Tisch, die Antworten sind die Knöpfe.
+  const learn = view.learn;
+  const asked = me !== null && learn?.earning && view.activeSeat === me ? learn.current : null;
+  const typed = asked && learn!.typed && moves.some((m) => m.type === 'learnTyped');
+  const question: TableQuestion | undefined = asked
+    ? { text: asked.question, ...(asked.image ? { image: asked.image } : {}), ...(typed ? { typed: { type: 'learnTyped', ...(asked.tool ? { tool: asked.tool } : {}), ...(asked.form ? { form: asked.form } : {}), ...(asked.hint ? { hint: asked.hint } : {}), ...(asked.signs ? { signs: true } : {}), ...(asked.numeric ? { numeric: true } : {}) } } : {}) }
+    : undefined;
   const enemy = view.players[1 - own]!;
   const hint = view.phase === 'mulligan' ? 'Startkarten: zum Tauschen antippen, dann „Fertig“' : `Deck ${mine?.deckCount ?? '–'} · Gegner: ${enemy.handCount} Karten, Deck ${enemy.deckCount}`;
-  return { zones, objects, actions, seating: { count: 2, me }, ...(mulligan ? { unordered: ['hand'] } : {}), hint };
+  return { zones, objects, actions, seating: { count: 2, me }, ...(mulligan ? { unordered: ['hand'] } : {}), ...(question ? { question } : {}), hint };
 }

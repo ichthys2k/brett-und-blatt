@@ -114,3 +114,7 @@ Am Handy und Tablet (Finger statt Maus) zeichnet die Stadt Gepflanztes knapper (
 ## Freies Drehen (23.12.2026)
 
 Teile drehen sich in jedem Winkel: Schrittweite 1, 5, 15, 45 oder 90 Grad (R, Umschalt+R andersherum, Standard 15) oder freie Gradzahl im Feld daneben, beim Setzen und für die Auswahl. Schräg gedrehte feste Teile bekommen eine Kollision aus kleinen Stücken. Häuser-Werkzeug und Vorlagen drehen weiter in Vierteln. Gebautes bleibt unverändert. Ein noch offenes älteres Fenster rundet Winkel, die es selbst anfasst, auf 90 Grad.
+
+## Neue Stadt im Editor (2.1.2027)
+
+Editor, „Ausprobieren“ und Bühne bauen dieselbe Grundlage (`ui/stadt.tsx` in `world-mutschelbach`: erzeugte Welt, Spielorte, neue Stadt); die Änderungen liegen darüber. Nicht bearbeitbar: Fachwerkhäuser (Zeilen und Brettgasse), Tübinger Tor, Spieltische und Brücken. Einträge eines älteren Baus an Teilen, die es in der neuen Stadt nicht mehr gibt, bleiben im Dokument und wirken nicht. Offen: Die geschützten Flächen des Spieleservers (`bausperren.ts`) nennen noch die alten Plätze von Toren und Tischen.

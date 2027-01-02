@@ -18,6 +18,9 @@ const DRACHENSPIEL_KARTEN = indexByBasename(
 const DRACHENSPIEL_CHAMPIONS = indexByBasename(
   import.meta.glob<string>('../../../../packages/games/drachenspiel/src/ui/champions/*.webp', { eager: true, query: '?url', import: 'default' }),
 );
+const DRACHENSPIEL_TISCHE = indexByBasename(
+  import.meta.glob<string>('../../../../packages/games/drachenspiel/src/ui/tische/*.webp', { eager: true, query: '?url', import: 'default' }),
+);
 const BOTS = indexByBasename(
   import.meta.glob<string>('../../../../packages/ui/src/bots/portraits/bot-*.webp', { eager: true, query: '?url', import: 'default' }),
 );
@@ -66,6 +69,8 @@ export function pairImageUrl(key: string): string | undefined {
       return DRACHENSPIEL_KARTEN[`bub-ds-${id}`];
     case 'drachenspiel-champ':
       return DRACHENSPIEL_CHAMPIONS[id];
+    case 'drachenspiel-tisch':
+      return DRACHENSPIEL_TISCHE[`tisch-${id}-quer`];
     case 'bot':
       return BOTS[`bot-${id}`];
     case 'jahrmarkt':

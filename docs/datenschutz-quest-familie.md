@@ -1,6 +1,6 @@
 # Datenschutz: Quests von zu Hause und „erst Aufgabe, dann spielen“
 
-**Entwurf, von Cornelius freizugeben.** Stand 19.12.2026 (Issue #1655). Dieser Text ist für Eltern geschrieben, die den Familienbildschirm mit Brett & Blatt verbinden. Er wird erst veröffentlicht (Elternbereich, Datenschutzseite), wenn Cornelius ihn freigibt. Die Funktion ist optional und geht ohne eigenen Schalter in `FREIGABEN` live (Entscheidung vom 19.12.2026); sie hängt am schon freigegebenen Schalter `briefkasten-pass`.
+**Von Cornelius am 2.1.2027 freigegeben.** Stand 19.12.2026 (Issue #1655). Dieser Text ist für Eltern geschrieben, die den Familienbildschirm mit Brett & Blatt verbinden. Eine kurze Fassung steht auf der Datenschutzseite (`apps/web/src/components/LegalTexts.tsx`). Die Funktion ist optional und geht ohne eigenen Schalter in `FREIGABEN` live (Entscheidung vom 19.12.2026); sie hängt am schon freigegebenen Schalter `briefkasten-pass`.
 
 ## Worum es geht
 
@@ -50,7 +50,6 @@ Der Briefkasten ist ein kleines Postfach auf dem Spieleserver von Brett & Blatt,
 
 Die Funktion läuft nur, wenn Erziehungsberechtigte sie einrichten (Einwilligung). Verantwortlich ist, wer in `docs/betreiber.md` und im Impressum von Brett & Blatt genannt ist. Für den Einsatz in Schulklassen gilt: Die Funktion ist für das Zuhause gedacht; der Elternschalter wirkt auch dann, wenn das Kind in der Schule dasselbe Gerät benutzt (Entscheidung vom 19.12.2026), ohne dass die Schule etwas davon erfährt.
 
-## Offene Punkte für die Freigabe
+## Offener Punkt
 
-- Ob dieser Text in `apps/web/src/components/LegalTexts.tsx` (Datenschutzseite) oder nur im Elternbereich der Startseite erscheinen soll.
 - Ob die Funktion in der Jugendschutz-Prüfliste (`docs/jugendschutz.md`) einen eigenen Abschnitt braucht (Entwurf dort steht).

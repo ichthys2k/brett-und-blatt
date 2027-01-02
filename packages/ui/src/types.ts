@@ -178,6 +178,11 @@ export interface GameUi<V = unknown, M = unknown> {
    * Der Tisch (`tisch.ts`) zeigt die Karten, hier liegen Lesbares und Bedienung.
    */
   Hud3D?: ComponentType<BoardProps<V, M>>;
+  /**
+   * Eigene Karte in der Handleiste unter dem 3D-Tisch: das Spiel zeichnet seine richtige Karte (DOM, samt Großansicht) statt
+   * des allgemeinen Kartenbilds. Antippen, Ziehen und Auswahl bleiben bei der Leiste. `card` ist `CardObject.card`.
+   */
+  HandCard3D?: ComponentType<{ view: V; card: string }>;
   /** Kurze Zeilen in der Siegerehrung, etwa wie gezählt wurde (#2381). Nur aus der Sicht; `null` = nichts. */
   resultNote?: (view: V, seatNames: string[]) => string[] | null;
   /** Kleines Zeichen für einen Platz, z. B. Kreuz oder roter Stein. */
