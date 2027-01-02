@@ -1,6 +1,7 @@
 /* Gewählte Grafikstufe (je Gerät), die Stufe der Automatik und die Bildraten-Anzeige. */
 import { useSyncExternalStore } from 'react';
 import { BENCH } from './bench';
+import { matteStoffe } from './matt';
 import { GRAFIK_WAHLEN, STUFEN, dprFuer, istSparGeraet, liesWahl, naechsteWahl, neuerRegler, taktFuer, zielFuer, type Geraet, type GrafikWahl, type Regler, type Stufe, type Ziel } from './stufen';
 
 const SCHLUESSEL = 'brett-und-blatt:grafik';
@@ -41,6 +42,8 @@ function geraet(): Geraet {
 const ferngesteuert = (): boolean => ausAdresse() !== 'auto' && typeof navigator !== 'undefined' && Boolean(navigator.webdriver);
 
 const GERAET = geraet();
+// `?glanz=1` lässt den Glanz zum Vergleichen an.
+if (GERAET.sparen && !/[?&]glanz=1\b/.test(adresse())) matteStoffe();
 export const ZIEL: Ziel = zielFuer(GERAET);
 /** Einfaches Tablet oder Handy (`istSparGeraet`): Dort werden Figuren einfacher gebaut. */
 export const sparGeraet = (): boolean => Boolean(GERAET.sparen);

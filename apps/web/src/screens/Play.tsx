@@ -610,6 +610,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   // Aus der Stadt oder dem Dorf gestartet: Verlassen führt dorthin zurück.
   const weltZurueck = worldReturnLabel();
   const verlassen = () => (online ? online.onLeave() : navigate(worldReturnOr(paths.home)));
+  const leave = online?.display ? undefined : { label: online ? t('online.leave') : (weltZurueck ?? t('play.back')), onLeave: verlassen };
   const resultActionsBase = online ? (
     <>
       {afterBar}
@@ -1378,7 +1379,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       <main
         ref={tableRef}
         data-human-moves={0}
-        className={`bub-table relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain ${fullBleed ? 'p-0' : collapsedSide ? 'px-1 py-0' : 'px-3 side:py-2 side:px-4'}`}
+        className={`bub-table relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain ${fullBleed ? 'p-0' : collapsedSide ? 'p-1' : 'px-3 side:py-2 side:px-4'}`}
         data-category={categoryOf(info.id)}
         data-collapsed={collapsedSide || undefined}
         data-paused={(session.paused && !result) || undefined}
@@ -1404,7 +1405,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           <Suspense fallback={<p className="bub-3d-loading">3D-Tisch wird geladen …</p>}>
             <Table3D
               gameId={info.id}
-              leave={online?.display ? undefined : { label: online ? t('online.leave') : (weltZurueck ?? t('play.back')), onLeave: verlassen }}
+              leave={leave}
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}
               legalMoves={table3DMoves}
@@ -1421,6 +1422,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           </>
         ) : (
         <ui.Board
+          leave={leave}
           view={session.view(viewer)}
           // Mit den Zügen außer der Reihe (`offTurnMoves`, etwa Dazwischenlegen).
           legalMoves={table3DMoves}
@@ -1531,17 +1533,36 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               >
                 {t('play.handoverReveal', { name: seats[handoverSeat]?.name ?? '' })}
               </Button>
+              {leave && (
+                <div>
+                  <Button variant="ghost" onClick={leave.onLeave}>
+                    ‹ {leave.label}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         ) : session.paused && !result && !chatter?.table?.dealPending && (
           online && !leadState ? (
             <div className="absolute inset-0 z-40 grid place-items-center bg-bg/80 px-6 text-center text-xl font-semibold backdrop-blur-sm" role="status">
               ⏸ {t('play.leadPaused')}
+              {leave && (
+                <Button variant="ghost" className="absolute left-2 top-2" onClick={leave.onLeave}>
+                  ‹ {leave.label}
+                </Button>
+              )}
             </div>
           ) : (
+          <>
+          {leave && (
+            <Button variant="ghost" className="absolute left-2 top-2 z-[41]" onClick={leave.onLeave}>
+              ‹ {leave.label}
+            </Button>
+          )}
           <button type="button" className="absolute inset-0 z-40 grid place-items-center bg-bg/80 text-xl font-semibold backdrop-blur-sm" onClick={() => session.resume()}>
             ▶ {t('play.resume')}
           </button>
+          </>
           )
         )}
         {shareOpen && sheet.link && (

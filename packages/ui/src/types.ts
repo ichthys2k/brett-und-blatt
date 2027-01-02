@@ -16,6 +16,8 @@ export interface CourseView {
 }
 
 export interface BoardProps<V, M> {
+  /** Aus der Partie führen, für Bretter, die im Vollbild Kopfzeile und Menü verdecken. */
+  leave?: { label: string; onLeave: () => void };
   view: V;
   /** Erlaubte Züge des Menschen, der gerade am Gerät dran ist – leer, wenn niemand eingreifen darf. */
   legalMoves: M[];

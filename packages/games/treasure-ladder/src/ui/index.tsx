@@ -3,7 +3,7 @@ import { learningReport } from '../rules';
 import { groupLearningReport, laneIndexOf, type LadderGroupView } from '../group';
 import { isGroup, type LadderView } from '../module';
 import type { CSSProperties } from 'react';
-import { answerPartKind, answerSpeechParts, askConfirm, type BoardProps, type GameUi, math, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { intoViewOnMount, answerPartKind, answerSpeechParts, askConfirm, type BoardProps, type GameUi, math, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { AnswerPad, LearnPicker } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
@@ -200,7 +200,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
                 <span />
               )}
               {canNext && (
-                <button type="button" className="sl-next bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
+                <button ref={intoViewOnMount} type="button" className="sl-next bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
                   {view.outcome !== null ? 'Zur Auswertung' : `Nächste Frage um ${formatTaler(PRIZES[view.stage]!)} Taler`}
                 </button>
               )}

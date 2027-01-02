@@ -1,0 +1,1 @@
+**1. Januar 2027 – Quest-Meldung verdeckt „Spiel starten“ nicht mehr** Auf niedrigen Querformat-Bildschirmen (bis 420 px Höhe, etwa 815 × 312) steht der Meldungsstapel der Konsole auf Seiten mit Hauptknopf unten statt oben; der Schließen-Knopf bleibt unverändert groß. Nur Lage in `packages/ui/src/konsole/konsole.css`.

@@ -54,6 +54,16 @@
   outline: 2px solid #e6b450;
   outline-offset: 2px;
 }
+.s3d-leave {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3;
+  display: inline-flex;
+  padding: 0 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .s3d-skip {
   position: absolute;
   bottom: 0.6rem;

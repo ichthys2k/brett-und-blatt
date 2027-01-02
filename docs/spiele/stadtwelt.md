@@ -125,14 +125,14 @@ Entschieden von Cornelius am 30.12.2026: Alle dürfen weiter Plätze anlegen, di
 
 ## Geländeaufträge (Paket G6, 31.12.2026)
 
-Unter `#/welt/mutschelbach?stadtwelt=…&auftrag=1` (unverlinkt), in Klassenstädten und der öffentlichen Stadt, nicht in Welten mit Freunden.
+In Klassenstädten gehören Geländeaufträge seit dem 1.1.2027 dazu (Entscheidung Cornelius); in der öffentlichen Stadt nur unter `?stadtwelt=offen&auftrag=1` (unverlinkt), nicht in Welten mit Freunden.
 
 - Ins Netz geht nur die Form (zwei Ecken, Art, Höhe); Sollpunkte rechnet jedes Gerät und der Server selbst.
 - Klassenstadt: Alle dürfen anhalten, umstellen, abbrechen. Öffentlich: nur die Person selbst, höchstens vier offene Aufträge je Person.
 - Angelegte und abgebrochene Aufträge stehen im Protokoll. „Zurücknehmen“ bricht sie ab; ein abgebrochener kommt nicht wieder.
 - Fertig, verlassen oder vergessen: Die Kennung am Auftrag wird gelöscht; öffentlich fällt ein offener Auftrag beim Vergessen ganz weg.
 - Nur im schon erschlossenen Gelände (Grabgebiete). Offenes Land geht in der Stadt erst auf, wenn Protokoll und Rücknahme es kennen.
-- **Arbeiter:** Jede Sekunde tun vier Arbeiter je einen Handgriff, am dringendsten Auftrag zuerst und an keinem mehr, als dort eingestellt sind (`labour` in `packages/graben/src/live.ts`), solange jemand in der Stadt ist; auf Bauplätzen der Fabrik nicht. Der Handgriff hängt nur am gemeinsamen Stand, deshalb rechnen Server und Geräte dasselbe und es wird nichts zusätzlich gesichert. Ins Protokoll kommt die Änderung unter der Kennung am Auftrag, so sagt es der Datenschutztext. Sie haben keine Eisenhacke (festes Erz bleibt liegen), tragen nichts ins Lager und sind noch nicht als Figuren zu sehen.
+- **Arbeiter:** Jede Sekunde tun vier Arbeiter je einen Handgriff, am dringendsten Auftrag zuerst und an keinem mehr, als dort eingestellt sind (`labour` in `packages/graben/src/live.ts`), solange jemand in der Stadt ist; auf Bauplätzen der Fabrik nicht. Der Handgriff hängt nur am gemeinsamen Stand, deshalb rechnen Server und Geräte dasselbe und es wird nichts zusätzlich gesichert. Ins Protokoll kommt die Änderung unter der Kennung am Auftrag, so sagt es der Datenschutztext. Sie haben keine Eisenhacke (festes Erz bleibt liegen), tragen nichts ins Lager. Als Figuren stehen sie dort, wo sie zuletzt zugepackt haben (`LiveDigWork.crew`, nur Anzeige, `apps/web/src/console/stadtwelt/CrewFigures.tsx`). Die Auftragsliste sagt in der Stadt, warum es hakt (Kippe, Erde, zu hart) und liest dafür nur (`peekOrderState`): Zwischen den Takten darf ein Gerät nichts am Stand rechnen.
 
 ## Baustellen mit Anlieferung (Träger P6, 31.12.2026)
 

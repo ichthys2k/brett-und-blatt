@@ -66,6 +66,8 @@ export function useFactoryShell(
   guide?: (building: boolean) => ReactNode,
   /** Ein Gast (Gleise) hat gerade die Bedienung: Dann ruhen „Bauen“, neuer Bauplatz und Lager samt ihren Tasten. */
   busy = false,
+  /** Erst die Starthilfe (bauen), dann führt `guide` weiter. */
+  starterFirst = false,
 ) {
   const [here, setHere] = useState<Here>(NOWHERE);
   const near = here.area !== null;
@@ -166,9 +168,13 @@ export function useFactoryShell(
     else if (act && (offered || !digs.current)) act();
   });
   // Solange „Bauen“ angeboten ist, gehört LT allein ihm: Beim Graben schüttet er dann nicht.
-  const starter = useFactoryGuide(loaded?.runner ?? null, scope, !guide && ((offered && nearest < 2) || building), building);
-  // Die eigene Bahn führt an jedem Platz, die Starthilfe nur an Hang und Talplatz.
-  const mats = guide && loaded && (offered || building) ? guide(building) : starter;
+  // Die eigene Bahn führt an jedem Platz, die Starthilfe allein nur an Hang und Talplatz.
+  const ahead = guide && loaded && (offered || building) ? () => guide(building) : undefined;
+  const starter = useFactoryGuide(
+    loaded?.runner ?? null, scope, (!guide || starterFirst) && ((offered && (nearest < 2 || starterFirst)) || building), building,
+    starterFirst ? ahead : undefined,
+  );
+  const mats = ahead && !starterFirst ? ahead() : starter;
   const offer = useRef(offered);
   offer.current = offered;
   const context = useCallback(() => offer.current, []);
@@ -193,6 +199,27 @@ export function useFactoryShell(
   /** Trägt die Welt ein: setzt die Figur um. */
   const reise = useRef<((at: { x: number; z: number; yaw: number }) => void) | null>(null);
   const digs = useRef(false);
+  /*
+   * „Bauen“ und „Gleise verlegen“ von unterwegs: erst hinreisen, dann gleich öffnen, statt ein zweites Tippen zu verlangen.
+   * Kommt man nicht an, verfällt der Wunsch.
+   */
+  const [wish, setWish] = useState<'build' | 'rail' | null>(null);
+  const openRail = useRef<(() => void) | null>(null);
+  const goTo = useCallback((next: 'build' | 'rail') => {
+    setWish(next);
+    reise.current?.(FACTORY_SPOT);
+  }, []);
+  useEffect(() => {
+    if (!wish) return undefined;
+    if (offered) {
+      setWish(null);
+      if (wish === 'build') build();
+      else openRail.current?.();
+      return undefined;
+    }
+    const drop = window.setTimeout(() => setWish(null), 3000);
+    return () => window.clearTimeout(drop);
+  }, [wish, offered, build]);
   /** Wechselt der Baumodus auf einen fernen Platz, geht die Figur mit: Nur um sie herum zeichnet die Welt den Boden genau. */
   const go = useCallback((area: number) => {
     const hill = current.current?.runner.works.hills[area];
@@ -240,7 +267,9 @@ export function useFactoryShell(
     </button>
   );
   /** `extra`: ein Knopf eines Gasts (Gleise), der neben „Bauen“ steht statt frei über dem Bild. */
-  const overlay = (extra?: ReactNode, /** Die gemeinsame Leiste des Fabrikspiels (`FactoryBar`); `dig`: die Grabstelle. */ game?: { dig: { current: { x: number; z: number; yaw: number } | null }; hasRail: boolean }): ReactNode => (
+  const overlay = (extra?: ReactNode, /** Die gemeinsame Leiste des Fabrikspiels (`FactoryBar`); `dig`: die Grabstelle. */ game?: { dig: { current: { x: number; z: number; yaw: number } | null }; hasRail: boolean; openRail: () => void; plan?: (() => void) | null }): ReactNode => {
+    openRail.current = game?.openRail ?? null;
+    return (
     <>
       {game && !building && loaded && (
         <div className="ezw-zu-fuss hill-zu-fuss">
@@ -252,10 +281,13 @@ export function useFactoryShell(
           <FactoryBar
             at={near ? 'factory' : digs.current ? 'dig' : 'away'}
             toDig={() => game.dig.current && reise.current?.(game.dig.current)}
-            toFactory={() => reise.current?.(FACTORY_SPOT)}
+            toBuild={() => goTo('build')}
+            toRail={() => goTo('rail')}
+            toStore={() => reise.current?.(FACTORY_SPOT)}
             build={offered ? build : null}
             store={before && offered ? benutzen : null}
             hasRail={game.hasRail}
+            plan={game.plan ?? null}
             rail={extra}
             buildHint={before ? padlessHint : hint}
             storeHint={inputSource === 'gamepad' ? ' (LT)' : hint && ' (E)'}
@@ -299,7 +331,8 @@ export function useFactoryShell(
       {project !== null && loaded && <ProjectDialog runner={loaded.runner} area={project} onClose={() => setProject(null)} />}
       {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, remove: group ? undefined : loaded.remove, restart: group ? undefined : loaded.restart }} figur={figur} onView={setFigur} onWindow={setFigurWindow} onDone={done} />}
     </>
-  );
+    );
+  };
   // Aus der Figurensicht läuft man weiter: Die Welt ruht nur, solange ein Fenster offen ist.
   const baut = building && figur;
   return { solids, inhalt, feet: feetAt, baut, building: (building && (!figur || figurWindow)) || asked !== null || shown !== null || project !== null || store !== null, overlay, near, context, benutzen, cleared, travel, reise, tasten: act ? KEYS : undefined };

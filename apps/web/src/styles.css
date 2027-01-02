@@ -202,7 +202,8 @@ body {
   }
 }
 
-/* Eingeklappter Tisch (#487): schmalerer Zugrahmen, Eckenradius höchstens 8 px. */
+/* Eingeklappter Tisch (#487): schmalerer Zugrahmen, Eckenradius höchstens 8 px. Er bleibt im Innenabstand des
+   Tischs (4 px) und pulsiert nur im Schein, sonst verdeckt er am Handy Knöpfe und Textzeilen am Rand. */
 .bub-table[data-collapsed] .bub-turn-frame {
   inset: 0;
   border-radius: 8px;
@@ -210,6 +211,16 @@ body {
     inset 0 0 0 3px var(--bub-turn),
     inset 0 0 0 4px var(--bub-turn-ink),
     inset 0 0 18px color-mix(in srgb, var(--bub-turn) 45%, transparent);
+  animation-name: bub-turn-frame-slim;
+}
+
+@keyframes bub-turn-frame-slim {
+  50% {
+    box-shadow:
+      inset 0 0 0 3px var(--bub-turn),
+      inset 0 0 0 4px var(--bub-turn-ink),
+      inset 0 0 36px color-mix(in srgb, var(--bub-turn) 80%, transparent);
+  }
 }
 
 /* „Zug bestätigen“ (components/MoveConfirm.tsx, #2313): Leiste unter dem Spielfeld, auch leer in voller Höhe. */
@@ -1137,6 +1148,13 @@ body {
   padding: 0.5rem 7rem 0.6rem 0.75rem;
   background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent);
   pointer-events: none;
+}
+/* Breite Bildschirme: Die Handkarten lassen unten rechts Platz für die vier Ansichtsknöpfe (beidseitig, damit sie mittig bleiben). */
+@media (min-width: 1000px) {
+  .bub-3d-hand,
+  .bub-3d-entry {
+    padding-inline: 13rem;
+  }
 }
 .bub-3d-hint {
   margin: 0 0 0.35rem;

@@ -293,6 +293,10 @@ function CardFace({
   override?: PlayingCardOverride;
   description?: string;
 }) {
+  // Vor den frühen Rückgaben: Hooks laufen in jedem Durchgang, auch bei einem Joker.
+  const portraitsOn = useCardPortraits();
+  const clipId = useId();
+
   if (isJoker(card)) {
     const jokerColor = '#7c3aed';
     const corner = (
@@ -349,12 +353,9 @@ function CardFace({
   const label = getRankLabel(rank, deckStyle);
   const simple = deckStyle === 'simple';
   const color = simple ? SIMPLE_COLORS[suit].fg : cardSuitColor(suit, deckStyle);
-  const portraitsOn = useCardPortraits();
   const defaultPortrait = portraitsOn ? portraitUrl(card, deckStyle) : undefined;
   // Anki-Override-Bild hat Vorrang vor Standard-Porträt
   const portrait = override?.image || defaultPortrait;
-  const clipId = useId();
-
   // Rahmen-Styling aus Anki-Override
   const frameColor =
     override?.frame === 'gold' || override?.frame === 'gold-barock'

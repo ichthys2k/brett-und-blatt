@@ -2774,6 +2774,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
     ...(laufStand.lauf.phase === 'running' ? [{ id: 'glockenlauf-ende', label: 'Lauf abbrechen', hint: 'Danach kannst du frei üben', onSelect: () => parcoursApi.current?.abbrechen(), attrs: { 'data-option': 'glockenlauf-ende' } }] : []),
   ];
   // Steht vorn im Menü, nicht unter den Einstellungen: Dort fand es niemand.
+  if (graben?.planOpener) graben.planOpener.current = graben.planning ? planung.show : null;
   if (graben?.planning) gerade.unshift({ id: 'gelaende-planen', label: 'Gelände planen', hint: 'Abtragen, aufschütten und Rampen in Auftrag geben', onSelect: planung.show, attrs: { 'data-option': 'gelaende-planen' } });
   const menuSections: WorldMenuSection[] = gerade.length > 0 ? [{ id: 'world', title: 'Gerade', items: gerade }] : [];
   const buecher: WorldMenuItem[] = [

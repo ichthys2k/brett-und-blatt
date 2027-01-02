@@ -15,7 +15,7 @@ import { num } from '../abbauProbe/measure';
 import { Bauplan } from '../grosswerk/Bauplan';
 import { START, isFinished, type Build, type Work } from '../grosswerk/plan';
 import { planFor } from '../grosswerk/projectWorks';
-import { projectsOn } from './projectSite';
+import { projectsAsked, projectsOn } from './projectSite';
 import type { Runner } from './runner';
 import { sourceOf } from './Settlement';
 import { Sticker, isArt } from './sticker';
@@ -61,7 +61,7 @@ export function ProjectButton({ runner, area, onOpen }: { runner: Runner; area: 
   useSyncExternalStore(runner.subscribe, () => runner.version);
   const hill = runner.works.hills[area] ?? null;
   useProjectNews(hill, () => undefined);
-  return hill && projectsOn() ? (
+  return hill && projectsOn() && (hill.project || projectsAsked()) ? (
     <button type="button" className="hfa-werkzeug hfa-neu hfa-siedlung" data-knopf="projekt" data-taste="K" onClick={onOpen}>
       <Sticker art="aufzug" size={26} />
       {projectLine(hill)}

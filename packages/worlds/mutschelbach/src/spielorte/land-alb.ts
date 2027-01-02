@@ -115,7 +115,7 @@ function wasserfall(x: number, z: number): Bauwerk {
   // Kalkwand in Blöcken, in der Mitte eine Rinne.
   for (const [dx, h] of [[-10, 11], [-6, 14.5], [-2.4, 16], [2.4, 16], [6, 13.5], [10, 9]] as const) {
     teile.push(bunt(teil(NATUR, 'cliff_block_rock', x + dx, 0, z - 2, [4.4, h, 4.6], 0, true), KALK));
-    teile.push(natur('plant_bushLarge', x + dx, z - 1.4, 6, false, h));
+    teile.push(natur('plant_bushLarge', x + dx, z - 1.4, 6, false, h - 0.3));
   }
   teile.push(q(x, 15.6, z, 2.8, 0.6, 3, GISCHT), q(x, 0.4, z + 0.5, 2.4, 15.4, 0.4, WASSER));
   for (const [dx, y, h] of [[-0.6, 2, 5], [0.7, 6, 6], [-0.2, 11, 4]] as const) teile.push(q(x + dx, y, z + 0.8, 0.4, h, 0.2, GISCHT));

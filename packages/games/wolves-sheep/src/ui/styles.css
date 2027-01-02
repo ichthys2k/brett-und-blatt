@@ -231,7 +231,9 @@
 }
 
 .ws-action:disabled {
-  opacity: 0.5;
+  /* Deckend statt durchsichtig: Der Knopf klebt unten über der Liste, sonst scheinen die Namen durch. */
+  background: color-mix(in srgb, var(--color-accent) 50%, var(--color-surface));
+  border-color: transparent;
   cursor: default;
 }
 

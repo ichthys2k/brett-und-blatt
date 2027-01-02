@@ -85,9 +85,12 @@ describe('Geländeaufträge in der gemeinsamen Stadt', () => {
       device.apply(ANNA, c);
     }
     journal.take(0);
+    let most = 0;
     for (let tick = 1; tick <= 6000; tick++) {
       city.tick(tick * 50);
       device.liveTick(tick * 50);
+      most = Math.max(most, device.crew.length);
+      expect(device.crew).toEqual(city.work.crew);
     }
     expect(city.work.orders.map((o) => o.done)).toEqual([true, true]);
     expect(city.work.cm(4, 4)).toBeLessThan(toCm(10));
@@ -95,6 +98,10 @@ describe('Geländeaufträge in der gemeinsamen Stadt', () => {
     const noted = journal.take(6000 * 50);
     expect(noted.length).toBeGreaterThan(0);
     expect([...new Set(noted.map((entry) => entry.who))]).toEqual([ANNA]);
+    // Wo sie zupacken, ist zu sehen; ist alles fertig, steht niemand mehr draußen.
+    expect(most).toBeGreaterThan(0);
+    expect(most).toBeLessThanOrEqual(4);
+    expect(device.crew).toEqual([]);
   });
 
   it('arbeitet in Gruppen und an angehaltenen Aufträgen nicht', () => {

@@ -1,5 +1,5 @@
 /** Oberfläche der Schatzleiter für viele (#1141): Team auf einer Leiter, Team gegen Team und Klassenmodus (Tafel). */
-import { AnswerPad, answerPartKind, answerSpeechParts, askConfirm, type BoardProps, math, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
+import { intoViewOnMount, AnswerPad, answerPartKind, answerSpeechParts, askConfirm, type BoardProps, math, optionOfPart, QuestionMedia, questionSpeechParts, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { OPTION_LETTERS } from '../describe';
 import { groupLifelines, helpOf, isDeciding, laneIndexOf, speakerOf, type Ballot, type LadderGroupView, type LadderLane } from '../group';
 import { meta } from '../meta';
@@ -384,7 +384,7 @@ export function GroupBoard({ view, legalMoves, onMove, seatNames, display }: Boa
                   <span />
                 )}
                 {canNext && (
-                  <button type="button" className="sl-next bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
+                  <button ref={intoViewOnMount} type="button" className="sl-next bub-game-button bub-game-primary" onClick={() => onMove({ type: 'next' })}>
                     {active.length === 0 ? 'Zur Auswertung' : `Nächste Frage um ${formatTaler(PRIZES[view.stage]!)} Taler`}
                   </button>
                 )}

@@ -45,10 +45,6 @@
   padding: 0.1rem 0.4rem;
 }
 
-.bs-toggle:disabled {
-  opacity: 1;
-}
-
 /* Rahmen mit Buchstaben oben und Zahlen links; das Meer füllt den Rest. */
 .bs-sea-frame {
   display: grid;

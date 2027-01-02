@@ -65,8 +65,10 @@ export function FactoryWorld({ mine, rail = false, planning = false }: { mine?: 
   const ground = useRailGround(runner ?? null, work, tracks.store, rail, planning && mine === undefined, goods);
   railEarth.current = ground?.earth ?? null;
   const guide = rail && loaded ? (building: boolean) => <RailMats runner={loaded.runner} rails={tracks.rails} building={building} earth={() => ground?.earth.line(tracks.store.get().plans, goods) ?? null} /> : undefined;
-  const { solids, inhalt, feet, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide, tracks.planning);
+  const { solids, inhalt, feet, baut, building, overlay, near, context, benutzen, cleared, travel, reise, tasten } = useFactoryShell(loaded, note, scope, undefined, false, guide, tracks.planning, rail && tracks.rails === 0);
   // Das ganze Fabrikspiel (fester Stand mit Graben) hat zu Fuß eine Leiste; sie bringt auch hin und her.
+  /** „Gelände“ in der Leiste: Die Welt trägt ein, wie man das Planen öffnet. */
+  const planOpener = useRef<(() => void) | null>(null);
   const digSpot = useRef<{ x: number; z: number; yaw: number } | null>(null);
   const railway = useRail(rail && ground ? loaded : null, tracks.store, near && !building && !baut, feet, ground, goods);
   // Eine neue Liste pflanzt die Ferne neu, darum getrennt vom Rest.
@@ -75,9 +77,9 @@ export function FactoryWorld({ mine, rail = false, planning = false }: { mine?: 
   return (
     <>
       <Suspense fallback={null}>
-        <DigWorld mine={mine} home planning={planning} guest={{ depot, helpers, grounds, plotAt, inhalt: gast, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, shown: rail ? ground?.shown : undefined, covered: building || railway.covered, spot: FACTORY_SPOT, dig: digSpot, near, context, benutzen, tasten, baut: baut || railway.baut, onWork: setWork }} />
+        <DigWorld mine={mine} home planning={planning} guest={{ depot, helpers, planOpener, grounds, plotAt, inhalt: gast, solids, frei, travel, reise, field: loaded?.runner.works.field ?? null, shown: rail ? ground?.shown : undefined, covered: building || railway.covered, spot: FACTORY_SPOT, dig: digSpot, near, context, benutzen, tasten, baut: baut || railway.baut, onWork: setWork }} />
       </Suspense>
-      {railway.planning ? null : overlay(railway.offer, { dig: digSpot, hasRail: rail })}
+      {railway.planning ? null : overlay(railway.offer, { dig: digSpot, hasRail: rail, openRail: tracks.store.open, plan: planning ? () => planOpener.current?.() : null })}
       {railway.overlay}
     </>
   );
