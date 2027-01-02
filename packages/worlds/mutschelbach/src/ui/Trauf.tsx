@@ -203,6 +203,36 @@ function verdecke(netze: readonly Mesh[], relief: Relief): void {
 
 const LEER = new Matrix4().makeScale(0, 0, 0);
 
+/** Was das Walddach braucht, um über gefällten Bäumen einzusinken. */
+interface Dach {
+  unter: readonly (readonly number[])[];
+  wald: readonly Krone[];
+  /** Die Höhen, wie gebaut. */
+  hoch: Float32Array;
+  stand: number;
+}
+
+/** Senkt das Walddach je Punkt um den Anteil gefällter Bäume darunter. */
+function lichte(netze: readonly Mesh[], relief: Relief): void {
+  for (const m of netze) {
+    const dach = m.userData.dach as Dach | undefined;
+    if (!dach || dach.stand === wildSource.version) continue;
+    dach.stand = wildSource.version;
+    const ort = m.geometry.getAttribute('position');
+    let neu = false;
+    dach.unter.forEach((liste, i) => {
+      const weg = liste.length ? liste.filter((n) => wildSource.has(dach.wald[n]!.x, dach.wald[n]!.z)).length / liste.length : 0;
+      const hoch = weg ? dach.hoch[i]! + (relief.y(ort.getX(i), ort.getZ(i)) - 1.5 - dach.hoch[i]!) * weg : dach.hoch[i]!;
+      if (Math.abs(ort.getY(i) - hoch) < 0.01) return;
+      ort.setY(i, hoch);
+      neu = true;
+    });
+    if (!neu) continue;
+    ort.needsUpdate = true;
+    m.geometry.computeVertexNormals();
+  }
+}
+
 /** Was auf einer Kachel steht, und bei welchem Stand des Bodens zuletzt nachgesehen wurde. */
 interface Beet {
   tx: number;
@@ -299,13 +329,16 @@ export function Trauf({ relief }: { relief: Relief }) {
     }
     if (NEUE_LANDSCHAFT) {
       const dachStoff = mitDachWeite(mitFernDunst(mitAlbblau(new MeshStandardMaterial({ roughness: 1, flatShading: !NEUE_BAEUME, vertexColors: true, emissive: '#0c1608' }))), dachWeite.current);
-      for (const d of yield* dachBau(wald, relief.y)) {
+      // Weich und unregelmäßig; schwache Geräte behalten so viele Dreiecke wie bisher.
+      for (const d of yield* dachBau(wald, relief.y, NEUE_BAEUME, NEUE_BAEUME && !schlicht && !sparGeraet() ? 2 : 1)) {
         const g = new BufferGeometry();
         g.setAttribute('position', new BufferAttribute(d.positions, 3));
-        g.setAttribute('color', new BufferAttribute(Float32Array.from([...d.krone].flatMap((n) => kronenFarbe(wald[n]!, laub).toArray())), 3));
+        g.setAttribute('color', new BufferAttribute(Float32Array.from([...d.krone].flatMap((n, i) => kronenFarbe(wald[n]!, laub).clone().multiplyScalar(d.hell[i]!).toArray())), 3));
         g.setIndex(new BufferAttribute(d.indices, 1));
         g.computeVertexNormals();
-        out.push(new Mesh(g, dachStoff));
+        const mesh = new Mesh(g, dachStoff);
+        if (NEUE_BAEUME) mesh.userData.dach = { unter: d.unter, wald, hoch: d.positions.filter((_, i) => i % 3 === 1), stand: 0 } satisfies Dach;
+        out.push(mesh);
         yield;
       }
     }
@@ -437,6 +470,7 @@ export function Trauf({ relief }: { relief: Relief }) {
     if (raeumTakt.current === 0 || wildStand.current !== wildSource.version) {
       wildStand.current = wildSource.version;
       raeume(netze, relief);
+      lichte(netze, relief);
     }
     takt.current = (takt.current + 1) % 8;
     if (takt.current !== 1) return;

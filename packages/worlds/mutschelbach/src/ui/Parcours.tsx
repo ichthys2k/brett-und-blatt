@@ -5,7 +5,8 @@
  * entfallen Schilder und Geist. Weiter weg als `SICHTWEITE` und vom Drachen
  * aus steht dort nur eine Skizze aus Kästen (`../parcoursSkizze.ts`).
  */
-import { KenneyMerged, KenneyParts, loadKenneyModel, placementMatrix, type KenneyMeshPart } from '@brett-und-blatt/kenney3d';
+import { BaumMerged } from './baumErsatz';
+import { KenneyParts, loadKenneyModel, placementMatrix, type KenneyMeshPart } from '@brett-und-blatt/kenney3d';
 import { EffektSchicht, EffektVorrat, ruettle } from '@brett-und-blatt/welt3d/effekte';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -517,7 +518,7 @@ export function Parcours({ physikRef, pushRef, apiRef, vr, gefunden, onMutschel,
     <>
     <mesh ref={skizze} name="parcours-skizze" geometry={skizzeNetz.geo} material={skizzeNetz.mat} visible={false} />
     <group ref={wurzel}>
-      <KenneyMerged placements={vr ? TEILE_VR : TEILE_MIT_PFOSTEN} cellSize={64} />
+      <BaumMerged placements={vr ? TEILE_VR : TEILE_MIT_PFOSTEN} cellSize={64} />
       <EffektSchicht vorrat={effekte} />
       <group ref={beweglich}>
       {platten.map((m) => (

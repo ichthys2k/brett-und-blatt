@@ -89,6 +89,8 @@ export interface BoardProps<V, M> {
     seats: Partial<Record<SeatId, string>>;
     host: string | null;
     speaking?: SeatId | 'host' | null;
+    /** Läuft gerade eine Aufnahme: Mundformen je Bild (`mouthTrack`) ab `startedAt` (`performance.now()`). */
+    voice?: { seat: SeatId; track: Uint8Array; startedAt: number } | null;
     /** So heißt der Gastgeber gerade (F6: bis das Geheimnis gelüftet ist „Der Gastgeber“). */
     hostName?: string;
     table?: QuietTable;
@@ -242,6 +244,8 @@ export interface GameUi<V = unknown, M = unknown> {
    * Im Handy-Querformat (unter 600 px Höhe) ersetzt die schmale Schiene mit ☰ die Seitenleiste für alle Spiele (#378).
    */
   seatsOnBoard?: boolean;
+  /** Das Spiel zeigt gerade eine eigene 3D-Bühne (Poker-Testlink): Dann übernimmt nicht der allgemeine 3D-Tisch. */
+  ownStage?: () => boolean;
   /**
    * Das Spielfeld bekommt die ganze Fläche (#430, Drachenspiel): Im Querformat und am Desktop ist die
    * Seitenleiste immer zum Menüknopf ☰ eingeklappt (Spieler, Status, Tipp, Neu starten …). Das Spielfeld hat keinen

@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./light": "./src/light.ts",
     "./geber": "./src/geber.ts",
+    "./gaeste": "./src/gaeste.ts",
     "./effekte": "./src/effekte.ts"
   },
   "dependencies": {

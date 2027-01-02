@@ -2,7 +2,7 @@
  * Die Spiel-Schauplätze draußen (#2577): Ein Ort wird erst gezeichnet, wenn man ihm nahekommt, dann bleibt er stehen. So
  * laden seine Modelle nicht schon beim Betreten der Stadt. Kollision und Tisch gelten immer (`../spielorte/welt.ts`).
  */
-import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { BaumMerged } from './baumErsatz';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useState, type RefObject } from 'react';
 import { mitFelsen } from '../felsen';
@@ -22,5 +22,5 @@ export function SpielortSchicht({ gruppen, focusRef, sicht, blenden }: { gruppen
   });
   const teile = useMemo(() => mitFelsen(gruppen.filter((g) => da.has(g.id)).flatMap((g) => g.teile)), [gruppen, da]);
   if (!teile.length) return null;
-  return <KenneyMerged placements={teile} cellSize={ORTS_ZELLE} focusRef={focusRef} maxDistance={sicht} detail blenden={blenden} />;
+  return <BaumMerged placements={teile} cellSize={ORTS_ZELLE} focusRef={focusRef} maxDistance={sicht} detail blenden={blenden} />;
 }

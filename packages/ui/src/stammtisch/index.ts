@@ -1,5 +1,6 @@
 export { FIGURES, figureName } from './figures';
 export { FIGURE_VOICES, lineAudioFile, lineKey, speakerFigure, spokenText, voiceLines } from './voices';
+export { MOUTH_FPS, mouthTrack, visemes, type Viseme } from './mouth';
 export { CONVERSATIONS, THREADS, pickConversation, type Conversation, type ConversationLine } from './conversations';
 export { FIGURE_LINES, HOST_LINES, type FigureLines } from './lines';
 export { ROUND_END_EVENT, createNarrator, eliminations, figureOfBot, readingTimeMs, stammtischGame, type Chattiness, type ChatLineKind, type NarratorOptions, type StammtischGame, type Utterance } from './narrator';

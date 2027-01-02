@@ -42,6 +42,8 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
       async (loaded) => {
         if (cancelled) return;
         const restored = restoreDraft(loaded, params);
+        // Figuren aus dem Link (`figuren=wolf,seehas`): ein Mensch gegen genau diese Stammtisch-Figuren.
+        const figures = params?.figuren?.split(',').filter((f) => /^[a-z]+$/.test(f)).slice(0, loaded.info.players.max - 1) ?? [];
         setGame(loaded);
         setDraft(restored);
         // Geteiltes Blatt bzw. Tagesaufgabe aus einem Link (#2369): Startwert und Optionen kommen aus der Adresse.
@@ -57,9 +59,17 @@ export function useSetupDraft(gameId: string, params?: Record<string, string>): 
           if (!demo) ensureStartProfile();
           // Braucht das Spiel mehr als zwei Plätze, füllen weitere Bots bis zur Mindestzahl auf.
           if (params.gegner === 'bot') restored.seats = [{ kind: 'human', name: restored.seats[0]?.name ?? '', level: 'medium' }, ...Array.from({ length: Math.max(1, loaded.info.players.min - 1) }, () => ({ kind: 'bot' as const, name: '', level: 'medium' as const }))];
+          else if (figures.length) restored.seats = [{ kind: 'human', name: restored.seats[0]?.name ?? '', level: 'medium' }, ...figures.map((f) => ({ kind: 'bot' as const, name: '', level: 'medium' as const, botId: `mst-${f}` }))];
           // Zuschauen (#720): alle Plätze mit Bots besetzen; das bleibt wie der Solo-Kampf ungespeichert.
           else if (demo) restored.seats = restored.seats.map((seat) => ({ ...seat, kind: 'bot', level: 'easy' }));
           else storage.saveSetup(loaded.info.id, withoutHidden(loaded.module, restored));
+          // Testlink der Poker-Bühne: gilt für diesen Tab, bis eine Partie ohne ihn startet.
+          try {
+            if (params.buehne === '1') sessionStorage.setItem('brett-und-blatt:poker-buehne', '1');
+            else sessionStorage.removeItem('brett-und-blatt:poker-buehne');
+          } catch {
+            /* ohne Speicher keine Bühne */
+          }
           await startGame({
             gameId: loaded.info.id,
             seats: toSeatConfigs(restored.seats, loaded.info.id, loaded.module),

@@ -319,7 +319,7 @@ export class SoundPlayer {
    */
   async playFile(
     file: string,
-    { volume = 1, delay = 0, gain = 1, rate = 1 }: { volume?: number; delay?: number; gain?: number; rate?: number } = {},
+    { volume = 1, delay = 0, gain = 1, rate = 1, onStart }: { volume?: number; delay?: number; gain?: number; rate?: number; onStart?: (samples: Float32Array, sampleRate: number) => void } = {},
   ): Promise<number> {
     if (this.volume() === 0) return 0;
     const context = this.ensureContext();
@@ -340,6 +340,7 @@ export class SoundPlayer {
     gainNode.gain.linearRampToValueAtTime(0, end);
     source.start(at, 0, length);
     source.stop(end + 0.05);
+    onStart?.(buffer.getChannelData(0), buffer.sampleRate);
     return length / source.playbackRate.value;
   }
 

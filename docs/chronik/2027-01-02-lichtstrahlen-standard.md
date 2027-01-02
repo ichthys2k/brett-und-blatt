@@ -1,0 +1,1 @@
+**2.1.2027 – Lichtstrahlen jetzt Standard.** Nach Cornelius’ Wahl gilt Stärke 1 (leicht) ohne Testlink; `?strahlen=0|2|3` schaltet ab bzw. stärker. Der Durchgang rechnet die Weltkrümmung zurück (`packages/welt3d/src/leuchten/`).

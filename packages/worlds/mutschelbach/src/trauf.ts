@@ -267,26 +267,53 @@ export interface Walddach {
   /** Je Punkt die Krone, deren Farbe er trägt (Stelle in der übergebenen Liste). */
   krone: Uint32Array;
   indices: Uint32Array;
+  /** Je Punkt: heller oder dunkler (um 1). */
+  hell: Float32Array;
+  /** Je Punkt die Kronen unter ihm (Stellen in der Liste): fallen sie, sinkt er ein. Leer = über keinem Baum. */
+  unter: (readonly number[])[];
 }
 
 /**
  * Der Wald aus der Ferne: statt einzelner Bäume eine buckelige Fläche in Höhe der Kronen, je Feld ein Netz. Wo kein Baum
- * steht, taucht sie in den Boden. Etwa ein Dreißigstel der Dreiecke der Bäume.
+ * steht, taucht sie in den Boden. Etwa ein Dreißigstel der Dreiecke der Bäume. `welle`: weich und unregelmäßig (Punkte
+ * versetzt, welliger Rand, gefleckt); `teile` = 2 viertelt jedes Viereck und wölbt einzelne Kronen heraus.
  */
-export function waldDach(kronen: readonly Krone[], y: (x: number, z: number) => number): Walddach[] {
-  return ganz(dachBau(kronen, y));
+export function waldDach(kronen: readonly Krone[], y: (x: number, z: number) => number, welle = false, teile: 1 | 2 = 1): Walddach[] {
+  return ganz(dachBau(kronen, y, welle, teile));
 }
 
-export function* dachBau(kronen: readonly Krone[], y: (x: number, z: number) => number): Generator<void, Walddach[]> {
+const KEINE_KRONEN: readonly number[] = [];
+
+export function* dachBau(kronen: readonly Krone[], y: (x: number, z: number) => number, welle = false, teile: 1 | 2 = 1): Generator<void, Walddach[]> {
   const s = DACH_RASTER;
-  // Je Rasterpunkt die höchste Krone in seiner Umgebung.
+  // Je Rasterpunkt die höchste Krone in seiner Umgebung, und alle dort.
   const punkte = new Map<string, number>();
+  const alle = new Map<string, number[]>();
   kronen.forEach((k, n) => {
     const key = `${Math.round(k.x / s)},${Math.round(k.z / s)}`;
     const da = punkte.get(key);
     if (da === undefined || kronen[da]!.r < k.r) punkte.set(key, n);
+    const liste = alle.get(key);
+    if (liste) liste.push(n);
+    else alle.set(key, [n]);
   });
-  const felder = new Map<string, { ecken: Map<string, number>; pos: number[]; krone: number[]; indices: number[] }>();
+  /** Fester Zufall −0,5..0,5 je Punkt. */
+  const w = (u: number, v: number, nr: number): number => valueNoise(nr, u * 7.31, v * 5.17, 1) - 0.5;
+  /** Punkt des groben Rasters: Lage und ob Wald darunter steht. */
+  const grob = (u: number, v: number) => {
+    const e = `${u},${v}`;
+    const n = punkte.get(e);
+    const k = n === undefined ? null : kronen[n]!;
+    let [x, z] = [k ? (k.x + u * s) / 2 : u * s, k ? (k.z + v * s) / 2 : v * s];
+    if (welle) {
+      // Leere Punkte bilden den Rand: Sie wandern weit, damit er sich wellt.
+      const weit = k ? 3 : 10;
+      x += w(u, v, 61) * weit;
+      z += w(u, v, 62) * weit;
+    }
+    return { x, z, hoch: y(x, z) + (k ? k.r * (k.nadel ? 2.6 : 1.9) * (welle ? 1 + w(u, v, 63) * 0.3 : 1) : -1.5), n, liste: alle.get(e) ?? KEINE_KRONEN };
+  };
+  const felder = new Map<string, { ecken: Map<string, number>; pos: number[]; krone: number[]; indices: number[]; hell: number[]; unter: (readonly number[])[] }>();
   const gesehen = new Set<string>();
   let zahl = 0;
   for (const key of punkte.keys()) {
@@ -299,23 +326,49 @@ export function* dachBau(kronen: readonly Krone[], y: (x: number, z: number) => 
       gesehen.add(viereck);
       const feldKey = `${Math.floor((a * s) / DACH_FELD)},${Math.floor((b * s) / DACH_FELD)}`;
       let feld = felder.get(feldKey);
-      if (!feld) felder.set(feldKey, (feld = { ecken: new Map(), pos: [], krone: [], indices: [] }));
-      const { ecken, pos, krone, indices } = feld;
-      const ecke = (u: number, v: number): number => {
+      if (!feld) felder.set(feldKey, (feld = { ecken: new Map(), pos: [], krone: [], indices: [], hell: [], unter: [] }));
+      const { ecken, pos, krone, indices, hell, unter } = feld;
+      const vier = [grob(a, b), grob(a + 1, b), grob(a, b + 1), grob(a + 1, b + 1)] as const;
+      /** Punkt `(p, q)` von `teile` im Viereck; Punkte auf gemeinsamen Kanten sind dieselben. */
+      const ecke = (p: number, q: number): number => {
+        const [u, v] = [a * teile + p, b * teile + q];
         const e = `${u},${v}`;
         const da = ecken.get(e);
         if (da !== undefined) return da;
-        const n = punkte.get(e);
-        const k = n === undefined ? null : kronen[n]!;
-        const [x, z] = [k ? (k.x + u * s) / 2 : u * s, k ? (k.z + v * s) / 2 : v * s];
-        pos.push(x, y(x, z) + (k ? k.r * (k.nadel ? 2.6 : 1.9) : -1.5), z);
-        krone.push(n ?? punkte.get(key)!);
+        const [tp, tq] = [p / teile, q / teile];
+        const anteile = [(1 - tp) * (1 - tq), tp * (1 - tq), (1 - tp) * tq, tp * tq];
+        let [x, z, h] = [0, 0, 0];
+        let naechste = vier[0];
+        let groesste = -1;
+        vier.forEach((g, c) => {
+          x += g.x * anteile[c]!;
+          z += g.z * anteile[c]!;
+          h += g.hoch * anteile[c]!;
+          const gewicht = anteile[c]! + (g.n === undefined ? 0 : 0.001);
+          if (anteile[c]! > 0 && gewicht > groesste) [groesste, naechste] = [gewicht, g];
+        });
+        const mitte = (teile > 1 && (u % teile !== 0 || v % teile !== 0));
+        if (mitte) {
+          const rand = vier.some((g, c) => anteile[c]! > 0 && g.n === undefined);
+          x += w(u, v, 64) * (rand ? 7 : 3);
+          z += w(u, v, 65) * (rand ? 7 : 3);
+          // Einzelne Kronen wölben sich heraus, dazwischen Senken.
+          h += rand ? w(u, v, 66) * 3 : w(u, v, 66) * 4 + 1.1;
+        }
+        pos.push(x, h, z);
+        krone.push(naechste.n ?? punkte.get(key)!);
+        unter.push(naechste.liste);
+        hell.push(welle ? 1 + w(u, v, 67) * 0.4 + (mitte ? 0.07 : -0.03) : 1);
         ecken.set(e, krone.length - 1);
         return krone.length - 1;
       };
-      const [p, q, r, t] = [ecke(a, b), ecke(a + 1, b), ecke(a, b + 1), ecke(a + 1, b + 1)];
-      indices.push(p, r, q, q, r, t);
+      for (let p0 = 0; p0 < teile; p0 += 1) {
+        for (let q0 = 0; q0 < teile; q0 += 1) {
+          const [p, q, r, t] = [ecke(p0, q0), ecke(p0 + 1, q0), ecke(p0, q0 + 1), ecke(p0 + 1, q0 + 1)];
+          indices.push(p, r, q, q, r, t);
+        }
+      }
     }
   }
-  return [...felder.values()].map((f) => ({ positions: Float32Array.from(f.pos), krone: Uint32Array.from(f.krone), indices: Uint32Array.from(f.indices) }));
+  return [...felder.values()].map((f) => ({ positions: Float32Array.from(f.pos), krone: Uint32Array.from(f.krone), indices: Uint32Array.from(f.indices), hell: Float32Array.from(f.hell), unter: f.unter }));
 }

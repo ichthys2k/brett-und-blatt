@@ -90,6 +90,8 @@ interface Part3d {
 }
 
 export interface Figure3d {
+  /** Nur gezeichnete Menschen: Ausdruck und Mundöffnung; gilt bis zum nächsten `pose`. */
+  face?: (mood: import('./stil/gesicht').Mood, speak?: import('./stil/gesicht').Speak) => void;
   root: Group;
   person: Part3d | null;
   pet: Part3d | null;

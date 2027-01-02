@@ -1,4 +1,4 @@
-import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { BaumMerged } from '../baumErsatz';
 import { Suspense, type RefObject } from 'react';
 import { Golf } from '../Golf';
 import { Ruebenacker } from '../Ruebenacker';
@@ -93,7 +93,7 @@ export interface StoryPlacesLayerProps {
   /** Blickpunkt der Stadt. */
   stadtFokus: RefObject<{ pos: [number, number, number] }>;
   mitmachen: SceneProps['mitmachen'];
-  vrGasthof: ComponentProps<typeof KenneyMerged>['placements'];
+  vrGasthof: ComponentProps<typeof BaumMerged>['placements'];
   /** Sichtweiten und Zellen nach Gerät und Grafikstufe. */
   sicht: StageSight;
   muehlenBau: SceneProps['muehle']['bau'];
@@ -118,14 +118,14 @@ export function StoryPlacesLayer({ welt, tag, schilder, vr, stadtFokus, mitmache
       <RathausInnen vr={vr.presenting} focusRef={stadtFokus} />
       {mitmachen.gasthof && (
         <>
-          <KenneyMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} />
+          <BaumMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} />
           <Gaeste gasthof={mitmachen.gasthof} fest={mitmachen.fest} weit={vr.presenting ? 22 : undefined} />
           {mitmachen.fest && <Konfetti x={mitmachen.gasthof.x + 6} y={mitmachen.gasthof.y} z={mitmachen.gasthof.z} />}
           </>
         )}
         {muehlenBau && story && (
           <>
-            {!vr.presenting && <KenneyMerged placements={muehlenBau.teile} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} />}
+            {!vr.presenting && <BaumMerged placements={muehlenBau.teile} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} />}
             <MuehleZeichnung muehle={muehlenBau} offen={story.offen} gans={story.gans} ziele={story.ziele} vr={vr.presenting} />
           </>
         )}

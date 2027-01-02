@@ -1146,3 +1146,89 @@
     display: none;
   }
 }
+
+/* Poker-Bühne: Figuren in 3D, Namen, Karten und Sprechblasen als HTML darüber. */
+.poker-buehne {
+  position: relative;
+  align-self: stretch;
+  width: 100%;
+  min-height: 250px;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #231a16;
+}
+.poker-buehne-canvas,
+.poker-buehne-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.poker-buehne-load {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f3e6d0;
+}
+.poker-buehne .poker-buehne-plate {
+  position: absolute;
+  transform: translate(-50%, -30%);
+  z-index: 2;
+}
+.poker-buehne-center {
+  position: absolute;
+  left: 50%;
+  bottom: 0.4rem;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  width: max-content;
+  max-width: 96%;
+  color: #fff;
+}
+.poker-buehne-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  z-index: 4;
+  max-width: min(16rem, 36%);
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.8rem;
+  background: #fffaf0;
+  color: #23180f;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+@media (max-height: 540px) {
+  .poker-buehne {
+    min-height: 170px;
+  }
+}
+
+/* Schmale Schilder auf der Bühne: Name und Chips, damit die Gesichter frei bleiben. */
+.poker-buehne .poker-buehne-plate .poker-seat-box {
+  padding: 0.1rem 0.35rem;
+  min-width: 0;
+  max-width: 7.5rem;
+  font-size: 0.7rem;
+}
+.poker-buehne .poker-buehne-plate .poker-chip-stack {
+  display: none;
+}
+@media (max-width: 500px), (max-height: 540px) {
+  .poker-buehne .poker-buehne-plate .poker-seat-box {
+    max-width: 5.2rem;
+    font-size: 0.6rem;
+  }
+}
+
+.poker-buehne .poker-buehne-plate-above {
+  transform: translate(-50%, -100%);
+}
+.poker-buehne .poker-buehne-plate-above .poker-seat-box > :not(:first-child):not(:nth-child(2)) {
+  display: none;
+}

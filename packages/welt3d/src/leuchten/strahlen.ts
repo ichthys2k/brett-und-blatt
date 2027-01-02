@@ -1,11 +1,12 @@
 /*
- * Lichtstrahlen im Wald, Einstellung und gemeinsamer Stand (ohne three): Vorerst nur über den Testlink `?strahlen=1|2|3`
- * (leicht, mittel, stark). Sie laufen in der Nachbearbeitung mit, also nur dort, wo auch das Leuchten läuft.
+ * Lichtstrahlen im Wald, Einstellung und gemeinsamer Stand (ohne three): Standard ist „leicht“ (seit 2.1.2027);
+ * `?strahlen=0|2|3` in der Adresse schaltet sie ab bzw. stärker (mittel, stark). Sie laufen in der Nachbearbeitung mit,
+ * also nur dort, wo auch das Leuchten läuft.
  */
 
 export type StrahlenStufe = 0 | 1 | 2 | 3;
 
-export const strahlenStufe = (adresse: string): StrahlenStufe => Number(/[?&]strahlen=([123])(?![0-9])/.exec(adresse)?.[1] ?? 0) as StrahlenStufe;
+export const strahlenStufe = (adresse: string): StrahlenStufe => Number(/[?&]strahlen=([0-3])(?![0-9])/.exec(adresse)?.[1] ?? 1) as StrahlenStufe;
 
 /** Die Wahl aus der Adresse der Seite. */
 export const strahlenGewaehlt = (): StrahlenStufe => (typeof window === 'undefined' ? 0 : strahlenStufe(window.location.search + window.location.hash));
