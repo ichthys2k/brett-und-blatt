@@ -1,0 +1,1 @@
+**2.1.2027 – Fabrik: Bauliste auf sehr flachen Bildschirmen (Refs #2577).** Bis 340 px Höhe quer stehen die acht Gruppen in einer Zeile ohne Bild, die Liste ist breiter und Mats weicht, solange sie offen ist (`hillFactory.css`); bei 815 × 312 sind statt vier nun zwölf Häuser zu sehen.

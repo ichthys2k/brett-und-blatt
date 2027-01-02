@@ -98,6 +98,15 @@
 @media (orientation: landscape) and (max-height: 420px) {
   .ezw:has(.hfa-bauhaus) .hfa-plakette { display: none; }
 }
+/* Sehr flach (Chrome auf dem Handy quer): die Gruppen in einer Zeile ohne Bild, breiter, und Mats macht Platz. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .hfa-bauhaus { width: min(540px, 66vw); }
+  .hfa-katalog-kopf { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
+  .hfa-zu { grid-area: 1 / 9; }
+  .hfa-katalog-kopf .hfa-taste { min-height: 44px; font-size: 11px; }
+  .hfa-katalog-kopf .hfa-sticker { display: none; }
+  .ezw:has(.hfa-bauhaus) .hfa-mats { display: none; }
+}
 @media (max-width: 420px) {
   .hfa-haupt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
   .hfa-werkzeug { min-width: 0; }
