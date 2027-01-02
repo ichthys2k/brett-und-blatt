@@ -335,7 +335,7 @@ Offen, jeweils mit der einfachsten Lösung gebaut:
 
 ## Bedienung im Gelände mit der Tastatur
 
-`fabrikGelaende/buildKeys.ts`: Zahlen und Buchstaben drücken den Knopf, der sie zeigt (`data-taste`); ein neuer Knopf bekommt eine. Im Katalog gehören die Zahlen den Häusern (Tab wechselt die Art). E (auch Tab) geht ins Menü, Pfeile wandern, Enter drückt, E oder Esc schließt. Katalog, Karten und Menü tragen `data-maus-frei`: Die Maus ist frei und kommt danach ohne Klick zurück.
+`fabrikGelaende/buildKeys.ts`: Zahlen und Buchstaben drücken den Knopf, der sie zeigt (`data-taste`); ein neuer Knopf bekommt eine. Im Katalog gehören die Zahlen den Häusern (Tab wechselt die Art). E (auch Tab) geht ins Menü, Pfeile wandern, Enter drückt, E oder Esc schließt. Katalog, Karten und Menü tragen `data-maus-frei`: Die Maus ist frei und kommt danach ohne Klick zurück. Zu Fuß öffnet E, wenn nichts davor liegt, das Fenster „Bauen und Werkzeuge“ (`werk.werkzeuge`); das Weltmenü öffnet nur Esc.
 
 ## Bedienung der Tüftelwerkstatt (C2)
 

@@ -9,7 +9,7 @@ describe('Eigene Wahrzeichen-Modelle', () => {
       expect(netz.p.length / 9).toBeLessThan(9000);
       expect(netz.p.every(Number.isFinite)).toBe(true);
       expect(hasKenneyModel({ kit: WERK_KIT, model: name })).toBe(true);
-      expect(kenneyModelBox({ kit: WERK_KIT, model: name }).min[1]).toBeGreaterThanOrEqual(-0.2);
+      expect(kenneyModelBox({ kit: WERK_KIT, model: name }).min[1]).toBeGreaterThanOrEqual(name === 'neckarfront' ? -4.5 : -0.2); // die Neckarfront bringt ihre Ufermauer bis ins Flussbett mit
     });
   }
 });

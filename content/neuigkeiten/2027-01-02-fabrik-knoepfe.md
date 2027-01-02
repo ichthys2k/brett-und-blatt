@@ -1,5 +1,4 @@
-titel: Fabrik: Bauen und Gleise mit einem Tipp
-link: #/welt/mutschelbach?aufbau=1&anlieferung=1&auftrag=1&bahn=1
-auftrag: Tippe an der Grabstelle auf „Bauen“. Es geht sofort los.
+titel: Fabrik: aufgeräumter am Handy
+link: #/welt/mutschelbach?aufbau=1
 ---
-„Bauen“ und „Gleise verlegen“ bringen dich jetzt hin und öffnen gleich. Am Handy steht die Leiste tiefer, und beim Ansehen gibt es keinen „Setzen“-Knopf mehr.
+Bei „Gelände planen“ stehen die Knöpfe hochkant jetzt untereinander und gut lesbar. Und wenn du die Karte eines Lagers schließt, verschwindet auch die Leiste „Lager“ oben.

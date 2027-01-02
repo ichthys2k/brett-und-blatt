@@ -1,0 +1,185 @@
+/* Aufbau wie die Handkarte des Drachenspiels (`handkarte.css`); der Rahmen trägt die Farbe der Gruppe. */
+.qt-fc {
+  container-type: size;
+  aspect-ratio: 5 / 7;
+  max-width: 100%;
+  padding: 0;
+  border-radius: 5% / 3.6%;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--qt-group) 55%, #fff), var(--qt-group) 40%, color-mix(in srgb, var(--qt-group) 65%, #000));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.45);
+  pointer-events: auto;
+}
+
+.qt-fc-face {
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 4cqw);
+  margin: 2cqw;
+  border-radius: 3.5cqw;
+  overflow: hidden;
+  background: linear-gradient(170deg, #f3e4c2, #dcc28e);
+  color: #2b1f14;
+}
+
+.qt-fc-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  min-height: 0;
+  background: color-mix(in srgb, var(--qt-group) 22%, #2b1f14);
+}
+
+.qt-fc-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.qt-fc-picture > span:not(.qt-fc-gem) {
+  font-size: 30cqw;
+}
+
+/* Der Edelstein oben links, wie die Kosten im Drachenspiel. */
+.qt-fc-gem {
+  position: absolute;
+  top: 1.5cqw;
+  left: 1.5cqw;
+  display: grid;
+  place-items: center;
+  width: 15cqw;
+  aspect-ratio: 9 / 10;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--qt-group) 50%, #fff), var(--qt-group) 55%, color-mix(in srgb, var(--qt-group) 55%, #000));
+  color: #fff;
+  font-weight: 800;
+  font-size: 6.5cqw;
+  text-shadow: 0 1px 2px #000;
+}
+
+.qt-fc-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  padding: 1cqw 2cqw;
+  border-block: 0.8cqw solid #c99a5b;
+  background: linear-gradient(color-mix(in srgb, var(--qt-group) 75%, #3a2a18), color-mix(in srgb, var(--qt-group) 45%, #1c130b));
+  color: #fff;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.qt-fc-name strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 7.5cqw;
+}
+
+.qt-fc-name small {
+  font-size: 4.2cqw;
+  opacity: 0.85;
+}
+
+.qt-fc-values {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.6cqw;
+  margin: 0;
+  padding: 1.5cqw 2cqw 2cqw;
+  list-style: none;
+}
+
+.qt-fc-value {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5cqw;
+  width: 100%;
+  min-height: 9cqw;
+  padding: 0.4cqw 2.5cqw;
+  border: 0.5cqw solid transparent;
+  border-radius: 2cqw;
+  background: rgb(110 75 30 / 0.1);
+  color: inherit;
+  font: inherit;
+  font-size: 5.4cqw;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.qt-fc-value b {
+  white-space: nowrap;
+  font-size: 6cqw;
+}
+
+button.qt-fc-value {
+  border-color: #a8783c;
+  cursor: pointer;
+}
+
+button.qt-fc-value:hover,
+button.qt-fc-value:focus-visible {
+  background: #fff4cf;
+}
+
+.qt-fc-chosen {
+  background: #ffd45e;
+  border-color: #8a5a10;
+}
+
+.qt-fc-winner {
+  outline: 5px solid #ffd45e;
+  outline-offset: 2px;
+  box-shadow: 0 0 24px #ffd45e;
+}
+
+/* Handy quer: Für die Hochkant-Karte ist es zu niedrig; Bild und Name links, die Werte daneben, damit man sie antippen kann. */
+@media (max-height: 420px) {
+  .qt-fc.qt-fc-wide {
+    aspect-ratio: 8 / 5;
+  }
+
+  .qt-fc-wide .qt-fc-face {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: calc(100% - 2cqw);
+    margin: 1cqw;
+    border-radius: 2cqw;
+  }
+
+  .qt-fc-wide .qt-fc-values {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    justify-content: center;
+    min-height: 0;
+    gap: 0.4cqw;
+    padding: 1cqw;
+  }
+
+  .qt-fc-wide .qt-fc-value {
+    min-height: 0;
+    flex: 1;
+    font-size: 3.5cqw;
+  }
+
+  .qt-fc-wide .qt-fc-value b {
+    font-size: 3.8cqw;
+  }
+
+  .qt-fc-wide .qt-fc-name strong {
+    font-size: 4.4cqw;
+  }
+
+  .qt-fc-wide .qt-fc-name small {
+    display: none;
+  }
+
+  .qt-fc-wide .qt-fc-gem {
+    width: 9cqw;
+    font-size: 3.8cqw;
+  }
+}

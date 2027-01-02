@@ -1177,6 +1177,13 @@ body {
     padding-inline: 13rem;
   }
 }
+/* Eigene Leiste eines Spiels über dem 3D-Tisch: füllt die Fläche zwischen den Eckknöpfen, nur ihre Teile fangen Zeiger. */
+.bub-3d-gamehud {
+  position: absolute;
+  inset: 3.6rem 0.5rem 0.5rem;
+  z-index: 2;
+  pointer-events: none;
+}
 /* Handy quer: Knopfzeile und Eingaben enden vor den Ansichtsknöpfen; die Karten behalten die volle Breite. */
 @media (min-width: 600px) and (max-width: 999px) {
   .bub-3d-hand-choices {

@@ -1,7 +1,7 @@
 /*
  * Die Bauleiste ganz mit der Tastatur (#2577): Zahlen und Buchstaben drücken den Knopf, der sie zeigt (`data-taste`). E
  * geht ins Menü (auch Tab), dort wandern die Pfeile und Enter drückt. Katalog, Karte und Menü geben die Maus frei (`data-maus-frei`);
- * sind sie zu, fängt die Welt sie ohne Klick wieder. E ist wie in allen Welten die Menütaste (`WorldMenu`).
+ * sind sie zu, fängt die Welt sie ohne Klick wieder. E öffnet das Werkzeugmenü, nie das Weltmenü (`WorldMenu`: nur Esc).
  */
 import { collectFocusableCandidates, findNextFocusTarget, topModal } from '@brett-und-blatt/ui';
 import { useEffect } from 'react';

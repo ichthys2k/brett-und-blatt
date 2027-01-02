@@ -184,6 +184,7 @@ export function usePlanning(work: DigWork | undefined, feet: () => { x: number; 
   const window = !work || !open ? null : (
     <KnsDialog
       title="Gelände planen"
+      className="mutschelbach-planen"
       onClose={() => setOpen(false)}
       actions={
         <>

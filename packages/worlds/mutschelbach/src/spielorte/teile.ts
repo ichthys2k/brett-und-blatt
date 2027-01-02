@@ -20,6 +20,10 @@ export interface Bauwerk {
   nurWelt?: boolean;
   /** Nur in der Miniaturwelt: In der Welt steht es schon (anders gebaut). */
   nurMiniatur?: boolean;
+  /** Steht im echten Gewässer: Die Höhe richtet sich nach dem Wasserspiegel, nicht nach dem Grund. */
+  imWasser?: boolean;
+  /** Steht mit der Front hart am Ufer und darf über den Schauplatz ans Wasser ragen. */
+  amUfer?: boolean;
   /** Steht auf der höchsten statt der tiefsten Stelle (Podest am Hang). */
   oben?: boolean;
 }
@@ -91,3 +95,7 @@ export function tisch({ x, z, hoehe }: SpielOrt['tisch'], breite = 1): OrtTeil[]
 
 /** Zwei Sitzbänke nördlich und südlich des Tischs. */
 export const baenke = ({ x, z }: SpielOrt['tisch'], abstand: number, solid = true): OrtTeil[] => [-1, 1].map((s) => teil(TOWN, 'stall-bench', x, 0, z + s * abstand, KACHEL * 0.8, 90, solid));
+
+/** Fassung nur für die Miniaturwelt (dort fehlen Gelände und Gewässer), um (dx, dz) mit dem Tisch verschoben. */
+export const nurMini = (bauten: readonly Bauwerk[], dx: number, dz: number): Bauwerk[] =>
+  bauten.map((b) => ({ ...b, nurMiniatur: true, teile: b.teile.map((t) => ({ ...t, pos: [t.pos[0] + dx, t.pos[1], t.pos[2] + dz] as const })) }));

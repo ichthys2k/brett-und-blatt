@@ -206,6 +206,8 @@ export interface RowZone {
   kind: 'row';
   id: string;
   at: [number, number];
+  /** Vergrößerung der Karten und ihres Abstands (aufgedeckte Quartettkarten); ohne Angabe 1. */
+  scale?: number;
 }
 
 /**
@@ -440,6 +442,10 @@ export interface CardFace {
   caption?: string;
   /** Regeltext unter dem Namen (kurz, bis zu drei Zeilen). */
   text?: string;
+  /** Quartettkarte: Kopfzeile (Gruppe) neben der Ecke. Zusammen mit `stats` zeichnet die Darstellung Kopf, Bild, Name und Werte. */
+  header?: string;
+  /** Quartettkarte: Werte unter dem Namen; `chosen` hebt den verglichenen hervor. */
+  stats?: { label: string; value: string; chosen?: boolean }[];
   /** Sonderkarte: Die 3D-Ansicht feiert ihr Ablegen mit einem Lichtring. */
   special?: boolean;
 }
