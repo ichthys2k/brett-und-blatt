@@ -20,7 +20,7 @@ import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
 import { SignMesh, TileMesh, benchSlot, LastMark } from './tiles';
 import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/bausteine/platten';
-import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
+import { FigureMesh, HeroMesh, ManaCrystals, Playmat, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, DrawMark, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { CardFlights, useCardFlights } from './flights';
 import { HillBoard } from './hill';
@@ -1449,6 +1449,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
           const figure = figuresAt.get(spotKey(spot));
           return (
             <group key={`${z.id}-${i}`}>
+              {i === 0 && z.mat && z.id === zones.find((o) => o.kind === 'arena' && o.mat)?.id && <Playmat image={z.mat} />}
               <Socket position={p} lit={!figure && litKeys.has(spotKey(spot))} />
               {figure && renderFigure(figure, p)}
             </group>
