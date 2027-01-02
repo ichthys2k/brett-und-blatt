@@ -1457,3 +1457,31 @@ body {
     display: none;
   }
 }
+
+/* Nur eine Tafel und Knöpfe (Quiz, Raten): Die Antworten liegen als Karten unter der Tafel. */
+.bub-3d-answers .bub-3d-hand-choices {
+  max-width: 52rem;
+  margin-inline: auto;
+  gap: 0.5rem;
+}
+.bub-3d-answers .bub-3d-choice {
+  flex: 1 1 14rem;
+  max-width: 100%;
+  padding: 0.7rem 1rem;
+  font-size: clamp(0.9rem, 2.6vh, 1.25rem);
+  font-weight: 700;
+  color: #2a1a0c;
+  background: linear-gradient(#fdf8ea, #efe0bd);
+  border: 2px solid #8a5a2b;
+  border-radius: 0.6rem;
+  box-shadow: 0 4px 0 #5a3a1a, 0 6px 12px rgb(0 0 0 / 0.35);
+}
+.bub-3d-answers .bub-3d-choice:hover {
+  background: linear-gradient(#fffdf4, #f7e9c4);
+}
+@media (max-height: 480px) {
+  .bub-3d-answers .bub-3d-choice {
+    flex-basis: 9rem;
+    padding: 0.3rem 0.6rem;
+  }
+}

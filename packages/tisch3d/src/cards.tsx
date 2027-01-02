@@ -132,6 +132,20 @@ function cardCanvas(face: CardFace | null, target?: HTMLCanvasElement, onReady?:
     const motif = tableImage(face.image, onReady);
     if (motif) {
       drawMotif(ctx, motif, { x: 14, y: 14, w: 228, h: face.caption || face.text ? 240 : 356 });
+      if (face.badge) {
+        ctx.save();
+        ctx.font = 'bold 44px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const width = ctx.measureText(face.badge).width + 28;
+        ctx.fillStyle = 'rgba(251,245,230,0.94)';
+        ctx.beginPath();
+        ctx.roundRect(24, 24, width, 58, 14);
+        ctx.fill();
+        ctx.fillStyle = '#8a5a00';
+        ctx.fillText(face.badge, 24 + width / 2, 55);
+        ctx.restore();
+      }
     }
     ctx.fillStyle = face.color;
     ctx.textAlign = 'left';

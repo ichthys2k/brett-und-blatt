@@ -411,6 +411,8 @@ export interface CardFace {
    * bleiben Ersatz, wo das Bild fehlt (VR, Ladefehler).
    */
   image?: string;
+  /** Wertzeichen über dem Motiv (Sterne bei den Marktständen), damit es trotz Bild zu lesen ist. */
+  badge?: string;
   /** Name unten auf der Karte (klein, bis zu zwei Zeilen) – als „Großansicht“ ohne eigenes Fenster. */
   caption?: string;
   /** Regeltext unter dem Namen (kurz, bis zu drei Zeilen). */

@@ -25,5 +25,7 @@ export function table(view: MaexleState, moves: readonly MaexleMove[], seat: num
     });
   if (buttons.length) zones.push({ kind: 'buttons', id: 'aktionen', buttons: buttons.map((label) => ({ label })) });
   const last = view.history[view.history.length - 1];
+  // Die Ansage steht groß hinter dem Tisch, sie ist das, worüber man entscheidet.
+  zones.push({ kind: 'sign', id: 'ansage', lines: last ? ['Angesagt', name(last.value)] : ['Noch nichts angesagt'] });
   return { zones, objects: [], actions, hint: last ? `Angesagt: ${name(last.value)}` : 'Noch nichts angesagt' };
 }

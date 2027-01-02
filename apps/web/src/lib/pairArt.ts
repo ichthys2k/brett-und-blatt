@@ -33,6 +33,12 @@ const WAPPEN = indexByBasename(
 const HOFKARTEN = indexByBasename(
   import.meta.glob<string>('../../../../packages/ui/src/cards/portraits/*.webp', { eager: true, query: '?url', import: 'default' }),
 );
+const MARKTSTAENDE = indexByBasename(
+  import.meta.glob<string>('../../../../packages/games/market-stalls/src/ui/waren/*.webp', { eager: true, query: '?url', import: 'default' }),
+);
+const SCHWARZER_PETER = indexByBasename(
+  import.meta.glob<string>('../../../../packages/games/black-peter/src/ui/bilder/*.webp', { eager: true, query: '?url', import: 'default' }),
+);
 const GRAFSCHAFT_Q = indexByBasename(
   import.meta.glob<string>('../../../../packages/games/grafschaft/src/ui/auftraege/*.webp', { eager: true, query: '?url', import: 'default' }),
 );
@@ -76,6 +82,10 @@ export function pairImageUrl(key: string): string | undefined {
       return GRAFSCHAFT_L[id];
     case 'marktplatz-fig':
       return MARKTPLATZ_FIG[id];
+    case 'marktstaende':
+      return MARKTSTAENDE[`bub-marktstaende-${id}`];
+    case 'schwarzerpeter':
+      return SCHWARZER_PETER[id];
     case 'marktplatz-fld':
       return MARKTPLATZ_FLD[id];
     default:
