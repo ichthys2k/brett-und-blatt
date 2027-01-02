@@ -24,6 +24,7 @@
     "./kruemmung": "./src/kruemmung/index.ts",
     "./standschatten": "./src/stoffe/standschatten.ts",
     "./leuchten": "./src/leuchten/Leuchten.tsx",
+    "./strahlen": "./src/leuchten/strahlen.ts",
     "./atmosphaere": "./src/atmosphaere/Atmosphaere.tsx",
     "./sonne": "./src/atmosphaere/Sonne.tsx",
     "./himmel": "./src/atmosphaere/Himmel.tsx",

@@ -4,13 +4,15 @@
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { Color, HalfFloatType, Vector2, WebGLRenderTarget, type Material, type Object3D } from 'three';
+import { Color, DepthTexture, HalfFloatType, Vector2, WebGLRenderTarget, type Material, type Object3D } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { TAGESLICHT } from '../atmosphaere/tageslicht';
+import { strahlenGewaehlt } from './strahlen';
+import { StrahlenPass } from './StrahlenPass';
 
 /** Erst was so weit über Weiß liegt, strahlt: besonnter Schnee und helle Wände bleiben darunter. */
 const SCHWELLE = 1.35;
@@ -117,6 +119,10 @@ export default function LeuchtenBild() {
   const bild = useMemo(() => {
     const ziel = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: Math.min(4, gl.capabilities.maxSamples) });
     const composer = new EffectComposer(gl, ziel);
+    const stufe = strahlenGewaehlt();
+    // Die Strahlen lesen die Tiefe der Szene; jedes der beiden Zwischenbilder braucht seine eigene.
+    if (stufe) for (const t of [composer.renderTarget1, composer.renderTarget2]) t.depthTexture = new DepthTexture(1, 1);
+    const strahlen = stufe ? new StrahlenPass(scene, camera, stufe) : null;
     const szene = new RenderPass(scene, camera);
     // Jeder Durchgang setzt `gl.info.render` neu; Messungen sollen weiter die Szene sehen, nicht das letzte Vollbild.
     const gemessen = { calls: 0, triangles: 0 };
@@ -132,8 +138,8 @@ export default function LeuchtenBild() {
     filter.needsUpdate = true;
     const ausgabe = new OutputPass();
     const stimmung = new ShaderPass(STIMMUNG);
-    for (const pass of [szene, schein, ausgabe, stimmung]) composer.addPass(pass);
-    return { composer, gemessen, stimmung, paesse: [schein, ausgabe, stimmung] };
+    for (const pass of [szene, ...(strahlen ? [strahlen] : []), schein, ausgabe, stimmung]) composer.addPass(pass);
+    return { composer, gemessen, stimmung, paesse: [schein, ausgabe, stimmung, ...(strahlen ? [strahlen] : [])] };
   }, [gl, scene, camera]);
 
   useEffect(
