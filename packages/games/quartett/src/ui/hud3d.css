@@ -127,6 +127,7 @@ button.qt-hud-seat {
 }
 
 .qt-hud-plays {
+  padding: 8px;
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -338,7 +339,8 @@ button.qt-hud-seat {
   }
 }
 
-.qt-hud-plays .qt-winner {
+.qt-hud .qt-hud-plays .qt-card.qt-gamecard.qt-winner {
   outline: 5px solid #ffd45e;
+  box-shadow: 0 0 22px #ffd45e;
   outline-offset: 2px;
 }
