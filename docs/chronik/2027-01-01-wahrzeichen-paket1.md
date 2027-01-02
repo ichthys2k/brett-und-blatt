@@ -1,0 +1,1 @@
+**02.01.2027 – Wahrzeichen nach Vorbildern (Refs #2577).** Ulmer Münster, Burg Hohenzollern, Pyramiden mit Sphinx, Heuneburg, El Castillo, Pagode und Schloss Hohentübingen sind eigene, sparsame Netze nach echten Vorbildern (`packages/kenney3d/src/werke/`), in der Welt wie in der Miniaturwelt am Spieltisch. Sigmaringen, Neckarfront und Pfahlbauten folgen getrennt.

@@ -85,9 +85,13 @@ describe('Spiel-Schauplätze mit Testschalter', () => {
 
       it('die Miniaturwelt ist ein Ausschnitt mit freier Spielfläche und freier Sicht', () => {
         const teile = miniaturTeile(welt, ort);
-        expect(teile.length).toBeGreaterThan(20);
+        // Ein eigenes Wahrzeichen (`werk`) ersetzt viele Einzelteile.
+        expect(teile.length + 20 * teile.filter((t) => t.kit === 'werk').length).toBeGreaterThan(20);
         for (const t of teile) {
-          expect(Math.abs(t.pos[0]) < ort.miniatur.halb && Math.abs(t.pos[2]) < ort.miniatur.halb).toBe(false);
+          // Eigene Wahrzeichen haben ihren Ursprung abseits vom Bauwerk: Dort zählt die Mitte der Box.
+          const b = placementBox(t);
+          const [x, z] = t.kit === 'werk' ? [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2] : [t.pos[0], t.pos[2]];
+          expect(Math.abs(x) < ort.miniatur.halb && Math.abs(z) < ort.miniatur.halb, t.model).toBe(false);
           expect(verdeckt(placementBox(t), ort.miniatur.halb), t.model).toBe(false);
         }
       });

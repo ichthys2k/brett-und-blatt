@@ -10,6 +10,8 @@ import { useEffect, useState, type CSSProperties } from 'react';
 
 /** Ab so vielen Knöpfen (Reizwerte im Skat) zeigt die Leiste nur die ersten und „weitere“ zum Aufklappen. */
 const MANY_CHOICES = 8;
+/** Handy quer: weniger Knöpfe auf einmal, sonst verdecken sie Brett und Bänkchen. */
+const MANY_CHOICES_LOW = 6;
 /** So weit nach oben (px) muss eine Karte gezogen werden, damit sie als ausgespielt gilt. */
 const PLAY_DISTANCE = 56;
 
@@ -18,6 +20,7 @@ export function HandBar({ spec, selection, onTap, onBusy }: { spec: TableSpec; s
   // Motive auf Karten laden nach: dann die Leiste neu zeichnen.
   const [, setLoaded] = useState(0);
   const redraw = () => setLoaded((n) => n + 1);
+  const [many] = useState(() => (globalThis.matchMedia?.('(max-height: 480px)').matches ? MANY_CHOICES_LOW : MANY_CHOICES));
   const hand = spec.zones.find((z) => z.kind === 'hand');
   const lit = new Set(selection.lit.map(spotKey));
   const picked = new Set(selection.path.map(spotKey));
@@ -79,14 +82,14 @@ export function HandBar({ spec, selection, onTap, onBusy }: { spec: TableSpec; s
         })}
       </div>
       <div className="bub-3d-hand-choices">
-        {(allChoices || buttons.length <= MANY_CHOICES ? buttons : buttons.slice(0, MANY_CHOICES - 2)).map((b) => (
+        {(allChoices || buttons.length <= many ? buttons : buttons.slice(0, many - 2)).map((b) => (
           <button key={spotKey(b.spot)} type="button" className="bub-3d-choice" onClick={() => onTap(b.spot)}>
             {math(b.label)}
           </button>
         ))}
-        {buttons.length > MANY_CHOICES && (
+        {buttons.length > many && (
           <button type="button" className="bub-3d-choice" aria-expanded={allChoices} onClick={() => setAllChoices((a) => !a)}>
-            {allChoices ? 'weniger' : `… weitere (${buttons.length - (MANY_CHOICES - 2)})`}
+            {allChoices ? 'weniger' : `… weitere (${buttons.length - (many - 2)})`}
           </button>
         )}
       </div>

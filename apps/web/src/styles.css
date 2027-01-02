@@ -1163,6 +1163,19 @@ body {
   z-index: 2;
   pointer-events: none;
 }
+/* Handy quer: Knopfzeile und Eingaben enden vor den Ansichtsknöpfen; die Karten behalten die volle Breite. */
+@media (min-width: 600px) and (max-width: 999px) {
+  .bub-3d-hand-choices {
+    padding-right: 6rem;
+  }
+  .bub-3d-entry:has(.bub-3d-wall) {
+    padding-right: 13rem;
+  }
+  /* Ohne Knopfzeile liegen die Karten selbst unten rechts. */
+  .bub-3d-hand:has(.bub-3d-hand-choices:empty) .bub-3d-fan {
+    padding-right: 6rem;
+  }
+}
 .bub-3d-hint {
   margin: 0 0 0.35rem;
   color: #fff;
