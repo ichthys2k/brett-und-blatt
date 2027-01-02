@@ -18,7 +18,8 @@ export const ERSATZPLAETZE: readonly JobSite[] = [
   // Nördlich vom Glockenlauf.
   jobSite('glass-garden', 76, -62, 0),
   // Wo es Hang oder Sand braucht, auf den Lagern im Süden.
-  jobSite('herb-terraces', 280, 152, 2),
+  // Nicht an den Steilhang: Dort steht der Buchenwald.
+  jobSite('herb-terraces', -58, 140, 0),
   jobSite('wash-place', -60, 108, 3),
   jobSite('sheep-wash', -34, 142, 1),
   jobSite('sand-box', -48, 110, 1),
