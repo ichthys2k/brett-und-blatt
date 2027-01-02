@@ -32,6 +32,7 @@ import { mitWind, wiegenVon } from './wind';
 
 import { groupPlacementsByCell, kenneyKey, type KenneyPlacement } from './light';
 import { loadKenneyModel, placementMatrix, type KenneyModelData } from './KenneyParts';
+import { mitLoch, type KenneyErsatz, type KenneyErsatzTeil } from './ersatz';
 
 /** Ein Teilnetz, fertig in Modellraum gerechnet: Lage, Normale, Farbe je Ecke und Dreiecke. */
 interface BakedPart {
@@ -271,11 +272,19 @@ export async function kenneyPartGeometry(p: KenneyPlacement): Promise<BufferGeom
 }
 
 /** Fasst die Platzierungen einer Zelle zu einem Netz zusammen (gespiegelte Platzierungen bekommen gewendete Dreiecke). */
-function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>): BufferGeometry | null {
+function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>, ersatz?: KenneyErsatz): BufferGeometry | null {
   let vertexCount = 0;
   let indexCount = 0;
-  for (const p of list) {
-    for (const part of baked.get(kenneyKey(p)) ?? []) {
+  // Je Platzierung die gezeichneten Teile: die des Modells oder ein Ersatz (`ersatz.ts`).
+  const neu: (KenneyErsatzTeil | null)[] = [];
+  const teileVon = list.map((p): readonly BakedPart[] => {
+    const original = baked.get(kenneyKey(p)) ?? [];
+    const teil = (original.length > 0 && ersatz?.teil(p, original.reduce((n, t) => n + t.indices.length / 3, 0))) || null;
+    neu.push(teil);
+    return teil ? [teil] : original;
+  });
+  for (const teile of teileVon) {
+    for (const part of teile) {
       vertexCount += part.positions.length / 3;
       indexCount += part.indices.length;
     }
@@ -287,28 +296,34 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   const indices = new Uint32Array(indexCount);
   const wiegen = list.some((p) => wiegenVon(p.model)) ? new Float32Array(vertexCount) : null;
   const fels = list.some((p) => p.stoff || baked.get(kenneyKey(p))?.some((t) => t.fels)) ? new Float32Array(vertexCount) : null;
+  const loch = ersatz?.loch && neu.some((t) => t?.merke !== undefined) ? new Float32Array(vertexCount * 3) : null;
+  const merke: unknown[] = [];
   const world = new Matrix4();
   const nrm = new Matrix3();
   const v = new Vector3();
   let vo = 0;
   let io = 0;
   const spans: Span[] = [];
-  for (const p of list) {
+  for (const [nr, p] of list.entries()) {
     const from = io;
+    const ersetzt = neu[nr];
     placementMatrix(p, world);
     nrm.getNormalMatrix(world);
     const flip = world.determinant() < 0;
     const wiege = wiegen ? wiegeEcken(p, baked.get(kenneyKey(p)) ?? [], world) : null;
-    for (const part of baked.get(kenneyKey(p)) ?? []) {
+    if (ersetzt?.merke !== undefined) merke.push(ersetzt.merke);
+    for (const part of teileVon[nr]!) {
       const n = part.positions.length / 3;
       for (let i = 0; i < n; i += 1) {
         if (wiege) wiegen![vo + i] = wiege(part.positions[i * 3]!, part.positions[i * 3 + 1]!, part.positions[i * 3 + 2]!);
+        if (loch && ersetzt?.merke !== undefined) loch.set([p.pos[0], p.pos[2], 1], (vo + i) * 3);
         v.fromArray(part.positions, i * 3).applyMatrix4(world);
         v.toArray(positions, (vo + i) * 3);
         v.fromArray(part.normals, i * 3).applyMatrix3(nrm).normalize();
         v.toArray(normals, (vo + i) * 3);
       }
-      if (p.farbe) {
+      // Ein Ersatz bringt seine Farben selbst mit.
+      if (p.farbe && !ersetzt) {
         tmpColor.setRGB(p.farbe[0] / 255, p.farbe[1] / 255, p.farbe[2] / 255, SRGBColorSpace);
         for (let i = 0; i < n; i += 1) tmpColor.toArray(colors, (vo + i) * 3);
       } else colors.set(part.colors, vo * 3);
@@ -322,7 +337,7 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
       }
       if (part.fels) fels!.fill(1, vo, vo + n);
       // Kalkstein: alles Mauerfarbene, auch die braunen Wände der Burgteile; Dächer, Fahnen und Fenster behalten ihre Farbe.
-      if (p.stoff === 'kalk' && !part.fels) {
+      if (p.stoff === 'kalk' && !part.fels && !ersetzt) {
         for (let i = 0; i < n; i += 1) {
           if (istMauerFarbe(part.colors[i * 3]!, part.colors[i * 3 + 1]!, part.colors[i * 3 + 2]!)) fels![vo + i] = 2;
         }
@@ -345,6 +360,8 @@ function mergeCell(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, 
   geo.setIndex(new BufferAttribute(indices, 1));
   if (fels) geo.setAttribute('aFels', new BufferAttribute(fels, 1));
   if (wiegen) geo.setAttribute('aWiegen', new BufferAttribute(wiegen, 1));
+  if (loch) geo.setAttribute('aLoch', new BufferAttribute(loch, 3));
+  if (merke.length) geo.userData.ersatz = merke;
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
   geo.userData.spans = spans;
@@ -372,6 +389,8 @@ export interface KenneyMergedProps {
   gone?: KenneyGone;
   /** Blöcke, die vom Standort aus verdeckt sind. Muss stabil bleiben. */
   sieve?: KenneySieve | undefined;
+  /** Zeichnet für manche Teile eigene Formen (Comic-Bäume). Muss stabil bleiben. */
+  ersatz?: KenneyErsatz | undefined;
 }
 
 let imBau = 0;
@@ -382,19 +401,21 @@ export function kenneyImBau(): number {
 }
 
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
-export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, detail = false, blenden = false, gone, sieve }: KenneyMergedProps) {
+export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, detail = false, blenden = false, gone, sieve, ersatz }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => {
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    return mitWetter(mitFels(mitWind(detail ? mitBodenDetail(m) : m)));
-  }, [detail]);
+    const fertig = mitWetter(mitFels(mitWind(detail ? mitBodenDetail(m) : m)));
+    return ersatz?.loch ? mitLoch(fertig, ersatz.loch) : fertig;
+  }, [detail, ersatz]);
   // Nur Zellen am Rand bekommen das Material mit Raster: In der Nähe bleibt alles wie ohne.
   const rand = useMemo(() => {
     if (!blenden) return null;
     const blende = { fokus: { value: new Vector2() }, grenze: { value: 0 } };
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    return { blende, material: mitWetter(mitFels(mitBlende(mitWind(detail ? mitBodenDetail(m) : m), blende))) };
-  }, [blenden, detail]);
+    const fertig = mitWetter(mitFels(mitBlende(mitWind(detail ? mitBodenDetail(m) : m), blende)));
+    return { blende, material: ersatz?.loch ? mitLoch(fertig, ersatz.loch) : fertig };
+  }, [blenden, detail, ersatz]);
   useEffect(() => () => rand?.material.dispose(), [rand]);
   // Fertige Netze je Zelle: ändert sich nur wenig (gemeinsames Bauen), werden nur die betroffenen Zellen neu gebaut.
   const netze = useRef(new Map<string, { sig: string; geo: NonNullable<ReturnType<typeof mergeCell>> }>());
@@ -438,9 +459,9 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       let triangles = 0;
       const neu: typeof netze.current = new Map();
       for (const cell of groupPlacementsByCell(placements, cellSize)) {
-        const sig = `${cellSize}|${JSON.stringify(cell.list)}`;
+        const sig = `${cellSize}|${ersatz?.id ?? ''}|${JSON.stringify(cell.list)}`;
         const alt = netze.current.get(cell.key);
-        const geo = alt?.sig === sig ? alt.geo : mergeCell(cell.list, baked);
+        const geo = alt?.sig === sig ? alt.geo : mergeCell(cell.list, baked, ersatz);
         if (!geo) continue;
         neu.set(cell.key, { sig, geo });
         triangles += (geo.getIndex()?.count ?? 0) / 3;
@@ -463,7 +484,9 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       fertig();
     };
     // `onReady` ist nur eine Meldung; neu gebaut wird bei anderen Platzierungen oder Zellen.
-  }, [placements, cellSize, material, castShadow, receiveShadow]);
+  }, [placements, cellSize, material, castShadow, receiveShadow, ersatz]);
+
+  useEffect(() => (group ? ersatz?.gebaut?.(group) : undefined), [group, ersatz]);
 
   const applied = useRef<{ group: Group | null; version: number }>({ group: null, version: 0 });
   const gesiebt = useRef<{ group: Group | null; version: string }>({ group: null, version: '' });

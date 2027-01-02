@@ -1,8 +1,8 @@
 import { Sandsturm } from '../Sandsturm';
 import { Wasserfaelle } from '../Wasserfaelle';
+import { BaumMerged, NaheBaeume } from '../baumErsatz';
 import { Tannenwand } from '../Tannenwand';
 import { Alpen } from '../Alpen';
-import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Suspense, type RefObject } from 'react';
 import { FernKacheln } from '../../fernKacheln';
 import { Flugsand } from '../Flugsand';
@@ -47,6 +47,7 @@ export function GroundLayer({ welt, stadtFokus, gelaendeWeite, vr, zierat, grasB
       <Gelaende relief={welt.relief} focusRef={stadtFokus} weite={gelaendeWeite} detail={!vr.presenting} />
       <Alpen />
       <Tannenwand relief={welt.relief} />
+      <NaheBaeume />
       <Wasserfaelle relief={welt.relief} />
       <Sandsturm />
       {!vr.presenting && <Trauf relief={welt.relief} />}
@@ -59,12 +60,12 @@ export function GroundLayer({ welt, stadtFokus, gelaendeWeite, vr, zierat, grasB
 }
 
 export interface TownLayerProps {
-  felsFerne: ComponentProps<typeof KenneyMerged>['placements'];
-  felsRest: ComponentProps<typeof KenneyMerged>['placements'];
-  felsOrte: ComponentProps<typeof KenneyMerged>['placements'];
-  felsAue: ComponentProps<typeof KenneyMerged>['placements'];
-  felsGross: ComponentProps<typeof KenneyMerged>['placements'];
-  damm: ComponentProps<typeof KenneyMerged>['placements'];
+  felsFerne: ComponentProps<typeof BaumMerged>['placements'];
+  felsRest: ComponentProps<typeof BaumMerged>['placements'];
+  felsOrte: ComponentProps<typeof BaumMerged>['placements'];
+  felsAue: ComponentProps<typeof BaumMerged>['placements'];
+  felsGross: ComponentProps<typeof BaumMerged>['placements'];
+  damm: ComponentProps<typeof BaumMerged>['placements'];
   /** Sichtweiten und Zellen nach Gerät und Grafikstufe. */
   sicht: StageSight;
   /** Blickpunkt der Stadt. */
@@ -90,29 +91,29 @@ export interface TownLayerProps {
 export function TownLayer({ felsFerne, felsRest, felsOrte, felsAue, felsGross, damm, sicht, stadtFokus, vr, orteSicht, fernSchichten, welt, handy, klein, fernKacheln, fernWeite, wenig, sparsam, amHandy, neben, atmoFokus, sieb }: TownLayerProps) {
   return (
     <>
-      <KenneyMerged sieve={sieb} placements={felsFerne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
-      <KenneyMerged sieve={sieb} placements={felsRest} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} gone={wildSource} />
-      {!vr.presenting && <KenneyMerged sieve={sieb} placements={felsOrte} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} detail blenden={FERNSICHT} />}
+      <BaumMerged sieve={sieb} placements={felsFerne} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={sicht.fern} />
+      <BaumMerged sieve={sieb} placements={felsRest} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} detail={!vr.presenting} blenden={FERNSICHT && !vr.presenting} gone={wildSource} />
+      {!vr.presenting && <BaumMerged sieve={sieb} placements={felsOrte} cellSize={ORTS_ZELLE} focusRef={stadtFokus} maxDistance={orteSicht} detail blenden={FERNSICHT} />}
       {FERNSICHT && !vr.presenting && <Silhouetten schichten={fernSchichten} focusRef={stadtFokus} stimmung={welt.stimmung} />}
       {handy && (
         <>
-          <KenneyMerged sieve={sieb} placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={klein.klein} />
-          <KenneyMerged sieve={sieb} placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={stadtFokus} maxDistance={klein.baum} gone={wildSource} />
-          <KenneyMerged sieve={sieb} placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} gone={wildSource} />
+          <BaumMerged sieve={sieb} placements={handy.klein} cellSize={HANDY_SICHT.zelleKlein} focusRef={stadtFokus} maxDistance={klein.klein} />
+          <BaumMerged sieve={sieb} placements={handy.baumNah} cellSize={HANDY_SICHT.zelleBaum} focusRef={stadtFokus} maxDistance={klein.baum} gone={wildSource} />
+          <BaumMerged sieve={sieb} placements={handy.baumFern} cellSize={HANDY_SICHT.zelleBaumFern} focusRef={stadtFokus} maxDistance={sicht.nah} gone={wildSource} />
           </>
         )}
-        <KenneyMerged sieve={sieb} placements={felsAue} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
-        {!handy && <KenneyMerged sieve={sieb} placements={felsGross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} gone={wildSource} />}
+        <BaumMerged sieve={sieb} placements={felsAue} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />
+        {!handy && <BaumMerged sieve={sieb} placements={felsGross} detail={!vr.presenting} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.nah} gone={wildSource} />}
         {/* Eigene Grenze: Lädt hier ein neues Modell, blinkt die Stadt nicht weg. */}
         <Suspense fallback={null}>
           <FernLand kacheln={fernKacheln} relief={welt.relief} focusRef={stadtFokus} gross={fernWeite.gross} klein={fernWeite.klein} zelleKlein={wenig ? HANDY_FERN.zelleKlein : sicht.zelleAue} duenn={wenig} />
         </Suspense>
-        <KenneyMerged sieve={sieb} placements={FELS_HAENGE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
-        <KenneyMerged sieve={sieb} placements={FELS_URWALD} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
+        <BaumMerged sieve={sieb} placements={FELS_HAENGE} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
+        <BaumMerged sieve={sieb} placements={FELS_URWALD} cellSize={sicht.zelleFern} focusRef={stadtFokus} maxDistance={fernWeite.gross} />
         <Nebelschwaden />
         {!neben && !vr.presenting && !sparsam && <Bodennebel relief={welt.relief} fokus={atmoFokus} schwaden={amHandy ? 9 : 28} />}
         <Flugsand fokus={atmoFokus} anzahl={wenig ? 60 : 160} />
-        {damm.length > 0 && <KenneyMerged sieve={sieb} placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
+        {damm.length > 0 && <BaumMerged sieve={sieb} placements={damm} cellSize={sicht.zelleAue} focusRef={stadtFokus} maxDistance={sicht.aue} />}
     </>
   );
 }

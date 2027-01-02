@@ -3,7 +3,7 @@
  * die Karte in ihren eigenen Maßen bleibt (Regeln, Server und Sicht ändern sich nicht). Ohne die Bäume am Albtrauf
  * (`Trauf`, `Forst`), stattdessen dieselben Kronen ohne Blende: Die Originale blenden nach der Kameralage in Weltmaßen.
  */
-import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { BaumMerged } from './baumErsatz';
 import { hasKenneyModel } from '@brett-und-blatt/kenney3d/light';
 import { Kaesten } from '@brett-und-blatt/world-figurenzauber/karten';
 import { useMemo, useRef } from 'react';
@@ -32,7 +32,7 @@ function Umgebung({ ort }: { ort: KartenOrt }) {
   return (
     <group position={[-x, -y, -z]}>
       <Gelaende relief={relief} focusRef={focus} weite={WEITE} />
-      <KenneyMerged placements={teile} cellSize={64} />
+      <BaumMerged fern placements={teile} cellSize={64} />
       <BaeumeUm relief={relief} x={x} z={z} weite={WEITE} frei={aufKartenOrt} />
       <FlussWasser schlicht />
     </group>

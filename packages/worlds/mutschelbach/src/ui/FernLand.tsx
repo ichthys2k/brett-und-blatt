@@ -1,4 +1,4 @@
-import { KenneyMerged } from '@brett-und-blatt/kenney3d';
+import { BaumMerged } from './baumErsatz';
 import { useFrame } from '@react-three/fiber';
 import { memo, useMemo, useRef, useState, type RefObject } from 'react';
 import { bodenFehlt } from '../abbau';
@@ -40,7 +40,7 @@ const Kachel = memo(function Kachel({ ix, iz, art, kacheln, relief, fehlt, focus
   const roh = kacheln.at(ix, iz)?.[art] ?? LEER;
   const alle = useMemo(() => mitFelsen(duenn ? duennerBambus(roh) : roh), [roh, duenn]);
   const teile = useMemo(() => (fehlt ? alle.filter((p) => !bodenFehlt(relief, p.pos[0], p.pos[2])) : alle), [alle, relief, fehlt]);
-  return teile.length > 0 ? <KenneyMerged placements={teile} cellSize={zelle} focusRef={focusRef} maxDistance={weite} gone={wildSource} /> : null;
+  return teile.length > 0 ? <BaumMerged placements={teile} cellSize={zelle} focusRef={focusRef} maxDistance={weite} gone={wildSource} /> : null;
 });
 
 interface Eintrag {

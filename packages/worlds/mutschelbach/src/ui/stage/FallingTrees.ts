@@ -1,6 +1,9 @@
 import type { SpeciesId, Stage } from '@brett-und-blatt/gelaende';
 import { InstancedMesh, Matrix4, Object3D, Quaternion, Vector3, MeshStandardMaterial, type BufferGeometry, type Group } from 'three';
-import { kenneyPartGeometry } from '@brett-und-blatt/kenney3d';
+import { kenneyPartGeometry, placementMatrix } from '@brett-und-blatt/kenney3d';
+import { geteilteForm } from '../../baum/form';
+import { baumArt, einpassen, laubFarbe } from '../../baum/kenney';
+import { NEUE_BAEUME } from '../../baum/wahl';
 import { sparGeraet } from '@brett-und-blatt/welt3d/grafik';
 import { treePlace } from '../../forst';
 import type { Krone } from '../../trauf';
@@ -46,6 +49,14 @@ export class FallingTrees {
   /** Ein Baum draußen in der Welt: eine Krone vom Albtrauf oder ein Kenney-Teil. */
   addWild({ x, z, y, r, krone, part }: WildStand, from: { x: number; z: number }): void {
     if (krone) return this.addCrown(krone, 0, from);
+    const art = NEUE_BAEUME ? baumArt(part!) : null;
+    if (art) {
+      // Fällt in derselben Comic-Form, in der er stand.
+      const { material } = this.bausatz();
+      const mesh = new InstancedMesh(geteilteForm(art, 'mittel', sparGeraet() ? 'spar' : 'normal'), material, 1);
+      mesh.setColorAt(0, laubFarbe(part!, art));
+      return this.start(mesh, placementMatrix(part!).multiply(einpassen(part!, art)), { x, z, ground: y, tall: r * 2.2 }, from);
+    }
     void kenneyPartGeometry(part!).then((shape) => {
       if (!shape || this.gone) return;
       const mesh = new InstancedMesh(shape, new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 1);
@@ -53,9 +64,12 @@ export class FallingTrees {
     });
   }
 
+  private bausatz() {
+    return (this.kit ??= { shapes: { 1: buchenForm(), 2: fichtenForm() }, material: baumStoff(FORST_NAH, { muster: !sparGeraet() }), leaves: laubJetzt() });
+  }
+
   private addCrown(place: Pick<Krone, 'x' | 'z' | 'r' | 'nadel' | 'farbe'>, turn: number, from: { x: number; z: number }): void {
-    this.kit ??= { shapes: { 1: buchenForm(), 2: fichtenForm() }, material: baumStoff(FORST_NAH, { muster: !sparGeraet() }), leaves: laubJetzt() };
-    const { shapes, material, leaves } = this.kit;
+    const { shapes, material, leaves } = this.bausatz();
     const ground = this.height(place.x, place.z);
     const o = new Object3D();
     stelleKrone(o, place, ground, turn, leaves);
