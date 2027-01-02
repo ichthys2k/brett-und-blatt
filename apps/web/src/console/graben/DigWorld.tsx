@@ -75,7 +75,7 @@ function openSource(at: Place, planning: boolean, closed: (tx: number, tz: numbe
 }
 
 /** Was neben dem Graben noch in der Stadt steht und den Boden formt: die Fabrik (`?aufbau=1`). */
-export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten' | 'benutzen' | 'baut'> {
+export interface DigGuest extends Pick<NonNullable<ConsoleWorldProps['werk']>, 'solids' | 'frei' | 'reise' | 'tasten' | 'benutzen' | 'werkzeuge' | 'baut'> {
   /** Das Fabrikspiel mit eigener Leiste merkt sich hier die Grabstelle; dann braucht die Welt keinen Knopf für den Weg. */
   dig?: { current: { x: number; z: number; yaw: number } | null };
   /** `digging`: Die Grube ist da und stellt das gemeinsame Höhenfeld. */
@@ -277,6 +277,7 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   const reise = guest?.reise;
   const tasten = guest?.tasten;
   const benutzen = guest?.benutzen;
+  const werkzeuge = guest?.werkzeuge;
   const baut = guest?.baut;
   // Der erste Weg steht auch als Knopf in der Welt: der dorthin, wo man gerade nicht ist.
   const travel = useMemo(() => {
@@ -285,8 +286,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
     return [...(atFactory ? ways.reverse() : ways), ...(plots ?? [])];
   }, [spot, start, atFactory, plots]);
   const werk = useMemo(
-    () => ({ start, ...(guest?.dig ? { wegKnopf: false } : {}), inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}), tasten, benutzen, ...(baut ? { baut } : {}) }),
-    [start, guest?.dig, ready, inhalt, solids, frei, travel, context, reise, tasten, benutzen, baut],
+    () => ({ start, ...(guest?.dig ? { wegKnopf: false } : {}), inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}), tasten, benutzen, werkzeuge, ...(baut ? { baut } : {}) }),
+    [start, guest?.dig, ready, inhalt, solids, frei, travel, context, reise, tasten, benutzen, werkzeuge, baut],
   );
   return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} {...(toFactory ? { toFactory } : {})} />;
 }
