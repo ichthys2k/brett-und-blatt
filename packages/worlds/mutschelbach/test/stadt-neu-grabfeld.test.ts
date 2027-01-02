@@ -13,6 +13,7 @@ import { ohneGrabfeld, sicht } from '../src/stadtNeu/grabfeld';
 import { abstandMauer } from '../src/stadtNeu/plan';
 import { mitNeuerStadt } from '../src/stadtNeu/viertel';
 import { cityPlace, freshCity } from '../src/stadtBoden';
+import { traufWald } from '../src/trauf';
 import { TUEFTEL_PLAETZE } from '../src/tueftelOrte';
 import { bodenschatzAn } from '../src/vorkommen';
 import { holeSpielWelt } from '../src/welt';
@@ -22,6 +23,9 @@ const neu = mitNeuerStadt(welt, true);
 const place = digPlace(welt);
 const site = freshDigSite(welt, 'probe');
 const rocks = new Set([...DEPOSITS.boulders, ...DEPOSITS.oreRocks, ...DEPOSITS.claySpots].map(({ i, j }) => `${i},${j}`));
+/* Der Hangwald, wie ihn schöne und schlichte Geräte zeichnen. */
+const kronen = [...traufWald(6.2), ...traufWald(8.2)];
+const imWald = (x: number, z: number): boolean => kronen.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.5);
 const oldSite = (id: string): JobSite => DEPOSITS.jobs.find((s) => s.job.id === id)!;
 
 describe('Grabfeld in der neuen Stadt', () => {
@@ -105,9 +109,10 @@ describe('Aufträge, die in der neuen Stadt lägen', () => {
         const [x, z] = [i * CELL_M, j * CELL_M];
         expect(abstandMauer(x, z) > 9 && !stadtFlaeche(x, z), `${i},${j} vor der Mauer`).toBe(true);
         expect(place.mayChange!(i, j) && !neu.kollision.blocked(x, z, 1) && !rocks.has(`${i},${j}`) && !others.has(`${i},${j}`) && !bodenschatzAn(x, z) && DEPOSITS.tree(i, j) === null, `${i},${j}`).toBe(true);
+        expect(imWald(x, z), `${i},${j} unter Bäumen`).toBe(false);
       }
       const { x, z } = giverSpot(at);
-      expect(welt.kollision.blocked(x, z, 0.6) || neu.kollision.blocked(x, z, 0.6) || stadtFlaeche(x, z)).toBe(false);
+      expect(welt.kollision.blocked(x, z, 0.6) || neu.kollision.blocked(x, z, 0.6) || stadtFlaeche(x, z) || imWald(x, z)).toBe(false);
       expect(new DigWork(site, place).checkSite(at).done).toBe(false);
       const trial = new TrialSite(pit.region, pit.ground, DEPOSITS.strata, (i, j) => !place.mayChange!(i, j) || stadtFlaeche(i * CELL_M, j * CELL_M, 1));
       const state = solveJob(at.job, trial, at.at);

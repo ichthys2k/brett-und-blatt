@@ -25,7 +25,7 @@ export interface CityPlot {
  * Steigt, wenn sich am gemeinsamen Rechnen etwas ändert; ein Gerät mit einer anderen Fassung muss neu laden. Der Server
  * rechnet mit der neuen Stadt (Schauplätze): Ein Gerät mit `stadt=alt` rechnet anders und bekommt keine Leitung.
  */
-export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.30${STADT_NEU ? '' : '-alt'}`;
+export const CITY_RULES = `${DIG_VERSIONS.ground}.${DIG_VERSIONS.strata}.31${STADT_NEU ? '' : '-alt'}`;
 
 const readCity = (entries: SavedWorksite): Worksite => {
   const read = loadWorksite(entries, DIG_VERSIONS);
