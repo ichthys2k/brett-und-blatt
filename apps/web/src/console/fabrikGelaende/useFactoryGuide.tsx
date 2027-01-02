@@ -32,7 +32,9 @@ export function useRecorded(text: string | null): boolean {
  * Zurück kommt seine Karte, weggeschickt der Knopf, der ihn zurückholt; `null`, wenn er nichts zu sagen hat.
  * `then`: wer nach der Starthilfe weiterführt (der Zug); dann entfällt der Satz „Deine Fabrik läuft!“.
  */
-export function useFactoryGuide(runner: Runner | null, scope: string, visible: boolean, building: boolean, then?: () => ReactNode): ReactNode {
+export function useFactoryGuide(runner: Runner | null, scope: string, visible: boolean, building: boolean, then?: () => ReactNode,
+  /** Wer noch keinen Schritt getan hat, sieht Mats auch abseits der Plätze. */
+  greet = false): ReactNode {
   const [saved, setSaved] = useState<{ scope: string; state: GuideState }>(() => ({ scope, state: loadGuide(scope) }));
   if (saved.scope !== scope) setSaved({ scope, state: loadGuide(scope) });
   const { state } = saved;
@@ -65,14 +67,16 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
 
   const step = stepFor(state, runner?.purse ?? null);
   const line = step === null ? DONE_LINE : runner && carrying(step.id, runner.works, (id) => runner.isOwnSite(id)) ? CARRY_LINE : building ? step.line : OPEN_LINE;
-  const handsOver = step === null && then !== undefined;
-  const shown = visible && runner !== null && !state.hidden && !handsOver;
+  // Vor der Bahn-Hilfe sagt Mats einmal, wie es weitergeht; mit „Weiter“ übergibt er.
+  const handsOver = step === null && then !== undefined && state.hidden;
+  const there = visible || (greet && state.done.length === 0);
+  const shown = there && runner !== null && !state.hidden && !handsOver;
   const items = useMemo(() => (shown ? [{ speaker: SPEAKER, text: line }] : []), [shown, line]);
   const { speaks, say } = useQuestVoice(items);
   const recorded = useRecorded(shown ? line : null);
   const bild = useGeberBild(SPEAKER, true, QUEST_FIGURES[SPEAKER]!.portrait);
 
-  if (!visible || !runner) return null;
+  if (!there || !runner) return null;
   if (handsOver) return then();
   const portrait = bild!;
   const hide = (hidden: boolean) => change((old) => ({ ...old, hidden }));
@@ -93,6 +97,9 @@ export function useFactoryGuide(runner: Runner | null, scope: string, visible: b
       )}
       {building && step && line !== CARRY_LINE && goalMet(step.id, runner.works, runner.purse) && (
         <button type="button" data-weiter="" onClick={() => change((old) => complete(old, [step.id]))}>Weiter</button>
+      )}
+      {step === null && then && (
+        <button type="button" data-weiter="" onClick={() => hide(true)}>Weiter</button>
       )}
       <button type="button" aria-label={`${SPEAKER} wegschicken`} onClick={() => hide(true)}>✕</button>
     </div>

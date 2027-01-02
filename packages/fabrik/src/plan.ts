@@ -275,6 +275,26 @@ export function shortestPath(site: PlanGround, from: number, to: number): number
   return null;
 }
 
+/** Sagt, was zwischen zwei Feldern ohne freien Weg liegt: das erste Hindernis auf der geraden Strecke. */
+export function wayBlocked(site: PlanGround & { buildings: ReadonlyMap<number, { type: { name: string } }> }, from: number, to: number): string {
+  const { width } = site;
+  let [x, y] = [from % width, Math.floor(from / width)];
+  const [tx, ty] = [to % width, Math.floor(to / width)];
+  let last = from;
+  while (x !== tx || y !== ty) {
+    if (x !== tx && (y === ty || Math.abs(tx - x) >= Math.abs(ty - y))) x += Math.sign(tx - x);
+    else y += Math.sign(ty - y);
+    const cell = y * width + x;
+    const owner = site.owner[cell]!;
+    if (owner && owner !== site.owner[from] && owner !== site.owner[to]) return `Im Weg: ${site.buildings.get(owner)?.type.name ?? 'ein Bau'}.`;
+    if (!owner && site.blocked[cell]) return 'Im Weg: Wasser, Fels oder eine Halde.';
+    if (!owner && (site.lanes[cell * 2] || site.lanes[cell * 2 + 1])) return 'Im Weg: eine Bahn, die man nur gerade überqueren kann.';
+    if (tooSteep(site, last, cell)) return 'Dazwischen ist es zu steil: „Ebnen“ hilft.';
+    last = cell;
+  }
+  return 'Rundherum ist alles zugebaut oder zu steil.';
+}
+
 // ---------------------------------------------------------------- Welche Waren kommen an?
 
 /** Gebäude, wie sie der Plan kennt; nur ein wirklich stehendes hat Inhalt und einen Träger mit Nachbarn. */

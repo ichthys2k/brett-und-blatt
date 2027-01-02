@@ -25,7 +25,7 @@ export const STEPS = [
 export type StepId = (typeof STEPS)[number]['id'];
 /** Vor der Bauansicht. */
 export const OPEN_LINE = 'Hallo, ich bin Mats! Tippe auf „Bauen“, dann zeige ich dir die Fabrik.';
-export const DONE_LINE = 'Deine Fabrik läuft! Ab jetzt probierst du alles selbst aus. Viel Spaß!';
+export const DONE_LINE = 'Deine Fabrik läuft! Jetzt das Große: Tippe beim Bauen auf „Mehr“, dann „Großprojekt“.';
 /** Statt des Satzes zum Schritt, solange zu dessen Haus Material unterwegs ist. */
 export const CARRY_LINE = 'Die Träger bringen jetzt alles hin.';
 

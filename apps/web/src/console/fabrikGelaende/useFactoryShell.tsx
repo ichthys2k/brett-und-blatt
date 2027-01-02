@@ -10,6 +10,7 @@ import { distanceTo } from './areaScenes';
 import { useBuildKeys } from './buildKeys';
 import { buildKeyHint, finePointer, isBuildKey } from './buildKey';
 import { createBuildSlot } from './buildSlot';
+import { KalkHint } from './KalkHint';
 import { CLEARED, FACTORY_SPOT, clear } from './cleared';
 import { sound } from '../../lib/sound';
 import { FactoryInWorld, NOWHERE, type Here } from './FactoryInWorld';
@@ -174,7 +175,7 @@ export function useFactoryShell(
   const ahead = guide && loaded && (offered || building) ? () => guide(building) : undefined;
   const starter = useFactoryGuide(
     loaded?.runner ?? null, scope, (!guide || starterFirst) && ((offered && (nearest < 2 || starterFirst)) || building), building,
-    starterFirst ? ahead : undefined,
+    starterFirst ? ahead : undefined, !guide || starterFirst,
   );
   const mats = ahead && !starterFirst ? ahead() : starter;
   const offer = useRef(offered);
@@ -284,7 +285,8 @@ export function useFactoryShell(
       {game && !building && loaded && (
         <div className="ezw-zu-fuss hill-zu-fuss">
           {offered && (warning || !mats ? <span className="ezw-schild" role="status">{warning ?? note}</span> : null)}
-          {offered && mats}
+          {mats}
+          {offered && <KalkHint runner={loaded.runner} />}
           {offered && <SettlementButton runner={loaded.runner} area={nearest} onOpen={() => setShown(nearest)} />}
           {offered && <ProjectButton runner={loaded.runner} area={nearest} onOpen={() => setProject(nearest)} />}
           {vacant && newPlot(offered || (inputSource === 'gamepad' && digs.current) ? '' : hint)}
@@ -339,7 +341,7 @@ export function useFactoryShell(
       {shown !== null && loaded && <SettlementDialog runner={loaded.runner} area={shown} onClose={() => setShown(null)} />}
       {store && loaded && <InventoryDialog runner={loaded.runner} area={store.area} id={store.id} feet={feetAt} onClose={closeStore} />}
       {project !== null && loaded && <ProjectDialog runner={loaded.runner} area={project} onClose={() => setProject(null)} />}
-      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={mats} slot={slot} founding={{ group, start, go, remove: group ? undefined : loaded.remove, restart: group ? undefined : loaded.restart }} figur={figur} onView={setFigur} onWindow={setFigurWindow} onDone={done} />}
+      {building && loaded && <WorldBuild runner={loaded.runner} note={mats ? '' : note} warning={warning} guide={<>{mats}<KalkHint runner={loaded.runner} /></>} slot={slot} founding={{ group, start, go, remove: group ? undefined : loaded.remove, restart: group ? undefined : loaded.restart }} figur={figur} onView={setFigur} onWindow={setFigurWindow} onDone={done} />}
     </>
     );
   };

@@ -15,7 +15,7 @@ import {
   BUILDING, BUILDINGS, HANG_SITE, MAX_RISE, MAX_UNEVEN, RECIPES, TAL_SITE, WARE, WARES, WORK_SITES, applyCommand, canClimb, changeDeposit, checkEdit, createFactory, createSite, defaultRecipe, depositTrouble, heightsFrom,
   isHeap, laneDir, levelOf, loadOf, neighbour, putDeposit, removeDeposit, siteOf, tipTrouble, type BuildingNode, type Deposit, type DepositSpec, type Edit, type Factory, type Plot, type Site, type TerrainSite,
 } from '@brett-und-blatt/fabrik';
-import { beltEdit, planBelt, plotAfter, shortestPath } from '@brett-und-blatt/fabrik/plan';
+import { beltEdit, planBelt, plotAfter, shortestPath, wayBlocked } from '@brett-und-blatt/fabrik/plan';
 import { CHAIN_HEIGHT, CHAIN_WIDTH, buildChain } from '@brett-und-blatt/fabrik/testing';
 import { CELL_M, DigSite, TILE_CELLS, UNITS_PER_WARE, freezeGround, heapCapacity, heapRise, inRegion, regionIndex, toWares, type Cm, type FrozenGround, type HeightField, type LiveField, type MaterialId, type Region, type SiteState, type Strata } from '@brett-und-blatt/gelaende';
 import { Ort } from './echazwerk/ort';
@@ -754,7 +754,7 @@ export class Hill {
   connect(from: number, to: number): string | null {
     const plot = this.plot(false);
     const path = shortestPath(plot, from, to);
-    if (!path) return 'Da führt kein freier Weg hin.';
+    if (!path) return `Da führt kein freier Weg hin. ${wayBlocked(plot, from, to)}`;
     const plan = planBelt(plot, {
       allowed: () => true,
       build: (parts) => {
