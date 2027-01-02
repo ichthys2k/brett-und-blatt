@@ -428,7 +428,7 @@ function ClassicBoard({
       {/* Pokertisch: bei viel Platz mit dem gemeinsamen SeatRing, sonst das kleine Oval */}
       <div className="poker-arena">
         {stage ? (
-          <div className="poker-buehne" role="region" aria-label="Pokertisch im Gewölbekeller">
+          <div className="poker-buehne" role="region" aria-label="Pokertisch in der Schenke Zum Pfandkrug">
             <Suspense fallback={<p className="poker-buehne-load">Der Keller wird geöffnet …</p>}>
               <Stage
                 guests={view.seats
@@ -437,6 +437,7 @@ function ClassicBoard({
                     seat: s.seat,
                     figure: figureByName(seatNames[s.seat]),
                     line: chatter?.seats[s.seat] ?? null,
+                    voice: chatter?.voice?.seat === s.seat ? chatter.voice : null,
                     cheering: view.street === 'complete' && Boolean(view.lastHand?.pots.some((p) => p.winners.includes(s.seat))),
                     cards: s.inHand && !s.folded && !s.revealed,
                     chips: s.chips,

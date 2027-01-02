@@ -5,7 +5,7 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { INK } from './teile';
 
-export type Mood = 'ruhig' | 'froh' | 'lachen' | 'staunen' | 'eifer' | 'zwinkern' | 'skeptisch' | 'zu' | 'traurig';
+export type Mood = 'ruhig' | 'froh' | 'lachen' | 'staunen' | 'eifer' | 'zwinkern' | 'skeptisch' | 'zu' | 'traurig' | 'unschuldig' | 'finster' | 'schelmisch' | 'genervt';
 
 export interface FaceLook {
   iris: string;
@@ -21,8 +21,8 @@ export interface FaceLook {
   noMouth?: boolean;
 }
 
-/** Mundöffnung beim Sprechen: 0 zu (Ausdruck), 1 halb, 2 weit, 3 rund (o, u). */
-export type Speak = 0 | 1 | 2 | 3;
+/** Mundform beim Sprechen: 0 zu (Ausdruck), 1 halb, 2 weit, 3 rund (o, u), 4 breit (e, i), 5 Zähne auf der Lippe. */
+export type Speak = 0 | 1 | 2 | 3 | 4 | 5;
 
 function draw(mood: Mood, look: FaceLook, speak: Speak = 0): CanvasTexture {
   const c = document.createElement('canvas');
@@ -57,9 +57,10 @@ function draw(mood: Mood, look: FaceLook, speak: Speak = 0): CanvasTexture {
       g.arc(x + 5, eyeY - 6, 5, 0, 7);
       g.fill();
     } else {
-      const h = mood === 'staunen' ? 40 : mood === 'eifer' || (mood === 'skeptisch' && s === -1) ? 21 : 33;
+      const h = mood === 'staunen' || mood === 'unschuldig' ? 40 : mood === 'finster' || mood === 'schelmisch' || mood === 'genervt' ? 24 : mood === 'eifer' || (mood === 'skeptisch' && s === -1) ? 21 : 33;
       // Blick zur Seite bzw. leicht zur Nase.
-      const gaze = eyes === 'seitenblick' ? 11 : -s * 4;
+      // Unschuldig schaut nach oben, genervt ebenfalls, mit halben Lidern.
+      const gaze = eyes === 'seitenblick' || mood === 'schelmisch' ? 11 : -s * 4;
       g.fillStyle = '#fff';
       g.beginPath();
       g.ellipse(x, eyeY, 28, h, 0, 0, 7);
@@ -69,7 +70,7 @@ function draw(mood: Mood, look: FaceLook, speak: Speak = 0): CanvasTexture {
       for (const [color, rx, ry] of [[look.iris, 19, 26], [INK, 11, 16]] as const) {
         g.fillStyle = color;
         g.beginPath();
-        g.ellipse(x + gaze, eyeY + 3, rx, mood === 'staunen' ? rx : ry, 0, 0, 7);
+        g.ellipse(x + gaze, eyeY + (mood === 'unschuldig' || mood === 'genervt' ? -8 : 3), rx, mood === 'staunen' ? rx : ry, 0, 0, 7);
         g.fill();
       }
       g.fillStyle = '#fff';
@@ -83,9 +84,10 @@ function draw(mood: Mood, look: FaceLook, speak: Speak = 0): CanvasTexture {
       } else g.arc(x + gaze + 8, eyeY - 9, 8, 0, 7);
       g.fill();
       // Halb gesenkte Lider: lässig gerade, entschlossen schräg zur Nase.
-      if (eyes === 'laessig' || eyes === 'entschlossen') {
-        const outer = eyeY - (eyes === 'laessig' ? 4 : 26);
-        const near = eyeY - (eyes === 'laessig' ? 4 : 8);
+      const lid = mood === 'finster' ? 'entschlossen' : mood === 'schelmisch' || mood === 'genervt' ? 'laessig' : eyes;
+      if (lid === 'laessig' || lid === 'entschlossen') {
+        const outer = eyeY - (lid === 'laessig' ? 4 : 26);
+        const near = eyeY - (lid === 'laessig' ? 4 : 8);
         const left = s === -1 ? outer : near;
         const right = s === -1 ? near : outer;
         g.fillStyle = look.skin ?? '#e8b48a';
@@ -106,10 +108,10 @@ function draw(mood: Mood, look: FaceLook, speak: Speak = 0): CanvasTexture {
       if (look.lashes) line([x + s * 27, eyeY - h + 8, x + s * 43, eyeY - h - 6], 8);
     }
     const brows = calm ? (look.brows ?? 'keine') : '';
-    if (look.animal && brows === 'keine') continue;
+    if (look.animal && calm && brows === 'keine') continue;
     const sad = mood === 'traurig';
-    const inner = sad ? -18 : mood === 'eifer' || brows === 'wild' ? 14 : (mood === 'skeptisch' || brows === 'skeptisch') && s === 1 ? -14 : -3;
-    const by = mood === 'staunen' ? 50 : 64;
+    const inner = sad ? -18 : mood === 'eifer' || brows === 'wild' ? 14 : mood === 'finster' ? 22 : mood === 'unschuldig' ? -12 : mood === 'genervt' ? 0 : (mood === 'skeptisch' || brows === 'skeptisch') && s === 1 ? -14 : -3;
+    const by = mood === 'staunen' || mood === 'unschuldig' ? 48 : mood === 'finster' || mood === 'genervt' ? 74 : 64;
     line([x - s * 24, by + inner, x + s * 26, by + (sad ? 6 : 0)], brows === 'keine' ? 8 : brows === 'wild' ? 19 : 13, look.brow);
   }
   if (!look.animal) {
@@ -154,8 +156,14 @@ function draw(mood: Mood, look: FaceLook, speak: Speak = 0): CanvasTexture {
   } else if (speak === 1) open(24, 12);
   else if (speak === 2) open(34, 28);
   else if (speak === 3) open(15, 20);
+  else if (speak === 4) open(36, 13, true);
+  else if (speak === 5) open(26, 7, true);
   else if (mood === 'lachen' || mouth === 'lachen') open(mouth ? 40 : 44, mouth ? 32 : 36);
   else if (mood === 'froh' || mood === 'zwinkern') open(32, 20);
+  else if (mood === 'unschuldig') open(9, 10);
+  else if (mood === 'finster') line([104, my + 10, 128, my - 6, 152, my + 10], 11);
+  else if (mood === 'schelmisch') line([100, my - 2, 134, my + 18, 160, my - 14], 10);
+  else if (mood === 'genervt') line([106, my + 4, 128, my + 2, 150, my + 5], 9);
   else if (mood === 'staunen') open(18, 24);
   else if (mood === 'traurig') line([104, my + 12, 128, my - 8, 152, my + 12], 9);
   else if (mood === 'eifer') line([106, my + 2, 128, my - 4, 152, my + 4], 9);

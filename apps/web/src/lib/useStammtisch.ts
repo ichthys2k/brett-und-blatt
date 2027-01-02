@@ -1,6 +1,6 @@
 import type { GameSession, SeatId } from '@brett-und-blatt/engine';
 import { balance, buyCocoa, cocoaCost } from '@brett-und-blatt/brezelbach';
-import { ROOMS, SECRET_STEPS, hostName, secretStepAt, secretStepsReached, unlockedRooms, winsToNextStep, ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, MAEXLE_HOST_LINES, ROUND_END_EVENT, SKAT_HOST_LINES, eliminations, stammtischGame, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
+import { ROOMS, SECRET_STEPS, hostName, secretStepAt, secretStepsReached, unlockedRooms, winsToNextStep, ALBUM_CHAPTER_STAMMTISCH, HOST_LINES, MAEXLE_HOST_LINES, ROUND_END_EVENT, SKAT_HOST_LINES, eliminations, stammtischGame, TELL_CHANCE, TREASURES, createNarrator, figureName, figureOfBot, lineAudioFile, mouthTrack, pickConversation, pickTell, readingTimeMs, speakerFigure, treasureOf, type Chattiness, type Conversation, type QuietTable, type QuietTableFigure, type Utterance } from '@brett-und-blatt/ui';
 import { botPortraitUrl } from './botPortraits';
 import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
@@ -13,6 +13,8 @@ type Speaker = SeatId | 'host';
 
 /** Was gerade gesagt wird: je Platz eine Sprechblase, dazu die Zeile des Gastgebers; am ruhigen Tisch mehr. */
 export interface Chatter {
+  /** Laufende Aufnahme als Mundformen (siehe `BoardProps.chatter.voice`). */
+  voice?: { seat: SeatId; track: Uint8Array; startedAt: number } | null;
   seats: Partial<Record<SeatId, string>>;
   host: string | null;
   /** Wer gerade hörbar spricht; `null`, wenn niemand. */
@@ -164,9 +166,15 @@ export function useStammtisch(session: GameSession, options: StammtischOptions):
       showBubble(speaker, text);
       setSpeaking(speaker);
       // Spielt der Ton nicht (gesperrt, fehlt), hält das den Tisch höchstens kurz auf.
-      const seconds = await Promise.race([sound.playFile(file, { volume: 1 }).catch(() => 0), wait(8000).then(() => 0)]);
+      const seconds = await Promise.race([sound.playFile(file, {
+        volume: 1,
+        onStart: (samples, rate) => {
+          if (speaker !== 'host' && !stopped) setChatter((now) => ({ ...now, voice: { seat: speaker, track: mouthTrack(text, samples, rate), startedAt: performance.now() } }));
+        },
+      }).catch(() => 0), wait(8000).then(() => 0)]);
       await wait(seconds > 0 ? seconds * 1000 + 100 : readingTimeMs(text));
       setSpeaking((now) => (now === speaker ? null : now));
+      setChatter((now) => (now.voice?.seat === speaker ? { ...now, voice: null } : now));
       hideLater(speaker, text, 1400);
       await wait(change || lastSpeaker === null ? 650 + Math.random() * 500 : 350 + Math.random() * 300);
     };

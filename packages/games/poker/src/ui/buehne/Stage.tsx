@@ -4,10 +4,11 @@
  * wo im Bild jeder Gast sitzt.
  */
 import { buildGuest, type Guest } from '@brett-und-blatt/figur3d/gaeste';
+import { MOUTH_FPS, mouthTrack } from '@brett-und-blatt/ui';
 import { useEffect, useRef } from 'react';
-import { regieFuer } from './regie';
+import { regieFuer, type Anweisung } from './regie';
 import {
-  BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, HemisphereLight, Material, Mesh, MeshToonMaterial,
+  BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, HemisphereLight, Material, Mesh, MeshToonMaterial, MeshBasicMaterial, SRGBColorSpace,
   PerspectiveCamera, PlaneGeometry, PointLight, Scene, SphereGeometry, Vector3, WebGLRenderer,
 } from 'three';
 
@@ -17,6 +18,8 @@ export interface StageGuest {
   figure: string | null;
   /** Was die Figur gerade sagt bzw. als *Geste* zeigt. */
   line: string | null;
+  /** Mundformen der laufenden Aufnahme; ohne Ton bewegt sich der Mund nach dem Satz. */
+  voice: { track: Uint8Array; startedAt: number } | null;
   cheering: boolean;
   /** Spielt die laufende Hand noch mit (verdeckte Karten vor dem Platz). */
   cards: boolean;
@@ -34,6 +37,27 @@ export interface GuestSpot {
 const TABLE_Y = 11.5;
 const FRAME_MS = 33;
 const CHIP_COLORS = ['#e8b43a', '#c0302a', '#3a6ea8', '#f4f1e6'];
+
+/** Gleichmäßiger Ersatzton in Lesedauer, mit kurzen Pausen an Satzzeichen. */
+const babble = (text: string): number[] =>
+  text
+    .split(/(?<=[.,!?…:])/)
+    .flatMap((part) => [...Array<number>(Math.round(part.length * 2)).fill(1), ...Array<number>(8).fill(0)]);
+
+interface Placed {
+  guestId: string | null;
+  at: { x: number; z: number; ry: number };
+}
+
+/** Kopfdrehung zum Ziel: `du` (Kamera), `karten`, Figur oder Platznummer in der Reihe. */
+function lookAt(from: Placed, target: string | null, seats: readonly Placed[]): number {
+  if (!target || target === 'karten') return 0;
+  const to = target === 'du' ? { x: 0, z: 30 } : (seats.find((s) => s.guestId === target) ?? seats[Number(target)])?.at;
+  if (!to || to === from.at) return 0;
+  // Der Kopf dreht sich nur so weit vom Spieler weg, dass das Gesicht sichtbar bleibt.
+  const world = Math.max(-0.7, Math.min(0.7, Math.atan2(to.x - from.at.x, to.z - from.at.z) * 0.75));
+  return Math.max(-1.05, Math.min(1.05, world - from.at.ry));
+}
 
 const place = (index: number, count: number, radius: number) => {
   const spread = count <= 1 ? 0 : Math.min(170, 48 * (count - 1));
@@ -115,6 +139,40 @@ export default function Stage({ guests, onSpots }: { guests: StageGuest[]; onSpo
     const hearth = new PointLight('#ff7a2a', 320, 60);
     hearth.position.set(0, 7, -radius - 5);
     scene.add(hearth);
+    // Wirtshausschild über dem Kamin und das Bord mit den Pfandstücken der Gäste.
+    const board = document.createElement('canvas');
+    board.width = 512;
+    board.height = 128;
+    const ink = board.getContext('2d');
+    if (ink) {
+      ink.fillStyle = '#4a2f1b';
+      ink.fillRect(0, 0, 512, 128);
+      ink.strokeStyle = '#d9a441';
+      ink.lineWidth = 8;
+      ink.strokeRect(10, 10, 492, 108);
+      ink.fillStyle = '#f3d58a';
+      ink.font = '700 58px Georgia, serif';
+      ink.textAlign = 'center';
+      ink.textBaseline = 'middle';
+      ink.fillText('Zum Pfandkrug', 256, 68);
+    }
+    const signTexture = new CanvasTexture(board);
+    signTexture.colorSpace = SRGBColorSpace;
+    const sign = { geometry: new PlaneGeometry(20, 5), material: new MeshBasicMaterial({ map: signTexture }) };
+    const signMesh = new Mesh(sign.geometry, sign.material);
+    signMesh.position.set(0, 29.2, -radius - 9.4);
+    scene.add(signMesh);
+    owned.push(sign);
+    add(new BoxGeometry(24, 0.8, 4), '#8a5a32', 0, 22.4, -radius - 10);
+    // Korb, Perücke, Goldstroh, Katzenstiefel, Buch, Lebkuchen.
+    add(new CylinderGeometry(1.7, 1.2, 2, 12), '#a8743c', -9.5, 23.8, -radius - 10);
+    add(new SphereGeometry(1.4, 12, 8), '#e8e4da', -5.6, 24, -radius - 10);
+    for (const d of [-0.35, 0, 0.35]) add(new CylinderGeometry(0.16, 0.16, 3.4, 6), '#f0c24a', -1.6 + d * 2, 24.4, -radius - 10).rotation.z = d;
+    add(new BoxGeometry(1.2, 3, 1.4), '#5a3a22', 2.6, 24.3, -radius - 10);
+    add(new BoxGeometry(2.4, 1, 1.4), '#5a3a22', 3.2, 23.3, -radius - 10);
+    add(new BoxGeometry(2.6, 3, 1), '#7a1f2b', 6.6, 24.3, -radius - 10);
+    add(new CylinderGeometry(1.3, 1.3, 0.5, 14).rotateX(Math.PI / 2), '#b0702c', 10, 24.1, -radius - 10);
+
     add(new CylinderGeometry(9, 9, 0.7, 24, 1, true), '#3a2a1c', 0, 36, -radius * 0.4);
     const candle = new CylinderGeometry(0.35, 0.35, 2, 8);
     const spark = new SphereGeometry(0.45, 8, 6);
@@ -129,7 +187,7 @@ export default function Stage({ guests, onSpots }: { guests: StageGuest[]; onSpo
 
     const card = new BoxGeometry(2.1, 0.12, 3);
     const chip = new CylinderGeometry(0.7, 0.7, 0.34, 18);
-    const seats: { seat: number; guest: Guest; holder: Mesh[]; chips: Mesh[]; base: number; head: Vector3; plate: Vector3; cheerSince: number | null; line: string | null; lineSince: number }[] = list.map((info, index) => {
+    const seats: { seat: number; guest: Guest; guestId: string | null; holder: Mesh[]; chips: Mesh[]; base: number; head: Vector3; plate: Vector3; cheerSince: number | null; line: string | null; lineSince: number; cue: Anweisung | null; silent: Uint8Array | null; look: Map<string, number>; at: { x: number; z: number; ry: number } }[] = list.map((info, index) => {
       const at = place(index, list.length, radius);
       const guest = buildGuest(info.figure, info.seat);
       const root = guest.figure.root;
@@ -149,6 +207,7 @@ export default function Stage({ guests, onSpots }: { guests: StageGuest[]; onSpo
       return {
         seat: info.seat,
         guest,
+        guestId: info.figure,
         holder,
         chips,
         base: index * 377,
@@ -157,6 +216,10 @@ export default function Stage({ guests, onSpots }: { guests: StageGuest[]; onSpo
         cheerSince: null,
         line: null,
         lineSince: 0,
+        cue: null,
+        silent: null,
+        look: new Map<string, number>(),
+        at: { x: at.x, z: at.z, ry: -at.angle * 0.85 },
       };
     });
 
@@ -192,21 +255,42 @@ export default function Stage({ guests, onSpots }: { guests: StageGuest[]; onSpo
       frame = requestAnimationFrame(draw);
       if (now - last < FRAME_MS || document.hidden) return;
       last = now;
+      // Zuerst alle neuen Zeilen annehmen, damit die Zuhörer im selben Bild reagieren.
       for (const s of seats) {
+        const info = live.current.guests.find((g) => g.seat === s.seat);
+        if (!info || info.line === s.line) continue;
+        s.line = info.line;
+        s.lineSince = now;
+        s.cue = info.line ? regieFuer(info.line) : null;
+        // Ohne Aufnahme (Ton aus, Geste): Der Mund folgt dem Satz im Lesetempo.
+        s.silent = info.line ? mouthTrack(info.line, babble(info.line), MOUTH_FPS) : null;
+      }
+      // Wer gerade spricht, zieht die Blicke auf sich.
+      const speaker = seats.filter((s) => s.cue && s.line && !s.line.startsWith('*')).sort((a, b) => b.lineSince - a.lineSince)[0];
+      for (const [index, s] of seats.entries()) {
         const info = live.current.guests.find((g) => g.seat === s.seat);
         if (!info) continue;
         s.cheerSince = info.cheering ? (s.cheerSince ?? now) : null;
-        if (info.line !== s.line) {
-          s.line = info.line;
-          s.lineSince = now;
+        const own = s.cue;
+        const reaction = !own && speaker && info.figure ? speaker.cue?.reaktionen?.[info.figure] : undefined;
+        // Reaktionen kommen einen Augenblick nach dem Satzanfang.
+        const reacting = reaction !== undefined && speaker !== undefined && now - speaker.lineSince > 700;
+        let gesture = own?.gesture ?? (reacting ? (reaction.gesture ?? 'still') : 'still');
+        let since = own ? now - s.lineSince : reacting ? now - speaker!.lineSince - 700 : 0;
+        let mood = own?.mood ?? (reacting ? (reaction.mood ?? 'ruhig') : 'ruhig');
+        if (s.cheerSince !== null) {
+          gesture = 'jubeln';
+          mood = 'lachen';
+          since = now - s.cheerSince;
         }
-        const cue = info.line ? regieFuer(info.line) : null;
-        // Die Geste spielt einmal zum Satzbeginn, der Ausdruck bleibt bis zum Satzende.
-        const acting = cue !== null && now - s.lineSince < 2200;
-        const clip = s.cheerSince !== null ? 'jubeln' : acting ? cue.clip : 'stehen';
-        const ms = still ? 0 : s.cheerSince !== null ? now - s.cheerSince : acting ? now - s.lineSince : now + s.base;
-        const talking = !still && info.line !== null && !info.line.startsWith('*');
-        s.guest.play({ clip, ms, mood: s.cheerSince !== null ? 'lachen' : (cue?.mood ?? 'ruhig'), talking }, now);
+        const target = own ? own.blick : speaker ? (speaker.guestId ?? 'du') : undefined;
+        // Ohne Ziel: ab und zu zu den Karten, zum Nachbarn oder zu dir.
+        const wander = [null, 'karten', null, 'du', null, String((index + 1) % seats.length)][Math.floor((now + s.base * 11) / 2600) % 6]!;
+        const look = lookAt(s, target ?? wander, seats);
+        const track = info.voice?.track ?? s.silent;
+        const frame = track ? Math.floor(((now - (info.voice?.startedAt ?? s.lineSince)) / 1000) * MOUTH_FPS) : -1;
+        const mouth = still || !track || info.line?.startsWith('*') ? 0 : ((track[frame] ?? 0) as 0 | 1 | 2 | 3 | 4 | 5);
+        s.guest.play({ gesture: still ? 'still' : gesture, ms: since, mood, mouth, look }, still ? 0 : now);
         for (const m of s.holder) m.visible = info.cards;
         const stack = Math.min(s.chips.length, Math.ceil(info.chips / 250));
         s.chips.forEach((m, i) => (m.visible = i < stack));
@@ -219,6 +303,7 @@ export default function Stage({ guests, onSpots }: { guests: StageGuest[]; onSpo
       cancelAnimationFrame(frame);
       observer.disconnect();
       for (const s of seats) s.guest.figure.dispose();
+      signTexture.dispose();
       for (const o of owned) {
         o.geometry.dispose();
         o.material.dispose();

@@ -163,3 +163,9 @@ Vorbild Poker Night at the Inventory: Man sitzt am Tisch, die Gäste sitzen als 
 3. **Regieanweisungen** je Satz in `REGIE` (Geste, Ausdruck, Blick, Pause), dazu Kameraschnitte.
 4. **Taverne** statt Keller-Platzhalter, mit eigener Geschichte und Tür in Mutschelbach.
 5. **Story und Dialoge:** zuerst die vorhandenen Stammtisch-Gespräche, dann Handlungsbögen über mehrere Abende, Figuren reden miteinander, Running Gags.
+
+### Etappe 2 (2.1.2027)
+
+- **Mund nach der Stimme:** `packages/ui/src/stammtisch/mouth.ts` legt die Mundformen aus dem Satz über die hörbaren Abschnitte der Aufnahme (`chatter.voice`). Ohne Ton folgt der Mund dem Satz im Lesetempo. Tiere bewegen nur das Maul.
+- **Regie:** `ui/buehne/regie-gespraeche.ts` hat je Gesprächszeile Geste, Miene, Blick und Reaktionen der Zuhörer (Kurzschrift in `regie.ts`; `test/regie.test.ts` hält sie vollständig). Gesten und Mienen: `packages/figur3d/src/gaeste.ts`, `stil/gesicht.ts`.
+- **Schenke „Zum Pfandkrug“:** Wirtshausschild, Pfandbord. Geschichte, Handlungsbögen und neue Szenen zur Abstimmung: https://claude.ai/artifact/HLZc6EjWmDGumTf58RJD2Y (erst nach Cornelius' Ja ins Spiel und vertonen).
