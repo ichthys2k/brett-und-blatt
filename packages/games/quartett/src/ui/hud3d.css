@@ -1,0 +1,305 @@
+/* Leiste über dem 3D-Tisch: nur ihre Teile fangen Zeiger, dazwischen bleibt der Tisch bedienbar. */
+.qt-hud {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.qt-hud-seats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  flex: none;
+  padding-inline: 2rem;
+}
+
+.qt-hud-seat,
+.qt-hud-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgb(30 20 12 / 0.72);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
+
+button.qt-hud-seat {
+  min-height: 44px;
+  cursor: pointer;
+  border-color: #e6b450;
+}
+
+.qt-hud-turn {
+  border-color: #ffd45e;
+  box-shadow: 0 0 10px rgb(255 212 94 / 0.8);
+}
+
+.qt-hud-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
+
+.qt-hud-name {
+  font-weight: 700;
+}
+
+.qt-hud-said {
+  margin: 0;
+  align-self: center;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(30 20 12 / 0.72);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: center;
+  pointer-events: auto;
+}
+
+/* Trumpf: die eigene Karte links am Rand, die Tischmitte bleibt frei. */
+.qt-hud-own {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 19rem);
+}
+
+.qt-hud-own .qt-hud-said {
+  align-self: flex-start;
+}
+
+/* Eigene Karte: so hoch wie der Platz, Seitenverhältnis wie eine Spielkarte. Nur Quartettkarten aus eigenen
+   Anki-Vorlagen nutzen noch `.qt-card`. */
+.qt-hud .qt-card {
+  background: #fbf5e6;
+  pointer-events: auto;
+}
+
+.qt-hud-own .qt-fc {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 31rem;
+  align-self: flex-start;
+}
+
+.qt-hud-reveal {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.4rem;
+  flex: 1;
+  min-height: 0;
+}
+
+.qt-hud-plays {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.9rem;
+  flex: 1;
+  min-height: 0;
+  max-height: 31rem;
+  padding: 8px;
+}
+
+.qt-hud-plays .qt-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 auto;
+  height: 100%;
+  min-width: 0;
+}
+
+/* So groß, wie Höhe und Zahl der Karten es erlauben. */
+.qt-hud-plays .qt-fc {
+  flex: none;
+  width: min(17rem, calc((100vh - 13rem) * 5 / 7), calc(94vw / var(--qt-plays) - 1rem));
+}
+
+.qt-hud-who {
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: rgb(30 20 12 / 0.72);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+/* Sammeln: Frage und Hand unten. */
+.qt-hud-bottom {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  flex: 1;
+  min-height: 0;
+}
+
+.qt-hud-ask {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-shadow: 0 1px 3px #000;
+}
+
+.qt-hud-ask .qt-button {
+  pointer-events: auto;
+  text-shadow: none;
+}
+
+.qt-hud-hand {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  flex: none;
+  padding: 0.2rem;
+  margin-right: 13.5rem;
+  justify-content: safe center;
+  pointer-events: auto;
+}
+
+.qt-hud-group {
+  flex: none;
+  padding: 0.25rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--qt-group) 78%, rgb(0 0 0 / 0.5));
+}
+
+.qt-hud-groupname {
+  display: block;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0 0.2rem 0.15rem;
+}
+
+.qt-hud-cards {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.qt-hud-thumb {
+  display: flex;
+  flex-direction: column;
+  width: clamp(5rem, 11vh + 2rem, 8rem);
+  padding: 0.2rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: #fbf5e6;
+  color: #1d1510;
+  font: inherit;
+  font-size: 0.68rem;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.qt-hud-thumb img,
+.qt-hud-emoji {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  font-size: 2rem;
+}
+
+.qt-hud-missing {
+  background: #d9d2c3;
+  border-style: dashed;
+  border-color: #6b5d4a;
+}
+
+.qt-hud-missing img,
+.qt-hud-missing .qt-hud-emoji {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.qt-hud-missing.qt-selected img {
+  filter: none;
+  opacity: 1;
+}
+
+.qt-hud-missing:disabled {
+  cursor: default;
+}
+
+/* Handy quer: alles knapper. */
+@media (max-height: 520px) {
+  .qt-hud {
+    gap: 0.2rem;
+  }
+
+  .qt-hud-own .qt-hud-said {
+    display: none;
+  }
+
+  .qt-hud-reveal {
+    gap: 0.15rem;
+  }
+
+  .qt-hud-plays {
+    gap: 0.5rem;
+    padding: 5px;
+  }
+
+  .qt-hud-said {
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-height: 420px) {
+  .qt-hud-plays .qt-fc.qt-fc-wide {
+    width: min(calc((100vh - 9.5rem) * 8 / 5), 46vw);
+  }
+
+  .qt-hud-own {
+    width: min(100%, 27rem, calc((100vh - 7rem) * 8 / 5));
+  }
+
+  .qt-hud-own .qt-fc {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
+@media (max-height: 520px) {
+  .qt-hud-groupname {
+    display: none;
+  }
+
+  .qt-hud-thumb {
+    width: 5rem;
+    font-size: 0.6rem;
+  }
+
+  .qt-hud-thumbname {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.qt-hud .qt-hud-plays .qt-card.qt-gamecard.qt-winner {
+  outline: 5px solid #ffd45e;
+  box-shadow: 0 0 22px #ffd45e;
+  outline-offset: 2px;
+}

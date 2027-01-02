@@ -3,7 +3,7 @@
  * Gemeinsam für die eigene Fabrik (`FactoryWorld.tsx`) und die einer Gruppe (`gruppen/GroupWorld.tsx`).
  */
 import { FactoryBar } from './FactoryBar';
-import { askAlert, topModal, useDirectGamepad, useInputSource } from '@brett-und-blatt/ui';
+import { askAlert, KnsDialog, topModal, useDirectGamepad, useInputSource } from '@brett-und-blatt/ui';
 import type { FoundMove } from '@brett-und-blatt/fabrik-gelaende/plots';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { distanceTo } from './areaScenes';
@@ -159,6 +159,11 @@ export function useFactoryShell(
   } : null;
   const benutzen = useCallback(() => openStore.current?.(), []);
   const closeStore = useCallback(() => setStore(null), []);
+  /** E zu Fuß: das Bau- und Werkzeugmenü. Vor einem Lager öffnet E stattdessen das Lager. */
+  const [tools, setTools] = useState(false);
+  const werkzeuge = useCallback(() => {
+    if (!openStore.current) setTools(true);
+  }, []);
   // LT selbst abfragen: Die Absicht „hochrollen“ dazu meldet auch der rechte Stick, der hier nur umsieht.
   const held = useRef(false);
   useDirectGamepad(({ padIndex }) => {
@@ -329,6 +334,40 @@ export function useFactoryShell(
         </div>
       )}
       {!game && !offered && vacant && <div className="ezw-zu-fuss hill-zu-fuss">{newPlot(inputSource === 'gamepad' && digs.current ? '' : hint)}</div>}
+      {tools && !building && loaded && (
+        <KnsDialog title="Bauen und Werkzeuge" size="s" onClose={() => setTools(false)}>
+          {/* Nach jeder Wahl ist das Fenster wieder zu. */}
+          <div className="hfa-menue" onClick={(e) => (e.target as Element).closest('button') && setTools(false)}>
+            {game ? (
+              <FactoryBar
+                at={near ? 'factory' : digs.current ? 'dig' : 'away'}
+                toDig={() => game.dig.current && reise.current?.(game.dig.current)}
+                toBuild={() => goTo('build')}
+                toRail={() => goTo('rail')}
+                toStore={toStore}
+                build={offered ? build : null}
+                store={null}
+                hasRail={game.hasRail}
+                plan={game.plan ?? null}
+                rail={extra}
+                buildHint=""
+                storeHint=""
+              />
+            ) : (
+              <nav className="hfa-leiste" aria-label="Fabrik">
+                {offered && (
+                  <button type="button" className="hfa-werkzeug" onClick={build}>
+                    <Sticker art="bauen" size={32} />
+                    Bauen
+                  </button>
+                )}
+                {extra}
+              </nav>
+            )}
+            {vacant && newPlot('')}
+          </div>
+        </KnsDialog>
+      )}
       {find !== null && !building && (
         <div className="ezw-zu-fuss hill-probe">
           <button type="button" className="hfa-werkzeug" data-knopf="probe" data-taste="L" onClick={() => take(find)}>
@@ -347,5 +386,5 @@ export function useFactoryShell(
   };
   // Aus der Figurensicht läuft man weiter: Die Welt ruht nur, solange ein Fenster offen ist.
   const baut = building && figur;
-  return { solids, inhalt, feet: feetAt, baut, building: (building && (!figur || figurWindow)) || asked !== null || shown !== null || project !== null || store !== null, overlay, near, context, benutzen, cleared, travel, reise, tasten: act ? KEYS : undefined };
+  return { solids, inhalt, feet: feetAt, baut, building: (building && (!figur || figurWindow)) || asked !== null || shown !== null || project !== null || store !== null, overlay, near, context, benutzen, werkzeuge, cleared, travel, reise, tasten: act ? KEYS : undefined };
 }

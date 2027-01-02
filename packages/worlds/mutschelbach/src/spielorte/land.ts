@@ -15,6 +15,15 @@ export function fahnenTuch(farbe: 'red' | 'green', x: number, z: number, scale =
   return [TOWN, `banner-${farbe}`, l.x, l.z, scale, l.rotY, false, y];
 }
 
+/** Wandbanner ohne eigene Stange (`castle-kit/flag-banner-*`): bekommt einen Holzmast im Rücken, sonst schwebt es. */
+function schmuckTeile([kit, model, x, z, scale, rotY = 0, solid = false, y = 0]: Deko) {
+  if (!model.startsWith('flag-banner-') || typeof scale !== 'number') return [teil(kit, model, x, y, z, scale, rotY, solid)];
+  const hang = 0.3;
+  const hoehe = y + hang + (model === 'flag-banner-long' ? 2.17 : 0.78) * scale + 0.15;
+  // Das Tuch zeigt bei rotY 0 nach Osten, bei 180 nach Westen; der Mast steht dahinter.
+  return [teil(TOWN, 'pillar-wood', x + (rotY === 180 ? 0.13 : -0.13), y, z, [1.6, hoehe - y, 1.6], 0, solid), teil(kit, model, x, y + hang, z, scale, rotY)];
+}
+
 export interface LandVorgabe {
   /** Kennung in `schauplaetze.ts`. */
   id: string;
@@ -22,6 +31,8 @@ export interface LandVorgabe {
   text: string;
   /** Tischmitte, von der Mitte des Schauplatzes aus. */
   tisch: readonly [number, number];
+  /** Wo man ankommt, vom Tisch aus; nördlich des Tischs (z < 0) schaut man nach Süden. */
+  ankunft?: readonly [number, number];
   /** Kennung aus `packages/games`, Knopftext; `flach` ohne 3D-Tisch (kein `src/tisch.ts`). */
   spiele: readonly { id: string; knopf: string; flach?: boolean }[];
   /** Kleiner Schmuck am Tisch (in der Miniaturwelt doppelt so groß). */
@@ -49,7 +60,7 @@ export function landOrt(v: LandVorgabe): SpielOrt {
     text: v.text,
     tisch: mitte,
     reichweite: 3,
-    ankunft: [1.4, 2.4],
+    ankunft: v.ankunft ?? [1.4, 2.4],
     spiele,
     bauwerke: () => [
       {
@@ -58,7 +69,7 @@ export function landOrt(v: LandVorgabe): SpielOrt {
         nurWelt: true,
         ...(v.podest ? { oben: true } : {}),
       },
-      { name: 'schmuck', teile: v.schmuck.map(([kit, model, x, z, scale, rotY = 0, solid = false, y = 0]) => teil(kit, model, mitte.x + x, y, mitte.z + z, scale, rotY, solid)) },
+      { name: 'schmuck', teile: v.schmuck.flatMap(([kit, model, x, z, ...rest]) => schmuckTeile([kit, model, mitte.x + x, mitte.z + z, ...rest])) },
       ...v.bauten(),
     ],
     miniatur: {

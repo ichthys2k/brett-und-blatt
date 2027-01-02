@@ -1,5 +1,5 @@
 /*
- * Heuneburg (rekonstruierte Lehmziegelmauer mit Wehrgang und
+ * Pfahlbauten (nach den Häusern in Unteruhldingen) und Heuneburg (rekonstruierte Lehmziegelmauer mit Wehrgang und
  * rechteckigen, strohgedeckten Pfostenhäusern).
  */
 import { Netz, rauschen, ton, type F } from './netz';
@@ -20,6 +20,48 @@ function reetdach(b: Netz, x: number, y: number, z: number, w: number, d: number
     b.stab([x + s * (w / 2 + 0.45), y, z + d / 2 + 0.38], [x - s * 0.45, y + h + 0.65, z + d / 2 + 0.38], 0.13, HOLZ_ALT);
     b.stab([x + s * (w / 2 + 0.45), y - 0.05, z - d / 2], [x + s * (w / 2 + 0.45), y - 0.05, z + d / 2], 0.2, ton(stroh, 0.72));
   }
+}
+
+/** Geländer aus Pfosten und Holm entlang einer Strecke. */
+function gelaender(b: Netz, x0: number, z0: number, x1: number, z1: number, y: number): void {
+  const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.5));
+  for (let i = 0; i <= n; i += 1) {
+    const x = x0 + ((x1 - x0) * i) / n;
+    const z = z0 + ((z1 - z0) * i) / n;
+    b.box(x, y, z, 0.12, 0.85, 0.12, HOLZ_ALT);
+  }
+  b.stab([x0, y + 0.85, z0], [x1, y + 0.85, z1], 0.1, HOLZ);
+}
+
+function steg(b: Netz, x: number, z: number, w: number, d: number): void {
+  b.box(x, 1.45, z, w, 0.18, d, BOHLE);
+  for (let px = x - w / 2 + 0.2; px <= x + w / 2; px += 1.5)
+    for (const pz of [z - d / 2 + 0.2, z + d / 2 - 0.2]) b.box(px + rauschen(px + pz) * 0.2, 0, pz, 0.16, 1.45, 0.16, HOLZ_ALT);
+}
+
+function pfahlhaus(b: Netz, x: number, z: number, w: number, d: number, wand: F): void {
+  steg(b, x, z, w + 1.8, d + 1.8);
+  const y = 1.63;
+  b.box(x, y, z, w, 1.9, d, wand);
+  for (let i = -w / 2 + 0.2; i < w / 2; i += 0.55) b.fenster(x + i, y, z + d / 2, 0.08, 1.9, HOLZ_ALT);
+  b.fenster(x - w * 0.14, y, z + d / 2 + 0.03, 0.85, 1.5, LOCH);
+  reetdach(b, x, y + 1.9, z, w + 0.5, d + 0.4, w * 0.55, ton(wand, 0.9));
+  gelaender(b, x - w / 2 - 0.8, z + d / 2 + 0.8, x - w * 0.14 - 1, z + d / 2 + 0.8, y);
+  gelaender(b, x - w * 0.14 + 1, z + d / 2 + 0.8, x + w / 2 + 0.8, z + d / 2 + 0.8, y);
+}
+
+export function pfahlbauten(b: Netz): void {
+  pfahlhaus(b, -17, -13.5, 3.8, 3.4, HOLZ);
+  pfahlhaus(b, -9.5, -19.5, 4.4, 3.8, [188, 156, 108]);
+  pfahlhaus(b, 0, -14.5, 5.2, 4.2, HOLZ);
+  pfahlhaus(b, 8.5, -20, 3.8, 3.4, [168, 128, 86]);
+  pfahlhaus(b, 16.5, -14, 4.6, 3.8, [188, 156, 108]);
+  // Stege zwischen den Häusern und zum Ufer.
+  for (const [x, z, w, d] of [[-8.7, -14.2, 11.6, 1.4], [8.4, -14, 10, 1.4], [-9.5, -16, 1.4, 3], [8.5, -16.4, 1.4, 4], [0, -9.4, 1.6, 5]] as const) steg(b, x, z, w, d);
+  for (const s of [-0.75, 0.75]) gelaender(b, s, -11.8, s, -7, 1.63);
+  b.stab([0, 1.55, -6.9], [0, 0.55, -5.4], 1.1, BOHLE);
+  // Einzelne Pfähle im Wasser.
+  for (let i = 0; i < 16; i += 1) b.prisma(-23 + i * 3 + rauschen(i) * 1.5, 0, -8 - rauschen(i + 5) * 3, 6, 0.14, 0.12, 0.6 + rauschen(i + 9) * 1.1, HOLZ_ALT);
 }
 
 /** Die weiße Lehmziegelmauer: Steinsockel, glatter Kalkputz, Fensterreihe mit Läden, Schindeldach, Torturm. */
