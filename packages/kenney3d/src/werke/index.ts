@@ -2,8 +2,10 @@
  * Eigene Wahrzeichen-Modelle (#2577) im Bausatz `werk`: erzeugt statt geladen, sonst wie Kenney-Teile platziert und
  * mit ihnen zu einem Netz je Zelle zusammengefasst (keine zusätzlichen Zeichenaufrufe). Rein, ohne three und DOM.
  */
+import { achalmGipfel } from './achalm';
 import { castillo, pagode } from './ferne';
 import { pyramide, sphinx } from './giza';
+import { marienkirche } from './marienkirche';
 import { neckar } from './neckar';
 import { Netz } from './netz';
 import { hohentuebingen } from './portal';
@@ -30,6 +32,8 @@ const WERKE = {
   'el-castillo': castillo,
   pagode,
   hohentuebingen,
+  marienkirche,
+  'achalm-gipfel': achalmGipfel,
 } satisfies Record<string, (b: Netz) => void>;
 
 export type WerkName = keyof typeof WERKE;
