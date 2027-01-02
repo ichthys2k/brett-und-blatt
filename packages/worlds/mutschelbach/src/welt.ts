@@ -137,6 +137,9 @@ export function setzeWeltBearbeiter(fn: ((welt: Welt) => Welt) | null): void {
   bearbeiter = fn;
 }
 
+/** Wendet die Änderungen des Welt-Editors an. Die Bühne tut das erst nach dem Umbau zur neuen Stadt (`stadtNeu/`). */
+export const bearbeitet = (welt: Welt): Welt => (bearbeiter ? bearbeiter(welt) : welt);
+
 /*
  * Änderungen während des Spielens (gemeinsame Baustelle, #2116): Die Web-App meldet eine Quelle an, die bei jeder Änderung
  * ruft; die Bühne holt sich die Welt dann neu. Die Quelle läuft nur, solange jemand zuschaut.

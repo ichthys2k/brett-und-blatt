@@ -14,6 +14,7 @@
     "./standort": "./src/standort.ts",
     "./sozial-ui": "./src/ui/Sozial.tsx",
     "./gelaende-ui": "./src/ui/Gelaende.tsx",
+    "./stadt-ui": "./src/ui/stadt.tsx",
     "./karten-kulisse": "./src/ui/KartenKulisse.tsx",
     "./abbauberge": "./src/abbauberge.ts",
     "./fremdbauten": "./src/fremdbauten.ts",
