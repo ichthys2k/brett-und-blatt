@@ -641,3 +641,8 @@ body:has(.mutschelturm-lauf) [data-testid='turnier-band'][data-anruf='ja'] {
 .mutschelbach-beutel-text {
   margin: 0;
 }
+
+/* Handy hoch: „Gelände planen“ hat bis zu drei lange Knöpfe, nebeneinander brächen sie Wort für Wort um. */
+@media (max-width: 500px) {
+  :root[data-shell='console'] .mutschelbach-planen .kns-dialog-actions > * { flex: 1 1 100%; }
+}
