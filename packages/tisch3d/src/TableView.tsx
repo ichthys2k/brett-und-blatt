@@ -23,6 +23,7 @@ import { SQUARE_VARIANTS, squareGeometries, useSurfaceMaps } from './kulissen/ba
 import { FigureMesh, HeroMesh, ManaCrystals, Socket, arenaSlot, heroSpot, manaSpot } from './arena';
 import { CARD_H, CardMesh, DrawMark, deckEdgeTexture, aroundTable, buttonSlot, ChipStack, cardSpotPosition, chipsSpot, fanSlot, rowSlot, seatAngle, seatHandSlot, trickSlot } from './cards';
 import { CardFlights, useCardFlights } from './flights';
+import { HillBoard } from './hill';
 import { BOARD_TOP, RACK_BASE, RACK_Z, gridCell, pointSpacing, rackColumnX, spotPosition, stepFocus, type FocusDirection, type FocusPoint, type Vec3 } from './layout';
 import { Stoff } from './stoff';
 
@@ -833,6 +834,7 @@ function ZoneFrame({ zone }: { zone: Zone }) {
     );
   }
   if (zone.kind === 'points') {
+    if (zone.hill) return <HillBoard zone={zone} />;
     if (zone.finish && zone.plate[0] > 0) return <FinishedBoard zone={zone} />;
     return (
       <group>
@@ -1702,7 +1704,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         const area = zone && hitArea(zone);
         if (!zone || !area || !(grab.held || litKeys.has(String(key)) || pathKeys.has(String(key)) || starts.has(String(key)))) return null;
         const p = spotPosition(zone, spot.at);
-        return <HoverMark position={[p[0], BOARD_TOP + 0.003, p[2]]} area={area} />;
+        return <HoverMark position={[p[0], p[1] + 0.003, p[2]]} area={area} />;
       })()}
       {/* Zeiger der anderen: Ring in Platzfarbe mit dunklem Rand, nimmt keine Klicks. */}
       {markers?.map((marker) => {
@@ -1743,8 +1745,8 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
         }
         if (zone.kind === 'grid') return <Target key={spotKey(s)} position={[spotPosition(zone, s.at)[0], 0.02, spotPosition(zone, s.at)[2]]} size={zone.cell / 3} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} faint={!!zone.finish && lit.length > 30} />;
         if (zone.kind === 'points') {
-          const [x, , z] = spotPosition(zone, s.at);
-          return <Target key={spotKey(s)} position={[x, 0.019, z]} size={host.screenPointer ? Math.min(0.018, (spacings.get(zone.id) ?? 0.06) * 0.49) : 0.018} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} strong color={zone.spots?.[s.at]?.hex ? HEX_TARGET : undefined} />;
+          const [x, y, z] = spotPosition(zone, s.at);
+          return <Target key={spotKey(s)} position={[x, y + 0.001, z]} size={host.screenPointer ? Math.min(0.018, (spacings.get(zone.id) ?? 0.06) * 0.49) : 0.018} area={hitArea(zone)} onPoint={host.screenPointer ? point(spotKey(s)) : undefined} onPress={() => tap(s)} label={label} hover={host.hover} strong color={zone.spots?.[s.at]?.hex ? HEX_TARGET : undefined} />;
         }
         if (zone.kind === 'rack')
           return (
