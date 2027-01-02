@@ -54,6 +54,7 @@ export function ConsoleLearn() {
           {packs?.length === 0 && <KnsEmpty icon="📦" title="Noch kein Anki-Paket importiert." text="Unter „Meine Pakete“ kannst du .apkg-Dateien einlesen." />}
         </KnsSection>
         <KnsSection>
+          <KnsLinkRow label="🧩 Lernmodule" hint="Einzelne Übungen, auch als Lernweg in deiner Reihenfolge." href={paths.modules} />
           <KnsLinkRow label="📐 Faltwerkstatt" hint="Netze falten, Schrägbild zeichnen, Würfelgebäude von drei Seiten." href={paths.faltwerkstatt} />
           <KnsLinkRow label="📦 Meine Pakete" hint="Anki-Pakete einlesen, eigene Paare anlegen, teilen." href={paths.library} />
           <KnsLinkRow label="✏️ Notizen und Notiztypen bearbeiten" href={paths.collection(OWN)} />

@@ -38,6 +38,8 @@ export interface WorldRoomConnectionLike {
 }
 
 export interface WorldUiComponentProps extends WorldRunHooks {
+  /** „Drei Ansichten“ im Klötzchenland: eine Zeile des Bibers vorlesen. */
+  onSagt?: ((sprecher: string, satz: string) => void) | undefined;
   /** Mutschelbach, für den Ladebildschirm: `bauen`, sobald die Bühne steht; `fertig`, sobald die Stadt gezeichnet ist. */
   onLadeschritt?: (schritt: 'bauen' | 'fertig') => void;
   playerFigure: FigureSpec;

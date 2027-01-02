@@ -1,0 +1,21 @@
+/* Körper-Module: angemalter Würfel und n-Eck-Tabelle. */
+.kns-wuerfel-cube { display: block; width: min(100%, 22rem); max-height: 45vh; margin: 0.5rem auto; }
+.kns-wuerfel-cube polygon { stroke: #3a2c18; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.kns-wuerfel-paint0 { fill: #e0664f; }
+.kns-wuerfel-paint1 { fill: #c4503c; }
+.kns-wuerfel-paint2 { fill: #a63f2f; }
+.kns-wuerfel-wood0 { fill: #f6e2b8; }
+.kns-wuerfel-wood1 { fill: #e9c98f; }
+.kns-wuerfel-wood2 { fill: #c99f5e; }
+.kns-wuerfel-cube g.kns-wuerfel-faded { opacity: 0.12; }
+.kns-wuerfel-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem; }
+.kns-wuerfel-choices > * { min-width: 3.5rem; min-height: 44px; }
+.kns-wuerfel-question { margin-block: 0.5rem; font-weight: 700; }
+.kns-wuerfel-body { display: block; width: min(100%, 14rem); max-height: 30vh; margin: 0.5rem auto; overflow: visible; }
+.kns-wuerfel-body line { stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.kns-wuerfel-body line.kns-wuerfel-hidden { stroke-dasharray: 5 4; opacity: 0.55; }
+.kns-wuerfel-body circle { fill: currentColor; }
+.kns-wuerfel-body circle.kns-wuerfel-hidden { opacity: 0.45; }
+.kns-wuerfel-table { width: 100%; max-width: 24rem; margin: 0.5rem auto; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
+.kns-wuerfel-table th, .kns-wuerfel-table td { border: 1px solid rgb(128 128 128 / 0.45); padding: 0.35rem 0.25rem; }
+.kns-wuerfel-table td.kns-wuerfel-now { outline: 3px solid #1f6fd6; outline-offset: -3px; font-weight: 700; }
