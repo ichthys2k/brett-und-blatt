@@ -3,8 +3,9 @@ import { useWorldIntentGuard } from '@brett-und-blatt/ui';
 import { WorldInputManager, WorldTouchControls } from '@brett-und-blatt/welt3d';
 import { useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { ORBIT_DEFAULT, ORBIT_ELEVATION_START, clampElevation, cycleOrbit, orbitCamera, zoomOrbit } from '@brett-und-blatt/welt3d/light';
-import { SPAWN, WELT_SEED, buildWelt, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen, auenOrte, baueBiome, BIOME } from '@brett-und-blatt/world-mutschelbach';
+import { SPAWN, standHoehe, istFerne, type Welt, wesenUmgebung, landschaftenFuer, echazAuen, auenOrte, baueBiome, BIOME } from '@brett-und-blatt/world-mutschelbach';
 import { FlussWasser, Gelaende } from '@brett-und-blatt/world-mutschelbach/ui';
+import { editorStadt, istErsetzt, StadtBauten } from '@brett-und-blatt/world-mutschelbach/stadt-ui';
 import { useGrafik, GrafikRegler } from '@brett-und-blatt/welt3d/grafik';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -59,7 +60,10 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
   const sparsam = useGrafik().sparsam;
   const weite = Number(params.weite ?? 800);
   // Kacheln (Kulisse) in großen Zellen weit, alles andere in kleinen Zellen nah: weniger Zeichenaufrufe.
-  const [ferne, nah] = useMemo(() => [welt.teile.filter(istFerne), welt.teile.filter((p) => !istFerne(p))], [welt]);
+  const [ferne, nah] = useMemo(() => {
+    const teile = welt.teile.filter((p) => !istErsetzt(p));
+    return [teile.filter(istFerne), teile.filter((p) => !istFerne(p))];
+  }, [welt]);
 
   useEffect(() => manager.attach(gl.domElement), [manager, gl]);
 
@@ -124,6 +128,9 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
       <FlussWasser schlicht={sparsam} />
       <Gelaende relief={welt.relief} focusRef={state} weite={weite} />
       <Suspense fallback={null}>
+        <StadtBauten welt={welt} state={state} />
+      </Suspense>
+      <Suspense fallback={null}>
         <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={weite} onReady={(i) => onStats({ cells: i.cells, triangles: i.triangles, teile })} />
         <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 380)} />
         <KenneyMerged placements={biome.gross} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 380)} />
@@ -144,7 +151,7 @@ function Spiel({ welt, manager, zoomRef, onStats, teile }: { welt: Welt; manager
 }
 
 export function ConsoleMutschelbach() {
-  const welt = useMemo(() => bearbeiteteWelt(buildWelt(WELT_SEED), ladeBau()), []);
+  const welt = useMemo(() => bearbeiteteWelt(editorStadt(window.location.hash), ladeBau()), []);
   const [stats, setStats] = useState<Stats>({ cells: 0, triangles: 0, teile: welt.teile.length, calls: 0, drawn: 0 });
   const update = useRef((s: Partial<Stats>) => setStats((o) => ({ ...o, ...s })));
   const technik = useMemo(() => hashParams().technik === '1', []);

@@ -5,7 +5,8 @@ import { ZELLE, istHexKachel, rampe, trage, zelleVon, zellenZwischen, type Aufge
 import { Wesen } from '@brett-und-blatt/welt3d/wesen';
 import { Auftraege } from '@brett-und-blatt/welt3d/auftraege';
 import { Atmosphaere } from '@brett-und-blatt/welt3d/atmosphaere';
-import { WASSER_Y, type Relief } from '@brett-und-blatt/world-mutschelbach';
+import { WASSER_Y, type Relief, type Welt } from '@brett-und-blatt/world-mutschelbach';
+import { StadtBauten } from '@brett-und-blatt/world-mutschelbach/stadt-ui';
 import { Gelaende } from '@brett-und-blatt/world-mutschelbach/gelaende-ui';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -133,6 +134,8 @@ interface Ziehen {
 }
 
 export interface SzeneProps {
+  /** Die Stadt ohne Änderungen: für das, was nicht aus Kenney-Teilen besteht. */
+  stadt: Welt;
   /** Wo sich Bewohner und Tiere aufhalten dürfen (aus der bearbeiteten Stadt). */
   umgebung: LebensRaum;
   zustand: RefObject<EditorZustand>;
@@ -189,12 +192,12 @@ function WirkRing({ w, farbe = '#8a4fd6' }: { w: { p: [number, number, number]; 
   );
 }
 
-export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer, umgebung }: SzeneProps) {
+export function Szene({ stadt, zustand, aktionen, zellen, kameraZiel, relief, mitbauer, umgebung }: SzeneProps) {
   const { camera, gl } = useThree();
   const pinselZug = useRef<{ x: number; y: number; ziel: number; senken: boolean; start: [number, number] | null; hoeheStart: number; takt: number; version: number } | null>(null);
   const zeiger = useRef<{ clientX: number; clientY: number } | null>(null);
   const blick = useRef(0);
-  const fokusFigur = useRef({ pos: [0, 0, 20] as number[] });
+  const fokusFigur = useRef({ pos: [0, 0, 20] as [number, number, number] });
   const ringe = useMemo(() => {
     const mache = (farbe: string) => {
       const g = new BufferGeometry();
@@ -828,6 +831,9 @@ export function Szene({ zustand, aktionen, zellen, kameraZiel, relief, mitbauer,
         <meshStandardMaterial color="#63c0a7" />
       </mesh>
       <Gelaende relief={relief} focusRef={fokusFigur} weite={650} />
+      <Suspense fallback={null}>
+        <StadtBauten welt={stadt} state={fokusFigur} />
+      </Suspense>
       {mitbauer && <MitbauerZeiger leute={mitbauer} />}
       <primitive object={ringe.aussen} />
       <primitive object={ringe.innen} />
