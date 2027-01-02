@@ -1,0 +1,1 @@
+**2.1.2027 – Rathausfront in Mutschelbach (Refs #2577).** Die äußeren Fenster an der Ostfront ragten bis zu 1,8 m als lose Wandteile über die Hausecken hinaus. `packages/worlds/mutschelbach/src/orte.ts` (`baueMarktOrte`) setzt jetzt je Turmseite zwei Fenster nebeneinander, in beiden Stockwerken bündig bis zur Ecke.
