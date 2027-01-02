@@ -266,7 +266,7 @@ export function parseRoute(hash: string): Route {
     // `kette`: eine eingebaute Rätselkette (Kennung) oder eine geteilte (Text aus `encodeChain`, #1770); sie gehört auf die Seite „Rätsel“.
     const chain = params.kette ? params.kette.slice(0, 2500) : undefined;
     // `quest`: eine geteilte eigene Quest (Text aus `encodeCustomQuest`, Q6 #1658); sie gehört auf die Seite „Eigene Quests“.
-    const quest = params.quest ? params.quest.slice(0, 800) : undefined;
+    const quest = params.quest ? params.quest.slice(0, 1300) : undefined;
     const tab = params.seite ?? (chain ? 'raetsel' : quest ? 'eigene' : undefined);
     return { name: 'quests', ...(tab ? { tab } : {}), ...(chain ? { chain } : {}), ...(quest ? { quest } : {}) };
   }

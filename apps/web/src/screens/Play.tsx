@@ -1442,6 +1442,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               hud={ui.Hud3D ? <ui.Hud3D {...boardProps} onMove={(move) => void playMove(table3DSeat ?? (typeof viewer === 'number' ? viewer : undefined), move)} /> : undefined}
               pointers={online && !online.display ? online.pointers : undefined}
               view={session.view(viewer)}
+              players={seats.map((_, index) => seatChip(index))}
               legalMoves={table3DMoves}
               hint={shownHint}
               events={eventsRef.current}

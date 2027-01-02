@@ -1133,6 +1133,35 @@ body {
 
 /* Karten im 3D-Modus (S4, #967): eigene Hand als lesbare 2D-Leiste unten */
 /* Eingabeleiste und Handleiste stehen übereinander am unteren Rand */
+/* Mitspieler über dem Tisch: mittig zwischen „Zum Menü“ und „2D“, viele laufen seitlich durch. */
+.bub-3d-players {
+  position: absolute;
+  top: 0.4rem;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: calc(100% - 13rem);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bub-3d-players .bub-chip {
+  flex: 0 0 auto;
+}
+/* Memory füllt mit seinem Kartenraster die Höhe: Die Mitspieler stehen dort links untereinander. */
+.bub-3d-players.bub-3d-players-side {
+  top: 4.4rem;
+  left: 0.4rem;
+  translate: none;
+  flex-direction: column;
+  max-width: 22%;
+}
+@media (max-height: 480px) {
+  .bub-3d-players {
+    zoom: 0.8;
+  }
+}
 .bub-3d-bars {
   position: absolute;
   left: 0;
@@ -1189,6 +1218,8 @@ body {
   align-items: flex-end;
 }
 .bub-3d-fan {
+  /* Große Bildschirme zeigen große Karten, ein flaches Handy bleibt bei der kleinsten Größe. */
+  --hand: clamp(3.4rem, 11.5vh, 6.5rem);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1197,12 +1228,14 @@ body {
 }
 /* Fächer: Jeder Platz darf schmaler werden als seine Karte, dann überlappen sie sich. */
 .bub-3d-slot {
-  flex: 0 1 3.7rem;
+  /* Erst wenn nicht einmal die halbe Karte Platz hat, bricht die Hand um. */
+  flex: 1 1 calc(var(--hand) / 2);
+  max-width: calc(var(--hand) + 0.3rem);
   min-width: 1.7rem;
-  height: 5.2rem;
+  height: calc(var(--hand) * 1.5 + 0.1rem);
 }
 .bub-3d-slot:last-child {
-  flex: 0 0 3.5rem;
+  flex: 0 0 calc(var(--hand) + 0.1rem);
 }
 /* Richtige Karten eines Spiels (`GameUi.HandCard3D`): etwas größer, Format 5:7. */
 .bub-3d-fan[data-own] {
@@ -1253,8 +1286,8 @@ body {
 .bub-3d-card {
   position: relative;
   display: block;
-  width: 3.4rem;
-  height: 5.1rem;
+  width: var(--hand, 3.4rem);
+  height: calc(var(--hand, 3.4rem) * 1.5);
   padding: 0;
   border: 0;
   border-radius: 0.45rem;
@@ -1469,5 +1502,33 @@ body {
 @media (max-width: 339px) {
   :root[data-shell='console'] .kns-table .bub-play-bar[data-orientation='top'] .kns-status-bake {
     display: none;
+  }
+}
+
+/* Nur eine Tafel und Knöpfe (Quiz, Raten): Die Antworten liegen als Karten unter der Tafel. */
+.bub-3d-answers .bub-3d-hand-choices {
+  max-width: 52rem;
+  margin-inline: auto;
+  gap: 0.5rem;
+}
+.bub-3d-answers .bub-3d-choice {
+  flex: 1 1 14rem;
+  max-width: 100%;
+  padding: 0.7rem 1rem;
+  font-size: clamp(0.9rem, 2.6vh, 1.25rem);
+  font-weight: 700;
+  color: #2a1a0c;
+  background: linear-gradient(#fdf8ea, #efe0bd);
+  border: 2px solid #8a5a2b;
+  border-radius: 0.6rem;
+  box-shadow: 0 4px 0 #5a3a1a, 0 6px 12px rgb(0 0 0 / 0.35);
+}
+.bub-3d-answers .bub-3d-choice:hover {
+  background: linear-gradient(#fffdf4, #f7e9c4);
+}
+@media (max-height: 480px) {
+  .bub-3d-answers .bub-3d-choice {
+    flex-basis: 9rem;
+    padding: 0.3rem 0.6rem;
   }
 }

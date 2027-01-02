@@ -101,6 +101,6 @@ describe('Adresse und Seiten', () => {
     expect(parseRoute(`#/questbuch?quest=${encodeURIComponent(code)}`)).toEqual({ name: 'quests', tab: 'eigene', quest: code });
     expect(parseRoute('#/questbuch?seite=eigene')).toEqual({ name: 'quests', tab: 'eigene' });
     const long = parseRoute(`#/questbuch?quest=${'a'.repeat(2000)}`);
-    expect(long.name === 'quests' && long.quest?.length).toBe(800);
+    expect(long.name === 'quests' && long.quest?.length).toBe(1300);
   });
 });

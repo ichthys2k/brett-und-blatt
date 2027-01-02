@@ -1,6 +1,7 @@
 import { checksum, customProblem, customQuestDef, decodeCustomQuest, type CustomQuest, type QuestDef } from '@brett-und-blatt/quests';
 import type { ClassCoopView } from '@brett-und-blatt/online';
 import { useSyncExternalStore } from 'react';
+import { gameInfos } from './modules';
 import { registerQuestSource } from './questCatalog';
 
 /*
@@ -9,6 +10,9 @@ import { registerQuestSource } from './questCatalog';
  * Quests im Quest-Stand. Gemeinsame Quests einer Klasse kommen über die Ansicht der Klasse (`setClassCoops`) und werden als letzter
  * Stand gemerkt, damit Fertiges im Buch bleibt (auch, wenn die Leitung die Quest wegnimmt). Die Quest-Quelle liefert daraus die Definitionen.
  */
+
+/** Die Quest-Definition mit den Spielnamen der App. */
+export const customDef = (quest: CustomQuest, idPrefix?: string): QuestDef => customQuestDef(quest, idPrefix, { game: (id) => gameInfos.find((g) => g.id === id)?.name ?? id });
 
 const KEY = 'brett-und-blatt:eigene-quests';
 const CLASS_KEY = 'brett-und-blatt:klassen-koop';
@@ -107,7 +111,7 @@ export function customCodeFrom(text: string): string | null {
       return null;
     }
   }
-  return code.startsWith('1q~') ? code : null;
+  return /^[12]q~/.test(code) ? code : null;
 }
 
 // ------------------------------------------------------------------ Gemeinsame Quests der Klassen
@@ -167,7 +171,7 @@ export interface ClassCoopQuest {
 function coopQuest(code: string, coop: ClassCoopView): ClassCoopQuest | null {
   const quest = decodeCustomQuest(coop.spec);
   if (!quest || quest.id !== coop.id || quest.coop !== 'class' || quest.by !== 'teacher' || quest.n !== coop.target) return null;
-  const def = customQuestDef(quest, `koop:${classCoopKey(code)}`);
+  const def = customDef(quest, `koop:${classCoopKey(code)}`);
   // Die zuletzt bekannte Summe der Klasse gilt gleich beim Öffnen, ohne dass die Klasse erst neu geladen sein muss.
   if (coop.sum > (sums.get(def.id) ?? -1)) sums.set(def.id, Math.floor(coop.sum));
   return { code, def, coop };
@@ -229,7 +233,7 @@ export function useCustomVersion(): number {
 
 /** Die Definitionen: eigene und geöffnete Quests (die Vorlagen für die Klasse zählen hier nicht), gemeinsame Quests der Klassen und weggenommene, die schon geschafft sind. */
 export function customQuestDefs(done: Readonly<Record<string, number>> = {}): QuestDef[] {
-  return [...loadCustom().filter((c) => c.quest.coop !== 'class').map((c) => customQuestDef(c.quest)), ...classCoopQuests().map((c) => c.def), ...archivedCoopQuests(done).map((c) => c.def)];
+  return [...loadCustom().filter((c) => c.quest.coop !== 'class').map((c) => customDef(c.quest)), ...classCoopQuests().map((c) => c.def), ...archivedCoopQuests(done).map((c) => c.def)];
 }
 
 registerQuestSource((_now, ctx) => customQuestDefs(ctx?.done));

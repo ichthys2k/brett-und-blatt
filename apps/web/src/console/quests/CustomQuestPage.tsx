@@ -1,10 +1,10 @@
-import { CUSTOM_ENCODED_MAX, customLabel, customShareProblem, customQuestDef, decodeCustomQuest, encodeCustomQuest, type CustomQuest } from '@brett-und-blatt/quests';
+import { CUSTOM_ENCODED_MAX, customLabel, customProblem, customShareProblem, decodeCustomQuest, encodeCustomQuest, type CustomQuest } from '@brett-und-blatt/quests';
 import type { ClassCoopView } from '@brett-und-blatt/online';
 import { KnsBanner, KnsButton, KnsDialog, KnsEmpty, KnsList, KnsListItem, KnsSection, KnsTextRow, askConfirm } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../../i18n';
 import { classAct, loadClasses } from '../../lib/classes';
-import { customCodeFrom, deleteCustom, readCustom, saveCustom, useCustomVersion, loadCustom, MAX_CUSTOM, type StoredCustom } from '../../lib/questCustom';
+import { customCodeFrom, customDef, deleteCustom, readCustom, saveCustom, useCustomVersion, loadCustom, MAX_CUSTOM, type StoredCustom } from '../../lib/questCustom';
 import { rewardsText } from './questBook';
 import { useQuests } from '../../lib/questStore';
 import { LinkDialog } from '../LinkDialog';
@@ -87,18 +87,21 @@ export function CustomQuestPage({ quest }: { quest?: string }) {
   const line = (item: StoredCustom) => {
     const q = item.quest;
     const entry = previewEntry(q);
-    const def = customQuestDef(q);
+    const def = customDef(q);
     const done = questState.done[def.id] !== undefined;
     const reward = rewardsText(def);
     return (
       <KnsListItem
         key={q.id}
+        className="kns-custom-quest"
         title={q.title}
         leading={done ? '✅' : q.coop ? '🤝' : q.by === 'child' ? '📜' : '🔔'}
         meta={
           <span className="kns-quest-meta">
             <span>{customLabel(q)}</span>
-            <span>{entry.view.goals[0]?.text}</span>
+            {entry.view.goals.map((goal) => (
+              <span key={goal.id}>{goal.text}</span>
+            ))}
             {q.coop === 'class' && <span>{t('quests.custom.forClass')}</span>}
             {q.coop === 'family' && <span>{t('quests.coop.family')}</span>}
             {reward && <span>{t('quests.reward', { text: reward.text })}</span>}
@@ -113,7 +116,7 @@ export function CustomQuestPage({ quest }: { quest?: string }) {
                 🏫
               </KnsButton>
             ) : (
-              <KnsButton variant="quiet" aria-label={t('quests.custom.shareLabel', { name: q.title })} onClick={() => (customLink(q) ? setLinkOf(q) : setProblem(customShareProblem(q) ?? t('quests.custom.notShareable')))}>
+              <KnsButton variant="quiet" aria-label={t('quests.custom.shareLabel', { name: q.title })} onClick={() => (customLink(q) ? setLinkOf(q) : setProblem(customShareProblem(q) ?? t('quests.custom.tooLong')))}>
                 🔗
               </KnsButton>
             )}
@@ -188,7 +191,7 @@ function ClassPicker({ quest, onClose, onNotice, onProblem }: { quest: CustomQue
   const classes = loadClasses();
   const spec = encodeCustomQuest(quest, true);
   const give = async (code: string, name: string) => {
-    if (!spec) return onProblem(t('quests.custom.notShareable'));
+    if (!spec) return onProblem(customProblem(quest) ?? t('quests.custom.tooLong'));
     const reply = await classAct(code, 'coop', { id: quest.id, spec, target: quest.n });
     onClose();
     if (reply.ok) {
