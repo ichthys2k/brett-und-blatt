@@ -2,7 +2,7 @@
  * Lage der Stellen auf dem Tisch (Tisch-Baukasten S1, #964): reine Rechnung, ohne three.js.
  * Ursprung ist die Mitte der Tischplatte (y = 0 = Oberseite); +z zeigt zum eigenen Platz.
  */
-import type { RackZone, Spot, Zone } from '@brett-und-blatt/engine';
+import type { HillSpec, RackZone, Spot, Zone } from '@brett-und-blatt/engine';
 
 export type Vec3 = [number, number, number];
 
@@ -13,6 +13,12 @@ export const ROW_STEP = 0.042;
 /** Gestell: Unterkante über der Tischplatte und Versatz nach hinten. */
 export const RACK_BASE = 0.03;
 export const RACK_Z = -0.05;
+
+/** Höhe des Bergs über seiner Wiese im Abstand `r` von der Mitte (m): sanft auslaufend, oben flach. */
+export function hillHeight(hill: Pick<HillSpec, 'foot' | 'top' | 'height'>, r: number): number {
+  const t = Math.max(0, Math.min(1, (hill.foot - r) / (hill.foot - hill.top)));
+  return hill.height * (0.5 * t + 0.5 * t * t * (3 - 2 * t));
+}
 
 export const gridCell = (cols: number, rows: number, cell: number, at: number): [number, number] => [((at % cols) - (cols - 1) / 2) * cell, (Math.floor(at / cols) - (rows - 1) / 2) * cell];
 
@@ -37,7 +43,7 @@ export function spotPosition(zone: Zone, at: number, target = false): Vec3 {
     }
     case 'points': {
       const [x, z] = zone.points[at] ?? [0, 0];
-      return [x, BOARD_TOP, z];
+      return [x, BOARD_TOP + (zone.hill ? hillHeight(zone.hill, Math.hypot(x, z)) : 0), z];
     }
     case 'rack':
       return target ? [rackColumnX(zone, at), RACK_BASE + (zone.rows * zone.cell) / 2, RACK_Z] : rackCell(zone, at);

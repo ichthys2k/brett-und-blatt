@@ -318,6 +318,10 @@
   height: 32px;
 }
 
+/* Dieselbe Leiste als Menü hinter E. */
+.hfa-menue { display: grid; gap: 8px; justify-items: center; }
+.hfa-menue .hfa-leiste { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+
 /* Quer ohne Werkzeugleiste (in der Fabrik) rückt die Leiste ganz nach unten: Die Bildmitte gehört der Figur. */
 @media (orientation: landscape) {
   :root:not(:has(.hud-hotbar)) .ezw-zu-fuss.hill-zu-fuss:has(> .hfa-leiste) { bottom: max(8px, env(safe-area-inset-bottom)); }

@@ -68,6 +68,8 @@ export interface Table3DProps {
   pointers?: TablePointers;
   /** Knopf oben links, der aus dem Spiel führt (zurück in die Stadt, ins Menü, vom Tisch). */
   leave?: { label: string; onLeave: () => void };
+  /** Eigene Leiste des Spiels (`GameUi.Hud3D`) statt der allgemeinen Handleiste. */
+  hud?: ReactNode;
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -559,7 +561,7 @@ function backdropFromUrl(): string | null {
   return pick(window.location.search) ?? pick(window.location.hash);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures, quiz, events, pointers, hint = null, leave, hud }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -634,7 +636,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const [selection, setSelection] = useState<{ path: Spot[]; lit: Spot[]; cursor: Spot | null }>({ path: [], lit: [], cursor: null });
   useInputIntent((intent) => {
     const active = typeof document !== 'undefined' ? document.activeElement : null;
-    if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves, .bub-3d-question')) return false;
+    if (!root.current || !active || !root.current.contains(active) || active.closest('.bub-3d-moves, .bub-3d-question, .bub-3d-gamehud')) return false;
     // Auf einem Werkzeugknopf drückt A bzw. Eingabe den Knopf, nicht das Ziel auf dem Tisch.
     if (intent === 'confirm' && active.closest('.bub-3d-tools')) return false;
     if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right' || intent === 'confirm' || intent === 'cancel') return hub.emit(intent);
@@ -678,9 +680,10 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
       {spec && (
         <div className="bub-3d-bars">
           {!spec.question?.typed && <EntryBar spec={spec} onEnter={(move, field, value) => tableMoves.moves[move] !== undefined && onMove(withSet(tableMoves.moves[move], { field, value }))} />}
-          <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} onBusy={setOnHand} />
+          {!hud && <HandBar spec={spec} selection={selection} onTap={(spot) => hub.emit({ tap: spot })} onBusy={setOnHand} />}
         </div>
       )}
+      {spec && hud && <div className="bub-3d-gamehud">{hud}</div>}
       {(spec?.question || (hull && quiz)) && (
         <div className="bub-3d-question">
           {spec?.question && <TableQuestionCard question={spec.question} onTyped={(text) => onMove({ type: spec.question!.typed!.type, text })} />}
