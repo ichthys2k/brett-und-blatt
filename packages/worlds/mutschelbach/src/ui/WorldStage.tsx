@@ -1,4 +1,6 @@
 import { FIGURE_COLORS, FIGURE_SKIN } from '@brett-und-blatt/engine';
+import { KruemmungSzene, KruemmungTafel, useKruemmungProbe } from './KruemmungProbe';
+import { kruemme } from '@brett-und-blatt/welt3d/kruemmung';
 import { kenneyImBau } from '@brett-und-blatt/kenney3d';
 import type { RoomMessage } from '@brett-und-blatt/online';
 import {
@@ -379,7 +381,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     const rahmen = gl.domElement.getBoundingClientRect();
     const punkt = new Vector3();
     const schirm = (x: number, y: number, z: number): [number, number] | null => {
-      punkt.set(x, y, z).project(camera);
+      kruemme(punkt.set(x, y, z), camera.position).project(camera);
       return punkt.z > 1 ? null : [rahmen.left + (punkt.x * 0.5 + 0.5) * rahmen.width, rahmen.top + (-punkt.y * 0.5 + 0.5) * rahmen.height];
     };
     const figuren: FigurAufSchirm[] = [];
@@ -2704,6 +2706,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
 
   const grafikMenue = useGrafikMenue();
   const dpr = useGrafikDpr();
+  // Weltkrümmung zum Ausprobieren, nur mit dem Testlink `kruemmung=…`.
+  const kruemmung = useKruemmungProbe();
   // --- Weltmenü: kurze Hauptseite, alles Weitere auf Unterseiten; jeder Ort steht nur einmal. ---
   const hinZu = (ankunft: readonly [number, number, number?]) => () => {
     golfEnde();
@@ -3018,7 +3022,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} data-eigene-wege={werk?.wegKnopf === false ? '' : undefined} style={{ background: '#bfe3f2' }}>
       <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
+      {kruemmung && !vrPresenting && <KruemmungTafel probe={kruemmung} />}
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
+        {kruemmung && <KruemmungSzene probe={kruemmung} aus={vrPresenting} />}
         <GrafikRegler />
         <Matrizen />
         <Leuchten />

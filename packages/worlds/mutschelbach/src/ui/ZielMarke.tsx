@@ -1,4 +1,5 @@
 import { MAP_ICON_PATHS } from '@brett-und-blatt/hud/light';
+import { kruemme } from '@brett-und-blatt/welt3d/kruemmung';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { CanvasTexture, Group, PerspectiveCamera, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
@@ -150,6 +151,8 @@ export function ZielMarke({ welt, marke, figur, hoehe, onDa }: ZielMarkeProps) {
     const vr = state.gl.xr.isPresenting;
     cam.getWorldPosition(v.kamera);
     teile.group.parent?.localToWorld(v.ziel.set(marke.x, hoehe(marke.x, marke.z) + 3.5, marke.z));
+    // Wo das Ziel gezeichnet wird (Weltkrümmung, sonst unverändert).
+    kruemme(v.ziel, v.kamera);
     // Fernes Ziel heranholen, damit es nicht hinter der Sichtweite verschwindet: Richtung und Höhe im Bild bleiben.
     const abstand = v.kamera.distanceTo(v.ziel);
     const nah = Math.min(abstand, vr ? 30 : 20);
