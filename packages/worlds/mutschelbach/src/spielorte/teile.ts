@@ -22,8 +22,6 @@ export interface Bauwerk {
   nurMiniatur?: boolean;
   /** Steht im echten Gewässer: Die Höhe richtet sich nach dem Wasserspiegel, nicht nach dem Grund. */
   imWasser?: boolean;
-  /** Steht mit der Front hart am Ufer und darf über den Schauplatz ans Wasser ragen. */
-  amUfer?: boolean;
   /** Steht auf der höchsten statt der tiefsten Stelle (Podest am Hang). */
   oben?: boolean;
 }
