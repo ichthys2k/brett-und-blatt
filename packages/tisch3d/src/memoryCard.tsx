@@ -2,12 +2,12 @@
  * Gestaltete Memory-Karte (`TileObject.shape === 'card'`): dicker Karton mit runden Ecken, gemaltes Motiv ganz
  * sichtbar mit Namen darunter, Rückseite in Weinrot mit Goldstern. Beim Auf- und Zudecken dreht sie sich.
  */
-import { mathToPlain, type TileObject } from '@brett-und-blatt/engine';
+import { hasMath, mathToPlain, type TileObject } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
 import { CanvasTexture, ExtrudeGeometry, Shape, SRGBColorSpace, type Group } from 'three';
 import { ContactShadow } from './boards';
-import { tableImage } from './images';
+import { tableFormula, tableImage } from './images';
 import type { Vec3 } from './layout';
 import { drawMotif } from './motif';
 import { Stoff } from './stoff';
@@ -104,7 +104,10 @@ function drawFront(canvas: HTMLCanvasElement, front: Front, onReady: () => void)
     if (motif) writeCentered(ctx, front.caption, PX - 24 - band / 2 + 4, PX - 60, band - 8, 2, 50);
     else writeCentered(ctx, front.caption, PX / 2, PX - 80, PX - 160, 4, 76);
   } else if (!motif) {
-    writeCentered(ctx, front.label, PX / 2, PX - 80, PX - 140, 4, [...front.label].length <= 3 ? 250 : 130);
+    // Formeln setzt die App; bis sie da sind (oder ohne sie) steht die lesbare Schreibweise auf der Karte.
+    const formula = hasMath(front.label) ? tableFormula(front.label, PX - 72, PX - 72, front.color, onReady) : null;
+    if (formula) ctx.drawImage(formula, 36, 36);
+    else writeCentered(ctx, front.label, PX / 2, PX - 80, PX - 140, 4, [...front.label].length <= 3 ? 250 : 130);
   }
   // Rahmen: außen dunkles Holz, innen feine Goldlinie; gewonnene Paare tragen die Farbe des Platzes.
   ctx.strokeStyle = front.ring ?? '#6b4a26';

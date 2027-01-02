@@ -22,6 +22,7 @@ import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
 import { HandBar } from './HandBar';
+import './formulaPainter';
 import { useTablePointers, type TablePointers } from './pointers';
 import { useSchauplatz } from '../../lib/useSchauplatz';
 import { hatEntwurf, ladeEntwurf } from '../../lib/kulisseStore';

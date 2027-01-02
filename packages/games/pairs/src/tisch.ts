@@ -3,7 +3,7 @@
  * Rückseite, offene das ganze gemalte Motiv mit Namen (oder Wort bzw. Rechnung groß); gewonnene Paare bleiben offen
  * liegen und tragen die Farbe des Platzes. Aufdecken = Karte antippen.
  */
-import type { TableAction, TableObject, TableSpec, Zone } from '@brett-und-blatt/engine';
+import { mathToPlain, type TableAction, type TableObject, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { faceImageOf, faceOf, spokenFaceOf } from './content';
 import type { PairsMove, PairsState } from './rules';
 import { SEAT_COLORS } from './seatColors';
@@ -39,7 +39,7 @@ export function table(view: PairsState, moves: readonly PairsMove[], seat: numbe
     return {
       ...card,
       label: text,
-      description: spokenFaceOf(view.set, face.pair, face.side, view.custom),
+      description: mathToPlain(spokenFaceOf(view.set, face.pair, face.side, view.custom)),
       ...(image ? { image } : {}),
       // Die Tiere zeigen nur ihr Bild, wie im flachen Spiel.
       ...(image && view.set !== 'tiere' ? { caption: text } : {}),
