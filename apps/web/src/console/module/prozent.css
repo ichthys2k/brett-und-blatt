@@ -1,0 +1,54 @@
+/* Module „Dezimalzahlen und Prozente“. */
+.kns-proz-intro { margin: 0.5rem 0; font-weight: 600; }
+.kns-proz-target { margin: 0.5rem 0; text-align: center; font-size: 1.5rem; font-weight: 700; }
+.kns-proz-label { font-weight: 600; }
+.kns-proz-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem; }
+.kns-proz-actions .kns-button, .kns-proz-keys .kns-button { min-width: 44px; min-height: 44px; }
+
+.kns-proz-frac { display: inline-grid; justify-items: center; vertical-align: middle; line-height: 1.15; }
+.kns-proz-frac > span { padding-inline: 0.25em; }
+.kns-proz-frac > span + span { border-top: 2px solid currentColor; }
+
+.kns-proz-hundred, .kns-proz-figure { display: grid; margin: 0.5rem auto; border-top: 1px solid #7a6a50; border-left: 1px solid #7a6a50; }
+.kns-proz-hundred { grid-template-columns: repeat(10, 1fr); width: min(100%, 22rem, 46vh); touch-action: manipulation; }
+.kns-proz-cell { aspect-ratio: 1; border-right: 1px solid #7a6a50; border-bottom: 1px solid #7a6a50; background: #fffdf7; }
+.kns-proz-hundred .kns-proz-cell { cursor: pointer; }
+.kns-proz-hundred .kns-proz-cell:nth-child(10n + 5) { border-right-width: 3px; }
+.kns-proz-hundred .kns-proz-cell:nth-child(n + 41):nth-child(-n + 50) { border-bottom-width: 3px; }
+.kns-proz-cell-on { background: #e8862a; }
+
+.kns-proz-live { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; margin: 0.5rem 0; text-align: center; }
+.kns-proz-live dt { font-size: 0.85rem; opacity: 0.8; }
+.kns-proz-live dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
+
+.kns-proz-fields { display: grid; gap: 0.75rem; }
+.kns-proz-field { display: grid; gap: 0.25rem; }
+.kns-proz-field .kns-proz-actions { margin: 0; }
+.kns-proz-entry { min-height: 48px; padding: 0.25rem 0.75rem; font: inherit; font-size: 1.25rem; font-weight: 700; color: inherit; text-align: left; background: rgb(128 128 128 / 0.1); border: 2px solid rgb(128 128 128 / 0.5); border-radius: 0.5rem; cursor: pointer; }
+.kns-proz-entry-active { border-color: #1f6fd6; }
+.kns-proz-entry:disabled { cursor: default; border-style: dashed; }
+.kns-proz-keys { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 0.35rem; max-width: 24rem; }
+
+.kns-proz-period { display: grid; gap: 0.5rem; }
+.kns-proz-steps { margin: 0; padding-left: 1.5rem; display: grid; gap: 0.25rem; }
+
+.kns-proz-pie { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem; }
+.kns-proz-pie svg { width: min(100%, 13rem); }
+.kns-proz-pie path { stroke: #2b2117; stroke-width: 1; stroke-linejoin: round; }
+.kns-proz-pie path.kns-proz-tick { stroke-width: 0.8; fill: none; }
+.kns-proz-pie ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.kns-proz-dot { display: inline-block; width: 1rem; height: 1rem; margin-right: 0.4rem; vertical-align: middle; border: 1px solid currentColor; }
+.kns-proz-slice0 { fill: #e8862a; background: #e8862a; }
+.kns-proz-slice1 { fill: #8fc3a0; background: #8fc3a0; }
+.kns-proz-slice2 { fill: #8fc3e9; background: #8fc3e9; }
+.kns-proz-slice3 { fill: #f6e2b8; background: #f6e2b8; }
+
+.kns-proz-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); gap: 0.5rem; margin-block: 0.75rem; max-width: 32rem; }
+.kns-proz-card { display: grid; place-items: center; aspect-ratio: 3 / 4; min-width: 44px; min-height: 44px; margin: 0; padding: 0.25rem; font: inherit; font-size: 1.15rem; font-weight: 700; color: #2b2117; background: #f6e2b8; border: 2px solid #6b5334; border-radius: 0.5rem; cursor: pointer; }
+.kns-proz-card-back { background: #6b5334; color: #f6e2b8; font-size: 1.5rem; }
+.kns-proz-card-found { background: #bfe3b4; cursor: default; }
+.kns-proz-card-picked { background: #ffd166; transform: translateY(-3px); border-width: 3px; }
+.kns-proz-card:focus-visible, .kns-proz-entry:focus-visible { outline: 3px solid #1f6fd6; outline-offset: 2px; }
+.kns-proz-mini { width: 100%; max-width: 4rem; aspect-ratio: 1; }
+.kns-proz-mini rect { fill: #fffdf7; stroke: #7a6a50; stroke-width: 1; }
+.kns-proz-mini rect.kns-proz-mini-on { fill: #e8862a; }

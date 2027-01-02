@@ -18,7 +18,7 @@ export type ErrorDevice = (typeof ERROR_DEVICES)[number];
 export const ERROR_ROUTES = [
   'start', 'andere',
   '3d', 'abbau-probe', 'anmelden', 'apps', 'aufbau-gruppen', 'bausteine', 'benchmark', 'fabrik-gelaende', 'fabrik-messung', 'betreiber', 'bewegungslabor', 'bibliothek', 'blatt', 'brett', 'brezelbach', 'datenschutz', 'demo', 'dorf', 'echazwerk',
-  'einloesen', 'einzelspieler', 'faltwerkstatt', 'figuren', 'figurenzauber', 'freunde', 'freundeswelten', 'graben', 'grosswerk', 'helfer', 'hof', 'impressum', 'klasse', 'klassen', 'konto', 'koppeln', 'kulissen',
+  'einloesen', 'einzelspieler', 'faltwerkstatt', 'module', 'figuren', 'figurenzauber', 'freunde', 'freundeswelten', 'graben', 'grosswerk', 'helfer', 'hof', 'impressum', 'klasse', 'klassen', 'konto', 'koppeln', 'kulissen',
   'lernen', 'lernstoff', 'mehrspieler', 'minigolf', 'mutschelbach', 'neu', 'neuigkeiten', 'online', 'org', 'organisationen', 'paket', 'partie', 'party', 'pass',
   'plattenjahr', 'questbuch', 'rangliste', 'raum', 'rettung', 'rumpelpfad', 'sammlung', 'schneeball', 'serie', 'spielersuche', 'spielwiese',
   'stillarbeit', 'tafeln', 'tisch', 'ton', 'tueftel', 'turnier', 'turniere', 'verbinden', 'welt', 'werkzeuge',

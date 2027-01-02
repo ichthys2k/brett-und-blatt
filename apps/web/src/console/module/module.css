@@ -1,0 +1,5 @@
+/* Lernmodule und Lernwege (`#/module`). */
+.kns-mod-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-block: 0.5rem; }
+.kns-mod-count { margin: 0; font-weight: 700; }
+/* Aufgaben sind keine Zeilen und brauchen Abstand zum Kartenrand. Gilt nur hier, nicht in der Faltwerkstatt. */
+.kns-mod-task .kns-section-body { gap: 0.5rem; padding: 0.75rem; }

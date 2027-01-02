@@ -1,0 +1,22 @@
+/* Stellenwert-Werkstatt (`#/module/stelle-…`). Farben aus `currentColor`, damit hell und dunkel passen. */
+.kns-stelle-note { margin: 0.5rem 0; }
+.kns-stelle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem; }
+
+.kns-stelle-table { display: grid; max-width: 34rem; margin-block: 0.5rem; }
+.kns-stelle-column { display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; min-width: 0; padding: 0.25rem 1px; border: 1px solid rgb(128 128 128 / 0.45); }
+/* Das Komma steht hinter den Einern. */
+.kns-stelle-comma { position: relative; border-right: 4px solid currentColor; }
+.kns-stelle-comma::after { content: ','; position: absolute; right: -0.62em; top: 0.1rem; font-size: 2rem; font-weight: 700; line-height: 1; z-index: 1; }
+.kns-stelle-head { text-align: center; font-weight: 700; font-size: 1.25rem; }
+/* Platz für 19 Plättchen, damit die Knöpfe nicht wandern. */
+.kns-stelle-dots { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 2px; height: 7rem; overflow: hidden; }
+.kns-stelle-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: #2f7fd0; border: 1px solid rgb(0 0 0 / 0.35); }
+.kns-stelle-count { text-align: center; font-weight: 700; }
+.kns-stelle-step { min-width: 0; min-height: 44px; padding: 0; font: inherit; font-size: 1.5rem; font-weight: 700; color: inherit; background: rgb(128 128 128 / 0.18); border: 1px solid rgb(128 128 128 / 0.6); border-radius: 0.4rem; cursor: pointer; touch-action: manipulation; }
+.kns-stelle-trade { font-size: 0.85rem; }
+.kns-stelle-step:disabled { opacity: 0.35; cursor: default; }
+.kns-stelle-step:focus-visible, .kns-stelle-input:focus-visible { outline: 3px solid #2f7fd0; outline-offset: 1px; }
+
+.kns-stelle-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-block: 0.5rem; }
+.kns-stelle-field { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-weight: 700; }
+.kns-stelle-input { width: 8rem; min-height: 44px; padding: 0 0.5rem; font: inherit; color: inherit; background: transparent; border: 2px solid rgb(128 128 128 / 0.6); border-radius: 0.4rem; }
