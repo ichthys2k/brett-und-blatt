@@ -10,7 +10,7 @@ import type { Route } from './router';
 const PLAY_ROUTES: ReadonlySet<Route['name']> = new Set<Route['name']>([
   'play', 'room', 'display', 'world', 'mutschelbachKenney', 'mutschelbachBau', 'dorf', 'demo', 'dig', 'hillFactory',
   'abbauProbe', 'echazwerk', 'minigolf', 'figurenzauber', 'obstacleRace', 'playground', 'movementLab', 'brezelbach',
-  'hof', 'faltwerkstatt', 'benchmark', 'fabrikMessung',
+  'hof', 'faltwerkstatt', 'lernmodule', 'benchmark', 'fabrikMessung',
 ]);
 
 export function isPlaySurface(route: Route): boolean {

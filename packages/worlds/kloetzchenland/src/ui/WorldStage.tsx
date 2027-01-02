@@ -437,9 +437,12 @@ import { useKarte, useWegpunkte, type KartenQuelle } from './useKarte';
 import { WorldLichtsaeule, type Lichtsaeule } from './WorldLichtsaeule';
 import { Leuchten } from '@brett-und-blatt/welt3d/leuchten';
 import './kloetzchenland.css';
-import { AnsichtenFeld, AnsichtenTafel, Blickrichtung } from './Ansichten';
-import { ansichtenAn, type Feld } from '../ansichten';
+import { AnsichtenFeld, AnsichtenTafel, Biber } from './Ansichten';
+import { ansichtenAn, feldVor } from '../ansichten';
 import { UEBUNGSWIESE_VARIANT } from '../variante';
+
+/** Vor dem Startplatz der Übungswiese, Blick nach Norden. */
+const ANSICHTEN_FELD = feldVor([8.5, 8, 8.5], [0, -1]);
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
   const win = window as unknown as { __worldContext?: WorldContext };
@@ -647,6 +650,8 @@ export interface KloetzchenStageProps {
   onHostRightsChange: (allow: boolean) => void;
   onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
   /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
+  /** „Drei Ansichten“: liest eine Zeile des Bibers vor. */
+  onSagt?: ((sprecher: string, satz: string) => void) | undefined;
   onGameEvent?: (name: string) => void;
   onSelectSlot: (slot: number) => void;
   /** „Benutzen“ an der Werkbank; `false`, wenn es hier nichts zu basteln gibt. */
@@ -2299,6 +2304,7 @@ export function KloetzchenStage({
   netSendRef,
   onHostRightsChange,
   onSound,
+  onSagt,
   onGameEvent,
   onSelectSlot,
   onWorkbench,
@@ -2363,10 +2369,13 @@ export function KloetzchenStage({
   survivalRef.current = survival;
   const sendDayRef = useRef<() => void>(() => undefined);
   const hitBudget = useMemo(() => new HitBudget(), []);
+  // „Drei Ansichten“ (`?ansichten=1`): Feld und Biber stehen auf der Übungswiese fest vor dem Startplatz; sonst nichts.
+  const [ansichtenOn] = useState(() => typeof window !== 'undefined' && ansichtenAn(window.location) && !lobby);
+  const [ansichtenJubel, setAnsichtenJubel] = useState(false);
   const animalsSwitch = useMemo(() => readSwitch(ANIMALS_SWITCH_KEY, animalsEnabled), [readSwitch]);
   // Zähmen und Bewohner (3.G, #1846): `?zaehmen=1` schaltet auch die Tiere ein; nie im Dorf Brezelbach (Lobby).
-  const taming = useMemo(() => readSwitch(TAMING_SWITCH_KEY, tamingEnabled), [readSwitch]) && !lobby;
-  const animals = animalsSwitch || taming;
+  const taming = useMemo(() => readSwitch(TAMING_SWITCH_KEY, tamingEnabled), [readSwitch]) && !lobby && !ansichtenOn;
+  const animals = (animalsSwitch || taming) && !ansichtenOn;
   // Klötzchen-Wesen (#2230): im Raum rechnet nur die Führung der Welt, vor der Verbindung niemand.
   const mobLink = useMemo(() => createMobLink(), []);
   const mobsOnRef = useRef(mobsOn);
@@ -2382,7 +2391,7 @@ export function KloetzchenStage({
   const wetterSync = useMemo(() => new WetterSync(), []);
   const ownWetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
   const wetterAnzeige = wetterAnzeigeRef ?? ownWetterAnzeige;
-  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige, jahreszeiten: jahreszeitenOn } : null), [wetterOn, wetterSync, wetterAnzeige, jahreszeitenOn]);
+  const wetterBinding = useMemo(() => (wetterOn && !ansichtenOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige, jahreszeiten: jahreszeitenOn } : null), [wetterOn, ansichtenOn, wetterSync, wetterAnzeige, jahreszeitenOn]);
   const stillRef = useRef(false);
   stillRef.current = inputSuspended;
   const wetterOnRef = useRef(wetterOn);
@@ -4343,9 +4352,6 @@ export function KloetzchenStage({
   }, [kreislauf]);
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
 
-  const [ansichtenOn] = useState(() => typeof window !== 'undefined' && ansichtenAn(window.location));
-  const [ansichtenFeld, setAnsichtenFeld] = useState<Feld | null>(null);
-  const ansichtenBlick = useRef<[number, number]>([0, -1]);
 
   const dpr = useGrafikDpr();
   return (
@@ -4355,8 +4361,8 @@ export function KloetzchenStage({
         dpr={dpr}
       >
         <GrafikRegler />
-        {ansichtenOn && <Blickrichtung blickRef={ansichtenBlick} />}
-        {ansichtenFeld && <AnsichtenFeld feld={ansichtenFeld} />}
+        {ansichtenOn && <AnsichtenFeld feld={ANSICHTEN_FELD} />}
+        {ansichtenOn && <Biber feld={ANSICHTEN_FELD} jubel={ansichtenJubel} />}
         <Leuchten />
         <VoxelSceneContent
           chunkMeshes={chunkList}
@@ -4497,11 +4503,10 @@ export function KloetzchenStage({
 
       {ansichtenOn && (
         <AnsichtenTafel
-          feld={ansichtenFeld}
-          onFeld={setAnsichtenFeld}
+          feld={ANSICHTEN_FELD}
           fest={(x, y, z) => getVoxelBlockDef(gridRef.current.getBlock(x, y, z)).solid}
-          posRef={playerPoseRef}
-          blickRef={ansichtenBlick}
+          onPasst={setAnsichtenJubel}
+          onSagt={onSagt}
         />
       )}
 
@@ -4566,6 +4571,7 @@ export interface KloetzchenWorldViewProps {
   copied?: boolean;
   onSound?: (name: SoundName, opts?: { volume?: number; rate?: number }) => void;
   /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
+  onSagt?: ((sprecher: string, satz: string) => void) | undefined;
   onGameEvent?: (name: string) => void;
   /** Aktive Quest dieser Welt (G5 #1970); die Web-App wählt sie aus dem Quest-Stand. `undefined`: die feste Kette `goalOf` zeigen. */
   quest?: QuestChipData | null;
@@ -4682,6 +4688,7 @@ export function KloetzchenWorldView({
   roomBusy = false,
   copied = false,
   onSound: onSoundRaw,
+  onSagt,
   onGameEvent,
   quest,
   onOpenGame,
@@ -5085,7 +5092,7 @@ export function KloetzchenWorldView({
   const onUsePortalRef = useRef(onUsePortal);
   onUsePortalRef.current = onUsePortal;
   // Orte (D4 #1905): Nähe zu Bühne, Spiegel, Rathaus, Brett und Ständen; Podest oben/unten über die Höhe der Füße.
-  const orteOn = useMemo(() => !variant.lobby && Boolean(onPlaceAction) && orteEnabled(), [onPlaceAction, variant]);
+  const orteOn = useMemo(() => !variant.lobby && Boolean(onPlaceAction) && orteEnabled() && !variant.ephemeral, [onPlaceAction, variant]);
   const activePlaces = useMemo(() => variant.places?.filter((p) => (p.id !== TRUHE_ID && p.id !== STAND_ID) || orteOn), [orteOn, variant]);
   const placeHere = useMemo(() => (activePlaces ? nearestPlace(activePlaces, hud.pos[0], hud.pos[1], hud.pos[2]) : null), [activePlaces, hud.pos]);
   /** Erster Knopf des Orts, der auch auf „Tischspiel öffnen“ (T, Steuerkreuz rechts) liegt. */
@@ -7111,6 +7118,7 @@ export function KloetzchenWorldView({
           onHostRightsChange={(allow) => showNotice(allow ? 'Tischleitung erlaubt das Mitbauen.' : 'Tischleitung baut jetzt allein.')}
           onSound={onSound}
           onGameEvent={onGameEvent}
+          onSagt={onSagt}
           onSelectSlot={setSelectedSlot}
           onNotice={showNotice}
           onWorkbench={openWorkbench}
@@ -7162,7 +7170,7 @@ export function KloetzchenWorldView({
             modeButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('mode')} label={hudMode === 'werkzeuge' ? 'Großbauen' : 'Bauen'} pressed={hudMode !== 'laufen'} onPress={toggleMode} />,
             // Aktive Quest aus dem Quest-Stand (G5 #1970); ohne Quest-Stand bzw. ohne offene Quest die feste Kette aus `goalOf`.
             // Im Überlebensmodus fehlt sie auf kleinen Handys ganz, statt über Mut und Hunger zu liegen.
-            goal: survivalActive && placement && !placement.rects.goal ? null : quest ? <QuestChip quest={quest} /> : goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
+            goal: survivalActive && placement && !placement.rects.goal ? null : variant.ephemeral ? null : quest ? <QuestChip quest={quest} /> : goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
             status: statusBars.length > 0 ? <StatusBars bars={statusBars} /> : null,
             crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
             feed: <EventFeed lines={feed.lines} />,
