@@ -184,11 +184,11 @@ function DigPlay({ at, mine, room, other, guest, planning }: { at: Place; mine: 
   const factory = guest?.field != null;
   const onRestart = useCallback(() => void askRestart(again, at, factory), [again, at, factory]);
   if (guest?.dig) guest.dig.current = start;
-  return <DigView digging={digging} warning={warning ?? note} start={start} code={room?.code} near={home ? near : undefined} alone={!together} other={way ?? other} onRestart={onRestart} guest={guest} planning={planning} />;
+  return <DigView digging={digging} warning={warning ?? note} start={start} code={room?.code} near={home ? near : undefined} alone={!together} other={way ?? other} onRestart={onRestart} guest={guest} planning={planning} toFactory={home && !guest} />;
 }
 
 /** Die Stadt mit einem Werkort zum Graben, gleich woher er kommt: dieses Gerät oder eine Gruppe. */
-export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose, step }, warning, start, code, near, alone = true, other, onReport, onRestart, guest, planning }: {
+export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose, step }, warning, start, code, near, alone = true, other, onReport, onRestart, guest, planning, toFactory }: {
   digging: Omit<Digging, 'warning' | 'saves' | 'restart'>;
   warning?: string | undefined;
   start: { x: number; z: number; yaw: number };
@@ -203,6 +203,8 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
   onReport?: DigBinding['onReport'];
   onRestart?: (() => void) | undefined;
   guest?: DigGuest | undefined;
+  /** Nur gegraben, ohne Fabrik: Das Weltmenü führt zu „Meine Fabrik“. */
+  toFactory?: boolean;
   /** Geländeaufträge planen. */
   planning?: boolean;
 }) {
@@ -286,7 +288,7 @@ export function DigView({ digging: { work, bag, gear, make, chosen, dug, choose,
     () => ({ start, ...(guest?.dig ? { wegKnopf: false } : {}), inhalt: inhalt?.(ready) ?? null, ...(solids ? { solids } : {}), ...(frei ? { frei } : {}), ...(travel ? { travel } : {}), ...(context ? { context } : {}), ...(reise ? { reise } : {}), tasten, benutzen, ...(baut ? { baut } : {}) }),
     [start, guest?.dig, ready, inhalt, solids, frei, travel, context, reise, tasten, benutzen, baut],
   );
-  return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} />;
+  return <ConsoleWorld worldId={LOBBY_WORLD_ID} {...(code ? { code } : {})} werk={werk} graben={graben} covered={guest?.covered} {...(toFactory ? { toFactory } : {})} />;
 }
 
 /** Brustbild im Figuren-Look; ohne WebGL das gemalte. */
