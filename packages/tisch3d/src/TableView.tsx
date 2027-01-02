@@ -946,6 +946,8 @@ export interface TableViewProps {
   passive?: boolean;
   /** Ereignisse des letzten Zugs: Sie sagen dem Bewegungsplan, wer ausgespielt und wer den Stich bekommen hat. */
   events?: readonly GameEvent[];
+  /** Eine Figur soll groß angesehen werden (`TableObject.id`); ohne Angabe gibt es das nicht. */
+  onInspectFigure?: (figureId: string) => void;
 }
 
 /** Zusammengefasste unbewegte Teile; `version` ändert sich mit ihrem Inhalt. */
@@ -963,7 +965,7 @@ export function signOnly(spec: TableSpec): boolean {
   return spec.zones.some((z) => z.kind === 'sign') && spec.zones.every((z) => z.kind === 'sign' || z.kind === 'entry' || z.kind === 'buttons');
 }
 
-export function TableView({ onFocus, markers, spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events, hideOwnHand = false }: TableViewProps) {
+export function TableView({ onFocus, markers, spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures, passive = false, events, hideOwnHand = false, onInspectFigure }: TableViewProps) {
   const cardFlights = useCardFlights(spec, events, passive);
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
@@ -1358,7 +1360,7 @@ export function TableView({ onFocus, markers, spec, onMove, labels, intents, onS
           grab.begin(key, position[0], position[2], e);
         }}
       >
-        <FigureMesh figure={o} position={position} facing={0} lit={litKeys.has(key) || (path.length === 0 && starts.has(key))} selected={pathKeys.has(key)} onPress={active ? () => tap(o.spot) : undefined} hover={host.hover} />
+        <FigureMesh figure={o} position={position} facing={0} onInspect={onInspectFigure && (() => onInspectFigure(o.id))} lit={litKeys.has(key) || (path.length === 0 && starts.has(key))} selected={pathKeys.has(key)} onPress={active ? () => tap(o.spot) : undefined} hover={host.hover} />
       </group>
     );
   };
