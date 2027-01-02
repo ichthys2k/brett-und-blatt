@@ -1,7 +1,10 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { TILE_M, type Tree } from '@brett-und-blatt/gelaende';
-import { useDetailStufe } from '@brett-und-blatt/welt3d/boden';
+import { fingerGeraet, useDetailStufe } from '@brett-und-blatt/welt3d/boden';
+import { sparGeraet, useGrafik } from '@brett-und-blatt/welt3d/grafik';
+import { geteilteForm, type Ferne } from '../baum/form';
+import { NEUE_BAEUME, stufungFuer } from '../baum/wahl';
 import { BufferAttribute, Color, CylinderGeometry, Group, InstancedMesh, Object3D, type BufferGeometry } from 'three';
 import { forestSource, treePlace } from '../forst';
 import type { Relief } from '../relief';
@@ -28,9 +31,11 @@ export function stumpfForm(): BufferGeometry {
 }
 
 export function Forst({ relief }: { relief: Relief }) {
-  const weite = BAUM_WEITE[useDetailStufe()];
+  const detail = useDetailStufe();
+  const weite = BAUM_WEITE[detail];
+  const grafik = useGrafik();
   const gruppe = useRef<Group>(null);
-  const bau = useMemo(() => ({ formen: [stumpfForm(), buchenForm(), fichtenForm()] as const, stoff: baumStoff(FORST_NAH), laub: laubJetzt(), kacheln: new Map<string, { stand: string; boden: number; hoehen: string; netze: InstancedMesh[] }>() }), []);
+  const bau = useMemo(() => ({ formen: [stumpfForm(), buchenForm(), fichtenForm()] as const, stoff: baumStoff(FORST_NAH, { muster: !sparGeraet() }), laub: laubJetzt(), kacheln: new Map<string, { stand: string; boden: number; hoehen: string; netze: InstancedMesh[]; form: string; ferne: Ferne }>() }), []);
 
   const raeume = (key: string): void => {
     for (const m of bau.kacheln.get(key)?.netze ?? []) {
@@ -51,8 +56,23 @@ export function Forst({ relief }: { relief: Relief }) {
   );
 
   const takt = useRef(0);
-  useFrame(({ camera }) => {
+  useFrame(({ camera, gl }) => {
     takt.current = (takt.current + 1) % 8;
+    // Neue Bäume: je Kachel die Feinheit nach dem Abstand, mit etwas Spiel gegen Hin-und-her.
+    if (NEUE_BAEUME && takt.current === 2) {
+      const { guete, nah, mittel } = stufungFuer(sparGeraet() || detail === 'schlicht' || gl.xr.isPresenting, fingerGeraet(), grafik.weite);
+      for (const [key, kachel] of bau.kacheln) {
+        const komma = key.indexOf(',');
+        const ab = Math.hypot(camera.position.x - (Number(key.slice(0, komma)) + 0.5) * TILE_M, camera.position.z - (Number(key.slice(komma + 1)) + 0.5) * TILE_M) - TILE_M * 0.5;
+        const spiel = (grenze: number, fein: boolean) => grenze + (fein ? 2 : -2);
+        const ferne: Ferne = ab < spiel(nah, kachel.ferne === 'nah') ? 'nah' : ab < spiel(mittel, kachel.ferne !== 'fern') ? 'mittel' : 'fern';
+        const neu = `${ferne}|${guete}`;
+        if (kachel.form === neu) continue;
+        kachel.form = neu;
+        kachel.ferne = ferne;
+        for (const m of kachel.netze) if (m.userData.art > 0) m.geometry = geteilteForm(m.userData.art === 2 ? 'fichte' : 'buche', ferne, guete);
+      }
+    }
     const { forest, now, epoch } = forestSource;
     if (takt.current !== 5 || !gruppe.current || (!forest && bau.kacheln.size === 0)) return;
     const gebraucht = new Set<string>();
@@ -95,13 +115,14 @@ export function Forst({ relief }: { relief: Relief }) {
           m.setMatrixAt(i, o.matrix);
           m.setColorAt(i, art === 0 ? WEISS : kronenFarbe(krone, bau.laub));
         });
+        m.userData.art = art;
         m.matrixAutoUpdate = false;
         m.userData.keinSchattenwurf = true;
         m.computeBoundingSphere();
         gruppe.current!.add(m);
         return [m];
       });
-      bau.kacheln.set(key, { stand, boden, hoehen: unter(), netze });
+      bau.kacheln.set(key, { stand, boden, hoehen: unter(), netze, form: '', ferne: 'nah' });
     }
     for (const key of [...bau.kacheln.keys()]) if (!gebraucht.has(key)) raeume(key);
   });
