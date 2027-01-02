@@ -42,6 +42,12 @@ void main() {
 
 let installiert = false;
 
+/**
+ * Für Nachbearbeitungen, die Weltorte aus der Tiefe zurückrechnen: Dort steht der abgesenkte Punkt, der flache liegt um
+ * `wkK[0] * dot(weg.xz, weg.xz)` höher (`uniform float wkK[1];`, `weg` = Punkt minus Kamera).
+ */
+export const kruemmungUniform = { value: wkK };
+
 export const kruemmungDa = (): boolean => installiert;
 
 export function installiereKruemmung(): void {
