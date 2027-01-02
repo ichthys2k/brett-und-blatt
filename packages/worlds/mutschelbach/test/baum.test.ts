@@ -1,4 +1,4 @@
-// Probe `baum=neu`: Dreiecksbudgets je Stufe, gleiches Ergebnis bei gleichem Aufruf, Flächen richtig herum.
+// Probe Neue Bäume: Dreiecksbudgets je Stufe, gleiches Ergebnis bei gleichem Aufruf, Flächen richtig herum.
 import { describe, expect, it } from 'vitest';
 import { baumEigen, baumForm, dreiecke, type Art, type Ferne, type Guete } from '../src/baum/form';
 import { NEUE_BAEUME, stufungFuer } from '../src/baum/wahl';
@@ -11,8 +11,8 @@ const BUDGET: Record<Guete, Record<Ferne, readonly [number, number]>> = {
 const ARTEN: readonly Art[] = ['buche', 'fichte'];
 
 describe('Comic-Bäume', () => {
-  it('sind ohne Testschalter aus', () => {
-    expect(NEUE_BAEUME).toBe(false);
+  it('sind der Standard', () => {
+    expect(NEUE_BAEUME).toBe(true);
   });
 
   for (const art of ARTEN) {

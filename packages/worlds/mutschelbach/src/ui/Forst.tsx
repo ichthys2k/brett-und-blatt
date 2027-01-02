@@ -58,7 +58,7 @@ export function Forst({ relief }: { relief: Relief }) {
   const takt = useRef(0);
   useFrame(({ camera, gl }) => {
     takt.current = (takt.current + 1) % 8;
-    // `baum=neu`: je Kachel die Feinheit nach dem Abstand, mit etwas Spiel gegen Hin-und-her.
+    // Neue Bäume: je Kachel die Feinheit nach dem Abstand, mit etwas Spiel gegen Hin-und-her.
     if (NEUE_BAEUME && takt.current === 2) {
       const { guete, nah, mittel } = stufungFuer(sparGeraet() || detail === 'schlicht' || gl.xr.isPresenting, fingerGeraet(), grafik.weite);
       for (const [key, kachel] of bau.kacheln) {

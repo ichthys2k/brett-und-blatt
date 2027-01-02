@@ -1,5 +1,5 @@
 /*
- * Probe `baum=neu`: Comic-Bäume (Buche, Fichte) aus dem Rechner, ohne Bilddatei. Alles opake Dreiecke mit weichen Normalen
+ * Probe Neue Bäume: Comic-Bäume (Buche, Fichte) aus dem Rechner, ohne Bilddatei. Alles opake Dreiecke mit weichen Normalen
  * (wie von einer Kugel um die Krone) und einem Verlauf in den Vertexfarben (unten und innen dunkel, oben hell). Maße in
  * Kronen-Halbmessern wie die bisherigen Formen (`ui/Trauf.tsx`): Mitte der Krone im Ursprung, Stamm nach unten.
  * `aLeaf` ist 1 an der Krone (bekommt die Laubfarbe der Instanz) und 0 am Holz. Nur three, ohne DOM.

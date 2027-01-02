@@ -1,5 +1,5 @@
 /*
- * Stoff-Zusätze der Probe `baum=neu` (`baum/`): Holz behält seine Farbe, nahes Laub bekommt gemalte Blatttupfer (nur aus
+ * Stoff-Zusätze der Neue Bäume (`baum/`): Holz behält seine Farbe, nahes Laub bekommt gemalte Blatttupfer (nur aus
  * Rechnung, in Koordinaten der Form), und die grobe Fernform lässt die Bäume aus, die gerade fein gezeichnet werden.
  */
 import { Vector2, type MeshStandardMaterial } from 'three';

@@ -1,13 +1,13 @@
 /*
- * Testschalter `baum=neu` in der Adresse (z. B. `#/welt/mutschelbach?allein=1&baum=neu`): die neuen Comic-Bäume in drei
- * Feinheiten (`form.ts`, `ui/baumFern.ts`). Ohne ihn bleibt alles wie bisher. Festgelegt wird einmal beim Laden.
+ * Die Comic-Bäume in drei Feinheiten (`form.ts`, `ui/baumStufen.ts`) sind der Standard. Mit `baum=alt` in der Adresse
+ * (z. B. `#/welt/mutschelbach?allein=1&baum=alt`) stehen zum Vergleich die alten. Festgelegt wird einmal beim Laden.
  */
 
 import type { Guete } from './form';
 
 function gewaehlt(): boolean {
   const g = globalThis as { location?: { hash?: string; search?: string } };
-  return /[?&]baum=neu(&|$)/.test(`${g.location?.search ?? ''}${g.location?.hash ?? ''}`);
+  return !/[?&]baum=alt(&|$)/.test(`${g.location?.search ?? ''}${g.location?.hash ?? ''}`);
 }
 
 export const NEUE_BAEUME: boolean = gewaehlt();

@@ -1,5 +1,5 @@
 /*
- * Nahe und mittlere Bäume der Probe `baum=neu`: Je Art und Stufe ein gemeinsames `InstancedMesh`, das die Matrizen der
+ * Nahe und mittlere Bäume der Probe Neue Bäume: Je Art und Stufe ein gemeinsames `InstancedMesh`, das die Matrizen der
  * nahen Bäume aus den Feldern des Hangwalds übernimmt (höchstens vier Zeichenaufrufe mehr). Neu gefüllt wird nur, wenn die
  * Kamera einige Meter weiter ist oder sich im Wald etwas geändert hat (Abbau, Fällen); dabei entsteht kein Müll. Die
  * Felder selbst zeigen die grobe Fernform und lassen denselben Kreis aus (`baumStoff.ts`).

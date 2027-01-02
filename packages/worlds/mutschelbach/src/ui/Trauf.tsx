@@ -408,7 +408,7 @@ export function Trauf({ relief }: { relief: Relief }) {
     [netze],
   );
 
-  // `baum=neu`: nahe und mittlere Bäume in eigenen Netzen.
+  // Neue Bäume: nahe und mittlere Bäume in eigenen Netzen.
   const stufen = useMemo(() => {
     if (!NEUE_BAEUME || netze.length === 0) return null;
     const stoffe = { nah: baumStoff(undefined, { muster: !sparGeraet() }), mittel: baumStoff() };
