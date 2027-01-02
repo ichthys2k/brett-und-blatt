@@ -61,11 +61,14 @@ const rimProfile = (radius: number): Vector2[] =>
     [radius + 0.032, -0.012],
     [radius + 0.024, -0.04],
     [radius - 0.02, -0.046],
-  ].map(([x, y]) => new Vector2(x, y));
+  ]
+    .map(([x, y]) => new Vector2(x, y))
+    // LatheGeometry zeigt nur dann nach außen, wenn das Profil von unten nach oben läuft.
+    .reverse();
 
 export function Tischplatte({ radius, cloth, clothRadius = radius - 0.028 }: { radius: number; cloth: string; clothRadius?: number }) {
   const wood = useSurfaceMaps('eiche');
-  const rim = useSurfaceMaps('nussbaum', 16, 1);
+  const rim = useSurfaceMaps('eiche', 16, 1);
   const weave = useSurfaceMaps('tuch', 8);
   const face = useMemo(() => clothTexture(cloth), [cloth]);
   const profile = useMemo(() => rimProfile(radius), [radius]);
@@ -77,7 +80,7 @@ export function Tischplatte({ radius, cloth, clothRadius = radius - 0.028 }: { r
     <group>
       <mesh rotation={[0, Math.PI / 2, 0]} position={[0, -0.024, 0]} receiveShadow>
         <cylinderGeometry args={[radius - 0.01, radius - 0.04, 0.044, 72]} />
-        <Stoff {...wood} color="#b08a6a" roughness={0.6} />
+        <Stoff {...wood} color="#f0d2b0" roughness={0.6} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.0004, 0]} receiveShadow>
         <circleGeometry args={[inner, 72]} />
@@ -97,7 +100,7 @@ export function Tischplatte({ radius, cloth, clothRadius = radius - 0.028 }: { r
       )}
       <mesh receiveShadow>
         <latheGeometry args={[profile, 72]} />
-        <Stoff {...rim} color="#8a5a37" roughness={0.42} />
+        <Stoff {...rim} color="#d9a06c" roughness={0.42} />
       </mesh>
     </group>
   );
