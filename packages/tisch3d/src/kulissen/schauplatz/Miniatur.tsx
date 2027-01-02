@@ -9,6 +9,7 @@ import type { KulisseDoc } from '../diorama/doc';
 import { trayX } from '../marktplatz/Marktplatz';
 import { squareFootprint } from '../tischart';
 import type { BackdropProps } from '../types';
+import { Spieltisch } from './Spieltisch';
 
 export interface MiniaturVorgabe {
   id: string;
@@ -62,13 +63,7 @@ export function miniaturKulisse(v: MiniaturVorgabe): (props: BackdropProps) => R
                 <meshStandardMaterial color="#6b4526" roughness={0.7} />
               </mesh>
             ))}
-          {v.platte > 0 && (
-            // Tischplatte knapp unter der Spielfläche.
-            <mesh position={[0, -0.009, 0]} receiveShadow>
-              <cylinderGeometry args={[v.platte, v.platte, 0.012, 40]} />
-              <meshStandardMaterial color="#7a5130" roughness={0.75} />
-            </mesh>
-          )}
+          {v.platte > 0 && <Spieltisch platte={v.platte} spec={props.spec} />}
         </group>
       </>
     );
