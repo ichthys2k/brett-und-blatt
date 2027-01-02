@@ -1,5 +1,5 @@
 import { FIGURE_COLORS, FIGURE_SKIN } from '@brett-und-blatt/engine';
-import { KruemmungSzene, KruemmungTafel, useKruemmungProbe } from './KruemmungProbe';
+import { KruemmungSzene, KruemmungTafel, useKruemmung } from './KruemmungProbe';
 import { kruemme } from '@brett-und-blatt/welt3d/kruemmung';
 import { kenneyImBau } from '@brett-und-blatt/kenney3d';
 import type { RoomMessage } from '@brett-und-blatt/online';
@@ -2714,8 +2714,8 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
 
   const grafikMenue = useGrafikMenue();
   const dpr = useGrafikDpr();
-  // Weltkrümmung zum Ausprobieren, nur mit dem Testlink `kruemmung=…`.
-  const kruemmung = useKruemmungProbe();
+  // Weltkrümmung auf starken Geräten, mit dem Testlink `kruemmung=…` zum Vergleichen.
+  const kruemmung = useKruemmung();
   // --- Weltmenü: kurze Hauptseite, alles Weitere auf Unterseiten; jeder Ort steht nur einmal. ---
   const hinZu = (ankunft: readonly [number, number, number?]) => () => {
     golfEnde();
@@ -3030,9 +3030,9 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   return (
     <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} data-eigene-wege={werk?.wegKnopf === false ? '' : undefined} style={{ background: '#bfe3f2' }}>
       <WorldVrReturn store={vrStore} blocked={fensterOffen || Boolean(overlayOpen)} onEnter={enterVr} onError={(m) => push(m, 'warning')} />
-      {kruemmung && !vrPresenting && <KruemmungTafel probe={kruemmung} />}
+      {kruemmung.test && !vrPresenting && <KruemmungTafel probe={kruemmung} />}
       <Canvas camera={{ fov: KAMERA_FOV, near: 0.2, far: 4000 }} dpr={dpr} gl={FARBEN_GL}>
-        {kruemmung && <KruemmungSzene probe={kruemmung} aus={vrPresenting} />}
+        <KruemmungSzene probe={kruemmung} brille={vrPresenting} />
         <GrafikRegler />
         <Matrizen />
         <Leuchten />

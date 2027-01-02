@@ -1,5 +1,5 @@
 /*
- * Weltkrümmung (Probe, Testlink `kruemmung=…`): reine Rechnung ohne three. Die Welt bleibt flach, beim Zeichnen sinkt
+ * Weltkrümmung (Testlink `kruemmung=…`): reine Rechnung ohne three. Die Welt bleibt flach, beim Zeichnen sinkt
  * alles mit dem Abstand zur Kamera ab wie auf einer Kugel mit Radius R: um d² / (2R). `k` ist 1 / (2R), 0 = aus.
  */
 
@@ -12,6 +12,17 @@ export const KRUEMMUNG_STUFEN = [
 ] as const;
 
 export type KruemmungStufe = (typeof KRUEMMUNG_STUFEN)[number]['id'];
+
+/** So krumm ist Mutschelbach ohne Testlink. */
+export const KRUEMMUNG_STANDARD: KruemmungStufe = 'mittel';
+
+/**
+ * Welche Stärke gilt: ohne Testlink die Standardstärke, aber nur auf starken Geräten (Grafikstufe 2 und höher; Fire-Tablets
+ * und schwache Handys bleiben darunter). Mit Testlink gilt die Wahl auf der Tafel auf jedem Gerät. In der Brille nie.
+ */
+export function wirksameStufe(wahl: KruemmungStufe, testlink: boolean, grafikStufe: number, brille: boolean): KruemmungStufe {
+  return brille || (!testlink && grafikStufe < 2) ? 'aus' : wahl;
+}
 
 export const kVon = (stufe: KruemmungStufe): number => {
   const r = KRUEMMUNG_STUFEN.find((s) => s.id === stufe)!.radius;

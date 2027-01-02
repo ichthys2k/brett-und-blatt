@@ -13,7 +13,7 @@ export const RAIL_REACH = 100;
 const ARROW = { half: 3, low: 5.5, high: 12.5 } as const;
 
 /** `arrows`: die Lager unter den gelben Pfeilen; wer auf einen Pfeil zielt, meint sein Lager. `null`: nichts getroffen. */
-export function railTarget(works: Works, field: LiveField, arrows: readonly Point[], origin: Vector3, dir: Vector3, feet: Point): Point | 'far' | null {
+export function railTarget(works: Works, field: Pick<LiveField, 'cm'>, arrows: readonly Point[], origin: Vector3, dir: Vector3, feet: Point): Point | 'far' | null {
   const inReach = (p: Point): boolean => Math.hypot(p.x - feet.x, p.z - feet.z) <= RAIL_REACH;
   const aim = aimAt(works, origin, dir, feet, RAIL_REACH, field);
   const corner = aim && 'area' in aim ? works.hills[aim.area]!.area.corner : null;
