@@ -88,6 +88,29 @@ export interface PointsZone {
   takeLabel?: string;
   /** Wertiges Holzbrett im 3D-Tisch: gemalte Oberseite mit Intarsien, gefaste Kanten, Schatten. */
   finish?: BoardFinish;
+  /** Statt der Platte ein gewachsener Berg: Die Punkte liegen auf seiner Oberfläche (Rübenacker). */
+  hill?: HillSpec;
+}
+
+/**
+ * Runder Berg als Spielfeld, Mitte in (0, 0); Maße in Metern. Am Fuß bis `plate[0] / 2` liegt eine flache Wiese.
+ * Alles Veränderliche (Klappen, Maulwurfshügel, Drehung der Rübe) steht hier und damit in der Tischbeschreibung.
+ */
+export interface HillSpec {
+  /** Radius am Fuß, Radius der Kuppe und Höhe. */
+  foot: number;
+  top: number;
+  height: number;
+  /** Punkte des Wegs in Laufrichtung; er wird als Pfad mit Trittsteinen gezeichnet (Anfang und Ende ohne Stein). */
+  path: number[];
+  /** Klappen über Löchern: offen zeigt das Loch. */
+  doors?: { at: number; open: boolean }[];
+  /** Erdhügel neben Punkten (`size` 1 = gerade aufgeworfen, kleiner = kündigt sich an). */
+  mounds?: { at: number; size: number }[];
+  /** Zaunpfähle neben Punkten. */
+  posts?: number[];
+  /** Riesenrübe auf der Kuppe, `turned` = gedrehte Zwölftel. */
+  turnip?: { at: [number, number]; turned: number };
 }
 
 /** Verzierungen eines wertigen Bretts; Maße in Metern, [x, z] ab der Brettmitte. */

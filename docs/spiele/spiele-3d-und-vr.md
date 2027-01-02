@@ -485,7 +485,7 @@ Zeitstrahl, Wort-Salat, Zielzahl, Rechenmauer, Enten-Rallye und Schätzmeister h
   - **Marktstände:** die Stände als Reihen, die eigene Hand als Karten (Ware, Sterne); Karte antippen, an einen Stand legen als Knopf.
   - **Zehn Stufen:** eigene Hand, Stapel und Ablage in der Mitte, die ausgelegten Stufen als Reihen; Ziehen durch Antippen von Stapel oder Ablage, Abwerfen durch Antippen der Karte, der Rest als Knöpfe.
 - **VR-App und Web-3D:** Alle sieben Spiele laufen am Tisch statt auf der Tafel.
-- **Offen:** Rübenacker mit drehbarer Rübe und Maulwurf-Hügel (bisher Punkt mit Hinweis), Drachentürme in den Feldfarben, Flüsterwald mit Bäumen zum Anheben, Marktplatz mit Würfel und Betrieben als Plättchen, Zehn Stufen mit Mehrkartenauswahl für das Auslegen (bisher Knöpfe mit Zugtext).
+- **Offen:** Drachentürme in den Feldfarben, Flüsterwald mit Bäumen zum Anheben, Marktplatz mit Würfel und Betrieben als Plättchen, Zehn Stufen mit Mehrkartenauswahl für das Auslegen (bisher Knöpfe mit Zugtext).
 
 ### Stand S5 bis S10 insgesamt
 Spiele mit Tisch: alle Brett-, Karten-, Würfel- und Legespiele (S3, S4), Drachenspiel (S8), Reaktionsspiele (S5), Gesellschaftsspiele (S6), Narrenhof (S9) und die sieben Familienspiele (S10). **Ohne Tisch bleiben** die Spiele mit freien Antworten (S7: Zeitstrahl, Wort-Salat, Zielzahl, Rechenmauer, Enten-Rallye, Schätzmeister, Kategorien-Sprint), die Quiz-Hüllen (#974), Wissensrad, Rekordjahr und Solitär.
@@ -523,7 +523,7 @@ Noch offen (bleibt in #1025): Schiffe selbst aufstellen mit Sichtschutz (braucht
 
 **Bruchaufgaben der Enten-Rallye (3.12.2026, #1024):** Eingabeart `fraction` (`EntryZone.mode`, `parseFractionEntry` in `entry.ts`); der Wert `{ value, den? }` geht über `set.field` `*` in den Zug, im Web-3D als Feld „Bruch, z. B. 5/12“.
 
-**Weiterhin offen (braucht Test in der Brille oder eigene Gestaltung):** die körperlichen Fassungen (Wäscheleine, Rinne, Steine stapeln, Schätzglas); Greifen und Schütteln des Bechers mit Würfelphysik in VR; Angriffssprung, gemalte Wappentiere und Wegwischen im Drachenspiel; Narrenbühne: gemalte Boss-Porträts, Mehrspieler-Bühnen; Rübenacker mit drehbarer Rübe, Flüsterwald mit anhebbaren Bäumen, Marktplatz mit Würfel und Betrieben als Plättchen; geschlagene Figuren am Rand bei Vierer-Schach (Dame und Schach sind fertig); Figuren mit Charakter in VR; Wort Buchstabe für Buchstabe legen; Sanduhr bei Verboten!; beide Hände beim Kartenblitz; Nicht ärgern!: Figur auf das Ziel ziehen.
+**Weiterhin offen (braucht Test in der Brille oder eigene Gestaltung):** die körperlichen Fassungen (Wäscheleine, Rinne, Steine stapeln, Schätzglas); Greifen und Schütteln des Bechers mit Würfelphysik in VR; Angriffssprung, gemalte Wappentiere und Wegwischen im Drachenspiel; Narrenbühne: gemalte Boss-Porträts, Mehrspieler-Bühnen; Flüsterwald mit anhebbaren Bäumen, Marktplatz mit Würfel und Betrieben als Plättchen; geschlagene Figuren am Rand bei Vierer-Schach (Dame und Schach sind fertig); Figuren mit Charakter in VR; Wort Buchstabe für Buchstabe legen; Sanduhr bei Verboten!; beide Hände beim Kartenblitz; Nicht ärgern!: Figur auf das Ziel ziehen.
 
 ## 6u. Stand Kenney-Modelle für Plättchen (#1851, 20.12.2026)
 
