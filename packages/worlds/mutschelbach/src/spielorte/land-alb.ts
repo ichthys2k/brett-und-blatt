@@ -224,9 +224,25 @@ function geruest(): Bauwerk {
 }
 
 // ---------- Sigmaringen: Schloss auf dem Fels über der Donau ----------
+const SCHLOSS: Farbe = [238, 226, 200];
+
 function schlossSigmaringen(): Bauwerk[] {
+  const fels = [-18, -12, -6, 0, 6, 12, 18].map((x, i) => bunt(teil(NATUR, 'cliff_block_rock', x, 0, -20, [6.2, 7 + (i % 3) * 0.4, 13], 0, true), KALK));
+  // Die niedrigsten Felsblöcke sind 7 m hoch: So steht nichts über ihnen in der Luft.
+  const y = 7;
   return [
-    werk('schloss', werkTeil('schloss-sigmaringen', 0, 0)),
+    werk(
+      'schloss',
+      ...fels,
+      ...haus(-8, -21, 13, 8, 9, SCHLOSS, DACH, y),
+      ...haus(7, -20, 10, 6, 8, SCHLOSS, DACH, y),
+      ...turm(-18, -19, 5, 2, SCHLOSS, DACH, y, 4.6),
+      ...turm(1, -25, 5.6, 3, SCHLOSS, DACH, y, 5),
+      ...turm(15, -19, 4.6, 1, SCHLOSS, DACH, y, 4.6),
+      ...turm(19, -22, 3, 3, SCHLOSS, DACH, y, 3),
+      ...mast(1, -18, 9, ROT, 0, y),
+      ...[-22, 22].map((x) => natur('rock_tallA', x, -18, [4, 6, 6], true)),
+    ),
     werk(
       'donau',
       ...[-28, -20, -12, -4, 4, 12, 20, 28].map((x) => q(x, 0, -2, 8, 0.2, 7, WASSER)),

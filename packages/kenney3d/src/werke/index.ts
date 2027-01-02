@@ -4,12 +4,10 @@
  */
 import { castillo, pagode } from './ferne';
 import { pyramide, sphinx } from './giza';
-import { neckar } from './neckar';
 import { Netz } from './netz';
 import { hohentuebingen } from './portal';
-import { sigmaringen } from './sigmaringen';
 import { ulm } from './ulm';
-import { heuneburgMauerWerk, keltenhaus, pfahlbauten } from './vorzeit';
+import { heuneburgMauerWerk, keltenhaus } from './vorzeit';
 import { zollern, zollernMauer } from './zollern';
 
 export const WERK_KIT = 'werk';
@@ -18,13 +16,10 @@ const WERKE = {
   'ulmer-muenster': ulm,
   'burg-hohenzollern': zollern,
   'zollern-mauer': zollernMauer,
-  'schloss-sigmaringen': sigmaringen,
-  neckarfront: neckar,
   cheops: (b: Netz) => pyramide(b, 21, 13.4),
   chephren: (b: Netz) => pyramide(b, 16, 10.6, 0.24),
   mykerinos: (b: Netz) => pyramide(b, 11, 6.9),
   sphinx,
-  pfahlbauten,
   'heuneburg-mauer': heuneburgMauerWerk,
   keltenhaus,
   'el-castillo': castillo,
