@@ -15,13 +15,12 @@ function usePortrait(): boolean {
 }
 import { faceImageOf, faceOf, PAIR_SETS, spokenFaceOf } from '../content';
 import { learningReport, type PairsMove, type PairsState } from '../rules';
+import { SEAT_COLORS } from '../seatColors';
 import './styles.css';
 import { albumSpec } from './album';
 import { resolvePairClips, resolvePairImage, setPairClipResolver, setPairImageResolver } from './imageResolver';
 
 export { setPairClipResolver, setPairImageResolver };
-
-const SEAT_COLORS = ['#d6336c', '#1c7ed6', '#2f9e44', '#f08c00', '#7048e8', '#0c8599'];
 
 function Board({ view, legalMoves, onMove, hint, events }: BoardProps<PairsState, PairsMove>) {
   const playable = new Set(legalMoves.map((m) => m.card));

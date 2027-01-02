@@ -47,3 +47,19 @@ export function tableImage(key: string | undefined, onReady?: () => void): HTMLI
   if (onReady) entry.waiting.add(onReady);
   return null;
 }
+
+/**
+ * Formeln auf Karten (`\(…\)`, wie in Anki): Gesetzt wird in der App (KaTeX), die Karte bekommt ein fertiges Bild.
+ * Liefert `null`, solange noch gesetzt wird, und ruft dann `onReady`.
+ */
+export type TableFormulaPainter = (text: string, width: number, height: number, color: string, onReady: () => void) => HTMLCanvasElement | null;
+
+let painter: TableFormulaPainter | null = null;
+
+export function setTableFormulaPainter(next: TableFormulaPainter | null): void {
+  painter = next;
+}
+
+export function tableFormula(text: string, width: number, height: number, color: string, onReady: () => void): HTMLCanvasElement | null {
+  return painter ? painter(text, width, height, color, onReady) : null;
+}
