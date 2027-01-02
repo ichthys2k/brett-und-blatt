@@ -92,11 +92,13 @@ export interface WorldMenuProps {
   /** Escape und Start öffnen (Standard an). */
   hotkeys?: boolean;
   /**
-   * Taste E, in allen 3D-Welten gleich (#2577): Hat die Welt etwas zu benutzen, benutzt E es, sonst öffnet E das Menü; ein
-   * zweites E schließt das oberste Fenster. Die Welt sagt mit der Funktion, ob E gerade ihr gehört. `false`: E ist hier
-   * ganz vergeben (Beutel, Befehlstasten).
+   * Taste E (#2577): E benutzt, was vor einem steht; ein zweites E schließt das oberste Fenster. Das Weltmenü öffnet E nie.
+   * Die Welt sagt mit der Funktion, ob E gerade ihr gehört, dann bleibt `onTools` aus. `false`: E ist hier ganz vergeben
+   * (Beutel, Befehlstasten).
    */
   eKey?: false | (() => boolean);
+  /** E, wenn nichts davor liegt und kein Fenster offen ist: das Bau- und Werkzeugmenü der Welt. Das Weltmenü öffnet nur Esc. */
+  onTools?: (() => void) | undefined;
   /** Knopf selbst fest oben links setzen (Welten ohne `HudRoot`). */
   fixed?: boolean;
   /** Kleiner Knopf nur mit Symbolen (Handy). */
@@ -131,7 +133,7 @@ function closeWindow(win: HTMLElement): void {
 /** Nach dem Lösen des Mausfangs zählt Escape nicht als „Menü öffnen“ (der Browser gibt die Maus mit Escape frei). */
 const LOCK_GRACE_MS = 400;
 
-export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sections, pages, footer, open: openProp, onOpenChange, layout = true, hotkeys = true, eKey, fixed = false, compact, className = '' }: WorldMenuProps) {
+export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sections, pages, footer, open: openProp, onOpenChange, layout = true, hotkeys = true, eKey, onTools, fixed = false, compact, className = '' }: WorldMenuProps) {
   const [openOwn, setOpenOwn] = useState(false);
   const open = openProp ?? openOwn;
   const latest = useRef({ open, onOpenChange });
@@ -198,6 +200,8 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
 
   const eRef = useRef(eKey);
   eRef.current = eKey;
+  const toolsRef = useRef(onTools);
+  toolsRef.current = onTools;
   useEffect(() => {
     if (!hotkeys || typeof window === 'undefined') return;
     const onE = (event: KeyboardEvent) => {
@@ -210,7 +214,7 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
         if (latest.current.open && topWindow()?.matches('[data-hud-menu]')) setOpen(false);
         else if (before) {
           if (before.isConnected && before === topWindow()) closeWindow(before);
-        } else if (!topWindow()) setOpen(true);
+        } else if (!latest.current.open && !topWindow()) toolsRef.current?.();
       }, 0);
     };
     window.addEventListener('keydown', onE, true);
@@ -236,7 +240,7 @@ export function WorldMenu({ title, subtitle, onBack, backLabel = 'Zurück', sect
         {!small && <span>Menü</span>}
         {hotkeys && showsKeys && (
           <kbd className={`hud-key${small ? ' hud-key-corner' : ''}`} aria-hidden="true">
-            {eKey === false ? 'Esc' : 'E'}
+            Esc
           </kbd>
         )}
       </button>

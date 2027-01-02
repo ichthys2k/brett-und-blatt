@@ -222,6 +222,8 @@ export interface MutschelbachWorldViewProps {
     context?: () => boolean;
     /** „Benutzen“, wo die Welt selbst nichts anbietet (Lager der Fabrik öffnen). */
     benutzen?: (() => void) | undefined;
+    /** E, wenn nichts davor liegt: das Bau- und Werkzeugmenü der Fabrik. */
+    werkzeuge?: (() => void) | undefined;
     /** Die Figur baut gerade selbst (Fabrik aus der Figurensicht): Klick, „Benutzen“, Ortstafel, Antippen von Figuren, Beutel und
      * Graben ruhen; Laufen, Springen, Zoom, Karte und Menü bleiben. */
     baut?: boolean;
