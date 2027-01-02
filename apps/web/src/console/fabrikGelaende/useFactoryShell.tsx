@@ -25,6 +25,8 @@ import { WorldBuild } from './WorldBuild';
 import { HANG, type Hill } from '@brett-und-blatt/fabrik-gelaende/hill';
 import { samplesAt } from '@brett-und-blatt/fabrik-gelaende/trade';
 import { WARES } from '@brett-und-blatt/fabrik';
+import { lagerOrt } from '@brett-und-blatt/fabrik-gelaende/baustellen';
+import { CELL_M } from '@brett-und-blatt/gelaende';
 import { factorySolids } from './worldSolids';
 import '../echazwerk/echazwerk.css';
 import './hillFactory.css';
@@ -200,26 +202,34 @@ export function useFactoryShell(
   const reise = useRef<((at: { x: number; z: number; yaw: number }) => void) | null>(null);
   const digs = useRef(false);
   /*
-   * „Bauen“ und „Gleise verlegen“ von unterwegs: erst hinreisen, dann gleich öffnen, statt ein zweites Tippen zu verlangen.
+   * „Bauen“, „Gleise verlegen“ und „Lager“ von anderswo: erst hinreisen, dann gleich öffnen, statt ein zweites Tippen zu verlangen.
    * Kommt man nicht an, verfällt der Wunsch.
    */
-  const [wish, setWish] = useState<'build' | 'rail' | null>(null);
+  const [wish, setWish] = useState<'build' | 'rail' | 'store' | null>(null);
   const openRail = useRef<(() => void) | null>(null);
-  const goTo = useCallback((next: 'build' | 'rail') => {
+  const goTo = useCallback((next: 'build' | 'rail' | 'store', at: { x: number; z: number; yaw: number } = FACTORY_SPOT) => {
     setWish(next);
-    reise.current?.(FACTORY_SPOT);
+    reise.current?.(at);
   }, []);
+  /** Vor kein Lager gestellt: ans Baulager des nächsten Platzes, von dort öffnet es sich. */
+  const toStore = (): void => {
+    const hill = current.current?.runner.works.hills[nearest];
+    if (!hill) return;
+    const { i, j } = lagerOrt(hill.area);
+    goTo('store', { x: i * CELL_M, z: j * CELL_M, yaw: 0 });
+  };
   useEffect(() => {
     if (!wish) return undefined;
-    if (offered) {
+    if (wish === 'store' ? before && offered : offered) {
       setWish(null);
       if (wish === 'build') build();
-      else openRail.current?.();
+      else if (wish === 'rail') openRail.current?.();
+      else benutzen();
       return undefined;
     }
     const drop = window.setTimeout(() => setWish(null), 3000);
     return () => window.clearTimeout(drop);
-  }, [wish, offered, build]);
+  }, [wish, offered, build, before, benutzen]);
   /** Wechselt der Baumodus auf einen fernen Platz, geht die Figur mit: Nur um sie herum zeichnet die Welt den Boden genau. */
   const go = useCallback((area: number) => {
     const hill = current.current?.runner.works.hills[area];
@@ -283,7 +293,7 @@ export function useFactoryShell(
             toDig={() => game.dig.current && reise.current?.(game.dig.current)}
             toBuild={() => goTo('build')}
             toRail={() => goTo('rail')}
-            toStore={() => reise.current?.(FACTORY_SPOT)}
+            toStore={toStore}
             build={offered ? build : null}
             store={before && offered ? benutzen : null}
             hasRail={game.hasRail}

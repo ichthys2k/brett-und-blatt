@@ -67,6 +67,12 @@ export function stepsOf(move: FactoryMove, works: Works): StepId[] {
   return mason && (mason.near.length > 0 || beside(works, move.area, move.at)) ? ['mason'] : [];
 }
 
+/** Die Häuser, die in der Beispielfabrik schon stehen (Ecke je Haus), am Hang und am Talplatz. */
+const EXAMPLE_HOUSES: readonly [readonly (readonly [number, number])[], readonly (readonly [number, number])[]] = [
+  [[46, 40], [54, 40], [40, 32], [50, 64], [74, 54], [24, 44]],
+  [[22, 14], [26, 14]],
+];
+
 type House = Extract<FactoryMove, { k: 'house' }>;
 
 /** Ist das eine eigene Baustelle? Allein sind es alle. */
@@ -113,13 +119,24 @@ function beside(works: Works, area: number, cell: number): boolean {
 /** Steht das Ziel des Schritts schon, etwa weil jemand aus der Gruppe es gebaut hat? */
 export function goalMet(id: StepId, works: Works, purse: Purse | null = null): boolean {
   const [hang, valley] = [works.hills[0]!.site, works.hills[1]!.site];
-  const has = (site: typeof hang, fits: (type: number) => boolean): boolean => [...site.buildings.values()].some((b) => fits(b.type.id));
+  // Was schon die Beispielfabrik mitbringt, hat niemand gebaut: Dafür bietet Mats kein „Weiter“ an.
+  const given = (site: typeof hang): Set<number> => {
+    const area = site === hang ? 0 : 1;
+    const ids = EXAMPLE_HOUSES[area].map(([x, y]) => site.owner[y * works.hills[area]!.area.side + x]!);
+    // Nur wenn alle dastehen, ist es die Beispielfabrik; sonst hat jemand selbst an eine dieser Stellen gebaut.
+    return new Set(ids.every((id) => site.buildings.has(id)) ? ids : []);
+  };
+  const own = (site: typeof hang, fits: (type: number) => boolean): number[] => {
+    const skip = given(site);
+    return [...site.buildings.keys()].filter((id) => !skip.has(id) && fits(site.buildings.get(id)!.type.id));
+  };
+  const has = (site: typeof hang, fits: (type: number) => boolean): boolean => own(site, fits).length > 0;
   const store = (type: number): boolean => BUILDINGS[type]!.kind === 'store';
   switch (id) {
     case 'wood': return purse === null || goalMet('quarry', works) || lacking(hang, purse, { houses: [[BUILDING.quarry, 1]], belts: 0 }, around(works, works.hills[0]!.area)) === null;
     case 'quarry': return has(hang, (t) => t === BUILDING.quarry);
     case 'store': return has(hang, store);
-    case 'belt': return hang.lanes.some((lane) => lane !== 0);
+    case 'belt': return own(hang, (t) => t === BUILDING.quarry).some((id) => beside(works, 0, hang.owner.indexOf(id)));
     case 'mason': return has(hang, (t) => t === BUILDING.stonemason);
     case 'valley': return has(valley, store);
     case 'line': return works.lines().length > 0;

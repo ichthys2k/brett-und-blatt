@@ -41,7 +41,7 @@ export function FactoryBar({ at, toDig, toBuild, toRail, toStore, build, store, 
       {slot('bauen', `Bauen${build ? buildHint : ''}`, build ?? toBuild, 'zum-bauen')}
       {plan && slot('ebnen', 'Gelände', plan, 'zum-gelaende')}
       {rail ?? (hasRail && at !== 'factory' && slot('bahn', 'Gleise verlegen', toRail, 'zu-den-gleisen'))}
-      {slot('stack-yard', `Lager${store ? storeHint : ''}`, store ?? (at === 'factory' ? null : toStore), 'lager')}
+      {slot('stack-yard', `Lager${store ? storeHint : ''}`, store ?? toStore, 'lager')}
     </nav>
   );
 }
