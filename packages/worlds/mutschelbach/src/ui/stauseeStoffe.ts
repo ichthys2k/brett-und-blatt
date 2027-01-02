@@ -182,9 +182,9 @@ const WASSER_FEIN = /* glsl */ `#include <color_fragment>
   vec3 grund = mix(vec3(0.09, 0.50, 0.56), vec3(0.025, 0.29, 0.48), smoothstep(2.0, 4.0, tief));
   grund = mix(grund, vec3(0.010, 0.17, 0.37), smoothstep(8.0, 11.0, tief));
   vec4 w = stWasser(uKachel, grund, blick, welle, vOrt, uZeit, fern);
-  vec2 schaum = stSchaum(vRand, texture2D(uKachel, vOrt / 5.5 + vec2(uZeit * 0.02, 0.0)).a - 0.5, uZeit);
+  float schaum = stSchaum(vRand, texture2D(uKachel, vOrt / 5.5 + vec2(uZeit * 0.02, 0.0)).a - 0.5, uZeit);
   diffuseColor.rgb = stSchaumAuf(w.rgb, schaum);
-  diffuseColor.a = max(mix(0.8, 0.95, smoothstep(0.0, 7.0, vRand)), max(schaum.x, w.a));
+  diffuseColor.a = max(mix(0.8, 0.95, smoothstep(0.0, 7.0, vRand)), max(schaum, w.a));
 }`;
 
 /**

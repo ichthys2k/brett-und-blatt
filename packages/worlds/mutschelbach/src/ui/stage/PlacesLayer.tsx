@@ -22,7 +22,6 @@ import { Mats } from '../Mats';
 import type { Welt } from '../../welt';
 import type { SceneProps, FigureState, StageSight } from './types';
 import type { ComponentProps } from 'react';
-import type { KenneyOutline } from '@brett-und-blatt/kenney3d';
 
 export interface GameSitesLayerProps {
   golf: SceneProps['golf'];
@@ -42,7 +41,7 @@ export interface GameSitesLayerProps {
   state: RefObject<FigureState>;
   /** Diesen Sprung hat das Spiel am Ball selbst ausgelöst. */
   golfSprung: RefObject<boolean>;
-  kontur: KenneyOutline | undefined;
+  figurKontur: boolean;
   specOf: ComponentProps<typeof Golf>['specOf'];
   onAmAbschlag: ComponentProps<typeof Golf>['onSteht'];
   /** Sichtweiten und Zellen nach Gerät und Grafikstufe. */
@@ -51,7 +50,7 @@ export interface GameSitesLayerProps {
 }
 
 /** Spielorte der Stadt: Minigolf, Rübenhügel, Turm und Stausee. */
-export function GameSitesLayer({ golf, acker, turm, see, sozial, vr, spec, zoomRef, warpRef, onSound, golfLage, golfDeko, welt, state, golfSprung, kontur, specOf, onAmAbschlag, sicht, sparsam }: GameSitesLayerProps) {
+export function GameSitesLayer({ golf, acker, turm, see, sozial, vr, spec, zoomRef, warpRef, onSound, golfLage, golfDeko, welt, state, golfSprung, figurKontur, specOf, onAmAbschlag, sicht, sparsam }: GameSitesLayerProps) {
   return (
     <>
       <Suspense fallback={null}>
@@ -70,7 +69,7 @@ export function GameSitesLayer({ golf, acker, turm, see, sozial, vr, spec, zoomR
           poseOf={sozial.poseOf}
           vr={vr.presenting}
           spec={spec}
-          outline={Boolean(kontur)}
+          outline={figurKontur}
           specOf={specOf}
           onSteht={onAmAbschlag}
           {...(onSound ? { onSound } : {})}
@@ -97,7 +96,6 @@ export interface StoryPlacesLayerProps {
   vrGasthof: ComponentProps<typeof KenneyMerged>['placements'];
   /** Sichtweiten und Zellen nach Gerät und Grafikstufe. */
   sicht: StageSight;
-  kontur: KenneyOutline | undefined;
   muehlenBau: SceneProps['muehle']['bau'];
   story: SceneProps['muehle']['story'];
   marktBau: SceneProps['markt']['bau'];
@@ -113,21 +111,21 @@ export interface StoryPlacesLayerProps {
 }
 
 /** Orte der Stadt: Schilder, Rathaus, Gasthof, Geschichtsorte, Aufträge und Tore. */
-export function StoryPlacesLayer({ welt, tag, schilder, vr, stadtFokus, mitmachen, vrGasthof, sicht, kontur, muehlenBau, story, marktBau, marktStory, glockenBau, glockeStory, froschBau, froschStory, auftraege, state, tore }: StoryPlacesLayerProps) {
+export function StoryPlacesLayer({ welt, tag, schilder, vr, stadtFokus, mitmachen, vrGasthof, sicht, muehlenBau, story, marktBau, marktStory, glockenBau, glockeStory, froschBau, froschStory, auftraege, state, tore }: StoryPlacesLayerProps) {
   return (
     <>
       <OrteZeichnung relief={welt.relief} tag={tag} schilder={schilder} />
       <RathausInnen vr={vr.presenting} focusRef={stadtFokus} />
       {mitmachen.gasthof && (
         <>
-          <KenneyMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />
+          <KenneyMerged placements={vrGasthof} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} />
           <Gaeste gasthof={mitmachen.gasthof} fest={mitmachen.fest} weit={vr.presenting ? 22 : undefined} />
           {mitmachen.fest && <Konfetti x={mitmachen.gasthof.x + 6} y={mitmachen.gasthof.y} z={mitmachen.gasthof.z} />}
           </>
         )}
         {muehlenBau && story && (
           <>
-            {!vr.presenting && <KenneyMerged placements={muehlenBau.teile} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} outline={kontur} />}
+            {!vr.presenting && <KenneyMerged placements={muehlenBau.teile} cellSize={sicht.zelleNah} focusRef={stadtFokus} maxDistance={sicht.nah} />}
             <MuehleZeichnung muehle={muehlenBau} offen={story.offen} gans={story.gans} ziele={story.ziele} vr={vr.presenting} />
           </>
         )}

@@ -13,17 +13,17 @@ import { Kaesten, type Look } from './kartenTeile';
 
 /** Farben in der Art der Kenney-Palette. Was hier fehlt (`kiste`, `fass`, `dachkern`), zeichnet die Zierde oder niemand. */
 const LOOKS: Record<string, Look> = {
-  mauer: { color: '#b9bfcc', muster: 'quader', kalk: true, kanten: true },
+  mauer: { color: '#b9bfcc', muster: 'quader', kalk: true },
   turm: { color: '#cdd2dd', muster: 'quader', kalk: true },
-  palas: { color: '#eadfc6', muster: 'quader', kalk: true, kanten: true },
-  kapelle: { color: '#f0d9b8', muster: 'quader', kalk: true, kanten: true },
-  altar: { color: '#f4f1e8', muster: 'quader', kanten: true },
+  palas: { color: '#eadfc6', muster: 'quader', kalk: true },
+  kapelle: { color: '#f0d9b8', muster: 'quader', kalk: true },
+  altar: { color: '#f4f1e8', muster: 'quader' },
   dach: { color: '#d9745a', muster: 'ziegel' },
-  holz: { color: '#c98f56', muster: 'bretter', kanten: true },
+  holz: { color: '#c98f56', muster: 'bretter' },
   hof: { color: '#cbb995', muster: 'pflaster' },
   fels: { color: '#a1958a', muster: 'quader' },
   grund: { color: '#8f8a7c', muster: 'pflaster' },
-  rand: { color: '#8d8378', muster: 'fels', kanten: true },
+  rand: { color: '#8d8378', muster: 'fels' },
   sockel: { color: '#80786f', muster: 'fels' },
   wiese: { color: '#93c47a', muster: 'fels' },
 };

@@ -11,10 +11,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  EdgesGeometry,
   Group,
-  InstancedBufferAttribute,
-  type InterleavedBufferAttribute,
   Matrix3,
   Matrix4,
   Mesh,
@@ -31,10 +28,7 @@ import { BLENDE_BREITE, mitBlende } from './blende';
 import { mitBodenDetail } from './bodenDetail';
 import { mitFels } from './fels';
 import { mitWetter } from './wetter';
-import { mitWind, mitWindKontur, wiegenVon } from './wind';
-import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
-import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { mitWind, wiegenVon } from './wind';
 
 import { groupPlacementsByCell, kenneyKey, type KenneyPlacement } from './light';
 import { loadKenneyModel, placementMatrix, type KenneyModelData } from './KenneyParts';
@@ -75,28 +69,6 @@ function texturePixels(tex: Texture | null | undefined): { data: Uint8ClampedArr
 }
 
 const tmpColor = new Color();
-const edgeCache = new Map<string, Float32Array>();
-
-/** Harte Kanten eines Modells (ab 30° Knick) als Streckenpaare im Modellraum, je Modell einmal gerechnet. */
-function modelEdges(key: string, parts: readonly BakedPart[]): Float32Array {
-  const known = edgeCache.get(key);
-  if (known) return known;
-  const all: number[] = [];
-  for (const part of parts) {
-    const geo = new BufferGeometry();
-    geo.setAttribute('position', new BufferAttribute(part.positions, 3));
-    geo.setIndex(new BufferAttribute(part.indices, 1));
-    const edges = new EdgesGeometry(geo, 30);
-    const pos = edges.getAttribute('position');
-    for (let i = 0; i < pos.count; i += 1) all.push(pos.getX(i), pos.getY(i), pos.getZ(i));
-    edges.dispose();
-    geo.dispose();
-  }
-  const out = Float32Array.from(all);
-  edgeCache.set(key, out);
-  return out;
-}
-
 const massCache = new Map<string, { unten: number; hoch: number; breit: number }>();
 
 /** Fuß, Höhe und größter Abstand von der Achse eines Modells (Modellraum), je Modell einmal gerechnet. */
@@ -127,64 +99,6 @@ function wiegeEcken(p: KenneyPlacement, parts: readonly BakedPart[], world: Matr
   const spitze = Math.min(w.hoechstens, hochWelt * w.anteil);
   if (w.tuch) return (x, y, z) => (breit > 0 && y - unten > hoch * 0.5 ? spitze * (Math.hypot(x, z) / breit) ** 2 : 0);
   return (_x, y) => spitze * ((y - unten) / hoch) ** 2;
-}
-
-/** Die Kanten aller umrandeten Platzierungen einer Zelle als ein Linien-Netz; `null`, wenn nichts zu umranden ist. */
-function mergeEdges(list: readonly KenneyPlacement[], baked: ReadonlyMap<string, BakedPart[]>): LineSegmentsGeometry | null {
-  const chunks: Float32Array[] = [];
-  const winde: Float32Array[] = [];
-  const spans: Span[] = [];
-  const world = new Matrix4();
-  const v = new Vector3();
-  let length = 0;
-  for (const p of list) {
-    const key = kenneyKey(p);
-    const source = modelEdges(key, baked.get(key) ?? []);
-    placementMatrix(p, world);
-    const chunk = new Float32Array(source.length);
-    const wiege = wiegeEcken(p, baked.get(key) ?? [], world);
-    const wind = new Float32Array(source.length / 3);
-    for (let i = 0; i < source.length; i += 3) {
-      if (wiege) wind[i / 3] = wiege(source[i]!, source[i + 1]!, source[i + 2]!);
-      v.fromArray(source, i).applyMatrix4(world).toArray(chunk, i);
-    }
-    winde.push(wind);
-    spans.push({ x: p.pos[0], z: p.pos[2], from: length, count: chunk.length });
-    chunks.push(chunk);
-    length += chunk.length;
-  }
-  if (length === 0) return null;
-  const positions = new Float32Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    positions.set(chunk, offset);
-    offset += chunk.length;
-  }
-  const wind = new Float32Array(length / 3);
-  let ecke = 0;
-  for (const w of winde) {
-    wind.set(w, ecke);
-    ecke += w.length;
-  }
-  const geo = new LineSegmentsGeometry().setPositions(positions);
-  const start = new Float32Array(wind.length / 2);
-  const ende = new Float32Array(wind.length / 2);
-  for (let i = 0; i < start.length; i += 1) {
-    start[i] = wind[i * 2]!;
-    ende[i] = wind[i * 2 + 1]!;
-  }
-  geo.setAttribute('instanceWiegenStart', new InstancedBufferAttribute(start, 1));
-  geo.setAttribute('instanceWiegenEnd', new InstancedBufferAttribute(ende, 1));
-  geo.userData.spans = spans;
-  return geo;
-}
-
-/** Tuschekontur wie beim Bastelbogen: welche Teile, welche Farbe, wie breit (Bildpunkte) und wie weit sichtbar (Meter). */
-export interface KenneyOutline {
-  color: string;
-  width: number;
-  maxDistance: number;
-  matches: (placement: KenneyPlacement) => boolean;
 }
 
 /** Rechnet ein geladenes Modell einmal in Modellraum-Teilnetze mit Vertex-Farben um. */
@@ -323,27 +237,24 @@ function applySieve(mesh: Mesh, sieve: KenneySieve, gone: KenneyGone | undefined
   mesh.visible = n > 0;
 }
 
-/** Wo ein Teil im Netz seiner Zelle liegt: erste Zahl und Anzahl im Index oder in den Kanten; `kept` hält, was dort stand. */
+/** Wo ein Teil im Netz seiner Zelle liegt: erste Zahl und Anzahl im Index; `kept` hält, was dort stand. */
 interface Span {
   x: number;
   z: number;
   from: number;
   count: number;
-  kept?: Float32Array | Uint32Array;
+  kept?: Uint32Array;
 }
 
-/** Kanten verschwinden so tief unter der Welt. */
-const BELOW = -1e5;
-
-/** Nimmt gefällte Teile aus einem Netz oder seinen Kanten und stellt sie wieder her. */
-function applyGone(spans: readonly Span[], gone: KenneyGone, target: { array: ArrayLike<number>; addUpdateRange(from: number, count: number): void; needsUpdate: boolean }, blank: number): void {
-  const array = target.array as Float32Array | Uint32Array;
+/** Nimmt gefällte Teile aus einem Netz und stellt sie wieder her. */
+function applyGone(spans: readonly Span[], gone: KenneyGone, target: { array: ArrayLike<number>; addUpdateRange(from: number, count: number): void; needsUpdate: boolean }): void {
+  const array = target.array as Uint32Array;
   for (const s of spans) {
     const away = gone.has(s.x, s.z);
     if (away === (s.kept !== undefined)) continue;
     if (away) {
       s.kept = array.slice(s.from, s.from + s.count);
-      array.fill(blank, s.from, s.from + s.count);
+      array.fill(0, s.from, s.from + s.count);
     } else {
       array.set(s.kept!, s.from);
       delete s.kept;
@@ -453,8 +364,6 @@ export interface KenneyMergedProps {
   receiveShadow?: boolean;
   /** Meldet einmal, wenn alle Zellen gebaut sind (Zellen, Dreiecke). */
   onReady?: (info: { cells: number; triangles: number }) => void;
-  /** Konturen um ausgewählte Teile (ein weiterer Zeichenaufruf je Zelle). Muss stabil bleiben (außerhalb der Komponente anlegen). */
-  outline?: KenneyOutline;
   /** Pflaster, Gras und Korn auf den Flächen (`mitBodenDetail`); in VR weglassen. */
   detail?: boolean;
   /** An `maxDistance` weich im Raster ausblenden (`blende.ts`), statt ganze Zellen hart wegzuschalten. */
@@ -473,7 +382,7 @@ export function kenneyImBau(): number {
 }
 
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
-export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, outline, detail = false, blenden = false, gone, sieve }: KenneyMergedProps) {
+export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady, detail = false, blenden = false, gone, sieve }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => {
     const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
@@ -500,8 +409,6 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
   // Schatten wiegen mit: eigener Tiefen-Stoff für Netze, die sich im Wind bewegen (wirkt nur, wo Schatten gezeichnet werden).
   const tiefe = useMemo(() => mitWind(new MeshDepthMaterial()), []);
   useEffect(() => () => tiefe.dispose(), [tiefe]);
-  const lineMaterial = useMemo(() => (outline ? mitWindKontur(new LineMaterial({ color: outline.color, linewidth: outline.width, fog: true })) : null), [outline]);
-  useEffect(() => () => lineMaterial?.dispose(), [lineMaterial]);
 
   useEffect(() => {
     let alive = true;
@@ -545,17 +452,6 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
         if (geo.getAttribute('aWiegen')) mesh.customDepthMaterial = tiefe;
         mesh.userData.cellCenter = [(cell.cx + 0.5) * cellSize, (cell.cz + 0.5) * cellSize];
         g.add(mesh);
-        if (outline && lineMaterial) {
-          const edges = mergeEdges(cell.list.filter(outline.matches), baked);
-          if (edges) {
-            const lines = new LineSegments2(edges, lineMaterial);
-            lines.name = `kenney-kontur-${cell.key}`;
-            lines.matrixAutoUpdate = false;
-            lines.userData.cellCenter = mesh.userData.cellCenter;
-            lines.userData.outline = true;
-            g.add(lines);
-          }
-        }
       }
       for (const [key, n] of netze.current) if (neu.get(key)?.geo !== n.geo) n.geo.dispose();
       netze.current = neu;
@@ -567,16 +463,7 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       fertig();
     };
     // `onReady` ist nur eine Meldung; neu gebaut wird bei anderen Platzierungen oder Zellen.
-  }, [placements, cellSize, material, castShadow, receiveShadow, outline, lineMaterial]);
-
-  // Die Linien-Netze gehören nicht zum Zwischenspeicher: beim Austausch freigeben.
-  useEffect(
-    () => () =>
-      group?.children.forEach((child) => {
-        if (child.userData.outline) (child as LineSegments2).geometry.dispose();
-      }),
-    [group],
-  );
+  }, [placements, cellSize, material, castShadow, receiveShadow]);
 
   const applied = useRef<{ group: Group | null; version: number }>({ group: null, version: 0 });
   const gesiebt = useRef<{ group: Group | null; version: string }>({ group: null, version: '' });
@@ -585,20 +472,14 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       const version = `${sieve.version}|${gone?.version ?? 0}`;
       if (gesiebt.current.group === group && gesiebt.current.version === version) return;
       gesiebt.current = { group, version };
-      for (const child of group.children) {
-        // Konturen bleiben stehen (nur Gefälltes verschwindet): weggelassen werden die Flächen.
-        if (!child.userData.outline) applySieve(child as Mesh, sieve, gone);
-        else if (gone) applyGone((child as Mesh).geometry.userData.spans as Span[], gone, ((child as Mesh).geometry.getAttribute('instanceStart') as InterleavedBufferAttribute).data, BELOW);
-      }
+      for (const child of group.children) applySieve(child as Mesh, sieve, gone);
       return;
     }
     if (!group || !gone || (applied.current.group === group && applied.current.version === gone.version)) return;
     applied.current = { group, version: gone.version };
     for (const child of group.children) {
       const geo = (child as Mesh).geometry;
-      const spans = geo.userData.spans as Span[];
-      if (child.userData.outline) applyGone(spans, gone, (geo.getAttribute('instanceStart') as InterleavedBufferAttribute).data, BELOW);
-      else applyGone(spans, gone, geo.getIndex()!, 0);
+      applyGone(geo.userData.spans as Span[], gone, geo.getIndex()!);
     }
   });
 
@@ -613,10 +494,9 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
     const innen = Math.max(0, grenze - BLENDE_BREITE - cellSize * 0.71);
     for (const child of group.children) {
       const [cx, cz] = child.userData.cellCenter as [number, number];
-      const limit = child.userData.outline && outline ? Math.min(reach2, (outline.maxDistance + cellSize * 0.71) ** 2) : reach2;
       const d2 = (cx - fx) ** 2 + (cz - fz) ** 2;
-      child.visible = d2 <= limit && (child as Mesh).geometry.drawRange.count !== 0;
-      if (rand && !child.userData.outline) (child as Mesh).material = d2 > innen * innen ? rand.material : material;
+      child.visible = d2 <= reach2 && (child as Mesh).geometry.drawRange.count !== 0;
+      if (rand) (child as Mesh).material = d2 > innen * innen ? rand.material : material;
     }
   });
 

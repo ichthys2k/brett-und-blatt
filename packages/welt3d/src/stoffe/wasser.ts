@@ -1,6 +1,6 @@
 /*
  * Das Wasser aller Welten: bewegte Wellennormale, Spiegelung des Himmels nach Blickwinkel, gezeichnete Wellenstriche,
- * Glanzflecken und Schaum mit Tuschelinie, flach wie die übrigen Welten. Selbst gerechnet statt beleuchtet, alle Farben
+ * Glanzflecken und Schaum, flach wie die übrigen Welten. Selbst gerechnet statt beleuchtet, alle Farben
  * hängen an der Himmelshelligkeit: Nachts leuchtet nichts. Keine zusätzlichen Zeichenaufrufe, Dateien oder Zielbilder.
  */
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, MeshLambertMaterial } from 'three';
@@ -12,7 +12,7 @@ import { GLSL_WELLEN } from './wellen';
 /**
  * Braucht `GLSL_HIMMEL`. `stDaemmer(farbe)`: Farbe bei der Himmelshelligkeit, nachts kühl und dunkel.
  * `stWasser(…)`: xyz = Wasserfarbe mit Wellen (`welle` aus `stWellen`), Himmel und Glanz; w = Anteil der Spiegelung.
- * `stSchaumAuf(farbe, schaum)`: Schaum und Tuschelinie aus `stSchaum` darauf. `stFernWasser`: dasselbe ohne Wellen für
+ * `stSchaumAuf(farbe, schaum)`: Schaum aus `stSchaum` darauf. `stFernWasser`: dasselbe ohne Wellen für
  * ferne Flüsse, ohne Texturzugriff.
  */
 export const GLSL_WASSER = /* glsl */ `
@@ -38,9 +38,8 @@ vec4 stWasser(sampler2D kachel, vec3 grund, vec3 blick, vec4 welle, vec2 ort, fl
   c += stGlanz(r, 130.0) * 0.55 * fern;
   return vec4(c, spiegel);
 }
-vec3 stSchaumAuf(vec3 c, vec2 schaum) {
-  c = mix(c, c * 0.45, schaum.y * 0.8);
-  return mix(c, stDaemmer(vec3(0.87, 0.94, 0.97)), schaum.x);
+vec3 stSchaumAuf(vec3 c, float schaum) {
+  return mix(c, stDaemmer(vec3(0.87, 0.94, 0.97)), schaum);
 }
 vec3 stFernWasser(vec3 grund, vec3 blick) {
   /* Mittlere Tiefe wie bei wasserStoff ohne Ufer. */
@@ -76,9 +75,9 @@ const WASSER = /* glsl */ `#include <color_fragment>
   if (!gl_FrontFacing) w = vec4(stDaemmer(grund), 0.0);
   float deck = uDeckung;
   #ifdef ST_UFER
-    vec2 schaum = stSchaum(vRand, texture2D(uKachel, vOrt / 5.5 + vec2(uZeit * 0.02, 0.0)).a - 0.5, uZeit);
+    float schaum = stSchaum(vRand, texture2D(uKachel, vOrt / 5.5 + vec2(uZeit * 0.02, 0.0)).a - 0.5, uZeit);
     w.rgb = stSchaumAuf(w.rgb, schaum);
-    deck = max(uDeckung * mix(0.92, 1.08, smoothstep(0.0, 7.0, vRand)), schaum.x);
+    deck = max(uDeckung * mix(0.92, 1.08, smoothstep(0.0, 7.0, vRand)), schaum);
   #endif
   diffuseColor.rgb = w.rgb;
   diffuseColor.a = max(deck, w.a);

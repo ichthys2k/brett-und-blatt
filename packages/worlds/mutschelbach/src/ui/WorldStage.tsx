@@ -259,7 +259,7 @@ import { DigLayer, type DigSpot, type DigStep } from './stage/DigLayer';
 import { PeopleLayer } from './stage/PeopleLayer';
 import { GameSitesLayer, StoryPlacesLayer } from './stage/PlacesLayer';
 import { GroundLayer, TownLayer } from './stage/TerrainLayer';
-import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, KONTUR, hoeheBei, remoteSpec, HAENGE_TEILE, URWALD_TEILE, SCHAUER, TISCHE, SPRUNG_MELDEN_MS, WEIT_WEG, KEINE_HINWEISE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z, imBaustein, imSeeBau } from './stage/constants';
+import { KAMERA_FOV, KEINE_WESEN, KEIN_ZIEL, FLACH, hoeheBei, remoteSpec, HAENGE_TEILE, URWALD_TEILE, SCHAUER, TISCHE, SPRUNG_MELDEN_MS, WEIT_WEG, KEINE_HINWEISE, HINWEISLEISTE, FARBEN_GL, SCHAUER_X, SCHAUER_Z, imBaustein, imSeeBau } from './stage/constants';
 import { BAG_CONTAINER, DIG_MODE, FOREST_HOTBAR, FOREST_ITEMS, bagBar, deedHint, forestContainer, forestHotbar, isGood, nextGoal, slotOf, type Deed, type DigWork } from '@brett-und-blatt/graben';
 import type { TorNah, GeschichtsOrt, OrtStelle, MutschelbachWorldViewProps, Remote, SceneProps, VrTafelAnsicht, FigurWahl, ParcoursSzene, PanelModell } from './stage/types';
 
@@ -534,8 +534,8 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
     [stadtTeile, orteTeile, sicht.nah, orteSicht],
   );
   const klein = sparsam ? SPARSAM_KLEIN : { klein: HANDY_SICHT.klein * weiter, baum: HANDY_SICHT.baum * weiter };
-  // Aussehen „Sticker“: Häuser und Dinge wie beim Bastelbogen mit Tuschekontur (nicht in VR, dort zählt jeder Zeichenaufruf).
-  const kontur = !vr.presenting && !sparsam && document.documentElement.dataset.look === 'sticker' ? KONTUR : undefined;
+  // Aussehen „Sticker“: Nur die Figuren bekommen die Tuschekontur (nicht in VR, dort zählt jeder Zeichenaufruf).
+  const figurKontur = !vr.presenting && !sparsam && document.documentElement.dataset.look === 'sticker';
   const fern0 = sparsam ? SPARSAM_FERN : amHandy ? HANDY_FERN : vr.presenting ? SICHT_FERN.vr : SICHT_FERN.bildschirm;
   const fernWeite = { gross: fern0.gross * weiter, klein: fern0.klein * weiter };
   const gelaendeWeite = useCallback(
@@ -848,12 +848,12 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
           parcours.onEreignis(e, spur);
         }}
       />
-      <GameSitesLayer golf={golf} acker={acker} turm={turm} see={see} sozial={sozial} vr={vr} spec={spec} zoomRef={zoomRef} warpRef={warpRef} onSound={onSound} golfLage={golfLage} golfDeko={golfDeko} welt={welt} state={state} golfSprung={golfSprung} kontur={kontur} specOf={specOf} onAmAbschlag={onAmAbschlag} sicht={sicht} sparsam={sparsam} />
+      <GameSitesLayer golf={golf} acker={acker} turm={turm} see={see} sozial={sozial} vr={vr} spec={spec} zoomRef={zoomRef} warpRef={warpRef} onSound={onSound} golfLage={golfLage} golfDeko={golfDeko} welt={welt} state={state} golfSprung={golfSprung} figurKontur={figurKontur} specOf={specOf} onAmAbschlag={onAmAbschlag} sicht={sicht} sparsam={sparsam} />
       <GroundLayer welt={welt} stadtFokus={stadtFokus} gelaendeWeite={gelaendeWeite} vr={vr} zierat={zierat} grasBelegt={grasBelegt} grafik={grafik} />
       <Suspense fallback={null}>
-        <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} kontur={kontur} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
-        <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} kontur={kontur} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
-        {!vr.presenting && <SpielortSchicht gruppen={ortsGruppen} focusRef={stadtFokus} sicht={orteSicht} outline={kontur} blenden={FERNSICHT} />}
+        <StoryPlacesLayer welt={welt} tag={tag} schilder={schilder} vr={vr} stadtFokus={stadtFokus} mitmachen={mitmachen} vrGasthof={vrGasthof} sicht={sicht} muehlenBau={muehlenBau} story={story} marktBau={marktBau} marktStory={marktStory} glockenBau={glockenBau} glockeStory={glockeStory} froschBau={froschBau} froschStory={froschStory} auftraege={auftraege} state={state} tore={tore} />
+        <TownLayer felsFerne={felsFerne} felsRest={felsRest} felsOrte={felsOrte} felsAue={felsAue} felsGross={felsGross} damm={damm} sicht={sicht} stadtFokus={stadtFokus} vr={vr} orteSicht={orteSicht} fernSchichten={fernSchichten} welt={welt} handy={handy} klein={klein} fernKacheln={fernKacheln} fernWeite={fernWeite} wenig={wenig} sparsam={sparsam} amHandy={amHandy} neben={neben} atmoFokus={atmoFokus} sieb={sieb ? (siebRef.current ??= { version: 0, hidden: () => false }) : undefined} />
+        {!vr.presenting && <SpielortSchicht gruppen={ortsGruppen} focusRef={stadtFokus} sicht={orteSicht} blenden={FERNSICHT} />}
         {sieb && <StadtSieb welt={welt} siebRef={sieb} />}
         <StadtBauten welt={welt} sieb={sieb?.current ?? undefined} state={state} />
         <Schoenbergturm relief={welt.relief} sparsam={sparsam} />
@@ -894,7 +894,7 @@ function Szene({ graben, gebaut, werkInhalt, werkBlocker, werkSolids, werkFrei, 
         </>
       )}
       <Suspense fallback={null}>
-        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} kontur={kontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} graebt={graben?.active ?? false} werkzeug={graben?.active ? toolInHand(graben.binding.gear, graben.verb === 'chop') : null} />
+        <PeopleLayer vr={vr} spec={spec} pose={pose} golf={golf} acker={acker} fuehrt={fuehrt} marke={marke} ichAnsicht={ichAnsicht} amAbschlag={amAbschlag} figurKontur={figurKontur} remotes={remotes} naehe={naehe} schlitten={schlitten} poseRefs={poseRefs} sozial={sozial} welt={welt} state={state} boden={boden} onDa={onDa} neben={neben} graebt={graben?.active ?? false} werkzeug={graben?.active ? toolInHand(graben.binding.gear, graben.verb === 'chop') : null} />
       </Suspense>
     </>
   );

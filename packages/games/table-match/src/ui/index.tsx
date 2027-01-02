@@ -1,10 +1,33 @@
 /** Oberfläche der Tischpartie: ein paar große Knöpfe, sonst nichts. */
+import { HelperPanel } from '@brett-und-blatt/helfer/ui';
 import { type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import type { Outcome, TableMatchMove, TableMatchState } from '../rules';
 import './styles.css';
 
-function Board({ view, legalMoves, onMove, seatNames, viewer }: BoardProps<TableMatchState, TableMatchMove>) {
+function Board(props: BoardProps<TableMatchState, TableMatchMove>) {
+  const { view, legalMoves, onMove, seatNames, systemDueAt } = props;
+  const result = <Agreement {...props} />;
+  // Ohne Helfer sieht die Tischpartie aus wie immer.
+  if (!view.helpers) return result;
+  const claimOf = (seat: number) => legalMoves.find((m) => m.type === 'claim' && m.outcome === seat);
+  return (
+    <HelperPanel
+      helpers={view.helpers}
+      legalMoves={view.done ? [] : legalMoves}
+      onMove={onMove}
+      seatNames={seatNames}
+      active={view.active}
+      dueAt={systemDueAt}
+      onSuggestWinner={legalMoves.some((m) => m.type === 'claim') ? (seat) => onMove(claimOf(seat)!) : undefined}
+    >
+      {result}
+    </HelperPanel>
+  );
+}
+
+/** Ergebnis vorschlagen, zustimmen oder verschenken. */
+function Agreement({ view, legalMoves, onMove, seatNames, viewer }: BoardProps<TableMatchState, TableMatchMove>) {
   const [giving, setGiving] = useState(false);
   const name = (seat: number) => seatNames[seat] ?? `Platz ${seat + 1}`;
   const text = (outcome: Outcome) =>
@@ -70,6 +93,6 @@ function SeatSymbol({ seat, className = '' }: { seat: number; className?: string
 export const gameUi: GameUi<TableMatchState, TableMatchMove> = {
   Board,
   SeatSymbol,
-  sounds: {},
+  sounds: { roll: 'wuerfeln', glassEnd: 'zeit-um' },
   seatLabel: (seat) => `Platz ${seat + 1}`,
 };

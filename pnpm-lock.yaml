@@ -1933,6 +1933,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
+      '@brett-und-blatt/helfer':
+        specifier: workspace:*
+        version: link:../../helfer
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui
@@ -2202,6 +2205,31 @@ importers:
       '@brett-und-blatt/werkort':
         specifier: workspace:*
         version: link:../werkort
+
+  packages/helfer:
+    dependencies:
+      '@brett-und-blatt/dice3d':
+        specifier: workspace:*
+        version: link:../dice3d
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@brett-und-blatt/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@react-three/fiber':
+        specifier: 9.8.2
+        version: 9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)
+      three:
+        specifier: 0.188.0
+        version: 0.188.0
+    devDependencies:
+      '@types/three':
+        specifier: 0.188.0
+        version: 0.188.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   packages/hof: {}
 

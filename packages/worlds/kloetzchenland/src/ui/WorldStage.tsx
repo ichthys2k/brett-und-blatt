@@ -12,7 +12,7 @@ import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubbl
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, startHeightFromSearch, type KloetzchenDecor, type KloetzchenVariant } from '../variante';
 import { DEKOR_SWITCH_KEY, dekorEnabled } from '../dekor';
 import { GelaendeDekor, KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled } from '../kenneyStil';
-import { KenneyMerged, type KenneyOutline } from '@brett-und-blatt/kenney3d';
+import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Himmel } from '@brett-und-blatt/welt3d/himmel';
 import { immersionMenuItems, useVollbildMaus } from '@brett-und-blatt/welt3d/immersion';
 import { GrafikRegler, useGrafikDpr, useGrafik, useGrafikMenue } from '@brett-und-blatt/welt3d/grafik';
@@ -1667,9 +1667,6 @@ function KloetzchenSceneController({
 
 const NO_HIDE_BOXES: readonly VoxelHideBox[] = [];
 
-/** Tuschekontur um die Dorfmodelle wie in Mutschelbach; flache Bodenteile bleiben ohne Linie. */
-const DEKOR_KONTUR: KenneyOutline = { color: '#2b2233', width: 2.2, maxDistance: 60, matches: (p) => !/road|path|floor|ground|planks|grass|flower/.test(p.model) };
-
 function VoxelSceneContent({
   chunkMeshes,
   decor = null,
@@ -1868,7 +1865,7 @@ function VoxelSceneContent({
       : createViewDistance(STREAM_RADIUS_MAX, STREAM_RADIUS, { growFps: 57, shrinkFps: 50, growAfterS: 3 });
   }, []);
   const sparsam = useGrafik().sparsam;
-  // Sticker-Stil (Etappe 1): Tuschekontur um Figuren, Wesen und Dorfmodelle. Nicht in der Brille und nicht im Sparmodus.
+  // Sticker-Stil (Etappe 1): Tuschekontur um Figuren und Wesen. Nicht in der Brille und nicht im Sparmodus.
   const stickerTexturen = useTexturPaket() === 'sticker';
   const [inBrille, setInBrille] = useState(false);
   useFrame(({ gl }) => {
@@ -2011,7 +2008,6 @@ function VoxelSceneContent({
               cellSize={decor.cellSize ?? 32}
               focusRef={playerPoseRef}
               maxDistance={() => (streaming ? fogNow.current[1] : 200)}
-              outline={tusche ? DEKOR_KONTUR : undefined}
             />
           </group>
         )}
