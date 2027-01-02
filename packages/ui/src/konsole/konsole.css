@@ -967,6 +967,19 @@
   top: calc(var(--kns-bar) + env(safe-area-inset-top) + var(--kns-target) + calc(5 * var(--kns-u)));
 }
 
+/*
+ * Niedrige Bildschirme (Handy quer): Oben läge die Meldung genau auf dem Hauptknopf („Spiel starten“).
+ * Auf Seiten mit Hauptknopf steht sie deshalb unten; weitere Meldungen erreicht man durch Rollen.
+ */
+@media (max-height: 420px) {
+  :root[data-shell='console'][data-kns-layout='landscape']:has(.kns-action-primary) .kns-notices {
+    top: auto;
+    bottom: calc(var(--kns-legend) + env(safe-area-inset-bottom) + var(--kns-u));
+    max-height: max(28dvh, 5.5rem);
+    overflow-y: auto;
+  }
+}
+
 :root[data-shell='console'] .kns-notices > .kns-banner {
   pointer-events: auto;
   box-shadow: 0 calc(1 * var(--kns-u)) calc(4 * var(--kns-u)) rgb(0 0 0 / 0.35);
