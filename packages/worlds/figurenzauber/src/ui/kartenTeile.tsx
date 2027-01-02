@@ -5,7 +5,7 @@
 import type { FzBox, FzMap } from '../map';
 import type { FzView } from '../types';
 import { useEffect, useMemo } from 'react';
-import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, EdgesGeometry, MeshToonMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, MeshToonMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import { mitKalkmauer } from '@brett-und-blatt/kenney3d';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -13,7 +13,6 @@ export type Muster = 'quader' | 'bretter' | 'pflaster' | 'ziegel' | 'fels';
 export interface Look {
   color: string;
   muster: Muster;
-  kanten?: boolean;
   /** Verwittertes Kalksteinmauerwerk statt Muster und Farbe. */
   kalk?: boolean;
 }
@@ -143,26 +142,21 @@ export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { m
       groups.set(look, [...(groups.get(look) ?? []), b]);
     }
     const textures = new Map<Muster, CanvasTexture>();
-    const edges: BufferGeometry[] = [];
     const list = [...groups].map(([look, group]) => {
       const style = looks[look]!;
       if (!textures.has(style.muster)) textures.set(style.muster, musterTexture(style.muster));
       const parts = group.map(boxGeometry);
-      if (style.kanten) for (const g of parts) edges.push(new EdgesGeometry(g));
       const geometry = mergeGeometries(parts)!;
       for (const g of parts) g.dispose();
       return { look, geometry, color: style.color, texture: textures.get(style.muster)!, kalk: style.kalk };
     });
-    const lines = edges.length ? mergeGeometries(edges)! : new BufferGeometry();
-    for (const g of edges) g.dispose();
-    return { list, lines, textures: [...textures.values()], ladders: ladderGeometry(map) };
+    return { list, textures: [...textures.values()], ladders: ladderGeometry(map) };
     // `boxes`, `looks` und `lookOf` gehören fest zur Karte.
   }, [map]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () => () => {
       for (const m of meshes.list) m.geometry.dispose();
       for (const t of meshes.textures) t.dispose();
-      meshes.lines.dispose();
       meshes.ladders.dispose();
     },
     [meshes],
@@ -174,9 +168,6 @@ export function Kaesten({ map, view, boxes, looks, lookOf = (b) => b.look }: { m
           {m.kalk ? <primitive object={mauerStoff} attach="material" /> : <meshToonMaterial color={m.color} map={m.texture} />}
         </mesh>
       ))}
-      <lineSegments geometry={meshes.lines}>
-        <lineBasicMaterial color="#5a5266" transparent opacity={0.45} />
-      </lineSegments>
       <mesh geometry={meshes.ladders}>
         <meshToonMaterial color="#9a6232" />
       </mesh>

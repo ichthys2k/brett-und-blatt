@@ -11,9 +11,9 @@ const NICHTS: { doors: string[]; winches: { id: string; held: boolean }[] } = { 
 const WEITE: Record<KartenOrt['id'], number> = { altstadt: 350, burg: 700, schule: 350 };
 
 export const KARTEN_LOOKS: Record<string, Look> = {
-  mauer: { color: '#b9bfcc', muster: 'quader', kalk: true, kanten: true },
-  stein: { color: '#8d8378', muster: 'quader', kanten: true },
-  fels: { color: '#a1958a', muster: 'quader', kanten: true },
+  mauer: { color: '#b9bfcc', muster: 'quader', kalk: true },
+  stein: { color: '#8d8378', muster: 'quader' },
+  fels: { color: '#a1958a', muster: 'quader' },
 };
 
 function Ort({ ort }: { ort: KartenOrt }) {

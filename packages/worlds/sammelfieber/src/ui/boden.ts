@@ -199,9 +199,9 @@ const WATER_FEIN = /* glsl */ `#include <color_fragment>
   vec3 grund = mix(uFarbe, uFarbe * vec3(0.3, 0.55, 0.72), smoothstep(0.12, 0.55, tiefe + gross * 0.4));
   vec4 w = stWasser(uKachel, grund, blick, welle, vOrt, uZeit, fern);
   // Flacher Strand: Der Saum folgt der Tiefe, 1 cm zählt wie 14 cm Abstand.
-  vec2 schaum = stSchaum(tiefe * 14.0, texture2D(uKachel, vOrt / 5.5 + vec2(uZeit * 0.02, 0.0)).a - 0.5, uZeit);
+  float schaum = stSchaum(tiefe * 14.0, texture2D(uKachel, vOrt / 5.5 + vec2(uZeit * 0.02, 0.0)).a - 0.5, uZeit);
   diffuseColor.rgb = stSchaumAuf(w.rgb, schaum);
-  diffuseColor.a = max(mix(0.55, 0.9, smoothstep(0.0, 0.4, tiefe)), max(schaum.x, w.a)) * kante(tiefe);
+  diffuseColor.a = max(mix(0.55, 0.9, smoothstep(0.0, 0.4, tiefe)), max(schaum, w.a)) * kante(tiefe);
 }`;
 
 export interface GroundMaterials {
