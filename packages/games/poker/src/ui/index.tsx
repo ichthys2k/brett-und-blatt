@@ -1,7 +1,7 @@
 import { Rng, type CardId, type SeatId } from '@brett-und-blatt/engine';
 import { ChatText, ScoreSheet, PlayingCard, SEAT_RING_POKER_CROWDED_MIN_WIDTH, SEAT_RING_POKER_MIN_WIDTH, SEAT_RING_WIDE_MAX_SEATS, SeatRing, seatRingFits, seatRingPosition, useElementSize, type BoardProps, type DeckStyle, type GameUi, type SoundName } from '@brett-und-blatt/ui';
 import { handStrength } from '../bots';
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { bestFive, describeValue } from '../eval';
 import { currentPots, isLegal, raiseBounds, totalPot, type ChipTheme, type PokerMove, type PokerView } from '../rules';
 import { ChipStack } from './chips';
@@ -10,6 +10,14 @@ import { HAND_RANKINGS } from './rankings';
 import './styles.css';
 import { unitImage } from './bilder';
 import { pokerBreakdown } from '../breakdown';
+import { stageOn } from './buehne/flag';
+import type { GuestSpot } from './buehne/Stage';
+import { FIGURES } from '@brett-und-blatt/ui';
+
+const Stage = lazy(() => import('./buehne/Stage'));
+
+/** Stammtisch-Figur hinter einem Platznamen. */
+const figureByName = (name: string | undefined) => Object.entries(FIGURES).find(([, f]) => f.name === name)?.[0] ?? null;
 
 const SEAT_COLORS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5'];
 
@@ -58,6 +66,8 @@ function seatCoordinates(seatIndex: number, totalSeats: number, hero: number): {
 /** Ruhiger Tisch des Märchenstammtischs (#1069, Abschnitt 6a), wenn ein Mensch allein mit Figuren spielt; sonst der gewöhnliche Tisch. */
 function Board(props: BoardProps<PokerView, PokerMove>) {
   const table = props.chatter?.table;
+  const [stage] = useState(stageOn);
+  if (stage) return <ClassicBoard {...props} stage />;
   return table ? <QuietTableBoard {...props} quiet={table} /> : <ClassicBoard {...props} />;
 }
 
@@ -75,7 +85,9 @@ function ClassicBoard({
   canLeaveSeat,
   onLeaveSeat,
   chatter,
-}: BoardProps<PokerView, PokerMove>) {
+  stage = false,
+}: BoardProps<PokerView, PokerMove> & { stage?: boolean }) {
+  const [spots, setSpots] = useState<Record<number, GuestSpot>>({});
   const [rootRef, rootSize] = useElementSize<HTMLDivElement>();
   const ring = seatRingFits(view.seats.length, rootSize.width, rootSize.height, {
     minSeats: 2,
@@ -165,8 +177,9 @@ function ClassicBoard({
   };
 
   const renderSeatNode = (s: (typeof view.seats)[number]): ReactNode => {
-    const nodeStyle = ring ? undefined : seatCoordinates(s.seat, view.seats.length, heroSeat);
-    const nodeClass = ring ? 'poker-seat-node poker-seat-node-ring' : 'poker-seat-node';
+    const spot = stage ? spots[s.seat] : undefined;
+    const nodeStyle = spot ? { left: `${spot.plate.x}%`, top: `${spot.plate.y}%` } : ring ? undefined : seatCoordinates(s.seat, view.seats.length, heroSeat);
+    const nodeClass = stage ? `poker-seat-node poker-buehne-plate${spot?.above ? ' poker-buehne-plate-above' : ''}` : ring ? 'poker-seat-node poker-seat-node-ring' : 'poker-seat-node';
     const isTurn = activeSeat === s.seat && view.street !== 'complete';
     const name = seatNames[s.seat] ?? `Platz ${s.seat + 1}`;
     const joinable = Boolean(canJoinSeat?.(s.seat)) && Boolean(onJoinSeat);
@@ -209,7 +222,7 @@ function ClassicBoard({
     return (
       <div key={s.seat} className={nodeClass} style={nodeStyle}>
         {/* Märchenstammtisch (#1069): Sprechblase der Figur */}
-        {chatter?.seats[s.seat] && (
+        {!stage && chatter?.seats[s.seat] && (
           <div className={`poker-speech poker-speech-${speechSide(s.seat)}`} role="status">
             <ChatText text={chatter.seats[s.seat]!} />
           </div>
@@ -223,7 +236,7 @@ function ClassicBoard({
         )}
 
         {/* Karten am Platz (für andere Plätze verdeckt bzw. beim Showdown offen) */}
-        {s.seat !== viewer && s.inHand && !s.folded && (
+        {s.seat !== viewer && s.inHand && !s.folded && (!stage || s.revealed) && (
           <div className="poker-mini-cards">
             {s.revealed && s.holeCards.length === 2 ? (
               s.holeCards.map((c) => (
@@ -414,7 +427,43 @@ function ClassicBoard({
 
       {/* Pokertisch: bei viel Platz mit dem gemeinsamen SeatRing, sonst das kleine Oval */}
       <div className="poker-arena">
-        {ring ? (
+        {stage ? (
+          <div className="poker-buehne" role="region" aria-label="Pokertisch im Gewölbekeller">
+            <Suspense fallback={<p className="poker-buehne-load">Der Keller wird geöffnet …</p>}>
+              <Stage
+                guests={view.seats
+                  .filter((s) => s.seat !== heroSeat && s.status !== 'empty')
+                  .map((s) => ({
+                    seat: s.seat,
+                    figure: figureByName(seatNames[s.seat]),
+                    line: chatter?.seats[s.seat] ?? null,
+                    cheering: view.street === 'complete' && Boolean(view.lastHand?.pots.some((p) => p.winners.includes(s.seat))),
+                    cards: s.inHand && !s.folded && !s.revealed,
+                    chips: s.chips,
+                  }))}
+                onSpots={setSpots}
+              />
+            </Suspense>
+            {view.seats.filter((s) => s.seat !== heroSeat && s.status !== 'empty' && spots[s.seat]).map(renderSeatNode)}
+            {view.seats.map((s) => {
+              const text = chatter?.seats[s.seat];
+              const spot = spots[s.seat];
+              return text && spot ? (
+                <div key={s.seat} className="poker-buehne-bubble" role="status" style={{ left: `${Math.min(82, Math.max(18, spot.head.x))}%`, top: `${Math.max(22, spot.head.y)}%` }}>
+                  <strong>{seatNames[s.seat]}:</strong> <ChatText text={text} />
+                </div>
+              ) : null;
+            })}
+            <div className="poker-buehne-center">
+              {centerContent}
+              {chatter?.table?.dealPending && (
+                <button type="button" className="bub-game-button bub-game-button-primary" onClick={chatter.table.deal}>
+                  Nächste Hand geben
+                </button>
+              )}
+            </div>
+          </div>
+        ) : ring ? (
           <div className="poker-ring" role="region" aria-label="Pokertisch">
             <SeatRing
               seats={view.seats.length}
@@ -712,6 +761,7 @@ export const gameUi: GameUi<PokerView, PokerMove> = {
   /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
   keys: [{ keys: 'F', label: 'Passen' }, { keys: 'C', label: 'Schieben oder Mitgehen' }, { keys: 'A', label: 'All-in' }, { keys: 'Leertaste oder Enter', label: 'Nächste Hand geben' }],
   seatsOnBoard: true,
+  ownStage: stageOn,
   quietTable: true,
   // Marotten der Figuren (#1069, F3): fester Zufall je Hand und Straße, damit die Stärke beim Neuzeichnen gleich bleibt.
   figureStrength: (view, seat) => handStrength(view, seat, Rng.fromSeed(`staerke-${view.handNumber}-${view.street}-${seat}`)),

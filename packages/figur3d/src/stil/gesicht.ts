@@ -21,7 +21,10 @@ export interface FaceLook {
   noMouth?: boolean;
 }
 
-function draw(mood: Mood, look: FaceLook): CanvasTexture {
+/** Mundöffnung beim Sprechen: 0 zu (Ausdruck), 1 halb, 2 weit, 3 rund (o, u). */
+export type Speak = 0 | 1 | 2 | 3;
+
+function draw(mood: Mood, look: FaceLook, speak: Speak = 0): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d')!;
@@ -148,7 +151,10 @@ function draw(mood: Mood, look: FaceLook): CanvasTexture {
   const mouth = calm ? (look.mouth ?? 'laecheln') : '';
   if (look.noMouth) {
     // nichts: das Maul ist gebaut
-  } else if (mood === 'lachen' || mouth === 'lachen') open(mouth ? 40 : 44, mouth ? 32 : 36);
+  } else if (speak === 1) open(24, 12);
+  else if (speak === 2) open(34, 28);
+  else if (speak === 3) open(15, 20);
+  else if (mood === 'lachen' || mouth === 'lachen') open(mouth ? 40 : 44, mouth ? 32 : 36);
   else if (mood === 'froh' || mood === 'zwinkern') open(32, 20);
   else if (mood === 'staunen') open(18, 24);
   else if (mood === 'traurig') line([104, my + 12, 128, my - 8, 152, my + 12], 9);
@@ -177,10 +183,10 @@ function draw(mood: Mood, look: FaceLook): CanvasTexture {
 }
 
 export class Face {
-  private readonly textures = new Map<Mood, CanvasTexture>();
+  private readonly textures = new Map<string, CanvasTexture>();
   private readonly material = new MeshBasicMaterial({ transparent: true, depthWrite: false });
   private readonly geometry: PlaneGeometry;
-  private mood: Mood | null = null;
+  private shown: string | null = null;
 
   /** Fläche der Breite `size` vor einem Ei mit den Halbmessern `r`; `lift` hebt sie ab. */
   constructor(head: Group, private readonly look: FaceLook, r: readonly [number, number, number], size: number, lift = 0.012) {
@@ -198,12 +204,13 @@ export class Face {
     this.set('ruhig');
   }
 
-  set(mood: Mood): void {
+  set(mood: Mood, speak: Speak = 0): void {
+    const key = `${mood}.${speak}`;
     // Ohne Zeichenfläche (Tests unter Node) bleibt das Gesicht leer.
-    if (mood === this.mood || typeof document === 'undefined') return;
-    this.mood = mood;
-    let t = this.textures.get(mood);
-    if (!t) this.textures.set(mood, (t = draw(mood, this.look)));
+    if (key === this.shown || typeof document === 'undefined') return;
+    this.shown = key;
+    let t = this.textures.get(key);
+    if (!t) this.textures.set(key, (t = draw(mood, this.look, speak)));
     this.material.map = t;
     this.material.needsUpdate = true;
   }
