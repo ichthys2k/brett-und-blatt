@@ -284,6 +284,7 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
       new ShaderMaterial({
         uniforms: { uHorizont: { value: stand.horizont }, uGrau: { value: 0 }, uWolken: { value: 1 }, uZeit: { value: 0 }, uDichte: { value: 1 }, uZenit: { value: stand.zenit }, uSchein: { value: stand.schein }, uSterne: { value: 0 }, uSonne: { value: stand.sonne }, uMond: { value: stand.mond }, uVoll: { value: 0 }, uBogen: { value: 0 }, uZug: { value: new Vector2() }, uSchnuppen: { value: 0 }, uSchritte: { value: 14 }, uFern: { value: new Vector2(1, 0) }, uLeuchten: { value: 0 }, uFront: { value: new Vector2() } },
         defines: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { SPARSAM: '' } : {},
+        userData: { kruemmung: false },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
         side: BackSide,
@@ -294,7 +295,7 @@ export function Himmel({ lies }: { lies: (stand: HimmelStand) => void }) {
   const ruhig = useMemo(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   useEffect(() => () => material.dispose(), [material]);
   // Dieselben Werte (Uniforms) wie die große Kuppel, nur der Shader ist schlicht.
-  const brille = useMemo(() => new ShaderMaterial({ uniforms: material.uniforms, vertexShader: VR_VERTEX, fragmentShader: VR_FRAGMENT, depthWrite: false }), [material]);
+  const brille = useMemo(() => new ShaderMaterial({ uniforms: material.uniforms, vertexShader: VR_VERTEX, fragmentShader: VR_FRAGMENT, depthWrite: false, userData: { kruemmung: false } }), [material]);
   useEffect(() => () => brille.dispose(), [brille]);
   const kuppel = useRef<Mesh>(null);
   const vrKuppel = useRef<Mesh>(null);

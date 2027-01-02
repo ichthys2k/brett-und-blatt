@@ -1,4 +1,5 @@
 import { RadialMenu } from '@brett-und-blatt/hud';
+import { kruemme } from '@brett-und-blatt/welt3d/kruemmung';
 import { KnsButton, KnsDialog } from '@brett-und-blatt/ui';
 import { PHRASE_GROUPS, phrasesOfGroup, type PhraseBubbles } from '@brett-und-blatt/welt3d/sozial/phrasen';
 import { EMOTES_BASIC, EMOTES_MORE, type EmoteDef } from '@brett-und-blatt/welt3d/sozial/emotes';
@@ -148,7 +149,7 @@ export function SprechblasenSchicht({ bubbles, poseOf, ownId, hiddenRef, calmRef
         if (slot.style.display !== 'none') slot.style.display = 'none';
         continue;
       }
-      v.set(p[0], p[1] + 2.35, p[2]).project(camera);
+      kruemme(v.set(p[0], p[1] + 2.35, p[2]), camera.position).project(camera);
       if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) {
         if (slot.style.display !== 'none') slot.style.display = 'none';
         continue;

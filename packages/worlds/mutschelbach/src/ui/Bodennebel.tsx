@@ -1,4 +1,5 @@
 import { useFrame } from '@react-three/fiber';
+import { kruemmungDa } from '@brett-und-blatt/welt3d/kruemmung';
 import { BODEN_WETTER, DUNST } from '@brett-und-blatt/welt3d/atmosphaere';
 import { KENNEY_WIND } from '@brett-und-blatt/kenney3d';
 import { useEffect, useMemo, useRef } from 'react';
@@ -122,7 +123,8 @@ export function Bodennebel({ relief, fokus, schwaden }: { relief: Relief; fokus:
     return { textur, neu: new Uint8Array(KARTE * KARTE), stand: KARTE * KARTE, x: NaN, z: NaN, fertig: false };
   }, [relief]);
   useEffect(() => () => karte.textur.dispose(), [karte]);
-  const meer = useMemo(() => new PlaneGeometry(MEER_WEIT, MEER_WEIT).rotateX(-Math.PI / 2), []);
+  // Mit Weltkrümmung (Probe) braucht die große Fläche Zwischenpunkte, sonst biegt sie sich nicht mit.
+  const meer = useMemo(() => new PlaneGeometry(MEER_WEIT, MEER_WEIT, kruemmungDa() ? 96 : 1, kruemmungDa() ? 96 : 1).rotateX(-Math.PI / 2), []);
   const [schwadenStoff, meerStoff] = useMemo(() => {
     const gemeinsam = { transparent: true, depthWrite: false, side: DoubleSide };
     return [
